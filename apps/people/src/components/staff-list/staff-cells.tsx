@@ -1,91 +1,118 @@
 /**
- * The Staff list's cells (the Staff ListSpec's values, #790 S8-03): the
- * person with a red line when something is missing, classrooms and students,
- * set up, and login with how long ago the invite went.
+ * The Staff directory's cells (P3): the face with its live ring, today in a
+ * word, when someone was last seen and their classes. Today and last seen
+ * are leaders' only (D-19); the page never draws them for a colleague.
  */
+import { KeyRound, PlaneTakeoff, Sunrise } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { localDigits } from '@edforge/date-utils'
-import { PresenceDot, StatusWord, isPresenceOnline, presenceBandOf, type PresenceSummaryItem } from '@edforge/ui'
-import type { PersonRow } from '../../lib/people'
-import { LoginChip, PersonCell, ReadyDots } from '../people-ui/parts'
-import { daysAgo } from './quick-action'
+import { formatSchoolTime, localDigits, periodClockLabel, useSchoolDate, useSchoolSettings } from '@edforge/date-utils'
+import { StatusWord, cn, focusRing } from '@edforge/ui'
+import { classesOf, type DayWord, type LastSeen, type PersonRow } from '../../lib/people'
+import { StaffAvatar } from '../people-ui/StaffAvatar'
+import { TodayChip } from '../people-ui/parts'
 
-function Warning({ row }: { row: PersonRow }) {
+export function StaffFace({ row, on, size = 'md', className }: { row: PersonRow; on?: boolean; size?: 'md' | 'lg' | 'xl'; className?: string }) {
   const { t } = useTranslation('people')
-  if (row.flag === 'nophone') return <span className="mt-0.5 block text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{t('staffList.row.noPhone')}</span>
-  if (row.flag === 'leftlogin') return <span className="mt-0.5 block text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{t('staffList.row.stillSignsIn')}</span>
-  return null
-}
-
-function presenceText(item: PresenceSummaryItem, t: (k: string) => string): { online: boolean; label: string } {
-  const online = !item.coarse && isPresenceOnline(item.lastSeenAt)
-  if (online) return { online: true, label: t('presence.onlineNow') }
-  const band = presenceBandOf(item)
-  return { online: false, label: t(`presence.${band}`) }
-}
-
-export function StaffPerson({ row, presence }: { row: PersonRow; presence?: PresenceSummaryItem }) {
-  const { t } = useTranslation('people')
-  const state = presence ? presenceText(presence, t) : null
   return (
-    <>
-      <PersonCell row={row} />
-      {state && (
-        <span className="mt-0.5 block pl-13">
-          <PresenceDot online={state.online} label={state.label} />
-        </span>
+    <span className={cn('relative inline-flex flex-none', className)} title={on ? t('staffDir.seen.now') : undefined}>
+      <StaffAvatar decorative name={row.name || '?'} size={size} staffId={row.id} photoUrl={row.staff.photoUrl} />
+      {on && (
+        <i
+          aria-hidden="true"
+          data-live=""
+          className="absolute -bottom-px -right-px block h-3 w-3 rounded-full border-2 border-[rgb(var(--background-secondary))] bg-[rgb(var(--state-success-border))]"
+        />
       )}
-      {(row.flag === 'nophone' || row.flag === 'leftlogin') && (
-        <span className="block pl-13">
-          <Warning row={row} />
-        </span>
-      )}
-    </>
-  )
-}
-
-export function StaffClassrooms({ row }: { row: PersonRow }) {
-  const { t, i18n } = useTranslation('people')
-  const n = row.teaching.classrooms.length
-  if (n > 0) {
-    return (
-      <span className="flex flex-col">
-        <span className="text-[rgb(var(--text-primary))]"><b className="font-semibold tabular-nums">{localDigits(n, i18n.language)}</b> {t('staffList.row.classrooms', { count: n })}</span>
-        {row.teaching.students > 0 && <span className="text-xs text-[rgb(var(--text-tertiary))]">{t('staffList.row.students', { count: row.teaching.students, n: localDigits(row.teaching.students, i18n.language) })}</span>}
-      </span>
-    )
-  }
-  if (row.readiness.classrooms === false && row.today.kind === 'long') {
-    return (
-      <span className="flex flex-col">
-        <span className="text-[rgb(var(--text-primary))]">{t('staffList.row.none')}</span>
-        <span className="text-xs text-[rgb(var(--text-tertiary))]">{t('staffList.row.coveredAway')}</span>
-      </span>
-    )
-  }
-  if (row.readiness.classrooms === false) return <StatusWord tone="warning" label={t('staffList.row.noClassroom')} />
-  return <span className="text-[rgb(var(--text-tertiary))]">—</span>
-}
-
-export function StaffLogin({ row, today }: { row: PersonRow; today: string }) {
-  const { t, i18n } = useTranslation('people')
-  const sub =
-    row.login === 'invited'
-      ? daysAgo(t, row.account?.lastInvitedAt, today, i18n.language)
-      : row.flag === 'leftlogin' && row.account?.lastLoginAt
-        ? t('staffList.row.lastSeen', { when: daysAgo(t, row.account.lastLoginAt, today, i18n.language) })
-        : undefined
-  return (
-    <span className="flex flex-col items-start gap-0.5">
-      <LoginChip login={row.login} />
-      {sub && <span className="text-xs text-[rgb(var(--text-tertiary))]">{sub}</span>}
     </span>
   )
 }
 
-export function StaffSetUp({ row }: { row: PersonRow }) {
-  const { t } = useTranslation('people')
-  if (row.today.kind === 'suspended') return <span className="text-sm text-[rgb(var(--text-secondary))]">{t('staffList.row.paused')}</span>
-  if (row.today.kind === 'left') return <span className="text-[rgb(var(--text-tertiary))]">—</span>
-  return <ReadyDots row={row} />
+export function DayWordCell({ row, word }: { row: PersonRow; word: DayWord }) {
+  const { t, i18n } = useTranslation('people')
+  const clock = (at?: string) => (at ? periodClockLabel(at, i18n.language) : undefined)
+  switch (word.kind) {
+    case 'plain':
+      return <TodayChip today={row.today} compact />
+    case 'in':
+      return <StatusWord tone="success" label={t('staffDir.day.in')} />
+    case 'late': {
+      const time = clock(word.at)
+      return <StatusWord tone="warning" label={time ? t('staffDir.day.late', { time }) : t('staffDir.day.lateNoTime')} />
+    }
+    case 'half': {
+      const time = clock(word.at)
+      return <StatusWord tone="neutral" glyph={<Sunrise />} label={time ? t('staffDir.day.half', { time }) : t('staffDir.day.halfNoTime')} />
+    }
+    case 'absent':
+      return <StatusWord tone="danger" label={t('staffDir.day.absent')} />
+    case 'leave':
+      return <StatusWord tone="neutral" glyph={<PlaneTakeoff />} label={t('staffDir.day.leave')} />
+    case 'unmarked':
+      return <span className="text-sm text-[rgb(var(--text-tertiary))]">{t('staffDir.day.unmarked')}</span>
+  }
+}
+
+const FAINT = 'text-[rgb(var(--text-tertiary))]'
+
+/** Last seen in plain words on the school's clock. `onGive`: TenantAdmin's "Give one" beside No login yet. */
+export function LastSeenText({ seen, name, onGive, short }: { seen: LastSeen; name: string; onGive?: () => void; short?: boolean }) {
+  const { t, i18n } = useTranslation('people')
+  const { format } = useSchoolDate()
+  const timeZone = useSchoolSettings()?.timezone
+  const lang = i18n.language
+  const time = (at: string, dropMorning = false) => {
+    const text = formatSchoolTime(at, { timeZone, language: lang })
+    return dropMorning ? text.replace(/\s?AM$/, '') : text
+  }
+  switch (seen.kind) {
+    case 'now':
+      return (
+        <span className="inline-flex items-center gap-1.5 font-semibold text-[rgb(var(--state-success-fg))]">
+          {!short && <i aria-hidden="true" className="block h-2 w-2 rounded-full bg-[rgb(var(--state-success-border))] motion-safe:animate-pulse" />}
+          {t('staffDir.seen.now')}
+        </span>
+      )
+    case 'minutes':
+      return <span>{t('staffDir.seen.minutes', { count: seen.n, n: localDigits(seen.n, lang) })}</span>
+    case 'hour':
+      return <span>{t('staffDir.seen.hour')}</span>
+    case 'morning':
+      return <span>{t('staffDir.seen.morning', { time: time(seen.at, true) })}</span>
+    case 'today':
+      return <span>{t('staffDir.seen.today', { time: time(seen.at) })}</span>
+    case 'night':
+      return <span className={FAINT}>{t('staffDir.seen.night', { time: time(seen.at) })}</span>
+    case 'yesterday':
+      return <span className={FAINT}>{t('staffDir.seen.yesterday', { time: time(seen.at) })}</span>
+    case 'since':
+      return <span className={FAINT}>{t('staffDir.seen.since', { date: format(seen.day, 'monthDay') })}</span>
+    case 'band':
+      return <span className={FAINT}>{t(`presence.${seen.band}`)}</span>
+    case 'off':
+      return <span className={FAINT}>{t('login.disabled')}</span>
+    case 'notYet':
+      return <span className={FAINT}>{t('presence.never')}</span>
+    case 'noLogin':
+      return (
+        <span className="inline-flex flex-wrap items-center gap-2">
+          <StatusWord tone="warning" glyph={<KeyRound />} label={t('staffDir.seen.noLogin')} />
+          {onGive && (
+            <button
+              type="button"
+              onClick={onGive}
+              aria-label={t('staffDir.seen.giveOneName', { name })}
+              className={cn('rounded text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline', focusRing)}
+            >
+              {t('staffDir.seen.giveOne')}
+            </button>
+          )}
+        </span>
+      )
+  }
+}
+
+export function ClassesText({ row }: { row: PersonRow }) {
+  const { t, i18n } = useTranslation('people')
+  const list = classesOf(row)
+  return <span className="text-[rgb(var(--text-secondary))]">{list.length ? localDigits(list.join(', '), i18n.language) : t('staffDir.none')}</span>
 }

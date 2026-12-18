@@ -1,146 +1,118 @@
 /**
- * People › Staff (/people/staff), as on the approved canvas.
- *
- * The band (Working today · Logins · To do), then the list board's toolbar
- * (search, Role = `job`, Login, Sort, List/Cards); the chips On staff ·
- * Working · On leave · Suspended · New this year · Left; a key row; the
- * Staff ListSpec, 25 rows a page (`page`, `size`), each row a link to its
- * quick look (`?sel=`, #790 S8-03). A lead's default order puts who can't
- * sign in first. Ticking rows docks a selection bar (Message, Export, Give N
- * logins). The roster, the school's leave and its classrooms are read once and
- * shared with the overview; the URL holds the view (validateStaffSearch).
- *
- * TenantAdmin and the school's leaders see readiness, logins and the flags;
- * other staff see the directory. Status changes and logins are TenantAdmin's.
+ * People › Staff (/people/staff), the approved Staff directory (P3): one
+ * shared DataTable on every width, its sheet chosen by who is looking
+ * (`staffSheet`). Leaders see who is on EdForge now, today's word and when
+ * each person was last seen; colleagues see the directory (D-19). A row
+ * opens its quick look beside the grid (`?sel=`); a phone pushes the
+ * profile. Search, preset (`show`), department (`dept`), sort and the open
+ * row live in the address (validateStaffSearch).
  */
-import { shownEmail } from '@edforge/types'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { Download, LayoutGrid, List, Plus, Send, UserPlus } from 'lucide-react'
+import { Download, Plus, UserPlus } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
-import { localDigits, useSchoolDate } from '@edforge/date-utils'
+import { localDigits, useSchoolSettings } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
-import { ErrorState, InlineAlert, ListToolbar, PageActions, PageHero, PillSelect, StatusWord, cn, usePageActions } from '@edforge/ui'
-import { csvCell } from '@edforge/ui/csv'
+import {
+  Button,
+  DataTable,
+  ErrorState,
+  InlineAlert,
+  MobilePageFrame,
+  PageActions,
+  PageHero,
+  TableBeside,
+  createBackendPending,
+  cn,
+  focusRing,
+  listQueryKey,
+  useIsPhone,
+  useIsPhonePortrait,
+  useListSelection,
+  usePageActions,
+  useTableUrlState,
+  useTableView,
+  type ListSearch,
+  type ListStateKind,
+} from '@edforge/ui'
 import { useActiveSchoolId } from '../stores/app.store'
-import { usePeopleRoster, useSchoolClosed } from '../hooks/usePeopleData'
+import { usePeopleRoster, useSchoolConfig, useStaffAttendance } from '../hooks/usePeopleData'
 import { usePresenceSummary } from '../hooks/usePresenceSummary'
 import { invalidatePeople } from '../hooks/useStaff'
 import { useStaffRights } from '../hooks/useStaffRights'
 import { staffService } from '../services/staff.service'
-import { CHIPS, FLAGS, JOB_FAMILIES, LOGIN_FILTERS, filterRoster, hasFlag, jobKey, type PersonRow, type ProfileTab, type StaffChip, type StaffFlag, type StaffSearch } from '../lib/people'
-import { StaffBand } from '../components/staff-list/StaffBand'
-import { StaffList } from '../components/staff-list/StaffList'
-import { staffListSpec } from '../components/staff-list/staff-spec'
+import {
+  CANT_SIGN_IN_PRESET,
+  buildRegister,
+  dayWordOf,
+  departmentsOf,
+  inDepartment,
+  inPreset,
+  jobKey,
+  lastSeenOf,
+  matchesSearch,
+  presetCounts,
+  type DayWord,
+  type PersonRow,
+  type StaffPreset,
+  type StaffSearch,
+} from '../lib/people'
+import { canGiveLogin } from '../lib/staff-lifecycle'
+import { staffSheet } from '../components/staff-list/staff-sheet'
 import { StaffQuickLook } from '../components/staff-list/StaffQuickLook'
-import type { QuickAction } from '../components/staff-list/quick-action'
-import { Segmented } from '../components/people-ui/choices'
-import { SelectionDock, TileButton } from '../components/people-ui/kit'
-import { tonal } from '../components/people-ui/tones'
-import { EmploymentStatusDialog, GiveLoginDialog, resendFailed } from '../components/staff'
-import { useIsPhone } from '@edforge/ui'
+import { WhoIsOn } from '../components/staff-list/WhoIsOn'
+import { TileButton } from '../components/people-ui/kit'
+import { GiveLoginDialog } from '../components/staff'
 import { OfflineFresh } from '../components/people-ui/OfflineFresh'
-import { PhoneStaff } from './phone/PhoneStaff'
+import { usePush } from './phone/push'
 
-const CHIP = 'inline-flex h-9 touch:h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
-const CHIP_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] hover:border-[rgb(var(--border-primary)/0.75)]'
-const CHIP_ON = 'border-transparent bg-[rgb(var(--area-people-soft))] text-[rgb(var(--area-people-ink))] font-semibold'
-const KEY = 'text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
+const { backendPending } = createBackendPending<'POST /staff/import'>()
 
 const mailto = (emails: readonly string[]) => (emails.length === 1 ? `mailto:${emails[0]}` : `mailto:?bcc=${emails.join(',')}`)
 
-function DesktopStaff() {
+const LINK = cn('rounded font-semibold text-[rgb(var(--tint-ink))] hover:underline', focusRing)
+
+export default function StaffPage() {
   const { t, i18n } = useTranslation('people')
   const navigate = useNavigate()
+  const push = usePush()
   const qc = useQueryClient()
-  const search = useSearch({ strict: false }) as StaffSearch
+  const phone = useIsPhone()
+  const portrait = useIsPhonePortrait()
+  const raw = useSearch({ strict: false }) as StaffSearch
   const schoolId = useActiveSchoolId()
-  const isAdmin = useIsTenantAdmin()
-  const isLead = useIsSchoolLead(schoolId)
-  const { canAddStaff } = useStaffRights(schoolId)
-  const { format, calendar } = useSchoolDate()
-  const { rows: all, counts, today, ready, error, refetch, truncated, leaveMissing, asOf } = usePeopleRoster(schoolId, { leave: true, classrooms: true, accounts: true })
-  const presence = usePresenceSummary()
-  const closed = useSchoolClosed(schoolId, today, false)
-  const [checked, setChecked] = useState<Set<string>>(new Set())
+  const admin = useIsTenantAdmin()
+  const leader = useIsSchoolLead(schoolId)
+  const { canAddStaff, canDecideLeave } = useStaffRights(schoolId)
+  const timeZone = useSchoolSettings()?.timezone
+  const { rows: all, today, ready, error, refetch, truncated, leaveMissing, leaves, asOf } = usePeopleRoster(schoolId, { leave: true, classrooms: true })
+  const presence = usePresenceSummary(leader)
+  const config = useSchoolConfig(schoolId)
+  const attendanceOn = leader && config.data?.features?.staffAttendance === true
+  const attendance = useStaffAttendance(schoolId, today, today, attendanceOn)
   const [giveLoginFor, setGiveLoginFor] = useState<PersonRow | null>(null)
-  const [statusFor, setStatusFor] = useState<{ row: PersonRow; back?: boolean } | null>(null)
-  const [bulkBusy, setBulkBusy] = useState(false)
-  // A tablet in the hand: once the title is under the head, the head carries Add (kit `.ih-act`).
-  usePageActions(canAddStaff && isLead ? [{ label: t('staffList.add'), short: t('staffList.phone.add'), kind: 'filled', icon: UserPlus, onPress: () => void navigate({ to: '/staff/new' }) }] : null)
   const n = (v: number) => localDigits(v, i18n.language)
 
-  /** Any change but opening a row or paging goes back to page 1. */
-  const set = (patch: Partial<StaffSearch>) =>
-    void navigate({ to: '/staff', search: (prev: Record<string, unknown>) => ({ ...prev, page: undefined, ...patch }), replace: true })
-  /** Opening a row, closing it or switching the view keeps the page. */
-  const keep = (patch: Partial<StaffSearch>) => set({ page: search.page, ...patch })
-
-  const directory = !isLead
-  const spec = useMemo(() => staffListSpec(t, { today, directory, presenceByUserId: presence.data }), [t, today, directory, presence.data])
-  const chip: StaffChip = search.chip ?? 'staff'
-  const rows = useMemo(
-    () => filterRoster(all, { text: search.q, chip, flag: search.flag, job: search.job, login: search.login, sort: search.sort ?? (directory ? 'name' : 'look') }),
-    [all, search.q, chip, search.flag, search.job, search.login, search.sort, directory],
+  const onStaff = useMemo(() => all.filter((r) => r.onStaff).sort((a, b) => a.name.localeCompare(b.name)), [all])
+  const day = attendanceOn ? attendance.data?.days.find((d) => d.date === today) : undefined
+  const lines = useMemo(() => new Map(buildRegister(onStaff, leaves, day, today).map((l) => [l.row.id, l])), [onStaff, leaves, day, today])
+  const wordOf = useCallback((r: PersonRow): DayWord => dayWordOf(lines.get(r.id), attendanceOn), [lines, attendanceOn])
+  // Presence is read once a minute or so; "now" is the read's own time, so the words don't drift between rows.
+  const now = presence.dataUpdatedAt || Date.now()
+  const seenOf = useCallback(
+    (r: PersonRow) => lastSeenOf({ item: r.staff.userId ? presence.data?.[r.staff.userId] : undefined, row: r, now, timeZone }),
+    [presence.data, now, timeZone],
   )
-  const selected = search.sel ? all.find((r) => r.id === search.sel) : undefined
-  const selectedShown = selected && rows.some((r) => r.id === selected.id) ? selected : undefined
-  const searching = !!search.q?.trim()
-  const filtered = searching || !!search.flag || !!search.job || !!search.login || chip !== 'staff'
-  const showing = searching
-    ? t('staffList.showing.match', { count: rows.length })
-    : search.flag
-      ? t('staffList.showing.what', { what: `${n(rows.length)} ${t(`flags.${search.flag}`, { count: rows.length })}` })
-      : chip === 'staff' && !filtered
-        ? t('staffList.showing.everyone')
-        : t('staffList.showing.what', { what: `${n(rows.length)} · ${t(`chips.${chip}`).toLowerCase()}` })
-  const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
-  const openProfile = (row: PersonRow, tab?: ProfileTab) => void navigate({ to: '/staff/$staffId', params: { staffId: row.id }, search: tab ? { tab } : {} })
-  /** Fill in the record: the Add staff form in edit mode, which comes back to the profile. */
-  const editFor = (row: PersonRow) => void navigate({ to: '/staff/$staffId/edit', params: { staffId: row.id }, search: {} })
+  const jobOf = useCallback((r: PersonRow) => [t(jobKey(r.staff.role), { defaultValue: r.staff.role }), r.staff.title].filter(Boolean).join(' · '), [t])
+  const departments = useMemo(() => departmentsOf(onStaff), [onStaff])
+  const loginable = useCallback((rows: readonly PersonRow[]) => rows.filter((r) => r.login === 'none' && canGiveLogin(r.staff)), [])
 
-  const sendAgain = async (row: PersonRow) => {
-    if (!row.staff.userId) return openProfile(row, 'access')
-    try {
-      await staffService.sendInvitation(row.staff.userId)
-      toast.success(t('staffLook.sent', { name: row.name }))
-      invalidatePeople(qc)
-    } catch (err) {
-      resendFailed(err, { t, queryClient: qc, openAccess: () => openProfile(row, 'access') })
-    }
-  }
-
-  const onAction = (row: PersonRow, action: QuickAction) => {
-    if (action === 'giveLogin') setGiveLoginFor(row)
-    else if (action === 'resendLogin') void sendAgain(row)
-    else if (action === 'backToWorking') setStatusFor({ row, back: true })
-    else if (action === 'addPhone' || action === 'completeRecord') editFor(row)
-    else if (action === 'assignClassroom') openProfile(row, 'work')
-    else openProfile(row, 'access')
-  }
-
-  const toCsv = (list: readonly PersonRow[]) => {
-    const head = ['Name', 'Staff ID', 'Job', 'Job title', 'Email', 'Phone', 'Today', 'Classrooms', 'Students', 'Set up', 'Login']
-    const body = list.map((r) => [r.name, r.staff.staffUniqueId, r.staff.role, r.staff.title ?? '', shownEmail(r.staff.email) ?? '', r.staff.phone ?? '', r.today.kind, r.teaching.classrooms.length, r.teaching.students, `${r.ready}/${r.readyOf}`, r.login])
-    const csv = [head, ...body].map((line) => line.map(csvCell).join(',')).join('\n')
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `staff-${today}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
-  }
-
-  const checkedRows = all.filter((r) => checked.has(r.id))
-  const loginable = checkedRows.filter((r) => r.login === 'none' && r.onStaff && r.today.kind !== 'suspended')
-  const shared = FLAGS.find((f) => checkedRows.length > 0 && checkedRows.every((r) => hasFlag(r, f)))
-  const giveLogins = async () => {
-    setBulkBusy(true)
+  const giveLogins = async (rows: PersonRow[]) => {
     let sent = 0
     const failed: string[] = []
-    for (const r of loginable) {
+    for (const r of rows) {
       try {
         await staffService.giveLogin(r.id)
         sent += 1
@@ -148,14 +120,184 @@ function DesktopStaff() {
         failed.push(r.name)
       }
     }
-    setBulkBusy(false)
     invalidatePeople(qc)
     if (sent) toast.success(t('staffList.bulk.sent', { count: sent }))
     if (failed.length) toast.error(t('staffList.bulk.failed', { count: failed.length, names: failed.join(', ') }))
-    setChecked(new Set())
+    selection.clear()
   }
 
+  const sheet = useMemo(
+    () =>
+      staffSheet({
+        t,
+        leader,
+        admin,
+        attendanceOn,
+        departments,
+        jobOf,
+        wordOf,
+        seenOf,
+        giveOne: admin ? (r) => (r.login === 'none' && canGiveLogin(r.staff) ? () => setGiveLoginFor(r) : undefined) : undefined,
+        loginable,
+        onGiveLogins: (rows) => void giveLogins(rows),
+        onMessage: (emails) => {
+          window.location.href = mailto(emails)
+        },
+      }),
+    // giveLogins reads the selection through its ref.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [t, leader, admin, attendanceOn, departments, jobOf, wordOf, seenOf, loginable],
+  )
+
+  const go = useCallback(
+    (next: ListSearch) => void navigate({ to: '/staff', search: ((prev: Record<string, unknown>) => ({ ...prev, ...next })) as never, replace: true }),
+    [navigate],
+  )
+  const url = useTableUrlState(raw as Record<string, unknown>, go, sheet)
+  const preset = url.preset as StaffPreset | undefined
+  const dept = url.filter('dept')
+  const presets = useMemo<StaffPreset[]>(
+    () => (leader ? ['in', 'leave', ...(attendanceOn ? (['unmarked'] as const) : []), ...(admin ? ([CANT_SIGN_IN_PRESET] as const) : [])] : []),
+    [leader, attendanceOn, admin],
+  )
+  const searched = useMemo(() => onStaff.filter((r) => matchesSearch(r, url.query.q, jobOf(r)) && (!dept || inDepartment(r, dept))), [onStaff, url.query.q, jobOf, dept])
+  const counts = useMemo(() => presetCounts(searched, wordOf, presets), [searched, wordOf, presets])
+  const rows = useMemo(() => (preset && presets.includes(preset) ? searched.filter((r) => inPreset(r, wordOf(r), preset)) : searched), [searched, preset, presets, wordOf])
+
+  const selection = useListSelection({ pageIds: rows.map((r) => r.id), allIds: rows.map((r) => r.id), enabled: leader, resetKey: JSON.stringify(listQueryKey(url.query)) })
+  const [view, keepView] = useTableView('people.staff', raw.view)
+
+  const open = url.query.sel ? onStaff.find((r) => r.id === url.query.sel) : undefined
+  const openProfile = (r: PersonRow) => void navigate({ to: '/staff/$staffId', params: { staffId: r.id }, search: {} })
+  const closeOpen = () => {
+    const id = url.query.sel
+    url.select(undefined)
+    if (id) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus())
+  }
+  const addStaff = () => void navigate({ to: '/staff/new' })
+  const importStaff = () => backendPending(t('staffDir.import'), ['POST /staff/import'], { everyClick: true, description: { title: t('staffDir.importPending') } })
+
+  usePageActions(!phone && canAddStaff && leader ? [{ label: t('staffList.add'), short: t('staffList.phone.add'), kind: 'filled', icon: UserPlus, onPress: addStaff }] : null)
+
   if (!schoolId) return null
+
+  const empty = ready && onStaff.length === 0
+  const state: ListStateKind | null = !ready ? 'loading' : empty ? 'empty' : rows.length === 0 ? 'filtered' : null
+  const q = url.query.q
+  const stateView =
+    state === 'empty' ? (
+      <div role="status" className="flex flex-col items-center gap-2 rounded-2xl bg-[rgb(var(--background-secondary))] px-6 py-10 text-center">
+        <p className="m-0 text-base font-semibold text-[rgb(var(--text-primary))]">{t('staffDir.empty.title')}</p>
+        <p className="m-0 max-w-md text-sm text-[rgb(var(--text-secondary))]">{t('staffDir.empty.body')}</p>
+        {canAddStaff && (
+          <div className="mt-2 flex flex-wrap justify-center gap-2">
+            <Button onClick={addStaff}>
+              <UserPlus className="h-4 w-4" aria-hidden="true" />
+              {t('staffList.add')}
+            </Button>
+            <Button variant="ghost" onClick={importStaff}>
+              <Download className="h-4 w-4" aria-hidden="true" />
+              {t('staffDir.empty.import')}
+            </Button>
+          </div>
+        )}
+      </div>
+    ) : state === 'filtered' ? (
+      <p role="status" className="m-0 px-1 py-4 text-sm text-[rgb(var(--text-secondary))]">
+        {q ? (
+          <>
+            {t('staffDir.filtered.match', { q })}
+            <button type="button" className={LINK} onClick={() => url.set({ q: undefined })}>
+              {t('staffDir.filtered.clear')}
+            </button>
+            .
+          </>
+        ) : (
+          <>
+            {t('staffDir.filtered.none')}
+            <button type="button" className={LINK} onClick={url.clear}>
+              {t('staffDir.filtered.showAll')}
+            </button>
+          </>
+        )}
+      </p>
+    ) : undefined
+
+  const online = leader && presence.isSuccess ? onStaff.filter((r) => seenOf(r).kind === 'now') : null
+  const top = (
+    <>
+      <OfflineFresh asOf={asOf} className={phone ? 'm-0' : undefined} />
+      {online && <WhoIsOn online={online} asOf={presence.dataUpdatedAt || null} />}
+      {leaveMissing && leader && <InlineAlert variant="info">{t('staffList.leaveMissing')}</InlineAlert>}
+      {truncated && <InlineAlert variant="warning">{t('staffList.truncated')}</InlineAlert>}
+    </>
+  )
+  const table = (
+    <TableBeside
+      kind="quick"
+      side={
+        open && !phone ? (
+          <StaffQuickLook
+            key={open.id}
+            row={open}
+            today={today}
+            leader={leader ? { word: wordOf(open), seen: seenOf(open) } : undefined}
+            onClose={closeOpen}
+            onOpen={() => openProfile(open)}
+            onRecordLeave={canDecideLeave && leader ? () => void navigate({ to: '/leave', search: { rec: true, who: open.id } }) : undefined}
+          />
+        ) : undefined
+      }
+    >
+      <DataTable
+        sheet={sheet}
+        rows={rows}
+        url={url}
+        counts={leader ? counts : undefined}
+        total={onStaff.length}
+        selection={leader ? selection : undefined}
+        openId={open?.id}
+        onOpen={(r) => (!r ? closeOpen() : phone ? push({ to: '/staff/$staffId', params: { staffId: r.id }, search: {} }).onPress() : url.toggle(r.id))}
+        view={view}
+        onView={(v) => {
+          keepView(v)
+          go({ view: undefined })
+        }}
+        state={state}
+        stateView={stateView}
+      />
+    </TableBeside>
+  )
+  const giveDialog = giveLoginFor && <GiveLoginDialog staff={giveLoginFor.staff} row={giveLoginFor} onClose={() => setGiveLoginFor(null)} />
+  const people = ready ? t('staffDir.people', { count: onStaff.length, n: n(onStaff.length) }) : undefined
+
+  if (phone) {
+    return (
+      <MobilePageFrame
+        title={t('staffList.title')}
+        chrome={portrait ? 'root' : 'pushed'}
+        subtitle={portrait ? undefined : people}
+        back={{ label: t('peopleOverview.title'), ...push({ to: '/', search: {} }) }}
+        barActions={canAddStaff ? [{ label: t('staffList.add'), short: t('staffList.phone.add'), kind: 'filled', icon: UserPlus, onPress: addStaff }] : undefined}
+        trailing={
+          canAddStaff ? (
+            <Button variant="ghost" size="icon" aria-label={t('staffList.add')} onClick={addStaff}>
+              <Plus className="h-5 w-5" aria-hidden="true" />
+            </Button>
+          ) : undefined
+        }
+        state={error ? 'error' : 'ready'}
+        onRetry={refetch}
+        errorTitle={t('staffList.error')}
+      >
+        {portrait && people && <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{people}</p>}
+        {top}
+        {table}
+        {giveDialog}
+      </MobilePageFrame>
+    )
+  }
+
   if (error) {
     return (
       <div className="p-6">
@@ -165,210 +307,31 @@ function DesktopStaff() {
     )
   }
 
-  const addStaff = canAddStaff && (
-    <TileButton solid icon={<Plus />} onClick={() => void navigate({ to: '/staff/new' })}>{t('staffList.add')}</TileButton>
-  )
-  const emails = checkedRows.map((r) => shownEmail(r.staff.email)).filter(Boolean) as string[]
   return (
-    <div className="flex flex-col gap-5 p-6 pb-24">
+    <div className="flex flex-col gap-4 p-6 pb-24">
       <PageHero
         variant="page"
         title={t('staffList.title')}
-        description={`${t('staffList.band.everyone')} · ${format(today, 'weekday')}`}
+        description={people}
         menu={
-          !directory && (
+          canAddStaff && (
             <PageActions
               secondary={[
                 {
-                  label: t('staffList.export'),
+                  label: t('staffDir.import'),
                   icon: <Download className="h-4 w-4" aria-hidden="true" />,
-                  onSelect: () => toCsv(rows),
-                  disabled: !ready,
-                  node: <TileButton icon={<Download />} onClick={() => toCsv(rows)} disabled={!ready}>{t('staffList.export')}</TileButton>,
+                  onSelect: importStaff,
+                  node: <TileButton icon={<Download />} onClick={importStaff}>{t('staffDir.import')}</TileButton>,
                 },
               ]}
-              primary={addStaff || undefined}
+              primary={<TileButton solid icon={<UserPlus />} onClick={addStaff}>{t('staffList.add')}</TileButton>}
             />
           )
         }
       />
-      {!directory && (
-        <StaffBand
-          counts={counts}
-          loading={!ready}
-          closed={closed}
-          flag={search.flag}
-          onFlag={(f: StaffFlag) => set({ flag: search.flag === f ? undefined : f, q: undefined, sel: undefined })}
-          onSeeAway={() => set({ chip: 'leave', flag: undefined, q: undefined, sel: undefined })}
-        />
-      )}
-      <OfflineFresh asOf={asOf} />
-      {leaveMissing && !directory && <InlineAlert variant="info">{t('staffList.leaveMissing')}</InlineAlert>}
-      {truncated && <InlineAlert variant="warning">{t('staffList.truncated')}</InlineAlert>}
-
-      <ListToolbar
-        layout="desktop"
-        listName={t('staffList.title')}
-        placeholder={t('staffList.toolbar.search')}
-        search={search.q ?? ''}
-        onSearch={(q) => set({ q: q || undefined, sel: undefined, flag: undefined })}
-        debounceMs={0}
-        minChars={1}
-        chips={[]}
-        onRemoveChip={() => undefined}
-        controls={
-          <>
-            <PillSelect
-              label={t('staffList.toolbar.role')}
-              value={search.job ?? ''}
-              active={!!search.job}
-              options={[{ value: '', label: t('staffList.toolbar.anyRole') }, ...JOB_FAMILIES.flatMap((f) => f.jobs).map((j) => ({ value: j, label: t(jobKey(j)) }))]}
-              onChange={(v) => set({ job: v || undefined })}
-            />
-            {!directory && (
-              <PillSelect
-                label={t('staffList.toolbar.login')}
-                value={search.login ?? ''}
-                active={!!search.login}
-                options={[{ value: '', label: t('staffList.toolbar.anyLogin') }, ...LOGIN_FILTERS.map((l) => ({ value: l, label: t(`login.${l}`) }))]}
-                onChange={(v) => set({ login: (v || undefined) as StaffSearch['login'] })}
-              />
-            )}
-          </>
-        }
-        end={
-          <>
-            <PillSelect
-              label={t('staffList.toolbar.sort')}
-              value={search.sort ?? (directory ? 'name' : 'look')}
-              options={[
-                ...(directory ? [] : [{ value: 'look', label: t('staffList.toolbar.sortLook') }]),
-                { value: 'name', label: t('staffList.toolbar.sortName') },
-                ...(directory ? [] : [{ value: 'ready', label: t('staffList.toolbar.sortReady') }]),
-                { value: 'joined', label: t('staffList.toolbar.sortJoined') },
-              ]}
-              onChange={(v) => set({ sort: v === (directory ? 'name' : 'look') ? undefined : (v as StaffSearch['sort']) })}
-            />
-            <Segmented
-              label={t('staffList.toolbar.view')}
-              value={search.view ?? 'list'}
-              options={[
-                { value: 'list', label: <><List className="h-4 w-4" aria-hidden="true" />{t('staffList.toolbar.list')}</> },
-                { value: 'cards', label: <><LayoutGrid className="h-4 w-4" aria-hidden="true" />{t('staffList.toolbar.cards')}</> },
-              ]}
-              onChange={(v) => keep({ view: v === 'cards' ? 'cards' : undefined, sel: search.sel })}
-            />
-            {directory && addStaff}
-          </>
-        }
-      />
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="group" aria-label={t('chips.label')} className="flex flex-wrap gap-2">
-          {CHIPS.map((c) => {
-            const on = !searching && !search.flag && chip === c
-            return (
-              <button key={c} type="button" aria-pressed={on} className={cn(CHIP, on ? CHIP_ON : CHIP_OFF)} onClick={() => set({ chip: c === 'staff' ? undefined : c, flag: undefined, q: undefined, sel: undefined })}>
-                {t(`chips.${c}`)} <span className={cn('tabular-nums', on ? 'font-semibold' : 'text-[rgb(var(--text-secondary))]')}>{ready ? n(counts.chips[c]) : '—'}</span>
-              </button>
-            )
-          })}
-        </div>
-        <span className="text-xs text-[rgb(var(--text-tertiary))]" aria-live="polite">{ready ? showing : ''}</span>
-      </div>
-
-      {!directory && (
-        <div className="-mt-1 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[rgb(var(--text-secondary))]" aria-hidden="true">
-          <span className="inline-flex items-center gap-2">
-            <b className={KEY}>{t('staffList.key.setUp')}</b>
-            <span className="flex gap-1">
-              <i className="block h-2.5 w-2.5 rounded-full bg-[rgb(var(--state-success-border))]" />
-              <i className="block h-2.5 w-2.5 rounded-full bg-[rgb(var(--state-success-border))]" />
-              <i className="block h-2.5 w-2.5 rounded-full shadow-[inset_0_0_0_1.5px_rgb(var(--state-warning-border))]" />
-              <i className="block h-2.5 w-2.5 rounded-full bg-[rgb(var(--state-success-border))]" />
-            </span>
-            {t('staffList.key.facts')}
-          </span>
-          <span className="inline-flex flex-wrap items-center gap-1.5">
-            <b className={cn(KEY, 'mr-1')}>{t('staffList.key.today')}</b>
-            <StatusWord tone="neutral" label={t('chips.leave')} />
-            <StatusWord tone="neutral" label={t('today.longLeave')} />
-            <StatusWord tone="danger" label={t('chips.suspended')} />
-            <StatusWord tone="neutral" label={t('chips.left')} />
-          </span>
-          {calendar === 'bikram_sambat' && <span className="ml-auto text-[rgb(var(--text-tertiary))]">{t('staffList.key.dates')}</span>}
-        </div>
-      )}
-
-      {!ready ? (
-        <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">{t('staffList.loading')}</p>
-      ) : (
-        <div className={cn(selectedShown && 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_384px]')}>
-          <StaffList
-            spec={spec}
-            rows={rows}
-            directory={directory}
-            cards={search.view === 'cards'}
-            compact={!!selectedShown}
-            selectedId={selectedShown?.id}
-            onOpen={(r) => keep({ sel: search.sel === r.id ? undefined : r.id })}
-            checked={isAdmin ? checked : undefined}
-            onCheck={(id, on) => setChecked((prev) => { const next = new Set(prev); if (on) next.add(id); else next.delete(id); return next })}
-            onCheckAll={(ids, on) => setChecked((prev) => { const next = new Set(prev); ids.forEach((id) => (on ? next.add(id) : next.delete(id))); return next })}
-            page={search.page ?? 1}
-            size={search.size ?? 25}
-            onPage={(page) => keep({ page: page > 1 ? page : undefined, sel: search.sel })}
-            onSize={(size) => set({ size: size === 25 ? undefined : size, sel: search.sel })}
-            emptyText={all.length === 0 ? t('staffList.empty.none') : searching ? t('staffList.empty.searched', { q: search.q?.trim() }) : t('staffList.empty.filtered')}
-            onClear={filtered ? () => set({ q: undefined, flag: undefined, job: undefined, login: undefined, chip: undefined }) : undefined}
-          />
-          {selectedShown && (
-            <div className="xl:sticky xl:top-4">
-              <StaffQuickLook
-                key={selectedShown.id}
-                row={selectedShown}
-                today={today}
-                canManage={isAdmin}
-                leaveMissing={leaveMissing}
-                onClose={() => keep({ sel: undefined })}
-                returnFocus={() => focusRow(selectedShown.id)}
-                onOpen={() => openProfile(selectedShown)}
-                onAction={(a) => onAction(selectedShown, a)}
-                onChangeStatus={() => setStatusFor({ row: selectedShown })}
-              />
-            </div>
-          )}
-        </div>
-      )}
-
-      {checked.size > 0 && (
-        <SelectionDock
-          label={t('staffList.bulk.label')}
-          clearLabel={t('staffList.bulk.clear')}
-          onClear={() => setChecked(new Set())}
-          count={t('staffList.bulk.selected', { n: n(checked.size) })}
-          what={shared ? `· ${t(`flags.${shared}`, { count: checkedRows.length })}` : undefined}
-          actions={
-            <>
-              {emails.length > 0 && <a className={tonal('neutral')} href={mailto(emails)}>{t('staffList.bulk.message')}</a>}
-              <button type="button" className={tonal('neutral')} onClick={() => toCsv(checkedRows)}>{t('staffList.bulk.export')}</button>
-              {loginable.length > 0 && (
-                <button type="button" disabled={bulkBusy} className={cn('inline-flex h-9 items-center gap-1.5 rounded-lg bg-[rgb(var(--tint))] px-3.5 text-sm font-semibold text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))] disabled:opacity-60')} onClick={() => void giveLogins()}>
-                  <Send className="h-4 w-4" aria-hidden="true" />
-                  {bulkBusy ? t('staffList.bulk.sending') : t('staffList.bulk.giveLogins', { count: loginable.length })}
-                </button>
-              )}
-            </>
-          }
-        />
-      )}
-
-      {giveLoginFor && <GiveLoginDialog staff={giveLoginFor.staff} row={giveLoginFor} onClose={() => setGiveLoginFor(null)} />}
-      {statusFor && <EmploymentStatusDialog staff={statusFor.row.staff} initialStatus={statusFor.back ? 'active' : undefined} onClose={() => setStatusFor(null)} />}
+      {top}
+      {table}
+      {giveDialog}
     </div>
   )
-}
-
-export default function StaffPage() {
-  return useIsPhone() ? <PhoneStaff /> : <DesktopStaff />
 }

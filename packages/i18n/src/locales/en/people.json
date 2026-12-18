@@ -2416,5 +2416,100 @@
     "week": "This week",
     "older": "Earlier",
     "never": "Hasn't opened EdForge yet"
+  },
+  "staffDir": {
+    "people_one": "{{n}} person",
+    "people_other": "{{n}} people",
+    "noun": "staff",
+    "import": "Import",
+    "importPending": "Bringing in a spreadsheet of staff isn't ready yet",
+    "search": "Name, job or class",
+    "department": "Department",
+    "all": "All",
+    "preset": {
+      "in": "In today",
+      "leave": "On leave",
+      "unmarked": "Not marked",
+      "cantSignIn": "Can't sign in"
+    },
+    "col": {
+      "person": "Person",
+      "classes": "Classes",
+      "today": "Today",
+      "seen": "Last seen",
+      "email": "Work email"
+    },
+    "none": "None",
+    "day": {
+      "in": "In",
+      "late": "Late, {{time}}",
+      "lateNoTime": "Late",
+      "half": "In from {{time}}",
+      "halfNoTime": "Half day",
+      "absent": "Absent",
+      "leave": "On leave",
+      "unmarked": "Not marked"
+    },
+    "seen": {
+      "now": "On now",
+      "minutes_one": "{{n}} min ago",
+      "minutes_other": "{{n}} min ago",
+      "hour": "An hour ago",
+      "morning": "This morning, {{time}}",
+      "today": "Today, {{time}}",
+      "night": "Last night, {{time}}",
+      "yesterday": "Yesterday, {{time}}",
+      "since": "Not since {{date}}",
+      "noLogin": "No login yet",
+      "giveOne": "Give one",
+      "giveOneName": "Give {{name}} a login"
+    },
+    "strip": {
+      "label": "Who is on now",
+      "now_one": "{{n}} on EdForge right now",
+      "now_other": "{{n}} on EdForge right now",
+      "asOf_one": "As of {{time}}, {{n}} was on EdForge",
+      "asOf_other": "As of {{time}}, {{n}} were on EdForge",
+      "nobody": "No one is on EdForge right now",
+      "more": "and {{n}} more"
+    },
+    "look": {
+      "classes": "Classes",
+      "email": "Work email",
+      "since": "Here since",
+      "years_one": "({{n}} year)",
+      "years_other": "({{n}} years)",
+      "thisYear": "(this year)",
+      "today": "Today",
+      "seen": "Last seen",
+      "leave": "Leave this year",
+      "taken_one": "{{n}} day taken",
+      "taken_other": "{{n}} days taken",
+      "ahead_one": "{{n}} approved ahead",
+      "ahead_other": "{{n}} approved ahead",
+      "noLeave": "None taken",
+      "leaveUnknown": "Couldn't load leave",
+      "mobile": "Mobile",
+      "open": "Open full page",
+      "record": "Record leave",
+      "message": "Message"
+    },
+    "bulk": {
+      "giveLogins": "Give logins",
+      "message": "Message",
+      "noEmail": "No one selected has an email",
+      "noneToGive": "Everyone selected already has a login"
+    },
+    "empty": {
+      "title": "No staff added yet",
+      "body": "Add people one at a time, or bring in the spreadsheet you already keep. Each person can be given a login later.",
+      "import": "Import a spreadsheet"
+    },
+    "filtered": {
+      "match": "No staff match “{{q}}”. Try a name, or ",
+      "clear": "clear the search",
+      "none": "No staff here. ",
+      "showAll": "Show everyone"
+    }
   }
 }

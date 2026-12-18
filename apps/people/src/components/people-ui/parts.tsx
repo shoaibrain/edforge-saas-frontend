@@ -5,11 +5,11 @@
  */
 import type { ReactNode } from 'react'
 import { StaffAvatar } from './StaffAvatar'
-import { StatusWord, cn, type StatusWordTone } from '@edforge/ui'
+import { StatusWord, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate, useSchoolToday } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
-import type { Login, PersonRow, Readiness, Today } from '../../lib/people'
+import type { PersonRow, Readiness, Today } from '../../lib/people'
 import { FILL, HOLLOW, SOFT, type Tone } from './tones'
 import { jobKey, leaveTypeKey, teaches } from '../../lib/people'
 import { useBackLabel } from './back'
@@ -108,11 +108,4 @@ export function TodayChip({ today, compact = false, joined = false }: { today: T
         </span>
       )
   }
-}
-
-const LOGIN_TONE: Record<Login, StatusWordTone> = { active: 'success', invited: 'neutral', none: 'neutral', disabled: 'danger', unknown: 'neutral' }
-
-export function LoginChip({ login }: { login: Login }) {
-  const { t } = useTranslation('people')
-  return <StatusWord tone={LOGIN_TONE[login]} label={t(`login.${login}`)} />
 }
