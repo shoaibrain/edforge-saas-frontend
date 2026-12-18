@@ -1,7 +1,7 @@
 /**
  * Exam details (E4–E6): one primary per status for TenantAdmin, blocked with
  * its reason; a Teacher gets no primary; the lifecycle confirm lists checks;
- * Marks reads every saved score before typing; a failed generation offers a
+ * an old ?tab=marks link moves to the mark ledger; a failed generation offers a
  * Try again that answers with a translated waiting toast; a Final can't be
  * published from the client.
  */
@@ -17,7 +17,8 @@ const params = vi.hoisted(() => ({ current: { examId: 'mid' } as Record<string, 
 const flags = vi.hoisted(() => ({ current: {} as Record<string, boolean> }))
 const toast = vi.hoisted(() => ({ info: vi.fn(() => 'id'), success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
 vi.mock('sonner', () => ({ toast }))
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch: () => search.current, useParams: () => params.current }))
+const navigate = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search.current, useParams: () => params.current }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useAcadFlag: (f: string) => !!flags.current[f] }))
 const apiGet = vi.hoisted(() => vi.fn())
@@ -43,6 +44,7 @@ beforeEach(() => {
   flags.current = {}
   apiGet.mockReset()
   toast.info.mockClear()
+  navigate.mockReset()
   apiGet.mockImplementation(examsApi())
 })
 
@@ -74,18 +76,12 @@ describe('Exam details (wave 4)', () => {
     expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument()
   })
 
-  it('Marks: inputs wait for every saved score, then show a mark from a later page', async () => {
-    search.current = { tab: 'marks' }
-    withExam({ status: 'in_progress', gradeLevels: ['9'] }, (url, p) => {
-      if (url === '/academics/exams/mid/courses') return { items: [{ examCourseId: 'p-math', courseId: 'c-math', courseName: 'Mathematics', maxMarks: 100, passingMarks: 35 }] }
-      if (url.endsWith('/enrollments')) return { items: [{ enrollmentId: 'e1', studentId: 's1', studentName: 'Aarav Sharma', gradeLevel: '9', status: 'enrolled' }], hasMore: false }
-      if (url === '/academics/exams/mid/scores') return p?.cursor ? { items: [{ examScoreId: 'x', examCourseId: 'p-math', enrollmentId: 'e1', rawScore: 62 }], hasMore: false } : { items: [], hasMore: true, lastEvaluatedKey: 'c2' }
-      return undefined
-    })
+  it('an old ?tab=marks link moves to the mark ledger, keeping paper, grade and section', async () => {
+    search.current = { tab: 'marks', paper: 'p-math', grade: '9', section: 'A' }
     renderAs()
-    const cell = await screen.findByRole('textbox', { name: /^Mark for Aarav Sharma/ })
-    await waitFor(() => expect(cell).toHaveValue('62'))
-    expect(cell).not.toBeDisabled()
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/exams/$examId/marks', params: { examId: 'mid' }, search: { paper: 'p-math', grade: '9', section: 'A' }, replace: true })),
+    )
   })
 
   it('a Final can not be published from the client: the confirm answers with a waiting toast', async () => {

@@ -299,7 +299,7 @@ export function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardV
           eyebrow: t('phoneToday.deck.marks.label'),
           title: card.exam,
           subtitle: t('phoneToday.deck.marks.progress', { entered: num(card.entered), total: num(card.total) }),
-          action: link(t('phoneToday.deck.marks.action'), `/academics/exams/${card.examId}?tab=marks`),
+          action: link(t('phoneToday.deck.marks.action'), `/academics/exams/${card.examId}/marks`),
         }
       case 'yourStudents':
         return {

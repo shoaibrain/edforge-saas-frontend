@@ -89,10 +89,11 @@ export function OverviewToday() {
     (examId: string, search: Record<string, string>) => void navigate({ to: '/exams/$examId', params: { examId }, search: search as never }),
     [navigate],
   )
+  const openMarks = useCallback((examId: string) => void navigate({ to: '/exams/$examId/marks', params: { examId } }), [navigate])
   const actionOf = (b: Blocker) =>
     b.kind === 'marks'
       ? examPerms.view
-        ? () => openExam(b.exam.examId, { tab: 'marks', marks: 'todo' })
+        ? () => openMarks(b.exam.examId)
         : undefined
       : examPerms.edit
         ? () => openExam(b.exam.examId, {})
@@ -113,7 +114,7 @@ export function OverviewToday() {
             icon: PenLine,
             title: t(k('blocker.marks'), { count: b.left, n: digits(String(b.left)), exam: b.exam.examName }),
             sub: gradesText(b.exam.gradeLevels, t, digits, lang),
-            action: examPerms.view ? { label: t(k('blocker.marksGo'), { count: b.left, n: digits(String(b.left)) }), icon: Eye, onPress: () => openExam(b.exam.examId, { tab: 'marks', marks: 'todo' }) } : undefined,
+            action: examPerms.view ? { label: t(k('blocker.marksGo'), { count: b.left, n: digits(String(b.left)) }), icon: Eye, onPress: () => openMarks(b.exam.examId) } : undefined,
           }))),
     ...(examPerms.publishCards
       ? (exams ?? [])

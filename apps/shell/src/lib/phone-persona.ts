@@ -95,8 +95,8 @@ export function isTaskScreen(pathname: string, search: Record<string, unknown>):
   const path = pathname.replace(/\/+$/, '')
   // A classroom step: take attendance, enter marks, finalize, add students, roll numbers…
   if (/^\/academics\/classrooms\/[^/]+$/.test(path) && typeof search.mode === 'string' && search.mode !== '') return true
-  // Exam mark entry.
-  if (/^\/academics\/exams\/[^/]+$/.test(path) && search.tab === 'marks') return true
+  // Exam mark entry: the mark ledger.
+  if (/^\/academics\/exams\/[^/]+\/marks$/.test(path)) return true
   // Take a payment.
   if (path === '/finance/payments/record') return true
   // Billing students: its own pinned bar holds Save and Issue.

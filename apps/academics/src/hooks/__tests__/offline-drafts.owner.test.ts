@@ -9,7 +9,7 @@ vi.mock('../../services/academics.service', () => ({ recordBulkSectionAttendance
 
 import { recordBulkSectionAttendance } from '../../services/academics.service'
 import { setStorageOwnerSource, unsentRollCallKeys } from '@edforge/config/user-storage'
-import { readDraft, writeDraft } from '../../components/exams/detail/marks/mark-draft'
+import { readDraft, writeDraft } from '../../components/exams/marks/mark-draft'
 import { sendStoredRollCalls } from '../useOfflineAttendance'
 
 const bulk = recordBulkSectionAttendance as unknown as ReturnType<typeof vi.fn>

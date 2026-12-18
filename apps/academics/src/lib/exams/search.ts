@@ -26,25 +26,32 @@ export function validateExamsSearch(s: Record<string, unknown>): ExamsSearch {
   }
 }
 
-const DETAIL_TABS = ['marks'] as const
-export type DetailTab = (typeof DETAIL_TABS)[number]
-
+/** An exam's page; an older link's `?tab=marks` (with its paper, grade and class) is sent on to the mark ledger. */
 export interface ExamDetailSearch {
-  tab?: DetailTab
+  tab?: 'marks'
   paper?: string
   grade?: string
   section?: string
-  marks?: 'todo' | 'done' | 'below'
 }
 
 export function validateExamDetailSearch(s: Record<string, unknown>): ExamDetailSearch {
   return {
-    tab: pick(s.tab, DETAIL_TABS),
+    tab: pick(s.tab, ['marks'] as const),
     paper: str(s.paper),
     grade: str(s.grade, 12),
     section: str(s.section),
-    marks: pick(s.marks, ['todo', 'done', 'below'] as const),
   }
+}
+
+/** The mark ledger's address (AC-10): one paper, its grade, and optionally one class of it. */
+export interface ExamMarksSearch {
+  paper?: string
+  grade?: string
+  section?: string
+}
+
+export function validateExamMarksSearch(s: Record<string, unknown>): ExamMarksSearch {
+  return { paper: str(s.paper), grade: str(s.grade, 12), section: str(s.section) }
 }
 
 export interface ExamFormSearch {

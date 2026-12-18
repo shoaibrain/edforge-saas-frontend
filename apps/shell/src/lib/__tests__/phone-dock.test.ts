@@ -133,7 +133,7 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
   it.each([
     ['/academics/classrooms/cls-1', { mode: 'attendance' }],
     ['/academics/classrooms/cls-1', { mode: 'marks' }],
-    ['/academics/exams/exam-1', { tab: 'marks' }],
+    ['/academics/exams/exam-1/marks', {}],
     ['/finance/payments/record', {}],
     ['/people/attendance', { mode: 'mark' }],
     ['/academics/students/new', {}],

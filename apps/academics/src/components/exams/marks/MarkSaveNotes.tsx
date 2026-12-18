@@ -6,8 +6,8 @@
  * be saved (A2, B10), so nothing is left "as saved".
  */
 import { InlineAlert } from '@edforge/ui'
-import type { ScoreErrorCode } from '../../../../lib/exams/score-errors'
-import { useAcademicsI18n, usePhoneNumber } from '../../../../lib/i18n'
+import type { ScoreErrorCode } from '../../../lib/exams/score-errors'
+import { useAcademicsI18n, usePhoneNumber } from '../../../lib/i18n'
 
 export function MarkSaveNotes({ saveFailed }: { saveFailed?: { saved: number; failed: number; refusal?: ScoreErrorCode | null } | null }) {
   const { t } = useAcademicsI18n()

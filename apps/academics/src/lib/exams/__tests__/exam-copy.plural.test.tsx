@@ -10,7 +10,7 @@ import { useAcademicsI18n } from '../../i18n'
 
 const KEYS = [
   'form.papers.taughtIn',
-  'marks.total2',
+  'ledger.offline',
   'hero.sentence.inProgressMarked',
   'hero.sentence.inProgressTodayMarked',
   'page.facts.papers',
@@ -37,8 +37,6 @@ describe('exam copy plurals', () => {
   it('agrees with the number in English', () => {
     const { result } = renderHook(() => useAcademicsI18n())
     const t = result.current.t
-    expect(t('examModule.marks.total2', { count: 1, value: '1' })).toBe('1 student has a saved mark on this paper.')
-    expect(t('examModule.marks.total2', { count: 3, value: '3' })).toBe('3 students have a saved mark on this paper.')
     expect(t('examModule.page.facts.papers', { count: 1 })).toBe('paper')
     expect(t('examModule.page.empty.add', { count: 31, value: '31' })).toBe('Add 31 papers from courses')
     expect(t('examModule.form.papers.taughtIn', { count: 1, grades: '1' })).toBe('Courses taught in Grade 1')

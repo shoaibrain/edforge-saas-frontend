@@ -7,7 +7,7 @@ export function useEnterMarks(sectionId: string, glance: Pick<ClassroomGlance, '
   const navigate = useNavigate()
   return () => {
     const paper = glance.examPaper
-    if (paper?.kind === 'paper') void navigate({ to: '/exams/$examId', params: { examId: paper.examId }, search: examMarksSearch(paper, sectionId) as never })
+    if (paper?.kind === 'paper') void navigate({ to: '/exams/$examId/marks', params: { examId: paper.examId }, search: examMarksSearch(paper, sectionId) as never })
     else void navigate({ search: { tab: 'progress', mode: 'marks' } as never })
   }
 }

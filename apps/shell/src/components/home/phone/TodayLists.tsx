@@ -80,7 +80,7 @@ export function useNeedView(): (row: NeedRow) => NeedView | null {
           text: t('phoneToday.needs.marksLeft', { exam: row.exam, count: row.left, n: num(row.left) }),
           icon: ClipboardCheck,
           tone: 'blue',
-          href: `/academics/exams/${row.examId}?tab=marks`,
+          href: `/academics/exams/${row.examId}/marks`,
         }
     }
   }

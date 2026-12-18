@@ -403,6 +403,93 @@ function failing(school: ReviewSchool, how: 'loading' | 'error' | 'offline' | 'n
 const GENERIC = ['default', 'empty', 'loading', 'error', 'offline', 'big', 'no-access'] as const
 type Generic = (typeof GENERIC)[number]
 
+// ---------------------------------------------------------------------------
+// The mark ledger (AC-10): Second terminal exam, Science Grade 8, marking open.
+// Theory 75 (pass 26.25) and practical 25 (pass 10); 23 of the 36 students in,
+// the sixth exempt, the eleventh with 7 in theory against 64 last term.
+
+const FIRST_TERMINAL = REVIEW_EXAMS[3]
+export const MARKS_PAPER = SECOND_TERMINAL_PAPERS.find((p) => p.gradeKey === '8' && p.subject === 'Science') as ReviewPaper
+const LAST_TERM_PAPER: ReviewPaper = { ...MARKS_PAPER, id: reviewUuid(60, 900), examId: FIRST_TERMINAL.id, date: '2026-10-21' }
+const MARKS_PARTS = [
+  { code: 'theory', label: 'Theory', fullMarks: 75, passMarks: 26.25 },
+  { code: 'practical', label: 'Practical', fullMarks: 25, passMarks: 10 },
+]
+
+interface MarksDeskOptions {
+  entered?: number
+  /** The exam's status; `scheduled` is a paper not sat yet, so marks are not open. */
+  status?: 'in_progress' | 'scheduled'
+}
+
+function marksDesk(school: ReviewSchool, o: MarksDeskOptions = {}): HttpHandler[] {
+  const section = school.sections.find((s) => s.grade.key === '8')
+  const kids = section ? studentsOf(school, section) : []
+  const entered = o.entered ?? 23
+  const score = (paper: ReviewPaper, s: (typeof kids)[number], extra: Record<string, unknown>) => ({
+    examScoreId: reviewUuid(121, s.index * 10 + (paper === MARKS_PAPER ? 1 : 2)),
+    examId: paper.examId,
+    examCourseId: paper.id,
+    enrollmentId: reviewUuid(80, s.index + 1),
+    schoolId: REVIEW_IDS.schoolId,
+    tenantId: 'tenant-e2e',
+    studentId: s.id,
+    status: 'entered',
+    enteredBy: section?.teacher?.id ?? 'staff',
+    enteredAt: '2026-12-16T04:42:00.000Z',
+    version: 1,
+    createdAt: '2026-12-16T04:42:00.000Z',
+    updatedAt: '2026-12-16T04:42:00.000Z',
+    ...extra,
+  })
+  const now: Array<ReturnType<typeof score>> = kids.slice(0, entered).map((s, i) => {
+    if (i === 5) return score(MARKS_PAPER, s, { rawScore: 0, notTaking: true })
+    const theory = i === 10 ? 7 : 30 + ((i * 7) % 40) + (i % 4 === 3 ? 0.5 : 0)
+    const practical = 10 + ((i * 3) % 15)
+    return score(MARKS_PAPER, s, { rawScore: theory + practical, componentScores: { theory, practical } })
+  })
+  const last = kids.map((s, i) => score(LAST_TERM_PAPER, s, { rawScore: i === 10 ? 64 : 45 + ((i * 11) % 50) }))
+  const exam = (e: (typeof REVIEW_EXAMS)[number]) => (e.id === SECOND_TERMINAL.id ? { ...examDto(e), status: o.status ?? 'in_progress', papersMarked: 0, marksLeft: e.papers } : examDto(e))
+  return [
+    http.get(`${A}/schools/:schoolId/years/:yearId/enrollments`, ({ request }) => {
+      const url = new URL(request.url)
+      const grade = url.searchParams.get('gradeLevel')
+      return HttpResponse.json(page(school.students.filter((s) => !grade || s.gradeKey === grade).map((s) => enrollmentDto(s)), url, 200))
+    }),
+    http.get(`${A}/exams/${SECOND_TERMINAL.id}`, () => HttpResponse.json(exam(SECOND_TERMINAL))),
+    http.get(`${A}/exams`, ({ request }) => {
+      const url = new URL(request.url)
+      const status = url.searchParams.get('status')
+      return HttpResponse.json(page(school.exams.map(exam).filter((e) => !status || e.status === status), url, 100))
+    }),
+    http.get(`${A}/exams/${SECOND_TERMINAL.id}/courses`, () =>
+      HttpResponse.json({ items: SECOND_TERMINAL_PAPERS.map((p) => (p === MARKS_PAPER ? { ...examCourseDto(p, school), components: MARKS_PARTS } : examCourseDto(p, school))), hasMore: false }),
+    ),
+    http.get(`${A}/exams/${FIRST_TERMINAL.id}/courses`, () => HttpResponse.json({ items: [examCourseDto(LAST_TERM_PAPER, school)], hasMore: false })),
+    http.post(`${A}/exams/${SECOND_TERMINAL.id}/scores/bulk`, async ({ request }) => {
+      const body = (await request.json()) as { scores: Array<{ enrollmentId: string; rawScore?: number; componentScores?: Record<string, number>; notTaking?: boolean }> }
+      for (const b of body.scores) {
+        const s = kids.find((k) => reviewUuid(80, k.index + 1) === b.enrollmentId)
+        if (s) now.push(score(MARKS_PAPER, s, { rawScore: b.rawScore ?? 0, componentScores: b.componentScores, notTaking: b.notTaking, updatedAt: new Date().toISOString() }))
+      }
+      return HttpResponse.json({ totalCreated: body.scores.length, totalFailed: 0, results: [] }, { status: 201 })
+    }),
+    http.patch(`${A}/exams/${SECOND_TERMINAL.id}/scores/:scoreId`, async ({ params, request }) => {
+      const i = now.findIndex((x) => x.examScoreId === params.scoreId)
+      if (i < 0) return notFound(new URL(request.url).pathname)
+      const body = (await request.json()) as Record<string, unknown>
+      now[i] = { ...now[i]!, ...body, version: Number(now[i]!.version) + 1, updatedAt: new Date().toISOString() }
+      return HttpResponse.json(now[i])
+    }),
+    http.get(`${A}/exams/:examId/scores`, ({ params, request }) => {
+      const paperId = new URL(request.url).searchParams.get('examCourseId')
+      if (params.examId === FIRST_TERMINAL.id) return HttpResponse.json({ items: !paperId || paperId === LAST_TERM_PAPER.id ? last : [], hasMore: false })
+      if (params.examId === SECOND_TERMINAL.id) return HttpResponse.json({ items: !paperId || paperId === MARKS_PAPER.id ? now : [], hasMore: false })
+      return HttpResponse.json({ items: [], hasMore: false })
+    }),
+  ]
+}
+
 const NO_LIBRARY = 'There is no library backend: LibraryItem and LibraryLoan do not exist yet (AC-17 is parked).'
 const NO_WORKFLOW = 'MarkEntryWorkflow (Marking, Sent for checking, Checked, Locked) is not in the backend yet, so there is nothing to check or lock.'
 const NO_BEDROCK = 'Reading a photographed mark slip is MarkSlipImport on Bedrock, which V1 hides (errata E-6).'
@@ -491,15 +578,18 @@ export const SCREENS: Readonly<Record<string, ScreenSpec>> = {
     },
     reads: { scores: 'partial' },
     custom: {
+      default: () => [...marksDesk(REVIEW_SCHOOL), ...readHandlers(REVIEW_SCHOOL)],
+      offline: () => [...marksDesk(REVIEW_SCHOOL), ...readHandlers(REVIEW_SCHOOL)],
       absent: () => readHandlers(REVIEW_SCHOOL, { scores: 'absent' }),
       unit: () => readHandlers(REVIEW_SCHOOL, { scores: 'full' }),
-      empty: () => readHandlers(REVIEW_SCHOOL, { scores: 'none' }),
+      empty: () => [...marksDesk(REVIEW_SCHOOL, { entered: 0, status: 'scheduled' }), ...readHandlers(REVIEW_SCHOOL)],
       conflict: () => [
         http.all(`${A}/exams/:examId/scores/*`, ({ request }) => failure(409, 'Conflict', 'EXAM_SCORE_VERSION_CONFLICT', 'Someone else changed this mark. Reload to see it.', new URL(request.url).pathname)),
-        ...readHandlers(REVIEW_SCHOOL, { scores: 'partial' }),
+        ...marksDesk(REVIEW_SCHOOL),
+        ...readHandlers(REVIEW_SCHOOL),
       ],
     },
-    note: 'default is Unit test 2, Science, Grade 8: 12 of 36 marks in.',
+    note: 'default is Second terminal exam, Science, Grade 8, marking open: theory 75 and practical 25, 23 of 36 in, one exempt, one theory mark far under last term. empty is the same paper before it is sat (exam scheduled, no marks). unit and absent are Unit test 2 (closed, read-only). Symbol numbers, the marks-close day, the marker of each part and absent/leave kinds are not served.',
   },
   'academics-classes-marks-bring': {
     states: ['default', 'bring', 'reading', 'blurry', 'done', 'offline', 'loading', 'error', 'no-access'],

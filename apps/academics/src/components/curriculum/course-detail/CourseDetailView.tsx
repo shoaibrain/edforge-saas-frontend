@@ -148,7 +148,7 @@ function CourseAbout({ course: dto, exams, examPapers, canEdit, language }: { co
   const live = exams.find((e) => e.status === 'in_progress')
   const next = exams.filter((e) => e.status === 'scheduled').sort((a, b) => a.startDate.localeCompare(b.startDate))[0]
   const now: TodoCard[] = [
-    ...(live ? [{ id: 'live', tone: 'orange' as const, title: k('nowLive', { name: live.examName }), body: k('nowLiveBody', { date: day(live.endDate) }), cta: k('nowLiveCta'), onClick: () => navigate({ to: '/exams/$examId', params: { examId: live.examId }, search: { tab: 'marks', paper: examPapers.get(live.examId)?.examCourseId } as never }) }] : []),
+    ...(live ? [{ id: 'live', tone: 'orange' as const, title: k('nowLive', { name: live.examName }), body: k('nowLiveBody', { date: day(live.endDate) }), cta: k('nowLiveCta'), onClick: () => navigate({ to: '/exams/$examId/marks', params: { examId: live.examId }, search: { paper: examPapers.get(live.examId)?.examCourseId } as never }) }] : []),
     ...(next ? [{ id: 'next', tone: 'blue' as const, title: k('nowNext', { name: next.examName }), body: k('nowNextBody', { date: day(next.startDate), marks: examPapers.get(next.examId)?.maxMarks ?? '—' }), cta: k('nowNextCta'), onClick: () => navigate({ to: '/exams/$examId', params: { examId: next.examId }, search: {} as never }) }] : []),
   ].slice(0, 3)
   const objectives = (course as { objectives?: string[] }).objectives ?? []

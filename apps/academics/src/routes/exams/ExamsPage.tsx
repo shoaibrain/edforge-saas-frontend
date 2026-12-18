@@ -46,7 +46,6 @@ import { useYearExams, yearExamsQuery } from '../../hooks/useExams'
 import { useAcademicYears } from '../../hooks/useSchool'
 import { useYearLabel } from '../../hooks/useYearLabel'
 import { nextExam, orderExams, owesMarks, stageCounts } from '../../lib/exams/exam-list'
-import type { DetailTab } from '../../lib/exams/search'
 import { downloadCsv } from '../../lib/school/classrooms'
 import { useAcademicsI18n } from '../../lib/i18n'
 
@@ -78,10 +77,8 @@ export function ExamsPage() {
     [k, t, ctx.calendar, ctx.gradeOrder, ctx.gradeLabel, ctx.today],
   )
   const openExam = useCallback(
-    (exam: ExamResponseDto, tab?: DetailTab | 'results') =>
-      void (tab === 'results'
-        ? navigate({ to: '/exams/$examId/results', params: { examId: exam.examId } })
-        : navigate({ to: '/exams/$examId', params: { examId: exam.examId }, search: (tab ? { tab } : {}) as never })),
+    (exam: ExamResponseDto, to?: 'marks' | 'results') =>
+      void navigate({ to: to === 'results' ? '/exams/$examId/results' : to === 'marks' ? '/exams/$examId/marks' : '/exams/$examId', params: { examId: exam.examId } }),
     [navigate],
   )
 

@@ -8,7 +8,6 @@
 
 import { useCallback, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
 import { showErrorToast } from '../lib/requestIdToast'
 import type {
   ExamScoreResponseDto,
@@ -33,7 +32,6 @@ import {
   type MarkPatch,
 } from '../lib/exams/marks'
 import { scoreErrorKey, type ScoreErrorCode } from '../lib/exams/score-errors'
-import { useAcademicsI18n } from '../lib/i18n'
 
 const examScoreKeys = {
   all: ['exam-scores'] as const,
@@ -105,7 +103,6 @@ export interface SaveMarksResult {
  */
 export function useSaveMarks(examId: string, schoolId: string) {
   const queryClient = useQueryClient()
-  const { t } = useAcademicsI18n()
   const ids = useRef(new Map<string, string>())
   const [saving, setSaving] = useState(false)
 
@@ -164,16 +161,13 @@ export function useSaveMarks(examId: string, schoolId: string) {
           result.failed += writeFailed
           result.errored = true
         }
-        const saved = result.created + result.patched + result.cleared
-        if (result.failed > 0) toast.error(t('examModule.marks.savePartial', { saved, failed: result.failed }))
-        else if (saved > 0) toast.success(t('examModule.marks.saved', { count: saved }))
         return result
       } finally {
         setSaving(false)
         await queryClient.invalidateQueries({ queryKey: [...examScoreKeys.all, examId] })
       }
     },
-    [examId, schoolId, queryClient, t],
+    [examId, schoolId, queryClient],
   )
 
   return { save, saving }

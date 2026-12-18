@@ -72,15 +72,18 @@ export function editFromSaved(saved: SavedScore | undefined, paper: MarkPaper): 
   return { text: saved ? String(saved.rawScore) : '' }
 }
 
-function parseMark(text: string | undefined, max: number): { value: number | null; ok: boolean } {
-  const t = (text ?? '').trim()
+const NE_DIGITS = '०१२३४५६७८९'
+
+/** A mark is a whole or half mark from 0 to the part's full marks (27.5, never 27.3), typed in either script. */
+export function parseMark(text: string | undefined, max: number): { value: number | null; ok: boolean } {
+  const t = (text ?? '').trim().replace(/[०-९]/g, (d) => String(NE_DIGITS.indexOf(d)))
   if (t === '') return { value: null, ok: true }
   const n = Number(t)
-  if (!Number.isFinite(n) || n < 0 || n > max) return { value: null, ok: false }
+  if (!Number.isFinite(n) || n < 0 || n > max || (n * 2) % 1 !== 0) return { value: null, ok: false }
   return { value: n, ok: true }
 }
 
-export type MarkRowState = 'notMarked' | 'notTaking' | 'passed' | 'belowPart' | 'invalid' | 'incomplete'
+type MarkRowState = 'notMarked' | 'notTaking' | 'passed' | 'belowPart' | 'invalid' | 'incomplete'
 
 export interface EvaluatedRow {
   state: MarkRowState

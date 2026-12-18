@@ -109,7 +109,7 @@ describe('Academics overview (AC-15) over the review school', () => {
     expect(blocker).toHaveTextContent('19 of 22 papers marked · Grades 1 to 5')
     expect(blocker).toHaveTextContent('Today')
     fireEvent.click(within(blocker).getByRole('button', { name: 'See the 3 papers' }))
-    expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/exams/$examId', search: { tab: 'marks', marks: 'todo' } }))
+    expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/exams/$examId/marks' }))
     expect(screen.getByRole('heading', { level: 1, name: 'Academics' })).toBeInTheDocument()
     expect(screen.getByText(/Wednesday, 1 Poush 2083/)).toBeInTheDocument()
   })

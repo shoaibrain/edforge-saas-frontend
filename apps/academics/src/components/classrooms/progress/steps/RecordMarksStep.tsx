@@ -14,7 +14,7 @@ import { Button, DateInput, Field, Input, RadioGroup, Select, Textarea, cn, Conf
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useAcademicsI18n } from '../../../../lib/i18n'
 import { classroomTitle } from '../../../../lib/classroom-title'
-import { markSavedLine, type MarksAverage } from '../../../exams/detail/marks/saved-line'
+import { markSavedLine, type MarksAverage } from '../../../exams/marks/saved-line'
 import { gradeKeys } from '../../../../hooks/useGrades'
 import { recordBulkGrades } from '../../../../services/academics.service'
 import { gradeRefusal } from '../../../../lib/grade-refusals'

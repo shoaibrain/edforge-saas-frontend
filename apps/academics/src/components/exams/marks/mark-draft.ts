@@ -7,7 +7,7 @@
  * ignores one that is not its own (S1-10).
  */
 import { MARK_DRAFT_PREFIX as PREFIX, draftOwner, isOwnDraft, markDraftKey, type StorageOwner } from '@edforge/config/user-storage'
-import type { MarkEdit } from '../../../../lib/exams/marks'
+import type { MarkEdit } from '../../../lib/exams/marks'
 
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
 

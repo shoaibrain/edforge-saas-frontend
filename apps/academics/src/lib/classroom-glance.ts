@@ -266,7 +266,7 @@ export function termExamPaper(
   return here.every((e) => papersByExam.get(e.examId) !== undefined) ? { kind: 'noPaper' } : undefined
 }
 
-/** The exam page's mark sheet for a paper, narrowed to this classroom. */
+/** The mark ledger's address for a paper, narrowed to this classroom. */
 export function examMarksSearch(paper: Extract<TermExamPaper, { kind: 'paper' }>, sectionId: string) {
-  return { tab: 'marks' as const, paper: paper.examCourseId, section: sectionId, ...(paper.grade && { grade: paper.grade }) }
+  return { paper: paper.examCourseId, section: sectionId, ...(paper.grade && { grade: paper.grade }) }
 }

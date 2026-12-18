@@ -209,7 +209,7 @@ describe('termExamPaper', () => {
   it('finds the course paper in the term exam for the class grade', () => {
     const found = termExamPaper(exams, papers, { termId: 't3', courseId: 'c-sci', grade: '7' })
     expect(found).toEqual({ kind: 'paper', examId: 'e1', examCourseId: 'ec-sci', grade: '7' })
-    expect(examMarksSearch(found as Extract<typeof found, { kind: 'paper' }>, 'sec-1')).toEqual({ tab: 'marks', paper: 'ec-sci', section: 'sec-1', grade: '7' })
+    expect(examMarksSearch(found as Extract<typeof found, { kind: 'paper' }>, 'sec-1')).toEqual({ paper: 'ec-sci', section: 'sec-1', grade: '7' })
   })
 
   it('prefers the final exam when the term has more than one', () => {

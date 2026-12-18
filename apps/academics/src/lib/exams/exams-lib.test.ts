@@ -29,7 +29,7 @@ import {
 import { closeChecks, formRules, publishChecks, scheduleChecks, type ExamDraft } from './readiness'
 import { cardLines, cardStats, ngReason, ngSubjects } from './cards'
 import { deleteAllowed, examAbilities, type ExamPermissions } from './abilities'
-import { validateExamDetailSearch, validateExamsSearch } from './search'
+import { validateExamDetailSearch, validateExamMarksSearch, validateExamsSearch } from './search'
 
 const terms: Term[] = [
   { id: 't1', name: 'Term 1', sequence: 1, startDate: '2026-04-14', endDate: '2026-07-15' },
@@ -342,7 +342,8 @@ describe('search', () => {
     expect(validateExamsSearch({ stage: 'in_progress', page: '2', q: 'Mid' })).toEqual({ stage: 'in_progress', year: undefined, sel: undefined })
     expect(validateExamsSearch({ stage: 'nope' })).toEqual({ stage: undefined, year: undefined, sel: undefined })
     expect(validateExamsSearch({ flag: 'ready' }).stage).toBe('closed')
-    expect(validateExamDetailSearch({ tab: 'cards', marks: 'x' })).toMatchObject({ tab: undefined, marks: undefined })
+    expect(validateExamDetailSearch({ tab: 'cards', paper: 7 })).toMatchObject({ tab: undefined, paper: undefined })
+    expect(validateExamMarksSearch({ paper: 'p1', grade: '8', section: 9 })).toEqual({ paper: 'p1', grade: '8', section: undefined })
   })
 })
 

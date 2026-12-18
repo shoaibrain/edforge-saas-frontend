@@ -9,7 +9,6 @@ import { formatSchoolDate, formatSchoolDateRange } from '@edforge/date-utils'
 import { Button, QuickLookCard, QuickLookFacts } from '@edforge/ui'
 import { dayParts, owesMarks, resultsState } from '../../../lib/exams/exam-list'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import type { DetailTab } from '../../../lib/exams/search'
 import { DateLead, ExamSteps } from './parts'
 import { examGrades, papersText, resultsText, type ExamsPersona } from './examsSheet'
 
@@ -23,7 +22,7 @@ export interface ExamQuickLookProps {
   gradeOrder: readonly string[]
   gradeLabel: (code: string) => string
   onClose: () => void
-  onOpen: (tab?: DetailTab | 'results') => void
+  onOpen: (to?: 'marks' | 'results') => void
 }
 
 export function ExamQuickLook({ exam, persona, canPublish, today, calendar, lang, gradeOrder, gradeLabel, onClose, onOpen }: ExamQuickLookProps) {

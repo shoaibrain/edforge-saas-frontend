@@ -155,7 +155,7 @@ describe('Exams list (AC-11)', () => {
     const marking = examRows()[2]
     expect(within(marking).getByText('3 marks left')).toBeInTheDocument()
     fireEvent.click(within(marking).getByRole('button', { name: 'Enter marks' }))
-    expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/exams/$examId', search: { tab: 'marks' } }))
+    expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/exams/$examId/marks' }))
     expect(screen.queryByRole('button', { name: 'Plan an exam' })).not.toBeInTheDocument()
     expect(screen.queryByText('Next exam')).not.toBeInTheDocument()
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
