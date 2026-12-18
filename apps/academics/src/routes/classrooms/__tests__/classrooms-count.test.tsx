@@ -1,39 +1,60 @@
+/// <reference types="@testing-library/jest-dom" />
 /**
- * T-11: the Classrooms tab counts the classrooms the tab lists. For a teacher
- * the server's total is the count of their classrooms on the page it read, so
- * a one-row page answered 0 while two were listed. Mocked at the API boundary.
+ * T-11: the Classes facts line counts what the list shows: the review
+ * school's 13 grades, 18 sections and 438 students, and the two sections
+ * (4 B, 7 B) whose attendance is not in today.
  */
-import { describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { SetupServerApi } from 'msw/node'
+import { initI18n } from '@edforge/i18n'
 
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch: () => ({}) }))
-vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
-vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: false }), usePermission: () => true }))
-vi.mock('../../../components/school/classrooms/ClassroomsTab', () => ({ ClassroomsTab: () => <div /> }))
+const ROOT = '../../../../../../test-utils'
+const { server } = (await import(/* @vite-ignore */ `${ROOT}/mocks/server`)) as { server: SetupServerApi }
+const { academicsScenario } = (await import(/* @vite-ignore */ `${ROOT}/mocks/academics-scenarios`)) as {
+  academicsScenario: (name: string) => Parameters<SetupServerApi['use']>
+}
 
-const apiGet = vi.hoisted(() => vi.fn())
-vi.mock('../../../lib/api', () => ({ apiGet }))
+const SCHOOL = vi.hoisted(() => '00000001-0000-4000-8000-000000000001')
+const TOKEN = vi.hoisted(() => `e30.${btoa(JSON.stringify({ 'custom:tenantId': 'tenant-review' }))}.sig`)
+vi.mock('@edforge/auth', () => ({ getIdToken: async () => TOKEN }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch: () => ({}), Navigate: () => null }))
+vi.mock('@edforge/abac', async () => {
+  const { createContext } = await import('react')
+  return {
+    usePermission: () => true,
+    useResourcePermissions: () => ({ create: true, edit: true }),
+    useIsSchoolLead: () => true,
+    useAcadFlag: () => false,
+    ABACContext: createContext({ user: { globalRole: 'User', assignments: { [SCHOOL]: 'Principal' } }, isFullAccess: false }),
+  }
+})
+vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
+vi.mock('@edforge/config/school-context-channel', () => ({
+  getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }),
+  onSchoolChange: () => () => undefined,
+}))
 
 import { ClassroomsModule } from '../index'
 
-describe('Classrooms tab count', () => {
-  it("counts a teacher's listed classrooms, not the server's page total", async () => {
-    apiGet.mockImplementation(async (url: string, query: Record<string, unknown> = {}) => {
-      if (url === '/schools/school-1/academic-years/current') return { yearId: 'y83', name: '2083' }
-      if (url === '/academics/sections') {
-        return query.limit === 1
-          ? { items: [], hasMore: true, total: 0 }
-          : { items: [{ sectionId: 'en' }, { sectionId: 'ma' }], hasMore: false, total: 2 }
-      }
-      throw new Error(`unexpected ${url}`)
-    })
+describe('Classes count line', () => {
+  beforeAll(async () => {
+    await initI18n().changeLanguage('en')
+  })
+
+  it('counts the grades, sections, students and classes not marked that the list shows', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-16T04:35:00.000Z'))
+    server.use(...academicsScenario('academics-classes-list:default'))
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <ClassroomsModule />
       </QueryClientProvider>,
     )
-    const tab = await screen.findByRole('tab', { name: /Classrooms\s*2/ })
-    expect(within(tab).getByText('2')).toBeInTheDocument()
+    await screen.findByRole('grid', { name: 'Classes' })
+    const facts = screen.getByText('grades', { exact: false }).closest('p')
+    expect(facts?.textContent?.replace(/\s+/g, ' ')).toMatch(/^13 grades · 18 sections · 438 students · 2 not marked today/)
+    vi.useRealTimers()
   })
 })

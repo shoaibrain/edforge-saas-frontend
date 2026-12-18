@@ -27,7 +27,14 @@ import { gradesLabel } from '../../../lib/school/classrooms'
 import { groupByGrade, monthDays, rowRate, type ReportRow, type ReportSort } from '../../../lib/school/monthly-report'
 import { YearChip } from '../YearChip'
 import { useYearLabel } from '../../../hooks/useYearLabel'
-import type { YearInfo } from '../classrooms/useClassroomsData'
+
+export interface YearInfo {
+  yearId: string
+  name: string
+  isCurrent: boolean
+  startDate?: string
+  endDate?: string
+}
 
 interface ReportSearch {
   month?: string

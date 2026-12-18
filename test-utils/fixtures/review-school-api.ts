@@ -390,6 +390,27 @@ export function academicYear() {
   return { yearId: academicYearId, schoolId, name: REVIEW_IDS.academicYearName, status: 'active', isCurrent: true, startDate: '2026-04-14', endDate: '2027-04-13', terms: [] }
 }
 
+/** The year's three terms; today falls in the second. */
+export function gradingPeriods() {
+  const terms = [
+    { n: 1, name: 'First term', startDate: '2026-04-14', endDate: '2026-09-15' },
+    { n: 2, name: 'Second term', startDate: '2026-09-16', endDate: '2027-01-13' },
+    { n: 3, name: 'Third term', startDate: '2027-01-14', endDate: '2027-04-13' },
+  ]
+  return terms.map((t) => ({
+    termId: t.n === 2 ? REVIEW_IDS.termId : `00000003-0000-4000-8000-00000000000${t.n}`,
+    yearId: academicYearId,
+    schoolId,
+    name: t.name,
+    periodType: 'term',
+    startDate: t.startDate,
+    endDate: t.endDate,
+    sequence: t.n,
+    isCurrent: t.n === 2,
+    isActive: true,
+  }))
+}
+
 export function examDayLabel(subject: string): string {
   const d = EXAM_DAYS[subject]
   return `${d.weekday}, ${d.poush} Poush`

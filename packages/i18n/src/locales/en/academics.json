@@ -7331,5 +7331,141 @@
     "week": "This week",
     "older": "Earlier",
     "never": "Hasn't opened EdForge yet"
+  },
+  "classes": {
+    "title": "Classes",
+    "teacherTitle": "Your classes",
+    "noun": "classes",
+    "addSection": "Add a section",
+    "addSectionShort": "Add section",
+    "facts": {
+      "grades_one": "grade",
+      "grades_other": "grades",
+      "sections_one": "section",
+      "sections_other": "sections",
+      "students_one": "student",
+      "students_other": "students",
+      "notMarked": "not marked today",
+      "asOf": "As of {{time}}"
+    },
+    "search": "Class or teacher",
+    "col": {
+      "class": "Class",
+      "teacher": "Class teacher",
+      "students": "Students",
+      "today": "Attendance today",
+      "remind": "Remind"
+    },
+    "grade": {
+      "label": "Grade",
+      "all": "All",
+      "NUR": "Nursery",
+      "NURSERY": "Nursery",
+      "PG": "Playgroup",
+      "LKG": "LKG",
+      "UKG": "UKG",
+      "ECD": "ECD",
+      "PPC": "PPC",
+      "PK": "Pre-K",
+      "K": "Kindergarten",
+      "KG": "Kindergarten",
+      "number": "Grade {{grade}}",
+      "other": "Other classes"
+    },
+    "section": "{{grade}} {{letter}}",
+    "presets": {
+      "all": "All",
+      "marked": "Attendance in",
+      "notMarked": "Not marked",
+      "noTeacher": "No class teacher"
+    },
+    "group": {
+      "prePrimary": "Pre-primary",
+      "classes_one": "{{value}} class",
+      "classes_other": "{{value}} classes",
+      "sections_one": "one section",
+      "sections_other": "{{value}} sections",
+      "students_one": "{{value}} student",
+      "students_other": "{{value}} students",
+      "notMarked_one": "{{value}} not marked",
+      "notMarked_other": "{{value}} not marked"
+    },
+    "present": "{{present}} of {{total}}",
+    "presentWord": "present",
+    "marked": "Marked",
+    "notMarked": "Not marked yet",
+    "noSchool": "No school today",
+    "size": "{{students}} of {{capacity}}",
+    "nearlyFull": "nearly full",
+    "noTeacher": "No class teacher",
+    "remind": "Remind",
+    "remindLabel": "Remind {{name}} about {{class}}",
+    "select": "Select {{name}}",
+    "bulk": {
+      "remind": "Remind class teachers",
+      "print": "Print class lists",
+      "export": "Export"
+    },
+    "csv": {
+      "class": "Class",
+      "teacher": "Class teacher",
+      "students": "Students",
+      "capacity": "Seats",
+      "room": "Room",
+      "today": "Attendance today",
+      "file": "classes"
+    },
+    "ql": {
+      "classTeacher": "Class teacher {{name}}",
+      "noTeacherYet": "No class teacher yet",
+      "presentToday": "present today",
+      "notIn": "Today's attendance isn't in.",
+      "week": "Present this week",
+      "periods": "Today's periods",
+      "size": "Size",
+      "sizeLine": "{{students}} students in a room for {{capacity}}",
+      "sizeNoCapacity": "{{students}} students",
+      "nearlyFull": "Nearly full: new admissions go to another section.",
+      "choose": "Choose a class teacher",
+      "remindTeacher": "Remind {{name}}",
+      "open": "Open class"
+    },
+    "teacher": {
+      "yourClass": "Your class",
+      "students_one": "{{value}} student",
+      "students_other": "{{value}} students",
+      "alsoTeach": "you teach {{subject}} here too",
+      "classTeacherOf": "Class teacher of {{name}}",
+      "teachIn_one": "{{subject}} in {{value}} class",
+      "teachIn_other": "{{subject}} in {{value}} classes",
+      "classes_one": "{{value}} class",
+      "classes_other": "{{value}} classes",
+      "next": "Next:",
+      "now": "{{subject}}, now",
+      "at": "{{subject}}, {{time}}",
+      "notTaken": "Attendance isn't taken yet",
+      "take": "Take attendance",
+      "presentToday": "{{present}} of {{total}} present today",
+      "markedToday": "Attendance is in",
+      "none": "No classes are yours this year",
+      "noneBody": "Classes you teach show here once the school puts you on one."
+    },
+    "empty": {
+      "title": "No classes yet",
+      "body": "Add your grades, Nursery to Grade 10 or the ones you teach, then the sections in each and a class teacher for each section. Students and attendance follow from here.",
+      "action": "Add grades and sections"
+    },
+    "error": "Classes couldn't load",
+    "deny": {
+      "what": "Classes are for teaching staff",
+      "who": "You can find any student in Students. Your school admin can give you more access."
+    },
+    "policies": "Grading policies",
+    "back": "Classes",
+    "offline": "You're offline. Showing what was saved at {{time}}.",
+    "offlineNoTime": "You're offline. Showing what was saved last.",
+    "backToToday": "Back to Today",
+    "errorBody": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again.",
+    "retry": "Try again"
   }
 }

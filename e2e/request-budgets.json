@@ -24,11 +24,6 @@
     "tablet": 17,
     "desktop": 17
   },
-  "/academics/classrooms?tab=gradebook": {
-    "phone": 16,
-    "tablet": 16,
-    "desktop": 16
-  },
   "/academics/exams": {
     "phone": 15,
     "tablet": 16,

@@ -58,7 +58,7 @@ interface UseCoursesOptions {
  * Hook to fetch paginated list of courses
  * Uses infinite query for "Load More" pagination
  */
-export function useCourses({
+function useCourses({
   schoolId,
   filters = {},
   limit = 50,
@@ -125,7 +125,7 @@ export function useCourseTotal(schoolId: string, filters: Omit<CourseListFilter,
 /**
  * Helper to flatten paginated course data
  */
-export function flattenCoursePages(
+function flattenCoursePages(
   data: InfiniteData<CourseListResponseDto> | undefined
 ): CourseResponseDto[] {
   if (!data) return []

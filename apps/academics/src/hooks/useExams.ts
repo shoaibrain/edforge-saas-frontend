@@ -14,7 +14,6 @@ import { readAllPages } from '../lib/exams/paging'
 import { useAcademicsI18n } from '../lib/i18n'
 import type {
   UpdateExamDto,
-  ExamListResponseDto,
   ExamResponseDto,
   ExamStatus,
 } from '@aibrains/shared-types'
@@ -64,18 +63,6 @@ export function useYearExams(schoolId: string, academicYearId: string, enabled =
       return { items: read.items, complete: read.complete }
     },
     enabled: enabled && !!schoolId && !!academicYearId,
-    staleTime: 60 * 1000,
-  })
-}
-
-/**
- * List exams for a school, optionally scoped to an academic year / term.
- */
-export function useExams(params: ExamListParams, enabled = true) {
-  return useQuery<ExamListResponseDto, Error>({
-    queryKey: examKeys.list(params),
-    queryFn: () => getExams(params),
-    enabled: enabled && !!params.schoolId,
     staleTime: 60 * 1000,
   })
 }

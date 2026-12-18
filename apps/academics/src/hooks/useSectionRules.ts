@@ -1,13 +1,11 @@
 /**
  * The server's classroom checks: the rules dry run, the identifier check,
- * busy periods across the school, what belongs to a classroom, and the
- * school's grade report.
+ * busy periods across the school, and what belongs to a classroom.
  */
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import {
   checkSection,
   getSectionAvailability,
-  getSectionGradeMismatches,
   getSectionIdentifierAvailability,
   getSectionImpact,
 } from '../services/academics.service'
@@ -19,7 +17,6 @@ const sectionRuleKeys = {
   identifier: (query: SectionIdentifierAvailabilityQuery | null) => [...sectionRuleKeys.all, 'identifier', query] as const,
   availability: (query: SectionAvailabilityQuery | null) => [...sectionRuleKeys.all, 'availability', query] as const,
   impact: (sectionId: string) => [...sectionRuleKeys.all, 'impact', sectionId] as const,
-  gradeMismatches: (schoolId: string, yearId: string) => [...sectionRuleKeys.all, 'gradeMismatches', schoolId, yearId] as const,
 }
 
 /** Every classroom rule for a draft; null asks nothing. The last answer stays while the next one loads. */
@@ -65,12 +62,3 @@ export function useSectionImpact(sectionId: string, schoolId: string, enabled: b
   })
 }
 
-export function useSectionGradeMismatches(schoolId: string, academicYearId: string | undefined) {
-  return useQuery({
-    queryKey: sectionRuleKeys.gradeMismatches(schoolId, academicYearId ?? ''),
-    queryFn: () => getSectionGradeMismatches(schoolId, academicYearId),
-    enabled: !!schoolId && !!academicYearId,
-    staleTime: 5 * 60 * 1000,
-    retry: false,
-  })
-}

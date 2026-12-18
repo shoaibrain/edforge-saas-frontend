@@ -1,21 +1,16 @@
 /**
- * #1099: an Accountant holds neither scheduling:view nor grades:view. Classrooms says the
- * list is not open to the role instead of reading it and showing a connection error.
+ * #1099: an Accountant holds no scheduling:view. Classes says the list is not
+ * open to the role instead of reading it and showing a connection error.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { initI18n } from '@edforge/i18n'
 
 const search = vi.hoisted(() => ({ value: {} as Record<string, string> }))
-const allowed = vi.hoisted(() => new Set<string>())
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch: () => search.value }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch: () => search.value, Navigate: () => null }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
-vi.mock('@edforge/abac', () => ({
-  useResourcePermissions: () => ({ create: false }),
-  usePermission: (_action: string, resource: string) => allowed.has(resource),
-}))
-vi.mock('../../../components/school/classrooms/ClassroomsTab', () => ({ ClassroomsTab: () => <div>classrooms-list</div> }))
-vi.mock('../../../components/school/gradebook/GradebookTab', () => ({ GradebookTab: () => <div>gradebook-list</div> }))
+vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: false }), usePermission: () => false }))
 
 const apiGet = vi.hoisted(() => vi.fn(async () => ({ items: [], hasMore: false, total: 0 })))
 vi.mock('../../../lib/api', () => ({ apiGet }))
@@ -30,26 +25,28 @@ function renderModule() {
   )
 }
 
-describe('Classrooms without access', () => {
+describe('Classes without access', () => {
+  beforeAll(async () => {
+    await initI18n().changeLanguage('en')
+  })
   beforeEach(() => {
-    allowed.clear()
     search.value = {}
     apiGet.mockClear()
   })
 
   it('shows the no-access state and reads nothing without scheduling:view', () => {
     renderModule()
-    expect(document.querySelector('[data-list-state="denied"]')).not.toBeNull()
+    expect(screen.getByText('Classes are for teaching staff')).toBeTruthy()
     expect(screen.queryByText(/check your connection/i)).toBeNull()
-    expect(screen.queryByText('classrooms-list')).toBeNull()
     expect(apiGet).not.toHaveBeenCalled()
   })
 
-  it('shows the no-access state on the Gradebook tab without grades:view', () => {
-    allowed.add('scheduling')
-    search.value = { tab: 'gradebook' }
-    renderModule()
-    expect(document.querySelector('[data-list-state="denied"]')).not.toBeNull()
-    expect(screen.queryByText('gradebook-list')).toBeNull()
+  it('keeps the policies and the monthly report closed too', () => {
+    for (const s of [{ tab: 'policies' }, { tab: 'attendance', mode: 'report' }] as Record<string, string>[]) {
+      search.value = s
+      renderModule()
+    }
+    expect(screen.getAllByText('Classes are for teaching staff')).toHaveLength(2)
+    expect(apiGet).not.toHaveBeenCalled()
   })
 })

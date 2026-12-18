@@ -5,9 +5,9 @@ import { parseClassroomsSearch } from './classrooms-search'
 const ID = '0b6f5f6e-6d0a-4b8c-9d43-6f1e2a3b4c5d'
 
 describe('parseClassroomsSearch', () => {
-  it('round-trips the list view state', () => {
-    const search = { view: 'list', group: 'grade', grade: '5', focus: 'full', sel: ID, year: 'y-2083' }
-    expect(parseClassroomsSearch(search)).toEqual({ tab: undefined, ...search })
+  it('round-trips the Classes table state', () => {
+    const search = { q: '7 b', today: 'not', grade: '7', view: 'cards', open: ID }
+    expect(parseClassroomsSearch(search)).toEqual(search)
   })
 
   it('keeps a numeric grade from the URL, quoted or not (S-8)', () => {
@@ -16,27 +16,17 @@ describe('parseClassroomsSearch', () => {
     expect(parseClassroomsSearch(defaultParseSearch('?grade=UKG')).grade).toBe('UKG')
   })
 
-  it('lands old overview links on the Classrooms tab', () => {
+  it('keeps grading policies and the monthly report reachable without a tab strip', () => {
+    expect(parseClassroomsSearch({ tab: 'policies', mode: 'edit', policy: 'p-1' })).toEqual({ tab: 'policies', mode: 'edit', policy: 'p-1' })
+    expect(parseClassroomsSearch({ tab: 'attendance', mode: 'report', month: '2026-12' })).toEqual({ tab: 'attendance', mode: 'report', month: '2026-12' })
+  })
+
+  it('lands old gradebook and overview links on the list', () => {
+    expect(parseClassroomsSearch({ tab: 'gradebook' }).tab).toBeUndefined()
     expect(parseClassroomsSearch({ tab: 'overview' }).tab).toBeUndefined()
-    expect(parseClassroomsSearch({ tab: 'my-classes' }).tab).toBeUndefined()
-    expect(parseClassroomsSearch({ tab: 'gradebook' }).tab).toBe('gradebook')
   })
 
   it('drops values that do not parse', () => {
-    expect(parseClassroomsSearch({ view: 'grid', group: 'teacher', focus: 'half', sel: 'nope' })).toEqual({
-      tab: undefined,
-      view: undefined,
-      group: undefined,
-      grade: undefined,
-      focus: undefined,
-      sel: undefined,
-      year: undefined,
-    })
-  })
-
-  it('keeps the desktop list state: teacher, status, today, sort, page and size (S8-06)', () => {
-    const parsed = parseClassroomsSearch(defaultParseSearch('?view=cards&teacher=st&state=all&today=not_marked&sort=-fullest&page=3&size=50'))
-    expect(parsed).toMatchObject({ view: 'cards', teacher: 'st', state: 'all', today: 'not_marked', sort: '-fullest', page: 3, size: 50 })
-    expect(parseClassroomsSearch({ state: 'active', today: 'some', sort: 'name', page: 1, size: 25 })).toEqual({ tab: undefined })
+    expect(parseClassroomsSearch({ view: 'grid', today: 'not_marked', open: 'nope', sort: 'grade' })).toEqual({})
   })
 })

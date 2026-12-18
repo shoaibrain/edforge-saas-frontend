@@ -32,10 +32,3 @@ export function useStudentTrends(schoolId: string, studentIds: readonly string[]
   }, [stamp])
   return { trends, isLoading: queries.some((q) => q.isLoading) }
 }
-
-/** Each student's attendance rate between two days, capped at 100. */
-export function useStudentRates(schoolId: string, studentIds: readonly string[], from: string, to: string, enabled = true): { rates: Map<string, number>; isLoading: boolean } {
-  const { trends, isLoading } = useStudentTrends(schoolId, studentIds, from, to, enabled)
-  const rates = useMemo(() => new Map([...trends].map(([id, tr]) => [id, Math.min(100, tr.rate)])), [trends])
-  return { rates, isLoading }
-}
