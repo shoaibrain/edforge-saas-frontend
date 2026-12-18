@@ -40,7 +40,7 @@ test.describe('Payments on a phone', () => {
     await page.getByRole('menuitem', { name: 'Void receipt' }).click()
     const alert = page.getByRole('alertdialog')
     await expect(alert).toContainText('This can\'t be undone.')
-    const confirm = alert.getByRole('button', { name: 'Void Receipt' })
+    const confirm = alert.getByRole('button', { name: 'Void receipt' })
     await expect(confirm).toBeDisabled()
     await alert.getByRole('textbox', { name: 'Reason' }).fill('Wrong student')
     await confirm.click()
