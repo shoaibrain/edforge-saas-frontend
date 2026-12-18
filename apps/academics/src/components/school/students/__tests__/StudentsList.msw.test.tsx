@@ -162,6 +162,10 @@ describe('Students list (AC-03) over the review school', () => {
     show()
     expect(await screen.findByText("Students couldn't load")).toBeInTheDocument()
     expect(screen.queryByText('No students yet')).not.toBeInTheDocument()
+    // The frame's error card stands alone: no count claiming none, no head actions.
+    expect(screen.queryByText(/^0 students/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Admit a student' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Import students' })).not.toBeInTheDocument()
     use('default')
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByText('435 students · Second term')).toBeInTheDocument()

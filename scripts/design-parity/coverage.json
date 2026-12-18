@@ -1638,7 +1638,7 @@
           "expectedScenario": "academics-students-list:empty",
           "scenario": null,
           "expectedCapture": "academics-students-list--empty",
-          "capture": null
+          "capture": "academics-students-list--empty"
         },
         {
           "state": "loading",
@@ -1646,7 +1646,7 @@
           "expectedScenario": "academics-students-list:loading",
           "scenario": null,
           "expectedCapture": "academics-students-list--loading",
-          "capture": null
+          "capture": "academics-students-list--loading"
         },
         {
           "state": "error",
@@ -1654,7 +1654,7 @@
           "expectedScenario": "academics-students-list:error",
           "scenario": null,
           "expectedCapture": "academics-students-list--error",
-          "capture": null
+          "capture": "academics-students-list--error"
         },
         {
           "state": "offline",
@@ -1670,7 +1670,7 @@
           "expectedScenario": "academics-students-list:big",
           "scenario": null,
           "expectedCapture": "academics-students-list--big",
-          "capture": null
+          "capture": "academics-students-list--big"
         },
         {
           "state": "no-access",

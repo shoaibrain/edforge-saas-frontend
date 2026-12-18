@@ -532,7 +532,8 @@
       },
       "coverage": [
         "no-access"
-      ]
+      ],
+      "school": "review"
     },
     "academics-students-record": {
       "status": "not built yet",
@@ -2431,6 +2432,227 @@
       "state": "default",
       "size": "few",
       "note": "FS-16 dev fixture of the attendance control (safety kind)."
+    },
+    "academics-students-list--empty": {
+      "status": "mapped",
+      "design": "screens/academics/students/list.html",
+      "route": "/academics/students",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "empty",
+      "size": "few",
+      "note": "Release slice: the empty state on the review school (scenario academics-students-list:empty).",
+      "school": "review"
+    },
+    "academics-students-list--loading": {
+      "status": "mapped",
+      "design": "screens/academics/students/list.html",
+      "route": "/academics/students",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "size": "few",
+      "score": false,
+      "note": "Release slice: the loading state on the review school (scenario academics-students-list:loading).",
+      "school": "review"
+    },
+    "academics-students-list--error": {
+      "status": "mapped",
+      "design": "screens/academics/students/list.html",
+      "route": "/academics/students",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "size": "few",
+      "note": "Release slice: the error state on the review school (scenario academics-students-list:error).",
+      "school": "review"
+    },
+    "academics-students-list--big": {
+      "status": "mapped",
+      "design": "screens/academics/students/list.html",
+      "route": "/academics/students",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "big",
+      "size": "few",
+      "note": "Release slice: the big state on the review school (scenario academics-students-list:big).",
+      "school": "review"
+    },
+    "academics-students-list--as-principal": {
+      "status": "mapped",
+      "design": "screens/academics/students/list.html",
+      "route": "/academics/students",
+      "persona": "principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "note": "Release slice: the list as the principal sees it on the review school.",
+      "school": "review"
+    },
+    "academics-students-list--as-vice-principal": {
+      "status": "mapped",
+      "design": "screens/academics/students/list.html",
+      "route": "/academics/students",
+      "persona": "vice-principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "note": "Release slice: the list as the vice-principal sees it on the review school.",
+      "school": "review"
+    },
+    "academics-students-list--as-teacher": {
+      "status": "mapped",
+      "design": "screens/academics/students/list.html",
+      "route": "/academics/students",
+      "persona": "teacher",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "note": "Release slice: the list as the teacher sees it on the review school.",
+      "school": "review"
+    },
+    "academics-students-list--as-counselor": {
+      "status": "mapped",
+      "design": "screens/academics/students/list.html",
+      "route": "/academics/students",
+      "persona": "counselor",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "note": "Release slice: the list as the counselor sees it on the review school.",
+      "school": "review"
+    },
+    "academics-students-list--as-nurse": {
+      "status": "mapped",
+      "design": "screens/academics/students/list.html",
+      "route": "/academics/students",
+      "persona": "nurse",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "note": "Release slice: the list as the nurse sees it on the review school.",
+      "school": "review"
+    },
+    "academics-students-list--as-accountant": {
+      "status": "mapped",
+      "design": "screens/academics/students/list.html",
+      "route": "/academics/students",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "note": "Release slice: the list as the accountant sees it on the review school.",
+      "school": "review"
+    },
+    "academics-students-list--as-librarian": {
+      "status": "mapped",
+      "design": "screens/academics/students/list.html",
+      "route": "/academics/students",
+      "persona": "librarian",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "note": "Release slice: the list as the librarian sees it on the review school.",
+      "school": "review"
     }
   }
 }
