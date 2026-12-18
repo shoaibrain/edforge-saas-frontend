@@ -16,7 +16,7 @@ import { carryName } from '@edforge/config/carried-name'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Copy, Download, Printer, ReceiptText, Send } from 'lucide-react'
+import { Download, Printer, ReceiptText, Send } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission, useIsSchoolAccountant } from '@edforge/abac'
 import {
@@ -26,7 +26,6 @@ import {
   MobilePageFrame,
   OfflineBanner,
   PageHeader,
-  PageShell,
   SERVER_SEARCH_DEBOUNCE_MS,
   TableBeside,
   listQueryKey,
@@ -339,11 +338,8 @@ export default function InvoicesPage() {
               url.toggle(row.id)
             }}
             beside={quickOpen}
-            more={[
-              ...(phone ? [{ label: k('export'), icon: <Download className="h-4 w-4" aria-hidden="true" />, onSelect: doExport }] : []),
-              { label: k('creditNotes'), icon: <ReceiptText className="h-4 w-4" aria-hidden="true" />, onSelect: () => void navigate({ to: '/credit-notes' }) },
-              { label: k('billedTwice'), icon: <Copy className="h-4 w-4" aria-hidden="true" />, onSelect: () => void navigate({ to: '/invoices/repeats', search: { year: year?.yearId } }) },
-            ]}
+            more={phone ? [{ label: k('export'), icon: <Download className="h-4 w-4" aria-hidden="true" />, onSelect: doExport }] : undefined}
+            countLine={false}
             state={state}
             onRetry={() => void list.refetch()}
             bulkNote={(picked) => (
@@ -391,11 +387,11 @@ export default function InvoicesPage() {
     )
 
   return (
-    <PageShell as="div" variant="dataTable" className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 p-6">
       <PageHeader title={t('invoices.title')} description={sub} actions={header} />
       <OfflineBanner message={k('offline')} className="rounded-xl" />
       {body}
       {overlays}
-    </PageShell>
+    </div>
   )
 }

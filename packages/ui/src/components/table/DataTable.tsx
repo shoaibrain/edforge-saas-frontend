@@ -96,6 +96,8 @@ export interface DataTableProps<Row> {
   onView?: (view: TableView) => void;
   /** ⋯ More in the toolbar: export and other rare actions. */
   more?: readonly MoreMenuItem[];
+  /** Draws "N of M · Show all" while the list is narrowed. A page that keeps its own foot line turns it off. @default true */
+  countLine?: boolean;
   /** Loading, empty, no match, error or no access (`listStateOf`); the toolbar stays. */
   state?: ListStateKind | null;
   onRetry?: () => void;
@@ -147,6 +149,7 @@ export function DataTable<Row>({
   view = "list",
   onView,
   more,
+  countLine: showCountLine = true,
   state,
   onRetry,
   grantedBy,
@@ -434,7 +437,7 @@ export function DataTable<Row>({
   // The count line: only while a preset, a filter or a search narrows the list (DT-3).
   const shown = matching ?? rows.length;
   const countLine =
-    url.narrowed && total !== undefined && !state ? (
+    showCountLine && url.narrowed && total !== undefined && !state ? (
       <p
         className="mx-1 -mt-1 mb-2 text-phone-footnote leading-4.5 text-text-secondary"
         data-table-count=""
