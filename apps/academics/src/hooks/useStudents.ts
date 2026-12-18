@@ -141,18 +141,14 @@ export function useStudents({
     queryKey: [...studentKeys.list({ schoolId, ...filters }), view ? { limit, sort, view } : { limit, sort }],
     // The signal cancels a page still in flight once nobody shows the list (NET-5).
     queryFn: async ({ pageParam, signal }) => {
-      return getStudents(
-        {
-          schoolId,
-          ...filters,
-          limit,
-          cursor: pageParam as string | undefined,
-          total: true,
-          sort,
-          ...view,
-        },
-        signal,
-      )
+      const params = { schoolId, ...filters, limit, cursor: pageParam as string | undefined, total: true, sort, ...view }
+      try {
+        return await getStudents(params, signal)
+      } catch (error) {
+        // A backend without the attendance include answers 404: read the list without it, so the rate is unknown, not the page.
+        if (!view?.include?.includes('attendanceRate') || (error as { response?: { status?: number } })?.response?.status !== 404) throw error
+        return getStudents({ ...params, include: view.include.filter((x) => x !== 'attendanceRate') }, signal)
+      }
     },
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => {
@@ -172,7 +168,7 @@ export function flattenStudentPages(
   data: InfiniteData<StudentListResponseDto> | undefined
 ): StudentResponseDto[] {
   if (!data) return []
-  return data.pages.flatMap((page) => page.items)
+  return data.pages.flatMap((page) => page?.items ?? []).filter((s): s is StudentResponseDto => s != null)
 }
 
 /**
@@ -182,7 +178,7 @@ export function getTotalFromPages(
   data: InfiniteData<StudentListResponseDto> | undefined
 ): number | undefined {
   if (!data || data.pages.length === 0) return undefined
-  return data.pages[0].total
+  return data.pages[0]?.total
 }
 
 /** The server's count of student records matching the filters; null when it sends none. */
