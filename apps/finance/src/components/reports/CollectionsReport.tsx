@@ -166,7 +166,7 @@ function ReportBody({ data, k, t, locale, phone }: { data: Report; k: T; t: T; l
     <section className={CARD} aria-labelledby="rp-how">
       <h2 id="rp-how" className="m-0 text-base font-semibold text-[rgb(var(--text-primary))]">{k('how')}</h2>
       {data.methods.length === 0 ? (
-        <p className="m-0 mt-2 text-sm text-[rgb(var(--text-secondary))]">{k('noMethods')}</p>
+        <p className="m-0 mt-2 text-sm text-[rgb(var(--text-secondary))]">{totals.cameIn > 0 ? k('noSplit') : k('noMethods')}</p>
       ) : (
         <>
           {ten !== null && <p className="m-0 mb-2 mt-1 text-sm text-[rgb(var(--text-secondary))]">{cashFirst && ten > 0 ? k('cashLeads', { n: ten }) : k('withoutCash', { n: ten })}</p>}

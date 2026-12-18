@@ -87,11 +87,10 @@ describe.each([
 describe('accountant: Finance is their places', () => {
   const user = at('Accountant')
 
-  it('lists Today, Payments, Invoices, Accounts, Payment plans and Fee setup, then Calendar and Settings', () => {
+  it('lists Today, Payments, Invoices, Accounts, Payment plans, Reports and Fee setup, then Calendar and Settings', () => {
     const { kind, items } = wide('/finance/payments', user)
     expect(kind).toBe('places')
-    expect(items).toEqual(['home', 'payments', 'invoices', 'accounts', 'finance:payment-plans', 'finance:fee-setup', 'calendar', 'settings'])
-    expect(wide('/finance', user).items).not.toContain('finance:reports')
+    expect(items).toEqual(['home', 'payments', 'invoices', 'accounts', 'finance:payment-plans', 'finance:reports', 'finance:fee-setup', 'calendar', 'settings'])
   })
 
   it.each([
@@ -103,6 +102,7 @@ describe('accountant: Finance is their places', () => {
     ['/finance/agreements', 'finance:payment-plans', 'accounts'],
     ['/finance/agreements/agr-1/change', 'finance:payment-plans', 'accounts'],
     ['/finance/configuration/payment-gateways', 'finance:fee-setup', 'pushed:/finance'],
+    ['/finance/reports', 'finance:reports', 'pushed:/finance'],
   ])('%s lights %s on the sidebar and %s on the dock', (path, sidebarId, dockId) => {
     expect(wide(path, user).lit).toBe(sidebarId)
     expect(phone(path, user)).toBe(dockId)

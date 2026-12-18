@@ -8,7 +8,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { http, HttpResponse, type RequestHandler } from 'msw'
+import { getResponse, http, HttpResponse, type RequestHandler } from 'msw'
 import en from '@edforge/i18n/locales/en/payments.json'
 import { server } from '../../../../../../test-utils/mocks/server'
 import { financeScenarios } from '../../../../../../test-utils/scenarios/finance'
@@ -89,6 +89,17 @@ describe('Collections report', () => {
     h.search = {}
     renderPage('default')
     expect(await screen.findByRole('button', { name: `${R.term}: Term 2` })).toBeTruthy()
+  })
+
+  it('says the split by way of paying is not available when money came in without one', async () => {
+    const withoutSplit = http.get('/api/finance/schools/:schoolId/dashboard/summary', async ({ request }) => {
+      const real = await getResponse(financeScenarios['finance-reports-collections:default'], request)
+      const body = (await real!.json()) as Record<string, unknown>
+      return HttpResponse.json({ ...body, paymentsByGatewayAmount: {} })
+    })
+    renderPage('default', withoutSplit)
+    expect(await screen.findByText(R.noSplit)).toBeTruthy()
+    expect(screen.queryByText(R.noMethods)).toBeNull()
   })
 
   it('says there is nothing to report yet when nothing was billed', async () => {

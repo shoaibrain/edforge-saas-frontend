@@ -4698,6 +4698,7 @@
     "withoutCash": "{{n}} in 10 came in without cash.",
     "cashLeads": "{{n}} in 10 came in without cash. Cash still leads on its own.",
     "noMethods": "No payments came in during this period.",
+    "noSplit": "The split by way of paying isn't available for this period.",
     "grades": "Grades furthest behind",
     "gradesLabel": "Grades",
     "gradesNoun": "grades",

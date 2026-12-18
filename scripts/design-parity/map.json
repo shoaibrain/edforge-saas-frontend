@@ -1618,7 +1618,8 @@
       "route": "/finance/configuration/fee-structures"
     },
     "finance-reports-collections": {
-      "status": "not built yet",
+      "status": "mapped",
+      "persona": "principal",
       "design": "screens/finance/reports/collections.html",
       "devices": [
         "phone",

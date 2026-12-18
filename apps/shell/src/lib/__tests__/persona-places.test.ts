@@ -59,9 +59,9 @@ describe('wideNavGroups: the rail and the sidebar', () => {
     expect(wideNavGroups('admin').find((g) => g.id === 'more')?.separated).toBe(true)
   })
 
-  it("accountant: their places with Finance's Payment plans and Fee setup under them, then Calendar and Settings", () => {
+  it("accountant: their places with Finance's Payment plans, Reports and Fee setup under them, then Calendar and Settings", () => {
     expect(wide('accountant')).toEqual([
-      ['places', ['/home', '/finance/payments', '/finance/invoices', '/finance/accounts', '/finance/agreements', '/finance/configuration/fee-structures']],
+      ['places', ['/home', '/finance/payments', '/finance/invoices', '/finance/accounts', '/finance/agreements', '/finance/reports', '/finance/configuration/fee-structures']],
       ['more', ['/calendar', '/settings']],
     ])
     expect(wideNavGroups('accountant').some((g) => g.label)).toBe(false)
@@ -75,6 +75,7 @@ describe('wideNavGroups: the rail and the sidebar', () => {
       accounts: 'phoneTabs.accounts',
       invoices: 'phoneTabs.invoices',
       'finance:payment-plans': 'phoneTabs.paymentPlans',
+      'finance:reports': 'phoneTabs.reports',
       'finance:fee-setup': 'phoneTabs.feeSetup',
       calendar: 'sidebar.calendar',
       settings: 'sidebar.settings',

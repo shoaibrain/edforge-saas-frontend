@@ -495,7 +495,16 @@ export function DataTable<Row>({
       : null,
   );
 
-  const toolbar = (
+  // A sheet with no search, filters, presets, view switch or ⋯ More draws no empty bar above its rows.
+  const bare =
+    sheet.search === false &&
+    !sheet.filters?.length &&
+    !sheet.presets &&
+    !(onView && !phone) &&
+    !more?.length &&
+    !selectable;
+
+  const toolbar = bare ? null : (
     <>
       <div
         ref={bar}

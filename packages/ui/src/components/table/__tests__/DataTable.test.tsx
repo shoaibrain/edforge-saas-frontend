@@ -311,3 +311,17 @@ describe('DataTable: cards and phone', () => {
     expect(show.querySelector('[aria-hidden="true"].bg-separator')).toBeNull()
   })
 })
+
+describe('DataTable: a sheet with nothing to choose', () => {
+  it('draws no empty toolbar above its rows', () => {
+    const bare = { ...pupilSheet, search: false as const, presets: undefined, filters: undefined, bulk: undefined }
+    const { container } = render(<Pupils sheet={bare} />)
+    expect(container.querySelector('[data-table-toolbar]')).toBeNull()
+    expect(screen.getByRole('grid')).toBeInTheDocument()
+  })
+
+  it('keeps the toolbar when the sheet has a search', () => {
+    const { container } = render(<Pupils />)
+    expect(container.querySelector('[data-table-toolbar]')).not.toBeNull()
+  })
+})
