@@ -14,7 +14,8 @@ import { StatBand, type StatMetric } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { Payment, Receipt } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
-import { FinanceStatusChip } from '../../shared'
+import { FinanceWordMark } from '../../shared'
+import { receiptWord, refundWord } from '../../../lib/finance-words'
 import { formatDate, formatDateMedium } from '../../../utils/format-date'
 import { formatPaymentGateway } from '../invoice-detail/gateway-label'
 import { ReceiptSharesCard } from './ReceiptSharesCard'
@@ -123,10 +124,10 @@ export function PaymentRefundsCard({
             {refund.reason && <span className="block text-xs text-[rgb(var(--text-tertiary))]">{refund.reason}</span>}
           </span>
           <span className="text-right">
-            <span className="block whitespace-nowrap font-mono text-xs font-semibold tabular-nums text-[rgb(var(--text-primary))]">
+            <span className="block whitespace-nowrap text-xs font-semibold tabular-nums text-[rgb(var(--text-primary))]">
               − {format(refund.amount)}
             </span>
-            <FinanceStatusChip status={refund.status} />
+            <FinanceWordMark word={refundWord(refund.status, t)} />
           </span>
         </div>
       ))}
@@ -194,10 +195,10 @@ export function PaymentStateDetail({ payment, schoolId, settings, format, notice
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="font-mono text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">
+        <h1 className="title-1 text-[rgb(var(--text-primary))]">
           {payment.receiptNumber ?? t('receiptDetail.state.payment')}
         </h1>
-        <FinanceStatusChip status={payment.status} />
+        <FinanceWordMark record word={receiptWord(payment, t)} />
         {studentLine && <span className="text-sm text-[rgb(var(--text-secondary))]">{studentLine}</span>}
       </div>
 

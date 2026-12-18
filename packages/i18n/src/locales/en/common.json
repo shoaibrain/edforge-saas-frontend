@@ -313,6 +313,56 @@
     "discard": "Discard",
     "keep": "Keep editing"
   },
+  "twoPerson": {
+    "decision": "Decision",
+    "waiting": "Waiting for <b>{{name}}</b> to decide.",
+    "goesTo": "Goes to <b>{{name}}</b>. Nothing changes until {{first}} approves.",
+    "turnDown": "Turn down",
+    "turnDownConfirm": "Turn down request",
+    "goBack": "Go back",
+    "reasonLabel": "Why turn it down",
+    "reasonHelp": "{{first}} sees this.",
+    "reasonNeeded": "Add a reason to turn it down.",
+    "withdraw": "Withdraw",
+    "when": "{{date}}, {{time}}",
+    "quoted": "“{{text}}”",
+    "waitingRole": "Waiting for <b>{{name}}</b>, {{role}}, to decide.",
+    "role": {
+      "TenantAdmin": "the administrator",
+      "Principal": "the principal",
+      "VicePrincipal": "the vice principal",
+      "Accountant": "the accountant",
+      "Teacher": "the teacher"
+    },
+    "by": {
+      "approved": {
+        "nameWhen": "Approved by <b>{{name}}</b> · {{when}}",
+        "name": "Approved by <b>{{name}}</b>",
+        "when": "Approved {{when}}"
+      },
+      "declined": {
+        "nameWhen": "Turned down by <b>{{name}}</b> · {{when}}",
+        "name": "Turned down by <b>{{name}}</b>",
+        "when": "Turned down {{when}}"
+      },
+      "withdrawn": {
+        "nameWhen": "Withdrawn by <b>{{name}}</b> · {{when}}",
+        "name": "Withdrawn by <b>{{name}}</b>",
+        "when": "Withdrawn {{when}}"
+      },
+      "asked": {
+        "nameWhen": "Asked by <b>{{name}}</b> · {{when}}",
+        "name": "Asked by <b>{{name}}</b>",
+        "when": "Asked {{when}}"
+      }
+    },
+    "badge": {
+      "proposed": "Waiting",
+      "approved": "Approved",
+      "declined": "Turned down",
+      "withdrawn": "Withdrawn"
+    }
+  },
   "table": {
     "search": "Search {{list}}",
     "show": "Show",
@@ -369,5 +419,21 @@
     "name": "Name",
     "addLogo": "Add your logo in Settings",
     "whatThisCreates": "What this creates"
+  },
+  "states": {
+    "loading": "Loading",
+    "tryAgain": "Try again",
+    "back": "Back",
+    "clearFilters": "Clear filters",
+    "error": {
+      "title": "This page couldn't open",
+      "body": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again."
+    },
+    "noAccess": {
+      "title": "You can't open this page",
+      "who": "Your school admin can give you access.",
+      "back": "Back to Today"
+    },
+    "emptyRegion": "Nothing here yet"
   }
 }

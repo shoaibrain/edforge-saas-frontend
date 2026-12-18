@@ -29,7 +29,7 @@ export function ReceiptCoversCard({ receipt, invoiceId, invoice, format }: Recei
 
   const money = (n: number) =>
     n ? (
-      <span className="font-mono text-xs tabular-nums">{format(n)}</span>
+      <span className="text-xs tabular-nums">{format(n)}</span>
     ) : (
       <span className="text-[rgb(var(--text-tertiary))]">—</span>
     )
@@ -39,7 +39,7 @@ export function ReceiptCoversCard({ receipt, invoiceId, invoice, format }: Recei
       <div className="flex items-center gap-2 border-b border-[rgb(var(--border-primary))] px-4 py-3">
         <List className="h-4 w-4 text-[rgb(var(--text-tertiary))]" />
         <h2 className="text-sm font-semibold text-[rgb(var(--text-primary))]">{t('receiptDetail.covers.title')}</h2>
-        <span className="font-mono text-xs text-[rgb(var(--text-tertiary))]">{receipt.lineItems.length}</span>
+        <span className="text-xs text-[rgb(var(--text-tertiary))]">{receipt.lineItems.length}</span>
         {invoiceId && (
           <Link
             to="/invoices/$invoiceId"
@@ -73,7 +73,7 @@ export function ReceiptCoversCard({ receipt, invoiceId, invoice, format }: Recei
               <td className="px-4 py-3 text-right text-sm text-[rgb(var(--text-secondary))]">{money(item.amount)}</td>
               <td className="px-4 py-3 text-right text-sm text-[rgb(var(--text-secondary))]">{money(item.taxAmount)}</td>
               <td className="px-4 py-3 text-right text-sm font-semibold text-[rgb(var(--text-primary))]">
-                <span className="font-mono text-xs tabular-nums">{format(item.total)}</span>
+                <span className="text-xs tabular-nums">{format(item.total)}</span>
               </td>
             </tr>
           ))}
@@ -112,7 +112,7 @@ export function ReceiptCoversCard({ receipt, invoiceId, invoice, format }: Recei
                         </Link>
                       )}
                     </span>
-                    <span className={cn('font-mono tabular-nums text-[rgb(var(--text-primary))]', voided && 'line-through')}>− {format(d.reduction)}</span>
+                    <span className={cn('tabular-nums text-[rgb(var(--text-primary))]', voided && 'line-through')}>− {format(d.reduction)}</span>
                   </li>
                 ))}
               </ul>
@@ -120,7 +120,7 @@ export function ReceiptCoversCard({ receipt, invoiceId, invoice, format }: Recei
           )}
           <div className="flex items-baseline justify-between rounded-lg border border-[rgb(var(--state-success-border)/0.35)] bg-[rgb(var(--state-success-bg))] px-3 py-2 text-sm font-semibold text-[rgb(var(--text-primary))]">
             <span>{t('receiptDetail.covers.thisPayment')}</span>
-            <span className="font-mono tabular-nums text-[rgb(var(--state-success-fg))]">{format(receipt.amount)}</span>
+            <span className="tabular-nums text-[rgb(var(--state-success-fg))]">{format(receipt.amount)}</span>
           </div>
           {invoice && (
             <div className="px-3">
@@ -143,7 +143,7 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
       <span>{label}</span>
       <span
         className={cn(
-          'font-mono text-xs tabular-nums',
+          'text-xs tabular-nums',
           strong ? 'font-semibold text-[rgb(var(--state-warning-fg))]' : 'text-[rgb(var(--text-primary))]',
         )}
       >

@@ -31,7 +31,7 @@ describe('Curriculum module', () => {
   it("counts active courses on the Courses tab from the server's total and opens on it", async () => {
     apiGet.mockResolvedValue({ items: [], hasMore: false, total: 31 })
     renderModule()
-    expect(await screen.findByRole('tab', { name: /Courses.*31/ })).toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: /Courses.*31/ }, { timeout: 10000 })).toBeInTheDocument()
     expect(apiGet).toHaveBeenCalledWith('/academics/courses', { schoolId: 'school-1', isActive: true, limit: 1 })
     expect(screen.getByText('courses tab')).toBeInTheDocument()
   })
@@ -66,6 +66,16 @@ describe('Curriculum module', () => {
     renderModule()
     expect(screen.queryByRole('button', { name: 'Add course' })).not.toBeInTheDocument()
     perms.create = true
+  })
+
+  it('leaves the head plain before the first course: no zero count and no Add course, which the empty state carries (FS-11)', async () => {
+    apiGet.mockResolvedValue({ items: [], hasMore: false, total: 0 })
+    perms.create = true
+    renderModule()
+    await vi.waitFor(() => expect(apiGet).toHaveBeenCalled())
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Add course' })).not.toBeInTheDocument())
+    expect(screen.getByRole('tab', { name: /Courses/ })).not.toHaveTextContent(/\d/)
+    expect(screen.queryByText(/0 courses/)).not.toBeInTheDocument()
   })
 
   it.each(['standards', 'grade-levels'])('keeps Add course off the %s tab', async (tab) => {

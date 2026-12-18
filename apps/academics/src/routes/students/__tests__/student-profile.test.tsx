@@ -54,7 +54,7 @@ vi.mock('../../../components/students/EditStudentModal', () => ({ EditStudentMod
 vi.mock('../../../components/students/profile/AddToSectionModal', () => ({ AddToSectionModal: () => null }))
 vi.mock('../../../components/students/profile/AddGuardianModal', () => ({ AddGuardianModal: () => null }))
 vi.mock('../../../components/students/profile/EditGuardianModal', () => ({ EditGuardianModal: () => null }))
-vi.mock('../../../components/common', () => ({ NotFound: () => <div>not found</div>, PermissionDenied: () => <div>denied</div> }))
+vi.mock('../../../components/common', () => ({ NotFound: () => <div>not found</div> }))
 vi.mock('../../../components/school/students/ReEnrollDialog', () => ({
   ReEnrollStudentDialog: ({ student: s, schoolId }: { student: { studentId: string }; schoolId: string }) => <div role="dialog" aria-label="Re-enroll">{`${s.studentId} ${schoolId}`}</div>,
 }))
@@ -124,6 +124,16 @@ describe('student profile', () => {
     atSchool = {}
     render(<StudentProfilePage />)
     expect(screen.getByText('not found')).toBeInTheDocument()
+  })
+
+  it('says what did not open and that nothing was lost when the profile fails, with Try again', () => {
+    profile = { isLoading: false, isError: true, error: { response: { status: 500 } } }
+    atSchool = {}
+    render(<StudentProfilePage />)
+    const alert = screen.getByRole('alert')
+    expect(within(alert).getByRole('heading', { name: 'error.recordFailed' })).toBeInTheDocument()
+    expect(within(alert).getByRole('button', { name: /Try again|tryAgain/ })).toBeInTheDocument()
+    expect(screen.queryByText(/Failed to Load Profile/)).not.toBeInTheDocument()
   })
 
   it('offers Give login in the actions for a student with no login', async () => {

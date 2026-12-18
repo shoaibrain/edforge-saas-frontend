@@ -233,7 +233,7 @@ describe('Exams list (AC-11)', () => {
     scenario('no-access')
     renderAs('lead')
     expect(await screen.findByText('Exams are run by teaching staff')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Back to Today/ }))
+    fireEvent.click(screen.getByRole('link', { name: /Back to Today/ }))
     expect(toApp).toHaveBeenCalledWith('/home')
   })
 

@@ -41,8 +41,9 @@ export function useClasses(): Classes {
   const termName = useMemo(() => {
     const list = sortPeriods((periods.data ?? []) as ProgressPeriod[])
     const id = pickTerm(list, data.today)
-    return list.find((p) => periodId(p) === id)?.name ?? null
-  }, [periods.data, data.today])
+    // A school with no terms set up still gets the line under the title: its year.
+    return list.find((p) => periodId(p) === id)?.name ?? (data.yearLabel || null)
+  }, [periods.data, data.today, data.yearLabel])
 
   const rows = useMemo(() => {
     const byId = new Map(data.rows.map((r) => [r.id, r]))

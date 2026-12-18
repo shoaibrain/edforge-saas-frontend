@@ -103,12 +103,12 @@ describe('Breadcrumbs', () => {
     // The classroom page names its segment, as academics' classroom-title does.
     const nameClassroom = () => act(() => void window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: INVOICE_ID, label: 'Grade 7 A' } })))
 
-    it('an admin reads Today › Academics › Classrooms › the classroom', () => {
+    it('an admin reads Today › Academics › Classes › the classroom, as the Classes title', () => {
       who.user = { globalRole: 'TenantAdmin', assignments: {} }
       pathname = `/academics/classrooms/${INVOICE_ID}`
       render(<Breadcrumbs />)
       nameClassroom()
-      expect(words()).toEqual(['Today', 'Academics', 'Classrooms', 'Grade 7 A'])
+      expect(words()).toEqual(['Today', 'Academics', 'Classes', 'Grade 7 A'])
       expect(screen.getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/home')
     })
 
@@ -121,12 +121,12 @@ describe('Breadcrumbs', () => {
       expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/home', '/academics/classrooms'])
     })
 
-    it('an accountant reads Today › Student accounts', () => {
+    it('an accountant reads Today › Accounts', () => {
       who.user = at('Accountant')
       pathname = '/finance/accounts'
       render(<Breadcrumbs />)
-      expect(words()).toEqual(['Today', 'Student accounts'])
-      expect(screen.getByText('Student accounts')).toHaveAttribute('aria-current', 'page')
+      expect(words()).toEqual(['Today', 'Accounts'])
+      expect(screen.getByText('Accounts')).toHaveAttribute('aria-current', 'page')
     })
 
     it('This school pages read Today › Settings › School profile (S7-11)', () => {
