@@ -105,7 +105,6 @@ function contextHandlers(school: ReviewSchool): HttpHandler[] {
     http.get('/api/schools/:schoolId/academic-years/:yearId/grading-periods', () => HttpResponse.json(gradingPeriods())),
     http.get('/api/schools/:schoolId/locations', () => HttpResponse.json({ items: school.sections.map(locationDto), hasMore: false })),
     http.get('/api/schools/:schoolId/class-periods', () => HttpResponse.json(classPeriods())),
-    http.get('/api/schools/:schoolId/academic-years/:yearId/grading-periods', () => HttpResponse.json(gradingPeriods())),
   ]
 }
 
