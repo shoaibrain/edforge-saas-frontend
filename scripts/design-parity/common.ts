@@ -13,9 +13,9 @@ import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import { expect } from '../../e2e/fixtures/test'
 import { mockSchoolAtScale } from '../../e2e/fixtures/scale'
+import { mockReviewSchool } from '../../e2e/fixtures/review-school'
 import { freezeSchoolDay, SCHOOL_DAY } from '../../e2e/fixtures/core-routes'
 import type { E2ERole } from '../../e2e/fixtures/role-data.mjs'
-import { applyScenario } from './scenarios'
 
 export type Device = 'phone' | 'ipad' | 'desktop'
 
@@ -33,7 +33,12 @@ export interface MapEntry {
   /** Text the settled React page shows (a regex source); the capture waits for it. */
   expect?: string
   note?: string
-  /** A scenario in scenarios.ts (`<screen id>:<state>`) applied over the parity school before navigating. */
+  /**
+   * The school the React page reads. `review`: the design's own school (e2e/fixtures/review-school.ts),
+   * with `scenario` naming its MSW scenario (default `<id>:<state>`). Otherwise the parity school at
+   * scale, which has no scenarios.
+   */
+  school?: 'review'
   scenario?: string
   /**
    * false: a capture, never scored. The page is captured while it shows its loading
@@ -207,11 +212,12 @@ export async function settle(page: Page, expectText?: string): Promise<void> {
  * `FAILED (load): ...` when the page never settles.
  */
 export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?: boolean } = {}): Promise<string | undefined> {
-  if (opts.mock !== false) {
+  if (opts.mock !== false && s.school === 'review') {
+    await mockReviewSchool(page, { persona: s.persona, scenario: s.scenario ?? `${s.id.replace(/--.*$/, '')}:${s.state ?? 'default'}` })
+  } else if (opts.mock !== false) {
     // The design's `many` size is the large school; one and few are the parity school.
     await mockSchoolAtScale(page, s.role, { today: SCHOOL_DAY, size: s.size === 'many' ? 'large' : 'parity' })
     await freezeSchoolDay(page)
-    if (s.scenario) await applyScenario(page, s.scenario, { today: SCHOOL_DAY })
   }
   await page.setViewportSize(viewport(d))
   // The kit's iPad is the tablet in the hand: touch, no hover, so the shell draws the dock, not the rail.

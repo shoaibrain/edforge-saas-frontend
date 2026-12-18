@@ -73,7 +73,11 @@ export interface TeacherSectionItem {
 
 /** The classroom's display name, as the Classrooms list shows it; its course and identifier when it has none. */
 export function classroomName(s: Pick<TeacherSectionItem, 'sectionName' | 'sectionNumber' | 'courseName' | 'courseCode'>): string {
-  return s.sectionName || `${s.courseName || s.courseCode || ''} ${s.sectionNumber}`.trim()
+  // A register section's name is often just its letter ("B"): that alone names no class.
+  if (s.sectionName && s.sectionName !== s.sectionNumber) return s.sectionName
+  const course = s.courseName || s.courseCode || ''
+  if (!course) return s.sectionName || s.sectionNumber
+  return course.endsWith(` ${s.sectionNumber}`) ? course : `${course} ${s.sectionNumber}`.trim()
 }
 
 export interface SectionRosterResponse {
