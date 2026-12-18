@@ -50,8 +50,8 @@ importers:
         version: 3.24.4
     devDependencies:
       '@aibrains/shared-types':
-        specifier: ~0.126.0
-        version: 0.126.0(zod@3.24.4)
+        specifier: ~0.127.0
+        version: 0.127.0(zod@3.24.4)
       '@mswjs/http-middleware':
         specifier: 0.10.3
         version: 0.10.3(msw@2.13.4(@types/node@22.19.17)(typescript@5.9.3))
@@ -113,8 +113,8 @@ importers:
   apps/academics:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ~0.126.0
-        version: 0.126.0(zod@3.24.4)
+        specifier: ~0.127.0
+        version: 0.127.0(zod@3.24.4)
       '@edforge/abac':
         specifier: workspace:*
         version: link:../../packages/abac
@@ -210,8 +210,8 @@ importers:
   apps/finance:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ~0.126.0
-        version: 0.126.0(zod@3.24.4)
+        specifier: ~0.127.0
+        version: 0.127.0(zod@3.24.4)
       '@edforge/abac':
         specifier: workspace:*
         version: link:../../packages/abac
@@ -301,8 +301,8 @@ importers:
   apps/people:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ~0.126.0
-        version: 0.126.0(zod@3.24.4)
+        specifier: ~0.127.0
+        version: 0.127.0(zod@3.24.4)
       '@edforge/abac':
         specifier: workspace:*
         version: link:../../packages/abac
@@ -389,8 +389,8 @@ importers:
   apps/shell:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ~0.126.0
-        version: 0.126.0(zod@3.24.4)
+        specifier: ~0.127.0
+        version: 0.127.0(zod@3.24.4)
       '@edforge/abac':
         specifier: workspace:*
         version: link:../../packages/abac
@@ -544,8 +544,8 @@ importers:
   packages/api-client:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ~0.126.0
-        version: 0.126.0(zod@3.24.4)
+        specifier: ~0.127.0
+        version: 0.127.0(zod@3.24.4)
       '@edforge/auth':
         specifier: workspace:*
         version: link:../auth
@@ -646,8 +646,8 @@ importers:
   packages/date-utils:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ~0.126.0
-        version: 0.126.0(zod@3.24.4)
+        specifier: ~0.127.0
+        version: 0.127.0(zod@3.24.4)
       '@edforge/config':
         specifier: workspace:*
         version: link:../config
@@ -695,8 +695,8 @@ importers:
   packages/finance-services:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ~0.126.0
-        version: 0.126.0(zod@3.24.4)
+        specifier: ~0.127.0
+        version: 0.127.0(zod@3.24.4)
       '@edforge/api-client':
         specifier: workspace:*
         version: link:../api-client
@@ -726,8 +726,8 @@ importers:
   packages/forms:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ~0.126.0
-        version: 0.126.0(zod@3.24.4)
+        specifier: ~0.127.0
+        version: 0.127.0(zod@3.24.4)
       '@edforge/config':
         specifier: workspace:*
         version: link:../config
@@ -828,8 +828,8 @@ importers:
   packages/types:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ~0.126.0
-        version: 0.126.0(zod@3.24.4)
+        specifier: ~0.127.0
+        version: 0.127.0(zod@3.24.4)
       '@edforge/config':
         specifier: workspace:*
         version: link:../config
@@ -850,8 +850,8 @@ importers:
   packages/ui:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ~0.126.0
-        version: 0.126.0(zod@3.24.4)
+        specifier: ~0.127.0
+        version: 0.127.0(zod@3.24.4)
       '@edforge/config':
         specifier: workspace:*
         version: link:../config
@@ -941,8 +941,8 @@ packages:
   '@adobe/css-tools@4.4.4':
     resolution: {integrity: sha512-Elp+iwUx5rN5+Y8xLt5/GRoG20WGoDCQ/1Fb+1LiGtvwbDavuSk0jhD/eZdckHAuzcDzccnkv+rEjyWfRx18gg==}
 
-  '@aibrains/shared-types@0.126.0':
-    resolution: {integrity: sha512-P4IqeP8GfSvlDo8o5foRUuAVd1co1xYiBxcb6VMBHOU5+tZ8JnY9tGYzp6pFKI9BO4eIMfnVMoldC9dAlYSFQw==}
+  '@aibrains/shared-types@0.127.0':
+    resolution: {integrity: sha512-7Eli1vq6VwxTc7CBFcRSq7nPw/SsXyoUl7irrCcW8LlbL979oQMAAvtdbTOlo/l75GcQficQS6aOKJcZMcTbtw==}
     peerDependencies:
       zod: ~3.24.4
 
@@ -4919,7 +4919,7 @@ snapshots:
 
   '@adobe/css-tools@4.4.4': {}
 
-  '@aibrains/shared-types@0.126.0(zod@3.24.4)':
+  '@aibrains/shared-types@0.127.0(zod@3.24.4)':
     dependencies:
       zod: 3.24.4
 
