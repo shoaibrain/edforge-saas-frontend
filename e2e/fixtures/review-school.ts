@@ -81,7 +81,10 @@ export async function mockReviewSchool(page: Page, opts: ReviewSchoolOptions): P
     ...academicsScenario('academics-students-list:default'),
     ...financeHandlers(reviewWorld()),
     ...createPeopleHandlers(),
-  ], { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/)/.test(url.pathname) })
+  ], {
+    skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/)/.test(url.pathname),
+    rewrite: school === PEOPLE_SCHOOL ? (url) => new URL(url.href.replaceAll(E2E_TENANT.schoolId, PEOPLE_IDS.schoolId)) : undefined,
+  })
 
   // The signed-in person and the school, in the frame's names; the rest of the session is mockShellApi's.
   const user = ROLE_USERS[persona.role]
