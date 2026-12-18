@@ -325,6 +325,20 @@ describe('the iPad head (FS-7)', () => {
       expect(onPress).toHaveBeenCalledOnce()
     })
 
+    it.each([
+      ['/academics/students/2f9c1a7e-0b4d-4c55-9a51-3d1e8f6a2b10', 'Students'],
+      ['/academics/exams/exam-1', 'Exams'],
+      ['/academics/curriculum', 'Academics'],
+    ])("an Academics page opened from a list (%s) holds the glass pill back to it, '%s'", (path, place) => {
+      state.pathname = path
+      state.persona = 'admin'
+      const { container } = render(<TopBar kind="ipad" chrome={null} />)
+      const head = container.querySelector('[data-top-bar="ipad"]') as HTMLElement
+      expect(head).not.toHaveClass('-mb-10', 'pointer-events-none')
+      expect(within(head).getByRole('button', { name: place })).toHaveClass('ef-glass-clear-control')
+      state.persona = 'principal'
+    })
+
     it('a place keeps the empty head', () => {
       state.pathname = '/academics/students'
       const { container } = render(<TopBar kind="ipad" chrome={null} />)

@@ -84,12 +84,23 @@ const SETUP: ReadonlyArray<readonly [RegExp, string]> = [
   [/^\/people\/(access|roles)(\/|$)/, '/people'],
 ]
 
+/** Pages beside the Students list, not a student's record. */
+const STUDENT_LIST_SIBLINGS = new Set(['new', 'import', 'reports', 'enrollment', 'families'])
+/** Pages beside the Exams list, not an exam. */
+const EXAM_LIST_SIBLINGS = new Set(['new', 'plan'])
+
 /** The parent a pushed screen goes back to when there is no history; null when the route is not pushed. */
 export function pushedParent(pathname: string): string | null {
   const path = normalise(pathname)
   // A classroom's own screen (D7); `create` is a sibling of the list.
   const classroom = /^\/academics\/classrooms\/([^/]+)$/.exec(path)
   if (classroom && classroom[1] !== 'create') return '/academics/classrooms'
+  // Academics records and pages opened from a list or the overview (AC-02): a student's record, an exam, Curriculum.
+  const student = /^\/academics\/students\/([^/]+)$/.exec(path)
+  if (student && !STUDENT_LIST_SIBLINGS.has(student[1]!)) return '/academics/students'
+  const exam = /^\/academics\/exams\/([^/]+)$/.exec(path)
+  if (exam && !EXAM_LIST_SIBLINGS.has(exam[1]!)) return '/academics/exams'
+  if (path === '/academics/curriculum') return '/academics'
   // The calendar opens pushed from Today and the Academics overview (§6.7, D5).
   if (owns(path, '/calendar') || owns(path, '/academics/calendar')) return '/home'
   return SETUP.find(([re]) => re.test(path))?.[1] ?? null
