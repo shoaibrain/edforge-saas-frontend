@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { School } from '@edforge/types'
-import { StatusWord, Who, type TableSheet } from '@edforge/ui'
+import { StatusWord, Who, type SheetChoice, type TableSheet } from '@edforge/ui'
 import { monogramOf } from '@/lib/shell-people'
 import { SCHOOL_STATUS_TONE } from '@/lib/settings/school-status'
 
@@ -24,7 +24,7 @@ function Face({ name }: { name: string }) {
   )
 }
 
-export function organizationSheet({ t, local, move }: { t: Translate; local: string; move: (row: OrgRow) => ReactNode }): TableSheet<OrgRow> {
+export function organizationSheet({ t, local, localLabel, districts, move }: { t: Translate; local: string; localLabel: string; districts: readonly SheetChoice[]; move: (row: OrgRow) => ReactNode }): TableSheet<OrgRow> {
   const status = (r: OrgRow) => (r.school ? <StatusWord tone={SCHOOL_STATUS_TONE[r.school.status] ?? 'neutral'} label={t(`organization.page.statuses.${r.school.status}`)} /> : '—')
   return {
     id: 'settings.organization.admin',
@@ -54,6 +54,7 @@ export function organizationSheet({ t, local, move }: { t: Translate; local: str
       all: t('organization.page.all'),
       choices: ORG_STATUSES.map((s) => ({ value: s, label: t(`organization.page.statuses.${s}`) })),
     },
+    filters: [{ key: 'district', label: localLabel, all: t('organization.page.all'), choices: districts }],
     action: { id: 'move', label: t('organization.page.actions'), cell: move },
     rowTap: 'record',
   }

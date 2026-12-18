@@ -11,11 +11,11 @@ import { i18n, initI18n } from '@edforge/i18n'
 import type { UserIdentity } from '@edforge/types'
 import { PERSONAS, schoolRow } from '@/test/personas'
 
-const state = vi.hoisted(() => ({ user: null as UserIdentity | null, archetype: 'PABSON', tenantName: 'Kathmandu Valley Schools' as string | null }))
+const state = vi.hoisted(() => ({ user: null as UserIdentity | null, archetype: 'PABSON', tenantName: 'Kathmandu Valley Schools' as string | null, search: {} as Record<string, unknown> }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children, className }: { to: string; children: ReactNode; className?: string }) => <a href={to} className={className}>{children}</a>,
-  useSearch: () => ({}),
+  useSearch: () => state.search,
   useNavigate: () => vi.fn(),
 }))
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: (s: (x: unknown) => unknown) => s({ user: state.user }) }))
@@ -50,6 +50,11 @@ vi.mock('@/components/settings/QuickSchoolReassign', () => ({ QuickSchoolReassig
 import OrganizationSettingsPage from '../organization'
 import { groupSchools } from '@/lib/settings/organization'
 
+function deleteFromMenu() {
+  fireEvent.click(screen.getByRole('button', { name: 'More' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: /Delete Kathmandu/ }))
+}
+
 function renderPage(user: UserIdentity) {
   state.user = user
   const qc = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
@@ -69,6 +74,7 @@ beforeEach(async () => {
   await i18n.changeLanguage('en')
   state.archetype = 'PABSON'
   state.tenantName = 'Kathmandu Valley Schools'
+  state.search = {}
   deleteLea.mockResolvedValue(undefined)
 })
 
@@ -130,9 +136,9 @@ describe('Organization', () => {
   })
 
   it('warns how many schools stay linked, and asks for the name', async () => {
+    state.search = { district: 'lea-ktm' }
     renderPage(PERSONAS.orgAdmin)
-    const group = screen.getByRole('rowheader', { name: /Kathmandu/ }).closest('tr')!
-    fireEvent.click(within(group).getByRole('button', { name: 'Delete Kathmandu' }))
+    deleteFromMenu()
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText(/its 2 schools stay linked to it/)).toBeInTheDocument()
     const remove = within(dialog).getByRole('button', { name: 'Delete' })
@@ -143,14 +149,14 @@ describe('Organization', () => {
   })
 
   it('forgets the typed name when the delete is cancelled', async () => {
+    state.search = { district: 'lea-ktm' }
     renderPage(PERSONAS.orgAdmin)
-    const group = () => screen.getByRole('rowheader', { name: /Kathmandu/ }).closest('tr')!
-    fireEvent.click(within(group()).getByRole('button', { name: 'Delete Kathmandu' }))
+    deleteFromMenu()
     let dialog = await screen.findByRole('dialog')
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Kathmandu' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    fireEvent.click(within(group()).getByRole('button', { name: 'Delete Kathmandu' }))
+    deleteFromMenu()
     dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('button', { name: 'Delete' })).toBeDisabled()
   })

@@ -13,9 +13,9 @@
 
 import { useCallback, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { Plus } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, DataTable, EmptyState, InlineAlert, useBreakpoint, useTableUrlState, type ListSearch, type RowGroup } from '@edforge/ui'
+import { Button, DataTable, EmptyState, InlineAlert, useBreakpoint, useTableUrlState, type ListSearch, type MoreMenuItem, type RowGroup } from '@edforge/ui'
 import type { School } from '@edforge/types'
 import { useAuthStore } from '@/stores/auth.store'
 import { useShell } from '@/lib/shell-context'
@@ -57,9 +57,13 @@ function DesktopOrganization() {
   const schoolById = useMemo(() => new Map<string, School>(availableSchools.map((s) => [s.id, s])), [availableSchools])
   const { groups, districtNotReturned } = useMemo(() => groupSchools(hierarchy.data, availableSchools as SchoolRecord[]), [hierarchy.data, availableSchools])
   const local = t(labels.local).toLowerCase()
+  const NO_DISTRICT = 'none'
+  const districts = groups.map((g) => ({ value: g.id ?? NO_DISTRICT, label: g.id ? g.name : t(labels.noLocal) }))
   const sheet = organizationSheet({
     t,
     local,
+    localLabel: t(labels.local),
+    districts,
     move: (r) => (
       <button
         type="button"
@@ -79,6 +83,15 @@ function DesktopOrganization() {
   )
   const url = useTableUrlState(raw, go, sheet)
   const needle = url.query.q?.trim().toLowerCase() ?? ''
+  const district = url.filter('district')
+  const chosen = district ? groups.find((g) => (g.id ?? NO_DISTRICT) === district) : undefined
+  const districtMenu: MoreMenuItem[] =
+    chosen?.id && chosen.active
+      ? [
+          { label: t('organization.page.editNamed', { name: chosen.name }), icon: <Pencil className="h-4 w-4" aria-hidden="true" />, onSelect: () => setLea({ mode: 'edit', id: chosen.id! }) },
+          { label: t('organization.page.deleteNamed', { name: chosen.name }), icon: <Trash2 className="h-4 w-4" aria-hidden="true" />, danger: true, onSelect: () => setDeleting(chosen) },
+        ]
+      : []
   const { rows, groupHeads, counts } = useMemo(() => {
     const out: OrgRow[] = []
     const heads: RowGroup[] = []
@@ -92,6 +105,7 @@ function DesktopOrganization() {
       const kept = all.filter(
         (r) =>
           (!url.preset || r.school?.status === url.preset) &&
+          (!district || (g.id ?? NO_DISTRICT) === district) &&
           (!needle || r.name.toLowerCase().includes(needle) || r.school?.code?.toLowerCase().includes(needle) || g.name.toLowerCase().includes(needle)),
       )
       if (url.narrowed && kept.length === 0) continue
@@ -99,22 +113,11 @@ function DesktopOrganization() {
         at: out.length,
         label: g.id ? g.name : t(labels.noLocal),
         sub: [t('organization.page.schools', { count: g.schools.length }), !g.active && t('organization.page.statuses.inactive')].filter(Boolean).join(' · '),
-        action:
-          g.id && g.active ? (
-            <>
-              <button type="button" className="text-sm text-tint-ink" aria-label={t('organization.page.editNamed', { name: g.name })} onClick={() => setLea({ mode: 'edit', id: g.id! })}>
-                {t('common.edit')}
-              </button>
-              <button type="button" className="text-sm text-state-danger-fg" aria-label={t('organization.page.deleteNamed', { name: g.name })} onClick={() => setDeleting(g)}>
-                {t('common.delete')}
-              </button>
-            </>
-          ) : undefined,
       })
       out.push(...kept)
     }
     return { rows: out, groupHeads: heads, counts: url.narrowed ? undefined : tally }
-  }, [groups, schoolById, url.preset, url.narrowed, needle, t, labels.noLocal])
+  }, [groups, schoolById, url.preset, url.narrowed, needle, district, t, labels.noLocal])
   const schoolTotal = groups.reduce((n, g) => n + g.schools.length, 0)
   const localTotal = groups.filter((g) => g.id && g.active).length
 
@@ -206,6 +209,7 @@ function DesktopOrganization() {
           counts={counts}
           total={schoolTotal}
           groups={groupHeads}
+          more={districtMenu}
           onOpen={(r) => r && void navigate({ to: '/settings/organization/schools/$schoolId', params: { schoolId: r.id }, search: { tab: undefined } })}
           state={rows.length ? null : url.narrowed ? 'filtered' : 'empty'}
           stateView={
