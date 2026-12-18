@@ -70,6 +70,8 @@ export interface PhoneClasses {
   mode?: AttendanceMode
   /** When the day's overview was read: the "As of" time (G-3). */
   dayReadAt?: number | null
+  /** The day's attendance read is still answering. */
+  dayLoading?: boolean
   /** The day's summary by grade (present, absent, and how many are marked when the server counts it), when known. */
   byGrade: Record<string, GradeTally> | undefined
   staffId: string | null
@@ -140,7 +142,6 @@ export function usePhoneClasses({ ownStaff = true }: { ownStaff?: boolean } = {}
           ...(mark?.presentCount !== undefined && { present: mark.presentCount }),
           meetsToday,
           due: schoolDay && (mark?.expected ?? when.meetsToday),
-          meetsLater: when.meetsLater,
           register: s.keepsDailyRegister === true,
           mine: !!staffId && (teacherId === staffId || (s.coTeacherIds ?? []).includes(staffId)),
           room: s.roomNumber || s.locationRoomNumber || null,
@@ -179,6 +180,7 @@ export function usePhoneClasses({ ownStaff = true }: { ownStaff?: boolean } = {}
     schoolDay,
     mode,
     dayReadAt: day ? overview.dataUpdatedAt || null : null,
+    dayLoading: !!yearId && overview.isLoading,
     byGrade: day?.todaySummary?.byGradeLevel,
     staffId,
     staffLoading: ownStaff && own.isLoading,

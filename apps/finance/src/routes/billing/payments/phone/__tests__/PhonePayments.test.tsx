@@ -140,18 +140,7 @@ describe('PhonePayments', () => {
     expect(h.summaryCalls.at(-1)?.[1]).toMatchObject({ from: '2026-11-01' })
   })
 
-  it('on its side, keeps the month picker', () => {
-    setLandscapePhone()
-    try {
-      render(<PaymentsPage />)
-      expect(screen.getByRole('button', { name: /Change month, now November 2026/ })).toBeTruthy()
-      expect(screen.getByText(/15,500 from 3 payments · Cash/)).toBeTruthy()
-    } finally {
-      setPhone()
-    }
-  })
-
-  it("upright, groups the payments under the day's name alone, each row one line of grade, receipt and method (F2)", () => {
+  it("groups the payments under the day's name alone, each row one line of grade, receipt and method (F2)", () => {
     render(<PaymentsPage />)
     const today = screen.getByRole('region', { name: 'Today' })
     expect(within(today).getByRole('heading').textContent).toBe('Today')
@@ -200,17 +189,14 @@ describe('PhonePayments', () => {
     expect([...second.children].map((c) => c.getAttribute('data-part'))).toEqual(['grade', 'method'])
   })
 
-  it("on its side, keeps each day's total and the receipt on its own line", () => {
+  it("on its side, reads the same: the day's name alone and one line of grade, receipt and method", () => {
     setLandscapePhone()
     try {
       render(<PaymentsPage />)
-      const today = screen.getByRole('region', { name: /Today/ })
-      expect(today.textContent).toMatch(/NPR 15,500/)
-      expect(within(today).getByText(/^Cash · \d\d:\d\d$/)).toBeTruthy()
-      expect(within(today).getByText('R-1182').className).toContain('block')
-      expect(within(today).queryByText(/Grade 6/)).toBeNull()
-      const earlier = screen.getByRole('region', { name: /November 20, 2026/ })
-      expect(earlier.textContent).toMatch(/NPR 25,000/)
+      const today = screen.getByRole('region', { name: 'Today' })
+      expect(today.textContent).not.toMatch(/NPR 15,500/)
+      expect((receiptPart(today, 'R-1182').parentElement as HTMLElement).textContent).toBe('Grade 6 · R-1182 · Cash')
+      expect(screen.queryByRole('button', { name: /Change month/ })).toBeNull()
     } finally {
       setPhone()
     }
