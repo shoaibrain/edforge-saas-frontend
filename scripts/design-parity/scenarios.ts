@@ -83,6 +83,15 @@ export const SCENARIOS: Record<string, Scenario> = {
     }))
     await page.route(api('/finance/schools/*/student-accounts'), reads((r) => r.fulfill(json({ items: promised, hasMore: false }))))
   },
+
+  // The Finance overview (F-3): the parity school as it is; the year summary failing; the year summary held.
+  'finance-overview-home:default': async () => {},
+  'finance-overview-home:error': async (page) => {
+    await page.route(api('/finance/schools/*/dashboard/summary'), fails)
+  },
+  'finance-overview-home:loading': async (page) => {
+    await page.route(api('/finance/schools/*/dashboard/summary'), held)
+  },
 }
 
 /** Apply the named scenario; an unknown name is a map error, never a silent default. */

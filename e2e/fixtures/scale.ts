@@ -637,9 +637,21 @@ export async function mockSchoolAtScale(
       truncated: false,
     }))
   }))
-  await page.route(api('/finance/schools/*/dashboard/summary'), get((r) =>
-    r.fulfill(json({
+  await page.route(api('/finance/schools/*/dashboard/summary'), get((r) => {
+    // Today at the counter (W1C-2.3): the school's payments today, whatever the year, as /payments/summary counts them.
+    const paidToday = PARITY_PAYMENTS.filter((p) => p.paidAt.slice(0, 10) === today())
+    const byMethod: Record<string, number> = {}
+    for (const p of paidToday) byMethod[p.gateway] = (byMethod[p.gateway] ?? 0) + p.amount
+    const cashToday = {
+      date: today(),
+      total: paidToday.reduce((a, p) => a + p.amount, 0),
+      paymentCount: paidToday.length,
+      byMethod,
+      lastPaymentAt: paidToday.map((p) => p.paidAt).sort().at(-1) ?? null,
+    }
+    return r.fulfill(json({
       ...paritySummary(),
+      cashToday,
       collectionRate: Math.round((PARITY.collectedYear / PARITY.billed) * 100),
       pastDuePartiallyPaid: { count: 0, amount: 0 },
       draftTotals: { count: 0, amount: 0 },
@@ -651,8 +663,8 @@ export async function mockSchoolAtScale(
       recentPayments: [],
       recentInvoices: [],
       agreementCoverage: { studentsCovered: 0, activeAgreements: 0, invoicedViaAgreement: { count: 0, amount: 0 } },
-    })),
-  ))
+    }))
+  }))
   await page.route(api('/finance/schools/*/agreements'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
   await page.route(api('/finance/schools/*/fee-structures'), get((r) => r.fulfill(json({ items: FEE_STRUCTURES, hasMore: false }))))
   // What each fee billed this year, in one read (#871), summed from the parity invoices.

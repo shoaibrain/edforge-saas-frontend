@@ -8,9 +8,9 @@
   ],
   "screens": 92,
   "built": 0,
-  "partlyBuilt": 11,
+  "partlyBuilt": 12,
   "states": 631,
-  "builtStates": 16,
+  "builtStates": 19,
   "rows": [
     {
       "id": "shell-today-today",
@@ -5055,15 +5055,15 @@
       "task": "F-3",
       "route": "/finance",
       "mapStatus": "not built yet",
-      "status": "not built",
+      "status": "partly built",
       "states": [
         {
           "state": "default",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-overview-home:default",
           "scenario": "finance-overview-home:default",
           "expectedCapture": "finance-overview-home--default",
-          "capture": null
+          "capture": "finance-overview-home--default"
         },
         {
           "state": "empty",
@@ -5075,19 +5075,19 @@
         },
         {
           "state": "loading",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-overview-home:loading",
           "scenario": "finance-overview-home:loading",
           "expectedCapture": "finance-overview-home--loading",
-          "capture": null
+          "capture": "finance-overview-home--loading"
         },
         {
           "state": "error",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-overview-home:error",
           "scenario": "finance-overview-home:error",
           "expectedCapture": "finance-overview-home--error",
-          "capture": null
+          "capture": "finance-overview-home--error"
         },
         {
           "state": "offline",

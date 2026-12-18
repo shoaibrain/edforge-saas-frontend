@@ -1466,7 +1466,18 @@
         "big": "finance-overview-home:big"
       },
       "task": "F-3",
-      "route": "/finance"
+      "route": "/finance",
+      "captures": {
+        "default": "finance-overview-home--default",
+        "error": "finance-overview-home--error",
+        "loading": "finance-overview-home--loading"
+      },
+      "coverage": [
+        "default",
+        "error",
+        "loading"
+      ],
+      "note": "F-3 built default, error and loading. Empty (a school with nothing billed) shows the set-up card, offline the shared banner; big is not drawn yet. Loading is captured, never scored."
     },
     "finance-counter-take-payment": {
       "status": "not built yet",
@@ -2401,6 +2412,69 @@
       "state": "default",
       "size": "few",
       "note": "FS-16 dev fixture of the attendance control (safety kind)."
+    },
+    "finance-overview-home--default": {
+      "status": "mapped",
+      "design": "screens/finance/overview/home.html",
+      "route": "/finance",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "scenario": "finance-overview-home:default",
+      "expect": "Families to call first",
+      "note": "F-3: the parity school as it is; today at the counter comes from the year summary (cashToday)."
+    },
+    "finance-overview-home--error": {
+      "status": "mapped",
+      "design": "screens/finance/overview/home.html",
+      "route": "/finance",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "size": "few",
+      "scenario": "finance-overview-home:error",
+      "expect": "This year’s figures didn’t load",
+      "note": "F-3: the year summary answers 500; the usual jobs stay, with a retry."
+    },
+    "finance-overview-home--loading": {
+      "status": "mapped",
+      "design": "screens/finance/overview/home.html",
+      "route": "/finance",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "size": "few",
+      "scenario": "finance-overview-home:loading",
+      "score": false,
+      "note": "F-3: the year summary held; the page draws its loading shape."
     }
   }
 }
