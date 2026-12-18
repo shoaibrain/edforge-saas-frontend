@@ -621,8 +621,10 @@
       ]
     },
     "academics-curriculum-courses": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/curriculum/courses.html",
+      "route": "/academics/curriculum",
+      "persona": "admin",
       "devices": [
         "phone",
         "ipad",

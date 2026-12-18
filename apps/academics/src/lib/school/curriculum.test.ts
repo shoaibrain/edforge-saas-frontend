@@ -1,26 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import {
-  bandCounts,
-  checkCounts,
   compulsoryColumns,
   courseBands,
   courseFacts,
   creditHours,
   doubleCountsPrePrimary,
   duplicateIds,
-  filterFacts,
-  gradeCoverage,
   gradeBand,
   gradeMapSummary,
   gradeRows,
-  groupFacts,
-  groupFactsBy,
   looksLikeTest,
   matchesGradeFocus,
   outsideGrades,
   reportingLine,
   requirement,
-  sortFacts,
   subjectColumn,
   subjectGroup,
   type CurriculumCourse,
@@ -92,8 +85,6 @@ describe('grade bands', () => {
   it('counts a course across bands in each band', () => {
     const c = course('a', 'Middle School Social Studies', ['5', '6', '7', '8'])
     expect(courseBands(c)).toEqual(['primary', 'lower'])
-    const facts = courseFacts([c], SCHOOL)
-    expect(bandCounts(facts)).toMatchObject({ primary: 1, lower: 1, sec: 0 })
   })
 })
 
@@ -114,7 +105,7 @@ describe('catalog checks', () => {
     expect(looksLikeTest(course('b', 'GB2 smoke course', ['5']))).toBe(true)
     expect(looksLikeTest(course('c', 'Contest Mathematics', ['5']))).toBe(false)
   })
-  it('does not ask a pre-primary course for a subject, and counts each check', () => {
+  it('does not ask a pre-primary course for a subject', () => {
     const facts = courseFacts(
       [
         course('a', 'ECD program', ['ECD', 'K']),
@@ -125,8 +116,7 @@ describe('catalog checks', () => {
       SCHOOL,
     )
     expect(facts[0].checks).toEqual([])
-    expect(checkCounts(facts)).toEqual({ no_subject: 2, outside_grades: 2, duplicate: 2, test: 0 })
-    expect(groupFacts(facts).map((g) => g.group)).toEqual(['mathematics', 'pre_primary', 'unclassified'])
+    expect(facts.map((f) => f.checks)).toEqual([[], ['no_subject', 'outside_grades', 'duplicate'], ['no_subject', 'outside_grades', 'duplicate'], []])
   })
   it('skips the outside-grade check until the school grades load', () => {
     expect(courseFacts([course('a', 'Algebra I', ['06'])], [])[0].checks).not.toContain('outside_grades')
@@ -164,62 +154,6 @@ describe('grade map', () => {
     expect(rows[1]).toMatchObject({ code: '11', students: 0, noCourse: false, missing: [] })
     expect(rows[2].cells.math).toBe(1)
     expect(rows[2].missing).toEqual(['nep', 'eng'])
-  })
-})
-
-describe('courses tab', () => {
-  const facts = courseFacts(
-    [
-      course('m', 'Mathematics', ['4', '5'], { academicSubject: 'mathematics' }),
-      course('s', 'Middle School Social Studies', ['5', '6'], { academicSubject: 'social_studies' }),
-      course('o', 'Opt. Mathematics', ['9', '10'], { academicSubject: 'optional_mathematics' }),
-      course('x', 'GB2 smoke course', ['5'], { academicSubject: 'mathematics', isActive: false }),
-    ],
-    SCHOOL,
-  )
-  it('shows active courses by default and filters by band, requirement and search', () => {
-    expect(filterFacts(facts, {}).map((x) => x.course.courseId)).toEqual(['m', 's', 'o'])
-    expect(filterFacts(facts, { band: 'lower' }).map((x) => x.course.courseId)).toEqual(['s'])
-    expect(filterFacts(facts, { requirement: 'optional' }).map((x) => x.course.courseId)).toEqual(['o'])
-    expect(filterFacts(facts, { query: 'social stud' }).map((x) => x.course.courseId)).toEqual(['s'])
-    expect(filterFacts(facts, { status: 'inactive' }).map((x) => x.course.courseId)).toEqual(['x'])
-  })
-  it('leaves out one filter when asked, for chip counts', () => {
-    expect(filterFacts(facts, { band: 'sec', group: 'mathematics' }, 'band').map((x) => x.course.courseId)).toEqual(['m'])
-  })
-  it('sorts by first grade, by students taught, or by checks', () => {
-    const usage = new Map([['o', { students: 29 }]])
-    expect(sortFacts(facts, 'subject', usage).map((x) => x.course.courseId)).toEqual(['m', 'x', 's', 'o'])
-    expect(sortFacts(facts, 'taught', usage)[0].course.courseId).toBe('o')
-    expect(sortFacts(facts, 'attention', usage)[0].course.courseId).toBe('x')
-  })
-  it('counts grades with an active course', () => {
-    expect(gradeCoverage(['4', '5', '6', '11'], facts)).toEqual({ covered: 3, total: 4, uncovered: ['11'] })
-  })
-})
-
-describe('list groups', () => {
-  const facts = courseFacts(
-    [
-      course('m', 'Mathematics', ['4', '5'], { academicSubject: 'mathematics' }),
-      course('s', 'Middle School Social Studies', ['5', '6'], { academicSubject: 'social_studies' }),
-      course('o', 'Opt. Mathematics', ['9'], { academicSubject: 'optional_mathematics' }),
-      course('x', 'Odd', ['X1']),
-    ],
-    SCHOOL,
-  )
-  it('puts a multi-band course under each band and band-less courses last', () => {
-    expect(groupFactsBy(facts, 'band').map((g) => [g.key, g.facts.map((x) => x.course.courseId)])).toEqual([
-      ['primary', ['m', 's']],
-      ['lower', ['s']],
-      ['sec', ['o']],
-      ['none', ['x']],
-    ])
-  })
-  it('groups by requirement, subject, or not at all', () => {
-    expect(groupFactsBy(facts, 'requirement').map((g) => g.key)).toEqual(['compulsory', 'optional'])
-    expect(groupFactsBy(facts, 'subject').map((g) => g.key)).toEqual(['mathematics', 'social_studies', 'optional', 'unclassified'])
-    expect(groupFactsBy(facts, 'none')).toHaveLength(1)
   })
 })
 

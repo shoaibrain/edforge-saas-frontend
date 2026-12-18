@@ -90,6 +90,8 @@ export function pushedParent(pathname: string): string | null {
   // A classroom's own screen (D7); `create` is a sibling of the list.
   const classroom = /^\/academics\/classrooms\/([^/]+)$/.exec(path)
   if (classroom && classroom[1] !== 'create') return '/academics/classrooms'
+  // Curriculum opens pushed from the Academics overview, its actions in the dock (AC-14).
+  if (path === '/academics/curriculum') return '/academics'
   // The calendar opens pushed from Today and the Academics overview (§6.7, D5).
   if (owns(path, '/calendar') || owns(path, '/academics/calendar')) return '/home'
   return SETUP.find(([re]) => re.test(path))?.[1] ?? null

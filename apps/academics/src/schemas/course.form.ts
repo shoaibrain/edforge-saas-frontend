@@ -320,5 +320,3 @@ export function getDurationLabel(value: string): string {
   return option?.label ?? value
 }
 
-// Re-exported from shared-types (canonical source of truth)
-export { getGradeLevelLabel } from '@aibrains/shared-types'

@@ -93,7 +93,7 @@ export function useAllSchoolCourses(
   schoolId: string,
   filters: Omit<CourseListFilter, 'schoolId'> = {},
   enabled = true,
-): { courses: CourseWave1[]; total: number | undefined; isLoading: boolean; isError: boolean; retry: () => void } {
+): { courses: CourseWave1[]; total: number | undefined; isLoading: boolean; isError: boolean; retry: () => void; updatedAt: number } {
   const query = useCourses({ schoolId, filters, limit: 200, enabled })
   const { hasNextPage, isFetchingNextPage, fetchNextPage, refetch } = query
   useEffect(() => {
@@ -105,21 +105,8 @@ export function useAllSchoolCourses(
     isLoading: query.isLoading || !!hasNextPage,
     isError: query.isError,
     retry: () => void refetch(),
+    updatedAt: query.dataUpdatedAt,
   }
-}
-
-/**
- * The server's count of the school's courses matching `filters`: one row is
- * read, and the first page carries the count. Null when the server could not count.
- */
-export function useCourseTotal(schoolId: string, filters: Omit<CourseListFilter, 'schoolId'> = {}) {
-  return useQuery<number | null, Error>({
-    queryKey: [...courseKeys.lists(), 'total', { schoolId, ...filters }],
-    queryFn: async () => (await getCourses({ schoolId, ...filters, limit: 1 })).total ?? null,
-    enabled: !!schoolId,
-    staleTime: 2 * 60 * 1000,
-    refetchOnWindowFocus: false,
-  })
 }
 
 /**
@@ -211,59 +198,5 @@ export function useUpdateCourse() {
     onError: (error) => {
       toast.error(courseRefusalText(error, translate) ?? standardsRefusalText(error, translate) ?? parseApiError(error).message)
     },
-  })
-}
-
-// ============================================================================
-// MAKE ACTIVE / INACTIVE
-// ============================================================================
-
-export interface CourseStatusResult {
-  done: string[]
-  failed: Array<{ courseId: string; error: unknown }>
-}
-
-/**
- * Makes courses active or inactive, one PATCH each, and reports each outcome.
- * The server refuses to make a course with active classrooms inactive
- * (COURSE_HAS_ACTIVE_SECTIONS); the caller words each failure.
- */
-export function useSetCoursesActive() {
-  const queryClient = useQueryClient()
-
-  return useMutation<CourseStatusResult, Error, { schoolId: string; courseIds: string[]; isActive: boolean }>({
-    mutationFn: async ({ schoolId, courseIds, isActive }) => {
-      const result: CourseStatusResult = { done: [], failed: [] }
-      for (const courseId of courseIds) {
-        try {
-          const saved = await updateCourse(courseId, schoolId, { isActive })
-          queryClient.setQueryData(courseKeys.detail(courseId), saved)
-          result.done.push(courseId)
-        } catch (error) {
-          result.failed.push({ courseId, error })
-        }
-      }
-      return result
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: courseKeys.lists() }),
-  })
-}
-
-// ============================================================================
-// ARCHIVE / UNARCHIVE
-// ============================================================================
-
-/**
- * Archives or unarchives one course: PATCH { archived }. The server refuses
- * while acadCourseArchive is off (COURSE_ARCHIVE_NOT_ENABLED) and archiving a
- * course with active classrooms (COURSE_HAS_ACTIVE_SECTIONS); the caller words it.
- */
-export function useSetCourseArchived() {
-  const queryClient = useQueryClient()
-
-  return useMutation<CourseResponseDto, Error, { courseId: string; schoolId: string; archived: boolean }>({
-    mutationFn: ({ courseId, schoolId, archived }) => updateCourse(courseId, schoolId, { archived }),
-    onSuccess: (saved, { courseId }) => queryClient.setQueryData(courseKeys.detail(courseId), saved),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: courseKeys.lists() }),
   })
 }

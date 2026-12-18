@@ -8,7 +8,7 @@ describe('parseCurriculumSearch', () => {
   })
   it('drops what does not parse', () => {
     expect(parseCurriculumSearch({ tab: 'nope', band: 'x', check: 'y', view: 'grid' })).toEqual({
-      tab: undefined, band: undefined, check: undefined, view: undefined, group: undefined, sel: undefined, gfocus: undefined, who: undefined, grade: undefined,
+      tab: undefined, band: undefined, gfocus: undefined, who: undefined, grade: undefined,
     })
   })
 })
