@@ -101,6 +101,7 @@ const ParentSchedulePage = lazyRouteComponent(() => import('./pages/parent-porta
 // Payment pages speak the payments namespace, fetched with the page (#711 PR-6).
 const FeePaymentPage = lazyRouteComponent(() => loadNamespaces('payments').then(() => import('./pages/parent-portal/FeePaymentPage')))
 const ParentLeavePage = lazyRouteComponent(() => import('./pages/parent-portal/leave/ParentLeavePage'))
+const StudentLeaveQueuePage = lazyRouteComponent(() => import('./pages/student-leave/StudentLeaveQueuePage'))
 const PaymentCallbackPage = lazyRouteComponent(() => loadNamespaces('payments').then(() => import('./pages/payments/callback')))
 // Development builds only (S2-09): in production `import.meta.env.DEV` is false at build time,
 // so the page and its chunk never reach the bundle and no route is registered.
@@ -707,6 +708,25 @@ const academicsRoute = createRoute({
   component: AcademicsRemote,
 })
 
+// Student leave queue (acadStudentLeave): a shell page so it can reuse the
+// family leave calendar; declared before the /academics/$ splat it outranks.
+function StudentLeaveQueueRoute() {
+  return (
+    <RequirePermission action="view" resource="staff" fallback={<AccessFallback area="academics" />}>
+      <Suspense fallback={<LoadingScreen />}>
+        <StudentLeaveQueuePage />
+      </Suspense>
+    </RequirePermission>
+  )
+}
+
+const academicsLeaveRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/leave',
+  errorComponent: RouteErrorBoundary,
+  component: StudentLeaveQueueRoute,
+})
+
 // The school calendar (#717 CA-01): a shell page every module links to.
 const calendarRoute = createRoute({
   getParentRoute: () => protectedRoute,
@@ -937,6 +957,7 @@ const routeTree = rootRoute.addChildren([
     academicsRoomsRoute,
     academicsSetupRoute,
     academicsYearRoute,
+    academicsLeaveRoute,
     academicsRoute,
     calendarRoute,
     financeRoute,

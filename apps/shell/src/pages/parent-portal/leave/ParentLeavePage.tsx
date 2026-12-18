@@ -4,24 +4,21 @@
  * word; Ask for leave opens the sheet. Pushed from Today. While the school's
  * acadStudentLeave switch is off, the page says so calmly and offers nothing.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CalendarDays, Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { addIsoDays, localDigits, useSchoolToday } from '@edforge/date-utils'
+import { localDigits } from '@edforge/date-utils'
 import { useFeatureSwitches } from '@edforge/api-client/features'
 import { enqueueSave, registerSaveHandler } from '@edforge/api-client/save-queue'
 import { isCode } from '@edforge/api-client/errors'
 import { askStudentLeave, type StudentLeave } from '@edforge/api-client/school-life'
 import { Button, EmptyState, ErrorState, GroupedList, GroupedListSkeleton, ListRow, MobilePageFrame, StatusWord, useHigToast, useOnlineStatus } from '@edforge/ui'
 import { useAppStore } from '../../../stores/app.store'
-import { useSchoolConfiguration, useSettings, useShell } from '../../../lib/shell-context'
-import { usePortalCalendarDates } from '../../../hooks/usePortalCalendarDates'
-import { usePortalCurrentAcademicYear } from '../../../hooks/usePortalCurrentAcademicYear'
 import { useAskStudentLeave, useChangeStudentLeave, useStudentLeaveList } from '../../../hooks/useStudentLeave'
-import { getDefaultSchoolDays } from '../../../components/settings/school-wizard/school-wizard.utils'
 import { NoActiveChild } from '../../portal-shared/NoActiveChild'
 import { useParentPortal } from '../ParentPortalLayout'
-import { GUARDIAN_DAYS_AHEAD, GUARDIAN_DAYS_BACK, leaveSpan, type ClosedDays } from './leave-days'
+import { leaveSpan } from './leave-days'
+import { useLeaveCalendar } from './useLeaveCalendar'
 import { LeaveAskSheet, type LeaveAskDraft } from './LeaveAskSheet'
 import { LeaveDetailSheet } from './LeaveDetailSheet'
 import { leaveStatusWord, shortDay } from './leave-words'
@@ -65,30 +62,13 @@ function ParentLeave({ studentId, firstName, childSchoolId }: { studentId: strin
   const switches = useFeatureSwitches()
   const on = switches.isOn('acadStudentLeave')
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? childSchoolId
-  const settings = useSettings()
-  const config = useSchoolConfiguration()
-  const { activeSchoolYear } = useShell()
-  const today = useSchoolToday()
-  const bs = settings?.calendarSystem === 'bikram_sambat'
-  const schoolDays = config?.schoolDays?.length ? config.schoolDays : getDefaultSchoolDays(settings?.calendarSystem ?? 'gregorian')
-  const { data: year } = usePortalCurrentAcademicYear(schoolId)
-  const yearId = activeSchoolYear?.id ?? year?.id ?? ''
-  const window = useMemo(() => ({ from: addIsoDays(today, -GUARDIAN_DAYS_BACK - 120), to: addIsoDays(today, GUARDIAN_DAYS_AHEAD) }), [today])
-  const calendar = usePortalCalendarDates(on ? schoolId : '', yearId, window)
+  const { today, bs, schoolDays, closed } = useLeaveCalendar(schoolId, on)
   const list = useStudentLeaveList(schoolId, studentId, 'Parent', on)
   const ask = useAskStudentLeave(schoolId, studentId, 'Parent')
   const change = useChangeStudentLeave(schoolId, 'Parent')
   const [asking, setAsking] = useState<Partial<LeaveAskDraft> | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   useLeaveAskQueue()
-
-  const closed: ClosedDays = useMemo(() => {
-    const map = new Map<string, { name?: string }>()
-    for (const d of calendar.data?.items ?? []) {
-      if (d.isHoliday || !d.isInstructionalDay) map.set(d.date.slice(0, 10), { name: d.name })
-    }
-    return map
-  }, [calendar.data])
 
   const n = (v: number) => localDigits(String(v), language)
   const day = (iso: string) => shortDay(iso, language)
