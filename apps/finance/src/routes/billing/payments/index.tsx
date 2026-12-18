@@ -338,6 +338,7 @@ function DesktopPayments() {
                         onOpenReceipt={() => void navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: quick.id } })}
                         onSend={sendPending}
                         onRefund={canReverse ? () => actions.refund(quick) : undefined}
+                        proposesRefund={actions.proposesRefund}
                         onVoid={canReverse ? () => actions.void(quick) : undefined}
                       />
                     )

@@ -22,11 +22,13 @@ const state = vi.hoisted(() => ({
   navigate: vi.fn(),
   summaryCalls: [] as unknown[][],
   canReverse: true,
+  approver: true,
+  request: vi.fn(),
   summary: (() => ({ data: undefined, isError: false, refetch: () => {} })) as (period?: { from?: string; to?: string }) => Totals,
 }))
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
-vi.mock('@edforge/abac', () => ({ useFinanceFlag: () => false, useIsConcessionApprover: () => true, usePermission: () => state.canReverse }))
+vi.mock('@edforge/abac', () => ({ useFinanceFlag: () => false, useIsConcessionApprover: () => state.approver, usePermission: () => state.canReverse }))
 vi.mock('@edforge/finance-services', async (importOriginal) => {
   const actual = await importOriginal<typeof FinanceServices>()
   return {
@@ -40,6 +42,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     useCloseDrawer: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useVoidPayment: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useCreateRefund: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    useCreateRefundRequest: () => ({ mutateAsync: state.request, isPending: false }),
     usePayment: () => ({ data: undefined }),
     useExportPaymentsCsv: () => ({ mutate: vi.fn(), isPending: false }),
     useDownloadReceiptPdf: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
@@ -126,6 +129,7 @@ beforeEach(() => {
   state.navigate.mockReset()
   state.summaryCalls = []
   state.canReverse = true
+  state.approver = true
   state.summary = (period) => ({ data: period?.from === YEAR.from ? totals(250000, 41) : totals(12950, 4), isError: false, refetch: vi.fn() })
 })
 
@@ -218,6 +222,23 @@ describe('Payments quick look', () => {
     expect(screen.getByRole('complementary', { name: en.paymentsMonth.quick.label })).toBeTruthy()
     expect(screen.queryByRole('button', { name: en.paymentsMonth.quick.void })).toBeNull()
     expect(screen.queryByRole('button', { name: en.paymentsMonth.quick.refund })).toBeNull()
+  })
+
+  it("an accountant's refund from the list is a request the principal approves (POST /refunds)", async () => {
+    state.approver = false
+    state.request.mockReset().mockResolvedValue({ id: 'rr-1' })
+    state.search = { sel: 'pay-plain' }
+    renderPage()
+    expect(screen.queryByRole('button', { name: en.paymentsMonth.quick.refund })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: en.paymentsMonth.quick.askRefund }))
+    const sheet = await screen.findByRole('dialog', { name: en.refundSheet.askTitle })
+    fireEvent.change(within(sheet).getByLabelText(new RegExp(en.refundSheet.amount)), { target: { value: '100' } })
+    fireEvent.change(within(sheet).getByLabelText(new RegExp(en.refundSheet.why.replace(/[()]/g, '.'))), { target: { value: 'Paid twice' } })
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Ask/ }))
+    fireEvent.click(await screen.findByRole('button', { name: en.refundSheet.send }))
+    await waitFor(() => expect(state.request).toHaveBeenCalledTimes(1))
+    expect(state.request.mock.calls[0]![0]).toMatchObject({ paymentId: 'pay-plain', amount: 100, reason: 'Paid twice' })
+    expect(state.request.mock.calls[0]![0].invoiceId).toBe('inv-3')
   })
 })
 

@@ -131,3 +131,23 @@ describe('offline', () => {
     expect((screen.getByRole('button', { name: 'Refund NPR 2,000…' }) as HTMLButtonElement).disabled).toBe(true)
   })
 })
+
+describe('refundTargetsOf', () => {
+  it('lists the invoices the payment paid, never a previous balance', async () => {
+    const { refundTargetsOf } = await import('../refund-targets')
+    const paid = {
+      ...payment,
+      targets: [
+        { kind: 'invoice', invoiceId: 'inv-533', invoiceNumber: 'INV-2083-0533', studentId: 's', studentName: 'A', amount: 4300 },
+        { kind: 'previous_balance', studentId: 's', studentName: 'A', asOf: '2026-04-01', amount: 2000 },
+      ],
+    } as unknown as Payment
+    expect(refundTargetsOf(paid)).toEqual([{ invoiceId: 'inv-533', label: 'INV-2083-0533', amount: 4300 }])
+  })
+
+  it('names a single invoice from the payment when there are no targets', async () => {
+    const { refundTargetsOf } = await import('../refund-targets')
+    const older = { ...payment, invoiceId: 'inv-9', invoiceNumber: 'INV-9', applications: [] } as unknown as Payment
+    expect(refundTargetsOf(older)).toEqual([{ invoiceId: 'inv-9', label: 'INV-9', amount: 6300 }])
+  })
+})

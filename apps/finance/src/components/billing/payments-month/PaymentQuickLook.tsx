@@ -25,6 +25,8 @@ export interface PaymentQuickLookProps {
   onSend: () => void
   /** Left out for a role that may not reverse money: the action is not offered. */
   onRefund?: () => void
+  /** The viewer asks for a refund rather than making one. */
+  proposesRefund?: boolean
   onVoid?: () => void
 }
 
@@ -91,7 +93,7 @@ export function PaymentQuickLook(p: PaymentQuickLookProps) {
           <span className="ml-auto flex gap-4">
             {p.onRefund && canRefund(pay) && (
               <button type="button" className="font-semibold text-[rgb(var(--text-secondary))] hover:underline" onClick={p.onRefund}>
-                {k('quick.refund')}
+                {p.proposesRefund ? k('quick.askRefund') : k('quick.refund')}
               </button>
             )}
             {p.onVoid && canVoid(pay) && (

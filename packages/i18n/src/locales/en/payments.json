@@ -2130,6 +2130,7 @@
       "send": "Send to guardian",
       "open": "Open the receipt",
       "refund": "Refund",
+      "askRefund": "Ask to refund",
       "void": "Void receipt",
       "twice": "{{receipt}} and {{other}} paid the same amount on the same invoice within minutes. Void one if the family paid once.",
       "refundedLine": "Refunded",
