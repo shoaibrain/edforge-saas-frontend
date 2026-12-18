@@ -1,0 +1,182 @@
+import { describe, expect, it } from 'vitest'
+// @ts-expect-error -- plain ESM script, no type declarations
+import { compare, formatReport, lowerBaseline } from './ratchet.mjs'
+import {
+  countCssMicroLabels,
+  findAiMentions,
+  findFirstPerson,
+  findGradientClasses,
+  findHonorifics,
+  findRollWording,
+  findSlopTags,
+  isCountryBranch,
+  isReactSpringSpecifier,
+  isUppercaseMicroLabel,
+  lockfileVersions,
+  // @ts-expect-error -- plain ESM script, no type declarations
+} from './matchers.mjs'
+// @ts-expect-error -- plain ESM script, no type declarations
+import { allowedLines, extractClassGroups, extractCopy, extractSpecifiers, parse } from './extract.mjs'
+
+describe('ratchet', () => {
+  it('passes when every count is at or below its baseline', () => {
+    const r = compare({ a: 3, b: 2 }, { a: 3, b: 1 })
+    expect(r.ok).toBe(true)
+    expect(r.regressions).toEqual([])
+    expect(r.improvements.map((x: { id: string }) => x.id)).toEqual(['b'])
+  })
+
+  it('fails when any count rises', () => {
+    const r = compare({ a: 3, b: 2 }, { a: 4, b: 0 })
+    expect(r.ok).toBe(false)
+    expect(r.regressions).toEqual([{ id: 'a', base: 3, now: 4, status: 'up' }])
+  })
+
+  it('treats a rule missing from the baseline as 0, so new rules are hard rules', () => {
+    expect(compare({}, { fresh: 0 }).ok).toBe(true)
+    expect(compare({}, { fresh: 1 }).ok).toBe(false)
+  })
+
+  it('lowers the baseline and never raises it', () => {
+    expect(lowerBaseline({ a: 3, b: 2, gone: 5 }, { a: 1, b: 9 })).toEqual({ a: 1, b: 2 })
+  })
+
+  it('records a rule new to the baseline at its current count', () => {
+    expect(lowerBaseline({ a: 1 }, { a: 1, added: 4 })).toEqual({ a: 1, added: 4 })
+  })
+
+  it('reports regressions with findings and tells how to lock in a fall', () => {
+    const out = formatReport(compare({ a: 0, b: 5 }, { a: 2, b: 3 }), { findings: { a: ['x.tsx:1  one', 'y.tsx:2  two'] }, limit: 1 })
+    expect(out).toContain('✖ a: 2 (baseline 0)')
+    expect(out).toContain('x.tsx:1  one')
+    expect(out).toContain('… and 1 more')
+    expect(out).toContain('b 5→3')
+    expect(out).toContain('pnpm check:guardrails --update')
+  })
+})
+
+describe('copy matchers', () => {
+  it('flags unfinished-product tags', () => {
+    expect(findSlopTags('Coming soon')).toEqual(['Coming soon'])
+    expect(findSlopTags('Exports — coming soon')).toEqual(['coming soon'])
+    expect(findSlopTags('(Beta)')).toEqual(['(Beta)'])
+    expect(findSlopTags('Planned')).toEqual(['Planned'])
+    expect(findSlopTags('Soon')).toEqual(['Soon'])
+    expect(findSlopTags('Fees due soon')).toEqual([])
+    expect(findSlopTags('Planned lessons this week')).toEqual([])
+  })
+
+  it('flags the word AI only as a word', () => {
+    expect(findAiMentions('Ask AI for a summary')).toEqual(['AI'])
+    expect(findAiMentions('AI-powered')).toEqual([])
+    expect(findAiMentions('Email the guardian')).toEqual([])
+    expect(findAiMentions('{{AI}}')).toEqual([])
+  })
+
+  it('flags honorifics in English and Nepali (voice.py port)', () => {
+    expect(findHonorifics('Namaste, Ramesh ji')).toEqual(['Namaste', 'ji'])
+    expect(findHonorifics('Respected sir')).toEqual(['Respected', 'sir'])
+    expect(findHonorifics('नमस्कार हजुर')).toEqual(['नमस्कार', 'हजुर'])
+    expect(findHonorifics('आदरणीय अभिभावक')).toEqual(['आदरणीय'])
+    expect(findHonorifics('Desired outcome')).toEqual([])
+    expect(findHonorifics('सरकारी विद्यालय')).toEqual([])
+  })
+
+  it('flags Roll for attendance but keeps roll numbers and roll back', () => {
+    expect(findRollWording('Roll')).toEqual(['Roll'])
+    expect(findRollWording('Take roll')).toEqual(['Take roll'])
+    expect(findRollWording('Roll call for Grade 5')).toEqual(['Roll call'])
+    expect(findRollWording('Roll {{roll}}')).toEqual([])
+    expect(findRollWording('Search by name, roll or student ID')).toEqual([])
+    expect(findRollWording('Roll numbers')).toEqual([])
+    expect(findRollWording("A failure doesn't roll back the others")).toEqual([])
+  })
+
+  it('flags first-person plural', () => {
+    expect(findFirstPerson("We've saved our changes")).toEqual(["We've", 'our'])
+    expect(findFirstPerson('Answer the weekly survey')).toEqual([])
+    expect(findFirstPerson('{{our}}')).toEqual([])
+  })
+})
+
+describe('style matchers', () => {
+  it('finds uppercase micro-labels', () => {
+    expect(isUppercaseMicroLabel('text-xs font-semibold uppercase tracking-wide')).toBe(true)
+    expect(isUppercaseMicroLabel('uppercase text-2xs')).toBe(true)
+    expect(isUppercaseMicroLabel('sm:uppercase text-[10px]')).toBe(true)
+    expect(isUppercaseMicroLabel('uppercase text-lg')).toBe(false)
+    expect(isUppercaseMicroLabel('text-xs tracking-wide')).toBe(false)
+  })
+
+  it('finds decorative gradients', () => {
+    expect(findGradientClasses('rounded bg-gradient-to-br from-a to-b')).toEqual(['bg-gradient-to-br'])
+    expect(findGradientClasses('hover:bg-linear-to-t')).toEqual(['bg-linear-to-t'])
+    expect(findGradientClasses('bg-surface')).toEqual([])
+  })
+
+  it('counts CSS micro-label blocks', () => {
+    expect(countCssMicroLabels('.a{text-transform:uppercase;letter-spacing:.1em}.b{text-transform:uppercase}')).toBe(1)
+  })
+})
+
+describe('boundary and dependency matchers', () => {
+  it('flags NPL branches but not comments, data keys or allowed lines', () => {
+    expect(isCountryBranch("if (country === 'NPL') {")).toBe(true)
+    expect(isCountryBranch("  case 'NPL':")).toBe(true)
+    expect(isCountryBranch("'NPL' !== country")).toBe(true)
+    expect(isCountryBranch("// country === 'NPL' falls back")).toBe(false)
+    expect(isCountryBranch("const d = { NPL: 'Nepal' }")).toBe(false)
+    expect(isCountryBranch("if (c === 'NPL') { // allow-country-branch: address form")).toBe(false)
+  })
+
+  it('reads every lucide-react version from a pnpm lockfile', () => {
+    const lock = 'packages:\n\n  lucide-react@0.468.0:\n    resolution: {}\n\n  lucide-react@0.561.0(react@19.2.5):\n    x\n  lucide-react@0.468.0(react@19.2.5):\n'
+    expect(lockfileVersions(lock, 'lucide-react')).toEqual(['0.468.0', '0.561.0'])
+  })
+
+  it('recognises react-spring specifiers', () => {
+    expect(isReactSpringSpecifier('@react-spring/web')).toBe(true)
+    expect(isReactSpringSpecifier('react-spring')).toBe(true)
+    expect(isReactSpringSpecifier('framer-motion')).toBe(false)
+  })
+})
+
+describe('source extraction', () => {
+  const src = [
+    "import { x } from '../../academics/src/router'",
+    'export function P({ t }) {',
+    '  return (',
+    '    <Card title="Coming soon" className={cn("uppercase", "tracking-wide")}>',
+    "      We saved it {ok ? 'Done' : 'Beta'}",
+    "      {t('k.key', 'Our default')}",
+    '    </Card>',
+    '  )',
+    '}',
+    "const nav = [{ label: 'Planned', status: 'planned' }]",
+    "const lazy = () => import('../../finance/src/x')",
+  ].join('\n')
+  const sf = parse('/tmp/P.tsx', src)
+
+  it('extracts copy, not keys, class names or imports', () => {
+    const copy = extractCopy(sf).map((c: { text: string }) => c.text)
+    expect(copy).toEqual(expect.arrayContaining(['Coming soon', 'We saved it', 'Done', 'Beta', 'Our default', 'Planned']))
+    expect(copy).not.toContain('k.key')
+    expect(copy).not.toContain('planned')
+    expect(copy).not.toContain('uppercase')
+  })
+
+  it('groups the strings of one cn() call into one class list', () => {
+    const groups = extractClassGroups(sf).map((g: { text: string }) => g.text)
+    expect(groups.some((g: string) => isUppercaseMicroLabel(g))).toBe(true)
+  })
+
+  it('extracts static and dynamic import specifiers', () => {
+    expect(extractSpecifiers(sf).map((s: { spec: string }) => s.spec)).toEqual(['../../academics/src/router', '../../finance/src/x'])
+  })
+
+  it('honours guardrail-allow on the line and the line below', () => {
+    const allowed = allowedLines('a\n// guardrail-allow voice/first-person: quoted legal text\nb\nc', 'voice/first-person')
+    expect([...allowed].sort()).toEqual([2, 3])
+    expect(allowedLines('// guardrail-allow voice: all voice rules\n', 'voice/roll').has(1)).toBe(true)
+  })
+})

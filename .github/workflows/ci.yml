@@ -164,6 +164,9 @@ jobs:
       - name: Icon coverage guard
         run: pnpm check:icons
 
+      - name: Design guardrails ratchet
+        run: pnpm check:guardrails
+
       - name: Lint (affected on PR/push; full on root config change or dispatch)
         run: |
           if [[ "${{ needs.detect-changes.outputs.full_suite }}" == "true" || -z "${{ steps.base.outputs.ref }}" ]]; then

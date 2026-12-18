@@ -39,7 +39,9 @@
     "bundle:budget": "node scripts/check-bundle-budget.mjs output",
     "i18n:dead-keys": "node scripts/i18n/check-dead-keys.mjs",
     "check:icons": "node scripts/check-icon-coverage.mjs",
-    "check:hig": "node scripts/check-hig-ratchet.mjs"
+    "check:hig": "node scripts/check-hig-ratchet.mjs",
+    "check:guardrails": "node scripts/check-guardrails.mjs",
+    "check:dead": "knip --no-exit-code"
   },
   "devDependencies": {
     "@mswjs/http-middleware": "0.10.3",
@@ -53,6 +55,7 @@
     "axe-core": "^4.14.1",
     "happy-dom": "^20.6.0",
     "jsdom": "^28.0.0",
+    "knip": "6.55.0",
     "msw": "^2.12.10",
     "prettier": "^3.3.0",
     "turbo": "^2.3.0",
@@ -70,9 +73,7 @@
     "@dicebear/adventurer": "9.4.2",
     "@dicebear/core": "9.4.2",
     "@dicebear/lorelei": "9.4.2",
-    "framer-motion": "^11.15.0",
     "i18next": "^25.8.13",
-    "i18next-browser-languagedetector": "^8.2.1",
     "react-i18next": "^16.5.4",
     "zod": "~3.24.4"
   },

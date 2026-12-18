@@ -1,0 +1,16 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreBinaries": ["eslint", "docker-compose"],
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/**/*.{mjs,js,ts}", "api/*.mjs", "e2e/**/*.ts", "test-utils/**/*.{ts,tsx}"],
+      "project": ["scripts/**/*.{mjs,js,ts}", "api/**/*.mjs", "e2e/**/*.ts", "test-utils/**/*.{ts,tsx}"]
+    },
+    "apps/*": {
+      "project": ["src/**/*.{ts,tsx}"]
+    },
+    "packages/*": {
+      "project": ["src/**/*.{ts,tsx}"]
+    }
+  }
+}
