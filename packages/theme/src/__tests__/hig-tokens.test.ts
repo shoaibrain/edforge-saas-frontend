@@ -25,12 +25,6 @@ describe('HIG theme contract', () => {
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.ef-dock, \.ef-dock \*, \.ef-dock-tab::before \{ transition: none !important; \}/)
   })
 
-  it('drops uppercase and tracking from section headers in Nepali', () => {
-    const ne = squash(CSS).match(/html\[lang='ne'\] \.ef-hig-section-header \{([^}]*)\}/)
-    expect(ne?.[1]).toContain('text-transform: none')
-    expect(ne?.[1]).toContain('letter-spacing: 0')
-  })
-
   it('frosted glass (sheets, menus) is the kit’s material, and the near-solid fallback without backdrop-filter or under reduced transparency (R-45)', () => {
     const css = squash(CSS)
     expect(css).toMatch(/\.ef-glass \{ background-color: var\(--glass-fallback\); box-shadow: var\(--glass-highlight\), var\(--shadow-float\); border: 0\.5px solid var\(--glass-edge\); \}/)
@@ -64,13 +58,14 @@ describe('HIG theme contract', () => {
     expect(css).toMatch(/\[data-edge-flat\] \.ef-bar::before, \[data-ef-band-flat\]::before, [^{]*\{ bottom: 0; -webkit-mask-image: none; mask-image: none; \}/)
   })
 
-  it('list section headers read in sentence case on a phone, upright or on its side, with the phone query (#756 §3.2)', () => {
+  it('section headers are the group-header style: 13/18, secondary ink, sentence case in every language and width (DL T-2, F-10)', () => {
     const css = squash(CSS)
-    const INDEX = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../index.css'), 'utf8')
-    const phone = squash(INDEX).match(/@custom-variant phone \{ @media ([^{]+) \{/)?.[1]
-    expect(phone).toBeTruthy()
-    expect(css).toContain(`@media ${phone} { .ef-hig-section-header { text-transform: none; letter-spacing: 0; } }`)
-    expect(css).toMatch(/\.ef-hig-section-header \{ text-transform: uppercase; letter-spacing: 0\.04em; \}/)
+    const rule = css.match(/\.ef-hig-section-header \{([^}]*)\}/)?.[1] ?? ''
+    expect(rule).toContain('font-size: var(--text-phone-footnote)')
+    expect(rule).toContain('line-height: 1.125rem')
+    expect(rule).toContain('color: rgb(var(--text-secondary))')
+    expect(css).not.toMatch(/\.ef-hig-section-header \{[^}]*text-transform/)
+    expect(css).not.toMatch(/\.ef-hig-section-header \{[^}]*letter-spacing/)
   })
   it('drops every blur when the person asks for less transparency (S14-04)', () => {
     const block = squash(CSS).match(/@media \(prefers-reduced-transparency: reduce\) \{(.*?\} )\}/)?.[1] ?? ''

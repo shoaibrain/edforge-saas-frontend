@@ -17,7 +17,7 @@ import { toast } from 'sonner'
 import { academicYearLabel, formatSchoolTime, localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { useIsSchoolLead, useIsTenantAdmin, usePermission } from '@edforge/abac'
-import { Tabs, Button, ConfirmSheet } from '@edforge/ui'
+import { Tabs, Button, ConfirmSheet, LoadingState, Skeleton, SkeletonAvatar, SkeletonLine, SkeletonTitle } from '@edforge/ui'
 import {
     User,
     Mail,
@@ -152,20 +152,16 @@ function DeviceIcon({ deviceType }: { deviceType: string }) {
 
 function LoadingSkeleton() {
     return (
-        <div className="min-h-full">
-            <div className="max-w-full mx-auto px-6 py-6 space-y-8">
-                <div className="animate-pulse space-y-6">
-                    <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 bg-[rgb(var(--background-secondary))] rounded-lg" />
-                        <div className="space-y-2">
-                            <div className="h-8 w-48 bg-[rgb(var(--background-secondary))] rounded-lg" />
-                            <div className="h-4 w-32 bg-[rgb(var(--background-secondary))] rounded" />
-                        </div>
-                    </div>
-                    <div className="h-64 bg-[rgb(var(--background-secondary))] rounded-2xl" />
+        <LoadingState size="page" className="px-6 py-6">
+            <div className="flex items-center gap-4">
+                <SkeletonAvatar />
+                <div className="flex flex-1 flex-col gap-2">
+                    <SkeletonTitle size="title-1" width="12rem" />
+                    <SkeletonLine widths={['8rem']} />
                 </div>
             </div>
-        </div>
+            <Skeleton className="mt-6 h-64 w-full rounded-2xl" />
+        </LoadingState>
     )
 }
 
@@ -1207,7 +1203,7 @@ function DesktopStaffDetail() {
                 )}
                 {shown === 'records' && (
                     <div className="flex flex-col gap-6">
-                        <LeaveManagement staffId={staffId} staffName={row.name} canDecide={rights.canDecideLeave} />
+                        <LeaveManagement staffId={staffId} firstName={staff.firstName || row.name} canDecide={rights.canDecideLeave} yearStart={year?.startDate?.slice(0, 10)} yearName={year ? localDigits(academicYearLabel(year, calendar), i18n.language) || undefined : undefined} schoolDays={schoolDays} />
                         <ProfileTab staff={staff} security={security} schoolMap={schoolMap} onGiveLogin={openGiveLogin} canReveal={confidential} />
                         <CredentialsSection staffId={staffId} canManage={rights.canEditStaff} />
                         <TrainingsSection staffId={staffId} canManage={rights.canEditStaff} />
