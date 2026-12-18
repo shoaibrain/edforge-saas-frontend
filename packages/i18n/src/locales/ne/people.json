@@ -1,17 +1,6 @@
 {
   "title": "कर्मचारी",
   "description": "कर्मचारी, भूमिका, र संगठनात्मक संरचना व्यवस्थापन गर्नुहोस्",
-  "staffDirectory": {
-    "title": "कर्मचारी निर्देशिका",
-    "description": "तपाईंको संस्थाका कर्मचारी सदस्यहरू र तिनीहरूको पहुँच व्यवस्थापन गर्नुहोस्",
-    "searchPlaceholder": "नाम वा इमेलले खोज्नुहोस्...",
-    "addStaff": "कर्मचारी सदस्य थप्नुहोस्",
-    "bulk": {
-      "exportSelected": "चयन गरिएका निर्यात गर्नुहोस्",
-      "deleteSelected": "चयन गरिएकालाई अभिलेख गर्नुहोस्",
-      "requiresDelete": "कर्मचारी अभिलेख गर्ने अनुमति आवश्यक छ"
-    }
-  },
   "layout": {
     "noSchool": {
       "title": "विद्यालय कन्फिगर गरिएको छैन",
@@ -20,13 +9,8 @@
     }
   },
   "overview": {
-    "stats": {
-      "fullTimeContract": "पूर्ण-समय / करार",
-      "noneOnboarded": "अहिलेसम्म भर्ना छैन"
-    },
     "roster": {
       "title": "कर्मचारी सूची",
-      "viewDirectory": "निर्देशिका हेर्नुहोस्",
       "loading": "कर्मचारी लोड हुँदै...",
       "empty": "अहिलेसम्म कर्मचारी रेकर्ड छैन"
     },
@@ -34,34 +18,14 @@
       "title": "रोजगारी विभाजन",
       "employmentType": "रोजगारी प्रकार",
       "contract": "करार",
-      "partTime": "आंशिक-समय",
-      "byDepartment": "विभाग अनुसार",
-      "noDepartments": "कुनै विभाग तोकिएको छैन"
+      "byDepartment": "विभाग अनुसार"
     },
     "activity": {
       "title": "हालसालैको गतिविधि",
-      "accountCreated": "{{name}} का लागि प्रयोगकर्ता खाता सिर्जना गरियो",
-      "onboardedNoAccess": "{{name}} लाई {{role}} को रूपमा प्रणाली पहुँच बिना भर्ना गरियो",
-      "staffFallback": "कर्मचारी",
       "empty": "हालसालैको कर्मचारी गतिविधि छैन"
     },
-    "directoryShortcutDescription": "पूर्ण कर्मचारी प्रोफाइल खोज्नुहोस्, फिल्टर गर्नुहोस्, र व्यवस्थापन गर्नुहोस्।",
     "kpi": {
       "region": "मुख्य मेट्रिक्स"
-    },
-    "signals": {
-      "unassignedTitle": "{{count, number}} कर्मचारी कुनै विभागमा तोकिएका छैनन्",
-      "unassignedDescription": "विभागीय कभरेज र रिपोर्टिङ तोकाइमा निर्भर छ। यी कर्मचारीहरूलाई निर्देशिकाबाट विभाग तोक्नुहोस्।",
-      "noAccessTitle": "{{count, number}} कर्मचारीसँग प्रणाली पहुँच छैन",
-      "noAccessDescription": "यी कर्मचारीहरू अहिलेसम्म EdForge मा साइन इन गर्न सक्दैनन्। निर्देशिकाबाट उनीहरूको प्रयोगकर्ता खाता बनाउनुहोस्।",
-      "openDirectory": "कर्मचारी निर्देशिका खोल्नुहोस्"
-    }
-  },
-  "headerZone": {
-    "region": "तपाईंले हेर्नुपर्ने",
-    "domains": {
-      "capacity": "क्षमता",
-      "dataQuality": "डेटा गुणस्तर"
     }
   },
   "dataTable": {
@@ -104,84 +68,37 @@
       "clear": "चयन खाली गर्नुहोस्"
     }
   },
-  "bulkDelete": {
-    "title": "{{count, number}} कर्मचारीलाई अभिलेख गर्ने हो?",
-    "title_other": "{{count, number}} कर्मचारीलाई अभिलेख गर्ने हो?",
-    "description": "उहाँहरू कर्मचारी निर्देशिकाबाट हट्नुहुन्छ। केही मेटिँदैन।",
-    "fanOutNote": "प्रत्येक पङ्क्ति छुट्टै अनुरोध हो। एउटामा असफलता भए अरूलाई फिर्ता गर्दैन।",
-    "confirm": "{{count, number}} अभिलेख गर्नुहोस्",
-    "deleting": "अभिलेख गर्दै…",
-    "stillEmployed": "अझै कार्यरत",
-    "terminate": "अझै कार्यरत {{count, number}} जनाको रोजगारी पनि आजै अन्त्य गर्नुहोस्",
-    "terminateHelp": "उहाँहरूलाई आजैदेखि बर्खास्त गरिन्छ: विद्यालयका भूमिका सकिन्छन् र सबैतिरबाट साइन आउट हुन्छ। नत्र उहाँहरू जस्ताको तस्तै रहनुहुन्छ।",
-    "toasts": {
-      "success": "{{count, number}} कर्मचारीलाई अभिलेख गरियो",
-      "success_other": "{{count, number}} कर्मचारीलाई अभिलेख गरियो",
-      "archived": "{{count, number}} अभिलेख गरियो",
-      "already": "{{count, number}} पहिले नै अभिलेखमा",
-      "employed": "{{count, number}} अझै कार्यरत, जस्ताको तस्तै राखियो",
-      "self": "{{count, number}} छोडियो: आफ्नै रोजगारी अन्त्य गर्न मिल्दैन",
-      "failed": "{{count, number}} असफल"
-    }
-  },
-  "quickAccess": {
-    "addNew": "नयाँ व्यक्ति थप्नुहोस्",
-    "addNewDescription": "नयाँ कर्मचारी सदस्य भर्ना गर्नुहोस्",
-    "departments": "विभागहरू",
-    "departmentsDescription": "संगठनात्मक संरचना व्यवस्थापन गर्नुहोस्",
-    "roles": "भूमिका र अनुमतिहरू",
-    "rolesDescription": "पहुँच र अनुमतिहरू कन्फिगर गर्नुहोस्",
-    "profileSettings": "प्रोफाइल सेटिङहरू",
-    "profileSettingsDescription": "प्रोफाइल कन्फिगरेसनहरू व्यवस्थापन गर्नुहोस्",
-    "analytics": "कर्मचारी विश्लेषण",
-    "analyticsDescription": "कार्यबल विश्लेषण हेर्नुहोस्"
-  },
   "stats": {
-    "activeTeachers": "सक्रिय शिक्षकहरू",
-    "supportStaff": "सहयोगी कर्मचारी",
     "administrators": "प्रशासकहरू",
     "systemAccess": "प्रणाली पहुँच",
     "tags": {
-      "allActive": "सबै सक्रिय",
       "activeCount": "{{count, number}} सक्रिय",
       "active": "सक्रिय",
       "noneYet": "अहिलेसम्म छैन",
-      "countedWhenLoaded": "पूरा सूची लोड भएपछि गनिन्छ",
       "noAccess": "{{count, number}} पहुँच छैन",
       "notForRole": "तपाईंको भूमिकाका लागि देखाइँदैन"
     }
   },
   "tableHeaders": {
-    "staff": "कर्मचारी",
-    "role": "भूमिका",
-    "status": "स्थिति",
-    "hired": "नियुक्ति मिति",
-    "department": "विभाग",
-    "systemAccess": "प्रणाली पहुँच"
+    "status": "स्थिति"
   },
   "systemAccess": {
     "active": "सक्रिय",
     "noAccess": "पहुँच छैन",
     "invited": "निमन्त्रणा पठाइएको",
     "disabled": "निष्क्रिय",
-    "unknown": "अज्ञात",
-    "linkedAccount": "लिङ्क गरिएको प्रयोगकर्ता खाता",
-    "noAccountLinked": "कुनै प्रयोगकर्ता खाता लिङ्क गरिएको छैन"
+    "unknown": "अज्ञात"
   },
   "empty": {
     "noStaff": "कुनै कर्मचारी सदस्य फेला परेन",
     "getStarted": "निर्देशिकामा आफ्नो पहिलो कर्मचारी सदस्य थपेर सुरु गर्नुहोस्।"
   },
   "drawer": {
-    "viewFullProfile": "पूर्ण प्रोफाइल हेर्नुहोस्",
-    "editStaff": "कर्मचारी सदस्य सम्पादन गर्नुहोस्",
-    "deleteStaff": "कर्मचारी सदस्यलाई अभिलेख गर्नुहोस्",
     "since": "{{date}} देखि",
     "type": "प्रकार",
     "primary": "प्राथमिक"
   },
   "sections": {
-    "employmentInfo": "रोजगारी जानकारी",
     "contactInfo": "सम्पर्क जानकारी",
     "schoolAssignments": "विद्यालय नियुक्तिहरू",
     "systemAccess": "प्रणाली पहुँच"
@@ -204,7 +121,6 @@
     "municipality": "नगरपालिका / गाउँपालिका / VDC",
     "wardNumber": "वडा नम्बर",
     "street": "सडक",
-    "streetToleHouse": "सडक / टोल / घर",
     "zipCode": "ZIP कोड",
     "country": "देश",
     "postalCode": "हुलाक कोड",
@@ -214,14 +130,11 @@
     "isPrimary": "प्राथमिक हो",
     "name": "नाम",
     "fullName": "पूरा नाम",
-    "phoneNumberWithCode": "फोन नम्बर {{code}}",
-    "phoneWithCode": "फोन {{code}}",
     "role": "भूमिका",
     "addressType": "ठेगाना प्रकार",
     "relationship": "सम्बन्ध",
     "dateOfBirth": "जन्म मिति",
     "gender": "लिङ्ग",
-    "hispanicLatino": "हिस्पानिक/लाटिनो",
     "hispanicLatinoEthnicity": "हिस्पानिक/लाटिनो जातीयता",
     "beginDate": "सुरु मिति",
     "startDate": "सुरु मिति",
@@ -234,9 +147,6 @@
     "terminated": "बर्खास्त",
     "retired": "सेवानिवृत्त",
     "resigned": "राजीनामा दिएको"
-  },
-  "employmentTypes": {
-    "fullTime": "पूर्ण-समय"
   },
   "roles": {
     "teacher": "शिक्षक",
@@ -281,147 +191,21 @@
     }
   },
   "wizard": {
-    "header": {
-      "title": "कर्मचारी सदस्य थप्नुहोस्",
-      "description": "नयाँ कर्मचारी रेकर्ड सिर्जना गर्न विजार्ड पूरा गर्नुहोस्"
-    },
-    "stepMeta": {
-      "personal": {
-        "title": "व्यक्तिगत जानकारी",
-        "description": "नाम, ID, र जनसांख्यिकी"
-      },
-      "contact": {
-        "title": "सम्पर्क",
-        "description": "इमेल, फोन, ठेगाना, र आपतकालीन सम्पर्कहरू"
-      },
-      "employment": {
-        "title": "रोजगारी",
-        "description": "भूमिका, प्रकार, विभाग, र खाता सेटअप"
-      },
-      "assignment": {
-        "title": "नियुक्ति",
-        "description": "प्राथमिक विद्यालय र अतिरिक्त नियुक्तिहरू"
-      },
-      "review": {
-        "title": "समीक्षा र सिर्जना",
-        "description": "विवरण पुष्टि गर्नुहोस् र कर्मचारी रेकर्ड सिर्जना गर्नुहोस्"
-      }
-    },
     "steps": {
-      "personalInfo": "व्यक्तिगत जानकारी",
-      "personalInfoDescription": "नाम, ID, र जनसांख्यिकी",
-      "contact": "सम्पर्क",
-      "contactDescription": "इमेल, फोन, ठेगाना, र आपतकालीन सम्पर्कहरू",
-      "employment": "रोजगारी",
-      "employmentDescription": "भूमिका, प्रकार, विभाग, र खाता सेटअप",
-      "assignment": "नियुक्ति",
-      "assignmentDescription": "प्राथमिक विद्यालय र अतिरिक्त नियुक्तिहरू",
-      "review": "समीक्षा र सिर्जना",
-      "reviewDescription": "विवरण पुष्टि गर्नुहोस् र कर्मचारी रेकर्ड सिर्जना गर्नुहोस्"
-    },
-    "employmentDetails": "रोजगारी विवरण",
-    "teachingQualifications": "शिक्षण योग्यता",
-    "reviewSubmit": "समीक्षा र पेश गर्नुहोस्",
-    "edit": "सम्पादन गर्नुहोस्",
-    "submit": "कर्मचारी सदस्य सिर्जना गर्नुहोस्",
-    "validation": {
-      "fixFields": "अगाडि बढ्न {{count, number}} फिल्ड सच्याउनुहोस्"
+      "review": "समीक्षा र सिर्जना"
     },
     "toasts": {
-      "created": "कर्मचारी सदस्य सफलतापूर्वक सिर्जना भयो",
-      "createdWithUser": "कर्मचारी सदस्य र प्रयोगकर्ता खाता सफलतापूर्वक सिर्जना भयो",
-      "additionalAssignmentFailed": "अतिरिक्त नियुक्ति सिर्जना गर्न सकिएन। कर्मचारी प्रोफाइलबाट थप्न सक्नुहुन्छ।",
-      "createFailed": "कर्मचारी सदस्य सिर्जना गर्न असफल भयो"
+      "created": "कर्मचारी सदस्य सफलतापूर्वक सिर्जना भयो"
     },
     "placeholders": {
-      "firstName": "जस्तै, John",
-      "lastName": "जस्तै, Smith",
-      "middleName": "जस्तै, Michael",
-      "maidenName": "जस्तै, Johnson",
-      "staffUniqueId": "जस्तै, JS4821",
-      "email": "john.smith@school.edu",
-      "streetToleHouse": "जस्तै, टोल-१२, विशाल बजार",
-      "selectProvince": "प्रदेश छान्नुहोस्",
-      "selectDistrict": "जिल्ला छान्नुहोस्",
-      "pickProvinceFirst": "पहिले प्रदेश छान्नुहोस्",
-      "municipality": "जस्तै, काठमाडौं महानगरपालिका",
-      "wardNumber": "जस्तै, १२",
-      "postalCodeNp": "जस्तै, ४४६००",
-      "nepal": "नेपाल",
       "selectRole": "भूमिका छान्नुहोस्...",
-      "positionTitle": "जस्तै, वरिष्ठ गणित शिक्षक",
       "selectDepartment": "विभाग छान्नुहोस्..."
     },
-    "help": {
-      "staffUniqueId": "कर्मचारी नम्बर वा राज्य ID। नामबाट स्वतः बन्छ, तर तपाईं परिवर्तन गर्न सक्नुहुन्छ।",
-      "edfiComplianceField": "Ed-Fi अनुपालन फिल्ड"
-    },
-    "contact": {
-      "primaryContact": "मुख्य सम्पर्क",
-      "primaryContactDescription": "इमेल लगइन र सूचनाका लागि प्रयोग हुन्छ",
-      "addresses": "ठेगानाहरू",
-      "addressesDescription": "घर, काम, वा पत्राचार ठेगाना थप्नुहोस्",
-      "addAddress": "ठेगाना थप्नुहोस्",
-      "removeAddress": "ठेगाना हटाउनुहोस्",
-      "emergencyContacts": "आपतकालीन सम्पर्कहरू",
-      "emergencyContactsDescription": "आपतकालीन अवस्थामा सम्पर्क गर्ने व्यक्ति",
-      "contactNumber": "सम्पर्क {{count, number}}",
-      "removeContact": "सम्पर्क हटाउनुहोस्",
-      "addEmergencyContact": "आपतकालीन सम्पर्क थप्नुहोस्"
-    },
-    "employment": {
-      "details": "रोजगारी विवरण",
-      "detailsDescription": "भूमिका र रोजगारी वर्गीकरण",
-      "teachingQualifications": "शिक्षण योग्यता",
-      "teachingQualificationsDescription": "शिक्षण कर्मचारीका लागि Ed-Fi फिल्डहरू",
-      "highlyQualifiedTeacher": "Highly Qualified Teacher (HQT)",
-      "highlyQualifiedHelp": "NCLB/ESSA आवश्यकताअनुसार",
-      "priorTeachingExperience": "पूर्व शिक्षण अनुभवका वर्षहरू",
-      "priorProfessionalExperience": "पूर्व व्यावसायिक अनुभवका वर्षहरू",
-      "teachingExperienceYears": "शिक्षण अनुभव (वर्ष)",
-      "professionalExperienceYears": "व्यावसायिक अनुभव (वर्ष)",
-      "userAccount": "प्रयोगकर्ता खाता",
-      "userAccountDescription": "यस कर्मचारीका लागि लगइन खाता वैकल्पिक रूपमा सिर्जना गर्नुहोस्",
-      "createUserAccount": "यस कर्मचारीका लागि प्रयोगकर्ता खाता सिर्जना गर्नुहोस्",
-      "createUserAccountHelp": "EdForge मा लगइन पहुँच सक्षम गर्छ। इमेल निमन्त्रणा पठाइनेछ।",
-      "cognitoNotice": "चरण २ को इमेल ({{email}}) प्रयोग गरी Cognito खाता सिर्जना हुनेछ। अस्थायी पासवर्ड स्वतः बन्छ।",
-      "emailNotSet": "अझै सेट छैन",
-      "globalRoleHelp": "TenantAdmin सँग पूर्ण प्रणाली पहुँच हुन्छ"
-    },
     "assignment": {
-      "primaryTitle": "प्राथमिक विद्यालय नियुक्ति",
-      "primaryDescription": "कर्मचारी सदस्यको मुख्य विद्यालय स्थान",
       "loadingSchools": "विद्यालयहरू लोड हुँदै...",
       "selectSchool": "विद्यालय छान्नुहोस्...",
-      "sameAsEmploymentRole": "रोजगारी भूमिकाजस्तै",
-      "roleAtSchool": "विद्यालयमा भूमिका",
-      "roleHelp": "रोजगारी भूमिकामा आधारित",
-      "beginDateHelp": "नियुक्ति मितिमा आधारित",
       "fte": "Full-Time Equivalency (FTE)",
-      "primaryFte": "प्राथमिक FTE",
-      "additionalTitle": "अतिरिक्त नियुक्तिहरू",
-      "additionalDescription": "कर्मचारीलाई धेरै विद्यालयमा नियुक्त गर्न सकिन्छ",
-      "assignmentNumber": "नियुक्ति {{count, number}}",
-      "school": "विद्यालय",
-      "addAnother": "अर्को विद्यालय नियुक्ति थप्नुहोस्",
-      "totalFte": "कुल FTE",
-      "overcommitted": "कुल FTE १.० भन्दा बढी छ। यो कर्मचारी बढी प्रतिबद्ध हुन सक्छ।"
-    },
-    "review": {
-      "title": "कर्मचारी जानकारी समीक्षा गर्नुहोस्",
-      "description": "कर्मचारी रेकर्ड सिर्जना गर्नु अघि सबै विवरण समीक्षा गर्नुहोस्।",
-      "edit": "सम्पादन गर्नुहोस्",
-      "sections": {
-        "personal": "व्यक्तिगत जानकारी"
-      },
-      "addressCount": "{{count, number}} ठेगाना",
-      "addressCount_other": "{{count, number}} ठेगानाहरू",
-      "contactCount": "{{count, number}} सम्पर्क",
-      "contactCount_other": "{{count, number}} सम्पर्कहरू",
-      "userAccountWillBeCreated": "प्रयोगकर्ता खाता सिर्जना हुनेछ",
-      "noUserAccount": "प्रयोगकर्ता खाता छैन",
-      "loginSummary": "{{email}} का लागि {{role}} रूपमा लगइन",
-      "noLoginAccess": "कर्मचारी रेकर्ड मात्र — लगइन पहुँच छैन"
+      "school": "विद्यालय"
     }
   },
   "tabs": {
@@ -473,51 +257,15 @@
     "no": "होइन",
     "additionalDetails": "थप विवरण..."
   },
-  "widgets": {
-    "showHide": "विजेटहरू देखाउनुहोस्/लुकाउनुहोस्",
-    "resetDefault": "पूर्वनिर्धारितमा रिसेट गर्नुहोस्",
-    "quickStats": "द्रुत तथ्याङ्क",
-    "quickAccess": "द्रुत पहुँच"
-  },
   "filters": {
     "label": "फिल्टरहरू",
-    "allRoles": "सबै भूमिकाहरू",
-    "allStatuses": "सबै स्थितिहरू",
-    "filterByDepartment": "विभागले फिल्टर गर्नुहोस्...",
     "clearAll": "सबै हटाउनुहोस्",
     "exportCsv": "CSV निर्यात गर्नुहोस्",
     "role": "भूमिका",
-    "department": "विभाग",
-    "roleAria": "भूमिकाद्वारा फिल्टर गर्नुहोस्"
-  },
-  "quickAdd": {
-    "title": "द्रुत प्रयोगकर्ता थप्नुहोस्",
-    "description": "प्रयोगकर्ता खाता मात्र सिर्जना गर्नुहोस्",
-    "menuLabel": "द्रुत प्रयोगकर्ता खाता थप्नुहोस्",
-    "avatarHint": "खाता सिर्जना भएपछि स्वतः बनेको अवतार देखिन्छ; त्यसअघि नामका आद्याक्षर देखिन्छन्।",
-    "systemRole": "प्रणाली भूमिका",
-    "createUser": "प्रयोगकर्ता सिर्जना गर्नुहोस्",
-    "sections": {
-      "identity": "पहिचान",
-      "accessRole": "पहुँच र भूमिका"
-    },
-    "roles": {
-      "tenantUser": "टेनेन्ट प्रयोगकर्ता",
-      "tenantAdmin": "टेनेन्ट प्रशासक"
-    },
-    "roleHelp": {
-      "admin": "— सबै सुविधामा पूर्ण पहुँच।",
-      "user": "— नियुक्त भूमिकाको आधारमा विद्यालय-सीमित पहुँच।"
-    },
-    "toasts": {
-      "created": "प्रयोगकर्ता सफलतापूर्वक सिर्जना भयो"
-    }
+    "department": "विभाग"
   },
   "quickFilters": {
-    "all": "सबै",
-    "teacher": "शिक्षकहरू",
-    "principal": "प्रधानाध्यापक",
-    "support": "सहयोग"
+    "all": "सबै"
   },
   "export": {
     "headers": {
@@ -718,7 +466,6 @@
     "editDescription": "{{school}} मा नियुक्ति अपडेट गर्नुहोस्",
     "schoolFallback": "विद्यालय",
     "unknownSchool": "अज्ञात विद्यालय",
-    "noActiveAssignments": "सक्रिय नियुक्ति छैन",
     "totalFte": "कुल FTE",
     "fteValue": "FTE {{value}}",
     "primary": "प्राथमिक",
@@ -729,8 +476,6 @@
     "emptyTitle": "नियुक्ति छैन",
     "emptyDescription": "यस कर्मचारीलाई विद्यालयमा नियुक्त गर्न कार्य मेनु प्रयोग गर्नुहोस्।",
     "teachingSections": "शिक्षण सेक्सनहरू",
-    "sectionsCount": "{{count, number}} सेक्सन",
-    "sectionsCount_other": "{{count, number}} सेक्सनहरू",
     "studentsCount": "{{count, number}} विद्यार्थी",
     "studentsCount_other": "{{count, number}} विद्यार्थीहरू",
     "setPrimary": "प्राथमिक नियुक्तिको रूपमा सेट गर्नुहोस्",
@@ -753,9 +498,6 @@
       "title": "कर्मचारी सदस्य फेला परेन",
       "description": "अनुरोध गरिएको कर्मचारी सदस्य फेला परेन।"
     },
-    "backToDirectory": "कर्मचारी निर्देशिकामा फर्कनुहोस्",
-    "unknownStaff": "अज्ञात कर्मचारी",
-    "sectionsAria": "कर्मचारी विवरण सेक्सनहरू",
     "overview": {
       "stats": {
         "sections": "सेक्सनहरू",
@@ -763,20 +505,14 @@
         "capacity": "क्षमता",
         "avgGrade": "औसत ग्रेड"
       },
-      "sectionPerformance": "सेक्सन प्रदर्शन",
-      "noTeachingSectionsTitle": "शिक्षण सेक्सन छैन",
-      "noTeachingSectionsDescription": "यो कर्मचारी कुनै पनि सेक्सनमा शिक्षकको रूपमा नियुक्त गरिएको छैन।",
-      "staffingRatio": "कर्मचारी अनुपात",
       "staff": "कर्मचारी",
       "students": "विद्यार्थीहरू",
       "ratio": "अनुपात",
       "atSchool": "{{school}} मा",
-      "noPrimarySchoolAssigned": "प्राथमिक विद्यालय तोकिएको छैन",
       "table": {
         "course": "कोर्स",
         "enrolled": "भर्ना",
         "avgGrade": "औसत ग्रेड",
-        "attendancePercent": "उपस्थिति %",
         "section": "सेक्सन",
         "period": "पिरियड",
         "room": "कोठा"
@@ -799,19 +535,12 @@
   },
   "lifecycle": {
     "title": "{{name}} को रोजगारी स्थिति परिवर्तन गर्नुहोस्",
-    "current": "हालको स्थिति: {{status}}",
     "fields": {
-      "status": "नयाँ स्थिति",
       "date": "देखि",
-      "reason": "कारण",
-      "notes": "नोट"
+      "reason": "कारण"
     },
-    "pickStatus": "स्थिति छान्नुहोस्",
-    "pickDate": "यो लागू हुने दिन छान्नुहोस्",
     "noStatus": "यहाँबाट अरू कुनै स्थितिमा जान मिल्दैन।",
     "reasonHelp": "रोजगारी इतिहासमा राखिन्छ।",
-    "preview": "के हुन्छ हेर्नुहोस्",
-    "back": "पछाडि",
     "applyNow": "अहिले लागू गर्नुहोस्",
     "openClasses": {
       "confirmBody_one": "{{name}} {{count}} खुला कक्षाको मुख्य शिक्षक हुनुहुन्छ। विद्यालयले अरू कसैलाई नछानेसम्म उहाँ ती कक्षामा रहिरहनुहुनेछ।",
@@ -821,13 +550,8 @@
       "retry": "पुनः प्रयास गर्नुहोस्"
     },
     "schedule": "{{date}} का लागि तय गर्नुहोस्",
-    "applyToday": "बरु आजै लागू गर्नुहोस्",
-    "confirmNow": "{{name}} ले यो पहुँच अहिले गुमाउनुहुन्छ भन्ने मैले बुझेँ।",
-    "confirmOn": "{{name}} ले यो पहुँच {{date}} मा, फेरि नसोधी, गुमाउनुहुन्छ भन्ने मैले बुझेँ।",
     "otherSchool": "अर्को विद्यालय",
     "plan": {
-      "title": "के हुन्छ",
-      "summary": "{{from}} → {{to}}, {{date}} देखि",
       "loading": "के-के परिवर्तन हुन्छ हेर्दै…",
       "failed": "यसले के परिवर्तन गर्छ भनेर पत्ता लगाउन सकिएन।",
       "retry": "फेरि प्रयास गर्नुहोस्",
@@ -1052,8 +776,6 @@
       "label": "कर्मचारी एक नजरमा",
       "onStaff": "कर्मचारी",
       "onStaffBar": "{{working}} कार्यरत, {{away}} अनुपस्थित, {{suspended}} निलम्बित",
-      "setUp": "काम गर्न तयार",
-      "setUpBar": "{{ready}} तयार, {{missing}} मा एउटा चरण बाँकी",
       "everyone": "यहाँ काम गर्ने सबै",
       "workingToday2": "आज काममा",
       "noSchoolToday": "आज विद्यालय बन्द",
@@ -1080,10 +802,6 @@
       "cards": "कार्ड"
     },
     "showing": {
-      "flag_one": "{{count, number}} {{what}}",
-      "flag_other": "{{count, number}} {{what}}",
-      "chip_one": "{{count, number}} {{what}}",
-      "chip_other": "{{count, number}} {{what}}",
       "everyone": "सबै कर्मचारी देखाउँदै",
       "what": "{{what}} देखाउँदै",
       "match_one": "{{count, number}} मेल देखाउँदै",
@@ -1097,12 +815,7 @@
       "today": "आज",
       "classrooms": "कक्षा",
       "setUp": "तयारी",
-      "login": "लगइन",
-      "noClassroom": "अहिलेसम्म छैन",
-      "rooms_one": "{{n}} कक्षा",
-      "rooms_other": "{{n}} कक्षा",
-      "periods_one": "हप्तामा {{count, number}} घण्टी",
-      "periods_other": "हप्तामा {{count, number}} घण्टी"
+      "login": "लगइन"
     },
     "empty": {
       "none": "अहिलेसम्म कोही अभिलेखमा छैन",
@@ -1111,19 +824,10 @@
       "searched": "“{{q}}” सँग कोही मेल खाँदैन",
       "tryAnother": "अर्को नाम खोज्नुहोस्, वा"
     },
-    "footer": {
-      "range": "{{total}} मध्ये {{from}}–{{to}}",
-      "rowsPerPage": "पङ्क्ति",
-      "previous": "अघिल्लो",
-      "next": "अर्को",
-      "page": "पृष्ठ {{page}}",
-      "nav": "पृष्ठहरू"
-    },
     "bulk": {
       "label": "छानिएका कर्मचारी",
       "giveLogins_one": "{{count, number}} लगइन दिनुहोस्",
       "giveLogins_other": "{{count, number}} लगइन दिनुहोस्",
-      "noneToGive": "छानिएका सबैसँग लगइन छ, वा कार्यरत छैनन्",
       "sending": "पठाउँदै…",
       "export": "निर्यात",
       "sent_one": "{{count, number}} जनालाई लगइन पठाइयो",
@@ -1151,8 +855,7 @@
       "coveredAway": "बिदामा हुँदा अरूले हेर्ने",
       "noClassroom": "कक्षा छैन",
       "paused": "रोकिएको",
-      "lastSeen": "अन्तिम पटक {{when}}",
-      "since": "{{date}} देखि"
+      "lastSeen": "अन्तिम पटक {{when}}"
     }
   },
   "staffLook": {
@@ -1163,13 +866,10 @@
     "openProfile": "पूरा प्रोफाइल खोल्नुहोस्",
     "changeStatus": "स्थिति बदल्नुहोस्",
     "classrooms": "कक्षा",
-    "periods": "हप्तामा घण्टी",
     "years_one": "{{n}} वर्ष",
     "years_other": "{{n}} वर्ष",
     "months_one": "{{n}} महिना",
     "months_other": "{{n}} महिना",
-    "since": "{{date}} देखि",
-    "joined": "सुरु",
     "setUp": "तयारी",
     "setUpCount": "तयारी · {{of}} मध्ये {{ready}}",
     "waiting": "{{dates}} देखि बिदा मागेको, जवाफ पर्खिँदै",
@@ -1317,8 +1017,6 @@
     },
     "summary": {
       "now": "आज र अर्को",
-      "seeLeave": "बिदा हेर्नुहोस्",
-      "workingToday": "आज कार्यरत।",
       "awayUntil": "{{date}} सम्म {{what}} बिदामा।",
       "suspended": "निलम्बित। नफर्केसम्म लगइन बन्द छ।",
       "left": {
@@ -1330,16 +1028,11 @@
       "waiting": "{{what}} बिदा मागेको, {{dates}}, जवाफ पर्खिँदै",
       "classrooms": "कक्षा",
       "assign": "कक्षा दिनुहोस्",
-      "noTeaching": "पढाउनुहुन्न।",
       "noClassrooms": "यो वर्ष अहिलेसम्म कक्षा छैन। कक्षा पछि दिन सकिन्छ।",
-      "periodsTotal_one": "जम्मा हप्तामा {{count, number}} घण्टी",
-      "periodsTotal_other": "जम्मा हप्तामा {{count, number}} घण्टी",
       "leaveYear": "यो वर्षको बिदा",
       "noLeave": "यो वर्ष बिदा लिइएको छैन।",
       "days_one": "{{n}} दिन",
       "days_other": "{{n}} दिन",
-      "leaveFoot_one": "{{count, number}} अनुरोध · {{days}} दिन लिइयो",
-      "leaveFoot_other": "{{count, number}} अनुरोध · {{days}} दिन लिइयो",
       "about": "परिचय"
     },
     "about": {
@@ -1667,15 +1360,12 @@
       "first": "पहिलो नाम",
       "last": "थर",
       "gender": "लिङ्ग",
-      "born": "जन्म",
       "staffId": "कर्मचारी आईडी",
-      "staffIdHint": "नामका पहिलो अक्षरबाट बनेको। विद्यालयको आफ्नै छ भने बदल्नुहोस्।",
       "middle": "बीचको नाम",
       "dob": "जन्म मिति"
     },
     "job": {
       "title": "काम",
-      "hint": "यहाँ के गर्नुहुन्छ। लगइन गर्दा के खोल्न पाउने भन्ने यसैले तय गर्छ।",
       "label": "काम",
       "family": {
         "teaching": "शिक्षण",
@@ -1684,27 +1374,8 @@
         "care": "हेरचाह र सहयोग"
       },
       "jobTitle": "पद",
-      "placeholder": {
-        "none": "पद",
-        "teacher": "अङ्ग्रेजी, कक्षा ६–८",
-        "substitute": "गणित सट्टा",
-        "principal": "प्रधानाध्यापक",
-        "vice_principal": "शैक्षिक संयोजक",
-        "admin_staff": "लेखापाल",
-        "it_staff": "कम्प्युटर ल्याब",
-        "contractor": "बस ठेकेदार",
-        "counselor": "विद्यालय परामर्शदाता",
-        "nurse": "विद्यालय नर्स",
-        "librarian": "पुस्तकालय",
-        "support_staff": "चालक, बस २"
-      },
       "starts": "सुरु",
       "works": "काम गर्ने",
-      "classroomsLater": {
-        "she": "समय तालिका बनेपछि कक्षा उहाँको प्रोफाइलबाट दिइन्छ।",
-        "he": "समय तालिका बनेपछि कक्षा उहाँको प्रोफाइलबाट दिइन्छ।",
-        "they": "समय तालिका बनेपछि कक्षा प्रोफाइलबाट दिइन्छ।"
-      },
       "for": {
         "she": "{{school}} मा उनले के गर्छिन्",
         "he": "{{school}} मा उनले के गर्छन्",
@@ -1737,15 +1408,9 @@
     "contact": {
       "title": "सम्पर्क",
       "email": "इमेल",
-      "emailHint": "लगइनको इमेल पनि यही।",
-      "phone": "फोन",
       "duplicate": "{{name}} ले यो इमेल प्रयोग गर्नुहुन्छ।",
       "openThem": "प्रोफाइल खोल्नुहोस्",
       "emergency": "आपतकालीन सम्पर्क",
-      "eName": "नाम",
-      "eRelation": "नाता",
-      "eRelationPh": "श्रीमान्, आमा…",
-      "ePhone": "फोन",
       "reach": {
         "she": "विद्यालयले सम्पर्क गर्न",
         "he": "विद्यालयले सम्पर्क गर्न",
@@ -1768,7 +1433,6 @@
       "now": "अहिले पठाउनुहोस्",
       "later": "अहिले होइन",
       "signsInAs": "कामअनुसार {{role}} को रूपमा लगइन। लेखापालजस्तो अर्को भूमिका पछि पहुँच ट्याबमा दिन सकिन्छ।",
-      "pickJobFirst": "कुन भूमिकामा लगइन हुने हेर्न काम छान्नुहोस्।",
       "send": "लगइन पठाउनुहोस्",
       "notNow": {
         "she": "लगइन बिना कर्मचारी सूचीमा जानुहुन्छ। सुरु हुनुभन्दा केही दिनअघि प्रोफाइलबाट पठाउनुहोस्।",
@@ -1797,27 +1461,7 @@
       "noJob": "काम छानिएको छैन",
       "dayOne": "पहिलो दिनदेखि तयार",
       "record": "फोन र जन्ममितिसहितको अभिलेख",
-      "recordMissing": "फोन वा जन्ममिति पछि थप्न सकिन्छ",
-      "job": "काम: {{job}}",
-      "jobMissing": "काम चाहिन्छ",
       "login": "आज लगइन पठाइन्छ",
-      "loginLater": {
-        "she": "लगइन पछि, प्रोफाइलबाट",
-        "he": "लगइन पछि, प्रोफाइलबाट",
-        "they": "लगइन पछि, प्रोफाइलबाट"
-      },
-      "classrooms": {
-        "she": "कक्षा पछि, प्रोफाइलबाट",
-        "he": "कक्षा पछि, प्रोफाइलबाट",
-        "they": "कक्षा पछि, प्रोफाइलबाट"
-      },
-      "email": {
-        "she": "उहाँले आज पाउनुहुन्छ",
-        "he": "उहाँले आज पाउनुहुन्छ",
-        "they": "उहाँहरूले आज पाउनुहुन्छ"
-      },
-      "subject": "आफ्नो EdForge लगइन मिलाउनुहोस्",
-      "link": "{{email}} मा पठाइयो। लिङ्क ७ दिन चल्छ।",
       "theirEmail": "उहाँको इमेल",
       "cardHead": "{{school}} · कर्मचारी कार्ड",
       "photo": "फोटो पछि",
@@ -2042,7 +1686,6 @@
   },
   "leaveBoard": {
     "phone": {
-      "segment": "{{what}} · {{n}}",
       "pickMonth": "महिना छान्नुहोस्",
       "approve": "बिदा स्वीकृत गर्नुहोस्",
       "turnDownNote": "अस्वीकार गर्दा {{name}}लाई भन्ने कारण सोधिन्छ।",
@@ -2091,11 +1734,7 @@
     "nextMonth": "अर्को महिना",
     "thisMonth": "यो महिना",
     "awayToday": "आज अनुपस्थित",
-    "ofStaff": "{{n}} कर्मचारीमध्ये",
     "thisMonthDays": "यो महिना",
-    "workingDays": "कार्य दिन बिदा",
-    "waiting": "पर्खिँदै",
-    "toAnswer": "जवाफ दिन बाँकी",
     "search": "नाम खोज्नुहोस्",
     "clearDay": "सबै दिन देखाउनुहोस्",
     "key": {
@@ -2130,15 +1769,9 @@
     },
     "table": {
       "caption": "बिदा अनुरोधहरू",
-      "who": "को",
-      "leave": "बिदा",
       "when": "कहिले",
-      "state": "अवस्था",
-      "actions": "जवाफ",
       "days_one": "{{n}} कार्य दिन",
       "days_other": "{{n}} कार्य दिन",
-      "overlaps_one": "त्यतिबेला अरू {{count, number}} अनुपस्थित",
-      "overlaps_other": "त्यतिबेला अरू {{count, number}} अनुपस्थित",
       "person": "व्यक्ति",
       "type": "प्रकार",
       "classes": "कक्षा",
@@ -2178,14 +1811,11 @@
     },
     "look": {
       "label": "बिदा अनुरोध",
-      "when": "कहिले",
-      "why": "किन",
       "decidedBy": "स्वीकृत गर्ने",
       "turnedDown": "अस्वीकारको कारण",
       "alsoAway": "त्यतिबेला अरू अनुपस्थित",
       "nobodyElse": "यी दिनमा अरू कोही अनुपस्थित छैन।",
       "allDays": "यी सबै दिन",
-      "coverHint": "कसले कुन कक्षा हेर्ने भन्ने समय तालिकाबाट आउँछ, शैक्षिकमा।",
       "note": "उहाँलाई सन्देश",
       "reason": "अस्वीकारको कारण",
       "cancelReason": "रद्दको कारण",
