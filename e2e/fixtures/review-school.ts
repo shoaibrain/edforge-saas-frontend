@@ -22,7 +22,7 @@ import { academicsScenario, scenarioNames as academicsNames } from '../../test-u
 import { peopleScenarios } from '../../test-utils/mocks/people/scenarios'
 import { createPeopleHandlers } from '../../test-utils/mocks/people/handlers'
 import { financeHandlers, financeScenarios } from '../../test-utils/scenarios/finance'
-import { reviewWorld } from '../../test-utils/fixtures/finance-review'
+import { REVIEW_IDS as FINANCE_REVIEW_IDS, reviewWorld } from '../../test-utils/fixtures/finance-review'
 import { REVIEW_NOW } from '../../test-utils/fixtures/review-school'
 import { SCHOOL_NAME as PEOPLE_SCHOOL } from '../../test-utils/fixtures/people-school'
 import { E2E_TENANT, ROLE_USERS } from './role-data.mjs'
@@ -76,7 +76,12 @@ export async function mockReviewSchool(page: Page, opts: ReviewSchoolOptions): P
     ...academicsScenario('academics-students-list:default'),
     ...financeHandlers(reviewWorld()),
     ...createPeopleHandlers(),
-  ], { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/)/.test(url.pathname) })
+  ], {
+    skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/)/.test(url.pathname),
+    // The session's school is mockShellApi's; rows stamped with the review world's school id would fail
+    // the pages' own same-school checks (the student account drops invoices from another school).
+    rewrite: (body) => body.replaceAll(FINANCE_REVIEW_IDS.schoolId, E2E_TENANT.schoolId),
+  })
 
   // The signed-in person and the school, in the frame's names; the rest of the session is mockShellApi's.
   const user = ROLE_USERS[persona.role]

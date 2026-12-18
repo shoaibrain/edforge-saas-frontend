@@ -13,7 +13,7 @@
 import type { Page } from '@playwright/test'
 import { getResponse, type RequestHandler } from 'msw'
 
-export async function serveHandlers(page: Page, handlers: readonly RequestHandler[], opts: { skip?: (url: URL) => boolean } = {}): Promise<void> {
+export async function serveHandlers(page: Page, handlers: readonly RequestHandler[], opts: { skip?: (url: URL) => boolean; rewrite?: (body: string) => string } = {}): Promise<void> {
   const list = [...handlers]
   await page.route('**/api/**', async (route) => {
     const req = route.request()
@@ -25,6 +25,9 @@ export async function serveHandlers(page: Page, handlers: readonly RequestHandle
     if (!res) return route.fallback()
     const headers: Record<string, string> = {}
     res.headers.forEach((v, k) => (headers[k] = v))
-    await route.fulfill({ status: res.status, headers, body: Buffer.from(await res.arrayBuffer()) }).catch(() => undefined)
+    const raw = Buffer.from(await res.arrayBuffer())
+    const body2 = opts.rewrite && /json/.test(headers['content-type'] ?? '') ? Buffer.from(opts.rewrite(raw.toString('utf8'))) : raw
+    if (body2 !== raw) delete headers['content-length']
+    await route.fulfill({ status: res.status, headers, body: body2 }).catch(() => undefined)
   })
 }
