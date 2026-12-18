@@ -9,11 +9,12 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import type { Payment } from '@edforge/types'
 import en from '@edforge/i18n/locales/en/payments.json'
 
-const h = vi.hoisted(() => ({ refund: vi.fn(), request: vi.fn(), online: true }))
+const h = vi.hoisted(() => ({ refund: vi.fn(), request: vi.fn(), find: vi.fn(), online: true }))
 
 vi.mock('@edforge/finance-services', () => ({
   useCreateRefund: () => ({ mutateAsync: h.refund, isPending: false }),
   useCreateRefundRequest: () => ({ mutateAsync: h.request, isPending: false }),
+  findWaitingRefundRequest: h.find,
 }))
 vi.mock('@edforge/ui', async (orig) => ({ ...((await orig()) as object), useOnlineStatus: () => h.online }))
 vi.mock('@edforge/i18n', () => {
@@ -35,7 +36,13 @@ const payment = { id: 'pay-1189', amount: 6300, gateway: 'esewa', status: 'compl
 const money = (n: number) => `NPR ${n.toLocaleString('en-IN')}`
 const onDone = vi.fn()
 
-const open = (proposes: boolean) =>
+const TWO_BILLS = [
+  { invoiceId: 'inv-533', label: 'INV-2083-0533', amount: 4300 },
+  { invoiceId: 'inv-412', label: 'INV-2083-0412', amount: 2000 },
+]
+const ONE_BILL = [{ invoiceId: 'inv-533', label: 'INV-2083-0533', amount: 6300 }]
+
+const open = (proposes: boolean, targets = proposes ? TWO_BILLS : ONE_BILL) =>
   render(
     <RefundSheet
       payment={payment}
@@ -43,10 +50,7 @@ const open = (proposes: boolean) =>
       receiptNumber="R-1189"
       studentName="Aarav Sharma"
       payer="Sarita Sharma"
-      targets={[
-        { invoiceId: 'inv-533', label: 'INV-2083-0533', amount: 4300 },
-        { invoiceId: 'inv-412', label: 'INV-2083-0412', amount: 2000 },
-      ]}
+      targets={targets}
       proposes={proposes}
       money={money}
       onDone={onDone}
@@ -62,6 +66,7 @@ const fill = (amount: string, why: string) => {
 beforeEach(() => {
   h.refund.mockReset().mockResolvedValue({})
   h.request.mockReset().mockResolvedValue({ id: 'rr-1' })
+  h.find.mockReset().mockResolvedValue(null)
   h.online = true
   onDone.mockReset()
 })
@@ -95,6 +100,35 @@ describe('refund, for the principal or an admin', () => {
     expect(h.request).not.toHaveBeenCalled()
     expect(onDone).toHaveBeenCalledWith('Refund recorded. Receipt R-1189 now shows it.')
   })
+
+  it('shows the bill the payment paid, and never promises the payer is told', () => {
+    open(false)
+    expect(screen.getByText(S.paidToward)).toBeTruthy()
+    expect(screen.getByText('INV-2083-0533')).toBeTruthy()
+    fill('2000', 'Left the bus route')
+    fireEvent.click(screen.getByRole('button', { name: 'Refund NPR 2,000…' }))
+    expect(screen.queryByText(/is told/)).toBeNull()
+  })
+
+  it('a payment for several bills is refunded in full only, and says so', () => {
+    open(false, TWO_BILLS)
+    expect(screen.getByText(S.wholeOnlyNote)).toBeTruthy()
+    fill('2000', 'Left the bus route')
+    expect((screen.getByRole('button', { name: 'Refund NPR 2,000…' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText('This payment paid more than one bill, so it is refunded in full: NPR 6,300.')).toBeTruthy()
+    fill('6300', 'Left the bus route')
+    expect((screen.getByRole('button', { name: 'Refund NPR 6,300…' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it("never shows the server's own words", async () => {
+    h.refund.mockRejectedValueOnce({ isAxiosError: true, response: { status: 500, data: { message: 'DynamoDB ConditionalCheckFailed on PAY#1189' } } })
+    open(false)
+    fill('2000', 'Left the bus route')
+    fireEvent.click(screen.getByRole('button', { name: 'Refund NPR 2,000…' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Refund NPR 2,000' }))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(en.paymentsList.refundFailed))
+    expect(screen.queryByText(/DynamoDB/)).toBeNull()
+  })
 })
 
 describe('ask to refund, for an accountant', () => {
@@ -119,6 +153,44 @@ describe('ask to refund, for an accountant', () => {
     fill('3000', 'Too much')
     expect((screen.getByRole('button', { name: /Ask the principal to approve/ }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getByText('More than this receipt can give back, NPR 2,000.')).toBeTruthy()
+  })
+
+  const ask = () => {
+    fireEvent.click(screen.getByLabelText('INV-2083-0412'))
+    fill('1400', 'Exam fee charged twice')
+    fireEvent.click(screen.getByRole('button', { name: 'Ask the principal to approve NPR 1,400…' }))
+    fireEvent.click(screen.getByRole('button', { name: S.send }))
+  }
+
+  it('names a refused request by its code, with what is left', async () => {
+    h.request.mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { status: 400, data: { code: 'REFUND_REQUEST_EXCEEDS_REFUNDABLE', message: 'Only 900 of this payment can still be refunded', params: { refundable: 900 } } },
+    })
+    open(true)
+    ask()
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Only NPR 900 of this payment can still be asked back, counting refunds already made and requests still waiting.'))
+  })
+
+  it('a bill the payment did not pay is named plainly', async () => {
+    h.request.mockRejectedValueOnce({ isAxiosError: true, response: { status: 400, data: { code: 'INVALID_REFUND_TARGET', message: 'Invoice inv-412 is not a target' } } })
+    open(true)
+    ask()
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(en.paymentsList.refundRefused.invalidTarget))
+  })
+
+  it('after a lost answer, asks again only if the request is not already waiting', async () => {
+    h.request.mockRejectedValueOnce(new Error('Network Error'))
+    open(true)
+    ask()
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(en.paymentsList.refundFailed))
+    expect(h.find).not.toHaveBeenCalled()
+    h.find.mockResolvedValueOnce({ id: 'rr-1', status: 'pending_approval' })
+    fireEvent.click(screen.getByRole('button', { name: 'Ask the principal to approve NPR 1,400…' }))
+    fireEvent.click(screen.getByRole('button', { name: S.send }))
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith(S.sent))
+    expect(h.find).toHaveBeenCalledWith('school-1', { paymentId: 'pay-1189', invoiceId: 'inv-412', amount: 1400, reason: 'Exam fee charged twice' })
+    expect(h.request).toHaveBeenCalledTimes(1)
   })
 })
 

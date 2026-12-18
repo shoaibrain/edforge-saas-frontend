@@ -221,6 +221,15 @@ export async function listRefundRequests(schoolId: string, status: RefundRequest
   return Array.isArray(res?.items) ? res.items : []
 }
 
+/**
+ * POST /refunds takes no idempotency key, so a retry after a lost answer could
+ * ask twice. Before asking again, look for the same request already waiting.
+ */
+export async function findWaitingRefundRequest(schoolId: string, data: CreateRefundRequestDto): Promise<RefundRequest | null> {
+  const waiting = await listRefundRequests(schoolId, 'pending_approval')
+  return waiting.find((r) => r.paymentId === data.paymentId && r.invoiceId === data.invoiceId && r.amount === data.amount && r.reason === data.reason) ?? null
+}
+
 // ============================================================================
 // DASHBOARD
 // ============================================================================
@@ -387,6 +396,7 @@ export const paymentsService = {
   setChequeClearance,
   createRefund,
   createRefundRequest,
+  findWaitingRefundRequest,
   listRefundRequests,
   getDashboardSummary,
   getPaymentsSummary,

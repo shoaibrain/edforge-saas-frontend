@@ -13,11 +13,11 @@ import { Loader2 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Button, Field, Input, Modal, Textarea, cn, useOnlineStatus } from '@edforge/ui'
 import type { CreateRefundDto, Payment } from '@edforge/types'
-import { useCreateRefund, useCreateRefundRequest } from '@edforge/finance-services'
-import { extractApiErrorBody, extractApiErrorCode, extractApiMessage } from '../../../lib/api-validation-errors'
+import { findWaitingRefundRequest, useCreateRefund, useCreateRefundRequest } from '@edforge/finance-services'
+import { extractApiErrorBody, extractApiErrorCode } from '../../../lib/api-validation-errors'
 import { amountInputValue, parseAmountInput, sanitizeAmountInput } from '../../../utils/amount'
 import { methodName } from '../../../lib/finance-words'
-import { REFUSAL_KEYS, refundableOf } from './refund-rules'
+import { REFUSAL_KEYS, refundableOf, refusalAmountOf } from './refund-rules'
 
 export interface RefundTarget {
   invoiceId: string
@@ -53,11 +53,15 @@ export function RefundSheet({ payment, schoolId, receiptNumber, studentName, pay
   const [invoiceId, setInvoiceId] = useState(targets[0]?.invoiceId ?? '')
   const target = targets.find((x) => x.invoiceId === invoiceId)
   const most = proposes && target ? Math.min(refundable, target.amount) : refundable
+  // A payment that paid several bills is refunded in full or not at all (the server refuses a part).
+  const wholeOnly = !proposes && targets.length > 1
   const [amount, setAmount] = useState(() => amountInputValue(most))
   const [reason, setReason] = useState('')
   const [step, setStep] = useState<'form' | 'confirm'>('form')
   const [error, setError] = useState<string | null>(null)
   const keyRef = useRef<{ signature: string; key: string } | null>(null)
+  // The request whose answer was lost: asked again only if it isn't already waiting.
+  const unsureRef = useRef<string | null>(null)
 
   const value = parseAmountInput(amount)
   const blocker =
@@ -69,6 +73,8 @@ export function RefundSheet({ payment, schoolId, receiptNumber, studentName, pay
           ? t('paymentsList.refundBlocked.amount')
           : value > most
             ? k('tooMuch', { amount: money(most) })
+            : wholeOnly && value !== refundable
+              ? k('wholeOnly', { amount: money(refundable) })
             : !reason.trim()
               ? t('paymentsList.refundBlocked.reason')
               : null
@@ -78,7 +84,16 @@ export function RefundSheet({ payment, schoolId, receiptNumber, studentName, pay
     setError(null)
     try {
       if (proposes) {
-        await request.mutateAsync({ paymentId: payment.id, invoiceId, amount: value, reason: reason.trim() })
+        const ask = { paymentId: payment.id, invoiceId, amount: value, reason: reason.trim() }
+        const signature = JSON.stringify(ask)
+        if (unsureRef.current === signature && (await findWaitingRefundRequest(schoolId, ask))) {
+          unsureRef.current = null
+          onDone(k('sent'))
+          return
+        }
+        unsureRef.current = signature
+        await request.mutateAsync(ask)
+        unsureRef.current = null
         onDone(k('sent'))
         return
       }
@@ -90,10 +105,13 @@ export function RefundSheet({ payment, schoolId, receiptNumber, studentName, pay
     } catch (err) {
       const code = extractApiErrorCode(err) ?? ''
       const refusal = REFUSAL_KEYS[code]
-      if (refusal) keyRef.current = null
-      const params = (extractApiErrorBody(err)?.params ?? {}) as { refundableAmount?: unknown }
-      const left = typeof params.refundableAmount === 'number' ? params.refundableAmount : refundable
-      setError(refusal ? t(refusal, { amount: money(left), status: payment.status }) : (extractApiMessage(err) ?? t('paymentsList.refundFailed')))
+      if (refusal) {
+        keyRef.current = null
+        unsureRef.current = null
+      }
+      const left = refusalAmountOf(extractApiErrorBody(err)?.params) ?? refundable
+      // Server words never reach the screen: a known refusal gets its own sentence, anything else a plain retry.
+      setError(refusal ? t(refusal, { amount: money(left), status: payment.status }) : t('paymentsList.refundFailed'))
       setStep('form')
     }
   }
@@ -113,6 +131,20 @@ export function RefundSheet({ payment, schoolId, receiptNumber, studentName, pay
           <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">
             {k('line', { number: receiptNumber, amount: money(payment.amount), method: methodName(payment.gateway, t), name: payer })}
           </p>
+          {!proposes && targets.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              <p className="m-0 text-sm font-medium text-[rgb(var(--text-secondary))]">{k('paidToward')}</p>
+              <ul className="m-0 list-none overflow-hidden rounded-xl bg-[rgb(var(--background-tertiary))] p-0">
+                {targets.map((x) => (
+                  <li key={x.invoiceId} className="flex min-h-11 items-center gap-3 border-b border-[rgb(var(--separator))] px-3 last:border-b-0">
+                    <span className="flex-1 text-[rgb(var(--text-primary))]">{x.label}</span>
+                    <span className="tabular-nums text-[rgb(var(--text-secondary))]">{money(x.amount)}</span>
+                  </li>
+                ))}
+              </ul>
+              {wholeOnly && <p className="m-0 text-xs text-[rgb(var(--text-tertiary))]">{k('wholeOnlyNote')}</p>}
+            </div>
+          )}
           {proposes && targets.length > 0 && (
             <fieldset className="m-0 border-0 p-0">
               <legend className="mb-1.5 text-sm font-medium text-[rgb(var(--text-secondary))]">{k('refundFor')}</legend>
@@ -165,7 +197,7 @@ export function RefundSheet({ payment, schoolId, receiptNumber, studentName, pay
       ) : (
         <div className="flex flex-col gap-4">
           <p className="m-0 text-[rgb(var(--text-secondary))]">
-            {proposes ? k('confirmAskBody', { amount: sum, number: receiptNumber, name: studentName }) : k('confirmBody', { amount: sum, name: studentName, payer })}
+            {proposes ? k('confirmAskBody', { amount: sum, number: receiptNumber, name: studentName }) : k('confirmBody', { amount: sum, name: studentName })}
           </p>
           <div className="flex gap-2">
             <Button variant="secondary" className="flex-1" disabled={pending} onClick={() => setStep('form')}>

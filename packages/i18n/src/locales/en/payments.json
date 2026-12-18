@@ -702,7 +702,7 @@
     "voidSuccess": "Receipt voided",
     "voidFailed": "The receipt could not be voided. Try again.",
     "refundSuccess": "Refund recorded",
-    "refundFailed": "Failed to create refund",
+    "refundFailed": "The refund didn't go through. Nothing changed; try again.",
     "refundConsequence": "The refunded amount becomes due again on the invoice.",
     "refundBlocked": {
       "nothingLeft": "Nothing is left to refund on this payment.",
@@ -718,7 +718,9 @@
       "singleInvoiceOnly": "Only a payment made against a single invoice can be refunded with its charge lowered. Choose Return money instead.",
       "notAdjustable": "This invoice's charge cannot be lowered by that amount (it is cancelled, written off or has less paid). Choose Return money instead.",
       "adjustmentsDisabled": "Lowering the charge is not turned on for this school yet, so that option is no longer offered. Refund with Return money instead.",
-      "approverRequired": "This refund lowers what the family owes, so it needs the school's Principal or a tenant administrator."
+      "approverRequired": "This refund lowers what the family owes, so it needs the school's Principal or a tenant administrator.",
+      "requestExceeds": "Only {{amount}} of this payment can still be asked back, counting refunds already made and requests still waiting.",
+      "invalidTarget": "That bill isn't one this payment paid. Choose one of the bills listed."
     },
     "refundMode": {
       "label": "What does this refund do to the charge?",
@@ -4765,14 +4767,17 @@
     "offlineLead": "Offline.",
     "offline": "A refund changes the account, so it waits until you are back online.",
     "confirmTitle": "Refund {{amount}} to {{name}}?",
-    "confirmBody": "Hand over {{amount}}. What it paid opens again on {{name}}'s account, and {{payer}} is told. This can't be undone; a new payment would be taken as usual.",
+    "confirmBody": "Hand over {{amount}}. What it paid opens again on {{name}}'s account. This can't be undone; a new payment would be taken as usual.",
     "confirmAskTitle": "Ask the principal to approve a {{amount}} refund?",
     "confirmAskBody": "Hand nothing over yet. Receipt {{number}} shows the refund as waiting until the principal decides. When it is approved, you give {{amount}} back and {{name}}'s account opens it again.",
     "dontRefund": "Don't refund",
     "confirm": "Refund {{amount}}",
     "goBack": "Go back",
     "send": "Send for approval",
-    "sent": "Sent for approval. You'll be told when it is decided.",
-    "done": "Refund recorded. Receipt {{number}} now shows it."
+    "sent": "Sent for approval. The receipt shows it as waiting.",
+    "done": "Refund recorded. Receipt {{number}} now shows it.",
+    "paidToward": "Paid toward",
+    "wholeOnly": "This payment paid more than one bill, so it is refunded in full: {{amount}}.",
+    "wholeOnlyNote": "A payment for more than one bill can only be refunded in full."
   }
 }

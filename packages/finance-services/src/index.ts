@@ -75,6 +75,7 @@ export {
   voidPayment,
   setChequeClearance,
   createRefund,
+  findWaitingRefundRequest,
   getDashboardSummary,
   getPaymentsSummary,
   parsePaymentsSummary,

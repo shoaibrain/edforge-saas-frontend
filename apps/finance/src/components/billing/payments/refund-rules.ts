@@ -13,6 +13,16 @@ export const REFUSAL_KEYS: Record<string, string> = {
   INVOICE_NOT_ADJUSTABLE: 'paymentsList.refundRefused.notAdjustable',
   CHARGE_ADJUSTMENTS_DISABLED: 'paymentsList.refundRefused.adjustmentsDisabled',
   APPROVER_REQUIRED: 'paymentsList.refundRefused.approverRequired',
+  REFUND_REQUEST_EXCEEDS_REFUNDABLE: 'paymentsList.refundRefused.requestExceeds',
+  INVALID_REFUND_TARGET: 'paymentsList.refundRefused.invalidTarget',
+}
+
+/** What the server says is left to give back: a direct refund names it refundableAmount, a request refundable. */
+export function refusalAmountOf(params: unknown): number | null {
+  const p = (params ?? {}) as { refundableAmount?: unknown; refundable?: unknown }
+  if (typeof p.refundableAmount === 'number') return p.refundableAmount
+  if (typeof p.refundable === 'number') return p.refundable
+  return null
 }
 
 /** What is left to give back: the amount less completed refunds. */
