@@ -39,10 +39,12 @@ const PERSONA_PLACES: Record<Persona, Place[]> = {
     TODAY,
     { label: 'Payments', permission: VIEW('billing') },
     { label: 'Invoices', permission: VIEW('billing') },
-    { label: 'Student accounts', permission: VIEW('billing') },
-    // Family agreements join the accountant's places (Round 4 C-08).
-    { label: 'Agreements', permission: VIEW('billing') },
-    { label: 'Fee structures', permission: { action: 'manage', resource: 'billing' } },
+    // The approved sidebar (finance/accounts frame, accountant): the place is Accounts (its page is titled
+    // Student accounts), then Finance's own pages under the places. The frame's Reports joins them when
+    // Finance has a reports page.
+    { label: 'Accounts', permission: VIEW('billing') },
+    { label: 'Payment plans', permission: VIEW('billing') },
+    { label: 'Fee setup', permission: { action: 'manage', resource: 'billing' } },
     CALENDAR,
     SETTINGS,
   ],
