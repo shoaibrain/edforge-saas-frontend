@@ -122,11 +122,11 @@ export function PhoneClasses({ data, state, caption, canOpen, canAdd, canAddClas
       ) : (
         <div className="flex flex-col gap-2.5">
           <div className="flex gap-2">
-            <Stat icon={Blocks} tone="bg-[linear-gradient(135deg,rgb(var(--crayon-red)),rgb(var(--crayon-red-ink)))]" value={n(data.rows.length)} label={k('stat.grades', { count: data.rows.length })} />
+            <Stat icon={Blocks} tone="bg-[linear-gradient(135deg,rgb(var(--action-danger-bg)),rgb(var(--state-danger-fg)))]" value={n(data.rows.length)} label={k('stat.grades', { count: data.rows.length })} />
             {totals && (
               <>
-                <Stat icon={DoorOpen} tone="bg-[linear-gradient(135deg,rgb(var(--crayon-blue)),rgb(var(--crayon-blue-ink)))]" value={n(totals.classrooms)} label={k('stat.classrooms', { count: totals.classrooms })} />
-                <Stat icon={Users} tone="bg-[linear-gradient(135deg,rgb(var(--crayon-green)),rgb(var(--state-success-fg)))]" value={n(totals.students)} label={k('stat.students', { count: totals.students })} />
+                <Stat icon={DoorOpen} tone="bg-[linear-gradient(135deg,rgb(var(--area-finance-mark)),rgb(var(--area-finance-ink)))]" value={n(totals.classrooms)} label={k('stat.classrooms', { count: totals.classrooms })} />
+                <Stat icon={Users} tone="bg-[linear-gradient(135deg,rgb(var(--state-success-mark)),rgb(var(--state-success-fg)))]" value={n(totals.students)} label={k('stat.students', { count: totals.students })} />
               </>
             )}
           </div>

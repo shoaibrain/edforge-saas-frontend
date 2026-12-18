@@ -8,7 +8,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolDateRange, localDigits } from '@edforge/date-utils'
-import { Button, Checkbox, GroupedList, InlineAlert, ListRow, Modal, Skeleton, StatusBadge } from '@edforge/ui'
+import { Button, Checkbox, GroupedList, InlineAlert, ListRow, Modal, Skeleton, StatusWord } from '@edforge/ui'
 import type { PlanCalendar } from './plan'
 import { seedHolidays, useHolidaySeedList } from './holidays'
 import { holidaysWithin, useRolloverPreview, useStartYear, weekDays, type NextYear } from './nextYear'
@@ -121,9 +121,7 @@ export function StartYearDialog({ schoolId, next, name, archetype, calendar, lan
                   onChange={(e) => setWithHolidays(e.target.checked)}
                   className="min-h-11"
                 />
-                <StatusBadge tone={seed.source.status === 'confirmed' ? 'success' : 'warning'} size="md">
-                  {t(`year.publicHolidays.status.${seed.source.status}`)}
-                </StatusBadge>
+                <StatusWord tone={seed.source.status === 'confirmed' ? 'success' : 'warning'} label={t(`year.publicHolidays.status.${seed.source.status}`)} />
               </div>
             )}
             <WriteError error={start.error} />

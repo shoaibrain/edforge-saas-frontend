@@ -8,9 +8,9 @@
   ],
   "screens": 92,
   "built": 0,
-  "partlyBuilt": 12,
+  "partlyBuilt": 11,
   "states": 631,
-  "builtStates": 17,
+  "builtStates": 16,
   "rows": [
     {
       "id": "shell-today-today",
@@ -579,15 +579,15 @@
       "task": "FS-20",
       "route": "/calendar?view=week",
       "mapStatus": "mapped",
-      "status": "partly built",
+      "status": "not built",
       "states": [
         {
           "state": "default",
-          "built": true,
+          "built": false,
           "expectedScenario": "shell-calendar-week:default",
-          "scenario": "shell-calendar-week:default",
+          "scenario": null,
           "expectedCapture": "shell-calendar-week--default",
-          "capture": "shell-calendar-week"
+          "capture": null
         },
         {
           "state": "quicklook",
