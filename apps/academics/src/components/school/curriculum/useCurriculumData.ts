@@ -46,6 +46,9 @@ export interface CurriculumData {
   usage: ReadonlyMap<string, CourseUsage> | null
   usageFailed: boolean
   retryUsage: () => void
+  /** The courses read failed: the list cannot say whether there are none. */
+  coursesFailed: boolean
+  retryCourses: () => void
   classroomsByCourse: ReadonlyMap<string, CourseClassroom[]>
   schoolGrades: string[]
   gradeLabels: ReadonlyMap<string, string>
@@ -56,7 +59,7 @@ export interface CurriculumData {
 
 export function useCurriculumData(schoolId: string): CurriculumData {
   const archetype = useTenantContext().archetype ?? null
-  const { courses, total, isLoading: coursesLoading } = useAllSchoolCourses(schoolId)
+  const { courses, total, isLoading: coursesLoading, isError: coursesFailed, retry: retryCourses } = useAllSchoolCourses(schoolId)
   const grades = useSchoolEnabledGradeOptions(schoolId)
 
   const yearsQuery = useAcademicYears(schoolId)
@@ -106,6 +109,8 @@ export function useCurriculumData(schoolId: string): CurriculumData {
     usage,
     usageFailed: usageQuery.isError,
     retryUsage: () => void usageQuery.refetch(),
+    coursesFailed,
+    retryCourses,
     schoolGrades,
     gradeLabels,
     studentsByGrade: overview.enrollmentByGradeLevel,

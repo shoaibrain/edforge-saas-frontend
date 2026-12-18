@@ -15,7 +15,7 @@ vi.mock('@/lib/shell-context', () => ({
   useSettings: () => ({ timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat', dateFormat: 'DD/MM/YYYY', timeFormat: '12h' }),
 }))
 
-vi.mock('@/hooks/useShellLayout', () => ({ useShellLayout: () => 'desktop' }))
+vi.mock('@edforge/ui', async (importOriginal) => ({ ...(await importOriginal<object>()), useBreakpoint: () => 'desktop' }))
 
 beforeAll(async () => {
   await initI18n().changeLanguage('en')

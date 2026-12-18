@@ -54,7 +54,7 @@ function District({
   return (
     <section aria-labelledby={headingId} className="flex flex-col">
       <div className="flex min-h-11 items-center gap-2 pe-1">
-        <h2 id={headingId} className="ef-hig-section-header m-0 min-w-0 flex-1 px-4 text-xs font-semibold text-[rgb(var(--text-tertiary))]">
+        <h2 id={headingId} className="ef-hig-section-header m-0 min-w-0 flex-1 px-4 font-semibold">
           {name} · {localDigits(String(group.schools.length), i18n.language)}
           {!group.active && ` · ${t('organization.page.statuses.inactive')}`}
         </h2>
