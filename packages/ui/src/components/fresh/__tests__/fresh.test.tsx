@@ -87,8 +87,7 @@ describe('FreshLine (FR-1, TD-5)', () => {
     })
     render(<FreshLine asOf={AT} timeZone={TZ} offline waiting={3} />)
     const text = screen.getByRole('paragraph').textContent ?? ''
-    expect(text).toContain('१०:४८')
-    expect(text).toContain('सम्म')
+    expect(text).toContain('बिहान १०:४८ सम्म')
     expect(text).toContain('अफलाइन')
     expect(text).toContain('३ पठाउन बाँकी')
   })
