@@ -302,4 +302,12 @@ describe('DataTable: cards and phone', () => {
     fireEvent.click(first)
     expect(onOpen).toHaveBeenCalledWith(PUPILS[0])
   })
+
+  it('a phone runs the filter pill straight into the presets, with no divider between them', () => {
+    setPhone()
+    render(<Pupils />)
+    const show = screen.getByRole('group', { name: 'Show' })
+    expect(within(show).getByRole('button', { name: /Class/ })).toBeInTheDocument()
+    expect(show.querySelector('[aria-hidden="true"].bg-separator')).toBeNull()
+  })
 })

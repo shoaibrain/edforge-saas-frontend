@@ -17,6 +17,10 @@ const h = vi.hoisted(() => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }))
 
+vi.mock('@edforge/api-client/photos', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useApiImage: (path: string | null | undefined) => (path ? `blob:${path}` : null),
+}))
 vi.mock('@tanstack/react-router', async () => (await import('./phone')).routerMock(h.navigate, () => h.search))
 vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useIsSchoolLead: () => h.lead, useIsTenantAdmin: () => h.admin }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
@@ -38,6 +42,8 @@ const people = [
   staff({ staffId: 'bimala', firstName: 'Bimala', lastSurname: 'Karki', accessStatus: 'invited', phone: '9841 22 33 44' }),
   staff({ staffId: 'dipesh', firstName: 'Dipesh', lastSurname: 'Maharjan', role: 'admin_staff' }),
 ]
+
+const photoImg = (src: string) => Array.from(document.querySelectorAll('img')).find((img) => img.getAttribute('src') === src)
 
 describe('Staff on a phone (P2)', () => {
   beforeAll(async () => {
@@ -69,6 +75,12 @@ describe('Staff on a phone (P2)', () => {
     expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+  })
+
+  it('shows a staff member’s own photo on their row, in its 96px copy (A-1, FS-10)', () => {
+    h.roster.mockReturnValue(roster([staff({ staffId: 'anita', firstName: 'Anita', lastSurname: 'Gurung', photoUrl: '/staff/anita/photo?v=2' }), people[1]]))
+    render(<StaffPage />)
+    expect(photoImg('blob:/staff/anita/photo?v=2&size=96')).toBeTruthy()
   })
 
   it('filters by Sign-in and Role in one sheet, counting the rows it then shows: OR within, AND across', async () => {

@@ -9,7 +9,7 @@ import { useMemo, type ReactNode } from 'react'
 import { Mail, Phone, RefreshCw, Send, User } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
-import { Avatar, QuickLookPanel, cn } from '@edforge/ui'
+import { QuickLookPanel, cn } from '@edforge/ui'
 import { isTaken, jobKey, staffCode, workingDaysOff, type PersonRow, type Readiness } from '../../lib/people'
 import { useStaffLeaveRequests } from '../../hooks/useStaff'
 import { useSchoolDays } from '../../hooks/usePeopleData'
@@ -18,7 +18,7 @@ import { useStaffRights } from '../../hooks/useStaffRights'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { ACTION_TONE, daysAgo, nextAction, type QuickAction } from './quick-action'
 import { TodayChip } from '../people-ui/parts'
-import { personPicture } from '@edforge/ui/avatar'
+import { StaffAvatar } from '../people-ui/StaffAvatar'
 import { SOFT, tonal } from '../people-ui/tones'
 
 const FACTS: Array<keyof Readiness> = ['record', 'job', 'login', 'classrooms']
@@ -93,7 +93,7 @@ export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAct
       }
       top={
         <span className="flex min-w-0 items-start gap-3.5">
-          <Avatar decorative name={row.name || '?'} size="xl" src={personPicture('staff', row.id)} />
+          <StaffAvatar decorative name={row.name || '?'} size="xl" staffId={row.id} photoUrl={row.staff.photoUrl} />
           <span className="flex min-w-0 flex-col gap-1.5 pt-1">
             <b className="truncate text-lg font-bold leading-6 text-[rgb(var(--text-primary))]">{row.name}</b>
             <span className="text-xs text-[rgb(var(--text-secondary))]">
