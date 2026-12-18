@@ -81,7 +81,7 @@ test.describe('People › Staff — a colleague', () => {
     await expect(strip).toBeVisible()
     await expect(strip).not.toContainText(/\d{1,2}:\d{2}/)
     await expect(page.getByRole('row', { name: /Anita Gurung/ }).getByText('anita.gurung@e2e.edforge.test')).toBeVisible()
-    await expect(page.getByRole('table')).not.toContainText(/\d{1,2}:\d{2}/)
+    for (const row of await page.getByRole('row').all()) await expect(row).not.toContainText(/\d{1,2}:\d{2}/)
   })
 })
 
