@@ -1,9 +1,7 @@
 {
   "routeError": {
     "title": "This page couldn't open",
-    "body": "Something on it failed to load. Try again, or go back to Academics.",
-    "retry": "Try again",
-    "back": "Back to Academics"
+    "body": "Something on it failed to load. Try again, or go back to Academics."
   },
   "setupGate": {
     "title": "This school isn't open yet",
@@ -115,19 +113,11 @@
     "lowAttendance": "Attendance below 90% may affect academic performance. Consider follow-up.",
     "highAttendance": "Outstanding attendance record!"
   },
-  "gradeLegend": {
-    "a": "A (90+)",
-    "b": "B (80-89)",
-    "c": "C (70-79)",
-    "d": "D (60-69)",
-    "f": "F (<60)"
-  },
   "tableHeaders": {
     "number": "#",
     "class": "Class",
     "subject": "Subject",
     "teacher": "Teacher",
-    "grade": "Grade",
     "academicYear": "Academic Year",
     "entryDate": "Entry Date",
     "status": "Status"
@@ -315,22 +305,6 @@
       "transferredFromAnotherSchool": "Transferred from another school",
       "scholarshipPlaceholder": "e.g. Dalit, Janajati, ..."
     },
-    "schedule": {
-      "attendanceSummary": "Attendance Summary",
-      "rate": "Rate",
-      "totalDays": "Total Days",
-      "class": "Class",
-      "subject": "Subject",
-      "removeConfirm": "Remove {{student}} from {{section}}? This will unlink the student from this section.",
-      "removeFromSection": "Remove from section",
-      "credits": "Credits",
-      "noAttendanceData": "No marks yet",
-      "noScheduleData": "No schedule data",
-      "addSectionsHint": "Add this student to class sections to begin tracking attendance and grades.",
-      "enrollSectionsHint": "Classes and attendance data will appear here once the student is enrolled in sections.",
-      "attendanceHistory": "Attendance History",
-      "viewGrades": "View Grades"
-    },
     "glance": {
       "today": "Today",
       "thisTerm": "This term",
@@ -364,27 +338,16 @@
   "studentsModule": {
     "phone": {
       "title": "Students",
-      "search": "Search by name, student number or phone",
       "total": "{{value}} students",
       "totalActive_one": "{{value}} active student",
       "totalActive_other": "{{value}} active students",
       "totalSuspended_one": "{{value}} suspended student",
       "totalSuspended_other": "{{value}} suspended students",
       "emptyTitle": "No students here yet",
-      "emptyFiltered": "Nobody matches. Clear the search or the filters.",
       "number": "No. {{number}}",
       "noGrade": "No grade",
       "loading": "Loading…",
       "more": "Show {{count}} more",
-      "statusFilter": "Status",
-      "status": {
-        "active": "Active",
-        "pending": "Admission pending",
-        "suspended": "Suspended",
-        "all": "Everyone"
-      },
-      "gradeFilter": "Grade",
-      "allGrades": "All grades",
       "records": {
         "header": "Records",
         "families": "Families",
@@ -562,33 +525,9 @@
         "marks": "{{obtained}}/{{full}}"
       }
     },
-    "insight": {
-      "enrolledAcrossGrades": "{{students}} students enrolled across {{grades}} grades",
-      "attendanceToday": "{{rate}}% attendance today",
-      "noAttendanceData": "no attendance data",
-      "atRiskStudents": "{{value}} at-risk student",
-      "atRiskStudents_other": "{{value}} at-risk students",
-      "noAtRiskStudents": "no at-risk students"
-    },
     "noSchool": {
       "title": "Select a school",
       "description": "Choose a school from the sidebar to view the student directory."
-    },
-    "bulk": {
-      "requiresAdmin": "Requires an administrator role"
-    },
-    "filters": {
-      "or": "or"
-    },
-    "widgets": {
-      "enrollmentLoadFailed": "Unable to load enrollment data",
-      "atRiskLoadFailed": "Unable to load at-risk data",
-      "attendanceLoadFailed": "Unable to load attendance data",
-      "gradeLoadFailed": "Unable to load grade data"
-    },
-    "stats": {
-      "recentEnrollments": "+{{value}} recent",
-      "partialData": "Partial data"
     },
     "previousDues": {
       "title": "Previous dues",
@@ -806,7 +745,6 @@
     "inactive": "Inactive",
     "current": "Current",
     "teacher": "Teacher",
-    "primaryInstructor": "Primary Instructor",
     "student": "Student",
     "students": "{{count}} student",
     "students_other": "{{count}} students",
@@ -820,159 +758,6 @@
     "staff_other": "{{count}} staff",
     "more": "+{{count}} more"
   },
-  "enums": {
-    "employmentStatus": {
-      "active": "Active",
-      "on_leave": "On leave",
-      "suspended": "Suspended",
-      "terminated": "Terminated"
-    },
-    "staffRole": {
-      "teacher": "Teacher",
-      "principal": "Principal",
-      "vice_principal": "Vice Principal",
-      "counselor": "Counselor",
-      "admin_staff": "Admin Staff"
-    },
-    "examResult": {
-      "generated": "Generated",
-      "pending": "Pending",
-      "none": "—"
-    }
-  },
-  "tables": {
-    "students": {
-      "actions": {
-        "message": "Message",
-        "moveSection": "Move section",
-        "archive": "Archive"
-      },
-      "bulk": {
-        "message": "Message",
-        "move": "Move",
-        "archive": "Archive"
-      }
-    },
-    "enrollment": {
-      "types": {
-        "new": "New",
-        "re_enrollment": "Re-enrollment",
-        "transfer": "Transfer"
-      }
-    },
-    "courses": {
-      "columns": {
-        "code": "Code",
-        "courseName": "Course Name",
-        "subject": "Subject",
-        "type": "Type",
-        "status": "Status",
-        "level": "Level"
-      },
-      "actions": {
-        "actions": "Actions",
-        "quickView": "Quick View",
-        "viewFullDetails": "View Full Details",
-        "editCourse": "Edit Course",
-        "activate": "Activate",
-        "deactivate": "Deactivate"
-      },
-      "warnings": {
-        "missingAcademicSubjectTitle": "No granular academic subject set. Report cards fall back to this subject area — add a granular subject for finer labels.",
-        "missingAcademicSubject": "No granular academic subject set"
-      },
-      "empty": {
-        "title": "No courses found",
-        "description": "Get started by adding your first course to the catalog.",
-        "action": "Add Course"
-      }
-    },
-    "sections": {
-      "columns": {
-        "section": "Section",
-        "course": "Course",
-        "teacher": "Teacher",
-        "period": "Period",
-        "room": "Room",
-        "enrollment": "Enrollment",
-        "status": "Status"
-      },
-      "actions": {
-        "sectionActions": "Section actions",
-        "viewDetails": "View Details",
-        "viewRoster": "View Roster",
-        "editSection": "Edit Section",
-        "sendNotification": "Send notification",
-        "notify": "Notify"
-      },
-      "search": "Search sections...",
-      "empty": {
-        "title": "No sections found",
-        "description": "Create your first class section to start building your schedule."
-      }
-    },
-    "teachers": {
-      "actions": {
-        "changeRole": "Change role",
-        "updateStatus": "Update status"
-      }
-    },
-    "exams": {
-      "columns": {
-        "exam": "Exam",
-        "type": "Type",
-        "term": "Term",
-        "grades": "Grades",
-        "schedule": "Schedule",
-        "status": "Status",
-        "results": "Results"
-      },
-      "results": {
-        "generated": "Generated",
-        "pending": "Pending"
-      },
-      "search": "Search exams...",
-      "schedule": {
-        "daysAgo": "{{count}}d ago",
-        "today": "today",
-        "inDays": "in {{count}}d",
-        "duration": "{{count}}d"
-      },
-      "empty": {
-        "title": "No exams match",
-        "description": "Adjust filters or create the first exam for this academic year to begin scheduling."
-      }
-    },
-    "examScores": {
-      "search": "Search students by name...",
-      "subject": "Subject",
-      "student": "Student",
-      "grade": "Grade",
-      "score": "Score",
-      "scoreForStudent": "Score for {{studentName}}",
-      "componentScoreForStudent": "{{component}} score for {{studentName}}",
-      "subjectFallback": "Subject",
-      "maxMarks": "{{marks}} max",
-      "summary": "{{students}} · max {{max}}",
-      "pass": "pass {{marks}}",
-      "emptyNoStudents": "No students to score",
-      "emptyNoActiveForGrades": "No active students enrolled for this exam's grade band ({{grades}}).",
-      "emptyNoActiveEnrollments": "No active enrollments for this academic year.",
-      "noSubjectsTitle": "No subjects yet",
-      "noSubjectsDescription": "Add subjects in the Subjects tab before entering scores.",
-      "lockedStatus": "Score entry is locked while the exam is {{status}}. Scores can only be entered or edited in Scheduled or In Progress.",
-      "lockedPermission": "You do not have permission to edit scores.",
-      "invalidRows": "{{count}} row invalid (0–{{max}})",
-      "invalidRows_other": "{{count}} rows invalid (0–{{max}})",
-      "noChanges": "No changes",
-      "pendingChanges": "{{count}} change pending",
-      "pendingChanges_other": "{{count}} changes pending",
-      "blankCount": "{{count}} blank",
-      "blankCount_other": "{{count}} blanks",
-      "saving": "Saving...",
-      "saveScores": "Save Scores"
-    }
-  },
   "curriculumModule": {
     "actions": {
       "addCourse": "Add course"
@@ -982,51 +767,14 @@
       "gradeLevels": "Grade levels",
       "standards": "Standards"
     },
-    "filters": {
-      "all": "All",
-      "search": "Search by course code or name...",
-      "allSubjects": "All Subjects",
-      "allTypes": "All Types",
-      "creditType": "Credit type",
-      "allCreditTypes": "All Credit Types",
-      "gradeLevel": "Grade level",
-      "allGrades": "All Grades",
-      "clear": "Clear ({{value}})",
-      "exportAria": "Export courses as CSV"
-    },
     "form": {
       "incompleteTitle": "Incomplete course data",
       "incompleteDescription": "This course has no granular Academic Subject. Set it below so report cards and the Ed-Fi subject rollup label correctly, then Save.",
-      "identityTitle": "Course Identity",
-      "identityDescription": "The course code is auto-generated from the subject and grade levels. It's a unique identifier and cannot be changed after creation.",
-      "courseCodePlaceholder": "e.g., MATH-101",
-      "courseCodeCustom": "Custom code - won't auto-update.",
-      "courseCodeAutoGenerated": "Auto-generated from subject + grades - edit to override.",
-      "duplicateCourseCode": "That course code is already in use - Regenerate or edit it.",
-      "regenerate": "Regenerate",
-      "courseNamePlaceholder": "e.g., Algebra I",
-      "classificationDescription": "Categorize this course by subject, type, and credit level. The broad Ed-Fi subject area is derived automatically from the academic subject.",
-      "academicSubject": "Academic Subject",
-      "academicSubjectMissingTooltip": "Missing — required for report-card labels and the Ed-Fi subject rollup.",
-      "selectAcademicSubject": "Select academic subject",
-      "selectCourseType": "Select course type",
-      "creditType": "Credit Type",
-      "selectCreditType": "Select credit type",
-      "selectDuration": "Select duration",
-      "creditsPlaceholder": "e.g., 1",
-      "periodsPerWeek": "Periods per Week",
-      "periodsPerWeekPlaceholder": "e.g., 5",
-      "gradeLevelsDescription": "Select which grade levels this course is offered to.",
       "outsideSchoolGradeRange": "Outside school grade range",
-      "descriptionObjectivesTitle": "Description & Objectives",
-      "descriptionObjectivesDescription": "Provide a course description and define learning objectives.",
-      "courseDescription": "Course Description",
-      "courseDescriptionPlaceholder": "Describe what this course covers, its goals, and student expectations...",
       "learningObjectives": "Learning Objectives",
       "objectivePlaceholder": "Type an objective and press Enter",
       "objectiveCount": "{{count}}/{{max}} objectives",
       "materialsTitle": "Course Materials",
-      "materialsDescription": "Add textbooks, workbooks, or digital resources for this course.",
       "addMaterial": "Add Material",
       "noMaterials": "No materials added yet. Click Add Material to get started.",
       "materialNumber": "Material {{number}}",
@@ -1351,180 +1099,7 @@
     "count_one": "{{n}} course",
     "count_other": "{{n}} courses"
   },
-  "teachersModule": {
-    "roles": {
-      "teacher": "Teacher",
-      "principal": "Principal",
-      "vice_principal": "Vice Principal",
-      "counselor": "Counselor",
-      "admin": "Admin"
-    }
-  },
   "moduleOverview": {
-    "title": "{{title}} Overview",
-    "retryLoading": "Retry loading",
-    "insight": {
-      "enrolledAcrossGrades": "{{students}} student enrolled across {{grades}} grades",
-      "enrolledAcrossGrades_other": "{{students}} students enrolled across {{grades}} grades",
-      "attendanceToday": "{{value}}% attendance today",
-      "noAttendanceData": "no attendance data",
-      "atRiskStudents": "{{count}} at-risk student",
-      "atRiskStudents_other": "{{count}} at-risk students",
-      "noAtRiskStudents": "no at-risk students"
-    },
-    "guards": {
-      "selectSchoolTitle": "Select a school",
-      "selectSchoolDescription": "Choose a school from the sidebar to view the academics overview.",
-      "noAcademicYearTitle": "No active academic year",
-      "noAcademicYearDescription": "Set up and activate an academic year in your school calendar to see overview data.",
-      "roleTitle": "Not shown for your role",
-      "roleDescription": "Your role can't see the school's academic figures. Ask a school admin if you need them."
-    },
-    "actions": {
-      "enrollStudent": "Enroll Student",
-      "enrollStudentAria": "Enroll a student",
-      "takeAttendance": "Take Attendance",
-      "takeAttendanceAria": "Take attendance"
-    },
-    "filters": {
-      "last7Days": "Last 7 days",
-      "last30Days": "Last 30 days",
-      "thisSemester": "This semester",
-      "thisYear": "This year",
-      "or": "or",
-      "fromDate": "From date",
-      "toDate": "To date",
-      "allGrades": "All Grades",
-      "kindergarten": "Kindergarten",
-      "preK": "Pre-K",
-      "clear": "Clear",
-      "exportCsv": "Export CSV",
-      "exportCsvAria": "Export enrollments as CSV"
-    },
-    "kpis": {
-      "totalEnrolled": "Enrolled this year",
-      "recent": "+{{count}} recent",
-      "grades": "{{count}} grades",
-      "acrossGrades": "across {{count}} grades",
-      "thisAcademicYear": "this academic year",
-      "activeSections": "Active Sections",
-      "teachers": "{{count}} teachers",
-      "studentSectionRatio": "{{value}}:1 student-section ratio",
-      "activeClasses": "active classes",
-      "todayAttendance": "Today's Attendance",
-      "partialData": "Partial data",
-      "attendanceBreakdown": "{{present}} present · {{absent}} absent · {{late}} late",
-      "today": "today",
-      "atRiskStudents": "At-Risk Students",
-      "below80": "{{count}} below 80%",
-      "riskBreakdown": "{{critical}} critical · {{warning}} warning",
-      "below90Threshold": "below 90% threshold",
-      "region": "Key metrics",
-      "notTakenYet": "Not marked yet"
-    },
-    "needsAttention": {
-      "title": "Needs Attention"
-    },
-    "errors": {
-      "enrollmentChart": "Unable to load enrollment chart",
-      "staffRoster": "Unable to load staff roster"
-    },
-    "attendanceTrend": {
-      "title": "Attendance trend",
-      "subtitle": "30-day rolling average",
-      "actual": "Actual",
-      "target": "{{value}}% target",
-      "average": "Avg {{value}}%",
-      "tooltipPresent": "{{present}} of {{total}} present",
-      "srNoData": "No attendance trend data available.",
-      "srSummary": "Attendance rate ranged from {{min}}% to {{max}}% over the past 30 days, with an average of {{avg}}%, compared to the {{target}}% target.",
-      "empty": "No attendance data recorded yet",
-      "aria": "Attendance trend over 30 days",
-      "viewAttendance": "View Attendance"
-    },
-    "enrollmentChart": {
-      "title": "Enrollment by grade level",
-      "total": "{{total}} total",
-      "aria": "Enrollment by grade level, {{total}} total students",
-      "tooltip": "{{count}} student · {{percentage}}%",
-      "tooltip_other": "{{count}} students · {{percentage}}%",
-      "empty": "No enrollment data",
-      "viewEnrollment": "View Enrollment"
-    },
-    "alerts": {
-      "criticalTitle": "{{count}} student below 80% attendance — immediate intervention needed",
-      "criticalTitle_other": "{{count}} students below 80% attendance — immediate intervention needed",
-      "criticalSubtitle": "30-day period · {{total}} total at-risk",
-      "viewDetails": "View details",
-      "warningTitle": "{{count}} student below 90% attendance threshold",
-      "warningTitle_other": "{{count}} students below 90% attendance threshold",
-      "warningSubtitle": "Attendance rate below school threshold",
-      "review": "Review",
-      "unrecordedTitle": "{{count}} student without attendance record today",
-      "unrecordedTitle_other": "{{count}} students without attendance record today",
-      "unrecordedSubtitle": "Attendance has not been recorded for all students today"
-    },
-    "staffRoster": {
-      "title": "Staff roster",
-      "active": "{{count}} active",
-      "loadFailed": "Unable to load staff data",
-      "empty": "No staff members",
-      "unknown": "Unknown",
-      "staff": "Staff",
-      "general": "General",
-      "fullTime": "Full-time",
-      "contract": "Contract",
-      "teachers": "{{count}} teacher",
-      "teachers_other": "{{count}} teachers"
-    },
-    "options": {
-      "title": "Page options",
-      "showHideWidgets": "Show/hide widgets",
-      "resetToDefault": "Reset to default",
-      "back": "Back"
-    },
-    "stats": {
-      "scrollLeft": "Scroll stats left",
-      "scrollRight": "Scroll stats right",
-      "regionLabel": "Key performance indicators"
-    },
-    "updated": {
-      "justNow": "Updated just now",
-      "minutesAgo": "Updated {{value}}m ago",
-      "hoursAgo": "Updated {{value}}h ago",
-      "refreshTitle": "Click to refresh"
-    },
-    "widgets": {
-      "quickStats": "Quick stats",
-      "insights": "Insights",
-      "insightsCharts": "Insights & Charts",
-      "activityAlerts": "Activity & Alerts"
-    },
-    "signals": {
-      "needAttention": "need attention",
-      "allClear": "All clear",
-      "minimize": "Minimize",
-      "acknowledge": "Got it",
-      "acknowledged": "Acknowledged",
-      "acknowledgedHint": "Acknowledged — click to undo",
-      "dismiss": "Dismiss",
-      "emptyTitle": "You’re all caught up.",
-      "domains": {
-        "attendance": "Attendance",
-        "assessment": "Assessment",
-        "finance": "Finance",
-        "enrollment": "Enrollment",
-        "capacity": "Capacity",
-        "dataQuality": "Data quality"
-      }
-    },
-    "today": {
-      "greetingPlain": {
-        "morning": "Good morning",
-        "afternoon": "Good afternoon",
-        "evening": "Good evening"
-      }
-    },
     "band": {
       "label": "Academics today",
       "title": "Academics",
@@ -1739,87 +1314,12 @@
       "notTakingToggle": "Not taking: {{name}}",
       "notTakingPart": "Does not take this subject"
     },
-    "description": "Plan, run, and publish midterms, finals, and term examinations",
-    "descriptionWithYear": "Plan, run, and publish exams for {{yearName}}",
-    "createExam": "Create Exam",
-    "createDisabledTitle": "An academic year with terms is required first",
-    "noActiveYear": {
-      "title": "No Active Academic Year",
-      "description": "Set a current academic year for this school to begin scheduling exams."
-    },
-    "bulk": {
-      "changeStatus": "Change status",
-      "generateResults": "Generate results",
-      "changeStatusComingSoon": "Bulk change status for {{count}} exam(s) — coming soon",
-      "generateComingSoon": "Will queue result generation for {{count}} exam(s) — coming soon",
-      "onlyClosed": "Only closed exams can generate result cards."
-    },
-    "bulkDrawer": {
-      "title": "Change exam status",
-      "selectedCount": "{{value}} exam selected",
-      "selectedCount_other": "{{value}} exams selected",
-      "moveTo": "Move to",
-      "noSharedTarget": "No status is reachable from every selected exam — narrow the selection or move them in groups.",
-      "targetStatusAria": "Target status",
-      "notes": "Notes",
-      "optional": "(optional)",
-      "notesPlaceholder": "Add a reason or context that goes with every transition...",
-      "selection": "Selection ({{count}})",
-      "statusCount": "{{value}} exam",
-      "statusCount_other": "{{value}} exams",
-      "pickTarget": "pick a target",
-      "targetPreview": "→ {{target}}",
-      "skippedPreview": "— skipped (no path to {{target}})",
-      "applying": "Applying...",
-      "applyTo": "Apply to {{count}}",
-      "toast": {
-        "movedAll": "Moved {{value}} exam to {{target}}",
-        "movedAll_other": "Moved {{value}} exams to {{target}}",
-        "noneMoved": "No exams moved — {{error}}",
-        "movedPartial": "Moved {{value}} to {{target}}",
-        "skipped": "{{value}} skipped",
-        "failed": "{{value}} failed",
-        "separator": " · "
-      }
-    },
-    "filter": {
-      "filteredBy": "Filtered by",
-      "clear": "Clear (1)"
-    },
-    "summary": {
-      "total": "Total Exams",
-      "live": "Live Now",
-      "upcoming": "Upcoming",
-      "awaiting": "Awaiting Results",
-      "readiness": "Result Readiness",
-      "typeTermCount": "{{types}} types · {{terms}} terms",
-      "inSession": "In session",
-      "nothingLive": "Nothing live",
-      "allCaughtUp": "All caught up",
-      "actionNeeded": "Action needed",
-      "noClosed": "No closed exams",
-      "generatedCount": "{{generated}}/{{total}} generated",
-      "readinessAria": "Result Readiness: {{percent}}% ({{generated}} of {{total}} generated)",
-      "nextHint": "Next: {{examName}} · in {{days}}d",
-      "noUpcoming": "No upcoming"
-    },
     "status": {
       "draft": "Draft",
       "scheduled": "Scheduled",
       "in_progress": "In progress",
       "closed": "Closed",
       "published": "Published"
-    },
-    "transitions": {
-      "draft": "Move to Draft",
-      "scheduled": "Schedule",
-      "in_progress": "Start Exam",
-      "closed": "Close Exam",
-      "published": "Publish Exam"
-    },
-    "transitionConfirm": {
-      "closed": "Close this exam? Scores lock and result cards are generated for every enrolled student. You can only publish after closing.",
-      "published": "Publish this exam? This marks the exam lifecycle complete."
     },
     "types": {
       "midterm": "Midterm",
@@ -1831,64 +1331,10 @@
       "pre_board": "Pre-board",
       "monthly_test": "Monthly test"
     },
-    "resultGeneration": {
-      "label": "Result generation",
-      "pending": "Generating result cards...",
-      "generated": "Result cards generated",
-      "failed": "Result generation failed",
-      "generatedAt": "Generated {{dateTime}}"
-    },
     "detail": {
-      "backToExams": "Back to Exams",
       "notFoundTitle": "Exam Not Found",
       "notFoundDescription": "This exam may have been removed or you don't have access.",
-      "noTerm": "No term",
-      "grades": "Grades",
-      "edit": "Edit",
-      "resultCards": "Result Cards",
-      "closeDrawer": "Close drawer",
-      "lifecycle": "Lifecycle",
-      "lifecycleComplete": "This exam is published — its lifecycle is complete.",
-      "tabsAria": "Exam tabs",
-      "tabs": {
-        "overview": "Overview",
-        "subjects": "Subjects",
-        "scores": "Scores"
-      },
-      "fields": {
-        "type": "Type",
-        "term": "Term",
-        "status": "Status",
-        "gradeLevels": "Grade Levels",
-        "startDate": "Start Date",
-        "endDate": "End Date",
-        "created": "Created",
-        "description": "Description"
-      },
       "loading": "Loading the exam…"
-    },
-    "drawer": {
-      "createTitle": "Create Exam",
-      "editTitle": "Edit Exam",
-      "saving": "Saving...",
-      "creating": "Creating...",
-      "detailsTitle": "Exam Details",
-      "detailsDescription": "Name this exam and choose its type and term.",
-      "examName": "Exam Name",
-      "examNamePlaceholder": "e.g., First Term Exam",
-      "selectExamType": "Select exam type",
-      "selectTerm": "Select term",
-      "examTypeLocked": "Locked: exam type can only change while the exam is in Draft.",
-      "termLocked": "Term cannot be changed after creation.",
-      "gradeLevelsDescription": "Scope this exam to the grade(s) sitting it. Drives the Subjects picker, score roster, and Result Card generation.",
-      "gradeLevelsLocked": "Locked: grade levels can only change while the exam is in Draft.",
-      "gradeLevelsHelper": "Pick one for a per-grade exam, or multiple for a grade-split (e.g., Grade 9 + 10).",
-      "scheduleTitle": "Schedule",
-      "scheduleDescription": "When does this exam run?",
-      "descriptionDescription": "Optional notes about this exam.",
-      "descriptionPlaceholder": "Optional description...",
-      "loadingGradeLevels": "Loading available grade levels...",
-      "noGradeLevels": "This school has no enabled grade levels configured. Set them under Settings -> Grade Levels before creating exams."
     },
     "subjects": {
       "count": "{{value}} subject(s)",
@@ -1948,13 +1394,8 @@
       "allGrades": "All grades"
     },
     "resultCards": {
-      "absentTitle": "Absent / Not graded",
       "fail": "Fail",
-      "gradeLabel": "Grade {{grade}}",
       "published": "Published",
-      "draft": "Draft",
-      "publishConfirm": "Publish this result card? Publishing is final and cannot be undone.",
-      "allCards": "All result cards",
       "percentage": "Percentage",
       "division": "Division",
       "result": "Result",
@@ -1964,29 +1405,14 @@
       "termGpa": "Term GPA",
       "overall": "Overall",
       "subject": "Subject",
-      "marks": "Marks",
       "passMarksShort": "Pass M.",
       "score": "Score",
       "grade": "Grade",
       "pass": "Pass",
       "total": "Total",
       "conduct": "Conduct",
-      "conductPlaceholder": "Conduct note...",
-      "saveConduct": "Save conduct",
       "classTeacherRemark": "Class-Teacher Remark",
-      "remarkPlaceholder": "Class-teacher remark...",
-      "saveRemark": "Save remark",
-      "publishedReadOnly": "Published - read only",
-      "draftReview": "Draft - review then publish",
-      "printPdf": "Print / PDF",
       "publish": "Publish",
-      "generatingTitle": "Generating result cards...",
-      "generatingDescription": "This usually takes a few seconds. The list updates automatically when they're ready.",
-      "generationFailedTitle": "Result generation failed",
-      "generationFailedDescription": "Something went wrong generating the result cards. Re-opening and re-closing the exam will retry.",
-      "emptyTitle": "No Result Cards Yet",
-      "emptyDescription": "Result cards are generated automatically once this exam is closed. Close the exam after all scores are entered.",
-      "student": "Student",
       "print": {
         "reportCard": "Report Card",
         "progressReport": "Progress Report",
@@ -2003,21 +1429,6 @@
         "gradePrefix": "Grade",
         "emisPrefix": "EMIS"
       }
-    },
-    "signals": {
-      "endingTodayTitle": "{{count}} live exams end today",
-      "endingTodaySub": "Enter marks before they close",
-      "awaitingTitle": "{{count}} closed exams are awaiting results",
-      "awaitingSub": "Report cards are blocked until results generate",
-      "startingSoonTitle": "{{count}} exams start within 7 days",
-      "startingSoonSub": "Confirm schedules and readiness",
-      "viewLive": "View live",
-      "viewAwaiting": "View awaiting",
-      "viewUpcoming": "View upcoming"
-    },
-    "refused": {
-      "title": "Exams aren't shown for your role",
-      "description": "Ask a school admin if you need to see or set up exams."
     },
     "marks": {
       "saved_one": "{{count}} mark saved",
@@ -2112,14 +1523,6 @@
       "final": "Final Exam",
       "monthly_test": "Monthly Test"
     },
-    "typeAbbr": {
-      "unit_test": "UT",
-      "terminal": "TE",
-      "send_up": "SU",
-      "pre_board": "PB",
-      "final": "FE",
-      "monthly_test": "MT"
-    },
     "typeHints": {
       "unit_test": "A short test inside a term. Marks stay with the class.",
       "terminal": "The end-of-term exam. Its result cards go to families.",
@@ -2135,16 +1538,10 @@
       "4": "Fourth"
     },
     "toasts": {
-      "created": "Exam created",
-      "updated": "Exam saved",
       "deleted": "Exam deleted",
       "moved": "Exam moved to {{status}}",
-      "paperAdded": "Paper added",
-      "paperUpdated": "Paper saved",
-      "paperRemoved": "Paper removed",
       "conduct": "Conduct saved",
-      "remark": "Remark saved",
-      "cardPublished": "Result card published"
+      "remark": "Remark saved"
     },
     "pending": {
       "title": "{{feature}}: waiting on EdForge",
@@ -3102,17 +2499,13 @@
       "progress": "Progress"
     },
     "actions": {
-      "newSection": "New Section",
       "edit": "Edit",
       "editSection": "Edit classroom",
       "printRoster": "Roster PDF",
       "backToClassrooms": "Back to Classrooms",
-      "backToSection": "Back to section",
       "openGradebook": "Open Gradebook",
       "openAttendance": "Open Attendance",
-      "viewAllClasswork": "View All Classwork",
       "takeAttendance": "Take Attendance",
-      "viewRoster": "View Roster",
       "loadMore": "Load More",
       "loading": "Loading...",
       "retry": "Try again",
@@ -3129,37 +2522,16 @@
     "aria": {
       "tabs": "Classrooms tabs",
       "classroomTabs": "Classroom tabs",
-      "progressViews": "Progress views",
-      "createMenu": "Create menu",
       "sectionActions": "Classroom actions",
-      "createClasswork": "Create classwork",
-      "createClassworkOptions": "Create classwork options",
-      "loadingClasswork": "Loading classwork",
-      "loadingClassworkItems": "Loading classwork items...",
-      "retryLoadingClasswork": "Retry loading classwork",
       "closeDrawer": "Close drawer",
-      "openItem": "Open {{title}}",
-      "newTopicName": "New topic name",
       "addTopic": "Add topic",
       "attachments": "Attachments:"
     },
     "empty": {
-      "noClassesTitle": "No classes yet",
-      "noClassesDescription": "Create your first class section to get started. Classes will appear here as cards.",
-      "selectClassSectionTitle": "Select a Class Section",
-      "selectClassSectionDescription": "Choose a section from the dropdown to view and manage student grades.",
       "sectionNotFound": "Classroom not found",
-      "sectionNotFoundDescription": "This classroom may have been removed, or you don't have access to it.",
-      "noGradesRecorded": "No grades recorded yet",
-      "noAttendanceToday": "No attendance recorded for today yet",
-      "noStudentsEnrolled": "No students enrolled yet",
-      "noClassworkYet": "No classwork yet",
-      "noClassworkWithTopics": "You have topics set up but no classwork items yet. Create assignments, quizzes, or materials to get started.",
-      "noClassworkDescription": "Create assignments, quizzes, and materials for your class.",
-      "noClassworkItems": "No classwork items yet"
+      "sectionNotFoundDescription": "This classroom may have been removed, or you don't have access to it."
     },
     "gradebook": {
-      "setAcademicYearBeforeGrades": "Set up an academic year before recording grades.",
       "classAverage": "class average"
     },
     "context": {
@@ -3167,49 +2539,30 @@
       "across": "across",
       "courses": "courses",
       "studentsEnrolled": "students enrolled",
-      "avgUtilization": "avg utilization",
-      "studentsAtRisk": "students at risk (below 60%)",
-      "concentratedIn": "concentrated in",
-      "atFullPassRate": "at 100% pass rate",
       "grading": "Grading",
       "complete": "complete",
-      "recordedToday": "recorded today",
-      "sevenDayAverage": "7-day average",
-      "vsThirtyDay": "vs 30-day",
-      "flaggedBelowAttendance": "flagged below 90% attendance"
+      "recordedToday": "recorded today"
     },
     "card": {
       "noTeacherAssigned": "No teacher assigned"
     },
     "detail": {
-      "createSectionTitle": "Create Class Section",
-      "createSectionDescription": "Set up a new class section with course, teacher, and schedule details.",
-      "studentsWithCapacity": "{{current}}/{{max}} students ({{percent}}%)",
-      "enrolledWithCapacity": "{{current}}/{{max}} enrolled ({{percent}}%)",
-      "studentsRecordedToday": "{{recorded}} of {{total}} students recorded today",
-      "studentsEnrolledCount": "{{count}} students enrolled",
-      "studentsEnrolledCount_other": "{{count}} students enrolled",
-      "todayRate": "today's rate",
       "course": "Course",
       "teacher": "Teacher",
       "room": "Room",
       "period": "Period",
-      "notAvailable": "N/A",
       "notAssigned": "Not assigned"
     },
     "classwork": {
       "title": "All Classwork",
       "failedToLoad": "Failed to load classwork",
-      "failedToLoadDescription": "There was an error fetching classwork data. Please try again.",
       "other": "Other",
       "create": "Create",
       "assignment": "Assignment",
       "quiz": "Quiz",
-      "quizAssignment": "Quiz Assignment",
       "material": "Material",
       "question": "Question",
       "topic": "Topic",
-      "topicNamePlaceholder": "Topic name...",
       "add": "Add",
       "editTitle": "Edit Classwork",
       "createTitle": "Create Classwork",
@@ -3219,22 +2572,15 @@
       "titlePlaceholder": "e.g. Chapter 3 Reading Response",
       "titleRequired": "Title is required",
       "description": "Description",
-      "questionPlaceholder": "Write your question here...",
       "instructionsPlaceholder": "Add instructions or details...",
       "topicLabel": "Topic",
       "noTopic": "No topic",
-      "quizSettings": "Quiz Settings",
-      "assignmentSettings": "Assignment Settings",
       "dueDate": "Due Date",
       "pointsPossible": "Points Possible",
       "visibility": "Visibility",
       "draft": "Draft",
       "published": "Published",
       "discardTitle": "Discard changes?",
-      "discardDescription": "You have unsaved changes. Are you sure you want to close?",
-      "discardLeaveDescription": "You have unsaved changes. Are you sure you want to leave? Your changes will be lost.",
-      "dueDateShort": "Due {{date}}",
-      "pointsShort": "{{points}} pts",
       "typePlural": {
         "assignment": "Assignments",
         "quiz": "Quizzes",
@@ -3245,10 +2591,7 @@
     "overviewPanels": {
       "grades": "Grades",
       "attendance": "Attendance",
-      "classwork": "Classwork",
-      "failedLoadGrades": "Failed to load grades",
-      "failedLoadAttendance": "Failed to load attendance",
-      "failedLoadClasswork": "Failed to load classwork"
+      "classwork": "Classwork"
     },
     "page": {
       "periodWithSet": "{{name}} · {{set}}",
@@ -3991,10 +3334,6 @@
           "number": "Student ID",
           "unmarked": "Not marked first"
         },
-        "markShown": "Mark the {{count}} students shown:",
-        "bulkPresent": "Present",
-        "bulkAbsent": "Absent",
-        "bulkClear": "Clear",
         "keys": "P, A, L, E, R mark the student · ↑↓ next student · ←→ change status",
         "rowLabel": "Attendance for {{name}}",
         "changed": "Changed",
@@ -4012,7 +3351,6 @@
         },
         "addNote": "Add a note",
         "notePlaceholder": "Note",
-        "noteFor": "Note for {{name}}",
         "counts": "{{present}} present · {{absent}} absent · {{tardy}} late · {{excused}} excused · {{unmarked}} not marked",
         "needReasonCount": "{{count}} needs a reason",
         "needReasonCount_other": "{{count}} need a reason",
@@ -4353,30 +3691,13 @@
       "allClear": "Nothing needs doing here today.",
       "todo": {
         "attendance": "Attendance not marked today",
-        "attendanceDetail": "{{count}} student in this classroom",
-        "attendanceDetail_other": "{{count}} students in this classroom",
         "blanks": "{{count}} blank mark to fill in",
-        "blanks_other": "{{count}} blank marks to fill in",
-        "blanksDetail": "{{count}} student · left out of the term grade until filled",
-        "blanksDetail_other": "{{count}} students · left out of the term grade until filled",
-        "showBlanks": "Show them",
-        "outsideDetail": "Grade reports place them in the wrong course.",
-        "reviewPeople": "Review on People"
+        "blanks_other": "{{count}} blank marks to fill in"
       },
       "comingUp": "Coming up",
       "gradesDue": "{{term}} grades due",
-      "notFinalized": "Not finalized yet",
-      "nothingDue": "No classwork due in the next 14 days.",
-      "createClasswork": "Create classwork",
       "glance": "This classroom at a glance",
-      "glanceUnder": "{{count}} under the {{pct}}% line",
-      "glanceUnder_other": "{{count}} under the {{pct}}% line",
-      "glancePresent": "present at school",
-      "glanceBelow": "class average · {{count}} below the {{mark}}% pass mark",
-      "glanceBelow_other": "class average · {{count}} below the {{mark}}% pass mark",
-      "glanceClasswork": "items · {{graded}} graded · drafts: {{drafts}}",
-      "recent": "Recent classwork",
-      "allClasswork": "All classwork"
+      "recent": "Recent classwork"
     },
     "closed": {
       "title": "Closed on {{date}}",
@@ -4405,7 +3726,6 @@
       "notTaken": "Not marked",
       "present": "{{present}} of {{total}} present",
       "period": "{{subject}} period",
-      "periodPlain": "Period",
       "at": "{{time}} · Room {{room}}",
       "notToday": "Not today",
       "notSet": "Not set",
@@ -4421,164 +3741,8 @@
       "marksOf": "{{entered}} of {{total}}",
       "monthAttendance": "Attendance this month",
       "absent3": "Absent 3+ days",
-      "absentStudents_one": "{{value}} student",
-      "absentStudents_other": "{{value}} students",
-      "absentNone": "None",
       "takeAttendance": "Take attendance",
       "enterMarks": "Enter marks"
-    }
-  },
-  "gradesModule": {
-    "gradebook": {
-      "scoreForStudent": "Score for {{studentName}}"
-    },
-    "management": {
-      "recordGrades": "Record Grades",
-      "newAssignment": "New Assignment",
-      "assignmentName": "Assignment Name",
-      "assignmentPlaceholder": "e.g., Chapter 3 Quiz",
-      "assignmentPlaceholderAlt": "e.g., Chapter 5 Quiz",
-      "pointsPossible": "Points Possible",
-      "category": "Category",
-      "assessmentPurpose": "Assessment Purpose",
-      "dueDate": "Due Date",
-      "studentScores": "Student Scores",
-      "enteredCount": "{{entered}} / {{total}} entered",
-      "searchStudents": "Search students by name...",
-      "noStudents": "No students enrolled in this section.",
-      "noStudentMatches": "No students match \"{{search}}\".",
-      "saveGrades": "Save Grades ({{value}})",
-      "saveWithScores": "Save with Scores ({{value}})",
-      "createAssignment": "Create Assignment",
-      "scoreStatistics": "Score Statistics ({{value}} entered)",
-      "pasteScores": "Paste Scores (Name\\tScore per line)",
-      "pasteScoresPlaceholder": "John Smith\\t95\nJane Doe\\t88",
-      "pasteFromSpreadsheet": "Paste scores from spreadsheet",
-      "apply": "Apply",
-      "studentFallback": "Student",
-      "studentFallbackNumbered": "Student #{{number}}",
-      "categories": {
-        "tests": "Tests",
-        "quizzes": "Quizzes",
-        "homework": "Homework",
-        "participation": "Participation",
-        "projects": "Projects",
-        "finalExam": "Final Exam",
-        "other": "Other"
-      },
-      "purposes": {
-        "autoDetect": "Auto-detect",
-        "formative": "Formative",
-        "summative": "Summative"
-      },
-      "stats": {
-        "mean": "Mean",
-        "median": "Median",
-        "stdDev": "Std Dev",
-        "min": "Min",
-        "max": "Max"
-      }
-    },
-    "finalization": {
-      "title": "Finalize Grades",
-      "titleWithTerm": "Finalize Grades — {{termName}}",
-      "loading": "Loading grades...",
-      "reviewDescription": "Review grades before finalizing. Finalized grades are locked and cannot be changed.",
-      "toFinalize": "To Finalize",
-      "alreadyFinal": "Already Final",
-      "noScores": "No Scores",
-      "emptyStubsWarning": "{{value}} student(s) have no scored assignments and will be skipped.",
-      "lowGradesWarning": "{{value}} student(s) are below passing grade.",
-      "columns": {
-        "student": "Student",
-        "grade": "Grade",
-        "letter": "Letter",
-        "status": "Status"
-      },
-      "pass": "Pass",
-      "fail": "Fail",
-      "allFinalized": "All grades are already finalized!",
-      "noneToFinalize": "No students have scored assignments to finalize.",
-      "irreversibleTitle": "This action cannot be undone",
-      "irreversibleBefore": "You are about to finalize",
-      "irreversibleAfter": "grade(s). Finalized grades are locked and cannot be modified.",
-      "finalizing": "Finalizing grades...",
-      "completeTitle": "Grades Finalized",
-      "completeDescription": "Successfully finalized {{value}} grade(s). These grades are now locked.",
-      "errorCount": "{{value}} grade(s) could not be finalized.",
-      "continue": "Continue",
-      "back": "Back",
-      "finalizeGrades": "Finalize {{value}} Grades",
-      "done": "Done"
-    },
-    "overview": {
-      "subtitle": "School-wide academic performance",
-      "errorStats": "Failed to load grade statistics",
-      "empty": "No grades recorded yet across sections.",
-      "sectionsGraded": "{{graded}} of {{total}} sections graded",
-      "actions": {
-        "more": "More actions",
-        "exportGradebookCsv": "Export Gradebook CSV",
-        "exportAtRiskCsv": "Export At-Risk CSV"
-      },
-      "kpis": {
-        "atRiskHint": "Below 60% threshold"
-      },
-      "completion": {
-        "graded": "Graded",
-        "remaining": "Remaining",
-        "totalEntries": "{{total}} total assignment entries"
-      },
-      "assessment": {
-        "formativeExamples": "Quizzes, homework, participation",
-        "summativeExamples": "Tests, exams, projects",
-        "formativeHigher": "Formative {{diff}}% higher",
-        "higherSuffix": "than summative — well balanced.",
-        "summativeHigher": "Summative {{diff}}% higher",
-        "summativeHigherSuffix": "than formative.",
-        "equal": "Formative and summative scores are equal — well balanced.",
-        "unclassified": "+{{value}} unclassified (avg {{avg}}%)"
-      },
-      "distribution": {
-        "a": "A (90–100)",
-        "b": "B (80–89)",
-        "c": "C (70–79)",
-        "d": "D (60–69)",
-        "f": "F (0–59)"
-      },
-      "category": {
-        "title": "Category Performance",
-        "subtitle": "Average scores by grading policy category",
-        "headers": {
-          "category": "Category",
-          "weight": "Wt.",
-          "score": "Score",
-          "avg": "Avg"
-        }
-      },
-      "course": {
-        "title": "Course Performance",
-        "subtitle": "Aggregated grade metrics per course across sections"
-      },
-      "courseHeaders": {
-        "course": "Course",
-        "sections": "Sec.",
-        "students": "Std.",
-        "avgGrade": "Avg Grade ↓",
-        "gpa": "GPA",
-        "passRate": "Pass %"
-      },
-      "atRisk": {
-        "subtitle": "Students scoring below 60% in any course",
-        "studentCount": "{{value}} students",
-        "empty": "No students below the grade threshold",
-        "headers": {
-          "student": "Student",
-          "course": "Course",
-          "grade": "Grade",
-          "letter": "Letter"
-        }
-      }
     }
   },
   "family": {
@@ -4594,12 +3758,8 @@
     "removeMember": "Remove student",
     "relationshipNote": "Relationship note",
     "createFamily": "New family",
-    "editFamily": "Edit family",
-    "deleteFamily": "Remove family",
     "deleteConfirm": "Remove family {{name}}? Students are unlinked but not deleted.",
     "searchPlaceholder": "Search families by name…",
-    "noFamilies": "No families yet.",
-    "noFamiliesDescription": "Create a family to group siblings for consolidated billing.",
     "created": "Family created",
     "updated": "Family updated",
     "deleted": "Family removed",
