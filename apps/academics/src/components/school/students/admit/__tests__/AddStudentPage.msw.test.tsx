@@ -17,9 +17,9 @@ const { setDesktop, setPhone, resetViewport } = (await import(/* @vite-ignore */
 const TOKEN = `e30.${btoa(JSON.stringify({ 'custom:tenantId': 'tenant-review' }))}.sig`
 vi.mock('@edforge/auth', () => ({ getIdToken: async () => TOKEN }))
 vi.mock('@edforge/date-utils', async () => ({ ...(await vi.importActual<object>('@edforge/date-utils')), schoolToday: () => '2026-12-16' }))
-vi.mock('@edforge/config/school-context-channel', () => {
+vi.mock('@edforge/config/school-context-channel', async (original) => {
   const context = { resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian', currency: 'NPR' } }
-  return { getSchoolContext: () => context, onSchoolChange: () => () => undefined }
+  return { ...(await original<object>()), getSchoolContext: () => context, onSchoolChange: () => () => undefined }
 })
 
 const nav = vi.hoisted(() => ({ pushed: [] as unknown[], school: '' }))
@@ -193,6 +193,64 @@ describe('Admit a student (AC-05) over the review school', () => {
     expect(await screen.findByText('Choose a class with an open seat.')).toBeInTheDocument()
   })
 
+  it('invalid: a plain schema refusal is said by its field, a coded one in the alert too', async () => {
+    const refuse = (code: string | undefined) =>
+      http.post('*/academics/schools/:schoolId/years/:yearId/admissions', () =>
+        HttpResponse.json(
+          { statusCode: 400, errorCode: 'BAD_REQUEST', ...(code ? { code } : {}), message: code ? 'Grade 4 is full for this year.' : 'Validation failed', details: { validationErrors: [{ path: 'enrollment.gradeLevel', message: 'Choose a grade with an open seat' }] } },
+          { status: 400 },
+        ),
+      )
+    const admitWith = async () => {
+      await toSection()
+      fireEvent.click(await screen.findByRole('button', { name: /Nabin Rai/ }))
+      cont('Class and section')
+      fireEvent.click(await screen.findByRole('radio', { name: 'Boarder' }))
+      cont('Services and money')
+      await waitFor(() => expect(admitButton()).toBeEnabled())
+      fireEvent.click(admitButton())
+    }
+    use('start', refuse(undefined))
+    const view = show()
+    await admitWith()
+    expect(await screen.findByText('Choose a grade with an open seat')).toBeInTheDocument()
+    expect(screen.queryByText('Validation failed')).toBeNull()
+    view.unmount()
+    use('start', refuse('GRADE_FULL'))
+    show()
+    await admitWith()
+    expect(await screen.findByText('Grade 4 is full for this year.')).toBeInTheDocument()
+  })
+
+  it('save for later: a retry sends the same Idempotency-Key, and a refusal with no field is said', async () => {
+    const keys: Array<string | null> = []
+    let answer = 0
+    use(
+      'start',
+      http.post('*/academics/students', ({ request }) => {
+        keys.push(request.headers.get('Idempotency-Key'))
+        answer += 1
+        return answer === 1
+          ? HttpResponse.json({ statusCode: 504, errorCode: 'GATEWAY_TIMEOUT', message: 'The server took too long to answer.' }, { status: 504 })
+          : HttpResponse.json({ statusCode: 409, errorCode: 'CONFLICT', code: 'STUDENT_EXISTS', message: 'Anish Thapa is already on the roll of this school.' }, { status: 409 })
+      }),
+    )
+    show()
+    await family()
+    await child()
+    const later = screen.getAllByRole('button', { name: 'Save for later' })[0]!
+    await waitFor(() => expect(later).toBeEnabled())
+    fireEvent.click(later)
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    await waitFor(() => expect(later).toBeEnabled())
+    fireEvent.click(later)
+    expect(await screen.findByText('Anish Thapa is already on the roll of this school.')).toBeInTheDocument()
+    expect(keys).toHaveLength(2)
+    expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/)
+    expect(keys[1]).toBe(keys[0])
+    expect(nav.pushed).toEqual([])
+  })
+
   it('error: seats that could not be checked keep what was typed and offer Try again', async () => {
     use('error')
     show()
@@ -226,6 +284,7 @@ describe('Admit a student (AC-05) over the review school', () => {
     use('no-access')
     show(TEACHER)
     expect(await screen.findByText('Only the office admits students')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to Students' })).toHaveAttribute('href', '/academics/students')
     expect(screen.queryByLabelText("Guardian's mobile")).toBeNull()
   })
 

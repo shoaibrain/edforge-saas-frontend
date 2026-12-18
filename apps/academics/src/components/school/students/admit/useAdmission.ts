@@ -9,14 +9,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useFeeStructures } from '@edforge/finance-services'
 import { useFeature } from '@edforge/api-client/features'
-import { isCode, readApiError } from '@edforge/api-client/errors'
+import { isCode, readApiError, readDomainCode } from '@edforge/api-client/errors'
 import { IdempotencyKeys } from '@edforge/api-client/idempotency'
 import { useSchoolEnabledGradeOptions } from '@edforge/api-client/school-reads'
 import { useSchoolDate } from '@edforge/date-utils'
 import { useAddFamilyMember } from '../../../../hooks/useFamily'
 import { useCurrentAcademicYear, useGradingPeriods } from '../../../../hooks/useSchool'
 import { useAllSchoolSections, useSectionRoster } from '../../../../hooks/useSections'
-import { useAdmitStudent, useCreateStudent, useStudent } from '../../../../hooks/useStudents'
+import { useAdmitStudent, useSaveStudentForLater, useStudent } from '../../../../hooks/useStudents'
 import { useDebounce } from '../../../../hooks/useDebounce'
 import { useUploadQueue, type QueuedUpload } from '../../../../hooks/useUploadQueue'
 import { useAcademicsI18n } from '../../../../lib/i18n'
@@ -254,7 +254,7 @@ export function useAdmission(schoolId: string) {
   const paperProblem = (kind: PaperKind, file: File) => documentFileCheck(kind, t)(file)
 
   const admit = useAdmitStudent()
-  const create = useCreateStudent()
+  const create = useSaveStudentForLater()
   const addMember = useAddFamilyMember(schoolId)
 
   const familyName = t('admit.familyOf', { name: (linked ? match!.sibling.lastName : draft.lastName).trim() })
@@ -316,23 +316,33 @@ export function useAdmission(schoolId: string) {
         setPossible(meta?.matches ?? [])
         return
       }
-      const errs = readFieldErrors(err)
-      setFieldErrors(errs)
-      const message = studentRefusal(err, t).text
-      setRefusal(Object.keys(errs).length > 0 && /^validation failed$/i.test(message.trim()) ? null : message)
-      const step = STEPS.find((s) => stepNeedsFields(s).some((f) => f in errs))
-      if (step) goTo(step)
+      showRefusal(err)
     }
+  }
+
+  // A plain schema refusal is said by its fields; a refusal with its own code, or with no field to point at, is said in the alert.
+  const showRefusal = (err: unknown) => {
+    const errs = readFieldErrors(err)
+    setFieldErrors(errs)
+    const code = readDomainCode(err)
+    const plain = code === null || SCHEMA_CODES.has(code)
+    setRefusal(Object.keys(errs).length > 0 && plain ? null : studentRefusal(err, t).text)
+    const step = STEPS.find((s) => stepNeedsFields(s).some((f) => f in errs))
+    if (step) goTo(step)
   }
 
   const saveForLater = async (): Promise<string | null> => {
     if (!canSaveForLater(draft) || phase !== 'form') return null
     setRefusal(null)
+    setFieldErrors({})
+    const body = studentBody({ draft, schoolId, match })
     try {
-      const made = await create.mutateAsync(studentBody({ draft, schoolId, match }))
+      const made = await create.mutateAsync({ body, requestId: requestIds.keyFor(body) })
+      requestIds.settle(body)
       return made.studentId
     } catch (err) {
-      setFieldErrors(readFieldErrors(err))
+      requestIds.settle(body, err)
+      showRefusal(err)
       return null
     }
   }
@@ -393,6 +403,8 @@ export function useAdmission(schoolId: string) {
     reset,
   }
 }
+
+const SCHEMA_CODES = new Set(['VALIDATION_ERROR', 'VALIDATION_FAILED'])
 
 function stepNeedsFields(step: StepKey): string[] {
   switch (step) {

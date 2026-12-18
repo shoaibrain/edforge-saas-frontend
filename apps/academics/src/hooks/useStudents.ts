@@ -282,6 +282,18 @@ export function useAdmitStudent() {
   })
 }
 
+/**
+ * Saves the admission form's student without enrolling them. A retry of the same body sends the same
+ * Idempotency-Key; the form shows a refusal itself, so no toast.
+ */
+export function useSaveStudentForLater() {
+  const queryClient = useQueryClient()
+  return useMutation<StudentResponseDto, Error, { body: CreateStudentDto; requestId: string }>({
+    mutationFn: ({ body, requestId }) => createStudent(body, { idempotencyKey: requestId }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: studentKeys.lists() }),
+  })
+}
+
 // ============================================================================
 // GET STUDENT PROFILE (EXTENDED)
 // ============================================================================
@@ -349,30 +361,6 @@ export function useUpdateStudent() {
         )
         return
       }
-      const parsed = parseApiError(error)
-      showErrorToast(parsed.message, error)
-    },
-  })
-}
-
-// ============================================================================
-// CREATE STUDENT
-// ============================================================================
-
-/**
- * Hook to create a new student
- * Invalidates the students list on success
- */
-export function useCreateStudent() {
-  const queryClient = useQueryClient()
-
-  return useMutation<StudentResponseDto, Error, CreateStudentDto>({
-    mutationFn: (data) => createStudent(data),
-    onSuccess: () => {
-      // Invalidate student lists so they refetch with the new student
-      queryClient.invalidateQueries({ queryKey: studentKeys.lists() })
-    },
-    onError: (error) => {
       const parsed = parseApiError(error)
       showErrorToast(parsed.message, error)
     },

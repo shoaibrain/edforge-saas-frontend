@@ -5,7 +5,7 @@
  */
 
 import { isSigningOut, onUnauthorized } from '@edforge/auth'
-import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
+import axios, { type AxiosError, type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios'
 import { toast } from 'sonner'
 import { getIdToken } from '@edforge/auth'
 import { isApiRequest } from '@edforge/api-client/request-guard'
@@ -164,10 +164,10 @@ export async function apiGet<T>(
   }
 }
 
-export async function apiPost<T, B = unknown>(url: string, body?: B): Promise<T> {
+export async function apiPost<T, B = unknown>(url: string, body?: B, config?: AxiosRequestConfig): Promise<T> {
   const start = performance.now()
   try {
-    const response = await api.post<T>(url, body)
+    const response = await api.post<T>(url, body, config)
     if (DEBUG) {
       console.debug('[Academics API] POST', url, {
         bodyKeys: safeBodyKeys(body),

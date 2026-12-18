@@ -7,6 +7,7 @@
 
 import type { BulkRowOutcome } from '../lib/attendance-outcomes'
 import { readApiError } from '@edforge/api-client/errors'
+import { IDEMPOTENCY_HEADER } from '@edforge/api-client/idempotency'
 import { assertComponentSum } from '../lib/exams/score-errors'
 import axios from 'axios'
 import { api, apiGet, apiPost, apiPut, apiPatch, apiDelete } from '../lib/api'
@@ -609,9 +610,10 @@ export async function updateStudentDescriptors(
  * POST /academics/students
  */
 export async function createStudent(
-  data: CreateStudentDto
+  data: CreateStudentDto,
+  opts?: { idempotencyKey?: string }
 ): Promise<StudentResponseDto> {
-  return apiPost<StudentResponseDto>('/academics/students', data)
+  return apiPost<StudentResponseDto>('/academics/students', data, opts?.idempotencyKey ? { headers: { [IDEMPOTENCY_HEADER]: opts.idempotencyKey } } : undefined)
 }
 
 /**
