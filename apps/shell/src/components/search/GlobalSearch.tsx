@@ -14,9 +14,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { useMediaQuery } from '@edforge/ui'
+import { useMediaQuery, useBreakpoint } from '@edforge/ui'
 import { registerSearch } from '@edforge/config/search-channel'
-import { useShellLayout } from '../../hooks/useShellLayout'
 import { SIDEBAR_MODULES, type NavItem } from '../../config/sidebar-modules'
 import { useSecureNavItems } from '../../hooks/useSecureNavItems'
 import { useNavItemLabel } from '../../hooks/useShellNav'
@@ -112,9 +111,9 @@ function useOnline(): boolean {
 
 /** Phone: the sheet. A tablet, or any touch screen past phone size (an iPad on its side): the iPad panel. */
 function useDevice(): CommandBarDevice {
-  const layout = useShellLayout()
+  const layout = useBreakpoint()
   const coarse = useMediaQuery('(pointer: coarse)')
-  if (layout === 'phone-portrait' || layout === 'phone-landscape') return 'phone'
+  if (layout === 'phone') return 'phone'
   return layout === 'tablet' || coarse ? 'ipad' : 'desktop'
 }
 

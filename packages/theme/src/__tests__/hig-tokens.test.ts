@@ -64,12 +64,12 @@ describe('HIG theme contract', () => {
     expect(css).toMatch(/\[data-edge-flat\] \.ef-bar::before, \[data-ef-band-flat\]::before, [^{]*\{ bottom: 0; -webkit-mask-image: none; mask-image: none; \}/)
   })
 
-  it('list section headers read in sentence case in phone portrait only, with the phone-portrait query (#756 §3.2)', () => {
+  it('list section headers read in sentence case on a phone, upright or on its side, with the phone query (#756 §3.2)', () => {
     const css = squash(CSS)
     const INDEX = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../index.css'), 'utf8')
-    const portrait = squash(INDEX).match(/@custom-variant phone-portrait \{ @media ([^{]+) \{/)?.[1]
-    expect(portrait).toBeTruthy()
-    expect(css).toContain(`@media ${portrait} { .ef-hig-section-header { text-transform: none; letter-spacing: 0; } }`)
+    const phone = squash(INDEX).match(/@custom-variant phone \{ @media ([^{]+) \{/)?.[1]
+    expect(phone).toBeTruthy()
+    expect(css).toContain(`@media ${phone} { .ef-hig-section-header { text-transform: none; letter-spacing: 0; } }`)
     expect(css).toMatch(/\.ef-hig-section-header \{ text-transform: uppercase; letter-spacing: 0\.04em; \}/)
   })
   it('drops every blur when the person asks for less transparency (S14-04)', () => {

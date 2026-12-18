@@ -35,8 +35,7 @@ import { ForgotPasswordPage } from './components/layout/ForgotPasswordPage'
 import { useThemeStore } from './stores/theme.store'
 import { useAuthStore } from './stores/auth.store'
 import { useAppStore } from './stores/app.store'
-import { useShellLayout } from './hooks/useShellLayout'
-import { phonePersona, uprightPhoneRedirect } from './lib/phone-persona'
+import { phonePersona, phoneRedirect } from './lib/phone-persona'
 import { isAuthenticated } from '@edforge/auth'
 import { loadNamespaces, useLocaleEffect } from '@edforge/i18n'
 import { useOnboardingRequired } from './hooks/useOnboardingRequired'
@@ -112,6 +111,7 @@ const StatesDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./p
 const TableDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/table')) : null
 const StreamKitDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/stream')) : null
 const FreshDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/fresh')) : null
+const AttendanceDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/attendance')) : null
 const TwoPersonRequestDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/request')) : null
 const ImportKitDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/import')) : null
 const SchoolPaperDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/paper')) : null
@@ -510,6 +510,7 @@ const schoolsRoute = createRoute({
 })
 
 const devRoutes = [
+  ...(AttendanceDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/attendance', component: AttendanceDevPage })] : []),
   ...(DesignSystemDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/design-system', component: DesignSystemDevPage })] : []),
   ...(FreshDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/fresh', component: FreshDevPage })] : []),
   ...(ImportKitDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/import', component: ImportKitDevPage })] : []),
@@ -763,13 +764,13 @@ const calendarRoute = createRoute({
 
 // Finance is staff-only (FIN-1.11): the sidebar already hides it from other
 // roles, and this stops a typed /finance URL from loading the module for them.
-// On an upright phone an accountant's Finance overview is their Today (#765).
+// On a phone an accountant's Finance overview is their Today (#765).
 function FinanceRemote() {
-  const layout = useShellLayout()
+  const layout = useBreakpoint()
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const to = layout === 'phone-portrait' ? uprightPhoneRedirect(pathname, phonePersona(user, schoolId)) : null
+  const to = layout === 'phone' ? phoneRedirect(pathname, phonePersona(user, schoolId)) : null
   if (to) return <Navigate to={to} replace />
   return (
     <RequirePermission action="view" resource="billing" fallback={<AccessFallback area="finance" />}>
