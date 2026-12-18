@@ -22,6 +22,7 @@ import {
 } from '@aibrains/shared-types'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { DAY_NAMES_EN, DAY_NAMES_NE } from './calendar/names'
+import { nepaliClock } from './calendar/period-day'
 
 export type SchoolDateStyle = 'long' | 'medium' | 'monthDay' | 'weekday' | 'numeric'
 
@@ -253,7 +254,7 @@ export function formatSchoolDate(
   return parts.secondary ? `${parts.primary} · ${parts.secondary}` : parts.primary
 }
 
-/** The time of a timestamp in the school's zone, in the UI language: "8:55 AM", "८:५५ पूर्वाह्न". Empty for an unreadable value. */
+/** The time of a timestamp in the school's zone, in the UI language: "8:55 AM", "बिहान ८:५५". Empty for an unreadable value. */
 export function formatSchoolTime(
   value: string | Date | null | undefined,
   options: Pick<SchoolDateOptions, 'timeZone' | 'language'> = {},
@@ -261,12 +262,25 @@ export function formatSchoolTime(
   if (value == null || value === '') return ''
   const at = value instanceof Date ? value : new Date(value)
   if (Number.isNaN(at.getTime())) return ''
-  const locale = nepali(options.language) ? 'ne-NP' : 'en-US'
   const timeZone = options.timeZone ?? workspace()?.timezone ?? undefined
+  if (nepali(options.language)) return nepaliClock(minuteOfDayIn(at, timeZone))
   try {
-    return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone }).format(at)
+    return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone }).format(at)
   } catch {
-    return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(at)
+    return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(at)
+  }
+}
+
+function minuteOfDayIn(at: Date, timeZone: string | undefined): number {
+  const read = (zone: string | undefined) => {
+    const parts = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hourCycle: 'h23', timeZone: zone }).formatToParts(at)
+    const part = (type: string) => Number(parts.find((p) => p.type === type)?.value)
+    return (part('hour') % 24) * 60 + part('minute')
+  }
+  try {
+    return read(timeZone)
+  } catch {
+    return read(undefined)
   }
 }
 

@@ -24,7 +24,7 @@ describe('auditWhen', () => {
     for (const language of ['ne', 'ne-NP']) {
       const when = auditWhen(AT, { language, timeZone: 'Asia/Kathmandu' })
       expect(when.startsWith('८ मंसिर २०८३ · ')).toBe(true)
-      expect(when).toContain('८:५५')
+      expect(when.endsWith(' · बिहान ८:५५')).toBe(true)
       expect(when).not.toMatch(/[0-9]/)
     }
   })

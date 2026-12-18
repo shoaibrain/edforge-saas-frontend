@@ -173,6 +173,34 @@
     "monthYear": "{{month}} {{year}}",
     "dayLabel": "{{weekday}}, {{day}} {{month}} {{year}} · {{ad}}"
   },
+  "streamKit": {
+    "schedule": {
+      "region": "Today, period by period",
+      "now": "Now",
+      "current": "{{period}}, <b>{{course}}</b> with {{staff}} · bell in {{minutes}} min",
+      "next": "Next <b>{{course}}</b>, {{staff}}",
+      "week": "Week",
+      "cover": " · cover"
+    },
+    "week": {
+      "eachCourse": "Each subject, periods a day",
+      "gridLabel": "Periods a day for each subject",
+      "course": "Subject",
+      "perWeek": "Periods a week",
+      "periods_one": "{{n}} period",
+      "periods_other": "{{n}} periods",
+      "covering": "{{staff}}, covering for {{absent}}",
+      "nowSuffix": " · now"
+    },
+    "stream": {
+      "waiting": "Saved on this phone · sends when online"
+    },
+    "states": {
+      "loading": "Loading the stream",
+      "errorBody": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again.",
+      "retry": "Try again"
+    }
+  },
   "bsDatePicker": {
     "typedLabel": "Type the date (BS)",
     "typedHint": "YYYY/MM/DD, e.g. {{example}}",
@@ -293,9 +321,26 @@
       "notAllowed": "you can no longer save this",
       "rows_one": "{{n}} row was not accepted",
       "rows_other": "{{n}} rows were not accepted",
-      "refused": "the school’s server did not accept it"
+      "refused": "the school’s server did not accept it",
+      "versionChanged": "someone changed it after you opened it",
+      "notOnRoster": "a student wasn't in this class that day",
+      "gone": "it's no longer there"
     },
     "sendAgain": "Send again",
     "discard": "Discard"
+  },
+  "schoolPaper": {
+    "studentCard": "Student identity card",
+    "staffCard": "Staff identity card",
+    "back": "{{card}}, back",
+    "returnTo": "If found, please return to",
+    "principal": "Principal",
+    "logo": "{{school}} logo",
+    "photo": "Photo",
+    "photoOf": "Photo of {{name}}",
+    "noPhoto": "No photo yet",
+    "name": "Name",
+    "addLogo": "Add your logo in Settings",
+    "whatThisCreates": "What this creates"
   }
 }

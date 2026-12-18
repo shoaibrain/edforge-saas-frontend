@@ -16,11 +16,10 @@
 import { addIsoDays, formatSchoolDate, formatSchoolTime } from '@edforge/date-utils'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { AlertTriangle, ArrowLeft, CalendarOff, ChevronLeft, ChevronRight, Info, Lock, PenLine } from 'lucide-react'
-import { Button, ConfirmSheet, DateInput, MoreMenu, SearchBar, Select, StickySaveBar, cn, useHigToast, useIsPhone } from '@edforge/ui'
+import { Button, ConfirmSheet, DateInput, MoreMenu, SearchBar, Select, StickySaveBar, cn, useHigToast, useIsPhone, Avatar } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useAcademicsI18n } from '../../../../lib/i18n'
 import { ROLL_VISIBLE } from '../../../attendance/attendanceStatus'
-import { UserAvatar } from '../../../common/UserAvatar'
 import { EXCUSE_TYPES } from '../../../attendance/roster/excuseTypes'
 import { longDate } from '../../../../lib/school-date'
 import { classroomTitle } from '../../../../lib/classroom-title'
@@ -391,7 +390,7 @@ function RollRow({
       className="flex items-center gap-2 border-t border-[rgb(var(--border-secondary))] px-3 py-2 first:border-t-0 lg:gap-3"
     >
       <span className="flex min-w-0 flex-1 items-center gap-2.5">
-        <UserAvatar userId={student.studentId} userName={student.name} size="sm" />
+        <Avatar personKind="student" personId={student.studentId} name={student.name} size="xs" />
         <span className="flex min-w-0 flex-col">
           <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{student.name}</span>
           <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-[rgb(var(--text-tertiary))]">

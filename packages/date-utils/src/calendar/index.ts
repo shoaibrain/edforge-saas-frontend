@@ -8,6 +8,8 @@ export {
   periodDay,
   periodClock,
   periodClockLabel,
+  nepaliClock,
+  nepaliDayPart,
   minutesOf,
   type PeriodDayOptions,
   type PeriodRow,

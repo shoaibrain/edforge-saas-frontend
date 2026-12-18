@@ -12,9 +12,9 @@
  * server-side slim list DTO (see D-1 in the sprint plan).
  */
 
+import { Avatar } from '@edforge/ui'
 import { useState } from 'react'
 import type { GuardianDto } from '@aibrains/shared-types'
-import { UserAvatar } from '../../common/UserAvatar'
 import { useAcademicsI18n } from '../../../lib/i18n'
 
 const MAX_VISIBLE = 3
@@ -105,7 +105,7 @@ export function GuardianCell({ guardians }: { guardians?: GuardianDto[] }) {
                 boxShadow: `0 0 0 2px rgb(var(--background-secondary))${g.isPrimary ? ', 0 0 0 3px rgb(var(--state-warning-mark))' : ''}`,
               }}
             >
-              <UserAvatar userId={g.guardianId} role="staff" userName={`${g.firstName} ${g.lastName}`} size="sm" />
+              <Avatar personKind="staff" personId={g.guardianId} name={`${g.firstName} ${g.lastName}`} size="xs" />
             </span>
           ))}
           {extra > 0 && (
@@ -150,7 +150,7 @@ export function GuardianCell({ guardians }: { guardians?: GuardianDto[] }) {
             <ul>
               {sorted.map((g) => (
                 <li key={guardianSeed(g)} className="flex items-center gap-2.5 px-3 py-2 border-b last:border-b-0 border-[rgb(var(--border-secondary)/0.4)]">
-                  <UserAvatar userId={g.guardianId} role="staff" userName={`${g.firstName} ${g.lastName}`} size="sm" />
+                  <Avatar personKind="staff" personId={g.guardianId} name={`${g.firstName} ${g.lastName}`} size="xs" />
                   <div className="min-w-0">
                     <div className="text-xs font-medium truncate text-[rgb(var(--text-primary))]">{g.firstName} {g.lastName}</div>
                     <div className="flex items-center gap-2 flex-wrap mt-0.5">
