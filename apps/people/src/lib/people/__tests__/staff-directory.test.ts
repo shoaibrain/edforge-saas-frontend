@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
 import type { RegisterLine } from '../attendance'
 import type { PersonRow } from '../roster'
-import { classesOf, dayWordOf, departmentsOf, inDepartment, inPreset, lastSeenOf, leaveThisYear, maskMobile, matchesSearch, presetCounts } from '../staff-directory'
+import { activeWordOf, classesOf, dayWordOf, departmentsOf, inDepartment, inPreset, lastSeenOf, leaveThisYear, maskMobile, matchesSearch, presetCounts } from '../staff-directory'
 
 const TZ = 'Asia/Kathmandu'
 const NOON = Date.parse('2026-11-27T06:15:00Z') // 12:00 in Kathmandu
@@ -109,5 +109,29 @@ describe('leave this year', () => {
       ],
       ahead: 2,
     })
+  })
+})
+
+describe('a colleague’s Active word (R-64)', () => {
+  const active = (lastSeenAt: string | undefined, band?: 'today' | 'week' | 'older' | 'never') => activeWordOf({ userId: 'u', lastSeenAt, band }, NOON, TZ)
+
+  it('is coarse: on now, earlier today, yesterday, not recently', () => {
+    expect(active(ago(0.5))).toBe('now')
+    expect(active(ago(12))).toBe('earlier')
+    expect(active(ago(70))).toBe('earlier')
+    expect(active('2026-11-27T02:25:00Z')).toBe('earlier')
+    expect(active('2026-11-26T15:57:00Z')).toBe('yesterday')
+    expect(active('2026-11-26T12:30:00Z')).toBe('yesterday')
+    expect(active('2026-11-14T05:00:00Z')).toBe('notRecently')
+  })
+
+  it('reads the band when there is no time, and says Not on EdForge for never', () => {
+    expect(active(undefined, 'today')).toBe('earlier')
+    expect(active(undefined, 'week')).toBe('notRecently')
+    expect(active(undefined, 'never')).toBe('notOn')
+  })
+
+  it('has no word for someone the read left out', () => {
+    expect(activeWordOf(undefined, NOON, TZ)).toBeUndefined()
   })
 })

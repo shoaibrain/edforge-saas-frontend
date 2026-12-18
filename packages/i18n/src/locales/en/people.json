@@ -350,101 +350,31 @@
     }
   },
   "leave": {
-    "title": "Leave Management",
-    "description": "View and manage leave requests",
-    "searchPlaceholder": "Search reason…",
-    "emptyTitle": "No leave requests",
-    "emptyDescription": "No leave requests have been submitted yet. Click \"Request Leave\" to create one.",
-    "actions": {
-      "request": "Request Leave",
-      "submitRequest": "Submit Request",
-      "approve": "Approve",
-      "reject": "Reject"
-    },
-    "summary": {
-      "totalRequests": "Total Requests",
-      "daysUsed": "Days Used",
-      "pendingRequests": "Pending Requests",
-      "daysPending": "Days Pending"
-    },
-    "table": {
-      "dates": "Dates",
-      "duration": "Duration",
-      "reason": "Reason"
-    },
-    "fields": {
-      "leaveType": "Leave Type",
-      "durationType": "Duration Type",
-      "hours": "Hours"
-    },
-    "modal": {
-      "description": "Create a leave request for {{name}}",
-      "emergencyContact": "Emergency Contact During Leave"
-    },
-    "placeholders": {
-      "selectLeaveType": "Select leave type...",
-      "reason": "Brief reason for leave...",
-      "contactName": "Contact name",
-      "phoneNumber": "Phone number"
-    },
-    "toasts": {
-      "created": "Leave request created successfully",
-      "approved": "Leave request approved",
-      "approveFailed": "Failed to approve leave request",
-      "rejected": "Leave request rejected",
-      "rejectFailed": "Failed to reject leave request",
-      "cancelled": "Leave request cancelled",
-      "cancelFailed": "Failed to cancel leave request"
-    },
-    "duration": {
-      "days": "{{count, number}} day",
-      "days_other": "{{count, number}} days",
-      "hours": "{{count, number}} hour",
-      "hours_other": "{{count, number}} hours"
-    },
-    "status": {
-      "approved": "Approved",
-      "completed": "Completed",
-      "rejected": "Rejected",
-      "pending": "Pending",
-      "in_progress": "In Progress",
-      "cancelled": "Cancelled"
-    },
-    "types": {
-      "annual": "Annual",
-      "sick": "Sick",
-      "personal": "Personal",
-      "bereavement": "Bereavement",
-      "maternity": "Maternity",
-      "paternity": "Paternity",
-      "family_medical": "FMLA",
-      "jury_duty": "Jury Duty",
-      "military": "Military",
-      "professional_development": "Prof. Dev.",
-      "sabbatical": "Sabbatical",
-      "unpaid": "Unpaid",
-      "other": "Other"
-    },
-    "typesFull": {
-      "annual": "Annual / PTO",
-      "sick": "Sick Leave",
-      "personal": "Personal Day",
-      "bereavement": "Bereavement",
-      "maternity": "Maternity",
-      "paternity": "Paternity",
-      "family_medical": "Family Medical (FMLA)",
-      "jury_duty": "Jury Duty",
-      "military": "Military",
-      "professional_development": "Professional Development",
-      "sabbatical": "Sabbatical",
-      "unpaid": "Unpaid Leave",
-      "other": "Other"
-    },
-    "durationTypes": {
-      "full_day": "Full Day",
-      "half_day_am": "Half Day (AM)",
-      "half_day_pm": "Half Day (PM)",
-      "hours": "Hours"
+    "person": {
+      "label": "Leave",
+      "year": "Year {{year}}",
+      "away_one": "{{name}} has been away {{n}} school day this year.",
+      "away_other": "{{name}} has been away {{n}} school days this year.",
+      "noneAway": "{{name}} hasn’t been away this year.",
+      "moreApproved_one": "{{n}} more is approved",
+      "moreApproved_other": "{{n}} more are approved",
+      "waiting_one": "{{n}} is waiting for an answer",
+      "waiting_other": "{{n}} are waiting for an answer",
+      "and": "{{a}}, and {{b}}.",
+      "one": "{{a}}.",
+      "strip": "Days away in {{year}}",
+      "key": {
+        "taken": "Taken",
+        "coming": "Approved, coming up",
+        "asked": "Asked, waiting"
+      },
+      "earlier": "Earlier this year",
+      "before": "Before this year",
+      "asked": "Asked {{when}}",
+      "schoolDays_one": "{{n}} school day",
+      "schoolDays_other": "{{n}} school days",
+      "days_one": "{{n}} day",
+      "days_other": "{{n}} days"
     }
   },
   "employmentHistory": {
@@ -2118,7 +2048,8 @@
       "classes": "Classes",
       "today": "Today",
       "seen": "Last seen",
-      "email": "Work email"
+      "email": "Work email",
+      "active": "Active"
     },
     "none": "None",
     "day": {
@@ -2143,7 +2074,8 @@
       "since": "Not since {{date}}",
       "noLogin": "No login yet",
       "giveOne": "Give one",
-      "giveOneName": "Give {{name}} a login"
+      "giveOneName": "Give {{name}} a login",
+      "wasOn": "On at {{time}}"
     },
     "strip": {
       "label": "Who is on now",
@@ -2152,7 +2084,11 @@
       "asOf_one": "As of {{time}}, {{n}} was on EdForge",
       "asOf_other": "As of {{time}}, {{n}} were on EdForge",
       "nobody": "No one is on EdForge right now",
-      "more": "and {{n}} more"
+      "more": "and {{n}} more",
+      "nowColleagues_one": "{{n}} colleague on EdForge now",
+      "nowColleagues_other": "{{n}} colleagues on EdForge now",
+      "earlier_one": "{{n}} more was on earlier today",
+      "earlier_other": "{{n}} more were on earlier today"
     },
     "look": {
       "classes": "Classes",
@@ -2173,7 +2109,8 @@
       "mobile": "Mobile",
       "open": "Open full page",
       "record": "Record leave",
-      "message": "Message"
+      "message": "Message",
+      "active": "Active"
     },
     "bulk": {
       "giveLogins": "Give logins",
@@ -2190,6 +2127,13 @@
       "clear": "clear the search",
       "none": "No staff here. ",
       "showAll": "Show everyone"
+    },
+    "active": {
+      "now": "On now",
+      "earlier": "Earlier today",
+      "yesterday": "Yesterday",
+      "notRecently": "Not recently",
+      "notOn": "Not on EdForge"
     }
   }
 }

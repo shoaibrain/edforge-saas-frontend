@@ -323,12 +323,12 @@ describe('staff profile lifecycle', () => {
     const view = renderPage()
     expect(await screen.findByRole('tab', { name: 'Leave', selected: true })).toBeInTheDocument()
     await waitFor(() => expect(calls()).toContain('/staff/staff-1/leave'))
-    expect(screen.queryByRole('button', { name: /Request Leave/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Approve/ })).not.toBeInTheDocument()
     view.unmount()
 
     admin.value = true
     renderPage()
-    expect(await screen.findByRole('button', { name: /Request Leave/ })).toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: 'Leave', selected: true })).toBeInTheDocument()
   })
 
   it('gives credentials and trainings their add buttons only to who edits staff', async () => {

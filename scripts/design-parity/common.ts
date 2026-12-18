@@ -7,15 +7,17 @@
  *   DESIGN_PARITY_SCREENS   regex on the screen id (default: every mapped screen)
  *   DESIGN_PARITY_DEVICES   phone,ipad,desktop (default: the screen's own devices)
  *   DESIGN_PARITY_THEMES    light,dark
+ *   DESIGN_PARITY_PERSONAS  admin,teacher,...: each selected screen once per persona (id suffixed `@<persona>`),
+ *                           instead of the map's own persona; the design is opened with the same persona
  */
 
 import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import { expect } from '../../e2e/fixtures/test'
 import { mockSchoolAtScale } from '../../e2e/fixtures/scale'
+import { mockReviewSchool } from '../../e2e/fixtures/review-school'
 import { freezeSchoolDay, SCHOOL_DAY } from '../../e2e/fixtures/core-routes'
 import type { E2ERole } from '../../e2e/fixtures/role-data.mjs'
-import { applyScenario } from './scenarios'
 
 export type Device = 'phone' | 'ipad' | 'desktop'
 
@@ -33,7 +35,12 @@ export interface MapEntry {
   /** Text the settled React page shows (a regex source); the capture waits for it. */
   expect?: string
   note?: string
-  /** A scenario in scenarios.ts (`<screen id>:<state>`) applied over the parity school before navigating. */
+  /**
+   * The school the React page reads. `review`: the design's own school (e2e/fixtures/review-school.ts),
+   * with `scenario` naming its MSW scenario (default `<id>:<state>`). Otherwise the parity school at
+   * scale, which has no scenarios.
+   */
+  school?: 'review'
   scenario?: string
   /**
    * false: a capture, never scored. The page is captured while it shows its loading
@@ -92,7 +99,10 @@ export function screens(): Screen[] {
     if (rx && !rx.test(id)) continue
     const devices = devs.length ? e.devices.filter((d) => devs.includes(d)) : e.devices
     if (!devices.length) continue
-    out.push({ ...e, id, devices, route: e.route, persona: e.persona, role: MAP.personas[e.persona] ?? 'TenantAdmin' })
+    const personas = list(process.env.DESIGN_PARITY_PERSONAS)
+    for (const persona of personas.length ? personas : [e.persona]) {
+      out.push({ ...e, id: personas.length ? `${id}@${persona}` : id, devices, route: e.route, persona, role: MAP.personas[persona] ?? 'TenantAdmin' })
+    }
   }
   return out
 }
@@ -207,11 +217,12 @@ export async function settle(page: Page, expectText?: string): Promise<void> {
  * `FAILED (load): ...` when the page never settles.
  */
 export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?: boolean } = {}): Promise<string | undefined> {
-  if (opts.mock !== false) {
+  if (opts.mock !== false && s.school === 'review') {
+    await mockReviewSchool(page, { persona: s.persona, scenario: s.scenario ?? `${s.id.replace(/--.*$/, '')}:${s.state ?? 'default'}` })
+  } else if (opts.mock !== false) {
     // The design's `many` size is the large school; one and few are the parity school.
     await mockSchoolAtScale(page, s.role, { today: SCHOOL_DAY, size: s.size === 'many' ? 'large' : 'parity' })
     await freezeSchoolDay(page)
-    if (s.scenario) await applyScenario(page, s.scenario, { today: SCHOOL_DAY })
   }
   await page.setViewportSize(viewport(d))
   // The kit's iPad is the tablet in the hand: touch, no hover, so the shell draws the dock, not the rail.

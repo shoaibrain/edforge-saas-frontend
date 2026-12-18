@@ -227,7 +227,7 @@ function StaffProfile({ staffId, requested }: { staffId: string; requested: Prof
             />
           )}
           {shown === 'work' && <ProfileWork staffId={staffId} staffName={row.name} teaching={row.teaching} schoolId={schoolId} schoolMap={schoolMap} schoolDays={schoolDays} yearName={yearName} canManage={isAdmin} />}
-          {shown === 'leave' && <LeaveManagement staffId={staffId} staffName={row.name} canDecide={rights.canDecideLeave} />}
+          {shown === 'leave' && <LeaveManagement staffId={staffId} firstName={row.name.split(' ')[0]} canDecide={rights.canDecideLeave} yearStart={year?.startDate?.slice(0, 10)} yearName={yearName} schoolDays={schoolDays} />}
           {shown === 'records' && <ProfileRecords row={row} schoolName={schoolName} canEdit={edit} onGiveLogin={openGiveLogin} />}
           {shown === 'access' && (
             <ProfileSignIn staff={staff} name={row.name} schoolId={schoolId ?? staff.primarySchoolId} schoolName={schoolName} isLead={isLead} canAddRole={isAdmin && row.onStaff} onChangeEmail={changeEmail.open} onGiveLogin={openGiveLogin} />

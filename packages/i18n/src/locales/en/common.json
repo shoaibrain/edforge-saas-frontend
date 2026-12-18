@@ -323,9 +323,7 @@
     "selected": "{{n}} selected",
     "selectAll": "Select all {{n}}",
     "clear": "Clear",
-    "page": "Select the rows on this page",
     "row": "Select {{name}}",
-    "rowPlain": "Select row",
     "clearSelection": "Clear selection"
   },
   "listState": {
