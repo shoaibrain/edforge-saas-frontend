@@ -20,8 +20,8 @@ import { ShieldCheck } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
-import { Avatar, OverviewLinks, OverviewPanel, PulseBand, PulseSection, StackBar, cn, focusRing } from '@edforge/ui'
-import { personPicture } from '@edforge/ui/avatar'
+import { OverviewLinks, OverviewPanel, PulseBand, PulseSection, StackBar, cn, focusRing } from '@edforge/ui'
+import { StaffAvatar } from '../people-ui/StaffAvatar'
 import { CANT_SIGN_IN_STATES } from '@edforge/types'
 import { JOB_FAMILIES, isWaiting, leaveTypeKey, type PersonRow, type WeekLeaveDay, type WeekLeaveItem } from '../../lib/people'
 import { FAMILY_FILL } from '../people-ui/tones'
@@ -47,7 +47,7 @@ function Face({ row, away, cantSignIn, label, link }: { row: PersonRow; away: bo
           focusRing,
         )}
       >
-        <Avatar decorative name={row.name} size="sm" src={personPicture('staff', row.id)} />
+        <StaffAvatar decorative name={row.name} size="sm" staffId={row.id} photoUrl={row.staff.photoUrl} />
         {cantSignIn && <i aria-hidden="true" className="absolute -right-0.5 -top-0.5 block h-2.5 w-2.5 rounded-full bg-[rgb(var(--state-warning-mark))] ring-2 ring-[rgb(var(--background-primary))] max-md:ring-[rgb(var(--background-secondary))]" />}
       </a>
     </li>

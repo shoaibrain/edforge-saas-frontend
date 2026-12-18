@@ -80,8 +80,11 @@ export interface MobilePageFrameProps {
    * `hidden`: a screen-reader-only h1, for root screens whose name the shell
    * already shows, and for pushed screens whose name sits in the 44pt bar
    * (settings and setup: no big titles, #1264). `subtitle` stays as a quiet line.
+   * `content`: a pushed screen whose own head is its h1 and registers as the
+   * shell's title part (a table's record, `RecordHead`): the frame draws no
+   * title, and the bar shows the name once that head is under it.
    */
-  titleDisplay?: 'large' | 'hidden'
+  titleDisplay?: 'large' | 'hidden' | 'content'
   /** One line of context in plain words, e.g. "Class 5 A · Today". */
   subtitle?: ReactNode
   /** Pushed screens only: a sticky 44px row "‹ {label}". */
@@ -290,7 +293,7 @@ export function MobilePageFrame({
 
   const body = (
     // A pushed screen's floating action sits over the bottom of the page: leave room so the last rows can scroll clear of it (#1069).
-    <div className={cn('flex flex-1 flex-col gap-5 px-4 pt-3', pushed && (primaryAction || secondaryAction) ? 'pb-28' : 'pb-8')}>
+    <div className={cn('flex flex-1 flex-col gap-5 px-4', titleDisplay === 'content' ? 'pt-0' : 'pt-3', pushed && (primaryAction || secondaryAction) ? 'pb-28' : 'pb-8')}>
       {state === 'error' ? (
         <ErrorState
           size="card"
@@ -317,7 +320,7 @@ export function MobilePageFrame({
       <div className={cn('flex min-h-full flex-col bg-[rgb(var(--background-primary))]', className)}>
         <span ref={topRef} aria-hidden="true" data-frame-top="" className="block h-0" />
         {shellTask ? null : pushed ? (
-          <TopBar title={title} titled={titled || !large} back={back} trailing={trailing} />
+          <TopBar title={title} titled={titled || (!large && titleDisplay !== 'content')} back={back} trailing={trailing} />
         ) : (
           !root && large && <TopBar title={title} titled={titled} overlay />
         )}
@@ -347,7 +350,7 @@ export function MobilePageFrame({
           </div>
         ) : (
           <>
-            <h1 className="sr-only">{title}</h1>
+            {titleDisplay !== 'content' && <h1 className="sr-only">{title}</h1>}
             {!pushed && trailing && <div className="flex justify-end px-2 pt-1">{trailing}</div>}
             {subtitle && <div className="px-4 pt-1 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{subtitle}</div>}
           </>

@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, cleanup, fireEvent } from '@testing-library/react'
-import { DataTable } from '../DataTable'
+import { LegacyDataTable } from '../DataTable'
 import { DataTableToolbar } from '../DataTableToolbar'
 import type { ColumnDef } from '@tanstack/react-table'
 
@@ -24,7 +24,7 @@ afterEach(cleanup)
 describe('DataTableToolbar — responsive layout', () => {
   it('establishes a container-query context on the toolbar row', () => {
     const { container } = render(
-      <DataTable<Row> columns={columns} data={data} searchPlaceholder="Search" />,
+      <LegacyDataTable<Row> columns={columns} data={data} searchPlaceholder="Search" />,
     )
     // The toolbar root opts into container queries so controls collapse based on
     // the toolbar's own width (not the viewport).
@@ -33,7 +33,7 @@ describe('DataTableToolbar — responsive layout', () => {
 
   it('folds the density control into a single "View" menu', () => {
     const { getByText, queryByLabelText, getByLabelText } = render(
-      <DataTable<Row>
+      <LegacyDataTable<Row>
         columns={columns}
         data={data}
         searchPlaceholder="Search"
@@ -52,7 +52,7 @@ describe('DataTableToolbar — responsive layout', () => {
 
   it('renders secondary controls behind a single "More filters" overflow', () => {
     const { getAllByText, getByText, queryByText } = render(
-      <DataTable<Row>
+      <LegacyDataTable<Row>
         columns={columns}
         data={data}
         searchPlaceholder="Search"
@@ -75,7 +75,7 @@ describe('DataTableToolbar — responsive layout', () => {
       { id: 'term', accessorKey: 'name', header: 'Term', enableColumnFilter: true },
     ]
     const { getByText, getByLabelText, queryByLabelText } = render(
-      <DataTable<Row>
+      <LegacyDataTable<Row>
         columns={facetCols}
         data={data}
         searchPlaceholder="Search"
@@ -95,7 +95,7 @@ describe('DataTableToolbar — responsive layout', () => {
 
   it('shows the primary filter and offers the overflow fold target', () => {
     const { getByText, getAllByText } = render(
-      <DataTable<Row>
+      <LegacyDataTable<Row>
         columns={columns}
         data={data}
         searchPlaceholder="Search"

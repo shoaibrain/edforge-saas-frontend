@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { personPicture } from '@edforge/ui/avatar'
+import { rowPhotoPath, useApiImage } from '@edforge/api-client/photos'
 import { useAuthStore } from '../stores/auth.store'
 import { usersService, type UserResponseDto } from '../services/users.service'
-import { useApiImage } from './useApiImage'
+import { useStudentIdentity } from './useStudentIdentity'
 
 /** The signed-in user's profile, under the same query key the account settings page reads. */
 export function useCurrentUserProfile() {
@@ -18,34 +19,23 @@ export function useCurrentUserProfile() {
 export function useCurrentUserAvatar(): string | undefined {
   const userId = useAuthStore((s) => s.user?.id)
   const { data, isPending, isError } = useCurrentUserProfile()
+  const { studentId } = useStudentIdentity()
   const photo = useApiImage(rowPhotoPath(data?.photoUrl))
   if (!userId || (isPending && !isError)) return undefined
-  return photo ?? userAvatarSrc(data, userId)
+  return photo ?? userAvatarSrc(data, userId, studentId)
 }
-
-const API_PHOTO_PATH = /^\/(users|staff)\/[^/?#]+\/photo(\?|$)/
 
 /**
- * The 96px copy of a photo the API serves (`/users/{id}/photo?v=…`), for the
- * avatars in rows, menus and the dock: `?size=96`, which falls back to the
- * full photo when there is no copy. Only the API's own photo paths change; an
- * absolute or signed URL is returned as it came, since a new query part would
- * break its signature.
+ * The signed-in person's generated picture, seeded as others see them: by
+ * their staff record, else (a student) by their student record, else by
+ * their user id.
  */
-export function rowPhotoPath(path: string | null | undefined): string | undefined {
-  if (!path) return undefined
-  if (!API_PHOTO_PATH.test(path)) return path
-  const [base, query = ''] = path.split('?')
-  const params = new URLSearchParams(query)
-  params.set('size', '96')
-  return `${base}?${params.toString()}`
-}
-
 export function userAvatarSrc(
   profile: Pick<UserResponseDto, 'avatarUrl' | 'staffId' | 'userId'> | undefined,
   fallbackUserId?: string,
+  studentId?: string | null,
 ): string | undefined {
-  return profile?.staffId
-    ? personPicture('staff', profile.staffId, profile.avatarUrl)
-    : personPicture('user', profile?.userId || fallbackUserId, profile?.avatarUrl)
+  if (profile?.staffId) return personPicture('staff', profile.staffId, profile.avatarUrl)
+  if (studentId) return personPicture('student', studentId, profile?.avatarUrl)
+  return personPicture('user', profile?.userId || fallbackUserId, profile?.avatarUrl)
 }

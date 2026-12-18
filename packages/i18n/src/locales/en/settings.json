@@ -1215,7 +1215,8 @@
     "list": {
       "label": "People",
       "selectAll": "Select everyone shown",
-      "select": "Select {{name}}"
+      "select": "Select {{name}}",
+      "noun": "people"
     },
     "actions": {
       "resend": "Resend",

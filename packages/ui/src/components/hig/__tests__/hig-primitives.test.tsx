@@ -298,6 +298,19 @@ describe('MobilePageFrame', () => {
     expect(screen.getByText('2 shifts · 7 periods')).toBeInTheDocument()
   })
 
+  it('a pushed record whose own head is the title: no frame h1, and the bar waits until the head is under it', () => {
+    const { container } = render(
+      <MobilePageFrame chrome="pushed" title="Aarav Sharma" titleDisplay="content" back={{ label: 'Students', href: '/students' }}>
+        <h1>Aarav Sharma</h1>
+      </MobilePageFrame>,
+    )
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 1 })).not.toHaveClass('sr-only')
+    expect(container.querySelector('[data-top-bar]')).toHaveAttribute('data-titled', 'false')
+    // The head starts right under the bar, as the review's .rec does: no extra 12 on top.
+    expect(screen.getByRole('heading', { level: 1 }).parentElement).toHaveClass('pt-0')
+  })
+
   it('lays the bar out as a grid so a long title moves over rather than truncating the back label (#1264)', () => {
     const { container } = render(
       <MobilePageFrame chrome="pushed" title="Whole-school timetable" titleDisplay="hidden" back={{ label: 'Academics', href: '/academics' }}>

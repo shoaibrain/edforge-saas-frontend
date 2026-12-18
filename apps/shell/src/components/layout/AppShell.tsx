@@ -12,6 +12,7 @@ import { SkipLink } from './SkipLink'
 import { SchoolTransitionOverlay } from './SchoolTransitionOverlay'
 import { SignOutGuard } from './SignOutGuard'
 import { PhoneInstallBanner } from './PhoneInstallBanner'
+import { GlobalSearch } from '../search/GlobalSearch'
 import { endAppStart } from './AppStartLoader'
 import { useAppStore } from '../../stores/app.store'
 import { useSidebarCollapseStore } from '../../stores/sidebar-collapse.store'
@@ -211,6 +212,7 @@ export function AppShell({ children }: AppShellProps) {
       </div>
       {isPhone && !onTaskScreen && <PhoneInstallBanner dockVisible={showDock} />}
       {showDock && <Dock device={dockDevice} />}
+      <GlobalSearch />
     </div>
   )
 }

@@ -464,6 +464,26 @@ describe('Pushed', () => {
     expect(take).toHaveBeenCalledOnce()
   })
 
+  it('a root list in selection mode: Done and its action replace the places, and Done leaves', () => {
+    const done = vi.fn()
+    const message = vi.fn()
+    at('/academics/students', ADMIN)
+    chrome = publishPhoneChrome({
+      chrome: 'root',
+      title: '3 selected',
+      hideTabBar: false,
+      back: { label: 'Done', onPress: done },
+      primaryAction: { label: 'Message 3 guardians', onPress: message },
+    })
+    renderDock()
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Message 3 guardians' }))
+    expect(message).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    expect(done).toHaveBeenCalledTimes(1)
+  })
+
   it('a disabled action cannot be pressed', () => {
     const take = vi.fn()
     at('/academics/classrooms/cls-1')

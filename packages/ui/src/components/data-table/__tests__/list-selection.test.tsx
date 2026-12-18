@@ -10,7 +10,7 @@ import { useMemo } from 'react'
 import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import { initI18n } from '@edforge/i18n'
 import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
-import { DataTable } from '../DataTable'
+import { LegacyDataTable } from '../DataTable'
 import { createSelectColumn } from '../column-helpers'
 import { fieldColumns, type FieldSpec } from '../list-spec'
 import { useListSelection, useSelectionLabels, type ListSelectionScope } from '../list-selection'
@@ -49,7 +49,7 @@ function StudentsList({ total = 272 }: { total?: number }) {
   )
   return (
     <>
-      <DataTable
+      <LegacyDataTable
         columns={columns}
         data={page}
         getRowId={(s) => s.id}
