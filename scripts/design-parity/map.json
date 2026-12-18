@@ -964,6 +964,44 @@
         "ipad",
         "desktop"
       ]
+    },
+    "dev-attendance-everyday": {
+      "status": "mapped",
+      "design": "screens/academics/classes/rollcall.html",
+      "route": "/dev/attendance?kind=everyday",
+      "persona": "teacher",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "note": "FS-16 dev fixture of the attendance control; Academics' Take attendance is AC-09."
+    },
+    "dev-attendance-safety": {
+      "status": "mapped",
+      "design": "screens/people/residence/warden-roll-call.html",
+      "route": "/dev/attendance?kind=safety",
+      "persona": "warden",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "note": "FS-16 dev fixture of the attendance control (safety kind)."
     }
   }
 }
