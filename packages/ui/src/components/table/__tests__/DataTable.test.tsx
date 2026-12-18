@@ -235,6 +235,18 @@ describe('DataTable: toolbar, count line, states', () => {
     expect(address.search).toEqual({})
   })
 
+  it('"All" can come last, and quiet presets sit after the divider (Finance: Drafts, Voided)', () => {
+    const sheet = { ...pupilSheet, presets: { ...pupilSheet.presets!, allAt: 'last' as const, after: [{ value: 'draft', label: 'Drafts' }, { value: 'void', label: 'Voided' }] } }
+    render(<Pupils sheet={sheet} counts={{ '': 5, in: 3, absent: 2, draft: 1, void: 0 }} />)
+    const show = screen.getByRole('group', { name: 'Show' })
+    const names = within(show).getAllByRole('button').map((b) => b.textContent?.replace(/\s+/g, ' ').trim())
+    expect(names).toEqual(['In3', 'Absent2', 'All5', 'Drafts1', 'Voided0'])
+    const divider = show.querySelector('[aria-hidden="true"].bg-separator')
+    expect(divider?.nextElementSibling).toHaveTextContent('Drafts')
+    fireEvent.click(within(show).getByRole('button', { name: /Drafts/ }))
+    expect(address.search).toEqual({ status: 'draft' })
+  })
+
   it('the besideHidden column steps out while a pane sits beside the grid', () => {
     render(<Pupils beside />)
     expect(screen.queryByRole('columnheader', { name: 'Guardian' })).not.toBeInTheDocument()
