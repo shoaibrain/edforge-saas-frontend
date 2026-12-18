@@ -3,8 +3,6 @@
  * filters, the same open person and the same tab. Unknown values are dropped
  * rather than trusted; numbers may arrive as strings.
  */
-import { CHIPS, FLAGS, type StaffChip, type StaffFlag, type StaffSort } from './roster'
-
 type Raw = Record<string, unknown>
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim() : typeof v === 'number' ? String(v) : undefined)
@@ -22,25 +20,19 @@ const filterParam = (v: unknown): string | undefined => {
   const s = str(v)
   return s && s.length <= 500 ? s : undefined
 }
-const STAFF_SORTS = ['look', 'name', 'ready', 'joined'] as const satisfies readonly StaffSort[]
-export const LOGIN_FILTERS = ['active', 'invited', 'none', 'disabled'] as const
-
+/**
+ * The Staff directory's address (P3): the search, the preset (`show`), the
+ * department (`dept`), the sort, the open row and the view. Links written
+ * before the directory (`chip`, `flag`, `job`, `login`, `page`, `filters`)
+ * are dropped, so they open on everyone.
+ */
 export interface StaffSearch {
   q?: string
-  /** Absent = On staff. */
-  chip?: StaffChip
-  flag?: StaffFlag
-  job?: string
-  login?: (typeof LOGIN_FILTERS)[number]
-  sort?: StaffSort
-  view?: 'cards'
+  show?: string
+  dept?: string
+  sort?: string
   sel?: string
-  /** The list's page, 1-based; absent = 1 (#790 S6-06). */
-  page?: number
-  /** Rows a page: 25 (absent), 50 or 100. */
-  size?: number
-  /** The phone list's filters. */
-  filters?: string
+  view?: 'list' | 'cards'
 }
 
 /** A page number above 1, or undefined (page 1 stays out of the URL). */
@@ -57,16 +49,11 @@ const sizeParam = (v: unknown): number | undefined => {
 export function validateStaffSearch(raw: Raw): StaffSearch {
   return {
     q: typed(raw.q),
-    chip: oneOf(raw.chip, CHIPS),
-    flag: oneOf(raw.flag, FLAGS),
-    job: str(raw.job),
-    login: oneOf(raw.login, LOGIN_FILTERS),
-    sort: oneOf(raw.sort, STAFF_SORTS),
-    view: oneOf(raw.view, ['cards'] as const),
+    show: str(raw.show),
+    dept: str(raw.dept),
+    sort: str(raw.sort),
     sel: str(raw.sel),
-    page: pageParam(raw.page),
-    size: sizeParam(raw.size),
-    filters: filterParam(raw.filters),
+    view: oneOf(raw.view, ['list', 'cards'] as const),
   }
 }
 

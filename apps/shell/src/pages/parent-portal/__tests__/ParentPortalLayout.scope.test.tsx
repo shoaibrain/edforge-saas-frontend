@@ -13,7 +13,7 @@ vi.mock('../../../stores/auth.store', () => ({
 vi.mock('../../../stores/app.store', () => ({
   useAppStore: (select: (s: unknown) => unknown) => select({ activeSchoolId: SCHOOL }),
 }))
-vi.mock('@tanstack/react-router', () => ({ Outlet: () => null }))
+vi.mock('@tanstack/react-router', () => ({ Outlet: () => null, useRouterState: () => false }))
 vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (k: string) => k }) }))
 vi.mock('../../../components/layout/ErrorBoundary', () => ({ RouteErrorBoundary: ({ children }: { children: React.ReactNode }) => <>{children}</> }))
 

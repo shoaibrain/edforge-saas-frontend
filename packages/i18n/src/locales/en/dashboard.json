@@ -128,25 +128,13 @@
     "afternoon": "Good afternoon",
     "evening": "Good evening"
   },
-  "recentlyVisited": "Recently Visited",
-  "upcomingEvents": "Upcoming Events",
-  "noUpcomingEvents": "No upcoming events",
-  "enjoyFreeTime": "Enjoy your free time!",
   "quickActions": "Quick Actions",
   "today": "Today",
   "tomorrow": "Tomorrow",
   "yesterday": "Yesterday",
-  "widgets": {
-    "customize": "Customize Dashboard",
-    "showWidget": "Show",
-    "hideWidget": "Hide"
-  },
   "events": {
     "calendars": "Calendars",
-    "includeEvents": "Include events",
     "days": "{{count}} days",
-    "allDayEvents": "All-day events",
-    "hideFromHome": "Hide from Home",
     "back": "Back",
     "join": "Join"
   },
@@ -168,41 +156,17 @@
     "attendanceUnavailable": "Today's attendance could not be loaded.",
     "unavailable": "Not available",
     "teacher": {
-      "toTake": "Attendance to take",
-      "partial": "{{recorded}} of {{total}} marked",
-      "students_one": "{{n}} student",
-      "students_other": "{{n}} students",
       "takeAttendance": "Take attendance",
       "allMarked": "All your classes are marked",
       "allMarkedSub": "Attendance is in for today.",
-      "today": "Today's attendance",
       "noClasses": "No classrooms yet",
-      "noClassesSub": "Your classrooms show here once a principal assigns them to you.",
-      "yourClasses": "Your classrooms",
-      "classes_one": "{{n}} class",
-      "classes_other": "{{n}} classes",
-      "marked": "Marked",
-      "notMarked": "Not marked"
-    },
-    "school": {
-      "attendanceTitle": "Today's attendance",
-      "owedNow": "Owed",
-      "urgent": "Urgent"
+      "noClassesSub": "Your classrooms show here once a principal assigns them to you."
     },
     "accountant": {
-      "search": "Find a student by name or number",
-      "results": "Students",
-      "noMatch": "No student matches “{{query}}”",
-      "searchFailed": "The search didn't work. Check the connection and try again.",
-      "paidUp": "Paid up",
-      "grade": "Grade {{grade}}",
       "collectedToday": "Collected today",
       "payments_one": "{{n}} payment",
       "payments_other": "{{n}} payments",
-      "noPaymentsYet": "No payments yet today",
-      "justNow": "Just now",
-      "toFollowUp": "To follow up",
-      "late": "Late"
+      "justNow": "Just now"
     },
     "deck": {
       "label": "Today at a glance",
@@ -353,35 +317,6 @@
   },
   "homeV2": {
     "selectSchoolTeacher": "Select a school from the sidebar to view your dashboard.",
-    "refresh": "Refresh",
-    "kpi": {
-      "aboveTarget": "+{{diff}}% above target",
-      "belowThreshold": "Below threshold",
-      "critical": "Critical",
-      "owedUnknown": {
-        "mismatch": "Figures don't add up. Open Finance.",
-        "truncated": "Partial total. Open Finance.",
-        "incomplete": "Not all figures came back. Open Finance."
-      }
-    },
-    "alerts": {
-      "overdueTitle": "Late invoices — {{amount}} uncollected",
-      "overdueDescription": "Collection rate is {{rate}}%. The late amount needs follow-up.",
-      "overdueNoRate": "Collection rate not known yet. The late amount needs follow-up.",
-      "lowAttendance_one": "{{students}} student below {{threshold}}% attendance over the last {{days}} days",
-      "lowAttendance_other": "{{students}} students below {{threshold}}% attendance over the last {{days}} days",
-      "lowAttendanceAtLeast_one": "At least {{students}} student below {{threshold}}% attendance over the last {{days}} days",
-      "lowAttendanceAtLeast_other": "At least {{students}} students below {{threshold}}% attendance over the last {{days}} days",
-      "todayRate": "Today {{rate}}% present",
-      "averageRate": "{{days}}-day average {{rate}}%",
-      "invitesExpired_one": "{{n}} invitation has expired",
-      "invitesExpired_other": "{{n}} invitations have expired",
-      "invitesExpiredSub": "Send them again so these people can sign in.",
-      "reviewInvites": "Review invitations",
-      "twoStepOff": "Your two-step sign-in is off",
-      "twoStepOffSub": "Turn it on to keep your account safe.",
-      "turnOnTwoStep": "Turn it on"
-    },
     "student": {
       "welcomeTitle": "Welcome to your portal",
       "welcomeDescription": "Track your academic progress, view assignments, and stay up to date.",
@@ -393,19 +328,7 @@
       "scheduleDesc": "View your class schedule"
     },
     "errors": {
-      "unableToLoadDetails": "Unable to load details",
-      "unableToLoadAttendance": "Unable to load attendance data",
-      "unableToLoadDashboard": "Unable to load dashboard",
-      "somethingWentWrong": "Something went wrong"
-    },
-    "headerZone": {
-      "domains": {
-        "access": "Access",
-        "security": "Sign-in"
-      }
-    },
-    "scope": {
-      "thisSchoolYear": "This school · {{year}}"
+      "unableToLoadDashboard": "Unable to load dashboard"
     }
   },
   "todayWide": {

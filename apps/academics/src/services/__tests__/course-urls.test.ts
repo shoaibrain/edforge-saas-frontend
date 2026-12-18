@@ -49,8 +49,14 @@ describe('course URLs', () => {
   })
 
   it('getCourseUsage → GET /academics/courses/usage?schoolId&academicYearId (school-wide, not per course)', async () => {
+    get.mockResolvedValueOnce({ items: [] })
     await getCourseUsage(SCHOOL, 'y-1')
     expect(get).toHaveBeenCalledWith('/academics/courses/usage', { schoolId: SCHOOL, academicYearId: 'y-1' })
+  })
+
+  it('getCourseUsage refuses an answer without items (a course read in place of the usage list)', async () => {
+    get.mockResolvedValueOnce({ courseId: 'usage', courseName: 'Algebra' })
+    await expect(getCourseUsage(SCHOOL, 'y-1')).rejects.toThrow('without items')
   })
 
   it('getGradeLevelRules → GET /academics/grade-level-rules?schoolId', async () => {
