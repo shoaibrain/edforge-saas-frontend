@@ -23,7 +23,7 @@
     "dead-code/unresolved": 0,
     "deps/lucide-single-version": 0,
     "deps/no-react-spring": 0,
-    "style/boxed-card": 26,
+    "style/boxed-card": 25,
     "style/colour-literal": 215,
     "style/decorative-gradient": 14,
     "style/icon-in-tile-head": 23,
@@ -32,7 +32,7 @@
     "style/tertiary-on-tertiary": 0,
     "style/uppercase-microlabel": 180,
     "type/display-in-rows": 1,
-    "ui/legacy-status-chip": 17,
+    "ui/legacy-status-chip": 16,
     "voice/first-person": 90,
     "voice/honorifics": 4,
     "voice/roll": 0
