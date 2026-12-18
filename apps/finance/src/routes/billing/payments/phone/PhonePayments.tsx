@@ -209,7 +209,8 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
   const row = (p: Payment) => (
     <MobileCardRow
       key={p.id}
-      leading={<RowInitials name={who(p)} src={personPicture('student', p.studentId)} />}
+      // A payment's one student, or the student its one target names (older payments carry only targets), as the overview's rows.
+      leading={<RowInitials name={who(p)} src={personPicture('student', p.studentId ?? (p.targets?.length === 1 ? p.targets[0]?.studentId : undefined))} />}
       {...cardSlots(spec.fields, p)}
       href={spec.rowHref(p)}
       onPress={() => void navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: p.id } })}
