@@ -9,16 +9,16 @@
  * replay the server already has answers LEAVE_OVERLAPS, which is the same ask.
  */
 import { useState } from 'react'
-import { Check, CircleAlert } from 'lucide-react'
+import { CircleAlert } from 'lucide-react'
 import { STUDENT_LEAVE_CATEGORIES, type StudentLeaveCategory } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
-import { formatSchoolDate, localDigits } from '@edforge/date-utils'
+import { formatSchoolDate, localDigits, weekdayName } from '@edforge/date-utils'
 import { isCode, readApiError } from '@edforge/api-client/errors'
 import { Button, Drawer, InlineAlert, Textarea, focusRingInset } from '@edforge/ui'
 import { cn } from '@/lib/utils'
 import { askProblem, leaveSpan, monthOf, pickDay, type ClosedDays, type MonthRef } from './leave-days'
 import { LeaveRangeCalendar } from './LeaveRangeCalendar'
-import { shortDay } from './leave-words'
+import { leaveRangeWords, shortDay } from './leave-words'
 
 export interface LeaveAskDraft {
   category: StudentLeaveCategory
@@ -70,6 +70,9 @@ export function LeaveAskSheet({
   const n = (v: number) => localDigits(String(v), language)
   const day = (iso: string, style: 'long' | 'weekday' = 'long') => (style === 'long' ? formatSchoolDate(iso, 'long', { language, secondary: true }) : shortDay(iso, language))
 
+  // A closed day named inside the asked range: "Friday 10", its month already said above.
+  const dayInRange = (iso: string) => `${weekdayName(new Date(`${iso}T00:00:00Z`).getUTCDay(), language)} ${formatSchoolDate(iso, 'monthDay', { language }).split(' ').find((w) => /^[\d०-९]+$/.test(w)) ?? ''}`.trim()
+  const words = range ? leaveRangeWords(range.from, range.to, { bs, language, join: (from, to) => t('leave.range', { from, to }) }) : null
   const span = range ? leaveSpan(range.from, range.to, schoolDays, closed) : null
   const problem = range ? askProblem(range.from, range.to, today, schoolDays, closed) : null
   const missing = { category: !category, range: !range, reason: !reason.trim() }
@@ -105,7 +108,7 @@ export function LeaveAskSheet({
 
   const closedWords = span?.closed.length
     ? span.closed
-        .map((c) => (c.name ? t('leave.closedNamed', { day: day(c.day, 'weekday'), name: c.name }) : t('leave.closedWeekly', { day: day(c.day, 'weekday') })))
+        .map((c) => (c.name ? t('leave.closedNamed', { day: dayInRange(c.day), name: c.name }) : t('leave.closedWeekly', { day: dayInRange(c.day) })))
         .join(t('leave.and'))
     : null
   const count = span?.schoolDays ?? 0
@@ -120,23 +123,24 @@ export function LeaveAskSheet({
       closeDisabled={busy}
       footer={
         <div className="flex flex-col gap-3">
+          {/* The frame shows the class teacher's face and name here ("Prakash Rai, Aarav's class teacher, decides"); the parent's student read has no class teacher yet (gap, #2200). */}
           <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">
             <b className="font-semibold text-[rgb(var(--text-primary))]">{t('leave.decides', { name: childFirstName })}</b> {t('leave.answerHere')}
           </p>
           <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">
             {online ? t('leave.honest', { name: childFirstName }) : <b className="font-semibold text-[rgb(var(--text-primary))]">{t('leave.offline')}</b>}
           </p>
-          <Button className="min-h-11 w-full" onClick={() => void send()} isLoading={busy} aria-disabled={tried && !ready ? true : undefined}>
+          <Button className="min-h-12 w-full text-base font-semibold" onClick={() => void send()} isLoading={busy} aria-disabled={tried && !ready ? true : undefined}>
             {label}
           </Button>
         </div>
       }
     >
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-4">
         {failure && <InlineAlert variant="danger">{failure}</InlineAlert>}
 
         <div role="radiogroup" aria-label={t('leave.kind')} className="flex flex-col gap-2">
-          <span aria-hidden="true" className="text-sm font-medium text-[rgb(var(--text-secondary))]">
+          <span aria-hidden="true" className="text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">
             {t('leave.kind')}
           </span>
           <div className="flex flex-wrap gap-2">
@@ -150,14 +154,11 @@ export function LeaveAskSheet({
                   aria-checked={on}
                   onClick={() => setCategory(kind)}
                   className={cn(
-                    'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm',
+                    'inline-flex min-h-11 items-center rounded-full px-3.5 text-sm font-medium',
                     focusRingInset,
-                    on
-                      ? 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft))] font-semibold text-[rgb(var(--tint-ink))]'
-                      : 'border-[rgb(var(--border-primary)/0.55)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))]',
+                    on ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]',
                   )}
                 >
-                  {on && <Check className="h-4 w-4" aria-hidden="true" />}
                   {t(`leave.kinds.${kind}`)}
                 </button>
               )
@@ -167,9 +168,16 @@ export function LeaveAskSheet({
         </div>
 
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-medium text-[rgb(var(--text-secondary))]">{t('leave.days')}</span>
-          <p className="m-0 text-base text-[rgb(var(--text-primary))]" aria-live="polite">
-            {range ? (range.from === range.to ? day(range.from) : t('leave.range', { from: day(range.from, 'weekday'), to: day(range.to) })) : t('leave.pickDays')}
+          <span className="text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">{t('leave.days')}</span>
+          <p className="m-0 text-phone-subhead font-semibold leading-snug text-[rgb(var(--text-primary))]" aria-live="polite">
+            {words ? (
+              <>
+                {words.primary}
+                {words.secondary && <span className="font-normal text-[rgb(var(--text-tertiary))]"> · {words.secondary}</span>}
+              </>
+            ) : (
+              <span className="font-normal text-[rgb(var(--text-secondary))]">{t('leave.pickDays')}</span>
+            )}
           </p>
           {problem && (
             <FieldError>
@@ -205,21 +213,21 @@ export function LeaveAskSheet({
         </div>
 
         <div className="flex flex-col gap-2">
-          <label htmlFor="leave-reason" className="text-sm font-medium text-[rgb(var(--text-secondary))]">
+          <label htmlFor="leave-reason" className="text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">
             {t('leave.reason')}
           </label>
           <Textarea
             id="leave-reason"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            rows={3}
+            rows={2}
             maxLength={1000}
             size="md"
             invalid={tried && missing.reason}
             data-clarity-mask="true"
             aria-invalid={tried && missing.reason ? true : undefined}
           />
-          <span className="text-sm text-[rgb(var(--text-secondary))]">{t('leave.reasonWho')}</span>
+          <span className="text-phone-footnote text-[rgb(var(--text-secondary))]">{t('leave.reasonWho')}</span>
           {tried && missing.reason && <FieldError>{t('leave.errors.reason')}</FieldError>}
         </div>
       </div>

@@ -13,7 +13,7 @@ import type { StudentLeave } from '@edforge/api-client/school-life'
 import { Button, Drawer, InlineAlert, StatusWord, useConfirm } from '@edforge/ui'
 import { leaveSpan, monthOf, type ClosedDays } from './leave-days'
 import { LeaveRangeCalendar } from './LeaveRangeCalendar'
-import { leaveStatusWord, shortDay } from './leave-words'
+import { leaveRangeWords, leaveStatusWord, shortDay } from './leave-words'
 
 export interface LeaveDetailSheetProps {
   leave: StudentLeave
@@ -39,6 +39,7 @@ export function LeaveDetailSheet({ leave, childFirstName, today, bs, schoolDays,
   const n = (v: number) => localDigits(String(v), language)
   const day = (iso: string, style: 'long' | 'weekday' = 'long') => (style === 'long' ? formatSchoolDate(iso, 'long', { language, secondary: true }) : shortDay(iso, language))
   const range = leave.fromDate === leave.toDate ? day(leave.fromDate) : t('leave.range', { from: day(leave.fromDate, 'weekday'), to: day(leave.toDate) })
+  const words = leaveRangeWords(leave.fromDate, leave.toDate, { bs, language, join: (from, to) => t('leave.range', { from, to }) })
   const word = leaveStatusWord(leave, t)
   const ended = leave.toDate < today
   const canCancel = (leave.status === 'pending' || leave.status === 'approved') && !ended
@@ -73,7 +74,7 @@ export function LeaveDetailSheet({ leave, childFirstName, today, bs, schoolDays,
       closeDisabled={busy}
       footer={
         leave.status === 'rejected' ? (
-          <Button className="min-h-11 w-full" onClick={onAskAgain}>
+          <Button className="min-h-12 w-full text-base font-semibold" onClick={onAskAgain}>
             {t('leave.askAgain')}
           </Button>
         ) : canCancel ? (
@@ -87,10 +88,13 @@ export function LeaveDetailSheet({ leave, childFirstName, today, bs, schoolDays,
         {failure && <InlineAlert variant="danger">{failure}</InlineAlert>}
         <div className="flex flex-col gap-1">
           <StatusWord tone={word.tone} label={word.label} className="self-start" />
-          <p className="ef-display m-0 text-xl text-[rgb(var(--text-primary))]">
+          <p className="m-0 mt-1 text-phone-subhead font-bold text-[rgb(var(--text-primary))]">
             {t('leave.detailHead', { kind: t(`leave.kinds.${leave.category}`), count: span.schoolDays, n: n(span.schoolDays) })}
           </p>
-          <p className="m-0 text-base text-[rgb(var(--text-secondary))]">{range}</p>
+          <p className="m-0 text-phone-subhead font-semibold text-[rgb(var(--text-primary))]">
+            {words.primary}
+            {words.secondary && <span className="font-normal text-[rgb(var(--text-tertiary))]"> · {words.secondary}</span>}
+          </p>
         </div>
         <LeaveRangeCalendar
           month={month}
@@ -104,21 +108,22 @@ export function LeaveDetailSheet({ leave, childFirstName, today, bs, schoolDays,
           language={language}
         />
         {(leave.status === 'approved' || leave.status === 'rejected') && (
-          <p className="m-0 text-base text-[rgb(var(--text-primary))]">
+          <p className="m-0 flex flex-col text-phone-subhead text-[rgb(var(--text-primary))]">
+            {/* The frame puts the decider's face and name here; the leave read carries only their id (gap, #2200). */}
             <b className="font-semibold">{leave.status === 'approved' ? t('leave.approvedBy') : t('leave.rejectedBy')}</b>
-            {when && <span className="ms-1.5 text-sm text-[rgb(var(--text-secondary))]">{when}</span>}
+            {when && <span className="text-phone-footnote text-[rgb(var(--text-secondary))]">{when}</span>}
           </p>
         )}
         {leave.decisionNote && (
-          <blockquote className="m-0 border-s-2 border-[rgb(var(--border-primary))] ps-3 text-base text-[rgb(var(--text-primary))]">“{leave.decisionNote}”</blockquote>
+          <blockquote className="m-0 rounded-xl bg-[rgb(var(--background-tertiary))] px-3 py-2.5 text-phone-subhead text-[rgb(var(--text-primary))]">“{leave.decisionNote}”</blockquote>
         )}
         {leave.status === 'approved' && <Honest>{t('leave.honestApproved', { name: childFirstName })}</Honest>}
         {leave.status === 'rejected' && <Honest>{t('leave.honestRejected', { name: childFirstName })}</Honest>}
         {leave.status === 'pending' && <Honest>{t('leave.honestPending', { name: childFirstName })}</Honest>}
         {leave.reason && (
           <div className="flex flex-col gap-1">
-            <h3 className="m-0 text-sm font-semibold text-[rgb(var(--text-secondary))]">{t('leave.yourReason')}</h3>
-            <p className="m-0 text-base text-[rgb(var(--text-primary))]">“{leave.reason}”</p>
+            <h3 className="m-0 text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">{t('leave.yourReason')}</h3>
+            <p className="m-0 text-phone-subhead text-[rgb(var(--text-primary))]">“{leave.reason}”</p>
           </div>
         )}
       </div>
