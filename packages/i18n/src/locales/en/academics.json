@@ -3955,8 +3955,16 @@
           "future": "No attendance yet: this day hasn't come.",
           "outsideYear": "No attendance that day: it isn't in this classroom's school year.",
           "notSchoolDay": "No attendance that day: it isn't a school day.",
-          "other": "Not saved: {{reason}}",
-          "notOnRoster": "Not saved: some of these students weren't in this classroom that day. Reload attendance and try again."
+          "other": "Not saved. Try again.",
+          "notOnRoster": "Not saved: some of these students weren't in this classroom that day. Reload attendance and try again.",
+          "changedSinceSent": "Not saved: these marks changed after they were first sent. Save again.",
+          "markChanged": "Not saved: someone changed this attendance after you opened it. Check it and save again.",
+          "closed": "Not saved: this classroom is closed. Reopen it to make changes.",
+          "gone": "Not saved: this classroom is no longer there.",
+          "notAllowed": "Not saved: you can't take attendance for this classroom.",
+          "busy": "Not saved: other saves for these students landed at the same time. Save again.",
+          "rulesUnavailable": "Not saved: the school's attendance rules couldn't be read. Try again in a moment.",
+          "invalid": "Not saved: some marks weren't accepted. Check them and save again."
         },
         "conflict": "Someone else saved this day since you opened it: {{names}}. Your changes are kept.",
         "useTheirs": "Use theirs",
