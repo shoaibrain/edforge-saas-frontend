@@ -1,7 +1,7 @@
 /**
  * usePortalGradingPolicy — Shell-local hook for grading policies
  *
- * Returns grading policy with category weights for CourseCard display.
+ * Returns grading policy with category weights for the portal course cards.
  * ABAC verified: both Student and Parent roles have grades:view permission.
  * Follows the portal hook pattern from usePortalStudentGrades.ts.
  */
