@@ -38,6 +38,31 @@ test.describe('People › Attendance, turned on', () => {
   })
 })
 
+test.describe('People › Attendance this month (P12)', () => {
+  test('reads each person\'s month as a strip, with late and absent in words, from the day list @smoke', async ({ page }) => {
+    await mockPeopleApi(page, { staffAttendance: true, attendanceMonth: { 'staff-dipak': { 2: 'late', 3: 'late', 4: 'late' }, 'staff-prakash': { 2: 'absent' }, 'staff-manisha': { 2: 'on_leave' } } })
+    await page.goto('/people/attendance')
+    await page.getByRole('button', { name: 'This month' }).click()
+    await expect(page).toHaveURL(/\/people\/attendance\?mode=month$/)
+    await expect(page.getByRole('columnheader', { name: 'Late' })).toBeVisible()
+    await expect(page.getByRole('row', { name: /Prakash Adhikari/ }).getByText('1 absent')).toBeVisible()
+    await expect(page.getByRole('row', { name: /Dipak Basnet/ }).getByText('3 late')).toBeVisible()
+    await expect(page.getByRole('row', { name: /Dipak Basnet/ }).getByRole('img', { name: /Dipak Basnet: .* 3 late/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Late 3 or more\s*1$/ })).toBeVisible()
+    await page.getByRole('button', { name: /^Absent\s*1$/ }).click()
+    await expect(page).toHaveURL(/show=absent/)
+    await expect(page.getByRole('row', { name: /Dipak Basnet/ })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Mark today' }).first().click()
+    await expect(page).toHaveURL(/mode=mark/)
+  })
+
+  test('says nothing was marked yet when no day is saved this month', async ({ page }) => {
+    await mockPeopleApi(page, { staffAttendance: true })
+    await page.goto('/people/attendance?mode=month')
+    await expect(page.getByRole('heading', { name: 'Nothing marked yet this month' })).toBeVisible()
+  })
+})
+
 test.describe('People › Attendance, turned off', () => {
   test.beforeEach(async ({ page }) => {
     await mockPeopleApi(page)
@@ -47,5 +72,10 @@ test.describe('People › Attendance, turned off', () => {
     await page.goto('/people/attendance')
     await expect(page.getByRole('heading', { name: 'Staff attendance is off' })).toBeVisible()
     await expect(page.getByRole('complementary', { name: 'Navigation', exact: true }).getByRole('link', { name: 'Attendance', exact: true })).toHaveCount(0)
+  })
+
+  test('the month says it is off too', async ({ page }) => {
+    await page.goto('/people/attendance?mode=month')
+    await expect(page.getByRole('heading', { name: 'Staff attendance is off' })).toBeVisible()
   })
 })

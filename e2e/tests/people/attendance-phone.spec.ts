@@ -38,4 +38,15 @@ test.describe('Staff attendance on a phone (P7)', () => {
     await page.getByRole('button', { name: 'Save staff attendance' }).click()
     await expect.poll(() => saves.length).toBe(1)
   })
+
+  test('the month is a list of people with "21 in · 4 late" and the worst mark, no table @phone', async ({ page }) => {
+    await mockPeopleApi(page, { staffAttendance: true, attendanceMonth: { 'staff-dipak': { 2: 'late', 3: 'late', 4: 'late' }, 'staff-prakash': { 2: 'absent' } } })
+    await page.goto('/people/attendance?mode=month')
+    if ((page.viewportSize()?.height ?? 0) > 500) {
+      await expect(page.getByText('Often late')).toBeVisible()
+      await expect(page.getByText(/\d+ in · 3 late/)).toBeVisible()
+      await expectNoTable(page)
+      await expectNoHorizontalOverflow(page)
+    }
+  })
 })

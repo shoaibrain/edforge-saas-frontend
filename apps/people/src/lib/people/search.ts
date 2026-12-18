@@ -140,11 +140,29 @@ export interface AttendanceSearch {
    * Marking the day on a phone (#756 D6): the register, a task screen that
    * hides the dock. Without it, upright, the day list is a People place.
    */
-  mode?: 'mark'
+  mode?: 'mark' | 'month'
   /** The phone day list's filters. */
   filters?: string
+  /** The month table's preset (`late`, `absent`), department, month (its first day), sort, open row and view. */
+  show?: string
+  dept?: string
+  month?: string
+  sort?: string
+  sel?: string
+  view?: 'list' | 'cards'
 }
 
 export function validateAttendanceSearch(raw: Raw): AttendanceSearch {
-  return { date: isoDay(raw.date), q: typed(raw.q), mode: oneOf(raw.mode, ['mark'] as const), filters: filterParam(raw.filters) }
+  return {
+    date: isoDay(raw.date),
+    q: typed(raw.q),
+    mode: oneOf(raw.mode, ['mark', 'month'] as const),
+    filters: filterParam(raw.filters),
+    show: str(raw.show),
+    dept: str(raw.dept),
+    month: isoDay(raw.month),
+    sort: str(raw.sort),
+    sel: str(raw.sel),
+    view: oneOf(raw.view, ['list', 'cards'] as const),
+  }
 }

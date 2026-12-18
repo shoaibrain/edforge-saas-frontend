@@ -115,6 +115,12 @@ export interface PeopleMockOptions {
   leave?: Array<Record<string, unknown>>
   /** The school has staff attendance turned on. */
   staffAttendance?: boolean
+  /**
+   * Saved staff attendance for the range the page reads: one saved day for every school day (Saturday is
+   * the weekly day off) up to today, everyone present except the marks given by staffId and day of the
+   * range (1 = its first day). Without it no day is saved.
+   */
+  attendanceMonth?: Record<string, Record<number, 'late' | 'absent' | 'on_leave'>>
   /** Override the presence summary (GET /users/summary?view=presence). */
   presence?: Array<Record<string, unknown>>
 }
@@ -174,7 +180,24 @@ export async function mockPeopleApi(page: Page, opts: PeopleMockOptions = {}): P
   await page.route('**/api/schools/*/configuration', (r) =>
     r.request().method() === 'GET' ? r.fulfill(json({ schoolId: SCHOOL_ID, schoolDays: [0, 1, 2, 3, 4, 5], features: { staffAttendance: !!opts.staffAttendance } })) : r.fallback(),
   )
-  await page.route('**/api/schools/*/staff-attendance?**', (r) => r.fulfill(json({ enabled: !!opts.staffAttendance, days: [] })))
+  await page.route('**/api/schools/*/staff-attendance?**', (r) => {
+    const marks = opts.attendanceMonth
+    if (!marks) return r.fulfill(json({ enabled: !!opts.staffAttendance, days: [] }))
+    const params = new URL(r.request().url()).searchParams
+    const from = params.get('from') ?? ''
+    const to = params.get('to') ?? ''
+    const last = to < dayFrom(0) ? to : dayFrom(0)
+    const days: unknown[] = []
+    for (let d = from, i = 1; d && d <= last; d = new Date(Date.parse(`${d}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10), i += 1) {
+      if (new Date(`${d}T00:00:00Z`).getUTCDay() === 6) continue
+      const entries = roster.map((s) => {
+        const status = marks[s.staffId as string]?.[i] ?? 'present'
+        return { staffId: s.staffId, status, ...(status === 'late' && { checkIn: '09:20' }), ...(status === 'absent' && { note: 'Phoned in unwell' }) }
+      })
+      days.push({ schoolId: SCHOOL_ID, date: d, entries, markedBy: 'user-bikash', markedByName: 'Bikash Rai', markedAt: `${d}T03:00:00Z`, version: 1 })
+    }
+    return r.fulfill(json({ enabled: true, days }))
+  })
   const presence = opts.presence ?? (opts.empty ? [] : PEOPLE_PRESENCE())
   await page.route('**/api/users/summary?**', (r) => (r.request().method() === 'GET' ? r.fulfill(json({ items: presence })) : r.fallback()))
   await page.route('**/api/audit/people?**', (r) => r.fulfill(json({ items: [], hasMore: false })))

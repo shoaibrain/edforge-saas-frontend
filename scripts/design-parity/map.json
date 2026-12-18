@@ -1165,9 +1165,9 @@
         "desktop"
       ],
       "task": "P12",
-      "route": "/people/attendance",
-      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/attendance' -> routes/attendance.tsx: desktop (no mode) -> PortraitAttendance frame=desktop; phone portrait -> PortraitAttendance (lib/people/month.ts)",
-      "note": "Partly there today; P12 puts the month strips on the FS-13 grid."
+      "route": "/people/attendance?mode=month",
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/attendance' -> routes/attendance.tsx: mode=month at every width -> routes/attendance-month.tsx (DataTable on monthSheet; AttendanceQuickLook beside it)",
+      "note": "Live page: P12 put the month strips on the FS-13 grid; the day list's This month opens it. Export for pay waits on a backend."
     },
     "people-residence-residence-overview": {
       "status": "not built yet",

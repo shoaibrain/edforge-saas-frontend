@@ -2289,6 +2289,76 @@
     "discardBody": "You marked people here but haven't saved. Another day drops these marks.",
     "noAccess": "You can't open staff attendance"
   },
+  "attendanceMonth": {
+    "back": "Today",
+    "sub": {
+      "bs_one": "{{month}} · {{from}} to {{to}} · {{n}} school day",
+      "bs_other": "{{month}} · {{from}} to {{to}} · {{n}} school days",
+      "ad_one": "{{month}} · {{n}} school day",
+      "ad_other": "{{month}} · {{n}} school days"
+    },
+    "markToday": "Mark today",
+    "thisMonth": "This month",
+    "search": "Find a name",
+    "all": "Everyone",
+    "month": "Month",
+    "preset": {
+      "late": "Late 3 or more",
+      "absent": "Absent"
+    },
+    "col": {
+      "person": "Person",
+      "late": "Late",
+      "absent": "Absent",
+      "leave": "Leave"
+    },
+    "cell": {
+      "late_one": "{{n}} late",
+      "late_other": "{{n}} late",
+      "absent_one": "{{n}} absent",
+      "absent_other": "{{n}} absent",
+      "often": "Often late"
+    },
+    "words": {
+      "in": "{{n}} in",
+      "late": "{{n}} late",
+      "absent": "{{n}} absent",
+      "leave": "{{n}} on leave"
+    },
+    "strip": {
+      "label": "{{name}}: {{in}} in, {{late}} late, {{absent}} absent, {{leave}} on leave",
+      "closed": "{{date}}: school closed",
+      "in": "{{date}}: in",
+      "inAt": "{{date}}: in at {{time}}",
+      "half": "{{date}}: half day",
+      "late": "{{date}}: late",
+      "lateAt": "{{date}}: late, came at {{time}}",
+      "absent": "{{date}}: absent",
+      "absentNote": "{{date}}: absent, {{note}}",
+      "leave": "{{date}}: on leave",
+      "leaveType": "{{date}}: on {{type}} leave",
+      "unmarked": "{{date}}: not marked"
+    },
+    "key": "Grey bars are in, darker grey is approved leave, outlined is a closed day, faint is a day not marked. Late and absent carry their word in the row.",
+    "empty": {
+      "title": "Nothing marked yet this month",
+      "titlePast": "Nothing was marked in {{month}}",
+      "body": "Each day you save shows here, so you can see who is often late or absent."
+    },
+    "look": {
+      "in": "In",
+      "inValue_one": "{{n}} of {{of}} school day",
+      "inValue_other": "{{n}} of {{of}} school days",
+      "late": "Late",
+      "absent": "Absent",
+      "leave": "On leave",
+      "none": "None",
+      "lateOn": "{{date}}, {{time}}",
+      "absentNote": "{{date}}, {{note}}",
+      "leaveDays_one": "{{n}} day",
+      "leaveDays_other": "{{n}} days"
+    }
+  },
   "time": {
     "today": "today",
     "daysAgo_one": "{{n}} day ago",

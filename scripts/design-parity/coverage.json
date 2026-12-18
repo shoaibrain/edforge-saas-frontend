@@ -3437,7 +3437,7 @@
       "area": "people",
       "title": "Staff attendance this month",
       "task": "P12",
-      "route": "/people/attendance",
+      "route": "/people/attendance?mode=month",
       "mapStatus": "not built yet",
       "status": "not built",
       "states": [

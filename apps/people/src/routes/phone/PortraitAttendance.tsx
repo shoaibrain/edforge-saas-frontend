@@ -23,6 +23,7 @@
  */
 import { useMemo, type ReactNode } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
+import { CalendarDays } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
@@ -162,6 +163,7 @@ export function PortraitAttendance({ frame = 'phone' }: { frame?: 'phone' | 'des
   }
 
   const take = () => void navigate({ to: '/attendance', search: mark })
+  const thisMonth = () => void navigate({ to: '/attendance', search: { mode: 'month' } })
   const retry = () => {
     if (config.isError) void config.refetch()
     roster.refetch()
@@ -222,6 +224,10 @@ export function PortraitAttendance({ frame = 'phone' }: { frame?: 'phone' | 'des
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="title-1 m-0 text-[rgb(var(--text-primary))]">{title}</h1>
           <span className="flex-1" />
+          <Button variant="outline" onClick={thisMonth}>
+            <CalendarDays className="h-4 w-4" aria-hidden="true" />
+            {t('attendanceMonth.thisMonth')}
+          </Button>
           {!day && lines.length > 0 && !loading && !failed && <Button onClick={take}>{t('attendance.phone.take')}</Button>}
         </div>
         <div className="max-w-2xl">{toolbar}</div>
@@ -240,7 +246,19 @@ export function PortraitAttendance({ frame = 'phone' }: { frame?: 'phone' | 'des
   }
 
   return (
-    <MobilePageFrame chrome="root" title={title} accessory={toolbar} state={failed ? 'error' : loading ? 'loading' : 'ready'} onRetry={retry} errorTitle={t('staffList.error')}>
+    <MobilePageFrame
+      chrome="root"
+      title={title}
+      accessory={toolbar}
+      trailing={
+        <Button variant="ghost" size="icon" aria-label={t('attendanceMonth.thisMonth')} onClick={thisMonth}>
+          <CalendarDays className="h-5 w-5" aria-hidden="true" />
+        </Button>
+      }
+      state={failed ? 'error' : loading ? 'loading' : 'ready'}
+      onRetry={retry}
+      errorTitle={t('staffList.error')}
+    >
       <OfflineFresh asOf={att.dataUpdatedAt || null} className="m-0 mb-3 px-4" />
       {!day && lines.length > 0 && (
         <Button size="lg" className="mb-4 w-full" onClick={take}>
