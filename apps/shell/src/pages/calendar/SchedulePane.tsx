@@ -163,7 +163,7 @@ export default function SchedulePane({ months, today, query, onQuery, phone, loa
       )}
       {shown.map((g) => (
         <section key={g.key} aria-label={text.monthYear(g.year, g.month)}>
-          <h2 className="ef-hig-section-header m-0 px-4 pb-1.5 text-sm font-semibold text-[rgb(var(--text-tertiary))]">
+          <h2 className="ef-hig-section-header m-0 px-4 pb-1.5 font-semibold">
             {text.monthYear(g.year, g.month)}
           </h2>
           <ul className="m-0 list-none overflow-hidden rounded-2xl bg-[rgb(var(--background-secondary))] p-0">

@@ -1,6 +1,5 @@
 {
   "home": "गृहपृष्ठ",
-  "backToHome": "गृहपृष्ठमा फर्कनुहोस्",
   "dashboard": "ड्यासबोर्ड",
   "academics": "शैक्षिक",
   "students": "विद्यार्थीहरू",
@@ -13,7 +12,6 @@
   "finance": "वित्त",
   "messages": "सन्देशहरू",
   "analytics": "विश्लेषण",
-  "stateReporting": "सरकारी रिपोर्टिङ",
   "specialPrograms": "विशेष कार्यक्रमहरू",
   "configuration": "कन्फिगरेसन",
   "settings": "सेटिङ्हरू",
@@ -22,8 +20,6 @@
   "appearance": "रूप",
   "contrast": "कन्ट्रास्ट",
   "language": "भाषा",
-  "languageEnglish": "अंग्रेजी",
-  "languageNepali": "नेपाली",
   "themeLight": "उज्यालो",
   "themeDark": "अँध्यारो",
   "globalHeader": "विश्वव्यापी शीर्षक पट्टी",
@@ -38,13 +34,7 @@
   "calendar": "पात्रो",
   "fees": "शुल्क भुक्तानी",
   "overview": "सिंहावलोकन",
-  "documentation": "कागजात",
   "notifications": "सूचनाहरू",
-  "myProfile": "मेरो प्रोफाइल",
-  "viewEditProfile": "प्रोफाइल हेर्नुहोस् र सम्पादन गर्नुहोस्",
-  "managePreferences": "प्राथमिकताहरू व्यवस्थापन गर्नुहोस्",
-  "helpSupport": "मद्दत र समर्थन",
-  "getHelp": "EdForge सँग मद्दत पाउनुहोस्",
   "signOut": "साइन आउट",
   "unsentOnSignOut": {
     "attendanceNamed": "{{name}} को हाजिरी पठाउन बाँकी छ। जे भए पनि साइन आउट गर्ने?",
@@ -60,8 +50,7 @@
   },
   "tabBar": {
     "label": "मुख्य",
-    "more": "थप",
-    "account": "खाता"
+    "more": "थप"
   },
   "sections": {
     "open": "{{module}} का खण्डहरू, अहिले {{section}}"
@@ -224,7 +213,6 @@
   "userMenu": {
     "label": "तपाईंको खाता, {{name}}",
     "roleAt": "{{role}} · {{school}}",
-    "allSettings": "सबै सेटिङहरू",
     "languageSaveFailed": "तपाईंको भाषा यो उपकरणमा राखियो, तर खातामा सुरक्षित गर्न सकिएन।"
   },
   "schoolSwitcher": {
@@ -292,7 +280,6 @@
       "iosAdd": "Add to Home Screen छान्नुहोस्"
     }
   },
-  "themeSystem": "यो उपकरण",
   "routeError": {
     "updating": "EdForge अद्यावधिक भयो। नयाँ संस्करण लोड हुँदैछ…",
     "newVersion": "EdForge को नयाँ संस्करण तयार छ",
@@ -303,7 +290,6 @@
     "copy": "सन्दर्भ प्रतिलिपि गर्नुहोस्",
     "copied": "प्रतिलिपि गरियो"
   },
-  "backToToday": "आजमा फर्कनुहोस्",
   "sidebarToggle": {
     "hide": "साइडबार लुकाउनुहोस्",
     "show": "साइडबार देखाउनुहोस्"

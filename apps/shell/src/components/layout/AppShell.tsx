@@ -97,12 +97,14 @@ export function AppShell({ children }: AppShellProps) {
   const isPhone = layout === 'phone'
   const touchWide = useTouchWide()
   const isSchoolTransitioning = useAppStore((s) => s.isSchoolTransitioning)
-  const onTaskScreen = useRouterState({
+  const chrome = usePhoneChrome()
+  // A task route is a task until its page says its last step is done (Admit's "admitted" view).
+  const taskRoute = useRouterState({
     select: (s) => isTaskScreen(s.location.pathname, s.location.search as Record<string, unknown>),
   })
+  const onTaskScreen = taskRoute && !chrome?.taskDone
   const typing = useTextEntryFocused()
   const keyboardOpen = useKeyboardOpen()
-  const chrome = usePhoneChrome()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const wideScreen = useMediaQuery(`(min-width: ${WIDE_DESKTOP_PX}px)`)
   const choice = useSidebarCollapseStore((s) => s.collapsed)
