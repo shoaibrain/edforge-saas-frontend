@@ -135,3 +135,16 @@ export function useCalendarMonths(
 
   return { data, ...state }
 }
+
+/** One arbitrary range's reads, merged (family Today's next seven days). */
+export function useCalendarRange(
+  source: CalendarSource,
+  schoolId: string | null,
+  range: IsoRange | null,
+  layers: readonly LayerId[],
+  words: Pick<SourceWords, 'closed'>,
+) {
+  const ranges = useMemo(() => (range ? [range] : []), [range])
+  const { views, ...state } = useRangeViews(source, schoolId, ranges, layers, words)
+  return { data: views[0] as RangeView | undefined, ...state }
+}

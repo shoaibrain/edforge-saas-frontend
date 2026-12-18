@@ -23,6 +23,7 @@ import { peopleScenarios } from '../../test-utils/mocks/people/scenarios'
 import { createPeopleHandlers } from '../../test-utils/mocks/people/handlers'
 import { financeHandlers, financeScenarios } from '../../test-utils/scenarios/finance'
 import { SHELL_CALENDAR_NOW, shellCalendarScenarios } from '../../test-utils/scenarios/shell-calendar'
+import { familyTodayScenarios } from '../../test-utils/scenarios/family-today'
 import { reviewWorld } from '../../test-utils/fixtures/finance-review'
 import { REVIEW_NOW } from '../../test-utils/fixtures/review-school'
 import { PEOPLE_IDS, PEOPLE_NOW, SCHOOL_NAME as PEOPLE_SCHOOL } from '../../test-utils/fixtures/people-school'
@@ -61,7 +62,8 @@ export function reviewScenario(name: string): RequestHandler[] | undefined {
   if (name.startsWith('academics-')) return academicsNames.includes(name) ? academicsScenario(name) : undefined
   if (name.startsWith('finance-')) return financeScenarios[name]
   if (name.startsWith('people-')) return peopleScenarios[name]
-  if (name.startsWith('shell-')) return shellCalendarScenarios[name]
+  if (name.startsWith('shell-today-parent')) return familyTodayScenarios[name]
+  if (name.startsWith('shell-calendar-')) return shellCalendarScenarios[name]
   return undefined
 }
 
@@ -80,7 +82,7 @@ export async function mockReviewSchool(page: Page, opts: ReviewSchoolOptions): P
   const own = opts.scenario ? reviewScenario(opts.scenario) : []
   if (!own && opts.strict !== false) throw new Error(`No review-school scenario named ${opts.scenario}`)
 
-  await page.clock.setFixedTime(new Date(opts.scenario?.startsWith('people-') ? PEOPLE_NOW : opts.scenario?.startsWith('shell-') ? SHELL_CALENDAR_NOW : REVIEW_NOW))
+  await page.clock.setFixedTime(new Date(opts.scenario?.startsWith('people-') ? PEOPLE_NOW : opts.scenario?.startsWith('shell-calendar-') ? SHELL_CALENDAR_NOW : REVIEW_NOW))
 
   await serveHandlers(page, [
     ...(own ?? []),
@@ -99,7 +101,7 @@ export async function mockReviewSchool(page: Page, opts: ReviewSchoolOptions): P
   const schoolId = opts.scenario?.startsWith('people-') ? PEOPLE_IDS.schoolId : E2E_TENANT.schoolId
   const mine = Object.entries(user.assignments as Record<string, string>).map(([id, role]) => [id === E2E_TENANT.schoolId ? schoolId : id, role] as const)
   // The calendar's design draws the organization with three schools: the school line under the title offers the switch.
-  const others = opts.scenario?.startsWith('shell-') ? SHELL_OTHER_SCHOOLS : []
+  const others = opts.scenario?.startsWith('shell-calendar-') ? SHELL_OTHER_SCHOOLS : []
   const assignments = [...mine, ...others.map((o) => [o.schoolId, mine[0]?.[1] ?? 'Teacher'] as const)]
   await page.route('**/api/users/me', (route) =>
     route.request().method() === 'GET'
