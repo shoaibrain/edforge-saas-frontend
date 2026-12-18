@@ -530,3 +530,6 @@ export {
   type PresenceDotProps,
   type PresenceSummaryItem,
 } from './components/PresenceDot'
+
+// Two-person request (owner's decision, 17 Dec): one proposes, another decides
+export * from './components/two-person-request'

@@ -104,6 +104,7 @@ const PaymentCallbackPage = lazyRouteComponent(() => loadNamespaces('payments').
 // Development builds only (S2-09): in production `import.meta.env.DEV` is false at build time,
 // so the page and its chunk never reach the bundle and no route is registered.
 const DesignSystemDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/design-system')) : null
+const TwoPersonRequestDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/request')) : null
 
 async function loadModuleWithRetry(name: AppModuleName, maxRetries = 1): Promise<{ default: React.ComponentType }> {
   let lastError: unknown
@@ -497,9 +498,13 @@ const schoolsRoute = createRoute({
   component: SchoolsPage,
 })
 
-const devRoutes = DesignSystemDevPage
-  ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/design-system', component: DesignSystemDevPage })]
-  : []
+const devRoutes =
+  DesignSystemDevPage && TwoPersonRequestDevPage
+    ? [
+        createRoute({ getParentRoute: () => protectedRoute, path: '/dev/design-system', component: DesignSystemDevPage }),
+        createRoute({ getParentRoute: () => protectedRoute, path: '/dev/request', component: TwoPersonRequestDevPage }),
+      ]
+    : []
 
 // ============================================================================
 // SETTINGS ROUTES

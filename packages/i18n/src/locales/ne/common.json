@@ -226,5 +226,30 @@
     "body": "यहाँ लेखेको कुरा अझै सेभ भएको छैन।",
     "discard": "हटाउनुहोस्",
     "keep": "सम्पादन जारी राख्नुहोस्"
+  },
+  "twoPerson": {
+    "label": "अनुरोध",
+    "decision": "निर्णय",
+    "waiting": "<b>{{name}}</b>को निर्णय कुर्दै।",
+    "goesTo": "<b>{{name}}</b>कहाँ जान्छ। {{first}}ले स्वीकृत नगरेसम्म केही बदलिँदैन।",
+    "turnDown": "अस्वीकार गर्नुहोस्",
+    "turnDownConfirm": "अनुरोध अस्वीकार गर्नुहोस्",
+    "goBack": "फर्कनुहोस्",
+    "reasonLabel": "किन अस्वीकार गर्ने",
+    "reasonHelp": "{{first}}ले यो देख्नुहुन्छ।",
+    "reasonNeeded": "अस्वीकार गर्न कारण लेख्नुहोस्।",
+    "withdraw": "अनुरोध फिर्ता लिनुहोस्",
+    "askedBy": "<b>{{name}}</b>ले माग गरेको · {{when}}",
+    "approvedBy": "<b>{{name}}</b>ले स्वीकृत गरेको · {{when}}",
+    "declinedBy": "<b>{{name}}</b>ले अस्वीकार गरेको · {{when}}",
+    "withdrawnBy": "<b>{{name}}</b>ले फिर्ता लिएको · {{when}}",
+    "when": "{{date}}, {{time}}",
+    "quoted": "“{{text}}”",
+    "badge": {
+      "proposed": "कुर्दै",
+      "approved": "स्वीकृत",
+      "declined": "अस्वीकृत",
+      "withdrawn": "फिर्ता लिइएको"
+    }
   }
 }
