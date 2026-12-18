@@ -13,7 +13,7 @@ import { useIsTenantAdmin } from '@edforge/abac'
 import { useStaffRights } from '../../hooks/useStaffRights'
 import { useTenantContext } from '@edforge/forms'
 import type { StaffAssignmentResponseDto } from '@aibrains/shared-types'
-import { Button, EmptyState, GroupedList, MobileCardList, MobileCardRow, MobilePageFrame, StatusBadge } from '@edforge/ui'
+import { Button, EmptyState, GroupedList, MobileCardList, MobileCardRow, MobilePageFrame, StatusWord } from '@edforge/ui'
 import { useStaffAssignments, useStaffLeaveRequests } from '../../hooks'
 import { useSchoolDays } from '../../hooks/usePeopleData'
 import { useSchools } from '../../hooks/useSchools'
@@ -156,7 +156,7 @@ function PersonLeave({ staffId }: { staffId: string }) {
           <MobileCardRow
             title={isHalfDay(d.leave.durationType) ? t('today.halfDay', { what: t(leaveTypeKey(d.leave.leaveType, archetype)) }) : t(leaveTypeKey(d.leave.leaveType, archetype))}
             meta={[range(d.leave.startDate, d.leave.endDate), t('leaveBoard.table.days', { count: d.days, n: n(d.days) })].join(' · ')}
-            trailing={<StatusBadge tone={STATE_TONE[d.state]} size="sm">{t(`leaveBoard.state.${d.state}`)}</StatusBadge>}
+            trailing={<StatusWord tone={STATE_TONE[d.state]} label={t(`leaveBoard.state.${d.state}`)} />}
             onPress={() => setOpen(d.leave.leaveId)}
           />
         )}
