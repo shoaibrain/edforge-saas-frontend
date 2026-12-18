@@ -5,7 +5,7 @@
  * Uses proper layout routes with Outlet for nested routing.
  */
 
-import { Suspense, useState, useEffect } from 'react'
+import { Suspense, useState, useEffect, type ReactNode } from 'react'
 import {
   createRootRoute,
   createRoute,
@@ -97,6 +97,8 @@ const ParentPortalLayout = lazyRouteComponent(() => import('./pages/parent-porta
 const ParentOverviewPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentOverviewPage'))
 const ParentGradesPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentGradesPage'))
 const ParentAttendancePage = lazyRouteComponent(() => import('./pages/parent-portal/ParentAttendancePage'))
+const FormsListPage = lazyRouteComponent(() => import('./pages/forms/FormsListPage'))
+const ComposeFormPage = lazyRouteComponent(() => import('./pages/forms/ComposeFormPage'))
 const ParentFormsPage = lazyRouteComponent(() => import('./pages/parent-portal/forms/ParentFormsPage'))
 const ParentFormPage = lazyRouteComponent(() => import('./pages/parent-portal/forms/ParentFormPage'))
 const ParentSchedulePage = lazyRouteComponent(() => import('./pages/parent-portal/ParentSchedulePage'))
@@ -708,6 +710,49 @@ const academicsRoute = createRoute({
   component: AcademicsRemote,
 })
 
+// Family forms (acadGuardianForms): shell pages, declared before the
+// /academics/$ splat they outrank; the server decides who may write.
+function FormsRemote({ children }: { children: ReactNode }) {
+  return (
+    <RequirePermission action="view" resource="staff" fallback={<AccessFallback area="academics" />}>
+      <Suspense fallback={<LoadingScreen />}>{children}</Suspense>
+    </RequirePermission>
+  )
+}
+
+const academicsFormsRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/forms',
+  errorComponent: RouteErrorBoundary,
+  component: () => (
+    <FormsRemote>
+      <FormsListPage />
+    </FormsRemote>
+  ),
+})
+
+const academicsFormNewRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/forms/new',
+  errorComponent: RouteErrorBoundary,
+  component: () => (
+    <FormsRemote>
+      <ComposeFormPage />
+    </FormsRemote>
+  ),
+})
+
+const academicsFormRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/forms/$formId',
+  errorComponent: RouteErrorBoundary,
+  component: () => (
+    <FormsRemote>
+      <ComposeFormPage />
+    </FormsRemote>
+  ),
+})
+
 // The school calendar (#717 CA-01): a shell page every module links to.
 const calendarRoute = createRoute({
   getParentRoute: () => protectedRoute,
@@ -945,6 +990,9 @@ const routeTree = rootRoute.addChildren([
     academicsRoomsRoute,
     academicsSetupRoute,
     academicsYearRoute,
+    academicsFormsRoute,
+    academicsFormNewRoute,
+    academicsFormRoute,
     academicsRoute,
     calendarRoute,
     financeRoute,
