@@ -33,7 +33,7 @@ export function FormSection({ title, footer, error, headingLevel = 2, className,
   return (
     <section aria-labelledby={title ? headingId : undefined} className={cn('flex flex-col', className)}>
       {title && (
-        <Heading id={headingId} className="ef-hig-section-header m-0 px-4 pb-1.5 text-xs font-semibold text-[rgb(var(--text-tertiary))]">
+        <Heading id={headingId} className="ef-hig-section-header m-0 px-4 pb-1.5 font-semibold">
           {title}
         </Heading>
       )}
