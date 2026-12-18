@@ -98,6 +98,20 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('People › Staff', () => {
+  it('says the staff list could not load, with one Try again that reads it again (FS-11)', async () => {
+    const base = apiGet.getMockImplementation()!
+    apiGet.mockImplementation(async (url: string, ...rest: unknown[]) => {
+      if (url === '/staff') throw new Error('offline')
+      return base(url, ...rest)
+    })
+    renderPage()
+    const alert = await screen.findByRole('alert')
+    expect(within(alert).getByRole('heading', { name: 'staffList.error' })).toBeTruthy()
+    const before = calls('/staff').length
+    fireEvent.click(within(alert).getByRole('button', { name: /try again|tryAgain/i }))
+    await vi.waitFor(() => expect(calls('/staff').length).toBeGreaterThan(before))
+  })
+
   it("reads the school's current year and configuration from the shell's entries, never again (S4-01)", async () => {
     renderPage((client) => {
       // What the shell context holds after boot.

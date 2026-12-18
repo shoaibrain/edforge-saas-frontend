@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from 'react'
 import { StaffAvatar } from './StaffAvatar'
-import { cn } from '@edforge/ui'
+import { StatusWord, cn, type StatusWordTone } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate, useSchoolToday } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
@@ -90,29 +90,29 @@ export function TodayChip({ today, compact = false, joined = false }: { today: T
       const label = today.kind === 'long' ? t('today.longLeave') : t(leaveTypeKey(today.leave.leaveType, archetype))
       const word = today.kind === 'leave' && today.half ? t('today.halfDay', { what: label }) : label
       const end = today.leave.endDate.slice(0, 10)
-      if (joined) return <Chip tone="neutral">{word} · {end <= now ? t('today.endsToday') : t('today.back', { date: back(end) })}</Chip>
+      if (joined) return <StatusWord tone="neutral" label={`${word} · ${end <= now ? t('today.endsToday') : t('today.back', { date: back(end) })}`} />
       return (
         <span className="flex flex-col items-start gap-0.5">
-          <Chip tone="neutral">{word}</Chip>
+          <StatusWord tone="neutral" label={word} />
           {!compact && <span className="text-xs text-[rgb(var(--text-tertiary))]">{today.leave.endDate.slice(0, 10) <= now ? t('today.endsToday') : t('today.back', { date: back(today.leave.endDate.slice(0, 10)) })}</span>}
         </span>
       )
     }
     case 'suspended':
-      return <Chip tone="danger">{t('today.suspended')}</Chip>
+      return <StatusWord tone="danger" label={t('today.suspended')} />
     case 'left':
       return (
         <span className="flex flex-col items-start gap-0.5">
-          <Chip tone="neutral">{t(`today.left.${today.status}`)}</Chip>
+          <StatusWord tone="neutral" label={t(`today.left.${today.status}`)} />
           {!compact && today.on && <span className="text-xs text-[rgb(var(--text-tertiary))]">{format(today.on, 'monthDay')}</span>}
         </span>
       )
   }
 }
 
-const LOGIN_TONE: Record<Login, Tone> = { active: 'success', invited: 'neutral', none: 'neutral', disabled: 'danger', unknown: 'neutral' }
+const LOGIN_TONE: Record<Login, StatusWordTone> = { active: 'success', invited: 'neutral', none: 'neutral', disabled: 'danger', unknown: 'neutral' }
 
 export function LoginChip({ login }: { login: Login }) {
   const { t } = useTranslation('people')
-  return <Chip tone={LOGIN_TONE[login]}>{t(`login.${login}`)}</Chip>
+  return <StatusWord tone={LOGIN_TONE[login]} label={t(`login.${login}`)} />
 }

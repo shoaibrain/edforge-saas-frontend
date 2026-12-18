@@ -37,6 +37,7 @@ import {
   MobilePageFrame,
   Pager,
   StatusBadge,
+  StatusWord,
   cn,
   decodeFilters,
   encodeFilters,
@@ -44,6 +45,7 @@ import {
   focusRing,
   useListFilters,
 } from '@edforge/ui'
+import { OfflineFresh } from '../../components/people-ui/OfflineFresh'
 import { StaffAvatar } from '../../components/people-ui/StaffAvatar'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { usePeopleRoster } from '../../hooks/usePeopleData'
@@ -90,7 +92,7 @@ export function PhoneStaff() {
   const isAdmin = useIsTenantAdmin()
   const { canAddStaff } = useStaffRights(schoolId)
   const isLead = useIsSchoolLead(schoolId)
-  const { rows: all, counts, ready, error, refetch } = usePeopleRoster(schoolId, { leave: true, classrooms: true })
+  const { rows: all, counts, ready, error, refetch, asOf } = usePeopleRoster(schoolId, { leave: true, classrooms: true })
   const remind = useSendInvitation()
   const [inviting, setInviting] = useState<PersonRow | null>(null)
   const n = (v: number) => localDigits(v, i18n.language)
@@ -194,6 +196,7 @@ export function PhoneStaff() {
       onRetry={refetch}
       errorTitle={t('staffList.error')}
     >
+      <OfflineFresh asOf={asOf} className="m-0 px-4" />
       {portrait && !bySignIn && summary && <p className="m-0 -mb-3 px-4 text-sm text-[rgb(var(--text-secondary))]">{summary}</p>}
 
       {listState === 'empty' && (filters.on || !!search.q) ? (
@@ -213,7 +216,7 @@ export function PhoneStaff() {
                   leading={<StaffAvatar decorative name={r.name} size="md" staffId={r.id} photoUrl={r.staff.photoUrl} />}
                   title={r.name}
                   meta={[t(jobKey(r.staff.role), { defaultValue: r.staff.role }), r.staff.title].filter(Boolean).join(' · ')}
-                  trailing={badge ? <StatusBadge tone={badge.tone} size="sm">{t(badge.key)}</StatusBadge> : undefined}
+                  trailing={badge ? <StatusWord tone={badge.tone} label={t(badge.key)} /> : undefined}
                   action={pill}
                   {...push({ to: '/staff/$staffId', params: { staffId: r.id }, search: {} })}
                 />

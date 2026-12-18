@@ -24,7 +24,7 @@ import { useTenantContext } from '@edforge/forms'
 import { useIsSchoolLead } from '@edforge/abac'
 import {
   Button,
-  EmptyState,
+  NoAccess,
   FilterSheet,
   GroupedList,
   ListFilterEmpty,
@@ -34,7 +34,7 @@ import {
   MobilePageFrame,
   Pager,
   PickerSheet,
-  StatusBadge,
+  StatusWord,
   decodeFilters,
   encodeFilters,
   useIsPhonePortrait,
@@ -44,6 +44,7 @@ import { StaffAvatar } from '../../components/people-ui/StaffAvatar'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { usePeopleRoster, useSchoolDays } from '../../hooks/usePeopleData'
 import { useBoardLeave } from '../../hooks/useBoardLeave'
+import { OfflineFresh } from '../../components/people-ui/OfflineFresh'
 import { buildLeaveBoard, calendarKindOf, leaveTypeKey, monthLabel, schoolMonthOf, shiftMonth, type LeaveSearch, type LeaveState } from '../../lib/people'
 import { LEAVE_LEGACY_CLEARED, leaveFilters, leaveGroups } from '../../lib/people/list-filters'
 import { LeaveDecisionSheet } from './LeaveDecisionSheet'
@@ -119,7 +120,7 @@ export function PhoneLeave() {
   if (!isLead) {
     return (
       <MobilePageFrame chrome={portrait ? 'root' : 'pushed'} title={t('leaveBoard.title')} back={back}>
-        <EmptyState size="card" title={t('leaveBoard.leadsOnly')} />
+        <NoAccess level={2} title={t('leaveBoard.noAccess')} who={t('leaveBoard.leadsOnly')} />
       </MobilePageFrame>
     )
   }
@@ -167,6 +168,7 @@ export function PhoneLeave() {
       }
     >
       {portrait && monthButton}
+      <OfflineFresh asOf={leaveQuery.asOf} className="m-0 px-4" />
       {state === 'empty' && (filters.on || !!q) ? (
         <ListFilterEmpty listName={listName} onClear={() => set({ ...LEAVE_LEGACY_CLEARED, q: undefined, filters: undefined, sel: undefined })} />
       ) : state !== 'ready' ? (
@@ -195,7 +197,7 @@ export function PhoneLeave() {
                     {r.state === 'wait' && rooms > 0 && <span className="block truncate text-[rgb(var(--state-warning-fg))]">{t('leaveBoard.phone.cover', { count: rooms, n: n(rooms) })}</span>}
                   </>
                 }
-                trailing={<StatusBadge tone={STATE_TONE[r.state]} size="sm">{t(`leaveBoard.state.${r.state}`)}</StatusBadge>}
+                trailing={<StatusWord tone={STATE_TONE[r.state]} label={t(`leaveBoard.state.${r.state}`)} />}
                 onPress={() => set({ sel: l.leaveId })}
               />
             )

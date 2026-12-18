@@ -1040,7 +1040,7 @@
       "add": "Add"
     },
     "title": "Staff",
-    "error": "Staff could not be loaded.",
+    "error": "Couldn't load the staff list",
     "retry": "Try again",
     "export": "Export",
     "add": "Add staff",
@@ -1974,7 +1974,8 @@
       "settings": "Users, access and roles are set up in Settings",
       "signIns": "{{active}} of {{of}} sign in",
       "whoIn": "Who's in today"
-    }
+    },
+    "error": "Couldn't load People"
   },
   "leaveBoard": {
     "phone": {
@@ -2020,7 +2021,7 @@
     "title": "Leave",
     "band": "Leave this month",
     "leadsOnly": "The school's leave is for its admins, principal and vice principal. Your own leave is on your profile.",
-    "error": "Leave could not be loaded.",
+    "error": "Couldn't load leave",
     "truncated": "There is more leave in this range than one view holds; narrow it to a month.",
     "loading": "Loading leave…",
     "prevMonth": "Previous month",
@@ -2188,7 +2189,8 @@
       "match": "Showing matches",
       "day": "Showing leave on {{date}}"
     },
-    "datesNote": "dates in BS, AD beneath"
+    "datesNote": "dates in BS, AD beneath",
+    "noAccess": "You can't open Leave"
   },
   "attendance": {
     "desktop": {
@@ -2284,7 +2286,8 @@
     "conflict": "Someone else saved this day after you opened it. Their register is shown now; check it and save again.",
     "search": "Search a name",
     "discardTitle": "Discard the marks for {{date}}?",
-    "discardBody": "You marked people here but haven't saved. Another day drops these marks."
+    "discardBody": "You marked people here but haven't saved. Another day drops these marks.",
+    "noAccess": "You can't open staff attendance"
   },
   "time": {
     "today": "today",

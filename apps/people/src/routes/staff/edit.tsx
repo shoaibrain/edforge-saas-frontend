@@ -6,7 +6,7 @@
 import { Link, useParams, useSearch } from '@tanstack/react-router'
 import { ArrowLeft, User } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Skeleton } from '@edforge/ui'
+import { LoadingState, Skeleton } from '@edforge/ui'
 import { useStaffDetail } from '../../hooks/useStaff'
 import type { StaffEditSearch } from '../../lib/people'
 import { StaffFormPage } from '../../components/add-staff/StaffFormPage'
@@ -19,10 +19,10 @@ export default function StaffEditPage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-6 p-6" aria-busy="true">
+      <LoadingState size="page" className="p-6">
         <Skeleton className="h-20 w-full rounded-2xl" />
-        <Skeleton className="h-96 w-full rounded-2xl" />
-      </div>
+        <Skeleton className="mt-6 h-96 w-full rounded-2xl" />
+      </LoadingState>
     )
   }
   if (!staff) {

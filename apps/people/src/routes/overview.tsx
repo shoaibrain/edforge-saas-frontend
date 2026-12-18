@@ -10,7 +10,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { Plus, UserPlus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { BandAction, Button, EmptyState, GroupedList, InlineAlert, ListRow, MobilePageFrame, PageHero, useIsPhone, useIsPhonePortrait, usePageActions } from '@edforge/ui'
+import { BandAction, Button, EmptyState, ErrorState, FreshLine, GroupedList, InlineAlert, ListRow, MobilePageFrame, PageHero, useIsPhone, useIsPhonePortrait, usePageActions } from '@edforge/ui'
 import { PeopleSetUp, StaffRoomBand, TeamsPanel, WeekLeavePanel, WhoIsInPanel } from '../components/overview/StaffRoom'
 import { usePeopleOverview, type PeopleOverview } from '../components/overview/usePeopleOverview'
 import { usePush } from './phone/push'
@@ -33,6 +33,7 @@ function OverviewBody({ data }: { data: PeopleOverview }) {
     <div data-page="people-overview-body" className="flex flex-col gap-4">
       {data.leaveMissing && <InlineAlert variant="info">{t('staffList.leaveMissing')}</InlineAlert>}
       <StaffRoomBand data={data} />
+      {data.ready && <FreshLine asOf={data.asOf} className="-mt-2 sm:pl-5" />}
       {/* A phone keeps to the figures and actions; the faces need the width. */}
       {!isPhone && <WhoIsInPanel data={data} />}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22.5rem)]">
@@ -63,7 +64,7 @@ export function Overview() {
         title={t('peopleOverview.title')}
         chrome="root"
         barActions={data.canAddStaff ? [{ label: t('staffList.add'), short: t('peopleOverview.phone.add'), icon: UserPlus, onPress: () => void navigate({ to: '/staff/new' }) }] : undefined}
-        state={data.error ? 'error' : 'ready'} onRetry={data.refetch} errorTitle={t('staffList.error')}>
+        state={data.error ? 'error' : 'ready'} onRetry={data.refetch} errorTitle={t('peopleOverview.error')}>
         <OverviewBody data={data} />
         {/* On its side a phone has no dock: the People places as rows. */}
         {!portrait && data.rows.length > 0 && (
@@ -91,12 +92,7 @@ export function Overview() {
         }
       />
       {data.error ? (
-        <InlineAlert variant="danger">
-          <span className="flex flex-wrap items-center gap-3">
-            {t('staffList.error')}
-            <button type="button" className="font-semibold underline" onClick={data.refetch}>{t('staffList.retry')}</button>
-          </span>
-        </InlineAlert>
+        <ErrorState size="page" title={t('peopleOverview.error')} onRetry={data.refetch} />
       ) : (
         <OverviewBody data={data} />
       )}

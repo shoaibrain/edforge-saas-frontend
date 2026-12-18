@@ -22,7 +22,7 @@ import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
-import { InlineAlert, ListToolbar, PageActions, PageHero, PillSelect, cn, usePageActions } from '@edforge/ui'
+import { ErrorState, InlineAlert, ListToolbar, PageActions, PageHero, PillSelect, StatusWord, cn, usePageActions } from '@edforge/ui'
 import { csvCell } from '@edforge/ui/csv'
 import { useActiveSchoolId } from '../stores/app.store'
 import { usePeopleRoster, useSchoolClosed } from '../hooks/usePeopleData'
@@ -37,11 +37,11 @@ import { staffListSpec } from '../components/staff-list/staff-spec'
 import { StaffQuickLook } from '../components/staff-list/StaffQuickLook'
 import type { QuickAction } from '../components/staff-list/quick-action'
 import { Segmented } from '../components/people-ui/choices'
-import { Chip } from '../components/people-ui/parts'
 import { SelectionDock, TileButton } from '../components/people-ui/kit'
 import { tonal } from '../components/people-ui/tones'
 import { EmploymentStatusDialog, GiveLoginDialog, resendFailed } from '../components/staff'
 import { useIsPhone } from '@edforge/ui'
+import { OfflineFresh } from '../components/people-ui/OfflineFresh'
 import { PhoneStaff } from './phone/PhoneStaff'
 
 const CHIP = 'inline-flex h-9 touch:h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
@@ -61,7 +61,7 @@ function DesktopStaff() {
   const isLead = useIsSchoolLead(schoolId)
   const { canAddStaff } = useStaffRights(schoolId)
   const { format, calendar } = useSchoolDate()
-  const { rows: all, counts, today, ready, error, refetch, truncated, leaveMissing } = usePeopleRoster(schoolId, { leave: true, classrooms: true, accounts: true })
+  const { rows: all, counts, today, ready, error, refetch, truncated, leaveMissing, asOf } = usePeopleRoster(schoolId, { leave: true, classrooms: true, accounts: true })
   const presence = usePresenceSummary()
   const closed = useSchoolClosed(schoolId, today, false)
   const [checked, setChecked] = useState<Set<string>>(new Set())
@@ -160,12 +160,7 @@ function DesktopStaff() {
     return (
       <div className="p-6">
         <PageHero variant="page" title={t('staffList.title')} />
-        <InlineAlert variant="danger">
-          <span className="flex flex-wrap items-center gap-3">
-            {t('staffList.error')}
-            <button type="button" className="font-semibold underline" onClick={refetch}>{t('staffList.retry')}</button>
-          </span>
-        </InlineAlert>
+        <ErrorState size="page" title={t('staffList.error')} onRetry={refetch} />
       </div>
     )
   }
@@ -207,6 +202,7 @@ function DesktopStaff() {
           onSeeAway={() => set({ chip: 'leave', flag: undefined, q: undefined, sel: undefined })}
         />
       )}
+      <OfflineFresh asOf={asOf} />
       {leaveMissing && !directory && <InlineAlert variant="info">{t('staffList.leaveMissing')}</InlineAlert>}
       {truncated && <InlineAlert variant="warning">{t('staffList.truncated')}</InlineAlert>}
 
@@ -295,10 +291,10 @@ function DesktopStaff() {
           </span>
           <span className="inline-flex flex-wrap items-center gap-1.5">
             <b className={cn(KEY, 'mr-1')}>{t('staffList.key.today')}</b>
-            <Chip tone="neutral" className="h-5 px-1.5">{t('chips.leave')}</Chip>
-            <Chip tone="neutral" className="h-5 px-1.5">{t('today.longLeave')}</Chip>
-            <Chip tone="danger" className="h-5 px-1.5">{t('chips.suspended')}</Chip>
-            <Chip tone="neutral" className="h-5 px-1.5">{t('chips.left')}</Chip>
+            <StatusWord tone="neutral" label={t('chips.leave')} />
+            <StatusWord tone="neutral" label={t('today.longLeave')} />
+            <StatusWord tone="danger" label={t('chips.suspended')} />
+            <StatusWord tone="neutral" label={t('chips.left')} />
           </span>
           {calendar === 'bikram_sambat' && <span className="ml-auto text-[rgb(var(--text-tertiary))]">{t('staffList.key.dates')}</span>}
         </div>

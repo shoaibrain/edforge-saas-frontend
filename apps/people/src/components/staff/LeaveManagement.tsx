@@ -25,12 +25,13 @@ import {
 } from 'lucide-react'
 import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
 import {
-  StatusBadge,
+  StatusWord,
   TanstackDataTable,
   type ColumnDef,
   type FacetedFilterConfig,
-  type StatusTone,
+  type StatusWordTone,
 } from '@edforge/ui'
+import { Chip } from '../people-ui/parts'
 import { useStaffLeaveRequests, useApproveLeave, useRejectLeave, useCancelLeave } from '../../hooks'
 import { CreateLeaveModal } from './CreateLeaveModal'
 import { formatDate } from '../../lib/utils'
@@ -39,13 +40,8 @@ import { formatDate } from '../../lib/utils'
 // CONSTANTS
 // ============================================================================
 
-/**
- * Domain status → semantic StatusBadge tone. Keeps the leave-specific
- * vocabulary in one place; visual styling is delegated to the shared
- * `<StatusBadge>` (state-token-backed), so dark mode + future token
- * shifts come for free.
- */
-function leaveStatusTone(status: string): StatusTone {
+/** A leave request's status as a status word (SK-1). */
+function leaveStatusTone(status: string): StatusWordTone {
   switch (status) {
     case 'approved':
     case 'completed':
@@ -76,24 +72,6 @@ const LEAVE_TYPE_LABELS: Record<string, string> = {
   sabbatical: 'Sabbatical',
   unpaid: 'Unpaid',
   other: 'Other',
-}
-
-/**
- * Leave type → tone. Most types are neutral; the medical/family bucket
- * is `info` so it scans distinctly without leaning on danger red for
- * benign categories.
- */
-function leaveTypeTone(type: string): StatusTone {
-  switch (type) {
-    case 'sick':
-    case 'maternity':
-    case 'paternity':
-      return 'info'
-    case 'family_medical':
-      return 'warning'
-    default:
-      return 'neutral'
-  }
 }
 
 const fadeInUp = {
@@ -245,9 +223,9 @@ export function LeaveManagement({
         cell: ({ row }) => {
           const leaveType = row.original.leaveType
           return (
-            <StatusBadge tone={leaveTypeTone(leaveType)} size="sm">
-              {t(`leave.types.${row.original.leaveType}`, { defaultValue: LEAVE_TYPE_LABELS[row.original.leaveType] ?? row.original.leaveType })}
-            </StatusBadge>
+            <Chip tone="neutral">
+              {t(`leave.types.${leaveType}`, { defaultValue: LEAVE_TYPE_LABELS[leaveType] ?? leaveType })}
+            </Chip>
           )
         },
         filterFn: (row, _id, value) => {
@@ -287,9 +265,7 @@ export function LeaveManagement({
         cell: ({ row }) => {
           const s = row.original.status
           return (
-            <StatusBadge tone={leaveStatusTone(s)} size="sm" dot>
-              {t(`leave.status.${s}`, { defaultValue: formatStatusLabel(s) })}
-            </StatusBadge>
+            <StatusWord tone={leaveStatusTone(s)} label={t(`leave.status.${s}`, { defaultValue: formatStatusLabel(s) })} />
           )
         },
         filterFn: (row, _id, value) => {

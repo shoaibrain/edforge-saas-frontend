@@ -5,9 +5,9 @@
  */
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
-import { PresenceDot, isPresenceOnline, presenceBandOf, type PresenceSummaryItem } from '@edforge/ui'
+import { PresenceDot, StatusWord, isPresenceOnline, presenceBandOf, type PresenceSummaryItem } from '@edforge/ui'
 import type { PersonRow } from '../../lib/people'
-import { Chip, LoginChip, PersonCell, ReadyDots } from '../people-ui/parts'
+import { LoginChip, PersonCell, ReadyDots } from '../people-ui/parts'
 import { daysAgo } from './quick-action'
 
 function Warning({ row }: { row: PersonRow }) {
@@ -63,7 +63,7 @@ export function StaffClassrooms({ row }: { row: PersonRow }) {
       </span>
     )
   }
-  if (row.readiness.classrooms === false) return <Chip tone="warning">{t('staffList.row.noClassroom')}</Chip>
+  if (row.readiness.classrooms === false) return <StatusWord tone="warning" label={t('staffList.row.noClassroom')} />
   return <span className="text-[rgb(var(--text-tertiary))]">—</span>
 }
 

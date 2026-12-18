@@ -19,6 +19,8 @@ export function useBoardLeave(schoolId: string | null | undefined, month: { from
     isSuccess: windowQuery.isSuccess && (inWindow || monthQuery.isSuccess),
     isError: windowQuery.isError || (!inWindow && monthQuery.isError),
     truncated: !!windowQuery.data?.truncated || (!inWindow && !!monthQuery.data?.truncated),
+    /** When the board's leave was read (the older read when the month is outside the window), for its FreshLine. */
+    asOf: (inWindow ? windowQuery.dataUpdatedAt : Math.min(windowQuery.dataUpdatedAt, monthQuery.dataUpdatedAt)) || null,
     refetch: () => {
       void windowQuery.refetch()
       if (!inWindow) void monthQuery.refetch()
