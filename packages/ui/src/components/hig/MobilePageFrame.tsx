@@ -247,9 +247,11 @@ export function MobilePageFrame({
   // On a task screen the shell's task bar carries the title and Cancel (FS-8): the frame draws neither.
   const shellTask = useSyncExternalStore(subscribePhoneChrome, getShellTaskBar, () => false)
   const frameTask = task ?? (shellTask ? { title, onCancel: back?.onPress } : undefined)
+  // A tablet in the hand publishes a task for the shell's task bar, and a pushed screen for its head's
+  // back pill and the dock's actions, as on a phone (kit `ipadHead()`, `dock()` pushed).
+  const tablet = taskBar && !isPhone
   usePublishedChrome(
-    // A tablet in the hand publishes only a task, for the shell's task bar.
-    (isPhone && (chrome !== undefined || hideTabBar !== undefined || frameTask !== undefined)) || (taskBar && frameTask !== undefined)
+    (isPhone && (chrome !== undefined || hideTabBar !== undefined || frameTask !== undefined)) || (tablet && (frameTask !== undefined || (pushed && back !== undefined)))
       ? {
           chrome,
           title,
@@ -257,6 +259,7 @@ export function MobilePageFrame({
           accessory: accessory !== undefined || undefined,
           primaryAction: pushed ? primaryAction : undefined,
           secondaryAction: pushed ? secondaryAction : undefined,
+          pageBack: tablet && pushed ? back : undefined,
           task: frameTask,
         }
       : null,
