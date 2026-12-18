@@ -83,6 +83,32 @@ export const SCENARIOS: Record<string, Scenario> = {
     }))
     await page.route(api('/finance/schools/*/student-accounts'), reads((r) => r.fulfill(json({ items: promised, hasMore: false }))))
   },
+
+  // Cheques waiting to clear (#1505): four cheques at the bank, the oldest past the usual 2 days,
+  // and one cleared yesterday. Only the cheque list is answered; every other read is the parity school's.
+  'pending-cheques-cheques:default': async (page, { today }) => {
+    const day = (n: number) => new Date(Date.parse(`${today}T05:00:00Z`) - n * 86_400_000).toISOString()
+    const kids = PARITY_ACCOUNTS.filter((a, i, all) => all.findIndex((b) => b.studentName === a.studentName) === i).slice(0, 5)
+    const cheque = (i: number, ago: number, amount: number, ref: string, clearance: 'pending' | 'cleared') => ({
+      id: `chq-${i}`, schoolId: kids[i].schoolId, studentId: kids[i].studentId, studentName: kids[i].studentName, gradeLevel: kids[i].gradeLevel,
+      amount, currency: 'NPR', gateway: 'cheque', status: 'completed', paidAt: day(ago), createdAt: day(ago),
+      receiptNumber: `R-${1170 + i}`, invoiceNumber: `INV-2083-${String(530 + i).padStart(4, '0')}`, gatewayTransactionId: ref,
+      payerName: `Guardian of ${kids[i].studentName.split(' ')[0]}`, clearance,
+      ...(clearance === 'cleared' ? { clearanceAt: day(1) } : {}),
+    })
+    const items = [
+      cheque(0, 4, 14400, 'Nabil Bank 118204', 'pending'),
+      cheque(1, 2, 9100, 'NIC Asia Bank 004417', 'pending'),
+      cheque(2, 1, 18000, 'Nabil Bank 330951', 'pending'),
+      cheque(3, 0, 6250, 'Global IME Bank 772310', 'pending'),
+      cheque(4, 3, 4100, 'Himalayan Bank 551092', 'cleared'),
+    ]
+    await page.route(api('/finance/schools/*/payments'), (route) => {
+      const url = new URL(route.request().url())
+      if (route.request().method() !== 'GET' || url.searchParams.get('gateway') !== 'cheque') return route.fallback()
+      return route.fulfill(json({ items, hasMore: false }))
+    })
+  },
 }
 
 /** Apply the named scenario; an unknown name is a map error, never a silent default. */

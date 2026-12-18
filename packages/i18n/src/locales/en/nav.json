@@ -219,7 +219,8 @@
       "rooms": "Rooms",
       "attendance": "Attendance policy"
     },
-    "classes": "Grades and classes"
+    "classes": "Grades and classes",
+    "cheques": "Cheques waiting to clear"
   },
   "userMenu": {
     "label": "Your account, {{name}}",

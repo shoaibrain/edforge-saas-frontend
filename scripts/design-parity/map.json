@@ -2363,6 +2363,45 @@
       "state": "default",
       "size": "few",
       "note": "SK-1 StatusWord fixture (dev only): the invoice, leave and student status words, compared against the invoices list's badges"
+    },
+    "pending-cheques-cheques": {
+      "status": "partial",
+      "design": "screens/pending/cheques/cheques.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "scenarios": {
+        "default": "pending-cheques-cheques:default"
+      },
+      "task": "gap 9",
+      "route": "/finance/payments/cheques",
+      "captures": {
+        "default": "pending-cheques-cheques--default"
+      },
+      "note": "Behind finCheques ('internal'): a parity run needs VITE_FINANCE_UI_FLAG_OVERRIDES={\"finCheques\":\"all\"} or the tenant in VITE_INTERNAL_TENANT_IDS, else the page shows its flag-off state. The overview state is a proposal for the locked overview and is not built."
+    },
+    "pending-cheques-cheques--default": {
+      "status": "mapped",
+      "design": "screens/pending/cheques/cheques.html",
+      "route": "/finance/payments/cheques",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "one",
+      "scenario": "pending-cheques-cheques:default",
+      "expect": "Cheques waiting to clear",
+      "note": "Four cheques at the bank (the oldest past the usual 2 days) and one cleared this week; the slip's bank and number are the counter's reference as typed."
     }
   }
 }

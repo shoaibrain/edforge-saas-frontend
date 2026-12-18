@@ -4,7 +4,7 @@
  *
  *   pnpm design:coverage             write coverage.json + coverage.md, then gate
  *   pnpm design:coverage --check     fail when the committed files are stale, then gate
- *   pnpm design:coverage --refresh   recopy the five manifests from DESIGN_REVIEW_DIR
+ *   pnpm design:coverage --refresh   recopy the six manifests from DESIGN_REVIEW_DIR
  *                                    (default /mnt/project-files/design-review) first
  *   pnpm design:coverage --captures <dir>
  *                                    also hold built states to the images a parity run
@@ -39,7 +39,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const DIR = fileURLToPath(new URL('.', import.meta.url))
-const AREAS = ['shell', 'onboarding', 'academics', 'people', 'finance']
+const AREAS = ['shell', 'onboarding', 'academics', 'people', 'finance', 'pending']
 const MANIFESTS = join(DIR, 'manifests')
 const ROUTER = process.env.DESIGN_COVERAGE_ROUTER || join(DIR, '../../apps/shell/src/router.tsx')
 /** States the capture's persona reaches with the parity school as it is: no scenario needed. */

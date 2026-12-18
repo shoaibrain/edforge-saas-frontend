@@ -29,6 +29,7 @@ const RepeatsPage = lazyRouteComponent(() => import(/* webpackChunkName: "financ
 const PaymentsPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-payments" */ './routes/billing/payments/index'))
 const RecordPaymentPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-payments" */ './routes/billing/payments/record'))
 const FinanceReceiptPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-payments" */ './routes/billing/payments/receipt'))
+const ChequesPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-payments" */ './routes/billing/payments/cheques'))
 const StudentAccountsPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-payments" */ './routes/billing/accounts/index'))
 const StudentAccountPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-payments" */ './routes/billing/accounts/$studentId'))
 const FeeStructuresPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-setup" */ './routes/configuration/fee-structures'))
@@ -147,6 +148,13 @@ const recordPaymentRoute = createRoute({
 // search param carries the originating invoice for the "Back to invoice"
 // link; `recorded` is set by Record Payment so the page opens with a
 // "Payment recorded" banner.
+// Cheques waiting to clear (#1505); the page reads finCheques itself.
+const chequesRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/payments/cheques',
+    component: ChequesPage,
+})
+
 const receiptRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/payments/$paymentId/receipt',
@@ -300,6 +308,7 @@ const routeTree = rootRoute.addChildren([
     invoiceDetailRoute,
     paymentsRoute,
     recordPaymentRoute,
+    chequesRoute,
     receiptRoute,
     accountsRoute,
     accountDetailRoute,

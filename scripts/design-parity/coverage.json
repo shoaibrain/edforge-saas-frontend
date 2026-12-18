@@ -4,12 +4,13 @@
     "manifest.onboarding.json",
     "manifest.academics.json",
     "manifest.people.json",
-    "manifest.finance.json"
+    "manifest.finance.json",
+    "manifest.pending.json"
   ],
-  "screens": 92,
+  "screens": 111,
   "built": 0,
   "partlyBuilt": 11,
-  "states": 631,
+  "states": 827,
   "builtStates": 16,
   "rows": [
     {
@@ -6068,6 +6069,1783 @@
           "expectedScenario": "finance-parent-pay:offline",
           "scenario": "finance-parent-pay:offline",
           "expectedCapture": "finance-parent-pay--offline",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "pending-today-needs-you",
+      "area": "pending",
+      "title": "Needs you: student leave and forms",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "pending-today-needs-you:default",
+          "scenario": null,
+          "expectedCapture": "pending-today-needs-you--default",
+          "capture": null
+        },
+        {
+          "state": "panel",
+          "built": false,
+          "expectedScenario": "pending-today-needs-you:panel",
+          "scenario": null,
+          "expectedCapture": "pending-today-needs-you--panel",
+          "capture": null
+        },
+        {
+          "state": "returned",
+          "built": false,
+          "expectedScenario": "pending-today-needs-you:returned",
+          "scenario": null,
+          "expectedCapture": "pending-today-needs-you--returned",
+          "capture": null
+        },
+        {
+          "state": "unavailable",
+          "built": false,
+          "expectedScenario": "pending-today-needs-you:unavailable",
+          "scenario": null,
+          "expectedCapture": "pending-today-needs-you--unavailable",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "pending-today-needs-you:empty",
+          "scenario": null,
+          "expectedCapture": "pending-today-needs-you--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "pending-today-needs-you:loading",
+          "scenario": null,
+          "expectedCapture": "pending-today-needs-you--loading",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "pending-messages-inbox",
+      "area": "pending",
+      "title": "Messages from the school",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "pending-messages-inbox:default",
+          "scenario": null,
+          "expectedCapture": "pending-messages-inbox--default",
+          "capture": null
+        },
+        {
+          "state": "opened",
+          "built": false,
+          "expectedScenario": "pending-messages-inbox:opened",
+          "scenario": null,
+          "expectedCapture": "pending-messages-inbox--opened",
+          "capture": null
+        },
+        {
+          "state": "two-children",
+          "built": false,
+          "expectedScenario": "pending-messages-inbox:two-children",
+          "scenario": null,
+          "expectedCapture": "pending-messages-inbox--two-children",
+          "capture": null
+        },
+        {
+          "state": "big",
+          "built": false,
+          "expectedScenario": "pending-messages-inbox:big",
+          "scenario": null,
+          "expectedCapture": "pending-messages-inbox--big",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "pending-messages-inbox:empty",
+          "scenario": null,
+          "expectedCapture": "pending-messages-inbox--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "pending-messages-inbox:loading",
+          "scenario": null,
+          "expectedCapture": "pending-messages-inbox--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "pending-messages-inbox:error",
+          "scenario": null,
+          "expectedCapture": "pending-messages-inbox--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "pending-messages-inbox:offline",
+          "scenario": null,
+          "expectedCapture": "pending-messages-inbox--offline",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "pending-messages-inbox:off",
+          "scenario": null,
+          "expectedCapture": "pending-messages-inbox--off",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "pending-messages-preferences",
+      "area": "pending",
+      "title": "Notification settings",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "pending-messages-preferences:default",
+          "scenario": null,
+          "expectedCapture": "pending-messages-preferences--default",
+          "capture": null
+        },
+        {
+          "state": "saved",
+          "built": false,
+          "expectedScenario": "pending-messages-preferences:saved",
+          "scenario": null,
+          "expectedCapture": "pending-messages-preferences--saved",
+          "capture": null
+        },
+        {
+          "state": "save-error",
+          "built": false,
+          "expectedScenario": "pending-messages-preferences:save-error",
+          "scenario": null,
+          "expectedCapture": "pending-messages-preferences--save-error",
+          "capture": null
+        },
+        {
+          "state": "push-off",
+          "built": false,
+          "expectedScenario": "pending-messages-preferences:push-off",
+          "scenario": null,
+          "expectedCapture": "pending-messages-preferences--push-off",
+          "capture": null
+        },
+        {
+          "state": "quiet-now",
+          "built": false,
+          "expectedScenario": "pending-messages-preferences:quiet-now",
+          "scenario": null,
+          "expectedCapture": "pending-messages-preferences--quiet-now",
+          "capture": null
+        },
+        {
+          "state": "blocked",
+          "built": false,
+          "expectedScenario": "pending-messages-preferences:blocked",
+          "scenario": null,
+          "expectedCapture": "pending-messages-preferences--blocked",
+          "capture": null
+        },
+        {
+          "state": "unavailable",
+          "built": false,
+          "expectedScenario": "pending-messages-preferences:unavailable",
+          "scenario": null,
+          "expectedCapture": "pending-messages-preferences--unavailable",
+          "capture": null
+        },
+        {
+          "state": "five-devices",
+          "built": false,
+          "expectedScenario": "pending-messages-preferences:five-devices",
+          "scenario": null,
+          "expectedCapture": "pending-messages-preferences--five-devices",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "pending-messages-preferences:empty",
+          "scenario": null,
+          "expectedCapture": "pending-messages-preferences--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "pending-messages-preferences:loading",
+          "scenario": null,
+          "expectedCapture": "pending-messages-preferences--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "pending-messages-preferences:error",
+          "scenario": null,
+          "expectedCapture": "pending-messages-preferences--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "pending-messages-preferences:offline",
+          "scenario": null,
+          "expectedCapture": "pending-messages-preferences--offline",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "pending-messages-preferences:off",
+          "scenario": null,
+          "expectedCapture": "pending-messages-preferences--off",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "pending-conversations-conversations",
+      "area": "pending",
+      "title": "Staff conversations",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "pending-conversations-conversations:default",
+          "scenario": null,
+          "expectedCapture": "pending-conversations-conversations--default",
+          "capture": null
+        },
+        {
+          "state": "thread",
+          "built": false,
+          "expectedScenario": "pending-conversations-conversations:thread",
+          "scenario": null,
+          "expectedCapture": "pending-conversations-conversations--thread",
+          "capture": null
+        },
+        {
+          "state": "new",
+          "built": false,
+          "expectedScenario": "pending-conversations-conversations:new",
+          "scenario": null,
+          "expectedCapture": "pending-conversations-conversations--new",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "pending-conversations-conversations:empty",
+          "scenario": null,
+          "expectedCapture": "pending-conversations-conversations--empty",
+          "capture": null
+        },
+        {
+          "state": "sending",
+          "built": false,
+          "expectedScenario": "pending-conversations-conversations:sending",
+          "scenario": null,
+          "expectedCapture": "pending-conversations-conversations--sending",
+          "capture": null
+        },
+        {
+          "state": "failed",
+          "built": false,
+          "expectedScenario": "pending-conversations-conversations:failed",
+          "scenario": null,
+          "expectedCapture": "pending-conversations-conversations--failed",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "pending-conversations-conversations:loading",
+          "scenario": null,
+          "expectedCapture": "pending-conversations-conversations--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "pending-conversations-conversations:error",
+          "scenario": null,
+          "expectedCapture": "pending-conversations-conversations--error",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "pending-conversations-conversations:off",
+          "scenario": null,
+          "expectedCapture": "pending-conversations-conversations--off",
+          "capture": null
+        },
+        {
+          "state": "big",
+          "built": false,
+          "expectedScenario": "pending-conversations-conversations:big",
+          "scenario": null,
+          "expectedCapture": "pending-conversations-conversations--big",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "pending-student-leave-ask",
+      "area": "pending",
+      "title": "Ask for a child's leave",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "pending-student-leave-ask:default",
+          "scenario": null,
+          "expectedCapture": "pending-student-leave-ask--default",
+          "capture": null
+        },
+        {
+          "state": "sent",
+          "built": false,
+          "expectedScenario": "pending-student-leave-ask:sent",
+          "scenario": null,
+          "expectedCapture": "pending-student-leave-ask--sent",
+          "capture": null
+        },
+        {
+          "state": "approved",
+          "built": false,
+          "expectedScenario": "pending-student-leave-ask:approved",
+          "scenario": null,
+          "expectedCapture": "pending-student-leave-ask--approved",
+          "capture": null
+        },
+        {
+          "state": "rejected",
+          "built": false,
+          "expectedScenario": "pending-student-leave-ask:rejected",
+          "scenario": null,
+          "expectedCapture": "pending-student-leave-ask--rejected",
+          "capture": null
+        },
+        {
+          "state": "cancel",
+          "built": false,
+          "expectedScenario": "pending-student-leave-ask:cancel",
+          "scenario": null,
+          "expectedCapture": "pending-student-leave-ask--cancel",
+          "capture": null
+        },
+        {
+          "state": "too-long",
+          "built": false,
+          "expectedScenario": "pending-student-leave-ask:too-long",
+          "scenario": null,
+          "expectedCapture": "pending-student-leave-ask--too-long",
+          "capture": null
+        },
+        {
+          "state": "two-children",
+          "built": false,
+          "expectedScenario": "pending-student-leave-ask:two-children",
+          "scenario": null,
+          "expectedCapture": "pending-student-leave-ask--two-children",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "pending-student-leave-ask:offline",
+          "scenario": null,
+          "expectedCapture": "pending-student-leave-ask--offline",
+          "capture": null
+        },
+        {
+          "state": "save-error",
+          "built": false,
+          "expectedScenario": "pending-student-leave-ask:save-error",
+          "scenario": null,
+          "expectedCapture": "pending-student-leave-ask--save-error",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "pending-student-leave-ask:empty",
+          "scenario": null,
+          "expectedCapture": "pending-student-leave-ask--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "pending-student-leave-ask:loading",
+          "scenario": null,
+          "expectedCapture": "pending-student-leave-ask--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "pending-student-leave-ask:error",
+          "scenario": null,
+          "expectedCapture": "pending-student-leave-ask--error",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "pending-student-leave-ask:off",
+          "scenario": null,
+          "expectedCapture": "pending-student-leave-ask--off",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "pending-student-leave-queue",
+      "area": "pending",
+      "title": "Student leave: queue and decision",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "pending-student-leave-queue:default",
+          "scenario": null,
+          "expectedCapture": "pending-student-leave-queue--default",
+          "capture": null
+        },
+        {
+          "state": "decide",
+          "built": false,
+          "expectedScenario": "pending-student-leave-queue:decide",
+          "scenario": null,
+          "expectedCapture": "pending-student-leave-queue--decide",
+          "capture": null
+        },
+        {
+          "state": "rejected",
+          "built": false,
+          "expectedScenario": "pending-student-leave-queue:rejected",
+          "scenario": null,
+          "expectedCapture": "pending-student-leave-queue--rejected",
+          "capture": null
+        },
+        {
+          "state": "approved",
+          "built": false,
+          "expectedScenario": "pending-student-leave-queue:approved",
+          "scenario": null,
+          "expectedCapture": "pending-student-leave-queue--approved",
+          "capture": null
+        },
+        {
+          "state": "stale",
+          "built": false,
+          "expectedScenario": "pending-student-leave-queue:stale",
+          "scenario": null,
+          "expectedCapture": "pending-student-leave-queue--stale",
+          "capture": null
+        },
+        {
+          "state": "denied",
+          "built": false,
+          "expectedScenario": "pending-student-leave-queue:denied",
+          "scenario": null,
+          "expectedCapture": "pending-student-leave-queue--denied",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "pending-student-leave-queue:empty",
+          "scenario": null,
+          "expectedCapture": "pending-student-leave-queue--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "pending-student-leave-queue:loading",
+          "scenario": null,
+          "expectedCapture": "pending-student-leave-queue--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "pending-student-leave-queue:error",
+          "scenario": null,
+          "expectedCapture": "pending-student-leave-queue--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "pending-student-leave-queue:offline",
+          "scenario": null,
+          "expectedCapture": "pending-student-leave-queue--offline",
+          "capture": null
+        },
+        {
+          "state": "big",
+          "built": false,
+          "expectedScenario": "pending-student-leave-queue:big",
+          "scenario": null,
+          "expectedCapture": "pending-student-leave-queue--big",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "pending-forms-compose",
+      "area": "pending",
+      "title": "Make and publish a family form",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "pending-forms-compose:default",
+          "scenario": null,
+          "expectedCapture": "pending-forms-compose--default",
+          "capture": null
+        },
+        {
+          "state": "preview",
+          "built": false,
+          "expectedScenario": "pending-forms-compose:preview",
+          "scenario": null,
+          "expectedCapture": "pending-forms-compose--preview",
+          "capture": null
+        },
+        {
+          "state": "published",
+          "built": false,
+          "expectedScenario": "pending-forms-compose:published",
+          "scenario": null,
+          "expectedCapture": "pending-forms-compose--published",
+          "capture": null
+        },
+        {
+          "state": "close",
+          "built": false,
+          "expectedScenario": "pending-forms-compose:close",
+          "scenario": null,
+          "expectedCapture": "pending-forms-compose--close",
+          "capture": null
+        },
+        {
+          "state": "limit",
+          "built": false,
+          "expectedScenario": "pending-forms-compose:limit",
+          "scenario": null,
+          "expectedCapture": "pending-forms-compose--limit",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "pending-forms-compose:empty",
+          "scenario": null,
+          "expectedCapture": "pending-forms-compose--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "pending-forms-compose:loading",
+          "scenario": null,
+          "expectedCapture": "pending-forms-compose--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "pending-forms-compose:error",
+          "scenario": null,
+          "expectedCapture": "pending-forms-compose--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "pending-forms-compose:offline",
+          "scenario": null,
+          "expectedCapture": "pending-forms-compose--offline",
+          "capture": null
+        },
+        {
+          "state": "denied",
+          "built": false,
+          "expectedScenario": "pending-forms-compose:denied",
+          "scenario": null,
+          "expectedCapture": "pending-forms-compose--denied",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "pending-forms-compose:off",
+          "scenario": null,
+          "expectedCapture": "pending-forms-compose--off",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "pending-forms-responses",
+      "area": "pending",
+      "title": "Who answered and what",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "pending-forms-responses:default",
+          "scenario": null,
+          "expectedCapture": "pending-forms-responses--default",
+          "capture": null
+        },
+        {
+          "state": "missing",
+          "built": false,
+          "expectedScenario": "pending-forms-responses:missing",
+          "scenario": null,
+          "expectedCapture": "pending-forms-responses--missing",
+          "capture": null
+        },
+        {
+          "state": "one",
+          "built": false,
+          "expectedScenario": "pending-forms-responses:one",
+          "scenario": null,
+          "expectedCapture": "pending-forms-responses--one",
+          "capture": null
+        },
+        {
+          "state": "closed",
+          "built": false,
+          "expectedScenario": "pending-forms-responses:closed",
+          "scenario": null,
+          "expectedCapture": "pending-forms-responses--closed",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "pending-forms-responses:empty",
+          "scenario": null,
+          "expectedCapture": "pending-forms-responses--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "pending-forms-responses:loading",
+          "scenario": null,
+          "expectedCapture": "pending-forms-responses--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "pending-forms-responses:error",
+          "scenario": null,
+          "expectedCapture": "pending-forms-responses--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "pending-forms-responses:offline",
+          "scenario": null,
+          "expectedCapture": "pending-forms-responses--offline",
+          "capture": null
+        },
+        {
+          "state": "big",
+          "built": false,
+          "expectedScenario": "pending-forms-responses:big",
+          "scenario": null,
+          "expectedCapture": "pending-forms-responses--big",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "pending-forms-responses:off",
+          "scenario": null,
+          "expectedCapture": "pending-forms-responses--off",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "pending-forms-answer",
+      "area": "pending",
+      "title": "A family answers a form",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "pending-forms-answer:default",
+          "scenario": null,
+          "expectedCapture": "pending-forms-answer--default",
+          "capture": null
+        },
+        {
+          "state": "done",
+          "built": false,
+          "expectedScenario": "pending-forms-answer:done",
+          "scenario": null,
+          "expectedCapture": "pending-forms-answer--done",
+          "capture": null
+        },
+        {
+          "state": "edit",
+          "built": false,
+          "expectedScenario": "pending-forms-answer:edit",
+          "scenario": null,
+          "expectedCapture": "pending-forms-answer--edit",
+          "capture": null
+        },
+        {
+          "state": "closed",
+          "built": false,
+          "expectedScenario": "pending-forms-answer:closed",
+          "scenario": null,
+          "expectedCapture": "pending-forms-answer--closed",
+          "capture": null
+        },
+        {
+          "state": "two-children",
+          "built": false,
+          "expectedScenario": "pending-forms-answer:two-children",
+          "scenario": null,
+          "expectedCapture": "pending-forms-answer--two-children",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "pending-forms-answer:offline",
+          "scenario": null,
+          "expectedCapture": "pending-forms-answer--offline",
+          "capture": null
+        },
+        {
+          "state": "save-error",
+          "built": false,
+          "expectedScenario": "pending-forms-answer:save-error",
+          "scenario": null,
+          "expectedCapture": "pending-forms-answer--save-error",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "pending-forms-answer:empty",
+          "scenario": null,
+          "expectedCapture": "pending-forms-answer--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "pending-forms-answer:loading",
+          "scenario": null,
+          "expectedCapture": "pending-forms-answer--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "pending-forms-answer:error",
+          "scenario": null,
+          "expectedCapture": "pending-forms-answer--error",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "pending-forms-answer:off",
+          "scenario": null,
+          "expectedCapture": "pending-forms-answer--off",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "pending-meetings-meeting-day",
+      "area": "pending",
+      "title": "Set up a meeting day",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "pending-meetings-meeting-day:default",
+          "scenario": null,
+          "expectedCapture": "pending-meetings-meeting-day--default",
+          "capture": null
+        },
+        {
+          "state": "draft",
+          "built": false,
+          "expectedScenario": "pending-meetings-meeting-day:draft",
+          "scenario": null,
+          "expectedCapture": "pending-meetings-meeting-day--draft",
+          "capture": null
+        },
+        {
+          "state": "slots",
+          "built": false,
+          "expectedScenario": "pending-meetings-meeting-day:slots",
+          "scenario": null,
+          "expectedCapture": "pending-meetings-meeting-day--slots",
+          "capture": null
+        },
+        {
+          "state": "closed",
+          "built": false,
+          "expectedScenario": "pending-meetings-meeting-day:closed",
+          "scenario": null,
+          "expectedCapture": "pending-meetings-meeting-day--closed",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "pending-meetings-meeting-day:empty",
+          "scenario": null,
+          "expectedCapture": "pending-meetings-meeting-day--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "pending-meetings-meeting-day:loading",
+          "scenario": null,
+          "expectedCapture": "pending-meetings-meeting-day--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "pending-meetings-meeting-day:error",
+          "scenario": null,
+          "expectedCapture": "pending-meetings-meeting-day--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "pending-meetings-meeting-day:offline",
+          "scenario": null,
+          "expectedCapture": "pending-meetings-meeting-day--offline",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "pending-meetings-meeting-day:off",
+          "scenario": null,
+          "expectedCapture": "pending-meetings-meeting-day--off",
+          "capture": null
+        },
+        {
+          "state": "denied",
+          "built": false,
+          "expectedScenario": "pending-meetings-meeting-day:denied",
+          "scenario": null,
+          "expectedCapture": "pending-meetings-meeting-day--denied",
+          "capture": null
+        },
+        {
+          "state": "big",
+          "built": false,
+          "expectedScenario": "pending-meetings-meeting-day:big",
+          "scenario": null,
+          "expectedCapture": "pending-meetings-meeting-day--big",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "pending-meetings-meeting-outcomes",
+      "area": "pending",
+      "title": "Record meeting outcomes",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "pending-meetings-meeting-outcomes:default",
+          "scenario": null,
+          "expectedCapture": "pending-meetings-meeting-outcomes--default",
+          "capture": null
+        },
+        {
+          "state": "writing",
+          "built": false,
+          "expectedScenario": "pending-meetings-meeting-outcomes:writing",
+          "scenario": null,
+          "expectedCapture": "pending-meetings-meeting-outcomes--writing",
+          "capture": null
+        },
+        {
+          "state": "done",
+          "built": false,
+          "expectedScenario": "pending-meetings-meeting-outcomes:done",
+          "scenario": null,
+          "expectedCapture": "pending-meetings-meeting-outcomes--done",
+          "capture": null
+        },
+        {
+          "state": "stale",
+          "built": false,
+          "expectedScenario": "pending-meetings-meeting-outcomes:stale",
+          "scenario": null,
+          "expectedCapture": "pending-meetings-meeting-outcomes--stale",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "pending-meetings-meeting-outcomes:offline",
+          "scenario": null,
+          "expectedCapture": "pending-meetings-meeting-outcomes--offline",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "pending-meetings-meeting-outcomes:empty",
+          "scenario": null,
+          "expectedCapture": "pending-meetings-meeting-outcomes--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "pending-meetings-meeting-outcomes:loading",
+          "scenario": null,
+          "expectedCapture": "pending-meetings-meeting-outcomes--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "pending-meetings-meeting-outcomes:error",
+          "scenario": null,
+          "expectedCapture": "pending-meetings-meeting-outcomes--error",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "pending-meetings-meeting-outcomes:off",
+          "scenario": null,
+          "expectedCapture": "pending-meetings-meeting-outcomes--off",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "pending-documents-documents",
+      "area": "pending",
+      "title": "A student's papers",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "pending-documents-documents:default",
+          "scenario": null,
+          "expectedCapture": "pending-documents-documents--default",
+          "capture": null
+        },
+        {
+          "state": "scanning",
+          "built": false,
+          "expectedScenario": "pending-documents-documents:scanning",
+          "scenario": null,
+          "expectedCapture": "pending-documents-documents--scanning",
+          "capture": null
+        },
+        {
+          "state": "quarantined",
+          "built": false,
+          "expectedScenario": "pending-documents-documents:quarantined",
+          "scenario": null,
+          "expectedCapture": "pending-documents-documents--quarantined",
+          "capture": null
+        },
+        {
+          "state": "replace",
+          "built": false,
+          "expectedScenario": "pending-documents-documents:replace",
+          "scenario": null,
+          "expectedCapture": "pending-documents-documents--replace",
+          "capture": null
+        },
+        {
+          "state": "hold",
+          "built": false,
+          "expectedScenario": "pending-documents-documents:hold",
+          "scenario": null,
+          "expectedCapture": "pending-documents-documents--hold",
+          "capture": null
+        },
+        {
+          "state": "held",
+          "built": false,
+          "expectedScenario": "pending-documents-documents:held",
+          "scenario": null,
+          "expectedCapture": "pending-documents-documents--held",
+          "capture": null
+        },
+        {
+          "state": "restore",
+          "built": false,
+          "expectedScenario": "pending-documents-documents:restore",
+          "scenario": null,
+          "expectedCapture": "pending-documents-documents--restore",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "pending-documents-documents:empty",
+          "scenario": null,
+          "expectedCapture": "pending-documents-documents--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "pending-documents-documents:loading",
+          "scenario": null,
+          "expectedCapture": "pending-documents-documents--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "pending-documents-documents:error",
+          "scenario": null,
+          "expectedCapture": "pending-documents-documents--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "pending-documents-documents:offline",
+          "scenario": null,
+          "expectedCapture": "pending-documents-documents--offline",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "pending-documents-documents:off",
+          "scenario": null,
+          "expectedCapture": "pending-documents-documents--off",
+          "capture": null
+        },
+        {
+          "state": "parent",
+          "built": false,
+          "expectedScenario": "pending-documents-documents:parent",
+          "scenario": null,
+          "expectedCapture": "pending-documents-documents--parent",
+          "capture": null
+        },
+        {
+          "state": "denied",
+          "built": false,
+          "expectedScenario": "pending-documents-documents:denied",
+          "scenario": null,
+          "expectedCapture": "pending-documents-documents--denied",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "pending-leaving-leave-school",
+      "area": "pending",
+      "title": "A student leaves: last day and transfer certificate",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "pending-leaving-leave-school:default",
+          "scenario": null,
+          "expectedCapture": "pending-leaving-leave-school--default",
+          "capture": null
+        },
+        {
+          "state": "dues",
+          "built": false,
+          "expectedScenario": "pending-leaving-leave-school:dues",
+          "scenario": null,
+          "expectedCapture": "pending-leaving-leave-school--dues",
+          "capture": null
+        },
+        {
+          "state": "short-reason",
+          "built": false,
+          "expectedScenario": "pending-leaving-leave-school:short-reason",
+          "scenario": null,
+          "expectedCapture": "pending-leaving-leave-school--short-reason",
+          "capture": null
+        },
+        {
+          "state": "done",
+          "built": false,
+          "expectedScenario": "pending-leaving-leave-school:done",
+          "scenario": null,
+          "expectedCapture": "pending-leaving-leave-school--done",
+          "capture": null
+        },
+        {
+          "state": "save-error",
+          "built": false,
+          "expectedScenario": "pending-leaving-leave-school:save-error",
+          "scenario": null,
+          "expectedCapture": "pending-leaving-leave-school--save-error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "pending-leaving-leave-school:offline",
+          "scenario": null,
+          "expectedCapture": "pending-leaving-leave-school--offline",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "pending-leaving-leave-school:loading",
+          "scenario": null,
+          "expectedCapture": "pending-leaving-leave-school--loading",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "pending-leaving-leave-school:off",
+          "scenario": null,
+          "expectedCapture": "pending-leaving-leave-school--off",
+          "capture": null
+        },
+        {
+          "state": "denied",
+          "built": false,
+          "expectedScenario": "pending-leaving-leave-school:denied",
+          "scenario": null,
+          "expectedCapture": "pending-leaving-leave-school--denied",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "pending-devices-devices",
+      "area": "pending",
+      "title": "Attendance devices (Settings)",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "pending-devices-devices:default",
+          "scenario": null,
+          "expectedCapture": "pending-devices-devices--default",
+          "capture": null
+        },
+        {
+          "state": "new",
+          "built": false,
+          "expectedScenario": "pending-devices-devices:new",
+          "scenario": null,
+          "expectedCapture": "pending-devices-devices--new",
+          "capture": null
+        },
+        {
+          "state": "key",
+          "built": false,
+          "expectedScenario": "pending-devices-devices:key",
+          "scenario": null,
+          "expectedCapture": "pending-devices-devices--key",
+          "capture": null
+        },
+        {
+          "state": "copied",
+          "built": false,
+          "expectedScenario": "pending-devices-devices:copied",
+          "scenario": null,
+          "expectedCapture": "pending-devices-devices--copied",
+          "capture": null
+        },
+        {
+          "state": "revoke",
+          "built": false,
+          "expectedScenario": "pending-devices-devices:revoke",
+          "scenario": null,
+          "expectedCapture": "pending-devices-devices--revoke",
+          "capture": null
+        },
+        {
+          "state": "offline-device",
+          "built": false,
+          "expectedScenario": "pending-devices-devices:offline-device",
+          "scenario": null,
+          "expectedCapture": "pending-devices-devices--offline-device",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "pending-devices-devices:empty",
+          "scenario": null,
+          "expectedCapture": "pending-devices-devices--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "pending-devices-devices:loading",
+          "scenario": null,
+          "expectedCapture": "pending-devices-devices--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "pending-devices-devices:error",
+          "scenario": null,
+          "expectedCapture": "pending-devices-devices--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "pending-devices-devices:offline",
+          "scenario": null,
+          "expectedCapture": "pending-devices-devices--offline",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "pending-devices-devices:off",
+          "scenario": null,
+          "expectedCapture": "pending-devices-devices--off",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "pending-devices-punches",
+      "area": "pending",
+      "title": "Gate times (first in, last out)",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "pending-devices-punches:default",
+          "scenario": null,
+          "expectedCapture": "pending-devices-punches--default",
+          "capture": null
+        },
+        {
+          "state": "students",
+          "built": false,
+          "expectedScenario": "pending-devices-punches:students",
+          "scenario": null,
+          "expectedCapture": "pending-devices-punches--students",
+          "capture": null
+        },
+        {
+          "state": "big",
+          "built": false,
+          "expectedScenario": "pending-devices-punches:big",
+          "scenario": null,
+          "expectedCapture": "pending-devices-punches--big",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "pending-devices-punches:empty",
+          "scenario": null,
+          "expectedCapture": "pending-devices-punches--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "pending-devices-punches:loading",
+          "scenario": null,
+          "expectedCapture": "pending-devices-punches--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "pending-devices-punches:error",
+          "scenario": null,
+          "expectedCapture": "pending-devices-punches--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "pending-devices-punches:offline",
+          "scenario": null,
+          "expectedCapture": "pending-devices-punches--offline",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "pending-devices-punches:off",
+          "scenario": null,
+          "expectedCapture": "pending-devices-punches--off",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "pending-cheques-cheques",
+      "area": "pending",
+      "title": "Cheques waiting to clear",
+      "task": "gap 9",
+      "route": "/finance/payments/cheques",
+      "mapStatus": "partial",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "pending-cheques-cheques:default",
+          "scenario": "pending-cheques-cheques:default",
+          "expectedCapture": "pending-cheques-cheques--default",
+          "capture": "pending-cheques-cheques--default"
+        },
+        {
+          "state": "clear",
+          "built": false,
+          "expectedScenario": "pending-cheques-cheques:clear",
+          "scenario": null,
+          "expectedCapture": "pending-cheques-cheques--clear",
+          "capture": null
+        },
+        {
+          "state": "bounce",
+          "built": false,
+          "expectedScenario": "pending-cheques-cheques:bounce",
+          "scenario": null,
+          "expectedCapture": "pending-cheques-cheques--bounce",
+          "capture": null
+        },
+        {
+          "state": "bounced",
+          "built": false,
+          "expectedScenario": "pending-cheques-cheques:bounced",
+          "scenario": null,
+          "expectedCapture": "pending-cheques-cheques--bounced",
+          "capture": null
+        },
+        {
+          "state": "overview",
+          "built": false,
+          "expectedScenario": "pending-cheques-cheques:overview",
+          "scenario": null,
+          "expectedCapture": "pending-cheques-cheques--overview",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "pending-cheques-cheques:empty",
+          "scenario": null,
+          "expectedCapture": "pending-cheques-cheques--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "pending-cheques-cheques:loading",
+          "scenario": null,
+          "expectedCapture": "pending-cheques-cheques--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "pending-cheques-cheques:error",
+          "scenario": null,
+          "expectedCapture": "pending-cheques-cheques--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "pending-cheques-cheques:offline",
+          "scenario": null,
+          "expectedCapture": "pending-cheques-cheques--offline",
+          "capture": null
+        },
+        {
+          "state": "big",
+          "built": false,
+          "expectedScenario": "pending-cheques-cheques:big",
+          "scenario": null,
+          "expectedCapture": "pending-cheques-cheques--big",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "pending-settings-student-photos",
+      "area": "pending",
+      "title": "Student photos (Settings)",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "pending-settings-student-photos:default",
+          "scenario": null,
+          "expectedCapture": "pending-settings-student-photos--default",
+          "capture": null
+        },
+        {
+          "state": "on",
+          "built": false,
+          "expectedScenario": "pending-settings-student-photos:on",
+          "scenario": null,
+          "expectedCapture": "pending-settings-student-photos--on",
+          "capture": null
+        },
+        {
+          "state": "saved",
+          "built": false,
+          "expectedScenario": "pending-settings-student-photos:saved",
+          "scenario": null,
+          "expectedCapture": "pending-settings-student-photos--saved",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "pending-settings-student-photos:error",
+          "scenario": null,
+          "expectedCapture": "pending-settings-student-photos--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "pending-settings-student-photos:offline",
+          "scenario": null,
+          "expectedCapture": "pending-settings-student-photos--offline",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "pending-settings-student-photos:loading",
+          "scenario": null,
+          "expectedCapture": "pending-settings-student-photos--loading",
+          "capture": null
+        },
+        {
+          "state": "student-off",
+          "built": false,
+          "expectedScenario": "pending-settings-student-photos:student-off",
+          "scenario": null,
+          "expectedCapture": "pending-settings-student-photos--student-off",
+          "capture": null
+        },
+        {
+          "state": "student-on",
+          "built": false,
+          "expectedScenario": "pending-settings-student-photos:student-on",
+          "scenario": null,
+          "expectedCapture": "pending-settings-student-photos--student-on",
+          "capture": null
+        },
+        {
+          "state": "student-photo",
+          "built": false,
+          "expectedScenario": "pending-settings-student-photos:student-photo",
+          "scenario": null,
+          "expectedCapture": "pending-settings-student-photos--student-photo",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "pending-transport-boarding",
+      "area": "pending",
+      "title": "Boarding by card and by face",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "pending-transport-boarding:default",
+          "scenario": null,
+          "expectedCapture": "pending-transport-boarding--default",
+          "capture": null
+        },
+        {
+          "state": "scanning",
+          "built": false,
+          "expectedScenario": "pending-transport-boarding:scanning",
+          "scenario": null,
+          "expectedCapture": "pending-transport-boarding--scanning",
+          "capture": null
+        },
+        {
+          "state": "wrong-bus",
+          "built": false,
+          "expectedScenario": "pending-transport-boarding:wrong-bus",
+          "scenario": null,
+          "expectedCapture": "pending-transport-boarding--wrong-bus",
+          "capture": null
+        },
+        {
+          "state": "unknown-card",
+          "built": false,
+          "expectedScenario": "pending-transport-boarding:unknown-card",
+          "scenario": null,
+          "expectedCapture": "pending-transport-boarding--unknown-card",
+          "capture": null
+        },
+        {
+          "state": "dropped",
+          "built": false,
+          "expectedScenario": "pending-transport-boarding:dropped",
+          "scenario": null,
+          "expectedCapture": "pending-transport-boarding--dropped",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "pending-transport-boarding:offline",
+          "scenario": null,
+          "expectedCapture": "pending-transport-boarding--offline",
+          "capture": null
+        },
+        {
+          "state": "all-on",
+          "built": false,
+          "expectedScenario": "pending-transport-boarding:all-on",
+          "scenario": null,
+          "expectedCapture": "pending-transport-boarding--all-on",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "pending-transport-boarding:loading",
+          "scenario": null,
+          "expectedCapture": "pending-transport-boarding--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "pending-transport-boarding:error",
+          "scenario": null,
+          "expectedCapture": "pending-transport-boarding--error",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "pending-transport-lock-screen",
+      "area": "pending",
+      "title": "Bus alerts on the lock screen",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "pending-transport-lock-screen:default",
+          "scenario": null,
+          "expectedCapture": "pending-transport-lock-screen--default",
+          "capture": null
+        },
+        {
+          "state": "boarded",
+          "built": false,
+          "expectedScenario": "pending-transport-lock-screen:boarded",
+          "scenario": null,
+          "expectedCapture": "pending-transport-lock-screen--boarded",
+          "capture": null
+        },
+        {
+          "state": "dropped",
+          "built": false,
+          "expectedScenario": "pending-transport-lock-screen:dropped",
+          "scenario": null,
+          "expectedCapture": "pending-transport-lock-screen--dropped",
+          "capture": null
+        },
+        {
+          "state": "late",
+          "built": false,
+          "expectedScenario": "pending-transport-lock-screen:late",
+          "scenario": null,
+          "expectedCapture": "pending-transport-lock-screen--late",
+          "capture": null
+        },
+        {
+          "state": "quiet-hours",
+          "built": false,
+          "expectedScenario": "pending-transport-lock-screen:quiet-hours",
+          "scenario": null,
+          "expectedCapture": "pending-transport-lock-screen--quiet-hours",
+          "capture": null
+        },
+        {
+          "state": "two-children",
+          "built": false,
+          "expectedScenario": "pending-transport-lock-screen:two-children",
+          "scenario": null,
+          "expectedCapture": "pending-transport-lock-screen--two-children",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "pending-transport-lock-screen:empty",
+          "scenario": null,
+          "expectedCapture": "pending-transport-lock-screen--empty",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "pending-transport-lock-screen:off",
+          "scenario": null,
+          "expectedCapture": "pending-transport-lock-screen--off",
+          "capture": null
+        },
+        {
+          "state": "opened",
+          "built": false,
+          "expectedScenario": "pending-transport-lock-screen:opened",
+          "scenario": null,
+          "expectedCapture": "pending-transport-lock-screen--opened",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "pending-transport-lock-screen:loading",
+          "scenario": null,
+          "expectedCapture": "pending-transport-lock-screen--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "pending-transport-lock-screen:error",
+          "scenario": null,
+          "expectedCapture": "pending-transport-lock-screen--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "pending-transport-lock-screen:offline",
+          "scenario": null,
+          "expectedCapture": "pending-transport-lock-screen--offline",
           "capture": null
         }
       ]

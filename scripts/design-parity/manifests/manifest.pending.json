@@ -1,0 +1,1723 @@
+[
+  {
+    "id": "pending-today-needs-you",
+    "area": "pending",
+    "flow": "Today",
+    "title": "Needs you: student leave and forms",
+    "path": "screens/pending/today/needs-you.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "principal",
+      "teacher"
+    ],
+    "states": [
+      "default",
+      "panel",
+      "returned",
+      "unavailable",
+      "empty",
+      "loading"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-2",
+      "P-4",
+      "P-9",
+      "W-2",
+      "W-5",
+      "W-7",
+      "W-12",
+      "C-1",
+      "C-5",
+      "D-08",
+      "D-19",
+      "TD-1",
+      "TD-3",
+      "TD-4",
+      "TD-6",
+      "T-1",
+      "T-6",
+      "A-1",
+      "FR-1",
+      "L-6",
+      "ED-6"
+    ],
+    "notes": "One idea: the two missing kinds of the approvals inbox take their place on the real Today, on the hour they are due, and a kind the inbox could not read says so instead of counting zero. This is the locked Today (shell, not edited), rebuilt inside the screen under a .tnx scope so the shell's markup and CSS stay untouched; only the new rows are new. Crafted moment: at home time, under the staff leave the principal already decides, the two student leave requests sit as people, each with their face, class, reason, dates and what the absence collides with ('Misses the first exam day, Friday'), and they are decided in place: 'Approve 2 days' names the result, 'Decline' opens a note the family will read, because a decline without a reason is not allowed (the API takes note; we require it). A guardian form hangs on the hour it closes: 'Grade 3 picnic form closes at 2:00 PM · 56 of 61 families answered' with 'See the 5 families', which opens the form's responses filtered to missing. Existing kinds keep their places: staff leave at home time, results to publish and the refund in Not on the clock (area colours, because Today is where modules meet, D-08). Unavailable: when the inbox lists a kind as unavailable (here finance, read separately), its row stays in Needs you as a grey row, 'Couldn't check refunds just now', with Try again, never a zero and never gone. Principal decides any child's leave; the class teacher decides their own class's, so the teacher's Today puts Rohan's request inside 'Your class, 8 A' on his row and the principal's row says 'Prakash Rai, the class teacher, can decide them too' so two people don't both act. Approving leave does not change attendance (the backend writes a register hint only), and the rows say so. Families are told in the app (no SMS). Panel = the student leave side panel with Sujan's decline note open; Returned = toast with Undo and the home-time line saying both were decided. Teacher states mirror the principal's on the class card.",
+    "readiness": "needs-backend",
+    "issue": "https://github.com/shoaibrain/edforge/issues/2200",
+    "gap": 11,
+    "api": [
+      "GET /academics/approvals/inbox?schoolId= -> {total, counts, items[{kind: staff_leave|results_publish|student_leave|guardian_form|finance, id, title, since, approve{method,path,body}, reject?}], unavailable[kinds]}",
+      "PATCH /academics/schools/{schoolId}/student-leave/{id} {action: approve|reject, note, version} (note required by the screen for reject)",
+      "GET /academics/schools/{schoolId}/guardian-forms/{formId}/responses?state=missing",
+      "GET /finance/schools/{schoolId}/approvals -> refund items with canApprove, approve/decline paths (finApprovalsRead)",
+      "GET /tenants/my/settings?include=switches -> featureSwitches.acadApprovalsInbox, acadStudentLeave, acadGuardianForms, finApprovalsRead"
+    ],
+    "flags": [
+      "acadApprovalsInbox",
+      "acadStudentLeave",
+      "acadGuardianForms",
+      "finApprovalsRead"
+    ],
+    "edfi": {
+      "reads": [
+        "Student",
+        "StudentSchoolAssociation",
+        "StudentSectionAssociation",
+        "Contact",
+        "StudentContactAssociation",
+        "Staff",
+        "StaffLeave",
+        "Section",
+        "BellSchedule",
+        "ClassPeriod",
+        "Assessment (exam days)",
+        "ext:StudentLeaveRequest",
+        "ext:GuardianForm",
+        "ext:GuardianFormResponse",
+        "ext:Refund",
+        "ext:ResultsPublication"
+      ],
+      "writes": [
+        "ext:StudentLeaveRequest.decision (approved | rejected, note, decidedBy, version)"
+      ],
+      "descriptors": [
+        "ext:StudentLeaveCategoryDescriptor (sick, family, travel, other)",
+        "ext:ApprovalKindDescriptor (staff_leave, results_publish, student_leave, guardian_form, finance)"
+      ],
+      "note": "Approved student leave is not a StudentSchoolAttendanceEvent; the register shows the leave beside the mark. Ed-Fi has no leave request for students, so it stays an extension."
+    }
+  },
+  {
+    "id": "pending-messages-inbox",
+    "area": "pending",
+    "flow": "Messages from the school",
+    "title": "Messages from the school",
+    "path": "screens/pending/messages/inbox.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "parent",
+      "student",
+      "staff",
+      "teacher"
+    ],
+    "states": [
+      "default",
+      "opened",
+      "two-children",
+      "big",
+      "empty",
+      "loading",
+      "error",
+      "offline",
+      "off"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-1",
+      "P-2",
+      "P-4",
+      "P-7",
+      "P-8",
+      "P-9",
+      "W-2",
+      "W-5",
+      "W-7",
+      "W-9",
+      "W-12",
+      "C-1",
+      "C-3",
+      "C-4",
+      "C-5",
+      "A-1",
+      "FR-1",
+      "FR-2",
+      "N-13",
+      "T-1",
+      "T-3",
+      "T-6",
+      "D-19",
+      "ED-6"
+    ],
+    "notes": "One idea: the school tells you your child's day, one note at a time, in the order it happened. The inbox is a day-by-day timeline under Bikram Sambat day heads (Today, Yesterday, Monday 29 Mangsir); each note sits on its time, and its dot is the child's face, so a parent of two reads whose note it is without a chip on any row (school-wide notes such as a closed day keep a plain dot). Unread is quiet: the time and the title go semibold and the place carries the count (C-4); opening a note marks it read (POST /messages/system/read) and 'Mark as read' clears the rest. Crafted moment: opening a note unfolds the real thing it points to, from its in-app link: a bus note grows this morning's stop line with the moment marked ('Aarav got on here, 7:12 AM'), an attendance note shows the week as day marks with today's late in its status colour and the word, a fee note the bill with its amount and how late it is, a closed day its date. On phone it opens in place inside the timeline; on iPad and desktop beside the list (N-13). The one filled button is the note's link, named for where it goes ('See Aarav's bus'). Titles are written name-free because the same title is what a lock screen shows (push carries titles only); the name lives in the body, inside the app. Notes are one-way: there is no reply box and no 'Message the teacher' (family threads are not live). Personas: parent (Sarita Sharma: Aarav, Grade 7 A, Bus 2; Anvi, Grade 3 A, Bus 1), student (Kabita Magar: her own attendance, exams, hostel notices), office staff (Nabin Lama) and teacher (Sita Adhikari: attendance not taken, marks closing), the last two as 'From the school' pushed from Messages or Today. two-children shows the face filter at the top set to Anvi. big shows weeks of notes with the cursor's 'Show notes before …'. Older bus notes carry no stop line, because the bus view only knows today's trip. Deliberate exceptions: no filled button on the phone list until a note is opened (an inbox has no single primary job).",
+    "readiness": "needs-backend",
+    "issue": "https://github.com/shoaibrain/edforge/issues/2200",
+    "gap": 1,
+    "api": [
+      "GET /messages/system/inbox?schoolId&cursor",
+      "POST /messages/system/read",
+      "GET /academics/transport/students/{studentId}/bus (from a transport note's link)"
+    ],
+    "flags": [
+      "acadSystemMessages"
+    ],
+    "edfi": {
+      "reads": [
+        "Student",
+        "StudentSchoolAssociation",
+        "StudentSchoolAttendanceEvent",
+        "Contact (StudentContactAssociation)",
+        "Staff",
+        "Section",
+        "CalendarDate"
+      ],
+      "writes": [
+        "ext:SystemMessageRead"
+      ],
+      "descriptors": [
+        "AttendanceEventCategoryDescriptor",
+        "ext:SystemMessageCategoryDescriptor (attendance, transport, reminder, notice, billing, general)"
+      ],
+      "note": "A system message is an EdForge extension (ext:SystemMessage) addressed to a person in the role they act in (Contact for guardians, Student, Staff). Its link points into core records: the attendance event, the student's transport assignment (ext:TransportRoute), the family invoice (ext:Invoice) or a CalendarDate. Reading sets readAt on the delivery."
+    }
+  },
+  {
+    "id": "pending-messages-preferences",
+    "area": "pending",
+    "flow": "Messages from the school",
+    "title": "Notification settings",
+    "path": "screens/pending/messages/preferences.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "parent",
+      "student",
+      "staff",
+      "teacher",
+      "principal"
+    ],
+    "states": [
+      "default",
+      "saved",
+      "save-error",
+      "push-off",
+      "quiet-now",
+      "blocked",
+      "unavailable",
+      "five-devices",
+      "empty",
+      "loading",
+      "error",
+      "offline",
+      "off"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-1",
+      "P-2",
+      "P-4",
+      "P-8",
+      "P-9",
+      "W-2",
+      "W-3",
+      "W-4",
+      "W-7",
+      "W-12",
+      "C-1",
+      "C-6",
+      "C-7",
+      "FR-1",
+      "FR-2",
+      "T-1",
+      "T-6",
+      "D-19",
+      "ED-6"
+    ],
+    "notes": "One idea: choose what may reach this phone, and see exactly what its lock screen will show. Crafted moment: beside the switches (above them on a phone) sits this phone's lock screen, drawn from the person's own recent notes, and it changes as they change things: switch Fees off and the fee card leaves the stack with one line saying those notes stay in Messages; inside quiet hours the stack gives way to 'Quiet until 6:00 AM'. It shows titles only, because that is all a push carries; the note's words stay inside EdForge behind sign-in, and the preview says so once. Three blocks, in the order people think: This phone (show notifications here: the browser subscription, up to 5 devices a person), For all your devices (notifications on or off, quiet hours in the school's time, Nepal, with the times as the school keeps them) and What may buzz (the categories this role receives, each with a real title it would show, e.g. Bus: 'Got on Bus 2 at Gajuri bazaar'). Changes save as they are made, so there is no Save button; saved answers with a toast that names the result, save-error puts the switch back and says so beside it. blocked explains, in plain words for this device's browser (Chrome on Android, Safari on an iPad Home Screen app, Chrome on a computer), where to allow notifications. unavailable (the push key can't be read) says in-app messages still arrive. five-devices says the limit and how to free a place from the old device. On desktop the preview is the corner of a computer screen, not a lock screen. Personas see only their own categories: parent six, student four (no fees), staff, teacher and principal three. Reached from the account menu's Settings and from the bell on Messages. No SMS anywhere. Deliberate exceptions: no filled button in most states, because every change is a switch that saves itself; the one filled button appears where a single step is the whole job (empty: turn on for this phone).",
+    "readiness": "needs-backend",
+    "issue": "https://github.com/shoaibrain/edforge/issues/2200",
+    "gap": 1,
+    "api": [
+      "GET /messages/preferences?schoolId",
+      "PUT /messages/preferences?schoolId {push, quietHours:{start,end}|null, mutedCategories[]}",
+      "GET /messages/push/key",
+      "POST /messages/push/subscriptions {schoolId, endpoint, keys}",
+      "POST /messages/push/unsubscribe",
+      "GET /messages/system/inbox (preview titles)"
+    ],
+    "flags": [
+      "acadMessagePrefs",
+      "acadSystemMessages"
+    ],
+    "edfi": {
+      "reads": [
+        "Contact",
+        "Student",
+        "Staff"
+      ],
+      "writes": [
+        "ext:MessagePreference",
+        "ext:PushSubscription"
+      ],
+      "descriptors": [
+        "ext:SystemMessageCategoryDescriptor"
+      ],
+      "note": "Preferences and push subscriptions are EdForge extensions on the person (Contact, Student or Staff by acting role). Quiet hours are stored in the school's time zone (Asia/Kathmandu) from tenant settings, never the device's."
+    }
+  },
+  {
+    "id": "pending-conversations-conversations",
+    "area": "pending",
+    "flow": "Staff conversations",
+    "title": "Staff conversations",
+    "path": "screens/pending/conversations/conversations.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "principal",
+      "vp",
+      "teacher",
+      "accountant",
+      "staff",
+      "nurse",
+      "counselor"
+    ],
+    "states": [
+      "default",
+      "thread",
+      "new",
+      "empty",
+      "sending",
+      "failed",
+      "loading",
+      "error",
+      "off",
+      "big"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-1",
+      "P-2",
+      "P-4",
+      "P-8",
+      "P-9",
+      "W-2",
+      "W-12",
+      "C-3",
+      "C-4",
+      "A-1",
+      "FR-1",
+      "N-13",
+      "D-19",
+      "T-1",
+      "I-3",
+      "I-10"
+    ],
+    "notes": "One idea: the staff room's table, written down: who said what to whom, and who has read it. Crafted moment: read receipts are the colleagues' own faces, sitting under the last message each of them has read, so in a group of six you see at a glance that Prakash stopped at the room list and Hari read everything (from the messages read list, per member). Threads read as a transcript with names, not left and right bubbles, because staff talk is a group at a table, not two phones. Groups have names a school uses ('Parent meeting · Friday', 'Grade 10 teachers', 'Student care'), a reply quotes the line it answers, and the start of a thread says who started it and that messages are kept for 400 days. Desktop and iPad: conversations beside the open thread (N-13); phone: the list, and the thread as a pushed page (state thread) whose composer replaces the dock. New: pick colleagues by face; two or more make a group, which needs a name; the button names the result ('Start the group with 4', 'Message Kamala'). Sending: a message written offline sits in place with 'Sends when you're back online' and goes by its clientMessageId, so a retry never doubles. Failed: the one message that didn't send says so and retries in place. Each persona sees only the conversations they are in: a teacher Grade 10 teachers, the office and the accountant the meeting-day group, the nurse and counselor Student care, the principal a direct thread with the vice principal about cover. Entry (decision for Shoaib): the office persona keeps its Messages root place; for everyone else desktop adds a Messages place to the sidebar with the unread count (C-4 allows unread messages), and on phone and iPad, where docks hold four places, the page is pushed from a Messages circle beside the account circle on Today (drawn here as the back to Today). Deliberate exceptions: no attachments, no edit, delete, mute, rename or leave, and no families or students: the contract has none of them. Sweep exception: conversation previews and the \"Replying to\" quote are clamped with an ellipsis on purpose; the loading state is a skeleton with no words.",
+    "readiness": "needs-backend",
+    "issue": "https://github.com/shoaibrain/edforge/issues/2200",
+    "gap": 2,
+    "api": [
+      "GET /messages/conversations",
+      "POST /messages/conversations",
+      "GET /messages/conversations/{id}/messages",
+      "POST /messages/conversations/{id}/messages",
+      "POST /messages/conversations/{id}/read"
+    ],
+    "flags": [
+      "acadConversations"
+    ],
+    "edfi": {
+      "reads": [
+        "Staff",
+        "StaffSchoolAssociation",
+        "StaffEducationOrganizationAssignmentAssociation"
+      ],
+      "writes": [
+        "ext:StaffConversation",
+        "ext:StaffConversationMessage",
+        "ext:StaffConversationRead"
+      ],
+      "descriptors": [
+        "StaffClassificationDescriptor"
+      ],
+      "note": "Ed-Fi has no messaging model, so conversations are an EdForge extension that references Staff by StaffUniqueId and is scoped to the school (EducationOrganization). Who can be picked comes from StaffSchoolAssociation for the school; the job under each face from the staff assignment's StaffClassificationDescriptor. Messages expire after 400 days; families and students are not parties."
+    }
+  },
+  {
+    "id": "pending-student-leave-ask",
+    "area": "pending",
+    "flow": "Student leave",
+    "title": "Ask for a child's leave",
+    "path": "screens/pending/student-leave/ask.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "parent",
+      "principal",
+      "vp",
+      "admin"
+    ],
+    "states": [
+      "default",
+      "sent",
+      "approved",
+      "rejected",
+      "cancel",
+      "too-long",
+      "two-children",
+      "offline",
+      "save-error",
+      "empty",
+      "loading",
+      "error",
+      "off"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-2",
+      "P-4",
+      "P-9",
+      "W-2",
+      "W-7",
+      "W-9",
+      "W-12",
+      "C-1",
+      "C-3",
+      "C-7",
+      "D-19",
+      "A-1",
+      "FR-1",
+      "FR-2",
+      "ED-6",
+      "Rubric 1-12"
+    ],
+    "notes": "One idea: tell the school your child will be away, and know who decides. Crafted moment: the days are drawn on the child's own school calendar in Bikram Sambat, the school's closed days sit inside the range but stay hollow and are named and not counted ('Friday 10 is Christmas and Saturday 11 the school is closed, so they aren't counted'), and the line above the button names the person: 'Prakash Rai, Aarav's class teacher, decides. The answer shows here.' It is the parent twin of the locked staff 'Ask for leave' sheet: the same sheet, chips and footer, on a phone first. The honest rule is said where it matters, before sending and after approval: approved leave doesn't mark attendance; the class teacher marks the days excused. Parent (Sarita Sharma) asks for Aarav (Grade 7 A) or Anvi (Grade 3 A, decided by Sunita Magar); she can cancel a waiting or approved leave (confirm alert, C-7 danger text, equal buttons). A turned-down request shows the teacher's note in their own words and the next step. Leaders (principal, vice principal, organization admin) open the same sheet from the student's record as 'Record leave for Aarav': it is recorded as asked by the school and waits in the queue like any ask. The reason is required by the contract and is seen only by the family and the deciders (D-19). Too long: the contract caps a request at 31 calendar days, so the sheet says the last day that fits. Offline: the ask waits on the phone (a client id makes the replay safe) and sends itself. Exception: focused, because a family's leave is a short list and a sheet; wide.js is skipped.",
+    "readiness": "needs-backend",
+    "issue": "https://github.com/shoaibrain/edforge/issues/2200",
+    "gap": 3,
+    "api": [
+      "GET /academics/students/{studentId}/leave-requests",
+      "POST /academics/students/{studentId}/leave-requests",
+      "PATCH /academics/students/{studentId}/leave-requests/{leaveId} {action:'cancel', version}",
+      "GET /academics/flags/my"
+    ],
+    "flags": [
+      "acadStudentLeave"
+    ],
+    "edfi": {
+      "reads": [
+        "Student",
+        "StudentSchoolAssociation",
+        "StudentSectionAssociation",
+        "StaffSectionAssociation",
+        "CalendarDate",
+        "Contact",
+        "StudentContactAssociation"
+      ],
+      "writes": [
+        "ext:StudentLeaveRequest"
+      ],
+      "descriptors": [
+        "CalendarEventDescriptor",
+        "ext:StudentLeaveCategoryDescriptor (sick, family, travel, other)",
+        "ext:StudentLeaveStatusDescriptor (pending, approved, rejected, cancelled)"
+      ],
+      "note": "Ed-Fi has no student leave request; the extension references Student and the School by identity and never writes StudentSchoolAttendanceEvent. Closed days come from the school's CalendarDates (Holiday, Weekend)."
+    },
+    "focused": true
+  },
+  {
+    "id": "pending-student-leave-queue",
+    "area": "pending",
+    "flow": "Student leave",
+    "title": "Student leave: queue and decision",
+    "path": "screens/pending/student-leave/queue.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "teacher",
+      "principal",
+      "vp",
+      "admin"
+    ],
+    "states": [
+      "default",
+      "decide",
+      "rejected",
+      "approved",
+      "stale",
+      "denied",
+      "empty",
+      "loading",
+      "error",
+      "offline",
+      "big"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-1",
+      "P-2",
+      "P-4",
+      "P-8",
+      "W-2",
+      "W-5",
+      "W-9",
+      "W-12",
+      "C-1",
+      "C-3",
+      "C-5",
+      "D-19",
+      "A-1",
+      "FR-1",
+      "FR-2",
+      "N-13",
+      "ED-4",
+      "ED-6",
+      "Rubric 3",
+      "Rubric 5",
+      "Rubric 6",
+      "Rubric 8"
+    ],
+    "notes": "One idea: say yes or no to a child's leave in one look, knowing what it costs the child. Crafted moment: the request opens beside the queue with the child's term drawn as Bikram Sambat months of school days (the term strip: present in neutral ink, absent and late in status colour with words, the asked days waiting as outlined squares at the end), the tests that fall on those days, and, once approved, the exact hint the locked attendance screen draws: 9 A's faces with 'On leave: Nisha Tamang until Friday' beneath, because approved leave never marks attendance; the class teacher marks the day excused. It is the student twin of the locked staff leave board and decision panel (the same month board, outlined names for asks, the panel at the right, a sheet on phones). Teacher Sita Adhikari is class teacher of 9 A and also teaches 10 B: she decides for 9 A; a 10 B request she can read, without the reason and without buttons (denied, 403 LEAVE_DECISION_NOT_ALLOWED), and the panel says who decides. Principal, vice principal and organization admin see the whole school and decide any request; leaders in the denied state see the same 10 B request with buttons because they may decide it. Turning down needs a note to the family (the design asks for one; the contract allows it). Stale: a 409 shows the latest version and who changed it, with nothing to press. Big: the holiday week with 38 waiting, grouped by grade with counts, the month board in counts, and the queue's partial flag said in one line. Offline: the decision waits on the device and sends itself.",
+    "readiness": "needs-backend",
+    "issue": "https://github.com/shoaibrain/edforge/issues/2200",
+    "gap": 3,
+    "api": [
+      "GET /academics/leave-requests?schoolId&status&from&to",
+      "PATCH /academics/students/{studentId}/leave-requests/{leaveId} {action:'approve'|'reject', note?, version}",
+      "GET /academics/flags/my",
+      "attendance this term and the exam routine: existing Academics reads"
+    ],
+    "flags": [
+      "acadStudentLeave"
+    ],
+    "edfi": {
+      "reads": [
+        "Student",
+        "StudentSchoolAssociation",
+        "StudentSectionAssociation",
+        "StaffSectionAssociation",
+        "Section",
+        "StudentSchoolAttendanceEvent",
+        "CalendarDate",
+        "Assessment",
+        "Contact",
+        "StudentContactAssociation"
+      ],
+      "writes": [
+        "ext:StudentLeaveRequest"
+      ],
+      "descriptors": [
+        "AttendanceEventCategoryDescriptor (Excused Absence, used later by the teacher)",
+        "ext:StudentLeaveCategoryDescriptor",
+        "ext:StudentLeaveStatusDescriptor"
+      ],
+      "note": "Approving writes only the extension's status and decision note. The excused StudentSchoolAttendanceEvent is written by the class teacher from the register, never by the decision."
+    },
+    "focused": [
+      "empty",
+      "error"
+    ]
+  },
+  {
+    "id": "pending-forms-compose",
+    "area": "pending",
+    "flow": "Family forms",
+    "title": "Make and publish a family form",
+    "path": "screens/pending/forms/compose.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "principal",
+      "vp",
+      "admin",
+      "staff",
+      "teacher"
+    ],
+    "states": [
+      "default",
+      "preview",
+      "published",
+      "close",
+      "limit",
+      "empty",
+      "loading",
+      "error",
+      "offline",
+      "denied",
+      "off"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-2",
+      "P-3",
+      "P-4",
+      "P-9",
+      "W-2",
+      "W-5",
+      "W-7",
+      "W-12",
+      "C-7",
+      "D-19",
+      "FR-1",
+      "FR-2",
+      "ED-6",
+      "Rubric 1-12",
+      "The paper"
+    ],
+    "notes": "One idea: write a permission slip and see exactly what each family gets before it goes. Crafted moment: the form lives as the family's phone beside the editor, filled in for a real child (Aarav, Grade 7 A, Sarita Sharma signing), changing as you type; on phones it is one tap away as 'See what families get'. The editor is the Bill students shape: numbered steps (the form, who answers, questions) with the commit in a dock that names the count, 'Publish to 71 families'. Audience is real in the contract (gradeLevels and sectionIds), so it is drawn as Grade 7, 7 A and 7 B, with the family count. Questions are yes or no, a choice, or a written answer, at most 20, each optional or required, and the form can ask for a typed-name signature. Once published, questions lock (the contract refuses changes) while the title, note and due date can still change; closing is the destructive entry in danger text and a confirm alert with equal buttons, because a closed form can't open again. Writers are leaders and office staff (Nabin Lama, persona staff); a teacher gets the NoAccess pattern (403 FORM_MANAGERS_ONLY). The draft saves as you type and waits on the device offline. Families are not told by a message when a form is published (no system message in the contract); they find it on Today. That is a backend ask, so no 'notify' option is drawn.",
+    "readiness": "needs-backend",
+    "issue": "https://github.com/shoaibrain/edforge/issues/2200",
+    "gap": 4,
+    "api": [
+      "GET /academics/forms?schoolId&from",
+      "POST /academics/forms {title, body?, dueDate, questions[<=20], requiresSignature, gradeLevels?, sectionIds?, publish}",
+      "PATCH /academics/forms/{formId} {edits while draft | action:'publish'|'close', version}",
+      "GET /academics/flags/my"
+    ],
+    "flags": [
+      "acadGuardianForms"
+    ],
+    "edfi": {
+      "reads": [
+        "School",
+        "Section",
+        "StudentSectionAssociation",
+        "GradeLevelDescriptor",
+        "Student",
+        "StudentContactAssociation"
+      ],
+      "writes": [
+        "ext:GuardianForm"
+      ],
+      "descriptors": [
+        "GradeLevelDescriptor",
+        "ext:GuardianFormQuestionTypeDescriptor (yes_no, choice, text)",
+        "ext:GuardianFormStatusDescriptor (draft, published, closed)"
+      ],
+      "note": "Ed-Fi has no family form; the extension references the School, GradeLevelDescriptor and Section by identity for its audience."
+    },
+    "focused": [
+      "error",
+      "loading"
+    ]
+  },
+  {
+    "id": "pending-forms-responses",
+    "area": "pending",
+    "flow": "Family forms",
+    "title": "Who answered and what",
+    "path": "screens/pending/forms/responses.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "principal",
+      "vp",
+      "admin",
+      "staff",
+      "teacher"
+    ],
+    "states": [
+      "default",
+      "missing",
+      "one",
+      "closed",
+      "empty",
+      "loading",
+      "error",
+      "offline",
+      "big",
+      "off"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-1",
+      "P-8",
+      "P-9",
+      "W-5",
+      "W-9",
+      "W-12",
+      "C-1",
+      "C-5",
+      "A-1",
+      "D-19",
+      "FR-1",
+      "ED-6",
+      "Roll by faces",
+      "Register"
+    ],
+    "notes": "One idea: see at a glance which families said yes, which said no and who hasn't answered. Crafted moment: the answers read as a sentence, '58 of 71 families said yes · 6 said no · 7 haven't answered', over the class drawn as its faces (the Roll by faces shape): each face carries its family's answer in a word, the ones still missing sit hollow and dashed, the way the attendance screen draws someone not counted yet. Under it every question is summed up in words and its real shape (yes and no as faces, choices as counts on a neutral bar, written answers as rows with the child's face and the name the guardian signed with), so a teacher planning the trip reads allergies and the six who aren't coming without opening anything. Filter Answered or Not yet maps to state=answered|missing. One family's answers open beside the class (a sheet on phones) with the typed signature and when it was signed. Leaders and office staff see every family; a teacher sees only the families of their own classes (Sita Adhikari: 9 A and 10 B, here on the end-of-term survey). Closed says what the gaps now mean. Big is a whole-school survey drawn as the Register: grades down, sections across, answered of total in each cell. Nothing chases the missing from here: forms have no remind route in the contract, so no remind button is drawn (backend ask).",
+    "readiness": "needs-backend",
+    "issue": "https://github.com/shoaibrain/edforge/issues/2200",
+    "gap": 4,
+    "api": [
+      "GET /academics/forms/{formId}",
+      "GET /academics/forms/{formId}/responses?schoolId&state=answered|missing&limit&cursor",
+      "GET /academics/forms/{formId}/responses/{studentId}",
+      "GET /academics/flags/my"
+    ],
+    "flags": [
+      "acadGuardianForms"
+    ],
+    "edfi": {
+      "reads": [
+        "Student",
+        "StudentSectionAssociation",
+        "Section",
+        "StaffSectionAssociation",
+        "Contact",
+        "StudentContactAssociation",
+        "ext:GuardianForm",
+        "ext:GuardianFormResponse"
+      ],
+      "writes": [],
+      "descriptors": [
+        "GradeLevelDescriptor",
+        "ext:GuardianFormQuestionTypeDescriptor"
+      ],
+      "note": "Read only. Responses are keyed by the Student's identity; the signer is the Contact who typed their name."
+    },
+    "focused": [
+      "error",
+      "loading"
+    ]
+  },
+  {
+    "id": "pending-forms-answer",
+    "area": "pending",
+    "flow": "Family forms",
+    "title": "A family answers a form",
+    "path": "screens/pending/forms/answer.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "parent"
+    ],
+    "states": [
+      "default",
+      "done",
+      "edit",
+      "closed",
+      "two-children",
+      "offline",
+      "save-error",
+      "empty",
+      "loading",
+      "error",
+      "off"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-1",
+      "P-2",
+      "P-4",
+      "P-9",
+      "W-2",
+      "W-7",
+      "W-12",
+      "C-1",
+      "D-19",
+      "FR-1",
+      "FR-2",
+      "I-8",
+      "ED-6",
+      "Rubric 6",
+      "Rubric 12"
+    ],
+    "notes": "One idea: answer the school in one calm page and sign it by typing your name. Crafted moment: the signature: Sarita types her full name and it settles onto a signing line under 'Signing for Aarav Sharma, Grade 7 A', and the button names exactly what happens, 'Sign and send for Aarav'; once sent, the same page turns into the receipt of what she said, with the time and 'You can change it until Sunday 19 Poush'. Phone first and one page, not one question per screen: the forms are short (the trip slip is four questions), yes or no is two big answers, a choice is a list of rows, a written answer is a box, and what needs an answer says so only when it's missing (Rubric 12). A parent answers only for their own children; with two children the form shows whose it is by face and says which are done. Editing reopens the page with the earlier answers and sends the version (409 shows the latest). Closed shows what was sent, read only. Offline, the answers wait on the phone and send themselves. Desktop and iPad keep the same single column, deliberately focused.",
+    "readiness": "needs-backend",
+    "issue": "https://github.com/shoaibrain/edforge/issues/2200",
+    "gap": 4,
+    "api": [
+      "GET /academics/forms?schoolId",
+      "GET /academics/forms/{formId}",
+      "GET /academics/forms/{formId}/responses/{studentId}",
+      "PUT /academics/forms/{formId}/responses/{studentId} {answers, signatureName?, version?}",
+      "GET /academics/flags/my"
+    ],
+    "flags": [
+      "acadGuardianForms"
+    ],
+    "edfi": {
+      "reads": [
+        "Student",
+        "StudentContactAssociation",
+        "Contact",
+        "ext:GuardianForm"
+      ],
+      "writes": [
+        "ext:GuardianFormResponse"
+      ],
+      "descriptors": [
+        "ext:GuardianFormQuestionTypeDescriptor"
+      ],
+      "note": "The response is keyed by the Student's identity and signed by the Contact (the guardian) who typed their name; FORM_GUARDIANS_ONLY keeps it to a linked guardian."
+    },
+    "focused": true
+  },
+  {
+    "id": "pending-meetings-meeting-day",
+    "area": "pending",
+    "flow": "Parent-teacher meetings",
+    "title": "Set up a meeting day",
+    "path": "screens/pending/meetings/meeting-day.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "principal",
+      "vp",
+      "admin",
+      "staff",
+      "teacher"
+    ],
+    "states": [
+      "default",
+      "draft",
+      "slots",
+      "closed",
+      "empty",
+      "loading",
+      "error",
+      "offline",
+      "off",
+      "denied",
+      "big"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-1",
+      "P-2",
+      "P-3",
+      "P-4",
+      "P-8",
+      "P-9",
+      "W-2",
+      "W-5",
+      "W-7",
+      "C-1",
+      "C-3",
+      "A-1",
+      "FR-1",
+      "D-19",
+      "T-1",
+      "L-6",
+      "Rubric 4",
+      "Rubric 5",
+      "Rubric 6",
+      "Rubric 7",
+      "Rubric 12"
+    ],
+    "notes": "One idea: the afternoon as it will happen, room by room. Crafted moment: each teacher is a column of their own times drawn to scale against the clock, so a 15-minute science slot is visibly longer than a 10-minute maths one, breaks are the gaps between the times a teacher opened, and every booked time carries the child's face; while a leader fills in from, to and minutes for a teacher, that teacher's column fills with the dashed times live, and the times are the same boxes families tap in the class stream. Under the board sits the stream card exactly as Aarav's family will get it (locked classroom stream: 'Parent-teacher meeting before the exams', 'Tap a free time to book it'). Leaders and the office (PTM managers) see every room; the one filled button is the next step on the board itself (Dipendra hasn't opened times: 'Open Dipendra's times'). Draft shows the day's title, date, grades and notes beside a preview of the times opened so far, with 'Open for booking' naming who will see it. Slots: from, to, minutes per meeting (5 to 60) and room, with the times listed as they will be and a check that one go opens at most 48. Teachers see only their own column and 'Open my times'; a teacher who tries to start a day gets the calm denied line (PTM_MANAGERS_ONLY) and the way to open their own times. Closed shows who came and who didn't, from the outcomes. Big: 13 rooms as compact columns of faces. Phone: each teacher as the stream's strip of times. Exception: no 'remind families' button, because the contract has no send for it.",
+    "readiness": "needs-backend",
+    "issue": "https://github.com/shoaibrain/edforge/issues/2200",
+    "gap": 5,
+    "api": [
+      "GET /academics/ptm",
+      "POST /academics/ptm",
+      "GET /academics/ptm/{ptmId}",
+      "PATCH /academics/ptm/{ptmId}",
+      "GET /academics/ptm/{ptmId}/slots",
+      "POST /academics/ptm/{ptmId}/slots"
+    ],
+    "flags": [
+      "acadPtm"
+    ],
+    "edfi": {
+      "reads": [
+        "Staff",
+        "StaffSectionAssociation",
+        "Section",
+        "StudentSectionAssociation",
+        "Student",
+        "StudentParentAssociation",
+        "CalendarDate"
+      ],
+      "writes": [
+        "ext:ParentTeacherMeetingDay",
+        "ext:ParentTeacherMeetingSlot"
+      ],
+      "descriptors": [
+        "GradeLevelDescriptor"
+      ],
+      "note": "Ed-Fi has no parent-teacher meeting model: the day and its slots are an EdForge extension on the school (EducationOrganization), scoped by GradeLevelDescriptor and Section; a slot references the teacher by StaffUniqueId and, once booked, the Student and the Contact (StudentContactAssociation) who booked. The date sits on the school's calendar as a CalendarDate event."
+    }
+  },
+  {
+    "id": "pending-meetings-meeting-outcomes",
+    "area": "pending",
+    "flow": "Parent-teacher meetings",
+    "title": "Record meeting outcomes",
+    "path": "screens/pending/meetings/meeting-outcomes.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "teacher",
+      "principal",
+      "vp",
+      "admin"
+    ],
+    "states": [
+      "default",
+      "writing",
+      "done",
+      "stale",
+      "offline",
+      "empty",
+      "loading",
+      "error",
+      "off"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-1",
+      "P-2",
+      "P-3",
+      "P-4",
+      "P-9",
+      "W-2",
+      "W-7",
+      "C-1",
+      "C-3",
+      "C-5",
+      "A-1",
+      "FR-1",
+      "D-19",
+      "N-13",
+      "T-1",
+      "Rubric 8"
+    ],
+    "notes": "One idea: between two families, one tap says how it went. Crafted moment: the afternoon is a list in time order with a now line, the meeting on now is open with two buttons, Met and Didn't come, and when one is tapped the row folds to one line and the next family rises into its place; minutes stay a short note under the child's name. Drawn on the meeting day itself, Friday 3 Poush at 3:27 PM, in Sita Adhikari's Room 204: each row carries the child's face, name and class and the guardian who booked. iPad and desktop show the list beside the open meeting (N-13); the phone opens it in place. Writing: the minutes field is open for Samir Karki's family, with who will read it stated beside the field. Done: all eleven recorded, the afternoon summed up in one sentence. Stale (409 on version): Kamala Shrestha changed this meeting a moment ago, so the latest is shown and the teacher's own unsaved words stay in the field to save over it or let go. Offline: taps are kept on the phone and say so on each row; they go with the slot's version when back. Leaders see every room: the teachers' rooms are listed with how many are recorded, and they open any teacher's list; they can record as well. Minutes are about a child, so the screen says on every field who reads them (decision for Shoaib: the teacher who met the family and the school's leaders; the family doesn't see minutes, and nothing here shares them). Sweep exception: minutes previews in the list are clamped to two lines on purpose (the full minutes open in place).",
+    "readiness": "needs-backend",
+    "issue": "https://github.com/shoaibrain/edforge/issues/2200",
+    "gap": 5,
+    "api": [
+      "GET /academics/ptm/{ptmId}/slots",
+      "PATCH /academics/ptm/{ptmId}/slots/{slotId}"
+    ],
+    "flags": [
+      "acadPtm"
+    ],
+    "edfi": {
+      "reads": [
+        "Staff",
+        "Student",
+        "StudentSectionAssociation",
+        "StudentContactAssociation",
+        "Contact"
+      ],
+      "writes": [
+        "ext:ParentTeacherMeetingSlot"
+      ],
+      "descriptors": [],
+      "note": "The outcome (attended or no_show), minutes and location are fields of the EdForge meeting-slot extension; the slot references the teacher (StaffUniqueId), the Student and the Contact who booked. Ed-Fi has no meeting outcome descriptor, so attended and no_show are extension values, not a parallel attendance record: a family's meeting is not student attendance."
+    },
+    "focused": [
+      "empty"
+    ]
+  },
+  {
+    "id": "pending-documents-documents",
+    "area": "pending",
+    "flow": "Student documents",
+    "title": "A student's papers",
+    "path": "screens/pending/documents/documents.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin",
+      "principal",
+      "vp",
+      "staff",
+      "teacher",
+      "parent"
+    ],
+    "states": [
+      "default",
+      "scanning",
+      "quarantined",
+      "replace",
+      "hold",
+      "held",
+      "restore",
+      "empty",
+      "loading",
+      "error",
+      "offline",
+      "off",
+      "parent",
+      "denied"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-2",
+      "P-4",
+      "P-8",
+      "P-9",
+      "W-2",
+      "W-12",
+      "C-1",
+      "C-3",
+      "C-7",
+      "A-1",
+      "FR-1",
+      "D-19",
+      "ED-1",
+      "ED-3",
+      "T-1",
+      "N-13"
+    ],
+    "notes": "One idea: the papers the school keeps for Aarav, as the papers they are. Crafted moment: a replaced paper stays in the file as the earlier copy tucked behind the new one, its edge showing, so the version chain reads as a stack you can count (the transfer certificate has two copies); a new upload has a thin line sweeping down it while the file is checked (about 20 s, polled up to 60 s), then joins the shelf. Reached from the student record (Students > Aarav Sharma > Papers), because the record's tabs have no Documents tab (AC-04). Desktop and iPad show the shelf of papers at their own proportions beside the open paper (N-13); phones list each paper with its small picture and open it as a sheet. Leaders and office staff add, replace and delete; only TenantAdmin and Principal put a paper on legal hold, with a reason that only leaders see, and the held paper says in plain words what the hold means (kept exactly as it is, nobody can replace or delete it). A teacher and a vice principal see the hold line with who can do it instead of the action (state denied). Deleted papers fold under the shelf with Restore. A guardian reads their own child's ready papers only, with no history, hold reasons, checks or deleted papers (state parent; kill switch acadGuardianDocuments hides it). Retention is report-only: nothing here mentions keeping periods, expiry or deletion dates. The one filled button is Add a paper (Restore in the restore state; the sheet's own button in replace and hold). Sweep exception: the parent loading state is a skeleton with no words.",
+    "readiness": "needs-backend",
+    "issue": "https://github.com/shoaibrain/edforge/issues/2200",
+    "gap": 6,
+    "api": [
+      "GET /academics/students/{studentId}/documents",
+      "POST /academics/students/{studentId}/documents",
+      "POST /academics/students/{studentId}/documents/{id}/complete",
+      "POST /academics/students/{studentId}/documents/{id}/replace",
+      "POST /academics/students/{studentId}/documents/{id}/restore",
+      "PUT /academics/students/{studentId}/documents/{id}/legal-hold",
+      "DELETE /academics/students/{studentId}/documents/{id}"
+    ],
+    "flags": [
+      "acadStudentDocuments",
+      "acadGuardianDocuments"
+    ],
+    "edfi": {
+      "reads": [
+        "Student",
+        "StudentSchoolAssociation",
+        "Staff (who added a paper)",
+        "StudentContactAssociation (guardian reads own child only)"
+      ],
+      "writes": [
+        "ext:StudentDocument (status pending, scanning, ready, quarantined; replacesDocumentId; legalHold with reason; soft delete and restore)"
+      ],
+      "descriptors": [
+        "ext:StudentDocumentTypeDescriptor (birth certificate, transfer certificate, character certificate, photo, mark sheet, admission form)"
+      ],
+      "note": "Documents are an EdForge extension on Student (ED-3), keyed by the Student's Ed-Fi identity. A replacement is a new ext:StudentDocument that links replacesDocumentId, so the chain is read from the data, never stored as a copy. Delete is a soft delete (isActive false), which is what Restore reverses."
+    },
+    "focused": [
+      "empty",
+      "off",
+      "error",
+      "loading"
+    ]
+  },
+  {
+    "id": "pending-leaving-leave-school",
+    "area": "pending",
+    "flow": "A student leaves",
+    "title": "A student leaves: last day and transfer certificate",
+    "path": "screens/pending/leaving/leave-school.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "principal",
+      "vp",
+      "admin",
+      "teacher"
+    ],
+    "states": [
+      "default",
+      "dues",
+      "short-reason",
+      "done",
+      "save-error",
+      "offline",
+      "loading",
+      "off",
+      "denied"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-2",
+      "P-3",
+      "P-4",
+      "P-9",
+      "W-2",
+      "W-6",
+      "W-7",
+      "W-12",
+      "C-1",
+      "ED-1",
+      "ED-2",
+      "ED-4",
+      "D-19",
+      "FR-2",
+      "T-1",
+      "SP-3"
+    ],
+    "notes": "One idea: close Prabin's time at the school with the paper his family takes away. Crafted moment: the transfer certificate sits beside the form as it will print, in the school's own paper (the band, crest and foot of the locked ID card), and fills in as the form is answered: the reason just chosen carries a soft brand-coloured mark on the paper, and the number and date are already there because the next number is inferred (P-3). The form asks only what the app can't know: the last day, why he is leaving (ExitWithdrawTypeDescriptor in the school's words) and the certificate's number and date. When the family owes fees, a warning names the amount and the invoices it covers (NPR 12,400, Mangsir and Poush) and a leader writes why the certificate is given anyway (10 to 300 characters; principal, vice principal and organization admin only); the amount is never printed on the certificate, and the screen says so. The button names the result, Mark Prabin as left, and the line above it says what changes: from 2 Poush he is under Left this year and nothing on his record is deleted (the StudentSchoolAssociation gets its exit date and reason; ED-4). Done shows the record's own words, This student isn't here any more, with Print certificate as the one filled button. A teacher can open the record but not this flow (state denied). Offline it saves on this phone and the number is confirmed when it sends. With acadTransferCertificate off (state off) the flow records the last day and reason only, with no certificate. Printing depends on the school paper stack (#2187).",
+    "readiness": "needs-backend",
+    "issue": "https://github.com/shoaibrain/edforge/issues/2200",
+    "gap": 7,
+    "api": [
+      "POST /academics/schools/{schoolId}/years/{yearId}/students/{studentId}/withdraw",
+      "GET /finance/schools/{schoolId}/accounts (family balance, to warn about dues)"
+    ],
+    "flags": [
+      "acadTransferCertificate",
+      "acadTransferCertificateDues"
+    ],
+    "edfi": {
+      "reads": [
+        "Student",
+        "StudentSchoolAssociation (entry date and grade)",
+        "StudentSectionAssociation (Grade 7 A register section)",
+        "StudentContactAssociation (guardian on the certificate)",
+        "Staff (class teacher, principal)",
+        "ext:FamilyAccount balance"
+      ],
+      "writes": [
+        "StudentSchoolAssociation.exitWithdrawDate",
+        "StudentSchoolAssociation.exitWithdrawTypeDescriptor",
+        "ext:TransferCertificate (number, issueDate, duesOverrideReason)"
+      ],
+      "descriptors": [
+        "ExitWithdrawTypeDescriptor (Moving to another school = Transferred; Family moving away = Moved out of the district; Finished school here = Graduated; Stopped coming = Discontinued schooling; Other)",
+        "GradeLevelDescriptor"
+      ],
+      "note": "Leaving ends the association with an exit date and reason; the student, the association and every record that hangs off it stay (ED-1, ED-4). The certificate is an EdForge extension on StudentSchoolAssociation; the dues reason is kept with it for leaders and never printed."
+    },
+    "focused": true
+  },
+  {
+    "id": "pending-devices-devices",
+    "area": "pending",
+    "flow": "Gate readers",
+    "title": "Attendance devices (Settings)",
+    "path": "screens/pending/devices/devices.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin"
+    ],
+    "states": [
+      "default",
+      "new",
+      "key",
+      "copied",
+      "revoke",
+      "offline-device",
+      "empty",
+      "loading",
+      "error",
+      "offline",
+      "off"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-2",
+      "P-4",
+      "P-8",
+      "P-9",
+      "W-2",
+      "W-3",
+      "W-12",
+      "C-1",
+      "C-6",
+      "C-7",
+      "FR-1",
+      "D-19",
+      "T-1",
+      "T-3"
+    ],
+    "notes": "One idea: the readers at the school's ways in, each one trusted by a key, and whether each is still talking. Crafted moment: a new device's key is shown once, on a slip of grouped characters (Inter, tabular, no monospace) with one filled Copy key; after copying, the slip says when it was copied and the button becomes Done, and closing it is the last time anyone sees it, which the row then says (Key given 1 Poush, not shown again). The registry is grouped by where each device stands (Main gate, Staff room door, Back gate) because that is how the office thinks of them; each row says what kind it is and when it was last seen, in words, with a success mark when it reported in the last few minutes and a warning with the next step when it has gone quiet (the back gate reader not seen since yesterday 3:12 PM: check its power and network). The line under the lead says what devices do here and links to the day's gate times: student taps mark attendance, staff taps are times only and the principal still marks staff attendance. Revoke lives in each row's More menu and confirms with two equal plain choices, the verb in danger text (C-7). Adding a device needs the internet because the key comes from the server, so offline the add button is disabled with that reason. Settings is admin-only (D-19). Flag acadDevices off: a calm line that this school takes attendance in the app.",
+    "readiness": "needs-backend",
+    "issue": "https://github.com/shoaibrain/edforge/issues/2200",
+    "gap": 8,
+    "api": [
+      "GET /academics/devices",
+      "POST /academics/devices (returns the key once)",
+      "POST /academics/devices/{deviceId}/revoke",
+      "POST /academics/devices/events (device key auth; not called by this screen)"
+    ],
+    "flags": [
+      "acadDevices"
+    ],
+    "edfi": {
+      "reads": [
+        "School",
+        "Staff (who added a device)"
+      ],
+      "writes": [
+        "ext:AttendanceDevice (name, place, kind, credential hash, lastSeenAt, revokedAt)"
+      ],
+      "descriptors": [
+        "ext:AttendanceDeviceKindDescriptor (card reader, QR scanner)"
+      ],
+      "note": "Devices are an EdForge extension on School (ED-3). Their events become StudentSchoolAttendanceEvent for students (the same path as QR scans) and ext:StaffPunch for staff, which never writes staff attendance by itself."
+    },
+    "focused": [
+      "empty",
+      "error",
+      "off",
+      "loading"
+    ]
+  },
+  {
+    "id": "pending-devices-punches",
+    "area": "pending",
+    "flow": "Gate readers",
+    "title": "Gate times (first in, last out)",
+    "path": "screens/pending/devices/punches.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "principal",
+      "vp",
+      "admin"
+    ],
+    "states": [
+      "default",
+      "students",
+      "big",
+      "empty",
+      "loading",
+      "error",
+      "offline",
+      "off"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-1",
+      "P-2",
+      "P-5",
+      "P-8",
+      "A-1",
+      "C-1",
+      "C-5",
+      "FR-1",
+      "D-19",
+      "T-1",
+      "T-3",
+      "W-5",
+      "W-7",
+      "W-9"
+    ],
+    "notes": "One idea: who came through the gate when this morning. Crafted moment: the morning is drawn as a line from 6:30 to 10:00 AM and each person's face lands on it at the minute they first tapped in, stacking where people arrive together, so the drivers and wardens at dawn, the staff-room rush before 9 and the one late face after the dashed start line read at a glance (Dipendra Karki, 9:20 AM, matching the locked staff attendance day). For students the same line shows the bus arrivals as clumps labelled Bus 1, 2 and 3 and the faces after the 9:30 bell; the whole school (438 students, state big) becomes counts per five minutes with the after-bell bars in the warning colour, then one row per class. Lists give first in and last out per person in tabular figures; people with no tap are named first with why when the school knows (on leave). Staff taps never mark staff attendance: the side note says so and carries the one filled button, Mark staff attendance, which opens the locked faces screen where the principal confirms. Student taps already mark attendance (the QR path), and the page says that too. No reader yet: the admin gets Add a reader in Settings, other leaders are told who can. Leaders only (D-19).",
+    "readiness": "needs-backend",
+    "issue": "https://github.com/shoaibrain/edforge/issues/2200",
+    "gap": 8,
+    "api": [
+      "GET /academics/devices/punches?schoolId&date&personType=staff|student"
+    ],
+    "flags": [
+      "acadDevices",
+      "acadDayState"
+    ],
+    "edfi": {
+      "reads": [
+        "Staff",
+        "Student",
+        "StudentSchoolAssociation",
+        "StudentSectionAssociation (class rows)",
+        "StaffLeave (why someone has no tap)",
+        "StudentSchoolAttendanceEvent (written by student taps)",
+        "ext:StaffPunch",
+        "ext:AttendanceDevice"
+      ],
+      "writes": [],
+      "descriptors": [
+        "AttendanceEventCategoryDescriptor (present, written by student taps)"
+      ],
+      "note": "Read-only. Staff punches are an EdForge extension (ext:StaffPunch) and never become staff attendance on their own; the principal confirms on the staff attendance screen. Student taps write StudentSchoolAttendanceEvent through the same path as QR scans."
+    },
+    "focused": [
+      "empty",
+      "error",
+      "off"
+    ]
+  },
+  {
+    "id": "pending-cheques-cheques",
+    "area": "pending",
+    "flow": "Cheques",
+    "title": "Cheques waiting to clear",
+    "path": "screens/pending/cheques/cheques.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "accountant",
+      "admin",
+      "principal"
+    ],
+    "states": [
+      "default",
+      "clear",
+      "bounce",
+      "bounced",
+      "overview",
+      "empty",
+      "loading",
+      "error",
+      "offline",
+      "big"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-2",
+      "P-4",
+      "P-8",
+      "P-9",
+      "W-2",
+      "W-5",
+      "W-6",
+      "W-7",
+      "C-1",
+      "C-5",
+      "C-6",
+      "C-7",
+      "T-1",
+      "T-3",
+      "A-1",
+      "FR-1",
+      "FR-2",
+      "D-19",
+      "R-18",
+      "SP-1",
+      "TD-1",
+      "L-6",
+      "N-13",
+      "ED-6"
+    ],
+    "notes": "One idea: every cheque that is still at the bank, drawn as the cheque itself, until the bank says yes or no. Crafted moment: each waiting payment is drawn as the slip the family handed over, crossed A/c payee, payee Scoggins Middle School, the amount in words and in the box, the payer's name on the signature line, with the days it has been at the bank beside it; 'usually 2 days' comes from Fee setup's wording, so a cheque past that reads 'longer than usual' in warning words, oldest first, and the oldest carries the page's one filled button. Clear is fast and quiet: a toast with Undo, and the clearance is only sent when the toast closes, because the server settles a cheque once and never reopens it (409 CHEQUE_ALREADY_SETTLED). Bounced is destructive (C-7): danger text on the row, then a sheet that asks what the bank said (reason required by the API) and says exactly what changes before it happens: the receipt is reversed and stays in Payments marked Bounced, the student's account owes the amount again and the invoice reopens, and the guardian sees it owed in Fees; 'Mark bounced' and 'Cancel' are equal plain buttons with the verb in danger text. Personas: the accountant marks cheques (the API needs billing:manage); the organization admin can too; the principal reads the same page with no buttons and a line naming who marks them (the coordinator's brief; billing:manage may also let a principal act, a decision below). Offline: clearing queues on the device and sends itself; Mark bounced is disabled with its reason, because a reversal must hear the server. The overview state is a proposal for the locked Finance overview (not edited): the dashboard's chequesNotCleared becomes ONE quiet line under 'Collected … this term', reading 'Includes 3 cheques not cleared · NPR 41,500', because the backend counts a cheque as collected when it is taken and only the bank's answer can take it back. Honest limits, so drawn carefully: the bank and cheque number on each slip are the counter's free-text reference (referenceNumber, verbatim), not structured fields; the cheque's own date is not stored, so the slip shows no date and 'received' is the payment's paid date; the list is GET payments?gateway=cheque filtered to clearance pending on the device. Deliberately left out (no contract): a billing message to the family on a bounce (the bounce writes no system message, so the sheet says what the guardian SEES in Fees, not that they are told), bulk 'mark all cleared from today's statement', re-presenting a bounced cheque, and bank-statement matching. Receipt numbers follow the locked Payments fixture: R-1187 is a bank transfer taken today there, so Aarav's cheque, taken on 28 Mangsir, is R-1172. Sweep exception: the A/c payee crossing on each slip is a drawing of the real cheque, not decoration (aria-hidden).",
+    "readiness": "needs-backend",
+    "issue": "https://github.com/shoaibrain/edforge/issues/2200",
+    "gap": 9,
+    "api": [
+      "GET /finance/schools/{schoolId}/payments?gateway=cheque&status=completed (filter clearance = pending on the device)",
+      "POST /finance/schools/{schoolId}/payments/{paymentId}/clearance {outcome: 'cleared'|'bounced', reason (required for bounced, 1-500 chars)}",
+      "GET /finance/schools/{schoolId}/dashboard -> chequesNotCleared {count, amount} (overview proposal)",
+      "GET /tenants/my/settings?include=switches -> featureSwitches.finCheques"
+    ],
+    "flags": [
+      "finCheques"
+    ],
+    "edfi": {
+      "reads": [
+        "Student",
+        "StudentSchoolAssociation",
+        "Contact (payer, via StudentContactAssociation)",
+        "ext:Payment (gateway cheque, clearance, clearanceAt, clearanceBy, bounceReason, referenceNumber, payerName, paidAt)",
+        "ext:Receipt",
+        "ext:Invoice",
+        "ext:StudentAccount"
+      ],
+      "writes": [
+        "ext:Payment.clearance (cleared | bounced, with clearanceAt and clearanceBy)",
+        "ext:Payment reversal on bounce: status cancelled, invoice reopened, reversing ledger adjustment on ext:StudentAccount (one transaction, audited payment.cheque_bounced)"
+      ],
+      "descriptors": [
+        "ext:PaymentMethodDescriptor (Cheque)",
+        "ext:ChequeClearanceDescriptor (pending, cleared, bounced)",
+        "GradeLevelDescriptor"
+      ],
+      "note": "Family billing is an EdForge extension on Student and StudentSchoolAssociation (ED-3); Ed-Fi's Finance domain covers the school's own accounts, not family fees. A cheque is an ext:Payment whose method is Cheque; clearance is its lifecycle, never a second payment record."
+    }
+  },
+  {
+    "id": "pending-settings-student-photos",
+    "area": "pending",
+    "flow": "School settings",
+    "title": "Student photos (Settings)",
+    "path": "screens/pending/settings/student-photos.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin",
+      "principal",
+      "student"
+    ],
+    "states": [
+      "default",
+      "on",
+      "saved",
+      "error",
+      "offline",
+      "loading",
+      "student-off",
+      "student-on",
+      "student-photo"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-2",
+      "P-4",
+      "W-2",
+      "W-3",
+      "W-12",
+      "C-1",
+      "C-6",
+      "FR-1",
+      "D-19",
+      "A-1",
+      "T-1",
+      "T-3"
+    ],
+    "notes": "One idea: one switch decides whether students 13 to 18 may add their own photo, and the page shows exactly what that changes for one real student. Crafted moment: beside the switch, Kabita's account menu is drawn twice, off and on; the on copy carries the one extra row, Your picture, ringed in tint, and the copy that matches today's setting is marked Now, so the admin sees the consequence before touching anything. The switch saves on its own (saved: a toast with Undo; error: it springs back to off with the reason under it; offline: it is disabled with the reason). Admin can change it; the principal sees the same page read-only with who can change it (D-19, settings are admin-only); every other staff persona gets NoAccess. Student states use the live shell account menu: student-off has no photo row (the gate hides it), student-on adds Your picture after the name, student-photo is that page, with the school photo now and one filled Add your own photo. Exceptions: the admin page has no filled button (a switch that saves on its own needs none); there is no off state because this page is the setting itself.",
+    "readiness": "needs-backend",
+    "issue": "https://github.com/shoaibrain/edforge/issues/2200",
+    "gap": 10,
+    "api": [
+      "GET /identity/tenants/{tenantId}/settings (features.studentSelfPhotoUpload)",
+      "PATCH /identity/tenants/{tenantId}/settings (features.studentSelfPhotoUpload)",
+      "studentSelfPhotoUploadAllowed({enabled, birthDate, today}) from @aibrains/shared-types (student gate)"
+    ],
+    "flags": [
+      "studentSelfPhotoUpload"
+    ],
+    "edfi": {
+      "reads": [
+        "Student (BirthDate, for the 13 to 18 gate)",
+        "ext:WorkspaceSettings (features)"
+      ],
+      "writes": [
+        "ext:WorkspaceSettings.features.studentSelfPhotoUpload"
+      ],
+      "descriptors": [],
+      "note": "The setting is an EdForge workspace feature, not Ed-Fi. The photo itself is an EdForge extension on Student (profile picture only); Ed-Fi carries no student photo."
+    },
+    "focused": [
+      "loading",
+      "student-photo"
+    ]
+  },
+  {
+    "id": "pending-transport-boarding",
+    "area": "pending",
+    "flow": "Bus boarding",
+    "title": "Boarding by card and by face",
+    "path": "screens/pending/transport/boarding.html",
+    "devices": [
+      "phone",
+      "ipad"
+    ],
+    "personas": [
+      "helper",
+      "driver"
+    ],
+    "states": [
+      "default",
+      "scanning",
+      "wrong-bus",
+      "unknown-card",
+      "dropped",
+      "offline",
+      "all-on",
+      "loading",
+      "error"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-2",
+      "P-9",
+      "W-2",
+      "W-5",
+      "W-7",
+      "TR-1",
+      "TR-2",
+      "TR-5",
+      "TR-6",
+      "RC-1..RC-8",
+      "A-1",
+      "FR-1",
+      "FR-2",
+      "CR-2",
+      "T-1",
+      "D-19",
+      "L-6",
+      "ED-6"
+    ],
+    "notes": "One idea: the card is the fast way on, the face is the way on when the card isn't there, and both land in the same place. Crafted moment: the faces of who boards at this stop start hollow; the helper holds each child's card up to the camera at the door and the face fills with 'Card · 7:12'; a child without a card is one tap on their face and fills with 'Tapped · 7:13', so the helper never leaves the door and the bus never waits on a lost card. Each scan answers inside the camera sheet with the child's face and 'Prabin is on', and every recorded scan sends the family an in-app note (rideRecorded), so the sheet says so. A wrong-bus card and a card that isn't a student card each answer in the same place, say 'Nothing was recorded', and give the one next step: call the transport desk, or tap the face instead. The stop moves on by itself from the bus's position; there is no 'Leave stop'. The afternoon drop is the same page in reverse: faces are bright while the child is on the bus and go quiet with 'Off · card 4:22' when the card is scanned at the door. Offline: the phone checks cards against the list saved at the start of the trip, faces fill at once marked 'Saved', and the sum says how many scans are waiting; they send by themselves in order, up to 50 a request, each with its own mutationId so a resend is 'kept', never doubled. First boarding and last drop are what the server keeps, so a second scan of the same card is harmless and the sheet says 'Already on'. The driver sees the same page read-only, with no camera and a line saying who scans at the door. Phone first, iPad for the gate or a wide phone; no desktop. Left out on purpose (no contract yet): Not at the stop with its two-minute wait (TB-4), Stays on the bus and the handover to a collector at a drop stop (TB-7), Not riding set by the family, and Something's wrong; those stay on the locked Today's trip (helper). Riders and stops follow the locked helper trip fixture (Bus 2 · Gajuri, 6 stops, 29 riders); stop counts are 5, 6, 4, 8 and 6 so they add to 29.",
+    "readiness": "needs-backend",
+    "issue": "https://github.com/shoaibrain/edforge/issues/2200",
+    "gap": 13,
+    "api": [
+      "GET /academics/transport/routes/{routeId} (stops, riders) saved on the phone when the trip starts",
+      "GET /academics/transport/routes/{routeId}/trips/{tripId} (status, live position from the driver's phone, rides so far)",
+      "POST /academics/transport/routes/{routeId}/trips/{tripId}/scans {schoolId, scans[1..50]: {code 'edforge:student:<id>', event boarded|dropped, at, mutationId}} -> results[]: recorded | kept | refused (TRANSPORT_SCAN_CODE_INVALID, TRANSPORT_SCAN_NOT_ON_ROUTE, TRANSPORT_SCAN_TIME_OUTSIDE_TRIP)",
+      "Face tap posts the same scan with the child's own code (decision for Shoaib, recommended)",
+      "GET /tenants/my/settings?include=switches -> featureSwitches.acadTransport, acadBusTracking"
+    ],
+    "flags": [
+      "acadTransport",
+      "acadBusTracking"
+    ],
+    "edfi": {
+      "reads": [
+        "Student",
+        "StudentSchoolAssociation",
+        "ext:TransportRoute (stops, driver)",
+        "ext:TransportRider (student, stop, morning and afternoon)",
+        "ext:TransportTrip (status, startedBy, live position)"
+      ],
+      "writes": [
+        "ext:TransportRide (boardedAt, droppedAt, recordedBy, method card|tap via the scan, mutationId)"
+      ],
+      "descriptors": [
+        "ext:RideEventDescriptor (boarded, dropped)",
+        "ext:TransportTripStatusDescriptor"
+      ],
+      "note": "A ride is transport, not attendance: boarding does not mark the student present (the backend keeps them apart). Student cards carry edforge:student:<id>; the phone resolves it to a face only from the route list it holds."
+    }
+  },
+  {
+    "id": "pending-transport-lock-screen",
+    "area": "pending",
+    "flow": "Bus",
+    "title": "Bus alerts on the lock screen",
+    "path": "screens/pending/transport/lock-screen.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "parent"
+    ],
+    "states": [
+      "default",
+      "boarded",
+      "dropped",
+      "late",
+      "quiet-hours",
+      "two-children",
+      "empty",
+      "off",
+      "opened",
+      "loading",
+      "error",
+      "offline"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-1",
+      "P-2",
+      "P-4",
+      "P-7",
+      "P-9",
+      "W-2",
+      "W-7",
+      "W-12",
+      "TR-1",
+      "TR-4",
+      "TR-6",
+      "FR-1",
+      "A-1",
+      "D-19",
+      "T-1",
+      "ED-6"
+    ],
+    "notes": "One idea: the lock screen tells a parent what the bus did without saying who the child is; opening it shows who and where, behind sign-in. This redraws gap 12: the locked parent-bus card showed the child's name and live minutes, but a push carries titles only and the backend plan bars child names in push payloads. Crafted moment: the title is written so it is still useful with no name, because the bus and the stop are the family's own landmarks: 'Bus 2 is near Gajuri bazaar' (default), 'Got on Bus 2 at Gajuri bazaar' (boarded), 'Got off Bus 2 at Gajuri bazaar' (dropped), 'Bus 2 is about 12 minutes late' (late). Opening it lands on the same note in Messages, now with Aarav's face and name, the minutes, the stop line with the bus between named stops and 'See Aarav's bus' (opened; loading, error and offline belong to that opened view). The phone and iPad states draw the real lock screen: the device's own clock and date (the OS shows the Gregorian date, not ours), the EdForge notification stack, no status bar. Desktop draws Chrome's notification at the corner of the screen over the opened note, with the phone's titles beside it. two-children: Aarav rides Bus 2 and Anvi Bus 1 from the same stop, so the bus number tells them apart. quiet-hours (quiet until 7:30 AM): the held notes arrive at 7:30 with their own times; 'near the stop' is dropped as stale and stays in Messages, which the opened note says. empty: no alerts before the bus leaves. off (bus tracking off): only the school's other notes reach the lock screen. Deliberately focused (wide.js skip): a lock screen is a narrow column by nature.",
+    "readiness": "needs-backend",
+    "issue": "https://github.com/shoaibrain/edforge/issues/2200",
+    "gap": 12,
+    "api": [
+      "Push (web push, titles only) from system messages category transport",
+      "GET /messages/system/inbox",
+      "POST /messages/system/read",
+      "GET /academics/transport/students/{studentId}/bus"
+    ],
+    "flags": [
+      "acadSystemMessages",
+      "acadBusTracking",
+      "acadTransport",
+      "acadMessagePrefs"
+    ],
+    "edfi": {
+      "reads": [
+        "Student",
+        "StudentSchoolAssociation",
+        "Contact (StudentContactAssociation)"
+      ],
+      "writes": [
+        "ext:SystemMessageRead"
+      ],
+      "descriptors": [
+        "ext:SystemMessageCategoryDescriptor (transport)"
+      ],
+      "note": "Transport alerts are system messages (ext:SystemMessage, category transport) raised from boarding scans and trip position on ext:TransportRoute and ext:TransportTrip for a Student; the guardian is the Contact on StudentContactAssociation. The push payload holds the title only; the body with the child's name stays in the inbox."
+    },
+    "focused": true
+  }
+]

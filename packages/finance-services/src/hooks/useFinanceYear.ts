@@ -117,6 +117,25 @@ export function useSchoolStudentAccounts(schoolId: string) {
   })
 }
 
+/**
+ * Every cheque payment of the school (#1505), drained page by page. The list
+ * API has no clearance filter, so the Cheques page splits waiting from settled
+ * on the device. Under `paymentKeys.all`, so settling a cheque refreshes it.
+ */
+export function useChequePayments(schoolId: string, options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: [...paymentKeys.all, 'cheques', schoolId] as const,
+    queryFn: () =>
+      drainPages((cursor) => getSchoolPayments(schoolId, { gateway: 'cheque', limit: PAGE, ...(cursor ? { cursor } : {}) }), {
+        maxPages: MAX_PAGES,
+        keyOf: (p) => p.id,
+      }),
+    enabled: !!schoolId && (options.enabled ?? true),
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false,
+  })
+}
+
 export function useSchoolPaymentHistory(schoolId: string, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: financeYearKeys.payments(schoolId),

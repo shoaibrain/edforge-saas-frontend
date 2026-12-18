@@ -18,6 +18,7 @@ import { onSchoolChange, getSchoolContext, navigateApp } from '@edforge/config/s
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import { apiGet } from '@edforge/api-client'
+import { registerChequeClearances } from '../components/billing/cheques/cheque-clearance-queue'
 import { currencyEnum } from '@aibrains/shared-types'
 import type { Currency } from '@aibrains/shared-types'
 import { useAppStore } from '../stores/app.store'
@@ -200,6 +201,7 @@ export function FinanceLayout({ children }: { children: ReactNode }) {
   const { t } = useTranslation('payments')
   const navigate = useNavigate()
   const prevSchoolRef = useRef<string | null>(null)
+  useEffect(registerChequeClearances, [])
   const [settings, setSettings] = useState<ResolvedSettings>(() => {
     const initial = getSchoolContext()
     if (initial.resolvedSettings) {
