@@ -161,7 +161,7 @@ export function ApplyCreditNoteDialog({ schoolId, target, today, dates, money, i
               note && invoice ? (
                 <>
                   {k('amountHint', { amount: money(most) })}{' '}
-                  <button type="button" className="font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline" onClick={() => setAmountText(amountInputValue(most))}>
+                  <button type="button" className="font-semibold text-[rgb(var(--tint-ink))] hover:underline" onClick={() => setAmountText(amountInputValue(most))}>
                     {k('useFull', { amount: money(most) })}
                   </button>
                 </>
