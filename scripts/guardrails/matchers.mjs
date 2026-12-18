@@ -44,13 +44,14 @@ export function findHonorifics(raw) {
 
 /**
  * "Roll" used for attendance: a bare "Roll"/"Rolls" label, "roll call",
- * "take/mark/call (the) roll", "roll sheet/register/book". A student's roll
+ * "take/mark/call (the) roll", "on/off the roll", "roll sheet/register/book",
+ * and the Nepali "रोलमा"/"रोल कल". A student's roll
  * number ("Roll 12", "search by roll") is a real identifier and stays, and so
  * does the verb "roll back".
  */
 const ROLL_LABEL = /^\s*rolls?\s*[:.]?\s*$/i
 const ROLL_ATTENDANCE =
-  /\broll[ -]?call\b|\b(?:take|takes|taking|took|mark|marks|marking|marked|call|calls|calling|called)\s+(?:the\s+)?roll\b|\broll\s+(?:sheet|register|book|page|status)s?\b/gi
+  /\broll[ -]?call\b|\b(?:take|takes|taking|took|mark|marks|marking|marked|call|calls|calling|called)\s+(?:the\s+)?roll\b|\b(?:on|off)\s+the\s+roll\b|\broll\s+(?:sheet|register|book|page|status)s?\b|रोलमा|रोल\s*कल/gi
 
 export function findRollWording(raw) {
   const text = stripPlaceholders(raw)

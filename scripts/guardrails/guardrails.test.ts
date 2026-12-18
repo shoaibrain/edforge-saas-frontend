@@ -91,6 +91,8 @@ describe('copy matchers', () => {
     expect(findRollWording('Roll')).toEqual(['Roll'])
     expect(findRollWording('Take roll')).toEqual(['Take roll'])
     expect(findRollWording('Roll call for Grade 5')).toEqual(['Roll call'])
+    expect(findRollWording('{{count}} on the roll at some point')).toEqual(['on the roll'])
+    expect(findRollWording('रोलमा रहेका {{total}} मध्ये')).toEqual(['रोलमा'])
     expect(findRollWording('Roll {{roll}}')).toEqual([])
     expect(findRollWording('Search by name, roll or student ID')).toEqual([])
     expect(findRollWording('Roll numbers')).toEqual([])
