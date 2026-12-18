@@ -10,5 +10,4 @@ export {
   NoCurrentAcademicYearEmptyState,
   type NoCurrentAcademicYearEmptyStateProps,
 } from './NoCurrentAcademicYearEmptyState'
-export { PermissionDenied, type PermissionDeniedProps } from './PermissionDenied'
 export { AcademicsPage } from './AcademicsPage'

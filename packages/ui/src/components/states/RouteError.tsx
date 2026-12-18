@@ -1,0 +1,72 @@
+/**
+ * The route error card every router uses as its default error component
+ * (shell and each module): "This page couldn't open", Try again and Back.
+ * Shaped like TanStack Router's ErrorComponentProps so it can be passed as
+ * `defaultErrorComponent` directly; it logs only the error's name, never the
+ * message or stack, which can carry data.
+ */
+import { useEffect, type ReactNode } from 'react'
+import { ChevronLeft, RefreshCw } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { ErrorState } from './ErrorState'
+import { stateButton } from './state-button'
+
+export interface RouteErrorProps {
+  error?: unknown
+  /** The router's reset: runs the route again. Falls back to a reload. */
+  reset?: () => void
+  title?: ReactNode
+  description?: ReactNode
+  /** Back: the previous page, or Today when there is none. */
+  onBack?: () => void
+  /** Extra content under the sentence, e.g. a request reference. */
+  children?: ReactNode
+}
+
+function goBack() {
+  if (window.history.length > 1) window.history.back()
+  else window.location.assign('/home')
+}
+
+export function RouteError({ error, reset, title, description, onBack, children }: RouteErrorProps) {
+  const { t } = useTranslation('common')
+  useEffect(() => {
+    if (error === undefined) return
+    const name = error instanceof Error && error.name ? error.name : typeof error
+    console.error('[EdForge] route error', { name })
+  }, [error])
+
+  return (
+    <div className="px-4 py-6 sm:px-6">
+      <ErrorState
+        size="page"
+        title={title}
+        description={
+          children ? (
+            <>
+              {description ??
+                t('states.error.body', {
+                  defaultValue: "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again.",
+                })}
+              <span className="mt-2 block">{children}</span>
+            </>
+          ) : (
+            description
+          )
+        }
+        action={
+          <>
+            <button type="button" className={stateButton.gray} onClick={reset ?? (() => window.location.reload())}>
+              <RefreshCw aria-hidden="true" />
+              {t('states.tryAgain', { defaultValue: 'Try again' })}
+            </button>
+            <button type="button" className={stateButton.plain} onClick={onBack ?? goBack}>
+              <ChevronLeft aria-hidden="true" />
+              {t('states.back', { defaultValue: 'Back' })}
+            </button>
+          </>
+        }
+      />
+    </div>
+  )
+}

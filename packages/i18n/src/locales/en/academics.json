@@ -49,10 +49,8 @@
     "documents": "Documents"
   },
   "error": {
-    "failedToLoad": "Failed to Load Profile",
-    "failedToLoadDescription": "We couldn't load this student's profile. Please try again.",
     "retry": "Try again",
-    "noPermission": "You don't have permission to view this student's profile. This student may not be in your assigned sections."
+    "recordFailed": "This student's record couldn't open"
   },
   "status": {
     "active": "Active",
@@ -2427,8 +2425,8 @@
         "retry": "Try again"
       },
       "refused": {
-        "title": "Exams are not turned on for your role yet",
-        "body": "Ask EdForge to grant exam permissions for your role. Nothing is wrong with your school's data."
+        "title": "Exams are run by teaching staff",
+        "body": "Your school admin can give you access."
       },
       "selection": {
         "label": "Selected exams",
@@ -4881,7 +4879,24 @@
       "pagerRange": "{{from}}–{{to}} of {{total}} classrooms",
       "pagerNav": "Classroom list pages",
       "headLine_one": "{{value}} classroom · {{date}}",
-      "headLine_other": "{{value}} classrooms · {{date}}"
+      "headLine_other": "{{value}} classrooms · {{date}}",
+      "firstRun": {
+        "title": "No classes yet",
+        "body": "Add your grades, Nursery to Grade 10 or the ones you teach, then the sections in each and a class teacher for each section. Students and attendance follow from here.",
+        "action": "Add grades and sections",
+        "error": "Classes couldn't load",
+        "columns": {
+          "class": "Class",
+          "teacher": "Class teacher",
+          "students": "Students",
+          "attendance": "Attendance today"
+        },
+        "leads": {
+          "one": "Nursery",
+          "two": "Grade 1",
+          "three": "Grade 2"
+        }
+      }
     },
     "gradebook": {
       "exam": {
@@ -5478,7 +5493,6 @@
       "showAll": "Show all",
       "noMatch": "No course matches these filters.",
       "emptyTitle": "No courses yet",
-      "emptyBody": "Add the courses your school teaches; classrooms are opened from them each year.",
       "key": {
         "grades": "Grades",
         "yours": "In your school",
@@ -5883,6 +5897,23 @@
         "refusedTitle": "The course wasn't changed",
         "none": "No course is archived.",
         "listFailed": "Couldn't load the archived courses."
+      },
+      "firstRun": {
+        "title": "No courses for {{year}} yet",
+        "body": "Add this year's courses one by one, then a teacher for each.",
+        "action": "Add a course",
+        "error": "Courses couldn't load",
+        "columns": {
+          "course": "Course",
+          "grade": "Grade",
+          "periods": "Periods a week",
+          "teacher": "Teacher"
+        },
+        "leads": {
+          "one": "English",
+          "two": "Nepali",
+          "three": "Mathematics"
+        }
       }
     },
     "students": {
@@ -6338,7 +6369,6 @@
         },
         "ready": "{{n}} of {{total}} checks done. Ready to admit.",
         "notReady": "Admit unlocks when the checks above are done.",
-        "adminOnly": "Only school admins can admit students.",
         "admit": "Admit {{name}}",
         "invoicePreview": {
           "title": "Invoices that will be created",
@@ -7461,5 +7491,14 @@
       "status": "Status",
       "attendance": "Attendance this term (%)"
     }
+  },
+  "noAccess": {
+    "editExam": "You can't edit this exam",
+    "planExams": "Exams are planned by the principal's office",
+    "studentProfile": "You can't open this student's profile",
+    "studentProfileWho": "This student may not be in your classes. Your school admin can give you access.",
+    "examsWho": "Ask the principal or the exam coordinator.",
+    "exam": "This exam is for teaching staff",
+    "examWho": "Your school admin can give you access."
   }
 }

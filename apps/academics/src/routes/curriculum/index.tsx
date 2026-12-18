@@ -69,7 +69,7 @@ function CurriculumTabs() {
         {t(tab.labelKey)}
       </span>
     ),
-    count: tab.id === 'courses' && typeof activeCount === 'number' ? activeCount : undefined,
+    count: tab.id === 'courses' && activeCount ? activeCount : undefined,
   }))
   const activeTabLabel = t(TABS.find((x) => x.id === activeTab)?.labelKey ?? 'curriculumModule.tabs.courses')
 
@@ -77,9 +77,9 @@ function CurriculumTabs() {
     <AcademicsPage
       kind="pushed"
       title={t('school.curriculum.title')}
-      sub={typeof activeCount === 'number' ? t('curriculumModule.count', { count: activeCount, n: localDigits(formatNumber(activeCount), i18n.language) }) : undefined}
+      sub={activeCount ? t('curriculumModule.count', { count: activeCount, n: localDigits(formatNumber(activeCount), i18n.language) }) : undefined}
       back={{ label: t('curriculumModule.back'), href: '/academics', onPress: () => void navigate({ to: '/', search: {} as never }) }}
-      action={activeTab === 'courses' && coursePerms.create ? { label: t('curriculumModule.actions.addCourse'), icon: Plus, onPress: () => void navigate({ to: '/curriculum/create' }) } : undefined}
+      action={activeTab === 'courses' && coursePerms.create && activeCount !== 0 ? { label: t('curriculumModule.actions.addCourse'), icon: Plus, onPress: () => void navigate({ to: '/curriculum/create' }) } : undefined}
       wide
     >
       <Tabs

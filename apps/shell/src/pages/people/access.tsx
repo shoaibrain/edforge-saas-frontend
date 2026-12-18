@@ -12,7 +12,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Navigate, useNavigate, useSearch } from '@tanstack/react-router'
-import { Download, ShieldX, UserCog, UserPlus, UserX } from 'lucide-react'
+import { Download, UserCog, UserPlus, UserX } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { IdempotencyKeys } from '@edforge/api-client/idempotency'
@@ -24,6 +24,7 @@ import {
   EmptyState,
   InlineAlert,
   MobilePageFrame,
+  NoAccess,
   PageHeader,
   PageShell,
   SERVER_SEARCH_DEBOUNCE_MS,
@@ -212,7 +213,7 @@ export default function PeopleSettingsPage() {
   if (!isTenantAdmin) {
     return (
       <PageShell as="div" variant="settings">
-        <EmptyState size="page" icon={<ShieldX className="h-6 w-6" aria-hidden="true" />} title={t('usersAccess.denied.title')} description={t('usersAccess.denied.body')} />
+        <NoAccess title={t('usersAccess.denied.title')} who={t('usersAccess.denied.body')} />
       </PageShell>
     )
   }
