@@ -6,7 +6,6 @@
  * today; the server's `isOverdue` flag is never read, because it also flags
  * drafts and compares against the UTC date.
  */
-import { localDigits } from '@edforge/date-utils'
 import { monthKey, monthOf, type CalendarKind } from './calendar'
 
 export type InvoiceStatus = 'draft' | 'issued' | 'partially_paid' | 'paid' | 'overdue' | 'cancelled' | 'written_off'
@@ -34,11 +33,6 @@ export function statusChip(status: InvoiceStatus): StatusChip | null {
   if (status === 'paid') return 'paid'
   if (status === 'written_off') return 'written_off'
   return null
-}
-
-/** Shown on the list: everything but cancelled. */
-export function isListed(inv: Pick<InvoiceFigures, 'status'>): boolean {
-  return inv.status !== 'cancelled'
 }
 
 /** Drafts and issued invoices with nothing paid can be cancelled from a list; anything with money on it goes to the invoice page. */
@@ -93,7 +87,7 @@ export function lateSummary(invoices: readonly InvoiceFigures[], schoolToday: st
 export type MonthView = 'due' | 'issued'
 
 /** The month key an invoice belongs to in a view, or null when it has no date for it. */
-export function invoiceMonthKey(inv: Pick<InvoiceFigures, 'dueDate' | 'issuedDate'>, view: MonthView, kind: CalendarKind): string | null {
+function invoiceMonthKey(inv: Pick<InvoiceFigures, 'dueDate' | 'issuedDate'>, view: MonthView, kind: CalendarKind): string | null {
   const date = view === 'due' ? inv.dueDate : inv.issuedDate
   return date ? monthKey(monthOf(date, kind)) : null
 }
@@ -111,7 +105,7 @@ export interface MonthFigures {
 
 const EMPTY: MonthFigures = { billed: 0, collected: 0, credited: 0, owed: 0, billedCount: 0, draftCount: 0, draftTotal: 0 }
 
-export function emptyMonthFigures(): MonthFigures {
+function emptyMonthFigures(): MonthFigures {
   return { ...EMPTY }
 }
 
@@ -145,11 +139,6 @@ export function figuresByMonth(invoices: readonly InvoiceFigures[], view: MonthV
     addTo(f, inv)
   }
   return { months, all }
-}
-
-/** A share (0–100) for a caption: one decimal, in the UI language's digits ("2.7", "२.७"). */
-export function percentLabel(rate: number, language?: string | null): string {
-  return localDigits((Math.round(rate * 10) / 10).toFixed(1), language)
 }
 
 /** Share collected, 0–100, rounded; 0 when nothing was billed. */

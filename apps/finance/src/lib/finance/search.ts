@@ -28,7 +28,6 @@ const pageSize = (v: unknown): PageSize | undefined => {
 }
 /** Typed text keeps its spaces: the box shows this value back, so trimming would eat the space between two words as it is typed. */
 const typed = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v : typeof v === 'number' ? String(v) : undefined)
-const flag = (v: unknown): true | undefined => (v === true || v === 'true' || v === '1' || v === 1 ? true : undefined)
 /** A phone list's filters, one parameter (`encodeFilters`); the list reads only what its sheet offers. */
 const filterParam = (v: unknown): string | undefined => {
   const s = str(v)
@@ -40,55 +39,44 @@ const month = (v: unknown): string | undefined => {
   return s === 'all' || (s && parseMonthKey(s)) ? s : undefined
 }
 
-export const INVOICE_STATUS_FILTERS = ['draft', 'open', 'paid', 'written_off'] as const
-export const INVOICE_LEGACY_STATUSES = ['draft', 'issued', 'partially_paid', 'paid', 'overdue', 'cancelled', 'written_off'] as const
-export const INVOICE_FLAGS = ['drafts', 'same_fee', 'test'] as const
+/** The Invoices presets (F-4a), kept under `status=`; `late60` is 60 or more days late. */
+const INVOICE_PRESETS = ['late60', 'overdue', 'issued', 'partially_paid', 'draft', 'cancelled'] as const
+const INVOICE_SORTS = ['late', '-late', 'owed', '-owed'] as const
 
 export interface InvoicesSearch {
   /** Academic year id; absent = the current year. */
   year?: string
-  month?: string
-  by?: 'due' | 'issued'
-  chip?: (typeof INVOICE_STATUS_FILTERS)[number]
-  late?: true
+  status?: (typeof INVOICE_PRESETS)[number]
+  /** Class (grade code). */
   grade?: string
-  term?: string
-  sort?: 'late' | 'due' | 'owed' | 'number'
-  group?: 'student'
-  flag?: (typeof INVOICE_FLAGS)[number]
+  /** A month key: bills due that month. */
+  month?: string
   q?: string
   sel?: string
   page?: number
   size?: PageSize
-  /** Existing links from batch results and dashboards. */
-  status?: (typeof INVOICE_LEGACY_STATUSES)[number]
+  sort?: (typeof INVOICE_SORTS)[number]
+  /** Older links send the preset in this blob (`status: ['draft']`). */
+  filters?: string
   /** Existing links from agreement pages. */
   agreementChainId?: string
   agreementTitle?: string
-  /** The phone list's filters. */
-  filters?: string
 }
 
 export function validateInvoicesSearch(raw: Raw): InvoicesSearch {
   return {
     year: str(raw.year),
-    month: month(raw.month),
-    by: oneOf(raw.by, ['due', 'issued'] as const),
-    chip: oneOf(raw.chip, INVOICE_STATUS_FILTERS),
-    late: flag(raw.late),
+    status: oneOf(raw.status, INVOICE_PRESETS),
     grade: str(raw.grade),
-    term: str(raw.term),
-    sort: oneOf(raw.sort, ['late', 'due', 'owed', 'number'] as const),
-    group: oneOf(raw.group, ['student'] as const),
-    flag: oneOf(raw.flag, INVOICE_FLAGS),
+    month: month(raw.month),
     q: typed(raw.q),
     sel: str(raw.sel),
     page: pageNo(raw.page),
     size: pageSize(raw.size),
-    status: oneOf(raw.status, INVOICE_LEGACY_STATUSES),
+    sort: oneOf(raw.sort, INVOICE_SORTS),
+    filters: filterParam(raw.filters),
     agreementChainId: str(raw.agreementChainId),
     agreementTitle: str(raw.agreementTitle),
-    filters: filterParam(raw.filters),
   }
 }
 

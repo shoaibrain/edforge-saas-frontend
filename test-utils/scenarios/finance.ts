@@ -90,12 +90,13 @@ function invoiceRows(w: ReviewWorld, url: URL): Invoice[] {
   const studentId = url.searchParams.get('studentId')
   const familyId = url.searchParams.get('familyId')
   const term = norm(url.searchParams.get('searchTerm') ?? url.searchParams.get('search') ?? '')
-  const from = url.searchParams.get('dueDateFrom')
-  const to = url.searchParams.get('dueDateTo')
+  const from = url.searchParams.get('dueDateFrom') ?? url.searchParams.get('dueFrom')
+  const to = url.searchParams.get('dueDateTo') ?? url.searchParams.get('dueTo')
   const year = url.searchParams.get('academicYear')
+  const grade = url.searchParams.get('gradeLevel')
   const kids = familyId ? new Set(w.students.filter((s) => s.familyId === familyId).map((s) => s.studentId)) : undefined
   return w.invoices
-    .filter((i) => (!status.length || status.includes(i.status)) && (!studentId || i.studentId === studentId) && (!kids || kids.has(i.studentId)) && (!year || i.academicYear === year))
+    .filter((i) => (!status.length || status.includes(i.status)) && (!studentId || i.studentId === studentId) && (!kids || kids.has(i.studentId)) && (!year || i.academicYear === year) && (!grade || i.gradeLevel === grade))
     .filter((i) => !term || norm(`${i.studentName ?? ''} ${i.invoiceNumber}`).includes(term))
     .filter((i) => (!from || i.dueDate >= from.slice(0, 10)) && (!to || i.dueDate <= to.slice(0, 10)))
     .sort((a, b) => b.dueDate.localeCompare(a.dueDate) || b.invoiceNumber.localeCompare(a.invoiceNumber))
@@ -409,7 +410,7 @@ export function financeHandlers(w: ReviewWorld, extra: { initiate?: 'redirect'; 
 }
 
 function academicYear(w: ReviewWorld) {
-  return { yearId: REVIEW_IDS.academicYearId, name: '2083/84', status: 'active', isCurrent: true, startDate: bsAd(1, 1, 2083), endDate: bsAd(12, 30, 2083), today: w.today }
+  return { yearId: REVIEW_IDS.academicYearId, name: REVIEW_IDS.academicYear, status: 'active', isCurrent: true, startDate: bsAd(1, 1, 2083), endDate: bsAd(12, 30, 2083), today: w.today }
 }
 
 const everything = (resolver: () => Response | Promise<Response>): RequestHandler[] => [http.all(`${API}/*`, resolver)]

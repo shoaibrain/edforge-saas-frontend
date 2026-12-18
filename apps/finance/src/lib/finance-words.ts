@@ -100,3 +100,8 @@ export function paymentWord(
   }
   return null
 }
+
+/** The Late column's word without "late", which its head already says ("45 days"). */
+export function lateDays(days: number, t: T): string {
+  return t('words.days', { count: days })
+}

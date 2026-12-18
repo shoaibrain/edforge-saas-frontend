@@ -4667,6 +4667,120 @@
       "checking": "Being checked",
       "chequeNotCleared": "Cheque not cleared",
       "bounced": "Cheque bounced"
-    }
+    },
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days"
+  },
+  "invoicesSheet": {
+    "label": "Invoices",
+    "noun": "invoices",
+    "sub_one": "{{scope}} · {{n}} invoice",
+    "sub_other": "{{scope}} · {{n}} invoices",
+    "subNone": "{{scope}} · none yet",
+    "export": "Export",
+    "bill": "Bill students",
+    "creditNotes": "Credit notes",
+    "billedTwice": "Billed twice",
+    "search": "Name, invoice or guardian",
+    "searchLabel": "Search invoices",
+    "col": {
+      "student": "Student",
+      "bill": "Bill",
+      "left": "Left to pay",
+      "late": "Late",
+      "lastReminder": "Last reminder",
+      "action": "Action"
+    },
+    "preset": {
+      "late60": "60+ days late",
+      "overdue": "Late",
+      "issued": "Due",
+      "partially_paid": "Part paid",
+      "draft": "Drafts",
+      "cancelled": "Voided",
+      "all": "All"
+    },
+    "filter": {
+      "class": "Class",
+      "month": "Month",
+      "all": "All"
+    },
+    "take": "Take",
+    "takeFor": "Take payment for {{name}}",
+    "bulk": {
+      "print": "Print",
+      "remind_one": "Remind {{n}} guardian",
+      "remind_other": "Remind {{n}} guardians",
+      "noneToRemind": "Nothing to remind: these bills are paid, drafts or voided.",
+      "left": "{{amount}} left to pay"
+    },
+    "facts": {
+      "billedTerm": "{{amount}} billed this term",
+      "billedIn": "{{amount}} billed in {{scope}}",
+      "left": "{{amount}} left to pay",
+      "late_one": "{{n}} late",
+      "late_other": "{{n}} late",
+      "late60_one": "{{n}} more than 60 days late",
+      "late60_other": "{{n}} more than 60 days late"
+    },
+    "reminder": {
+      "none": "None yet",
+      "whatsapp": "Messaged {{date}}",
+      "in_app": "Messaged in the app, {{date}}",
+      "push": "Sent to the app, {{date}}",
+      "phone": "Called {{date}}",
+      "visit": "Visited {{date}}",
+      "other": "Reminded {{date}}",
+      "promise": "Promised {{date}}"
+    },
+    "quick": {
+      "label": "{{name}}'s bill",
+      "close": "Close",
+      "family": "Also in this family",
+      "paidSoFar": "Paid so far",
+      "due": "Due",
+      "lastPaid": "Last paid",
+      "lastPaidValue": "{{amount}} on {{date}}, {{method}}",
+      "neverPaid": "Nothing paid yet",
+      "reminders": "Reminders",
+      "plan": "Plan",
+      "planValue": "Promised {{amount}} by {{date}}",
+      "issuedBy": "Issued by",
+      "voidedBy": "Voided by",
+      "byOn": "{{name}}, {{date}}",
+      "someone": "School staff",
+      "take": "Take {{amount}}",
+      "remind": "Remind",
+      "remindWho": "Remind {{name}}",
+      "void": "Void bill",
+      "open": "Open the invoice"
+    },
+    "ready": {
+      "title": "{{term}} is ready to bill",
+      "body": "Your fee setup covers {{classes}} classes and {{students}} students. Billing everyone sends {{invoices}} invoices, {{amount}} in all.",
+      "bodyPlain": "Your fee setup is ready. Bill students to send this term's invoices.",
+      "all": "Bill the whole school",
+      "one": "Bill one class first",
+      "hint": "Nothing goes out until you have seen a family's invoice and message.",
+      "noRight": "The principal or the accountant bills students.",
+      "classes": "What each class will be billed",
+      "students_one": "{{n}} student",
+      "students_other": "{{n}} students",
+      "more_one": "{{n}} more class",
+      "more_other": "{{n}} more classes"
+    },
+    "foot": {
+      "more": "Showing {{shown}} of {{total}}. More arrive as you scroll.",
+      "all_one": "Showing {{n}} invoice.",
+      "all_other": "Showing all {{n}}.",
+      "loading": "Loading more invoices…"
+    },
+    "error": {
+      "moreTitle_one": "Invoices after the first {{n}} didn't load",
+      "moreTitle_other": "Invoices after the first {{n}} didn't load",
+      "moreBody": "The ones above are up to date. Scroll again or try once more.",
+      "retry": "Try again"
+    },
+    "offline": "Offline. New invoices and payments appear when you are back online."
   }
 }

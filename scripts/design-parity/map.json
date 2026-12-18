@@ -978,7 +978,8 @@
       "route": "/finance/payments/record"
     },
     "finance-billing-invoices": {
-      "status": "not built yet",
+      "status": "mapped",
+      "persona": "accountant",
       "design": "screens/finance/billing/invoices.html",
       "devices": [
         "phone",

@@ -2,13 +2,11 @@ import { describe, it, expect } from 'vitest'
 import { pageOf, validateAccountsSearch, validateAgreementsSearch, validateInvoicesSearch, validatePaymentsSearch, withPageReset } from '../search'
 
 describe('invoices search', () => {
-  it('keeps known values, drops the rest, accepts strings for flags', () => {
-    expect(validateInvoicesSearch({ month: '2083-08', by: 'issued', chip: 'open', late: 'true', sort: 'owed', flag: 'same_fee', sel: 'inv-1' })).toMatchObject({
-      month: '2083-08', by: 'issued', chip: 'open', late: true, sort: 'owed', flag: 'same_fee', sel: 'inv-1',
+  it('keeps known presets, filters and sorts, and drops the rest', () => {
+    expect(validateInvoicesSearch({ status: 'late60', month: '2083-08', grade: '5', sort: '-owed', sel: 'inv-1' })).toMatchObject({
+      status: 'late60', month: '2083-08', grade: '5', sort: '-owed', sel: 'inv-1',
     })
-    const bad = validateInvoicesSearch({ month: 'mangsir', by: 'x', chip: 'cancelled', late: 'no', flag: 'reminder' })
-    expect(bad).toMatchObject({ month: undefined, by: undefined, chip: undefined, late: undefined, flag: undefined })
-    expect(validateInvoicesSearch({ month: 'all' }).month).toBe('all')
+    expect(validateInvoicesSearch({ status: 'paid', month: 'mangsir', sort: 'name' })).toMatchObject({ status: undefined, month: undefined, sort: undefined })
   })
   it('keeps the links agreements and batch results already send', () => {
     expect(validateInvoicesSearch({ status: 'draft', agreementChainId: 'ch-1', agreementTitle: 'Ansari 2083' })).toMatchObject({ status: 'draft', agreementChainId: 'ch-1', agreementTitle: 'Ansari 2083' })
