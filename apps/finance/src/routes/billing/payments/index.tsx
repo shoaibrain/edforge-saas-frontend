@@ -30,6 +30,7 @@ import { paymentSearchText, paymentStudentLine, paymentTargetLabel } from '../..
 import { addIsoDays } from '@edforge/date-utils'
 import { calendarKind, dayLabel, isVoided, keptAmount, monthKey, monthName, monthOf, monthsPeriod, paymentMethod, paymentMoment, receivedOf, withPageReset, yearMonths, type PageSize, type PaymentMethod, type PaymentsSearch } from '../../../lib/finance'
 import { PaymentsActions, PaymentsBand } from '../../../components/billing/payments-month/PaymentsBand'
+import { CounterOpen } from '../../../components/billing/payments-month/CounterOpen'
 import { PaymentsList } from '../../../components/billing/payments-month/PaymentsList'
 import { PaymentQuickLook } from '../../../components/billing/payments-month/PaymentQuickLook'
 import { paymentColumns, paymentsListSpec } from '../../../components/billing/payments-month/payments-list-spec'
@@ -207,6 +208,21 @@ function DesktopPayments() {
       <div className="p-6">
         <PageHero variant="page" title={t('paymentsList.title')} />
         <InlineAlert variant="info">{t('invoicesMonth.noYear')}</InlineAlert>
+      </div>
+    )
+  }
+
+  // No payment has come in yet: the counter's first look (payments.html `empty`), not an empty table.
+  if (ready && !paymentsQuery.isError && all.length === 0) {
+    return (
+      <div className="flex flex-col gap-5 p-6">
+        <PageHero
+          variant="page"
+          title={t('paymentsList.title')}
+          description={k('counterOpen.today', { date: dayLabel(schoolToday, calendar, lang) })}
+          menu={<PaymentsActions onTakePayment={() => void navigate({ to: '/payments/record' })} />}
+        />
+        <CounterOpen schoolId={schoolId} today={schoolToday} money={formatWhole} />
       </div>
     )
   }

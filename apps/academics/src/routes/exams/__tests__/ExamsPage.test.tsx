@@ -60,7 +60,9 @@ describe('Exams list (wave 4)', () => {
 
   it('refuses a Principal before B1 and never calls the list', async () => {
     renderAs(userAs('Principal'), ['students:view'])
-    expect(await screen.findByText(/not turned on for your role/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Exams are run by teaching staff' })).toBeInTheDocument()
+    expect(screen.getByText('Your school admin can give you access.')).toBeInTheDocument()
+    expect(screen.queryByText(/EdForge/)).not.toBeInTheDocument()
     expect(apiGet.mock.calls.some(([url]) => url === '/academics/exams')).toBe(false)
   })
 
@@ -68,7 +70,7 @@ describe('Exams list (wave 4)', () => {
     const { refused } = await import('./exams-fixtures')
     apiGet.mockImplementation(examsApi((url) => (url === '/academics/exams' ? refused() : undefined)))
     renderAs(userAs('Principal', 'TenantAdmin'))
-    expect(await screen.findByText(/not turned on for your role/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Exams are run by teaching staff' })).toBeInTheDocument()
   })
 
   it('opens the quick look from ?sel with the exam papers', async () => {
