@@ -51,7 +51,9 @@ describe('shellNavModel', () => {
   it('students, parents and no school keep their role home module', () => {
     expect(model('/home', at('Student'))).toMatchObject({ kind: 'module', moduleId: 'home-student', back: false, persona: null })
     expect(model('/home', at('Parent'))).toMatchObject({ kind: 'module', moduleId: 'home-parent', back: false })
-    expect(model('/student-portal/grades', at('Student'))).toMatchObject({ kind: 'module', moduleId: 'student-portal', back: true })
+    expect(model('/student-portal', at('Student'))).toMatchObject({ kind: 'module', moduleId: 'home-student', back: false })
+    expect(model('/calendar', at('Student')).groups.flatMap((g) => g.items.map((i) => i.id))).toEqual(['home', 'calendar', 'settings'])
+    expect(model('/calendar', at('Parent')).groups.flatMap((g) => g.items.map((i) => i.id))).toEqual(['home', 'fees', 'calendar', 'settings'])
   })
 })
 

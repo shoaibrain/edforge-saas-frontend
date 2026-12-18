@@ -6,7 +6,7 @@ import { can } from '@edforge/abac'
 import { bsRange } from '@edforge/date-utils'
 import type { SchoolRole, UserIdentity } from '@edforge/types'
 import { formatLayers, parseLayers, validateCalendarSearch } from '../search'
-import { canOpenSchool, isPortalOnly, portalCalendarPath } from '../access'
+import { canOpenSchool, isPortalOnly } from '../access'
 import {
   layerStorageKey,
   permittedLayers,
@@ -93,15 +93,6 @@ describe('URL state', () => {
 })
 
 describe('who reaches the calendar', () => {
-  it('sends parents to their portal calendar and keeps staff and students on the school calendar', () => {
-    expect(portalCalendarPath(ROLES.Parent, SCHOOL)).toBe('/parent-portal/attendance')
-    expect(portalCalendarPath(ROLES.Student, SCHOOL)).toBeNull()
-    expect(portalCalendarPath(ROLES.Teacher, SCHOOL)).toBeNull()
-    expect(portalCalendarPath(ROLES.TenantAdmin, SCHOOL)).toBeNull()
-    const teacherAndParent = { ...ROLES.Teacher, schoolRoles: { [SCHOOL]: ['Teacher', 'Parent'] } } as UserIdentity
-    expect(portalCalendarPath(teacherAndParent, SCHOOL)).toBeNull()
-  })
-
   it('opens a shared link only for a school the viewer can see', () => {
     expect(canOpenSchool(ROLES.Principal, SCHOOL)).toBe(true)
     expect(canOpenSchool(ROLES.Principal, 'other-school')).toBe(false)

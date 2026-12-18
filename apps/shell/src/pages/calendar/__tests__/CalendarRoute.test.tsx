@@ -53,14 +53,8 @@ describe('/calendar', () => {
     expect(await screen.findByText('calendar page')).toBeInTheDocument()
   })
 
-  it('sends a Parent to the portal calendar', () => {
-    state.user = person('Parent')
-    render(<CalendarRoute />)
-    expect(screen.getByTestId('redirect')).toHaveTextContent('/parent-portal/attendance')
-  })
-
-  it('opens the calendar for a Student', async () => {
-    state.user = person('Student')
+  it.each(['Parent', 'Student'] as const)('opens the calendar for a %s', async (role) => {
+    state.user = person(role)
     render(<CalendarRoute />)
     expect(await screen.findByText('calendar page')).toBeInTheDocument()
   })

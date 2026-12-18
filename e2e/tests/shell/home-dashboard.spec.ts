@@ -30,7 +30,7 @@ test.describe('Role-flavored home — Student', () => {
   test('Student lands on the student portal home', async ({ page }) => {
     await page.goto('/home')
     const nav = page.getByRole('complementary', { name: 'Navigation', exact: true })
-    await expect(nav.getByRole('link', { name: 'My Grades' })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'Today', exact: true })).toHaveAttribute('aria-current', 'page')
   })
 })
 
@@ -40,6 +40,6 @@ test.describe('Role-flavored home — Parent', () => {
   test('Parent lands on the family portal home', async ({ page }) => {
     await page.goto('/home')
     const nav = page.getByRole('complementary', { name: 'Navigation', exact: true })
-    await expect(nav.getByRole('link', { name: 'Fee Payments' })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'Fees', exact: true })).toBeVisible()
   })
 })

@@ -54,7 +54,10 @@ export function shellNavModel(pathname: string, user: Pick<UserIdentity, 'global
     const role = user && schoolId ? user.assignments[schoolId] ?? null : null
     const moduleId = base === 'home' ? getHomeModuleForSchoolRole(role) : base
     if (role === 'Parent' && (moduleId === 'home-parent' || moduleId === 'parent-portal' || moduleId === 'calendar')) {
-      return { kind: 'module', moduleId: 'home-parent', persona, back: false, groups: familySidebarGroups(), places: [] }
+      return { kind: 'module', moduleId: 'home-parent', persona, back: false, groups: familySidebarGroups('parent'), places: [] }
+    }
+    if (role === 'Student' && (moduleId === 'home-student' || moduleId === 'student-portal' || moduleId === 'calendar')) {
+      return { kind: 'module', moduleId: 'home-student', persona, back: false, groups: familySidebarGroups('student'), places: [] }
     }
     return { kind: 'module', moduleId, persona, back: !isHomeModule(moduleId), groups: getModuleConfig(moduleId).groups, places: [] }
   }

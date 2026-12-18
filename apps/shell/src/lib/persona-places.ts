@@ -114,10 +114,7 @@ export const PORTAL_PLACES: Record<PortalPersona, PlaceDef[]> = {
     { id: 'fees', labelKey: 'fees', href: '/parent-portal/fees', icon: Wallet, glyph: 'fees', permission: { action: 'view', resource: 'parent-portal:fees' } },
     CALENDAR,
   ],
-  student: [
-    TODAY,
-    CALENDAR,
-  ],
+  student: [{ ...TODAY, owns: ['/student-portal'] }, CALENDAR],
 }
 
 const PORTAL_GROUPS = new Map<PortalPersona, NavItemGroup[]>()
@@ -240,15 +237,19 @@ const WIDE_GROUPS = new Map<PhonePersona, NavItemGroup[]>()
  * sidebar-only pages), then Calendar and Settings below a rule. One stable array per persona,
  * since the filter memoizes on it.
  */
-let FAMILY_SIDEBAR: NavItemGroup[] | null = null
+const FAMILY_SIDEBAR = new Map<PortalPersona, NavItemGroup[]>()
 
-/** A family's sidebar (approved shell/navigation/sidebar.html, persona parent): Today, Fees, Calendar, then Settings below the line. */
-export function familySidebarGroups(): NavItemGroup[] {
-  FAMILY_SIDEBAR ??= [
-    { id: 'places', items: PORTAL_PLACES.parent.map((d) => toNavItem(d, true)) },
-    { id: 'more', separated: true, items: [toNavItem(SETTINGS, true)] },
-  ]
-  return FAMILY_SIDEBAR
+/** A family's sidebar (approved shell/navigation/sidebar.html, persona parent): its places, then Settings below the line. */
+export function familySidebarGroups(persona: PortalPersona): NavItemGroup[] {
+  let groups = FAMILY_SIDEBAR.get(persona)
+  if (!groups) {
+    groups = [
+      { id: 'places', items: PORTAL_PLACES[persona].map((d) => toNavItem(d, true)) },
+      { id: 'more', separated: true, items: [toNavItem(SETTINGS, true)] },
+    ]
+    FAMILY_SIDEBAR.set(persona, groups)
+  }
+  return groups
 }
 
 export function wideNavGroups(persona: PhonePersona): NavItemGroup[] {

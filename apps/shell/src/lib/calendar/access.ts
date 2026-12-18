@@ -12,12 +12,6 @@ export function isPortalOnly(user: UserIdentity | null, schoolId: string | null)
   return roles.length > 0 && roles.every(isPortalRole)
 }
 
-/** Where a parent who opens `/calendar` goes instead: their portal's calendar. Null for staff and students, who read the school calendar on the "me" lens. */
-export function portalCalendarPath(user: UserIdentity | null, schoolId: string | null): string | null {
-  if (!user || !schoolId || !isPortalOnly(user, schoolId)) return null
-  return rolesAt(user, schoolId).includes('Parent') ? '/parent-portal/attendance' : null
-}
-
 /** Whether the person can open this school's calendar: an organization admin any school, others where they work. */
 export function canOpenSchool(user: UserIdentity | null, schoolId: string): boolean {
   if (!user) return false
