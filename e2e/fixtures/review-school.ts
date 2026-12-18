@@ -36,6 +36,11 @@ export const REVIEW_PERSONAS: Record<string, { first: string; last: string; role
   teacher: { first: 'Ramesh', last: 'Adhikari', role: 'Teacher' },
   accountant: { first: 'Kishor', last: 'KC', role: 'Accountant' },
   nurse: { first: 'Gita', last: 'Bhandari', role: 'Nurse' },
+  vp: { first: 'Kamala', last: 'Shrestha', role: 'VicePrincipal' },
+  counselor: { first: 'Gita', last: 'Poudel', role: 'Counselor' },
+  staff: { first: 'Prakash', last: 'Rai', role: 'Staff' },
+  warden: { first: 'Dil Kumari', last: 'Sherpa', role: 'Staff' },
+  driver: { first: 'Hari Bahadur', last: 'Thapa', role: 'Staff' },
   parent: { first: 'Sarita', last: 'Sharma', role: 'Parent' },
 }
 

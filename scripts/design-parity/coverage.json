@@ -10,7 +10,7 @@
   "built": 0,
   "partlyBuilt": 12,
   "states": 631,
-  "builtStates": 20,
+  "builtStates": 22,
   "rows": [
     {
       "id": "shell-today-today",
@@ -2917,19 +2917,19 @@
         },
         {
           "state": "offline",
-          "built": false,
+          "built": true,
           "expectedScenario": "people-staff-staff-directory:offline",
-          "scenario": null,
+          "scenario": "people-staff-staff-directory:offline",
           "expectedCapture": "people-staff-staff-directory--offline",
-          "capture": null
+          "capture": "people-staff-staff-directory--offline"
         },
         {
           "state": "big",
-          "built": false,
+          "built": true,
           "expectedScenario": "people-staff-staff-directory:big",
-          "scenario": null,
+          "scenario": "people-staff-staff-directory:big",
           "expectedCapture": "people-staff-staff-directory--big",
-          "capture": null
+          "capture": "people-staff-staff-directory--big"
         }
       ]
     },

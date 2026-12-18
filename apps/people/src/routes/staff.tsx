@@ -96,7 +96,7 @@ export default function StaffPage() {
   const [giveLoginFor, setGiveLoginFor] = useState<PersonRow | null>(null)
   const n = (v: number) => localDigits(v, i18n.language)
 
-  const onStaff = useMemo(() => all.filter((r) => r.onStaff).sort((a, b) => a.name.localeCompare(b.name)), [all])
+  const onStaff = useMemo(() => all.filter((r) => r.onStaff), [all])
   const day = attendanceOn ? attendance.data?.days.find((d) => d.date === today) : undefined
   const lines = useMemo(() => new Map(buildRegister(onStaff, leaves, day, today).map((l) => [l.row.id, l])), [onStaff, leaves, day, today])
   const wordOf = useCallback((r: PersonRow): DayWord => dayWordOf(lines.get(r.id), attendanceOn), [lines, attendanceOn])
@@ -118,7 +118,14 @@ export default function StaffPage() {
     },
     [presence.data, now, timeZone, connected],
   )
-  const jobOf = useCallback((r: PersonRow) => [t(jobKey(r.staff.role), { defaultValue: r.staff.role }), r.staff.title].filter(Boolean).join(' · '), [t])
+  const jobOf = useCallback(
+    (r: PersonRow) => {
+      const role = t(jobKey(r.staff.role), { defaultValue: r.staff.role })
+      const title = r.staff.title?.trim()
+      return title?.toLowerCase().startsWith(role.toLowerCase()) ? title : [role, title].filter(Boolean).join(' · ')
+    },
+    [t],
+  )
   const departments = useMemo(() => departmentsOf(onStaff), [onStaff])
   const loginable = useCallback((rows: readonly PersonRow[]) => rows.filter((r) => r.login === 'none' && canGiveLogin(r.staff)), [])
 
@@ -325,6 +332,7 @@ export default function StaffPage() {
         variant="page"
         title={t('staffList.title')}
         description={people}
+        descriptionBelow
         menu={
           canAddStaff && (
             <PageActions primary={<TileButton solid icon={<UserPlus />} onClick={addStaff}>{t('staffList.add')}</TileButton>} />

@@ -1046,19 +1046,25 @@
         "default": "people-staff-staff-directory--default",
         "empty": "people-staff-staff-directory--empty",
         "loading": "people-staff-staff-directory--loading",
-        "error": "people-staff-staff-directory--error"
+        "error": "people-staff-staff-directory--error",
+        "offline": "people-staff-staff-directory--offline",
+        "big": "people-staff-staff-directory--big"
       },
       "scenarios": {
         "default": "people-staff-staff-directory:default",
         "empty": "people-staff-staff-directory:empty",
         "loading": "people-staff-staff-directory:loading",
-        "error": "people-staff-staff-directory:error"
+        "error": "people-staff-staff-directory:error",
+        "offline": "people-staff-staff-directory:offline",
+        "big": "people-staff-staff-directory:big"
       },
       "coverage": [
         "default",
         "empty",
         "loading",
-        "error"
+        "error",
+        "offline",
+        "big"
       ]
     },
     "people-staff-staff-profile": {
@@ -2431,7 +2437,7 @@
     "people-staff-staff-directory--default": {
       "status": "mapped",
       "design": "screens/people/staff/staff-directory.html",
-      "route": "/people/staff?sel=staff-003",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
       "persona": "admin",
       "devices": [
         "phone",
@@ -2503,6 +2509,215 @@
       "lang": "en",
       "state": "error",
       "expect": "load the staff list",
+      "school": "review"
+    },
+    "people-staff-staff-directory--as-principal": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the principal view (D-19, R-64).",
+      "school": "review"
+    },
+    "people-staff-staff-directory--as-vp": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "vp",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the vp view (D-19, R-64).",
+      "school": "review"
+    },
+    "people-staff-staff-directory--as-teacher": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "teacher",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the teacher view (D-19, R-64).",
+      "school": "review"
+    },
+    "people-staff-staff-directory--as-accountant": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the accountant view (D-19, R-64).",
+      "school": "review"
+    },
+    "people-staff-staff-directory--as-counselor": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "counselor",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the counselor view (D-19, R-64).",
+      "school": "review"
+    },
+    "people-staff-staff-directory--as-nurse": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "nurse",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the nurse view (D-19, R-64).",
+      "school": "review"
+    },
+    "people-staff-staff-directory--as-staff": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "staff",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the staff view (D-19, R-64).",
+      "school": "review"
+    },
+    "people-staff-staff-directory--as-warden": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "warden",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the warden view (D-19, R-64).",
+      "school": "review"
+    },
+    "people-staff-staff-directory--as-driver": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "driver",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the driver view (D-19, R-64).",
+      "school": "review"
+    },
+    "people-staff-staff-directory--offline": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "offline",
+      "note": "P3: offline.",
+      "school": "review"
+    },
+    "people-staff-staff-directory--big": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "big",
+      "note": "P3: big.",
       "school": "review"
     }
   }
