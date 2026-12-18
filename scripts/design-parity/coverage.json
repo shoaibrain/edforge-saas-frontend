@@ -5589,7 +5589,7 @@
           "state": "default",
           "built": false,
           "expectedScenario": "finance-accounts-accounts:default",
-          "scenario": "finance-accounts-accounts:default",
+          "scenario": null,
           "expectedCapture": "finance-accounts-accounts--default",
           "capture": null
         },
@@ -5597,57 +5597,57 @@
           "state": "selected",
           "built": false,
           "expectedScenario": "finance-accounts-accounts:selected",
-          "scenario": "finance-accounts-accounts:selected",
+          "scenario": null,
           "expectedCapture": "finance-accounts-accounts--selected",
-          "capture": null
+          "capture": "finance-accounts-accounts--selected"
         },
         {
           "state": "bulk",
           "built": false,
           "expectedScenario": "finance-accounts-accounts:bulk",
-          "scenario": "finance-accounts-accounts:bulk",
+          "scenario": null,
           "expectedCapture": "finance-accounts-accounts--bulk",
-          "capture": null
+          "capture": "finance-accounts-accounts--bulk"
         },
         {
           "state": "empty",
           "built": false,
           "expectedScenario": "finance-accounts-accounts:empty",
-          "scenario": "finance-accounts-accounts:empty",
+          "scenario": null,
           "expectedCapture": "finance-accounts-accounts--empty",
-          "capture": null
+          "capture": "finance-accounts-accounts--empty"
         },
         {
           "state": "loading",
           "built": false,
           "expectedScenario": "finance-accounts-accounts:loading",
-          "scenario": "finance-accounts-accounts:loading",
+          "scenario": null,
           "expectedCapture": "finance-accounts-accounts--loading",
-          "capture": null
+          "capture": "finance-accounts-accounts--loading"
         },
         {
           "state": "error",
           "built": false,
           "expectedScenario": "finance-accounts-accounts:error",
-          "scenario": "finance-accounts-accounts:error",
+          "scenario": null,
           "expectedCapture": "finance-accounts-accounts--error",
-          "capture": null
+          "capture": "finance-accounts-accounts--error"
         },
         {
           "state": "offline",
           "built": false,
           "expectedScenario": "finance-accounts-accounts:offline",
-          "scenario": "finance-accounts-accounts:offline",
+          "scenario": null,
           "expectedCapture": "finance-accounts-accounts--offline",
-          "capture": null
+          "capture": "finance-accounts-accounts--offline"
         },
         {
           "state": "big",
           "built": false,
           "expectedScenario": "finance-accounts-accounts:big",
-          "scenario": "finance-accounts-accounts:big",
+          "scenario": null,
           "expectedCapture": "finance-accounts-accounts--big",
-          "capture": null
+          "capture": "finance-accounts-accounts--big"
         }
       ]
     },

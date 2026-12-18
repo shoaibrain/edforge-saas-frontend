@@ -125,6 +125,18 @@ describe('Student accounts, the accountant', () => {
     expect(presets()[0]!.textContent).toBe('accountsTable.presets.late30')
   })
 
+  it('?view=cards draws a card per family with what is owed and how late, and the toggle writes the address', () => {
+    h.search = { view: 'cards' }
+    render(<Page />)
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument()
+    const card = screen.getByText('Aarav Sharma').closest('li, article, div[role=button], button') as HTMLElement
+    expect(card).toHaveTextContent('15,800')
+    const toggle = screen.getAllByRole('radio')
+    expect(toggle.find((r) => r.getAttribute('aria-checked') === 'true')).toBeDefined()
+    fireEvent.click(toggle.find((r) => r.getAttribute('aria-checked') !== 'true')!)
+    expect(h.navigate).toHaveBeenCalled()
+  })
+
   it("the guardian's number is the call button, and there is no other row action", () => {
     render(<Page />)
     const call = within(rowOf('Aarav Sharma')).getByRole('link', { name: /accountsTable\.call:\{"name":"Aarav Sharma Guardian"\}/ })

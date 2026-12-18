@@ -124,6 +124,15 @@ export function accountsSheet(c: AccountsSheetContext): TableSheet<AccountRow> {
         </span>
       ),
     },
+    card: {
+      who: (r) => <Who face={face(r, 'sm')} name={r.name} sub={r.grade ? c.gradeLabel(r.grade) : undefined} />,
+      foot: (r) => (
+        <span className="flex w-full items-center justify-between gap-2">
+          <b className="font-semibold tabular-nums text-text-primary" data-clarity-mask="true">{c.money(r.owed)}</b>
+          <LateWord days={r.daysLate} t={t} />
+        </span>
+      ),
+    },
     // Design gap: the approved screen says "Name or guardian", but the accounts search (edforge finance-search
     // matchStudents) matches a student's name or number only, so the field says what it finds.
     search: { placeholder: t('accountsTable.search'), maxLength: 100 },

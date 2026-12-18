@@ -202,6 +202,7 @@ export interface AccountsSearch {
   sel?: string
   /** `search`: arrive with the search field focused (Today's "Find a student"); cleared once read. */
   focus?: 'search'
+  view?: 'cards'
 }
 
 export function validateAccountsSearch(raw: Raw): AccountsSearch {
@@ -211,6 +212,7 @@ export function validateAccountsSearch(raw: Raw): AccountsSearch {
     grade: str(raw.grade),
     sel: str(raw.sel),
     focus: oneOf(raw.focus, ['search'] as const),
+    view: oneOf(raw.view, ['cards'] as const),
   }
 }
 
