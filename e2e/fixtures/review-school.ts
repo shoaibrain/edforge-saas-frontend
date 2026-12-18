@@ -23,6 +23,7 @@ import { peopleScenarios } from '../../test-utils/mocks/people/scenarios'
 import { createPeopleHandlers } from '../../test-utils/mocks/people/handlers'
 import { financeHandlers, financeScenarios } from '../../test-utils/scenarios/finance'
 import { shellClock, shellScenarios, shellSchools } from '../../test-utils/mocks/shell-scenarios'
+import { familyTodayScenarios } from '../../test-utils/scenarios/family-today'
 import { reviewWorld } from '../../test-utils/fixtures/finance-review'
 import { REVIEW_NOW } from '../../test-utils/fixtures/review-school'
 import { PEOPLE_IDS, PEOPLE_NOW, SCHOOL_NAME as PEOPLE_SCHOOL } from '../../test-utils/fixtures/people-school'
@@ -57,6 +58,7 @@ export function reviewScenario(name: string): RequestHandler[] | undefined {
   if (name.startsWith('academics-')) return academicsNames.includes(name) ? academicsScenario(name) : undefined
   if (name.startsWith('finance-')) return financeScenarios[name]
   if (name.startsWith('people-')) return peopleScenarios[name]
+  if (name.startsWith('shell-today-parent')) return familyTodayScenarios[name]
   if (name.startsWith('shell-')) return shellScenarios[name]
   return undefined
 }

@@ -145,7 +145,8 @@ function Portal({ groups, activeId, folded }: { groups: NavItemGroup[]; activeId
   const home: NavItem = { id: 'home', label: t('home'), labelKey: 'home', href: '/home', icon: Home, glyph: 'today' }
   return (
     <>
-      <Place item={home} on={activeId === null} folded={folded} />
+      {/* A family's own Today is one of its places (familySidebarGroups); others keep Home above their portal. */}
+      {!groups.some((g) => g.items.some((i) => i.id === 'home')) && <Place item={home} on={activeId === null} folded={folded} />}
       {groups.map((group) => (
         <Fragment key={group.id}>
           {group.separated && <div className="sep" aria-hidden="true" />}
