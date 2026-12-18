@@ -7,6 +7,7 @@ import {
   findFirstPerson,
   findGradientClasses,
   findHonorifics,
+  findLegacyStatusChips,
   findRollWording,
   findSlopTags,
   isCountryBranch,
@@ -116,6 +117,14 @@ describe('style matchers', () => {
 
   it('counts CSS micro-label blocks', () => {
     expect(countCssMicroLabels('.a{text-transform:uppercase;letter-spacing:.1em}.b{text-transform:uppercase}')).toBe(1)
+  })
+})
+
+describe('ui matchers', () => {
+  it('counts StatusBadge and StatusPill tags, not StatusWord or imports', () => {
+    expect(findLegacyStatusChips('<StatusBadge tone="success">Paid</StatusBadge> <StatusPill variant="paid" />')).toEqual(['StatusBadge', 'StatusPill'])
+    expect(findLegacyStatusChips('<StatusWord tone="success" label="Paid" /> import { StatusBadge } from "@edforge/ui"')).toEqual([])
+    expect(findLegacyStatusChips('<StatusBadgeRow />')).toEqual([])
   })
 })
 

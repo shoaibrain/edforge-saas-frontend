@@ -24,6 +24,7 @@
     "deps/no-react-spring": 0,
     "style/decorative-gradient": 16,
     "style/uppercase-microlabel": 232,
+    "ui/legacy-status-chip": 67,
     "voice/first-person": 95,
     "voice/honorifics": 4,
     "voice/roll": 0

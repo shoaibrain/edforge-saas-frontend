@@ -964,6 +964,44 @@
         "ipad",
         "desktop"
       ]
+    },
+    "dev-status-word-en": {
+      "status": "partial",
+      "design": "screens/finance/billing/invoices.html",
+      "route": "/dev/status-word?lang=en",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "note": "SK-1 StatusWord fixture (dev only): the invoice, leave and student status words, compared against the invoices list's badges"
+    },
+    "dev-status-word-ne": {
+      "status": "partial",
+      "design": "screens/finance/billing/invoices.html",
+      "route": "/dev/status-word?lang=ne",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "ne",
+      "state": "default",
+      "size": "few",
+      "note": "SK-1 StatusWord fixture (dev only): the invoice, leave and student status words, compared against the invoices list's badges"
     }
   }
 }

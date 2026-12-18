@@ -12,7 +12,7 @@
 import { useState, useMemo } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolDate, schoolDayOf, schoolToday } from '@edforge/date-utils'
-import { ContentSection, FilterTabs, StatusPill, DashedDivider, type FilterTab, type StatusPillVariant } from '@edforge/ui'
+import { ContentSection, FilterTabs, StatusWord, DashedDivider, type FilterTab, type StatusWordTone } from '@edforge/ui'
 import type { Invoice } from '@edforge/types'
 
 export interface InvoiceLedgerProps {
@@ -37,12 +37,12 @@ function isInvoiceOverdue(inv: Invoice, todayIso: string): boolean {
   return dueDay != null && dueDay < todayIso
 }
 
-function invoiceStatusVariant(inv: Invoice, todayIso: string): StatusPillVariant {
+function invoiceStatusTone(inv: Invoice, todayIso: string): StatusWordTone {
   const s = inv.status as string
-  if (s === 'paid') return 'paid'
-  if (isInvoiceOverdue(inv, todayIso)) return 'overdue'
-  if (s === 'partially_paid') return 'upcoming'
-  return 'pending'
+  if (s === 'paid') return 'success'
+  if (isInvoiceOverdue(inv, todayIso)) return 'danger'
+  if (s === 'partially_paid') return 'warning'
+  return 'neutral'
 }
 
 function invoiceStatusLabel(inv: Invoice, todayIso: string): string {
@@ -174,8 +174,8 @@ export function InvoiceLedger({
                 </span>
 
                 {/* Status pill */}
-                <StatusPill
-                  variant={invoiceStatusVariant(inv, todayIso)}
+                <StatusWord
+                  tone={invoiceStatusTone(inv, todayIso)}
                   label={invoiceStatusLabel(inv, todayIso)}
                 />
 

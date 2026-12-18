@@ -8,7 +8,7 @@
  * (discriminated union) and re-checked at runtime.
  *
  * Composes existing primitives rather than re-implementing them:
- *   - status pill  → <StatusPill>
+ *   - status pill  → <StatusWord>
  *   - SABER meter  → <AnimatedProgressBar> + a target notch
  *   - donut        → <Ring>
  *
@@ -18,7 +18,7 @@
  */
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react'
 import { cn, focusRing } from '../utils'
-import { StatusPill, type StatusPillVariant } from './StatusPill'
+import { StatusWord, type StatusWordTone } from './StatusWord'
 import { AnimatedProgressBar } from './AnimatedProgressBar'
 import { Ring } from './Ring'
 import { AnimatedIcon, type IconName } from './motion'
@@ -142,7 +142,7 @@ const TICK: Partial<Record<StatBandState, string>> = {
   live: 'bg-[rgb(var(--border-focus))]',
 }
 
-const PILL_TONE_TO_VARIANT: Record<StatBandPillTone, StatusPillVariant> = {
+const PILL_TONE_TO_WORD: Record<StatBandPillTone, StatusWordTone> = {
   good: 'success',
   warn: 'warning',
   critical: 'danger',
@@ -237,8 +237,8 @@ function Segment({ metric }: { metric: StatMetric }) {
     'delta' in metric && metric.delta ? (
       <Delta {...metric.delta} />
     ) : 'pill' in metric && metric.pill ? (
-      <StatusPill
-        variant={PILL_TONE_TO_VARIANT[metric.pill.tone]}
+      <StatusWord
+        tone={PILL_TONE_TO_WORD[metric.pill.tone]}
         label={metric.pill.text}
       />
     ) : 'donut' in metric && metric.donut ? (

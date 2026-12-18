@@ -15,6 +15,7 @@
  *   deps/no-react-spring        react-spring imports and package.json declarations
  *   boundaries/cross-app-import a file in apps/<a>/ importing apps/<b>/src
  *   boundaries/country-branch   `=== 'NPL'` / `case 'NPL':` — branch on archetype
+ *   ui/legacy-status-chip       a `<StatusBadge>` / `<StatusPill>` tag: draw status words with StatusWord (SK-1)
  *   dead-code/<issue type>      knip findings (report only; `pnpm check:dead` lists them)
  *
  * "UI copy" = English locale JSON (packages/i18n/src/locales/en) plus, in
@@ -42,6 +43,7 @@ import {
   findFirstPerson,
   findGradientClasses,
   findHonorifics,
+  findLegacyStatusChips,
   findRollWording,
   findSlopTags,
   isCountryBranch,
@@ -79,6 +81,7 @@ ensure(
   'deps/no-react-spring',
   'boundaries/cross-app-import',
   'boundaries/country-branch',
+  'ui/legacy-status-chip',
 )
 
 const COPY_CHECKS = [
@@ -175,6 +178,8 @@ for (const file of sourceFiles) {
 
   src.split('\n').forEach((text, i) => {
     if (isCountryBranch(text) && !isAllowed('boundaries/country-branch', i + 1)) add('boundaries/country-branch', `${rel(file)}:${i + 1}`, text.trim())
+    if (isAllowed('ui/legacy-status-chip', i + 1)) return
+    for (const tag of findLegacyStatusChips(text)) add('ui/legacy-status-chip', `${rel(file)}:${i + 1}`, `<${tag}> — use StatusWord`)
   })
 }
 
