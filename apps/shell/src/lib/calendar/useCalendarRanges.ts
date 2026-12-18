@@ -1,8 +1,8 @@
 /**
  * The calendar's reads for one or more BS months (#717 CK-05, plan §4.5): one
  * query per read, at most four in flight through one gate, keys built with
- * `rangeKey`, and the month after prefetched so stepping forward draws from
- * the cache. Stepping back reads on demand: one read fewer on every open, on
+ * `rangeKey`, and, for a one-month view, the month after prefetched so
+ * stepping forward draws from the cache. Stepping back reads on demand: one read fewer on every open, on
  * slow networks, now that Week also reads the bell. The Year view reads its
  * whole BS year at once (one ledger read, plan §4.5); Day reads that same year
  * ledger for "School day 170 of 274".
@@ -123,7 +123,8 @@ export function useCalendarMonths(
   const { views, ...state } = useRangeViews(source, schoolId, isoRanges, layers, words)
 
   useEffect(() => {
-    if (!schoolId || ranges.length === 0) return
+    // A view that already reads several months (Schedule on phone) reads ahead itself.
+    if (!schoolId || ranges.length !== 1) return
     const next = shiftMonth(ranges[ranges.length - 1].month, 1)
     const range = bsRange(next.year, next.month)
     if (!range) return

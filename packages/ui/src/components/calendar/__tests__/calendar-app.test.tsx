@@ -327,7 +327,7 @@ describe('CalendarShell', () => {
     render(shell())
     expect(screen.getByRole('heading', { level: 1, name: 'पात्रो' })).toBeInTheDocument()
     expect(within(screen.getByRole('group', { name: 'दृश्य' })).getAllByRole('button').map((b) => b.textContent)).toEqual([
-      'सत्र',
+      'सूची',
       'दिन',
       'महिना',
     ])
