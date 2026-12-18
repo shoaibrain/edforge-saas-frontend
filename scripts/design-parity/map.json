@@ -1028,7 +1028,8 @@
       "task": "P5",
       "route": "/people/",
       "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/' -> routes/overview.tsx Overview -> StaffRoomBand, WhoIsInPanel (not on phone), WeekLeavePanel, TeamsPanel, PeopleSetUp (components/overview/StaffRoom.tsx)",
-      "note": "Live page today; restyled in P5. Cover names wait on A5."
+      "note": "Live page today; restyled in P5. Cover names wait on A5.",
+      "school": "review"
     },
     "people-staff-staff-directory": {
       "status": "not built yet",
@@ -1065,7 +1066,8 @@
         "error",
         "offline",
         "big"
-      ]
+      ],
+      "school": "review"
     },
     "people-staff-staff-profile": {
       "status": "not built yet",
@@ -1078,7 +1080,8 @@
       "task": "P4",
       "route": "/people/staff/$staffId",
       "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/staff/$staffId' -> routes/staff/detail.tsx: phone -> tab overview PhonePerson, access PhoneSignIn, else PhonePersonRecord; desktop -> ProfileSummary + LeaveManagement + CredentialsSection by tab",
-      "note": "Live page today; P4 folds the phone forks into one component."
+      "note": "Live page today; P4 folds the phone forks into one component.",
+      "school": "review"
     },
     "people-staff-add-staff": {
       "status": "not built yet",
@@ -1091,7 +1094,8 @@
       "task": "P9",
       "route": "/people/staff/new",
       "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/staff/new' -> routes/staff/new.tsx -> components/add-staff/StaffFormPage.tsx (mode create); edit: '/staff/$staffId/edit' -> routes/staff/edit.tsx -> StaffFormPage (mode edit)",
-      "note": "Live page today; P9 adds the guided steps and the ID card (SchoolPaper)."
+      "note": "Live page today; P9 adds the guided steps and the ID card (SchoolPaper).",
+      "school": "review"
     },
     "people-staff-give-login": {
       "status": "not built yet",
@@ -1104,7 +1108,8 @@
       "task": "P10",
       "route": "/people/staff",
       "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx GiveLoginDialog (components/staff) opened from routes/staff.tsx (row action), routes/staff/detail.tsx, StaffFormPage (edit), phone PhoneStaff, PhonePerson, PhoneSignIn",
-      "note": "A dialog today with five openers; P10 makes it one panel (sheet on phone). Needs the panel open before capture."
+      "note": "A dialog today with five openers; P10 makes it one panel (sheet on phone). Needs the panel open before capture.",
+      "school": "review"
     },
     "people-leave-leave-board": {
       "status": "not built yet",
@@ -1117,7 +1122,8 @@
       "task": "P6",
       "route": "/people/leave",
       "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/leave' -> routes/leave.tsx: phone -> PhoneLeave (or PhoneRecordLeave when ?rec); else DesktopLeave -> DayStrip, LeaveList, LeaveQuickLook / RecordLeave panel",
-      "note": "Live page today; P6 makes the month board with BS dates and closed days."
+      "note": "Live page today; P6 makes the month board with BS dates and closed days.",
+      "school": "review"
     },
     "people-leave-decide-leave": {
       "status": "not built yet",
@@ -1130,7 +1136,8 @@
       "task": "P6",
       "route": "/people/leave?sel=<leaveId>",
       "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/leave' ?sel -> desktop LeaveQuickLook actions; phone PhoneLeave -> routes/phone/LeaveDecisionSheet.tsx (also from PhonePersonRecord)",
-      "note": "Two deciders today; P6 makes one Decide panel. Principals decide since batch 2."
+      "note": "Two deciders today; P6 makes one Decide panel. Principals decide since batch 2.",
+      "school": "review"
     },
     "people-leave-record-leave": {
       "status": "not built yet",
@@ -1143,7 +1150,8 @@
       "task": "P7",
       "route": "/people/leave?rec=1",
       "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/leave' ?rec -> desktop RecordLeave (components/leave, admins only); phone PhoneRecordLeave; profile LeaveManagement -> CreateLeaveModal",
-      "note": "Three copies today; P7 keeps components/leave/RecordLeave.tsx and deletes the other two."
+      "note": "Three copies today; P7 keeps components/leave/RecordLeave.tsx and deletes the other two.",
+      "school": "review"
     },
     "people-leave-my-leave": {
       "status": "not built yet",
@@ -1180,7 +1188,8 @@
       "task": "P11",
       "route": "/people/attendance?mode=mark",
       "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/attendance' -> routes/attendance.tsx: desktop mode=mark -> DesktopAttendance; phone -> PhoneAttendance",
-      "note": "Live page today, only while the school has staff attendance on; P11 replaces the P/L/A letters with faces and a tray (FS-16)."
+      "note": "Live page today, only while the school has staff attendance on; P11 replaces the P/L/A letters with faces and a tray (FS-16).",
+      "school": "review"
     },
     "people-attendance-attendance-month": {
       "status": "not built yet",
@@ -1193,7 +1202,8 @@
       "task": "P12",
       "route": "/people/attendance",
       "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/attendance' -> routes/attendance.tsx: desktop (no mode) -> PortraitAttendance frame=desktop; phone portrait -> PortraitAttendance (lib/people/month.ts)",
-      "note": "Partly there today; P12 puts the month strips on the FS-13 grid."
+      "note": "Partly there today; P12 puts the month strips on the FS-13 grid.",
+      "school": "review"
     },
     "people-residence-residence-overview": {
       "status": "not built yet",
@@ -1303,7 +1313,8 @@
       "task": "P17d",
       "trace": "No route yet. P1 names it /student-portal/room: a child of the /student-portal route in apps/shell/src/router.tsx, in the student portal (this student), rendering a component the People package exports.",
       "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 named the route.",
-      "route": "/student-portal/room"
+      "route": "/student-portal/room",
+      "school": "review"
     },
     "people-residence-sick-bay": {
       "status": "not built yet",
@@ -1412,7 +1423,8 @@
       "task": "P21",
       "trace": "No route yet. P1 names it /parent-portal/bus: a child of the /parent-portal route in apps/shell/src/router.tsx, in the family portal, for the child chosen in its child switcher (guardian of this student), rendering a component the People package exports.",
       "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 named the route. Read: GET /academics/transport/students/{id}/bus (acadBusTracking).",
-      "route": "/parent-portal/bus"
+      "route": "/parent-portal/bus",
+      "school": "review"
     },
     "people-transport-someone-else": {
       "status": "not built yet",
@@ -2091,7 +2103,8 @@
       "state": "empty",
       "size": "few",
       "note": "The review school on 1 Poush: no payment taken today; earlier payments this month exist, as in the design.",
-      "school": "review"
+      "school": "review",
+      "expect": "The counter is open"
     },
     "academics-classes-list--no-access": {
       "status": "mapped",

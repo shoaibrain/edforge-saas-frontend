@@ -178,6 +178,7 @@ if (!STATIC) {
     for (const e of entries) {
       if (e.status === 'not built yet' || !e.route || !e.persona) lines.push(`${e.key}: not captured (needs a route, a persona and a status other than "not built yet")`)
       else if (e.route.startsWith('/dev/')) lines.push(`${e.key}: route ${e.route} is a dev fixture, not the screen`)
+      if (e.score === false && e.state !== 'loading') lines.push(`${e.key}: "score": false is only for a loading state; this capture draws ${e.state ?? 'default'} and must be scored`)
       if (e.school !== 'review') lines.push(`${e.key}: set "school": "review" so the capture runs on the review school`)
       const devices = e.devices ?? []
       for (const d of ['phone', 'ipad', 'desktop']) if (!devices.includes(d) && (screen.devices ?? []).includes(d)) lines.push(`${e.key}: device ${d} is in the manifest but not mapped`)
@@ -202,7 +203,9 @@ if (!STATIC) {
           const r = last.get(`${k}|${d}|${t}`)
           if (!r) lines.push(`${k} ${d} ${t}: no capture (see the run above)`)
           else if (r.error) lines.push(`${k} ${d} ${t}: ${String(r.error).replace(ANSI, '').slice(0, 160)}`)
-          else if (r.scored !== false && r.score < calibration.faithful) lines.push(`${k} ${d} ${t}: ${r.score.toFixed(2)} < ${calibration.faithful}`)
+          else if (r.scored === false) {
+            if (e.state !== 'loading') lines.push(`${k} ${d} ${t}: not scored, and only a loading state may skip the score`)
+          } else if (r.score < calibration.faithful) lines.push(`${k} ${d} ${t}: ${r.score.toFixed(2)} < ${calibration.faithful}`)
         }
       }
     }
