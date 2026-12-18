@@ -42,12 +42,12 @@ export function CounterFind({ schoolId, desk, families, gradeLabel, money, time,
   return (
     <div className="flex flex-col gap-4">
       {heading}
-      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <div className="grid items-start gap-7 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="flex min-w-0 flex-col gap-5">
-          <WhoField schoolId={schoolId} tokens={[]} onChange={(next) => next[0] && onPick(next[0])} families={families} grades={[]} gradeLabel={gradeLabel} quick={[]} placeholder={t('takePayment.findPlaceholder')} />
+          <WhoField schoolId={schoolId} tokens={[]} onChange={(next) => next[0] && onPick(next[0])} families={families} grades={[]} gradeLabel={gradeLabel} quick={[]} placeholder={t('takePayment.findPlaceholder')} look="counter" />
           <CounterLists desk={desk} money={money} gradeLabel={gradeLabel} onPick={onPick} />
         </div>
-        <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-4">
+        <div className="flex min-w-0 flex-col gap-5 md:sticky md:top-4">
           <CounterDrawer desk={desk} money={money} time={time} onPrint={onPrint} onClose={onCloseDrawer} />
           {desk.taken.length > 0 && (
             <GroupedList

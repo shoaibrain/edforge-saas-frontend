@@ -162,11 +162,12 @@ describe('the workspace before anyone is picked', () => {
     p.payer = undefined
   })
 
-  it('asks who is paying, with Cancel, the people expected today and who owes money', () => {
+  it('asks who is paying, with the way back to Payments, the people expected today and who owes money', () => {
     render(<TakePaymentPage schoolId="sch-1" search={{} as never} />)
     const h1 = screen.getByRole('heading', { level: 1 })
     expect(h1.textContent).toBe('takePayment.counter.who')
-    expect(h1.closest('header')!.textContent).toContain('takePayment.cancel')
+    expect(h1.closest('header')!.textContent).toContain('takePayment.counter.back')
+    expect(h1.closest('header')!.textContent).not.toContain('takePayment.cancel')
     expect(screen.getByText('Sneha Rai')).toBeInTheDocument()
     expect(screen.getByText(/Mina Rai · takePayment\.counter\.why\.plan/)).toBeInTheDocument()
     expect(screen.getByText('Bishal Thapa')).toBeInTheDocument()

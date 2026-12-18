@@ -79,11 +79,8 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
   const onShare = (paymentId: string, receiptNumber?: string) =>
     share.mutate({ paymentId, schoolId, receiptNumber, title: t('takePayment.phone.done.shareTitle', { name, number: receiptNumber ?? '' }) }, { onSuccess: (outcome) => outcome === 'downloaded' && toast.success(t('takePayment.phone.done.downloaded')) })
   const openPayment = (paymentId: string) => void navigate({ to: '/payments/$paymentId/receipt', params: { paymentId }, search: {} as never })
-  const cancel = taskBar ? undefined : (
-    <Button variant="secondary" onClick={() => void navigate({ to: '/payments' })}>
-      {k('cancel')}
-    </Button>
-  )
+  // Wider than a phone the way out is the back link above the title, as on the approved screen ("‹ Payments").
+  const back = { label: c('back'), href: '/finance/payments', onClick: () => void navigate({ to: '/payments' }), everyWidth: true }
   const takeLabel = p.duplicate ? c('takeAgain', { amount: money(a.applied) }) : c('take', { amount: money(a.applied) })
   const summary = [c('bills', { count: ticked.length }), p.guardian ? c('receiptTo', { name: p.guardian.name }) : null, p.plan.kind === 'several' ? t('takePayment.money.plan.several', { count: p.plan.count }) : null].filter(Boolean).join(' · ')
 
@@ -94,7 +91,7 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
         {taskBar ? (
           <h1 className="font-display text-phone-title1 font-semibold leading-8.5 text-[rgb(var(--text-primary))]">{c('who')}</h1>
         ) : (
-          <PageHero variant="page" title={c('who')} description={c('whoSub')} menu={cancel} />
+          <PageHero variant="page" back={back} title={c('who')} description={c('whoSub')} />
         )}
         <WaitingPayments schoolId={schoolId} money={money} time={time} timeZone={timeZone} />
         <CounterFind
@@ -151,7 +148,7 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
     <div className="flex flex-col gap-5 p-6">
       <OfflineBanner message={c('offline')} />
       {printing && <PrintSlip slip={shown} onDone={() => setPrinting(false)} />}
-      {!taskBar && <PageHero variant="page" title={k('title')} menu={p.result ? <Button onClick={() => void navigate({ to: '/payments' })}>{c('done.done')}</Button> : cancel} />}
+      {!taskBar && <PageHero variant="page" back={back} title={k('title')} menu={p.result ? <Button onClick={() => void navigate({ to: '/payments' })}>{c('done.done')}</Button> : undefined} />}
       <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="flex min-w-0 flex-col">
           {p.result ? (

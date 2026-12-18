@@ -30,8 +30,11 @@ export interface WhoFieldProps {
   quick: readonly { token: WhoToken; label: string }[]
   /** The field's words when grades can't be picked (Take a payment). */
   placeholder?: string
-  /** `search`: the review's search field (`.ef-search`), for the counter's first look on Payments. */
-  look?: 'field' | 'search'
+  /**
+   * `search`: the review's search field (`.ef-search`), for the counter's first look on Payments;
+   * `counter`: the same filled field at the counter's size (48 px, radius 14, 16 px type).
+   */
+  look?: 'field' | 'search' | 'counter'
 }
 
 const TOKEN: Record<WhoToken['kind'], string> = {
@@ -116,14 +119,16 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
       <div className="relative">
         <div
           className={cn(
-            'flex flex-wrap items-center gap-2 focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))]',
-            look === 'search'
-              ? 'min-h-10 rounded-[var(--radius-md)] bg-[rgb(var(--background-tertiary))] px-3 text-[rgb(var(--text-secondary))]'
-              : 'min-h-14 rounded-2xl border-2 border-[rgb(var(--tint))] bg-[rgb(var(--background-primary))] px-3 py-2',
+            'flex flex-wrap items-center gap-2',
+            look === 'field' && 'min-h-14 rounded-2xl border-2 border-[rgb(var(--tint))] bg-[rgb(var(--background-primary))] px-3 py-2 focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))]',
+            // The filled search field keeps its fill when focused, no ring (the approved .ef-search).
+            look !== 'field' && 'bg-[rgb(var(--background-tertiary))] px-3 text-[rgb(var(--text-secondary))]',
+            look === 'search' && 'min-h-10 rounded-[var(--radius-md)]',
+            look === 'counter' && 'my-1 min-h-12 rounded-[14px]',
           )}
           onClick={() => input.current?.focus()}
         >
-          {look === 'search' && <Search className="h-4 w-4 flex-none" aria-hidden="true" />}
+          {look !== 'field' && <Search className="h-4 w-4 flex-none" aria-hidden="true" />}
           {tokens.map((token) => {
             const key = tokenKey(token)
             return (
@@ -155,7 +160,7 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
             onKeyDown={onKeyDown}
             className={cn(
               'h-9 flex-1 appearance-none border-0 bg-transparent p-0 text-[rgb(var(--text-primary))] shadow-none outline-none ring-0 placeholder:text-[rgb(var(--text-tertiary))] focus:border-0 focus:shadow-none focus:outline-none focus:ring-0',
-              look === 'search' ? 'min-w-0 text-phone-subhead' : 'min-w-48 text-base',
+              look === 'search' ? 'min-w-0 text-phone-subhead' : look === 'counter' ? 'min-w-0 text-base' : 'min-w-48 text-base',
             )}
           />
         </div>

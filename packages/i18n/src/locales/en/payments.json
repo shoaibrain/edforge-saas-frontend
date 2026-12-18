@@ -2210,7 +2210,7 @@
     "phone": {
       "title": "Take a payment",
       "cancel": "Cancel",
-      "search": "Find a student by name or number",
+      "search": "Name or guardian’s phone",
       "searchHint": "Type two letters of the name, or the student number.",
       "results": "Students",
       "noMatch": "No student matches “{{query}}”",
@@ -2445,6 +2445,7 @@
       "none": "No payments yet."
     },
     "counter": {
+      "back": "Payments",
       "who": "Who is paying?",
       "whoSub": "Search, or pick someone expected today",
       "expected": "Expected at the counter today",
