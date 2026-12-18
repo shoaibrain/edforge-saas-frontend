@@ -1,92 +1,92 @@
 {
   "/home": {
+    "phone": 20,
+    "tablet": 20,
+    "desktop": 20
+  },
+  "/academics": {
+    "phone": 21,
+    "tablet": 20,
+    "desktop": 20
+  },
+  "/academics/students": {
+    "phone": 17,
+    "tablet": 21,
+    "desktop": 21
+  },
+  "/academics/classrooms": {
+    "phone": 18,
+    "tablet": 20,
+    "desktop": 20
+  },
+  "/academics/classrooms?tab=gradebook": {
+    "phone": 19,
+    "tablet": 18,
+    "desktop": 18
+  },
+  "/academics/exams": {
     "phone": 19,
     "tablet": 19,
     "desktop": 19
   },
-  "/academics": {
-    "phone": 20,
-    "tablet": 19,
-    "desktop": 19
-  },
-  "/academics/students": {
-    "phone": 16,
-    "tablet": 20,
-    "desktop": 20
-  },
-  "/academics/classrooms": {
-    "phone": 17,
-    "tablet": 19,
-    "desktop": 19
-  },
-  "/academics/classrooms?tab=gradebook": {
-    "phone": 18,
-    "tablet": 17,
-    "desktop": 17
-  },
-  "/academics/exams": {
-    "phone": 18,
-    "tablet": 18,
-    "desktop": 18
-  },
   "/finance": {
-    "phone": 15,
-    "tablet": 14,
-    "desktop": 14
+    "phone": 16,
+    "tablet": 15,
+    "desktop": 15
   },
   "/finance/payments": {
-    "phone": 15,
-    "tablet": 15,
-    "desktop": 15
+    "phone": 16,
+    "tablet": 16,
+    "desktop": 16
   },
   "/finance/invoices": {
-    "phone": 14,
-    "tablet": 17,
-    "desktop": 17
-  },
-  "/finance/accounts": {
-    "phone": 14,
-    "tablet": 15,
-    "desktop": 15
-  },
-  "/finance/configuration/fee-structures": {
     "phone": 15,
-    "tablet": 14,
-    "desktop": 14
-  },
-  "/finance/invoices/generate?mode=batch": {
-    "phone": 17,
     "tablet": 18,
     "desktop": 18
   },
+  "/finance/accounts": {
+    "phone": 15,
+    "tablet": 16,
+    "desktop": 16
+  },
+  "/finance/configuration/fee-structures": {
+    "phone": 16,
+    "tablet": 15,
+    "desktop": 15
+  },
+  "/finance/invoices/generate?mode=batch": {
+    "phone": 18,
+    "tablet": 19,
+    "desktop": 19
+  },
   "/finance/payments/record": {
-    "phone": 11,
-    "tablet": 14,
-    "desktop": 14
+    "phone": 12,
+    "tablet": 15,
+    "desktop": 15
   },
   "/people": {
-    "phone": 15,
-    "tablet": 15,
-    "desktop": 15
+    "phone": 16,
+    "tablet": 16,
+    "desktop": 16
   },
   "/people/staff": {
-    "phone": 15,
-    "tablet": 16,
-    "desktop": 16
+    "phone": 16,
+    "tablet": 17,
+    "desktop": 17
   },
   "/settings/school": {
-    "phone": 12,
-    "tablet": 12,
-    "desktop": 12
+    "phone": 13,
+    "tablet": 13,
+    "desktop": 13
   },
   "/academics/setup/year": {
-    "phone": 17,
-    "tablet": 16,
-    "desktop": 16
+    "phone": 18,
+    "tablet": 17,
+    "desktop": 17
   },
   "/calendar": {
-    "phone": 17,
-    "tablet": 15,
-    "desktop": 15
+    "phone": 18,
+    "tablet": 16,
+    "desktop": 16
   }
 }

@@ -97,5 +97,58 @@
     "saveFailed": "That didn't save. Try again.",
     "choose": "Choose what reaches you",
     "entry": "Notifications"
+  },
+  "conv": {
+    "title": "Messages",
+    "head": "Conversations",
+    "new": "New",
+    "unread": "{{n}} unread",
+    "asOf": "As of",
+    "empty": {
+      "title": "No conversations yet",
+      "body": "Start one with a colleague, or a group for a class or a committee."
+    },
+    "pick": "Choose a conversation to read it.",
+    "people": "{{count}} people · {{names}} and you",
+    "direct": "Only you and {{name}}",
+    "you": "You",
+    "someone": "Someone",
+    "startedGroup": "{{name}} started this group on {{date}}. Messages are kept for 400 days.",
+    "kept": "Messages are kept for 400 days.",
+    "readUpTo": "Read up to here",
+    "readBy": "Read by",
+    "placeholder": "Message {{title}}",
+    "send": "Send",
+    "sending": "Sending",
+    "failed": "Didn't send",
+    "retry": "Retry",
+    "discard": "Discard",
+    "reply": "Reply",
+    "replyingTo": "Replying to {{name}}",
+    "cancelReply": "Cancel reply",
+    "earlier": "Show earlier messages",
+    "today": "Today",
+    "loadFailed": "Messages didn't open",
+    "threadFailed": "This conversation didn't open",
+    "noStaff": "This account has no staff record, so it can't send messages here.",
+    "back": "Messages",
+    "off": {
+      "title": "Staff messages aren't on for this school",
+      "body": "Notes from the school still arrive in the inbox."
+    },
+    "start": {
+      "head": "New conversation",
+      "to": "To",
+      "search": "Search colleagues",
+      "none": "No colleague by that name",
+      "failed": "Colleagues didn't load.",
+      "group": "Group name",
+      "groupHint": "Name the group",
+      "first": "Message",
+      "go": "Start",
+      "chosen": "{{n}} chosen",
+      "remove": "Remove {{name}}",
+      "failedStart": "That didn't start. Try again."
+    }
   }
 }

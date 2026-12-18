@@ -63,6 +63,7 @@ import { keepAccountTripOn } from '@edforge/config/account-sheet'
 // Only /login and /forgot-password are in the entry chunk; every other page
 // loads on demand so the sign-in page's critical path stays small.
 const AppShell = lazy(() => import('./components/layout/AppShell').then((m) => ({ default: m.AppShell })))
+const ConversationsPage = lazyRouteComponent(() => loadNamespaces('messages').then(() => import('./pages/messages/ConversationsPage')))
 const NotificationsPage = lazyRouteComponent(() => loadNamespaces('messages').then(() => import('./pages/messages/NotificationsPage')))
 const InboxPage = lazyRouteComponent(() => loadNamespaces('messages').then(() => import('./pages/messages/InboxPage')))
 const PublicLayout = lazyRouteComponent(() => import('./components/public/PublicLayout'), 'PublicLayout')
@@ -723,6 +724,10 @@ const messagesRoute = createRoute({
   component: InboxPage,
 })
 
+const conversationsRoute = createRoute({ getParentRoute: () => protectedRoute, path: '/messages/conversations', component: ConversationsPage })
+const conversationsNewRoute = createRoute({ getParentRoute: () => protectedRoute, path: '/messages/conversations/new', component: ConversationsPage })
+const conversationRoute = createRoute({ getParentRoute: () => protectedRoute, path: '/messages/conversations/$conversationId', component: ConversationsPage })
+
 const messageNotificationsRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/messages/notifications',
@@ -948,6 +953,9 @@ const routeTree = rootRoute.addChildren([
     calendarRoute,
     messagesRoute,
     messageNotificationsRoute,
+    conversationsRoute,
+    conversationsNewRoute,
+    conversationRoute,
     financeRoute,
     ...shellLegacyRoutes,
     peopleRoute,

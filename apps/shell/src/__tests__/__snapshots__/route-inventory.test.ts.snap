@@ -89,6 +89,9 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /home
 /login
 /messages
+/messages/conversations
+/messages/conversations/$conversationId
+/messages/conversations/new
 /messages/notifications
 /onboarding
 /parent-portal

@@ -15,15 +15,12 @@ import { schoolsWithRole } from '../lib/school-roles'
 import { tenantService } from '../services/tenant.service'
 import { schoolConfigurationKey } from '@edforge/api-client/school-reads'
 import { featureSwitchesQuery, switchIsOn } from '@edforge/api-client/features'
-import { portalPersona } from '../lib/phone-persona'
 
 function useNavItemVisible(): (item: NavItem) => boolean {
   const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   const checkPermission = usePermissionCheck()
-  // Only families have a switch-gated place today, so only they pay for the switches request here.
-  const family = portalPersona(user, activeSchoolId) !== null
-  const switches = useQuery({ ...featureSwitchesQuery(), enabled: family }).data
+  const switches = useQuery(featureSwitchesQuery()).data
   const isOn = useCallback((key: Parameters<typeof switchIsOn>[1]) => switchIsOn(switches, key), [switches])
   // The shell loads the active school's configuration (shell-context); read the same cache entry.
   const schoolConfig = useQuery({

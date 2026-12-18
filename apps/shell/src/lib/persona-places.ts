@@ -208,14 +208,17 @@ export function moduleOfPath(pathname: string): DockModule | null {
 const SETTINGS: PlaceDef = { id: 'settings', labelKey: 'settings', wideLabelKey: 'sidebar.settings', href: '/settings', icon: Settings, glyph: 'settings', permission: { action: 'view', resource: 'settings' } }
 
 /** What the rail and the sidebar add under Level 1 (the dock has the account circle instead). */
+/** Staff conversations (gap 2): a place on the rail and the sidebar while acadConversations is on; a phone reaches it from Today. */
+const STAFF_MESSAGES: PlaceDef = { id: 'messages', labelKey: 'messages', wideLabelKey: 'sidebar.messages', href: '/messages/conversations', owns: ['/messages'], icon: MessageSquareText, glyph: 'messages', feature: 'acadConversations' }
+
 const WIDE_EXTRAS: Record<PhonePersona, PlaceDef[]> = {
-  admin: [CALENDAR, SETTINGS],
-  principal: [CALENDAR, SETTINGS],
-  vp: [SETTINGS],
-  staff: [SETTINGS],
+  admin: [STAFF_MESSAGES, CALENDAR, SETTINGS],
+  principal: [STAFF_MESSAGES, CALENDAR, SETTINGS],
+  vp: [STAFF_MESSAGES, SETTINGS],
+  staff: [STAFF_MESSAGES, SETTINGS],
   // The teacher's Calendar is one of their places.
-  teacher: [SETTINGS],
-  accountant: [CALENDAR, SETTINGS],
+  teacher: [STAFF_MESSAGES, SETTINGS],
+  accountant: [STAFF_MESSAGES, CALENDAR, SETTINGS],
 }
 
 /** Finance's sidebar-only pages (the kit's `more`): Payment plans, and Fee setup for those who set fees. Reports waits for its page. */
