@@ -161,11 +161,10 @@ export function AppShell({ children }: AppShellProps) {
       tabIndex={-1}
       aria-busy={isSchoolTransitioning || undefined}
       className={cn(
-        'h-full overflow-y-auto overflow-x-hidden overscroll-contain outline-none bg-[var(--shell-cp-bg)]',
+        'h-full overflow-y-auto overflow-x-hidden overscroll-contain outline-none bg-[rgb(var(--background-primary))]',
         isPhone && 'pl-[var(--safe-left)] pr-[var(--safe-right)]',
-        // Room under the last row for the floating dock (#756 §4.1); a page frame's grouped background runs on under it.
+        // Room under the last row for the floating dock (#756 §4.1).
         showDock && (dockDevice === 'phone' ? 'pb-32' : 'pb-30'),
-        showDock && chrome && 'bg-[var(--shell-page-bg)]',
       )}
       style={MAIN_STYLE}
       aria-label="Main content"

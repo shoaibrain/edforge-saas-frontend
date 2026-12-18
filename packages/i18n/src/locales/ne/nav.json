@@ -274,8 +274,8 @@
     "feeSetup": "शुल्क सेटअप"
   },
   "dock": {
-    "needYou_one": "{{label}}, {{n}} तपाईंले हेर्नुपर्ने",
-    "needYou_other": "{{label}}, {{n}} तपाईंले हेर्नुपर्ने",
+    "needYou_one": "{{label}} {{n}}, तपाईंले हेर्नुपर्ने",
+    "needYou_other": "{{label}} {{n}}, तपाईंले हेर्नुपर्ने",
     "back": "पछाडि",
     "switcher": "यहाँ जानुहोस्",
     "sections": "{{module}} का खण्डहरू",
