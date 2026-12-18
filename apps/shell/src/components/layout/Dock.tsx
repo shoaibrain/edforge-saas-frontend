@@ -349,25 +349,30 @@ function ActionIcon({ action }: { action: PhoneChromeAction }) {
  * top bar; a pushed route whose page draws no bar of its own keeps a back
  * circle here.
  */
-function PushedDock({ parent }: { parent: string }) {
-  const { t } = useTranslation('nav')
+/** A pushed screen's way back: on the account sheet's trip the opener with the sheet again (issue 760), else back, else its parent. */
+export function useGoBack(parent: string | null): () => void {
   const router = useRouter()
   const navigate = useNavigate()
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  return useCallback(() => {
+    if (returnToAccount(pathname)) return
+    if (router.history.canGoBack()) router.history.back()
+    else if (parent) void navigate({ to: parent })
+  }, [router, navigate, pathname, parent])
+}
+
+function PushedDock({ parent, device }: { parent: string; device: DockDevice }) {
+  const { t } = useTranslation('nav')
   const chrome = usePhoneChrome()
   const framed = chrome?.chrome === 'pushed' || !!chrome?.back
   const primary = framed ? chrome.primaryAction : undefined
   const secondary = framed ? chrome.secondaryAction : undefined
   const instead = framed ? chrome.back : undefined
-  const pathname = useRouterState({ select: (s) => s.location.pathname })
-  // On the account sheet's trip the back is the page's "‹ Account": the opener, with the sheet again (#760).
-  const back = () => {
-    if (returnToAccount(pathname)) return
-    if (router.history.canGoBack()) router.history.back()
-    else void navigate({ to: parent })
-  }
+  const back = useGoBack(parent)
   return (
     <>
-      {!framed && (
+      {/* The iPad's head carries "‹ Students" (kit `ipadHead()`), so its dock holds only the screen's actions. */}
+      {!framed && device === 'phone' && (
         <button type="button" data-dock-part="" aria-label={t('dock.back')} onClick={back} className={CIRCLE}>
           <ChevronLeft aria-hidden="true" strokeWidth={2.2} />
         </button>
@@ -492,7 +497,7 @@ export function Dock({ device }: { device: DockDevice }) {
           {device === 'ipad' && <MeCircle open={account.open} onOpen={account.onOpen} />}
         </>
       )}
-      {model.level === 'pushed' && <PushedDock parent={model.parent} />}
+      {model.level === 'pushed' && <PushedDock parent={model.parent} device={device} />}
       {model.level === 'portal' && <PortalDock pathname={pathname} tapAllowed={tapAllowed} account={account} />}
       {sheet}
     </div>

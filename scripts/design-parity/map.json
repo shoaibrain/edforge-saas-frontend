@@ -1712,11 +1712,13 @@
       "lang": "en",
       "size": "few"
     },
-    "dev-attendance-everyday": {
-      "status": "mapped",
-      "design": "screens/academics/classes/rollcall.html",
-      "route": "/dev/attendance?kind=everyday",
-      "persona": "teacher",
+    "kit-request-statement": {
+      "design": "screens/finance/accounts/statement.html",
+      "route": "/dev/request",
+      "state": "waiting",
+      "note": "SK-3 dev fixture: the two-person request kit inline, beside the approved statement's \"A credit note waits for you\" card (\"Approve NPR 350 off\", plain \"Decline\"; the proposer's plain \"Withdraw\").",
+      "status": "partial",
+      "persona": "principal",
       "devices": [
         "phone",
         "ipad",
@@ -1727,15 +1729,15 @@
         "dark"
       ],
       "lang": "en",
-      "state": "default",
-      "size": "few",
-      "note": "FS-16 dev fixture of the attendance control; Academics' Take attendance is AC-09."
+      "size": "few"
     },
-    "dev-attendance-safety": {
-      "status": "mapped",
-      "design": "screens/people/residence/warden-roll-call.html",
-      "route": "/dev/attendance?kind=safety",
-      "persona": "warden",
+    "kit-request-decide-leave": {
+      "design": "screens/people/leave/decide-leave.html",
+      "route": "/dev/request",
+      "state": "default",
+      "note": "SK-3 dev fixture: the kit as a decision panel, beside the approved leave decision (\"Turn down\", \"Approve 2 days\"; the vice principal's \"Waiting for Bishnu Prasad Gautam, the principal, to decide.\").",
+      "status": "partial",
+      "persona": "principal",
       "devices": [
         "phone",
         "ipad",
@@ -1746,9 +1748,7 @@
         "dark"
       ],
       "lang": "en",
-      "state": "default",
-      "size": "few",
-      "note": "FS-16 dev fixture of the attendance control (safety kind)."
+      "size": "few"
     },
     "dev-status-word-en": {
       "status": "partial",
@@ -1787,6 +1787,44 @@
       "state": "default",
       "size": "few",
       "note": "SK-1 StatusWord fixture (dev only): the invoice, leave and student status words, compared against the invoices list's badges"
+    },
+    "dev-attendance-everyday": {
+      "status": "mapped",
+      "design": "screens/academics/classes/rollcall.html",
+      "route": "/dev/attendance?kind=everyday",
+      "persona": "teacher",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "note": "FS-16 dev fixture of the attendance control; Academics' Take attendance is AC-09."
+    },
+    "dev-attendance-safety": {
+      "status": "mapped",
+      "design": "screens/people/residence/warden-roll-call.html",
+      "route": "/dev/attendance?kind=safety",
+      "persona": "warden",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "note": "FS-16 dev fixture of the attendance control (safety kind)."
     }
   }
 }

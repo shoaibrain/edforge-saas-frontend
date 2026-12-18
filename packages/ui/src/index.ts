@@ -550,5 +550,7 @@ export {
   type PresenceSummaryItem,
 } from './components/PresenceDot'
 
+// Two-person request (owner's decision, 17 Dec): one proposes, another decides
+export * from './components/two-person-request'
 // School paper (SP-1..SP-6): what a school hands out, in the school's brand
 export * from './components/school-paper'

@@ -55,12 +55,23 @@ export interface PhoneChrome {
   secondaryAction?: PhoneChromeAction
   /** Pushed screens: the dock's lead does this instead of going back, in words (a list's selection mode: "Done"). */
   back?: PhoneChromeAction
+  /** A pushed screen on a tablet in the hand: the head's glass back pill, "‹ Students" (kit `ipadHead()` `.pback`). */
+  pageBack?: PhoneChromePageBack
   /**
    * A task screen (FS-8): the shell's task bar reads its short title, Cancel and,
    * on a phone with no save bar, its one filled button. Absent: the bar shows
    * `title` and Cancel goes back.
    */
   task?: PhoneChromeTask
+}
+
+export interface PhoneChromePageBack {
+  /** The previous screen's name, never just "Back". */
+  label: string
+  href?: string
+  onPress?: () => void
+  /** Show the ‹ chevron. Off for "Cancel". @default true */
+  chevron?: boolean
 }
 
 export interface PhoneChromeTask {
@@ -138,6 +149,11 @@ function sameAction(a: PhoneChromeAction | undefined, b: PhoneChromeAction | und
   return a.label === b.label && a.icon === b.icon && (a.enabled ?? true) === (b.enabled ?? true)
 }
 
+function samePageBack(a: PhoneChromePageBack | undefined, b: PhoneChromePageBack | undefined): boolean {
+  if (!a || !b) return a === b
+  return a.label === b.label && a.href === b.href && !a.onPress === !b.onPress && (a.chevron ?? true) === (b.chevron ?? true)
+}
+
 function sameTask(a: PhoneChromeTask | undefined, b: PhoneChromeTask | undefined): boolean {
   if (!a || !b) return a === b
   return a.title === b.title && !a.onCancel === !b.onCancel && sameAction(a.done, b.done)
@@ -165,6 +181,7 @@ function same(a: PhoneChrome, b: PhoneChrome): boolean {
     sameAction(a.primaryAction, b.primaryAction) &&
     sameAction(a.secondaryAction, b.secondaryAction) &&
     sameAction(a.back, b.back) &&
+    samePageBack(a.pageBack, b.pageBack) &&
     sameTask(a.task, b.task)
   )
 }

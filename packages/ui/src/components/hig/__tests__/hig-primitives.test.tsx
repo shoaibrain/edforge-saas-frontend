@@ -502,7 +502,7 @@ describe('MobilePageFrame chrome (#717 plan §1.3)', () => {
     const link = screen.getByRole('link', { name: 'Cancel' })
     expect(link).toHaveAttribute('href', '/people/leave')
     expect(link.querySelector('svg')).toBeNull()
-    expect(link).toHaveClass('h-9', 'min-w-9', 'after:-inset-1')
+    expect(link).toHaveClass('h-9', 'min-w-9', 'after:-inset-[5px]')
     rerender(
       <MobilePageFrame chrome="pushed" title="Record leave" back={{ label: 'Cancel', onPress, chevron: false }}>
         <p>form</p>

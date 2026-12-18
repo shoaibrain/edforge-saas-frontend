@@ -46,31 +46,46 @@ export const TOP_BAR_HEIGHT = 'calc(var(--safe-top) + 52px)'
 // rather than run under the back button (#1264). The back button is capped so the title
 // keeps room. The 36px pill reaches 44px with its ::after. Words on glass are text-primary; only the chevron takes the tint (DK-7).
 const BACK = cn(
-  'ef-glass-clear-control ef-press pointer-events-auto relative flex h-9 min-w-9 items-center justify-self-start rounded-full border-0 pe-3 ps-1 text-base font-medium leading-5 text-[rgb(var(--text-primary))] no-underline after:absolute after:-inset-1 after:content-[""]',
+  'ef-glass-clear-control ef-press pointer-events-auto relative flex h-9 min-w-9 items-center justify-self-start rounded-full border-0 pe-3 ps-1 text-base font-medium leading-5 text-[rgb(var(--text-primary))] no-underline after:absolute after:-inset-[5px] after:content-[""]',
   focusRing,
 )
+
+/** The glass back pill, "‹ Students": the phone's top bar and a tablet's head (kit `.pback`). */
+export function BackPill({ back, className }: { back: TopBarBack; className?: string }) {
+  const chevron = back.chevron !== false
+  const cls = cn(BACK, !chevron && 'ps-3', className)
+  const content = (
+    <>
+      {chevron && <ChevronLeft aria-hidden="true" strokeWidth={2} className="h-6 w-6 flex-none text-[rgb(var(--tint))]" />}
+      <span className="truncate">{back.label}</span>
+    </>
+  )
+  if (back.href !== undefined) {
+    const onClick = back.onPress
+      ? (e: MouseEvent<HTMLAnchorElement>) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey) return
+          e.preventDefault()
+          back.onPress?.()
+        }
+      : undefined
+    return (
+      <a href={back.href} onClick={onClick} data-back-pill="" className={cls}>
+        {content}
+      </a>
+    )
+  }
+  return (
+    <button type="button" onClick={back.onPress} data-back-pill="" className={cls}>
+      {content}
+    </button>
+  )
+}
 
 export function TopBar({ title, titled, back, overlay = false, trailing, className }: TopBarProps) {
   const ref = useRef<HTMLDivElement>(null)
   useShellScrollPart('bar', ref)
   const look = useShellScroll((s) => s.barLook)
   const frost = useShellScroll((s) => s.barFrost)
-  const onBack = back?.onPress
-    ? (e: MouseEvent<HTMLAnchorElement>) => {
-        if (e.metaKey || e.ctrlKey || e.shiftKey) return
-        e.preventDefault()
-        back.onPress?.()
-      }
-    : undefined
-  const chevron = back?.chevron !== false
-  const backContent = back && (
-    <>
-      {chevron && <ChevronLeft aria-hidden="true" strokeWidth={2} className="h-6 w-6 flex-none text-[rgb(var(--tint))]" />}
-      <span className="truncate">{back.label}</span>
-    </>
-  )
-  const backClass = cn(BACK, titled ? 'max-w-[40vw]' : 'max-w-[60vw]', !chevron && 'ps-3')
-
   return (
     <div
       ref={ref}
@@ -85,19 +100,7 @@ export function TopBar({ title, titled, back, overlay = false, trailing, classNa
       )}
     >
       <div className="absolute inset-x-0 bottom-0 grid h-13 grid-cols-[minmax(max-content,1fr)_minmax(0,max-content)_minmax(max-content,1fr)] items-center gap-2 ps-[max(0.5rem,var(--safe-left))] pe-[max(0.75rem,var(--safe-right))]">
-        {back ? (
-          back.href !== undefined ? (
-            <a href={back.href} onClick={onBack} className={backClass}>
-              {backContent}
-            </a>
-          ) : (
-            <button type="button" onClick={back.onPress} className={backClass}>
-              {backContent}
-            </button>
-          )
-        ) : (
-          <span />
-        )}
+        {back ? <BackPill back={back} className={titled ? 'max-w-[40vw]' : 'max-w-[60vw]'} /> : <span />}
         <span
           aria-hidden="true"
           data-bar-title=""

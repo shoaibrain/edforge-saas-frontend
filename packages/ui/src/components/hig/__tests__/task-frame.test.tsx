@@ -204,3 +204,36 @@ describe('a page frame on a task screen (FS-8)', () => {
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
   })
 })
+
+describe('a pushed page frame on a touch iPad (kit ipadHead() .pback)', () => {
+  const touch = (on: boolean) => {
+    const base = window.matchMedia
+    window.matchMedia = ((q: string) => (q === '(hover: none) and (pointer: coarse)' ? { ...base(q), matches: on } : base(q))) as typeof window.matchMedia
+  }
+  afterEach(() => resetViewport())
+
+  it("hands the shell head its own words for the way back; a desktop publishes nothing", () => {
+    const toSetup = vi.fn()
+    setTablet()
+    touch(true)
+    const ipad = render(
+      <MobilePageFrame title="2083" back={{ label: 'School setup', onPress: toSetup }}>
+        <p>The year</p>
+      </MobilePageFrame>,
+    )
+    const chrome = getPhoneChrome()
+    expect(chrome?.chrome).toBe('pushed')
+    expect(chrome?.pageBack?.label).toBe('School setup')
+    chrome?.pageBack?.onPress?.()
+    expect(toSetup).toHaveBeenCalledOnce()
+    ipad.unmount()
+    resetViewport()
+    setDesktop()
+    render(
+      <MobilePageFrame title="2083" back={{ label: 'School setup', onPress: toSetup }}>
+        <p>The year</p>
+      </MobilePageFrame>,
+    )
+    expect(getPhoneChrome()).toBeNull()
+  })
+})
