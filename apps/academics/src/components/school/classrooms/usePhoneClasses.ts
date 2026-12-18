@@ -140,7 +140,6 @@ export function usePhoneClasses({ ownStaff = true }: { ownStaff?: boolean } = {}
           ...(mark?.presentCount !== undefined && { present: mark.presentCount }),
           meetsToday,
           due: schoolDay && (mark?.expected ?? when.meetsToday),
-          meetsLater: when.meetsLater,
           register: s.keepsDailyRegister === true,
           mine: !!staffId && (teacherId === staffId || (s.coTeacherIds ?? []).includes(staffId)),
           room: s.roomNumber || s.locationRoomNumber || null,

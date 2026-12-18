@@ -16,11 +16,10 @@ import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
 import { formatSchoolDate, localDigits, useSchoolDate } from '@edforge/date-utils'
 import { toast } from 'sonner'
-import { Button, InlineAlert, MobilePageFrame, useAccountBack, useConfirm } from '@edforge/ui'
+import { Button, InlineAlert, MobilePageFrame, useAccountBack, useConfirm, useBreakpoint } from '@edforge/ui'
 import { useActiveSchool, useTenant } from '@/lib/shell-context'
 import { useSchedulingAccess } from '@/lib/scheduling/access'
 import { useAuthStore } from '@/stores/auth.store'
-import { useShellLayout } from '@/hooks/useShellLayout'
 import { useBellSchedules } from '@/hooks/useBellSchedules'
 import { SettingsFrame, SettingsSkeleton } from '@/components/settings/SettingsShared'
 import { YearEndFlow } from '@/components/year-end/YearEndFlow'
@@ -50,8 +49,8 @@ export default function SchoolYearPlannerPage() {
 
 function Planner({ search }: { search: YearSearch }) {
   const { t, i18n } = useTranslation('calendar')
-  const layout = useShellLayout()
-  const phone = layout === 'phone-portrait' || layout === 'phone-landscape'
+  const layout = useBreakpoint()
+  const phone = layout === 'phone'
   const { activeSchoolId } = useActiveSchool()
   const canEdit = useSchedulingAccess(activeSchoolId).canEditBell
   const title = t('year.title')
