@@ -123,6 +123,12 @@ describe('style matchers', () => {
     expect(findTertiaryOnTertiary('bg-[rgb(var(--background-tertiary))] placeholder:text-[rgb(var(--text-tertiary))]')).toEqual(['placeholder:'])
   })
 
+  it('finds resting text-tertiary on an element whose interactive fill is background-tertiary', () => {
+    expect(findTertiaryOnTertiary('text-[rgb(var(--text-tertiary))] data-[focus]:bg-[rgb(var(--background-tertiary))]')).toEqual(['data-[focus]:'])
+    expect(findTertiaryOnTertiary('text-text-tertiary hover:bg-background-tertiary')).toEqual(['hover:'])
+    expect(findTertiaryOnTertiary('text-[rgb(var(--text-tertiary))] focus:bg-[rgb(var(--background-tertiary))] data-[selected]:bg-[rgb(var(--background-tertiary))]')).toEqual(['focus:', 'data-[selected]:'])
+  })
+
   it('leaves the allowed neighbours of that pairing alone', () => {
     expect(findTertiaryOnTertiary('bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')).toEqual([])
     expect(findTertiaryOnTertiary('bg-[rgb(var(--background-tertiary)/0.5)] text-[rgb(var(--text-tertiary))]')).toEqual([])

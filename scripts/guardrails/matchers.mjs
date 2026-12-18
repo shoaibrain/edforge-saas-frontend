@@ -97,23 +97,31 @@ function splitVariant(token) {
 
 const TERTIARY_BG = /^bg-(?:background-tertiary$|\[.*rgb\(var\(--background-tertiary\)\).*\]$)/
 const TERTIARY_TEXT = /^text-(?:text-tertiary(?:\/\d+)?|\[rgb\(var\(--text-tertiary\)(?:\s*\/\s*[\d.]+)?\)\])$/
+const TEXT_COLOUR = /^text-(?:text-|white$|black$|\[(?:rgb|var|#))/
+const FILL_STATES = new Set(['hover:', 'focus:', 'data-[focus]:', 'data-[selected]:'])
 
 /**
  * text-tertiary on an opaque background-tertiary in the same class list: 4.29:1 in
  * light, below AA, so the design language forbids it (text there is -secondary).
  * Pairs within one variant (`hover:bg-… hover:text-…`), and a placeholder on the
- * element's own fill. Returns the variant prefixes that pair ('' = resting state).
+ * element's own fill. Also resting text-tertiary on an element whose hover:/focus:/
+ * data-[focus]:/data-[selected]: fill is background-tertiary, unless that state sets
+ * its own text colour. Returns the variant prefixes that pair ('' = resting state).
  */
 export function findTertiaryOnTertiary(classString) {
   const states = new Map()
   for (const raw of classString.split(/\s+/).filter(Boolean)) {
     const [prefix, utility] = splitVariant(raw.replace(/^!/, ''))
-    const state = states.get(prefix) ?? { bg: false, text: false }
+    const state = states.get(prefix) ?? { bg: false, text: false, colour: false }
     if (TERTIARY_BG.test(utility)) state.bg = true
     if (TERTIARY_TEXT.test(utility)) state.text = true
+    if (TEXT_COLOUR.test(utility)) state.colour = true
     states.set(prefix, state)
   }
   const hits = [...states].filter(([, s]) => s.bg && s.text).map(([prefix]) => prefix)
+  if (states.get('')?.text) {
+    for (const [prefix, s] of states) if (FILL_STATES.has(prefix) && s.bg && !s.colour && !hits.includes(prefix)) hits.push(prefix)
+  }
   if (states.get('')?.bg && states.get('placeholder:')?.text && !states.get('placeholder:')?.bg) hits.push('placeholder:')
   return hits
 }

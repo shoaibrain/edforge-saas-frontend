@@ -69,7 +69,7 @@ export function WidgetVisibilityMenu() {
         onClick={() => setIsOpen(!isOpen)}
         className={`
           p-1.5 rounded-md
-          hover:bg-[rgb(var(--background-tertiary))]
+          hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-secondary))]
           transition-colors
           ${isOpen ? 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]' : 'text-[rgb(var(--text-tertiary))]'}
         `}
@@ -161,7 +161,7 @@ export function WidgetVisibilityMenu() {
               onClick={() => setShowWidgets(false)}
               className={`
                 w-full px-3 py-2 flex items-center gap-2
-                hover:bg-[rgb(var(--background-tertiary))]
+                hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-secondary))]
                 transition-colors text-left text-sm
                 text-[rgb(var(--text-tertiary))]
                 border-b border-[rgb(var(--border-secondary))]
