@@ -7,8 +7,7 @@
       "feeStructures": "Fee Structures",
       "paymentGateways": "Payment Gateways"
     },
-    "fallbackName": "Your Name",
-    "fallbackEmail": "your@email.com"
+    "fallbackName": "Your Name"
   },
   "account": {
     "title": "Account",
@@ -167,7 +166,6 @@
     "confirmPassword": "Confirm New Password",
     "passwordChanged": "Password changed successfully",
     "passwordChangeFailed": "Failed to change password",
-    "signInTab": "Sign-in",
     "twoStep": {
       "title": "Two-step sign-in",
       "on": "On",
@@ -210,11 +208,8 @@
       }
     },
     "sessions": "Active Sessions",
-    "currentSession": "Current Session",
     "revokeSession": "Revoke",
     "revokeAllSessions": "Revoke All Other Sessions",
-    "loginHistory": "Login History",
-    "lastLogin": "Last Login",
     "securityScore": "Security Score",
     "recommendations": "Recommendations",
     "password": "Password",
@@ -224,20 +219,11 @@
     "confirmPasswordPlaceholder": "Confirm new password",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
-    "activeSessionsCount": "{{count}} active session",
-    "activeSessionsCount_other": "{{count}} active sessions",
     "noSessions": "No active sessions.",
     "sessionsError": "Couldn't load your sessions.",
     "retry": "Retry",
-    "signOutOtherDevices": "Sign out other devices",
     "sessionRevoked": "Session signed out.",
-    "sessionRevokeError": "Couldn't sign out that session. Please try again.",
-    "otherDevicesSignedOut": "Signed out {{count}} other session.",
-    "otherDevicesSignedOut_other": "Signed out {{count}} other sessions.",
     "signOutSessionConfirmTitle": "Sign out this device?",
-    "signOutSessionConfirmBody": "It will need to sign in again.",
-    "signOutOthersConfirmTitle": "Sign out other devices?",
-    "signOutOthersConfirmBody": "Every other device will need to sign in again. This one stays signed in.",
     "signOutConfirm": "Sign out",
     "noLoginHistory": "No login history yet.",
     "loginHistoryError": "Couldn't load your login history.",
@@ -261,7 +247,6 @@
       "offStripTitle": "Two-step sign-in is off.",
       "offStripAdmin": "Organization admins will need it to sign in. Setting it up takes about two minutes.",
       "offStrip": "Add a code from your phone so a stolen password isn't enough to sign in.",
-      "onStripTitle": "Two-step sign-in is on.",
       "onStrip": "You'll enter a code from your authenticator app when you sign in.",
       "howTitle": "How you sign in",
       "on": "On",
@@ -359,29 +344,18 @@
     "appearance": "Appearance",
     "themeLight": "Light",
     "themeDark": "Dark",
-    "themeSystem": "System",
     "contrast": "Contrast",
     "contrastStandard": "Standard",
     "contrastMore": "More",
     "language": "Language",
-    "languageDescription": "Choose your preferred language",
     "calendarSystem": "Calendar System",
-    "calendarAuto": "Auto (follows language)",
-    "calendarAD": "Gregorian (AD)",
-    "calendarBS": "Bikram Sambat (BS)",
     "dateFormat": "Date Format",
     "timeFormat": "Time Format",
-    "time12h": "12 Hour",
-    "time24h": "24 Hour",
     "timezone": "Timezone",
     "weekStartsOn": "Week Starts On",
     "notifications": "Notifications",
-    "notificationChannels": "Notification Channels",
     "emailNotifications": "Email Notifications",
-    "pushNotifications": "Push Notifications",
     "smsNotifications": "SMS Notifications",
-    "notificationCategories": "Notification Categories",
-    "defaultSchool": "Default School",
     "saved": "Preferences updated successfully",
     "saveFailed": "Failed to update preferences",
     "page": {
@@ -416,24 +390,12 @@
         "hidden": "Your online status is hidden from colleagues."
       },
       "todayPresence": {
-        "aroundSchool_one": "{{count}} colleague here",
-        "aroundSchool_other": "{{count}} colleagues here",
-        "welcomeTitle": "Welcome to EdForge",
-        "welcomeAlreadyHere": "Already here:",
-        "welcomeDismiss": "Got it",
-        "firstStepTeacher": "Take attendance",
-        "firstStepAccountant": "Record a payment",
-        "firstStepLeader": "See today's attendance",
-        "adoptionTitle": "{{opened}} of {{total}} staff opened EdForge this week",
-        "adoptionCta": "See who hasn't"
+        "welcomeTitle": "Welcome to EdForge"
       },
       "notifications": {
         "title": "Notifications",
         "sub": "What EdForge tells you about, and how it reaches you.",
         "email": "Email",
-        "email_immediate": "As things happen",
-        "email_daily": "One email each evening",
-        "email_off": "Only sign-in alerts and password resets",
         "digest": {
           "immediate": "As it happens",
           "daily": "Daily summary",
@@ -464,7 +426,6 @@
     },
     "title": "Workspace",
     "description": "Manage workspace settings",
-    "pageDescription": "Organization-wide configuration that applies to all schools",
     "saved": "Workspace settings saved",
     "saveFailed": "Failed to save settings",
     "error": {
@@ -580,133 +541,9 @@
     "optional": "optional",
     "refused": "Your role can't make this change."
   },
-  "schoolRooms": {
-    "title": "Rooms & Locations",
-    "summary": "{{count}} room · {{active}} active",
-    "summary_other": "{{count}} rooms · {{active}} active",
-    "actions": {
-      "add": "Add Room",
-      "create": "Create Room",
-      "editNamed": "Edit room {{room}}",
-      "deleteNamed": "Delete room {{room}}"
-    },
-    "types": {
-      "classroom": "Classroom",
-      "lab": "Lab",
-      "gym": "Gymnasium",
-      "auditorium": "Auditorium",
-      "library": "Library",
-      "office": "Office",
-      "other": "Other",
-      "cafeteria": "Cafeteria"
-    },
-    "capacitySeats": "{{count}} seat",
-    "capacitySeats_other": "{{count}} seats",
-    "status": {
-      "inactive": "Inactive"
-    },
-    "empty": {
-      "title": "No rooms configured",
-      "description": "Add physical rooms and locations for scheduling."
-    },
-    "drawer": {
-      "addTitle": "Add Room",
-      "editTitle": "Edit Room",
-      "addDescription": "Add a new room or location",
-      "editDescription": "Update room details"
-    },
-    "form": {
-      "roomNumber": "Room Number",
-      "roomNumberPlaceholder": "e.g., 101, A-205",
-      "buildingName": "Building Name",
-      "buildingPlaceholder": "e.g., Main Building",
-      "floor": "Floor",
-      "floorPlaceholder": "e.g., 1",
-      "capacity": "Capacity",
-      "capacityPlaceholder": "e.g., 30",
-      "roomType": "Room Type",
-      "active": "Active (available for scheduling)",
-      "description": "Description",
-      "descriptionPlaceholder": "Optional notes"
-    },
-    "validation": {
-      "roomNumberRequired": "Room number is required"
-    },
-    "delete": {
-      "title": "Delete Room",
-      "confirm": "Delete room {{room}}? Sections that use it lose their room. This can't be undone."
-    },
-    "toasts": {
-      "created": "Room created",
-      "updated": "Room updated",
-      "deleted": "Room deleted",
-      "saveFailed": "Couldn't save the room. Try again later."
-    },
-    "refused": "Your role can't view this school's rooms."
-  },
-  "schoolDepartments": {
-    "title": "Departments",
-    "description": "Manage academic and administrative departments",
-    "searchPlaceholder": "Search departments...",
-    "scope": {
-      "organization": "Organization",
-      "school": "School"
-    },
-    "actions": {
-      "add": "Add Department",
-      "create": "Create Department",
-      "edit": "Edit department",
-      "delete": "Delete department",
-      "deleteSelected": "Delete selected",
-      "editNamed": "Edit {{name}}",
-      "deleteNamed": "Delete {{name}}"
-    },
-    "form": {
-      "createTitle": "Create Department",
-      "editTitle": "Edit Department",
-      "createDescription": "Add a new department to this school",
-      "editDescription": "Update department details",
-      "name": "Department Name",
-      "namePlaceholder": "e.g., Science",
-      "code": "Code",
-      "codePlaceholder": "e.g., SCI",
-      "codeHint": "2-10 characters. Cannot be changed after creation.",
-      "description": "Description",
-      "descriptionPlaceholder": "Brief description of the department",
-      "codeLocked": "The code can't change after the department is created."
-    },
-    "empty": {
-      "title": "No departments found",
-      "noMatches": "No departments match \"{{query}}\"",
-      "description": "Create your first department to organize your school",
-      "adjustSearch": "Try adjusting your search or filter"
-    },
-    "delete": {
-      "title": "Delete Department",
-      "descriptionPrefix": "Are you sure you want to delete",
-      "descriptionSuffix": "This action cannot be undone.",
-      "confirm": "Delete {{name}}? This can't be undone."
-    },
-    "filter": {
-      "label": "Filter by scope",
-      "all": "All scopes"
-    },
-    "toasts": {
-      "created": "Department created",
-      "updated": "Department updated",
-      "deleted": "Department deleted"
-    },
-    "scopeHint": {
-      "school": "School departments belong to this school only.",
-      "organization": "Organization departments are shared by every school."
-    }
-  },
   "gradeLevels": {
     "intro": "Pick the grade levels this school actually runs. The arrow shows how each code is reported. Codes are globally curated and cannot be added per-school — if you need a new one, contact platform support.",
     "reportedAs": "Reported as {{name}}"
-  },
-  "schoolConfiguration": {
-    "lockedTooltip": "Locked during active academic year"
   },
   "organization": {
     "phone": {
@@ -985,7 +822,7 @@
       "website": "Website",
       "groupsSub": "Put schools together for shared reports, like a cluster in one valley.",
       "find": "Find a school",
-      "findPlaceholder": "Find a school, code or {{local}}",
+      "findPlaceholder": "Find a school",
       "noMatch": "No schools match.",
       "empty": "No schools yet.",
       "emptySub": "Add the first school with New school.",
@@ -1037,7 +874,11 @@
         "sub": "Out of every list and switcher. Restore one to use it again.",
         "open": "Open",
         "none": "No archived schools."
-      }
+      },
+      "list": "Schools",
+      "noun": "school",
+      "all": "All",
+      "clear": "Clear search"
     }
   },
   "rbac": {
@@ -1098,14 +939,8 @@
       "label": "Accounts at a glance",
       "people": "People",
       "peopleSub": "with an account",
-      "active": "Active",
-      "activeSub": "have signed in",
       "invited": "Invited",
-      "invitedSub": "waiting to sign in",
       "expired": "Invite expired",
-      "expiredSub": "need a new invite",
-      "disabled": "Disabled",
-      "disabledSub": "cannot sign in",
       "capped": "This workspace has more than {{cap}} people, so the totals are left out.",
       "notCounted": "Not counted",
       "unavailable": "Couldn't count right now.",
@@ -1114,10 +949,6 @@
       "head_other": "{{count}} people with an account",
       "headUncounted": "Everyone with an account",
       "breakdown": "{{active}} active · {{invited}} invited · {{expired}} expired · {{disabled}} disabled",
-      "recent": "Signed in, last {{days}} days",
-      "recentOf": "of {{count}}",
-      "latest": "Latest: {{name}}, {{when}}",
-      "noneRecent": "No one in the last {{days}} days.",
       "onlineNow": "Online now",
       "onlinePeople_one": "{{count}} person",
       "onlinePeople_other": "{{count}} people",
@@ -1139,9 +970,6 @@
       "school": "School",
       "all": "All",
       "export": "Export as CSV",
-      "view": "View",
-      "list": "List",
-      "cards": "Cards",
       "schoolRole": "School role"
     },
     "account": {
@@ -1189,7 +1017,6 @@
       "globalRole": "Global role",
       "schoolRoles": "School roles",
       "account": "Account",
-      "lastSignIn": "Last sign-in",
       "lastSeen": "Last seen",
       "actions": "Actions"
     },
@@ -1215,8 +1042,6 @@
     },
     "list": {
       "label": "People",
-      "selectAll": "Select everyone shown",
-      "select": "Select {{name}}",
       "noun": "people"
     },
     "actions": {
@@ -1258,7 +1083,6 @@
     },
     "empty": {
       "noMatch": "No one matches these filters",
-      "none": "No one has an account here yet.",
       "clear": "Clear filters"
     },
     "error": {
@@ -1536,22 +1360,15 @@
   },
   "headerZone": {
     "selection": {
-      "aria": "Selection actions",
-      "selected": "{{count}} selected",
       "selectAll": "Select all {{count}}",
       "clear": "Clear selection"
     }
   },
   "quickActions": {
     "title": "Quick Actions",
-    "editProfile": "Edit Profile",
-    "changePassword": "Change Password",
-    "manageNotifications": "Manage Notifications",
-    "switchTheme": "Switch Theme"
+    "changePassword": "Change Password"
   },
   "searchPlaceholder": "Search settings...",
-  "privacyNote": "Only you can see your settings. EdForge keeps your data private, safe, and secure.",
-  "privacyLearnMore": "Learn more",
   "listFilters": {
     "invalid": "Check the filters — one of them isn't valid."
   },
@@ -1580,7 +1397,6 @@
       "aboutBy": "For {{name}} · by {{actor}}",
       "aStaffMember": "a staff member",
       "aStudent": "a student",
-      "schoolNote": "Only changes tied to this school show here. Changes to an account itself are not tied to a school.",
       "forbidden": "Only an organization admin, or a principal for their own school, can read the people audit.",
       "empty": "No access changes recorded yet."
     },
@@ -1665,40 +1481,27 @@
     "school": {
       "title": "Audit log",
       "description": "Every configuration change to this school, newest first.",
-      "actionFilter": "Action",
-      "allActions": "All",
       "actionName": {
         "create": "Created",
         "update": "Updated",
-        "delete": "Deleted",
-        "status_change": "Status changed",
-        "version_change": "Version changed",
-        "exam_dates_updated": "Exam dates changed"
+        "delete": "Deleted"
       },
       "action": {
         "create": "{{entity}} created",
         "update": "{{entity}} updated",
-        "delete": "{{entity}} deleted",
-        "status_change": "{{entity}} status changed",
-        "version_change": "{{entity}} version changed",
-        "exam_dates_updated": "{{entity}} exam dates changed"
+        "delete": "{{entity}} deleted"
       },
       "entity": {
         "SCHOOL": "School",
         "CONFIG": "Configuration",
         "ACADEMIC_YEAR": "Academic year",
         "FEE_STRUCTURE": "Fee structure",
-        "GRADING_PERIOD": "Grading period",
-        "CALENDAR": "Calendar",
-        "CALENDAR_BLOCK": "Calendar event",
-        "REPORTING_SNAPSHOT": "Report submission"
+        "CALENDAR": "Calendar"
       },
       "export": "Export",
       "important": "Marked as an important change",
       "forbidden": "Only an organization admin can read this school's audit log.",
-      "empty": "No changes recorded for this school yet.",
-      "latestOnly_one": "Showing the latest {{count}} change.",
-      "latestOnly_other": "Showing the latest {{count}} changes."
+      "empty": "No changes recorded for this school yet."
     },
     "rangeInverted": "The start date is after the end date. Pick a start on or before the end.",
     "noSchool": "There is no school to show yet.",
@@ -2080,7 +1883,6 @@
     }
   },
   "schoolProfile": {
-    "label": "School profile",
     "moves": {
       "active": {
         "menu": "Activate",
@@ -2159,12 +1961,7 @@
       "calendar_generated": "Make the school calendar",
       "other": "Finish a set-up step"
     },
-    "readOnly": "Only organization admins can change a school's profile.",
-    "identity": "Identity",
-    "location": "Location and contact",
-    "schoolDay": "School day",
     "fields": {
-      "name": "Display name",
       "shortName": "Short name",
       "code": "School code",
       "governmentId": "Government school ID",
@@ -2172,16 +1969,11 @@
       "website": "Website",
       "phone": "Phone",
       "email": "Email",
-      "calendar": "Calendar",
       "start": "Starts",
       "end": "Ends",
       "period": "Period length",
       "periodMinutes": "Period length, in minutes"
     },
-    "codeFixed": "Used on receipts and reports. It never changes.",
-    "governmentIdFixed": "Set when the school was created. It can't change.",
-    "notSet": "Not set",
-    "changeInOrganization": "Change in Organization",
     "types": {
       "elementary": "Primary school",
       "middle": "Lower secondary school",
@@ -2192,7 +1984,6 @@
       "vocational": "Vocational school",
       "special_education": "Special education school"
     },
-    "lockedByYear": "Locked while {{year}} is open.",
     "minutes_one": "{{count}} minute",
     "minutes_other": "{{count}} minutes",
     "saved": "School profile saved.",
@@ -2205,23 +1996,10 @@
       "required": "Fill this in to save the address.",
       "days": "Pick at least one school day.",
       "times": "The school day must end after it starts.",
-      "period": "Enter a period length from 15 to 180 minutes.",
-      "fixFirst": "Some fields need fixing before this can be saved."
+      "period": "Enter a period length from 15 to 180 minutes."
     }
   },
   "brandingPage": {
-    "title": "Branding",
-    "lead": "How {{name}} appears on invoices, receipts and other printed documents. Each school has its own.",
-    "readOnly": "You can see this school's branding. Organization admins and the principal can change it.",
-    "cardLabel": "Document branding",
-    "sections": {
-      "identity": "School identity",
-      "contact": "Contact on documents",
-      "colours": "Colours",
-      "assets": "Logo and signature"
-    },
-    "receiptTitle": "On a receipt",
-    "receiptSub": "Updates as you type",
     "saveMessage": "New documents use these details. Documents already sent stay as they were.",
     "validation": {
       "hex": "Enter a colour as # and six hex digits, like #0F766E.",
@@ -2236,7 +2014,6 @@
       "green": "Green",
       "violet": "Violet",
       "gold": "Gold",
-      "orange": "Orange",
       "red": "Red"
     }
   },
@@ -2534,36 +2311,18 @@
   "schoolPages": {
     "phone": {
       "code": "Code {{code}}",
-      "calendar": "Calendar",
-      "phoneMissing": "Phone missing",
-      "emailMissing": "Email missing",
-      "addressMissing": "Address missing",
-      "shortNameIs": "Short name: {{name}}",
-      "address": "Address",
       "ward": "Ward {{n}}",
-      "hours": "Hours",
-      "editElsewhere": "To change other details, open this page on a larger screen.",
       "nameSheet": {
-        "title": "School name",
         "full": "Full name",
         "fullFoot": "As registered. Shows on report cards, receipts, certificates and government reports.",
         "short": "Short name · optional",
-        "shortFoot": "Used where space is tight: the school switcher, Today and phone titles. Left empty, the full name wraps instead.",
-        "count": "{{n}} of {{max}}",
-        "where": "Where each name shows",
-        "switcher": "School switcher on a phone",
-        "receipt": "Receipt",
-        "receiptFoot": "Top of a receipt or report card"
+        "shortFoot": "Used where space is tight: the school switcher, Today and phone titles. Left empty, the full name wraps instead."
       }
     },
     "noSchool": "Pick a school in the header to see its settings.",
     "notFound": "This school couldn't be found, or you can't open it. Pick another school in the header.",
     "switched": "Now working in {{name}}.",
     "title": "School",
-    "about": {
-      "title": "About the school",
-      "lead": "Its name, codes, place and contact, and the school day."
-    },
     "overview": {
       "title": "School profile",
       "status": {
@@ -2588,23 +2347,14 @@
         "yearOpen": "{{year}} · opens the year planner"
       },
       "areas": {
-        "label": "This school's settings",
-        "about": "About the school",
-        "aboutSub": "Name, codes, place and contact",
         "grades": "Grades and classes",
         "gradesSub": "Which grades the school teaches",
         "rooms": "Rooms and departments",
         "roomsSub": "Buildings, rooms and departments",
-        "attendance": "Attendance rules",
-        "attendanceSub": "How attendance is taken and counted",
-        "branding": "Branding",
-        "brandingSub": "How documents and receipts look",
         "history": "Change history",
         "historySub": "Who changed what at this school"
       },
       "chip": {
-        "complete": "Complete",
-        "missing": "Details missing",
         "grades_one": "{{n}} grade",
         "grades_other": "{{n}} grades",
         "notSet": "Not set",
@@ -2620,43 +2370,9 @@
         "delete": "Delete this school"
       }
     },
-    "grades": {
-      "title": "Grade levels",
-      "lead": "The grades this school teaches. Classes, fees and report cards use this list.",
-      "cardTitle": "Grades taught",
-      "cardSub": "Tick each grade this school runs.",
-      "bands": {
-        "earlyChildhood": "Early childhood",
-        "primary": "Primary",
-        "middle": "Middle",
-        "high": "High / secondary"
-      },
-      "picked_one": "{{count}} of {{total}} picked",
-      "picked_other": "{{count}} of {{total}} picked",
-      "readOnly": "You can see this school's grades but not change them. Ask the principal or an organization admin.",
-      "pickOne": "Pick at least one grade before saving.",
-      "saved": "Grade levels saved",
-      "reporting": {
-        "toggle": "How these are reported",
-        "lead": "When the school sends its numbers to the government, each grade is counted under one of these names. The list of grades is the same for every school; to add one, contact EdForge support.",
-        "eyebrow": "Grade, then the name it is counted under"
-      }
-    },
-    "rooms": {
-      "title": "Rooms and departments",
-      "lead": "The rooms timetables can use, and the departments that group this school's teachers and subjects."
-    },
     "attendance": {
-      "title": "Attendance rules",
-      "lead": "How teachers take attendance at this school, and how a school day counts.",
       "cardTitle": "How attendance is taken",
       "cardSub": "Choose how this school records each day's attendance and adds it up.",
-      "current": "Now: {{mode}}",
-      "source": {
-        "school": "Chosen for this school",
-        "archetype": "The usual setting for your organization's schools",
-        "default": "The usual setting"
-      },
       "modes": {
         "daily_presence": {
           "label": "Once a day",
@@ -2668,8 +2384,6 @@
         }
       },
       "threshold": {
-        "title": "Classes needed for a present day",
-        "sub": "A student is present for the day if they attend at least this share of their classes. Every school uses this value.",
         "value": "{{pct}}%"
       },
       "adminOnly": "Only organization admins can change how attendance is taken.",
@@ -2702,7 +2416,6 @@
       },
       "values": {
         "sameAsName": "Same as the school name",
-        "added": "Added",
         "notAdded": "Not added",
         "on": "On",
         "off": "Off"

@@ -20,7 +20,7 @@ export interface UseQuickLookOptions {
 }
 
 export interface QuickLook {
-  /** True while a row is open: pass it to `fieldColumns` so the table keeps its key columns. */
+  /** True while a row is open: pass it to `visibleFields` so the table keeps its key columns. */
   open: boolean
   isOpen: (id: string) => boolean
   /** A row's link: its quick look (or this page without `?sel=` for the open row); the record on a phone. */

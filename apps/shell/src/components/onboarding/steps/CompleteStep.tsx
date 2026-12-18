@@ -1,5 +1,5 @@
 /**
- * Step 6: Complete — Fires completeOnboarding API, shows confetti, summary, and action cards.
+ * Step 6: Complete — Fires completeOnboarding API, shows summary, and action cards.
  */
 
 import { useEffect, useState, useRef } from 'react'
@@ -11,51 +11,6 @@ import type { OnboardingStepProps } from '../onboarding.types'
 import { onboardingCompletedKey } from '@edforge/config/user-storage'
 
 
-const CONFETTI_COLORS = ['teal', 'orange', 'violet', 'gold', 'blue', 'red'].map((h) => `rgb(var(--crayon-${h}))`)
-
-function Confetti() {
-  return (
-    <div className="fixed inset-0 pointer-events-none z-50 overflow-hidden">
-      {Array.from({ length: 55 }).map((_, i) => {
-        const color = CONFETTI_COLORS[i % CONFETTI_COLORS.length]
-        const left = Math.random() * 100
-        const delay = Math.random() * 0.8
-        const duration = 1.5 + Math.random() * 1
-        const size = 4 + Math.random() * 6
-        const rotation = Math.random() * 360
-
-        return (
-          <div
-            key={i}
-            // allow-presentation-style: confetti particle position/size/color are randomized per-render
-            className="absolute animate-confetti-fall"
-            style={{
-              left: `${left}%`,
-              top: '-10px',
-              width: `${size}px`,
-              height: `${size * 0.6}px`,
-              backgroundColor: color,
-              borderRadius: '1px',
-              transform: `rotate(${rotation}deg)`,
-              animationDelay: `${delay}s`,
-              animationDuration: `${duration}s`,
-            }}
-          />
-        )
-      })}
-      <style>{`
-        @keyframes confetti-fall {
-          0% { transform: translateY(0) rotate(0deg); opacity: 1; }
-          100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
-        }
-        .animate-confetti-fall {
-          animation: confetti-fall 2s ease-out forwards;
-        }
-      `}</style>
-    </div>
-  )
-}
-
 interface CompleteStepProps extends OnboardingStepProps {
   clearSession: () => void
 }
@@ -64,7 +19,6 @@ export function CompleteStep({ data, clearSession }: CompleteStepProps) {
   const { user } = useShell()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [showConfetti, setShowConfetti] = useState(false)
   const [completed, setCompleted] = useState(false)
   const calledRef = useRef(false)
 
@@ -87,10 +41,7 @@ export function CompleteStep({ data, clearSession }: CompleteStepProps) {
         // Invalidate queries so shell picks up the new state
         await queryClient.invalidateQueries({ queryKey: ['workspaceSettings', tenantId] })
         clearSession()
-        setShowConfetti(true)
         setCompleted(true)
-        // Hide confetti after animation
-        setTimeout(() => setShowConfetti(false), 3000)
       } catch {
         // Still show completion even if API fails — localStorage is set
         setCompleted(true)
@@ -138,11 +89,10 @@ export function CompleteStep({ data, clearSession }: CompleteStepProps) {
 
   return (
     <div className="text-center">
-      {showConfetti && <Confetti />}
 
       {/* Success icon */}
-      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[rgb(var(--state-success-fg))] to-[rgb(var(--action-primary-bg-hover))] flex items-center justify-center mx-auto mb-6 shadow-lg shadow-emerald-500/20">
-        <svg className="w-8 h-8 text-[rgb(var(--action-primary-fg))]" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
+      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[rgb(var(--state-success-fg))] to-[rgb(var(--tint-hover))] flex items-center justify-center mx-auto mb-6 shadow-lg shadow-emerald-500/20">
+        <svg className="w-8 h-8 text-[rgb(var(--on-tint))]" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
         </svg>
       </div>
@@ -190,7 +140,7 @@ export function CompleteStep({ data, clearSession }: CompleteStepProps) {
       <button
         onClick={() => navigate({ to: '/home', replace: true })}
         disabled={!completed}
-        className="px-8 py-3 rounded-full bg-[rgb(var(--action-primary-bg))] hover:bg-[rgb(var(--action-primary-bg-hover))]  dark: text-[rgb(var(--action-primary-fg))] font-semibold text-base transition-all hover:shadow-lg hover:shadow-teal-500/25 active:scale-[0.98] disabled:opacity-50"
+        className="px-8 py-3 rounded-full bg-[rgb(var(--tint))] hover:bg-[rgb(var(--tint-hover))]  dark: text-[rgb(var(--on-tint))] font-semibold text-base transition-all hover:shadow-lg hover:shadow-teal-500/25 active:scale-[0.98] disabled:opacity-50"
       >
         Go to Dashboard
       </button>

@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { Bell, ChevronRight, Clock, PenLine, Sun, Sunrise, type LucideIcon } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolDate, localDigits } from '@edforge/date-utils'
-import { BellRibbon, StatusBadge, cn, focusRing, type BellTone } from '@edforge/ui'
+import { BellRibbon, StatusWord, cn, focusRing, type BellTone } from '@edforge/ui'
 import type { BellScheduleResponseDto, ShiftProfileResponseDto } from '@edforge/types/scheduling'
 import { useSettings } from '@/lib/shell-context'
 import { bellHours } from '@/lib/scheduling/shifts'
@@ -46,8 +46,8 @@ function columnGrades(c: DayColumn, columns: readonly DayColumn[], nameOf: (code
 }
 
 const TONE: Record<BellTone, { icon: LucideIcon; chip: string; ink: string }> = {
-  morning: { icon: Sunrise, chip: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]', ink: 'text-[rgb(var(--crayon-gold-ink))]' },
-  day: { icon: Sun, chip: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]', ink: 'text-[rgb(var(--crayon-blue-ink))]' },
+  morning: { icon: Sunrise, chip: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]', ink: 'text-[rgb(var(--state-warning-fg))]' },
+  day: { icon: Sun, chip: 'bg-[rgb(var(--area-finance-soft))] text-[rgb(var(--area-finance-ink))]', ink: 'text-[rgb(var(--area-finance-ink))]' },
   academics: { icon: Clock, chip: 'bg-[rgb(var(--area-academics-soft))] text-[rgb(var(--area-academics-ink))]', ink: 'text-[rgb(var(--area-academics-ink))]' },
 }
 
@@ -146,7 +146,7 @@ export function ShiftCardLink({ card, nameOf, others, enabled = [], canEdit = tr
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-center gap-1.5 text-phone-subhead font-bold text-[rgb(var(--text-primary))]">
           <span className="truncate">{name}</span>
-          {card.isDefault && <StatusBadge tone="neutral">{k('default')}</StatusBadge>}
+          {card.isDefault && <StatusWord tone="neutral" label={k('default')} />}
         </span>
         {line && <span className="text-phone-footnote text-[rgb(var(--text-secondary))]">{line}</span>}
         {card.startsOn && <span className="text-xs text-[rgb(var(--state-warning-fg))]">{k('startsOn', { date: date(card.startsOn) })}</span>}
@@ -169,7 +169,7 @@ export function ShiftCardLink({ card, nameOf, others, enabled = [], canEdit = tr
 }
 
 export const SPECIAL_TONE = {
-  testing: { icon: PenLine, chip: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]' },
+  testing: { icon: PenLine, chip: 'bg-[rgb(var(--area-academics-soft))] text-[rgb(var(--area-academics-ink))]' },
   other: { icon: Clock, chip: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]' },
 } as const
 

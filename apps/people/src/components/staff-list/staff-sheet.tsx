@@ -3,14 +3,14 @@
  * leader (Principal, VicePrincipal, TenantAdmin) reads Person · Classes ·
  * Today · Last seen with presets by today's state, ticks rows and messages
  * them; whoever gives logins (TenantAdmin) also gets Can't sign in and Give
- * logins. A colleague reads the directory only: Person · Classes · Work
- * email, no presets, no ticks, never today, leave, mobile or presence (D-19).
+ * logins. A colleague reads Person · Classes · Active · Work email, no
+ * presets, no ticks, never today, leave, mobile or a clock time (D-19, R-64).
  */
 import { shownEmail } from '@edforge/types'
 import { MessageSquare, Send } from 'lucide-react'
 import { Who, type SheetColumn, type TableSheet } from '@edforge/ui'
-import { CANT_SIGN_IN_PRESET, classesOf, type DayWord, type LastSeen, type PersonRow } from '../../lib/people'
-import { ClassesText, DayWordCell, LastSeenText, StaffFace } from './staff-cells'
+import { CANT_SIGN_IN_PRESET, classesOf, type ActiveWord, type DayWord, type LastSeen, type PersonRow } from '../../lib/people'
+import { ActiveText, ClassesText, DayWordCell, LastSeenText, StaffFace } from './staff-cells'
 
 type T = (key: string, options?: Record<string, unknown>) => string
 
@@ -25,6 +25,9 @@ export interface StaffSheetOptions {
   jobOf: (row: PersonRow) => string
   wordOf: (row: PersonRow) => DayWord
   seenOf: (row: PersonRow) => LastSeen
+  activeOf: (row: PersonRow) => ActiveWord | undefined
+  /** Whether the classrooms were read: a role without the Academics view reads none, and says nothing rather than None. */
+  classesKnown: boolean
   /** "Give one" beside No login yet, on the rows the server would give one to. */
   giveOne?: (row: PersonRow) => (() => void) | undefined
   /** Rows of the selection that can be given a login. */
@@ -41,9 +44,10 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
     const classes = classesOf(r)
     return [o.jobOf(r), ...(classes.length ? [classes.join(', ')] : [])].join(' · ')
   }
-  const face = (r: PersonRow) => <StaffFace row={r} on={leader && o.seenOf(r).kind === 'now'} />
+  const face = (r: PersonRow) => <StaffFace row={r} on={leader ? o.seenOf(r).kind === 'now' : o.activeOf(r) === 'now'} />
   const seen = (r: PersonRow, short?: boolean) => <LastSeenText seen={o.seenOf(r)} name={r.name} onGive={short ? undefined : o.giveOne?.(r)} short={short} />
-  const classes: SheetColumn<PersonRow> = { id: 'classes', label: t('staffDir.col.classes'), cell: (r) => <ClassesText row={r} />, quiet: true }
+  const active: SheetColumn<PersonRow> = { id: 'active', label: t('staffDir.col.active'), cell: (r) => <ActiveText word={o.activeOf(r)} /> }
+  const classes: SheetColumn<PersonRow> = { id: 'classes', label: t('staffDir.col.classes'), cell: (r) => <ClassesText row={r} known={o.classesKnown} />, quiet: true }
   const today: SheetColumn<PersonRow> = { id: 'today', label: t('staffDir.col.today'), cell: (r) => <DayWordCell row={r} word={o.wordOf(r)} /> }
   const lastSeen: SheetColumn<PersonRow> = { id: 'seen', label: t('staffDir.col.seen'), cell: (r) => seen(r) }
   const email: SheetColumn<PersonRow> = { id: 'email', label: t('staffDir.col.email'), cell: (r) => <span data-clarity-mask="true">{shownEmail(r.staff.email) ?? '—'}</span>, quiet: true }
@@ -81,7 +85,7 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
       sortKey: 'name',
       sortValue: (r) => r.name,
     },
-    columns: leader ? [classes, today, lastSeen] : [classes, email],
+    columns: leader ? [classes, today, lastSeen] : [classes, active, email],
     phone: {
       face,
       title: (r) => r.name,
@@ -92,7 +96,14 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
               <span className="block truncate">{seen(r, true)}</span>
             </>
           )
-        : sub,
+        : (r) => (
+            <>
+              <span className="block truncate">{sub(r)}</span>
+              <span className="block truncate">
+                <ActiveText word={o.activeOf(r)} short />
+              </span>
+            </>
+          ),
       value: leader ? (r) => <DayWordCell row={r} word={o.wordOf(r)} /> : undefined,
     },
     card: {
@@ -104,7 +115,12 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
             <span className="text-sm">{seen(r, true)}</span>
           </span>
         ) : (
-          <ClassesText row={r} />
+          <span className="flex flex-wrap items-center justify-between gap-2">
+            <ClassesText row={r} known={o.classesKnown} />
+            <span className="text-sm">
+              <ActiveText word={o.activeOf(r)} short />
+            </span>
+          </span>
         ),
     },
     search: { placeholder: t('staffDir.search') },

@@ -93,7 +93,11 @@ describe('Classes and Today agree on what is due', () => {
   beforeEach(() => setPhone())
   afterEach(() => resetViewport())
 
-  it('upright, a classroom the server expects is due even with no saved days, and the count is Today’s', async () => {
+  it.each([
+    ['upright', setPhone],
+    ['on its side', setLandscapePhone],
+  ])('%s, a classroom the server expects is due even with no saved days, and the count is Today’s', async (_how, size) => {
+    size()
     show()
     const notMarked = await screen.findByRole('region', { name: 'Not marked yet' })
     const rows = within(notMarked).getAllByRole('link')
@@ -104,13 +108,5 @@ describe('Classes and Today agree on what is due', () => {
     // Not expected today: nothing owed.
     expect(within(notMarked).queryByRole('link', { name: /5 B/ })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /5 B/ })).not.toHaveTextContent('Not marked')
-  })
-
-  it('on its side, the same classroom says Not marked', async () => {
-    setLandscapePhone()
-    show()
-    expect(await screen.findByRole('link', { name: /Class 5 A/ })).toHaveTextContent('Not marked')
-    expect(screen.getByRole('link', { name: /Class 5 B/ })).not.toHaveTextContent('Not marked')
-    expect(screen.getAllByText('Not marked')).toHaveLength(todayNotMarked())
   })
 })

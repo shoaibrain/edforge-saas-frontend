@@ -1203,7 +1203,7 @@ function DesktopStaffDetail() {
                 )}
                 {shown === 'records' && (
                     <div className="flex flex-col gap-6">
-                        <LeaveManagement staffId={staffId} staffName={row.name} canDecide={rights.canDecideLeave} />
+                        <LeaveManagement staffId={staffId} firstName={staff.firstName || row.name} canDecide={rights.canDecideLeave} yearStart={year?.startDate?.slice(0, 10)} yearName={year ? localDigits(academicYearLabel(year, calendar), i18n.language) || undefined : undefined} schoolDays={schoolDays} />
                         <ProfileTab staff={staff} security={security} schoolMap={schoolMap} onGiveLogin={openGiveLogin} canReveal={confidential} />
                         <CredentialsSection staffId={staffId} canManage={rights.canEditStaff} />
                         <TrainingsSection staffId={staffId} canManage={rights.canEditStaff} />

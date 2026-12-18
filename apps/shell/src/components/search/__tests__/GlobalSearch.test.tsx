@@ -37,7 +37,7 @@ vi.mock('../../../hooks/useSecureNavItems', () => ({
   useSecureNavItems: (items: Array<{ id: string }>) => items.filter((i) => !state.hidden.includes(i.id)),
 }))
 vi.mock('../../../hooks/useTextEntryFocused', () => ({ useTextEntryFocused: () => false }))
-vi.mock('../../../hooks/useShellLayout', () => ({ useShellLayout: () => state.layout }))
+vi.mock('@edforge/ui', async (importOriginal) => ({ ...(await importOriginal<object>()), useBreakpoint: () => state.layout }))
 vi.mock('../useSearchNeeds', () => ({ useSearchNeeds: () => state.needs }))
 vi.mock('../useSearchRecords', () => ({
   MIN_RECORD_QUERY: 2,
@@ -72,6 +72,8 @@ function records(groups: RecordGroup[] = [], extra: Partial<SearchRecords> = {})
 
 beforeAll(async () => {
   await initI18n().changeLanguage('en')
+  // The panel is its own chunk; load it once so the first test doesn't time its transform.
+  await import('../SearchPanel')
 })
 beforeEach(() => {
   Object.assign(state, { user: ADMIN, hidden: [], path: '/home', layout: 'desktop', records: records(), needs: [] })
@@ -195,7 +197,7 @@ describe('opening and closing', () => {
     act(() => closeSearch())
   })
 
-  it.each(['phone-portrait', 'tablet'])('on a touch screen (%s) the field keeps focus and the surface keeps the dock', async (layout) => {
+  it.each(['phone', 'tablet'])('on a touch screen (%s) the field keeps focus and the surface keeps the dock', async (layout) => {
     state.layout = layout
     const mm = window.matchMedia
     window.matchMedia = ((q: string) => ({ matches: q.includes('coarse'), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as typeof window.matchMedia
@@ -222,7 +224,7 @@ describe('opening and closing', () => {
   })
 
   it('is a full-height sheet with a plain Cancel on a phone', async () => {
-    state.layout = 'phone-portrait'
+    state.layout = 'phone'
     const user = userEvent.setup()
     await openWithKeys()
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
@@ -455,5 +457,18 @@ describe('Reduce Motion', () => {
     } finally {
       window.matchMedia = mm
     }
+  })
+})
+
+describe('first paint', () => {
+  it('mounts nothing until search first opens, then keeps the panel so it can close', async () => {
+    render(<GlobalSearch />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    act(() => openSearch())
+    expect(await screen.findByRole('dialog', { name: 'Search' })).toBeInTheDocument()
+    act(() => closeSearch())
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    act(() => openSearch())
+    expect(await screen.findByRole('dialog', { name: 'Search' })).toBeInTheDocument()
   })
 })

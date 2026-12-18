@@ -1,8 +1,9 @@
 /**
  * People › Staff (/people/staff), the approved Staff directory (P3): one
  * shared DataTable on every width, its sheet chosen by who is looking
- * (`staffSheet`). Leaders see who is on EdForge now, today's word and when
- * each person was last seen; colleagues see the directory (D-19). A row
+ * (`staffSheet`). Everyone sees who is on EdForge now (R-64); leaders also
+ * see today's word and exactly when each person was last seen, colleagues a
+ * plain Active word and the directory (D-19). A row
  * opens its quick look beside the grid (`?sel=`); a phone pushes the
  * profile. Search, preset (`show`), department (`dept`), sort and the open
  * row live in the address (validateStaffSearch).
@@ -10,7 +11,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { Download, Plus, UserPlus } from 'lucide-react'
+import { Plus, UserPlus, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolSettings } from '@edforge/date-utils'
@@ -18,18 +19,18 @@ import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import {
   Button,
   DataTable,
+  EmptyState,
   ErrorState,
   InlineAlert,
   MobilePageFrame,
   PageActions,
   PageHero,
   TableBeside,
-  createBackendPending,
   cn,
   focusRing,
   listQueryKey,
   useIsPhone,
-  useIsPhonePortrait,
+  useOnlineStatus,
   useListSelection,
   usePageActions,
   useTableUrlState,
@@ -45,16 +46,19 @@ import { useStaffRights } from '../hooks/useStaffRights'
 import { staffService } from '../services/staff.service'
 import {
   CANT_SIGN_IN_PRESET,
+  activeWordOf,
   buildRegister,
   dayWordOf,
   departmentsOf,
   inDepartment,
   inPreset,
   jobKey,
+  jobWords,
   lastSeenOf,
   matchesSearch,
   presetCounts,
   type DayWord,
+  type LastSeen,
   type PersonRow,
   type StaffPreset,
   type StaffSearch,
@@ -68,7 +72,6 @@ import { GiveLoginDialog } from '../components/staff'
 import { OfflineFresh } from '../components/people-ui/OfflineFresh'
 import { usePush } from './phone/push'
 
-const { backendPending } = createBackendPending<'POST /staff/import'>()
 
 const mailto = (emails: readonly string[]) => (emails.length === 1 ? `mailto:${emails[0]}` : `mailto:?bcc=${emails.join(',')}`)
 
@@ -80,32 +83,49 @@ export default function StaffPage() {
   const push = usePush()
   const qc = useQueryClient()
   const phone = useIsPhone()
-  const portrait = useIsPhonePortrait()
   const raw = useSearch({ strict: false }) as StaffSearch
   const schoolId = useActiveSchoolId()
   const admin = useIsTenantAdmin()
   const leader = useIsSchoolLead(schoolId)
   const { canAddStaff, canDecideLeave } = useStaffRights(schoolId)
   const timeZone = useSchoolSettings()?.timezone
-  const { rows: all, today, ready, error, refetch, truncated, leaveMissing, leaves, asOf } = usePeopleRoster(schoolId, { leave: true, classrooms: true })
-  const presence = usePresenceSummary(leader)
+  const { rows: all, today, ready, error, refetch, truncated, leaveMissing, leaves, asOf, classroomsReady } = usePeopleRoster(schoolId, { leave: true, classrooms: true })
+  const presence = usePresenceSummary()
   const config = useSchoolConfig(schoolId)
   const attendanceOn = leader && config.data?.features?.staffAttendance === true
   const attendance = useStaffAttendance(schoolId, today, today, attendanceOn)
   const [giveLoginFor, setGiveLoginFor] = useState<PersonRow | null>(null)
   const n = (v: number) => localDigits(v, i18n.language)
 
-  const onStaff = useMemo(() => all.filter((r) => r.onStaff).sort((a, b) => a.name.localeCompare(b.name)), [all])
+  const onStaff = useMemo(() => all.filter((r) => r.onStaff), [all])
   const day = attendanceOn ? attendance.data?.days.find((d) => d.date === today) : undefined
   const lines = useMemo(() => new Map(buildRegister(onStaff, leaves, day, today).map((l) => [l.row.id, l])), [onStaff, leaves, day, today])
   const wordOf = useCallback((r: PersonRow): DayWord => dayWordOf(lines.get(r.id), attendanceOn), [lines, attendanceOn])
   // Presence is read once a minute or so; "now" is the read's own time, so the words don't drift between rows.
   const now = presence.dataUpdatedAt || Date.now()
+  // Offline the read is old: someone who was on then was on at that time, not on now.
+  const connected = useOnlineStatus()
   const seenOf = useCallback(
-    (r: PersonRow) => lastSeenOf({ item: r.staff.userId ? presence.data?.[r.staff.userId] : undefined, row: r, now, timeZone }),
-    [presence.data, now, timeZone],
+    (r: PersonRow): LastSeen => {
+      const seen = lastSeenOf({ item: r.staff.userId ? presence.data?.[r.staff.userId] : undefined, row: r, now, timeZone })
+      return !connected && seen.kind === 'now' ? { kind: 'wasOn', at: new Date(now).toISOString() } : seen
+    },
+    [presence.data, now, timeZone, connected],
   )
-  const jobOf = useCallback((r: PersonRow) => [t(jobKey(r.staff.role), { defaultValue: r.staff.role }), r.staff.title].filter(Boolean).join(' · '), [t])
+  const activeOf = useCallback(
+    (r: PersonRow) => {
+      const word = activeWordOf(r.staff.userId ? presence.data?.[r.staff.userId] : undefined, now, timeZone)
+      return !connected && word === 'now' ? 'earlier' : word
+    },
+    [presence.data, now, timeZone, connected],
+  )
+  const jobOf = useCallback(
+    (r: PersonRow) => {
+      const role = t(jobKey(r.staff.role), { defaultValue: r.staff.role })
+      return jobWords(role, r.staff.title)
+    },
+    [t],
+  )
   const departments = useMemo(() => departmentsOf(onStaff), [onStaff])
   const loginable = useCallback((rows: readonly PersonRow[]) => rows.filter((r) => r.login === 'none' && canGiveLogin(r.staff)), [])
 
@@ -137,6 +157,8 @@ export default function StaffPage() {
         jobOf,
         wordOf,
         seenOf,
+        activeOf,
+        classesKnown: classroomsReady,
         giveOne: admin ? (r) => (r.login === 'none' && canGiveLogin(r.staff) ? () => setGiveLoginFor(r) : undefined) : undefined,
         loginable,
         onGiveLogins: (rows) => void giveLogins(rows),
@@ -146,7 +168,7 @@ export default function StaffPage() {
       }),
     // giveLogins reads the selection through its ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, leader, admin, attendanceOn, departments, jobOf, wordOf, seenOf, loginable],
+    [t, leader, admin, attendanceOn, departments, jobOf, wordOf, seenOf, activeOf, classroomsReady, loginable],
   )
 
   const go = useCallback(
@@ -175,33 +197,32 @@ export default function StaffPage() {
     if (id) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus())
   }
   const addStaff = () => void navigate({ to: '/staff/new' })
-  const importStaff = () => backendPending(t('staffDir.import'), ['POST /staff/import'], { everyClick: true, description: { title: t('staffDir.importPending') } })
 
   usePageActions(!phone && canAddStaff && leader ? [{ label: t('staffList.add'), short: t('staffList.phone.add'), kind: 'filled', icon: UserPlus, onPress: addStaff }] : null)
 
   if (!schoolId) return null
 
   const empty = ready && onStaff.length === 0
-  const state: ListStateKind | null = !ready ? 'loading' : empty ? 'empty' : rows.length === 0 ? 'filtered' : null
+  const state: ListStateKind | null = error ? 'error' : !ready ? 'loading' : empty ? 'empty' : rows.length === 0 ? 'filtered' : null
   const q = url.query.q
+  const emptyCard = (
+    <EmptyState
+      icon={<Users />}
+      title={t('staffDir.empty.title')}
+      description={t('staffDir.empty.body')}
+      action={
+        canAddStaff ? (
+          <Button onClick={addStaff}>
+            <UserPlus className="h-4 w-4" aria-hidden="true" />
+            {t('staffList.add')}
+          </Button>
+        ) : undefined
+      }
+    />
+  )
   const stateView =
-    state === 'empty' ? (
-      <div role="status" className="flex flex-col items-center gap-2 rounded-2xl bg-[rgb(var(--background-secondary))] px-6 py-10 text-center">
-        <p className="m-0 text-base font-semibold text-[rgb(var(--text-primary))]">{t('staffDir.empty.title')}</p>
-        <p className="m-0 max-w-md text-sm text-[rgb(var(--text-secondary))]">{t('staffDir.empty.body')}</p>
-        {canAddStaff && (
-          <div className="mt-2 flex flex-wrap justify-center gap-2">
-            <Button onClick={addStaff}>
-              <UserPlus className="h-4 w-4" aria-hidden="true" />
-              {t('staffList.add')}
-            </Button>
-            <Button variant="ghost" onClick={importStaff}>
-              <Download className="h-4 w-4" aria-hidden="true" />
-              {t('staffDir.empty.import')}
-            </Button>
-          </div>
-        )}
-      </div>
+    state === 'error' ? (
+      <ErrorState title={t('staffList.error')} onRetry={refetch} />
     ) : state === 'filtered' ? (
       <p role="status" className="m-0 px-1 py-4 text-sm text-[rgb(var(--text-secondary))]">
         {q ? (
@@ -223,11 +244,12 @@ export default function StaffPage() {
       </p>
     ) : undefined
 
-  const online = leader && presence.isSuccess ? onStaff.filter((r) => seenOf(r).kind === 'now') : null
+  const online = ready && !empty && presence.isSuccess ? onStaff.filter((r) => (leader ? seenOf(r).kind === 'now' : activeOf(r) === 'now')) : null
+  const earlier = leader ? 0 : onStaff.filter((r) => activeOf(r) === 'earlier').length
   const top = (
     <>
       <OfflineFresh asOf={asOf} className={phone ? 'm-0' : undefined} />
-      {online && <WhoIsOn online={online} asOf={presence.dataUpdatedAt || null} />}
+      {online && <WhoIsOn online={online} asOf={presence.dataUpdatedAt || null} leader={leader} earlier={earlier} />}
       {leaveMissing && leader && <InlineAlert variant="info">{t('staffList.leaveMissing')}</InlineAlert>}
       {truncated && <InlineAlert variant="warning">{t('staffList.truncated')}</InlineAlert>}
     </>
@@ -242,6 +264,8 @@ export default function StaffPage() {
             row={open}
             today={today}
             leader={leader ? { word: wordOf(open), seen: seenOf(open) } : undefined}
+            active={leader ? undefined : activeOf(open)}
+            classesKnown={classroomsReady}
             onClose={closeOpen}
             onOpen={() => openProfile(open)}
             onRecordLeave={canDecideLeave && leader ? () => void navigate({ to: '/leave', search: { rec: true, who: open.id } }) : undefined}
@@ -253,7 +277,7 @@ export default function StaffPage() {
         sheet={sheet}
         rows={rows}
         url={url}
-        counts={leader ? counts : undefined}
+        counts={leader && ready ? counts : undefined}
         total={onStaff.length}
         selection={leader ? selection : undefined}
         openId={open?.id}
@@ -263,6 +287,7 @@ export default function StaffPage() {
           keepView(v)
           go({ view: undefined })
         }}
+        onRetry={() => void refetch()}
         state={state}
         stateView={stateView}
       />
@@ -275,8 +300,7 @@ export default function StaffPage() {
     return (
       <MobilePageFrame
         title={t('staffList.title')}
-        chrome={portrait ? 'root' : 'pushed'}
-        subtitle={portrait ? undefined : people}
+        chrome="root"
         back={{ label: t('peopleOverview.title'), ...push({ to: '/', search: {} }) }}
         barActions={canAddStaff ? [{ label: t('staffList.add'), short: t('staffList.phone.add'), kind: 'filled', icon: UserPlus, onPress: addStaff }] : undefined}
         trailing={
@@ -290,20 +314,15 @@ export default function StaffPage() {
         onRetry={refetch}
         errorTitle={t('staffList.error')}
       >
-        {portrait && people && <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{people}</p>}
-        {top}
-        {table}
+        {people && <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{people}</p>}
+        {empty ? emptyCard : (
+          <>
+            {top}
+            {table}
+          </>
+        )}
         {giveDialog}
       </MobilePageFrame>
-    )
-  }
-
-  if (error) {
-    return (
-      <div className="p-6">
-        <PageHero variant="page" title={t('staffList.title')} />
-        <ErrorState size="page" title={t('staffList.error')} onRetry={refetch} />
-      </div>
     )
   }
 
@@ -313,24 +332,19 @@ export default function StaffPage() {
         variant="page"
         title={t('staffList.title')}
         description={people}
+        descriptionBelow
         menu={
           canAddStaff && (
-            <PageActions
-              secondary={[
-                {
-                  label: t('staffDir.import'),
-                  icon: <Download className="h-4 w-4" aria-hidden="true" />,
-                  onSelect: importStaff,
-                  node: <TileButton icon={<Download />} onClick={importStaff}>{t('staffDir.import')}</TileButton>,
-                },
-              ]}
-              primary={<TileButton solid icon={<UserPlus />} onClick={addStaff}>{t('staffList.add')}</TileButton>}
-            />
+            <PageActions primary={<TileButton solid icon={<UserPlus />} onClick={addStaff}>{t('staffList.add')}</TileButton>} />
           )
         }
       />
-      {top}
-      {table}
+      {empty ? emptyCard : (
+        <>
+          {top}
+          {table}
+        </>
+      )}
       {giveDialog}
     </div>
   )

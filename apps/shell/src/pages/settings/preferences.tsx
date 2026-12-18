@@ -17,7 +17,7 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { showErrorToast } from '@/components/RequestIdRef'
 import { normalizePlatformLanguage, useTranslation } from '@edforge/i18n'
-import { Button, SegmentedControl, Select, Switch } from '@edforge/ui'
+import { Button, SegmentedControl, Select, Switch, useBreakpoint } from '@edforge/ui'
 import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
 import { useAuthStore } from '@/stores/auth.store'
 import { useThemeStore, type Contrast, type Theme } from '@/stores/theme.store'
@@ -30,7 +30,6 @@ import { LanguagePicker } from '@/components/settings/LanguagePicker'
 import { SettingsCard, SettingsFrame, SettingsRow, SettingsSkeleton } from '@/components/settings/SettingsShared'
 import { usersService, type UpdatePreferencesDto } from '@/services/users.service'
 import { clockExample, notificationsCardEnabled, TOPICS } from '@/lib/settings/preferences'
-import { useShellLayout } from '@/hooks/useShellLayout'
 import { PhonePreferences } from './phone/PhonePreferences'
 
 function NotificationsCard({ save }: { save: (dto: UpdatePreferencesDto) => void }) {
@@ -95,8 +94,8 @@ function NotificationsCard({ save }: { save: (dto: UpdatePreferencesDto) => void
 }
 
 export default function PreferencesPage() {
-  const layout = useShellLayout()
-  return layout === 'phone-portrait' || layout === 'phone-landscape' ? <PhonePreferences /> : <DesktopPreferences />
+  const layout = useBreakpoint()
+  return layout === 'phone' ? <PhonePreferences /> : <DesktopPreferences />
 }
 
 function DesktopPreferences() {

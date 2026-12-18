@@ -46,7 +46,7 @@ describe('Students', () => {
   })
 })
 
-const row = (grade: string, recorded: number | null, meetsToday = true, meetsLater = true): ClassRowLike => ({ grade, recorded, meetsToday, meetsLater })
+const row = (grade: string, recorded: number | null, meetsToday = true): ClassRowLike => ({ grade, recorded, meetsToday })
 
 describe('Classes', () => {
   const rows = [row('5', 30), row('5', 0), row('6', 0, false), row('6', 12)]
@@ -71,33 +71,25 @@ describe('Classes', () => {
     expect(ids(classLeadGroups(t, [row('5', null)], ['5'], label))).toEqual([])
   })
 
-  it('a teacher filters by When (Today, Rest of the week) and Needs (Attendance not marked)', () => {
-    const mine = [row('7', 0, true, false), row('7', 34, true, true), row('8', 0, false, true), row('8', 0, false, false)]
+  it('a teacher filters by When: Rest of the week is the classes that do not meet today, as the list groups them (A5, #777 T-1)', () => {
+    // Meets today twice; meets another day; meets on no day the phone can name.
+    const mine = [row('7', 0), row('7', 34), row('8', 0, false), row('9', 0, false)]
     const groups = classTeacherGroups(t, mine)
     expect(ids(groups)).toEqual([
       ['when', ['today', 'week']],
       ['needs', ['attendance']],
     ])
     expect(run(mine, groups, { when: ['today'] })).toEqual([mine[0], mine[1]])
-    expect(run(mine, groups, { when: ['week'] })).toEqual([mine[1], mine[2]])
-    expect(run(mine, groups, { when: ['today', 'week'] })).toHaveLength(3)
-    expect(run(mine, groups, { when: ['today', 'week'], needs: ['attendance'] })).toEqual([mine[0]])
-  })
-
-  it('upright, Rest of the week is the classes that do not meet today, as the list groups them (A5, #777 T-1)', () => {
-    // Meets every day; meets today only; meets later only; meets on no day the phone can name.
-    const mine = [row('7', 0, true, true), row('7', 0, true, false), row('8', 0, false, true), row('9', 0, false, false)]
-    const groups = classTeacherGroups(t, mine, true)
-    expect(run(mine, groups, { when: ['today'] })).toEqual([mine[0], mine[1]])
     expect(run(mine, groups, { when: ['week'] })).toEqual([mine[2], mine[3]])
     expect(run(mine, groups, { when: ['today', 'week'] })).toHaveLength(4)
+    expect(run(mine, groups, { when: ['today', 'week'], needs: ['attendance'] })).toEqual([mine[0]])
   })
 
   it('reads When from the timetable days', () => {
     // Tuesday (2).
-    expect(whenItMeets([2, 4], 2)).toEqual({ meetsToday: true, meetsLater: true })
-    expect(whenItMeets([1, 2], 2)).toEqual({ meetsToday: true, meetsLater: false })
-    expect(whenItMeets([0, 5], 2)).toEqual({ meetsToday: false, meetsLater: true })
+    expect(whenItMeets([2, 4], 2)).toEqual({ meetsToday: true })
+    expect(whenItMeets([1, 2], 2)).toEqual({ meetsToday: true })
+    expect(whenItMeets([0, 5], 2)).toEqual({ meetsToday: false })
   })
 
   it('meets on the school days with one period and no days, and on no day with neither', () => {
@@ -106,13 +98,14 @@ describe('Classes', () => {
     expect(timetableDays({ meetings: [], classPeriodId: 'p1' }, SUN_TO_FRI)).toEqual(SUN_TO_FRI)
     expect(timetableDays({ meetings: [] }, SUN_TO_FRI)).toEqual([])
     // One period, no days: not on Saturday, the school's day off.
-    expect(whenItMeets(timetableDays({ classPeriodId: 'p1' }, SUN_TO_FRI), 6)).toEqual({ meetsToday: false, meetsLater: false })
-    // Unset: never Today, so never "Not marked", and not the rest of the week.
+    expect(whenItMeets(timetableDays({ classPeriodId: 'p1' }, SUN_TO_FRI), 6)).toEqual({ meetsToday: false })
+    // Unset: never Today, so never "Not marked"; the list groups it with the rest of the week.
     const unset = { grade: '5', recorded: 0, ...whenItMeets(timetableDays({ meetings: [] }, SUN_TO_FRI), 2) }
-    expect(unset).toMatchObject({ meetsToday: false, meetsLater: false })
+    expect(unset).toMatchObject({ meetsToday: false })
     const groups = classTeacherGroups(t, [unset])
     expect(run([unset], groups, { needs: ['attendance'] })).toEqual([])
-    expect(run([unset], groups, { when: ['today', 'week'] })).toEqual([])
+    expect(run([unset], groups, { when: ['today'] })).toEqual([])
+    expect(run([unset], groups, { when: ['week'] })).toEqual([unset])
   })
 })
 

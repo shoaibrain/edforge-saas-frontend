@@ -860,26 +860,12 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
   --content-safe-bottom: var(--safe-bottom);
 }
 
-/* Section headers: uppercase and tracking read in Latin script; Devanagari has
-   no case, and letter-spacing breaks its conjuncts. */
+/* Group header (DL T-2 `group-header`, F-10): 13/18 semibold, text-secondary,
+   sentence case in every language, no letter-spacing. */
 .ef-hig-section-header {
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-html[lang='ne'] .ef-hig-section-header {
-  text-transform: none;
-  letter-spacing: 0;
-  font-size: 0.8125rem;
-  line-height: 1.5;
-}
-/* Phone portrait (#756 §3.2, boards L1–L4 and A4): list section headers read
-   in sentence case at 13 / 600. Same query as the `phone-portrait:` variant;
-   landscape, tablet and desktop keep the uppercase header (§6.8). */
-@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 501px) {
-  .ef-hig-section-header {
-    text-transform: none;
-    letter-spacing: 0;
-  }
+  font-size: var(--text-phone-footnote);
+  line-height: 1.125rem;
+  color: rgb(var(--text-secondary));
 }
 
 /* Scroll containers in task screens: momentum, no scroll chaining, no bar. */

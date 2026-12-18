@@ -11,7 +11,7 @@
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolDate, formatSchoolDateRange, localDigits } from '@edforge/date-utils'
-import { Button, Drawer, GroupedList, InlineAlert, ListRow, Skeleton, StatusBadge } from '@edforge/ui'
+import { Button, Drawer, GroupedList, InlineAlert, ListRow, Skeleton, StatusWord } from '@edforge/ui'
 import type { PlanCalendar, PlanYear } from './plan'
 import { kindOf, seedAgainstYear, seedHolidays, spanDays, useHolidaySeedList, useHolidayWrites, type HolidayBody, type PlanHoliday } from './holidays'
 import { WriteError } from './fields'
@@ -80,9 +80,7 @@ export function PublicHolidaysPanel({ schoolId, year, bsYear, archetype, holiday
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-2">
-              <StatusBadge tone={seed.source.status === 'confirmed' ? 'success' : 'warning'} size="md">
-                {t(`year.publicHolidays.status.${seed.source.status}`)}
-              </StatusBadge>
+              <StatusWord tone={seed.source.status === 'confirmed' ? 'success' : 'warning'} label={t(`year.publicHolidays.status.${seed.source.status}`)} />
               <span className="text-sm text-[rgb(var(--text-secondary))]">{seed.academicYearLabel}</span>
             </div>
             {fallback && <InlineAlert variant="warning">{t('year.publicHolidays.fallback')}</InlineAlert>}

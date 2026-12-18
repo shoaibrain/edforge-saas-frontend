@@ -158,39 +158,8 @@ export { Tabs, SegmentedControl, type TabItem, type TabsProps } from './componen
 // The table kit (FS-13, R-48): one DataTable for every list, filled by a table sheet (DT-6)
 export * from './components/table'
 
-// TanStack Data Table (LegacyDataTable until it goes, FS-21)
+// Lists: the URL, the ListSpec, selection and states the table kit and the hand-drawn lists share
 export {
-  LegacyDataTable,
-  LegacyDataTable as TanstackDataTable,
-  DataTableColumnHeader,
-  DataTablePagination,
-  DataTableToolbar,
-  ToolbarSearch,
-  type ToolbarSearchProps,
-  DataTableFacetedFilter,
-  FilterSelect,
-  type FilterSelectProps,
-  type FilterSelectOption,
-  DataTableViewOptions,
-  DataTableRowActions,
-  DataTableSkeleton,
-  DataTableSkeleton as TanstackDataTableSkeleton,
-  DataTableEmpty,
-  DataTableDensityToggle,
-  DataTableExport,
-  TablePresetTabs,
-  TableBulkBar,
-  DataTableMoreFilters,
-  type TablePreset,
-  type TablePresetTabsProps,
-  type TableBulkBarProps,
-  type DataTableMoreFiltersProps,
-  DEFAULT_DATA_TABLE_LABELS,
-  resolveDataTableLabels,
-  useDataTable,
-  readPersistedTableState,
-  usePersistTableState,
-  clearPersistedTableState,
   useServerSearch,
   normalizeServerSearch,
   lastPagePartial,
@@ -207,7 +176,6 @@ export {
   LIST_DEFAULT_PAGE_SIZE,
   TABLET_HIDDEN,
   visibleFields,
-  fieldColumns,
   cardSlots,
   cardRow,
   listSpecProblems,
@@ -232,13 +200,10 @@ export {
   type ListPatch,
   type ListUrlState,
   useListSelection,
-  useSelectionLabels,
   type ListSelection,
   type ListSelectionScope,
   type PageSelectionState,
-  type SelectionCheckboxLabels,
   type UseListSelectionOptions,
-  type SelectColumnLabels,
   ListState,
   listStateOf,
   type ListStateProps,
@@ -246,29 +211,6 @@ export {
   type ListStateInput,
   anySignal,
   type ServerSearchOptions,
-  createColumnHelper,
-  createSelectColumn,
-  createExpandColumn,
-  createActionsColumn,
-  type DataTableProps,
-  type DataTableProps as TanstackDataTableProps,
-  type DataTableEmptyStateConfig,
-  type DataTableColumnMeta,
-  type DataTableDensity,
-  type DataTableExportOptions,
-  type DataTableExportFormat,
-  type DataTableLabels,
-  type DataTableLabelsInput,
-  type FacetedFilterOption,
-  type FacetedFilterConfig,
-  type BulkAction,
-  type RowAction,
-  type PaginationConfig,
-  type ServerPaginationConfig,
-  type ColumnDef,
-  type Row,
-  type CellContext,
-  type HeaderContext,
 } from './components/data-table'
 export {
   Modal,
@@ -398,9 +340,6 @@ export {
   type IconName,
 } from './components/StatBand'
 export { Ring, type RingProps } from './components/Ring'
-export { GpaRing, type GpaRingProps, type GpaRingSize } from './components/GpaRing'
-export { CategoryBar, type CategoryBarProps } from './components/CategoryBar'
-export { CourseCard, type CourseCardProps, type CourseCardCategory } from './components/CourseCard'
 export {
   AttendanceMonthHeat,
   gregorianMonthCells,
@@ -471,7 +410,7 @@ export {
 export { useCountUp, parseFormattedValue, formatAnimatedValue } from './hooks/useCountUp'
 export { useV2ChartColors } from './hooks/useV2ChartColors'
 export { useMediaQuery } from './hooks/useMediaQuery'
-export { useBreakpoint, useIsPhone, useIsPhonePortrait, type Breakpoint } from './hooks/useBreakpoint'
+export { useBreakpoint, useIsPhone, type Breakpoint } from './hooks/useBreakpoint'
 export {
   useShellScroll,
   useShellScrollOwner,
@@ -532,6 +471,9 @@ export * from './components/hig'
 // FR-1..FR-3 (FS-12): how fresh a block's figures are, and a save waiting in place.
 export * from './components/fresh'
 export type { StatusTone as HigStatusTone } from './components/hig/tones'
+
+// Attendance by faces (RollCall RC-1..RC-8)
+export * from './components/attendance'
 
 // Hooks
 export { useFocusTrap } from './hooks/useFocusTrap'

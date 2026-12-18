@@ -8,6 +8,15 @@
 
 import { test, expect } from '../../fixtures/test'
 import { mockPeopleApi } from '../../fixtures/people'
+import { schoolDay } from '../../fixtures/school-day'
+
+/** The latest open day (Sunday to Friday, as the mock school runs) on or before the school's today, so the run never lands on a closed Saturday. */
+function lastOpenDay(): string {
+  for (let back = 0; ; back++) {
+    const day = schoolDay(-back)
+    if (new Date(`${day}T00:00:00Z`).getUTCDay() !== 6) return day
+  }
+}
 
 test.describe('People › Attendance, turned on', () => {
   test.beforeEach(async ({ page }) => {
@@ -15,6 +24,7 @@ test.describe('People › Attendance, turned on', () => {
   })
 
   test('marks the day and saves it in one PUT @smoke', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(`${lastOpenDay()}T05:15:00Z`))
     const puts: Array<{ url: string; body: { entries: Array<{ staffId: string; status: string }> } }> = []
     await page.route('**/api/schools/*/staff-attendance/*', (r) => {
       if (r.request().method() !== 'PUT') return r.fallback()

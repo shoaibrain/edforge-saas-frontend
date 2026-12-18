@@ -1,6 +1,7 @@
 /**
  * One person beside the Staff grid (P3, FS-14 QuickLookCard). Everyone sees
- * the directory facts: classes, work email, here since. Leaders also see
+ * the directory facts: classes, work email, here since, and Active in a
+ * coarse word. Leaders see Last seen instead, plus
  * today, last seen, the leave taken this year (days by type, never an
  * allowance: the school keeps no leave policy) and the masked mobile (D-19).
  * The foot: Open full page, Record leave for whoever decides leave, Message.
@@ -12,11 +13,11 @@ import { useTranslation } from '@edforge/i18n'
 import { bsOf, localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { QuickLookCard, QuickLookFacts, Quiet, SideAction } from '@edforge/ui'
-import { jobKey, knownHireDate, leaveThisYear, leaveTypeKey, maskMobile, type DayWord, type LastSeen, type PersonRow } from '../../lib/people'
+import { jobKey, jobWords, knownHireDate, leaveThisYear, leaveTypeKey, maskMobile, type ActiveWord, type DayWord, type LastSeen, type PersonRow } from '../../lib/people'
 import { useStaffLeaveRequests } from '../../hooks/useStaff'
 import { useSchoolDays } from '../../hooks/usePeopleData'
 import { useCurrentAcademicYear } from '../../hooks/useAcademicYear'
-import { ClassesText, DayWordCell, LastSeenText, StaffFace } from './staff-cells'
+import { ActiveText, ClassesText, DayWordCell, LastSeenText, StaffFace } from './staff-cells'
 
 export interface StaffLeaderFacts {
   word: DayWord
@@ -27,6 +28,8 @@ export function StaffQuickLook({
   row,
   today,
   leader,
+  active,
+  classesKnown = true,
   onClose,
   onOpen,
   onRecordLeave,
@@ -35,6 +38,9 @@ export function StaffQuickLook({
   today: string
   /** Today and last seen for a leader; absent for a colleague, who sees the directory only (D-19). */
   leader?: StaffLeaderFacts
+  /** A colleague's presence in a coarse word (R-64); a leader reads Last seen instead. */
+  active?: ActiveWord
+  classesKnown?: boolean
   onClose: () => void
   onOpen: () => void
   /** Whoever decides leave (manage:staff). */
@@ -54,18 +60,19 @@ export function StaffQuickLook({
   }, [leader, leaveQuery.data, year?.startDate, year?.endDate, today, schoolDays])
 
   const email = shownEmail(row.staff.email)
-  const job = [t(jobKey(row.staff.role), { defaultValue: row.staff.role }), row.staff.title].filter(Boolean).join(' · ')
+  const job = jobWords(t(jobKey(row.staff.role), { defaultValue: row.staff.role }), row.staff.title)
   const hired = knownHireDate(row.staff)
   const hiredYear = hired ? (calendar === 'bikram_sambat' ? bsOf(hired)?.year : undefined) ?? Number(hired.slice(0, 4)) : undefined
   const years = hired ? Math.floor((Date.parse(today) - Date.parse(hired)) / (365.25 * 86_400_000)) : 0
   const mobile = maskMobile(row.staff.phone)
 
   const facts = [
-    { term: t('staffDir.look.classes'), value: <ClassesText row={row} /> },
+    { term: t('staffDir.look.classes'), value: <ClassesText row={row} known={classesKnown} /> },
     ...(email ? [{ term: t('staffDir.look.email'), value: <span className="break-all">{email}</span> }] : []),
     ...(hiredYear
       ? [{ term: t('staffDir.look.since'), value: `${n(hiredYear)} ${years > 0 ? t('staffDir.look.years', { count: years, n: n(years) }) : t('staffDir.look.thisYear')}` }]
       : []),
+    ...(!leader && active ? [{ term: t('staffDir.look.active'), value: <ActiveText word={active} /> }] : []),
     ...(leader
       ? [
           { term: t('staffDir.look.today'), value: <DayWordCell row={row} word={leader.word} /> },
@@ -102,7 +109,7 @@ export function StaffQuickLook({
       recordId={row.id}
       label={t('staffLook.label')}
       closeLabel={t('staffLook.close')}
-      face={<StaffFace row={row} on={leader?.seen.kind === 'now'} size="lg" />}
+      face={<StaffFace row={row} on={leader ? leader.seen.kind === 'now' : active === 'now'} size="lg" />}
       title={row.name}
       sub={job}
       onClose={onClose}

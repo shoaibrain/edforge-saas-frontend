@@ -9,8 +9,8 @@
  * - StatusChoice is a radiogroup whose selected segment never clears on a
  *   second tap, with arrow keys and disabled reasons.
  * - MobilePageFrame is phone-only chrome and leaves desktop untouched. A frame
- *   that declares `chrome` tells the shell its kind on a stack, and a root
- *   frame's trailing action goes into the shell header's slot.
+ *   that declares `chrome` tells the shell its kind on a stack; a root frame
+ *   leaves the title to the shell, upright or on its side.
  * - SearchBar debounces and holds back 1-character searches; FilterSheet
  *   applies once; PickerSheet picks and closes.
  * - Every label the primitives own comes from common.hig.* in en and ne.
@@ -21,7 +21,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { i18n, initI18n } from '@edforge/i18n'
-import { getPhoneChrome, setPhoneChromeSlot } from '@edforge/config/phone-chrome'
+import { getPhoneChrome } from '@edforge/config/phone-chrome'
 import { Checkbox, Input } from '../../forms'
 import {
   AvatarStack,
@@ -32,6 +32,7 @@ import {
   MobileCardList,
   MobileCardRow,
   MobilePageFrame,
+  useTaskDone,
   OfflineBanner,
   PickerSheet,
   SearchBar,
@@ -234,7 +235,7 @@ describe('AvatarStack + TodayCard', () => {
     expect(first.className).toContain('--crayon-violet-soft')
     expect(first.className).toContain('ring-[rgb(var(--background-primary))]')
     expect(second.className).toContain('--crayon-orange-soft')
-    expect(second.className).toContain('phone-portrait:-ms-1')
+    expect(second.className).toContain('phone:-ms-1')
     expect(more).toHaveTextContent('+32')
   })
 
@@ -365,7 +366,7 @@ describe('MobilePageFrame', () => {
     expect(screen.getByRole('heading', { level: 1 }).querySelector('[data-title-placeholder]')).not.toBeNull()
   })
 
-  it('upright, marks its bottom bar for the toaster to clear (SH-6); on its side it does not', () => {
+  it('marks its bottom bar for the toaster to clear (SH-6), upright or on its side', () => {
     const { unmount } = render(
       <MobilePageFrame title="Attendance" bottomBar={<div>Save bar</div>}>
         <p>content</p>
@@ -379,13 +380,11 @@ describe('MobilePageFrame', () => {
         <p>content</p>
       </MobilePageFrame>,
     )
-    expect(screen.getByText('Save bar').parentElement).not.toHaveAttribute('data-bottom-bar')
+    expect(screen.getByText('Save bar').parentElement).toHaveAttribute('data-bottom-bar')
   })
 })
 
 describe('MobilePageFrame chrome (#717 plan §1.3)', () => {
-  afterEach(() => act(() => setPhoneChromeSlot(null)))
-
   it('tells the shell nothing without chrome, so existing pages keep today’s header and tabs', () => {
     render(
       <MobilePageFrame title="Payments" bottomBar={<div>bar</div>}>
@@ -448,11 +447,12 @@ describe('MobilePageFrame chrome (#717 plan §1.3)', () => {
     expect(getPhoneChrome()).toEqual({ chrome: undefined, title: 'Staff', hideTabBar: true })
   })
 
-  it('an upright root screen draws no bar, title or trailing action: the shell title stands alone (#756 §5)', () => {
-    const slot = document.createElement('span')
-    document.body.appendChild(slot)
-    act(() => setPhoneChromeSlot(slot))
-    const { container, rerender } = render(
+  it.each([
+    ['upright', setPhone],
+    ['on its side', setLandscapePhone],
+  ])('%s, a root screen draws no bar, title or trailing action: the shell title stands alone (#756 §5)', (_how, size) => {
+    size()
+    const { container } = render(
       <MobilePageFrame chrome="root" title="Finance" trailing={<button type="button">Take a payment</button>}>
         <p>overview</p>
       </MobilePageFrame>,
@@ -460,36 +460,16 @@ describe('MobilePageFrame chrome (#717 plan §1.3)', () => {
     expect(screen.queryByRole('button', { name: 'Take a payment' })).toBeNull()
     expect(container.querySelector('h1')).toBeNull()
     expect(screen.getByText('overview')).toBeInTheDocument()
-
-    act(() => setPhoneChromeSlot(null))
-    rerender(
-      <MobilePageFrame chrome="root" title="Finance" trailing={<button type="button">Take a payment</button>}>
-        <p>overview</p>
-      </MobilePageFrame>,
-    )
-    expect(screen.queryByRole('button', { name: 'Take a payment' })).toBeNull()
-    expect(container.querySelector('h1')).toBeNull()
-    slot.remove()
   })
 
-  it('on its side, a root screen puts its trailing action in the shell header, or keeps it with an sr-only h1 when there is none', () => {
-    setLandscapePhone()
-    const slot = document.createElement('span')
-    document.body.appendChild(slot)
-    act(() => setPhoneChromeSlot(slot))
-    const { container } = render(
-      <MobilePageFrame chrome="root" title="Finance" trailing={<button type="button">Take a payment</button>}>
-        <p>overview</p>
-      </MobilePageFrame>,
-    )
-    expect(within(slot).getByRole('button', { name: 'Take a payment' })).toBeInTheDocument()
-    expect(container.querySelector('h1')).toBeNull()
-
-    act(() => setPhoneChromeSlot(null))
-    expect(within(slot).queryByRole('button')).toBeNull()
-    expect(within(container).getByRole('heading', { level: 1, name: 'Finance' })).toHaveClass('sr-only')
-    expect(within(container).getByRole('button', { name: 'Take a payment' })).toBeInTheDocument()
-    slot.remove()
+  it('a task route’s done step publishes a pushed screen: the way back, no task and no dock', () => {
+    function Done() {
+      useTaskDone('Admit a student', { label: 'Students', href: '/academics/students' })
+      return <p>done</p>
+    }
+    render(<Done />)
+    expect(getPhoneChrome()).toMatchObject({ title: 'Admit a student', taskDone: true, hideTabBar: true, pageBack: { label: 'Students', href: '/academics/students' } })
+    expect(getPhoneChrome()?.task).toBeUndefined()
   })
 
   it('back.chevron false draws a plain Cancel, a 36px pill reaching 44px with the same href and onPress', () => {
