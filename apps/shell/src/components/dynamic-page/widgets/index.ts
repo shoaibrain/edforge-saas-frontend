@@ -7,6 +7,5 @@
 // Quick Actions Widget
 export {
   QuickActionsWidget,
-  getQuickActionsForRole,
   type QuickAction,
 } from './QuickActionsWidget'

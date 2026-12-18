@@ -817,9 +817,6 @@ export interface FamilySearchPage {
   total: number
 }
 
-/** At most this many students in one "not a family". */
-export const SIBLING_DISMISSAL_MAX_STUDENTS = 10
-
 export interface SiblingDismissal {
   /** The sorted student ids joined by commas: the Families tab's suggestion key. */
   key: string

@@ -24,7 +24,7 @@ type Translate = (key: string, values?: Record<string, unknown>) => string
 
 const EXIT = 'uri://ed-fi.org/ExitWithdrawTypeDescriptor#'
 
-export const LEAVE_REASONS = [
+const LEAVE_REASONS = [
   { key: 'moved', code: 'Migrated' },
   { key: 'stopped', code: 'DroppedOut' },
   { key: 'expelled', code: 'ExpelledSuspended' },

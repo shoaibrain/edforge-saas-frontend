@@ -161,11 +161,6 @@ export function PresenceLabelCell({
   )
 }
 
-export function LastSignIn({ at, t, language }: { at?: string; t: Translate; language: string }) {
-  if (!schoolDateParts(at)) return <span className="text-[rgb(var(--text-secondary))]">{t('usersAccess.presence.never')}</span>
-  return <DateStack at={at} language={language} />
-}
-
 const MENU_ITEM =
   'flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm data-[focus]:bg-[rgb(var(--background-tertiary))] data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40'
 

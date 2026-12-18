@@ -15,7 +15,6 @@ import { auditFromServer, changesBetween, fromChangeList, humanize, type ChangeC
 import { academicSubjectOf } from '@/lib/audit-subjects'
 import { auditLine } from '@/lib/person-access'
 import type { SchoolNameOf } from '@/lib/users-access'
-import type { AuditLogEntry } from '@/services/tenant.service'
 import type { AcademicAuditEventDto } from '@/types/wave1'
 import { AuditDetail } from './ChangeLines'
 
@@ -104,7 +103,7 @@ export function peopleAuditItems(events: readonly PeopleAuditEventDto[], ctx: Au
 const ACADEMIC_ENDED = /(DROPPED|WITHDRAWN|TRANSFERRED_OUT|ARCHIVED|DEACTIVATED|CLOSED|DELETED|CLEARED|UNFINALIZED)$/
 const ACADEMIC_STARTED = /(CREATED|ADMITTED|ENROLLED|ACTIVATED|IMPORTED|LINKED|GRADUATED|FINALIZED|RECORDED|APPROVED|REOPENED|SENT)$/
 
-export function academicTone(action: string): ActivityTone {
+function academicTone(action: string): ActivityTone {
   if (ACADEMIC_ENDED.test(action)) return 'gold'
   if (ACADEMIC_STARTED.test(action)) return 'teal'
   return 'blue'
@@ -194,42 +193,6 @@ export function financeAuditItems(events: readonly FinanceAuditEvent[], ctx: Aud
       at: event.occurredAt,
       when: auditTime(event.occurredAt, ctx),
       detail: <AuditDetail lines={[school ? t('audit.by', { actor }) + ` · ${school}` : t('audit.by', { actor })]} changes={[]} t={ctx.t} language={ctx.language} />,
-    }
-  })
-}
-
-// ============================================================================
-// SCHOOL (GET /schools/:schoolId/audit-log)
-// ============================================================================
-
-const SCHOOL_TONE: Record<string, ActivityTone> = {
-  create: 'teal',
-  update: 'blue',
-  delete: 'red',
-  status_change: 'gold',
-  version_change: 'violet',
-  exam_dates_updated: 'blue',
-}
-
-export function schoolAuditItems(entries: readonly AuditLogEntry[], ctx: AuditItemContext): ActivityItem[] {
-  const { t } = ctx
-  return entries.map((entry) => {
-    const entity = t(`audit.school.entity.${entry.targetEntity}`, { defaultValue: humanize(entry.targetEntity.toLowerCase()) })
-    const actor = entry.changedByName || actorName('user', entry.changedBy, ctx)
-    return {
-      id: entry.auditId,
-      kind: entry.action,
-      tone: SCHOOL_TONE[entry.action] ?? 'blue',
-      title: t(`audit.school.action.${entry.action}`, { entity, defaultValue: `${entity}: ${humanize(entry.action)}` }),
-      when: auditWhen(entry.changedAt, ctx),
-      detail: (
-        <AuditDetail
-          lines={[t('audit.by', { actor }), entry.severity === 'high' && t('audit.school.important'), entry.reason && t('audit.reason', { reason: entry.reason })]}
-          changes={fromChangeList(entry.changes)}
-          t={ctx.t}
-          language={ctx.language}
-        />
-      ),
     }
   })
 }

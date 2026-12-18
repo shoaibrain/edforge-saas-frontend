@@ -113,10 +113,10 @@ export interface StudentRateDetail {
 }
 
 /** NET-5: how long the Students reads stay fresh before a revisit reads again. */
-export const STUDENTS_STALE_MS = 5 * 60 * 1000
+const STUDENTS_STALE_MS = 5 * 60 * 1000
 
 /** The roster's page: a 600-student school loads in two pages, not four (students have no server cap). */
-export const STUDENT_PAGE = 500
+const STUDENT_PAGE = 500
 
 /**
  * Every student in the school (all pages, every status, in name order), from
@@ -140,7 +140,7 @@ export function useAllStudents(
 }
 
 /** The include a reader may ask for: the attendance rate only with `attendance:view`. */
-export function studentListInclude(canViewAttendance: boolean, canViewScheduling = true): StudentListInclude[] {
+function studentListInclude(canViewAttendance: boolean, canViewScheduling = true): StudentListInclude[] {
   const include: StudentListInclude[] = []
   if (canViewScheduling) include.push('sections')
   if (canViewAttendance) include.push('attendanceRate')

@@ -233,5 +233,3 @@ export function OrgNetworkForm({ open, onClose, mode, editId }: OrgNetworkFormPr
     </Modal>
   )
 }
-
-export default OrgNetworkForm

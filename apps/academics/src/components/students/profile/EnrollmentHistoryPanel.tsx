@@ -36,7 +36,7 @@ const EXIT_KEYS: Record<string, string> = {
 const descriptorCode = (value: string) => value.slice(value.lastIndexOf('#') + 1).trim()
 
 /** Why an enrollment ended, in plain words; an exit type outside the list keeps its own name. */
-export function exitLabel(value: string, t: Translate): string {
+function exitLabel(value: string, t: Translate): string {
   const code = descriptorCode(value)
   const key = EXIT_KEYS[code.toLowerCase()]
   return key ? t(`school.students.history.exit.${key}`) : code

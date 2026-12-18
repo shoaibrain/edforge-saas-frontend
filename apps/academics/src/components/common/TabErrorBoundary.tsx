@@ -56,7 +56,7 @@ export class TabErrorBoundary extends React.Component<
 // DEFAULT ERROR FALLBACK
 // ============================================================================
 
-export function TabError({
+function TabError({
   tabName,
   onRetry,
 }: {

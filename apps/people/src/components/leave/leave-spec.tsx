@@ -16,7 +16,7 @@ export interface LeaveSpecContext extends Omit<LeaveAnswerProps, 'row'> {
 }
 
 /** The request opens in the board's quick look. */
-export const leaveHref = (row: LeaveRow) => `/people/leave?f=all&sel=${encodeURIComponent(row.leave.leaveId)}`
+const leaveHref = (row: LeaveRow) => `/people/leave?f=all&sel=${encodeURIComponent(row.leave.leaveId)}`
 
 export function leaveListSpec(t: T, ctx: LeaveSpecContext): ListSpec<LeaveRow> {
   const { classesOf, ...answer } = ctx

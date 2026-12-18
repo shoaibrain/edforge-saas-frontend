@@ -44,7 +44,7 @@ Rules that follow from this:
 - `@edforge/forms` adapters **must** wrap `@edforge/ui` primitives — they own RHF wiring only, never colors/focus/borders/native-select styling.
 - AdminWeb and any MFE may import `@edforge/forms` and `@edforge/ui` (both are published / workspace-resolvable for backend builds); neither may import workspace-only `@edforge/*` packages into a Docker/CodeBuild-built target.
 
-> Migration note: screens still using local `AnimatedInput`/`AnimatedSelect` shims (e.g. `BasicInfoStep`) are scheduled to move onto `@edforge/forms` adapters during the settings/onboarding sweep (roadmap-v2 Epic T).
+> Migration note: screens still using local `AnimatedInput`/`AnimatedSelect` shims (e.g. `BasicInfoStep`) are scheduled to move onto `@edforge/forms` adapters during the settings/onboarding sweep.
 
 ### `@edforge/forms`
 

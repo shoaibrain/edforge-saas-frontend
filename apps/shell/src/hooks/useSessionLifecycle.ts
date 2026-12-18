@@ -7,7 +7,7 @@ import { registerSession, touchSession } from '@/services/users.service'
 const HEARTBEAT_INTERVAL_MS = 5 * 60 * 1000
 
 /** Waits before each retry of a failed register: a sign-in without a row cannot be revoked. */
-export const REGISTER_RETRY_DELAYS_MS = [1000, 3000, 9000] as const
+const REGISTER_RETRY_DELAYS_MS = [1000, 3000, 9000] as const
 
 /** No answer, a timeout, rate limiting or a server error may pass; any other refusal will not. */
 function worthRetrying(err: unknown): boolean {

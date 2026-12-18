@@ -9,10 +9,7 @@ import { REFUSAL_SHOWN } from './useWriteErrorToast'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   getBellSchedules,
-  getBellSchedule,
-  createBellSchedule,
   updateBellSchedule,
-  deleteBellSchedule,
   applyBellSchedulePreset,
   setDefaultBellSchedule,
   type BellScheduleListResponseDto,
@@ -20,7 +17,7 @@ import {
 import { invalidateAfterBellWrite } from '../lib/scheduling/invalidate'
 import { bellScheduleKeys } from '../lib/scheduling/keys'
 import type { ApplyBellSchedulePresetDto } from '@aibrains/shared-types'
-import type { BellScheduleResponseDto, CreateBellScheduleDto, UpdateBellScheduleDto } from '@edforge/types/scheduling'
+import type { UpdateBellScheduleDto } from '@edforge/types/scheduling'
 
 // ============================================================================
 // QUERY HOOKS
@@ -37,29 +34,9 @@ export function useBellSchedules(schoolId: string, enabled = true, effectiveOn?:
   })
 }
 
-export function useBellSchedule(schoolId: string, bellScheduleId: string, enabled = true) {
-  return useQuery<BellScheduleResponseDto, Error>({
-    queryKey: bellScheduleKeys.detail(schoolId, bellScheduleId),
-    queryFn: () => getBellSchedule(schoolId, bellScheduleId),
-    enabled: enabled && !!schoolId && !!bellScheduleId,
-    staleTime: 5 * 60 * 1000,
-    refetchOnWindowFocus: false,
-  })
-}
-
 // ============================================================================
 // MUTATION HOOKS
 // ============================================================================
-
-export function useCreateBellSchedule(schoolId: string) {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (data: CreateBellScheduleDto) =>
-      data.isDefault ? retrySingleHolder(() => createBellSchedule(schoolId, data, REFUSAL_SHOWN)) : createBellSchedule(schoolId, data, REFUSAL_SHOWN),
-    onSuccess: () => invalidateAfterBellWrite(queryClient, schoolId),
-  })
-}
 
 export function useUpdateBellSchedule(schoolId: string) {
   const queryClient = useQueryClient()
@@ -67,15 +44,6 @@ export function useUpdateBellSchedule(schoolId: string) {
   return useMutation({
     mutationFn: ({ bellScheduleId, data }: { bellScheduleId: string; data: UpdateBellScheduleDto }) =>
       updateBellSchedule(schoolId, bellScheduleId, data, REFUSAL_SHOWN),
-    onSuccess: () => invalidateAfterBellWrite(queryClient, schoolId),
-  })
-}
-
-export function useDeleteBellSchedule(schoolId: string) {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (bellScheduleId: string) => deleteBellSchedule(schoolId, bellScheduleId, REFUSAL_SHOWN),
     onSuccess: () => invalidateAfterBellWrite(queryClient, schoolId),
   })
 }

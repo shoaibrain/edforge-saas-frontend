@@ -64,7 +64,7 @@ function flagOf(s: StudentResponseDto, ctx: StudentsSpecContext): 'duplicate' | 
 }
 
 /** "Grade 1 A · No. 0412": the first classroom this year, or the grade, then the student number. */
-export function studentSubText(s: StudentResponseDto, ctx: Pick<StudentsSpecContext, 't' | 'gradeLabel' | 'classroomsOf'>): string {
+function studentSubText(s: StudentResponseDto, ctx: Pick<StudentsSpecContext, 't' | 'gradeLabel' | 'classroomsOf'>): string {
   const room = ctx.classroomsOf?.get(s.studentId)?.[0]?.title
   return [room || ctx.gradeLabel(s.currentGradeLevel ?? ''), s.studentNumber ? ctx.t('studentsModule.phone.number', { number: s.studentNumber }) : ''].filter(Boolean).join(' · ')
 }

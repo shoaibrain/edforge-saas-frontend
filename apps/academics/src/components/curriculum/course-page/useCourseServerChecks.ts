@@ -32,7 +32,7 @@ const RULE_FIELDS = ['courseCode', 'courseName', 'gradeLevels', 'academicSubject
  * accepts: the dry run refuses a body with any invalid field, so a half-typed
  * name must not stop the grade and code checks.
  */
-export function ruleDraft(values: Partial<CourseFormData>, mode: 'create' | 'edit'): CourseRuleDraft {
+function ruleDraft(values: Partial<CourseFormData>, mode: 'create' | 'edit'): CourseRuleDraft {
   const credits = values.credits === undefined || `${values.credits}` === '' ? undefined : Number(values.credits)
   const raw: Record<(typeof RULE_FIELDS)[number], unknown> = {
     courseCode: mode === 'create' ? values.courseCode?.trim() : undefined,

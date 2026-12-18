@@ -25,7 +25,7 @@ export function daysInclusive(from: string, to: string): number {
   return Math.round((utcDay(to) - utcDay(from)) / DAY_MS) + 1
 }
 
-export function agreedTotal(terms: AgreementTerms): number {
+function agreedTotal(terms: AgreementTerms): number {
   return terms.agreementType === 'fixed_total'
     ? terms.totalAmount
     : terms.lines.reduce((sum, l) => sum + l.amount, 0)

@@ -21,7 +21,7 @@ const h = vi.hoisted(() => ({
 }))
 
 vi.mock('@tanstack/react-router', async () => (await import('./phone')).routerMock(h.navigate, () => h.search))
-vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useIsSchoolLead: () => true, useIsTenantAdmin: () => h.admin }))
+vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useIsSchoolLead: () => true, useIsTenantAdmin: () => h.admin, usePermission: (action: string) => action === 'view' || h.admin }))
 vi.mock('@edforge/date-utils', async () => {
   const real = await vi.importActual<typeof DateUtils>('@edforge/date-utils')
   return { ...real, useSchoolDate: () => ({ ...real.useSchoolDate(), today: '2026-12-01', calendar: 'gregorian' }) }
@@ -188,11 +188,22 @@ describe('Leave on a phone (P5, P6)', () => {
     expect(h.approve).toHaveBeenCalledWith(expect.objectContaining({ staffId: 'anita', leaveId: 'new-1' }))
   })
 
+  it('gives an admin Record leave as a row above the list when upright, where the frame drops its trailing button (persona #5)', async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(<LeavePage />)
+    await user.click(screen.getByRole('button', { name: 'Record leave' }))
+    expect(h.navigate.mock.calls.at(-1)![0].search({})).toMatchObject({ rec: true })
+    unmount()
+    h.admin = false
+    render(<LeavePage />)
+    expect(screen.queryByRole('button', { name: 'Record leave' })).not.toBeInTheDocument()
+  })
+
   it('keeps Record leave for admins only', () => {
     h.admin = false
     h.search = { rec: true }
     render(<LeavePage />)
-    expect(screen.getByText('Only an organization admin can record leave.')).toBeInTheDocument()
+    expect(screen.getByText('Only the principal or an organization admin can record leave.')).toBeInTheDocument()
   })
 
   it('shows 25 requests, then Show 25 more, with the page in the URL (S8-08)', async () => {

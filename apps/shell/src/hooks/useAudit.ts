@@ -11,7 +11,7 @@ import { readApiError } from '@edforge/api-client/errors'
 import { listAcademicAudit, listFinanceAudit, listPeopleAudit, type ScopedPeopleAuditQueryDto } from '@/services/audit.service'
 import type { AcademicAuditQueryDto } from '@/types/wave1'
 
-export const AUDIT_PAGE_LIMIT = 25
+const AUDIT_PAGE_LIMIT = 25
 /** Empty pages followed in a row before waiting for "Show older" (and again after each press). */
 export const AUDIT_EMPTY_PAGES_FOLLOWED = 4
 

@@ -32,13 +32,11 @@ import {
   deleteStudent,
   createEnrollment,
   checkDuplicateStudents,
-  importStudentsIemis,
   previewIemisImport,
   startIemisImport,
   getIemisImportJob,
   createStudentAccount,
   repairGuardianLink,
-  getGuardianDirectory,
   linkSharedContact,
   previewStudentImport,
   importStudents,
@@ -87,7 +85,7 @@ import type {
   SharedContact,
   SharedContactMember,
 } from '../types/wave1'
-import type { ContactListPageDto, GuardianDirectoryPageDto, GuardianDirectoryQueryDto, GuardianLinkResultDto } from '@aibrains/shared-types'
+import type { ContactListPageDto, GuardianDirectoryQueryDto, GuardianLinkResultDto } from '@aibrains/shared-types'
 import { enrollmentKeys } from './useEnrollments'
 import { overviewKeys } from './useAcademicsOverview'
 import { familyKeys } from './useFamily'
@@ -542,28 +540,6 @@ import type {
 } from '../components/students/iemis/iemis-import.types'
 
 /**
- * @deprecated Sprint C4 split this into `usePreviewIemisImport` (dry-run) +
- * `useStartIemisImport` + `useIemisImportJob` (async commit). Kept so any
- * out-of-tree callers still compile during the rollout window.
- */
-export function useImportStudentsIemis() {
-  const queryClient = useQueryClient()
-
-  return useMutation<IemisImportResult, Error, IemisImportRequest>({
-    mutationFn: (data) => importStudentsIemis(data),
-    onSuccess: (_result, variables) => {
-      if (!variables.dryRun) {
-        queryClient.invalidateQueries({ queryKey: studentKeys.lists() })
-      }
-    },
-    onError: (error) => {
-      const parsed = parseApiError(error)
-      showErrorToast(parsed.message, error)
-    },
-  })
-}
-
-/**
  * Mutation hook for the IEMIS dry-run preview. Synchronous; backend
  * short-circuits before Phase 3 so it returns well within the 29s
  * gateway timeout even at the 1000-row cap.
@@ -706,31 +682,7 @@ export function useSaveImportMapping(schoolId: string) {
 // GUARDIANS: directory, portal link repair, shared contacts
 // ============================================================================
 
-export const GUARDIAN_PAGE_SIZE = 50
-
-/** The school's guardian directory, a page at a time. */
-export function useGuardianDirectory(schoolId: string, query: Omit<GuardianDirectoryQueryDto, 'cursor' | 'limit'>, enabled = true) {
-  return useInfiniteQuery<GuardianDirectoryPageDto, Error>({
-    queryKey: studentKeys.guardianDirectory(schoolId, query),
-    queryFn: ({ pageParam }) => getGuardianDirectory(schoolId, { ...query, limit: GUARDIAN_PAGE_SIZE, ...(pageParam ? { cursor: pageParam as string } : {}) }),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (last) => (last.hasMore ? last.lastEvaluatedKey : undefined),
-    enabled: enabled && !!schoolId,
-    staleTime: 60 * 1000,
-    retry: false,
-  })
-}
-
-/** How many guardians match, from the server's total. */
-export function useGuardianTotal(schoolId: string, query: Pick<GuardianDirectoryQueryDto, 'linkStatus'>, enabled = true) {
-  return useQuery({
-    queryKey: [...studentKeys.guardianDirectory(schoolId, query), 'total'],
-    queryFn: () => getGuardianDirectory(schoolId, { ...query, limit: 1 }).then((p) => p.total),
-    enabled: enabled && !!schoolId,
-    staleTime: 60 * 1000,
-    retry: false,
-  })
-}
+const GUARDIAN_PAGE_SIZE = 50
 
 /** The school's contacts (Ed-Fi Contact), 50 a page; projection rows included. */
 export function useContacts(schoolId: string, query: Omit<ContactListQuery, 'cursor' | 'limit'>, enabled = true) {

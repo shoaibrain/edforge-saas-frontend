@@ -31,4 +31,4 @@ export type PendingEndpoint =
   | 'POST /finance/schools/:s/fee-structures/copy-year · copy a year of fees (edforge#1513)'
   | 'POST /finance/schools/:s/drawer-closes · close a cashier drawer (edforge#1504)'
 
-export const { backendPending, resetBackendPendingForTest } = createBackendPending<PendingEndpoint>()
+export const { backendPending } = createBackendPending<PendingEndpoint>()

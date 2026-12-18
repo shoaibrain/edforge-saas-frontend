@@ -19,7 +19,7 @@ import {
 // QUERY KEYS
 // ============================================================================
 
-export const scheduleResourceKeys = {
+const scheduleResourceKeys = {
   classPeriods: (schoolId: string) => ['class-periods', schoolId] as const,
   bellSchedules: (schoolId: string) => ['bell-schedules', 'academics', schoolId] as const,
   locations: (schoolId: string) => ['locations', schoolId] as const,

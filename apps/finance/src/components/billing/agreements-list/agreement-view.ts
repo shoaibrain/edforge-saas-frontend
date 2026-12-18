@@ -62,7 +62,7 @@ export function rowOf(a: AgreementListItem, today: string, yearStart: string, ca
 
 const chipOf = (r: AgreementRow): Exclude<AgreementChip, 'all'> => (r.standing.standing === 'draft' ? 'draft' : r.standing.standing === 'ended' ? 'ended' : 'in_force')
 
-export function flagHolds(r: AgreementRow, flag: AgreementFlag): boolean {
+function flagHolds(r: AgreementRow, flag: AgreementFlag): boolean {
   if (flag === 'draft') return r.standing.standing === 'draft'
   if (flag === 'behind') return r.standing.behind && r.standing.standing !== 'ended'
   if (flag === 'not_billed') return r.standing.notBilledYet
@@ -78,7 +78,7 @@ export function matchesQuery(r: AgreementRow, q: string): boolean {
 
 const rank = (r: AgreementRow): number => (r.standing.behind && r.standing.standing !== 'ended' ? 0 : r.standing.notBilledYet ? 1 : r.standing.ending ? 2 : r.standing.standing === 'draft' ? 3 : r.standing.standing === 'ended' ? 5 : 4)
 
-export function sortRows(rows: AgreementRow[], sort: AgreementsSearch['sort']): AgreementRow[] {
+function sortRows(rows: AgreementRow[], sort: AgreementsSearch['sort']): AgreementRow[] {
   const byTitle = (a: AgreementRow, b: AgreementRow) => a.agreement.title.localeCompare(b.agreement.title)
   const copy = [...rows]
   if (sort === 'owed') return copy.sort((a, b) => b.outstanding - a.outstanding || byTitle(a, b))

@@ -38,7 +38,7 @@ function archetypeDefaults(archetype: string | null): Defaults {
 }
 
 /** A refused rule write in plain words. */
-export function promotionRuleRefusal(err: unknown, t: Translate): { text: string; reload: boolean } {
+function promotionRuleRefusal(err: unknown, t: Translate): { text: string; reload: boolean } {
   const { status } = readApiError(err)
   if (status === 403) return { text: t('school.promotionRules.refusal.role'), reload: false }
   if (status === 409) return { text: t('school.promotionRules.refusal.changed'), reload: true }

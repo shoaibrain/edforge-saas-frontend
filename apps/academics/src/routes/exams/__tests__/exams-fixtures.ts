@@ -2,11 +2,11 @@
 import { AxiosError, type AxiosResponse } from 'axios'
 import type { UserIdentity } from '@edforge/types'
 
-export const TODAY = new Date().toISOString().slice(0, 10)
+const TODAY = new Date().toISOString().slice(0, 10)
 const DAY = 86_400_000
 export const day = (n: number) => new Date(Date.parse(`${TODAY}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10)
 
-export const TERMS = [
+const TERMS = [
   { termId: 't1', name: 'Term 1', sequence: 1, startDate: day(-200), endDate: day(-101) },
   { termId: 't3', name: 'Term 3', sequence: 3, startDate: day(-30), endDate: day(60) },
 ]
@@ -38,7 +38,7 @@ export const EXAMS = [
  * papers and one with papers, two closed exams with results built (3 and 2
  * draft cards), one still building, one published and one entering marks.
  */
-export const BUCKET_EXAMS = [
+const BUCKET_EXAMS = [
   exam({ examId: 'd-empty', examName: 'Monthly Test', examType: 'unit_test', status: 'draft', startDate: day(30), endDate: day(30), papersTotal: 0 }),
   exam({ examId: 'd-full', examName: 'Final Exam', examType: 'final', status: 'draft', startDate: day(40), endDate: day(45), papersTotal: 4 }),
   exam({ examId: 'c-built-1', examName: 'Unit Test 2', examType: 'unit_test', status: 'closed', resultGenerationStatus: 'generated', startDate: day(-20), endDate: day(-18), papersTotal: 3, resultCardsDraftCount: 3, resultCardsPublishedCount: 0 }),
@@ -81,7 +81,7 @@ export function examReads(calls: ReadonlyArray<readonly unknown[]>) {
   }
 }
 
-export const PAPERS: Record<string, unknown[]> = {
+const PAPERS: Record<string, unknown[]> = {
   mid: [
     { examCourseId: 'p-math', examId: 'mid', courseId: 'c-math', courseName: 'Mathematics', courseCode: 'MATH', maxMarks: 100, passingMarks: 35, creditHours: 5, version: 1 },
     { examCourseId: 'p-sci', examId: 'mid', courseId: 'c-sci', courseName: 'Science', courseCode: 'SCI', maxMarks: 100, passingMarks: 36, creditHours: 5, version: 1, components: [{ code: 'TH', label: 'Theory', fullMarks: 75, passMarks: 27 }, { code: 'PR', label: 'Practical', fullMarks: 25, passMarks: 9 }] },

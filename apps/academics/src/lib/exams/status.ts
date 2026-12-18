@@ -36,7 +36,7 @@ export function backStatus(status: ExamStatus): ExamStatus | null {
 
 export type Transition = `${ExamStatus}_${ExamStatus}`
 
-export function transitionKey(from: ExamStatus, to: ExamStatus): Transition {
+function transitionKey(from: ExamStatus, to: ExamStatus): Transition {
   return `${from}_${to}`
 }
 

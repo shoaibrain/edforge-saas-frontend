@@ -15,8 +15,8 @@ import { addressFieldLabel, schoolTypeLabel, type Translate } from './school-wiz
  * in the school service, so other archetypes don't inherit it). The code
  * can't be corrected once the school exists.
  */
-export const GOVERNMENT_SCHOOL_ID_PATTERN = /^\d{9}$/
-export const GOVERNMENT_SCHOOL_ID_RANGE_PATTERN = /^\d{8,10}$/
+const GOVERNMENT_SCHOOL_ID_PATTERN = /^\d{9}$/
+const GOVERNMENT_SCHOOL_ID_RANGE_PATTERN = /^\d{8,10}$/
 
 const SCHOOL_TYPES = ['elementary', 'middle', 'high', 'k12', 'charter', 'private', 'vocational', 'special_education'] as const
 

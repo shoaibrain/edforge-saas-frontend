@@ -89,7 +89,7 @@ export function emptyMethodTotals(): MethodTotals {
   return { cash: 0, bank_transfer: 0, cheque: 0, online: 0, kept: 0, count: 0 }
 }
 
-export function addPayment(t: MethodTotals, p: PaymentFigures): void {
+function addPayment(t: MethodTotals, p: PaymentFigures): void {
   if (!isReceived(p)) return
   const kept = keptAmount(p)
   t[paymentMethod(p.gateway)] += kept

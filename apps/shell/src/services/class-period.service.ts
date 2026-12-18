@@ -5,7 +5,7 @@
  * ClassPeriod represents a time block within a school day (Ed-Fi aligned).
  */
 
-import { apiGet, apiPost, apiPatch, apiDelete } from '../lib/api'
+import { apiGet, apiPost, apiPatch } from '../lib/api'
 import type { ExtraConfig } from '@edforge/api-client'
 import type {
   ClassPeriodResponseDto,
@@ -20,10 +20,6 @@ import type {
 
 export async function getClassPeriods(schoolId: string): Promise<ClassPeriodListResponseDto> {
   return apiGet<ClassPeriodListResponseDto>(`/schools/${schoolId}/class-periods`)
-}
-
-export async function getClassPeriod(schoolId: string, periodId: string): Promise<ClassPeriodResponseDto> {
-  return apiGet<ClassPeriodResponseDto>(`/schools/${schoolId}/class-periods/${periodId}`)
 }
 
 export async function createClassPeriod(
@@ -49,24 +45,4 @@ export async function updateClassPeriod(
     data,
     config
   )
-}
-
-export async function deleteClassPeriod(
-  schoolId: string,
-  periodId: string,
-  config?: ExtraConfig
-): Promise<void> {
-  return apiDelete<void>(`/schools/${schoolId}/class-periods/${periodId}`, config)
-}
-
-// ============================================================================
-// CONVENIENCE EXPORT
-// ============================================================================
-
-export const classPeriodService = {
-  getClassPeriods,
-  getClassPeriod,
-  createClassPeriod,
-  updateClassPeriod,
-  deleteClassPeriod,
 }

@@ -12,7 +12,7 @@ import { REFUSAL_SHOWN } from '@/hooks/useWriteErrorToast'
 import { schedulingErrorKey } from '@/lib/scheduling/errors'
 import { invalidateAfterBellWrite, invalidateAfterCalendarDateBellWrite } from '@/lib/scheduling/invalidate'
 
-export const CLEAR_CHUNK_DAYS = 100
+const CLEAR_CHUNK_DAYS = 100
 const PAGE_LIMIT = 400
 const MAX_PAGES = 20
 
@@ -26,7 +26,7 @@ export function deleteRefusal(err: unknown): DeleteRefusal | null {
 }
 
 /** The dates from `from` on that carry this bell, or null when the list can't be read. */
-export async function findBellDates(schoolId: string, bellScheduleId: string, from: string): Promise<string[] | null> {
+async function findBellDates(schoolId: string, bellScheduleId: string, from: string): Promise<string[] | null> {
   const found: string[] = []
   let cursor: string | undefined
   try {

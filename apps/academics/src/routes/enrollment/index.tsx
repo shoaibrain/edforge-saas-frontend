@@ -11,5 +11,3 @@ export function EnrollmentModule() {
   if (tab === 'dashboard' || tab === 'records') return <Navigate to="/students" search={{ tab: 'enrollments' } as never} replace />
   return <Navigate to="/students/new" search={{} as never} replace />
 }
-
-export default EnrollmentModule

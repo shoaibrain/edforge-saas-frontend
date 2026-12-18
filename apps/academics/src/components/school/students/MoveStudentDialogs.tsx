@@ -40,7 +40,7 @@ export function movingStudent(s: { studentId: string; firstName: string; lastNam
 }
 
 /** A refused transfer or no-show in plain words, by its code. */
-export function moveRefusal(err: unknown, t: Translate): string {
+function moveRefusal(err: unknown, t: Translate): string {
   const { status, code } = readApiError(err)
   if (isVersionConflict(err)) return t('school.students.move.refusal.changed')
   switch (code) {

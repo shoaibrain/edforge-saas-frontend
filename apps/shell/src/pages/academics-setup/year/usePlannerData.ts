@@ -29,7 +29,7 @@ import { eventsOf, holidaysOf, termsWithCalendarExams, useYearHolidays } from '.
 
 const FIVE_MINUTES = 5 * 60 * 1000
 
-export const ledgerKey = (schoolId: string, yearId: string, range: { from: string; to: string } | null) =>
+const ledgerKey = (schoolId: string, yearId: string, range: { from: string; to: string } | null) =>
   ['school-calendar-ledger', range ? rangeKey(schoolId, { start: range.from, end: range.to }, yearId) : `${schoolId}|${yearId}`] as const
 
 function getLedger(schoolId: string, academicYearId: string, from: string, to: string): Promise<SchoolCalendarResponseDto> {

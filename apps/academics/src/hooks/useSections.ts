@@ -22,16 +22,12 @@ import {
   getSections,
   getSection,
   createSection,
-  createSectionsByGrade,
-  type BulkSectionsBody,
-  type BulkSectionsResult,
   updateSection,
   deleteSection,
   getSectionRoster,
   getSectionsSummary,
   getStudentSections,
   enrollStudentInSection,
-  removeStudentFromSection,
   getSectionEligibleStudents,
   enrollStudentsInSection,
   moveSectionStudent,
@@ -262,17 +258,6 @@ export function useCreateSection() {
   })
 }
 
-/** A grade's sections A, B, C... in one call; the caller reports the result (created and already there). */
-export function useCreateSectionsByGrade() {
-  const queryClient = useQueryClient()
-  return useMutation<BulkSectionsResult, Error, BulkSectionsBody>({
-    mutationFn: (data) => createSectionsByGrade(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: sectionKeys.lists() })
-    },
-  })
-}
-
 // ============================================================================
 // UPDATE SECTION
 // ============================================================================
@@ -475,37 +460,6 @@ export function useDownloadRosterPdf() {
       const pdf = await getSectionRosterPdf(sectionId, schoolId, query)
       // An explicit type, so every browser keeps the .pdf name on save.
       saveFile(new Blob([pdf], { type: 'application/pdf' }), fileName)
-    },
-  })
-}
-
-// ============================================================================
-// REMOVE STUDENT FROM SECTION
-// ============================================================================
-
-export function useRemoveStudent() {
-  const queryClient = useQueryClient()
-
-  return useMutation<
-    void,
-    Error,
-    { sectionId: string; schoolId: string; studentId: string }
-  >({
-    mutationFn: ({ sectionId, schoolId, studentId }) =>
-      removeStudentFromSection(sectionId, schoolId, studentId),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: sectionKeys.roster(variables.sectionId),
-      })
-      queryClient.invalidateQueries({
-        queryKey: sectionKeys.detail(variables.sectionId),
-      })
-      queryClient.invalidateQueries({ queryKey: sectionKeys.lists() })
-      toast.success('Student removed from section')
-    },
-    onError: (error) => {
-      const parsed = parseApiError(error)
-      showErrorToast(parsed.message, error)
     },
   })
 }

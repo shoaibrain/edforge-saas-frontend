@@ -19,5 +19,3 @@ export function ExamPlanPage() {
   if (ctx.yearLoading || ctx.termsLoading || ctx.patternLoading || ctx.gradesLoading || year.isLoading) return <LoadingState className="py-24" label={t('examModule.form.loading')} />
   return <PlanYearPage ctx={ctx} yearExams={year.data?.items ?? []} />
 }
-
-export default ExamPlanPage

@@ -30,7 +30,7 @@ const bell = (over: Partial<BellScheduleResponseDto>): BellScheduleResponseDto =
     ...over,
   }) as BellScheduleResponseDto
 
-export const MORNING_ROWS: Row[] = [
+const MORNING_ROWS: Row[] = [
   ['Period 1', '06:00', '06:40', 'cp-m1'],
   ['Period 2', '06:40', '07:20', 'cp-m2'],
   ['Period 3', '07:20', '08:00', 'cp-m3'],
@@ -59,7 +59,7 @@ export const DAY = bell({
   ]) as never,
 })
 
-export const LATE = bell({
+const LATE = bell({
   bellScheduleId: 'bell-late',
   bellScheduleName: 'Late shift',
   startTime: '12:00',
@@ -68,7 +68,7 @@ export const LATE = bell({
   classPeriods: blocks([['Late 1', '12:00', '14:00', 'cp-l1']]) as never,
 })
 
-export const EXAM = bell({
+const EXAM = bell({
   bellScheduleId: 'bell-exam',
   bellScheduleName: 'Exam day',
   dayType: 'testing',

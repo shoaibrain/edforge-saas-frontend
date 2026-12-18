@@ -17,8 +17,8 @@ import { isSchoolLead, useAcadFlag } from '@edforge/abac'
 import { owedSummary, useDashboardSummary, yearMoneyOf, type OwedSummary, type YearMoney } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { classroomsExpectedToday, staffCantSignInFromSummary, type DashboardSummary } from '@edforge/types'
-import { LOW_ATTENDANCE_THRESHOLD, ATTENDANCE_TREND_DAYS } from '@edforge/config/attendance'
-import { academicYearLabel, addIsoDays, localDigits, schoolDateParts, schoolToday, type AcademicYearForLabel } from '@edforge/date-utils'
+import { ATTENDANCE_TREND_DAYS } from '@edforge/config/attendance'
+import { addIsoDays, localDigits, schoolDateParts, schoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { apiGet } from '../lib/api'
 import { useSettings } from '../lib/shell-context'
@@ -26,7 +26,6 @@ import { useAuthStore } from '../stores/auth.store'
 import {
   getAcademicsOverview,
   getEnrollmentSummary,
-  getLowAttendanceCount,
   getAttendanceTrend,
   getAttendanceOverview,
   getClosedExams,
@@ -41,7 +40,6 @@ import {
   getYearClassrooms,
   type AcademicsOverviewResponse,
   type EnrollmentSummaryResponse,
-  type LowAttendanceCount,
   type AttendanceOverviewResponse,
   type DailyAttendanceSummary,
   type SectionCompletionItem,
@@ -80,13 +78,6 @@ export function useShortMoney(): (amount: number) => string {
   const settings = useSettings()
   const { i18n } = useTranslation('dashboard')
   return useCurrency(settings, { platformLanguage: i18n.language }).formatShort
-}
-
-/** The school year as money labels name it: "2083", in the UI language's digits. */
-export function useHomeYearLabel(year: AcademicYearForLabel | null | undefined): string {
-  const settings = useSettings()
-  const { i18n } = useTranslation('dashboard')
-  return localDigits(academicYearLabel(year, settings?.calendarSystem), i18n.language)
 }
 
 /** A percentage with one decimal, in the UI language's digits. */
@@ -203,90 +194,6 @@ export interface HomeAlert {
   count?: number
   href: string
   module: 'academics' | 'finance'
-}
-
-/** Where "View students" lands: the Students list narrowed to its low-attendance check. */
-const LOW_ATTENDANCE_STUDENTS_HREF = '/academics/students?check=low_attendance'
-
-export function useHomeAlerts(
-  schoolId: string | null,
-  academicYearId: string | undefined,
-  financeSummary: {
-    overdue?: number
-    collectionRate?: number | null
-    overdueCount?: number
-  } | undefined,
-  todayAttendanceRate: number | null,
-  trendAvg: number | null,
-  enabled: boolean,
-) {
-  const settings = useSettings()
-  const { t, i18n } = useTranslation('dashboard')
-  const language = i18n.language
-  const formatShort = useShortMoney()
-  const today = schoolToday(settings.timezone)
-  // Not yet term to date (S3-01): the terms would cost /home a request over its budget; see ATTENDANCE_TREND_DAYS.
-  const startDate = addIsoDays(today, -ATTENDANCE_TREND_DAYS)
-
-  // Attendance data is teacher-driven (only changes when a roll is submitted), so
-  // background polling produces network noise without freshness gain. React Query
-  // already revalidates whenever the user navigates back to Home after staleTime,
-  // and explicit mutations can invalidate this key when needed.
-  const attendanceQuery = useQuery<LowAttendanceCount, Error>({
-    queryKey: homeKeys.alerts(schoolId!, academicYearId!),
-    queryFn: () =>
-      getLowAttendanceCount(schoolId!, academicYearId!, LOW_ATTENDANCE_THRESHOLD, startDate, today),
-    enabled: enabled && !!schoolId && !!academicYearId,
-    staleTime: 10 * 60 * 1000,
-    refetchOnWindowFocus: false,
-    retryDelay,
-  })
-
-  const alerts = useMemo<HomeAlert[]>(() => {
-    const items: HomeAlert[] = []
-
-    // Finance overdue alert (show first — critical if overdue > 0)
-    if (financeSummary?.overdue != null && financeSummary.overdue > 0) {
-      items.push({
-        id: 'finance-overdue',
-        severity: 'critical',
-        title: t('homeV2.alerts.overdueTitle', { amount: formatShort(financeSummary.overdue) }),
-        description: financeSummary.collectionRate != null ? t('homeV2.alerts.overdueDescription', { rate: formatRate(financeSummary.collectionRate, language) }) : t('homeV2.alerts.overdueNoRate'),
-        href: '/finance/payments',
-        module: 'finance',
-      })
-    }
-
-    const low = attendanceQuery.data
-    if (low && low.total > 0) {
-      const context = [
-        todayAttendanceRate != null && t('homeV2.alerts.todayRate', { rate: formatRate(todayAttendanceRate, language) }),
-        trendAvg != null && t('homeV2.alerts.averageRate', { rate: formatRate(trendAvg, language), days: localDigits(ATTENDANCE_TREND_DAYS, language) }),
-      ].filter(Boolean)
-      items.push({
-        id: 'attendance-critical',
-        severity: 'warning',
-        title: t(low.partial ? 'homeV2.alerts.lowAttendanceAtLeast' : 'homeV2.alerts.lowAttendance', {
-          count: low.total,
-          students: localDigits(low.total, language),
-          threshold: localDigits(LOW_ATTENDANCE_THRESHOLD, language),
-          days: localDigits(ATTENDANCE_TREND_DAYS, language),
-        }),
-        description: context.length > 0 ? context.join(' · ') : undefined,
-        count: low.total,
-        href: LOW_ATTENDANCE_STUDENTS_HREF,
-        module: 'academics',
-      })
-    }
-
-    return items
-  }, [attendanceQuery.data, financeSummary, todayAttendanceRate, trendAvg, formatShort, t, language])
-
-  return {
-    alerts,
-    alertCount: alerts.length,
-    isLoading: attendanceQuery.isLoading,
-  }
 }
 
 // ============================================================================
@@ -638,30 +545,6 @@ export function readTodayAttendance(
 export interface TodayAttendanceSummary extends TodayAttendance {
   /** The classrooms still to mark today, by name; empty until ready. */
   notMarked: Array<{ sectionId: string; name: string }>
-}
-
-/**
- * Today's attendance with the classrooms still to mark, for the principal's
- * Today and its live strip (#717 I2). A selector over the same overview and
- * classroom reads as `useTodayAttendance`: no new request.
- */
-export function useTodayAttendanceSummary(
-  schoolId: string | null,
-  academicYearId: string | undefined,
-): TodayAttendanceSummary {
-  const { overview: { data, error, isError }, classrooms, sections } = useClassroomsToday(schoolId, academicYearId)
-  return useMemo(() => {
-    const today = readTodayAttendance(data, error, isError, sections)
-    if (today.status !== 'ready' || !sections) return { ...today, notMarked: [] }
-    const byId = new Map((classrooms.data ?? []).map((c) => [c.sectionId, c]))
-    const notMarked = sections
-      .filter((s) => !s.isComplete)
-      .map((s) => ({
-        sectionId: s.sectionId,
-        name: classroomName({ courseCode: null, ...s, sectionName: byId.get(s.sectionId)?.sectionName }),
-      }))
-    return { ...today, notMarked }
-  }, [data, error, isError, sections, classrooms.data])
 }
 
 export interface TodayAttendanceDetail {

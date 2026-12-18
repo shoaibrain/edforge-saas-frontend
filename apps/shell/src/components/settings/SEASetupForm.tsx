@@ -219,5 +219,3 @@ export function SEASetupForm({ open, onClose, existingSea, title }: SEASetupForm
     </Modal>
   )
 }
-
-export default SEASetupForm

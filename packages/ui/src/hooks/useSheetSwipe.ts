@@ -1,11 +1,11 @@
 import { useCallback, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
 
 /** Drag distance (px) past which releasing dismisses the sheet. */
-export const SWIPE_DISMISS_DISTANCE = 120
+const SWIPE_DISMISS_DISTANCE = 120
 /** Fraction of the sheet's height that also counts as "far enough". */
-export const SWIPE_DISMISS_FRACTION = 0.25
+const SWIPE_DISMISS_FRACTION = 0.25
 /** Downward fling speed (px/ms) that dismisses regardless of distance. */
-export const SWIPE_DISMISS_VELOCITY = 0.5
+const SWIPE_DISMISS_VELOCITY = 0.5
 
 const SNAP_BACK = 'transform 200ms cubic-bezier(0.32, 0.72, 0, 1)'
 const FLING_OUT = 'transform 180ms cubic-bezier(0.4, 0, 1, 1)'

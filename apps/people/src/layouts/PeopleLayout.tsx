@@ -53,7 +53,7 @@ export function PeopleLayout({ children }: { children: ReactNode }) {
         <div className="flex items-center justify-center min-h-[60vh] p-6">
           <div className="w-full max-w-md bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary))] rounded-xl shadow-sm p-8 text-center space-y-4">
             <div className="mx-auto w-12 h-12 rounded-full bg-[rgb(var(--state-info-bg)/0.18)] flex items-center justify-center">
-              <Building2 className="w-6 h-6 text-[rgb(var(--state-info-fg))]" />
+              <Building2 className="w-6 h-6 text-[rgb(var(--state-info-fg))]" aria-hidden="true" />
             </div>
             <div>
               <h2 className="text-lg font-semibold text-[rgb(var(--text-primary))]">
@@ -64,6 +64,7 @@ export function PeopleLayout({ children }: { children: ReactNode }) {
               </p>
             </div>
             <button
+              type="button"
               onClick={() => navigateApp('/settings')}
               className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))] transition-colors"
             >

@@ -38,7 +38,7 @@ interface LayerRule {
   staffOnly?: boolean
 }
 
-export const LAYER_RULES: Record<LayerId, LayerRule> = {
+const LAYER_RULES: Record<LayerId, LayerRule> = {
   events: { needs: [['view', 'calendar']] },
   closures: { needs: [['view', 'calendar'], ['view', 'attendance']] },
   terms: { needs: [['view', 'calendar']], staffOnly: true },

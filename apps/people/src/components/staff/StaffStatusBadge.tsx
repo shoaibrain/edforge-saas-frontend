@@ -15,7 +15,7 @@ const STATUS_I18N_KEY: Record<string, string> = {
 }
 
 /** Get the i18n key for a status (handles snake_case → camelCase mapping) */
-export function getStatusI18nKey(status: string): string {
+function getStatusI18nKey(status: string): string {
   return STATUS_I18N_KEY[status] || status
 }
 

@@ -277,7 +277,7 @@ export function summarizeBatchCheck(
 }
 
 /** The batch from its grades. */
-export function combineGrades(grades: GradeCheck[]): BatchCheck {
+function combineGrades(grades: GradeCheck[]): BatchCheck {
   const sum = (pick: (g: GradeCheck) => number) => grades.reduce((n, g) => n + pick(g), 0)
   const invoices = sum((g) => g.invoices)
   const total = round2(sum((g) => g.total))

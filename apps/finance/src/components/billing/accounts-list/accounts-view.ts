@@ -42,7 +42,7 @@ export function accountListParams(
 }
 
 /** The roster statuses a row names; `active` is the default and says nothing. */
-export const NAMED_STUDENT_STATUSES = ['inactive', 'pending', 'graduated', 'transferred', 'withdrawn', 'suspended'] as const
+const NAMED_STUDENT_STATUSES = ['inactive', 'pending', 'graduated', 'transferred', 'withdrawn', 'suspended'] as const
 export const namedStudentStatus = (a: Pick<StudentAccount, 'studentStatus'>): (typeof NAMED_STUDENT_STATUSES)[number] | null =>
   (NAMED_STUDENT_STATUSES as readonly string[]).includes(a.studentStatus ?? '') ? (a.studentStatus as (typeof NAMED_STUDENT_STATUSES)[number]) : null
 

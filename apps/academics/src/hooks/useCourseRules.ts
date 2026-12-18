@@ -13,7 +13,7 @@ import {
 } from '../services/academics.service'
 import type { ValidateCourseRequest } from '../types/wave1'
 
-export const courseRuleKeys = {
+const courseRuleKeys = {
   all: ['courseRules'] as const,
   validate: (body: ValidateCourseRequest | null) => [...courseRuleKeys.all, 'validate', body] as const,
   code: (schoolId: string, code: string) => [...courseRuleKeys.all, 'code', schoolId, code] as const,

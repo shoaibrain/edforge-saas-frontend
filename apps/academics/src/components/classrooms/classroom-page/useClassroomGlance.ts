@@ -101,7 +101,7 @@ type CachedOverview = readonly [readonly unknown[], AttendanceOverviewResponse |
  * (`presentCount`), from the attendance overview the class list already
  * read, if it did.
  */
-export function seededDay(overviews: readonly CachedOverview[], today: string, sectionId: string): { recorded: number; present?: number } | undefined {
+function seededDay(overviews: readonly CachedOverview[], today: string, sectionId: string): { recorded: number; present?: number } | undefined {
   for (const [key, data] of overviews) {
     // attendanceKeys.overview(schoolId, yearId, date): the date is the key's last part.
     if (key[key.length - 1] !== today || !data) continue

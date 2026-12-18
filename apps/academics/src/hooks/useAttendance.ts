@@ -16,18 +16,13 @@ import {
   getStudentAttendance,
   getStudentAttendanceSummary,
   getCalendarDate,
-  getAttendanceTrend,
-  getAttendanceAlerts,
   getAttendanceOverview,
   getAttendancePolicy,
   getPresenceLocks,
   type AttendanceRecord,
-  type DailyAttendanceSummary,
   type StudentAttendanceSummary,
   type AttendanceRange,
   type CalendarDateInfo,
-  type AttendanceAlert,
-  type AttendanceAlertsResult,
   type AttendanceOverviewResponse,
   resolveSchoolDay,
   type ResolveSchoolDayParams,
@@ -67,14 +62,6 @@ export const attendanceKeys = {
   presenceLocks: (schoolId: string, date: string) =>
     [...attendanceKeys.all, 'presence-locks', schoolId, date] as const,
 }
-
-// ============================================================================
-// DAILY ATTENDANCE SUMMARY
-// ============================================================================
-
-// ============================================================================
-// ATTENDANCE RECORDS BY DATE
-// ============================================================================
 
 // ============================================================================
 // STUDENT ATTENDANCE HISTORY
@@ -163,63 +150,6 @@ export function useCalendarDate({
 }
 
 // ============================================================================
-// ATTENDANCE TREND
-// ============================================================================
-
-/**
- * Hook to fetch attendance trend data (30-day line chart data)
- */
-export function useAttendanceTrend({
-  schoolId,
-  startDate,
-  endDate,
-  enabled = true,
-}: {
-  schoolId: string
-  startDate: string
-  endDate: string
-  enabled?: boolean
-}) {
-  return useQuery<DailyAttendanceSummary[], Error>({
-    queryKey: attendanceKeys.trend(schoolId, startDate, endDate),
-    queryFn: () => getAttendanceTrend(schoolId, startDate, endDate),
-    enabled: enabled && !!schoolId && !!startDate && !!endDate,
-    staleTime: 5 * 60 * 1000,
-  })
-}
-
-// ============================================================================
-// ATTENDANCE ALERTS
-// ============================================================================
-
-/**
- * Hook to fetch students with attendance below threshold
- */
-export function useAttendanceAlerts({
-  schoolId,
-  academicYearId,
-  threshold = 90,
-  startDate,
-  endDate,
-  enabled = true,
-}: {
-  schoolId: string
-  academicYearId: string
-  threshold?: number
-  startDate: string
-  endDate: string
-  enabled?: boolean
-}) {
-  return useQuery<AttendanceAlertsResult, Error, AttendanceAlert[]>({
-    queryKey: attendanceKeys.alerts(schoolId),
-    queryFn: () => getAttendanceAlerts(schoolId, academicYearId, threshold, startDate, endDate),
-    select: (result) => result.alerts,
-    enabled: enabled && !!schoolId && !!academicYearId,
-    staleTime: 5 * 60 * 1000,
-  })
-}
-
-// ============================================================================
 // ATTENDANCE OVERVIEW (Task 1.13)
 // ============================================================================
 
@@ -291,7 +221,6 @@ export function usePresenceLocks(schoolId?: string, date?: string) {
 // ============================================================================
 // IEMiS MONTHLY ATTENDANCE EXPORT (Layer 4)
 // ============================================================================
-
 
 /** The school-level decision on a direct day that section attendance disagrees with (edforge#1767, acadAttendanceConflictResolve). */
 export function useResolveSchoolDay(date: string, studentId: string) {

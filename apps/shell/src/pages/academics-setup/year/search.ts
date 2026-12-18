@@ -4,7 +4,7 @@
  * router can import it without loading the planner.
  */
 
-export const YEAR_PANELS = ['terms', 'holidays'] as const
+const YEAR_PANELS = ['terms', 'holidays'] as const
 export type YearPanel = (typeof YEAR_PANELS)[number]
 
 export interface YearSearch {

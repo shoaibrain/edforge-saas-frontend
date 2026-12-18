@@ -447,5 +447,3 @@ export function StudentProfilePage() {
     </div>
   )
 }
-
-export default StudentProfilePage

@@ -12,7 +12,7 @@ import { bsRange, type IsoRange } from '@edforge/date-utils'
 import { mergeRange, type CalendarSource, type RangeView, type SourceChunk, type SourceRead, type SourceWords } from './source'
 import type { LayerId } from './search'
 
-export const calendarGate = createRequestGate(4)
+const calendarGate = createRequestGate(4)
 
 export interface BsMonth {
   year: number

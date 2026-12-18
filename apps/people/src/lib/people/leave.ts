@@ -74,7 +74,7 @@ const DAY_MS = 86_400_000
 const ms = (day: string) => Date.parse(`${day.slice(0, 10)}T00:00:00Z`)
 
 /** Calendar days from `from` to `to`, both counted. */
-export function dayCount(from: string, to: string): number {
+function dayCount(from: string, to: string): number {
   return Math.max(0, Math.round((ms(to) - ms(from)) / DAY_MS) + 1)
 }
 

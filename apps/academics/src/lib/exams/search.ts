@@ -14,7 +14,7 @@ const int = (v: unknown, min: number, max: number): number | undefined => {
 
 export const EXAM_CHIPS = ['draft', 'scheduled', 'in_progress', 'closed', 'published'] as const satisfies readonly ExamStatus[]
 export const EXAM_FLAGS = ['live', 'failed', 'ready', 'empty', 'action'] as const
-export const EXAM_SORTS = ['soonest', 'latest', 'name'] as const
+const EXAM_SORTS = ['soonest', 'latest', 'name'] as const
 
 export type ExamFlag = (typeof EXAM_FLAGS)[number]
 export type ExamSort = (typeof EXAM_SORTS)[number]
@@ -87,9 +87,4 @@ export interface ExamFormSearch {
 
 export function validateExamFormSearch(s: Record<string, unknown>): ExamFormSearch {
   return { copyFrom: str(s.copyFrom), type: str(s.type, 40), term: str(s.term) }
-}
-
-/** A filter change returns to the first page and closes the quick look. */
-export function withPageReset(patch: Partial<ExamsSearch>): Partial<ExamsSearch> {
-  return { ...patch, page: undefined }
 }

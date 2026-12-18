@@ -56,21 +56,15 @@ Built as one Rsbuild single-page app: the shell lazy-loads the academics, people
 edforge-mfe/
 ├── apps/
 │   ├── shell/          # Host application (Auth, Nav, Context)
-│   ├── edfi/           # Ed-Fi Certification Module
 │   ├── academics/      # Academics area, a lazy route chunk (Students, Teachers, etc.)
 │   ├── finance/        # Finance area, a lazy route chunk (Billing, Payroll, etc.)
-│   ├── people/         # People area, a lazy route chunk (Staff, Parents)
-│   └── portal/         # Student & Parent Portal
+│   └── people/         # People area, a lazy route chunk (Staff, Parents)
 ├── packages/
 │   ├── ui/             # @edforge/ui - Shared components
 │   ├── abac/           # @edforge/abac - Permission engine
 │   ├── types/          # @edforge/types - TypeScript definitions
 │   ├── theme/          # @edforge/theme - CSS & Tailwind config
 │   └── config/         # Shared build configs
-├── docker/
-│   ├── docker-compose.dev.yml
-│   ├── Dockerfile.dev
-│   └── nginx/
 └── turbo.json
 ```
 
@@ -80,7 +74,6 @@ edforge-mfe/
 
 - Node.js 20+
 - pnpm 9+
-- Docker & Docker Compose (for containerized development)
 
 ### Installation
 
@@ -219,7 +212,6 @@ should use this mode.
 | `pnpm lint` | Lint all packages |
 | `pnpm typecheck` | Type-check all packages |
 | `pnpm clean` | Clean all build artifacts |
-| `pnpm docker:dev` | Start Docker development environment |
 
 ## License
 

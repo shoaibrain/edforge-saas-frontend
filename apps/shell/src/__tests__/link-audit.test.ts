@@ -7,8 +7,7 @@
  * with its `_splat` literal. An `href` that goes through `appLinkClick('…')`
  * with the same path is a full app path, never module-relative (it crosses
  * roots through the shell). Template literals and external links are not
- * checked. The recents title map and its sample list are held to the same
- * rule.
+ * checked.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
@@ -108,14 +107,6 @@ describe('link audit (S2-04)', () => {
     // A legacy `from` is a registered shell route too, but it only redirects.
     const stale = all.filter((l) => meanings(l).some((p) => legacyTarget(p) !== null))
     expect(stale.map((l) => `${l.file}:${l.line} ${l.path} → ${legacyTarget(meanings(l).find((p) => legacyTarget(p))!)!.to}`)).toEqual([])
-  })
-
-  it('the recents title map and sample list name only pages the app serves', () => {
-    const file = join(APPS, 'shell/src/hooks/useRecentlyVisited.ts')
-    const text = readFileSync(file, 'utf8')
-    const paths = [...text.matchAll(/^\s+(?:'(\/[^']*)': \{|path: '(\/[^']*)')/gm)].map((m) => (m[1] ?? m[2])!)
-    expect(paths.length).toBeGreaterThan(5)
-    expect(paths.filter((p) => legacyTarget(p) !== null || !served.some((s) => s.test(p)))).toEqual([])
   })
 
   it('every link lands on a page the app serves', () => {

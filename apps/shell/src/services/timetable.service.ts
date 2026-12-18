@@ -2,7 +2,7 @@ import type { SectionTimetableRangeResponseDto } from '@aibrains/shared-types'
 import { apiGet } from '../lib/api'
 import type { SectionTimetableResponseDto } from '@edforge/types/scheduling'
 
-export const SCHOOL_TIMETABLE_PAGE = 200
+const SCHOOL_TIMETABLE_PAGE = 200
 
 /**
  * GET /academics/sections?view=timetable&scope=school: one page of the whole school's day.

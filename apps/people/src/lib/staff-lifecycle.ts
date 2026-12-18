@@ -32,7 +32,7 @@ export function allowedNextStatuses(current: string): EmploymentStatus[] {
 }
 
 /** Employed and not archived: the server gives such staff a login, an assignment or a login email change. */
-export function isAssignable(staff: Pick<StaffResponseDto, 'employmentStatus' | 'archivedAt'>): boolean {
+function isAssignable(staff: Pick<StaffResponseDto, 'employmentStatus' | 'archivedAt'>): boolean {
   return !staff.archivedAt && !LOGIN_BLOCKED.has(staff.employmentStatus)
 }
 
@@ -115,7 +115,7 @@ export function statusLabel(t: Translate, status: string): string {
 const SCHOOL_ROLES = new Set(['Principal', 'VicePrincipal', 'Teacher', 'Accountant', 'Staff', 'Counselor', 'Nurse', 'Student', 'Parent'])
 
 /** A school role (`Teacher`, `Parent`) or a staff assignment role (`vice_principal`). */
-export function roleLabel(t: Translate, role: string): string {
+function roleLabel(t: Translate, role: string): string {
   return SCHOOL_ROLES.has(role) ? t(`lifecycle.schoolRole.${role}`) : t(jobKey(role), { defaultValue: role })
 }
 
