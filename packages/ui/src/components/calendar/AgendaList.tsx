@@ -104,7 +104,7 @@ export function AgendaList({ items, today, weekStartsOn = 0, label, className }:
       {groups.map((group) => (
         <section key={group.key} aria-label={group.title || undefined}>
           {group.title && (
-            <h3 className="ef-hig-section-header m-0 px-4 pb-1.5 text-xs font-semibold text-[rgb(var(--text-tertiary))]">{group.title}</h3>
+            <h3 className="ef-hig-section-header m-0 px-4 pb-1.5 font-semibold">{group.title}</h3>
           )}
           <ul className="overflow-hidden rounded-2xl bg-[rgb(var(--background-secondary))]">
             {group.items.map((item, i) => {

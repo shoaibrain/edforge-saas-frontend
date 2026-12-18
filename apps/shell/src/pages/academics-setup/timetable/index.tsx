@@ -11,7 +11,7 @@ import { useTranslation } from '@edforge/i18n'
 import { addIsoDays, formatSchoolDate, localDigits, schoolToday } from '@edforge/date-utils'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { Button, DateInput, ErrorState, GroupedList, InlineAlert, ListRow, StatusBadge } from '@edforge/ui'
+import { Button, DateInput, ErrorState, GroupedList, InlineAlert, ListRow, StatusWord } from '@edforge/ui'
 import { useActiveSchool, useSettings } from '@/lib/shell-context'
 import { useSchedulingAccess } from '@/lib/scheduling/access'
 import { schedulingErrorKey, schedulingErrorMessage } from '@/lib/scheduling/errors'
@@ -170,7 +170,7 @@ export function SchoolTimetable({ schoolId, back }: { schoolId: string; back: Mo
                       key={`${period.sectionId}:${period.classPeriodId}`}
                       title={period.sectionName}
                       subtitle={[period.courseName, staff, period.room].filter(Boolean).join(' · ')}
-                      badge={cover ? <StatusBadge tone="info" size="sm">{cover}</StatusBadge> : undefined}
+                      badge={cover ? <StatusWord tone="info" label={cover} /> : undefined}
                       accessory="none"
                     />
                   )

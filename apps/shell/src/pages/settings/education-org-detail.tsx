@@ -67,7 +67,7 @@ const ORG_TYPE_META: Record<
     fullLabelKey: 'organization.entities.localEducationAgency',
     icon: Building2,
     color: 'text-[rgb(var(--action-secondary-fg))] ',
-    bgColor: 'bg-[rgb(var(--action-primary-bg))]/10',
+    bgColor: 'bg-[rgb(var(--tint))]/10',
   },
   esc: {
     labelKey: 'organization.typeBadges.esc',
@@ -112,7 +112,7 @@ function ChildOrgItem({ node, onNavigate }: { node: HierarchyNode; onNavigate: (
   const { t } = useTranslation('settings')
   const typeColors: Record<string, string> = {
     localEducationAgency:
-      'bg-[rgb(var(--action-primary-bg))]/10 text-[rgb(var(--action-secondary-fg))]  border-[rgb(var(--border-focus)/0.35)]',
+      'bg-[rgb(var(--tint))]/10 text-[rgb(var(--action-secondary-fg))]  border-[rgb(var(--border-focus)/0.35)]',
     educationServiceCenter: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))] border-[rgb(var(--state-warning-border)/0.35)]',
     school:
       'bg-[rgb(var(--state-info-bg)/0.18)] text-[rgb(var(--state-info-fg))]  border-[rgb(var(--state-info-border)/0.35)]',
@@ -172,7 +172,7 @@ function TabButton({
       {isActive && (
         <motion.div
           layoutId="edorg-detail-tab"
-          className="absolute bottom-0 left-0 right-0 h-0.5 bg-[rgb(var(--action-primary-bg))] rounded-full"
+          className="absolute bottom-0 left-0 right-0 h-0.5 bg-[rgb(var(--tint))] rounded-full"
           transition={{ type: 'spring', stiffness: 400, damping: 30 }}
         />
       )}

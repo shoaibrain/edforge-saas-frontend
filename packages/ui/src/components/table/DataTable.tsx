@@ -501,9 +501,9 @@ export function DataTable<Row>({
         ref={bar}
         data-table-toolbar=""
         className={cn(
-          "sticky top-[var(--ef-table-top,0px)] z-[4] mb-3 flex min-h-15 items-center gap-2 py-2.5",
+          "sticky top-[var(--ef-table-top,var(--ef-bar-h,0px))] z-[4] mb-3 flex min-h-15 items-center gap-2 py-2.5",
           phone
-            ? "-mx-4 flex-wrap px-4 py-2 [--ef-table-top:calc(var(--safe-top,0px)+44px)]"
+            ? "-mx-4 flex-wrap px-4 py-2"
             : "flex-nowrap",
           inFrame && "col-span-full",
         )}
@@ -764,12 +764,7 @@ export function DataTable<Row>({
                         ref={measure}
                         className="mx-1 mb-1.5 pt-3.5 text-phone-footnote font-semibold leading-4.5 text-text-primary first:pt-0"
                       >
-                        {e.g.label}
-                        {e.g.sub && (
-                          <span className="ms-1.5 font-normal text-text-secondary">
-                            {e.g.sub}
-                          </span>
-                        )}
+                        <GroupLabel g={e.g} />
                       </li>
                     );
                   if (e.kind !== "cards") return null;
@@ -993,14 +988,9 @@ export function DataTable<Row>({
                         <th
                           colSpan={ncol}
                           scope="rowgroup"
-                          className="sticky top-[calc(var(--ef-table-top,0px)+var(--ef-table-bar-h,60px)+39px)] z-[1] border-b border-separator bg-background-secondary px-3 pb-1.5 pt-4 text-start text-phone-footnote font-semibold leading-4.5 text-text-primary"
+                          className="sticky top-[calc(var(--ef-table-top,var(--ef-bar-h,0px))+var(--ef-table-bar-h,60px)+39px)] z-[1] border-b border-separator bg-background-secondary px-3 pb-1.5 pt-4 text-start text-phone-footnote font-semibold leading-4.5 text-text-primary"
                         >
-                          {e.g.label}
-                          {e.g.sub && (
-                            <span className="ms-1.5 font-normal text-text-secondary">
-                              {e.g.sub}
-                            </span>
-                          )}
+                          <GroupLabel g={e.g} />
                         </th>
                       </tr>
                     );
@@ -1247,11 +1237,22 @@ function Spacer({ h, cols }: { h: number; cols: number }) {
 }
 
 const HEAD =
-  "sticky top-[calc(var(--ef-table-top,0px)+var(--ef-table-bar-h,60px))] z-[2] border-b border-separator bg-background-secondary px-3 py-2.5 text-start text-phone-footnote font-semibold leading-4.5 text-text-secondary first:rounded-ss-xl last:rounded-se-xl";
+  "sticky top-[calc(var(--ef-table-top,var(--ef-bar-h,0px))+var(--ef-table-bar-h,60px))] z-[2] border-b border-separator bg-background-secondary px-3 py-2.5 text-start text-phone-footnote font-semibold leading-4.5 text-text-secondary first:rounded-ss-xl last:rounded-se-xl";
 const CELL =
   "border-b border-separator px-3 py-2 align-middle leading-5 [tr:last-child>&]:border-b-0";
 
 /** Inside TableBeside the rows sit in the first column, under the full-width toolbar. */
+function GroupLabel({ g }: { g: { label: string; sub?: string } }) {
+  return (
+    <>
+      {g.label}
+      {g.sub && (
+        <span className="ms-1.5 font-normal text-text-secondary">{g.sub}</span>
+      )}
+    </>
+  );
+}
+
 function Rows({ wrap, children }: { wrap: boolean; children: ReactNode }) {
   return <div className={wrap ? "min-w-0" : "contents"}>{children}</div>;
 }
@@ -1440,12 +1441,7 @@ function PhoneRows<Row>({
                 ref={measure}
               >
                 <h3 className="mx-1 mb-1.5 mt-3.5 text-phone-footnote font-semibold leading-4.5 text-text-primary">
-                  {e.g.label}
-                  {e.g.sub && (
-                    <span className="ms-1.5 font-normal text-text-secondary">
-                      {e.g.sub}
-                    </span>
-                  )}
+                  <GroupLabel g={e.g} />
                 </h3>
               </div>
             );
@@ -1475,7 +1471,7 @@ function PhoneRows<Row>({
                   ref: measure,
                   className: cn(
                     "overflow-hidden bg-background-secondary",
-                    first ? "rounded-t-xl" : "border-t border-separator",
+                    first && "rounded-t-xl",
                     last && "mb-3 rounded-b-xl",
                   ),
                 })
@@ -1502,12 +1498,7 @@ function PhoneRows<Row>({
           >
             {g.label && (
               <h3 className="mx-1 mb-1.5 mt-3.5 text-phone-footnote font-semibold leading-4.5 text-text-primary">
-                {g.label}
-                {"sub" in g && g.sub && (
-                  <span className="ms-1.5 font-normal text-text-secondary">
-                    {g.sub}
-                  </span>
-                )}
+                <GroupLabel g={g} />
               </h3>
             )}
             <ul
