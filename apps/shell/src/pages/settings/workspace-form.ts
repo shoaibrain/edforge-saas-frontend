@@ -10,6 +10,7 @@ import { toast } from 'sonner'
 import { showErrorToast } from '@/components/RequestIdRef'
 import { useTranslation, type SupportedLanguage } from '@edforge/i18n'
 import { academicYearLabel } from '@edforge/date-utils'
+import { currencyEnum } from '@aibrains/shared-types'
 import { readApiError } from '@edforge/api-client/errors'
 import type { FieldLockViolation, WorkspaceLockHolder, WorkspaceSettings } from '@edforge/types'
 import { useAuthStore } from '@/stores/auth.store'
@@ -33,7 +34,8 @@ export const TIMEZONES = [
   { value: 'America/Anchorage', offset: 'UTC−09:00/−08:00' },
   { value: 'Pacific/Honolulu', offset: 'UTC−10:00' },
 ] as const
-export const CURRENCIES = ['NPR', 'INR', 'USD', 'EUR', 'GBP'] as const
+/** Only what Finance can bill in: a school set to any other currency could never write a money row. */
+export const CURRENCIES = currencyEnum.options
 export const CALENDARS = ['bikram_sambat', 'gregorian'] as const
 export const WEEK_STARTS = ['sunday', 'monday'] as const
 export const DATE_ORDERS = ['DD/MM/YYYY', 'YYYY-MM-DD', 'MM/DD/YYYY'] as const
