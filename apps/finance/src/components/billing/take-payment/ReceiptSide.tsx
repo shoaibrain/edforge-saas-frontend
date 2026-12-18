@@ -1,12 +1,6 @@
-/**
- * The receipt beside the form: the paper fills in as bills are ticked and the
- * amount changes, and under it the bar that takes the money ("Take NPR 6,300",
- * "Take it again" after a payment in the last ten minutes). Until the payment
- * can be taken the button is muted and says what is missing.
- */
-import { useId } from 'react'
+/** The receipt beside the form: the paper fills in as bills are ticked and the amount changes. */
 import { useTranslation } from '@edforge/i18n'
-import { Button, cn } from '@edforge/ui'
+import { cn } from '@edforge/ui'
 
 interface PaperLine {
   key: string
@@ -79,35 +73,6 @@ export function ReceiptPaper(p: ReceiptPaperProps) {
         <span>{p.receivedBy ? k('by', { name: p.receivedBy }) : ''}</span>
         <span>{k('balance', { amount: p.money(p.balance) })}</span>
       </div>
-    </div>
-  )
-}
-
-export interface TakeBarProps {
-  summary: string
-  label: string
-  blocked: string | null
-  busy: boolean
-  onTake: () => void
-}
-
-export function TakeBar({ summary, label, blocked, busy, onTake }: TakeBarProps) {
-  const id = useId()
-  return (
-    <div data-save-bar="" className="ef-glass mt-3 flex flex-col gap-3 rounded-2xl p-3.5">
-      <p className="text-sm text-[rgb(var(--text-secondary))]">{summary}</p>
-      <Button
-        size="lg"
-        variant={blocked ? 'secondary' : 'primary'}
-        isLoading={busy}
-        disabled={busy}
-        aria-describedby={blocked ? id : undefined}
-        onClick={() => !blocked && onTake()}
-        className="min-h-12 w-full"
-      >
-        {blocked ?? label}
-      </Button>
-      {blocked && <span id={id} className="sr-only">{blocked}</span>}
     </div>
   )
 }

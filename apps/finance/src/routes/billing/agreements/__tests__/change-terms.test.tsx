@@ -25,6 +25,7 @@ vi.mock('@edforge/finance-services', () => ({
   useFeeStructures: () => ({ data: [] }),
   useUpdateAgreement: () => ({ mutateAsync: h.update, isPending: false }),
   useSearchStudents: () => ({ data: [], isFetching: false }),
+  useFamilySearch: () => ({ data: undefined, isFetching: false }),
 }))
 vi.mock('@edforge/abac', () => ({ useIsTenantAdmin: () => h.admin }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))

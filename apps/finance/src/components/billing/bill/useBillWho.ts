@@ -1,10 +1,9 @@
 /**
- * Who the page bills: the Who tokens, the families and grade counts the
- * field searches, and the roster when a family or a mix of grades and
+ * Who the page bills: the Who tokens, the grade counts the field searches, and the roster when a family or a mix of grades and
  * students needs it. A link with ?studentId= opens on that child.
  */
 import { useMemo, useState } from 'react'
-import { useEnrolledStudents, useFamiliesMembers, useGradeCounts, useSchoolFamilies } from '@edforge/finance-services'
+import { useEnrolledStudents, useFamiliesMembers, useGradeCounts } from '@edforge/finance-services'
 import { resolveWho, type WhoStudent, type WhoToken } from '../../../lib/finance'
 import { compareGrades } from '../generate-invoice/selection'
 
@@ -12,7 +11,6 @@ export function useBillWho(schoolId: string, initial?: { studentId: string; stud
   const [tokens, setTokens] = useState<WhoToken[]>(() =>
     initial?.studentId ? [{ kind: 'student', studentId: initial.studentId, name: initial.studentName ?? '' }] : [],
   )
-  const families = useSchoolFamilies(schoolId)
   const counts = useGradeCounts(schoolId)
   const familyIds = tokens.filter((t): t is Extract<WhoToken, { kind: 'family' }> => t.kind === 'family').map((t) => t.familyId)
   const memberQueries = useFamiliesMembers(schoolId, familyIds)
@@ -47,5 +45,5 @@ export function useBillWho(schoolId: string, initial?: { studentId: string; stud
     [tokens, roster],
   )
 
-  return { tokens: named, setTokens, families: families.data ?? [], grades, resolved, loading: resolved.pending || (needRoster && rosterQuery.isLoading) }
+  return { tokens: named, setTokens, grades, resolved, loading: resolved.pending || (needRoster && rosterQuery.isLoading) }
 }

@@ -27,7 +27,8 @@ vi.mock('@edforge/types/use-currency', () => ({ useCurrency: () => ({ formatWhol
 vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => false, useFinanceFlag: () => false, ABACContext: createContext({ user: { id: 'u-1', name: 'Kishor KC' } }) }))
 vi.mock('@edforge/finance-services', () => ({
   useDownloadReceiptPdf: () => ({ mutate: download }),
-  useSchoolFamilies: () => ({ data: [] }),
+  useFamilySearch: () => ({ data: undefined, isFetching: false }),
+  useFamily: () => ({ data: undefined }),
   useSearchStudents: () => ({ data: undefined, isLoading: false }),
   useCloseDrawer: () => ({ isPending: false, mutateAsync: vi.fn() }),
 }))

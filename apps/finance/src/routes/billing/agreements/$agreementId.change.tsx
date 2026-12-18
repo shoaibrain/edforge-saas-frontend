@@ -241,7 +241,7 @@ function ChangeTerms({ detail, schoolId }: { detail: AgreementDetail; schoolId: 
               </table>
             </div>
             {!fixed && view.children.some((r) => r.billed > 0) && <p className="text-xs text-[rgb(var(--state-warning-fg))]">{c('what.perStudentBilled')}</p>}
-            <WhoField schoolId={schoolId} tokens={[]} onChange={addChild} families={[]} grades={[]} gradeLabel={(g) => gradeLabelOf(g, t)} quick={[]} placeholder={c('what.add')} />
+            <WhoField schoolId={schoolId} tokens={[]} onChange={addChild} grades={[]} gradeLabel={(g) => gradeLabelOf(g, t)} quick={[]} placeholder={c('what.add')} />
             {fixed && (
               <div className="max-w-72">
                 <label htmlFor="change-rest" className="mb-1 block text-sm font-semibold text-[rgb(var(--text-primary))]">{c('what.rest')}</label>

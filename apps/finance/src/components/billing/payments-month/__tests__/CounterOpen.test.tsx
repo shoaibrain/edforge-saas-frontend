@@ -15,7 +15,7 @@ vi.mock('@edforge/i18n', () => ({
   useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k} ${JSON.stringify(o)}` : k), i18n: { language: 'en' } }),
 }))
 vi.mock('@edforge/finance-services', () => ({
-  useSchoolFamilies: () => ({ data: [] }),
+  useFamilySearch: () => ({ data: undefined, isFetching: false }),
   useStudentAccountsInfinite: () => ({ items: accounts.items }),
   useSearchStudents: () => ({ data: [], isFetching: false }),
 }))

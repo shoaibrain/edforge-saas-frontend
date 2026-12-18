@@ -536,8 +536,13 @@ export async function mockSchoolAtScale(
   await page.route(api('/academics/attendance/chronic'), get((r) =>
     r.fulfill(json({ items: [], total: 0, tooNewCount: 0, chronicThresholdPct: 90, minimumRecordedDays: 10, hasMore: false })),
   ))
-  // Not on the backend yet (absent from @aibrains/shared-types): answer as production does.
-  await page.route(api('/academics/students/grade-counts'), get((r) => r.fulfill(json({ statusCode: 404, message: 'Cannot GET' }, 404))))
+  // GET /academics/students/grade-counts (academics StudentsController, edforge#2008): active students per grade.
+  await page.route(api('/academics/students/grade-counts'), get((r) => {
+    const status = new URL(r.request().url()).searchParams.get('status') ?? 'active'
+    const counts = new Map<string, number>()
+    if (status === 'active') for (const s of data.students) counts.set(s.currentGradeLevel, (counts.get(s.currentGradeLevel) ?? 0) + 1)
+    return r.fulfill(json({ counts: [...counts].map(([gradeLevel, count]) => ({ gradeLevel, count })) }))
+  }))
   await page.route(api('/schools/*/calendar-dates/**'), get((r) => {
     const path = new URL(r.request().url()).pathname
     if (path.endsWith('/stats')) return r.fulfill(json({ schoolId: SCHOOL_ID, totalDays: 0, instructionalDays: 0, holidays: 0, byType: {} }))

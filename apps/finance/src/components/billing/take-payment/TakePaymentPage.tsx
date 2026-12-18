@@ -12,7 +12,7 @@ import { useNavigate, useRouter } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { OfflineBanner, PageHero, useTaskFrame } from '@edforge/ui'
-import { useCloseDrawer, useDownloadReceiptPdf, useSchoolFamilies } from '@edforge/finance-services'
+import { useCloseDrawer, useDownloadReceiptPdf } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { ABACContext, useFinanceFlag } from '@edforge/abac'
 import { useFinanceSettings, useSchoolCurrency } from '../../../layouts/FinanceLayout'
@@ -56,7 +56,6 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
   const num = (n: number) => money(n).replace(/^[^0-9०-९-]+/, '')
   const time = (iso: string | null | undefined) => (iso ? formatTime(iso, settings) : '')
   const calendar = calendarKind(settings.calendarSystem)
-  const families = useSchoolFamilies(schoolId)
   const download = useDownloadReceiptPdf()
   const share = useShareReceipt()
   const p = useTakePayment(schoolId, search)
@@ -93,7 +92,6 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
         <CounterFind
           schoolId={schoolId}
           desk={desk}
-          families={families.data ?? []}
           gradeLabel={gradeLabel}
           money={money}
           time={time}

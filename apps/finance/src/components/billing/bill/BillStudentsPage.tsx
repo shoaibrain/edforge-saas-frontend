@@ -165,7 +165,7 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
       <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,44%)]">
         <div className="flex min-w-0 flex-col gap-7">
           <Step n={1} title={k('who.title')} sub={p.who.resolved.count === 0 ? undefined : p.one ? k('who.one') : k('who.many', { count: p.who.resolved.count })}>
-            <WhoField schoolId={schoolId} tokens={p.who.tokens} onChange={onWho} families={p.who.families} grades={p.who.grades} gradeLabel={gradeLabel} quick={quick} />
+            <WhoField schoolId={schoolId} tokens={p.who.tokens} onChange={onWho} familySearch grades={p.who.grades} gradeLabel={gradeLabel} quick={quick} />
             {p.one && (
               <AccountCard
                 studentId={p.one.studentId}

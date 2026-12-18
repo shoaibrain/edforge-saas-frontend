@@ -118,7 +118,6 @@ export function CreditNoteFormPage({ search }: { search: NewCreditNoteSearch }) 
               schoolId={schoolId}
               tokens={student ? [student] : []}
               onChange={(next) => setStudent((next.filter((tk) => tk.kind === 'student').at(-1) as StudentToken | undefined) ?? null)}
-              families={[]}
               grades={[]}
               gradeLabel={gradeLabel}
               quick={[]}
