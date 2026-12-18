@@ -24,7 +24,7 @@ import { createPeopleHandlers } from '../../test-utils/mocks/people/handlers'
 import { financeHandlers, financeScenarios } from '../../test-utils/scenarios/finance'
 import { reviewWorld } from '../../test-utils/fixtures/finance-review'
 import { REVIEW_NOW } from '../../test-utils/fixtures/review-school'
-import { PEOPLE_IDS, SCHOOL_NAME as PEOPLE_SCHOOL } from '../../test-utils/fixtures/people-school'
+import { PEOPLE_IDS, PEOPLE_NOW, SCHOOL_NAME as PEOPLE_SCHOOL } from '../../test-utils/fixtures/people-school'
 import { E2E_TENANT, ROLE_USERS } from './role-data.mjs'
 import type { E2ERole } from './role-data.mjs'
 import { serveHandlers } from './msw-route'
@@ -69,7 +69,7 @@ export async function mockReviewSchool(page: Page, opts: ReviewSchoolOptions): P
   const own = opts.scenario ? reviewScenario(opts.scenario) : []
   if (!own && opts.strict !== false) throw new Error(`No review-school scenario named ${opts.scenario}`)
 
-  await page.clock.setFixedTime(new Date(REVIEW_NOW))
+  await page.clock.setFixedTime(new Date(opts.scenario?.startsWith('people-') ? PEOPLE_NOW : REVIEW_NOW))
 
   await serveHandlers(page, [
     ...(own ?? []),

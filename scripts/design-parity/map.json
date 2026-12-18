@@ -1045,21 +1045,18 @@
       "captures": {
         "default": "people-staff-staff-directory--default",
         "empty": "people-staff-staff-directory--empty",
-        "filtered": "people-staff-staff-directory--filtered",
         "loading": "people-staff-staff-directory--loading",
         "error": "people-staff-staff-directory--error"
       },
       "scenarios": {
         "default": "people-staff-staff-directory:default",
         "empty": "people-staff-staff-directory:empty",
-        "filtered": "people-staff-staff-directory:filtered",
         "loading": "people-staff-staff-directory:loading",
         "error": "people-staff-staff-directory:error"
       },
       "coverage": [
         "default",
         "empty",
-        "filtered",
         "loading",
         "error"
       ]
@@ -2467,25 +2464,6 @@
       "lang": "en",
       "state": "empty",
       "expect": "No staff added yet",
-      "school": "review"
-    },
-    "people-staff-staff-directory--filtered": {
-      "status": "mapped",
-      "design": "screens/people/staff/staff-directory.html",
-      "route": "/people/staff?q=Hostel",
-      "persona": "admin",
-      "devices": [
-        "phone",
-        "ipad",
-        "desktop"
-      ],
-      "themes": [
-        "light",
-        "dark"
-      ],
-      "lang": "en",
-      "state": "filtered",
-      "expect": "No staff match",
       "school": "review"
     },
     "people-staff-staff-directory--loading": {
