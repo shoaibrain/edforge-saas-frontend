@@ -142,7 +142,6 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
         {(pills.length > 0 || presets || menu) && (
           <div role="group" aria-label={labels.show} className={cn('-mx-4 flex flex-[1_1_100%] items-center gap-1 overflow-x-auto px-4', fade)}>
             {pills}
-            {pills.length > 0 && presets && <span aria-hidden="true" className="mx-1 h-5 w-px flex-none bg-separator" />}
             {presets}
             {menu}
           </div>
