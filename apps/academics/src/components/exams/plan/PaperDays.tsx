@@ -9,13 +9,13 @@ import { GripVertical } from 'lucide-react'
 import { cn } from '@edforge/ui'
 import { Select } from '@edforge/ui/forms'
 
-export interface PaperDaySubject {
+interface PaperDaySubject {
   subject: string
   label: string
   line: string
 }
 
-export interface PaperDay {
+interface PaperDay {
   date: string
   label: string
   subjects: readonly PaperDaySubject[]

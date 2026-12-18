@@ -3,7 +3,7 @@
  * ink, light in either theme. One row per exam day, one column per grade,
  * the subject each grade sits that day in its cell.
  */
-export interface RoutineDay {
+interface RoutineDay {
   date: string
   label: string
   weekday: string
