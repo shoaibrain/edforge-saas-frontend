@@ -9,9 +9,9 @@ import type { TermOnYear } from '../../../lib/finance'
 import type { TermTone } from './term-tone'
 
 const SPAN: Record<TermTone, string> = {
-  in_force: 'bg-[rgb(var(--crayon-gold))]',
-  ending: 'bg-[rgb(var(--crayon-orange))]',
-  draft: 'bg-[repeating-linear-gradient(135deg,rgb(var(--crayon-gold))_0_4px,rgb(var(--crayon-gold-soft))_4px_8px)]',
+  in_force: 'bg-[rgb(var(--state-warning-mark))]',
+  ending: 'bg-[rgb(var(--state-warning-mark))]',
+  draft: 'bg-[repeating-linear-gradient(135deg,rgb(var(--state-warning-mark))_0_4px,rgb(var(--state-warning-bg))_4px_8px)]',
   ended: 'bg-[rgb(var(--text-tertiary)/0.45)]',
 }
 

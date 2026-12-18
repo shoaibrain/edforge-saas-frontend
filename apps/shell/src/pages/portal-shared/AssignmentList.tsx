@@ -7,8 +7,8 @@
 import { useMemo } from 'react'
 import { addIsoDays, schoolDayOf, useSchoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
-import { ContentSection, StatusPill, DashedDivider, Skeleton } from '@edforge/ui'
-import type { StatusPillVariant } from '@edforge/ui'
+import { ContentSection, StatusWord, DashedDivider, Skeleton } from '@edforge/ui'
+import type { StatusWordTone } from '@edforge/ui'
 import type { ClassworkItem } from '../../hooks/useStudentClasswork'
 
 export interface AssignmentListProps {
@@ -23,18 +23,18 @@ export interface AssignmentListProps {
   emptyMessage?: { line1: string; line2?: string }
 }
 
-function getAssignmentStatus(todayIso: string, dueDate?: string): { variant: StatusPillVariant; label: string } {
+function getAssignmentStatus(todayIso: string, dueDate?: string): { tone: StatusWordTone; label: string } {
   const dueDay = schoolDayOf(dueDate)
-  if (!dueDay) return { variant: 'pending', label: 'No due date' }
+  if (!dueDay) return { tone: 'neutral', label: 'No due date' }
 
   const diffDays = Math.round(
     (Date.parse(`${dueDay}T00:00:00Z`) - Date.parse(`${todayIso}T00:00:00Z`)) / (1000 * 60 * 60 * 24)
   )
 
-  if (diffDays < 0) return { variant: 'overdue', label: 'Overdue' }
-  if (diffDays === 0) return { variant: 'upcoming', label: 'Due today' }
-  if (diffDays === 1) return { variant: 'upcoming', label: 'Due tomorrow' }
-  return { variant: 'pending', label: `Due in ${diffDays}d` }
+  if (diffDays < 0) return { tone: 'danger', label: 'Overdue' }
+  if (diffDays === 0) return { tone: 'warning', label: 'Due today' }
+  if (diffDays === 1) return { tone: 'warning', label: 'Due tomorrow' }
+  return { tone: 'neutral', label: `Due in ${diffDays}d` }
 }
 
 function isThisWeek(todayIso: string, dateStr?: string): boolean {
@@ -155,7 +155,7 @@ export function AssignmentList({
                       </p>
                     )}
                   </div>
-                  <StatusPill variant={status.variant} label={status.label} />
+                  <StatusWord tone={status.tone} label={status.label} />
                 </div>
               </div>
             )

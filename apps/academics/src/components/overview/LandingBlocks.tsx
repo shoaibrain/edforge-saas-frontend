@@ -43,7 +43,7 @@ function gradeState(r: GradeRollupRow): GradeState {
 
 const TILE: Record<GradeState, string> = {
   done: 'bg-[rgb(var(--state-success-mark)/0.18)] text-[rgb(var(--text-primary))]',
-  partly: 'bg-[rgb(var(--crayon-gold)/0.22)] text-[rgb(var(--text-primary))]',
+  partly: 'bg-[rgb(var(--state-warning-mark)/0.22)] text-[rgb(var(--text-primary))]',
   notYet: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
 }
 const ICON = { done: Check, partly: CircleDot, notYet: CircleDashed }
