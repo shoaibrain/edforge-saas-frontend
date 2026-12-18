@@ -160,7 +160,6 @@
     "hereWord": "here",
     "inWord": "in",
     "notCounted": "not counted yet",
-    "seatLabel": "{{name}}, {{mark}}",
     "lateAt": "{{late}} · {{time}}",
     "marksFor": "Marks for {{name}}",
     "onLeave": "On leave: {{names}}",
@@ -178,7 +177,11 @@
     "readyToSave": "Ready to save",
     "pending": "Saved on this phone · sends when online",
     "confirmMissingTitle": "Save with {{n}} missing?",
-    "confirmMissingBody": "Missing: {{names}}. The school is told once you save."
+    "confirmMissingBody": "Missing: {{names}}. The school is told once you save.",
+    "cancel": "Cancel",
+    "addReasonTitle": "Add a reason (optional)",
+    "addReason": "Add reason",
+    "addReasonFor": "Add reason for {{name}}"
   },
   "calendar": {
     "today": "Today",

@@ -160,7 +160,6 @@
     "hereWord": "उपस्थित",
     "inWord": "भित्र",
     "notCounted": "अझै गनिएको छैन",
-    "seatLabel": "{{name}}, {{mark}}",
     "lateAt": "{{late}} · {{time}}",
     "marksFor": "{{name}} को हाजिरी",
     "onLeave": "बिदामा: {{names}}",
@@ -178,7 +177,11 @@
     "readyToSave": "सेभ गर्न तयार",
     "pending": "यही फोनमा सेभ भयो · इन्टरनेट आएपछि जान्छ",
     "confirmMissingTitle": "{{n}} जना हराएको अवस्थामा सेभ गर्ने?",
-    "confirmMissingBody": "हराएका: {{names}}। सेभ गरेपछि विद्यालयलाई खबर जान्छ।"
+    "confirmMissingBody": "हराएका: {{names}}। सेभ गरेपछि विद्यालयलाई खबर जान्छ।",
+    "cancel": "रद्द",
+    "addReasonTitle": "कारण थप्नुहोस् (ऐच्छिक)",
+    "addReason": "कारण थप्नुहोस्",
+    "addReasonFor": "{{name}} को कारण थप्नुहोस्"
   },
   "calendar": {
     "today": "आज",

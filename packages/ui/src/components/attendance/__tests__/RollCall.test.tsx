@@ -115,6 +115,27 @@ describe('<RollCall> everyday (RC-2, RC-3, RC-5, RC-6)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save attendance' }))
     expect(onSave).toHaveBeenCalledOnce()
   })
+
+  it('offers Cancel beside Save where the consumer can go back', () => {
+    const onCancel = vi.fn()
+    render(<Harness initial={CLASS} onCancel={onCancel} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(onCancel).toHaveBeenCalledOnce()
+  })
+
+  it('once saved, turns the tray into Add a reason rows and drops Came in and Save', () => {
+    const onAddReason = vi.fn()
+    const roll = [entry(1, 'Aarav Sharma'), entry(2, 'Anu Sharma', 'Unexcused Absence'), entry(3, 'Bibek Thapa', 'Tardy', { arrivalTime: '2026-12-16T10:12:00Z' })]
+    render(<Harness initial={roll} saved savedNote="Saved at 10:41 AM." onAddReason={onAddReason} />)
+    expect(screen.getByText('Saved at 10:41 AM.')).toBeInTheDocument()
+    const reasons = screen.getByRole('region', { name: 'Add a reason (optional)' })
+    expect(within(reasons).getByText('Absent')).toBeInTheDocument()
+    expect(within(reasons).getByText('Late · 10:12 AM')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Came in' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Save attendance' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Add reason for Anu Sharma' }))
+    expect(onAddReason).toHaveBeenCalledWith(id(2))
+  })
 })
 
 describe('<RollCall> keys and menu (RC-8)', () => {
