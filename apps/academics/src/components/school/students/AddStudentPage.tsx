@@ -67,6 +67,7 @@ import { ageOn, initials, statusGroup } from '../../../lib/school/students'
 import { UserAvatar } from '../../common/UserAvatar'
 import { gradeName } from '../curriculum/labels'
 import { useStudentsData } from './useStudentsData'
+import { ScreenNoAccess } from '../../common/ScreenNoAccess'
 import { AdmissionWelcome, type AdmittedStudent } from './AdmissionWelcome'
 import { ReEnrollDialog } from './ReEnrollDialog'
 import type { AdmissionFamily, StudentDocumentType } from '../../../types/wave1'
@@ -125,22 +126,10 @@ function Field({ label, hint, error, optional, full, children, htmlFor }: { labe
 }
 
 export function AddStudentPage() {
-  const { t } = useAcademicsI18n()
   const schoolId = useActiveSchoolId() || ''
   const canCreate = usePermission('create', 'students', schoolId)
 
-  if (!canCreate) {
-    return (
-      <div className="min-h-full bg-[rgb(var(--background-primary))] px-6 py-5">
-        <h1 className="sr-only">{t('school.students.add.title')}</h1>
-        <Link to="/students" search={{} as never} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline">
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          {t('school.students.add.back')}
-        </Link>
-        <InlineAlert variant="info" className="mt-4">{t('school.students.add.adminOnly')}</InlineAlert>
-      </div>
-    )
-  }
+  if (!canCreate) return <ScreenNoAccess screen="admit" />
 
   return <AddStudentForm schoolId={schoolId} />
 }

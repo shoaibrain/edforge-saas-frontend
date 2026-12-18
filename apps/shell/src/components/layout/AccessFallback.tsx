@@ -8,7 +8,7 @@
 
 import { useRouterState } from '@tanstack/react-router'
 import { RefreshCw } from 'lucide-react'
-import { Button, ErrorState, NoAccess, PageHero } from '@edforge/ui'
+import { Button, ErrorState, NoAccess } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { useShell } from '../../lib/shell-context'
 import { SCREEN_TITLES, academicsScreen } from './academics-screen'
@@ -40,11 +40,12 @@ export function AccessFallback({ area }: { area: GatedArea }) {
 
   const screen = area === 'academics' ? academicsScreen(pathname) : null
   if (!screen) return <NoAccess title={t(`accessDenied.${area}`)} who={t('accessDenied.who')} />
-  const page = SCREEN_TITLES.has(screen) ? t(`accessDenied.screens.${screen}.page`) : null
+  const title = t(`accessDenied.screens.${screen}.title`)
+  const who = t(`accessDenied.screens.${screen}.who`)
+  if (SCREEN_TITLES.has(screen)) return <NoAccess page={t(`accessDenied.screens.${screen}.page`)} title={title} who={who} />
   return (
     <div className="flex flex-col p-6 max-sm:px-4">
-      {page && <PageHero variant="page" title={page} />}
-      <NoAccess level={page ? 2 : 1} title={t(`accessDenied.screens.${screen}.title`)} who={t(`accessDenied.screens.${screen}.who`)} />
+      <NoAccess title={title} who={who} />
     </div>
   )
 }

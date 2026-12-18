@@ -8,6 +8,7 @@ import { ChevronLeft, Lock } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { appLinkClick } from '@edforge/config/school-context-channel'
 import { cn } from '../../utils'
+import { PageHero } from '../page-kit/PageHero'
 import { StateCircle } from './EmptyState'
 import { stateButton } from './state-button'
 
@@ -24,10 +25,25 @@ export interface NoAccessProps {
   back?: { label?: ReactNode; href?: string; onClick?: () => void }
   /** Heading level of the title: 1 when it is the page's only heading, 2 under a page title. */
   level?: 1 | 2
+  /**
+   * The refused screen's own title ("Admit a student"): draws the whole page,
+   * that title as its heading and the block under it at level 2.
+   */
+  page?: ReactNode
   className?: string
 }
 
-export function NoAccess({ title, who, back, level = 1, className }: NoAccessProps) {
+export function NoAccess({ page, ...props }: NoAccessProps) {
+  if (page == null) return <NoAccessBlock {...props} />
+  return (
+    <div className="flex flex-col p-6 max-sm:px-4">
+      <PageHero variant="page" title={page} />
+      <NoAccessBlock {...props} level={2} />
+    </div>
+  )
+}
+
+function NoAccessBlock({ title, who, back, level = 1, className }: Omit<NoAccessProps, 'page'>) {
   const Title = level === 2 ? 'h2' : 'h1'
   const { t } = useTranslation('common')
   const label = back?.label ?? t('states.noAccess.back', { defaultValue: 'Back to Today' })

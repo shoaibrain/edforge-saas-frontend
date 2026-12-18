@@ -23,7 +23,7 @@ vi.mock('@edforge/finance-services', () => ({
 import { CounterOpen } from '../CounterOpen'
 
 const TODAY = '2026-12-16'
-const account = (id: string, name: string, promise?: StudentAccount['promise']): Partial<StudentAccount> => ({ studentId: id, studentName: name, promise })
+const account = (id: string, name: string, promise?: StudentAccount['promise'], balance = 9000): Partial<StudentAccount> => ({ studentId: id, studentName: name, promise, balance })
 
 afterEach(() => {
   cleanup()
@@ -49,7 +49,7 @@ describe('CounterOpen', () => {
       account('st-5', 'Morgan Reed'),
     ]
     render(<CounterOpen schoolId="s1" today={TODAY} money={(n) => `NPR ${n}`} />)
-    expect(screen.getByText(/counterOpen\.expectedCount \{"count":1\}/)).toBeInTheDocument()
+    expect(screen.getByText(/counterOpen\.expectedCount \{"count":1,"n":"paymentsMonth\.counterOpen\.countWords\.1"\}/)).toBeInTheDocument()
     const list = screen.getByRole('region', { name: 'paymentsMonth.counterOpen.expected' })
     const row = within(list).getByRole('link')
     expect(row).toHaveTextContent('Avery Brooks')
@@ -57,5 +57,18 @@ describe('CounterOpen', () => {
     expect(row).toHaveAttribute('href', '/finance/payments/record?studentId=st-1')
     fireEvent.click(row)
     expect(navigate).toHaveBeenCalledWith({ to: '/payments/record', search: { studentId: 'st-1' } })
+  })
+
+  it("counts the families in words up to nine, as the review writes it, and says when a promise covers all that's owed", () => {
+    accounts.items = [
+      account('st-1', 'Avery Brooks', { id: 'p1', amount: 2000, promisedDate: TODAY, state: 'pending' }),
+      account('st-2', 'Jordan Ellis', { id: 'p2', amount: 7200, promisedDate: TODAY, state: 'pending' }, 7200),
+      account('st-3', 'Casey Morgan', { id: 'p3', amount: 3950, promisedDate: TODAY, state: 'pending' }),
+    ]
+    render(<CounterOpen schoolId="s1" today={TODAY} money={(n) => `NPR ${n}`} />)
+    expect(screen.getByText(/counterOpen\.expectedCount \{"count":3,"n":"paymentsMonth\.counterOpen\.countWords\.3"\}/)).toBeInTheDocument()
+    const rows = within(screen.getByRole('region', { name: 'paymentsMonth.counterOpen.expected' })).getAllByRole('link')
+    expect(rows[0]).toHaveTextContent('paymentsMonth.counterOpen.promised {"amount":"NPR 2000"}')
+    expect(rows[1]).toHaveTextContent('paymentsMonth.counterOpen.promisedFull {"amount":"NPR 7200"}')
   })
 })

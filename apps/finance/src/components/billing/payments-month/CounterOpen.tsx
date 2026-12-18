@@ -30,7 +30,7 @@ function expectedToday(accounts: readonly StudentAccount[], today: string): Stud
 export function CounterOpen({ schoolId, today, money }: CounterOpenProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`paymentsMonth.counterOpen.${key}`, o)
-  const { vals } = useLocalNumbers()
+  const { num } = useLocalNumbers()
   const navigate = useNavigate()
   const families = useSchoolFamilies(schoolId)
   const owing = useStudentAccountsInfinite(schoolId, { hasOutstandingBalance: true, enrollment: 'active' })
@@ -49,7 +49,7 @@ export function CounterOpen({ schoolId, today, money }: CounterOpenProps) {
         <h2 className="m-0 mb-1.5 text-2xl font-semibold leading-7.5 text-[rgb(var(--text-primary))]">{k('title')}</h2>
         <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">
           {k('noneYet')}
-          {expected.length > 0 && ` ${k('expectedCount', vals({ count: expected.length }))}`}
+          {expected.length > 0 && ` ${k('expectedCount', { count: expected.length, n: expected.length <= 9 ? k(`countWords.${expected.length}`) : num(expected.length) })}`}
         </p>
         <div className="mb-4 mt-1 w-full max-w-105">
           <WhoField
@@ -86,7 +86,7 @@ export function CounterOpen({ schoolId, today, money }: CounterOpenProps) {
                     <Avatar decorative name={name || '?'} size="md" src={personPicture('student', a.studentId)} />
                     <span className="min-w-0 flex-1">
                       <span className="block text-base font-medium leading-5.5" data-clarity-mask="true">{name}</span>
-                      <span className="block text-phone-footnote text-[rgb(var(--text-secondary))]">{k('promised', { amount: money(amount) })}</span>
+                      <span className="block text-phone-footnote text-[rgb(var(--text-secondary))]">{k(a.balance > 0 && amount >= a.balance ? 'promisedFull' : 'promised', { amount: money(amount) })}</span>
                     </span>
                     <span className="flex-none text-sm font-semibold tabular-nums text-[rgb(var(--tint))]">{k('take', { amount: money(amount) })}</span>
                   </a>

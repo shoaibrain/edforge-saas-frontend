@@ -18,6 +18,7 @@ import { ArrowLeft, Check, Download, FileSpreadsheet, Landmark, Table2 } from 'l
 import { Button, Checkbox, InlineAlert, Select, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
 import { useTenantContext } from '@edforge/forms'
 import { useResourcePermissions } from '@edforge/abac'
+import { ScreenNoAccess } from '../../common/ScreenNoAccess'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { readApiError } from '@edforge/api-client/errors'
 import { schoolDateParts } from '@edforge/date-utils'
@@ -135,6 +136,11 @@ function StepStrip({ step, t }: { step: Step; t: Translate }) {
 }
 
 export function ImportStudentsPage() {
+  if (!useResourcePermissions('students').create) return <ScreenNoAccess screen="import" />
+  return <ImportStudents />
+}
+
+function ImportStudents() {
   const { t, locale } = useAcademicsI18n()
   const schoolId = useActiveSchoolId() || ''
   const archetype = useTenantContext().archetype ?? null

@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AxiosError, type AxiosResponse } from 'axios'
 import type { ReactNode } from 'react'
+import { initI18n } from '@edforge/i18n'
 import { ImportStudentsPage } from '../ImportStudentsPage'
 
 let archetype = 'GENERIC'
@@ -31,8 +32,9 @@ vi.mock('../../../../lib/api', () => ({
   apiDelete: vi.fn(),
 }))
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype }) }))
-vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true }) }))
-vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { calendarSystem: 'gregorian' } }) }))
+const canCreate = vi.hoisted(() => ({ value: true }))
+vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: canCreate.value }) }))
+vi.mock('@edforge/config/school-context-channel', async (importOriginal) => ({ ...(await importOriginal<object>()), getSchoolContext: () => ({ resolvedSettings: { calendarSystem: 'gregorian' } }) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../lib/school/classrooms', () => ({ downloadCsv: (...a: unknown[]) => download(...a) }))
 vi.mock('../../../../hooks/useSchool', () => ({
@@ -282,5 +284,21 @@ describe('ImportStudentsPage', () => {
     await waitFor(() => expect(screen.getByText('1 student added')).toBeInTheDocument())
     expect(screen.getByText('1 admitted into 2083')).toBeInTheDocument()
     expect(screen.getByText('1 row could not be added')).toBeInTheDocument()
+  })
+
+  it("refuses someone who cannot add students in the review's words, under the page title, and reads nothing (FS-11)", async () => {
+    await initI18n().changeLanguage('en')
+    canCreate.value = false
+    apiGet.mockClear()
+    try {
+      render(<ImportStudentsPage />)
+      expect(screen.getByRole('heading', { level: 1, name: 'Import students' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 2, name: 'Only the office imports students' })).toBeInTheDocument()
+      expect(screen.getByText('Your school admin can import a list, or give you access.')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /template/i })).not.toBeInTheDocument()
+      expect(apiGet).not.toHaveBeenCalled()
+    } finally {
+      canCreate.value = true
+    }
   })
 })

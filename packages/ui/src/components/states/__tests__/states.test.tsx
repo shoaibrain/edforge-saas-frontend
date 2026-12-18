@@ -46,6 +46,17 @@ describe('EmptyState (I-6, W-8)', () => {
     )
     expect(screen.getByRole('region', { name: 'Nothing here yet' })).toHaveTextContent('Student')
   })
+
+  it('names the region by default and writes the leads in the faint rows, hidden from the reader', () => {
+    render(
+      <EmptyListShape columns={['Class', 'Class teacher']} leads={['Nursery', 'Grade 1', 'Grade 2']}>
+        <EmptyState size="inline" title="No classes yet" />
+      </EmptyListShape>,
+    )
+    const region = screen.getByRole('region', { name: 'Nothing here yet' })
+    for (const lead of ['Nursery', 'Grade 1', 'Grade 2']) expect(region).toHaveTextContent(lead)
+    expect(screen.getByText('Nursery').closest('[aria-hidden="true"]')).not.toBeNull()
+  })
 })
 
 describe('EmptyLine (R-19)', () => {
@@ -173,6 +184,13 @@ describe('NoAccess', () => {
     expect(link).toHaveAttribute('href', '/parent-portal')
     fireEvent.click(link)
     expect(onClick).toHaveBeenCalledTimes(1)
+  })
+
+  it("draws the refused screen's page: its title as the page heading, the refusal under it", () => {
+    render(<NoAccess page="Admit a student" title="Only the office admits students" who="Your principal or school admin can admit a student, or give you access." />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Admit a student' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Only the office admits students' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to Today' })).toHaveAttribute('href', '/home')
   })
 
   it('says it in Nepali', async () => {

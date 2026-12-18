@@ -22,10 +22,12 @@ import { useAcadFlag, usePermission, useResourcePermissions } from '@edforge/aba
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { Bell, ChevronRight, Download, FileText, MessageSquare } from 'lucide-react'
 import { useAttendanceReminders } from '../../../hooks/useAttendanceReminders'
+import { ClassesFirstRun } from './ClassesFirstRun'
 import {
   Button,
   Checkbox,
   ChipsShowing,
+  ErrorState,
   FilterChips,
   Flag,
   InlineAlert,
@@ -338,6 +340,21 @@ export function ClassroomsTab() {
     .join(' · ')
   const state = listStateOf({ loading: data.isLoading, error: data.isError, count: shown.length, filtered: rows.length > 0 })
   const stillToMark = todayTotals.notTaken + todayTotals.inProgress
+
+  // The list could not load, or the year has no classes: the state alone, never the figures and filters of a list that isn't there.
+  if (state === 'error') return <ErrorState title={t('school.classrooms.firstRun.error')} onRetry={data.retry} />
+  if (state === 'empty') {
+    return (
+      <div className="flex flex-col gap-4">
+        {year && !year.isCurrent && (
+          <div>
+            <YearChip years={data.years} value={year.yearId} onChange={(id) => setSearch({ year: id, sel: undefined })} />
+          </div>
+        )}
+        <ClassesFirstRun />
+      </div>
+    )
+  }
 
   return (
     <div className="flex flex-col gap-4">

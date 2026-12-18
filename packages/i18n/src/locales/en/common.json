@@ -240,6 +240,7 @@
       "title": "You can't open this page",
       "who": "Your school admin can give you access.",
       "back": "Back to Today"
-    }
+    },
+    "emptyRegion": "Nothing here yet"
   }
 }

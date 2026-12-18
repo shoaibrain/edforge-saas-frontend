@@ -1,8 +1,10 @@
 /**
  * #1099: an Accountant holds neither scheduling:view nor grades:view. Classrooms says the
- * list is not open to the role instead of reading it and showing a connection error.
+ * list is not open to the role instead of reading it and showing a connection error, in the
+ * reviewed Classes screen's words (FS-11, classes/list.html `no-access`).
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { initI18n } from '@edforge/i18n'
 import { render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
@@ -31,15 +33,22 @@ function renderModule() {
 }
 
 describe('Classrooms without access', () => {
+  beforeAll(async () => {
+    await initI18n().changeLanguage('en')
+  })
+
   beforeEach(() => {
     allowed.clear()
     search.value = {}
     apiGet.mockClear()
   })
 
-  it('shows the no-access state and reads nothing without scheduling:view', () => {
+  it("refuses under the Classes title in the review's words, with a way back, and reads nothing without scheduling:view", () => {
     renderModule()
-    expect(document.querySelector('[data-list-state="denied"]')).not.toBeNull()
+    expect(screen.getByRole('heading', { level: 1, name: 'Classes' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Classes are for teaching staff' })).toBeInTheDocument()
+    expect(screen.getByText('You can find any student in Students. Your school admin can give you more access.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to Today' })).toHaveAttribute('href', '/home')
     expect(screen.queryByText(/check your connection/i)).toBeNull()
     expect(screen.queryByText('classrooms-list')).toBeNull()
     expect(apiGet).not.toHaveBeenCalled()

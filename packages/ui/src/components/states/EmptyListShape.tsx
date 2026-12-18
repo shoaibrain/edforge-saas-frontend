@@ -4,13 +4,16 @@
  * the block shows.
  */
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '../../utils'
 
 export interface EmptyListShapeProps {
   /** The list's column heads, already translated; the first is the wide one. */
   columns: string[]
-  /** Accessible name of the region ("Nothing here yet"). */
-  label: string
+  /** Accessible name of the region; "Nothing here yet" by default. */
+  label?: string
+  /** Words in the first column of the three faint rows ("Nursery", "Grade 1", "Grade 2"); faint bars when absent. */
+  leads?: string[]
   /** The EmptyState (size="inline"). */
   children: ReactNode
   className?: string
@@ -18,11 +21,12 @@ export interface EmptyListShapeProps {
 
 const FAINT = ['62%', '48%', '55%']
 
-export function EmptyListShape({ columns, label, children, className }: EmptyListShapeProps) {
+export function EmptyListShape({ columns, label, leads, children, className }: EmptyListShapeProps) {
+  const { t } = useTranslation('common')
   const template = { gridTemplateColumns: `minmax(0,2fr) ${columns.slice(1).map(() => 'minmax(0,1fr)').join(' ')}` }
   return (
     <section
-      aria-label={label}
+      aria-label={label ?? t('states.emptyRegion', { defaultValue: 'Nothing here yet' })}
       data-surface=""
       className={cn(
         'overflow-hidden rounded-[var(--radius-lg)] pb-2 sm:bg-[rgb(var(--background-secondary))] sm:shadow-[var(--shadow-raised)]',
@@ -38,9 +42,13 @@ export function EmptyListShape({ columns, label, children, className }: EmptyLis
         ))}
       </div>
       <div aria-hidden="true" className="hidden sm:block">
-        {FAINT.map((w) => (
+        {FAINT.map((w, i) => (
           <div key={w} className="grid min-h-13 items-center gap-4 border-b-[0.5px] border-[rgb(var(--separator))] px-5" style={template}>
-            <i className="block h-2.5 rounded-[5px] bg-[rgb(var(--background-tertiary))]" style={{ width: w }} />
+            {leads?.[i] ? (
+              <span className="truncate text-phone-subhead leading-5 text-[rgb(var(--text-secondary))]">{leads[i]}</span>
+            ) : (
+              <i className="block h-2.5 rounded-[5px] bg-[rgb(var(--background-tertiary))]" style={{ width: w }} />
+            )}
             {columns.slice(1).map((c) => (
               <i key={c} className="block h-2.5 w-[56%] rounded-[5px] bg-[rgb(var(--background-tertiary))]" />
             ))}
