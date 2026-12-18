@@ -301,7 +301,7 @@ describe('CalendarShell', () => {
     )
     const toolbar = screen.getByRole('toolbar')
     const buttons = within(toolbar).getAllByRole('button').map((b) => b.textContent)
-    expect(buttons.slice(0, 2)).toEqual(['Calendars', 'Today'])
+    expect(buttons.slice(0, 3)).toEqual(['Calendars', '', 'Today'])
     const title = within(toolbar).getByRole('heading', { level: 1, name: 'Mangsir 2083' })
     expect(title.className).not.toMatch(/truncate/)
   })

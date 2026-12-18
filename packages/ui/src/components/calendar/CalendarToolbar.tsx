@@ -6,9 +6,9 @@
  * §10.2); `title`/`subtitle` override them for other views. Search goes in
  * the `search` slot. The page announces changes in its own live region.
  *
- * Two rows (Round 4 C-09): the title and its line at their own width, with
- * search beside them; then Calendars, Today, ‹ › and the view switcher, which
- * wrap rather than squeeze the title. Nothing in the toolbar truncates.
+ * One row (FS-20): the title and its line on the left; search, Calendars, ‹ Today ›
+ * and the view switcher on the right. They wrap under the title rather than
+ * squeeze it. Nothing in the toolbar truncates.
  */
 import type { ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -77,37 +77,34 @@ export function CalendarToolbar({
   )
   const trigger = useCalendarPanelTrigger()
   return (
-    <div role="toolbar" aria-label={typeof heading === 'string' ? heading : undefined} className={cn('flex flex-col gap-3', className)}>
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0">
-          {heading && <h1 className="title-1 m-0 text-[rgb(var(--text-primary))]">{heading}</h1>}
-          {line && <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{line}</p>}
-        </div>
-        {search}
+    <div role="toolbar" aria-label={typeof heading === 'string' ? heading : undefined} className={cn('flex flex-wrap items-start justify-between gap-x-4 gap-y-3', className)}>
+      <div className="min-w-0">
+        {heading && <h1 className="title-1 m-0 text-[rgb(var(--text-primary))]">{heading}</h1>}
+        {line && <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{line}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        {search}
         {trigger}
         {leading}
-        <button
-          type="button"
-          onClick={onToday}
-          className={cn(
-            'h-10 rounded-lg border border-[rgb(var(--border-primary))] px-4 text-base font-medium text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]',
-            focusRingInset,
-          )}
-        >
-          {text.t('today', 'Today')}
-        </button>
         <div className="flex items-center">
           <button type="button" onClick={onPrevious} aria-label={text.t('previous', 'Previous')} className={navButton}>
             <ChevronLeft aria-hidden="true" className="h-5 w-5 rtl:rotate-180" />
+          </button>
+          <button
+            type="button"
+            onClick={onToday}
+            className={cn(
+              'h-10 rounded-full bg-[rgb(var(--background-tertiary))] px-4 text-base font-medium text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary)/0.7)]',
+              focusRingInset,
+            )}
+          >
+            {text.t('today', 'Today')}
           </button>
           <button type="button" onClick={onNext} aria-label={text.t('next', 'Next')} className={navButton}>
             <ChevronRight aria-hidden="true" className="h-5 w-5 rtl:rotate-180" />
           </button>
         </div>
         <SegmentedControl
-          className="ms-auto"
           aria-label={text.t('views.label', 'View')}
           tabs={views.map((v) => ({ id: v, label: text.view(v) }))}
           value={view}
