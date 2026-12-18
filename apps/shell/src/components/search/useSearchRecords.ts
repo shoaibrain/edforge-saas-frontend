@@ -6,6 +6,11 @@
  * blocks the rest, and a refused or broken read hides its group and says so
  * once, leaving the others.
  *
+ * Only staff read records (`worksAt`: an organization admin, or a role at the
+ * school that is not student or parent). A parent's or a student's search never
+ * asks for students, staff or invoices, whatever the permission matrix lets
+ * their role view: those reads are for their own family, through the portal.
+ *
  * Parents (Contact) have no search endpoint yet (there is no guardian search
  * today); their group stays out until `GET /search?q=&scope=` brings them.
  */
@@ -18,6 +23,8 @@ import { formatGradeLabel } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import { apiGet } from '../../lib/api'
 import { useAppStore } from '../../stores/app.store'
+import { useAuthStore } from '../../stores/auth.store'
+import { worksAt } from '../../lib/shell-people'
 import { useSecureNavItems } from '../../hooks/useSecureNavItems'
 import { useSettings } from '../../lib/shell-context'
 import type { NavItem } from '../../config/sidebar-modules'
@@ -100,12 +107,14 @@ export interface SearchRecords {
  * an invoice number reads invoices only.
  */
 export function useSearchRecords(understood: Understood, enabled: boolean): SearchRecords {
-  const { t } = useTranslation('nav')
+  const { t, i18n } = useTranslation('nav')
   const schoolId = useAppStore((s) => s.activeSchoolId)
-  const allowed = new Set(useSecureNavItems(GATES).map((g) => g.id))
-  const { format } = useCurrency(useSettings())
+  const staffHere = worksAt(useAuthStore((s) => s.user), schoolId)
+  const gated = useSecureNavItems(GATES)
+  const allowed = new Set(staffHere ? gated.map((g) => g.id) : [])
+  const { formatWhole } = useCurrency(useSettings(), { platformLanguage: i18n.language })
   const term = understood.term
-  const ready = enabled && !!schoolId && term.length >= MIN_RECORD_QUERY
+  const ready = enabled && staffHere && !!schoolId && term.length >= MIN_RECORD_QUERY
   const wants = (s: RecordSource) => allowed.has(s) && (understood.kind === 'plain' || (understood.kind === 'pay' ? s === 'student' : s === 'invoice'))
   const canPay = allowed.has('pay')
   const opts = { staleTime: 30_000, retry: false } as const
@@ -180,7 +189,7 @@ export function useSearchRecords(understood: Understood, enabled: boolean): Sear
             kind: 'invoice' as const,
             // The family's name is the title; the code comes last on the line (W-4).
             title: i.studentName || t('search.invoice'),
-            detail: [owes ? t('search.due', { amount: format(i.amountDue!) }) : '', late ? t('search.late') : '', i.invoiceNumber].filter(Boolean).join(' · ') || undefined,
+            detail: [owes ? t('search.due', { amount: formatWhole(i.amountDue!) }) : '', late ? t('search.late') : '', i.invoiceNumber].filter(Boolean).join(' · ') || undefined,
             tone: late ? ('warning' as const) : undefined,
             href: `/finance/invoices/${i.id}`,
             icon: FileText,
@@ -198,5 +207,5 @@ export function useSearchRecords(understood: Understood, enabled: boolean): Sear
       retry: () => reads.forEach((q) => q.isError && void q.refetch()),
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [students.data, staff.data, invoices.data, students.isFetching, staff.isFetching, invoices.isFetching, students.isError, staff.isError, invoices.isError, ready, canPay, payKind, sources.join(), t, format])
+  }, [students.data, staff.data, invoices.data, students.isFetching, staff.isFetching, invoices.isFetching, students.isError, staff.isError, invoices.isError, ready, canPay, payKind, sources.join(), t, formatWhole])
 }

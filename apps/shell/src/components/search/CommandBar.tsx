@@ -11,8 +11,9 @@
  *   with one sentence and its next step as the one filled button, Open beside it.
  * - A dialog holding a combobox and a listbox with aria-activedescendant; the
  *   field's name stays fixed while its hint rotates (aria-hidden); a polite
- *   live region says how many results there are; ↑ ↓ move, Enter opens, Tab
- *   reaches the picked row's buttons, Escape closes.
+ *   live region says how many results there are; ↑ ↓ move, Enter opens,
+ *   Escape closes. The picked row's next step and Open are options of their
+ *   own, right after the row (no control inside an option), so ↓ reaches them.
  * - Motion (M-9, M-10, R-15): opens from 0.98 and fades over 220ms, closes in
  *   150ms; results cross-fade from 60% in 150ms and never fly in; the picked
  *   row opens over 220ms. Reduce Motion: everything at once.
@@ -65,6 +66,8 @@ export interface CommandBarProps {
   /** While typing: the groups, at most three rows each. */
   groups: CommandBarGroup[]
   status: CommandBarStatus
+  /** The line under "Nothing called …": what else to try, fitted to what this person can search. */
+  noneHelp?: string
   onRetry?: () => void
   /** A row opened (Enter, a tap, Open). */
   onChoose: (hit: SearchHit) => void
@@ -124,7 +127,7 @@ function Hint({ examples, still, className }: { examples: string[]; still: boole
   }, [still, examples.length])
   const text = t('search.try', { example: examples[still ? 0 : i % examples.length] ?? '' })
   return (
-    <span aria-hidden="true" className={cn('pointer-events-none absolute inset-y-0 left-0 flex items-center overflow-hidden whitespace-nowrap text-[rgb(var(--text-tertiary))]', className)}>
+    <span aria-hidden="true" className={cn('pointer-events-none absolute inset-y-0 left-0 flex items-center overflow-hidden whitespace-nowrap', className)}>
       {still ? (
         text
       ) : (
@@ -144,6 +147,14 @@ interface Row {
   more?: { label: string; href: string }
 }
 
+/** The picked row's next step or Open: an option right after the row. */
+interface Step {
+  id: string
+  label: string
+  filled?: boolean
+  go: () => void
+}
+
 export function CommandBar(props: CommandBarProps) {
   const { open, onClose, device } = props
   const reduce = !!useReducedMotion()
@@ -152,7 +163,20 @@ export function CommandBar(props: CommandBarProps) {
   return (
     <AnimatePresence>
       {open && (
-        <Dialog static open initialFocus={inputRef} onClose={onClose} className="relative z-[70]" data-command-bar="">
+        <Dialog
+          static
+          open
+          initialFocus={inputRef}
+          onClose={onClose}
+          // On a touch screen Headless UI skips initialFocus and focuses the dialog itself, so no keyboard comes up;
+          // search wants the keyboard, so focus goes straight back to the field.
+          onFocus={(e) => {
+            if (e.target === e.currentTarget) inputRef.current?.focus({ preventScroll: true })
+          }}
+          className="relative z-[70]"
+          data-command-bar=""
+          data-search-surface=""
+        >
           {!phone && (
             <motion.div
               aria-hidden="true"
@@ -184,7 +208,7 @@ export function CommandBar(props: CommandBarProps) {
   )
 }
 
-function Body({ device, query, onQuery, scope, examples, jobs = [], needs = [], recent = [], groups, status, onRetry, onChoose, onGo, onClose, initialActive, inputRef, reduce }: CommandBarProps & { inputRef: React.RefObject<HTMLInputElement | null>; reduce: boolean }) {
+function Body({ device, query, onQuery, scope, examples, jobs = [], needs = [], recent = [], groups, status, noneHelp, onRetry, onChoose, onGo, onClose, initialActive, inputRef, reduce }: CommandBarProps & { inputRef: React.RefObject<HTMLInputElement | null>; reduce: boolean }) {
   const { t, i18n } = useTranslation('nav')
   const phone = device === 'phone'
   const touch = device !== 'desktop'
@@ -209,9 +233,24 @@ function Body({ device, query, onQuery, scope, examples, jobs = [], needs = [], 
     return out
   }, [typed, needs, groups, base])
 
-  const [active, setActive] = useState(initialActive ?? -1)
-  useEffect(() => setActive(initialActive ?? -1), [query, initialActive])
-  const activeRow = active >= 0 ? rows[active] : undefined
+  // The row with a next step, or a sentence, opens when picked: its next step and Open follow it as options of their own.
+  const stepsOf = (row: Row): Step[] => {
+    const hit = row.hit
+    if (!typed || !hit || !(hit.say || hit.next)) return []
+    const out: Step[] = []
+    if (hit.next) out.push({ id: `${row.id}-next`, label: hit.next.label, filled: true, go: () => onGo(hit.next!.href, hit) })
+    out.push({ id: `${row.id}-open`, label: t('search.open'), go: () => onChoose(hit) })
+    return out
+  }
+
+  const [activeId, setActiveId] = useState<string | null>(initialActive != null ? (rows[initialActive]?.id ?? null) : null)
+  useEffect(() => setActiveId(initialActive != null ? (rows[initialActive]?.id ?? null) : null), [query, initialActive]) // eslint-disable-line react-hooks/exhaustive-deps
+  const openRow = rows.find((r) => activeId === r.id || activeId === `${r.id}-next` || activeId === `${r.id}-open`)
+  const openSteps = openRow ? stepsOf(openRow) : []
+  // What ↑ ↓ walk through: every row, and the open row's steps right after it.
+  const nav = rows.flatMap((r) => (r === openRow ? [r.id, ...openSteps.map((s) => s.id)] : [r.id]))
+  const activeRow = rows.find((r) => r.id === activeId)
+  const activeStep = openSteps.find((s) => s.id === activeId)
 
   const choose = (row: Row | undefined) => {
     if (!row) return
@@ -224,97 +263,98 @@ function Body({ device, query, onQuery, scope, examples, jobs = [], needs = [], 
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      if (!rows.length) return
+      if (!nav.length) return
       e.preventDefault()
       const step = e.key === 'ArrowDown' ? 1 : -1
-      setActive((a) => (a < 0 ? (step > 0 ? 0 : rows.length - 1) : (a + step + rows.length) % rows.length))
+      const at = activeId ? nav.indexOf(activeId) : -1
+      setActiveId(nav[at < 0 ? (step > 0 ? 0 : nav.length - 1) : (at + step + nav.length) % nav.length])
     } else if (e.key === 'Enter') {
       if (e.nativeEvent.isComposing) return
       e.preventDefault()
-      choose(activeRow ?? rows[0])
+      if (activeStep) activeStep.go()
+      else choose(activeRow ?? rows[0])
     } else if (e.key === 'Backspace' && !query && scope) {
       e.preventDefault()
       scope.onClear()
     } else if (e.key === 'Home' || e.key === 'End') {
-      setActive(-1)
+      setActiveId(null)
     }
   }
 
   useEffect(() => {
-    if (!activeRow) return
-    document.getElementById(activeRow.id)?.scrollIntoView?.({ block: 'nearest' })
-  }, [activeRow])
+    if (!activeId) return
+    document.getElementById(activeId)?.scrollIntoView?.({ block: 'nearest' })
+  }, [activeId])
 
   const count = rows.filter((r) => r.hit).length
   const n = (v: number) => new Intl.NumberFormat(i18n.language === 'ne' ? 'ne-NP' : 'en-US').format(v)
   const live = !typed ? '' : status?.kind === 'searching' ? '' : status?.kind === 'none' ? t('search.none', { query: status.query }) : t('search.count', { count, n: n(count) })
 
-  const option = (row: Row, children: ReactNode, opts: { picked?: boolean; className?: string } = {}) => (
-    <div
-      key={row.id}
-      id={row.id}
-      role="option"
-      aria-selected={active >= 0 && rows[active]?.id === row.id}
-      aria-labelledby={`${row.id}-t`}
-      aria-describedby={row.hit?.detail || row.hit?.say ? `${row.id}-d` : undefined}
-      onClick={(e) => {
-        if ((e.target as HTMLElement).closest('button')) return
-        const i = rows.findIndex((r) => r.id === row.id)
-        if (row.hit?.next && typed && i !== active) setActive(i)
-        else choose(row)
-      }}
-      onPointerDown={(e) => e.preventDefault()}
-      className={cn(
-        'mx-1.5 block cursor-pointer rounded-[14px] px-3 py-2 text-[rgb(var(--text-primary))]',
-        opts.picked ? 'bg-[rgb(var(--tint-soft))]' : 'hover:bg-[rgb(var(--text-primary)/0.04)]',
-        opts.className,
-      )}
-    >
-      {children}
-    </div>
-  )
-
+  // An option's name is its own visible text (title, detail, sentence), so what is read matches what is shown (WCAG 2.5.3).
   const hitRow = (row: Row, hit: SearchHit) => {
-    const picked = activeRow?.id === row.id
-    const open = picked && typed && (hit.say || hit.next)
-    return option(
-      row,
-      <>
-        <div className={cn('flex items-center gap-3', touch ? 'min-h-11' : 'min-h-9')}>
-          <Lead hit={hit} touch={touch} on={picked} />
-          <div className="min-w-0 flex-1">
-            <div id={`${row.id}-t`} className={cn('text-phone-subhead leading-5 font-medium', picked && 'text-[rgb(var(--tint-ink))]')} data-clarity-mask={hit.person ? 'true' : undefined}>
-              <Marked text={hit.title} query={typed ? query : ''} />
-            </div>
-            {hit.detail && (
-              <div id={open ? undefined : `${row.id}-d`} className={cn('truncate text-phone-footnote leading-4.5', hit.tone === 'warning' ? 'text-[rgb(var(--state-warning-fg))]' : 'text-[rgb(var(--text-secondary))]')}>
-                {hit.detail}
+    const picked = openRow?.id === row.id
+    const steps = picked ? openSteps : []
+    const open = steps.length > 0
+    return (
+      <div key={row.id} role="none" className={cn('mx-1.5 rounded-[14px] text-[rgb(var(--text-primary))]', picked ? 'bg-[rgb(var(--tint-soft))]' : 'hover:bg-[rgb(var(--text-primary)/0.04)]')}>
+        <div
+          id={row.id}
+          role="option"
+          aria-selected={activeId === row.id}
+          onClick={() => {
+            if (hit.next && typed && !picked) setActiveId(row.id)
+            else choose(row)
+          }}
+          onPointerDown={(e) => e.preventDefault()}
+          className={cn('block cursor-pointer px-3', open ? 'pt-2' : 'py-2')}
+        >
+          <div className={cn('flex items-center gap-3', touch ? 'min-h-11' : 'min-h-9')}>
+            <Lead hit={hit} touch={touch} on={picked} />
+            <div className="min-w-0 flex-1">
+              <div className={cn('text-phone-subhead leading-5 font-medium', picked && 'text-[rgb(var(--tint-ink))]')} data-clarity-mask={hit.person ? 'true' : undefined}>
+                <Marked text={hit.title} query={typed ? query : ''} />
               </div>
-            )}
+              {hit.detail && (
+                <div className={cn('truncate text-phone-footnote leading-4.5', hit.tone === 'warning' ? 'text-[rgb(var(--state-warning-fg))]' : 'text-[rgb(var(--text-secondary))]')}>{hit.detail}</div>
+              )}
+            </div>
+            {!open && <ChevronRight aria-hidden="true" className="h-4 w-4 flex-none text-[rgb(var(--text-tertiary))]" />}
           </div>
-          {!open && <ChevronRight aria-hidden="true" className="h-4 w-4 flex-none text-[rgb(var(--text-tertiary))]" />}
+          {open && hit.say && (
+            <motion.p initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.22, ease: EASE_OUT } }} className={cn('mb-0 mt-1.5 text-sm leading-5 text-[rgb(var(--text-primary))]', touch ? 'ml-12' : 'ml-10')}>
+              {hit.say}
+            </motion.p>
+          )}
         </div>
         {open && (
-          <motion.div initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.22, ease: EASE_OUT } }}>
-            {hit.say && (
-              <p id={`${row.id}-d`} className={cn('mb-2.5 mt-1.5 text-sm leading-5 text-[rgb(var(--text-primary))]', touch ? 'ml-12' : 'ml-10')}>
-                {hit.say}
-              </p>
-            )}
-            <div className={cn('mb-1 flex gap-2', touch ? 'ml-12' : 'ml-10', !hit.say && 'mt-2')}>
-              {hit.next && (
-                <button type="button" onClick={() => onGo(hit.next!.href, hit)} className={cn('rounded-full bg-[rgb(var(--tint))] font-semibold text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))]', touch ? 'h-11 px-4.5 text-phone-subhead' : 'h-8.5 px-3.5 text-sm', FOCUS)}>
-                  {hit.next.label}
-                </button>
-              )}
-              <button type="button" onClick={() => onChoose(hit)} className={cn('rounded-full bg-[rgb(var(--background-secondary))] font-semibold text-[rgb(var(--text-primary))]', touch ? 'h-11 px-4.5 text-phone-subhead' : 'h-8.5 px-3.5 text-sm', FOCUS)}>
-                {t('search.open')}
-              </button>
-            </div>
+          <motion.div
+            role="none"
+            initial={reduce ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0, transition: { duration: 0.22, ease: EASE_OUT } }}
+            className={cn('flex gap-2 px-3 pb-3', touch ? 'pl-15' : 'pl-13', hit.say ? 'pt-2.5' : 'pt-2')}
+          >
+            {steps.map((s) => (
+              <div
+                key={s.id}
+                id={s.id}
+                role="option"
+                aria-selected={activeId === s.id}
+                aria-describedby={row.id}
+                onClick={s.go}
+                onPointerDown={(e) => e.preventDefault()}
+                className={cn(
+                  'inline-flex cursor-pointer items-center rounded-full font-semibold',
+                  s.filled ? 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))]' : 'bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))]',
+                  touch ? 'h-11 px-4.5 text-phone-subhead' : 'h-8.5 px-3.5 text-sm',
+                  activeId === s.id && 'outline-2 outline-offset-2 outline-[rgb(var(--border-focus))]',
+                )}
+              >
+                {s.label}
+              </div>
+            ))}
           </motion.div>
         )}
-      </>,
-      { picked },
+      </div>
     )
   }
 
@@ -344,7 +384,7 @@ function Body({ device, query, onQuery, scope, examples, jobs = [], needs = [], 
             aria-expanded="true"
             aria-controls={listId}
             aria-autocomplete="list"
-            aria-activedescendant={activeRow?.id}
+            aria-activedescendant={activeId ?? undefined}
             aria-label={t('search.label')}
             autoComplete="off"
             autoCorrect="off"
@@ -357,7 +397,8 @@ function Body({ device, query, onQuery, scope, examples, jobs = [], needs = [], 
             onKeyDown={onKeyDown}
             className={cn('h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-[rgb(var(--text-primary))] outline-none focus:ring-0', phone ? 'text-phone-body' : 'text-lg leading-6')}
           />
-          {!query && <Hint examples={examples} still={reduce} className={phone ? 'text-phone-body' : 'text-lg leading-6'} />}
+          {/* On the phone the hint sits on the field's background-tertiary fill, where only text-secondary reads at 4.5:1. */}
+          {!query && <Hint examples={examples} still={reduce} className={phone ? 'text-phone-body text-[rgb(var(--text-secondary))]' : 'text-lg leading-6 text-[rgb(var(--text-tertiary))]'} />}
         </div>
       </div>
       {phone && (
@@ -439,7 +480,7 @@ function Body({ device, query, onQuery, scope, examples, jobs = [], needs = [], 
                     {g.more &&
                       (() => {
                         const row = rows[i++]
-                        const picked = activeRow?.id === row.id
+                        const picked = activeId === row.id
                         return (
                           <div
                             key={row.id}
@@ -469,7 +510,7 @@ function Body({ device, query, onQuery, scope, examples, jobs = [], needs = [], 
         {status?.kind === 'none' && (
           <div className="px-4.5 pb-3.5 pt-5.5 text-phone-subhead leading-5.5 text-[rgb(var(--text-primary))]">
             {t('search.none', { query: status.query })}
-            <span className="mt-0.5 block text-sm text-[rgb(var(--text-secondary))]">{t('search.noneHelp')}</span>
+            <span className="mt-0.5 block text-sm text-[rgb(var(--text-secondary))]">{noneHelp ?? t('search.noneHelp')}</span>
           </div>
         )}
         {status?.kind === 'failed' && (

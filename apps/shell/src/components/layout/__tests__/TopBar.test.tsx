@@ -272,7 +272,7 @@ describe('the wide bar (Round 4 C-01, C-10, FS-7)', () => {
     const handler = vi.fn()
     const unregister = registerSearch(handler)
     render(<TopBar kind="wide" chrome={null} />)
-    const field = screen.getByRole('button', { name: 'Search for a student, teacher, invoice or page' })
+    const field = screen.getByRole('button', { name: 'Search for a name' })
     fireEvent.click(field)
     expect(handler).toHaveBeenCalledTimes(1)
     unregister()

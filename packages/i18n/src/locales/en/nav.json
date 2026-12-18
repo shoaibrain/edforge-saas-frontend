@@ -307,7 +307,7 @@
     "show": "Show sidebar"
   },
   "search": {
-    "label": "Search for a student, teacher, invoice or page",
+    "label": "Search for a name",
     "hint": "Search for a name",
     "title": "Search",
     "try": "Try {{example}}",
@@ -330,6 +330,7 @@
     "results": "Results",
     "none": "Nothing called “{{query}}”.",
     "noneHelp": "Check the spelling, or try a student number or an invoice number.",
+    "noneHelpPortal": "Check the spelling, or try the name of a page or a setting.",
     "searching": "Searching {{sources}}…",
     "failed": "Couldn’t search people just now.",
     "failedHelp": "Things to do and pages still work.",

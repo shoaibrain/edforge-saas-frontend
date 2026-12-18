@@ -101,6 +101,8 @@ function primeKeyboard(): void {
   releaseKeyboardPrimer()
   primer = document.createElement('input')
   primer.setAttribute('aria-hidden', 'true')
+  // Part of the search surface, so the iPad dock stays up while it holds focus (useTextEntryFocused).
+  primer.setAttribute('data-search-surface', '')
   primer.tabIndex = -1
   primer.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;pointer-events:none'
   document.body.appendChild(primer)

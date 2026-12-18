@@ -8,7 +8,8 @@
  *
  * Results follow the permission matrix: pages, settings and things to do pass
  * the sidebar's own ABAC rule; records are read only from lists the person may
- * open; a student or a parent searches only their portal's pages.
+ * open, and only by staff; a student or a parent searches only their portal's
+ * pages and settings, and never reads another person's record.
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
@@ -37,6 +38,7 @@ import {
   type SearchHit,
 } from '../../lib/global-search'
 import { phonePersona } from '../../lib/phone-persona'
+import { worksAt } from '../../lib/shell-people'
 import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore } from '../../stores/app.store'
 import { CommandBar, useSlowFlag, type CommandBarDevice, type CommandBarGroup, type CommandBarStatus } from './CommandBar'
@@ -128,7 +130,7 @@ export function GlobalSearch() {
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const persona = user ? phonePersona(user, schoolId) : null
-  const staff = persona !== null
+  const staff = persona !== null && worksAt(user, schoolId)
   const pages = useSecureNavItems(staff ? STAFF_ITEMS : PORTAL_ITEMS)
   const actions = useSecureNavItems(staff ? (SEARCH_ACTIONS as NavItem[]) : NO_ITEMS)
   useSearchChannel()
@@ -140,7 +142,7 @@ export function GlobalSearch() {
   const [centerX, setCenterX] = useState<number | undefined>()
   useEffect(() => {
     if (open) {
-      setRecent(readRecent(schoolId))
+      setRecent(staff ? readRecent(schoolId) : [])
       const main = document.getElementById('main-content')?.getBoundingClientRect()
       setCenterX(main && main.width > 0 ? main.left + main.width / 2 : undefined)
       window.requestAnimationFrame(releaseKeyboardPrimer)
@@ -148,7 +150,7 @@ export function GlobalSearch() {
       setQuery('')
       setEverywhere(false)
     }
-  }, [open, schoolId])
+  }, [open, schoolId, staff])
 
   // The place search starts from: what the page published, else the list this route shows.
   const listSource: RecordSource | null = published?.kind === 'list' ? published.source : listSourceFor(pathname)
@@ -158,7 +160,7 @@ export function GlobalSearch() {
 
   const settled = useSettled(query)
   const understood = useMemo(() => understand(settled), [settled])
-  const records = useSearchRecords(understood, open && online)
+  const records = useSearchRecords(understood, open && online && staff)
 
   const pageHits = useMemo<SearchHit[]>(
     () =>
@@ -188,7 +190,7 @@ export function GlobalSearch() {
     () => (recordScope?.jobs ?? []).map((j) => ({ key: `job:${j.id}`, kind: 'action', title: j.label, detail: j.detail, href: j.href, icon: j.icon })),
     [recordScope],
   )
-  const needsAll = useSearchNeeds(persona, open && !recordScope)
+  const needsAll = useSearchNeeds(staff ? persona : null, open && staff && !recordScope)
   const needs = recordScope ? scopedJobs : needsAll
 
   const q = query.trim()
@@ -197,7 +199,7 @@ export function GlobalSearch() {
     if (!q) return []
     const out: CommandBarGroup[] = []
     const term = understood.kind === 'plain' ? q : understood.term
-    for (const g of fresh ? records.groups : []) {
+    for (const g of fresh && staff ? records.groups : []) {
       const what = t(`search.source.${g.source}`)
       const href = listHref(g.source, term)
       const heading =
@@ -224,7 +226,7 @@ export function GlobalSearch() {
       push('setting', rankHits(q, pageHits.filter((h) => h.kind === 'setting'), GROUP_MAX))
     }
     return out
-  }, [q, fresh, records.groups, understood, scopeSource, recent, actionHits, pageHits, t, i18n.language])
+  }, [q, fresh, staff, records.groups, understood, scopeSource, recent, actionHits, pageHits, t, i18n.language])
 
   const busy = q.length >= MIN_RECORD_QUERY && online && records.sources.length > 0 && (!fresh || records.loading)
   const slow = useSlowFlag(busy)
@@ -239,7 +241,7 @@ export function GlobalSearch() {
 
   const status: CommandBarStatus = !q
     ? null
-    : !online && q.length >= MIN_RECORD_QUERY
+    : !online && staff && q.length >= MIN_RECORD_QUERY
       ? { kind: 'offline' }
       : records.failed && !busy
         ? { kind: 'failed' }
@@ -273,6 +275,7 @@ export function GlobalSearch() {
       recent={recent}
       groups={groups}
       status={status}
+      noneHelp={staff ? t('search.noneHelp') : t('search.noneHelpPortal')}
       onRetry={records.retry}
       onChoose={(hit) => go(hit.href, hit)}
       onGo={(href, hit) => go(href, hit && hit.kind !== 'action' && hit.kind !== 'page' ? hit : undefined)}
