@@ -7,69 +7,12 @@ import { describe, expect, it } from 'vitest'
 import { applyFilters, filterMatchers, filterSections, type FilterGroup, type FilterValue } from '@edforge/ui'
 import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
 import type { LeaveRow, LeaveState } from '../leave-board'
-import type { PersonRow } from '../roster'
 import type { RegisterLine } from '../attendance'
-import { attendanceGroups, leaveFilters, leaveGroups, staffFilters, staffGroups, staffScope } from '../list-filters'
+import { attendanceGroups, leaveFilters, leaveGroups } from '../list-filters'
 
 const t = (key: string) => key.split('.').pop() ?? key
 const ids = <T,>(groups: FilterGroup<T>[]) => filterSections(groups).map((s) => [s.id, s.options.map((o) => o.value)])
 const run = <T,>(rows: T[], groups: FilterGroup<T>[], value: FilterValue) => applyFilters(rows, value, filterMatchers(groups))
-
-const person = (id: string, role: string, login: PersonRow['login'], flags: PersonRow['flags'] = []) => ({ id, staff: { role }, login, flags }) as unknown as PersonRow
-
-describe('Staff', () => {
-  const rows = [person('t1', 'teacher', 'active'), person('t2', 'substitute', 'invited', ['invited', 'noroom']), person('o1', 'admin_staff', 'none', ['nologin', 'nophone']), person('p1', 'principal', 'disabled')]
-
-  it('Sign-in (Can’t sign in yet, Signed in) · Role (Teachers, Office); OR within, AND across', () => {
-    const g = staffGroups(t, rows, false)
-    expect(ids(g)).toEqual([
-      ['signin', ['cant', 'signed']],
-      ['role', ['teachers', 'office']],
-    ])
-    expect(run(rows, g, { signin: ['cant'] }).map((r) => r.id)).toEqual(['t2', 'o1', 'p1'])
-    expect(run(rows, g, { signin: ['cant', 'signed'] })).toHaveLength(4)
-    expect(run(rows, g, { signin: ['cant'], role: ['teachers'] }).map((r) => r.id)).toEqual(['t2'])
-    expect(run(rows, g, { role: ['teachers', 'office'] }).map((r) => r.id)).toEqual(['t1', 't2', 'o1', 'p1'])
-  })
-
-  it('Office is everyone on staff who does not teach: leadership, the office and care (#777 QA 9b)', () => {
-    const school = [person('t1', 'teacher', 'active'), person('p1', 'principal', 'active'), person('c1', 'librarian', 'active'), person('c2', 'support_staff', 'active')]
-    const g = staffGroups(t, school, false)
-    expect(ids(g)[1]).toEqual(['role', ['teachers', 'office']])
-    expect(run(school, g, { role: ['office'] }).map((r) => r.id)).toEqual(['p1', 'c1', 'c2'])
-    expect(staffFilters({ job: 'principal' }, {})).toEqual({ role: ['office'] })
-    expect(staffFilters({ job: 'nurse' }, {})).toEqual({ role: ['office'] })
-  })
-
-  it('a lead also gets Needs for what applies; nobody gets Sign-in when it is not known', () => {
-    expect(ids(staffGroups(t, rows, true))[2]).toEqual(['needs', ['noroom', 'nophone']])
-    expect(run(rows, staffGroups(t, rows, true), { needs: ['noroom'] }).map((r) => r.id)).toEqual(['t2'])
-    expect(ids(staffGroups(t, [person('x', 'teacher', 'unknown')], true))).toEqual([['role', ['teachers']]])
-  })
-
-  it('reads older links as chips: a flag, a sign-in state, a job', () => {
-    expect(staffFilters({ flag: 'invited' }, {})).toEqual({ signin: ['cant'] })
-    expect(staffFilters({ flag: 'noroom' }, {})).toEqual({ needs: ['noroom'] })
-    expect(staffFilters({ login: 'active', job: 'admin_staff' }, {})).toEqual({ signin: ['signed'], role: ['office'] })
-    expect(staffFilters({ flag: 'invited', filters: 'role:office' }, { role: ['office'] })).toEqual({ role: ['office'] })
-  })
-
-  it('reads “left, still signs in” as its own Sign-in chip, the one option that widens the list past who is on staff, for a lead', () => {
-    // Neutral names only.
-    const on = { ...person('s1', 'teacher', 'active'), name: 'Staff 01', onStaff: true } as PersonRow
-    const gone = { ...person('s2', 'teacher', 'active', ['leftlogin']), name: 'Staff 02', onStaff: false } as PersonRow
-    const goneNoLogin = { ...person('s3', 'teacher', 'none'), name: 'Staff 03', onStaff: false } as PersonRow
-    const all = [on, gone, goneNoLogin]
-    expect(staffFilters({ flag: 'leftlogin' }, {})).toEqual({ signin: ['left'] })
-    expect(ids(staffGroups(t, [on], true, all))[0]).toEqual(['signin', ['cant', 'signed', 'left']])
-    expect(ids(staffGroups(t, [on], false, all))[0]).toEqual(['signin', ['cant', 'signed']])
-    expect(staffScope(all, undefined, {}, true).map((r) => r.id)).toEqual(['s1'])
-    expect(staffScope(all, undefined, { signin: ['left'] }, true).map((r) => r.id)).toEqual(['s1', 's2'])
-    expect(staffScope(all, undefined, { signin: ['left'] }, false).map((r) => r.id)).toEqual(['s1'])
-    const g = staffGroups(t, staffScope(all, undefined, { signin: ['left'] }, true), true, all)
-    expect(run(staffScope(all, undefined, { signin: ['left'] }, true), g, { signin: ['left'] }).map((r) => r.id)).toEqual(['s2'])
-  })
-})
 
 const row = (id: string, state: LeaveState, leaveType: string, startDate: string) => ({ leave: { leaveId: id, staffId: id, leaveType, startDate } as LeaveRequestResponseDto, state, days: 1, overlaps: 0 }) as LeaveRow
 

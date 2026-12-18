@@ -7,7 +7,7 @@
  * - `filtered`: names the cause (the search and the pressed filter) and offers
  *   Clear search and Show all; the phone says "with these filters" and offers
  *   Clear filters.
- * - `error`: says the list did not load, with Try again.
+ * - `error`: the kit's centred error card (ErrorState) with Try again.
  * - `denied`: says the list is not open to this role and who can grant it.
  *
  * Pick the state with `listStateOf` (states-model.ts).
@@ -16,6 +16,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn, focusRing } from '../../utils'
 import { Skeleton } from '../Skeleton'
+import { ErrorState } from '../states/ErrorState'
 import type { ListLayout, ListSpec } from './list-spec'
 import type { ListStateKind } from './states-model'
 
@@ -100,17 +101,13 @@ export function ListState({
 
   if (state === 'error') {
     return (
-      <div role="alert" data-list-state="error" className={cn(PANEL, className)}>
-        <p className={TITLE}>{t('listState.errorTitle', { defaultValue: 'This list did not load' })}</p>
-        <p className={BODY}>{t('listState.errorBody', { defaultValue: 'Check your connection and try again.' })}</p>
-        {onRetry && (
-          <Actions>
-            <button type="button" onClick={onRetry} className={cn(BUTTON, TINT)}>
-              {t('hig.tryAgain', { defaultValue: 'Try again' })}
-            </button>
-          </Actions>
-        )}
-      </div>
+      <ErrorState
+        data-list-state="error"
+        className={className}
+        title={t('listState.errorTitle', { defaultValue: 'This list did not load' })}
+        description={t('listState.errorBody', { defaultValue: 'Check your connection and try again.' })}
+        onRetry={onRetry}
+      />
     )
   }
 
