@@ -14,7 +14,7 @@ import { feeApplies, resolveCustomLineItems } from '../generate-invoice/compute'
 import { buildBatchDto, serverGradeCheck, type GradeCheck } from '../generate-invoice/generate-dto'
 import type { CustomLine, InvoiceSettings } from '../generate-invoice/types'
 import { useDebouncedValue } from '../generate-invoice/use-debounced'
-import { PartialRunError, waitForJob } from './bill-run'
+import { BillNotice, PartialRunError, waitForJob } from './bill-run'
 import type { BillChoices, BillSide, MakeOptions, SideRow } from './bill-side'
 
 /** The server answers a run of up to 25 students at once; more go to a background job. */
@@ -116,9 +116,9 @@ export function useBillMany(args: {
         job = await waitForJob(() => getInvoiceGenerateJob(result.jobId), undefined, 2000, 60)
       } catch {
         // The run was accepted and goes on on the server; only its progress could not be read.
-        throw new Error(t('bill.done.backgroundUnknown', { label }))
+        throw new BillNotice(t('bill.done.backgroundUnknown', { label }))
       }
-      if (job.status !== 'succeeded') throw new Error(job.error ?? t('bill.done.backgroundUnknown', { label }))
+      if (job.status !== 'succeeded') throw new BillNotice(t('bill.done.jobFailed'))
       return { created: job.succeeded, skipped: job.skipped, failed: job.failed, invoiceIds: job.invoiceIds ?? [] }
     } catch (err) {
       if (!keepsIdempotencyKey(err)) keys.current.delete(signature)
@@ -133,7 +133,7 @@ export function useBillMany(args: {
    * keeps what the groups before it made.
    */
   const make = async (label: string, { onMade }: MakeOptions) => {
-    if (who.studentIds.length === 0) throw new Error(t('bill.done.noStudents'))
+    if (who.studentIds.length === 0) throw new BillNotice(t('bill.done.noStudents'))
     const made = { created: 0, skipped: 0, failed: 0, invoiceIds: [] as string[] }
     for (const group of chunkIds(who.studentIds, SYNC_GROUP)) {
       try {

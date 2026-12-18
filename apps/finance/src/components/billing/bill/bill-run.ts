@@ -23,6 +23,9 @@ export interface RunOutcome {
   issueError?: string
 }
 
+/** A stop already put in words for the person (the app's own copy, never the server's text). */
+export class BillNotice extends Error {}
+
 /** A label that stopped part-way: what its earlier groups made is kept and reported. */
 export class PartialRunError extends Error {
   constructor(
@@ -38,6 +41,8 @@ export interface RunDeps {
   make: (label: string) => Promise<Omit<LabelResult, 'label'>>
   issue: (invoiceIds: string[]) => Promise<{ issued: number; failedIds: string[] }>
   describe: (err: unknown) => string
+  /** Why issuing stopped, in words; `describe` when absent. */
+  describeIssue?: (err: unknown) => string
 }
 
 export async function runBills(labels: readonly string[], issue: boolean, deps: RunDeps, onLabel?: (label: string, index: number) => void): Promise<RunOutcome> {
@@ -60,7 +65,7 @@ export async function runBills(labels: readonly string[], issue: boolean, deps: 
       out.issued = result.issued
       out.issueFailed = result.failedIds
     } catch (err) {
-      out.issueError = deps.describe(err)
+      out.issueError = (deps.describeIssue ?? deps.describe)(err)
     }
   }
   return out

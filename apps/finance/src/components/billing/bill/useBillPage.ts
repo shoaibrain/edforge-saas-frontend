@@ -35,7 +35,7 @@ import { collapseFees } from '../generate-invoice/catalog'
 import { isBillableFee } from '../generate-invoice/compute'
 import { usableAcademicYears } from '../generate-invoice/labels'
 import { type CustomLine } from '../generate-invoice/types'
-import { runBills, type RunOutcome } from './bill-run'
+import { BillNotice, runBills, type RunOutcome } from './bill-run'
 import { useBillMany } from './useBillMany'
 import { useBillOne } from './useBillOne'
 import { useBillWho } from './useBillWho'
@@ -118,13 +118,22 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
   // person may override with a reason, which retries the labels not made yet.
   const [conflict, setConflict] = useState<{ error: AgreementActiveError; issue: boolean; labels: string[]; made: RunOutcome['labels'] } | null>(null)
   const describe = (err: unknown) => {
+    if (err instanceof BillNotice) return err.message
     if (extractApiErrorCode(err) === 'AGREEMENT_ALREADY_PRICED') return t('agreement.alreadyPricedError')
     const known = financeErrorMessage(err, t)
     if (known) return known
     const status = (err as { response?: { status?: number } })?.response?.status
     if (status === 403) return t('bill.done.refused')
     if (status === undefined && !(err instanceof Error && !(err as { isAxiosError?: boolean }).isAxiosError)) return t('bill.done.network')
-    return (err as Error)?.message || t('bill.done.failed')
+    // Never the server's own text: an unknown refusal reads as a plain failure.
+    return t('bill.done.failed')
+  }
+  // Issuing: a known refusal by its code, else that no answer came (how many were issued is not known).
+  const describeIssue = (err: unknown) => {
+    const known = financeErrorMessage(err, t)
+    if (known) return known
+    const status = (err as { response?: { status?: number } })?.response?.status
+    return status === 403 ? t('bill.done.issueRefused') : t('bill.done.issueNoAnswer')
   }
   const run = async (asIssue: boolean, override?: { reason: string }, only?: string[], before: RunOutcome['labels'] = []) => {
     setRunning({ issue: asIssue, phase: 'drafting', done: 0 })
@@ -146,6 +155,7 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
           return issue.mutateAsync({ invoiceIds: ids, onProgress: (done) => setRunning((r) => (r ? { ...r, done } : r)) })
         },
         describe,
+        describeIssue,
       })
     } catch (err) {
       // runBills keeps each label's failure; anything else still ends the run with what is known.

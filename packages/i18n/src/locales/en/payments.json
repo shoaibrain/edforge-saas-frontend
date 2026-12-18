@@ -2376,13 +2376,13 @@
       "line": "{{created}} made · {{skipped}} already billed",
       "failed_one": "{{count}} failed",
       "failed_other": "{{count}} failed",
-      "stopped": "Stopped at {{label}}: {{message}}. The labels above were made; try again to make the rest.",
+      "stopped": "Stopped at {{label}}. {{message}} The labels above were made; try again to make the rest.",
       "notIssued_one": "{{count}} draft was not issued. Issue it from Invoices.",
       "notIssued_other": "{{count}} drafts were not issued. Issue them from Invoices.",
       "noneIssued": "No invoices were issued",
       "noneDrafted": "No drafts were made",
       "issueUnknownTitle": "Issuing did not finish",
-      "issueStopped": "Issuing stopped before the server answered: {{message}} The drafts were made; open Invoices to see which were issued before issuing again.",
+      "issueStopped": "Issuing stopped. {{message}} The drafts were made; open Invoices to see which were issued before issuing again.",
       "another": "Bill more",
       "open": "See the invoices",
       "failed": "The bill could not be made.",
@@ -2391,7 +2391,9 @@
       "refused": "The server refused this request. Nothing was made for this label.",
       "network": "The connection dropped before the server answered. Check Invoices before trying again.",
       "backgroundUnknown": "{{label}} is being made in the background, but its progress could not be read. Check Invoices for the drafts before billing again.",
-      "noStudents": "The students of these grades could not be loaded. Try again in a moment."
+      "noStudents": "The students of these grades could not be loaded. Try again in a moment.",
+      "issueRefused": "The server refused to issue them.",
+      "issueNoAnswer": "The server did not answer."
     },
     "message": {
       "inbox": "In {{name}}'s EdForge inbox",

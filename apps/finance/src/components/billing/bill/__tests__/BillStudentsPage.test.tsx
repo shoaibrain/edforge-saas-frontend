@@ -414,6 +414,9 @@ describe('Bill students: what the run says while it runs and when it ends', () =
     const done = await ending()
     expect(within(done).getByRole('heading')).toHaveTextContent('Issuing did not finish')
     expect(within(done).getByRole('alert')).toHaveTextContent('open Invoices to see which were issued')
+    // Never the raw error text; whole sentences, each with its full stop.
+    expect(within(done).getByRole('alert')).toHaveTextContent('Issuing stopped. The server did not answer. The drafts were made;')
+    expect(within(done).getByRole('alert')).not.toHaveTextContent('read-back failed')
     expect(screen.queryByRole('dialog', { name: /Issuing/ })).toBeNull()
   })
 })
