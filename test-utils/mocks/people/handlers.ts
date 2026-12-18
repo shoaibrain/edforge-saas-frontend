@@ -40,7 +40,7 @@ export function createPeopleHandlers(s: PeopleSchool = peopleSchool): HttpHandle
 
   const identity: HttpHandler[] = [
     // ---- sign-ins ----
-    http.get(`${API}/users/summary`, () => json({ items: s.users.filter((u) => u.lastLoginAt).map((u) => ({ userId: u.userId, lastSeenAt: u.lastLoginAt })) })),
+    http.get(`${API}/users/summary`, () => json({ items: s.presence })),
     http.get(`${API}/users`, ({ request }) => {
       const term = q(request, 'search')?.toLowerCase()
       const items = s.users.filter((u) => !term || u.email.toLowerCase() === term || `${u.firstName} ${u.lastName}`.toLowerCase().includes(term))

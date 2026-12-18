@@ -134,26 +134,3 @@ export function Callout({ tone, children }: { tone: Extract<Tone, 'warning' | 'd
   )
 }
 
-/** The bar that docks when rows are ticked: the count, what they have in common, the actions, and clear. */
-export function SelectionDock({ count, what, actions, onClear, label, clearLabel }: {
-  count: ReactNode
-  what?: ReactNode
-  actions: ReactNode
-  onClear: () => void
-  label: string
-  clearLabel: string
-}) {
-  return (
-    <div role="toolbar" aria-label={label} className="fixed inset-x-0 bottom-4 z-30 mx-auto flex w-fit max-w-[calc(100%-2rem)] flex-wrap items-center gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] py-2 pl-4 pr-2 shadow-lg">
-      <span className="grid h-5 w-5 place-items-center rounded-md bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]" aria-hidden="true">
-        <Check className="h-3.5 w-3.5" strokeWidth={3} />
-      </span>
-      <b className="whitespace-nowrap text-sm font-semibold text-[rgb(var(--text-primary))]">{count}</b>
-      {what && <span className="whitespace-nowrap text-sm text-[rgb(var(--text-secondary))]">{what}</span>}
-      <span className="flex items-center gap-2">{actions}</span>
-      <button type="button" onClick={onClear} aria-label={clearLabel} className={cn('grid h-8 w-8 place-items-center rounded-lg text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-secondary))]', FOCUS)}>
-        <X className="h-4 w-4" aria-hidden="true" />
-      </button>
-    </div>
-  )
-}
