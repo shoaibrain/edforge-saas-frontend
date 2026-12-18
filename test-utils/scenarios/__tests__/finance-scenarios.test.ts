@@ -66,7 +66,7 @@ const main: Record<string, Read[]> = {
   'finance-accounts-payment-plan': [read(fin(`student-accounts/${focus.aayushmaAccountId}`), one('billingAccountResponseSchema')), read(fin('instalment-plans'), list('instalmentPlanSchema'))],
   'finance-accounts-credit-note': [read(fin(`student-accounts/${focus.aarav.accountId}`), one('billingAccountResponseSchema')), read(fin('credit-notes'), list('creditNoteResponseSchema'))],
   'finance-setup-fees': [read(fin('fee-structures'), list('feeStructureResponseSchema')), read(fin('discount-rules'), list('discountRuleResponseSchema')), read(fin('fee-structures/usage'), one('feeStructureUsageResponseSchema')), read(fin('payment-gateways'), bare('paymentGatewayPublicConfigSchema'))],
-  'finance-reports-collections': [read(fin('invoices/totals'), one('invoiceTotalsResponseSchema')), read(fin('dashboard/summary'), one('dashboardSummarySchema')), read(fin('payments/summary'), one('paymentsSummaryResponseSchema'))],
+  'finance-reports-collections': [read(fin('dashboard/summary'), one('dashboardSummarySchema')), read(`/api/schools/${S}/academic-years/${REVIEW_IDS.academicYearId}/holidays`, list('holidayResponseSchema')), read(`/api/schools/${S}/academic-years/${REVIEW_IDS.academicYearId}/grading-periods`)],
   'finance-parent-fees': [read(fin(`families/${focus.aarav.familyId}/open-invoices`)), read(fin(`families/${focus.aarav.familyId}/summary`)), read(fin(`invoices?familyId=${focus.aarav.familyId}`), list('invoiceResponseSchema'))],
   'finance-parent-pay': [read(fin('payment-gateways'), bare('paymentGatewayPublicConfigSchema')), read(fin(`families/${focus.aarav.familyId}/open-invoices`)), read('/api/finance/payments/verify/sess-review-0001', one('verifyPaymentResponseSchema'))],
 }

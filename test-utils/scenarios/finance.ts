@@ -400,12 +400,19 @@ export function financeHandlers(w: ReviewWorld, extra: { initiate?: 'redirect'; 
     http.get(`${API}/academics/schools/:schoolId/families`, ({ request }) => HttpResponse.json(listOf(w.families.map(({ studentIds: _ids, ...f }) => f), new URL(request.url)))),
     http.get(`${API}/schools/:schoolId/academic-years/current`, () => HttpResponse.json(academicYear(w))),
     http.get(`${API}/schools/:schoolId/academic-years/:yearId/grading-periods`, () => HttpResponse.json({ items: [{ termId: 'term-2083-2', yearId: REVIEW_IDS.academicYearId, name: 'Term 2', termType: 'term', isActive: true, startDate: bsAd(8, 1), endDate: bsAd(12, 30) }] })),
+    http.get(`${API}/schools/:schoolId/academic-years/:yearId/holidays`, () => HttpResponse.json({ items: schoolHolidays(), hasMore: false })),
     http.get(`${API}/schools/:schoolId/academic-years`, () => HttpResponse.json({ items: [academicYear(w)], hasMore: false })),
     http.get(`${API}/users/:id/display-name`, ({ params }) => {
       const staff = Object.values({ a: REVIEW_IDS.accountant, p: REVIEW_IDS.principal, d: REVIEW_IDS.admin, v: REVIEW_IDS.vp }).find((u) => u.id === params.id)
       return HttpResponse.json({ userId: params.id, displayName: staff?.name ?? 'School staff' })
     }),
   ]
+}
+
+/** The 2083/84 breaks students have off (dates from the shared BS converter). */
+function schoolHolidays() {
+  const h = (holidayId: string, name: string, date: string, endDate?: string) => ({ holidayId, yearId: REVIEW_IDS.academicYearId, schoolId: SCHOOL, name, date, ...(endDate ? { endDate } : {}), holidayType: 'school', affectsStudents: true, affectsStaff: true, createdAt: `${REVIEW_TODAY}T00:00:00.000Z` })
+  return [h('hol-dashain', 'Dashain', bsAd(6, 20), bsAd(7, 2)), h('hol-tihar', 'Tihar', bsAd(7, 15), bsAd(7, 20)), h('hol-chhath', 'Chhath', bsAd(7, 22))]
 }
 
 function academicYear(w: ReviewWorld) {

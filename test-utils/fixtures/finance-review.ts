@@ -1051,7 +1051,8 @@ export function dashboardSummary(w: ReviewWorld): DashboardSummary {
       { label: '60+', minDays: 61, maxDays: 9999, count: live.filter((i) => daysLate(i, w.today) > 60).length, amount: a.d60plus },
     ],
     overdueAccounts: { over30: w.accounts.filter((x) => (x.daysLate ?? 0) > 30).length, asOf: w.today },
-    monthlyCollections: t.byMonth.map((m) => ({ month: m.month, collected: m.collected, invoiced: m.billed, paymentCount: 0 })),
+    paymentsByGatewayAmount: w.payments.filter(completed).reduce<Record<string, number>>((m, p) => ({ ...m, [p.gateway]: (m[p.gateway] ?? 0) + p.amount }), {}),
+    monthlyCollections: t.byMonth.map((m) => ({ month: m.month, startDate: m.startDate, endDate: m.endDate, collected: m.collected, invoiced: m.billed, paymentCount: 0 })),
     recentPayments: today.slice(0, 5).map((p) => ({ id: p.id, amount: p.amount, gateway: p.gateway, status: p.status, receiptNumber: p.receiptNumber ?? undefined, paidAt: p.paidAt ?? undefined, createdAt: p.createdAt, studentName: p.studentName ?? undefined, createdByName: p.createdByName ?? undefined })),
     recentInvoices: [],
   }
