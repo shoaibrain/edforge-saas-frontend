@@ -171,7 +171,7 @@ describe('rights', () => {
     expect(within(waiting).getByText('prakash Rai')).toBeInTheDocument()
     expect(screen.getAllByRole('button').filter((b) => b.className.includes('action-primary-bg'))).toHaveLength(1)
     await user.click(within(waiting).getByRole('button', { name: 'Review leave' }))
-    expect(route.navigate).toHaveBeenCalledWith({ to: '/leave', search: { f: 'wait' } })
+    expect(route.navigate).toHaveBeenCalledWith({ to: '/leave', search: { view: 'list', show: 'wait' } })
   })
 
   it('a principal: Add staff and leave to review, but no logins to give', async () => {
@@ -227,7 +227,7 @@ describe('the page across widths', () => {
     expect(room()).toBeInTheDocument()
     const waiting = screen.getByRole('region', { name: 'Waiting on you' })
     expect(within(waiting).queryByRole('button')).not.toBeInTheDocument()
-    expect(within(waiting).getByRole('link', { name: /1 leave request is waiting for you/ })).toHaveAttribute('href', '/people/leave?f=wait')
+    expect(within(waiting).getByRole('link', { name: /1 leave request is waiting for you/ })).toHaveAttribute('href', '/people/leave?view=list&show=wait')
   })
 
   it('asks for the first staff when there are none', async () => {

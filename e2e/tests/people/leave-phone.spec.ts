@@ -6,7 +6,7 @@ import { mockPeopleApi } from '../../fixtures/people'
 import { expectFieldFontSize, expectNoHorizontalOverflow, expectNoTable } from '../../fixtures/hig'
 
 test.describe('Leave on a phone (P5, P6)', () => {
-  test('waiting requests first, the decision sheet, and a turn down with a reason @phone', async ({ page }) => {
+  test('waiting requests first, the Decide sheet, and a turn down with a reason @phone', async ({ page }) => {
     const rejects: unknown[] = []
     await page.route('**/api/staff/*/leave/*/reject', (r) => {
       rejects.push(r.request().postDataJSON())
@@ -14,17 +14,14 @@ test.describe('Leave on a phone (P5, P6)', () => {
     })
     await mockPeopleApi(page)
     await page.goto('/people/leave')
-    const requests = page.getByRole('region', { name: 'Leave requests' })
-    await expect(requests.getByRole('listitem').first()).toContainText('Waiting')
-    await expect(page.getByRole('group', { name: 'Days of the month' })).toHaveCount(0)
+    await expect(page.getByText('Waiting for you').first()).toBeVisible()
     await expectNoTable(page)
     await expectNoHorizontalOverflow(page)
-    await page.getByRole('button', { name: /Gita Dahal/ }).click()
-    const sheet = page.getByRole('dialog', { name: 'Gita Dahal' })
+    await page.getByRole('button', { name: /Gita Dahal/ }).first().click()
+    const sheet = page.getByRole('dialog', { name: 'Leave request' })
     await sheet.getByRole('button', { name: 'Turn down' }).click()
-    const confirm = page.getByRole('dialog', { name: /^Turn down Gita/ })
-    await confirm.getByLabel(/Why it's turned down/).fill('Exam week')
-    await confirm.getByRole('button', { name: 'Turn down' }).click()
+    await sheet.getByLabel(/Why it's turned down/).fill('Exam week')
+    await sheet.getByRole('button', { name: 'Turn down' }).click()
     await expect.poll(() => rejects).toEqual([{ rejectionReason: 'Exam week' }])
   })
 
@@ -37,7 +34,10 @@ test.describe('Leave on a phone (P5, P6)', () => {
     })
     await page.route('**/api/staff/*/leave/*/approve', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }))
     await mockPeopleApi(page)
-    await page.goto('/people/leave?rec=true&who=staff-anita')
+    // A Monday ahead, so the morning off falls on a school day whatever today is.
+    const monday = new Date()
+    monday.setDate(monday.getDate() + ((8 - monday.getDay()) % 7 || 7))
+    await page.goto(`/people/leave?rec=true&who=staff-anita&day=${monday.toISOString().slice(0, 10)}`)
     await page.getByRole('button', { name: 'Morning' }).click()
     await expectFieldFontSize(page)
     await page.getByRole('button', { name: /^Record .* of leave$/ }).click()

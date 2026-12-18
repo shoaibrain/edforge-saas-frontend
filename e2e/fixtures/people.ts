@@ -171,6 +171,8 @@ export async function mockPeopleApi(page: Page, opts: PeopleMockOptions = {}): P
   // staff attendance and the people audit.
   const leave = opts.empty ? [] : (opts.leave ?? PEOPLE_LEAVE)
   await page.route('**/api/schools/*/leave?**', (r) => (r.request().method() === 'GET' ? r.fulfill(json({ items: leave, truncated: false })) : r.fallback()))
+  // The month board's closed days (calendar-dates): none, so every school day is open.
+  await page.route('**/api/schools/*/calendar-dates?**', (r) => (r.request().method() === 'GET' ? r.fulfill(json({ items: [] })) : r.fallback()))
   await page.route('**/api/schools/*/academic-years/current', (r) => r.fulfill(json({ yearId: 'ay-e2e', schoolId: SCHOOL_ID, name: '2083', startDate: '2026-04-14', endDate: '2027-04-13', isCurrent: true, status: 'active' })))
   await page.route('**/api/academics/sections?**', (r) => (r.request().method() === 'GET' ? r.fulfill(json({ items: opts.empty ? [] : PEOPLE_SECTIONS, hasMore: false })) : r.fallback()))
   await page.route('**/api/schools/*/configuration', (r) =>

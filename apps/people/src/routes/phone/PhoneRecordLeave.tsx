@@ -61,7 +61,7 @@ export function PhoneRecordLeave() {
   const save = async () => {
     if (!valid || !person || days <= 0) return
     const made = await recorder.submit({ staffId: person.id, leaveType: type, startDate: from, endDate: end, durationType: when as LeaveDurationType, reason }, mode === 'record')
-    if (made) close({ sel: made.leaveId, f: mode === 'record' ? 'all' : undefined })
+    if (made) close({ sel: made.leaveId })
   }
 
   const frame = (children: React.ReactNode, bottomBar?: React.ReactNode) => (

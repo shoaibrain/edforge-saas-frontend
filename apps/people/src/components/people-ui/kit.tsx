@@ -36,15 +36,6 @@ export function TileButton({ icon, children, onClick, solid = false, href, disab
   return <button type="button" className={cls} onClick={onClick} disabled={disabled}>{tile}{children}</button>
 }
 
-/** A share bar of chart series (`SERIES_FILL`, People's own data), named for screen readers. */
-export function SeriesBar({ parts, label }: { parts: ReadonlyArray<{ value: number; fill: string }>; label: string }) {
-  return (
-    <span {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })} className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]">
-      {parts.filter((p) => p.value > 0).map((p, i) => <span key={i} className={cn('block h-full', p.fill)} style={{ flexGrow: p.value, flexBasis: 0 }} />)}
-    </span>
-  )
-}
-
 /** A carded section: a header row (title, quiet caption, a link on the right) over its rows. */
 export function PCard({ title, caption, aside, tint, children, className, bodyClassName }: {
   title: ReactNode

@@ -42,7 +42,7 @@ export function tonal(tone: Tone, size: 'sm' | 'md' = 'sm'): string {
   )
 }
 
-/** Leave types on charts (the month strip, leave by type): the categorical palette, the rest neutral. */
+/** Leave types on charts (leave by type, the record-leave chips): the categorical palette, the rest neutral. */
 export const SERIES_FILL: Record<LeaveSeries, string> = {
   sick: 'bg-[rgb(var(--chart-cat-1))]',
   casual: 'bg-[rgb(var(--chart-cat-2))]',
@@ -50,14 +50,4 @@ export const SERIES_FILL: Record<LeaveSeries, string> = {
   long: 'bg-[rgb(var(--chart-cat-3))]',
   training: 'bg-[rgb(var(--chart-cat-6))]',
   other: 'bg-[rgb(var(--border-tertiary))]',
-}
-
-/** The same series as a CSS colour, for hatching. */
-export const SERIES_COLOR: Record<LeaveSeries, string> = {
-  sick: 'rgb(var(--chart-cat-1))',
-  casual: 'rgb(var(--chart-cat-2))',
-  annual: 'rgb(var(--chart-cat-4))',
-  long: 'rgb(var(--chart-cat-3))',
-  training: 'rgb(var(--chart-cat-6))',
-  other: 'rgb(var(--text-tertiary))',
 }

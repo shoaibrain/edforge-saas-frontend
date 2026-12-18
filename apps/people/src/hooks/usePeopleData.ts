@@ -129,6 +129,24 @@ export function useSchoolClosed(schoolId: string | null | undefined, day: string
   return isSchoolClosed(day, schoolDays, calendar.data)
 }
 
+/** The month's holidays and closures on the school calendar, by day, with the calendar's name for each when it has one. */
+export function useMonthClosures(schoolId: string | null | undefined, from: string, to: string, enabled = true): ReadonlyMap<string, string | undefined> {
+  const query = useQuery({
+    queryKey: ['calendar-dates', schoolId ?? '', 'range', from, to],
+    enabled: enabled && !!schoolId,
+    staleTime: SCHOOL_READ_STALE_MS,
+    retry: false,
+    queryFn: async () => {
+      const page = await apiGet<{ items?: Array<{ date: string; isHoliday?: boolean; isInstructionalDay?: boolean; calendarEvents?: Array<{ description?: string }> }> }>(
+        `/schools/${schoolId}/calendar-dates`,
+        { startDate: from, endDate: to, limit: 100 },
+      )
+      return (page.items ?? []).filter((d) => d.isHoliday === true || d.isInstructionalDay === false).map((d) => [d.date.slice(0, 10), d.calendarEvents?.find((e) => e.description?.trim())?.description?.trim()] as const)
+    },
+  })
+  return useMemo(() => new Map(query.data ?? []), [query.data])
+}
+
 export function useStaffAttendance(schoolId: string | null | undefined, from: string, to: string, enabled = true) {
   return useQuery<StaffAttendanceRangeResponseDto>({
     queryKey: peopleKeys.attendance(schoolId ?? '', from, to),
