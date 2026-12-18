@@ -47,8 +47,13 @@
   "getHelp": "Get help with EdForge",
   "signOut": "Sign out",
   "unsentOnSignOut": {
-    "title_one": "Attendance for {{n}} class is not sent yet. Sign out anyway?",
-    "title_other": "Attendance for {{n}} classes is not sent yet. Sign out anyway?",
+    "attendanceNamed": "Attendance for {{name}} is waiting to send. Sign out anyway?",
+    "attendance_one": "Attendance for {{n}} class is waiting to send. Sign out anyway?",
+    "attendance_other": "Attendance for {{n}} classes is waiting to send. Sign out anyway?",
+    "saves_one": "{{n}} save is waiting to send. Sign out anyway?",
+    "saves_other": "{{n}} saves are waiting to send. Sign out anyway?",
+    "classes": "{{names}}.",
+    "attendanceFor": "Attendance for {{names}}.",
     "body": "Signing out removes them from this device.",
     "confirm": "Sign out anyway",
     "cancel": "Stay signed in"

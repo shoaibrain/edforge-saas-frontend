@@ -87,8 +87,7 @@ describe('FreshLine (FR-1, TD-5)', () => {
     })
     render(<FreshLine asOf={AT} timeZone={TZ} offline waiting={3} />)
     const text = screen.getByRole('paragraph').textContent ?? ''
-    expect(text).toContain('१०:४८')
-    expect(text).toContain('सम्म')
+    expect(text).toContain('बिहान १०:४८ सम्म')
     expect(text).toContain('अफलाइन')
     expect(text).toContain('३ पठाउन बाँकी')
   })
@@ -128,6 +127,26 @@ describe('WaitingNote (FR-2)', () => {
     await user.keyboard(' ')
     expect(onRetry).toHaveBeenCalledTimes(1)
     expect(onDiscard).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    [{ status: 409, code: 'IDEMPOTENCY_CONFLICT', message: 'Same mutationId, different marks' }, 'Not sent: it changed after it was first sent', 'पठाइएन: पहिलो पटक पठाएपछि यो बदलियो'],
+    [{ code: 'ATTENDANCE_VERSION_CONFLICT', message: 'This mark changed since you loaded it. Refresh and try again.', rows: [{ id: 's2', code: 'ATTENDANCE_VERSION_CONFLICT', currentVersion: 4 }] }, 'Not sent: someone changed it after you opened it', 'पठाइएन: तपाईंले खोलेपछि कसैले यो बदल्नुभयो'],
+    [{ status: 409, code: 'SECTION_CLOSED', message: 'This classroom is closed; reopen it to make changes.' }, 'Not sent: the class is closed', 'पठाइएन: कक्षा बन्द छ'],
+    [{ code: 'ATTENDANCE_STUDENT_NOT_ON_ROSTER', message: 'A student was not in this classroom on 2026-12-16.' }, "Not sent: a student wasn't in this class that day", 'पठाइएन: एक विद्यार्थी त्यो दिन यो कक्षामा थिएनन्'],
+    [{ status: 403, message: 'Forbidden resource' }, 'Not sent: you can no longer save this', 'पठाइएन: अब तपाईं यो सुरक्षित गर्न सक्नुहुन्न'],
+    [{ status: 404, message: 'Cannot POST /academics/section-attendance/bulk' }, "Not sent: it's no longer there", 'पठाइएन: यो अब छैन'],
+    [{ status: 400, code: 'VALIDATION_ERROR', message: 'records.0.status must be one of present, absent' }, 'Not sent: the school’s server did not accept it', 'पठाइएन: विद्यालयको सर्भरले स्वीकार गरेन'],
+  ])('a parked line says why in our words, never the server message (%o)', async (reason, en, ne) => {
+    const { unmount } = render(<WaitingNote save={{ status: 'parked', reason }} />)
+    expect(screen.getByRole('status')).toHaveTextContent(en)
+    expect(screen.getByRole('status')).not.toHaveTextContent(reason.message)
+    unmount()
+    await act(() => i18n.changeLanguage('ne'))
+    render(<WaitingNote save={{ status: 'parked', reason }} />)
+    const line = screen.getByRole('status')
+    expect(line).toHaveTextContent(ne)
+    expect(line).not.toHaveTextContent(reason.message)
   })
 
   it('names the refused rows of a bulk save', () => {

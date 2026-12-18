@@ -243,7 +243,10 @@
       "notAllowed": "you can no longer save this",
       "rows_one": "{{n}} row was not accepted",
       "rows_other": "{{n}} rows were not accepted",
-      "refused": "the school’s server did not accept it"
+      "refused": "the school’s server did not accept it",
+      "versionChanged": "someone changed it after you opened it",
+      "notOnRoster": "a student wasn't in this class that day",
+      "gone": "it's no longer there"
     },
     "sendAgain": "Send again",
     "discard": "Discard"

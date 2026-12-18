@@ -117,9 +117,31 @@ export function periodClock(time: string): string {
   return `${h}:${String(total % 60).padStart(2, '0')}`
 }
 
-/** A period's clock time with its day half in English ("6:55 AM", "2:25 PM"); Nepali keeps the plain school clock. */
+const NE_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९']
+
+/**
+ * The part of the day a Nepali time leads with (W-7: "बिहान १०:४८", never "१०:४८ पूर्वाह्न"):
+ * बिहान 4:00–11:59 AM, दिउँसो 12:00–4:59 PM, साँझ 5:00–7:59 PM, राति 8:00 PM–3:59 AM.
+ */
+export function nepaliDayPart(minuteOfDay: number): string {
+  const hour = Math.floor((((minuteOfDay % 1440) + 1440) % 1440) / 60)
+  if (hour >= 4 && hour < 12) return 'बिहान'
+  if (hour >= 12 && hour < 17) return 'दिउँसो'
+  if (hour >= 17 && hour < 20) return 'साँझ'
+  return 'राति'
+}
+
+/** A minute of the day as a Nepali reads it: the day part, then the 12-hour clock in Devanagari ("दिउँसो १:४५"). */
+export function nepaliClock(minuteOfDay: number): string {
+  const minute = ((minuteOfDay % 1440) + 1440) % 1440
+  const clock = `${Math.floor(minute / 60) % 12 || 12}:${String(minute % 60).padStart(2, '0')}`
+  return `${nepaliDayPart(minute)} ${clock.replace(/\d/g, (d) => NE_DIGITS[Number(d)])}`
+}
+
+/** A period's clock time with its day half: "6:55 AM", "2:25 PM"; in Nepali the day part leads ("दिउँसो २:२५"). */
 export function periodClockLabel(time: string, language?: string | null): string {
   const total = minutesOf(time)
-  if (Number.isNaN(total) || /^ne(\b|[-_])/i.test(language ?? '')) return periodClock(time)
+  if (Number.isNaN(total)) return periodClock(time)
+  if (/^ne(\b|[-_])/i.test(language ?? '')) return nepaliClock(total)
   return `${periodClock(time)} ${total < 12 * 60 ? 'AM' : 'PM'}`
 }
