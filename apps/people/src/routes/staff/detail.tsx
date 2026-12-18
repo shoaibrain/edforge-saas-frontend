@@ -71,8 +71,9 @@ import { useSchools } from '../../hooks/useSchools'
 import { apiGet } from '../../lib/api'
 import { invalidatePeople, retryNewLogin, useCurrentAcademicYear, useRemoveAssignment, useStaffDetail, useStaffLeaveRequests } from '../../hooks'
 import { usePeopleAudit, usePeopleRoster, useSchoolDays } from '../../hooks/usePeopleData'
+import { useStaffRights } from '../../hooks/useStaffRights'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { DESKTOP_GROUP, DESKTOP_TABS, isWaiting, personLeave, personRow, jobKey, staffCode, type DesktopTab, type PersonRow, type ProfileSearch, type ProfileTab, type Readiness, type Teaching } from '../../lib/people'
+import { DESKTOP_GROUP, DESKTOP_TABS, PRIVATE_TABS, isWaiting, personLeave, personRow, jobKey, staffCode, type DesktopTab, type PersonRow, type ProfileSearch, type ProfileTab, type Readiness, type Teaching } from '../../lib/people'
 import { ProfileHeader, type ProfileMenuItem } from '../../components/profile/ProfileHeader'
 import { ClassSchedule } from '../../components/profile/ClassSchedule'
 import { ProfileSummary } from '../../components/profile/ProfileSummary'
@@ -172,7 +173,7 @@ function LoadingSkeleton() {
 // TAB CONTENT COMPONENTS
 // ============================================================================
 
-function ProfileTab({ staff, security, schoolMap, onGiveLogin }: { staff: StaffResponseDto; security?: SecurityOverview; schoolMap: Map<string, string>; onGiveLogin?: () => void }) {
+function ProfileTab({ staff, security, schoolMap, onGiveLogin, canReveal = false }: { staff: StaffResponseDto; security?: SecurityOverview; schoolMap: Map<string, string>; onGiveLogin?: () => void; /** Show the sensitive-details toggle (a school admin); others keep them masked. */ canReveal?: boolean }) {
     const { t } = useTranslation('people')
     const [showSensitive, setShowSensitive] = useState(false)
     const mask = (value: string | undefined | null) => (!showSensitive && value ? '••••••••' : (value || '—'))
@@ -193,15 +194,19 @@ function ProfileTab({ staff, security, schoolMap, onGiveLogin }: { staff: StaffR
             className="space-y-4"
         >
             {/* Privacy toggle */}
+            {canReveal && (
             <motion.div variants={fadeInUp} className="flex items-center justify-end">
                 <button
+                    type="button"
+                    aria-pressed={showSensitive}
                     onClick={() => setShowSensitive(!showSensitive)}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-secondary))] transition-colors"
                 >
-                    {showSensitive ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    {showSensitive ? <EyeOff className="w-3.5 h-3.5" aria-hidden="true" /> : <Eye className="w-3.5 h-3.5" aria-hidden="true" />}
                     {showSensitive ? 'Hide sensitive details' : 'Show sensitive details'}
                 </button>
             </motion.div>
+            )}
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             {/* Profile Information */}
@@ -578,7 +583,10 @@ function AssignmentsTab({
     yearName,
     schoolId,
     schoolDays,
+    canManage = false,
 }: {
+    /** Edit and remove each assignment: a school admin, as Assign to school. */
+    canManage?: boolean
     assignments: StaffAssignmentResponseDto[] | undefined
     isLoading: boolean
     staffId: string
@@ -740,28 +748,34 @@ function AssignmentsTab({
                                             </span>
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 ml-3">
+                                    {canManage && (
+                                    <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity flex-shrink-0 ml-3">
                                         <button
+                                            type="button"
                                             onClick={() => setEditingAssignment(assignment)}
-                                            className="p-1.5 rounded-md hover:bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-primary))] transition-colors"
+                                            className="p-2.5 rounded-md hover:bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-primary))] transition-colors"
                                             title={t('actions.edit')}
+                                            aria-label={t('actions.edit')}
                                             disabled={isRemoving}
                                         >
-                                            <Edit2 className="w-3.5 h-3.5" />
+                                            <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
                                         </button>
                                         <button
+                                            type="button"
                                             onClick={() => handleRemoveAssignment(assignment.assignmentId)}
-                                            className="p-1.5 rounded-md hover:bg-[rgb(var(--state-danger-bg)/0.18)] text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--state-danger-fg))] transition-colors"
+                                            className="p-2.5 rounded-md hover:bg-[rgb(var(--state-danger-bg)/0.18)] text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--state-danger-fg))] transition-colors"
                                             title={t('assignments.remove')}
+                                            aria-label={t('assignments.remove')}
                                             disabled={isRemoving}
                                         >
                                             {isRemoving ? (
-                                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                                             ) : (
-                                                <Trash2 className="w-3.5 h-3.5" />
+                                                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                                             )}
                                         </button>
                                     </div>
+                                    )}
                                 </motion.div>
                             )
                         })}
@@ -999,8 +1013,7 @@ function DesktopStaffDetail() {
     const { staffId } = useParams({ from: '/staff/$staffId' })
     const search = useSearch({ strict: false }) as ProfileSearch
     const navigate = useNavigate()
-    const tab: ProfileTab = search.tab ?? 'overview'
-    const shown = DESKTOP_GROUP[tab]
+    const requested: ProfileTab = search.tab ?? 'overview'
     const setTab = (next: ProfileTab) => void navigate({ to: '/staff/$staffId', params: { staffId }, search: next === 'overview' ? {} : { tab: next }, replace: true })
     const [isAssignModalOpen, setIsAssignModalOpen] = useState(false)
     const [isGiveLoginOpen, setIsGiveLoginOpen] = useState(false)
@@ -1013,12 +1026,18 @@ function DesktopStaffDetail() {
     const schoolId = useActiveSchoolId()
     const { data: staff, isLoading: isLoadingStaff } = useStaffDetail(staffId)
     const isTenantAdmin = useIsTenantAdmin()
+    const rights = useStaffRights(schoolId)
+    // A colleague's confidential details are the school's leads', an admin's and their own (16 Dec):
+    // anyone else sees Overview and Work only, and a typed ?tab=records or ?tab=access opens the Overview.
+    const confidential = rights.seesConfidential(staff)
+    const tab: ProfileTab = confidential || !PRIVATE_TABS.includes(DESKTOP_GROUP[requested]) ? requested : 'overview'
+    const shown = DESKTOP_GROUP[tab]
     const changeEmail = useChangeLoginEmailAction(staff)
     const roster = usePeopleRoster(schoolId, { leave: true, classrooms: true, accounts: true })
     const year = useCurrentAcademicYear(schoolId ?? undefined).data
     const { calendar } = useSchoolDate()
     const schoolDays = useSchoolDays(schoolId)
-    const ownLeave = useStaffLeaveRequests(staffId).data
+    const ownLeave = useStaffLeaveRequests(confidential ? staffId : undefined).data
     const leaveRequests = useMemo(() => personLeave(staffId, ownLeave, roster.leaves), [ownLeave, roster.leaves, staffId])
     const isLead = useIsSchoolLead(schoolId)
     const audit = usePeopleAudit(schoolId, isLead).data ?? []
@@ -1046,14 +1065,14 @@ function DesktopStaffDetail() {
     const { data: security, isLoading: isLoadingSecurity } = useQuery({
         queryKey: ['user', staff?.userId, 'security'],
         queryFn: () => peopleService.getUserSecurity(staff!.userId!),
-        enabled: !!staff?.userId && (shown === 'access' || shown === 'records'),
+        enabled: confidential && !!staff?.userId && (shown === 'access' || shown === 'records'),
         retry: retryNewLogin,
         retryDelay: 3_000,
     })
     const { data: sessionsData, isLoading: isLoadingSessions } = useQuery({
         queryKey: ['user', staff?.userId, 'sessions'],
         queryFn: () => peopleService.getUserSessions(staff!.userId!),
-        enabled: shown === 'access' && !!staff?.userId,
+        enabled: confidential && shown === 'access' && !!staff?.userId,
     })
 
     // S4.6 — "Terminate all sessions" is TenantAdmin-only (delete:staff), as on the server.
@@ -1101,7 +1120,7 @@ function DesktopStaffDetail() {
         if (fact === 'login' && openGiveLogin) openGiveLogin()
         else if (fact === 'login') setTab('access')
         else if (fact === 'classrooms' || fact === 'job') setTab('work')
-        else if (isTenantAdmin) openEdit()
+        else if (rights.canEditStaff) openEdit()
     }
     const sendAgain = async () => {
         if (!staff.userId) return
@@ -1120,11 +1139,12 @@ function DesktopStaffDetail() {
         records: waiting || undefined,
         access: row.onStaff && row.login !== 'active' ? 1 : undefined,
     }
-    const tabs = DESKTOP_TABS.map((id) => ({ id, label: t(`profile.tabs.${id}`), count: counts[id] }))
+    const tabs = DESKTOP_TABS.filter((id) => confidential || !PRIVATE_TABS.includes(id)).map((id) => ({ id, label: t(`profile.tabs.${id}`), count: counts[id] }))
+    const editItem: ProfileMenuItem[] = rights.canEditStaff ? [{ label: t('profile.edit'), onClick: openEdit }] : []
     const menu: ProfileMenuItem[] = !isTenantAdmin
-        ? []
+        ? editItem
         : [
-              { label: t('profile.edit'), onClick: openEdit },
+              ...editItem,
               ...(openGiveLogin ? [{ label: t('staffLook.do.giveLogin'), onClick: openGiveLogin }] : []),
               ...(changeEmail.open ? [{ label: t('changeEmail.action'), onClick: changeEmail.open }] : []),
               ...(row.today.kind === 'left' && !staff.archivedAt ? [{ label: t('statusChange.rehire'), onClick: () => setStatusOpen({ initial: 'active' }) }] : []),
@@ -1141,8 +1161,9 @@ function DesktopStaffDetail() {
                 today={roster.today}
                 schoolName={schoolMap.get(schoolId ?? staff.primarySchoolId)}
                 onFact={onFact}
+                factLeads={(fact) => (fact === 'record' ? rights.canEditStaff : fact === 'login' ? confidential : true)}
                 onLoginAction={loginAction}
-                onRecordLeave={isTenantAdmin ? () => void navigate({ to: '/leave', search: { rec: true, who: staff.staffId } }) : undefined}
+                onRecordLeave={rights.canDecideLeave ? () => void navigate({ to: '/leave', search: { rec: true, who: staff.staffId } }) : undefined}
                 menu={menu}
             />
 
@@ -1165,8 +1186,9 @@ function DesktopStaffDetail() {
                         schoolName={schoolMap.get(schoolId ?? staff.primarySchoolId)}
                         audit={audit}
                         canManage={isLead}
+                        confidential={confidential}
                         onTab={setTab}
-                        onEdit={isTenantAdmin ? openEdit : undefined}
+                        onEdit={rights.canEditStaff ? openEdit : undefined}
                         onLoginAction={loginAction}
                     />
                 )}
@@ -1180,15 +1202,15 @@ function DesktopStaffDetail() {
                                 </Button>
                             </div>
                         )}
-                        <AssignmentsTab schoolDays={schoolDays} assignments={assignments} isLoading={isLoadingAssignments} staffId={staffId} schoolMap={schoolMap} sections={sections} teaching={row.teaching} schoolId={schoolId} yearName={year ? localDigits(academicYearLabel(year, calendar), i18n.language) || undefined : undefined} />
+                        <AssignmentsTab canManage={isTenantAdmin} schoolDays={schoolDays} assignments={assignments} isLoading={isLoadingAssignments} staffId={staffId} schoolMap={schoolMap} sections={sections} teaching={row.teaching} schoolId={schoolId} yearName={year ? localDigits(academicYearLabel(year, calendar), i18n.language) || undefined : undefined} />
                     </div>
                 )}
                 {shown === 'records' && (
                     <div className="flex flex-col gap-6">
-                        <LeaveManagement staffId={staffId} staffName={row.name} />
-                        <ProfileTab staff={staff} security={security} schoolMap={schoolMap} onGiveLogin={openGiveLogin} />
-                        <CredentialsSection staffId={staffId} />
-                        <TrainingsSection staffId={staffId} />
+                        <LeaveManagement staffId={staffId} staffName={row.name} canDecide={rights.canDecideLeave} />
+                        <ProfileTab staff={staff} security={security} schoolMap={schoolMap} onGiveLogin={openGiveLogin} canReveal={confidential} />
+                        <CredentialsSection staffId={staffId} canManage={rights.canEditStaff} />
+                        <TrainingsSection staffId={staffId} canManage={rights.canEditStaff} />
                     </div>
                 )}
                 {shown === 'access' && (
