@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, weekdayName } from '@edforge/date-utils'
 import { SchedulePreview, type ScheduleItem } from '@edforge/ui'
-import { useClassPeriods } from '../../hooks/useWeekClosures'
+import { useClassPeriods } from '../../hooks/useClassPeriods'
 import type { SectionLite } from '../../lib/people'
 
 export interface ScheduleRoom {

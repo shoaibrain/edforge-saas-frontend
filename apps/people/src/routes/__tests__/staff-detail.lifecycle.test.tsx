@@ -1,37 +1,35 @@
 /**
- * Staff profile (/people/staff/:id?tab=): a staff member with no login can be
- * given one from the header, the readiness strip and the Access tab; only a
- * tenant admin sees it; the History tab opens the status change; the Access
- * tab shows no security score and lists the roles at this school; a missing
- * primary assignment is flagged above the tabs and fixed in one press.
+ * Staff profile (/people/staff/:id?tab=), the approved screen (P4): one
+ * profile at every width, shaped by who is looking (D-19). A colleague sees
+ * Overview and Work only, with no leave, mobile, confidential details or
+ * today's word; a lead and the person see them all; actions follow the rights
+ * that allow them. The lifecycle (login, status, primary assignment, roles)
+ * still works from the head's ⋯ and the Sign-in tab.
  */
 import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
 import { render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
 import { initI18n } from '@edforge/i18n'
 import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
+import { routerMock } from '../phone/__tests__/phone'
 
 vi.mock('../../lib/api', () => ({ apiGet: vi.fn(), apiPost: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn() }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 const route = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }))
-vi.mock('@tanstack/react-router', () => ({
-  useParams: () => ({ staffId: 'staff-1' }),
-  useSearch: () => route.search,
-  useNavigate: () => route.navigate,
-  Link: ({ children }: { children: ReactNode }) => <a href="/people/staff">{children}</a>,
-}))
+vi.mock('@tanstack/react-router', () => routerMock(route.navigate, () => route.search, { staffId: 'staff-1' }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-hill', useAppStore: () => ({}) }))
 const admin = vi.hoisted(() => ({ value: true }))
 const lead = vi.hoisted(() => ({ value: true }))
-// The matrix as it stands for these personas: a TenantAdmin holds every pair; a lead or a teacher holds staff:view.
+const size = vi.hoisted(() => ({ phone: false }))
+// The matrix for these personas: a TenantAdmin holds every pair; a lead or a teacher holds staff:view.
 vi.mock('@edforge/abac', async () => {
   const { createContext } = await import('react')
   return { ABACContext: createContext(null), usePermission: (action: string) => action === 'view' || admin.value, useIsTenantAdmin: () => admin.value, useIsSchoolLead: () => lead.value || admin.value }
 })
+vi.mock('@edforge/ui', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useIsPhone: () => size.phone }))
 
 import { toast } from 'sonner'
 import { apiGet, apiPatch, apiPost } from '../../lib/api'
@@ -52,11 +50,24 @@ const STAFF = {
   primarySchoolId: 'school-hill',
   accessStatus: 'none',
 }
-
+const PRIVATE = {
+  ...STAFF,
+  userId: 'user-1',
+  accessStatus: 'active',
+  birthDate: '1990-04-12',
+  phone: '+977 9851020470',
+  addresses: [{ streetNumberName: 'Ward 4, Nilkantha', city: 'Dhading' }],
+  emergencyContacts: [{ name: 'Bikram Rai', relationship: 'Husband', phone: '9851033021' }],
+}
 const PRIMARY = { assignmentId: 'assign-1', staffId: 'staff-1', schoolId: 'school-hill', role: 'teacher', isPrimary: true, beginDate: '2026-04-14', assignmentStatus: 'active' }
+const LEAVE = [
+  { leaveId: 'lv-1', staffId: 'staff-1', leaveType: 'personal', startDate: '2026-10-05', endDate: '2026-10-06', durationType: 'full_day', totalDays: 2, status: 'approved' },
+  { leaveId: 'lv-2', staffId: 'staff-1', leaveType: 'sick', startDate: '2026-09-01', endDate: '2026-09-01', durationType: 'full_day', totalDays: 1, status: 'approved' },
+]
 
 let staff: Record<string, unknown>
 let assignments: Array<Record<string, unknown>>
+let attendanceOn: boolean
 
 function renderPage(signedInAs?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -69,6 +80,10 @@ function renderPage(signedInAs?: string) {
   )
 }
 
+const head = async () => screen.findByRole('banner')
+const tabNames = async () => (await screen.findAllByRole('tab')).map((x) => x.textContent?.trim())
+const calls = () => mock(apiGet).mock.calls.map(([url]) => url as string)
+
 beforeAll(async () => {
   await initI18n().changeLanguage('en')
 })
@@ -77,15 +92,21 @@ beforeEach(() => {
   vi.clearAllMocks()
   admin.value = true
   lead.value = true
+  size.phone = false
+  attendanceOn = false
   route.search = {}
   staff = { ...STAFF }
   assignments = [PRIMARY]
   broadcastSchoolChange('school-hill', 'active', { ...SYSTEM_DEFAULTS, timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat', dateFormat: 'DD/MM/YYYY' })
-  mock(apiGet).mockImplementation(async (url: string) => {
+  mock(apiGet).mockImplementation(async (url: string, params?: Record<string, string>) => {
     if (url === '/staff/staff-1') return staff
     if (url === '/staff/staff-1/employment-history') return { items: [] }
     if (url === '/staff/staff-1/assignments') return { items: assignments }
+    if (url === '/staff/staff-1/leave') return { items: LEAVE }
     if (url === '/schools') return { items: [{ schoolId: 'school-hill', name: 'Hillside School', schoolCode: 'HS' }] }
+    if (url === '/schools/school-hill/academic-years/current') return { yearId: '2083-academic-year', schoolId: 'school-hill', name: '2083-academic-year', startDate: '2026-04-14', endDate: '2027-04-13', isCurrent: true, status: 'active' }
+    if (url === '/schools/school-hill/configuration') return { schoolId: 'school-hill', schoolDays: [0, 1, 2, 3, 4, 5], features: { staffAttendance: attendanceOn } }
+    if (url === '/schools/school-hill/staff-attendance') return { enabled: attendanceOn, days: [{ date: params?.from, version: 1, entries: [{ staffId: 'staff-1', status: 'present' }] }] }
     if (url === '/users/user-1/security') return { mfaEnabled: false, activeSessions: 1, failedLoginAttempts: 0, recommendations: [] }
     if (url === '/users/user-1/security/sessions') return { sessions: [] }
     return { items: [] }
@@ -94,127 +115,187 @@ beforeEach(() => {
 
 afterEach(() => resetSchoolContext())
 
+describe('who sees what on a profile (D-19)', () => {
+  it('shows a colleague only Overview and Work: no mobile, home, emergency contact, leave, ID card or today, and no actions but Message', async () => {
+    admin.value = false
+    lead.value = false
+    attendanceOn = true
+    staff = PRIVATE
+    renderPage('user-teacher')
+    expect(await tabNames()).toEqual(['Overview', 'Work'])
+    expect(screen.getByText('asha@school.example')).toBeInTheDocument()
+    for (const hidden of ['Mobile', 'Home', 'In an emergency', 'Leave this year', 'ID card', 'In', 'Bikram Rai · 985•• ••• 021']) expect(screen.queryByText(hidden)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Only the school's leaders/)).not.toBeInTheDocument()
+    const banner = await head()
+    expect(within(banner).getByRole('link', { name: 'Message' })).toHaveAttribute('href', 'mailto:asha@school.example')
+    expect(within(banner).queryByRole('button', { name: 'Edit details' })).not.toBeInTheDocument()
+    expect(within(banner).queryByRole('button', { name: 'Record leave' })).not.toBeInTheDocument()
+    expect(within(banner).queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument()
+    expect(calls()).not.toContain('/staff/staff-1/leave')
+    expect(calls()).not.toContain('/schools/school-hill/staff-attendance')
+  })
+
+  it('opens the Overview, not a private tab, when a colleague types one, and reads nothing private', async () => {
+    admin.value = false
+    lead.value = false
+    staff = PRIVATE
+    for (const tab of ['leave', 'records', 'access', 'history']) {
+      route.search = { tab }
+      const view = renderPage('user-teacher')
+      expect(await screen.findByRole('tab', { name: 'Overview', selected: true })).toBeInTheDocument()
+      expect(screen.queryByText('Personal record')).not.toBeInTheDocument()
+      expect(screen.queryByText('Security Status')).not.toBeInTheDocument()
+      view.unmount()
+    }
+    expect(calls()).not.toContain('/users/user-1/security')
+  })
+
+  it('shows the person their own profile in full, with no actions on themselves', async () => {
+    admin.value = false
+    lead.value = false
+    staff = PRIVATE
+    renderPage('user-1')
+    expect(await tabNames()).toEqual(['Overview', 'Work', 'Leave', 'Records', 'Sign-in'])
+    expect(screen.getByText('Mobile')).toBeInTheDocument()
+    expect(screen.getByText('985•• ••• 470')).toBeInTheDocument()
+    expect(screen.getByText('Ward 4, Nilkantha, Dhading')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'In an emergency' })).toBeInTheDocument()
+    expect(await screen.findByText('Leave this year')).toBeInTheDocument()
+    expect(screen.getAllByText(/Only the school's leaders, an organization admin and Asha see this/).length).toBeGreaterThan(0)
+    const banner = await head()
+    expect(within(banner).queryByRole('link', { name: 'Message' })).not.toBeInTheDocument()
+    expect(within(banner).queryByRole('button', { name: 'Edit details' })).not.toBeInTheDocument()
+  })
+
+  it('shows a lead everything and today’s word, with Message but no Edit or Record leave', async () => {
+    admin.value = false
+    attendanceOn = true
+    staff = PRIVATE
+    renderPage('user-vp')
+    expect(await tabNames()).toEqual(['Overview', 'Work', 'Leave', 'Records', 'Sign-in'])
+    const banner = await head()
+    expect(await within(banner).findByText('In')).toBeInTheDocument()
+    expect(within(banner).getByRole('link', { name: 'Message' })).toBeInTheDocument()
+    expect(within(banner).queryByRole('button', { name: 'Edit details' })).not.toBeInTheDocument()
+    expect(within(banner).queryByRole('button', { name: 'Record leave' })).not.toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'In an emergency' })).toBeInTheDocument()
+  })
+
+  it('gives whoever edits staff Edit details as the one filled button, Record leave, Message and ⋯', async () => {
+    const user = userEvent.setup()
+    route.search = { tab: 'records' }
+    renderPage('user-admin')
+    const banner = await head()
+    expect(await within(banner).findByRole('button', { name: 'Record leave' })).toBeInTheDocument()
+    expect(within(banner).getByRole('link', { name: 'Message' })).toBeInTheDocument()
+    await user.click(within(banner).getByRole('button', { name: 'Edit details' }))
+    expect(route.navigate).toHaveBeenLastCalledWith({ to: '/staff/$staffId/edit', params: { staffId: 'staff-1' }, search: { from: 'records' } })
+    await user.click(within(banner).getByRole('button', { name: 'Record leave' }))
+    expect(route.navigate).toHaveBeenLastCalledWith({ to: '/leave', search: { rec: true, who: 'staff-1' } })
+  })
+
+  it('shows the leave taken this year by type in days, never an allowance or days left', async () => {
+    staff = PRIVATE
+    renderPage('user-admin')
+    const leave = await screen.findByRole('region', { name: 'Leave this year' })
+    expect(await within(leave).findByText('Personal')).toBeInTheDocument()
+    expect(within(leave).getByText('2 days')).toBeInTheDocument()
+    expect(within(leave).getByText('1 day')).toBeInTheDocument()
+    expect(within(leave).queryByText(/left|allowance|of \d+/i)).not.toBeInTheDocument()
+  })
+
+  it('shows leaders and the person the ID card, never a colleague', async () => {
+    staff = PRIVATE
+    renderPage('user-admin')
+    expect(await screen.findByRole('heading', { name: 'ID card' })).toBeInTheDocument()
+  })
+})
+
+describe('the profile’s states', () => {
+  it('says the profile could not load and tries again', async () => {
+    const user = userEvent.setup()
+    const base = mock(apiGet).getMockImplementation() as (url: string) => Promise<unknown>
+    mock(apiGet).mockImplementation(async (url: string) => (url === '/staff/staff-1' ? Promise.reject(new Error('down')) : base(url)))
+    renderPage()
+    expect(await screen.findByText("Couldn't load this profile")).toBeInTheDocument()
+    mock(apiGet).mockImplementation(base)
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await head()).toHaveTextContent('Asha Rai')
+  })
+
+  it('keeps a calm record for someone who left: no Edit details, leave, ID card or setup', async () => {
+    staff = { ...PRIVATE, employmentStatus: 'resigned', terminationDate: '2026-11-15', hireDate: '2020-04-14' }
+    renderPage('user-admin')
+    const banner = await head()
+    expect(within(banner).getByText('Left the school')).toBeInTheDocument()
+    expect(within(banner).getByText(/^Here .* · left on /)).toBeInTheDocument()
+    expect(within(banner).queryByRole('button', { name: 'Edit details' })).not.toBeInTheDocument()
+    expect(within(banner).queryByRole('button', { name: 'Record leave' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Leave this year')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'ID card' })).not.toBeInTheDocument()
+  })
+
+  it('is one profile on a phone: the same tabs, and Record leave, Message and Call under the head', async () => {
+    size.phone = true
+    staff = PRIVATE
+    renderPage('user-admin')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Asha Rai' })).toBeInTheDocument()
+    expect(await tabNames()).toEqual(['Overview', 'Work', 'Leave', 'Records', 'Sign-in'])
+    expect(screen.getByRole('button', { name: 'Record leave' })).toBeInTheDocument()
+    for (const call of screen.getAllByRole('link', { name: 'Call' })) expect(call).toHaveAttribute('href', 'tel:+9779851020470')
+  })
+})
+
 describe('what the profile shows of the record (HQ QA P2)', () => {
   const UUID = '0b9f6c2e-4f1a-4c33-9d1e-5a7b2c8d9e01'
 
   it('never shows the internal staff UUID, on the overview or the Records tab', async () => {
     staff = { ...STAFF, staffId: UUID, staffUniqueId: UUID }
     const { unmount } = renderPage()
-    await screen.findByRole('banner')
+    await head()
     expect(screen.queryByText(new RegExp(UUID))).not.toBeInTheDocument()
     unmount()
     route.search = { tab: 'records' }
     renderPage()
-    await screen.findByRole('banner')
-    expect(await screen.findAllByText('Staff Unique ID')).not.toHaveLength(0)
+    expect(await screen.findByText('Staff number')).toBeInTheDocument()
     expect(screen.queryByText(new RegExp(UUID))).not.toBeInTheDocument()
-    expect(screen.queryByText('System Staff ID')).not.toBeInTheDocument()
   })
 
-  it('still shows a real staff ID', async () => {
+  it('still shows a real staff ID on the Records tab', async () => {
+    route.search = { tab: 'records' }
     renderPage()
-    expect(await within(await screen.findByRole('banner')).findByText('ST-001')).toBeInTheDocument()
-  })
-
-  it('names the year, not its generated slug', async () => {
-    const base = mock(apiGet).getMockImplementation() as (url: string, ...rest: unknown[]) => unknown
-    mock(apiGet).mockImplementation(async (url: string, ...rest: unknown[]) =>
-      url === '/schools/school-hill/academic-years/current'
-        ? { yearId: '2083-academic-year', schoolId: 'school-hill', name: '2083-academic-year', startDate: '2026-04-14', endDate: '2027-04-13', isCurrent: true, status: 'active' }
-        : base(url, ...rest),
-    )
-    renderPage()
-    expect(await screen.findByText(/^2083 · 0 days taken$/)).toBeInTheDocument()
-    expect(screen.queryByText(/2083-academic-year/)).not.toBeInTheDocument()
-  })
-})
-
-describe('a colleague’s confidential details follow the hierarchy (16 Dec)', () => {
-  const PRIVATE = { ...STAFF, userId: 'user-1', accessStatus: 'active', birthDate: '1990-04-12', phone: '+977 9851020470', emergencyContacts: [{ name: 'Bikram Rai', relationship: 'husband', phone: '98510 33021' }] }
-
-  it('shows a teacher on a colleague’s profile no Leave and records or Access tab, no date of birth, phone or emergency contact', async () => {
-    admin.value = false
-    lead.value = false
-    staff = PRIVATE
-    renderPage('user-teacher')
-    expect(await screen.findByRole('tab', { name: /Overview/ })).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: /Work/ })).toBeInTheDocument()
-    expect(screen.queryByRole('tab', { name: /Leave and records/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('tab', { name: /Access and history/ })).not.toBeInTheDocument()
-    expect(screen.queryByText('Born')).not.toBeInTheDocument()
-    expect(screen.queryByText('Emergency contact')).not.toBeInTheDocument()
-    expect(screen.queryByText('+977 9851020470')).not.toBeInTheDocument()
-    expect(screen.queryByText('Leave this year')).not.toBeInTheDocument()
-    expect(screen.getByText('asha@school.example')).toBeInTheDocument()
-    expect(mock(apiGet).mock.calls.map(([url]) => url)).not.toContain('/staff/staff-1/leave')
-  })
-
-  it('opens the Overview, not the sign-in details, when a teacher types ?tab=access', async () => {
-    admin.value = false
-    lead.value = false
-    staff = PRIVATE
-    route.search = { tab: 'access' }
-    renderPage('user-teacher')
-    expect(await screen.findByRole('tab', { name: /Overview/, selected: true })).toBeInTheDocument()
-    expect(screen.queryByText(/Two-step/i)).not.toBeInTheDocument()
-    expect(mock(apiGet).mock.calls.map(([url]) => url)).not.toContain('/users/user-1/security')
-  })
-
-  it('shows a teacher their own profile in full', async () => {
-    admin.value = false
-    lead.value = false
-    staff = PRIVATE
-    renderPage('user-1')
-    expect(await screen.findByRole('tab', { name: /Leave and records/ })).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: /Access and history/ })).toBeInTheDocument()
-    expect(screen.getByText('Born')).toBeInTheDocument()
-  })
-
-  it('shows a lead every tab and the date of birth', async () => {
-    admin.value = false
-    staff = PRIVATE
-    renderPage('user-vp')
-    expect(await screen.findByRole('tab', { name: /Access and history/ })).toBeInTheDocument()
-    expect(screen.getByText('Born')).toBeInTheDocument()
+    expect(await screen.findByText('ST-001')).toBeInTheDocument()
   })
 })
 
 describe('staff profile lifecycle', () => {
-  it('gives a login from the header and refreshes the record', async () => {
+  it('gives a login from the ⋯ menu and refreshes the record', async () => {
     const user = userEvent.setup()
     mock(apiPost).mockImplementation(async () => {
       staff = { ...STAFF, userId: 'user-1', accessStatus: 'invited' }
       return { staffId: 'staff-1', userId: 'user-1', outcome: 'created', accessStatus: 'invited' }
     })
     renderPage()
-
-    const header = await screen.findByRole('banner')
-    await user.click(within(header).getByRole('button', { name: 'Give login' }))
+    await user.click(within(await head()).getByRole('button', { name: 'More actions' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Give login' }))
     const dialog = await screen.findByRole('dialog', { name: 'Give Asha Rai a login' })
     await user.click(within(dialog).getByRole('button', { name: 'Send login' }))
-
     await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/staff/staff-1/account', {}))
     expect(toast.success).toHaveBeenCalledWith('Login created for Asha Rai.', { description: 'An invite was emailed to asha@school.example.' })
     await waitFor(() => expect(mock(apiGet).mock.calls.filter(([u]) => u === '/staff/staff-1').length).toBeGreaterThan(1))
   })
 
-  it('opens the login from the readiness strip, and the tabs move through the URL', async () => {
+  it('moves between tabs through the URL, and the old history link opens Sign-in', async () => {
     const user = userEvent.setup()
     renderPage()
-    await user.click(within(await screen.findByRole('banner')).getByRole('button', { name: 'Give login' }))
-    expect(await screen.findByRole('dialog', { name: 'Give Asha Rai a login' })).toBeInTheDocument()
-    await user.keyboard('{Escape}')
-    await user.click(screen.getByRole('tab', { name: 'Leave and records' }))
-    expect(route.navigate).toHaveBeenLastCalledWith(expect.objectContaining({ search: { tab: 'records' } }))
-  })
-
-  it('shows four tabs, and the old leave and history links open inside them', async () => {
+    await user.click(await screen.findByRole('tab', { name: 'Records' }))
+    expect(route.navigate).toHaveBeenLastCalledWith(expect.objectContaining({ search: { tab: 'records' }, replace: true }))
+    route.search = { tab: 'history' }
     renderPage()
-    const tabs = await screen.findAllByRole('tab')
-    expect(tabs.map((x) => x.textContent?.replace(/\d+$/, '').trim())).toEqual(['Overview', 'Work', 'Leave and records', 'Access and history'])
+    expect((await screen.findAllByRole('tab', { name: 'Sign-in', selected: true })).length).toBeGreaterThan(0)
   })
 
-  it('offers a login only to a tenant admin, on the Access tab too', async () => {
+  it('offers a login only to a tenant admin, on the Sign-in tab too', async () => {
     route.search = { tab: 'access' }
     const view = renderPage()
     expect(await screen.findByText("Asha can't sign in yet")).toBeInTheDocument()
@@ -227,22 +308,39 @@ describe('staff profile lifecycle', () => {
     expect(screen.queryByRole('button', { name: 'Give login' })).not.toBeInTheDocument()
   })
 
-  it('lets only who decides leave act on the Leave and records tab; a lead without it reads it (F-13)', async () => {
-    route.search = { tab: 'records' }
+  it('offers no login to someone whose employment has ended', async () => {
+    const user = userEvent.setup()
+    staff = { ...STAFF, employmentStatus: 'retired' }
+    renderPage()
+    await user.click(within(await head()).getByRole('button', { name: 'More actions' }))
+    expect(await screen.findByRole('menuitem', { name: 'Rehire' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Give login' })).not.toBeInTheDocument()
+  })
+
+  it('lets only who decides leave act on the Leave tab; a lead without it reads it (F-13)', async () => {
+    route.search = { tab: 'leave' }
     admin.value = false
     const view = renderPage()
-    expect(await screen.findAllByText('Staff Unique ID')).not.toHaveLength(0)
+    expect(await screen.findByRole('tab', { name: 'Leave', selected: true })).toBeInTheDocument()
+    await waitFor(() => expect(calls()).toContain('/staff/staff-1/leave'))
     expect(screen.queryByRole('button', { name: /Request Leave/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Show sensitive details/ })).toHaveAttribute('aria-pressed', 'false')
-    expect(screen.queryByRole('button', { name: /Add Credential/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Add Training/ })).not.toBeInTheDocument()
     view.unmount()
 
     admin.value = true
     renderPage()
     expect(await screen.findByRole('button', { name: /Request Leave/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Show sensitive details/ })).toHaveAttribute('aria-pressed', 'false')
-    expect(screen.getByRole('button', { name: /Add Credential/ })).toBeInTheDocument()
+  })
+
+  it('gives credentials and trainings their add buttons only to who edits staff', async () => {
+    route.search = { tab: 'records' }
+    admin.value = false
+    const view = renderPage()
+    expect(await screen.findByText('Personal record')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Add Credential/ })).not.toBeInTheDocument()
+    view.unmount()
+    admin.value = true
+    renderPage()
+    expect(await screen.findByRole('button', { name: /Add Credential/ })).toBeInTheDocument()
   })
 
   it('gives only an admin each assignment’s Edit and Remove, named for a screen reader (F-17)', async () => {
@@ -259,27 +357,7 @@ describe('staff profile lifecycle', () => {
     expect(screen.getAllByRole('button', { name: 'Edit' }).length).toBeGreaterThan(0)
   })
 
-  it('shows an incomplete staff record as plain text to someone who cannot edit it, not a dead button (F-22)', async () => {
-    admin.value = false
-    const view = renderPage()
-    const header = await screen.findByRole('banner')
-    expect(within(header).getByText('Staff record')).toBeInTheDocument()
-    expect(within(header).queryByRole('button', { name: /Staff record/ })).not.toBeInTheDocument()
-    view.unmount()
-
-    admin.value = true
-    renderPage()
-    expect(await within(await screen.findByRole('banner')).findByRole('button', { name: /Staff record/ })).toBeInTheDocument()
-  })
-
-  it('offers no login to someone whose employment has ended', async () => {
-    staff = { ...STAFF, employmentStatus: 'retired' }
-    renderPage()
-    expect(within(await screen.findByRole('banner')).getByText('Retired')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Give login' })).not.toBeInTheDocument()
-  })
-
-  it('opens the status change from the History tab', async () => {
+  it('opens the status change from the Sign-in tab’s history', async () => {
     const user = userEvent.setup()
     route.search = { tab: 'history' }
     renderPage()
@@ -287,41 +365,12 @@ describe('staff profile lifecycle', () => {
     expect(await screen.findByRole('dialog', { name: "Change Asha Rai's employment status" })).toBeInTheDocument()
   })
 
-  it('has no security score on the Access tab', async () => {
+  it('has no security score on the Sign-in tab', async () => {
     route.search = { tab: 'access' }
     staff = { ...STAFF, userId: 'user-1', accessStatus: 'active' }
     renderPage()
     expect(await screen.findByText('Security Status')).toBeInTheDocument()
     expect(screen.queryByText('Security Score')).not.toBeInTheDocument()
-  })
-
-  it('opens Edit details on the Add staff form, from the ⋯ menu and the About card, coming back to the tab', async () => {
-    const user = userEvent.setup()
-    route.search = { tab: 'records' }
-    const view = renderPage()
-    await user.click(await screen.findByRole('button', { name: 'More actions' }))
-    await user.click(await screen.findByRole('menuitem', { name: 'Edit details' }))
-    expect(route.navigate).toHaveBeenLastCalledWith({ to: '/staff/$staffId/edit', params: { staffId: 'staff-1' }, search: { from: 'records' } })
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    view.unmount()
-
-    route.search = {}
-    renderPage()
-    await user.click(within(await screen.findByRole('region', { name: 'About' })).getByRole('button', { name: 'Edit' }))
-    expect(route.navigate).toHaveBeenLastCalledWith({ to: '/staff/$staffId/edit', params: { staffId: 'staff-1' }, search: {} })
-  })
-
-  it('offers Change email from the login card only before there is a login, since Edit keeps it read-only after', async () => {
-    const user = userEvent.setup()
-    const view = renderPage()
-    const card = await screen.findByRole('region', { name: 'Login and roles' })
-    await user.click(within(card).getByRole('button', { name: 'Change email' }))
-    expect(route.navigate).toHaveBeenLastCalledWith({ to: '/staff/$staffId/edit', params: { staffId: 'staff-1' }, search: {} })
-    view.unmount()
-
-    staff = { ...STAFF, userId: 'user-1', accessStatus: 'invited' }
-    renderPage()
-    expect(within(await screen.findByRole('region', { name: 'Login and roles' })).queryByRole('button', { name: 'Change email' })).not.toBeInTheDocument()
   })
 
   it('flags a missing primary assignment above the tabs and adds it in one press, at their school with their job', async () => {
@@ -355,29 +404,21 @@ describe('staff profile lifecycle', () => {
     expect(screen.getByRole('button', { name: 'Fix' })).toBeEnabled()
   })
 
-  it('shows no fix when the primary assignment is there, to someone who is not an admin, or for someone who left', async () => {
+  it('shows no fix when the primary assignment is there, or to someone who is not an admin', async () => {
     const first = renderPage()
-    await screen.findByRole('banner')
-    await waitFor(() => expect(mock(apiGet).mock.calls.some(([u]) => u === '/staff/staff-1/assignments')).toBe(true))
+    await head()
+    await waitFor(() => expect(calls()).toContain('/staff/staff-1/assignments'))
     expect(screen.queryByRole('button', { name: 'Fix' })).not.toBeInTheDocument()
     first.unmount()
 
     assignments = []
     admin.value = false
-    const second = renderPage()
-    await screen.findByRole('banner')
-    expect(screen.queryByText('Asha has no primary school assignment')).not.toBeInTheDocument()
-    second.unmount()
-
-    admin.value = true
-    staff = { ...STAFF, employmentStatus: 'resigned' }
     renderPage()
-    expect(within(await screen.findByRole('banner')).getByText('Resigned')).toBeInTheDocument()
-    await waitFor(() => expect(mock(apiGet).mock.calls.filter(([u]) => u === '/staff/staff-1/assignments').length).toBeGreaterThan(1))
+    await head()
     expect(screen.queryByText('Asha has no primary school assignment')).not.toBeInTheDocument()
   })
 
-  it('lists the roles at this school on the Access tab, each with its source', async () => {
+  it('lists the roles at this school on the Sign-in tab, each with its source', async () => {
     route.search = { tab: 'access' }
     staff = { ...STAFF, userId: 'user-1', accessStatus: 'active' }
     const grant = (role: string, source: string) => ({ role, source, grantedBy: 'admin-1', grantedAt: '2026-11-01T00:00:00.000Z' })

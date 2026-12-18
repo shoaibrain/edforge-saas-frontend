@@ -60,12 +60,12 @@ export function validateStaffSearch(raw: Raw): StaffSearch {
 export const PROFILE_TABS = ['overview', 'work', 'leave', 'records', 'access', 'history'] as const
 export type ProfileTab = (typeof PROFILE_TABS)[number]
 
-/** The person's page on a desktop shows four tabs: leave joins records, and history joins access. The URL keeps all six values so links and the phone pages still work. */
-export const DESKTOP_TABS = ['overview', 'work', 'records', 'access'] as const
-export type DesktopTab = (typeof DESKTOP_TABS)[number]
-export const DESKTOP_GROUP: Record<ProfileTab, DesktopTab> = { overview: 'overview', work: 'work', leave: 'records', records: 'records', access: 'access', history: 'access' }
-/** The profile's confidential tabs (leave, records, sign-in and history): a colleague who is not a lead sees neither (16 Dec). */
-export const PRIVATE_TABS: readonly DesktopTab[] = ['records', 'access']
+/** The profile's tabs at every width; history lives in Sign-in. The URL keeps `history` so old links still open. */
+export const SHOWN_TABS = ['overview', 'work', 'leave', 'records', 'access'] as const
+export type ShownTab = (typeof SHOWN_TABS)[number]
+export const SHOWN_GROUP: Record<ProfileTab, ShownTab> = { overview: 'overview', work: 'work', leave: 'leave', records: 'records', access: 'access', history: 'access' }
+/** Leave, records and sign-in: a colleague who is not a lead sees none of them, and is not told they exist (D-19). */
+export const PRIVATE_TABS: readonly ShownTab[] = ['leave', 'records', 'access']
 
 export interface ProfileSearch {
   tab?: ProfileTab

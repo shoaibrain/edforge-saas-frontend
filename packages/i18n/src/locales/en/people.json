@@ -1310,8 +1310,8 @@
       "overview": "Overview",
       "work": "Work",
       "leave": "Leave",
-      "records": "Leave and records",
-      "access": "Access and history",
+      "records": "Records",
+      "access": "Sign-in",
       "history": "History",
       "needsYou": "needs you"
     },
@@ -1505,6 +1505,59 @@
       "cancel": "Cancel change",
       "cancelled": "{{name}} won't become {{status}}. The change is cancelled.",
       "cancelFailed": "Couldn't cancel the change. Try again."
+    },
+    "loadError": "Couldn't load this profile",
+    "editShort": "Edit",
+    "leftNote": "{{name}} has left the school. The record stays as it was.",
+    "head": {
+      "since_one": "Here since {{year}} · {{n}} year",
+      "since_other": "Here since {{year}} · {{n}} years",
+      "sinceThisYear": "Here since {{year}}",
+      "leftSpan": "Here {{from}} to {{to}} · left on {{date}}",
+      "leftOn": "Left on {{date}}",
+      "left": "Left the school"
+    },
+    "contact": {
+      "title": "Contact",
+      "email": "Email",
+      "home": "Home",
+      "emergency": "In an emergency",
+      "emergencyOne": "Emergency contact"
+    },
+    "teaches": {
+      "title": "Teaches",
+      "none": "No classes this year yet.",
+      "foot": "Opens the class in Academics.",
+      "support": "supporting",
+      "students_one": "{{n}} student",
+      "students_other": "{{n}} students"
+    },
+    "idCard": {
+      "title": "ID card",
+      "role": "Role",
+      "department": "Department",
+      "number": "Staff no.",
+      "note": "Printed on both sides at bank-card size, in {{school}}'s own crest and colours from Settings. The back carries the emergency contact, so it shows only to the school's leaders and {{name}}.",
+      "backNote": "The back carries the emergency contact."
+    },
+    "records": {
+      "title": "Personal record",
+      "number": "Staff number",
+      "job": "Job",
+      "department": "Department",
+      "works": "Works",
+      "school": "School",
+      "gender": "Gender",
+      "genders": {
+        "male": "Male",
+        "female": "Female",
+        "non_binary": "Non-binary",
+        "prefer_not_to_say": "Prefers not to say"
+      },
+      "experience": "Teaching before joining",
+      "years_one": "{{n}} year",
+      "years_other": "{{n}} years",
+      "login": "Sign-in"
     }
   },
   "addStaff": {

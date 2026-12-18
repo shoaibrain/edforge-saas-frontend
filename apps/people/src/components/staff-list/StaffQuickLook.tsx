@@ -9,10 +9,10 @@ import { shownEmail } from '@edforge/types'
 import { useMemo } from 'react'
 import { CalendarPlus, MessageSquare } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { bsOf, localDigits, useSchoolDate } from '@edforge/date-utils'
+import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { QuickLookCard, QuickLookFacts, Quiet, SideAction } from '@edforge/ui'
-import { jobKey, knownHireDate, leaveThisYear, leaveTypeKey, maskMobile, type DayWord, type LastSeen, type PersonRow } from '../../lib/people'
+import { hereSince, jobKey, knownHireDate, leaveThisYear, leaveTypeKey, maskMobile, type DayWord, type LastSeen, type PersonRow } from '../../lib/people'
 import { useStaffLeaveRequests } from '../../hooks/useStaff'
 import { useSchoolDays } from '../../hooks/usePeopleData'
 import { useCurrentAcademicYear } from '../../hooks/useAcademicYear'
@@ -56,15 +56,14 @@ export function StaffQuickLook({
   const email = shownEmail(row.staff.email)
   const job = [t(jobKey(row.staff.role), { defaultValue: row.staff.role }), row.staff.title].filter(Boolean).join(' · ')
   const hired = knownHireDate(row.staff)
-  const hiredYear = hired ? (calendar === 'bikram_sambat' ? bsOf(hired)?.year : undefined) ?? Number(hired.slice(0, 4)) : undefined
-  const years = hired ? Math.floor((Date.parse(today) - Date.parse(hired)) / (365.25 * 86_400_000)) : 0
+  const since = hired ? hereSince(hired, today, calendar) : undefined
   const mobile = maskMobile(row.staff.phone)
 
   const facts = [
     { term: t('staffDir.look.classes'), value: <ClassesText row={row} /> },
     ...(email ? [{ term: t('staffDir.look.email'), value: <span className="break-all">{email}</span> }] : []),
-    ...(hiredYear
-      ? [{ term: t('staffDir.look.since'), value: `${n(hiredYear)} ${years > 0 ? t('staffDir.look.years', { count: years, n: n(years) }) : t('staffDir.look.thisYear')}` }]
+    ...(since
+      ? [{ term: t('staffDir.look.since'), value: `${n(since.year)} ${since.years > 0 ? t('staffDir.look.years', { count: since.years, n: n(since.years) }) : t('staffDir.look.thisYear')}` }]
       : []),
     ...(leader
       ? [

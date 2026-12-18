@@ -321,6 +321,9 @@ importers:
       '@edforge/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@edforge/identity-services':
+        specifier: workspace:*
+        version: link:../../packages/identity-services
       '@edforge/theme':
         specifier: workspace:*
         version: link:../../packages/theme
@@ -330,9 +333,6 @@ importers:
       '@edforge/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@headlessui/react':
-        specifier: ^2.2.0
-        version: 2.2.10(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
       '@tanstack/react-query':
         specifier: 5.99.2
         version: 5.99.2(react@19.2.5)
