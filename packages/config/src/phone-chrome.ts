@@ -46,6 +46,8 @@ export interface PhoneChrome {
   primaryActionInView?: boolean
   /** Pushed screens: at most one secondary action, a circle beside the pill. */
   secondaryAction?: PhoneChromeAction
+  /** Pushed screens: the dock's lead does this instead of going back, in words (a list's selection mode: "Done"). */
+  back?: PhoneChromeAction
   /**
    * A task screen (FS-8): the shell's task bar reads its short title, Cancel and,
    * on a phone with no save bar, its one filled button. Absent: the bar shows
@@ -109,6 +111,7 @@ function same(a: PhoneChrome, b: PhoneChrome): boolean {
     a.primaryActionInView === b.primaryActionInView &&
     sameAction(a.primaryAction, b.primaryAction) &&
     sameAction(a.secondaryAction, b.secondaryAction) &&
+    sameAction(a.back, b.back) &&
     sameTask(a.task, b.task)
   )
 }

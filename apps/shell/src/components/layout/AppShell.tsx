@@ -1,14 +1,12 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { useEffect } from 'react'
-import { useRouterState } from '@tanstack/react-router'
+import { useRouter, useRouterState } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { OfflineBanner, useKeyboardOpen, useMediaQuery, useShellScrollOwner } from '@edforge/ui'
+import { OfflineBanner, TaskBar, useKeyboardOpen, useMediaQuery, useShellScrollOwner } from '@edforge/ui'
 import { Sidebar } from './Sidebar'
 import { IconRail } from './IconRail'
-import { TopBar } from './TopBar'
+import { TopBar, usePageTitle } from './TopBar'
 import { Dock } from './Dock'
-import { SchoolSwitcher } from './SchoolSwitcher'
-import { UserMenu } from './UserMenu'
 import { SkipLink } from './SkipLink'
 import { SchoolTransitionOverlay } from './SchoolTransitionOverlay'
 import { SignOutGuard } from './SignOutGuard'
@@ -47,6 +45,25 @@ const MAIN_STYLE: CSSProperties = {
  * the last row clears the dock.
  */
 const DESKTOP_STYLE = { transition: 'background 0.3s' }
+
+/**
+ * A task screen on a phone or a tablet in the hand (FS-8): Cancel, the task's
+ * name and, on a phone without a save bar, the one filled button; no dock.
+ * The page names the task through its frame; Cancel goes back by default.
+ */
+function ShellTaskBar({ variant, chrome }: { variant: 'phone' | 'tablet'; chrome: ReturnType<typeof usePhoneChrome> }) {
+  const router = useRouter()
+  const pageTitle = usePageTitle(!chrome?.task?.title && !chrome?.title)
+  const done = chrome?.task?.done
+  return (
+    <TaskBar
+      variant={variant}
+      title={chrome?.task?.title ?? chrome?.title ?? pageTitle}
+      onCancel={chrome?.task?.onCancel ?? (() => router.history.back())}
+      done={done && { label: done.label, onPress: done.onPress, enabled: done.enabled }}
+    />
+  )
+}
 
 export function AppShell({ children }: AppShellProps) {
   const { t } = useTranslation('common')
@@ -130,8 +147,14 @@ export function AppShell({ children }: AppShellProps) {
       style={MAIN_STYLE}
       aria-label="Main content"
     >
-      {portrait && <TopBar kind="phone" chrome={chrome} />}
-      {touchWide && <TopBar kind="ipad" chrome={chrome} />}
+      {(portrait || touchWide) && onTaskScreen ? (
+        <ShellTaskBar variant={portrait ? 'phone' : 'tablet'} chrome={chrome} />
+      ) : (
+        <>
+          {portrait && <TopBar kind="phone" chrome={chrome} />}
+          {touchWide && <TopBar kind="ipad" chrome={chrome} />}
+        </>
+      )}
       {wide && <TopBar kind="wide" chrome={chrome} sidebar={desktop ? { collapsed, onToggle: toggleSidebar } : undefined} />}
       {children}
       <SchoolTransitionOverlay />
@@ -149,19 +172,6 @@ export function AppShell({ children }: AppShellProps) {
       <SkipLink targetId="main-content" />
       {showLandscapeBar && <TopBar kind="phone-landscape" chrome={chrome} showTabs={showTabs} />}
       {wide && (rail ? <IconRail /> : <Sidebar />)}
-      {/* The school and you moved off the top bar (FS-7): over the sidebar's head and foot until FS-9 draws them in it. */}
-      {wide && (
-        <>
-          {!rail && (
-            <div className="fixed left-0 top-0 z-[41] flex h-[var(--shell-topbar-h)] w-[var(--shell-sidebar-w)] items-center px-3">
-              <SchoolSwitcher />
-            </div>
-          )}
-          <div className={cn('fixed bottom-0 left-0 z-[41] flex justify-center py-3', rail ? 'w-[var(--shell-sidebar-w-collapsed)]' : 'w-[var(--shell-sidebar-w)]')}>
-            <UserMenu />
-          </div>
-        </>
-      )}
       <div
         className={
           !wide

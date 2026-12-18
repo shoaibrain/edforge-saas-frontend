@@ -39,7 +39,7 @@ import type { SchoolRecord } from '../../services/tenant.service'
 import { useSearchAvailable } from './Dock'
 import { Breadcrumbs } from './Breadcrumbs'
 import { SchoolChoiceList } from './SchoolSwitcher'
-import { UserMenu } from './UserMenu'
+import { AccountAvatarButton } from './AccountSheet'
 import { InlineTabs } from './TabBar'
 
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--border-focus))]'
@@ -85,7 +85,7 @@ function useYouInBar(): boolean {
 }
 
 /** The heading the wide bars carry once it is under them: the page's first h1, read when it scrolls under. */
-function usePageTitle(titled: boolean): string {
+export function usePageTitle(titled: boolean): string {
   const pathname = usePathname()
   const [title, setTitle] = useState('')
   useLayoutEffect(() => {
@@ -356,7 +356,7 @@ function PhoneLandscapeBar({ chrome, showTabs }: { chrome: PhoneChrome | null; s
       <div className={COMPACT_TITLE_BOX}>{title}</div>
       {tabs}
       {rootTitle !== null && <span ref={setPhoneChromeSlot} data-phone-bar-slot="trailing" className="flex flex-none items-center empty:hidden" />}
-      <UserMenu variant="sheet" />
+      <AccountAvatarButton />
     </header>
   )
 }

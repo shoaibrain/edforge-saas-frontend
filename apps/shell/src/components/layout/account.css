@@ -1,0 +1,434 @@
+/* One account design (N-3, A-3, LG-1): a port of the design kit's .am rules
+   (ds 1797531247-0fcb). The desktop and iPad menu (.am) and the phone sheet's
+   body share every row; `.ef-touch` gives the touch sizes. Tokens only. */
+.am {
+  width: 320px;
+  border-radius: 22px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: var(--shadow-popover);
+  color: rgb(var(--text-primary));
+}
+.am:focus {
+  outline: none;
+}
+.am-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.am-me {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  text-decoration: none;
+  color: inherit;
+}
+.am-me:hover {
+  background: color-mix(in srgb, rgb(var(--text-primary)) 6%, transparent);
+}
+.am-me .am-av {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+.am-tx {
+  flex: 1;
+  min-width: 0;
+}
+.am-tx b {
+  display: block;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.am-tx small {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+  color: rgb(var(--text-secondary));
+}
+.am-go {
+  color: rgb(var(--text-tertiary));
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.am-rows {
+  display: flex;
+  flex-direction: column;
+}
+.am-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: rgb(var(--text-primary));
+  text-decoration: none;
+}
+button.am-row {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  width: 100%;
+  text-align: start;
+  cursor: pointer;
+}
+a.am-row:hover,
+button.am-row:hover,
+.am-pick[aria-expanded='true'] {
+  background: color-mix(in srgb, rgb(var(--text-primary)) 6%, transparent);
+}
+.am-row > svg:first-child {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: rgb(var(--text-secondary));
+}
+.am-l {
+  flex: 1;
+  min-width: 0;
+}
+.am-v {
+  color: rgb(var(--text-secondary));
+  font-size: inherit;
+  max-width: 170px;
+  text-align: end;
+  overflow-wrap: break-word;
+  line-height: 18px;
+  padding: 6px 0;
+}
+.am-pick .am-go {
+  width: 14px;
+  height: 14px;
+}
+.am-row.out {
+  color: rgb(var(--state-danger-fg));
+}
+.am-row.out > svg:first-child {
+  color: inherit;
+}
+.am :focus-visible {
+  outline: 2px solid rgb(var(--border-focus));
+  outline-offset: -2px;
+}
+
+/* A setting's pop-up menu: solid, never glass (content showed through). */
+.am-pw {
+  position: relative;
+}
+.am-pop {
+  position: absolute;
+  z-index: 6;
+  right: 4px;
+  top: calc(100% + 2px);
+  min-width: 232px;
+  padding: 6px;
+  border-radius: 16px;
+  background: rgb(var(--background-elevated));
+  box-shadow:
+    var(--shadow-popover),
+    0 0 0 0.5px rgb(var(--separator));
+  transform-origin: top right;
+  animation: ef-am-pop var(--duration-base) var(--ease-out);
+}
+.ef-touch .am-pw.up .am-pop {
+  top: auto;
+  bottom: calc(100% + 2px);
+  transform-origin: bottom right;
+}
+.am-desktop .am-pop {
+  right: auto;
+  left: calc(100% + 16px);
+  top: -6px;
+  transform-origin: top left;
+}
+.am-opt,
+.am-lang {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: rgb(var(--text-primary));
+  text-align: start;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border-radius: 10px;
+}
+.am-opt {
+  min-height: 34px;
+  padding: 5px 12px 5px 6px;
+  font-size: 14px;
+}
+.am-opt:hover,
+.am-lang:hover {
+  background: color-mix(in srgb, rgb(var(--text-primary)) 6%, transparent);
+}
+.am-ck {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: rgb(var(--text-primary));
+}
+.am-ck svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.25;
+}
+.am-ot {
+  flex: 1;
+  min-width: 0;
+}
+.am-ot b {
+  display: block;
+  font-weight: 500;
+}
+.am-ot small {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+  color: rgb(var(--text-secondary));
+}
+.am-pf {
+  margin: 4px -6px -6px;
+  padding: 8px 12px 10px 34px;
+  border-top: 0.5px solid rgb(var(--separator));
+  font-size: 12px;
+  line-height: 16px;
+  color: rgb(var(--text-secondary));
+}
+
+/* The language page */
+.am-subh {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 2px 2px;
+}
+.am-subh b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.am-back {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  color: rgb(var(--tint-ink));
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  justify-self: start;
+  min-height: 32px;
+  padding: 0 8px 0 2px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.am-back:hover {
+  background: color-mix(in srgb, rgb(var(--text-primary)) 6%, transparent);
+}
+.am-back svg {
+  width: 16px;
+  height: 16px;
+}
+.am-back.sh {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgb(var(--background-tertiary));
+  color: rgb(var(--text-primary));
+}
+.am-back.sh svg {
+  width: 22px;
+  height: 22px;
+}
+.am-find {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 2px 6px;
+  padding: 0 10px;
+  height: 34px;
+  border-radius: 10px;
+  background: color-mix(in srgb, rgb(var(--text-primary)) 7%, transparent);
+  color: rgb(var(--text-secondary));
+}
+.am-find svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.am-find input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  color: rgb(var(--text-primary));
+  outline: none;
+}
+.am-find input::placeholder {
+  color: rgb(var(--text-secondary));
+}
+.am-find:focus-within {
+  outline: 2px solid rgb(var(--border-focus));
+  outline-offset: -2px;
+}
+.am-list {
+  display: flex;
+  flex-direction: column;
+}
+.am-gh {
+  margin: 10px 10px 2px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: rgb(var(--text-secondary));
+}
+.am-list .am-gh:first-child {
+  margin-top: 2px;
+}
+.am-lang {
+  min-height: 44px;
+  padding: 5px 10px;
+  gap: 10px;
+}
+.am-lang .am-ot b {
+  font-size: 15px;
+  line-height: 20px;
+}
+.am-lang .am-ck {
+  color: rgb(var(--tint-ink));
+}
+.am-none {
+  margin: 12px 10px;
+  font-size: 14px;
+  color: rgb(var(--text-secondary));
+}
+.am-lf {
+  margin: 6px 10px 2px;
+  font-size: 12px;
+  line-height: 16px;
+  color: rgb(var(--text-secondary));
+}
+.am .am-list {
+  overflow-y: auto;
+  max-height: 420px;
+  margin: 0 -2px;
+  padding: 0 2px;
+}
+
+/* Touch: phone sheet and iPad */
+.ef-touch .am-row,
+.ef-touch button.am-row {
+  min-height: 48px;
+  font-size: 16px;
+}
+.ef-touch .am-opt {
+  min-height: 44px;
+  font-size: 16px;
+}
+.ef-touch .am-ot small,
+.ef-touch .am-pf,
+.ef-touch .am-lf {
+  font-size: 13px;
+  line-height: 18px;
+}
+.ef-touch .am-find {
+  height: 40px;
+  margin: 2px 4px 8px;
+}
+.ef-touch .am-find input {
+  font-size: 16px;
+}
+.ef-touch .am-lang {
+  min-height: 52px;
+}
+.ef-touch .am-lang .am-ot b {
+  font-size: 17px;
+  line-height: 22px;
+}
+
+/* The phone sheet's own head: "Your account" or "‹ Language", and close. */
+.am-sh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px 8px 20px;
+}
+.am-sh h2 {
+  margin: 0;
+  flex: 1;
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 600;
+  color: rgb(var(--text-primary));
+}
+.am-x {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 999px;
+  border: 0;
+  background: rgb(var(--background-tertiary));
+  color: rgb(var(--text-secondary));
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.am-x::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+.am-x svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.25;
+}
+.am-sheet-b {
+  padding: 0 12px 24px;
+}
+.am-sheet-b:has(.am-pop) {
+  overflow: visible;
+}
+.lg-self:lang(ur) {
+  line-height: 30px;
+}
+.lg-self:lang(bo) {
+  line-height: 28px;
+  padding-top: 2px;
+}
+
+@keyframes ef-am-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .am-pop {
+    animation: none;
+  }
+}

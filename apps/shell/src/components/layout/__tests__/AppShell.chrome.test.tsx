@@ -52,7 +52,8 @@ vi.mock('../Dock', () => ({
   useSearchAvailable: () => false,
 }))
 vi.mock('../SchoolSwitcher', () => ({ SchoolSwitcher: () => null, SchoolChoiceList: () => null }))
-vi.mock('../UserMenu', () => ({ UserMenu: () => <button type="button">Your account</button> }))
+vi.mock('../AccountSheet', () => ({ AccountAvatarButton: () => <button type="button">Your account</button>, AccountSheet: () => null }))
+vi.mock('../AccountMenu', () => ({ AccountMenu: () => null }))
 vi.mock('../../../hooks/useTouchWide', () => ({ useTouchWide: () => false }))
 vi.mock('../../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserAvatar: () => undefined }))
 vi.mock('../../../hooks/useSchoolChoices', () => ({ useSchoolChoices: () => ({ schools: [], activeSchool: null, activeSchoolId: null, isTenantAdmin: false }) }))

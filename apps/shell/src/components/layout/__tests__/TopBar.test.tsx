@@ -59,7 +59,7 @@ vi.mock('../../../lib/phone-persona', async (importOriginal) => ({
   phonePersona: () => state.persona,
 }))
 vi.mock('../SchoolSwitcher', () => ({ SchoolChoiceList: () => <p>school list</p> }))
-vi.mock('../UserMenu', () => ({ UserMenu: () => <button type="button">Your account</button> }))
+vi.mock('../AccountSheet', () => ({ AccountAvatarButton: () => <button type="button">Your account</button>, AccountSheet: () => null }))
 vi.mock('../Breadcrumbs', () => ({ Breadcrumbs: () => <nav aria-label="Breadcrumb navigation" /> }))
 vi.mock('../TabBar', () => ({ InlineTabs: () => <nav aria-label="Main" /> }))
 

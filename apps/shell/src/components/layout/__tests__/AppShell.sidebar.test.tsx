@@ -25,7 +25,7 @@ vi.mock('../Sidebar', () => ({ Sidebar: () => <aside data-testid="sidebar" /> })
 vi.mock('../IconRail', () => ({ IconRail: () => <aside data-testid="rail" /> }))
 vi.mock('../../../hooks/useTouchWide', () => ({ useTouchWide: () => false }))
 vi.mock('../SchoolSwitcher', () => ({ SchoolSwitcher: () => null }))
-vi.mock('../UserMenu', () => ({ UserMenu: () => null }))
+vi.mock('../AccountSheet', () => ({ AccountAvatarButton: () => null, AccountSheet: () => null }))
 vi.mock('../Dock', () => ({ Dock: () => null }))
 vi.mock('../TopBar', () => ({
   TopBar: ({ sidebar }: { sidebar?: { collapsed: boolean; onToggle: () => void } }) =>

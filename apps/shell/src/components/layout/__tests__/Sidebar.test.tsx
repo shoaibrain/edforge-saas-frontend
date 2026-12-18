@@ -1,8 +1,9 @@
 /**
- * The desktop sidebar per persona (P-4, S7-05): each role's places with
- * Calendar and Settings; inside a module, "‹ Today", the module's name and
- * its places. The lit item: Today on /home, the place a pushed screen belongs
- * to, the Overview for a page linked from it.
+ * The desktop sidebar per persona (D-16, P-4): each role's places in their
+ * glyphs, then Calendar and Settings below the line; inside a module the
+ * module opens in place with its pages under it. The lit item: Today on
+ * /home, the place a pushed screen belongs to, the Overview for a page linked
+ * from it. Folded, the rail draws the same places without the pages.
  */
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
@@ -25,125 +26,144 @@ vi.mock('../../../stores/auth.store', () => ({ useAuthStore: (selector: (s: unkn
 vi.mock('../../../stores/app.store', () => ({ useAppStore: (selector: (s: unknown) => unknown) => selector({ activeSchoolId: 'school-1' }) }))
 vi.mock('../../../hooks/useSecureNavItems', () => ({ useSecureNavGroups: (groups: unknown) => groups }))
 
+vi.mock('../SchoolSwitcher', () => ({ SidebarSchoolHead: () => <div data-school-head="" /> }))
+vi.mock('../AccountMenu', () => ({ AccountMenu: ({ label }: { label: string }) => <button type="button" aria-label={label} /> }))
+vi.mock('../../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserAvatar: () => undefined }))
+
 import { Sidebar } from '../Sidebar'
 
-const ADMIN = { globalRole: 'TenantAdmin', assignments: {} }
-const at = (role: string) => ({ globalRole: 'StandardUser', assignments: { 'school-1': role } })
+const ADMIN = { name: 'Asha Thapa', globalRole: 'TenantAdmin', assignments: {} }
+const at = (role: string) => ({ name: 'Ramesh Adhikari', globalRole: 'StandardUser', assignments: { 'school-1': role } })
 
-function sidebar(path: string, user: Record<string, unknown>, counts: Record<string, number> = {}) {
+function sidebar(path: string, user: Record<string, unknown>, counts: Record<string, number> = {}, folded = false) {
   Object.assign(state, { path, user, counts })
-  render(<Sidebar />)
-  return screen.getByRole('navigation', { name: 'Sidebar navigation' })
+  const { container } = render(<Sidebar folded={folded} />)
+  return container.querySelector('aside') as HTMLElement
 }
 
-const names = (nav: HTMLElement) => within(nav).getAllByRole('link').map((a) => a.getAttribute('aria-label'))
-const lit = (nav: HTMLElement) => within(nav).getAllByRole('link').filter((a) => a.getAttribute('aria-current') === 'page').map((a) => a.getAttribute('aria-label'))
+const name = (a: Element) => a.querySelector('.sb-l')?.textContent
+const places = (side: HTMLElement) => Array.from(side.querySelectorAll('a.sb:not(.sub2)')).map(name)
+const pages = (side: HTMLElement) => Array.from(side.querySelectorAll('a.sub2')).map(name)
+const lit = (side: HTMLElement) => Array.from(side.querySelectorAll('a[aria-current="page"]')).map(name)
+const open = (side: HTMLElement) => Array.from(side.querySelectorAll('a[data-expanded]')).map(name)
 
 beforeAll(async () => {
   await initI18n().changeLanguage('en')
 })
 
-describe('Level 1: the persona places', () => {
-  it('admin: Today, Academics, People, Finance, then Calendar and Settings; Today lit on /home', () => {
-    const nav = sidebar('/home', ADMIN)
-    expect(names(nav)).toEqual(['Today', 'Academics', 'People', 'Finance', 'Calendar', 'Settings'])
-    expect(lit(nav)).toEqual(['Today'])
-    expect(within(nav).queryByRole('link', { name: 'Back to Today' })).toBeNull()
+describe('the persona places', () => {
+  it('admin: Today, Academics, People, Finance, then Calendar and Settings below the line; Today lit on /home', () => {
+    const side = sidebar('/home', ADMIN)
+    expect(places(side)).toEqual(['Today', 'Academics', 'People', 'Finance', 'Calendar', 'Settings'])
+    expect(lit(side)).toEqual(['Today'])
+    expect(side.querySelectorAll('.sep')).toHaveLength(1)
+    expect(side.querySelector('[data-school-head]')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Your account, Asha Thapa' })).toBeInTheDocument()
+  })
+
+  it("draws EdForge's own glyphs, filled where you are (DK-14)", () => {
+    const side = sidebar('/home', ADMIN)
+    const today = side.querySelector('a[data-sidebar-item="home"] svg.ef-dg')
+    expect(today).toHaveAttribute('data-on', 'true')
+    expect(side.querySelector('a[data-sidebar-item="academics"] svg.ef-dg')).not.toHaveAttribute('data-on')
   })
 
   it('principal: no Finance place', () => {
-    expect(names(sidebar('/home', at('VicePrincipal')))).toEqual(['Today', 'Academics', 'People', 'Calendar', 'Settings'])
+    expect(places(sidebar('/home', at('VicePrincipal')))).toEqual(['Today', 'Academics', 'People', 'Calendar', 'Settings'])
   })
 
-  it('teacher: Today, Classrooms, Students, Calendar, Settings; a classroom lights Classrooms; no Level 2', () => {
-    const nav = sidebar('/academics/classrooms/sec-7a', at('Teacher'))
-    expect(names(nav)).toEqual(['Today', 'Classrooms', 'Students', 'Calendar', 'Settings'])
-    expect(lit(nav)).toEqual(['Classrooms'])
+  it('teacher: Today, Classes, Students, Calendar, Settings; a classroom lights Classes; no module opens', () => {
+    const side = sidebar('/academics/classrooms/sec-7a', at('Teacher'))
+    expect(places(side)).toEqual(['Today', 'Classrooms', 'Students', 'Calendar', 'Settings'])
+    expect(lit(side)).toEqual(['Classrooms'])
+    expect(pages(side)).toEqual([])
   })
 
-  it('accountant: Today, Payments, Invoices, Student accounts, Also in Finance (Agreements, Fee structures), Calendar, Settings', () => {
-    const nav = sidebar('/finance/invoices/inv-1', at('Accountant'))
-    expect(names(nav)).toEqual(['Today', 'Payments', 'Invoices', 'Student accounts', 'Agreements', 'Fee structures', 'Calendar', 'Settings'])
-    const also = within(nav).getByRole('group', { name: 'Also in Finance' })
-    expect(within(also).getAllByRole('link').map((a) => a.getAttribute('aria-label'))).toEqual(['Agreements', 'Fee structures'])
-    expect(lit(nav)).toEqual(['Invoices'])
+  it("accountant: Finance's own places, its other pages, then Calendar and Settings", () => {
+    const side = sidebar('/finance/invoices/inv-1', at('Accountant'))
+    expect(places(side)).toEqual(['Today', 'Payments', 'Invoices', 'Student accounts', 'Agreements', 'Fee structures', 'Calendar', 'Settings'])
+    expect(lit(side)).toEqual(['Invoices'])
   })
 
-  it('the Schools hub draws Level 1 with nothing lit', () => {
+  it('the Schools hub lights nothing', () => {
     expect(lit(sidebar('/schools', ADMIN))).toEqual([])
   })
 })
 
-describe('Level 2: inside a module', () => {
-  it('"‹ Today", the module name, its places and Setup; a pushed classroom lights Classrooms', () => {
-    const nav = sidebar('/academics/classrooms/sec-7a', ADMIN)
-    expect(within(nav).getByRole('link', { name: 'Back to Today' })).toHaveAttribute('href', '/home')
-    expect(within(nav).getByRole('heading', { level: 2, name: 'Academics' })).toBeInTheDocument()
-    expect(names(nav)).toEqual(['Back to Today', 'Overview', 'Students', 'Classrooms', 'Exams', 'Calendar', 'School setup'])
-    expect(lit(nav)).toEqual(['Classrooms'])
+describe('inside a module: it opens in place', () => {
+  it("the module's pages sit under its place; a pushed classroom lights Classrooms", () => {
+    const side = sidebar('/academics/classrooms/sec-7a', ADMIN)
+    expect(open(side)).toEqual(['Academics'])
+    expect(pages(side)).toEqual(['Overview', 'Students', 'Classrooms', 'Exams', 'Calendar', 'School setup'])
+    expect(lit(side)).toEqual(['Classrooms'])
+    // The other places stay, so another area is one click away.
+    expect(places(side)).toEqual(['Today', 'Academics', 'People', 'Finance', 'Calendar', 'Settings'])
   })
 
   it('a page linked from the Overview lights the Overview', () => {
     expect(lit(sidebar('/academics/curriculum/course-1', at('Principal')))).toEqual(['Overview'])
   })
 
-  it('Settings is Level 2 for every persona: You, This school, Organization', () => {
-    const nav = sidebar('/settings/preferences', at('Teacher'))
-    expect(within(nav).getByRole('heading', { level: 2, name: 'Settings' })).toBeInTheDocument()
-    expect(lit(nav)).toEqual(['Preferences'])
+  it('Settings opens under Settings for every persona, the activity log closing Organization', () => {
+    const side = sidebar('/settings/school', ADMIN)
+    expect(open(side)).toEqual(['Settings'])
+    expect(pages(side).at(-1)).toBe('Activity log')
+    expect(lit(side)).toEqual(['School profile'])
+    expect(lit(sidebar('/settings/preferences', at('Teacher')))).toEqual(['Preferences'])
+  })
+
+  it('Calendar keeps the places with Calendar lit', () => {
+    const side = sidebar('/calendar', at('Principal'))
+    expect(lit(side)).toEqual(['Calendar'])
+    expect(pages(side)).toEqual([])
   })
 })
 
-it('a student keeps the portal sidebar under Home', () => {
-  const nav = sidebar('/home', at('Student'))
-  expect(names(nav)).toEqual(['Home', 'My Grades', 'My Attendance', 'My Schedule', 'Settings'])
-  expect(lit(nav)).toEqual(['Home'])
+describe('folded to the rail (N-12)', () => {
+  it('the same places, no pages, the module place lit, names as the links\' names', () => {
+    const side = sidebar('/academics/classrooms', ADMIN, {}, true)
+    expect(side).toHaveAttribute('data-folded', 'true')
+    expect(places(side)).toEqual(['Today', 'Academics', 'People', 'Finance', 'Calendar', 'Settings'])
+    expect(pages(side)).toEqual([])
+    expect(lit(side)).toEqual(['Academics'])
+    expect(within(side).getByRole('link', { name: 'People' })).toBeInTheDocument()
+  })
 })
 
-describe('Settings and Calendar in the new shell (S7-11)', () => {
-  it('Settings: "‹ Today", Settings, then You / This school / Organization with the activity log in Organization', () => {
-    const nav = sidebar('/settings/school', ADMIN)
-    expect(within(nav).getByRole('link', { name: 'Back to Today' })).toBeInTheDocument()
-    const org = within(nav).getByRole('group', { name: /^organization$/i })
-    expect(within(org).getAllByRole('link').at(-1)).toHaveAccessibleName('Activity log')
-    expect(lit(nav)).toEqual(['School profile'])
-  })
-
-  it('Calendar keeps the persona places with Calendar lit', () => {
-    const nav = sidebar('/calendar', at('Principal'))
-    expect(names(nav)).toEqual(['Today', 'Academics', 'People', 'Calendar', 'Settings'])
-    expect(lit(nav)).toEqual(['Calendar'])
-  })
+it('a student keeps the portal places under Home', () => {
+  const side = sidebar('/home', at('Student'))
+  expect(places(side)).toEqual(['Home', 'My Grades', 'My Attendance', 'My Schedule', 'Settings'])
+  expect(lit(side)).toEqual(['Home'])
 })
 
 describe('Needs you badges (S7-09)', () => {
-  const badges = (nav: HTMLElement) =>
-    Array.from(nav.querySelectorAll('[data-sidebar-badge]')).map((b) => [b.closest('a')!.getAttribute('data-sidebar-item'), b.textContent])
+  const badges = (side: HTMLElement) =>
+    Array.from(side.querySelectorAll('[data-sidebar-badge]')).map((b) => [b.closest('a')!.getAttribute('data-sidebar-item'), b.textContent])
 
-  it("Level 1: a module place carries the module's lead count, named in the link", () => {
-    const nav = sidebar('/home', ADMIN, { classesNotMarked: 6, examsToPublish: 2, staffCantSignIn: 0, accountsOverdue30: 3 })
-    expect(badges(nav)).toEqual([['academics', '6'], ['finance', '3']])
-    expect(within(nav).getByRole('link', { name: 'Academics, 6 need you' })).toBeInTheDocument()
+  it("a module place carries the module's lead count, named in the link", () => {
+    const side = sidebar('/home', ADMIN, { classesNotMarked: 6, examsToPublish: 2, staffCantSignIn: 0, accountsOverdue30: 3 })
+    expect(badges(side)).toEqual([['academics', '6'], ['finance', '3']])
+    expect(within(side).getByRole('link', { name: 'Academics, 6 need you' })).toBeInTheDocument()
   })
 
   it('an unknown count draws no badge, never a 0', () => {
     expect(badges(sidebar('/home', ADMIN, {}))).toEqual([])
   })
 
-  it('Level 2: each Needs you item on its place (P-4: Classrooms 6, Exams 2)', () => {
+  it('inside a module each Needs you item is on its page, and the open place carries none', () => {
     expect(badges(sidebar('/academics/students', ADMIN, { classesNotMarked: 6, examsToPublish: 2 }))).toEqual([['classrooms', '6'], ['exams', '2']])
   })
 
-  it('no badge on the lit place', () => {
+  it('no badge on the lit page', () => {
     expect(badges(sidebar('/academics/classrooms', ADMIN, { classesNotMarked: 6, examsToPublish: 2 }))).toEqual([['exams', '2']])
   })
 
-  it("a teacher's Classrooms carries the teacher's own classes not marked", () => {
+  it("a teacher's Classes carries the teacher's own classes not marked", () => {
     expect(badges(sidebar('/home', at('Teacher'), { classesNotMarked: 1 }))).toEqual([['classes', '1']])
   })
 
-  it("an accountant's Invoices carries the drafts to issue, 99+ past 99; a standing count (accounts overdue) draws none", () => {
-    expect(badges(sidebar('/home', at('Accountant'), { accountsOverdue30: 120, invoicesToIssue: 140 }))).toEqual([['invoices', '99+']])
+  it("an accountant's Invoices carries the drafts to issue, 99+ past 99; a standing count carries none", () => {
+    expect(badges(sidebar('/home', at('Accountant'), { invoicesToIssue: 120, accountsOverdue30: 4 }))).toEqual([['invoices', '99+']])
   })
 
   it('the Schools hub draws none', () => {

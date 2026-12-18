@@ -55,8 +55,8 @@ vi.mock('../../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserAvatar: ()
 vi.mock('../../../hooks/useDockCounts', () => ({ useDockCounts: () => state.counts }))
 vi.mock('../../../hooks/useSidebarModule', () => ({ usePathname: () => state.path }))
 vi.mock('../../../lib/app-modules', () => ({ preloadAppModule: router.preload }))
-vi.mock('../PhoneAccountSheet', () => ({
-  PhoneAccountSheet: ({ open, label }: { open: boolean; label: string }) => (open ? <div role="dialog" aria-label={label} /> : <div data-account-sheet="" hidden />),
+vi.mock('../AccountSheet', () => ({
+  AccountSheet: ({ open, label }: { open: boolean; label: string }) => (open ? <div role="dialog" aria-label={label} /> : <div data-account-sheet="" hidden />),
 }))
 vi.mock('@edforge/config/account-sheet', async (actual) => ({ ...(await actual<object>()), returnToAccount: trip.returnToAccount }))
 
