@@ -198,6 +198,8 @@ export default function RepeatsPage() {
           selection={selection}
           openId={openPair?.key}
           onOpen={onOpen}
+          view={search.view === 'cards' ? 'cards' : 'list'}
+          onView={(v) => go({ view: v === 'cards' ? 'cards' : undefined } as ListSearch)}
           selecting={selecting}
           onSelecting={canCancel ? setSelecting : undefined}
           state={state}

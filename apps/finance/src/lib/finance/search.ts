@@ -264,6 +264,7 @@ export const CREDIT_NOTE_CREATE_TYPES = ['scholarship', 'grant', 'fee_waiver'] a
 export interface CreditNotesSearch {
   status?: (typeof CREDIT_NOTE_STATUSES)[number]
   type?: (typeof CREDIT_NOTE_TYPES)[number]
+  view?: 'cards'
   sel?: string
 }
 
@@ -271,6 +272,7 @@ export function validateCreditNotesSearch(raw: Raw): CreditNotesSearch {
   return {
     status: oneOf(raw.status, CREDIT_NOTE_STATUSES),
     type: oneOf(raw.type, CREDIT_NOTE_TYPES),
+    view: oneOf(raw.view, ['cards'] as const),
     sel: str(raw.sel),
   }
 }
@@ -301,6 +303,7 @@ export interface RepeatsSearch {
   show?: 'cancel' | 'hold'
   grade?: string
   sort?: string
+  view?: 'cards'
   sel?: string
 }
 
@@ -312,6 +315,7 @@ export function validateRepeatsSearch(raw: Raw): RepeatsSearch {
     show: oneOf(raw.show, ['cancel', 'hold'] as const),
     grade: str(raw.grade),
     sort: str(raw.sort),
+    view: oneOf(raw.view, ['cards'] as const),
     sel: str(raw.sel),
   }
 }

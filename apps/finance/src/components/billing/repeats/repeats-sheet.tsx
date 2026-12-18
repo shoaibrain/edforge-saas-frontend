@@ -74,6 +74,15 @@ export function repeatsSheet(c: RepeatsSheetContext): TableSheet<RepeatPair> {
         </span>
       ),
     },
+    card: {
+      who: (p) => <Who face={face(p, 'sm')} name={p.studentName} sub={fee(p)} />,
+      foot: (p) => (
+        <span className="flex w-full items-center justify-between gap-2">
+          <span className="font-semibold tabular-nums text-text-primary">{c.money(p.extraAmount)}</span>
+          <What pair={p} k={k} />
+        </span>
+      ),
+    },
     search: { placeholder: k('table.search'), maxLength: 100 },
     presets: {
       key: 'show',

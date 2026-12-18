@@ -155,6 +155,8 @@ export default function CreditNotesPage() {
           total={counts ? counts[status ?? ''] : undefined}
           openId={selected?.id}
           onOpen={onOpen}
+          view={search.view === 'cards' ? 'cards' : 'list'}
+          onView={(v) => go({ view: v === 'cards' ? 'cards' : undefined } as ListSearch)}
           sortOnDevice={false}
           state={state}
           onRetry={retry}

@@ -74,6 +74,15 @@ export function creditNotesSheet(c: CreditNotesSheetContext): TableSheet<CreditN
         </span>
       ),
     },
+    card: {
+      who: (n) => <Who face={face(n, 'sm')} name={name(n)} sub={k(`types.${n.type}`)} />,
+      foot: (n) => (
+        <span className="flex w-full items-center justify-between gap-2">
+          <span className="font-semibold tabular-nums text-text-primary" data-clarity-mask="true">{k('table.leftOf', { left: c.money(n.remainingAmount) })}</span>
+          <CreditNoteState note={n} today={c.today} k={k} />
+        </span>
+      ),
+    },
     search: false,
     presets: { key: 'status', all: k('chips.all'), choices: CREDIT_NOTE_STATUSES.map((s) => ({ value: s, label: k(`status.${s}`) })) },
     filters: [{ key: 'type', label: k('toolbar.type'), all: k('toolbar.anyType'), choices: CREDIT_NOTE_TYPES.map((ty) => ({ value: ty, label: k(`types.${ty}`) })) }],
