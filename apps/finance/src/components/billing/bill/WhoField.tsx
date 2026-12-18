@@ -161,7 +161,7 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
               >
                 <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', TOKEN[o.token.kind])}>{k(`kind.${o.token.kind}`)}</span>
                 <span className="font-semibold text-[rgb(var(--text-primary))]">{o.label}</span>
-                <span className="text-[rgb(var(--text-tertiary))]">{o.sub}</span>
+                <span className={i === active ? 'text-[rgb(var(--text-secondary))]' : 'text-[rgb(var(--text-tertiary))]'}>{o.sub}</span>
               </li>
             ))}
           </ul>

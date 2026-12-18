@@ -39,7 +39,7 @@ function ManifestRow({
 }) {
   return (
     <div className="flex items-center gap-3 border-b border-[rgb(var(--border-primary)/0.35)] px-3.5 py-3 last:border-b-0">
-      <span className="grid h-8 w-8 flex-none place-items-center rounded-md bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]">
+      <span className="grid h-8 w-8 flex-none place-items-center rounded-md bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]">
         {icon}
       </span>
       <span className="w-24 flex-none text-sm text-[rgb(var(--text-tertiary))]">{label}</span>
@@ -114,7 +114,7 @@ export function ExportPreflight({
               {manifest.byStatus.map(({ status, count: n }) => (
                 <span
                   key={status}
-                  className="rounded-full border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-tertiary))] px-2 py-px text-2xs font-normal capitalize text-[rgb(var(--text-tertiary))]"
+                  className="rounded-full border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-tertiary))] px-2 py-px text-2xs font-normal capitalize text-[rgb(var(--text-secondary))]"
                 >
                   {n} {t(`status.${status}`, { defaultValue: status.replace(/_/g, ' ') })}
                 </span>

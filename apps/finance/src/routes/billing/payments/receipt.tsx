@@ -29,6 +29,7 @@ import { toast } from 'sonner'
 import { showErrorToast } from '../../../lib/requestIdToast'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
+import { usePermission } from '@edforge/abac'
 import { useCreateRefund, useInvoice, usePayment, usePaymentReceipt, useVoidPayment } from '@edforge/finance-services'
 import { Skeleton, useIsPhone } from '@edforge/ui'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -71,6 +72,9 @@ export default function FinanceReceiptPage() {
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   const settings = useFinanceSettings()
   const { format, formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
+  // Void and refund undo money already taken: the roles that may delete
+  // billing records (not a Vice Principal, who can only view, create, edit).
+  const canReverse = usePermission('delete', 'billing', activeSchoolId ?? undefined)
   const [voidOpen, setVoidOpen] = useState(false)
   const [refundOpen, setRefundOpen] = useState(false)
 
@@ -206,7 +210,7 @@ export default function FinanceReceiptPage() {
 
   const status = payment?.status ?? receipt.status ?? 'completed'
 
-  const canVoidPayment = !!payment && payment.status === 'completed'
+  const canVoidPayment = canReverse && !!payment && payment.status === 'completed'
   // BS first, then AD, as a printed receipt carries both; the time only
   // when the payment record says when it was taken.
   const paidAd = formatDate(receipt.paidDate, settings)
@@ -273,8 +277,8 @@ export default function FinanceReceiptPage() {
         status={status}
         schoolId={activeSchoolId ?? ''}
         when={paidWhen}
-        amount={format(receipt.amount)}
-        words={amountInWords(receipt.amount, i18n.language === 'ne' ? 'ne' : 'en')}
+        amount={formatWhole(receipt.amount)}
+        words={amountInWords(receipt.amount, i18n.language?.startsWith('ne') ? 'ne' : 'en')}
         invoice={
           shape.kind === 'invoice'
             ? { id: singleInvoiceId, number: invoice?.invoiceNumber ?? receipt.invoiceNumber }
@@ -282,7 +286,7 @@ export default function FinanceReceiptPage() {
         }
         shareCount={shape.kind === 'allocation' ? shape.rows.length : null}
         onVoid={canVoidPayment ? () => setVoidOpen(true) : undefined}
-        onRefund={payment && canRefund(payment) ? () => setRefundOpen(true) : undefined}
+        onRefund={canReverse && payment && canRefund(payment) ? () => setRefundOpen(true) : undefined}
       />
 
       <div className="grid items-start gap-4 md:grid-cols-2">

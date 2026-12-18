@@ -80,7 +80,7 @@ export function StudentIdentity({
   if (!student?.resolved || !student.name) {
     return (
       <div className="flex min-w-0 items-center gap-3">
-        <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-[rgb(var(--background-tertiary))] text-sm font-bold text-[rgb(var(--text-tertiary))]" aria-hidden="true">?</span>
+        <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-[rgb(var(--background-tertiary))] text-sm font-bold text-[rgb(var(--text-secondary))]" aria-hidden="true">?</span>
         <div className="min-w-0">
           <span className="text-sm font-semibold italic text-[rgb(var(--text-secondary))]">{t('agreement.detail.unknownStudent')}</span>
           <div className="text-xs"><UuidBadge value={studentId} /></div>

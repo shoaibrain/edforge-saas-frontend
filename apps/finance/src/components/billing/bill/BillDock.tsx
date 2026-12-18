@@ -70,7 +70,7 @@ export function BillDock(p: BillDockProps) {
     </Button>
   )
   const issue = (
-    <Button onClick={p.onIssue} disabled={p.busy} className={phone ? 'flex-1' : undefined}>
+    <Button onClick={p.onIssue} disabled={p.busy} aria-describedby={p.blocked ? 'bill-blocked' : undefined} className={phone ? 'flex-1' : undefined}>
       {p.issueLabel}
     </Button>
   )

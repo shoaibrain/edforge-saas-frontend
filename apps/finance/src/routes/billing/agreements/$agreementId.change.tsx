@@ -231,7 +231,7 @@ function ChangeTerms({ detail, schoolId }: { detail: AgreementDetail; schoolId: 
                         })
                       )}
                       <td className="py-2 text-right">
-                        <button type="button" onClick={() => removeChild(row.studentId)} aria-label={c('what.removeOne', { name: people.get(row.studentId)?.name })} className="grid h-7 w-7 place-items-center rounded-full text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))]">
+                        <button type="button" onClick={() => removeChild(row.studentId)} aria-label={c('what.removeOne', { name: people.get(row.studentId)?.name })} className="grid h-7 w-7 place-items-center rounded-full text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-secondary))]">
                           <X className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </td>
