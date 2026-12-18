@@ -85,7 +85,7 @@ function useYouInBar(): boolean {
 }
 
 /** The heading the wide bars carry once it is under them: the page's first h1, read when it scrolls under. */
-export function usePageTitle(titled: boolean): string {
+function usePageTitle(titled: boolean): string {
   const pathname = usePathname()
   const [title, setTitle] = useState('')
   useLayoutEffect(() => {

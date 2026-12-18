@@ -34,6 +34,7 @@ import {
 } from '@edforge/config/phone-chrome'
 import { cn, focusRingInset } from '../../utils'
 import { useIsPhone, useIsPhonePortrait } from '../../hooks/useBreakpoint'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { useShellScroll, useShellScrollPart } from '../../hooks/useShellScroll'
 import { TopBar } from './TopBar'
 import { Button } from '../Button'
@@ -141,6 +142,38 @@ function usePublishedChrome(value: PhoneChrome | null) {
   )
 }
 
+/**
+ * Where the shell draws a task screen's bar (FS-8): an upright phone, and a
+ * tablet held in the hand (touch, no hover). A desktop keeps its top bar and
+ * the page's own Cancel.
+ */
+export function useShellTaskBarShown(): boolean {
+  const portrait = useIsPhonePortrait()
+  const phone = useIsPhone()
+  const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
+  return portrait || (!phone && touch)
+}
+
+export interface TaskFrame {
+  /** The task's short name, shown in the shell's task bar from the first frame: "Add staff". */
+  title: string
+  /** Leaves the task (ask first when there is unsaved work). Default: back. */
+  onCancel?: () => void
+  /** Phone only, when the task has no save bar: its one filled button. */
+  done?: PhoneChromeAction
+}
+
+/**
+ * A task screen that draws its own page (not MobilePageFrame) names itself to
+ * the shell's task bar. Returns true while the shell's bar shows, so the page
+ * leaves out its own Cancel (one Cancel per screen).
+ */
+export function useTaskFrame(task: TaskFrame): boolean {
+  const shown = useShellTaskBarShown()
+  usePublishedChrome(shown ? { title: task.title, hideTabBar: true, task: { title: task.title, onCancel: task.onCancel, done: task.done } } : null)
+  return shown
+}
+
 const SCROLLABLE = /(auto|scroll|overlay)/
 
 /** The element that scrolls `el`: its nearest scrolling ancestor, else the shell's content pane. */
@@ -187,6 +220,7 @@ export function MobilePageFrame({
 }: MobilePageFrameProps) {
   const isPhone = useIsPhone()
   const portrait = useIsPhonePortrait()
+  const taskBar = useShellTaskBarShown()
   const labels = useHigLabels()
   const chrome = chromeProp ?? (back ? 'pushed' : undefined)
   const titleRef = useRef<HTMLHeadingElement>(null)
@@ -196,7 +230,8 @@ export function MobilePageFrame({
   const pushed = chrome === 'pushed'
   const large = titleDisplay === 'large' && !root
   usePublishedChrome(
-    isPhone && (chrome !== undefined || hideTabBar !== undefined || task !== undefined)
+    // A tablet in the hand publishes only a task, for the shell's task bar.
+    (isPhone && (chrome !== undefined || hideTabBar !== undefined || task !== undefined)) || (taskBar && task !== undefined)
       ? {
           chrome,
           title,
