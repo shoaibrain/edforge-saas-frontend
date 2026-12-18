@@ -11,9 +11,9 @@ import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore } from '../../stores/app.store'
 import HomePage from '../HomePage'
 
-const layout = vi.hoisted(() => ({ value: 'desktop' as 'phone-portrait' | 'tablet' | 'desktop' }))
+const layout = vi.hoisted(() => ({ value: 'desktop' as 'phone' | 'tablet' | 'desktop' }))
 
-vi.mock('../../hooks/useShellLayout', () => ({ useShellLayout: () => layout.value }))
+vi.mock('@edforge/ui', async (importOriginal) => ({ ...(await importOriginal<object>()), useBreakpoint: () => layout.value }))
 vi.mock('../../lib/shell-context', () => ({ useOptionalShell: () => null }))
 vi.mock('../../components/today/TodayPage', () => ({
   TodayPage: () => <div data-home="today" />,
@@ -82,7 +82,7 @@ describe('HomePage: a Home for every role', () => {
 
   it.each(E2E_ROLES as string[])('%s', (role) => {
     const want = EXPECTED[role]
-    for (const width of ['phone-portrait', 'tablet', 'desktop'] as const) {
+    for (const width of ['phone', 'tablet', 'desktop'] as const) {
       layout.value = width
       signIn(role)
       const got = home()

@@ -5,10 +5,9 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { InlineAlert } from '@edforge/ui'
+import { InlineAlert, useBreakpoint } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { useActiveSchool, useSettings } from '@/lib/shell-context'
-import { useShellLayout } from '@/hooks/useShellLayout'
 import { useSchedulingAccess } from '@/lib/scheduling/access'
 import { SettingsFrame } from '@/components/settings/SettingsShared'
 import { useSetupBack } from '@/pages/settings/phone/shared'
@@ -95,8 +94,8 @@ export function SchoolDay({
   const { k, time } = useDayText()
   const navigate = useNavigate()
   const back = useBack()
-  const layout = useShellLayout()
-  const phone = layout === 'phone-portrait' || layout === 'phone-landscape'
+  const layout = useBreakpoint()
+  const phone = layout === 'phone'
   const now = useClock(useSettings().timezone)
   const data = useDayData(schoolId)
   const [chosen, setChosen] = useState<DayKind | null>(null)
