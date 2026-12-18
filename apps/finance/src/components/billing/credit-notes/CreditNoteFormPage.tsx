@@ -16,10 +16,9 @@ import { formatSchoolDate } from '@edforge/date-utils'
 import { useIsConcessionApprover } from '@edforge/abac'
 import { readApiError } from '@edforge/api-client/errors'
 import { useCreateCreditNote } from '@edforge/finance-services'
-import type { CreateCreditNoteDto } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useAppStore } from '../../../stores/app.store'
-import { useFinanceSettings } from '../../../layouts/FinanceLayout'
+import { useFinanceSettings, useSchoolCurrency } from '../../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { schoolDateOptions } from '../../../utils/format-date'
 import { parseAmountInput, sanitizeAmountInput } from '../../../utils/amount'
@@ -48,6 +47,7 @@ export function CreditNoteFormPage({ search }: { search: NewCreditNoteSearch }) 
   const navigate = useNavigate()
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
   const settings = useFinanceSettings()
+  const currency = useSchoolCurrency()
   const today = useSchoolToday()
   const dates = schoolDateOptions(settings, i18n.language)
   const { formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
@@ -89,7 +89,7 @@ export function CreditNoteFormPage({ search }: { search: NewCreditNoteSearch }) 
       const note = await create.mutateAsync({
         studentId: student.studentId,
         amount,
-        currency: settings.currency as CreateCreditNoteDto['currency'],
+        ...(currency && { currency }),
         type,
         description: description.trim(),
         ...(fundingSource.trim() && { fundingSource: fundingSource.trim() }),

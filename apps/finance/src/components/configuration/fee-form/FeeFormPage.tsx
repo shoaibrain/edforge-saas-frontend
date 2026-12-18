@@ -15,13 +15,14 @@ import { Button, Checkbox, DateInput, Field, Input, Select, cn } from '@edforge/
 import { useCurrency } from '@edforge/types/use-currency'
 import { useAcademicYears, useCreateFeeStructure, useFeeAssignments, useFeeStructures, useGradeCounts, useUpdateFeeStructure } from '@edforge/finance-services'
 import { useAppStore } from '../../../stores/app.store'
-import { useFinanceSettings } from '../../../layouts/FinanceLayout'
+import { useFinanceSettings, useSchoolCurrency } from '../../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { useSchoolGradeOptions } from '../../../hooks/useSchoolGradeOptions'
 import { useYearLabel } from '../../../hooks/useYearLabel'
 import { calendarKind, dayLabel, monthName, monthShort, monthOf, yearMonths } from '../../../lib/finance'
 import { gradeLabelOf } from '../../billing/generate-invoice/labels'
 import { sanitizeAmountInput } from '../../../utils/amount'
+import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { FEE_TYPES, FREQUENCIES, billingMonths, draftOf, duplicateOf, emptyDraft, isChosen, previewOf, toCreate, toUpdate, validate, type FeeDraft, type FeeField } from './fee-form-model'
 
 const SEG = 'inline-flex h-9 items-center rounded-lg border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] disabled:opacity-50'
@@ -40,6 +41,7 @@ export function FeeFormPage({ fee }: { fee?: FeeStructure }) {
   const navigate = useNavigate()
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
   const settings = useFinanceSettings()
+  const currency = useSchoolCurrency()
   const calendar = calendarKind(settings.calendarSystem)
   const today = useSchoolToday()
   const { format } = useCurrency(settings, { platformLanguage: i18n.language })
@@ -95,7 +97,7 @@ export function FeeFormPage({ fee }: { fee?: FeeStructure }) {
         toast.success(k('updated', { name: d.name.trim() }))
         done(saved?.id ?? fee.id)
       } else {
-        const saved = await create.mutateAsync(toCreate(d, year?.name ?? '', settings.currency))
+        const saved = await create.mutateAsync(toCreate(d, year?.name ?? '', currency))
         toast.success(k('created', { name: d.name.trim() }))
         done(saved.id)
       }
@@ -103,7 +105,7 @@ export function FeeFormPage({ fee }: { fee?: FeeStructure }) {
       const { code, message } = refusal(err)
       if (code === 'FEE_STRUCTURE_DUPLICATE') return setRefused(k('duplicateServer'))
       if (code === 'FEE_STRUCTURE_NOT_CURRENT') return setRefused(k('notCurrent'))
-      setRefused(message || k('failed'))
+      setRefused(financeErrorMessage(err, t) ?? (message || k('failed')))
     }
   }
   const pending = create.isPending || update.isPending

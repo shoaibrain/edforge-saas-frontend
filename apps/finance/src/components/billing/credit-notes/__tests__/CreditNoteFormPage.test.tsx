@@ -19,6 +19,7 @@ vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026
 vi.mock('../../../../layouts/FinanceLayout', () => ({
   useFinanceSettings: () => ({ currency: 'NPR', timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian', dateFormat: 'YYYY-MM-DD', locale: 'en-US' }),
   useFinanceSettingsReady: () => true,
+  useSchoolCurrency: () => 'NPR',
 }))
 vi.mock('@edforge/types/use-currency', () => ({ useCurrency: () => ({ formatWhole: (n: number) => `Rs ${n}` }) }))
 vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => h.approver }))
