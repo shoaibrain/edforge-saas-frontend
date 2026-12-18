@@ -67,7 +67,7 @@ export function TaskBar({ title, onCancel, cancelLabel, done, variant = 'phone',
       </button>
       <h1
         className={cn(
-          'pointer-events-none absolute inset-x-0 truncate text-center font-semibold text-[rgb(var(--text-primary))]',
+          'pointer-events-none absolute inset-x-0 truncate text-center font-sans font-semibold tracking-normal [font-variation-settings:normal] text-[rgb(var(--text-primary))]',
           phone ? 'px-30 text-phone-body leading-5.5' : 'px-40 text-phone-body leading-5',
         )}
       >

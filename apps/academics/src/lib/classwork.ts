@@ -308,8 +308,8 @@ export function scheduleProblem(day: string, time: string, timeZone?: string | n
 
 /** The type tile's colours, shared by the stream, the panel and the editor. */
 export const TILE: Record<ClassworkType, string> = {
-  assignment: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  quiz: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
-  question: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
-  material: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
+  assignment: 'bg-[rgb(var(--area-finance-soft))] text-[rgb(var(--area-finance-ink))]',
+  quiz: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
+  question: 'bg-[rgb(var(--area-academics-soft))] text-[rgb(var(--area-academics-ink))]',
+  material: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
 }

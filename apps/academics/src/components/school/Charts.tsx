@@ -26,7 +26,7 @@ export function PercentBars({ items, passMark, label, passLabel }: { items: read
           <span key={v} className="absolute -translate-x-1/2" style={{ left: `${v}%` }}>{v === 100 ? '100%' : v}</span>
         ))}
         {passMark !== null && (
-          <span className="absolute -translate-x-1/2 font-semibold text-[rgb(var(--crayon-red-ink))]" style={{ left: `${passMark}%` }}>{passLabel}</span>
+          <span className="absolute -translate-x-1/2 font-semibold text-[rgb(var(--state-danger-fg))]" style={{ left: `${passMark}%` }}>{passLabel}</span>
         )}
       </div>
       <ul className="flex flex-col gap-1.5">
@@ -41,12 +41,12 @@ export function PercentBars({ items, passMark, label, passLabel }: { items: read
                 <span
                   className={cn(
                     'absolute inset-y-0 left-0 rounded',
-                    it.muted ? 'bg-[rgb(var(--crayon-violet)/0.4)]' : passMark !== null && it.value < passMark ? 'bg-[rgb(var(--crayon-red))]' : 'bg-[rgb(var(--crayon-violet))]',
+                    it.muted ? 'bg-[rgb(var(--area-academics-mark)/0.4)]' : passMark !== null && it.value < passMark ? 'bg-[rgb(var(--action-danger-bg))]' : 'bg-[rgb(var(--area-academics-mark))]',
                   )}
                   style={{ width: `${Math.max(0, Math.min(100, it.value))}%` }}
                 />
               )}
-              {passMark !== null && <span className="absolute inset-y-0 border-l border-dashed border-[rgb(var(--crayon-red-ink))]" style={{ left: `${passMark}%` }} aria-hidden="true" />}
+              {passMark !== null && <span className="absolute inset-y-0 border-l border-dashed border-[rgb(var(--state-danger-fg))]" style={{ left: `${passMark}%` }} aria-hidden="true" />}
             </span>
             <span className="w-40 flex-none truncate tabular-nums">
               <b className="font-semibold text-[rgb(var(--text-primary))]">{it.value === null ? '—' : `${it.value}%`}</b>
@@ -75,15 +75,15 @@ export function LetterColumns({ letters, label, passLabel }: { letters: readonly
       {letters.map((l, i) => (
         <div key={l.letter} className="flex flex-1 items-end gap-1.5">
           {i === firstFail && i > 0 && (
-            <span className="relative flex h-36 flex-none flex-col items-center border-l-2 border-dashed border-[rgb(var(--crayon-red-ink))]" aria-hidden="true">
-              <span className="absolute -top-5 whitespace-nowrap text-2xs font-semibold text-[rgb(var(--crayon-red-ink))]">{passLabel}</span>
+            <span className="relative flex h-36 flex-none flex-col items-center border-l-2 border-dashed border-[rgb(var(--state-danger-fg))]" aria-hidden="true">
+              <span className="absolute -top-5 whitespace-nowrap text-2xs font-semibold text-[rgb(var(--state-danger-fg))]">{passLabel}</span>
             </span>
           )}
           <div className="flex flex-1 flex-col items-center gap-1" title={`${l.letter} (${l.range}): ${l.count}`}>
             <span className="text-sm font-semibold tabular-nums text-[rgb(var(--text-primary))]">{l.count}</span>
             <span className="flex h-28 w-full items-end">
               <span
-                className={cn('block w-full rounded-t', l.passing ? 'bg-[rgb(var(--crayon-teal))]' : 'bg-[rgb(var(--crayon-red))]')}
+                className={cn('block w-full rounded-t', l.passing ? 'bg-[rgb(var(--tint))]' : 'bg-[rgb(var(--action-danger-bg))]')}
                 style={{ height: `${l.count === 0 ? 0 : Math.max(4, (l.count / max) * 100)}%` }}
               />
             </span>
@@ -122,8 +122,8 @@ export function ScatterPlot({ points, xLine, yLine, label, xLabel, yLabel }: { p
             <text x={sx(v)} y={H - P + 12} textAnchor="middle" fontSize="9" fill="currentColor">{v}%</text>
           </g>
         ))}
-        {xLine !== null && <line x1={sx(xLine)} x2={sx(xLine)} y1={P} y2={H - P} stroke="rgb(var(--crayon-gold-ink))" strokeDasharray="3 3" />}
-        {yLine !== null && <line x1={P} x2={W - P} y1={sy(yLine)} y2={sy(yLine)} stroke="rgb(var(--crayon-red-ink))" strokeDasharray="3 3" />}
+        {xLine !== null && <line x1={sx(xLine)} x2={sx(xLine)} y1={P} y2={H - P} stroke="rgb(var(--state-warning-fg))" strokeDasharray="3 3" />}
+        {yLine !== null && <line x1={P} x2={W - P} y1={sy(yLine)} y2={sy(yLine)} stroke="rgb(var(--state-danger-fg))" strokeDasharray="3 3" />}
         {points.map((p) => (
           <circle
             key={p.key}
@@ -133,7 +133,7 @@ export function ScatterPlot({ points, xLine, yLine, label, xLabel, yLabel }: { p
             tabIndex={0}
             role="img"
             aria-label={p.label}
-            fill={p.muted ? 'rgb(var(--crayon-violet) / 0.45)' : 'rgb(var(--crayon-violet))'}
+            fill={p.muted ? 'rgb(var(--area-academics-mark) / 0.45)' : 'rgb(var(--area-academics-mark))'}
             stroke="rgb(var(--background-secondary))"
             strokeWidth={2}
             onMouseEnter={() => setActive(p)}

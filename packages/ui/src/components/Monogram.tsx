@@ -25,6 +25,15 @@ export function initialsOf(name: string | null | undefined, max = 2): string {
     .toUpperCase()
 }
 
+/**
+ * A person's initials (A-1): the first letters of their first and last
+ * names, in the name's own script ("Asha Kumari Rai" → "AR", "सीता राई" → "सर").
+ */
+export function personInitialsOf(name: string | null | undefined): string {
+  const words = (name ?? '').split(/\s+/).filter(Boolean)
+  return initialsOf(words.length > 2 ? `${words[0]} ${words[words.length - 1]}` : words.join(' '))
+}
+
 export interface MonogramProps {
   /** What to draw: initials, or a short count such as "4". */
   text: string

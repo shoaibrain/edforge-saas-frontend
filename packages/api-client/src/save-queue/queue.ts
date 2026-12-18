@@ -11,8 +11,13 @@
  *   (including `IDEMPOTENCY_CONFLICT`) is parked: never retried on its own,
  *   shown with Retry or Discard, never dropped without the person.
  * - A handler may reconcile a bulk answer row by row: the rows that committed
- *   are done, the rows that failed in passing go again under the same id, the
- *   rows the server refused are parked.
+ *   are done, the rows the server refused are parked, and while rows that
+ *   failed in passing are open the whole first body goes again, unchanged,
+ *   under the same id. The server keys a replay per row and refuses a changed
+ *   row under a used id (`IDEMPOTENCY_CONFLICT`), so a retry is always the
+ *   same request; only the rows still open are read from its answer.
+ * - Send again on a parked save first lets the handler bring it up to date
+ *   (`refresh`: a version conflict re-reads the current version).
  * - Saves live in localStorage under the signed-in person's own key
  *   (`saveQueueKey`), and go with every purge of user-scoped storage: sign-out,
  *   a revoked session, another person signing in on this device.
@@ -47,8 +52,10 @@ export interface Reconciled<P> {
 export interface SaveHandler<P = unknown, R = unknown> {
   /** Sends one save. Must pass `mutationId` to the server unchanged. */
   send(payload: P, mutationId: string): Promise<R>
-  /** Splits a bulk answer by row. Without it, an answer is a whole success. */
+  /** Splits a bulk answer by the rows still open (`payload`). Without it, an answer is a whole success. */
   reconcile?(payload: P, result: R): Reconciled<P>
+  /** Before the person's Send again of a parked save: the payload brought up to date for its new mutationId. */
+  refresh?(payload: P, reason: WaitingSaveReason | undefined): P | Promise<P>
   /** How many rows a payload carries, for the count on its row. */
   rows?(payload: P): number
 }
@@ -59,8 +66,13 @@ export interface QueuedSave<P = unknown> {
   /** The idempotency key the server sees: the same on every retry of one save. */
   mutationId: string
   kind: string
+  /** What is not known to be on the server yet. */
   payload: P
+  /** The body this mutationId first went out with, once some of its rows are done: every retry sends it unchanged. */
+  sent?: P
   subject?: Record<string, string>
+  /** What the person calls the thing saved (the classroom's name), for the sign-out question. */
+  label?: string
   status: 'waiting' | 'parked'
   attempts: number
   nextAttemptAt: number
@@ -198,6 +210,7 @@ function readWaitingSaves(): WaitingSave[] {
     status: save.status === 'parked' ? 'parked' : s.sending === save.id ? 'sending' : 'waiting',
     rows: rowsOf(save),
     subject: save.subject,
+    label: save.label,
     savedAt: save.savedAt,
     reason: save.reason,
   }))
@@ -208,6 +221,7 @@ function readWaitingSaves(): WaitingSave[] {
     status: 'sent',
     rows: rowsOf(save),
     subject: save.subject,
+    label: save.label,
     savedAt: save.savedAt,
     sentAt,
   }))
@@ -231,10 +245,12 @@ export interface EnqueueOptions<P> {
   payload: P
   /** What the save is about, so the screen can find it again: `{ sectionId, date }`. */
   subject?: Record<string, string>
+  /** What the person calls it: the classroom's name for attendance. */
+  label?: string
 }
 
 /** Keep a deliberate save on this device and start sending it. Returns its id. */
-export function enqueueSave<P>({ kind, payload, subject }: EnqueueOptions<P>): string {
+export function enqueueSave<P>({ kind, payload, subject, label }: EnqueueOptions<P>): string {
   const s = state()
   sync(s)
   const now = Date.now()
@@ -244,6 +260,7 @@ export function enqueueSave<P>({ kind, payload, subject }: EnqueueOptions<P>): s
     kind,
     payload,
     subject,
+    ...(label && { label }),
     status: 'waiting',
     attempts: 0,
     nextAttemptAt: now,
@@ -255,12 +272,30 @@ export function enqueueSave<P>({ kind, payload, subject }: EnqueueOptions<P>): s
   return save.id
 }
 
-/** The person's Retry of a parked save: a new deliberate save, so a new mutationId. */
-export function retrySave(id: string): void {
+/**
+ * The person's Send again of a parked save: a new deliberate save, so a new
+ * mutationId, with its payload brought up to date by the handler first (a
+ * version conflict takes the version saved now). A refresh that fails keeps
+ * the payload as it was.
+ */
+export async function retrySave(id: string): Promise<void> {
   const s = state()
   sync(s)
+  const key = s.key
   const save = s.items.find((item) => item.id === id)
   if (!save || save.status !== 'parked') return
+  const handler = s.handlers.get(save.kind) as SaveHandler<unknown, unknown> | undefined
+  let payload = save.payload
+  if (handler?.refresh) {
+    try {
+      payload = await handler.refresh(save.payload, save.reason)
+    } catch (error) {
+      console.warn('[save-queue] could not bring the save up to date before sending it again', error)
+    }
+  }
+  if (s.key !== key || !s.items.includes(save) || save.status !== 'parked') return
+  save.payload = payload
+  delete save.sent
   save.status = 'waiting'
   save.mutationId = newMutationId()
   save.attempts = 0
@@ -298,7 +333,7 @@ async function sendOne(s: State, save: QueuedSave): Promise<void> {
   notifyWaitingSaves()
   let result: unknown
   try {
-    result = await handler.send(save.payload, save.mutationId)
+    result = await handler.send(save.sent ?? save.payload, save.mutationId)
   } catch (err) {
     s.sending = null
     if (s.key !== key || !s.items.includes(save)) return
@@ -319,16 +354,17 @@ async function sendOne(s: State, save: QueuedSave): Promise<void> {
   const index = s.items.indexOf(save)
   const next: QueuedSave[] = []
   if (outcome.retry != null) {
+    save.sent ??= save.payload
     save.payload = outcome.retry
     save.attempts += 1
     save.nextAttemptAt = Date.now() + backoffDelay(save.attempts)
     next.push(save)
   }
   if (outcome.parked) {
-    const parked: QueuedSave =
-      outcome.retry != null
-        ? { ...save, id: newMutationId(), payload: outcome.parked.payload, status: 'parked', reason: outcome.parked.reason }
-        : Object.assign(save, { payload: outcome.parked.payload, status: 'parked' as const, reason: outcome.parked.reason })
+    // Parked rows wait for the person's Send again, which is a new save: they keep no earlier body.
+    const parked: QueuedSave = { ...save, payload: outcome.parked.payload, status: 'parked', reason: outcome.parked.reason }
+    delete parked.sent
+    if (outcome.retry != null) parked.id = newMutationId()
     next.push(parked)
   }
   if (next.length === 0) {

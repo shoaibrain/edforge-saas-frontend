@@ -38,6 +38,32 @@ function visibleTitles(page: Page): Promise<string[]> {
   )
 }
 
+/**
+ * A pushed phone screen with no large title (#1246: settings screens and the
+ * year page) shows its name in the 44 pt bar, which is aria-hidden, and keeps
+ * one sr-only h1 for screen readers. That counts as the one title when the bar
+ * shows exactly the h1's words, in full opacity, at the top of the screen.
+ */
+function barTitle(page: Page): Promise<string | null> {
+  return page.locator('h1').evaluateAll((els) => {
+    if (els.length !== 1) return null
+    const words = (els[0]!.textContent ?? '').trim()
+    if (!words) return null
+    const shown = [...document.querySelectorAll('[aria-hidden="true"]')].some((el) => {
+      const r = el.getBoundingClientRect()
+      const s = getComputedStyle(el)
+      return (el.textContent ?? '').trim() === words && s.opacity === '1' && s.visibility !== 'hidden' && r.width > 1 && r.height > 1 && r.top >= 0 && r.bottom <= 120
+    })
+    return shown ? words : null
+  })
+}
+
+async function titleCount(page: Page, size: string): Promise<number> {
+  const visible = (await visibleTitles(page)).length
+  if (visible > 0 || size !== 'phone') return visible
+  return (await barTitle(page)) ? 1 : 0
+}
+
 const soft = expect.configure({ soft: true })
 
 test.describe('page title @smoke', () => {
@@ -50,7 +76,7 @@ test.describe('page title @smoke', () => {
         await page.goto(route)
         // The page settles into its title; a loading frame may not have one yet.
         await soft
-          .poll(async () => (await visibleTitles(page)).length, { message: `${route} at ${size}: exactly one visible h1`, timeout: 15_000 })
+          .poll(() => titleCount(page, size), { message: `${route} at ${size}: exactly one visible h1`, timeout: 15_000 })
           .toBe(1)
         const [title] = await visibleTitles(page)
         if (title) await expect.soft(page.locator('h1').filter({ hasText: title }).first(), `${route} at ${size}`).toBeInViewport()

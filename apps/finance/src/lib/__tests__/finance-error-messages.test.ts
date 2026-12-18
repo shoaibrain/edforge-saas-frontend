@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import en from '../../../../../packages/i18n/src/locales/en/payments.json'
 import ne from '../../../../../packages/i18n/src/locales/ne/payments.json'
-import { FINANCE_ERROR_KEYS, cancelRefusal, chequeClearanceRefusal, financeErrorMessage, paidDateRefusal } from '../finance-error-messages'
+import { FINANCE_ERROR_KEYS, cancelRefusal, chequeClearanceRefusal, currencyRefusal, financeErrorMessage, paidDateRefusal } from '../finance-error-messages'
 
 const refusal = (code: string) => Object.assign(new Error('x'), { response: { status: 400, data: { code, message: 'raw' } } })
 const lookup = (bundle: unknown, key: string): unknown =>
@@ -21,6 +21,8 @@ describe('finance error messages', () => {
     expect(financeErrorMessage(unknown, t)).toBe('T:financeErrors.tenantCurrencyUnknown')
     expect(financeErrorMessage(refusal('TENANT_CURRENCY_MISMATCH'), t)).toBe('T:financeErrors.tenantCurrencyMismatch')
     expect(financeErrorMessage(refusal('PAYMENT_CURRENCY_MISMATCH'), t)).toBe('T:financeErrors.paymentCurrencyMismatch')
+    expect(currencyRefusal(refusal('PAYMENT_CURRENCY_MISMATCH'), t)).toBe('T:financeErrors.paymentCurrencyMismatch')
+    expect(currencyRefusal(refusal('INVOICE_HAS_PAYMENTS'), t)).toBeNull()
   })
 
   it('a refused cheque clearance (#1505) reads in plain words, in English and Nepali', () => {
