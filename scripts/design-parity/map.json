@@ -1203,7 +1203,31 @@
       "route": "/people/attendance?mode=month",
       "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/attendance' -> routes/attendance.tsx: mode=month at every width -> routes/attendance-month.tsx (DataTable on monthSheet; AttendanceQuickLook beside it)",
       "note": "Live page: P12 put the month strips on the FS-13 grid; the day list's This month opens it. Export for pay waits on a backend.",
-      "school": "review"
+      "school": "review",
+      "captures": {
+        "default": "people-attendance-attendance-month--default",
+        "loading": "people-attendance-attendance-month--loading",
+        "error": "people-attendance-attendance-month--error",
+        "empty": "people-attendance-attendance-month--empty",
+        "offline": "people-attendance-attendance-month--offline",
+        "big": "people-attendance-attendance-month--big"
+      },
+      "scenarios": {
+        "default": "people-attendance-attendance-month:default",
+        "loading": "people-attendance-attendance-month:loading",
+        "error": "people-attendance-attendance-month:error",
+        "empty": "people-attendance-attendance-month:empty",
+        "offline": "people-attendance-attendance-month:offline",
+        "big": "people-attendance-attendance-month:big"
+      },
+      "coverage": [
+        "default",
+        "loading",
+        "error",
+        "empty",
+        "offline",
+        "big"
+      ]
     },
     "people-residence-residence-overview": {
       "status": "not built yet",
@@ -2760,6 +2784,151 @@
           "reason": "#2200: no hourly presence history for the hour bars"
         }
       ]
+    },
+    "people-attendance-attendance-month--default": {
+      "status": "mapped",
+      "design": "screens/people/attendance/attendance-month.html",
+      "route": "/people/attendance?mode=month",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "school": "review"
+    },
+    "people-attendance-attendance-month--loading": {
+      "status": "mapped",
+      "design": "screens/people/attendance/attendance-month.html",
+      "route": "/people/attendance?mode=month",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "school": "review",
+      "score": false
+    },
+    "people-attendance-attendance-month--error": {
+      "status": "mapped",
+      "design": "screens/people/attendance/attendance-month.html",
+      "route": "/people/attendance?mode=month",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "school": "review"
+    },
+    "people-attendance-attendance-month--empty": {
+      "status": "mapped",
+      "design": "screens/people/attendance/attendance-month.html",
+      "route": "/people/attendance?mode=month",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "empty",
+      "school": "review"
+    },
+    "people-attendance-attendance-month--offline": {
+      "status": "mapped",
+      "design": "screens/people/attendance/attendance-month.html",
+      "route": "/people/attendance?mode=month",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "offline",
+      "school": "review"
+    },
+    "people-attendance-attendance-month--big": {
+      "status": "mapped",
+      "design": "screens/people/attendance/attendance-month.html",
+      "route": "/people/attendance?mode=month",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "big",
+      "school": "review"
+    },
+    "people-attendance-attendance-month--as-principal": {
+      "status": "mapped",
+      "design": "screens/people/attendance/attendance-month.html",
+      "route": "/people/attendance?mode=month",
+      "persona": "principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "school": "review"
+    },
+    "people-attendance-attendance-month--as-vp": {
+      "status": "mapped",
+      "design": "screens/people/attendance/attendance-month.html",
+      "route": "/people/attendance?mode=month",
+      "persona": "vp",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "school": "review"
     }
   }
 }
