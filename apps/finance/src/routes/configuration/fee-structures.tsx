@@ -16,7 +16,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { Banknote } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, EmptyState, ErrorState, GroupedListSkeleton, SegmentedControl, cn, useIsPhonePortrait, useOnlineStatus } from '@edforge/ui'
+import { Button, EmptyState, ErrorState, GroupedListSkeleton, SegmentedControl, cn, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { usePermission } from '@edforge/abac'
 import { readApiError } from '@edforge/api-client/errors'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -46,7 +46,7 @@ import type { OnlineMethod } from '../../components/configuration/fee-setup/gate
 type Tab = 'fees' | NonNullable<FeesSearch['tab']>
 
 export default function FeeStructuresPage() {
-  const phone = useIsPhonePortrait()
+  const phone = useIsPhone()
   const online = useOnlineStatus()
   const { t, i18n } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`feeSetup.${key}`, o)

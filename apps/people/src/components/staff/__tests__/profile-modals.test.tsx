@@ -1,5 +1,5 @@
 /**
- * Legacy profile-tab modals (Work → Assign to School, Leave → request,
+ * Legacy profile-tab modals (Work → Assign to School,
  * Records → training), mocked at the apiGet/apiPost boundary:
  *
  * - blank optional fields don't fail validation and are left out of the
@@ -21,7 +21,6 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), warning: vi.fn(), error: v
 
 import { apiGet, apiPost } from '../../../lib/api'
 import { AssignToSchoolModal } from '../AssignToSchoolModal'
-import { CreateLeaveModal } from '../CreateLeaveModal'
 import { TrainingModal } from '../TrainingModal'
 
 const mock = (fn: unknown) => fn as ReturnType<typeof vi.fn>
@@ -114,48 +113,6 @@ describe('Assign to School', () => {
 
     expect(await within(dialog).findByText('End date is before the start date')).toBeInTheDocument()
     expect(apiPost).not.toHaveBeenCalled()
-  })
-})
-
-describe('Request leave', () => {
-  const open = () => {
-    wrap(<CreateLeaveModal open onClose={vi.fn()} staffId="staff-1" staffName="Asha Rai" />)
-    return openDialog()
-  }
-
-  it('asks for a type and dates in plain words', async () => {
-    const user = userEvent.setup()
-    const dialog = await open()
-    await user.click(within(dialog).getByRole('button', { name: 'Submit Request' }))
-
-    expect(await within(dialog).findByText('Pick a type')).toBeInTheDocument()
-    expect(within(dialog).getAllByText('Pick a date')).toHaveLength(2)
-    expect(within(dialog).queryByText(/YYYY-MM-DD/)).not.toBeInTheDocument()
-  })
-
-  it('catches an end date before the start date', async () => {
-    const user = userEvent.setup()
-    const dialog = await open()
-    await pick(user, dialog, /^Leave Type/, 'Sick Leave')
-    await setDate(user, dialog, /^Start Date/, '2026-12-10')
-    await setDate(user, dialog, /^End Date/, '2026-12-08')
-    await user.click(within(dialog).getByRole('button', { name: 'Submit Request' }))
-
-    expect(await within(dialog).findByText('End date is before the start date')).toBeInTheDocument()
-    expect(apiPost).not.toHaveBeenCalled()
-  })
-
-  it('omits blank reason, notes and an empty emergency contact', async () => {
-    const user = userEvent.setup()
-    const dialog = await open()
-    await pick(user, dialog, /^Leave Type/, 'Sick Leave')
-    await setDate(user, dialog, /^Start Date/, '2026-12-10')
-    await setDate(user, dialog, /^End Date/, '2026-12-11')
-    await user.click(within(dialog).getByRole('button', { name: 'Submit Request' }))
-
-    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
-    const body = mock(apiPost).mock.calls[0][1] as Record<string, unknown>
-    expect(body).toEqual({ leaveType: 'sick', startDate: '2026-12-10', endDate: '2026-12-11', durationType: 'full_day' })
   })
 })
 

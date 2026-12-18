@@ -1,18 +1,17 @@
 /**
  * The one top bar (FS-7; kit `phoneBar()`, `ipadHead()`, `topbar()`). It
- * replaces the phone header, the compact bar, Today's landscape header and
+ * replaces the phone header, the compact bar, Today's header and
  * the wide header. Every bar is clear at rest, with a scroll edge that rises
  * as content passes under it, and takes the screen's name once the large
  * title has scrolled under it (the shell's scroll owner, FS-5).
  *
- * - Phone, upright, root screen: an empty 52px bar (in a module, you end it:
+ * - Phone (upright or on its side), root screen: an empty 52px bar (in a module, you end it:
  *   the 36px avatar, DK-10), then the large title (Anek 30 / 36) and, with
  *   several schools, the school's name to switch. No search: search lives in
  *   the dock (DK-13). A pushed screen's page draws its own bar
  *   (MobilePageFrame), "‹ Previous screen" from the first frame. The
  *   screen's own actions (`usePageActions`: Admit, Select) sit at the bar's
  *   end, before you (kit `.pact`).
- * - Phone on its side: one 44px bar with the tabs inline (§6.8).
  * - Tablet in the hand (iPad): the head takes no room at rest; once the title
  *   is under it, it carries the title (and the school's name with several
  *   schools) in its middle and the screen's actions on the right, inert
@@ -22,12 +21,11 @@
  *   (or the title once scrolled, when there is no trail), then the search
  *   field (FS-17). It carries no page actions: those stay in the page head.
  */
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { Link, useNavigate } from '@tanstack/react-router'
-import { Check, ChevronDown, ChevronLeft, ChevronRight, PanelLeft, Search } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { ChevronDown, PanelLeft, Search } from 'lucide-react'
 import { Avatar, BackPill, BarActionButtons, Sheet, TopBar as PhoneBar, Tooltip, cn, type TopBarBack, usePublishedPageActions, useShellScroll, useShellScrollPart } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import { setPhoneChromeSlot, type PhoneChrome } from '@edforge/config/phone-chrome'
+import { type PhoneChrome } from '@edforge/config/phone-chrome'
 import { openAccountSheet } from '@edforge/config/account-sheet'
 import { openSearch } from '@edforge/config/search-channel'
 import { useAuthStore } from '../../stores/auth.store'
@@ -44,13 +42,8 @@ import type { SchoolRecord } from '../../services/tenant.service'
 import { useGoBack, useSearchAvailable } from './Dock'
 import { Breadcrumbs } from './Breadcrumbs'
 import { SchoolChoiceList } from './SchoolSwitcher'
-import { AccountAvatarButton } from './AccountSheet'
-import { InlineTabs } from './TabBar'
 
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--border-focus))]'
-
-/** The title's box in the landscape bar: never under 7rem beside the inline tabs (L-05), never over 40%. */
-const COMPACT_TITLE_BOX = 'flex min-w-28 max-w-[40%] flex-none items-center empty:hidden'
 
 // ============================================================================
 // What the bar names
@@ -70,7 +63,6 @@ function useSections() {
   return { groups, activeId, moduleTitle, section }
 }
 
-type Sections = NonNullable<ReturnType<typeof useSections>>
 
 /** A root screen's title: the page's (MobilePageFrame `chrome: 'root'`), or Today's before its page has published. */
 function useRootTitle(chrome: PhoneChrome | null): string | null {
@@ -163,111 +155,6 @@ function LargeTitle({ title }: { title: string }) {
   )
 }
 
-function SectionSheet({ sections, open, onClose }: { sections: Sections; open: boolean; onClose: () => void }) {
-  const { t } = useTranslation('nav')
-  const { groups, activeId, moduleTitle } = sections
-  return (
-    <Sheet open={open} onClose={onClose} title={moduleTitle} padded={false}>
-      <div className="pb-2">
-        {groups.map((group) => (
-          <section key={group.id} aria-label={group.label ? t(`group.${group.id}`, { defaultValue: group.label }) : undefined}>
-            {group.label && <h3 className="px-4 pb-1 pt-3 text-sm font-semibold text-[rgb(var(--text-secondary))]">{t(`group.${group.id}`, { defaultValue: group.label })}</h3>}
-            <ul>
-              {group.items.map((item) => {
-                const Icon = item.icon
-                const isActive = item.id === activeId
-                return (
-                  <li key={item.id}>
-                    <Link
-                      to={item.href ?? '/home'}
-                      aria-current={isActive ? 'page' : undefined}
-                      onClick={onClose}
-                      className={cn(
-                        'flex min-h-12 items-center gap-3 px-4 text-sm no-underline hover:bg-[rgb(var(--background-primary))]',
-                        item.variant === 'danger' ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--text-primary))]',
-                      )}
-                    >
-                      <Icon className="h-5 w-5 flex-none text-[rgb(var(--text-secondary))]" aria-hidden="true" />
-                      <span className={cn('flex-1 truncate', isActive && 'font-semibold text-[rgb(var(--tint-ink))]')}>{t(`sidebar.${item.id}`, { defaultValue: item.label })}</span>
-                      {isActive && <Check className="h-4.5 w-4.5 flex-none text-[rgb(var(--tint-ink))]" aria-hidden="true" />}
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
-        ))}
-      </div>
-    </Sheet>
-  )
-}
-
-/** On its side: a module's sections behind its name in the 44px bar. */
-function SectionMenu({ sections, label }: { sections: Sections; label?: string }) {
-  const { t } = useTranslation('nav')
-  const [open, setOpen] = useState(false)
-  const shown = label ?? sections.section
-  return (
-    <>
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        aria-label={t('sections.open', { module: sections.moduleTitle, section: shown })}
-        onClick={() => setOpen(true)}
-        className={cn('flex h-11 min-w-0 max-w-full items-center gap-1 rounded-lg px-2 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[var(--shell-ni-hover)]', FOCUS)}
-      >
-        <span className="truncate">{shown}</span>
-        <ChevronDown className="h-4 w-4 flex-none text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
-      </button>
-      <SectionSheet sections={sections} open={open} onClose={() => setOpen(false)} />
-    </>
-  )
-}
-
-/** On its side, Today's title is the school; with several schools it opens the school list. */
-function SchoolTitle() {
-  const { t } = useTranslation('dashboard')
-  const { t: tNav } = useTranslation('nav')
-  const navigate = useNavigate()
-  const { schools, activeSchool, isTenantAdmin } = useSchoolChoices()
-  const [open, setOpen] = useState(false)
-  const name = activeSchool?.name
-  const shown = (activeSchool as SchoolRecord | null | undefined)?.shortName?.trim() || name
-  const text = 'truncate text-[1.0625rem] font-semibold leading-tight'
-  if (!name) return <h1 className={`m-0 min-w-0 text-[rgb(var(--text-primary))] ${text}`}>{tNav('phoneTabs.today')}</h1>
-  const label = t('phone.today.titleLabel', { school: shown })
-  const action = schools.length >= 2 ? 'switch' : isTenantAdmin ? 'school' : null
-  if (!action) {
-    return (
-      <h1 aria-label={label} className={`m-0 min-w-0 text-[rgb(var(--text-primary))] ${text}`}>
-        {shown}
-      </h1>
-    )
-  }
-  const Chevron = action === 'switch' ? ChevronDown : ChevronRight
-  return (
-    <>
-      <h1 aria-label={label} className="m-0 min-w-0">
-        <button
-          type="button"
-          aria-haspopup={action === 'switch' ? 'dialog' : undefined}
-          aria-label={t(action === 'switch' ? 'phone.today.chooseSchool' : 'phone.today.openSchool', { school: shown })}
-          onClick={() => (action === 'switch' ? setOpen(true) : void navigate({ to: '/schools' }))}
-          className={`-ms-1 flex min-h-11 max-w-full items-center gap-1 rounded-lg px-1 text-start text-[rgb(var(--text-primary))] hover:bg-[var(--shell-ni-hover)] ${text}`}
-        >
-          <span className="min-w-0 truncate">{shown}</span>
-          <Chevron className="h-5 w-5 flex-none text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
-        </button>
-      </h1>
-      {action === 'switch' && (
-        <Sheet open={open} onClose={() => setOpen(false)} title={t('phone.today.chooseTitle')} padded={false} closeOnBack>
-          <SchoolChoiceList asMenu={false} onDone={() => setOpen(false)} />
-        </Sheet>
-      )}
-    </>
-  )
-}
-
 /** "‹ Settings" on a Settings page: the way back to the Settings list. */
 function backToSettings(label: string) {
   return { label, href: '/settings' }
@@ -277,8 +164,8 @@ function backToSettings(label: string) {
 // The bars
 // ============================================================================
 
-/** Phone, upright. A pushed screen's page draws its own bar; every other screen gets this one. */
-function PhonePortraitBar({ chrome }: { chrome: PhoneChrome | null }) {
+/** Phone, upright or on its side. A pushed screen's page draws its own bar; every other screen gets this one. */
+function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
   const { t } = useTranslation('settings')
   const { moduleId } = useSidebarModule()
   const pathname = usePathname().replace(/\/+$/, '')
@@ -296,6 +183,18 @@ function PhonePortraitBar({ chrome }: { chrome: PhoneChrome | null }) {
       </span>
     ) : undefined
   if (chrome?.chrome === 'pushed') return null
+
+  // A task's done step is a pushed screen the shell draws: "‹ Students", you, and the task's name.
+  if (chrome?.taskDone) {
+    return (
+      <>
+        <PhoneBar title={chrome.title} titled={titled} back={chrome.pageBack} trailing={<YouButton />} />
+        <header className="flex flex-col px-[max(1rem,var(--safe-left))] pb-2">
+          <LargeTitle title={chrome.title} />
+        </header>
+      </>
+    )
+  }
 
   if (rootTitle !== null) {
     return (
@@ -323,59 +222,6 @@ function PhonePortraitBar({ chrome }: { chrome: PhoneChrome | null }) {
   )
 }
 
-/** Phone on its side: one 44px bar with the tabs inline, the title and you. */
-function PhoneLandscapeBar({ chrome, showTabs }: { chrome: PhoneChrome | null; showTabs: boolean }) {
-  const { t } = useTranslation('nav')
-  const { t: tSettings } = useTranslation('settings')
-  const { moduleId } = useSidebarModule()
-  const pathname = usePathname().replace(/\/+$/, '')
-  const sections = useSections()
-  const rootTitle = useRootTitle(chrome)
-  const onHome = pathname === '/home'
-  const published = usePublishedPageActions()
-  const bar = 'flex h-[calc(44px+var(--safe-top))] flex-none items-center gap-1 bg-[var(--shell-page-bg)] pt-[var(--safe-top)] pl-[max(0.5rem,var(--safe-left))] pr-[max(0.5rem,var(--safe-right))]'
-  const tabs = showTabs ? <InlineTabs /> : <span className="flex-1" />
-
-  if (chrome?.chrome === 'pushed') {
-    return (
-      <header aria-label={t('globalHeader')} className={bar}>
-        <InlineTabs />
-      </header>
-    )
-  }
-  let title: ReactNode = null
-  if (onHome && !chrome) title = <SchoolTitle />
-  else if (rootTitle !== null)
-    title = sections ? (
-      <h1 aria-label={rootTitle} className="m-0 min-w-0">
-        <SectionMenu sections={sections} label={rootTitle} />
-      </h1>
-    ) : (
-      <h1 className="m-0 min-w-0 truncate text-base font-semibold text-[rgb(var(--text-primary))]">{rootTitle}</h1>
-    )
-  else if (sections) title = <SectionMenu sections={sections} />
-  const onSettingsPage = moduleId === 'settings' && pathname !== '/settings'
-  return (
-    <header aria-label={t('globalHeader')} className={cn(bar, (rootTitle !== null || onHome) && 'pl-[max(1rem,var(--safe-left))]')}>
-      {onSettingsPage && (
-        <Link
-          to="/settings"
-          aria-label={tSettings('root.backLabel')}
-          className="flex h-11 min-w-11 flex-none items-center gap-0.5 rounded-lg pl-1 pr-2 text-base font-medium text-[rgb(var(--tint-ink))] no-underline hover:bg-[var(--shell-ni-hover)]"
-        >
-          <ChevronLeft className="h-6 w-6" aria-hidden="true" />
-          {tSettings('root.back')}
-        </Link>
-      )}
-      <div className={COMPACT_TITLE_BOX}>{title}</div>
-      {tabs}
-      {rootTitle !== null && <span ref={setPhoneChromeSlot} data-phone-bar-slot="trailing" className="flex flex-none items-center empty:hidden" />}
-      {published && <BarActionButtons actions={published.actions} variant="phone" />}
-      <AccountAvatarButton />
-    </header>
-  )
-}
-
 /**
  * A pushed screen's way back on a tablet in the hand: the page's own words when its frame names them,
  * else the place the route returns to (the dock's pushed level), in that place's name.
@@ -388,7 +234,7 @@ function usePushedBack(chrome: PhoneChrome | null): TopBarBack | undefined {
   const persona = phonePersona(user, schoolId)
   const parent = pushedFor(pathname, persona)
   const goBack = useGoBack(parent)
-  const own = chrome?.chrome === 'pushed' ? chrome.pageBack : undefined
+  const own = chrome?.chrome === 'pushed' || chrome?.taskDone ? chrome.pageBack : undefined
   if (own) return own
   if (!parent) return undefined
   const place = placeAt(parent, persona)
@@ -547,22 +393,19 @@ function WideBar({ sidebar }: { sidebar?: { collapsed: boolean; onToggle: () => 
   )
 }
 
-export type TopBarKind = 'phone' | 'phone-landscape' | 'ipad' | 'wide'
+export type TopBarKind = 'phone' | 'ipad' | 'wide'
 
 export function TopBar({
   kind,
   chrome,
-  showTabs = true,
   sidebar,
 }: {
   kind: TopBarKind
   chrome: PhoneChrome | null
-  showTabs?: boolean
   /** Desktop only: the sidebar's state and its toggle. */
   sidebar?: { collapsed: boolean; onToggle: () => void }
 }) {
-  if (kind === 'phone') return <PhonePortraitBar chrome={chrome} />
-  if (kind === 'phone-landscape') return <PhoneLandscapeBar chrome={chrome} showTabs={showTabs} />
+  if (kind === 'phone') return <PhoneTopBar chrome={chrome} />
   if (kind === 'ipad') return <TabletHead chrome={chrome} />
   return <WideBar sidebar={sidebar} />
 }

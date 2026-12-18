@@ -8,9 +8,8 @@
  * the admin there. Anyone who is not an organization admin goes back to Today.
  */
 import { Navigate } from '@tanstack/react-router'
-import { MobilePageFrame } from '@edforge/ui'
+import { MobilePageFrame, useBreakpoint } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import { useShellLayout } from '../hooks/useShellLayout'
 import { useSchoolChoices } from '../hooks/useSchoolChoices'
 import { SchoolsHub } from '../components/schools/phone/SchoolsHub'
 import { OneSchool } from '../components/schools/phone/OneSchool'
@@ -38,9 +37,9 @@ function WideSchools() {
 }
 
 export default function SchoolsPage() {
-  const layout = useShellLayout()
+  const layout = useBreakpoint()
   const { isTenantAdmin } = useSchoolChoices()
   if (!isTenantAdmin) return <Navigate to="/home" replace />
-  const isPhone = layout === 'phone-portrait' || layout === 'phone-landscape'
+  const isPhone = layout === 'phone'
   return isPhone ? <PhoneSchools /> : <WideSchools />
 }

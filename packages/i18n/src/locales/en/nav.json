@@ -1,6 +1,5 @@
 {
   "home": "Home",
-  "backToHome": "Back to Home",
   "dashboard": "Dashboard",
   "academics": "Academics",
   "students": "Students",
@@ -13,7 +12,6 @@
   "finance": "Finance",
   "messages": "Messages",
   "analytics": "Analytics",
-  "stateReporting": "State Reporting",
   "specialPrograms": "Special Programs",
   "configuration": "Configuration",
   "settings": "Settings",
@@ -22,8 +20,6 @@
   "appearance": "Appearance",
   "contrast": "Contrast",
   "language": "Language",
-  "languageEnglish": "English",
-  "languageNepali": "Nepali",
   "themeLight": "Light",
   "themeDark": "Dark",
   "globalHeader": "Global header",
@@ -38,13 +34,7 @@
   "calendar": "Calendar",
   "fees": "Fee Payments",
   "overview": "Overview",
-  "documentation": "Documentation",
   "notifications": "Notifications",
-  "myProfile": "My Profile",
-  "viewEditProfile": "View and edit profile",
-  "managePreferences": "Manage preferences",
-  "helpSupport": "Help & Support",
-  "getHelp": "Get help with EdForge",
   "signOut": "Sign out",
   "unsentOnSignOut": {
     "attendanceNamed": "Attendance for {{name}} is waiting to send. Sign out anyway?",
@@ -60,8 +50,7 @@
   },
   "tabBar": {
     "label": "Main",
-    "more": "More",
-    "account": "Account"
+    "more": "More"
   },
   "sections": {
     "open": "{{module}} sections, now {{section}}"
@@ -224,7 +213,6 @@
   "userMenu": {
     "label": "Your account, {{name}}",
     "roleAt": "{{role}} · {{school}}",
-    "allSettings": "All settings",
     "languageSaveFailed": "Your language is set on this device, but we couldn't save it to your account."
   },
   "schoolSwitcher": {
@@ -291,22 +279,16 @@
       "iosAdd": "Choose Add to Home Screen"
     }
   },
-  "themeSystem": "This device",
   "routeError": {
     "updating": "EdForge was updated. Loading the new version…",
     "newVersion": "A new version of EdForge is ready",
-    "newVersionBody": "This tab was opened before the update. Reload to continue; nothing you saved is lost.",
-    "reload": "Reload",
-    "failed": "This page didn't open",
-    "failedBody": "Reload to try again, or go to Today.",
-    "today": "Go to Today"
+    "newVersionBody": "This tab was opened before the update. Reload to continue; nothing you saved is lost."
   },
   "requestRef": {
     "label": "Ref: {{id}}",
     "copy": "Copy reference",
     "copied": "Copied"
   },
-  "backToToday": "Back to Today",
   "sidebarToggle": {
     "hide": "Hide sidebar",
     "show": "Show sidebar"

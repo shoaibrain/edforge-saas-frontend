@@ -61,7 +61,7 @@ async function load(page: Page, s: Screen, d: Device, theme: string, lang: strin
     await openDesign(page, url)
     return url
   }
-  await mockAndOpen(page, s, d)
+  await mockAndOpen(page, lang === 'en' ? s : { ...s, expect: undefined }, d)
   return page.url()
 }
 
@@ -101,7 +101,8 @@ async function glass(page: Page, helper: Page, d: Device) {
   return shots
 }
 
-for (const s of screens()) {
+// A capture-only entry (score: false) is a loading page: nothing settled to sweep.
+for (const s of screens().filter((x) => x.score !== false)) {
   for (const theme of THEMES) {
     for (const lang of LANGS) {
       test.describe(`${s.id} ${theme} ${lang}`, () => {

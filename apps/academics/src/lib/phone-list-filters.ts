@@ -125,8 +125,6 @@ export interface ClassRowLike {
   recorded: number | null
   /** Meets on the school's today (see `whenItMeets`). */
   meetsToday: boolean
-  /** Meets on a later day this week. */
-  meetsLater: boolean
   /** Due to take attendance today (the server's register policy); `meetsToday` when not given. */
   due?: boolean
 }
@@ -145,9 +143,9 @@ export function timetableDays(
   return section.classPeriodId ? [...schoolDays] : []
 }
 
-/** Whether a classroom with these timetable days (`timetableDays`) meets on the school's weekday, and later this week. */
-export function whenItMeets(days: readonly number[], weekday: number): Pick<ClassRowLike, 'meetsToday' | 'meetsLater'> {
-  return { meetsToday: days.includes(weekday), meetsLater: days.some((d) => d > weekday) }
+/** Whether a classroom with these timetable days (`timetableDays`) meets on the school's weekday. */
+export function whenItMeets(days: readonly number[], weekday: number): Pick<ClassRowLike, 'meetsToday'> {
+  return { meetsToday: days.includes(weekday) }
 }
 
 /** No one has marked a classroom due today. */
@@ -180,13 +178,11 @@ export function classLeadGroups(t: T, rows: readonly ClassRowLike[], grades: rea
 
 /**
  * Teacher: When (Today, Rest of the week) · Needs (Attendance not taken).
- * Upright (`byGroup`, board A5) When follows the list's two groups: Rest of
- * the week is every class that does not meet today (`classesLater`), so a
- * class that meets every day is under Today and only there. On its side the
- * list has no such groups, and Rest of the week is a class meeting on a
- * later day.
+ * When follows the list's two groups (board A5): Rest of the week is every
+ * class that does not meet today (`classesLater`), so a class that meets
+ * every day is under Today and only there.
  */
-export function classTeacherGroups(t: T, rows: readonly ClassRowLike[], byGroup = false): FilterGroup<ClassRowLike>[] {
+export function classTeacherGroups(t: T, rows: readonly ClassRowLike[]): FilterGroup<ClassRowLike>[] {
   const known = rows.some((r) => r.recorded !== null)
   return [
     {
@@ -196,7 +192,7 @@ export function classTeacherGroups(t: T, rows: readonly ClassRowLike[], byGroup 
         { value: 'today', label: t('phoneLists.classes.today') },
         { value: 'week', label: t('phoneLists.classes.restOfWeek') },
       ],
-      match: (r, o) => (o === 'today' ? r.meetsToday : byGroup ? !r.meetsToday : r.meetsLater),
+      match: (r, o) => (o === 'today' ? r.meetsToday : !r.meetsToday),
     },
     {
       id: 'needs',
