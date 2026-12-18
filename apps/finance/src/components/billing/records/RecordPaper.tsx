@@ -9,14 +9,14 @@
 import type { ReactNode } from 'react'
 import { cn } from '@edforge/ui'
 
-export interface PaperLine {
+interface PaperLine {
   key: string
   label: ReactNode
   amount: string
   muted?: boolean
 }
 
-export interface RecordPaperProps {
+interface RecordPaperProps {
   label: string
   school: string
   place?: string

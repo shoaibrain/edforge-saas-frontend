@@ -1,2 +1,2 @@
-export { RecordPaper, type PaperLine, type RecordPaperProps } from './RecordPaper'
-export { RecordHero, splitMoney } from './RecordHero'
+export { RecordPaper } from './RecordPaper'
+export { RecordHero } from './RecordHero'

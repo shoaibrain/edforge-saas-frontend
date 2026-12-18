@@ -26,14 +26,14 @@ import { FinanceWordMark } from '../../shared'
 import { RecordHero, RecordPaper } from '../records'
 import type { ReceiptShape } from './receipt-shape'
 
-export interface ReceiptReverse {
+interface ReceiptReverse {
   /** An accountant asks; the principal or an admin refunds. */
   proposes: boolean
   onRefund?: () => void
   onVoid?: () => void
 }
 
-export interface ReceiptRecordProps {
+interface ReceiptRecordProps {
   receipt: Receipt
   payment?: Payment
   shape: ReceiptShape

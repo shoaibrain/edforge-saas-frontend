@@ -1,7 +1,7 @@
 /** A record's figure at hero size in the display face, the currency set small before it (kit `K.hero`). */
 import { cn } from '@edforge/ui'
 
-export function splitMoney(money: string): { unit: string; figure: string } {
+function splitMoney(money: string): { unit: string; figure: string } {
   const m = /^(\D*?)\s*([-−]?[\d\u0966-\u096F].*)$/u.exec(money)
   return m ? { unit: m[1].trim(), figure: m[2] } : { unit: '', figure: money }
 }
