@@ -11,7 +11,10 @@ vi.mock('../../stores/auth.store', () => ({ useAuthStore: (select: (s: unknown) 
 vi.mock('../../services/users.service', () => ({
   usersService: { getUser: async () => ({ userId: USER, photoUrl: `/users/${USER}/photo?v=7`, photoVersion: '7' }) },
 }))
-vi.mock('../useApiImage', () => ({ useApiImage: (path: string | null | undefined) => read(path) }))
+vi.mock('@edforge/api-client/photos', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useApiImage: (path: string | null | undefined) => read(path),
+}))
 
 import { useCurrentUserAvatar } from '../useCurrentUserAvatar'
 

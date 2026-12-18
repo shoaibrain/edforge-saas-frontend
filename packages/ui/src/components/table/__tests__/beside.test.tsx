@@ -11,7 +11,7 @@ import { initI18n } from '@edforge/i18n'
 import { getPageActions, getPhoneChrome } from '@edforge/config/phone-chrome'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../test-utils/phone'
 import { useListSelection } from '../../data-table/list-selection'
-import { QuickLookCard, RecordHead, RecordPane, RecordSection, TableBeside } from '../Beside'
+import { QuickLookCard, RecordHead, RecordList, RecordListItem, RecordPane, RecordSection, TableBeside } from '../Beside'
 import { DataTable } from '../DataTable'
 import { useTableUrlState } from '../url-state'
 import { useTableView } from '../view-memory'
@@ -125,6 +125,17 @@ describe('Quick look beside the grid', () => {
     render(record())
     expect(screen.getByRole('heading', { level: 1, name: 'Diya Rai' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: 'Family' })).toBeInTheDocument()
+  })
+
+  it('a phone record list is an inset card that reaches 8 past the text on each side', () => {
+    setPhone()
+    render(
+      <RecordList>
+        <RecordListItem title="Sita Rai, mother" sub="Mobile •• 412" href="/people/sita" />
+      </RecordList>,
+    )
+    expect(screen.getByRole('list')).toHaveClass('-mx-2', 'rounded-xl', 'bg-background-secondary')
+    expect(screen.getByRole('link', { name: /Sita Rai, mother/ })).toHaveClass('px-4')
   })
 })
 
