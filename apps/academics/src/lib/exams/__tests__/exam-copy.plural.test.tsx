@@ -10,12 +10,11 @@ import { useAcademicsI18n } from '../../i18n'
 
 const KEYS = [
   'form.papers.taughtIn',
-  'overview.subjectsCount',
-  'overview.studentsCount',
-  'overview.markedOf',
   'marks.total2',
   'hero.sentence.inProgressMarked',
   'hero.sentence.inProgressTodayMarked',
+  'page.facts.papers',
+  'page.empty.add',
   'cards.publishTogether',
   'confirm.scheduled_in_progress.bodyCount',
   'confirm.closed_published.body',
@@ -40,11 +39,8 @@ describe('exam copy plurals', () => {
     const t = result.current.t
     expect(t('examModule.marks.total2', { count: 1, value: '1' })).toBe('1 student has a saved mark on this paper.')
     expect(t('examModule.marks.total2', { count: 3, value: '3' })).toBe('3 students have a saved mark on this paper.')
-    const line = t('examModule.overview.markedLine', {
-      papers: t('examModule.overview.subjectsCount', { count: 1, value: '1' }),
-      students: t('examModule.overview.studentsCount', { count: 1, value: '1' }),
-    })
-    expect(line).toBe('1 subject × 1 student')
+    expect(t('examModule.page.facts.papers', { count: 1 })).toBe('paper')
+    expect(t('examModule.page.empty.add', { count: 31, value: '31' })).toBe('Add 31 papers from courses')
     expect(t('examModule.form.papers.taughtIn', { count: 1, grades: '1' })).toBe('Courses taught in Grade 1')
     expect(t('examModule.form.papers.taughtIn', { count: 2, grades: '9, 10' })).toBe('Courses taught in Grades 9, 10')
     expect(t('examModule.confirm.closed_published.cta', { count: 1, value: '1' })).toBe('Publish exam and 1 result card')

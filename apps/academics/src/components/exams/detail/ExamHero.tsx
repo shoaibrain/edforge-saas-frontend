@@ -1,7 +1,7 @@
 /**
- * The exam's header (plan §5.3.1, ExamDetail.dc.html `ap-hero`): title and
- * one subtitle line, the status chip and one sentence, five steps, the one
- * forward action (blocked with its reason when a check fails), and the ⋯
+ * The exam's frame (AC-12, `exams/exam.html`): the title and its term and
+ * grades, the lifecycle card (five steps and where the exam stands), Print
+ * routine, the one forward action (blocked with its reason when a check fails), and the ⋯
  * menu. Every step confirms in a ConfirmSheet with its consequences and the
  * checks that apply; publishing runs the interim card loop (never for a
  * Final, which waits on B3). Items a role can never use are left out.
@@ -14,10 +14,11 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import type { ExamResponseDto, ExamStatus } from '@aibrains/shared-types'
-import { ConfirmSheet, MoreMenu, cn, type CheckItem } from '@edforge/ui'
+import { Printer } from 'lucide-react'
+import { ConfirmSheet, MoreMenu, type CheckItem } from '@edforge/ui'
 import { AcademicsPage } from '../../common'
-import { formatSchoolDate, schoolDateRangeParts } from '@edforge/date-utils'
-import { ExamStatusChip } from '../ExamStatusChip'
+import { formatSchoolDate } from '@edforge/date-utils'
+import { ExamLifecycle } from './ExamLifecycle'
 import type { ExamsContext } from '../../../hooks/useExamsContext'
 import type { ExamDetailData } from '../../../hooks/useExamDetail'
 import { useDeleteExam, useTransitionExamStatus } from '../../../hooks/useExams'
@@ -28,11 +29,11 @@ import { useBackendPending } from '../../../lib/backend-pending'
 import type { ExamAbilities } from '../../../lib/exams/abilities'
 import { deleteAllowed } from '../../../lib/exams/abilities'
 import { insideTerm } from '../../../lib/exams/dates'
-import { gradeListLabel } from '../../../lib/exams/grades'
+import { examGrades } from '../list/examsSheet'
 import { gradesWithoutPaper } from '../../../lib/exams/papers'
 import { termOf } from '../../../lib/exams/list-view'
 import { backToScheduledChecks, closeChecks, publishChecks, scheduleChecks, startChecks, type Check } from '../../../lib/exams/readiness'
-import { backStatus, heroSentence, nextStatus, stepOf, transitionCopyKey } from '../../../lib/exams/status'
+import { backStatus, heroSentence, nextStatus, transitionCopyKey } from '../../../lib/exams/status'
 import { closesEarly, overrideReasonProblem, transitionRefusal } from '../../../lib/exams/transition-guards'
 import { useAcademicsI18n } from '../../../lib/i18n'
 
@@ -46,11 +47,15 @@ export interface ExamHeroProps {
   draftCards: number | null
   withNg: number | null
   onClosed: () => void
-  /** The exam's tabs and their panel, under the head. */
+  /** What the lifecycle card offers at its end: enter marks, see the results. */
+  side?: ReactNode
+  /** Print the routine, when the exam has papers with a day. */
+  onPrint?: () => void
+  /** The routine, the marks or the results, under the lifecycle. */
   children: ReactNode
 }
 
-export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, withNg, onClosed, children }: ExamHeroProps) {
+export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, withNg, onClosed, side: sideAction, onPrint, children }: ExamHeroProps) {
   const { t, formatNumber } = useAcademicsI18n()
   const k = (key: string, o?: Record<string, unknown>) => t(`examModule.hero.${key}`, o)
   const navigate = useNavigate()
@@ -68,12 +73,18 @@ export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, with
 
   const day = (d?: string) => (d ? formatSchoolDate(d, 'monthDay', { calendar: ctx.calendar, language: ctx.lang }) : '')
   const term = termOf(exam, ctx.terms)
-  const range = schoolDateRangeParts(exam.startDate, exam.endDate, 'medium', { calendar: ctx.calendar, language: ctx.lang, secondary: true })
-  const grades = gradeListLabel(exam.gradeLevels ?? [], ctx.gradeOrder, ctx.gradeLabel)
-  const subtitle = [t(`examModule.types.${exam.examType}`), term?.name, grades ? k('grades', { grades }) : '', range ? `${range.primary}${range.secondary ? ` (${range.secondary})` : ''}` : ''].filter(Boolean).join(' · ')
+  const subtitle = [term?.name, examGrades(t, exam.gradeLevels ?? [], ctx.gradeOrder, ctx.gradeLabel)].filter(Boolean).join(' · ')
 
   const sentence = heroSentence(exam, { today: ctx.today, marked: data.expected ? data.marked : null, expected: data.expected, cardCount: draftCards })
   const sentenceText = k(`sentence.${sentence.key}`, { ...sentence.values, date: day(sentence.values.date as string | undefined), count: (sentence.values.count ?? sentence.values.expected) as number })
+  const note = exam.status === 'scheduled' ? (teacher ? null : t('examModule.page.marksNote')) : sentenceText
+  const side =
+    note || sideAction ? (
+      <span className="flex flex-wrap items-center gap-3">
+        {note && <span className="text-[0.8125rem] leading-[1.125rem] text-text-secondary">{note}</span>}
+        {sideAction}
+      </span>
+    ) : undefined
 
   const next = nextStatus(exam.status)
   const back = backStatus(exam.status)
@@ -201,29 +212,9 @@ export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, with
               }
             : undefined
         }
+        secondary={onPrint ? { label: t('examModule.page.printRoutine'), icon: Printer, onPress: onPrint } : undefined}
         menu={menu.length ? <MoreMenu label={k('menu.label')} items={menu} /> : undefined}
-        head={
-          <div className="flex flex-col gap-1.5">
-            <p className="m-0 flex flex-wrap items-center gap-2.5 text-base font-medium text-[rgb(var(--text-primary))]">
-              <ExamStatusChip status={exam.status} />
-              <span>{sentenceText}</span>
-            </p>
-            <span
-              role="img"
-              aria-label={k('stepAria', { step: stepOf(exam.status), status: t(`examModule.status.${exam.status}`) })}
-              className="mt-1 grid max-w-md grid-cols-5 gap-1"
-            >
-              {Array.from({ length: 5 }, (_, i) => (
-                <span key={i} className={cn('h-1 rounded-sm', i + 1 <= stepOf(exam.status) ? 'bg-[rgb(var(--tint))]' : 'bg-[rgb(var(--background-tertiary))]')} />
-              ))}
-            </span>
-            <span className="text-xs text-[rgb(var(--text-secondary))]">
-              {next ? k('step', { step: stepOf(exam.status), next: k(`next.${next}`) }) : k('stepDone', { step: stepOf(exam.status) })}
-            </span>
-            {teacher && <p className="m-0 mt-1 text-sm text-[rgb(var(--text-secondary))]">{k('teacherNote')}</p>}
-          </div>
-        }
-        className="gap-5"
+        head={<ExamLifecycle status={exam.status} side={side} />}
       >
         {children}
       </AcademicsPage>
@@ -286,11 +277,11 @@ export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, with
                   })}
             </p>
             {owingPapers.length > 0 && (
-              <ul className="flex flex-col gap-1 rounded-lg border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary))] p-2.5 text-xs">
+              <ul className="flex flex-col gap-1 rounded-lg border border-separator bg-background-primary p-2.5 text-xs">
                 {owingPapers.map((p) => (
                   <li key={p.examCourseId} className="flex items-center justify-between gap-2">
-                    <span className="font-medium text-[rgb(var(--text-primary))]">{p.name}</span>
-                    <span className="tabular-nums text-[rgb(var(--text-secondary))]">
+                    <span className="font-medium text-text-primary">{p.name}</span>
+                    <span className="tabular-nums text-text-secondary">
                       {t('examModule.confirm.missingMarks.paperRatio', {
                         marked: formatNumber(p.marked),
                         expected: formatNumber(p.expected ?? 0),

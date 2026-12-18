@@ -95,7 +95,7 @@ export function OverviewToday() {
         ? () => openExam(b.exam.examId, { tab: 'marks', marks: 'todo' })
         : undefined
       : examPerms.edit
-        ? () => openExam(b.exam.examId, { tab: 'subjects' })
+        ? () => openExam(b.exam.examId, {})
         : undefined
 
   const loading = data.loading || (examPerms.view && !!yearId && examRead.isLoading)

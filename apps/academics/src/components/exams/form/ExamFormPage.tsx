@@ -385,9 +385,13 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
     setServerErrors([{ fieldId: 'sec-type', message: known || parsed.message }])
   }
 
-  const finish = async (examId: string, to: 'detail' | 'edit') => {
+  const finish = async (examId: string, to: 'detail' | 'edit', made?: { exam: ExamResponseDto; papers: ExamCourseResponseDto[] }) => {
     await queryClient.invalidateQueries({ queryKey: examKeys.all })
     await queryClient.invalidateQueries({ queryKey: examCourseKeys.list(examId) })
+    if (made) {
+      queryClient.setQueryData(examKeys.detail(examId, ctx.schoolId), made.exam)
+      queryClient.setQueryData(examCourseKeys.list(examId), { items: made.papers, hasMore: false })
+    }
     initial.current = draft
     if (to === 'edit') navigate({ to: '/exams/$examId/edit', params: { examId } })
     else navigate({ to: '/exams/$examId', params: { examId }, search: {} as never })
@@ -413,9 +417,11 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
       })
       const failures: ErrorSummaryItem[] = []
       const warningsMap = new Map<string, ExamCourseWarning[]>()
+      const made: ExamCourseResponseDto[] = []
       await mapLimit(draft.papers, 3, async (p) => {
         try {
           const res = await createExamCourse(created.examId, papersPayload(p))
+          made.push(res)
           if (res.warnings?.length) warningsMap.set(p.courseId, res.warnings)
         } catch (error) {
           failures.push(failureItem(p, error))
@@ -428,11 +434,11 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
         await finish(created.examId, 'edit')
         return
       }
-      if (schedule) await transitionExamStatus(created.examId, ctx.schoolId, 'scheduled')
+      const latest = schedule ? await transitionExamStatus(created.examId, ctx.schoolId, 'scheduled') : created
       toast.success(schedule ? k('saved.scheduled') : k('saved.draft'))
       announceSetupWarnings(created.warnings)
       if (warningsMap.size > 0) toast.warning(k('saved.warnings', { count: warningsMap.size }))
-      await finish(created.examId, 'detail')
+      await finish(created.examId, 'detail', { exam: latest, papers: made })
     } catch (error) {
       examError(error)
     } finally {

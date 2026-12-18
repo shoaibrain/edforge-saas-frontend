@@ -51,8 +51,8 @@ describe('Exam details (wave 4)', () => {
     renderAs()
     const primary = await screen.findByRole('button', { name: 'Close exam and build results' })
     await waitFor(() => expect(primary).not.toBeDisabled())
-    expect(screen.getByRole('img', { name: /Step 3 of 5/ })).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: /Marks/ })).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'Stage' })).getByText('Marking').closest('li')).toHaveAttribute('aria-current', 'step')
+    expect(screen.getByRole('button', { name: 'Enter marks' })).toBeInTheDocument()
     fireEvent.click(primary)
     const sheet = await screen.findByRole('alertdialog')
     expect(within(sheet).getByText(/can't be undone/)).toBeInTheDocument()
@@ -90,6 +90,7 @@ describe('Exam details (wave 4)', () => {
 
   it('Result cards: a failed generation offers Try again with a translated toast', async () => {
     params.current = { examId: 'unit' }
+    search.current = { tab: 'cards' }
     withExam({ status: 'closed', resultGenerationStatus: 'failed', lastGenerationError: 'stack trace' })
     renderAs()
     expect((await screen.findAllByText('Results could not be built.')).length).toBeGreaterThan(0)
@@ -100,6 +101,7 @@ describe('Exam details (wave 4)', () => {
 
   it('Result cards: shows server grades, NG and the multi-grade position header', async () => {
     params.current = { examId: 'unit' }
+    search.current = { tab: 'cards' }
     const cs = (grade: string, extra = {}) => ({ courseId: 'c-math', examCourseId: 'p', courseName: 'Mathematics', rawScore: 50, maxMarks: 100, grade, gpa: 2, isPassing: grade !== 'NG', ...extra })
     withExam({ status: 'closed', resultGenerationStatus: 'generated' }, (url) =>
       url === '/academics/result-cards'

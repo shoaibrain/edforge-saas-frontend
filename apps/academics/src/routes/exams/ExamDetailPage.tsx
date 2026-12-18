@@ -1,33 +1,38 @@
 /**
- * Exam details (/academics/exams/:examId) — wave-4 page (plan §5.3,
- * ExamDetail.dc.html). Route trace: shell `academicsRoute` → academics
- * `examDetailRoute` (/exams/$examId) → routes/exams/$examId.tsx → this page.
- * Hero, then four tabs with one panel each: Overview, Subjects, Marks, Result
- * cards (`?tab`). On a phone the default tab is E2 (components/exams/phone).
+ * The exam (/academics/exams/:examId, AC-12, `exams/exam.html`). Route trace:
+ * shell `academicsRoute` (/academics/$) → academics `examDetailRoute`
+ * (/exams/$examId) → routes/exams/$examId.tsx → this page, on every width.
+ *
+ * The lifecycle card, then the routine: the papers by day, as columns on a
+ * wide screen and a day strip on a phone. Mark entry (`?tab=marks`) and the
+ * result cards (`?tab=cards`) open in the same frame until their own screens
+ * land (AC-10, AC-13); on a phone mark entry is a task screen of its own.
  */
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
-import { Lock } from 'lucide-react'
+import { ClipboardList, Eye, Lock, PenLine } from 'lucide-react'
+import { toast } from 'sonner'
 import { readApiError } from '@edforge/api-client/errors'
-import { EmptyState, LoadingState, Tabs, useIsPhone } from '@edforge/ui'
+import { Button, EmptyState, LoadingState, useIsPhone } from '@edforge/ui'
 import { ExamHero } from '../../components/exams/detail/ExamHero'
-import { ExamOverviewTab } from '../../components/exams/detail/ExamOverviewTab'
-import { ExamSubjectsList } from '../../components/exams/detail/ExamSubjectsList'
 import { MarksTab } from '../../components/exams/detail/MarksTab'
 import { ResultCardsTab } from '../../components/exams/detail/ResultCardsTab'
-import { PhoneExam } from '../../components/exams/phone/PhoneExam'
+import { ExamRoutine } from '../../components/exams/routine/ExamRoutine'
+import { openRoutinePrint, routineHtml, routineSheet } from '../../components/exams/routine/routine-sheet'
+import { examGrades } from '../../components/exams/list/examsSheet'
 import { useExamsContext } from '../../hooks/useExamsContext'
 import { useExam } from '../../hooks/useExams'
 import { useExamDetail, useMyExamCourseIds } from '../../hooks/useExamDetail'
 import { useAllResultCards } from '../../hooks/useResultCards'
-import { useStaffNames } from '../../hooks/useStaff'
+import { useSchoolProfile } from '../../hooks/useSchool'
 import { examAbilities } from '../../lib/exams/abilities'
 import { cardStats } from '../../lib/exams/cards'
-import { validateExamDetailSearch, type DetailTab, type ExamDetailSearch } from '../../lib/exams/search'
+import { dayHead, examRoutine } from '../../lib/exams/routine'
+import { validateExamDetailSearch, type ExamDetailSearch } from '../../lib/exams/search'
 import { useAcademicsI18n } from '../../lib/i18n'
 
 export function ExamDetailPage() {
-  const { t, formatNumber } = useAcademicsI18n()
+  const { t } = useAcademicsI18n()
   const isPhone = useIsPhone()
   const navigate = useNavigate()
   const { examId } = useParams({ strict: false }) as { examId: string }
@@ -42,7 +47,8 @@ export function ExamDetailPage() {
   const generated = exam?.resultGenerationStatus === 'generated'
   const cards = useAllResultCards(examId, ctx.schoolId, !!exam && generated && ctx.perms.viewCards)
   const stats = cardStats(cards.data?.items ?? null, ctx.scheme)
-  const staffName = useStaffNames(ctx.schoolId, t('examModule.list.quick.someone'), ctx.perms.view, [exam?.createdBy, exam?.updatedBy])
+  const profile = useSchoolProfile(ctx.schoolId || null)
+  const routine = useMemo(() => examRoutine(data.papers, data.courses, exam?.gradeLevels ?? [], ctx.gradeOrder), [data.papers, data.courses, exam?.gradeLevels, ctx.gradeOrder])
 
   const set = useCallback(
     (patch: Partial<ExamDetailSearch>) => navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch })) as never, replace: true }),
@@ -55,53 +61,76 @@ export function ExamDetailPage() {
   if (examQuery.isLoading) return <LoadingState className="py-24" label={t('examModule.detail.loading')} />
   if (!exam) return <div className="p-6"><EmptyState title={t('examModule.detail.notFoundTitle')} description={t('examModule.detail.notFoundDescription')} /></div>
 
-  const closedish = exam.status === 'closed' || exam.status === 'published'
-  const tab: DetailTab = search.tab ?? (closedish ? 'cards' : 'overview')
-  const cardCount = generated ? (cards.data?.items?.length ?? (cards.data ? cards.data.partial.length : null)) : null
+  const tab = search.tab
   const draftCards = cards.data?.items ? cards.data.items.filter((c) => c.status === 'draft').length : null
-  const cardsBadge = !closedish ? '—' : exam.resultGenerationStatus === 'failed' ? '!' : exam.resultGenerationStatus !== 'generated' ? '…' : cardCount === null ? '—' : `${formatNumber(cardCount)}${cards.data && !cards.data.complete ? '+' : ''}`
-  const marking = exam.status !== 'draft' && exam.status !== 'scheduled'
-  const k = (key: string, o?: Record<string, unknown>) => t(`examModule.tabs.${key}`, o)
-  const panelId = (id: string) => `exam-panel-${id}`
+  const k = (key: string, o?: Record<string, unknown>) => t(`examModule.page.${key}`, o)
+  const toRoutine = () => set({ tab: undefined, paper: undefined, grade: undefined, section: undefined, marks: undefined, card: undefined, cardsChip: undefined, cardsGrade: undefined })
 
-  // On a phone the exam itself is one screen (E2); its tabs open as their own screens.
-  if (isPhone && (!search.tab || search.tab === 'overview')) {
-    return <PhoneExam ctx={ctx} exam={exam} data={data} abilities={abilities} teacher={scoped} draftCards={draftCards} withNg={stats?.withNg ?? null} onMarks={(grade) => set({ tab: 'marks', grade })} />
-  }
-  // Mark entry is a task screen on a phone: it owns the screen and brings its own way back.
   if (isPhone && tab === 'marks') {
-    return <MarksTab ctx={ctx} exam={exam} data={data} abilities={abilities} mine={mine} search={search} set={set} onBack={() => set({ tab: 'overview' })} />
+    return <MarksTab ctx={ctx} exam={exam} data={data} abilities={abilities} mine={mine} search={search} set={set} onBack={toRoutine} />
   }
+
+  const anyMarks = exam.status === 'in_progress' && data.papers.some((p) => abilities.enterMarks(p.courseId))
+  const results = (exam.status === 'closed' || exam.status === 'published') && ctx.perms.viewCards
+  const side = tab ? (
+    <Button size="sm" variant="secondary" className="rounded-full" onClick={toRoutine}>
+      <ClipboardList className="h-4 w-4" aria-hidden="true" />
+      {k('seeRoutine')}
+    </Button>
+  ) : anyMarks ? (
+    <Button size="sm" variant="secondary" className="rounded-full" onClick={() => set({ tab: 'marks' })}>
+      <PenLine className="h-4 w-4" aria-hidden="true" />
+      {k('enterMarks')}
+    </Button>
+  ) : results ? (
+    <Button size="sm" variant="secondary" className="rounded-full" onClick={() => set({ tab: 'cards' })}>
+      <Eye className="h-4 w-4" aria-hidden="true" />
+      {k('seeResults')}
+    </Button>
+  ) : undefined
+
+  const print =
+    !tab && routine.days.length > 0
+      ? () => {
+          const html = routineHtml(
+            routineSheet(routine),
+            {
+              school: profile.data?.name ?? '',
+              title: k('printTitle', { exam: exam.examName }),
+              dateHead: k('printDate'),
+              gradeHead: (g) => examGrades(t, [g], ctx.gradeOrder, ctx.gradeLabel),
+              dayLabel: (iso) => {
+                const h = dayHead(iso, ctx.calendar, ctx.lang)
+                return `${h.weekday}, ${h.date}`
+              },
+              print: k('printButton'),
+            },
+            ctx.lang,
+          )
+          if (!openRoutinePrint(html)) toast.error(k('printBlocked'))
+        }
+      : undefined
 
   return (
-    <ExamHero ctx={ctx} exam={exam} data={data} abilities={abilities} teacher={scoped} draftCards={draftCards} withNg={stats?.withNg ?? null} onClosed={() => set({ tab: 'cards' })}>
-      <Tabs
-        aria-label={k('label')}
-        value={tab}
-        onChange={(v) => set({ tab: v as DetailTab, card: undefined })}
-        tabs={[
-          { id: 'overview', label: k('overview'), panelId: panelId('overview') },
-          { id: 'subjects', label: k('subjects'), count: data.papers.length, panelId: panelId('subjects') },
-          { id: 'marks', label: k('marks'), badge: marking && data.pct !== null ? `${formatNumber(data.pct)}%` : '—', badgeLabel: marking && data.pct !== null ? k('marksBadge', { pct: data.pct }) : k('marksNone'), panelId: panelId('marks') },
-          { id: 'cards', label: k('cards'), badge: cardsBadge, badgeLabel: k('cardsBadge', { badge: cardsBadge }), panelId: panelId('cards') },
-        ]}
-      />
-      <div id={panelId(tab)} role="tabpanel" aria-labelledby={`${panelId(tab)}-tab`}>
-        {tab === 'overview' && <ExamOverviewTab ctx={ctx} exam={exam} data={data} cardCount={cardCount} staffName={staffName} onOpenMarks={() => set({ tab: 'marks' })} />}
-        {tab === 'subjects' && (
-          <ExamSubjectsList
-            ctx={ctx}
-            exam={exam}
-            papers={data.papers}
-            courses={data.courses}
-            canEdit={abilities.edit}
-            canEverEdit={ctx.perms.edit}
-            onEdit={() => navigate({ to: '/exams/$examId/edit', params: { examId: exam.examId }, hash: 'sec-subjects' })}
-          />
-        )}
-        {tab === 'marks' && <MarksTab ctx={ctx} exam={exam} data={data} abilities={abilities} mine={mine} search={search} set={set} />}
-        {tab === 'cards' && <ResultCardsTab ctx={ctx} exam={exam} abilities={abilities} search={search} set={set} />}
-      </div>
+    <ExamHero
+      ctx={ctx}
+      exam={exam}
+      data={data}
+      abilities={abilities}
+      teacher={scoped}
+      draftCards={draftCards}
+      withNg={stats?.withNg ?? null}
+      onClosed={() => set({ tab: 'cards' })}
+      side={side}
+      onPrint={print}
+    >
+      {tab === 'marks' ? (
+        <MarksTab ctx={ctx} exam={exam} data={data} abilities={abilities} mine={mine} search={search} set={set} />
+      ) : tab === 'cards' ? (
+        <ResultCardsTab ctx={ctx} exam={exam} abilities={abilities} search={search} set={set} />
+      ) : (
+        <ExamRoutine ctx={ctx} exam={exam} data={data} canEdit={abilities.edit} />
+      )}
     </ExamHero>
   )
 }
