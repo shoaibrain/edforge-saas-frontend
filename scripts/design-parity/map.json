@@ -381,7 +381,10 @@
       ],
       "captures": {
         "no-access": "academics-overview-overview--no-access"
-      }
+      },
+      "coverage": [
+        "no-access"
+      ]
     },
     "academics-students-list": {
       "status": "not built yet",
@@ -393,7 +396,10 @@
       ],
       "captures": {
         "no-access": "academics-students-list--no-access"
-      }
+      },
+      "coverage": [
+        "no-access"
+      ]
     },
     "academics-students-record": {
       "status": "not built yet",
@@ -408,7 +414,10 @@
       },
       "scenarios": {
         "error": "academics-students-record:error"
-      }
+      },
+      "coverage": [
+        "error"
+      ]
     },
     "academics-students-admit": {
       "status": "not built yet",
@@ -420,7 +429,10 @@
       ],
       "captures": {
         "no-access": "academics-students-admit--no-access"
-      }
+      },
+      "coverage": [
+        "no-access"
+      ]
     },
     "academics-students-import": {
       "status": "not built yet",
@@ -432,7 +444,10 @@
       ],
       "captures": {
         "no-access": "academics-students-import--no-access"
-      }
+      },
+      "coverage": [
+        "no-access"
+      ]
     },
     "kit-import-default": {
       "status": "partial",
@@ -548,7 +563,13 @@
         "error": "academics-classes-list:error",
         "loading": "academics-classes-list:loading"
       },
-      "note": "FS-11: loading is a capture, never a parity score; route /academics/classrooms with the scenario academics-classes-list:loading (the sections read held)."
+      "note": "FS-11 built no-access, empty, error and loading. Loading is captured, never scored (score: false on academics-classes-list--loading).",
+      "coverage": [
+        "no-access",
+        "empty",
+        "error",
+        "loading"
+      ]
     },
     "academics-classes-classroom-stream": {
       "status": "not built yet",
@@ -781,7 +802,10 @@
       ],
       "captures": {
         "no-access": "academics-exams-list--no-access"
-      }
+      },
+      "coverage": [
+        "no-access"
+      ]
     },
     "academics-exams-exam": {
       "status": "not built yet",
@@ -794,10 +818,13 @@
       "captures": {
         "loading": "academics-exams-exam--loading"
       },
-      "note": "FS-11: loading is a capture, never a parity score (the W0 harness records [aria-busy]/[data-loading] pages as FAILED (load)); route /academics/exams/exam-scale-7 with the scenario academics-exams-exam:loading (the exam read held).",
+      "note": "FS-11 built loading. Loading is captured, never scored (score: false on academics-exams-exam--loading): the settled-page harness would record it as FAILED (load).",
       "scenarios": {
         "loading": "academics-exams-exam:loading"
-      }
+      },
+      "coverage": [
+        "loading"
+      ]
     },
     "academics-exams-new": {
       "status": "not built yet",
@@ -809,7 +836,10 @@
       ],
       "captures": {
         "no-access": "academics-exams-new--no-access"
-      }
+      },
+      "coverage": [
+        "no-access"
+      ]
     },
     "academics-exams-check-marks": {
       "status": "not built yet",
@@ -847,7 +877,12 @@
         "error": "academics-curriculum-courses:error",
         "loading": "academics-curriculum-courses:loading"
       },
-      "note": "FS-11: loading is a capture, never a parity score; route /academics/curriculum with the scenario academics-curriculum-courses:loading (the courses read held)."
+      "note": "FS-11 built empty, error and loading. Loading is captured, never scored (score: false on academics-curriculum-courses--loading).",
+      "coverage": [
+        "empty",
+        "error",
+        "loading"
+      ]
     },
     "academics-library-desk": {
       "status": "not built yet",
@@ -1411,7 +1446,10 @@
       "route": "/finance/payments",
       "captures": {
         "empty": "finance-payments-payments--empty"
-      }
+      },
+      "coverage": [
+        "empty"
+      ]
     },
     "finance-payments-receipt": {
       "status": "not built yet",
@@ -1837,6 +1875,27 @@
       "expect": "Exams are planned by the principal's office",
       "note": "FS-11: ExamCreatePage refuses a role without exams:create in the review's words."
     },
+    "academics-exams-exam--loading": {
+      "status": "mapped",
+      "design": "screens/academics/exams/exam.html",
+      "route": "/academics/exams/exam-scale-7",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "size": "few",
+      "scenario": "academics-exams-exam:loading",
+      "score": false,
+      "note": "FS-11: the exam read held; the exam page draws its loading shape."
+    },
     "academics-students-record--error": {
       "status": "mapped",
       "design": "screens/academics/students/record.html",
@@ -1941,6 +2000,27 @@
       "expect": "Classes couldn't load",
       "note": "FS-11: the sections read answers 500; the shared ErrorState names the list."
     },
+    "academics-classes-list--loading": {
+      "status": "mapped",
+      "design": "screens/academics/classes/list.html",
+      "route": "/academics/classrooms",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "size": "few",
+      "scenario": "academics-classes-list:loading",
+      "score": false,
+      "note": "FS-11: the sections read held; the list draws its loading shape."
+    },
     "academics-curriculum-courses--empty": {
       "status": "mapped",
       "design": "screens/academics/curriculum/courses.html",
@@ -1982,6 +2062,27 @@
       "scenario": "academics-curriculum-courses:error",
       "expect": "Courses couldn't load",
       "note": "FS-11: the courses read answers 500; the shared ErrorState names the list."
+    },
+    "academics-curriculum-courses--loading": {
+      "status": "mapped",
+      "design": "screens/academics/curriculum/courses.html",
+      "route": "/academics/curriculum",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "size": "few",
+      "scenario": "academics-curriculum-courses:loading",
+      "score": false,
+      "note": "FS-11: the courses read held; the list draws its loading shape."
     },
     "academics-students-admit--no-access": {
       "status": "mapped",

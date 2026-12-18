@@ -35,6 +35,13 @@ export interface MapEntry {
   note?: string
   /** A scenario in scenarios.ts (`<screen id>:<state>`) applied over the parity school before navigating. */
   scenario?: string
+  /**
+   * false: a capture, never scored. The page is captured while it shows its loading
+   * placeholders (a loading state) instead of settled; the report shows it beside the design.
+   */
+  score?: false
+  /** coverage.mjs: "built", or the manifest states this entry's screen has built. */
+  coverage?: 'built' | string[]
 }
 
 interface ParityMap {
@@ -209,6 +216,13 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   await page.setViewportSize(viewport(d))
   trackRequests(page)
   await page.goto(s.route)
+  if (s.score === false) {
+    await expect(page, `${s.route} bounced to sign-in: the mocked session did not hold`).not.toHaveURL(/\/login/)
+    await expect(page.locator('main').first()).toBeVisible({ timeout: 60_000 }).catch(() => undefined)
+    await settleModule(page)
+    await holdLoading(page)
+    return undefined
+  }
   await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => undefined)
   await expect(page, `${s.route} bounced to sign-in: the mocked session did not hold`).not.toHaveURL(/\/login/)
   // 60 s: a fresh dev server compiles a route on its first request.
@@ -230,6 +244,33 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   await settle(page)
   await page.waitForTimeout(300)
   return undefined
+}
+
+/**
+ * A loading capture's wait: the page's own loading placeholder (aria-busy or a
+ * skeleton block, not the app start loader or the route loader) on screen and
+ * steady for settle.stableMs, then entrance motion, then still there. Throws
+ * `FAILED (capture): ...` when the page never shows one (the read was not held,
+ * or the screen draws no loading state).
+ */
+async function holdLoading(page: Page): Promise<void> {
+  const { timeoutMs, stableMs } = CALIBRATION.settle
+  const own = (p: string[]) => p.some((x) => /^\d+ (aria-busy|skeleton) /.test(x)) && !p.some((x) => /app start loader|route loader/.test(x))
+  const t0 = Date.now()
+  let since = 0
+  let last: string[] = []
+  while (Date.now() - t0 < timeoutMs) {
+    last = (await page.evaluate(loadingState).catch(() => ({ pending: ['page navigating'] }))).pending
+    if (own(last)) {
+      if (!since) since = Date.now()
+      if (Date.now() - since >= stableMs) break
+    } else since = 0
+    await page.waitForTimeout(150)
+  }
+  await page.evaluate(() => document.fonts.ready.then(() => undefined)).catch(() => undefined)
+  await page.waitForTimeout(600)
+  last = (await page.evaluate(loadingState).catch(() => ({ pending: [] as string[] }))).pending
+  if (!own(last)) throw new Error(`FAILED (capture): no loading placeholder held on screen (${last.join('; ') || 'nothing pending'})`)
 }
 
 /**
