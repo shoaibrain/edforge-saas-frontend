@@ -2417,7 +2417,7 @@
           "expectedScenario": "academics-exams-list:empty",
           "scenario": null,
           "expectedCapture": "academics-exams-list--empty",
-          "capture": null
+          "capture": "academics-exams-list--empty"
         },
         {
           "state": "loading",
@@ -2425,7 +2425,7 @@
           "expectedScenario": "academics-exams-list:loading",
           "scenario": null,
           "expectedCapture": "academics-exams-list--loading",
-          "capture": null
+          "capture": "academics-exams-list--loading"
         },
         {
           "state": "error",
@@ -2433,7 +2433,7 @@
           "expectedScenario": "academics-exams-list:error",
           "scenario": null,
           "expectedCapture": "academics-exams-list--error",
-          "capture": null
+          "capture": "academics-exams-list--error"
         },
         {
           "state": "offline",
@@ -2449,7 +2449,7 @@
           "expectedScenario": "academics-exams-list:big",
           "scenario": null,
           "expectedCapture": "academics-exams-list--big",
-          "capture": null
+          "capture": "academics-exams-list--big"
         },
         {
           "state": "no-access",

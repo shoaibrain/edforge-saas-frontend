@@ -342,6 +342,8 @@ describe('search', () => {
     expect(validateExamsSearch({ stage: 'in_progress', page: '2', q: 'Mid' })).toEqual({ stage: 'in_progress', year: undefined, sel: undefined })
     expect(validateExamsSearch({ stage: 'nope' })).toEqual({ stage: undefined, year: undefined, sel: undefined })
     expect(validateExamsSearch({ flag: 'ready' }).stage).toBe('closed')
+    expect(validateExamsSearch({ view: 'cards' }).view).toBe('cards')
+    expect(validateExamsSearch({ view: 'grid' }).view).toBeUndefined()
     expect(validateExamDetailSearch({ tab: 'cards', marks: 'x' })).toMatchObject({ tab: 'cards', marks: undefined })
   })
 })
