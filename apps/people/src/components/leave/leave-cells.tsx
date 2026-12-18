@@ -4,6 +4,7 @@
  * inline Approve (or Review, when someone is already away on those days) and
  * Turn down for a waiting request, else its state.
  */
+import { StatusWord } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
@@ -91,11 +92,11 @@ export function LeaveAnswer({ row: r, today, canDecide, busyId, onApprove, onRev
       ) : r.state === 'wait' ? (
         <span className="font-semibold text-[rgb(var(--state-warning-fg))]">{t('leaveBoard.state.wait')}</span>
       ) : r.state === 'away' ? (
-        <Chip tone="neutral">{t('leaveBoard.state.away')}</Chip>
+        <StatusWord tone="neutral" label={t('leaveBoard.state.away')} />
       ) : r.state === 'ok' ? (
-        <Chip tone="success">{t('leaveBoard.state.ok')}</Chip>
+        <StatusWord tone="success" label={t('leaveBoard.state.ok')} />
       ) : r.state === 'no' ? (
-        <Chip tone="neutral">{t('leaveBoard.state.no')}</Chip>
+        <StatusWord tone="neutral" label={t('leaveBoard.state.no')} />
       ) : (
         <span className="text-[rgb(var(--text-secondary))]">{t(`leaveBoard.state.${r.state}`)}</span>
       )}
