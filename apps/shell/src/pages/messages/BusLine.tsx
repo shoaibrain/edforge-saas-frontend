@@ -30,7 +30,7 @@ function clock(hhmm: string | undefined, language: string): string {
   return localDigits(text, language)
 }
 
-export function directionOf(view: StudentBusView, at: string, timeZone?: string | null): Direction {
+function directionOf(view: StudentBusView, at: string, timeZone?: string | null): Direction {
   if (view.trip) return view.trip.direction
   const hour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: timeZone ?? undefined }).format(new Date(at)))
   return hour < 12 ? 'to_school' : 'from_school'
@@ -87,7 +87,7 @@ export function BusLine({ schoolId, studentId, name, role, at }: BusLineProps) {
           }
           return (
             <li key={stop.stopId} className="relative flex min-h-10 items-start gap-3" aria-current={isMine ? 'location' : undefined}>
-              {!last && <span aria-hidden="true" className="absolute top-[18px] -bottom-[6px] left-[6px] w-0.5 bg-[rgb(var(--separator))]" />}
+              {!last && <span aria-hidden="true" className="absolute top-4.5 -bottom-1.5 left-1.5 w-0.5 bg-[rgb(var(--separator))]" />}
               <span
                 aria-hidden="true"
                 className={cn(

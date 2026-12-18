@@ -11,4 +11,3 @@ const button = cn(
 
 export const filled = cn(button, 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))]')
 export const plain = cn(button, 'bg-transparent text-[rgb(var(--tint-ink))] hover:bg-[rgb(var(--tint-soft))]')
-export const gray = cn(button, 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))] hover:brightness-[.97]')

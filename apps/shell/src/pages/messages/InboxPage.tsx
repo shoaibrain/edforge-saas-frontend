@@ -83,8 +83,8 @@ export default function InboxPage() {
     )
   }
   return (
-    <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-5 px-6 pt-6 pb-16 lg:px-8">
-      <h1 className="ef-display m-0 text-[28px] leading-9 font-semibold text-[rgb(var(--text-primary))]">{title}</h1>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-6 pt-6 pb-16 lg:px-8">
+      <h1 className="ef-display m-0 text-3xl leading-9 font-semibold text-[rgb(var(--text-primary))]">{title}</h1>
       <OfflineBanner className="rounded-[12px]" />
       {body}
     </div>
@@ -238,7 +238,7 @@ function NoteRow({ note, kids, current, phone, last, onPick }: { note: SystemNot
         <NoteDot note={note} kids={kids} />
       </span>
       <span className="flex min-w-0 flex-col gap-0.5">
-        <span className={cn('text-[15px] leading-5.5 text-[rgb(var(--text-primary))]', unread ? 'font-semibold' : 'font-medium')}>{note.title}</span>
+        <span className={cn('text-base leading-5.5 text-[rgb(var(--text-primary))]', unread ? 'font-semibold' : 'font-medium')}>{note.title}</span>
         <span className={cn('text-sm leading-5 text-[rgb(var(--text-secondary))]', !(phone && current) && 'line-clamp-2')}>{note.body}</span>
       </span>
       <span aria-hidden="true" className="pt-1 text-[rgb(var(--text-tertiary))]">
@@ -299,15 +299,15 @@ function NotePane({ note, kids, schoolId, role, today, justRead }: ThingProps & 
           </span>
         )}
         <span className="flex min-w-0 flex-col">
-          <b className="truncate text-[15px] font-semibold text-[rgb(var(--text-primary))]">{kid ? `${kid.firstName} ${kid.lastName}` : schoolName || t('inbox.titleStaff')}</b>
+          <b className="truncate text-base font-semibold text-[rgb(var(--text-primary))]">{kid ? `${kid.firstName} ${kid.lastName}` : schoolName || t('inbox.titleStaff')}</b>
           <small className="text-sm text-[rgb(var(--text-secondary))]">{t(`category.${note.category}`)}</small>
         </span>
       </div>
       <div className="flex flex-col gap-1">
-        <h2 id="inbox-note-title" className="ef-display m-0 text-[22px] leading-7 font-semibold text-[rgb(var(--text-primary))]">{note.title}</h2>
+        <h2 id="inbox-note-title" className="ef-display m-0 text-2xl leading-7 font-semibold text-[rgb(var(--text-primary))]">{note.title}</h2>
         <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{when}</p>
       </div>
-      <p className="m-0 text-[15px] leading-6 whitespace-pre-line text-[rgb(var(--text-primary))]">{note.body}</p>
+      <p className="m-0 text-base leading-6 whitespace-pre-line text-[rgb(var(--text-primary))]">{note.body}</p>
       <NoteThing note={note} kids={kids} schoolId={schoolId} role={role} today={today} />
       <p className="m-0 text-xs text-[rgb(var(--text-tertiary))]">{justRead ? t('inbox.justRead') : t('inbox.read')}</p>
     </article>
