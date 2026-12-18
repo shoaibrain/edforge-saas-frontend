@@ -335,17 +335,23 @@ export type NeedRow =
   | { id: 'setup'; done: number; total: number; href: string }
   /** Setup problems only the school can decide (FE#1050), listed on School setup. */
   | { id: 'setupProblems'; count: number }
+  /** Student leave waiting for this person's answer (approvals inbox). */
+  | { id: 'studentLeave'; count: number }
+  /** Published family forms past their due date, waiting to be reviewed and closed. */
+  | { id: 'guardianForms'; count: number }
+  /** A kind the approvals inbox could not read: never counted as zero, never left out. */
+  | { id: 'inboxUnavailable'; kinds: readonly string[] }
 
-type NeedKind = 'setup' | 'setupProblems' | 'classes' | 'signIns' | 'overdueAccounts' | 'examResults' | 'noClasswork' | 'marksLeft' | 'draftInvoices' | 'staffNotSignedIn'
+type NeedKind = 'setup' | 'setupProblems' | 'classes' | 'signIns' | 'overdueAccounts' | 'examResults' | 'noClasswork' | 'marksLeft' | 'draftInvoices' | 'staffNotSignedIn' | 'studentLeave' | 'guardianForms' | 'inboxUnavailable'
 
 /** Each role's Needs you rows, in order (boards T1 to T4). */
 const NEEDS_ORDER: Record<PhonePersona, readonly NeedKind[]> = {
-  admin: ['setup', 'setupProblems', 'classes', 'signIns', 'staffNotSignedIn', 'overdueAccounts', 'examResults', 'noClasswork'],
-  principal: ['setupProblems', 'classes', 'examResults', 'signIns', 'staffNotSignedIn', 'noClasswork'],
-  teacher: ['classes', 'noClasswork', 'marksLeft'],
+  admin: ['setup', 'setupProblems', 'studentLeave', 'guardianForms', 'inboxUnavailable', 'classes', 'signIns', 'staffNotSignedIn', 'overdueAccounts', 'examResults', 'noClasswork'],
+  principal: ['setupProblems', 'studentLeave', 'guardianForms', 'inboxUnavailable', 'classes', 'examResults', 'signIns', 'staffNotSignedIn', 'noClasswork'],
+  teacher: ['studentLeave', 'inboxUnavailable', 'classes', 'noClasswork', 'marksLeft'],
   accountant: ['overdueAccounts', 'draftInvoices'],
-  vp: ['setupProblems', 'classes', 'examResults', 'signIns', 'staffNotSignedIn', 'noClasswork'],
-  staff: ['setupProblems', 'classes', 'examResults', 'signIns', 'staffNotSignedIn', 'noClasswork'],
+  vp: ['setupProblems', 'studentLeave', 'guardianForms', 'inboxUnavailable', 'classes', 'examResults', 'signIns', 'staffNotSignedIn', 'noClasswork'],
+  staff: ['setupProblems', 'studentLeave', 'guardianForms', 'inboxUnavailable', 'classes', 'examResults', 'signIns', 'staffNotSignedIn', 'noClasswork'],
 }
 
 /** A teacher sees each class to mark by name up to this many; more read as one count. */
@@ -370,6 +376,12 @@ export interface NeedsInput {
   setup?: SetupProgress | null
   /** The school's open setup problems; null when not known. */
   setupProblems?: number | null
+  /** Approvals inbox: student leave waiting for this person; null when unknown or the inbox is dark. */
+  studentLeave?: number | null
+  /** Approvals inbox: published forms past due to review and close; null when unknown or dark. */
+  guardianForms?: number | null
+  /** Approvals inbox kinds that could not be read. */
+  inboxUnavailable?: readonly string[]
 }
 
 export function needsYouRows(persona: PhonePersona, input: NeedsInput): NeedRow[] {
@@ -379,6 +391,12 @@ export function needsYouRows(persona: PhonePersona, input: NeedsInput): NeedRow[
         return input.setup && input.setup.done < input.setup.total ? [{ id: 'setup', ...input.setup }] : []
       case 'setupProblems':
         return positive(input.setupProblems) ? [{ id: 'setupProblems', count: input.setupProblems }] : []
+      case 'studentLeave':
+        return positive(input.studentLeave) ? [{ id: 'studentLeave', count: input.studentLeave }] : []
+      case 'guardianForms':
+        return positive(input.guardianForms) ? [{ id: 'guardianForms', count: input.guardianForms }] : []
+      case 'inboxUnavailable':
+        return input.inboxUnavailable?.length ? [{ id: 'inboxUnavailable', kinds: input.inboxUnavailable }] : []
       case 'classes': {
         if (basePersona(persona) !== 'teacher') return positive(input.classesNotMarked) ? [{ id: 'classes', count: input.classesNotMarked, mine: false }] : []
         const mine = input.myClassesNotMarked ?? []

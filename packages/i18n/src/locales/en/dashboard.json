@@ -340,7 +340,13 @@
       "marksLeft_one": "{{exam}}: {{n}} mark left to enter",
       "marksLeft_other": "{{exam}}: {{n}} marks left to enter",
       "staffNotSignedIn_one": "{{n}} staff member has not signed in today",
-      "staffNotSignedIn_other": "{{n}} staff have not signed in today"
+      "staffNotSignedIn_other": "{{n}} staff have not signed in today",
+      "studentLeave_one": "{{n}} student leave request waiting",
+      "studentLeave_other": "{{n}} student leave requests waiting",
+      "guardianForms_one": "{{n}} family form past its date to review",
+      "guardianForms_other": "{{n}} family forms past their date to review",
+      "inboxUnavailable": "Couldn’t check {{what}} just now. Try again",
+      "kinds": {"student_leave": "student leave", "guardian_form": "family forms", "staff_leave": "staff leave", "results_publish": "results", "finance": "refunds"}
     },
     "day": {
       "title": "Your day",

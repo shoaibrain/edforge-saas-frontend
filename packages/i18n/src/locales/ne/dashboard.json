@@ -340,7 +340,13 @@
       "marksLeft_one": "{{exam}}: भर्न बाँकी {{n}} अङ्क",
       "marksLeft_other": "{{exam}}: भर्न बाँकी {{n}} अङ्क",
       "staffNotSignedIn_one": "आज {{n}} कर्मचारी उपस्थित भएका छैनन्",
-      "staffNotSignedIn_other": "आज {{n}} कर्मचारी उपस्थित भएका छैनन्"
+      "staffNotSignedIn_other": "आज {{n}} कर्मचारी उपस्थित भएका छैनन्",
+      "studentLeave_one": "{{n}} विद्यार्थी बिदा अनुरोध पर्खँदै",
+      "studentLeave_other": "{{n}} विद्यार्थी बिदा अनुरोध पर्खँदै",
+      "guardianForms_one": "{{n}} परिवार फारमको म्याद सकियो, हेर्नुहोस्",
+      "guardianForms_other": "{{n}} परिवार फारमको म्याद सकियो, हेर्नुहोस्",
+      "inboxUnavailable": "अहिले {{what}} जाँच्न सकिएन। फेरि प्रयास गर्नुहोस्",
+      "kinds": {"student_leave": "विद्यार्थी बिदा", "guardian_form": "परिवार फारम", "staff_leave": "कर्मचारी बिदा", "results_publish": "नतिजा", "finance": "फिर्ता"}
     },
     "day": {
       "title": "तपाईंको दिन",

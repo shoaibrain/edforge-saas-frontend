@@ -100,13 +100,13 @@ const ParentAttendancePage = lazyRouteComponent(() => import('./pages/parent-por
 const FormsListPage = lazyRouteComponent(() => import('./pages/forms/FormsListPage'))
 const ResponsesPage = lazyRouteComponent(() => import('./pages/forms/ResponsesPage'))
 const ComposeFormPage = lazyRouteComponent(() => import('./pages/forms/ComposeFormPage'))
+const ParentLeavePage = lazyRouteComponent(() => import('./pages/parent-portal/leave/ParentLeavePage'))
+const StudentLeaveQueuePage = lazyRouteComponent(() => import('./pages/student-leave/StudentLeaveQueuePage'))
 const ParentFormsPage = lazyRouteComponent(() => import('./pages/parent-portal/forms/ParentFormsPage'))
 const ParentFormPage = lazyRouteComponent(() => import('./pages/parent-portal/forms/ParentFormPage'))
 const ParentSchedulePage = lazyRouteComponent(() => import('./pages/parent-portal/ParentSchedulePage'))
 // Payment pages speak the payments namespace, fetched with the page (#711 PR-6).
 const FeePaymentPage = lazyRouteComponent(() => loadNamespaces('payments').then(() => import('./pages/parent-portal/FeePaymentPage')))
-const ParentLeavePage = lazyRouteComponent(() => import('./pages/parent-portal/leave/ParentLeavePage'))
-const StudentLeaveQueuePage = lazyRouteComponent(() => import('./pages/student-leave/StudentLeaveQueuePage'))
 const PaymentCallbackPage = lazyRouteComponent(() => loadNamespaces('payments').then(() => import('./pages/payments/callback')))
 // Development builds only (S2-09): in production `import.meta.env.DEV` is false at build time,
 // so the page and its chunk never reach the bundle and no route is registered.
@@ -719,14 +719,6 @@ function FormsRemote({ children }: { children: ReactNode }) {
   return (
     <RequirePermission action="view" resource="staff" fallback={<AccessFallback area="academics" />}>
       <Suspense fallback={<LoadingScreen />}>{children}</Suspense>
-// Student leave queue (acadStudentLeave): a shell page so it can reuse the
-// family leave calendar; declared before the /academics/$ splat it outranks.
-function StudentLeaveQueueRoute() {
-  return (
-    <RequirePermission action="view" resource="staff" fallback={<AccessFallback area="academics" />}>
-      <Suspense fallback={<LoadingScreen />}>
-        <StudentLeaveQueuePage />
-      </Suspense>
     </RequirePermission>
   )
 }
@@ -773,6 +765,20 @@ const academicsFormResponsesRoute = createRoute({
       <ResponsesPage />
     </FormsRemote>
   ),
+})
+
+// Student leave queue (acadStudentLeave): a shell page so it can reuse the
+// family leave calendar; declared before the /academics/$ splat it outranks.
+function StudentLeaveQueueRoute() {
+  return (
+    <RequirePermission action="view" resource="staff" fallback={<AccessFallback area="academics" />}>
+      <Suspense fallback={<LoadingScreen />}>
+        <StudentLeaveQueuePage />
+      </Suspense>
+    </RequirePermission>
+  )
+}
+
 const academicsLeaveRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/academics/leave',
@@ -918,6 +924,9 @@ const parentPortalFormRoute = createRoute({
   getParentRoute: () => parentPortalRoute,
   path: '/forms/$formId',
   component: ParentFormPage,
+  errorComponent: RouteErrorBoundary,
+})
+
 const parentPortalLeaveRoute = createRoute({
   getParentRoute: () => parentPortalRoute,
   path: '/leave',

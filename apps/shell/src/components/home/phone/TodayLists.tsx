@@ -6,11 +6,13 @@
  * line under it, and a pill or an amount; a row whose time has passed is
  * struck through.
  */
-import { BookOpen, CircleAlert, ClipboardCheck, FileText, KeyRound, ListChecks, Presentation, TriangleAlert, UserX, type LucideIcon } from 'lucide-react'
+import { BookOpen, CalendarDays, CircleAlert, ClipboardCheck, FileText, KeyRound, ListChecks, Presentation, RefreshCw, TriangleAlert, UserX, type LucideIcon } from 'lucide-react'
+import { approvalsInboxKeys } from '@edforge/api-client/school-life'
 import { GroupedList, GroupedListSkeleton, ListRow, StatusBadge, type CrayonHue, type StatusTone } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { NeedRow } from '../../../lib/today-cards'
 import { ATTENDANCE_BOARD_HREF, DRAFT_INVOICES_HREF, classAttendanceHref } from '../../../lib/today-moments'
+import { queryClient } from '../../../lib/query-client'
 import { cn } from '../../../lib/utils'
 import { useGo, useNum } from './hooks'
 
@@ -22,6 +24,8 @@ export interface NeedView {
   icon: LucideIcon
   tone: CrayonHue
   href: string
+  /** A row that has no place to go but to ask again (a read that failed). */
+  retry?: () => void
 }
 
 export function useNeedView(): (row: NeedRow) => NeedView | null {
@@ -29,6 +33,19 @@ export function useNeedView(): (row: NeedRow) => NeedView | null {
   const num = useNum()
   return (row) => {
     switch (row.id) {
+      case 'studentLeave':
+        return { key: 'studentLeave', text: t('phoneToday.needs.studentLeave', { count: row.count, n: num(row.count) }), icon: CalendarDays, tone: 'blue', href: '/academics/leave' }
+      case 'guardianForms':
+        return { key: 'guardianForms', text: t('phoneToday.needs.guardianForms', { count: row.count, n: num(row.count) }), icon: ClipboardCheck, tone: 'violet', href: '/academics/forms' }
+      case 'inboxUnavailable':
+        return {
+          key: 'inboxUnavailable',
+          text: t('phoneToday.needs.inboxUnavailable', { what: row.kinds.map((k) => t(`phoneToday.needs.kinds.${k}`, { defaultValue: k })).join(', ') }),
+          icon: RefreshCw,
+          tone: 'orange',
+          href: '',
+          retry: () => void queryClient.invalidateQueries({ queryKey: approvalsInboxKeys.all }),
+        }
       case 'setup':
         return {
           key: 'setup',
@@ -111,7 +128,7 @@ export function NeedsYou({ rows }: { rows: NeedRow[] | null }) {
       <div className="px-4">
         <GroupedList aria-label={title}>
           {shown.map((v) => (
-            <ListRow key={v.key} title={v.text} icon={v.icon} iconTone={v.tone} truncate href={v.href} onPress={go(v.href)} />
+            <ListRow key={v.key} title={v.text} icon={v.icon} iconTone={v.tone} truncate {...(v.retry ? { onPress: v.retry } : { href: v.href, onPress: go(v.href) })} />
           ))}
         </GroupedList>
       </div>

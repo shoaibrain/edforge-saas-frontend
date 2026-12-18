@@ -139,7 +139,7 @@ export function NeedsPanel({ rows, complete = false }: { rows: NeedRow[] | null;
     <OverviewPanel title={title}>
       <GroupedList>
         {shown.map((v) => (
-          <ListRow key={v.key} title={v.text} icon={v.icon} iconTone={v.tone} href={v.href} onPress={go(v.href)} />
+          <ListRow key={v.key} title={v.text} icon={v.icon} iconTone={v.tone} {...(v.retry ? { onPress: v.retry } : { href: v.href, onPress: go(v.href) })} />
         ))}
       </GroupedList>
     </OverviewPanel>

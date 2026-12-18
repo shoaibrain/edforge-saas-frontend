@@ -38,6 +38,7 @@ import { useClassPeriods } from '../../hooks/useClassPeriods'
 import { useOptionalShell, useSettings } from '../../lib/shell-context'
 import { useAttendanceMode } from '../../hooks/useAttendanceMode'
 import { useSetupAttention } from '../../hooks/useSetupAttention'
+import { useApprovalsInbox } from '../../hooks/useApprovalsInbox'
 import { useLeftAsIs } from '../../lib/setup-attention-store'
 import { openAttention } from '../../pages/academics-setup/hub/attention'
 import { classroomName, type TeacherSectionItem } from '../../services/home.service'
@@ -146,6 +147,7 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
   const staffToday = useStaffToday(schoolId, canStaff)
   const canSchedule = can('view', 'scheduling')
   const attention = useSetupAttention(schoolId, canSchedule)
+  const inbox = useApprovalsInbox(schoolId, canStaff)
   const { left: leftAsIs } = useLeftAsIs(schoolId)
   const setup = useSchoolSetup(persona, {
     hasYear: year.isSuccess ? !!year.data : year.isError ? true : null,
@@ -176,7 +178,7 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
     },
     { wide },
   )
-  const settled = attendance.state !== 'loading' && !staffLoading && !exams.isLoading && !finance.isLoading
+  const settled = attendance.state !== 'loading' && !staffLoading && !exams.isLoading && !finance.isLoading && inbox.ready
   const needs = settled
     ? needsYouRows(persona, {
         classesNotMarked: classesLeft(attendance),
@@ -188,6 +190,9 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
         setup,
         // The same cards the setup list shows: clashes grouped, problems the school left as is not counted (#1065).
         setupProblems: attention.data ? openAttention(attention.data.items, leftAsIs).length : null,
+        studentLeave: inbox.studentLeave,
+        guardianForms: inbox.guardianForms,
+        inboxUnavailable: inbox.unavailable,
       })
     : null
   // The row waits for each card's first answer, not for a refetch of one it already has.
@@ -206,7 +211,8 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
       (!canStaff || staff !== undefined) &&
       (!canExams || exams.data !== undefined) &&
       (!canMoney || finance.data?.accountsOver30 !== undefined) &&
-      (!canSchedule || attention.data !== undefined || attention.isError),
+      (!canSchedule || attention.data !== undefined || attention.isError) &&
+      inbox.unavailable.length === 0,
   }
 }
 
@@ -287,9 +293,10 @@ export function useTeacherToday(
   const check = usePermissionCheck()
   const canSeeStudents = check({ action: 'view', resource: 'students', schoolId })
   const yourStudents = useMyStudentsTotal(schoolId, canSeeStudents)
+  const inbox = useApprovalsInbox(schoolId, true)
 
   return useMemo((): TeacherContent => {
-    const loading = mineLoading || (mineSections.length > 0 && (attendance.isLoading || periods.isLoading))
+    const loading = mineLoading || !inbox.ready || (mineSections.length > 0 && (attendance.isLoading || periods.isLoading))
     // Today's roll, only when the overview answered: its failure lists classrooms with no status.
     // A once-a-day school takes it in the register classrooms only, so a subject teacher has none (T-1);
     // with no classroom marked as one, the overview's own list stands.
@@ -337,7 +344,7 @@ export function useTeacherToday(
       marks: marks ? { exam: marks.exam, examId: marks.examId, entered: marks.entered, total: marks.total } : null,
       yourStudents,
     })
-    const needs = loading ? null : needsYouRows('teacher', { myClassesNotMarked: toMark.filter((s) => started(s.sectionId)).map(({ sectionId, name }) => ({ sectionId, name })), noClasswork, marksLeft: marks ? { exam: marks.exam, examId: marks.examId, left: marks.left } : null })
+    const needs = loading ? null : needsYouRows('teacher', { myClassesNotMarked: toMark.filter((s) => started(s.sectionId)).map(({ sectionId, name }) => ({ sectionId, name })), noClasswork, marksLeft: marks ? { exam: marks.exam, examId: marks.examId, left: marks.left } : null, studentLeave: inbox.studentLeave, inboxUnavailable: inbox.unavailable })
     const pill = { taken: { tone: 'success', label: t('phoneToday.day.taken') }, next: { tone: 'info', label: t('phoneToday.day.next') }, notTaken: { tone: 'warning', label: t('phoneToday.day.notTaken') } } as const
     const showDay = !!day && today.status !== 'no_school'
     // Cover from approved leave; with `coverUnavailable` the leave read failed, so cover is unknown.
@@ -369,9 +376,9 @@ export function useTeacherToday(
       abilities: NO_SETUP,
       periods: showDay && day.rows.length > 0 ? day.rows : null,
       classes: showDay && day.classes > 0 ? day.classes : null,
-      needsComplete: needs !== null && (today.status === 'ready' || today.status === 'no_school'),
+      needsComplete: needs !== null && inbox.unavailable.length === 0 && (today.status === 'ready' || today.status === 'no_school'),
     }
-  }, [own?.timetable, mineLoading, mineSections, attendance.isLoading, attendance.sections, detail.sections, mode, periods.isLoading, periods.data, today.status, weekday, now, noClasswork, marks, yourStudents, t, num])
+  }, [own?.timetable, mineLoading, mineSections, attendance.isLoading, attendance.sections, detail.sections, mode, periods.isLoading, periods.data, today.status, weekday, now, noClasswork, marks, yourStudents, inbox, t, num])
 }
 
 /** The accountant (T4). */
