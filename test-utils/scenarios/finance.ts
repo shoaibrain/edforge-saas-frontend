@@ -265,7 +265,7 @@ export function financeHandlers(w: ReviewWorld, extra: { initiate?: 'redirect'; 
     // Payments
     http.get(`${fin}/payments/summary`, ({ request }) => {
       const url = new URL(request.url)
-      return url.searchParams.get('view') === 'drawer' ? HttpResponse.json({ items: [] }) : HttpResponse.json(paymentsSummary(w))
+      return url.searchParams.get('view') === 'drawer' ? HttpResponse.json({ items: [] }) : HttpResponse.json(paymentsSummary(w, { from: url.searchParams.get('from'), to: url.searchParams.get('to') }))
     }),
     http.get(`${fin}/payments`, ({ request }) => HttpResponse.json(listOf(paymentRows(w, new URL(request.url)), new URL(request.url)))),
     http.post(`${fin}/payments/manual`, async ({ request }) => {

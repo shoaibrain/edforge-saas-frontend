@@ -1,162 +1,141 @@
 /**
- * Finance overview (S10-02, P-3 board 2, L-1). Route: /finance.
+ * Finance overview (F-3, review screen finance-overview-home). Route: /finance.
  *
- * One page at every width, in the overview grammar (S6-10): the search that
- * finds a student to take a payment comes first; then the band, whose strip
- * is the year's collection against what was billed and whose columns are
- * what to act on; then the charts (Owed by age, Collected by month, Paid by method,
- * Round 4 C-08, R4B-5) beside Today; then the pages that are links, not places, and Set up,
- * as quiet link rows.
+ * Who to chase today, and what is in the drawer right now. The families more
+ * than 30 days late lead; then one sentence on the year's money and the usual
+ * jobs; the families to call first; the drawer; how late the money still to
+ * come in is; and what was received today. The month by month figures belong
+ * to Reports, not here.
  *
- * A phone keeps the large title and the phone frame; from 768 px the page
- * head keeps a visible title (the page-title check, S7-08: the board drew it
- * for screen readers only) beside Export audit (the finance activity log spans
- * every page, so it sits here) and Bill students. An accountant upright on
- * a phone never lands here: their Today is their overview
- * (`uprightPhoneRedirect`). The reads are `useFinanceOverview`'s.
+ * From 768 px two columns (7 : 5): the lead, the sentence, the jobs and the
+ * families to call on the left; the drawer, the ageing and today on the
+ * right. A phone stacks them in the order the accountant works: the lead,
+ * the sentence, the jobs, the drawer, then the calls. An accountant upright
+ * on a phone never lands here: their Today is their overview
+ * (`uprightPhoneRedirect`). The reads are `useFinanceOverview`'s. The
+ * finance audit export spans every page, so it stays in this page's head
+ * until Reports takes it.
  */
 import { useState } from 'react'
-import { useNavigate } from '@tanstack/react-router'
-import { Download, Plus } from 'lucide-react'
+import { Download } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { BandAction, Button, GroupedList, InlineAlert, ListRow, MobilePageFrame, OfflineBanner, PageHero, SearchBar, YearChip, encodeFilters, useIsPhone, useIsPhonePortrait } from '@edforge/ui'
-import { useLocalNumbers } from '../hooks/useLocalNumbers'
-import { OverviewBand } from '../components/overview/OverviewBand'
-import { FinanceLinks, TodayPanel } from '../components/overview/OverviewPanels'
-import { MethodsChart, MonthlyCollectionsChart, OwedByAgeChart } from '../components/overview/OverviewCharts'
-import { DailyCollectionsChart } from '../components/overview/DailyCollectionsChart'
+import { Button, FreshLine, InlineAlert, MobilePageFrame, OfflineBanner, PageHero, useIsPhone } from '@edforge/ui'
+import { formatSchoolDate } from '@edforge/date-utils'
 import { useFinanceOverview, type FinanceOverview } from '../components/overview/useFinanceOverview'
-import { AuditExportDialog } from '../components/billing/audit/AuditExportDialog'
+import { AgeingCard, CollectedLine, Drawer, FamiliesToCall, Jobs, LeadCard, OverviewSkeleton, ReceivedToday, SetUpCard } from '../components/overview/OverviewHome'
 import { YearUnavailable } from '../components/shared/YearUnavailable'
+import { AuditExportDialog } from '../components/billing/audit/AuditExportDialog'
 
 export function Overview() {
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
   const isPhone = useIsPhone()
-  const portrait = useIsPhonePortrait()
-  const navigate = useNavigate()
   const data = useFinanceOverview()
   const [auditOpen, setAuditOpen] = useState(false)
-  const p = (key: string) => t(`overviewPage.phone.${key}`)
+  const k = (key: string) => t(`overviewPage.home.${key}`)
 
-  if (!data.schoolId) return <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('overview.selectSchoolDescription')}</div>
+  if (!data.schoolId) return <div className="p-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('overview.selectSchoolDescription')}</div>
 
-  const search = <SearchBar value="" shape={isPhone ? 'field' : 'pill'} onChange={(q) => q && void navigate({ to: '/accounts', search: { q } as never })} placeholder={p('search')} />
-  const body = <OverviewBody data={data} />
+  const title = data.accountant ? k('titleAccountant') : k('title')
+  const sub = data.accountant ? formatSchoolDate(data.today, 'long', { calendar: data.settings.calendarSystem, language: i18n.language }) : data.yearLabel
+  const fresh = data.asOf !== null && <FreshLine asOf={data.asOf} newest={data.latest.map((p) => p.paidAt ?? p.createdAt)} timeZone={data.timeZone} />
+  const yearsFailed = data.yearsQuery.isError
 
   if (isPhone) {
-    const go = (to: string) => () => void navigate({ to })
     return (
       <>
         <OfflineBanner />
-        <MobilePageFrame
-          chrome="root"
-          title={p('title')}
-          accessory={search}
-          state={data.yearsQuery.isError ? 'error' : 'ready'}
-          errorTitle={p('yearsFailed')}
-          onRetry={() => void data.yearsQuery.refetch()}
-        >
-          {body}
-          {/* On its side a phone has no dock: the Finance places as rows. */}
-          {!portrait && (
-            <GroupedList aria-label={p('pages')} className="mt-4">
-              <ListRow title={t('paymentsList.title')} href="/finance/payments" onPress={go('/payments')} />
-              <ListRow title={t('invoices.title')} href="/finance/invoices" onPress={go('/invoices')} />
-              <ListRow title={t('accountsList.title')} href="/finance/accounts" onPress={go('/accounts')} />
-            </GroupedList>
-          )}
+        <MobilePageFrame chrome="root" title={title}>
+          <div className="mb-3 flex flex-col gap-1 text-phone-subhead text-[rgb(var(--text-secondary))]">
+            {sub && <span>{sub}</span>}
+            {fresh}
+          </div>
+          {yearsFailed ? <YearUnavailable error={data.yearsQuery.error} onRetry={() => void data.yearsQuery.refetch()} /> : <OverviewBody data={data} phone />}
         </MobilePageFrame>
       </>
     )
   }
 
-  const k = (key: string) => t(`overviewPage.${key}`)
   return (
     <div data-page="finance-overview" className="flex flex-col gap-4 p-4 lg:p-5">
       <OfflineBanner />
-      <PageHero
-        variant="page"
-        title={p('title')}
-        menu={
-          <>
-            <BandAction tone="blue" icon={<Download className="h-4 w-4" aria-hidden="true" />} onClick={() => setAuditOpen(true)}>{k('audit.action')}</BandAction>
-            <BandAction tone="primary" icon={<Plus className="h-4 w-4" aria-hidden="true" />} href="/finance/invoices/generate" onClick={() => void navigate({ to: '/invoices/generate' })}>{k('bill')}</BandAction>
-          </>
-        }
-      />
-      {data.yearsQuery.isError ? (
-        <YearUnavailable error={data.yearsQuery.error} onRetry={() => void data.yearsQuery.refetch()} />
-      ) : (
-        <>
-          {search}
-          {body}
-        </>
-      )}
+      <div>
+        <PageHero
+          variant="page"
+          title={title}
+          className="pb-0 md:pb-0"
+          menu={
+            <Button variant="ghost" size="sm" onClick={() => setAuditOpen(true)} className="text-[rgb(var(--tint))]">
+              <Download className="h-4 w-4" aria-hidden="true" />
+              {t('overviewPage.audit.action')}
+            </Button>
+          }
+        />
+        <div className="flex flex-col text-phone-subhead text-[rgb(var(--text-secondary))]">
+          {sub && <span>{sub}</span>}
+          {fresh}
+        </div>
+      </div>
+      {yearsFailed ? <YearUnavailable error={data.yearsQuery.error} onRetry={() => void data.yearsQuery.refetch()} /> : <OverviewBody data={data} />}
       {auditOpen && <AuditExportDialog schoolId={data.schoolId} settings={data.settings} today={data.today} onClose={() => setAuditOpen(false)} />}
     </div>
   )
 }
 
-function OverviewBody({ data }: { data: FinanceOverview }) {
+function OverviewBody({ data, phone = false }: { data: FinanceOverview; phone?: boolean }) {
   const { t } = useTranslation('payments')
-  const { vals } = useLocalNumbers()
-  const navigate = useNavigate()
-  const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.${key}`, vals(o))
-  const yearParam = data.year && !data.year.isCurrent ? { year: data.year.yearId } : {}
-  const draftFilters = encodeFilters({ status: ['draft'] })
+  const k = (key: string) => t(`overviewPage.home.${key}`)
 
-  const band = data.yearSummary.isError ? (
-    <InlineAlert variant="danger">
-      <span className="flex flex-wrap items-center gap-3">
-        {k('error')}
-        <Button variant="secondary" onClick={() => void data.yearSummary.refetch()}>{k('retry')}</Button>
-      </span>
-    </InlineAlert>
-  ) : data.noYear ? (
-    <p className="m-0 rounded-2xl bg-[rgb(var(--background-primary))] px-4 py-3.5 text-phone-subhead text-[rgb(var(--text-secondary))]">{k('portrait.noYear')}</p>
-  ) : (
-    <OverviewBand
-      owed={data.owed}
-      columns={data.columns}
-      billed={data.owed?.ok ? data.owed.paidSoFar.billed : null}
-      loading={!data.server}
-      short={data.currency.formatShort}
-      year={
-        data.years.length > 0 && (
-          <YearChip
-            years={data.yearOptions}
-            value={data.year?.yearId ?? ''}
-            onChange={data.setYear}
-            labels={{ label: k('year.label'), current: k('year.current'), closed: k('year.closed'), change: (y, state) => k('year.change', { year: y, state }) }}
-          />
-        )
-      }
-      hrefs={{
-        late: '/finance/accounts?chip=late',
-        drafts: `/finance/invoices?${data.year && !data.year.isCurrent ? `year=${encodeURIComponent(data.year.yearId)}&` : ''}filters=${draftFilters}`,
-        dueWeek: '/finance/accounts',
-      }}
-      go={{
-        late: () => void navigate({ to: '/accounts', search: { chip: 'late' } as never }),
-        drafts: () => void navigate({ to: '/invoices', search: { ...yearParam, filters: draftFilters } as never }),
-        dueWeek: () => void navigate({ to: '/accounts' }),
-      }}
-    />
+  if (data.noYear) return <p className="m-0 rounded-2xl bg-[rgb(var(--background-secondary))] px-4 py-3.5 text-phone-subhead text-[rgb(var(--text-secondary))]">{t('overviewPage.portrait.noYear')}</p>
+
+  if (data.yearSummary.isError) {
+    return (
+      <div className="flex flex-col gap-5">
+        <Jobs />
+        <InlineAlert variant="danger" title={k('error.title')}>
+          <span className="flex flex-wrap items-center gap-3">
+            {k('error.body')}
+            <Button variant="secondary" size="sm" onClick={() => void data.yearSummary.refetch()}>{k('retry')}</Button>
+          </span>
+        </InlineAlert>
+        <ReceivedToday data={data} />
+      </div>
+    )
+  }
+
+  if (!data.server) return <OverviewSkeleton />
+  if (data.notStarted) return <SetUpCard data={data} />
+
+  const lead = (
+    <div className="flex flex-col gap-4">
+      <LeadCard data={data} />
+      <CollectedLine data={data} />
+      <Jobs />
+    </div>
   )
 
-  return (
-    <div data-page="finance-overview-body" className="flex flex-col gap-4">
-      {band}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22.5rem)]">
-        <div className="flex min-w-0 flex-col gap-4">
-          {data.owed?.ok && <OwedByAgeChart owed={data.owed} short={data.currency.formatShort} />}
-          <DailyCollectionsChart data={data} />
-          <MonthlyCollectionsChart data={data} />
-          <MethodsChart data={data} />
-        </div>
-        <TodayPanel data={data} />
+  if (phone) {
+    return (
+      <div data-page="finance-overview-body" className="flex flex-col gap-5">
+        {lead}
+        <Drawer data={data} />
+        <FamiliesToCall data={data} />
+        <AgeingCard data={data} />
+        <ReceivedToday data={data} />
       </div>
-      <FinanceLinks data={data} />
+    )
+  }
+
+  return (
+    <div data-page="finance-overview-body" className="grid items-start gap-5 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <div className="flex min-w-0 flex-col gap-5">
+        {lead}
+        <FamiliesToCall data={data} />
+      </div>
+      <div className="flex min-w-0 flex-col gap-5">
+        <Drawer data={data} />
+        <AgeingCard data={data} />
+        <ReceivedToday data={data} />
+      </div>
     </div>
   )
 }

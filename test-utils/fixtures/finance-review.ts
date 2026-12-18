@@ -962,8 +962,11 @@ export function invoiceTotals(w: ReviewWorld): InvoiceTotalsResponse {
   }
 }
 
-export function paymentsSummary(w: ReviewWorld): PaymentsSummary {
-  const by = (f: (p: Payment) => boolean) => w.payments.filter(f)
+/** The payments summary; with `from`/`to` (school days, inclusive) only the payments made in that range. */
+export function paymentsSummary(w: ReviewWorld, range: { from?: string | null; to?: string | null } = {}): PaymentsSummary {
+  const day = (p: Payment) => (p.paidAt ?? p.createdAt).slice(0, 10)
+  const inRange = (p: Payment) => (!range.from || day(p) >= range.from) && (!range.to || day(p) <= range.to)
+  const by = (f: (p: Payment) => boolean) => w.payments.filter((p) => inRange(p) && f(p))
   const fig = (rows: Payment[]) => ({ count: rows.length, amount: sum(rows.map((p) => p.amount)) })
   const refunded = by((p) => p.status === 'refunded')
   const done = by(completed)
@@ -977,7 +980,7 @@ export function paymentsSummary(w: ReviewWorld): PaymentsSummary {
     failed: { count: 0, amount: 0 },
     netCollected: fig(done).amount,
     totalRefunded: fig(refunded).amount,
-    totalCount: w.payments.length,
+    totalCount: by(() => true).length,
     truncated: false,
     generatedAt: stamp(w.today, 10, 48),
   }

@@ -3720,37 +3720,10 @@
     "counting": "Counting this year's bills for this fee…"
   },
   "overviewPage": {
-    "phone": {
-      "title": "Finance",
-      "search": "Find a student to take a payment",
-      "yearsFailed": "The academic years could not be loaded.",
-      "todayNone": "Nothing received yet",
-      "todayFailed": "Today's payments could not be loaded.",
-      "pages": "Finance pages"
-    },
     "portrait": {
-      "noYear": "No school year is open yet",
-      "paymentsToday_one": "{{count}} payment today",
-      "paymentsToday_other": "{{count}} payments today",
-      "receiptTitle": "Receipt {{receipt}}",
-      "paymentTitle": "Payment"
-    },
-    "error": "The overview couldn't be loaded.",
-    "retry": "Try again",
-    "year": {
-      "label": "Year",
-      "current": "Current",
-      "closed": "Closed",
-      "change": "Academic year {{year}}, {{state}}. Change year"
+      "noYear": "No school year is open yet"
     },
     "takePayment": "Take a payment",
-    "bill": "Bill students",
-    "methods": {
-      "cash": "Cash",
-      "bank_transfer": "Bank",
-      "cheque": "Cheque",
-      "online": "eSewa, Khalti and cards"
-    },
     "audit": {
       "action": "Export audit",
       "title": "Export audit",
@@ -3790,102 +3763,85 @@
       "truncated": "Owed isn’t shown: the server read only part of this year’s invoices.",
       "incomplete": "Owed isn’t shown: this year’s summary came back without all its figures."
     },
-    "hero": {
-      "band": "This year's billing and what is owed",
-      "billed": "Billed this year",
-      "definition": "owed = this year's open invoices = not due + late",
-      "loading": "Loading this year's figures",
-      "owedBracket": "Owed {{amount}}",
-      "late": {
-        "label": "Late",
-        "unit_one": "invoice",
-        "unit_other": "invoices",
-        "over60_one": "{{count}} over 60 days",
-        "over60_other": "{{count}} over 60 days",
-        "accountsOver30_one": "{{count}} account late 31+ days",
-        "accountsOver30_other": "{{count}} accounts late 31+ days",
-        "go": "See them"
+    "home": {
+      "title": "Finance",
+      "titleAccountant": "Today",
+      "loading": "Loading the overview",
+      "retry": "Try again",
+      "needsYou": "Needs you",
+      "lead": {
+        "title_one": "{{count}} family is more than 30 days late",
+        "title_other": "{{count}} families are more than 30 days late",
+        "none": "No family is more than 30 days late",
+        "body": "{{amount}} between them. Open the list to send each family a message with what they owe and how to pay.",
+        "action_one": "Remind {{count}} family",
+        "action_other": "Remind {{count}} families"
       },
-      "drafts": {
-        "label": "Not sent",
-        "unit_one": "draft",
-        "unit_other": "drafts",
-        "go": "Open drafts"
+      "facts": {
+        "line": "Collected {{collected}} of {{billed}} in {{year}}",
+        "meter": "Collected in {{year}}",
+        "percent": "{{percent}}%"
       },
-      "dueWeek": {
-        "label": "Due in the next 7 days",
-        "unit_one": "account",
-        "unit_other": "accounts",
-        "go": "See them"
+      "jobs": {
+        "label": "Usual jobs",
+        "take": "Take payment",
+        "bill": "Bill students"
       },
-      "todayPanel": {
-        "title": "Today {{amount}}",
-        "label": "Today",
-        "count_one": "{{count}} payment",
-        "count_other": "{{count}} payments",
-        "more": "See all"
+      "drawer": {
+        "mine": "Your drawer",
+        "counter": "At the counter today",
+        "count_one": "In {{count}} payment",
+        "count_other": "In {{count}} payments",
+        "cash": "{{amount}} cash to count",
+        "close": "Close my drawer",
+        "see": "See today’s payments",
+        "failed": "Today’s payments didn’t load."
       },
-      "links": {
-        "also": "Also in Finance",
-        "setUp": "Set up",
-        "agreements": "Agreements",
-        "creditNotes": "Credit notes",
-        "repeats": "Fees billed twice",
-        "fees": "Fee structures",
-        "discounts": "Discount rules"
-      }
-    },
-    "charts": {
-      "collected": {
-        "start": "Collected on this year's bills, not earlier dues {{amount}}",
-        "end": "of {{amount}} billed this year"
+      "call": {
+        "title": "Families to call first",
+        "all": "All {{count}}",
+        "seeAll": "See all",
+        "for": "for {{name}}",
+        "call": "Call {{name}}",
+        "noPhone": "No phone on file",
+        "note": "Longest late first. A call note stays on the family’s account.",
+        "none": "No family is late.",
+        "failed": "The families to call didn’t load."
       },
-      "ages": {
-        "notDue": "Not due",
-        "late1": "1–30 days late",
-        "late31": "31–60 days late",
-        "late60": "60+ days late",
-        "dueLater": "Due later",
-        "dueToday": "Due today"
+      "age": {
+        "title": "{{amount}} still to come in",
+        "notDue": "Not yet due",
+        "late30": "1–30 days late",
+        "late60": "31–60 days late",
+        "over60": "Over 60 days late"
       },
-      "owed": {
-        "caption": "Owed by how late it is",
-        "age": "How late",
-        "amount": "Owed",
-        "none": "nothing is owed on this year's bills",
-        "noneLate": "none of it is late",
-        "latePart": "{{pct}}% of it is late"
+      "today": {
+        "title_one": "Received today · {{count}} payment, {{amount}}",
+        "title_other": "Received today · {{count}} payments, {{amount}}",
+        "label": "Received today",
+        "seeAll": "See all",
+        "none": "Nothing received yet today.",
+        "count_one": "{{count}} payment received today.",
+        "count_other": "{{count}} payments received today.",
+        "receipt": "Receipt {{receipt}}",
+        "failed": "Today’s payments didn’t load."
       },
-      "methods": {
-        "title": "Paid by method",
-        "method": "Method",
-        "amount": "Collected",
-        "share": "Share",
-        "note_one": "all payments this year, earlier dues too · {{count}} payment",
-        "note_other": "all payments this year, earlier dues too · {{count}} payments",
-        "noteYear": "all payments this year, earlier dues too",
-        "total": "Total {{amount}}",
-        "more": "Payments"
+      "error": {
+        "title": "This year’s figures didn’t load",
+        "body": "Payments and invoices are safe; only this summary is missing."
       },
-      "months": {
-        "title": "Collected by month (all payments, earlier dues too)",
-        "month": "Month",
-        "collected": "Collected",
-        "billed": "Billed",
-        "payments": "Payments",
-        "best": "most in {{month}}: {{amount}}",
-        "none": "nothing collected yet this year"
-      },
-      "daily": {
-        "title": "Collected each day",
-        "titlePhone_one": "Collected, last {{count}} day",
-        "titlePhone_other": "Collected, last {{count}} days",
-        "date": "Day",
-        "collected": "Collected",
-        "payments": "Payments",
-        "best": "most on {{day}}: {{amount}}",
-        "none": "nothing collected yet this month",
-        "total": "{{amount}} this month, shaded by day"
+      "setup": {
+        "eyebrow": "Getting started",
+        "title": "Set up your fees",
+        "canBody": "Add what each class pays: tuition, transport, exams. Then bill everyone at once and take payments at the counter. About 10 minutes.",
+        "otherBody": "Your accountant or principal adds the fees. Once they do, this page shows what has come in and who is late.",
+        "action": "Set up fees",
+        "charge": "What you charge",
+        "chargeSub": "Tuition, transport, exams and the rest, per class",
+        "pay": "How families pay",
+        "paySub": "Cash, wallets, QR and bank",
+        "bill": "Bill students",
+        "billSub": "Everyone in a class at once, with a preview"
       }
     }
   },

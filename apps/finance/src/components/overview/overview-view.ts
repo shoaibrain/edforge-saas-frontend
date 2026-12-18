@@ -1,64 +1,84 @@
 /**
- * The Finance overview's figures (S10-02, P-3 board 2), from the year's
- * dashboard summary only:
+ * The Finance overview's figures (F-3), from the year's dashboard summary and
+ * the ranked late accounts:
  *
- * - the band's columns: Late (the owed model's late invoices, aged), drafts
- *   not sent, and accounts with an invoice due this week. The board's "Paid
- *   twice?" and "Never paid" have no count on any summary, so they are left
- *   out, never drawn as 0;
- * - the year's money by method, as shares, for the Collected panel;
- * - today's money by method (`cashToday`), for the Today panel.
+ * - the lead: accounts more than 30 days late (the server's `overdueAccounts`
+ *   count) and the late money past 30 days;
+ * - how late the money still to come in is (the owed model's ages);
+ * - the families to call first, longest late first;
+ * - today's money by method (`cashToday`), for the drawer's cash to count.
+ *
+ * A figure the server does not send is null, never drawn as 0.
  */
-import type { DashboardSummary } from '@edforge/types'
+import type { DashboardSummary, StudentAccount } from '@edforge/types'
 import type { OwedSummary } from '@edforge/finance-services'
 import { paymentMethod, type PaymentMethod } from '../../lib/finance'
 import { roundMoney } from '../../utils/amount'
 
-/** On a phone the page is the grouped background, so the band and the panels take the cell surface. */
-export const PHONE_SURFACE = 'max-md:bg-[rgb(var(--background-secondary))]'
-
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n)
 
-export interface LateColumn {
-  /** Late invoices and what they owe (the owed model). */
-  invoices: number
+/** The families to call first on the page. */
+export const CALL_ROWS = 5
+
+export interface Lead {
+  families: number
   amount: number
-  /** Late invoices more than 60 days past due. */
-  over60: number
-  /** Distinct accounts more than 30 days late, when the server counts them (`overdueAccounts`). */
-  accountsOver30: number | null
 }
 
-export interface BandColumns {
-  /** Null when the owed model gives no figure (malformed, partial or cut-short summary). */
-  late: LateColumn | null
-  /** Drafts not issued yet; null when the summary does not say. */
-  drafts: { count: number; amount: number } | null
-  /** Accounts with an invoice due in the school's next seven days; null on a server that does not send it. */
-  dueWeek: { accounts: number; amount: number } | null
+export function leadOf(s: Pick<DashboardSummary, 'overdueAccounts'>, owed: OwedSummary): Lead | null {
+  const families = s.overdueAccounts?.over30
+  if (!finite(families) || !owed.ok) return null
+  return { families, amount: roundMoney(owed.lateAges['31-60'].amount + owed.lateAges['60+'].amount) }
 }
 
-export function bandColumns(s: Pick<DashboardSummary, 'draftTotals' | 'agingDueNext7Days' | 'overdueAccounts'>, owed: OwedSummary): BandColumns {
-  const over30 = s.overdueAccounts?.over30
-  const drafts = s.draftTotals
-  const due = s.agingDueNext7Days
-  return {
-    late: owed.ok
-      ? { invoices: owed.late.invoices, amount: owed.late.amount, over60: owed.lateAges['60+'].invoices, accountsOver30: finite(over30) ? over30 : null }
-      : null,
-    drafts: drafts && finite(drafts.count) && finite(drafts.amount) ? { count: drafts.count, amount: drafts.amount } : null,
-    dueWeek: due && finite(due.accountCount) && finite(due.amount) ? { accounts: due.accountCount, amount: due.amount } : null,
-  }
+export type AgeKey = 'notDue' | 'late30' | 'late60' | 'over60'
+
+export interface Ageing {
+  total: number
+  bands: Array<{ key: AgeKey; amount: number }>
 }
 
-/** Shares of money by method (whole percents), largest first; null when the server sends no split. */
-export function methodShares(byGateway: Record<string, number> | undefined): Array<{ method: PaymentMethod; amount: number; pct: number }> | null {
-  if (!byGateway || typeof byGateway !== 'object') return null
-  const out = new Map<PaymentMethod, number>()
-  for (const [gateway, amount] of Object.entries(byGateway)) if (finite(amount) && amount > 0) out.set(paymentMethod(gateway), (out.get(paymentMethod(gateway)) ?? 0) + amount)
-  const total = [...out.values()].reduce((n, a) => n + a, 0)
-  if (total <= 0) return null
-  return [...out.entries()].map(([method, amount]) => ({ method, amount: roundMoney(amount), pct: Math.round((amount / total) * 100) })).sort((a, b) => b.amount - a.amount)
+export function ageingOf(owed: OwedSummary): Ageing | null {
+  if (!owed.ok) return null
+  const bands: Ageing['bands'] = [
+    { key: 'notDue', amount: owed.notDue.amount },
+    { key: 'late30', amount: owed.lateAges['1-30'].amount },
+    { key: 'late60', amount: owed.lateAges['31-60'].amount },
+    { key: 'over60', amount: owed.lateAges['60+'].amount },
+  ]
+  return { total: roundMoney(owed.owed), bands }
+}
+
+export interface CallRow {
+  accountId: string
+  studentId: string
+  guardian: string | null
+  student: string
+  phone: string | null
+  amount: number
+  daysLate: number
+}
+
+/** The ranked late accounts as rows to call, longest late first (the server's order kept), at most `limit`. */
+export function callRows(accounts: readonly StudentAccount[], limit = CALL_ROWS): CallRow[] {
+  return accounts
+    .filter((a) => finite(a.daysLate) && a.daysLate > 0 && finite(a.overdueAmount) && a.overdueAmount > 0)
+    .slice(0, limit)
+    .map((a) => ({
+      accountId: a.id,
+      studentId: a.studentId,
+      guardian: a.payerContact?.name?.trim() || null,
+      student: (a.studentFullName || a.studentName).trim(),
+      phone: a.payerContact?.phone?.trim() || null,
+      amount: roundMoney(a.overdueAmount ?? 0),
+      daysLate: a.daysLate ?? 0,
+    }))
+}
+
+/** A phone number as a `tel:` link: digits and a leading +, nothing else. */
+export function telHref(phone: string): string {
+  const plus = phone.trim().startsWith('+') ? '+' : ''
+  return `tel:${plus}${phone.replace(/\D/g, '')}`
 }
 
 /** Today's money by method from `cashToday`, when it is today's; null otherwise. */
@@ -68,4 +88,9 @@ export function methodsToday(cash: DashboardSummary['cashToday'] | undefined, to
   for (const [gateway, amount] of Object.entries(cash.byMethod)) if (Number.isFinite(amount)) out[paymentMethod(gateway)] += amount
   for (const m of Object.keys(out) as PaymentMethod[]) out[m] = roundMoney(out[m])
   return out
+}
+
+/** Nothing billed and nothing collected this year: the school has not started. */
+export function notStarted(s: Pick<DashboardSummary, 'totalInvoiced' | 'totalCollected'>): boolean {
+  return s.totalInvoiced === 0 && s.totalCollected === 0
 }

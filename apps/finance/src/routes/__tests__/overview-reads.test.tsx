@@ -1,10 +1,11 @@
 /**
- * S4-06 (#870), S10-02 (#927): the Finance overview reads summaries and never
- * drains. Against the real finance services and MSW, the page reads the
- * school's years, the year's dashboard summary and today's payments summary,
- * each once (three reads, two waves), and no list of invoices, payments,
- * accounts, fee structures or agreements. The owed figure is the owed
- * model's (`owedSummary`), from the year's dashboard summary.
+ * S4-06 (#870), F-3: the Finance overview reads summaries and never drains.
+ * Against the real finance services and MSW, the page reads the school's
+ * years, the year's dashboard summary, today's payments summary and one
+ * ranked page of late accounts (the families to call), each once, and no list
+ * of invoices, payments, fee structures or agreements. The money still to
+ * come in is the owed model's (`owedSummary`), from the year's dashboard
+ * summary.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
@@ -83,30 +84,31 @@ afterEach(() => {
   cleanup()
 })
 
-const band = () => screen.getByRole('region', { name: 'overviewPage.hero.band' }).textContent ?? ''
-
-describe('Finance overview reads (S4-06, S10-02)', () => {
-  it('reads the summaries once each and no whole-school list', async () => {
+describe('Finance overview reads (S4-06, F-3)', () => {
+  it('reads the summaries and one ranked page of late accounts, once each, and no whole-school list', async () => {
     renderPage()
-    await waitFor(() => expect(screen.getByRole('region', { name: /overviewPage\.hero\.todayPanel\.title/ }).textContent).toMatch(/1,500/), { timeout: 5000 })
-    await waitFor(() => expect(band()).toMatch(/30,000/), { timeout: 5000 })
+    await waitFor(() => expect(screen.getByRole('region', { name: 'overviewPage.home.drawer.counter' }).textContent).toMatch(/1,500/), { timeout: 5000 })
+    await waitFor(() => expect(screen.getByRole('region', { name: /age\.title/ })).toBeInTheDocument(), { timeout: 5000 })
 
     expect(reads('/academic-years')).toHaveLength(1)
     expect(reads('/dashboard/summary')).toEqual(['/finance/schools/sch-1/dashboard/summary?academicYear=2083'])
     expect(reads('/payments/summary')).toEqual(['/finance/schools/sch-1/payments/summary?from=2026-11-22&to=2026-11-22'])
-    // Removed in S10-02: the year's payments summary and the accounts summary.
+    const accounts = paths.filter((p) => /\/student-accounts(\?|$)/.test(p))
+    expect(accounts).toHaveLength(1)
+    const q = new URL(accounts[0]!, 'http://x').searchParams
+    expect([q.get('sort'), q.get('include'), q.get('enrollment')]).toEqual(['daysLate', 'payerContact', 'active'])
+    expect(q.get('cursor')).toBeNull()
     expect(reads('/student-accounts/summary')).toEqual([])
     expect(paths.filter((p) => /\/invoices(\?|$)/.test(p))).toEqual([])
     expect(paths.filter((p) => /\/payments(\?|$)/.test(p))).toEqual([])
-    expect(paths.filter((p) => /\/student-accounts(\?|$)/.test(p))).toEqual([])
     expect(reads('/fee-structures')).toEqual([])
     expect(reads('/agreements')).toEqual([])
-    expect(paths).toHaveLength(3)
+    expect(paths).toHaveLength(4)
   })
 
-  it('owed is the owed model of the year summary', async () => {
+  it('the money still to come in is the owed model of the year summary', async () => {
     renderPage()
-    await waitFor(() => expect(screen.getByRole('figure', { name: /owedBracket/ })).toBeInTheDocument(), { timeout: 5000 })
-    expect(screen.getByRole('figure', { name: /owedBracket/ })).toHaveTextContent(/20,000/)
+    await waitFor(() => expect(screen.getByRole('region', { name: /age\.title/ })).toBeInTheDocument(), { timeout: 5000 })
+    expect(screen.getByRole('region', { name: /age\.title/ })).toHaveTextContent(/20,000/)
   })
 })
