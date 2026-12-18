@@ -60,8 +60,6 @@ export interface DockEnv {
   hideTabBar?: boolean
   /** Place ids that passed the sidebar's ABAC filter; undefined allows every place. */
   allowed?: ReadonlySet<string>
-  /** The screen is a task route's done step (`PhoneChrome.taskDone`): the task is over. */
-  taskDone?: boolean
 }
 
 function normalise(pathname: string): string {
@@ -133,7 +131,7 @@ export function deriveDock(
   env: DockEnv = {},
 ): DockModel {
   const path = normalise(pathname)
-  if ((isTaskScreen(path, search) && !env.taskDone) || env.keyboardOpen || env.hideTabBar) return { level: 'hidden' }
+  if (isTaskScreen(path, search) || env.keyboardOpen || env.hideTabBar) return { level: 'hidden' }
 
   const parent = pushedFor(path, persona)
   if (parent) return { level: 'pushed', parent }

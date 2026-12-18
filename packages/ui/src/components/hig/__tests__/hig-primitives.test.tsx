@@ -32,6 +32,7 @@ import {
   MobileCardList,
   MobileCardRow,
   MobilePageFrame,
+  useTaskDone,
   OfflineBanner,
   PickerSheet,
   SearchBar,
@@ -461,13 +462,13 @@ describe('MobilePageFrame chrome (#717 plan §1.3)', () => {
     expect(screen.getByText('overview')).toBeInTheDocument()
   })
 
-  it('a task route’s done step publishes taskDone and no task, so the shell leaves task mode', () => {
-    render(
-      <MobilePageFrame title="Admitted" taskDone>
-        <p>done</p>
-      </MobilePageFrame>,
-    )
-    expect(getPhoneChrome()).toMatchObject({ title: 'Admitted', taskDone: true, hideTabBar: false })
+  it('a task route’s done step publishes a pushed screen: the way back, no task and no dock', () => {
+    function Done() {
+      useTaskDone('Admit a student', { label: 'Students', href: '/academics/students' })
+      return <p>done</p>
+    }
+    render(<Done />)
+    expect(getPhoneChrome()).toMatchObject({ title: 'Admit a student', taskDone: true, hideTabBar: true, pageBack: { label: 'Students', href: '/academics/students' } })
     expect(getPhoneChrome()?.task).toBeUndefined()
   })
 

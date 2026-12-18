@@ -241,7 +241,7 @@ describe('AppShell phone chrome', () => {
 
 describe('AppShell task screens (FS-8)', () => {
   function Admitted() {
-    useTaskDone('Welcome, Asha')
+    useTaskDone('Admit a student', { label: 'Students', href: '/academics/students' })
     return <p>admitted</p>
   }
 
@@ -256,7 +256,7 @@ describe('AppShell task screens (FS-8)', () => {
     expect(tabBar()).not.toBeInTheDocument()
   })
 
-  it('once its page says the last step is done, the task bar goes and the dock comes back', () => {
+  it('once its page says the last step is done, it is a pushed screen: the way back, the task’s name, no dock', () => {
     route.path = '/academics/students/new'
     render(
       <AppShell>
@@ -265,7 +265,9 @@ describe('AppShell task screens (FS-8)', () => {
     )
     expect(screen.getByText('admitted')).toBeInTheDocument()
     expect(document.querySelector('[data-task-bar]')).toBeNull()
-    expect(tabBar()).toHaveAttribute('data-device', 'phone')
+    expect(tabBar()).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Students' })).toHaveAttribute('href', '/academics/students')
+    expect(screen.getByRole('heading', { level: 1, name: 'Admit a student' })).toBeInTheDocument()
   })
 })
 

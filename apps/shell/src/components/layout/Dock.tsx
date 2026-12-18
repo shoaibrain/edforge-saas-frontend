@@ -443,12 +443,11 @@ export function Dock({ device }: { device: DockDevice }) {
   const counts = useDockCounts(persona, allowed)
   const chrome = usePhoneChrome()
   const hideTabBar = chrome?.hideTabBar
-  const taskDone = chrome?.taskDone
   // A list in selection mode turns any level's dock into Done plus its action (DT-4), on a root screen too.
   const selecting = !!chrome?.back
   const derived = useMemo(
-    () => deriveDock(pathname, location.search as Record<string, unknown>, persona, counts, { allowed, hideTabBar, taskDone }),
-    [pathname, location.search, persona, counts, allowed, hideTabBar, taskDone],
+    () => deriveDock(pathname, location.search as Record<string, unknown>, persona, counts, { allowed, hideTabBar }),
+    [pathname, location.search, persona, counts, allowed, hideTabBar],
   )
   const model = useMemo<DockModel>(() => (selecting && derived.level !== 'hidden' ? { level: 'pushed', parent: pathname } : derived), [selecting, derived, pathname])
   // Only a dock with a place to keep condenses; a pushed screen never does (§4.3).
