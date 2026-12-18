@@ -171,16 +171,13 @@ export function invoicesSheet(c: InvoicesSheetContext): TableSheet<Invoice> {
         { value: 'overdue', label: k('preset.overdue') },
         { value: 'issued', label: k('preset.issued') },
         { value: 'partially_paid', label: k('preset.partially_paid') },
-        ...(c.canCreate ? [{ value: 'draft', label: k('preset.draft') }] : []),
-        { value: 'cancelled', label: k('preset.cancelled') },
       ]
     : [
         { value: LATE_60, label: k('preset.late60') },
         { value: 'overdue', label: k('preset.overdue') },
         { value: 'issued', label: k('preset.issued') },
-        ...(c.canCreate ? [{ value: 'draft', label: k('preset.draft') }] : []),
-        { value: 'cancelled', label: k('preset.cancelled') },
       ]
+  const quiet: SheetChoice[] = [...(c.canCreate ? [{ value: 'draft', label: k('preset.draft') }] : []), { value: 'cancelled', label: k('preset.cancelled') }]
 
   return {
     id: accountant ? 'finance.invoices.accountant' : 'finance.invoices.leader',
@@ -218,7 +215,7 @@ export function invoicesSheet(c: InvoicesSheetContext): TableSheet<Invoice> {
       },
     },
     search: { placeholder: k('search'), label: k('searchLabel'), maxLength: 100 },
-    presets: { key: 'status', all: k('preset.all'), choices: presets },
+    presets: { key: 'status', all: k('preset.all'), allAt: 'last', choices: presets, after: quiet },
     filters: [
       { key: 'grade', label: k('filter.class'), all: k('filter.all'), choices: c.gradeChoices },
       ...(c.monthChoices.length > 0 ? [{ key: 'month', label: k('filter.month'), all: k('filter.all'), choices: c.monthChoices }] : []),
