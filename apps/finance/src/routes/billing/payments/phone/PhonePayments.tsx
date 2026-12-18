@@ -62,6 +62,7 @@ import { UNKNOWN_GRADE } from '../../../../components/billing/generate-invoice/s
 import { buildPaymentsView, paymentTwins } from '../../../../components/billing/payments-month/payment-view'
 import { paymentFlagWords, paymentsListSpec } from '../../../../components/billing/payments-month/payments-list-spec'
 import { PaymentLine } from '../../../../components/billing/payments-month/PaymentLine'
+import { CounterOpen } from '../../../../components/billing/payments-month/CounterOpen'
 
 const PAGE = 25
 const METHODS: PaymentMethod[] = ['cash', 'bank_transfer', 'cheque', 'online']
@@ -193,6 +194,8 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
   )
 
   const listState = paymentsQuery.isError ? 'error' : paymentsQuery.isLoading || !settingsReady ? 'loading' : rows.length === 0 ? 'empty' : 'ready'
+  // No payment has come in yet: the counter's first look (payments.html `empty`).
+  const counterOpen = listState === 'empty' && all.length === 0
   // There is no picker (F2): the summary line says what the server counted, received payments, and for when (L-19).
   const periodName = pickedMonth ? `${monthName(pickedMonth.month, calendar, lang)} ${num(pickedMonth.month.year)}` : year ? labelOf(year) : ''
   const drawer = view.drawer
@@ -229,22 +232,27 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
         chrome="root"
         title={t('paymentsList.title')}
         back={{ label: k('back'), href: '/finance', onPress: () => void navigate({ to: '/' }) }}
+        subtitle={counterOpen ? t('paymentsMonth.counterOpen.today', { date: dayLabel(schoolToday, calendar, lang) }) : undefined}
         accessory={
-          <ListToolbar
-            listName={listName}
-            search={search.q ?? ''}
-            onSearch={(q) => set({ q: q || undefined, sel: undefined })}
-            chips={filters.chips}
-            onRemoveChip={filters.remove}
-            onOpenFilters={filters.openSheet}
-          />
+          counterOpen ? undefined : (
+            <ListToolbar
+              listName={listName}
+              search={search.q ?? ''}
+              onSearch={(q) => set({ q: q || undefined, sel: undefined })}
+              chips={filters.chips}
+              onRemoveChip={filters.remove}
+              onOpenFilters={filters.openSheet}
+            />
+          )
         }
         state={yearsQuery.isError ? 'error' : 'ready'}
         errorTitle={k('yearsFailed')}
         onRetry={() => void yearsQuery.refetch()}
       >
-        {counted}
-        {listState === 'empty' && narrowed ? (
+        {!counterOpen && counted}
+        {counterOpen ? (
+          <CounterOpen schoolId={schoolId} today={schoolToday} money={formatWhole} />
+        ) : listState === 'empty' && narrowed ? (
           <ListFilterEmpty listName={listName} onClear={() => set({ q: undefined, filters: undefined, method: undefined, flag: undefined, sel: undefined })} />
         ) : listState === 'ready' ? (
           <>

@@ -68,7 +68,7 @@ function CurriculumTabs() {
         {t(tab.labelKey)}
       </span>
     ),
-    count: tab.id === 'courses' && typeof activeCount === 'number' ? activeCount : undefined,
+    count: tab.id === 'courses' && activeCount ? activeCount : undefined,
   }))
   const activeTabLabel = t(TABS.find((x) => x.id === activeTab)?.labelKey ?? 'curriculumModule.tabs.courses')
 
@@ -80,9 +80,10 @@ function CurriculumTabs() {
           className="pb-1 md:pb-1"
           back={{ label: t('curriculumModule.back'), href: '/academics', onClick: () => void navigate({ to: '/', search: {} as never }), everyWidth: true }}
           title={t('school.curriculum.title')}
-          description={typeof activeCount === 'number' ? t('curriculumModule.count', { count: activeCount, n: localDigits(formatNumber(activeCount), i18n.language) }) : undefined}
+          description={activeCount ? t('curriculumModule.count', { count: activeCount, n: localDigits(formatNumber(activeCount), i18n.language) }) : undefined}
           primary={
-            activeTab === 'courses' && coursePerms.create
+            // With no course yet the empty state carries Add a course itself.
+            activeTab === 'courses' && coursePerms.create && activeCount !== 0
               ? { label: t('curriculumModule.actions.addCourse'), icon: <Plus className="h-4 w-4" aria-hidden="true" />, onClick: () => void navigate({ to: '/curriculum/create' }) }
               : undefined
           }

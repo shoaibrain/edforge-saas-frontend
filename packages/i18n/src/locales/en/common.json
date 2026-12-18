@@ -419,5 +419,21 @@
     "name": "Name",
     "addLogo": "Add your logo in Settings",
     "whatThisCreates": "What this creates"
+  },
+  "states": {
+    "loading": "Loading",
+    "tryAgain": "Try again",
+    "back": "Back",
+    "clearFilters": "Clear filters",
+    "error": {
+      "title": "This page couldn't open",
+      "body": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again."
+    },
+    "noAccess": {
+      "title": "You can't open this page",
+      "who": "Your school admin can give you access.",
+      "back": "Back to Today"
+    },
+    "emptyRegion": "Nothing here yet"
   }
 }

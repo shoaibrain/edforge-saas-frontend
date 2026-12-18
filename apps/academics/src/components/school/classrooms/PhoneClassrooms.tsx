@@ -37,6 +37,7 @@ import {
   type FilterValue,
 } from '@edforge/ui'
 import { useAcademicsI18n, usePhoneDigits, usePhoneNumber } from '../../../lib/i18n'
+import { ClassesFirstRun } from './ClassesFirstRun'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { useSchoolClassPeriods } from '../../../hooks/useScheduleResources'
 import { classLeadGroups, classTeacherGroups, type ClassRowLike } from '../../../lib/phone-list-filters'
@@ -206,6 +207,8 @@ export function PhoneClassrooms() {
 
   const loading = data.loading || (view === 'mine' && data.staffLoading)
 
+  // No class at all yet: the first step alone, no search over nothing.
+  const firstRun = !loading && !data.error && view !== 'mine' && items.length === 0
   return (
     <MobilePageFrame
       // "Classrooms", as the dock names it (P-4: one name for every role, S7-10).
@@ -213,16 +216,18 @@ export function PhoneClassrooms() {
       chrome="root"
       titleDisplay="hidden"
       accessory={
-        <ListToolbar
-          listName={listName}
-          search={query}
-          onSearch={(next) => set({ q: next || undefined })}
-          debounceMs={0}
-          minChars={1}
-          chips={filters.chips}
-          onRemoveChip={filters.remove}
-          onOpenFilters={filters.openSheet}
-        />
+        firstRun ? undefined : (
+          <ListToolbar
+            listName={listName}
+            search={query}
+            onSearch={(next) => set({ q: next || undefined })}
+            debounceMs={0}
+            minChars={1}
+            chips={filters.chips}
+            onRemoveChip={filters.remove}
+            onOpenFilters={filters.openSheet}
+          />
+        )
       }
     >
       {data.error && !loading ? (
@@ -232,11 +237,14 @@ export function PhoneClassrooms() {
           getKey={() => ''}
           renderRow={() => <MobileCardRow title="" />}
           state="error"
+          errorTitle={t('school.classrooms.firstRun.error')}
           onRetry={data.retry}
           empty={{ title: t('school.gradebook.noClassrooms') }}
         />
       ) : !loading && items.length > 0 && body === null ? (
         <ListFilterEmpty listName={listName} onClear={() => set({ q: undefined, filters: undefined })} />
+      ) : firstRun ? (
+        <ClassesFirstRun />
       ) : loading || body === null ? (
         <MobileCardList
           items={[]}

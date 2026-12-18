@@ -21,6 +21,7 @@
  *   approved HTML (calibration.json's `expect`), prints one table and exits 1
  *   when any expectation fails.
  *
+ * DESIGN_PARITY_DESIGN_PORT pins the design server's port (default: a free one).
  * Sandboxes: PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium.
  */
 
@@ -91,7 +92,7 @@ const designServer = createServer(async (req, res) => {
     res.writeHead(404); res.end('not found')
   }
 })
-const designPort = await freePort()
+const designPort = Number(process.env.DESIGN_PARITY_DESIGN_PORT) || await freePort()
 await new Promise((r) => designServer.listen(designPort, r))
 const DESIGN = `http://localhost:${designPort}`
 
@@ -178,17 +179,20 @@ if (mode === 'parity') {
   const isFaithful = (s) => s >= faithful
   const cls = (s) => (s >= faithful ? 'hi' : s >= 75 ? 'mid' : 'lo')
   const failed = r.filter((x) => x.error)
+  const unscored = r.filter((x) => !x.error && x.scored === false)
   const areas = (x) => (x.areas ?? []).slice(0, 3).map((a) => `${a.name} ${a.score}%`).join(', ')
   const failedHtml = failed.length ? `<h2>FAILED, not scored (${failed.length})</h2><p>FAILED (load): the React page still showed loading placeholders (or no content) when the settle limit ran out; the picture would be a skeleton, so it has no match.</p><table><tr><th>Screen</th><th>Device</th><th>Theme</th><th>Route</th><th>Error</th></tr>${failed.map((x) => `<tr><td>${esc(x.id)}</td><td>${esc(x.device)}</td><td>${esc(x.theme)}</td><td><code>${esc(x.route)}</code></td><td>${esc(strip(x.error))}</td></tr>`).join('')}</table>` : ''
-  const table = `<table><tr><th>Screen</th><th>Device</th><th>Theme</th><th>Match</th><th>Parts</th><th>Worst regions</th><th>React route</th><th>Side by side (design | React | diff)</th><th>Note</th></tr>${r.filter((x) => !x.error).map((x) =>
+  const table = `<table><tr><th>Screen</th><th>Device</th><th>Theme</th><th>Match</th><th>Parts</th><th>Worst regions</th><th>React route</th><th>Side by side (design | React | diff)</th><th>Note</th></tr>${r.filter((x) => !x.error && x.scored !== false).map((x) =>
     `<tr><td>${esc(x.id)}<br><small>${esc(x.status)} · ${esc(x.persona)} → ${esc(x.role)} · ${esc(x.state)} · ${esc(x.size)} · ${esc(x.lang)}</small></td><td>${esc(x.device)}<br><small>${x.width}×${x.height}</small></td><td>${esc(x.theme)}</td>
     <td class="s ${cls(x.score)}">${x.score}%<br><small>${isFaithful(x.score) ? `faithful (>= ${faithful})` : `not faithful (< ${faithful})`}</small></td><td><small>pixels ${x.pixels}%<br>regions ${x.regions}%<br>worst tiles ${x.worst}%<br>detail ${x.detail}×</small></td><td><small>${esc(areas(x))}</small></td><td><code>${esc(x.route)}</code></td>
     <td><a href="${esc(x.files.side)}"><img loading="lazy" src="${esc(x.files.side)}" alt="${esc(x.id)} ${esc(x.device)} ${esc(x.theme)}"></a><br>
     <a href="${esc(x.files.design)}">design</a> · <a href="${esc(x.files.react)}">React</a> · <a href="${esc(x.files.diff)}">diff</a> · <a href="${esc(x.design)}">design URL</a></td><td>${esc(x.note)}</td></tr>`).join('')}</table>`
+  const unscoredHtml = unscored.length ? `<h2>Captured, not scored (${unscored.length})</h2><p>Loading states (map.json <code>score: false</code>): the React page is captured while its read is held, beside the design.</p><table><tr><th>Screen</th><th>Device</th><th>Theme</th><th>React route</th><th>Side by side (design | React)</th><th>Note</th></tr>${unscored.map((x) => `<tr><td>${esc(x.id)}<br><small>${esc(x.persona)} → ${esc(x.role)} · ${esc(x.state)}</small></td><td>${esc(x.device)}</td><td>${esc(x.theme)}</td><td><code>${esc(x.route)}</code></td><td><a href="${esc(x.files.side)}"><img loading="lazy" src="${esc(x.files.side)}" alt="${esc(x.id)} ${esc(x.device)} ${esc(x.theme)}"></a><br><a href="${esc(x.files.design)}">design</a> · <a href="${esc(x.files.react)}">React</a></td><td>${esc(x.note)}</td></tr>`).join('')}</table>` : ''
   const how = `Match = 0.3 × pixels (share within YIQ ${r.find((x) => !x.error)?.threshold ?? ''}) + 0.5 × regions (48 px tiles, each scoring its graded colour and its edge layout) + 0.2 × the worst tenth of the tiles; parameters and the checks that calibrate them are in scripts/design-parity/calibration.json (<code>pnpm design:calibrate</code>). A capture is labelled faithful at ${faithful} or more (calibration.json). First screen (viewport) only. Detail = the React side's edges over the design's (near 0: an empty page). The harness reports; a low match is expected until a screen is rebuilt.`
-  writeFileSync(join(OUT, 'index.html'), page('Design parity', `<h1>Design parity</h1><p>${r.length - failed.length} scored, ${failed.length} FAILED. ${how}</p>${table}${failedHtml}${notBuiltHtml}`))
-  console.log(`\n[design-parity] ${r.length - failed.length} scored, ${failed.length} FAILED → ${join(OUT, 'index.html')}`)
-  for (const x of r) console.log(`  ${x.id.padEnd(28)} ${x.device.padEnd(8)} ${x.theme.padEnd(6)} ${x.error ? strip(x.error) : `${String(x.score).padStart(6)}% ${isFaithful(x.score) ? 'faithful' : 'not faithful'} (pixels ${x.pixels}, regions ${x.regions}, worst ${x.worst}; worst regions: ${areas(x)})`}`)
+  const scoredN = r.length - failed.length - unscored.length
+  writeFileSync(join(OUT, 'index.html'), page('Design parity', `<h1>Design parity</h1><p>${scoredN} scored, ${unscored.length} captured (not scored), ${failed.length} FAILED. ${how}</p>${table}${unscoredHtml}${failedHtml}${notBuiltHtml}`))
+  console.log(`\n[design-parity] ${scoredN} scored, ${unscored.length} captured (not scored), ${failed.length} FAILED → ${join(OUT, 'index.html')}`)
+  for (const x of r) console.log(`  ${x.id.padEnd(28)} ${x.device.padEnd(8)} ${x.theme.padEnd(6)} ${x.error ? strip(x.error) : x.scored === false ? `captured, not scored → ${x.files.react}` : `${String(x.score).padStart(6)}% ${isFaithful(x.score) ? 'faithful' : 'not faithful'} (pixels ${x.pixels}, regions ${x.regions}, worst ${x.worst}; worst regions: ${areas(x)})`}`)
 } else if (mode === 'calibrate') {
   const cal = rows('calibration.jsonl')
   const sweepDir = join(OUT, 'sweep')
