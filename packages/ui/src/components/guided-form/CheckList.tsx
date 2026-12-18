@@ -30,7 +30,7 @@ const ICON: Record<CheckStatus, { icon: typeof Check; cls: string }> = {
   ok: { icon: Check, cls: 'bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]' },
   warn: { icon: AlertTriangle, cls: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]' },
   error: { icon: X, cls: 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]' },
-  pending: { icon: Circle, cls: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]' },
+  pending: { icon: Circle, cls: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]' },
 }
 
 const TEXT: Record<CheckStatus, string> = {

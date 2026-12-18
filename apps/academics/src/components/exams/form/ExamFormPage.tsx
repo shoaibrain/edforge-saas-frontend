@@ -885,7 +885,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
             {term?.examStartDate && term.examEndDate && (draft.startDate !== term.examStartDate || draft.endDate !== term.examEndDate) && (
               <button
                 type="button"
-                className="min-h-11 self-start rounded-full border border-[rgb(var(--border-primary)/0.5)] px-4 text-sm font-semibold text-[rgb(var(--crayon-teal-ink))] hover:border-[rgb(var(--crayon-teal))]"
+                className="min-h-11 self-start rounded-full border border-[rgb(var(--border-primary)/0.5)] px-4 text-sm font-semibold text-[rgb(var(--tint-ink))] hover:border-[rgb(var(--tint))]"
                 onClick={() => set({ startDate: term.examStartDate!, endDate: term.examEndDate! })}
               >
                 {k('useTermWindow', { range: schoolDateRangeParts(term.examStartDate, term.examEndDate, 'monthDay', { calendar: ctx.calendar, language: ctx.lang })?.primary ?? '' })}

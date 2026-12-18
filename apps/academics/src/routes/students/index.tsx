@@ -100,7 +100,7 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
                     onSelect: () => void navigate({ to: '/students/import' }),
                     node: (
                       <Link to="/students/import" className={cn(ACTION, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')}>
-                        <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')} aria-hidden="true"><Upload className="h-4 w-4" /></span>
+                        <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')} aria-hidden="true"><Upload className="h-4 w-4" /></span>
                         {t('school.students.importStudents')}
                       </Link>
                     ),
@@ -111,15 +111,15 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
                     onSelect: () => void navigate({ to: '/students/reports' }),
                     node: (
                       <Link to="/students/reports" className={cn(ACTION, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')}>
-                        <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')} aria-hidden="true"><FileText className="h-4 w-4" /></span>
+                        <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')} aria-hidden="true"><FileText className="h-4 w-4" /></span>
                         {t('school.students.reports')}
                       </Link>
                     ),
                   },
                 ]}
                 primary={
-                  <Link to="/students/new" search={{} as never} className={cn(ACTION, 'max-lg:h-11 bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')}>
-                    <span className={cn(TILE, 'bg-[rgb(var(--action-primary-fg)/0.2)]')} aria-hidden="true"><Plus className="h-4 w-4" strokeWidth={2.4} /></span>
+                  <Link to="/students/new" search={{} as never} className={cn(ACTION, 'max-lg:h-11 bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')}>
+                    <span className={cn(TILE, 'bg-[rgb(var(--on-tint)/0.2)]')} aria-hidden="true"><Plus className="h-4 w-4" strokeWidth={2.4} /></span>
                     {t('school.students.addStudent')}
                   </Link>
                 }

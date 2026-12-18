@@ -89,7 +89,7 @@ export function IdentityStep({ data, setData, onNext, onSkip }: OnboardingStepPr
     }
   }
 
-  const inputBase = 'w-full px-3 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))] focus:outline-none focus:ring-2 transition-colors'
+  const inputBase = 'w-full px-3 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))] focus:outline-none focus:ring-2 transition-colors'
   const inputNormal = `${inputBase} border-[rgb(var(--border-primary))] focus:ring-[rgb(var(--border-focus)/0.40)]`
   const inputError = `${inputBase} border-[rgb(var(--state-danger-border)/0.60)] ring-2 ring-[rgb(var(--state-danger-border)/0.30)] focus:ring-[rgb(var(--state-danger-border)/0.50)]`
 

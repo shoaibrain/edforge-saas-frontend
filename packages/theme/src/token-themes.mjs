@@ -59,6 +59,11 @@ export function readSource() {
   return JSON.parse(readFileSync(PATHS.source, 'utf8'))
 }
 
+/** The type styles set in the display face: large-title, title-1, title-2, figure, figure-hero, title-ne. */
+export function displayStyles(json) {
+  return json.type.groups.flatMap((g) => g.styles).filter((s) => s.family === 'display')
+}
+
 export function renderTokensCss(json, source) {
   const colours = json.color.tokens
   const colourNames = new Set(colours.map((t) => t.name))
@@ -112,12 +117,32 @@ export function renderTokensCss(json, source) {
   )
 
   out.push('@theme {')
-  for (const t of colours) out.push(`  --color-${t.name}: rgb(var(--${t.name}));`)
-  for (const t of json.shadow.tokens) out.push(`  --${t.name}: var(--${t.name});`)
+  for (const [family, stack] of Object.entries(json.type.families)) out.push(`  --font-${family}: ${stack};`)
   out.push('}')
 
+  // The display styles (T-1, T-2): titles and lead figures in Anek, as utilities so
+  // a breakpoint can pick one (`large-title md:title-1`).
+  for (const s of displayStyles(json)) {
+    out.push(`@utility ${s.name} {`)
+    out.push(`  font-family: var(--font-${s.family});`)
+    out.push(`  font-size: ${s.fontSize};`)
+    out.push(`  line-height: ${s.lineHeight};`)
+    out.push(`  font-weight: ${s.fontWeight};`)
+    if (s.letterSpacing) out.push(`  letter-spacing: ${s.letterSpacing};`)
+    out.push(`  font-variation-settings: ${s.fontVariationSettings};`)
+    out.push('  font-feature-settings: normal;')
+    // "30/36 from 1280px" in a style's usage is its wide step (title-1).
+    const wide = /\((\d+)\/(\d+) from (\d+)px\)/.exec(s.usage ?? '')
+    if (wide) out.push(`  @media (min-width: ${wide[3]}px) {`, `    font-size: ${wide[1]}px;`, `    line-height: ${wide[2]}px;`, '  }')
+    out.push('}')
+  }
+
+  // Inline, so a utility reads the role token where it is used: `text-text-primary`
+  // inside `.ef-look-dark` or a nested [data-theme] takes that subtree's value.
   const byName = Object.fromEntries(fixed.map((t) => [t.name, t.value]))
   out.push('@theme inline {')
+  for (const t of colours) out.push(`  --color-${t.name}: rgb(var(--${t.name}));`)
+  for (const t of json.shadow.tokens) out.push(`  --${t.name}: var(--${t.name});`)
   for (const name of ['radius-sheet', 'radius-pill', 'ease-sheet', 'ease-spring']) out.push(`  --${name}: ${byName[name]};`)
   out.push(`  --spacing-tap-min: ${byName['tap-min']};`)
   for (const [size, value] of Object.entries(TAILWIND_RADII)) out.push(`  --radius-${size}: ${value};`)

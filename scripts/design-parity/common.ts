@@ -29,6 +29,8 @@ export interface MapEntry {
   state?: string
   size?: string
   open?: { role: 'button' | 'link' | 'tab'; name: string }
+  /** Text the settled React page shows (a regex source); the capture waits for it. */
+  expect?: string
   note?: string
 }
 
@@ -39,6 +41,25 @@ interface ParityMap {
 }
 
 export const MAP: ParityMap = JSON.parse(readFileSync(new URL('./map.json', import.meta.url), 'utf8'))
+
+export interface ScoreOptions {
+  threshold: number
+  dmax: number
+  tile: number
+  edge: number
+  dilate: number
+  shift: number
+  blankWeight: number
+  worstShare: number
+  weights: { pixels: number; regions: number; worst: number }
+}
+/** The score's parameters, the settle limits and the calibration expectations (calibration.json). */
+export const CALIBRATION: {
+  score: ScoreOptions
+  faithful: number
+  settle: { timeoutMs: number; stableMs: number; minText: number }
+  expect: Record<string, Record<string, unknown>>
+} = JSON.parse(readFileSync(new URL('./calibration.json', import.meta.url), 'utf8'))
 export const OUT = process.env.DESIGN_PARITY_OUT ?? '/tmp/design-parity-out'
 export const DESIGN_ORIGIN = process.env.DESIGN_PARITY_DESIGN ?? 'http://localhost:8790'
 
@@ -91,35 +112,120 @@ export async function openDesign(page: Page, url: string): Promise<void> {
 }
 
 /**
+ * What still marks the page as loading: the app start loader, aria-busy,
+ * skeleton blocks (a pulsing or skeleton-classed box with no words), the quiet
+ * route loader and title placeholders, each only when it is on screen; plus
+ * how much text the first <main> holds. Self-contained (it is serialized).
+ */
+export const loadingState = (): { pending: string[]; text: number; main: boolean } => {
+  const shown = (e: Element) => {
+    const r = e.getBoundingClientRect()
+    if (r.width < 1 || r.height < 1 || r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) return false
+    for (let x: Element | null = e; x; x = x.parentElement) {
+      const c = getComputedStyle(x)
+      if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity === 0) return false
+    }
+    return true
+  }
+  const pending: string[] = []
+  const html = document.documentElement
+  const boot = document.getElementById('ef-boot')
+  if (html.classList.contains('ef-booting') || html.classList.contains('ef-boot-ending') || (boot && shown(boot))) pending.push('app start loader')
+  const name = (e: Element) => e.getAttribute('aria-label') || String(e.className).split(' ').slice(0, 3).join('.') || e.tagName.toLowerCase()
+  const add = (what: string, list: Element[]) => { if (list.length) pending.push(`${list.length} ${what} (${name(list[0]).slice(0, 60)})`) }
+  add('aria-busy', [...document.querySelectorAll('[aria-busy="true"]')].filter(shown))
+  add('skeleton', [...document.querySelectorAll('.animate-pulse, [class*="skeleton" i], [data-skeleton]')].filter((e) => {
+    if (!shown(e) || (e as HTMLElement).innerText?.trim()) return false
+    const r = e.getBoundingClientRect()
+    return r.width >= 12 && r.height >= 6
+  }))
+  add('route loader', [...document.querySelectorAll('.ef-quiet-load, [data-title-placeholder]')].filter(shown))
+  const main = document.querySelector('main')
+  return { pending, text: main ? (main as HTMLElement).innerText.trim().length : 0, main: !!main }
+}
+
+const inflight = new WeakMap<Page, Set<unknown>>()
+
+/** Count the page's requests in flight from now on (settle waits for none). */
+export function trackRequests(page: Page): void {
+  if (inflight.has(page)) return
+  const open = new Set<unknown>()
+  inflight.set(page, open)
+  page.on('request', (r) => { if (!['websocket', 'eventsource'].includes(r.resourceType())) open.add(r) })
+  page.on('requestfinished', (r) => open.delete(r))
+  page.on('requestfailed', (r) => open.delete(r))
+}
+
+/**
+ * Wait for the settled page: no loading placeholder on screen, no request in
+ * flight (when trackRequests is on), <main> holding at least settle.minText
+ * characters (and `expect` when the map gives one), all true for
+ * settle.stableMs. Throws `FAILED (load): ...` when that never happens within
+ * settle.timeoutMs; such a capture is reported and never scored.
+ */
+export async function settle(page: Page, expectText?: string): Promise<void> {
+  const { timeoutMs, stableMs, minText } = CALIBRATION.settle
+  const rx = expectText ? new RegExp(expectText) : null
+  const t0 = Date.now()
+  let since = 0
+  let last = { pending: [] as string[], text: 0, main: false, expected: !rx }
+  while (Date.now() - t0 < timeoutMs) {
+    const s = await page.evaluate(loadingState).catch(() => ({ pending: ['page navigating'], text: 0, main: false }))
+    const busy = inflight.get(page)?.size ?? 0
+    if (busy) s.pending.push(`${busy} request${busy === 1 ? '' : 's'} in flight`)
+    const expected = rx ? rx.test(await page.locator('body').innerText().catch(() => '')) : true
+    last = { ...s, expected }
+    if (!s.pending.length && s.main && s.text >= minText && expected) {
+      if (!since) since = Date.now()
+      if (Date.now() - since >= stableMs) return
+    } else since = 0
+    await page.waitForTimeout(150)
+  }
+  const why = [
+    ...last.pending,
+    ...(!last.main ? ['no <main>'] : last.text < minText ? [`<main> holds ${last.text} characters (under ${minText})`] : []),
+    ...(!last.expected ? [`no text matching /${expectText}/`] : []),
+  ]
+  throw new Error(`FAILED (load): not settled after ${Math.round(timeoutMs / 1000)} s: ${why.join('; ')}`)
+}
+
+/**
  * The React page on the mocked API (the e2e fixture already seeded the role
  * session and mockShellApi): the parity school at scale on the school day the
- * e2e suite freezes, then the map's `open` step if it has one. Returns a note
- * when the open step could not run.
+ * e2e suite freezes, settled (see settle), then the map's `open` step if it
+ * has one. Returns a note when the open step could not run; throws
+ * `FAILED (load): ...` when the page never settles.
  */
-export async function openReact(page: Page, s: Screen, d: Device): Promise<string | undefined> {
-  // The design's `many` size is the large school; one and few are the parity school.
-  await mockSchoolAtScale(page, s.role, { today: SCHOOL_DAY, size: s.size === 'many' ? 'large' : 'parity' })
-  await freezeSchoolDay(page)
+export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?: boolean } = {}): Promise<string | undefined> {
+  if (opts.mock !== false) {
+    // The design's `many` size is the large school; one and few are the parity school.
+    await mockSchoolAtScale(page, s.role, { today: SCHOOL_DAY, size: s.size === 'many' ? 'large' : 'parity' })
+    await freezeSchoolDay(page)
+  }
   await page.setViewportSize(viewport(d))
-  const apiIdle = trackApi(page)
+  trackRequests(page)
   await page.goto(s.route)
   await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => undefined)
   await expect(page, `${s.route} bounced to sign-in: the mocked session did not hold`).not.toHaveURL(/\/login/)
   // 60 s: a fresh dev server compiles a route on its first request.
-  await expect(page.locator('main').first()).toBeVisible({ timeout: 60_000 })
+  await expect(page.locator('main').first()).toBeVisible({ timeout: 60_000 }).catch(() => undefined)
   await settleModule(page)
-  await apiIdle()
+  await settle(page, s.expect)
   await page.evaluate(() => document.fonts.ready.then(() => undefined)).catch(() => undefined)
-  // Let entrance motion finish so the picture is the settled page (as e2e/screens does).
+  // Let entrance motion finish so the picture is the settled page (as e2e/screens does),
+  // then check again: a later stage (a lazy chunk, a dependent query) may have started loading.
   await page.waitForTimeout(600)
+  await settle(page, s.expect)
   if (!s.open) return undefined
   try {
     await page.getByRole(s.open.role, { name: new RegExp(s.open.name) }).first().click({ timeout: 5_000 })
     await page.waitForTimeout(400)
-    return undefined
   } catch {
     return `could not open: ${s.open.role} /${s.open.name}/`
   }
+  await settle(page)
+  await page.waitForTimeout(300)
+  return undefined
 }
 
 /**
@@ -139,37 +245,6 @@ async function settleModule(page: Page): Promise<void> {
     await expect(page.locator('main').first()).toBeVisible({ timeout: 60_000 })
   }
   await expect(failed, 'the module failed to load twice').toHaveCount(0)
-}
-
-/**
- * Resolves once no /api request has been in flight for a second and the page's
- * main thread has gone idle without starting another (at most 30 s).
- * `networkidle` cannot say this after a reload: it is reached before the app
- * asks for its data, and a dev build evaluating the other modules' chunks
- * holds back the reads that wait on the first ones.
- */
-function trackApi(page: Page): () => Promise<void> {
-  const open = new Set<unknown>()
-  let started = 0
-  const isApi = (url: string) => new URL(url).pathname.startsWith('/api/')
-  page.on('request', (r) => { if (isApi(r.url())) { open.add(r); started++ } })
-  page.on('requestfinished', (r) => open.delete(r))
-  page.on('requestfailed', (r) => open.delete(r))
-  return async () => {
-    const until = Date.now() + 30_000
-    let quietSince = Date.now()
-    while (Date.now() < until) {
-      if (open.size) quietSince = Date.now()
-      else if (Date.now() - quietSince >= 1_000) {
-        const before = started
-        await page.evaluate(() => new Promise((r) => requestIdleCallback(() => r(undefined), { timeout: 5_000 })))
-        await page.waitForTimeout(300)
-        if (started === before && !open.size) return
-        quietSince = Date.now()
-      }
-      await page.waitForTimeout(100)
-    }
-  }
 }
 
 export function slug(...parts: string[]): string {

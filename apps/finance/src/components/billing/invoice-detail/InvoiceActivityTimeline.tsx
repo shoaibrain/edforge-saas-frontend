@@ -64,7 +64,7 @@ const KIND_ICON: Record<InvoiceTimelineEventKind, ReactNode> = {
 
 const TONE_DOT: Record<Tone, string> = {
   neutral:
-    'border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]',
+    'border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
   info: 'border-[rgb(var(--state-info-border)/0.4)] bg-[rgb(var(--state-info-bg))] text-[rgb(var(--state-info-fg))]',
   success:
     'border-[rgb(var(--state-success-border)/0.4)] bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]',

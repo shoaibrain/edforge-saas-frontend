@@ -12,7 +12,7 @@ import { useTranslation } from '@edforge/i18n'
 import { Button, Modal, ModalFooter, Textarea } from '@edforge/ui'
 import { useCancelInvoices } from '@edforge/finance-services'
 import type { CopyVerdict, RepeatedFee } from '../../../lib/finance'
-import { cancelRefusal } from '../../../lib/finance-error-messages'
+import { cancelRefusal, financeErrorMessage } from '../../../lib/finance-error-messages'
 
 export function DraftNotice({ text, invoice }: { text: string; invoice: { id: string; invoiceNumber: string } }) {
   const { t } = useTranslation('payments')
@@ -41,7 +41,14 @@ export function RepeatedFeeNotice({ schoolId, repeat, verdicts, who, canCancel, 
   const numberOf = new Map(cancellable.map((i) => [i.id, i.invoiceNumber]))
 
   const run = async () => {
-    const result = await cancel.mutateAsync({ invoiceIds: cancellable.map((i) => i.id), reason: reason.trim() })
+    let result
+    try {
+      result = await cancel.mutateAsync({ invoiceIds: cancellable.map((i) => i.id), reason: reason.trim() })
+    } catch (err) {
+      // Keep the dialog open with the reason typed, so a retry is one tap.
+      toast.error(financeErrorMessage(err, t) ?? k('cancelError'))
+      return
+    }
     setOpen(false)
     if (result.cancelled.length > 0) toast.success(k('cancelled', { count: result.cancelled.length }))
     for (const f of result.failed) toast.error(k('cancelFailed', { invoice: numberOf.get(f.invoiceId), reason: cancelRefusal(f.error, t) }))

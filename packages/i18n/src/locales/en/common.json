@@ -226,5 +226,26 @@
     "body": "What you entered here isn't saved yet.",
     "discard": "Discard",
     "keep": "Keep editing"
+  },
+  "fresh": {
+    "justNow": "Just now",
+    "asOf": "As of {{time}}",
+    "offline": "offline",
+    "waiting_one": "{{n}} waiting to send",
+    "waiting_other": "{{n}} waiting to send",
+    "keptOffline": "Saved on this phone · sends when online",
+    "keptSending": "Saved on this phone · sending",
+    "sent": "Sent {{time}}",
+    "parked": "Not sent: {{why}}",
+    "why": {
+      "changed": "it changed after it was first sent",
+      "closed": "the class is closed",
+      "notAllowed": "you can no longer save this",
+      "rows_one": "{{n}} row was not accepted",
+      "rows_other": "{{n}} rows were not accepted",
+      "refused": "the school’s server did not accept it"
+    },
+    "sendAgain": "Send again",
+    "discard": "Discard"
   }
 }

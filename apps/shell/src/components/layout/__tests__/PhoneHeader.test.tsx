@@ -73,7 +73,7 @@ describe('Today upright: a root screen titled "Today" (SH-2)', () => {
   it('the h1 is the word Today alone, as every root screen: no date line, no school, no switcher', () => {
     show()
     const h1 = within(banner()).getByRole('heading', { level: 1, name: 'Today' })
-    expect(h1).toHaveClass('text-phone-title1', 'font-bold', 'leading-8.5')
+    expect(h1).toHaveClass('large-title')
     expect(banner()).toHaveTextContent(/^Today$/)
     expect(within(banner()).queryByRole('button')).not.toBeInTheDocument()
   })
