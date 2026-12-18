@@ -148,10 +148,13 @@ export {
 } from './components/states'
 export { Tabs, SegmentedControl, type TabItem, type TabsProps } from './components/Tabs'
 
-// TanStack Data Table
+// The table kit (FS-13, R-48): one DataTable for every list, filled by a table sheet (DT-6)
+export * from './components/table'
+
+// TanStack Data Table (LegacyDataTable until it goes, FS-21)
 export {
-  DataTable,
-  DataTable as TanstackDataTable,
+  LegacyDataTable,
+  LegacyDataTable as TanstackDataTable,
   DataTableColumnHeader,
   DataTablePagination,
   DataTableToolbar,
