@@ -16,9 +16,7 @@ export function CurriculumError({ onRetry }: { onRetry: () => void }) {
   const { t } = useAcademicsI18n()
   return (
     <div role="alert" className="flex max-w-160 gap-4 rounded-2xl bg-background-secondary p-5 shadow-raised">
-      <span className="grid h-8 w-8 flex-none place-items-center rounded-lg bg-state-danger-bg text-state-danger-fg" aria-hidden="true">
-        <CircleAlert className="h-4.5 w-4.5" />
-      </span>
+      <CircleAlert className="mt-0.5 h-5 w-5 flex-none text-state-danger-fg" aria-hidden="true" />
       <div className="flex min-w-0 flex-col items-start gap-1.5">
         <h2 className="m-0 text-base font-semibold leading-6 text-text-primary">{t('curriculum.error')}</h2>
         <p className="m-0 text-phone-footnote leading-4.5 text-text-secondary">{t('curriculum.errorBody')}</p>

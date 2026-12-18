@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { cantSignIn } from '../list-filters'
+import { cantSignIn } from '@edforge/types'
 import type { LeaveRequestResponseDto, StaffResponseDto } from '@aibrains/shared-types'
 import {
   buildRoster,
   defaultSchoolDays,
-  filterRoster,
   leaveSeries,
   leaveTypeKey,
   offeredLeaveTypes,
@@ -234,8 +233,6 @@ describe('buildRoster and rosterCounts', () => {
     expect(of(invitedTeacher).flags).toEqual(['invited', 'noroom'])
     expect(of(leftStillIn).flags).toEqual(['leftlogin'])
     expect(rosterCounts(more).flags).toEqual({ leftlogin: 1, nologin: 1, invited: 1, noroom: 2, nophone: 1 })
-    expect(filterRoster(more, { flag: 'noroom' }).map((r) => r.id).sort()).toEqual([quiet.staffId, invitedTeacher.staffId].sort())
-    expect(filterRoster(more, { flag: 'nophone' }).map((r) => r.id)).toEqual([quiet.staffId])
   })
 
   it('makes the figures agree', () => {
@@ -248,7 +245,7 @@ describe('buildRoster and rosterCounts', () => {
     expect(c.isNew).toBe(1)
     expect(c.cantSignIn).toBe(c.login.none + c.login.invited + c.login.disabled)
     // The Staff list's Can't sign in chip counts the same people (S3-15).
-    expect(c.cantSignIn).toBe(rows.filter((r) => r.onStaff && cantSignIn(r)).length)
+    expect(c.cantSignIn).toBe(rows.filter((r) => r.onStaff && cantSignIn(r.login)).length)
     expect(c.flags).toEqual({ leftlogin: 1, nologin: 1, invited: 1, noroom: 2, nophone: 1 })
     expect(c.load).toEqual([2, 1, 0, 0, 0])
   })
@@ -270,28 +267,14 @@ describe('buildRoster and rosterCounts', () => {
     // R4B-6: null is the sign-in service not knowing, not off.
     expect(withAccounts(null)).toBeNull()
   })
-
-  it('filters by chip, flag, search and job, and sorts', () => {
-    expect(filterRoster(rows, {}).length).toBe(9)
-    expect(filterRoster(rows, { chip: 'left' }).map((r) => r.id).sort()).toEqual([leftStillIn.staffId, leftOff.staffId].sort())
-    expect(filterRoster(rows, { flag: 'nologin' }).map((r) => r.id)).toEqual([noLogin.staffId])
-    expect(filterRoster(rows, { text: 'sita' }).length).toBe(2)
-    expect(filterRoster(rows, { job: 'teacher' }).length).toBe(3)
-    expect(filterRoster(rows, { sort: 'joined' })[0].id).toBe(noLogin.staffId)
-    // Needs a look first (P-2 Staff): who can't sign in first (no login, then invited), then left-but-signs-in, then suspended.
-    expect(filterRoster(rows, {}).map((r) => r.id).slice(0, 3)).toEqual([noLogin.staffId, invited.staffId, suspended.staffId])
-    expect(filterRoster(rows, { login: 'invited' }).map((r) => r.id)).toEqual([invited.staffId])
-  })
 })
 
 describe('URL state', () => {
   it('keeps known values and drops the rest', () => {
-    expect(validateStaffSearch({ chip: 'left', flag: 'bogus', login: 'invited', page: '3', size: '50', sort: 'ready', view: 'cards', q: 'sita ' })).toEqual({
-      q: 'sita ', chip: 'left', flag: undefined, job: undefined, login: 'invited', sort: 'ready', view: 'cards', sel: undefined, page: 3, size: 50,
-    })
-    // The older "Show N more" count is gone; page 1 and 25 rows stay out of the URL.
-    expect(validateStaffSearch({ shown: '30', page: '1', size: '25', view: 'grid' })).toEqual(expect.objectContaining({ page: undefined, size: undefined, view: undefined }))
-    expect(validateStaffSearch({ shown: '30' })).not.toHaveProperty('shown')
+    expect(validateStaffSearch({ q: 'sita ', show: 'leave', dept: 'd1', sort: '-name', sel: 'st-1', view: 'cards' })).toEqual({ q: 'sita ', show: 'leave', dept: 'd1', sort: '-name', sel: 'st-1', view: 'cards' })
+    // Links written before the directory open on everyone: their keys are dropped, never trusted.
+    const old = validateStaffSearch({ chip: 'left', flag: 'nologin', login: 'invited', job: 'teacher', page: '3', size: '50', filters: 'signin:cant', view: 'grid' })
+    expect(old).toEqual({ q: undefined, show: undefined, dept: undefined, sort: undefined, sel: undefined, view: undefined })
     expect(validateProfileSearch({ tab: 'access' })).toEqual({ tab: 'access' })
     expect(validateProfileSearch({ tab: 'security' })).toEqual({ tab: 'access' })
     expect(validateProfileSearch({ tab: 'bogus' })).toEqual({ tab: undefined })

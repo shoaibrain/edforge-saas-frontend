@@ -927,7 +927,10 @@ export async function getCourseImpact(courseId: string, schoolId: string): Promi
  * GET /academics/courses/usage?schoolId=&academicYearId=
  */
 export async function getCourseUsage(schoolId: string, academicYearId: string): Promise<CourseUsageResponse> {
-  return apiGet<CourseUsageResponse>('/academics/courses/usage', { schoolId, academicYearId })
+  const res = await apiGet<CourseUsageResponse>('/academics/courses/usage', { schoolId, academicYearId })
+  // A server without the usage route reads "usage" as a course id and answers a course, not a list.
+  if (!Array.isArray(res?.items)) throw new Error('Course usage answered without items')
+  return res
 }
 
 /**

@@ -24,6 +24,7 @@ export function StudentsEmpty({ columns, title, body, actions }: { columns: read
         ))}
       </div>
       <div className="flex flex-col items-center gap-2 px-6 py-8 text-center">
+        {/* guardrail-allow style/icon-in-tile-head: the approved frame's empty block draws this circle above its head (students/list.html `.empty .circle`) */}
         <span aria-hidden="true" className="grid h-16 w-16 place-items-center rounded-full bg-background-tertiary text-text-secondary">
           <Users className="h-7 w-7" />
         </span>
@@ -49,6 +50,7 @@ export function StudentsError({ title, body, retryLabel, onRetry, offline }: { t
   const Icon = offline ? WifiOff : AlertCircle
   return (
     <div role="alert" className={cn(CARD, 'flex max-w-xl gap-3 p-5')}>
+      {/* guardrail-allow style/icon-in-tile-head: the approved frame's error card draws this danger tile beside its head (students/list.html errorBlock `.ef-tile`) */}
       <span aria-hidden="true" className="grid h-8 w-8 flex-none place-items-center rounded-lg bg-state-danger-bg text-state-danger-fg">
         <Icon className="h-4 w-4" />
       </span>

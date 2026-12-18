@@ -202,6 +202,8 @@ export function ExamsPage() {
           selection={persona === 'lead' ? selection : undefined}
           openId={openId}
           onOpen={(row) => (!row ? url.select(undefined) : phone ? openExam(row) : url.select(row.examId === openId ? undefined : row.examId))}
+          view={raw.view === 'cards' ? 'cards' : 'list'}
+          onView={(v) => go({ view: v === 'cards' ? 'cards' : undefined } as ListSearch)}
           state={state}
           stateView={empty}
           cause={preset ? (preset === 'owed' ? k('owed') : k(`stage.${preset}`)) : undefined}

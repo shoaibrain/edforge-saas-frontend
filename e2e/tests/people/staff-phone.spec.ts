@@ -5,27 +5,19 @@ import { test, expect } from '../../fixtures/test'
 import { mockPeopleApi } from '../../fixtures/people'
 import { expectFieldFontSize, expectNoHorizontalOverflow, expectNoTable, expectTapTargets } from '../../fixtures/hig'
 
-test.describe('Staff on a phone (P2)', () => {
-  test('rows grouped by sign-in, a row pushes the person, no table or quick look @phone', async ({ page }) => {
+test.describe('Staff on a phone (P3)', () => {
+  test('rows show name, job and today, a row pushes the person, no table @phone', async ({ page }) => {
     await mockPeopleApi(page)
     await page.goto('/people/staff')
     await expect(page.getByRole('searchbox')).toBeVisible()
-    // Board E2, upright or on its side: who can't sign in comes first, with an Invite or Remind pill beside the row.
-    const cant = page.getByRole('region', { name: 'Can’t sign in yet' })
-    await expect(cant).toBeVisible()
-    await expect(page.getByRole('region', { name: /^Signed in · / })).toBeVisible()
-    await expect(cant.getByRole('button', { name: /^Invite / }).first()).toBeVisible()
-    await expect(cant.getByRole('button', { name: /^Remind / }).first()).toBeVisible()
-    await expectTapTargets(cant)
+    await expect(page.getByRole('region', { name: 'Who is on now' })).toBeVisible()
     await expectNoTable(page)
     await expectNoHorizontalOverflow(page)
     await expectFieldFontSize(page)
-    const anita = page.getByRole('link', { name: /Anita Gurung/ })
+    const anita = page.getByRole('listitem').filter({ hasText: 'Anita Gurung' }).first()
+    await expect(anita.getByText('On now')).toBeVisible()
     await expectTapTargets(anita)
     await anita.click()
     await expect(page).toHaveURL(/\/people\/staff\/staff-anita$/)
-    await page.goto('/people/staff')
-    await page.getByRole('button', { name: /Filters/ }).click()
-    await expect(page.getByRole('dialog', { name: 'Filters' })).toBeVisible()
   })
 })
