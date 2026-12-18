@@ -8,7 +8,7 @@ import { useId } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { Button, cn } from '@edforge/ui'
 
-export interface PaperLine {
+interface PaperLine {
   key: string
   label: string
   amount: number

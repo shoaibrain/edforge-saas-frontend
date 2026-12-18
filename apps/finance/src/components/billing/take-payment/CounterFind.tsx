@@ -78,7 +78,7 @@ export function CounterFind({ schoolId, desk, families, gradeLabel, money, time,
 }
 
 /** Who is expected today and who owes money; a row opens that student's payment. */
-export function CounterLists({ desk, money, gradeLabel, onPick }: { desk: Pick<Desk, 'expected' | 'owing' | 'accountsLoading' | 'accountsFailed' | 'retryAccounts' | 'accountsShort'>; money: (n: number) => string; gradeLabel: (g: string) => string; onPick: (token: WhoToken) => void }) {
+export function CounterLists({ desk, money, gradeLabel, onPick }: { desk: Pick<Desk, 'expected' | 'owing' | 'accountsLoading' | 'accountsReading' | 'accountsFailed' | 'retryAccounts' | 'accountsShort'>; money: (n: number) => string; gradeLabel: (g: string) => string; onPick: (token: WhoToken) => void }) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`takePayment.counter.${key}`, o)
   const face = (p: CounterPerson) => <Avatar decorative name={p.name} src={personPicture('student', p.studentId)} size="md" />
@@ -97,7 +97,7 @@ export function CounterLists({ desk, money, gradeLabel, onPick }: { desk: Pick<D
         {desk.expected.map((r) => (
           <ListRow key={r.studentId} leading={face(r)} title={r.name} subtitle={[r.guardian, why(r)].filter(Boolean).join(' · ')} value={<b className="tabular-nums text-[rgb(var(--text-primary))]">{money(r.amount)}</b>} onPress={() => onPick(asToken(r))} accessory="none" />
         ))}
-        {!desk.accountsLoading && desk.expected.length === 0 && <ListRow title={<span className="text-[rgb(var(--text-secondary))]">{desk.accountsShort ? k('expectedNoneShort', { count: desk.accountsShort }) : k('expectedNone')}</span>} />}
+        {!desk.accountsLoading && !desk.accountsReading && desk.expected.length === 0 && <ListRow title={<span className="text-[rgb(var(--text-secondary))]">{desk.accountsShort ? k('expectedNoneShort', { count: desk.accountsShort }) : k('expectedNone')}</span>} />}
       </GroupedList>
       {desk.accountsShort > 0 && desk.expected.length > 0 && <p className="-mt-2 px-1 text-xs text-[rgb(var(--text-tertiary))]">{k('expectedShort', { count: desk.accountsShort })}</p>}
       <GroupedList header={k('owe')}>
@@ -117,7 +117,7 @@ export function CounterLists({ desk, money, gradeLabel, onPick }: { desk: Pick<D
             accessory="none"
           />
         ))}
-        {!desk.accountsLoading && desk.owing.length === 0 && <ListRow title={<span className="text-[rgb(var(--text-secondary))]">{k('oweNone')}</span>} />}
+        {!desk.accountsLoading && !desk.accountsReading && desk.owing.length === 0 && <ListRow title={<span className="text-[rgb(var(--text-secondary))]">{k('oweNone')}</span>} />}
       </GroupedList>
     </>
   )
