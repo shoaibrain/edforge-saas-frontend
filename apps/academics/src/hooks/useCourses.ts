@@ -129,7 +129,7 @@ export function flattenCoursePages(
   data: InfiniteData<CourseListResponseDto> | undefined
 ): CourseResponseDto[] {
   if (!data) return []
-  return data.pages.flatMap((page) => page.items)
+  return data.pages.flatMap((page) => page?.items ?? []).filter((c): c is CourseResponseDto => c != null)
 }
 
 /**
