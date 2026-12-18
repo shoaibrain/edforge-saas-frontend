@@ -8,9 +8,9 @@
   ],
   "screens": 92,
   "built": 0,
-  "partlyBuilt": 13,
+  "partlyBuilt": 15,
   "states": 631,
-  "builtStates": 20,
+  "builtStates": 24,
   "rows": [
     {
       "id": "shell-today-today",
@@ -5658,15 +5658,15 @@
       "task": "F-6",
       "route": "/finance/accounts/00000003-0000-4000-8000-000000000001",
       "mapStatus": "not built yet",
-      "status": "not built",
+      "status": "partly built",
       "states": [
         {
           "state": "default",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-accounts-statement:default",
           "scenario": "finance-accounts-statement:default",
           "expectedCapture": "finance-accounts-statement--default",
-          "capture": null
+          "capture": "finance-accounts-statement--default"
         },
         {
           "state": "waiting",
@@ -5702,19 +5702,19 @@
         },
         {
           "state": "loading",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-accounts-statement:loading",
           "scenario": "finance-accounts-statement:loading",
           "expectedCapture": "finance-accounts-statement--loading",
-          "capture": null
+          "capture": "finance-accounts-statement--loading"
         },
         {
           "state": "error",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-accounts-statement:error",
           "scenario": "finance-accounts-statement:error",
           "expectedCapture": "finance-accounts-statement--error",
-          "capture": null
+          "capture": "finance-accounts-statement--error"
         },
         {
           "state": "offline",
@@ -5790,17 +5790,17 @@
       "area": "finance",
       "title": "Issue a credit note",
       "task": "F-6",
-      "route": "/finance/credit-notes/new",
+      "route": "/finance/accounts/00000003-0000-4000-8000-000000000001",
       "mapStatus": "not built yet",
-      "status": "not built",
+      "status": "partly built",
       "states": [
         {
           "state": "default",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-accounts-credit-note:default",
           "scenario": "finance-accounts-credit-note:default",
           "expectedCapture": "finance-accounts-credit-note--default",
-          "capture": null
+          "capture": "finance-accounts-credit-note--default"
         },
         {
           "state": "confirm",

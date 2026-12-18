@@ -56,6 +56,7 @@ import { dayMonth, owedSplit, statementRows, yearTotals, type StatementRow } fro
 const JOB =
   'relative inline-flex h-9 items-center gap-2 rounded-full bg-[rgb(var(--background-tertiary))] pl-3 pr-3.5 text-sm font-medium text-[rgb(var(--text-primary))] transition-colors hover:bg-[rgb(var(--tint-soft))] hover:text-[rgb(var(--tint-ink))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] disabled:opacity-50 touch:h-11 touch:px-4 touch:text-[15px]'
 const GH = 'm-0 mb-2 mt-[22px] text-lg font-semibold leading-[26px] text-[rgb(var(--text-primary))]'
+const LED_ROW = 'grid grid-cols-[7rem_minmax(0,1fr)_5.5rem_8.5rem_5.5rem] border-b border-[rgb(var(--separator))] last:border-b-0 [&>*]:px-3 [&>*]:py-2.5'
 const SUB = 'text-[13px] leading-[18px] text-[rgb(var(--text-secondary))]'
 
 export interface AccountStatementProps {
@@ -278,50 +279,45 @@ export function AccountStatement({ schoolId, studentId, account, phone }: Accoun
       <ListRow title={<span className="text-[15px]">{broughtForward}</span>} subtitle={dayMonth(statement.data.periodFrom, calendar, lang)} value={<span className="tabular-nums">{num(statement.data.previousBalance)}</span>} />
     </GroupedList>
   ) : (
-    <div className="overflow-x-auto rounded-xl bg-[rgb(var(--background-secondary))]">
-      <table className="w-full border-collapse text-sm tabular-nums">
-        <thead>
-          <tr className="text-left text-[13px] font-semibold text-[rgb(var(--text-secondary))]">
-            <th className="whitespace-nowrap border-b border-[rgb(var(--separator))] px-3 py-2.5 font-semibold">{k('col.date')}</th>
-            <th className="whitespace-nowrap border-b border-[rgb(var(--separator))] px-3 py-2.5 font-semibold">{k('col.what')}</th>
-            <th className="whitespace-nowrap border-b border-[rgb(var(--separator))] px-3 py-2.5 text-right font-semibold">{k('col.charged')}</th>
-            <th className="whitespace-nowrap border-b border-[rgb(var(--separator))] px-3 py-2.5 text-right font-semibold">{k('col.paid')}</th>
-            <th className="whitespace-nowrap border-b border-[rgb(var(--separator))] px-3 py-2.5 text-right font-semibold">{k('col.balance')}</th>
-          </tr>
-        </thead>
-        <tbody className="[&_td]:border-b [&_td]:border-[rgb(var(--separator))] [&_td]:px-3 [&_td]:py-2.5 [&_td]:align-top [&_tr:last-child_td]:border-b-0">
-          <tr className="text-[rgb(var(--text-secondary))]">
-            <td className="whitespace-nowrap">
-              <DayCell iso={statement.data.periodFrom} calendar={calendar} lang={lang} />
-            </td>
-            <td>{broughtForward}</td>
-            <td />
-            <td />
-            <td className="text-right">
-              <b className="text-[rgb(var(--text-primary))]">{num(statement.data.previousBalance)}</b>
-            </td>
-          </tr>
-          {rows.map((r) => {
-            const ref = refOf(r)
-            return (
-              <tr key={r.key} className="text-[rgb(var(--text-primary))]">
-                <td className="whitespace-nowrap">
-                  <DayCell iso={r.date} calendar={calendar} lang={lang} />
-                </td>
-                <td>
-                  {r.what}
-                  {ref && <small className="block">{codeLink(ref)}</small>}
-                </td>
-                <td className="whitespace-nowrap text-right">{r.charged ? num(r.charged) : ''}</td>
-                <td className={cn('whitespace-nowrap text-right', r.credit && 'text-[rgb(var(--state-success-fg))]')}>{r.paid ? num(r.paid) : ''}</td>
-                <td className="whitespace-nowrap text-right">
-                  <b>{r.balance < 0 ? `−${num(-r.balance)}` : num(r.balance)}</b>
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
+    // A statement, not a list to sort or pick from: the kit's ledger (.st-led) as an ARIA table on a grid.
+    <div role="table" aria-label={k('statement')} className="overflow-x-auto rounded-xl bg-[rgb(var(--background-secondary))] text-sm tabular-nums">
+      <div role="row" className={cn(LED_ROW, 'text-[13px] font-semibold text-[rgb(var(--text-secondary))]')}>
+        <span role="columnheader" className="whitespace-nowrap">{k('col.date')}</span>
+        <span role="columnheader" className="whitespace-nowrap">{k('col.what')}</span>
+        <span role="columnheader" className="whitespace-nowrap text-right">{k('col.charged')}</span>
+        <span role="columnheader" className="whitespace-nowrap text-right">{k('col.paid')}</span>
+        <span role="columnheader" className="whitespace-nowrap text-right">{k('col.balance')}</span>
+      </div>
+      <div role="row" className={cn(LED_ROW, 'text-[rgb(var(--text-secondary))]')}>
+        <span role="cell" className="whitespace-nowrap">
+          <DayCell iso={statement.data.periodFrom} calendar={calendar} lang={lang} />
+        </span>
+        <span role="cell">{broughtForward}</span>
+        <span role="cell" />
+        <span role="cell" />
+        <span role="cell" className="text-right">
+          <b className="text-[rgb(var(--text-primary))]">{num(statement.data.previousBalance)}</b>
+        </span>
+      </div>
+      {rows.map((r) => {
+        const ref = refOf(r)
+        return (
+          <div role="row" key={r.key} className={cn(LED_ROW, 'text-[rgb(var(--text-primary))]')}>
+            <span role="cell" className="whitespace-nowrap">
+              <DayCell iso={r.date} calendar={calendar} lang={lang} />
+            </span>
+            <span role="cell">
+              {r.what}
+              {ref && <small className="block">{codeLink(ref)}</small>}
+            </span>
+            <span role="cell" className="whitespace-nowrap text-right">{r.charged ? num(r.charged) : ''}</span>
+            <span role="cell" className={cn('whitespace-nowrap text-right', r.credit && 'text-[rgb(var(--state-success-fg))]')}>{r.paid ? num(r.paid) : ''}</span>
+            <span role="cell" className="whitespace-nowrap text-right">
+              <b>{r.balance < 0 ? `−${num(-r.balance)}` : num(r.balance)}</b>
+            </span>
+          </div>
+        )
+      })}
     </div>
   )
 

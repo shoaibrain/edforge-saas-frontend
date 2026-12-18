@@ -217,7 +217,7 @@ describe('StudentAccountPage', () => {
 
   it('draws the statement from what was brought forward to the balance, with each code linked', () => {
     render(<StudentAccountPage />)
-    const table = screen.getByRole('table')
+    const table = screen.getByRole('table', { name: 'accountStatement.statement' })
     const rows = within(table).getAllByRole('row').slice(1)
     expect(rows.map((r) => within(r).getAllByRole('cell').slice(2).map((c) => c.textContent))).toEqual([
       ['', '', '0'],

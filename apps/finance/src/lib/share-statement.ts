@@ -7,7 +7,7 @@ import { useMutation } from '@tanstack/react-query'
 import { invoicesService, StatementTooLongError, usePdfErrorToast } from '@edforge/finance-services'
 import { shareOrDownloadPdf } from './share-receipt'
 
-export function statementFileName(studentName: string, to: string): string {
+function statementFileName(studentName: string, to: string): string {
   const who = studentName.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'student'
   return `statement-${who}-${to}.pdf`
 }

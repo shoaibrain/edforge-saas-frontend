@@ -20,7 +20,7 @@ import { useApplyCreditNote, useCreateCreditNote } from '@edforge/finance-servic
 import { parseAmountInput, roundMoney, sanitizeAmountInput } from '../../../../utils/amount'
 import { creditNoteRefusal } from '../../credit-notes/credit-note-view'
 
-export interface CreditNoteBill {
+interface CreditNoteBill {
   invoiceId: string
   invoiceNumber: string
   /** The bill's period and fees, as the account lists it. */
@@ -28,15 +28,15 @@ export interface CreditNoteBill {
   amountDue: number
 }
 
-export type CreditReason = 'sibling' | 'scholarship' | 'error' | 'other'
-export const CREDIT_REASONS: readonly CreditReason[] = ['sibling', 'scholarship', 'error', 'other']
+type CreditReason = 'sibling' | 'scholarship' | 'error' | 'other'
+const CREDIT_REASONS: readonly CreditReason[] = ['sibling', 'scholarship', 'error', 'other']
 
 /**
  * The server creates three kinds (creditNoteCreateTypeEnum). A scholarship is
  * its own kind; a sibling discount, a fee charged in error and anything else
  * take an amount off what was billed, which the server calls a fee waiver.
  */
-export function creditTypeOf(reason: CreditReason): 'scholarship' | 'fee_waiver' {
+function creditTypeOf(reason: CreditReason): 'scholarship' | 'fee_waiver' {
   return reason === 'scholarship' ? 'scholarship' : 'fee_waiver'
 }
 

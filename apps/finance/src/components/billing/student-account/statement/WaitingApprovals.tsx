@@ -20,7 +20,7 @@ import type { FinanceApprovalItem } from '@aibrains/shared-types'
 import { useFinanceApprovalAction, useFinanceApprovals, useUserDisplayNames } from '@edforge/finance-services'
 import { financeErrorMessage } from '../../../../lib/finance-error-messages'
 
-export function waitingFor(items: readonly FinanceApprovalItem[] | undefined, studentId: string): FinanceApprovalItem[] {
+function waitingFor(items: readonly FinanceApprovalItem[] | undefined, studentId: string): FinanceApprovalItem[] {
   return (items ?? []).filter((i) => i.kind === 'refund' && i.studentIds.includes(studentId))
 }
 
