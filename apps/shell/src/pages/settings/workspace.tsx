@@ -35,7 +35,7 @@ import { sampleAmount } from '@/lib/settings/sample-amount'
 import { countedSchools } from '@/lib/settings/school-count'
 import { SettingsCard, SettingsEyebrow, SettingsFrame, SettingsLine, SettingsRow, SettingsSkeleton, SettingsSplit, UnsavedChangesBar } from '@/components/settings/SettingsShared'
 import { constrainOptionsByArchetype } from './archetype-options'
-import { CALENDARS, CURRENCIES, DATE_ORDERS, LOCALE_OF, TIMEZONES, WEEK_STARTS, holderText, looksLikeId, useWorkspaceForm, type Regional } from './workspace-form'
+import { CALENDARS, CURRENCIES, DATE_ORDERS, savedCurrencyOption, LOCALE_OF, TIMEZONES, WEEK_STARTS, holderText, looksLikeId, useWorkspaceForm, type Regional } from './workspace-form'
 import { PhoneWorkspace } from './phone/PhoneWorkspace'
 
 const LOCKED_ROW = 'border-t border-[rgb(var(--border-secondary))] py-3 first:border-t-0 first:pt-1'
@@ -103,11 +103,15 @@ function DesktopWorkspace() {
     'timezone',
     { archetype, country, current: regional.defaultTimezone },
   )
-  const currencies = constrainOptionsByArchetype(
+  const savedCurrency = savedCurrencyOption(regional.defaultCurrency, t)
+  const currencies = [
+    ...constrainOptionsByArchetype(
     CURRENCIES.map((c) => ({ value: c, label: t(`workspace.page.currencies.${c}`) })),
     'currency',
     { archetype, country, current: regional.defaultCurrency },
-  )
+    ),
+    ...(savedCurrency ? [savedCurrency] : []),
+  ]
 
   const lockedSection = (
     <section className="flex flex-col gap-3">

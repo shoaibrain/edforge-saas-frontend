@@ -635,6 +635,31 @@ describe('FilterSheet + PickerSheet', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
+  it('shows a disabled option, announces it, and does not pick it', () => {
+    const onSelect = vi.fn()
+    const onClose = vi.fn()
+    render(
+      <PickerSheet
+        open
+        onClose={onClose}
+        title="Currency"
+        value="EUR"
+        onSelect={onSelect}
+        options={[
+          { value: 'NPR', label: 'Nepalese rupee' },
+          { value: 'EUR', label: 'EUR', description: 'No longer offered', disabled: true },
+        ]}
+      />,
+    )
+    const saved = screen.getByRole('radio', { name: /EUR/ })
+    expect(saved).toHaveAttribute('aria-disabled', 'true')
+    expect(saved).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: 'Nepalese rupee' })).not.toHaveAttribute('aria-disabled')
+    fireEvent.click(saved)
+    expect(onSelect).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
   it('adds a search field to long lists', () => {
     const options = Array.from({ length: 13 }, (_, i) => ({ value: String(i), label: `Class ${i + 1}` }))
     render(<PickerSheet open onClose={vi.fn()} title="Class" value={null} onSelect={vi.fn()} options={options} searchPlaceholder="Find a class" />)
