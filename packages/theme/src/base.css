@@ -7,6 +7,10 @@
 
 /* Custom theme configuration with Coolors palette */
 @theme {
+  /* Skeletons hold still (M-14) and nothing loops (M-16): `animate-pulse`
+     resolves to no animation everywhere, kits and modules alike. */
+  --animate-pulse: none;
+
   /* Micro-type scale — sub-text-xs sizes for dense operator dashboards.
      Tailwind ships no built-in font-size token below text-xs (12px). These
      fill the 9–11px range that the analytics/attendance dashboards rely on,

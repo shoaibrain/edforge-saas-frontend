@@ -1,4 +1,4 @@
-import { forwardRef, type ButtonHTMLAttributes } from 'react'
+import { forwardRef, useEffect, useState, type ButtonHTMLAttributes, type MouseEvent } from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn, focusRing } from '../utils'
 
@@ -8,7 +8,7 @@ const buttonVariants = cva(
   // icon-motion.css). It is functionally inert otherwise — the accent focus-ring
   // rule no-ops without an inherited `--accent`, and Tailwind's focus ring wins.
   cn(
-    'ef-motion inline-flex items-center justify-center font-medium transition-all duration-200 disabled:opacity-50 disabled:pointer-events-none',
+    'ef-motion ef-btn inline-flex items-center justify-center font-medium disabled:opacity-50 disabled:pointer-events-none',
     focusRing
   ),
   {
@@ -26,7 +26,7 @@ const buttonVariants = cva(
           'border border-[rgb(var(--state-info-border)/0.35)] bg-[rgb(var(--state-info-bg)/0.35)] text-[rgb(var(--state-info-fg))] hover:bg-[rgb(var(--state-info-bg)/0.55)] active:opacity-80',
         danger:
           'bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-danger-fg))] hover:brightness-95 active:brightness-90 shadow-sm',
-        link: 'text-[rgb(var(--action-secondary-fg))] underline-offset-4 hover:underline',
+        link: 'ef-btn-flat text-[rgb(var(--action-secondary-fg))] underline-offset-4 hover:underline',
       },
       size: {
         // Phones: 44px tap targets (Apple HIG); desktop keeps the compact heights.
@@ -46,48 +46,70 @@ const buttonVariants = cva(
 export interface ButtonProps
   extends ButtonHTMLAttributes<HTMLButtonElement>,
   VariantProps<typeof buttonVariants> {
+  /**
+   * Saving (M-11): the label and the width stay, clicks are ignored (no
+   * second request) without moving focus, and after 300ms the leading icon
+   * becomes a spinner, so a quick save never flashes one.
+   */
   isLoading?: boolean
+}
+
+/** A save quicker than this shows no spinner at all (M-11). */
+export const BUSY_SPINNER_DELAY_MS = 300
+
+function useDelayedFlag(on: boolean, delayMs: number): boolean {
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    if (!on) {
+      setShown(false)
+      return
+    }
+    const timer = window.setTimeout(() => setShown(true), delayMs)
+    return () => window.clearTimeout(timer)
+  }, [on, delayMs])
+  return on && shown
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   (
-    { className, variant, size, isLoading, children, disabled, ...props },
+    { className, variant, size, isLoading, children, disabled, onClick, ...props },
     ref
   ) => {
+    const busy = Boolean(isLoading)
+    const spinner = useDelayedFlag(busy, BUSY_SPINNER_DELAY_MS)
+    // Busy stays focusable (a disabled button drops focus to the page), so it
+    // refuses the click itself; that also stops a form's Enter-key submit.
+    const guardedClick = (event: MouseEvent<HTMLButtonElement>) => {
+      if (busy) {
+        event.preventDefault()
+        return
+      }
+      onClick?.(event)
+    }
     return (
       <button
         ref={ref}
         className={cn(buttonVariants({ variant, size }), className)}
-        disabled={disabled || isLoading}
+        disabled={disabled}
+        aria-busy={busy || undefined}
+        aria-disabled={(busy && !disabled) || undefined}
+        data-busy={busy ? (spinner ? 'spinner' : '') : undefined}
+        onClick={guardedClick}
         {...props}
       >
-        {isLoading ? (
-          <>
-            <svg
-              className="animate-spin h-4 w-4"
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <circle
-                className="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                strokeWidth="4"
-              />
-              <path
-                className="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-              />
-            </svg>
-            <span>Loading...</span>
-          </>
-        ) : (
-          children
+        {spinner && (
+          <svg
+            className="ef-btn-spinner h-4 w-4 shrink-0 animate-spin"
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.5" />
+            <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+          </svg>
         )}
+        {children}
       </button>
     )
   }

@@ -158,6 +158,36 @@
   overflow-wrap: break-word;
 }
 
+/* Buttons (M-5, I-9): the fill changes under the finger at once; the button
+   presses to 0.96 and springs back. Text links (ef-btn-flat) only change
+   colour. Saving (M-11): after 300ms the spinner takes the leading icon's
+   place, so the label and the width stay. */
+.ef-btn {
+  transition:
+    scale var(--duration-fast) var(--ease-spring),
+    background-color var(--duration-instant) linear,
+    color var(--duration-fast) linear,
+    border-color var(--duration-fast) linear,
+    box-shadow var(--duration-fast) linear,
+    opacity var(--duration-fast) linear,
+    filter var(--duration-instant) linear;
+}
+.ef-btn:active:not(:disabled, [aria-busy='true'], .ef-btn-flat) {
+  scale: 0.96;
+}
+.ef-btn[aria-busy='true'] {
+  cursor: progress;
+}
+.ef-btn-spinner + svg,
+.ef-btn-spinner + .nav-ico {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ef-btn:active:not(:disabled, [aria-busy='true'], .ef-btn-flat) {
+    scale: none;
+  }
+}
+
 /* Bar and dock controls press to 0.92. Reduce Motion drops the scale. */
 .ef-press {
   transition: scale 280ms var(--ease-spring);

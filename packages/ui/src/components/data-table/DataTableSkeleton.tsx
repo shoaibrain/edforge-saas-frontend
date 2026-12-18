@@ -31,7 +31,7 @@ export function DataTableSkeleton({
                 className="px-4 py-2.5 text-left bg-[rgb(var(--background-tertiary))]"
               >
                 <div
-                  className="h-2.5 bg-[rgb(var(--border-secondary))] rounded animate-pulse"
+                  className="h-2.5 bg-[rgb(var(--border-secondary))] rounded"
                   style={{ width: i === 0 ? '60%' : '40%' }}
                 />
               </th>
@@ -47,7 +47,7 @@ export function DataTableSkeleton({
               {Array.from({ length: columnCount }).map((_, colIndex) => (
                 <td key={colIndex} className="px-4 py-2.5">
                   <div
-                    className="h-3.5 bg-[rgb(var(--background-tertiary))] rounded animate-pulse"
+                    className="h-3.5 bg-[rgb(var(--background-tertiary))] rounded"
                     style={{
                       width:
                         colIndex === 0
@@ -62,7 +62,7 @@ export function DataTableSkeleton({
               {showActions && (
                 <td className="px-4 py-2.5">
                   <div className="flex justify-end gap-2">
-                    <div className="w-8 h-8 bg-[rgb(var(--background-tertiary))] rounded animate-pulse" />
+                    <div className="w-8 h-8 bg-[rgb(var(--background-tertiary))] rounded" />
                   </div>
                 </td>
               )}

@@ -26,3 +26,4 @@ export {
   registerSignature,
 } from './signatures';
 export type { AccentHue, AccentMode, ResolveAccentOptions } from './signatures';
+

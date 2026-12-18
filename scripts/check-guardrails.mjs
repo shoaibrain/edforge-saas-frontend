@@ -11,6 +11,7 @@
  *   voice/first-person          "we" / "our" in UI copy
  *   style/uppercase-microlabel  `uppercase` with `tracking-*` or tiny text (CSS: uppercase + letter-spacing)
  *   style/decorative-gradient   `bg-gradient-*` (and v4 `bg-linear-*` / radial / conic)
+ *   style/looping-skeleton      `animate-pulse` / `animate-shimmer` / `v2-skeleton-pulse`: skeletons hold still (M-14, M-16)
  *   type/display-in-rows        Anek only in titles (T-1): a title or figure style, `ef-display` or
  *                               `var(--font-display)` on or inside a row, cell, field or button (JSX
  *                               and CSS). The parity sweep's display-font-in-row-or-control is the
@@ -49,6 +50,7 @@ import {
   findAiMentions,
   findFirstPerson,
   findGradientClasses,
+  findLoopingSkeletonClasses,
   findHonorifics,
   findLegacyStatusChips,
   findRollWording,
@@ -87,6 +89,7 @@ ensure(
   'voice/first-person',
   'style/uppercase-microlabel',
   'style/decorative-gradient',
+  'style/looping-skeleton',
   'type/display-in-rows',
   'style/tertiary-on-tertiary',
   'deps/lucide-single-version',
@@ -181,6 +184,9 @@ for (const file of sourceFiles) {
     }
     if (!isAllowed('style/decorative-gradient', line)) {
       for (const cls of findGradientClasses(text)) add('style/decorative-gradient', `${rel(file)}:${line}`, cls)
+    }
+    if (!isAllowed('style/looping-skeleton', line)) {
+      for (const cls of findLoopingSkeletonClasses(text)) add('style/looping-skeleton', `${rel(file)}:${line}`, cls)
     }
   }
 

@@ -288,7 +288,7 @@ export function MobilePageFrame({
             {labels.loading}
           </span>
           {Array.from({ length: 6 }, (_, i) => (
-            <span key={i} aria-hidden="true" className="h-15 animate-pulse rounded-xl bg-[rgb(var(--background-secondary))]" />
+            <span key={i} aria-hidden="true" className="h-15 rounded-xl bg-[rgb(var(--background-secondary))]" />
           ))}
         </div>
       ) : (
@@ -312,7 +312,7 @@ export function MobilePageFrame({
             <div className="min-w-0 flex-1">
               {subtitle && <div className="text-phone-footnote font-semibold leading-4.5 text-[rgb(var(--text-secondary))]">{subtitle}</div>}
               <h1 ref={titleRef} className="ef-display m-0 mt-0.5 text-phone-title2 leading-8 text-[rgb(var(--text-primary))]">
-                {title || <span aria-hidden="true" data-title-placeholder="" className="inline-block h-6 w-40 animate-pulse rounded-md bg-[rgb(var(--background-tertiary))] align-middle" />}
+                {title || <span aria-hidden="true" data-title-placeholder="" className="inline-block h-6 w-40 rounded-md bg-[rgb(var(--background-tertiary))] align-middle" />}
               </h1>
             </div>
           </div>
