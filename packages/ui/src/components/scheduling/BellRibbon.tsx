@@ -72,7 +72,7 @@ const TONES: Record<BellTone, { solid: string; soft: string; ink: string; band: 
 const HATCH_WARM =
   'bg-[repeating-linear-gradient(135deg,rgb(var(--state-warning-bg))_0_6px,rgb(var(--state-warning-bg)/0.45)_6px_12px)] text-[rgb(var(--state-warning-fg))]'
 const HATCH_NEUTRAL =
-  'bg-[repeating-linear-gradient(135deg,rgb(var(--background-tertiary))_0_5px,rgb(var(--background-primary))_5px_10px)] text-[rgb(var(--text-tertiary))]'
+  'bg-[repeating-linear-gradient(135deg,rgb(var(--background-tertiary))_0_5px,rgb(var(--background-primary))_5px_10px)] text-[rgb(var(--text-secondary))]'
 
 function useBellText() {
   const { t, i18n } = useTranslation('scheduling')
