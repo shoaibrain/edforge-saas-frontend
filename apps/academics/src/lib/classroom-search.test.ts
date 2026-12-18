@@ -40,4 +40,11 @@ describe('parseClassroomSearch', () => {
   it('does not turn a People step into attendance', () => {
     expect(parseClassroomSearch({ tab: 'people', mode: 'add', view: 'attendance' })).toMatchObject({ tab: 'people', mode: 'add' })
   })
+
+  it('opens the stream by default and Progress with view=progress, only without a workspace', () => {
+    expect(parseClassroomSearch({}).view).toBeUndefined()
+    expect(parseClassroomSearch({ view: 'stream' }).view).toBeUndefined()
+    expect(parseClassroomSearch({ view: 'progress' })).toMatchObject({ view: 'progress', tab: undefined })
+    expect(parseClassroomSearch({ view: 'progress', tab: 'people' }).view).toBeUndefined()
+  })
 })

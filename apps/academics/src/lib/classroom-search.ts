@@ -1,11 +1,14 @@
 import { z } from 'zod'
 
 /**
- * The classroom detail page's URL state (/classrooms/:id?…). Old Progress
+ * The classroom detail page's URL state (/classrooms/:id?…). With no tab and
+ * no step the page is the class's stream, or its Progress with
+ * `view=progress`. Old Progress
  * links still land: `view=attendance` and `tab=attendance` open Take
  * attendance, `view=gradebook` and `tab=grades` open the Marks lens.
  */
 export interface ClassroomSearch {
+  view?: 'progress'
   tab?: 'classwork' | 'people' | 'progress'
   roster?: 'list'
   focus?: 'today' | 'attendance' | 'marks' | 'grade' | 'blank'
@@ -24,7 +27,7 @@ const opt = <T extends z.ZodTypeAny>(schema: T, value: unknown) => schema.option
 
 export function parseClassroomSearch(search: Record<string, unknown>): ClassroomSearch {
   const rawTab = opt(z.enum(['classwork', 'people', 'progress', 'grades', 'attendance']), search.tab)
-  const view = opt(z.enum(['overview', 'gradebook', 'attendance']), search.view)
+  const view = opt(z.enum(['overview', 'gradebook', 'attendance', 'stream', 'progress']), search.view)
   let mode = opt(z.enum(['add', 'roster', 'rolls', 'close', 'attendance', 'marks', 'finalize', 'new', 'edit']), search.mode)
   let lens = opt(z.enum(['marks', 'register']), search.lens)
   const legacy = rawTab === 'grades' || rawTab === 'attendance'
@@ -32,6 +35,7 @@ export function parseClassroomSearch(search: Record<string, unknown>): Classroom
   if (tab === 'progress' && !mode && (rawTab === 'attendance' || view === 'attendance')) mode = 'attendance'
   if (rawTab === 'grades' || view === 'gradebook') lens = 'marks'
   return {
+    view: view === 'progress' && !tab ? 'progress' : undefined,
     tab,
     roster: opt(z.enum(['list']), search.roster),
     focus: opt(z.enum(['today', 'attendance', 'marks', 'grade', 'blank']), search.focus),

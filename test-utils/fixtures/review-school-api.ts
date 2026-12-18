@@ -28,6 +28,7 @@ import type {
   StudentListResponseDto,
   StudentResponseDto,
   SchoolCalendarResponseDto,
+  SectionAttendanceRangeResponseDto,
 } from '@aibrains/shared-types'
 import {
   EXAM_DAYS,
@@ -531,4 +532,107 @@ export function resultCardDtos(school: ReviewSchool, status: 'draft' | 'publishe
       updatedAt: REVIEW_NOW,
     }
   })
+}
+
+// ---------------------------------------------------------------------------
+// One class's day and week (the classroom stream): the day shift's bell, its
+// subject Sections' meetings, and its register over a range of days.
+
+/** The day shift's bell: eight 45-minute periods from 9:30 AM, tiffin at 11:45, home at 4:00 PM. */
+const BELL: ReadonlyArray<readonly [string, string, string, boolean]> = [
+  ['Period 1', '09:30', '10:15', true],
+  ['Period 2', '10:15', '11:00', true],
+  ['Period 3', '11:00', '11:45', true],
+  ['Tiffin', '11:45', '12:15', false],
+  ['Period 4', '12:15', '13:00', true],
+  ['Period 5', '13:00', '13:45', true],
+  ['Period 6', '13:45', '14:30', true],
+  ['Period 7', '14:30', '15:15', true],
+  ['Period 8', '15:15', '16:00', true],
+]
+
+export const bellPeriodId = (n: number) => reviewUuid(150, n + 1)
+
+export function reviewBell(): ClassPeriodListResponseDto {
+  return {
+    items: BELL.map(([name, start, end, academic], i) => ({
+      periodId: bellPeriodId(i),
+      schoolId,
+      tenantId: reviewUuid(1, 1),
+      classPeriodName: name,
+      startTime: start,
+      endTime: end,
+      durationMinutes: academic ? 45 : 30,
+      sortOrder: i + 1,
+      periodType: academic ? ('instructional' as const) : ('lunch' as const),
+      isAcademic: academic,
+      createdAt: STAMP,
+      updatedAt: STAMP,
+    })),
+    hasMore: false,
+  } as ClassPeriodListResponseDto
+}
+
+/**
+ * The class's subject Sections with their weekly meetings: Sunday to Thursday
+ * the eight periods rotate through the grade's courses, Friday is a half day
+ * of four periods, Saturday is off.
+ */
+export function timetabledSections(school: ReviewSchool, s: ReviewSection): SectionResponseDto[] {
+  const subjects = subjectSectionDtos(school).filter((x) => x.gradeLevel === s.grade.key && x.sectionNumber === s.section)
+  if (!subjects.length) return []
+  const periods = BELL.map((b, i) => [b, i] as const).filter(([b]) => b[3]).map(([, i]) => bellPeriodId(i))
+  const meetings = subjects.map(() => [] as { dayOfWeek: number; classPeriodId: string }[])
+  for (let day = 0; day <= 5; day++) {
+    periods.slice(0, day === 5 ? 4 : 8).forEach((classPeriodId, p) => meetings[(p + day) % subjects.length].push({ dayOfWeek: day, classPeriodId }))
+  }
+  return subjects.map((x, i) => ({ ...x, meetings: meetings[i] }))
+}
+
+const plusDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
+
+/**
+ * GET /academics/section-attendance?from&to for one class: every school day
+ * before today is marked at 10:32 AM by the class teacher; today only when
+ * the class has marked. A student is away on a day when their term
+ * percentage says so, spread the same way every run.
+ */
+export function sectionAttendanceRange(school: ReviewSchool, s: ReviewSection, from: string, to: string): SectionAttendanceRangeResponseDto {
+  const roster = studentsOf(school, s)
+  const dates: SectionAttendanceRangeResponseDto['dates'] = []
+  for (let day = from, k = 0; day <= to && day <= REVIEW_TODAY; day = plusDays(day, 1), k++) {
+    const weekday = new Date(`${day}T00:00:00Z`).getUTCDay()
+    if (weekday === 6 || REVIEW_HOLIDAYS[day]) continue
+    if (day === REVIEW_TODAY) {
+      const today = sectionAttendanceDto(school, s).items
+      if (today.length) dates.push({ date: day, items: today as SectionAttendanceRangeResponseDto['dates'][number]['items'] })
+      continue
+    }
+    const serial = Math.round(Date.parse(`${day}T00:00:00Z`) / 86_400_000)
+    dates.push({
+      date: day,
+      items: roster.map((st) => {
+        const roll = (serial * 37 + st.index * 101) % 100
+        const status = roll >= st.attendancePct + (weekday === 3 ? -4 : 0) ? ('absent' as const) : roll % 17 === 0 ? ('late' as const) : ('present' as const)
+        return {
+          sectionAttendanceId: reviewUuid(111, serial * 1000 + st.index + 1),
+          studentId: st.id,
+          studentName: st.fullName,
+          schoolId,
+          sectionId: s.sectionId,
+          academicYearId,
+          date: day,
+          dayOfWeek: weekday,
+          status,
+          ...(status === 'absent' && roll % 2 === 0 ? { attendanceEventReason: 'Sick, family told the class teacher' } : {}),
+          ...(status === 'late' ? { checkInTime: '09:52' } : {}),
+          parentNotified: status === 'absent',
+          recordedContext: s.teacher ? { teacherOfRecordId: s.teacher.id, teacherOfRecordName: s.teacher.en } : undefined,
+          createdAt: `${day}T04:47:00.000Z`,
+          updatedAt: `${day}T04:47:00.000Z`,
+        }
+      }),
+    })
+  }
+  return { sectionId: s.sectionId, schoolId, from, to, dates }
 }

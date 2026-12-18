@@ -104,7 +104,7 @@ export function OverviewPane(p: OverviewPaneProps) {
   )
 }
 
-function ThisTerm({ term, card, sees, examName }: OverviewPaneProps) {
+export function ThisTerm({ term, card, sees, examName }: Pick<OverviewPaneProps, 'term' | 'card' | 'sees' | 'examName'>) {
   const { t, formatNumber, i18n } = useAcademicsI18n()
   const { calendar } = useSchoolDate()
   const k = (key: string, o?: Record<string, unknown>) => t(`studentRecord.${key}`, o)

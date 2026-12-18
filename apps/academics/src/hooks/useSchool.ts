@@ -22,7 +22,7 @@ import {
 // QUERY KEYS
 // ============================================================================
 
-export const schoolKeys = {
+const schoolKeys = {
   all: ['school'] as const,
   /** Shared with `useSchoolEnabledGradeOptions`, so both read one cache entry. */
   profile: (schoolId: string) => schoolProfileKey(schoolId),

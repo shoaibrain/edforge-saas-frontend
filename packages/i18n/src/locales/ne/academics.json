@@ -2863,31 +2863,13 @@
       "attendancePartly": "हाजिरी सुरक्षित भयो, तर {{errors}} सुरक्षित हुन सकेन: {{present}} उपस्थित, {{late}} ढिला, {{absent}} अनुपस्थित, {{excused}} बिदामा"
     },
     "phone": {
-      "back": "कक्षाकोठाहरू",
-      "todayGroup": "आज",
-      "classGroup": "कक्षा",
-      "progressGroup": "प्रगति",
-      "progressSub": "यो महिनाको हाजिरी र यो त्रैमासिकका अङ्क",
-      "notTaken": "आज अझै हाजिरी बाँकी",
-      "taken": "लिइयो · {{total}} मध्ये {{present}} उपस्थित",
       "search": "नाम वा विद्यार्थी नम्बरले खोज्नुहोस्",
       "studentsCount": "{{value}} विद्यार्थी",
       "number": "नं. {{number}}",
       "rosterActions": "विद्यार्थी सूची",
       "attendanceRate": "{{rate}}% हाजिरी",
       "belowPass": "उत्तीर्ण अङ्कभन्दा कम",
-      "marksMissing": "{{value}} अङ्क बाँकी",
-      "yours": "तपाईंका कक्षाकोठा",
-      "noGrade": "कक्षा नभएका",
-      "listTitle": "कक्षाकोठाहरू",
-      "listSearch": "कक्षा वा शिक्षकको नामले खोज्नुहोस्",
-      "noMatch": "कुनै कक्षाकोठा मिलेन। खोज वा फिल्टर हटाउनुहोस्।",
-      "ofMarked": "{{total}} मध्ये {{recorded}}",
-      "notTakenShort": "हाजिरी बाँकी",
-      "gradeFilter": "कक्षा",
-      "allGrades": "सबै कक्षा",
-      "daySummary_one": "{{total}} कक्षाकोठा · आज {{marked}} मा हाजिरी लिइयो · {{notYet}} मा बाँकी",
-      "daySummary_other": "{{total}} कक्षाकोठा · आज {{marked}} मा हाजिरी लिइयो · {{notYet}} मा बाँकी"
+      "marksMissing": "{{value}} अङ्क बाँकी"
     },
     "roster": {
       "notEnrolledForYear": "पहिले यो विद्यार्थीलाई यस वर्षका लागि विद्यालयमा भर्ना गर्नुहोस्।",
@@ -4197,37 +4179,128 @@
       }
     },
     "pushed": {
-      "back": "कक्षाकोठाहरू",
-      "studentCount_one": "{{value}} विद्यार्थी",
-      "studentCount_other": "{{value}} विद्यार्थी",
-      "today": "आज",
-      "class": "कक्षा",
-      "progress": "प्रगति",
-      "attendance": "हाजिरी",
-      "notTaken": "हाजिरी बाँकी",
-      "present": "{{total}} मध्ये {{present}} उपस्थित",
-      "period": "{{subject}} घण्टी",
-      "periodPlain": "घण्टी",
-      "at": "{{time}} · कोठा {{room}}",
-      "notToday": "आज छैन",
-      "notSet": "तोकिएको छैन",
-      "topic": "विषयवस्तु",
-      "noneYet": "अहिलेसम्म छैन",
-      "students": "विद्यार्थीहरू",
-      "classTeacher": "कक्षा शिक्षक",
-      "you": "तपाईं",
-      "noTeacher": "तोकिएको छैन",
-      "timetable": "समय तालिका",
-      "daysRange": "{{from}} देखि {{to}}",
-      "marks": "{{what}} अङ्क",
-      "marksOf": "{{total}} मध्ये {{entered}}",
-      "monthAttendance": "यो महिनाको हाजिरी",
-      "absent3": "३+ दिन अनुपस्थित",
-      "absentStudents_one": "{{value}} विद्यार्थी",
-      "absentStudents_other": "{{value}} विद्यार्थी",
-      "absentNone": "कोही छैन",
-      "takeAttendance": "हाजिरी लिनुहोस्",
       "enterMarks": "अङ्क भर्नुहोस्"
+    },
+    "stream": {
+      "back": "कक्षाहरू",
+      "backToClasses": "कक्षाहरूमा फर्कनुहोस्",
+      "error": "यो कक्षा खुल्न सकेन",
+      "offline": "तपाईं अफलाइन हुनुहुन्छ। अन्तिम पटक सुरक्षित गरिएको देखाइँदैछ।",
+      "views": "कक्षा दृश्य",
+      "viewStream": "गतिविधि",
+      "viewProgress": "प्रगति",
+      "newPost": "नयाँ पोस्ट",
+      "today": "आज",
+      "and": "र",
+      "dayMonth": "{{day}} {{month}}",
+      "due": "बुझाउने दिन {{day}}",
+      "earlier": "{{month}} मा पहिले",
+      "head": {
+        "classTeacher": "कक्षा शिक्षक {{name}}",
+        "classTeacherLower": "कक्षा शिक्षक {{name}}",
+        "childClass": "{{name}} को कक्षा",
+        "room": "कोठा {{room}}",
+        "students_one": "{{n}} विद्यार्थी",
+        "students_other": "{{n}} विद्यार्थी"
+      },
+      "schedule": {
+        "label": "आजका घण्टीहरू",
+        "now": "अहिले {{period}}, {{subject}} — {{teacher}} · {{minutes}} मिनेटमा घण्टी",
+        "next": "अर्को {{subject}}, {{time}}",
+        "before": "कक्षा अझै सुरु भएको छैन।",
+        "over": "आजको कक्षा सकियो।",
+        "noClasses": "आज कक्षा छैन।",
+        "week": "हप्ता",
+        "weekTitle": "हप्ता",
+        "perWeek_one": "हप्तामा {{n}} घण्टी",
+        "perWeek_other": "हप्तामा {{n}} घण्टी"
+      },
+      "composer": {
+        "field": "{{name}} र तिनका परिवारलाई केही भन्नुहोस्…",
+        "homework": "गृहकार्य दिनुहोस्"
+      },
+      "comingUp": {
+        "title": "{{month}} मा आउँदै",
+        "due": "गृहकार्य बुझाउने",
+        "exam": "परीक्षा सुरु",
+        "holiday": "विद्यालय बिदा",
+        "noSchool": "विद्यालय बिदा",
+        "also": "साथै: {{day}} मा {{name}}"
+      },
+      "kind": {
+        "assignment": "गृहकार्य",
+        "quiz": "क्विज",
+        "material": "सामग्री",
+        "question": "प्रश्न"
+      },
+      "attendance": {
+        "title": "हाजिरी",
+        "here": "{{total}} मध्ये {{present}} उपस्थित",
+        "by": "{{name}} ले लिनुभयो",
+        "noReason": "कारण दिइएको छैन",
+        "notTaken": "आजको हाजिरी अझै लिइएको छैन।",
+        "take": "हाजिरी लिनुहोस्"
+      },
+      "family": {
+        "here": "{{name}} आज विद्यालयमा थिए।",
+        "away": "{{name}} आज अनुपस्थित भनी चिनो लगाइयो।",
+        "late": "{{name}} आज ढिलो आए।"
+      },
+      "routine": {
+        "title": "{{exam}} को तालिका",
+        "sub_one": "{{day}} देखि {{n}} विषय",
+        "sub_other": "{{day}} देखि {{n}} विषय"
+      },
+      "firstRun": {
+        "staff": "यो कक्षामा अझै केही छैन। तपाईंले दिएको गृहकार्य र लिएको हाजिरी यहाँ देखिन्छ।",
+        "read": "यो कक्षामा अझै केही छैन।"
+      },
+      "rail": {
+        "students_one": "{{n}} विद्यार्थी",
+        "students_other": "{{n}} विद्यार्थी",
+        "here_one": "आज {{n}} उपस्थित।",
+        "here_other": "आज {{n}} उपस्थित।",
+        "away_one": "{{names}} अनुपस्थित।",
+        "away_other": "{{names}} अनुपस्थित।",
+        "awayMore_one": "{{names}} र अरू {{n}} अनुपस्थित।",
+        "awayMore_other": "{{names}} र अरू {{n}} अनुपस्थित।",
+        "hereShort": "{{n}} उपस्थित",
+        "classList": "कक्षाको सूची खोल्नुहोस्",
+        "teachers": "शिक्षकहरू",
+        "perWeek": "हप्तामा घण्टी",
+        "isClassTeacher": "{{name}} · कक्षा शिक्षक",
+        "noTeacher": "शिक्षक तोकिएको छैन"
+      },
+      "child": {
+        "today": "आज उपस्थित",
+        "here": "हो",
+        "away": "अनुपस्थित",
+        "notTaken": "अझै लिइएको छैन",
+        "due": "बुझाउन बाँकी गृहकार्य",
+        "progress": "{{name}} कस्तो गर्दैछन् हेर्नुहोस्"
+      },
+      "progress": {
+        "lead": "यो सत्र {{name}} को उपस्थिति {{pct}}% छ।",
+        "slips": "{{day}} मा घट्छ।",
+        "asOf_one": "{{time}} सम्म · {{n}} विद्यालय दिन",
+        "asOf_other": "{{time}} सम्म · {{n}} विद्यालय दिन",
+        "look": "कसलाई ध्यान चाहिन्छ",
+        "allSteady": "यो सत्र सबै नियमित छन्।",
+        "away_one": "यो सत्र {{n}} दिन अनुपस्थित।",
+        "away_other": "यो सत्र {{n}} दिन अनुपस्थित।",
+        "awayOn_one": "यो सत्र {{n}} दिन अनुपस्थित, {{day}} मा।",
+        "awayOn_other": "यो सत्र {{n}} दिन अनुपस्थित, तीमध्ये {{on}} {{day}} मा।",
+        "late_one": "यो सत्र {{n}} पटक ढिलो।",
+        "late_other": "यो सत्र {{n}} पटक ढिलो।",
+        "openRecord": "रेकर्ड खोल्नुहोस्",
+        "lookOf": "{{of}} मध्ये {{k}}। बाँकी {{rest}} नियमित छन्।",
+        "days": "दिनदिनको उपस्थिति",
+        "daysAria": "{{n}} विद्यालय दिनमा {{pct}}% उपस्थित",
+        "weekdays": "बार अनुसार",
+        "weekdaySay": "{{day}} सबैभन्दा कम, {{pct}}%।",
+        "none": "यो सत्र अझै हाजिरी लिइएको छैन।",
+        "denied": "यो कक्षाको हाजिरी तपाईंको भूमिकासँग साझा गरिएको छैन।"
+      }
     }
   },
   "gradesModule": {
@@ -7023,54 +7096,14 @@
   },
   "p5": {
     "classroom": {
-      "band": "आज {{name}}",
-      "head": {
-        "today": "आज",
-        "at": "{{subject}} {{time}}",
-        "notToday": "आज घण्टी छैन",
-        "noSchool": "आज विद्यालय बन्द"
-      },
       "students_one": "{{value}} विद्यार्थी",
       "students_other": "{{value}} विद्यार्थी",
-      "room": "कोठा {{room}}",
-      "attendance": {
-        "label": "आजको हाजिरी",
-        "notMarked": "हाजिरी लिइएको छैन",
-        "take": "हाजिरी लिनुहोस्",
-        "of": "{{total}} मध्ये उपस्थित",
-        "register": "हाजिरी पुस्तिका हेर्नुहोस्",
-        "noSchool": "विद्यालय बन्द"
-      },
-      "month": {
-        "label": "यो महिना",
-        "unit": "उपस्थित",
-        "go": "हेर्नुहोस्",
-        "notMarked": "अझै चिन्ह लगाइएको छैन",
-        "marked": "{{expected}} दिनमध्ये {{recorded}} दिन चिन्ह लगाइएको"
-      },
-      "marks": {
-        "label": "सत्रको अंक",
-        "labelTerm": "{{term}} को अंक",
-        "of": "{{total}} मध्ये प्रविष्ट",
-        "enter": "अंक प्रविष्ट गर्नुहोस्",
-        "noPaper": "यस कक्षाको लागि सत्र परीक्षामा अझै प्रश्नपत्र छैन",
-        "see": "अंक हेर्नुहोस्"
-      },
-      "absent3": {
-        "label": "३+ दिन अनुपस्थित",
-        "unit_one": "विद्यार्थी",
-        "unit_other": "विद्यार्थी",
-        "go": "को हुन् हेर्नुहोस्"
-      },
       "students": {
         "title": "विद्यार्थी",
         "note_one": "रोल अनुसार पहिलो {{value}}",
         "note_other": "रोल अनुसार पहिला {{value}}",
         "all": "सबै {{value}}",
         "roll": "रोल {{roll}}"
-      },
-      "week": {
-        "title": "यो हप्ता"
       }
     },
     "roll": {
