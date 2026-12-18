@@ -23,8 +23,9 @@ export interface PaymentQuickLookProps {
   returnFocus: () => void
   onOpenReceipt: () => void
   onSend: () => void
-  onRefund: () => void
-  onVoid: () => void
+  /** Left out for a role that may not reverse money: the action is not offered. */
+  onRefund?: () => void
+  onVoid?: () => void
 }
 
 export function PaymentQuickLook(p: PaymentQuickLookProps) {
@@ -88,12 +89,12 @@ export function PaymentQuickLook(p: PaymentQuickLookProps) {
             </button>
           )}
           <span className="ml-auto flex gap-4">
-            {canRefund(pay) && (
+            {p.onRefund && canRefund(pay) && (
               <button type="button" className="font-semibold text-[rgb(var(--text-secondary))] hover:underline" onClick={p.onRefund}>
                 {k('quick.refund')}
               </button>
             )}
-            {canVoid(pay) && (
+            {p.onVoid && canVoid(pay) && (
               <button type="button" className="font-semibold text-[rgb(var(--state-danger-fg))] hover:underline" onClick={p.onVoid}>
                 {k('quick.void')}
               </button>

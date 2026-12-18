@@ -99,7 +99,8 @@ export interface CreateFeeStructureDto {
   academicYearId: string
   feeType: FeeType
   amount: number
-  currency: string
+  /** The school's currency; left out when unknown, and the server writes the school's own. */
+  currency?: string
   taxRate?: number
   taxType?: TaxType
   frequency: FeeFrequency
@@ -718,7 +719,7 @@ export type AgreementVersion = Agreement
 /**
  * Create-draft body for POST .../agreements. No server-owned fields
  * (id/status/version/statusHistory/createdBy/timestamps). `currency` is
- * optional — the server defaults it from tenant workspace settings.
+ * optional — the server writes the school's own and refuses any other.
  */
 export interface CreateAgreementDto {
   familyId?: string

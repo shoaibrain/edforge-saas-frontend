@@ -23,7 +23,7 @@ vi.mock('@edforge/auth', () => ({ getIdToken: async () => 'test-token' }))
 vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (k: string, o?: { amount?: string }) => (o?.amount ? `${k} ${o.amount}` : k), i18n: { language: 'en' } }) }))
 vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => true }))
 vi.mock('@edforge/config/school-context-channel', () => ({
-  getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }),
+  getSchoolContext: () => ({ resolvedSettings: { currency: 'NPR', timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }),
   onSchoolChange: () => () => undefined,
 }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 's-1' }))

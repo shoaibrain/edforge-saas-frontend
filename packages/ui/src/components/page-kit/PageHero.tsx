@@ -196,9 +196,9 @@ function PageHead({ variant, back, eyebrow, title, description, summary, primary
         </a>
       )}
       <div className="flex items-end gap-3 md:flex-wrap md:items-center md:gap-x-2.5 md:gap-y-2">
-        <h1 className={cn('m-0 min-w-0 flex-1 text-phone-title1 font-bold leading-8.5 tracking-[-0.02em] text-[rgb(var(--text-primary))] md:flex-none md:text-2xl md:leading-7.5', overview && 'md:sr-only')}>
-          {eyebrow && <span className="mb-0.5 block text-phone-footnote font-semibold leading-4.5 tracking-normal text-[rgb(var(--text-secondary))]">{eyebrow}</span>}
-          <span className={cn('block md:inline', eyebrow && 'text-phone-title2 leading-8 md:text-2xl md:leading-7.5')}>{title}</span>
+        <h1 className={cn('large-title m-0 min-w-0 flex-1 text-[rgb(var(--text-primary))] md:title-1 md:flex-none', overview && 'md:sr-only')}>
+          {eyebrow && <span className="mb-0.5 block font-sans text-phone-footnote font-semibold leading-4.5 tracking-normal text-[rgb(var(--text-secondary))]">{eyebrow}</span>}
+          <span className={cn('block md:inline', eyebrow && 'max-md:text-phone-title2 max-md:leading-8')}>{title}</span>
         </h1>
         {description && (
           <span className="hidden min-w-0 text-sm tabular-nums text-[rgb(var(--text-secondary))] md:inline">

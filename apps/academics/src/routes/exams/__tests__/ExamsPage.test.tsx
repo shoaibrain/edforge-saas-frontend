@@ -11,6 +11,7 @@ import { http, HttpResponse, type HttpHandler } from 'msw'
 import type { SetupServerApi } from 'msw/node'
 import { ABACContext } from '@edforge/abac'
 import type { UserIdentity } from '@edforge/types'
+import { getPageActions } from '@edforge/config/phone-chrome'
 
 // The workspace MSW server and the review-school scenarios, loaded by a
 // non-literal path so the academics typecheck does not pull in test-utils.
@@ -144,6 +145,18 @@ describe('Exams list (AC-11)', () => {
     expect(screen.getByRole('button', { name: 'Plan an exam' })).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Papers' })).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Results' })).toBeInTheDocument()
+  })
+
+  it('on a phone, hands Plan an exam to the top bar as its one filled button (FS-7)', async () => {
+    setWidth(390)
+    scenario('default')
+    renderAs('lead')
+    await screen.findByText('Academic year 2083 · 6 exams')
+    const actions = getPageActions()?.actions ?? []
+    expect(actions).toEqual([expect.objectContaining({ label: 'Plan an exam', short: 'Plan exam', kind: 'filled' })])
+    expect(screen.queryByRole('button', { name: /^Plan (an )?exam$/ })).not.toBeInTheDocument()
+    actions[0].onPress()
+    expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/exams/new' }))
   })
 
   it('gives a teacher the marks they owe, Enter marks and the Needs my marks preset, and no planning', async () => {

@@ -42,13 +42,13 @@ export async function bulkFeeAssignments(
   feeStructureId: string,
   dto: BulkStudentFeeAssignmentDto,
 ): Promise<BulkStudentFeeAssignmentResult> {
+  const url = `/finance/schools/${schoolId}/fee-structures/${feeStructureId}/assignments/bulk`
+  // A saved group (groupId) is resolved by the server in one request.
+  if (!dto.studentIds) return apiPost<BulkStudentFeeAssignmentResult, BulkStudentFeeAssignmentDto>(url, dto)
   const merged: BulkStudentFeeAssignmentResult = { action: dto.action, changed: [], unchanged: [], failed: [] }
   for (let i = 0; i < dto.studentIds.length; i += STUDENT_FEE_ASSIGNMENT_BULK_MAX) {
     const studentIds = dto.studentIds.slice(i, i + STUDENT_FEE_ASSIGNMENT_BULK_MAX)
-    const res = await apiPost<BulkStudentFeeAssignmentResult, BulkStudentFeeAssignmentDto>(
-      `/finance/schools/${schoolId}/fee-structures/${feeStructureId}/assignments/bulk`,
-      { ...dto, studentIds },
-    )
+    const res = await apiPost<BulkStudentFeeAssignmentResult, BulkStudentFeeAssignmentDto>(url, { ...dto, studentIds })
     merged.changed.push(...res.changed)
     merged.unchanged.push(...res.unchanged)
     merged.failed.push(...res.failed)

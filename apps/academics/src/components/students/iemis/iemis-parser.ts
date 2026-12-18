@@ -19,7 +19,6 @@
  *   - Any side effects. This function never calls the backend.
  */
 
-import * as XLSX from 'xlsx'
 import {
   IEMIS_COLUMN_NAMES,
   IEMIS_REQUIRED_COLUMNS,
@@ -34,7 +33,7 @@ import {
  * populated when the sheet is readable but unusable.
  */
 export async function parseIemisXlsx(file: File): Promise<IemisParseResult> {
-  const buffer = await file.arrayBuffer()
+  const [XLSX, buffer] = await Promise.all([import('xlsx'), file.arrayBuffer()])
   const workbook = XLSX.read(buffer, { type: 'array', cellDates: false })
   if (!workbook.SheetNames.length) {
     throw new Error('The file has no sheets. Export from IEMIS again and re-upload.')

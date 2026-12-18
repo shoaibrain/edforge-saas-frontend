@@ -148,7 +148,7 @@ export default function RepeatsPage() {
       ) : review.pairs.length === 0 ? (
         <div className="rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] px-6 py-12 text-center text-sm text-[rgb(var(--text-secondary))]">
           <p>{search.studentId ? k('student.empty', { name: studentName, year: yearLabel }) : k('empty', { year: yearLabel })}</p>
-          <Link to="/invoices" search={{ year: year?.yearId }} className="mt-3 inline-block font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline">
+          <Link to="/invoices" search={{ year: year?.yearId }} className="mt-3 inline-block font-semibold text-[rgb(var(--tint-ink))] hover:underline">
             {k('backToInvoices')}
           </Link>
         </div>

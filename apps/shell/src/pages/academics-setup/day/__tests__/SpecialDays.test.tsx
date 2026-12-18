@@ -207,7 +207,8 @@ describe('deleting a shift', () => {
     await startDelete()
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Make another bell the default first.'))
     expect(log).toEqual(['DELETE bell-exam'])
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    // The dialog closes with a transition; wait for it to leave rather than racing it.
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
   })
 
   it('opens the dates sheet on Clear when the dates cannot be read', async () => {
