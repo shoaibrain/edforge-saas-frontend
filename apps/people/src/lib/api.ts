@@ -8,6 +8,7 @@ import { isSigningOut, onUnauthorized } from '@edforge/auth'
 import axios, { type AxiosError, type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios'
 import { toast } from 'sonner'
 import { getIdToken } from '@edforge/auth'
+import { isApiRequest } from '@edforge/api-client/request-guard'
 
 // ============================================================================
 // API CLIENT SETUP
@@ -35,6 +36,12 @@ api.interceptors.request.use(
         // Generate correlation ID for distributed tracing
         const correlationId = crypto.randomUUID()
         config.headers.set('X-Correlation-Id', correlationId)
+
+        if (!isApiRequest(config, api)) {
+            config.headers.delete('Authorization')
+            config.headers.delete('X-Tenant-Id')
+            return config
+        }
 
         try {
             // Get the ID token from Cognito session (uses shared singleton Amplify instance)
