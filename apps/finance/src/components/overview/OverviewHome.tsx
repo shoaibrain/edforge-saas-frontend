@@ -18,7 +18,7 @@
  */
 import type { MouseEvent, ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Banknote, ChevronRight, Lock, Phone, ReceiptText, Send } from 'lucide-react'
+import { Banknote, ChevronRight, Phone, ReceiptText, Send } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolTime } from '@edforge/date-utils'
 import { Button, GroupedList, GroupedListSkeleton, ListRow, RowInitials, Skeleton, buttonVariants, cn, focusRing } from '@edforge/ui'
@@ -67,21 +67,21 @@ export function LeadCard({ data }: { data: FinanceOverview }) {
   const lead = data.lead
   if (!lead) return null
   const money = data.currency.formatWhole
-  const late = lead.families > 0
+  const late = lead.families === null ? lead.amount > 0 : lead.families > 0
   return (
     <section aria-labelledby="ov-lead" className={cn(CARD, 'shadow-[var(--shadow-raised)]')}>
       <p className="m-0 text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">{k('needsYou')}</p>
       <h2 id="ov-lead" className="title-2 m-0 mt-2.5 text-phone-title3 leading-7 text-[rgb(var(--text-primary))]">
-        {late ? k('lead.title', { count: lead.families }) : k('lead.none')}
+        {!late ? k('lead.none') : lead.families === null ? k('lead.amountTitle', { amount: money(lead.amount) }) : k('lead.title', { count: lead.families })}
       </h2>
       {late && (
         <>
           <p className="m-0 mt-1 text-phone-subhead text-[rgb(var(--text-secondary))]" data-clarity-mask="true">
-            {k('lead.body', { amount: money(lead.amount) })}
+            {lead.families === null ? k('lead.amountBody') : k('lead.body', { amount: money(lead.amount) })}
           </p>
           <a {...go('/accounts', ACCOUNTS_LATE)} className={cn(buttonVariants({ variant: 'primary' }), 'mt-4 no-underline max-md:h-11 max-md:w-full')}>
             <Send className="h-4 w-4" aria-hidden="true" />
-            {k('lead.action', { count: lead.families })}
+            {lead.families === null ? k('lead.open') : k('lead.action', { count: lead.families })}
           </a>
         </>
       )}
@@ -149,37 +149,36 @@ export function Drawer({ data }: { data: FinanceOverview }) {
   const { k } = useHomeText()
   const go = useGo()
   const money = data.currency.formatWhole
-  const { received, todaySummary } = data
-  const parts = received ? [k('drawer.count', { count: received.count }), ...(data.cashToCount && data.cashToCount > 0 ? [k('drawer.cash', { amount: money(data.cashToCount) })] : [])] : []
+  // An accountant's drawer holds the payments they took (by `paidBy`); everyone else sees the whole counter.
+  const query = data.ownsDrawer ? data.ownDrawerQuery : data.todaySummary
+  const figures = data.ownsDrawer
+    ? data.ownDrawer && { net: data.ownDrawer.total, count: data.ownDrawer.count, cash: data.ownDrawer.cash, short: data.ownDrawer.short }
+    : data.received && { net: data.received.net, count: data.received.count, cash: data.cashToCount, short: false }
+  const parts = figures ? [k('drawer.count', { count: figures.count }), ...(figures.cash && figures.cash > 0 ? [k('drawer.cash', { amount: money(figures.cash) })] : [])] : []
+  const title = data.ownsDrawer ? k('drawer.mine') : k('drawer.counter')
   return (
     <section aria-labelledby="ov-drawer" className="border-b border-[rgb(var(--separator))] pb-4 pt-0.5">
       <h2 id="ov-drawer" className="m-0 text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">
-        {data.accountant ? k('drawer.mine') : k('drawer.counter')}
+        {title}
       </h2>
-      {todaySummary.isError ? (
+      {query.isError ? (
         <div role="alert" className="mt-1 flex flex-wrap items-center gap-3 text-sm text-[rgb(var(--text-secondary))]">
           {k('drawer.failed')}
-          <Button variant="secondary" size="sm" onClick={() => void todaySummary.refetch()}>{k('retry')}</Button>
+          <Button variant="secondary" size="sm" onClick={() => void query.refetch()}>{k('retry')}</Button>
         </div>
-      ) : received ? (
+      ) : figures ? (
         <>
-          <p className="m-0 text-phone-title3 font-semibold leading-7 tabular-nums text-[rgb(var(--text-primary))]" data-clarity-mask="true">{money(received.net)}</p>
+          <p className="m-0 text-phone-title3 font-semibold leading-7 tabular-nums text-[rgb(var(--text-primary))]" data-clarity-mask="true">{money(figures.net)}</p>
           <p className="m-0 mb-3 mt-0.5 text-sm text-[rgb(var(--text-secondary))]">{parts.join(' · ')}</p>
+          {figures.short && <p className="m-0 -mt-2 mb-3 text-phone-footnote text-[rgb(var(--text-secondary))]">{k('drawer.short')}</p>}
         </>
       ) : (
-        <div role="status" aria-label={k('drawer.counter')} className="mb-3 mt-1 flex flex-col gap-2">
+        <div role="status" aria-label={title} className="mb-3 mt-1 flex flex-col gap-2">
           <Skeleton className="h-7 w-40" />
           <Skeleton className="h-4 w-64" />
         </div>
       )}
-      {data.accountant ? (
-        <a {...go('/payments', PAYMENTS_TODAY)} className={cn(LINK, 'inline-flex items-center gap-1.5')}>
-          <Lock className="h-4 w-4" aria-hidden="true" />
-          {k('drawer.close')}
-        </a>
-      ) : (
-        <a {...go('/payments', PAYMENTS_TODAY)} className={LINK}>{k('drawer.see')}</a>
-      )}
+      <a {...go('/payments', PAYMENTS_TODAY)} className={LINK}>{k('drawer.see')}</a>
     </section>
   )
 }
@@ -198,7 +197,7 @@ export function FamiliesToCall({ data }: { data: FinanceOverview }) {
   const go = useGo()
   const money = data.currency.formatWhole
   const query = data.toCallQuery
-  const all = data.lead && data.lead.families > 0 ? k('call.all', { count: data.lead.families }) : k('call.seeAll')
+  const all = data.lead?.families ? k('call.all', { count: data.lead.families }) : k('call.seeAll')
   let body: ReactNode
   if (query.error) {
     body = (
@@ -210,7 +209,8 @@ export function FamiliesToCall({ data }: { data: FinanceOverview }) {
   } else if (query.isLoading) {
     body = <GroupedListSkeleton label={k('call.title')} rows={CALL_ROWS} />
   } else if (data.toCall.length === 0) {
-    body = <p className={cn(CARD, 'm-0 text-phone-subhead text-[rgb(var(--text-secondary))]')}>{k('call.none')}</p>
+    // Never say nobody is late when the ageing holds late money the accounts don't rank.
+    body = <p className={cn(CARD, 'm-0 text-phone-subhead text-[rgb(var(--text-secondary))]')}>{data.noCallRows === 'unranked' ? k('call.unranked') : k('call.none')}</p>
   } else {
     body = (
       <>

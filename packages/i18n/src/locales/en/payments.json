@@ -3775,7 +3775,10 @@
         "none": "No family is more than 30 days late",
         "body": "{{amount}} between them. Open the list to send each family a message with what they owe and how to pay.",
         "action_one": "Remind {{count}} family",
-        "action_other": "Remind {{count}} families"
+        "action_other": "Remind {{count}} families",
+        "amountTitle": "{{amount}} is more than 30 days late",
+        "amountBody": "Open the late accounts to send each family a message with what they owe and how to pay.",
+        "open": "Open late accounts"
       },
       "facts": {
         "line": "Collected {{collected}} of {{billed}} in {{year}}",
@@ -3793,9 +3796,9 @@
         "count_one": "In {{count}} payment",
         "count_other": "In {{count}} payments",
         "cash": "{{amount}} cash to count",
-        "close": "Close my drawer",
         "see": "See today’s payments",
-        "failed": "Today’s payments didn’t load."
+        "failed": "Today’s payments didn’t load.",
+        "short": "Counted from your latest 300 payments."
       },
       "call": {
         "title": "Families to call first",
@@ -3806,7 +3809,8 @@
         "noPhone": "No phone on file",
         "note": "Longest late first. A call note stays on the family’s account.",
         "none": "No family is late.",
-        "failed": "The families to call didn’t load."
+        "failed": "The families to call didn’t load.",
+        "unranked": "Some money is late, but the accounts don’t say how late yet, so this list can’t rank families. See all late accounts."
       },
       "age": {
         "title": "{{amount}} still to come in",

@@ -4,24 +4,27 @@
  * - the school's years (the year the page is about);
  * - the year's dashboard summary: the lead (`overdueAccounts`), the owed
  *   model (`owedSummary`), cash today and today's latest payments;
- * - today's payments summary (the drawer and Received today);
+ * - today's payments summary (the counter and Received today);
+ * - for an accountant, today's newest payments, to count their own drawer
+ *   (the ones they took, by `paidBy`);
  * - one ranked page of late accounts with their payer contact (the families
  *   to call first), never a drained list.
  */
-import { useMemo } from 'react'
+import { useContext, useMemo } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { useIsSchoolAccountant, usePermission } from '@edforge/abac'
-import type { DashboardSummary } from '@edforge/types'
+import { ABACContext, useIsSchoolAccountant, usePermission } from '@edforge/abac'
+import type { DashboardSummary, Payment } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
-import { owedSummary, useAcademicYears, useDashboardSummary, usePaymentsSummary, useSchoolPaymentHistory, useStudentAccountsInfinite } from '@edforge/finance-services'
+import { getSchoolPayments, owedSummary, paymentKeys, useAcademicYears, useDashboardSummary, usePaymentsSummary, useSchoolPaymentHistory, useStudentAccountsInfinite } from '@edforge/finance-services'
 import { useAppStore } from '../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../layouts/FinanceLayout'
 import { useSchoolTimeZone, useSchoolToday } from '../../hooks/useSchoolToday'
 import { useYearLabel } from '../../hooks/useYearLabel'
 import { paymentDay, paymentMoment, receivedOf, type OverviewSearch } from '../../lib/finance'
 import { paymentStudentLine } from '../../lib/payment-targets'
-import { ageingOf, callRows, leadOf, methodsToday, notStarted } from './overview-view'
+import { ageingOf, callRows, lateMoneyOf, leadOf, methodsToday, noCallRowsReason, notStarted, ownDrawer } from './overview-view'
 
 /** Today's payments listed under Received today. */
 export const LATEST_PAYMENTS = 5
@@ -30,6 +33,9 @@ export const LATEST_PAYMENTS = 5
 const COLLECTED = new Set(['completed', 'partially_refunded'])
 
 export type RecentPayment = DashboardSummary['recentPayments'][number]
+
+/** Newest pages of payments read for an accountant's own drawer; a busier day says it counted only these. */
+const DRAWER_PAGES = 3
 
 const CALL_FILTERS = { sort: 'daysLate', include: 'payerContact', enrollment: 'active' } as const
 
@@ -63,6 +69,27 @@ export function useFinanceOverview() {
   // read from its cache when Payments was opened, never fetched for these rows; otherwise a row is titled by its receipt.
   const history = useSchoolPaymentHistory(schoolId, { enabled: false }).data
 
+  const userId = useContext(ABACContext)?.user?.id
+  const own = accountant && userId ? userId : undefined
+  const ownDay = useQuery({
+    queryKey: [...paymentKeys.all, 'overview-own-drawer', schoolId, today] as const,
+    queryFn: async () => {
+      const rows: Payment[] = []
+      let cursor: string | undefined
+      for (let page = 0; page < DRAWER_PAGES; page++) {
+        const res = await getSchoolPayments(schoolId, { limit: 100, ...(cursor ? { cursor } : {}) })
+        rows.push(...res.items)
+        const oldest = res.items.at(-1)
+        // Newest first: once a page reaches an earlier day, today is all read.
+        if (!res.hasMore || !res.lastEvaluatedKey || (oldest && paymentDay(oldest, timeZone) < today)) return { rows, short: false }
+        cursor = res.lastEvaluatedKey
+      }
+      return { rows, short: true }
+    },
+    enabled: !!own && !!schoolId,
+    staleTime: 30_000,
+  })
+
   const server = settingsReady ? yearSummary.data : undefined
   const owed = useMemo(() => (server ? owedSummary(server) : null), [server])
   const received = settingsReady && todaySummary.data ? receivedOf(todaySummary.data) : null
@@ -87,9 +114,13 @@ export function useFinanceOverview() {
     server,
     owed,
     lead: server && owed ? leadOf(server, owed) : null,
+    noCallRows: noCallRowsReason(late.items, lateMoneyOf(owed)),
     ageing: owed ? ageingOf(owed) : null,
     notStarted: server ? notStarted(server) : false,
     received,
+    ownDrawer: own && ownDay.data ? { ...ownDrawer(ownDay.data.rows, today, timeZone, own), short: ownDay.data.short } : null,
+    ownDrawerQuery: ownDay,
+    ownsDrawer: !!own,
     cashToCount: methodsToday(server?.cashToday, today)?.cash ?? null,
     latest,
     toCall,

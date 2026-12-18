@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { StudentAccount } from '@edforge/types'
 import { owedSummary } from '../../../../../../packages/finance-services/src/utils/owed'
 import { summaryOf } from '../../../lib/finance/__tests__/summary-fixture'
-import { ageingOf, callRows, leadOf, notStarted, telHref } from '../overview-view'
+import { ageingOf, callRows, leadOf, noCallRowsReason, notStarted, ownDrawer, telHref } from '../overview-view'
 
 const YEAR = summaryOf({
   totalInvoiced: 20000,
@@ -22,7 +22,8 @@ const acc = (over: Partial<StudentAccount>): StudentAccount => ({ id: 'a', stude
 describe('overview figures (F-3)', () => {
   it('leads with the server count of accounts more than 30 days late and the money past 30 days', () => {
     expect(leadOf(YEAR, owedSummary(YEAR))).toEqual({ families: 7, amount: 5000 })
-    expect(leadOf({ ...YEAR, overdueAccounts: undefined }, owedSummary(YEAR))).toBeNull()
+    // No server count: the money past 30 days still leads, never a made-up count.
+    expect(leadOf({ ...YEAR, overdueAccounts: undefined }, owedSummary(YEAR))).toEqual({ families: null, amount: 5000 })
   })
 
   it('ages what is still to come in, in the owed model', () => {
@@ -58,5 +59,26 @@ describe('overview figures (F-3)', () => {
   it('a school that has billed and collected nothing has not started', () => {
     expect(notStarted(summaryOf({ totalInvoiced: 0, totalCollected: 0 }))).toBe(true)
     expect(notStarted(YEAR)).toBe(false)
+  })
+
+  it('ranks no families it cannot read, and says none are late only when nothing is', () => {
+    const unread = { id: 'a', studentId: 's', studentName: 'A', daysLate: undefined, overdueAmount: undefined } as never
+    expect(noCallRowsReason([unread], 4000)).toBe('unranked')
+    expect(noCallRowsReason([unread], 0)).toBe('none')
+    expect(noCallRowsReason([unread], null)).toBe('unranked')
+    expect(noCallRowsReason([], null)).toBe('none')
+  })
+
+  it("counts a cashier's own drawer: their received payments that day, less completed refunds", () => {
+    const p = (id: string, paidBy: string, amount: number, extra: object = {}) =>
+      ({ id, paidBy, amount, gateway: 'cash', status: 'completed', paidAt: '2026-11-22', createdAt: '2026-11-22T04:00:00Z', refunds: [], ...extra }) as never
+    const rows = [
+      p('a', 'me', 1000, { refunds: [{ status: 'completed', amount: 200 }], status: 'partially_refunded' }),
+      p('b', 'me', 500, { gateway: 'bank_transfer' }),
+      p('c', 'other', 9000),
+      p('d', 'me', 400, { status: 'failed' }),
+      p('e', 'me', 300, { paidAt: '2026-11-21', createdAt: '2026-11-21T04:00:00Z' }),
+    ]
+    expect(ownDrawer(rows, '2026-11-22', 'Asia/Kathmandu', 'me')).toEqual({ total: 1300, count: 2, cash: 800 })
   })
 })

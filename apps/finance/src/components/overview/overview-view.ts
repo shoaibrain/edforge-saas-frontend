@@ -10,9 +10,9 @@
  *
  * A figure the server does not send is null, never drawn as 0.
  */
-import type { DashboardSummary, StudentAccount } from '@edforge/types'
+import type { DashboardSummary, Payment, StudentAccount } from '@edforge/types'
 import type { OwedSummary } from '@edforge/finance-services'
-import { paymentMethod, type PaymentMethod } from '../../lib/finance'
+import { isReceived, keptAmount, paymentDay, paymentMethod, type PaymentMethod } from '../../lib/finance'
 import { roundMoney } from '../../utils/amount'
 
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n)
@@ -21,14 +21,40 @@ const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFi
 export const CALL_ROWS = 5
 
 export interface Lead {
-  families: number
+  /** Accounts more than 30 days late; null when the server does not count them. */
+  families: number | null
   amount: number
 }
 
+/**
+ * The lead: accounts more than 30 days late and the money past 30 days. When
+ * the server sends no count, the ageing still says how much is that late, so
+ * the card names the money alone instead of vanishing.
+ */
 export function leadOf(s: Pick<DashboardSummary, 'overdueAccounts'>, owed: OwedSummary): Lead | null {
+  if (!owed.ok) return null
+  const amount = roundMoney(owed.lateAges['31-60'].amount + owed.lateAges['60+'].amount)
   const families = s.overdueAccounts?.over30
-  if (!finite(families) || !owed.ok) return null
-  return { families, amount: roundMoney(owed.lateAges['31-60'].amount + owed.lateAges['60+'].amount) }
+  return { families: finite(families) ? families : null, amount }
+}
+
+/** All late money in the ageing, any age; null without the owed model. */
+export function lateMoneyOf(owed: OwedSummary | null): number | null {
+  if (!owed?.ok) return null
+  return roundMoney(owed.lateAges['1-30'].amount + owed.lateAges['31-60'].amount + owed.lateAges['60+'].amount)
+}
+
+/**
+ * What the families-to-call list may say when it has no rows to show:
+ * - 'none': nobody is late (the ageing has no late money, or every account
+ *   says how late it is and none is);
+ * - 'unranked': money is late but the accounts don't say who or how late,
+ *   so the list can't rank them.
+ */
+export function noCallRowsReason(accounts: readonly StudentAccount[], lateMoney: number | null): 'none' | 'unranked' {
+  if (lateMoney !== null) return lateMoney > 0 ? 'unranked' : 'none'
+  const unread = accounts.some((a) => !finite(a.daysLate) || !finite(a.overdueAmount))
+  return unread ? 'unranked' : 'none'
 }
 
 export type AgeKey = 'notDue' | 'late30' | 'late60' | 'over60'
@@ -93,4 +119,20 @@ export function methodsToday(cash: DashboardSummary['cashToday'] | undefined, to
 /** Nothing billed and nothing collected this year: the school has not started. */
 export function notStarted(s: Pick<DashboardSummary, 'totalInvoiced' | 'totalCollected'>): boolean {
   return s.totalInvoiced === 0 && s.totalCollected === 0
+}
+
+export interface OwnDrawer {
+  total: number
+  count: number
+  cash: number
+}
+
+/** A cashier's own drawer on `day`: the payments they took that day that reached the school. */
+export function ownDrawer(payments: readonly Payment[], day: string, timeZone: string | undefined, userId: string): OwnDrawer {
+  const mine = payments.filter((p) => p.paidBy === userId && isReceived(p) && paymentDay(p, timeZone) === day)
+  return {
+    total: roundMoney(mine.reduce((n, p) => n + keptAmount(p), 0)),
+    count: mine.length,
+    cash: roundMoney(mine.filter((p) => p.gateway === 'cash').reduce((n, p) => n + keptAmount(p), 0)),
+  }
 }

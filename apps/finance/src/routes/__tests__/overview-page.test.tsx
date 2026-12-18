@@ -8,7 +8,8 @@
  */
 import type * as OwedModule from '../../../../../packages/finance-services/src/utils/owed'
 import type * as UiModule from '@edforge/ui'
-import type { StudentAccount } from '@edforge/types'
+import type { Payment, StudentAccount } from '@edforge/types'
+import { ABACContext } from '@edforge/abac'
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import Overview from '../overview'
@@ -30,6 +31,16 @@ const h = vi.hoisted(() => ({
   accountant: false,
   manages: true,
   phone: false,
+  own: undefined as unknown as Q,
+  ownArgs: [] as unknown[],
+}))
+
+vi.mock('@tanstack/react-query', () => ({
+  // Only the accountant's own drawer reads through react-query here.
+  useQuery: (o: { queryKey: unknown[]; enabled?: boolean }) => {
+    h.ownArgs.push(o)
+    return o.enabled ? h.own : { data: undefined, isError: false, isLoading: false, refetch: vi.fn() }
+  },
 }))
 
 vi.mock('@edforge/finance-services', async () => ({
@@ -45,6 +56,8 @@ vi.mock('@edforge/finance-services', async () => ({
   },
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }], isSuccess: true }),
   useSchoolPaymentHistory: () => ({ data: undefined }),
+  getSchoolPayments: vi.fn(),
+  paymentKeys: { all: ['payments'] },
   useExportFinanceAudit: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
 vi.mock('@edforge/ui', async (original) => ({ ...(await original<typeof UiModule>()), useIsPhone: () => h.phone, useIsPhonePortrait: () => h.phone }))
@@ -110,6 +123,8 @@ beforeEach(() => {
   h.accountant = false
   h.manages = true
   h.phone = false
+  h.own = ok({ rows: [], short: false })
+  h.ownArgs = []
 })
 afterEach(cleanup)
 
@@ -133,11 +148,36 @@ describe('Finance overview (F-3)', () => {
     expect(h.navigate).toHaveBeenCalledWith({ to: '/accounts', search: { chip: 'late' } })
   })
 
-  it('draws no lead when the server does not count the late accounts, never a 0', () => {
+  it('names the late money alone when the server does not count the late accounts, never a 0', () => {
     h.summary = ok({ ...YEAR, overdueAccounts: undefined })
     render(<Overview />)
+    const lead = region(/lead\.amountTitle/)
+    expect(text(lead)).toMatch(/lead\.amountTitle:\{"amount":"[^"]*8,000"\}/)
+    expect(within(lead).getByRole('link', { name: 'overviewPage.home.lead.open' })).toHaveAttribute('href', '/finance/accounts?chip=late')
     expect(screen.queryByText(/lead\.title/)).toBeNull()
     expect(screen.queryByText(/lead\.none/)).toBeNull()
+  })
+
+  it("doesn't say no family is late when the accounts lack how late they are but the ageing has late money", () => {
+    h.summary = ok({ ...YEAR, overdueAccounts: undefined })
+    h.accounts = { items: [{ ...account('Maya', 0, 0, {}), daysLate: undefined, overdueAmount: undefined }], isLoading: false, error: null, refetch: vi.fn() }
+    render(<Overview />)
+    const calls = region('overviewPage.home.call.title')
+    expect(text(calls)).toContain('overviewPage.home.call.unranked')
+    expect(text(calls)).not.toContain('overviewPage.home.call.none')
+  })
+
+  it('says no family is late only when the ageing has no late money', () => {
+    h.summary = ok(
+      summaryOf({
+        ...YEAR,
+        agingReport: [{ label: 'Current', minDays: 0, maxDays: 0, count: 2, amount: 6000 }],
+        overdueAccounts: { over30: 0, asOf: '2026-11-22' },
+      }),
+    )
+    h.accounts = { items: [], isLoading: false, error: null, refetch: vi.fn() }
+    render(<Overview />)
+    expect(text(region('overviewPage.home.call.title'))).toContain('overviewPage.home.call.none')
   })
 
   it('says so when no family is more than 30 days late, with nothing to send', () => {
@@ -204,13 +244,51 @@ describe('Finance overview (F-3)', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('overviewPage.home.title')
   })
 
-  it("is the accountant's own drawer, with the way to close it, and their Today", () => {
+  const pay = (id: string, paidBy: string, amount: number, gateway = 'cash', extra: Partial<Payment> = {}) =>
+    ({ id, paidBy, amount, gateway, status: 'completed', paidAt: '2026-11-22', createdAt: '2026-11-22T04:00:00Z', refunds: [], ...extra }) as unknown as Payment
+  const asAccountant = () => {
     h.accountant = true
-    render(<Overview />)
+    const user = { id: 'me', schoolRoles: [] } as unknown as NonNullable<React.ContextType<typeof ABACContext>>['user']
+    return render(
+      <ABACContext.Provider value={{ user, activeSchoolId: 's' } as React.ContextType<typeof ABACContext>}>
+        <Overview />
+      </ABACContext.Provider>,
+    )
+  }
+
+  it("is the accountant's own drawer: only the payments they took today, and their Today", () => {
+    h.own = ok({
+      rows: [pay('a', 'me', 1000), pay('b', 'me', 500, 'esewa'), pay('c', 'someone-else', 9000), pay('d', 'me', 300, 'cash', { paidAt: '2026-11-21', createdAt: '2026-11-21T04:00:00Z' })],
+      short: false,
+    })
+    asAccountant()
     const drawer = region('overviewPage.home.drawer.mine')
-    expect(within(drawer).getByRole('link', { name: 'overviewPage.home.drawer.close' })).toHaveAttribute('href', '/finance/payments?view=today')
-    expect(screen.queryByRole('link', { name: 'overviewPage.home.drawer.see' })).toBeNull()
+    expect(text(drawer)).toMatch(/NPR\s?1,500/)
+    expect(text(drawer)).not.toMatch(/2,400|10,500/)
+    expect(text(drawer)).toContain('drawer.count:{"count":2}')
+    expect(text(drawer)).toMatch(/drawer\.cash:\{"amount":"[^"]*1,000"\}/)
+    expect(within(drawer).getByRole('link', { name: 'overviewPage.home.drawer.see' })).toHaveAttribute('href', '/finance/payments?view=today')
+    expect(text(drawer)).not.toContain('drawer.short')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('overviewPage.home.titleAccountant')
+  })
+
+  it("says the accountant's drawer was counted from their latest payments when the day is longer than it read", () => {
+    h.own = ok({ rows: [pay('a', 'me', 1000)], short: true })
+    asAccountant()
+    expect(text(region('overviewPage.home.drawer.mine'))).toContain('overviewPage.home.drawer.short')
+  })
+
+  it("offers a retry when the accountant's payments don't load, never the school's total", () => {
+    h.own = failed()
+    asAccountant()
+    const drawer = region('overviewPage.home.drawer.mine')
+    expect(within(drawer).getByRole('alert')).toHaveTextContent('overviewPage.home.drawer.failed')
+    expect(text(drawer)).not.toMatch(/2,400/)
+  })
+
+  it("reads no payments list for a leader's counter", () => {
+    render(<Overview />)
+    expect(h.ownArgs.every((o) => !(o as { enabled?: boolean }).enabled)).toBe(true)
   })
 
   it('lists what was received today, methods by name, each opening its receipt', () => {
