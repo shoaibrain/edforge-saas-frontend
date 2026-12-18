@@ -224,7 +224,7 @@ test.describe('Portal home — Parent', () => {
   test('Parent home is the family portal', async ({ page }) => {
     await page.goto('/home')
     const nav = sidebar(page)
-    for (const label of ['Overview', 'Grades', 'Attendance', 'Schedule', 'Fee Payments']) {
+    for (const label of ['Today', 'Fees', 'Calendar', 'Settings']) {
       await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible()
     }
     for (const label of ['Academics', 'People', 'Finance']) {

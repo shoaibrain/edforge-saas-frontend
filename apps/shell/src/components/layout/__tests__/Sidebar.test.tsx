@@ -142,7 +142,7 @@ describe('folded to the rail (N-12)', () => {
 
 it('a student keeps the portal places under Home', () => {
   const side = sidebar('/home', at('Student'))
-  expect(places(side)).toEqual(['Home', 'My Grades', 'My Attendance', 'My Schedule', 'Settings'])
+  expect(places(side)).toEqual(['Home', 'Settings'])
   expect(lit(side)).toEqual(['Home'])
 })
 

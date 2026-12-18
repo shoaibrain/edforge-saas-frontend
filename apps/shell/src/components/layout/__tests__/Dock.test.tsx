@@ -570,11 +570,11 @@ describe('Students and parents', () => {
     unregister()
   })
 
-  it('a student: Today, Grades, Attendance, Schedule, with you', () => {
+  it('a student: Today and Calendar, with you', () => {
     at('/home', STUDENT)
     renderDock()
     const dock = screen.getByRole('navigation', { name: 'Main' })
-    expect(linkNames(dock)).toEqual(['Today', 'Grades', 'Attendance', 'Schedule'])
+    expect(linkNames(dock)).toEqual(['Today', 'Calendar'])
     expect(within(dock).getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('button', { name: 'Your account, Sita Student' })).toBeInTheDocument()
   })
