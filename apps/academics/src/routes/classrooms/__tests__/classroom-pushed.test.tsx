@@ -319,14 +319,15 @@ describe('"Enter marks" in the dock', () => {
   })
 })
 
-describe('other phones and screens keep their own view', () => {
+describe('a phone on its side, and other screens', () => {
   afterEach(() => resetViewport())
 
-  it('a phone on its side keeps the grouped screen', () => {
+  it('a phone on its side gets the same pushed classroom: its title and "‹ Classrooms"', () => {
     search = {}
     setLandscapePhone()
-    renderPage({ detail: listed, records: [] })
-    expect(screen.queryByRole('region', { name: 'Science today' })).not.toBeInTheDocument()
+    renderPage({ row: { ...listed, courseName: 'Science', sectionName: 'Grade 5 A', sectionNumber: 'A' } as SectionWave1, courseGrades: ['5'] })
+    expect(screen.getByRole('heading', { level: 1, name: 'Grade 5 A' })).toBeInTheDocument()
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'pushed', title: 'Grade 5 A' })
     expect(screen.getByRole('button', { name: 'Classrooms' })).toBeInTheDocument()
   })
 

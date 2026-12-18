@@ -45,18 +45,3 @@ export function useBreakpoint(): Breakpoint {
 export function useIsPhone(): boolean {
   return useBreakpoint() === 'phone'
 }
-
-function subscribeLandscape(callback: () => void): () => void {
-  const query = window.matchMedia(PHONE_LANDSCAPE_QUERY)
-  query.addEventListener('change', callback)
-  return () => query.removeEventListener('change', callback)
-}
-
-/**
- * A phone held upright: the phone experience's glass bars and lean titles (#756 scope). Landscape keeps its inline bar.
- */
-export function useIsPhonePortrait(): boolean {
-  const phone = useIsPhone()
-  const landscape = useSyncExternalStore(subscribeLandscape, () => window.matchMedia(PHONE_LANDSCAPE_QUERY).matches, () => false)
-  return phone && !landscape
-}

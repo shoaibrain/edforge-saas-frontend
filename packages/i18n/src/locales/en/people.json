@@ -264,6 +264,9 @@
     "role": "Role",
     "department": "Department"
   },
+  "quickFilters": {
+    "all": "All"
+  },
   "export": {
     "headers": {
       "name": "Name",

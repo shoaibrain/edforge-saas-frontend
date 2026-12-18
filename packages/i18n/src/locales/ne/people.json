@@ -264,6 +264,9 @@
     "role": "भूमिका",
     "department": "विभाग"
   },
+  "quickFilters": {
+    "all": "सबै"
+  },
   "export": {
     "headers": {
       "name": "नाम",
