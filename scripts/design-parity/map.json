@@ -1712,7 +1712,7 @@
       "lang": "en",
       "size": "few"
     },
-    "sk3-request-statement": {
+    "kit-request-statement": {
       "design": "screens/finance/accounts/statement.html",
       "route": "/dev/request",
       "state": "waiting",
@@ -1731,7 +1731,7 @@
       "lang": "en",
       "size": "few"
     },
-    "sk3-request-decide-leave": {
+    "kit-request-decide-leave": {
       "design": "screens/people/leave/decide-leave.html",
       "route": "/dev/request",
       "state": "default",
