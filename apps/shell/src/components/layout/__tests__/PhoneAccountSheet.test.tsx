@@ -158,6 +158,7 @@ beforeEach(async () => {
   getSchools.mockResolvedValue(ALL)
   updatePreferences.mockResolvedValue({ language: 'ne' })
   useThemeStore.getState().setTheme('light')
+  useThemeStore.getState().setContrast('standard')
   await i18n.changeLanguage('en')
 })
 
@@ -330,6 +331,25 @@ describe('PhoneAccountSheet: appearance, language, sign out', () => {
     expect(appearance).toHaveTextContent('Automatic')
     fireEvent.click(appearance)
     expect(useThemeStore.getState().theme).toBe('light')
+  })
+
+  it('Contrast sits under Appearance and steps through Standard, More and Automatic, saved on this device (FS-4)', async () => {
+    const sheet = await openSheet(PERSONAS.teacher)
+    const contrast = within(sheet).getByRole('button', { name: /^Contrast/ })
+    const appearance = within(sheet).getByRole('button', { name: /^Appearance/ })
+    expect(appearance.compareDocumentPosition(contrast) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(contrast).toHaveTextContent('Standard')
+    fireEvent.click(contrast)
+    expect(useThemeStore.getState().contrast).toBe('more')
+    expect(document.documentElement.dataset.theme).toBe('light-more-contrast')
+    expect(contrast).toHaveTextContent('More')
+    fireEvent.click(contrast)
+    expect(useThemeStore.getState().contrast).toBe('system')
+    expect(contrast).toHaveTextContent('Automatic')
+    fireEvent.click(contrast)
+    expect(useThemeStore.getState().contrast).toBe('standard')
+    expect(within(sheet).getByText('Appearance and contrast are saved on this device.')).toBeInTheDocument()
+    expect(JSON.parse(localStorage.getItem('edforge-theme')!).state).toEqual({ theme: 'light', contrast: 'standard' })
   })
 
   it('ने switches to Nepali now and saves it to the account', async () => {

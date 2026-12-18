@@ -33,10 +33,10 @@ export function TodayChip({ today, present, className }: { today: ClassroomToday
 }
 
 const FILL: Record<SeatState, string> = {
-  full: 'bg-[rgb(var(--crayon-orange))]',
-  low: 'bg-[rgb(var(--crayon-gold))]',
-  ok: 'bg-[rgb(var(--crayon-violet))]',
-  none: 'bg-[rgb(var(--crayon-violet))]',
+  full: 'bg-[rgb(var(--state-warning-mark))]',
+  low: 'bg-[rgb(var(--state-warning-mark))]',
+  ok: 'bg-[rgb(var(--area-academics-mark))]',
+  none: 'bg-[rgb(var(--area-academics-mark))]',
 }
 
 export function SeatMeter({ enrolled, max, className }: { enrolled: number; max: number | null | undefined; className?: string }) {

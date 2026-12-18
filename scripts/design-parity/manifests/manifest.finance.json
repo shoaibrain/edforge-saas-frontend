@@ -1,0 +1,1015 @@
+[
+  {
+    "id": "finance-overview-home",
+    "area": "finance",
+    "flow": "Overview",
+    "title": "Finance overview",
+    "path": "screens/finance/overview/home.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin",
+      "principal",
+      "vp",
+      "accountant"
+    ],
+    "states": [
+      "default",
+      "empty",
+      "loading",
+      "error",
+      "offline",
+      "big"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "rules": [
+      "TD-1",
+      "P-1",
+      "P-4",
+      "D-08",
+      "W-3",
+      "M-14",
+      "SC-1",
+      "SC-7",
+      "N-11"
+    ],
+    "notes": "One idea: Who to chase today, and what is in the drawer right now. Crafted moment: \"Families to call first\" puts each guardian's name, phone number and days late in one row with a call button, longest late first; the drawer card says how much cash there is to count. Where Finance starts for an admin, principal or vice principal, and the accountant's Today. The families more than 30 days late lead, with the reminder ready to send; then one sentence on this term's money, the people to phone, what is in the drawer, and how late the unpaid money is. The month by month chart lives in Reports. Charts are neutral ink inside the module; only lateness carries status colour, always with words.",
+    "readiness": "needs-backend",
+    "edfi": {
+      "reads": [
+        "ext:Invoice",
+        "ext:Payment",
+        "ext:PaymentPromise",
+        "ext:PaymentPlan",
+        "Student",
+        "StudentSchoolAssociation",
+        "Contact",
+        "StudentContactAssociation",
+        "Session"
+      ],
+      "writes": [],
+      "descriptors": [
+        "GradeLevelDescriptor",
+        "ext:PaymentMethodDescriptor"
+      ],
+      "note": "EdForge Fees extension (edforge-fees). Ed-Fi has no family-billing model, so every fee record is an extension that references core Ed-Fi identities: Student (studentUniqueId), StudentSchoolAssociation (student + school + entryDate), Contact and StudentContactAssociation (the payer), Session (term), Section and GradeLevelDescriptor (class), Staff (who took or approved it), School and SchoolYearType (2083/84). States come from dates, never a status flag (ED-4): issuedDate, voidedDate, proposedDate, approvedDate, declinedDate. Money the school receives also posts to Ed-Fi Finance (ChartOfAccount, LocalAccount, LocalActual) for the school's own books."
+    },
+    "issue": "https://github.com/shoaibrain/edforge/issues/1502"
+  },
+  {
+    "id": "finance-counter-take-payment",
+    "area": "finance",
+    "flow": "Take a payment",
+    "title": "Take a payment (the counter)",
+    "path": "screens/finance/counter/take-payment.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "accountant",
+      "admin",
+      "principal",
+      "vp"
+    ],
+    "states": [
+      "default",
+      "student",
+      "paid",
+      "duplicate",
+      "error",
+      "offline",
+      "empty",
+      "loading",
+      "big"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "rules": [
+      "N-8",
+      "N-7",
+      "P-1",
+      "W-3",
+      "W-4",
+      "C-2",
+      "M-11",
+      "SC-6"
+    ],
+    "notes": "One idea: Take the money in front of you, right, in under a minute. Crafted moment: The same guardian is offered the brother or sister's bill, unticked, under the student's own (\"Also in this family\"), and the receipt fills in beside the form as bills are ticked. On a computer the counter is a workspace: search, the families expected today (a plan part due, a promise made on the phone), the families who owe money, and the drawer you are filling (total, each way of paying, cash to count, last receipt with Print again, Close my drawer). Dues are oldest first and ticked; amount received fills itself; methods are words. A payment in the last ten minutes for the same family warns above the dues. Offline it reads \"Queued · prints now, sends to the guardian when online\".",
+    "readiness": "live",
+    "edfi": {
+      "reads": [
+        "Student",
+        "StudentSchoolAssociation",
+        "Contact",
+        "StudentContactAssociation",
+        "ext:Invoice",
+        "ext:InvoiceLine",
+        "ext:PaymentPlanPart",
+        "ext:PaymentPromise",
+        "ext:CashDrawer",
+        "Staff"
+      ],
+      "writes": [
+        "ext:Payment",
+        "ext:PaymentAllocation (payment to invoice lines)",
+        "ext:Receipt",
+        "ext:CashDrawer",
+        "LocalActual (Ed-Fi Finance, at day close)"
+      ],
+      "descriptors": [
+        "ext:PaymentMethodDescriptor",
+        "GradeLevelDescriptor"
+      ],
+      "note": "EdForge Fees extension (edforge-fees). Ed-Fi has no family-billing model, so every fee record is an extension that references core Ed-Fi identities: Student (studentUniqueId), StudentSchoolAssociation (student + school + entryDate), Contact and StudentContactAssociation (the payer), Session (term), Section and GradeLevelDescriptor (class), Staff (who took or approved it), School and SchoolYearType (2083/84). States come from dates, never a status flag (ED-4): issuedDate, voidedDate, proposedDate, approvedDate, declinedDate. Money the school receives also posts to Ed-Fi Finance (ChartOfAccount, LocalAccount, LocalActual) for the school's own books."
+    }
+  },
+  {
+    "id": "finance-billing-invoices",
+    "area": "finance",
+    "flow": "Bill and invoices",
+    "title": "Invoices",
+    "path": "screens/finance/billing/invoices.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin",
+      "principal",
+      "vp",
+      "accountant"
+    ],
+    "states": [
+      "default",
+      "selected",
+      "bulk",
+      "empty",
+      "loading",
+      "error",
+      "offline",
+      "big"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "rules": [
+      "DT-1",
+      "DT-4",
+      "DT-6",
+      "R-48",
+      "N-6",
+      "N-7",
+      "P-1",
+      "P-4",
+      "W-3",
+      "W-4",
+      "SC-1",
+      "SC-17"
+    ],
+    "notes": "One idea: Which of this term's bills still need something from us, seen by the person who acts on them. Crafted moment: The figures are one sentence whose parts are the filters: tapping \"96 late\" picks the Late preset. Empty, the page shows the term ready to bill with real totals from fee setup. On the shared table (R-48) with a sheet per viewer (DT-6). The accountant opens on Late: who, which bill, what is left, how late, and one row action, Take, which opens the counter with that bill ticked; ticking bills turns the toolbar into \"Remind 3 guardians\". The principal, admin and vice principal open on 60+ days late: who, what is left, how late, and the last reminder, because their job is the exceptions, not the counter. Lateness is a coloured word, never a chip in every row. The quick look holds the richness: the bill's lines, the family's other open bills, the last payment and the next step, filled; while it is open the quick look owns the screen's one filled action. Bill students is the page's filled action otherwise.",
+    "readiness": "live",
+    "edfi": {
+      "reads": [
+        "ext:Invoice",
+        "ext:InvoiceLine",
+        "ext:Message",
+        "Student",
+        "StudentSchoolAssociation",
+        "Contact",
+        "Section",
+        "Session"
+      ],
+      "writes": [
+        "ext:Message (bulk reminder, FA-0)",
+        "ext:InvoiceVoid"
+      ],
+      "descriptors": [
+        "GradeLevelDescriptor",
+        "ext:FeeCategoryDescriptor"
+      ],
+      "note": "EdForge Fees extension (edforge-fees). Ed-Fi has no family-billing model, so every fee record is an extension that references core Ed-Fi identities: Student (studentUniqueId), StudentSchoolAssociation (student + school + entryDate), Contact and StudentContactAssociation (the payer), Session (term), Section and GradeLevelDescriptor (class), Staff (who took or approved it), School and SchoolYearType (2083/84). States come from dates, never a status flag (ED-4): issuedDate, voidedDate, proposedDate, approvedDate, declinedDate. Money the school receives also posts to Ed-Fi Finance (ChartOfAccount, LocalAccount, LocalActual) for the school's own books."
+    }
+  },
+  {
+    "id": "finance-billing-invoice",
+    "area": "finance",
+    "flow": "Bill and invoices",
+    "title": "An invoice",
+    "path": "screens/finance/billing/invoice.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin",
+      "principal",
+      "vp",
+      "accountant"
+    ],
+    "states": [
+      "default",
+      "paid",
+      "voided",
+      "loading",
+      "error",
+      "offline"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "rules": [
+      "N-6",
+      "N-4",
+      "DK-2",
+      "C-7",
+      "P-1",
+      "W-3",
+      "W-4",
+      "Paper preview",
+      "M-11"
+    ],
+    "notes": "One idea: What does this family still owe on this bill, and what has happened to it? Crafted moment: The invoice is drawn as the guardian received it, beside a timeline that includes the message delivery and the automatic reminder. An invoice's one home: what is left to pay at hero size in whole rupees, the real invoice beside it at A4 proportions (exactly what the guardian received), the payments against it and everything that happened to it in order. On a phone it is pushed from the list, and the dock carries its two actions: take what is left, or send a reminder. Void invoice sits in More as red words and only for roles that may reverse money; its confirm names the consequence.",
+    "readiness": "live",
+    "edfi": {
+      "reads": [
+        "ext:Invoice",
+        "ext:InvoiceLine",
+        "ext:PaymentAllocation",
+        "ext:Discount",
+        "Student",
+        "StudentSchoolAssociation",
+        "Contact",
+        "School",
+        "Session"
+      ],
+      "writes": [
+        "ext:InvoiceVoid",
+        "ext:Message (share)"
+      ],
+      "descriptors": [
+        "ext:FeeCategoryDescriptor",
+        "ext:DiscountDescriptor"
+      ],
+      "note": "EdForge Fees extension (edforge-fees). Ed-Fi has no family-billing model, so every fee record is an extension that references core Ed-Fi identities: Student (studentUniqueId), StudentSchoolAssociation (student + school + entryDate), Contact and StudentContactAssociation (the payer), Session (term), Section and GradeLevelDescriptor (class), Staff (who took or approved it), School and SchoolYearType (2083/84). States come from dates, never a status flag (ED-4): issuedDate, voidedDate, proposedDate, approvedDate, declinedDate. Money the school receives also posts to Ed-Fi Finance (ChartOfAccount, LocalAccount, LocalActual) for the school's own books."
+    }
+  },
+  {
+    "id": "finance-billing-bill-students",
+    "area": "finance",
+    "flow": "Bill and invoices",
+    "title": "Bill students (the benchmark)",
+    "path": "screens/finance/billing/bill-students.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "accountant",
+      "admin",
+      "principal",
+      "vp"
+    ],
+    "states": [
+      "default",
+      "empty",
+      "error",
+      "issuing",
+      "issued",
+      "loading",
+      "offline",
+      "big"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "rules": [
+      "D-11",
+      "P-1",
+      "N-8",
+      "W-3",
+      "W-4",
+      "Paper preview",
+      "M-11",
+      "M-13",
+      "SC-15",
+      "C-2"
+    ],
+    "notes": "One idea: Bill a class correctly the first time, seeing exactly what each family gets. Crafted moment: The preview flips between the paper invoice and the Nepali message the guardian will read, and the button names the count and total it will issue. The benchmark form, measured by the 12-point rubric. It asks in the order a person thinks (who, for when, which fees, how it goes out), fills what it can from today (this month, the usual due date, the class's fee structure, discounts each student already has), folds what doesn't apply and says why, and shows exactly what one family will receive, invoice and message, beside the form as you change it. The button names the consequence with its count. Problems are found before issuing and shown at the step they belong to. Issuing runs as a job you can leave; the result says what was sent and what needs a hand.",
+    "readiness": "live",
+    "edfi": {
+      "reads": [
+        "ext:FeeStructure",
+        "ext:FeeItem",
+        "ext:Discount (sibling, scholarship)",
+        "StudentSchoolAssociation (who is enrolled on the billing date)",
+        "StudentSectionAssociation",
+        "Section",
+        "Session",
+        "Contact",
+        "StudentContactAssociation"
+      ],
+      "writes": [
+        "ext:Invoice (one per student per run)",
+        "ext:InvoiceLine",
+        "ext:BillingRun",
+        "ext:Message (one per family)"
+      ],
+      "descriptors": [
+        "GradeLevelDescriptor",
+        "ext:FeeCategoryDescriptor",
+        "ext:DiscountDescriptor",
+        "LanguageDescriptor (the family's message language)"
+      ],
+      "note": "EdForge Fees extension (edforge-fees). Ed-Fi has no family-billing model, so every fee record is an extension that references core Ed-Fi identities: Student (studentUniqueId), StudentSchoolAssociation (student + school + entryDate), Contact and StudentContactAssociation (the payer), Session (term), Section and GradeLevelDescriptor (class), Staff (who took or approved it), School and SchoolYearType (2083/84). States come from dates, never a status flag (ED-4): issuedDate, voidedDate, proposedDate, approvedDate, declinedDate. Money the school receives also posts to Ed-Fi Finance (ChartOfAccount, LocalAccount, LocalActual) for the school's own books."
+    },
+    "issue": "https://github.com/shoaibrain/edforge-saas-frontend/issues/1227"
+  },
+  {
+    "id": "finance-payments-payments",
+    "area": "finance",
+    "flow": "Payments and receipts",
+    "title": "Payments",
+    "path": "screens/finance/payments/payments.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "accountant",
+      "admin",
+      "principal",
+      "vp"
+    ],
+    "states": [
+      "default",
+      "selected",
+      "empty",
+      "loading",
+      "error",
+      "offline",
+      "big"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "rules": [
+      "DT-1",
+      "DT-6",
+      "R-48",
+      "N-6",
+      "C-7",
+      "P-1",
+      "P-4",
+      "W-3",
+      "W-6",
+      "SC-17",
+      "D-19"
+    ],
+    "notes": "One idea: What came in today, and is the drawer right? Crafted moment: The day reads as one sentence with cash in the drawer as a link, and the count line under the toolbar says once who took every payment, so no row repeats it. Empty, the counter shows the families who promised to pay today. On the shared table (R-48) with a sheet per viewer (DT-6). The accountant opens on Today, mine: the student, the receipt and its time, the method by name, the amount, and one row action, Print again. Nothing is ticked here: the day sheet is a page action, so the table has no checkbox column. The principal, admin and vice principal open on Refunds and voids, because reversals are what they check: the student, the amount, what happened and why, and who took it. Choosing a payment opens its receipt beside the list: the bills it paid, the family's balance after it, and Refund and Void as red words only for roles that may reverse money (never a vice principal). Take payment stays the page's one filled action.",
+    "readiness": "live",
+    "edfi": {
+      "reads": [
+        "ext:Payment",
+        "ext:Receipt",
+        "ext:RefundRequest",
+        "ext:PaymentVoid",
+        "Student",
+        "Contact",
+        "Staff"
+      ],
+      "writes": [
+        "ext:Message (reminder, comms extension)"
+      ],
+      "descriptors": [
+        "ext:PaymentMethodDescriptor",
+        "ext:VoidReasonDescriptor"
+      ],
+      "note": "EdForge Fees extension (edforge-fees). Ed-Fi has no family-billing model, so every fee record is an extension that references core Ed-Fi identities: Student (studentUniqueId), StudentSchoolAssociation (student + school + entryDate), Contact and StudentContactAssociation (the payer), Session (term), Section and GradeLevelDescriptor (class), Staff (who took or approved it), School and SchoolYearType (2083/84). States come from dates, never a status flag (ED-4): issuedDate, voidedDate, proposedDate, approvedDate, declinedDate. Money the school receives also posts to Ed-Fi Finance (ChartOfAccount, LocalAccount, LocalActual) for the school's own books."
+    }
+  },
+  {
+    "id": "finance-payments-receipt",
+    "area": "finance",
+    "flow": "Payments and receipts",
+    "title": "A receipt",
+    "path": "screens/finance/payments/receipt.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "accountant",
+      "admin",
+      "principal",
+      "vp"
+    ],
+    "states": [
+      "default",
+      "refunded",
+      "voided",
+      "loading",
+      "error",
+      "offline"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "rules": [
+      "N-6",
+      "DK-2",
+      "C-7",
+      "W-3",
+      "W-4",
+      "Paper preview",
+      "D-19"
+    ],
+    "notes": "One idea: Prove this payment happened, and undo it safely if it shouldn't have. Crafted moment: Amount in words and both calendars on the receipt as printed; refund and void sit under \"Something wrong?\" in danger words, never as buttons. A receipt's one home: the amount at hero size, who paid for whom, exactly which bills it settled (each a link), and the receipt itself as the family received it. Share and Print are the everyday actions, carried by the dock on a phone. Refund and Void sit apart under 'Something wrong?' as red words with a line each saying what they do, and only for roles that may reverse money; a vice principal sees the receipt without them.",
+    "readiness": "live",
+    "edfi": {
+      "reads": [
+        "ext:Receipt",
+        "ext:Payment",
+        "ext:PaymentAllocation",
+        "ext:InvoiceLine",
+        "Student",
+        "StudentSchoolAssociation",
+        "Contact",
+        "School",
+        "Staff"
+      ],
+      "writes": [
+        "ext:RefundRequest (accountant proposes)",
+        "ext:PaymentVoid (same day, before close)",
+        "ext:Message (share)"
+      ],
+      "descriptors": [
+        "ext:PaymentMethodDescriptor",
+        "ext:VoidReasonDescriptor"
+      ],
+      "note": "EdForge Fees extension (edforge-fees). Ed-Fi has no family-billing model, so every fee record is an extension that references core Ed-Fi identities: Student (studentUniqueId), StudentSchoolAssociation (student + school + entryDate), Contact and StudentContactAssociation (the payer), Session (term), Section and GradeLevelDescriptor (class), Staff (who took or approved it), School and SchoolYearType (2083/84). States come from dates, never a status flag (ED-4): issuedDate, voidedDate, proposedDate, approvedDate, declinedDate. Money the school receives also posts to Ed-Fi Finance (ChartOfAccount, LocalAccount, LocalActual) for the school's own books."
+    }
+  },
+  {
+    "id": "finance-payments-refund",
+    "area": "finance",
+    "flow": "Payments and receipts",
+    "title": "Refund a payment",
+    "path": "screens/finance/payments/refund.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "accountant",
+      "admin",
+      "principal"
+    ],
+    "states": [
+      "default",
+      "confirm",
+      "error",
+      "offline",
+      "loading"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "rules": [
+      "C-7",
+      "N-7",
+      "P-1",
+      "W-3",
+      "D-19",
+      "M-12"
+    ],
+    "notes": "One idea: Give money back without leaving the account wrong. Crafted moment: A live after-line says what the family will owe and on which invoice before you confirm. Giving money back is a task, so it is a sheet over the receipt (a centred dialog on iPad and desktop). It asks which bills the money was for, how much (never more than the receipt took), how it goes back and why, and says what will happen to the account. The button is red words with the amount; the confirm repeats the consequence in plain words and offers two equal choices. Only roles that may reverse money ever reach it; the vice principal has no way in. Two people (Shoaib, 17 Dec): an accountant asks Gita Adhikari, the principal, to approve the refund; no money is handed over and the account does not change until she approves, and the receipt shows the refund as waiting. The principal and admin refund directly.",
+    "readiness": "live",
+    "edfi": {
+      "reads": [
+        "ext:Payment",
+        "ext:PaymentAllocation",
+        "Student",
+        "Contact",
+        "Staff"
+      ],
+      "writes": [
+        "ext:RefundRequest (proposedDate, proposedBy Staff)",
+        "ext:Refund (on approval by principal or admin)",
+        "LocalActual"
+      ],
+      "descriptors": [
+        "ext:RefundReasonDescriptor",
+        "ext:PaymentMethodDescriptor"
+      ],
+      "note": "EdForge Fees extension (edforge-fees). Ed-Fi has no family-billing model, so every fee record is an extension that references core Ed-Fi identities: Student (studentUniqueId), StudentSchoolAssociation (student + school + entryDate), Contact and StudentContactAssociation (the payer), Session (term), Section and GradeLevelDescriptor (class), Staff (who took or approved it), School and SchoolYearType (2083/84). States come from dates, never a status flag (ED-4): issuedDate, voidedDate, proposedDate, approvedDate, declinedDate. Money the school receives also posts to Ed-Fi Finance (ChartOfAccount, LocalAccount, LocalActual) for the school's own books."
+    }
+  },
+  {
+    "id": "finance-accounts-accounts",
+    "area": "finance",
+    "flow": "Student accounts",
+    "title": "Student accounts",
+    "path": "screens/finance/accounts/accounts.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "accountant",
+      "admin",
+      "principal",
+      "vp"
+    ],
+    "states": [
+      "default",
+      "selected",
+      "bulk",
+      "empty",
+      "loading",
+      "error",
+      "offline",
+      "big"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "rules": [
+      "DT-1",
+      "DT-4",
+      "DT-6",
+      "R-48",
+      "N-6",
+      "N-11",
+      "P-1",
+      "P-4",
+      "W-3",
+      "SC-17"
+    ],
+    "notes": "One idea: Which families to call today, most owed first. Crafted moment: The guardian's phone number is the call button, so the row stays four columns and calling takes one tap; empty, the page celebrates the term being paid up with the real figure and when the next bills go. On the shared table (R-48) with a sheet per viewer (DT-6). The accountant opens on 30+ days late, sorted by days late: the student, the guardian and their number, what is owed, how late, and the last contact (a promise shows its date). The principal, admin and vice principal open on 60+ days late with the plan column instead of the phone, and the principal and admin get a Plan waits for you preset. Ticking families turns the toolbar into \"Remind 3 guardians\", the one filled action. The quick look holds the family: the other children and what each owes, the last payment, the plan's next part, the last note, and the next step filled (Take payment for the accountant, Approve plan or Remind for the principal). Phone rows carry three things: the student, what is owed and how late.",
+    "readiness": "live",
+    "edfi": {
+      "reads": [
+        "Student",
+        "StudentSchoolAssociation",
+        "Contact",
+        "StudentContactAssociation",
+        "ext:StudentAccount (balance view over invoices, payments, credit notes)",
+        "ext:PaymentPlan",
+        "ext:Message"
+      ],
+      "writes": [
+        "ext:Message (reminder)",
+        "ext:PaymentPlan (approve, principal or admin)"
+      ],
+      "descriptors": [
+        "GradeLevelDescriptor"
+      ],
+      "note": "EdForge Fees extension (edforge-fees). Ed-Fi has no family-billing model, so every fee record is an extension that references core Ed-Fi identities: Student (studentUniqueId), StudentSchoolAssociation (student + school + entryDate), Contact and StudentContactAssociation (the payer), Session (term), Section and GradeLevelDescriptor (class), Staff (who took or approved it), School and SchoolYearType (2083/84). States come from dates, never a status flag (ED-4): issuedDate, voidedDate, proposedDate, approvedDate, declinedDate. Money the school receives also posts to Ed-Fi Finance (ChartOfAccount, LocalAccount, LocalActual) for the school's own books."
+    }
+  },
+  {
+    "id": "finance-accounts-statement",
+    "area": "finance",
+    "flow": "Student accounts",
+    "title": "A student's account",
+    "path": "screens/finance/accounts/statement.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "accountant",
+      "admin",
+      "principal",
+      "vp"
+    ],
+    "states": [
+      "default",
+      "waiting",
+      "plan",
+      "credit",
+      "empty",
+      "loading",
+      "error",
+      "offline"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "rules": [
+      "N-6",
+      "DK-2",
+      "P-1",
+      "P-9",
+      "L-6",
+      "W-3",
+      "W-4",
+      "W-6",
+      "C-7",
+      "D-19"
+    ],
+    "notes": "One idea: Everything between the school and one family, with the balance after every line. Crafted moment: The ledger starts from what was brought forward and ends on exactly the figure at the top, and beside it the open bills split what is late from what is not due yet, so the hero never mixes the two. The statement is for fiscal year 2083/84 (Shrawan to Asar), with both calendars converted from the Bikram Sambat date. Reference numbers stay as issued in every language. Each kind of line has its own shape: a bill adds to Charged, a payment and a credit note go under Paid with their codes. On wide screens the right column holds the family (guardian with their number, the sibling's account), the open bills, the payment plan when there is one, and this year's totals, so neither column trails empty (L-6). A plan that has not started says when the first part falls; nothing is drawn paid before it is. A credit comes only from a credit note, never an overpayment, because the school does not take more than is owed. Take payment is the one filled action. Waiting: a credit note the accountant proposed shows as a muted line that does not touch the balance, and a card at the top of the right column says it waits for Gita Adhikari; for the principal and admin the same card carries Approve, filled, and Decline (Shoaib, 17 Dec: money only drops with two people).",
+    "readiness": "live",
+    "edfi": {
+      "reads": [
+        "Student",
+        "StudentSchoolAssociation",
+        "Contact",
+        "StudentContactAssociation",
+        "ext:Invoice",
+        "ext:Payment",
+        "ext:CreditNote",
+        "ext:CreditNoteRequest",
+        "ext:PaymentPlan",
+        "ext:BalanceForward",
+        "SchoolYearType"
+      ],
+      "writes": [
+        "ext:CreditNoteRequest (approve or decline)",
+        "ext:Message (share statement)"
+      ],
+      "descriptors": [
+        "ext:CreditNoteReasonDescriptor"
+      ],
+      "note": "EdForge Fees extension (edforge-fees). Ed-Fi has no family-billing model, so every fee record is an extension that references core Ed-Fi identities: Student (studentUniqueId), StudentSchoolAssociation (student + school + entryDate), Contact and StudentContactAssociation (the payer), Session (term), Section and GradeLevelDescriptor (class), Staff (who took or approved it), School and SchoolYearType (2083/84). States come from dates, never a status flag (ED-4): issuedDate, voidedDate, proposedDate, approvedDate, declinedDate. Money the school receives also posts to Ed-Fi Finance (ChartOfAccount, LocalAccount, LocalActual) for the school's own books."
+    }
+  },
+  {
+    "id": "finance-accounts-payment-plan",
+    "area": "finance",
+    "flow": "Student accounts",
+    "title": "Set up a payment plan",
+    "path": "screens/finance/accounts/payment-plan.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "accountant",
+      "admin",
+      "principal",
+      "vp"
+    ],
+    "states": [
+      "default",
+      "approval",
+      "agreed",
+      "error",
+      "offline",
+      "loading"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "rules": [
+      "N-8",
+      "P-1",
+      "W-3",
+      "W-4",
+      "M-11",
+      "D-19"
+    ],
+    "notes": "One idea: Split what a family owes into parts they can actually keep. Crafted moment: The plan starts from how this family has really paid: the last five months with amount and day (and Kartik empty, the Dashain month). Each choice of parts shows its amount, and one line says whether it fits their rhythm and whether it is all paid before Term 3 is billed on 1 Baishakh. Parts fall monthly on the 5th; the timeline beside the form shows them with the Term 3 billing date. An accountant or vice principal sends the plan to the principal to approve; the family agrees in the app or at the office.",
+    "readiness": "live",
+    "edfi": {
+      "reads": [
+        "ext:Invoice",
+        "ext:Payment (the family's last five months)",
+        "Session (Term 3 billing date)",
+        "Student",
+        "Contact"
+      ],
+      "writes": [
+        "ext:PaymentPlan (proposedDate; approvedDate by principal; agreedDate by the family)",
+        "ext:PaymentPlanPart"
+      ],
+      "descriptors": [],
+      "note": "EdForge Fees extension (edforge-fees). Ed-Fi has no family-billing model, so every fee record is an extension that references core Ed-Fi identities: Student (studentUniqueId), StudentSchoolAssociation (student + school + entryDate), Contact and StudentContactAssociation (the payer), Session (term), Section and GradeLevelDescriptor (class), Staff (who took or approved it), School and SchoolYearType (2083/84). States come from dates, never a status flag (ED-4): issuedDate, voidedDate, proposedDate, approvedDate, declinedDate. Money the school receives also posts to Ed-Fi Finance (ChartOfAccount, LocalAccount, LocalActual) for the school's own books."
+    }
+  },
+  {
+    "id": "finance-accounts-credit-note",
+    "area": "finance",
+    "flow": "Student accounts",
+    "title": "Issue a credit note",
+    "path": "screens/finance/accounts/credit-note.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "accountant",
+      "admin",
+      "principal"
+    ],
+    "states": [
+      "default",
+      "confirm",
+      "error",
+      "offline"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "rules": [
+      "C-7",
+      "N-7",
+      "P-1",
+      "W-3",
+      "Paper preview",
+      "D-19"
+    ],
+    "notes": "One idea: Lower what a family owes, with a reason that stays on record. Crafted moment: The sheet names the invoice and the fee it lowers, and the confirm repeats the amount in the button. A credit note takes money off what a family owes without pretending a payment happened: a sibling discount that was missed, a scholarship granted mid-term, a fee charged in error. It asks which invoice, how much and why, shows the balance before and after, and the credit note as the family will receive it. It is a sheet over the account on a phone and a dialog beside the account on wider screens. Only roles that may reverse money can issue one. Two people (Shoaib, 17 Dec): an accountant proposes the credit note and Gita Adhikari, the principal, approves it; nothing changes on the account until she does, and the account shows the proposal as waiting. The principal and admin issue it directly. The vice principal has no way in.",
+    "readiness": "live",
+    "edfi": {
+      "reads": [
+        "ext:Invoice",
+        "ext:InvoiceLine",
+        "Student",
+        "Contact",
+        "Staff"
+      ],
+      "writes": [
+        "ext:CreditNoteRequest (accountant proposes)",
+        "ext:CreditNote (principal or admin)"
+      ],
+      "descriptors": [
+        "ext:CreditNoteReasonDescriptor"
+      ],
+      "note": "EdForge Fees extension (edforge-fees). Ed-Fi has no family-billing model, so every fee record is an extension that references core Ed-Fi identities: Student (studentUniqueId), StudentSchoolAssociation (student + school + entryDate), Contact and StudentContactAssociation (the payer), Session (term), Section and GradeLevelDescriptor (class), Staff (who took or approved it), School and SchoolYearType (2083/84). States come from dates, never a status flag (ED-4): issuedDate, voidedDate, proposedDate, approvedDate, declinedDate. Money the school receives also posts to Ed-Fi Finance (ChartOfAccount, LocalAccount, LocalActual) for the school's own books."
+    }
+  },
+  {
+    "id": "finance-setup-fees",
+    "area": "finance",
+    "flow": "Fee setup",
+    "title": "Fee setup",
+    "path": "screens/finance/setup/fees.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "accountant",
+      "admin",
+      "principal"
+    ],
+    "states": [
+      "default",
+      "discounts",
+      "methods",
+      "empty",
+      "loading",
+      "error",
+      "offline"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "rules": [
+      "P-1",
+      "W-3",
+      "SC-14",
+      "SC-16",
+      "N-9",
+      "D-19",
+      "C-2"
+    ],
+    "notes": "One idea: Set what each class pays once, so every term fills itself. Crafted moment: Classes are a list of what differs, not a grid; payment methods sit beside fees as \"Ways to pay\". Where the school says what it charges and how families may pay, read as the accountant thinks of it: a class, then its fees, each with how often and how much. Transport is priced by route; one-off and yearly fees say so. Changing an amount says plainly that only the next bills change. Discounts that apply on their own (siblings) are separate from ones someone grants (scholarships). Payment methods show which are connected and what still needs a merchant ID. With two or more schools, fees set by the organization read 'Set by your organization'. A vice principal has no way in.",
+    "readiness": "live",
+    "edfi": {
+      "reads": [
+        "Session",
+        "SchoolYearType",
+        "GradeLevelDescriptor",
+        "Section"
+      ],
+      "writes": [
+        "ext:FeeStructure",
+        "ext:FeeItem",
+        "ext:Discount rules",
+        "ChartOfAccount / LocalAccount mapping (Ed-Fi Finance)"
+      ],
+      "descriptors": [
+        "ext:FeeCategoryDescriptor",
+        "ext:DiscountDescriptor",
+        "GradeLevelDescriptor"
+      ],
+      "note": "EdForge Fees extension (edforge-fees). Ed-Fi has no family-billing model, so every fee record is an extension that references core Ed-Fi identities: Student (studentUniqueId), StudentSchoolAssociation (student + school + entryDate), Contact and StudentContactAssociation (the payer), Session (term), Section and GradeLevelDescriptor (class), Staff (who took or approved it), School and SchoolYearType (2083/84). States come from dates, never a status flag (ED-4): issuedDate, voidedDate, proposedDate, approvedDate, declinedDate. Money the school receives also posts to Ed-Fi Finance (ChartOfAccount, LocalAccount, LocalActual) for the school's own books."
+    }
+  },
+  {
+    "id": "finance-reports-collections",
+    "area": "finance",
+    "flow": "Reports",
+    "title": "Collections report",
+    "path": "screens/finance/reports/collections.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin",
+      "principal",
+      "accountant",
+      "vp"
+    ],
+    "states": [
+      "default",
+      "loading",
+      "empty",
+      "error",
+      "offline",
+      "big"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "rules": [
+      "D-08",
+      "P-4",
+      "W-3",
+      "SC-11",
+      "SC-13",
+      "M-14"
+    ],
+    "notes": "One idea: Is this term's money coming in, and which classes are behind? Crafted moment: The lead is a sentence a principal could read aloud (\"68% of what was billed has come in. Kartik dipped with Dashain and Tihar\"), with labelled bars that know the school year (Dashain, Tihar and exam months are marked), and the classes furthest behind carry a \"Remind 11 families\" link instead of another bar. The report a principal takes to the management committee: billed against collected, month by month, as two plain marks with the amount under each month; how it came in, as a list of methods with amounts; and the classes furthest behind, with a reminder link for the worst three. Neutral ink only.",
+    "readiness": "needs-backend",
+    "edfi": {
+      "reads": [
+        "ext:Invoice",
+        "ext:Payment",
+        "Section",
+        "StudentSectionAssociation",
+        "Session",
+        "CalendarDate (Dashain, Tihar, exams)",
+        "LocalActual"
+      ],
+      "writes": [],
+      "descriptors": [
+        "GradeLevelDescriptor",
+        "ext:PaymentMethodDescriptor",
+        "CalendarEventDescriptor"
+      ],
+      "note": "EdForge Fees extension (edforge-fees). Ed-Fi has no family-billing model, so every fee record is an extension that references core Ed-Fi identities: Student (studentUniqueId), StudentSchoolAssociation (student + school + entryDate), Contact and StudentContactAssociation (the payer), Session (term), Section and GradeLevelDescriptor (class), Staff (who took or approved it), School and SchoolYearType (2083/84). States come from dates, never a status flag (ED-4): issuedDate, voidedDate, proposedDate, approvedDate, declinedDate. Money the school receives also posts to Ed-Fi Finance (ChartOfAccount, LocalAccount, LocalActual) for the school's own books."
+    },
+    "issue": "https://github.com/shoaibrain/edforge/issues/1502"
+  },
+  {
+    "id": "finance-parent-fees",
+    "area": "finance",
+    "flow": "Parents",
+    "title": "Fees (a parent)",
+    "path": "screens/finance/parent/fees.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "parent"
+    ],
+    "states": [
+      "default",
+      "paid",
+      "empty",
+      "loading",
+      "error",
+      "offline"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "rules": [
+      "N-2",
+      "TD-1",
+      "P-1",
+      "W-3",
+      "W-4",
+      "W-5",
+      "Pay flow"
+    ],
+    "notes": "One idea: What do I owe for my children, and can I pay it now? Crafted moment: One line for the whole family across siblings (\"Pay NPR 8,640 for Aarav and Aditi\"), with each child's bills below. What a guardian sees: one sentence and one button for what is due, then a card per child with exactly what each bill is for and when it is due in both calendars, and every receipt to keep. Nothing about other families, no school jargon, no account numbers. Paying hands over to eSewa, Khalti, Fonepay or a bank and comes back with the receipt. Depends on the parent payment API (backend #1228).",
+    "readiness": "needs-backend",
+    "edfi": {
+      "reads": [
+        "Contact",
+        "StudentContactAssociation (children this guardian pays for)",
+        "Student",
+        "StudentSchoolAssociation",
+        "ext:Invoice",
+        "ext:InvoiceLine",
+        "ext:Receipt"
+      ],
+      "writes": [],
+      "descriptors": [
+        "GradeLevelDescriptor"
+      ],
+      "note": "EdForge Fees extension (edforge-fees). Ed-Fi has no family-billing model, so every fee record is an extension that references core Ed-Fi identities: Student (studentUniqueId), StudentSchoolAssociation (student + school + entryDate), Contact and StudentContactAssociation (the payer), Session (term), Section and GradeLevelDescriptor (class), Staff (who took or approved it), School and SchoolYearType (2083/84). States come from dates, never a status flag (ED-4): issuedDate, voidedDate, proposedDate, approvedDate, declinedDate. Money the school receives also posts to Ed-Fi Finance (ChartOfAccount, LocalAccount, LocalActual) for the school's own books."
+    },
+    "issue": "https://github.com/shoaibrain/edforge-saas-frontend/issues/1228"
+  },
+  {
+    "id": "finance-parent-pay",
+    "area": "finance",
+    "flow": "Parents",
+    "title": "Pay fees (a parent)",
+    "path": "screens/finance/parent/pay.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "parent"
+    ],
+    "states": [
+      "default",
+      "paying",
+      "checking",
+      "paid",
+      "error",
+      "offline"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "rules": [
+      "Pay flow",
+      "N-8",
+      "P-1",
+      "W-3",
+      "W-4",
+      "M-11",
+      "C-2"
+    ],
+    "notes": "One idea: Pay the school from my phone and get a receipt I can show. Crafted moment: When eSewa has taken the money but the school hasn't confirmed it, the screen says so and asks the parent not to pay again. The Pay flow pattern: the amount owed first, the bills it covers (each child's, all ticked), the way to pay as one segmented choice, and one filled button with the exact amount. Paying opens the provider and comes back; nothing is taken until the provider confirms, and the screen says so if it doesn't. Then the receipt, ready to share. Depends on backend #1937 (online fee payment) and frontend #1228.",
+    "readiness": "needs-backend",
+    "edfi": {
+      "reads": [
+        "Contact",
+        "StudentContactAssociation",
+        "ext:Invoice",
+        "ext:InvoiceLine",
+        "ext:Discount"
+      ],
+      "writes": [
+        "ext:OnlinePayment (gateway intent, eSewa, Khalti, Fonepay, bank)",
+        "ext:Payment and ext:Receipt (when the gateway confirms)"
+      ],
+      "descriptors": [
+        "ext:PaymentMethodDescriptor"
+      ],
+      "note": "EdForge Fees extension (edforge-fees). Ed-Fi has no family-billing model, so every fee record is an extension that references core Ed-Fi identities: Student (studentUniqueId), StudentSchoolAssociation (student + school + entryDate), Contact and StudentContactAssociation (the payer), Session (term), Section and GradeLevelDescriptor (class), Staff (who took or approved it), School and SchoolYearType (2083/84). States come from dates, never a status flag (ED-4): issuedDate, voidedDate, proposedDate, approvedDate, declinedDate. Money the school receives also posts to Ed-Fi Finance (ChartOfAccount, LocalAccount, LocalActual) for the school's own books."
+    },
+    "issue": "https://github.com/shoaibrain/edforge/issues/1937"
+  }
+]

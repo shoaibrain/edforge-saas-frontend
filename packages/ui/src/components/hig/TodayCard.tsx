@@ -130,7 +130,7 @@ function TodayMomentCard({
       <div className="flex min-w-0 items-center gap-4 phone-landscape:flex-1">
         {visual && <div className="flex-none phone-landscape:hidden">{visual}</div>}
         <div className="min-w-0 flex-1">
-          <Heading className={cn('m-0 text-2xl font-bold leading-tight tracking-tight phone-landscape:text-lg', INK[area])}>{title}</Heading>
+          <Heading className={cn('ef-display m-0 text-2xl leading-tight phone-landscape:text-lg', INK[area])}>{title}</Heading>
           {subtitle && <p className="m-0 mt-0.5 text-base text-[rgb(var(--text-secondary))]">{subtitle}</p>}
         </div>
       </div>
@@ -190,9 +190,6 @@ function TodayCardButton({ action }: { action: TodayCardAction }) {
 // The phone Today row (#756 §6.1, §3.3)
 // ---------------------------------------------------------------------------
 
-const CARD_WIDTH = 280
-const CARD_GAP = 12
-
 function TodayDeckCard({ variant, icon: Icon, eyebrow, title, subtitle, headingLevel = 2, action, className }: TodayCardProps & { variant: 'brand' | CrayonHue }) {
   const Heading: ElementType = headingLevel === 1 ? 'h1' : 'h2'
   // The label names the card in the headings list; without one the figure does.
@@ -221,9 +218,9 @@ function TodayDeckCard({ variant, icon: Icon, eyebrow, title, subtitle, headingL
           </span>
         )}
         {/* text-inherit: the base h2 rule would paint the label text-primary on the card's gradient or fill. */}
-        {eyebrow && <Heading className="m-0 min-w-0 truncate text-phone-subhead font-semibold text-inherit">{eyebrow}</Heading>}
+        {eyebrow && <Heading className="m-0 min-w-0 truncate font-sans text-phone-subhead font-semibold text-inherit">{eyebrow}</Heading>}
       </div>
-      <Figure className="m-0 mt-auto truncate text-phone-figure font-bold leading-9.5 tracking-[-0.02em] tabular-nums text-inherit">{title}</Figure>
+      <Figure className="ef-display m-0 mt-auto truncate text-phone-figure leading-9.5 tabular-nums text-inherit">{title}</Figure>
       <p className="m-0 mt-0.5 line-clamp-2 min-h-9.5 text-sm leading-4.75 text-inherit">{subtitle}</p>
       {action && <TodayDeckButton action={action} variant={variant} />}
     </section>
@@ -304,12 +301,25 @@ export function TodayCardRow({ children, label, className }: TodayCardRowProps) 
   const [active, setActive] = useState(0)
   const count = Children.toArray(children).length
 
+  // The dot follows the card most in view. An observer, not a scroll listener: the shell keeps one (FS-5).
   useEffect(() => {
     const el = scroller.current
-    if (!el) return
-    const onScroll = () => setActive(Math.min(count - 1, Math.max(0, Math.round(el.scrollLeft / (CARD_WIDTH + CARD_GAP)))))
-    el.addEventListener('scroll', onScroll, { passive: true })
-    return () => el.removeEventListener('scroll', onScroll)
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const cards = Array.from(el.children).slice(0, count)
+    const seen = new Map<Element, number>()
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) seen.set(e.target, e.intersectionRatio)
+        let best = 0
+        cards.forEach((card, i) => {
+          if ((seen.get(card) ?? 0) > (seen.get(cards[best]) ?? 0) + 0.01) best = i
+        })
+        setActive(best)
+      },
+      { root: el, threshold: [0, 0.25, 0.5, 0.75, 1] },
+    )
+    for (const card of cards) observer.observe(card)
+    return () => observer.disconnect()
   }, [count])
 
   return (

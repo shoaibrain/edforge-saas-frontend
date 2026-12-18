@@ -113,10 +113,10 @@ export function StudentDashboard({ schoolId }: StudentDashboardProps) {
                         <Icon className="w-4 h-4 text-[rgb(var(--text-secondary))]" />
                       </div>
                       <div>
-                        <p className="text-xs font-medium text-[rgb(var(--text-tertiary))]">
+                        <p className="text-xs font-medium text-[rgb(var(--text-secondary))]">
                           {link.label}
                         </p>
-                        <p className="text-xs mt-0.5 text-[rgb(var(--text-tertiary))]">
+                        <p className="text-xs mt-0.5 text-[rgb(var(--text-secondary))]">
                           {link.description}
                         </p>
                       </div>

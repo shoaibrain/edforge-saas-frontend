@@ -44,7 +44,7 @@ function shouldIgnoreLiteral(literal) {
   const value = literal.trim();
   if (!value) return true;
   if (ignoreLiteralSet.has(value)) return true;
-  if (!/[A-Za-z\u0900-\u097F]/.test(value)) return true;
+  if (!/[A-Za-z]|[\u0900-\u097F]/.test(value)) return true;
   if (/^[{}()[\].,;:!?'"`|&+\-*/\\\s]+$/.test(value)) return true;
   if (/^\d+([.,:]\d+)*%?$/.test(value)) return true;
   return ignoreLiteralPatterns.some((pattern) => pattern.test(value));
