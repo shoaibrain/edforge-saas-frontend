@@ -32,6 +32,14 @@ describe('runBills', () => {
     expect(issue).toHaveBeenCalledWith(['a', 'b'])
   })
 
+  it('an issue call that rejects ends the run with the reason, never a count', async () => {
+    const issue = vi.fn().mockRejectedValue(new Error('offline'))
+    const out = await runBills(['Year 2083'], true, { make: async () => made(['a']), issue, describe: (e) => (e as Error).message })
+    expect(out.issueError).toBe('offline')
+    expect(out.issued).toBe(0)
+    expect(out.issueFailed).toEqual([])
+  })
+
   it('drafts are not issued', async () => {
     const issue = vi.fn()
     await runBills(['Year 2083'], false, { make: async () => made(['a']), issue, describe: String })

@@ -145,6 +145,14 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
         {k('drafts', { count: draftCount })}
       </Link>
     ) : null
+  // Many students are drafted first and then issued; one student's invoice is issued as it is made.
+  const runTitle = !p.running
+    ? null
+    : p.running.phase === 'issuing'
+      ? k('issuing.title', { count: p.running.total ?? 0 })
+      : p.running.issue && !many
+        ? k('issuing.title', { count: p.labels.length })
+        : k('issuing.drafting', { count: many ? runCount : p.labels.length })
   const go = (issue: boolean) => {
     if (p.blocked || p.running) return
     if (issue && many) return setConfirm(true)
@@ -337,14 +345,14 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
         draftLabel={many ? k('dock.drafts') : k('dock.draft')}
         issueLabel={many ? (studentsBilled > 0 ? k('dock.issueMany', { count: runCount }) : k('dock.issue')) : p.labels.length > 1 ? k('dock.issueN', { count: p.labels.length }) : k('dock.issue')}
         blocked={p.blocked}
-        busy={!!p.running}
+        busy={runTitle && p.running ? (many ? `${runTitle} · ${k('issuing.progress', { done: Math.min(p.running.done, p.running.total ?? runCount), count: p.running.total ?? runCount })}` : `${runTitle}…`) : null}
         onDraft={() => go(false)}
         onIssue={() => go(true)}
       />
       </>
       )}
 
-      {p.running && many && <BillIssuing issue={p.running.issue} done={p.done} count={runCount} />}
+      {p.running && many && runTitle && <BillIssuing title={runTitle} done={p.running.done} count={p.running.total ?? runCount} />}
 
       {p.conflict && (
         <AgreementActiveDialog

@@ -319,7 +319,7 @@ describe('Bill students: a run the server moves to the background', () => {
     await dockReady()
     fireEvent.click(screen.getByRole('button', { name: 'Issue 4 invoices' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Issue them' }))
-    await waitFor(() => expect(h.issue).toHaveBeenCalledWith({ invoiceIds: ['a', 'b', 'c', 'd'] }))
+    await waitFor(() => expect(h.issue).toHaveBeenCalledWith(expect.objectContaining({ invoiceIds: ['a', 'b', 'c', 'd'] })))
     expect(h.job).toHaveBeenCalledWith('job-1')
   })
 
@@ -345,10 +345,76 @@ describe('Bill students: whole grades', () => {
     expect(within(aside).getByText('4 new invoices')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Issue 4 invoices' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Issue them' }))
-    await waitFor(() => expect(h.issue).toHaveBeenCalledWith({ invoiceIds: ['a', 'b', 'c', 'd'] }))
+    await waitFor(() => expect(h.issue).toHaveBeenCalledWith(expect.objectContaining({ invoiceIds: ['a', 'b', 'c', 'd'] })))
     expect(h.bulk).toHaveBeenCalledTimes(1)
     expect(h.bulk.mock.calls[0]![0].data).toMatchObject({ selectionMode: 'students', studentIds: ['9-a', '9-b', '10-a', '10-b'], billingPeriod: 'Second Term 2083', feeStructureIds: ['tech'] })
     expect(await screen.findByText('4 invoices issued')).toBeTruthy()
+  })
+})
+
+describe('Bill students: what the run says while it runs and when it ends', () => {
+  const issueGrades = async () => {
+    render(<BillStudentsPage schoolId="s-1" />)
+    fireEvent.click(screen.getByRole('button', { name: '+ All grades · 31' }))
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
+    await dockReady()
+    fireEvent.click(screen.getByRole('button', { name: 'Issue 4 invoices' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Issue them' }))
+  }
+  const ending = async () => {
+    await waitFor(() => expect(document.querySelector('section[aria-live]')).not.toBeNull())
+    return document.querySelector('section[aria-live]') as HTMLElement
+  }
+
+  it('heads with the issued count, never the drafts made, when issuing fails for all', async () => {
+    h.issue.mockResolvedValue({ issued: 0, failedIds: ['a', 'b', 'c', 'd'] })
+    await issueGrades()
+    const done = await ending()
+    expect(within(done).getByRole('heading')).toHaveTextContent('No invoices were issued')
+    expect(within(done).queryByText('4 invoices issued')).toBeNull()
+    expect(within(done).getByRole('alert')).toHaveTextContent('4 drafts were not issued')
+  })
+
+  it('heads with the issued part when issuing fails for some', async () => {
+    h.issue.mockResolvedValue({ issued: 2, failedIds: ['c', 'd'] })
+    await issueGrades()
+    const done = await ending()
+    expect(within(done).getByRole('heading')).toHaveTextContent('2 invoices issued')
+    expect(within(done).getByRole('alert')).toHaveTextContent('2 drafts were not issued')
+  })
+
+  it('says plainly that none were issued when every student is already billed, with no success check', async () => {
+    h.bulk.mockResolvedValue({ mode: 'sync', generated: 0, skipped: 4, invoiceIds: [] })
+    await issueGrades()
+    const done = await ending()
+    expect(within(done).getByRole('heading')).toHaveTextContent('No invoices were issued')
+    expect(within(done).getByText('0 made · 4 already billed')).toBeTruthy()
+    expect(h.issue).not.toHaveBeenCalled()
+    expect(done.querySelector('.lucide-check')).toBeNull()
+  })
+
+  it('shows the issuing step in the sheet and the dock, counting what the server issued', async () => {
+    let finish!: (v: { issued: number; failedIds: string[] }) => void
+    h.issue.mockImplementation(({ onProgress }: { onProgress?: (done: number, total: number) => void }) => {
+      onProgress?.(2, 4)
+      return new Promise((resolve) => (finish = resolve))
+    })
+    await issueGrades()
+    const sheet = await screen.findByRole('dialog', { name: 'Issuing 4 invoices' })
+    expect(within(sheet).getAllByText('2 of 4 done').length).toBeGreaterThan(0)
+    expect(screen.getByRole('status')).toHaveTextContent('Issuing 4 invoices · 2 of 4 done')
+    expect(screen.getByRole('button', { name: 'Issue 4 invoices' })).toBeDisabled()
+    finish({ issued: 4, failedIds: [] })
+    expect(within(await ending()).getByRole('heading')).toHaveTextContent('4 invoices issued')
+  })
+
+  it('ends the run and says so when the issue call rejects, never hanging on the sheet', async () => {
+    h.issue.mockRejectedValue(new Error('read-back failed'))
+    await issueGrades()
+    const done = await ending()
+    expect(within(done).getByRole('heading')).toHaveTextContent('Issuing did not finish')
+    expect(within(done).getByRole('alert')).toHaveTextContent('open Invoices to see which were issued')
+    expect(screen.queryByRole('dialog', { name: /Issuing/ })).toBeNull()
   })
 })
 

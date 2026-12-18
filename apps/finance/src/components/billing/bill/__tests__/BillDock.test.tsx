@@ -21,7 +21,7 @@ const props: BillDockProps = {
   draftLabel: 'Keep as draft',
   issueLabel: 'Issue invoice',
   blocked: HINT,
-  busy: false,
+  busy: null,
   onDraft: vi.fn(),
   onIssue: vi.fn(),
 }
@@ -46,6 +46,15 @@ describe('BillDock', () => {
     expect(note).toHaveTextContent(HINT)
     expect(note.className).not.toContain('truncate')
     expect(screen.queryByRole('radiogroup')).toBeNull()
+  })
+
+  it.each([true, false])('says what the run is doing and holds the actions while it runs (phone %s)', (phone) => {
+    h.phone = phone
+    render(<BillDock {...props} busy="Issuing 4 invoices · 2 of 4 done" />)
+    expect(screen.getByRole('status')).toHaveTextContent('Issuing 4 invoices · 2 of 4 done')
+    expect(screen.getByRole('status')).not.toHaveTextContent(HINT)
+    expect(screen.getByRole('button', { name: 'Keep as draft' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Issue invoice' })).toBeDisabled()
   })
 })
 

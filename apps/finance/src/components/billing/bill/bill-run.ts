@@ -19,6 +19,8 @@ export interface RunOutcome {
   issueFailed: string[]
   /** The label that failed, and why; the labels before it were made. */
   error?: { label: string; message: string }
+  /** Issuing stopped without an answer: how many were issued is not known. */
+  issueError?: string
 }
 
 /** A label that stopped part-way: what its earlier groups made is kept and reported. */
@@ -53,9 +55,13 @@ export async function runBills(labels: readonly string[], issue: boolean, deps: 
   }
   const ids = out.labels.flatMap((l) => l.invoiceIds)
   if (issue && ids.length > 0) {
-    const result = await deps.issue(ids)
-    out.issued = result.issued
-    out.issueFailed = result.failedIds
+    try {
+      const result = await deps.issue(ids)
+      out.issued = result.issued
+      out.issueFailed = result.failedIds
+    } catch (err) {
+      out.issueError = deps.describe(err)
+    }
   }
   return out
 }

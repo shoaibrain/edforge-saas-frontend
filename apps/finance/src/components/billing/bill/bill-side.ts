@@ -17,6 +17,12 @@ export interface SideRow {
   blocked?: string
 }
 
+export interface MakeOptions {
+  issue: boolean
+  override?: { reason: string }
+  onMade?: (settled: number) => void
+}
+
 /** One side of the page: the fee rows, the price, and how a label is made. */
 export interface BillSide {
   rows: SideRow[]
@@ -25,6 +31,10 @@ export interface BillSide {
   total: number
   lines: PaperLine[]
   blocked: string | null
-  /** `onMade` hears how many invoices each finished group made, for the progress sheet. */
-  make: (label: string, issue: boolean, override?: { reason: string }, onMade?: (created: number) => void) => Promise<{ created: number; skipped: number; failed: number; invoiceIds: string[] }>
+  /**
+   * One student's side issues as it makes and may override an agreement; the
+   * many-student side only drafts. `onMade` hears how many students each
+   * finished group settled, for the progress sheet.
+   */
+  make: (label: string, how: MakeOptions) => Promise<{ created: number; skipped: number; failed: number; invoiceIds: string[] }>
 }

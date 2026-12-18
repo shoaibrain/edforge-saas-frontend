@@ -15,10 +15,10 @@ import { buildBatchDto, serverGradeCheck, type GradeCheck } from '../generate-in
 import type { CustomLine, InvoiceSettings } from '../generate-invoice/types'
 import { useDebouncedValue } from '../generate-invoice/use-debounced'
 import { PartialRunError, waitForJob } from './bill-run'
+import type { BillChoices, BillSide, MakeOptions, SideRow } from './bill-side'
 
 /** The server answers a run of up to 25 students at once; more go to a background job. */
 const SYNC_GROUP = 25
-import type { BillChoices, BillSide, SideRow } from './bill-side'
 
 export function useBillMany(args: {
   schoolId: string
@@ -132,7 +132,7 @@ export function useBillMany(args: {
    * the current backend, so the page never asks for one. A failed group
    * keeps what the groups before it made.
    */
-  const make = async (label: string, _issue?: boolean, _override?: { reason: string }, onMade?: (created: number) => void) => {
+  const make = async (label: string, { onMade }: MakeOptions) => {
     if (who.studentIds.length === 0) throw new Error(t('bill.done.noStudents'))
     const made = { created: 0, skipped: 0, failed: 0, invoiceIds: [] as string[] }
     for (const group of chunkIds(who.studentIds, SYNC_GROUP)) {

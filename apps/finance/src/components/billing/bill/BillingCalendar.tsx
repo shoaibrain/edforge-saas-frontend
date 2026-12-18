@@ -83,15 +83,24 @@ export function BillingCalendar({ year, terms, months, pick, onPick }: BillingCa
               key={m.key}
               type="button"
               aria-pressed={on}
-              aria-label={`${m.name}, ${stateWord(m.state)}`}
               disabled={m.state === 'billed'}
               onClick={() => toggleMonth(m.key)}
               className={cn(SLOT, 'flex min-w-0 flex-col items-center gap-0.5 px-1 py-2 text-center', m.state === 'billed' ? BILLED : on ? ON : OFF)}
             >
-              <span className="text-sm font-semibold text-[rgb(var(--text-primary))]">{m.short}</span>
+              <span className="text-sm font-semibold text-[rgb(var(--text-primary))]">
+                <span aria-hidden="true">{m.short}</span>
+                <span className="sr-only">{m.name}</span>
+              </span>
               <span className={cn('flex items-center gap-0.5 text-sm', m.state === 'now' ? 'font-bold uppercase text-[rgb(var(--state-warning-fg))]' : 'text-[rgb(var(--text-secondary))]')}>
                 {m.state === 'billed' && <Check className="h-3 w-3" aria-hidden="true" />}
-                {m.state === 'billed' || m.state === 'now' ? stateWord(m.state) : ' '}
+                {m.state === 'billed' || m.state === 'now' ? (
+                  stateWord(m.state)
+                ) : (
+                  <>
+                    <span className="sr-only">{stateWord(m.state)}</span>
+                    <span aria-hidden="true">{'\u00a0'}</span>
+                  </>
+                )}
               </span>
             </button>
           )

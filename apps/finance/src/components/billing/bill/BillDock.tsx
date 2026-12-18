@@ -58,14 +58,15 @@ export interface BillDockProps {
   issueLabel: string
   /** Why the actions can't run yet; shown, never a dead button. */
   blocked: string | null
-  busy: boolean
+  /** What the run is doing while it runs ("Issuing 4 invoices"); the actions wait meanwhile. */
+  busy: string | null
   onDraft: () => void
   onIssue: () => void
 }
 
 export function BillDock(p: BillDockProps) {
   const phone = useIsPhone()
-  const note = p.blocked ?? p.sub
+  const note = p.busy ?? p.blocked ?? p.sub
   return (
     <div
       data-testid="bill-dock"
@@ -74,16 +75,16 @@ export function BillDock(p: BillDockProps) {
         phone ? 'bottom-[calc(0.5rem+var(--content-safe-bottom))] flex-col items-stretch p-3' : 'bottom-4 flex-wrap py-3 pl-5 pr-3',
       )}
     >
-      <p data-testid="bill-dock-note" className={cn('min-w-0 flex-1 text-sm tabular-nums', p.blocked ? 'text-[rgb(var(--state-warning-fg))]' : 'text-[rgb(var(--text-secondary))]')}>
+      <p data-testid="bill-dock-note" role="status" className={cn('min-w-0 flex-1 text-sm tabular-nums', p.blocked && !p.busy ? 'text-[rgb(var(--state-warning-fg))]' : 'text-[rgb(var(--text-secondary))]')}>
         <b className="font-semibold text-[rgb(var(--text-primary))]">{p.total}</b>
         {' · '}
         {note}
       </p>
       <div className="flex gap-2">
-        <Button variant="secondary" onClick={p.onDraft} disabled={p.busy} aria-describedby={p.blocked ? 'bill-blocked' : undefined} className={phone ? 'flex-1' : undefined}>
+        <Button variant="secondary" onClick={p.onDraft} disabled={!!p.busy} aria-describedby={p.blocked ? 'bill-blocked' : undefined} className={phone ? 'flex-1' : undefined}>
           {p.draftLabel}
         </Button>
-        <Button onClick={p.onIssue} disabled={p.busy} aria-describedby={p.blocked ? 'bill-blocked' : undefined} className={phone ? 'flex-1' : undefined}>
+        <Button onClick={p.onIssue} disabled={!!p.busy} aria-describedby={p.blocked ? 'bill-blocked' : undefined} className={phone ? 'flex-1' : undefined}>
           {p.issueLabel}
         </Button>
       </div>

@@ -108,41 +108,53 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
   const drafts = one && labels[0] ? invoices.filter((i) => i.status === 'draft' && i.studentId === one.studentId && labels.includes(i.billingPeriod ?? '')) : NO_INVOICES
 
   const issue = useIssueInvoicesInChunks(schoolId)
-  const [running, setRunning] = useState<{ issue: boolean } | null>(null)
-  /** Students done so far in a many-student run, for the progress sheet. */
-  const [done, setDone] = useState(0)
+  /**
+   * The run under way: drafting counts the students settled so far; issuing
+   * counts the invoices the server has answered for, out of `total`.
+   */
+  const [running, setRunning] = useState<{ issue: boolean; phase: 'drafting' | 'issuing'; done: number; total?: number } | null>(null)
   const [outcome, setOutcome] = useState<{ result: RunOutcome; issue: boolean } | null>(null)
   // A student's agreement already covers the term (409 AGREEMENT_ACTIVE): the
   // person may override with a reason, which retries the labels not made yet.
   const [conflict, setConflict] = useState<{ error: AgreementActiveError; issue: boolean; labels: string[]; made: RunOutcome['labels'] } | null>(null)
+  const describe = (err: unknown) => {
+    if (extractApiErrorCode(err) === 'AGREEMENT_ALREADY_PRICED') return t('agreement.alreadyPricedError')
+    const known = financeErrorMessage(err, t)
+    if (known) return known
+    const status = (err as { response?: { status?: number } })?.response?.status
+    if (status === 403) return t('bill.done.refused')
+    if (status === undefined && !(err instanceof Error && !(err as { isAxiosError?: boolean }).isAxiosError)) return t('bill.done.network')
+    return (err as Error)?.message || t('bill.done.failed')
+  }
   const run = async (asIssue: boolean, override?: { reason: string }, only?: string[], before: RunOutcome['labels'] = []) => {
-    setRunning({ issue: asIssue })
-    setDone(0)
+    setRunning({ issue: asIssue, phase: 'drafting', done: 0 })
     let agreement: AgreementActiveError | null = null
     const todo = only ?? labels
-    const result = await runBills(todo, asIssue && !one, {
-      make: async (label) => {
-        try {
-          return await side.make(label, asIssue, override, (n) => setDone((d) => d + n))
-        } catch (err) {
-          agreement = one && !override ? parseAgreementActive(err) : null
-          throw err
-        }
-      },
-      issue: async (ids) => issue.mutateAsync({ invoiceIds: ids }),
-      describe: (err) => {
-        if (extractApiErrorCode(err) === 'AGREEMENT_ALREADY_PRICED') return t('agreement.alreadyPricedError')
-        const known = financeErrorMessage(err, t)
-        if (known) return known
-        const status = (err as { response?: { status?: number } })?.response?.status
-        if (status === 403) return t('bill.done.refused')
-        if (status === undefined && !(err instanceof Error && !(err as { isAxiosError?: boolean }).isAxiosError)) return t('bill.done.network')
-        return (err as Error)?.message || t('bill.done.failed')
-      },
-    })
+    let result: RunOutcome
+    try {
+      result = await runBills(todo, asIssue && !one, {
+        make: async (label) => {
+          try {
+            return await side.make(label, { issue: asIssue, override, onMade: (n) => setRunning((r) => (r ? { ...r, done: r.done + n } : r)) })
+          } catch (err) {
+            agreement = one && !override ? parseAgreementActive(err) : null
+            throw err
+          }
+        },
+        issue: async (ids) => {
+          setRunning({ issue: true, phase: 'issuing', done: 0, total: ids.length })
+          return issue.mutateAsync({ invoiceIds: ids, onProgress: (done) => setRunning((r) => (r ? { ...r, done } : r)) })
+        },
+        describe,
+      })
+    } catch (err) {
+      // runBills keeps each label's failure; anything else still ends the run with what is known.
+      result = { labels: [], issued: 0, issueFailed: [], error: { label: todo[0] ?? '', message: describe(err) } }
+    } finally {
+      setRunning(null)
+    }
     result.labels = [...before, ...result.labels]
     if (one && asIssue) result.issued = result.labels.reduce((n, l) => n + l.created, 0)
-    setRunning(null)
     if (agreement && result.error) {
       setConflict({ error: agreement, issue: asIssue, labels: todo.slice(todo.indexOf(result.error.label)), made: result.labels })
       return
@@ -233,7 +245,6 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
     blocked,
     run,
     running,
-    done,
     conflict,
     closeConflict: () => setConflict(null),
     overrideAgreement,

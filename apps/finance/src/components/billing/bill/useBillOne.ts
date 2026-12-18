@@ -17,7 +17,7 @@ import type { CustomLine, InvoiceSettings } from '../generate-invoice/types'
 import { useDebouncedValue } from '../generate-invoice/use-debounced'
 import type { Invoice } from '@edforge/types'
 import type { PaperLine } from './BillPreview'
-import type { BillChoices, BillSide, SideRow } from './bill-side'
+import type { BillChoices, BillSide, MakeOptions, SideRow } from './bill-side'
 
 export function useBillOne(args: {
   schoolId: string
@@ -115,7 +115,7 @@ export function useBillOne(args: {
     return keys.current.get(signature)!
   }
 
-  const make = async (label: string, issue: boolean, override?: { reason: string }) => {
+  const make = async (label: string, { issue, override }: MakeOptions) => {
     const body = dtoFor(label, issue)!
     const signature = JSON.stringify({ body, override })
     try {
