@@ -61,6 +61,7 @@ export interface InvoicesSearch {
   /** Existing links from agreement pages. */
   agreementChainId?: string
   agreementTitle?: string
+  view?: 'cards'
 }
 
 export function validateInvoicesSearch(raw: Raw): InvoicesSearch {
@@ -77,6 +78,7 @@ export function validateInvoicesSearch(raw: Raw): InvoicesSearch {
     filters: filterParam(raw.filters),
     agreementChainId: str(raw.agreementChainId),
     agreementTitle: str(raw.agreementTitle),
+    view: oneOf(raw.view, ['cards'] as const),
   }
 }
 

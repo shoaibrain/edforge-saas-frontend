@@ -25,7 +25,7 @@ import {
   InlineAlert,
   MobilePageFrame,
   OfflineBanner,
-  PageHeader,
+  PageHero,
   SERVER_SEARCH_DEBOUNCE_MS,
   TableBeside,
   listQueryKey,
@@ -249,21 +249,11 @@ export default function InvoicesPage() {
         : k('foot.all', { count: rows.length, n: num(rows.length) })
 
   const bill = () => void navigate({ to: '/invoices/generate', search: { mode: 'batch' } })
-  const header = (
-    <>
-      {!phone && (
-        <Button variant="ghost" onClick={doExport} disabled={exportCsv.isPending || unbilled}>
-          <Download className="h-4 w-4" aria-hidden="true" />
-          {k('export')}
-        </Button>
-      )}
-      {billAction && (
-        <Button onClick={bill}>
-          <ReceiptText className="h-4 w-4" aria-hidden="true" />
-          {k('bill')}
-        </Button>
-      )}
-    </>
+  const exportButton = (
+    <Button variant="ghost" onClick={doExport} disabled={exportCsv.isPending || unbilled}>
+      <Download className="h-4 w-4" aria-hidden="true" />
+      {k('export')}
+    </Button>
   )
 
   let body: ReactNode
@@ -340,6 +330,8 @@ export default function InvoicesPage() {
             beside={quickOpen}
             more={phone ? [{ label: k('export'), icon: <Download className="h-4 w-4" aria-hidden="true" />, onSelect: doExport }] : undefined}
             countLine={false}
+            view={search.view === 'cards' ? 'cards' : 'list'}
+            onView={(v) => go({ view: v === 'cards' ? 'cards' : undefined })}
             state={state}
             onRetry={() => void list.refetch()}
             bulkNote={(picked) => (
@@ -388,7 +380,15 @@ export default function InvoicesPage() {
 
   return (
     <div className="flex flex-col gap-4 p-6">
-      <PageHeader title={t('invoices.title')} description={sub} actions={header} />
+      <PageHero
+        variant="page"
+        className="pb-0 md:pb-0"
+        title={t('invoices.title')}
+        description={sub}
+        primary={billAction ? { label: k('bill'), icon: <ReceiptText className="h-4 w-4" aria-hidden="true" />, onClick: bill } : undefined}
+        secondary={exportButton}
+        secondaryMenu={exportButton}
+      />
       <OfflineBanner message={k('offline')} className="rounded-xl" />
       {body}
       {overlays}
