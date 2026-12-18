@@ -30,6 +30,14 @@ export interface MapEntry {
   state?: string
   size?: string
   open?: { role: 'button' | 'link' | 'tab'; name: string }
+  /** After `open`: more clicks, or typing into a field found by its label, in order. */
+  steps?: Step[]
+  /**
+   * Elements the frame draws that the backend cannot supply yet. Each selector must match exactly one
+   * element on its side; both captures paint it out in the same grey, the rest is still scored, and the
+   * gate prints every mask for the verifier. `reason` names the backend ask (#2200 Qnn or its row).
+   */
+  gaps?: Gap[]
   /** Text the settled React page shows (a regex source); the capture waits for it. */
   expect?: string
   note?: string
@@ -48,6 +56,17 @@ export interface MapEntry {
   /** coverage.mjs: "built", or the manifest states this entry's screen has built. */
   coverage?: 'built' | string[]
 }
+
+export type Step = { click: { role: 'button' | 'link' | 'tab' | 'option' | 'menuitem'; name: string } } | { fill: { label: string; text: string } }
+
+export interface Gap {
+  design: string
+  react: string
+  reason: string
+}
+
+export const GAP_REASON = /#\d+/
+export const MASK_COLOR = '#808080'
 
 interface ParityMap {
   devices: Record<Device, [number, number]>
@@ -242,16 +261,29 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   // then check again: a later stage (a lazy chunk, a dependent query) may have started loading.
   await page.waitForTimeout(600)
   await settle(page, s.expect)
-  if (!s.open) return undefined
-  try {
-    await page.getByRole(s.open.role, { name: new RegExp(s.open.name) }).first().click({ timeout: 5_000 })
-    await page.waitForTimeout(400)
-  } catch {
-    return `could not open: ${s.open.role} /${s.open.name}/`
+  const steps: Step[] = [...(s.open ? [{ click: s.open }] : []), ...(s.steps ?? [])]
+  for (const step of steps) {
+    try {
+      if ('click' in step) await page.getByRole(step.click.role, { name: new RegExp(step.click.name) }).first().click({ timeout: 5_000 })
+      else await page.getByLabel(new RegExp(step.fill.label)).first().fill(step.fill.text, { timeout: 5_000 })
+      await page.waitForTimeout(400)
+    } catch {
+      return 'click' in step ? `could not open: ${step.click.role} /${step.click.name}/` : `could not type into /${step.fill.label}/`
+    }
+    await settle(page)
+    await page.waitForTimeout(300)
   }
-  await settle(page)
-  await page.waitForTimeout(300)
   return undefined
+}
+
+/** The gap masks for one side: each selector's locator and how many elements it matched (it must be 1). */
+export async function gapMasks(page: Page, gaps: Gap[] | undefined, side: 'design' | 'react') {
+  const out: { locator: ReturnType<Page['locator']>; selector: string; count: number; reason: string }[] = []
+  for (const g of gaps ?? []) {
+    const locator = page.locator(g[side])
+    out.push({ locator, selector: g[side], count: await locator.count(), reason: g.reason })
+  }
+  return out
 }
 
 /**

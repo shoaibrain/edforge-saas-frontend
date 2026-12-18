@@ -159,6 +159,7 @@ if (!STATIC) {
   )
 
   const lines = []
+  const maskLines = []
   const captures = []
   for (const id of ids) {
     const screen = manifests[id]
@@ -180,6 +181,12 @@ if (!STATIC) {
       else if (e.route.startsWith('/dev/')) lines.push(`${e.key}: route ${e.route} is a dev fixture, not the screen`)
       if (e.score === false && e.state !== 'loading') lines.push(`${e.key}: "score": false is only for a loading state; this capture draws ${e.state ?? 'default'} and must be scored`)
       if (e.school !== 'review') lines.push(`${e.key}: set "school": "review" so the capture runs on the review school`)
+      for (const g of e.gaps ?? []) {
+        const what = `${e.key}: gap mask ${JSON.stringify(g.react ?? g.design ?? '')}`
+        if (!g.design || !g.react) lines.push(`${what} needs a "design" and a "react" selector`)
+        else if (/,/.test(g.design + g.react)) lines.push(`${what} lists several selectors; one mask covers one element group`)
+        if (!/#\d+/.test(g.reason ?? '')) lines.push(`${what} has no reason naming the backend ask (#2200 Qnn or its row)`)
+      }
       const devices = e.devices ?? []
       for (const d of ['phone', 'ipad', 'desktop']) if (!devices.includes(d) && (screen.devices ?? []).includes(d)) lines.push(`${e.key}: device ${d} is in the manifest but not mapped`)
     }
@@ -201,6 +208,10 @@ if (!STATIC) {
       for (const d of e.devices ?? []) {
         for (const t of ['light', 'dark']) {
           const r = last.get(`${k}|${d}|${t}`)
+          for (const m of r?.masks ?? []) {
+            maskLines.push(`${k} ${d} ${t} ${m.side} \`${m.selector}\` (${m.count} matched): ${m.reason}`)
+            if (m.count !== 1) lines.push(`${k} ${d} ${t}: gap mask \`${m.selector}\` matched ${m.count} elements on the ${m.side} side; it must match exactly one`)
+          }
           if (!r) lines.push(`${k} ${d} ${t}: no capture (see the run above)`)
           else if (r.error) lines.push(`${k} ${d} ${t}: ${String(r.error).replace(ANSI, '').slice(0, 160)}`)
           else if (r.scored === false) {
@@ -212,6 +223,7 @@ if (!STATIC) {
   }
   if (lines.length) failures.push(`parity: ${lines.length}`)
   section(`3. Parity against the approved HTML (pass mark ${calibration.faithful})`, lines)
+  if (maskLines.length) section('3b. Gap masks (painted out on both sides; the verifier checks each reason)', maskLines)
 
   const sweepLines = []
   if (captures.length) {
