@@ -47,7 +47,9 @@ export function AccountMenu({ label, children, anchor = 'top start', className, 
       <PopoverButton aria-label={label} aria-haspopup="dialog" className={className} data-account-trigger="">
         {children}
       </PopoverButton>
+      {/* `focus`: opening from the keyboard moves focus to the menu's first row, and Tab stays inside it. */}
       <PopoverPanel
+        focus
         anchor={anchor}
         role="dialog"
         aria-label={label}
