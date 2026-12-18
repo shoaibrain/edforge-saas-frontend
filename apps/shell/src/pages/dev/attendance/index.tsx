@@ -3,10 +3,12 @@
  * class (Grade 7 B, Scoggins Middle School) as an everyday roll, and the
  * girls' hostel as a safety roll. `?kind=everyday|safety`, `&photos=none`
  * shows the generated pictures instead of the photo stand-ins, `&size=40`
- * makes a 40-student class for the performance check.
+ * makes a 40-student class for the performance check. Like the task screen
+ * it stands for, it hides the phone dock; Save shows the saved roll.
  */
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useState } from 'react'
 import { RollCall, type AttendanceMarkChange, type AttendanceRollEntry } from '@edforge/ui'
+import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { standInPhoto } from './stand-in-photo'
 
 const F = ['Aarav', 'Aayusha', 'Bibek', 'Binita', 'Dipesh', 'Kritika', 'Manish', 'Nisha', 'Prabin', 'Pragya', 'Rojina', 'Sandesh', 'Sushmita', 'Ujjwal', 'Yubraj', 'Anjali', 'Saugat', 'Rekha', 'Kiran', 'Sabina', 'Aatif', 'Pemba', 'Laxmi', 'Sujan']
@@ -91,7 +93,13 @@ export default function AttendanceDevPage() {
   const [roll, setRoll] = useState(sample.roll)
   const [saved, setSaved] = useState(false)
 
-  const mark = (change: AttendanceMarkChange) =>
+  useLayoutEffect(() => {
+    const chrome = publishPhoneChrome({ title: safety ? 'Tonight’s attendance' : 'Grade 7 B attendance', hideTabBar: true })
+    return () => chrome.release()
+  }, [safety])
+
+  const mark = (change: AttendanceMarkChange) => {
+    setSaved(false)
     setRoll((prev) =>
       prev.map((e) =>
         e.personId === change.personId
@@ -99,10 +107,13 @@ export default function AttendanceDevPage() {
           : e,
       ),
     )
+  }
 
   const room = 'room' in sample ? sample.room : undefined
+  const groupOf = useMemo(() => (room ? (e: AttendanceRollEntry) => room.get(e.personId) : undefined), [room])
+  const onLeave = useMemo(() => ('onLeave' in sample ? [{ name: sample.onLeave, until: 'Friday' }] : undefined), [sample])
   return (
-    <main className="mx-auto w-full max-w-190 px-4 pt-6 lg:max-w-275">
+    <div className="mx-auto w-full max-w-190 px-4 pt-6 md:px-8 md:[--attendance-bleed:2rem] lg:max-w-none">
       <h1 className="ef-display text-phone-title1 font-[650] leading-8.5 text-[rgb(var(--text-primary))]">
         {safety ? 'Tonight’s attendance' : 'Grade 7 B attendance'}
       </h1>
@@ -116,15 +127,19 @@ export default function AttendanceDevPage() {
         label={safety ? 'Girls’ hostel' : 'Grade 7 B'}
         saveLabel="Save attendance"
         onSave={() => setSaved(true)}
-        pending={pending || saved}
+        pending={pending}
+        saved={saved}
+        savedNote="Saved at 10:41 AM. Guardians of absent students get a message at 11:00 AM. You can change attendance until the day closes."
+        onAddReason={() => undefined}
+        onCancel={() => window.history.back()}
         viewerId="dev"
         timeZone="Asia/Kathmandu"
         hint={safety ? 'counted · 3 out on a pass' : undefined}
-        onLeave={safety ? undefined : [{ name: 'onLeave' in sample ? sample.onLeave : '', until: 'Friday' }]}
-        groupOf={room ? (e) => room.get(e.personId) : undefined}
+        onLeave={onLeave}
+        groupOf={groupOf}
         compact={safety}
         viewSwitch={!safety}
       />
-    </main>
+    </div>
   )
 }
