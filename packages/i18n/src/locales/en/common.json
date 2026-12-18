@@ -247,5 +247,19 @@
     },
     "sendAgain": "Send again",
     "discard": "Discard"
+  },
+  "schoolPaper": {
+    "studentCard": "Student identity card",
+    "staffCard": "Staff identity card",
+    "back": "{{card}}, back",
+    "returnTo": "If found, please return to",
+    "principal": "Principal",
+    "logo": "{{school}} logo",
+    "photo": "Photo",
+    "photoOf": "Photo of {{name}}",
+    "noPhoto": "No photo yet",
+    "name": "Name",
+    "addLogo": "Add your logo in Settings",
+    "whatThisCreates": "What this creates"
   }
 }

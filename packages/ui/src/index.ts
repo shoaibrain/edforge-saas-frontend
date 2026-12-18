@@ -541,3 +541,6 @@ export {
   type PresenceDotProps,
   type PresenceSummaryItem,
 } from './components/PresenceDot'
+
+// School paper (SP-1..SP-6): what a school hands out, in the school's brand
+export * from './components/school-paper'

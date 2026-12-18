@@ -105,6 +105,7 @@ const PaymentCallbackPage = lazyRouteComponent(() => loadNamespaces('payments').
 // so the page and its chunk never reach the bundle and no route is registered.
 const DesignSystemDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/design-system')) : null
 const FreshDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/fresh')) : null
+const SchoolPaperDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/paper')) : null
 const StatusWordDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/status-word')) : null
 
 async function loadModuleWithRetry(name: AppModuleName, maxRetries = 1): Promise<{ default: React.ComponentType }> {
@@ -503,6 +504,7 @@ const devRoutes = DesignSystemDevPage && FreshDevPage
   ? [
       createRoute({ getParentRoute: () => protectedRoute, path: '/dev/design-system', component: DesignSystemDevPage }),
       createRoute({ getParentRoute: () => protectedRoute, path: '/dev/fresh', component: FreshDevPage }),
+      ...(SchoolPaperDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/paper', component: SchoolPaperDevPage })] : []),
       ...(StatusWordDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/status-word', component: StatusWordDevPage })] : []),
     ]
   : []
