@@ -356,7 +356,7 @@ export function StudentsTab({ onActiveCount }: StudentsTabProps = {}) {
         <PulseSection
           tone="violet"
           label={t('school.students.hero.enrolled')}
-          value={enrolled.total !== null ? String(enrolled.total) : enrolled.loading ? '…' : '—'}
+          value={enrolled.total !== null ? <Figure name="students" value={enrolled.total}>{String(enrolled.total)}</Figure> : enrolled.loading ? '…' : '—'}
           unit={enrolled.total !== null ? t('school.students.hero.enrolledUnit', { count: enrolled.total }) : undefined}
           caption={enrolled.total !== null ? bandText : enrolledNote && t(`school.students.hero.${enrolledNote}`)}
         >

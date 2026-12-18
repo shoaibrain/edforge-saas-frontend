@@ -67,7 +67,8 @@ export function PhoneStudent({ student, fromFamily, more }: PhoneStudentProps) {
       : { label: k('back'), ...push({ to: '/students', search: {} }) }
   const pay = `/finance/payments/record?studentId=${encodeURIComponent(student.studentId)}`
   const line = [
-    gradeName(student.currentGradeLevel, t),
+    // A student with no grade yet (not enrolled, or a partial record) still opens.
+    student.currentGradeLevel ? gradeName(student.currentGradeLevel, t) : '',
     student.studentNumber ? t('studentsModule.phone.number', { number: student.studentNumber }) : '',
     student.emisStudentId ? k('emis', { id: student.emisStudentId }) : '',
   ]

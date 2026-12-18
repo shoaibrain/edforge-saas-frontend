@@ -18,6 +18,8 @@ import { onSchoolChange, getSchoolContext, navigateApp } from '@edforge/config/s
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import { apiGet } from '@edforge/api-client'
+import { currencyEnum } from '@aibrains/shared-types'
+import type { Currency } from '@aibrains/shared-types'
 import { useAppStore } from '../stores/app.store'
 import { FinanceSettingsStatusContext } from './settings-status'
 
@@ -49,6 +51,23 @@ export function useFinanceSettingsReady(): boolean {
   return useContext(FinanceSettingsContext).isReady
 }
 
+/**
+ * The school's currency for a write, or undefined when it is not known yet
+ * (settings still loading, or the school never set one). Undefined means the
+ * request leaves `currency` out and the server writes the school's own,
+ * refusing with TENANT_CURRENCY_UNKNOWN when it cannot read it either.
+ */
+export function useSchoolCurrency(): Currency | undefined {
+  const { settings, isReady } = useContext(FinanceSettingsContext)
+  return schoolCurrencyOf(settings, isReady)
+}
+
+export function schoolCurrencyOf(settings: ResolvedSettings, isReady: boolean): Currency | undefined {
+  if (!isReady || settings.currencyConfigured !== true) return undefined
+  const parsed = currencyEnum.safeParse(settings.currency)
+  return parsed.success ? parsed.data : undefined
+}
+
 type RegionalSettings = {
   defaultCurrency?: string
   defaultTimezone?: string
@@ -68,6 +87,7 @@ async function loadTenantSettings(): Promise<ResolvedSettings | null> {
   if (!r) return null
   return {
     currency: r.defaultCurrency || SYSTEM_DEFAULTS.currency,
+    currencyConfigured: !!r.defaultCurrency,
     timezone: r.defaultTimezone || SYSTEM_DEFAULTS.timezone,
     dateFormat: r.defaultDateFormat || SYSTEM_DEFAULTS.dateFormat,
     timeFormat: r.defaultTimeFormat || SYSTEM_DEFAULTS.timeFormat,
