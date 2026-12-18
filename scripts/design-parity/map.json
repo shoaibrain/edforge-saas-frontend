@@ -2447,9 +2447,8 @@
       ],
       "lang": "en",
       "state": "default",
-      "size": "few",
-      "scenario": "people-staff-staff-directory:default",
-      "note": "P3: the leader view (admin). Run with --personas for the other manifest personas."
+      "note": "P3: the leader view (admin). Run with --personas for the other manifest personas.",
+      "school": "review"
     },
     "people-staff-staff-directory--empty": {
       "status": "mapped",
@@ -2467,9 +2466,8 @@
       ],
       "lang": "en",
       "state": "empty",
-      "size": "one",
-      "scenario": "people-staff-staff-directory:empty",
-      "expect": "No staff added yet"
+      "expect": "No staff added yet",
+      "school": "review"
     },
     "people-staff-staff-directory--filtered": {
       "status": "mapped",
@@ -2487,9 +2485,8 @@
       ],
       "lang": "en",
       "state": "filtered",
-      "size": "few",
-      "scenario": "people-staff-staff-directory:filtered",
-      "expect": "No staff match"
+      "expect": "No staff match",
+      "school": "review"
     },
     "people-staff-staff-directory--loading": {
       "status": "mapped",
@@ -2507,10 +2504,9 @@
       ],
       "lang": "en",
       "state": "loading",
-      "size": "few",
-      "scenario": "people-staff-staff-directory:loading",
       "expect": "People|Staff|Person",
-      "score": false
+      "score": false,
+      "school": "review"
     },
     "people-staff-staff-directory--error": {
       "status": "mapped",
@@ -2528,9 +2524,8 @@
       ],
       "lang": "en",
       "state": "error",
-      "size": "few",
-      "scenario": "people-staff-staff-directory:error",
-      "expect": "load the staff list"
+      "expect": "load the staff list",
+      "school": "review"
     }
   }
 }
