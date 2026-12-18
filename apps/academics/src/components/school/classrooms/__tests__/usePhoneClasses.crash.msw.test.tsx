@@ -1,18 +1,20 @@
 /**
  * uat crash (org admin, Teacher, Principal on /academics/classrooms): the
  * page's count of the year's classrooms loaded (113 live of 116) but the
- * Classrooms tab showed "Something went wrong". The tab's own secondary read,
- * the courses list, answered a page without `items`; flattenCoursePages turned
- * it into an undefined course and `c.courseId` threw while building the rows.
- * Over MSW with the real hooks, inside the tab's error boundary: a page without
- * items is empty, null rows are dropped, and a failed courses read leaves the
- * grade levels unknown while every classroom still lists.
+ * Classrooms tab showed "Something went wrong". The courses list answered a
+ * page without `items`; flattenCoursePages turned it into an undefined course
+ * and `c.courseId` threw while building the rows. The Classes list (AC-07)
+ * reads its rows through usePhoneClasses, over the same all-pages hooks: over
+ * MSW, inside an error boundary, a page without items is empty, null rows are
+ * dropped, and a failed courses read leaves the grade levels unknown and says
+ * so (`error`) rather than throwing.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { http, HttpResponse } from 'msw'
 import type { SetupServerApi } from 'msw/node'
+import { initI18n } from '@edforge/i18n'
 
 const SERVER_MODULE = '../../../../../../../test-utils/mocks/server'
 const { server } = (await import(/* @vite-ignore */ SERVER_MODULE)) as { server: SetupServerApi }
@@ -23,11 +25,11 @@ vi.mock('@edforge/config/school-context-channel', () => ({
   getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }),
   onSchoolChange: () => () => undefined,
 }))
+vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'sch-1' }))
 
-import { useClassroomsData } from '../useClassroomsData'
+import { usePhoneClasses } from '../usePhoneClasses'
 import { TabErrorBoundary } from '../../../common/TabErrorBoundary'
 
-const SCHOOL = 'sch-1'
 const COUNT = 116
 const SECTIONS = Array.from({ length: COUNT }, (_, i) => ({
   sectionId: `sec-${i}`,
@@ -42,6 +44,9 @@ const SECTIONS = Array.from({ length: COUNT }, (_, i) => ({
 }))
 const COURSES = Array.from({ length: 13 }, (_, i) => ({ courseId: `course-${i}`, courseName: `Course ${i}`, gradeLevels: [String(i + 1)] }))
 
+beforeAll(async () => {
+  await initI18n().changeLanguage('en')
+})
 beforeEach(() => {
   server.use(
     http.get('*/schools/:schoolId/academic-years', () =>
@@ -55,17 +60,7 @@ beforeEach(() => {
         ? HttpResponse.json({ items: SECTIONS.slice(100), hasMore: false })
         : HttpResponse.json({ items: SECTIONS.slice(0, 100), hasMore: true, lastEvaluatedKey: 'p2' }),
     ),
-    http.get('*/academics/sections/summary', ({ request }) =>
-      HttpResponse.json({
-        schoolId: SCHOOL,
-        date: new URL(request.url).searchParams.get('date'),
-        termId: 't2',
-        isSchoolDay: true,
-        items: SECTIONS.filter((s) => s.isActive).map((s) => ({ sectionId: s.sectionId, studentCount: 5, attendance: { recordedCount: 0, byStatus: {}, state: 'not_started' }, gradebook: null })),
-      }),
-    ),
-    http.get('*/academics/grading-policies', () => HttpResponse.json({ items: [], hasMore: false })),
-    http.get('*/schools/:schoolId/staff', () => HttpResponse.json({ items: [], hasMore: false })),
+    http.get('*/academics/attendance/overview', () => HttpResponse.json({ message: 'down' }, { status: 500 })),
     http.get('*/schools/:schoolId/calendar-dates/*', () => HttpResponse.json({ items: [] })),
   )
 })
@@ -75,28 +70,28 @@ afterEach(() => {
 })
 
 function Probe() {
-  const data = useClassroomsData(SCHOOL, undefined, undefined, undefined, { summary: true })
-  if (data.isLoading) return <p>loading</p>
-  const graded = data.rows.filter((r) => r.grades.length > 0).length
-  return <p>{`classrooms ${data.rows.length} · open ${data.rows.filter((r) => r.isActive).length} · with grades ${graded}`}</p>
+  const data = usePhoneClasses()
+  if (data.loading || !data.hasYear) return <p>loading</p>
+  const graded = data.rows.filter((r) => (r.grades ?? []).length > 0).length
+  return <p>{`open ${data.rows.length} · with grades ${graded} · ${data.error ? 'error' : 'read'}`}</p>
 }
 
 function show() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
-      <TabErrorBoundary tabName="Classrooms">
+      <TabErrorBoundary tabName="Classes">
         <Probe />
       </TabErrorBoundary>
     </QueryClientProvider>,
   )
 }
 
-describe('Classrooms tab at 116 classrooms survives what crashed it on uat', () => {
+describe('Classes at 116 classrooms survives what crashed it on uat', () => {
   it('the courses read answers without items: every classroom lists, grade levels unknown, no error state', async () => {
     server.use(http.get('*/academics/courses', () => HttpResponse.json({})))
     show()
-    expect(await screen.findByText(`classrooms ${COUNT} · open 113 · with grades 0`)).toBeInTheDocument()
+    expect(await screen.findByText('open 113 · with grades 0 · read')).toBeInTheDocument()
     expect(screen.queryByText('Something went wrong')).not.toBeInTheDocument()
   })
 
@@ -109,7 +104,7 @@ describe('Classrooms tab at 116 classrooms survives what crashed it on uat', () 
       }),
     )
     show()
-    expect(await screen.findByText(`classrooms ${COUNT} · open 113 · with grades ${COUNT}`)).toBeInTheDocument()
+    expect(await screen.findByText('open 113 · with grades 113 · read')).toBeInTheDocument()
   })
 
   it('null classroom rows and a sections page without items are dropped', async () => {
@@ -122,12 +117,13 @@ describe('Classrooms tab at 116 classrooms survives what crashed it on uat', () 
       ),
     )
     show()
-    expect(await screen.findByText(`classrooms ${COUNT} · open 113 · with grades ${COUNT}`)).toBeInTheDocument()
+    expect(await screen.findByText('open 113 · with grades 113 · read')).toBeInTheDocument()
   })
 
-  it('a failed courses read: every classroom still lists, grade levels unknown', async () => {
+  it('a failed courses read: every classroom is still read, grade levels unknown, and the failure is said', async () => {
     server.use(http.get('*/academics/courses', () => HttpResponse.json({ message: 'boom' }, { status: 500 })))
     show()
-    expect(await screen.findByText(`classrooms ${COUNT} · open 113 · with grades 0`)).toBeInTheDocument()
+    expect(await screen.findByText('open 113 · with grades 0 · error')).toBeInTheDocument()
+    expect(screen.queryByText('Something went wrong')).not.toBeInTheDocument()
   })
 })
