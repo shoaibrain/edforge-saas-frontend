@@ -105,6 +105,8 @@ const ParentFormPage = lazyRouteComponent(() => import('./pages/parent-portal/fo
 const ParentSchedulePage = lazyRouteComponent(() => import('./pages/parent-portal/ParentSchedulePage'))
 // Payment pages speak the payments namespace, fetched with the page (#711 PR-6).
 const FeePaymentPage = lazyRouteComponent(() => loadNamespaces('payments').then(() => import('./pages/parent-portal/FeePaymentPage')))
+const ParentLeavePage = lazyRouteComponent(() => import('./pages/parent-portal/leave/ParentLeavePage'))
+const StudentLeaveQueuePage = lazyRouteComponent(() => import('./pages/student-leave/StudentLeaveQueuePage'))
 const PaymentCallbackPage = lazyRouteComponent(() => loadNamespaces('payments').then(() => import('./pages/payments/callback')))
 // Development builds only (S2-09): in production `import.meta.env.DEV` is false at build time,
 // so the page and its chunk never reach the bundle and no route is registered.
@@ -717,6 +719,14 @@ function FormsRemote({ children }: { children: ReactNode }) {
   return (
     <RequirePermission action="view" resource="staff" fallback={<AccessFallback area="academics" />}>
       <Suspense fallback={<LoadingScreen />}>{children}</Suspense>
+// Student leave queue (acadStudentLeave): a shell page so it can reuse the
+// family leave calendar; declared before the /academics/$ splat it outranks.
+function StudentLeaveQueueRoute() {
+  return (
+    <RequirePermission action="view" resource="staff" fallback={<AccessFallback area="academics" />}>
+      <Suspense fallback={<LoadingScreen />}>
+        <StudentLeaveQueuePage />
+      </Suspense>
     </RequirePermission>
   )
 }
@@ -763,6 +773,11 @@ const academicsFormResponsesRoute = createRoute({
       <ResponsesPage />
     </FormsRemote>
   ),
+const academicsLeaveRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/leave',
+  errorComponent: RouteErrorBoundary,
+  component: StudentLeaveQueueRoute,
 })
 
 // The school calendar (#717 CA-01): a shell page every module links to.
@@ -903,6 +918,10 @@ const parentPortalFormRoute = createRoute({
   getParentRoute: () => parentPortalRoute,
   path: '/forms/$formId',
   component: ParentFormPage,
+const parentPortalLeaveRoute = createRoute({
+  getParentRoute: () => parentPortalRoute,
+  path: '/leave',
+  component: ParentLeavePage,
   errorComponent: RouteErrorBoundary,
 })
 
@@ -1006,6 +1025,7 @@ const routeTree = rootRoute.addChildren([
     academicsFormNewRoute,
     academicsFormRoute,
     academicsFormResponsesRoute,
+    academicsLeaveRoute,
     academicsRoute,
     calendarRoute,
     financeRoute,
@@ -1026,6 +1046,7 @@ const routeTree = rootRoute.addChildren([
       parentPortalFeesRoute,
       parentPortalFormsRoute,
       parentPortalFormRoute,
+      parentPortalLeaveRoute,
     ]),
   ]),
 ])

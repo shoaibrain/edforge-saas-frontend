@@ -27,6 +27,7 @@ import { useAppStore } from '../../stores/app.store'
 import { useAuthStore } from '../../stores/auth.store'
 import { useSettings, useShell } from '../../lib/shell-context'
 import { useParentPortal } from './ParentPortalLayout'
+import { LeaveTodayRow } from './leave/LeaveTodayRow'
 import { usePortalStudentGrades } from '../../hooks/usePortalStudentGrades'
 import { usePortalAttendanceSummary } from '../../hooks/usePortalStudentAttendance'
 import { useStudentSections } from '../../hooks/useStudentSections'
@@ -206,6 +207,8 @@ export default function ParentOverviewPage() {
           staggerIndex={0}
         />
       </WidgetErrorBoundaryV2>
+
+      <LeaveTodayRow childFirstName={childName} />
 
       {/* Stat strip — 4 tiles with icons, values, and contextual subtitles */}
       <WidgetErrorBoundaryV2>

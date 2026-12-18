@@ -30,6 +30,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /academics/grade-levels  → /academics/curriculum?tab=grade-levels
 /academics/gradebooks  → /academics/classrooms?tab=gradebook
 /academics/grades  → /academics/classrooms?tab=gradebook
+/academics/leave
 /academics/reports/government  → /academics/students/reports
 /academics/rostering  → /academics/classrooms
 /academics/schedules  → /academics/classrooms
@@ -99,6 +100,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /parent-portal/forms
 /parent-portal/forms/$formId
 /parent-portal/grades
+/parent-portal/leave
 /parent-portal/schedule
 /payments/callback
 /people
