@@ -294,7 +294,7 @@ export async function gapMasks(page: Page, gaps: Gap[] | undefined, side: 'desig
     if (g.mode === 'remove' && side === 'design') {
       if (count === 1) await locator.evaluate((el) => el.remove())
       out.push({ selector, count, reason: g.reason, mode: 'remove' })
-    } else out.push({ locator, selector, count, reason: g.reason, mode: g.mode })
+    } else out.push({ locator, selector, count, reason: g.reason })
   }
   if (side === 'design' && out.some((m) => m.mode === 'remove')) await page.waitForTimeout(100)
   return out
