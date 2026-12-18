@@ -39,15 +39,9 @@ importers:
       '@dicebear/lorelei':
         specifier: 9.4.2
         version: 9.4.2(@dicebear/core@9.4.2)
-      framer-motion:
-        specifier: ^11.15.0
-        version: 11.18.2(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
       i18next:
         specifier: ^25.8.13
         version: 25.10.10(typescript@5.9.3)
-      i18next-browser-languagedetector:
-        specifier: ^8.2.1
-        version: 8.2.1
       react-i18next:
         specifier: ^16.5.4
         version: 16.6.6(i18next@25.10.10(typescript@5.9.3))(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(typescript@5.9.3)
@@ -55,6 +49,9 @@ importers:
         specifier: ~3.24.4
         version: 3.24.4
     devDependencies:
+      '@aibrains/shared-types':
+        specifier: ~0.126.0
+        version: 0.126.0(zod@3.24.4)
       '@mswjs/http-middleware':
         specifier: 0.10.3
         version: 0.10.3(msw@2.13.4(@types/node@22.19.17)(typescript@5.9.3))
@@ -116,8 +113,8 @@ importers:
   apps/academics:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.122.0
-        version: 0.122.0(zod@3.24.4)
+        specifier: ~0.126.0
+        version: 0.126.0(zod@3.24.4)
       '@edforge/abac':
         specifier: workspace:*
         version: link:../../packages/abac
@@ -213,8 +210,8 @@ importers:
   apps/finance:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.122.0
-        version: 0.122.0(zod@3.24.4)
+        specifier: ~0.126.0
+        version: 0.126.0(zod@3.24.4)
       '@edforge/abac':
         specifier: workspace:*
         version: link:../../packages/abac
@@ -304,8 +301,8 @@ importers:
   apps/people:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.122.0
-        version: 0.122.0(zod@3.24.4)
+        specifier: ~0.126.0
+        version: 0.126.0(zod@3.24.4)
       '@edforge/abac':
         specifier: workspace:*
         version: link:../../packages/abac
@@ -392,8 +389,8 @@ importers:
   apps/shell:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.122.0
-        version: 0.122.0(zod@3.24.4)
+        specifier: ~0.126.0
+        version: 0.126.0(zod@3.24.4)
       '@edforge/abac':
         specifier: workspace:*
         version: link:../../packages/abac
@@ -463,6 +460,9 @@ importers:
       '@vercel/speed-insights':
         specifier: ^1.3.1
         version: 1.3.1(react@19.2.5)
+      aws-amplify:
+        specifier: ^6.12.0
+        version: 6.16.4
       axios:
         specifier: ^1.7.0
         version: 1.15.2
@@ -512,6 +512,12 @@ importers:
       '@types/react-dom':
         specifier: ^19.0.0
         version: 19.2.3(@types/react@19.2.14)
+      autoprefixer:
+        specifier: ^10.4.0
+        version: 10.5.0(postcss@8.5.10)
+      postcss:
+        specifier: ^8.4.0
+        version: 8.5.10
       typescript:
         specifier: ^5.6.0
         version: 5.9.3
@@ -538,11 +544,14 @@ importers:
   packages/api-client:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.122.0
-        version: 0.122.0(zod@3.24.4)
+        specifier: ~0.126.0
+        version: 0.126.0(zod@3.24.4)
       '@edforge/auth':
         specifier: workspace:*
         version: link:../auth
+      '@edforge/config':
+        specifier: workspace:*
+        version: link:../config
       '@tanstack/react-query':
         specifier: 5.99.2
         version: 5.99.2(react@19.2.5)
@@ -637,8 +646,8 @@ importers:
   packages/date-utils:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.122.0
-        version: 0.122.0(zod@3.24.4)
+        specifier: ~0.126.0
+        version: 0.126.0(zod@3.24.4)
       '@edforge/config':
         specifier: workspace:*
         version: link:../config
@@ -686,8 +695,8 @@ importers:
   packages/finance-services:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.122.0
-        version: 0.122.0(zod@3.24.4)
+        specifier: ~0.126.0
+        version: 0.126.0(zod@3.24.4)
       '@edforge/api-client':
         specifier: workspace:*
         version: link:../api-client
@@ -717,8 +726,8 @@ importers:
   packages/forms:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.122.0
-        version: 0.122.0(zod@3.24.4)
+        specifier: ~0.126.0
+        version: 0.126.0(zod@3.24.4)
       '@edforge/config':
         specifier: workspace:*
         version: link:../config
@@ -819,8 +828,8 @@ importers:
   packages/types:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.122.0
-        version: 0.122.0(zod@3.24.4)
+        specifier: ~0.126.0
+        version: 0.126.0(zod@3.24.4)
       '@edforge/config':
         specifier: workspace:*
         version: link:../config
@@ -841,8 +850,8 @@ importers:
   packages/ui:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.122.0
-        version: 0.122.0(zod@3.24.4)
+        specifier: ~0.126.0
+        version: 0.126.0(zod@3.24.4)
       '@edforge/config':
         specifier: workspace:*
         version: link:../config
@@ -877,6 +886,9 @@ importers:
       '@types/react-dom':
         specifier: ^19.0.0
         version: 19.2.3(@types/react@19.2.14)
+      dom-accessibility-api:
+        specifier: ^0.6.3
+        version: 0.6.3
       react:
         specifier: ^19.0.0
         version: 19.2.5
@@ -929,8 +941,8 @@ packages:
   '@adobe/css-tools@4.4.4':
     resolution: {integrity: sha512-Elp+iwUx5rN5+Y8xLt5/GRoG20WGoDCQ/1Fb+1LiGtvwbDavuSk0jhD/eZdckHAuzcDzccnkv+rEjyWfRx18gg==}
 
-  '@aibrains/shared-types@0.122.0':
-    resolution: {integrity: sha512-Bgt3FEKg9M53dxAeMY9+VtauUEruKlnhFO1NmRsd211oLCujKPbhHCDSOsmr6aS3fOzLtdtXUkMUBcKPZpVRFA==}
+  '@aibrains/shared-types@0.126.0':
+    resolution: {integrity: sha512-P4IqeP8GfSvlDo8o5foRUuAVd1co1xYiBxcb6VMBHOU5+tZ8JnY9tGYzp6pFKI9BO4eIMfnVMoldC9dAlYSFQw==}
     peerDependencies:
       zod: ~3.24.4
 
@@ -4910,7 +4922,7 @@ snapshots:
 
   '@adobe/css-tools@4.4.4': {}
 
-  '@aibrains/shared-types@0.122.0(zod@3.24.4)':
+  '@aibrains/shared-types@0.126.0(zod@3.24.4)':
     dependencies:
       zod: 3.24.4
 

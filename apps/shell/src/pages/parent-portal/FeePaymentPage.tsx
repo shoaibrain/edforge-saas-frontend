@@ -170,15 +170,19 @@ export default function FeePaymentPage() {
       </WidgetErrorBoundaryV2>
 
       {/* Payment history + Category breakdown split */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <WidgetErrorBoundaryV2>
-          <PaymentHistory
-            payments={paymentEntries}
-            loading={false}
-            formatCurrency={format}
-            staggerIndex={4}
-          />
-        </WidgetErrorBoundaryV2>
+      <div className={`grid grid-cols-1 gap-8 ${paymentEntries.length > 0 ? 'lg:grid-cols-2' : ''}`}>
+        {/* Hidden until it reads the ledger (TODO above): an always-empty
+            history told parents "no payments" even after they had paid. */}
+        {paymentEntries.length > 0 && (
+          <WidgetErrorBoundaryV2>
+            <PaymentHistory
+              payments={paymentEntries}
+              loading={false}
+              formatCurrency={format}
+              staggerIndex={4}
+            />
+          </WidgetErrorBoundaryV2>
+        )}
 
         <WidgetErrorBoundaryV2>
           <CategoryBreakdown

@@ -28,7 +28,6 @@ export function RemoveStudentDialog({
   const accounts = useStudentAccounts(canViewBilling && schoolId ? schoolId : '', { studentId })
   const { formatWhole } = useCurrency({
     ...SYSTEM_DEFAULTS,
-    currency: 'NPR',
     ...getSchoolContext().resolvedSettings,
   })
 

@@ -28,6 +28,7 @@ import { useActiveSchoolId } from '../stores/app.store'
 import { usePeopleRoster, useSchoolClosed } from '../hooks/usePeopleData'
 import { usePresenceSummary } from '../hooks/usePresenceSummary'
 import { invalidatePeople } from '../hooks/useStaff'
+import { useStaffRights } from '../hooks/useStaffRights'
 import { staffService } from '../services/staff.service'
 import { CHIPS, FLAGS, JOB_FAMILIES, LOGIN_FILTERS, filterRoster, hasFlag, jobKey, type PersonRow, type ProfileTab, type StaffChip, type StaffFlag, type StaffSearch } from '../lib/people'
 import { StaffBand } from '../components/staff-list/StaffBand'
@@ -43,7 +44,7 @@ import { EmploymentStatusDialog, GiveLoginDialog, resendFailed } from '../compon
 import { useIsPhone } from '@edforge/ui'
 import { PhoneStaff } from './phone/PhoneStaff'
 
-const CHIP = 'inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
+const CHIP = 'inline-flex h-9 touch:h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const CHIP_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] hover:border-[rgb(var(--border-primary)/0.75)]'
 const CHIP_ON = 'border-transparent bg-[rgb(var(--area-people-soft))] text-[rgb(var(--area-people-ink))] font-semibold'
 const KEY = 'text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
@@ -58,6 +59,7 @@ function DesktopStaff() {
   const schoolId = useActiveSchoolId()
   const isAdmin = useIsTenantAdmin()
   const isLead = useIsSchoolLead(schoolId)
+  const { canAddStaff } = useStaffRights(schoolId)
   const { format, calendar } = useSchoolDate()
   const { rows: all, counts, today, ready, error, refetch, truncated, leaveMissing } = usePeopleRoster(schoolId, { leave: true, classrooms: true, accounts: true })
   const presence = usePresenceSummary()
@@ -166,7 +168,7 @@ function DesktopStaff() {
     )
   }
 
-  const addStaff = isAdmin && (
+  const addStaff = canAddStaff && (
     <TileButton solid icon={<Plus />} onClick={() => void navigate({ to: '/staff/new' })}>{t('staffList.add')}</TileButton>
   )
   const emails = checkedRows.map((r) => shownEmail(r.staff.email)).filter(Boolean) as string[]
@@ -353,7 +355,7 @@ function DesktopStaff() {
               {emails.length > 0 && <a className={tonal('neutral')} href={mailto(emails)}>{t('staffList.bulk.message')}</a>}
               <button type="button" className={tonal('neutral')} onClick={() => toCsv(checkedRows)}>{t('staffList.bulk.export')}</button>
               {loginable.length > 0 && (
-                <button type="button" disabled={bulkBusy} className={cn('inline-flex h-9 items-center gap-1.5 rounded-lg bg-[rgb(var(--action-primary-bg))] px-3.5 text-sm font-semibold text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))] disabled:opacity-60')} onClick={() => void giveLogins()}>
+                <button type="button" disabled={bulkBusy} className={cn('inline-flex h-9 items-center gap-1.5 rounded-lg bg-[rgb(var(--tint))] px-3.5 text-sm font-semibold text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))] disabled:opacity-60')} onClick={() => void giveLogins()}>
                   <Send className="h-4 w-4" aria-hidden="true" />
                   {bulkBusy ? t('staffList.bulk.sending') : t('staffList.bulk.giveLogins', { count: loginable.length })}
                 </button>

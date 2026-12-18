@@ -12,8 +12,8 @@ import { KeyRound } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, periodClockLabel, useSchoolDate, weekdayName } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
-import { personPicture } from '@edforge/ui/avatar'
-import { Avatar, WeekTimetable, cn, weekFromMeetings } from '@edforge/ui'
+import { StaffAvatar } from '../people-ui/StaffAvatar'
+import { WeekTimetable, cn, weekFromMeetings } from '@edforge/ui'
 import { addDays, covers, isTaken, leaveSeries, leaveTypeKey, staffCode, workingDaysOff, type PersonRow } from '../../lib/people'
 import { daysAgo } from '../staff-list/quick-action'
 import { useClassPeriods, useWeekClosures } from '../../hooks/useWeekClosures'
@@ -34,7 +34,7 @@ function Line({ label, children }: { label: string; children: ReactNode }) {
 
 const Quiet = ({ children }: { children: ReactNode }) => <span className="block text-xs text-[rgb(var(--text-tertiary))]">{children}</span>
 
-export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, schoolName, audit, rows, canManage, onTab, onEdit, onLoginAction }: {
+export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, schoolName, audit, rows, canManage, confidential = true, onTab, onEdit, onLoginAction }: {
   row: PersonRow
   /** This person's leave requests. */
   leaves: readonly LeaveRequestResponseDto[]
@@ -46,6 +46,12 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
   audit: readonly PeopleAuditEventDto[]
   rows: readonly PersonRow[]
   canManage: boolean
+  /**
+   * Confidential details: leave this year, personal phone and address, date of
+   * birth, emergency contacts. Off for a colleague who is not a lead (16 Dec):
+   * About keeps the staff ID and the work email.
+   */
+  confidential?: boolean
   onTab: (tab: 'work' | 'leave' | 'records' | 'access' | 'history') => void
   onEdit?: () => void
   onLoginAction?: () => void
@@ -185,6 +191,7 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
           </PCard>
         )}
 
+        {confidential && (
         <PCard
           title={t('profile.summary.leaveYear')}
           caption={yearName ? t('profile.leaveCard.caption', { year: yearName, count: total, n: n(total) }) : t('profile.leaveCard.captionNoYear', { count: total, n: n(total) })}
@@ -201,20 +208,22 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
             <Legend items={[...byType].map(([k, v]) => ({ fill: SERIES_FILL[leaveSeries(k)], label: typeName(k), count: t('profile.summary.days', { count: v, n: n(v) }) }))} />
           )}
         </PCard>
+        )}
       </div>
 
       <aside className="flex flex-col gap-5">
         <PCard title={t('profile.summary.about')} aside={canManage && onEdit ? <HeadLink onClick={onEdit}>{t('profile.aboutCard.edit')}</HeadLink> : undefined} bodyClassName="px-4 py-3">
           <dl>
             <Line label={t('profile.aboutCard.staffId')}><span className="font-mono text-xs">{staffCode(s) ?? '—'}</span></Line>
-            <Line label={t('profile.about.phone')}>{s.phone ? <a className="hover:underline" href={`tel:${s.phone.replace(/\s+/g, '')}`}>{s.phone}</a> : <span className="text-[rgb(var(--state-warning-fg))]">{t('profile.about.none')}</span>}</Line>
+            {confidential && <Line label={t('profile.about.phone')}>{s.phone ? <a className="hover:underline" href={`tel:${s.phone.replace(/\s+/g, '')}`}>{s.phone}</a> : <span className="text-[rgb(var(--state-warning-fg))]">{t('profile.about.none')}</span>}</Line>}
             <Line label={t('profile.about.email')}>{s.email ? <a className="break-all hover:underline" href={`mailto:${s.email}`}>{s.email}</a> : '—'}</Line>
-            {address && (
+            {confidential && address && (
               <Line label={t('profile.aboutCard.address')}>
                 {[address.wardNumber && `Ward ${address.wardNumber}`, address.streetNumberName, address.municipality ?? address.city].filter(Boolean).join(', ') || '—'}
                 {(address.district || address.province) && <Quiet>{[address.district, address.province].filter(Boolean).join(', ')}</Quiet>}
               </Line>
             )}
+            {confidential && (<>
             <Line label={t('profile.about.born')}>
               {s.birthDate ? <>{format(s.birthDate, 'medium')}{canManage && <Quiet>{t('profile.aboutCard.adminOnly')}</Quiet>}</> : <span className="text-[rgb(var(--state-warning-fg))]">{t('profile.about.none')}</span>}
             </Line>
@@ -226,6 +235,7 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
                 </span>
               )) : <span className="text-[rgb(var(--text-tertiary))]">{t('profile.about.none')}</span>}
             </Line>
+            </>)}
           </dl>
         </PCard>
 
@@ -261,7 +271,7 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
             </dl>
             {onLoginAction && (row.login === 'invited' || row.login === 'none') && (
               <span className="flex flex-wrap gap-2">
-                <button type="button" onClick={onLoginAction} className="inline-flex h-9 items-center rounded-lg bg-[rgb(var(--action-primary-bg))] px-3.5 text-sm font-semibold text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))]">
+                <button type="button" onClick={onLoginAction} className="inline-flex h-9 items-center rounded-lg bg-[rgb(var(--tint))] px-3.5 text-sm font-semibold text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))]">
                   {row.login === 'invited' ? t('profile.loginCard.sendNew') : t('profile.card.give')}
                 </button>
                 {/* Edit keeps the email read-only once there is a login, so this is offered before one only. */}
@@ -281,7 +291,7 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
                   const actor = rows.find((r) => r.staff.userId === e.actor.userId)
                   return (
                     <li key={e.auditId} className="flex items-center gap-3 px-4 py-3">
-                      <Avatar decorative name={actor?.name ?? '?'} src={actor ? personPicture('staff', actor.id) : undefined} size="sm" />
+                      <StaffAvatar decorative name={actor?.name ?? '?'} staffId={actor?.id} photoUrl={actor?.staff.photoUrl} size="sm" />
                       <span className="min-w-0 flex-1 text-[rgb(var(--text-primary))]">{eventText(e, rows, t)}</span>
                       <span className="shrink-0 text-xs text-[rgb(var(--text-tertiary))]">{format(e.occurredAt, 'monthDay')}</span>
                     </li>

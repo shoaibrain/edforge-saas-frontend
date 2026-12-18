@@ -10,9 +10,9 @@ import { useState, type ReactNode } from 'react'
 import { BookOpen, Building2, Calculator, Crown, HandHeart, HeartPulse, UserRoundCog } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
-import { personPicture } from '@edforge/ui/avatar'
+import { StaffAvatar } from '../people-ui/StaffAvatar'
 import { isCode, readApiError } from '@edforge/api-client/errors'
-import { Avatar, InlineAlert, Modal, cn } from '@edforge/ui'
+import { InlineAlert, Modal, cn } from '@edforge/ui'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 import { useAddSchoolRole, useUserRoles } from '../../hooks'
 import { addableRoles, leadsAndKeepsAccounts, rolesAt, suggestedSignInRole, type SignInRole } from '../../lib/people'
@@ -31,7 +31,7 @@ const ROLE_ICON: Record<SignInRole, ReactNode> = {
 
 const BTN = 'inline-flex h-10 items-center rounded-xl px-4 text-sm font-semibold disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 
-type RoleStaff = Pick<StaffResponseDto, 'staffId' | 'userId' | 'firstName' | 'lastSurname' | 'role'>
+type RoleStaff = Pick<StaffResponseDto, 'staffId' | 'userId' | 'firstName' | 'lastSurname' | 'role'> & Partial<Pick<StaffResponseDto, 'photoUrl'>>
 
 export function SchoolRolesCard({ staff, schoolId, schoolName, canAdd }: {
   staff: RoleStaff
@@ -140,12 +140,12 @@ export function AddRoleDialog({ staff, userId, schoolId, schoolName, held, onClo
       onClose={() => !mutation.isPending && onClose()}
       title={t('profile.rolesCard.addTitle', { name })}
       description={schoolName ? t('profile.rolesCard.addSub', { school: schoolName }) : undefined}
-      icon={<Avatar decorative name={name || '?'} size="lg" src={personPicture('staff', staff.staffId)} />}
+      icon={<StaffAvatar decorative name={name || '?'} size="lg" staffId={staff.staffId} photoUrl={staff.photoUrl} />}
       footer={
         <>
           <span className="mr-auto min-w-0 flex-1 text-xs leading-4 text-[rgb(var(--text-tertiary))]">{t('profile.rolesCard.addNote')}</span>
           <button type="button" className={cn(BTN, 'border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]')} onClick={onClose} disabled={mutation.isPending}>{t('actions.cancel')}</button>
-          <button type="button" className={cn(BTN, 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))]')} onClick={submit} disabled={!role || mutation.isPending}>{t('profile.rolesCard.add')}</button>
+          <button type="button" className={cn(BTN, 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))]')} onClick={submit} disabled={!role || mutation.isPending}>{t('profile.rolesCard.add')}</button>
         </>
       }
     >
