@@ -5,7 +5,7 @@
 // People › Staff directory (P3): leaders see who is on now, Today and Last
 // seen; presets filter through the URL; the quick look carries the leave taken
 // this year; ticking rows offers Give logins, one POST per person. Colleagues
-// see the plain directory: Classes and Work email, no presets, no presence.
+// see the plain directory: Classes and Work email, no presets, presence as words only.
 
 import { test, expect } from '../../fixtures/test'
 import { collectConsoleErrors, expectNoConsoleErrors } from '../../fixtures/roles'
@@ -70,19 +70,18 @@ test.describe('People › Staff', () => {
 test.describe('People › Staff — a colleague', () => {
   test.use({ role: 'Teacher' })
 
-  test('sees Classes and Work email, no presets, and never asks for presence', async ({ page }) => {
-    const presence: string[] = []
-    page.on('request', (r) => {
-      if (r.url().includes('/users/summary')) presence.push(r.url())
-    })
+  test('sees Classes and Work email, no presets, and presence as words only', async ({ page }) => {
     await mockPeopleApi(page)
     await page.goto('/people/staff')
     await expect(page.getByRole('columnheader', { name: 'Work email' })).toBeVisible()
     await expect(page.getByRole('columnheader', { name: 'Last seen' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: /^On leave/ })).toHaveCount(0)
-    await expect(page.getByRole('region', { name: 'Who is on now' })).toHaveCount(0)
+    // C6: every persona sees who is on, but a colleague gets words, never clock times.
+    const strip = page.getByRole('region', { name: 'Who is on now' })
+    await expect(strip).toBeVisible()
+    await expect(strip).not.toContainText(/\d{1,2}:\d{2}/)
     await expect(page.getByRole('row', { name: /Anita Gurung/ }).getByText('anita.gurung@e2e.edforge.test')).toBeVisible()
-    expect(presence).toEqual([])
+    for (const row of await page.getByRole('row').all()) await expect(row).not.toContainText(/\d{1,2}:\d{2}/)
   })
 })
 
