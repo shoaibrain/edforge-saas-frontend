@@ -92,12 +92,20 @@ describe('PhoneAccount', () => {
     expect(h.navigate.mock.lastCall?.[0].state({})).toEqual({ studentName: 'Asha Thakur' })
   })
 
+  it('an account that owes offers a payment plan, which opens the plan for this student', () => {
+    show()
+    const row = screen.getByRole('link', { name: /Set up a payment plan/ })
+    fireEvent.click(row)
+    expect(h.navigate).toHaveBeenCalledWith({ to: '/accounts/$studentId/plan/new', params: { studentId: 'stu-1' } })
+  })
+
   it('a paid-up account says so and offers no payment', () => {
     h.account = { ...h.account, balance: 0 }
     h.invoices = []
     show()
     expect(screen.getAllByText('Paid up').length).toBeGreaterThan(0)
     expect(screen.queryByRole('button', { name: 'Take a payment' })).toBeNull()
+    expect(screen.queryByText('Set up a payment plan')).toBeNull()
   })
 })
 

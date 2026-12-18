@@ -25,6 +25,7 @@ import {
   PARITY_STAFF,
   PARITY_STUDENTS,
   parityPage,
+  type ParityAccount,
   paritySummary,
 } from '../../test-utils/fixtures/parity-school'
 import { LARGE_GRADES, LARGE_ROOMS, LARGE_STUDENTS, type LargeRoom } from '../../test-utils/fixtures/large-school'
@@ -580,9 +581,16 @@ export async function mockSchoolAtScale(
     }))
   }))
   await page.route(api('/finance/schools/*/student-accounts'), get((r) => {
-    const search = (new URL(r.request().url()).searchParams.get('search') ?? '').toLowerCase()
-    return paged(r, search ? PARITY_ACCOUNTS.filter((a) => a.studentName.toLowerCase().includes(search)) : PARITY_ACCOUNTS, PARITY.financePageLimit)
+    const params = new URL(r.request().url()).searchParams
+    const search = (params.get('search') ?? '').toLowerCase()
+    const studentId = params.get('studentId')
+    let rows = PARITY_ACCOUNTS as readonly ParityAccount[]
+    if (search) rows = rows.filter((a) => a.studentName.toLowerCase().includes(search))
+    if (studentId) rows = rows.filter((a) => a.studentId === studentId)
+    return paged(r, rows, PARITY.financePageLimit)
   }))
+  // No family in the parity school is on a payment plan yet.
+  await page.route(api('/finance/schools/*/instalment-plans'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
   // totalOutstanding is every account's balance — this year's invoices, previous dues and earlier years'
   // open invoices — as the live server sends it, so a surface that shows it as "owed" fails figure parity.
   await page.route(api('/finance/schools/*/student-accounts/summary'), get((r) =>

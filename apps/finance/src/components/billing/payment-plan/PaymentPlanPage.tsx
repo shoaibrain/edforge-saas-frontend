@@ -217,7 +217,7 @@ function PaymentPlan({ schoolId, studentId }: { schoolId: string; studentId: str
               inputMode="decimal"
               value={amounts[i] ?? ''}
               onChange={(e) => setAmounts((prev) => prev.map((v, j) => (j === i ? sanitizeAmountInput(e.target.value, v) : v)))}
-              className="w-28 text-right font-semibold tabular-nums"
+              className="w-28 font-semibold tabular-nums [&_input]:text-right"
             />
           </li>
         ))}

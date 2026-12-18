@@ -1562,7 +1562,8 @@
       "route": "/finance/accounts/00000003-0000-4000-8000-000000000001"
     },
     "finance-accounts-payment-plan": {
-      "status": "not built yet",
+      "status": "partial",
+      "persona": "principal",
       "design": "screens/finance/accounts/payment-plan.html",
       "devices": [
         "phone",
@@ -1578,7 +1579,9 @@
         "loading": "finance-accounts-payment-plan:loading"
       },
       "task": "F-7",
-      "route": "/finance/accounts/00000003-0000-4000-8000-000000000011/plan/new"
+      "route": "/finance/accounts/stu-200/plan/new",
+      "expect": "How this family pays",
+      "note": "Scale mock student stu-200 (Nisha Shrestha, grade 8, owes). The design's Remind-before-each-part and How-the-family-agrees rows wait for the backend: there is no API for plan reminders or the family's agreement."
     },
     "finance-accounts-credit-note": {
       "status": "not built yet",

@@ -5133,8 +5133,8 @@
       "area": "finance",
       "title": "Set up a payment plan",
       "task": "F-7",
-      "route": "/finance/accounts/00000003-0000-4000-8000-000000000011/plan/new",
-      "mapStatus": "not built yet",
+      "route": "/finance/accounts/stu-200/plan/new",
+      "mapStatus": "partial",
       "status": "not built",
       "states": [
         {

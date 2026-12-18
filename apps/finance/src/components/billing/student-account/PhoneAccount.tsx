@@ -8,6 +8,7 @@
 import { carryName } from '@edforge/config/carried-name'
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { CalendarClock } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { GroupedList, ListRow, MobileCardList, MobileCardRow, MobilePageFrame, OfflineBanner, StickySaveBar } from '@edforge/ui'
 import { useStudentAccounts, useStudentInvoiceHistory } from '@edforge/finance-services'
@@ -101,6 +102,17 @@ export function PhoneAccount({ schoolId, studentId, studentName }: { schoolId: s
           </p>
           {statusLine && <p className="m-0 text-base">{statusLine}</p>}
         </section>
+
+        {account.balance > 0 && (
+          <GroupedList>
+            <ListRow
+              icon={CalendarClock}
+              title={t('paymentPlan.menu')}
+              href={`/finance/accounts/${studentId}/plan/new`}
+              onPress={() => void navigate({ to: '/accounts/$studentId/plan/new', params: { studentId } })}
+            />
+          </GroupedList>
+        )}
 
         {(history.isLoading || items.length > 0 || history.isError) && (
           <MobileCardList
