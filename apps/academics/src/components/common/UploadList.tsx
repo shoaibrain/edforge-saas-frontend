@@ -97,7 +97,7 @@ function UploadRow({ item, t, waitingText, onRetry, onRemove }: { item: QueuedUp
   return (
     <li className={cn('flex flex-col gap-1.5 rounded-xl border px-3 py-2.5 text-sm', bad ? 'border-[rgb(var(--state-danger-border)/0.5)] bg-[rgb(var(--state-danger-bg)/0.35)]' : 'border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-primary))]')}>
       <div className="flex items-center gap-2.5">
-        <span className={cn('flex-none', bad ? 'text-[rgb(var(--state-danger-fg))]' : item.status === 'done' ? 'text-[rgb(var(--crayon-teal-ink))]' : 'text-[rgb(var(--text-tertiary))]')} aria-hidden="true">
+        <span className={cn('flex-none', bad ? 'text-[rgb(var(--state-danger-fg))]' : item.status === 'done' ? 'text-[rgb(var(--tint-ink))]' : 'text-[rgb(var(--text-tertiary))]')} aria-hidden="true">
           {item.status === 'running' ? <Loader2 className="h-4 w-4 animate-spin" /> : item.status === 'done' ? <CheckCircle2 className="h-4 w-4" /> : bad ? <AlertCircle className="h-4 w-4" /> : <FileText className="h-4 w-4" />}
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
@@ -122,7 +122,7 @@ function UploadRow({ item, t, waitingText, onRetry, onRemove }: { item: QueuedUp
           aria-valuenow={percent}
           className="block h-1.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]"
         >
-          <span className="block h-full rounded-full bg-[rgb(var(--crayon-teal))] transition-all" style={{ width: `${percent}%` }} />
+          <span className="block h-full rounded-full bg-[rgb(var(--tint))] transition-all" style={{ width: `${percent}%` }} />
         </span>
       )}
       {item.error && <p role="alert" className="text-xs text-[rgb(var(--state-danger-fg))]">{item.error}</p>}

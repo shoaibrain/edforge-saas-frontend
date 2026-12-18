@@ -11,6 +11,10 @@
  *   `background-tertiary` (C-3).
  * - iPad and desktop get the grid (or cards); a phone gets list rows with
  *   three fields, never a table (DT-5).
+ * - A phone selects in selection mode (Select, or a long press): the toolbar
+ *   stays, the top bar's action becomes Select all / Deselect all and the
+ *   dock Done plus the first bulk action (`useSelectionChrome`). The screen
+ *   titles itself "3 selected" from its `useListSelection` count.
  * - Search, preset, filters and sort live in the address (`useTableUrlState`).
  * - Keyboard (DT-4): the grid is one tab stop. ↑ ↓ Home End move between
  *   rows, → ← reach the row's own controls, Space ticks, Enter opens,
@@ -478,10 +482,15 @@ export function DataTable<Row>({
     selection?.clear();
     onSelecting?.(false);
   }, [selection, onSelecting]);
+  const shownForAll = matching ?? total ?? rows.length;
   useSelectionChrome(
     picking
       ? {
           title: labels.selected(count),
+          bar:
+            count < shownForAll
+              ? { label: labels.selectAll(shownForAll), onPress: () => selection!.selectAll() }
+              : { label: labels.deselectAll, onPress: () => selection!.clear() },
           done: { label: labels.done, onPress: leave },
           action: primaryBulk
             ? {
@@ -493,32 +502,6 @@ export function DataTable<Row>({
         }
       : null,
   );
-  const shownForAll = matching ?? total ?? rows.length;
-  const phoneHead = picking ? (
-    <div
-      role="group"
-      aria-label={labels.selected(count)}
-      className="flex min-h-11 w-full items-center gap-3"
-    >
-      <h2 className="m-0 flex-1 truncate font-display text-phone-title3 font-bold leading-7 tabular-nums text-text-primary">
-        {labels.selected(count)}
-      </h2>
-      <button
-        type="button"
-        onClick={() =>
-          count < shownForAll ? selection!.selectAll() : selection!.clear()
-        }
-        className={cn(
-          "min-h-11 whitespace-nowrap rounded-lg px-1 text-base font-medium text-tint-ink",
-          focusRing,
-        )}
-      >
-        {count < shownForAll
-          ? labels.selectAll(shownForAll)
-          : labels.deselectAll}
-      </button>
-    </div>
-  ) : null;
 
   const toolbar = (
     <>
@@ -533,9 +516,7 @@ export function DataTable<Row>({
           inFrame && "col-span-full",
         )}
       >
-        {phoneHead ? (
-          phoneHead
-        ) : selectable && count > 0 ? (
+        {selectable && count > 0 && !picking ? (
           <div
             role="group"
             aria-label={labels.selected(count)}
@@ -1539,7 +1520,7 @@ function PhoneRows<Row>({
             )}
             <ul
               aria-label={g.label || sheet.label}
-              className="overflow-hidden rounded-xl bg-background-secondary [&>li+li]:border-t [&>li+li]:border-separator"
+              className="overflow-hidden rounded-xl bg-background-secondary"
             >
               {part.map((row) => renderRow(row, "li"))}
             </ul>

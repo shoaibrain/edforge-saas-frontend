@@ -545,6 +545,14 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
 .ef-dock[data-device='ipad'] .ef-dock-btn {
   height: 56px;
 }
+/* A list's selection (DT-4): Done in plain words; the action keeps its words and Done takes the rest. */
+.ef-dock-btn[data-dock-instead] {
+  background: transparent;
+  color: rgb(var(--tint-ink));
+}
+.ef-dock-btn[data-dock-instead] ~ .ef-dock-btn[data-filled] {
+  flex: 0 1 auto;
+}
 .ef-dock-btn[data-filled] {
   background: rgb(var(--tint));
   color: rgb(var(--on-tint));

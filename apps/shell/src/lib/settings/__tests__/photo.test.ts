@@ -18,6 +18,7 @@ describe('profile photo (R4B-6)', () => {
         start: async () => ({ uploadUrl: 'https://u.test', key: 'k', expiresIn: 60 }),
         complete,
         put: async () => ({ ok: false, status: 403 }) as Response,
+        prepare: async (f) => f,
       }),
     ).rejects.toMatchObject({ status: 403 })
     expect(complete).not.toHaveBeenCalled()

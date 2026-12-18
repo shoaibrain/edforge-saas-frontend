@@ -15,14 +15,13 @@ import { toast } from 'sonner'
 import { Info, Phone, UserMinus, X } from 'lucide-react'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
-import { Button, cn } from '@edforge/ui'
+import { Button, cn, Avatar } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { sectionKeys, useStudentSections } from '../../../hooks/useSections'
 import { useStudent } from '../../../hooks/useStudents'
 import { parseApiError, removeStudentFromSection } from '../../../services/academics.service'
 import { classroomName, firstName, primaryGuardian, sparkPoints, type PeopleRow, type PeopleThresholds } from '../../../lib/people-insights'
 import { adDate, longDate } from '../../../lib/school-date'
-import { UserAvatar } from '../../common/UserAvatar'
 import { GuardianContactMarker } from '../../students/profile/GuardianContactMarker'
 import { Face, GradeChip, Mark, TODAY_BADGE, type Translate } from './PeopleViews'
 import { schoolToday } from '@edforge/date-utils'
@@ -146,7 +145,7 @@ function FamilyBlock({ studentId, t }: { studentId: string; t: Translate }) {
   const relationship = guardian.relationship === 'guardian' ? 'legalGuardian' : guardian.relationship
   return (
     <div className="flex items-center gap-2.5 text-sm">
-      <UserAvatar userId={guardian.guardianId} userName={name} size="sm" />
+      <Avatar personKind="student" personId={guardian.guardianId} name={name} size="xs" />
       <span className="min-w-0 flex-1">
         <b className="font-semibold text-[rgb(var(--text-primary))]">{name}</b>{' '}
         <span className="text-[rgb(var(--text-tertiary))]">

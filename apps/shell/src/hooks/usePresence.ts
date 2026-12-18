@@ -40,8 +40,25 @@ export function usePresenceTick(): number {
 
 let heartbeatDisabled = false
 
+/**
+ * One presence PUT at a time, shared by every beat that asks while it is in
+ * flight. StrictMode runs the effect twice on mount, so without this every
+ * page load sent two heartbeats.
+ */
+let inFlightBeat: Promise<unknown> | null = null
+
+function putPresenceOnce(): Promise<unknown> {
+  if (inFlightBeat) return inFlightBeat
+  const promise = apiPut('/users/me?view=presence', {}, { meta: { gracefulDegradation: true } }).finally(() => {
+    if (inFlightBeat === promise) inFlightBeat = null
+  })
+  inFlightBeat = promise
+  return promise
+}
+
 export function resetPresenceHeartbeatForTest(): void {
   heartbeatDisabled = false
+  inFlightBeat = null
 }
 
 export function usePresenceHeartbeat(enabled: boolean, hidePresence = false): void {
@@ -55,7 +72,7 @@ export function usePresenceHeartbeat(enabled: boolean, hidePresence = false): vo
     const beat = async () => {
       if (cancelled || heartbeatDisabled || document.visibilityState !== 'visible') return
       try {
-        await apiPut('/users/me?view=presence', {}, { meta: { gracefulDegradation: true } })
+        await putPresenceOnce()
       } catch (err) {
         const status = readApiError(err).status
         if (status === 403 || status === 404) {
