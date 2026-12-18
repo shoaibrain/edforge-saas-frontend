@@ -37,7 +37,7 @@ export function ClassesDenied() {
   return <NoAccess level={2} title={t('classes.deny.what')} who={t('classes.deny.who')} />
 }
 
-export function ClassesEmpty({ columns, rows, onAdd }: { columns: readonly string[]; rows: readonly string[]; onAdd?: () => void }) {
+export function ClassesEmpty({ columns, rows, onAdd, phone }: { columns: readonly string[]; rows: readonly string[]; onAdd?: () => void; phone?: boolean }) {
   const { t } = useAcademicsI18n()
   const grid = { gridTemplateColumns: `minmax(0,2fr) repeat(${columns.length - 1}, minmax(0,1fr))` }
   const cell = (children: ReactNode, k: number) => (
@@ -45,6 +45,24 @@ export function ClassesEmpty({ columns, rows, onAdd }: { columns: readonly strin
       {children}
     </span>
   )
+  const block = (
+    <EmptyState
+      size="card"
+      icon={<Presentation className="h-7 w-7" aria-hidden="true" />}
+      title={<span id="classes-empty">{t('classes.empty.title')}</span>}
+      description={t('classes.empty.body')}
+      action={
+        onAdd ? (
+          <Button onClick={onAdd}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {t('classes.empty.action')}
+          </Button>
+        ) : undefined
+      }
+    />
+  )
+  // A phone shows the empty block alone, without the columns (the frame's A.shape on a phone).
+  if (phone) return block
   return (
     <section aria-labelledby="classes-empty" className="overflow-hidden rounded-2xl bg-background-secondary shadow-raised dark:shadow-none dark:ring-[0.5px] dark:ring-separator">
       <div aria-hidden="true">
@@ -58,20 +76,7 @@ export function ClassesEmpty({ columns, rows, onAdd }: { columns: readonly strin
           </div>
         ))}
       </div>
-      <EmptyState
-        size="card"
-        icon={<Presentation className="h-7 w-7" aria-hidden="true" />}
-        title={<span id="classes-empty">{t('classes.empty.title')}</span>}
-        description={t('classes.empty.body')}
-        action={
-          onAdd ? (
-            <Button onClick={onAdd}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              {t('classes.empty.action')}
-            </Button>
-          ) : undefined
-        }
-      />
+      {block}
     </section>
   )
 }

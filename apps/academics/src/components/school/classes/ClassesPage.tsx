@@ -119,6 +119,7 @@ export function ClassesPage() {
           columns={[t('classes.col.class'), t('classes.col.teacher'), t('classes.col.students'), t('classes.col.today')]}
           rows={['NUR', '1', '2'].map((g) => gradeWord(g, t, c.digits))}
           onAdd={sched.create ? addSection : undefined}
+          phone={phone}
         />
       ) : (
         <ClassesTable c={c} />
