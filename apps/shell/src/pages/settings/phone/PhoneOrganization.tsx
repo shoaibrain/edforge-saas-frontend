@@ -16,7 +16,7 @@ import { useId, useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
-import { EmptyState, GroupedList, InlineAlert, ListRow, MobileCardRow, MobilePageFrame, MoreMenu, SearchBar, Sheet, StatusBadge } from '@edforge/ui'
+import { EmptyState, GroupedList, InlineAlert, ListRow, MobileCardRow, MobilePageFrame, MoreMenu, SearchBar, Sheet, StatusWord } from '@edforge/ui'
 import type { School } from '@edforge/types'
 import { useAuthStore } from '@/stores/auth.store'
 import { useShell } from '@/lib/shell-context'
@@ -81,9 +81,7 @@ function District({
                 meta={school?.code ? t('organization.phone.schoolId', { code: localDigits(school.code, i18n.language) }) : t('organization.phone.noSchoolId')}
                 trailing={
                   status && status !== 'active' ? (
-                    <StatusBadge tone={SCHOOL_STATUS_TONE[status] ?? 'neutral'} size="sm">
-                      {t(`organization.page.statuses.${status}`)}
-                    </StatusBadge>
+                    <StatusWord tone={SCHOOL_STATUS_TONE[status] ?? 'neutral'} label={t(`organization.page.statuses.${status}`)} />
                   ) : undefined
                 }
                 href={`/settings/organization/schools/${s.id}`}
