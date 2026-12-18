@@ -7,7 +7,7 @@
  * route read as a payment in an unknown state.
  */
 import type { Page, Route } from '@playwright/test'
-import { ledgerOf, receiptOf, reviewWorld, statementOf } from '../../test-utils/fixtures/finance-review'
+import { familySummary, ledgerOf, receiptOf, reviewWorld, statementOf } from '../../test-utils/fixtures/finance-review'
 
 function json(body: unknown, status = 200) {
   return { status, contentType: 'application/json', body: JSON.stringify(body) }
@@ -50,6 +50,15 @@ export async function mockFinanceRecords(page: Page): Promise<void> {
   await page.route(api('/finance/schools/*/invoices'), (r) => {
     const id = query(r).get('studentId')
     return served(r, id && student(id) ? list(w.invoices.filter((i) => i.studentId === id)) : undefined)
+  })
+  await page.route(api('/finance/schools/*/student-accounts'), (r) => {
+    const id = query(r).get('studentId')
+    const a = id ? account(id) : undefined
+    return served(r, a && list([a]))
+  })
+  await page.route(api('/finance/schools/*/families/*/summary'), (r) => {
+    const id = segment(r, 1)
+    return served(r, w.families.some((f) => f.id === id) ? familySummary(w, id) : undefined)
   })
   await page.route(api('/finance/schools/*/student-accounts/*'), (r) => served(r, account(segment(r, 0))))
   await page.route(api('/finance/schools/*/student-accounts/*/ledger'), (r) => {
