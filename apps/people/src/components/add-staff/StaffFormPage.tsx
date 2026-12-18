@@ -34,7 +34,7 @@ import { useTenantContext } from '@edforge/forms'
 import { useIsTenantAdmin } from '@edforge/abac'
 import { readApiError } from '@edforge/api-client/errors'
 import { isPlaceholderEmail, shownEmail } from '@edforge/types'
-import { InlineAlert, StickySaveBar, cn, isVersionConflict, onVersionConflict } from '@edforge/ui'
+import { InlineAlert, StickySaveBar, cn, isVersionConflict, onVersionConflict, useTaskFrame } from '@edforge/ui'
 import { Field, Input, Select, Switch } from '@edforge/ui/forms'
 import { NEPAL_PROVINCES, type StaffResponseDto, type UserResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../stores/app.store'
@@ -338,6 +338,9 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
     }
   }
 
+  // The shell's task bar carries the title and Cancel on a phone and a tablet in the hand (FS-8): one Cancel per screen.
+  const shellCancel = useTaskFrame({ title: pageTitle, onCancel: cancel })
+
   if (!isAdmin) {
     return (
       <div className="p-6">
@@ -389,7 +392,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
             </span>
           </span>
         )}
-        <button type="button" className={cn(tonal('neutral', 'md'))} onClick={cancel}>{t('addStaff.cancel')}</button>
+        {!shellCancel && <button type="button" className={cn(tonal('neutral', 'md'))} onClick={cancel}>{t('addStaff.cancel')}</button>}
       </header>
 
       {serverError && <InlineAlert variant="danger">{serverError}</InlineAlert>}
@@ -782,7 +785,6 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
 
       <StickySaveBar
         layout="inline"
-        className="-mx-6 mt-auto px-6"
         summary={
           name || jobName || startsOn ? (
             <span className="block min-w-0 truncate font-normal text-[rgb(var(--text-secondary))]">

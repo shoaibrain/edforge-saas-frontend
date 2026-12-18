@@ -263,7 +263,9 @@
     "agreements": "Agreements",
     "fees": "Fees",
     "grades": "Grades",
-    "schedule": "Schedule"
+    "schedule": "Schedule",
+    "paymentPlans": "Payment plans",
+    "feeSetup": "Fee setup"
   },
   "dock": {
     "needYou_one": "{{label}}, {{n}} needs you",

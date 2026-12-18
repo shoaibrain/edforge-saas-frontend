@@ -12,6 +12,7 @@
  * save bar. On a desktop a task keeps the ordinary top bar.
  */
 import { useRef } from 'react'
+import { X } from 'lucide-react'
 import { cn, focusRingInset } from '../../utils'
 import { useShellScrollPart } from '../../hooks/useShellScroll'
 import { useHigLabels } from './labels'
@@ -39,7 +40,7 @@ export interface TaskBarProps {
 }
 
 const PILL = cn(
-  'ef-glass-clear-control ef-press relative z-[1] inline-flex h-9 flex-none items-center rounded-full px-3.5',
+  'ef-glass-clear-control ef-press relative z-[1] inline-flex h-9 flex-none items-center gap-1 rounded-full pl-1 pr-3',
   'text-base font-medium text-[rgb(var(--text-primary))]',
   focusRingInset,
 )
@@ -59,13 +60,15 @@ export function TaskBar({ title, onCancel, cancelLabel, done, variant = 'phone',
         className,
       )}
     >
-      <button type="button" onClick={onCancel} className={PILL}>
+      <button type="button" onClick={onCancel} data-task-cancel="" className={PILL}>
+        {/* The kit's ✕: the glyph in tint, the word in text-primary (DK-7). */}
+        <X aria-hidden="true" className="h-6 w-6 text-[rgb(var(--tint))]" strokeWidth={2} />
         {cancelLabel ?? labels.cancel}
       </button>
       <h1
         className={cn(
           'pointer-events-none absolute inset-x-0 truncate text-center font-semibold text-[rgb(var(--text-primary))]',
-          phone ? 'px-30 text-phone-body leading-5.5' : 'px-40 text-base leading-5',
+          phone ? 'px-30 text-phone-body leading-5.5' : 'px-40 text-phone-body leading-5',
         )}
       >
         {title}
@@ -86,7 +89,7 @@ export function TaskBar({ title, onCancel, cancelLabel, done, variant = 'phone',
           {done.label}
         </button>
       ) : (
-        !phone && <span aria-hidden="true" className="w-15 flex-none" />
+        <span aria-hidden="true" className="w-21 flex-none" />
       )}
     </header>
   )

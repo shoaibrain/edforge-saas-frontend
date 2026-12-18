@@ -306,9 +306,9 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
       )}
 
       {!saved && (
-        // The system's save bar (W3-H, S11-05), laid out as one row on wide screens: counts and state, then Save.
+        // The system's save bar (W3-H, S11-05): counts and state, then Save.
         <StickySaveBar
-          className="mt-auto rounded-2xl border border-[rgb(var(--border-primary)/0.3)] pb-3 shadow-lg md:flex-row md:items-center md:justify-between md:gap-4 md:px-5 [&>div:first-child]:flex-col [&>div:first-child]:items-start [&>div:last-child]:flex-none"
+          className="[&>div:first-child]:flex-col [&>div:first-child]:items-start [&>div:last-child]:flex-none"
           summary={<span className="tabular-nums">{summary}</span>}
           status={saveState?.text}
           statusTone={saveState?.tone}
