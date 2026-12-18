@@ -5,6 +5,7 @@
  * server's; adding and removing wait for `acadStudentDocuments`.
  */
 import { useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
 import { Camera, Download, FileText, FolderOpen, Plus, ShieldCheck, Trash2 } from 'lucide-react'
 import { useAcadFlag } from '@edforge/abac'
 import { useSchoolDate } from '@edforge/date-utils'
@@ -35,6 +36,7 @@ export function DocumentsTab({ studentId, schoolId = '', canEdit }: DocumentsTab
   const writable = useAcadFlag('acadStudentDocuments') && canEdit && !!schoolId
   const list = useStudentDocuments(studentId, schoolId)
   const remove = useRemoveStudentDocument(studentId, schoolId)
+  const navigate = useNavigate()
   const [adding, setAdding] = useState(false)
   const [removing, setRemoving] = useState<StudentDocument | null>(null)
   const [refusal, setRefusal] = useState<string | null>(null)
@@ -52,6 +54,11 @@ export function DocumentsTab({ studentId, schoolId = '', canEdit }: DocumentsTab
           <h3 id="student-docs-h" className="text-sm font-semibold text-[rgb(var(--text-primary))]">{t('school.students.documents.heading')}</h3>
           <p className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">{t('school.students.documents.body')}</p>
         </div>
+        {docs.length > 0 && (
+          <Button variant="ghost" size="sm" onClick={() => void navigate({ to: '/students/$studentId/papers', params: { studentId } })}>
+            <FolderOpen className="h-4 w-4" aria-hidden="true" />{t('papers.open')}
+          </Button>
+        )}
         {docs.length > 0 && add}
       </div>
 

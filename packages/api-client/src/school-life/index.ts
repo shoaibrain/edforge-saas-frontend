@@ -5,3 +5,4 @@
  */
 export * from './student-leave'
 export * from './ptm'
+export * from './student-documents'

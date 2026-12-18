@@ -7548,5 +7548,133 @@
       "saveOver": "Save mine over it",
       "letGo": "Use theirs"
     }
+  },
+  "papers": {
+    "title": "Papers",
+    "failed": "Couldn't load {{name}}'s papers",
+    "retry": "Try again",
+    "denied": {
+      "title": "Papers aren't open to your role"
+    },
+    "kind": {
+      "photo": "Photo",
+      "birth_certificate": "Birth certificate",
+      "transfer_certificate": "Transfer certificate",
+      "guardian_id": "Guardian ID",
+      "admission_form": "Admission form",
+      "medical": "Medical paper",
+      "counselor_note": "Counselor note",
+      "other": "Other paper"
+    },
+    "lead": {
+      "count_one": "{{count}} paper on file.",
+      "count_other": "{{count}} papers on file.",
+      "newer": "{{kind}} has a newer copy.",
+      "held": "{{kind}} is on legal hold.",
+      "scanning": "A new paper is being checked. It joins {{name}}'s file in about 20 seconds.",
+      "quarantined": "{{kind}} didn't pass the safety check. Upload a clean copy.",
+      "parent_one": "The school keeps {{count}} paper for {{name}}.",
+      "parent_other": "The school keeps {{count}} papers for {{name}}.",
+      "deleted": "{{count}} deleted paper you can bring back."
+    },
+    "onFile": "On file",
+    "deleted": {
+      "title": "Deleted",
+      "when": "Deleted just now"
+    },
+    "empty": {
+      "title": "No papers on file for {{name}} yet",
+      "lead": "Scans or phone photos of the papers the family brings in.",
+      "line": "Each paper is checked for safety when it's added, then it opens here for the school's staff and {{name}}'s guardians."
+    },
+    "off": {
+      "title": "This school keeps students' papers at the office",
+      "body": "Papers aren't kept in EdForge here. The student's record has everything else.",
+      "parentTitle": "{{name}}'s papers are kept at the school office",
+      "parentBody": "For a copy of a paper, ask the office."
+    },
+    "parentAsk": "To add or change a paper, ask the school office.",
+    "add": "Add a paper",
+    "addTitle": "Add a paper",
+    "addBody": "It is checked for safety first, about 20 seconds, then it opens here.",
+    "kindField": "Kind of paper",
+    "number": "Number",
+    "numberHelp": "As printed on the paper. Optional.",
+    "name": "What it is",
+    "nameHelp": "Optional.",
+    "file": "File",
+    "fileHelp": "A PDF, PNG or JPEG up to 20 MB.",
+    "choose": "Choose a file",
+    "chooseAnother": "Choose another",
+    "tooBig": "That file is over 20 MB.",
+    "wrongType": "Use a PDF, PNG or JPEG.",
+    "upload": "Add the paper",
+    "added": "{{kind}} added",
+    "status": {
+      "checking": "Checking the file",
+      "bad": "Didn't pass the safety check",
+      "replaced": "Replaced an earlier copy"
+    },
+    "look": {
+      "open": "Open",
+      "download": "Download",
+      "added": "Added {{date}}",
+      "number": "No. {{number}}"
+    },
+    "checking": {
+      "title": "Checking the file",
+      "body": "Usually about 20 seconds. It opens here when it's done; you can leave this page."
+    },
+    "bad": {
+      "body": "This file didn't pass the safety check. It's kept apart and nobody can open it. Upload a clean copy: a new scan or a phone photo of the paper.",
+      "upload": "Upload a clean copy",
+      "delete": "Delete this file"
+    },
+    "hold": {
+      "title": "On legal hold",
+      "body": "Kept exactly as it is while the hold lasts: nobody can replace or delete it, and everyone who could open it still can.",
+      "put": "Put on legal hold",
+      "release": "Release the hold",
+      "onlyLeaders": "Only the principal or an organization admin can put a paper on legal hold.",
+      "locked": "Replace and delete are off while it's on hold.",
+      "sheetTitle": "Put on legal hold",
+      "means1": "Kept exactly as it is. Nobody can replace or delete it, you included, while the hold lasts.",
+      "means2": "Everyone who can open it now still can, the student's guardians included.",
+      "why": "Why",
+      "whyHelp": "Needed. Only the school's leaders see it.",
+      "go": "Put {{kind}} on hold",
+      "record": "The hold is recorded with your name and today's date.",
+      "releaseTitle": "Release the hold",
+      "releaseBody": "The paper can be replaced or deleted again. Everyone who could open it still can.",
+      "releaseGo": "Release the hold"
+    },
+    "replace": {
+      "action": "Replace with a new copy",
+      "title": "Replace the {{kind}}",
+      "stays": "The new copy goes on top. The earlier copy leaves the file once the new one passes its check.",
+      "hint": "The new copy is checked for safety first, about 20 seconds, then it becomes the copy everyone opens.",
+      "go": "Replace with the new copy"
+    },
+    "delete": {
+      "action": "Delete this paper",
+      "title": "Delete {{kind}}?",
+      "body": "It leaves {{name}}'s file. Restore brings it back as it was.",
+      "go": "Delete"
+    },
+    "restore": {
+      "action": "Restore",
+      "body": "Restore puts it back on {{name}}'s file as it was, for everyone who could open it before.",
+      "go": "Restore {{kind}}"
+    },
+    "errors": {
+      "DOCUMENT_ON_LEGAL_HOLD": "This paper is on legal hold, so it can't be replaced or deleted.",
+      "REPLACEMENT_PENDING": "A new copy of this paper is already being checked. Wait for it to finish.",
+      "REPLACEMENT_SUPERSEDED": "A newer copy took this one's place.",
+      "DOCUMENT_REPLACED": "A newer copy is on file, so this one can't be restored.",
+      "LEGAL_HOLD_NOT_ALLOWED": "Only the principal or an organization admin can do that.",
+      "generic": "That didn't go through. Try again in a moment."
+    },
+    "open": "Open papers",
+    "student": "the student"
   }
 }

@@ -54,6 +54,7 @@ const ExamPlanPage = lazyRouteComponent(() => import(/* webpackChunkName: "acade
 const ExamEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-exams" */ './routes/exams/$examId.edit'), 'ExamEditPage')
 const CourseDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-curriculum" */ './routes/curriculum/$courseId'), 'CourseDetailPage')
 const CourseCreatePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-curriculum" */ './routes/curriculum/create'), 'CourseCreatePage')
+const StudentPapersPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-papers" */ './routes/papers'), 'StudentPapersRoute')
 const MeetingsPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-meetings" */ './routes/meetings'), 'MeetingsRoute')
 const MeetingOutcomesPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-meetings" */ './routes/meetings'), 'MeetingOutcomesRoute')
 const CourseEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-curriculum" */ './routes/curriculum/$courseId.edit'), 'CourseEditPage')
@@ -266,6 +267,12 @@ const courseEditRoute = createRoute({
 })
 
 // Parent-teacher meeting days (acadPtm)
+const studentPapersRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/students/$studentId/papers',
+    component: StudentPapersPage,
+})
+
 const meetingsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/meetings',
@@ -313,6 +320,7 @@ const routeTree = rootRoute.addChildren([
     courseCreateRoute,
     courseDetailRoute,
     courseEditRoute,
+    studentPapersRoute,
     meetingsRoute,
     meetingOutcomesRoute,
 ])
