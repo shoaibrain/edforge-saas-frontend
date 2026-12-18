@@ -13,7 +13,8 @@
     "./rate-limit": "./src/rate-limit.ts",
     "./school-reads": "./src/school-reads/index.ts",
     "./save-queue": "./src/save-queue/index.ts",
-    "./features": "./src/features/index.ts"
+    "./features": "./src/features/index.ts",
+    "./photos": "./src/photos.ts"
   },
   "files": ["src"],
   "scripts": {
