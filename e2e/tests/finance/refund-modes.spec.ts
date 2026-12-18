@@ -23,7 +23,7 @@ const FAMILY = payment({
 async function openRefund(page: Page, receipt: string) {
   await page.goto('/finance/payments')
   const row = page.getByRole('row').filter({ hasText: receipt })
-  await row.getByRole('button', { name: 'Refund Payment' }).click()
+  await row.getByRole('button', { name: 'Refund payment' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel(/reason/i).fill('Discount agreed after payment')
   return dialog
@@ -47,7 +47,7 @@ test.describe('Refund modes (Principal)', () => {
     await expect(dialog).toContainText('nothing becomes due')
 
     await dialog.getByRole('radio', { name: /^Price reduced/ }).check()
-    await dialog.getByRole('button', { name: 'Refund Payment' }).click()
+    await dialog.getByRole('button', { name: 'Refund payment' }).click()
 
     await expect.poll(() => refunds().length).toBe(1)
     expect(refunds()[0]).toMatchObject({ amount: 5000, reason: 'Discount agreed after payment', mode: 'price_reduced' })
@@ -68,7 +68,7 @@ test.describe('Refund modes (Principal)', () => {
     })
     const dialog = await openRefund(page, 'RCT-2082-0101')
     await dialog.getByRole('radio', { name: /^Price reduced/ }).check()
-    await dialog.getByRole('button', { name: 'Refund Payment' }).click()
+    await dialog.getByRole('button', { name: 'Refund payment' }).click()
 
     await expect(dialog.getByRole('alert')).toContainText('not turned on for this school')
     await expect(dialog.getByRole('radio')).toHaveCount(0)
