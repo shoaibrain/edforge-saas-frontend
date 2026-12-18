@@ -134,7 +134,7 @@ function ChangeTerms({ detail, schoolId }: { detail: AgreementDetail; schoolId: 
     ? c('effects.same', { amount: money(view.restV1) })
     : c(delta < 0 ? 'effects.less' : 'effects.more', { amount: money(view.restV2), was: money(view.restV1), diff: money(Math.abs(delta)) })
   const issued = (detail.relatedInvoices ?? []).filter((i) => i.status !== 'draft' && i.status !== 'cancelled').length
-  const radio = (on: boolean) => cn('rounded-lg border p-3 text-left text-sm', on ? 'border-[rgb(var(--crayon-gold))] bg-[rgb(var(--crayon-gold-soft)/0.6)]' : 'border-[rgb(var(--border-primary))]')
+  const radio = (on: boolean) => cn('rounded-lg border p-3 text-left text-sm', on ? 'border-[rgb(var(--state-warning-mark))] bg-[rgb(var(--state-warning-bg)/0.6)]' : 'border-[rgb(var(--border-primary))]')
   const section = 'flex flex-col gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] px-5 py-4'
 
   return (
@@ -190,7 +190,7 @@ function ChangeTerms({ detail, schoolId }: { detail: AgreementDetail; schoolId: 
               {FEE_TYPES.filter((ft) => draft.feeTypes.includes(ft) || !standardRate(structures, ft, []).taxed).map((ft) => {
                 const on = draft.feeTypes.includes(ft)
                 return (
-                  <button key={ft} type="button" aria-pressed={on} onClick={() => toggleFee(ft)} className={cn('inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm', on ? 'border-[rgb(var(--crayon-gold))] bg-[rgb(var(--crayon-gold-soft))] font-semibold text-[rgb(var(--crayon-gold-ink))]' : 'border-[rgb(var(--border-primary))] text-[rgb(var(--text-secondary))]')}>
+                  <button key={ft} type="button" aria-pressed={on} onClick={() => toggleFee(ft)} className={cn('inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm', on ? 'border-[rgb(var(--state-warning-mark))] bg-[rgb(var(--state-warning-bg))] font-semibold text-[rgb(var(--state-warning-fg))]' : 'border-[rgb(var(--border-primary))] text-[rgb(var(--text-secondary))]')}>
                     {on && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
                     {feeTypeLabel(t, ft)}
                   </button>

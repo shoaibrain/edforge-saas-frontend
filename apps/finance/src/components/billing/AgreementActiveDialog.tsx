@@ -132,7 +132,7 @@ export function AgreementActiveDialog({
             <Link
               to="/invoices/$invoiceId"
               params={{ invoiceId: existingInvoiceId }}
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-[rgb(var(--action-primary-bg))] hover:underline underline-offset-4"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-[rgb(var(--tint))] hover:underline underline-offset-4"
               onClick={onClose}
             >
               <ExternalLink className="h-3.5 w-3.5" />
@@ -176,7 +176,7 @@ export function AgreementActiveDialog({
                 if (reasonOk) onOverride(reason.trim())
               }}
               disabled={isOverriding || !reasonOk}
-              className="bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-primary-fg))] hover:brightness-95"
+              className="bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--on-tint))] hover:brightness-95"
             >
               {isOverriding ? (
                 <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
@@ -223,7 +223,7 @@ export function OverrideReasonField({
         placeholder={t('agreement.overrideReasonPlaceholder')}
         aria-invalid={showError || undefined}
         aria-describedby={`${id}-hint`}
-        className="w-full rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-3 py-2 text-sm text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--action-primary-bg)/0.4)]"
+        className="w-full rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-3 py-2 text-sm text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--tint)/0.4)]"
       />
       <p
         id={`${id}-hint`}

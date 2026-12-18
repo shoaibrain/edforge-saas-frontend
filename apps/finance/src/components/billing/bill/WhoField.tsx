@@ -31,9 +31,9 @@ export interface WhoFieldProps {
 }
 
 const TOKEN: Record<WhoToken['kind'], string> = {
-  student: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  family: 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]',
-  grade: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
+  student: 'bg-[rgb(var(--area-finance-soft))] text-[rgb(var(--area-finance-ink))]',
+  family: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
+  grade: 'bg-[rgb(var(--area-academics-soft))] text-[rgb(var(--area-academics-ink))]',
 }
 
 export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLabel, quick, placeholder }: WhoFieldProps) {
@@ -109,7 +109,7 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
     <div className="flex flex-col gap-2">
       <div className="relative">
         <div
-          className="flex min-h-14 flex-wrap items-center gap-2 rounded-2xl border-2 border-[rgb(var(--crayon-teal))] bg-[rgb(var(--background-primary))] px-3 py-2 focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))]"
+          className="flex min-h-14 flex-wrap items-center gap-2 rounded-2xl border-2 border-[rgb(var(--tint))] bg-[rgb(var(--background-primary))] px-3 py-2 focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))]"
           onClick={() => input.current?.focus()}
         >
           {tokens.map((token) => {
@@ -180,7 +180,7 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
               key={tokenKey(o.token)}
               type="button"
               onClick={() => add(o.token)}
-              className="rounded-full border border-dashed border-[rgb(var(--border-primary))] px-3 py-1 font-semibold text-[rgb(var(--text-primary))] hover:border-[rgb(var(--crayon-teal))]"
+              className="rounded-full border border-dashed border-[rgb(var(--border-primary))] px-3 py-1 font-semibold text-[rgb(var(--text-primary))] hover:border-[rgb(var(--tint))]"
             >
               + {o.label}
             </button>

@@ -97,7 +97,7 @@ export function StudentIdentity({
             {student.name}
           </Link>
           {student.gradeLevel && (
-            <span className="inline-grid h-5 place-items-center rounded-md bg-[rgb(var(--accent-academics)/0.12)] px-2 text-xs font-semibold text-[rgb(var(--accent-academics-text))]">
+            <span className="inline-grid h-5 place-items-center rounded-md bg-[rgb(var(--area-academics-mark)/0.12)] px-2 text-xs font-semibold text-[rgb(var(--area-academics-ink))]">
               {t('studentAccount.page.grade', { grade: student.gradeLevel })}
             </span>
           )}

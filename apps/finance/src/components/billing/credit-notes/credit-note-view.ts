@@ -19,9 +19,9 @@ export function stateOf(note: CreditNote, today: string): CreditNoteState {
 }
 
 export const STATE_PILL: Record<CreditNoteState, string> = {
-  active: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-  upcoming: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
-  applied: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
+  active: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  upcoming: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
+  applied: 'bg-[rgb(var(--area-finance-soft))] text-[rgb(var(--area-finance-ink))]',
   expired: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
   cancelled: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
 }

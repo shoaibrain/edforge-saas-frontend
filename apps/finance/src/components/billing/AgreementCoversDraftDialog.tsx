@@ -108,7 +108,7 @@ export function AgreementCoversDraftDialog({
                 if (reasonOk) onIssueAnyway(reason.trim())
               }}
               disabled={isIssuing || !reasonOk}
-              className="bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-primary-fg))] hover:brightness-95"
+              className="bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--on-tint))] hover:brightness-95"
             >
               {isIssuing ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : null}
               {isIssuing ? t('agreement.issuingAnyway') : t('agreement.issueAnyway')}

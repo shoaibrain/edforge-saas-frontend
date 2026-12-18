@@ -109,7 +109,7 @@ export function GatewayConfigCard({ gateway, config, onSave, isSaving }: Gateway
         onClick={() => credFields.length > 0 && setIsExpanded(!isExpanded)}
         className="w-full flex items-center gap-3 p-4 text-left hover:bg-[rgb(var(--background-tertiary))] transition-colors"
       >
-        <div className={`p-2 rounded-lg ${isEnabled ? 'bg-[rgb(var(--state-info-bg)/0.18)] dark:bg-[rgb(var(--action-primary-bg))]/20' : 'bg-[rgb(var(--background-tertiary))]'}`}>
+        <div className={`p-2 rounded-lg ${isEnabled ? 'bg-[rgb(var(--state-info-bg)/0.18)] dark:bg-[rgb(var(--tint))]/20' : 'bg-[rgb(var(--background-tertiary))]'}`}>
           <Icon className={`w-5 h-5 ${isEnabled ? 'text-[rgb(var(--state-info-fg))] ' : 'text-[rgb(var(--text-tertiary))]'}`} />
         </div>
         <div className="flex-1 min-w-0">
@@ -122,7 +122,7 @@ export function GatewayConfigCard({ gateway, config, onSave, isSaving }: Gateway
         </div>
         <div className="flex items-center gap-2">
           {isEnabled && (
-            <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-[rgb(var(--state-info-bg)/0.18)] text-[rgb(var(--state-info-fg))] dark:bg-[rgb(var(--action-primary-bg))]/20 ">
+            <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-[rgb(var(--state-info-bg)/0.18)] text-[rgb(var(--state-info-fg))] dark:bg-[rgb(var(--tint))]/20 ">
               <CheckCircle2 className="w-3 h-3" />
               {isTestMode ? t('gateway.testMode') : t('gateway.productionMode')}
             </span>
@@ -156,7 +156,7 @@ export function GatewayConfigCard({ gateway, config, onSave, isSaving }: Gateway
               <input
                 type="checkbox"
                 {...register('isTestMode')}
-                className="w-4 h-4 rounded border-[rgb(var(--border-primary))] text-[rgb(var(--action-primary-bg))] focus:ring-[rgb(var(--border-focus))]"
+                className="w-4 h-4 rounded border-[rgb(var(--border-primary))] text-[rgb(var(--tint))] focus:ring-[rgb(var(--border-focus))]"
               />
               <span className="text-sm text-[rgb(var(--text-primary))]">{t('gateway.testMode')}</span>
             </label>

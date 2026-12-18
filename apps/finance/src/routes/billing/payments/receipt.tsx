@@ -195,7 +195,7 @@ export default function FinanceReceiptPage() {
           <button
             type="button"
             onClick={() => void refetch()}
-            className="px-4 py-2 rounded-lg text-sm font-medium bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))] transition-colors"
+            className="px-4 py-2 rounded-lg text-sm font-medium bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-hover))] transition-colors"
           >
             {t('actions.retry')}
           </button>
