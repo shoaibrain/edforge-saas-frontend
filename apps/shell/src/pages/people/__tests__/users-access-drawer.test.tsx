@@ -204,7 +204,7 @@ describe('Users & Access person drawer', () => {
     fireEvent.keyDown(document, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Person details' })).not.toBeInTheDocument())
     expect(router.state.location.search).toEqual({})
-    await waitFor(() => expect(document.activeElement).toBe(document.querySelector('[data-person-open="user-a"]')))
+    await waitFor(() => expect(document.activeElement).toBe(document.querySelector('tr[data-row-id="user-a"]')))
   })
 
   it('scrolls the panel into view when it opens above the list on a narrow screen', async () => {
@@ -241,7 +241,7 @@ describe('Users & Access person drawer', () => {
   it('opens from a card click too', async () => {
     const router = renderAt('/settings/organization/access?view=cards')
     await screen.findByText('Blake Example')
-    fireEvent.click(screen.getByText('Blake Example').closest('li') as HTMLElement)
+    fireEvent.click(screen.getByText('Blake Example').closest('[role="listitem"]') as HTMLElement)
     await drawer()
     await waitFor(() => expect(router.state.location.search).toEqual({ view: 'cards', person: 'user-b' }))
   })

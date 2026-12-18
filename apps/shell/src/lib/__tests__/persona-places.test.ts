@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { getModuleConfig } from '../../config/sidebar-modules'
-import { LEVEL_1, MODULE_NEEDS, MODULE_PLACES, MODULES, dockNavGroups, hasModuleLevel, moduleLead, moduleOfPath, placeOwning, wideBadges, wideNavGroups } from '../persona-places'
+import { LEVEL_1, MODULE_NEEDS, MODULE_PLACES, MODULES, dockNavGroups, moduleNavGroups, hasModuleLevel, moduleLead, moduleOfPath, placeOwning, wideBadges, wideNavGroups } from '../persona-places'
 import type { PhonePersona } from '../phone-persona'
 
 const PERSONAS: PhonePersona[] = ['admin', 'principal', 'teacher', 'accountant']
@@ -21,12 +21,16 @@ describe('LEVEL_1: each persona its places, Today first', () => {
     expect(hrefs('principal')).toEqual(['/home', '/academics', '/people'])
   })
 
-  it('teacher: Today · Classrooms · Students', () => {
-    expect(hrefs('teacher')).toEqual(['/home', '/academics/classrooms', '/academics/students'])
+  it('teacher: Today · Classes · Students · Calendar (DK-14 board)', () => {
+    expect(hrefs('teacher')).toEqual(['/home', '/academics/classrooms', '/academics/students', '/calendar'])
+    expect(LEVEL_1.teacher.find((p) => p.id === 'classes')?.labelKey).toBe('classes')
   })
 
-  it('accountant: Today · Payments · Student accounts ("Accounts" in the dock)', () => {
-    expect(hrefs('accountant')).toEqual(['/home', '/finance/payments', '/finance/accounts'])
+  it('accountant: Today · Payments · Invoices · Student accounts ("Accounts" in the dock)', () => {
+    expect(hrefs('accountant')).toEqual(['/home', '/finance/payments', '/finance/invoices', '/finance/accounts'])
+    expect(LEVEL_1.accountant.find((p) => p.id === 'invoices')?.count).toBe('invoicesToIssue')
+    // A standing count carries no badge.
+    expect(LEVEL_1.accountant.find((p) => p.id === 'accounts')?.count).toBeUndefined()
     const accounts = LEVEL_1.accountant.find((p) => p.id === 'accounts')!
     expect(accounts.labelKey).toBe('accounts')
     expect(accounts.wideLabelKey).toBe('sidebar.student-accounts')
@@ -49,17 +53,17 @@ describe('wideNavGroups: the rail and the sidebar', () => {
       ['more', ['/calendar', '/settings']],
     ])
     expect(wide('teacher')).toEqual([
-      ['places', ['/home', '/academics/classrooms', '/academics/students']],
-      ['more', ['/calendar', '/settings']],
+      ['places', ['/home', '/academics/classrooms', '/academics/students', '/calendar']],
+      ['more', ['/settings']],
     ])
     expect(wideNavGroups('admin').find((g) => g.id === 'more')?.separated).toBe(true)
   })
 
-  it('accountant: their places, "Also in Finance" (Invoices, Agreements, Fee structures), then Settings', () => {
+  it('accountant: their places, "Also in Finance" (Agreements, Fee structures), then Calendar and Settings', () => {
     expect(wide('accountant')).toEqual([
-      ['places', ['/home', '/finance/payments', '/finance/accounts']],
-      ['also-finance', ['/finance/invoices', '/finance/agreements', '/finance/configuration/fee-structures']],
-      ['more', ['/settings']],
+      ['places', ['/home', '/finance/payments', '/finance/invoices', '/finance/accounts']],
+      ['also-finance', ['/finance/agreements', '/finance/configuration/fee-structures']],
+      ['more', ['/calendar', '/settings']],
     ])
     expect(wideNavGroups('accountant').find((g) => g.id === 'also-finance')?.label).toBe('Also in Finance')
   })
@@ -73,6 +77,7 @@ describe('wideNavGroups: the rail and the sidebar', () => {
       invoices: 'phoneTabs.invoices',
       agreements: 'sidebar.agreements',
       'fee-structures': 'sidebar.fee-structures',
+      calendar: 'sidebar.calendar',
       settings: 'sidebar.settings',
     })
   })
@@ -147,7 +152,8 @@ describe('wideBadges (S7-09)', () => {
 
   it('Level 1: a counted place carries its own count; a zero draws none', () => {
     expect([...wideBadges(places('teacher'), { classesNotMarked: 3 })]).toEqual([['classes', 3]])
-    expect([...wideBadges(places('accountant'), { accountsOverdue30: 0 })]).toEqual([])
+    expect([...wideBadges(places('accountant'), { invoicesToIssue: 0, accountsOverdue30: 7 })]).toEqual([])
+    expect([...wideBadges(places('accountant'), { invoicesToIssue: 2 })]).toEqual([['invoices', 2]])
   })
 
   it('Level 2: every Needs you item on its sidebar item, unless the person may not open it', () => {
@@ -160,5 +166,19 @@ describe('wideBadges (S7-09)', () => {
   it('Settings, Calendar and the portals draw none', () => {
     expect(wideBadges(inModule('settings'), { classesNotMarked: 6 }).size).toBe(0)
     expect(wideBadges({ kind: 'places', moduleId: 'home-student', persona: null }, { classesNotMarked: 6 }).size).toBe(0)
+  })
+})
+
+describe("moduleNavGroups: a module's sidebar pages are the dock's places (FS-9)", () => {
+  const labels = (m: Parameters<typeof moduleNavGroups>[0]) => moduleNavGroups(m).flatMap((g) => g.items.map((i) => i.label))
+  it("Academics: the kit's four, Classes named Classes, no Calendar or School setup", () => {
+    expect(labels('academics')).toEqual(['overview', 'students', 'classes', 'exams'])
+    expect(moduleNavGroups('academics')[0].items.map((i) => i.id)).toEqual(['academics-home', 'students', 'classrooms', 'exams'])
+  })
+  it("Finance: the dock's four, then the kit's more pages that have a route", () => {
+    expect(labels('finance')).toEqual(['overview', 'payments', 'invoices', 'accounts', 'paymentPlans', 'feeSetup'])
+  })
+  it('People: the dock\'s four', () => {
+    expect(labels('people')).toEqual(['overview', 'staff', 'leave', 'attendance'])
   })
 })

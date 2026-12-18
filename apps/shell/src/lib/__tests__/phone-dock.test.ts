@@ -82,14 +82,15 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
     ['/academics/classrooms', 'classes'],
     ['/academics/students', 'students'],
     ['/academics/students/stu-1', 'students'],
+    ['/calendar', 'calendar'],
     ['/academics', null],
     ['/academics/exams', null],
     ['/finance', null],
     ['/schools', null],
-  ] as const)('teacher at %s: Level 1 Today, Classes, Students; %s active; never a module level', (path, active) => {
+  ] as const)('teacher at %s: Level 1 Today, Classes, Students, Calendar; %s active; never a module level', (path, active) => {
     const model = dock(path, 'teacher') as Level<'root'>
     expect(model.level).toBe('root')
-    expect(ids(model)).toEqual(['home', 'classes', 'students'])
+    expect(ids(model)).toEqual(['home', 'classes', 'students', 'calendar'])
     expect(model.activeId).toBe(active)
   })
 
@@ -98,11 +99,12 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
     ['/finance/payments', 'payments'],
     ['/finance/accounts', 'accounts'],
     ['/finance/accounts/acc-1', 'accounts'],
+    ['/finance/invoices', 'invoices'],
     ['/finance', null],
-  ] as const)('accountant at %s: Level 1 Today, Payments, Accounts; %s active; never a module level', (path, active) => {
+  ] as const)('accountant at %s: Level 1 Today, Payments, Invoices, Accounts; %s active; never a module level', (path, active) => {
     const model = dock(path, 'accountant') as Level<'root'>
     expect(model.level).toBe('root')
-    expect(ids(model)).toEqual(['home', 'payments', 'accounts'])
+    expect(ids(model)).toEqual(['home', 'payments', 'invoices', 'accounts'])
     expect(model.activeId).toBe(active)
   })
 
@@ -119,8 +121,6 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
     ['principal', '/academics/setup/year', '/academics'],
     ['admin', '/finance/configuration/fee-structures', '/finance'],
     ['accountant', '/finance/configuration', '/finance'],
-    // Not one of the accountant's places: Today opens it pushed (#777 QA A-2).
-    ['accountant', '/finance/invoices', '/home'],
     ['admin', '/settings/organization/access', '/settings'],
     ['admin', '/settings/organization/roles', '/settings'],
   ] as const)('%s at %s: pushed, back to %s', (persona, path, parent) => {
@@ -218,11 +218,11 @@ describe('deriveDock badges', () => {
 
   it('an unknown count draws nothing, and a negative one is never drawn', () => {
     expect(badges(dock('/home', 'admin'))).toEqual({ home: 0, academics: 0, people: 0, finance: 0 })
-    expect(badges(dock('/home', 'teacher', {}, { classesNotMarked: -2 }))).toEqual({ home: 0, classes: 0, students: 0 })
+    expect(badges(dock('/home', 'teacher', {}, { classesNotMarked: -2 }))).toEqual({ home: 0, classes: 0, students: 0, calendar: 0 })
   })
 
   it('a teacher sees their own classes not marked on Classes', () => {
-    expect(badges(dock('/home', 'teacher', {}, { classesNotMarked: 2 }))).toEqual({ home: 0, classes: 2, students: 0 })
+    expect(badges(dock('/home', 'teacher', {}, { classesNotMarked: 2 }))).toEqual({ home: 0, classes: 2, students: 0, calendar: 0 })
   })
 
   it('the Schools hub spans every school, so no module carries a badge there (P-6, S12-05)', () => {
@@ -272,9 +272,9 @@ describe('deriveDock badges: one figure per module on both levels (§4.5, #777 Q
     expect(level1({ accountsOverdue30: 280, invoicesToIssue: 213 }).finance).toBe(280)
   })
 
-  it("the accountant's Accounts place carries the count on Level 1; unknown draws nothing", () => {
-    expect(badges(dock('/home', 'accountant', {}, { accountsOverdue30: 9 }))).toEqual({ home: 0, payments: 0, accounts: 9 })
-    expect(badges(dock('/home', 'accountant', {}, {}))).toEqual({ home: 0, payments: 0, accounts: 0 })
+  it("the accountant's Invoices carries the drafts to issue; a standing count (accounts overdue) draws nothing", () => {
+    expect(badges(dock('/home', 'accountant', {}, { accountsOverdue30: 9, invoicesToIssue: 2 }))).toEqual({ home: 0, payments: 0, invoices: 2, accounts: 0 })
+    expect(badges(dock('/home', 'accountant', {}, {}))).toEqual({ home: 0, payments: 0, invoices: 0, accounts: 0 })
   })
 })
 
@@ -309,7 +309,7 @@ describe('deriveDock and the sidebar ABAC filter', () => {
 
   it('a teacher without the students permission keeps Today alone', () => {
     const allowed = allowedExcept('teacher', ['classes', 'students'])
-    expect(ids(dock('/home', 'teacher', {}, {}, { allowed }))).toEqual(['home'])
+    expect(ids(dock('/home', 'teacher', {}, {}, { allowed }))).toEqual(['home', 'calendar'])
   })
 })
 
@@ -337,8 +337,8 @@ describe('dockNavGroups', () => {
     expect(lead.find((i) => i.id === 'people:attendance')).toMatchObject({ requiresSchoolFeature: 'staffAttendance', requiresActiveSchool: true })
     expect(lead.find((i) => i.id === 'finance:invoices')?.permission).toEqual({ action: 'view', resource: 'billing' })
     expect(lead.find((i) => i.id === 'home')?.permission).toBeUndefined()
-    expect(dockNavGroups('teacher')[0].items.map((i) => i.id)).toEqual(['home', 'classes', 'students'])
-    expect(dockNavGroups('accountant')[0].items.map((i) => i.id)).toEqual(['home', 'payments', 'accounts'])
+    expect(dockNavGroups('teacher')[0].items.map((i) => i.id)).toEqual(['home', 'classes', 'students', 'calendar'])
+    expect(dockNavGroups('accountant')[0].items.map((i) => i.id)).toEqual(['home', 'payments', 'invoices', 'accounts'])
   })
 
   it('returns one stable array per persona, since the filter memoizes on it', () => {

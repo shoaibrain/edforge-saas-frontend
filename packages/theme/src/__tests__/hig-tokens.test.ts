@@ -17,20 +17,12 @@ describe('HIG theme contract', () => {
     expect(CSS).not.toContain('data-tab-bar')
   })
 
-  it('moves the dock with the spec timings and switches instantly under reduced motion (#756 §3.4)', () => {
+  it('moves the dock with the kit timings (DK-4, ds shell.css) and switches instantly under reduced motion', () => {
     const css = squash(CSS)
-    const rule = (name: string) => css.match(new RegExp(`\\.${name} \\{ transition: ([^;]*); \\}`))?.[1]
-    expect(rule('ef-dock-tab')).toBe(
-      'background-color 200ms ease, height 300ms ease, scale 280ms var(--ease-spring)',
-    )
-    expect(rule('ef-dock-label')).toBe('max-height 300ms ease, opacity 300ms ease')
-    expect(rule('ef-dock-capsule')).toBe('transform 340ms cubic-bezier(0.2, 0.8, 0.2, 1)')
-    expect(rule('ef-dock-account')).toBe('opacity 250ms ease, transform 300ms ease, scale 280ms var(--ease-spring)')
-    expect(css).toContain('.ef-dock-capsule[data-condensed] { transform: translateY(4px); }')
-    expect(css).toContain('.ef-dock-account[data-condensed] { opacity: 0; transform: scale(0.6); pointer-events: none; }')
-    expect(css).toContain(
-      '@media (prefers-reduced-motion: reduce) { .ef-dock-tab, .ef-dock-label, .ef-dock-capsule, .ef-dock-account { transition: none; } }',
-    )
+    expect(css).toMatch(/\.ef-dock \{[^}]*transition: transform var\(--duration-slow\) var\(--ease-sheet\);/)
+    expect(css).toContain('.ef-dock[data-condensed] { transform: translateY(6px); }')
+    expect(css).toContain('.ef-dock-tab:active, .ef-dock-circ:active { scale: 0.92; }')
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.ef-dock, \.ef-dock \*, \.ef-dock-tab::before \{ transition: none !important; \}/)
   })
 
   it('drops uppercase and tracking from section headers in Nepali', () => {

@@ -190,9 +190,9 @@ describe('phone (PhoneDay)', () => {
     expect(screen.getAllByText('Default')).toHaveLength(1)
     expect(screen.getByText('Each grade follows one shift. A grade you don\'t put in a shift follows Day shift.')).toBeInTheDocument()
     expect(screen.getByText('Special days')).toBeInTheDocument()
-    // No large title (#1264): the name is in the 44 pt bar; the h1 is for screen readers.
+    // No large title (#1264): the name is in the top bar; the h1 is for screen readers.
     expect(screen.getByRole('heading', { level: 1, name: 'School day' })).toHaveClass('sr-only')
-    expect(document.querySelector('[data-compact-bar] [data-bar-title]')).toHaveClass('opacity-100')
+    expect(document.querySelector('[data-top-bar] [data-bar-title]')).toHaveClass('opacity-100')
     const chrome = getPhoneChrome()
     expect(chrome).toMatchObject({ chrome: 'pushed', title: 'School day', primaryAction: { label: 'Add shift' } })
     chrome!.primaryAction!.onPress()

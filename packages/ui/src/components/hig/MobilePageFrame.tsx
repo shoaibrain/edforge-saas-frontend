@@ -5,7 +5,7 @@
  * desktop layout.
  *
  * Phone, upright (#756 §5, boards D3, D7, L4): the grouped page background;
- * the glass compact bar (CompactBar), which on a pushed screen carries
+ * the glass top bar (TopBar), which on a pushed screen carries
  * "‹ {previous screen}" from the first frame; a lean large title at 28 / 34
  * (26 / 32 under a 13 / 600 line on a pushed screen) that scrolls away under
  * the bar; a sticky accessory (the list toolbar) that joins the bar's glass
@@ -24,17 +24,21 @@ import { createPortal } from 'react-dom'
 import { ChevronLeft } from 'lucide-react'
 import {
   getPhoneChromeSlot,
+  getShellTaskBar,
   publishPhoneChrome,
   subscribePhoneChrome,
   type PhoneChrome,
   type PhoneChromeAction,
   type PhoneChromeHandle,
   type PhoneChromeKind,
+  type PhoneChromeTask,
 } from '@edforge/config/phone-chrome'
 import { cn, focusRingInset } from '../../utils'
 import { useIsPhone, useIsPhonePortrait } from '../../hooks/useBreakpoint'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { useShellScroll, useShellScrollPart } from '../../hooks/useShellScroll'
-import { CompactBar } from './CompactBar'
+import { TopBar } from './TopBar'
+import { usePageActions, type BarAction } from './BarActions'
 import { Button } from '../Button'
 import { ErrorState } from '../states/ErrorState'
 import { useHigLabels } from './labels'
@@ -76,8 +80,11 @@ export interface MobilePageFrameProps {
    * `hidden`: a screen-reader-only h1, for root screens whose name the shell
    * already shows, and for pushed screens whose name sits in the 44pt bar
    * (settings and setup: no big titles, #1264). `subtitle` stays as a quiet line.
+   * `content`: a pushed screen whose own head is its h1 and registers as the
+   * shell's title part (a table's record, `RecordHead`): the frame draws no
+   * title, and the bar shows the name once that head is under it.
    */
-  titleDisplay?: 'large' | 'hidden'
+  titleDisplay?: 'large' | 'hidden' | 'content'
   /** One line of context in plain words, e.g. "Class 5 A · Today". */
   subtitle?: ReactNode
   /** Pushed screens only: a sticky 44px row "‹ {label}". */
@@ -107,6 +114,18 @@ export interface MobilePageFrameProps {
    */
   primaryAction?: PhoneChromeAction
   secondaryAction?: PhoneChromeAction
+  /**
+   * A task screen (FS-8): the short title, Cancel and (phone, no save bar) the
+   * one filled button for the shell's task bar. Published; the frame draws none.
+   */
+  task?: PhoneChromeTask
+  /**
+   * Root screens: the actions the shell's top bar carries (FS-7, kit `.pact`):
+   * on a phone at the bar's end, on a tablet in the hand in the head once the
+   * title is under it. Published on every device (`usePageActions`); the frame
+   * draws none, and on a phone `trailing` steps aside for them.
+   */
+  barActions?: BarAction[]
   /** Tablet/desktop only: the existing header (PageHeader, PageHero, …). */
   desktopHeader?: ReactNode
   className?: string
@@ -133,6 +152,38 @@ function usePublishedChrome(value: PhoneChrome | null) {
     },
     [],
   )
+}
+
+/**
+ * Where the shell draws a task screen's bar (FS-8): an upright phone, and a
+ * tablet held in the hand (touch, no hover). A desktop keeps its top bar and
+ * the page's own Cancel.
+ */
+export function useShellTaskBarShown(): boolean {
+  const portrait = useIsPhonePortrait()
+  const phone = useIsPhone()
+  const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
+  return portrait || (!phone && touch)
+}
+
+export interface TaskFrame {
+  /** The task's short name, shown in the shell's task bar from the first frame: "Add staff". */
+  title: string
+  /** Leaves the task (ask first when there is unsaved work). Default: back. */
+  onCancel?: () => void
+  /** Phone only, when the task has no save bar: its one filled button. */
+  done?: PhoneChromeAction
+}
+
+/**
+ * A task screen that draws its own page (not MobilePageFrame) names itself to
+ * the shell's task bar. Returns true while the shell's bar shows, so the page
+ * leaves out its own Cancel (one Cancel per screen).
+ */
+export function useTaskFrame(task: TaskFrame): boolean {
+  const shown = useShellTaskBarShown()
+  usePublishedChrome(shown ? { title: task.title, hideTabBar: true, task: { title: task.title, onCancel: task.onCancel, done: task.done } } : null)
+  return shown
 }
 
 const SCROLLABLE = /(auto|scroll|overlay)/
@@ -166,7 +217,7 @@ export function MobilePageFrame({
   subtitle,
   back,
   leading,
-  trailing,
+  trailing: trailingProp,
   accessory,
   bottomBar,
   state = 'ready',
@@ -174,12 +225,15 @@ export function MobilePageFrame({
   errorTitle,
   primaryAction,
   secondaryAction,
+  task,
+  barActions,
   desktopHeader,
   className,
   children,
 }: MobilePageFrameProps) {
   const isPhone = useIsPhone()
   const portrait = useIsPhonePortrait()
+  const taskBar = useShellTaskBarShown()
   const labels = useHigLabels()
   const chrome = chromeProp ?? (back ? 'pushed' : undefined)
   const titleRef = useRef<HTMLHeadingElement>(null)
@@ -188,8 +242,14 @@ export function MobilePageFrame({
   const root = chrome === 'root'
   const pushed = chrome === 'pushed'
   const large = titleDisplay === 'large' && !root
+  const actionsInBar = usePageActions(pushed ? null : barActions)
+  const trailing = actionsInBar && isPhone ? undefined : trailingProp
+  // On a task screen the shell's task bar carries the title and Cancel (FS-8): the frame draws neither.
+  const shellTask = useSyncExternalStore(subscribePhoneChrome, getShellTaskBar, () => false)
+  const frameTask = task ?? (shellTask ? { title, onCancel: back?.onPress } : undefined)
   usePublishedChrome(
-    isPhone && (chrome !== undefined || hideTabBar !== undefined)
+    // A tablet in the hand publishes only a task, for the shell's task bar.
+    (isPhone && (chrome !== undefined || hideTabBar !== undefined || frameTask !== undefined)) || (taskBar && frameTask !== undefined)
       ? {
           chrome,
           title,
@@ -197,6 +257,7 @@ export function MobilePageFrame({
           accessory: accessory !== undefined || undefined,
           primaryAction: pushed ? primaryAction : undefined,
           secondaryAction: pushed ? secondaryAction : undefined,
+          task: frameTask,
         }
       : null,
   )
@@ -229,7 +290,7 @@ export function MobilePageFrame({
 
   const body = (
     // A pushed screen's floating action sits over the bottom of the page: leave room so the last rows can scroll clear of it (#1069).
-    <div className={cn('flex flex-1 flex-col gap-5 px-4 pt-3', pushed && (primaryAction || secondaryAction) ? 'pb-28' : 'pb-8')}>
+    <div className={cn('flex flex-1 flex-col gap-5 px-4', titleDisplay === 'content' ? 'pt-0' : 'pt-3', pushed && (primaryAction || secondaryAction) ? 'pb-28' : 'pb-8')}>
       {state === 'error' ? (
         <ErrorState
           size="card"
@@ -255,13 +316,13 @@ export function MobilePageFrame({
     return (
       <div className={cn('flex min-h-full flex-col bg-[rgb(var(--background-primary))]', className)}>
         <span ref={topRef} aria-hidden="true" data-frame-top="" className="block h-0" />
-        {pushed ? (
-          <CompactBar title={title} collapsed={titled || !large} back={back} trailing={trailing} />
+        {shellTask ? null : pushed ? (
+          <TopBar title={title} titled={titled || (!large && titleDisplay !== 'content')} back={back} trailing={trailing} />
         ) : (
-          !root && large && <CompactBar title={title} collapsed={titled} overlay />
+          !root && large && <TopBar title={title} titled={titled} overlay />
         )}
 
-        {root ? null : pushed && large ? (
+        {root || shellTask ? null : pushed && large ? (
           <div className="flex items-start gap-3 px-4 pt-1">
             {leading && <div className="flex-none">{leading}</div>}
             <div className="min-w-0 flex-1">
@@ -277,7 +338,7 @@ export function MobilePageFrame({
           >
             {leading && <div className="flex-none">{leading}</div>}
             <div className="min-w-0 flex-1">
-              <h1 ref={titleRef} className="large-title m-0 text-[rgb(var(--text-primary))]">
+              <h1 ref={titleRef} className="ef-ltitle">
                 {title}
               </h1>
               {subtitle && <div className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">{subtitle}</div>}
@@ -286,7 +347,7 @@ export function MobilePageFrame({
           </div>
         ) : (
           <>
-            <h1 className="sr-only">{title}</h1>
+            {titleDisplay !== 'content' && <h1 className="sr-only">{title}</h1>}
             {!pushed && trailing && <div className="flex justify-end px-2 pt-1">{trailing}</div>}
             {subtitle && <div className="px-4 pt-1 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{subtitle}</div>}
           </>
@@ -298,7 +359,7 @@ export function MobilePageFrame({
             // On the page ground with no fill of its own, so once stuck under the bar it joins the
             // bar's glass (L4, R-45). The 6 above is paid back by the same margin: sticky pins the
             // padding edge, so the field sits 6 below it and does not drop when it pins (QA 8).
-            className="sticky top-[calc(var(--safe-top)+44px)] z-20 -mt-1.5 px-4 pt-1.5 pb-1"
+            className="sticky top-[calc(var(--safe-top)+52px)] z-20 -mt-1.5 px-4 pt-1.5 pb-1"
           >
             {accessory}
           </div>

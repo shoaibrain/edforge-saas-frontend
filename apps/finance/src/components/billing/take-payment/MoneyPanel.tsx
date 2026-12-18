@@ -215,7 +215,6 @@ export function MoneyPanel(p: MoneyPanelProps) {
       </div>
       {/* The record button stays in reach while the long panel scrolls (S13-17, W4-8). */}
       <StickySaveBar
-        className="rounded-b-2xl px-5"
         summary={a.applied > 0 ? <span className="text-xs font-normal text-[rgb(var(--text-secondary))]">{amountInWords(a.applied, p.lang)}</span> : undefined}
         // Until it can be recorded, the button is muted, says what is missing, and is
         // described by that reason for assistive tech (as before S13-17; R9).

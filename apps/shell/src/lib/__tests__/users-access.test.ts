@@ -23,7 +23,6 @@ import {
   listParamsOf,
   neverSignedIn,
   roleChips,
-  rowActionsOf,
   validateAccessSearch,
 } from '../users-access'
 import type { UserListItem } from '../../services/users.service'
@@ -231,33 +230,8 @@ describe('school-role chips', () => {
   })
 })
 
-describe('row actions', () => {
-  const actions = (status: AccountStatus, extra: Partial<UserListItem> = {}, isSelf = false) =>
-    rowActionsOf(person(status, extra), isSelf).map((a) => (a.disabled ? `${a.action} (off)` : a.action))
-
-  it('an active account: Change role and Disable, never Delete', () => {
-    expect(actions('active', { lastLoginAt: '2026-11-20T06:00:00.000Z' })).toEqual(['changeRole', 'disable'])
-  })
-
-  it('an account that never signed in, invited or expired: Cancel invitation instead of Disable (N3)', () => {
-    expect(actions('invited')).toEqual(['changeRole', 'cancelInvite'])
-    expect(actions('expired')).toEqual(['changeRole', 'cancelInvite'])
-  })
-
-  it('the last active organization admin: nothing to change or disable', () => {
-    const admin = person('active', { globalRole: 'TenantAdmin', lastLoginAt: '2026-11-20T06:00:00.000Z' })
-    expect(rowActionsOf(admin, false, true).map((a) => (a.disabled ? `${a.action} (off)` : a.action))).toEqual(['changeRole (off)', 'disable (off)'])
-  })
-
-  it('a disabled account: Enable, and its role stays as it is', () => {
-    expect(actions('disabled')).toEqual(['changeRole (off)', 'enable'])
-  })
-
-  it('your own account: nothing to change or disable', () => {
-    expect(actions('active', { lastLoginAt: '2026-11-20T06:00:00.000Z' }, true)).toEqual(['changeRole (off)', 'disable (off)'])
-  })
-
-  it('never signed in means no sign-in on record and still waiting on the invite', () => {
+describe('neverSignedIn', () => {
+  it('means no sign-in on record and still waiting on the invite', () => {
     expect(neverSignedIn(person('invited'))).toBe(true)
     expect(neverSignedIn(person('expired'))).toBe(true)
     expect(neverSignedIn(person('invited', { lastLoginAt: '2026-11-20T06:00:00.000Z' }))).toBe(false)

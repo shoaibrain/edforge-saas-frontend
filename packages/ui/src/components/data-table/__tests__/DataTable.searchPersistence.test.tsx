@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { render, fireEvent, act } from '@testing-library/react'
-import { DataTable } from '../DataTable'
+import { LegacyDataTable } from '../DataTable'
 import type { ColumnDef } from '@tanstack/react-table'
 
 interface Row {
@@ -17,7 +17,7 @@ const bodyRows = (c: HTMLElement) => c.querySelectorAll('tbody tr').length
 
 function Server({ tableId }: { tableId: string }) {
   return (
-    <DataTable<Row>
+    <LegacyDataTable<Row>
       columns={columns}
       data={DATA}
       getRowId={(r) => r.id}
@@ -33,7 +33,7 @@ function Server({ tableId }: { tableId: string }) {
 
 function Client({ tableId }: { tableId: string }) {
   return (
-    <DataTable<Row>
+    <LegacyDataTable<Row>
       columns={columns}
       data={DATA}
       getRowId={(r) => r.id}
@@ -44,7 +44,7 @@ function Client({ tableId }: { tableId: string }) {
   )
 }
 
-describe('DataTable search persistence', () => {
+describe('LegacyDataTable search persistence', () => {
   beforeEach(() => localStorage.clear())
 
   it('a server-paginated table neither saves nor restores its search', async () => {

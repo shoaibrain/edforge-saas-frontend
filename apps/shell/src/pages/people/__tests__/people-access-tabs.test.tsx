@@ -22,6 +22,7 @@ vi.mock('../../../lib/shell-context', () => ({
 
 import UsersAccessPage from '../access'
 import { validateAccessSearch } from '../../../lib/users-access'
+import { resetViewport, setDesktop } from '../../../../../../test-utils/phone'
 
 const nowIso = new Date().toISOString()
 
@@ -119,12 +120,14 @@ beforeEach(() => {
 afterEach(() => {
   server.resetHandlers()
   resetSchoolContext()
+  resetViewport()
 })
 
 afterAll(() => server.close())
 
 describe('People & access unified tabs & presence (#1156)', () => {
   it('shows Online now count, Last seen column, and never Signed in for an active account that has not opened EdForge', async () => {
+    setDesktop()
     buildRouter('/settings/organization/access')
     const pulse = await screen.findByRole('region', { name: 'Accounts at a glance' })
     await within(pulse).findByText('Online now')

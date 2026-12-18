@@ -1,7 +1,7 @@
 import { beforeAll, describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import { initI18n } from '@edforge/i18n'
-import { DataTable } from '../DataTable'
+import { LegacyDataTable } from '../DataTable'
 import { MobileCardRow } from '../../hig/MobileCardRow'
 import { ListToolbar } from '../../hig/ListToolbar'
 import { cardRow, cardSlots, fieldColumns, listSpecProblems, visibleFields, LIST_PAGE_SIZES, LIST_DEFAULT_PAGE_SIZE, type FieldSpec, type ListSpec } from '../list-spec'
@@ -86,7 +86,7 @@ describe('fieldColumns', () => {
   })
 
   it('renders the shared formatter in a DataTable, with the sort arrow on a sortable head', () => {
-    render(<DataTable columns={fieldColumns(fields, { layout: 'tablet' })} data={rows} getRowId={spec.rowId} enableSorting />)
+    render(<LegacyDataTable columns={fieldColumns(fields, { layout: 'tablet' })} data={rows} getRowId={spec.rowId} enableSorting />)
     const table = screen.getByRole('grid')
     const heads = within(table).getAllByRole('columnheader').map((th) => th.textContent)
     expect(heads).toEqual(['Student', 'Guardian', 'Attendance', 'Status'])

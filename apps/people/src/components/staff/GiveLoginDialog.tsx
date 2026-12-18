@@ -8,11 +8,11 @@
 import { Check } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
-import { personPicture } from '@edforge/ui/avatar'
+import { StaffAvatar } from '../people-ui/StaffAvatar'
 import { localDigits } from '@edforge/date-utils'
 import { isPlaceholderEmail, shownEmail } from '@edforge/types'
 import { Link } from '@tanstack/react-router'
-import { Avatar, InlineAlert, Modal, cn } from '@edforge/ui'
+import { InlineAlert, Modal, cn } from '@edforge/ui'
 import { Field, Input } from '@edforge/ui/forms'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 import { useGiveLogin, useSchools } from '../../hooks'
@@ -23,7 +23,7 @@ import { useStaffRefusal } from './useStaffRefusal'
 const BTN = 'inline-flex h-11 items-center justify-center rounded-xl md:h-10 px-4 text-sm font-semibold disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 
 export interface GiveLoginDialogProps {
-  staff: Pick<StaffResponseDto, 'staffId' | 'firstName' | 'lastSurname' | 'email'> & Partial<Pick<StaffResponseDto, 'role' | 'title' | 'primarySchoolId'>>
+  staff: Pick<StaffResponseDto, 'staffId' | 'firstName' | 'lastSurname' | 'email'> & Partial<Pick<StaffResponseDto, 'role' | 'title' | 'primarySchoolId' | 'photoUrl'>>
   /** The roster row, for the classrooms and students the login opens. */
   row?: Pick<PersonRow, 'teaching'>
   onClose: () => void
@@ -75,7 +75,7 @@ export function GiveLoginDialog({ staff, row, onClose }: GiveLoginDialogProps) {
       onClose={() => !mutation.isPending && onClose()}
       title={t('giveLogin.title', { name })}
       description={[job, staff.role && teaches(staff.role) ? staff.title : undefined, t('giveLogin.noLoginYet')].filter(Boolean).join(' · ')}
-      icon={<Avatar decorative name={name || '?'} size="lg" src={personPicture('staff', staff.staffId)} />}
+      icon={<StaffAvatar decorative name={name || '?'} size="lg" staffId={staff.staffId} photoUrl={staff.photoUrl} />}
       footer={<>
           <button type="button" className={cn(BTN, 'border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]')} onClick={onClose} disabled={mutation.isPending}>{t('actions.cancel')}</button>
           <button type="button" className={cn(BTN, 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))]')} onClick={submit} disabled={mutation.isPending || placeholder}>{t('giveLogin.submit')}</button>
