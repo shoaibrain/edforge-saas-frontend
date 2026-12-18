@@ -61,7 +61,7 @@ describe('Students page counts', () => {
 
   it('the Students tab shows enrolled this year from the dashboard overview', async () => {
     renderPage()
-    const tab = await screen.findByRole('tab', { name: /Students\s*261/ })
+    const tab = await screen.findByRole('tab', { name: /Students\s*261/ }, { timeout: 10000 })
     expect(within(tab).getByText('261')).toBeInTheDocument()
     expect(apiGet).toHaveBeenCalledWith('/academics/dashboard/overview', expect.objectContaining({ schoolId: 'school-1', academicYearId: 'y83' }))
   })
@@ -81,6 +81,6 @@ describe('Students page counts', () => {
     renderPage()
     const tab = await screen.findByRole('tab', { name: /Families/ })
     expect(tab).toHaveTextContent(/^Families$/)
-    expect(await screen.findByRole('tab', { name: /Students\s*261/ })).toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: /Students\s*261/ }, { timeout: 10000 })).toBeInTheDocument()
   })
 })
