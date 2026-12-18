@@ -28,7 +28,7 @@ import { useSchoolChoices } from '../../hooks/useSchoolChoices'
 import { cn } from '../../lib/utils'
 import { monogramOf } from '../../lib/shell-people'
 import { isSchoolsHub } from '../schools/hub'
-import { useApiImage } from '../../hooks/useApiImage'
+import { useApiImage } from '@edforge/api-client/photos'
 import { logoOf } from '../../lib/school-logo'
 
 const SEARCH_ABOVE = 3

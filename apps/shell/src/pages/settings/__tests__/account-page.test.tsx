@@ -53,7 +53,7 @@ vi.mock('@/lib/shell-context', () => ({
 vi.mock('@/services/users.service', () => ({
   usersService: { updateUser, startPhotoUpload: photo.start, completePhotoUpload: photo.complete, removePhoto: photo.remove },
 }))
-vi.mock('@/hooks/useApiImage', () => ({ useApiImage: () => null }))
+vi.mock('@edforge/api-client/photos', async (importOriginal) => ({ ...(await importOriginal<object>()), useApiImage: () => null }))
 vi.mock('@/hooks/useStudentIdentity', () => ({
   useStudentIdentity: () => ({ studentProfile: { studentId: 'student-maya', dateOfBirth: student.dateOfBirth } }),
 }))
