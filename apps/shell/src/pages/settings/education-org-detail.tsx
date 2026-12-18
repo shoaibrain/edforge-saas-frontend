@@ -471,7 +471,7 @@ export default function EducationOrgDetailPage() {
                 <div className="space-y-3">
                   {addresses.map((addr, i) => (
                     <div key={i} className="p-3 rounded-lg bg-[rgb(var(--background-tertiary))]">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))] mb-1">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-[rgb(var(--text-secondary))] mb-1">
                         {addr.addressTypeDescriptor}
                       </p>
                       <p className="text-sm text-[rgb(var(--text-primary))]">
@@ -493,7 +493,7 @@ export default function EducationOrgDetailPage() {
                 <div className="grid grid-cols-2 phone:grid-cols-1 gap-3">
                   {telephones.map((tel, i) => (
                     <div key={i} className="p-3 rounded-lg bg-[rgb(var(--background-tertiary))]">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))] mb-1">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-[rgb(var(--text-secondary))] mb-1">
                         {tel.institutionTelephoneNumberTypeDescriptor}
                       </p>
                       <p className="text-sm font-medium text-[rgb(var(--text-primary))]">{tel.telephoneNumber}</p>
@@ -509,7 +509,7 @@ export default function EducationOrgDetailPage() {
                 <div className="grid grid-cols-2 phone:grid-cols-1 gap-3">
                   {identificationCodes.map((code, i) => (
                     <div key={i} className="p-3 rounded-lg bg-[rgb(var(--background-tertiary))]">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))] mb-1">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-[rgb(var(--text-secondary))] mb-1">
                         {code.educationOrganizationIdentificationSystemDescriptor}
                       </p>
                       <p className="text-sm font-mono font-medium text-[rgb(var(--text-primary))]">

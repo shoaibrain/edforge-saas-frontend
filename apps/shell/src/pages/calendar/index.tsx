@@ -499,7 +499,7 @@ export default function CalendarPage() {
         setQuery(e.target.value)
         if (view !== 'schedule' && e.target.value.trim()) go({ view: 'schedule' })
       }}
-      className="h-10 w-56 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-tertiary))] px-3 text-base text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))]"
+      className="h-10 w-56 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-tertiary))] px-3 text-base text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))]"
     />
   )
 

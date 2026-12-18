@@ -2,6 +2,10 @@ packages:
   - "apps/*"
   - "packages/*"
 
+# One version per shared UI dependency across every app and package.
+catalog:
+  lucide-react: 0.561.0
+
 # Supply-chain hardening (pnpm ≥ 10.16 + 10.26)
 # Refuses to install any npm version younger than 7 days (10080 minutes).
 # The typical detection lag for malicious npm releases is 12-72h; 7 days

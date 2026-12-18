@@ -49,7 +49,7 @@ describe('boot-gate.js — the stored appearance before first paint', () => {
   })
 
   it('the index.html loader takes its colours from variables that dark swaps', () => {
-    expect(INDEX).toMatch(/html\.dark\{--ef-boot-bg:14 19 18;/)
+    expect(INDEX).toMatch(/html\.dark\{--ef-boot-bg:19 18 16;/)
     expect(INDEX).toMatch(/\.ef-boot\{[^}]*background:rgb\(var\(--ef-boot-bg\)\)/)
     expect(INDEX).not.toMatch(/#f2f4f3|#1d3533|#4e6663/)
   })

@@ -10,6 +10,13 @@
  *   tableFiles     files that render a raw `<table>`
  *   overlays       `<Modal>` / `<Drawer>` opened without `presentation=`
  *   headlessDialog `Dialog` imported straight from `@headlessui/react`
+ *   retiredTokens  uses of tokens the design language retired (crayon-*, sky-*,
+ *                  accent-*, elevation-*, action-primary-*, mint, shell-page-bg);
+ *                  packages/theme keeps them as aliases until FS-21
+ *
+ * A scope may list `metrics` to count only those; otherwise it counts every
+ * metric except retiredTokens, which scripts/hig-ratchet/retired-tokens.json
+ * counts across all apps and packages.
  *
  * `pnpm check:hig` fails when any count goes UP from its baseline in
  * scripts/hig-ratchet/<scope>.json. `pnpm check:hig --update` rewrites the
@@ -28,6 +35,9 @@ const PALETTE =
 const CRAYON = /crayon-[a-z]+/g
 const HEX = /\[#[0-9a-fA-F]{3,8}\]/g
 const ACCENT = /\b(?:accent|hue)=["'](?:teal|violet|gold|orange|blue|red|green|purple)["']/g
+const RETIRED =
+  /\bcrayon-[a-z]+|\bsky-(?:morning|afternoon|evening|night)\b|\baccent-(?:academics|finance|attendance|enrollment|coral|reports|settings)\b|\belevation-(?:flat|raised|overlay|modal|popover)\b|\baction-primary-(?:bg|fg)\b|--mint\b|--shell-page-bg\b/g
+const DEFAULT_METRICS = ['crayon', 'palette', 'hex', 'accentProps', 'tableFiles', 'overlays', 'headlessDialog']
 const HEADLESS_DIALOG = /import\s*(?:type\s*)?\{[^}]*\bDialog\b[^}]*\}\s*from\s*['"]@headlessui\/react['"]/g
 
 /** Opening `<Modal …>` / `<Drawer …>` tags without a `presentation` prop. Brace-aware, so `=>` inside props does not end the tag. */
@@ -70,7 +80,7 @@ function filesFor(scope) {
 }
 
 function measure(scope) {
-  const counts = { crayon: 0, palette: 0, hex: 0, accentProps: 0, tableFiles: 0, overlays: 0, headlessDialog: 0 }
+  const counts = { crayon: 0, palette: 0, hex: 0, accentProps: 0, tableFiles: 0, overlays: 0, headlessDialog: 0, retiredTokens: 0 }
   for (const file of filesFor(scope)) {
     const src = readFileSync(file, 'utf8')
     counts.crayon += (src.match(CRAYON) ?? []).length
@@ -80,8 +90,9 @@ function measure(scope) {
     if (/<table\b/.test(src)) counts.tableFiles += 1
     if (file.endsWith('x')) counts.overlays += countUnopenedOverlays(src)
     counts.headlessDialog += (src.match(HEADLESS_DIALOG) ?? []).length
+    counts.retiredTokens += (src.match(RETIRED) ?? []).length
   }
-  return counts
+  return Object.fromEntries((scope.metrics ?? DEFAULT_METRICS).map((metric) => [metric, counts[metric]]))
 }
 
 const scopes = readdirSync(DIR)

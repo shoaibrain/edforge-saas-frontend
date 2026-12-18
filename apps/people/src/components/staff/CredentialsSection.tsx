@@ -40,14 +40,14 @@ const CREDENTIAL_TYPE_COLORS: Record<string, string> = {
   permit: 'bg-[rgb(var(--state-warning-bg)/0.18)] text-[rgb(var(--state-warning-fg))]',
   clearance: 'bg-[rgb(var(--state-success-bg)/0.18)] text-[rgb(var(--state-success-fg))]',
   training: 'bg-[rgb(var(--state-info-bg)/0.18)] text-[rgb(var(--state-info-fg))]',
-  other: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]',
+  other: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
 }
 
 const VERIFICATION_STATUS_COLORS: Record<string, string> = {
   pending: 'bg-[rgb(var(--state-warning-bg)/0.18)] text-[rgb(var(--state-warning-fg))]',
   verified: 'bg-[rgb(var(--state-success-bg)/0.18)] text-[rgb(var(--state-success-fg))]',
   rejected: 'bg-[rgb(var(--state-danger-bg)/0.18)] text-[rgb(var(--state-danger-fg))]',
-  expired: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]',
+  expired: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
   revoked: 'bg-[rgb(var(--state-danger-bg)/0.18)] text-[rgb(var(--state-danger-fg))]',
 }
 

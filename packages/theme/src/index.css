@@ -7,8 +7,9 @@
 
 @import 'tailwindcss';
 
-/* `dark:` follows the in-app theme (.dark on <html>), not the OS setting. */
-@custom-variant dark (&:where(.dark, .dark *));
+/* `dark:` follows the in-app theme, not the OS setting, however it is applied:
+   .dark, a dark [data-theme] or an .ef-look-dark subtree. */
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *, [data-theme="dark-more-contrast"], [data-theme="dark-more-contrast"] *, .ef-look-dark, .ef-look-dark *));
 
 /* `phone:` — the canonical phone breakpoint (portrait < 768px, or a landscape
    phone), the same query as useBreakpoint() in @edforge/ui. */
@@ -44,7 +45,8 @@
   }
 }
 
-/* Import all theme layers */
+/* Import all theme layers. tokens.css is generated from tokens/tokens.json. */
+@import './tokens.css';
 @import './base.css';
 @import './components.css';
 @import './utilities.css';
