@@ -174,34 +174,6 @@
     "monthYear": "{{month}} {{year}}",
     "dayLabel": "{{weekday}}, {{day}} {{month}} {{year}} · {{ad}}"
   },
-  "streamKit": {
-    "schedule": {
-      "region": "Today, period by period",
-      "now": "Now",
-      "current": "{{period}}, <b>{{course}}</b> with {{staff}} · bell in {{minutes}} min",
-      "next": "Next <b>{{course}}</b>, {{staff}}",
-      "week": "Week",
-      "cover": " · cover"
-    },
-    "week": {
-      "eachCourse": "Each subject, periods a day",
-      "gridLabel": "Periods a day for each subject",
-      "course": "Subject",
-      "perWeek": "Periods a week",
-      "periods_one": "{{n}} period",
-      "periods_other": "{{n}} periods",
-      "covering": "{{staff}}, covering for {{absent}}",
-      "nowSuffix": " · now"
-    },
-    "stream": {
-      "waiting": "Saved on this phone · sends when online"
-    },
-    "states": {
-      "loading": "Loading the stream",
-      "errorBody": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again.",
-      "retry": "Try again"
-    }
-  },
   "bsDatePicker": {
     "typedLabel": "Type the date (BS)",
     "typedHint": "YYYY/MM/DD, e.g. {{example}}",
@@ -298,6 +270,34 @@
     },
     "sendAgain": "Send again",
     "discard": "Discard"
+  },
+  "streamKit": {
+    "schedule": {
+      "region": "Today, period by period",
+      "now": "Now",
+      "current": "{{period}}, <b>{{course}}</b> with {{staff}} · bell in {{minutes}} min",
+      "next": "Next <b>{{course}}</b>, {{staff}}",
+      "week": "Week",
+      "cover": " · cover"
+    },
+    "week": {
+      "eachCourse": "Each subject, periods a day",
+      "gridLabel": "Periods a day for each subject",
+      "course": "Subject",
+      "perWeek": "Periods a week",
+      "periods_one": "{{n}} period",
+      "periods_other": "{{n}} periods",
+      "covering": "{{staff}}, covering for {{absent}}",
+      "nowSuffix": " · now"
+    },
+    "stream": {
+      "waiting": "Saved on this phone · sends when online"
+    },
+    "states": {
+      "loading": "Loading the stream",
+      "errorBody": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again.",
+      "retry": "Try again"
+    }
   },
   "schoolPaper": {
     "studentCard": "Student identity card",
