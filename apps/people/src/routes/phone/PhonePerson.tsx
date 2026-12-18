@@ -11,9 +11,9 @@ import { CalendarPlus, Check, MessageSquare, Phone } from 'lucide-react'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
-import { personPicture } from '@edforge/ui/avatar'
+import { StaffAvatar } from '../../components/people-ui/StaffAvatar'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
-import { Avatar, GroupedList, ListRow, MobilePageFrame, MoreMenu, cn, focusRing, type MoreMenuItem } from '@edforge/ui'
+import { GroupedList, ListRow, MobilePageFrame, MoreMenu, cn, focusRing, type MoreMenuItem } from '@edforge/ui'
 import { useStaffLeaveRequests } from '../../hooks'
 import { useSchoolDays } from '../../hooks/usePeopleData'
 import { useStaffRights } from '../../hooks/useStaffRights'
@@ -111,7 +111,7 @@ export function PhonePerson({ staffId }: { staffId: string }) {
     <MobilePageFrame
       title={row.name}
       chrome="pushed"
-      leading={<Avatar decorative name={row.name || '?'} size="xl" className="ring-0" src={personPicture('staff', row.id)} />}
+      leading={<StaffAvatar decorative name={row.name || '?'} size="xl" className="ring-0" staffId={row.id} photoUrl={row.staff.photoUrl} />}
       subtitle={
         <span className="flex flex-col items-start gap-1.5">
           <span>{[job, since].filter(Boolean).join(' · ')}</span>
