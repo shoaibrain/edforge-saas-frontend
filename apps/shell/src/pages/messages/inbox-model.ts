@@ -72,3 +72,14 @@ export function studentOf(note: Pick<SystemNote, 'link'>): string | null {
 
 /** A note has more to show when opened: a stop line or a screen to go to. */
 export const opens = (note: Pick<SystemNote, 'link'>) => linkOf(note).kind !== 'none'
+
+/** The letters a school's monogram carries. */
+export function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase()
+}

@@ -40,5 +40,62 @@
     "yourChild": "your child",
     "noTrip": "{{route}} isn’t running right now.",
     "unavailable": "The bus’s stops didn’t load. The note has what happened."
+  },
+  "notify": {
+    "title": "Notifications",
+    "back": "Settings",
+    "backInbox": "Messages",
+    "device": {
+      "headThis": "This device",
+      "headThisComputer": "This computer",
+      "showHere": "Show notifications here",
+      "on": "On for this device",
+      "off": "Off for this device",
+      "limit": "Each device is set on its own, up to 5.",
+      "blocked": "Notifications are blocked in this browser. Allow them in the site settings, then come back.",
+      "unsupported": "This browser can't show notifications. Notes still arrive in Messages.",
+      "unavailable": "Notifications aren't available from the school right now. Notes still arrive in Messages.",
+      "full": "You already have 5 devices on. Turn one off on that device, then try again.",
+      "failed": "That didn't work. Try again."
+    },
+    "all": {
+      "head": "On all your devices",
+      "notifications": "Notifications",
+      "notificationsBody": "Switch off to stop them on every device",
+      "quiet": "Quiet hours",
+      "quietBody": "Nothing buzzes between these times",
+      "to": "to",
+      "from": "From",
+      "until": "Until",
+      "quietNote": "School time. Notes that come in these hours still wait in Messages."
+    },
+    "kinds": {
+      "head": "What may buzz",
+      "attendance": "Attendance",
+      "transport": "Bus",
+      "reminder": "Reminders",
+      "notice": "Notices",
+      "billing": "Fees",
+      "general": "From the school",
+      "attendanceEx": "Marked late",
+      "transportEx": "On the bus",
+      "reminderEx": "Reminder",
+      "noticeEx": "New notice",
+      "billingEx": "Fees due",
+      "generalEx": "New message"
+    },
+    "preview": {
+      "head": "At the corner of your screen",
+      "headPhone": "On this phone's lock screen",
+      "empty": "Nothing would show here.",
+      "muted": "Kinds you turn off don't show here. Their notes stay in Messages.",
+      "titles": "Titles only.",
+      "titlesBody": "What a note says stays inside EdForge, behind your sign-in.",
+      "app": "EdForge"
+    },
+    "failed": "Notification settings didn't open",
+    "saveFailed": "That didn't save. Try again.",
+    "choose": "Choose what reaches you",
+    "entry": "Notifications"
   }
 }

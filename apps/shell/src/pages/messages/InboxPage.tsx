@@ -17,7 +17,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { ArrowRight, Bell, ChevronDown, ChevronRight, MessageSquare } from 'lucide-react'
+import { ArrowRight, Bell, BellRing, ChevronDown, ChevronRight, MessageSquare } from 'lucide-react'
 import { useFeatureSwitches } from '@edforge/api-client/features'
 import type { RoleContext } from '@edforge/api-client'
 import type { SystemNote } from '@edforge/api-client/school-life'
@@ -26,7 +26,7 @@ import { Avatar, EmptyState, ErrorState, FreshLine, MobilePageFrame, Monogram, O
 import { useParentChildren, type ChildProfile } from '../../hooks/useParentChildren'
 import { useActiveSchool } from '../../lib/shell-context'
 import { BusLine } from './BusLine'
-import { dayName, groupByDay, isUnread, linkOf, noteKey, opens, studentOf, type NoteDay } from './inbox-model'
+import { initials, dayName, groupByDay, isUnread, linkOf, noteKey, opens, studentOf, type NoteDay } from './inbox-model'
 import { isSwitchedOff, useInbox, useInboxAudience, type InboxAudience } from './use-inbox'
 import { card, filled, plain } from './styles'
 
@@ -47,6 +47,8 @@ export default function InboxPage() {
   const off = switches.status !== 'loading' && (!on || (query.isError && isSwitchedOff(query.error)))
   const loading = switches.status === 'loading' || (on && query.isPending)
 
+  const prefsOn = switches.isOn('acadMessagePrefs')
+  const bell = prefsOn && !off ? <NotificationsLink /> : null
   const body = off ? (
     <Off />
   ) : loading ? (
@@ -54,7 +56,7 @@ export default function InboxPage() {
   ) : query.isError ? (
     <ErrorState size="page" title={t('inbox.failed')} onRetry={() => void query.refetch()} />
   ) : notes.length === 0 ? (
-    <Empty audience={audience} />
+    <Empty audience={audience} prefs={prefsOn} />
   ) : (
     <Inbox
       notes={notes}
@@ -78,13 +80,17 @@ export default function InboxPage() {
         back={family ? undefined : { label: t('inbox.backToday'), href: '/home' }}
       >
         <OfflineBanner className="-mx-4 mb-3" />
+        {bell && <div className="mb-3">{bell}</div>}
         {body}
       </MobilePageFrame>
     )
   }
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-6 pt-6 pb-16 lg:px-8">
-      <h1 className="ef-display m-0 text-3xl leading-9 font-semibold text-[rgb(var(--text-primary))]">{title}</h1>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="ef-display m-0 text-3xl leading-9 font-semibold text-[rgb(var(--text-primary))]">{title}</h1>
+        {bell}
+      </div>
       <OfflineBanner className="rounded-[12px]" />
       {body}
     </div>
@@ -314,19 +320,34 @@ function NotePane({ note, kids, schoolId, role, today, justRead }: ThingProps & 
   )
 }
 
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join('')
-    .toUpperCase()
+
+function NotificationsLink() {
+  const { t } = useTranslation('messages')
+  return (
+    <Link to="/messages/notifications" className={plain}>
+      <BellRing aria-hidden="true" className="size-4" />
+      {t('notify.entry')}
+    </Link>
+  )
 }
 
-function Empty({ audience }: { audience: InboxAudience }) {
+function Empty({ audience, prefs }: { audience: InboxAudience; prefs: boolean }) {
   const { t } = useTranslation('messages')
-  return <EmptyState size="page" icon={<Bell />} title={t('inbox.empty.title')} description={t(`inbox.empty.${audience}`)} />
+  return (
+    <EmptyState
+      size="page"
+      icon={<Bell />}
+      title={t('inbox.empty.title')}
+      description={t(`inbox.empty.${audience}`)}
+      action={
+        prefs ? (
+          <Link to="/messages/notifications" className={filled}>
+            {t('notify.choose')}
+          </Link>
+        ) : undefined
+      }
+    />
+  )
 }
 
 function Off() {

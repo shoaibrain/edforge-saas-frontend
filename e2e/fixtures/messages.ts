@@ -19,7 +19,9 @@ function json(body: unknown, status = 200) {
 
 /** An instant `minutes` after the school's midnight, `daysAgo` days back. */
 export function schoolTime(daysAgo: number, hh: number, mm: number): string {
-  const day = new Intl.DateTimeFormat('en-CA', { timeZone: SCHOOL_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() - daysAgo * 86_400_000))
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: SCHOOL_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(
+    new Date(Date.now() - daysAgo * 86_400_000),
+  )
   // Kathmandu is UTC+5:45 all year.
   const utc = Date.parse(`${day}T00:00:00Z`) + (hh * 60 + mm - 345) * 60_000
   return new Date(utc).toISOString()
@@ -38,7 +40,15 @@ export interface Note {
   readAt?: string
 }
 
-function note(daysAgo: number, hh: number, mm: number, category: Note['category'], title: string, body: string, opts: { link?: string; read?: boolean } = {}): Note {
+function note(
+  daysAgo: number,
+  hh: number,
+  mm: number,
+  category: Note['category'],
+  title: string,
+  body: string,
+  opts: { link?: string; read?: boolean } = {},
+): Note {
   const deliveredAt = schoolTime(daysAgo, hh, mm)
   return { sendId: sendId(), category, title, body, ...(opts.link ? { link: opts.link } : {}), deliveredAt, ...(opts.read ? { readAt: deliveredAt } : {}) }
 }
@@ -48,7 +58,9 @@ const bus = (id: string) => `/transport/students/${id}/bus`
 export function parentNotes(): Note[] {
   n = 0
   return [
-    note(0, 9, 40, 'notice', 'Second term exams begin Friday', 'Grade 7 starts with Science at 10:00 AM in Room 7. Bring the admit card.', { link: '/notices/4c1d' }),
+    note(0, 9, 40, 'notice', 'Second term exams begin Friday', 'Grade 7 starts with Science at 10:00 AM in Room 7. Bring the admit card.', {
+      link: '/notices/4c1d',
+    }),
     note(0, 7, 44, 'transport', 'Off the bus', 'Aarav got off Bus 2 at 7:44 AM.', { link: bus(AARAV), read: true }),
     note(0, 7, 12, 'transport', 'On the bus', 'Aarav got on Bus 2 at 7:12 AM.', { link: bus(AARAV) }),
     note(0, 7, 4, 'transport', 'Bus near your stop', 'Bus 2 is close to Gajuri bazaar.', { read: true }),
@@ -98,16 +110,26 @@ export interface MessagesMock {
   switches?: Record<string, boolean>
   /** Answer the inbox with this status instead (404 = switched off, 500 = failed). */
   inboxStatus?: number
+  /** What the preferences route starts with. */
+  prefs?: Prefs
+}
+
+export interface Prefs {
+  push: boolean
+  quietHours: { start: string; end: string } | null
+  mutedCategories: string[]
 }
 
 export interface MessagesCapture {
   reads: Array<{ sendId: string; deliveredAt: string }>
+  prefs: Prefs[]
 }
 
 export async function mockMessages(page: Page, opts: MessagesMock = {}): Promise<MessagesCapture> {
   const notes = opts.notes ?? parentNotes()
   const switches = opts.switches ?? { acadSystemMessages: true, acadMessagePrefs: true, acadTransport: true, acadBusTracking: true, acadConversations: true }
-  const captured: MessagesCapture = { reads: [] }
+  const captured: MessagesCapture = { reads: [], prefs: [] }
+  let prefs = opts.prefs ?? { push: true, quietHours: { start: '21:00', end: '06:00' }, mutedCategories: [] }
 
   await page.route('**/api/tenants/my/settings**', async (route: Route) => {
     if (!route.request().url().includes('include=switches')) return route.fallback()
@@ -118,8 +140,17 @@ export async function mockMessages(page: Page, opts: MessagesMock = {}): Promise
     await route.fulfill(json({ items: CHILDREN }))
   })
   await page.route('**/api/messages/system/inbox**', async (route: Route) => {
-    if (opts.inboxStatus) return route.fulfill(json({ code: opts.inboxStatus === 404 ? 'SYSTEM_MESSAGES_DISABLED' : 'INTERNAL', message: 'x' }, opts.inboxStatus))
+    if (opts.inboxStatus)
+      return route.fulfill(json({ code: opts.inboxStatus === 404 ? 'SYSTEM_MESSAGES_DISABLED' : 'INTERNAL', message: 'x' }, opts.inboxStatus))
     await route.fulfill(json({ items: notes }))
+  })
+  await page.route('**/api/messages/preferences**', async (route: Route) => {
+    if (route.request().method() === 'PUT') {
+      const { schoolId: _schoolId, ...next } = route.request().postDataJSON()
+      prefs = next
+      captured.prefs.push(next)
+    }
+    await route.fulfill(json(prefs))
   })
   await page.route('**/api/messages/system/read', async (route: Route) => {
     captured.reads.push(route.request().postDataJSON())
