@@ -922,7 +922,7 @@ function PhoneRows<Row>({
             )}
             <ul
               aria-label={g.label || sheet.label}
-              className="overflow-hidden rounded-xl bg-background-secondary [&>li]:relative [&>li+li]:before:pointer-events-none [&>li+li]:before:absolute [&>li+li]:before:inset-x-0 [&>li+li]:before:top-0 [&>li+li]:before:z-[1] [&>li+li]:before:h-px [&>li+li]:before:bg-separator"
+              className="overflow-hidden rounded-xl bg-background-secondary"
             >
               {part.map((row) => {
                 const id = sheet.rowId(row);
