@@ -2790,7 +2790,14 @@
       "lang": "en",
       "state": "left",
       "school": "review",
-      "note": "P4: admin left."
+      "note": "P4: admin left.",
+      "gaps": [
+        {
+          "design": "p.oneline",
+          "react": "",
+          "reason": "#2200: no past-classes or hand-over record for a left staff member"
+        }
+      ]
     },
     "people-staff-staff-profile--loading": {
       "status": "mapped",

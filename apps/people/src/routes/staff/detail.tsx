@@ -107,7 +107,7 @@ function StaffProfile({ staffId, requested }: { staffId: string; requested: Prof
 
   const crumbName = staff ? [staff.firstName, staff.lastSurname].filter(Boolean).join(' ') : ''
   useEffect(() => {
-    if (crumbName) window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: staffId, label: crumbName } }))
+    window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: staffId, label: crumbName || '…' } }))
   }, [staffId, crumbName])
 
   const back = { label: t('staffList.title'), ...push({ to: '/staff', search: {} }) }
