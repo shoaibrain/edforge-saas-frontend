@@ -11,8 +11,8 @@ import { SOFT, type Tone } from './tones'
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] focus-visible:ring-offset-1'
 
 /**
- * A soft button with a tinted icon tile. `solid` is the page's one primary
- * action (tint fill, white text, lighter tile).
+ * A page action as the kit's bar button: a pill with the icon inline, no icon
+ * tile (DL: no icon-in-tile). `solid` is the page's one primary action.
  */
 export function TileButton({ icon, children, onClick, solid = false, href, disabled }: {
   icon: ReactNode
@@ -23,17 +23,13 @@ export function TileButton({ icon, children, onClick, solid = false, href, disab
   disabled?: boolean
 }) {
   const cls = cn(
-    'inline-flex h-10 shrink-0 items-center gap-2 max-lg:h-11 whitespace-nowrap rounded-xl py-1 pl-1 pr-3.5 text-sm font-semibold transition-shadow disabled:opacity-50 [&_svg]:h-4 [&_svg]:w-4',
-    solid ? 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))]' : cn(SOFT.action, 'hover:shadow-[inset_0_0_0_1.5px_currentColor]'),
+    'ef-press inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold disabled:opacity-50 max-lg:h-11 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:flex-none',
+    solid ? 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))]' : 'ef-glass-clear-control text-[rgb(var(--tint-ink))]',
     FOCUS,
   )
-  const tile = (
-    <span className={cn('grid h-8 w-8 place-items-center rounded-lg', solid ? 'bg-[rgb(var(--on-tint)/0.18)] text-[rgb(var(--on-tint))]' : 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')} aria-hidden="true">
-      {icon}
-    </span>
-  )
-  if (href) return <a className={cls} href={href}>{tile}{children}</a>
-  return <button type="button" className={cls} onClick={onClick} disabled={disabled}>{tile}{children}</button>
+  const glyph = <span className="contents" aria-hidden="true">{icon}</span>
+  if (href) return <a className={cls} href={href}>{glyph}{children}</a>
+  return <button type="button" className={cls} onClick={onClick} disabled={disabled}>{glyph}{children}</button>
 }
 
 /** A share bar of chart series (`SERIES_FILL`, People's own data), named for screen readers. */
@@ -134,26 +130,3 @@ export function Callout({ tone, children }: { tone: Extract<Tone, 'warning' | 'd
   )
 }
 
-/** The bar that docks when rows are ticked: the count, what they have in common, the actions, and clear. */
-export function SelectionDock({ count, what, actions, onClear, label, clearLabel }: {
-  count: ReactNode
-  what?: ReactNode
-  actions: ReactNode
-  onClear: () => void
-  label: string
-  clearLabel: string
-}) {
-  return (
-    <div role="toolbar" aria-label={label} className="fixed inset-x-0 bottom-4 z-30 mx-auto flex w-fit max-w-[calc(100%-2rem)] flex-wrap items-center gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] py-2 pl-4 pr-2 shadow-lg">
-      <span className="grid h-5 w-5 place-items-center rounded-md bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]" aria-hidden="true">
-        <Check className="h-3.5 w-3.5" strokeWidth={3} />
-      </span>
-      <b className="whitespace-nowrap text-sm font-semibold text-[rgb(var(--text-primary))]">{count}</b>
-      {what && <span className="whitespace-nowrap text-sm text-[rgb(var(--text-secondary))]">{what}</span>}
-      <span className="flex items-center gap-2">{actions}</span>
-      <button type="button" onClick={onClear} aria-label={clearLabel} className={cn('grid h-8 w-8 place-items-center rounded-lg text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-secondary))]', FOCUS)}>
-        <X className="h-4 w-4" aria-hidden="true" />
-      </button>
-    </div>
-  )
-}
