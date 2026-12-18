@@ -44,7 +44,7 @@ const REFUSALS = new Set([
   'INSTALMENT_PLAN_TOTAL_EXCEEDS_BALANCE',
 ])
 
-const CARD = 'rounded-2xl bg-[rgb(var(--background-secondary))]'
+const CARD = 'rounded-2xl bg-[rgb(var(--background-secondary))] ring-1 ring-inset ring-[rgb(var(--separator))]'
 const SOFT = 'text-[rgb(var(--text-secondary))]'
 
 type Lang = 'en' | 'ne'
