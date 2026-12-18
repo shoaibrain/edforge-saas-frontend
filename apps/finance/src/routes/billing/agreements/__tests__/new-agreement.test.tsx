@@ -60,6 +60,7 @@ vi.mock('../../../../stores/app.store', () => ({ useAppStore: (sel: (s: { active
 vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-21' }))
 vi.mock('../../../../layouts/FinanceLayout', () => ({
   useFinanceSettings: () => ({ currency: 'NPR', timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian', locale: 'en-US', dateFormat: 'YYYY-MM-DD' }),
+  useSchoolCurrency: () => 'NPR',
 }))
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => h.navigate,

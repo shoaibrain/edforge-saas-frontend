@@ -9,8 +9,9 @@ import { act, renderHook } from '@testing-library/react'
 vi.mock('../../services/academics.service', () => ({ recordBulkSectionAttendance: vi.fn() }))
 
 import { unsentRollCallKeys } from '@edforge/config/user-storage'
-import { getWaitingSaveCounts } from '@edforge/config/waiting-saves'
-import { rollDraftKey, useOfflineAttendance } from '../useOfflineAttendance'
+import { getWaitingSaveCounts, getWaitingSaves } from '@edforge/config/waiting-saves'
+import { recordBulkSectionAttendance } from '../../services/academics.service'
+import { rollDraftKey, sendStoredRollCalls, useOfflineAttendance } from '../useOfflineAttendance'
 
 const KEY = 'attendance:sch-1:sec-1:2026-12-07'
 const ENTRIES = [
@@ -255,7 +256,7 @@ describe('useOfflineAttendance: autosave only while a save is queued (Q6)', () =
     expect(onSave.mock.calls[0][0].map((r: { expectedVersion?: number }) => r.expectedVersion)).toEqual([3, 0])
   })
 
-  it('a mixed answer: saved rows are done, a conflict is not retried, a failed row is sent again unchanged under the same id', async () => {
+  it('a mixed answer: saved rows are done, a conflict is not retried, and the failed row goes again inside the first request, unchanged, under the same id', async () => {
     const onSave = vi
       .fn()
       .mockResolvedValueOnce({
@@ -266,7 +267,14 @@ describe('useOfflineAttendance: autosave only while a save is queued (Q6)', () =
           { studentId: 's3', result: 'updated' },
         ],
       })
-      .mockResolvedValue({ errors: [], outcomes: [{ studentId: 's2', result: 'created' }] })
+      .mockResolvedValue({
+        errors: [],
+        outcomes: [
+          { studentId: 's1', result: 'conflict', code: 'ATTENDANCE_VERSION_CONFLICT', currentVersion: 4, replayed: true },
+          { studentId: 's2', result: 'created' },
+          { studentId: 's3', result: 'updated', replayed: true },
+        ],
+      })
     const { result } = mount(onSave)
     act(() => result.current.persistLocally([...ENTRIES, { studentId: 's3', status: 'late' as const, notes: '' }]))
     await act(async () => {
@@ -282,11 +290,70 @@ describe('useOfflineAttendance: autosave only while a save is queued (Q6)', () =
       await vi.advanceTimersByTimeAsync(30_000)
     })
     expect(onSave).toHaveBeenCalledTimes(2)
-    expect(onSave.mock.calls[1][0].map((r: { studentId: string }) => r.studentId)).toEqual(['s2'])
-    expect(onSave.mock.calls[1][0][0]).toEqual(onSave.mock.calls[0][0][1])
+    expect(JSON.stringify(onSave.mock.calls[1][0])).toBe(JSON.stringify(onSave.mock.calls[0][0]))
     expect(onSave.mock.calls[1][1]).toBe(first)
+    expect(onSave.mock.calls[0][2]).toEqual(['s1', 's2', 's3'])
+    expect(onSave.mock.calls[1][2]).toEqual(['s2'])
+    // The replayed conflict was already the teacher's; the open row is now saved.
+    expect(result.current.outcome?.conflict).toEqual([])
     expect(result.current.saveStatus).toBe('saved')
     expect(result.current.pending).toBeNull()
+  })
+
+  it('every retry of one save, also after a reload and at sign-out, sends the exact first request under the same id', async () => {
+    const ROWS = [
+      { studentId: 's1', status: 'absent' as const, notes: '', excuseReason: 'medical', expectedVersion: 2 },
+      { studentId: 's2', status: 'present' as const, notes: 'came at 9', expectedVersion: 0 },
+      { studentId: 's3', status: 'late' as const, notes: '', expectedVersion: 5 },
+    ]
+    const failS3 = { errors: [], outcomes: [
+      { studentId: 's1', result: 'updated' }, { studentId: 's2', result: 'created' }, { studentId: 's3', result: 'failed', code: 'ATTENDANCE_CONTENDED' },
+    ] }
+    const onSave = vi.fn().mockResolvedValue(failS3)
+    const first = mount(onSave)
+    act(() => first.result.current.persistLocally(ROWS))
+    await act(async () => {
+      await first.result.current.save()
+    })
+    expect(first.result.current.pending?.map((e) => e.studentId)).toEqual(['s3'])
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000)
+    })
+    first.unmount()
+
+    const again = mount(onSave)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000)
+    })
+    again.unmount()
+
+    vi.mocked(recordBulkSectionAttendance).mockResolvedValue(failS3 as never)
+    await sendStoredRollCalls()
+
+    const sent = [
+      { studentId: 's1', status: 'absent', excuseReason: 'medical', expectedVersion: 2 },
+      { studentId: 's2', status: 'present', notes: 'came at 9', expectedVersion: 0 },
+      { studentId: 's3', status: 'late', expectedVersion: 5 },
+    ]
+    expect(onSave).toHaveBeenCalledTimes(3)
+    const id = onSave.mock.calls[0][1]
+    for (const [records, mutationId] of onSave.mock.calls) {
+      expect(records).toEqual(sent)
+      expect(mutationId).toBe(id)
+    }
+    expect(vi.mocked(recordBulkSectionAttendance)).toHaveBeenCalledWith({
+      schoolId: 'sch-1', sectionId: 'sec-1', date: '2026-12-07', records: sent, mutationId: id,
+    })
+  })
+
+  it('keeps the classroom name with a queued save, for the sign-out question', () => {
+    const onSave = vi.fn()
+    const { result } = renderHook(() =>
+      useOfflineAttendance({ schoolId: 'sch-1', sectionId: 'sec-1', date: '2026-12-07', label: 'Grade 6 A', onSave: onSave as never }),
+    )
+    act(() => setOnline(false))
+    act(() => result.current.persistLocally(ENTRIES))
+    expect(getWaitingSaves()).toEqual([expect.objectContaining({ kind: 'StudentSectionAttendanceEvent', label: 'Grade 6 A', status: 'waiting' })])
   })
 
   it('a refused or conflicting row alone leaves nothing queued', async () => {

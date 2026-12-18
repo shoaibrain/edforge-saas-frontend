@@ -24,7 +24,8 @@ import {
     Outlet,
 } from '@tanstack/react-router'
 import { createRemoteRouter } from '@edforge/config/remote-router'
-import { LOADING_DELAY_MS, LoadingState, MfeNotFoundBoundary, RouteError } from '@edforge/ui'
+import { LOADING_DELAY_MS, LoadingState, MfeNotFoundBoundary } from '@edforge/ui'
+import { AcademicsRouteError } from './components/common/AcademicsRouteError'
 import { z } from 'zod'
 import { AcademicsLayout } from './layouts/AcademicsLayout'
 import { Overview } from './routes/overview'
@@ -302,7 +303,7 @@ export const router = createRemoteRouter({
     routeTree,
     basepath: '/academics', // IMPORTANT: Matches Shell mount point
     defaultNotFoundComponent: () => <MfeNotFoundBoundary mfe="academics" />, // M0.5 — was () => null which hid cross-MFE nav bugs
-    defaultErrorComponent: RouteError,
+    defaultErrorComponent: AcademicsRouteError,
     defaultPendingMs: LOADING_DELAY_MS,
     defaultPendingComponent: () => <LoadingState delayMs={0} className="px-4 py-6 sm:px-6" />,
 })

@@ -14,7 +14,7 @@ import {
 import { toast } from 'sonner'
 import { showErrorToast } from '../lib/requestIdToast'
 import { i18n } from '@edforge/i18n'
-import { isCode } from '@edforge/api-client/errors'
+import { isCode, isTransientError } from '@edforge/api-client/errors'
 import {
   recordSectionAttendance,
   recordBulkSectionAttendance,
@@ -31,6 +31,7 @@ import {
 import { attendanceKeys } from './useAttendance'
 import { sectionsSummaryKeys } from './sectionsSummaryKeys'
 import { summarizeByBucket } from '../components/attendance/attendanceStatus'
+import { rollRefusalText } from '../lib/progress-steps'
 
 /** A closed classroom refuses every attendance write (409 SECTION_CLOSED), whatever the flag here. */
 function closedText(error: unknown): string | null {
@@ -144,7 +145,9 @@ export function useRecordBulkSectionAttendance() {
       }
     },
     onError: (error, variables) => {
-      showErrorToast(closedText(error) ?? parseApiError(error).message, error)
+      // A refusal is worded by its kind, never with the server's own message; a dropped connection keeps the save.
+      const refused = isTransientError(error) ? parseApiError(error).message : rollRefusalText(error, (key, options) => String(i18n.t(`academics:${key}`, options)))
+      showErrorToast(closedText(error) ?? refused, error)
       // Revert UI by refetching server state
       queryClient.invalidateQueries({
         queryKey: sectionAttendanceKeys.records(variables.sectionId, variables.schoolId, variables.date),

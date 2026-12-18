@@ -264,7 +264,7 @@ describe('PhoneAccountSheet: a setup row and "‹ Account" (SH-01, CA-6)', () =>
   it.each([
     [/^School setup\s*2083$/, '/academics/setup'],
     ['Fee structures', '/finance/configuration/fee-structures'],
-    ['Users & access', '/settings/organization/access'],
+    ['People & access', '/settings/organization/access'],
     ['All settings', '/settings'],
   ] as const)('%s opens its page in place of the sheet; "‹ Account" returns to the opener with the sheet', async (name, path) => {
     const sheet = await openSheet(PERSONAS.orgAdmin)
@@ -286,7 +286,7 @@ describe('PhoneAccountSheet: a setup row and "‹ Account" (SH-01, CA-6)', () =>
 
   it('Back from the setup page returns to the opener too, without the sheet', async () => {
     const sheet = await openSheet(PERSONAS.orgAdmin)
-    fireEvent.click(within(sheet).getByRole('link', { name: 'Users & access' }))
+    fireEvent.click(within(sheet).getByRole('link', { name: 'People & access' }))
     await screen.findByText('Page /settings/organization/access')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     act(() => window.history.back())

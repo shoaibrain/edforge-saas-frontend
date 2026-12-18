@@ -1560,7 +1560,10 @@
       "gone": "This payment no longer exists. Reload the list.",
       "changed": "Someone changed this payment just now. Reload and try again.",
       "failed": "The cheque could not be updated. Try again."
-    }
+    },
+    "tenantCurrencyUnknown": "The school's currency could not be read, so nothing was saved. Try again in a moment.",
+    "tenantCurrencyMismatch": "This was in a different currency from the school's, so nothing was saved. Reload the page and try again.",
+    "paymentCurrencyMismatch": "This payment is in a different currency from the invoice, so it was not recorded. Reload the page and try again."
   },
   "auditTrail": {
     "title": "Audit trail",
