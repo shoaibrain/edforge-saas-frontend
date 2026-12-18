@@ -7,7 +7,7 @@ import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Check, PencilLine, Receipt, Settings } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, EmptyState, Modal, ModalFooter, PageHero, cn } from '@edforge/ui'
+import { Button, EmptyState, Modal, ModalFooter, PageHero, cn, useTaskFrame } from '@edforge/ui'
 import { useDashboardSummary, useStudentFamily } from '@edforge/finance-services'
 import { schoolDayOf } from '@edforge/date-utils'
 import { useSchoolTimeZone } from '../../../hooks/useSchoolToday'
@@ -74,6 +74,9 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
   const many = !p.one
   const firstLabel = p.labels[0] ?? ''
 
+  // Phone and a tablet in the hand: the shell's task bar carries the title and Cancel (FS-8).
+  const shellBar = useTaskFrame({ title: k('title'), onCancel: () => void navigate({ to: '/invoices' }) })
+
   if (p.outcome) {
     return (
       <div className="p-6">
@@ -130,6 +133,18 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
   const emptyGrades = p.one ? [p.one.grade || p.oneSide.gradeLevel || ''].filter(Boolean) : [...p.who.resolved.byGrade.keys()]
   const emptyGrade = emptyGrades.length === 1 ? gradeLabel(emptyGrades[0]!) : null
   const runCount = many ? studentsBilled * Math.max(1, p.labels.length) : p.labels.length
+  const draftsLink =
+    draftCount > 0 ? (
+      <Link
+        to="/invoices"
+        search={{ flag: 'drafts' }}
+        className="inline-flex h-9 items-center gap-2 rounded-full bg-[rgb(var(--background-tertiary))] px-3 text-sm font-medium text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-secondary))]"
+        title={k('draftsSub')}
+      >
+        <PencilLine className="h-4 w-4 text-[rgb(var(--state-warning-fg))]" aria-hidden="true" />
+        {k('drafts', { count: draftCount })}
+      </Link>
+    ) : null
   const go = (issue: boolean) => {
     if (p.blocked || p.running) return
     if (issue && many) return setConfirm(true)
@@ -138,37 +153,31 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
 
   return (
     <div className="flex flex-col gap-5 px-6 pt-6">
-      <PageHero
-        variant="page"
-        title={k('title')}
-        description={
-          firstLabel ? (
+      {shellBar ? (
+        draftsLink && <div className="flex">{draftsLink}</div>
+      ) : (
+        <PageHero
+          variant="page"
+          title={k('title')}
+          description={
+            firstLabel ? (
+              <>
+                <b className="font-semibold text-[rgb(var(--text-primary))]">{p.labels.length > 1 ? k('labelsCount', { count: p.labels.length }) : firstLabel}</b>
+                {' · '}
+                {k('dueOn', { date: dayLabel(p.dueDate, p.calendar, lang) })}
+              </>
+            ) : undefined
+          }
+          menu={
             <>
-              <b className="font-semibold text-[rgb(var(--text-primary))]">{p.labels.length > 1 ? k('labelsCount', { count: p.labels.length }) : firstLabel}</b>
-              {' · '}
-              {k('dueOn', { date: dayLabel(p.dueDate, p.calendar, lang) })}
+              {draftsLink}
+              <Button variant="secondary" onClick={() => void navigate({ to: '/invoices' })}>
+                {k('cancel')}
+              </Button>
             </>
-          ) : undefined
-        }
-        menu={
-          <>
-            {draftCount > 0 && (
-              <Link
-                to="/invoices"
-                search={{ flag: 'drafts' }}
-                className="inline-flex h-9 items-center gap-2 rounded-full bg-[rgb(var(--background-tertiary))] px-3 text-sm font-medium text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-secondary))]"
-                title={k('draftsSub')}
-              >
-                <PencilLine className="h-4 w-4 text-[rgb(var(--state-warning-fg))]" aria-hidden="true" />
-                {k('drafts', { count: draftCount })}
-              </Link>
-            )}
-            <Button variant="secondary" onClick={() => void navigate({ to: '/invoices' })}>
-              {k('cancel')}
-            </Button>
-          </>
-        }
-      />
+          }
+        />
+      )}
 
       {noFees ? (
         <EmptyState
