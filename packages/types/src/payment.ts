@@ -91,7 +91,14 @@ export type PaymentApplication =
 
 export type { PaymentTarget }
 
-export interface Payment extends Pick<SharedPayment, 'createdByName' | 'payerName'> {
+/**
+ * A cheque payment's clearance (#1505): `pending` until the bank answers.
+ * Absent on other payments and on cheques recorded before finCheques was on.
+ */
+export type ChequeClearance = NonNullable<SharedPayment['clearance']>
+
+export interface Payment
+  extends Pick<SharedPayment, 'createdByName' | 'payerName' | 'clearance' | 'clearanceAt' | 'clearanceBy' | 'bounceReason'> {
   id: string
   /**
    * `null` for multi-target family payments (`applications[]` carries the
@@ -236,6 +243,9 @@ export interface VoidPaymentDto {
   reason: string
 }
 
+/** The bank's answer on a cheque. `bounced` reverses the payment, as a void does, and needs a reason. */
+export type { SetChequeClearanceDto } from '@aibrains/shared-types'
+
 /**
  * What a refund does to the charge (FIN-5.7). `return_money` (the default when
  * omitted): the charge stands and the amount is due again. `price_reduced`:
@@ -269,7 +279,7 @@ export interface PaymentFilterDto {
 // DASHBOARD SUMMARY
 // ============================================================================
 
-export interface DashboardSummary extends Pick<SharedDashboardSummary, 'collectedPaymentCount' | 'dailyCollections'> {
+export interface DashboardSummary extends Pick<SharedDashboardSummary, 'collectedPaymentCount' | 'dailyCollections' | 'chequesNotCleared'> {
   totalInvoiced: number
   /**
    * Money received in the period by payment date (school day), net of

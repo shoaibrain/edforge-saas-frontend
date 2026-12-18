@@ -21,7 +21,7 @@ vi.mock('@edforge/finance-services', () => ({
 vi.mock('../../../../hooks/useSchoolGradeOptions', () => ({ useSchoolGradeOptions: () => ({ gradeCodes: ['1', '2'], options: [], isLoading: false, source: 'enabledGradeLevels' }) }))
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's' }) }))
 vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-22' }))
-vi.mock('../../../../layouts/FinanceLayout', () => ({ useFinanceSettings: () => ({ currency: 'NPR', calendarSystem: 'bikram_sambat', locale: 'en-US', timezone: 'Asia/Kathmandu' }) }))
+vi.mock('../../../../layouts/FinanceLayout', () => ({ useFinanceSettings: () => ({ currency: 'NPR', calendarSystem: 'bikram_sambat', locale: 'en-US', timezone: 'Asia/Kathmandu' }), useSchoolCurrency: () => 'NPR' }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => h.navigate,

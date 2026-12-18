@@ -136,7 +136,7 @@ describe('4xx answers are parked', () => {
     registerSaveHandler(KIND, { send })
     const id = enqueueSave({ kind: KIND, payload: { a: 1 } })
     await settle()
-    retrySave(id)
+    await retrySave(id)
     await settle()
     expect(send).toHaveBeenCalledTimes(2)
     expect(send.mock.calls[1][1]).not.toBe(send.mock.calls[0][1])
@@ -167,7 +167,7 @@ describe('bulk attendance: outcomes reconcile row by row', () => {
     ],
   }
 
-  it('drops committed rows, resends failed and missing rows under the same id, parks conflicts', async () => {
+  it('drops committed rows, parks conflicts, and while rows are open sends the first body again unchanged under the same id', async () => {
     const post = vi
       .fn()
       .mockResolvedValueOnce({
@@ -181,8 +181,10 @@ describe('bulk attendance: outcomes reconcile row by row', () => {
       .mockResolvedValueOnce({
         errors: [],
         outcomes: [
-          { studentId: 's3', result: 'created', replayed: false },
-          { studentId: 's4', result: 'unchanged', replayed: true },
+          { studentId: 's1', result: 'created', replayed: true },
+          { studentId: 's2', result: 'conflict', code: 'ATTENDANCE_VERSION_CONFLICT', currentVersion: 4, replayed: true },
+          { studentId: 's3', result: 'created' },
+          { studentId: 's4', result: 'created' },
         ],
       })
     registerSaveHandler(SECTION_ATTENDANCE_KIND, sectionAttendanceSaveHandler(post))
@@ -201,24 +203,166 @@ describe('bulk attendance: outcomes reconcile row by row', () => {
     const parked = items.find((s) => s.id !== id)!
     expect(parked.status).toBe('parked')
     expect((parked.payload as SectionAttendancePayload).records).toEqual([{ studentId: 's2', status: 'absent', expectedVersion: 3 }])
-    expect(parked.reason).toEqual({ code: 'ATTENDANCE_VERSION_CONFLICT', rows: [{ id: 's2', code: 'ATTENDANCE_VERSION_CONFLICT' }] })
+    expect(parked.reason).toEqual({ code: 'ATTENDANCE_VERSION_CONFLICT', rows: [{ id: 's2', code: 'ATTENDANCE_VERSION_CONFLICT', currentVersion: 4 }] })
 
     await vi.advanceTimersByTimeAsync(3_000)
+    // Byte for byte the first request: the server replays s1 and s2 and writes s3 and s4 once.
     const second = post.mock.calls[1][0]
-    expect(second.mutationId).toBe(first.mutationId)
-    expect(second.records).toEqual([first.records[2], first.records[3]])
+    expect(JSON.stringify(second)).toBe(JSON.stringify(first))
+    // The replayed conflict is the row already parked, not a second parked save.
     expect(queuedSaves().map((s) => s.status)).toEqual(['parked'])
     expect(getWaitingSaves().find((s) => s.id === id)?.status).toBe('sent')
   })
 
-  it('an answer without outcomes resends only the rows listed in errors', async () => {
+  it('an answer without outcomes keeps only the rows listed in errors open, and sends the first body again', async () => {
     const post = vi.fn().mockResolvedValueOnce({ errors: [{ studentId: 's4', error: 'timeout' }] }).mockResolvedValue({ errors: [] })
     registerSaveHandler(SECTION_ATTENDANCE_KIND, sectionAttendanceSaveHandler(post))
     enqueueSave({ kind: SECTION_ATTENDANCE_KIND, payload })
     await settle()
+    expect((queuedSaves()[0].payload as SectionAttendancePayload).records.map((r) => r.studentId)).toEqual(['s4'])
+    expect(getWaitingSaves()[0].rows).toBe(1)
     await vi.advanceTimersByTimeAsync(3_000)
-    expect(post.mock.calls[1][0].records.map((r: { studentId: string }) => r.studentId)).toEqual(['s4'])
+    expect(post.mock.calls[1][0]).toEqual(post.mock.calls[0][0])
     expect(queuedSaves()).toEqual([])
+  })
+
+  it('every retry of one save, across a reload, is the same request: same body, same mutationId', async () => {
+    const failedS3 = { errors: [], outcomes: [
+      { studentId: 's1', result: 'created' }, { studentId: 's2', result: 'updated' },
+      { studentId: 's3', result: 'failed', code: 'ATTENDANCE_CONTENDED' }, { studentId: 's4', result: 'created' },
+    ] }
+    const replayFailedS3 = { errors: [], outcomes: [
+      { studentId: 's1', result: 'created', replayed: true }, { studentId: 's2', result: 'updated', replayed: true },
+      { studentId: 's3', result: 'failed', code: 'ATTENDANCE_CONTENDED' }, { studentId: 's4', result: 'created', replayed: true },
+    ] }
+    const post = vi.fn().mockResolvedValueOnce(failedS3).mockResolvedValueOnce(replayFailedS3).mockResolvedValue({ errors: [], outcomes: [
+      { studentId: 's1', result: 'created', replayed: true }, { studentId: 's2', result: 'updated', replayed: true },
+      { studentId: 's3', result: 'created' }, { studentId: 's4', result: 'created', replayed: true },
+    ] })
+    registerSaveHandler(SECTION_ATTENDANCE_KIND, sectionAttendanceSaveHandler(post))
+    enqueueSave({ kind: SECTION_ATTENDANCE_KIND, payload })
+    await settle()
+    await vi.advanceTimersByTimeAsync(3_000)
+    expect(post).toHaveBeenCalledTimes(2)
+
+    // A reload: the queue comes back from this device's storage and sends at once.
+    resetSaveQueueForTests()
+    registerSaveHandler(SECTION_ATTENDANCE_KIND, sectionAttendanceSaveHandler(post))
+    await settle()
+    expect(post).toHaveBeenCalledTimes(3)
+
+    const bodies = post.mock.calls.map(([body]) => JSON.stringify(body))
+    expect(new Set(bodies).size).toBe(1)
+    expect(post.mock.calls[0][0]).toEqual({ ...payload, mutationId: expect.stringMatching(/^[0-9a-f-]{36}$/) })
+    expect(queuedSaves()).toEqual([])
+  })
+})
+
+describe('Send again on a parked version conflict', () => {
+  const payload: SectionAttendancePayload = {
+    schoolId: 'sch-1',
+    sectionId: 'sec-7b',
+    date: '2026-12-16',
+    records: [
+      { studentId: 's1', status: 'present', expectedVersion: 1 },
+      { studentId: 's2', status: 'absent', expectedVersion: 3 },
+      { studentId: 's3', status: 'late', expectedVersion: 0 },
+    ],
+  }
+  const conflict = {
+    errors: [],
+    outcomes: [
+      { studentId: 's1', result: 'updated' },
+      { studentId: 's2', result: 'conflict', code: 'ATTENDANCE_VERSION_CONFLICT', currentVersion: 4 },
+      { studentId: 's3', result: 'refused', code: 'SECTION_CLOSED' },
+    ],
+  }
+
+  it('re-reads the version saved now and sends the parked rows with it, under a new mutationId', async () => {
+    const post = vi.fn().mockResolvedValueOnce(conflict).mockResolvedValue({ errors: [], outcomes: [
+      { studentId: 's2', result: 'updated' }, { studentId: 's3', result: 'created' },
+    ] })
+    const read = vi.fn().mockResolvedValue([{ studentId: 's1', version: 2 }, { studentId: 's2', version: 6 }])
+    registerSaveHandler(SECTION_ATTENDANCE_KIND, sectionAttendanceSaveHandler(post, { read }))
+    enqueueSave({ kind: SECTION_ATTENDANCE_KIND, payload })
+    await settle()
+    const parked = queuedSaves()[0]
+    expect(parked.status).toBe('parked')
+    expect(post).toHaveBeenCalledTimes(1)
+
+    await retrySave(parked.id)
+    await settle()
+    expect(read).toHaveBeenCalledTimes(1)
+    expect(read.mock.calls[0][0]).toMatchObject({ schoolId: 'sch-1', sectionId: 'sec-7b', date: '2026-12-16' })
+    const again = post.mock.calls[1][0]
+    expect(again.mutationId).not.toBe(post.mock.calls[0][0].mutationId)
+    // Only the conflicting row takes the new version; the refused row stays as the person saved it.
+    expect(again).toEqual({
+      schoolId: 'sch-1',
+      sectionId: 'sec-7b',
+      date: '2026-12-16',
+      mutationId: again.mutationId,
+      records: [
+        { studentId: 's2', status: 'absent', expectedVersion: 6 },
+        { studentId: 's3', status: 'late', expectedVersion: 0 },
+      ],
+    })
+    expect(queuedSaves()).toEqual([])
+  })
+
+  it('a student with no mark now goes with version 0', async () => {
+    const post = vi.fn().mockResolvedValueOnce(conflict).mockResolvedValue({ errors: [] })
+    registerSaveHandler(SECTION_ATTENDANCE_KIND, sectionAttendanceSaveHandler(post, { read: async () => [] }))
+    enqueueSave({ kind: SECTION_ATTENDANCE_KIND, payload })
+    await settle()
+    await retrySave(queuedSaves()[0].id)
+    await settle()
+    expect(post.mock.calls[1][0].records[0]).toEqual({ studentId: 's2', status: 'absent', expectedVersion: 0 })
+  })
+
+  it('without a fresh read it takes the version the conflict named', async () => {
+    const post = vi.fn().mockResolvedValueOnce(conflict).mockResolvedValue({ errors: [] })
+    const read = vi.fn().mockRejectedValue(networkError())
+    registerSaveHandler(SECTION_ATTENDANCE_KIND, sectionAttendanceSaveHandler(post, { read }))
+    enqueueSave({ kind: SECTION_ATTENDANCE_KIND, payload })
+    await settle()
+    await retrySave(queuedSaves()[0].id)
+    await settle()
+    expect(post.mock.calls[1][0].records[0]).toEqual({ studentId: 's2', status: 'absent', expectedVersion: 4 })
+  })
+
+  it('a whole save refused for a stale version refreshes every row', async () => {
+    const post = vi.fn().mockRejectedValueOnce(http(409, 'ATTENDANCE_VERSION_CONFLICT')).mockResolvedValue({ errors: [] })
+    const read = vi.fn().mockResolvedValue([{ studentId: 's1', version: 5 }, { studentId: 's2', version: 9 }])
+    registerSaveHandler(SECTION_ATTENDANCE_KIND, sectionAttendanceSaveHandler(post, { read }))
+    enqueueSave({ kind: SECTION_ATTENDANCE_KIND, payload })
+    await settle()
+    await retrySave(queuedSaves()[0].id)
+    await settle()
+    expect(post.mock.calls[1][0].records.map((r: { expectedVersion?: number }) => r.expectedVersion)).toEqual([5, 9, 0])
+  })
+
+  it('Send again on any other refusal sends the save unchanged, without a read', async () => {
+    const post = vi.fn().mockRejectedValueOnce(http(409, 'IDEMPOTENCY_CONFLICT')).mockResolvedValue({ errors: [] })
+    const read = vi.fn()
+    registerSaveHandler(SECTION_ATTENDANCE_KIND, sectionAttendanceSaveHandler(post, { read }))
+    enqueueSave({ kind: SECTION_ATTENDANCE_KIND, payload })
+    await settle()
+    await retrySave(queuedSaves()[0].id)
+    await settle()
+    expect(read).not.toHaveBeenCalled()
+    const [first, second] = post.mock.calls.map(([body]) => body)
+    expect(second.mutationId).not.toBe(first.mutationId)
+    expect({ ...second, mutationId: 'x' }).toEqual({ ...first, mutationId: 'x' })
+  })
+})
+
+describe('labels', () => {
+  it('a save keeps what the person calls it, for the sign-out question', async () => {
+    registerSaveHandler(KIND, { send: vi.fn().mockRejectedValue(networkError()) })
+    enqueueSave({ kind: KIND, payload: { a: 1 }, label: 'Grade 6 A' })
+    await settle()
+    expect(getWaitingSaves()[0]).toMatchObject({ kind: KIND, label: 'Grade 6 A', status: 'waiting' })
   })
 })
 

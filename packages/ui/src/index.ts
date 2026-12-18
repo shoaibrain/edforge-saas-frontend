@@ -20,6 +20,7 @@ export {
   type FileMarkState,
   type PdfActionProps,
 } from './components/PdfAction'
+export * from './components/stream-kit'
 export {
   Card,
   CardHeader,
@@ -375,7 +376,7 @@ export * from './components/scheduling'
 // Portal Primitives
 export { ContentSection, type ContentSectionProps } from './components/ContentSection'
 export { DashedDivider, type DashedDividerProps } from './components/DashedDivider'
-export { StatusPill, type StatusPillProps, type StatusPillVariant } from './components/StatusPill'
+export { StatusWord, type StatusWordProps, type StatusWordTone } from './components/StatusWord'
 export { StatStrip, type StatStripProps, type StatStripItem } from './components/StatStrip'
 export {
   StatBand,
@@ -541,3 +542,6 @@ export {
   type PresenceDotProps,
   type PresenceSummaryItem,
 } from './components/PresenceDot'
+
+// School paper (SP-1..SP-6): what a school hands out, in the school's brand
+export * from './components/school-paper'

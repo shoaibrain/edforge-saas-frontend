@@ -23,6 +23,8 @@ const state = vi.hoisted(() => ({
 const updateUser = vi.hoisted(() => vi.fn())
 const photo = vi.hoisted(() => ({ start: vi.fn(), complete: vi.fn(), remove: vi.fn() }))
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
+const student = vi.hoisted(() => ({ dateOfBirth: '2011-03-02', features: undefined as Record<string, boolean> | undefined }))
+const getSchoolConfiguration = vi.hoisted(() => vi.fn())
 
 vi.mock('sonner', () => ({ toast }))
 vi.mock('@tanstack/react-router', () => ({
@@ -52,8 +54,17 @@ vi.mock('@/services/users.service', () => ({
   usersService: { updateUser, startPhotoUpload: photo.start, completePhotoUpload: photo.complete, removePhoto: photo.remove },
 }))
 vi.mock('@/hooks/useApiImage', () => ({ useApiImage: () => null }))
+vi.mock('@/hooks/useStudentIdentity', () => ({
+  useStudentIdentity: () => ({ studentProfile: { studentId: 'student-maya', dateOfBirth: student.dateOfBirth } }),
+}))
+vi.mock('@/services/tenant.service', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  tenantService: { getSchoolConfiguration },
+}))
+vi.mock('@edforge/date-utils', async (importOriginal) => ({ ...(await importOriginal<object>()), useSchoolToday: () => '2026-12-18' }))
 
 import AccountPage from '../account'
+import { useAppStore } from '@/stores/app.store'
 
 function profileOf(user: UserIdentity, overrides: Partial<UserResponseDto> = {}): UserResponseDto {
   const [firstName, lastName] = user.name.split(' ')
@@ -96,6 +107,10 @@ beforeEach(async () => {
   state.archetype = 'PABSON'
   state.mfaOn = false
   updateUser.mockResolvedValue({})
+  student.dateOfBirth = '2011-03-02'
+  student.features = undefined
+  getSchoolConfiguration.mockImplementation(async (schoolId: string) => ({ schoolId, features: student.features }))
+  useAppStore.setState({ activeSchoolId: SCHOOLS.scoggins.id })
 })
 
 async function openPanel(name: string) {
@@ -288,6 +303,50 @@ describe('Your profile', () => {
     expect(screen.getByRole('button', { name: 'Change photo' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Remove photo' }))
     await waitFor(() => expect(photo.remove).toHaveBeenCalledWith(PERSONAS.teacher.id))
+  })
+
+  it('shows a student their picture with no photo control while the school keeps self-photos off (A-1)', async () => {
+    renderPage(PERSONAS.student)
+    await waitFor(() => expect(getSchoolConfiguration).toHaveBeenCalledWith(SCHOOLS.scoggins.id))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByRole('button', { name: /photo/i })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/photo/i, { selector: 'input' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/not allowed|can't|cannot|turned off|ask your school/i)).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Name' })).toBeInTheDocument()
+  })
+
+  it('lets a student aged 13 to 18 add a photo once the school allows it', async () => {
+    student.features = { studentSelfPhotoUpload: true }
+    renderPage(PERSONAS.student)
+    expect(await screen.findByRole('button', { name: 'Add photo' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Add photo', { selector: 'input' })).toBeInTheDocument()
+  })
+
+  it('never offers a student under 13 a photo upload, even where the school allows it', async () => {
+    student.features = { studentSelfPhotoUpload: true }
+    student.dateOfBirth = '2015-04-10'
+    renderPage(PERSONAS.student)
+    await waitFor(() => expect(getSchoolConfiguration).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByRole('button', { name: 'Add photo' })).not.toBeInTheDocument()
+  })
+
+  it('still lets a student remove a photo they have when uploads are off', async () => {
+    photo.remove.mockResolvedValue(undefined)
+    renderPage(PERSONAS.student, profileOf(PERSONAS.student, { photoUrl: '/users/u/photo?v=1', photoVersion: '1' }))
+    await waitFor(() => expect(getSchoolConfiguration).toHaveBeenCalled())
+    expect(screen.queryByRole('button', { name: 'Change photo' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove photo' }))
+    await waitFor(() => expect(photo.remove).toHaveBeenCalledWith(PERSONAS.student.id))
+  })
+
+  it('leaves staff and guardians free to add a photo whatever the school setting', () => {
+    for (const persona of [PERSONAS.teacher, PERSONAS.parent, PERSONAS.orgAdmin]) {
+      const view = renderPage(persona)
+      expect(screen.getByRole('button', { name: 'Add photo' })).toBeInTheDocument()
+      view.unmount()
+    }
+    expect(getSchoolConfiguration).not.toHaveBeenCalled()
   })
 
   it('never shows the account ID, and copies it for support', async () => {

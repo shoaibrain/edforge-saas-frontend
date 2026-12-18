@@ -1550,7 +1550,20 @@
     "billingHistoryTooLarge": "The year's invoices are too many to check right now, so the fee was not deleted. Retire it by setting it inactive.",
     "dueDateRequired": "Pick a due date. None of the fees being billed has a due-date rule to fill it in.",
     "invalidTargetKind": "That payment filter is not recognised. Choose invoice or previous balance.",
-    "refundPreviousBalanceUnsupported": "A payment that paid a previous balance cannot be refunded. Void it instead."
+    "refundPreviousBalanceUnsupported": "A payment that paid a previous balance cannot be refunded. Void it instead.",
+    "chequeAlreadySettled": "This cheque is already marked cleared or bounced. Reload to see it.",
+    "paymentNotACheque": "Only a cheque payment can be marked cleared or bounced.",
+    "chequeClearance": {
+      "off": "Cheque clearance is not turned on for this school yet.",
+      "notCompleted": "This payment was voided or is not complete, so its cheque cannot be settled.",
+      "notAllowed": "Marking cheques needs permission to manage billing.",
+      "gone": "This payment no longer exists. Reload the list.",
+      "changed": "Someone changed this payment just now. Reload and try again.",
+      "failed": "The cheque could not be updated. Try again."
+    },
+    "tenantCurrencyUnknown": "The school's currency could not be read, so nothing was saved. Try again in a moment.",
+    "tenantCurrencyMismatch": "This was in a different currency from the school's, so nothing was saved. Reload the page and try again.",
+    "paymentCurrencyMismatch": "This payment is in a different currency from the invoice, so it was not recorded. Reload the page and try again."
   },
   "auditTrail": {
     "title": "Audit trail",

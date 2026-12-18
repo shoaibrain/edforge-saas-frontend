@@ -64,8 +64,8 @@ export function InvoicesList({ rows, fields, sorted, grouped, gradeLabel, money,
       className={cn(
         ROW_LINK_ROW,
         'cursor-pointer border-t border-[rgb(var(--border-secondary))] text-sm hover:bg-[rgb(var(--background-primary)/0.6)]',
-        selected.has(inv.id) && 'bg-[rgb(var(--crayon-teal-soft)/0.3)]',
-        selectedId === inv.id && 'bg-[rgb(var(--crayon-teal-soft)/0.45)] shadow-[inset_3px_0_0_rgb(var(--crayon-teal))]',
+        selected.has(inv.id) && 'bg-[rgb(var(--tint-soft)/0.3)]',
+        selectedId === inv.id && 'bg-[rgb(var(--tint-soft)/0.45)] shadow-[inset_3px_0_0_rgb(var(--tint))]',
       )}
     >
       <td className={cn(TD, ROW_LINK_CONTROL, 'pr-0')}>
@@ -84,7 +84,7 @@ export function InvoicesList({ rows, fields, sorted, grouped, gradeLabel, money,
       <div className="rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] px-6 py-12 text-center text-sm text-[rgb(var(--text-secondary))]">
         <p>{emptyText}</p>
         {onClear && (
-          <button type="button" className="mt-3 font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline" onClick={onClear}>
+          <button type="button" className="mt-3 font-semibold text-[rgb(var(--tint-ink))] hover:underline" onClick={onClear}>
             {k('empty.clear')}
           </button>
         )}
