@@ -97,18 +97,19 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
 
   const pills = (sheet.filters ?? []).map((f) => <FilterPill key={f.key} filter={f} value={url.filter(f.key)} onChange={(v) => url.setFilter(f.key, v)} />)
   const p = sheet.presets
+  const all = p && <Preset choice={{ value: undefined, label: p.all }} count={counts?.['']} on={!url.preset} onPress={() => url.setPreset(undefined)} fmt={labels.formatNumber} />
   const presets = p ? (
     <>
-      <Preset choice={{ value: undefined, label: p.all }} count={counts?.['']} on={!url.preset} onPress={() => url.setPreset(undefined)} fmt={labels.formatNumber} />
+      {p.allAt !== 'last' && all}
       {p.choices.map((c) => (
         <Preset key={c.value} choice={c} count={counts?.[c.value]} on={url.preset === c.value} onPress={() => url.setPreset(c.value)} fmt={labels.formatNumber} />
       ))}
-      {p.alert && (
-        <>
-          <span aria-hidden="true" className="mx-1 h-5 w-px flex-none bg-separator" />
-          <Preset choice={p.alert} count={counts?.[p.alert.value]} alert on={url.preset === p.alert.value} onPress={() => url.setPreset(p.alert!.value)} fmt={labels.formatNumber} />
-        </>
-      )}
+      {p.allAt === 'last' && all}
+      {(p.alert || (p.after?.length ?? 0) > 0) && <span aria-hidden="true" className="mx-1 h-5 w-px flex-none bg-separator" />}
+      {p.alert && <Preset choice={p.alert} count={counts?.[p.alert.value]} alert on={url.preset === p.alert.value} onPress={() => url.setPreset(p.alert!.value)} fmt={labels.formatNumber} />}
+      {p.after?.map((c) => (
+        <Preset key={c.value} choice={c} count={counts?.[c.value]} on={url.preset === c.value} onPress={() => url.setPreset(c.value)} fmt={labels.formatNumber} />
+      ))}
     </>
   ) : null
   const fade = '[mask-image:linear-gradient(to_right,#000_calc(100%-24px),transparent)] [scrollbar-width:none]'

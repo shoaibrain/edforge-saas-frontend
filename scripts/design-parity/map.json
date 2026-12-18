@@ -337,6 +337,63 @@
       "size": "few",
       "note": "FS-13 table kit, the accountant sheet (DEV-only route)."
     },
+    "shell-table-students-kit-quicklook": {
+      "status": "mapped",
+      "design": "screens/shell/table/students.html",
+      "route": "/dev/table?persona=admin&state=quicklook",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "quicklook",
+      "size": "few",
+      "note": "FS-14 quick look beside the grid, Aarav open (DEV-only route)."
+    },
+    "shell-table-students-kit-record": {
+      "status": "mapped",
+      "design": "screens/shell/table/students.html",
+      "route": "/dev/table?persona=admin&state=record",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "record",
+      "size": "few",
+      "note": "FS-14 record pane beside the list; a pushed page on phones (DEV-only route)."
+    },
+    "shell-table-students-kit-cards": {
+      "status": "mapped",
+      "design": "screens/shell/table/students.html",
+      "route": "/dev/table?persona=admin&state=cards",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "cards",
+      "size": "few",
+      "note": "FS-14 Cards view (DEV-only route)."
+    },
     "onboarding-start-sign-up": {
       "status": "not built yet",
       "design": "screens/onboarding/start/sign-up.html",

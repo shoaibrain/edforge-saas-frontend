@@ -1,5 +1,25 @@
 export { DataTable, type DataTableProps, type RowGroup } from './DataTable'
 export { TableToolbar, BulkBar, type TableView } from './Toolbar'
+export {
+  TableBeside,
+  QuickLookCard,
+  QuickLookFacts,
+  Quiet,
+  SideAction,
+  RecordPane,
+  RecordHead,
+  RecordActions,
+  RecordSection,
+  RecordLine,
+  RecordList,
+  RecordListItem,
+  useBeside,
+  type BesideKind,
+  type TableBesideProps,
+  type QuickLookCardProps,
+  type RecordPaneProps,
+} from './Beside'
+export { useTableView } from './view-memory'
 export { Tick, Who, FilterPill, type TickProps } from './parts'
 export { useTableLabels, type TableLabels } from './labels'
 export { useTableUrlState, tableUrlOptions, type TableUrlState } from './url-state'

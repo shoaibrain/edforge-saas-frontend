@@ -77,8 +77,27 @@ describe('DataTable: keyboard (DT-4)', () => {
     render(<Pupils />)
     const rows = within(grid()).getAllByRole('row').slice(1)
     expect(rows.map((r) => r.tabIndex)).toEqual([0, -1, -1, -1, -1])
-    for (const box of within(grid()).getAllByRole('checkbox').slice(1)) expect(box).toHaveAttribute('tabindex', '-1')
+    for (const box of within(grid()).getAllByRole('checkbox')) expect(box).toHaveAttribute('tabindex', '-1')
+    for (const c of within(within(grid()).getAllByRole('row')[0]!).queryAllByRole('button')) expect(c).toHaveAttribute('tabindex', '-1')
     expect(within(rowOf('Bina Gurung')).getByRole('button', { name: 'Call' })).toHaveAttribute('tabindex', '-1')
+  })
+
+  it('↑ from the first row reaches the heads; ← → move along them and ↓ comes back', () => {
+    render(<Pupils />)
+    const first = within(grid()).getAllByRole('row')[1]!
+    first.focus()
+    fireEvent.keyDown(first, { key: 'ArrowUp' })
+    const head = screen.getByRole('checkbox', { name: 'Select all 5 shown' })
+    expect(head).toHaveFocus()
+    const heads = within(within(grid()).getAllByRole('row')[0]!).queryAllByRole('button')
+    if (heads[0]) {
+      fireEvent.keyDown(head, { key: 'ArrowRight' })
+      expect(heads[0]).toHaveFocus()
+      fireEvent.keyDown(heads[0], { key: 'ArrowLeft' })
+      expect(head).toHaveFocus()
+    }
+    fireEvent.keyDown(head, { key: 'ArrowDown' })
+    expect(first).toHaveFocus()
   })
 
   it('↑ ↓ Home End move between rows and carry the tab stop', () => {
@@ -214,6 +233,18 @@ describe('DataTable: toolbar, count line, states', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show all' }))
     expect(within(grid()).getAllByRole('row')).toHaveLength(6)
     expect(address.search).toEqual({})
+  })
+
+  it('"All" can come last, and quiet presets sit after the divider (Finance: Drafts, Voided)', () => {
+    const sheet = { ...pupilSheet, presets: { ...pupilSheet.presets!, allAt: 'last' as const, after: [{ value: 'draft', label: 'Drafts' }, { value: 'void', label: 'Voided' }] } }
+    render(<Pupils sheet={sheet} counts={{ '': 5, in: 3, absent: 2, draft: 1, void: 0 }} />)
+    const show = screen.getByRole('group', { name: 'Show' })
+    const names = within(show).getAllByRole('button').map((b) => b.textContent?.replace(/\s+/g, ' ').trim())
+    expect(names).toEqual(['In3', 'Absent2', 'All5', 'Drafts1', 'Voided0'])
+    const divider = show.querySelector('[aria-hidden="true"].bg-separator')
+    expect(divider?.nextElementSibling).toHaveTextContent('Drafts')
+    fireEvent.click(within(show).getByRole('button', { name: /Drafts/ }))
+    expect(address.search).toEqual({ status: 'draft' })
   })
 
   it('the besideHidden column steps out while a pane sits beside the grid', () => {
