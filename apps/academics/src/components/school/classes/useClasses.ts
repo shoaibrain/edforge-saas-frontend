@@ -10,6 +10,7 @@ import { localDigits } from '@edforge/date-utils'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { useGradingPeriods } from '../../../hooks/useSchool'
 import { pickTerm, periodId, sortPeriods, type ProgressPeriod } from '../../../lib/progress'
+import { useActiveSchoolId } from '../../../stores/app.store'
 import { usePhoneClasses, type PhoneClasses } from '../classrooms/usePhoneClasses'
 import { classNames, isPrePrimaryGrade, sortClasses, type ClassRow } from './classes-model'
 
@@ -28,11 +29,13 @@ export interface Classes {
 export function useClasses(): Classes {
   const { t, i18n, formatNumber } = useAcademicsI18n()
   const language = i18n.language
-  const data = usePhoneClasses()
-  const lead = useIsSchoolLead(data.schoolId)
+  const schoolId = useActiveSchoolId() || ''
+  const lead = useIsSchoolLead(schoolId)
   const user = useContext(ABACContext)?.user
-  const roles = [...(user?.schoolRoles?.[data.schoolId] ?? []), user?.assignments?.[data.schoolId]]
+  const roles = [...(user?.schoolRoles?.[schoolId] ?? []), user?.assignments?.[schoolId]]
   const persona: ClassesPersona = lead ? 'lead' : roles.includes('Counselor') ? 'counselor' : 'teacher'
+  // Only a teacher's cards need their staff link; the table never reads it.
+  const data = usePhoneClasses({ ownStaff: persona === 'teacher' })
 
   const digits = useMemo(() => (s: string) => localDigits(s, language), [language])
   const num = useMemo(() => (n: number) => localDigits(formatNumber(n), language), [formatNumber, language])
@@ -41,8 +44,9 @@ export function useClasses(): Classes {
   const termName = useMemo(() => {
     const list = sortPeriods((periods.data ?? []) as ProgressPeriod[])
     const id = pickTerm(list, data.today)
-    return list.find((p) => periodId(p) === id)?.name ?? null
-  }, [periods.data, data.today])
+    // A school with no terms set up still gets the line under the title: its year.
+    return list.find((p) => periodId(p) === id)?.name ?? (data.yearLabel || null)
+  }, [periods.data, data.today, data.yearLabel])
 
   const rows = useMemo(() => {
     const byId = new Map(data.rows.map((r) => [r.id, r]))

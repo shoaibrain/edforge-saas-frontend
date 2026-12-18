@@ -24,6 +24,7 @@ import { schoolToday } from '@edforge/date-utils'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { useAcademicYears } from '../../../hooks/useSchool'
+import { useYearLabel } from '../../../hooks/useYearLabel'
 import { useAllSchoolSections } from '../../../hooks/useSections'
 import { useAllSchoolCourses } from '../../../hooks/useCourses'
 import { useAttendanceOverview } from '../../../hooks/useAttendance'
@@ -51,6 +52,8 @@ export interface PhoneClassRow extends ClassroomRow {
 export interface PhoneClasses {
   schoolId: string
   yearId: string
+  /** The current year as the school names it ("2083"), for a line with no term to name. */
+  yearLabel: string
   /** The school's today, "YYYY-MM-DD", and its weekday (0 = Sunday). */
   today: string
   weekday: number
@@ -67,6 +70,8 @@ export interface PhoneClasses {
   mode?: AttendanceMode
   /** When the day's overview was read: the "As of" time (G-3). */
   dayReadAt?: number | null
+  /** The day's attendance read is still answering. */
+  dayLoading?: boolean
   /** The day's summary by grade (present, absent, and how many are marked when the server counts it), when known. */
   byGrade: Record<string, GradeTally> | undefined
   staffId: string | null
@@ -81,7 +86,8 @@ export interface PhoneClasses {
   hasYear: boolean
 }
 
-export function usePhoneClasses(): PhoneClasses {
+/** `ownStaff`: read the signed-in user's staff link, which only a teacher's own classes need. */
+export function usePhoneClasses({ ownStaff = true }: { ownStaff?: boolean } = {}): PhoneClasses {
   const { t, i18n } = useAcademicsI18n()
   const schoolId = useActiveSchoolId() || ''
   const timeZone = getSchoolContext().resolvedSettings?.timezone
@@ -89,11 +95,13 @@ export function usePhoneClasses(): PhoneClasses {
   const userId = useContext(ABACContext)?.user?.id
 
   const years = useAcademicYears(schoolId)
-  const yearId = (years.data ?? []).find((y) => y.isCurrent)?.yearId ?? ''
+  const currentYear = (years.data ?? []).find((y) => y.isCurrent)
+  const yearId = currentYear?.yearId ?? ''
+  const yearLabel = useYearLabel()(currentYear)
   const classrooms = useAllSchoolSections(schoolId, yearId || undefined)
   const courses = useAllSchoolCourses(schoolId)
   const overview = useAttendanceOverview({ schoolId, academicYearId: yearId, date: today, enabled: !!yearId })
-  const own = useQuery({ queryKey: staffKeys.own(userId ?? ''), queryFn: () => getOwnStaffId(userId!), enabled: !!userId, staleTime: Infinity, retry: false })
+  const own = useQuery({ queryKey: staffKeys.own(userId ?? ''), queryFn: () => getOwnStaffId(userId!), enabled: ownStaff && !!userId, staleTime: Infinity, retry: false })
   const staffId = own.data ?? null
 
   const weekday = new Date(`${today}T00:00:00Z`).getUTCDay()
@@ -134,7 +142,6 @@ export function usePhoneClasses(): PhoneClasses {
           ...(mark?.presentCount !== undefined && { present: mark.presentCount }),
           meetsToday,
           due: schoolDay && (mark?.expected ?? when.meetsToday),
-          meetsLater: when.meetsLater,
           register: s.keepsDailyRegister === true,
           mine: !!staffId && (teacherId === staffId || (s.coTeacherIds ?? []).includes(staffId)),
           room: s.roomNumber || s.locationRoomNumber || null,
@@ -162,6 +169,7 @@ export function usePhoneClasses(): PhoneClasses {
   return {
     schoolId,
     yearId,
+    yearLabel,
     today,
     weekday,
     timeZone,
@@ -172,9 +180,10 @@ export function usePhoneClasses(): PhoneClasses {
     schoolDay,
     mode,
     dayReadAt: day ? overview.dataUpdatedAt || null : null,
+    dayLoading: !!yearId && overview.isLoading,
     byGrade: day?.todaySummary?.byGradeLevel,
     staffId,
-    staffLoading: own.isLoading,
+    staffLoading: ownStaff && own.isLoading,
     loading: years.isLoading || classrooms.isLoading || courses.isLoading,
     error: years.isError || classrooms.isError || courses.isError,
     retry: () => {

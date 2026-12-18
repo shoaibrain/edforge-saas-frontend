@@ -9,9 +9,8 @@ import { useNavigate } from '@tanstack/react-router'
 import { Clock } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { academicYearLabel, formatSchoolDate, localDigits } from '@edforge/date-utils'
-import { Button, ErrorState, GroupedList, InlineAlert, ListRow, MobilePageFrame, PageHero, cn } from '@edforge/ui'
+import { Button, ErrorState, GroupedList, InlineAlert, ListRow, MobilePageFrame, PageHero, cn, useBreakpoint } from '@edforge/ui'
 import { useActiveSchool, useSettings } from '@/lib/shell-context'
-import { useShellLayout } from '@/hooks/useShellLayout'
 import { useSchedulingAccess } from '@/lib/scheduling/access'
 import { SettingsFrame, SettingsSkeleton } from '@/components/settings/SettingsShared'
 import { useSetupBack } from '@/pages/settings/phone/shared'
@@ -26,8 +25,8 @@ const TONE = { done: 'success', check: 'warning', todo: 'neutral' } as const
 const BAR = { done: 'bg-[rgb(var(--state-success-mark))]', check: 'bg-[rgb(var(--state-warning-mark))]', todo: 'bg-[rgb(var(--track))]' } as const
 
 function usePhone() {
-  const layout = useShellLayout()
-  return layout === 'phone-portrait' || layout === 'phone-landscape'
+  const layout = useBreakpoint()
+  return layout === 'phone'
 }
 
 function useHubText() {
@@ -82,7 +81,7 @@ function Progress({ data }: { data: SetupHubData }) {
   const ready = states.filter((s) => s === 'done').length
   const check = states.filter((s) => s === 'check').length
   return (
-    <section className="flex flex-col gap-2.5 rounded-xl bg-[rgb(var(--background-secondary))] p-4 phone-portrait:rounded-2xl">
+    <section className="flex flex-col gap-2.5 rounded-xl bg-[rgb(var(--background-secondary))] p-4 phone:rounded-2xl">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="m-0 text-phone-headline font-semibold text-[rgb(var(--text-primary))]">{t('setup.progress', { ready: n(ready), total: n(states.length) })}</h2>
         {check > 0 && <span className="text-sm text-[rgb(var(--text-secondary))]">{t('setup.needsYou', { count: check, n: n(check) })}</span>}

@@ -84,21 +84,25 @@ const SETUP: ReadonlyArray<readonly [RegExp, string]> = [
   [/^\/people\/(access|roles)(\/|$)/, '/people'],
 ]
 
+/** Pages beside the Students list, not a student's record. */
+const STUDENT_LIST_SIBLINGS = new Set(['new', 'import', 'reports', 'enrollment', 'families'])
+/** Pages beside the Exams list, not an exam. */
+const EXAM_LIST_SIBLINGS = new Set(['new', 'plan'])
+
 /** The parent a pushed screen goes back to when there is no history; null when the route is not pushed. */
 export function pushedParent(pathname: string): string | null {
   const path = normalise(pathname)
   // A classroom's own screen (D7); `create` is a sibling of the list.
   const classroom = /^\/academics\/classrooms\/([^/]+)$/.exec(path)
   if (classroom && classroom[1] !== 'create') return '/academics/classrooms'
-  // A student's record (AC-04): its Call sits in the dock.
-  if (/^\/academics\/students\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(path)) return '/academics/students'
-  // An exam's page (AC-12): Print routine and its next step sit in the dock.
+  // Academics records and pages opened from a list or the overview (AC-02): a student's record (its Call sits in the dock), an exam, Curriculum.
+  const student = /^\/academics\/students\/([^/]+)$/.exec(path)
+  if (student && !STUDENT_LIST_SIBLINGS.has(student[1]!)) return '/academics/students'
   const exam = /^\/academics\/exams\/([^/]+)$/.exec(path)
-  if (exam && exam[1] !== 'plan') return '/academics/exams'
+  if (exam && !EXAM_LIST_SIBLINGS.has(exam[1]!)) return '/academics/exams'
   // An exam's results (AC-13) go back to the exam; Publish sits in the dock.
   const results = /^\/academics\/exams\/([^/]+)\/results$/.exec(path)
   if (results) return `/academics/exams/${results[1]}`
-  // Curriculum opens pushed from the Academics overview, its actions in the dock (AC-14).
   if (path === '/academics/curriculum') return '/academics'
   // The calendar opens pushed from Today and the Academics overview (§6.7, D5).
   if (owns(path, '/calendar') || owns(path, '/academics/calendar')) return '/home'

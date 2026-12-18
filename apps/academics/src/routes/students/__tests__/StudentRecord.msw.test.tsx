@@ -121,6 +121,9 @@ describe('Student record (AC-04) over the review school', () => {
     expect(await screen.findByText('First terminal exam · out of 100')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Mathematics: 91 of 100, class average 64' })).toBeInTheDocument()
     expect(screen.getByText(/Strongest in Mathematics: 27 above the class\./)).toBeInTheDocument()
+    // The room arrives named ("Room 207"): the class line says it once.
+    expect(screen.getByText(/· Room \d+/)).toBeInTheDocument()
+    expect(screen.queryByText(/Room Room/)).not.toBeInTheDocument()
   })
 
   it('attendance: the absences with their reasons', async () => {

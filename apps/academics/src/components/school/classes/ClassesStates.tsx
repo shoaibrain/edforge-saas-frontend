@@ -4,8 +4,8 @@
  * as its real columns with faint rows and the one step (A.shape).
  */
 import type { ReactNode } from 'react'
-import { ChevronLeft, CircleAlert, Lock, Plus, Presentation, RefreshCw } from 'lucide-react'
-import { Button, EmptyState, ListState, Skeleton, cn, focusRing } from '@edforge/ui'
+import { CircleAlert, Plus, Presentation, RefreshCw } from 'lucide-react'
+import { Button, EmptyState, ListState, NoAccess, Skeleton } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 
 export function ClassesLoading({ phone }: { phone: boolean }) {
@@ -33,20 +33,7 @@ export function ClassesError({ onRetry }: { onRetry: () => void }) {
 
 export function ClassesDenied() {
   const { t } = useAcademicsI18n()
-  return (
-    <EmptyState
-      size="page"
-      icon={<Lock className="h-7 w-7" aria-hidden="true" />}
-      title={t('classes.deny.what')}
-      description={t('classes.deny.who')}
-      action={
-        <a href="/" className={cn('inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-tint-ink no-underline', focusRing)}>
-          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-          {t('classes.backToToday')}
-        </a>
-      }
-    />
-  )
+  return <NoAccess level={2} title={t('classes.deny.what')} who={t('classes.deny.who')} />
 }
 
 export function ClassesEmpty({ columns, rows, onAdd }: { columns: readonly string[]; rows: readonly string[]; onAdd?: () => void }) {
