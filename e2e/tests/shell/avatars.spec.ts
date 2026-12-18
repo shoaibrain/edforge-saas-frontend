@@ -150,13 +150,14 @@ test.describe('Avatars: people, shell and academics (TenantAdmin)', () => {
     await expectPictureOf(page, 'Bikash Rai', avatarUrl('staff', STAFF_B))
   })
 
-  test('the header, Settings and account settings show the user picture, matching their staff record @smoke', async ({ page }) => {
+  test('the sidebar, Settings and account settings show the user picture, matching their staff record @smoke', async ({ page }) => {
     const mine = avatarUrl('staff', STAFF_A)
     await page.goto('/settings')
-    const headerPicture = page.locator('header img[src^="/avatar/"]').first()
-    await expectPicture(headerPicture, mine)
-    await headerPicture.click()
-    // The account panel is anchored under the avatar in a portal, outside the header.
+    // On a desktop you are at the foot of the sidebar (FS-9).
+    const accountPicture = page.getByRole('complementary', { name: 'Navigation', exact: true }).locator('[data-account-trigger] img[src^="/avatar/"]').first()
+    await expectPicture(accountPicture, mine)
+    await accountPicture.click()
+    // The account menu opens beside the sidebar in a portal.
     await expect(page.getByRole('dialog').locator(`img[src="${mine}"]`).first()).toBeVisible()
     await expect(page.locator(`main img[src="${mine}"]`).first()).toBeVisible()
 
