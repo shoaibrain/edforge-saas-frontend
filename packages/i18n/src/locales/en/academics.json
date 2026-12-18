@@ -1513,103 +1513,71 @@
       }
     },
     "today": {
-      "greetingPlain": {
-        "morning": "Good morning",
-        "afternoon": "Good afternoon",
-        "evening": "Good evening"
-      }
-    },
-    "band": {
-      "label": "Academics today",
       "title": "Academics",
-      "curriculum": "Curriculum",
-      "today": "Today",
-      "loading": "Reading today…",
-      "failed": "The overview did not load",
-      "failedBody": "Check your connection and try again.",
-      "retry": "Try again",
-      "attendance": {
-        "label": "Attendance",
-        "unit": "of {{n}} marked",
-        "bar": "{{marked}} of {{enrolled}} students marked",
-        "classrooms": "{{taken}} of {{total}} classrooms taken",
-        "absent_one": "{{n}} absent",
-        "absent_other": "{{n}} absent",
-        "noSchool": "No school today",
-        "report": "Monthly report"
+      "failed": "Today's Academics couldn't load",
+      "road": {
+        "label": "Road to the {{exam}}",
+        "daysTo_one": "{{n}} day to the {{exam}}.",
+        "daysTo_other": "{{n}} days to the {{exam}}.",
+        "startsToday": "The {{exam}} starts today.",
+        "inWay_one": "{{n}} thing stands in the way.",
+        "inWay_other": "{{n}} things stand in the way.",
+        "clear": "Nothing stands in the way.",
+        "strip": "{{from}} to {{to}}. Today is {{today}}.",
+        "stripExam": "The exam runs {{start}} to {{end}}.",
+        "stripClosed": "School is closed on {{days}} for {{name}}.",
+        "today": "Today",
+        "blockers": "What stands in the way"
       },
-      "atRisk": {
-        "label": "At risk",
-        "unit_one": "student",
-        "unit_other": "students",
-        "term": "below {{pct}}% this term",
-        "year": "below {{pct}}% this year",
-        "go": "See them"
-      },
-      "exams": {
-        "label": "Exams",
-        "unit": "ready to publish",
-        "cards_one": "{{n}}{{plus}} result card",
-        "cards_other": "{{n}}{{plus}} result cards",
-        "go": "Review"
-      },
-      "students": {
-        "label": "Students",
-        "unit": "active",
-        "go": "Open"
-      },
-      "comingUp": {
-        "title": "Coming up",
-        "note": "from the calendar",
-        "more": "Calendar",
-        "until": "to {{date}}",
-        "none": "Nothing on the calendar in the next {{n}} days."
-      },
-      "setup": {
-        "label": "Set up",
-        "hub": "School setup"
-      },
-      "classroomsCount_one": "{{n}} classroom",
-      "classroomsCount_other": "{{n}} classrooms",
-      "term": {
-        "day": "Day {{day}} of {{days}}",
-        "ends": "ends {{date}}"
+      "blocker": {
+        "marks_one": "{{exam}}: {{n}} paper still needs marks",
+        "marks_other": "{{exam}}: {{n}} papers still need marks",
+        "marksSub": "{{marked}} of {{total}} papers marked",
+        "marksGo_one": "See the {{n}} paper",
+        "marksGo_other": "See the {{n}} papers",
+        "noPapers": "The {{exam}} has no papers yet",
+        "noPapersSub": "Each paper needs its date and full marks before the exam starts",
+        "noPapersGo": "Add papers"
       },
       "grades": {
-        "title": "By grade",
-        "note": "enrolled this year and today",
-        "noteYear": "enrolled this year",
-        "more": "Students",
-        "grade": "Grade",
-        "enrolled": "Enrolled",
-        "present": "Present",
-        "absent": "Absent",
-        "marked": "Marked",
-        "rowEnrolled": "{{n}} enrolled",
-        "rowToday": "{{present}} present, {{absent}} absent today",
-        "rowNotMarked": "not marked yet today"
+        "range": "Grades {{from}} to {{to}}",
+        "pair": "Grades {{a}} and {{b}}"
       },
-      "pipeline": {
-        "title": "Exams this year",
-        "none": "no exams yet",
-        "ready_one": "{{n}} ready to publish",
-        "ready_other": "{{n}} ready to publish",
-        "total_one": "{{n}} exam",
-        "total_other": "{{n}} exams",
-        "more": "Exams",
-        "draft": "Draft",
-        "underWay": "Under way",
-        "built": "Results built",
-        "published": "Published"
+      "attendance": {
+        "title": "Attendance today",
+        "count": "{{marked}} of {{total}} classes",
+        "marked": "marked.",
+        "waitingOne": "{{list}} is still waiting.",
+        "waitingNamed": "{{list}} are still waiting.",
+        "waitingMany": "{{n}} are still waiting.",
+        "withTeacher": "{{class}} ({{teacher}})",
+        "noSchool": "No school today.",
+        "noSchoolNamed": "No school today: {{name}}.",
+        "notYet": "Not yet",
+        "away": "{{n}} away",
+        "section": "Section {{letter}}",
+        "noSection": "No section {{letter}}",
+        "reminded": "Reminded",
+        "remindAll": "Remind all {{n}}",
+        "seeThem": "See them"
       },
-      "backlog": {
-        "title": "Past days not marked",
-        "note_one": "{{n}} classroom over the last {{days}} school days",
-        "note_other": "{{n}} classrooms over the last {{days}} school days",
-        "more_one": "and {{n}} more",
-        "more_other": "and {{n}} more",
-        "teacher": "Class teacher: {{name}}",
-        "unavailable": "Past days can't be checked right now. Try again later."
+      "also": {
+        "title": "Also waiting",
+        "ready": "{{exam}} results are ready to publish",
+        "readyGo": "Check and publish"
+      },
+      "setup": {
+        "progress": "{{done}} of {{total}} done",
+        "seeAll": "See all steps",
+        "classes": "Add your classes",
+        "classesBody": "Grades, sections and class teachers. Unlocks attendance and timetables. About 10 minutes.",
+        "classesGo": "Add classes",
+        "students": "Bring in students",
+        "studentsBody": "Import a spreadsheet or admit one at a time.",
+        "studentsGo": "Import students",
+        "exam": "Plan your first exam",
+        "examBody": "After classes and courses are in.",
+        "examGo": "Plan an exam"
       }
     },
     "landing": {

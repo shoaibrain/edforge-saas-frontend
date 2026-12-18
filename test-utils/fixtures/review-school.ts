@@ -520,6 +520,9 @@ export const EXAM_DAYS: Readonly<Record<string, { date: string; poush: number; w
   Social: { date: '2026-12-27', poush: 12, weekday: 'Sunday', weekdayNe: 'आइतबार' },
 }
 
+/** The school's named closures the overview's road draws: 15 Poush is Tamu Lhosar. Saturdays are the weekly holiday. */
+export const REVIEW_HOLIDAYS: Readonly<Record<string, string>> = { '2026-12-30': 'Tamu Lhosar' }
+
 /** Classes in shifts: Grades 1 to 5 sit in the morning, Grades 6 to 9 in the day. */
 export const EXAM_SHIFTS = [
   { name: 'Morning', gradeKeys: ['1', '2', '3', '4', '5'], startTime: '07:00', endTime: '09:30' },

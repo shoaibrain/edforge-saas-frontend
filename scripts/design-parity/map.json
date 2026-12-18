@@ -468,13 +468,22 @@
       ]
     },
     "academics-overview-overview": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/overview/overview.html",
+      "route": "/academics",
+      "persona": "admin",
       "devices": [
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few"
     },
     "academics-students-list": {
       "status": "mapped",

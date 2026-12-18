@@ -27,9 +27,11 @@ import type {
   SectionsSummaryResponseDto,
   StudentListResponseDto,
   StudentResponseDto,
+  SchoolCalendarResponseDto,
 } from '@aibrains/shared-types'
 import {
   EXAM_DAYS,
+  REVIEW_HOLIDAYS,
   REVIEW_IDS,
   REVIEW_NOW,
   REVIEW_TODAY,
@@ -356,6 +358,34 @@ export function attendanceOverview(school: ReviewSchool): AttendanceOverviewResp
     absenceBreakdown: { unexcused: 0, excused: 0, late: 0, halfDay: 0, remote: 0 },
     dayOfWeekPattern: {},
   } as AttendanceOverviewResponseDto
+}
+
+/** `GET /academics/attendance/school-calendar` for a range: Sunday to Friday open, Saturday and the named holidays closed. */
+export function schoolCalendar(from: string, to: string): SchoolCalendarResponseDto {
+  const days: SchoolCalendarResponseDto['days'] = []
+  for (let d = Date.parse(`${from}T00:00:00Z`); d <= Date.parse(`${to}T00:00:00Z`); d += 86_400_000) {
+    const date = new Date(d).toISOString().slice(0, 10)
+    const weekday = new Date(d).getUTCDay()
+    const name = REVIEW_HOLIDAYS[date]
+    days.push({
+      date,
+      weekday,
+      calendarDate: date,
+      isInstructionalDay: !name && weekday !== 6,
+      ...(name ? { reason: 'holiday' as const, name, source: 'calendar' as const } : weekday === 6 ? { reason: 'weekend' as const, source: 'week' as const } : { source: 'week' as const }),
+    })
+  }
+  return {
+    schoolId,
+    academicYearId,
+    calendarSystem: 'bikram_sambat',
+    schoolWeek: [0, 1, 2, 3, 4, 5],
+    startDate: from,
+    endDate: to,
+    instructionalDays: days.filter((d) => d.isInstructionalDay).length,
+    months: [],
+    days,
+  } as SchoolCalendarResponseDto
 }
 
 export function backlog(): AttendanceBacklogResponseDto {

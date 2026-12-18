@@ -2,31 +2,25 @@
  * Academics Overview Hooks
  *
  * React Query hooks behind the Academics overview: the dashboard overview
- * (students enrolled this year, today's summary) and the at-risk list.
+ * (students enrolled this year, today's summary).
  */
 
-import { useMemo, useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { seedFrom, shellKeys } from '../lib/shell-cache'
 import { usePermission } from '@edforge/abac'
 import { retryTransient } from '@edforge/api-client/errors'
 import { useSchoolToday } from '@edforge/date-utils'
-import { LOW_ATTENDANCE_THRESHOLD, atRiskWindow } from '@edforge/config/attendance'
 import {
   getDashboardOverview,
   getEnrollmentSummary,
   getSections,
   getAttendanceSummary,
-  getAttendanceAlerts,
-  type AttendanceAlertsResult,
   type DashboardOverviewResponse,
   type EnrollmentSummaryResponse,
   type DailyAttendanceSummary,
-  type AttendanceAlert,
   type SectionListResponseDto,
 } from '../services/academics.service'
-export type { AttendanceAlert } from '../services/academics.service'
-import { useCurrentAcademicYear, useGradingPeriods } from './useSchool'
 
 // ============================================================================
 // DEBUG INSTRUMENTATION
@@ -247,47 +241,4 @@ export interface AttendanceTrendPoint {
   present: number
   absent: number
   total: number
-}
-
-// ============================================================================
-// HOOK: useAtRiskStudents — students below the threshold, term to date
-// ============================================================================
-
-/**
- * The students whose attendance this term so far is below the threshold
- * (Q7, S3-01), lowest first. Before the first term, or with no terms, the
- * year so far. Waits for the year's terms; the page already reads the year.
- */
-export function useAtRiskStudents(
-  schoolId: string | null,
-  academicYearId: string | undefined,
-): { students: AttendanceAlert[]; totalAtRiskCount?: number; isLoading: boolean } {
-  const today = useSchoolToday()
-  const enabled = !!schoolId && !!academicYearId
-  const canViewAttendance = usePermission('view', 'attendance', schoolId ?? undefined)
-  const periods = useGradingPeriods(schoolId ?? '', academicYearId ?? '', enabled)
-  const yearStart = useCurrentAcademicYear(schoolId ?? '', enabled).data?.startDate
-  const span = periods.isPending ? null : atRiskWindow(today, periods.data, yearStart)
-
-  const { data, isLoading } = useQuery<AttendanceAlertsResult, Error>({
-    queryKey: [...overviewKeys.all, 'alerts-attendance', schoolId, span?.from],
-    queryFn: () => getAttendanceAlerts(schoolId!, academicYearId!, LOW_ATTENDANCE_THRESHOLD, span!.from, span!.to),
-    enabled: enabled && canViewAttendance && !!span,
-    staleTime: 10 * 60 * 1000,
-    refetchOnWindowFocus: false,
-  })
-
-  const students = useMemo(
-    () =>
-      data
-        ? [...data.alerts].sort((a, b) => {
-            if (a.attendanceRate == null && b.attendanceRate == null) return 0
-            if (a.attendanceRate == null) return 1
-            if (b.attendanceRate == null) return -1
-            return a.attendanceRate - b.attendanceRate
-          })
-        : [],
-    [data],
-  )
-  return { students, totalAtRiskCount: data?.totalAtRiskCount, isLoading }
 }

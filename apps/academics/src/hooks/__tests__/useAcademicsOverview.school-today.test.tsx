@@ -10,7 +10,6 @@ const service = vi.hoisted(() => ({
   getEnrollmentSummary: vi.fn(),
   getSections: vi.fn(),
   getAttendanceSummary: vi.fn(),
-  getAttendanceAlerts: vi.fn(),
 }))
 vi.mock('../../services/academics.service', () => service)
 vi.mock('@edforge/abac', () => ({ usePermission: () => true }))
