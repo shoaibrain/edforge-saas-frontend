@@ -72,6 +72,8 @@ function records(groups: RecordGroup[] = [], extra: Partial<SearchRecords> = {})
 
 beforeAll(async () => {
   await initI18n().changeLanguage('en')
+  // The panel is its own chunk; load it once so the first test doesn't time its transform.
+  await import('../SearchPanel')
 })
 beforeEach(() => {
   Object.assign(state, { user: ADMIN, hidden: [], path: '/home', layout: 'desktop', records: records(), needs: [] })
@@ -455,5 +457,18 @@ describe('Reduce Motion', () => {
     } finally {
       window.matchMedia = mm
     }
+  })
+})
+
+describe('first paint', () => {
+  it('mounts nothing until search first opens, then keeps the panel so it can close', async () => {
+    render(<GlobalSearch />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    act(() => openSearch())
+    expect(await screen.findByRole('dialog', { name: 'Search' })).toBeInTheDocument()
+    act(() => closeSearch())
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    act(() => openSearch())
+    expect(await screen.findByRole('dialog', { name: 'Search' })).toBeInTheDocument()
   })
 })

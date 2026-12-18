@@ -398,9 +398,6 @@ export {
   type IconName,
 } from './components/StatBand'
 export { Ring, type RingProps } from './components/Ring'
-export { GpaRing, type GpaRingProps, type GpaRingSize } from './components/GpaRing'
-export { CategoryBar, type CategoryBarProps } from './components/CategoryBar'
-export { CourseCard, type CourseCardProps, type CourseCardCategory } from './components/CourseCard'
 export {
   AttendanceMonthHeat,
   gregorianMonthCells,
