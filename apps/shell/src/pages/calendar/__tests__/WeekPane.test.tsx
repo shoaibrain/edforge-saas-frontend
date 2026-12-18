@@ -79,8 +79,10 @@ describe('Week on the bell (desktop and iPad)', () => {
     pane()
     expect(screen.getByRole('columnheader', { name: 'Wednesday 1 Poush' })).toHaveAttribute('aria-current', 'date')
     const saturday = screen.getByRole('columnheader', { name: 'Saturday 4 Poush' })
-    expect(saturday).toHaveTextContent('Dec 19')
-    expect(screen.getByRole('grid', { name: 'Week' }).querySelector('[role="row"]')!.getAttribute('style')).toMatch(/0\.42fr\);?$/)
+    expect(saturday).toHaveTextContent(/^Sat4/)
+    expect(saturday).toHaveTextContent('19 Dec')
+    expect(saturday.querySelector('small')).toHaveClass('basis-full')
+    expect(screen.getByRole('grid', { name: 'Week' }).querySelector('[role="row"]')!.getAttribute('style')).toMatch(/3\.5rem,0\.42fr\);?$/)
   })
 
   it('puts a timed item at its time inside its period, with the time on it, and selects it', () => {
@@ -128,10 +130,17 @@ describe('Week on the bell (desktop and iPad)', () => {
     expect(screen.queryByRole('grid')).toBeNull()
   })
 
-  it('draws the week for the bell it has: no periods, no rows to fill', () => {
-    pane({ bell: [] })
-    expect(screen.queryByText('Period 1')).toBeNull()
-    expect(screen.getByRole('row', { name: 'All day' })).toBeInTheDocument()
+  it('draws the approved grid for a school with no bell, by clock time and with no period names', () => {
+    pane({ bell: [], events: [ev({ id: 'a', title: 'Fire drill', start: '2026-12-16', time: '10:00' })] })
+    const edge = screen.getByRole('rowheader', { name: 'Periods' })
+    expect(within(edge).queryByText(/Period/)).toBeNull()
+    expect(within(edge).getByText('8:30 AM')).toBeInTheDocument()
+    expect(within(edge).getByText('9:30 AM')).toBeInTheDocument()
+    expect(within(edge).getByText('11:45 AM')).toBeInTheDocument()
+    expect(within(edge).getByText('4:00 PM')).toBeInTheDocument()
+    expect(within(edge).getByText('4:00 PM').parentElement).toHaveStyle({ height: '76px' })
+    expect(screen.getByRole('button', { name: /Fire drill/ })).toBeInTheDocument()
+    expect(document.querySelector('[data-now-line]')).not.toBeNull()
   })
 })
 

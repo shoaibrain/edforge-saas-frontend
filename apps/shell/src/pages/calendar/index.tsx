@@ -30,6 +30,7 @@ import {
   Sheet,
   useBreakpoint,
   useCalendarKeyboard,
+  useShellTaskBarShown,
   type CalendarEvent,
   type CalendarLayer,
 } from '@edforge/ui'
@@ -58,6 +59,8 @@ import { shiftMonth, useCalendarMonths, useCalendarYear, useYearLedger, type BsM
 import { usePageText } from './text'
 import { SubscribeDialog } from '../../components/calendar/SubscribeDialog'
 import { CalendarBar } from '../../components/calendar/CalendarBar'
+import { DateMenu } from '../../components/calendar/DateMenu'
+import { SchoolLine } from '../../components/layout/SchoolSwitcher'
 import { QuickLook, type QuickLookData } from '../../components/calendar/QuickLook'
 import { useClassPeriods } from '../../hooks/useClassPeriods'
 import { useTimetableRange } from '../../hooks/useTimetableRange'
@@ -99,6 +102,7 @@ export default function CalendarPage() {
   const { t: tNav } = useTranslation('nav')
   const breakpoint = useBreakpoint()
   const isPhone = breakpoint === 'phone'
+  const schoolUnderTitle = useShellTaskBarShown()
   const today = useSchoolToday()
   const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
@@ -255,8 +259,26 @@ export default function CalendarPage() {
   const periodSchoolDays =
     view === 'month' ? first?.schoolDays : view === 'schedule' ? termSchoolDays : undefined
   const schoolDaysText = periodSchoolDays != null ? t('schoolDays', { count: periodSchoolDays, n: text.n(periodSchoolDays) }) : null
-  const weekLine = [text.weekRange(week[0], week[6]), text.adWeek(week[0], week[6])].filter(Boolean).join(' · ')
-  const subtitle = view === 'week' ? weekLine : [termName, schoolDaysText].filter(Boolean).join(' · ')
+  const viewChoices = (['day', 'week', 'month', 'year', 'schedule'] as const).map((id) => ({ id, label: t(`views.${id}`), current: id === view }))
+  const weekMenu = (
+    <DateMenu
+      phone={isPhone}
+      primary={text.weekRange(week[0], week[6])}
+      secondary={text.adWeek(week[0], week[6])}
+      label={t('week.pickDate')}
+      viewsLabel={t('views.label')}
+      month={month}
+      today={today}
+      selected={selectedAd}
+      daysOff={daysOff}
+      marks={first ? dayMarks(first.events) : undefined}
+      views={viewChoices}
+      onSelectDay={goDay}
+      onMonthChange={goMonth}
+      onChooseView={(v) => go({ view: v as CalendarPageView })}
+    />
+  )
+  const subtitle = [termName, schoolDaysText].filter(Boolean).join(' · ')
   const lensOptions = lensOptionsFor(roles, portalOnly).map((id) => ({ id, word: lensWord(id, roles) }))
   const bar = inLens.length > 0 && (
     <CalendarBar
@@ -308,7 +330,7 @@ export default function CalendarPage() {
             : text.monthYear(month.year, month.month)
   const headingLine =
     view === 'week'
-      ? weekLine
+      ? weekMenu
       : view === 'day'
         ? [text.weekday(selectedAd, 'long'), text.adDay(selectedAd, true), termName].filter(Boolean).join(' · ')
         : view === 'year' && yearRange
@@ -496,7 +518,15 @@ export default function CalendarPage() {
       <MobilePageFrame
         chrome="pushed"
         title={t('title')}
-        subtitle={subtitle || undefined}
+        subtitle={view === 'week' ? undefined : subtitle || undefined}
+        titleLine={
+          view === 'week' ? (
+            <>
+              <SchoolLine />
+              {weekMenu}
+            </>
+          ) : undefined
+        }
         back={{ label: tNav('phoneTabs.today'), href: '/home', onPress: () => void navigate({ to: '/home' }) }}
         trailing={
           inLens.length > 0 && view !== 'week' ? (
@@ -504,6 +534,7 @@ export default function CalendarPage() {
           ) : undefined
         }
         accessory={
+          view === 'week' ? undefined : (
           <SegmentedControl
             aria-label={t('views.label')}
             className="w-full [&>button]:flex-1"
@@ -516,6 +547,7 @@ export default function CalendarPage() {
             value={view}
             onChange={(v) => go({ view: v as CalendarPageView })}
           />
+          )
         }
       >
         {errorBanner}
@@ -563,6 +595,7 @@ export default function CalendarPage() {
     <CalendarToolbar
       month={view === 'month' ? month : undefined}
       title={view === 'month' ? undefined : view === 'week' ? t('title') : heading}
+      school={view === 'week' && schoolUnderTitle ? <SchoolLine /> : undefined}
       subtitle={headingLine}
       term={view === 'week' ? undefined : termName}
       schoolDays={view === 'month' ? (first?.schoolDays ?? undefined) : undefined}
@@ -570,7 +603,7 @@ export default function CalendarPage() {
       onPrevious={() => step(-1)}
       onNext={() => step(1)}
       view={view}
-      views={['day', 'week', 'month', 'schedule', 'year']}
+      views={['day', 'week', 'month', 'year', 'schedule']}
       onViewChange={(v) => go({ view: v as CalendarPageView })}
       search={view === 'week' ? undefined : searchField}
     />

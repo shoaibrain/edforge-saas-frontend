@@ -20,7 +20,7 @@
 import { useState, Fragment, type ReactNode } from 'react'
 import { Link, useRouterState } from '@tanstack/react-router'
 import { Menu, MenuButton, MenuItems, MenuItem, Transition } from '@headlessui/react'
-import { Search, Check, Plus, AlertCircle, Network, ChevronsUpDown, LayoutGrid } from 'lucide-react'
+import { Search, Check, Plus, AlertCircle, Network, ChevronsUpDown, ChevronDown, LayoutGrid } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
 import { Monogram as UiMonogram, StatusBadge, useSheetNavigation } from '@edforge/ui'
@@ -406,6 +406,33 @@ export function SidebarSchoolHead() {
       <MenuItems
         anchor="bottom start"
         aria-label={t('schoolSwitcher.label', { school: name })}
+        className="z-50 w-90 overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-elevated))] shadow-popover [--anchor-gap:4px] focus:outline-none"
+      >
+        <SchoolChoiceList asMenu />
+      </MenuItems>
+    </Menu>
+  )
+}
+
+/**
+ * The school under a page's title (kit `.sline`) on a phone and a tablet in the
+ * hand, where there is no sidebar head: the school's name and a chevron that
+ * opens the same list. Nothing with one school: there is nothing to switch.
+ */
+export function SchoolLine({ className }: { className?: string }) {
+  const { t } = useTranslation('nav')
+  const { schools, activeSchool } = useSchoolChoices()
+  if (schools.length < 2 || !activeSchool) return null
+  const label = t('schoolSwitcher.label', { school: activeSchool.name })
+  return (
+    <Menu as="div" className={cn('relative', className)}>
+      <MenuButton className="inline-flex min-h-8 items-center gap-1 rounded-lg text-start text-base text-[rgb(var(--text-secondary))]" aria-label={label}>
+        {activeSchool.name}
+        <ChevronDown className="h-4 w-4 flex-none" aria-hidden="true" />
+      </MenuButton>
+      <MenuItems
+        anchor="bottom start"
+        aria-label={label}
         className="z-50 w-90 overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-elevated))] shadow-popover [--anchor-gap:4px] focus:outline-none"
       >
         <SchoolChoiceList asMenu />

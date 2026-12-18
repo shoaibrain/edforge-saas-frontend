@@ -46,6 +46,17 @@ describe('titles that fit whole (CL-7, R-50)', () => {
   })
 })
 
+describe('a school with no bell', () => {
+  it('keeps the approved band geometry, unnamed', () => {
+    const bands = bandsOf([])
+    expect(bands.map((b) => b.height)).toEqual([44, 60, 60, 60, 30, 60, 60, 60, 60, 60, 76])
+    expect([bands[0]!.start, bands[1]!.start, bands[bands.length - 1]!.end]).toEqual([8 * 60 + 30, 9 * 60 + 30, 17 * 60 + 30])
+    expect(bands.every((b) => b.unnamed)).toBe(true)
+    expect(bands.map((b) => b.kind)).toEqual(['before', 'period', 'period', 'period', 'break', 'period', 'period', 'period', 'period', 'period', 'after'])
+    expect(heightOf(bands)).toBe(630)
+  })
+})
+
 describe('the lens filter (CL-2)', () => {
   const all = ['events', 'closures', 'terms', 'staff', 'fees', 'leave'] as const
   it('limits a nurse to closures and whole-staff days, and an accountant to fees and closures', () => {

@@ -22,6 +22,7 @@ import { academicsScenario, scenarioNames as academicsNames } from '../../test-u
 import { peopleScenarios } from '../../test-utils/mocks/people/scenarios'
 import { createPeopleHandlers } from '../../test-utils/mocks/people/handlers'
 import { financeHandlers, financeScenarios } from '../../test-utils/scenarios/finance'
+import { SHELL_CALENDAR_NOW, shellCalendarScenarios } from '../../test-utils/scenarios/shell-calendar'
 import { reviewWorld } from '../../test-utils/fixtures/finance-review'
 import { REVIEW_NOW } from '../../test-utils/fixtures/review-school'
 import { PEOPLE_IDS, PEOPLE_NOW, SCHOOL_NAME as PEOPLE_SCHOOL } from '../../test-utils/fixtures/people-school'
@@ -45,6 +46,10 @@ export const REVIEW_PERSONAS: Record<string, { first: string; last: string; role
 }
 
 const SCOGGINS = 'Scoggins Middle School'
+const SHELL_OTHER_SCHOOLS = [
+  { schoolId: '00000001-0000-4000-8000-000000000002', name: 'Janata Secondary School', schoolCode: 'JSS-02' },
+  { schoolId: '00000001-0000-4000-8000-000000000003', name: 'Saraswati Secondary School', schoolCode: 'SSS-03' },
+]
 
 /** The school name a screen's frame draws. */
 export function reviewSchoolName(scenario?: string): string {
@@ -56,6 +61,7 @@ export function reviewScenario(name: string): RequestHandler[] | undefined {
   if (name.startsWith('academics-')) return academicsNames.includes(name) ? academicsScenario(name) : undefined
   if (name.startsWith('finance-')) return financeScenarios[name]
   if (name.startsWith('people-')) return peopleScenarios[name]
+  if (name.startsWith('shell-')) return shellCalendarScenarios[name]
   return undefined
 }
 
@@ -74,7 +80,7 @@ export async function mockReviewSchool(page: Page, opts: ReviewSchoolOptions): P
   const own = opts.scenario ? reviewScenario(opts.scenario) : []
   if (!own && opts.strict !== false) throw new Error(`No review-school scenario named ${opts.scenario}`)
 
-  await page.clock.setFixedTime(new Date(opts.scenario?.startsWith('people-') ? PEOPLE_NOW : REVIEW_NOW))
+  await page.clock.setFixedTime(new Date(opts.scenario?.startsWith('people-') ? PEOPLE_NOW : opts.scenario?.startsWith('shell-') ? SHELL_CALENDAR_NOW : REVIEW_NOW))
 
   await serveHandlers(page, [
     ...(own ?? []),
@@ -91,7 +97,10 @@ export async function mockReviewSchool(page: Page, opts: ReviewSchoolOptions): P
   const name = `${persona.first} ${persona.last}`
   // The People dataset's staff belong to its own school id; the signed-in person must be assigned to it.
   const schoolId = opts.scenario?.startsWith('people-') ? PEOPLE_IDS.schoolId : E2E_TENANT.schoolId
-  const assignments = Object.entries(user.assignments as Record<string, string>).map(([id, role]) => [id === E2E_TENANT.schoolId ? schoolId : id, role] as const)
+  const mine = Object.entries(user.assignments as Record<string, string>).map(([id, role]) => [id === E2E_TENANT.schoolId ? schoolId : id, role] as const)
+  // The calendar's design draws the organization with three schools: the school line under the title offers the switch.
+  const others = opts.scenario?.startsWith('shell-') ? SHELL_OTHER_SCHOOLS : []
+  const assignments = [...mine, ...others.map((o) => [o.schoolId, mine[0]?.[1] ?? 'Teacher'] as const)]
   await page.route('**/api/users/me', (route) =>
     route.request().method() === 'GET'
       ? route.fulfill({
@@ -106,6 +115,7 @@ export async function mockReviewSchool(page: Page, opts: ReviewSchoolOptions): P
             tenantId: E2E_TENANT.tenantId,
             tenantName: school,
             globalRole: user.globalRole,
+            ...(others.length > 0 && { defaultSchoolId: schoolId }),
             assignments: assignments.map(([schoolId, role]) => ({ schoolId, schoolName: school, role })),
             createdAt: '2026-01-01T00:00:00.000Z',
             updatedAt: '2026-01-01T00:00:00.000Z',
@@ -130,6 +140,17 @@ export async function mockReviewSchool(page: Page, opts: ReviewSchoolOptions): P
                 currentAcademicYearId: E2E_TENANT.academicYearId,
                 enabledGradeLevels: ['NUR', 'LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
               },
+              ...others.map((o) => ({
+                schoolId: o.schoolId,
+                tenantId: E2E_TENANT.tenantId,
+                name: o.name,
+                schoolCode: o.schoolCode,
+                schoolType: 'secondary',
+                status: 'active',
+                calendarSystem: 'bikram_sambat',
+                currentAcademicYearId: E2E_TENANT.academicYearId,
+                enabledGradeLevels: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
+              })),
             ],
             hasMore: false,
           }),

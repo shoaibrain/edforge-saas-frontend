@@ -189,7 +189,17 @@
       "lang": "en",
       "state": "default",
       "size": "few",
-      "task": "FS-20"
+      "task": "FS-20",
+      "school": "review",
+      "captures": {
+        "default": "shell-calendar-week"
+      },
+      "scenarios": {
+        "default": "shell-calendar-week:default"
+      },
+      "coverage": [
+        "default"
+      ]
     },
     "shell-calendar-day": {
       "status": "mapped",
@@ -2761,6 +2771,44 @@
           "reason": "#2200: no hourly presence history for the hour bars"
         }
       ]
+    },
+    "shell-calendar-week--as-principal": {
+      "status": "mapped",
+      "design": "screens/shell/calendar/week.html",
+      "route": "/calendar?view=week",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "persona": "principal",
+      "school": "review",
+      "note": "FS-20: the principal view of Week."
+    },
+    "shell-calendar-week--as-teacher": {
+      "status": "mapped",
+      "design": "screens/shell/calendar/week.html",
+      "route": "/calendar?view=week",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "persona": "teacher",
+      "school": "review",
+      "note": "FS-20: the teacher view of Week."
     }
   }
 }

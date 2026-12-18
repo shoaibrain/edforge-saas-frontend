@@ -34,7 +34,7 @@ test.describe('Calendar keyboard — principal', () => {
       ['w', 'week', 'Week'],
       ['d', 'day', 'Day'],
       ['y', 'year', 'Year'],
-      ['a', 'schedule', 'Term'],
+      ['a', 'schedule', 'Schedule'],
       ['m', 'month', 'Month'],
     ] as const) {
       await page.keyboard.press(key)

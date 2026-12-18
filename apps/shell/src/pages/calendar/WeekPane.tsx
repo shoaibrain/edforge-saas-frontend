@@ -8,7 +8,7 @@
  * On a phone the week is a strip of days with the picked day's list under it.
  */
 import { useMemo, type CSSProperties } from 'react'
-import { periodClockLabel, bsOf, layoutAllDay, minutesOf } from '@edforge/date-utils'
+import { adMonthShort, periodClockLabel, bsOf, layoutAllDay, minutesOf } from '@edforge/date-utils'
 import { LoadingState, SkeletonRows, cn } from '@edforge/ui'
 import type { CalendarEvent } from '@edforge/ui'
 import { DayNumber } from '../../components/calendar/DayNumber'
@@ -56,7 +56,6 @@ export interface WeekPaneProps {
   onCloseLook: () => void
 }
 
-const HEADER_OFF = 'basis-full'
 const matches = (title: string, query: string) => !query.trim() || title.toLowerCase().includes(query.trim().toLowerCase())
 const timeOf = (e: LayeredEvent) => (e.time ? minutesOf(e.time) : null)
 const coversDay = (e: LayeredEvent, day: string) => e.start <= day && (e.end && e.end > e.start ? e.end : e.start) >= day
@@ -157,13 +156,14 @@ export default function WeekPane(props: WeekPaneProps) {
     )
   }
 
-  const columns = `64px ${week.map((d) => (daysOff.includes(weekdayOf(d)) ? 'minmax(0,0.42fr)' : 'minmax(0,1fr)')).join(' ')}`
+  const columns = `64px ${week.map((d) => (daysOff.includes(weekdayOf(d)) ? 'minmax(3.5rem,0.42fr)' : 'minmax(0,1fr)')).join(' ')}`
   const allDay = events.filter((e) => !e.time)
   const lane = layoutAllDay(allDay, [week.map((ad) => ({ ad }))], 8)[0]
   const lanes = Math.max(1, lane?.lanes ?? 1)
   const nowTop = nowMinutes != null && bands.length > 0 ? yOf(nowMinutes, bands) : null
   const nowInGrid = nowMinutes != null && bands.length > 0 && nowMinutes >= bands[0]!.start && nowMinutes <= bands[bands.length - 1]!.end
-  const nowLabel = nowMinutes != null ? text.n(periodClockLabel(`${String(Math.floor(nowMinutes / 60)).padStart(2, '0')}:${String(Math.floor(nowMinutes % 60)).padStart(2, '0')}`, text.lang)) : ''
+  const clock = (minutes: number) => text.n(periodClockLabel(`${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(Math.floor(minutes % 60)).padStart(2, '0')}`, text.lang))
+  const nowLabel = nowMinutes != null ? clock(nowMinutes) : ''
 
   const columnsOut = week.map((day, column) => {
     const timedEntries = events
@@ -264,13 +264,17 @@ export default function WeekPane(props: WeekPaneProps) {
                   aria-current={day === today ? 'date' : undefined}
                   aria-label={dayLabel(day)}
                   onClick={() => onSelectDay(day)}
-                  className={cn('flex flex-wrap items-baseline gap-x-1.5 px-2 pb-2 pt-2.5 text-start text-xs text-[rgb(var(--text-secondary))]', off && cn(HEADER_OFF, 'text-[rgb(var(--text-tertiary))]'))}
+                  className={cn('flex flex-wrap items-baseline gap-x-1.5 px-2 pb-2 pt-2.5 text-start text-xs text-[rgb(var(--text-secondary))]', off && 'text-[rgb(var(--text-tertiary))]')}
                 >
-                  <span className={cn(day === today && 'font-semibold text-[rgb(var(--tint-ink))]')}>{text.weekday(day)}</span>
-                  <DayNumber today={day === today} picked={day === selected} off={off}>
-                    {bs ? text.n(bs.day) : ''}
-                  </DayNumber>
-                  <small className={cn('text-xs text-[rgb(var(--text-tertiary))]', off && 'basis-full')}>{text.adDay(day)}</small>
+                  <span className="flex items-baseline gap-x-1.5 whitespace-nowrap">
+                    <span className={cn(day === today && 'font-semibold text-[rgb(var(--tint-ink))]')}>{text.weekday(day)}</span>
+                    <DayNumber today={day === today} picked={day === selected} off={off}>
+                      {bs ? text.n(bs.day) : ''}
+                    </DayNumber>
+                  </span>
+                  <small className={cn('whitespace-nowrap text-xs text-[rgb(var(--text-tertiary))]', off && 'basis-full')}>
+                    {t('week.adShort', { day: text.n(Number(day.slice(8, 10))), month: adMonthShort(Number(day.slice(5, 7)), text.lang) })}
+                  </small>
                 </button>
               )
             })}
@@ -312,7 +316,9 @@ export default function WeekPane(props: WeekPaneProps) {
             <div role="rowheader" aria-label={t('week.periods')} className="relative">
               {bands.map((b) => (
                 <span key={b.key} className="absolute inset-x-0 flex flex-col items-end overflow-hidden pe-2 pt-1 text-end" style={{ top: b.top, height: b.height }}>
-                  {b.kind === 'period' ? (
+                  {b.unnamed ? (
+                    <b className="text-2xs font-semibold leading-3.5 text-[rgb(var(--text-secondary))] tabular-nums">{clock(b.start)}</b>
+                  ) : b.kind === 'period' ? (
                     <>
                       <b className="text-2xs font-semibold leading-3.5 text-[rgb(var(--text-secondary))] tabular-nums">{text.n(periodClockLabel(b.startTime!, text.lang))}</b>
                       <i className="text-2xs not-italic leading-3.5 text-[rgb(var(--text-tertiary))]">{t('week.periodN', { n: text.n(b.number!) })}</i>

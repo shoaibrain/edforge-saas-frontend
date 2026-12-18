@@ -16,7 +16,7 @@
     "week": "Week",
     "month": "Month",
     "year": "Year",
-    "schedule": "Term"
+    "schedule": "Schedule"
   },
   "lens": {
     "label": "Lens",
@@ -676,6 +676,8 @@
     "title": "Week",
     "thisWeek": "This week",
     "periods": "Periods",
+    "adShort": "{{day}} {{month}}",
+    "pickDate": "Choose a date",
     "periodN": "Period {{n}}",
     "break": "Break",
     "before": "Before school",

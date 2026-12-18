@@ -1,7 +1,7 @@
 // spec: #717 CA-01–CA-06 (calendar execution plan §3.1, §4.1, §4.2, §10.2; boards N6, N7, N10)
 // seed: e2e/tests/seed.spec.ts
 //
-// Phones: /calendar is a pushed screen, opening in Term; its bar's "‹ Today"
+// Phones: /calendar is a pushed screen, opening in Schedule; its bar's "‹ Today"
 // goes back and the dock keeps no Back circle, upright and on its side;
 // Month fits without sideways scroll; the Calendars sheet lists only the
 // layers the role can read; view, date and layers live in the URL and survive
@@ -27,10 +27,10 @@ async function openCalendar(page: Page, query = '') {
 test.describe('Calendar on a phone — principal', () => {
   test.use({ role: 'Principal' })
 
-  test('opens in Term as a pushed screen @phone', async ({ page }) => {
+  test('opens in Schedule as a pushed screen @phone', async ({ page }) => {
     await openCalendar(page)
     await expect(page.getByRole('link', { name: 'Today' }).first()).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Term' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('button', { name: 'Schedule' })).toHaveAttribute('aria-pressed', 'true')
     // Kit `dock()`: a pushed screen's way back is its bar's "‹ Today"; the dock keeps no Back circle.
     await expect(page.locator('[data-dock] button[aria-label="Back"]')).toHaveCount(0)
     await expect(page.getByRole('searchbox')).toBeVisible()
@@ -72,10 +72,10 @@ test.describe('Calendar on a phone — principal', () => {
 test.describe('Calendar on a phone — Day and Year', () => {
   test.use({ role: 'Principal' })
 
-  test('Term | Day | Week | Month; Day shows the day with its status @phone', async ({ page }) => {
+  test('Schedule | Day | Week | Month; Day shows the day with its status @phone', async ({ page }) => {
     await openCalendar(page, '?view=month')
     const views = page.getByRole('group', { name: 'View' })
-    await expect(views.getByRole('button')).toHaveText(['Term', 'Day', 'Week', 'Month'])
+    await expect(views.getByRole('button')).toHaveText(['Schedule', 'Day', 'Week', 'Month'])
     await views.getByRole('button', { name: 'Day' }).click()
     await expect(page).toHaveURL(/view=day/)
     await expect(page.getByRole('region', { name: /^\w+day \d+ \w+ \d{4}$/ })).toBeVisible()

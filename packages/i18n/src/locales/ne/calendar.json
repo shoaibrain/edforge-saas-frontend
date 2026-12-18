@@ -16,7 +16,7 @@
     "week": "हप्ता",
     "month": "महिना",
     "year": "वर्ष",
-    "schedule": "सत्र"
+    "schedule": "सूची"
   },
   "lens": {
     "label": "दृष्टि",
@@ -676,6 +676,8 @@
     "title": "हप्ता",
     "thisWeek": "यो हप्ता",
     "periods": "घण्टी",
+    "adShort": "{{day}} {{month}}",
+    "pickDate": "मिति छान्नुहोस्",
     "periodN": "घण्टी {{n}}",
     "break": "खाजा बिदा",
     "before": "विद्यालय अघि",

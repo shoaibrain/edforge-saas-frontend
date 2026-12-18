@@ -38,6 +38,8 @@ export interface Band {
   name?: string
   periodType?: string
   startTime?: string
+  /** A school with no bell: the band is read by its clock time, with no period name. */
+  unnamed?: boolean
 }
 
 /**
@@ -57,8 +59,28 @@ export function chooseBell(periods: readonly BellPeriod[]): BellPeriod[] {
   return [...best].sort((a, b) => minutesOf(a.startTime) - minutesOf(b.startTime) || (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
 }
 
+const slot = (n: number, startTime: string, endTime: string, periodType = 'class'): BellPeriod => ({ periodId: `open-${n}`, classPeriodName: '', startTime, endTime, periodType })
+
+/*
+ * There is no approved screen for a school with no bell. The grid keeps the
+ * approved geometry (design cal.js BANDS: before school from 8:30, 45-minute
+ * bands with a short break to 4:00, after school to 5:30) and names its bands
+ * by their clock time only, so the days, the now line and the tiles work.
+ */
+const NO_BELL: readonly BellPeriod[] = [
+  slot(1, '09:30', '10:15'),
+  slot(2, '10:15', '11:00'),
+  slot(3, '11:00', '11:45'),
+  slot(4, '11:45', '12:15', 'lunch'),
+  slot(5, '12:15', '13:00'),
+  slot(6, '13:00', '13:45'),
+  slot(7, '13:45', '14:30'),
+  slot(8, '14:30', '15:15'),
+  slot(9, '15:15', '16:00'),
+]
+
 export function bandsOf(bell: readonly BellPeriod[]): Band[] {
-  if (bell.length === 0) return []
+  if (bell.length === 0) return bandsOf(NO_BELL).map((b) => ({ ...b, unnamed: true }))
   const bands: Band[] = []
   let top = 0
   const push = (band: Omit<Band, 'top'>) => {

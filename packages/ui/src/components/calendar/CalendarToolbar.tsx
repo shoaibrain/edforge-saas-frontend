@@ -26,6 +26,8 @@ export interface CalendarToolbarProps {
   /** School days in the period, from the ledger. */
   schoolDays?: number
   title?: ReactNode
+  /** A line between the title and the subtitle: the school, when the person has several. */
+  school?: ReactNode
   subtitle?: ReactNode
   onToday: () => void
   onPrevious: () => void
@@ -47,6 +49,7 @@ export function CalendarToolbar({
   term,
   schoolDays,
   title,
+  school,
   subtitle,
   onToday,
   onPrevious,
@@ -77,12 +80,13 @@ export function CalendarToolbar({
   )
   const trigger = useCalendarPanelTrigger()
   return (
-    <div role="toolbar" aria-label={typeof heading === 'string' ? heading : undefined} className={cn('flex flex-wrap items-start justify-between gap-x-4 gap-y-3', className)}>
-      <div className="min-w-0">
+    <div role="toolbar" aria-label={typeof heading === 'string' ? heading : undefined} className={cn('flex flex-wrap items-end justify-between gap-x-4 gap-y-3', className)}>
+      <div className="min-w-56 flex-1">
         {heading && <h1 className="title-1 m-0 text-[rgb(var(--text-primary))]">{heading}</h1>}
-        {line && <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{line}</p>}
+        {school}
+        {line && <div className="text-sm text-[rgb(var(--text-secondary))]">{line}</div>}
       </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-2">
         {search}
         {trigger}
         {leading}

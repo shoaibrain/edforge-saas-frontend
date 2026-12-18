@@ -2,7 +2,7 @@
 // seed: e2e/tests/seed.spec.ts
 //
 // The calendar opens on the scope the role needs (SET-B12a): a teacher on Day,
-// a principal on Week, and Term is one tap away. Mocked with the school at
+// a principal on Week, and Schedule is one tap away. Mocked with the school at
 // scale, never a live tenant. Written and run against the local dev server.
 
 import type { Page } from '@playwright/test'
@@ -32,12 +32,12 @@ test.describe('calendar scope by role — SET-B12a', () => {
 test.describe('calendar scope by role — principal', () => {
   test.use({ role: 'Principal' })
 
-  test('a principal opens on Week and Term is one tap away', async ({ page }) => {
+  test('a principal opens on Week and Schedule is one tap away', async ({ page }) => {
     await openAs(page, 'Principal')
     const views = page.getByRole('group', { name: 'View' })
     await expect(views.getByRole('button', { name: 'Week' })).toHaveAttribute('aria-pressed', 'true')
-    await views.getByRole('button', { name: 'Term' }).click()
-    await expect(views.getByRole('button', { name: 'Term' })).toHaveAttribute('aria-pressed', 'true')
+    await views.getByRole('button', { name: 'Schedule' }).click()
+    await expect(views.getByRole('button', { name: 'Schedule' })).toHaveAttribute('aria-pressed', 'true')
     await expect(page).toHaveURL(/view=schedule/)
     await page.getByRole('button', { name: 'Calendars' }).click()
     const lens = page.getByRole('dialog', { name: 'Month and calendars' }).getByRole('group', { name: 'Lens' })

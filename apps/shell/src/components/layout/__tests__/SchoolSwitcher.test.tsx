@@ -5,7 +5,7 @@
  * which opens the Schools hub (P-6 board 2).
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { i18n, initI18n } from '@edforge/i18n'
@@ -40,7 +40,7 @@ vi.mock('../../../stores/app.store', () => ({
 vi.mock('../../../lib/shell-context', () => ({ useShell: () => ({ setActiveSchool }) }))
 vi.mock('../../../services/tenant.service', () => ({ tenantService: { getSchools } }))
 
-import { SchoolSwitcher } from '../SchoolSwitcher'
+import { SchoolLine, SchoolSwitcher } from '../SchoolSwitcher'
 import { workSchoolIds } from '../../../lib/shell-people'
 
 const ALL: School[] = [
@@ -172,5 +172,30 @@ describe('SchoolSwitcher', () => {
     const menu = await open(PERSONAS.orgAdmin, SCHOOLS.scoggins.id)
     expect(within(menu).getByText('सबै विद्यालय')).toBeInTheDocument()
     expect(within(menu).getByRole('menuitem', { name: 'विद्यालयहरू व्यवस्थापन' })).toBeInTheDocument()
+  })
+})
+
+describe('SchoolLine (the school under a page title)', () => {
+  async function line(user: UserIdentity, schools: School[]) {
+    state.user = user
+    state.activeSchoolId = SCHOOLS.scoggins.id
+    getSchools.mockResolvedValue(schools)
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <SchoolLine />
+      </QueryClientProvider>,
+    )
+  }
+
+  it('names the school and opens the school list when there are several', async () => {
+    await line(PERSONAS.orgAdmin, ALL)
+    fireEvent.click(await screen.findByRole('button', { name: /Scoggins Middle School/ }))
+    expect(within(screen.getByRole('menu')).getByRole('menuitem', { name: /Golden Gate School/ })).toBeInTheDocument()
+  })
+
+  it('draws nothing with one school', async () => {
+    await line(PERSONAS.orgAdmin, [schoolRow('scoggins')])
+    await waitFor(() => expect(getSchools).toHaveBeenCalled())
+    expect(screen.queryByRole('button')).toBeNull()
   })
 })

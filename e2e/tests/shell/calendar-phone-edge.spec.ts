@@ -13,7 +13,7 @@ test.describe('Calendar Schedule on a phone: the way back', () => {
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
     const off = (await page.getByRole('heading', { level: 1, name: 'Calendar' }).count()) === 0
     test.skip(off, 'calendarHomes is off for this build')
-    await expect(page.getByRole('button', { name: 'Term' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('button', { name: 'Schedule' })).toHaveAttribute('aria-pressed', 'true')
     await expect(page.locator('[data-dock] button[aria-label="Back"]')).toHaveCount(0)
     const back = page.locator('[data-back-pill]')
     await expect(back).toHaveText(/Today/)

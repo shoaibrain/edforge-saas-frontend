@@ -84,6 +84,8 @@ export interface MobilePageFrameProps {
   titleDisplay?: 'large' | 'hidden' | 'content'
   /** One line of context in plain words, e.g. "Class 5 A · Today". */
   subtitle?: ReactNode
+  /** Pushed screens with a large title: lines under the title (the school, the date), in the page's own words. */
+  titleLine?: ReactNode
   /** Pushed screens only: a sticky 44px row "‹ {label}". */
   back?: MobilePageBack
   /**
@@ -222,6 +224,7 @@ export function MobilePageFrame({
   hideTabBar,
   titleDisplay = 'large',
   subtitle,
+  titleLine,
   back,
   leading,
   trailing: trailingProp,
@@ -326,6 +329,7 @@ export function MobilePageFrame({
               <h1 ref={titleRef} className="ef-display m-0 mt-0.5 text-phone-title2 leading-8 text-[rgb(var(--text-primary))]">
                 {title || <span aria-hidden="true" data-title-placeholder="" className="inline-block h-6 w-40 animate-pulse rounded-md bg-[rgb(var(--background-tertiary))] align-middle" />}
               </h1>
+              {titleLine && <div className="mt-2 flex flex-col gap-1.5">{titleLine}</div>}
             </div>
           </div>
         ) : large ? (
