@@ -11,13 +11,13 @@ import type { LeaveDurationType, LeaveType } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
-import { useIsTenantAdmin } from '@edforge/abac'
 import { personPicture } from '@edforge/ui/avatar'
 import { Avatar, EmptyState, FormSection, GroupedList, ListRow, MobilePageFrame, PickerSheet, SegmentedControl, StickySaveBar } from '@edforge/ui'
 import { Textarea } from '@edforge/ui/forms'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { usePeopleRoster, useSchoolDays } from '../../hooks/usePeopleData'
 import { useRecordLeave } from '../../hooks/useLeaveDecisions'
+import { useStaffRights } from '../../hooks/useStaffRights'
 import { daysBetween, jobKey, leaveTypeKey, offeredLeaveTypes, weekdayOf, workingDaysOff, type LeaveSearch } from '../../lib/people'
 import { SchoolDateField } from '../../components/people-ui/SchoolDateField'
 
@@ -30,7 +30,7 @@ export function PhoneRecordLeave() {
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as LeaveSearch
   const schoolId = useActiveSchoolId()
-  const isAdmin = useIsTenantAdmin()
+  const { canDecideLeave } = useStaffRights(schoolId)
   const archetype = useTenantContext().archetype ?? null
   const { today } = useSchoolDate()
   const schoolDays = useSchoolDays(schoolId)
@@ -69,7 +69,7 @@ export function PhoneRecordLeave() {
       {children}
     </MobilePageFrame>
   )
-  if (!isAdmin) return frame(<EmptyState size="card" title={t('leaveBoard.phone.adminsOnly')} />)
+  if (!canDecideLeave) return frame(<EmptyState size="card" title={t('leaveBoard.phone.adminsOnly')} />)
 
   const weekday = (w: number) => t(`leaveBoard.weekday.${WEEKDAYS[w]}`)
   return frame(

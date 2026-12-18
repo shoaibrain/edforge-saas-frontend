@@ -91,7 +91,7 @@ export function YearChip({ years, value, onChange, labels, hue = 'violet', size 
             >
               <Check className={cn('h-4 w-4', y.yearId === selected.yearId ? CHECK[hue] : 'invisible')} aria-hidden="true" />
               <b className="font-semibold">{y.name}</b>
-              <span className="ml-auto text-xs text-[rgb(var(--text-tertiary))]">
+              <span className="ml-auto text-xs text-[rgb(var(--text-secondary))]">
                 {y.isCurrent ? labels.current : labels.closed}
                 {y.span ? ` · ${y.span}` : ''}
               </span>

@@ -60,7 +60,6 @@ const [totals, dash, paySum, accSum] = (await Promise.all([
 console.error(`${invoices.length} invoices, ${payments.length} payments, ${accounts.length} accounts`)
 
 // ---- invoice-level
-const invById = new Map(invoices.map((i) => [i.id, i]))
 const dupNo = new Map()
 for (const inv of invoices) {
   dupNo.set(inv.invoiceNumber, (dupNo.get(inv.invoiceNumber) ?? 0) + 1)

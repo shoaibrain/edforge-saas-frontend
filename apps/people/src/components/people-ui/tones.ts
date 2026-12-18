@@ -36,7 +36,7 @@ const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:rin
 export function tonal(tone: Tone, size: 'sm' | 'md' = 'sm'): string {
   return cn(
     'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap font-semibold transition-shadow disabled:opacity-50 hover:shadow-[inset_0_0_0_1.5px_currentColor]',
-    size === 'sm' ? 'h-8 rounded-lg px-3 text-sm' : 'h-10 rounded-xl px-4 text-sm',
+    size === 'sm' ? 'h-8 touch:h-11 rounded-lg px-3 text-sm' : 'h-10 rounded-xl px-4 text-sm',
     SOFT[tone],
     FOCUS,
   )

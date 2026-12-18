@@ -145,11 +145,6 @@ describe('AccountSheet: the rows', () => {
     expect(within(sheet).queryByRole('button', { name: /^School/ })).not.toBeInTheDocument()
   })
 
-  it('Contrast stays hidden while the theme has no contrast setting', async () => {
-    const sheet = await openSheet(PERSONAS.teacher)
-    expect(within(sheet).queryByRole('button', { name: /^Contrast/ })).not.toBeInTheDocument()
-  })
-
   it('with several schools the School row opens the list, switches and closes', async () => {
     const sheet = await openSheet(PERSONAS.principalOfTwo)
     fireEvent.click(await within(sheet).findByRole('button', { name: /^School/ }))
@@ -199,12 +194,13 @@ describe('AccountMenu: the desktop menu', () => {
 })
 
 describe('AccountSheet: Contrast pop-up', () => {
-  it('once the theme keeps contrast (FS-4), Contrast is the same pop-up with a check, not a switch', async () => {
-    const setContrast = vi.fn()
-    useThemeStore.setState({ contrast: 'system', setContrast } as unknown as Partial<ReturnType<typeof useThemeStore.getState>>)
+  it('Contrast sits under Appearance as the same pop-up with a check, saved on this device (FS-4)', async () => {
+    useThemeStore.getState().setContrast('system')
     try {
       const sheet = await openSheet(PERSONAS.teacher)
+      const appearance = within(sheet).getByRole('button', { name: /^Appearance/ })
       const row = within(sheet).getByRole('button', { name: /^Contrast/ })
+      expect(appearance.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       expect(row).toHaveAttribute('aria-haspopup', 'menu')
       expect(row).toHaveTextContent('Automatic')
       fireEvent.click(row)
@@ -217,9 +213,12 @@ describe('AccountSheet: Contrast pop-up', () => {
       expect(within(menu).getByRole('menuitemradio', { name: /^Automatic/ })).toHaveAttribute('aria-checked', 'true')
       expect(within(menu).getByText('Saved on this device.')).toBeInTheDocument()
       fireEvent.click(within(menu).getByRole('menuitemradio', { name: /^More/ }))
-      expect(setContrast).toHaveBeenCalledWith('more')
+      expect(useThemeStore.getState().contrast).toBe('more')
+      expect(document.documentElement.dataset.theme).toMatch(/-more-contrast$/)
+      expect(JSON.parse(localStorage.getItem('edforge-theme')!).state.contrast).toBe('more')
+      expect(row).toHaveTextContent('More')
     } finally {
-      useThemeStore.setState({ contrast: undefined, setContrast: undefined } as unknown as Partial<ReturnType<typeof useThemeStore.getState>>)
+      useThemeStore.getState().setContrast('standard')
     }
   })
 })

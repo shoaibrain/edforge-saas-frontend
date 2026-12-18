@@ -654,7 +654,10 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
   color: #005f73;
 }
 
-.dark .badge-primary {
+.dark .badge-primary,
+[data-theme="dark"] .badge-primary,
+[data-theme="dark-more-contrast"] .badge-primary,
+.ef-look-dark .badge-primary {
   background-color: rgb(10 147 150 / 0.2);
   color: #0ed3d7;
 }
@@ -698,7 +701,10 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
   --sheet-shadow: 0 -16px 48px rgba(55, 45, 20, 0.2);
 }
 
-.dark {
+.dark,
+[data-theme="dark"],
+[data-theme="dark-more-contrast"],
+.ef-look-dark {
   --sheet-scrim-bg: rgba(0, 0, 0, 0.58);
   --sheet-shadow: 0 -16px 48px rgba(0, 0, 0, 0.6);
 }
@@ -883,11 +889,17 @@ html[lang='ne'] .ef-hig-section-header {
  * CALENDAR KIT (#717 CAL-0, calendar spec §4.2) — roles mapped onto existing
  * colours; the mark colours (holiday, vacation, short day, event) live in
  * base.css. Values are RGB channels: rgb(var(--cal-today)).
- * Declared on .dark too so they follow the theme where it is set.
+ * Declared on every theme selector too so they follow the theme where it is set.
  * ============================================================================ */
 
 :root,
-.dark {
+.dark,
+[data-theme="light"],
+[data-theme="dark"],
+[data-theme="light-more-contrast"],
+[data-theme="dark-more-contrast"],
+.ef-look-light,
+.ef-look-dark {
   /* Today: a teal circle with a halo (SET-A5). Now: the inverted text colour. */
   --cal-today: var(--tint);
   --cal-on-today: var(--on-tint);

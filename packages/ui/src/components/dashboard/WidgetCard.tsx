@@ -77,7 +77,7 @@ export function WidgetCard({
   } else if (state === 'empty') {
     body = (
       <div className="flex min-h-32 flex-col items-center justify-center gap-2 py-6 text-center">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]">
           <AnimatedIcon name={empty?.iconSignature} icon={Inbox} size={20} applyAccent={false} />
         </span>
         <div className="text-sm font-medium text-[rgb(var(--text-secondary))]">
