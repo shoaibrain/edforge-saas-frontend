@@ -27,6 +27,21 @@ class Redact(unittest.TestCase):
             self.assertNotIn(leaked, out)
         self.assertIn("red done", out)
 
+    def test_keeps_repo_source_paths_but_not_bare_blobs(self):
+        path = "packages/ui/src/components/calendar/__tests__/AttendanceMonthHeat.test.tsx"
+        out = fr.redact(f" FAIL  {path} > removed\nblob {'a/' * 25}x")
+        self.assertIn(path, out)
+        self.assertIn("[redacted-long-string]", out)
+
+    def test_tail_lifts_early_failure_lines(self):
+        with tempfile.TemporaryDirectory() as d:
+            log = os.path.join(d, "g.log")
+            with open(log, "w") as fh:
+                fh.write("src/a.ts(3,1): error TS2322: bad\n" + "ok\n" * 200)
+            out = fr.tail(log)
+        self.assertIn("error TS2322", out)
+        self.assertIn("(last lines)", out)
+
     def test_strips_tenant_and_service_identifiers(self):
         text = "\n".join([
             "tenant 3f2b9c1e-8a4d-4c1b-9e2f-0a1b2c3d4e5f failed",

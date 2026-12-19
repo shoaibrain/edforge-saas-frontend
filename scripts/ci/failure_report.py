@@ -48,9 +48,17 @@ _REDACTIONS = [
     (re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b"), "[redacted-token]"),
     (re.compile(r"(?i)\bbearer\s+[^\s\"']+"), "Bearer [redacted]"),
     (re.compile(r"(?i)\b(token|password|secret|authorization)([\"'=: ]+)(?!\[redacted)[^\s\"']{6,}"), r"\1\2[redacted]"),
-    (re.compile(r"\b[A-Za-z0-9+/_=-]{40,}\b"), "[redacted-long-string]"),
+    (re.compile(r"\b[A-Za-z0-9+/_=-]{40,}\b"), lambda m: m.group() if _is_source_path(m) else "[redacted-long-string]"),
 ]
+_SOURCE_EXT = re.compile(r"\.[A-Za-z0-9_.-]*?(?:tsx?|jsx?|mjs|cjs|json|css|ya?ml|py|sh|md)\b")
+_FAILURE_LINE = re.compile(r"^\s*(?:FAIL\b|\u00d7|\u2717|.*\berror TS\d+|.*\s\d+:\d+\s+error\s|ERR_PNPM|Error:|AssertionError)")
+FAILURE_LINES = 25
 _NON_PRINTABLE = re.compile(r"[^\x09\x0a\x20-\x7e]")
+
+
+def _is_source_path(m) -> bool:
+    # Repo-relative source paths (a/b/c.test.tsx) are what a reader needs to find the failure.
+    return "/" in m.group() and _SOURCE_EXT.match(m.string, m.end()) is not None
 
 
 def redact(text: str) -> str:
@@ -62,9 +70,14 @@ def redact(text: str) -> str:
 def tail(path: str) -> str:
     try:
         with open(path, "r", encoding="utf-8", errors="replace") as fh:
-            lines = fh.read().splitlines()[-TAIL_LINES:]
+            every = fh.read().splitlines()
     except OSError:
         return "(no log captured)"
+    lines = every[-TAIL_LINES:]
+    # Failures printed early (a type error, a failed test file) scroll out of the tail.
+    early = [ln for ln in every[:-TAIL_LINES] if _FAILURE_LINE.match(ln)][:FAILURE_LINES]
+    if early:
+        lines = ["(failure lines from earlier in the log)", *early, "(last lines)", *lines]
     text = redact("\n".join(lines))
     return text[-MAX_CHARS:]
 
