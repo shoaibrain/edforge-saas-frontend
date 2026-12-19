@@ -11,7 +11,7 @@
 import { useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, Field, Input, Modal, Textarea, cn, useOnlineStatus } from '@edforge/ui'
+import { Button, Field, Input, Modal, RadioGroup, Textarea, cn, useOnlineStatus } from '@edforge/ui'
 import type { CreateRefundDto, Payment } from '@edforge/types'
 import { findWaitingRefundRequest, useCreateRefund, useCreateRefundRequest } from '@edforge/finance-services'
 import { extractApiErrorBody, extractApiErrorCode } from '../../../lib/api-validation-errors'
@@ -148,24 +148,21 @@ export function RefundSheet({ payment, schoolId, receiptNumber, studentName, pay
           {proposes && targets.length > 0 && (
             <fieldset className="m-0 border-0 p-0">
               <legend className="mb-1.5 text-sm font-medium text-[rgb(var(--text-secondary))]">{k('refundFor')}</legend>
-              <div role="radiogroup" className="overflow-hidden rounded-xl bg-[rgb(var(--background-tertiary))]">
-                {targets.map((x) => (
-                  <label key={x.invoiceId} className="flex min-h-12 cursor-pointer items-center gap-3 border-b border-[rgb(var(--separator))] px-3 last:border-b-0">
-                    <input
-                      type="radio"
-                      name="refund-for"
-                      aria-label={x.label}
-                      checked={x.invoiceId === invoiceId}
-                      onChange={() => {
-                        setInvoiceId(x.invoiceId)
-                        setAmount(amountInputValue(Math.min(refundable, x.amount)))
-                      }}
-                    />
-                    <span className="flex-1 text-[rgb(var(--text-primary))]">{x.label}</span>
-                    <span className="tabular-nums text-[rgb(var(--text-secondary))]">{money(x.amount)}</span>
-                  </label>
-                ))}
-              </div>
+              <RadioGroup
+                name="refund-for"
+                value={invoiceId ?? undefined}
+                onChange={(id) => {
+                  const x = targets.find((tg) => tg.invoiceId === id)
+                  if (!x) return
+                  setInvoiceId(x.invoiceId)
+                  setAmount(amountInputValue(Math.min(refundable, x.amount)))
+                }}
+                options={targets.map((x) => ({
+                  value: x.invoiceId,
+                  label: x.label,
+                  description: <span className="tabular-nums">{money(x.amount)}</span>,
+                }))}
+              />
             </fieldset>
           )}
           <Field controlId="refund-amount" label={k('amount')} helperText={k('upTo', { amount: money(most) })} required>

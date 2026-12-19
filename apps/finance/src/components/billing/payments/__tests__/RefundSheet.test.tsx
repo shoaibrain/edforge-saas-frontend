@@ -135,7 +135,7 @@ describe('ask to refund, for an accountant', () => {
   it('asks for approval on the chosen bill, never refunding', async () => {
     open(true)
     expect(screen.getByRole('dialog', { name: S.askTitle })).toBeTruthy()
-    fireEvent.click(screen.getByLabelText('INV-2083-0412'))
+    fireEvent.click(screen.getByLabelText(/INV-2083-0412/))
     fill('1400', 'Exam fee charged twice')
     fireEvent.click(screen.getByRole('button', { name: 'Ask the principal to approve NPR 1,400…' }))
     const dialog = screen.getByRole('dialog', { name: 'Ask the principal to approve a NPR 1,400 refund?' })
@@ -149,14 +149,14 @@ describe('ask to refund, for an accountant', () => {
 
   it('never asks for more than the chosen bill took', () => {
     open(true)
-    fireEvent.click(screen.getByLabelText('INV-2083-0412'))
+    fireEvent.click(screen.getByLabelText(/INV-2083-0412/))
     fill('3000', 'Too much')
     expect((screen.getByRole('button', { name: /Ask the principal to approve/ }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getByText('More than this receipt can give back, NPR 2,000.')).toBeTruthy()
   })
 
   const ask = () => {
-    fireEvent.click(screen.getByLabelText('INV-2083-0412'))
+    fireEvent.click(screen.getByLabelText(/INV-2083-0412/))
     fill('1400', 'Exam fee charged twice')
     fireEvent.click(screen.getByRole('button', { name: 'Ask the principal to approve NPR 1,400…' }))
     fireEvent.click(screen.getByRole('button', { name: S.send }))
