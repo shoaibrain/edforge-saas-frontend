@@ -22,7 +22,7 @@ export function NextExam({ exam, today, onOpen }: { exam: ExamResponseDto; today
         {head}
       </h2>
       {/* The whole card opens the exam; the title stays a heading in the display face (T-1: never inside a control). */}
-      <button type="button" aria-labelledby="next-exam" onClick={onOpen} className={cn('absolute inset-0 rounded-2xl', focusRingInset)} />
+      <button type="button" aria-label={head} onClick={onOpen} className={cn('absolute inset-0 rounded-2xl', focusRingInset)} />
       <ExamSteps status={exam.status} compact={phone} />
     </section>
   )
