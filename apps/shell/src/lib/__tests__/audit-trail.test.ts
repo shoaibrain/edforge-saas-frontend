@@ -6,29 +6,34 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { i18n, initI18n } from '@edforge/i18n'
 import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
-import { dayHeading, dayRangeInstants, groupByDay, mergeAuditEntries, personFilter, schoolDayStart, validateAuditSearch } from '../audit-trail'
+import { auditSince, dayHeading, dayRangeInstants, groupByDay, mergeAuditEntries, personFilter, schoolDayStart, validateAuditSearch } from '../audit-trail'
 import { schoolsWithRole } from '../school-roles'
 
 describe('validateAuditSearch', () => {
   it('keeps known values and drops the rest', () => {
-    expect(validateAuditSearch({ tab: 'academics', area: 'finance', myClasses: 'true', school: 'school-hill', person: 'user:user-a', from: '2026-11-01', to: '2026-11-24' })).toEqual({
+    expect(validateAuditSearch({ tab: 'academics', area: 'classes', school: 'school-hill', person: 'user:user-a', when: 'week' })).toEqual({
       tab: 'academics',
-      area: 'finance',
-      myClasses: true,
+      area: 'classes',
       school: 'school-hill',
       person: 'user:user-a',
-      from: '2026-11-01',
-      to: '2026-11-24',
+      when: 'week',
     })
-    expect(validateAuditSearch({ tab: 'people', area: 'all', myClasses: 'nope', school: '', person: 'someone', from: '1 Nov', to: 20261124 })).toStrictEqual({
+    expect(validateAuditSearch({ tab: 'people', area: 'all', school: '', person: 'someone', when: 'year' })).toStrictEqual({
       tab: undefined,
       area: undefined,
-      myClasses: undefined,
       school: undefined,
       person: undefined,
-      from: undefined,
-      to: undefined,
+      when: undefined,
     })
+  })
+})
+
+describe('auditSince', () => {
+  it('counts back school days from today, and reads everything without a choice', () => {
+    expect(auditSince('today', '2026-11-24')).toBe('2026-11-24')
+    expect(auditSince('week', '2026-11-24')).toBe('2026-11-18')
+    expect(auditSince('month', '2026-11-24')).toBe('2026-10-26')
+    expect(auditSince(undefined, '2026-11-24')).toBeUndefined()
   })
 })
 

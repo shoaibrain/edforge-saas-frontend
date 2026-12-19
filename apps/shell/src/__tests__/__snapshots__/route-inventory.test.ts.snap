@@ -136,8 +136,8 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /settings/security-policies  → /settings/organization/access?tab=roles
 /settings/workspace
 /student-portal
-/student-portal/attendance
-/student-portal/grades
-/student-portal/schedule
+/student-portal/attendance  → /student-portal
+/student-portal/grades  → /student-portal
+/student-portal/schedule  → /student-portal
 /terms"
 `;

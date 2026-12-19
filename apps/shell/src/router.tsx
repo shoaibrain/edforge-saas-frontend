@@ -88,9 +88,6 @@ const EducationOrgDetailPage = lazyRouteComponent(() => import('./pages/settings
 const UsersAccessPage = lazyRouteComponent(() => import('./pages/people/access'))
 const AuditTrailPage = lazyRouteComponent(() => import('./pages/settings/audit'))
 const StudentPortalLayout = lazyRouteComponent(() => import('./pages/student-portal/StudentPortalLayout'))
-const StudentGradesPage = lazyRouteComponent(() => import('./pages/student-portal/StudentGradesPage'))
-const StudentAttendancePage = lazyRouteComponent(() => import('./pages/student-portal/StudentAttendancePage'))
-const StudentSchedulePage = lazyRouteComponent(() => import('./pages/student-portal/StudentSchedulePage'))
 const StudentHomePage = lazyRouteComponent(() => import('./pages/student-portal/StudentHomePage'))
 const ParentPortalLayout = lazyRouteComponent(() => import('./pages/parent-portal/ParentPortalLayout'))
 const ParentOverviewPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentOverviewPage'))
@@ -781,22 +778,25 @@ const studentPortalIndexRoute = createRoute({
 const studentPortalGradesRoute = createRoute({
   getParentRoute: () => studentPortalRoute,
   path: '/grades',
-  component: StudentGradesPage,
-  errorComponent: RouteErrorBoundary,
+  beforeLoad: () => {
+    throw redirect({ to: '/student-portal', replace: true })
+  },
 })
 
 const studentPortalAttendanceRoute = createRoute({
   getParentRoute: () => studentPortalRoute,
   path: '/attendance',
-  component: StudentAttendancePage,
-  errorComponent: RouteErrorBoundary,
+  beforeLoad: () => {
+    throw redirect({ to: '/student-portal', replace: true })
+  },
 })
 
 const studentPortalScheduleRoute = createRoute({
   getParentRoute: () => studentPortalRoute,
   path: '/schedule',
-  component: StudentSchedulePage,
-  errorComponent: RouteErrorBoundary,
+  beforeLoad: () => {
+    throw redirect({ to: '/student-portal', replace: true })
+  },
 })
 
 
