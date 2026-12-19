@@ -45,7 +45,6 @@
     "childFees": "{{name}}'s Fees",
     "familyOverview": "Family Overview"
   },
-
   "stats": {
     "gpa": "GPA",
     "attendanceRate": "Attendance",
@@ -61,7 +60,6 @@
     "lateDays": "Late",
     "excusedDays": "Excused"
   },
-
   "status": {
     "present": "Present",
     "absent": "Absent",
@@ -76,7 +74,6 @@
     "inProgress": "In Progress",
     "notGraded": "Not graded yet"
   },
-
   "grades": {
     "cumulativeGpa": "Cumulative GPA",
     "termGpa": "Term GPA",
@@ -90,7 +87,6 @@
     "noGradesYet": "No grades recorded yet. They will appear here as your teachers enter them.",
     "categoryWeights": "Category Weights"
   },
-
   "attendance": {
     "yearToDate": "Year to Date",
     "recentRecords": "Recent Records",
@@ -102,7 +98,6 @@
     "holidayUpcoming": "Holiday coming up on {{date}}",
     "goal": "{{rate}}% goal"
   },
-
   "schedule": {
     "today": "Today",
     "thisWeek": "This Week",
@@ -130,7 +125,6 @@
       "class_periods": "Class period times"
     }
   },
-
   "fees": {
     "yearOnOneLine": "The year on one line",
     "invoices": "Invoices",
@@ -141,7 +135,6 @@
     "daysUntilDue": "{{count}} days",
     "receipt": "Receipt"
   },
-
   "home": {
     "greeting": "Hi, {{name}}.",
     "todayFor": "Today for {{name}}",
@@ -149,11 +142,42 @@
     "viewAll": "View all",
     "noAssignmentsThisWeek": "No assignments this week."
   },
-
   "empty": {
     "noData": "Nothing to show here yet.",
     "selectChild": "Select a child to view their information.",
     "errorRetry": "Something went wrong. Please try again.",
     "retry": "Retry"
+  },
+  "familyToday": {
+    "title": "Today",
+    "grade": "Grade {{grade}}",
+    "atSchool": "At school since {{time}}",
+    "late": "Late, at school since {{time}}",
+    "absent": "Absent today",
+    "excused": "On leave today",
+    "notMarked": "Not marked in yet today",
+    "homeworkDay_one": "{{n}} homework due {{day}}",
+    "homeworkDay_other": "{{n}} homework due {{day}}",
+    "homeworkWeek_one": "{{n}} homework due this week",
+    "homeworkWeek_other": "{{n}} homework due this week",
+    "paidUp": "Fees paid up",
+    "due": "{{amount}} due",
+    "dueLate_one": "{{what}} · {{n}} day late",
+    "dueLate_other": "{{what}} · {{n}} days late",
+    "dueOn": "{{what}} · due {{day}}",
+    "fees": "Fees",
+    "pay": "See fees",
+    "dayError": "{{name}}’s day couldn’t load. Try again.",
+    "tryAgain": "Try again",
+    "comingUp": "Coming up",
+    "forKids": "For {{names}}.",
+    "and": " and ",
+    "allDay": "All day",
+    "nothingSoon": "Nothing on the school calendar in the next 7 days.",
+    "inWeek_one": "{{n}} event in the next 7 days",
+    "inWeek_other": "{{n}} events in the next 7 days",
+    "seeCalendar": "See the calendar",
+    "calendarError": "The calendar couldn’t load just now.",
+    "loading": "Loading today…"
   }
 }
