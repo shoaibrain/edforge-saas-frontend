@@ -5,7 +5,7 @@ One Cloud Build file (`cloudbuild.yaml`) serves every trigger. The tier decides 
 | | Gate 1: PR into uat (`pr`) | Gate 2: uat build (`uat`) | Gate 3: production (`release`) |
 |---|---|---|---|
 | Trigger | PR into uat | push to uat (`_TIER=uat`) | PR into main (uat -> main) |
-| static | typecheck, lint, icons, test collection, tokens, design ratchet (no knip), **design lint on changed lines** (`gate:design --static`) | same, ratchet with dead code (knip) | same as uat |
+| static | typecheck, lint, icons, test collection, tokens, quarantine list, design ratchet (no knip), **design lint on changed lines** (`gate:design --static`) | same, ratchet with dead code (knip) | same as uat |
 | must-never-break | money, grading, roles and privacy, Ed-Fi, dates (`must-never-break.json`) | same | same |
 | vitest | tests the change can affect (`vitest-affected.mjs`) | every file, minus quarantine (quarantine runs, not blocking) | same as uat |
 | e2e | - | build, bundle budget, Playwright smoke + role sidebars | same |
@@ -52,7 +52,13 @@ Run a whole gate locally: `pnpm gate:ci pr|uat|release` (logs in /tmp/edforge-ci
 
 Deleted or quarantined tests are listed in `test-ledger.md` with the reason and what still covers
 them. Quarantine (`quarantine.json`) needs a reason (flaky, known-failing, waits-on-backend), an owner
-and an end date; the production gate fails on an expired entry.
+and an end date. `quarantine.mjs --check` runs in the `static` step of every gate and fails when an
+entry is incomplete, its test no longer exists under that exact title (a renamed test is no longer
+held), it has no ledger line, or it is held for more than 30 days from `added`. To hold a test
+longer, set `added` to today and say why in `detail` and the ledger: a visible, reviewed change.
+A passed end date fails the production gate; Gate 1 and Gate 2 print it as overdue, and every gate
+lists entries with 7 days or fewer left. A Playwright title is matched whole (only @tags may follow),
+so holding one test never holds another whose title starts the same way.
 
 Clock: specs whose result depends on the day pin their own page clock (`page.clock.setFixedTime`:
 people/attendance, the finance and review-school fixtures). A global pin in the shared fixture was
