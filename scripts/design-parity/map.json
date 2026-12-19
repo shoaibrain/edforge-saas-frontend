@@ -2125,14 +2125,14 @@
       "lang": "en",
       "state": "default",
       "size": "few",
-      "expect": "Asha Karki",
-      "note": "F-4b: the parity school day, eleven payments taken today by the accountant; the table opens on Today, mine.",
+      "expect": "Bishal Magar",
+      "note": "F-4b: the review school day, sixteen payments taken today; the table opens on Today, mine (the accountant's).",
       "school": "review"
     },
     "finance-payments-payments--selected": {
       "status": "mapped",
       "design": "screens/finance/payments/payments.html",
-      "route": "/finance/payments?sel=pay-001",
+      "route": "/finance/payments?sel=00000007-0000-4000-8000-000000000002",
       "persona": "accountant",
       "devices": [
         "phone",
@@ -2146,8 +2146,8 @@
       "lang": "en",
       "state": "selected",
       "size": "few",
-      "expect": "Asha Karki",
-      "note": "F-4b: the newest payment beside the list. The accountant proposes refunds (Ask to refund) and, unlike the review's quick look, has no Void receipt: a void reverses a payment and the API has no void request yet (#1336 r2 item 4).",
+      "expect": "Bishal Magar",
+      "note": "F-4b: the newest payment (R-1188) beside the list. The accountant proposes refunds (Ask to refund) and, unlike the review's quick look, has no Void receipt: a void reverses a payment and the API has no void request yet (#1336 r2 item 4).",
       "school": "review"
     },
     "finance-payments-payments--empty": {
