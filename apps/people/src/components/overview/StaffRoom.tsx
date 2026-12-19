@@ -228,7 +228,7 @@ export function WaitingOnYou({ data }: { data: PeopleOverview }) {
       id: 'cantSignIn',
       icon: KeyRound,
       title: k('waiting.cant', { count: data.cantSignIn, n: n(data.cantSignIn) }),
-      subtitle: names.length === 0 ? undefined : names.length <= 2 ? names.join(k('waiting.and')) : k('waiting.cantMore', { names: names.slice(0, 2).join(', '), n: n(names.length - 2) }),
+      subtitle: names.length === 0 ? undefined : names.length <= (phone ? 1 : 2) ? names.join(k('waiting.and')) : k('waiting.cantMore', { names: names.slice(0, phone ? 1 : 2).join(', '), n: n(names.length - (phone ? 1 : 2)) }),
       link: push({ to: '/staff', search: { show: 'cantSignIn' } }),
     })
   }
