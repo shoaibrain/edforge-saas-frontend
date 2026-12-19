@@ -26,7 +26,7 @@ import { useAppStore } from '../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../layouts/FinanceLayout'
 import { useSchoolGradeOptions } from '../../hooks/useSchoolGradeOptions'
 import { useYearLabel } from '../../hooks/useYearLabel'
-import { calendarKind, catalogEntries, usageById, type CatalogEntry, type FeesSearch } from '../../lib/finance'
+import { appliesToGrade, calendarKind, catalogEntries, usageById, type CatalogEntry, type FeesSearch } from '../../lib/finance'
 import { schoolDateOptions } from '../../utils/format-date'
 import { financeErrorMessage } from '../../lib/finance-error-messages'
 import { methodName } from '../../lib/finance-words'
@@ -97,7 +97,8 @@ export default function FeeStructuresPage() {
     return catalogEntries(yearFees, usage)
   }, [feesQuery.data, year, usageQuery.data]) // eslint-disable-line react-hooks/exhaustive-deps -- usage follows usageQuery.data
   const liveFees = entries.filter((e) => e.standing !== 'test' && e.standing !== 'retired')
-  const grade = search.grade && gradeCodes.includes(search.grade) ? search.grade : gradeCodes[0] ?? ''
+  const firstWithFees = gradeCodes.find((g) => liveFees.some((e) => appliesToGrade(e.fee, g)))
+  const grade = search.grade && gradeCodes.includes(search.grade) ? search.grade : firstWithFees ?? gradeCodes[0] ?? ''
   const selected = search.sel ? entries.find((e) => e.fee.id === search.sel) : undefined
   const assigning = search.assign ? entries.find((e) => e.fee.id === search.assign && e.fee.assignmentMode === 'opt_in')?.fee : undefined
   const rules = useMemo(() => (rulesQuery.data ?? []).filter((r) => !year || r.academicYearId === year.yearId), [rulesQuery.data, year])

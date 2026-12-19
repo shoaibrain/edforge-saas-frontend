@@ -5841,7 +5841,7 @@
           "state": "default",
           "built": false,
           "expectedScenario": "finance-setup-fees:default",
-          "scenario": "finance-setup-fees:default",
+          "scenario": null,
           "expectedCapture": "finance-setup-fees--default",
           "capture": null
         },
@@ -5849,49 +5849,49 @@
           "state": "discounts",
           "built": false,
           "expectedScenario": "finance-setup-fees:discounts",
-          "scenario": "finance-setup-fees:discounts",
+          "scenario": null,
           "expectedCapture": "finance-setup-fees--discounts",
-          "capture": null
+          "capture": "finance-setup-fees--discounts"
         },
         {
           "state": "methods",
           "built": false,
           "expectedScenario": "finance-setup-fees:methods",
-          "scenario": "finance-setup-fees:methods",
+          "scenario": null,
           "expectedCapture": "finance-setup-fees--methods",
-          "capture": null
+          "capture": "finance-setup-fees--methods"
         },
         {
           "state": "empty",
           "built": false,
           "expectedScenario": "finance-setup-fees:empty",
-          "scenario": "finance-setup-fees:empty",
+          "scenario": null,
           "expectedCapture": "finance-setup-fees--empty",
-          "capture": null
+          "capture": "finance-setup-fees--empty"
         },
         {
           "state": "loading",
           "built": false,
           "expectedScenario": "finance-setup-fees:loading",
-          "scenario": "finance-setup-fees:loading",
+          "scenario": null,
           "expectedCapture": "finance-setup-fees--loading",
-          "capture": null
+          "capture": "finance-setup-fees--loading"
         },
         {
           "state": "error",
           "built": false,
           "expectedScenario": "finance-setup-fees:error",
-          "scenario": "finance-setup-fees:error",
+          "scenario": null,
           "expectedCapture": "finance-setup-fees--error",
-          "capture": null
+          "capture": "finance-setup-fees--error"
         },
         {
           "state": "offline",
           "built": false,
           "expectedScenario": "finance-setup-fees:offline",
-          "scenario": "finance-setup-fees:offline",
+          "scenario": null,
           "expectedCapture": "finance-setup-fees--offline",
-          "capture": null
+          "capture": "finance-setup-fees--offline"
         }
       ]
     },
