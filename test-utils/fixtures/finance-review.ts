@@ -47,7 +47,8 @@ export const REVIEW_IDS = {
   academicYearId: uuid(K.year, 1),
   academicYear: '2083',
   schoolName: 'Scoggins Middle School',
-  accountant: { id: uuid(K.user, 1), name: 'Kishor KC' },
+  // The e2e session's accountant id, so the signed-in accountant is the person who took the day's payments (Today, mine).
+  accountant: { id: 'e2e-accountant', name: 'Kishor KC' },
   principal: { id: uuid(K.user, 2), name: 'Gita Adhikari' },
   admin: { id: uuid(K.user, 3), name: 'Asha Thapa' },
   vp: { id: uuid(K.user, 4), name: 'Ramesh Bhattarai' },
