@@ -15,6 +15,15 @@ Steps run in order `static` + `must-never-break`, then `vitest`, then `e2e`, the
 (E2_HIGHCPU_8 has 8 GB, so heavy steps never overlap). Every step runs through `gate-capture.sh`,
 and the `report` step fails the build and posts the failing tail on the PR.
 
+The PR carries one gate comment, and it is always about the newest commit:
+
+- a failing build posts it, or rewrites the one already there;
+- a later build that passes rewrites it to "CI gates passed" (a PR that never failed gets no comment);
+- a build of a commit that is no longer the PR head leaves it alone, so a slow old build can't
+  overwrite the newest result.
+
+The `report` step also runs the CI scripts' own tests (`test_failure_report.py`, gate `ci-scripts`).
+
 Run a whole gate locally: `pnpm gate:ci pr|uat|release` (logs in /tmp/edforge-ci).
 
 ## The constitution, in code

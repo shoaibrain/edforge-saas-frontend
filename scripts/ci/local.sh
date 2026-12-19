@@ -12,4 +12,5 @@ rm -rf "$CI_CAPTURE_DIR" && mkdir -p "$CI_CAPTURE_DIR"
 for step in static must-never-break vitest e2e constitution; do
   bash scripts/ci/gate-capture.sh "$step" -- bash scripts/ci/gate.sh "$step"
 done
-EXPECTED_GATES=static,must-never-break,vitest,e2e,constitution python3 -I scripts/ci/failure_report.py
+bash scripts/ci/gate-capture.sh ci-scripts -- python3 -I scripts/ci/test_failure_report.py
+EXPECTED_GATES=static,must-never-break,vitest,e2e,constitution,ci-scripts python3 -I scripts/ci/failure_report.py
