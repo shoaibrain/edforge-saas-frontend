@@ -1,48 +1,64 @@
 /**
- * The Payments page: every payment shape names its student and what it paid
- * for (server `targets`, or the older fields without them); search narrows
- * the loaded year; a row opens in the quick look and closes on Esc; two
- * ticked payments that look like one recorded twice offer to void the later.
- * "All year" and Collected are the server's payments summary over the year's
- * and the picked month's school days.
+ * Payments on the shared table (F-4b): one sheet per viewer. The accountant
+ * opens on the payments they took today, with the receipt and its time, the
+ * method by name and Print as the row action; the principal opens on the
+ * month's refunds and voids. Neither sheet ticks rows. A row opens its
+ * receipt beside the list; a phone row reads "eSewa · 10:42 AM". With no
+ * payment yet today the counter is open.
  */
-import { afterAll, describe, it, expect, vi, beforeEach } from 'vitest'
-import { resetViewport, setDesktop, setTablet } from '../../../../../../../test-utils/phone'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type * as FinanceServices from '@edforge/finance-services'
+import { sheetProblems } from '@edforge/ui'
 import en from '@edforge/i18n/locales/en/payments.json'
-import { bsToGregorian, getBsMonthDays } from '@aibrains/shared-types'
-import { paymentsSummaryOf } from '../../../../lib/finance/__tests__/summary-fixture'
+import { resetViewport, setDesktop, setPhone } from '../../../../../../../test-utils/phone'
 
-type Totals = { data?: unknown; isError: boolean; refetch: () => void }
 const state = vi.hoisted(() => ({
   rows: [] as unknown[],
   search: {} as Record<string, unknown>,
   navigate: vi.fn(),
-  summaryCalls: [] as unknown[][],
+  accountant: true,
   canReverse: true,
-  summary: (() => ({ data: undefined, isError: false, refetch: () => {} })) as (period?: { from?: string; to?: string }) => Totals,
+  print: vi.fn(),
+  promised: [] as unknown[],
+  approver: true,
+  request: vi.fn(),
+  refund: vi.fn(),
+  waiting: [] as unknown[],
+  approvals: [] as unknown[],
+  decide: vi.fn(),
+  voids: vi.fn(),
+  toast: vi.fn(),
 }))
 
-vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
-vi.mock('@edforge/abac', () => ({ useFinanceFlag: () => false, useIsConcessionApprover: () => true, usePermission: () => state.canReverse }))
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: state.toast, info: vi.fn(), dismiss: vi.fn() } }))
+vi.mock('@edforge/abac', async () => {
+  const { createContext } = await import('react')
+  return {
+    ABACContext: createContext({ user: { id: 'u-me' } }),
+    useFinanceFlag: () => false,
+    useIsConcessionApprover: () => state.approver,
+    useIsSchoolAccountant: () => state.accountant,
+    usePermission: (action: string) => (action === 'delete' ? state.canReverse : true),
+  }
+})
 vi.mock('@edforge/finance-services', async (importOriginal) => {
   const actual = await importOriginal<typeof FinanceServices>()
   return {
     ...actual,
-    useAcademicYears: () => ({ data: [{ yearId: 'y-2083', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }], isLoading: false }),
     useSchoolPaymentHistory: () => ({ data: state.rows, isLoading: false, isError: false, refetch: vi.fn() }),
-    usePaymentsSummary: (_s: string, period?: { from?: string; to?: string }, options?: { enabled?: boolean }) => {
-      state.summaryCalls.push([period, options])
-      return state.summary(period)
-    },
     useCloseDrawer: () => ({ mutateAsync: vi.fn(), isPending: false }),
-    useVoidPayment: () => ({ mutateAsync: vi.fn(), isPending: false }),
-    useCreateRefund: () => ({ mutateAsync: vi.fn(), isPending: false }),
-    usePayment: () => ({ data: undefined }),
-    useExportPaymentsCsv: () => ({ mutate: vi.fn(), isPending: false }),
-    useDownloadReceiptPdf: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
+    useVoidPayment: () => ({ mutateAsync: state.voids, isPending: false }),
+    useFinanceApprovals: (schoolId: string | null, enabled: boolean) => ({ data: schoolId && enabled ? { schoolId, items: state.approvals, counts: {}, kinds: ['refund'], truncated: false } : undefined }),
+    useDecideRefund: () => ({ mutateAsync: state.decide, isPending: false }),
+    useCreateRefund: () => ({ mutateAsync: state.refund, isPending: false }),
+    useCreateRefundRequest: () => ({ mutateAsync: state.request, isPending: false }),
+    useWaitingRefundRequests: (schoolId: string | null) => ({ data: schoolId ? state.waiting : undefined }),
+    useDownloadReceiptPdf: () => ({ mutate: state.print, isPending: false, isError: false }),
+    useFamilySummary: () => ({ data: { familyId: 'fam-1', familyName: 'Sharma', members: [], totals: { balance: 3200, openAmountDue: 3200 } } }),
+    useStudentAccountsInfinite: () => ({ items: state.promised, isLoading: false, isError: false, hasNextPage: false }),
+    useSchoolFamilies: () => ({ data: [] }),
   }
 })
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's-1' }) }))
@@ -57,302 +73,347 @@ vi.mock('@edforge/i18n', () => {
     const parts = key.split('.')
     const leaf = parts.pop() as string
     const parent = parts.reduce<Record<string, unknown>>((node, part) => ((node?.[part] as Record<string, unknown>) ?? {}), en as Record<string, unknown>)
-    const plural = typeof options.count === 'number' && options.count !== 1 ? parent[`${leaf}_other`] : undefined
+    const plural = typeof options.count === 'number' ? parent[`${leaf}_${options.count === 1 ? 'one' : 'other'}`] : undefined
     const text = (plural ?? parent[leaf]) as unknown
-    if (typeof text !== 'string') return key
+    if (typeof text !== 'string') return (options.defaultValue as string) ?? key
     return text.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(options[name]))
   }
-  return { useTranslation: () => ({ t, i18n: { language: 'en' } }), normalizePlatformLanguage: (l: string) => l }
+  return {
+    useTranslation: () => ({ t, i18n: { language: 'en' } }),
+    Trans: ({ i18nKey, values }: { i18nKey: string; values: Record<string, unknown> }) => t(i18nKey, values).replace(/<\/?b>/g, ''),
+    normalizePlatformLanguage: (l: string) => l,
+  }
 })
 
 import PaymentsPage from '../index'
+import { paymentsSheet, studentIdOf, type PaymentsSheetDeps } from '../../../../components/billing/payments-table/payments-sheet'
 
-const base = { schoolId: 's-1', currency: 'NPR', gateway: 'cash', status: 'completed', paidAt: '2026-06-01T04:00:00Z', createdAt: '2026-06-01T04:00:00Z', updatedAt: '2026-06-01', refunds: [], metadata: {} }
-const aarav = { studentId: 'stu-aarav', studentName: 'Aarav Sharma' }
-const sita = { studentId: 'stu-sita', studentName: 'Sita Sharma' }
-
-const SHAPES = [
-  { ...base, id: 'pay-prev', receiptNumber: 'RCP-0001', invoiceId: null, studentAccountId: 'acc-sita', amount: 1200, studentName: 'Sita Sharma', invoiceNumber: null, targets: [{ kind: 'previous_balance', ...sita, asOf: '2026-04-14', amount: 1200 }] },
-  {
-    ...base,
-    id: 'pay-mixed',
-    receiptNumber: 'RCP-0002',
-    invoiceId: 'inv-1',
-    studentAccountId: 'acc-aarav',
-    amount: 3000,
-    studentName: 'Aarav Sharma',
-    invoiceNumber: null,
-    targets: [
-      { kind: 'invoice', invoiceId: 'inv-1', invoiceNumber: 'INV-2082-0001', ...aarav, amount: 2000 },
-      { kind: 'previous_balance', ...aarav, amount: 1000 },
-    ],
-  },
-  {
-    ...base,
-    id: 'pay-family',
-    receiptNumber: 'RCP-0003',
-    invoiceId: null,
-    studentAccountId: null,
-    amount: 9000,
-    studentName: 'Aarav Sharma, Sita Sharma',
-    invoiceNumber: null,
-    targets: [
-      { kind: 'invoice', invoiceId: 'inv-1', invoiceNumber: 'INV-2082-0001', ...aarav, amount: 5000 },
-      { kind: 'invoice', invoiceId: 'inv-2', invoiceNumber: 'INV-2082-0002', ...sita, amount: 4000 },
-    ],
-  },
-  { ...base, id: 'pay-plain', receiptNumber: 'RCP-0004', invoiceId: 'inv-3', studentAccountId: 'acc-ram', amount: 500, studentName: 'Ram Thapa', invoiceNumber: 'INV-2082-0003', targets: [{ kind: 'invoice', invoiceId: 'inv-3', invoiceNumber: 'INV-2082-0003', studentId: 'stu-ram', studentName: 'Ram Thapa', amount: 500 }] },
-]
+const base = { schoolId: 's-1', currency: 'NPR', status: 'completed', refunds: [], metadata: {}, familyId: 'fam-1', updatedAt: '2026-06-02' }
+// 10:42 AM in Kathmandu (UTC+5:45).
+const at = (day: string, utc = '04:57') => ({ paidAt: `${day}T${utc}:00Z`, createdAt: `${day}T${utc}:00Z` })
+const MINE_ESEWA = { ...base, ...at('2026-06-02'), id: 'p-1', receiptNumber: 'R-1189', gateway: 'esewa', amount: 6300, studentId: 'st-1', studentName: 'Aarav Sharma', gradeLevel: '6', invoiceId: 'inv-1', invoiceNumber: 'INV-2083-0533', paidBy: 'u-me', createdByName: 'Kishor KC', payerName: 'Sarita Sharma' }
+const MINE_CASH = { ...base, ...at('2026-06-02', '04:15'), id: 'p-2', receiptNumber: 'R-1188', gateway: 'cash', amount: 2000, studentId: 'st-2', studentName: 'Anu Thapa', gradeLevel: '3', invoiceId: 'inv-2', invoiceNumber: 'INV-2083-0410', paidBy: 'u-me', createdByName: 'Kishor KC' }
+const THEIRS = { ...base, ...at('2026-06-02', '05:30'), id: 'p-3', receiptNumber: 'R-1190', gateway: 'cash', amount: 4500, studentId: 'st-3', studentName: 'Bimal Rai', gradeLevel: '8', invoiceId: 'inv-3', invoiceNumber: 'INV-2083-0600', paidBy: 'u-admin', createdByName: 'Asha Thapa' }
+const REFUNDED = {
+  ...base,
+  ...at('2026-05-31'),
+  id: 'p-4',
+  receiptNumber: 'R-1176',
+  gateway: 'esewa',
+  amount: 2000,
+  status: 'refunded',
+  studentId: 'st-4',
+  studentName: 'Hari Gurung',
+  gradeLevel: '5',
+  invoiceId: 'inv-4',
+  invoiceNumber: 'INV-2083-0300',
+  paidBy: 'u-me',
+  createdByName: 'Kishor KC',
+  payerName: 'Maya Gurung',
+  refunds: [{ id: 'r-1', paymentId: 'p-4', amount: 2000, reason: 'Paid twice for Poush', status: 'completed', refundedAt: '2026-05-31T09:00:00Z', createdAt: '2026-05-31T09:00:00Z' }],
+}
+const VOIDED = { ...base, ...at('2026-06-01'), id: 'p-5', receiptNumber: 'R-1167', gateway: 'cash', amount: 3500, status: 'cancelled', metadata: { voidReason: 'Wrong student chosen', voidedAt: '2026-06-01T06:00:00Z' }, studentId: 'st-5', studentName: 'Rita Shah', gradeLevel: '7', invoiceId: 'inv-5', invoiceNumber: 'INV-2083-0350', paidBy: 'u-me', createdByName: 'Kishor KC' }
+const ALL = [MINE_ESEWA, MINE_CASH, THEIRS, REFUNDED, VOIDED]
 
 function renderPage() {
-  render(
+  return render(
     <QueryClientProvider client={new QueryClient()}>
       <PaymentsPage />
     </QueryClientProvider>,
   )
 }
 
-const rowOf = (receipt: string) => screen.getByText(receipt).closest('tr') as HTMLElement
+const grid = () => screen.getByRole('grid')
+const heads = () => within(grid()).getAllByRole('columnheader').map((h) => h.textContent?.trim())
+const pressed = () => screen.getAllByRole('button', { pressed: true }).map((b) => b.textContent)
 const lastSearch = () => (state.navigate.mock.calls.at(-1)?.[0] as { search: (p: Record<string, unknown>) => Record<string, unknown> }).search({})
 
-// The server's `to` is inclusive: the year's range ends on the academic year's own last day, not past it.
-const YEAR = { from: '2026-04-14', to: '2027-04-13' }
-const JESTHA = { from: bsToGregorian(2083, 2, 1), to: bsToGregorian(2083, 2, getBsMonthDays(2083, 2)) }
-const totals = (net: number, completed: number, extra: Record<string, unknown> = {}) => paymentsSummaryOf({ netCollected: net, completed: { count: completed, amount: net }, ...extra })
-
 beforeEach(() => {
-  state.rows = SHAPES
+  cleanup()
+  resetViewport()
+  setDesktop({ width: 1440 })
+  state.rows = ALL
   state.search = {}
   state.navigate.mockReset()
-  state.summaryCalls = []
+  state.print.mockReset()
+  state.accountant = true
   state.canReverse = true
-  state.summary = (period) => ({ data: period?.from === YEAR.from ? totals(250000, 41) : totals(12950, 4), isError: false, refetch: vi.fn() })
+  state.promised = []
+  state.approver = true
+  state.request.mockReset().mockResolvedValue({})
+  state.refund.mockReset().mockResolvedValue({})
+  state.waiting = []
+  state.approvals = []
+  state.decide.mockReset().mockResolvedValue({})
+  state.voids.mockReset().mockResolvedValue({})
+  state.toast.mockReset()
 })
+afterAll(() => resetViewport())
 
-describe('Payments list', () => {
-  it('opens on the current month', () => {
-    renderPage()
-    expect(screen.getByRole('radio', { checked: true }).getAttribute('aria-label')).toMatch(/Jestha/)
+describe('the sheets', () => {
+  it('pictures the student its targets name when the payment carries no student id, and nobody when they name two', () => {
+    const t = (studentId: string) => ({ kind: 'invoice', invoiceId: `inv-${studentId}`, invoiceNumber: 'INV', studentId, studentName: studentId, amount: 1 })
+    expect(studentIdOf({ studentId: 'st-1' } as never)).toBe('st-1')
+    expect(studentIdOf({ targets: [t('st-2'), t('st-2')] } as never)).toBe('st-2')
+    expect(studentIdOf({ targets: [t('st-2'), t('st-3')] } as never)).toBeUndefined()
+    expect(studentIdOf({} as never)).toBeUndefined()
   })
 
-  it('names the student and the target for every shape', () => {
-    renderPage()
-    expect(within(rowOf('RCP-0001')).getByText('Sita Sharma')).toBeTruthy()
-    expect(within(rowOf('RCP-0001')).getByText(/Previous dues/)).toBeTruthy()
-    expect(within(rowOf('RCP-0002')).getByText('INV-2082-0001 + Previous dues')).toBeTruthy()
-    expect(within(rowOf('RCP-0003')).getByText('2 invoices')).toBeTruthy()
-    expect(within(rowOf('RCP-0004')).getByText('Ram Thapa')).toBeTruthy()
-    expect(within(rowOf('RCP-0004')).getByText('INV-2082-0003')).toBeTruthy()
-  })
-
-  it('renders without targets (older API) from the payment fields', () => {
-    state.rows = SHAPES.map(({ targets: _targets, ...p }) => p)
-    renderPage()
-    expect(within(rowOf('RCP-0004')).getByText('Ram Thapa')).toBeTruthy()
-    expect(within(rowOf('RCP-0004')).getByText('INV-2082-0003')).toBeTruthy()
-  })
-
-  it('search narrows the loaded year and writes the URL', async () => {
-    state.search = { q: 'ram' }
-    renderPage()
-    expect(screen.getByText('RCP-0004')).toBeTruthy()
-    expect(screen.queryByText('RCP-0001')).toBeNull()
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Sita' } })
-    // The kit's search box commits after its (zero) debounce.
-    await waitFor(() => expect(lastSearch()).toMatchObject({ q: 'Sita' }))
-  })
-
-  it('search finds a family payment by any invoice it paid, not only its label', () => {
-    state.search = { q: 'INV-2082-0002' }
-    renderPage()
-    expect(screen.getByText('RCP-0003')).toBeTruthy()
-    expect(screen.queryByText('RCP-0004')).toBeNull()
-    expect(screen.queryByText('RCP-0002')).toBeNull()
+  it('are sound for both viewers: no bulk actions, one row action at most', () => {
+    const d = { t: (k: string) => k, money: String, figure: String, time: () => '', day: String, timeZone: undefined, method: String, word: () => null, name: () => '', cls: () => '', monthLabel: 'Jestha', methods: [], takers: [], onPrint: () => {} } as PaymentsSheetDeps
+    for (const persona of ['accountant', 'leader'] as const) {
+      const sheet = paymentsSheet(persona, d)
+      expect(sheetProblems(sheet)).toEqual([])
+      expect(sheet.bulk).toBeUndefined()
+    }
+    expect(paymentsSheet('leader', d).action).toBeUndefined()
   })
 })
 
-describe('Payments quick look', () => {
-  it('opens a row and closes on Esc', () => {
+describe('the accountant', () => {
+  it('opens on Today, mine: student, receipt and time, method by name, amount, and Print; no checkbox column', () => {
     renderPage()
-    fireEvent.click(screen.getByText('RCP-0004'))
-    expect(lastSearch()).toEqual({ sel: 'pay-plain' })
+    expect(heads()).toEqual(['Student', 'Receipt', 'Paid by', 'Amount', 'Action'])
+    expect(pressed()).toEqual(['Today, mine2'])
+    expect(within(grid()).queryAllByRole('checkbox')).toHaveLength(0)
+    const rows = within(grid()).getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(2)
+    const first = within(rows[0]!)
+    expect(first.getByText('Aarav Sharma')).toBeTruthy()
+    expect(first.getByText('R-1189')).toBeTruthy()
+    expect(first.getByText('10:42 AM')).toBeTruthy()
+    expect(first.getByText('eSewa')).toBeTruthy()
+    expect(first.getByText('6,300')).toBeTruthy()
+    expect(screen.queryByText('Bimal Rai')).toBeNull()
+    expect(screen.getByText('2 payments, NPR 8,300, all taken by you')).toBeTruthy()
   })
 
-  it('shows where the money went and opens the full receipt', () => {
-    state.search = { sel: 'pay-mixed' }
+  it('prints a receipt from its row without opening it', () => {
     renderPage()
-    const panel = screen.getByRole('complementary', { name: en.paymentsMonth.quick.label })
-    expect(panel.textContent).toContain('INV-2082-0001')
-    fireEvent.click(within(panel).getByText(new RegExp(en.paymentsMonth.quick.open)))
-    expect(state.navigate).toHaveBeenLastCalledWith({ to: '/payments/$paymentId/receipt', params: { paymentId: 'pay-mixed' } })
-    fireEvent.keyDown(panel, { key: 'Escape' })
-    expect(lastSearch()).toEqual({ sel: undefined })
+    fireEvent.click(screen.getByRole('button', { name: 'Print again R-1189' }))
+    expect(state.print).toHaveBeenCalledWith(expect.objectContaining({ paymentId: 'p-1', receiptNumber: 'R-1189' }))
   })
 
-  it('sits in the page: 400 px beside the list at 1280 and up, above the list below (S6-07)', () => {
-    state.search = { sel: 'pay-mixed' }
+  it('offers the other presets with their counts, and Today, everyone names one taker when there is one', () => {
     renderPage()
-    const panel = screen.getByRole('complementary', { name: en.paymentsMonth.quick.label })
-    const frame = panel.closest('[data-quick-look]')!
-    expect(frame.getAttribute('data-quick-look')).toBe('open')
-    expect(frame.className).toContain('xl:grid-cols-[minmax(0,1fr)_25rem]')
-    const slot = panel.closest('[data-quick-look-slot]')!
-    expect(slot.className).toContain('xl:sticky')
-    // First in the flow (above the list below 1280), last in the grid beside it.
-    expect(frame.firstElementChild).toBe(slot)
-    expect(slot.compareDocumentPosition(screen.getByText('RCP-0004')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    for (const label of ['Today, everyone', 'Refunds and voids']) expect(screen.getByRole('button', { name: new RegExp(label) })).toBeTruthy()
+    cleanup()
+    state.search = { view: 'today' }
+    renderPage()
+    expect(within(grid()).getAllByRole('row').slice(1)).toHaveLength(3)
+    expect(screen.getByText('3 payments, NPR 12,800')).toBeTruthy()
   })
 
-  it('offers Void and Refund only on a completed payment', () => {
-    state.rows = [{ ...SHAPES[3], status: 'cancelled' }]
-    state.search = { sel: 'pay-plain' }
+  it('opens a payment beside the list: the bill it paid, what the family owes now, Print again, Share, Refund and Void', () => {
     renderPage()
-    expect(screen.queryByRole('button', { name: en.paymentsMonth.quick.void })).toBeNull()
-    expect(screen.queryByRole('button', { name: en.paymentsMonth.quick.refund })).toBeNull()
+    fireEvent.click(within(grid()).getByText('Aarav Sharma'))
+    expect(lastSearch()).toMatchObject({ sel: 'p-1' })
+    cleanup()
+    state.search = { sel: 'p-1' }
+    renderPage()
+    const card = within(screen.getByRole('complementary'))
+    expect(card.getByText('Received · 10:42 AM · eSewa')).toBeTruthy()
+    expect(card.getByText('from Sarita Sharma')).toBeTruthy()
+    expect(card.getByRole('button', { name: 'INV-2083-0533' })).toBeTruthy()
+    expect(card.getByText('NPR 3,200')).toBeTruthy()
+    expect(card.getByText('You')).toBeTruthy()
+    for (const name of ['Print again', 'Share', 'Refund', 'Void receipt', 'Open the receipt']) expect(card.getByRole('button', { name })).toBeTruthy()
   })
 
-  it('offers no Void or Refund to a role that cannot reverse money (a Vice Principal)', () => {
+  it('leaves Refund and Void out for a role that may not reverse money', () => {
     state.canReverse = false
-    state.search = { sel: 'pay-plain' }
+    state.search = { sel: 'p-1' }
     renderPage()
-    expect(screen.getByRole('complementary', { name: en.paymentsMonth.quick.label })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: en.paymentsMonth.quick.void })).toBeNull()
-    expect(screen.queryByRole('button', { name: en.paymentsMonth.quick.refund })).toBeNull()
+    const card = within(screen.getByRole('complementary'))
+    expect(card.queryByRole('button', { name: 'Refund' })).toBeNull()
+    expect(card.queryByRole('button', { name: 'Void receipt' })).toBeNull()
+  })
+
+  it('asks the principal for a refund when the accountant may not approve one: nothing is recorded, the request waits', async () => {
+    state.approver = false
+    state.search = { sel: 'p-1' }
+    renderPage()
+    const card = within(screen.getByRole('complementary'))
+    expect(card.queryByRole('button', { name: 'Refund' })).toBeNull()
+    expect(card.getByText(en.paymentsTable.quick.askRefundLine)).toBeTruthy()
+    fireEvent.click(card.getByRole('button', { name: en.paymentsTable.quick.askRefund }))
+    const sheet = within(await screen.findByRole('dialog'))
+    fireEvent.change(sheet.getByLabelText(/^Why/), { target: { value: 'Paid twice' } })
+    fireEvent.click(sheet.getByRole('button', { name: /Ask the principal to approve/ }))
+    fireEvent.click(await screen.findByRole('button', { name: en.refundSheet.send }))
+    await waitFor(() => expect(state.request).toHaveBeenCalledWith({ paymentId: 'p-1', invoiceId: 'inv-1', amount: 6300, reason: 'Paid twice' }))
+    expect(state.refund).not.toHaveBeenCalled()
+    await waitFor(() => expect(state.toast).toHaveBeenCalledWith(en.refundSheet.sent))
+    expect(state.toast.mock.calls.flat().join(' ')).not.toMatch(/Refund recorded/)
+  })
+
+  it('shows a refund the accountant asked for as waiting, and offers no second ask', () => {
+    state.approver = false
+    state.waiting = [{ id: 'rr-1', paymentId: 'p-1', invoiceId: 'inv-1', amount: 2000, reason: 'Paid twice', status: 'pending_approval' }]
+    state.search = { sel: 'p-1' }
+    renderPage()
+    const card = within(screen.getByRole('complementary'))
+    expect(card.getByRole('status').textContent).toBe('A refund of NPR 2,000 waits for the principal. Hand nothing back until it is approved.')
+    expect(card.queryByRole('button', { name: en.paymentsTable.quick.askRefund })).toBeNull()
+  })
+
+  it('gives an accountant who only proposes no Void: a void reverses a payment, and the API has no void request yet', () => {
+    state.approver = false
+    state.search = { sel: 'p-1' }
+    renderPage()
+    const card = within(screen.getByRole('complementary'))
+    expect(card.getByRole('button', { name: en.paymentsTable.quick.askRefund })).toBeTruthy()
+    expect(card.queryByRole('button', { name: 'Void receipt' })).toBeNull()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(state.voids).not.toHaveBeenCalled()
+  })
+
+  it('refunds over no waiting ask, even for an accountant who may approve', () => {
+    state.waiting = [{ id: 'rr-1', paymentId: 'p-1', invoiceId: 'inv-1', amount: 2000, reason: 'Paid twice', status: 'pending_approval' }]
+    state.search = { sel: 'p-1' }
+    renderPage()
+    const card = within(screen.getByRole('complementary'))
+    expect(card.queryByRole('button', { name: 'Refund' })).toBeNull()
+    expect(card.getByText('A refund of NPR 2,000 waits for approval')).toBeTruthy()
+  })
+
+  it('says it took nothing today when only someone else did, never that there are no payments', () => {
+    state.rows = [THEIRS]
+    renderPage()
+    expect(screen.getByText('Today · 1 payment, NPR 4,500')).toBeTruthy()
+    expect(screen.getByText(en.paymentsTable.empty.mine)).toBeTruthy()
+    expect(screen.queryByText(/No payments yet/)).toBeNull()
+  })
+
+  it('reads on a phone as the student, the method and time, and the amount', () => {
+    setPhone()
+    renderPage()
+    expect(screen.queryByRole('grid')).toBeNull()
+    expect(screen.getByText('eSewa · 10:42 AM')).toBeTruthy()
+    expect(screen.getByText('NPR 6,300')).toBeTruthy()
+  })
+
+  it('shows the open counter and the families who promised to pay today when nobody has taken a payment', () => {
+    state.rows = [REFUNDED, VOIDED]
+    state.promised = [{ studentId: 'st-9', studentName: 'Sunita Lama', balance: 9000, promise: { id: 'pr-9', amount: 2000, promisedDate: '2026-06-02', state: 'pending' } }]
+    renderPage()
+    expect(screen.getByRole('heading', { name: 'The counter is open' })).toBeTruthy()
+    expect(screen.getByText('No payments yet today. One family said they would come in.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('link', { name: /Take NPR 2,000/ }))
+    expect(state.navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/payments/record', search: { studentId: 'st-9' } }))
   })
 })
 
-describe('Payments selection', () => {
-  it('two ticked payments recorded twice offer to void the later one', () => {
-    state.rows = [
-      { ...SHAPES[3], id: 'a', receiptNumber: 'RCP-A' },
-      { ...SHAPES[3], id: 'b', receiptNumber: 'RCP-B', paidAt: '2026-06-01T04:05:00Z', createdAt: '2026-06-01T04:05:00Z' },
-    ]
-    renderPage()
-    fireEvent.click(screen.getByRole('checkbox', { name: /RCP-A/ }))
-    fireEvent.click(screen.getByRole('checkbox', { name: /RCP-B/ }))
-    expect(screen.getByRole('button', { name: /RCP-B.*RCP-A/ })).toBeTruthy()
+describe('the principal', () => {
+  beforeEach(() => {
+    state.accountant = false
   })
 
-  it('does not offer that void to a role that cannot reverse money', () => {
-    state.canReverse = false
-    state.rows = [
-      { ...SHAPES[3], id: 'a', receiptNumber: 'RCP-A' },
-      { ...SHAPES[3], id: 'b', receiptNumber: 'RCP-B', paidAt: '2026-06-01T04:05:00Z', createdAt: '2026-06-01T04:05:00Z' },
-    ]
+  it('opens on Refunds and voids: student, amount, what happened and why, taken by; no checkbox, no row action', () => {
     renderPage()
-    fireEvent.click(screen.getByRole('checkbox', { name: /RCP-A/ }))
-    fireEvent.click(screen.getByRole('checkbox', { name: /RCP-B/ }))
-    expect(screen.queryByRole('button', { name: /RCP-B.*RCP-A/ })).toBeNull()
-  })
-})
-
-describe('Payments totals', () => {
-  const band = () => screen.getByRole('region', { name: en.paymentsMonth.band })
-
-  it("reads the year's and the picked month's school days from the server", () => {
-    renderPage()
-    expect(state.summaryCalls).toContainEqual([YEAR, { enabled: true }])
-    expect(state.summaryCalls).toContainEqual([JESTHA, { enabled: true }])
-    expect(screen.getByRole('radio', { name: 'All year: NPR 2,50,000 collected on 41 payments' })).toBeTruthy()
-    expect(within(band()).getByText('NPR 12,950')).toBeTruthy()
-    expect(within(band()).getByText('on 4 payments, after refunds')).toBeTruthy()
+    expect(heads()).toEqual(['Student', 'Amount', 'What happened', 'Taken by'])
+    expect(pressed()).toEqual(['Refunds and voids2'])
+    expect(within(grid()).queryAllByRole('checkbox')).toHaveLength(0)
+    expect(screen.queryByRole('button', { name: /Print again/ })).toBeNull()
+    const rows = within(grid()).getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(2)
+    expect(within(rows[0]!).getByText('Voided')).toBeTruthy()
+    expect(within(rows[0]!).getByText('Wrong student chosen')).toBeTruthy()
+    expect(within(rows[1]!).getByText('Refunded')).toBeTruthy()
+    expect(within(rows[1]!).getByText('Paid twice for Poush')).toBeTruthy()
+    expect(within(rows[1]!).getByText('Kishor KC')).toBeTruthy()
+    expect(screen.getByText('2 this month, NPR 5,500 in all')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Taken by/ })).toBeTruthy()
   })
 
-  it('a failed total says so and reads it again on Try again', () => {
-    const refetch = vi.fn()
-    state.summary = () => ({ data: undefined, isError: true, refetch })
+  it('opens a reversal beside the list: the original receipt, who took it, how the money went back, and the statement', () => {
+    state.search = { sel: 'p-4' }
     renderPage()
-    expect(within(band()).getByText(en.paymentsMonth.totals.failed, { exact: false })).toBeTruthy()
-    fireEvent.click(within(band()).getByRole('button', { name: en.paymentsMonth.error.retry }))
-    expect(refetch).toHaveBeenCalled()
-    expect(screen.getByText('RCP-0004')).toBeTruthy()
+    const card = within(screen.getByRole('complementary'))
+    expect(card.getByRole('button', { name: 'R-1176' })).toBeTruthy()
+    expect(card.getByText('Kishor KC')).toBeTruthy()
+    expect(card.getByText('To the guardian by eSewa, same day')).toBeTruthy()
+    expect(card.getByRole('button', { name: 'Open statement' })).toBeTruthy()
+    expect(card.queryByRole('button', { name: 'Refund' })).toBeNull()
   })
 
-  it('says when the server stopped counting early', () => {
-    state.summary = () => ({ data: totals(12950, 4, { truncated: true }), isError: false, refetch: vi.fn() })
+  it('says there are no refunds or voids this month when a payment came in today, never that there are no payments', () => {
+    state.rows = [MINE_ESEWA]
     renderPage()
-    expect(screen.getByText(en.paymentsMonth.totals.truncated)).toBeTruthy()
-  })
-})
-
-describe('Payments on the list board (S8-01)', () => {
-  afterAll(() => resetViewport())
-  const many = (n: number) =>
-    Array.from({ length: n }, (_, i) => ({ ...SHAPES[3], id: `m${i}`, receiptNumber: `RCP-${String(1000 + i)}`, paidAt: `2026-06-01T0${i % 9}:00:00Z`, createdAt: `2026-06-01T0${i % 9}:00:00Z` }))
-
-  it("names the period on the title line, the month's by default", () => {
-    renderPage()
-    const title = screen.getByRole('heading', { level: 1, name: 'Payments' })
-    expect(title.parentElement!.textContent).toContain('Jestha 2083')
+    expect(screen.getByText('Today · 1 payment, NPR 6,300')).toBeTruthy()
+    expect(pressed()).toEqual(['Refunds and voids0'])
+    expect(screen.getByText('No refunds or voids this month')).toBeTruthy()
+    expect(screen.queryByText(/No payments yet/)).toBeNull()
   })
 
-  it.each([
-    ['tablet', setTablet],
-    ['desktop', setDesktop],
-  ])('on a %s the columns are the ListSpec\'s, Applied to dropped while Quick look is open', (_w, setWidth) => {
-    setWidth()
-    renderPage()
-    const heads = () => screen.getAllByRole('columnheader').map((h) => h.textContent)
-    expect(heads()).toEqual(['', 'Receipt', 'Paid for', 'Applied to', 'Amount', 'Status'])
-    cleanup()
-    state.search = { sel: 'pay-plain' }
-    renderPage()
-    expect(heads()).toEqual(['', 'Receipt', 'Paid for', 'Amount', 'Status'])
+  const ASK = { id: 'rr-1', paymentId: 'p-1', invoiceId: 'inv-1', amount: 2000, reason: 'Paid twice', status: 'pending_approval', requestedBy: 'u-acct' }
+  const item = (canApprove: boolean, canDecline: boolean) => ({
+    kind: 'refund',
+    id: 'rr-1',
+    summary: 'Paid twice',
+    studentIds: ['st-1'],
+    amount: 2000,
+    requestedBy: 'u-acct',
+    requestedAt: '2026-06-02T05:00:00Z',
+    canApprove,
+    canDecline,
+    approve: { method: 'POST', path: '/finance/schools/s-1/refunds/rr-1/approve' },
+    decline: { method: 'POST', path: '/finance/schools/s-1/refunds/rr-1/reject' },
   })
 
-  it('pages at 25 by default, and the size is in the URL only when it is not 25', () => {
-    state.rows = many(30)
+  it('sees the accountant\'s waiting ask on the payment and approves it as the one filled step; there is no Refund to go around it', async () => {
+    state.waiting = [ASK]
+    state.approvals = [item(true, true)]
+    state.search = { sel: 'p-1', view: 'today' }
     renderPage()
-    expect(screen.getByText('1–25 of 30')).toBeTruthy()
-    expect(screen.getAllByRole('row').filter((r) => r.hasAttribute('data-row-id'))).toHaveLength(25)
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: '50' } })
-    expect(lastSearch()).toMatchObject({ size: 50 })
+    const card = within(screen.getByRole('complementary'))
+    expect(card.getByText('A refund of NPR 2,000 waits for your approval')).toBeTruthy()
+    expect(card.getByText('Reason: Paid twice')).toBeTruthy()
+    expect(card.queryByRole('button', { name: 'Refund' })).toBeNull()
+    expect(card.queryByRole('button', { name: 'Void receipt' })).toBeNull()
+    fireEvent.click(card.getByRole('button', { name: 'Approve refund' }))
+    await waitFor(() => expect(state.decide).toHaveBeenCalledWith({ item: state.approvals[0], action: 'approve' }))
+    await waitFor(() => expect(state.toast).toHaveBeenCalledWith('Refund of NPR 2,000 approved'))
   })
 
-  it('drops the day rows under 25 rows and keeps them from 25', () => {
+  it('declines a waiting ask only with a reason', async () => {
+    state.waiting = [ASK]
+    state.approvals = [item(true, true)]
+    state.search = { sel: 'p-1' }
     renderPage()
-    expect(screen.queryByRole('rowheader')).toBeNull()
-    expect(screen.queryByText(/payments · .* kept/)).toBeNull()
-    cleanup()
-    state.rows = many(25)
-    renderPage()
-    expect(screen.getByText(/25 payments · .* kept/)).toBeTruthy()
+    const card = within(screen.getByRole('complementary'))
+    fireEvent.click(card.getByRole('button', { name: 'Decline' }))
+    const confirm = card.getByRole('button', { name: 'Decline refund' })
+    expect((confirm as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.change(card.getByLabelText('Why decline it?'), { target: { value: 'Not paid twice' } })
+    fireEvent.click(confirm)
+    await waitFor(() => expect(state.decide).toHaveBeenCalledWith({ item: state.approvals[0], action: 'decline', reason: 'Not paid twice' }))
   })
 
-  it('the sorted column shows the arrow', () => {
+  it('shows a waiting ask read-only when the server says the viewer may not decide it', () => {
+    state.waiting = [ASK]
+    state.approvals = [item(false, false)]
+    state.search = { sel: 'p-1' }
     renderPage()
-    expect(screen.getByRole('columnheader', { name: 'Receipt' }).getAttribute('aria-sort')).toBe('descending')
-    cleanup()
-    state.search = { sort: 'largest' }
-    renderPage()
-    expect(screen.getByRole('columnheader', { name: 'Amount' }).getAttribute('aria-sort')).toBe('descending')
-    expect(screen.getByRole('columnheader', { name: 'Receipt' }).getAttribute('aria-sort')).toBeNull()
+    const card = within(screen.getByRole('complementary'))
+    expect(card.getByText('A refund of NPR 2,000 waits for approval')).toBeTruthy()
+    expect(card.queryByRole('button', { name: 'Approve refund' })).toBeNull()
+    expect(card.queryByRole('button', { name: 'Decline' })).toBeNull()
   })
 
-  it('To fix: paid twice, part refunded and voided are flags with counts, each filtering the list', () => {
-    state.rows = [
-      { ...SHAPES[3], id: 'a', receiptNumber: 'RCP-A' },
-      { ...SHAPES[3], id: 'b', receiptNumber: 'RCP-B', paidAt: '2026-06-01T04:05:00Z', createdAt: '2026-06-01T04:05:00Z' },
-      { ...SHAPES[0], id: 'v', receiptNumber: 'RCP-V', status: 'cancelled', metadata: { voidedAt: '2026-06-01T05:00:00Z' } },
-    ]
+  it('shows a vice principal, who only proposes, that the ask waits for the principal', () => {
+    state.approver = false
+    state.waiting = [ASK]
+    state.search = { sel: 'p-1' }
     renderPage()
-    const fix = screen.getByRole('group', { name: 'To fix · Jestha' })
-    expect(within(fix).getAllByRole('button').map((b) => b.textContent)).toEqual(['1 Paid twice?', '1 Voided'])
-    fireEvent.click(within(fix).getByRole('button', { name: /Voided/ }))
-    expect(lastSearch()).toMatchObject({ flag: 'voided' })
-    cleanup()
-    state.search = { flag: 'voided' }
-    renderPage()
-    const pressed = within(screen.getByRole('group', { name: 'To fix · Jestha' })).getByRole('button', { name: /Voided/ })
-    expect(pressed.getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByText('RCP-V')).toBeTruthy()
-    expect(screen.queryByText('RCP-A')).toBeNull()
-    fireEvent.click(pressed)
-    expect(lastSearch()).toMatchObject({ flag: undefined })
+    const card = within(screen.getByRole('complementary'))
+    expect(card.getByRole('status').textContent).toBe('A refund of NPR 2,000 waits for the principal. Hand nothing back until it is approved.')
+    expect(state.decide).not.toHaveBeenCalled()
   })
 
-  it('says Nothing to fix when every count is known and zero', () => {
+  it('reads a reversal on a phone as what happened and the day', () => {
+    setPhone()
     renderPage()
-    expect(screen.getByText('Nothing to fix')).toBeTruthy()
+    expect(screen.getByText(/^Refunded · \d+ \S+$/)).toBeTruthy()
   })
 })

@@ -251,7 +251,7 @@ export function useStudentsData(schoolId: string): StudentsData {
 
   const families = useFamilies(schoolId, { limit: 200, includeMembers: true }, { enabled: !!schoolId, staleTime: STUDENTS_STALE_MS })
   const familiesOn = useCanListFamilies(schoolId) && !families.isError
-  const familyList = useMemo(() => families.data?.items ?? [], [families.data])
+  const familyList = useMemo(() => (families.data?.items ?? []).filter((f) => f != null), [families.data])
   const familyEntries = useMemo<FamilyEntry[]>(
     () =>
       familyList.map((f) => ({

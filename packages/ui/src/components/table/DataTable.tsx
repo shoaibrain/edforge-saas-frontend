@@ -74,6 +74,8 @@ export interface DataTableProps<Row> {
   counts?: Readonly<Record<string, number>>;
   /** Rows in the whole list, for the count line ("12 of 438 students"). */
   total?: number;
+  /** The page's own count sentence under the toolbar ("14 payments, NPR 128,400, all taken by you"), in place of the kit's. */
+  countLine?: ReactNode;
   /** Rows matching the search and filters, when the server pages them. @default rows.length */
   matching?: number;
   /** From `useListSelection` over the same row ids; leave out for no checkbox column. */
@@ -136,6 +138,7 @@ export function DataTable<Row>({
   url,
   counts,
   total,
+  countLine: ownCountLine,
   matching,
   selection,
   openId,
@@ -443,8 +446,13 @@ export function DataTable<Row>({
 
   // The count line: only while a preset, a filter or a search narrows the list (DT-3).
   const shown = matching ?? rows.length;
-  const countLine =
-    url.narrowed && total !== undefined && !state ? (
+  const countLine = ownCountLine !== undefined ? (
+    !state && ownCountLine ? (
+      <p className="mx-1 -mt-1 mb-2 text-phone-footnote leading-4.5 text-text-secondary" data-table-count="">
+        {ownCountLine}
+      </p>
+    ) : null
+  ) : url.narrowed && total !== undefined && !state ? (
       <p
         className="mx-1 -mt-1 mb-2 text-phone-footnote leading-4.5 text-text-secondary"
         data-table-count=""

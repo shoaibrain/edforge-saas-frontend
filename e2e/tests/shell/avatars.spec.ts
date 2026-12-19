@@ -55,10 +55,15 @@ test.describe('Avatars: finance (Accountant)', () => {
 
   test.beforeEach(async ({ page }) => {
     test.setTimeout(60_000)
+    // Taken today by the signed-in accountant: Payments opens on "Today, mine". A day with no payment
+    // yet opens on the counter (payments.html `empty`), which lists nobody.
+    const today = new Date().toISOString()
     await mockFinanceApi(page, {
       payments: [
         payment({
           id: 'pay-ob',
+          paidAt: today,
+          createdAt: today,
           invoiceId: null,
           studentAccountId: null,
           studentName: 'Aarav Sharma',
@@ -68,11 +73,13 @@ test.describe('Avatars: finance (Accountant)', () => {
         }),
         payment({
           id: 'pay-inv',
+          paidAt: today,
+          createdAt: today,
           studentName: 'Bhavna Poudel',
           targets: [{ kind: 'invoice', invoiceId: 'inv-1', invoiceNumber: 'INV-2082-0001', studentId: STU_B, studentName: 'Bhavna Poudel', amount: 5000 }],
         }),
         // An older API row without targets names no student id: initials.
-        payment({ id: 'pay-legacy', studentName: 'Chandra Thapa', receiptNumber: 'RCT-2082-0010' }),
+        payment({ id: 'pay-legacy', paidAt: today, createdAt: today, studentName: 'Chandra Thapa', receiptNumber: 'RCT-2082-0010' }),
       ],
     })
     await page.route('**/api/finance/schools/*/student-accounts**', (route: Route) => {

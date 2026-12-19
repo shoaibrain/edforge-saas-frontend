@@ -12,7 +12,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { FileMinus, FileSignature, Files, Percent, Receipt, SlidersHorizontal } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, Figure, GroupedList, GroupedListSkeleton, IconChip, ListRow, OverviewLinks, OverviewPanel, RowInitials, encodeFilters, type OverviewLink } from '@edforge/ui'
+import { Button, Figure, GroupedList, GroupedListSkeleton, IconChip, ListRow, OverviewLinks, OverviewPanel, RowInitials, type OverviewLink } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
 import { useLocalNumbers } from '../../hooks/useLocalNumbers'
 import { paymentMoment, type PaymentMethod } from '../../lib/finance'
@@ -22,7 +22,6 @@ import { gradeLabelOf } from '../billing/generate-invoice/labels'
 import { LATEST_PAYMENTS, type FinanceOverview } from './useFinanceOverview'
 import { PHONE_SURFACE } from './overview-view'
 
-const TODAY_FILTERS = encodeFilters({ day: ['today'] })
 
 export function TodayPanel({ data }: { data: FinanceOverview }) {
   const { t } = useTranslation('payments')
@@ -37,7 +36,7 @@ export function TodayPanel({ data }: { data: FinanceOverview }) {
   const note = received
     ? [k('todayPanel.count', { count: received.count }), ...methods.map((m) => `${t(`overviewPage.methods.${m}`).toLowerCase()} ${money(byMethod![m])}`)].join(' · ')
     : undefined
-  const more = { label: k('todayPanel.more'), href: `/finance/payments?filters=${TODAY_FILTERS}`, onClick: () => void navigate({ to: '/payments', search: { filters: TODAY_FILTERS } as never }) }
+  const more = { label: k('todayPanel.more'), href: '/finance/payments?view=today', onClick: () => void navigate({ to: '/payments', search: { view: 'today' } as never }) }
   const title = received ? k('todayPanel.title', { amount: money(received.net) }) : k('todayPanel.label')
   return (
     <OverviewPanel className={PHONE_SURFACE} title={title} note={note} more={more}>

@@ -598,7 +598,7 @@
     "voidSuccess": "Receipt voided",
     "voidFailed": "The receipt could not be voided. Try again.",
     "refundSuccess": "Refund recorded",
-    "refundFailed": "Failed to create refund",
+    "refundFailed": "The refund didn't go through. Nothing changed; try again.",
     "refundConsequence": "The refunded amount becomes due again on the invoice.",
     "refundBlocked": {
       "nothingLeft": "Nothing is left to refund on this payment.",
@@ -614,7 +614,9 @@
       "singleInvoiceOnly": "Only a payment made against a single invoice can be refunded with its charge lowered. Choose Return money instead.",
       "notAdjustable": "This invoice's charge cannot be lowered by that amount (it is cancelled, written off or has less paid). Choose Return money instead.",
       "adjustmentsDisabled": "Lowering the charge is not turned on for this school yet, so that option is no longer offered. Refund with Return money instead.",
-      "approverRequired": "This refund lowers what the family owes, so it needs the school's Principal or a tenant administrator."
+      "approverRequired": "This refund lowers what the family owes, so it needs the school's Principal or a tenant administrator.",
+      "requestExceeds": "Only {{amount}} of this payment can still be asked back, counting refunds already made and requests still waiting.",
+      "invalidTarget": "That bill isn't one this payment paid. Choose one of the bills listed."
     },
     "refundMode": {
       "label": "What does this refund do to the charge?",
@@ -4526,6 +4528,151 @@
       "replaced": "Replaced",
       "cancelled": "Cancelled"
     }
+  },
+  "paymentsTable": {
+    "title": "Payments",
+    "label": "Payments",
+    "noun": "payments",
+    "sub_one": "Today · {{count}} payment, {{amount}}",
+    "sub_other": "Today · {{count}} payments, {{amount}}",
+    "subQuiet": "Today · {{day}}",
+    "daySheet": "Day sheet",
+    "takePayment": "Take payment",
+    "search": "Name or receipt",
+    "views": {
+      "mine": "Today, mine",
+      "today": "Today, everyone",
+      "todayLeader": "Today",
+      "reversed": "Refunds and voids"
+    },
+    "filters": {
+      "method": "Paid by",
+      "methodAll": "All",
+      "takenBy": "Taken by",
+      "takenByAll": "Anyone"
+    },
+    "columns": {
+      "student": "Student",
+      "receipt": "Receipt",
+      "method": "Paid by",
+      "amount": "Amount",
+      "happened": "What happened",
+      "takenBy": "Taken by",
+      "action": "Action"
+    },
+    "print": "Print",
+    "printAria": "Print again {{receipt}}",
+    "noReceipt": "No receipt number",
+    "count": {
+      "payments_one": "{{count}} payment, {{amount}}",
+      "payments_other": "{{count}} payments, {{amount}}",
+      "byYou": "{{line}}, all taken by you",
+      "byOne": "{{line}}, all taken by {{name}}",
+      "reversed_one": "{{count}} this month, {{amount}} in all",
+      "reversed_other": "{{count}} this month, {{amount}} in all",
+      "showAll": "Show all"
+    },
+    "happened": {
+      "refund": "Refunded",
+      "partRefund": "Part refunded",
+      "void": "Voided",
+      "received": "Received"
+    },
+    "facts": {
+      "month": "<b>{{amount}}</b> this month",
+      "drawer": "{{amount}} cash in the drawer today",
+      "other": "{{amount}} by {{methods}}"
+    },
+    "quick": {
+      "received": "Received · {{time}} · {{method}}",
+      "from": "from {{name}}",
+      "paid": "Paid",
+      "owes": "Family owes now",
+      "owesNothing": "Nothing",
+      "receivedBy": "Received by",
+      "you": "You",
+      "printAgain": "Print again",
+      "share": "Share",
+      "shared": "Receipt link copied",
+      "refund": "Refund",
+      "void": "Void receipt",
+      "open": "Open the receipt",
+      "when": "{{what}} · {{day}}",
+      "receipt": "Receipt",
+      "takenBy": "Taken by",
+      "moneyBack": "Money back",
+      "backBy": "To the guardian by {{method}}",
+      "backBySameDay": "To the guardian by {{method}}, same day",
+      "drawerUntouched": "Nothing left the drawer",
+      "nothingBack": "Nothing was paid back",
+      "openStatement": "Open statement",
+      "invoices_one": "{{count}} bill",
+      "invoices_other": "{{count}} bills",
+      "receiptNo": "Receipt {{receipt}}",
+      "askRefund": "Ask to refund",
+      "askRefundLine": "The principal approves before any money goes back.",
+      "refundWaiting": "A refund of {{amount}} waits for the principal. Hand nothing back until it is approved.",
+      "refundAsk": "A refund of {{amount}} waits for your approval",
+      "refundAskOther": "A refund of {{amount}} waits for approval",
+      "refundWhy": "Reason: {{reason}}",
+      "approveRefund": "Approve refund",
+      "declineRefund": "Decline",
+      "declineWhy": "Why decline it?",
+      "declineConfirm": "Decline refund",
+      "keepWaiting": "Keep it waiting",
+      "refundApproved": "Refund of {{amount}} approved",
+      "refundDeclined": "Refund of {{amount}} declined",
+      "decideFailed": "That did not go through. Try again."
+    },
+    "error": {
+      "title": "Payments didn’t load",
+      "body": "Check the connection, then try again.",
+      "retry": "Try again"
+    },
+    "sheet": {
+      "receipt": "Receipt",
+      "time": "Time",
+      "student": "Student",
+      "class": "Class",
+      "method": "Paid by",
+      "amount": "Amount",
+      "takenBy": "Taken by",
+      "state": "State"
+    },
+    "empty": {
+      "mine": "You have taken no payments today",
+      "today": "No payments yet today",
+      "month": "No payments in {{month}}",
+      "reversed": "No refunds or voids this month"
+    }
+  },
+  "refundSheet": {
+    "title": "Refund payment",
+    "askTitle": "Ask to refund",
+    "line": "{{number}} · {{amount}} by {{method}} from {{name}}",
+    "refundFor": "Refund for",
+    "amount": "Amount",
+    "upTo": "Up to {{amount}}, what this receipt can still give back.",
+    "why": "Why (kept on the receipt)",
+    "tooMuch": "More than this receipt can give back, {{amount}}.",
+    "noInvoice": "Choose the bill the money was for.",
+    "button": "Refund {{amount}}…",
+    "askButton": "Ask the principal to approve {{amount}}…",
+    "offlineLead": "Offline.",
+    "offline": "A refund changes the account, so it waits until you are back online.",
+    "confirmTitle": "Refund {{amount}} to {{name}}?",
+    "confirmBody": "Hand over {{amount}}. What it paid opens again on {{name}}'s account. This can't be undone; a new payment would be taken as usual.",
+    "confirmAskTitle": "Ask the principal to approve a {{amount}} refund?",
+    "confirmAskBody": "Hand nothing over yet. Receipt {{number}} shows the refund as waiting until the principal decides. When it is approved, you give {{amount}} back and {{name}}'s account opens it again.",
+    "dontRefund": "Don't refund",
+    "confirm": "Refund {{amount}}",
+    "goBack": "Go back",
+    "send": "Send for approval",
+    "sent": "Sent for approval. The receipt shows it as waiting.",
+    "done": "Refund recorded. Receipt {{number}} now shows it.",
+    "paidToward": "Paid toward",
+    "wholeOnly": "This payment paid more than one bill, so it is refunded in full: {{amount}}.",
+    "wholeOnlyNote": "A payment for more than one bill can only be refunded in full."
   },
   "reportsPage": {
     "title": "Collections",
