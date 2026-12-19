@@ -81,7 +81,7 @@ export const landmarks = (ignore) => {
 
   const cell = rowEls[0] && [...rowEls[0].querySelectorAll('*')].find((el) => !el.children.length && el.textContent.trim() && visible(el))
   const crumb = all(document.body, '[aria-label*=readcrumb i]').length > 0
-  const navLinks = all(document.body, 'nav a, aside a, nav button, aside button, [role=navigation] a, [role=tablist][aria-label=Main] [role=tab]').filter((el) => !el.closest('[aria-label*=readcrumb i]') && !el.closest('main'))
+  const navLinks = all(document.body, 'nav a, aside a, nav button, aside button, [role=navigation] a, [role=tablist] [role=tab]').filter((el) => !el.closest('[aria-label*=readcrumb i]') && !el.closest('main'))
 
   const anchors = []
   if (h1) anchors.push({ id: 'title', ...box(h1) })
