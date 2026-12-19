@@ -5908,7 +5908,7 @@
           "state": "default",
           "built": false,
           "expectedScenario": "finance-reports-collections:default",
-          "scenario": "finance-reports-collections:default",
+          "scenario": null,
           "expectedCapture": "finance-reports-collections--default",
           "capture": null
         },
@@ -5916,41 +5916,41 @@
           "state": "loading",
           "built": false,
           "expectedScenario": "finance-reports-collections:loading",
-          "scenario": "finance-reports-collections:loading",
+          "scenario": null,
           "expectedCapture": "finance-reports-collections--loading",
-          "capture": null
+          "capture": "finance-reports-collections--loading"
         },
         {
           "state": "empty",
           "built": false,
           "expectedScenario": "finance-reports-collections:empty",
-          "scenario": "finance-reports-collections:empty",
+          "scenario": null,
           "expectedCapture": "finance-reports-collections--empty",
-          "capture": null
+          "capture": "finance-reports-collections--empty"
         },
         {
           "state": "error",
           "built": false,
           "expectedScenario": "finance-reports-collections:error",
-          "scenario": "finance-reports-collections:error",
+          "scenario": null,
           "expectedCapture": "finance-reports-collections--error",
-          "capture": null
+          "capture": "finance-reports-collections--error"
         },
         {
           "state": "offline",
           "built": false,
           "expectedScenario": "finance-reports-collections:offline",
-          "scenario": "finance-reports-collections:offline",
+          "scenario": null,
           "expectedCapture": "finance-reports-collections--offline",
-          "capture": null
+          "capture": "finance-reports-collections--offline"
         },
         {
           "state": "big",
           "built": false,
           "expectedScenario": "finance-reports-collections:big",
-          "scenario": "finance-reports-collections:big",
+          "scenario": null,
           "expectedCapture": "finance-reports-collections--big",
-          "capture": null
+          "capture": "finance-reports-collections--big"
         }
       ]
     },
