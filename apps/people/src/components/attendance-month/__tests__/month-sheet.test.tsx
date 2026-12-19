@@ -16,11 +16,6 @@ describe('the staff attendance month sheet', () => {
     expect(sheet.presets?.choices.map((c) => c.value)).toEqual(['late', 'absent'])
     expect(sheet.bulk).toBeUndefined()
     expect(sheet.action).toBeUndefined()
-    expect(sheet.filters?.map((f) => f.key)).toEqual(['dept', 'month'])
-  })
-
-  it('keeps the month filter without a department when the school has none', () => {
-    const none = monthSheet({ t: (k) => k, archetype: null, monthName: 'May', departments: [], months: [], currentMonth: 'May 2026', jobOf: () => '', wordsOf: () => '' })
-    expect(none.filters?.map((f) => f.key)).toEqual(['month'])
+    expect(sheet.filters).toBeUndefined()
   })
 })

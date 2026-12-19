@@ -58,20 +58,12 @@ export function monthSheet(o: MonthSheetOptions): TableSheet<MonthPerson> {
       sub: (p) => o.wordsOf(p),
       value: (p) => <WorstMark person={p} />,
     },
-    card: {
-      who: (p) => <Who face={face(p)} name={p.row.name} sub={o.jobOf(p)} />,
-      foot: (p) => <span className="text-sm text-[rgb(var(--text-secondary))]">{o.wordsOf(p)}</span>,
-    },
     search: { placeholder: t('attendanceMonth.search') },
     presets: {
       key: 'show',
       all: t('attendanceMonth.all'),
       choices: MONTH_PRESETS.map((v) => ({ value: v, label: t(`attendanceMonth.preset.${v}`) })),
     },
-    filters: [
-      ...(o.departments.length ? [{ key: 'dept', label: t('staffDir.department'), all: t('staffDir.all'), choices: o.departments }] : []),
-      { key: 'month', label: t('attendanceMonth.month'), all: o.currentMonth, choices: o.months },
-    ],
     rowTap: 'quick',
     quickLook: ['Late days with the time', 'Absences with their note', 'Leave days by type', 'Message'],
   }
