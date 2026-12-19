@@ -114,7 +114,7 @@ describe('Exams list (AC-11)', () => {
     expect(within(first).getByText('5')).toBeInTheDocument()
     expect(within(first).getByText('Poush')).toBeInTheDocument()
     expect(within(first).getByText(/^Grades 1 to 9 · \d+ papers?$/)).toBeInTheDocument()
-    expect(within(examRows()[2]).getByText('19 of 22 marked')).toBeInTheDocument()
+    expect(within(examRows()[2]).getByText('19 of 22 papers marked')).toBeInTheDocument()
     expect(within(examRows()[1]).getByText('Ready to publish')).toBeInTheDocument()
   })
 

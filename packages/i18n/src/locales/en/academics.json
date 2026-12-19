@@ -1685,7 +1685,7 @@
       "papers_one": "{{value}} paper",
       "papers_other": "{{value}} papers",
       "noPapers": "No papers yet",
-      "marked": "{{marked}} of {{total}} marked",
+      "marked": "{{marked}} of {{total}} papers marked",
       "owes_one": "{{value}} mark left",
       "owes_other": "{{value}} marks left",
       "planned": "Planned for {{month}} · not scheduled",
