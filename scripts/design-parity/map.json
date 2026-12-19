@@ -2800,8 +2800,7 @@
       "school": "review",
       "task": "F-4a",
       "open": {
-        "role": "row",
-        "name": "^Aayushma"
+        "selector": "[data-row-id]"
       }
     },
     "finance-billing-invoices--bulk": {
@@ -2810,7 +2809,6 @@
       "route": "/finance/invoices",
       "persona": "accountant",
       "devices": [
-        "phone",
         "ipad",
         "desktop"
       ],
@@ -2824,9 +2822,9 @@
       "school": "review",
       "task": "F-4a",
       "open": {
-        "role": "checkbox",
-        "name": "^Choose Aayushma"
-      }
+        "selector": "[data-row-id] [role=\"checkbox\"], [data-row-id] input[type=\"checkbox\"]"
+      },
+      "note": "Phone ticks rows only after Select; the phone bulk bar is not captured here."
     },
     "finance-billing-invoices--empty": {
       "status": "mapped",
