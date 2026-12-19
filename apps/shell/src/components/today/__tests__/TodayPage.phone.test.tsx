@@ -45,7 +45,6 @@ const data = vi.hoisted(() => ({
 
 vi.mock('../../../stores/auth.store', () => ({ useAuthStore: (select: (s: unknown) => unknown) => select({ user: data.user }) }))
 vi.mock('../../../hooks/useMySections', () => ({ useMySections: () => data.mine }))
-vi.mock('../../../hooks/useHomeGreeting', () => ({ useHomeGreeting: () => ({ greeting: 'Good morning', date: 'Monday 7 December' }) }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('../../../lib/shell-context', () => ({
   useSettings: () => ({ timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian', currency: 'NPR', locale: 'en-US' }),
@@ -172,10 +171,12 @@ afterEach(() => {
 
 describe('the page (SH-2)', () => {
   it('is a root screen titled Today, the day under its title, and no school switcher of its own', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-07T05:05:00Z'))
     show('admin')
     expect(getPhoneChrome()).toMatchObject({ chrome: 'root', title: 'Today' })
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
-    expect(screen.getByText('Monday 7 December')).toBeInTheDocument()
+    expect(screen.getByText('Monday, December 7, 2026')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /school/i })).not.toBeInTheDocument()
   })
 

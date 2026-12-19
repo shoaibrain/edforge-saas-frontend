@@ -435,7 +435,7 @@
     "periodEnded": "{{period}} {{time}} मा सकियो।",
     "seeClasses_one": "कक्षा हेर्नुहोस्",
     "seeClasses_other": "{{n}} कक्षा हेर्नुहोस्",
-    "allTook": "सबै कक्षाले हाजिरी लिए।",
+    "allTook": "सबै कक्षाले {{time}} सम्म हाजिरी लिए।",
     "nothingBeforeHome": "छुट्टीअघि तपाईंलाई केही बाँकी छैन।",
     "jobs": {
       "payment": "भुक्तानी लिनुहोस्",

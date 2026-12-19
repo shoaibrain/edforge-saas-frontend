@@ -46,7 +46,6 @@ vi.mock('../../../lib/shell-context', () => ({
   useTenant: () => ({ archetype: 'GENERIC' }),
   useOptionalShell: () => data.shell,
 }))
-vi.mock('../../../hooks/useHomeGreeting', () => ({ useHomeGreeting: () => ({ greeting: 'Good morning', date: 'Monday 7 December' }) }))
 vi.mock('@edforge/abac', () => ({
   isSchoolLead: (user: { globalRole?: string; schoolRoles?: Record<string, string[]> } | null, schoolId: string) =>
     !!user && (user.globalRole === 'TenantAdmin' || (user.schoolRoles?.[schoolId] ?? []).some((r) => r === 'Principal' || r === 'VicePrincipal')),
@@ -200,7 +199,7 @@ describe('the day', () => {
     expect(row('10:00 AM')).toHaveTextContent('3 classes didn’t take attendance')
     data.detail = { ...data.detail, sections: [room('a', 'A', true)] }
     show('admin')
-    expect(screen.getByText('Every class has taken attendance.')).toBeInTheDocument()
+    expect(screen.getByText(/^Every class took attendance by \d{1,2}:\d{2} [AP]M\.$/)).toBeInTheDocument()
   })
 
   it('without a bell schedule there is no day to draw, and the lead still stands', () => {

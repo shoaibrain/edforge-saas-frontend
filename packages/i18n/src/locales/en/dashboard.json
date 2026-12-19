@@ -435,7 +435,7 @@
     "periodEnded": "{{period}} ended at {{time}}.",
     "seeClasses_one": "See the class",
     "seeClasses_other": "See the {{n}} classes",
-    "allTook": "Every class has taken attendance.",
+    "allTook": "Every class took attendance by {{time}}.",
     "nothingBeforeHome": "Nothing is waiting for you before home time.",
     "jobs": {
       "payment": "Take a payment",

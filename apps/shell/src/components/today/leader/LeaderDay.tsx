@@ -11,7 +11,7 @@
 import { useState, type ReactNode } from 'react'
 import { Banknote, BookOpen, CalendarPlus, CircleAlert, ClipboardCheck, FileText, KeyRound, RefreshCw, TriangleAlert, UserPlus, UserX, UsersRound, type LucideIcon } from 'lucide-react'
 import { usePermissionCheck } from '@edforge/abac'
-import { formatSchoolDate, formatSchoolTime, schoolDayOf, schoolToday, weekDays } from '@edforge/date-utils'
+import { formatSchoolDate, formatSchoolTime, schoolDateParts, schoolDayOf, schoolToday, weekDays } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { Figure, MobilePageFrame, OfflineBanner, useBreakpoint } from '@edforge/ui'
 import { formatGatewayLabel } from '@edforge/types'
@@ -21,7 +21,6 @@ import { minutesOf } from '../../../lib/teacher-day'
 import { ATTENDANCE_BOARD_HREF } from '../../../lib/today-moments'
 import { SCHOOL_SETUP_HREF, type NeedRow } from '../../../lib/today-cards'
 import { useClassPeriods } from '../../../hooks/useClassPeriods'
-import { useHomeGreeting } from '../../../hooks/useHomeGreeting'
 import {
   useCalendarAhead,
   useFinanceSummary,
@@ -544,7 +543,7 @@ export function LeaderDay({ persona, schoolId, fallback }: { persona: Persona; s
   const nothingWaits = lead.needsComplete && needs.length === 0 && unmarked.length === 0
   const quiet = (row: SpineRow): string | null => {
     if (row.st === 'end') return nothingWaits ? t('leaderDay.nothingBeforeHome') : null
-    if (onFirst(row) && marking && unmarked.length === 0) return t('leaderDay.allTook')
+    if (onFirst(row) && marking && unmarked.length === 0) return t('leaderDay.allTook', { time: clock(row.end) })
     if (row.isBreak) return t('leaderDay.breakMinutes', { n: num(minutesOf(row.end) - minutesOf(row.start)) })
     return null
   }
@@ -602,10 +601,23 @@ export function LeaderDay({ persona, schoolId, fallback }: { persona: Persona; s
   return <LeaderFrame phone={phone} touch={touch}>{body}</LeaderFrame>
 }
 
+/** "Wednesday, 1 Poush 2083 · 16 December": the frame writes the Gregorian day in full beside a Bikram Sambat one. */
+function useLeaderDate(): string {
+  const { i18n } = useTranslation()
+  const settings = useSettings()
+  const day = schoolToday(settings.timezone)
+  const ne = i18n.language.startsWith('ne')
+  const parts = schoolDateParts(day, 'weekday', { calendar: settings.calendarSystem, timeZone: settings.timezone, language: i18n.language, secondary: true })
+  if (!parts) return ''
+  if (!parts.secondary) return parts.primary
+  const ad = new Intl.DateTimeFormat(ne ? 'ne-NP' : 'en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`))
+  return `${parts.primary} · ${ad}`
+}
+
 /** The page around the day: the title with the day under it (the approved head), and the offline notice. */
 function LeaderFrame({ phone, touch, children }: { phone: boolean; touch: boolean; children: ReactNode }) {
   const { t } = useTranslation('dashboard')
-  const { date } = useHomeGreeting()
+  const date = useLeaderDate()
   if (phone) {
     return (
       <MobilePageFrame chrome="root" title={t('todayPage.title')}>
