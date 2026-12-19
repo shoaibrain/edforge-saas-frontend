@@ -101,6 +101,11 @@ export function paymentWord(
   return null
 }
 
+/** The Late column's word without "late", which its head already says ("45 days"). */
+export function lateDays(days: number, t: T): string {
+  return t('words.days', { count: days })
+}
+
 /** A receipt's own state, as its record draws it: "Paid" when nothing happened to it. */
 export function receiptWord(payment: Pick<Payment, 'status' | 'gateway' | 'clearance'>, t: T): FinanceWord {
   return paymentWord(payment, t) ?? { tone: 'success', label: t('words.invoice.paid'), chip: true }

@@ -28,7 +28,6 @@ const pageSize = (v: unknown): PageSize | undefined => {
 }
 /** Typed text keeps its spaces: the box shows this value back, so trimming would eat the space between two words as it is typed. */
 const typed = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v : typeof v === 'number' ? String(v) : undefined)
-const flag = (v: unknown): true | undefined => (v === true || v === 'true' || v === '1' || v === 1 ? true : undefined)
 /** A phone list's filters, one parameter (`encodeFilters`); the list reads only what its sheet offers. */
 const filterParam = (v: unknown): string | undefined => {
   const s = str(v)
@@ -40,55 +39,46 @@ const month = (v: unknown): string | undefined => {
   return s === 'all' || (s && parseMonthKey(s)) ? s : undefined
 }
 
-export const INVOICE_STATUS_FILTERS = ['draft', 'open', 'paid', 'written_off'] as const
-export const INVOICE_LEGACY_STATUSES = ['draft', 'issued', 'partially_paid', 'paid', 'overdue', 'cancelled', 'written_off'] as const
-export const INVOICE_FLAGS = ['drafts', 'same_fee', 'test'] as const
+/** The Invoices presets (F-4a), kept under `status=`; `late60` is 60 or more days late. */
+const INVOICE_PRESETS = ['late60', 'overdue', 'issued', 'partially_paid', 'draft', 'cancelled'] as const
+const INVOICE_SORTS = ['late', '-late', 'owed', '-owed'] as const
 
 export interface InvoicesSearch {
   /** Academic year id; absent = the current year. */
   year?: string
-  month?: string
-  by?: 'due' | 'issued'
-  chip?: (typeof INVOICE_STATUS_FILTERS)[number]
-  late?: true
+  status?: (typeof INVOICE_PRESETS)[number]
+  /** Class (grade code). */
   grade?: string
-  term?: string
-  sort?: 'late' | 'due' | 'owed' | 'number'
-  group?: 'student'
-  flag?: (typeof INVOICE_FLAGS)[number]
+  /** A month key: bills due that month. */
+  month?: string
   q?: string
   sel?: string
   page?: number
   size?: PageSize
-  /** Existing links from batch results and dashboards. */
-  status?: (typeof INVOICE_LEGACY_STATUSES)[number]
+  sort?: (typeof INVOICE_SORTS)[number]
+  /** Older links send the preset in this blob (`status: ['draft']`). */
+  filters?: string
   /** Existing links from agreement pages. */
   agreementChainId?: string
   agreementTitle?: string
-  /** The phone list's filters. */
-  filters?: string
+  view?: 'cards'
 }
 
 export function validateInvoicesSearch(raw: Raw): InvoicesSearch {
   return {
     year: str(raw.year),
-    month: month(raw.month),
-    by: oneOf(raw.by, ['due', 'issued'] as const),
-    chip: oneOf(raw.chip, INVOICE_STATUS_FILTERS),
-    late: flag(raw.late),
+    status: oneOf(raw.status, INVOICE_PRESETS),
     grade: str(raw.grade),
-    term: str(raw.term),
-    sort: oneOf(raw.sort, ['late', 'due', 'owed', 'number'] as const),
-    group: oneOf(raw.group, ['student'] as const),
-    flag: oneOf(raw.flag, INVOICE_FLAGS),
+    month: month(raw.month),
     q: typed(raw.q),
     sel: str(raw.sel),
     page: pageNo(raw.page),
     size: pageSize(raw.size),
-    status: oneOf(raw.status, INVOICE_LEGACY_STATUSES),
+    sort: oneOf(raw.sort, INVOICE_SORTS),
+    filters: filterParam(raw.filters),
     agreementChainId: str(raw.agreementChainId),
     agreementTitle: str(raw.agreementTitle),
-    filters: filterParam(raw.filters),
+    view: oneOf(raw.view, ['cards'] as const),
   }
 }
 
@@ -204,46 +194,29 @@ export function validateAgreementsSearch(raw: Raw): AgreementsSearch {
   }
 }
 
-export const ACCOUNT_CHIPS = ['owes', 'late', 'previous', 'agreement', 'clear', 'all'] as const
-export const ACCOUNT_SHOWS = ['over60', 'previousDues', 'onAgreement', 'neverPaid'] as const
-export const ACCOUNT_FLAGS = ['over60', 'repeats', 'never_paid'] as const
+const ACCOUNT_SHOWS = ['promised', 'plan', 'owes', 'everyone'] as const
 
 export interface AccountsSearch {
   q?: string
-  /** Absent: owes. */
-  chip?: (typeof ACCOUNT_CHIPS)[number]
-  flag?: (typeof ACCOUNT_FLAGS)[number]
-  grade?: string
-  /** Absent: the accounts of enrolled students (the roster's `active`). `all`: every account, whatever the student's status. */
-  status?: 'all'
-  sort?: 'owed' | 'late' | 'name' | 'last'
-  group?: 'family'
-  /** A server-side filter of the desktop list (edforge#1768); only read when finS6Contracts is on. */
+  /** The preset; absent is where the viewer opens (30+ days late, or 60+ for the school's leaders). */
   show?: (typeof ACCOUNT_SHOWS)[number]
+  /** The class filter. */
+  grade?: string
+  /** The account open in the quick look. */
   sel?: string
-  page?: number
-  size?: PageSize
-  /** The phone list's filters. */
-  filters?: string
   /** `search`: arrive with the search field focused (Today's "Find a student"); cleared once read. */
   focus?: 'search'
+  view?: 'cards'
 }
 
 export function validateAccountsSearch(raw: Raw): AccountsSearch {
   return {
     q: typed(raw.q),
-    chip: oneOf(raw.chip, ACCOUNT_CHIPS),
-    flag: oneOf(raw.flag, ACCOUNT_FLAGS),
-    grade: str(raw.grade),
-    status: oneOf(raw.status, ['all'] as const),
-    sort: oneOf(raw.sort, ['owed', 'late', 'name', 'last'] as const),
-    group: oneOf(raw.group, ['family'] as const),
     show: oneOf(raw.show, ACCOUNT_SHOWS),
+    grade: str(raw.grade),
     sel: str(raw.sel),
-    page: pageNo(raw.page),
-    size: pageSize(raw.size),
-    filters: filterParam(raw.filters),
     focus: oneOf(raw.focus, ['search'] as const),
+    view: oneOf(raw.view, ['cards'] as const),
   }
 }
 

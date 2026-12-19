@@ -3,7 +3,7 @@
  * and the promise date limits. Words come from i18n keys per reason code; the
  * score is for ordering on the server and is never shown.
  */
-import type { CollectionPromise, FollowUp, FollowUpPriority, FollowUpReason, FollowUpReasonCode, PromiseState } from '@edforge/types'
+import type { CollectionPromise, FollowUp, FollowUpReason, FollowUpReasonCode, PromiseState } from '@edforge/types'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
@@ -37,9 +37,6 @@ export function reasonWords(
   const count = reason.value ?? 0
   return t(`followUp.reason.${reason.code}`, { count, days: count, date: promise?.dateLabel ?? promise?.promisedDate ?? '' })
 }
-
-export const hasFollowUp = (followUp: FollowUp | undefined): followUp is FollowUp => !!followUp && followUp.priority !== 'none'
-export const priorityOf = (followUp: FollowUp | undefined): FollowUpPriority | null => (hasFollowUp(followUp) ? followUp.priority : null)
 
 const PROMISE_STATES_SHOWN: readonly PromiseState[] = ['pending', 'kept', 'broken']
 export const promiseChipState = (p: CollectionPromise | undefined): 'pending' | 'kept' | 'broken' | null =>

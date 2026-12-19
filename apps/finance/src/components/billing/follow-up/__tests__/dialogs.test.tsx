@@ -2,11 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { RemindDialog } from '../RemindDialog'
 import { PromiseDialog } from '../PromiseDialog'
-import { FollowUpActions, FollowUpCell } from '../FollowUpCell'
-import { accountsListSpec, type AccountsSpecContext } from '../../accounts-list/accounts-list-spec'
-import { accountListParams, accountChipOf } from '../../accounts-list/accounts-view'
 
-const t = (k: string, o?: Record<string, unknown>) => (o ? `${k}:${JSON.stringify(o)}` : k)
 
 const remind = (over: Record<string, unknown> = {}) => {
   const onSent = vi.fn().mockResolvedValue(undefined)
@@ -61,39 +57,5 @@ describe('PromiseDialog', () => {
     fireEvent.change(screen.getByLabelText(/promise.amount/), { target: { value: '0' } })
     expect(screen.getByRole('button', { name: /promise.save/ })).toBeDisabled()
     expect(onSave).not.toHaveBeenCalled()
-  })
-})
-
-describe('the list without a follow-up', () => {
-  const base: AccountsSpecContext = { t, money: String, calendar: 'ad', lang: 'en', gradeLabel: String, onOpen: () => undefined, phoneLine: () => null, phoneBalance: () => null, empty: '', ranked: true }
-  it('has no follow-up columns on a server that does not send one, and gains them when asked', () => {
-    expect(accountsListSpec(base).fields.map((f) => f.id)).not.toContain('followUp')
-    const spec = accountsListSpec({ ...base, followUp: { onRemind: () => undefined, onPromise: () => undefined } })
-    expect(spec.fields.map((f) => f.id)).toEqual(expect.arrayContaining(['followUp', 'followUpActions']))
-  })
-  it('a row with no followUp shows a dash, and never a score', () => {
-    render(<FollowUpCell t={t} dayLabel={String} account={{ studentId: 's' } as never} />)
-    expect(screen.getByText('—')).toBeInTheDocument()
-    render(
-      <FollowUpCell
-        t={t}
-        dayLabel={String}
-        account={{ studentId: 's', followUp: { priority: 'high', score: 87, reasons: [{ code: 'DAYS_LATE', points: 40, value: 78 }] } } as never}
-      />,
-    )
-    expect(screen.getByText(/followUp\.priority\.high/)).toBeInTheDocument()
-    expect(document.body.textContent).not.toContain('87')
-  })
-  it('asks the server for the follow-up ranking only under the contract, and opens on it', () => {
-    expect(accountListParams({}, 'late', null, true)).toEqual({ sort: 'followUp', late: true, include: 'payerContact', enrollment: 'active' })
-    expect(accountListParams({ sort: 'late' }, 'late', null, true)).toMatchObject({ sort: 'daysLate' })
-    expect(accountListParams({}, 'late', null, false)).toMatchObject({ sort: 'daysLate' })
-    expect(accountChipOf({}, true)).toBe('late')
-    expect(accountChipOf({ chip: 'owes' }, true)).toBe('owes')
-    expect(accountChipOf({}, false)).toBe('owes')
-  })
-  it('the action buttons name the child', () => {
-    render(<FollowUpActions name="Asha" t={t} onRemind={() => undefined} onPromise={() => undefined} />)
-    expect(screen.getAllByRole('button')).toHaveLength(2)
   })
 })

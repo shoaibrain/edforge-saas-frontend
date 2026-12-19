@@ -5196,14 +5196,14 @@
       "title": "Invoices",
       "task": "F-4a",
       "route": "/finance/invoices",
-      "mapStatus": "not built yet",
+      "mapStatus": "mapped",
       "status": "not built",
       "states": [
         {
           "state": "default",
           "built": false,
           "expectedScenario": "finance-billing-invoices:default",
-          "scenario": "finance-billing-invoices:default",
+          "scenario": null,
           "expectedCapture": "finance-billing-invoices--default",
           "capture": null
         },
@@ -5211,57 +5211,57 @@
           "state": "selected",
           "built": false,
           "expectedScenario": "finance-billing-invoices:selected",
-          "scenario": "finance-billing-invoices:selected",
+          "scenario": null,
           "expectedCapture": "finance-billing-invoices--selected",
-          "capture": null
+          "capture": "finance-billing-invoices--selected"
         },
         {
           "state": "bulk",
           "built": false,
           "expectedScenario": "finance-billing-invoices:bulk",
-          "scenario": "finance-billing-invoices:bulk",
+          "scenario": null,
           "expectedCapture": "finance-billing-invoices--bulk",
-          "capture": null
+          "capture": "finance-billing-invoices--bulk"
         },
         {
           "state": "empty",
           "built": false,
           "expectedScenario": "finance-billing-invoices:empty",
-          "scenario": "finance-billing-invoices:empty",
+          "scenario": null,
           "expectedCapture": "finance-billing-invoices--empty",
-          "capture": null
+          "capture": "finance-billing-invoices--empty"
         },
         {
           "state": "loading",
           "built": false,
           "expectedScenario": "finance-billing-invoices:loading",
-          "scenario": "finance-billing-invoices:loading",
+          "scenario": null,
           "expectedCapture": "finance-billing-invoices--loading",
-          "capture": null
+          "capture": "finance-billing-invoices--loading"
         },
         {
           "state": "error",
           "built": false,
           "expectedScenario": "finance-billing-invoices:error",
-          "scenario": "finance-billing-invoices:error",
+          "scenario": null,
           "expectedCapture": "finance-billing-invoices--error",
-          "capture": null
+          "capture": "finance-billing-invoices--error"
         },
         {
           "state": "offline",
           "built": false,
           "expectedScenario": "finance-billing-invoices:offline",
-          "scenario": "finance-billing-invoices:offline",
+          "scenario": null,
           "expectedCapture": "finance-billing-invoices--offline",
-          "capture": null
+          "capture": "finance-billing-invoices--offline"
         },
         {
           "state": "big",
           "built": false,
           "expectedScenario": "finance-billing-invoices:big",
-          "scenario": "finance-billing-invoices:big",
+          "scenario": null,
           "expectedCapture": "finance-billing-invoices--big",
-          "capture": null
+          "capture": "finance-billing-invoices--big"
         }
       ]
     },
@@ -5582,14 +5582,14 @@
       "title": "Student accounts",
       "task": "F-4c",
       "route": "/finance/accounts",
-      "mapStatus": "not built yet",
+      "mapStatus": "mapped",
       "status": "not built",
       "states": [
         {
           "state": "default",
           "built": false,
           "expectedScenario": "finance-accounts-accounts:default",
-          "scenario": "finance-accounts-accounts:default",
+          "scenario": null,
           "expectedCapture": "finance-accounts-accounts--default",
           "capture": null
         },
@@ -5597,57 +5597,57 @@
           "state": "selected",
           "built": false,
           "expectedScenario": "finance-accounts-accounts:selected",
-          "scenario": "finance-accounts-accounts:selected",
+          "scenario": null,
           "expectedCapture": "finance-accounts-accounts--selected",
-          "capture": null
+          "capture": "finance-accounts-accounts--selected"
         },
         {
           "state": "bulk",
           "built": false,
           "expectedScenario": "finance-accounts-accounts:bulk",
-          "scenario": "finance-accounts-accounts:bulk",
+          "scenario": null,
           "expectedCapture": "finance-accounts-accounts--bulk",
-          "capture": null
+          "capture": "finance-accounts-accounts--bulk"
         },
         {
           "state": "empty",
           "built": false,
           "expectedScenario": "finance-accounts-accounts:empty",
-          "scenario": "finance-accounts-accounts:empty",
+          "scenario": null,
           "expectedCapture": "finance-accounts-accounts--empty",
-          "capture": null
+          "capture": "finance-accounts-accounts--empty"
         },
         {
           "state": "loading",
           "built": false,
           "expectedScenario": "finance-accounts-accounts:loading",
-          "scenario": "finance-accounts-accounts:loading",
+          "scenario": null,
           "expectedCapture": "finance-accounts-accounts--loading",
-          "capture": null
+          "capture": "finance-accounts-accounts--loading"
         },
         {
           "state": "error",
           "built": false,
           "expectedScenario": "finance-accounts-accounts:error",
-          "scenario": "finance-accounts-accounts:error",
+          "scenario": null,
           "expectedCapture": "finance-accounts-accounts--error",
-          "capture": null
+          "capture": "finance-accounts-accounts--error"
         },
         {
           "state": "offline",
           "built": false,
           "expectedScenario": "finance-accounts-accounts:offline",
-          "scenario": "finance-accounts-accounts:offline",
+          "scenario": null,
           "expectedCapture": "finance-accounts-accounts--offline",
-          "capture": null
+          "capture": "finance-accounts-accounts--offline"
         },
         {
           "state": "big",
           "built": false,
           "expectedScenario": "finance-accounts-accounts:big",
-          "scenario": "finance-accounts-accounts:big",
+          "scenario": null,
           "expectedCapture": "finance-accounts-accounts--big",
-          "capture": null
+          "capture": "finance-accounts-accounts--big"
         }
       ]
     },

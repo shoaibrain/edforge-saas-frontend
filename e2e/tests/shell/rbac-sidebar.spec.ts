@@ -292,8 +292,8 @@ for (const role of E2E_ROLES as E2ERole[]) {
     test.use({ role })
 
     test(`${role} typing /finance/invoices is ${FINANCE_STAFF.has(role) ? 'let in' : 'refused'} @smoke`, async ({ page }) => {
-      // The Invoices list shows the current academic year by month: the finance
-      // mocks serve the year, and the day is pinned inside it.
+      // The Invoices list reads the current academic year: the finance mocks
+      // serve the year, and the day is pinned inside it.
       await pinSchoolDay(page)
       await mockFinanceApi(page)
       await page.goto('/finance/invoices')
@@ -302,9 +302,9 @@ for (const role of E2E_ROLES as E2ERole[]) {
       const denied = page.getByRole('heading', { name: "You can't open Finance" })
       if (FINANCE_STAFF.has(role)) {
         // The finance module itself rendered, not merely "no denial yet".
-        await expect(page.getByRole('region', { name: 'Invoices by month' })).toBeVisible()
-        // "All", then "All 2" once the totals load: the count is part of the chip's name.
-        await expect(page.getByRole('group', { name: 'Status' }).getByRole('button', { name: /^All( \d+)?$/ })).toBeVisible()
+        await expect(page.getByRole('heading', { level: 1, name: 'Invoices' })).toBeVisible()
+        // The list's presets: "All", then "All 2" once the totals load (the count is part of the chip's name).
+        await expect(page.getByRole('group', { name: 'Show' }).getByRole('button', { name: /^All( \d+)?$/ })).toBeVisible()
         await expect(denied).toHaveCount(0)
       } else {
         await expect(denied).toBeVisible()

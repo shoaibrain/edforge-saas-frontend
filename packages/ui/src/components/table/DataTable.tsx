@@ -74,8 +74,8 @@ export interface DataTableProps<Row> {
   counts?: Readonly<Record<string, number>>;
   /** Rows in the whole list, for the count line ("12 of 438 students"). */
   total?: number;
-  /** The page's own count sentence under the toolbar ("14 payments, NPR 128,400, all taken by you"), in place of the kit's. */
-  countLine?: ReactNode;
+  /** `false` draws no count line; a node replaces the kit's sentence ("14 payments, NPR 128,400, all taken by you"). Left out, the kit's "N of M · Show all" shows while the list is narrowed. */
+  countLine?: ReactNode | false;
   /** Rows matching the search and filters, when the server pages them. @default rows.length */
   matching?: number;
   /** From `useListSelection` over the same row ids; leave out for no checkbox column. */
@@ -436,13 +436,14 @@ export function DataTable<Row>({
 
   // The count line: only while a preset, a filter or a search narrows the list (DT-3).
   const shown = matching ?? rows.length;
-  const countLine = ownCountLine !== undefined ? (
-    !state && ownCountLine ? (
-      <p className="mx-1 -mt-1 mb-2 text-phone-footnote leading-4.5 text-text-secondary" data-table-count="">
-        {ownCountLine}
-      </p>
-    ) : null
-  ) : url.narrowed && total !== undefined && !state ? (
+  const countLine =
+    ownCountLine !== undefined ? (
+      !state && ownCountLine ? (
+        <p className="mx-1 -mt-1 mb-2 text-phone-footnote leading-4.5 text-text-secondary" data-table-count="">
+          {ownCountLine}
+        </p>
+      ) : null
+    ) : url.narrowed && total !== undefined && !state ? (
       <p
         className="mx-1 -mt-1 mb-2 text-phone-footnote leading-4.5 text-text-secondary"
         data-table-count=""

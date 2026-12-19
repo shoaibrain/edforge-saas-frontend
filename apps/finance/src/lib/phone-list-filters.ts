@@ -4,8 +4,7 @@
  * count, so "Show N results" is what the list then shows. OR within a group,
  * AND across groups (`applyFilters`).
  *
- * Links written before the data view (`method`, `late`, `flag=drafts`,
- * `chip`, `status`, `month`) open on the same rows: each maps to a chip, so
+ * Links written before the data view (`method`, `flag`, `month`) open on the same rows: each maps to a chip, so
  * nothing narrows the list without one.
  *
  * What the API cannot answer yet is left out rather than faked: Accounts ›
@@ -13,23 +12,14 @@
  * account, which the account list does not send.
  */
 import type { FilterGroup, FilterValue } from '@edforge/ui'
-import type { Invoice, Payment, StudentAccount } from '@edforge/types'
+import type { Payment } from '@edforge/types'
 import { isPartRefunded } from '../components/billing/payments-month/payment-view'
 import { compareGrades } from '../components/billing/generate-invoice/selection'
 import {
-  daysPastDue,
-  invoiceMonthKey,
-  isLate,
   isVoided,
   isWalletMethod,
-  monthKey,
   paymentDay,
   paymentMethod,
-  statusChip,
-  type AccountsSearch,
-  type CalendarKind,
-  type CalendarMonth,
-  type InvoicesSearch,
   type PaymentMethod,
   type PaymentsSearch,
   PAYMENT_FLAGS,
@@ -144,130 +134,8 @@ export function paymentFilters(search: PaymentsSearch, decoded: FilterValue): Fi
 }
 
 // ---------------------------------------------------------------------------
-// Invoices
-// ---------------------------------------------------------------------------
-
-type InvoiceStatusOption = 'issued' | 'draft' | 'overdue' | 'over30' | 'paid' | 'written_off'
-
-/** Days past due after which an invoice counts as "more than 30 days" late, as the server's aging buckets do (31 and up). */
-const OVER_DAYS = 30
-
-/**
- * Status (Issued, Draft, Overdue, Paid; Late more than 30 days and Written
- * off when some invoice is, or the link asks for it) · Month (the months with
- * invoices due, one at a time). "More than 30 days" is the overview's Needs
- * you row: an open invoice still owing, due more than 30 days before the
- * school's today. Cancelled invoices are on no list (`isListed`), so they have
- * no option.
- */
-export function invoiceGroups(
-  t: T,
-  args: { invoices: readonly Invoice[]; months: readonly CalendarMonth[]; calendar: CalendarKind; today: string; monthLabel: (m: CalendarMonth) => string; value?: FilterValue },
-): FilterGroup<Invoice>[] {
-  const due = new Set(args.invoices.map((i) => invoiceMonthKey(i, 'due', args.calendar)))
-  const statusMatch: Record<InvoiceStatusOption, (i: Invoice) => boolean> = {
-    issued: (i) => statusChip(i.status) === 'open' && !isLate(i, args.today),
-    draft: (i) => i.status === 'draft',
-    overdue: (i) => isLate(i, args.today),
-    over30: (i) => isLate(i, args.today) && daysPastDue(i.dueDate, args.today) > OVER_DAYS,
-    paid: (i) => i.status === 'paid',
-    written_off: (i) => i.status === 'written_off',
-  }
-  const asked = picked(args.value ?? {}, 'status')
-  // The rarer statuses are offered when an invoice has them, or the link asks, so a link always shows its chip.
-  const offered = (s: InvoiceStatusOption) => asked.includes(s) || args.invoices.some(statusMatch[s])
-  const statuses: InvoiceStatusOption[] = ['issued', 'draft', 'overdue', ...(offered('over30') ? (['over30'] as const) : []), 'paid', ...(offered('written_off') ? (['written_off'] as const) : [])]
-  return [
-    {
-      id: 'status',
-      label: t('phoneLists.invoices.status'),
-      options: statuses.map((s) => ({ value: s, label: t(`phoneLists.invoices.${s}`) })),
-      match: (i, s) => statusMatch[s as InvoiceStatusOption]?.(i) ?? false,
-    },
-    {
-      id: 'month',
-      label: t('phoneLists.invoices.month'),
-      type: 'single',
-      options: args.months.filter((m) => due.has(monthKey(m))).map((m) => ({ value: monthKey(m), label: args.monthLabel(m) })),
-      match: (i, key) => invoiceMonthKey(i, 'due', args.calendar) === key,
-    },
-  ]
-}
-
-/**
- * The legacy parameters an invoice link may carry, read as statuses. A
- * cancelled invoice is on no list, so `status=cancelled` has nothing to show
- * and opens the year as it is, with no chip.
- */
-const LEGACY_STATUS: Record<string, InvoiceStatusOption[]> = {
-  draft: ['draft'],
-  issued: ['issued'],
-  partially_paid: ['issued'],
-  overdue: ['overdue'],
-  open: ['issued', 'overdue'],
-  paid: ['paid'],
-  written_off: ['written_off'],
-}
-
-/** The phone's filters, or what an older link asks for (Late, Drafts, a status such as Paid, a month). */
-export function invoiceFilters(search: InvoicesSearch, decoded: FilterValue): FilterValue {
-  if (search.filters) return decoded
-  const status = new Set<string>([
-    ...(search.late ? ['overdue'] : []),
-    ...(search.flag === 'drafts' ? ['draft'] : []),
-    ...(search.chip ? (LEGACY_STATUS[search.chip] ?? []) : []),
-    ...(search.status ? (LEGACY_STATUS[search.status] ?? []) : []),
-  ])
-  return {
-    ...(status.size > 0 ? { status: [...status] } : {}),
-    ...(search.month && search.month !== 'all' ? { month: search.month } : {}),
-  }
-}
-
-/** Writing the phone's filters clears the older parameters they replace. */
-export const INVOICE_LEGACY_CLEARED = { late: undefined, flag: undefined, chip: undefined, status: undefined, month: undefined } as const
-
-// ---------------------------------------------------------------------------
 // Accounts
 // ---------------------------------------------------------------------------
 
 /** The finance grade order (S3-13), so the phone lists match the desktop ones. */
 export const byGrade = compareGrades
-
-/**
- * Grade, from the accounts loaded (offered when there are two or more), and
- * any grade a link or an applied chip names, so its chip always shows even
- * before an account of that grade has loaded (#777 A-9). The school's grade
- * list is not loaded on this page and the server cannot filter by grade yet
- * (backend #1611), so the list says it filters the pages loaded so far.
- */
-export function accountGroups(t: T, accounts: readonly StudentAccount[], gradeLabel: (code: string) => string, value: FilterValue = {}): FilterGroup<StudentAccount>[] {
-  const loaded = new Set(accounts.map((a) => a.gradeLevel).filter((g): g is string => !!g))
-  const asked = picked(value, 'grade')
-  const grades = [...new Set([...loaded, ...asked])].sort(byGrade)
-  return [
-    // Status is the server's (`enrollment=active` unless Any status): a single choice, never a narrowing of the rows.
-    {
-      id: 'status',
-      label: t('accountsList.toolbar.status'),
-      type: 'single',
-      options: [{ value: 'all', label: t('accountsList.toolbar.anyStatus') }],
-      match: () => true,
-    },
-    {
-      id: 'grade',
-      label: t('phoneLists.accounts.grade'),
-      options: loaded.size > 1 || asked.length > 0 ? grades.map((g) => ({ value: g, label: gradeLabel(g) })) : [],
-      match: (a, g) => a.gradeLevel === g,
-    },
-  ]
-}
-
-/** The phone's filters, or the desktop's grade and status. */
-export function accountFilters(search: AccountsSearch, decoded: FilterValue): FilterValue {
-  if (search.filters) return decoded
-  return { ...(search.grade ? { grade: [search.grade] } : {}), ...(search.status === 'all' ? { status: 'all' } : {}) }
-}
-
-/** Every status asked for (the sheet's Any status, or the desktop's link); else enrolled students only. */
-export const accountsAnyStatus = (value: FilterValue): boolean => picked(value, 'status').includes('all')

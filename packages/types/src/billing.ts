@@ -14,6 +14,7 @@
 import type {
   AgreementAuditAction,
   BillingAgreement,
+  BillingAccount as SharedBillingAccount,
   BillingAgreementListCounts,
   FeeAssignmentMode,
   Invoice as SharedInvoice,
@@ -197,6 +198,8 @@ export interface StudentAccount {
   followUp?: FollowUp
   lastNotice?: { sentAt: string; channel: CollectionChannel }
   promise?: CollectionPromise
+  /** The account's instalment plan, when it has one (list only). */
+  instalmentPlan?: SharedBillingAccount['instalmentPlan']
 }
 
 export type FollowUpPriority = 'high' | 'medium' | 'low' | 'none'

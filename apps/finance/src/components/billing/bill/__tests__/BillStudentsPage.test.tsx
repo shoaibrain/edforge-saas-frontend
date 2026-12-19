@@ -229,7 +229,7 @@ describe('Bill students: one child', () => {
   it("opens the year's drafts, not one month's draft list", () => {
     h.draftTotals = { count: 7, amount: 9000 }
     render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
-    expect(screen.getByText('7 drafts').closest('a')?.getAttribute('href')).toBe('/invoices?flag=drafts')
+    expect(screen.getByText('7 drafts').closest('a')?.getAttribute('href')).toBe('/invoices?status=draft')
   })
 
   it('shows no drafts link when the server counts none', () => {

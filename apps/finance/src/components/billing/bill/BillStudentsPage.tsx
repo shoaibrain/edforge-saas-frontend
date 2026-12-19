@@ -128,7 +128,7 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
   const draftsLink = draftCount > 0 && (
     <Link
       to="/invoices"
-      search={{ flag: 'drafts' }}
+      search={{ status: 'draft' }}
       className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full bg-[rgb(var(--background-tertiary))] px-3 text-sm font-medium text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-secondary))]"
       title={k('draftsSub')}
     >

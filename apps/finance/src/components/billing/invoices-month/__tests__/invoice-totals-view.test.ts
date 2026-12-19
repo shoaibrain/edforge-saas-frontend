@@ -5,8 +5,7 @@
 import { describe, it, expect } from 'vitest'
 import { bsRange } from '@edforge/date-utils'
 import type { InvoiceTotals } from '@edforge/finance-services'
-import { yearMonths } from '../../../../lib/finance'
-import { allYearFigures, bandMonths, monthRange, wholeTotals } from '../invoice-view'
+import { monthRange, wholeTotals } from '../invoice-view'
 
 const fig = (count: number, billed: number, collected: number, owed: number) => ({ count, billed, collected, owed })
 const totals = (o: Partial<InvoiceTotals> = {}): InvoiceTotals => ({
@@ -33,22 +32,6 @@ describe('wholeTotals', () => {
   })
 })
 
-describe('bandMonths', () => {
-  it("gives the year's twelve months, each with its byMonth row or none", () => {
-    const m = bandMonths(totals(), (kind) => yearMonths('2026-04-14', kind))!
-    expect(m.calendar).toBe('ad')
-    expect(m.months).toHaveLength(12)
-    expect(m.months.find((x) => x.key === '2026-11')?.figures).toEqual(fig(3, 3000, 1000, 2000))
-    expect(m.months.find((x) => x.key === '2026-10')?.figures).toEqual(fig(0, 0, 0, 0))
-    expect(m.year).toEqual(fig(3, 3000, 1000, 2000))
-  })
-
-  it('reads the months in the BS calendar when the school is on it, and gives none for partial totals', () => {
-    expect(bandMonths(totals({ calendarSystem: 'bikram_sambat' }), (kind) => yearMonths('2026-04-14', kind))?.calendar).toBe('bs')
-    expect(bandMonths(totals({ truncated: true }), (kind) => yearMonths('2026-04-14', kind))).toBeNull()
-  })
-})
-
 describe('monthRange', () => {
   it("takes the totals' own days for a month they list", () => {
     expect(monthRange('2026-11', 'ad', totals().byMonth)).toEqual({ from: '2026-11-01', to: '2026-11-30' })
@@ -67,19 +50,3 @@ describe('monthRange', () => {
   })
 })
 
-describe('allYearFigures', () => {
-  const year = fig(10, 3120000, 500000, 2000000)
-
-  it("takes the owed model's billed and collected share when it is there, so Invoices agrees with the Finance overview", () => {
-    const owed = { ok: true as const, paidSoFar: { billed: 2660000, collected: 290000, rate: (290000 / 2660000) * 100 } }
-    expect(allYearFigures(year, owed)).toEqual({ billed: 2660000, percent: 11 })
-  })
-
-  it('has no share when nothing is billed in the owed model', () => {
-    expect(allYearFigures(year, { ok: true, paidSoFar: { billed: 0, collected: 0, rate: null } })).toEqual({ billed: 0, percent: 0 })
-  })
-
-  it("falls back to the totals' own year figures while the owed model is not in", () => {
-    expect(allYearFigures(year, null)).toEqual({ billed: 3120000, percent: 16 })
-  })
-})
