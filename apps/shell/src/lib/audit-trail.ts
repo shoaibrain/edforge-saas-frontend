@@ -3,14 +3,24 @@
  * school-day range sent as ISO instants, and entries grouped by school day.
  */
 
-import { addIsoDays, formatSchoolDate, isIsoDay, isoDateInTimeZone } from '@edforge/date-utils'
+import { addIsoDays, formatSchoolDate, isoDateInTimeZone } from '@edforge/date-utils'
 import type { PeopleAuditFilters } from '@/hooks/useAudit'
 import type { Translate } from '@/lib/users-access'
 
 export type AuditTab = 'people' | 'academics'
-export type AuditArea = 'all' | 'people' | 'academics' | 'finance' | 'signins'
+export type AuditArea = 'all' | 'people' | 'academics' | 'finance' | 'signins' | 'classes'
 
-const VALID_AREAS = new Set<AuditArea>(['all', 'people', 'academics', 'finance', 'signins'])
+const VALID_AREAS = new Set<AuditArea>(['all', 'people', 'academics', 'finance', 'signins', 'classes'])
+
+/** How far back the list reads, in school days counted back from today. */
+export const AUDIT_WHEN = ['today', 'week', 'month'] as const
+export type AuditWhen = (typeof AUDIT_WHEN)[number]
+const WHEN_DAYS: Record<AuditWhen, number> = { today: 0, week: 6, month: 29 }
+
+/** The first school day `when` reads from. */
+export function auditSince(when: AuditWhen | undefined, today: string): string | undefined {
+  return when ? addIsoDays(today, -WHEN_DAYS[when]) : undefined
+}
 
 export interface AuditSearch {
   tab?: AuditTab
@@ -18,10 +28,7 @@ export interface AuditSearch {
   school?: string
   /** `user:<id>`, `staff:<id>` or `student:<id>`: the person the people audit is about. */
   person?: string
-  /** School days (YYYY-MM-DD), both ends included. */
-  from?: string
-  to?: string
-  myClasses?: boolean
+  when?: AuditWhen
 }
 
 const PERSON = /^(user|staff|student):(.+)$/
@@ -39,9 +46,7 @@ export function validateAuditSearch(raw: Record<string, unknown>): AuditSearch {
     area: area && area !== 'all' ? area : undefined,
     school: typeof raw.school === 'string' && raw.school !== '' ? raw.school : undefined,
     person: typeof raw.person === 'string' && PERSON.test(raw.person) ? raw.person : undefined,
-    from: isIsoDay(raw.from) ? raw.from : undefined,
-    to: isIsoDay(raw.to) ? raw.to : undefined,
-    myClasses: raw.myClasses === true || raw.myClasses === 'true' ? true : undefined,
+    when: AUDIT_WHEN.find((w) => w === raw.when),
   }
 }
 
