@@ -5589,7 +5589,7 @@
           "state": "default",
           "built": false,
           "expectedScenario": "finance-accounts-accounts:default",
-          "scenario": null,
+          "scenario": "finance-accounts-accounts:default",
           "expectedCapture": "finance-accounts-accounts--default",
           "capture": null
         },
@@ -5597,7 +5597,7 @@
           "state": "selected",
           "built": false,
           "expectedScenario": "finance-accounts-accounts:selected",
-          "scenario": null,
+          "scenario": "finance-accounts-accounts:selected",
           "expectedCapture": "finance-accounts-accounts--selected",
           "capture": "finance-accounts-accounts--selected"
         },
@@ -5605,7 +5605,7 @@
           "state": "bulk",
           "built": false,
           "expectedScenario": "finance-accounts-accounts:bulk",
-          "scenario": null,
+          "scenario": "finance-accounts-accounts:bulk",
           "expectedCapture": "finance-accounts-accounts--bulk",
           "capture": "finance-accounts-accounts--bulk"
         },
@@ -5613,7 +5613,7 @@
           "state": "empty",
           "built": false,
           "expectedScenario": "finance-accounts-accounts:empty",
-          "scenario": null,
+          "scenario": "finance-accounts-accounts:empty",
           "expectedCapture": "finance-accounts-accounts--empty",
           "capture": "finance-accounts-accounts--empty"
         },
@@ -5621,7 +5621,7 @@
           "state": "loading",
           "built": false,
           "expectedScenario": "finance-accounts-accounts:loading",
-          "scenario": null,
+          "scenario": "finance-accounts-accounts:loading",
           "expectedCapture": "finance-accounts-accounts--loading",
           "capture": "finance-accounts-accounts--loading"
         },
@@ -5629,7 +5629,7 @@
           "state": "error",
           "built": false,
           "expectedScenario": "finance-accounts-accounts:error",
-          "scenario": null,
+          "scenario": "finance-accounts-accounts:error",
           "expectedCapture": "finance-accounts-accounts--error",
           "capture": "finance-accounts-accounts--error"
         },
@@ -5637,7 +5637,7 @@
           "state": "offline",
           "built": false,
           "expectedScenario": "finance-accounts-accounts:offline",
-          "scenario": null,
+          "scenario": "finance-accounts-accounts:offline",
           "expectedCapture": "finance-accounts-accounts--offline",
           "capture": "finance-accounts-accounts--offline"
         },
@@ -5645,7 +5645,7 @@
           "state": "big",
           "built": false,
           "expectedScenario": "finance-accounts-accounts:big",
-          "scenario": null,
+          "scenario": "finance-accounts-accounts:big",
           "expectedCapture": "finance-accounts-accounts--big",
           "capture": "finance-accounts-accounts--big"
         }
