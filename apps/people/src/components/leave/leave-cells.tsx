@@ -28,6 +28,21 @@ export function LeaveDates({ row, withDays = false }: { row: LeaveRow; withDays?
   )
 }
 
+export function PhoneLeaveSub({ row, today }: { row: LeaveRow; today: string }) {
+  const { t, i18n } = useTranslation('people')
+  const range = useLeaveRange()
+  const word = useLeaveTypeWord()(row)
+  const l = row.leave
+  const days = t('leaveBoard.table.days', { count: row.days, n: localDigits(row.days, i18n.language) })
+  const asked = row.state === 'wait' ? daysAgo(t, l.createdAt, today, i18n.language) : undefined
+  return (
+    <>
+      <span className="block">{[word, range(l.startDate, l.endDate), days].join(' · ')}</span>
+      {asked && <span className="block text-sm text-[rgb(var(--text-secondary))]">{t('leaveBoard.board.asked', { when: asked })}</span>}
+    </>
+  )
+}
+
 export function LeaveTypeWord({ row }: { row: LeaveRow }) {
   return <>{useLeaveTypeWord()(row)}</>
 }

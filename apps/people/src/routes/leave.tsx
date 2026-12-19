@@ -146,6 +146,7 @@ function LeaveBoard() {
       leaveSheet({
         t,
         decides,
+        phone,
         today,
         personOf,
         jobOf,
@@ -157,7 +158,7 @@ function LeaveBoard() {
       }),
     // bulk is read when the action runs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, decides, today, personOf, jobOf, types, departments, months, current, lang],
+    [t, decides, phone, today, personOf, jobOf, types, departments, months, current, lang],
   )
   const go = useCallback(
     (next: ListSearch | Partial<LeaveSearch>) => void navigate({ to: '/leave', search: ((prev: Record<string, unknown>) => ({ ...prev, ...next })) as never, replace: true }),

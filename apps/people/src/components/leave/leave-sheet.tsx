@@ -12,7 +12,7 @@ import { Check } from 'lucide-react'
 import { Who, type SheetChoice, type SheetColumn, type SheetColumns, type TableSheet } from '@edforge/ui'
 import { bulkApproveBlock, type LeaveRow, type PersonRow } from '../../lib/people'
 import { StaffAvatar } from '../people-ui/StaffAvatar'
-import { AlsoAway, Asked, LeaveDates, LeaveStatus, LeaveTypeWord } from './leave-cells'
+import { AlsoAway, Asked, LeaveDates, LeaveStatus, LeaveTypeWord, PhoneLeaveSub } from './leave-cells'
 
 type T = (key: string, options?: Record<string, unknown>) => string
 
@@ -29,6 +29,8 @@ export interface LeaveSheetOptions {
   months: readonly SheetChoice[]
   monthAll: string
   onApprove: (rows: readonly LeaveRow[]) => void
+  /** The phone's list is the frame's: no search, chips or filters. */
+  phone?: boolean
 }
 
 export function leaveSheet(o: LeaveSheetOptions): TableSheet<LeaveRow> {
@@ -78,8 +80,8 @@ export function leaveSheet(o: LeaveSheetOptions): TableSheet<LeaveRow> {
     phone: {
       face,
       title: (r) => r.leave.staffName,
-      sub: (r) => <LeaveDates row={r} />,
-      value: decides ? (r) => <LeaveTypeWord row={r} /> : (r) => <LeaveStatus row={r} />,
+      sub: (r) => <PhoneLeaveSub row={r} today={o.today} />,
+      value: (r) => (r.state === 'wait' ? <LeaveStatus row={r} /> : null),
     },
     card: {
       who: (r) => <Who face={face(r)} name={r.leave.staffName} sub={o.jobOf(r.leave.staffId)} />,
@@ -90,14 +92,14 @@ export function leaveSheet(o: LeaveSheetOptions): TableSheet<LeaveRow> {
         </span>
       ),
     },
-    search: { placeholder: t('leaveBoard.sheet.search') },
-    presets: {
+    search: o.phone ? false : { placeholder: t('leaveBoard.sheet.search') },
+    presets: o.phone ? undefined : {
       key: 'show',
       all: t('leaveBoard.sheet.all'),
       allAt: 'last',
       choices: [...(decides ? [{ value: 'wait', label: t('leaveBoard.sheet.preset.wait') }] : []), { value: 'soon', label: t('leaveBoard.sheet.preset.soon') }, { value: 'past', label: t('leaveBoard.sheet.preset.past') }],
     },
-    filters: [
+    filters: o.phone ? undefined : [
       { key: 'type', label: t('leaveBoard.sheet.type'), all: t('leaveBoard.sheet.anyType'), choices: o.types },
       ...(decides && o.departments.length ? [{ key: 'dept', label: t('leaveBoard.sheet.department'), all: t('leaveBoard.sheet.everyone'), choices: o.departments }] : []),
       { key: 'month', label: t('leaveBoard.sheet.month'), all: o.monthAll, choices: o.months },
