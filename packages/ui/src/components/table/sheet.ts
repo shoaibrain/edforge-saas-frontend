@@ -26,6 +26,8 @@ export interface SheetColumn<Row> {
   quiet?: boolean
   /** Dropped on iPad and while a quick look or record pane sits beside the grid (the reference's Guardian). */
   besideHidden?: boolean
+  /** Shown only from 1440px with nothing beside the grid: DT-6's fifth column after the lead. */
+  wideOnly?: boolean
 }
 
 /** The lead column people scan: a face and name, a period, an amount. */
@@ -34,13 +36,14 @@ export interface SheetLead<Row> extends SheetColumn<Row> {
   name: (row: Row) => string
 }
 
-/** At most four columns after the lead (five at 1440px, DT-6). */
+/** At most four columns after the lead; a fifth only when it is `wideOnly` (DT-6). */
 export type SheetColumns<Row> =
   | readonly []
   | readonly [SheetColumn<Row>]
   | readonly [SheetColumn<Row>, SheetColumn<Row>]
   | readonly [SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>]
   | readonly [SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>]
+  | readonly [SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row> & { wideOnly: true }]
 
 /** A phone row: a face, then three fields at most. Phones never get the grid (DT-5). */
 export interface SheetPhone<Row> {
