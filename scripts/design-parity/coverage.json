@@ -2441,7 +2441,7 @@
           "expectedScenario": "academics-exams-list:offline",
           "scenario": null,
           "expectedCapture": "academics-exams-list--offline",
-          "capture": null
+          "capture": "academics-exams-list--offline"
         },
         {
           "state": "big",

@@ -2860,6 +2860,26 @@
       "note": "Release slice: the error state on the review school (scenario academics-exams-list:error).",
       "school": "review"
     },
+    "academics-exams-list--offline": {
+      "status": "mapped",
+      "design": "screens/academics/exams/list.html",
+      "route": "/academics/exams",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "offline",
+      "size": "few",
+      "note": "Release slice: offline on the review school (scenario academics-exams-list:offline, every request fails). With no saved copy the page shows the error card; the frame draws the saved list under the offline banner, which needs the offline cache (after release).",
+      "school": "review"
+    },
     "academics-exams-list--big": {
       "status": "mapped",
       "design": "screens/academics/exams/list.html",

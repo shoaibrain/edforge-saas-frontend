@@ -15,9 +15,10 @@ export function NextExam({ exam, today, onOpen }: { exam: ExamResponseDto; today
   const days = daysUntil(exam.startDate, today)
   const head = days === 0 ? t('examModule.list.next.today', { name: exam.examName }) : t('examModule.list.next.in', { name: exam.examName, count: days, value: formatNumber(days) })
   return (
-    <section aria-labelledby="next-exam" className="flex flex-col gap-2 rounded-2xl border-[0.5px] border-separator bg-background-secondary p-5">
+    // The frame's line under the strip ("27 of 31 papers have a setter…") waits for setter counts on the exam list read (PR #1340).
+    <section aria-labelledby="next-exam" className="flex flex-col gap-2 rounded-2xl bg-background-secondary p-5 shadow-raised dark:shadow-none dark:ring-[0.5px] dark:ring-separator">
       <p className="m-0 text-phone-footnote font-semibold leading-4.5 text-text-secondary">{t('examModule.list.next.label')}</p>
-      <h2 id="next-exam" className={cn('m-0 mt-1 font-semibold text-text-primary', phone ? 'text-phone-body' : 'text-phone-title3 leading-7')}>
+      <h2 id="next-exam" className="ef-display m-0 mb-0.5 mt-1 text-phone-title3 leading-7 text-text-primary">
         <button type="button" onClick={onOpen} className={cn('rounded-md text-start', focusRingInset)}>
           {head}
         </button>

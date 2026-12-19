@@ -7,7 +7,9 @@
  * whose rows lead with the start date in the school's calendar and carry the
  * five-step lifecycle, presets by stage, the next exam above it for leads, and
  * the earlier years below it, each opening that year's exams. A row opens its
- * quick look beside the table; on a phone it opens the exam.
+ * quick look beside the table; on a phone it opens the exam. A year with no
+ * exams, and a list that didn't load, are drawn whole as the frame draws them
+ * (no toolbar): the empty list in its columns, the error card.
  *
  * Reads: the academic years, and the year's exams (`GET /academics/exams`),
  * with marking progress where the school reads it. Earlier years are counted
@@ -16,7 +18,7 @@
 import { useCallback, useMemo, type ReactNode } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQueries } from '@tanstack/react-query'
-import { Award, Plus } from 'lucide-react'
+import { Award, Download, Plus } from 'lucide-react'
 import type { ExamResponseDto } from '@aibrains/shared-types'
 import { readApiError } from '@edforge/api-client/errors'
 import { navigateApp } from '@edforge/config/school-context-channel'
@@ -24,6 +26,7 @@ import {
   Button,
   DataTable,
   EmptyState,
+  ErrorState,
   MobilePageFrame,
   NoAccess,
   OfflineBanner,
@@ -32,7 +35,6 @@ import {
   TableBeside,
   listStateOf,
   useIsPhone,
-  useListSelection,
   usePageActions,
   useTableUrlState,
   type ListSearch,
@@ -42,6 +44,7 @@ import { formatSchoolDate } from '@edforge/date-utils'
 import { NoCurrentAcademicYearEmptyState } from '../../components/common'
 import { examsSheet, examGrades, type ExamsPersona } from '../../components/exams/list/examsSheet'
 import { ExamQuickLook } from '../../components/exams/list/ExamQuickLook'
+import { ExamsEmpty } from '../../components/exams/list/ExamsEmpty'
 import { EarlierYears, NextExam, type EarlierYear } from '../../components/exams/list/YearParts'
 import { useExamsContext } from '../../hooks/useExamsContext'
 import { useYearExams, yearExamsQuery } from '../../hooks/useExams'
@@ -96,14 +99,13 @@ export function ExamsPage() {
         gradeLabel: ctx.gradeLabel,
         years: earlier.map((y) => ({ value: y.yearId, label: yearLabel(y) })),
         currentYear: yearLabel(current),
-        onExport: exportRows,
         enterMarks: (e) => (
           <Button size="sm" variant="secondary" onClick={() => openExam(e, 'marks')}>
             {k('enterMarks')}
           </Button>
         ),
       }),
-    [t, formatNumber, persona, ctx.calendar, ctx.lang, ctx.gradeOrder, ctx.gradeLabel, earlier, yearLabel, current, exportRows, openExam, k],
+    [t, formatNumber, persona, ctx.calendar, ctx.lang, ctx.gradeOrder, ctx.gradeLabel, earlier, yearLabel, current, openExam, k],
   )
   const url = useTableUrlState(raw, go, sheet)
 
@@ -125,7 +127,6 @@ export function ExamsPage() {
     return { id: y.yearId, label: yearLabel(y), count: items?.length, allPublished: items?.every((e) => e.status === 'published') }
   })
 
-  const selection = useListSelection({ pageIds: rows.map((e) => e.examId), enabled: persona === 'lead', resetKey: `${yearId}:${preset ?? ''}` })
   const openId = url.query.sel
   const open = openId ? exams.find((e) => e.examId === openId) : undefined
   const next = persona === 'lead' && !viewingEarlier ? nextExam(exams, ctx.today) : undefined
@@ -143,22 +144,40 @@ export function ExamsPage() {
       </ExamsFrame>
     )
 
-  const state = listStateOf({ loading: year.isLoading || ctx.yearLoading, error: year.isError ? (year.error ?? true) : undefined, count: rows.length, filtered: exams.length > 0 && !!preset })
+  const loading = year.isLoading || ctx.yearLoading
+  const failed = !loading && year.isError && exams.length === 0
+  const none = !loading && !year.isError && exams.length === 0 && !viewingEarlier
+  if (failed || none)
+    return (
+      <ExamsFrame title={k('title')} sub={sub}>
+        {failed ? (
+          <ErrorState title={k('error')} onRetry={() => void year.refetch()} />
+        ) : (
+          <ExamsEmpty
+            phone={phone}
+            columns={[k('columns.exam'), k('columns.dates'), k('columns.classes'), k('columns.stage')]}
+            title={k('empty.title')}
+            body={k('empty.body')}
+            action={
+              plan ? (
+                <Button onClick={plan}>
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  {k('plan')}
+                </Button>
+              ) : undefined
+            }
+          />
+        )}
+      </ExamsFrame>
+    )
+
+  const state = listStateOf({ loading, error: year.isError ? (year.error ?? true) : undefined, count: rows.length, filtered: exams.length > 0 && !!preset })
   const empty =
     state === 'empty' ? (
       <div className="rounded-2xl bg-background-secondary">
         <EmptyState
           icon={<Award className="h-6 w-6" aria-hidden="true" />}
-          title={viewingEarlier ? k('empty.year') : k('empty.title')}
-          description={viewingEarlier ? undefined : k('empty.body')}
-          action={
-            plan ? (
-              <Button onClick={plan}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                {k('plan')}
-              </Button>
-            ) : undefined
-          }
+          title={k('empty.year')}
         />
       </div>
     ) : undefined
@@ -199,7 +218,7 @@ export function ExamsPage() {
           url={url}
           counts={year.data ? counts : undefined}
           total={exams.length}
-          selection={persona === 'lead' ? selection : undefined}
+          more={persona === 'lead' ? [{ label: k('export.label'), icon: <Download className="h-4 w-4" aria-hidden="true" />, onSelect: () => exportRows(rows), disabled: rows.length === 0 }] : undefined}
           openId={openId}
           onOpen={(row) => (!row ? url.select(undefined) : phone ? openExam(row) : url.select(row.examId === openId ? undefined : row.examId))}
           view={raw.view === 'cards' ? 'cards' : 'list'}
@@ -222,7 +241,7 @@ export function ExamsPage() {
  */
 function ExamsFrame({ title, sub, action, children }: { title: string; sub: string; action?: { label: string; short: string; onPress: () => void }; children: ReactNode }) {
   const phone = useIsPhone()
-  const inBar = usePageActions(action ? [{ label: action.label, short: action.short, kind: 'filled', icon: Plus, onPress: action.onPress }] : null)
+  const inBar = usePageActions(action ? [{ label: action.label, short: action.short, kind: 'filled', icon: Plus, onPress: action.onPress }] : null, { ipadAtRest: true })
   const button =
     action && !inBar ? (
       <Button onClick={action.onPress} size={phone ? 'sm' : undefined} className="flex-none whitespace-nowrap">

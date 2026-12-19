@@ -1670,7 +1670,9 @@
         "stage": "Stage",
         "papers": "Papers",
         "results": "Results",
-        "marks": "Marks I owe"
+        "marks": "Marks I owe",
+        "dates": "Dates",
+        "classes": "Classes"
       },
       "all": "All",
       "owed": "Needs my marks",

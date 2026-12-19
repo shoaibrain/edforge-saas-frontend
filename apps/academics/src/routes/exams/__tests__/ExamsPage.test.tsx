@@ -113,7 +113,7 @@ describe('Exams list (AC-11)', () => {
     const first = examRows()[0]
     expect(within(first).getByText('5')).toBeInTheDocument()
     expect(within(first).getByText('Poush')).toBeInTheDocument()
-    expect(within(first).getByText('Grades 1 to 9')).toBeInTheDocument()
+    expect(within(first).getByText(/^Grades 1 to 9 · \d+ papers?$/)).toBeInTheDocument()
     expect(within(examRows()[2]).getByText('19 of 22 marked')).toBeInTheDocument()
     expect(within(examRows()[1]).getByText('Ready to publish')).toBeInTheDocument()
   })
@@ -162,8 +162,8 @@ describe('Exams list (AC-11)', () => {
     const next = await screen.findByRole('region', { name: /Second terminal exam starts in 4 days/ })
     expect(within(next).getByText('Next exam')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Plan an exam' })).toBeInTheDocument()
-    expect(screen.getByRole('columnheader', { name: 'Papers' })).toBeInTheDocument()
-    expect(screen.getByRole('columnheader', { name: 'Results' })).toBeInTheDocument()
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Date', 'Exam', 'Stage'])
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
 
   it('on a phone, hands Plan an exam to the top bar as its one filled button (FS-7)', async () => {
@@ -183,7 +183,6 @@ describe('Exams list (AC-11)', () => {
     renderAs('teacher')
     await screen.findByText('Academic year 2083 · 6 exams')
     expect(await screen.findByRole('button', { name: /Needs my marks/ })).toBeInTheDocument()
-    expect(screen.getByRole('columnheader', { name: 'Marks I owe' })).toBeInTheDocument()
     const marking = examRows()[2]
     expect(within(marking).getByText('3 marks left')).toBeInTheDocument()
     fireEvent.click(within(marking).getByRole('button', { name: 'Enter marks' }))
@@ -198,7 +197,7 @@ describe('Exams list (AC-11)', () => {
     renderAs('reader')
     await screen.findByText('Academic year 2083 · 6 exams')
     await screen.findAllByRole('row')
-    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Date', 'Exam', 'Stage', 'Results'])
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Date', 'Exam', 'Stage'])
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Plan an exam' })).not.toBeInTheDocument()
   })
@@ -224,6 +223,8 @@ describe('Exams list (AC-11)', () => {
     expect(await screen.findByText('No exams this year yet')).toBeInTheDocument()
     expect(screen.getByText('Academic year 2083')).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Plan an exam' })).toHaveLength(1)
+    expect(screen.getByText('Dates')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^All/ })).not.toBeInTheDocument()
   })
 
   it('shows skeletons while the year loads, with no counts', async () => {

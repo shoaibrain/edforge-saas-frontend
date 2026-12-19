@@ -1,15 +1,19 @@
 /**
  * Table sheet S-3 (AC-11): the Exams list for leads, teachers and readers
- * (the counsellor). Rows lead with the start date in the school's calendar;
- * presets are the five stages; an earlier year is a filter. Leads export
- * ticked rows; a teacher gets "Needs my marks" and Enter marks on rows where
- * marks are owed. Phones get the date, the exam and the stage.
+ * (the counsellor), drawn as the approved exam rows (academics-exams-list):
+ * the start date in the school's calendar leads, the exam with its grades and
+ * papers under it and, on a second line, where it stands (papers marked, ready
+ * to publish, or the marks a teacher still owes), then the five-step stage
+ * bar. No checkbox column: the frame has none; leads export from ⋯.
+ *
+ * Not drawn until the backend sends them (listed on PR #1340): "4 papers need
+ * a setter" and "closes today 4:00 PM" need per-exam setter counts and the
+ * marking deadline on the exam list read.
  */
 import type { ReactNode } from 'react'
-import { Download } from 'lucide-react'
 import type { ExamResponseDto } from '@aibrains/shared-types'
 import { formatSchoolDate } from '@edforge/date-utils'
-import { Who, type SheetChoice, type SheetColumn, type SheetFilter, type TableSheet } from '@edforge/ui'
+import { Who, cn, type SheetChoice, type SheetColumn, type SheetFilter, type TableSheet } from '@edforge/ui'
 import { STAGES, dayParts, gradeSpan, owesMarks, resultsState } from '../../../lib/exams/exam-list'
 import { DateLead, StageBar } from './parts'
 
@@ -29,7 +33,6 @@ export interface ExamsSheetInput {
   years: readonly SheetChoice[]
   /** The label of the year in view by default ("2083"). */
   currentYear: string
-  onExport: (rows: readonly ExamResponseDto[]) => void
   enterMarks: (exam: ExamResponseDto) => ReactNode
 }
 
@@ -72,31 +75,37 @@ export function examsSheet(input: ExamsSheetInput): TableSheet<ExamResponseDto> 
   const grades = (e: ExamResponseDto) => examGrades(t, e.gradeLevels ?? [], input.gradeOrder, input.gradeLabel)
   const planned = (e: ExamResponseDto) => e.status === 'draft'
   const when = (e: ExamResponseDto) => dayParts(e.startDate, calendar, lang)
-  const sub = (e: ExamResponseDto) => (planned(e) ? k('planned', { month: when(e).month }) : grades(e))
+  const paperCount = (e: ExamResponseDto) =>
+    typeof e.papersTotal !== 'number' ? '' : e.papersTotal === 0 ? k('noPapers') : k('papers', { count: e.papersTotal, value: n(e.papersTotal) })
+  const sub = (e: ExamResponseDto) =>
+    planned(e) ? k('planned', { month: when(e).month }) : e.status === 'published' ? (resultsText(t, e, calendar, lang)?.text ?? '') : [grades(e), paperCount(e)].filter(Boolean).join(' · ')
+
+  const standing = (e: ExamResponseDto): { text: string; tone?: 'danger' | 'owed' } | null => {
+    if (persona === 'teacher') return owesMarks(e) ? { text: k('owes', { count: e.marksLeft, value: n(e.marksLeft ?? 0) }), tone: 'owed' } : null
+    if (e.status === 'in_progress') return papersText(t, n, e) ? { text: papersText(t, n, e) } : null
+    if (e.status === 'published') return null
+    return resultsText(t, e, calendar, lang)
+  }
+  const lines = (e: ExamResponseDto) => {
+    const s = standing(e)
+    return (
+      <>
+        <span className="block truncate text-phone-footnote leading-4.5 text-text-secondary">{sub(e)}</span>
+        {s && (
+          <span className={cn('block truncate text-phone-footnote leading-4.5 tabular-nums', s.tone === 'danger' ? 'text-state-danger-fg' : s.tone === 'owed' ? 'text-text-primary' : 'text-text-secondary')}>{s.text}</span>
+        )}
+      </>
+    )
+  }
 
   const stage: SheetColumn<ExamResponseDto> = { id: 'stage', label: k('columns.stage'), cell: (e) => <StageBar status={e.status} /> }
-  const papers: SheetColumn<ExamResponseDto> = { id: 'papers', label: k('columns.papers'), quiet: true, cell: (e) => papersText(t, n, e) }
-  const results: SheetColumn<ExamResponseDto> = {
-    id: 'results',
-    label: k('columns.results'),
-    besideHidden: true,
-    cell: (e) => {
-      const r = resultsText(t, e, calendar, lang)
-      return r ? <span className={r.tone === 'danger' ? 'text-state-danger-fg' : 'text-text-secondary'}>{r.text}</span> : null
-    },
-  }
-  const owes: SheetColumn<ExamResponseDto> = {
-    id: 'marks',
-    label: k('columns.marks'),
-    cell: (e) => (owesMarks(e) ? <span className="tabular-nums text-text-primary">{k('owes', { count: e.marksLeft, value: n(e.marksLeft ?? 0) })}</span> : null),
-  }
   const exam: SheetColumn<ExamResponseDto> = {
     id: 'exam',
     label: k('columns.exam'),
     cell: (e) => (
       <span className="flex min-w-0 flex-col">
         <span className="truncate text-phone-subhead font-semibold leading-5 text-text-primary">{e.examName}</span>
-        <span className="truncate text-phone-footnote leading-4.5 text-text-secondary">{sub(e)}</span>
+        {lines(e)}
       </span>
     ),
   }
@@ -124,8 +133,7 @@ export function examsSheet(input: ExamsSheetInput): TableSheet<ExamResponseDto> 
     phone: {
       face: (e: ExamResponseDto) => <DateLead parts={when(e)} planned={planned(e)} className="w-12" />,
       title: (e: ExamResponseDto) => e.examName,
-      sub,
-      value: (e: ExamResponseDto) => k(`stage.${e.status}`),
+      sub: lines,
     },
     card: {
       who: (e: ExamResponseDto) => <Who face={<DateLead parts={when(e)} planned={planned(e)} className="w-10" />} name={e.examName} sub={sub(e)} />,
@@ -145,16 +153,15 @@ export function examsSheet(input: ExamsSheetInput): TableSheet<ExamResponseDto> 
   if (persona === 'lead')
     return {
       ...base,
-      columns: [exam, stage, papers, results],
-      bulk: [{ id: 'export', primary: true, icon: <Download className="h-4 w-4" aria-hidden="true" />, label: () => k('export.label'), run: (rows) => input.onExport(rows) }],
+      columns: [exam, stage],
       quickLook: ['Lifecycle strip', 'What needs doing', 'Dates, grades, papers, results', 'Publish results'],
     }
   if (persona === 'teacher')
     return {
       ...base,
-      columns: [exam, stage, owes],
+      columns: [exam, stage],
       action: { id: 'enter-marks', label: k('enterMarks'), cell: (e) => (owesMarks(e) ? input.enterMarks(e) : null) },
       quickLook: ['Lifecycle strip', 'Dates, grades, papers', 'Enter marks'],
     }
-  return { ...base, columns: [exam, stage, results], quickLook: ['Lifecycle strip', 'Dates, grades, results'] }
+  return { ...base, columns: [exam, stage], quickLook: ['Lifecycle strip', 'Dates, grades, results'] }
 }
