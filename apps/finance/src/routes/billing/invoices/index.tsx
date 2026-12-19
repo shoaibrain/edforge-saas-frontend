@@ -340,6 +340,11 @@ export default function InvoicesPage() {
             beside={quickOpen}
             more={phone ? [{ label: k('export'), icon: <Download className="h-4 w-4" aria-hidden="true" />, onSelect: doExport }] : undefined}
             countLine={false}
+            view={search.view === 'cards' ? 'cards' : 'list'}
+            onView={(v) => {
+              selection.clear()
+              go({ view: v === 'cards' ? 'cards' : undefined })
+            }}
             state={state}
             onRetry={() => void list.refetch()}
             bulkNote={(picked) => (

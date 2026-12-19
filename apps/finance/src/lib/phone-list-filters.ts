@@ -12,7 +12,7 @@
  * account, which the account list does not send.
  */
 import type { FilterGroup, FilterValue } from '@edforge/ui'
-import type { Payment, StudentAccount } from '@edforge/types'
+import type { Payment } from '@edforge/types'
 import { isPartRefunded } from '../components/billing/payments-month/payment-view'
 import { compareGrades } from '../components/billing/generate-invoice/selection'
 import {
@@ -20,7 +20,6 @@ import {
   isWalletMethod,
   paymentDay,
   paymentMethod,
-  type AccountsSearch,
   type PaymentMethod,
   type PaymentsSearch,
   PAYMENT_FLAGS,
@@ -140,41 +139,3 @@ export function paymentFilters(search: PaymentsSearch, decoded: FilterValue): Fi
 
 /** The finance grade order (S3-13), so the phone lists match the desktop ones. */
 export const byGrade = compareGrades
-
-/**
- * Grade, from the accounts loaded (offered when there are two or more), and
- * any grade a link or an applied chip names, so its chip always shows even
- * before an account of that grade has loaded (#777 A-9). The school's grade
- * list is not loaded on this page and the server cannot filter by grade yet
- * (backend #1611), so the list says it filters the pages loaded so far.
- */
-export function accountGroups(t: T, accounts: readonly StudentAccount[], gradeLabel: (code: string) => string, value: FilterValue = {}): FilterGroup<StudentAccount>[] {
-  const loaded = new Set(accounts.map((a) => a.gradeLevel).filter((g): g is string => !!g))
-  const asked = picked(value, 'grade')
-  const grades = [...new Set([...loaded, ...asked])].sort(byGrade)
-  return [
-    // Status is the server's (`enrollment=active` unless Any status): a single choice, never a narrowing of the rows.
-    {
-      id: 'status',
-      label: t('accountsList.toolbar.status'),
-      type: 'single',
-      options: [{ value: 'all', label: t('accountsList.toolbar.anyStatus') }],
-      match: () => true,
-    },
-    {
-      id: 'grade',
-      label: t('phoneLists.accounts.grade'),
-      options: loaded.size > 1 || asked.length > 0 ? grades.map((g) => ({ value: g, label: gradeLabel(g) })) : [],
-      match: (a, g) => a.gradeLevel === g,
-    },
-  ]
-}
-
-/** The phone's filters, or the desktop's grade and status. */
-export function accountFilters(search: AccountsSearch, decoded: FilterValue): FilterValue {
-  if (search.filters) return decoded
-  return { ...(search.grade ? { grade: [search.grade] } : {}), ...(search.status === 'all' ? { status: 'all' } : {}) }
-}
-
-/** Every status asked for (the sheet's Any status, or the desktop's link); else enrolled students only. */
-export const accountsAnyStatus = (value: FilterValue): boolean => picked(value, 'status').includes('all')

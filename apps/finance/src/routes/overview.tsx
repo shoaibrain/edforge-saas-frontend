@@ -122,12 +122,12 @@ function OverviewBody({ data }: { data: FinanceOverview }) {
         )
       }
       hrefs={{
-        late: '/finance/accounts?chip=late',
+        late: '/finance/accounts',
         drafts: `/finance/invoices?${data.year && !data.year.isCurrent ? `year=${encodeURIComponent(data.year.yearId)}&` : ''}filters=${draftFilters}`,
         dueWeek: '/finance/accounts',
       }}
       go={{
-        late: () => void navigate({ to: '/accounts', search: { chip: 'late' } as never }),
+        late: () => void navigate({ to: '/accounts' }),
         drafts: () => void navigate({ to: '/invoices', search: { ...yearParam, filters: draftFilters } as never }),
         dueWeek: () => void navigate({ to: '/accounts' }),
       }}

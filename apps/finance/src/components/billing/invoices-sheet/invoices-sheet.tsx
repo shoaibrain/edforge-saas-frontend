@@ -214,6 +214,15 @@ export function invoicesSheet(c: InvoicesSheetContext): TableSheet<Invoice> {
         )
       },
     },
+    card: {
+      who: (inv) => <Who face={face(inv)} name={inv.studentName} sub={classOf(inv)} />,
+      foot: (inv) => (
+        <span className="flex w-full items-center justify-between gap-2">
+          <b className="font-semibold tabular-nums text-text-primary">{c.money(inv.status === 'draft' ? inv.grandTotal : inv.amountDue)}</b>
+          {late(inv)}
+        </span>
+      ),
+    },
     search: { placeholder: k('search'), label: k('searchLabel'), maxLength: 100 },
     presets: { key: 'status', all: k('preset.all'), allAt: 'last', choices: presets, after: quiet },
     filters: [

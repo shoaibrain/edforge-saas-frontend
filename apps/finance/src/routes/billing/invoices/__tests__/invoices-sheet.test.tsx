@@ -102,6 +102,15 @@ describe('Invoices sheet: the accountant', () => {
     expect(screen.getAllByRole('button', { name: /invoicesSheet\.takeFor/ }).length).toBeGreaterThan(0)
   })
 
+  it('?view=cards draws a card per bill instead of the grid, and the toggle is there', async () => {
+    setDesktop({ width: 1440 })
+    h.search = { status: 'overdue', view: 'cards' }
+    renderPage()
+    await waitFor(() => expect(document.querySelectorAll('[data-row-id]').length).toBeGreaterThan(0), { timeout: 5000 })
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('radio').some((r) => r.getAttribute('aria-checked') === 'true')).toBe(true)
+  })
+
   it('Take opens the counter with that bill ticked', async () => {
     h.search = { status: 'overdue' }
     renderPage()

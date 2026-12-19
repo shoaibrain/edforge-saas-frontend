@@ -1,10 +1,9 @@
 /**
- * S4-07 (#871): Student accounts reads the accounts list and summaries.
- * Against the real finance services and MSW, the desktop page reads one
- * page of who owes, the accounts summary, the year's dashboard summary
- * (the owed model) and the school's years, each once, and never drains the
+ * S4-07 (#871): Student accounts reads the accounts list and its summary.
+ * Against the real finance services and MSW, the page reads one page of the
+ * opening preset and the accounts summary, each once, and never drains the
  * accounts, the open or year invoices, agreements or fee structures. The
- * quick look reads only its child's payables, when it opens.
+ * quick look reads only its child's family, when it opens.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
@@ -73,24 +72,23 @@ describe('Student accounts reads (S4-07)', () => {
   it('reads one page of who owes and the summaries, once each, and nothing drained', async () => {
     renderPage()
     await waitFor(() => expect(screen.getByText('Aahil Ansari')).toBeInTheDocument(), { timeout: 5000 })
-    await waitFor(() => expect(reads('/dashboard/summary')).toHaveLength(1), { timeout: 5000 })
+    await waitFor(() => expect(reads('/student-accounts/summary')).toHaveLength(1), { timeout: 5000 })
 
-    expect(paths.filter((p) => /\/student-accounts(\?|$)/.test(p))).toEqual(['/finance/schools/sch-1/student-accounts?hasOutstandingBalance=true&enrollment=active&limit=50'])
+    expect(paths.filter((p) => /\/student-accounts(\?|$)/.test(p))).toEqual(['/finance/schools/sch-1/student-accounts?enrollment=active&include=payerContact&sort=daysLate&minDaysLate=31&limit=50'])
     expect(reads('/student-accounts/summary')).toEqual(['/finance/schools/sch-1/student-accounts/summary?enrollment=active'])
-    expect(reads('/dashboard/summary')).toEqual(['/finance/schools/sch-1/dashboard/summary?academicYear=2083'])
-    expect(reads('/academic-years')).toHaveLength(1)
+    expect(reads('/dashboard/summary')).toEqual([])
     // Removed: every account page, open invoices ×11, the year's invoices ×13, agreements, fee structures.
     expect(reads('/invoices')).toEqual([])
     expect(reads('/agreements')).toEqual([])
     expect(reads('/fee-structures')).toEqual([])
     expect(paths.filter((p) => /\/payments(\?|$)/.test(p))).toEqual([])
-    expect(paths).toHaveLength(4)
+    expect(paths).toHaveLength(2)
   })
 
   it('a search reads the server, not the loaded rows', async () => {
     h.search = { q: 'aahil' }
     renderPage()
     await waitFor(() => expect(screen.getByText('Aahil Ansari')).toBeInTheDocument(), { timeout: 5000 })
-    expect(paths.filter((p) => /\/student-accounts(\?|$)/.test(p))).toEqual(['/finance/schools/sch-1/student-accounts?search=aahil&limit=50'])
+    expect(paths.filter((p) => /\/student-accounts(\?|$)/.test(p))).toEqual(['/finance/schools/sch-1/student-accounts?search=aahil&include=payerContact&limit=50'])
   })
 })
