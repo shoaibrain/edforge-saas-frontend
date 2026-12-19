@@ -176,6 +176,7 @@ export function AwayToday({ data }: { data: PeopleOverview }) {
             leading={<StaffAvatar decorative name={a.row.name} size="md" staffId={a.row.id} photoUrl={a.row.staff.photoUrl} />}
             title={a.row.name}
             subtitle={line(a)}
+            accessory="none"
             {...push({ to: '/staff', search: { sel: a.row.id } })}
           />
         ))}

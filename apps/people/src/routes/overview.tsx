@@ -89,7 +89,8 @@ export function Overview() {
       <PageHero
         variant="page"
         title={t('peopleOverview.title')}
-        description={format(data.today, 'weekday')}
+        description={format(data.today, 'weekday', { secondary: true })}
+        descriptionBelow
         menu={
           data.canAddStaff ? (
             <a

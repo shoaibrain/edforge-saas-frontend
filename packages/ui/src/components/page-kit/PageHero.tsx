@@ -252,7 +252,7 @@ export function SectionHead({ title, note, more, level = 2, id, className }: Sec
         <a
           href={more.href ?? '#'}
           onClick={more.onClick ? (e) => { e.preventDefault(); more.onClick?.() } : undefined}
-          className={cn('ml-auto inline-flex min-h-11 items-center gap-1 self-center rounded-md text-phone-subhead font-medium text-[rgb(var(--tint))] no-underline lg:min-h-0', focusRing)}
+          className={cn('ml-auto inline-flex min-h-11 items-center gap-1 self-center rounded-md text-phone-subhead font-medium text-[rgb(var(--tint))] no-underline [@media(pointer:fine)]:min-h-6', focusRing)}
         >
           {more.label}
           <span aria-hidden="true">→</span>
