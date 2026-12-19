@@ -103,7 +103,7 @@ export function AccountantQuickLook({
                   value: (
                     <span className="flex flex-wrap gap-x-2">
                       {invoices.map((inv) => (
-                        <button key={inv.invoiceId} type="button" onClick={() => onOpenInvoice(inv.invoiceId)} className={cn('rounded font-medium tabular-nums text-tint-ink hover:underline', focusRing)}>
+                        <button key={inv.invoiceId} type="button" onClick={() => onOpenInvoice(inv.invoiceId)} className={cn('-my-1 inline-block rounded py-1 font-medium tabular-nums text-tint-ink hover:underline', focusRing)}>
                           {inv.invoiceNumber || inv.invoiceId}
                         </button>
                       ))}
@@ -212,7 +212,7 @@ export function LeaderQuickLook({
             value: (
               <>
                 {p.receiptNumber ? (
-                  <button type="button" onClick={onOpenReceipt} className={cn('rounded font-medium tabular-nums text-tint-ink hover:underline', focusRing)}>
+                  <button type="button" onClick={onOpenReceipt} className={cn('-my-1 inline-block rounded py-1 font-medium tabular-nums text-tint-ink hover:underline', focusRing)}>
                     {p.receiptNumber}
                   </button>
                 ) : (

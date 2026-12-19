@@ -1620,7 +1620,7 @@
       "route": "/finance/invoices/generate"
     },
     "finance-payments-payments": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/finance/payments/payments.html",
       "devices": [
         "phone",
@@ -1638,16 +1638,15 @@
       },
       "task": "F-4b",
       "route": "/finance/payments",
-      "captures": {
-        "default": "finance-payments-payments--default",
-        "selected": "finance-payments-payments--selected",
-        "empty": "finance-payments-payments--empty"
-      },
-      "coverage": [
-        "default",
-        "selected",
-        "empty"
-      ]
+      "persona": "accountant",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "school": "review"
     },
     "finance-payments-receipt": {
       "status": "not built yet",
@@ -3259,6 +3258,147 @@
       "size": "few",
       "school": "review",
       "task": "F-4c"
+    },
+    "finance-payments-payments--loading": {
+      "status": "mapped",
+      "design": "screens/finance/payments/payments.html",
+      "route": "/finance/payments",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "size": "few",
+      "school": "review",
+      "task": "F-4b",
+      "score": false
+    },
+    "finance-payments-payments--error": {
+      "status": "mapped",
+      "design": "screens/finance/payments/payments.html",
+      "route": "/finance/payments",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "size": "few",
+      "school": "review",
+      "task": "F-4b"
+    },
+    "finance-payments-payments--offline": {
+      "status": "mapped",
+      "design": "screens/finance/payments/payments.html",
+      "route": "/finance/payments",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "offline",
+      "size": "few",
+      "school": "review",
+      "task": "F-4b"
+    },
+    "finance-payments-payments--big": {
+      "status": "mapped",
+      "design": "screens/finance/payments/payments.html",
+      "route": "/finance/payments",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "big",
+      "size": "many",
+      "school": "review",
+      "task": "F-4b"
+    },
+    "finance-payments-payments--as-admin": {
+      "status": "mapped",
+      "design": "screens/finance/payments/payments.html",
+      "route": "/finance/payments",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "school": "review",
+      "task": "F-4b"
+    },
+    "finance-payments-payments--as-principal": {
+      "status": "mapped",
+      "design": "screens/finance/payments/payments.html",
+      "route": "/finance/payments",
+      "persona": "principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "school": "review",
+      "task": "F-4b"
+    },
+    "finance-payments-payments--as-vp": {
+      "status": "mapped",
+      "design": "screens/finance/payments/payments.html",
+      "route": "/finance/payments",
+      "persona": "vp",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "school": "review",
+      "task": "F-4b"
     }
   }
 }

@@ -148,7 +148,7 @@ export function paymentsSheet(persona: PaymentsPersona, d: PaymentsSheetDeps): T
               type="button"
               onClick={() => d.onPrint(p)}
               aria-label={k(t, 'printAria', { receipt: p.receiptNumber })}
-              className={cn('inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-tint hover:bg-tint-soft hover:text-tint-ink', focusRing)}
+              className={cn('inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-tint-ink hover:bg-tint-soft hover:text-tint-ink', focusRing)}
             >
               <Printer className="h-4 w-4" aria-hidden="true" />
               {k(t, 'print')}
