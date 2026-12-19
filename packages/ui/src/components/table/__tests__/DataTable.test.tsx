@@ -254,14 +254,17 @@ describe('DataTable: toolbar, count line, states', () => {
   })
 
   it('a wideOnly column shows from 1440px with nothing beside', () => {
-    const sheet = { ...pupilSheet, columns: [...pupilSheet.columns, { id: 'notes', label: 'Notes', cell: () => '', wideOnly: true as const }] }
+    const [grade, ...rest] = pupilSheet.columns
+    const sheet = { ...pupilSheet, columns: [grade, { id: 'notes', label: 'Notes', cell: () => '', wideOnly: true as const }, ...rest] }
     setDesktop({ width: 1180 })
     const { unmount } = render(<Pupils sheet={sheet as typeof pupilSheet} />)
     expect(screen.queryByRole('columnheader', { name: 'Notes' })).not.toBeInTheDocument()
     unmount()
     setDesktop({ width: 1440 })
     const again = render(<Pupils sheet={sheet as typeof pupilSheet} />)
-    expect(screen.getByRole('columnheader', { name: 'Notes' })).toBeInTheDocument()
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent?.trim())).toEqual(expect.arrayContaining(['Class', 'Notes', 'Today']))
+    const heads = screen.getAllByRole('columnheader').map((h) => h.textContent?.trim() ?? '')
+    expect(heads.findIndex((h) => h.startsWith('Notes'))).toBe(heads.findIndex((h) => h.startsWith('Class')) + 1)
     again.unmount()
     render(<Pupils sheet={sheet as typeof pupilSheet} beside />)
     expect(screen.queryByRole('columnheader', { name: 'Notes' })).not.toBeInTheDocument()
