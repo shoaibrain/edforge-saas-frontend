@@ -155,8 +155,7 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
       {search}
       {pills}
       {presets && (
-        // Its own width while it fits beside search and pills; when it doesn't, the row wraps and it takes the next line whole.
-        <div role="group" aria-label={labels.show} className={cn('flex max-w-full flex-[1_0_auto] items-center gap-1 overflow-x-auto', fade)}>
+        <div role="group" aria-label={labels.show} className={cn('flex min-w-0 flex-1 items-center gap-1 overflow-x-auto @max-5xl/tb:order-last @max-5xl/tb:basis-full', fade)}>
           {presets}
         </div>
       )}

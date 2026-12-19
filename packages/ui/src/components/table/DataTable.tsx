@@ -74,6 +74,8 @@ export interface DataTableProps<Row> {
   counts?: Readonly<Record<string, number>>;
   /** Rows in the whole list, for the count line ("12 of 438 students"). */
   total?: number;
+  /** `false` draws no count line; a node replaces the kit's sentence ("14 payments, NPR 128,400, all taken by you"). Left out, the kit's "N of M · Show all" shows while the list is narrowed. */
+  countLine?: ReactNode | false;
   /** Rows matching the search and filters, when the server pages them. @default rows.length */
   matching?: number;
   /** From `useListSelection` over the same row ids; leave out for no checkbox column. */
@@ -96,8 +98,6 @@ export interface DataTableProps<Row> {
   onView?: (view: TableView) => void;
   /** ⋯ More in the toolbar: export and other rare actions. */
   more?: readonly MoreMenuItem[];
-  /** Draws "N of M · Show all" while the list is narrowed. A page that keeps its own foot line turns it off. @default true */
-  countLine?: boolean;
   /** Loading, empty, no match, error or no access (`listStateOf`); the toolbar stays. */
   state?: ListStateKind | null;
   onRetry?: () => void;
@@ -138,6 +138,7 @@ export function DataTable<Row>({
   url,
   counts,
   total,
+  countLine: ownCountLine,
   matching,
   selection,
   openId,
@@ -149,7 +150,6 @@ export function DataTable<Row>({
   view = "list",
   onView,
   more,
-  countLine: showCountLine = true,
   state,
   onRetry,
   grantedBy,
@@ -437,7 +437,13 @@ export function DataTable<Row>({
   // The count line: only while a preset, a filter or a search narrows the list (DT-3).
   const shown = matching ?? rows.length;
   const countLine =
-    showCountLine && url.narrowed && total !== undefined && !state ? (
+    ownCountLine !== undefined ? (
+      !state && ownCountLine ? (
+        <p className="mx-1 -mt-1 mb-2 text-phone-footnote leading-4.5 text-text-secondary" data-table-count="">
+          {ownCountLine}
+        </p>
+      ) : null
+    ) : url.narrowed && total !== undefined && !state ? (
       <p
         className="mx-1 -mt-1 mb-2 text-phone-footnote leading-4.5 text-text-secondary"
         data-table-count=""
@@ -484,8 +490,14 @@ export function DataTable<Row>({
           title: labels.selected(count),
           bar:
             count < shownForAll
-              ? { label: labels.selectAll(shownForAll), onPress: () => selection!.selectAll() }
-              : { label: labels.deselectAll, onPress: () => selection!.clear() },
+              ? {
+                  label: labels.selectAll(shownForAll),
+                  onPress: () => selection!.selectAll(),
+                }
+              : {
+                  label: labels.deselectAll,
+                  onPress: () => selection!.clear(),
+                },
           done: { label: labels.done, onPress: leave },
           action: primaryBulk
             ? {
@@ -505,9 +517,7 @@ export function DataTable<Row>({
         data-table-toolbar=""
         className={cn(
           "sticky top-[var(--ef-table-top,var(--ef-bar-h,0px))] z-[4] mb-3 flex min-h-15 items-center gap-2 py-2.5",
-          phone
-            ? "-mx-4 flex-wrap px-4 py-2"
-            : "flex-wrap",
+          phone ? "-mx-4 flex-wrap px-4 py-2" : "@container/tb flex-wrap",
           inFrame && "col-span-full",
         )}
       >
@@ -944,7 +954,7 @@ export function DataTable<Row>({
                         tabIndex={-1}
                         onClick={() => url.cycleSort(c.sortKey!)}
                         className={cn(
-                          "inline-flex items-center gap-1 rounded",
+                          "-my-1 inline-flex min-h-6 items-center gap-1 rounded",
                           focusRing,
                         )}
                       >
@@ -1349,26 +1359,28 @@ function PhoneRows<Row>({
           </span>
         )}
         {p.face?.(row)}
-        <span className="min-w-0 flex-1" data-clarity-mask="true">
-          <span
-            className={cn(
-              "block truncate text-base font-medium leading-5.5",
-              on ? "text-tint-ink" : "text-text-primary",
+        <span className="grid min-w-0 flex-1 grid-cols-[minmax(20%,auto)_minmax(0,auto)] items-center justify-between gap-x-3">
+          <span className="min-w-0" data-clarity-mask="true">
+            <span
+              className={cn(
+                "block truncate text-base font-medium leading-5.5",
+                on ? "text-tint-ink" : "text-text-primary",
+              )}
+            >
+              {p.title(row)}
+            </span>
+            {p.sub && (
+              <span className="block truncate text-phone-footnote leading-4.5 text-text-secondary">
+                {p.sub(row)}
+              </span>
             )}
-          >
-            {p.title(row)}
           </span>
-          {p.sub && (
-            <span className="block truncate text-phone-footnote leading-4.5 text-text-secondary">
-              {p.sub(row)}
+          {p.value && (
+            <span className="flex min-w-0 justify-end text-end text-phone-footnote leading-4.5 text-text-secondary [&>*]:min-w-0 [&>*]:truncate">
+              {p.value(row)}
             </span>
           )}
         </span>
-        {p.value && (
-          <span className="flex-none whitespace-nowrap text-end text-phone-footnote leading-4.5 text-text-secondary">
-            {p.value(row)}
-          </span>
-        )}
       </>
     );
     const cls = cn(

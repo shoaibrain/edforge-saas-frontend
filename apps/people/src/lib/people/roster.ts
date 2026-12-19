@@ -296,39 +296,3 @@ export function rosterCounts(rows: readonly PersonRow[], yearStart = ''): Roster
     load,
   }
 }
-
-export type StaffSort = 'look' | 'name' | 'ready' | 'joined'
-
-export function filterRoster(
-  all: readonly PersonRow[],
-  q: { text?: string; chip?: StaffChip; flag?: StaffFlag; job?: string; login?: string; sort?: StaffSort },
-): PersonRow[] {
-  const text = q.text?.trim().toLowerCase()
-  let rows = all.filter((r) => {
-    if (text) return [r.name, r.staff.email, r.staff.staffUniqueId, r.staff.title].some((v) => v?.toLowerCase().includes(text)) || (!!r.staff.phone && r.staff.phone.replace(/\D/g, '').includes(text.replace(/\D/g, '') || '\u0000'))
-    if (q.flag) return hasFlag(r, q.flag)
-    return inChip(r, q.chip ?? 'staff')
-  })
-  if (q.job) rows = rows.filter((r) => r.staff.role === q.job)
-  if (q.login) rows = rows.filter((r) => r.login === q.login)
-  const lookRank = (r: PersonRow) => {
-    // "Needs a look first" (P-2 Staff board): who can't sign in comes first (no login, invited, sign-in off), then the other flags in order.
-    if (r.onStaff && r.today.kind !== 'suspended') {
-      const cant = (CANT_SIGN_IN_STATES as readonly string[]).indexOf(r.login)
-      if (cant >= 0) return cant
-    }
-    const base = CANT_SIGN_IN_STATES.length
-    if (r.flag === 'leftlogin') return base
-    if (r.today.kind === 'suspended') return base + 1
-    if (r.flag) return base + 2 + FLAGS.indexOf(r.flag)
-    return base + 2 + FLAGS.length + (r.today.kind === 'working' ? 1 : 0)
-  }
-  const byName = (a: PersonRow, b: PersonRow) => a.name.localeCompare(b.name)
-  const sorters: Record<StaffSort, (a: PersonRow, b: PersonRow) => number> = {
-    look: (a, b) => lookRank(a) - lookRank(b) || a.ready / a.readyOf - b.ready / b.readyOf || byName(a, b),
-    name: byName,
-    ready: (a, b) => a.ready / a.readyOf - b.ready / b.readyOf || byName(a, b),
-    joined: (a, b) => (b.staff.hireDate ?? '').localeCompare(a.staff.hireDate ?? '') || byName(a, b),
-  }
-  return rows.slice().sort(sorters[q.sort ?? 'look'])
-}
