@@ -389,6 +389,47 @@ export function classPeriods(): ClassPeriodListResponseDto {
   return { items: [], hasMore: false } as ClassPeriodListResponseDto
 }
 
+/**
+ * The teacher's day the Classes frame draws: Science in 7 B now (until 10:30 AM), in 8 A at 11:15 AM and in 7 A at
+ * 1:00 PM, Sunday to Friday. Only Sita Gurung's Science sections meet on it.
+ */
+const TEACHER_PERIODS = [
+  ['2', '09:45', '10:30', 2],
+  ['3', '11:15', '12:00', 3],
+  ['5', '13:00', '13:45', 5],
+] as const
+const SITA_SCIENCE: Readonly<Record<string, string>> = { '7B': '2', '8A': '3', '7A': '5' }
+
+export function teacherClassPeriods(): ClassPeriodListResponseDto {
+  return {
+    items: TEACHER_PERIODS.map(([n, startTime, endTime, sortOrder]) => ({
+      periodId: reviewUuid(95, Number(n)),
+      tenantId,
+      schoolId,
+      classPeriodName: `Period ${n}`,
+      startTime,
+      endTime,
+      durationMinutes: 45,
+      periodType: 'instructional',
+      isAcademic: true,
+      sortOrder,
+      createdAt: STAMP,
+      updatedAt: STAMP,
+    })),
+    hasMore: false,
+  } as ClassPeriodListResponseDto
+}
+
+/** Subject sections with the teacher's Science meetings on the frame's periods (the rest keep none). */
+export function subjectSectionsWithTimetable(school: ReviewSchool): SectionResponseDto[] {
+  const science = new Set(school.courses.filter((c) => c.subject === 'Science').map((c) => c.id))
+  return subjectSectionDtos(school).map((dto) => {
+    const s = school.sections.find((x) => x.grade.key === dto.gradeLevel && x.section === dto.sectionNumber)
+    const period = s && science.has(dto.courseId ?? '') ? SITA_SCIENCE[`${s.grade.key}${s.section}`] : undefined
+    return period ? { ...dto, meetings: [0, 1, 2, 3, 4, 5].map((dayOfWeek) => ({ dayOfWeek, classPeriodId: reviewUuid(95, Number(period)) })) } : dto
+  })
+}
+
 export function movements(school: ReviewSchool) {
   const exits = school.students.filter((s) => s.state === 'left')
   return {

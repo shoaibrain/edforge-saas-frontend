@@ -54,6 +54,8 @@ import {
   studentDto,
   studentListItem,
   subjectSectionDtos,
+  subjectSectionsWithTimetable,
+  teacherClassPeriods,
 } from '../fixtures/review-school-api'
 
 const A = '/api/academics'
@@ -96,6 +98,10 @@ interface ReadOptions {
   attendanceSaved?: boolean
   recordStudent?: 'review' | 'bare'
   cards?: 'draft' | 'published'
+  /** An unfiltered sections read answers the subject sections too, as the API does (a teacher's Science classes). */
+  allSections?: boolean
+  /** The teacher's periods and Science meetings (Classes: Next, Science at 11:15 AM). */
+  timetable?: boolean
 }
 
 function contextHandlers(school: ReviewSchool): HttpHandler[] {
@@ -117,6 +123,7 @@ function readHandlers(school: ReviewSchool, o: ReadOptions = {}): HttpHandler[] 
   const sectionRows = school.sections.map((s) => sectionDto(s))
   const away = new Set(school.sections.flatMap((s) => [...absentToday(s, studentsOf(school, s))]))
   return [
+    ...(o.timetable ? [http.get('/api/schools/:schoolId/class-periods', () => HttpResponse.json(teacherClassPeriods()))] : []),
     ...contextHandlers(school),
 
     http.get(`${A}/students`, ({ request }) => {
@@ -149,9 +156,10 @@ function readHandlers(school: ReviewSchool, o: ReadOptions = {}): HttpHandler[] 
     http.get(`${A}/sections/summary`, () => HttpResponse.json(sectionsSummary(school))),
     http.get(`${A}/sections`, ({ request }) => {
       const url = new URL(request.url)
-      const subject = url.searchParams.get('keepsDailyRegister') === 'false'
+      const register = url.searchParams.get('keepsDailyRegister')
       const teacherId = url.searchParams.get('teacherId')
-      const rows = subject ? subjectSectionDtos(school) : sectionRows
+      const subjects = () => (o.timetable ? subjectSectionsWithTimetable(school) : subjectSectionDtos(school))
+      const rows = register === 'false' ? subjects() : o.allSections && register !== 'true' ? [...sectionRows, ...subjects()] : sectionRows
       return HttpResponse.json(page(teacherId ? rows.filter((s) => s.primaryTeacherId === teacherId) : rows, url, 200))
     }),
     http.get(`${A}/sections/:sectionId/students`, ({ params, request }) => {
@@ -406,7 +414,7 @@ export const SCREENS: Readonly<Record<string, ScreenSpec>> = {
       partial: () => importHandlers({ mappings: true, job: job('succeeded', 390, 8) }),
     },
   },
-  'academics-classes-list': { states: GENERIC },
+  'academics-classes-list': { states: GENERIC, reads: { allSections: true, timetable: true } },
   'academics-classes-classroom-stream': {
     states: ['default', 'empty', 'loading', 'error', 'offline', 'no-access'],
     custom: { default: () => readHandlers(REVIEW_SCHOOL, { classwork: true }) },

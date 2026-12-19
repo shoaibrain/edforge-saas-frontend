@@ -720,19 +720,22 @@
         "no-access": "academics-classes-list--no-access",
         "empty": "academics-classes-list--empty",
         "error": "academics-classes-list--error",
-        "loading": "academics-classes-list--loading"
+        "loading": "academics-classes-list--loading",
+        "offline": "academics-classes-list--offline"
       },
       "scenarios": {
         "empty": "academics-classes-list:empty",
         "error": "academics-classes-list:error",
-        "loading": "academics-classes-list:loading"
+        "loading": "academics-classes-list:loading",
+        "offline": "academics-classes-list:default"
       },
       "note": "FS-11 built no-access, empty, error and loading. Loading is captured, never scored (score: false on academics-classes-list--loading).",
       "coverage": [
         "no-access",
         "empty",
         "error",
-        "loading"
+        "loading",
+        "offline"
       ],
       "school": "review"
     },
@@ -2788,6 +2791,52 @@
       "size": "few",
       "note": "Release slice: the list as the counselor sees it on the review school.",
       "school": "review"
+    },
+    "academics-classes-list--as-teacher": {
+      "status": "mapped",
+      "design": "screens/academics/classes/list.html",
+      "route": "/academics/classrooms",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "persona": "teacher",
+      "state": "default",
+      "size": "few",
+      "note": "Release slice: the teacher's own classes as cards; the review mock links the signed-in teacher to Sita Gurung's staff record (7 B class teacher, Science in 7 A, 7 B and 8 A)."
+    },
+    "academics-classes-list--offline": {
+      "status": "mapped",
+      "design": "screens/academics/classes/list.html",
+      "route": "/academics/classrooms",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "persona": "admin",
+      "state": "offline",
+      "size": "few",
+      "scenario": "academics-classes-list:default",
+      "steps": [
+        {
+          "offline": true
+        }
+      ],
+      "note": "The list loads, then the device drops its connection: the offline banner over what was read (the frame's offlineBanner + body)."
     },
     "people-staff-staff-directory--default": {
       "status": "mapped",

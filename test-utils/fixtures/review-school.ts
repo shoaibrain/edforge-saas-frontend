@@ -661,6 +661,9 @@ export const studentsOf = (school: ReviewSchool, s: ReviewSection): ReviewStuden
 /** What the teacher persona sees: the classes of Sita Gurung (7 B as class teacher, 7 A and Grade 8 as Science teacher). */
 export const TEACHER_CLASSES: ReadonlyArray<readonly [string, string]> = [['7', 'B'], ['8', 'A'], ['7', 'A']]
 
+/** The staff record each signed-in design persona is linked to (GET /users/:id staffId): the teacher is Sita Gurung. */
+export const REVIEW_PERSONA_STAFF: Readonly<Partial<Record<PersonaKey, string>>> = { teacher: REVIEW_TEACHERS.sita.id }
+
 /** Absent at 10:20 in a marked class: spread through the roll, so the same rows are absent every run. */
 export function absentToday(s: ReviewSection, students: readonly ReviewStudent[]): Set<string> {
   const out = new Set<string>()

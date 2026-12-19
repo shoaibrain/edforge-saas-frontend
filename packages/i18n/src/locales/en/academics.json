@@ -6631,8 +6631,8 @@
     },
     "policies": "Grading policies",
     "back": "Classes",
-    "offline": "You're offline. Showing what was saved at {{time}}.",
-    "offlineNoTime": "You're offline. Showing what was saved last.",
+    "offline": "You're offline. Showing what was saved at {{time}}. Changes you make now will send when you're back.",
+    "offlineNoTime": "You're offline. Showing what was saved last. Changes you make now will send when you're back.",
     "errorBody": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again.",
     "retry": "Try again"
   },

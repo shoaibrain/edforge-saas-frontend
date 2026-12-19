@@ -10,7 +10,7 @@
   "built": 0,
   "partlyBuilt": 12,
   "states": 631,
-  "builtStates": 22,
+  "builtStates": 23,
   "rows": [
     {
       "id": "shell-today-today",
@@ -2022,11 +2022,11 @@
         },
         {
           "state": "offline",
-          "built": false,
+          "built": true,
           "expectedScenario": "academics-classes-list:offline",
-          "scenario": null,
+          "scenario": "academics-classes-list:default",
           "expectedCapture": "academics-classes-list--offline",
-          "capture": null
+          "capture": "academics-classes-list--offline"
         },
         {
           "state": "big",

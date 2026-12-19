@@ -13,22 +13,18 @@ import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { formatSchoolDate, localDigits } from '@edforge/date-utils'
 import { csvCell } from '@edforge/ui/csv'
 import {
-  Button,
   DataTable,
-  MobilePageFrame,
-  PageHeader,
-  PageShell,
   TableBeside,
   listQueryKey,
   useIsPhone,
   useListSelection,
   useOnlineStatus,
-  usePageActions,
   useTableUrlState,
   useTableView,
   type ListSearch,
   type ListStateKind,
 } from '@edforge/ui'
+import { AcademicsPage } from '../../common/AcademicsPage'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { useAttendanceReminders } from '../../../hooks/useAttendanceReminders'
 import { useDownloadRosterPdf } from '../../../hooks/useSections'
@@ -44,49 +40,9 @@ import { useClasses, type Classes } from './useClasses'
 export function ClassesDeniedPage() {
   const { t } = useAcademicsI18n()
   return (
-    <ClassesFrame title={t('classes.title')}>
+    <AcademicsPage title={t('classes.title')}>
       <ClassesDenied />
-    </ClassesFrame>
-  )
-}
-
-function ClassesFrame({ title, sub, action, children }: { title: string; sub?: string | null; action?: { label: string; short: string; onPress: () => void }; children: React.ReactNode }) {
-  const phone = useIsPhone()
-  // FS-7: the shell's top bar carries Add a section where it can; then the head leaves it out.
-  const inBar = usePageActions(action ? [{ label: action.label, short: action.short, kind: 'filled', icon: Plus, onPress: action.onPress }] : null)
-  const headAction = inBar ? undefined : action
-  if (phone)
-    return (
-      <MobilePageFrame chrome="root" title={title}>
-        {(sub || headAction) && (
-          <div className="flex items-center justify-between gap-3">
-            {sub ? <p className="m-0 text-phone-footnote leading-4.5 text-text-secondary">{sub}</p> : <span />}
-            {headAction && (
-              <Button size="sm" onClick={headAction.onPress}>
-                {headAction.short}
-              </Button>
-            )}
-          </div>
-        )}
-        {children}
-      </MobilePageFrame>
-    )
-  return (
-    <PageShell as="div" variant="dataTable" className="flex flex-col gap-4">
-      <PageHeader
-        title={title}
-        description={sub ?? undefined}
-        actions={
-          headAction && (
-            <Button onClick={headAction.onPress}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              {headAction.label}
-            </Button>
-          )
-        }
-      />
-      {children}
-    </PageShell>
+    </AcademicsPage>
   )
 }
 
@@ -104,10 +60,11 @@ export function ClassesPage() {
   const addSection = () => void navigate({ to: '/classrooms/create' })
   const title = persona === 'teacher' ? t('classes.teacherTitle') : t('classes.title')
   const sub = persona === 'teacher' ? teacherSubtitle(cards, t, num) || null : c.termName
-  const action = persona === 'lead' && sched.create && !empty && !data.error ? { label: t('classes.addSection'), short: t('classes.addSectionShort'), onPress: addSection } : undefined
+  // The approved frame draws Add a section only once the list is in: not while loading, on the error card or when empty.
+  const action = persona === 'lead' && sched.create && !loading && !empty && !data.error ? { label: t('classes.addSection'), short: t('classes.addSectionShort'), icon: Plus, onPress: addSection } : undefined
 
   return (
-    <ClassesFrame title={title} sub={sub} action={action}>
+    <AcademicsPage title={title} sub={sub ?? undefined} action={action}>
       {loading ? (
         <ClassesLoading phone={phone} />
       ) : data.error ? (
@@ -124,7 +81,7 @@ export function ClassesPage() {
       ) : (
         <ClassesTable c={c} />
       )}
-    </ClassesFrame>
+    </AcademicsPage>
   )
 }
 
@@ -230,10 +187,10 @@ function ClassesTable({ c }: { c: Classes }) {
   const n = (count: number) => <b className="font-semibold text-text-primary">{num(count)}</b>
 
   return (
-    <>
+    <div className="flex flex-col gap-4">
       {!online && (
-        <div role="status" className="flex items-center gap-3 rounded-xl bg-background-tertiary px-4 py-3 text-sm leading-5 text-text-primary">
-          <WifiOff className="h-4 w-4 flex-none" aria-hidden="true" />
+        <div role="status" className="flex items-start gap-3 rounded-xl bg-background-tertiary px-3.5 py-3 text-sm leading-5 text-text-primary">
+          <WifiOff className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
           {asOf ? t('classes.offline', { time: asOf }) : t('classes.offlineNoTime')}
         </div>
       )}
@@ -294,6 +251,6 @@ function ClassesTable({ c }: { c: Classes }) {
           sortOnDevice={false}
         />
       </TableBeside>
-    </>
+    </div>
   )
 }

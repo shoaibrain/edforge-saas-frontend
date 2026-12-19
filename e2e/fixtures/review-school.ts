@@ -24,7 +24,7 @@ import { createPeopleHandlers } from '../../test-utils/mocks/people/handlers'
 import { financeHandlers, financeScenarios } from '../../test-utils/scenarios/finance'
 import { familyTodayScenarios } from '../../test-utils/scenarios/family-today'
 import { reviewWorld } from '../../test-utils/fixtures/finance-review'
-import { REVIEW_NOW } from '../../test-utils/fixtures/review-school'
+import { REVIEW_NOW, REVIEW_PERSONA_STAFF, type PersonaKey } from '../../test-utils/fixtures/review-school'
 import { PEOPLE_IDS, PEOPLE_NOW, SCHOOL_NAME as PEOPLE_SCHOOL } from '../../test-utils/fixtures/people-school'
 import { E2E_TENANT, ROLE_USERS } from './role-data.mjs'
 import type { E2ERole } from './role-data.mjs'
@@ -38,6 +38,7 @@ export const REVIEW_PERSONAS: Record<string, { first: string; last: string; role
   accountant: { first: 'Kishor', last: 'KC', role: 'Accountant' },
   nurse: { first: 'Gita', last: 'Bhandari', role: 'Nurse' },
   vp: { first: 'Kamala', last: 'Shrestha', role: 'VicePrincipal' },
+  'vice-principal': { first: 'Kamala', last: 'Shrestha', role: 'VicePrincipal' },
   counselor: { first: 'Gita', last: 'Poudel', role: 'Counselor' },
   staff: { first: 'Prakash', last: 'Rai', role: 'Staff' },
   warden: { first: 'Dil Kumari', last: 'Sherpa', role: 'Staff' },
@@ -115,6 +116,12 @@ export async function mockReviewSchool(page: Page, opts: ReviewSchoolOptions): P
         })
       : route.fallback(),
   )
+  // A persona linked to a staff record (the teacher's own classes) reads it from GET /users/:id.
+  const staffId = REVIEW_PERSONA_STAFF[opts.persona as PersonaKey]
+  if (staffId && school !== PEOPLE_SCHOOL)
+    await page.route(`**/api/users/${user.id}`, (route) =>
+      route.request().method() === 'GET' ? route.fulfill({ contentType: 'application/json', body: JSON.stringify({ id: user.id, email: user.email, displayName: name, staffId }) }) : route.fallback(),
+    )
   await page.route('**/api/schools?**', (route) =>
     route.request().method() === 'GET'
       ? route.fulfill({

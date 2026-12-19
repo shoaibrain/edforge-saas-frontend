@@ -4,32 +4,26 @@
  * as its real columns with faint rows and the one step (A.shape).
  */
 import type { ReactNode } from 'react'
-import { CircleAlert, Plus, Presentation, RefreshCw } from 'lucide-react'
-import { Button, EmptyState, ListState, NoAccess } from '@edforge/ui'
+import { Plus, Presentation } from 'lucide-react'
+import { Button, EmptyState, ErrorState, NoAccess, Skeleton, SkeletonRows, SkeletonStatus, useHigLabels } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 
+/** The frame's loading shape: a faint line where the facts go, then the list's rows (A.sk + A.skRows), still. */
 export function ClassesLoading({ phone }: { phone: boolean }) {
-  return <ListState state="loading" layout={phone ? 'phone' : 'desktop'} rows={8} />
+  const labels = useHigLabels()
+  return (
+    <SkeletonStatus label={labels.loading} className="flex flex-col gap-4">
+      <span data-list-state="loading" className="contents">
+        <Skeleton className="h-4 w-80 max-w-full" />
+        <SkeletonRows rows={8} value={!phone} />
+      </span>
+    </SkeletonStatus>
+  )
 }
 
 export function ClassesError({ onRetry }: { onRetry: () => void }) {
   const { t } = useAcademicsI18n()
-  return (
-    <div role="alert" className="flex max-w-160 gap-4 rounded-2xl bg-background-secondary p-5 shadow-raised">
-      {/* guardrail-allow style/icon-in-tile-head: the approved frame's error card draws this danger tile beside its head (classes/list.html errorBlock `.ef-tile`) */}
-      <span className="grid h-8 w-8 flex-none place-items-center rounded-lg bg-state-danger-bg text-state-danger-fg" aria-hidden="true">
-        <CircleAlert className="h-4.5 w-4.5" />
-      </span>
-      <div className="flex min-w-0 flex-col items-start gap-1.5">
-        <h2 className="m-0 text-base font-semibold leading-6 text-text-primary">{t('classes.error')}</h2>
-        <p className="m-0 text-phone-footnote leading-4.5 text-text-secondary">{t('classes.errorBody')}</p>
-        <Button variant="secondary" className="mt-2" onClick={onRetry}>
-          <RefreshCw className="h-4 w-4" aria-hidden="true" />
-          {t('classes.retry')}
-        </Button>
-      </div>
-    </div>
-  )
+  return <ErrorState title={t('classes.error')} description={t('classes.errorBody')} onRetry={onRetry} />
 }
 
 export function ClassesDenied() {
