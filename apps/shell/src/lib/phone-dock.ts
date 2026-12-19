@@ -101,6 +101,9 @@ export function pushedFor(pathname: string, persona: PhonePersona | null): strin
   const parent = pushedParent(path)
   // Calendar is pushed from Today, except for a persona whose places include it (the teacher's, DK-14 board).
   const calendarPlace = !!persona && owns(path, '/calendar') && LEVEL_1[persona].some((d) => d.id === 'calendar')
+  // Staff opens pushed from Today for a persona with no People place of its own (a teacher reads the directory, DK-14).
+  const staffPlace = !!persona && owns(path, '/people/staff') && !LEVEL_1[persona].some((d) => d.id === 'people')
+  if (staffPlace) return '/home'
   return parent && !calendarPlace ? parent : null
 }
 

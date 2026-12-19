@@ -663,6 +663,7 @@
     "left": "Left"
   },
   "staffList": {
+    "backToday": "Today",
     "phone": {
       "summary": "{{n}} on staff · {{working}} working today",
       "search": "Name or phone",

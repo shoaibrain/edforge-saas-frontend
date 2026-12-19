@@ -663,6 +663,7 @@
     "left": "छाडेका"
   },
   "staffList": {
+    "backToday": "आज",
     "phone": {
       "summary": "{{n}} कर्मचारी · आज {{working}} काममा",
       "search": "नाम वा फोन",

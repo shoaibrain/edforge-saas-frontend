@@ -15,6 +15,7 @@ import { Plus, UserPlus, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolSettings } from '@edforge/date-utils'
+import { navigateApp } from '@edforge/config/school-context-channel'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import {
   Button,
@@ -249,7 +250,7 @@ export default function StaffPage() {
   const top = (
     <>
       <OfflineFresh asOf={asOf} className={phone ? 'm-0' : undefined} />
-      {online && <WhoIsOn online={online} asOf={presence.dataUpdatedAt || null} leader={leader} earlier={earlier} />}
+      {online && !(phone && !leader) && <WhoIsOn online={online} asOf={presence.dataUpdatedAt || null} leader={leader} earlier={earlier} />}
       {leaveMissing && leader && <InlineAlert variant="info">{t('staffList.leaveMissing')}</InlineAlert>}
       {truncated && <InlineAlert variant="warning">{t('staffList.truncated')}</InlineAlert>}
     </>
@@ -300,8 +301,8 @@ export default function StaffPage() {
     return (
       <MobilePageFrame
         title={t('staffList.title')}
-        chrome="root"
-        back={{ label: t('peopleOverview.title'), ...push({ to: '/', search: {} }) }}
+        chrome={leader ? 'root' : 'pushed'}
+        back={leader ? { label: t('peopleOverview.title'), ...push({ to: '/', search: {} }) } : { label: t('staffList.backToday'), href: '/home', onPress: () => navigateApp('/home') }}
         barActions={canAddStaff ? [{ label: t('staffList.add'), short: t('staffList.phone.add'), kind: 'filled', icon: UserPlus, onPress: addStaff }] : undefined}
         trailing={
           canAddStaff ? (

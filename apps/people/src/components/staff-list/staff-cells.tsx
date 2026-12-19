@@ -135,5 +135,6 @@ export function ActiveText({ word, short }: { word: ActiveWord | undefined; shor
 export function ClassesText({ row, known = true }: { row: PersonRow; known?: boolean }) {
   const { t, i18n } = useTranslation('people')
   const list = classesOf(row)
-  return <span className="text-[rgb(var(--text-secondary))]">{list.length ? localDigits(list.join(', '), i18n.language) : known ? t('staffDir.none') : null}</span>
+  const text = list.length ? localDigits(list.join(', '), i18n.language) : known ? t('staffDir.none') : null
+  return <span className="block truncate text-[rgb(var(--text-secondary))]" title={list.length ? (text ?? undefined) : undefined}>{text}</span>
 }

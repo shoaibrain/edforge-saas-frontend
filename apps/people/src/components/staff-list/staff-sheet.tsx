@@ -50,7 +50,7 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
   const classes: SheetColumn<PersonRow> = { id: 'classes', label: t('staffDir.col.classes'), cell: (r) => <ClassesText row={r} known={o.classesKnown} />, quiet: true }
   const today: SheetColumn<PersonRow> = { id: 'today', label: t('staffDir.col.today'), cell: (r) => <DayWordCell row={r} word={o.wordOf(r)} /> }
   const lastSeen: SheetColumn<PersonRow> = { id: 'seen', label: t('staffDir.col.seen'), cell: (r) => seen(r) }
-  const email: SheetColumn<PersonRow> = { id: 'email', label: t('staffDir.col.email'), cell: (r) => <span data-clarity-mask="true">{shownEmail(r.staff.email) ?? '—'}</span>, quiet: true }
+  const email: SheetColumn<PersonRow> = { id: 'email', label: t('staffDir.col.email'), cell: (r) => <span className="block truncate" data-clarity-mask="true" title={shownEmail(r.staff.email) ?? undefined}>{shownEmail(r.staff.email) ?? '—'}</span>, quiet: true }
 
   const message = {
     id: 'message',
