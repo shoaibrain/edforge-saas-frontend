@@ -1692,8 +1692,6 @@
       "notTeacher": "not a teacher",
       "rooms_one": "{{n}} classroom",
       "rooms_other": "{{n}} classrooms",
-      "days_one": "{{n}} working day",
-      "days_other": "{{n}} working days",
       "asked": "asked {{when}}"
     },
     "state": {
@@ -1708,7 +1706,10 @@
       "turnDown": "Turn down",
       "cancel": "Cancel leave",
       "cancelConfirm": "Cancel this leave",
-      "back": "Back"
+      "back": "Back",
+      "approve": "Approve",
+      "approveFor": "Approve {{name}}'s leave",
+      "turnDownFor": "Turn down {{name}}'s leave"
     },
     "done": {
       "approved": "{{name}}'s leave approved",
@@ -1983,6 +1984,13 @@
       "in": "In",
       "notIn": "Absent",
       "leave": "On leave"
+    },
+    "leave": {
+      "list": "leave",
+      "when": "When",
+      "awayToday": "Away today",
+      "comingUp": "Coming up",
+      "type": "Type"
     }
   },
   "changeEmail": {
