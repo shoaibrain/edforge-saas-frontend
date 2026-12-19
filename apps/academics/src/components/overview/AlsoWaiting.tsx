@@ -3,18 +3,17 @@
  * is not on the road to the exam, one row each with the action that clears it.
  */
 import type { LucideIcon } from 'lucide-react'
-import { Button, cn } from '@edforge/ui'
+import { Button } from '@edforge/ui'
 import { useAcademicsI18n } from '../../lib/i18n'
 
 export interface WaitingItem {
   id: string
-  icon: LucideIcon
   title: string
   sub?: string
   action?: { label: string; icon: LucideIcon; onPress: () => void }
 }
 
-export function AlsoWaiting({ items, phone }: { items: readonly WaitingItem[]; phone: boolean }) {
+export function AlsoWaiting({ items }: { items: readonly WaitingItem[] }) {
   const { t } = useAcademicsI18n()
   if (items.length === 0) return null
   return (
@@ -24,19 +23,15 @@ export function AlsoWaiting({ items, phone }: { items: readonly WaitingItem[]; p
       </h2>
       <ul className="m-0 list-none overflow-hidden rounded-2xl bg-[rgb(var(--background-secondary))] p-0 shadow-raised">
         {items.map((item) => {
-          const Icon = item.icon
           const Go = item.action?.icon
           return (
-            <li key={item.id} className={cn('flex items-center gap-3 border-t-[0.5px] border-[rgb(var(--separator))] px-4 py-2.5 first:border-t-0', phone && 'flex-wrap')}>
-              <span aria-hidden="true" className="grid h-8 w-8 flex-none place-items-center rounded-lg bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]">
-                <Icon className="h-4.5 w-4.5" />
-              </span>
-              <span className="min-w-0 flex-1">
+            <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t-[0.5px] border-[rgb(var(--separator))] px-4 py-3 first:border-t-0">
+              <span className="min-w-0 flex-1 basis-48">
                 <span className="block text-[0.9375rem] font-semibold leading-5 text-[rgb(var(--text-primary))]">{item.title}</span>
                 {item.sub && <span className="block text-[0.8125rem] leading-4.5 text-[rgb(var(--text-secondary))]">{item.sub}</span>}
               </span>
               {item.action && Go && (
-                <Button variant="secondary" className={cn('h-9 flex-none gap-2 rounded-full pe-3.5 ps-3 text-sm font-medium shadow-none', phone && 'ms-11')} onClick={item.action.onPress}>
+                <Button variant="secondary" className="h-9 flex-none gap-2 rounded-full pe-3.5 ps-3 text-sm font-medium shadow-none" onClick={item.action.onPress}>
                   <Go aria-hidden="true" className="h-5 w-5" />
                   {item.action.label}
                 </Button>

@@ -12,7 +12,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
-import { Award, Eye, PenLine } from 'lucide-react'
+import { Eye } from 'lucide-react'
 import { useAcadFlag, usePermission, useResourcePermissions } from '@edforge/abac'
 import { navigateApp } from '@edforge/config/school-context-channel'
 import { addIsoDays, formatSchoolDate, localDigits } from '@edforge/date-utils'
@@ -118,7 +118,6 @@ export function OverviewToday() {
           .filter((b) => b.kind === 'marks')
           .map((b) => ({
             id: b.id,
-            icon: PenLine,
             title: t(k('blocker.marks'), { count: b.left, n: digits(String(b.left)), exam: b.exam.examName }),
             sub: gradesText(b.exam.gradeLevels, t, digits, lang),
             action: examPerms.view ? { label: t(k('blocker.marksGo'), { count: b.left, n: digits(String(b.left)) }), icon: Eye, onPress: () => openExam(b.exam.examId, { tab: 'marks', marks: 'todo' }) } : undefined,
@@ -128,7 +127,6 @@ export function OverviewToday() {
           .filter((e) => buckets.readyIds.includes(e.examId))
           .map((e) => ({
             id: `ready:${e.examId}`,
-            icon: Award,
             title: t(k('also.ready'), { exam: e.examName }),
             sub: gradesText(e.gradeLevels, t, digits, lang),
             action: { label: t(k('also.readyGo')), icon: Eye, onPress: () => openExam(e.examId, { tab: 'cards' }) },
@@ -175,7 +173,7 @@ export function OverviewToday() {
                 onSeeWaiting={() => void navigate({ to: '/classrooms', search: { today: 'not' } as never })}
               />
             )}
-            <AlsoWaiting items={waiting} phone={phone} />
+            <AlsoWaiting items={waiting} />
           </>
         )}
       </div>

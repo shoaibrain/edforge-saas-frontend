@@ -3333,7 +3333,8 @@
       "state": "loading",
       "size": "few",
       "school": "review",
-      "note": "Release slice: the loading state on the review school (scenario academics-overview-overview:loading)."
+      "note": "Release slice: the loading state on the review school (scenario academics-overview-overview:loading). Captured while it loads, never scored (score: false).",
+      "score": false
     },
     "academics-overview-overview--error": {
       "status": "mapped",

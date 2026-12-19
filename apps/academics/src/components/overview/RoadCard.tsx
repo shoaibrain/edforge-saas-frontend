@@ -145,7 +145,7 @@ export function RoadCard({ exam, today, days, bands, blockers, phone, actionOf }
     .join(' ')
   return (
     <section aria-label={t(k('road.label'), { exam: name })} data-road-card="" className={cn('rounded-2xl bg-[rgb(var(--background-secondary))] shadow-raised', phone ? 'px-4 py-4.5' : 'p-6')}>
-      <h2 className={cn('ef-ltitle m-0 mb-1.5 tracking-[-0.01em]', phone ? 'text-2xl leading-7.5' : 'text-[1.875rem] leading-9')}>
+      <h2 className={cn('ef-ltitle m-0 mb-1.5', phone ? 'text-2xl leading-7.5 tracking-[-0.02em]' : 'text-[1.875rem] leading-9 tracking-[-0.01em]')}>
         {head}
         <br />
         <span className="text-[rgb(var(--text-secondary))]">{second}</span>
