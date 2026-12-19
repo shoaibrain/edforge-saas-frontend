@@ -129,8 +129,12 @@ export function paymentsSheet(persona: PaymentsPersona, d: PaymentsSheetDeps): T
         sub: (p) => `${d.word(p)?.label ?? d.method(p.gateway)} · ${d.time(p)}`,
         value: (p) => <b className="font-semibold tabular-nums">{d.money(p.amount)}</b>,
       },
+      card: {
+        who: (p: Payment) => <Who face={face(p, d.name(p), 'sm')} name={d.name(p)} sub={`${d.word(p)?.label ?? d.method(p.gateway)} · ${d.time(p)}`} />,
+        foot: (p: Payment) => <b className="font-semibold tabular-nums text-text-primary">{d.money(p.amount)}</b>,
+      },
       presets: {
-        key: 'view',
+        key: 'show',
         all: k(t, 'views.mine'),
         choices: ACCOUNTANT_VIEWS.map((v) => ({ value: v, label: v === 'month' ? d.monthLabel : k(t, `views.${v}`) })),
       },
@@ -192,8 +196,12 @@ export function paymentsSheet(persona: PaymentsPersona, d: PaymentsSheetDeps): T
       },
       value: (p) => <b className="font-semibold tabular-nums">{d.money(reversalOf(p, d.timeZone)?.amount ?? p.amount)}</b>,
     },
+    card: {
+      who: (p: Payment) => <Who face={face(p, d.name(p), 'sm')} name={d.name(p)} sub={reversalOf(p, d.timeZone) ? `${happened(p, d).what} · ${d.day(reversalOf(p, d.timeZone)!.on)}` : `${d.word(p)?.label ?? d.method(p.gateway)} · ${d.time(p)}`} />,
+      foot: (p: Payment) => <b className="font-semibold tabular-nums text-text-primary">{d.money(reversalOf(p, d.timeZone)?.amount ?? p.amount)}</b>,
+    },
     presets: {
-      key: 'view',
+      key: 'show',
       all: k(t, 'views.reversed'),
       choices: LEADER_VIEWS.map((v) => ({ value: v, label: v === 'month' ? d.monthLabel : k(t, 'views.todayLeader') })),
     },

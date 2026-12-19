@@ -275,6 +275,8 @@ function Payments({ schoolId }: { schoolId: string }) {
             counts={counts}
             total={viewRows.length}
             countLine={countLine}
+            view={raw.view === 'cards' ? 'cards' : 'list'}
+            onView={(v) => go({ view: v === 'cards' ? 'cards' : undefined })}
             openId={openId}
             onOpen={(p) => (phone ? p && toReceipt(p) : p ? setOpen(p) : closeOpen())}
             state={loading ? 'loading' : paymentsQuery.isError ? 'error' : shown.length === 0 ? (narrowedBeyondView ? 'filtered' : 'empty') : null}

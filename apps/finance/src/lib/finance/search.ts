@@ -121,7 +121,10 @@ export function validatePaymentsSearch(raw: Raw): PaymentsSearch {
 /** The Payments table's address (F-4b): the kit's search, preset, filters and sort, and the open row. */
 export interface PaymentsTableSearch {
   q?: string
-  view?: string
+  /** The preset (today, month, reversed). Older links carry it as `view`. */
+  show?: string
+  /** `cards` draws the card view; list is the default. */
+  view?: 'cards'
   method?: string
   by?: string
   sort?: string
@@ -129,7 +132,8 @@ export interface PaymentsTableSearch {
 }
 
 export function validatePaymentsTableSearch(raw: Raw): PaymentsTableSearch {
-  return { q: typed(raw.q), view: str(raw.view), method: str(raw.method), by: str(raw.by), sort: str(raw.sort), sel: str(raw.sel) }
+  const legacy = typeof raw.view === 'string' && raw.view !== 'cards' ? str(raw.view) : undefined
+  return { q: typed(raw.q), show: str(raw.show) ?? legacy, view: oneOf(raw.view, ['cards'] as const), method: str(raw.method), by: str(raw.by), sort: str(raw.sort), sel: str(raw.sel) }
 }
 
 /**

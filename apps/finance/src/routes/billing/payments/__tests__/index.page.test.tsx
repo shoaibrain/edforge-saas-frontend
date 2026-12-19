@@ -198,10 +198,18 @@ describe('the accountant', () => {
     renderPage()
     for (const label of ['Today, everyone', 'Refunds and voids']) expect(screen.getByRole('button', { name: new RegExp(label) })).toBeTruthy()
     cleanup()
-    state.search = { view: 'today' }
+    state.search = { show: 'today' }
     renderPage()
     expect(within(grid()).getAllByRole('row').slice(1)).toHaveLength(3)
     expect(screen.getByText('3 payments, NPR 12,800')).toBeTruthy()
+  })
+
+  it('?view=cards draws a card per payment with the amount, and ?show keeps the preset', () => {
+    state.search = { view: 'cards', show: 'today' }
+    renderPage()
+    expect(screen.queryByRole('grid')).toBeNull()
+    expect(screen.getByText('Aarav Sharma').closest('[data-row-id]')).toHaveTextContent('NPR')
+    expect(screen.getAllByRole('radio').some((r) => r.getAttribute('aria-checked') === 'true')).toBe(true)
   })
 
   it('opens a payment beside the list: the bill it paid, what the family owes now, Print again, Share, Refund and Void', () => {
@@ -364,7 +372,7 @@ describe('the principal', () => {
   it('sees the accountant\'s waiting ask on the payment and approves it as the one filled step; there is no Refund to go around it', async () => {
     state.waiting = [ASK]
     state.approvals = [item(true, true)]
-    state.search = { sel: 'p-1', view: 'today' }
+    state.search = { sel: 'p-1', show: 'today' }
     renderPage()
     const card = within(screen.getByRole('complementary'))
     expect(card.getByText('A refund of NPR 2,000 waits for your approval')).toBeTruthy()

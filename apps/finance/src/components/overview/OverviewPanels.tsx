@@ -36,7 +36,7 @@ export function TodayPanel({ data }: { data: FinanceOverview }) {
   const note = received
     ? [k('todayPanel.count', { count: received.count }), ...methods.map((m) => `${t(`overviewPage.methods.${m}`).toLowerCase()} ${money(byMethod![m])}`)].join(' · ')
     : undefined
-  const more = { label: k('todayPanel.more'), href: '/finance/payments?view=today', onClick: () => void navigate({ to: '/payments', search: { view: 'today' } as never }) }
+  const more = { label: k('todayPanel.more'), href: '/finance/payments?show=today', onClick: () => void navigate({ to: '/payments', search: { show: 'today' } as never }) }
   const title = received ? k('todayPanel.title', { amount: money(received.net) }) : k('todayPanel.label')
   return (
     <OverviewPanel className={PHONE_SURFACE} title={title} note={note} more={more}>

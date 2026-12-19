@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { pageOf, validateAccountsSearch, validateAgreementsSearch, validateInvoicesSearch, validatePaymentsSearch, withPageReset } from '../search'
+import { validatePaymentsTableSearch, pageOf, validateAccountsSearch, validateAgreementsSearch, validateInvoicesSearch, validatePaymentsSearch, withPageReset } from '../search'
 
 describe('invoices search', () => {
   it('keeps known presets, filters and sorts, and drops the rest', () => {
@@ -70,5 +70,13 @@ describe('validateOverviewSearch and validateFeesSearch', () => {
     expect(validateOverviewSearch({ period: 'today' })).toEqual({ year: undefined })
     expect(validateFeesSearch({ view: 'sheet', q: 'tuition pri', type: 'exam', chip: 'retired', flag: 'copies', grade: '3', per: 'month', sel: 'f1', year: 'y' })).toEqual({ year: 'y', view: 'sheet', q: 'tuition pri', type: 'exam', chip: 'retired', flag: 'copies', grade: '3', per: 'month', sel: 'f1' })
     expect(validateFeesSearch({ view: 'grid', chip: 'deleted', per: 'week' })).toMatchObject({ view: undefined, chip: undefined, per: undefined })
+  })
+})
+
+describe('validatePaymentsTableSearch', () => {
+  it('keeps the card view apart from the preset, and reads an older view=today link as the preset', () => {
+    expect(validatePaymentsTableSearch({ view: 'cards', show: 'month' })).toMatchObject({ view: 'cards', show: 'month' })
+    expect(validatePaymentsTableSearch({ view: 'today' })).toMatchObject({ view: undefined, show: 'today' })
+    expect(validatePaymentsTableSearch({ view: 'grid' }).view).toBeUndefined()
   })
 })
