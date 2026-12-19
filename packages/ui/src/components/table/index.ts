@@ -20,6 +20,7 @@ export {
   type RecordPaneProps,
 } from './Beside'
 export { useTableView } from './view-memory'
+export { useVirtualRows, virtualPads, VIRTUAL_FROM } from './virtual'
 export { Tick, Who, FilterPill, type TickProps } from './parts'
 export { useTableLabels, type TableLabels } from './labels'
 export { useTableUrlState, tableUrlOptions, type TableUrlState } from './url-state'

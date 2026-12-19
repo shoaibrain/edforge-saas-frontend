@@ -24,6 +24,8 @@ export interface CalendarBarProps {
   layers: readonly CalendarBarLayer[]
   onToggleLayer: (id: LayerId, on: boolean) => void
   find: { open: boolean; query: string; onOpen: () => void; onClose: () => void; onQuery: (query: string) => void; inputRef: RefObject<HTMLInputElement | null> }
+  /** What Find says it looks for; "Find an event" when not given. */
+  findLabel?: string
   /** Phone: the lens drops "Showing". */
   compact?: boolean
   className?: string
@@ -64,13 +66,13 @@ function useMenu() {
 const pill =
   'inline-flex h-9 items-center gap-2 rounded-full bg-[rgb(var(--background-secondary))] px-3.5 text-sm font-medium text-[rgb(var(--text-primary))] shadow-[inset_0_0_0_0.5px_rgb(var(--separator))] whitespace-nowrap'
 
-export function CalendarBar({ lens, layers, onToggleLayer, find, compact, className }: CalendarBarProps) {
+export function CalendarBar({ lens, layers, onToggleLayer, find, compact, className, findLabel: findWord }: CalendarBarProps) {
   const { t, i18n } = useTranslation('calendar')
   const lensMenu = useMenu()
   const layerMenu = useMenu()
   const off = layers.filter((l) => !l.on).length
   const lensName = t(`bar.lens.${lens.word}`)
-  const findLabel = t('bar.find')
+  const findLabel = findWord ?? t('bar.find')
   const canPick = lens.options.length > 1
 
   return (

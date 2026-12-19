@@ -27,7 +27,6 @@ const state = vi.hoisted(() => ({
 const navigate = vi.hoisted(() => vi.fn())
 const apiGet = vi.hoisted(() => vi.fn())
 
-vi.mock('../DayClasses', () => ({ DayClasses: () => null }))
 vi.mock('../../../components/layout/SchoolSwitcher', () => ({ SchoolLine: () => null }))
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
@@ -300,7 +299,7 @@ describe('the permission matrix reaches the page', () => {
   it.each([['Teacher', 3]] as const)('%s gets %i layers', async (role, count) => {
     setDesktop({ width: 1440 })
     state.user = person(role)
-    show()
+    show({ view: 'month' })
     fireEvent.click(screen.getByRole('button', { name: 'Calendars' }))
     const sidebar = screen.getByRole('dialog', { name: 'Month and calendars' })
     expect(within(sidebar).getAllByRole('checkbox')).toHaveLength(count)
@@ -310,7 +309,7 @@ describe('the permission matrix reaches the page', () => {
   it('starts a teacher on the classes lens and offers every layer under Whole school (SET-B12a)', async () => {
     setDesktop({ width: 1440 })
     state.user = person('Teacher')
-    const page = mount()
+    const page = mount({ view: 'month' })
     fireEvent.click(screen.getByRole('button', { name: 'Calendars' }))
     expect(within(screen.getByRole('dialog', { name: 'Month and calendars' })).getAllByRole('checkbox')).toHaveLength(3)
     fireEvent.click(screen.getByRole('button', { name: 'Whole school' }))
@@ -439,26 +438,15 @@ describe('Week, Day and Year on desktop (CA-03, CA-04)', () => {
     state.user = person('Teacher')
     show({ date: '2083-08-15' })
     expect(within(screen.getByRole('group', { name: 'View' })).getByRole('button', { name: 'Day' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('heading', { level: 1, name: '15 Mangsir 2083' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Tuesday 15 Mangsir 2083/ })).toBeInTheDocument()
   })
 
-  it('shows Day with "School day N of M" from the year ledger, and names a closure', async () => {
+  it('shows Day under the one toolbar row, with no year read, and names a closure', async () => {
     const page = mount({ view: 'day', date: '2083-08-15' })
-    expect(screen.getByRole('heading', { level: 1, name: '15 Mangsir 2083' })).toBeInTheDocument()
-    const { n, total } = schoolDayOf('2026-12-01')
-    expect(await screen.findByText(`School day ${n} of ${total}`)).toBeInTheDocument()
-    expect(ledgerCalls()).toContain('2026-04-14..2027-04-13')
-    expect(apiGet.mock.calls.filter(([u, p]) => u === '/calendar-blocks' && p.from === '2026-04-14')).toHaveLength(0)
+    expect(screen.getByRole('button', { name: /Tuesday 15 Mangsir 2083/ })).toBeInTheDocument()
+    expect(ledgerCalls()).not.toContain('2026-04-14..2027-04-13')
     page.to({ view: 'day', date: '2083-08-27' })
     expect(await screen.findByText('Closed: Bibah Panchami')).toBeInTheDocument()
-  })
-
-  it('says only "School day" when the ledger for the year is not read', async () => {
-    state.user = person('Teacher')
-    show({ view: 'day', date: '2083-08-15', layers: 'events' })
-    await screen.findByRole('region', { name: 'Tuesday 15 Mangsir 2083' })
-    expect(screen.queryByText(/School day \d+ of/)).toBeNull()
-    expect(ledgerCalls()).toHaveLength(0)
   })
 
   it('shows Year from one ledger read: lengths, terms, school days, closed and exam days (N3)', async () => {
@@ -632,7 +620,7 @@ describe('Day and Year on a phone', () => {
     fireEvent.click(within(views).getByRole('button', { name: 'Day' }))
     expect(lastSearch().search.view).toBe('day')
     page.to({ view: 'day', date: '2083-08-15' })
-    expect(await screen.findByRole('region', { name: 'Tuesday 15 Mangsir 2083' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Tuesday 15 Mangsir 2083/ })).toBeInTheDocument()
     page.to({ view: 'year', date: '2083-08-15' })
     expect(await screen.findByRole('region', { name: 'Poush 2083' })).toBeInTheDocument()
   })

@@ -633,14 +633,70 @@
     "twoMonths": "{{from}} to {{to}}"
   },
   "day": {
-    "classes": "Your classes this day",
-    "schoolTimetable": "See the whole-school timetable for this day",
     "schoolDay": "School day",
     "schoolDayNothing": "School day · nothing else today",
     "nothing": "Nothing on this day",
     "outsideYear": "Outside the school year",
-    "schoolDayOf": "School day {{n}} of {{total}}",
-    "closedNamed": "Closed: {{name}}"
+    "closedNamed": "Closed: {{name}}",
+    "classes_one": "{{n}} class",
+    "classes_other": "{{n}} classes",
+    "grade": "Grade {{name}}",
+    "type": "Period",
+    "span": "{{from}} to {{to}}",
+    "now": "Now",
+    "class": "Class",
+    "wallLabel": "Every class in every period",
+    "listLabel": "Period by period",
+    "ownLabel": "Your periods",
+    "free": "Free",
+    "noClass": "No class",
+    "lead": {
+      "noTeacher_one": "{{n}} class has no teacher",
+      "noTeacher_other": "{{n}} classes have no teacher",
+      "notMarked": "{{n}} not marked",
+      "cover": "{{n}} covered",
+      "rest": "Every other lesson is as planned.",
+      "all": "Every lesson is as planned."
+    },
+    "find_one": "{{query}}: {{n}} lesson today",
+    "find_other": "{{query}}: {{n}} lessons today",
+    "findNow": "{{n}} now, in Period {{p}}",
+    "word": {
+      "noTeacher": "No teacher",
+      "notMarked": "Not marked",
+      "cover": "Cover · {{name}}",
+      "covered": "Covered"
+    },
+    "say": {
+      "noTeacher": "No teacher yet",
+      "notMarked": "Not marked",
+      "cover": "Covering for {{name}}"
+    },
+    "who": {
+      "leave": "{{name}} is on leave today",
+      "unassigned": "No teacher assigned",
+      "covering": "{{name}}, covering"
+    },
+    "count": {
+      "noTeacher": "{{n}} no teacher",
+      "notMarked": "{{n}} not marked",
+      "cover": "{{n}} covered",
+      "allPast": "All {{n}} taught and marked",
+      "allNext": "All {{n}} have their teacher"
+    },
+    "detail": {
+      "restPast": "The other {{n}} classes were taught and marked.",
+      "restNext": "The other {{n}} classes have their teacher.",
+      "foot": "Showing {{shown}} of {{n}}. Find a class, teacher or room above to narrow it."
+    },
+    "fact": {
+      "teacher": "Teacher",
+      "room": "Room",
+      "attendance": "Attendance",
+      "noOne": "No one yet",
+      "marked": "Marked"
+    },
+    "minutes": "{{n}} minutes"
   },
   "schedule": {
     "empty": "Nothing on these months yet",
@@ -783,6 +839,7 @@
       "fees": "Fees",
       "leave": "Leave"
     },
-    "find": "Find an event"
+    "find": "Find an event",
+    "findDay": "Find a class, teacher or room"
   }
 }

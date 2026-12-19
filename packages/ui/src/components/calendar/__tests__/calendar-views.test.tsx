@@ -9,14 +9,12 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { i18n, initI18n } from '@edforge/i18n'
 import {
   CalendarToolbar,
-  DayView,
   EventChip,
   KeyboardHelp,
   MonthView,
   PEEK_DELAY,
   YearView,
   useCalendarKeyboard,
-  type CalendarEvent,
   type CalendarKeyboardHandlers,
 } from '..'
 
@@ -30,34 +28,6 @@ afterEach(async () => {
 })
 
 const TODAY = '2026-12-01'
-
-const EVENTS: CalendarEvent[] = [
-  { id: 'marks', title: 'Marks due · Unit test 3', role: 'exam', start: '2026-12-02' },
-  { id: 'early', title: 'Classes end at 1:00', role: 'event', start: '2026-12-04' },
-  { id: 'ptm', title: 'Parent–teacher meeting', role: 'event', start: '2026-12-04', time: '13:15' },
-  { id: 'insp', title: 'Inspection visit', role: 'event', start: '2026-12-03', time: '11:00' },
-  { id: 'ut', title: 'Unit test 3', role: 'exam', start: '2026-11-27', end: '2026-11-30' },
-  { id: 'bibah', title: 'Bibah Panchami', role: 'closure', start: '2026-12-13' },
-]
-
-describe('DayView', () => {
-  it('shows the day, its status line, the all-day items, then timed ones in clock order', () => {
-    render(<DayView day="2026-12-04" today={TODAY} events={EVENTS} status="School day 172 of 274" onSelectEvent={vi.fn()} />)
-    const day = screen.getByRole('region', { name: 'Friday 18 Mangsir 2083' })
-    expect(within(day).getByText('Dec 4, 2026')).toBeInTheDocument()
-    expect(within(day).getByText('School day 172 of 274')).toBeInTheDocument()
-    expect(within(within(day).getByRole('group', { name: 'All day' })).getByRole('button', { name: /Classes end at 1:00/ })).toBeInTheDocument()
-    expect(within(day).getByRole('button', { name: /1:15 · Parent–teacher meeting/ })).toBeInTheDocument()
-  })
-
-  it('says when a day has nothing, and names a closure', () => {
-    const { rerender } = render(<DayView day="2026-12-06" events={EVENTS} />)
-    expect(screen.getByText('Nothing on this day')).toBeInTheDocument()
-    rerender(<DayView day="2026-12-13" events={EVENTS} status="Closed: Bibah Panchami" onSelectEvent={vi.fn()} />)
-    expect(screen.getByText('Closed: Bibah Panchami')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Bibah Panchami · closed/ })).toBeInTheDocument()
-  })
-})
 
 describe('YearView', () => {
   it('draws twelve months with length and starting weekday, bolding 32 and 29 (§10.2, N11)', () => {

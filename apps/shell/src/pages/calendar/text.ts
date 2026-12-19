@@ -75,9 +75,12 @@ export function usePageText() {
       }
       return t('week.adRange', { from: day(start), to: day(end), month: adMonthLong(end), year: n(end.slice(0, 4)) })
     }
+    /** "16 December 2026". */
+    const adDate = (iso: string) => `${n(Number(iso.slice(8, 10)))} ${adMonthLong(iso)} ${n(iso.slice(0, 4))}`
     return {
       t,
       lang,
+      adDate,
       weekRange,
       adWeek,
       adDay,

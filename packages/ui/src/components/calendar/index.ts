@@ -14,7 +14,6 @@ export { markOf, MARK_PRIORITY, MARK_LABELS, type CalendarMark, type CalendarDay
 export { MonthView, type MonthViewProps } from './MonthView'
 export { EventChip, type EventChipProps } from './EventChip'
 export { ROLE_CLASSES as CALENDAR_ROLE_CLASSES, PROVISIONAL_CLASSES as CALENDAR_PROVISIONAL_CLASSES, type CalendarEvent, type CalendarRole, type CalendarView } from './kit'
-export { DayView, type DayViewProps } from './DayView'
 export { YearView, type YearViewProps, type YearMonthInfo, type YearDayMarks } from './YearView'
 export { KeyboardHelp, type KeyboardHelpProps } from './KeyboardHelp'
 export { useCalendarKeyboard, isTypingTarget, PEEK_DELAY, type CalendarKeyboardHandlers } from './useCalendarKeyboard'

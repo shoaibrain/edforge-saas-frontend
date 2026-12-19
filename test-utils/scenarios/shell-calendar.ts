@@ -9,6 +9,8 @@
  * fee due date and the staff leave days, and a teacher's own periods. None of
  * those reads has a time of day or a leave awaiting a decision, so the timed
  * items and "Waiting for you" in the design have nothing to draw from here.
+ * The Day wall adds the whole-school day: 26 classes, eight periods, with the
+ * design's exceptions (no teacher, attendance not marked, a substitute).
  */
 
 import { http, HttpResponse, type RequestHandler } from 'msw'
@@ -128,6 +130,41 @@ function ownPeriods(from: string, to: string) {
   return items
 }
 
+
+const CLASSES = ['Nursery', 'LKG', 'UKG', '1 A', '1 B', '2 A', '2 B', '3 A', '3 B', '4 A', '4 B', '5 A', '5 B', '6 A', '6 B', '6 C', '7 A', '7 B', '7 C', '8 A', '8 B', '8 C', '9 A', '9 B', '10 A', '10 B']
+const SUBJECTS = ['Nepali', 'Maths', 'Science', 'English', 'Art', 'Social']
+const TEACHERS = ['Mina Rai', 'Deepa Karki', 'Anita Gurung', 'Aarati Thapa', 'Anil Shrestha', 'Sabina Lama', 'Gopal Khadka', 'Bimala Shahi', 'Suman Thapa', 'Rajan Shrestha', 'Laxmi Pandey', 'Pooja Lama']
+const COVERS: Record<string, string> = { '0:6 A': 'Bikash Lama', '1:7 B': 'Bikash Lama', '6:6 C': 'Bikash Lama', '2:8 B': 'Bikash Lama' }
+const BELL_IDS = BELL.map((_, i) => `00000004-0000-4000-8000-0000000000${String(i + 1).padStart(2, '0')}`)
+const LESSON_BELL = [0, 1, 2, 4, 5, 6, 7, 8]
+
+function schoolDay(date: string) {
+  const periods = CLASSES.flatMap((name, ci) =>
+    LESSON_BELL.map((bi, p) => {
+      const [startTime, endTime] = [BELL[bi]![1], BELL[bi]![2]]
+      const teacher = TEACHERS[(ci * 7 + p * 5) % TEACHERS.length]!
+      const noTeacher = p === 1 && name === '4 A'
+      const cover = COVERS[`${p}:${name}`]
+      return {
+        order: p + 1,
+        classPeriodId: BELL_IDS[bi]!,
+        periodName: `Period ${p + 1}`,
+        startTime,
+        endTime,
+        sectionId: `sec-${name.replace(' ', '')}`,
+        sectionName: name,
+        courseName: SUBJECTS[(ci + p) % SUBJECTS.length]!,
+        room: String(1 + (ci % 13)),
+        staff: noTeacher ? [] : [{ staffId: `staff-${teacher}`, name: teacher, role: 'primary' }],
+        cover: cover ? { substituteStaffId: 'staff-bikash', substituteName: cover, absentStaffId: `staff-${teacher}` } : null,
+        coverNeeded: noTeacher ? { absentStaffId: 'staff-pooja', absentName: 'Pooja Lama' } : null,
+        attendanceTaken: p === 0 ? !(name === '5 A' || name === '7 B') : p === 1 ? false : null,
+      }
+    }),
+  )
+  return { date, schoolId, isSchoolDay: true, bell: { bellScheduleId: null, name: 'Regular', dayType: null, source: 'class_periods' }, periods, teacherLoad: [] }
+}
+
 export const shellCalendarScenarios: Record<string, RequestHandler[]> = {
   'shell-calendar-week:default': [
     http.get(`${API}/schools/:schoolId/class-periods`, () => HttpResponse.json(classPeriods())),
@@ -150,3 +187,41 @@ export const shellCalendarScenarios: Record<string, RequestHandler[]> = {
     }),
   ],
 }
+
+/** The design's Wednesday for the teacher: period index, class, room. */
+const TEACHER_DAY: readonly [number, string, number][] = [[0, '10 A', 13], [1, '8 A', 13], [2, '7 B', 12], [4, '9 A', 13], [6, '10 A', 13]]
+
+const weekHandlers = shellCalendarScenarios['shell-calendar-week:default']!
+shellCalendarScenarios['shell-calendar-day:default'] = [
+  http.get(`${API}/academics/sections`, ({ request }) => {
+    const url = new URL(request.url)
+    const date = url.searchParams.get('date')
+    if (url.searchParams.get('view') !== 'timetable' || url.searchParams.get('scope') !== 'school' || !date) return undefined
+    return HttpResponse.json(schoolDay(date))
+  }),
+  http.get(`${API}/academics/sections`, ({ request }) => {
+    const url = new URL(request.url)
+    const from = url.searchParams.get('from')
+    if (url.searchParams.get('view') !== 'timetable' || url.searchParams.get('scope') !== 'me' || !from || from !== url.searchParams.get('to')) return undefined
+    const items = TEACHER_DAY.map(([p, section, room]) => {
+      const bi = LESSON_BELL[p]!
+      return {
+        date: from,
+        startTime: BELL[bi]![1],
+        endTime: BELL[bi]![2],
+        classPeriodId: BELL_IDS[bi]!,
+        order: p + 1,
+        sectionId: `sec-${section.replace(' ', '')}`,
+        sectionName: section,
+        periodName: `Period ${p + 1}`,
+        room: String(room),
+        courseName: 'Maths',
+        staff: [],
+        cover: null,
+        attendanceTaken: null,
+      }
+    })
+    return HttpResponse.json({ schoolId, from, to: from, scope: 'me', items, nonSchoolDates: [] })
+  }),
+  ...weekHandlers,
+]

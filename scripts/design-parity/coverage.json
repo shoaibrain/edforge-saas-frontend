@@ -8,9 +8,9 @@
   ],
   "screens": 92,
   "built": 0,
-  "partlyBuilt": 13,
+  "partlyBuilt": 14,
   "states": 631,
-  "builtStates": 23,
+  "builtStates": 24,
   "rows": [
     {
       "id": "shell-today-today",
@@ -651,18 +651,18 @@
       "id": "shell-calendar-day",
       "area": "shell",
       "title": "Calendar, day",
-      "task": "unassigned",
+      "task": "FS-20",
       "route": "/calendar?view=day",
       "mapStatus": "mapped",
-      "status": "not built",
+      "status": "partly built",
       "states": [
         {
           "state": "default",
-          "built": false,
+          "built": true,
           "expectedScenario": "shell-calendar-day:default",
-          "scenario": null,
+          "scenario": "shell-calendar-day:default",
           "expectedCapture": "shell-calendar-day--default",
-          "capture": null
+          "capture": "shell-calendar-day"
         },
         {
           "state": "quicklook",
