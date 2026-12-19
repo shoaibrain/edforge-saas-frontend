@@ -63,6 +63,8 @@ function Count({ value }: { value: number }) {
   return <span className={cn('tabular-nums', value === 0 && 'text-[rgb(var(--text-tertiary))]')}>{localDigits(value, i18n.language)}</span>
 }
 
+export const InCell = ({ person }: { person: MonthPerson }) => <Count value={person.inDays} />
+
 export function LateCell({ person }: { person: MonthPerson }) {
   const { t, i18n } = useTranslation('people')
   const v = person.lateDays

@@ -7,7 +7,7 @@
 import { Who, type SheetColumn, type TableSheet } from '@edforge/ui'
 import { MONTH_PRESETS, type MonthPerson } from '../../lib/people'
 import { StaffFace } from '../staff-list/staff-cells'
-import { AbsentCell, DayBars, LateCell, LeaveCell, WorstMark } from './month-cells'
+import { AbsentCell, DayBars, InCell, LateCell, LeaveCell, WorstMark } from './month-cells'
 
 type T = (key: string, options?: Record<string, unknown>) => string
 
@@ -51,6 +51,7 @@ export function monthSheet(o: MonthSheetOptions): TableSheet<MonthPerson> {
       num('late', t('attendanceMonth.col.late'), (p) => p.lateDays, (p) => <LateCell person={p} />),
       num('absent', t('attendanceMonth.col.absent'), (p) => p.absentDays, (p) => <AbsentCell person={p} />),
       num('leave', t('attendanceMonth.col.leave'), (p) => p.leaveDays, (p) => <LeaveCell person={p} />),
+      { ...num('in', t('attendanceMonth.col.in'), (p) => p.inDays, (p) => <InCell person={p} />), wideOnly: true as const },
     ],
     phone: {
       face,
