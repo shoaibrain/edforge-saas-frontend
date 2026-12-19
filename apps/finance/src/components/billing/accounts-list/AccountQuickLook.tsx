@@ -109,7 +109,7 @@ export function AccountQuickLook({ row, persona, schoolId, contract, t, money, d
                   {guardian.phone && (
                     <>
                       {' · '}
-                      <a href={telHref(guardian.phone)} aria-label={t('accountsTable.call', { name: guardian.name })} className="whitespace-nowrap tabular-nums text-tint-ink no-underline hover:underline">
+                      <a href={telHref(guardian.phone)} aria-label={t('accountsTable.call', { name: guardian.name })} className="-my-1 inline-block whitespace-nowrap py-1 tabular-nums text-tint-ink no-underline hover:underline">
                         {guardian.phone}
                       </a>
                     </>
