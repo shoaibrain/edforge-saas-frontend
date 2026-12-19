@@ -57,6 +57,8 @@ export function teacherSubtitle(cards: readonly TeacherCard[], t: (k: string, o?
   return parts.join(' · ')
 }
 
+const nextAt = (start: string | null | undefined) => (start ? minutesOf(start) : Number.MAX_SAFE_INTEGER)
+
 export function TeacherClasses({ c }: { c: Classes }) {
   const { t, i18n } = useAcademicsI18n()
   const { data, num } = c
@@ -67,16 +69,23 @@ export function TeacherClasses({ c }: { c: Classes }) {
 
   if (cards.length === 0) return <EmptyState title={t('classes.teacher.none')} description={t('classes.teacher.noneBody')} />
 
+  const items = periods.data?.items ?? []
+  const ends = new Map(items.map((p) => [p.periodId, p.endTime]))
+  // Your own class first, then the others by when you teach there next (the frame's 7 B, 8 at 11:15, 7 A at 1:00).
+  const timed = cards
+    .map((card) => ({
+      card,
+      upcoming: classesToday(card.mine, items, data.weekday).find(({ row: r, start }) => {
+        if (!start) return false
+        const stop = periodsOn(r, data.weekday).map((id) => ends.get(id)).find(Boolean)
+        return stop ? minutesOf(stop) > now : minutesOf(start) >= now
+      }),
+    }))
+    .sort((a, b) => Number(b.card.classTeacher) - Number(a.card.classTeacher) || nextAt(a.upcoming?.start) - nextAt(b.upcoming?.start))
+
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4 max-sm:grid-cols-1">
-      {cards.map(({ row, mine, classTeacher, subjects }) => {
-        const items = periods.data?.items ?? []
-        const ends = new Map(items.map((p) => [p.periodId, p.endTime]))
-        const upcoming = classesToday(mine, items, data.weekday).find(({ row: r, start }) => {
-          if (!start) return false
-          const stop = periodsOn(r, data.weekday).map((id) => ends.get(id)).find(Boolean)
-          return stop ? minutesOf(stop) > now : minutesOf(start) >= now
-        })
+      {timed.map(({ card: { row, classTeacher, subjects }, upcoming }) => {
         const subject = upcoming?.row.subject || subjects[0] || ''
         const nextText = upcoming?.start
           ? minutesOf(upcoming.start) <= now
