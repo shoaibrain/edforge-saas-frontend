@@ -1384,10 +1384,14 @@
       "person": "Person",
       "everyone": "Everyone",
       "unnamed": "Unnamed person",
-      "from": "From",
-      "to": "To",
       "anyDay": "Any day",
-      "clear": "Clear filters"
+      "clear": "Clear filters",
+      "when": "When",
+      "since": {
+        "today": "Today",
+        "week": "Last 7 days",
+        "month": "Last 30 days"
+      }
     },
     "denied": {
       "title": "You can't open the audit trail",
@@ -1503,7 +1507,6 @@
       "forbidden": "Only an organization admin can read this school's audit log.",
       "empty": "No changes recorded for this school yet."
     },
-    "rangeInverted": "The start date is after the end date. Pick a start on or before the end.",
     "noSchool": "There is no school to show yet.",
     "emptyFiltered": "No changes match these filters.",
     "loadFailed": "We couldn't load the audit trail.",
@@ -1610,7 +1613,6 @@
     "activity": {
       "title": "Activity",
       "lead": "Who changed what, and when: people's access, and each school's academic records.",
-      "area": "Area",
       "areas": {
         "all": "All areas",
         "people": "People",
@@ -1653,7 +1655,14 @@
       "denied": {
         "title": "You can't open Activity",
         "body": "Only an organization admin, or a principal for their own schools, can see Activity."
-      }
+      },
+      "noun": "changes",
+      "reading": "Reading older changes…"
+    },
+    "col": {
+      "what": "What happened",
+      "area": "Area",
+      "when": "Time"
     }
   },
   "yearEnd": {

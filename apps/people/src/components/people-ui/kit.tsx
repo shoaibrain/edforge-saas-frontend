@@ -11,8 +11,8 @@ import { SOFT, type Tone } from './tones'
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] focus-visible:ring-offset-1'
 
 /**
- * A soft button with a tinted icon tile. `solid` is the page's one primary
- * action (tint fill, white text, lighter tile).
+ * A page action as the kit's bar button: a pill with the icon inline, no icon
+ * tile (DL: no icon-in-tile). `solid` is the page's one primary action.
  */
 export function TileButton({ icon, children, onClick, solid = false, href, disabled }: {
   icon: ReactNode
@@ -23,17 +23,13 @@ export function TileButton({ icon, children, onClick, solid = false, href, disab
   disabled?: boolean
 }) {
   const cls = cn(
-    'inline-flex h-10 shrink-0 items-center gap-2 max-lg:h-11 whitespace-nowrap rounded-xl py-1 pl-1 pr-3.5 text-sm font-semibold transition-shadow disabled:opacity-50 [&_svg]:h-4 [&_svg]:w-4',
-    solid ? 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))]' : cn(SOFT.action, 'hover:shadow-[inset_0_0_0_1.5px_currentColor]'),
+    'ef-press inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold disabled:opacity-50 max-lg:h-11 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:flex-none',
+    solid ? 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))]' : 'ef-glass-clear-control text-[rgb(var(--tint-ink))]',
     FOCUS,
   )
-  const tile = (
-    <span className={cn('grid h-8 w-8 place-items-center rounded-lg', solid ? 'bg-[rgb(var(--on-tint)/0.18)] text-[rgb(var(--on-tint))]' : 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')} aria-hidden="true">
-      {icon}
-    </span>
-  )
-  if (href) return <a className={cls} href={href}>{tile}{children}</a>
-  return <button type="button" className={cls} onClick={onClick} disabled={disabled}>{tile}{children}</button>
+  const glyph = <span className="contents" aria-hidden="true">{icon}</span>
+  if (href) return <a className={cls} href={href}>{glyph}{children}</a>
+  return <button type="button" className={cls} onClick={onClick} disabled={disabled}>{glyph}{children}</button>
 }
 
 /** A carded section: a header row (title, quiet caption, a link on the right) over its rows. */

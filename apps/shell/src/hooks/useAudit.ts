@@ -76,6 +76,14 @@ interface PagedQuery {
   fetchNextPage: () => Promise<unknown>
 }
 
+/** One audit source as the Activity page reads it. */
+export interface AuditQuery extends PagedQuery {
+  error: unknown
+  isPending: boolean
+  isError: boolean
+  refetch: () => Promise<unknown>
+}
+
 /** Follows empty pages on; returns how many empty pages ended the read so far. */
 export function useFollowEmptyPages(query: PagedQuery): number {
   const { data, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = query

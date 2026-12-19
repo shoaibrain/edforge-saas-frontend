@@ -38,6 +38,8 @@ export function auditWhen(at: string, ctx: Pick<AuditItemContext, 'language' | '
 /** An entry on Activity: grouped under its school day, so `when` is the time alone. */
 export interface AuditEntry extends ActivityItem {
   at: string
+  /** Who it was about and who did it, in plain words: the phone row's one line. */
+  about: string
   area?: 'people' | 'academics' | 'finance' | 'signins'
 }
 
@@ -91,6 +93,7 @@ export function peopleAuditItems(events: readonly PeopleAuditEventDto[], ctx: Au
       title,
       at: event.occurredAt,
       when: auditTime(event.occurredAt, ctx),
+      about,
       detail: <AuditDetail lines={[about, line.detail]} changes={changesBetween(event.before, event.after)} t={ctx.t} language={ctx.language} />,
     }
   })
@@ -134,6 +137,7 @@ export function academicAuditItems(events: readonly AcademicAuditEventDto[], ctx
         ? t('audit.activity.tookAttendanceFor', { actor, place })
         : actionTitle
     const changes = event.changes.length > 0 ? fromChangeList(event.changes) : changesBetween(auditFromServer(event.before), auditFromServer(event.after))
+    const about = name ? t('audit.recordOfBy', { record, name, actor }) : t('audit.recordBy', { record, actor })
     return {
       id: `academics:${event.auditId}`,
       kind: event.action,
@@ -142,9 +146,10 @@ export function academicAuditItems(events: readonly AcademicAuditEventDto[], ctx
       title,
       at: event.changedAt,
       when: auditTime(event.changedAt, ctx),
+      about,
       detail: (
         <AuditDetail
-          lines={[name ? t('audit.recordOfBy', { record, name, actor }) : t('audit.recordBy', { record, actor }), event.reason && t('audit.reason', { reason: event.reason })]}
+          lines={[about, event.reason && t('audit.reason', { reason: event.reason })]}
           changes={changes}
           t={ctx.t}
           language={ctx.language}
@@ -192,6 +197,7 @@ export function financeAuditItems(events: readonly FinanceAuditEvent[], ctx: Aud
       title,
       at: event.occurredAt,
       when: auditTime(event.occurredAt, ctx),
+      about: school ? `${t('audit.by', { actor })} · ${school}` : t('audit.by', { actor }),
       detail: <AuditDetail lines={[school ? t('audit.by', { actor }) + ` · ${school}` : t('audit.by', { actor })]} changes={[]} t={ctx.t} language={ctx.language} />,
     }
   })
