@@ -24,6 +24,7 @@ export async function serveHandlers(page: Page, handlers: readonly RequestHandle
     const request = new Request(asked, { method: req.method(), headers: await req.allHeaders(), body })
     const res = await getResponse(list, request, { baseUrl: url.origin })
     if (!res) return route.fallback()
+    if (res.type === 'error') return route.abort('internetdisconnected').catch(() => undefined)
     const headers: Record<string, string> = {}
     res.headers.forEach((v, k) => (headers[k] = v))
     await route.fulfill({ status: res.status, headers, body: Buffer.from(await res.arrayBuffer()) }).catch(() => undefined)
