@@ -13,6 +13,8 @@ import { initI18n } from '@edforge/i18n'
 const state = vi.hoisted(() => ({ path: '/home', user: null as Record<string, unknown> | null, counts: {} as Record<string, number> }))
 
 vi.mock('@tanstack/react-router', () => ({
+  // As the router does: any link to the current URL comes back marked as the page.
+  useLinkProps: ({ to }: { to: string }) => ({ href: to, ...(to === state.path ? { 'aria-current': 'page', 'data-status': 'active', className: 'active' } : {}) }),
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: state.path, search: {}, searchStr: '' } }),
   Link: ({ to, children, activeOptions: _activeOptions, ...rest }: { to: string; children: ReactNode; activeOptions?: unknown }) => (
     <a href={to} {...rest}>
@@ -100,6 +102,14 @@ describe('inside a module: it opens in place', () => {
     expect(places(side)).toEqual(['Today', 'Academics', 'People', 'Finance', 'Calendar', 'Settings'])
   })
 
+  it("a module's landing page selects its Overview only, never the module's place too", () => {
+    for (const [path, module] of [['/academics', 'Academics'], ['/people', 'People'], ['/finance', 'Finance']] as const) {
+      const side = sidebar(path, ADMIN)
+      expect(lit(side)).toEqual(['Overview'])
+      expect(open(side)).toEqual([module])
+    }
+  })
+
   it('a page linked from the Overview lights the Overview', () => {
     expect(lit(sidebar('/academics/curriculum/course-1', at('Principal')))).toEqual(['Overview'])
   })
@@ -132,7 +142,7 @@ describe('folded to the rail (N-12)', () => {
 
 it('a student keeps the portal places under Home', () => {
   const side = sidebar('/home', at('Student'))
-  expect(places(side)).toEqual(['Home', 'My Grades', 'My Attendance', 'My Schedule', 'Settings'])
+  expect(places(side)).toEqual(['Home', 'Settings'])
   expect(lit(side)).toEqual(['Home'])
 })
 
