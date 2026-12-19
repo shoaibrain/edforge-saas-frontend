@@ -45,7 +45,7 @@ steps:
       - '-c'
       - |
         corepack enable
-        bash scripts/ci/gate-capture.sh full-typecheck-lint-vitest -- bash -euo pipefail -c 'pnpm turbo typecheck --concurrency=2 && pnpm check:icons && pnpm turbo lint --concurrency=2 && pnpm lint:test-collection && pnpm vitest run --maxWorkers=2 --testTimeout=15000'
+        bash scripts/ci/gate-capture.sh full-typecheck-lint-vitest -- bash -euo pipefail -c 'pnpm turbo typecheck --concurrency=4 && pnpm check:icons && pnpm turbo lint --concurrency=4 && pnpm lint:test-collection && pnpm vitest run --maxWorkers=4 --testTimeout=15000'
 
   - name: 'mcr.microsoft.com/playwright:v1.60.0-noble'
     id: 'playwright-e2e'
@@ -92,6 +92,8 @@ steps:
         python3 -I scripts/ci/failure_report.py
 
 options:
+  # The full vitest suite (~1,000 files) outgrew the default 2-vCPU machine: build 8eb8e626 hit GATE_TIMEOUT (exit 124) with no test failing.
+  machineType: 'E2_HIGHCPU_8'
   logging: CLOUD_LOGGING_ONLY
   substitutionOption: 'ALLOW_LOOSE'
 # Gates are cut off at GATE_TIMEOUT inside gate-capture.sh, so the report step still runs.
