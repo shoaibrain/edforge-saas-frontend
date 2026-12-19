@@ -2801,8 +2801,7 @@
       "school": "review",
       "task": "F-4c",
       "open": {
-        "role": "row",
-        "name": "Suman Thapa"
+        "selector": "[data-row-id]"
       }
     },
     "finance-accounts-accounts--bulk": {
@@ -2811,7 +2810,6 @@
       "route": "/finance/accounts",
       "persona": "accountant",
       "devices": [
-        "phone",
         "ipad",
         "desktop"
       ],
@@ -2825,9 +2823,9 @@
       "school": "review",
       "task": "F-4c",
       "open": {
-        "role": "checkbox",
-        "name": "^Select Suman Thapa"
-      }
+        "selector": "[data-row-id] [role=\"checkbox\"], [data-row-id] input[type=\"checkbox\"]"
+      },
+      "note": "Phone ticks rows only after Select; the phone bulk bar is not captured here."
     },
     "finance-accounts-accounts--empty": {
       "status": "mapped",
