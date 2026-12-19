@@ -1,0 +1,16 @@
+Design language version 1797531247-0fcb. Owned by the design-language thread; module threads never edit these files.
+shell.css and shell.js are the shell kit (N-14): EdShell.mount(options, html) draws the chrome; EdShell.wireScroll() owns every scroll effect (R-45); EdShell.table(o) draws every list (R-48, filled per reader: DT-6); the account menu has one-line settings and a language page (A-3, LG-1); EdShell.table groups row sections (DT-7). bundle.js EdForge.idCard draws school-branded ID cards (SchoolPaper, SP-1..SP-6).
+
+17 Dec 17:00 UTC (1797529248-7a6f): shell.css .am-v wraps long values (school names) instead of cutting them; max-width 170px.
+
+17 Dec 18:14 UTC (1797531247-0fcb): dock kit (R-59): search in the dock on every device (DK-13), phone dock 54/44px with inset lens (DK-4), EdForge place glyphs GLY/glyph()/placeIcon (DK-14); wireScroll fitDock. Brand papers: data-surface marks + ef-frost (1797529248-7a6f).
+
+17 Dec 19:20 UTC (design language, next version): wireScroll glass reads color(srgb) backgrounds, bar reads unmarked papers like the dock, frosts when a paper of the other brightness is under any of 4 points (DK-7). Glass probe all areas: 0.
+
+17 Dec 19:45 UTC (design language R-62): faces.js, faces.css, grounds.css, faces-sprite.svg = EdFace.avatar / EdFace.figure (A-1 right picture for the view, I-6 figures only in whole-page states, I-7). A screen that uses them links faces.css + grounds.css + faces.js and inlines faces-sprite.svg once (hidden). Review screens keep EdForge.face() as the school-photo stand-in. W-12 neutral voice: lint tools/matrix-sweep/voice.py.
+
+19:35 UTC: faces-sprite.svg and grounds.css are a PLACEHOLDER LOOK (Shoaib asked for more storybook warmth); the avatar collection thread redraws them, rules and API stand.
+
+19:39 UTC (DL 1797536347-2b52): faces.* redrawn in the Bright sketchbook look Shoaib picked (no longer a placeholder). W-12: lakh/crore vs millions follow the tenant number format.
+
+19:58 UTC (R-63): faces.* REMOVED (Shoaib dropped the drawn collection; avatars stay as today, plus photo upload).

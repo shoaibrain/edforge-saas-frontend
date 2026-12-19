@@ -1,0 +1,95 @@
+{
+  "$comment": "Tests held out of the blocking gates. Each entry: kind (vitest: a test file; playwright: a test title, matched exactly), reason (flaky | known-failing: already failing on uat before the gate existed | waits-on-backend), detail (what fails and why), owner, added, until (after this date the production gate fails until the test is fixed, deleted with a ledger line in scripts/ci/test-ledger.md, or re-dated with a new reason). Quarantined tests still run in the uat build and the production gate, without blocking, so their state stays visible.",
+  "tests": [
+    {
+      "kind": "playwright",
+      "test": "/people/staff stays within its request budget",
+      "file": "e2e/tests/request-budget.spec.ts",
+      "reason": "known-failing",
+      "detail": "Phone makes 16 requests, budget 15 (extra: sections + presence summary). Fails on uat 6f26987 before this gate existed (19 Dec run, 3 tries each).",
+      "owner": "People lane",
+      "added": "2026-12-19",
+      "until": "2027-01-08"
+    },
+    {
+      "kind": "playwright",
+      "test": "/calendar stays within its request budget",
+      "file": "e2e/tests/request-budget.spec.ts",
+      "reason": "known-failing",
+      "detail": "Phone makes 18 requests, budget 17. Calendar is out of this release. Fails on uat 6f26987 before this gate existed (19 Dec run, 3 tries each).",
+      "owner": "kits lane",
+      "added": "2026-12-19",
+      "until": "2027-01-08"
+    },
+    {
+      "kind": "playwright",
+      "test": "Student Accounts rows and the account page show the student picture",
+      "file": "e2e/tests/shell/avatars.spec.ts",
+      "reason": "known-failing",
+      "detail": "No student picture in the accountant Student Accounts rows. Fails on uat 6f26987 before this gate existed (19 Dec run, 3 tries each).",
+      "owner": "Finance lane",
+      "added": "2026-12-19",
+      "until": "2027-01-08"
+    },
+    {
+      "kind": "playwright",
+      "test": "the sidebar, Settings and account settings show the user picture, matching their staff record",
+      "file": "e2e/tests/shell/avatars.spec.ts",
+      "reason": "known-failing",
+      "detail": "The sidebar account button shows no picture. Fails on uat 6f26987 before this gate existed (19 Dec run, 3 tries each).",
+      "owner": "chrome lane",
+      "added": "2026-12-19",
+      "until": "2027-01-08"
+    },
+    {
+      "kind": "playwright",
+      "test": "People overview, staff directory and staff detail show staff pictures",
+      "file": "e2e/tests/shell/avatars.spec.ts",
+      "reason": "known-failing",
+      "detail": "Staff pictures missing on People pages. Fails on uat 6f26987 before this gate existed (19 Dec run, 3 tries each).",
+      "owner": "People lane",
+      "added": "2026-12-19",
+      "until": "2027-01-08"
+    },
+    {
+      "kind": "playwright",
+      "test": "Academics students list and classroom People tab show student pictures",
+      "file": "e2e/tests/shell/avatars.spec.ts",
+      "reason": "known-failing",
+      "detail": "Student pictures missing in the students list or classroom People tab. Fails on uat 6f26987 before this gate existed (19 Dec run, 3 tries each).",
+      "owner": "Academics lane",
+      "added": "2026-12-19",
+      "until": "2027-01-08"
+    },
+    {
+      "kind": "playwright",
+      "test": "student never sees admin quick actions while context resolves",
+      "file": "e2e/tests/shell/login-flash.spec.ts",
+      "reason": "known-failing",
+      "detail": "The student Today never shows the element the test waits for (likely the old Today markup after #1426). Fails on uat 6f26987 before this gate existed (19 Dec run, 3 tries each).",
+      "owner": "chrome lane",
+      "added": "2026-12-19",
+      "until": "2027-01-08"
+    },
+    {
+      "kind": "playwright",
+      "test": "year page renders months and terms",
+      "file": "e2e/tests/shell/year-planner-phone.spec.ts",
+      "reason": "known-failing",
+      "detail": "The principal school-year page on phone does not render months and terms. Fails on uat 6f26987 before this gate existed (19 Dec run, 3 tries each).",
+      "owner": "kits lane",
+      "added": "2026-12-19",
+      "until": "2027-01-08"
+    },
+    {
+      "kind": "playwright",
+      "test": "Student home is the student portal",
+      "file": "e2e/tests/shell/rbac-sidebar.spec.ts",
+      "reason": "known-failing",
+      "detail": "Waits for a \"My Grades\" sidebar link; #1426 replaced the student places with Today, Calendar and Settings, so the expectation is out of date and needs updating, not deleting. Fails on uat 6f26987 before this gate existed (19 Dec run, 3 tries).",
+      "owner": "chrome lane",
+      "added": "2026-12-19",
+      "until": "2027-01-08"
+    }
+  ]
+}

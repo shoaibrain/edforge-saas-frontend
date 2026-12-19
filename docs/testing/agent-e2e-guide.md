@@ -86,8 +86,7 @@ PLAYWRIGHT_START_SERVER=1 pnpm test:e2e:persona # every core route per persona (
 pnpm test:e2e                         # default chromium project (legacy-compatible)
 ```
 
-Env-gated legacy suites still opt in the old way (`ATTENDANCE_E2E=1`,
-`VISUAL_REGRESSION=1`, `BULK_E2E=1`). `nepal-onboarding.spec.ts` requires a
+Env-gated legacy suites still opt in the old way (`VISUAL_REGRESSION=1`). `nepal-onboarding.spec.ts` requires a
 locally running AdminWeb + live backend — it is a manual journey script, not
 part of automated runs.
 

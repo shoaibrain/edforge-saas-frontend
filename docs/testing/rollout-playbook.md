@@ -93,9 +93,9 @@ stepper). Field-name traps captured in the fixture: staff name is
 **Follow-up (not in this PR):** full staff-wizard create drive (fill all 5 steps
 → assert the `POST /staff` | `/staff/with-user` body + assignment fan-out via
 `captureStaffWrites`, already in place). Deferred because each step gates
-"Continue" on step-specific required fields. Then the `users-bulk-change-role` /
-`users-bulk-suspend` fixme specs (RBAC mutations) once the users mock is fleshed
-out.
+"Continue" on step-specific required fields. (The `users-bulk-*` and `accounts-bulk-*`
+fixme specs were deleted on 19 Dec 2026: those bulk actions no longer exist; see
+scripts/ci/test-ledger.md.)
 
 - Routes (`apps/people/src/router.tsx`): `/people`, `/staff`, `/staff/new`
   (wizard), `/staff/$staffId`, `/departments`, `/roles`, `/settings`,

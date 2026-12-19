@@ -1,0 +1,161 @@
+{
+  "$comment": "Every page a sidebar place opens (frontend-build/release/landing-map.md), with the parity captures (map.json keys) that judge it. A page below the pass mark carries `gap` (what differs, and the PR or backend ask that closes it) and `floors` per capture|device|theme it may not fall below. A page with no capture on this branch carries `gap` only. Remove a gap when its page passes; never lower a floor. Floors are today's score minus 2 points, the run-to-run noise of the pixel score.",
+  "pages": [
+    {
+      "page": "/home Today (leads)",
+      "keys": [
+        "shell-today-today"
+      ],
+      "gap": "uat still has the old Today; the approved Today is PR #1428 (V3 fixes pending).",
+      "floors": {
+        "shell-today-today|phone|light": 34,
+        "shell-today-today|ipad|light": 29,
+        "shell-today-today|phone|dark": 35,
+        "shell-today-today|desktop|light": 35,
+        "shell-today-today|ipad|dark": 32,
+        "shell-today-today|desktop|dark": 38
+      }
+    },
+    {
+      "page": "/parent-portal Today (family)",
+      "keys": [
+        "shell-today-today--as-parent"
+      ],
+      "gap": "Family Today on uat (#1425) differs from the frame in fixture data and layout; owner chrome lane.",
+      "floors": {
+        "shell-today-today--as-parent|phone|light": 43,
+        "shell-today-today--as-parent|ipad|light": 46,
+        "shell-today-today--as-parent|desktop|light": 51,
+        "shell-today-today--as-parent|phone|dark": 44,
+        "shell-today-today--as-parent|ipad|dark": 48,
+        "shell-today-today--as-parent|desktop|dark": 52
+      }
+    },
+    {
+      "page": "Sidebar (desktop)",
+      "keys": [
+        "shell-navigation-sidebar"
+      ],
+      "gap": "Captured on /home, so it scores the old Today page around the sidebar (PR #1428).",
+      "floors": {
+        "shell-navigation-sidebar|desktop|light": 35,
+        "shell-navigation-sidebar|desktop|dark": 38
+      }
+    },
+    {
+      "page": "Dock (phone, iPad)",
+      "keys": [
+        "shell-navigation-dock"
+      ],
+      "gap": "Captured on /home, so it scores the old Today page around the dock (PR #1428).",
+      "floors": {
+        "shell-navigation-dock|phone|light": 34,
+        "shell-navigation-dock|ipad|light": 29,
+        "shell-navigation-dock|phone|dark": 35,
+        "shell-navigation-dock|ipad|dark": 32
+      }
+    },
+    {
+      "page": "/schools (two or more schools)",
+      "keys": [
+        "shell-schools-all-schools"
+      ],
+      "gap": "Kit table version is PR #1413 (not on uat).",
+      "floors": {
+        "shell-schools-all-schools|phone|light": 31,
+        "shell-schools-all-schools|ipad|light": 29,
+        "shell-schools-all-schools|desktop|light": 31,
+        "shell-schools-all-schools|phone|dark": 33,
+        "shell-schools-all-schools|ipad|dark": 32,
+        "shell-schools-all-schools|desktop|dark": 34
+      }
+    },
+    {
+      "page": "/academics/students",
+      "keys": [
+        "shell-table-students"
+      ],
+      "gap": "The approved students table is PR #1338 (not on uat).",
+      "floors": {
+        "shell-table-students|phone|light": 43,
+        "shell-table-students|ipad|light": 21,
+        "shell-table-students|desktop|light": 30,
+        "shell-table-students|phone|dark": 45,
+        "shell-table-students|ipad|dark": 27,
+        "shell-table-students|desktop|dark": 35
+      }
+    },
+    {
+      "page": "/academics Overview",
+      "gap": "Built in PR #1436 (not on uat): counselor, teacher and offline states still to fix."
+    },
+    {
+      "page": "/academics/classrooms",
+      "gap": "Built in PR #1339 (not on uat)."
+    },
+    {
+      "page": "/academics/exams",
+      "gap": "Built in PR #1340 (not on uat); counselor lacks exams:view (#2200)."
+    },
+    {
+      "page": "/people Overview",
+      "gap": "Built in PR #1390 (not on uat): offline state and phone names line."
+    },
+    {
+      "page": "/people/staff",
+      "gap": "Merged (#1378); its parity capture is not in map.json on uat yet."
+    },
+    {
+      "page": "/people/attendance",
+      "gap": "Built in PR #1417 (not on uat)."
+    },
+    {
+      "page": "/people/leave",
+      "gap": "Built in PR #1430 (not on uat): phone layout and Leave types."
+    },
+    {
+      "page": "/finance Overview",
+      "gap": "Chrome-lane bundle, not on uat; term and bulk reminders wait on #2200."
+    },
+    {
+      "page": "/finance/accounts",
+      "gap": "Built in PR #1331 (not on uat)."
+    },
+    {
+      "page": "/finance/invoices",
+      "gap": "Built in PR #1332 (not on uat)."
+    },
+    {
+      "page": "/finance/payments",
+      "gap": "Built in PR #1336 (not on uat)."
+    },
+    {
+      "page": "/finance/agreements",
+      "gap": "Built in PR #1418 (not on uat)."
+    },
+    {
+      "page": "/finance/configuration",
+      "gap": "Built in PR #1353 (not on uat)."
+    },
+    {
+      "page": "/settings/organization/access",
+      "gap": "Reference table page; its parity capture is not in map.json yet."
+    },
+    {
+      "page": "/settings/audit (Activity)",
+      "gap": "Merged (#1429); its parity capture is not in map.json yet."
+    },
+    {
+      "page": "/settings (landing, account, school, workspace)",
+      "gap": "No approved frame: needs design first (landing map ruling 18 Dec)."
+    },
+    {
+      "page": "/student-portal Today",
+      "gap": "Merged (#1426); its parity capture is not in map.json yet."
+    },
+    {
+      "page": "/calendar",
+      "gap": "Out of this release (Shoaib, 18 Dec); captures exist and run when it returns."
+    }
+  ]
+}

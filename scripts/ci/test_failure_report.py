@@ -16,14 +16,14 @@ class Redact(unittest.TestCase):
         text = "\n".join([
             "arn:aws:iam::123456789012:role/x acct 123456789012",
             "mail user@example.invalid",
-            "key AKIAABCDEFGHIJKLMNOP",
+            "key AKIAABCDEFGHIJKLMNOP",  # secret-scan-allow: fake key, the redaction test input
             "tok ghp_abcdefghijklmnopqrstuvwxyz0123",
             "Authorization: Bearer abcdef123456",
             "blob " + "A" * 48,
             "\x1b[31mred\x1b[0m done",
         ])
         out = fr.redact(text)
-        for leaked in ("123456789012", "user@example.invalid", "AKIAABCDEFGHIJKLMNOP", "ghp_abcdef", "abcdef123456", "A" * 48, "\x1b"):
+        for leaked in ("123456789012", "user@example.invalid", "AKIA" + "ABCDEFGHIJKLMNOP", "ghp_abcdef", "abcdef123456", "A" * 48, "\x1b"):
             self.assertNotIn(leaked, out)
         self.assertIn("red done", out)
 
@@ -56,6 +56,11 @@ class Redact(unittest.TestCase):
         for leaked in ("3f2b9c1e", "execute-api", "amazoncognito", "ap-south-1_AbCdEf123", "eyJhbGci", "saraswati", "cloudfront"):
             self.assertNotIn(leaked, out)
         self.assertIn("www.edforge.app", out)
+
+    def test_keeps_repository_paths(self):
+        line = "FAIL  apps/shell/src/pages/__tests__/attendance-month-heat.test.tsx > removed"
+        self.assertEqual(fr.redact(line), line)
+        self.assertIn("[redacted-long-string]", fr.redact("key ghxzAbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdef"))
 
     def test_keeps_ordinary_failure_lines(self):
         line = "FAIL server/lib/x.spec.ts > does a thing (12 ms)"

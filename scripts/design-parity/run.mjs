@@ -63,7 +63,8 @@ const OWN = {
 for (const f of readdirSync(OUT)) if (OWN.test(f)) rmSync(join(OUT, f), { recursive: true })
 
 // ── The approved designs, served ────────────────────────────────────────────
-const SOURCE = process.env.DESIGN_REVIEW_DIR ?? '/mnt/project-files/design-review/'
+// The project's design-review folder when it is mounted, else the repo's approved copy (CI).
+const SOURCE = process.env.DESIGN_REVIEW_DIR ?? (existsSync('/mnt/project-files/design-review/screens') ? '/mnt/project-files/design-review/' : join(REPO, 'design/approved'))
 const ROOT = process.env.DESIGN_PARITY_REVIEW_COPY ?? '/tmp/design-parity-review/'
 if (process.env.DESIGN_PARITY_REFRESH === '1' || !existsSync(join(ROOT, 'ds')) || !existsSync(join(ROOT, 'screens'))) {
   if (!existsSync(join(SOURCE, 'screens'))) {
