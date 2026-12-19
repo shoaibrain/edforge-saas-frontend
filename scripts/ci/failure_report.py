@@ -55,7 +55,7 @@ _REDACTIONS = [
     (re.compile(r"\b[A-Za-z0-9+/_=-]{40,}\b"), lambda m: m.group() if _REPO_PATH.match(m.group()) or _is_source_path(m) else "[redacted-long-string]"),
 ]
 _SOURCE_EXT = re.compile(r"\.[A-Za-z0-9_.-]*?(?:tsx?|jsx?|mjs|cjs|json|css|ya?ml|py|sh|md)\b")
-_FAILURE_LINE = re.compile(r"^\s*(?:FAIL\b|\u00d7|\u2717|.*\berror TS\d+|.*\s\d+:\d+\s+error\s|ERR_PNPM|Error:|AssertionError)")
+_FAILURE_LINE = re.compile(r"^\s*(?:FAIL\b|\u00d7|\u2717|\u2718|\d+ failed\b|.*\berror TS\d+|.*\s\d+:\d+\s+error\s|ERR_PNPM|Error:|AssertionError)")
 FAILURE_LINES = 25
 _NON_PRINTABLE = re.compile(r"[^\x09\x0a\x20-\x7e]")
 
