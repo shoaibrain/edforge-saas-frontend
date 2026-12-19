@@ -538,7 +538,8 @@
       },
       "coverage": [
         "no-access"
-      ]
+      ],
+      "school": "review"
     },
     "academics-students-list": {
       "status": "mapped",
@@ -3293,6 +3294,226 @@
           "reason": "#2200: no hourly presence history for the hour bars"
         }
       ]
+    },
+    "academics-overview-overview--empty": {
+      "status": "mapped",
+      "design": "screens/academics/overview/overview.html",
+      "route": "/academics",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "empty",
+      "size": "few",
+      "school": "review",
+      "note": "Release slice: the empty state on the review school (scenario academics-overview-overview:empty)."
+    },
+    "academics-overview-overview--loading": {
+      "status": "mapped",
+      "design": "screens/academics/overview/overview.html",
+      "route": "/academics",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "size": "few",
+      "school": "review",
+      "note": "Release slice: the loading state on the review school (scenario academics-overview-overview:loading)."
+    },
+    "academics-overview-overview--error": {
+      "status": "mapped",
+      "design": "screens/academics/overview/overview.html",
+      "route": "/academics",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "size": "few",
+      "school": "review",
+      "note": "Release slice: the error state on the review school (scenario academics-overview-overview:error)."
+    },
+    "academics-overview-overview--offline": {
+      "status": "mapped",
+      "design": "screens/academics/overview/overview.html",
+      "route": "/academics",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "offline",
+      "size": "few",
+      "school": "review",
+      "note": "Release slice: the offline state on the review school (scenario academics-overview-overview:offline)."
+    },
+    "academics-overview-overview--big": {
+      "status": "mapped",
+      "design": "screens/academics/overview/overview.html",
+      "route": "/academics",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "big",
+      "size": "few",
+      "school": "review",
+      "note": "Release slice: the big state on the review school (scenario academics-overview-overview:big)."
+    },
+    "academics-overview-overview--as-principal": {
+      "status": "mapped",
+      "design": "screens/academics/overview/overview.html",
+      "route": "/academics",
+      "persona": "principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "school": "review",
+      "note": "Release slice: the overview as the principal sees it on the review school."
+    },
+    "academics-overview-overview--as-vice-principal": {
+      "status": "mapped",
+      "design": "screens/academics/overview/overview.html",
+      "route": "/academics",
+      "persona": "vice-principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "school": "review",
+      "note": "Release slice: the overview as the vice-principal sees it on the review school."
+    },
+    "academics-overview-overview--as-teacher": {
+      "status": "mapped",
+      "design": "screens/academics/overview/overview.html",
+      "route": "/academics",
+      "persona": "teacher",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "school": "review",
+      "note": "Release slice: the overview as the teacher sees it on the review school."
+    },
+    "academics-overview-overview--as-counselor": {
+      "status": "mapped",
+      "design": "screens/academics/overview/overview.html",
+      "route": "/academics",
+      "persona": "counselor",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "school": "review",
+      "note": "Release slice: the overview as the counselor sees it on the review school."
+    },
+    "academics-overview-overview--as-student": {
+      "status": "mapped",
+      "design": "screens/academics/overview/overview.html",
+      "route": "/academics",
+      "persona": "student",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "school": "review",
+      "note": "Release slice: the overview as the student sees it on the review school."
+    },
+    "academics-overview-overview--as-librarian": {
+      "status": "mapped",
+      "design": "screens/academics/overview/overview.html",
+      "route": "/academics",
+      "persona": "librarian",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "school": "review",
+      "note": "Release slice: the overview as the librarian sees it on the review school."
     }
   }
 }

@@ -1571,7 +1571,7 @@
           "expectedScenario": "academics-overview-overview:empty",
           "scenario": null,
           "expectedCapture": "academics-overview-overview--empty",
-          "capture": null
+          "capture": "academics-overview-overview--empty"
         },
         {
           "state": "loading",
@@ -1579,7 +1579,7 @@
           "expectedScenario": "academics-overview-overview:loading",
           "scenario": null,
           "expectedCapture": "academics-overview-overview--loading",
-          "capture": null
+          "capture": "academics-overview-overview--loading"
         },
         {
           "state": "error",
@@ -1587,7 +1587,7 @@
           "expectedScenario": "academics-overview-overview:error",
           "scenario": null,
           "expectedCapture": "academics-overview-overview--error",
-          "capture": null
+          "capture": "academics-overview-overview--error"
         },
         {
           "state": "offline",
@@ -1595,7 +1595,7 @@
           "expectedScenario": "academics-overview-overview:offline",
           "scenario": null,
           "expectedCapture": "academics-overview-overview--offline",
-          "capture": null
+          "capture": "academics-overview-overview--offline"
         },
         {
           "state": "big",
@@ -1603,7 +1603,7 @@
           "expectedScenario": "academics-overview-overview:big",
           "scenario": null,
           "expectedCapture": "academics-overview-overview--big",
-          "capture": null
+          "capture": "academics-overview-overview--big"
         },
         {
           "state": "no-access",
