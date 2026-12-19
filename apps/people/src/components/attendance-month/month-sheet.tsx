@@ -48,10 +48,10 @@ export function monthSheet(o: MonthSheetOptions): TableSheet<MonthPerson> {
     },
     columns: [
       { id: 'month', label: o.monthName, cell: (p) => <DayBars person={p} archetype={o.archetype} /> },
+      { ...num('in', t('attendanceMonth.col.in'), (p) => p.inDays, (p) => <InCell person={p} />), wideOnly: true as const },
       num('late', t('attendanceMonth.col.late'), (p) => p.lateDays, (p) => <LateCell person={p} />),
       num('absent', t('attendanceMonth.col.absent'), (p) => p.absentDays, (p) => <AbsentCell person={p} />),
       num('leave', t('attendanceMonth.col.leave'), (p) => p.leaveDays, (p) => <LeaveCell person={p} />),
-      { ...num('in', t('attendanceMonth.col.in'), (p) => p.inDays, (p) => <InCell person={p} />), wideOnly: true as const },
     ],
     phone: {
       face,

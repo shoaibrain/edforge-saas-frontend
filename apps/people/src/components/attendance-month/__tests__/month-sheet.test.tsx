@@ -11,7 +11,7 @@ describe('the staff attendance month sheet', () => {
   })
 
   it('is the lead and the plan’s four columns, presets by status only, no ticks and no inline action', () => {
-    expect(sheet.columns.map((c) => c.id)).toEqual(['month', 'late', 'absent', 'leave', 'in'])
+    expect(sheet.columns.map((c) => c.id)).toEqual(['month', 'in', 'late', 'absent', 'leave'])
     expect(sheet.columns[0]?.label).toBe('Mangsir')
     expect(sheet.presets?.choices.map((c) => c.value)).toEqual(['late', 'absent'])
     expect(sheet.bulk).toBeUndefined()
