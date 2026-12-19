@@ -243,6 +243,8 @@ export async function settle(page: Page, expectText?: string): Promise<void> {
  * `FAILED (load): ...` when the page never settles.
  */
 export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?: boolean } = {}): Promise<string | undefined> {
+  // An earlier capture's `offline` step leaves the shared context offline.
+  await page.context().setOffline(false)
   if (opts.mock !== false && s.school === 'review') {
     await mockReviewSchool(page, { persona: s.persona, scenario: s.scenario ?? `${s.id.replace(/--.*$/, '')}:${s.state ?? 'default'}` })
   } else if (opts.mock !== false) {
