@@ -5203,7 +5203,7 @@
           "state": "default",
           "built": false,
           "expectedScenario": "finance-billing-invoices:default",
-          "scenario": null,
+          "scenario": "finance-billing-invoices:default",
           "expectedCapture": "finance-billing-invoices--default",
           "capture": null
         },
@@ -5211,7 +5211,7 @@
           "state": "selected",
           "built": false,
           "expectedScenario": "finance-billing-invoices:selected",
-          "scenario": null,
+          "scenario": "finance-billing-invoices:selected",
           "expectedCapture": "finance-billing-invoices--selected",
           "capture": "finance-billing-invoices--selected"
         },
@@ -5219,7 +5219,7 @@
           "state": "bulk",
           "built": false,
           "expectedScenario": "finance-billing-invoices:bulk",
-          "scenario": null,
+          "scenario": "finance-billing-invoices:bulk",
           "expectedCapture": "finance-billing-invoices--bulk",
           "capture": "finance-billing-invoices--bulk"
         },
@@ -5227,7 +5227,7 @@
           "state": "empty",
           "built": false,
           "expectedScenario": "finance-billing-invoices:empty",
-          "scenario": null,
+          "scenario": "finance-billing-invoices:empty",
           "expectedCapture": "finance-billing-invoices--empty",
           "capture": "finance-billing-invoices--empty"
         },
@@ -5235,7 +5235,7 @@
           "state": "loading",
           "built": false,
           "expectedScenario": "finance-billing-invoices:loading",
-          "scenario": null,
+          "scenario": "finance-billing-invoices:loading",
           "expectedCapture": "finance-billing-invoices--loading",
           "capture": "finance-billing-invoices--loading"
         },
@@ -5243,7 +5243,7 @@
           "state": "error",
           "built": false,
           "expectedScenario": "finance-billing-invoices:error",
-          "scenario": null,
+          "scenario": "finance-billing-invoices:error",
           "expectedCapture": "finance-billing-invoices--error",
           "capture": "finance-billing-invoices--error"
         },
@@ -5251,7 +5251,7 @@
           "state": "offline",
           "built": false,
           "expectedScenario": "finance-billing-invoices:offline",
-          "scenario": null,
+          "scenario": "finance-billing-invoices:offline",
           "expectedCapture": "finance-billing-invoices--offline",
           "capture": "finance-billing-invoices--offline"
         },
@@ -5259,7 +5259,7 @@
           "state": "big",
           "built": false,
           "expectedScenario": "finance-billing-invoices:big",
-          "scenario": null,
+          "scenario": "finance-billing-invoices:big",
           "expectedCapture": "finance-billing-invoices--big",
           "capture": "finance-billing-invoices--big"
         }

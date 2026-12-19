@@ -1567,7 +1567,17 @@
       "lang": "en",
       "state": "default",
       "size": "few",
-      "school": "review"
+      "school": "review",
+      "scenarios": {
+        "default": "finance-billing-invoices:default",
+        "selected": "finance-billing-invoices:selected",
+        "bulk": "finance-billing-invoices:bulk",
+        "empty": "finance-billing-invoices:empty",
+        "loading": "finance-billing-invoices:loading",
+        "error": "finance-billing-invoices:error",
+        "offline": "finance-billing-invoices:offline",
+        "big": "finance-billing-invoices:big"
+      }
     },
     "finance-billing-invoice": {
       "status": "not built yet",
