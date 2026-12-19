@@ -1799,7 +1799,7 @@
       "closedFor": "{{name}} · closed",
       "asks": "{{name}} · asks",
       "more": "+{{n}} more",
-      "key": "Outlined names are asking and not yet decided. Days the school is shut read Closed.",
+      "key": "Outlined names are asking and not yet decided. Saturdays and holidays are closed.",
       "view": "View",
       "month": "Month",
       "list": "List",
