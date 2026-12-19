@@ -2786,7 +2786,6 @@
       "route": "/finance/invoices",
       "persona": "accountant",
       "devices": [
-        "phone",
         "ipad",
         "desktop"
       ],
@@ -2801,7 +2800,8 @@
       "task": "F-4a",
       "open": {
         "selector": "[data-row-id]"
-      }
+      },
+      "note": "Phone opens the bill page, not a quick look."
     },
     "finance-billing-invoices--bulk": {
       "status": "mapped",

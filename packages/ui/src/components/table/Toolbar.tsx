@@ -85,7 +85,7 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
           placeholder={sheet.search.placeholder}
           aria-label={sheet.search.label ?? labels.search(sheet.label)}
           maxLength={sheet.search.maxLength ?? 200}
-          className="min-w-0 flex-1 border-0 bg-transparent p-0 text-phone-subhead text-text-primary outline-none placeholder:text-text-tertiary touch:text-base [&::-webkit-search-cancel-button]:hidden"
+          className="min-w-0 flex-1 border-0 bg-transparent text-phone-subhead text-text-primary outline-none placeholder:text-text-tertiary touch:text-base [&::-webkit-search-cancel-button]:hidden"
         />
         {text && (
           <button type="button" onClick={() => setText('')} aria-label={labels.clearSearch} className={cn('grid h-6 w-6 place-items-center rounded-full', focusRing)}>

@@ -190,7 +190,7 @@ export function invoicesSheet(c: InvoicesSheetContext): TableSheet<Invoice> {
     lead,
     columns: accountant
       ? [
-          { id: 'bill', label: k('col.bill'), quiet: true, besideHidden: true, cell: (inv) => <span className="block max-w-60 truncate">{`${billCode(inv)} · ${billFor(inv)}`}</span> },
+          { id: 'bill', label: k('col.bill'), quiet: true, besideHidden: true, cell: (inv) => <span className="block max-w-60">{`${billCode(inv)} · ${billFor(inv)}`}</span> },
           leftCol,
           lateCol,
         ]
@@ -201,7 +201,7 @@ export function invoicesSheet(c: InvoicesSheetContext): TableSheet<Invoice> {
         ],
     phone: {
       face: (inv) => face(inv, 'md'),
-      title: (inv) => inv.studentName,
+      title: (inv) => <span className="whitespace-normal">{inv.studentName}</span>,
       sub: classOf,
       value: (inv) => {
         const days = invoiceDaysLate(inv, c.today)

@@ -109,7 +109,7 @@ export function InvoiceLook(p: InvoiceLookProps) {
       record={{ label: k('open'), href: `/finance/invoices/${inv.id}`, onOpen: p.onOpen }}
       actions={actions}
     >
-      <p className="m-0 truncate text-phone-footnote leading-4.5 text-text-secondary">{`${inv.invoiceNumber} · ${billFor(inv)}`}</p>
+      <p className="m-0 text-phone-footnote leading-4.5 text-text-secondary">{`${inv.invoiceNumber} · ${billFor(inv)}`}</p>
       <p className="m-0 mt-1 font-display text-phone-title2 font-bold leading-8 tabular-nums text-text-primary">{p.money(inv.status === 'draft' ? inv.grandTotal : inv.amountDue)}</p>
       <p className="m-0 text-sm leading-5">
         <StatusWord form="word" tone={word.tone} label={word.label} glyph={null} className={days > 0 ? undefined : 'font-normal'} />
@@ -123,7 +123,7 @@ export function InvoiceLook(p: InvoiceLookProps) {
                 <Avatar name={o.studentName} src={personPicture('student', o.studentId)} size="sm" className="flex-none" aria-hidden />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-text-primary" data-clarity-mask="true">{o.studentName}</span>
-                  <small className="block truncate text-phone-footnote text-text-secondary">{`${o.invoiceNumber} · ${p.day(o.dueDate)}`}</small>
+                  <small className="block text-phone-footnote text-text-secondary">{`${o.invoiceNumber} · ${p.day(o.dueDate)}`}</small>
                 </span>
                 <span className="tabular-nums text-text-primary">{p.money(o.amountDue)}</span>
               </li>

@@ -13,7 +13,7 @@ export function YearUnavailable({ error, onRetry }: { error: unknown; onRetry: (
     <InlineAlert variant="danger">
       <span className="flex flex-wrap items-center gap-3">
         {t('yearAccess.failed')}
-        <button type="button" className="font-semibold underline" onClick={onRetry}>{t('yearAccess.retry')}</button>
+        <button type="button" className="-my-1 inline-block py-1 font-semibold underline" onClick={onRetry}>{t('yearAccess.retry')}</button>
       </span>
     </InlineAlert>
   )
