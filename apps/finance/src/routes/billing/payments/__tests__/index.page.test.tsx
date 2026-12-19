@@ -152,10 +152,10 @@ afterAll(() => resetViewport())
 
 describe('the sheets', () => {
   it('pictures the student its targets name when the payment carries no student id, and nobody when they name two', () => {
-    const t = (studentId: string) => ({ kind: 'invoice', invoiceId: `inv-${studentId}`, invoiceNumber: 'INV', studentId, studentName: studentId, amount: 1 })
+    const target = (studentId: string) => ({ kind: 'invoice', invoiceId: `inv-${studentId}`, invoiceNumber: 'INV', studentId, studentName: studentId, amount: 1 })
     expect(studentIdOf({ studentId: 'st-1' } as never)).toBe('st-1')
-    expect(studentIdOf({ targets: [t('st-2'), t('st-2')] } as never)).toBe('st-2')
-    expect(studentIdOf({ targets: [t('st-2'), t('st-3')] } as never)).toBeUndefined()
+    expect(studentIdOf({ targets: [target('st-2'), target('st-2')] } as never)).toBe('st-2')
+    expect(studentIdOf({ targets: [target('st-2'), target('st-3')] } as never)).toBeUndefined()
     expect(studentIdOf({} as never)).toBeUndefined()
   })
 
