@@ -14,7 +14,7 @@ const VIRTUAL = path.join(HERE, '__limits__.ts')
 
 const col = (id: string) => `{ id: '${id}', label: '${id}', cell: () => null }`
 
-function sheetSource({ columns = 4, phone = '', action = `{ id: 'call', label: 'Call', cell: () => null }` } = {}): string {
+function sheetSource({ columns = 4, fifth = '', phone = '', action = `{ id: 'call', label: 'Call', cell: () => null }` } = {}): string {
   return `
 import type { TableSheet } from '../sheet'
 type Row = { id: string }
@@ -22,7 +22,7 @@ export const sheet: TableSheet<Row> = {
   id: 'limits', job: { brings: '', decides: '', next: '' }, label: 'Rows', noun: 'rows',
   rowId: (r) => r.id,
   lead: { id: 'lead', label: 'Lead', name: (r) => r.id, cell: () => null },
-  columns: [${Array.from({ length: columns }, (_, i) => col(`c${i}`)).join(', ')}],
+  columns: [${[...Array.from({ length: columns }, (_, i) => col(`c${i}`)), ...(fifth ? [fifth] : [])].join(', ')}],
   phone: { title: (r) => r.id, sub: () => null, value: () => null${phone} },
   search: false,
   action: ${action},
@@ -51,7 +51,12 @@ describe('the sheet types hold the DT-6 limits', { timeout: 30_000 }, () => {
   })
 
   it('a fifth column after the lead does not compile', () => {
-    expect(errors(sheetSource({ columns: 5 })).join('\n')).toMatch(/SheetColumns<Row>/)
+    expect(errors(sheetSource({ columns: 5 })).join('\n')).toMatch(/SheetColumns<Row>|wideOnly/)
+  })
+
+  it('a fifth column compiles only when it is wideOnly', () => {
+    expect(errors(sheetSource({ fifth: `{ id: 'c4', label: 'c4', cell: () => null, wideOnly: true }` }))).toEqual([])
+    expect(errors(sheetSource({ columns: 5, fifth: `{ id: 'c5', label: 'c5', cell: () => null, wideOnly: true }` })).join('\n')).toMatch(/SheetColumns<Row>|wideOnly/)
   })
 
   it('a fourth phone field does not compile', () => {

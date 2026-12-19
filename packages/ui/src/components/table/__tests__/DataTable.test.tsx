@@ -6,7 +6,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { initI18n } from '@edforge/i18n'
-import { resetViewport, setPhone, setTablet } from '../../../../../../test-utils/phone'
+import { resetViewport, setDesktop, setPhone, setTablet } from '../../../../../../test-utils/phone'
 import { PUPILS, Pupils, address, pupilSheet, ran } from './harness'
 
 beforeAll(async () => {
@@ -251,6 +251,20 @@ describe('DataTable: toolbar, count line, states', () => {
     render(<Pupils beside />)
     expect(screen.queryByRole('columnheader', { name: 'Guardian' })).not.toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Class' })).toBeInTheDocument()
+  })
+
+  it('a wideOnly column shows from 1440px with nothing beside', () => {
+    const sheet = { ...pupilSheet, columns: [...pupilSheet.columns, { id: 'notes', label: 'Notes', cell: () => '', wideOnly: true as const }] }
+    setDesktop({ width: 1180 })
+    const { unmount } = render(<Pupils sheet={sheet as typeof pupilSheet} />)
+    expect(screen.queryByRole('columnheader', { name: 'Notes' })).not.toBeInTheDocument()
+    unmount()
+    setDesktop({ width: 1440 })
+    const again = render(<Pupils sheet={sheet as typeof pupilSheet} />)
+    expect(screen.getByRole('columnheader', { name: 'Notes' })).toBeInTheDocument()
+    again.unmount()
+    render(<Pupils sheet={sheet as typeof pupilSheet} beside />)
+    expect(screen.queryByRole('columnheader', { name: 'Notes' })).not.toBeInTheDocument()
   })
 
   it('an iPad drops the besideHidden column too', () => {
