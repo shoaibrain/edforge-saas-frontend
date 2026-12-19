@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# One CI gate step for one tier. Cloud Build runs each step through gate-capture.sh;
+# locally: `TIER=pr bash scripts/ci/gate.sh static` (or `pnpm gate:ci <tier>` for every step).
+#
+# Tiers (scripts/ci/README.md):
+#   pr       Gate 1: a PR into uat. Fast: changed-line design lint, affected tests, must-never-break.
+#   uat      Gate 2: each merge into uat. Full suite, bundle budget, smoke + role sidebars.
+#   release  Gate 3: the uat -> main PR. Gate 2 plus the constitution: dead code, shared-types pin,
+#            no mocks in the bundle, compliance, release notes, landing-page parity.
+# TIER is set by the trigger (_TIER), else derived: a PR into main is release, a PR into any other
+# branch is pr, a push to uat is uat. Anything unknown runs as uat, never weaker.
+#
+# Steps: static | must-never-break | vitest | e2e | constitution
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+step="${1:?usage: gate.sh static|must-never-break|vitest|e2e|constitution}"
+
+tier="${TIER:-}"
+if [[ -z "$tier" ]]; then
+  if [[ "${BASE_BRANCH:-}" == "main" ]]; then tier=release
+  elif [[ -n "${BASE_BRANCH:-}" ]]; then tier=pr
+  else tier=uat
+  fi
+fi
+case "$tier" in pr|uat|release) ;; *) echo "gate: unknown tier $tier" >&2; exit 2 ;; esac
+echo "gate: step $step, tier $tier (base ${BASE_BRANCH:-none}, branch ${BRANCH:-none})"
+corepack enable >/dev/null 2>&1 || true
+
+# The branch a PR is measured against. A tarball checkout has no .git: then changed-line checks
+# fall back to their whole-repo form (stronger, slower), never to nothing.
+base_ref() {
+  local want="${BASE_BRANCH:-uat}"
+  [[ -d .git ]] || return 1
+  git rev-parse --verify -q "origin/$want" >/dev/null && { echo "origin/$want"; return 0; }
+  git fetch --no-tags --depth=1000 origin "$want:refs/remotes/origin/$want" >/dev/null 2>&1 && { echo "origin/$want"; return 0; }
+  return 1
+}
+
+e2e_env() {
+  export VITE_COGNITO_USER_POOL_ID=us-west-2_e2e000 VITE_COGNITO_CLIENT_ID=e2eclient000 VITE_COGNITO_DOMAIN=e2e.auth.local \
+    VITE_COGNITO_REGION=us-west-2 VITE_REDIRECT_SIGN_IN=http://localhost:3000/ VITE_REDIRECT_SIGN_OUT=http://localhost:3000/ \
+    VITE_API_URL=http://localhost:9999 PLAYWRIGHT_BASE_URL=http://localhost:3000 CI="${CI:-1}"
+}
+
+case "$step" in
+  static)
+    pnpm turbo typecheck --concurrency=4
+    pnpm check:icons
+    pnpm turbo lint --concurrency=4
+    pnpm lint:scripts --quiet
+    pnpm lint:test-collection
+    pnpm check:tokens
+    if [[ "$tier" == "pr" ]]; then
+      pnpm check:guardrails --no-knip
+      if base=$(base_ref); then pnpm gate:design --static --base "$base" --out /tmp/design-gate
+      else echo "gate: no git history; the ratchet above covers the design rules repo-wide"; fi
+    else
+      pnpm check:guardrails
+    fi
+    ;;
+  must-never-break)
+    node scripts/ci/must-never-break.mjs
+    ;;
+  vitest)
+    quarantine=$(node scripts/ci/quarantine.mjs --vitest-exclude)
+    if [[ "$tier" == "pr" ]] && base=$(base_ref); then
+      node scripts/vitest-affected.mjs --base "$base"
+    else
+      # shellcheck disable=SC2086
+      pnpm vitest run --maxWorkers=4 --testTimeout=15000 $quarantine
+      held=$(node scripts/ci/quarantine.mjs --vitest-files)
+      # shellcheck disable=SC2086
+      if [[ -n "$held" ]]; then pnpm vitest run --maxWorkers=4 --testTimeout=15000 $held || echo "gate: quarantined tests still fail (not blocking; scripts/ci/quarantine.json)"; fi
+    fi
+    ;;
+  e2e)
+    if [[ "$tier" == "pr" ]]; then echo "gate: e2e runs in the uat build and the production gate"; exit 0; fi
+    e2e_env
+    bash scripts/build-deploy.sh
+    pnpm bundle:budget
+    node scripts/e2e/serve-output.mjs output 3000 &
+    trap 'kill $! 2>/dev/null || true' EXIT
+    npx wait-on http://localhost:3000 --timeout 120000
+    held=$(node scripts/ci/quarantine.mjs --playwright-grep-invert)
+    # The project's own grepInvert is repeated, so a CLI filter can never widen what runs.
+    rc=0
+    npx playwright test --project=smoke --workers=4 --grep-invert "@seed${held:+|$held}" || rc=1
+    npx playwright test e2e/tests/shell/rbac-sidebar.spec.ts --project=full --workers=4 --grep-invert "@seed|@phone${held:+|$held}" || rc=1
+    if [[ -n "$held" ]]; then
+      npx playwright test --project=smoke --workers=4 --retries=0 --grep "$held" || echo "gate: quarantined e2e tests still fail (not blocking; scripts/ci/quarantine.json)"
+    fi
+    exit $rc
+    ;;
+  constitution)
+    if [[ "$tier" != "release" ]]; then echo "gate: the constitution runs in the production gate"; exit 0; fi
+    rc=0
+    run() { echo; echo "── $*"; "$@" || rc=1; }
+    run pnpm lint:shared-types-pin
+    [[ -d output ]] || { e2e_env; bash scripts/build-deploy.sh; }
+    run pnpm check:no-mocks output
+    run node scripts/ci/compliance.mjs
+    run node scripts/ci/release-notes.mjs "${base:-$(base_ref || true)}"
+    run node scripts/ci/quarantine.mjs --check
+    run node scripts/ci/landing-parity.mjs
+    exit $rc
+    ;;
+  *) echo "gate: unknown step $step" >&2; exit 2 ;;
+esac

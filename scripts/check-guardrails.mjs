@@ -28,6 +28,12 @@
  *   deps/no-react-spring        react-spring imports and package.json declarations
  *   boundaries/cross-app-import a file in apps/<a>/ importing apps/<b>/src
  *   boundaries/country-branch   `=== 'NPL'` / `case 'NPL':` — branch on archetype
+ *   boundaries/package-internals an import of another workspace package's internals
+ *                               (`@edforge/<pkg>/src/...`), or a relative import that leaves its
+ *                               own app or package: go through the package's entry points
+ *   boundaries/package-imports-app a file in packages/ importing from apps/ (packages sit below apps)
+ *   edfi/local-dto              an API shape (`*Response`, `*Dto`) declared in the frontend instead
+ *                               of imported from @aibrains/shared-types
  *   ui/legacy-status-chip       a `<StatusBadge>` / `<StatusPill>` tag: draw status words with StatusWord (SK-1)
  *   dead-code/<issue type>      knip findings (report only; `pnpm check:dead` lists them)
  *
@@ -70,7 +76,7 @@ const srcRoots = ['apps', 'packages'].flatMap((top) =>
 )
 const sourceFiles = srcRoots.flatMap((dir) => walk(dir, (f) => SOURCE.test(f) && !f.endsWith('.d.ts')))
 
-ensure(...SOURCE_RULES, 'deps/lucide-single-version', 'boundaries/cross-app-import')
+ensure(...SOURCE_RULES, 'deps/lucide-single-version', 'boundaries/cross-app-import', 'boundaries/package-internals', 'boundaries/package-imports-app')
 
 // ---- locale JSON ----
 const LOCALES = join(ROOT, 'packages', 'i18n', 'src', 'locales')
@@ -118,6 +124,27 @@ for (const file of appFiles) {
   for (const { line, spec } of extractSpecifiers(parse(file, src))) {
     const to = targetApp(file, spec)
     if (to && to !== from && !allowed.has(line)) add('boundaries/cross-app-import', `${rel(file)}:${line}`, `${spec} (apps/${from} → apps/${to}/src)`)
+  }
+}
+
+// Package boundaries: shipped files in apps/ and packages/ (tests may reach internals to mock them).
+const unitOf = (p) => rel(p).match(/^((?:apps|packages)\/[^/]+)(?:\/|$)/)?.[1] ?? null
+const unitFiles = ['apps', 'packages'].flatMap((top) =>
+  readdirSync(join(ROOT, top)).flatMap((n) => walk(join(ROOT, top, n), (f) => SOURCE.test(f) && !f.endsWith('.d.ts'))),
+)
+for (const file of unitFiles) {
+  const src = readFileSync(file, 'utf8')
+  const unit = unitOf(file)
+  const allowInternals = allowedLines(src, 'boundaries/package-internals')
+  const allowApp = allowedLines(src, 'boundaries/package-imports-app')
+  for (const { line, spec } of extractSpecifiers(parse(file, src))) {
+    const internal = spec.match(/^(@edforge\/[^/]+)\/src(?:\/|$)/)
+    if (internal && !APP_PACKAGES.has(internal[1]) && !allowInternals.has(line)) add('boundaries/package-internals', `${rel(file)}:${line}`, `${spec} — import from the package entry point`)
+    let target = null
+    if (spec.startsWith('.')) target = unitOf(resolve(dirname(file), spec))
+    else if (/^(?:\.\.\/)*(?:apps|packages)\//.test(spec)) target = unitOf(join(ROOT, spec.replace(/^(?:\.\.\/)*/, '')))
+    if (spec.startsWith('.') && target && target !== unit && !(target?.startsWith('apps/') && unit?.startsWith('apps/')) && !allowInternals.has(line)) add('boundaries/package-internals', `${rel(file)}:${line}`, `${spec} leaves ${unit} — import through the package name`)
+    if (unit?.startsWith('packages/') && (target?.startsWith('apps/') || /^@\//.test(spec) || (internal && APP_PACKAGES.has(internal[1]))) && !allowApp.has(line)) add('boundaries/package-imports-app', `${rel(file)}:${line}`, `${spec} — packages must not depend on apps`)
   }
 }
 

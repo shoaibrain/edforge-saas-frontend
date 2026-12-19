@@ -327,3 +327,20 @@ describe('design gate anti-slop rules (scan.mjs)', () => {
     expect(ids('// guardrail-allow style/stat-tiles: legacy, removed in FS-21\n<StatBand metrics={m} />')).toEqual([])
   })
 })
+
+describe('Ed-Fi typed data (edfi/local-dto)', () => {
+  const dto = (src: string) => scanSource('apps/x/src/a.ts', src).filter((f) => f.id === 'edfi/local-dto').map((f) => f.line)
+
+  it('flags an API shape declared in the frontend', () => {
+    expect(dto('export interface StudentResponseDto { id: string }')).toEqual([1])
+    expect(dto('type FeeListResponse = { items: [] }')).toEqual([1])
+  })
+
+  it('leaves view models and imports alone', () => {
+    expect(dto("import type { StudentResponseDto } from '@aibrains/shared-types'\ninterface StudentRow { id: string }")).toEqual([])
+  })
+
+  it('accepts a reviewed exception naming the backend ask', () => {
+    expect(dto('// guardrail-allow edfi/local-dto: #2200 Q14\nexport interface CloseSectionResponse { ok: boolean }')).toEqual([])
+  })
+})

@@ -34,6 +34,10 @@ MAX_CHARS = 3500
 MAX_COMMENT_CHARS = 9000
 MARKER = "<!-- ci-gate-failures -->"
 
+# A repository path (apps/shell/src/pages/__tests__/...) is what an agent needs to find a failing
+# test; it is long enough to look like a token, so it is kept. Real tokens never start this way.
+_REPO_PATH = re.compile(r"^/?(?:workspace/)?(?:apps|packages|scripts|e2e|test-utils|specs|api|templates)/[A-Za-z0-9._/-]+$")
+
 _REDACTIONS = [
     (re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]"), ""),
     (re.compile(r"arn:aws(?:-[a-z0-9-]+)?:[^\s`\"')]+", re.I), "[redacted-arn]"),
@@ -48,7 +52,7 @@ _REDACTIONS = [
     (re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b"), "[redacted-token]"),
     (re.compile(r"(?i)\bbearer\s+[^\s\"']+"), "Bearer [redacted]"),
     (re.compile(r"(?i)\b(token|password|secret|authorization)([\"'=: ]+)(?!\[redacted)[^\s\"']{6,}"), r"\1\2[redacted]"),
-    (re.compile(r"\b[A-Za-z0-9+/_=-]{40,}\b"), "[redacted-long-string]"),
+    (re.compile(r"\b[A-Za-z0-9+/_=-]{40,}\b"), lambda m: m.group(0) if _REPO_PATH.match(m.group(0)) else "[redacted-long-string]"),
 ]
 _NON_PRINTABLE = re.compile(r"[^\x09\x0a\x20-\x7e]")
 

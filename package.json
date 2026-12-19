@@ -51,7 +51,11 @@
     "check:guardrails": "node scripts/check-guardrails.mjs",
     "check:dead": "knip --no-exit-code",
     "check:tokens": "node packages/theme/scripts/generate-tokens.mjs --check",
-    "tokens:generate": "node packages/theme/scripts/generate-tokens.mjs"
+    "tokens:generate": "node packages/theme/scripts/generate-tokens.mjs",
+    "gate:ci": "bash scripts/ci/local.sh",
+    "gate:must-never-break": "node scripts/ci/must-never-break.mjs",
+    "gate:compliance": "node scripts/ci/compliance.mjs",
+    "gate:landing-parity": "node scripts/ci/landing-parity.mjs"
   },
   "devDependencies": {
     "@aibrains/shared-types": "~0.127.0",
