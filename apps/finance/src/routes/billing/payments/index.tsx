@@ -39,7 +39,7 @@ export default function PaymentsPage() {
   return <Payments key={schoolId} schoolId={schoolId} />
 }
 
-const LINK = cn('rounded font-semibold tabular-nums text-tint-ink hover:underline', focusRing)
+const LINK = cn('-my-1 inline-block rounded py-1 font-semibold tabular-nums text-tint-ink hover:underline', focusRing)
 
 function Payments({ schoolId }: { schoolId: string }) {
   const { t, i18n } = useTranslation('payments')
