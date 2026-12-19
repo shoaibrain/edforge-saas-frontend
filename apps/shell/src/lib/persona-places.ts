@@ -106,8 +106,7 @@ export const LEVEL_1: Record<PhonePersona, PlaceDef[]> = {
  * Students' and parents' places (ds ROOT.parent: Today, Fees, Messages,
  * Calendar). Messages is left out: the family inbox is not in V1 (errata
  * E-6), and a place with nowhere to go is not drawn. A family's Today is
- * the family overview; its other pages (grades, attendance, schedule) open
- * from there and keep Today lit. A student's places are their own pages.
+ * the family overview; its other pages open from there and keep Today lit.
  */
 export const PORTAL_PLACES: Record<PortalPersona, PlaceDef[]> = {
   parent: [
@@ -117,9 +116,7 @@ export const PORTAL_PLACES: Record<PortalPersona, PlaceDef[]> = {
   ],
   student: [
     TODAY,
-    { id: 'grades', labelKey: 'grades', href: '/student-portal/grades', icon: GraduationCap, glyph: 'exams', permission: { action: 'view', resource: 'student-portal:grades' } },
-    { id: 'attendance', labelKey: 'attendance', href: '/student-portal/attendance', icon: ClipboardCheck, glyph: 'attendance', permission: { action: 'view', resource: 'student-portal:attendance' } },
-    { id: 'schedule', labelKey: 'schedule', href: '/student-portal/schedule', icon: CalendarDays, glyph: 'calendar', permission: { action: 'view', resource: 'student-portal:schedule' } },
+    CALENDAR,
   ],
 }
 
@@ -243,6 +240,17 @@ const WIDE_GROUPS = new Map<PhonePersona, NavItemGroup[]>()
  * sidebar-only pages), then Calendar and Settings below a rule. One stable array per persona,
  * since the filter memoizes on it.
  */
+let FAMILY_SIDEBAR: NavItemGroup[] | null = null
+
+/** A family's sidebar (approved shell/navigation/sidebar.html, persona parent): Today, Fees, Calendar, then Settings below the line. */
+export function familySidebarGroups(): NavItemGroup[] {
+  FAMILY_SIDEBAR ??= [
+    { id: 'places', items: PORTAL_PLACES.parent.map((d) => toNavItem(d, true)) },
+    { id: 'more', separated: true, items: [toNavItem(SETTINGS, true)] },
+  ]
+  return FAMILY_SIDEBAR
+}
+
 export function wideNavGroups(persona: PhonePersona): NavItemGroup[] {
   let groups = WIDE_GROUPS.get(persona)
   if (!groups) {
