@@ -11,23 +11,19 @@
  * families to call on the left; the drawer, the ageing and today on the
  * right. A phone stacks them in the order the accountant works: the lead,
  * the sentence, the jobs, the drawer, then the calls; an accountant on a
- * phone opens this page too. The reads are `useFinanceOverview`'s. Reports
- * is the head's one action; a phone or a touch tablet gets it beside the jobs.
+ * phone opens this page too. The reads are `useFinanceOverview`'s.
  */
-import { BarChart3 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, FreshLine, InlineAlert, MobilePageFrame, OfflineBanner, PageHero, buttonVariants, cn, useIsPhone, useMediaQuery } from '@edforge/ui'
+import { Button, FreshLine, InlineAlert, MobilePageFrame, OfflineBanner, PageHero, useIsPhone } from '@edforge/ui'
 import { formatSchoolDate } from '@edforge/date-utils'
 import { useFinanceOverview, type FinanceOverview } from '../components/overview/useFinanceOverview'
-import { AgeingCard, CollectedLine, Drawer, FamiliesToCall, Jobs, LeadCard, OverviewSkeleton, ReceivedToday, SetUpCard, useGo } from '../components/overview/OverviewHome'
+import { AgeingCard, CollectedLine, Drawer, FamiliesToCall, Jobs, LeadCard, OverviewSkeleton, ReceivedToday, SetUpCard } from '../components/overview/OverviewHome'
 import { YearUnavailable } from '../components/shared/YearUnavailable'
 
 export function Overview() {
   const { t, i18n } = useTranslation('payments')
   const isPhone = useIsPhone()
   const data = useFinanceOverview()
-  const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
-  const go = useGo()
   const k = (key: string) => t(`overviewPage.home.${key}`)
 
   if (!data.schoolId) return <div className="p-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('overview.selectSchoolDescription')}</div>
@@ -60,14 +56,7 @@ export function Overview() {
           variant="page"
           title={title}
           className="pb-0 md:pb-0"
-          menu={
-            !touch && (
-              <a {...go('/reports')} className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'text-[rgb(var(--tint))] no-underline')}>
-                <BarChart3 className="h-4 w-4" aria-hidden="true" />
-                {k('reportsLink')}
-              </a>
-            )
-          }
+          // The Reports link waits for the /reports route (#1355); linking to it before then would 404.
         />
         <div className="flex flex-col text-phone-subhead text-[rgb(var(--text-secondary))]">
           {sub && <span>{sub}</span>}

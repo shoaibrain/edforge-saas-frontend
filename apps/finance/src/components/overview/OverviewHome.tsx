@@ -18,10 +18,10 @@
  */
 import type { MouseEvent, ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { BarChart3, Banknote, ChevronRight, Phone, ReceiptText, Send } from 'lucide-react'
+import { Banknote, ChevronRight, Phone, ReceiptText, Send } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolTime } from '@edforge/date-utils'
-import { Button, GroupedList, GroupedListSkeleton, ListRow, RowInitials, Skeleton, buttonVariants, cn, focusRing, useIsPhone, useMediaQuery } from '@edforge/ui'
+import { Button, GroupedList, GroupedListSkeleton, ListRow, RowInitials, Skeleton, buttonVariants, cn, focusRing } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
 import { useLocalNumbers } from '../../hooks/useLocalNumbers'
 import { lateWord, methodName } from '../../lib/finance-words'
@@ -53,7 +53,7 @@ function useHomeText() {
   return { t, i18n, num, k: (key: string, o?: Record<string, unknown>) => t(`overviewPage.home.${key}`, vals(o)) }
 }
 
-const LINK = cn('rounded text-sm font-medium text-[rgb(var(--tint))] no-underline hover:underline', focusRing)
+const LINK = cn('inline-flex min-h-6 items-center rounded text-sm font-medium text-[rgb(var(--tint))] no-underline hover:underline', focusRing)
 const CARD = 'rounded-2xl bg-[rgb(var(--background-secondary))] p-5'
 const SECTION_HEAD = 'mb-2 flex items-baseline justify-between gap-3 px-1'
 const SECTION_TITLE = 'title-2 m-0 text-[rgb(var(--text-primary))]'
@@ -128,14 +128,9 @@ const JOB = cn(
   focusRing,
 )
 
-/** A touch screen without hover (an iPad): the page draws the phone's head, so Reports sits with the jobs. */
-const TOUCH_QUERY = '(hover: none) and (pointer: coarse)'
-
 export function Jobs() {
   const { k } = useHomeText()
   const go = useGo()
-  const touch = useMediaQuery(TOUCH_QUERY)
-  const reportsHere = useIsPhone() || touch
   return (
     <nav aria-label={k('jobs.label')} className="flex flex-wrap gap-2">
       <a {...go('/payments/record')} className={JOB}>
@@ -146,12 +141,6 @@ export function Jobs() {
         <ReceiptText className="h-5 w-5" aria-hidden="true" />
         {k('jobs.bill')}
       </a>
-      {reportsHere && (
-        <a {...go('/reports')} className={JOB}>
-          <BarChart3 className="h-5 w-5" aria-hidden="true" />
-          {k('jobs.reports')}
-        </a>
-      )}
     </nav>
   )
 }
@@ -310,7 +299,7 @@ export function AgeingCard({ data }: { data: FinanceOverview }) {
           const [to, search] = AGE_LINK[b.key]
           return (
             <li key={b.key}>
-              <a {...go(to, search)} className={cn('group inline-flex items-center gap-1.5 rounded-md py-0.5 text-inherit no-underline', focusRing)}>
+              <a {...go(to, search)} className={cn('group inline-flex items-center gap-1.5 min-h-6 rounded-md text-inherit no-underline', focusRing)}>
                 <i className={cn('inline-block h-2.5 w-2.5 rounded-sm', AGE_FILL[b.key])} aria-hidden="true" />
                 {k(`age.${b.key}`)}
                 <b className="font-semibold tabular-nums text-[rgb(var(--text-primary))] group-hover:underline" data-clarity-mask="true">{money(b.amount)}</b>
