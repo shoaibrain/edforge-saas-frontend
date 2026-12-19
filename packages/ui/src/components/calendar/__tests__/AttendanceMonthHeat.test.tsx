@@ -83,7 +83,8 @@ describe('AttendanceMonthHeat', () => {
     const root = resolve(__dirname, '../../../../../..')
     expect(existsSync(resolve(root, 'packages/ui/src/components/AttendanceHeatmap.tsx'))).toBe(false)
     expect(existsSync(resolve(root, 'apps/shell/src/pages/portal-shared/PortalCalendarGrid.tsx'))).toBe(false)
-    for (const f of ['parent-portal/ParentAttendancePage', 'student-portal/StudentAttendancePage']) {
+    expect(existsSync(resolve(root, 'apps/shell/src/pages/student-portal/StudentAttendancePage.tsx'))).toBe(false)
+    for (const f of ['parent-portal/ParentAttendancePage']) {
       const src = readFileSync(resolve(root, `apps/shell/src/pages/${f}.tsx`), 'utf8')
       expect(src).not.toContain('PortalCalendarGrid')
       expect(src).toContain('AttendanceMonthHeat')
