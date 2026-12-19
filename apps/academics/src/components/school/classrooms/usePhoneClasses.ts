@@ -78,6 +78,8 @@ export interface PhoneClasses {
   /** The person's staff record is still being looked up. */
   staffLoading: boolean
   loading: boolean
+  /** Every read that draws the page has answered. */
+  ready: boolean
   /** The year, its classrooms or the courses could not be read: no count stands in for them. */
   error: boolean
   /** Reads again whichever of the three failed. */
@@ -185,6 +187,8 @@ export function usePhoneClasses({ ownStaff = true }: { ownStaff?: boolean } = {}
     staffId,
     staffLoading: ownStaff && own.isLoading,
     loading: years.isLoading || classrooms.isLoading || courses.isLoading,
+    /** Every read that draws the page has answered: an offline read with nothing saved never does. */
+    ready: years.isSuccess && !classrooms.isLoading && !courses.isLoading && !classrooms.isError,
     error: years.isError || classrooms.isError || courses.isError,
     retry: () => {
       if (years.isError) void years.refetch()

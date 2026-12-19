@@ -1160,6 +1160,33 @@
         "exam": "Plan your first exam",
         "examBody": "After classes and courses are in.",
         "examGo": "Plan an exam"
+      },
+      "persona": {
+        "checkIn": {
+          "label": "Check in",
+          "title_one": "{{n}} student has missed 5 or more days",
+          "title_other": "{{n}} students have missed 5 or more days",
+          "sub": "Attendance below the school's line this term, from marked days only.",
+          "go_one": "See the student",
+          "go_other": "See the {{n}} students"
+        },
+        "toCheck": "Students to check on",
+        "absentDays_one": "absent {{n}} day",
+        "absentDays_other": "absent {{n}} days",
+        "upNext": {
+          "label": "Up next",
+          "titleRoom": "{{class}} in {{room}}",
+          "notTaken_one": "{{n}} student · today's attendance isn't taken yet.",
+          "notTaken_other": "{{n}} students · today's attendance isn't taken yet.",
+          "taken_one": "{{n}} student · attendance is taken.",
+          "taken_other": "{{n}} students · attendance is taken.",
+          "take": "Take attendance"
+        },
+        "yourDay": "Your classes today",
+        "yourDayNotTaken": "attendance not taken",
+        "students_one": "{{n}} student",
+        "students_other": "{{n}} students",
+        "marksToFinish": "Marks to finish"
       }
     }
   },

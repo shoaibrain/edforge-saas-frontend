@@ -13,13 +13,13 @@ export interface WaitingItem {
   action?: { label: string; icon: LucideIcon; onPress: () => void }
 }
 
-export function AlsoWaiting({ items }: { items: readonly WaitingItem[] }) {
+export function AlsoWaiting({ items, title }: { items: readonly WaitingItem[]; title?: string }) {
   const { t } = useAcademicsI18n()
   if (items.length === 0) return null
   return (
     <section data-also-waiting="">
       <h2 className="m-0 mb-2 px-1 font-[family-name:var(--font-display)] text-lg font-semibold leading-6.5 text-[rgb(var(--text-primary))] [font-variation-settings:'wdth'_88]">
-        {t('moduleOverview.today.also.title')}
+        {title ?? t('moduleOverview.today.also.title')}
       </h2>
       <ul className="m-0 list-none overflow-hidden rounded-2xl bg-[rgb(var(--background-secondary))] p-0 shadow-raised">
         {items.map((item) => {

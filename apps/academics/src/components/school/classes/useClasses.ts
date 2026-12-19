@@ -40,7 +40,7 @@ export function useClasses(): Classes {
   const digits = useMemo(() => (s: string) => localDigits(s, language), [language])
   const num = useMemo(() => (n: number) => localDigits(formatNumber(n), language), [formatNumber, language])
 
-  const periods = useGradingPeriods(data.schoolId, data.yearId, !!data.yearId && persona !== 'teacher')
+  const periods = useGradingPeriods(data.schoolId, data.yearId, !!data.yearId)
   const termName = useMemo(() => {
     const list = sortPeriods((periods.data ?? []) as ProgressPeriod[])
     const id = pickTerm(list, data.today)

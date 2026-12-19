@@ -23,6 +23,8 @@ import type { ClassRow } from '../components/school/classes/classes-model'
 import { RoadCard } from '../components/overview/RoadCard'
 import { AttendanceToday } from '../components/overview/AttendanceToday'
 import { AlsoWaiting, type WaitingItem } from '../components/overview/AlsoWaiting'
+import { CounselorView, TeacherView } from '../components/overview/PersonaViews'
+import { useAttendanceOverview } from '../hooks/useAttendance'
 import { SetupSteps, type SetupStep } from '../components/overview/SetupSteps'
 import { gradesText } from '../components/overview/overview-text'
 import { useYearExams } from '../hooks/useExams'
@@ -68,7 +70,11 @@ export function OverviewToday() {
     (targets: readonly ClassRow[]) => {
       if (targets.length === 0) return
       reminders.mutate(
-        { sectionIds: targets.map((r) => r.id), date: today, text: { subject: t('school.classrooms.remind.subject'), body: t('school.classrooms.remind.body') } },
+        {
+          sectionIds: targets.map((r) => r.id),
+          date: today,
+          text: { subject: t('school.classrooms.remind.subject'), body: t('school.classrooms.remind.body') },
+        },
         {
           onSuccess: (r) => {
             if (r.sent > 0) {
@@ -107,21 +113,28 @@ export function OverviewToday() {
     (attendanceShown && !!data.dayLoading) ||
     (!!next && calendar.isLoading) ||
     (data.dayKnown && !data.schoolDay && closed === undefined)
-  const empty = !loading && !data.error && data.hasYear && rows.length === 0 && persona !== 'teacher'
+  const unread = !loading && !data.error && !data.ready
+  const empty = !loading && !data.error && data.ready && data.hasYear && rows.length === 0 && persona !== 'teacher'
+  const alerts = useAttendanceOverview({ schoolId, academicYearId: yearId, date: today, enabled: persona === 'counselor' && !!yearId })
   const overview = useAcademicsOverview(empty ? schoolId : null, empty ? yearId : undefined)
 
   const digits = (s: string) => localDigits(s, lang)
+  const marksItems: WaitingItem[] = blockers
+    .filter((b) => b.kind === 'marks')
+    .map((b) => ({
+      id: b.id,
+      title: t(k('blocker.marks'), { count: b.left, n: digits(String(b.left)), exam: b.exam.examName }),
+      sub: gradesText(b.exam.gradeLevels, t, digits, lang),
+      action: examPerms.view
+        ? {
+            label: t(k('blocker.marksGo'), { count: b.left, n: digits(String(b.left)) }),
+            icon: Eye,
+            onPress: () => openExam(b.exam.examId, { tab: 'marks', marks: 'todo' }),
+          }
+        : undefined,
+    }))
   const waiting: WaitingItem[] = [
-    ...(next
-      ? []
-      : blockers
-          .filter((b) => b.kind === 'marks')
-          .map((b) => ({
-            id: b.id,
-            title: t(k('blocker.marks'), { count: b.left, n: digits(String(b.left)), exam: b.exam.examName }),
-            sub: gradesText(b.exam.gradeLevels, t, digits, lang),
-            action: examPerms.view ? { label: t(k('blocker.marksGo'), { count: b.left, n: digits(String(b.left)) }), icon: Eye, onPress: () => openExam(b.exam.examId, { tab: 'marks', marks: 'todo' }) } : undefined,
-          }))),
+    ...(next ? [] : marksItems),
     ...(examPerms.publishCards
       ? (exams ?? [])
           .filter((e) => buckets.readyIds.includes(e.examId))
@@ -148,7 +161,7 @@ export function OverviewToday() {
     <AcademicsPage
       title={t(k('title'))}
       sub={sub}
-      state={data.error ? 'error' : loading ? 'loading' : 'ready'}
+      state={data.error || unread ? 'error' : loading ? 'loading' : 'ready'}
       errorTitle={t(k('failed'))}
       onRetry={data.retry}
     >
@@ -158,6 +171,26 @@ export function OverviewToday() {
           <NoCurrentAcademicYearEmptyState />
         ) : empty ? (
           <SetupSteps steps={steps} phone={phone} onSeeAll={sched.create ? () => navigateApp('/academics/setup') : undefined} />
+        ) : persona === 'counselor' ? (
+          <CounselorView
+            students={(alerts.data?.atRiskStudents ?? [])
+              .filter((a) => a.absentDays >= 5)
+              .map((a) => ({ id: a.studentId, name: a.studentName, grade: a.gradeLevel, rate: a.attendanceRate, absentDays: a.absentDays }))}
+            total={(alerts.data?.atRiskStudents ?? []).filter((a) => a.absentDays >= 5).length}
+            onSeeAll={() => void navigate({ to: '/students', search: { check: 'low_attendance' } as never })}
+            onOpen={(id) => void navigate({ to: '/students/$studentId', params: { studentId: id } as never })}
+          />
+        ) : persona === 'teacher' ? (
+          <>
+            <TeacherView
+              rows={rows}
+              onTakeAttendance={(r) =>
+                void navigate({ to: '/classrooms/$sectionId', params: { sectionId: r.id }, search: { tab: 'progress', mode: 'attendance' } as never })
+              }
+              onOpenClass={(r) => void navigate({ to: '/classrooms/$sectionId', params: { sectionId: r.id }, search: {} as never })}
+            />
+            <AlsoWaiting items={marksItems} title={t(k('persona.marksToFinish'))} />
+          </>
         ) : (
           <>
             {next && <RoadCard exam={next} today={today} days={days} bands={bands} blockers={blockers} phone={phone} actionOf={actionOf} />}
