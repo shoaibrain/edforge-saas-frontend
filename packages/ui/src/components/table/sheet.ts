@@ -36,14 +36,20 @@ export interface SheetLead<Row> extends SheetColumn<Row> {
   name: (row: Row) => string
 }
 
-/** At most four columns after the lead; a fifth only when it is `wideOnly` (DT-6). */
+type Wide<Row> = SheetColumn<Row> & { wideOnly: true }
+
+/** At most four columns after the lead; a fifth only when one of the five is `wideOnly`, in its own place (DT-6). */
 export type SheetColumns<Row> =
   | readonly []
   | readonly [SheetColumn<Row>]
   | readonly [SheetColumn<Row>, SheetColumn<Row>]
   | readonly [SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>]
   | readonly [SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>]
-  | readonly [SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row> & { wideOnly: true }]
+  | readonly [Wide<Row>, SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>]
+  | readonly [SheetColumn<Row>, Wide<Row>, SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>]
+  | readonly [SheetColumn<Row>, SheetColumn<Row>, Wide<Row>, SheetColumn<Row>, SheetColumn<Row>]
+  | readonly [SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>, Wide<Row>, SheetColumn<Row>]
+  | readonly [SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>, Wide<Row>]
 
 /** A phone row: a face, then three fields at most. Phones never get the grid (DT-5). */
 export interface SheetPhone<Row> {
