@@ -7,10 +7,10 @@
     "manifest.finance.json"
   ],
   "screens": 92,
-  "built": 0,
+  "built": 1,
   "partlyBuilt": 11,
   "states": 631,
-  "builtStates": 21,
+  "builtStates": 28,
   "rows": [
     {
       "id": "shell-today-today",
@@ -5406,11 +5406,11 @@
       "task": "F-4b",
       "route": "/finance/payments",
       "mapStatus": "mapped",
-      "status": "not built",
+      "status": "built",
       "states": [
         {
           "state": "default",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-payments-payments:default",
           "scenario": "finance-payments-payments:default",
           "expectedCapture": "finance-payments-payments--default",
@@ -5418,7 +5418,7 @@
         },
         {
           "state": "selected",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-payments-payments:selected",
           "scenario": "finance-payments-payments:selected",
           "expectedCapture": "finance-payments-payments--selected",
@@ -5426,7 +5426,7 @@
         },
         {
           "state": "empty",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-payments-payments:empty",
           "scenario": "finance-payments-payments:empty",
           "expectedCapture": "finance-payments-payments--empty",
@@ -5434,7 +5434,7 @@
         },
         {
           "state": "loading",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-payments-payments:loading",
           "scenario": "finance-payments-payments:loading",
           "expectedCapture": "finance-payments-payments--loading",
@@ -5442,7 +5442,7 @@
         },
         {
           "state": "error",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-payments-payments:error",
           "scenario": "finance-payments-payments:error",
           "expectedCapture": "finance-payments-payments--error",
@@ -5450,7 +5450,7 @@
         },
         {
           "state": "offline",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-payments-payments:offline",
           "scenario": "finance-payments-payments:offline",
           "expectedCapture": "finance-payments-payments--offline",
@@ -5458,7 +5458,7 @@
         },
         {
           "state": "big",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-payments-payments:big",
           "scenario": "finance-payments-payments:big",
           "expectedCapture": "finance-payments-payments--big",

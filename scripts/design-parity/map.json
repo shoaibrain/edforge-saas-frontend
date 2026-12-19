@@ -1646,7 +1646,25 @@
       "lang": "en",
       "state": "default",
       "size": "few",
-      "school": "review"
+      "school": "review",
+      "captures": {
+        "default": "finance-payments-payments--default",
+        "selected": "finance-payments-payments--selected",
+        "empty": "finance-payments-payments--empty",
+        "loading": "finance-payments-payments--loading",
+        "error": "finance-payments-payments--error",
+        "offline": "finance-payments-payments--offline",
+        "big": "finance-payments-payments--big"
+      },
+      "coverage": [
+        "default",
+        "selected",
+        "empty",
+        "loading",
+        "error",
+        "offline",
+        "big"
+      ]
     },
     "finance-payments-receipt": {
       "status": "not built yet",
