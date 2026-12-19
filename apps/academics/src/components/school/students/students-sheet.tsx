@@ -11,7 +11,14 @@ type Translate = (key: string, values?: Record<string, unknown>) => string
 export interface StudentsSheetContext {
   t: Translate
   formatNumber: (n: number) => string
+  /** The Class column's code: "7 B", "5" where the grade has one section, "LKG". */
   classOf: (row: StudentRow) => string
+  /** The class as staff say it, for the phone row and the card: "Grade 7 B", "Grade 5". */
+  classNameOf: (row: StudentRow) => string
+  /** The Guardian column fits beside the others only on a desktop (the approved frame drops it on iPad). */
+  wide: boolean
+  /** The reader may see attendance (`attendance:view`); without it no rate is read, so no column or preset shows it. */
+  attendanceOn: boolean
   grades: readonly SheetChoice[]
   /** A teacher's classes, as presets ("7 B" → its section id). */
   classes: readonly SheetChoice[]
@@ -19,7 +26,6 @@ export interface StudentsSheetContext {
   onMove: (rows: readonly StudentRow[]) => void
   onExport: (rows: readonly StudentRow[]) => void
   onPrintList: (rows: readonly StudentRow[]) => void
-  accountHref?: (row: StudentRow) => string
 }
 
 const face = (r: StudentRow) => <Avatar name={r.name} personId={r.id} personKind="student" size="md" decorative className="flex-none" />
@@ -51,29 +57,14 @@ function attendanceText(r: StudentRow, t: Translate, formatNumber: (n: number) =
 function guardianText(r: StudentRow, t: Translate): ReactNode {
   const g = r.student.guardians?.find((x) => x.isPrimary) ?? r.student.guardians?.[0]
   if (!g) return <span className="text-text-tertiary">{t('studentsList.noGuardian')}</span>
-  const rel = g.relationship ? t(`school.students.relationship.${g.relationship}`) : ''
-  return (
-    <>
-      {[g.firstName, g.lastName].filter(Boolean).join(' ')}
-      {rel && !rel.startsWith('school.') && <span className="text-text-tertiary"> · {rel}</span>}
-    </>
-  )
-}
-
-function emergencyText(r: StudentRow, t: Translate): ReactNode {
-  const c = r.student.emergencyContacts?.[0]
-  if (!c) return <span className="text-text-tertiary">{t('studentsList.noEmergency')}</span>
-  return <>{c.name}</>
-}
-
-function statusText(r: StudentRow, t: Translate): ReactNode {
-  if (r.review.length > 0 && statusGroup(r.student.status) === 'active') return <span className="text-state-warning-fg">{t('studentsList.needsReview')}</span>
-  return <span className="text-text-secondary">{t(`studentsList.status.${statusGroup(r.student.status)}`)}</span>
+  // Backend gap: the frame adds the guardian's masked mobile ("· 9841-••••10"); the list payload carries only `hasPhone`.
+  return <>{[g.firstName, g.lastName].filter(Boolean).join(' ')}</>
 }
 
 export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContext): TableSheet<StudentRow> {
-  const { t, formatNumber, classOf } = ctx
-  const sees = personaSees(persona)
+  const { t, formatNumber, classOf, classNameOf } = ctx
+  const roles = personaSees(persona)
+  const sees = { ...roles, attendance: roles.attendance && ctx.attendanceOn }
   const lead = {
     id: 'student',
     label: t('studentsList.col.student'),
@@ -126,61 +117,19 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
     const note = statusGroup(r.student.status) === 'left' ? t('studentsList.left') : r.review.length > 0 ? t('studentsList.needsReview') : null
     return (
       <>
-        {classOf(r)}
+        {classNameOf(r)}
         {note && <> · <span className={r.review.length > 0 && statusGroup(r.student.status) !== 'left' ? 'text-state-warning-fg' : undefined}>{note}</span></>}
       </>
     )
   }
 
-  let columns: SheetColumns<StudentRow>
-  let presets: SheetPresets | undefined
-  let bulk: SheetBulkAction<StudentRow>[] = []
-  let action: TableSheet<StudentRow>['action']
-  switch (persona) {
-    case 'admin':
-    case 'principal':
-      columns = [cls, guardian, attendance]
-      presets = leadPresets
-      bulk = ctx.canMove ? [moveAction, exportAction] : [exportAction]
-      break
-    case 'vice-principal':
-      columns = [cls, attendance, { id: 'status', label: t('studentsList.col.status'), cell: (r) => statusText(r, t) }]
-      presets = { key: 'show', all: t('studentsList.preset.all'), choices: [], alert: absent }
-      bulk = [exportAction]
-      break
-    case 'teacher':
-      columns = [cls, guardian, attendance]
-      presets = ctx.classes.length > 1 ? { key: 'class', all: t('studentsList.preset.myClasses'), choices: ctx.classes } : undefined
-      bulk = [printList]
-      break
-    case 'counselor':
-      columns = [cls, attendance]
-      presets = { key: 'show', all: t('studentsList.preset.all'), choices: [], alert: absent }
-      bulk = [exportAction]
-      break
-    case 'nurse':
-      columns = [cls, { id: 'emergency', label: t('studentsList.col.emergency'), cell: (r) => emergencyText(r, t) }]
-      break
-    case 'accountant':
-      columns = [cls, guardian]
-      bulk = [exportAction]
-      if (ctx.accountHref) {
-        const href = ctx.accountHref
-        action = {
-          id: 'account',
-          label: t('studentsList.account'),
-          cell: (r) => (
-            <a href={href(r)} className="whitespace-nowrap rounded-lg px-2 py-1 text-sm font-semibold text-tint-ink hover:bg-tint-soft">
-              {t('studentsList.account')}
-            </a>
-          ),
-        }
-      }
-      break
-    case 'librarian':
-      columns = [cls]
-      break
-  }
+  // One column set for every persona, as the approved frame draws it: Class, Guardian (desktop), Attendance.
+  // A persona whose role may not read guardians or attendance (personaSees) goes without that column.
+  const columns: SheetColumns<StudentRow> =
+    ctx.wide && sees.guardian ? (sees.attendance ? [cls, guardian, attendance] : [cls, guardian]) : sees.attendance ? [cls, attendance] : [cls]
+  const teacher = persona === 'teacher'
+  const presets: SheetPresets | undefined = teacher ? (ctx.classes.length > 1 ? { key: 'class', all: t('studentsList.preset.myClasses'), choices: ctx.classes } : undefined) : leadPresets
+  const bulk: SheetBulkAction<StudentRow>[] = teacher ? [printList] : (persona === 'admin' || persona === 'principal') && ctx.canMove ? [moveAction, exportAction] : [exportAction]
 
   return {
     id: `academics.students.${persona}`,
@@ -204,16 +153,15 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
       who: (r) => <Who face={face(r)} name={r.name} sub={r.student.studentNumber} />,
       foot: (r) => (
         <>
-          <span>{classOf(r)}</span>
+          <span>{classNameOf(r)}</span>
           {sees.attendance && attendanceText(r, t, formatNumber)}
         </>
       ),
     },
     search: { placeholder: t('studentsList.search'), label: t('studentsList.searchLabel'), maxLength: 100 },
     presets,
-    filters: persona === 'teacher' ? [] : [gradeFilter],
+    filters: teacher ? [] : [gradeFilter],
     bulk: sees.bulk ? bulk : [],
-    action,
     rowTap: 'quick',
   }
 }

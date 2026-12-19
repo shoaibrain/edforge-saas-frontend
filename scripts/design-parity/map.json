@@ -547,14 +547,15 @@
       ],
       "lang": "en",
       "state": "default",
-      "size": "few",
+      "size": "one",
       "captures": {
         "no-access": "academics-students-list--no-access"
       },
       "coverage": [
         "no-access"
       ],
-      "school": "review"
+      "school": "review",
+      "note": "AC-03 (#1338). size one: the review school is the harness user's only school, so the frame is drawn for one school (no school line, no switch in the sidebar). With two or more schools the line shows under the iPad title (shell school line via @edforge/config/school-line) and under the phone large title (shell). Offline is not mapped: the app keeps no saved copy of the list, so a cold start offline shows the offline card, not the frame's saved list."
     },
     "academics-students-record": {
       "status": "not built yet",
@@ -2006,7 +2007,7 @@
       ],
       "lang": "en",
       "state": "no-access",
-      "size": "few",
+      "size": "one",
       "expect": "Students is for school staff",
       "note": "FS-11: the Academics gate refuses a parent; AccessFallback names the reviewed screen (accessDenied.screens.students).",
       "school": "review"
@@ -2494,7 +2495,7 @@
       ],
       "lang": "en",
       "state": "empty",
-      "size": "few",
+      "size": "one",
       "note": "Release slice: the empty state on the review school (scenario academics-students-list:empty).",
       "school": "review"
     },
@@ -2514,7 +2515,7 @@
       ],
       "lang": "en",
       "state": "loading",
-      "size": "few",
+      "size": "one",
       "score": false,
       "note": "Release slice: the loading state on the review school (scenario academics-students-list:loading).",
       "school": "review"
@@ -2535,7 +2536,7 @@
       ],
       "lang": "en",
       "state": "error",
-      "size": "few",
+      "size": "one",
       "note": "Release slice: the error state on the review school (scenario academics-students-list:error).",
       "school": "review"
     },
@@ -2555,7 +2556,7 @@
       ],
       "lang": "en",
       "state": "big",
-      "size": "few",
+      "size": "one",
       "note": "Release slice: the big state on the review school (scenario academics-students-list:big).",
       "school": "review"
     },
@@ -2575,7 +2576,7 @@
       ],
       "lang": "en",
       "state": "default",
-      "size": "few",
+      "size": "one",
       "note": "Release slice: the list as the principal sees it on the review school.",
       "school": "review"
     },
@@ -2595,7 +2596,7 @@
       ],
       "lang": "en",
       "state": "default",
-      "size": "few",
+      "size": "one",
       "note": "Release slice: the list as the vice-principal sees it on the review school.",
       "school": "review"
     },
@@ -2615,7 +2616,7 @@
       ],
       "lang": "en",
       "state": "default",
-      "size": "few",
+      "size": "one",
       "note": "Release slice: the list as the teacher sees it on the review school.",
       "school": "review"
     },
@@ -2635,7 +2636,7 @@
       ],
       "lang": "en",
       "state": "default",
-      "size": "few",
+      "size": "one",
       "note": "Release slice: the list as the counselor sees it on the review school.",
       "school": "review"
     },
@@ -2655,7 +2656,7 @@
       ],
       "lang": "en",
       "state": "default",
-      "size": "few",
+      "size": "one",
       "note": "Release slice: the list as the nurse sees it on the review school.",
       "school": "review"
     },
@@ -2675,7 +2676,7 @@
       ],
       "lang": "en",
       "state": "default",
-      "size": "few",
+      "size": "one",
       "note": "Release slice: the list as the accountant sees it on the review school.",
       "school": "review"
     },
@@ -2695,7 +2696,7 @@
       ],
       "lang": "en",
       "state": "default",
-      "size": "few",
+      "size": "one",
       "note": "Release slice: the list as the librarian sees it on the review school.",
       "school": "review"
     },

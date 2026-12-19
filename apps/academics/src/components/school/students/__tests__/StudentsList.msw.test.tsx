@@ -199,6 +199,15 @@ describe('Students list (AC-03) over the review school', () => {
     expect(screen.queryByTestId('figure-students')).not.toBeInTheDocument()
   })
 
+  it('a counselor gets the frame: status presets, All pressed, and no column the frame does not draw', async () => {
+    use('default')
+    show(at('Counselor'))
+    expect(await preset(/^All\s*438$/)).toHaveAttribute('aria-pressed', 'true')
+    expect(await preset(/^Needs review\s*4$/)).toBeInTheDocument()
+    expect(nav.get().show).toBeUndefined()
+    expect(screen.queryByRole('columnheader', { name: /Status|Emergency/ })).not.toBeInTheDocument()
+  })
+
   it('on a phone, hands Admit to the top bar as its one filled button, in a short word (FS-7, kit .pact)', async () => {
     setPhone()
     use('default')

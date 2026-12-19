@@ -28,6 +28,7 @@ import { useTranslation } from '@edforge/i18n'
 import { type PhoneChrome } from '@edforge/config/phone-chrome'
 import { openAccountSheet } from '@edforge/config/account-sheet'
 import { openSearch } from '@edforge/config/search-channel'
+import { provideSchoolLine } from '@edforge/config/school-line'
 import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore } from '../../stores/app.store'
 import { useSidebarModule, useActiveNavItem, usePathname } from '../../hooks/useSidebarModule'
@@ -143,6 +144,8 @@ function SchoolLine() {
     </>
   )
 }
+
+provideSchoolLine(SchoolLine)
 
 /** A root screen's large title: it scrolls under the bar, which then carries it. */
 function LargeTitle({ title }: { title: string }) {

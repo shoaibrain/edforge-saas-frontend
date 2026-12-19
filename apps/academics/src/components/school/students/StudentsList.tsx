@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { Upload, UserPlus } from 'lucide-react'
@@ -11,6 +11,7 @@ import {
   PageShell,
   NoAccess,
   TableBeside,
+  useBreakpoint,
   cn,
   focusRing,
   listQueryKey,
@@ -27,6 +28,7 @@ import {
   type SheetChoice,
 } from '@edforge/ui'
 import { csvCell } from '@edforge/ui/csv'
+import { schoolLine } from '@edforge/config/school-line'
 import { ABACContext, usePermission, useResourcePermissions } from '@edforge/abac'
 import { isRefusal, readApiError } from '@edforge/api-client/errors'
 import { useAcademicsI18n } from '../../../lib/i18n'
@@ -51,6 +53,9 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   const navigate = useNavigate()
   const phone = useIsPhone()
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
+  // An iPad, as the approved frame means it: a tablet width, or a touch screen of any width (iPad 1180 sideways).
+  const breakpoint = useBreakpoint()
+  const ipad = !phone && (breakpoint === 'tablet' || touch)
   const online = useOnlineStatus()
   const raw = useSearch({ strict: false }) as Record<string, unknown>
   const user = useContext(ABACContext)?.user
@@ -65,8 +70,13 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
     (s: Pick<ClassSection, 'grade' | 'letter'>) => classCode(s.grade, s, data.perGrade, { gradeName: (g) => gradeName(g, t), short: shortGrade, section: (grade, letter) => t('phoneLists.classes.section', { grade, letter }) }),
     [data.perGrade, shortGrade, t],
   )
-  const classOf = useCallback((r: StudentRow) => nameOfSection({ grade: r.grade, letter: r.section?.letter ?? '' }), [nameOfSection])
-  const presetName = useCallback((s: ClassSection) => (s.letter && (data.perGrade.get(s.grade) ?? 0) > 1 ? `${gradeName(s.grade, t)} ${s.letter}` : gradeName(s.grade, t)), [data.perGrade, t])
+  // The Class column's code as the approved frame writes it: "7 B", "5" for a grade's only section, "LKG".
+  const classOf = useCallback(
+    (r: StudentRow) => classCode(r.grade, r.section, data.perGrade, { gradeName: (g) => (numeric(g) ? shortGrade(g) : gradeName(g, t)), short: shortGrade, section: (grade, letter) => t('phoneLists.classes.section', { grade, letter }) }),
+    [data.perGrade, shortGrade, t],
+  )
+  const presetName = useCallback((s: Pick<ClassSection, 'grade' | 'letter'>) => (s.letter && (data.perGrade.get(s.grade) ?? 0) > 1 ? `${gradeName(s.grade, t)} ${s.letter}` : gradeName(s.grade, t)), [data.perGrade, t])
+  const classNameOf = useCallback((r: StudentRow) => presetName({ grade: r.grade, letter: r.section?.letter ?? '' }), [presetName])
 
   const grades = useMemo<SheetChoice[]>(() => sortGradeCodes(data.rows.map((r) => r.grade)).map((g) => ({ value: g, label: gradeName(g, t) })), [data.rows, t])
   const teacherSections = useMemo(() => {
@@ -109,26 +119,21 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
         t,
         formatNumber,
         classOf,
+        classNameOf,
+        wide: !phone && !ipad,
+        attendanceOn: data.attendanceOn,
         grades,
         classes,
         canMove,
         onMove: (rows) => setMoving(rows),
         onExport: exportRows,
         onPrintList: printList,
-        accountHref: canFinance ? (r) => `/finance/accounts/${r.id}` : undefined,
       }),
-    [persona, t, formatNumber, classOf, grades, classes, canMove, exportRows, printList, canFinance],
+    [persona, t, formatNumber, classOf, classNameOf, phone, ipad, data.attendanceOn, grades, classes, canMove, exportRows, printList],
   )
 
   const go = useCallback((next: ListSearch) => void navigate({ to: '/students', search: ((prev: Record<string, unknown>) => ({ ...prev, ...next })) as never, replace: true }), [navigate])
   const url = useTableUrlState(raw, go, sheet)
-
-  const seeded = useRef(false)
-  useEffect(() => {
-    if (seeded.current || !persona) return
-    seeded.current = true
-    if ((persona === 'vice-principal' || persona === 'counselor') && !raw.show && !raw.q && !raw.grade) go({ show: 'absent' })
-  }, [persona, raw.show, raw.q, raw.grade, go])
 
   const q = normalizeName(url.query.q ?? '')
   const grade = url.filter('grade')
@@ -247,6 +252,8 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   // Figure parity (S3-21): the school's enrolled students, read the same on every width.
   const subLine = sub && !teacher && enrolled !== null && !empty ? <Figure name="students" value={enrolled}>{sub}</Figure> : sub
 
+  // The kit draws the school line under an iPad page's title (the shell draws it on a phone; never on a desktop).
+  const SchoolLine = schoolLine()
   const time = data.updatedAt ? new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(data.updatedAt) : ''
   let body
   if (denied) body = <NoAccess level={2} title={t('studentsList.deny.title')} who={t('studentsList.deny.body')} />
@@ -282,7 +289,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
                 persona={persona!}
                 t={t}
                 formatNumber={formatNumber}
-                classOf={classOf}
+                classOf={classNameOf}
                 onClose={closeOpen}
                 onOpenRecord={() => toRecord(openRow.id)}
                 recordHref={recordHref(openRow.id)}
@@ -328,8 +335,8 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
     return (
       <MobilePageFrame chrome="root" title={t('studentsList.title')}>
         {(sub || actions) && (
-          <div className="flex items-center justify-between gap-3">
-            <p className="m-0 text-phone-footnote leading-4.5 text-text-secondary">{subLine}</p>
+          <div className="-mt-5 flex items-center justify-between gap-3">
+            <p className="m-0 text-phone-subhead leading-5 text-text-secondary">{subLine}</p>
             {actions}
           </div>
         )}
@@ -340,7 +347,22 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
 
   return (
     <PageShell as="div" variant="dataTable" className="flex flex-col gap-4">
-      <PageHeader title={t('studentsList.title')} description={subLine} actions={actions} />
+      <PageHeader
+        title={t('studentsList.title')}
+        description={
+          SchoolLine && ipad ? (
+            <>
+              <span className="block">
+                <SchoolLine />
+              </span>
+              {subLine}
+            </>
+          ) : (
+            subLine
+          )
+        }
+        actions={actions}
+      />
       {body}
       {dialogs}
     </PageShell>
