@@ -40,8 +40,11 @@ beforeAll(async () => {
     window.dispatchEvent(new Event('scroll'))
   }) as typeof window.scrollTo
 })
-afterAll(() => {
+afterAll(async () => {
   HTMLElement.prototype.getBoundingClientRect = rect
+  // The virtualizer clears "is scrolling" 150 ms after the last scroll; let that timer fire
+  // while jsdom is still up, or it reaches React after teardown ("window is not defined").
+  await new Promise((done) => setTimeout(done, 200))
 })
 beforeEach(() => {
   scrollY = 0
