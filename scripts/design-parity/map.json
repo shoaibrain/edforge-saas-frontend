@@ -1690,7 +1690,17 @@
       "lang": "en",
       "state": "default",
       "size": "few",
-      "school": "review"
+      "school": "review",
+      "scenarios": {
+        "default": "finance-accounts-accounts:default",
+        "selected": "finance-accounts-accounts:selected",
+        "bulk": "finance-accounts-accounts:bulk",
+        "empty": "finance-accounts-accounts:empty",
+        "loading": "finance-accounts-accounts:loading",
+        "error": "finance-accounts-accounts:error",
+        "offline": "finance-accounts-accounts:offline",
+        "big": "finance-accounts-accounts:big"
+      }
     },
     "finance-accounts-statement": {
       "status": "not built yet",
