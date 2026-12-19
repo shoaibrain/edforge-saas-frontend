@@ -26,13 +26,12 @@ and the role sidebars (44 tests) block.
 |---|---|---|---|---|
 | 2026-12-19 | e2e/tests/request-budget.spec.ts › "/people/staff stays within its request budget" | known-failing | Phone makes 16 requests, budget 15 (extra: sections + presence summary). Fails on uat 6f26987 before this gate existed (19 Dec run, 3 tries each). | People lane, until 2027-01-08 |
 | 2026-12-19 | e2e/tests/request-budget.spec.ts › "/calendar stays within its request budget" | known-failing | Phone makes 18 requests, budget 17. Calendar is out of this release. Fails on uat 6f26987 before this gate existed (19 Dec run, 3 tries each). | kits lane, until 2027-01-08 |
-| 2026-12-19 | e2e/tests/shell/avatars.spec.ts › "Student Accounts rows and the account page show the student picture" | known-failing | No student picture in the accountant Student Accounts rows. Fails on uat 6f26987 before this gate existed (19 Dec run, 3 tries each). | Finance lane, until 2027-01-08 |
-| 2026-12-19 | e2e/tests/shell/avatars.spec.ts › "the sidebar, Settings and account settings show the user picture, matching their staff record" | known-failing | The sidebar account button shows no picture. Fails on uat 6f26987 before this gate existed (19 Dec run, 3 tries each). | chrome lane, until 2027-01-08 |
-| 2026-12-19 | e2e/tests/shell/avatars.spec.ts › "People overview, staff directory and staff detail show staff pictures" | known-failing | Staff pictures missing on People pages. Fails on uat 6f26987 before this gate existed (19 Dec run, 3 tries each). | People lane, until 2027-01-08 |
-| 2026-12-19 | e2e/tests/shell/avatars.spec.ts › "Academics students list and classroom People tab show student pictures" | known-failing | Student pictures missing in the students list or classroom People tab. Fails on uat 6f26987 before this gate existed (19 Dec run, 3 tries each). | Academics lane, until 2027-01-08 |
 | 2026-12-19 | e2e/tests/shell/login-flash.spec.ts › "student never sees admin quick actions while context resolves" | known-failing | The student Today never shows the element the test waits for (likely the old Today markup after #1426). Fails on uat 6f26987 before this gate existed (19 Dec run, 3 tries each). | chrome lane, until 2027-01-08 |
 | 2026-12-19 | e2e/tests/shell/year-planner-phone.spec.ts › "year page renders months and terms" | known-failing | The principal school-year page on phone does not render months and terms. Fails on uat 6f26987 before this gate existed (19 Dec run, 3 tries each). | kits lane, until 2027-01-08 |
 | 2026-12-19 | e2e/tests/shell/rbac-sidebar.spec.ts › "Student home is the student portal" | known-failing | Waits for a "My Grades" sidebar link; #1426 replaced the student places with Today, Calendar and Settings, so the expectation is out of date and needs updating, not deleting. Fails on uat 6f26987 before this gate existed (19 Dec run, 3 tries). | chrome lane, until 2027-01-08 |
 
-Flaky but passing on retry (not quarantined; CI retries twice): avatars "Payments shows the
-picture…", rbac-sidebar "VicePrincipal sees…" and "Counselor sees…" at 820 px.
+Released 19 Dec: the four avatars.spec.ts tests and "Payments shows the picture…" failed only
+because the CI static server had no /avatar/* route (a deploy serves it from api/avatar);
+scripts/e2e/serve-output.mjs now serves it, and all five pass and block again.
+
+Flaky but passing on retry (not quarantined; CI retries twice): rbac-sidebar "VicePrincipal sees…" and "Counselor sees…" at 820 px.
