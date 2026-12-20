@@ -42,6 +42,22 @@ e2e_env() {
     VITE_API_URL=http://localhost:9999 PLAYWRIGHT_BASE_URL=http://localhost:3000 CI="${CI:-1}"
 }
 
+# scripts/env/pull-dev-env.sh --self-test needs jq (not in the Playwright image) and git's ignore
+# rules (a build checkout may have no .git: then a throwaway git dir reads the same .gitignore).
+env_self_test() {
+  if ! command -v jq >/dev/null 2>&1; then
+    apt-get update -qq >/dev/null && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq jq >/dev/null
+  fi
+  if [[ -d .git ]]; then
+    bash scripts/env/pull-dev-env.sh --self-test
+  else
+    local g; g=$(mktemp -d)
+    GIT_DIR="$g/.git" git init -q
+    GIT_DIR="$g/.git" GIT_WORK_TREE="$PWD" bash scripts/env/pull-dev-env.sh --self-test
+    rm -rf "$g"
+  fi
+}
+
 case "$step" in
   static)
     pnpm turbo typecheck --concurrency=4
@@ -51,7 +67,7 @@ case "$step" in
     pnpm lint:test-collection
     pnpm check:tokens
     node scripts/ci/pins.mjs
-    bash scripts/env/pull-dev-env.sh --self-test
+    env_self_test
     node scripts/ci/quarantine.mjs --check --tier "$tier"
     if [[ "$tier" == "pr" ]]; then
       pnpm check:guardrails --no-knip
