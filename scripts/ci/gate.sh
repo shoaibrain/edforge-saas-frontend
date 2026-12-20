@@ -50,6 +50,8 @@ case "$step" in
     pnpm lint:scripts --quiet
     pnpm lint:test-collection
     pnpm check:tokens
+    node scripts/ci/pins.mjs
+    bash scripts/env/pull-dev-env.sh --self-test
     node scripts/ci/quarantine.mjs --check --tier "$tier"
     if [[ "$tier" == "pr" ]]; then
       pnpm check:guardrails --no-knip

@@ -100,7 +100,7 @@ bundle throws at init if the `VITE_COGNITO_*` vars are missing (`@edforge/auth`)
 mocks the API, so real Cognito is never contacted; pass placeholder values at
 **build** time (any non-empty string), e.g.
 `VITE_COGNITO_USER_POOL_ID=us-west-2_e2e000 VITE_COGNITO_CLIENT_ID=e2e … pnpm build:mvp`
-(full set in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)). A
+(full set: `e2e_env` in [`scripts/ci/gate.sh`](../../scripts/ci/gate.sh)). A
 **dev** server (`PLAYWRIGHT_START_SERVER=1`, which runs `dev:mvp`) doesn't need
 them — the auth config returns null instead of throwing outside PROD.
 
