@@ -17,7 +17,9 @@
 #
 # Failure logs for agents: each gate step runs through scripts/ci/gate-capture.sh and the last step
 # (scripts/ci/failure_report.py) posts the redacted tail of any failing gate as one PR comment,
-# then fails the build.
+# then fails the build. A later green build rewrites that comment to "passed"; a build of a commit
+# that is no longer the PR head leaves it alone. The step first runs the CI scripts' own tests
+# (gate `ci-scripts`), so a broken reporter or capture script fails the build like any gate.
 
 steps:
   - name: 'mcr.microsoft.com/playwright:v1.60.0-noble'
@@ -132,10 +134,12 @@ steps:
       - 'PROJECT_ID=$PROJECT_ID'
       - 'COMMIT_SHA=$COMMIT_SHA'
       - 'BUILD_ID=$BUILD_ID'
-      - 'EXPECTED_GATES=static,must-never-break,vitest,e2e,constitution'
+      - 'EXPECTED_GATES=static,must-never-break,vitest,e2e,constitution,ci-scripts'
+      - 'GATE_TIMEOUT=300'
     args:
       - '-c'
       - |
+        bash scripts/ci/gate-capture.sh ci-scripts -- python3 -I scripts/ci/test_failure_report.py
         python3 -I scripts/ci/failure_report.py
 
 options:

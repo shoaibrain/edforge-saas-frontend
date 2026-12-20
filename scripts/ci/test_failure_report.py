@@ -1,11 +1,14 @@
 import importlib.util
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# Loading the module would leave scripts/ci/__pycache__ in the checkout (it was committed once).
+sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location("failure_report", os.path.join(HERE, "failure_report.py"))
 fr = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fr)
@@ -120,11 +123,75 @@ class Report(unittest.TestCase):
         self.assertIn(("POST", "/repos/o/r/issues/5/comments"), calls)
         self.assertIn(("PATCH", "/repos/o/r/issues/comments/7"), calls)
 
+    def test_a_green_build_rewrites_the_failure_comment(self):
+        self.write("a", 0, "ok")
+        calls = []
+
+        def fake(method, path, token, payload=None):
+            calls.append((method, path, payload))
+            return [{"id": 7, "body": fr.MARKER + " failed", "user": {"login": "bot"}}] if method == "GET" and "/comments" in path else {}
+
+        env = {"PR_NUMBER": "5", "REPO": "o/r", "GH_TOKEN": "t", "GH_LOGIN": "bot", "COMMIT_SHA": "a" * 40, "BUILD_ID": "build-1234567"}
+        with mock.patch.object(fr, "github", fake):
+            self.assertEqual(self.run_main(env), 0)
+        patched = [c for c in calls if c[0] == "PATCH"]
+        self.assertEqual([c[1] for c in patched], ["/repos/o/r/issues/comments/7"])
+        self.assertIn("CI gates passed", patched[0][2]["body"])
+        self.assertIn(fr.MARKER, patched[0][2]["body"])
+        self.assertNotIn("POST", [c[0] for c in calls])
+
+    def test_a_green_build_with_no_failure_comment_stays_silent(self):
+        self.write("a", 0, "ok")
+        calls = []
+
+        def fake(method, path, token, payload=None):
+            calls.append(method)
+            return [] if "/comments" in path else {}
+
+        with mock.patch.object(fr, "github", fake):
+            self.assertEqual(self.run_main({"PR_NUMBER": "5", "REPO": "o/r", "GH_TOKEN": "t", "GH_LOGIN": "bot"}), 0)
+        self.assertEqual(set(calls), {"GET"})
+
+    def test_a_build_of_an_old_commit_leaves_the_comment_alone(self):
+        calls = []
+
+        def fake(method, path, token, payload=None):
+            calls.append((method, path))
+            return {"head": {"sha": "b" * 40}} if path == "/repos/o/r/pulls/5" else []
+
+        env = {"PR_NUMBER": "5", "REPO": "o/r", "GH_TOKEN": "t", "GH_LOGIN": "bot", "COMMIT_SHA": "a" * 40}
+        for rc, verdict in ((1, 1), (0, 0)):
+            self.write("a", rc, "log")
+            with mock.patch.object(fr, "github", fake):
+                self.assertEqual(self.run_main(env), verdict)
+        self.assertEqual({m for m, _ in calls}, {"GET"})
+        self.write("a", 1, "log")
+        with mock.patch.object(fr, "github", fake):
+            self.assertEqual(self.run_main(dict(env, COMMIT_SHA="b" * 40)), 1)
+        self.assertIn(("POST", "/repos/o/r/issues/5/comments"), calls)
+
+    def test_finds_its_comment_beyond_the_first_hundred(self):
+        other = [{"id": i, "body": "chat", "user": {"login": "someone"}} for i in range(100)]
+        calls = []
+
+        def fake(method, path, token, payload=None):
+            calls.append((method, path))
+            if method != "GET":
+                return {}
+            return other if path.endswith("page=1") else [{"id": 900, "body": fr.MARKER, "user": {"login": "bot"}}]
+
+        with mock.patch.object(fr, "github", fake):
+            self.assertIn("updated", fr.post("o/r", "5", "t", fr.MARKER + " x", "bot"))
+        self.assertIn(("PATCH", "/repos/o/r/issues/comments/900"), calls)
+        self.assertNotIn("POST", [m for m, _ in calls])
+
     def test_github_error_never_changes_the_verdict(self):
         self.write("b", 1, "boom")
         env = {"PR_NUMBER": "5", "REPO": "o/r", "GH_TOKEN": "t", "GH_LOGIN": "bot"}
         with mock.patch.object(fr, "github", side_effect=RuntimeError("down")):
             self.assertEqual(self.run_main(env), 1)
+            self.write("b", 0, "fine")
+            self.assertEqual(self.run_main(env), 0)
 
     def test_no_token_no_post(self):
         self.write("b", 1, "boom")
