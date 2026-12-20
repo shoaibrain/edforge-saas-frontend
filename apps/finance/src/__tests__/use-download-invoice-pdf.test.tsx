@@ -54,6 +54,8 @@ function wrapper({ children }: { children: ReactNode }) {
   )
 }
 
+const CLEANUP_MS = 100
+
 describe('useDownloadInvoicePdf', () => {
   // `vi.spyOn` returns more-specific `MockInstance<TSpecificSig>` types
   // that don't widen to the abstract `ReturnType<typeof vi.spyOn>`. The
@@ -88,8 +90,12 @@ describe('useDownloadInvoicePdf', () => {
     removeChildSpy = vi.spyOn(document.body, 'removeChild')
   })
 
-  afterEach(() => {
+  afterEach(async () => {
     vi.useRealTimers() // safe no-op if fake timers weren't enabled
+    // The hook removes its anchor and revokes the URL 100 ms after a download, on a real timer.
+    // Let it fire inside the test that started it: left pending, it fired in the next test's
+    // "not yet removed" window on a loaded CI machine (uat build 6e1ac444).
+    await new Promise((resolve) => setTimeout(resolve, CLEANUP_MS + 50))
     createObjectURLSpy.mockRestore()
     revokeObjectURLSpy.mockRestore()
     appendChildSpy.mockRestore()
