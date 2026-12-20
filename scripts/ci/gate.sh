@@ -50,6 +50,7 @@ case "$step" in
     pnpm lint:scripts --quiet
     pnpm lint:test-collection
     pnpm check:tokens
+    node scripts/ci/quarantine.mjs --check --tier "$tier"
     if [[ "$tier" == "pr" ]]; then
       pnpm check:guardrails --no-knip
       if base=$(base_ref); then pnpm gate:design --static --base "$base" --out /tmp/design-gate
