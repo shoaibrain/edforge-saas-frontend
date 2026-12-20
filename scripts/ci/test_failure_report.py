@@ -1,11 +1,14 @@
 import importlib.util
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# Loading the module would leave scripts/ci/__pycache__ in the checkout (it was committed once).
+sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location("failure_report", os.path.join(HERE, "failure_report.py"))
 fr = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fr)
