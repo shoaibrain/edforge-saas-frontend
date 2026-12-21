@@ -207,8 +207,6 @@ describe('deleting a shift', () => {
     await startDelete()
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Make another bell the default first.'))
     expect(log).toEqual(['DELETE bell-exam'])
-    // The confirm dialog closes with an exit animation; on a loaded machine the refusal toast
-    // can come first (uat PR build 432f4f66), so wait for the close rather than assume it.
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
   })
 
