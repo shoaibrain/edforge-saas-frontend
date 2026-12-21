@@ -8,15 +8,10 @@
  * as the surname field.
  */
 
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import type { StaffSummaryDto } from '@aibrains/shared-types'
-import { isCode } from '@edforge/api-client/errors'
+import { useQuery } from '@tanstack/react-query'
 import { isUserId, useUserDisplayNames } from '@edforge/finance-services'
 import {
   getSchoolStaff,
-  getSchoolStaffPage,
-  getStaffSummary,
-  searchStaff,
   type SchoolStaffPageParams,
   type StaffResponseDto,
   type StaffListResponseDto,
@@ -57,42 +52,6 @@ export function useSchoolStaff(schoolId: string, enabled = true) {
 }
 
 /**
- * A school's staff, page by page, searched and filtered by the server (the
- * Teachers directory). Unlike `useSchoolStaff`, which reads one page, it
- * reaches every staff member.
- */
-export function useSchoolStaffPages(
-  schoolId: string,
-  filters: Omit<SchoolStaffPageParams, 'cursor' | 'limit'> = {},
-  limit = 50,
-) {
-  return useInfiniteQuery<StaffListResponseDto, Error>({
-    queryKey: staffKeys.schoolStaffPages(schoolId, { ...filters, limit }),
-    queryFn: ({ pageParam }) =>
-      getSchoolStaffPage(schoolId, { ...filters, limit, cursor: pageParam as string | undefined }),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (lastPage) => (lastPage.hasMore ? lastPage.lastEvaluatedKey : undefined),
-    enabled: !!schoolId,
-    staleTime: 5 * 60 * 1000,
-    refetchOnWindowFocus: false,
-  })
-}
-
-/**
- * The school's directory counts (`GET /staff/summary`). TenantAdmin and the
- * school's leaders only; STAFF_SUMMARY_RESTRICTED is not retried.
- */
-export function useStaffSummary(schoolId: string) {
-  return useQuery<StaffSummaryDto, Error>({
-    queryKey: staffKeys.summary(schoolId),
-    queryFn: () => getStaffSummary(schoolId),
-    enabled: !!schoolId,
-    staleTime: 30_000,
-    retry: (failures, error) => !isCode(error, 'STAFF_SUMMARY_RESTRICTED') && failures < 2,
-  })
-}
-
-/**
  * Helper to extract staff array from paginated response.
  * Handles both paginated objects and raw arrays.
  */
@@ -122,20 +81,6 @@ export function getStaffDisplayName(staff: StaffResponseDto): string {
 // ============================================================================
 // STAFF SEARCH
 // ============================================================================
-
-/**
- * Hook to search staff by name (for autocomplete).
- * Only queries when the search term is >= 2 characters.
- */
-export function useStaffSearch(term: string, enabled = true) {
-  return useQuery<StaffListResponseDto, Error>({
-    queryKey: staffKeys.search(term),
-    queryFn: () => searchStaff(term),
-    enabled: enabled && term.length >= 2,
-    staleTime: 30 * 1000,
-    refetchOnWindowFocus: false,
-  })
-}
 
 /**
  * Names for user ids on exam records (createdBy/updatedBy): the school's

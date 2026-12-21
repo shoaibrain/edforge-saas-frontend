@@ -47,7 +47,7 @@ export function canCancelFromList(inv: { status: string; amountPaid?: number | n
 }
 
 /** Billed to a family: issued, whether or not it has been paid since. */
-export function isBilled(inv: Pick<InvoiceFigures, 'status'>): boolean {
+function isBilled(inv: Pick<InvoiceFigures, 'status'>): boolean {
   return OPEN.has(inv.status) || inv.status === 'paid'
 }
 
@@ -64,7 +64,7 @@ export function isLate(inv: Pick<InvoiceFigures, 'status' | 'dueDate' | 'amountD
 
 export type AgeBucket = '1-30' | '31-60' | '61-90' | '90+'
 
-export function ageBucket(days: number): AgeBucket {
+function ageBucket(days: number): AgeBucket {
   if (days <= 30) return '1-30'
   if (days <= 60) return '31-60'
   if (days <= 90) return '61-90'

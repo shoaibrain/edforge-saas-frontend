@@ -50,7 +50,7 @@ describe('Breadcrumbs', () => {
     render(<Breadcrumbs />)
 
     const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
-    expect(hrefs).toEqual(['/home', '/finance', '/finance/payments'])
+    expect(hrefs).toEqual(['/finance', '/finance/payments'])
     expect(screen.queryByText('Details')).toBeNull()
     expect(screen.getByText('Receipt')).toHaveAttribute('aria-current', 'page')
   })
@@ -67,24 +67,23 @@ describe('Breadcrumbs', () => {
     pathname = '/academics/curriculum'
     render(<Breadcrumbs />)
 
-    expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/home', '/academics'])
+    expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/academics'])
     expect(screen.getByText('Curriculum')).toHaveAttribute('aria-current', 'page')
     expect(screen.queryByText('*')).toBeNull()
   })
 
-  it('names the students list the same way (/academics/students)', () => {
+  it('draws no trail on a module place (/academics/students), as the approved frames do', () => {
     pathname = '/academics/students'
     render(<Breadcrumbs />)
 
-    expect(screen.getByText('Students')).toHaveAttribute('aria-current', 'page')
-    expect(screen.queryByText('*')).toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb navigation' })).toBeNull()
   })
 
   it('names the Academics › Setup pages moved from Settings, with Setup as a plain crumb', () => {
     pathname = '/academics/setup/classes'
     render(<Breadcrumbs />)
 
-    expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/home', '/academics'])
+    expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/academics'])
     expect(screen.getByText('Setup')).toBeInTheDocument()
     expect(screen.getByText('Grades and classes')).toHaveAttribute('aria-current', 'page')
   })
@@ -96,20 +95,20 @@ describe('Breadcrumbs', () => {
     expect(screen.getByText('Users & access')).toHaveAttribute('aria-current', 'page')
   })
 
-  describe('staff trails start at Today and follow the persona (P-4, S7-07)', () => {
+  describe('staff trails follow the persona (P-4, S7-07), never from Today', () => {
     const at = (role: string) => ({ globalRole: 'StandardUser', assignments: { 'school-1': role } })
     const crumbs = () => screen.getByRole('navigation', { name: 'Breadcrumb navigation' }).querySelectorAll('li')
     const words = () => Array.from(crumbs()).map((li) => li.textContent)
     // The classroom page names its segment, as academics' classroom-title does.
     const nameClassroom = () => act(() => void window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: INVOICE_ID, label: 'Grade 7 A' } })))
 
-    it('an admin reads Today › Academics › Classrooms › the classroom', () => {
+    it('an admin reads Academics › Classrooms › the classroom, with no Today crumb', () => {
       who.user = { globalRole: 'TenantAdmin', assignments: {} }
       pathname = `/academics/classrooms/${INVOICE_ID}`
       render(<Breadcrumbs />)
       nameClassroom()
-      expect(words()).toEqual(['Today', 'Academics', 'Classrooms', 'Grade 7 A'])
-      expect(screen.getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/home')
+      expect(words()).toEqual(['Academics', 'Classrooms', 'Grade 7 A'])
+      expect(screen.queryByRole('link', { name: 'Today' })).toBeNull()
     })
 
     it('a teacher has no module crumb; the classroom list takes the place name', () => {
@@ -117,44 +116,43 @@ describe('Breadcrumbs', () => {
       pathname = `/academics/classrooms/${INVOICE_ID}`
       render(<Breadcrumbs />)
       nameClassroom()
-      expect(words()).toEqual(['Today', 'Classrooms', 'Grade 7 A'])
-      expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/home', '/academics/classrooms'])
+      expect(words()).toEqual(['Classrooms', 'Grade 7 A'])
+      expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/academics/classrooms'])
     })
 
-    it('an accountant reads Today › Student accounts', () => {
+    it('a top-level page has no trail (an accountant on Accounts)', () => {
       who.user = at('Accountant')
       pathname = '/finance/accounts'
       render(<Breadcrumbs />)
-      expect(words()).toEqual(['Today', 'Student accounts'])
-      expect(screen.getByText('Student accounts')).toHaveAttribute('aria-current', 'page')
+      expect(screen.queryByRole('navigation', { name: 'Breadcrumb navigation' })).toBeNull()
     })
 
-    it('This school pages read Today › Settings › School profile (S7-11)', () => {
+    it('This school pages read Settings › School profile (S7-11)', () => {
       who.user = { globalRole: 'TenantAdmin', assignments: {} }
       pathname = '/settings/school'
       render(<Breadcrumbs />)
-      expect(words()).toEqual(['Today', 'Settings', 'School profile'])
+      expect(words()).toEqual(['Settings', 'School profile'])
     })
 
-    it('the calendar reads Today › Calendar (S7-11)', () => {
+    it('the calendar has no trail', () => {
       who.user = at('Teacher')
       pathname = '/calendar'
       render(<Breadcrumbs />)
-      expect(words()).toEqual(['Today', 'Calendar'])
+      expect(screen.queryByRole('navigation', { name: 'Breadcrumb navigation' })).toBeNull()
     })
 
-    it('a principal keeps the module crumb inside Finance', () => {
+    it('a principal keeps the module crumb on a deeper Finance page', () => {
       who.user = at('Principal')
-      pathname = '/finance/invoices'
+      pathname = `/finance/invoices/${INVOICE_ID}`
       render(<Breadcrumbs />)
-      expect(words()).toEqual(['Today', 'Finance', 'Invoices'])
+      expect(words()[0]).toBe('Finance')
     })
 
-    it('a parent keeps the portal trail from Home', () => {
+    it("a parent's top-level portal page has no trail", () => {
       who.user = at('Parent')
       pathname = '/parent-portal/fees'
       render(<Breadcrumbs />)
-      expect(words()[0]).toBe('Home')
+      expect(screen.queryByRole('navigation', { name: 'Breadcrumb navigation' })).toBeNull()
     })
   })
 })

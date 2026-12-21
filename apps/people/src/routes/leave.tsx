@@ -19,13 +19,14 @@ import { ChevronLeft, ChevronRight, CalendarPlus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
-import { personPicture } from '@edforge/ui/avatar'
-import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
-import { Avatar, Flag, InlineAlert, ListToolbar, PageHero, PillSelect, PulseBand, PulseSection, cn } from '@edforge/ui'
+import { StaffAvatar } from '../components/people-ui/StaffAvatar'
+import { useIsSchoolLead } from '@edforge/abac'
+import { ErrorState, Flag, InlineAlert, ListToolbar, NoAccess, PageHero, PillSelect, PulseBand, PulseSection, cn, usePageActions } from '@edforge/ui'
 import { useActiveSchoolId } from '../stores/app.store'
 import { usePeopleRoster, useSchoolDays } from '../hooks/usePeopleData'
 import { useBoardLeave } from '../hooks/useBoardLeave'
 import { useLeaveDecisions, useRecordLeave } from '../hooks/useLeaveDecisions'
+import { useStaffRights } from '../hooks/useStaffRights'
 import {
   BOARD_CHIPS,
   buildLeaveBoard,
@@ -53,9 +54,10 @@ import { SERIES_FILL } from '../components/people-ui/tones'
 import { SeriesBar, TileButton } from '../components/people-ui/kit'
 import { useIsPhone } from '@edforge/ui'
 import { PhoneLeave } from './phone/PhoneLeave'
+import { OfflineFresh } from '../components/people-ui/OfflineFresh'
 import { PhoneRecordLeave } from './phone/PhoneRecordLeave'
 
-const CHIP = 'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
+const CHIP = 'inline-flex h-8 touch:h-11 items-center gap-1.5 rounded-full border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const CHIP_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--border-primary)/0.75)]'
 const CHIP_ON = 'border-transparent bg-[rgb(var(--area-people-soft))] text-[rgb(var(--area-people-ink))] font-semibold'
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const
@@ -66,8 +68,8 @@ function DesktopLeave() {
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as LeaveSearch
   const schoolId = useActiveSchoolId()
-  const isAdmin = useIsTenantAdmin()
   const isLead = useIsSchoolLead(schoolId)
+  const { canDecideLeave } = useStaffRights(schoolId)
   const archetype = useTenantContext().archetype ?? null
   const { today, calendar, format, formatRange } = useSchoolDate()
   const kind = calendarKindOf(calendar)
@@ -112,26 +114,26 @@ function DesktopLeave() {
 
   const record = async (input: RecordLeaveInput) => {
     const made = await recorder.submit(
-      { staffId: input.staffId, leaveType: input.leaveType, startDate: input.startDate, endDate: input.endDate, durationType: input.half ? 'half_day_pm' : 'full_day', reason: input.reason },
+      { staffId: input.staffId, leaveType: input.leaveType, startDate: input.startDate, endDate: input.endDate, durationType: input.durationType, reason: input.reason },
       true,
     )
     if (made) set({ rec: undefined, sel: made.leaveId, f: 'all' })
   }
 
+  // A tablet in the hand: once the title is under the head, the head carries Record (kit `.ih-act`).
+  usePageActions(isLead && canDecideLeave ? [{ label: t('leaveBoard.record.open'), short: t('leaveBoard.record.short'), kind: 'filled', icon: CalendarPlus, onPress: () => set({ rec: true, sel: undefined }) }] : null)
+
   if (!schoolId) return null
   if (!isLead) {
     return (
-      <div className="p-6">
-        <PageHero variant="page" title={t('leaveBoard.title')} />
-        <InlineAlert variant="info">{t('leaveBoard.leadsOnly')}</InlineAlert>
-      </div>
+      <NoAccess page={t('leaveBoard.title')} title={t('leaveBoard.noAccess')} who={t('leaveBoard.leadsOnly')} />
     )
   }
 
   const othersFor = (row: LeaveRow) => othersOff(leaves, row.leave)
   const spec = leaveListSpec(t, {
     today,
-    canDecide: isAdmin,
+    canDecide: canDecideLeave,
     busyId: decisions.busy,
     onApprove: (r) => void onApprove(r),
     onReview: (r) => set({ sel: r.leave.leaveId, rec: undefined }),
@@ -143,6 +145,7 @@ function DesktopLeave() {
       const p = personOf(id)
       return !p || p.readiness.classrooms === null ? null : p.teaching.classrooms.length
     },
+    photoOf: (id) => personOf(id)?.staff.photoUrl,
   })
   const searching = !!search.q?.trim()
   const ready = leaveQuery.isSuccess
@@ -153,16 +156,12 @@ function DesktopLeave() {
       <PageHero
         variant="page"
         title={t('leaveBoard.title')}
-        menu={isAdmin && <TileButton icon={<CalendarPlus />} onClick={() => set({ rec: true, sel: undefined })}>{t('leaveBoard.record.open')}</TileButton>}
+        menu={canDecideLeave && <TileButton icon={<CalendarPlus />} onClick={() => set({ rec: true, sel: undefined })}>{t('leaveBoard.record.open')}</TileButton>}
       />
       {leaveQuery.isError && (
-        <InlineAlert variant="danger">
-          <span className="flex flex-wrap items-center gap-3">
-            {t('leaveBoard.error')}
-            <button type="button" className="font-semibold underline" onClick={() => void leaveQuery.refetch()}>{t('staffList.retry')}</button>
-          </span>
-        </InlineAlert>
+        <ErrorState size="inline" title={t('leaveBoard.error')} onRetry={() => void leaveQuery.refetch()} />
       )}
+      <OfflineFresh asOf={leaveQuery.asOf} />
       {leaveQuery.truncated && <InlineAlert variant="warning">{t('leaveBoard.truncated')}</InlineAlert>}
 
       <PulseBand
@@ -212,7 +211,7 @@ function DesktopLeave() {
               <span className="flex -space-x-1">
                 {board.awayIds.slice(0, 6).map((id) => {
                   const p = personOf(id)
-                  return <Avatar key={id} name={p?.name ?? '?'} src={personPicture('staff', id)} size="sm" className="ring-2 ring-[rgb(var(--background-primary))]" />
+                  return <StaffAvatar key={id} name={p?.name ?? '?'} staffId={id} photoUrl={p?.staff.photoUrl} size="sm" className="ring-2 ring-[rgb(var(--background-primary))]" />
                 })}
               </span>
             )}
@@ -315,7 +314,7 @@ function DesktopLeave() {
             emptyText={leaveQuery.isError ? t('staffList.leaveUnknown') : chip === 'wait' && !searching && !search.day ? t('leaveBoard.empty.wait') : t('leaveBoard.empty.filtered')}
             onClear={!leaveQuery.isError && (searching || search.day || chip !== 'wait') ? () => set({ q: undefined, day: undefined, f: undefined }) : undefined}
           />
-          {search.rec && isAdmin && (
+          {search.rec && canDecideLeave && (
             <div className="xl:sticky xl:top-4">
               <RecordLeave key={search.who ?? ''} people={roster.rows} busy={recorder.busy} defaultDay={search.day} defaultStaffId={search.who} onClose={() => set({ rec: undefined })} onSave={(input) => void record(input)} />
             </div>
@@ -331,7 +330,7 @@ function DesktopLeave() {
                 schoolDays={schoolDays}
                 yearStart={roster.yearStart}
                 others={othersFor(selected)}
-                canDecide={isAdmin}
+                canDecide={canDecideLeave}
                 busy={decisions.busy === selected.leave.leaveId}
                 onClose={() => set({ sel: undefined })}
                 returnFocus={() => focusRow(selected.leave.leaveId)}

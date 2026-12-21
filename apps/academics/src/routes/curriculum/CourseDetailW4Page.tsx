@@ -33,5 +33,3 @@ export function CourseDetailW4Page() {
     />
   )
 }
-
-export default CourseDetailW4Page

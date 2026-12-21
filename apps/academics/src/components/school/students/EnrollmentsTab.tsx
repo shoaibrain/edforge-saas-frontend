@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
-import { Button, Input, Select, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
+import { Button, Input, Select, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Avatar } from '@edforge/ui'
 import { useResourcePermissions } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import type { StudentResponseDto } from '@aibrains/shared-types'
@@ -28,7 +28,6 @@ import type { StudentsModuleSearch } from '../../../lib/school/students-search'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import type { EnrollmentResponseDto } from '../../../services/academics.service'
 import type { EnrollmentTransferCertificate } from '../../../types/wave1'
-import { UserAvatar } from '../../common/UserAvatar'
 import { YearChip } from '../YearChip'
 import { gradeName } from '../curriculum/labels'
 import { RemoveStudentDialog } from './RemoveStudentDialog'
@@ -232,7 +231,7 @@ export function EnrollmentsTab() {
                 <TableRow key={r.key} className="border-t border-[rgb(var(--border-secondary))] hover:bg-[rgb(var(--background-primary))]">
                   <TableCell className="px-4 py-2.5">
                     <span className="flex items-center gap-3">
-                      <UserAvatar userId={r.studentId} userName={r.name} size="sm" />
+                      <Avatar personKind="student" personId={r.studentId} name={r.name} size="xs" />
                       <span className="flex min-w-0 flex-col">
                         <b className="truncate font-semibold text-[rgb(var(--text-primary))]">{r.name}</b>
                         {r.number && <span className="font-mono text-xs text-[rgb(var(--text-tertiary))]">{r.number}</span>}
@@ -305,7 +304,7 @@ function NextStep({ row, t, canEdit, canRemove, onRemove }: { row: Row; t: Trans
           <Button variant="ghost" size="sm" onClick={onRemove}>{t('school.students.enrollments.remove')}</Button>
         )}
         {canEdit && (
-          <Link to="/students/new" search={{ finish: row.studentId } as never} className={cn(ACTION, 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')}>
+          <Link to="/students/new" search={{ finish: row.studentId } as never} className={cn(ACTION, 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')}>
             {t('school.students.enrollments.finish')}
           </Link>
         )}

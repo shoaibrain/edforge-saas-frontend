@@ -63,7 +63,7 @@ metric's `state` needs attention. These conflict. **Decision:**
 | SABER meter track | `--background-tertiary` (reuse) |
 | SABER meter fill | state color for the metric, or `--mint`/`--action-primary` for neutral progress |
 | SABER target notch (2px line) | `--border-tertiary` / `--text-tertiary` (reuse) |
-| readiness donut track | `rgb(var(--border-primary) / 0.35)` (same pattern as `GpaRing`/`AttendanceDonutRing`) |
+| readiness donut track | `rgb(var(--border-primary) / 0.35)` (same pattern as `AttendanceDonutRing`) |
 | readiness donut progress | `--state-success-fg` / `--mint` |
 | `data-state` accent tick | the metric's state color (reuse) |
 | live-pulse ring | `--mint-soft` (reuse) |

@@ -25,7 +25,7 @@ function adSpan(month: PlanMonth, language: string): string {
 }
 
 /** "Fourth Term (Magh–Chaitra)" fits a card as "Fourth Term"; the sidebar keeps the full name. */
-export function shortTerm(name: string): string {
+function shortTerm(name: string): string {
   return name.replace(/\s*\([^)]*\)\s*$/, '').trim() || name
 }
 

@@ -56,7 +56,7 @@ export class TabErrorBoundary extends React.Component<
 // DEFAULT ERROR FALLBACK
 // ============================================================================
 
-export function TabError({
+function TabError({
   tabName,
   onRetry,
 }: {
@@ -76,7 +76,7 @@ export function TabError({
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[rgb(var(--action-primary-fg))] bg-[rgb(var(--action-primary-bg))] rounded-lg hover:bg-[rgb(var(--action-primary-bg-hover))] transition-colors"
+          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[rgb(var(--on-tint))] bg-[rgb(var(--tint))] rounded-lg hover:bg-[rgb(var(--tint-hover))] transition-colors"
         >
           <RefreshCw className="w-4 h-4" />
           Try again

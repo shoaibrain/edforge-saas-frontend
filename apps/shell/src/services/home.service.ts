@@ -73,7 +73,11 @@ export interface TeacherSectionItem {
 
 /** The classroom's display name, as the Classrooms list shows it; its course and identifier when it has none. */
 export function classroomName(s: Pick<TeacherSectionItem, 'sectionName' | 'sectionNumber' | 'courseName' | 'courseCode'>): string {
-  return s.sectionName || `${s.courseName || s.courseCode || ''} ${s.sectionNumber}`.trim()
+  // A register section's name is often just its letter ("B"): that alone names no class.
+  if (s.sectionName && s.sectionName !== s.sectionNumber) return s.sectionName
+  const course = s.courseName || s.courseCode || ''
+  if (!course) return s.sectionName || s.sectionNumber
+  return course.endsWith(` ${s.sectionNumber}`) ? course : `${course} ${s.sectionNumber}`.trim()
 }
 
 export interface SectionRosterResponse {
@@ -116,25 +120,6 @@ export async function getEnrollmentSummary(
 }
 
 // ── Alert & Trend endpoints ─────────────────────────────────────────────
-
-/** The alerts list is paged; only its `totalAtRiskCount` is read, so one row is enough. */
-export async function getLowAttendanceCount(
-  schoolId: string,
-  academicYearId: string,
-  threshold: number,
-  startDate: string,
-  endDate: string,
-): Promise<LowAttendanceCount> {
-  const res = await apiGet<{ totalAtRiskCount: number; partial?: boolean }>('/academics/attendance/alerts', {
-    schoolId,
-    academicYearId,
-    threshold,
-    startDate,
-    endDate,
-    limit: 1,
-  })
-  return { total: res.totalAtRiskCount, partial: res.partial === true }
-}
 
 export async function getAttendanceTrend(
   schoolId: string,
@@ -296,10 +281,6 @@ export async function getTeacherSections(
  */
 export async function getMyTimetable(schoolId: string): Promise<SectionTimetableResponseDto> {
   return apiGet<SectionTimetableResponseDto>('/academics/sections', { schoolId, view: 'timetable', teacher: 'me' })
-}
-
-export async function getSectionRoster(sectionId: string, schoolId: string): Promise<SectionRosterResponse> {
-  return apiGet<SectionRosterResponse>(`/academics/sections/${sectionId}/students`, { schoolId })
 }
 
 /**

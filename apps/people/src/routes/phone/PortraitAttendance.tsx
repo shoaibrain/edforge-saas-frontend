@@ -30,6 +30,7 @@ import { appLinkClick } from '@edforge/config/school-context-channel'
 import {
   Button,
   EmptyState,
+  NoAccess,
   ErrorState,
   FilterSheet,
   GroupedList,
@@ -37,13 +38,13 @@ import {
   ListToolbar,
   MobileCardRow,
   MobilePageFrame,
-  RowInitials,
-  StatusBadge,
+  StatusWord,
   decodeFilters,
   encodeFilters,
   useListFilters,
 } from '@edforge/ui'
-import { personPicture } from '@edforge/ui/avatar'
+import { OfflineFresh } from '../../components/people-ui/OfflineFresh'
+import { StaffAvatar } from '../../components/people-ui/StaffAvatar'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { rosterLeaveWindow, usePeopleRoster, useSchoolConfig, useSchoolLeave, useStaffAttendance } from '../../hooks/usePeopleData'
 import { buildRegister, calendarKindOf, dayStatusOf, inToday, jobKey, schoolMonthOf, type AttendanceSearch, type DayStatus, type RegisterLine } from '../../lib/people'
@@ -102,7 +103,7 @@ export function PortraitAttendance({ frame = 'phone' }: { frame?: 'phone' | 'des
     const Frame = ({ children }: { children: ReactNode }) =>
       desktop ? (
         <div className="flex flex-col gap-5 p-6">
-          <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">{title}</h1>
+          <h1 className="title-1 m-0 text-[rgb(var(--text-primary))]">{title}</h1>
           {children}
         </div>
       ) : (
@@ -113,7 +114,7 @@ export function PortraitAttendance({ frame = 'phone' }: { frame?: 'phone' | 'des
     return (
       <Frame>
         {!isLead ? (
-          <EmptyState size="card" title={t('attendance.leadsOnly')} />
+          <NoAccess level={2} title={t('attendance.noAccess')} who={t('attendance.leadsOnly')} />
         ) : (
           <EmptyState
             size="card"
@@ -155,8 +156,8 @@ export function PortraitAttendance({ frame = 'phone' }: { frame?: 'phone' | 'des
   }
   const pill = (l: RegisterLine) => {
     const s = dayStatusOf(l)
-    if (s === 'notIn') return <StatusBadge tone="danger" className="py-1 font-semibold">{t('attendance.phone.day.notInPill')}</StatusBadge>
-    if (s === 'leave') return <StatusBadge tone="warning" className="py-1 font-semibold">{t('attendance.phone.leave')}</StatusBadge>
+    if (s === 'notIn') return <StatusWord tone="danger" label={t('attendance.phone.day.notInPill')} />
+    if (s === 'leave') return <StatusWord tone="warning" label={t('attendance.phone.leave')} />
     return undefined
   }
 
@@ -195,7 +196,7 @@ export function PortraitAttendance({ frame = 'phone' }: { frame?: 'phone' | 'des
         {rows.map((l) => (
           <MobileCardRow
             key={l.row.id}
-            leading={<RowInitials name={l.row.name} src={personPicture('staff', l.row.id)} />}
+            leading={<StaffAvatar decorative name={l.row.name} size="md" staffId={l.row.id} photoUrl={l.row.staff.photoUrl} />}
             title={l.row.name}
             meta={meta(l)}
             trailing={pill(l)}
@@ -219,7 +220,7 @@ export function PortraitAttendance({ frame = 'phone' }: { frame?: 'phone' | 'des
     return (
       <div className="flex flex-col gap-5 p-6">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">{title}</h1>
+          <h1 className="title-1 m-0 text-[rgb(var(--text-primary))]">{title}</h1>
           <span className="flex-1" />
           {!day && lines.length > 0 && !loading && !failed && <Button onClick={take}>{t('attendance.phone.take')}</Button>}
         </div>
@@ -240,6 +241,7 @@ export function PortraitAttendance({ frame = 'phone' }: { frame?: 'phone' | 'des
 
   return (
     <MobilePageFrame chrome="root" title={title} accessory={toolbar} state={failed ? 'error' : loading ? 'loading' : 'ready'} onRetry={retry} errorTitle={t('staffList.error')}>
+      <OfflineFresh asOf={att.dataUpdatedAt || null} className="m-0 mb-3 px-4" />
       {!day && lines.length > 0 && (
         <Button size="lg" className="mb-4 w-full" onClick={take}>
           {t('attendance.phone.take')}

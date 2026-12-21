@@ -12,7 +12,7 @@ import { bsRange, type IsoRange } from '@edforge/date-utils'
 import { mergeRange, type CalendarSource, type RangeView, type SourceChunk, type SourceRead, type SourceWords } from './source'
 import type { LayerId } from './search'
 
-export const calendarGate = createRequestGate(4)
+const calendarGate = createRequestGate(4)
 
 export interface BsMonth {
   year: number
@@ -134,4 +134,17 @@ export function useCalendarMonths(
   const data: MonthData[] = ranges.map(({ month, range }, i) => ({ month, range, ...views[i] }))
 
   return { data, ...state }
+}
+
+/** One arbitrary range's reads, merged (family Today's next seven days). */
+export function useCalendarRange(
+  source: CalendarSource,
+  schoolId: string | null,
+  range: IsoRange | null,
+  layers: readonly LayerId[],
+  words: Pick<SourceWords, 'closed'>,
+) {
+  const ranges = useMemo(() => (range ? [range] : []), [range])
+  const { views, ...state } = useRangeViews(source, schoolId, ranges, layers, words)
+  return { data: views[0] as RangeView | undefined, ...state }
 }

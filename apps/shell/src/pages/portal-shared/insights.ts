@@ -9,7 +9,7 @@
  * All helpers gracefully degrade when data is missing or partial.
  */
 
-import { addIsoDays, formatSchoolDate, schoolDayOf, schoolPartOfDay, schoolToday } from '@edforge/date-utils'
+import { formatSchoolDate, schoolDayOf, schoolPartOfDay, schoolToday } from '@edforge/date-utils'
 
 // ============================================================================
 // TIME OF DAY & SCHOOL WEEK
@@ -86,82 +86,13 @@ export function deriveGpaInsight(
 // ATTENDANCE INSIGHTS
 // ============================================================================
 
-export interface AttendanceInsight {
-  display: string
-  subtitle: string
-}
 
-export function deriveAttendanceInsight(
-  rate?: number | null,
-  absentDays: number = 0,
-  totalDays: number = 0
-): AttendanceInsight {
-  if (rate == null || totalDays === 0) {
-    return {
-      display: '—',
-      subtitle: 'No records yet',
-    }
-  }
-
-  const display = `${Math.round(rate)}%`
-  let subtitle: string
-  if (rate >= 95) {
-    subtitle = absentDays === 0 ? 'Perfect attendance' : `${absentDays} absence${absentDays > 1 ? 's' : ''} this term`
-  } else if (rate >= 90) {
-    subtitle = `${absentDays} absence${absentDays > 1 ? 's' : ''} this term`
-  } else if (rate >= 80) {
-    subtitle = `${absentDays} absences — keeping an eye`
-  } else {
-    subtitle = `${absentDays} absences — needs attention`
-  }
-  return { display, subtitle }
-}
 
 // ============================================================================
 // ASSIGNMENTS DUE INSIGHT
 // ============================================================================
 
-export interface AssignmentsInsight {
-  display: string
-  subtitle: string
-}
 
-/** Find the next assignment due this week and produce a contextual subtitle */
-export function deriveAssignmentsInsight(
-  classwork?: Array<{ title?: string; dueDate?: string; courseName?: string }>
-): AssignmentsInsight {
-  if (!classwork || classwork.length === 0) {
-    return { display: '0', subtitle: 'No assignments due' }
-  }
-
-  const todayIso = schoolToday()
-  const [y, m, d] = todayIso.split('-').map(Number)
-  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay()
-  const startOfWeekIso = addIsoDays(todayIso, -dow)
-  const endOfWeekIso = addIsoDays(startOfWeekIso, 7)
-
-  const thisWeek = classwork
-    .map((c) => ({ item: c, dueDay: schoolDayOf(c.dueDate) }))
-    .filter((x): x is { item: NonNullable<typeof classwork>[number]; dueDay: string } =>
-      x.dueDay != null && x.dueDay >= startOfWeekIso && x.dueDay < endOfWeekIso
-    )
-    .sort((a, b) => a.dueDay.localeCompare(b.dueDay))
-
-  if (thisWeek.length === 0) {
-    return { display: '0', subtitle: 'Quiet week ahead' }
-  }
-
-  const next = thisWeek[0]
-  const [ny, nm, nd] = next.dueDay.split('-').map(Number)
-  const dayName = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' })
-    .format(new Date(Date.UTC(ny, nm - 1, nd)))
-  const titleSnippet = next.item.title?.split(' ').slice(0, 3).join(' ') ?? 'Next item'
-
-  return {
-    display: String(thisWeek.length),
-    subtitle: `${titleSnippet}, ${dayName}`,
-  }
-}
 
 // ============================================================================
 // BALANCE / BILLING INSIGHTS
@@ -224,87 +155,10 @@ export function deriveBalanceInsight(
 }
 
 // ============================================================================
-// COURSES INSIGHT
-// ============================================================================
-
-export function deriveCoursesInsight(courseCount: number, gradedCount: number = 0): { display: string; subtitle: string } {
-  if (courseCount === 0) {
-    return { display: '0', subtitle: 'Not enrolled yet' }
-  }
-  if (gradedCount === 0) {
-    return { display: String(courseCount), subtitle: `${courseCount === 1 ? 'Course' : 'Courses'} this term` }
-  }
-  return {
-    display: String(courseCount),
-    subtitle: `${gradedCount} of ${courseCount} graded`,
-  }
-}
-
-// ============================================================================
 // HERO NARRATIVE — context line for HeroGreeting
 // ============================================================================
 
-export interface HeroNarrativeArgs {
-  childName?: string
-  attendanceRate?: number | null
-  absentDays?: number
-  courseCount?: number
-  hasAssignmentsDue?: boolean
-  isWeekendDay?: boolean
-}
 
-export function deriveHeroNarrative(args: HeroNarrativeArgs): string {
-  const { childName, attendanceRate, absentDays = 0, courseCount = 0, hasAssignmentsDue, isWeekendDay } = args
-
-  // Weekend tone
-  if (isWeekendDay) {
-    if (childName) return `${childName} is off school today — here's the week at a glance.`
-    return `School is off today — here's the week at a glance.`
-  }
-
-  // No data yet
-  if (courseCount === 0) {
-    return childName
-      ? `${childName} is just getting started this term.`
-      : `Just getting started this term.`
-  }
-
-  // Strong attendance, no concerns
-  if (attendanceRate != null && attendanceRate >= 95 && absentDays === 0) {
-    return childName
-      ? `${childName} has had a steady, focused term so far.`
-      : `A steady, focused term so far.`
-  }
-
-  // Decent attendance, occasional absences
-  if (attendanceRate != null && attendanceRate >= 90) {
-    if (hasAssignmentsDue) {
-      return childName
-        ? `${childName} is on track. A few items due this week.`
-        : `On track. A few items due this week.`
-    }
-    return childName
-      ? `${childName} is having a steady week.`
-      : `A steady week.`
-  }
-
-  // Some attendance concern
-  if (attendanceRate != null && attendanceRate >= 80) {
-    return childName
-      ? `Keeping an eye on ${childName}'s attendance this term.`
-      : `Keeping an eye on attendance this term.`
-  }
-
-  // Lower attendance
-  if (attendanceRate != null) {
-    return childName
-      ? `${childName}'s attendance needs some attention.`
-      : `Attendance needs some attention.`
-  }
-
-  // Generic fallback
-  return childName ? `Here's how ${childName} is doing.` : `Here's how things look.`
-}
 
 // ============================================================================
 // EMPTY STATE MESSAGES (humanized, contextual)
@@ -333,9 +187,3 @@ export function todayEmptyMessage(
   }
 }
 
-export function assignmentsEmptyMessage(): { line1: string; line2?: string } {
-  return {
-    line1: 'A quiet week — nothing due.',
-    line2: 'New assignments will appear here as teachers post them.',
-  }
-}

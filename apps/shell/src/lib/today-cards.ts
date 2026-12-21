@@ -190,7 +190,7 @@ export type DeckCard =
 export type DeckId = DeckCard['id']
 
 /** Each role's cards, in order; the first is the brand card (boards T1 to T4). */
-export const DECK_ORDER: Record<PhonePersona, readonly DeckId[]> = {
+const DECK_ORDER: Record<PhonePersona, readonly DeckId[]> = {
   admin: ['attendance', 'fees', 'signIns', 'exams', 'comingUp'],
   principal: ['attendance', 'notMarked', 'exams', 'staffAway', 'comingUp'],
   teacher: ['upNext', 'marks', 'yourDay', 'yourStudents'],
@@ -204,7 +204,7 @@ export const DECK_ORDER: Record<PhonePersona, readonly DeckId[]> = {
  * the strip already names the classrooms not marked, so the principal's band
  * shows today's fees in that place; "Coming up" is a panel, not a column.
  */
-export const WIDE_ORDER: Partial<Record<PhonePersona, readonly DeckId[]>> = {
+const WIDE_ORDER: Partial<Record<PhonePersona, readonly DeckId[]>> = {
   admin: ['attendance', 'fees', 'signIns', 'exams'],
   principal: ['attendance', 'fees', 'exams', 'staffAway'],
   vp: ['attendance', 'fees', 'exams', 'staffAway'],
@@ -339,7 +339,7 @@ export type NeedRow =
 type NeedKind = 'setup' | 'setupProblems' | 'classes' | 'signIns' | 'overdueAccounts' | 'examResults' | 'noClasswork' | 'marksLeft' | 'draftInvoices' | 'staffNotSignedIn'
 
 /** Each role's Needs you rows, in order (boards T1 to T4). */
-export const NEEDS_ORDER: Record<PhonePersona, readonly NeedKind[]> = {
+const NEEDS_ORDER: Record<PhonePersona, readonly NeedKind[]> = {
   admin: ['setup', 'setupProblems', 'classes', 'signIns', 'staffNotSignedIn', 'overdueAccounts', 'examResults', 'noClasswork'],
   principal: ['setupProblems', 'classes', 'examResults', 'signIns', 'staffNotSignedIn', 'noClasswork'],
   teacher: ['classes', 'noClasswork', 'marksLeft'],
@@ -349,7 +349,7 @@ export const NEEDS_ORDER: Record<PhonePersona, readonly NeedKind[]> = {
 }
 
 /** A teacher sees each class to mark by name up to this many; more read as one count. */
-export const NAMED_CLASSES = 2
+const NAMED_CLASSES = 2
 
 export interface NeedsInput {
   /** The school's classes still to mark today under its policy; null when not known. */

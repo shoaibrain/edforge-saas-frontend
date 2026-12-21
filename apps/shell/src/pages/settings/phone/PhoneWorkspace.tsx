@@ -24,7 +24,7 @@ import { countedSchools } from '@/lib/settings/school-count'
 import { serverErrorMessage } from '@/lib/settings/server-errors'
 import { timezoneName } from '@/lib/settings/timezone-names'
 import { constrainOptionsByArchetype } from '../archetype-options'
-import { CALENDARS, CURRENCIES, DATE_ORDERS, LOCALE_OF, TIMEZONES, WEEK_STARTS, useWorkspaceForm, type Regional } from '../workspace-form'
+import { CALENDARS, CURRENCIES, DATE_ORDERS, savedCurrencyOption, LOCALE_OF, TIMEZONES, WEEK_STARTS, useWorkspaceForm, type Regional } from '../workspace-form'
 import { useSettingsBack } from './shared'
 
 type Picking = 'defaultCurrency' | 'defaultTimezone' | 'defaultCalendarSystem' | 'defaultWeekStartsOn' | 'defaultLocale' | 'defaultDateFormat' | 'defaultTimeFormat' | 'defaultNumberFormat'
@@ -59,8 +59,9 @@ export function PhoneWorkspace() {
 
   const allowed = !!user && user.globalRole === 'TenantAdmin' && checkPermission({ action: 'view', resource: 'settings:tenant', schoolId: activeSchoolId ?? undefined })
   const schoolCount = countedSchools(availableSchools, schoolsLoadFailed)
+  const leadOrg = tenantName || t('workspace.page.orgFallback').toLowerCase()
   const lead =
-    schoolCount === null ? t('workspace.page.leadUnknown', { org: tenantName ?? '' }) : t('workspace.page.lead', { count: schoolCount, org: tenantName ?? '' })
+    schoolCount === null ? t('workspace.page.leadUnknown', { org: leadOrg }) : t('workspace.page.lead', { count: schoolCount, org: leadOrg })
   const frame = { chrome: 'pushed' as const, hideTabBar: true, back, title: t('workspace.page.title'), titleDisplay: 'hidden' as const }
 
   if (!allowed) {
@@ -90,11 +91,15 @@ export function PhoneWorkspace() {
     formatSchoolDate(today, 'numeric', { calendar: regional.defaultCalendarSystem, dateFormat: dateFormat as Regional['defaultDateFormat'], timeZone: regional.defaultTimezone, language: i18n.language })
   const language = normalizePlatformLanguage(regional.defaultLocale)
 
-  const currencies = constrainOptionsByArchetype(
+  const savedCurrency = savedCurrencyOption(regional.defaultCurrency, t)
+  const currencies = [
+    ...constrainOptionsByArchetype(
     CURRENCIES.map((c) => ({ value: c, label: t(`workspace.page.currencies.${c}`) })),
     'currency',
     { archetype, country, current: regional.defaultCurrency },
-  )
+    ),
+    ...(savedCurrency ? [savedCurrency] : []),
+  ]
   const zones = constrainOptionsByArchetype(
     TIMEZONES.map((z) => ({ value: z.value, label: timezoneName(z.value, t), description: `${z.value} (${z.offset})` })),
     'timezone',

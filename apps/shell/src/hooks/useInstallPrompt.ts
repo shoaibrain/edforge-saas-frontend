@@ -56,7 +56,7 @@ export function resetInstallPrompt(target: Window = window): void {
 }
 
 /** Already running from the home screen (Android, desktop, or iOS's own flag). */
-export function isStandalone(): boolean {
+function isStandalone(): boolean {
   if (typeof window === 'undefined') return false
   const nav = window.navigator as Navigator & { standalone?: boolean }
   return nav.standalone === true || (typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches)

@@ -21,11 +21,12 @@ const state = vi.hoisted(() => ({
   search: {} as Record<string, unknown>,
   navigate: vi.fn(),
   summaryCalls: [] as unknown[][],
+  canReverse: true,
   summary: (() => ({ data: undefined, isError: false, refetch: () => {} })) as (period?: { from?: string; to?: string }) => Totals,
 }))
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
-vi.mock('@edforge/abac', () => ({ useFinanceFlag: () => false, useIsConcessionApprover: () => true }))
+vi.mock('@edforge/abac', () => ({ useFinanceFlag: () => false, useIsConcessionApprover: () => true, usePermission: () => state.canReverse }))
 vi.mock('@edforge/finance-services', async (importOriginal) => {
   const actual = await importOriginal<typeof FinanceServices>()
   return {
@@ -124,6 +125,7 @@ beforeEach(() => {
   state.search = {}
   state.navigate.mockReset()
   state.summaryCalls = []
+  state.canReverse = true
   state.summary = (period) => ({ data: period?.from === YEAR.from ? totals(250000, 41) : totals(12950, 4), isError: false, refetch: vi.fn() })
 })
 
@@ -208,6 +210,15 @@ describe('Payments quick look', () => {
     expect(screen.queryByRole('button', { name: en.paymentsMonth.quick.void })).toBeNull()
     expect(screen.queryByRole('button', { name: en.paymentsMonth.quick.refund })).toBeNull()
   })
+
+  it('offers no Void or Refund to a role that cannot reverse money (a Vice Principal)', () => {
+    state.canReverse = false
+    state.search = { sel: 'pay-plain' }
+    renderPage()
+    expect(screen.getByRole('complementary', { name: en.paymentsMonth.quick.label })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: en.paymentsMonth.quick.void })).toBeNull()
+    expect(screen.queryByRole('button', { name: en.paymentsMonth.quick.refund })).toBeNull()
+  })
 })
 
 describe('Payments selection', () => {
@@ -220,6 +231,18 @@ describe('Payments selection', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: /RCP-A/ }))
     fireEvent.click(screen.getByRole('checkbox', { name: /RCP-B/ }))
     expect(screen.getByRole('button', { name: /RCP-B.*RCP-A/ })).toBeTruthy()
+  })
+
+  it('does not offer that void to a role that cannot reverse money', () => {
+    state.canReverse = false
+    state.rows = [
+      { ...SHAPES[3], id: 'a', receiptNumber: 'RCP-A' },
+      { ...SHAPES[3], id: 'b', receiptNumber: 'RCP-B', paidAt: '2026-06-01T04:05:00Z', createdAt: '2026-06-01T04:05:00Z' },
+    ]
+    renderPage()
+    fireEvent.click(screen.getByRole('checkbox', { name: /RCP-A/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /RCP-B/ }))
+    expect(screen.queryByRole('button', { name: /RCP-B.*RCP-A/ })).toBeNull()
   })
 })
 

@@ -35,7 +35,7 @@ const COLLECTED = new Set(['completed', 'partially_refunded'])
 export type RecentPayment = DashboardSummary['recentPayments'][number]
 
 /** Today's latest payments that kept their money, newest first. */
-export function latestToday(payments: readonly RecentPayment[] | undefined, today: string, timeZone: string | undefined, limit = LATEST_PAYMENTS): RecentPayment[] {
+function latestToday(payments: readonly RecentPayment[] | undefined, today: string, timeZone: string | undefined, limit = LATEST_PAYMENTS): RecentPayment[] {
   return (Array.isArray(payments) ? payments : [])
     .filter((p) => COLLECTED.has(p.status) && paymentDay({ paidAt: p.paidAt ?? null, createdAt: p.createdAt }, timeZone) === today)
     .sort((a, b) => paymentMoment({ paidAt: b.paidAt ?? null, createdAt: b.createdAt }).localeCompare(paymentMoment({ paidAt: a.paidAt ?? null, createdAt: a.createdAt })))

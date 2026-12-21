@@ -35,7 +35,7 @@ export class StorageUploadError extends Error {
 }
 
 /** PUT a file to a presigned URL with the Content-Type it was signed for. */
-export function putFile(url: string, file: File, onProgress?: (fraction: number) => void): Promise<void> {
+function putFile(url: string, file: File, onProgress?: (fraction: number) => void): Promise<void> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     xhr.open('PUT', url)

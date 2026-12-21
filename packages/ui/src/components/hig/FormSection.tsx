@@ -5,13 +5,15 @@
  * 16px on phones) with a header, a footer that says what the fields affect,
  * and a section-level error for server refusals.
  *
- * StickySaveBar: pinned to the bottom of the content pane (`sticky`, never
- * `fixed`, so it sits above the shell's tab bar), clearing the home indicator
- * through `--content-safe-bottom`. Inside a Sheet use the sheet's `footer`.
+ * StickySaveBar: a floating glass pill over the bottom of the content pane
+ * (the kit's `.savebar`), with a spacer in the page's flow so it never covers
+ * the last row. Inside a Sheet use the sheet's `footer`.
  */
-import { useId, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { cn } from '../../utils'
 import { Button } from '../Button'
+import { useIsPhone } from '../../hooks/useBreakpoint'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 
 export interface FormSectionProps {
   title?: ReactNode
@@ -31,7 +33,7 @@ export function FormSection({ title, footer, error, headingLevel = 2, className,
   return (
     <section aria-labelledby={title ? headingId : undefined} className={cn('flex flex-col', className)}>
       {title && (
-        <Heading id={headingId} className="ef-hig-section-header m-0 px-4 pb-1.5 text-xs font-semibold text-[rgb(var(--text-tertiary))]">
+        <Heading id={headingId} className="ef-hig-section-header m-0 px-4 pb-1.5 font-semibold">
           {title}
         </Heading>
       )}
@@ -83,9 +85,9 @@ export interface StickySaveBarProps {
   show?: 'always' | 'dirty'
   dirty?: boolean
   /**
-   * `stacked`: the summary line above the buttons, at every width (task
-   * screens on a phone). `inline`: from 768 px the summary takes the row and
-   * the buttons sit at its end (a desktop form's footer). @default 'stacked'
+   * The summary sits beside the button and wraps above it when the row is
+   * too narrow (`stacked`). `inline`: from 768 px the summary never wraps
+   * above the buttons (a desktop form's footer). @default 'stacked'
    */
   layout?: 'stacked' | 'inline'
   className?: string
@@ -98,6 +100,91 @@ const STATUS_TONE = {
   danger: 'text-[rgb(var(--state-danger-fg))]',
 } as const
 
+/** The page's room for the save bar: its height, on the document as `--ef-savebar-h`, while it shows. */
+function useSaveBarHeight(bar: RefObject<HTMLElement | null>, shown: boolean): void {
+  useEffect(() => {
+    const el = bar.current
+    if (!shown || !el || typeof ResizeObserver === 'undefined') return
+    const root = document.documentElement
+    const set = () => root.style.setProperty('--ef-savebar-h', `${Math.round(el.getBoundingClientRect().height)}px`)
+    set()
+    const observer = new ResizeObserver(set)
+    observer.observe(el)
+    return () => {
+      observer.disconnect()
+      root.style.removeProperty('--ef-savebar-h')
+    }
+  }, [bar, shown])
+}
+
+/** How far the soft keyboard covers the bottom of the layout viewport, so the bar can ride above it. */
+function useKeyboardLift(): number {
+  const [lift, setLift] = useState(0)
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return
+    const read = () => setLift(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)))
+    read()
+    vv.addEventListener('resize', read)
+    vv.addEventListener('scroll', read)
+    return () => {
+      vv.removeEventListener('resize', read)
+      vv.removeEventListener('scroll', read)
+    }
+  }, [])
+  return lift
+}
+
+type SaveBarDevice = 'phone' | 'ipad' | 'desktop'
+
+/** A phone; a tablet in the hand (touch, no hover); or a desktop, a tablet with a pointer included. */
+function useSaveBarDevice(): SaveBarDevice {
+  const phone = useIsPhone()
+  const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
+  return phone ? 'phone' : touch ? 'ipad' : 'desktop'
+}
+
+/** The content pane's left and right edges, so the floating bar sits over the content, never over the sidebar. */
+function usePaneEdges(bar: RefObject<HTMLElement | null>, shown: boolean): { left: number; right: number } | null {
+  const [edges, setEdges] = useState<{ left: number; right: number } | null>(null)
+  useLayoutEffect(() => {
+    if (!shown) return
+    const pane = bar.current?.closest('#main-content') ?? document.getElementById('main-content')
+    const read = () => {
+      const r = pane?.getBoundingClientRect()
+      const next = r && r.width > 0 ? { left: Math.round(r.left), right: Math.round(window.innerWidth - r.right) } : null
+      setEdges((prev) => (prev && next && prev.left === next.left && prev.right === next.right ? prev : next))
+    }
+    read()
+    window.addEventListener('resize', read)
+    const observer = pane && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(read) : null
+    if (pane) observer?.observe(pane)
+    return () => {
+      window.removeEventListener('resize', read)
+      observer?.disconnect()
+    }
+  }, [bar, shown])
+  return edges
+}
+
+/** Where the pill floats (the kit's `.savebar`): phone 10px in and 28px up; iPad 560px, centred; desktop 32px in from the pane, 20px up. */
+function pillPlace(device: SaveBarDevice, edges: { left: number; right: number } | null, lift: number): CSSProperties {
+  const left = edges?.left ?? 0
+  const right = edges?.right ?? 0
+  const up = (px: number) => (lift > 0 ? `${lift + 10}px` : `calc(${px}px + var(--content-safe-bottom, 0px))`)
+  if (device === 'ipad') return { left: `calc(${left}px + (100vw - ${left + right}px - 560px) / 2)`, width: 560, bottom: up(28) }
+  if (device === 'desktop') return { left: left + 32, right: right + 32, bottom: up(20) }
+  return { left: left + 10, right: right + 10, bottom: up(28) }
+}
+
+/**
+ * The save bar of a task screen or an edit form (FS-8, the kit's `.savebar`):
+ * a floating frosted-glass pill, the summary beside one filled button that
+ * names the result (P-2, P-4). A spacer in the page's flow keeps the last row
+ * clear of it, and its height is published as `--ef-savebar-h` for anything
+ * else that floats over the page. With the soft keyboard up it rides above
+ * the keyboard.
+ */
 export function StickySaveBar({
   primary,
   secondary,
@@ -112,21 +199,38 @@ export function StickySaveBar({
 }: StickySaveBarProps) {
   const inline = layout === 'inline'
   const statusId = useId()
-  if (show === 'dirty' && !dirty) return null
+  const bar = useRef<HTMLDivElement>(null)
+  const shown = show !== 'dirty' || dirty
+  useSaveBarHeight(bar, shown)
+  const lift = useKeyboardLift()
+  const device = useSaveBarDevice()
+  const edges = usePaneEdges(bar, shown)
+  if (!shown) return null
+  const desktop = device === 'desktop'
 
   return (
+    <>
+      {/* The page's room for the pill: its height plus the gap under it. */}
+      <div aria-hidden="true" data-save-bar-room="" className="h-[calc(var(--ef-savebar-h,72px)+2.5rem+var(--content-safe-bottom,0px))] flex-none" />
     <div
+      ref={bar}
+      data-save-bar=""
+      data-device={device}
+      style={pillPlace(device, edges, lift)}
       className={cn(
-        'sticky bottom-0 z-20 flex flex-col gap-2 border-t border-[rgb(var(--border-primary)/0.15)]',
-        'bg-[rgb(var(--background-secondary)/0.95)] px-4 pt-3 backdrop-blur',
-        'pb-[calc(0.75rem+var(--content-safe-bottom))]',
-        inline && 'md:flex-row md:items-center md:justify-between md:gap-4',
+        'ef-glass fixed z-20 flex flex-wrap items-center gap-x-2.5 gap-y-2 p-2',
+        desktop ? 'rounded-[var(--radius-lg)]' : 'rounded-full',
         className,
       )}
     >
       {(summary || status) && (
-        <div className={cn('flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm', inline && 'md:flex-1')}>
-          {summary && <span className="font-semibold text-[rgb(var(--text-primary))]">{summary}</span>}
+        <div
+          className={cn(
+            'flex min-w-0 flex-1 basis-32 flex-wrap items-baseline gap-x-3 gap-y-0.5 pl-2.5 text-sm leading-[1.125rem] text-[rgb(var(--text-secondary))]',
+            inline && 'md:basis-0',
+          )}
+        >
+          {summary && <span aria-live="polite" className="font-semibold text-[rgb(var(--text-primary))]">{summary}</span>}
           {status && (
             <span id={statusId} role="status" className={STATUS_TONE[statusTone]}>
               {status}
@@ -134,7 +238,7 @@ export function StickySaveBar({
           )}
         </div>
       )}
-      <div className={cn('flex items-center gap-2', inline && 'md:flex-none')}>
+      <div className={cn('flex min-w-0 items-center gap-2', summary || status ? 'flex-none' : 'flex-1')}>
         {leading}
         {secondary && (
           <Button variant="ghost" size="lg" onClick={secondary.onPress} className="flex-none px-3">
@@ -150,11 +254,12 @@ export function StickySaveBar({
           disabled={primary.disabled}
           isLoading={primary.busy}
           aria-describedby={[status ? statusId : '', primary.describedBy ?? ''].filter(Boolean).join(' ') || undefined}
-          className="min-w-0 flex-1"
+          className={cn('min-w-0 flex-1 px-5.5 text-base md:min-w-44', desktop ? 'min-h-11 rounded-[var(--radius-md)]' : 'min-h-12 rounded-full')}
         >
           {primary.busy && primary.busyLabel ? primary.busyLabel : primary.label}
         </Button>
       </div>
     </div>
+    </>
   )
 }

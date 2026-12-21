@@ -6,7 +6,6 @@
 
 import React from 'react'
 import { motion } from 'framer-motion'
-import { useSpring, animated, config } from '@react-spring/web'
 import { Check, AlertCircle } from 'lucide-react'
 import { useWizard } from './WizardContext'
 import type { WizardStepStatus } from './types'
@@ -31,14 +30,6 @@ function StepIndicator({
   onClick,
   isClickable,
 }: StepIndicatorProps) {
-  const [hovered, setHovered] = React.useState(false)
-
-  const springProps = useSpring({
-    scale: hovered && isClickable ? 1.1 : 1,
-    y: hovered && isClickable ? -2 : 0,
-    config: config.wobbly,
-  })
-
   const getStatusColors = () => {
     switch (status) {
       case 'completed':
@@ -66,8 +57,8 @@ function StepIndicator({
         return {
           bg: 'bg-[rgb(var(--background-tertiary))]',
           border: 'border-[rgb(var(--border-primary))]',
-          text: 'text-[rgb(var(--text-tertiary))]',
-          title: 'text-[rgb(var(--text-tertiary))]',
+          text: 'text-[rgb(var(--text-secondary))]',
+          title: 'text-[rgb(var(--text-secondary))]',
         }
     }
   }
@@ -76,20 +67,13 @@ function StepIndicator({
 
   return (
     <div className="flex items-center">
-      <animated.button
+      <button
         type="button"
         onClick={isClickable ? onClick : undefined}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        style={{
-          transform: springProps.scale.to(
-            (s) => `scale(${s}) translateY(${springProps.y.get()}px)`
-          ),
-        }}
         disabled={!isClickable}
         className={cn(
-          'relative flex flex-col items-center group',
-          isClickable && 'cursor-pointer',
+          'relative flex flex-col items-center group transition-transform duration-200 ease-out',
+          isClickable && 'cursor-pointer motion-safe:hover:-translate-y-0.5 motion-safe:hover:scale-110',
           !isClickable && 'cursor-default'
         )}
         aria-current={status === 'current' ? 'step' : undefined}
@@ -129,7 +113,7 @@ function StepIndicator({
         >
           {title}
         </motion.span>
-      </animated.button>
+      </button>
 
       {!isLast && (
         <div className="flex-1 mx-2 sm:mx-4">

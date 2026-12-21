@@ -13,7 +13,7 @@ import { usePortalRequest } from '../lib/portal-role'
 // QUERY KEY FACTORY
 // ============================================================================
 
-export const portalAttendanceKeys = {
+const portalAttendanceKeys = {
   all: ['portal-attendance'] as const,
   summaries: () => [...portalAttendanceKeys.all, 'summary'] as const,
   summary: (studentId: string) =>

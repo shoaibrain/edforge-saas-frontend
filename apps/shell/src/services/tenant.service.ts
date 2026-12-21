@@ -56,7 +56,6 @@ export interface UserProfile {
 
 // REMOVED LOCAL CreateSchoolRequest/UpdateSchoolRequest in favor of shared types
 
-
 // ============================================================================
 // USER API
 // ============================================================================
@@ -65,7 +64,7 @@ export interface UserProfile {
  * Get the current authenticated user's profile
  * Includes tenant info and school assignments
  */
-export async function getCurrentUser(): Promise<UserProfile> {
+async function getCurrentUser(): Promise<UserProfile> {
   return apiGet<UserProfile>('/users/me')
 }
 
@@ -80,7 +79,7 @@ export async function getMyPermissions(): Promise<UserPermissionsResponseDto> {
 /**
  * Get user's school assignments
  */
-export async function getUserAssignments(userId: string): Promise<SchoolAssignment[]> {
+async function getUserAssignments(userId: string): Promise<SchoolAssignment[]> {
   return apiGet<SchoolAssignment[]>(`/users/${userId}/assignments`)
 }
 
@@ -91,7 +90,7 @@ export async function getUserAssignments(userId: string): Promise<SchoolAssignme
 /**
  * Get tenant by ID
  */
-export async function getTenant(tenantId: string): Promise<Tenant> {
+async function getTenant(tenantId: string): Promise<Tenant> {
   return apiGet<Tenant>(`/tenants/${tenantId}`)
 }
 
@@ -183,7 +182,7 @@ export async function getSchools(tenantId: string): Promise<SchoolRecord[]> {
 /**
  * Get paginated schools for a tenant
  */
-export async function getSchoolsPaginated(
+async function getSchoolsPaginated(
   tenantId: string, 
   params: { limit?: number; cursor?: string } = {}
 ): Promise<SchoolListResponse> {
@@ -210,7 +209,7 @@ export async function getSchoolsPaginated(
 /**
  * Get a single school by ID
  */
-export async function getSchool(schoolId: string): Promise<SchoolRecord> {
+async function getSchool(schoolId: string): Promise<SchoolRecord> {
   const data = await apiGet<any>(`/schools/${schoolId}`)
   return mapApiSchool(data)
 }
@@ -218,7 +217,7 @@ export async function getSchool(schoolId: string): Promise<SchoolRecord> {
 /**
  * Create a new school
  */
-export async function createSchool(data: CreateSchoolDto): Promise<School> {
+async function createSchool(data: CreateSchoolDto): Promise<School> {
   return apiPost<School, CreateSchoolDto>('/schools', data)
 }
 
@@ -226,7 +225,7 @@ export async function createSchool(data: CreateSchoolDto): Promise<School> {
  * Update a school
  * PATCH /schools/{schoolId} - per FRONTEND_INTEGRATION_GUIDE.md
  */
-export async function updateSchool(schoolId: string, data: UpdateSchoolDto): Promise<School> {
+async function updateSchool(schoolId: string, data: UpdateSchoolDto): Promise<School> {
   return apiPatch<School, UpdateSchoolDto>(`/schools/${schoolId}`, data)
 }
 
@@ -234,7 +233,7 @@ export async function updateSchool(schoolId: string, data: UpdateSchoolDto): Pro
  * Transition school status via the state machine endpoint
  * PATCH /schools/{schoolId}/status
  */
-export async function transitionSchoolStatus(schoolId: string, status: string): Promise<School> {
+async function transitionSchoolStatus(schoolId: string, status: string): Promise<School> {
   const data = await apiPatch<any>(`/schools/${schoolId}/status`, { status })
   return mapApiSchool(data)
 }
@@ -289,7 +288,7 @@ export interface ActivationRequirementsResponse {
  * transition. Consumed by the school-detail page's setup checklist so the
  * UI cannot disagree with what the backend would accept.
  */
-export async function getActivationRequirements(
+async function getActivationRequirements(
   schoolId: string,
 ): Promise<ActivationRequirementsResponse> {
   return apiGet<ActivationRequirementsResponse>(
@@ -302,7 +301,7 @@ export async function getActivationRequirements(
  * - Setup schools: permanently removed (hard-delete)
  * - Active/suspended schools: transitioned to inactive (soft-delete)
  */
-export async function deleteSchool(schoolId: string): Promise<void> {
+async function deleteSchool(schoolId: string): Promise<void> {
   return apiDelete<void>(`/schools/${schoolId}`)
 }
 
@@ -311,17 +310,17 @@ export async function deleteSchool(schoolId: string): Promise<void> {
  * run, so the counts are shown before anything is removed. 409
  * `SCHOOL_PURGE_REQUIRES_SETUP` for a school past set-up.
  */
-export async function previewSchoolDelete(schoolId: string): Promise<SchoolPurgeResponseDto> {
+async function previewSchoolDelete(schoolId: string): Promise<SchoolPurgeResponseDto> {
   return apiDelete<SchoolPurgeResponseDto>(`/schools/${schoolId}?dryRun=true`)
 }
 
 /** Remove a school still setting up, after its dry-run counts were shown. */
-export async function purgeSchool(schoolId: string): Promise<SchoolPurgeResponseDto> {
+async function purgeSchool(schoolId: string): Promise<SchoolPurgeResponseDto> {
   return apiDelete<SchoolPurgeResponseDto>(`/schools/${schoolId}?dryRun=false`)
 }
 
 /** The organization's archived schools (#1628 R4B-8); `GET /schools` leaves them out by default. */
-export async function getArchivedSchools(tenantId: string): Promise<SchoolRecord[]> {
+async function getArchivedSchools(tenantId: string): Promise<SchoolRecord[]> {
   const response = await apiGet<SchoolResponse>(`/schools`, { tenantId, status: 'archived' })
   return (response.items || []).map((item) => mapApiSchool(item, tenantId)).sort((a, b) => a.name.localeCompare(b.name))
 }
@@ -334,7 +333,7 @@ export async function getArchivedSchools(tenantId: string): Promise<SchoolRecord
  * Get workspace settings for a tenant
  * GET /tenants/{tenantId}/settings
  */
-export async function getWorkspaceSettings(tenantId: string): Promise<WorkspaceSettings> {
+async function getWorkspaceSettings(tenantId: string): Promise<WorkspaceSettings> {
   return apiGet<WorkspaceSettings>(`/tenants/${tenantId}/settings`)
 }
 
@@ -344,7 +343,7 @@ export async function getWorkspaceSettings(tenantId: string): Promise<WorkspaceS
  * regional display settings (currency, calendar, locale) for non-admins.
  * GET /tenants/my/settings
  */
-export async function getMyWorkspaceSettings(): Promise<WorkspaceSettings> {
+async function getMyWorkspaceSettings(): Promise<WorkspaceSettings> {
   return apiGet<WorkspaceSettings>('/tenants/my/settings')
 }
 
@@ -352,7 +351,7 @@ export async function getMyWorkspaceSettings(): Promise<WorkspaceSettings> {
  * Update workspace settings
  * PATCH /tenants/{tenantId}/settings
  */
-export async function updateWorkspaceSettings(
+async function updateWorkspaceSettings(
   tenantId: string,
   data: Partial<WorkspaceSettings>
 ): Promise<WorkspaceSettings> {
@@ -366,7 +365,7 @@ export async function updateWorkspaceSettings(
  * Confirm workspace settings
  * PATCH /tenants/{tenantId}/settings/confirm
  */
-export async function confirmWorkspaceSettings(
+async function confirmWorkspaceSettings(
   tenantId: string
 ): Promise<{ confirmed: true; workspaceConfirmedAt: string }> {
   return apiPatch<{ confirmed: true; workspaceConfirmedAt: string }>(
@@ -379,7 +378,7 @@ export async function confirmWorkspaceSettings(
  * Complete onboarding flow
  * POST /tenants/{tenantId}/onboarding/complete
  */
-export async function completeOnboarding(
+async function completeOnboarding(
   tenantId: string
 ): Promise<{ completed: true; onboardingCompletedAt: string }> {
   return apiPost<{ completed: true; onboardingCompletedAt: string }>(
@@ -396,7 +395,7 @@ export async function completeOnboarding(
  * Get school configuration
  * GET /schools/{schoolId}/configuration
  */
-export async function getSchoolConfiguration(schoolId: string): Promise<SchoolConfiguration> {
+async function getSchoolConfiguration(schoolId: string): Promise<SchoolConfiguration> {
   return apiGet<SchoolConfiguration>(`/schools/${schoolId}/configuration`)
 }
 
@@ -404,7 +403,7 @@ export async function getSchoolConfiguration(schoolId: string): Promise<SchoolCo
  * Update school configuration
  * PATCH /schools/{schoolId}/configuration
  */
-export async function updateSchoolConfiguration(
+async function updateSchoolConfiguration(
   schoolId: string,
   data: Partial<SchoolConfiguration>
 ): Promise<SchoolConfiguration> {
@@ -482,7 +481,7 @@ interface DepartmentResponse {
  * Get all departments for a school (includes both tenant-scoped and school-scoped)
  * GET /schools/{schoolId}/departments
  */
-export async function getDepartments(schoolId: string): Promise<Department[]> {
+async function getDepartments(schoolId: string): Promise<Department[]> {
   const response = await apiGet<DepartmentResponse>(`/schools/${schoolId}/departments`)
   return (response.items || []).map(item => mapApiDepartment(item))
 }
@@ -491,7 +490,7 @@ export async function getDepartments(schoolId: string): Promise<Department[]> {
  * Get a single department by ID
  * GET /schools/{schoolId}/departments/{departmentId}
  */
-export async function getDepartment(schoolId: string, departmentId: string): Promise<Department> {
+async function getDepartment(schoolId: string, departmentId: string): Promise<Department> {
   const data = await apiGet<any>(`/schools/${schoolId}/departments/${departmentId}`)
   return mapApiDepartment(data)
 }
@@ -500,7 +499,7 @@ export async function getDepartment(schoolId: string, departmentId: string): Pro
  * Create a new department
  * POST /schools/{schoolId}/departments
  */
-export async function createDepartment(
+async function createDepartment(
   schoolId: string,
   data: CreateDepartmentDto,
   config?: ExtraConfig
@@ -535,7 +534,7 @@ export async function updateDepartment(
  * Delete a department
  * DELETE /schools/{schoolId}/departments/{departmentId}
  */
-export async function deleteDepartment(schoolId: string, departmentId: string, config?: ExtraConfig): Promise<void> {
+async function deleteDepartment(schoolId: string, departmentId: string, config?: ExtraConfig): Promise<void> {
   return apiDelete<void>(`/schools/${schoolId}/departments/${departmentId}`, config)
 }
 
@@ -561,7 +560,7 @@ export async function getAcademicYears(schoolId: string): Promise<AcademicYear[]
  * Get a single academic year by ID
  * GET /schools/{schoolId}/academic-years/{academicYearId}
  */
-export async function getAcademicYear(
+async function getAcademicYear(
   schoolId: string,
   academicYearId: string
 ): Promise<AcademicYear> {
@@ -573,7 +572,7 @@ export async function getAcademicYear(
  * Create a new academic year
  * POST /schools/{schoolId}/academic-years
  */
-export async function createAcademicYear(
+async function createAcademicYear(
   schoolId: string,
   data: CreateAcademicYearDto
 ): Promise<AcademicYear & { alreadyExisted?: boolean }> {
@@ -606,7 +605,7 @@ export async function updateAcademicYear(
  * PUT /schools/{schoolId}/academic-years/{yearId}/status
  * Note: Backend API spec uses PUT method for status updates
  */
-export async function updateAcademicYearStatus(
+async function updateAcademicYearStatus(
   schoolId: string,
   academicYearId: string,
   data: UpdateAcademicYearStatusDto,
@@ -650,7 +649,7 @@ export async function setCurrentAcademicYear(
  * without dryRun creates it (terms, school week and bell schedules carried).
  * POST /schools/{schoolId}/academic-years/{yearId}/rollover
  */
-export async function rolloverAcademicYear(
+async function rolloverAcademicYear(
   schoolId: string,
   academicYearId: string,
   data: RolloverAcademicYearDto,
@@ -749,7 +748,7 @@ function mapApiGradingPeriod(apiPeriod: any): GradingPeriod {
  * The year's live grading periods. GET /schools/{schoolId}/academic-years/{yearId}/grading-periods
  * also returns removed ones (there is no delete; removing sets isActive false), so they are left out.
  */
-export async function getGradingPeriods(
+async function getGradingPeriods(
   schoolId: string,
   yearId: string
 ): Promise<GradingPeriod[]> {
@@ -763,7 +762,7 @@ export async function getGradingPeriods(
  * Create a new grading period
  * POST /schools/{schoolId}/academic-years/{yearId}/grading-periods
  */
-export async function createGradingPeriod(
+async function createGradingPeriod(
   schoolId: string,
   yearId: string,
   data: CreateGradingPeriodDto,
@@ -781,7 +780,7 @@ export async function createGradingPeriod(
  * Create multiple grading periods at once
  * Calls POST /schools/{schoolId}/academic-years/{yearId}/grading-periods for each period
  */
-export async function createGradingPeriods(
+async function createGradingPeriods(
   schoolId: string,
   yearId: string,
   periods: CreateGradingPeriodDto[]
@@ -798,7 +797,7 @@ export async function createGradingPeriods(
  * ACADEMIC_YEAR_CLOSED in a completed or archived year.
  * DELETE /schools/{schoolId}/academic-years/{yearId}/grading-periods/{termId}
  */
-export async function deleteGradingPeriod(schoolId: string, yearId: string, termId: string, config?: ExtraConfig): Promise<void> {
+async function deleteGradingPeriod(schoolId: string, yearId: string, termId: string, config?: ExtraConfig): Promise<void> {
   await apiDelete<void>(`/schools/${schoolId}/academic-years/${yearId}/grading-periods/${termId}`, config)
 }
 
@@ -835,7 +834,7 @@ export interface GradingPeriodUpdateResult extends GradingPeriod {
  * the calendar, the response carries a `warnings: [...]` array. Callers
  * should surface these as a non-blocking heads-up to the operator.
  */
-export async function updateGradingPeriod(
+async function updateGradingPeriod(
   schoolId: string,
   yearId: string,
   termId: string,
@@ -900,7 +899,7 @@ interface HolidayListResponse {
  * Get all holidays for an academic year
  * GET /schools/{schoolId}/academic-years/{yearId}/holidays
  */
-export async function getHolidays(
+async function getHolidays(
   schoolId: string,
   yearId: string
 ): Promise<Holiday[]> {
@@ -914,7 +913,7 @@ export async function getHolidays(
  * Create a new holiday
  * POST /schools/{schoolId}/academic-years/{yearId}/holidays
  */
-export async function createHoliday(
+async function createHoliday(
   schoolId: string,
   yearId: string,
   data: CreateHolidayDto,
@@ -931,7 +930,7 @@ export async function createHoliday(
  * Delete a holiday
  * DELETE /schools/{schoolId}/academic-years/{yearId}/holidays/{holidayId}
  */
-export async function deleteHoliday(
+async function deleteHoliday(
   schoolId: string,
   yearId: string,
   holidayId: string,
@@ -944,7 +943,7 @@ export async function deleteHoliday(
  * The archetype's holiday list for a BS year, in a region when one is given.
  * GET /holiday-seeds?archetype=&region=&year=
  */
-export async function getHolidaySeeds(params: { archetype?: string; region?: string; year: number }): Promise<HolidaySeedResponse> {
+async function getHolidaySeeds(params: { archetype?: string; region?: string; year: number }): Promise<HolidaySeedResponse> {
   return apiGet<HolidaySeedResponse>('/holiday-seeds', params)
 }
 
@@ -970,7 +969,7 @@ export interface AuditLogEntry {
  * Get audit log for a school
  * GET /schools/{schoolId}/audit-log
  */
-export async function getAuditLog(
+async function getAuditLog(
   schoolId: string,
   options: { limit?: number; startDate?: string; endDate?: string; action?: string } = {}
 ): Promise<{ items: AuditLogEntry[]; hasMore: boolean }> {
@@ -1063,4 +1062,3 @@ export const tenantService = {
 export type { GradingPeriod, CreateGradingPeriodDto, UpdateGradingPeriodDto }
 // HolidayOverlapWarning + GradingPeriodUpdateResult are already exported
 // as named exports above (Sprint S2.1 additions).
-

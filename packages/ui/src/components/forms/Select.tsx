@@ -202,7 +202,7 @@ const SelectControl = forwardRef<HTMLButtonElement, SelectControlProps>(
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{option.label}</span>
                     {option.description ? (
-                      <span className="mt-0.5 block text-xs text-[rgb(var(--text-tertiary))]">
+                      <span className="mt-0.5 block text-xs text-[rgb(var(--text-secondary))]">
                         {option.description}
                       </span>
                     ) : null}

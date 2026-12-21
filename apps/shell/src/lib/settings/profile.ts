@@ -48,7 +48,7 @@ const hasAny = (a: AddressLike | undefined) => !!a && ADDRESS_KEYS.some((k) => (
  * An address the server accepts is anchored by a street, or by a ward and a
  * municipality (#1628 R4B-6, edforge#498). An empty address needs neither.
  */
-export function addressAnchored(a: AddressLike | undefined): boolean {
+function addressAnchored(a: AddressLike | undefined): boolean {
   if (!hasAny(a)) return true
   const has = (k: (typeof ADDRESS_KEYS)[number]) => (a?.[k] ?? '').trim() !== ''
   return has('street') || (has('wardNumber') && has('municipality'))
@@ -77,7 +77,6 @@ export function profilePatch(before: UserProfileFormValues, after: UserProfileFo
 export function displayNameOf(values: Pick<UserProfileFormValues, 'firstName' | 'lastName' | 'displayName' | 'email'>): string {
   return values.displayName?.trim() || `${values.firstName} ${values.lastName}`.trim() || values.email
 }
-
 
 type Translate = (key: string) => string
 

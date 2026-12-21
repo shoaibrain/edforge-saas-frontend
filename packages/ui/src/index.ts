@@ -20,6 +20,8 @@ export {
   type FileMarkState,
   type PdfActionProps,
 } from './components/PdfAction'
+export * from './components/import-kit'
+export * from './components/stream-kit'
 export {
   Card,
   CardHeader,
@@ -45,15 +47,12 @@ export {
 export {
   Skeleton,
   SkeletonStatus,
-  SkeletonText,
   SkeletonAvatar,
-  SkeletonCard,
-  SkeletonTable,
-  SkeletonList,
-  SkeletonListItem,
-  SkeletonStatsCard,
-  SkeletonPageHeader,
-  SkeletonModuleOverview,
+  SkeletonTitle,
+  SkeletonFigure,
+  SkeletonRow,
+  SkeletonRows,
+  SkeletonLine,
 } from './components/Skeleton'
 export { Tooltip } from './components/Tooltip'
 export { FieldLockTooltip, type FieldLockTooltipProps } from './components/FieldLockTooltip'
@@ -135,50 +134,32 @@ export {
 } from './components/forms'
 export {
   EmptyState,
+  EmptyLine,
+  EmptyListShape,
   ErrorState,
+  RouteError,
+  NoAccess,
   InlineAlert,
   LoadingState,
+  Loaded,
+  LOADING_DELAY_MS,
   type EmptyStateProps,
+  type EmptyLineProps,
+  type EmptyListShapeProps,
   type ErrorStateProps,
+  type RouteErrorProps,
+  type NoAccessProps,
   type InlineAlertProps,
   type InlineAlertVariant,
   type LoadingStateProps,
 } from './components/states'
 export { Tabs, SegmentedControl, type TabItem, type TabsProps } from './components/Tabs'
 
-// TanStack Data Table
+// The table kit (FS-13, R-48): one DataTable for every list, filled by a table sheet (DT-6)
+export * from './components/table'
+
+// Lists: the URL, the ListSpec, selection and states the table kit and the hand-drawn lists share
 export {
-  DataTable,
-  DataTable as TanstackDataTable,
-  DataTableColumnHeader,
-  DataTablePagination,
-  DataTableToolbar,
-  ToolbarSearch,
-  type ToolbarSearchProps,
-  DataTableFacetedFilter,
-  FilterSelect,
-  type FilterSelectProps,
-  type FilterSelectOption,
-  DataTableViewOptions,
-  DataTableRowActions,
-  DataTableSkeleton,
-  DataTableSkeleton as TanstackDataTableSkeleton,
-  DataTableEmpty,
-  DataTableDensityToggle,
-  DataTableExport,
-  TablePresetTabs,
-  TableBulkBar,
-  DataTableMoreFilters,
-  type TablePreset,
-  type TablePresetTabsProps,
-  type TableBulkBarProps,
-  type DataTableMoreFiltersProps,
-  DEFAULT_DATA_TABLE_LABELS,
-  resolveDataTableLabels,
-  useDataTable,
-  readPersistedTableState,
-  usePersistTableState,
-  clearPersistedTableState,
   useServerSearch,
   normalizeServerSearch,
   lastPagePartial,
@@ -195,7 +176,6 @@ export {
   LIST_DEFAULT_PAGE_SIZE,
   TABLET_HIDDEN,
   visibleFields,
-  fieldColumns,
   cardSlots,
   cardRow,
   listSpecProblems,
@@ -220,13 +200,10 @@ export {
   type ListPatch,
   type ListUrlState,
   useListSelection,
-  useSelectionLabels,
   type ListSelection,
   type ListSelectionScope,
   type PageSelectionState,
-  type SelectionCheckboxLabels,
   type UseListSelectionOptions,
-  type SelectColumnLabels,
   ListState,
   listStateOf,
   type ListStateProps,
@@ -234,29 +211,6 @@ export {
   type ListStateInput,
   anySignal,
   type ServerSearchOptions,
-  createColumnHelper,
-  createSelectColumn,
-  createExpandColumn,
-  createActionsColumn,
-  type DataTableProps,
-  type DataTableProps as TanstackDataTableProps,
-  type DataTableEmptyStateConfig,
-  type DataTableColumnMeta,
-  type DataTableDensity,
-  type DataTableExportOptions,
-  type DataTableExportFormat,
-  type DataTableLabels,
-  type DataTableLabelsInput,
-  type FacetedFilterOption,
-  type FacetedFilterConfig,
-  type BulkAction,
-  type RowAction,
-  type PaginationConfig,
-  type ServerPaginationConfig,
-  type ColumnDef,
-  type Row,
-  type CellContext,
-  type HeaderContext,
 } from './components/data-table'
 export {
   Modal,
@@ -375,7 +329,7 @@ export * from './components/scheduling'
 // Portal Primitives
 export { ContentSection, type ContentSectionProps } from './components/ContentSection'
 export { DashedDivider, type DashedDividerProps } from './components/DashedDivider'
-export { StatusPill, type StatusPillProps, type StatusPillVariant } from './components/StatusPill'
+export { StatusWord, type StatusWordProps, type StatusWordTone } from './components/StatusWord'
 export { StatStrip, type StatStripProps, type StatStripItem } from './components/StatStrip'
 export {
   StatBand,
@@ -386,9 +340,6 @@ export {
   type IconName,
 } from './components/StatBand'
 export { Ring, type RingProps } from './components/Ring'
-export { GpaRing, type GpaRingProps, type GpaRingSize } from './components/GpaRing'
-export { CategoryBar, type CategoryBarProps } from './components/CategoryBar'
-export { CourseCard, type CourseCardProps, type CourseCardCategory } from './components/CourseCard'
 export {
   AttendanceMonthHeat,
   gregorianMonthCells,
@@ -459,8 +410,16 @@ export {
 export { useCountUp, parseFormattedValue, formatAnimatedValue } from './hooks/useCountUp'
 export { useV2ChartColors } from './hooks/useV2ChartColors'
 export { useMediaQuery } from './hooks/useMediaQuery'
-export { useBreakpoint, useIsPhone, useIsPhonePortrait, type Breakpoint } from './hooks/useBreakpoint'
-export { useScrolledPast, scrollContainerOf } from './hooks/useScrolledPast'
+export { useBreakpoint, useIsPhone, type Breakpoint } from './hooks/useBreakpoint'
+export {
+  useShellScroll,
+  useShellScrollOwner,
+  useShellScrollPart,
+  shellScroll,
+  type ShellScrollState,
+  type ShellScrollPart,
+  type ShellLook,
+} from './hooks/useShellScroll'
 export {
   useInView,
   useConstrainedNetwork,
@@ -508,7 +467,13 @@ export * from './components/page-kit'
 // Apple HIG phone primitives (#717 PR-A): page frame, grouped lists, card rows,
 // search and filter sheets, forms and save bar, status choice, Today card.
 export * from './components/hig'
+
+// FR-1..FR-3 (FS-12): how fresh a block's figures are, and a save waiting in place.
+export * from './components/fresh'
 export type { StatusTone as HigStatusTone } from './components/hig/tones'
+
+// Attendance by faces (RollCall RC-1..RC-8)
+export * from './components/attendance'
 
 // Hooks
 export { useFocusTrap } from './hooks/useFocusTrap'
@@ -530,3 +495,8 @@ export {
   type PresenceDotProps,
   type PresenceSummaryItem,
 } from './components/PresenceDot'
+
+// Two-person request (owner's decision, 17 Dec): one proposes, another decides
+export * from './components/two-person-request'
+// School paper (SP-1..SP-6): what a school hands out, in the school's brand
+export * from './components/school-paper'

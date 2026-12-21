@@ -105,14 +105,6 @@ export function useSidebarModule(): UseSidebarModuleReturn {
 }
 
 /**
- * Hook to check if we're currently in a specific module
- */
-export function useIsInModule(targetModule: SidebarModule): boolean {
-  const { moduleId } = useSidebarModule()
-  return moduleId === targetModule
-}
-
-/**
  * Custom hook to get current search params with guaranteed reactivity.
  */
 function useSearchParams(): Record<string, unknown> {
@@ -131,7 +123,8 @@ function useSearchParams(): Record<string, unknown> {
  * Matching priority:
  * 1. Exact path + query param match (e.g., /settings?tab=account)
  * 2. Exact path match (e.g., /academics/students)
- * 3. Prefix match for nested routes (e.g., /academics for /academics/students/123)
+ * 3. Prefix match for nested routes (e.g., /academics for /academics/students/123),
+ *    where an item's `owns` route closer to the path wins (Accounts for a credit note)
  */
 export function useActiveNavItem(): string | null {
   const pathname = usePathname()
@@ -157,15 +150,16 @@ export function useActiveNavItem(): string | null {
  * Matching priority:
  * 1. Exact path + query param match (e.g., /settings?tab=account)
  * 2. Exact path match (e.g., /academics/students)
- * 3. Prefix match for nested routes (e.g., /academics for /academics/students/123)
+ * 3. Prefix match for nested routes (e.g., /academics for /academics/students/123),
+ *    where an item's `owns` route closer to the path wins (Accounts for a credit note)
  */
 export function activeNavItemId(pathname: string, searchString: string, groups: ModuleConfig['groups']): string | null {
   // Collect all items from all groups for multi-pass matching
-  const allItems: { id: string; href: string }[] = []
+  const allItems: { id: string; href: string; owns?: readonly string[] }[] = []
   for (const group of groups) {
     for (const item of group.items) {
       if (item.href) {
-        allItems.push({ id: item.id, href: item.href })
+        allItems.push({ id: item.id, href: item.href, owns: item.owns })
       }
     }
   }
@@ -194,11 +188,17 @@ export function activeNavItemId(pathname: string, searchString: string, groups: 
 
   // PASS 3: Check for prefix matches (for deeply nested routes)
   // Already sorted by length descending, so most specific prefix wins
+  const prefix = sortedItems.find((item) => item.href !== '/home' && pathname.startsWith(item.href + '/'))
+  let owner: { id: string; length: number } | null = null
   for (const item of sortedItems) {
-    if (item.href !== '/home' && pathname.startsWith(item.href + '/')) {
-      return item.id
+    for (const route of item.owns ?? []) {
+      if ((pathname === route || pathname.startsWith(route + '/')) && route.length > (owner?.length ?? prefix?.href.length ?? 0)) {
+        owner = { id: item.id, length: route.length }
+      }
     }
   }
+  if (owner) return owner.id
+  if (prefix) return prefix.id
 
   // Return null when no match found - this is expected when at /home
   // since "Home" is now handled by the unified HomeNavButton component

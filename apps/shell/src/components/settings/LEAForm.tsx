@@ -344,5 +344,3 @@ export function LEAForm({ open, onClose, mode, editId, defaultSeaId, defaultEscI
     </Modal>
   )
 }
-
-export default LEAForm

@@ -1,17 +1,6 @@
 {
   "title": "People",
   "description": "Manage staff, roles, and organizational structure",
-  "staffDirectory": {
-    "title": "Staff Directory",
-    "description": "Manage your organization's staff members and their access",
-    "searchPlaceholder": "Search by name or email...",
-    "addStaff": "Add Staff Member",
-    "bulk": {
-      "exportSelected": "Export selected",
-      "deleteSelected": "Archive selected",
-      "requiresDelete": "Requires permission to archive staff"
-    }
-  },
   "layout": {
     "noSchool": {
       "title": "No schools configured",
@@ -20,13 +9,8 @@
     }
   },
   "overview": {
-    "stats": {
-      "fullTimeContract": "full-time / contract",
-      "noneOnboarded": "none onboarded"
-    },
     "roster": {
       "title": "Staff Roster",
-      "viewDirectory": "View directory",
       "loading": "Loading staff...",
       "empty": "No staff records yet"
     },
@@ -34,34 +18,14 @@
       "title": "Employment Breakdown",
       "employmentType": "Employment type",
       "contract": "Contract",
-      "partTime": "Part-time",
-      "byDepartment": "By department",
-      "noDepartments": "No departments assigned"
+      "byDepartment": "By department"
     },
     "activity": {
       "title": "Recent Activity",
-      "accountCreated": "User account created for {{name}}",
-      "onboardedNoAccess": "{{name}} onboarded as {{role}} without system access",
-      "staffFallback": "staff",
       "empty": "No recent staff activity"
     },
-    "directoryShortcutDescription": "Search, filter, and manage complete staff profiles.",
     "kpi": {
       "region": "Key metrics"
-    },
-    "signals": {
-      "unassignedTitle": "{{count, number}} staff not assigned to a department",
-      "unassignedDescription": "Department coverage and reporting depend on assignments. Assign these staff from the directory.",
-      "noAccessTitle": "{{count, number}} staff have no system access",
-      "noAccessDescription": "These staff cannot sign in to EdForge yet. Create their user accounts from the directory.",
-      "openDirectory": "Open staff directory"
-    }
-  },
-  "headerZone": {
-    "region": "Needs you",
-    "domains": {
-      "capacity": "Capacity",
-      "dataQuality": "Data quality"
     }
   },
   "dataTable": {
@@ -104,84 +68,37 @@
       "clear": "Clear selection"
     }
   },
-  "bulkDelete": {
-    "title": "Archive {{count, number}} staff member?",
-    "title_other": "Archive {{count, number}} staff members?",
-    "description": "They leave the staff directory. Nothing is deleted.",
-    "fanOutNote": "Each row is a separate request. A failure on one staff member doesn't roll back the others.",
-    "confirm": "Archive {{count, number}}",
-    "deleting": "Archiving…",
-    "stillEmployed": "Still employed",
-    "terminate": "Also end employment today for the {{count, number}} still employed",
-    "terminateHelp": "They are marked terminated today: their school roles end and they are signed out everywhere. Otherwise they're left as they are.",
-    "toasts": {
-      "success": "Archived {{count, number}} staff member",
-      "success_other": "Archived {{count, number}} staff members",
-      "archived": "{{count, number}} archived",
-      "already": "{{count, number}} already archived",
-      "employed": "{{count, number}} still employed, left as they are",
-      "self": "{{count, number}} skipped: you can't end your own employment",
-      "failed": "{{count, number}} failed"
-    }
-  },
-  "quickAccess": {
-    "addNew": "Add New Person",
-    "addNewDescription": "Onboard a new staff member",
-    "departments": "Departments",
-    "departmentsDescription": "Manage organizational structure",
-    "roles": "Roles & Permissions",
-    "rolesDescription": "Configure access and permissions",
-    "profileSettings": "Profile Settings",
-    "profileSettingsDescription": "Manage profile configurations",
-    "analytics": "People Analytics",
-    "analyticsDescription": "View workforce analytics"
-  },
   "stats": {
-    "activeTeachers": "Active Teachers",
-    "supportStaff": "Support Staff",
     "administrators": "Administrators",
     "systemAccess": "System Access",
     "tags": {
-      "allActive": "all active",
       "activeCount": "{{count, number}} active",
       "active": "active",
       "noneYet": "none yet",
-      "countedWhenLoaded": "counted once the whole list is loaded",
       "noAccess": "{{count, number}} no access",
       "notForRole": "Not shown for your role"
     }
   },
   "tableHeaders": {
-    "staff": "Staff",
-    "role": "Role",
-    "status": "Status",
-    "hired": "Hired",
-    "department": "Department",
-    "systemAccess": "System Access"
+    "status": "Status"
   },
   "systemAccess": {
     "active": "Active",
     "noAccess": "No Access",
     "invited": "Invited",
     "disabled": "Disabled",
-    "unknown": "Unknown",
-    "linkedAccount": "Linked User Account",
-    "noAccountLinked": "No user account linked"
+    "unknown": "Unknown"
   },
   "empty": {
     "noStaff": "No staff members found",
     "getStarted": "Get started by adding your first staff member to the directory."
   },
   "drawer": {
-    "viewFullProfile": "View Full Profile",
-    "editStaff": "Edit Staff Member",
-    "deleteStaff": "Archive staff member",
     "since": "Since {{date}}",
     "type": "Type",
     "primary": "Primary"
   },
   "sections": {
-    "employmentInfo": "Employment Information",
     "contactInfo": "Contact Information",
     "schoolAssignments": "School Assignments",
     "systemAccess": "System Access"
@@ -204,7 +121,6 @@
     "municipality": "Municipality / Rural Municipality / VDC",
     "wardNumber": "Ward Number",
     "street": "Street",
-    "streetToleHouse": "Street / Tole / House",
     "zipCode": "ZIP Code",
     "country": "Country",
     "postalCode": "Postal Code",
@@ -214,14 +130,11 @@
     "isPrimary": "Is Primary",
     "name": "Name",
     "fullName": "Full Name",
-    "phoneNumberWithCode": "Phone Number {{code}}",
-    "phoneWithCode": "Phone {{code}}",
     "role": "Role",
     "addressType": "Address Type",
     "relationship": "Relationship",
     "dateOfBirth": "Date of Birth",
     "gender": "Gender",
-    "hispanicLatino": "Hispanic/Latino",
     "hispanicLatinoEthnicity": "Hispanic/Latino Ethnicity",
     "beginDate": "Begin Date",
     "startDate": "Start Date",
@@ -234,9 +147,6 @@
     "terminated": "Terminated",
     "retired": "Retired",
     "resigned": "Resigned"
-  },
-  "employmentTypes": {
-    "fullTime": "Full-time"
   },
   "roles": {
     "teacher": "Teacher",
@@ -281,147 +191,21 @@
     }
   },
   "wizard": {
-    "header": {
-      "title": "Add Staff Member",
-      "description": "Complete the wizard to create a new staff record"
-    },
-    "stepMeta": {
-      "personal": {
-        "title": "Personal Info",
-        "description": "Name, ID, and demographics"
-      },
-      "contact": {
-        "title": "Contact",
-        "description": "Email, phone, addresses, and emergency contacts"
-      },
-      "employment": {
-        "title": "Employment",
-        "description": "Role, type, department, and account setup"
-      },
-      "assignment": {
-        "title": "Assignment",
-        "description": "Primary school and additional assignments"
-      },
-      "review": {
-        "title": "Review & Create",
-        "description": "Confirm details and create staff record"
-      }
-    },
     "steps": {
-      "personalInfo": "Personal Info",
-      "personalInfoDescription": "Name, ID, and demographics",
-      "contact": "Contact",
-      "contactDescription": "Email, phone, addresses, and emergency contacts",
-      "employment": "Employment",
-      "employmentDescription": "Role, type, department, and account setup",
-      "assignment": "Assignment",
-      "assignmentDescription": "Primary school and additional assignments",
-      "review": "Review & Create",
-      "reviewDescription": "Confirm details and create staff record"
-    },
-    "employmentDetails": "Employment Details",
-    "teachingQualifications": "Teaching Qualifications",
-    "reviewSubmit": "Review & Submit",
-    "edit": "Edit",
-    "submit": "Create Staff Member",
-    "validation": {
-      "fixFields": "Please fix {{count, number}} field(s) to continue"
+      "review": "Review & Create"
     },
     "toasts": {
-      "created": "Staff member created successfully",
-      "createdWithUser": "Staff member and user account created successfully",
-      "additionalAssignmentFailed": "Could not create additional assignment. You can add it from the staff profile.",
-      "createFailed": "Failed to create staff member"
+      "created": "Staff member created successfully"
     },
     "placeholders": {
-      "firstName": "e.g., John",
-      "lastName": "e.g., Smith",
-      "middleName": "e.g., Michael",
-      "maidenName": "e.g., Johnson",
-      "staffUniqueId": "e.g., JS4821",
-      "email": "john.smith@school.edu",
-      "streetToleHouse": "e.g., Tole-12, Bishal Bazar",
-      "selectProvince": "Select province",
-      "selectDistrict": "Select district",
-      "pickProvinceFirst": "Pick province first",
-      "municipality": "e.g., Kathmandu Metropolitan City",
-      "wardNumber": "e.g., 12",
-      "postalCodeNp": "e.g., 44600",
-      "nepal": "Nepal",
       "selectRole": "Select a role...",
-      "positionTitle": "e.g., Senior Math Teacher",
       "selectDepartment": "Select department..."
     },
-    "help": {
-      "staffUniqueId": "Employee number or state ID. Auto-generated from name, but you can override.",
-      "edfiComplianceField": "Ed-Fi compliance field"
-    },
-    "contact": {
-      "primaryContact": "Primary Contact",
-      "primaryContactDescription": "Email is used for login and notifications",
-      "addresses": "Addresses",
-      "addressesDescription": "Add home, work, or mailing addresses",
-      "addAddress": "Add Address",
-      "removeAddress": "Remove address",
-      "emergencyContacts": "Emergency Contacts",
-      "emergencyContactsDescription": "People to contact in case of emergency",
-      "contactNumber": "Contact {{count, number}}",
-      "removeContact": "Remove contact",
-      "addEmergencyContact": "Add Emergency Contact"
-    },
-    "employment": {
-      "details": "Employment Details",
-      "detailsDescription": "Role and employment classification",
-      "teachingQualifications": "Teaching Qualifications",
-      "teachingQualificationsDescription": "Ed-Fi fields for instructional staff",
-      "highlyQualifiedTeacher": "Highly Qualified Teacher (HQT)",
-      "highlyQualifiedHelp": "As defined by NCLB/ESSA requirements",
-      "priorTeachingExperience": "Years of Prior Teaching Experience",
-      "priorProfessionalExperience": "Years of Prior Professional Experience",
-      "teachingExperienceYears": "Teaching Experience (years)",
-      "professionalExperienceYears": "Professional Experience (years)",
-      "userAccount": "User Account",
-      "userAccountDescription": "Optionally create a login account for this staff member",
-      "createUserAccount": "Create user account for this staff member",
-      "createUserAccountHelp": "Enables login access to EdForge. An email invitation will be sent.",
-      "cognitoNotice": "A Cognito account will be created with the email from Step 2 ({{email}}). A temporary password will be auto-generated.",
-      "emailNotSet": "not set yet",
-      "globalRoleHelp": "TenantAdmin has full system access"
-    },
     "assignment": {
-      "primaryTitle": "Primary School Assignment",
-      "primaryDescription": "The staff member's main school placement",
       "loadingSchools": "Loading schools...",
       "selectSchool": "Select a school...",
-      "sameAsEmploymentRole": "Same as employment role",
-      "roleAtSchool": "Role at School",
-      "roleHelp": "Defaults to employment role",
-      "beginDateHelp": "Defaults to hire date",
       "fte": "Full-Time Equivalency (FTE)",
-      "primaryFte": "Primary FTE",
-      "additionalTitle": "Additional Assignments",
-      "additionalDescription": "Staff can be assigned to multiple schools",
-      "assignmentNumber": "Assignment {{count, number}}",
-      "school": "School",
-      "addAnother": "Add Another School Assignment",
-      "totalFte": "Total FTE",
-      "overcommitted": "Total FTE exceeds 1.0. This staff member may be overcommitted."
-    },
-    "review": {
-      "title": "Review Staff Information",
-      "description": "Please review all details before creating the staff record.",
-      "edit": "Edit",
-      "sections": {
-        "personal": "Personal Information"
-      },
-      "addressCount": "{{count, number}} address",
-      "addressCount_other": "{{count, number}} addresses",
-      "contactCount": "{{count, number}} contact",
-      "contactCount_other": "{{count, number}} contacts",
-      "userAccountWillBeCreated": "User account will be created",
-      "noUserAccount": "No user account",
-      "loginSummary": "Login for {{email}} as {{role}}",
-      "noLoginAccess": "Staff record only — no login access"
+      "school": "School"
     }
   },
   "tabs": {
@@ -473,51 +257,15 @@
     "no": "No",
     "additionalDetails": "Additional details..."
   },
-  "widgets": {
-    "showHide": "Show/hide widgets",
-    "resetDefault": "Reset to default",
-    "quickStats": "Quick stats",
-    "quickAccess": "Quick access"
-  },
   "filters": {
     "label": "Filters",
-    "allRoles": "All Roles",
-    "allStatuses": "All Statuses",
-    "filterByDepartment": "Filter by department...",
     "clearAll": "Clear all",
     "exportCsv": "Export CSV",
     "role": "Role",
-    "department": "Department",
-    "roleAria": "Filter by role"
-  },
-  "quickAdd": {
-    "title": "Quick Add User",
-    "description": "Create user account only",
-    "menuLabel": "Quick add user account",
-    "avatarHint": "A generated avatar is assigned once the account is created; until then, initials show.",
-    "systemRole": "System Role",
-    "createUser": "Create user",
-    "sections": {
-      "identity": "Identity",
-      "accessRole": "Access & Role"
-    },
-    "roles": {
-      "tenantUser": "Tenant User",
-      "tenantAdmin": "Tenant Admin"
-    },
-    "roleHelp": {
-      "admin": "— full access to all features.",
-      "user": "— school-scoped access based on assigned roles."
-    },
-    "toasts": {
-      "created": "User created successfully"
-    }
+    "department": "Department"
   },
   "quickFilters": {
-    "all": "All",
-    "teacher": "Teachers",
-    "principal": "Principal",
-    "support": "Support"
+    "all": "All"
   },
   "export": {
     "headers": {
@@ -602,101 +350,31 @@
     }
   },
   "leave": {
-    "title": "Leave Management",
-    "description": "View and manage leave requests",
-    "searchPlaceholder": "Search reason…",
-    "emptyTitle": "No leave requests",
-    "emptyDescription": "No leave requests have been submitted yet. Click \"Request Leave\" to create one.",
-    "actions": {
-      "request": "Request Leave",
-      "submitRequest": "Submit Request",
-      "approve": "Approve",
-      "reject": "Reject"
-    },
-    "summary": {
-      "totalRequests": "Total Requests",
-      "daysUsed": "Days Used",
-      "pendingRequests": "Pending Requests",
-      "daysPending": "Days Pending"
-    },
-    "table": {
-      "dates": "Dates",
-      "duration": "Duration",
-      "reason": "Reason"
-    },
-    "fields": {
-      "leaveType": "Leave Type",
-      "durationType": "Duration Type",
-      "hours": "Hours"
-    },
-    "modal": {
-      "description": "Create a leave request for {{name}}",
-      "emergencyContact": "Emergency Contact During Leave"
-    },
-    "placeholders": {
-      "selectLeaveType": "Select leave type...",
-      "reason": "Brief reason for leave...",
-      "contactName": "Contact name",
-      "phoneNumber": "Phone number"
-    },
-    "toasts": {
-      "created": "Leave request created successfully",
-      "approved": "Leave request approved",
-      "approveFailed": "Failed to approve leave request",
-      "rejected": "Leave request rejected",
-      "rejectFailed": "Failed to reject leave request",
-      "cancelled": "Leave request cancelled",
-      "cancelFailed": "Failed to cancel leave request"
-    },
-    "duration": {
-      "days": "{{count, number}} day",
-      "days_other": "{{count, number}} days",
-      "hours": "{{count, number}} hour",
-      "hours_other": "{{count, number}} hours"
-    },
-    "status": {
-      "approved": "Approved",
-      "completed": "Completed",
-      "rejected": "Rejected",
-      "pending": "Pending",
-      "in_progress": "In Progress",
-      "cancelled": "Cancelled"
-    },
-    "types": {
-      "annual": "Annual",
-      "sick": "Sick",
-      "personal": "Personal",
-      "bereavement": "Bereavement",
-      "maternity": "Maternity",
-      "paternity": "Paternity",
-      "family_medical": "FMLA",
-      "jury_duty": "Jury Duty",
-      "military": "Military",
-      "professional_development": "Prof. Dev.",
-      "sabbatical": "Sabbatical",
-      "unpaid": "Unpaid",
-      "other": "Other"
-    },
-    "typesFull": {
-      "annual": "Annual / PTO",
-      "sick": "Sick Leave",
-      "personal": "Personal Day",
-      "bereavement": "Bereavement",
-      "maternity": "Maternity",
-      "paternity": "Paternity",
-      "family_medical": "Family Medical (FMLA)",
-      "jury_duty": "Jury Duty",
-      "military": "Military",
-      "professional_development": "Professional Development",
-      "sabbatical": "Sabbatical",
-      "unpaid": "Unpaid Leave",
-      "other": "Other"
-    },
-    "durationTypes": {
-      "full_day": "Full Day",
-      "half_day_am": "Half Day (AM)",
-      "half_day_pm": "Half Day (PM)",
-      "hours": "Hours"
+    "person": {
+      "label": "Leave",
+      "year": "Year {{year}}",
+      "away_one": "{{name}} has been away {{n}} school day this year.",
+      "away_other": "{{name}} has been away {{n}} school days this year.",
+      "noneAway": "{{name}} hasn’t been away this year.",
+      "moreApproved_one": "{{n}} more is approved",
+      "moreApproved_other": "{{n}} more are approved",
+      "waiting_one": "{{n}} is waiting for an answer",
+      "waiting_other": "{{n}} are waiting for an answer",
+      "and": "{{a}}, and {{b}}.",
+      "one": "{{a}}.",
+      "strip": "Days away in {{year}}",
+      "key": {
+        "taken": "Taken",
+        "coming": "Approved, coming up",
+        "asked": "Asked, waiting"
+      },
+      "earlier": "Earlier this year",
+      "before": "Before this year",
+      "asked": "Asked {{when}}",
+      "schoolDays_one": "{{n}} school day",
+      "schoolDays_other": "{{n}} school days",
+      "days_one": "{{n}} day",
+      "days_other": "{{n}} days"
     }
   },
   "employmentHistory": {
@@ -718,7 +396,6 @@
     "editDescription": "Update assignment at {{school}}",
     "schoolFallback": "school",
     "unknownSchool": "Unknown School",
-    "noActiveAssignments": "No active assignments",
     "totalFte": "Total FTE",
     "fteValue": "FTE {{value}}",
     "primary": "Primary",
@@ -729,8 +406,6 @@
     "emptyTitle": "No Assignments",
     "emptyDescription": "Use the actions menu to assign this staff member to a school.",
     "teachingSections": "Teaching Sections",
-    "sectionsCount": "{{count, number}} section",
-    "sectionsCount_other": "{{count, number}} sections",
     "studentsCount": "{{count, number}} student",
     "studentsCount_other": "{{count, number}} students",
     "setPrimary": "Set as primary assignment",
@@ -753,9 +428,6 @@
       "title": "Staff Member Not Found",
       "description": "The requested staff member could not be found."
     },
-    "backToDirectory": "Back to Staff Directory",
-    "unknownStaff": "Unknown Staff",
-    "sectionsAria": "Staff detail sections",
     "overview": {
       "stats": {
         "sections": "Sections",
@@ -763,20 +435,14 @@
         "capacity": "Capacity",
         "avgGrade": "Avg Grade"
       },
-      "sectionPerformance": "Section Performance",
-      "noTeachingSectionsTitle": "No Teaching Sections",
-      "noTeachingSectionsDescription": "This staff member is not assigned as a teacher to any sections.",
-      "staffingRatio": "Staffing Ratio",
       "staff": "Staff",
       "students": "Students",
       "ratio": "Ratio",
       "atSchool": "At {{school}}",
-      "noPrimarySchoolAssigned": "No primary school assigned",
       "table": {
         "course": "Course",
         "enrolled": "Enrolled",
         "avgGrade": "Avg Grade",
-        "attendancePercent": "Att %",
         "section": "Section",
         "period": "Period",
         "room": "Room"
@@ -799,19 +465,12 @@
   },
   "lifecycle": {
     "title": "Change {{name}}'s employment status",
-    "current": "Current status: {{status}}",
     "fields": {
-      "status": "New status",
       "date": "From",
-      "reason": "Reason",
-      "notes": "Notes"
+      "reason": "Reason"
     },
-    "pickStatus": "Choose a status",
-    "pickDate": "Pick the day it starts",
     "noStatus": "No other status is allowed from here.",
     "reasonHelp": "Kept in the employment history.",
-    "preview": "See what happens",
-    "back": "Back",
     "applyNow": "Apply now",
     "openClasses": {
       "confirmBody_one": "{{name}} is the teacher of record on {{count}} open class. They will stay on those classes until the school picks someone else.",
@@ -821,13 +480,8 @@
       "retry": "Retry"
     },
     "schedule": "Schedule for {{date}}",
-    "applyToday": "Apply today instead",
-    "confirmNow": "I understand {{name}} loses this access now.",
-    "confirmOn": "I understand {{name}} loses this access on {{date}}, without another check.",
     "otherSchool": "another school",
     "plan": {
-      "title": "What happens",
-      "summary": "{{from}} → {{to}}, from {{date}}",
       "loading": "Working out what changes…",
       "failed": "Couldn't work out what this changes.",
       "retry": "Try again",
@@ -1036,10 +690,11 @@
       "inviteName": "Invite {{name}}",
       "remind": "Remind",
       "remindName": "Remind {{name}}",
-      "new": "New"
+      "new": "New",
+      "add": "Add"
     },
     "title": "Staff",
-    "error": "Staff could not be loaded.",
+    "error": "Couldn't load the staff list",
     "retry": "Try again",
     "export": "Export",
     "add": "Add staff",
@@ -1051,8 +706,6 @@
       "label": "Staff at a glance",
       "onStaff": "On staff",
       "onStaffBar": "{{working}} working, {{away}} away, {{suspended}} suspended",
-      "setUp": "Set up to work",
-      "setUpBar": "{{ready}} set up, {{missing}} missing a step",
       "everyone": "everyone who works here",
       "workingToday2": "Working today",
       "noSchoolToday": "No school today",
@@ -1079,10 +732,6 @@
       "cards": "Cards"
     },
     "showing": {
-      "flag_one": "{{count, number}} {{what}}",
-      "flag_other": "{{count, number}} {{what}}",
-      "chip_one": "{{count, number}} {{what}}",
-      "chip_other": "{{count, number}} {{what}}",
       "everyone": "Showing everyone on staff",
       "what": "Showing {{what}}",
       "match_one": "Showing {{count, number}} match",
@@ -1096,12 +745,7 @@
       "today": "Today",
       "classrooms": "Classrooms",
       "setUp": "Set up",
-      "login": "Login",
-      "noClassroom": "None yet",
-      "rooms_one": "{{n}} classroom",
-      "rooms_other": "{{n}} classrooms",
-      "periods_one": "{{count, number}} period a week",
-      "periods_other": "{{count, number}} periods a week"
+      "login": "Login"
     },
     "empty": {
       "none": "Nobody on file yet",
@@ -1110,19 +754,10 @@
       "searched": "No one on staff matches “{{q}}”",
       "tryAnother": "Try another name, or"
     },
-    "footer": {
-      "range": "{{from}}–{{to}} of {{total}}",
-      "rowsPerPage": "Rows",
-      "previous": "Previous",
-      "next": "Next",
-      "page": "Page {{page}}",
-      "nav": "Pages"
-    },
     "bulk": {
       "label": "Selected staff",
       "giveLogins_one": "Give {{count, number}} login",
       "giveLogins_other": "Give {{count, number}} logins",
-      "noneToGive": "Everyone selected already has a login, or isn't working",
       "sending": "Sending…",
       "export": "Export",
       "sent_one": "Login sent to {{count, number}} person",
@@ -1150,8 +785,7 @@
       "coveredAway": "covered while away",
       "noClassroom": "No classroom",
       "paused": "Paused",
-      "lastSeen": "last seen {{when}}",
-      "since": "since {{date}}"
+      "lastSeen": "last seen {{when}}"
     }
   },
   "staffLook": {
@@ -1162,13 +796,10 @@
     "openProfile": "Open full profile",
     "changeStatus": "Change status",
     "classrooms": "Classrooms",
-    "periods": "Periods a week",
     "years_one": "{{n}} yr",
     "years_other": "{{n}} yrs",
     "months_one": "{{n}} mo",
     "months_other": "{{n}} mo",
-    "since": "since {{date}}",
-    "joined": "Joined",
     "setUp": "Set up",
     "setUpCount": "Set up · {{ready}} of {{of}}",
     "waiting": "Asked for leave from {{dates}}, waiting for an answer",
@@ -1204,6 +835,7 @@
     "sendFailed": "The invite could not be sent"
   },
   "profile": {
+    "private": "Only the school's leaders, an organization admin and {{name}} see this.",
     "phone": {
       "person": "Person",
       "since": "since {{when}}",
@@ -1315,8 +947,6 @@
     },
     "summary": {
       "now": "Today and next",
-      "seeLeave": "See leave",
-      "workingToday": "Working today.",
       "awayUntil": "On {{what}} leave until {{date}}.",
       "suspended": "Suspended. The login is off until they're back.",
       "left": {
@@ -1328,16 +958,11 @@
       "waiting": "Asked for {{what}} leave, {{dates}}, waiting for an answer",
       "classrooms": "Classrooms",
       "assign": "Assign classroom",
-      "noTeaching": "Doesn't teach.",
       "noClassrooms": "No classroom this year yet. Classrooms can come later.",
-      "periodsTotal_one": "{{count, number}} period a week in all",
-      "periodsTotal_other": "{{count, number}} periods a week in all",
       "leaveYear": "Leave this year",
       "noLeave": "No leave taken this year.",
       "days_one": "{{n}} day",
       "days_other": "{{n}} days",
-      "leaveFoot_one": "{{count, number}} request · {{days}} days taken",
-      "leaveFoot_other": "{{count, number}} requests · {{days}} days taken",
       "about": "About"
     },
     "about": {
@@ -1435,7 +1060,7 @@
     "aboutCard": {
       "staffId": "Staff ID",
       "address": "Address",
-      "adminOnly": "shown to admins only",
+      "adminOnly": "hidden from colleagues",
       "edit": "Edit"
     },
     "loginCard": {
@@ -1509,7 +1134,7 @@
     "edit": {
       "title": "Edit {{name}}",
       "sub": "The same record as Add staff. Only what you change is saved.",
-      "adminOnly": "Only a school admin can edit staff details.",
+      "adminOnly": "Only the principal or an organization admin can edit staff details.",
       "save": "Save changes",
       "saved": "Saved",
       "unsaved": "Unsaved changes",
@@ -1585,7 +1210,7 @@
       }
     },
     "title": "Add staff",
-    "adminOnly": "Only a school admin can add staff.",
+    "adminOnly": "Only the principal or an organization admin can add staff.",
     "optional": "optional",
     "cancel": "Cancel",
     "save": "Add staff",
@@ -1612,15 +1237,12 @@
       "first": "First name",
       "last": "Last name",
       "gender": "Gender",
-      "born": "Born",
       "staffId": "Staff ID",
-      "staffIdHint": "Made from the initials. Change it if your school uses its own.",
       "middle": "Middle name",
       "dob": "Date of birth"
     },
     "job": {
       "title": "Job",
-      "hint": "What they do here. It decides what they can open when they sign in.",
       "label": "Job",
       "family": {
         "teaching": "Teaching",
@@ -1629,27 +1251,8 @@
         "care": "Care and support"
       },
       "jobTitle": "Job title",
-      "placeholder": {
-        "none": "Job title",
-        "teacher": "English, Grades 6–8",
-        "substitute": "Maths cover",
-        "principal": "Principal",
-        "vice_principal": "Academic coordinator",
-        "admin_staff": "Accountant",
-        "it_staff": "Computer lab",
-        "contractor": "Bus contractor",
-        "counselor": "School counsellor",
-        "nurse": "School nurse",
-        "librarian": "Library",
-        "support_staff": "Driver, Bus 2"
-      },
       "starts": "Starts",
       "works": "Works",
-      "classroomsLater": {
-        "she": "Classrooms come later, from her profile, once the timetable is set.",
-        "he": "Classrooms come later, from his profile, once the timetable is set.",
-        "they": "Classrooms come later, from their profile, once the timetable is set."
-      },
       "for": {
         "she": "what she will do at {{school}}",
         "he": "what he will do at {{school}}",
@@ -1682,15 +1285,9 @@
     "contact": {
       "title": "Contact",
       "email": "Email",
-      "emailHint": "Also the login's email.",
-      "phone": "Phone",
       "duplicate": "{{name}} already uses this email.",
       "openThem": "Open their profile",
       "emergency": "Emergency contact",
-      "eName": "Name",
-      "eRelation": "Relationship",
-      "eRelationPh": "Husband, mother…",
-      "ePhone": "Phone",
       "reach": {
         "she": "so the school can reach her",
         "he": "so the school can reach him",
@@ -1713,7 +1310,6 @@
       "now": "Send now",
       "later": "Not now",
       "signsInAs": "Signs in as {{role}}, from the job. Another role, like Accountant, can be given after, on the Access tab.",
-      "pickJobFirst": "Pick a job to see what they'll sign in as.",
       "send": "Send a login",
       "notNow": {
         "she": "She goes on the staff list without a login. Send one from her profile a few days before she starts.",
@@ -1742,27 +1338,7 @@
       "noJob": "No job picked",
       "dayOne": "Ready on day one",
       "record": "Record with phone and birth date",
-      "recordMissing": "Phone or birth date can be added later",
-      "job": "Job: {{job}}",
-      "jobMissing": "A job is still needed",
       "login": "Login sent today",
-      "loginLater": {
-        "she": "Login later, from her profile",
-        "he": "Login later, from his profile",
-        "they": "Login later, from their profile"
-      },
-      "classrooms": {
-        "she": "Classrooms later, from her profile",
-        "he": "Classrooms later, from his profile",
-        "they": "Classrooms later, from their profile"
-      },
-      "email": {
-        "she": "She'll get, today",
-        "he": "He'll get, today",
-        "they": "They'll get, today"
-      },
-      "subject": "Set up your EdForge login",
-      "link": "Sent to {{email}}. The link works for 7 days.",
       "theirEmail": "their email",
       "cardHead": "{{school}} · Staff card",
       "photo": "Photo later",
@@ -1894,7 +1470,8 @@
   "peopleOverview": {
     "phone": {
       "sections": "Sections",
-      "staffAttendance": "Staff attendance"
+      "staffAttendance": "Staff attendance",
+      "add": "Add staff"
     },
     "title": "People",
     "logins": "Logins",
@@ -1971,11 +1548,11 @@
       "settings": "Users, access and roles are set up in Settings",
       "signIns": "{{active}} of {{of}} sign in",
       "whoIn": "Who's in today"
-    }
+    },
+    "error": "Couldn't load People"
   },
   "leaveBoard": {
     "phone": {
-      "segment": "{{what}} · {{n}}",
       "pickMonth": "Pick a month",
       "approve": "Approve leave",
       "turnDownNote": "Turning down asks for a reason to tell {{name}}.",
@@ -1991,7 +1568,7 @@
       "yearTaken_one": "This year: {{n}} day taken",
       "yearTaken_other": "This year: {{n}} days taken",
       "noPolicy": "no leave policy set yet",
-      "adminsOnly": "Only an organization admin can record leave.",
+      "adminsOnly": "Only the principal or an organization admin can record leave.",
       "mode": "Record or request",
       "request": "Request leave",
       "whoAndType": "Who and what kind",
@@ -2017,18 +1594,14 @@
     "title": "Leave",
     "band": "Leave this month",
     "leadsOnly": "The school's leave is for its admins, principal and vice principal. Your own leave is on your profile.",
-    "error": "Leave could not be loaded.",
+    "error": "Couldn't load leave",
     "truncated": "There is more leave in this range than one view holds; narrow it to a month.",
     "loading": "Loading leave…",
     "prevMonth": "Previous month",
     "nextMonth": "Next month",
     "thisMonth": "This month",
     "awayToday": "Away today",
-    "ofStaff": "of {{n}} on staff",
     "thisMonthDays": "This month",
-    "workingDays": "working days off",
-    "waiting": "Waiting",
-    "toAnswer": "to answer",
     "search": "Search a name",
     "clearDay": "Show every day",
     "key": {
@@ -2063,15 +1636,9 @@
     },
     "table": {
       "caption": "Leave requests",
-      "who": "Who",
-      "leave": "Leave",
       "when": "When",
-      "state": "State",
-      "actions": "Answer",
       "days_one": "{{n}} working day",
       "days_other": "{{n}} working days",
-      "overlaps_one": "{{count, number}} other away then",
-      "overlaps_other": "{{count, number}} others away then",
       "person": "Person",
       "type": "Type",
       "classes": "Classes",
@@ -2111,14 +1678,11 @@
     },
     "look": {
       "label": "Leave request",
-      "when": "When",
-      "why": "Why",
       "decidedBy": "Approved by",
       "turnedDown": "Turned down because",
       "alsoAway": "Also away then",
       "nobodyElse": "Nobody else is away on these days.",
       "allDays": "all of these days",
-      "coverHint": "Who covers which class comes from the timetable, in Academics.",
       "note": "Note to them",
       "reason": "Why it's turned down",
       "cancelReason": "Why it's cancelled",
@@ -2147,7 +1711,8 @@
       "order": "Ends before it starts",
       "why": "Why",
       "whyPh": "Phoned in with a fever",
-      "note": "Recorded by the office"
+      "note": "Recorded by the office",
+      "short": "Record"
     },
     "showingA": "Showing",
     "showingB": "who is away in {{month}}",
@@ -2184,7 +1749,8 @@
       "match": "Showing matches",
       "day": "Showing leave on {{date}}"
     },
-    "datesNote": "dates in BS, AD beneath"
+    "datesNote": "dates in BS, AD beneath",
+    "noAccess": "You can't open Leave"
   },
   "attendance": {
     "desktop": {
@@ -2277,7 +1843,11 @@
     "unsaved": "Changes not saved yet",
     "save": "Save {{date}}",
     "saved": "Attendance saved for {{date}}",
-    "conflict": "Someone else saved this day after you opened it. Their register is shown now; check it and save again."
+    "conflict": "Someone else saved this day after you opened it. Their register is shown now; check it and save again.",
+    "search": "Search a name",
+    "discardTitle": "Discard the marks for {{date}}?",
+    "discardBody": "You marked people here but haven't saved. Another day drops these marks.",
+    "noAccess": "You can't open staff attendance"
   },
   "time": {
     "today": "today",
@@ -2406,5 +1976,111 @@
     "week": "This week",
     "older": "Earlier",
     "never": "Hasn't opened EdForge yet"
+  },
+  "staffDir": {
+    "people_one": "{{n}} person",
+    "people_other": "{{n}} people",
+    "noun": "staff",
+    "search": "Name, job or class",
+    "department": "Department",
+    "all": "All",
+    "preset": {
+      "in": "In today",
+      "leave": "On leave",
+      "unmarked": "Not marked",
+      "cantSignIn": "Can't sign in"
+    },
+    "col": {
+      "person": "Person",
+      "classes": "Classes",
+      "today": "Today",
+      "seen": "Last seen",
+      "email": "Work email",
+      "active": "Active"
+    },
+    "none": "None",
+    "day": {
+      "in": "In",
+      "late": "Late, {{time}}",
+      "lateNoTime": "Late",
+      "half": "In from {{time}}",
+      "halfNoTime": "Half day",
+      "absent": "Absent",
+      "leave": "On leave",
+      "unmarked": "Not marked"
+    },
+    "seen": {
+      "now": "On now",
+      "minutes_one": "{{n}} min ago",
+      "minutes_other": "{{n}} min ago",
+      "hour": "An hour ago",
+      "morning": "This morning, {{time}}",
+      "today": "Today, {{time}}",
+      "night": "Last night, {{time}}",
+      "yesterday": "Yesterday, {{time}}",
+      "since": "Not since {{date}}",
+      "noLogin": "No login yet",
+      "giveOne": "Give one",
+      "giveOneName": "Give {{name}} a login",
+      "wasOn": "On at {{time}}"
+    },
+    "strip": {
+      "label": "Who is on now",
+      "now_one": "{{n}} on EdForge right now",
+      "now_other": "{{n}} on EdForge right now",
+      "asOf_one": "As of {{time}}, {{n}} was on EdForge",
+      "asOf_other": "As of {{time}}, {{n}} were on EdForge",
+      "nobody": "No one is on EdForge right now",
+      "more": "and {{n}} more",
+      "nowColleagues_one": "{{n}} colleague on EdForge now",
+      "nowColleagues_other": "{{n}} colleagues on EdForge now",
+      "earlier_one": "{{n}} more was on earlier today",
+      "earlier_other": "{{n}} more were on earlier today"
+    },
+    "look": {
+      "classes": "Classes",
+      "email": "Work email",
+      "since": "Here since",
+      "years_one": "({{n}} year)",
+      "years_other": "({{n}} years)",
+      "thisYear": "(this year)",
+      "today": "Today",
+      "seen": "Last seen",
+      "leave": "Leave this year",
+      "taken_one": "{{n}} day taken",
+      "taken_other": "{{n}} days taken",
+      "ahead_one": "{{n}} approved ahead",
+      "ahead_other": "{{n}} approved ahead",
+      "noLeave": "None taken",
+      "leaveUnknown": "Couldn't load leave",
+      "mobile": "Mobile",
+      "open": "Open full page",
+      "record": "Record leave",
+      "message": "Message",
+      "active": "Active"
+    },
+    "bulk": {
+      "giveLogins": "Give logins",
+      "message": "Message",
+      "noEmail": "No one selected has an email",
+      "noneToGive": "Everyone selected already has a login"
+    },
+    "empty": {
+      "title": "No staff added yet",
+      "body": "Add people one at a time. Each person can be given a login later."
+    },
+    "filtered": {
+      "match": "No staff match “{{q}}”. Try a name, or ",
+      "clear": "clear the search",
+      "none": "No staff here. ",
+      "showAll": "Show everyone"
+    },
+    "active": {
+      "now": "On now",
+      "earlier": "Earlier today",
+      "yesterday": "Yesterday",
+      "notRecently": "Not recently",
+      "notOn": "Not on EdForge"
+    }
   }
 }

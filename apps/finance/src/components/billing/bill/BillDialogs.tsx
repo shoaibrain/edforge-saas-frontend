@@ -64,7 +64,7 @@ export function OneOffDialog({ onAdd, onClose }: { onAdd: (line: CustomLine) => 
               role="radio"
               aria-checked={feeType === type}
               onClick={() => setFeeType(type)}
-              className={feeType === type ? 'rounded-full bg-[rgb(var(--crayon-teal-soft))] px-3 py-1 text-sm font-semibold text-[rgb(var(--crayon-teal-ink))]' : 'rounded-full border border-[rgb(var(--border-primary))] px-3 py-1 text-sm text-[rgb(var(--text-secondary))]'}
+              className={feeType === type ? 'rounded-full bg-[rgb(var(--tint-soft))] px-3 py-1 text-sm font-semibold text-[rgb(var(--tint-ink))]' : 'rounded-full border border-[rgb(var(--border-primary))] px-3 py-1 text-sm text-[rgb(var(--text-secondary))]'}
             >
               {t(`bill.oneOff.types.${type}`)}
             </button>

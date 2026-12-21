@@ -199,7 +199,7 @@ export function MonthlyReport({
               />
               <p className="flex flex-wrap gap-4 text-xs text-[rgb(var(--text-secondary))]">
                 <span className="inline-flex items-center gap-1.5"><i className="block h-3 w-3 rounded bg-[rgb(var(--state-success-mark)/0.25)]" aria-hidden="true" />{t('school.report.legendSchool', { count: schoolDays })}</span>
-                <span className="inline-flex items-center gap-1.5"><i className="block h-3 w-3 rounded bg-[rgb(var(--crayon-gold-soft))]" aria-hidden="true" />{t('school.report.legendClosed', { count: days.length - schoolDays })}</span>
+                <span className="inline-flex items-center gap-1.5"><i className="block h-3 w-3 rounded bg-[rgb(var(--state-warning-bg))]" aria-hidden="true" />{t('school.report.legendClosed', { count: days.length - schoolDays })}</span>
               </p>
             </section>
 
@@ -256,7 +256,7 @@ export function MonthlyReport({
                   {shownGrades.map((g) => (
                     <div key={g.grade || 'none'} role="rowgroup">
                       <div role="row" className={cn(COLS, 'min-w-max border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-tertiary))] px-4 py-2 font-semibold text-[rgb(var(--text-primary))]')}>
-                        <span role="cell">{g.grade ? gradesLabel([g.grade], t) : t('school.report.noGrade')} <span className="font-medium text-[rgb(var(--text-tertiary))]">· {t('school.report.studentsRoll', { count: g.students, wholeMonth: wholeMonthCount(g.rows) })}</span></span>
+                        <span role="cell">{g.grade ? gradesLabel([g.grade], t) : t('school.report.noGrade')} <span className="font-medium text-[rgb(var(--text-secondary))]">· {t('school.report.studentsRoll', { count: g.students, wholeMonth: wholeMonthCount(g.rows) })}</span></span>
                         <span role="cell" className="tabular-nums">{fmt(g.days)}</span>
                         <span role="cell" className="tabular-nums">{fmt(g.present)}</span>
                         <span role="cell" className="tabular-nums">{fmt(g.absent)}</span>

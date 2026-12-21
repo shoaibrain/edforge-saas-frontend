@@ -1,0 +1,2238 @@
+[
+  {
+    "id": "people-overview-people-overview",
+    "area": "people",
+    "flow": "overview",
+    "title": "People overview",
+    "path": "screens/people/overview/people-overview.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin",
+      "principal",
+      "vp"
+    ],
+    "states": [
+      "default",
+      "empty",
+      "loading",
+      "error",
+      "offline",
+      "big"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-1",
+      "P-2",
+      "C-4",
+      "TD-1",
+      "I-9",
+      "SC-1",
+      "W-5",
+      "R-19"
+    ],
+    "notes": "One idea: who is here today. The lead says it in a sentence (44 of 48 are in; three are away and their classes are covered). Crafted moment: the staff room as faces, seated by department, where each person away leaves an empty seat and is lifted out beside the wall with where their classes went (8 A goes to Pooja Yadav), and the one not marked yet waits with a dashed ring. What waits on you follows as one list holding the page's one filled button (Review leave for a principal, Take staff attendance for a vice principal). Phone and iPad add Residence and Transport, which the four-place dock doesn't hold; desktop leaves them to the sidebar. Colleagues' reasons for leave show only to leaders (D-19).",
+    "readiness": "live",
+    "edfi": {
+      "reads": [
+        "Staff",
+        "StaffEducationOrganizationAssignmentAssociation",
+        "StaffLeave",
+        "ext:StaffAttendanceEvent",
+        "ext:StaffLeaveRequest",
+        "ext:CareEnrollment",
+        "ext:Route"
+      ],
+      "writes": [],
+      "descriptors": [
+        "StaffClassificationDescriptor",
+        "StaffLeaveEventCategoryDescriptor"
+      ],
+      "note": "Departments are StaffEducationOrganizationAssignmentAssociation positions; cover reads StaffSectionAssociation (Academics). Ed-Fi has no staff daily attendance, so check-in is EdForge ext:StaffAttendanceEvent referencing Staff and School."
+    }
+  },
+  {
+    "id": "people-staff-staff-directory",
+    "area": "people",
+    "flow": "staff",
+    "title": "Staff",
+    "path": "screens/people/staff/staff-directory.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin",
+      "principal",
+      "vp",
+      "teacher",
+      "accountant",
+      "counselor",
+      "nurse",
+      "staff",
+      "warden",
+      "driver"
+    ],
+    "states": [
+      "default",
+      "empty",
+      "filtered",
+      "loading",
+      "error",
+      "offline",
+      "big"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "DT-1",
+      "DT-2",
+      "DT-3",
+      "DT-4",
+      "DT-5",
+      "P-2",
+      "R-19",
+      "D-19",
+      "R-64",
+      "I-7"
+    ],
+    "notes": "One idea: find anyone who works here, fast, and feel the school is awake. Crafted moment: for leaders, a live strip on top says who is on EdForge right now (faces with a slow breathing ring) and draws the day so far hour by hour, busiest when attendance opened; every row says when that person was last seen in plain words (On now, 12 min ago, This morning 8:10, Yesterday, Not since 28 Mangsir), and No login yet carries Give one. Presence is for everyone (R-64), detail for leaders: colleagues see the same green rings and a plain Active word (On now, Earlier today, Yesterday, Not recently), never a clock time, a date, attendance or login state, so the staff room feels awake without anyone being watched. Exact times, the hour bars and sign-in problems stay with leaders (D-19). The quick look opens beside the list, and what it shows follows who is looking. Everyone who works at the school, as the shared DataTable: presets by kind of work, a department pill, list and cards, a sticky glass toolbar and a quick look beside the list. Leads see today's status, sign-in and personal phone; colleagues see the directory only (name, job, classes, work email), so confidential details never pass between colleagues (D-19). Only the principal and an organization admin get Add staff. Phones get cards with three fields and push the profile.",
+    "readiness": "live",
+    "edfi": {
+      "reads": [
+        "Staff",
+        "StaffEducationOrganizationAssignmentAssociation",
+        "StaffEducationOrganizationEmploymentAssociation",
+        "StaffElectronicMail",
+        "StaffTelephone",
+        "ext:LastActive"
+      ],
+      "writes": [],
+      "descriptors": [
+        "StaffClassificationDescriptor",
+        "EmploymentStatusDescriptor"
+      ],
+      "note": "Who works here now = assignment associations with no endDate (ED-4). Last seen is EdForge ext:LastActive on the login, leaders only."
+    }
+  },
+  {
+    "id": "people-staff-staff-profile",
+    "area": "people",
+    "flow": "staff",
+    "title": "Staff profile",
+    "path": "screens/people/staff/staff-profile.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "principal",
+      "admin",
+      "vp",
+      "teacher",
+      "accountant",
+      "counselor",
+      "warden"
+    ],
+    "states": [
+      "default",
+      "left",
+      "loading",
+      "error",
+      "offline"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "D-19",
+      "N-6",
+      "P-2",
+      "R-19",
+      "C-5",
+      "I-7",
+      "D-14",
+      "W-7"
+    ],
+    "notes": "One idea: one home for one person, shaped by who is looking. Crafted moment: a colleague sees only the directory card and is never shown what is hidden; confidential groups say in one line who can see them. One home for a staff member. The page changes with who is looking (D-19): the principal and an organization admin edit; a vice principal reads everything; the person sees their own record and asks for leave; a colleague sees the directory card only (Overview and Work, no phone, address, leave or records) and is never told what is hidden from them. Confidential groups say in one line who can see them. Leaders and the person see the ID card in the school's brand (front: role, department, staff number; back: emergency contact and blood group), with Print for those who edit. Someone who left keeps a calm record with no setup nags. Open with persona teacher to see Sita's own view, or accountant for a colleague's.",
+    "readiness": "live",
+    "edfi": {
+      "reads": [
+        "Staff",
+        "StaffEducationOrganizationAssignmentAssociation",
+        "StaffEducationOrganizationEmploymentAssociation",
+        "StaffSectionAssociation",
+        "StaffLeave",
+        "StaffElectronicMail",
+        "StaffTelephone",
+        "ext:StaffEmergencyContact",
+        "ext:IdCard"
+      ],
+      "writes": [
+        "Staff",
+        "StaffEducationOrganizationEmploymentAssociation"
+      ],
+      "descriptors": [
+        "StaffClassificationDescriptor",
+        "EmploymentStatusDescriptor",
+        "ext:BloodGroupDescriptor"
+      ],
+      "note": "Leaving sets the employment association endDate and SeparationReasonDescriptor, never deletes. ID card is drawn from Staff plus School branding (SchoolPaper)."
+    }
+  },
+  {
+    "id": "people-staff-add-staff",
+    "area": "people",
+    "flow": "staff",
+    "title": "Add staff",
+    "path": "screens/people/staff/add-staff.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin",
+      "principal"
+    ],
+    "states": [
+      "default",
+      "empty",
+      "error",
+      "offline",
+      "done"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-3",
+      "P-4",
+      "Rubric 1-12",
+      "R-16",
+      "N-8",
+      "R-20",
+      "D-19",
+      "W-2"
+    ],
+    "notes": "One idea: add a new colleague in the order a principal thinks about them. Crafted moment: her ID card builds itself beside the form as you type, in the school's own crest, colour, names and motto (SchoolPaper SP-1..SP-6, the shared EdForge.idCard), front and back, with the staff number already worked out; EdForge stays out of the way so the school shines. Adding a person follows the Bill students pattern: numbered steps in the order a principal thinks (who, what they do, how to reach them, sign-in), what the app can infer filled and visible (work email, staff number, login role from the job), the finished ID card previewed beside the form, and one filled button that names the result. Only the principal and an organization admin see it; anyone else is never shown a form that would fail on save. On phones it is a task screen without the dock, with the save bar always in reach.",
+    "readiness": "needs-backend",
+    "issue": "https://github.com/shoaibrain/edforge/issues/2038",
+    "edfi": {
+      "reads": [
+        "School",
+        "Section"
+      ],
+      "writes": [
+        "Staff",
+        "StaffEducationOrganizationAssignmentAssociation",
+        "StaffEducationOrganizationEmploymentAssociation",
+        "StaffSectionAssociation",
+        "StaffElectronicMail",
+        "StaffTelephone",
+        "ext:StaffEmergencyContact"
+      ],
+      "descriptors": [
+        "StaffClassificationDescriptor",
+        "AcademicSubjectDescriptor",
+        "ext:BloodGroupDescriptor"
+      ],
+      "note": "Job chips map to StaffClassificationDescriptor; department is the assignment PositionTitle. Classes are StaffSectionAssociations on the register and subject Sections (POL-A5)."
+    }
+  },
+  {
+    "id": "people-staff-give-login",
+    "area": "people",
+    "flow": "staff",
+    "title": "Sign-in and give a login",
+    "path": "screens/people/staff/give-login.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin"
+    ],
+    "states": [
+      "default",
+      "sent",
+      "error",
+      "offline"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "R-16",
+      "R-18",
+      "D-19",
+      "P-4",
+      "W-2",
+      "N-9",
+      "SC-1"
+    ],
+    "notes": "One idea: let this person sign in, and say what they will see. Crafted moment: before anything is sent, plain sentences say what she will and won't be able to open, including that colleagues' phone numbers stay hidden. Users and access, as it touches a person: the profile's Sign-in tab shows whether Rekha can sign in and how she signs in, and Give a login opens the task panel (a bottom sheet on phones). The role is inferred from her job, what she will be able to open is said in plain sentences before the commit, and the button names the result. Sending waits 6 seconds with Undo (R-18). Only an organization admin gives logins; one school never asks which school. Offline blocks the invite with the reason rather than queueing it.",
+    "readiness": "live",
+    "edfi": {
+      "reads": [
+        "Staff",
+        "StaffElectronicMail"
+      ],
+      "writes": [
+        "ext:Login"
+      ],
+      "descriptors": [],
+      "note": "A login is EdForge identity (Cognito) linked to staffUniqueId; not an Ed-Fi record."
+    }
+  },
+  {
+    "id": "people-leave-leave-board",
+    "area": "people",
+    "flow": "leave",
+    "title": "Leave board",
+    "path": "screens/people/leave/leave-board.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "principal",
+      "admin",
+      "vp"
+    ],
+    "states": [
+      "default",
+      "empty",
+      "loading",
+      "error",
+      "offline",
+      "big"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "D-19",
+      "C-1",
+      "C-3",
+      "CL-1",
+      "CL-3",
+      "R-19",
+      "P-2",
+      "W-7"
+    ],
+    "notes": "One idea: whose leave is waiting on me, and who is away this month. Crafted moment: Poush as a calendar of first names, approved in a neutral fill and asking in an outline, with Saturdays and festival days named in place. The school's month of leave for its leaders. What waits for a decision comes first, oldest first, then who is away today, then Poush as a calendar with faces (approved in a neutral fill, asking in an outline, never a coloured stripe). Saturdays and holidays read Closed in text-secondary. A vice principal reads the same board, but the waiting list says the principal decides and nothing offers a button she can't use. Phones get the same month as a list by week.",
+    "readiness": "live",
+    "edfi": {
+      "reads": [
+        "StaffLeave",
+        "ext:StaffLeaveRequest",
+        "CalendarDate"
+      ],
+      "writes": [],
+      "descriptors": [
+        "StaffLeaveEventCategoryDescriptor",
+        "CalendarEventDescriptor"
+      ],
+      "note": "Ed-Fi StaffLeave with StaffLeaveEventCategoryDescriptor (Sick, Personal, Training...) and begin and end dates; approval state is EdForge ext:StaffLeaveRequest (askedDate, decidedDate, decidedBy Staff) on top of StaffLeave, so 'waiting' and 'approved' come from dates (ED-4). No balances until a school leave policy exists (A9)."
+    }
+  },
+  {
+    "id": "people-leave-decide-leave",
+    "area": "people",
+    "flow": "leave",
+    "title": "Decide a leave request",
+    "path": "screens/people/leave/decide-leave.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "principal",
+      "admin",
+      "vp"
+    ],
+    "states": [
+      "default",
+      "no-cover",
+      "approved",
+      "readonly",
+      "save-error",
+      "offline"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "D-19",
+      "R-16",
+      "R-18",
+      "P-4",
+      "Rubric 3",
+      "Rubric 5",
+      "Rubric 6",
+      "C-7",
+      "M-8"
+    ],
+    "notes": "One idea: can I say yes to this leave without asking anyone anything. Crafted moment: each class the leave touches arrives with cover already found from who is free that period, and the button stays honest when cover is missing. A request opens beside the board (a sheet on phones) with everything needed to say yes in one look: the days on the calendar, how many days she has taken this year, the classes it touches with cover already suggested from who is free, and who else is away. The button names the result, Approve 2 days, and stays honest when cover is missing. Turning down asks for a short reason the person will see. A vice principal opens the same request read-only, with no buttons (open state readonly or persona vp). Save error keeps the panel open with what did not change; offline queues the decision.",
+    "readiness": "needs-backend",
+    "issue": "https://github.com/shoaibrain/edforge/issues/2038",
+    "edfi": {
+      "reads": [
+        "StaffLeave",
+        "ext:StaffLeaveRequest",
+        "StaffSectionAssociation",
+        "CalendarDate"
+      ],
+      "writes": [
+        "ext:StaffLeaveRequest"
+      ],
+      "descriptors": [
+        "StaffLeaveEventCategoryDescriptor"
+      ],
+      "note": "Ed-Fi StaffLeave with StaffLeaveEventCategoryDescriptor (Sick, Personal, Training...) and begin and end dates; approval state is EdForge ext:StaffLeaveRequest (askedDate, decidedDate, decidedBy Staff) on top of StaffLeave, so 'waiting' and 'approved' come from dates (ED-4). No balances until a school leave policy exists (A9)."
+    }
+  },
+  {
+    "id": "people-leave-record-leave",
+    "area": "people",
+    "flow": "leave",
+    "title": "Record leave for someone",
+    "path": "screens/people/leave/record-leave.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "principal",
+      "admin"
+    ],
+    "states": [
+      "default",
+      "empty",
+      "half-day",
+      "several-days",
+      "saved",
+      "save-error",
+      "offline"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "R-16",
+      "R-18",
+      "Rubric 1-12",
+      "P-3",
+      "P-4",
+      "R-20",
+      "D-19"
+    ],
+    "notes": "One idea: a teacher phoned in sick; record it and cover their classes in one go. Crafted moment: the line above the button says exactly what will happen, before anything is saved. When a teacher phones in sick, the principal records it in one panel: who, which leave (the system's leave types; no allowance, as the school has set none), which days from presets (Today, Tomorrow, This week) or the calendar, full or half day, an optional reason, and cover for each class that day already suggested. The live line at the bottom says exactly what will happen, and the button names it: Record and approve 1 day. Several days at once (several-days) say the span in words: away 3 days, Wed to Fri. Saving keeps the panel calm: a toast with Undo.",
+    "readiness": "needs-backend",
+    "issue": "https://github.com/shoaibrain/edforge/issues/2038",
+    "edfi": {
+      "reads": [
+        "Staff",
+        "CalendarDate"
+      ],
+      "writes": [
+        "StaffLeave"
+      ],
+      "descriptors": [
+        "StaffLeaveEventCategoryDescriptor"
+      ],
+      "note": "Ed-Fi StaffLeave with StaffLeaveEventCategoryDescriptor (Sick, Personal, Training...) and begin and end dates; approval state is EdForge ext:StaffLeaveRequest (askedDate, decidedDate, decidedBy Staff) on top of StaffLeave, so 'waiting' and 'approved' come from dates (ED-4). No balances until a school leave policy exists (A9)."
+    }
+  },
+  {
+    "id": "people-leave-my-leave",
+    "area": "people",
+    "flow": "leave",
+    "title": "My leave",
+    "path": "screens/people/leave/my-leave.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "teacher",
+      "accountant",
+      "counselor",
+      "nurse",
+      "staff",
+      "warden",
+      "driver",
+      "vp"
+    ],
+    "states": [
+      "default",
+      "empty",
+      "loading",
+      "error",
+      "offline"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-1",
+      "P-2",
+      "C-5",
+      "W-5",
+      "R-19",
+      "D-19",
+      "M-13"
+    ],
+    "notes": "One idea: my own leave this year, only as it really stands. Crafted moment: the year so far as days you can count, grouped by month; a day taken carries its date, approved days ahead are outlined and an ask still waiting is dashed. Nothing here is invented: there are no allowances or days left, because the school has not set any leave policy (shown only once a school sets allowances in Settings, a backend gap in the People plan). Leave types are the system ones (Annual, Personal, Sick...). Empty is one honest page with the person's own photo and Ask for leave. One filled button. Nobody else's leave appears here.",
+    "readiness": "live",
+    "edfi": {
+      "reads": [
+        "StaffLeave",
+        "ext:StaffLeaveRequest",
+        "CalendarDate"
+      ],
+      "writes": [],
+      "descriptors": [
+        "StaffLeaveEventCategoryDescriptor"
+      ],
+      "note": "Ed-Fi StaffLeave with StaffLeaveEventCategoryDescriptor (Sick, Personal, Training...) and begin and end dates; approval state is EdForge ext:StaffLeaveRequest (askedDate, decidedDate, decidedBy Staff) on top of StaffLeave, so 'waiting' and 'approved' come from dates (ED-4). No balances until a school leave policy exists (A9). Days taken by type are counted from StaffLeave dates against school CalendarDates."
+    }
+  },
+  {
+    "id": "people-leave-ask-for-leave",
+    "area": "people",
+    "flow": "leave",
+    "title": "Ask for leave",
+    "path": "screens/people/leave/ask-for-leave.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "teacher",
+      "accountant",
+      "counselor",
+      "nurse",
+      "staff",
+      "warden",
+      "driver",
+      "vp"
+    ],
+    "states": [
+      "default",
+      "empty",
+      "sent",
+      "offline",
+      "save-error"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "R-16",
+      "R-18",
+      "Rubric 1-12",
+      "P-4",
+      "W-2",
+      "D-19"
+    ],
+    "notes": "One idea: ask for the days you need and know who decides. Crafted moment: the closed day is named and not counted (25 December is Christmas, so it isn't counted), and your own classes already have a free colleague suggested for cover. Asking for leave is one sheet: the type (no allowance is shown, because the school has set none), the days from presets or the calendar, half days, a reason only leaders see, and an optional cover suggestion for the person's own classes. The line above the button says who decides and how they will hear back; the button names the ask: Ask for 1 day off. Offline, the ask waits on the phone and sends itself.",
+    "readiness": "needs-backend",
+    "issue": "https://github.com/shoaibrain/edforge/issues/2038",
+    "edfi": {
+      "reads": [
+        "StaffLeave",
+        "CalendarDate"
+      ],
+      "writes": [
+        "StaffLeave",
+        "ext:StaffLeaveRequest"
+      ],
+      "descriptors": [
+        "StaffLeaveEventCategoryDescriptor",
+        "CalendarEventDescriptor"
+      ],
+      "note": "Ed-Fi StaffLeave with StaffLeaveEventCategoryDescriptor (Sick, Personal, Training...) and begin and end dates; approval state is EdForge ext:StaffLeaveRequest (askedDate, decidedDate, decidedBy Staff) on top of StaffLeave, so 'waiting' and 'approved' come from dates (ED-4). No balances until a school leave policy exists (A9)."
+    }
+  },
+  {
+    "id": "people-attendance-staff-attendance-day",
+    "area": "people",
+    "flow": "attendance",
+    "title": "Mark staff attendance",
+    "path": "screens/people/attendance/staff-attendance-day.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "principal",
+      "vp",
+      "admin"
+    ],
+    "states": [
+      "default",
+      "empty",
+      "saved",
+      "loading",
+      "error",
+      "offline",
+      "big"
+    ],
+    "sizes": [
+      "one",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "RollCall RC-1..RC-8",
+      "A-1",
+      "FR-2",
+      "P-2",
+      "C-5",
+      "R-18",
+      "R-19",
+      "D-19",
+      "Offline queue"
+    ],
+    "notes": "One idea: everyone is in unless you say otherwise, so a normal morning is one tap. Crafted moment: the staff room as a roll of faces in its usual order; tap whoever isn't in and their face settles into the Not here tray, where Came in marks them Late with the time, because that is how lateness really happens. Built on the shared RollCall card (RC-1 to RC-8): no letters, no legend, every mark is a word under the name. Approved leave is off the roll and named in one line. The glass save bar counts in words and holds the one filled button, Save attendance; offline it still saves, on this phone (FR-2). Only leaders see this page (D-19).",
+    "readiness": "needs-backend",
+    "issue": "https://github.com/shoaibrain/edforge/issues/1965",
+    "edfi": {
+      "reads": [
+        "Staff",
+        "StaffEducationOrganizationAssignmentAssociation",
+        "StaffLeave",
+        "CalendarDate"
+      ],
+      "writes": [
+        "ext:StaffAttendanceEvent"
+      ],
+      "descriptors": [
+        "AttendanceEventCategoryDescriptor"
+      ],
+      "note": "Ed-Fi models student attendance only; staff check-in is EdForge ext:StaffAttendanceEvent reusing AttendanceEventCategoryDescriptor (In attendance, Tardy, Excused absence)."
+    }
+  },
+  {
+    "id": "people-attendance-attendance-month",
+    "area": "people",
+    "flow": "attendance",
+    "title": "Staff attendance this month",
+    "path": "screens/people/attendance/attendance-month.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "principal",
+      "vp",
+      "admin"
+    ],
+    "states": [
+      "default",
+      "loading",
+      "error",
+      "empty",
+      "offline",
+      "big"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "DataTable",
+      "DT-1",
+      "C-5",
+      "W-5",
+      "Data view",
+      "D-19"
+    ],
+    "notes": "One idea: who is often late or away this month, before pay is worked out. Crafted moment: each person's month as a quiet strip of school days in neutral ink, where only late and absent days carry colour, so a pattern shows without reading numbers. The month as a table a principal can read in a glance: days in, late, away and on leave per person, with a quiet strip of the month in neutral ink where only late and absent days carry status colour and the cell's word on hover. Presets are status only (Late 3 or more, Absent). Export goes to Finance for pay. Colleagues never see this page.",
+    "readiness": "needs-backend",
+    "issue": "https://github.com/shoaibrain/edforge/issues/1965",
+    "edfi": {
+      "reads": [
+        "ext:StaffAttendanceEvent",
+        "StaffLeave",
+        "CalendarDate"
+      ],
+      "writes": [],
+      "descriptors": [
+        "AttendanceEventCategoryDescriptor",
+        "CalendarEventDescriptor"
+      ],
+      "note": "Month strips read ext:StaffAttendanceEvent; closed days are CalendarDates with CalendarEventDescriptor Holiday."
+    }
+  },
+  {
+    "id": "people-residence-residence-overview",
+    "area": "people",
+    "flow": "residence",
+    "title": "Care",
+    "path": "screens/people/residence/residence-overview.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "principal",
+      "vp",
+      "admin",
+      "warden"
+    ],
+    "states": [
+      "default",
+      "empty",
+      "loading",
+      "error",
+      "offline",
+      "big"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-1",
+      "I-9",
+      "C-5",
+      "W-5",
+      "R-19",
+      "D-12",
+      "D-13",
+      "D-19"
+    ],
+    "notes": "One idea: is every child in tonight? The lead is that answer as a sentence you can read across the room. Crafted moment: the hostel evening drawn as one line from the gate closing at 6 PM to lights out at 9:30, with now marked and each hostel's attendance placed where it happened, so late attendance shows as a gap. Hostels are rows, not equal cards, and there is no hub list (P-0): rooms open from a hostel row, out-passes from Out tonight, and the sick bay is one line. Care lives in People (D-12). One kind of care shows its own word (Hostel); Janata runs hostels, daycare and a homework club, so the place is called Care. The day strip runs from daycare at 1:30 PM to lights out, the last shift's note sits under who is on duty (CR-11). Leaders read it; the warden and an organization admin can change it (manageResidence). A school with no hostel sees one calm line and a way to set one up.",
+    "readiness": "planned",
+    "issue": "https://github.com/shoaibrain/edforge/issues/1965",
+    "edfi": {
+      "reads": [
+        "ext:CareProgram",
+        "ext:CareEnrollment",
+        "ext:CarePlace",
+        "ext:CareAttendanceEvent",
+        "ext:Handover",
+        "ext:DutyShift",
+        "ext:ShiftNote",
+        "ext:Leave"
+      ],
+      "writes": [],
+      "descriptors": [
+        "ext:CareKindDescriptor",
+        "AttendanceEventCategoryDescriptor"
+      ],
+      "note": "EdForge Care extension (edforge-care): ext:CareProgram (kind from ext:CareKindDescriptor: overnight, day, daycare, afterSchool, holiday) per School; ext:CareEnrollment ties a Student (studentUniqueId) to a program with begin and end dates (ED-4, CR-1); ext:CarePlace is an optional bed or seat in an ext:CareRoom. Handovers, collectors, health, incidents and visits are extensions that reference Student, Staff and Contact identities. Screens say Hostel, Care, bed, Putali room (ED-5)."
+    }
+  },
+  {
+    "id": "people-residence-rooms-and-beds",
+    "area": "people",
+    "flow": "residence",
+    "title": "Rooms and beds",
+    "path": "screens/people/residence/rooms-and-beds.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "warden",
+      "admin",
+      "principal",
+      "vp"
+    ],
+    "states": [
+      "default",
+      "session",
+      "selected",
+      "loading",
+      "error",
+      "big",
+      "empty",
+      "offline"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "Data view",
+      "C-5",
+      "P-2",
+      "R-16",
+      "D-19",
+      "I-9"
+    ],
+    "notes": "One idea: where every boarder sleeps, who a free bed suits, and what changes when the session turns. Crafted moment: the hostel drawn as it is built, floor by floor around the corridor, where each bed is a person (face, first name, class), a free bed says who it suits (Suits a class 6 to 8 girl) and is the button to fill it, and a Tonight / From 1 Baisakh switch redraws the plan with the class 10 girls gone after SEE. Each room carries its rule line (Girls · classes 6 to 8); a bed out of use says why and until when; the lead sentence counts free beds now and later. Empty is not a form: one sentence (2 floors, 4 rooms on each, 4 beds in a room) with the plan it makes already drawn, ready to rename (RB-1, RB-8). Tapping a free bed opens Give a bed with the girls it suits first; on iPad and desktop a face can be dragged to another bed; every change says what follows and offers Undo (RB-6). One girl per bed across the hostel, the same list night attendance uses.",
+    "readiness": "planned",
+    "issue": "https://github.com/shoaibrain/edforge/issues/1965",
+    "edfi": {
+      "reads": [
+        "ext:CareRoom",
+        "ext:CarePlace",
+        "ext:CareEnrollment",
+        "Student",
+        "StudentSchoolAssociation"
+      ],
+      "writes": [
+        "ext:CareEnrollment",
+        "ext:CarePlace"
+      ],
+      "descriptors": [
+        "GradeLevelDescriptor",
+        "SexDescriptor",
+        "ext:PlaceOutOfUseReasonDescriptor"
+      ],
+      "note": "EdForge Care extension (edforge-care): ext:CareProgram (kind from ext:CareKindDescriptor: overnight, day, daycare, afterSchool, holiday) per School; ext:CareEnrollment ties a Student (studentUniqueId) to a program with begin and end dates (ED-4, CR-1); ext:CarePlace is an optional bed or seat in an ext:CareRoom. Handovers, collectors, health, incidents and visits are extensions that reference Student, Staff and Contact identities. Screens say Hostel, Care, bed, Putali room (ED-5). Room rules (girls, classes 6 to 8) are GradeLevelDescriptor and SexDescriptor ranges; who leaves after SEE comes from StudentSchoolAssociation exit and enrollment end dates."
+    }
+  },
+  {
+    "id": "people-residence-allocate-bed",
+    "area": "people",
+    "flow": "residence",
+    "title": "Give a student a bed",
+    "path": "screens/people/residence/allocate-bed.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "warden",
+      "admin"
+    ],
+    "states": [
+      "default",
+      "empty",
+      "error",
+      "done",
+      "offline"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "Guided task",
+      "P-3",
+      "P-4",
+      "R-16",
+      "N-8",
+      "Rubric 1-12",
+      "D-19"
+    ],
+    "notes": "One idea: give a new boarder a bed, knowing what follows. Crafted moment: the last step is not a form: it says the hostel fee starts in Finance, the parent is told and she joins tonight's roll, so the warden sees the consequences before saving. Guided task in three steps in the order a warden thinks: who, where, and what follows from it. The room step suggests beds next to classmates and shows who shares the room. The third step is not a form: it says the hostel fee starts from Poush in Finance and the parent is told, so the warden knows the consequences before saving. The button names the result: Give Sanju bed 4 in G-12. Error: the bed was given by the other warden a moment ago, with the next free bed offered.",
+    "readiness": "planned",
+    "issue": "https://github.com/shoaibrain/edforge/issues/1965",
+    "edfi": {
+      "reads": [
+        "Student",
+        "StudentSchoolAssociation",
+        "ext:CarePlace",
+        "ext:CareRoom",
+        "Contact",
+        "StudentContactAssociation"
+      ],
+      "writes": [
+        "ext:CareEnrollment"
+      ],
+      "descriptors": [
+        "GradeLevelDescriptor"
+      ],
+      "note": "EdForge Care extension (edforge-care): ext:CareProgram (kind from ext:CareKindDescriptor: overnight, day, daycare, afterSchool, holiday) per School; ext:CareEnrollment ties a Student (studentUniqueId) to a program with begin and end dates (ED-4, CR-1); ext:CarePlace is an optional bed or seat in an ext:CareRoom. Handovers, collectors, health, incidents and visits are extensions that reference Student, Staff and Contact identities. Screens say Hostel, Care, bed, Putali room (ED-5). Saving starts the fee in the Fees extension and notifies the Contact."
+    }
+  },
+  {
+    "id": "people-residence-warden-roll-call",
+    "area": "people",
+    "flow": "residence",
+    "title": "Night attendance (warden)",
+    "path": "screens/people/residence/warden-roll-call.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "warden"
+    ],
+    "states": [
+      "default",
+      "offline",
+      "missing",
+      "done",
+      "empty",
+      "loading",
+      "error",
+      "big"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "RollCall RC-1..RC-8 (safety roll)",
+      "A-1",
+      "FR-2",
+      "D-13",
+      "P-2",
+      "D-19"
+    ],
+    "notes": "One idea: is every girl in tonight? Crafted moment: the hostel as faces room by room, every seat starting hollow and filling as the warden sees each girl; the head count leads in large type (24 of 33 counted), and Save waits, saying how many are still to count with See who, until every head is In or Missing. Girls out on an approved pass sit in their room already set with until when. Built on the shared RollCall card (RC-4), so no mark-all and nothing marked for her. The warden's home is this task (D-13). Offline it still saves, on this phone (FR-2).",
+    "readiness": "planned",
+    "issue": "https://github.com/shoaibrain/edforge/issues/1965",
+    "edfi": {
+      "reads": [
+        "ext:CareEnrollment",
+        "ext:CarePlace",
+        "ext:Leave",
+        "ext:SickBayStay"
+      ],
+      "writes": [
+        "ext:CareAttendanceEvent"
+      ],
+      "descriptors": [
+        "AttendanceEventCategoryDescriptor"
+      ],
+      "note": "EdForge Care extension (edforge-care): ext:CareProgram (kind from ext:CareKindDescriptor: overnight, day, daycare, afterSchool, holiday) per School; ext:CareEnrollment ties a Student (studentUniqueId) to a program with begin and end dates (ED-4, CR-1); ext:CarePlace is an optional bed or seat in an ext:CareRoom. Handovers, collectors, health, incidents and visits are extensions that reference Student, Staff and Contact identities. Screens say Hostel, Care, bed, Putali room (ED-5). Night attendance is ext:CareAttendanceEvent (Ed-Fi school attendance is for the school day) reusing AttendanceEventCategoryDescriptor plus ext Missing."
+    }
+  },
+  {
+    "id": "people-residence-out-passes",
+    "area": "people",
+    "flow": "residence",
+    "title": "Out-passes",
+    "path": "screens/people/residence/out-passes.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "warden",
+      "admin",
+      "principal",
+      "vp"
+    ],
+    "states": [
+      "default",
+      "deciding",
+      "empty",
+      "loading",
+      "error",
+      "offline"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "R-16",
+      "R-18",
+      "C-5",
+      "P-2",
+      "D-19",
+      "W-2"
+    ],
+    "notes": "One idea: may this girl leave the hostel, and who is out now. Crafted moment: the pass shows the parent's own words and who collects her at the gate, and the line above the button names the day she is due back. A student can leave the hostel only on a pass a parent asked for and the warden agreed to. Asking comes first, each with who asked, where to and when back; the decision panel shows the parent's own words, who collects her and her last passes, and the line above the button names the day she is due back, and the button says Let her go. Out now and late back follow. Late back is the only status colour on the page. Leaders can read; the warden decides.",
+    "readiness": "planned",
+    "issue": "https://github.com/shoaibrain/edforge/issues/1965",
+    "edfi": {
+      "reads": [
+        "ext:Leave",
+        "Contact",
+        "StudentContactAssociation"
+      ],
+      "writes": [
+        "ext:Leave",
+        "ext:Handover"
+      ],
+      "descriptors": [
+        "ext:LeaveReasonDescriptor"
+      ],
+      "note": "EdForge Care extension (edforge-care): ext:CareProgram (kind from ext:CareKindDescriptor: overnight, day, daycare, afterSchool, holiday) per School; ext:CareEnrollment ties a Student (studentUniqueId) to a program with begin and end dates (ED-4, CR-1); ext:CarePlace is an optional bed or seat in an ext:CareRoom. Handovers, collectors, health, incidents and visits are extensions that reference Student, Staff and Contact identities. Screens say Hostel, Care, bed, Putali room (ED-5). An out-pass is ext:Leave with asked, consented, decided, out and back dates (ED-4)."
+    }
+  },
+  {
+    "id": "people-residence-parent-care",
+    "area": "people",
+    "flow": "residence",
+    "title": "Where is my child (parent)",
+    "path": "screens/people/residence/parent-care.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "parent"
+    ],
+    "states": [
+      "default",
+      "today-only",
+      "collected",
+      "two-children",
+      "offline",
+      "loading",
+      "error",
+      "empty"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-1",
+      "P-9",
+      "A-1",
+      "D-19",
+      "CR-2",
+      "CR-3",
+      "CR-9"
+    ],
+    "notes": "One idea: who has my child right now. Crafted moment: two faces side by side, Anaya and the adult who has her, under one sentence: 'Anaya is with Kamala Tamang in the Putali room, since 1:32 PM.' Below it the day reads as handovers, hour by hour, so a parent working in Doha knows who had her child and when (CR-2). Notes are only the ones that matter (slept, ate, medicine given). Who collects is a row of faces from the family's list; 'Someone else today' adds a Today only person with a photo, which the caretaker sees at pick-up (CR-3). Silence means fine: messages come only for an exception (CR-9). The parent sees only their own children. This replaces the lock a parent met on Residence.",
+    "readiness": "planned",
+    "issue": "https://github.com/shoaibrain/edforge/issues/1947",
+    "focused": [
+      "empty"
+    ],
+    "edfi": {
+      "reads": [
+        "Student",
+        "ext:CareEnrollment",
+        "ext:Handover",
+        "ext:CareNote",
+        "ext:Collector",
+        "ext:MedicineOrder",
+        "Contact",
+        "StudentContactAssociation"
+      ],
+      "writes": [
+        "ext:Collector",
+        "ext:MedicineOrder"
+      ],
+      "descriptors": [
+        "RelationDescriptor",
+        "ext:CareNoteKindDescriptor"
+      ],
+      "note": "EdForge Care extension (edforge-care): ext:CareProgram (kind from ext:CareKindDescriptor: overnight, day, daycare, afterSchool, holiday) per School; ext:CareEnrollment ties a Student (studentUniqueId) to a program with begin and end dates (ED-4, CR-1); ext:CarePlace is an optional bed or seat in an ext:CareRoom. Handovers, collectors, health, incidents and visits are extensions that reference Student, Staff and Contact identities. Screens say Hostel, Care, bed, Putali room (ED-5). Collectors are Contacts with StudentContactAssociation (RelationDescriptor); Today only is ext:Collector with one date."
+    }
+  },
+  {
+    "id": "people-residence-caretaker-pickup",
+    "area": "people",
+    "flow": "residence",
+    "title": "Pick-up (caretaker)",
+    "path": "screens/people/residence/caretaker-pickup.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "caretaker"
+    ],
+    "states": [
+      "default",
+      "handover",
+      "not-listed",
+      "late",
+      "offline",
+      "loading",
+      "error",
+      "empty"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-1",
+      "P-9",
+      "A-1",
+      "RC-1",
+      "CR-2",
+      "CR-3",
+      "CR-7",
+      "FR-2"
+    ],
+    "notes": "One idea: who is still with me, and is this the right adult. Crafted moment: the handover sheet shows two faces side by side, the child and the adult who came, and nothing else; one button names the result, 'Hand Anaya to Hari'. The caretaker's home is the room as faces: who is still here is bright, who went home is quiet with the time and the adult's first name. An adult not on the list is never a paper note: the child stays, the caretaker calls the parent from the sheet, and the parent adds a Today only person with a photo from her phone, which turns the sheet green (CR-3). After closing, the late ladder shows its clock and named people (CR-7); a late fee goes to Finance only if the school set one. Works offline and sends later (FR-2).",
+    "readiness": "planned",
+    "issue": "https://github.com/shoaibrain/edforge/issues/1947",
+    "edfi": {
+      "reads": [
+        "ext:CareEnrollment",
+        "ext:Collector",
+        "Contact",
+        "StudentContactAssociation",
+        "ext:CareNote"
+      ],
+      "writes": [
+        "ext:Handover",
+        "ext:CareNote",
+        "ext:EscalationStep"
+      ],
+      "descriptors": [
+        "RelationDescriptor",
+        "ext:HandoverMethodDescriptor"
+      ],
+      "note": "EdForge Care extension (edforge-care): ext:CareProgram (kind from ext:CareKindDescriptor: overnight, day, daycare, afterSchool, holiday) per School; ext:CareEnrollment ties a Student (studentUniqueId) to a program with begin and end dates (ED-4, CR-1); ext:CarePlace is an optional bed or seat in an ext:CareRoom. Handovers, collectors, health, incidents and visits are extensions that reference Student, Staff and Contact identities. Screens say Hostel, Care, bed, Putali room (ED-5)."
+    }
+  },
+  {
+    "id": "people-residence-care-week",
+    "area": "people",
+    "flow": "residence",
+    "title": "Daycare places this week",
+    "path": "screens/people/residence/care-week.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin",
+      "principal",
+      "vp",
+      "caretaker"
+    ],
+    "states": [
+      "default",
+      "thursday",
+      "big",
+      "empty",
+      "offline",
+      "loading",
+      "error"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "RB-7",
+      "RB-8",
+      "P-9",
+      "CR-12",
+      "D-19"
+    ],
+    "notes": "One idea: can she come on Thursdays? Crafted moment: the week as places left, one row per room, so the answer to a parent's question is one look: a number where there is room, Full where there isn't, and today marked. Places come from the room and the ratio, said in words under the room's name (2 caretakers at 1 to 6 makes 12 places), never typed as a bare capacity. Picking a day answers in a sentence and lists the waiting children it suits first. No daycare yet: an example room drawn as a sentence ('1 room for ages 2 to 4, 2 caretakers, 1 to 6'), ready to accept and edit (RB-8).",
+    "readiness": "planned",
+    "issue": "https://github.com/shoaibrain/edforge/issues/1947",
+    "focused": [
+      "empty"
+    ],
+    "edfi": {
+      "reads": [
+        "ext:CareRoom",
+        "ext:CareEnrollment",
+        "ext:WaitingListEntry",
+        "Student"
+      ],
+      "writes": [
+        "ext:CareEnrollment"
+      ],
+      "descriptors": [
+        "ext:CareKindDescriptor",
+        "GradeLevelDescriptor"
+      ],
+      "note": "EdForge Care extension (edforge-care): ext:CareProgram (kind from ext:CareKindDescriptor: overnight, day, daycare, afterSchool, holiday) per School; ext:CareEnrollment ties a Student (studentUniqueId) to a program with begin and end dates (ED-4, CR-1); ext:CarePlace is an optional bed or seat in an ext:CareRoom. Handovers, collectors, health, incidents and visits are extensions that reference Student, Staff and Contact identities. Screens say Hostel, Care, bed, Putali room (ED-5). Places per weekday = room ratio x carers minus enrollments whose day pattern includes that weekday (CR-12)."
+    }
+  },
+  {
+    "id": "people-residence-student-room",
+    "area": "people",
+    "flow": "residence",
+    "title": "My room (student)",
+    "path": "screens/people/residence/student-room.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "student"
+    ],
+    "states": [
+      "default",
+      "new-mate",
+      "asked",
+      "sick-bay",
+      "offline",
+      "loading",
+      "error",
+      "empty"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-1",
+      "P-9",
+      "RB-2",
+      "CR-4",
+      "CR-5",
+      "CR-8"
+    ],
+    "notes": "One idea: my bed, my roommates, and who is on duty tonight. Crafted moment: her room drawn exactly like the warden's plan, four beds as faces, her own marked You, so the hostel looks the same from both sides. Tonight is a short line of times (study, attendance, lights out) with the warden on duty as a face. Two things she can do, each saying where it goes: Ask to go home goes to her parent first, then the warden (CR-5); I feel unwell goes to the warden on duty, who sends her to the sick bay (CR-8). In the sick bay her bed stays hers and the page says so. A student reads only her own room, roommates' first names and her own passes (CR-4).",
+    "readiness": "planned",
+    "issue": "https://github.com/shoaibrain/edforge/issues/1947",
+    "edfi": {
+      "reads": [
+        "ext:CarePlace",
+        "ext:CareRoom",
+        "ext:DutyShift",
+        "ext:Leave"
+      ],
+      "writes": [
+        "ext:Leave",
+        "ext:CareNote"
+      ],
+      "descriptors": [],
+      "note": "EdForge Care extension (edforge-care): ext:CareProgram (kind from ext:CareKindDescriptor: overnight, day, daycare, afterSchool, holiday) per School; ext:CareEnrollment ties a Student (studentUniqueId) to a program with begin and end dates (ED-4, CR-1); ext:CarePlace is an optional bed or seat in an ext:CareRoom. Handovers, collectors, health, incidents and visits are extensions that reference Student, Staff and Contact identities. Screens say Hostel, Care, bed, Putali room (ED-5). A student reads only her own place and roommates first names (CR-4)."
+    }
+  },
+  {
+    "id": "people-residence-sick-bay",
+    "area": "people",
+    "flow": "residence",
+    "title": "Sick bay and medicine",
+    "path": "screens/people/residence/sick-bay.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "nurse",
+      "warden",
+      "admin"
+    ],
+    "states": [
+      "default",
+      "dose-due",
+      "empty",
+      "offline",
+      "loading",
+      "error"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-1",
+      "P-9",
+      "A-1",
+      "CR-8",
+      "CR-9",
+      "D-19"
+    ],
+    "notes": "One idea: who is resting here, and what is due next. Crafted moment: the sick bay drawn as its two beds, the girl in one with her temperature written beside her like a chart at the bed end, and the next dose as a time that turns into the page's one button when it is due ('Give Isha 500 mg paracetamol'). Medicine sent from home is an order the parent wrote, with dose and times; each dose given is a line with who gave it (CR-8). A girl in the sick bay is accounted for at night attendance, not absent. Parents hear about a stay once, with acknowledgement (CR-9). The warden reads and can admit at night; the nurse writes doses.",
+    "readiness": "planned",
+    "issue": "https://github.com/shoaibrain/edforge/issues/1947",
+    "focused": [
+      "empty"
+    ],
+    "edfi": {
+      "reads": [
+        "ext:SickBayStay",
+        "ext:MedicineOrder",
+        "ext:DoseGiven",
+        "StudentHealth",
+        "Student"
+      ],
+      "writes": [
+        "ext:SickBayStay",
+        "ext:DoseGiven"
+      ],
+      "descriptors": [
+        "ext:AllergyDescriptor"
+      ],
+      "note": "EdForge Care extension (edforge-care): ext:CareProgram (kind from ext:CareKindDescriptor: overnight, day, daycare, afterSchool, holiday) per School; ext:CareEnrollment ties a Student (studentUniqueId) to a program with begin and end dates (ED-4, CR-1); ext:CarePlace is an optional bed or seat in an ext:CareRoom. Handovers, collectors, health, incidents and visits are extensions that reference Student, Staff and Contact identities. Screens say Hostel, Care, bed, Putali room (ED-5). Allergies live once (Ed-Fi StudentHealth where the model version has it, otherwise ext) and are read by care and dining (CR-8)."
+    }
+  },
+  {
+    "id": "people-residence-incidents",
+    "area": "people",
+    "flow": "residence",
+    "title": "Incidents",
+    "path": "screens/people/residence/incidents.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "warden",
+      "caretaker",
+      "principal",
+      "vp",
+      "admin",
+      "parent"
+    ],
+    "states": [
+      "default",
+      "new",
+      "empty",
+      "offline",
+      "loading",
+      "error"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-1",
+      "P-9",
+      "A-1",
+      "CR-10",
+      "CR-9",
+      "D-19"
+    ],
+    "notes": "One idea: what happened, what we did, and has the family read it. Crafted moment: each incident reads as three short lines in the order a parent asks them (what happened, what we did, how she is now), with the child's face and a quiet 'Read by Sarita, 2:58 PM' once the parent has acknowledged it. An incident with two children shows both to staff, but each family sees only their own child, and the page says so (CR-10). Writing one is a sheet of the same three lines with faces to pick, a photo if it helps, and the button names who is told. A parent sees only their own child's incidents and one button: I've read it.",
+    "readiness": "planned",
+    "issue": "https://github.com/shoaibrain/edforge/issues/1947",
+    "edfi": {
+      "reads": [
+        "ext:CareIncident",
+        "Student",
+        "Staff",
+        "Contact"
+      ],
+      "writes": [
+        "ext:CareIncident",
+        "ext:IncidentAcknowledgement"
+      ],
+      "descriptors": [
+        "ext:IncidentKindDescriptor"
+      ],
+      "note": "EdForge Care extension (edforge-care): ext:CareProgram (kind from ext:CareKindDescriptor: overnight, day, daycare, afterSchool, holiday) per School; ext:CareEnrollment ties a Student (studentUniqueId) to a program with begin and end dates (ED-4, CR-1); ext:CarePlace is an optional bed or seat in an ext:CareRoom. Handovers, collectors, health, incidents and visits are extensions that reference Student, Staff and Contact identities. Screens say Hostel, Care, bed, Putali room (ED-5). Ed-Fi DisciplineIncident is for discipline; care incidents (a bump, a fever) are ext:CareIncident with per-child visibility (CR-10). A real discipline matter links to DisciplineIncident and StudentDisciplineIncidentBehaviorAssociation."
+    }
+  },
+  {
+    "id": "people-residence-visitors",
+    "area": "people",
+    "flow": "residence",
+    "title": "Visitors",
+    "path": "screens/people/residence/visitors.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "warden",
+      "admin",
+      "principal"
+    ],
+    "states": [
+      "default",
+      "visiting",
+      "not-allowed",
+      "empty",
+      "offline",
+      "loading",
+      "error"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-1",
+      "P-9",
+      "A-1",
+      "CR-3",
+      "CR-10",
+      "D-19"
+    ],
+    "notes": "One idea: who is with which girl right now, and were they allowed. Crafted moment: on visiting day the page is the gate book as faces: each visit is the girl and her visitor side by side, with the time in and where they sit (the lawn, the common room), and signing out is one tap on the pair. Allowed visitors come from the family's own list with photos (the same list pick-up uses, CR-3); someone not on it is held at the gate while the warden calls the parent from the sheet, never let in on a paper note. Rules such as no visits in rooms are the school's data, said once under the day's times. On other days the page shows the next visiting day and who is expected.",
+    "readiness": "planned",
+    "issue": "https://github.com/shoaibrain/edforge/issues/1947",
+    "edfi": {
+      "reads": [
+        "ext:Visit",
+        "ext:Collector",
+        "Contact",
+        "StudentContactAssociation"
+      ],
+      "writes": [
+        "ext:Visit"
+      ],
+      "descriptors": [
+        "RelationDescriptor"
+      ],
+      "note": "EdForge Care extension (edforge-care): ext:CareProgram (kind from ext:CareKindDescriptor: overnight, day, daycare, afterSchool, holiday) per School; ext:CareEnrollment ties a Student (studentUniqueId) to a program with begin and end dates (ED-4, CR-1); ext:CarePlace is an optional bed or seat in an ext:CareRoom. Handovers, collectors, health, incidents and visits are extensions that reference Student, Staff and Contact identities. Screens say Hostel, Care, bed, Putali room (ED-5)."
+    }
+  },
+  {
+    "id": "people-transport-transport-overview",
+    "area": "people",
+    "flow": "transport",
+    "title": "Trips today",
+    "path": "screens/people/transport/transport-overview.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin",
+      "principal",
+      "vp"
+    ],
+    "states": [
+      "default",
+      "missing",
+      "afternoon",
+      "big",
+      "empty",
+      "offline",
+      "loading",
+      "error"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "TR-1",
+      "TR-2",
+      "TR-4",
+      "TR-7",
+      "CR-2",
+      "CR-7",
+      "P-1",
+      "P-9",
+      "L-6",
+      "D-12",
+      "D-19",
+      "FR-1"
+    ],
+    "notes": "One idea: is every child where they should be. Crafted moment: each trip is one row whose stop line fills as the helper taps children on and the bus passes stops, so the coordinator reads the whole morning in one glance and only lateness and Missing carry colour. The lead is a sentence about the exception ('Bus 2 is 12 minutes late. Everyone else is on time.'), then the count of every rider. The right column is what needs a person now, with a clock on anything that escalates. Missing means a handover that didn't complete (a child got on but isn't in class), never a child who wasn't at the stop; its sheet shows the clock, the ladder (crew, you, principal, family), the last handover and one filled step. The map opens beside a trip only when asked. Afternoon counts children handed to an adult. Big groups 14 buses as late, running, at school. Principals read and are step three on the ladder; an organization admin acts.",
+    "readiness": "planned",
+    "issue": "https://github.com/shoaibrain/edforge/issues/1963",
+    "focused": [
+      "empty"
+    ],
+    "edfi": {
+      "reads": [
+        "ext:Route",
+        "ext:Trip",
+        "ext:TripEvent",
+        "ext:Handover",
+        "ext:StudentTransportation",
+        "ext:TransportAbsence",
+        "ext:VehicleDocument",
+        "ext:MissingAlert",
+        "StudentSchoolAttendanceEvent",
+        "StudentSectionAttendanceEvent",
+        "Staff"
+      ],
+      "writes": [
+        "ext:MissingAlert"
+      ],
+      "descriptors": [],
+      "note": "EdForge Transport extension (edforge-transport): ext:Route, ext:RouteStop, ext:Vehicle, ext:Trip and ext:StudentTransportation reference Student, Staff (driver, helper) and School identities; boarding and drop-off are ext:Handover events shared with Care (CR-2). Ed-Fi has no transport model beyond a student's address. Missing is derived: a boarding ext:Handover with no matching drop handover or a class attendance event that disagrees (StudentSchoolAttendanceEvent / StudentSectionAttendanceEvent); ext:MissingAlert records the ladder steps."
+    }
+  },
+  {
+    "id": "people-transport-route-detail",
+    "area": "people",
+    "flow": "transport",
+    "title": "A route",
+    "path": "screens/people/transport/route-detail.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin",
+      "principal",
+      "vp",
+      "driver",
+      "helper"
+    ],
+    "states": [
+      "default",
+      "afternoon",
+      "big",
+      "empty",
+      "offline",
+      "loading",
+      "error"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "TR-1",
+      "TR-3",
+      "TR-8",
+      "Data view",
+      "P-9",
+      "L-6",
+      "D-19"
+    ],
+    "notes": "One idea: who gets on where, in which order, morning and afternoon. Crafted moment: each stop reads as a time, a landmark line ('Shiva temple, under the mobile tower') and the faces of the children who board there, so a stand-in driver or a new helper can run the route on day one. Morning and afternoon keep their own order because they differ more often than not; the seat count is per direction. The crew shows the usual driver and helper and who stands in for each. Times are learned from real trips, so the page says how sure they are. The map is one tap away for leaders who plan. Drivers and helpers see their own route with children's first names and faces only; leaders see all; an organization admin edits.",
+    "readiness": "planned",
+    "issue": "https://github.com/shoaibrain/edforge/issues/1963",
+    "focused": [
+      "empty"
+    ],
+    "edfi": {
+      "reads": [
+        "ext:Route",
+        "ext:RouteStop",
+        "ext:Vehicle",
+        "ext:StudentTransportation",
+        "Staff",
+        "Student"
+      ],
+      "writes": [],
+      "descriptors": [],
+      "note": "EdForge Transport extension (edforge-transport): ext:Route, ext:RouteStop, ext:Vehicle, ext:Trip and ext:StudentTransportation reference Student, Staff (driver, helper) and School identities; boarding and drop-off are ext:Handover events shared with Care (CR-2). Ed-Fi has no transport model beyond a student's address."
+    }
+  },
+  {
+    "id": "people-transport-add-route",
+    "area": "people",
+    "flow": "transport",
+    "title": "Add a route",
+    "path": "screens/people/transport/add-route.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin"
+    ],
+    "states": [
+      "default",
+      "empty",
+      "error",
+      "done",
+      "offline"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "TR-3",
+      "TR-8",
+      "Guided task",
+      "Map",
+      "P-3",
+      "P-4",
+      "N-8",
+      "Rubric 1-12",
+      "D-19"
+    ],
+    "notes": "One idea: start a new bus route that families can rely on. Crafted moment: the map draws the line as you add stops, and riders are suggested from students who live near each stop, so the admin confirms rather than searches. Guided task in five steps: name and times, stops (typed or tapped on the map, reordered by drag, with the map drawing the line as you go), the afternoon order, the bus and crew, and who rides. Each stop gets a landmark a stand-in driver would know; times are guessed from the road, then learned from the first week of trips. The afternoon has its own order step, because it differs from the morning more often than not. Riders are suggested from the stop each family asked for at admission, not from street addresses the school doesn't geocode, so the admin confirms rather than searches. The button names the result: Start Bus 4 on Monday 6 Poush. Error: the chosen driver already drives Bus 2 at that time.",
+    "readiness": "planned",
+    "issue": "https://github.com/shoaibrain/edforge/issues/1965",
+    "edfi": {
+      "reads": [
+        "Student",
+        "StudentEducationOrganizationAssociation",
+        "ext:Vehicle",
+        "Staff"
+      ],
+      "writes": [
+        "ext:Route",
+        "ext:RouteStop",
+        "ext:StudentTransportation"
+      ],
+      "descriptors": [],
+      "note": "EdForge Transport extension (edforge-transport): ext:Route, ext:RouteStop, ext:Vehicle, ext:Trip and ext:StudentTransportation reference Student, Staff (driver, helper) and School identities; boarding and drop-off are ext:Handover events shared with Care (CR-2). Ed-Fi has no transport model beyond a student's address. Riders near a stop come from the stop asked for at admission (StudentEducationOrganizationAssociation address)."
+    }
+  },
+  {
+    "id": "people-transport-helper-trip",
+    "area": "people",
+    "flow": "transport",
+    "title": "Today's trip (helper)",
+    "path": "screens/people/transport/helper-trip.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "helper"
+    ],
+    "states": [
+      "default",
+      "drop",
+      "no-one",
+      "end",
+      "wrong",
+      "before",
+      "offline",
+      "loading",
+      "error"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "TR-1",
+      "TR-2",
+      "TR-3",
+      "TR-5",
+      "TR-6",
+      "CR-2",
+      "CR-3",
+      "RC-1..RC-8",
+      "FR-2",
+      "P-9",
+      "A-1",
+      "D-19"
+    ],
+    "notes": "One idea: who gets on here, and who takes them off. Crafted moment: at a drop stop each child's card carries the faces of the adults who may collect them today, so the helper taps the adult standing at the door and never types a name; 'Never hand to' shows in red on the card. The phone belongs to the helper at the door, not the driver. At a pickup stop the faces of who boards here start hollow and fill as each child climbs on; a child whose family said not riding is already set and says who said it. A child who isn't at the stop starts a two-minute wait that counts down by itself, then the family is told: that is 'Not at the stop', never Missing, because the child never left the family's hands. If no one is there to collect, the safe default is 'Stays on the bus': the child rides back to school into the homework club and the family and transport desk are told at once. The trip can't end until the helper walks to the back and taps 'No one on board'. Something's wrong is one tap from every stop. Taps save on the phone and send in order when the signal returns (FR-2). The helper sees first names, classes and the faces of each child's collectors only.",
+    "readiness": "planned",
+    "issue": "https://github.com/shoaibrain/edforge/issues/1963",
+    "edfi": {
+      "reads": [
+        "ext:Trip",
+        "ext:StudentTransportation",
+        "Student",
+        "ext:Collector",
+        "Contact",
+        "StudentContactAssociation",
+        "ext:TransportAbsence"
+      ],
+      "writes": [
+        "ext:Handover",
+        "ext:TripEvent",
+        "ext:EmptyBusCheck"
+      ],
+      "descriptors": [
+        "RelationDescriptor",
+        "ext:HandoverMethodDescriptor",
+        "ext:TripIssueDescriptor"
+      ],
+      "note": "EdForge Transport extension (edforge-transport): ext:Route, ext:RouteStop, ext:Vehicle, ext:Trip and ext:StudentTransportation reference Student, Staff (driver, helper) and School identities; boarding and drop-off are ext:Handover events shared with Care (CR-2). Ed-Fi has no transport model beyond a student's address. Boarding and drop-off are ext:Handover events; Not at the stop is ext:TripEvent, never Missing. Collectors, Today only and Never hand to are the same ext:Collector list Care uses (CR-3)."
+    }
+  },
+  {
+    "id": "people-transport-driver-trip",
+    "area": "people",
+    "flow": "transport",
+    "title": "Drive mode (driver)",
+    "path": "screens/people/transport/driver-trip.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "driver"
+    ],
+    "states": [
+      "default",
+      "stopped",
+      "delay",
+      "stand-in",
+      "before",
+      "offline",
+      "done",
+      "loading",
+      "error"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "TR-3",
+      "TR-5",
+      "TR-8",
+      "FR-2",
+      "A-1",
+      "P-9",
+      "D-13",
+      "D-19"
+    ],
+    "notes": "One idea: where do I stop next. Crafted moment: drive mode is a dark sign like a navigation app, with the next stop as one huge word, its distance and time, and the two stops after it in grey; nothing to read twice at dawn. The driver's phone is a sender and a sign, not a form: touch is off while the bus moves except two large buttons, Delay (three reasons) and Help (calls the transport desk and shares where the bus is). The helper boards the children; on a van with no helper, boarding faces unlock only when the bus is stopped. Location starts with the trip and stops when it ends, never outside a trip. A stand-in driver gets each stop's landmark line and photo ('in front of the Shiva temple, under the mobile tower'), because routes live in drivers' heads. If the driver's phone dies, the helper's phone takes over sending the location.",
+    "readiness": "planned",
+    "issue": "https://github.com/shoaibrain/edforge/issues/1963",
+    "edfi": {
+      "reads": [
+        "ext:Trip",
+        "ext:RouteStop",
+        "Staff"
+      ],
+      "writes": [
+        "ext:TripEvent",
+        "ext:VehiclePosition"
+      ],
+      "descriptors": [
+        "ext:DelayReasonDescriptor"
+      ],
+      "note": "EdForge Transport extension (edforge-transport): ext:Route, ext:RouteStop, ext:Vehicle, ext:Trip and ext:StudentTransportation reference Student, Staff (driver, helper) and School identities; boarding and drop-off are ext:Handover events shared with Care (CR-2). Ed-Fi has no transport model beyond a student's address. Positions are ext:VehiclePosition, written only between trip start and end. Stop landmarks and photos are on ext:RouteStop."
+    }
+  },
+  {
+    "id": "people-transport-parent-bus",
+    "area": "people",
+    "flow": "transport",
+    "title": "My child's bus (parent)",
+    "path": "screens/people/transport/parent-bus.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "parent"
+    ],
+    "states": [
+      "default",
+      "on-board",
+      "late",
+      "afternoon",
+      "not-riding",
+      "error",
+      "no-bus",
+      "two-children",
+      "offline",
+      "loading"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "TR-1",
+      "TR-4",
+      "TR-6",
+      "TR-7",
+      "CR-2",
+      "CR-3",
+      "FR-1",
+      "FR-2",
+      "P-1",
+      "P-9",
+      "D-19",
+      "Plain words"
+    ],
+    "notes": "One idea: when do I walk out, and is my child safe. Crafted moment: the minutes to your stop are the big word, and under them a stop line, not a map: the bus sits between named stops and your stop is the ringed one, so it reads on a weak 4G edge in Dhading and in Nepali; the afternoon receipt names a person, 'Aarav is with Maya at Thopal, 4:22 PM', not a dot. Today's crew show as faces with the plate, the way ride apps taught families to check. From ten minutes out the same minutes and stop line sit on the lock screen (iOS Live Activity, Android ongoing notification, web push as fallback) and end at the handover. Not riding asks which trip and which days; Someone else collects picks a face from the family's list or adds a new person with a photo. When the signal drops the page says where the last update came from and greys the minutes, never a frozen bus pretending to be live. No SMS: a family without the app is on the office's Not reached list and gets a call or WhatsApp when something changes. A parent sees only their own child; two children on different buses switch by face at the top.",
+    "readiness": "planned",
+    "issue": "https://github.com/shoaibrain/edforge/issues/1963",
+    "edfi": {
+      "reads": [
+        "ext:Trip",
+        "ext:TripEvent",
+        "ext:StudentTransportation",
+        "ext:Handover",
+        "Staff",
+        "ext:Vehicle"
+      ],
+      "writes": [
+        "ext:TransportAbsence"
+      ],
+      "descriptors": [],
+      "note": "EdForge Transport extension (edforge-transport): ext:Route, ext:RouteStop, ext:Vehicle, ext:Trip and ext:StudentTransportation reference Student, Staff (driver, helper) and School identities; boarding and drop-off are ext:Handover events shared with Care (CR-2). Ed-Fi has no transport model beyond a student's address. A parent sees only their own child."
+    }
+  },
+  {
+    "id": "people-transport-someone-else",
+    "area": "people",
+    "flow": "transport",
+    "title": "Someone else collects (parent)",
+    "path": "screens/people/transport/someone-else.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "parent"
+    ],
+    "states": [
+      "default",
+      "new-person",
+      "friend",
+      "sent",
+      "offline",
+      "loading",
+      "error"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "TR-6",
+      "CR-3",
+      "P-1",
+      "P-9",
+      "FR-2",
+      "D-19",
+      "Plain words"
+    ],
+    "notes": "One idea: tell the bus who takes Aarav off today. Crafted moment: beside the choice the parent sees exactly the card the helper will see at the stop, Aarav's face with the chosen adult ringed, so the parent knows the helper can't hand him to anyone else. Pick a face from Aarav's list, or add a new person with a photo taken on the spot; either is Today only and ends after the trip. Going home with a friend needs the other family to accept before it counts; until then Aarav rides as usual. The button names the result: 'Maya collects Aarav at Thopal today'. Works offline and sends when the signal returns. A parent sees only their own children and the people on their list.",
+    "readiness": "planned",
+    "issue": "https://github.com/shoaibrain/edforge/issues/1963",
+    "edfi": {
+      "reads": [
+        "Student",
+        "Contact",
+        "StudentContactAssociation",
+        "ext:Collector",
+        "ext:StudentTransportation"
+      ],
+      "writes": [
+        "ext:Collector",
+        "Contact",
+        "ext:TransportPlanChange"
+      ],
+      "descriptors": [
+        "RelationDescriptor"
+      ],
+      "note": "EdForge Transport extension (edforge-transport): ext:Route, ext:RouteStop, ext:Vehicle, ext:Trip and ext:StudentTransportation reference Student, Staff (driver, helper) and School identities; boarding and drop-off are ext:Handover events shared with Care (CR-2). Ed-Fi has no transport model beyond a student's address. Someone else collects writes an ext:Collector with one date (Today only), the same list Care uses (CR-3); a new person is a Contact with a photo. Home with a friend is ext:TransportPlanChange that counts only once the other family accepts."
+    }
+  },
+  {
+    "id": "people-transport-gate-boarding",
+    "area": "people",
+    "flow": "transport",
+    "title": "Boarding at the gate (iPad)",
+    "path": "screens/people/transport/gate-boarding.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin"
+    ],
+    "states": [
+      "default",
+      "wrong-bus",
+      "all-on",
+      "empty",
+      "offline",
+      "loading",
+      "error"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "TR-2",
+      "TR-4",
+      "TR-6",
+      "CR-2",
+      "RC-1..RC-8",
+      "FR-2",
+      "P-9",
+      "L-6",
+      "D-19"
+    ],
+    "notes": "One idea: every child onto the right bus. Crafted moment: each bus is a bay of faces from today's plan with today's changes written in the bay, and a face tapped into the wrong bay stops before anything is saved with 'Pratima rides Bus 3, not Bus 2' and one button to put her right. Boarding at school is where wrong-bus mistakes happen, so the gate desk holds an iPad in landscape. Faces still to board are bright; boarded faces go quiet with the time. Children not going by bus today have their own bay that says who collects them. A bus without its helper can't close its bay. Taps save on the iPad and send when the signal returns.",
+    "readiness": "planned",
+    "issue": "https://github.com/shoaibrain/edforge/issues/1963",
+    "focused": [
+      "empty"
+    ],
+    "edfi": {
+      "reads": [
+        "ext:Trip",
+        "ext:StudentTransportation",
+        "ext:TransportPlanChange",
+        "ext:Collector",
+        "Student"
+      ],
+      "writes": [
+        "ext:Handover"
+      ],
+      "descriptors": [
+        "ext:HandoverMethodDescriptor"
+      ],
+      "note": "EdForge Transport extension (edforge-transport): ext:Route, ext:RouteStop, ext:Vehicle, ext:Trip and ext:StudentTransportation reference Student, Staff (driver, helper) and School identities; boarding and drop-off are ext:Handover events shared with Care (CR-2). Ed-Fi has no transport model beyond a student's address. Boarding at the gate is an ext:Handover from school to crew; the wrong-bus check compares the tap with ext:StudentTransportation before anything is written."
+    }
+  },
+  {
+    "id": "people-transport-vehicles",
+    "area": "people",
+    "flow": "transport",
+    "title": "Buses and their papers",
+    "path": "screens/people/transport/vehicles.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin",
+      "principal",
+      "vp"
+    ],
+    "states": [
+      "default",
+      "upload",
+      "big",
+      "empty",
+      "offline",
+      "loading",
+      "error"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "TR-8",
+      "P-1",
+      "P-9",
+      "L-6",
+      "D-19",
+      "Data view"
+    ],
+    "notes": "One idea: no bus runs on a lapsed paper. Crafted moment: each bus carries a shelf of its five papers (registration, route permit, insurance, pollution check, fitness) as cards, and the only colour on the page is the paper about to run out, with the days left as its word. Renewals also appear on Today for the admin two weeks ahead. Upload takes a photo of the new paper and reads its end date, which the admin confirms. Which papers a school keeps is a setting, not code, so other countries add their own. Leaders read; an organization admin uploads.",
+    "readiness": "planned",
+    "issue": "https://github.com/shoaibrain/edforge/issues/1963",
+    "focused": [
+      "empty"
+    ],
+    "edfi": {
+      "reads": [
+        "ext:Vehicle",
+        "ext:VehicleDocument",
+        "Staff"
+      ],
+      "writes": [
+        "ext:VehicleDocument"
+      ],
+      "descriptors": [
+        "ext:VehicleDocumentTypeDescriptor"
+      ],
+      "note": "EdForge Transport extension (edforge-transport): ext:Route, ext:RouteStop, ext:Vehicle, ext:Trip and ext:StudentTransportation reference Student, Staff (driver, helper) and School identities; boarding and drop-off are ext:Handover events shared with Care (CR-2). Ed-Fi has no transport model beyond a student's address. Papers are ext:VehicleDocument with a type from ext:VehicleDocumentTypeDescriptor (set per school) and begin and end dates (ED-4)."
+    }
+  },
+  {
+    "id": "people-transport-go-home",
+    "area": "people",
+    "flow": "transport",
+    "title": "How they go home today (teacher)",
+    "path": "screens/people/transport/go-home.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "teacher"
+    ],
+    "states": [
+      "default",
+      "released",
+      "empty",
+      "offline",
+      "loading",
+      "error"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "TR-4",
+      "TR-6",
+      "CR-2",
+      "CR-3",
+      "P-1",
+      "P-9",
+      "L-6",
+      "D-19"
+    ],
+    "notes": "One idea: send each child the right way home. Crafted moment: at dismissal the class page groups the children's faces by how they go home today (each bus, collected at the gate, the hostel, the homework club, walking), with today's changes in a band at the top, so the teacher releases a group with one look instead of a list. Morning attendance already carries 'came by Bus 2' under a face, so marking a bus rider absent raises the reconciliation at once. After release each face goes quiet with the time it was handed to the gate desk or the bus. Teachers see their own class only; the backend already scopes this.",
+    "readiness": "planned",
+    "issue": "https://github.com/shoaibrain/edforge/issues/1963",
+    "focused": [
+      "empty"
+    ],
+    "edfi": {
+      "reads": [
+        "Student",
+        "StudentSectionAssociation",
+        "Section",
+        "ext:StudentTransportation",
+        "ext:TransportPlanChange",
+        "ext:Collector",
+        "ext:CareEnrollment"
+      ],
+      "writes": [
+        "ext:Handover"
+      ],
+      "descriptors": [
+        "RelationDescriptor"
+      ],
+      "note": "EdForge Transport extension (edforge-transport): ext:Route, ext:RouteStop, ext:Vehicle, ext:Trip and ext:StudentTransportation reference Student, Staff (driver, helper) and School identities; boarding and drop-off are ext:Handover events shared with Care (CR-2). Ed-Fi has no transport model beyond a student's address. The class comes from StudentSectionAssociation on the register Section; hostel and homework club come from ext:CareEnrollment, so Care and Transport share one dismissal picture."
+    }
+  },
+  {
+    "id": "people-transport-transport-rules",
+    "area": "people",
+    "flow": "transport",
+    "title": "Transport rules (settings)",
+    "path": "screens/people/transport/transport-rules.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin",
+      "principal"
+    ],
+    "states": [
+      "default",
+      "changed",
+      "offline",
+      "loading",
+      "error"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "TR-1..TR-8",
+      "Archetype rule",
+      "P-1",
+      "P-9",
+      "D-19"
+    ],
+    "notes": "One idea: the school's own transport rules, each one sentence. Crafted moment: every rule reads as a plain sentence with its value inside it ('Wait 2 minutes at a stop before a child counts as not at the stop'), so the setting explains itself and there is nothing to look up. These are what make the product work in Nepal, India, the Gulf and the US without code: helper required, end-of-trip check, youngest age to walk home alone, minutes to wait, what happens when no one collects, how fast Missing climbs the ladder, which papers a bus needs. The code branches on these settings, never on country, as the archetype rule requires. Principals read; an organization admin changes them.",
+    "readiness": "planned",
+    "issue": "https://github.com/shoaibrain/edforge/issues/1963",
+    "edfi": {
+      "reads": [
+        "ext:TransportSettings"
+      ],
+      "writes": [
+        "ext:TransportSettings"
+      ],
+      "descriptors": [
+        "GradeLevelDescriptor",
+        "ext:VehicleDocumentTypeDescriptor"
+      ],
+      "note": "EdForge ext:TransportSettings on the School (workspace settings choose fields per archetype, never per country): helper required, empty-bus check, stop wait, youngest grade to walk alone (GradeLevelDescriptor), no-collect action, Missing ladder timing, change cut-off, required papers."
+    }
+  }
+]

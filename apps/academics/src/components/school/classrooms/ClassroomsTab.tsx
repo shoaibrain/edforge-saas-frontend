@@ -22,11 +22,14 @@ import { useAcadFlag, usePermission, useResourcePermissions } from '@edforge/aba
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { Bell, ChevronRight, Download, FileText, MessageSquare } from 'lucide-react'
 import { useAttendanceReminders } from '../../../hooks/useAttendanceReminders'
+import { ClassesFirstRun } from './ClassesFirstRun'
 import {
   Button,
   Checkbox,
   ChipsShowing,
+  ErrorState,
   FilterChips,
+  Figure,
   Flag,
   InlineAlert,
   ListKey,
@@ -339,6 +342,21 @@ export function ClassroomsTab() {
   const state = listStateOf({ loading: data.isLoading, error: data.isError, count: shown.length, filtered: rows.length > 0 })
   const stillToMark = todayTotals.notTaken + todayTotals.inProgress
 
+  // The list could not load, or the year has no classes: the state alone, never the figures and filters of a list that isn't there.
+  if (state === 'error') return <ErrorState title={t('school.classrooms.firstRun.error')} onRetry={data.retry} />
+  if (state === 'empty') {
+    return (
+      <div className="flex flex-col gap-4">
+        {year && !year.isCurrent && (
+          <div>
+            <YearChip years={data.years} value={year.yearId} onChange={(id) => setSearch({ year: id, sel: undefined })} />
+          </div>
+        )}
+        <ClassesFirstRun />
+      </div>
+    )
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <PulseBand
@@ -354,7 +372,8 @@ export function ClassroomsTab() {
           <PulseSection
             tone="blue"
             label={t('school.classrooms.hero.attendance')}
-            value={formatNumber(todayTotals.taken)}
+            // Figure parity compares the classrooms taken of those expected today (S3-21).
+            value={<Figure name="classroomsTaken" value={`${todayTotals.taken}/${todayTotals.expected}`}>{formatNumber(todayTotals.taken)}</Figure>}
             unit={t('school.classrooms.hero.takenOf', { expected: formatNumber(todayTotals.expected), marked: formatNumber(students.marked), enrolled: formatNumber(students.enrolled) })}
             caption={[
               t('school.classrooms.hero.stillToMark', { count: stillToMark, value: formatNumber(stillToMark) }),

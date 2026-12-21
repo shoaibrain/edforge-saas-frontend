@@ -7,8 +7,9 @@
 
 @import 'tailwindcss';
 
-/* `dark:` follows the in-app theme (.dark on <html>), not the OS setting. */
-@custom-variant dark (&:where(.dark, .dark *));
+/* `dark:` follows the in-app theme, not the OS setting, however it is applied:
+   .dark, a dark [data-theme] or an .ef-look-dark subtree. */
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *, [data-theme="dark-more-contrast"], [data-theme="dark-more-contrast"] *, .ef-look-dark, .ef-look-dark *));
 
 /* `phone:` — the canonical phone breakpoint (portrait < 768px, or a landscape
    phone), the same query as useBreakpoint() in @edforge/ui. */
@@ -18,16 +19,8 @@
   }
 }
 
-/* `phone-portrait:` — a phone held upright: `phone:` minus `phone-landscape:`,
-   the same as useIsPhonePortrait() in @edforge/ui. The #756 sizes use it, so
-   phone landscape keeps its look (#756 §6.8). */
-@custom-variant phone-portrait {
-  @media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 501px) {
-    @slot;
-  }
-}
-
-/* `phone-landscape:` — a phone on its side (useShellLayout's 'phone-landscape'). */
+/* `phone-landscape:` — a phone on its side: content only (a short screen
+   tightens, e.g. Today's cards); the chrome is the phone's either way. */
 @custom-variant phone-landscape {
   @media (max-height: 500px) and (max-width: 1023px) and (orientation: landscape) {
     @slot;
@@ -44,10 +37,14 @@
   }
 }
 
-/* Import all theme layers */
+/* Import all theme layers. tokens.css is generated from tokens/tokens.json; fonts.css
+   declares the Anek titles' faces. */
+@import './fonts.css';
+@import './tokens.css';
 @import './base.css';
 @import './components.css';
 @import './utilities.css';
+@import './school-paper.css';
 
 /* V2 animation classes (skeleton pulse, bar fill) */
 @import './v2-animations.css';

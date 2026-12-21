@@ -17,10 +17,10 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { showErrorToast } from '@/components/RequestIdRef'
 import { normalizePlatformLanguage, useTranslation } from '@edforge/i18n'
-import { Button, SegmentedControl, Select, Switch } from '@edforge/ui'
+import { Button, SegmentedControl, Select, Switch, useBreakpoint } from '@edforge/ui'
 import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
 import { useAuthStore } from '@/stores/auth.store'
-import { useThemeStore, type Theme } from '@/stores/theme.store'
+import { useThemeStore, type Contrast, type Theme } from '@/stores/theme.store'
 import { useShell, useSettings } from '@/lib/shell-context'
 import { usePreferencesQuery, useSaveLanguage } from '@/hooks/useLanguagePreference'
 import { preferencesKey } from '@/lib/settings/language'
@@ -30,7 +30,6 @@ import { LanguagePicker } from '@/components/settings/LanguagePicker'
 import { SettingsCard, SettingsFrame, SettingsRow, SettingsSkeleton } from '@/components/settings/SettingsShared'
 import { usersService, type UpdatePreferencesDto } from '@/services/users.service'
 import { clockExample, notificationsCardEnabled, TOPICS } from '@/lib/settings/preferences'
-import { useShellLayout } from '@/hooks/useShellLayout'
 import { PhonePreferences } from './phone/PhonePreferences'
 
 function NotificationsCard({ save }: { save: (dto: UpdatePreferencesDto) => void }) {
@@ -95,15 +94,15 @@ function NotificationsCard({ save }: { save: (dto: UpdatePreferencesDto) => void
 }
 
 export default function PreferencesPage() {
-  const layout = useShellLayout()
-  return layout === 'phone-portrait' || layout === 'phone-landscape' ? <PhonePreferences /> : <DesktopPreferences />
+  const layout = useBreakpoint()
+  return layout === 'phone' ? <PhonePreferences /> : <DesktopPreferences />
 }
 
 function DesktopPreferences() {
   const { t, i18n } = useTranslation('settings')
   const user = useAuthStore((s) => s.user)
   const queryClient = useQueryClient()
-  const { theme, setTheme } = useThemeStore()
+  const { theme, setTheme, contrast, setContrast } = useThemeStore()
   const { availableSchools } = useShell()
   const settings = useSettings()
   const saveLanguage = useSaveLanguage()
@@ -159,6 +158,22 @@ function DesktopPreferences() {
                 tabs={[
                   { id: 'light', label: t('preferences.themeLight') },
                   { id: 'dark', label: t('preferences.themeDark') },
+                  { id: 'system', label: t('preferences.page.thisDevice') },
+                ]}
+              />
+            }
+          />
+          <SettingsRow
+            title={t('preferences.contrast')}
+            description={`${t(`preferences.page.contrast.${contrast}`)} ${t('preferences.page.savedOnDevice')}`}
+            action={
+              <SegmentedControl
+                aria-label={t('preferences.contrast')}
+                value={contrast}
+                onChange={(next) => setContrast(next as Contrast)}
+                tabs={[
+                  { id: 'standard', label: t('preferences.contrastStandard') },
+                  { id: 'more', label: t('preferences.contrastMore') },
                   { id: 'system', label: t('preferences.page.thisDevice') },
                 ]}
               />

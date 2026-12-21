@@ -21,7 +21,7 @@ interface LedgerDay {
   name?: string
 }
 
-export const dayStatusKey = (schoolId: string, day: string) => ['school-day-status', schoolId, day] as const
+const dayStatusKey = (schoolId: string, day: string) => ['school-day-status', schoolId, day] as const
 
 /** Undefined while it loads; null when it can't be read (outside a year, or refused), so nothing is hidden on a guess. */
 export function useDayStatus(schoolId: string | null | undefined, day: string, enabled = true): DayStatus | null | undefined {

@@ -4,7 +4,7 @@
  * tap. No day strip, no all-caps weekdays, BS dates only (PE-06). The same
  * leave reads as the desktop board, so the counts agree.
  *
- * It is the one data view (#756 §6.5): a root page upright that keeps the dock,
+ * It is the one data view (#756 §6.5): a root page that keeps the dock,
  * the toolbar, When (Away today, Coming up) and Type in the sheet over the
  * month's loaded requests, so the count is the rows it then shows; chips; the
  * honest filtered-empty state. Waiting / Away now / All gave way to it. Role
@@ -17,14 +17,13 @@
  */
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { ChevronDown, Plus } from 'lucide-react'
+import { CalendarPlus, ChevronDown } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
-import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
+import { useIsSchoolLead } from '@edforge/abac'
 import {
-  Button,
-  EmptyState,
+  NoAccess,
   FilterSheet,
   GroupedList,
   ListFilterEmpty,
@@ -34,21 +33,21 @@ import {
   MobilePageFrame,
   Pager,
   PickerSheet,
-  RowInitials,
-  StatusBadge,
+  StatusWord,
   decodeFilters,
   encodeFilters,
-  useIsPhonePortrait,
   useListFilters,
 } from '@edforge/ui'
-import { personPicture } from '@edforge/ui/avatar'
+import { StaffAvatar } from '../../components/people-ui/StaffAvatar'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { usePeopleRoster, useSchoolDays } from '../../hooks/usePeopleData'
 import { useBoardLeave } from '../../hooks/useBoardLeave'
+import { OfflineFresh } from '../../components/people-ui/OfflineFresh'
 import { buildLeaveBoard, calendarKindOf, leaveTypeKey, monthLabel, schoolMonthOf, shiftMonth, type LeaveSearch, type LeaveState } from '../../lib/people'
 import { LEAVE_LEGACY_CLEARED, leaveFilters, leaveGroups } from '../../lib/people/list-filters'
 import { LeaveDecisionSheet } from './LeaveDecisionSheet'
 import { useLeaveDecisions } from '../../hooks/useLeaveDecisions'
+import { useStaffRights } from '../../hooks/useStaffRights'
 import { usePush } from './push'
 
 const PAGE = 25
@@ -61,9 +60,9 @@ export function PhoneLeave() {
   const push = usePush()
   const search = useSearch({ strict: false }) as LeaveSearch
   const schoolId = useActiveSchoolId()
-  const isAdmin = useIsTenantAdmin()
   const isLead = useIsSchoolLead(schoolId)
-  const portrait = useIsPhonePortrait()
+  // Deciding and recording leave is manage:staff (the Principal or a TenantAdmin).
+  const { canDecideLeave } = useStaffRights(schoolId)
   const archetype = useTenantContext().archetype ?? null
   const { today, calendar, format, formatRange } = useSchoolDate()
   const kind = calendarKindOf(calendar)
@@ -117,8 +116,8 @@ export function PhoneLeave() {
   const back = { label: t('peopleOverview.title'), ...push({ to: '/', search: {} }) }
   if (!isLead) {
     return (
-      <MobilePageFrame chrome={portrait ? 'root' : 'pushed'} title={t('leaveBoard.title')} back={back}>
-        <EmptyState size="card" title={t('leaveBoard.leadsOnly')} />
+      <MobilePageFrame chrome="root" title={t('leaveBoard.title')} back={back}>
+        <NoAccess level={2} title={t('leaveBoard.noAccess')} who={t('leaveBoard.leadsOnly')} />
       </MobilePageFrame>
     )
   }
@@ -139,17 +138,11 @@ export function PhoneLeave() {
 
   return (
     <MobilePageFrame
-      chrome={portrait ? 'root' : 'pushed'}
+      chrome="root"
       title={t('leaveBoard.title')}
-      subtitle={portrait ? undefined : monthButton}
       back={back}
-      trailing={
-        isAdmin ? (
-          <Button variant="ghost" size="icon" aria-label={t('leaveBoard.record.open')} onClick={() => set({ rec: true, sel: undefined })}>
-            <Plus className="h-5 w-5" aria-hidden="true" />
-          </Button>
-        ) : undefined
-      }
+      // Record sits at the top bar's end (kit `.pact`).
+      barActions={canDecideLeave ? [{ label: t('leaveBoard.record.open'), short: t('leaveBoard.record.short'), kind: 'filled', icon: CalendarPlus, onPress: () => set({ rec: true, sel: undefined }) }] : undefined}
       accessory={
         <ListToolbar
           listName={listName}
@@ -163,7 +156,8 @@ export function PhoneLeave() {
         />
       }
     >
-      {portrait && monthButton}
+      {monthButton}
+      <OfflineFresh asOf={leaveQuery.asOf} className="m-0 px-4" />
       {state === 'empty' && (filters.on || !!q) ? (
         <ListFilterEmpty listName={listName} onClear={() => set({ ...LEAVE_LEGACY_CLEARED, q: undefined, filters: undefined, sel: undefined })} />
       ) : state !== 'ready' ? (
@@ -184,7 +178,7 @@ export function PhoneLeave() {
             return (
               <MobileCardRow
                 key={l.leaveId}
-                leading={<RowInitials name={l.staffName} src={personPicture('staff', l.staffId)} />}
+                leading={<StaffAvatar decorative name={l.staffName} size="md" staffId={l.staffId} photoUrl={personOf(l.staffId)?.staff.photoUrl} />}
                 title={l.staffName}
                 meta={
                   <>
@@ -192,7 +186,7 @@ export function PhoneLeave() {
                     {r.state === 'wait' && rooms > 0 && <span className="block truncate text-[rgb(var(--state-warning-fg))]">{t('leaveBoard.phone.cover', { count: rooms, n: n(rooms) })}</span>}
                   </>
                 }
-                trailing={<StatusBadge tone={STATE_TONE[r.state]} size="sm">{t(`leaveBoard.state.${r.state}`)}</StatusBadge>}
+                trailing={<StatusWord tone={STATE_TONE[r.state]} label={t(`leaveBoard.state.${r.state}`)} />}
                 onPress={() => set({ sel: l.leaveId })}
               />
             )
@@ -206,7 +200,7 @@ export function PhoneLeave() {
       <LeaveDecisionSheet
         decision={selected}
         person={selected ? personOf(selected.leave.staffId) : undefined}
-        canDecide={isAdmin}
+        canDecide={canDecideLeave}
         busy={!!selected && decisions.busy === selected.leave.leaveId}
         today={today}
         schoolDays={schoolDays}

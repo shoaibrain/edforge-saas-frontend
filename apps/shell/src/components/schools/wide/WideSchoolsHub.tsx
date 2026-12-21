@@ -28,12 +28,11 @@ import { useMemo, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Building2, ChevronRight, Clock, Landmark, Plus } from 'lucide-react'
 import type { School } from '@edforge/types'
-import { GroupedList, ListRow, OfflineBanner, PulseBand, PulseSection, Ring, Sparkline, StackBar, StatusBadge, useConstrainedNetwork } from '@edforge/ui'
+import { GroupedList, ListRow, OfflineBanner, PulseBand, PulseSection, Ring, Sparkline, StackBar, StatusBadge, useConstrainedNetwork, useBreakpoint } from '@edforge/ui'
 import { useCanAccess } from '@edforge/abac'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
 import { useSchoolChoices } from '../../../hooks/useSchoolChoices'
-import { useShellLayout } from '../../../hooks/useShellLayout'
 import { useHomeGreeting } from '../../../hooks/useHomeGreeting'
 import { useShortMoney } from '../../../hooks/useHomeData'
 import { HUB_FIGURES_MAX, useSchoolPulses, type SchoolPulse } from '../../../hooks/useSchoolPulses'
@@ -438,7 +437,7 @@ export function WideSchoolsHub() {
   const { t, i18n } = useTranslation('dashboard')
   const { t: tNav } = useTranslation('nav')
   const navigate = useNavigate()
-  const layout = useShellLayout()
+  const layout = useBreakpoint()
   const canSeeMoney = useCanAccess('billing')
   const { tenantName, archetype } = useTenant()
   const { date } = useHomeGreeting()
@@ -475,7 +474,7 @@ export function WideSchoolsHub() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <p className="m-0 text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">{[group, date].filter(Boolean).join(' · ')}</p>
-          <h1 className="m-0 text-phone-title1 font-bold leading-8.5 tracking-[-0.02em] text-[rgb(var(--text-primary))]">{tNav('phoneTabs.schools')}</h1>
+          <h1 className="ef-ltitle">{tNav('phoneTabs.schools')}</h1>
         </div>
         <a
           href={ADD_SCHOOL}

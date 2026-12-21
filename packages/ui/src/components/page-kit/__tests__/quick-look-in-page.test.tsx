@@ -10,8 +10,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
-import { DataTable } from '../../data-table/DataTable'
-import { fieldColumns, type FieldSpec } from '../../data-table/list-spec'
+import { RowLink } from '../../data-table/RowLink'
+import { visibleFields, type FieldSpec } from '../../data-table/list-spec'
 import { useListUrlState, type ListSearch } from '../../data-table/list-url'
 import { QuickLookFrame, QuickLookPanel } from '../QuickLookPanel'
 import { useQuickLook } from '../use-quick-look'
@@ -62,13 +62,32 @@ function StudentsList({ initial = {} as Record<string, unknown>, width }: { init
         )
       }
     >
-      <DataTable
-        columns={fieldColumns(fields, { layout: 'desktop', quickLook: look.open })}
-        data={rows}
-        getRowId={(r) => r.id}
-        rowHref={(r) => look.href(r.id)}
-        onRowClick={(r) => look.onOpen(r.id)}
-      />
+      <table role="grid">
+        <thead>
+          <tr>
+            {visibleFields(fields, { layout: 'desktop', quickLook: look.open }).map((f) => (
+              <th key={f.id}>{f.label}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.id} className="relative">
+              {visibleFields(fields, { layout: 'desktop', quickLook: look.open }).map((f, i) => (
+                <td key={f.id}>
+                  {i === 0 ? (
+                    <RowLink href={look.href(r.id)} onOpen={() => look.onOpen(r.id)} data-row-id={r.id}>
+                      {f.value(r)}
+                    </RowLink>
+                  ) : (
+                    f.value(r)
+                  )}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </QuickLookFrame>
   )
 }

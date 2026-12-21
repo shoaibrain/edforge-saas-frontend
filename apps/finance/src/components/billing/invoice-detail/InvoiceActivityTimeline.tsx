@@ -64,7 +64,7 @@ const KIND_ICON: Record<InvoiceTimelineEventKind, ReactNode> = {
 
 const TONE_DOT: Record<Tone, string> = {
   neutral:
-    'border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]',
+    'border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
   info: 'border-[rgb(var(--state-info-border)/0.4)] bg-[rgb(var(--state-info-bg))] text-[rgb(var(--state-info-fg))]',
   success:
     'border-[rgb(var(--state-success-border)/0.4)] bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]',
@@ -176,7 +176,7 @@ export function InvoiceActivityTimeline({
               <div className="whitespace-nowrap pt-1 text-right text-xs text-[rgb(var(--text-tertiary))]">
                 {formatDate(e.at, settings)}
                 {bs && (
-                  <span className="block font-mono text-2xs text-[rgb(var(--text-tertiary))]">
+                  <span className="block text-2xs text-[rgb(var(--text-tertiary))]">
                     BS {bs}
                   </span>
                 )}

@@ -12,7 +12,7 @@ import type { ClassworkItemResponseDto, SectionClassworkResponseDto } from '@aib
 import { apiGet, type ExtraConfig } from '../lib/api'
 import { usePortalRequest } from '../lib/portal-role'
 
-export const portalClassworkKeys = {
+const portalClassworkKeys = {
   all: ['portal-classwork'] as const,
   section: (schoolId: string, sectionId: string) =>
     [...portalClassworkKeys.all, 'section', schoolId, sectionId] as const,

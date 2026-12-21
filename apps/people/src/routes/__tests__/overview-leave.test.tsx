@@ -10,6 +10,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { initI18n } from '@edforge/i18n'
+import { getPageActions } from '@edforge/config/phone-chrome'
 
 const SCHOOL = 'school-hill'
 const TODAY = '2026-11-27'
@@ -23,7 +24,12 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
 }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
-vi.mock('@edforge/abac', () => ({ useIsTenantAdmin: () => true, useIsSchoolLead: () => true, usePermission: () => true }))
+// `decides`: holds manage:staff, as the Principal and a TenantAdmin do; a VicePrincipal leads but does not (useStaffRights.test).
+const viewer = vi.hoisted(() => ({ decides: true }))
+vi.mock('@edforge/abac', async () => {
+  const { createContext } = await import('react')
+  return { ABACContext: createContext(null), useIsTenantAdmin: () => viewer.decides, useIsSchoolLead: () => true, usePermission: (action: string) => action === 'view' || viewer.decides }
+})
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'PABSON' }) }))
 vi.mock('@edforge/date-utils', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
@@ -56,6 +62,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  viewer.decides = true
   route.search = {}
   screenSize.phone = false
   api.apiGet.mockImplementation(async (url: string) => {
@@ -84,6 +91,23 @@ describe('People overview (S10-03)', () => {
     expect(within(band).getByRole('link', { name: /Decide/ })).toHaveAttribute('href', '/people/leave')
     expect(within(screen.getByRole('region', { name: 'Leave this week' })).getAllByText('anita Rai').length).toBeGreaterThan(0)
     expect(screen.getByRole('link', { name: /Users, access and roles are set up in Settings/ })).toHaveAttribute('href', '/settings/organization/access')
+  })
+
+  it('gives the top bar Add staff for whoever may add staff (kit `.ih-act`, `.pact plainact`)', async () => {
+    const { unmount } = renderUi(<Overview />)
+    expect(getPageActions()?.actions).toEqual([expect.objectContaining({ label: 'Add staff' })])
+    unmount()
+    screenSize.phone = true
+    const phone = renderUi(<Overview />)
+    const [add] = getPageActions()?.actions ?? []
+    expect(add).toMatchObject({ label: 'Add staff', short: 'Add staff' })
+    expect(add.kind ?? 'plain').toBe('plain')
+    add.onPress?.()
+    expect(route.navigate).toHaveBeenCalledWith({ to: '/staff/new' })
+    phone.unmount()
+    viewer.decides = false
+    renderUi(<Overview />)
+    expect(getPageActions()).toBeNull()
   })
 
   it("leaves Who's in today off a phone", async () => {
@@ -151,6 +175,24 @@ describe('when the school leave cannot be read', () => {
 })
 
 describe('People › Leave', () => {
+  it('shows a lead who does not decide (the Vice Principal) the waiting requests with no Approve, Turn down or Record leave', async () => {
+    viewer.decides = false
+    renderUi(<LeavePage />)
+    expect(await screen.findByRole('link', { name: /prakash Rai/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: "Approve prakash Rai's leave" })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Turn down/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Record leave' })).not.toBeInTheDocument()
+  })
+
+  it('keeps Leave to decide off the overview for a lead who does not decide', async () => {
+    viewer.decides = false
+    renderUi(<Overview />)
+    const band = await screen.findByRole('region', { name: 'The staff room today' })
+    await within(band).findByText('Working today')
+    expect(within(band).queryByText('Leave to decide')).not.toBeInTheDocument()
+    expect(within(band).queryByRole('link', { name: /Decide/ })).not.toBeInTheDocument()
+  })
+
   it('approves a waiting request inline', async () => {
     const user = userEvent.setup()
     api.apiPatch.mockResolvedValue({})
@@ -159,7 +201,7 @@ describe('People › Leave', () => {
     await waitFor(() => expect(api.apiPatch).toHaveBeenCalledWith('/staff/prakash/leave/w/approve', {}))
   })
 
-  it('records leave as one create and one approval', async () => {
+  it('records leave as one create and one approval, keeping which half of the day (F-03)', async () => {
     const user = userEvent.setup()
     route.search = { rec: true }
     api.apiPost.mockResolvedValue({ leaveId: 'n1', staffId: 'anita', staffName: 'anita Rai' })
@@ -169,6 +211,8 @@ describe('People › Leave', () => {
     await user.click(within(form).getByRole('combobox'))
     await user.click(await screen.findByRole('option', { name: 'anita Rai' }))
     await user.click(within(form).getByRole('radio', { name: 'Half day' }))
+    expect(within(form).getByRole('radio', { name: 'Morning' })).toHaveAttribute('aria-checked', 'true')
+    await user.click(within(form).getByRole('radio', { name: 'Afternoon' }))
     await user.click(within(form).getByRole('button', { name: 'Record and approve' }))
     await waitFor(() => expect(api.apiPost).toHaveBeenCalledWith('/staff/anita/leave', expect.objectContaining({ leaveType: 'sick', durationType: 'half_day_pm' })))
     await waitFor(() => expect(api.apiPatch).toHaveBeenCalledWith('/staff/anita/leave/n1/approve', { approvalNotes: 'Recorded by the office' }))

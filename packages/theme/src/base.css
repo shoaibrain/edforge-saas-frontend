@@ -5,14 +5,8 @@
  * This file should be imported by all EdForge applications.
  */
 
-/* Font loaded via <link> in index.html for faster LCP (no render-blocking @import) */
-
 /* Custom theme configuration with Coolors palette */
 @theme {
-  --font-sans: 'Inter Variable', 'Inter', system-ui, sans-serif;
-  --font-display: 'Fraunces', Georgia, 'Noto Serif Devanagari', serif;
-  --font-devanagari: 'Noto Sans Devanagari', 'Inter', system-ui, sans-serif;
-
   /* Micro-type scale — sub-text-xs sizes for dense operator dashboards.
      Tailwind ships no built-in font-size token below text-xs (12px). These
      fill the 9–11px range that the analytics/attendance dashboards rely on,
@@ -132,20 +126,12 @@
   --color-rust-800: #230604;
   --color-rust-900: #110302;
 
-  /*
-   * Elevation utilities (shadow-*). These map to the semantic --elevation-*
-   * tokens defined in :root (+ .dark), so the generated shadow utilities are
-   * theme-aware. @edforge/ui components reference these by class name
-   * (shadow-popover on listbox/combobox panels, shadow-modal on dialogs, …),
-   * so they must exist in @theme or those surfaces render with no elevation.
-   */
-  --shadow-raised: var(--elevation-raised);
-  --shadow-card: var(--elevation-raised);
-  --shadow-overlay: var(--elevation-overlay);
-  --shadow-hover: var(--elevation-overlay);
-  --shadow-modal: var(--elevation-modal);
-  --shadow-popover: var(--elevation-popover);
-  /* Crayon, area and sky utilities. Theme-aware: they read the triplets in :root / .dark. */
+  /* Shadow utilities beyond the generated shadow-raised, -popover, -modal
+     and -float (tokens.css): older names @edforge/ui components still use. */
+  --shadow-card: var(--shadow-raised);
+  --shadow-overlay: var(--shadow-popover);
+  --shadow-hover: var(--shadow-popover);
+  /* Crayon (retired), area and sky (retired) utilities, theme-aware through the aliases in :root. */
   --color-crayon-teal-soft: rgb(var(--crayon-teal-soft));
   --color-crayon-teal: rgb(var(--crayon-teal));
   --color-crayon-teal-ink: rgb(var(--crayon-teal-ink));
@@ -172,14 +158,8 @@
   --color-area-analytics-soft: rgb(var(--area-analytics-soft));
   --color-area-analytics-ink: rgb(var(--area-analytics-ink));
   --color-area-people: rgb(var(--area-people));
-  --color-area-people-soft: rgb(var(--area-people-soft));
-  --color-area-people-ink: rgb(var(--area-people-ink));
   --color-area-academics: rgb(var(--area-academics));
-  --color-area-academics-soft: rgb(var(--area-academics-soft));
-  --color-area-academics-ink: rgb(var(--area-academics-ink));
   --color-area-finance: rgb(var(--area-finance));
-  --color-area-finance-soft: rgb(var(--area-finance-soft));
-  --color-area-finance-ink: rgb(var(--area-finance-ink));
   --color-area-messages: rgb(var(--area-messages));
   --color-area-messages-soft: rgb(var(--area-messages-soft));
   --color-area-messages-ink: rgb(var(--area-messages-ink));
@@ -189,35 +169,6 @@
   --color-area-settings-soft: rgb(var(--area-settings-soft));
   --color-area-settings-ink: rgb(var(--area-settings-ink));
   /* Colour-by-role utilities (#717 F0b). */
-  --color-separator: rgb(var(--separator));
-  --color-track: rgb(var(--track));
-  --color-state-success-mark: rgb(var(--state-success-mark));
-  --color-state-warning-mark: rgb(var(--state-warning-mark));
-  --color-state-danger-mark: rgb(var(--state-danger-mark));
-  --color-state-neutral-mark: rgb(var(--state-neutral-mark));
-  --color-on-state-warning-mark: rgb(var(--on-state-warning-mark));
-  --color-on-state-danger-mark: rgb(var(--on-state-danger-mark));
-  --color-area-academics-mark: rgb(var(--area-academics-mark));
-  --color-area-academics-tile: rgb(var(--area-academics-tile));
-  --color-area-finance-mark: rgb(var(--area-finance-mark));
-  --color-area-finance-tile: rgb(var(--area-finance-tile));
-  --color-area-people-mark: rgb(var(--area-people-mark));
-  --color-area-people-tile: rgb(var(--area-people-tile));
-  --color-level-1: rgb(var(--level-1));
-  --color-level-2: rgb(var(--level-2));
-  --color-level-3: rgb(var(--level-3));
-  --color-level-4: rgb(var(--level-4));
-  --color-chart-cat-1: rgb(var(--chart-cat-1));
-  --color-chart-cat-2: rgb(var(--chart-cat-2));
-  --color-chart-cat-3: rgb(var(--chart-cat-3));
-  --color-chart-cat-4: rgb(var(--chart-cat-4));
-  --color-chart-cat-5: rgb(var(--chart-cat-5));
-  --color-chart-cat-6: rgb(var(--chart-cat-6));
-  --color-chart-seq-1: rgb(var(--chart-seq-1));
-  --color-chart-seq-2: rgb(var(--chart-seq-2));
-  --color-chart-seq-3: rgb(var(--chart-seq-3));
-  --color-chart-seq-4: rgb(var(--chart-seq-4));
-  --color-chart-seq-5: rgb(var(--chart-seq-5));
   --color-sky-morning-top: rgb(var(--sky-morning-top));
   --color-sky-morning-bottom: rgb(var(--sky-morning-bottom));
   --color-sky-afternoon-top: rgb(var(--sky-afternoon-top));
@@ -228,86 +179,40 @@
   --color-sky-night-bottom: rgb(var(--sky-night-bottom));
 }
 
-/* CSS Custom Properties for theming */
+/* Hand-kept tokens the design language's tokens.json does not carry. The
+   colours it does carry (ground, text, tint, status, area, chart, level,
+   shadows, glass) come from the generated tokens.css, in four themes. */
 :root {
-  /* Font */
-  --font-sans: 'Inter Variable', 'Inter', system-ui, sans-serif;
-
-  /* Brand tint (#711 HIG Color) — the ONE accent: primary actions, links,
-     selected states, focus. Status colors below never reuse it. */
-  --tint: 43 111 122;
-  --tint-hover: 36 92 101;
-  --tint-pressed: 31 90 99;
-  --tint-soft: 220 237 238;
-  --tint-ink: 31 79 86;
-  --on-tint: 255 255 255;
   /* Today card (#717 §10.2): the one brand gradient, white text on teal. */
   --today-from: 43 111 122;
   --today-to: 31 79 86;
   --today-ink: 255 255 255;
   --today-muted: 214 236 238;
 
-  /* Background — calm neutrals: page, grouped cell, raised */
-  --background-primary: 242 244 243;
-  --background-secondary: 255 255 255;
-  --background-tertiary: 230 234 233;
-  --background-elevated: 255 255 255;
-  --background-overlay: 29 53 51;
-  --background-inverse: 29 53 51;
-
-  /* Text */
-  --text-primary: 29 53 51;
-  --text-secondary: 78 102 99;
-  --text-tertiary: 92 108 107;
-  --text-inverted: 255 255 255;
-
-  /* Borders */
-  --border-primary: 116 137 127;
-  --border-secondary: 116 137 127;
-  --border-tertiary: 106 127 120;
-
   /* Semantic roles */
   --text-muted: var(--text-tertiary);
-  --text-disabled: 163 181 174;
   --text-on-accent: 255 255 255;
+  --text-inverted: var(--background-secondary);
+  --background-inverse: var(--text-primary);
+  --border-secondary: var(--border-primary);
+  --border-tertiary: var(--text-tertiary);
   --border-subtle: var(--border-secondary);
   --border-default: var(--border-primary);
   --border-strong: var(--border-tertiary);
   --border-focus: var(--tint);
-  --action-primary-bg: var(--tint);
-  --action-primary-bg-hover: var(--tint-hover);
-  --action-primary-bg-active: var(--tint-pressed);
-  --action-primary-fg: var(--on-tint);
+  --tint-hover: var(--tint-pressed);
   --action-secondary-bg: var(--background-tertiary);
   --action-secondary-fg: var(--text-secondary);
-  --action-danger-bg: 194 81 76;
   --action-danger-fg: var(--text-on-accent);
-  --state-success-bg: 221 243 227;
-  --state-success-fg: 26 110 55;
   --state-success-border: 47 140 80;
-  --state-warning-bg: 253 240 213;
-  --state-warning-fg: 138 83 0;
   --state-warning-border: 199 132 30;
-  --state-danger-bg: 251 227 225;
-  --state-danger-fg: 141 42 37;
   --state-danger-border: 199 88 80;
   --state-info-bg: var(--background-tertiary);
   --state-info-fg: var(--text-secondary);
   --state-info-border: var(--state-neutral-mark);
-  /* Colour by role (#717 plan §2.4, color-tokens.json): marks are dots, bars,
-     rings and lines; tiles carry an area icon; level and chart scales. */
-  --separator: 220 226 224;
-  --track: 236 239 238;
   /* Segmented control: the selected segment is lighter than its track in both themes (L-13). */
   --segment-track: var(--background-tertiary);
   --segment-selected: 255 255 255;
-  --state-success-mark: 24 122 59;
-  --state-warning-mark: 199 134 10;
-  --state-danger-mark: 134 18 19;
-  --state-neutral-mark: 121 138 139;
-  --on-state-warning-mark: 42 30 5;
-  --on-state-danger-mark: 255 255 255;
-  --area-academics-mark: 92 57 169;
   /* Calendar marks (SET-A5, calendar spec §4.2): closed days are warm, never error red. */
   --cal-holiday-bg: 253 221 211;
   --cal-holiday-fg: 160 54 26;
@@ -322,26 +227,26 @@
   --cal-test-fg: var(--area-academics-ink);
   --cal-staff-bg: var(--area-people-soft);
   --cal-staff-fg: var(--area-people-ink);
-  --area-academics-tile: 92 57 169;
-  --area-finance-mark: 63 128 216;
-  --area-finance-tile: 63 128 216;
-  --area-people-mark: 171 75 144;
-  --area-people-tile: 171 75 144;
-  --level-1: 108 134 134;
-  --level-2: 79 105 104;
-  --level-3: 52 77 77;
-  --level-4: 27 51 50;
-  --chart-cat-1: 63 128 216;
-  --chart-cat-2: 92 57 169;
-  --chart-cat-3: 171 75 144;
-  --chart-cat-4: 141 151 56;
-  --chart-cat-5: 108 65 26;
-  --chart-cat-6: 35 77 99;
-  --chart-seq-1: 232 228 255;
-  --chart-seq-2: 194 185 236;
-  --chart-seq-3: 158 143 215;
-  --chart-seq-4: 124 101 192;
-  --chart-seq-5: 92 57 169;
+
+  /* Areas (C-0 role table): one colour per module where modules meet;
+     Settings and Organization are neutral. */
+  --area-academics: var(--area-academics-mark);
+  --area-finance: var(--area-finance-mark);
+  --area-people: var(--area-people-mark);
+  --area-home: var(--tint);
+  --area-home-soft: var(--tint-soft);
+  --area-home-ink: var(--tint-ink);
+  --area-analytics: var(--tint);
+  --area-analytics-soft: var(--tint-soft);
+  --area-analytics-ink: var(--tint-ink);
+  --area-messages: var(--area-finance-mark);
+  --area-messages-soft: var(--area-finance-soft);
+  --area-messages-ink: var(--area-finance-ink);
+  --area-platform: var(--action-danger-bg);
+  --area-platform-soft: var(--state-danger-bg);
+  --area-platform-ink: var(--state-danger-fg);
+  --area-settings-soft: var(--background-tertiary);
+  --area-settings-ink: var(--text-secondary);
 
   /* File marks (PdfAction) */
   --file-tile: var(--background-tertiary);
@@ -354,95 +259,11 @@
   --color-warning: rgb(var(--state-warning-fg));
   --color-danger: rgb(var(--state-danger-fg));
 
-  /* Crayon box: soft / crayon / ink per hue. Crayons fill and mark; inks carry text and icons. */
-  --crayon-teal-soft: 217 236 230;
-  --crayon-teal: 47 125 132;
-  --crayon-teal-ink: 33 73 70;
-  --crayon-orange-soft: 245 220 202;
-  --crayon-orange: 229 132 77;
-  --crayon-orange-ink: 128 66 36;
-  --crayon-violet-soft: 232 221 252;
-  --crayon-violet: 117 79 197;
-  --crayon-violet-ink: 72 46 130;
-  --crayon-gold-soft: 251 234 176;
-  --crayon-gold: 206 145 51;
-  --crayon-gold-ink: 116 84 32;
-  --crayon-blue-soft: 219 229 253;
-  --crayon-blue: 72 106 217;
-  --crayon-blue-ink: 36 57 118;
-  --crayon-red-soft: 249 217 216;
-  --crayon-red: 194 81 76;
-  --crayon-red-ink: 112 38 35;
-  --crayon-green: 98 167 104;
-
-  /* Areas: one crayon per product area (sidebar pill, header wash, KPI chips) */
-  --area-home: var(--crayon-teal);
-  --area-home-soft: var(--crayon-teal-soft);
-  --area-home-ink: var(--crayon-teal-ink);
-  --area-analytics: var(--crayon-teal);
-  --area-analytics-soft: var(--crayon-teal-soft);
-  --area-analytics-ink: var(--crayon-teal-ink);
-  --area-people: 171 75 144;
-  --area-people-soft: 254 226 243;
-  --area-people-ink: 112 41 93;
-  --area-academics: 92 57 169;
-  --area-academics-soft: 234 230 254;
-  --area-academics-ink: 75 54 129;
-  --area-finance: 63 128 216;
-  --area-finance-soft: 224 236 254;
-  --area-finance-ink: 19 68 133;
-  --area-messages: var(--crayon-blue);
-  --area-messages-soft: var(--crayon-blue-soft);
-  --area-messages-ink: var(--crayon-blue-ink);
-  --area-platform: var(--crayon-red);
-  --area-platform-soft: var(--crayon-red-soft);
-  --area-platform-ink: var(--crayon-red-ink);
-  --area-settings-soft: 227 236 230;
-  --area-settings-ink: 78 102 99;
-
-  /* Module accents, pointed at the crayon box */
-  --accent-academics: var(--crayon-violet);
-  --accent-finance: var(--crayon-gold);
-  --accent-attendance: var(--crayon-blue);
-  --accent-enrollment: var(--crayon-orange);
-  --accent-coral: var(--crayon-orange);
-  --accent-reports: var(--crayon-teal);
-  --accent-settings: 91 111 108;
-  --accent-academics-text: var(--crayon-violet-ink);
-  --accent-finance-text: var(--crayon-gold-ink);
-  --accent-attendance-text: var(--crayon-blue-ink);
-  --accent-enrollment-text: var(--crayon-orange-ink);
-  --accent-coral-text: var(--crayon-orange-ink);
-  --accent-reports-text: var(--crayon-teal-ink);
-
-  /* Time-of-day sky (greeting bands) */
-  --sky-morning-top: 253 227 200;
-  --sky-morning-bottom: 243 250 239;
-  --sky-afternoon-top: 207 220 251;
-  --sky-afternoon-bottom: 238 245 251;
-  --sky-evening-top: 248 207 207;
-  --sky-evening-bottom: 236 225 251;
-  --sky-night-top: 201 189 240;
-  --sky-night-bottom: 230 221 251;
-
-  /* Phone experience (#756 §3.1): badge fill, glass material and edge, the
-     floating shadow, the lead Today card gradient and the ink of its white
-     button. Glass is always drawn with the .ef-glass utility, which falls
-     back to a solid surface. The gradient and the ink are the same in both
-     themes, so .dark does not redefine them. */
-  --badge-bg: 180 68 63;
-  --material-glass: rgba(255, 255, 255, 0.66);
-  --material-glass-edge: rgba(29, 53, 51, 0.12);
-  --shadow-float: 0 10px 30px rgba(29, 53, 51, 0.18), 0 1px 3px rgba(29, 53, 51, 0.08);
+  /* Phone experience (#756 §3.1): the lead Today card gradient and the ink
+     of its white button, the same in both themes, so .dark does not redefine
+     them. Glass comes from the generated tokens (glass-*, scroll-edge-*). */
   --brand-gradient: linear-gradient(140deg, #24626c 0%, #2b6f7a 45%, #398187 100%);
   --brand-ink: 31 90 99;
-
-  /* Elevation (ink-tinted in light) */
-  --elevation-flat: none;
-  --elevation-raised: 0 1px 2px rgba(29, 53, 51, 0.06), 0 1px 3px rgba(29, 53, 51, 0.05);
-  --elevation-overlay: 0 8px 24px rgba(29, 53, 51, 0.12);
-  --elevation-modal: 0 1px 0 rgba(29, 53, 51, 0.04), 0 24px 60px -32px rgba(29, 53, 51, 0.28);
-  --elevation-popover: 0 12px 32px rgba(29, 53, 51, 0.14);
 
   --motion-duration-instant: 80ms;
   --motion-duration-fast: 150ms;
@@ -452,89 +273,86 @@
   --motion-easing-enter: cubic-bezier(0.16, 1, 0.3, 1);
   --motion-easing-exit: cubic-bezier(0.4, 0, 1, 1);
 
-  /* Prototype semantic aliases — Edforge DataTable & future Design imports
-     read these names. They map onto the primitives above; no new colors. */
-  --mint: rgb(var(--tint));
-  --mint-soft: rgb(var(--tint-soft));
-  --mint-border: rgb(var(--tint));
   --dt-easing: cubic-bezier(.32, .72, 0, 1);
   --dt-duration: 200ms;
   --dt-row-h-comfortable: 60px;
   --dt-row-h-compact: 44px;
   --dt-header-h-comfortable: 42px;
   --dt-header-h-compact: 36px;
+
+  /* RETIRED (design language §3): crayon-*, accent-*, sky-*, elevation-*,
+     action-primary-* and mint. Aliases onto role tokens so nothing breaks
+     while module plans move off them; FS-21 deletes them. `pnpm check:hig`
+     counts every use (retiredTokens) and the count may only go down. */
+  --crayon-teal-soft: var(--tint-soft);
+  --crayon-teal: var(--tint);
+  --crayon-teal-ink: var(--tint-ink);
+  --crayon-violet-soft: var(--area-academics-soft);
+  --crayon-violet: var(--area-academics-mark);
+  --crayon-violet-ink: var(--area-academics-ink);
+  --crayon-blue-soft: var(--area-finance-soft);
+  --crayon-blue: var(--area-finance-mark);
+  --crayon-blue-ink: var(--area-finance-ink);
+  --crayon-gold-soft: var(--state-warning-bg);
+  --crayon-gold: var(--state-warning-mark);
+  --crayon-gold-ink: var(--state-warning-fg);
+  --crayon-orange-soft: var(--state-warning-bg);
+  --crayon-orange: var(--state-warning-mark);
+  --crayon-orange-ink: var(--state-warning-fg);
+  --crayon-red-soft: var(--state-danger-bg);
+  --crayon-red: var(--action-danger-bg);
+  --crayon-red-ink: var(--state-danger-fg);
+  --crayon-green: var(--state-success-mark);
+  --accent-academics: var(--crayon-violet);
+  --accent-finance: var(--crayon-gold);
+  --accent-attendance: var(--crayon-blue);
+  --accent-enrollment: var(--crayon-orange);
+  --accent-coral: var(--crayon-orange);
+  --accent-reports: var(--crayon-teal);
+  --accent-settings: var(--text-secondary);
+  --accent-academics-text: var(--crayon-violet-ink);
+  --accent-finance-text: var(--crayon-gold-ink);
+  --accent-attendance-text: var(--crayon-blue-ink);
+  --accent-enrollment-text: var(--crayon-orange-ink);
+  --accent-coral-text: var(--crayon-orange-ink);
+  --accent-reports-text: var(--crayon-teal-ink);
+  --sky-morning-top: var(--background-tertiary);
+  --sky-morning-bottom: var(--background-primary);
+  --sky-afternoon-top: var(--background-tertiary);
+  --sky-afternoon-bottom: var(--background-primary);
+  --sky-evening-top: var(--background-tertiary);
+  --sky-evening-bottom: var(--background-primary);
+  --sky-night-top: var(--background-tertiary);
+  --sky-night-bottom: var(--background-primary);
+  --elevation-flat: none;
+  --elevation-raised: var(--shadow-raised);
+  --elevation-overlay: var(--shadow-popover);
+  --elevation-modal: var(--shadow-modal);
+  --elevation-popover: var(--shadow-popover);
+  --action-primary-bg: var(--tint);
+  --action-primary-bg-hover: var(--tint-hover);
+  --action-primary-bg-active: var(--tint-pressed);
+  --action-primary-fg: var(--on-tint);
+  --mint: rgb(var(--tint));
+  --mint-soft: rgb(var(--tint-soft));
+  --mint-border: rgb(var(--tint));
 }
 
-.dark {
-  --tint: 95 176 181;
-  --tint-hover: 120 192 196;
-  --tint-pressed: 124 195 199;
-  --tint-soft: 28 53 55;
-  --tint-ink: 169 218 221;
-  --on-tint: 15 23 21;
+/* Dark-only values the JSON does not carry: on every selector a dark theme is
+   applied by (tokens.css uses the same ones), not only .dark. */
+.dark,
+[data-theme="dark"],
+[data-theme="dark-more-contrast"],
+.ef-look-dark {
   --today-from: 33 76 83;
   --today-to: 22 50 55;
   --today-ink: 236 244 240;
   --today-muted: 184 222 224;
 
-  /* Background */
-  --background-primary: 14 19 18;
-  --background-secondary: 26 33 32;
-  --background-tertiary: 40 49 48;
-  --background-elevated: 35 43 42;
-  --background-overlay: 5 9 8;
-  --background-inverse: 228 237 232;
-
-  /* Text */
-  --text-primary: 228 237 232;
-  --text-secondary: 184 199 192;
-  --text-tertiary: 140 153 145;
-  --text-inverted: 29 53 51;
-
-  /* Borders */
-  --border-primary: 106 127 120;
-  --border-secondary: 106 127 120;
-  --border-tertiary: 143 165 157;
-
-  /* Semantic roles */
-  --text-muted: var(--text-tertiary);
-  --text-disabled: 85 102 95;
-  --border-subtle: var(--border-secondary);
-  --border-default: var(--border-primary);
-  --border-strong: var(--border-tertiary);
-  --border-focus: var(--tint);
-  --action-primary-bg: var(--tint);
-  --action-primary-bg-hover: var(--tint-hover);
-  --action-primary-bg-active: var(--tint-pressed);
-  --action-primary-fg: var(--on-tint);
-  --action-secondary-bg: var(--background-tertiary);
-  --action-secondary-fg: var(--text-secondary);
-  --action-danger-bg: 179 76 71;
-  --action-danger-fg: var(--text-on-accent);
-  --state-success-bg: 23 48 31;
-  --state-success-fg: 127 214 155;
   --state-success-border: 63 150 95;
-  --state-warning-bg: 58 46 20;
-  --state-warning-fg: 242 196 107;
   --state-warning-border: 184 135 58;
-  --state-danger-bg: 63 34 32;
-  --state-danger-fg: 241 172 166;
   --state-danger-border: 185 84 77;
-  --state-info-bg: var(--background-tertiary);
-  --state-info-fg: var(--text-secondary);
-  --state-info-border: var(--state-neutral-mark);
-  /* Colour by role (#717 plan §2.4, color-tokens.json): marks are dots, bars,
-     rings and lines; tiles carry an area icon; level and chart scales. */
-  --separator: 46 56 55;
-  --track: 44 53 52;
   --segment-selected: 72 85 83;
-  --state-success-mark: 95 184 117;
-  --state-warning-mark: 254 208 121;
-  --state-danger-mark: 191 84 75;
-  --state-neutral-mark: 115 132 131;
-  --on-state-warning-mark: 42 30 5;
-  --on-state-danger-mark: 255 255 255;
-  --area-academics-mark: 144 122 215;
   --cal-holiday-bg: 80 38 26;
   --cal-holiday-fg: 250 190 170;
   --cal-vacation-bg: 28 52 78;
@@ -542,129 +360,8 @@
   --cal-short: 110 76 16;
   --cal-short-fg: 245 212 150;
   --cal-event: 95 184 117;
-  --area-academics-tile: 92 57 169;
-  --area-finance-mark: 170 205 255;
-  --area-finance-tile: 63 128 216;
-  --area-people-mark: 221 140 195;
-  --area-people-tile: 171 75 144;
-  --level-1: 114 140 140;
-  --level-2: 144 171 170;
-  --level-3: 175 203 202;
-  --level-4: 207 235 235;
-  --chart-cat-1: 170 205 255;
-  --chart-cat-2: 144 122 215;
-  --chart-cat-3: 221 140 195;
-  --chart-cat-4: 206 217 139;
-  --chart-cat-5: 178 137 104;
-  --chart-cat-6: 81 116 136;
-  --chart-seq-1: 51 48 67;
-  --chart-seq-2: 84 76 114;
-  --chart-seq-3: 118 106 164;
-  --chart-seq-4: 155 138 218;
-  --chart-seq-5: 192 176 255;
-
-  /* File marks (PdfAction) */
-  --file-tile: var(--background-tertiary);
-  --file-tile-fg: var(--text-secondary);
   --file-pdf: 208 112 107;
   --file-pdf-fg: 29 53 51;
-
-  /* Semantic color aliases: resolved state foregrounds */
-  --color-success: rgb(var(--state-success-fg));
-  --color-warning: rgb(var(--state-warning-fg));
-  --color-danger: rgb(var(--state-danger-fg));
-
-  /* Crayon box: soft / crayon / ink per hue. Crayons fill and mark; inks carry text and icons. */
-  --crayon-teal-soft: 29 57 54;
-  --crayon-teal: 79 158 163;
-  --crayon-teal-ink: 166 216 208;
-  --crayon-orange-soft: 61 42 31;
-  --crayon-orange: 224 143 98;
-  --crayon-orange-ink: 242 194 162;
-  --crayon-violet-soft: 45 38 71;
-  --crayon-violet: 148 121 214;
-  --crayon-violet-ink: 208 194 244;
-  --crayon-gold-soft: 58 49 32;
-  --crayon-gold: 209 160 82;
-  --crayon-gold-ink: 236 202 130;
-  --crayon-blue-soft: 34 44 71;
-  --crayon-blue: 111 136 224;
-  --crayon-blue-ink: 180 195 244;
-  --crayon-red-soft: 63 34 32;
-  --crayon-red: 208 112 107;
-  --crayon-red-ink: 241 172 166;
-  --crayon-green: 111 174 116;
-
-  /* Areas: one crayon per product area (sidebar pill, header wash, KPI chips) */
-  --area-home: var(--crayon-teal);
-  --area-home-soft: var(--crayon-teal-soft);
-  --area-home-ink: var(--crayon-teal-ink);
-  --area-analytics: var(--crayon-teal);
-  --area-analytics-soft: var(--crayon-teal-soft);
-  --area-analytics-ink: var(--crayon-teal-ink);
-  --area-people: 221 140 195;
-  --area-people-soft: 58 32 50;
-  --area-people-ink: 226 178 209;
-  --area-academics: 144 122 215;
-  --area-academics-soft: 43 37 65;
-  --area-academics-ink: 195 186 236;
-  --area-finance: 170 205 255;
-  --area-finance-soft: 25 43 67;
-  --area-finance-ink: 165 196 240;
-  --area-messages: var(--crayon-blue);
-  --area-messages-soft: var(--crayon-blue-soft);
-  --area-messages-ink: var(--crayon-blue-ink);
-  --area-platform: var(--crayon-red);
-  --area-platform-soft: var(--crayon-red-soft);
-  --area-platform-ink: var(--crayon-red-ink);
-  --area-settings-soft: 38 50 47;
-  --area-settings-ink: 184 199 192;
-
-  /* Module accents, pointed at the crayon box */
-  --accent-academics: var(--crayon-violet);
-  --accent-finance: var(--crayon-gold);
-  --accent-attendance: var(--crayon-blue);
-  --accent-enrollment: var(--crayon-orange);
-  --accent-coral: var(--crayon-orange);
-  --accent-reports: var(--crayon-teal);
-  --accent-settings: 147 166 158;
-  --accent-academics-text: var(--crayon-violet-ink);
-  --accent-finance-text: var(--crayon-gold-ink);
-  --accent-attendance-text: var(--crayon-blue-ink);
-  --accent-enrollment-text: var(--crayon-orange-ink);
-  --accent-coral-text: var(--crayon-orange-ink);
-  --accent-reports-text: var(--crayon-teal-ink);
-
-  /* Time-of-day sky (greeting bands) */
-  --sky-morning-top: 58 45 38;
-  --sky-morning-bottom: 26 37 34;
-  --sky-afternoon-top: 38 48 74;
-  --sky-afternoon-bottom: 26 37 34;
-  --sky-evening-top: 61 39 51;
-  --sky-evening-bottom: 35 31 51;
-  --sky-night-top: 42 36 70;
-  --sky-night-bottom: 28 26 46;
-
-  /* The boards' #d0605a gives white 3.8:1; this is its nearest shade at 4.5:1 (asked on #758). */
-  --badge-bg: 202 77 70;
-  --material-glass: rgba(30, 43, 40, 0.62);
-  --material-glass-edge: rgba(228, 237, 232, 0.12);
-  --shadow-float: 0 12px 34px rgba(0, 0, 0, 0.5);
-
-  /* Elevation (ink-tinted in light) */
-  --elevation-flat: none;
-  --elevation-raised: 0 1px 2px rgba(0, 0, 0, 0.30), 0 1px 3px rgba(0, 0, 0, 0.20);
-  --elevation-overlay: 0 10px 28px rgba(0, 0, 0, 0.38);
-  --elevation-modal: 0 28px 72px rgba(0, 0, 0, 0.48);
-  --elevation-popover: 0 14px 36px rgba(0, 0, 0, 0.40);
-
-  --motion-duration-instant: 80ms;
-  --motion-duration-fast: 150ms;
-  --motion-duration-base: 220ms;
-  --motion-duration-slow: 320ms;
-  --motion-easing-standard: cubic-bezier(0.4, 0, 0.2, 1);
-  --motion-easing-enter: cubic-bezier(0.16, 1, 0.3, 1);
-  --motion-easing-exit: cubic-bezier(0.4, 0, 1, 1);
 }
 
 /* Element defaults live in the base layer, after Tailwind's preflight, so
@@ -711,12 +408,15 @@
     cursor: pointer;
   }
 
-  /* Typography defaults */
+  /* Typography defaults. The page title speaks in the display face (T-1). */
   h1 {
+    font-family: var(--font-display);
+    font-variation-settings: "wdth" 88;
+    font-feature-settings: normal;
     font-size: 1.875rem;
     line-height: 2.25rem;
-    font-weight: 600;
-    letter-spacing: -0.025em;
+    font-weight: 650;
+    letter-spacing: -0.005em;
     color: rgb(var(--text-primary));
   }
 
@@ -741,18 +441,22 @@
   }
 }
 
-/* Display serif font utility — Fraunces with softened terminals.
-   Used for portal headings, hero greetings, and GPA display numbers.
-   The SOFT axis softens terminal strokes for a warmer, more approachable feel.
-   opsz optimizes for the typical heading size range (9-72pt). */
-.font-display {
+/* The display face alone, for a title or lead figure that keeps its own size (T-1).
+   Never in a row, a field or a button: `pnpm check:guardrails` counts it there. */
+@utility ef-display {
   font-family: var(--font-display);
-  font-variation-settings: "SOFT" 50, "opsz" 36;
+  font-variation-settings: "wdth" 88;
+  font-feature-settings: normal;
+  font-weight: 650;
+  letter-spacing: -0.005em;
 }
 
-/* Large display variant — for hero greetings at 36-48px */
-.font-display-hero {
-  font-family: var(--font-display);
-  font-variation-settings: "SOFT" 80, "opsz" 72;
+/* The family portal's display class. Inside the portal it keeps Fraunces
+   (family-portal.css) until that screen is rebuilt; elsewhere it is Anek. */
+@layer components {
+  .font-display,
+  .font-display-hero {
+    font-family: var(--font-display);
+    font-variation-settings: "wdth" 88;
+  }
 }
-

@@ -54,9 +54,9 @@ const STRIPE = 'flex h-1.5'
 function Stripe() {
   return (
     <div className={STRIPE} aria-hidden="true">
-      <i className="flex-1 bg-[rgb(var(--crayon-teal))]" />
-      <i className="flex-1 bg-[rgb(var(--crayon-orange))]" />
-      <i className="flex-1 bg-[rgb(var(--crayon-violet))]" />
+      <i className="flex-1 bg-[rgb(var(--tint))]" />
+      <i className="flex-1 bg-[rgb(var(--state-warning-mark))]" />
+      <i className="flex-1 bg-[rgb(var(--area-academics-mark))]" />
     </div>
   )
 }
@@ -74,7 +74,7 @@ export function Paper({ label, number, who, lines, total, earlier, duplicateWarn
             <p className="text-[rgb(var(--text-secondary))]">{k('draft')}</p>
           </div>
           <div className="text-right">
-            <p className="font-mono text-xs font-semibold text-[rgb(var(--text-primary))]">{number}</p>
+            <p className="text-xs font-semibold text-[rgb(var(--text-primary))]">{number}</p>
             <p className="text-[rgb(var(--text-secondary))]">{label}</p>
           </div>
         </div>
@@ -101,12 +101,12 @@ export function Paper({ label, number, who, lines, total, earlier, duplicateWarn
             <span className="tabular-nums">{money(earlier.amount)}</span>
           </div>
         )}
-        <div className="flex items-baseline justify-between rounded-xl bg-[rgb(var(--crayon-gold-soft))] px-3 py-2.5 text-[rgb(var(--crayon-gold-ink))]">
+        <div className="flex items-baseline justify-between rounded-xl bg-[rgb(var(--state-warning-bg))] px-3 py-2.5 text-[rgb(var(--state-warning-fg))]">
           <span>{k('totalDue')}</span>
           <span className="text-xl font-bold tabular-nums">{money(total + (earlier?.amount ?? 0))}</span>
         </div>
         {duplicateWarning && <p className="text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{duplicateWarning}</p>}
-        <p className="inline-flex w-fit items-center gap-2 rounded-full bg-[rgb(var(--crayon-blue-soft))] px-3 py-1 text-xs text-[rgb(var(--crayon-blue-ink))]">
+        <p className="inline-flex w-fit items-center gap-2 rounded-full bg-[rgb(var(--area-finance-soft))] px-3 py-1 text-xs text-[rgb(var(--area-finance-ink))]">
           <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
           {due}
         </p>
@@ -137,7 +137,7 @@ export function Stack({ head, sub, total, each, grades, warnings, lookAt, checki
                 <b className="block text-[rgb(var(--text-primary))]">{g.name}</b>
                 <span className="text-xs text-[rgb(var(--text-secondary))]">{g.sub}</span>
               </span>
-              {g.joins && <span className="text-xs font-semibold text-[rgb(var(--crayon-gold-ink))]">{g.joins}</span>}
+              {g.joins && <span className="text-xs font-semibold text-[rgb(var(--state-warning-fg))]">{g.joins}</span>}
               <span className="font-bold tabular-nums text-[rgb(var(--text-primary))]">{money(g.total)}</span>
             </li>
           ))}
@@ -172,8 +172,8 @@ export function GuardianNote({ value, onChange, many }: { value: string; onChang
           + {t('bill.preview.note')}
         </button>
       )}
-      <p className="flex items-center gap-3 rounded-2xl bg-[rgb(var(--crayon-teal-soft)/0.5)] px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">
-        <Send className="h-4 w-4 flex-none text-[rgb(var(--crayon-teal-ink))]" aria-hidden="true" />
+      <p className="flex items-center gap-3 rounded-2xl bg-[rgb(var(--tint-soft)/0.5)] px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">
+        <Send className="h-4 w-4 flex-none text-[rgb(var(--tint-ink))]" aria-hidden="true" />
         {t(many ? 'bill.preview.channelMany' : 'bill.preview.channelOne')}
       </p>
     </div>

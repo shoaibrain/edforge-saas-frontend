@@ -6,7 +6,7 @@ import { can } from '@edforge/abac'
 import { bsRange } from '@edforge/date-utils'
 import type { SchoolRole, UserIdentity } from '@edforge/types'
 import { formatLayers, parseLayers, validateCalendarSearch } from '../search'
-import { canOpenSchool, portalCalendarPath } from '../access'
+import { canOpenSchool, isPortalOnly, portalCalendarPath } from '../access'
 import {
   layerStorageKey,
   permittedLayers,
@@ -93,9 +93,9 @@ describe('URL state', () => {
 })
 
 describe('who reaches the calendar', () => {
-  it('sends parents and students to their portal calendar and keeps staff', () => {
+  it('sends parents to their portal calendar and keeps staff and students on the school calendar', () => {
     expect(portalCalendarPath(ROLES.Parent, SCHOOL)).toBe('/parent-portal/attendance')
-    expect(portalCalendarPath(ROLES.Student, SCHOOL)).toBe('/student-portal/attendance')
+    expect(portalCalendarPath(ROLES.Student, SCHOOL)).toBeNull()
     expect(portalCalendarPath(ROLES.Teacher, SCHOOL)).toBeNull()
     expect(portalCalendarPath(ROLES.TenantAdmin, SCHOOL)).toBeNull()
     const teacherAndParent = { ...ROLES.Teacher, schoolRoles: { [SCHOOL]: ['Teacher', 'Parent'] } } as UserIdentity
@@ -112,7 +112,7 @@ describe('who reaches the calendar', () => {
 
 describe('layer permissions (six roles)', () => {
   const layersFor = (user: UserIdentity) =>
-    permittedLayers((action, resource) => can(user, { action, resource, schoolId: SCHOOL }), !!portalCalendarPath(user, SCHOOL))
+    permittedLayers((action, resource) => can(user, { action, resource, schoolId: SCHOOL }), isPortalOnly(user, SCHOOL))
 
   it.each([
     ['TenantAdmin', ['events', 'closures', 'terms', 'staff', 'fees', 'leave']],

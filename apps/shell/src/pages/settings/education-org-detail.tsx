@@ -67,7 +67,7 @@ const ORG_TYPE_META: Record<
     fullLabelKey: 'organization.entities.localEducationAgency',
     icon: Building2,
     color: 'text-[rgb(var(--action-secondary-fg))] ',
-    bgColor: 'bg-[rgb(var(--action-primary-bg))]/10',
+    bgColor: 'bg-[rgb(var(--tint))]/10',
   },
   esc: {
     labelKey: 'organization.typeBadges.esc',
@@ -112,7 +112,7 @@ function ChildOrgItem({ node, onNavigate }: { node: HierarchyNode; onNavigate: (
   const { t } = useTranslation('settings')
   const typeColors: Record<string, string> = {
     localEducationAgency:
-      'bg-[rgb(var(--action-primary-bg))]/10 text-[rgb(var(--action-secondary-fg))]  border-[rgb(var(--border-focus)/0.35)]',
+      'bg-[rgb(var(--tint))]/10 text-[rgb(var(--action-secondary-fg))]  border-[rgb(var(--border-focus)/0.35)]',
     educationServiceCenter: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))] border-[rgb(var(--state-warning-border)/0.35)]',
     school:
       'bg-[rgb(var(--state-info-bg)/0.18)] text-[rgb(var(--state-info-fg))]  border-[rgb(var(--state-info-border)/0.35)]',
@@ -172,7 +172,7 @@ function TabButton({
       {isActive && (
         <motion.div
           layoutId="edorg-detail-tab"
-          className="absolute bottom-0 left-0 right-0 h-0.5 bg-[rgb(var(--action-primary-bg))] rounded-full"
+          className="absolute bottom-0 left-0 right-0 h-0.5 bg-[rgb(var(--tint))] rounded-full"
           transition={{ type: 'spring', stiffness: 400, damping: 30 }}
         />
       )}
@@ -471,7 +471,7 @@ export default function EducationOrgDetailPage() {
                 <div className="space-y-3">
                   {addresses.map((addr, i) => (
                     <div key={i} className="p-3 rounded-lg bg-[rgb(var(--background-tertiary))]">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))] mb-1">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-[rgb(var(--text-secondary))] mb-1">
                         {addr.addressTypeDescriptor}
                       </p>
                       <p className="text-sm text-[rgb(var(--text-primary))]">
@@ -493,7 +493,7 @@ export default function EducationOrgDetailPage() {
                 <div className="grid grid-cols-2 phone:grid-cols-1 gap-3">
                   {telephones.map((tel, i) => (
                     <div key={i} className="p-3 rounded-lg bg-[rgb(var(--background-tertiary))]">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))] mb-1">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-[rgb(var(--text-secondary))] mb-1">
                         {tel.institutionTelephoneNumberTypeDescriptor}
                       </p>
                       <p className="text-sm font-medium text-[rgb(var(--text-primary))]">{tel.telephoneNumber}</p>
@@ -509,7 +509,7 @@ export default function EducationOrgDetailPage() {
                 <div className="grid grid-cols-2 phone:grid-cols-1 gap-3">
                   {identificationCodes.map((code, i) => (
                     <div key={i} className="p-3 rounded-lg bg-[rgb(var(--background-tertiary))]">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))] mb-1">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-[rgb(var(--text-secondary))] mb-1">
                         {code.educationOrganizationIdentificationSystemDescriptor}
                       </p>
                       <p className="text-sm font-mono font-medium text-[rgb(var(--text-primary))]">

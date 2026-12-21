@@ -26,24 +26,20 @@ export {
 
 export {
   ProfileTab,
-  ProfileTabSkeleton,
   type ProfileTabProps,
 } from './ProfileTab'
 
 export {
   EnrollmentTab,
-  EnrollmentTabSkeleton,
   type EnrollmentTabProps,
 } from './EnrollmentTab'
 
 export {
   FamilyTab,
-  FamilyTabSkeleton,
   type FamilyTabProps,
 } from './FamilyTab'
 
 export {
-  FamilyGroupPanel,
   type FamilyGroupPanelProps,
 } from './FamilyGroupPanel'
 

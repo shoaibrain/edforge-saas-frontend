@@ -14,8 +14,8 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
-import { BookOpen, Download, LayoutGrid, List, Plus, Search } from 'lucide-react'
-import { Button, InlineAlert, Input, Select, cn } from '@edforge/ui'
+import { Download, LayoutGrid, List, Search } from 'lucide-react'
+import { Button, ErrorState, InlineAlert, Input, Select, cn } from '@edforge/ui'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { useAllSchoolCourses, useCourseTotal } from '../../../hooks/useCourses'
@@ -44,6 +44,7 @@ import { SUBJECT_COVER } from '../../../lib/school/subject'
 import { downloadCoursesCsv } from '../../curriculum/course-csv-export'
 import { Flag, PulseBand, PulseSection, StackBar, type PulseTone as Tone } from '@edforge/ui'
 import { CourseTile } from './CourseTile'
+import { CoursesFirstRun } from './CoursesFirstRun'
 import { CoursesList } from './CoursesList'
 import { CourseQuickLook } from './CourseQuickLook'
 import { CourseStatusDialog, type CourseStatusTarget } from './CourseStatusDialog'
@@ -72,7 +73,7 @@ function chip(on: boolean): string {
   return cn(
     'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm',
     on
-      ? 'border-[rgb(var(--crayon-violet))] bg-[rgb(var(--crayon-violet-soft))] font-semibold text-[rgb(var(--crayon-violet-ink))]'
+      ? 'border-[rgb(var(--area-academics-mark))] bg-[rgb(var(--area-academics-soft))] font-semibold text-[rgb(var(--area-academics-ink))]'
       : 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] font-medium text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))]',
   )
 }
@@ -86,7 +87,7 @@ function seg(on: boolean): string {
 
 const NO_USAGE: ReadonlyMap<string, { students: number }> = new Map()
 
-const GO = 'text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] rounded'
+const GO = 'text-sm font-semibold text-[rgb(var(--area-academics-ink))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] rounded'
 
 export function CoursesTab() {
   const { t } = useAcademicsI18n()
@@ -218,6 +219,12 @@ export function CoursesTab() {
     const on = search.check === k
     if (!on) setStatus('active')
     setSearch({ check: on ? undefined : k })
+  }
+
+  // No course could load, or the school has none: the state alone, never a catalog's figures and filters around nothing.
+  if (!archivedView && !data.isLoading && data.facts.length === 0) {
+    if (data.coursesFailed) return <ErrorState title={t('school.curriculum.firstRun.error')} onRetry={data.retryCourses} />
+    return <CoursesFirstRun year={yearName} onAdd={perms.create ? () => void navigate({ to: '/curriculum/create' }) : undefined} />
   }
 
   return (
@@ -424,7 +431,7 @@ export function CoursesTab() {
       {facts.length > 0 && <ColourKey t={t} />}
 
       {view === 'list' && selected.size > 0 && (
-        <div className="flex flex-wrap items-center gap-2.5 rounded-xl bg-[rgb(var(--crayon-violet-soft))] px-4 py-2.5 font-semibold text-[rgb(var(--crayon-violet-ink))]">
+        <div className="flex flex-wrap items-center gap-2.5 rounded-xl bg-[rgb(var(--area-academics-soft))] px-4 py-2.5 font-semibold text-[rgb(var(--area-academics-ink))]">
           <span>{t('school.curriculum.selectedCount', { count: selected.size })}</span>
           <span className="flex-1" />
           <Button variant="outline" size="sm" onClick={() => exportRows(selectedRows)}>
@@ -456,20 +463,6 @@ export function CoursesTab() {
         archivedList.isError ? null : (
           <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('school.curriculum.archive.none')}</p>
         )
-      ) : facts.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.5)] px-6 py-12 text-center">
-          <span className="grid h-12 w-12 place-items-center rounded-xl bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]" aria-hidden="true">
-            <BookOpen className="h-6 w-6" />
-          </span>
-          <p className="font-semibold text-[rgb(var(--text-primary))]">{t('school.curriculum.emptyTitle')}</p>
-          <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{t('school.curriculum.emptyBody')}</p>
-          {perms.create && (
-            <Button onClick={() => navigate({ to: '/curriculum/create' })}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              {t('curriculumModule.actions.addCourse')}
-            </Button>
-          )}
-        </div>
       ) : shown.length === 0 ? (
         <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('school.curriculum.noMatch')}</p>
       ) : view === 'list' ? (
@@ -531,8 +524,8 @@ export function CoursesTab() {
 
       {facts.length > 0 && (
         <ul aria-label={t('school.curriculum.notes.label')} className="flex flex-col gap-2">
-          <li className="rounded-xl bg-[rgb(var(--crayon-blue-soft))] px-4 py-2.5 text-sm text-[rgb(var(--crayon-blue-ink))]">{t('school.curriculum.notes.offered')}</li>
-          <li className="rounded-xl bg-[rgb(var(--crayon-teal-soft))] px-4 py-2.5 text-sm text-[rgb(var(--crayon-teal-ink))]">{t('school.curriculum.notes.gradeNames')}</li>
+          <li className="rounded-xl bg-[rgb(var(--area-finance-soft))] px-4 py-2.5 text-sm text-[rgb(var(--area-finance-ink))]">{t('school.curriculum.notes.offered')}</li>
+          <li className="rounded-xl bg-[rgb(var(--tint-soft))] px-4 py-2.5 text-sm text-[rgb(var(--tint-ink))]">{t('school.curriculum.notes.gradeNames')}</li>
         </ul>
       )}
 

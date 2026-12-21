@@ -15,7 +15,7 @@ const DESCRIPTORS = new Map(GRADE_LEVEL_DESCRIPTOR_CATALOG.entries.map((e) => [e
 const NAME_MAX = 50
 
 /** How reports name a grade code (read only: set by the code, never by the school's name for it). */
-export function reportedAs(code: string, language: string): { code: string; name: string } | null {
+function reportedAs(code: string, language: string): { code: string; name: string } | null {
   const descriptor = GRADE_RANGE_TO_DESCRIPTOR[code as keyof typeof GRADE_RANGE_TO_DESCRIPTOR]
   const entry = descriptor ? DESCRIPTORS.get(descriptor) : undefined
   if (!descriptor || !entry) return null

@@ -110,7 +110,7 @@ export function AuditTrailCard({ schoolId, entityType, entityId, settings, forma
                   </p>
                   <span className="whitespace-nowrap text-right text-xs text-[rgb(var(--text-tertiary))]">
                     {formatDateTime(e.occurredAt, settings)}
-                    {bs && <span className="block font-mono text-2xs text-[rgb(var(--text-tertiary))]">BS {bs}</span>}
+                    {bs && <span className="block text-2xs text-[rgb(var(--text-tertiary))]">BS {bs}</span>}
                   </span>
                 </div>
                 {entityType === 'PAYMENT' && e.studentId && (

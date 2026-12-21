@@ -101,14 +101,14 @@ export function InviteTeamStep({ data, setData, onNext, onBack }: OnboardingStep
             type="text"
             value={firstName}
             onChange={(e) => setFirstName(e.target.value)}
-            className="px-3 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))] text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.40)]"
+            className="px-3 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))] text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.40)]"
             placeholder="First name"
           />
           <input
             type="text"
             value={lastName}
             onChange={(e) => setLastName(e.target.value)}
-            className="px-3 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))] text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.40)]"
+            className="px-3 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))] text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.40)]"
             placeholder="Last name"
           />
         </div>
@@ -117,7 +117,7 @@ export function InviteTeamStep({ data, setData, onNext, onBack }: OnboardingStep
             type="email"
             value={email}
             onChange={(e) => { setEmail(e.target.value); setAddError(null) }}
-            className="flex-1 px-3 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))] text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.40)]"
+            className="flex-1 px-3 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))] text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.40)]"
             placeholder="Email address"
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAdd() } }}
           />
@@ -150,14 +150,14 @@ export function InviteTeamStep({ data, setData, onNext, onBack }: OnboardingStep
               className="flex items-center justify-between px-3 py-2 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))]"
             >
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-full bg-[rgb(var(--action-primary-bg))]/15 flex items-center justify-center">
+                <div className="w-7 h-7 rounded-full bg-[rgb(var(--tint))]/15 flex items-center justify-center">
                   <span className="text-xs font-medium text-[rgb(var(--action-secondary-fg))] ">
                     {inv.firstName.charAt(0)}{inv.lastName.charAt(0)}
                   </span>
                 </div>
                 <div>
                   <p className="text-sm text-[rgb(var(--text-primary))]">{inv.firstName} {inv.lastName}</p>
-                  <p className="text-xs text-[rgb(var(--text-tertiary))]">{inv.email}</p>
+                  <p className="text-xs text-[rgb(var(--text-secondary))]">{inv.email}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -206,7 +206,7 @@ export function InviteTeamStep({ data, setData, onNext, onBack }: OnboardingStep
         <button
           onClick={handleSendAndContinue}
           disabled={sending}
-          className="px-6 py-2.5 rounded-full bg-[rgb(var(--action-primary-bg))] hover:bg-[rgb(var(--action-primary-bg-hover))]  dark: text-[rgb(var(--action-primary-fg))] font-semibold text-sm transition-all disabled:opacity-50 active:scale-[0.98]"
+          className="px-6 py-2.5 rounded-full bg-[rgb(var(--tint))] hover:bg-[rgb(var(--tint-hover))]  dark: text-[rgb(var(--on-tint))] font-semibold text-sm transition-all disabled:opacity-50 active:scale-[0.98]"
         >
           {sending ? 'Sending...' : invitees.length > 0 ? `Send ${invitees.length} Invite${invitees.length > 1 ? 's' : ''} & Continue` : 'Continue'}
         </button>

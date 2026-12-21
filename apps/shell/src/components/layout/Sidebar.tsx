@@ -1,277 +1,202 @@
 /**
- * The desktop sidebar (≥ 1024 px, 240 px): the persona's places (P-4, S7-05).
+ * The desktop sidebar (D-16, N-12) and, folded, its 68px rail: one idea, who
+ * you are and the few places your job lives.
  *
- * - Level 1: the persona's places (lib/persona-places), the accountant's
- *   "Also in Finance", then Calendar and Settings below a rule. Today is lit
- *   on /home; a pushed screen lights the place that owns it.
- * - Level 2 (the admin and the principal inside a module; Settings for
- *   everyone): "‹ Today", the module's name, then its places and its Setup
- *   group. A pushed screen lights its place; a page reached by a link from
- *   the Overview lights the Overview.
- * - Students, parents and no school: their role's home module, under Home.
+ * - The school at the head, as who you are (a switcher only with two or more
+ *   schools, SidebarSchoolHead).
+ * - The persona's places (lib/persona-places) with their Needs you counts, in
+ *   EdForge's own glyphs (DK-14): line at rest, filled with ink where you
+ *   are. Inside a module the module opens in place, its pages under it.
+ * - Calendar and Settings below the line, and you at the foot, opening the
+ *   account menu (N-3).
  *
- * The model is useShellNav's, the one the tablet rail draws. Icon motion
- * comes from @edforge/ui/motion and @edforge/theme (icon-motion.css): an item
- * animates only when it has a hand-picked signature glyph (NAV_SIGNATURE);
- * every other item keeps its own Lucide glyph, static but tinted when lit.
+ * Folded (⌘\, or a tablet with a pointer), the same places show as glyphs in
+ * 48px targets with their names as tooltips; the counts stay. Students and
+ * parents keep their portal's places under Home.
  */
-
-import { useState, type CSSProperties } from 'react'
-import { Link } from '@tanstack/react-router'
-import { motion } from 'framer-motion'
-import { ArrowLeft, ChevronLeft, Home, type LucideIcon } from 'lucide-react'
-import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
-import { SIDEBAR_NAV_ICON_SIZE } from '../../config/ui-constants'
+import { Fragment, type ComponentProps, type ReactNode } from 'react'
+import { useLinkProps } from '@tanstack/react-router'
+import { Home } from 'lucide-react'
+import { Avatar, PlaceGlyph, Tooltip, hasPlaceGlyph } from '@edforge/ui'
+import { useTranslation } from '@edforge/i18n'
+import type { NavItem, NavItemGroup } from '../../config/sidebar-modules'
 import { useNavItemLabel, useShellNav } from '../../hooks/useShellNav'
 import { useBadgeWords, useNavBadges } from '../../hooks/useNavBadges'
-import type { NavItem, NavItemGroup } from '../../config/sidebar-modules'
-import { useTranslation } from '@edforge/i18n'
-import { cn } from '../../lib/utils'
+import { useAuthStore } from '../../stores/auth.store'
+import { useAppStore } from '../../stores/app.store'
+import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
+import { roleLineOf } from '../../lib/shell-people'
+import { AccountMenu } from './AccountMenu'
+import { SidebarSchoolHead } from './SchoolSwitcher'
+import './sidebar.css'
 
-// ============================================================================
-// SIGNATURE MAPPING — nav-item id → animated-glyph name
-// EXPLICIT and conservative: only items whose signature glyph is a clean match
-// for the manifest's icon are listed. Unlisted items keep their original Lucide
-// glyph (static). The accent hue per glyph lives in the motion registry.
-// ============================================================================
-
-const NAV_SIGNATURE: Record<string, IconName> = {
-  // the persona places
-  home: 'home',
-  academics: 'academics',
-  people: 'people',
-  finance: 'finance',
-  settings: 'settings',
-  // module overviews (GalleryVerticalEnd)
-  'academics-home': 'overview',
-  'finance-home': 'overview',
-  'people-home': 'overview',
-  // people-shaped sub-items (UsersRound)
-  students: 'people',
-  'staff-directory': 'people',
-  'student-accounts': 'people',
-  // grades (GraduationCap ≈ academics mortarboard)
-  'my-grades': 'academics',
-  'children-grades': 'academics',
-  // attendance (calendar + check)
-  'my-attendance': 'attendance',
-  'children-attendance': 'attendance',
-  // settings sub-nav
-  'my-account': 'account',
-  preferences: 'preferences',
-  security: 'security',
-  'workspace-settings': 'workspace',
-  organization: 'organization',
-  'audit-trail': 'auditlog',
-  'auth-debug': 'authdebug',
+function PlaceIcon({ item, on }: { item: NavItem; on: boolean }) {
+  if (item.glyph && hasPlaceGlyph(item.glyph)) return <PlaceGlyph id={item.glyph} on={on} />
+  const Icon = item.icon
+  return <Icon aria-hidden="true" strokeWidth={on ? 2.1 : 1.75} />
 }
 
-// One tint for every nav state (#711 HIG Color): icons stay monochrome and the
-// active item answers in the brand tint; only destructive items turn red.
-const TINT_VARS = {
-  '--accent': 'rgb(var(--tint))',
-  '--accent-soft': 'rgb(var(--tint-soft))',
-  '--accent-ink': 'rgb(var(--tint-ink))',
-} as CSSProperties
-
-const DANGER_VARS = {
-  '--accent': 'var(--color-danger)',
-  '--accent-soft': 'rgb(var(--state-danger-bg))',
-  '--accent-ink': 'rgb(var(--state-danger-fg))',
-} as CSSProperties
-
-const ROW = 'relative mx-2 my-px flex h-11 items-center gap-3 rounded-3xl pl-[7px] pr-[14px]'
-
-// ============================================================================
-// NAV ITEM LINK — Pill Pattern
-// ============================================================================
-
-function NavIcon({ icon, sigName }: { icon: LucideIcon; sigName?: IconName }) {
-  return (
-    <div className="relative flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[10px]">
-      {/* Accent is owned by the .ef-motion ancestor (<a>), so applyAccent={false}. */}
-      <AnimatedIcon name={sigName} icon={icon} size={SIDEBAR_NAV_ICON_SIZE} strokeWidth={1.75} applyAccent={false} />
-    </div>
+/** A name for a folded rail's glyph: a tooltip, since the word is hidden (sidebar rail tooltips stay). */
+function Named({ folded, label, children }: { folded: boolean; label: string; children: ReactNode }) {
+  return folded ? (
+    <Tooltip content={label} side="right" sideOffset={10} className="block">
+      {children}
+    </Tooltip>
+  ) : (
+    <>{children}</>
   )
 }
 
-function NavItemLink({ item, isActive, index, badge }: { item: NavItem; isActive: boolean; index: number; badge?: number }) {
+/**
+ * A sidebar link whose selection is the sidebar's own (useShellNav). The router's Link marks any link to the
+ * current URL aria-current="page", so a module's place and its Overview (both /academics) were both drawn
+ * selected; here only `on` says which row is the page.
+ */
+function SideLink({ to, on, ...rest }: Omit<ComponentProps<'a'>, 'href'> & { to: string; on: boolean }) {
+  const { 'aria-current': _routerCurrent, 'data-status': _routerStatus, className: _routerClass, ...link } = useLinkProps({ to }) as ComponentProps<'a'> & { 'data-status'?: string }
+  return <a {...link} {...rest} aria-current={on ? 'page' : undefined} />
+}
+
+function Place({ item, on, open, badge, folded }: { item: NavItem; on: boolean; open?: boolean; badge?: number; folded: boolean }) {
   const labelOf = useNavItemLabel()
   const words = useBadgeWords()
-  const [isHovered, setIsHovered] = useState(false)
-  const isDanger = item.variant === 'danger'
   const label = labelOf(item)
-
   return (
-    <motion.div
-      initial={{ opacity: 0, x: -10 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ delay: index * 0.03, type: 'spring', stiffness: 400, damping: 25 }}
-    >
-      <Link
-        to={item.href || '#'}
-        aria-label={badge ? words.label(label, badge) : label}
-        aria-current={isActive ? 'page' : undefined}
-        // The sidebar picks its lit item itself (useShellNav); exact keeps the router from marking a parent too.
-        activeOptions={{ exact: true }}
+    <Named folded={folded} label={label}>
+      <SideLink
+        to={item.href ?? '#'}
+        on={on}
+        className="sb"
+        aria-label={badge ? words.label(label, badge) : folded ? label : undefined}
+        data-expanded={open || undefined}
         data-sidebar-item={item.id}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
-        // ef-motion = the CSS trigger contract; --accent drives icon, glow, pill, label.
-        className={cn('ef-motion relative block', isActive && 'is-active')}
-        style={isDanger ? DANGER_VARS : TINT_VARS}
       >
-        <div className={ROW}>
-          {isActive && !isDanger && (
-            <motion.div
-              layoutId="sidebar-nav-pill"
-              // allow-presentation-style: active nav pill bg is accent-driven
-              className="absolute inset-0 rounded-3xl"
-              style={{ background: 'var(--accent-soft)' }}
-              transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-            />
-          )}
-          {isActive && isDanger && (
-            // allow-presentation-style: active danger nav bg is accent-driven (color-mix)
-            <div className="absolute inset-0 rounded-3xl" style={{ background: 'color-mix(in oklch, var(--accent) 12%, transparent)' }} />
-          )}
-          {!isActive && isHovered && <div className="absolute inset-0 rounded-3xl bg-[var(--shell-ni-hover)] transition-colors duration-150" />}
-
-          <NavIcon icon={item.icon} sigName={NAV_SIGNATURE[item.id]} />
-
-          <span
-            className={cn(
-              'relative z-10 overflow-hidden whitespace-nowrap text-sm',
-              isActive && isDanger && 'font-semibold text-[rgb(var(--state-danger-fg))]',
-              !isActive && !isDanger && 'font-normal',
-              !isActive && isDanger && 'font-normal text-[rgb(var(--state-danger-fg))]',
-            )}
-            // allow-presentation-style: active nav label color is accent-driven
-            style={{
-              color: isActive && !isDanger ? 'var(--accent-ink)' : !isActive && !isDanger ? 'var(--shell-text-2)' : undefined,
-              fontWeight: isActive && !isDanger ? 600 : undefined,
-            }}
-          >
-            {label}
+        <PlaceIcon item={item} on={on} />
+        <span className="sb-l">{label}</span>
+        {badge ? ' ' : null}
+        {badge ? (
+          <span aria-hidden="true" className="sbcount" data-sidebar-badge="">
+            {words.figure(badge)}
           </span>
-          {badge ? (
-            <span
-              aria-hidden="true"
-              data-sidebar-badge=""
-              className="relative z-10 ms-auto h-5 min-w-5 flex-none rounded-full bg-[rgb(var(--badge-bg))] px-1.5 text-center text-2xs font-bold leading-5 tabular-nums text-[rgb(var(--text-on-accent))]"
-            >
-              {words.figure(badge)}
-            </span>
-          ) : null}
-        </div>
-      </Link>
-    </motion.div>
+        ) : null}
+      </SideLink>
+    </Named>
   )
 }
 
-// ============================================================================
-// NAV GROUP
-// ============================================================================
-
-function NavGroup({ group, activeItemId, startIndex, first, badges }: { group: NavItemGroup; activeItemId: string | null; startIndex: number; first: boolean; badges: ReadonlyMap<string, number> }) {
-  const { t: tNav } = useTranslation('nav')
-  const heading = group.label ? tNav(`group.${group.id}`, { defaultValue: group.label }) : null
-
+/** The open module's pages, indented under its place. */
+function Pages({ groups, activeId, badges }: { groups: NavItemGroup[]; activeId: string | null; badges: ReadonlyMap<string, number> }) {
+  const labelOf = useNavItemLabel()
+  const words = useBadgeWords()
   return (
-    <div className="space-y-0.5" role={heading ? 'group' : undefined} aria-label={heading ?? undefined}>
-      {group.separated && !first && <div aria-hidden="true" className="mx-3 my-2 border-b border-[var(--shell-divider)]" />}
-      {heading && <p className="px-5 pb-1.5 pt-4 text-3xs font-medium text-[var(--shell-sec-lbl)]">{heading}</p>}
-      {group.items.map((item, idx) => (
-        <NavItemLink key={item.id} item={item} isActive={activeItemId === item.id} index={startIndex + idx} badge={badges.get(item.id)} />
+    <div className="subs">
+      {groups.flatMap((g) => g.items).map((item) => {
+        const label = labelOf(item)
+        const badge = badges.get(item.id)
+        return (
+          <SideLink
+            key={item.id}
+            to={item.href ?? '#'}
+            on={item.id === activeId}
+            className="sb sub2"
+            aria-label={badge ? words.label(label, badge) : undefined}
+            data-sidebar-item={item.id}
+          >
+            <span className="sb-l">{label}</span>
+            {badge ? ' ' : null}
+            {badge ? (
+              <span aria-hidden="true" className="sbcount" data-sidebar-badge="">
+                {words.figure(badge)}
+              </span>
+            ) : null}
+          </SideLink>
+        )
+      })}
+    </div>
+  )
+}
+
+/** You, at the foot: your photo or initials, name and role; it opens the account menu. */
+function You({ folded }: { folded: boolean }) {
+  const { t } = useTranslation('nav')
+  const user = useAuthStore((s) => s.user)
+  const schoolId = useAppStore((s) => s.activeSchoolId)
+  const avatarSrc = useCurrentUserAvatar()
+  if (!user) return null
+  const name = user.displayName || user.name
+  const label = t('userMenu.label', { name })
+  return (
+    <div className="acct-wrap">
+      <AccountMenu label={label} className="sb acct" namedByContent={!folded}>
+        <Avatar decorative name={user.name} src={avatarSrc} className="ef-side-av" />
+        <span className="acct-tx">
+          <span className="sr-only">{t('account.title')}, </span>
+          <b>{name}</b>
+          <small>{roleLineOf(user, schoolId, undefined, t)}</small>
+        </span>
+      </AccountMenu>
+    </div>
+  )
+}
+
+/** Students, parents and no school: Home above their portal's places. */
+function Portal({ groups, activeId, folded }: { groups: NavItemGroup[]; activeId: string | null; folded: boolean }) {
+  const { t } = useTranslation('nav')
+  const home: NavItem = { id: 'home', label: t('home'), labelKey: 'home', href: '/home', icon: Home, glyph: 'today' }
+  return (
+    <>
+      {/* A family's own Today is one of its places (familySidebarGroups); others keep Home above their portal. */}
+      {!groups.some((g) => g.items.some((i) => i.id === 'home')) && <Place item={home} on={activeId === null} folded={folded} />}
+      {groups.map((group) => (
+        <Fragment key={group.id}>
+          {group.separated && <div className="sep" aria-hidden="true" />}
+          {group.items.map((item) => (
+            <Place key={item.id} item={item} on={activeId === item.id} folded={folded} />
+          ))}
+        </Fragment>
       ))}
-    </div>
+    </>
   )
 }
 
-// ============================================================================
-// THE HEAD OF LEVEL 2: "‹ Today" and the module's name
-// ============================================================================
-
-function BackToToday() {
-  const { t } = useTranslation('nav')
-  return (
-    <Link
-      to="/home"
-      aria-label={t('backToToday')}
-      className="mx-2 flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm text-[var(--shell-text-3)] no-underline hover:bg-[var(--shell-ni-hover)] hover:text-[var(--shell-text-1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--border-focus))]"
-    >
-      <ChevronLeft aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
-      {t('phoneTabs.today')}
-    </Link>
-  )
+export interface SidebarProps {
+  /** Folded to the 68px rail (⌘\, N-12; a tablet with a pointer). */
+  folded?: boolean
 }
 
-/** Students, parents, no school: Home (or back to it) above their portal's places, as before P-4. */
-function PortalHome({ back, active }: { back: boolean; active: boolean }) {
-  const { t } = useTranslation('nav')
-  const label = t('home')
-  return (
-    <div className="mb-1">
-      <Link to="/home" aria-label={label} aria-current={active ? 'page' : undefined} className={cn('ef-motion relative block', active && 'is-active')} style={TINT_VARS}>
-        <div className={ROW}>
-          {active && <motion.div layoutId="sidebar-nav-pill" className="absolute inset-0 rounded-3xl bg-[var(--accent-soft)]" />}
-          <NavIcon icon={back ? ArrowLeft : Home} sigName={back ? undefined : 'home'} />
-          <span
-            className="relative z-10 whitespace-nowrap text-sm"
-            // allow-presentation-style: active nav label color is accent-driven
-            style={{ color: active ? 'var(--accent-ink)' : back ? 'var(--shell-text-3)' : 'var(--shell-text-2)', fontWeight: active ? 600 : 400 }}
-          >
-            {label}
-          </span>
-        </div>
-      </Link>
-      <div className="mx-3 mt-1 border-b border-[var(--shell-divider)]" />
-    </div>
-  )
-}
-
-// ============================================================================
-// MAIN SIDEBAR COMPONENT
-// ============================================================================
-
-export function Sidebar() {
-  const { t } = useTranslation('nav')
+export function Sidebar({ folded = false }: SidebarProps) {
   const nav = useShellNav()
-  const badges = useNavBadges(nav)
+  const placeBadges = useNavBadges({ kind: 'places', moduleId: 'home', persona: nav.persona, activeId: nav.kind === 'places' ? nav.activeId : null })
+  const pageBadges = useNavBadges(nav)
   const portal = nav.persona === null
-  let itemIndex = 0
+  // Places above the line, then Calendar and Settings below it.
+  const above = nav.places.filter((g) => !g.separated)
+  const below = nav.places.filter((g) => g.separated)
+
+  const row = (item: NavItem) => {
+    const open = nav.kind === 'module' && nav.placeId === item.id
+    return (
+      <Fragment key={item.id}>
+        <Place item={item} on={nav.placeId === item.id && (nav.kind === 'places' || folded)} open={open && !folded} badge={open ? undefined : placeBadges.get(item.id)} folded={folded} />
+        {open && !folded && <Pages groups={nav.groups} activeId={nav.activeId} badges={pageBadges} />}
+      </Fragment>
+    )
+  }
 
   return (
-    <aside
-      className="fixed bottom-0 left-0 top-0 z-40 flex w-[var(--shell-sidebar-w)] flex-col overflow-hidden bg-[var(--shell-page-bg)]"
-      style={{ transition: 'background 0.3s' }}
-      aria-label="Main navigation"
-      data-shell-sidebar=""
-    >
-      {/* Spacer: the nav starts below the top bar. */}
-      <div className="h-[var(--shell-topbar-h)] flex-shrink-0" aria-hidden="true" />
-
-      <nav
-        className="flex-1 overflow-y-auto overflow-x-hidden py-1"
-        style={{ scrollbarWidth: 'thin', scrollbarColor: 'var(--shell-scroll-thumb) transparent' }}
-        aria-label="Sidebar navigation"
-      >
-        <motion.div key={`${nav.kind}:${nav.moduleId}`} initial={false} animate={{ opacity: 1, x: 0 }} className="space-y-1">
-          {portal && <PortalHome back={nav.back} active={!nav.back && nav.activeId === null} />}
-          {!portal && nav.back && (
-            <div className="mb-1">
-              <BackToToday />
-              <h2 className="m-0 px-5 pb-1 pt-2 text-phone-subhead font-semibold text-[var(--shell-text-1)]">{t(`module.${nav.moduleId}`)}</h2>
-            </div>
-          )}
-
-          {nav.groups.map((group, index) => {
-            const start = itemIndex
-            itemIndex += group.items.length
-            return <NavGroup key={group.id} group={group} activeItemId={nav.activeId} startIndex={start} first={index === 0} badges={badges} />
-          })}
-        </motion.div>
+    <aside className="ef-side" data-folded={folded || undefined} data-shell-sidebar="" aria-label="Navigation">
+      <SidebarSchoolHead />
+      <nav className="sbnav" aria-label="Main">
+        {portal ? <Portal groups={nav.groups} activeId={nav.activeId} folded={folded} /> : above.flatMap((g) => g.items).map(row)}
       </nav>
+      {!portal && below.length > 0 && (
+        <>
+          <div className="sep" aria-hidden="true" />
+          <div className="sbnav">{below.flatMap((g) => g.items).map(row)}</div>
+        </>
+      )}
+      <span className="grow" />
+      <You folded={folded} />
     </aside>
   )
 }

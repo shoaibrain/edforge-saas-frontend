@@ -2,20 +2,24 @@
  * Phone chrome channel (#717 plan §1.3, constraint C1).
  *
  * A page tells the shell which kind of screen it is: a root (the shell header
- * shows its large title; on its side, one trailing action) or a pushed screen
+ * shows its large title) or a pushed screen
  * (the page draws its own bar and the shell header hides), and whether the tab
  * bar hides. `MobilePageFrame` publishes while it is mounted; the shell's
- * `AppShell` and `PhoneHeader` read the top of the stack. A stack, so a frame
+ * `AppShell` and `TopBar` read the top of the stack. A stack, so a frame
  * nested in another, or the next page's frame mounting before the last one
  * unmounts, hands back the value under it when it goes.
- *
- * The shell also registers the element its landscape root header keeps for
- * the page's trailing action, so the page can portal into it.
  *
  * A pushed screen also declares its primary action and at most one secondary
  * here (#756 §4.2), so the dock can show them without knowing the screen. A
  * handler that changes between renders is swapped in place without telling
  * the listeners: only what the dock draws (label, icon, enabled) notifies.
+ *
+ * Separately, a screen publishes the actions its top bar carries (FS-7; kit
+ * `phoneBar()` `.pact`, `ipadHead()` `.ih-act`): on a phone they sit at the
+ * bar's end, before you; on a tablet in the hand the head shows them once the
+ * title is under it (or at rest, when the page leaves them out of its own
+ * head); a desktop bar carries none, they live in the page head. Every device
+ * publishes, so this is its own stack beside the phone chrome.
  *
  * State lives on `globalThis`, so the shell and every remote see one stack
  * even if a remote ever bundles its own copy of this module.
@@ -46,6 +50,40 @@ export interface PhoneChrome {
   primaryActionInView?: boolean
   /** Pushed screens: at most one secondary action, a circle beside the pill. */
   secondaryAction?: PhoneChromeAction
+  /** Pushed screens: the dock's lead does this instead of going back, in words (a list's selection mode: "Done"). */
+  back?: PhoneChromeAction
+  /** A pushed screen on a tablet in the hand, or a task's done step: the glass back pill, "‹ Students" (kit `ipadHead()` `.pback`). */
+  pageBack?: PhoneChromePageBack
+  /**
+   * A task screen (FS-8): the shell's task bar reads its short title, Cancel and,
+   * on a phone with no save bar, its one filled button. Absent: the bar shows
+   * `title` and Cancel goes back.
+   */
+  task?: PhoneChromeTask
+  /**
+   * A task route's last step (Admit's "admitted" view): the task is over, so
+   * the shell draws a pushed screen instead of the task bar: `pageBack` as the
+   * way back, the task's name as the large title, and no dock.
+   */
+  taskDone?: boolean
+}
+
+export interface PhoneChromePageBack {
+  /** The previous screen's name, never just "Back". */
+  label: string
+  href?: string
+  onPress?: () => void
+  /** Show the ‹ chevron. Off for "Cancel". @default true */
+  chevron?: boolean
+}
+
+export interface PhoneChromeTask {
+  /** The task's short name for the bar; defaults to `title`. */
+  title?: string
+  /** Leaves the task (the page asks first when work is unsaved). */
+  onCancel?: () => void
+  /** Phone only: the filled button at the bar's end, when the task has no save bar. */
+  done?: PhoneChromeAction
 }
 
 export interface PhoneChromeHandle {
@@ -53,13 +91,46 @@ export interface PhoneChromeHandle {
   release: () => void
 }
 
+/** One action in the top bar. */
+export interface BarAction extends PhoneChromeAction {
+  /** The phone bar's short word ("Admit"), where `label` ("Admit a student") is too long; `label` stays its name. */
+  short?: string
+  /**
+   * `filled`: the screen's one filled button (P-2; a second is drawn plain).
+   * `plain`: tint words. `circle`: a 36px glass circle with the icon, named by `label`.
+   * @default 'plain'
+   */
+  kind?: 'filled' | 'plain' | 'circle'
+}
+
+export interface PageActions {
+  /** At most two, in reading order: the filled one last. */
+  actions: BarAction[]
+  /**
+   * A tablet in the hand: the head carries the actions at rest, and the page
+   * leaves them out of its own head (kit `ipadAction`). Otherwise the head
+   * shows them, inert until then, once the title is under it (kit `action`).
+   */
+  ipadAtRest?: boolean
+}
+
+export interface PageActionsHandle {
+  update: (next: PageActions) => void
+  release: () => void
+}
+
 interface Entry {
   value: PhoneChrome
 }
 
+interface ActionsEntry {
+  value: PageActions
+}
+
 interface Store {
   stack: Entry[]
-  slot: HTMLElement | null
+  actions?: ActionsEntry[]
+  taskBar?: boolean
   listeners: Set<() => void>
 }
 
@@ -67,7 +138,7 @@ const STORE_KEY = '__edforgePhoneChrome'
 
 function store(): Store {
   const holder = globalThis as typeof globalThis & { [STORE_KEY]?: Store }
-  holder[STORE_KEY] ??= { stack: [], slot: null, listeners: new Set() }
+  holder[STORE_KEY] ??= { stack: [], listeners: new Set() }
   return holder[STORE_KEY]
 }
 
@@ -80,6 +151,28 @@ function sameAction(a: PhoneChromeAction | undefined, b: PhoneChromeAction | und
   return a.label === b.label && a.icon === b.icon && (a.enabled ?? true) === (b.enabled ?? true)
 }
 
+function samePageBack(a: PhoneChromePageBack | undefined, b: PhoneChromePageBack | undefined): boolean {
+  if (!a || !b) return a === b
+  return a.label === b.label && a.href === b.href && !a.onPress === !b.onPress && (a.chevron ?? true) === (b.chevron ?? true)
+}
+
+function sameTask(a: PhoneChromeTask | undefined, b: PhoneChromeTask | undefined): boolean {
+  if (!a || !b) return a === b
+  return a.title === b.title && !a.onCancel === !b.onCancel && sameAction(a.done, b.done)
+}
+
+function sameBarAction(a: BarAction, b: BarAction): boolean {
+  return sameAction(a, b) && a.short === b.short && (a.kind ?? 'plain') === (b.kind ?? 'plain')
+}
+
+function sameActions(a: PageActions, b: PageActions): boolean {
+  return (
+    (a.ipadAtRest ?? false) === (b.ipadAtRest ?? false) &&
+    a.actions.length === b.actions.length &&
+    a.actions.every((action, i) => sameBarAction(action, b.actions[i]))
+  )
+}
+
 function same(a: PhoneChrome, b: PhoneChrome): boolean {
   return (
     a.chrome === b.chrome &&
@@ -88,7 +181,11 @@ function same(a: PhoneChrome, b: PhoneChrome): boolean {
     (a.accessory ?? false) === (b.accessory ?? false) &&
     a.primaryActionInView === b.primaryActionInView &&
     sameAction(a.primaryAction, b.primaryAction) &&
-    sameAction(a.secondaryAction, b.secondaryAction)
+    sameAction(a.secondaryAction, b.secondaryAction) &&
+    sameAction(a.back, b.back) &&
+    samePageBack(a.pageBack, b.pageBack) &&
+    sameTask(a.task, b.task) &&
+    (a.taskDone ?? false) === (b.taskDone ?? false)
   )
 }
 
@@ -126,13 +223,49 @@ export function subscribePhoneChrome(listener: () => void): () => void {
   }
 }
 
-/** The shell's landscape root header registers its trailing slot here (null when it goes). */
-export function setPhoneChromeSlot(slot: HTMLElement | null): void {
-  if (store().slot === slot) return
-  store().slot = slot
+/**
+ * The shell says while it draws a task screen's bar (FS-8), so a page frame
+ * leaves out its own bar and title: one title and one Cancel per screen.
+ */
+export function setShellTaskBar(on: boolean): void {
+  if (!!store().taskBar === on) return
+  store().taskBar = on
   notify()
 }
 
-export function getPhoneChromeSlot(): HTMLElement | null {
-  return store().slot
+export function getShellTaskBar(): boolean {
+  return !!store().taskBar
+}
+
+function actionsStack(): ActionsEntry[] {
+  const s = store()
+  s.actions ??= []
+  return s.actions
+}
+
+/** While a screen shows, publish the actions its top bar carries; the last published wins. */
+export function publishPageActions(value: PageActions): PageActionsHandle {
+  const entry: ActionsEntry = { value }
+  actionsStack().push(entry)
+  notify()
+  return {
+    update: (next) => {
+      const quiet = sameActions(entry.value, next)
+      entry.value = next
+      if (!quiet) notify()
+    },
+    release: () => {
+      const stack = actionsStack()
+      const index = stack.indexOf(entry)
+      if (index === -1) return
+      stack.splice(index, 1)
+      notify()
+    },
+  }
+}
+
+/** The actions the screen on show published for its top bar, or null. */
+export function getPageActions(): PageActions | null {
+  const stack = actionsStack()
+  return stack.length > 0 ? stack[stack.length - 1].value : null
 }

@@ -8,15 +8,10 @@ export {
   useStaffDetail,
   useStaffAssignments,
   useStaffEmploymentHistory,
-  useCreateStaff,
-  useCreateStaffWithUser,
-  useUpdateStaff,
   useArchiveStaff,
   useGiveLogin,
   useChangeLoginEmail,
-  applyLoginEmailChange,
   retryNewLogin,
-  useSendInvitation,
   useUserRoles,
   useAddSchoolRole,
   useCreateAssignment,
@@ -37,10 +32,6 @@ export {
   useDeleteStaffTraining,
   // Leave
   useStaffLeaveRequests,
-  useCreateLeaveRequest,
-  useApproveLeave,
-  useRejectLeave,
-  useCancelLeave,
 } from './useStaff'
 
 export { useSchools } from './useSchools'
@@ -48,4 +39,3 @@ export type { School, UseSchoolsResult } from './useSchools'
 
 export { useCurrentAcademicYear } from './useAcademicYear'
 export type { AcademicYear } from './useAcademicYear'
-

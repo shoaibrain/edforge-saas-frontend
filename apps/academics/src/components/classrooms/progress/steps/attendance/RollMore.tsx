@@ -213,7 +213,7 @@ const PILL: Record<RollStatus, string> = {
 /** A saved row's mark (P-5 board 4): the rows read as status pills until Change. */
 export function RollPill({ status, t }: { status: RollStatus | null; t: Translate }) {
   return (
-    <span className={cn('inline-flex h-7 flex-none items-center rounded-full px-2.5 text-xs font-semibold', status ? PILL[status] : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]')}>
+    <span className={cn('inline-flex h-7 flex-none items-center rounded-full px-2.5 text-xs font-semibold', status ? PILL[status] : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}>
       {status ? t(`attendance.status.${status}.label`) : t('p5.roll.unmarked')}
     </span>
   )

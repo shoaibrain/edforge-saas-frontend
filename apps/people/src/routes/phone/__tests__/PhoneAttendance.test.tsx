@@ -138,21 +138,16 @@ describe('Staff attendance on a phone (P7): marking, the task screen', () => {
     }
   })
 
-  it('on its side, stays the page at /people/attendance with the register, back to People, as before', async () => {
+  it('on its side, the address is the day list too: a root page with the dock, marking is the task screen', () => {
     h.search = {}
     setLandscapePhone()
-    const user = userEvent.setup()
     render(<AttendancePage />)
-    expect(screen.getByRole('radiogroup', { name: /Rajan Thapa/ })).toBeInTheDocument()
-    expect(screen.queryByText('Take attendance')).not.toBeInTheDocument()
-    expect(getPhoneChrome()?.hideTabBar).toBe(true)
-    await user.click(screen.getByRole('button', { name: 'Save staff attendance' }))
-    expect(h.mark).toHaveBeenCalled()
-    expect(h.navigate).not.toHaveBeenCalled()
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'root', hideTabBar: false })
   })
 })
 
-describe('Staff attendance upright: the day list, a People place (D6)', () => {
+describe('Staff attendance: the day list, a People place (D6)', () => {
   // Neutral names only: Staff 01 to Staff 05.
   const team = [
     staff({ staffId: 's1', firstName: 'Staff', lastSurname: '01' }),

@@ -43,6 +43,8 @@ import {
   type FilterSheetSection,
   type FilterValue,
 } from '..'
+import { shellScroll } from '../../../hooks/useShellScroll'
+import { PHONE_QUERY } from '../../../hooks/useBreakpoint'
 
 beforeAll(async () => {
   await initI18n().changeLanguage('en')
@@ -53,91 +55,106 @@ beforeEach(() => setPhone())
 afterEach(async () => {
   resetViewport()
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
   if (i18n.language !== 'en') await i18n.changeLanguage('en')
 })
 
-/** A scroll container around the frame; `scrollTo(y)` moves the frame's top y px above it. */
+const box = (top: number, height: number, width = 375) => ({ top, bottom: top + height, left: 0, right: width, width, height, x: 0, y: top, toJSON: () => ({}) }) as DOMRect
+
+/**
+ * The shell's content pane around the frame, laid out as on a 375 × 812
+ * phone: the bar stuck at the top (52 tall) and the large title 8 to 44 down
+ * the content. `scrollTo(y)` scrolls the pane and runs the scroll owner's frame.
+ */
 function scroller() {
   let y = 0
   const real = HTMLElement.prototype.getBoundingClientRect
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-    if (this.hasAttribute('data-frame-top')) return { top: -y, bottom: -y, left: 0, right: 0, width: 0, height: 0, x: 0, y: -y, toJSON: () => ({}) } as DOMRect
-    if (this.dataset.testid === 'pane') return { top: 0, bottom: 812, left: 0, right: 375, width: 375, height: 812, x: 0, y: 0, toJSON: () => ({}) } as DOMRect
+    if (this.id === 'main-content') return box(0, 812)
+    if (this.hasAttribute('data-top-bar')) return box(0, 52)
+    if (this.tagName === 'H1') return box(8 - y, 36, 343)
     return real.call(this)
   })
   return {
     scrollTo: (next: number) =>
       act(() => {
         y = next
-        const pane = screen.getByTestId('pane')
+        const pane = document.getElementById('main-content')!
         pane.scrollTop = next
         pane.dispatchEvent(new Event('scroll'))
+        shellScroll.flush()
       }),
   }
 }
 
-const bar = (container: HTMLElement) => container.querySelector('[data-compact-bar]') as HTMLElement
+const bar = (container: HTMLElement) => container.querySelector('[data-top-bar]') as HTMLElement
 
 // ---------------------------------------------------------------------------
 // Page frame
 // ---------------------------------------------------------------------------
 
 describe('MobilePageFrame, upright (#756 §5)', () => {
-  it('draws the root title at 28 / 34, 700, −0.02em, with padding 0 16 8', () => {
+  it('draws the root title in the display face at 30 / 36 (ef-ltitle), with padding 0 16 8', () => {
     render(
-      <div data-testid="pane" style={{ overflowY: 'auto' }}>
+      <main id="main-content" style={{ overflowY: 'auto' }}>
         <MobilePageFrame title="Students">
           <p>list</p>
         </MobilePageFrame>
-      </div>,
+      </main>,
     )
     const title = screen.getByRole('heading', { level: 1, name: 'Students' })
-    expect(title).toHaveClass('text-phone-title1', 'leading-8.5', 'font-bold', 'tracking-[-0.02em]')
+    expect(title).toHaveClass('ef-ltitle')
     expect(title.parentElement?.parentElement).toHaveClass('px-4', 'pb-2')
   })
 
-  it('keeps the compact bar transparent at rest and fills it with glass, the hairline and the title past 28 (D3)', () => {
+  it('keeps the top bar clear at rest, raises its scroll edge over 28 and shows the title once the large title is under it (D3, R-45)', () => {
     const { scrollTo } = scroller()
     const { container } = render(
-      <div data-testid="pane" style={{ overflowY: 'auto' }}>
+      <main id="main-content" style={{ overflowY: 'auto' }}>
         <MobilePageFrame title="Students">
           <p>list</p>
         </MobilePageFrame>
-      </div>,
+      </main>,
     )
     const compact = bar(container)
-    expect(compact).toHaveClass('sticky', 'top-0', 'h-[calc(var(--safe-top)+44px)]', '-mb-[calc(var(--safe-top)+44px)]')
-    expect(compact).not.toHaveClass('ef-glass')
+    expect(compact).toHaveClass('ef-bar', 'sticky', 'top-0', 'h-[calc(var(--safe-top)+52px)]', '-mb-[calc(var(--safe-top)+52px)]')
+    expect(compact.className).not.toMatch(/ef-glass/)
     expect(within(compact).getByText('Students')).toHaveClass('opacity-0', 'text-phone-body', 'font-semibold', 'text-center')
 
-    scrollTo(28)
-    expect(compact).toHaveAttribute('data-collapsed', 'false')
-    scrollTo(29)
-    expect(compact).toHaveAttribute('data-collapsed', 'true')
-    expect(compact).toHaveClass('ef-glass', 'ef-glass-hairline', 'duration-200', 'motion-reduce:transition-none')
+    scrollTo(14)
+    expect(compact.style.getPropertyValue('--edge')).toBe('0.500')
+    expect(compact).toHaveAttribute('data-titled', 'false')
+    // The title's bottom (42) is under the bar's (44) from the first pixels; the bar waits for 16.
+    scrollTo(16)
+    expect(compact).toHaveAttribute('data-titled', 'false')
+    scrollTo(17)
+    expect(compact).toHaveAttribute('data-titled', 'true')
     expect(within(compact).getByText('Students')).toHaveClass('opacity-100')
+    scrollTo(40)
+    expect(compact.style.getPropertyValue('--edge')).toBe('1.000')
 
     scrollTo(0)
-    expect(compact).not.toHaveClass('ef-glass')
+    expect(compact).toHaveAttribute('data-titled', 'false')
+    expect(compact.style.getPropertyValue('--edge')).toBe('0.000')
   })
 
   it('a pushed screen has "‹ {previous}" in the bar from the first frame, and its title and line below the bar (D7)', () => {
     const { container } = render(
-      <div data-testid="pane" style={{ overflowY: 'auto' }}>
+      <main id="main-content" style={{ overflowY: 'auto' }}>
         <MobilePageFrame title="Class 7 B" subtitle="Grade 7 · you teach Science" back={{ label: 'Classes', href: '/academics/classrooms' }}>
           <p>rows</p>
         </MobilePageFrame>
-      </div>,
+      </main>,
     )
     const compact = bar(container)
     const back = within(compact).getByRole('link', { name: 'Classes' })
     expect(back).toHaveAttribute('href', '/academics/classrooms')
-    expect(back).toHaveClass('h-11', 'text-phone-body', 'text-[rgb(var(--tint))]')
-    expect(back.querySelector('svg')).toHaveClass('h-5.5', 'w-5.5')
-    expect(compact).not.toHaveClass('-mb-[calc(var(--safe-top)+44px)]')
+    expect(back).toHaveClass('ef-glass-clear-control', 'h-9', 'rounded-full', 'text-[rgb(var(--text-primary))]')
+    expect(back.querySelector('svg')).toHaveClass('h-6', 'w-6', 'text-[rgb(var(--tint))]')
+    expect(compact).not.toHaveClass('-mb-[calc(var(--safe-top)+52px)]')
 
     const title = screen.getByRole('heading', { level: 1, name: 'Class 7 B' })
-    expect(title).toHaveClass('text-phone-title2', 'leading-8', 'font-bold')
+    expect(title).toHaveClass('ef-display', 'text-phone-title2', 'leading-8')
     const line = screen.getByText('Grade 7 · you teach Science')
     expect(line).toHaveClass('text-phone-footnote', 'font-semibold')
     expect(line.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -188,34 +205,29 @@ describe('MobilePageFrame, upright (#756 §5)', () => {
     expect(getPhoneChrome()?.primaryAction).toBeUndefined()
   })
 
-  it('the stuck toolbar carries the glass and the hairline, 6 above and 8 below, and the bar drops its hairline (L4)', () => {
-    const { scrollTo } = scroller()
+  it('the toolbar sticks under the bar on the page ground, with no fill of its own, so it can join the bar’s glass (L4)', () => {
     const { container } = render(
-      <div data-testid="pane" style={{ overflowY: 'auto' }}>
+      <main id="main-content" style={{ overflowY: 'auto' }}>
         <MobilePageFrame title="Students" accessory={<input aria-label="Search students" />}>
           <p>list</p>
         </MobilePageFrame>
-      </div>,
+      </main>,
     )
     const toolbar = container.querySelector('[data-accessory]') as HTMLElement
-    expect(toolbar).toHaveClass('sticky', 'top-[calc(var(--safe-top)+44px)]')
-    expect(toolbar).not.toHaveClass('ef-glass')
-    scrollTo(200)
-    expect(toolbar).toHaveAttribute('data-stuck', 'true')
-    expect(toolbar).toHaveClass('ef-glass', 'ef-glass-hairline', 'pt-1.5', 'pb-2')
-    expect(bar(container)).toHaveClass('ef-glass')
-    expect(bar(container)).not.toHaveClass('ef-glass-hairline')
+    expect(toolbar).toHaveClass('sticky', 'top-[calc(var(--safe-top)+52px)]', 'z-20')
+    expect(toolbar.className).not.toMatch(/\bbg-|ef-glass/)
   })
 
-  it('a phone on its side keeps the 44px back row and no glass bar (§6.8)', () => {
+  it('a phone on its side gets the same clear bar with "‹ {previous}" and the title below it', () => {
     setLandscapePhone()
     const { container } = render(
       <MobilePageFrame title="Class 7 B" back={{ label: 'Classes', href: '/c' }}>
         <p>rows</p>
       </MobilePageFrame>,
     )
-    expect(bar(container)).toBeNull()
-    expect(screen.getByRole('link', { name: 'Classes' }).parentElement).toHaveClass('sticky', 'h-11')
+    const compact = bar(container)
+    expect(within(compact).getByRole('link', { name: 'Classes' })).toHaveClass('ef-glass-clear-control', 'h-9', 'rounded-full')
+    expect(screen.getByRole('heading', { level: 1, name: 'Class 7 B' })).toHaveClass('ef-display', 'text-phone-title2')
   })
 
   it('leaves tablet and desktop untouched', () => {
@@ -397,12 +409,12 @@ describe('FilterSheet (#756 §6.5, L1)', () => {
     expect(on).toHaveClass('h-11', 'rounded-[22px]', 'px-4', 'text-phone-subhead', 'font-medium', 'bg-[rgb(var(--tint-soft))]', 'shadow-[inset_0_0_0_1.5px_rgb(var(--tint))]')
     expect(on.querySelector('svg')).not.toBeNull()
     const off = within(status).getByRole('checkbox', { name: 'Fee overdue' })
-    // Upright, the ring is the spec's one hairline, --border-primary at 15 % (§3.1, F5);
-    // a phone on its side keeps the separator ring it always had.
+    // On a phone the ring is the spec's one hairline, --border-primary at 15 % (§3.1, F5);
+    // tablet and desktop keep the separator ring.
     expect(off).toHaveClass(
       'bg-[rgb(var(--background-secondary))]',
       'shadow-[inset_0_0_0_0.5px_rgb(var(--separator))]',
-      'phone-portrait:shadow-[inset_0_0_0_0.5px_rgb(var(--border-primary)/0.15)]',
+      'phone:shadow-[inset_0_0_0_0.5px_rgb(var(--border-primary)/0.15)]',
     )
     expect(off.querySelector('svg')).toBeNull()
   })
@@ -487,7 +499,7 @@ describe('Today card variants (#756 §6.1, T1)', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Attendance' })).toHaveClass('text-phone-subhead', 'font-semibold', 'text-inherit')
     const figure = screen.getByText('92% present')
     expect(figure.tagName).toBe('P')
-    expect(figure).toHaveClass('text-phone-figure', 'leading-9.5', 'font-bold', 'tabular-nums')
+    expect(figure).toHaveClass('ef-display', 'text-phone-figure', 'leading-9.5', 'tabular-nums')
     const card = figure.closest('section')!
     expect(card).toHaveClass('w-70', 'h-53', 'rounded-[26px]', 'px-4', 'pt-4', 'pb-3.5', 'snap-start', 'bg-[image:var(--brand-gradient)]', 'text-[rgb(var(--text-on-accent))]')
     // White like the figure, at 4.5:1 on every stop of the gradient (spec §9, F8).
@@ -513,6 +525,19 @@ describe('Today card variants (#756 §6.1, T1)', () => {
   })
 
   it('the row snaps to start and its page dots follow the card in view', () => {
+    const observed = { callback: (() => {}) as IntersectionObserverCallback, targets: [] as Element[] }
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(cb: IntersectionObserverCallback) {
+          observed.callback = cb
+        }
+        observe(el: Element) {
+          observed.targets.push(el)
+        }
+        disconnect() {}
+      },
+    )
     render(
       <TodayCardRow label="Today">
         <TodayCard variant="brand" title="92% present" />
@@ -525,10 +550,14 @@ describe('Today card variants (#756 §6.1, T1)', () => {
     const dots = () => Array.from(row.parentElement!.querySelectorAll('[data-active]'))
     expect(dots()).toHaveLength(3)
     expect(dots()[0]).toHaveClass('w-4.5', 'bg-[rgb(var(--tint))]')
+    const cards = Array.from(row.children).slice(0, 3)
     act(() => {
-      row.scrollLeft = 292
-      row.dispatchEvent(new Event('scroll'))
+      observed.callback(
+        cards.map((target, i) => ({ target, intersectionRatio: i === 1 ? 1 : i === 0 ? 0.1 : 0.3 }) as unknown as IntersectionObserverEntry),
+        {} as IntersectionObserver,
+      )
     })
+    expect(observed.targets).toEqual(cards)
     expect(dots()[0]).toHaveClass('w-1.75')
     expect(dots()[1]).toHaveAttribute('data-active', 'true')
   })
@@ -553,19 +582,19 @@ describe('Today card variants (#756 §6.1, T1)', () => {
 // ---------------------------------------------------------------------------
 
 describe('AvatarStack (A-5)', () => {
-  it('overlaps faces and the remainder by 4px in phone portrait, so initials are never clipped; landscape keeps 10px', () => {
+  it('overlaps faces and the remainder by 4px on a phone, so initials are never clipped; tablet and desktop keep 10px', () => {
     render(<AvatarStack people={[{ name: 'Asha K.' }, { name: 'Bibek T.' }]} total={34} label="34 students" />)
     const stack = screen.getByRole('img', { name: '34 students' })
     const [first, second, rest] = Array.from(stack.children)
     expect(first.className).not.toMatch(/-ms-/)
-    expect(second).toHaveClass('phone-portrait:-ms-1', '-ms-2.5')
-    expect(rest).toHaveClass('phone-portrait:-ms-1', '-ms-2.5')
+    expect(second).toHaveClass('phone:-ms-1', '-ms-2.5')
+    expect(rest).toHaveClass('phone:-ms-1', '-ms-2.5')
     expect(rest).toHaveTextContent('+32')
   })
 })
 
 describe('rows and tiles (#756 §3.3)', () => {
-  it('a grouped list is radius 16 with 0.5px hairlines in phone portrait, and the shipped values elsewhere', () => {
+  it('a grouped list is radius 16 with 0.5px hairlines on a phone, and the shipped values elsewhere', () => {
     render(
       <GroupedList aria-label="Needs you">
         <ListRow title="2 classes haven’t taken attendance" icon={GraduationCap} iconTone="violet" href="/c" />
@@ -573,24 +602,24 @@ describe('rows and tiles (#756 §3.3)', () => {
       </GroupedList>,
     )
     const list = screen.getByRole('list')
-    expect(list).toHaveClass('rounded-xl', 'phone-portrait:rounded-2xl', 'phone-portrait:divide-y-[0.5px]')
+    expect(list).toHaveClass('rounded-xl', 'phone:rounded-2xl', 'phone:divide-y-[0.5px]')
     const [needs, person] = within(list).getAllByRole('link')
-    expect(needs).toHaveClass('min-h-12', 'phone-portrait:min-h-13', 'phone-portrait:px-3.5', 'py-2')
-    expect(person).toHaveClass('phone-portrait:min-h-14')
+    expect(needs).toHaveClass('min-h-12', 'phone:min-h-13', 'phone:px-3.5', 'py-2')
+    expect(person).toHaveClass('phone:min-h-14')
     const chip = needs.querySelector('[data-tone="violet"]') as HTMLElement
     expect(chip).toHaveClass('h-7.5', 'w-7.5', 'rounded-lg', 'bg-[rgb(var(--crayon-violet))]', /* allow-hardcoded-color: the crayon chip's white icon */ 'text-white')
     expect(chip.querySelector('svg')).toHaveClass('h-4', 'w-4')
   })
 
-  it('a list section header is 13 / 600 in the secondary ink in phone portrait, and the shipped 12px tertiary elsewhere (L1, L4)', () => {
+  it('a list section header is the group-header style (13/18 semibold, secondary ink, sentence case) at every width (DL T-2, F-10)', () => {
     render(
       <GroupedList header="Grade 7 B · 34 students">
         <MobileCardRow title="Asha K." meta="Roll 1" href="/a" />
       </GroupedList>,
     )
     const header = screen.getByRole('heading', { name: 'Grade 7 B · 34 students' })
-    expect(header).toHaveClass('ef-hig-section-header', 'text-xs', 'text-[rgb(var(--text-tertiary))]', 'font-semibold', 'px-4', 'pb-1.5')
-    expect(header).toHaveClass('phone-portrait:text-phone-footnote', 'phone-portrait:text-[rgb(var(--text-secondary))]')
+    expect(header).toHaveClass('ef-hig-section-header', 'font-semibold', 'px-4', 'pb-1.5')
+    expect(header).not.toHaveClass('text-xs', 'text-[rgb(var(--text-tertiary))]')
   })
 
   it('a card row is 56 with a meta line in phone portrait and 52 without', () => {
@@ -601,9 +630,9 @@ describe('rows and tiles (#756 §3.3)', () => {
       </GroupedList>,
     )
     const [withMeta, without] = screen.getAllByRole('link')
-    expect(withMeta).toHaveClass('phone-portrait:min-h-14', 'phone-portrait:px-3.5')
-    expect(without).toHaveClass('phone-portrait:min-h-13')
-    expect(within(withMeta).getByText('Asha K.')).toHaveClass('phone-portrait:text-phone-subhead')
+    expect(withMeta).toHaveClass('phone:min-h-14', 'phone:px-3.5')
+    expect(without).toHaveClass('phone:min-h-13')
+    expect(within(withMeta).getByText('Asha K.')).toHaveClass('phone:text-phone-subhead')
   })
 
   it('a status pill is padding 4 9 and fully rounded in phone portrait', () => {
@@ -612,7 +641,7 @@ describe('rows and tiles (#756 §3.3)', () => {
         <ListRow title="7 B" status={{ tone: 'warning', label: 'Not taken' }} />
       </GroupedList>,
     )
-    expect(screen.getByText('Not taken')).toHaveClass('phone-portrait:rounded-full', 'phone-portrait:px-2.25', 'phone-portrait:py-1')
+    expect(screen.getByText('Not taken')).toHaveClass('phone:rounded-full', 'phone:px-2.25', 'phone:py-1')
   })
 
   it('a Needs you row keeps its title to one line with truncate; a name wraps by default (T-4)', () => {
@@ -626,8 +655,9 @@ describe('rows and tiles (#756 §3.3)', () => {
     expect(screen.getByText('Asha K.')).not.toHaveClass('truncate')
   })
 
-  it('keeps every #756 row size out of phone landscape (§6.8): no row class uses the phone: variant', () => {
+  it('on its side a phone takes the same #756 row sizes: the rows use the phone: variant, which matches there', () => {
     setLandscapePhone()
+    expect(window.matchMedia(PHONE_QUERY).matches).toBe(true)
     render(
       <GroupedList aria-label="Mixed">
         <ListRow title="7 B" subtitle="Grade 7" icon={GraduationCap} iconTone="violet" status={{ tone: 'warning', label: 'Not taken' }} href="/c" />
@@ -637,8 +667,8 @@ describe('rows and tiles (#756 §3.3)', () => {
     render(<AvatarStack people={[{ name: 'Asha K.' }, { name: 'Bibek T.' }]} total={34} label="34 students" />)
     const all = [screen.getByRole('list'), ...Array.from(document.body.querySelectorAll('*'))]
     const leaked = all.flatMap((el) => Array.from(el.classList).filter((c) => c.startsWith('phone:')))
-    expect(leaked).toEqual([])
-    expect(screen.getByRole('list')).toHaveClass('rounded-xl', 'divide-y')
+    expect(leaked).toEqual(expect.arrayContaining(['phone:-ms-1']))
+    expect(leaked.length).toBeGreaterThan(3)
   })
 
   it('an overview tile is min 128 high, padding 14, radius 20, and opens its place', () => {

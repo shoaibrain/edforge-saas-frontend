@@ -55,7 +55,7 @@ describe('PageHero variant="overview"', () => {
   it('keeps the large title on a phone and leaves it to screen readers from 768 px, the links at every width', () => {
     render(<AcademicsOverview />)
     const h1 = screen.getByRole('heading', { level: 1, name: 'Academics' })
-    expect(h1).toHaveClass('text-phone-title1', 'leading-8.5', 'md:sr-only')
+    expect(h1).toHaveClass('large-title', 'md:sr-only')
     expect(h1).not.toHaveClass('sr-only')
     const curriculum = screen.getByRole('link', { name: 'Curriculum' })
     expect(curriculum).toHaveAttribute('href', '/curriculum')

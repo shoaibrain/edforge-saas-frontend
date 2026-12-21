@@ -18,6 +18,10 @@ const h = vi.hoisted(() => ({
   auditCalls: [] as unknown[][],
 }))
 
+// Void and refund need the delete-billing permission; these specs are about
+// the receipt itself, so the reader holds it.
+vi.mock('@edforge/abac', () => ({ usePermission: () => true }))
+
 vi.mock('@edforge/finance-services', () => ({
   usePaymentReceipt: () => ({
     data: h.receipt,
@@ -63,6 +67,7 @@ vi.mock('../../../../layouts/FinanceLayout', () => ({
     locale: 'en-US',
     weekStartsOn: 'sunday',
   }),
+  useFinanceSettingsReady: () => true,
 }))
 
 vi.mock('@tanstack/react-router', () => ({

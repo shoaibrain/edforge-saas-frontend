@@ -1,7 +1,7 @@
 /**
  * usePortalGradingPolicy — Shell-local hook for grading policies
  *
- * Returns grading policy with category weights for CourseCard display.
+ * Returns grading policy with category weights for the portal course cards.
  * ABAC verified: both Student and Parent roles have grades:view permission.
  * Follows the portal hook pattern from usePortalStudentGrades.ts.
  */
@@ -10,7 +10,7 @@ import { useQuery } from '@tanstack/react-query'
 import { apiGet } from '../lib/api'
 import { usePortalRequest } from '../lib/portal-role'
 
-export const portalGradingPolicyKeys = {
+const portalGradingPolicyKeys = {
   all: ['portal-grading-policies'] as const,
   list: (schoolId: string) =>
     [...portalGradingPolicyKeys.all, schoolId] as const,

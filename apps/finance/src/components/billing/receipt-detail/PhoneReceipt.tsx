@@ -7,14 +7,16 @@
 import { useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
-import { GroupedList, ListRow, MobileCardRow, MobileCardList, MobilePageFrame, MoreMenu, StatusBadge, StickySaveBar, type MobilePageBack } from '@edforge/ui'
+import { GroupedList, ListRow, MobileCardRow, MobileCardList, MobilePageFrame, MoreMenu, StickySaveBar, type MobilePageBack } from '@edforge/ui'
 import { useDownloadReceiptPdf } from '@edforge/finance-services'
-import type { Receipt } from '@edforge/types'
+import type { Payment, Receipt } from '@edforge/types'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { calendarKind, dayLabel } from '../../../lib/finance'
 import { useShareReceipt } from '../../../lib/share-receipt'
 import { amountInWords } from '../../../utils/amount-in-words'
 import { formatPaymentGateway } from '../invoice-detail/gateway-label'
+import { receiptWord } from '../../../lib/finance-words'
+import { FinanceWordMark } from '../../shared'
 import type { ReceiptShape } from './receipt-shape'
 
 export function PhoneReceipt({
@@ -46,13 +48,6 @@ export function PhoneReceipt({
   const reference = receipt.transactionId && receipt.transactionId !== receipt.paymentId ? receipt.transactionId : undefined
   const goInvoice = (invoiceId: string) => () => void navigate({ to: '/invoices/$invoiceId', params: { invoiceId } })
 
-  const stateLine =
-    status === 'cancelled'
-      ? { tone: 'neutral' as const, label: t('receiptDetail.state.voided') }
-      : status === 'refunded' || status === 'partially_refunded'
-        ? { tone: 'warning' as const, label: t('receiptDetail.state.refunded') }
-        : null
-
   return (
     <MobilePageFrame
       title={k('title', { number: receipt.receiptNumber })}
@@ -75,13 +70,9 @@ export function PhoneReceipt({
       }
     >
       <section className="flex flex-col gap-1">
-        <p className="m-0 text-3xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{format(receipt.amount)}</p>
+        <p className="figure-hero m-0 tabular-nums text-[rgb(var(--text-primary))]">{format(receipt.amount)}</p>
         <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{amountInWords(receipt.amount, lang)}</p>
-        {stateLine && (
-          <StatusBadge tone={stateLine.tone} size="sm" className="mt-1 self-start">
-            {stateLine.label}
-          </StatusBadge>
-        )}
+        <FinanceWordMark record className="mt-1 self-start" word={receiptWord({ status: status as Payment['status'], gateway: receipt.gateway }, t)} />
       </section>
 
       <GroupedList header={k('paid')}>

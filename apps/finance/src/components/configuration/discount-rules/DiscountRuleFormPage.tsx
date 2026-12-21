@@ -40,7 +40,7 @@ const SEG =
   'inline-flex h-9 items-center rounded-lg border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] disabled:opacity-50'
 const SEG_OFF =
   'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--border-primary)/0.8)]'
-const SEG_ON = 'border-[rgb(var(--crayon-teal))] bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]'
+const SEG_ON = 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]'
 
 const SUPPORTED_KINDS: readonly RuleKind[] = ['sibling', 'scholarship', 'staff_child']
 const KIND_OPTIONS: readonly { kind: RuleKind; key: string }[] = [
@@ -313,7 +313,7 @@ export function DiscountRuleFormPage({ rule }: { rule?: DiscountRule }) {
 
         <aside className="flex flex-col gap-4 xl:sticky xl:top-4" aria-label={k('preview')}>
           <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] shadow-sm">
-            <div className="flex justify-between bg-[rgb(var(--crayon-gold-soft))] px-4 py-3 text-sm font-bold text-[rgb(var(--crayon-gold-ink))]">
+            <div className="flex justify-between bg-[rgb(var(--state-warning-bg))] px-4 py-3 text-sm font-bold text-[rgb(var(--state-warning-fg))]">
               <span>{k('preview')}</span>
               <span>{year ? yearLabel(year) : ''}</span>
             </div>

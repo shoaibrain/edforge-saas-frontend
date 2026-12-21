@@ -23,6 +23,7 @@ const bypassHeaders = vercelBypassSecret
 
 export default defineConfig({
   testDir: './e2e/tests',
+  globalSetup: './e2e/global-setup.ts',
   outputDir: './e2e/test-results',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
@@ -98,6 +99,34 @@ export default defineConfig({
       testDir: './e2e/screens',
       use: { ...devices['Desktop Chrome'] },
     },
+    // Design parity (W0-7): the approved design-review screens next to the React
+    // pages, and the design team's machine checks run against React. Run through
+    // `pnpm design:parity` / `pnpm design:sweep` (scripts/design-parity/run.mjs),
+    // which serve the designs and start the app; output goes outside the repo.
+    {
+      name: 'design-parity',
+      testDir: './scripts/design-parity',
+      testMatch: /parity\.spec\.ts$/,
+      timeout: 120_000,
+      // A fresh dev server can leave the first page on its start loader; the report keeps the last attempt.
+      retries: 1,
+      use: { ...devices['Desktop Chrome'], deviceScaleFactor: 1 },
+    },
+    {
+      name: 'design-calibrate',
+      testDir: './scripts/design-parity',
+      testMatch: /calibrate\.spec\.ts$/,
+      timeout: 120_000,
+      retries: 0,
+      use: { ...devices['Desktop Chrome'], deviceScaleFactor: 1 },
+    },
+    {
+      name: 'design-sweep',
+      testDir: './scripts/design-parity',
+      testMatch: /sweep\.spec\.ts$/,
+      retries: 0,
+      use: { ...devices['Desktop Chrome'], deviceScaleFactor: 1 },
+    },
     // Live wave suite: real sign-in as the agent personas against the TEST tenant
     // only (e2e/live/live.ts refuses anything else). Run
     // `node scripts/test-personas/login.mjs all --origin $LIVE_BASE_URL` first.
@@ -118,7 +147,10 @@ export default defineConfig({
   ],
   webServer: shouldStartServer
     ? {
-        command: 'pnpm dev:mvp',
+        // Build the packages once, then serve the shell alone. dev:mvp's watchers race the shell on a
+        // fresh checkout, re-emit dist/ after it starts (the first test on each worker saw the boot
+        // loader), and their eleven tsc --watch processes took ~11 GB, enough for the OOM killer.
+        command: 'pnpm build:packages && pnpm --filter @edforge/shell dev',
         url: baseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,

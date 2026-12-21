@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Academics · Plan an exam</title>
+<link rel="stylesheet" href="../../../ds/tokens.css"><link rel="stylesheet" href="../../../ds/bundle.css"><link rel="stylesheet" href="../../../ds/shell.css">
+<style>
+[hidden]{display:none!important}
+.nos{flex:none;white-space:nowrap}
+/* Academics screen frame. Every value comes from tokens.css; component classes come from bundle.css. */
+html[lang=ne] body{font-family:var(--font-devanagari),var(--font-sans)}
+.num{font-variant-numeric:tabular-nums}
+.t2{color:var(--text-secondary)} .t3{color:var(--text-tertiary)}
+h1,h2,h3{margin:0}
+.h1{font-size:30px;line-height:36px;font-weight:700;letter-spacing:-.02em}
+html[lang=ne] .h1{letter-spacing:0;line-height:42px}
+.h2{font-size:18px;line-height:26px;font-weight:600}
+.hl{font-size:16px;line-height:24px;font-weight:600}
+.fn{font-size:13px;line-height:18px}
+.cp{font-size:12px;line-height:16px}
+.gh{font-size:13px;line-height:18px;font-weight:600;color:var(--text-secondary)}
+.stack{display:flex;flex-direction:column}
+.g4{gap:4px}.g8{gap:8px}.g12{gap:12px}.g16{gap:16px}.g20{gap:20px}.g24{gap:24px}
+.hrow{display:flex;align-items:center}
+.sp{flex:1}
+.wrap{flex-wrap:wrap}
+/* ---- desktop ---- */
+.ctx{font-size:14px;line-height:20px;color:var(--text-secondary);margin-top:2px}
+.band{display:flex;gap:48px;flex-wrap:wrap;margin:0 0 20px}
+.band .cap2{font-size:13px;line-height:18px;color:var(--text-secondary);margin-top:2px}
+/* toolbar */
+.tool{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.preset{display:flex;gap:4px;align-items:center}
+.vbar{width:1px;height:20px;background:var(--separator);margin:0 4px}
+/* table */
+.gtbl{background:var(--background-secondary);border-radius:var(--radius-lg);box-shadow:var(--shadow-raised);overflow:hidden}
+[data-theme^=dark] .gtbl{box-shadow:none;border:.5px solid var(--separator)}
+.th,.tr{display:grid;align-items:center;gap:12px;padding:0 16px}
+.th{min-height:40px;font-size:13px;line-height:18px;font-weight:600;color:var(--text-secondary);border-bottom:.5px solid var(--separator)}
+.tr{min-height:60px;border-top:.5px solid var(--separator);cursor:pointer;transition:background-color var(--duration-instant) var(--ease-out)}
+.th+.tr{border-top:0}
+.tr:hover{background:color-mix(in srgb,var(--background-tertiary) 50%,var(--background-secondary))}
+.tr.cur{background:var(--background-tertiary)}
+.tr.sel{background:var(--tint-soft)}
+.cell-p{display:flex;align-items:center;gap:12px;min-width:0}
+.nm{font-size:15px;line-height:20px;font-weight:600;color:var(--text-primary)}
+.smt{font-size:13px;line-height:18px;color:var(--text-secondary)}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cb{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--text-tertiary);display:grid;place-items:center;flex:none;background:transparent;color:var(--on-tint);cursor:pointer;padding:0}
+.cb.on{background:var(--tint);border-color:var(--tint)}
+.cbw{width:44px;height:44px;display:grid;place-items:center;margin:-12px -12px -12px -12px}
+/* quick look */
+.split{display:flex;gap:20px;align-items:flex-start}
+.split>.lst{flex:1;min-width:0}
+
+
+@keyframes qlin{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+.xfade{animation:xf var(--duration-base) var(--ease-out)}
+@keyframes xf{from{opacity:0}to{opacity:1}}
+/* generic list group */
+.lgrp{background:var(--background-secondary);border-radius:var(--radius-md);overflow:hidden}
+.li{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 16px;border-top:.5px solid var(--separator);color:inherit;text-decoration:none;width:100%;border-left:0;border-right:0;border-bottom:0;background:transparent;font:inherit;text-align:left;cursor:pointer}
+.li:first-child{border-top:0}
+.li:hover{background:color-mix(in srgb,var(--background-tertiary) 50%,var(--background-secondary))}
+.li .grow{flex:1;min-width:0}
+.li .chev{color:var(--text-tertiary)}
+.tline{font-size:15px;line-height:20px;font-weight:600}
+.subl{font-size:13px;line-height:18px;color:var(--text-secondary)}
+.subl.warn{color:var(--state-warning-fg)}
+.subl.dang{color:var(--state-danger-fg)}
+.val{font-size:14px;color:var(--text-secondary);font-variant-numeric:tabular-nums;white-space:nowrap}
+.val.strong{color:var(--text-primary);font-weight:600}
+/* today card */
+.tcard{background:var(--background-secondary);border-radius:var(--radius-lg);box-shadow:var(--shadow-raised);padding:20px;display:flex;gap:16px;align-items:flex-start}
+[data-theme^=dark] .tcard{box-shadow:none;border:.5px solid var(--separator)}
+.tcard .eb{font-size:13px;font-weight:600;color:var(--text-secondary)}
+.tcard .hd{font-size:22px;line-height:28px;font-weight:600;margin:4px 0 2px}
+.tcard p{margin:0;color:var(--text-secondary);font-size:14px;line-height:20px}
+.facts{font-size:14px;line-height:22px;color:var(--text-secondary);font-variant-numeric:tabular-nums}
+.facts b{color:var(--text-primary);font-weight:600}
+/* status steps (R-12) */
+.steps{display:flex;align-items:center;gap:6px;flex-wrap:wrap;list-style:none;margin:0;padding:0}
+.steps li{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--text-tertiary)}
+.steps li.done{color:var(--text-secondary)}
+.steps li.cur{color:var(--text-primary);font-weight:600}
+.steps .d{width:20px;height:20px;border-radius:999px;display:grid;place-items:center;flex:none;border:1.5px solid var(--text-tertiary)}
+.steps li.done .d{background:var(--text-secondary);border-color:var(--text-secondary);color:var(--background-secondary)}
+.steps li.cur .d{border:2px solid var(--text-primary)}
+.steps .d .ef-ico{width:12px;height:12px;stroke-width:3}
+.steps .ln{width:20px;height:1.5px;background:var(--separator)}
+.mini{display:flex;gap:3px}.mini i{width:22px;height:6px;border-radius:99px;background:var(--track)}.mini i.on{background:var(--text-secondary)}
+.lt{font-size:30px;line-height:36px;font-weight:700;letter-spacing:-.02em;margin:4px 0 2px}
+html[lang=ne] .lt{letter-spacing:0;line-height:42px}
+.d-ipad .lt{font-size:34px;line-height:41px}
+/* task screen bottom bar */
+.savebar{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:12px 16px 30px;display:flex;align-items:center;gap:12px;border-top:.5px solid var(--glass-edge)}
+.d-ipad .savebar{padding:14px 32px 22px}
+/* sheets */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.32);z-index:8;animation:xf var(--duration-slow) var(--ease-out)}
+[data-theme^=dark] .scrim{background:rgba(0,0,0,.56)}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:9;background:var(--background-elevated);border-radius:var(--radius-sheet) var(--radius-sheet) 0 0;box-shadow:var(--shadow-modal);padding:8px 20px 32px;animation:shin var(--duration-slow) var(--ease-sheet);max-height:92%;overflow:auto}
+.sheet .grab{width:36px;height:5px;border-radius:3px;background:var(--separator);margin:0 auto 12px}
+@keyframes shin{from{transform:translateY(100%)}to{transform:none}}
+.dlg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9;width:440px;background:var(--background-elevated);border-radius:20px;box-shadow:var(--shadow-modal);padding:24px;animation:dlgin var(--duration-base) var(--ease-out)}
+@keyframes dlgin{from{opacity:0;transform:translate(-50%,-50%) scale(.98)}to{opacity:1;transform:translate(-50%,-50%)}}
+/* toast */
+.toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:10;display:flex;align-items:center;gap:12px;min-height:48px;padding:0 8px 0 16px;border-radius:24px;font-size:14px;font-weight:500;animation:tin var(--duration-base) var(--ease-out);white-space:nowrap}
+.d-desktop .toast{bottom:24px}
+@keyframes tin{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translateX(-50%)}}
+/* states */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:48px 24px}
+.empty .circle{width:72px;height:72px;border-radius:50%;background:var(--background-tertiary);color:var(--text-secondary);display:grid;place-items:center}
+.empty .circle .ef-ico{width:40px;height:40px;stroke-width:1.5}
+.empty .hd{font-size:18px;line-height:26px;font-weight:600}
+.empty p{margin:0;max-width:360px;color:var(--text-secondary);font-size:15px;line-height:22px}
+.banner{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:var(--radius-md);font-size:14px;line-height:20px}
+.banner .ef-ico{margin-top:1px}
+.banner.neutral{background:var(--background-tertiary);color:var(--text-primary)}
+.banner.warn{background:var(--state-warning-bg);color:var(--state-warning-fg)}
+.banner.dang{background:var(--state-danger-bg);color:var(--state-danger-fg)}
+.banner .grow{flex:1}
+.sk{background:var(--background-tertiary);border-radius:6px;display:block}
+/* forms */
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld label{font-size:13px;font-weight:600;color:var(--text-secondary)}
+.inp{height:44px;border-radius:12px;border:1px solid var(--border-primary);background:var(--background-secondary);padding:0 12px;font:16px var(--font-sans);color:var(--text-primary);display:flex;align-items:center;gap:8px}
+.d-desktop .inp{height:40px;font-size:14px}
+.inp.ok{border-color:var(--separator)}
+.inp .phd{color:var(--text-tertiary)}
+.hint{font-size:13px;color:var(--text-secondary)}
+.stepn{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--background-tertiary);color:var(--text-secondary);flex:none}
+.stepn.done{background:var(--text-secondary);color:var(--background-secondary)}
+.stepn.cur{background:var(--text-primary);color:var(--background-secondary)}
+/* tiles */
+.tiles{display:grid;gap:12px}
+.tl{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:var(--radius-lg);background:var(--background-secondary);box-shadow:var(--shadow-raised);color:inherit;text-decoration:none;transition:transform var(--duration-fast) var(--ease-spring)}
+[data-theme^=dark] .tl{box-shadow:none;border:.5px solid var(--separator)}
+.tl:active{transform:scale(.96)}
+.tl .grow{flex:1;min-width:0}
+/* paper */
+.paper{background:#fff;color:#24211d;border-radius:6px;box-shadow:var(--shadow-popover);padding:28px 32px;font-size:12px;line-height:17px}
+.paper table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.paper th,.paper td{border-bottom:1px solid #e2ddd5;padding:5px 4px;text-align:left}
+.paper th{font-weight:600;color:#4d4840}
+@media (prefers-reduced-motion: reduce){.ql,.xfade,.sheet,.scrim,.toast,.dlg{animation:none}}
+.stepn .ef-ico{color:inherit;stroke:currentColor;stroke-width:2.5}
+
+.eb{display:flex;align-items:center;gap:8px}
+.eb .tile24{width:24px;height:24px;border-radius:6px;background:var(--background-tertiary);color:var(--text-secondary);display:grid;place-items:center;flex:none}
+.eb .tile24 .ef-ico{width:14px;height:14px}
+
+.c44{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:0;background:var(--background-tertiary);color:var(--text-primary);cursor:pointer;flex:none;position:relative;z-index:1}
+.c44 .ef-ico{width:22px;height:22px}
+.pbar .acc{width:44px;height:44px;display:grid;place-items:center;position:relative;z-index:1;flex:none;margin-right:-4px}
+.pbar{gap:8px;height:52px}
+.pbar .ef-btn{position:relative;z-index:1}
+
+.h2.sec{color:var(--text-primary)}
+.rc .ef-seg button[aria-checked=true]{animation:settle var(--duration-fast) var(--ease-spring)}
+/* Term at a glance (student record) */
+.tg{display:grid;gap:20px}
+.tstrip{display:grid;grid-template-columns:64px 1fr;row-gap:8px;column-gap:12px;align-items:center}
+.tdays{display:flex;gap:2px;height:24px;align-items:stretch}
+.tdays i{flex:1;min-width:0;border-radius:3px;background:var(--track)}
+.tdays i.p{background:var(--state-neutral-mark);opacity:.55}
+.tdays i.a{background:var(--state-danger-mark)}
+.tdays i.l{background:var(--state-warning-mark)}
+.tdays i.h{background:none;box-shadow:inset 0 0 0 1px var(--separator)}
+.tdays i.o{flex:.35;background:none}
+.tdays i.t{background:var(--text-primary)}
+.tdays i.f{background:none;box-shadow:inset 0 0 0 1px var(--track);opacity:.6}
+.tkey{display:flex;flex-wrap:wrap;gap:4px 14px}
+.tkey span{display:inline-flex;align-items:center;gap:6px}
+.tkey i{width:8px;height:14px;border-radius:2px;display:inline-block}
+.smx{display:grid;grid-template-columns:minmax(96px,150px) 1fr 36px;column-gap:14px;row-gap:12px;align-items:center}
+.smx .trk{position:relative;height:20px}
+.smx .trk:before{content:"";position:absolute;left:0;right:0;top:9px;height:2px;border-radius:2px;background:var(--track)}
+.smx .bar{position:absolute;left:0;top:7px;height:6px;border-radius:6px;background:var(--text-primary)}
+.smx .avg{position:absolute;top:2px;width:2px;height:16px;border-radius:2px;background:var(--text-tertiary)}
+.bignum{font:700 26px/1 var(--font-sans);letter-spacing:-.02em;color:var(--text-primary)}
+/* Roll call board (overview): grades down, sections across, read like the staff-room register */
+.rcb{display:grid;grid-template-columns:minmax(72px,1fr) 1fr 1fr;padding:4px 16px 8px}
+.rcb>*{padding:9px 0;border-top:.5px solid var(--separator);display:flex;align-items:center;gap:8px;min-height:44px}
+.rcb>.hd{border-top:0;min-height:0;padding:10px 0 6px;font:600 12px/16px var(--font-sans);color:var(--text-secondary)}
+.rcb .wt{color:var(--state-warning-fg);font-weight:600}
+.rcb .low{color:var(--text-primary);font-weight:600}
+/* Exam routine (exam page): days across, like the printed routine on the notice board */
+.rtn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.rtn .day{display:flex;flex-direction:column;gap:8px}
+.rtn .dh{padding:0 4px 4px;border-bottom:2px solid var(--text-primary)}
+.ppc{background:var(--background-secondary);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:2px;min-height:76px}
+.ppc.miss{background:none;box-shadow:inset 0 0 0 1px var(--state-warning-mark)}
+.dstrip{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 14px;padding:0 16px 2px;scrollbar-width:none}
+.dstrip button{flex:none;min-width:64px;min-height:64px;border-radius:14px;border:0;background:var(--background-secondary);color:var(--text-primary);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font:inherit;cursor:pointer}
+.dstrip .dn{font:700 22px/26px var(--font-sans)}
+/* Road to the exam (overview): today to results, with what blocks it pinned to its deadline */
+.road{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));row-gap:6px;column-gap:2px;align-items:center}
+.road .wd{font:500 11px/14px var(--font-sans);color:var(--text-tertiary);text-align:center}
+.road .dn{font:600 15px/32px var(--font-sans);text-align:center;height:32px;width:32px;justify-self:center;border-radius:99px;color:var(--text-primary)}
+.road .dn.off{color:var(--text-tertiary);font-weight:400}
+.road .dn.now{background:var(--text-primary);color:var(--background-secondary)}
+.road .dn.pin{box-shadow:inset 0 0 0 1.5px var(--state-warning-mark)}
+.road .band{height:22px;border-radius:6px;background:var(--background-tertiary);display:flex;align-items:center;padding:0 8px;font:600 12px/1 var(--font-sans);color:var(--text-secondary);white-space:nowrap;overflow:hidden}
+.road .band.ex{background:var(--text-primary);color:var(--background-secondary)}
+.dl{width:56px;flex:none;display:flex;flex-direction:column;line-height:1.15}
+.dl b{font:700 17px/20px var(--font-sans)}
+.road.cmp .dn{width:24px;height:24px;font-size:13px;line-height:24px}
+.road.cmp .wd{font-size:11px;letter-spacing:-.02em}
+/* Data leads: a row leads with its own fact (class code, date, teacher), never a repeated decorative icon */
+.lcode{width:52px;flex:none;font:700 18px/22px var(--font-sans);letter-spacing:-.01em;color:var(--text-primary)}
+.lcode.xl{width:auto;font-size:30px;line-height:34px}
+.ldate{width:56px;flex:none;display:flex;flex-direction:column;line-height:1.15}
+.ldate b{font:700 18px/22px var(--font-sans)}
+.avnone{width:40px;height:40px;border-radius:99px;flex:none;box-shadow:inset 0 0 0 1.5px var(--state-warning-mark)}
+/* Class picture (classroom): the class as it sits, bench by bench, facing the board */
+.seat-board{height:8px;border-radius:4px;background:var(--text-primary);opacity:.85;margin:0 auto 6px;max-width:520px;width:76%}
+.seat-cap{text-align:center;margin-bottom:18px}
+.seats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px;max-width:760px;margin:0 auto}
+@media (max-width:600px){.seats{gap:12px 6px}.bench{padding:6px 0 4px;gap:0}}
+.bench{display:flex;gap:4px;justify-content:center;padding:8px 4px 6px;border-bottom:3px solid var(--track);border-radius:2px}
+.seatp{display:flex;flex-direction:column;align-items:center;gap:4px;width:50%;min-width:0;text-decoration:none;color:inherit;border-radius:12px;padding:4px 2px}
+.seatp:hover{background:var(--background-tertiary)}
+.seatp .nm1{font:500 12px/15px var(--font-sans);color:var(--text-secondary);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seatp.lowp .ef-av{box-shadow:0 0 0 2px var(--background-secondary),0 0 0 3.5px var(--state-warning-mark)}
+body{margin:0}
+/* T-1 (R-44): titles and lead figures in the display face; marks, registers, tables, rows and buttons stay Inter (T-3) */
+.h1,.lt,.h2,.tcard .hd,.lcode.xl,.bignum,.empty .hd,.disp{font-family:var(--font-display);font-variation-settings:"wdth" 88;font-feature-settings:normal}
+.h1,.lt,.tcard .hd,.lcode.xl,.bignum,.disp{font-weight:650}
+.h2,.empty .hd{font-weight:600}
+.li .warning{color:var(--state-warning-fg)}
+table.tbl .lcode{min-width:44px}
+.ql{width:auto}
+.qlb{display:flex;flex-direction:column;gap:16px;padding-right:28px}
+/* Grade groups in a data table: the grade heads its sections (Shoaib, 17 Dec: grade and section, not flat labels) */
+/* Classes: a teacher's own classes as cards (next period, room, what's due) */
+.tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.tcards .tcl{display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:20px;background:var(--background-secondary);color:inherit;text-decoration:none}
+.tcards .tcl .lcode.xl{margin-bottom:2px}
+.tnext{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.tnext .fn{display:inline-flex;align-items:center;gap:6px}
+.lcode.pre{font-size:15px;letter-spacing:0}
+.ef-rowitem .lcode{width:68px}
+table.tbl .lcode.pre{font-size:15px}
+.lcode.xl.pre{font-size:24px}
+@media (max-width:600px){.tcards{grid-template-columns:1fr}}
+/* Admit (AC-05): steps keep their numbers; a done step shows its answer; later steps are quiet */
+.adm-step.todo .hl{color:var(--text-tertiary)}
+.adm-step.todo{padding-top:14px!important;padding-bottom:14px!important}
+.adm-match{padding:16px;border-radius:16px;border:1px solid var(--separator);background:var(--background-primary)}
+.adm-photo{width:72px;height:88px;border-radius:12px;object-fit:cover;flex:none;background:var(--background-tertiary)}
+.adm-secs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.adm-sec{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;border:1px solid var(--separator);background:var(--background-secondary);color:inherit;font:inherit;cursor:pointer;text-align:left}
+.adm-sec .lcode{width:auto;min-width:40px}
+.adm-seat{padding:16px}
+.adm-seat .ef-av{width:36px;height:36px}
+.adm-new{box-shadow:0 0 0 2px var(--background-secondary),0 0 0 4px var(--tint);animation:admdrop .6s cubic-bezier(.2,.8,.2,1.2) both .3s}
+@keyframes admdrop{from{transform:translateY(-14px) scale(.6);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.adm-new{animation:none}}
+.adm-grid{display:grid;grid-template-columns:7fr 5fr;gap:32px;align-items:start}
+.adm-grid.ipad{grid-template-columns:3fr 2fr;gap:24px}
+.adm-secs.phone{grid-template-columns:1fr}
+.adm-done-acts.phone{flex-direction:column;align-items:stretch;padding:0 8px}
+.adm-side{position:sticky;top:72px}
+.adm-commit{position:sticky;bottom:0;margin-top:8px;padding:12px 0 16px;background:linear-gradient(transparent,var(--background-primary) 30%)}
+.adm-donefaces .ef-av{width:88px;height:88px;margin:0 auto 16px;display:block}
+.adm-done-acts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+/* Import (AC-06) */
+.imp-drop{display:flex;flex-direction:column;align-items:center;gap:12px;padding:48px 24px;text-align:center;border:1.5px dashed var(--separator);box-shadow:none;cursor:pointer}
+.imp-counts{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0 4px 20px;font-size:15px}
+.imp-opt{min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--separator);background:var(--background-secondary);color:var(--text-primary);font:500 15px/20px var(--font-sans);cursor:pointer}
+table.imp-sheet{width:100%;border-collapse:collapse;font-size:14px}
+table.imp-sheet th{text-align:left;font-weight:600;font-size:13px;color:var(--text-secondary);padding:10px 12px;border-bottom:1px solid var(--separator)}
+table.imp-sheet td{padding:10px 12px;border-bottom:1px solid var(--separator);vertical-align:top}
+table.imp-sheet tr:last-child td{border-bottom:0}
+table.imp-sheet td.bad{background:var(--state-warning-bg)}
+.imp-cell{display:block;outline:0;border-bottom:1px dashed var(--state-warning-fg);min-height:20px}
+.imp-why{display:block;font-size:12px;color:var(--state-warning-fg);margin-top:2px}
+.imp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.adm-idw,.rec-id{display:flex;flex-wrap:wrap;gap:12px}
+/* Plan an exam: how papers are sat */
+.ex-how{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.ex-hw{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px 16px;border-radius:14px;border:1px solid var(--separator);background:var(--background-secondary);color:inherit;font:inherit;text-align:left;cursor:pointer}
+/* Overview register board on wide screens (L-6): one cell per grade, its sections inside */
+.ovb{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
+.ovb-c{background:var(--background-secondary);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-height:84px}
+.ovb-c.wait{box-shadow:inset 0 0 0 1.5px var(--state-warning-fg)}
+.ovb-g{font:600 15px/20px var(--font-sans);color:var(--text-primary)}
+.ovb-s{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font:400 15px/20px var(--font-sans);font-variant-numeric:tabular-nums;min-height:24px}
+.ovb-s .num{font-weight:600}
+.ovb-s .wt{color:var(--state-warning-fg);font-weight:600}
+.ovb-l{width:18px;color:var(--text-secondary);font-weight:600}
+.ovb .ovb-r{padding:0 6px;min-height:28px;margin-inline-start:auto}
+.adm-done{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px;align-items:start;padding-top:12px}
+.adm-done .hd{font:650 24px/30px var(--font-display);margin:0}
+.adm-done>.stack>p{margin:0;color:var(--text-secondary);font:400 15px/22px var(--font-sans);max-width:560px}
+.adm-done .adm-done-acts{justify-content:flex-start;margin:4px 0 8px}
+.adm-done .adm-donefaces .ef-av{margin:0 0 4px;width:72px;height:72px}
+.adm-ck{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--background-tertiary);color:var(--text-secondary)}
+.adm-ck.bad{color:var(--state-danger-fg)}
+.imp-out{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr);gap:32px;align-items:start}
+.imp-out .empty{padding-top:24px}
+.ex-day{padding:16px 18px}
+.ex-ax{display:grid;grid-template-columns:repeat(6,1fr) 0;font:400 12px/16px var(--font-sans);color:var(--text-secondary);margin-bottom:6px}
+.ex-sh{padding:10px 0;border-top:.5px solid var(--separator)}
+.ex-bar{position:relative;height:24px;margin-bottom:6px;background:var(--background-tertiary);border-radius:6px}
+.ex-bar span{position:absolute;top:0;bottom:0;background:var(--text-primary);color:var(--background-primary);border-radius:6px;font:600 12px/24px var(--font-sans);padding:0 8px;white-space:nowrap;overflow:hidden}
+/* empty list in its real shape (P-9, L-6) */
+.esh{padding:0 0 8px;overflow:hidden}
+.esh-h,.esh-r{display:grid;gap:16px;align-items:center;padding:0 20px}
+.esh-h{min-height:44px;border-bottom:.5px solid var(--separator);font:600 13px/18px var(--font-sans);color:var(--text-secondary)}
+.esh-r{min-height:52px;border-bottom:.5px solid var(--separator)}
+.esh-r i{display:block;height:10px;border-radius:5px;background:var(--background-tertiary);width:56%}
+.esh-l{font:400 15px/20px var(--font-sans);color:var(--text-secondary)}
+.esh .empty{padding:28px 24px 24px}
+
+</style></head><body>
+<script src="../../../ds/bundle.js"></script>
+<script src="../../../ds/shell.js"></script>
+<script>
+/* Academics screen runtime: reads the address, draws the Shell frame (sidebar, top bar, dock), the
+   shared states, and real seed data. Composes the design language classes; never redraws them. */
+(function () {
+  var q = new URLSearchParams(location.search);
+  var C = {
+    device: q.get('device') || 'desktop', theme: q.get('theme') || 'light', lang: q.get('lang') || 'en',
+    persona: q.get('persona') || 'admin', size: q.get('size') || 'one', state: q.get('state') || 'default'
+  };
+  if (!{ phone: 1, ipad: 1, desktop: 1 }[C.device]) C.device = 'desktop';
+  var DEV = { phone: [390, 844], ipad: [1180, 820], desktop: [1440, 900] };
+  var root = document.documentElement;
+  root.setAttribute('data-theme', C.theme);
+  root.lang = C.lang;
+  var NE = C.lang === 'ne';
+  function L(en, ne) { return NE && ne != null ? ne : en; }
+  var DG = '०१२३४५६७८९';
+  function D(x) { x = String(x); return NE ? x.replace(/[0-9]/g, function (d) { return DG[d]; }) : x; }
+  function lakh(n) { return Number(n).toLocaleString('en-IN'); }
+  function N(n) { return D(lakh(n)); }
+  function npr(n) { return NE ? 'रु ' + D(lakh(n)) : 'NPR ' + lakh(n); }
+  var BSM = ['Baisakh', 'Jestha', 'Asar', 'Shrawan', 'Bhadra', 'Asoj', 'Kartik', 'Mangsir', 'Poush', 'Magh', 'Falgun', 'Chaitra'];
+  var BSMN = ['बैशाख', 'जेठ', 'असार', 'साउन', 'भदौ', 'असोज', 'कात्तिक', 'मंसिर', 'पुस', 'माघ', 'फागुन', 'चैत'];
+  /* bs(day, monthIndex, year?) -> "1 Poush 2083" ; ad is the AD line shown beneath */
+  function bs(d, m, y) { return D(d) + ' ' + L(BSM[m], BSMN[m]) + (y ? ' ' + D(y) : ''); }
+  function date2(d, m, y, ad) { return '<span class="stack"><span>' + bs(d, m, y) + '</span><span class="cp t3">' + ad + '</span></span>'; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  /* ---- icons: the bundle's set plus the Lucide shapes Academics needs ---- */
+  var X = { camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+    'alert-triangle': '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+    'more': '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>', 'map-pin': '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+    'list': '<path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/>',
+    'book-open': '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+    library: '<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>',
+    'user-plus': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/>',
+    'user-check': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/>',
+    'list-checks': '<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>',
+    'pen-line': '<path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/>',
+    printer: '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/>',
+    bell: '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
+    lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+    'wifi-off': '<path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/>',
+    award: '<path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"/><circle cx="12" cy="8" r="6"/>',
+    layers: '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+    sheet: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/>',
+    chart: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+    'calendar-check': '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/>',
+    'circle-check': '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+    'circle-alert': '<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
+    history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+    mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+    eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
+    shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+    scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 7v10"/><path d="M12 7v10"/><path d="M17 7v10"/>',
+    'map-pin': '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+    school: '<path d="M14 22v-4a2 2 0 1 0-4 0v4"/><path d="m18 10 3.447 1.724a1 1 0 0 1 .553.894V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7.382a1 1 0 0 1 .553-.894L6 10"/><path d="M18 5v17"/><path d="m4 6 7.106-3.553a2 2 0 0 1 1.788 0L20 6"/><path d="M6 5v17"/><circle cx="12" cy="9" r="2"/>',
+    settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+    'chevrons-ud': '<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+    'user-round': '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
+    heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+    flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>'
+  };
+  function I(name, cls) {
+    if (X[name]) return '<svg class="ef-ico ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + X[name] + '</svg>';
+    return window.EdForge.icon(name, cls);
+  }
+
+  /* ---- people ---- */
+  var PERSONA = {
+    admin: ['Asha Thapa', 'आशा थापा', 'Organization admin', 'संस्था प्रशासक'],
+    principal: ['Ramesh Koirala', 'रमेश कोइराला', 'Principal', 'प्रधानाध्यापक'],
+    'vice-principal': ['Sunita Bhandari', 'सुनिता भण्डारी', 'Vice principal', 'उप-प्रधानाध्यापक'],
+    teacher: ['Sita Gurung', 'सीता गुरुङ', 'Teacher', 'शिक्षक'],
+    accountant: ['Hari Prasad Bhattarai', 'हरिप्रसाद भट्टराई', 'Accountant', 'लेखापाल'],
+    nurse: ['Kamala Rai', 'कमला राई', 'School nurse', 'विद्यालय नर्स'],
+    counselor: ['Pooja Shrestha', 'पूजा श्रेष्ठ', 'Counselor', 'परामर्शदाता'],
+    parent: ['Mina Thapa', 'मीना थापा', 'Parent', 'अभिभावक'],
+    student: ['Aarav Thapa', 'आरव थापा', 'Student', 'विद्यार्थी'],
+    librarian: ['Bikash Maharjan', 'बिकास महर्जन', 'Librarian', 'पुस्तकालय अधिकृत']
+  };
+  if (!PERSONA[C.persona]) C.persona = 'admin';
+  var ME = PERSONA[C.persona];
+  function initials(en, ne) {
+    var s = NE && ne ? ne : en;
+    var w = s.split(/\s+/).filter(Boolean);
+    if (NE && ne) return w.map(function (x) { return Array.from(x)[0]; }).slice(0, 2).join('');
+    return (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase();
+  }
+  /* A-1 photos first: every person shows a photo (stand-ins from EdForge.face here); initials only when kind is 'none'. */
+  function av(en, ne, cls, kind) {
+    if (kind === 'none' || !window.EdForge || !EdForge.face) return '<span class="ef-av ' + (cls || '') + '" aria-hidden="true">' + initials(en, ne) + '</span>';
+    return '<img class="ef-av ' + (cls || '') + '" alt="" style="object-fit:cover" src="' + EdForge.face(en, kind || 'student') + '">';
+  }
+
+  /* Students: deterministic seed. [first, firstNe, last, lastNe] */
+  var F = [['Aarav', 'आरव'], ['Aayusha', 'आयुषा'], ['Bibek', 'बिबेक'], ['Binita', 'बिनिता'], ['Dipesh', 'दिपेश'], ['Kritika', 'कृतिका'], ['Manish', 'मनिष'], ['Nisha', 'निशा'], ['Prabin', 'प्रबिन'], ['Pragya', 'प्रज्ञा'], ['Rojina', 'रोजिना'], ['Sandesh', 'सन्देश'], ['Sushmita', 'सुस्मिता'], ['Ujjwal', 'उज्ज्वल'], ['Yubraj', 'युवराज'], ['Anjali', 'अञ्जली'], ['Saugat', 'सौगात'], ['Rekha', 'रेखा'], ['Kiran', 'किरण'], ['Sabina', 'सबिना'], ['Aatif', 'आतिफ'], ['Pemba', 'पेम्बा'], ['Laxmi', 'लक्ष्मी'], ['Sujan', 'सुजन']];
+  var LN = [['Thapa', 'थापा'], ['Shrestha', 'श्रेष्ठ'], ['Gurung', 'गुरुङ'], ['Tamang', 'तामाङ'], ['Rai', 'राई'], ['Magar', 'मगर'], ['Adhikari', 'अधिकारी'], ['Karki', 'कार्की'], ['Bhattarai', 'भट्टराई'], ['Maharjan', 'महर्जन'], ['Shah', 'शाह'], ['Ansari', 'अन्सारी'], ['Yadav', 'यादव'], ['Sherpa', 'शेर्पा'], ['Poudel', 'पौडेल'], ['Khadka', 'खड्का'], ['Joshi', 'जोशी'], ['Bajracharya', 'बज्राचार्य']];
+  var GN = [['Mina', 'मीना'], ['Ram', 'राम'], ['Gita', 'गीता'], ['Krishna', 'कृष्ण'], ['Sarita', 'सरिता'], ['Dil', 'दिल'], ['Kamala', 'कमला'], ['Bishnu', 'विष्णु']];
+  function makeStudents(n, grade, sec) {
+    var out = [];
+    for (var i = 0; i < n; i++) {
+      var f = F[(i * 7 + (grade || 3)) % F.length], l = LN[(i * 5 + (sec === 'B' ? 3 : 0) + (grade || 1)) % LN.length];
+      var pool = SEC.filter(function (x) { return typeof x.g === 'number' && x.g >= 5 && x.g <= 9; }), px = pool[i % pool.length];
+      var g = grade || px.g, s = sec || (grade ? ['A', 'B'][i % 2] : px.s);
+      var st = { id: 's' + i, en: f[0] + ' ' + l[0], ne: f[1] + ' ' + l[1], grade: g, sec: s, roll: i + 1,
+        guardian: [GN[i % GN.length][0] + ' ' + l[0], GN[i % GN.length][1] + ' ' + l[1]],
+        att: [96, 92, 88, 99, 74, 95, 91, 83, 100, 97][i % 10], status: 'active' };
+      if (i === 3) { st.en = 'Purna Bahadur Gurung Tamang'; st.ne = 'पूर्णबहादुर गुरुङ तामाङ'; }
+      if (i === 8) { st.en = 'Shreya Laxmi Shrestha Bajracharya'; st.ne = 'श्रेया लक्ष्मी श्रेष्ठ बज्राचार्य'; }
+      if (i % 13 === 5) st.status = 'review';
+      if (i % 17 === 11) st.status = 'left';
+      out.push(st);
+    }
+    return out;
+  }
+  /* ---- The sample school, modelled the way the backend stores it (gradeLevel + sectionName, room, capacity, class teacher).
+     Scoggins Middle School: Nursery to Grade 10, 13 grades, 18 sections, 438 students. A grade with one section is called by
+     the grade alone ("Grade 9", "LKG"); a grade with several says its section ("7 B"). Pre-primary rooms have names. ---- */
+  var GRADES = [
+    { k: 'N', en: 'Nursery', ne: 'नर्सरी', pre: 1 }, { k: 'LKG', en: 'LKG', ne: 'एलकेजी', pre: 1 }, { k: 'UKG', en: 'UKG', ne: 'युकेजी', pre: 1 }
+  ].concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (g) { return { k: g, en: 'Grade ' + g, ne: 'कक्षा ' + D(g) }; }));
+  var TCH = {
+    sushila: ['Sushila Maharjan', 'सुशीला महर्जन'], anita: ['Anita Tamang', 'अनिता तामाङ'], rita: ['Rita Shrestha', 'रीता श्रेष्ठ'], laxmi: ['Laxmi Joshi', 'लक्ष्मी जोशी'],
+    krishna: ['Krishna Yadav', 'कृष्ण यादव'], dil: ['Dil Karki', 'दिल कार्की'], sarita: ['Sarita Magar', 'सरिता मगर'], sita: ['Sita Gurung', 'सीता गुरुङ'],
+    gita: ['Gita Shah', 'गीता शाह'], pemba: ['Pemba Sherpa', 'पेम्बा शेर्पा'], kamal: ['Kamal Maharjan', 'कमल महर्जन'], bishnu: ['Bishnu Poudel', 'विष्णु पौडेल'],
+    ram: ['Ram Bahadur Thapa', 'रामबहादुर थापा'], mina: ['Mina Adhikari', 'मीना अधिकारी'], hari: ['Hari Prasad Joshi', 'हरिप्रसाद जोशी'], nabin: ['Nabin Rai', 'नवीन राई']
+  };
+  /* [grade key, section, students, capacity, room en, room ne, class teacher key or null, present at 10:20 (null = not marked)] */
+  var SEC = [
+    ['N', 'A', 12, 20, 'Sunflower room', 'सूर्यमुखी कोठा', 'sushila', 11], ['LKG', 'A', 19, 20, 'Rainbow room', 'इन्द्रेणी कोठा', 'anita', 18], ['UKG', 'A', 22, 25, 'Butterfly room', 'पुतली कोठा', 'rita', 21],
+    [1, 'A', 24, 30, 'Room 101', 'कोठा १०१', 'laxmi', 23], [1, 'B', 23, 30, 'Room 102', 'कोठा १०२', 'mina', 23],
+    [2, 'A', 25, 30, 'Room 103', 'कोठा १०३', 'dil', 24], [2, 'B', 24, 30, 'Room 104', 'कोठा १०४', 'sarita', 24],
+    [3, 'A', 26, 35, 'Room 105', 'कोठा १०५', 'gita', 25], [3, 'B', 25, 35, 'Room 106', 'कोठा १०६', 'pemba', 23],
+    [4, 'A', 27, 35, 'Room 201', 'कोठा २०१', 'kamal', 27], [4, 'B', 26, 35, 'Room 202', 'कोठा २०२', 'nabin', null],
+    [5, 'A', 28, 40, 'Room 203', 'कोठा २०३', 'bishnu', 27], [6, 'A', 26, 40, 'Room 205', 'कोठा २०५', 'ram', 24],
+    [7, 'A', 27, 40, 'Room 206', 'कोठा २०६', 'hari', 26], [7, 'B', 36, 40, 'Room 207', 'कोठा २०७', 'sita', null],
+    [8, 'A', 36, 40, 'Room 301', 'कोठा ३०१', 'krishna', 34], [9, 'A', 18, 40, 'Room 302', 'कोठा ३०२', null, 17], [10, 'A', 14, 40, 'Science lab', 'विज्ञान प्रयोगशाला', 'dil', 14]
+  ].map(function (r, i) {
+    var gr = GRADES.filter(function (x) { return x.k === r[0]; })[0];
+    return { i: i, g: r[0], grade: gr, s: r[1], n: r[2], cap: r[3], room: [r[4], r[5]], t: r[6] ? TCH[r[6]] : null, present: r[7], marked: r[7] != null };
+  });
+  function sectionsOf(g) { return SEC.filter(function (x) { return x.g === g; }); }
+  function secLetter(s) { return NE ? ({ A: 'क', B: 'ख', C: 'ग' }[s] || s) : s; }
+  /* the name staff say: "7 B", "Grade 9", "LKG" */
+  function className(x) { var one = sectionsOf(x.g).length === 1; return x.grade.pre ? L(x.grade.en, x.grade.ne) + (one ? '' : ' ' + secLetter(x.s)) : one ? L(x.grade.en, x.grade.ne) : L('Grade ', 'कक्षा ') + D(x.g) + ' ' + secLetter(x.s); }
+  function classCode(x) { var one = sectionsOf(x.g).length === 1; return x.grade.pre ? L(x.grade.en, x.grade.ne) + (one ? '' : ' ' + secLetter(x.s)) : D(x.g) + (one ? '' : ' ' + secLetter(x.s)); }
+  function findSec(g, s) { return SEC.filter(function (x) { return x.g === g && x.s === s; })[0]; }
+  function gradeName(g, s) { var x = s && findSec(g, s); if (x) return className(x); return L('Grade ', 'कक्षा ') + D(g) + (s ? ' ' + secLetter(s) : ''); }
+
+  /* ---- sidebar places by persona ---- */
+  var ACAD_SUB = [['overview', 'Overview', 'सारांश'], ['students', 'Students', 'विद्यार्थी'], ['classes', 'Classes', 'कक्षा'], ['exams', 'Exams', 'परीक्षा'], ['calendar', 'Calendar', 'पात्रो']];
+  var SEE = {
+    admin: 'today academics people finance', principal: 'today academics people finance', 'vice-principal': 'today academics people',
+    teacher: 'today academics', accountant: 'today academics finance', nurse: 'today academics', counselor: 'today academics people',
+    parent: 'today academics finance', student: 'today academics', librarian: 'today academics'
+  };
+  var SUBSEE = {
+    nurse: 'students', accountant: 'students', librarian: 'overview students', parent: 'overview', student: 'overview'
+  };
+  function sees(sub) { var s = SUBSEE[C.persona]; return !s || s.split(' ').indexOf(sub) >= 0; }
+
+  function schoolHead() {
+    var sw = C.size !== 'one' && C.persona === 'admin';
+    var many = C.size === 'many';
+    return '<div class="school"><span class="mk" aria-hidden="true">SM</span><span style="min-width:0"><b>' + L('Scoggins Middle School', 'स्कगिन्स माध्यमिक विद्यालय') + '</b><small>' + L(ME[2], ME[3]) +
+      '</small></span>' +
+      (sw ? '<span class="swi">' + I('chevrons-ud', 'sm') + '</span>' : '') + '</div>';
+  }
+  function sidebar(place) {
+    var see = SEE[C.persona];
+    var h = schoolHead();
+    h += '<a class="sb" href="#">' + I('home') + L('Today', 'आज') + '</a>';
+    h += '<a class="sb open" href="#" aria-expanded="true">' + I('cap') + L('Academics', 'शैक्षिक') + '</a>';
+    ACAD_SUB.forEach(function (s) {
+      if (!sees(s[0])) return;
+      var on = s[0] === place;
+      h += '<a class="sb sub2' + (on ? ' on' : '') + '" href="#"' + (on ? ' aria-current="page"' : '') + '>' + L(s[1], s[2]) + (s[0] === 'classes' && C.persona === 'teacher' ? '<span class="sbc">' + D(1) + '</span>' : '') + '</a>';
+    });
+    if (see.indexOf('people') >= 0) h += '<a class="sb" href="#">' + I('users') + L('People', 'कर्मचारी') + '</a>';
+    if (see.indexOf('finance') >= 0) h += '<a class="sb" href="#">' + I('wallet') + L('Finance', 'वित्त') + '</a>';
+    h += '<div class="sep"></div>';
+    h += '<a class="sb" href="#">' + I('settings') + L('Settings', 'सेटिङ') + '</a>';
+    h += '<div class="sp"></div><div class="acct">' + av(ME[0], ME[1], 'sm') + '<span style="min-width:0"><span class="fn" style="font-weight:600;display:block">' + L(ME[0], ME[1]) + '</span><span class="cp t2">' + L(ME[2], ME[3]) + '</span></span></div>';
+    return '<nav class="side" aria-label="' + L('Main', 'मुख्य') + '">' + h + '</nav>';
+  }
+
+  /* ---- shared state blocks ---- */
+  function empty(icon, head, body, action) {
+    return '<div class="empty"><span class="circle">' + I(icon) + '</span><div class="hd">' + head + '</div><p>' + body + '</p>' + (action || '') + '</div>';
+  }
+  /* P-9 + L-6: an empty list shows its real shape across the width (its columns, faint rows), with the one step inside. */
+  function shape(cols, leads, inner) {
+    if (C.device === 'phone') return inner;
+    var n = cols.length, tpl = 'minmax(0,2fr)' + new Array(n).join(' minmax(0,1fr)');
+    var rows = (leads || [0, 0, 0]).map(function (l, k) {
+      return '<div class="esh-r" style="grid-template-columns:' + tpl + '">' + (l ? '<span class="esh-l">' + l + '</span>' : '<i style="width:' + [62, 48, 55, 40][k % 4] + '%"></i>') + cols.slice(1).map(function () { return '<i></i>'; }).join('') + '</div>';
+    }).join('');
+    return '<section class="ef-card esh" aria-label="' + L('Nothing here yet', 'अहिले केही छैन') + '"><div class="esh-h" style="grid-template-columns:' + tpl + '">' + cols.map(function (c) { return '<span>' + c + '</span>'; }).join('') + '</div><div class="esh-rows" aria-hidden="true">' + rows + '</div>' + inner + '</section>';
+  }
+  function errorBlock(what) {
+    return '<div class="ef-card" role="alert" style="padding:20px;display:flex;gap:14px;align-items:flex-start;max-width:640px">' +
+      '<span class="ef-tile" style="background:var(--state-danger-bg);color:var(--state-danger-fg)">' + I('circle-alert', 'sm') + '</span>' +
+      '<div class="stack g8" style="flex:1"><div class="hl">' + what + '</div><div class="fn t2">' +
+      L('The school\'s server didn\'t answer. Nothing you entered was lost. Check the connection, then try again.', 'विद्यालयको सर्भरले जवाफ दिएन। तपाईंले लेखेको केही हराएको छैन। इन्टरनेट जाँचेर फेरि प्रयास गर्नुहोस्।') +
+      '</div><div class="hrow g8" style="margin-top:4px"><button class="ef-btn gray">' + I('refresh', 'sm') + L('Try again', 'फेरि प्रयास गर्नुहोस्') + '</button></div></div></div>';
+  }
+  function offlineBanner() {
+    return '<div class="banner neutral" role="status" style="margin-bottom:16px">' + I('wifi-off', 'sm') + '<span class="grow">' +
+      L('You\'re offline. Showing what was saved at 10:12 AM. Changes you make now will send when you\'re back.', 'तपाईं अफलाइन हुनुहुन्छ। बिहान १०:१२ मा सुरक्षित गरिएको देखाउँदै। अहिलेका परिवर्तनहरू इन्टरनेट फर्केपछि पठाइनेछन्।') + '</span></div>';
+  }
+  function noAccess(what, who) {
+    return '<div class="empty" style="padding-top:72px"><span class="circle">' + I('lock') + '</span><div class="hd">' + what + '</div><p>' + who + '</p>' +
+      '<a class="ef-btn plain" href="#">' + I('chevron-left', 'sm') + L('Back to Today', 'आजमा फर्कनुहोस्') + '</a></div>';
+  }
+  function sk(w, h, r) { return '<span class="ef-skel" style="display:block;width:' + w + ';height:' + (h || 14) + 'px;border-radius:' + (r || 6) + 'px"></span>'; }
+  function skRows(n, phone) {
+    var h = '';
+    for (var i = 0; i < n; i++) h += '<div class="li" style="cursor:default">' + '<span class="ef-skel" style="width:40px;height:40px;border-radius:50%;flex:none"></span><span class="grow stack g8">' + sk((50 + (i * 13) % 35) + '%') + sk((30 + (i * 7) % 25) + '%', 12) + '</span>' + (phone ? '' : sk('64px')) + '</div>';
+    return '<div class="lgrp">' + h + '</div>';
+  }
+  function toast(msg, undo) {
+    var t = document.createElement('div');
+    t.className = 'toast ef-glass';
+    t.setAttribute('role', 'status');
+    t.innerHTML = '<span>' + msg + '</span>' + (undo ? '<button class="ef-btn plain">' + I('undo', 'sm') + L('Undo', 'पूर्ववत्') + '</button>' : '');
+    document.querySelector('.pp').appendChild(t);
+    setTimeout(function () { t.remove(); }, 5000);
+  }
+  function badge(kind, text, icon) { return '<span class="ef-badge ' + kind + '">' + (icon ? I(icon) : '') + text + '</span>'; }
+  function steps(list, cur) {
+    if (C.device === 'phone') return '<div class="stack g4" role="group" aria-label="' + L('Stage', 'चरण') + '"><span class="mini" aria-hidden="true">' + list.map(function (s, i) { return '<i class="' + (i <= cur ? 'on' : '') + '" style="flex:1"></i>'; }).join('') + '</span><span class="fn"><b style="font-weight:600">' + list[cur] + '</b> <span class="t2">· ' + L('step ', 'चरण ') + D(cur + 1) + L(' of ', ' / ') + D(list.length) + '</span></span></div>';
+    return '<ol class="steps" aria-label="' + L('Stage', 'चरण') + '">' + list.map(function (s, i) {
+      var c = i < cur ? 'done' : i === cur ? 'cur' : '';
+      return (i ? '<span class="ln" aria-hidden="true"></span>' : '') + '<li class="' + c + '"' + (i === cur ? ' aria-current="step"' : '') + '><span class="d">' + (i < cur ? I('check') : '') + '</span>' + s + '</li>';
+    }).join('') + '</ol>';
+  }
+
+
+  /* one list row (ListRow): lead (html), title, sub, subKind ('warn'|'dang'|''), val, job ({label,icon}), chev */
+  function row(r) {
+    var tag = r.job ? 'div' : 'a';
+    return '<' + tag + ' class="li"' + (tag === 'a' ? ' href="#"' : '') + (r.attrs || '') + '>' + (r.lead || '') + '<span class="grow"><span class="tline" style="display:block">' + r.title + '</span>' +
+      (r.sub ? '<span class="subl ' + (r.subKind || '') + '" style="display:block">' + r.sub + '</span>' : '') + '</span>' +
+      (r.val ? '<span class="val' + (r.strong ? ' strong' : '') + '">' + r.val + '</span>' : '') +
+      (r.job ? '<button class="ef-job">' + (r.job.icon ? I(r.job.icon) : '') + r.job.label + '</button>' : '') +
+      (!r.job && r.chev !== false ? '<span class="chev">' + I('chevron-right', 'sm') + '</span>' : '') + '</' + tag + '>';
+  }
+  function group(head, rows, foot) {
+    return '<section class="stack g8" style="margin-bottom:24px">' + (head ? '<h2 class="h2 sec" style="padding:0 4px">' + head + '</h2>' : '') + '<div class="lgrp">' + rows.join('') + '</div>' + (foot ? '<div class="cp t3" style="padding:0 4px">' + foot + '</div>' : '') + '</section>';
+  }
+  function tile(icon) { return '<span class="ef-tile">' + I(icon, 'sm') + '</span>'; }
+
+  /* ---- the frame ---- */
+  /* o: { place, mode:'root'|'pushed'|'task', title, sub, crumbs:[label...], back:label, primary:{label,icon}, secondary:[{label,icon}],
+         personas:[...], deny:{what, who}, body(dev), loading(dev), empty(dev), error, after(rootEl), phoneTitle:false, bottom(dev) } */
+  /* Chrome comes from the shared shell kit (N-14, EdShell.mount): Academics draws only its content. */
+  var SHELLP = {
+    'vice-principal': { en: 'Hari Prasad Joshi', ne: 'हरि प्रसाद जोशी', role: 'Vice principal', roleNe: 'उप-प्रधानाध्यापक', kind: 'lead' },
+    teacher: { en: 'Sita Gurung', ne: 'सीता गुरुङ', role: 'Teacher · Science', roleNe: 'शिक्षक · विज्ञान', kind: 'teacher' },
+    counselor: { en: 'Kamala Rai', ne: 'कमला राई', role: 'Counselor', roleNe: 'परामर्शदाता', kind: 'teacher' },
+    librarian: { en: 'Dil Karki', ne: 'दिल कार्की', role: 'Librarian', roleNe: 'पुस्तकालयाध्यक्ष', kind: 'teacher' },
+    student: { en: 'Aarav Thapa', ne: 'आरव थापा', role: 'Student · Grade 7 B', roleNe: 'विद्यार्थी · कक्षा ७ ख', kind: 'parent' }
+  };
+  function mount(o) {
+    var dev = C.device;
+    var allowed = !o.personas || o.personas.indexOf(C.persona) >= 0;
+    var state = allowed ? C.state : 'no-access';
+    if (state === 'no-access' && allowed && o.deny == null) state = 'default';
+    function content() {
+      if (state === 'no-access') return noAccess(o.deny ? o.deny.what : L('You can\'t open this page', 'तपाईं यो पृष्ठ खोल्न सक्नुहुन्न'), o.deny ? o.deny.who : L('Your school admin can give you access.', 'तपाईंको विद्यालय प्रशासकले पहुँच दिन सक्नुहुन्छ।'));
+      if (state === 'error' && !o.inlineError) return errorBlock(o.error || L('This page couldn\'t open', 'यो पृष्ठ खुल्न सकेन'));
+      if (state === 'loading') return '<div class="ld" data-loading>' + (o.loading ? o.loading(dev) : skRows(8, dev === 'phone')) + '</div>';
+      if (state === 'empty' && o.empty) return o.empty(dev);
+      return (state === 'offline' ? offlineBanner() : '') + o.body(dev);
+    }
+    var showActions = allowed && state !== 'no-access' && (state !== 'error' || o.inlineError) && state !== 'loading' && !(state === 'empty' && o.empty && o.mode === 'task');
+    var mode = o.mode || 'root';
+    function btn(s, kind) { return '<button class="ef-btn ' + kind + '">' + (s.icon ? I(s.icon, 'sm') : '') + s.label + '</button>'; }
+    var action = '';
+    if (showActions && o.secondary) o.secondary.forEach(function (s) { action += btn(s, s.kind || 'plain'); });
+    if (showActions && o.primary) action += btn(o.primary, 'filled');
+    var op = {
+      device: dev, theme: C.theme, lang: C.lang, size: C.size, area: 'academics',
+      persona: SHELLP[C.persona] || C.persona,
+      place: { overview: 1, students: 1, classes: 1, exams: 1 }[o.place] ? o.place : '',
+      title: o.title, sub: o.sub,
+      crumb: allowed && o.crumbs ? o.crumbs.map(function (c, i) { return i < o.crumbs.length - 1 ? '<a href="#">' + c + '</a><span aria-hidden="true">›</span>' : '<b style="color:var(--text-primary);font-weight:600">' + c + '</b>'; }).join('') : ''
+    };
+    if (dev === 'desktop') { op.action = action; if (o.header === false) op.noTitle = true; }
+    else {
+      if (o.largeTitle === false) op.noTitle = true;
+      if (mode === 'root' && showActions && o.primary) { op.phoneAction = '<button class="pact">' + (o.primary.short || o.primary.label) + '</button>'; op.ipadAction = '<button class="ef-btn filled">' + (o.primary.icon ? I(o.primary.icon, 'sm') : '') + o.primary.label + '</button>'; }
+      if (mode === 'pushed') {
+        op.back = o.back || L('Back', 'पछाडि'); op.pushed = true;
+        if (o.phoneRight && showActions) op.phoneAction = o.phoneRight;
+        var sec = showActions && o.secondary && o.secondary[0];
+        if (showActions && (o.primary || sec)) op.dockActions = (sec ? btn(sec, 'plain') : '') + (o.primary ? btn(o.primary, 'filled') : '');
+      }
+      if (mode === 'task') {
+        op.task = true; op.noTitle = true;
+        var cancel = '<button type="button" class="pback" style="padding:0 14px">' + L('Cancel', 'रद्द') + '</button>';
+        op.taskBar = dev === 'phone' ? '<header class="pbar glassy" id="pbar">' + cancel + '<span class="inl">' + (o.shortTitle || o.title) + '</span>' + (o.taskRight && showActions ? o.taskRight : '<span class="sp"></span>') + '</header>'
+          : '<header class="ihead" data-clarity-unmask="true">' + cancel + '<span class="iinl" style="flex:1;text-align:center;opacity:1;transform:none"><b>' + (o.shortTitle || o.title) + '</b></span><span style="width:60px"></span></header>';
+        /* DK-12: a task has no large title, so its bar carries the title at rest and when scrolled; the one filled button stays in the save bar (P-2) */
+      }
+    }
+    var pre = mode === 'task' && dev !== 'desktop' && o.sub ? '<p class="fn t2" style="margin:8px 0 16px">' + o.sub + '</p>' : '';
+    var bottom = mode === 'task' && dev !== 'desktop' && showActions && o.bottom && !(dev === 'phone' && o.taskRight) ? '<div class="savebar ef-glass">' + o.bottom(dev) + '</div>' : '';
+    op.overlay = bottom;
+    var inner = '<div id="content"' + (dev === 'ipad' && o.ipadMax ? ' style="max-width:' + o.ipadMax + 'px;margin:0 auto"' : '') + '>' + pre + content() + '</div>';
+    EdShell.mount(op, inner);
+    var ppEl = document.querySelector('.pp');
+    document.querySelectorAll('#content .scrim, #content .dlg, #content .sheet').forEach(function (e) { ppEl.appendChild(e); });
+    /* loading: nothing for 400ms, then the skeleton in its final shape (M-14) */
+    var ld = document.querySelector('[data-loading]');
+    /* display:none, not visibility:hidden, so the pause holds no empty space on wide screens (L-6) */
+    if (ld) { var dsp = ld.style.display; ld.style.display = 'none'; setTimeout(function () { ld.style.display = dsp; ld.classList.add('xfade'); }, 400); }
+    if (o.after && allowed && (state === 'default' || state === 'offline' || state === 'big' || o.afterAll)) o.after(document.body, state);
+  }
+
+
+  /* Lists on the kit's data table (EdShell.table, R-48). The kit draws one state; this keeps the screen's state (preset,
+     ticked rows, view, open row) and redraws the table from it.
+     o: label, search, grade, presets [[key, label, count]], test(key, i), n, columns [..], row(i) -> {cells, label},
+        card(i) -> {who, foot, label}, phoneRow(i) -> html, quick(i) -> html, bulk html, picked(n) -> text, foot */
+  function kt(o) {
+    var st = { p: 0, picked: {}, view: 'list', cur: -1 }, dev = C.device;
+    function vis() { var v = []; for (var i = 0; i < o.n; i++) if (!o.test || o.test(o.presets[st.p][0], i)) v.push(i); return v; }
+    function html() {
+      var v = vis(), np = Object.keys(st.picked).length, inV = v.filter(function (i) { return st.picked[i]; }).length;
+      var q = st.cur >= 0 && dev !== 'phone' && o.quick ? o.quick(st.cur).replace(/^<aside class="ql"([^>]*)>/, '<aside class="ql"$1><div class="qlb">').replace(/<\/aside>$/, '</div><button class="xbtn qlx" type="button" aria-label="' + L('Close', 'बन्द') + '" style="position:absolute;top:12px;right:12px">' + I('x', 'sm') + '</button></aside>') : '';
+      var gv = o.group ? v : null;
+      return (EdShell.table({ label: o.label, search: { placeholder: o.search }, pills: o.grade ? [EdShell.table.pill(L('Grade', 'कक्षा'), L('All', 'सबै'))] : [],
+        presets: o.presets.filter(function (x) { return !x[3]; }).map(function (x, i) { return { label: x[1], count: x[2], on: i === st.p }; }),
+        extra: o.presets.map(function (x, i) { return x[3] ? '<button class="ef-preset" type="button" aria-pressed="' + (i === st.p) + '">' + x[1] + ' <b>' + N(x[2]) + '</b></button>' : ''; }).join('') || undefined,
+        view: o.card ? st.view : undefined,
+        select: np ? { n: o.picked(np), actions: o.bulk } : null,
+        columns: o.columns.map(function (c) { return { label: c }; }),
+        rows: v.map(function (i) { var r = o.row(i); return { cells: r.cells, label: r.label, cur: i === st.cur, picked: !!st.picked[i] }; }),
+        allState: inV === 0 ? false : inV < v.length ? 'mixed' : true,
+        cards: o.card ? v.map(o.card) : null, list: v.map(o.phoneRow), groups: gv ? gv.map(function (i, k) { return k === 0 || o.group(gv[k - 1]).key !== o.group(i).key ? { at: k, label: o.group(i).label, sub: o.group(i).sub } : null; }).filter(Boolean) : undefined, foot: o.foot, quick: q || undefined }));
+    }
+    function wire(root) {
+      var box = root.querySelector('#kt'); if (!box) return;
+      function redo(keepFocus) { box.innerHTML = html(); hook(); if (keepFocus) { var f = box.querySelector(keepFocus); if (f) f.focus({ preventScroll: true }); } }
+      function hook() {
+        var v = vis();
+        box.querySelectorAll('.toolbar .ef-preset').forEach(function (b, i) { b.addEventListener('click', function () { st.p = i; st.cur = -1; redo('.toolbar .ef-preset[aria-pressed=true]'); }); });
+        box.querySelectorAll('.toolbar [role=radio]').forEach(function (b, i) { b.addEventListener('click', function () { st.view = i ? 'cards' : 'list'; redo('.toolbar [role=radio][aria-checked=true]'); }); });
+        var x = box.querySelector('.bulkbar .xbtn'); if (x) x.addEventListener('click', function () { st.picked = {}; redo('.toolbar input'); });
+        function tog(i) { if (st.picked[i]) delete st.picked[i]; else st.picked[i] = 1; }
+        var headCb = box.querySelector('thead .cb');
+        if (headCb) headCb.addEventListener('click', function (e) { e.stopPropagation(); var all = v.every(function (i) { return st.picked[i]; }); v.forEach(function (i) { if (all) delete st.picked[i]; else st.picked[i] = 1; }); redo('thead .cb'); });
+        box.querySelectorAll('tbody tr:not(.tgrp)').forEach(function (tr, k) {
+          var i = v[k], c = tr.querySelector('.cb');
+          if (c) c.addEventListener('click', function (e) { e.stopPropagation(); tog(i); redo(); var n = box.querySelectorAll('tbody .cb')[k]; if (n) n.focus({ preventScroll: true }); });
+          tr.addEventListener('click', function (e) { if (e.target.closest('button,a')) return; if (!o.quick || dev === 'phone') return; st.cur = st.cur === i ? -1 : i; redo(); });
+        });
+        box.querySelectorAll('.scard').forEach(function (cd, k) {
+          var i = v[k], c = cd.querySelector('.cb');
+          cd.addEventListener('click', function (e) { e.preventDefault(); if (e.target.closest('.cb')) { tog(i); redo(); return; } if (o.quick) { st.cur = st.cur === i ? -1 : i; redo(); } });
+        });
+        box.querySelectorAll('.cb').forEach(function (c) { c.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); c.click(); } }); });
+        var qx = box.querySelector('.qlx'); if (qx) qx.addEventListener('click', function () { st.cur = -1; redo(); });
+      }
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && st.cur >= 0) { st.cur = -1; redo(); } });
+      hook();
+    }
+    return { html: function () { return '<div id="kt">' + html() + '</div>'; }, wire: wire };
+  }
+  function rowItem(lead, title, sub, val) {
+    return '<a class="ef-rowitem" href="#">' + lead + '<span class="ef-row-main"><span class="ef-row-title" style="display:block">' + title + '</span>' + (sub ? '<span class="ef-row-sub" style="display:block">' + sub + '</span>' : '') + '</span>' + (val ? '<span class="ef-row-val">' + val + '</span>' : '') + '</a>';
+  }
+  window.A = { C: C, L: L, D: D, N: N, npr: npr, bs: bs, date2: date2, esc: esc, I: I, av: av, initials: initials, ME: ME, PERSONA: PERSONA,
+    makeStudents: makeStudents, gradeName: gradeName, empty: empty, shape: shape, errorBlock: errorBlock, offlineBanner: offlineBanner, noAccess: noAccess,
+    kt: kt, rowItem: rowItem, GRADES: GRADES, SEC: SEC, TCH: TCH, sectionsOf: sectionsOf, className: className, classCode: classCode, findSec: findSec, secLetter: secLetter, sk: sk, row: row, group: group, tile: tile, skRows: skRows, toast: toast, badge: badge, steps: steps, mount: mount, sees: sees, NE: NE };
+})();
+
+</script>
+<script>
+/* Plan an exam: the Stepper form. The term, classes, dates and papers are inferred from the calendar and
+   the courses; the preview is the printed routine; the commit names what it schedules. */
+(function () {
+  var A = window.A, L = A.L, D = A.D, I = A.I, C = A.C, dev = C.device;
+  function step(n, title, answer, open, inner) {
+    return '<section class="ef-card" style="padding:' + (dev === 'phone' ? '16px' : '20px') + ';margin-bottom:12px"><div class="hrow g12"><span class="stepn ' + (open ? 'cur' : 'done') + '">' + (open ? D(n) : I('check', 'sm')) + '</span><h2 class="hl" style="flex:1">' + title + '</h2><span class="fn t2" style="text-align:right">' + answer + '</span></div>' + (inner ? '<div style="margin-top:16px">' + inner + '</div>' : '') + '</section>';
+  }
+  var gr = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (g) { return '<button class="ef-pill is-on nos" aria-pressed="true">' + I('check') + D(g) + '</button>'; }).join(' ');
+  var s1 = step(1, L('Exam', 'परीक्षा'), L('Second terminal exam · Second term', 'दोस्रो त्रैमासिक परीक्षा · दोस्रो त्रैमासिक') + ' · <a href="#" style="color:var(--tint);display:inline-flex;align-items:center;min-height:32px;padding:0 4px">' + L('Change', 'बदल्नुहोस्') + '</a>', false);
+  /* The first real choice (exam model review, 17 Dec): how the school sits papers. Halls hold several grades. */
+  var HOW = [[L('Each class on its own', 'हरेक कक्षा आफ्नै कोठामा'), L('Papers in the class\'s own room, its teacher invigilates', 'आफ्नै कोठामा, कक्षा शिक्षकले निरीक्षण')], [L('Classes in shifts', 'पालोमा कक्षा'), L('Grades 1 to 5 in the morning, 6 to 9 in the day', 'कक्षा १–५ बिहान, ६–९ दिउँसो')], [L('Everyone together', 'सबै सँगै'), L('Mixed grades in the halls, seats planned', 'हलमा मिश्रित कक्षा, सिट योजना')]];
+  var s2 = step(2, L('How papers are sat', 'परीक्षा कसरी बस्ने'), '', true, '<div class="ex-how">' + HOW.map(function (h, i) { return '<button type="button" class="ef-choice ex-hw" aria-pressed="' + (i === 1) + '"><b class="fn">' + h[0] + '</b><span class="cp t2">' + h[1] + '</span></button>'; }).join('') + '</div>');
+  var s3 = step(3, L('Classes', 'कक्षा'), L('All 9 grades', 'सबै ९ कक्षा'), false, '<div class="hrow g8 wrap">' + gr + '</div><p class="hint" style="margin:10px 0 0">' + L('Grade 10 sits the board exam, so it\'s left out.', 'कक्षा १० ले बोर्ड परीक्षा दिन्छ, त्यसैले छुटाइएको।') + '</p>');
+  var s3b = step(4, L('Dates', 'मिति'), L('5 to 12 Poush · 10:00 AM', '५ देखि १२ पुस · बिहान १०:००'), false,
+    '<div class="banner neutral">' + I('calendar', 'sm') + '<span class="grow">' + L('Wednesday 8 Poush is kept for revision, Friday 10 Poush is Christmas Day, a public holiday, and 11 Poush is a Saturday, so no papers fall on them.', 'बुधबार ८ पुस दोहोर्याइका लागि, शुक्रबार १० पुस क्रिसमस (सार्वजनिक बिदा) र ११ पुस शनिबार भएकाले ती दिन परीक्षा राखिएको छैन।') + '</span></div>');
+  var s4 = step(5, L('Papers', 'विषय'), L('31 papers from the classes\' courses', 'कक्षाका पाठ्यक्रमबाट ३१ विषय'), false);
+  function routine() {
+    var r = [['5 Poush', 'Sun', 'English', 'English', 'English'], ['6 Poush', 'Mon', 'Nepali', 'Nepali', 'Nepali'], ['7 Poush', 'Tue', 'Mathematics', 'Mathematics', 'Mathematics'], ['9 Poush', 'Thu', 'Science', 'Science', 'Science'], ['12 Poush', 'Sun', 'Social', 'Social', 'Social']];
+    return '<div class="stack g12"><div class="gh">' + L('The routine families will get', 'परिवारले पाउने तालिका') + '</div><div class="paper"><div style="text-align:center;margin-bottom:10px"><div style="font-weight:700;font-size:14px">Scoggins Middle School</div><div>Second terminal exam 2083 · Routine</div></div><table><thead><tr><th>Date</th><th>Grade 6</th><th>Grade 7</th><th>Grade 8</th></tr></thead><tbody>' +
+      r.map(function (x) { return '<tr><td>' + x[0] + ' <span style="color:#6d675f">' + x[1] + '</span></td><td>' + x[2] + '</td><td>' + x[3] + '</td><td>' + x[4] + '</td></tr>'; }).join('') + '</tbody></table><div style="margin-top:10px;color:#4d4840">Grades 6 to 9 sit 10:00 AM to 12:30 PM. Bring the admit card.</div></div><p class="cp t3">' + L('Grades 6 to 8 shown · 9 grades in all', 'कक्षा ६ देखि ८ देखाइएको · जम्मा ९ कक्षा') + '</p></div>';  }
+  /* "Classes in shifts" drawn as the day it makes (P-9), beside the form on desktop (L-6) */
+  function shifts() {
+    var sh = [[L('Morning', 'बिहान'), L('7:00 to 9:30 AM', 'बिहान ७:०० देखि ९:३०'), L('Grades 1 to 5', 'कक्षा १ देखि ५'), 228, 9, 0, 2.5], [L('Day', 'दिउँसो'), L('10:00 AM to 12:30 PM', 'बिहान १०:०० देखि १२:३०'), L('Grades 6 to 9', 'कक्षा ६ देखि ९'), 143, 5, 3, 5.5]];
+    var axis = ['7', '8', '9', '10', '11', '12', '1'];
+    return '<div class="stack g8" style="margin-top:28px"><div class="gh">' + L('How each exam day runs', 'परीक्षाको दिन कसरी चल्छ') + '</div><div class="ef-card ex-day">' +
+      '<div class="ex-ax">' + axis.map(function (a) { return '<span>' + D(a) + '</span>'; }).join('') + '</div>' +
+      sh.map(function (x) { return '<div class="ex-sh"><div class="ex-bar"><span style="left:' + (x[5] / 6 * 100) + '%;width:' + ((x[6] - x[5]) / 6 * 100) + '%">' + x[0] + '</span></div><div class="fn"><b>' + x[2] + '</b> · ' + x[1] + '</div><div class="cp t2">' + D(x[3]) + L(' students in their own ' + x[4] + ' rooms', ' विद्यार्थी, आफ्नै ' + D(x[4]) + ' कोठामा') + '</div></div>'; }).join('') +
+      '<p class="cp t2" style="margin:8px 0 0">' + L('Half an hour between shifts to clear the rooms. Grade 10 sits the board exam.', 'सिफ्टबीच कोठा खाली गर्न आधा घण्टा। कक्षा १० बोर्ड परीक्षामा।') + '</p></div></div>';
+  }
+  var commit = '<button class="ef-btn filled' + (dev === 'desktop' ? '' : ' touch') + '">' + I('calendar-check', 'sm') + L('Schedule 31 papers', '३१ विषय तालिकामा राख्नुहोस्') + '</button>';
+  function body(d) {
+    var form = s1 + s2 + s3 + s3b + s4;
+    if (d === 'desktop') return '<div style="display:grid;grid-template-columns:7fr 5fr;gap:32px;align-items:start"><div>' + form + '<div class="hrow g12" style="margin-top:8px"><span class="fn t2">' + L('Teachers are asked to set their papers by 3 Poush', 'शिक्षकलाई ३ पुससम्म प्रश्नपत्र बनाउन भनिनेछ') + '</span><span class="sp"></span><button class="ef-btn plain">' + L('Keep as draft', 'मस्यौदा राख्नुहोस्') + '</button>' + commit + '</div></div><div style="position:sticky;top:72px">' + routine() + (C.state === 'default' ? shifts() : '') + '</div></div>';
+    return form + (d === 'phone' ? routine() : '<button class="ef-pill on-page">' + I('eye') + L('Preview the routine', 'तालिका हेर्नुहोस्') + '</button>');
+  }
+  A.mount({
+    place: 'exams', mode: 'task', title: L('Plan an exam', 'परीक्षा योजना'), sub: L('Second term ends 28 Poush', 'दोस्रो त्रैमासिक २८ पुसमा सकिन्छ'),
+    crumbs: [L('Exams', 'परीक्षा'), L('Plan an exam', 'परीक्षा योजना')],
+    personas: ['admin', 'principal', 'vice-principal'],
+    deny: { what: L('Exams are planned by the principal\'s office', 'परीक्षा प्रधानाध्यापकको कार्यालयले योजना गर्छ'), who: L('Ask the principal or the exam coordinator.', 'प्रधानाध्यापक वा परीक्षा संयोजकलाई सोध्नुहोस्।') },
+    body: body, loading: function () { return A.sk('100%', 72, 18) + '<div style="height:12px"></div>' + A.sk('100%', 140, 18) + '<div style="height:12px"></div>' + A.sk('100%', 120, 18); },
+    error: L('The calendar couldn\'t be read, so dates can\'t be checked', 'पात्रो पढ्न सकिएन, त्यसैले मिति जाँच्न सकिँदैन'),
+    bottom: function () { return '<span class="fn t2" style="flex:1">' + L('9 classes · 5 to 12 Poush', '९ कक्षा · ५ देखि १२ पुस') + '</span>' + commit; },
+    afterAll: true
+  });
+})();
+
+</script>
+</body></html>

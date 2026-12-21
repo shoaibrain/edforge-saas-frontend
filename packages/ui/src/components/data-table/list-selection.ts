@@ -8,14 +8,10 @@
  *   those ids; without them (the server pages the list) it selects the whole
  *   scope, minus any row unticked afterwards, and the bulk action gets
  *   `{ all: true, except }` to send to the server.
- * - The phone has no bulk selection: nothing selects and the count stays 0.
- *
- * Feeds `DataTable`'s `rowSelection` / `onRowSelectionChange`, with
- * `getRowId` returning the same ids as `pageIds`.
+ * - The phone selects only in selection mode (`phone`); otherwise nothing
+ *   selects and the count stays 0.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { OnChangeFn, RowSelectionState } from '@tanstack/react-table'
-import { useTranslation } from 'react-i18next'
 import { useIsPhone } from '../../hooks/useBreakpoint'
 
 /** What a bulk action applies to. */
@@ -30,8 +26,10 @@ export interface UseListSelectionOptions {
   total?: number
   /** Every row's id, when the list holds them all (paged on the device). */
   allIds?: string[]
-  /** Off turns selection off; the phone is always off. Default on. */
+  /** Off turns selection off; the phone is off unless `phone` is set. Default on. */
   enabled?: boolean
+  /** A phone list in selection mode (Select, or a long press): the phone selects too (DT-4). */
+  phone?: boolean
   /** Clears the selection when it changes (search, filters, sort). */
   resetKey?: unknown
 }
@@ -55,8 +53,6 @@ export interface ListSelection {
   togglePage: (on?: boolean) => void
   selectAll: () => void
   clear: () => void
-  rowSelection: RowSelectionState
-  onRowSelectionChange: OnChangeFn<RowSelectionState>
 }
 
 interface State {
@@ -82,10 +78,11 @@ export function useListSelection({
   total,
   allIds,
   enabled: enabledOpt = true,
+  phone = false,
   resetKey,
 }: UseListSelectionOptions): ListSelection {
   const isPhone = useIsPhone()
-  const enabled = enabledOpt && !isPhone
+  const enabled = enabledOpt && (!isPhone || phone)
   const [state, setState] = useState<State>(EMPTY)
 
   const clear = useCallback(() => setState(EMPTY), [])
@@ -138,21 +135,6 @@ export function useListSelection({
     else if (total != null) setState({ all: true, ids: new Set() })
   }, [enabled, allIds, total])
 
-  const rowSelection = useMemo<RowSelectionState>(() => {
-    const out: RowSelectionState = {}
-    for (const id of pageIds) if (isSelected(id)) out[id] = true
-    return out
-  }, [pageIds, isSelected])
-
-  const onRowSelectionChange = useCallback<OnChangeFn<RowSelectionState>>(
-    (updater) => {
-      if (!enabled) return
-      const next = typeof updater === 'function' ? updater(rowSelection) : updater
-      setState((s) => setMany(s, pageIds.map((id) => [id, !!next[id]])))
-    },
-    [enabled, rowSelection, pageIds],
-  )
-
   const scope = useMemo<ListSelectionScope>(
     () =>
       all
@@ -173,29 +155,5 @@ export function useListSelection({
     togglePage,
     selectAll,
     clear,
-    rowSelection,
-    onRowSelectionChange,
   }
-}
-
-export interface SelectionCheckboxLabels {
-  /** The header checkbox. */
-  page: string
-  /** A row's checkbox, named after the row ("Select Manisha Sherpa"). */
-  row: (name?: string) => string
-}
-
-/** The checkbox names from `common.selection` (en / ne). */
-export function useSelectionLabels(): SelectionCheckboxLabels {
-  const { t } = useTranslation('common')
-  return useMemo(
-    () => ({
-      page: t('selection.page', { defaultValue: 'Select the rows on this page' }),
-      row: (name?: string) =>
-        name
-          ? t('selection.row', { name, defaultValue: `Select ${name}` })
-          : t('selection.rowPlain', { defaultValue: 'Select row' }),
-    }),
-    [t],
-  )
 }

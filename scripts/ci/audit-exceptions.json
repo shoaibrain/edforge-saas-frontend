@@ -1,0 +1,17 @@
+{
+  "$comment": "Reviewed critical advisories the production gate lets through, each with its reason and an end date. After `until` the advisory fails the gate again. Add one only when the vulnerable code does not ship to users; fixing the dependency is always the first choice.",
+  "exceptions": [
+    {
+      "advisory": "GHSA-mv8w-475r-vwqw",
+      "module": "seroval",
+      "reason": "Reached only through @tanstack/router-core's server-side rendering (fromJSON). EdForge is a browser-only SPA: no seroval code is in the built output (checked 19 Dec 2026 on uat 6f26987). Fix by moving the pinned @tanstack/router-core override to a release on seroval >= the patched version.",
+      "until": "2027-01-31"
+    },
+    {
+      "advisory": "GHSA-p6vx-979v-rg4c",
+      "module": "seroval",
+      "reason": "Same path and same fix as GHSA-mv8w-475r-vwqw (a bypass of it).",
+      "until": "2027-01-31"
+    }
+  ]
+}

@@ -2,6 +2,8 @@ import { fileURLToPath } from 'url'
 import path from 'path'
 import { defineConfig, loadEnv } from '@rsbuild/core'
 import { pluginReact } from '@rsbuild/plugin-react'
+import { createRequire } from 'module'
+import { writeSharedTypesEsm } from './bundler/shared-types-esm'
 
 // Load environment variables from .env files
 const { publicVars } = loadEnv({ prefixes: ['VITE_'] })
@@ -20,8 +22,31 @@ if (!API_URL && process.env.NODE_ENV === 'production') {
   throw new Error('VITE_API_URL must be set for production builds. Check Vercel environment configuration.')
 }
 
+const shellDir = path.dirname(fileURLToPath(import.meta.url))
+const shellRequire = createRequire(path.join(shellDir, 'package.json'))
+// Every import of @aibrains/shared-types pulled the whole CommonJS package. See bundler/shared-types-esm.ts.
+const sharedTypes = writeSharedTypesEsm(shellDir, path.join(shellDir, 'node_modules/.cache/edforge/shared-types.mjs'))
+// One zod: the app imports its ES build, the package required the CommonJS one, so both shipped.
+const zodEsm = path.join(path.dirname(shellRequire.resolve('zod')), 'index.mjs')
+
 export default defineConfig({
   plugins: [pluginReact()],
+  performance: {
+    chunkSplit: {
+      strategy: 'split-by-experience',
+      // Pages load in many small chunks: share any module two of them use (not only
+      // ones over 20 KB, the default), and every icon in one chunk, rather than
+      // copy it into each page. Measured: ~120 KB gzipped less in all; 1000 over
+      // 2000 another 5 KB (lower gains nothing).
+      override: {
+        minSize: 1000,
+        maxAsyncRequests: 60,
+        cacheGroups: {
+          icons: { name: 'lib-icons', test: /[\\/]node_modules[\\/].*lucide-react[\\/]/, chunks: 'all', priority: 5, enforce: true },
+        },
+      },
+    },
+  },
   output: {
     minify: {
       jsOptions: {
@@ -38,6 +63,10 @@ export default defineConfig({
   environments: {
     web: {
       source: { entry: { index: './src/main.tsx' } },
+      // The title face's Latin cuts (T-1, FS-3): 650 draws every screen's title, 600 the
+      // title-2 panel heads; left to load late, 600 swaps in under them (CLS 0.105 on
+      // /finance). The Devanagari cuts load when a title needs them.
+      performance: { preload: { type: 'all-assets', include: [/anek-latin-6[05]0\.[\w]+\.woff2$/] } },
     },
     sw: {
       source: {
@@ -61,7 +90,7 @@ export default defineConfig({
     historyApiFallback: true, // Critical for SPA routing
     // Development-only proxy to bypass CORS
     // Only active in dev mode (rsbuild automatically checks NODE_ENV)
-    proxy: process.env.NODE_ENV === 'development' ? {
+    proxy: process.env.NODE_ENV === 'development' && API_URL ? {
       '/api': {
         target: API_URL,
         changeOrigin: true,
@@ -94,6 +123,10 @@ export default defineConfig({
   },
   dev: {
     hmr: true,
+    // Rsbuild 1.x compiles dynamic imports lazily in dev by default. A module two lazy
+    // chunks share (packages/config remote-router, used by every module's router) could
+    // then be required before its chunk arrived: "factory is undefined" on a first load.
+    lazyCompilation: false,
     // Serve /avatar/* with the Vercel function's own handler (api/_avatar.mjs),
     // so local dev and the e2e suite render the same pictures as a deploy.
     setupMiddlewares: [
@@ -134,7 +167,13 @@ export default defineConfig({
         modules: ['node_modules', path.resolve(monorepoRoot, 'node_modules')],
         alias: {
           ...(config.resolve?.alias || {}),
+          '@aibrains/shared-types$': sharedTypes.outFile,
+          zod$: zodEsm,
         },
+      }
+      config.module = {
+        ...config.module,
+        rules: [...(config.module?.rules ?? []), { test: (p: string) => p.startsWith(sharedTypes.dist), sideEffects: false }],
       }
       config.output = {
         ...config.output,

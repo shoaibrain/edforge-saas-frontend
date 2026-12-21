@@ -15,9 +15,7 @@ import type {
   StaffResponseDto,
   StaffFilterDto,
   CreateStaffDto,
-  CreateStaffWithUserDto,
   UpdateStaffDto,
-  StaffWithUserResponseDto,
   AssignStaffToSchoolDto,
   UpdateStaffAssignmentDto,
   StaffAssignmentResponseDto,
@@ -165,18 +163,6 @@ export function useCreateStaff() {
 }
 
 /**
- * Create a staff member with linked user account (atomic)
- */
-export function useCreateStaffWithUser() {
-  const queryClient = useQueryClient()
-
-  return useMutation<StaffWithUserResponseDto, Error, CreateStaffWithUserDto>({
-    mutationFn: (data) => staffService.createStaffWithUser(data),
-    onSuccess: () => invalidatePeople(queryClient),
-  })
-}
-
-/**
  * Update a staff member
  */
 export function useUpdateStaff() {
@@ -231,7 +217,7 @@ export function useChangeLoginEmail(staffId: string) {
   })
 }
 
-export function applyLoginEmailChange(queryClient: QueryClient, staffId: string, result: LoginEmailChangeResultDto): void {
+function applyLoginEmailChange(queryClient: QueryClient, staffId: string, result: LoginEmailChangeResultDto): void {
   rememberMovedLogin(staffId, result)
   queryClient.setQueryData<StaffResponseDto>(staffKeys.detail(staffId), (old) => (old ? withMovedLogin(old) : old))
   const former = result.previousUserId
@@ -244,19 +230,6 @@ export function applyLoginEmailChange(queryClient: QueryClient, staffId: string,
 /** A just-moved login's reads can 404 for a moment (eventually consistent): one retry after a pause. */
 export function retryNewLogin(failureCount: number, error: unknown): boolean {
   return failureCount < 1 && readApiError(error).status === 404
-}
-
-/**
- * Send a login's invitation email again (Remind, the phone Staff list's pill).
- * The caller says what happened; the People reads refresh either way.
- */
-export function useSendInvitation() {
-  const queryClient = useQueryClient()
-
-  return useMutation<{ sentAt?: string }, Error, string>({
-    mutationFn: (userId) => staffService.sendInvitation(userId),
-    onSettled: () => invalidatePeople(queryClient),
-  })
 }
 
 /**

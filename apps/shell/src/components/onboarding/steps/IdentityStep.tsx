@@ -89,7 +89,7 @@ export function IdentityStep({ data, setData, onNext, onSkip }: OnboardingStepPr
     }
   }
 
-  const inputBase = 'w-full px-3 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))] focus:outline-none focus:ring-2 transition-colors'
+  const inputBase = 'w-full px-3 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))] focus:outline-none focus:ring-2 transition-colors'
   const inputNormal = `${inputBase} border-[rgb(var(--border-primary))] focus:ring-[rgb(var(--border-focus)/0.40)]`
   const inputError = `${inputBase} border-[rgb(var(--state-danger-border)/0.60)] ring-2 ring-[rgb(var(--state-danger-border)/0.30)] focus:ring-[rgb(var(--state-danger-border)/0.50)]`
 
@@ -100,7 +100,7 @@ export function IdentityStep({ data, setData, onNext, onSkip }: OnboardingStepPr
 
       {/* Avatar */}
       <div className="flex flex-col items-center mb-8">
-        <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[rgb(var(--action-primary-bg))]/20 to-[rgb(var(--action-primary-bg-hover))]/20 border-2 border-[rgb(var(--border-primary))] flex items-center justify-center">
+        <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[rgb(var(--tint))]/20 to-[rgb(var(--tint-hover))]/20 border-2 border-[rgb(var(--border-primary))] flex items-center justify-center">
           <span className="text-2xl font-bold text-[rgb(var(--action-secondary-fg))] ">
             {initials || '?'}
           </span>
@@ -170,7 +170,7 @@ export function IdentityStep({ data, setData, onNext, onSkip }: OnboardingStepPr
         <button
           onClick={handleContinue}
           disabled={saving}
-          className="px-6 py-2.5 rounded-full bg-[rgb(var(--action-primary-bg))] hover:bg-[rgb(var(--action-primary-bg-hover))]  dark: text-[rgb(var(--action-primary-fg))] font-semibold text-sm transition-all disabled:opacity-50 active:scale-[0.98]"
+          className="px-6 py-2.5 rounded-full bg-[rgb(var(--tint))] hover:bg-[rgb(var(--tint-hover))]  dark: text-[rgb(var(--on-tint))] font-semibold text-sm transition-all disabled:opacity-50 active:scale-[0.98]"
         >
           {saving ? 'Saving...' : 'Continue'}
         </button>

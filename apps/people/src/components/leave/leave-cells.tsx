@@ -4,23 +4,23 @@
  * inline Approve (or Review, when someone is already away on those days) and
  * Turn down for a waiting request, else its state.
  */
+import { StatusWord } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
-import { Avatar } from '@edforge/ui'
-import { personPicture } from '@edforge/ui/avatar'
 import { isHalfDay, leaveTypeKey, type LeaveRow } from '../../lib/people'
 import { Chip } from '../people-ui/parts'
+import { StaffAvatar } from '../people-ui/StaffAvatar'
 import { daysAgo } from '../staff-list/quick-action'
 import { tonal } from '../people-ui/tones'
 
-const OUTLINE = 'inline-flex h-8 items-center rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-3 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))] disabled:opacity-50'
+const OUTLINE = 'inline-flex h-8 touch:h-11 items-center rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-3 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))] disabled:opacity-50'
 
-export function LeavePerson({ row }: { row: LeaveRow }) {
+export function LeavePerson({ row, photoUrl }: { row: LeaveRow; photoUrl?: string }) {
   const l = row.leave
   return (
     <span className="flex items-center gap-3">
-      <Avatar decorative name={l.staffName || '?'} src={personPicture('staff', l.staffId)} size="sm" />
+      <StaffAvatar decorative name={l.staffName || '?'} staffId={l.staffId} photoUrl={photoUrl} size="sm" />
       <span className="min-w-0">
         <b className="block truncate font-semibold text-[rgb(var(--text-primary))]">{l.staffName}</b>
         {l.reason && <span className="block truncate text-xs text-[rgb(var(--text-secondary))]">“{l.reason}”</span>}
@@ -92,11 +92,11 @@ export function LeaveAnswer({ row: r, today, canDecide, busyId, onApprove, onRev
       ) : r.state === 'wait' ? (
         <span className="font-semibold text-[rgb(var(--state-warning-fg))]">{t('leaveBoard.state.wait')}</span>
       ) : r.state === 'away' ? (
-        <Chip tone="neutral">{t('leaveBoard.state.away')}</Chip>
+        <StatusWord tone="neutral" label={t('leaveBoard.state.away')} />
       ) : r.state === 'ok' ? (
-        <Chip tone="success">{t('leaveBoard.state.ok')}</Chip>
+        <StatusWord tone="success" label={t('leaveBoard.state.ok')} />
       ) : r.state === 'no' ? (
-        <Chip tone="neutral">{t('leaveBoard.state.no')}</Chip>
+        <StatusWord tone="neutral" label={t('leaveBoard.state.no')} />
       ) : (
         <span className="text-[rgb(var(--text-secondary))]">{t(`leaveBoard.state.${r.state}`)}</span>
       )}

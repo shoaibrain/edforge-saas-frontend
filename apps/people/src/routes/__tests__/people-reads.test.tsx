@@ -138,10 +138,10 @@ describe('People reads per route, desktop (S4-02)', () => {
     }
   })
 
-  it('/people/staff: the list shows leave, classrooms and logins, so it reads each once (no audit)', async () => {
+  it('/people/staff: the directory shows leave and classes, so it reads each once (no audit, no user accounts)', async () => {
     renderAt(<StaffPage />)
     await settle()
-    expect(log()).toEqual(['/academics/sections', WINDOW, '/staff', '/users'].sort())
+    expect(log()).toEqual(['/academics/sections', WINDOW, '/staff'].sort())
   })
 
   it('/people/leave: the board reads its leave window once and the classrooms to cover, never the user accounts', async () => {
@@ -171,9 +171,9 @@ describe('People reads per route, desktop (S4-02)', () => {
   it('/people/staff/new: Add staff and its Add-another switch sit in the shared sticky save bar (S13-17)', async () => {
     renderAt(<StaffNewPage />)
     const save = await screen.findByRole('button', { name: 'Add staff' })
-    const bar = save.closest('.sticky') as HTMLElement
+    const bar = save.closest('[data-save-bar]') as HTMLElement
     expect(bar).not.toBeNull()
-    expect(bar.className).toContain('bottom-0')
+    expect(bar.className).toContain('ef-glass')
     expect(within(bar).getByRole('switch', { name: 'Add another after this' })).toBeInTheDocument()
   })
 

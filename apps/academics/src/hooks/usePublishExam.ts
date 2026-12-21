@@ -72,7 +72,7 @@ export interface PublishDeps {
   bulkPublish?: (examId: string, schoolId: string) => Promise<PublishResultCardsResult>
 }
 
-export const defaultPublishDeps: PublishDeps = {
+const defaultPublishDeps: PublishDeps = {
   readCards: async (examId, schoolId) => (await readAllPages<ResultCardResponseDto>((cursor) => getResultCards({ examId, schoolId, limit: 100, cursor }), 100)).items,
   readCard: (card) => getResultCard(card.cardId, card.enrollmentId),
   publishCard: (card) => publishResultCard(card.cardId, card.enrollmentId),

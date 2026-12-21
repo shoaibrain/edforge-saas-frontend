@@ -15,7 +15,6 @@ import { auditFromServer, changesBetween, fromChangeList, humanize, type ChangeC
 import { academicSubjectOf } from '@/lib/audit-subjects'
 import { auditLine } from '@/lib/person-access'
 import type { SchoolNameOf } from '@/lib/users-access'
-import type { AuditLogEntry } from '@/services/tenant.service'
 import type { AcademicAuditEventDto } from '@/types/wave1'
 import { AuditDetail } from './ChangeLines'
 
@@ -39,6 +38,8 @@ export function auditWhen(at: string, ctx: Pick<AuditItemContext, 'language' | '
 /** An entry on Activity: grouped under its school day, so `when` is the time alone. */
 export interface AuditEntry extends ActivityItem {
   at: string
+  /** Who it was about and who did it, in plain words: the phone row's one line. */
+  about: string
   area?: 'people' | 'academics' | 'finance' | 'signins'
 }
 
@@ -92,6 +93,7 @@ export function peopleAuditItems(events: readonly PeopleAuditEventDto[], ctx: Au
       title,
       at: event.occurredAt,
       when: auditTime(event.occurredAt, ctx),
+      about,
       detail: <AuditDetail lines={[about, line.detail]} changes={changesBetween(event.before, event.after)} t={ctx.t} language={ctx.language} />,
     }
   })
@@ -104,7 +106,7 @@ export function peopleAuditItems(events: readonly PeopleAuditEventDto[], ctx: Au
 const ACADEMIC_ENDED = /(DROPPED|WITHDRAWN|TRANSFERRED_OUT|ARCHIVED|DEACTIVATED|CLOSED|DELETED|CLEARED|UNFINALIZED)$/
 const ACADEMIC_STARTED = /(CREATED|ADMITTED|ENROLLED|ACTIVATED|IMPORTED|LINKED|GRADUATED|FINALIZED|RECORDED|APPROVED|REOPENED|SENT)$/
 
-export function academicTone(action: string): ActivityTone {
+function academicTone(action: string): ActivityTone {
   if (ACADEMIC_ENDED.test(action)) return 'gold'
   if (ACADEMIC_STARTED.test(action)) return 'teal'
   return 'blue'
@@ -135,6 +137,7 @@ export function academicAuditItems(events: readonly AcademicAuditEventDto[], ctx
         ? t('audit.activity.tookAttendanceFor', { actor, place })
         : actionTitle
     const changes = event.changes.length > 0 ? fromChangeList(event.changes) : changesBetween(auditFromServer(event.before), auditFromServer(event.after))
+    const about = name ? t('audit.recordOfBy', { record, name, actor }) : t('audit.recordBy', { record, actor })
     return {
       id: `academics:${event.auditId}`,
       kind: event.action,
@@ -143,9 +146,10 @@ export function academicAuditItems(events: readonly AcademicAuditEventDto[], ctx
       title,
       at: event.changedAt,
       when: auditTime(event.changedAt, ctx),
+      about,
       detail: (
         <AuditDetail
-          lines={[name ? t('audit.recordOfBy', { record, name, actor }) : t('audit.recordBy', { record, actor }), event.reason && t('audit.reason', { reason: event.reason })]}
+          lines={[about, event.reason && t('audit.reason', { reason: event.reason })]}
           changes={changes}
           t={ctx.t}
           language={ctx.language}
@@ -193,43 +197,8 @@ export function financeAuditItems(events: readonly FinanceAuditEvent[], ctx: Aud
       title,
       at: event.occurredAt,
       when: auditTime(event.occurredAt, ctx),
+      about: school ? `${t('audit.by', { actor })} · ${school}` : t('audit.by', { actor }),
       detail: <AuditDetail lines={[school ? t('audit.by', { actor }) + ` · ${school}` : t('audit.by', { actor })]} changes={[]} t={ctx.t} language={ctx.language} />,
-    }
-  })
-}
-
-// ============================================================================
-// SCHOOL (GET /schools/:schoolId/audit-log)
-// ============================================================================
-
-const SCHOOL_TONE: Record<string, ActivityTone> = {
-  create: 'teal',
-  update: 'blue',
-  delete: 'red',
-  status_change: 'gold',
-  version_change: 'violet',
-  exam_dates_updated: 'blue',
-}
-
-export function schoolAuditItems(entries: readonly AuditLogEntry[], ctx: AuditItemContext): ActivityItem[] {
-  const { t } = ctx
-  return entries.map((entry) => {
-    const entity = t(`audit.school.entity.${entry.targetEntity}`, { defaultValue: humanize(entry.targetEntity.toLowerCase()) })
-    const actor = entry.changedByName || actorName('user', entry.changedBy, ctx)
-    return {
-      id: entry.auditId,
-      kind: entry.action,
-      tone: SCHOOL_TONE[entry.action] ?? 'blue',
-      title: t(`audit.school.action.${entry.action}`, { entity, defaultValue: `${entity}: ${humanize(entry.action)}` }),
-      when: auditWhen(entry.changedAt, ctx),
-      detail: (
-        <AuditDetail
-          lines={[t('audit.by', { actor }), entry.severity === 'high' && t('audit.school.important'), entry.reason && t('audit.reason', { reason: entry.reason })]}
-          changes={fromChangeList(entry.changes)}
-          t={ctx.t}
-          language={ctx.language}
-        />
-      ),
     }
   })
 }

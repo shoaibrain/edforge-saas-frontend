@@ -20,14 +20,13 @@
 import { Navigate } from '@tanstack/react-router'
 import { usePermissionCheck } from '@edforge/abac'
 import { normalizePlatformLanguage, useTranslation } from '@edforge/i18n'
-import { Button, InlineAlert, LockedValue, SegmentedControl, Select } from '@edforge/ui'
+import { Button, InlineAlert, LockedValue, SegmentedControl, Select, useBreakpoint } from '@edforge/ui'
 import { formatSchoolDate, schoolToday, useSchoolDate } from '@edforge/date-utils'
 import type { WorkspaceLockHolder } from '@edforge/types'
 import { useAuthStore } from '@/stores/auth.store'
 import { useAppStore } from '@/stores/app.store'
 import { useShell, useTenant } from '@/lib/shell-context'
 import { useFieldLockState } from '@/hooks/useFieldLockState'
-import { useShellLayout } from '@/hooks/useShellLayout'
 import { serverErrorMessage } from '@/lib/settings/server-errors'
 import { LanguagePicker } from '@/components/settings/LanguagePicker'
 import { ReceiptPreview } from '@/components/settings/ReceiptPreview'
@@ -35,14 +34,14 @@ import { sampleAmount } from '@/lib/settings/sample-amount'
 import { countedSchools } from '@/lib/settings/school-count'
 import { SettingsCard, SettingsEyebrow, SettingsFrame, SettingsLine, SettingsRow, SettingsSkeleton, SettingsSplit, UnsavedChangesBar } from '@/components/settings/SettingsShared'
 import { constrainOptionsByArchetype } from './archetype-options'
-import { CALENDARS, CURRENCIES, DATE_ORDERS, LOCALE_OF, TIMEZONES, WEEK_STARTS, holderText, looksLikeId, useWorkspaceForm, type Regional } from './workspace-form'
+import { CALENDARS, CURRENCIES, DATE_ORDERS, savedCurrencyOption, LOCALE_OF, TIMEZONES, WEEK_STARTS, holderText, looksLikeId, useWorkspaceForm, type Regional } from './workspace-form'
 import { PhoneWorkspace } from './phone/PhoneWorkspace'
 
 const LOCKED_ROW = 'border-t border-[rgb(var(--border-secondary))] py-3 first:border-t-0 first:pt-1'
 
 export default function WorkspaceSettingsPage() {
-  const layout = useShellLayout()
-  return layout === 'phone-portrait' || layout === 'phone-landscape' ? <PhoneWorkspace /> : <DesktopWorkspace />
+  const layout = useBreakpoint()
+  return layout === 'phone' ? <PhoneWorkspace /> : <DesktopWorkspace />
 }
 
 function DesktopWorkspace() {
@@ -103,11 +102,15 @@ function DesktopWorkspace() {
     'timezone',
     { archetype, country, current: regional.defaultTimezone },
   )
-  const currencies = constrainOptionsByArchetype(
+  const savedCurrency = savedCurrencyOption(regional.defaultCurrency, t)
+  const currencies = [
+    ...constrainOptionsByArchetype(
     CURRENCIES.map((c) => ({ value: c, label: t(`workspace.page.currencies.${c}`) })),
     'currency',
     { archetype, country, current: regional.defaultCurrency },
-  )
+    ),
+    ...(savedCurrency ? [savedCurrency] : []),
+  ]
 
   const lockedSection = (
     <section className="flex flex-col gap-3">
@@ -180,10 +183,13 @@ function DesktopWorkspace() {
     </section>
   )
 
+  // A tenant whose name hasn't reached the client still reads as a sentence ("… in your organization.").
+  const leadOrg = tenantName || t('workspace.page.orgFallback').toLowerCase()
+
   return (
     <SettingsFrame
       title={t('workspace.page.title')}
-      lead={schoolCount === null ? t('workspace.page.leadUnknown', { org: tenantName ?? '' }) : t('workspace.page.lead', { count: schoolCount, org: tenantName ?? '' })}
+      lead={schoolCount === null ? t('workspace.page.leadUnknown', { org: leadOrg }) : t('workspace.page.lead', { count: schoolCount, org: leadOrg })}
     >
       <InlineAlert variant={form.isLocked ? 'info' : 'warning'} title={form.isLocked ? t('workspace.page.lockedTitle') : t('workspace.page.unlockedTitle')}>
         {form.isLocked ? t('workspace.page.lockLine') : t('workspace.page.unlockedLine')}

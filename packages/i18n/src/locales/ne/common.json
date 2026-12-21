@@ -41,7 +41,6 @@
   "selectAll": "सबै चयन गर्नुहोस्",
   "deselectAll": "सबै अचयन गर्नुहोस्",
   "showMore": "थप देखाउनुहोस्",
-  "showLess": "कम देखाउनुहोस्",
   "required": "आवश्यक",
   "optional": "ऐच्छिक",
   "actions": "कार्यहरू",
@@ -49,7 +48,6 @@
   "active": "सक्रिय",
   "inactive": "निष्क्रिय",
   "pending": "विचाराधीन",
-  "learnMore": "थप जान्नुहोस्",
   "tryAgain": "फेरि प्रयास गर्नुहोस्",
   "goHome": "गृहपृष्ठमा जानुहोस्",
   "goBack": "पछाडि जानुहोस्",
@@ -57,9 +55,65 @@
   "upload": "अपलोड",
   "export": "निर्यात",
   "import": "आयात",
+  "importKit": {
+    "stage": "चरण",
+    "stepOf": "चरण {{n}} / {{total}}",
+    "stepDone": "सकियो",
+    "steps": {
+      "bring": "ल्याउनुहोस्",
+      "match": "मिलाउनुहोस्",
+      "check": "जाँच",
+      "add": "थप्नुहोस्"
+    },
+    "rows_one": "{{n}} पङ्क्ति",
+    "rows_other": "{{n}} पङ्क्ति",
+    "rowsWord_one": "पङ्क्ति",
+    "rowsWord_other": "पङ्क्ति",
+    "tabsWord_one": "ट्याब",
+    "tabsWord_other": "ट्याब",
+    "bring": {
+      "chooseFile": "फाइल छान्नुहोस्",
+      "pasteCells": "सेल टाँस्नुहोस्"
+    },
+    "match": {
+      "label": "स्तम्भ",
+      "change": "बदल्नुहोस्",
+      "changeFor": "{{column}} बदल्नुहोस्",
+      "notUsed": "प्रयोग हुँदैन"
+    },
+    "check": {
+      "ofReady": "/ {{total}} तयार",
+      "questionsThenRows_one": "{{questions}} प्रश्न, त्यसपछि {{rows}} पङ्क्ति",
+      "questionsThenRows_other": "{{questions}} प्रश्न, त्यसपछि {{rows}} पङ्क्ति",
+      "alreadyHere_one": "{{n}} पहिल्यै छन्, छोडिन्छ",
+      "alreadyHere_other": "{{n}} पहिल्यै छन्, छोडिन्छ",
+      "answerOnce": "सबै पङ्क्तिका लागि एकपटक उत्तर",
+      "questions": "प्रश्न",
+      "questionOf": "प्रश्न {{n}} / {{total}}",
+      "rowsToFix": "सच्याउनुपर्ने पङ्क्ति",
+      "leaveAllOut_one": "{{n}} छोड्नुहोस्",
+      "leaveAllOut_other": "सबै {{n}} छोड्नुहोस्",
+      "row": "पङ्क्ति",
+      "rowN": "पङ्क्ति {{n}}",
+      "rowAsSent": "पङ्क्ति {{n}} जस्ताको तस्तै",
+      "leaveOut": "छोड्नुहोस्",
+      "leaveRowOut": "पङ्क्ति {{n}} छोड्नुहोस्",
+      "cellLabel": "{{column}}, पङ्क्ति {{n}}",
+      "saveFix": "सच्याइ राख्नुहोस्",
+      "leaveThisRowOut": "यो पङ्क्ति छोड्नुहोस्",
+      "notBroughtIn": "ल्याइएन: {{columns}}"
+    },
+    "add": {
+      "progress": "अहिलेसम्म थपिएका",
+      "undo": "यो आयात फिर्ता",
+      "leftOutIfAdd_one": "अहिले थपे {{n}} पङ्क्ति छुट्छ",
+      "leftOutIfAdd_other": "अहिले थपे {{n}} पङ्क्ति छुट्छन्",
+      "undoFor_one": "{{n}} दिनसम्म फिर्ता",
+      "undoFor_other": "{{n}} दिनसम्म फिर्ता"
+    }
+  },
   "refresh": "ताजा गर्नुहोस्",
   "saveChanges": "परिवर्तनहरू सुरक्षित गर्नुहोस्",
-  "discardChanges": "परिवर्तनहरू खारेज गर्नुहोस्",
   "unsavedChanges": "तपाईंसँग सुरक्षित नगरिएका परिवर्तनहरू छन्",
   "language": "भाषा",
   "theme": "थिम",
@@ -109,12 +163,11 @@
     "saturday": "शनिबार"
   },
   "hig": {
+    "cancel": "रद्द",
     "back": "पछाडि",
     "account": "खाता",
     "close": "बन्द गर्नुहोस्",
     "filters": "फिल्टर",
-    "filtersCount_one": "फिल्टर · {{count}}",
-    "filtersCount_other": "फिल्टर · {{count}}",
     "clear": "खाली गर्नुहोस्",
     "reset": "रिसेट",
     "apply": "लागू गर्नुहोस्",
@@ -141,6 +194,47 @@
     "searchList": "{{list}} खोज्नुहोस्",
     "noMatches": "यी फिल्टरसँग मिल्ने {{list}} छैनन्",
     "clearFilters": "फिल्टर हटाउनुहोस्"
+  },
+  "attendanceRoll": {
+    "faces": "अनुहार",
+    "list": "सूची",
+    "showAs": "हाजिरी देखाउने तरिका",
+    "everydayHint": "सबै उपस्थितबाट सुरु। नआएकालाई ट्याप गर्नुहोस्।",
+    "notHere": "उपस्थित छैनन्",
+    "nobodyYet": "कोही छैन",
+    "trayHint": "नआएको विद्यार्थीको अनुहारमा ट्याप गर्नुहोस्।",
+    "cameIn": "आइपुग्यो",
+    "markHereNamed": "{{name}}, उपस्थित गर्नुहोस्",
+    "here": "उपस्थित",
+    "absent": "अनुपस्थित",
+    "late": "ढिला",
+    "in": "भित्र",
+    "missing": "हराएको",
+    "hereWord": "उपस्थित",
+    "inWord": "भित्र",
+    "notCounted": "अझै गनिएको छैन",
+    "lateAt": "{{late}} · {{time}}",
+    "marksFor": "{{name}} को हाजिरी",
+    "onLeave": "बिदामा: {{names}}",
+    "leaveUntil": "{{name}} {{until}}सम्म",
+    "summary": "<b>{{here}}</b> उपस्थित · <b>{{absent}}</b> अनुपस्थित · <b>{{late}}</b> ढिला",
+    "headcount": "{{total}} मध्ये {{counted}}",
+    "counted": "गनियो",
+    "stillToCount": "{{n}} जना गन्न बाँकी",
+    "saveWaits": "सबै भित्र वा हराएको नभएसम्म सेभ कुर्छ",
+    "seeWho": "को-को",
+    "stillToCountTitle": "गन्न बाँकी",
+    "missingCount": "{{n}} जना हराएको",
+    "savingAsks": "सेभ गर्दा एक पटक सोध्छ",
+    "allCounted": "सबै गनियो",
+    "readyToSave": "सेभ गर्न तयार",
+    "pending": "यही फोनमा सेभ भयो · इन्टरनेट आएपछि जान्छ",
+    "confirmMissingTitle": "{{n}} जना हराएको अवस्थामा सेभ गर्ने?",
+    "confirmMissingBody": "हराएका: {{names}}। सेभ गरेपछि विद्यालयलाई खबर जान्छ।",
+    "cancel": "रद्द",
+    "addReasonTitle": "कारण थप्नुहोस् (ऐच्छिक)",
+    "addReason": "कारण थप्नुहोस्",
+    "addReasonFor": "{{name}} को कारण थप्नुहोस्"
   },
   "calendar": {
     "today": "आज",
@@ -173,6 +267,34 @@
     "monthYear": "{{month}} {{year}}",
     "dayLabel": "{{weekday}}, {{day}} {{month}} {{year}} · {{ad}}"
   },
+  "streamKit": {
+    "schedule": {
+      "region": "आज, घण्टी अनुसार",
+      "now": "अहिले",
+      "current": "{{period}}, <b>{{course}}</b> {{staff}}सँग · {{minutes}} मिनेटमा घण्टी",
+      "next": "त्यसपछि <b>{{course}}</b>, {{staff}}",
+      "week": "हप्ता",
+      "cover": " · सट्टा"
+    },
+    "week": {
+      "eachCourse": "हरेक विषय, दिनको घण्टी",
+      "gridLabel": "हरेक विषयको दिनको घण्टी",
+      "course": "विषय",
+      "perWeek": "हप्तामा घण्टी",
+      "periods_one": "{{n}} घण्टी",
+      "periods_other": "{{n}} घण्टी",
+      "covering": "{{staff}}, {{absent}}को सट्टा",
+      "nowSuffix": " · अहिले"
+    },
+    "stream": {
+      "waiting": "यही फोनमा सुरक्षित · इन्टरनेट आएपछि जान्छ"
+    },
+    "states": {
+      "loading": "स्ट्रिम खुल्दैछ",
+      "errorBody": "विद्यालयको सर्भरले जवाफ दिएन। तपाईंले हालेको केही हराएको छैन। इन्टरनेट जाँचेर फेरि प्रयास गर्नुहोस्।",
+      "retry": "फेरि प्रयास गर्नुहोस्"
+    }
+  },
   "bsDatePicker": {
     "typedLabel": "मिति टाइप गर्नुहोस् (वि.सं.)",
     "typedHint": "YYYY/MM/DD, जस्तै {{example}}",
@@ -201,9 +323,7 @@
     "selected": "{{n}} चयन गरियो",
     "selectAll": "सबै {{n}} चयन गर्नुहोस्",
     "clear": "खाली गर्नुहोस्",
-    "page": "यो पानाका पङ्क्तिहरू चयन गर्नुहोस्",
     "row": "{{name}} चयन गर्नुहोस्",
-    "rowPlain": "पङ्क्ति चयन गर्नुहोस्",
     "clearSelection": "चयन खाली गर्नुहोस्"
   },
   "listState": {
@@ -226,5 +346,128 @@
     "body": "यहाँ लेखेको कुरा अझै सेभ भएको छैन।",
     "discard": "हटाउनुहोस्",
     "keep": "सम्पादन जारी राख्नुहोस्"
+  },
+  "twoPerson": {
+    "decision": "निर्णय",
+    "waiting": "<b>{{name}}</b>को निर्णय कुर्दै।",
+    "goesTo": "<b>{{name}}</b>कहाँ जान्छ। {{first}}ले स्वीकृत नगरेसम्म केही बदलिँदैन।",
+    "turnDown": "अस्वीकार गर्नुहोस्",
+    "turnDownConfirm": "अनुरोध अस्वीकार गर्नुहोस्",
+    "goBack": "फर्कनुहोस्",
+    "reasonLabel": "किन अस्वीकार गर्ने",
+    "reasonHelp": "{{first}}ले यो देख्नुहुन्छ।",
+    "reasonNeeded": "अस्वीकार गर्न कारण लेख्नुहोस्।",
+    "withdraw": "फिर्ता लिनुहोस्",
+    "when": "{{date}}, {{time}}",
+    "quoted": "“{{text}}”",
+    "waitingRole": "<b>{{name}}</b>, {{role}}को निर्णय कुर्दै।",
+    "role": {
+      "TenantAdmin": "प्रशासक",
+      "Principal": "प्रधानाध्यापक",
+      "VicePrincipal": "उपप्रधानाध्यापक",
+      "Accountant": "लेखापाल",
+      "Teacher": "शिक्षक"
+    },
+    "by": {
+      "approved": {
+        "nameWhen": "<b>{{name}}</b>ले स्वीकृत गरेको · {{when}}",
+        "name": "<b>{{name}}</b>ले स्वीकृत गरेको",
+        "when": "{{when}} मा स्वीकृत"
+      },
+      "declined": {
+        "nameWhen": "<b>{{name}}</b>ले अस्वीकार गरेको · {{when}}",
+        "name": "<b>{{name}}</b>ले अस्वीकार गरेको",
+        "when": "{{when}} मा अस्वीकृत"
+      },
+      "withdrawn": {
+        "nameWhen": "<b>{{name}}</b>ले फिर्ता लिएको · {{when}}",
+        "name": "<b>{{name}}</b>ले फिर्ता लिएको",
+        "when": "{{when}} मा फिर्ता लिइएको"
+      },
+      "asked": {
+        "nameWhen": "<b>{{name}}</b>ले माग गरेको · {{when}}",
+        "name": "<b>{{name}}</b>ले माग गरेको",
+        "when": "{{when}} मा माग गरिएको"
+      }
+    },
+    "badge": {
+      "proposed": "कुर्दै",
+      "approved": "स्वीकृत",
+      "declined": "अस्वीकृत",
+      "withdrawn": "फिर्ता लिइएको"
+    }
+  },
+  "table": {
+    "search": "{{list}} खोज्नुहोस्",
+    "show": "देखाउनुहोस्",
+    "view": "दृश्य",
+    "list": "सूची",
+    "cards": "कार्ड",
+    "more": "थप",
+    "selectShown": "देखिएका सबै {{n}} छान्नुहोस्",
+    "selected": "{{n}} छानिएको",
+    "selectedAllExcept": "सबै {{n}} छानियो, {{except}} बाहेक",
+    "selectAll": "सबै {{n}} छान्नुहोस्",
+    "cleared": "छनोट हटाइयो",
+    "countLine": "{{total}} मध्ये {{shown}} {{noun}}",
+    "quickLook": "छिटो हेराइ",
+    "close": "बन्द",
+    "select": "छान्नुहोस्",
+    "done": "सकियो",
+    "deselectAll": "सबै हटाउनुहोस्"
+  },
+  "fresh": {
+    "justNow": "भर्खरै",
+    "asOf": "{{time}} सम्म",
+    "offline": "अफलाइन",
+    "waiting_one": "{{n}} पठाउन बाँकी",
+    "waiting_other": "{{n}} पठाउन बाँकी",
+    "keptOffline": "यही फोनमा सुरक्षित · इन्टरनेट आएपछि जान्छ",
+    "keptSending": "यही फोनमा सुरक्षित · पठाउँदै",
+    "sent": "{{time}} मा पठाइयो",
+    "parked": "पठाइएन: {{why}}",
+    "why": {
+      "changed": "पहिलो पटक पठाएपछि यो बदलियो",
+      "closed": "कक्षा बन्द छ",
+      "notAllowed": "अब तपाईं यो सुरक्षित गर्न सक्नुहुन्न",
+      "rows_one": "{{n}} पङ्क्ति स्वीकार भएन",
+      "rows_other": "{{n}} पङ्क्ति स्वीकार भएनन्",
+      "refused": "विद्यालयको सर्भरले स्वीकार गरेन",
+      "versionChanged": "तपाईंले खोलेपछि कसैले यो बदल्नुभयो",
+      "notOnRoster": "एक विद्यार्थी त्यो दिन यो कक्षामा थिएनन्",
+      "gone": "यो अब छैन"
+    },
+    "sendAgain": "फेरि पठाउनुहोस्",
+    "discard": "हटाउनुहोस्"
+  },
+  "schoolPaper": {
+    "studentCard": "विद्यार्थी परिचयपत्र",
+    "staffCard": "कर्मचारी परिचयपत्र",
+    "back": "{{card}}, पछाडि",
+    "returnTo": "भेटिएमा कृपया विद्यालयमा फर्काउनुहोस्:",
+    "principal": "प्रधानाध्यापक",
+    "logo": "{{school}}को लोगो",
+    "photo": "फोटो",
+    "photoOf": "{{name}}को फोटो",
+    "noPhoto": "फोटो छैन",
+    "name": "नाम",
+    "addLogo": "सेटिङमा आफ्नो लोगो थप्नुहोस्",
+    "whatThisCreates": "यसले के बनाउँछ"
+  },
+  "states": {
+    "loading": "लोड हुँदैछ",
+    "tryAgain": "फेरि प्रयास गर्नुहोस्",
+    "back": "पछाडि",
+    "clearFilters": "फिल्टर हटाउनुहोस्",
+    "error": {
+      "title": "यो पृष्ठ खुल्न सकेन",
+      "body": "विद्यालयको सर्भरले जवाफ दिएन। तपाईंले लेखेको केही हराएको छैन। इन्टरनेट जाँचेर फेरि प्रयास गर्नुहोस्।"
+    },
+    "noAccess": {
+      "title": "तपाईं यो पृष्ठ खोल्न सक्नुहुन्न",
+      "who": "तपाईंको विद्यालय प्रशासकले पहुँच दिन सक्नुहुन्छ।",
+      "back": "आजमा फर्कनुहोस्"
+    },
+    "emptyRegion": "अहिले केही छैन"
   }
 }

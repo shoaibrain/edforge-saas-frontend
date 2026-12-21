@@ -9,9 +9,9 @@ import { useMemo } from 'react'
 import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
-import { personPicture } from '@edforge/ui/avatar'
+import { StaffAvatar } from '../../components/people-ui/StaffAvatar'
 import { useTenantContext } from '@edforge/forms'
-import { Avatar, Button, GroupedList, ListRow, Sheet } from '@edforge/ui'
+import { Button, GroupedList, ListRow, Sheet } from '@edforge/ui'
 import { useStaffLeaveRequests } from '../../hooks'
 import { calendarKindOf, dayNumber, isHalfDay, isTaken, jobKey, leaveTypeKey, monthLabel, schoolMonthOf, workingDaysOff, type LeaveState, type PersonRow } from '../../lib/people'
 import { useConfirm } from '../../components/people-ui/confirm'
@@ -104,7 +104,7 @@ export function LeaveDecisionSheet({ decision, person, canDecide, busy, today, s
       closeDisabled={busy}
       title={l.staffName}
       description={job}
-      icon={<Avatar decorative name={l.staffName || '?'} size="lg" className="ring-0" src={personPicture('staff', l.staffId)} />}
+      icon={<StaffAvatar decorative name={l.staffName || '?'} size="lg" className="ring-0" staffId={l.staffId} photoUrl={person?.staff.photoUrl} />}
       footer={footer}
     >
       <div className="flex flex-col gap-3">

@@ -53,26 +53,3 @@ export function getGreeting(firstName?: string, t?: TFunction, timeZone?: string
 
   return firstName ? `${greeting}, ${firstName}` : greeting
 }
-
-/**
- * Format current date in a friendly way.
- * Uses the provided locale for Intl formatting.
- */
-export function formatCurrentDate(locale = 'en-US'): string {
-  return new Date().toLocaleDateString(locale, {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-  })
-}
-
-/**
- * Format time in 12-hour format
- */
-export function formatTime(date: Date, locale = 'en-US'): string {
-  return date.toLocaleTimeString(locale, {
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  })
-}

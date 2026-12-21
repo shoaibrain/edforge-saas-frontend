@@ -20,7 +20,6 @@ import {
   getCourse,
   createCourse,
   updateCourse,
-  deleteCourse,
   parseApiError,
   type CourseResponseDto,
   type CourseListResponseDto,
@@ -130,13 +129,13 @@ export function flattenCoursePages(
   data: InfiniteData<CourseListResponseDto> | undefined
 ): CourseResponseDto[] {
   if (!data) return []
-  return data.pages.flatMap((page) => page.items)
+  return data.pages.flatMap((page) => page?.items ?? []).filter((c): c is CourseResponseDto => c != null)
 }
 
 /**
  * Helper to get total course count from pages
  */
-export function getCourseTotalFromPages(
+function getCourseTotalFromPages(
   data: InfiniteData<CourseListResponseDto> | undefined
 ): number | undefined {
   if (!data || data.pages.length === 0) return undefined
@@ -266,29 +265,5 @@ export function useSetCourseArchived() {
     mutationFn: ({ courseId, schoolId, archived }) => updateCourse(courseId, schoolId, { archived }),
     onSuccess: (saved, { courseId }) => queryClient.setQueryData(courseKeys.detail(courseId), saved),
     onSettled: () => queryClient.invalidateQueries({ queryKey: courseKeys.lists() }),
-  })
-}
-
-// ============================================================================
-// DELETE (DEACTIVATE) COURSE
-// ============================================================================
-
-/**
- * Hook to delete/deactivate a course
- */
-export function useDeleteCourse() {
-  const queryClient = useQueryClient()
-
-  return useMutation<void, Error, { courseId: string; schoolId: string }>({
-    mutationFn: ({ courseId, schoolId }) => deleteCourse(courseId, schoolId),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: courseKeys.lists() })
-      queryClient.removeQueries({ queryKey: courseKeys.detail(variables.courseId) })
-      toast.success('Course deactivated successfully')
-    },
-    onError: (error) => {
-      const parsed = parseApiError(error)
-      toast.error(parsed.message)
-    },
   })
 }

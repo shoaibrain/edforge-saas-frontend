@@ -117,7 +117,7 @@ export function CancelInvoiceDialog({
                       to="/payments/$paymentId/receipt"
                       params={{ paymentId: p.id }}
                       search={{ invoiceId }}
-                      className="font-mono font-semibold underline underline-offset-4"
+                      className="font-semibold underline underline-offset-4"
                     >
                       {p.receiptNumber ?? t('invoices.cancelHeldPaymentNoReceipt')}
                     </Link>
@@ -170,7 +170,7 @@ export function CancelInvoiceDialog({
           <Button
             onClick={() => onConfirm(trimmed)}
             disabled={holdsPayments || approverOnly || isPending || !trimmed || tooLong}
-            className="bg-[rgb(var(--action-danger-bg))] hover:brightness-95 text-[rgb(var(--action-primary-fg))]"
+            className="bg-[rgb(var(--action-danger-bg))] hover:brightness-95 text-[rgb(var(--on-tint))]"
           >
             {isPending ? (
               <Loader2 className="w-4 h-4 animate-spin mr-1.5" />

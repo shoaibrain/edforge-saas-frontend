@@ -1,78 +1,108 @@
 /**
- * Users & access as a ListSpec (#790 S8-09, P-4 settings-access board):
- * Person, School roles, Account, Last sign-in and the row's actions. The
- * board's tablet drops School roles (priority 3); the person's drawer drops
- * School roles and Last sign-in (priority 2). The global role sits in its own
- * column only from 2xl, and under the name below that.
+ * People and access as a table sheet (FS-13, DT-6): the organization admin's
+ * list of everyone who can sign in.
+ *
+ * - Brings them here: who can sign in, and who is still waiting to.
+ * - They decide: whose invite to send again, whose access to change.
+ * - Next: resend an invite from the row, or open the person.
+ *
+ * Person leads (face, name, email), then School roles, Account and Last
+ * seen; School roles and Last seen step out while the person's quick look
+ * is open. Account status is the presets (DT-1); Role, School and a school
+ * role from the Roles page are dropdowns (D-17). The one inline action is
+ * Resend or New invite on rows still waiting to sign in; changing a role,
+ * disabling and cancelling an invitation live in the quick look.
  */
 import type { ReactNode } from 'react'
-import { cn, type FieldSpec, type ListSpec } from '@edforge/ui'
-import { personName, type SchoolNameOf, type Translate } from '@/lib/users-access'
+import { abacSchoolRoleSchema } from '@aibrains/shared-types'
+import { Avatar, Button, Who, type SheetBulkAction, type TableSheet } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
+import { ACCOUNT_STATUSES, GLOBAL_ROLES, USER_SEARCH_MAX_LENGTH, inviteActionOf, personName, type SchoolNameOf, type Translate } from '@/lib/users-access'
 import type { UserListItem } from '@/services/users.service'
-import { AccountBadge, PersonCell, PresenceLabelCell, SchoolRoleChips } from './PersonParts'
 import type { PresenceSummaryItem } from '@/hooks/useUsers'
+import { AccountBadge, PresenceLabelCell, SchoolRoleChips } from './PersonParts'
 
-export interface AccessSpecContext {
+export interface AccessSheetContext {
   t: Translate
   language: string
   schoolName: SchoolNameOf
-  actions: (user: UserListItem) => ReactNode
-  openId?: string
-  onOpen: (user: UserListItem) => void
+  schools: readonly { id: string; name: string }[]
   presenceMap?: ReadonlyMap<string, PresenceSummaryItem>
-  isAdmin?: boolean
+  /** A school role is filtering the list (the Roles page's "Held by N"): its pill shows so it can be cleared. */
+  schoolRoleOn?: boolean
+  /** The row's invite, when it still waits to sign in. */
+  invite: (user: UserListItem) => ReactNode
+  bulk: readonly SheetBulkAction<UserListItem>[]
 }
 
-export function accessListSpec({ t, language, schoolName, actions, openId, onOpen, presenceMap, isAdmin = true }: AccessSpecContext): ListSpec<UserListItem> {
-  const fields: FieldSpec<UserListItem>[] = [
-    {
+const face = (u: UserListItem) => <Avatar name={personName(u)} src={personPicture('user', u.userId, u.avatarUrl)} size="md" className="flex-none" aria-hidden />
+
+export function accessSheet({ t, language, schoolName, schools, presenceMap, schoolRoleOn, invite, bulk }: AccessSheetContext): TableSheet<UserListItem> {
+  const all = t('usersAccess.toolbar.all')
+  const lastSeen = (u: UserListItem) => <PresenceLabelCell user={u} presence={presenceMap?.get(u.userId)} t={t} language={language} />
+  return {
+    id: 'settings.access.admin',
+    job: {
+      brings: 'Who can sign in, and who is still waiting to.',
+      decides: 'Whose invite to send again, whose access to change.',
+      next: 'Resend an invite from the row, or open the person.',
+    },
+    label: t('usersAccess.list.label'),
+    noun: t('usersAccess.list.noun'),
+    rowId: (u) => u.userId,
+    lead: {
       id: 'person',
       label: t('usersAccess.col.person'),
-      value: (u) => (
-        <div className="max-w-60">
-          <PersonCell user={u} open={openId === u.userId} onOpen={onOpen} />
-          {(isAdmin || u.globalRole === 'TenantAdmin') && (
-            <span className={cn('mt-1 block truncate pl-11 text-xs text-[rgb(var(--text-tertiary))]', !openId && '2xl:hidden')}>
-              {t(`usersAccess.globalRole.${u.globalRole}`)}
-            </span>
-          )}
-        </div>
+      name: personName,
+      cell: (u) => <Who face={face(u)} name={personName(u)} sub={u.email} />,
+    },
+    columns: [
+      { id: 'schoolRoles', label: t('usersAccess.col.schoolRoles'), cell: (u) => <SchoolRoleChips user={u} t={t} schoolName={schoolName} />, besideHidden: true },
+      { id: 'account', label: t('usersAccess.col.account'), cell: (u) => <AccountBadge user={u} t={t} language={language} /> },
+      { id: 'lastSeen', label: t('usersAccess.col.lastSeen'), cell: lastSeen, besideHidden: true },
+    ],
+    phone: {
+      face,
+      title: personName,
+      sub: (u) => t(`usersAccess.account.${u.accountStatus}`),
+      value: lastSeen,
+    },
+    card: {
+      who: (u) => <Who face={face(u)} name={personName(u)} sub={u.email} />,
+      foot: (u) => (
+        <>
+          <AccountBadge user={u} t={t} language={language} />
+          {lastSeen(u)}
+        </>
       ),
-      text: personName,
-      card: 'title',
-      priority: 1,
     },
-    ...(isAdmin
-      ? [
-          {
-            id: 'globalRole',
-            label: t('usersAccess.col.globalRole'),
-            value: (u: UserListItem) => t(`usersAccess.globalRole.${u.globalRole}`),
-            card: 'none' as const,
-            priority: 2 as const,
-            column: { className: 'hidden 2xl:table-cell whitespace-nowrap text-[rgb(var(--text-primary))]' },
-          },
-        ]
-      : []),
-    { id: 'schoolRoles', label: t('usersAccess.col.schoolRoles'), value: (u) => <SchoolRoleChips user={u} t={t} schoolName={schoolName} />, card: 'none', priority: 3 },
-    { id: 'account', label: t('usersAccess.col.account'), value: (u) => <AccountBadge user={u} t={t} language={language} />, text: (u) => u.accountStatus, card: 'trailing', priority: 1 },
-    {
-      id: 'lastSeen',
-      label: t('usersAccess.col.lastSeen'),
-      value: (u) => <PresenceLabelCell user={u} presence={presenceMap?.get(u.userId)} t={t} language={language} />,
-      text: (u) => u.lastSeenAt ?? u.lastLoginAt ?? '',
-      card: 'meta',
-      priority: 2,
+    search: { placeholder: t('usersAccess.toolbar.search'), label: t('usersAccess.toolbar.searchLabel'), maxLength: USER_SEARCH_MAX_LENGTH },
+    presets: {
+      key: 'account',
+      all,
+      choices: ACCOUNT_STATUSES.map((s) => ({ value: s, label: t(`usersAccess.account.${s}`) })),
     },
-    { id: 'actions', label: t('usersAccess.col.actions'), value: actions, card: 'none', priority: 1, column: { align: 'end', className: 'whitespace-nowrap' } },
-  ]
-  return {
-    id: 'settings.access',
-    fields,
-    rowId: (u) => u.userId,
-    rowHref: (u) => `/settings/organization/access?person=${encodeURIComponent(u.userId)}`,
-    search: { server: true },
-    quickLook: { width: 384 },
-    empty: { title: t('usersAccess.empty.none') },
+    filters: [
+      { key: 'role', label: t('usersAccess.toolbar.role'), all, choices: GLOBAL_ROLES.map((r) => ({ value: r, label: t(`usersAccess.globalRole.${r}`) })) },
+      { key: 'school', label: t('usersAccess.toolbar.school'), all, choices: schools.map((s) => ({ value: s.id, label: s.name })) },
+      ...(schoolRoleOn
+        ? [{ key: 'schoolRole', label: t('usersAccess.toolbar.schoolRole'), all, choices: abacSchoolRoleSchema.options.map((r) => ({ value: r, label: t(`usersAccess.schoolRole.${r}`) })) }]
+        : []),
+    ],
+    bulk,
+    action: { id: 'invite', label: t('usersAccess.col.actions'), cell: (u) => (inviteActionOf(u.accountStatus) ? invite(u) : null) },
+    rowTap: 'quick',
+    quickLook: ['Account and its note', 'Global role and school roles, with Change', 'Invites sent, with Resend', 'Devices', 'History', 'Disable, Enable or Cancel invitation'],
   }
+}
+
+/** The row's invite: Resend, or New invite once it lapsed, in plain tint words (no outline). */
+export function InviteButton({ user, sending, t, onInvite }: { user: UserListItem; sending: boolean; t: Translate; onInvite: (user: UserListItem) => void }) {
+  const kind = inviteActionOf(user.accountStatus)
+  if (!kind) return null
+  return (
+    <Button variant="ghost" size="sm" isLoading={sending} onClick={() => onInvite(user)} className="text-tint-ink hover:text-tint-ink">
+      {t(`usersAccess.actions.${kind}`)}
+    </Button>
+  )
 }

@@ -73,7 +73,7 @@ const fmt = (n: number) => (Number.isInteger(n) ? String(n) : String(Math.round(
 const NG_LETTER = { letter: 'NG', minPercentage: 0, maxPercentage: 0, gpaPoints: 0, isPassing: false, isTerminalFail: true }
 
 /** A sensible starting scale for a new policy: A+ to E, pass at 35 (the NEB letters). */
-export const STARTER_LETTERS: [string, number, number, number][] = [
+const STARTER_LETTERS: [string, number, number, number][] = [
   ['A+', 90, 100, 4.0],
   ['A', 80, 89.99, 3.6],
   ['B+', 70, 79.99, 3.2],

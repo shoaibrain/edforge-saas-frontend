@@ -1,41 +1,61 @@
 /**
- * People › Staff: the roster, the school's leave and its classrooms are read
- * once; the band, the chips, the flags and the rows agree; the quick look
- * offers the one next step; staff who don't lead the school see the
- * directory only.
+ * People › Staff, the Staff directory (P3): one DataTable whose sheet
+ * follows who is looking. Leaders (Principal, VicePrincipal, TenantAdmin)
+ * see Today and Last seen, presets by today's state, ticks and the "who is
+ * on now" strip; only whoever gives logins (TenantAdmin) gets Can't sign in,
+ * Give one and Give logins. A colleague sees the directory only: never
+ * today, leave, mobile or a clock time (D-19); presence reaches them as a
+ * green ring, a strip and a plain Active word (R-64).
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup, within, fireEvent } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
+import { initI18n } from '@edforge/i18n'
+import { resetViewport, setDesktop, setPhone } from '../../../../../test-utils/phone'
 
 const SCHOOL = '7f1c2a90-3b4d-4e5f-8a6b-1c2d3e4f5a6b'
 const TODAY = '2026-11-27'
+const NOW = Date.parse('2026-11-27T04:00:00Z')
 
 const apiGet = vi.hoisted(() => vi.fn())
 const navigate = vi.hoisted(() => vi.fn())
 const search = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
-const roles = vi.hoisted(() => ({ admin: true, lead: true }))
+const roles = vi.hoisted(() => ({ admin: true, lead: true, adds: true, decides: true }))
+const presence = vi.hoisted(() => ({ enabled: [] as boolean[], data: {} as Record<string, { userId: string; lastSeenAt?: string }> }))
 
 vi.mock('../../lib/api', () => ({ apiGet, apiPost: vi.fn(), apiPut: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn() }))
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search.value }))
-vi.mock('@edforge/i18n', () => ({
-  i18n: { t: (key: string) => key },
-  useTranslation: () => ({
-    t: (key: string, params?: Record<string, unknown>) => (params && 'count' in params ? `${key}(${params.count})` : key),
-    i18n: { language: 'en' },
-  }),
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => navigate,
+  useSearch: () => search.value,
+  useRouter: () => ({ buildLocation: (o: { to: string }) => ({ publicHref: `/people${o.to}` }) }),
 }))
 vi.mock('@edforge/date-utils', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useSchoolToday: () => TODAY,
+  useSchoolSettings: () => ({ timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' }),
   useSchoolDate: () => ({ today: TODAY, calendar: 'gregorian', format: (v: string) => v, formatRange: (a: string, b: string) => `${a}–${b}`, parts: () => null, rangeParts: () => null }),
 }))
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'PABSON' }) }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
-vi.mock('@edforge/abac', () => ({ useIsTenantAdmin: () => roles.admin, useIsSchoolLead: () => roles.lead, usePermission: () => true }))
-vi.mock('../../components/staff', () => ({ EmploymentStatusDialog: () => null, GiveLoginDialog: () => <div role="dialog">give-login</div>, resendFailed: vi.fn() }))
+vi.mock('@edforge/abac', async () => {
+  const { createContext } = await import('react')
+  return {
+    ABACContext: createContext(null),
+    useIsTenantAdmin: () => roles.admin,
+    useIsSchoolLead: () => roles.lead,
+    usePermission: (action: string) => (action === 'view' ? true : action === 'manage' ? roles.decides : roles.adds),
+  }
+})
+vi.mock('../../hooks/usePresenceSummary', () => ({
+  usePresenceSummary: (enabled = true) => {
+    presence.enabled.push(enabled)
+    return enabled ? { data: presence.data, isSuccess: true, dataUpdatedAt: NOW } : { data: undefined, isSuccess: false, dataUpdatedAt: 0 }
+  },
+}))
+vi.mock('../../components/staff', () => ({ GiveLoginDialog: ({ staff }: { staff: { firstName: string } }) => <div role="dialog">give-login {staff.firstName}</div> }))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
 
-import { currentAcademicYearKey, schoolConfigurationKey } from '@edforge/api-client/school-reads'
 import StaffPage from '../staff'
 
 const person = (id: string, over: Record<string, unknown> = {}) => ({
@@ -44,226 +64,328 @@ const person = (id: string, over: Record<string, unknown> = {}) => ({
   firstName: id,
   lastSurname: 'Rai',
   email: `${id}@school.np`,
-  phone: '98510 00000',
+  phone: '98610 20118',
   birthDate: '1990-01-01',
   role: 'teacher',
+  title: 'Mathematics',
   employmentStatus: 'active',
   employmentType: 'full_time',
   accessStatus: 'active',
+  userId: `user-${id}`,
   primarySchoolId: SCHOOL,
-  hireDate: '2020-04-01',
+  hireDate: '2019-04-01',
+  departmentId: 'd-sci',
+  departmentName: 'Science',
   ...over,
 })
 
 const staff = [
-  person('sunita'),
-  person('prakash', { accessStatus: 'none' }),
-  person('kamala', { role: 'support_staff', employmentStatus: 'suspended', accessStatus: 'disabled' }),
-  person('bibhuti', { role: 'principal', employmentStatus: 'terminated', accessStatus: 'active', terminationDate: '2026-10-23' }),
+  person('sita'),
+  person('ramesh', { departmentId: 'd-arts', departmentName: 'Arts' }),
+  person('prakash', { accessStatus: 'none', userId: undefined }),
+  person('gita', { role: 'counselor', title: undefined }),
 ]
 
-function renderPage(seed?: (client: QueryClient) => void) {
+let attendanceOn = false
+let attendanceDay: unknown
+
+function renderPage(ui: ReactNode = <StaffPage />) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  seed?.(client)
-  return render(
-    <QueryClientProvider client={client}>
-      <StaffPage />
-    </QueryClientProvider>,
-  )
+  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
 }
 
 const calls = (url: string) => apiGet.mock.calls.filter(([u]) => u === url)
+const heads = () => screen.getAllByRole('columnheader').map((h) => h.textContent?.trim()).filter(Boolean)
+const row = (name: RegExp) => screen.getAllByRole('row').find((r) => name.test(r.textContent ?? ''))!
+
+beforeAll(async () => {
+  await initI18n().changeLanguage('en')
+})
 
 beforeEach(() => {
+  setDesktop()
   search.value = {}
-  roles.admin = true
-  roles.lead = true
+  Object.assign(roles, { admin: true, lead: true, adds: true, decides: true })
+  presence.enabled = []
+  presence.data = {
+    'user-sita': { userId: 'user-sita', lastSeenAt: new Date(NOW - 30_000).toISOString() },
+    'user-ramesh': { userId: 'user-ramesh', lastSeenAt: new Date(NOW - 12 * 60_000).toISOString() },
+  }
+  attendanceOn = false
+  attendanceDay = undefined
   navigate.mockReset()
   apiGet.mockReset()
   apiGet.mockImplementation(async (url: string) => {
     if (url === '/staff') return { items: staff, hasMore: false }
     if (url === `/schools/${SCHOOL}/leave`) {
-      return { items: [{ leaveId: 'l1', staffId: 'sunita', staffName: 'sunita Rai', leaveType: 'sick', startDate: '2026-11-26', endDate: '2026-11-27', durationType: 'full_day', totalDays: 2, status: 'approved' }], truncated: false }
+      return { items: [{ leaveId: 'l1', staffId: 'ramesh', staffName: 'ramesh Rai', leaveType: 'sick', startDate: '2026-11-26', endDate: '2026-11-27', durationType: 'full_day', totalDays: 2, status: 'approved' }], truncated: false }
     }
-    if (url === `/schools/${SCHOOL}/academic-years/current`) return { yearId: 'y1', startDate: '2026-04-14' }
-    if (url === '/academics/sections') return { items: [{ sectionId: 'x', primaryTeacherId: 'sunita', meetings: [{ dayOfWeek: 1, classPeriodId: 'p' }] }], hasMore: false }
-    if (url === `/schools/${SCHOOL}/configuration`) return { schoolId: SCHOOL, schoolDays: [0, 1, 2, 3, 4, 5] }
+    if (url === `/schools/${SCHOOL}/academic-years/current`) return { yearId: 'y1', startDate: '2026-04-14', endDate: '2027-04-13' }
+    if (url === '/academics/sections') return { items: [{ sectionId: 'x', sectionIdentifier: '9 A', primaryTeacherId: 'sita' }, { sectionId: 'y', sectionIdentifier: '10 B', primaryTeacherId: 'sita' }], hasMore: false }
+    if (url === `/schools/${SCHOOL}/configuration`) return { schoolId: SCHOOL, schoolDays: [0, 1, 2, 3, 4, 5], features: { staffAttendance: attendanceOn } }
+    if (url === `/schools/${SCHOOL}/staff-attendance`) return { enabled: attendanceOn, days: attendanceDay ? [attendanceDay] : [] }
+    if (url.startsWith('/staff/') && url.endsWith('/leave')) return { items: [{ leaveId: 'l1', staffId: 'sita', leaveType: 'sick', startDate: '2026-11-02', endDate: '2026-11-03', durationType: 'full_day', totalDays: 2, status: 'approved' }] }
     throw new Error(`unexpected ${url}`)
   })
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  resetViewport()
+})
 
-describe('People › Staff', () => {
-  it("reads the school's current year and configuration from the shell's entries, never again (S4-01)", async () => {
-    renderPage((client) => {
-      // What the shell context holds after boot.
-      client.setQueryData(currentAcademicYearKey(SCHOOL), { yearId: 'y1', startDate: '2026-04-14' })
-      client.setQueryData(schoolConfigurationKey(SCHOOL), { schoolId: SCHOOL, schoolDays: [0, 1, 2, 3, 4, 5] })
-    })
-    expect(await screen.findByText('sunita Rai')).toBeTruthy()
-    expect(calls(`/schools/${SCHOOL}/academic-years/current`)).toHaveLength(0)
-    expect(calls(`/schools/${SCHOOL}/configuration`)).toHaveLength(0)
-  })
-
-  it('reads the whole roster and the school leave once, over a window around today', async () => {
-    renderPage()
-    expect(await screen.findByText('sunita Rai')).toBeTruthy()
-    expect(calls('/staff')).toHaveLength(1)
-    expect(calls('/staff')[0][1]).toEqual({ schoolId: SCHOOL, limit: 100 })
-    expect(calls(`/schools/${SCHOOL}/leave`)[0][1]).toEqual({ from: '2026-10-27', to: '2027-01-28' })
-  })
-
-  it('makes the band, chips and flags agree with the rows', async () => {
-    renderPage()
-    const band = await screen.findByRole('region', { name: 'staffList.band.label' })
-    expect(await screen.findByRole('button', { name: /chips\.staff 3/ })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /chips\.leave 1/ })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /chips\.left 1/ })).toBeTruthy()
-    expect(within(band).getByRole('button', { name: /flags\.leftlogin\(1\)/ })).toBeTruthy()
-    expect(within(band).getByRole('button', { name: /flags\.nologin\(1\)/ })).toBeTruthy()
-  })
-
-  it('puts a flag in the URL and lists only its people', async () => {
-    search.value = { flag: 'nologin' }
-    renderPage()
-    expect(await screen.findByText('prakash Rai')).toBeTruthy()
-    expect(screen.queryByText('sunita Rai')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: /flags\.nologin\(1\)/ }))
-    const patch = navigate.mock.calls.at(-1)![0].search({})
-    expect(patch.flag).toBeUndefined()
-  })
-
-  it('?job=teacher (the old Teachers page, S2-06) lights the Role pill and lists only teachers', async () => {
-    search.value = { job: 'teacher' }
-    renderPage()
-    expect(await screen.findByText('sunita Rai')).toBeTruthy()
-    expect(screen.queryByText('kamala Rai')).toBeNull()
-    const role = screen.getByRole('button', { name: /^staffList\.toolbar\.role: / })
-    expect(role.getAttribute('aria-label')).not.toContain('anyRole')
-    expect(role.className).not.toContain('text-[rgb(var(--text-tertiary))]')
-    const login = screen.getByRole('button', { name: /^staffList\.toolbar\.login: / })
-    expect(login.className).toContain('text-[rgb(var(--text-tertiary))]')
-  })
-
-  it('opens the quick look with the one next step', async () => {
-    search.value = { sel: 'prakash' }
-    renderPage()
-    const look = await screen.findByRole('complementary', { name: 'staffLook.label' })
-    fireEvent.click(within(look).getByRole('button', { name: 'staffLook.do.giveLogin' }))
-    expect(await screen.findByRole('dialog')).toBeTruthy()
-  })
-
-  it('never shows a record\'s internal UUID as its staff ID in the quick look (HQ QA P2)', async () => {
-    const UUID = '0b9f6c2e-4f1a-4c33-9d1e-5a7b2c8d9e01'
+describe('People › Staff directory', () => {
+  it('says the staff list could not load, with one Try again that reads it again', async () => {
     const base = apiGet.getMockImplementation()!
-    apiGet.mockImplementation(async (url: string, params?: unknown) =>
-      url === '/staff' ? { items: [...staff, person('nima', { staffUniqueId: UUID })], hasMore: false } : base(url, params),
-    )
-    search.value = { sel: 'nima' }
+    apiGet.mockImplementation(async (url: string, ...rest: unknown[]) => {
+      if (url === '/staff') throw new Error('offline')
+      return base(url, ...rest)
+    })
     renderPage()
-    const look = await screen.findByRole('complementary', { name: 'staffLook.label' })
-    expect(within(look).queryByText(UUID)).toBeNull()
+    const alert = await screen.findByRole('alert')
+    expect(within(alert).getByRole('heading', { name: "Couldn't load the staff list" })).toBeTruthy()
+    const before = calls('/staff').length
+    fireEvent.click(within(alert).getByRole('button', { name: /try again/i }))
+    await vi.waitFor(() => expect(calls('/staff').length).toBeGreaterThan(before))
   })
 
-  it('fills in a missing phone on the Edit staff page, not in a modal', async () => {
+  it('heads the page with the count and one filled Add staff for whoever adds staff', async () => {
+    renderPage()
+    expect(await screen.findByText('4 people')).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: /Add staff/ }).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: /Import/ })).toBeNull()
+  })
+
+  describe('a leader', () => {
+    it('reads Person · Classes · Today · Last seen, never Work email', async () => {
+      renderPage()
+      await screen.findByText('sita Rai')
+      expect(heads()).toEqual(['Person', 'Classes', 'Today', 'Last seen'])
+      await vi.waitFor(() => expect(within(row(/sita Rai/)).getByText('9 A, 10 B')).toBeTruthy())
+      expect(within(row(/gita Rai/)).getByText('None')).toBeTruthy()
+    })
+
+    it('says when each person was last seen, and who is on EdForge now', async () => {
+      renderPage()
+      await screen.findByText('sita Rai')
+      expect(within(row(/sita Rai/)).getByText('On now')).toBeTruthy()
+      expect(within(row(/ramesh Rai/)).getByText('12 min ago')).toBeTruthy()
+      expect(within(row(/prakash Rai/)).getByText('No login yet')).toBeTruthy()
+      expect(within(row(/gita Rai/)).getByText("Hasn't opened EdForge yet")).toBeTruthy()
+      const strip = screen.getByRole('region', { name: 'Who is on now' })
+      expect(within(strip).getByText('1 on EdForge right now')).toBeTruthy()
+    })
+
+    it('without staff attendance, Today is working or the leave, as the roster says', async () => {
+      renderPage()
+      await screen.findByText('sita Rai')
+      expect(within(row(/sita Rai/)).getByText('In')).toBeTruthy()
+      expect(within(row(/ramesh Rai/)).getByText('On leave')).toBeTruthy()
+    })
+
+    it('with staff attendance, Today is the saved word: In, Late with the time, Not marked', async () => {
+      attendanceOn = true
+      attendanceDay = { date: TODAY, entries: [{ staffId: 'sita', status: 'present' }, { staffId: 'gita', status: 'late', checkIn: '10:25' }] }
+      renderPage()
+      await screen.findByText('sita Rai')
+      await vi.waitFor(() => expect(within(row(/sita Rai/)).getByText('In')).toBeTruthy())
+      expect(within(row(/gita Rai/)).getByText('Late, 10:25 AM')).toBeTruthy()
+      expect(within(row(/prakash Rai/)).getByText('Not marked')).toBeTruthy()
+      expect(within(row(/ramesh Rai/)).getByText('On leave')).toBeTruthy()
+      expect(screen.getByRole('button', { name: /^Not marked/ })).toBeTruthy()
+    })
+
+    it('an admin gets All · In today · On leave and Can’t sign in, counting only their own states', async () => {
+      renderPage()
+      await screen.findByText('sita Rai')
+      expect(screen.getByRole('button', { name: /^All\s*4$/ })).toBeTruthy()
+      expect(screen.getByRole('button', { name: /^In today\s*3$/ })).toBeTruthy()
+      expect(screen.getByRole('button', { name: /^On leave\s*1$/ })).toBeTruthy()
+      expect(screen.getByRole('button', { name: /^Can't sign in\s*1$/ })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: /^Not marked/ })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: /^On leave\s*1$/ }))
+      expect(navigate.mock.calls.at(-1)![0].search({})).toMatchObject({ show: 'leave' })
+    })
+
+    it('a principal gets the presets without Can’t sign in, and no Give one or Give logins', async () => {
+      roles.admin = false
+      renderPage()
+      await screen.findByText('sita Rai')
+      expect(screen.getByRole('button', { name: /^In today/ })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: /Can't sign in/ })).toBeNull()
+      expect(within(row(/prakash Rai/)).getByText('No login yet')).toBeTruthy()
+      expect(screen.queryByRole('button', { name: /Give prakash Rai a login/ })).toBeNull()
+      fireEvent.click(within(row(/prakash Rai/)).getByRole('checkbox'))
+      expect(screen.queryByRole('button', { name: 'Give logins' })).toBeNull()
+      expect(screen.getByRole('button', { name: 'Message' })).toBeTruthy()
+    })
+
+    it('an admin gets Give one beside No login yet, and Give logins for the ticked', async () => {
+      renderPage()
+      await screen.findByText('sita Rai')
+      fireEvent.click(within(row(/prakash Rai/)).getByRole('button', { name: 'Give prakash Rai a login' }))
+      expect(screen.getByRole('dialog').textContent).toContain('prakash')
+      fireEvent.click(within(row(/sita Rai/)).getByRole('checkbox'))
+      expect((screen.getByRole('button', { name: 'Give logins' }) as HTMLButtonElement).disabled).toBe(true)
+      fireEvent.click(within(row(/prakash Rai/)).getByRole('checkbox'))
+      expect((screen.getByRole('button', { name: 'Give logins' }) as HTMLButtonElement).disabled).toBe(false)
+    })
+
+    it('opens the quick look with today, last seen, leave taken and the masked mobile', async () => {
+      search.value = { sel: 'sita' }
+      renderPage()
+      const look = await screen.findByRole('complementary', { name: 'Staff quick look' })
+      expect(await within(look).findByText('9 A, 10 B')).toBeTruthy()
+      expect(within(look).getByText('sita@school.np')).toBeTruthy()
+      expect(within(look).getByText('Today')).toBeTruthy()
+      expect(within(look).getByText('Last seen')).toBeTruthy()
+      expect(within(look).getByText('Leave this year')).toBeTruthy()
+      expect(await within(look).findByText(/2 days taken/)).toBeTruthy()
+      expect(within(look).queryByText(/left|allowance/i)).toBeNull()
+      expect(within(look).getByText('986•• ••• 118')).toBeTruthy()
+      expect(within(look).getByRole('button', { name: 'Record leave' })).toBeTruthy()
+      fireEvent.click(within(look).getByRole('button', { name: 'Record leave' }))
+      expect(navigate).toHaveBeenLastCalledWith({ to: '/leave', search: { rec: true, who: 'sita' } })
+    })
+
+    it('a vice principal, who does not decide leave, gets no Record leave', async () => {
+      Object.assign(roles, { admin: false, adds: false, decides: false })
+      search.value = { sel: 'sita' }
+      renderPage()
+      const look = await screen.findByRole('complementary', { name: 'Staff quick look' })
+      expect(within(look).queryByRole('button', { name: 'Record leave' })).toBeNull()
+      expect(screen.queryByRole('button', { name: /Add staff/ })).toBeNull()
+    })
+  })
+
+  describe('a colleague', () => {
+    beforeEach(() => {
+      Object.assign(roles, { admin: false, lead: false, adds: false, decides: false })
+    })
+
+    it('reads Person · Classes · Active · Work email, with the strip and a plain word, never a time', async () => {
+      renderPage()
+      await screen.findByText('sita Rai')
+      expect(heads()).toEqual(['Person', 'Classes', 'Active', 'Work email'])
+      expect(screen.getByText('sita@school.np')).toBeTruthy()
+      expect(screen.getAllByText('On now').length).toBeGreaterThan(0)
+      expect(screen.getByText('Earlier today')).toBeTruthy()
+      const strip = screen.getByRole('region', { name: 'Who is on now' })
+      expect(strip.textContent).toContain('1 colleague on EdForge now')
+      expect(strip.textContent).toContain('1 more was on earlier today')
+      expect(screen.queryByText(/min ago|since|Last seen/)).toBeNull()
+      expect(screen.queryByText('No login yet')).toBeNull()
+      expect(screen.queryByText('In')).toBeNull()
+      expect(screen.queryByRole('checkbox')).toBeNull()
+      expect(screen.queryByRole('button', { name: /^In today/ })).toBeNull()
+      expect(calls(`/schools/${SCHOOL}/leave`)).toHaveLength(0)
+      expect(calls(`/schools/${SCHOOL}/staff-attendance`)).toHaveLength(0)
+    })
+
+    it('leaves the Active word empty for someone the presence read left out', async () => {
+      presence.data = {}
+      renderPage()
+      await screen.findByText('sita Rai')
+      expect(screen.queryByText('On now')).toBeNull()
+      expect(screen.queryByText('Earlier today')).toBeNull()
+      expect(screen.queryByRole('region', { name: 'Who is on now' })).toBeTruthy()
+    })
+
+    it('sees Active but no leave, mobile or last seen in the quick look, and reads no one’s leave', async () => {
+      search.value = { sel: 'sita' }
+      renderPage()
+      const look = await screen.findByRole('complementary', { name: 'Staff quick look' })
+      expect(await within(look).findByText('9 A, 10 B')).toBeTruthy()
+      expect(within(look).getByText('Work email')).toBeTruthy()
+      expect(within(look).getByText('Here since')).toBeTruthy()
+      expect(within(look).getByText('Active')).toBeTruthy()
+      for (const term of ['Today', 'Last seen', 'Leave this year', 'Mobile']) expect(within(look).queryByText(term)).toBeNull()
+      expect(within(look).queryByText(/986/)).toBeNull()
+      expect(within(look).queryByRole('button', { name: 'Record leave' })).toBeNull()
+      expect(apiGet.mock.calls.some(([u]) => String(u).endsWith('/leave') && String(u).startsWith('/staff/'))).toBe(false)
+    })
+  })
+
+  it('an empty school is one card: no strip, no presets, no table', async () => {
     const base = apiGet.getMockImplementation()!
-    apiGet.mockImplementation(async (url: string, params?: unknown) =>
-      url === '/staff' ? { items: [...staff, person('nima', { role: 'support_staff', phone: undefined })], hasMore: false } : base(url, params),
-    )
-    search.value = { sel: 'nima' }
+    apiGet.mockImplementation(async (url: string, p?: unknown) => (url === '/staff' ? { items: [], hasMore: false } : base(url, p)))
     renderPage()
-    const look = await screen.findByRole('complementary', { name: 'staffLook.label' })
-    fireEvent.click(within(look).getByRole('button', { name: 'staffLook.do.addPhone' }))
-    expect(navigate).toHaveBeenLastCalledWith({ to: '/staff/$staffId/edit', params: { staffId: 'nima' }, search: {} })
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(await screen.findByText('No staff added yet')).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Who is on now' })).toBeNull()
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.queryByText(/^All/)).toBeNull()
   })
 
-  it('shows staff who do not lead the school the directory only', async () => {
-    roles.admin = false
-    roles.lead = false
+  it('offers a Department pill from the departments on file and narrows to one', async () => {
     renderPage()
-    expect(await screen.findByText('sunita Rai')).toBeTruthy()
-    expect(screen.queryByRole('region', { name: 'staffList.band.label' })).toBeNull()
-    expect(screen.queryByText('staffList.table.setUp')).toBeNull()
-    expect(screen.queryByRole('checkbox')).toBeNull()
+    await screen.findByText('sita Rai')
+    expect(screen.getByRole('button', { name: 'Department: All' })).toBeTruthy()
+    cleanup()
+    search.value = { dept: 'd-arts' }
+    renderPage()
+    await screen.findByText('ramesh Rai')
+    expect(screen.queryByText('sita Rai')).toBeNull()
   })
 
-  it('never asks for the school leave for staff who do not lead the school', async () => {
-    roles.admin = false
-    roles.lead = false
+  it('hides the Department pill when no one has a department', async () => {
+    const base = apiGet.getMockImplementation()!
+    apiGet.mockImplementation(async (url: string, p?: unknown) => (url === '/staff' ? { items: staff.map((s) => ({ ...s, departmentId: undefined, departmentName: undefined })), hasMore: false } : base(url, p)))
     renderPage()
-    expect(await screen.findByText('sunita Rai')).toBeTruthy()
-    expect(calls(`/schools/${SCHOOL}/leave`)).toHaveLength(0)
-    expect(calls('/users')).toHaveLength(0)
-    expect(screen.queryByText('staffList.leaveMissing')).toBeNull()
-    expect(screen.queryByText('staffList.leaveUnknown')).toBeNull()
+    await screen.findByText('sita Rai')
+    expect(screen.queryByRole('button', { name: /^Department/ })).toBeNull()
   })
 
-  it('tells a leader when the school leave could not be read', async () => {
-    const answer = apiGet.getMockImplementation()!
-    apiGet.mockImplementation(async (url: string, params?: unknown) => {
-      if (url === `/schools/${SCHOOL}/leave`) throw Object.assign(new Error('Forbidden'), { status: 403 })
-      return answer(url, params)
-    })
+  it('finds people by name, job or class, and says when no one matches', async () => {
+    search.value = { q: '10 B' }
     renderPage()
-    expect(await screen.findByText('staffList.leaveMissing')).toBeTruthy()
+    await screen.findByText('sita Rai')
+    expect(screen.queryByText('ramesh Rai')).toBeNull()
+    cleanup()
+    search.value = { q: 'counselor' }
+    renderPage()
+    await screen.findByText('gita Rai')
+    expect(screen.queryByText('sita Rai')).toBeNull()
+    cleanup()
+    search.value = { q: 'Hostel' }
+    renderPage()
+    expect(await screen.findByText(/No staff match “Hostel”/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'clear the search' }))
+    expect(navigate.mock.calls.at(-1)![0].search({ q: 'Hostel' }).q).toBeUndefined()
   })
 
-  describe('on the list board (S8-03)', () => {
-    const many = Array.from({ length: 30 }, (_, i) => person(`p${String(i).padStart(2, '0')}`))
-    const withMany = (extra: unknown[] = []) => {
-      const base = apiGet.getMockImplementation()!
-      apiGet.mockImplementation(async (url: string, params?: unknown) => (url === '/staff' ? { items: [...many, ...extra], hasMore: false } : base(url, params)))
-    }
+  it('says no staff are added yet, with Add staff for whoever adds', async () => {
+    const base = apiGet.getMockImplementation()!
+    apiGet.mockImplementation(async (url: string, p?: unknown) => (url === '/staff' ? { items: [], hasMore: false } : base(url, p)))
+    renderPage()
+    expect(await screen.findByText('No staff added yet')).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: /Add staff/ }).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: /Import/ })).toBeNull()
+  })
 
-    it('shows 25 rows a page with the pager in place of Show N more, and the page lives in the URL', async () => {
-      withMany()
+  describe('on a phone', () => {
+    beforeEach(() => setPhone())
+
+    it('a leader’s row: name, job and classes with last seen, Today trailing; a tap pushes the profile', async () => {
       renderPage()
-      expect(await screen.findByText('p00 Rai')).toBeTruthy()
-      expect(screen.getByText('p24 Rai')).toBeTruthy()
-      expect(screen.queryByText('p25 Rai')).toBeNull()
-      expect(screen.queryByText(/staffList\.footer\.showMore/)).toBeNull()
-      expect(within(screen.getByRole('navigation', { name: 'Pages' })).getAllByRole('button', { name: /^Page / }).map((b) => b.textContent)).toEqual(['1', '2'])
-      fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
-      expect(navigate.mock.calls.at(-1)![0].search({ q: 'x' })).toMatchObject({ page: 2, q: 'x' })
+      await screen.findByText('sita Rai')
+      await vi.waitFor(() => expect(screen.getByText('sita Rai').closest('button')!.textContent).toContain('Teacher · Mathematics · 9 A, 10 B'))
+      const sita = screen.getByText('sita Rai').closest('button')!
+      expect(sita.textContent).toContain('On now')
+      expect(sita.textContent).toContain('In')
+      expect(screen.queryByRole('table')).toBeNull()
+      fireEvent.click(sita)
+      expect(navigate).toHaveBeenLastCalledWith({ to: '/staff/$staffId', params: { staffId: 'sita' }, search: {} })
     })
 
-    it('opens page 2 from the URL, and a new filter goes back to page 1', async () => {
-      withMany()
-      search.value = { page: 2 }
+    it('a colleague’s row: name, job, classes and a plain Active word', async () => {
+      Object.assign(roles, { admin: false, lead: false, adds: false, decides: false })
       renderPage()
-      expect(await screen.findByText('p29 Rai')).toBeTruthy()
-      expect(screen.queryByText('p00 Rai')).toBeNull()
-      expect(screen.getAllByRole('link')).toHaveLength(5)
-      fireEvent.click(screen.getByRole('button', { name: /chips\.working/ }))
-      expect(navigate.mock.calls.at(-1)![0].search({ page: 2 }).page).toBeUndefined()
-    })
-
-    it('makes each row a link to its quick look, and opening a row keeps the page', async () => {
-      withMany()
-      search.value = { page: 2 }
-      renderPage()
-      const link = await screen.findByRole('link', { name: /^p29 Rai/ })
-      expect(link.getAttribute('href')).toContain('sel=p29')
-      fireEvent.click(link)
-      expect(navigate.mock.calls.at(-1)![0].search({})).toMatchObject({ sel: 'p29', page: 2 })
-    })
-
-    it("puts who can't sign in first for a lead", async () => {
-      withMany([person('zara', { accessStatus: 'invited' }), person('yuki', { accessStatus: 'none' })])
-      renderPage()
-      await screen.findByText('p00 Rai')
-      const names = screen.getAllByRole('link').map((a) => a.textContent)
-      expect(names.slice(0, 2)).toEqual([expect.stringContaining('yuki Rai'), expect.stringContaining('zara Rai')])
-    })
-
-    it('writes the Role pill to job', async () => {
-      renderPage()
-      await screen.findByText('sunita Rai')
-      fireEvent.click(screen.getByRole('button', { name: /^staffList\.toolbar\.role: / }))
-      fireEvent.click(await screen.findByRole('option', { name: 'roles.teacher' }))
-      expect(navigate.mock.calls.at(-1)![0].search({})).toMatchObject({ job: 'teacher' })
+      await screen.findByText('sita Rai')
+      await vi.waitFor(() => expect(screen.getByText('sita Rai').closest('button')!.textContent).toContain('Teacher · Mathematics · 9 A, 10 B'))
+      const sita = screen.getByText('sita Rai').closest('button')!
+      expect(sita.textContent).toContain('On now')
+      expect(sita.textContent).not.toContain('In ')
+      expect(sita.textContent).not.toMatch(/ago|since/)
     })
   })
 })

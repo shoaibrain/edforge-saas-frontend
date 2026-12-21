@@ -7,7 +7,8 @@ const pageShellVariants = cva('min-w-0', {
     variant: {
       default: 'mx-auto w-full px-6 py-8',
       settings: 'mx-auto w-full px-6 py-8',
-      dataTable: 'mx-auto w-full px-4 py-6 sm:px-6',
+      // A list uses the width (L-6): the review's page gutters, 16 / 24 / 32px, up to --content-max.
+      dataTable: 'mx-auto w-full px-4 py-6 sm:px-6 xl:px-8',
       detail: 'mx-auto w-full px-6 py-8',
       wizard: 'mx-auto w-full px-6 py-8',
       overview: 'mx-auto w-full px-6 py-8',
@@ -17,6 +18,7 @@ const pageShellVariants = cva('min-w-0', {
       default: 'max-w-5xl',
       wide: 'max-w-7xl',
       full: 'max-w-none',
+      content: 'max-w-[var(--content-max)]',
     },
   },
   defaultVariants: {
@@ -28,7 +30,7 @@ const pageShellVariants = cva('min-w-0', {
 const defaultWidthByVariant: Record<NonNullable<PageShellProps['variant']>, NonNullable<PageShellProps['width']>> = {
   default: 'default',
   settings: 'wide',
-  dataTable: 'full',
+  dataTable: 'content',
   detail: 'wide',
   wizard: 'narrow',
   overview: 'wide',

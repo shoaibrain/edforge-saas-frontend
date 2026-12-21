@@ -1,0 +1,83 @@
+/**
+ * Design parity capture (W0-7): each mapped screen (map.json) as the approved
+ * HTML and as the React page, at the map's device widths, light and dark,
+ * deviceScaleFactor 1. Writes per case into DESIGN_PARITY_OUT:
+ *   <case>--design.png, <case>--react.png, <case>--diff.png, <case>--side.png
+ * and one JSON line in results.jsonl: the parity score with its parts and
+ * worst regions (composeDiff in probes.mjs, parameters in calibration.json).
+ * A React page that never loses its loading placeholders is recorded as
+ * FAILED (load) and never scored. An entry with `score: false` (a loading
+ * state) is captured while it loads and written the same way, with no score
+ * (`scored: false` in results.jsonl). Run it through `pnpm design:parity`, which
+ * serves the designs, starts the app and writes index.html. It reports; it
+ * never fails on a diff.
+ */
+
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { test } from '../../e2e/fixtures/test'
+import { composeDiff } from './probes.mjs'
+import { CALIBRATION, MASK_COLOR, OUT, designUrl, gapMasks, openDesign, openReact, screens, slug, themesFor, viewport } from './common'
+
+mkdirSync(OUT, { recursive: true })
+
+for (const s of screens()) {
+  for (const theme of themesFor(s, ['light', 'dark'])) {
+    test.describe(`${s.id} ${theme}`, () => {
+      test.use({ role: s.role, theme: theme as 'light' | 'dark', colorScheme: theme as 'light' | 'dark', language: s.lang ?? 'en', deviceScaleFactor: 1 })
+      for (const d of s.devices) {
+        test(`${s.id} ${d} ${theme}`, async ({ page, context }) => {
+          const name = slug(s.id, d, theme)
+          const design = await context.newPage()
+          await design.setViewportSize(viewport(d))
+          const url = designUrl(s, d, theme, s.lang ?? 'en')
+          await openDesign(design, url)
+          const designMasks = await gapMasks(design, s.gaps, 'design')
+          const designPng = await design.screenshot({ animations: 'disabled', mask: designMasks.map((m) => m.locator), maskColor: MASK_COLOR })
+          await design.close()
+
+          let openNote: string | undefined
+          try {
+            openNote = await openReact(page, s, d)
+          } catch (e) {
+            appendFileSync(join(OUT, 'results.jsonl'), JSON.stringify({
+              id: s.id, status: s.status, device: d, theme, persona: s.persona, role: s.role, state: s.state, size: s.size,
+              route: s.route, design: url, failed: /^FAILED \(load\)/.test((e as Error).message) ? 'load' : 'capture',
+              error: String((e as Error).message).split('\n')[0].slice(0, 300),
+            }) + '\n')
+            throw e
+          }
+          const reactMasks = await gapMasks(page, s.gaps, 'react')
+          const reactPng = await page.screenshot({ animations: 'disabled', mask: reactMasks.map((m) => m.locator), maskColor: MASK_COLOR })
+          const masks = [...designMasks.map((m) => ({ side: 'design', ...m })), ...reactMasks.map((m) => ({ side: 'react', ...m }))].map(({ side, selector, count, share, reason }) => ({ side, selector, count, share: Math.round(share * 1000) / 1000, reason }))
+
+          const tool = await context.newPage()
+          const r = await tool.evaluate(composeDiff, [
+            designPng.toString('base64'),
+            reactPng.toString('base64'),
+            [`Approved design: ${s.id}`, `React: ${s.route}`, 'Diff (red = differs, blue = worst tiles)'],
+            CALIBRATION.score,
+          ])
+          await tool.close()
+
+          writeFileSync(join(OUT, `${name}--design.png`), designPng)
+          writeFileSync(join(OUT, `${name}--react.png`), reactPng)
+          writeFileSync(join(OUT, `${name}--diff.png`), Buffer.from(r.diff, 'base64'))
+          writeFileSync(join(OUT, `${name}--side.png`), Buffer.from(r.sideBySide, 'base64'))
+          const scored = s.score !== false
+          const row = {
+            id: s.id, status: s.status, device: d, theme, lang: s.lang ?? 'en', persona: s.persona, role: s.role,
+            state: s.state, size: s.size, route: s.route, design: url, react: page.url(), scored,
+            width: r.width, height: r.height,
+            ...(scored ? { score: r.score, pixels: r.pixels, regions: r.regions, worst: r.worst, detail: r.detail, areas: r.areas, worstTiles: r.worstTiles } : {}),
+            threshold: CALIBRATION.score.threshold,
+            files: { design: `${name}--design.png`, react: `${name}--react.png`, diff: `${name}--diff.png`, side: `${name}--side.png` },
+            ...(masks.length ? { masks } : {}),
+            note: [s.note, openNote].filter(Boolean).join(' '),
+          }
+          appendFileSync(join(OUT, 'results.jsonl'), JSON.stringify(row) + '\n')
+        })
+      }
+    })
+  }
+}

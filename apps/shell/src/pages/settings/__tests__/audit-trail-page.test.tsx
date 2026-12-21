@@ -3,7 +3,7 @@
  * merging people, academics, and finance audit newest first, grouped by day.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Outlet, RouterProvider, createMemoryHistory, createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
 import { initI18n } from '@edforge/i18n'
@@ -146,7 +146,7 @@ const auditCalls = (path: string) => mock(apiGet).mock.calls.filter(([url]) => u
 describe('Unified role-scoped Activity feed (#1157)', () => {
   it('merges people, academics, and finance audit newest first and hides field diffs behind Details', async () => {
     renderAt('/settings/audit')
-    const feed = await screen.findByRole('region', { name: 'Activity' })
+    const feed = await screen.findByRole('grid', { name: 'Activity' })
 
     expect(await within(feed).findByText('Sita Rai took attendance for 7B Science')).toBeInTheDocument()
     expect(await within(feed).findByText('Asha Admin exported 12 finance documents')).toBeInTheDocument()
@@ -159,20 +159,36 @@ describe('Unified role-scoped Activity feed (#1157)', () => {
     expect(within(feed).getByRole('list', { name: 'Changes' })).toHaveTextContent('Roles: Teacher → changed to Teacher, Principal')
   })
 
-  it('loads older entries across sources on Show older', async () => {
+  it('reads older entries across sources as the list nears its end', async () => {
+    let seen: IntersectionObserverCallback | undefined
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(cb: IntersectionObserverCallback) {
+          seen = cb
+        }
+        observe() {}
+        disconnect() {}
+        unobserve() {}
+        takeRecords() {
+          return []
+        }
+      },
+    )
     renderAt('/settings/audit')
-    const feed = await screen.findByRole('region', { name: 'Activity' })
+    const feed = await screen.findByRole('grid', { name: 'Activity' })
     await within(feed).findByText("Asha Admin changed Avery Example's role to Principal")
 
-    fireEvent.click(within(feed).getByRole('button', { name: 'Show older' }))
+    await act(async () => seen?.([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver))
     expect(await within(feed).findByText('Account disabled')).toBeInTheDocument()
     expect(auditCalls('/audit/people')).toEqual([{ limit: 25 }, { limit: 25, cursor: 'cursor-2' }])
+    vi.unstubAllGlobals()
   })
 
   it('scopes a principal to their own school without scope=mine', async () => {
     session.user = PRINCIPAL
     renderAt('/settings/audit')
-    await screen.findByRole('region', { name: 'Activity' })
+    await screen.findByRole('grid', { name: 'Activity' })
 
     await waitFor(() => expect(auditCalls('/audit/people')).toEqual([{ schoolId: 'school-lake', limit: 25 }]))
     expect(auditCalls('/academics/audit')).toEqual([{ schoolId: 'school-lake', limit: 25 }])
@@ -183,7 +199,7 @@ describe('Unified role-scoped Activity feed (#1157)', () => {
     renderAt('/settings/audit')
 
     expect(screen.queryByText("You can't open Activity")).not.toBeInTheDocument()
-    const feed = await screen.findByRole('region', { name: 'My activity' })
+    const feed = await screen.findByRole('grid', { name: 'My activity' })
     expect(await within(feed).findByText('Sita Rai took attendance for 7B Science')).toBeInTheDocument()
 
     expect(auditCalls('/audit/people')).toEqual([{ schoolId: 'school-hill', scope: 'mine', limit: 25 }])
@@ -192,14 +208,20 @@ describe('Unified role-scoped Activity feed (#1157)', () => {
 
     const myClassesBtn = screen.getByRole('button', { name: 'My classes' })
     fireEvent.click(myClassesBtn)
-    expect(await screen.findByRole('region', { name: 'My classes' })).toBeInTheDocument()
+    expect(await screen.findByRole('grid', { name: 'My classes' })).toBeInTheDocument()
+  })
+
+  it('reads only the last 7 school days when asked', async () => {
+    renderAt('/settings/audit?when=week')
+    await screen.findByRole('grid', { name: 'Activity' })
+    await waitFor(() => expect(auditCalls('/audit/people')[0]).toMatchObject({ from: expect.stringMatching(/^2026|^20\d\d-/) }))
   })
 
   it('lets an accountant open Activity with scope=mine and Finance area', async () => {
     session.user = ACCOUNTANT
     renderAt('/settings/audit?area=finance')
 
-    const feed = await screen.findByRole('region', { name: 'My activity' })
+    const feed = await screen.findByRole('grid', { name: 'My activity' })
     expect(await within(feed).findByText('Asha Admin exported 12 finance documents')).toBeInTheDocument()
     expect(auditCalls('/finance/audit/bulk-export')).toEqual([{ schoolId: 'school-hill', limit: 25 }])
   })
@@ -210,7 +232,6 @@ describe('Unified role-scoped Activity feed (#1157)', () => {
     routes['/academics/audit'] = () => ({ items: [], hasMore: false, partial: false })
     renderAt('/settings/audit')
 
-    const feed = await screen.findByRole('region', { name: 'My activity' })
-    expect(await within(feed).findByText('No activity recorded for you yet.')).toBeInTheDocument()
+    expect(await screen.findByText('No activity recorded for you yet.')).toBeInTheDocument()
   })
 })

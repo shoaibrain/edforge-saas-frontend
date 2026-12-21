@@ -175,7 +175,7 @@ export function QuickSchoolReassign({
               exit={{ opacity: 0, height: 0 }}
               className="overflow-hidden"
             >
-              <div className="flex items-center gap-2 p-3 rounded-lg bg-[rgb(var(--action-primary-bg))]/5 border border-[rgb(var(--border-focus)/0.35)]">
+              <div className="flex items-center gap-2 p-3 rounded-lg bg-[rgb(var(--tint))]/5 border border-[rgb(var(--border-focus)/0.35)]">
                 <ArrowRight className="w-4 h-4 text-[rgb(var(--action-secondary-fg))]  shrink-0" />
                 <p className="text-xs text-[rgb(var(--state-info-fg))] ">
                   {selectedLeaId
@@ -203,5 +203,3 @@ export function QuickSchoolReassign({
     </Modal>
   )
 }
-
-export default QuickSchoolReassign

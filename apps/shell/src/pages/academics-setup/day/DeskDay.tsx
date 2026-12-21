@@ -7,7 +7,7 @@
 import type { ReactNode } from 'react'
 import { useAcadFlag } from '@edforge/abac'
 import { CalendarOff, Plus, Users } from 'lucide-react'
-import { Button, ErrorState, InlineAlert, PageHero, SegmentedControl, StatusBadge, cn } from '@edforge/ui'
+import { Button, ErrorState, InlineAlert, PageHero, SegmentedControl, StatusWord, cn } from '@edforge/ui'
 import { SettingsSkeleton } from '@/components/settings/SettingsShared'
 import { SetupSteps } from '@/components/scheduling/SetupSteps'
 import type { SetupStepState } from '@/components/scheduling/setup-steps'
@@ -70,7 +70,7 @@ function Notice({ title, children }: { title: string; children?: ReactNode }) {
   )
 }
 
-export function KindControl({ kind, onKind, missing }: Pick<DayViewProps, 'kind' | 'onKind' | 'missing'>) {
+function KindControl({ kind, onKind, missing }: Pick<DayViewProps, 'kind' | 'onKind' | 'missing'>) {
   const { k } = useDayText()
   return (
     <div className="flex flex-col items-end gap-1">
@@ -129,7 +129,7 @@ export function DeskDay(props: DayViewProps) {
               <div className={cn(CARD, 'flex flex-col gap-3 px-3.5 pb-3 pt-2.5')}>
                 {(source || preview) && (
                   <div className="flex justify-end">
-                    {pinned ? <PinnedBell name={pinned} /> : <StatusBadge tone="neutral">{source ? k(`source.${source}`) : k('preview')}</StatusBadge>}
+                    {pinned ? <PinnedBell name={pinned} /> : <StatusWord tone="neutral" label={source ? k(`source.${source}`) : k('preview')} />}
                   </div>
                 )}
                 <DayNotice data={data} show={kind === data.todayKind && data.columns.length === 0} />

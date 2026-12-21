@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Invoices · Finance · EdForge design review</title>
+<link rel="stylesheet" href="../../../ds/tokens.css"><link rel="stylesheet" href="../../../ds/bundle.css"><script src="../../../ds/bundle.js"></script><link rel="stylesheet" href="../../../ds/shell.css"><script src="../../../ds/shell.js"></script>
+<style>
+/* Finance screen frame. Composes the Navigation, PageHeader, DataTable, Sheet, Toast and EmptyState cards.
+   Screen-local classes only (prefix f-); no shared .ef- class is redefined. */
+html,body{height:100%}
+body{background:var(--background-tertiary);overflow:hidden}
+body.ne{font-family:var(--font-devanagari)}
+#dev{position:relative;margin:0 auto;overflow:hidden;background:var(--background-primary);isolation:isolate}
+.f-num,.f-money{font-variant-numeric:tabular-nums}
+.f-sec{color:var(--text-secondary)} .f-ter{color:var(--text-tertiary)}
+.f-ad{display:block;font-size:12px;line-height:16px;color:var(--text-tertiary);font-weight:400}
+
+/* status bar (phone and iPad) */
+.f-status{position:absolute;top:0;left:0;right:0;height:47px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 36px;font-size:16px;font-weight:600;z-index:9;pointer-events:none;font-family:var(--font-sans)}
+.d-ipad .f-status{height:24px;font-size:13px;padding:0 20px}
+.f-status i{display:inline-block;width:25px;height:12px;border-radius:4px;border:1.5px solid currentColor;position:relative;opacity:.9}
+.f-status i::after{content:"";position:absolute;inset:1.5px 6px 1.5px 1.5px;background:currentColor;border-radius:2px}
+
+/* the scroller */
+.f-vw{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;padding:0 16px 132px}
+.f-vw::-webkit-scrollbar{display:none}
+.d-ipad .f-vw{padding:0 32px 120px}
+.f-task .f-vw{padding-bottom:140px}
+
+
+
+
+
+
+
+
+
+.f-c36{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:0;background:var(--background-tertiary);color:var(--text-primary);cursor:pointer;position:relative;z-index:1;flex:none}
+.f-c36 .ef-ico{width:18px;height:18px}
+.f-c36::after{content:"";position:absolute;inset:-4px}
+
+
+
+
+
+/* large title */
+.f-lt{font-size:30px;line-height:36px;font-weight:700;letter-spacing:-.02em;margin:4px 0 2px}
+.ne .f-lt{letter-spacing:0;line-height:42px}
+.f-sub{font-size:15px;line-height:20px;color:var(--text-secondary);margin:0 0 18px}
+.f-school{font-size:15px;color:var(--text-secondary);margin:-14px 0 18px}
+
+/* dock (Navigation card{position:absolute;left:10px;right:10px;bottom:12px;display:flex;gap:8px;align-items:flex-end;z-index:6;pointer-events:none;transition:transform var(--duration-base) var(--ease-out)}
+
+
+
+
+
+
+
+
+
+
+
+
+.f-bdg{position:absolute;top:-7px;left:14px;height:18px;min-width:18px;padding:0 5px;border-radius:9px;background:var(--badge-bg);color:var(--on-badge);font-size:12px;line-height:18px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--background-secondary);font-family:var(--font-sans)}
+
+
+
+
+
+
+
+
+
+ 
+
+
+/* task footer (N-8): the save bar always visible */
+.f-foot{position:absolute;left:0;right:0;bottom:0;z-index:6;padding:12px 16px 30px;display:flex;flex-direction:column;gap:8px}
+.f-foot.ef-glass{border-radius:0;border:0;border-top:.5px solid var(--glass-edge);box-shadow:none}
+.f-foot .f-sum{font-size:14px;color:var(--text-secondary);text-align:center;font-variant-numeric:tabular-nums}
+.f-foot .f-sum b{color:var(--text-primary)}
+.f-foot .ef-btn{width:100%;min-height:50px;font-size:16px;border-radius:14px}
+
+/* desktop: sidebar (D-16) and main */
+.d-desktop{display:flex}
+
+
+ 
+
+
+
+
+
+
+
+.f-sg{font-size:12px;font-weight:600;color:var(--text-tertiary);padding:16px 10px 4px}
+.f-sfoot{margin-top:auto;padding-top:8px}
+
+ 
+.f-main{flex:1;min-width:0;position:relative;height:100%}
+.d-desktop .f-vw{padding:0 32px 48px}
+
+
+
+
+.f-wrap{max-width:1280px;margin:0 auto}
+
+/* page header, band, toolbar (PageHeader card) */
+.f-hd{display:flex;align-items:flex-start;gap:12px;margin:8px 0 20px}
+.f-hd h1{margin:0;font-size:30px;line-height:36px;font-weight:700;letter-spacing:-.01em}
+.f-hd p{font-size:14px;line-height:20px}
+.ne .f-hd h1{letter-spacing:0;line-height:34px}
+.f-hd p{margin:2px 0 0;color:var(--text-secondary);font-size:14px}
+.f-hd .f-g{flex:1;min-width:0}
+.f-band{display:flex;gap:40px;padding:16px 0;border-top:1px solid var(--separator);border-bottom:1px solid var(--separator);margin-bottom:16px;flex-wrap:wrap}
+.f-fig b{display:block;font-size:28px;line-height:32px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.f-fig span{font-size:12px;line-height:16px;color:var(--text-secondary);font-weight:500;display:flex;align-items:center;gap:6px}
+.f-tb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.f-tb .ef-search{width:300px}
+.f-presets{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 12px;padding:0 16px}
+.d-desktop .f-presets,.d-ipad .f-presets{margin:0 0 12px;padding:0}
+
+/* table (DataTable card) */
+.f-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;background:var(--background-secondary);border-radius:var(--radius-md)}
+.f-tbl th:first-child{border-top-left-radius:var(--radius-md)}.f-tbl th:last-child{border-top-right-radius:var(--radius-md)}
+.d-ipad .f-tbl th{top:52px}
+.f-tbl td.nw,.f-tbl td.f-sec{white-space:nowrap}
+.f-tbl th{font-size:12px;font-weight:600;color:var(--text-tertiary);text-align:left;padding:10px 12px;border-bottom:1px solid var(--separator);white-space:nowrap;background:var(--background-secondary);position:sticky;top:56px;z-index:1}
+.f-tbl td{padding:10px 12px;border-bottom:1px solid var(--separator);font-variant-numeric:tabular-nums;vertical-align:middle}
+.f-tbl tr:last-child td{border-bottom:0}
+.f-tbl tbody tr{cursor:pointer;transition:background-color var(--duration-fast) var(--ease-out)}
+.f-tbl tbody tr:hover td{background:color-mix(in srgb,var(--background-tertiary) 50%,transparent)}
+.f-tbl tr.sel td{background:var(--background-tertiary)}
+.f-tbl tr.pk td{background:var(--tint-soft)}
+.f-tbl .r{text-align:right} .f-tbl th.r{text-align:right}
+.f-who{display:flex;align-items:center;gap:10px;font-weight:500}
+.f-who small{display:block;font-weight:400;font-size:12px;color:var(--text-secondary)}
+
+/* two panes: list + quick look (N-6, N-7) */
+.f-split{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px;align-items:start}
+.f-panel{position:sticky;top:72px;background:var(--background-secondary);border-radius:var(--radius-lg);box-shadow:var(--shadow-raised);overflow:hidden;max-height:812px;display:flex;flex-direction:column}
+.d-ipad .f-panel{top:88px;max-height:636px}
+.f-panel-h{display:flex;align-items:center;gap:8px;padding:12px 12px 0 20px}
+.f-panel-h .f-g{flex:1}
+.f-panel-b{padding:8px 20px 20px;overflow-y:auto}
+.f-panel-f{padding:12px 20px;border-top:1px solid var(--separator);display:flex;gap:8px;align-items:center}
+
+/* hero figure (whole rupees) */
+.f-hero{font-size:40px;line-height:44px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ne .f-hero{letter-spacing:0}
+.f-hero small{font-size:18px;font-weight:600;color:var(--text-secondary);margin-right:4px;letter-spacing:0}
+.f-fig28{font-size:28px;line-height:32px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+
+/* key/value rows */
+.f-kv{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--separator);font-size:14px}
+.f-kv:first-child{border-top:0}
+.f-kv>span:first-child{color:var(--text-secondary)}
+.f-kv>span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+
+/* group header with a link */
+.f-gh{display:flex;align-items:baseline;justify-content:space-between;margin:22px 0 8px;font-size:13px;line-height:18px;font-weight:600;color:var(--text-secondary);padding:0 4px}
+.f-gh h2{margin:0;font-size:13px;font-weight:600}
+.f-gh.big h2{font-size:18px;line-height:26px;color:var(--text-primary);font-weight:600}
+.f-link{appearance:none;border:0;background:none;font:inherit;font-size:14px;font-weight:500;color:var(--tint);cursor:pointer;padding:0;text-decoration:none}
+.f-link:hover{text-decoration:underline}
+
+/* empty / error states (EmptyState card) */
+.f-empty{background:var(--background-secondary);border-radius:var(--radius-lg);padding:40px 24px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px}
+.f-empty .s{width:72px;height:72px;border-radius:99px;background:var(--background-tertiary);color:var(--text-secondary);display:grid;place-items:center}
+.f-empty .s .ef-ico{width:40px;height:40px;stroke-width:1.5}
+.f-empty h3{margin:4px 0 0;font-size:18px;font-weight:600;line-height:24px}
+.f-empty p{margin:0;color:var(--text-secondary);font-size:14px;max-width:340px}
+.f-err{display:flex;gap:12px;align-items:flex-start;background:var(--state-danger-bg);color:var(--text-primary);border-radius:var(--radius-md);padding:12px 12px 12px 14px;margin-bottom:14px}
+.f-err .ef-ico{color:var(--state-danger-fg);margin-top:1px}
+.f-err b{display:block;font-weight:600} .f-err p{margin:2px 0 0;font-size:14px;color:var(--text-secondary)}
+.f-err .f-g{flex:1}
+.f-off{display:flex;gap:10px;align-items:center;background:var(--background-secondary);border-radius:var(--radius-md);padding:10px 12px 10px 14px;margin-bottom:14px;font-size:14px;color:var(--text-secondary);box-shadow:inset 0 0 0 .5px var(--separator)}
+.f-off b{color:var(--text-primary);font-weight:600}
+.f-off .ef-ico{color:var(--text-secondary)}
+
+/* sheet and scrim (Sheet card) */
+.f-scrim{position:absolute;inset:0;background:var(--background-overlay);opacity:0;z-index:20}
+.f-sheet{position:absolute;left:8px;right:8px;bottom:8px;max-height:calc(100% - 60px);overflow:auto;background:var(--background-secondary);border-radius:var(--radius-sheet);box-shadow:var(--shadow-modal);z-index:21;padding-bottom:16px}
+.d-ipad .f-sheet,.d-desktop .f-sheet{left:50%;right:auto;bottom:auto;top:50%;width:480px;transform:translate(-50%,-50%);border-radius:var(--radius-lg)}
+.f-grab{width:36px;height:5px;border-radius:3px;background:var(--separator);margin:8px auto 4px}
+.d-ipad .f-grab,.d-desktop .f-grab{display:none}
+.f-sheet header{display:flex;align-items:center;padding:6px 10px 8px 20px;gap:8px}
+.f-sheet h2{flex:1;margin:0;font-size:18px;line-height:26px;font-weight:600}
+.f-sheet .f-sb{padding:0 20px}
+.f-x{min-height:36px;min-width:36px;width:36px;border-radius:99px;padding:0;border:0;background:var(--background-tertiary);color:var(--text-secondary);display:grid;place-items:center;cursor:pointer}
+.f-x .ef-ico{width:18px;height:18px}
+
+/* fields */
+.f-fld{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.f-fld>span{font-size:13px;color:var(--text-secondary);font-weight:500}
+.f-inp{min-height:44px;border-radius:var(--radius-md);background:var(--background-tertiary);display:flex;align-items:center;gap:8px;padding:0 12px;font-size:16px;border:0;font-family:inherit;color:var(--text-primary);width:100%}
+.f-inp input,.f-inp textarea{border:0;background:transparent;font:inherit;color:inherit;outline:none;flex:1;min-width:0}
+.f-inp:focus-within{box-shadow:0 0 0 2px var(--tint)}
+.f-hint{font-size:13px;color:var(--text-secondary)}
+.f-bad{font-size:13px;color:var(--state-danger-fg);display:flex;gap:6px;align-items:center}
+
+/* toast (Toast card) */
+.f-toast{position:absolute;left:50%;bottom:100px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 6px 6px 16px;border-radius:var(--radius-lg);background:var(--text-primary);color:var(--background-secondary);box-shadow:var(--shadow-float);font-size:14px;font-weight:500;white-space:nowrap;z-index:30}
+.f-toast .ef-btn{color:var(--background-secondary);background:transparent;min-height:36px}
+
+/* paper (Paper preview pattern): the real document, always light */
+.f-paper{background:#fff;color:#24211d;border-radius:var(--radius-sm);box-shadow:var(--shadow-raised);padding:28px 28px 24px;font-size:13px;line-height:19px;font-family:var(--font-sans)}
+.ne .f-paper{font-family:var(--font-devanagari)}
+.f-paper h4{margin:0;font-size:16px;line-height:22px}
+.f-paper .m{color:#4d4840}
+.f-paper .ln{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #e2ddd5;font-variant-numeric:tabular-nums}
+.f-paper .tot{font-weight:700;font-size:16px;border:0;padding-top:12px}
+.f-paper .st{display:inline-block;border:1.5px solid currentColor;border-radius:6px;padding:1px 8px;font-weight:700;font-size:12px;}
+
+/* data marks: neutral ink inside the module (D-08 narrowing) */
+.f-bars{display:flex;align-items:flex-end;gap:10px;height:140px;padding-top:8px}
+.f-bars .c{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;min-width:0}
+.f-bars .b{width:100%;max-width:44px;border-radius:6px 6px 2px 2px;background:var(--text-secondary);transform-origin:bottom;position:relative}
+.f-bars .b.ex{background:color-mix(in srgb,var(--text-tertiary) 70%,var(--track))}
+.f-bars .b.now{background:var(--text-primary)}
+.f-bars .l{font-size:12px;color:var(--text-secondary);white-space:nowrap}
+.f-stack{display:flex;height:12px;border-radius:99px;overflow:hidden;gap:2px;background:var(--track)}
+.f-stack i{display:block;height:100%}
+.f-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--text-secondary);margin-top:10px}
+.f-legend span{display:inline-flex;align-items:center;gap:6px} .f-legend b{color:var(--text-primary);font-weight:600;font-variant-numeric:tabular-nums}
+.f-sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+/* card */
+.f-card{background:var(--background-secondary);border-radius:var(--radius-lg);padding:20px}
+.f-cardh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:12px}
+.f-cardh h3{margin:0;font-size:18px;line-height:26px;font-weight:600}
+.f-grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.d-phone .f-grid2{grid-template-columns:minmax(0,1fr)}
+.f-grid3{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,4fr) minmax(0,3fr);gap:16px}
+.f-jobs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.f-chk{width:22px;height:22px;border-radius:var(--radius-xs);border:1.5px solid var(--border-primary);display:grid;place-items:center;cursor:pointer;background:transparent;padding:0;color:var(--on-tint);flex:none}
+.f-chk[aria-checked=true]{background:var(--tint);border-color:var(--tint)} .f-chk .ef-ico{width:15px;height:15px;stroke-width:2.6}
+.f-radio{width:22px;height:22px;border-radius:99px;border:1.5px solid var(--border-primary);flex:none;display:grid;place-items:center}
+.f-radio[aria-checked=true]{border:7px solid var(--tint)}
+
+/* motion: enter */
+@keyframes f-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.f-enter>*{animation:f-in var(--duration-base) var(--ease-out) both}
+.f-enter>*:nth-child(2){animation-delay:30ms}.f-enter>*:nth-child(3){animation-delay:60ms}.f-enter>*:nth-child(4){animation-delay:90ms}.f-enter>*:nth-child(n+5){animation-delay:120ms}
+@media (prefers-reduced-motion: reduce){.f-enter>*{animation:none}}
+
+/* figures as one quiet sentence (TD) */
+.f-facts{margin:4px 0 16px;font-size:15px;line-height:22px;color:var(--text-secondary);font-variant-numeric:tabular-nums}
+.f-facts b{color:var(--text-primary);font-weight:600}
+.f-facts .f-link{font-size:15px;font-weight:600;padding:0;min-height:0;font-variant-numeric:tabular-nums}
+.f-facts i.sep{font-style:normal;margin:0 6px;color:var(--text-tertiary)}
+
+/* loading: counts are skeletons, actions wait */
+.f-loading .ef-preset b{display:inline-block;width:22px;height:10px;border-radius:5px;background:var(--fill-tertiary,rgba(127,127,127,.18));color:transparent;vertical-align:middle;overflow:hidden}
+
+
+
+
+
+
+
+
+
+.f-sep{height:.5px;background:var(--glass-edge,var(--separator));margin:10px 8px}
+
+
+
+
+
+/* a chip only for an exception (late, failed); paid, due, draft read as plain words in rows */
+.f-tbl .ef-badge.success,.f-tbl .ef-badge.neutral,.ef-group .ef-badge.success,.ef-group .ef-badge.neutral{background:none;padding:0;height:auto;font-weight:500;color:var(--text-secondary)}
+.f-tbl .ef-badge.success .ef-ico,.f-tbl .ef-badge.neutral .ef-ico,.ef-group .ef-badge.success .ef-ico,.ef-group .ef-badge.neutral .ef-ico{display:none}
+/* T-6: page sections are h2 at title-2; the 13px label stays only inside cards, sheets, quick looks and settings */
+.f-gh{align-items:center}
+.f-gh h2{font-size:18px;line-height:26px;color:var(--text-primary)}
+.f-gh{padding:0}
+.f-panel .f-gh h2,.f-sheet .f-gh h2,.f-card .f-gh h2,.f-task .f-gh h2,.fs-set .f-gh h2{font-size:13px;line-height:18px;color:var(--text-secondary)}
+.f-panel .f-gh,.f-sheet .f-gh,.f-card .f-gh,.f-task .f-gh{padding:0 4px}
+
+/* record codes (R-1189, INV-…) read as words, not spaced figures */
+.f-tbl td.f-sec:first-child,.f-code{font-variant-numeric:normal;letter-spacing:0}
+
+/* R-44 / T-1: lead figures and titles in the display face (Anek, wdth 88). Amounts down a column, table cells, rows, buttons and 13px labels stay Inter (T-3). */
+#dev :is(.f-hero,.f-lt,.f-fig b,.f-fig28,.ov-dv,.f-hd h1,.bs-done h2,.iv-ready h2,.ac-clear h2,.pf-tc h2,.ov-tc h2){font-family:var(--font-display);font-variation-settings:"wdth" 88;font-feature-settings:normal;font-weight:650}
+#dev .f-gh h2{font-family:var(--font-display);font-variation-settings:"wdth" 88;font-feature-settings:normal;font-weight:600}
+#dev :is(.f-panel,.f-sheet,.f-card,.f-task) .f-gh h2{font-family:inherit;font-variation-settings:normal;font-feature-settings:inherit}
+
+/* A task screen has no large title, so its bar holds the title at rest (HIG modal sheet). */
+.f-taskbar .inl,.f-taskbar .iinl{opacity:1!important;transform:none!important}
+.f-taskbar .inl{padding:0 84px!important}
+#main-content.f-vw{position:absolute;inset:0;flex:none}
+/* shared table pieces (R-48, DT-6) */
+.f-ql .ql-h .f-x{margin-left:auto;flex:none}
+.f-ql .f-hero{display:block;margin:2px 0 4px}
+.f-ql .kv{grid-template-columns:112px 1fr;margin-top:14px}
+.f-ql .kv dd{min-width:0;overflow-wrap:anywhere}
+.f-qlopen{display:inline-block;margin-top:14px;font-size:14px}
+.tbl td b.f-late,.f-late{color:var(--state-danger-fg);font-weight:600}
+.tbl td.r,.tbl th.r{text-align:right}
+.tbl .rowact{min-height:32px;padding:0 12px;font-size:14px}
+.f-sibs{margin:12px 0 0;padding:10px 0 0;border-top:1px solid var(--separator)}
+.f-sibs .ef-row-sub{margin-bottom:6px}
+.f-sib{display:flex;align-items:center;gap:10px;font-size:14px;line-height:20px;padding:4px 0}
+.f-sib span.f-g{min-width:0}
+.f-sib small{display:block;font-size:13px;color:var(--text-secondary)}
+.ef-rowitem .ef-row-val small{display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tbl th{white-space:nowrap}.tbl td b.f-late,.tbl td b.warning,.tbl td>.muted{white-space:nowrap}
+.d-ipad .f-ql{position:relative;top:auto}
+/* R-50 sweep fixes: phone row values at 13px, quick-look figure in the text face, hit areas on touch */
+.ef-rowitem .ef-row-val small{font-size:13px;line-height:18px}
+.ef-rowitem .ef-row-val small b{font-size:13px}
+#dev .f-ql .f-hero{font-family:var(--font-sans);font-variation-settings:normal;font-weight:650;letter-spacing:-.01em}
+.sr{overflow:visible;clip:auto;clip-path:inset(50%)}
+.d-phone .f-link,.d-ipad .f-link{padding-block:4px}
+.touch .f-qlopen{display:inline-flex;align-items:center;min-height:44px;margin-top:4px}
+.f-icolink{min-width:44px;min-height:44px;display:inline-grid;place-items:center}
+.touch .f-chk{width:26px;height:26px}
+.tbl .rowact{color:var(--tint-ink)}
+#dev .f-ter{color:var(--text-secondary)}
+.d-phone .f-link,.d-ipad .f-link{padding-block:5px}
+.d-phone .f-chk,.d-ipad .f-chk{width:26px;height:26px}
+
+.iv-ready{margin:8px 0 24px}
+.iv-ready-g{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
+.d-phone .iv-ready-g{display:block}
+.iv-ready h2{font-size:24px;line-height:30px;font-weight:600;margin:4px 0 8px;letter-spacing:-.01em}
+.iv-ready>p.f-sec{margin:0 0 16px;max-width:560px}
+.iv-ready-a{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 8px}
+.tbl td.iv-for{color:var(--text-secondary);max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style></head><body>
+<script>
+/* Finance screen frame: reads device, theme, lang, persona, size and state from the address,
+   draws the shell around a screen (phone dock, iPad dock, desktop sidebar), and gives screens
+   the shared data, formatting, states, sheets and toasts. */
+(function(){
+const Q=new URLSearchParams(location.search);
+const DEV={phone:[390,844],ipad:[1180,820],desktop:[1440,900]};
+const I=(n,c)=>EdForge.icon(n,c);
+const K=window.K={I,Q};
+K.d=DEV[Q.get('device')]?Q.get('device'):'phone';
+K.theme=Q.get('theme')||'light';
+K.lang=Q.get('lang')==='ne'?'ne':'en';
+K.size=['one','few','many'].includes(Q.get('size'))?Q.get('size'):'one';
+K.state=Q.get('state')||'default';
+K.wide=K.d!=='phone';
+document.documentElement.dataset.theme=K.theme;
+document.documentElement.lang=K.lang;
+
+/* ---------- words, numbers, money, dates (W-1..W-10) ---------- */
+const ne=K.lang==='ne';K.ne=ne;
+K.L=(en,np)=>ne&&np!=null?np:en;
+const DG='०१२३४५६७८९';
+K.N=x=>ne?String(x).replace(/[0-9]/g,d=>DG[d]):String(x);
+K.n=v=>K.N(Math.round(v).toLocaleString('en-IN'));
+K.money=(v,o)=>{o=o||{};const s=(v<0?'−':'')+(ne?'रु ':'NPR ')+K.n(Math.abs(v));return o.bare?K.n(v):s};
+K.hero=v=>`<span class="f-hero f-money"><small>${ne?'रु':'NPR'}</small>${K.n(v)}</span>`;
+K.pct=v=>K.N(Math.round(v))+'%';
+const BSM=['Baishakh','Jestha','Asar','Shrawan','Bhadra','Asoj','Kartik','Mangsir','Poush','Magh','Falgun','Chaitra'];
+const BSN=['बैशाख','जेठ','असार','साउन','भदौ','असोज','कात्तिक','मंसिर','पुस','माघ','फागुन','चैत'];
+const ADM=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const ADN=['जनवरी','फेब्रुअरी','मार्च','अप्रिल','मे','जुन','जुलाई','अगस्ट','सेप्टेम्बर','अक्टोबर','नोभेम्बर','डिसेम्बर'];
+/* bs(d,m) with m 1..12, year 2083 unless given; ad(d,m,y) */
+K.bs=(d,m,y)=>ne?`${BSN[m-1]} ${K.N(d)}${y?', '+K.N(y):''}`:`${d} ${BSM[m-1]}${y?' '+y:''}`;
+K.ad=(d,m,y)=>ne?`${ADN[m-1]} ${K.N(d)}${y?', '+K.N(y):''}`:`${d} ${ADM[m-1]}${y?' '+y:''}`;
+K.adS=(d,m)=>ne?`${ADN[m-1]} ${K.N(d)}`:`${d} ${ADM[m-1].slice(0,3)}`;
+K.date=(b,a)=>`${K.bs(...b)}<span class="f-ad">${K.ad(...a)}</span>`;
+K.month=m=>ne?BSN[m-1]:BSM[m-1];
+K.tm=(h,m)=>{const pm=h>=12,hh=((h+11)%12)+1,mm=String(m).padStart(2,'0');return ne?`${h<12?'बिहान':h<17?'दिउँसो':'साँझ'} ${K.N(hh+':'+mm)}`:`${hh}:${mm} ${pm?'PM':'AM'}`};
+K.today=K.L('Wednesday, 1 Poush 2083','बुधबार, पुस १, २०८३');
+K.todayAd=K.L('16 December 2026','डिसेम्बर १६, २०२६');
+
+/* ---------- people (real Nepali names; long names that wrap) ---------- */
+const sec={A:'क',B:'ख'};
+K.gr=(g,s)=>ne?`कक्षा ${K.N(g)}${s?' '+sec[s]:''}`:`Grade ${g}${s?' '+s:''}`;
+K.grs=(g,s)=>ne?`${K.N(g)} ${sec[s]||''}`.trim():`${g} ${s||''}`.trim();
+const S=[
+ ['Aarav Sharma','आरव शर्मा',6,'B',12,'Sarita Sharma','सरिता शर्मा','mother'],
+ ['Prakriti Karki','प्रकृति कार्की',6,'B',13,'Bimala Karki','बिमला कार्की','mother'],
+ ['Rohan Thapa','रोहन थापा',6,'A',4,'Hari Thapa','हरि थापा','father'],
+ ['Sita Gurung','सीता गुरुङ',7,'A',8,'Mina Gurung','मिना गुरुङ','mother'],
+ ['Bishal Magar','विशाल मगर',7,'A',21,'Dil Bahadur Magar','दिल बहादुर मगर','father'],
+ ['Nisha Tamang','निशा तामाङ',8,'B',3,'Pasang Tamang','पासाङ तामाङ','father'],
+ ['Kiran Rai','किरण राई',5,'A',17,'Laxmi Rai','लक्ष्मी राई','mother'],
+ ['Manisha Shrestha','मनिषा श्रेष्ठ',9,'A',6,'Rajendra Shrestha','राजेन्द्र श्रेष्ठ','father'],
+ ['Dipesh Bhandari','दिपेश भण्डारी',8,'A',11,'Kamala Bhandari','कमला भण्डारी','mother'],
+ ['Sunita Limbu','सुनिता लिम्बु',7,'B',2,'Bhim Limbu','भीम लिम्बु','father'],
+ ['Aayushma Koirala Bhattarai','आयुष्मा कोइराला भट्टराई',10,'A',1,'Sharmila Koirala Bhattarai','शर्मिला कोइराला भट्टराई','mother'],
+ ['Pratik Adhikari','प्रतीक अधिकारी',4,'B',9,'Ganesh Adhikari','गणेश अधिकारी','father'],
+ ['Srijana Poudel','सृजना पौडेल',6,'A',15,'Durga Poudel','दुर्गा पौडेल','mother'],
+ ['Anish Maharjan','अनिश महर्जन',3,'A',7,'Ram Krishna Maharjan','रामकृष्ण महर्जन','father'],
+ ['Rojina Shahi','रोजिना शाही',9,'B',19,'Kalpana Shahi','कल्पना शाही','mother'],
+ ['Sujal Chaudhary','सुजल चौधरी',5,'B',10,'Ram Chaudhary','राम चौधरी','father'],
+ ['Aditi Sharma','अदिति शर्मा',2,'A',5,'Sarita Sharma','सरिता शर्मा','mother']
+];
+const ini=s=>s.split(' ').filter(Boolean).slice(0,2).map(w=>Array.from(w)[0]).join('').toUpperCase();
+K.kids=S.map((r,i)=>({i,name:ne?r[1]:r[0],en:r[0],ini:ini(ne?r[1]:r[0]),g:r[2],s:r[3],roll:r[4],cls:K.gr(r[2],r[3]),guardian:ne?r[6]:r[5],rel:K.L(r[7],r[7]==='mother'?'आमा':'बुबा'),phone:K.N('98'+(41000000+i*137911).toString().slice(0,8))}));
+K.face=(name,kind)=>(window.EdForge&&EdForge.face)?EdForge.face(name,kind||'student'):'';
+K.av=(k,cls,kind)=>{const f=K.face(k.en||k.name,kind);return f?`<img class="ef-av ${cls||''}" src="${f}" alt="" data-clarity-mask="true">`:`<span class="ef-av ${cls||''}" data-clarity-mask="true">${k.ini}</span>`};
+const P={
+ admin:['Asha Thapa','आशा थापा','Organization admin','संस्था प्रशासक'],
+ principal:['Gita Adhikari','गीता अधिकारी','Principal','प्रधानाध्यापक'],
+ vp:['Ramesh Bhattarai','रमेश भट्टराई','Vice principal','उप-प्रधानाध्यापक'],
+ accountant:['Kishor KC','किशोर केसी','Accountant','लेखापाल'],
+ parent:['Sarita Sharma','सरिता शर्मा','Parent','अभिभावक']
+};
+K.personaOk=p=>!!P[p];
+
+/* ---------- permissions (ABAC matrix, billing) ---------- */
+const CAN={
+ view:['admin','principal','vp','accountant'],
+ create:['admin','principal','vp','accountant'],
+ reverse:['admin','principal','accountant'],   /* delete,billing: void and refund */
+ setup:['admin','principal','accountant'],     /* manage,billing: fee structures, discounts, methods */
+ approve:['admin','principal']
+};
+K.can=a=>(CAN[a]||[]).includes(K.persona);
+
+/* ---------- school size (SC-1, SC-2, SC-7) ---------- */
+K.school=K.L('Scoggins Middle School','स्कगिन्स मिडल स्कुल');
+K.schoolShort=K.L('Scoggins Middle','स्कगिन्स मिडल');
+
+/* ---------- the screen ---------- */
+let M=null;
+K.screen=function(m){M=m;K.M=m;if(K.d==='phone'&&(new URLSearchParams(location.search).get('persona'))==='accountant'&&m.place==='reports'&&m.mode==='root'){m.mode='push';m.back=m.back||['Today','आज']}
+ const pq=Q.get('persona');
+ K.persona=m.personas.includes(pq)?pq:m.personas[0];
+ K.me=P[K.persona];
+ document.body.classList.toggle('ne',ne);
+ document.title=(m.title.en||m.title[0])+' · Finance';
+ build();
+};
+K.T=t=>Array.isArray(t)?K.L(t[0],t[1]):t;
+
+/* ---------- chrome: the shared shell kit (ds/shell.js, N-14) ---------- */
+function curPlace(){const pl=M.place;if(K.persona==='accountant'&&pl==='overview')return 'home';if(K.persona==='parent')return pl==='parent-home'?'home':'fees';return pl}
+function so(extra){/* EdShell options for this screen */
+ const p=K.persona,kind=p==='accountant'?'accountant':p==='parent'?'parent':'lead';
+ const rights=['seeFees'].concat(K.can('create')?['takePayment']:[],K.can('setup')?['setupFees']:[],K.can('approve')?['decideLeave','admit']:[],p==='admin'?['settings']:[]);
+ EdShell.use({device:K.d,theme:K.theme,lang:K.lang,size:K.size,persona:{en:K.me[0],ne:K.me[1],role:K.me[2],roleNe:K.me[3],kind,rights:p==='parent'?['seeFees']:rights}});
+ const pl=M.place,o={};
+ if(kind==='lead'){o.module='finance';o.place=['overview','payments','invoices','accounts','plans','reports','setup'].includes(pl)?pl:'-'}
+ else if(kind==='accountant'){o.place=pl==='overview'?'today':['payments','invoices','accounts','plans','reports','setup'].includes(pl)?pl:'-'}
+ else o.place=pl==='parent-home'?'today':'fees';
+ return Object.assign(o,extra||{});
+}
+function lead(){return K.persona!=='accountant'&&K.persona!=='parent'}
+function actHTML(){const a=M.action&&M.action();return a?`<button class="ef-btn filled" id="pageAct" data-clarity-unmask="true">${a.icon?I(a.icon,'sm'):''}${a.label}</button>`:''}
+function pushDock(){
+ const d=M.dock().replace(/class="pri"/g,'class="ef-btn filled"').replace(/class="sec"/g,'class="ef-btn plain"');
+ return K.state==='loading'?d.replace(/\s*(NPR|रु)\s*[\d०-९,]+/g,'').replace(/<button/g,'<button disabled').replace(/>(Take|लिनुहोस्)\s*<\/button>/,(m,w)=>'>'+(w==='Take'?'Take payment':'भुक्तानी लिनुहोस्')+'</button>'):d;
+}
+function dockHTML(){/* the whole dock element, id="dock" */
+ let h;
+ if(M.mode==='push') h=M.dock?EdShell.dock({pushed:true,dockActions:pushDock()}):'';
+ else h=EdShell.dock(so());
+ return h.replace('<div class="dock','<div id="dock" class="dock');
+}
+function barHTML(){
+ const L=K.L,title=K.T(M.title),extra=(M.barExtra?M.barExtra():'')+actHTML();
+ if(M.mode==='task'){/* a task screen: Cancel, the title, its own right-hand word, on the kit's bar */
+  const right=(M.taskRight?M.taskRight():'').replace(/class="f-txt b"/g,'class="pact plainact" style="font-weight:600"').replace(/class="f-txt"/g,'class="pact plainact"');
+  const cancel=`<button type="button" class="pback" id="cancel"><span>${K.T(M.cancel||['Cancel','रद्द गर्नुहोस्'])}</span></button>`;
+  const h=K.d==='ipad'?EdShell.ipadHead({title,ipadAction:right||' '}):EdShell.phoneBar({title,search:false,phoneAction:right});
+  return h.replace(/<header class="(pbar|ihead)[^"]*"/,m=>m.replace('<header ','<header id="bar" ').replace(' empty','').replace(/class="(pbar|ihead)/,'class="$1 f-taskbar')).replace(/(<header[^>]*>)/,'$1'+cancel);
+ }
+ const push=M.mode==='push';
+ if(K.d==='ipad') return EdShell.ipadHead({back:push?K.T(M.back):'',title,ipadAction:extra}).replace('<header class="ihead"','<header id="bar" class="ihead"').replace('class="pback"','class="pback" id="back"');
+ const pa=extra.replace('class="ef-btn filled" id="pageAct"','class="pact" id="pageAct"');
+ const o=push?{back:K.T(M.back),title,search:false,phoneAction:pa}:so({title,phoneAction:pa});
+ if(!lead()&&!push)o.module='';
+ return EdShell.phoneBar(o).replace('<header class="pbar','<header id="bar" class="pbar').replace('class="pback"','class="pback" id="back"');
+}
+function topHTML(){return EdShell.topbar({}).replace('<header class="topbar"','<header id="bar" class="topbar"')}
+function sideHTML(){return EdShell.sidebar(so())}
+function meIni(){return ini(K.L(K.me[0],K.me[1]))}
+function meFace(){const f=K.face(K.me[0],'staff');return f?`<img class="ef-av" src="${f}" alt="" style="width:100%;height:100%">`:meIni()}
+function meAv(){const f=K.face(K.me[0],'staff');return f?`<img class="ef-av" src="${f}" alt="" data-clarity-mask="true">`:`<span class="ef-av" data-clarity-mask="true">${meIni()}</span>`}
+
+K.fresh=()=>{if(!M||!M.fresh||['loading','empty','error','offline'].includes(K.state))return '';const t=K.state==='offline'?K.L('As of 9:40 AM · offline','बिहान ९:४० सम्मको · अफलाइन'):K.L('As of 10:48 AM','बिहान १०:४८ सम्मको');return `<p class="ef-fresh" style="margin:2px 0 0">${t}</p>`};
+K.header=function(o){/* wide page header: title, sub, actions */
+ o=o||{};const a=M.action&&M.action();const L=K.L;
+ const crumbs=M.mode==='push'||M.mode==='task'?`<button class="f-link" id="back" style="display:inline-flex;align-items:center;gap:2px;margin-bottom:4px">${I('chevron-left','sm')}${K.T(M.back||['Back','पछाडि'])}</button>`:'';
+ return `${crumbs}<div class="f-hd"><div class="f-g"><h1>${o.title||K.T(M.title)}</h1>${o.sub?`<p>${o.sub}</p>`:''}${K.fresh()}</div>${o.actions||''}${a&&!o.noAction?`<button class="ef-btn filled" id="pageAct2">${a.icon?I(a.icon,'sm'):''}${a.label}</button>`:''}</div>`;
+};
+K.phoneTitle=function(sub){/* large title on phone and iPad */
+ const L=K.L;const school=K.size!=='one'?`<div class="f-school">${K.school}</div>`:'';
+ return `<h1 class="f-lt">${K.T(M.title)}</h1>${sub?`<p class="f-sub">${sub}</p>`:''}${K.fresh()}${school}`;
+};
+
+/* ---------- states ---------- */
+K.empty=(icon,h,p,act)=>`<div class="f-empty"><span class="s">${I(icon)}</span><h3>${h}</h3><p>${p}</p>${act||''}</div>`;
+K.error=(h,p,retry)=>`<div class="f-err" role="alert">${I('alert')}<div class="f-g"><b>${h}</b><p>${p}</p></div>${retry!==false?`<button class="ef-btn plain" style="min-height:36px">${I('refresh','sm')}${K.L('Try again','फेरि प्रयास गर्नुहोस्')}</button>`:''}</div>`;
+K.offline=(txt)=>`<div class="f-off" role="status">${I('wifi-off')}<span>${txt||K.L('<b>Offline.</b> Showing figures from 9:40 AM. Payments you take are kept on this device and sent when you are back online.','<b>अफलाइन।</b> बिहान ९:४० को तथ्याङ्क देखाइँदैछ। तपाईंले लिएका भुक्तानी यही उपकरणमा राखिन्छन् र अनलाइन हुँदा पठाइन्छन्।')}</span></div>`;
+K.skelRows=(n,o)=>`<div class="ef-group" aria-busy="true">${Array.from({length:n},()=>`<div class="ef-rowitem" style="cursor:default">${o&&o.noAv?'':'<span class="ef-av ef-skel"></span>'}<span class="ef-row-main"><div class="ef-skel" style="height:14px;width:52%;margin:4px 0"></div><div class="ef-skel" style="height:11px;width:34%"></div></span><span class="ef-skel" style="height:14px;width:72px"></span></div>`).join('')}</div>`;
+K.skel=(w,h,r)=>`<div class="ef-skel" style="width:${w};height:${h}px;${r?'border-radius:'+r+'px':''}"></div>`;
+
+/* ---------- badges (status words always with colour, P-4) ---------- */
+K.badge=(kind,word,ic)=>`<span class="ef-badge ${kind}">${ic?I(ic):''}${word}</span>`;
+K.st={
+ paid:()=>K.badge('success',K.L('Paid','भुक्तान भयो'),'check'),
+ due:d=>K.badge('neutral',d?K.L('Due '+d,d+' मा तिर्नुपर्ने'):K.L('Due','तिर्न बाँकी')),
+ part:()=>K.badge('neutral',K.L('Part paid','आंशिक भुक्तानी')),
+ late:days=>K.badge(days>30?'danger':'warning',ne?`${K.N(days)} दिन ढिलो`:`${days} days late`,'clock'),
+ draft:()=>K.badge('neutral',K.L('Draft','मस्यौदा'),'pencil'),
+ void:()=>K.badge('neutral',K.L('Voided','रद्द गरिएको')),
+ refunded:()=>K.badge('neutral',K.L('Refunded','फिर्ता गरिएको'),'undo'),
+ queued:()=>K.badge('neutral',K.L('Waiting to send','पठाउन बाँकी'),'clock')
+};
+K.methods=[['cash','banknote',K.L('Cash','नगद')],['esewa','smartphone','eSewa'],['khalti','smartphone','Khalti'],['fonepay','qr-code',K.L('Fonepay QR','फोनपे QR')],['bank','landmark',K.L('Bank transfer','बैंक ट्रान्सफर')],['cheque','file',K.L('Cheque','चेक')]];
+K.method=id=>K.methods.find(m=>m[0]===id);
+
+/* ---------- sheet, toast ---------- */
+K.sheet=function(title,body,foot,opts){opts=opts||{};
+ const host=document.getElementById('ovl');
+ host.innerHTML=`<div class="f-scrim" id="scrim"></div><section class="f-sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="f-grab" aria-hidden="true"></div><header><h2 id="shT">${title}</h2><button class="f-x" id="shX" aria-label="${K.L('Close','बन्द गर्नुहोस्')}">${I('x')}</button></header><div class="f-sb">${body}</div>${foot?`<div class="f-sb" style="padding-top:8px">${foot}</div>`:''}</section>`;
+ const sh=host.querySelector('.f-sheet'),sc=host.querySelector('.f-scrim'),dark=/dark/.test(K.theme);
+ const wide=K.wide;
+ if(opts.instant){sc.style.opacity=dark?.56:.32}else{
+ EdForge.play(sh,wide?[{opacity:0,transform:'translate(-50%,-48%) scale(.98)'},{opacity:1,transform:'translate(-50%,-50%)'}]:[{transform:'translateY(110%)'},{transform:'translateY(0)'}],'slow','sheet');
+ EdForge.play(sc,[{opacity:0},{opacity:dark?.56:.32}],'slow','sheet');}
+ const close=()=>{EdForge.play(sh,wide?[{opacity:1},{opacity:0}]:[{transform:'translateY(0)'},{transform:'translateY(110%)'}],220,'in').finished.then(()=>host.innerHTML='');EdForge.play(sc,[{opacity:dark?.56:.32},{opacity:0}],220,'in')};
+ host.querySelector('#shX').onclick=close;sc.onclick=close;
+ document.addEventListener('keydown',function esc(e){if(e.key==='Escape'){close();document.removeEventListener('keydown',esc)}});
+ return {el:sh,close};
+};
+K.toast=function(msg,undo){const host=document.getElementById('ovl2');host.innerHTML='';const el=document.createElement('div');el.className='f-toast';el.setAttribute('role','status');
+ el.innerHTML=`${I('check','sm')}<span>${msg}</span>${undo?`<button class="ef-btn">${I('undo','sm')} ${K.L('Undo','पूर्ववत्')}</button>`:''}`;
+ if(K.d==='desktop')el.style.bottom='28px';host.appendChild(el);
+ EdForge.play(el,[{opacity:0,transform:'translate(-50%,12px)'},{opacity:1,transform:'translate(-50%,0)'}],'base','out');
+ setTimeout(()=>EdForge.play(el,[{opacity:1},{opacity:0}],150,'in').finished.then(()=>el.remove()),undo?6000:4000)};
+
+/* ---------- build ---------- */
+function build(){
+ const [w,h]=DEV[K.d];document.documentElement.style.setProperty('--w',w+'px');document.documentElement.style.setProperty('--h',h+'px');
+ const dev=document.createElement('div');dev.id='dev';dev.className='d-'+K.d+(M.mode==='task'?' f-task':'');
+ dev.style.width=w+'px';dev.style.height=h+'px';
+ const allowed=M.personas.includes(K.persona);
+ const body=allowed?M.render(K):'';
+ const showDock=K.d!=='desktop'&&M.mode!=='task'&&!(M.hideDock&&M.hideDock());
+ if(K.state==='loading')dev.classList.add('f-loading');
+ if(K.d==='desktop'){
+ dev.innerHTML=`${M.mode==='task'&&M.fullTask?'':sideHTML()}<div class="f-main"><div class="f-vw" id="main-content">${topHTML()}<div class="f-wrap f-enter" id="content">${body}</div></div><div id="ovl"></div><div id="ovl2"></div><div id="fh">${M.foot?M.foot():''}</div></div>`;
+ } else {
+  dev.innerHTML=`<div class="f-vw" id="main-content">${barHTML()}<div class="f-enter" id="content">${body}</div></div>${showDock?dockHTML():''}<div id="fh">${M.mode==='task'&&M.foot?M.foot():''}</div><div id="ovl"></div><div id="ovl2"></div>`;
+ }
+ document.body.innerHTML='';document.body.appendChild(dev);
+ if(M.after)M.after(K);
+ wire();
+}
+K.unbusy=function(){};
+K.rerender=function(){const c=document.getElementById('content');c.innerHTML=M.render(K);c.classList.remove('f-enter');if(M.after)M.after(K);
+ const bar=document.getElementById('bar');if(bar&&K.d!=='desktop'){const nb=document.createElement('div');nb.innerHTML=barHTML();bar.replaceWith(nb.firstChild)}
+ const d=document.getElementById('dock');if(d){const nd=document.createElement('div');nd.innerHTML=dockHTML();if(nd.firstChild)d.replaceWith(nd.firstChild)}
+ const fh=document.getElementById('fh');if(fh&&M.foot&&(M.mode==='task'||K.d==='desktop'))fh.innerHTML=M.foot();
+ wireBar();EdShell.wireScroll()};
+function wireBar(){const b=document.getElementById('back');if(b&&M.onBack)b.onclick=M.onBack;const c=document.getElementById('cancel');if(c&&M.onCancel)c.onclick=M.onCancel;
+ ['pageAct','pageAct2'].forEach(id=>{const x=document.getElementById(id);if(x&&M.onAction)x.onclick=M.onAction})}
+function wire(){wireBar();
+ document.querySelectorAll('a[href="#"]').forEach(a=>a.addEventListener('click',e=>e.preventDefault()));
+ EdShell.wireScroll();
+}
+K.$=s=>document.querySelector(s);K.$$=s=>[...document.querySelectorAll(s)];
+})();
+/* ---------- shared table (R-48, DT-6): EdShell.table with the screen's device and language; the quick look's frame ---------- */
+(function(){const K=window.K,I=(n,c)=>EdForge.icon(n,c);
+K.tbl=o=>EdShell.table(Object.assign({device:K.d,lang:K.lang},o));
+K.pill=(l,v)=>EdShell.table.pill(l,v);
+K.ql=(o)=>`<aside class="ql f-ql" aria-label="${K.L('Quick look','छिटो हेर्नुहोस्')}"><div class="ql-h">${o.av||''}<div class="f-g" style="min-width:0"><h3 data-clarity-mask="true">${o.title}</h3>${o.sub?`<p>${o.sub}</p>`:''}</div><button class="f-x" id="qlx" aria-label="${K.L('Close','बन्द गर्नुहोस्')}">${I('x')}</button></div>${o.body||''}${o.kv?`<dl class="kv">${o.kv.filter(Boolean).map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>`:''}${o.foot?`<div class="ql-f">${o.foot}</div>`:''}${o.open?`<a class="f-link f-qlopen" href="#">${o.open}</a>`:''}</aside>`;
+K.lateWord=d=>d?`<b class="${d>30?'f-late':'warning'}">${K.lang==='ne'?K.N(d)+' दिन':d+(d===1?' day':' days')}</b>`:`<span class="muted">${K.L('Not late','ढिलो छैन')}</span>`;
+})();
+K.code=s=>s; /* reference numbers stay as issued (W-6, ledger review C-10) */
+K.proposes=()=>K.persona==='accountant'; /* Shoaib 17 Dec: money only drops with two people; the accountant proposes, the principal or admin approves */
+
+</script>
+<script>
+(function(){
+const L=K.L,I=K.I,st=K.state,big=st==='big';
+const kk=K.kids,acct=new URLSearchParams(location.search).get('persona')==='accountant';
+/* accountant: the Late preset, newest lateness last */
+const lateRows=[
+ [10,'0412',['Mangsir tuition, hostel','मंसिर शिक्षण, होस्टल'],15800,45,[16,8]],
+ [8,'0419',['Mangsir tuition, computer','मंसिर शिक्षण, कम्प्युटर'],7200,33,[16,8]],
+ [14,'0431',['Mangsir tuition, transport','मंसिर शिक्षण, यातायात'],4800,28,[16,8]],
+ [0,'0533',['Poush tuition, transport','पुस शिक्षण, यातायात'],4300,12,[1,9]],
+ [3,'0538',['Poush tuition, lab','पुस शिक्षण, ल्याब'],2600,9,[1,9]],
+ [6,'0541',['Poush tuition','पुस शिक्षण'],1200,6,[1,9]],
+ [12,'0544',['Poush tuition, transport','पुस शिक्षण, यातायात'],4100,4,[1,9]],
+ [1,'0549',['Poush tuition','पुस शिक्षण'],3500,2,[1,9]]
+].map(r=>({k:kk[r[0]],no:'INV-2083-'+r[1],for:r[2],bal:r[3],late:r[4],due:r[5]}));
+/* principal, admin, vice principal: 60+ days late */
+const oldRows=[
+ [11,'0288',['Kartik tuition, hostel','कात्तिक शिक्षण, होस्टल'],18400,91,['Called 12 Poush','पुस १२ मा फोन']],
+ [2,'0301',['Kartik tuition, transport','कात्तिक शिक्षण, यातायात'],14200,78,['Messaged 10 Poush','पुस १० मा सन्देश']],
+ [7,'0307',['Kartik tuition, lab','कात्तिक शिक्षण, ल्याब'],12600,75,['Promised 20 Poush','पुस २० भनेका']],
+ [13,'0315',['Kartik tuition','कात्तिक शिक्षण'],9800,68,['Messaged 10 Poush','पुस १० मा सन्देश']],
+ [9,'0322',['Kartik tuition, transport','कात्तिक शिक्षण, यातायात'],9100,64,['None yet','अहिलेसम्म छैन']],
+ [5,'0326',['Kartik tuition, sports','कात्तिक शिक्षण, खेलकुद'],8600,62,['Messaged 2 Poush','पुस २ मा सन्देश']],
+ [4,'0330',['Kartik tuition','कात्तिक शिक्षण'],6200,61,['On a plan, part 2 due','योजनामा, दोस्रो किस्ता बाँकी']]
+].map(r=>({k:kk[r[0]],no:'INV-2083-'+r[1],for:r[2],bal:r[3],late:r[4],rem:r[5]}));
+const rows=acct?lateRows:oldRows;
+let sel=st==='selected'?0:-1;
+const picked=st==='bulk'?new Set([0,1,2]):new Set();
+const n=big?{all:9648,due:1873,late:852,part:312,paid:6590,old:418,draft:4,void:298}:{all:1086,due:207,late:96,part:41,paid:742,old:47,draft:4,void:30};
+const noun=c=>L(c===1?'guardian':'guardians','अभिभावक');
+
+function ql(r){
+ const sib=r.k===kk[10]?[kk[11],L('Grade 3 B · Mangsir hostel','कक्षा ३ ख · मंसिर होस्टल'),6400]:[kk[(r.k.i+5)%16],L('Grade 4 A · Poush tuition','कक्षा ४ क · पुस शिक्षण'),3200];
+ const lines=[[L('Tuition','शिक्षण'),r.bal>9000?r.bal-3400:r.bal-800],[r.bal>9000?L('Hostel','होस्टल'):L('Transport, Route 3','यातायात, रुट ३'),r.bal>9000?3400:800]];
+ const kv=[
+  ...lines.map(x=>[x[0],K.money(x[1])]),
+  [L('Due','तिर्ने मिति'),acct?K.bs(r.due[0],r.due[1]):L(`${K.N(r.late)} days ago`,`${K.N(r.late)} दिन अघि`)],
+  [L('Last paid','पछिल्लो भुक्तानी'),L('NPR 6,000 on 3 Kartik, cash','कात्तिक ३ मा रु ६,०००, नगद')],
+  [L('Reminders','सम्झना'),acct?L('Messaged in the app, 10 Poush','पुस १० मा एपमा सन्देश'):K.T(r.rem)],
+  acct?null:[L('Issued by','जारी गर्ने'),L('Kishor KC, 1 Kartik','किशोर केसी, कात्तिक १')]
+ ];
+ const body=`<div class="ef-row-sub">${K.code(r.no)} · ${K.T(r.for)}</div>${K.hero(r.bal)}<div>${K.lateWord(r.late)} <span class="muted">${L('late','ढिलो')}</span></div>`+
+  `<div class="f-sibs"><div class="ef-row-sub">${L('Also in this family','यही परिवारमा')}</div><div class="f-sib">${K.av(sib[0],'sm')}<span class="f-g"><span data-clarity-mask="true">${sib[0].name}</span><small>${sib[1]}</small></span><span data-clarity-mask="true">${K.n(sib[2])}</span></div></div>`;
+ let foot='';
+ if(acct&&K.can('create'))foot=`<button class="ef-btn filled">${I('banknote','sm')}${L('Take','लिनुहोस्')} ${K.money(r.bal)}</button><button class="ef-btn plain">${I('send','sm')}${L('Remind','सम्झाउनुहोस्')}</button>`;
+ else foot=`<button class="ef-btn filled">${I('send','sm')}${L('Remind','सम्झाउनुहोस्')} ${r.k.guardian}</button>${K.can('reverse')?`<button class="ef-btn danger-text">${L('Void bill','बिल रद्द')}</button>`:''}`;
+ return K.ql({av:K.av(r.k),title:r.k.name,sub:`${r.k.cls} · ${r.k.guardian}`,body,kv,foot,open:L('Open the invoice','बिल खोल्नुहोस्')});
+}
+
+function readyHTML(){const cls=[[L('Grade 10 A','कक्षा १० क'),41,236900],[L('Grade 9 A','कक्षा ९ क'),44,231000],[L('Grade 6 B','कक्षा ६ ख'),38,165550],[L('Grade 1 A','कक्षा १ क'),36,118800]];
+ return `<section class="iv-ready"><h2>${L('Term 2 is ready to bill','दोस्रो त्रैमासिक बिलका लागि तयार')}</h2>
+ <div class="iv-ready-g"><div><p class="f-sec">${L(`Your fee setup covers 14 classes and ${K.n(1086)} students. Billing everyone sends ${K.n(1086)} invoices, ${K.money(3842500)} in all, after 31 sibling discounts and 12 scholarships.`,`शुल्क सेटअपमा १४ कक्षा र ${K.n(1086)} विद्यार्थी छन्। सबैलाई बिल गर्दा ${K.n(1086)} बिल, जम्मा ${K.money(3842500)}, ३१ दाजुभाइ छुट र १२ छात्रवृत्तिपछि।`)}</p>
+ ${K.can('create')?`<div class="iv-ready-a"><button class="ef-btn filled">${I('receipt','sm')}${L('Bill the whole school','पूरै विद्यालयलाई बिल')}</button><button class="ef-btn plain">${L('Bill one class first','पहिले एक कक्षा')}</button></div><p class="f-hint">${L('Nothing goes out until you have seen a family’s invoice and message.','परिवारको बिल र सन्देश नहेरी केही जाँदैन।')}</p>`:`<p class="f-hint">${L('Kishor KC or the principal bills students.','किशोर केसी वा प्रधानाध्यापकले बिल गर्नुहुन्छ।')}</p>`}</div>
+ <div><div class="ef-label" style="margin:0 0 8px">${L('What each class will be billed','हरेक कक्षाको बिल')}</div><div class="ef-group">${cls.map(c=>`<a class="ef-rowitem" href="#"><span class="ef-row-main"><div class="ef-row-title">${c[0]}</div><div class="ef-row-sub">${L(`${K.n(c[1])} students`,`${K.n(c[1])} विद्यार्थी`)}</div></span><span class="ef-row-val" style="color:var(--text-primary)">${K.money(c[2])}</span><span class="ef-chev">${I('chevron-right','sm')}</span></a>`).join('')}<a class="ef-rowitem" href="#"><span class="ef-row-main"><div class="ef-row-title f-sec">${L('10 more classes','थप १० कक्षा')}</div></span><span class="ef-chev">${I('chevron-right','sm')}</span></a></div></div></div></section>`}
+
+function table(){
+ const pre=acct?
+  [{label:L('Late','ढिलो'),count:n.late,on:true},{label:L('Due','बाँकी'),count:n.due},{label:L('Part paid','आंशिक'),count:n.part},{label:L('All','सबै'),count:n.all}]:
+  [{label:L('60+ days late','६०+ दिन ढिलो'),count:n.old,on:true},{label:L('Late','ढिलो'),count:n.late},{label:L('Due','बाँकी'),count:n.due},{label:L('All','सबै'),count:n.all}];
+ const extra=K.can('create')?`<button class="ef-preset" type="button" aria-pressed="false">${L('Drafts','मस्यौदा')} <b>${K.n(n.draft)}</b></button><button class="ef-preset" type="button" aria-pressed="false">${L('Voided','रद्द')} <b>${K.n(n.void)}</b></button>`:`<button class="ef-preset" type="button" aria-pressed="false">${L('Voided','रद्द')} <b>${K.n(n.void)}</b></button>`;
+ const c=picked.size;
+ const o={label:L('Invoices','बिलहरू'),search:{placeholder:L('Name, invoice or guardian','नाम, बिल वा अभिभावक')},pills:[K.pill(L('Class','कक्षा'),L('All','सबै')),K.pill(L('Month','महिना'),L('Poush','पुस'))],presets:pre,extra,
+  select:c?{n:L(`${c} chosen`,`${K.N(c)} छानिए`),note:`<span class="muted">${L(`${K.money(rows.slice(0,c).reduce((a,r)=>a+r.bal,0))} left to pay`,`${K.money(rows.slice(0,c).reduce((a,r)=>a+r.bal,0))} बाँकी`)}</span>`,actions:`<button class="ef-btn plain">${I('printer','sm')}${L('Print','प्रिन्ट')}</button><button class="ef-btn filled">${I('send','sm')}${L(`Remind ${c} ${noun(c)}`,`${K.N(c)} ${noun(c)}लाई सम्झाउनुहोस्`)}</button>`}:null,
+  allState:c?'mixed':false};
+ const who=r=>EdShell.table.who(K.av(r.k,'sm'),r.k.name,r.k.cls);
+ if(acct){
+  const bill=sel<0;
+  o.columns=[{label:L('Student','विद्यार्थी')},bill?{label:L('Bill','बिल')}:null,{label:L('Left to pay','बाँकी'),cls:'r'},{label:L('Late','ढिलो')},{label:'<span class="sr">'+L('Action','कार्य')+'</span>'}].filter(Boolean);
+  o.rows=rows.map((r,i)=>({cur:i===sel,picked:picked.has(i),label:L('Choose ','छान्नुहोस् ')+r.k.name,cells:[who(r),bill?{cls:'iv-for',html:`${K.code(r.no.slice(9))} · ${K.T(r.for)}`}:null,{cls:'r tnum',html:K.n(r.bal)},K.lateWord(r.late),{cls:'r',html:K.can('create')?`<button class="ef-btn plain rowact" aria-label="${L('Take payment for ','भुक्तानी लिनुहोस्: ')+r.k.name}">${L('Take','लिनुहोस्')}</button>`:''}].filter(Boolean)}));
+ } else {
+  o.columns=[{label:L('Student','विद्यार्थी')},{label:L('Left to pay','बाँकी'),cls:'r'},{label:L('Late','ढिलो')},{label:L('Last reminder','पछिल्लो सम्झना')}];
+  o.rows=rows.map((r,i)=>({cur:i===sel,picked:picked.has(i),label:L('Choose ','छान्नुहोस् ')+r.k.name,cells:[who(r),{cls:'r tnum',html:K.n(r.bal)},K.lateWord(r.late),`<span class="muted">${K.T(r.rem)}</span>`]}));
+ }
+ o.list=rows.map((r,i)=>`<a class="ef-rowitem" href="#" data-i="${i}">${K.av(r.k)}<span class="ef-row-main"><div class="ef-row-title" data-clarity-mask="true">${r.k.name}</div><div class="ef-row-sub">${r.k.cls}</div></span><span class="ef-row-val"><b data-clarity-mask="true">${K.money(r.bal)}</b><small>${K.lateWord(r.late)} ${L('late','ढिलो')}</small></span></a>`);
+ o.foot=L(`Showing ${rows.length} of ${K.n(acct?n.late:n.old)}. More arrive as you scroll.`,`${K.n(acct?n.late:n.old)} मध्ये ${K.N(rows.length)} देखाइँदै। स्क्रोल गर्दा थप आउँछन्।`);
+ if(K.wide&&sel>=0)o.quick=ql(rows[sel]);
+ if(st==='loading'){o.rows=Array.from({length:8},()=>({cells:o.columns.map((c,j)=>j?K.skel(j===1?'110px':'64px',12):`<span class="f-who"><span class="ef-av sm ef-skel"></span>${K.skel('120px',12)}</span>`)}));o.list=[K.skelRows(8)];o.foot='';o.presets=pre.map(p=>({label:p.label,on:p.on}));o.extra='';}
+ return K.tbl(o);
+}
+
+K.screen({
+ place:'invoices', mode:'root', title:['Invoices','बिलहरू'],
+ personas:['admin','principal','vp','accountant'],
+ action(){return st==='empty'||!K.can('create')||(K.wide&&(sel>=0||picked.size))?null:{label:K.L('Bill students','विद्यार्थीलाई बिल'),icon:'receipt'}},
+ render(K){
+  const sub=st==='loading'?L('Term 2','दोस्रो त्रैमासिक'):st==='empty'?L('Term 2 · none yet','दोस्रो त्रैमासिक · अहिलेसम्म छैन'):L(`Term 2 · ${K.n(n.all)} invoices`,`दोस्रो त्रैमासिक · ${K.n(n.all)} बिल`);
+  const head=K.d==='desktop'?K.header({sub,actions:st==='empty'?'':`<button class="ef-btn plain">${I('download','sm')}${L('Export','निर्यात')}</button>`}):K.phoneTitle(sub);
+  const sep='<i class="sep" aria-hidden="true">·</i>';
+  const band=st!=='empty'&&st!=='loading'&&K.wide?`<p class="f-facts" data-clarity-mask="true">${L(`<b>${K.money(big?34120000:3842500)}</b> billed this term`,`यो त्रैमासिक <b>${K.money(big?34120000:3842500)}</b> बिल`)}${sep}<button class="f-link" data-p="1">${L(`${K.money(big?10953520:1224200)} left to pay`,`${K.money(big?10953520:1224200)} तिर्न बाँकी`)}</button>${sep}<button class="f-link" data-p="0">${acct?L(`${K.n(n.late)} late`,`${K.n(n.late)} ढिलो`):L(`${K.n(n.old)} more than 60 days late`,`${K.n(n.old)} ६० दिनभन्दा ढिलो`)}</button></p>`:'';
+  const off=st==='offline'?K.offline(L('<b>Offline.</b> This list is from 9:40 AM. New invoices and payments appear when you are back online.','<b>अफलाइन।</b> यो सूची बिहान ९:४० को हो। अनलाइन भएपछि नयाँ देखिन्छ।')):'';
+  if(st==='empty')return head+readyHTML();
+  const err=st==='error'?K.error(L('Invoices after the first 50 didn’t load','पहिलो ५० पछिका बिल लोड भएनन्'),L('The ones above are up to date. Scroll again or try once more.','माथिका अद्यावधिक छन्। फेरि स्क्रोल गर्नुहोस् वा प्रयास गर्नुहोस्।')):'';
+  return head+off+band+table()+err;
+ },
+ after(K){
+  K.$$('.tbl tbody tr').forEach((tr,i)=>tr.onclick=e=>{if(e.target.closest('.cb,.rowact')||st==='loading')return;const was=sel<0;sel=i;picked.clear();K.rerender();const p=K.$('.ql');if(p&&was)EdForge.play(p,[{opacity:0,transform:'translateX(16px)'},{opacity:1,transform:'none'}],'base','out')});
+  K.$$('.tbl tbody .cb').forEach((c,i)=>c.onclick=e=>{e.stopPropagation();picked.has(i)?picked.delete(i):picked.add(i);sel=-1;K.rerender()});
+  const xb=K.$('.bulkbar .xbtn');if(xb)xb.onclick=()=>{picked.clear();K.rerender()};
+  const x=K.$('#qlx');if(x)x.onclick=()=>{sel=-1;K.rerender()};
+  K.$$('.toolbar .ef-preset').forEach(b=>b.onclick=()=>K.$$('.toolbar .ef-preset').forEach(y=>y.setAttribute('aria-pressed',y===b)));
+  K.$$('.f-facts .f-link').forEach(b=>b.onclick=()=>{const t=K.$$('.toolbar .presets > .ef-preset')[+b.dataset.p];if(t)t.click()});
+  document.getElementById('dev').classList.toggle('f-paneled',K.d==='ipad'&&sel>=0);
+ }
+});
+})();
+
+</script>
+</body></html>

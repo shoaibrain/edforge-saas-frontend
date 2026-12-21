@@ -36,6 +36,7 @@ import {
   type FilterGroup,
   type FilterValue,
 } from '..'
+import { shellScroll } from '../../../hooks/useShellScroll'
 
 beforeAll(async () => {
   await initI18n().changeLanguage('en')
@@ -159,85 +160,30 @@ describe('FilterSheet for a server-counted list', () => {
   })
 })
 
-describe('the sticky toolbar never moves the rows (F1)', () => {
-  it('pays the stuck 6 / 8 back with margins, and animates both together', () => {
-    let y = 0
-    const real = HTMLElement.prototype.getBoundingClientRect
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      if (this.hasAttribute('data-frame-top')) return { top: -y, bottom: -y, left: 0, right: 0, width: 0, height: 0, x: 0, y: -y, toJSON: () => ({}) } as DOMRect
-      return real.call(this)
-    })
+describe('the sticky toolbar never moves the rows (F1, QA 8)', () => {
+  it('keeps the same spacing at rest and pinned: 6 above paid back by the margin, so the field and the rows stay put', () => {
     const { container } = render(
-      <div data-testid="pane" style={{ overflowY: 'auto' }}>
+      <main id="main-content" style={{ overflowY: 'auto' }}>
         <MobilePageFrame title="Students" accessory={<span>toolbar</span>}>
           <p>list</p>
         </MobilePageFrame>
-      </div>,
+      </main>,
     )
     const toolbar = container.querySelector('[data-accessory]') as HTMLElement
-    expect(toolbar).toHaveClass('-mt-1.5', 'mb-0', 'pt-1.5', 'pb-1')
+    expect(toolbar).toHaveClass('sticky', '-mt-1.5', 'pt-1.5', 'pb-1')
+    const rest = toolbar.className
     act(() => {
-      y = 200
-      const pane = screen.getByTestId('pane')
+      const pane = document.getElementById('main-content')!
       pane.scrollTop = 200
       pane.dispatchEvent(new Event('scroll'))
+      shellScroll.flush()
     })
-    expect(toolbar).toHaveAttribute('data-stuck', 'true')
-    // 6 above and 8 below, minus 6 and 4 of margin: the same 4 px in the flow as at rest.
-    expect(toolbar).toHaveClass('pt-1.5', 'pb-2', '-mt-1.5', '-mb-1')
-    expect(toolbar.className).toContain('transition-[background-color,box-shadow,padding,margin]')
-  })
-})
-
-describe('the search field does not drop when the toolbar pins (QA 8)', () => {
-  // The spacing classes the frame puts on the toolbar, in px.
-  const PX: Record<string, number> = { '0': 0, '1': 4, '1.5': 6, '2': 8 }
-  const spacing = (el: HTMLElement) => {
-    const read = (side: 'mt' | 'pt' | 'pb' | 'mb') => {
-      const hit = [...el.classList].find((c) => new RegExp(`^-?${side}-[0-9.]+$`).test(c))
-      if (!hit) return 0
-      const value = PX[hit.replace(/^-?\w+-/, '')]
-      return hit.startsWith('-') ? -value : value
-    }
-    return { mt: read('mt'), pt: read('pt'), pb: read('pb'), mb: read('mb') }
-  }
-
-  it('keeps the field the same distance from the pinned edge, and the rows still', () => {
-    let y = 0
-    const real = HTMLElement.prototype.getBoundingClientRect
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      if (this.hasAttribute('data-frame-top')) return { top: -y, bottom: -y, left: 0, right: 0, width: 0, height: 0, x: 0, y: -y, toJSON: () => ({}) } as DOMRect
-      return real.call(this)
-    })
-    const { container } = render(
-      <div data-testid="pane" style={{ overflowY: 'auto' }}>
-        <MobilePageFrame title="Students" accessory={<span>toolbar</span>}>
-          <p>list</p>
-        </MobilePageFrame>
-      </div>,
-    )
-    const toolbar = container.querySelector('[data-accessory]') as HTMLElement
-    expect(toolbar).toHaveAttribute('data-stuck', 'false')
-    const rest = spacing(toolbar)
-    act(() => {
-      y = 200
-      const pane = screen.getByTestId('pane')
-      pane.scrollTop = 200
-      pane.dispatchEvent(new Event('scroll'))
-    })
-    expect(toolbar).toHaveAttribute('data-stuck', 'true')
-    const stuck = spacing(toolbar)
-    // Sticky pins the toolbar's edge; the field sits its top padding below it.
-    expect(stuck.pt).toBe(6)
-    expect(rest.pt).toBe(stuck.pt)
-    // In the flow the field starts where it did, and the rows under it do not move (F1).
-    expect(rest.mt + rest.pt).toBe(stuck.mt + stuck.pt)
-    expect(rest.mt + rest.pt + rest.pb + rest.mb).toBe(stuck.mt + stuck.pt + stuck.pb + stuck.mb)
+    expect(toolbar.className).toBe(rest)
   })
 })
 
 describe('rows (F9, F10)', () => {
-  it('draws a person as 36px initials upright, and keeps the 40px circle elsewhere', () => {
+  it('draws a person as a 40px circle with 14px initials on every device', () => {
     render(
       <GroupedList aria-label="Students">
         <ListRow title="Bibek T." subtitle="Roll 2" initials="Bibek T." />
@@ -250,10 +196,11 @@ describe('rows (F9, F10)', () => {
     expect(initials('A')).toBeInTheDocument()
     expect(initials('?')).toBeInTheDocument()
     // A row's subtitle is 13 in tertiary ink upright, as on the boards.
-    expect(screen.getByText('Roll 2')).toHaveClass('phone-portrait:text-phone-footnote', 'phone-portrait:text-[rgb(var(--text-tertiary))]')
-    const circle = initials('BT')
+    expect(screen.getByText('Roll 2')).toHaveClass('phone:text-phone-footnote', 'phone:text-[rgb(var(--text-tertiary))]')
+    const circle = initials('BT').closest('[data-avatar]') as HTMLElement
     expect(circle).toHaveAttribute('aria-hidden', 'true')
-    expect(circle).toHaveClass('h-10', 'w-10', 'phone-portrait:h-9', 'phone-portrait:w-9', 'phone-portrait:text-phone-footnote', 'phone-portrait:font-bold')
+    expect(circle).toHaveClass('h-10', 'w-10', 'text-sm')
+    expect(circle.className).not.toMatch(/phone:(h|w)-9/)
     expect(circle).toHaveClass('rounded-full', 'bg-[rgb(var(--background-tertiary))]')
     expect(circle.querySelector('img')).toBeNull()
   })
@@ -273,7 +220,7 @@ describe('rows (F9, F10)', () => {
         <MobileCardRow title="Asha K." leading={<RowInitials name="Asha K." />} href="/s/1" />
       </GroupedList>,
     )
-    expect(document.querySelector('[data-row-chevron]')).toHaveClass('phone-portrait:hidden')
+    expect(document.querySelector('[data-row-chevron]')).toHaveClass('phone:hidden')
   })
 })
 
@@ -297,7 +244,7 @@ describe('counts in Nepali', () => {
     expect(screen.getByRole('button', { name: '४२ नतिजा देखाउनुहोस्' })).toBeInTheDocument()
   })
 
-  it('a phone on its side keeps the digits it always had', async () => {
+  it('a phone on its side uses Nepali digits too', async () => {
     setLandscapePhone()
     await i18n.changeLanguage('ne')
     const chips = Array.from({ length: 12 }, (_, i) => ({ id: `class:${i}`, label: `Class ${i}` }))
@@ -307,7 +254,7 @@ describe('counts in Nepali', () => {
         <FilterSheet open onClose={vi.fn()} sections={filterSections(GROUPS)} value={{}} onApply={vi.fn()} resultCount={42} />
       </>,
     )
-    expect(screen.getByRole('button', { name: 'फिल्टर, 12 लागू' })).toHaveTextContent('12')
-    expect(screen.getByRole('button', { name: '42 नतिजा देखाउनुहोस्' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'फिल्टर, १२ लागू' })).toHaveTextContent('१२')
+    expect(screen.getByRole('button', { name: '४२ नतिजा देखाउनुहोस्' })).toBeInTheDocument()
   })
 })

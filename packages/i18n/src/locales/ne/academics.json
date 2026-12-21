@@ -1,4 +1,8 @@
 {
+  "routeError": {
+    "title": "यो पृष्ठ खुल्न सकेन",
+    "body": "यसको केही भाग लोड हुन सकेन। फेरि प्रयास गर्नुहोस्, वा शैक्षिक पृष्ठमा फर्कनुहोस्।"
+  },
   "setupGate": {
     "title": "यो विद्यालय अझै खुलेको छैन",
     "body": "विद्यालय तयार भएपछि कक्षा, हाजिरी र अंक खुल्छन्। विद्यालयको प्रोफाइलमा बाँकी चरण पूरा गर्नुहोस्, अनि विद्यालय खोल्नुहोस्।",
@@ -43,10 +47,8 @@
     "documents": "कागजात"
   },
   "error": {
-    "failedToLoad": "प्रोफाइल लोड गर्न असफल",
-    "failedToLoadDescription": "यो विद्यार्थीको प्रोफाइल लोड गर्न सकिएन। कृपया फेरि प्रयास गर्नुहोस्।",
     "retry": "फेरि प्रयास गर्नुहोस्",
-    "noPermission": "तपाईंसँग यो विद्यार्थीको प्रोफाइल हेर्ने अनुमति छैन। यो विद्यार्थी तपाईंको तोकिएको सेक्सनमा नहुन सक्छ।"
+    "recordFailed": "यो विद्यार्थीको रेकर्ड खुल्न सकेन"
   },
   "status": {
     "active": "सक्रिय",
@@ -111,19 +113,11 @@
     "lowAttendance": "९०% भन्दा कम उपस्थितिले शैक्षिक प्रदर्शनमा असर पार्न सक्छ। अनुसरण विचार गर्नुहोस्।",
     "highAttendance": "उत्कृष्ट उपस्थिति रेकर्ड!"
   },
-  "gradeLegend": {
-    "a": "A (९०+)",
-    "b": "B (८०-८९)",
-    "c": "C (७०-७९)",
-    "d": "D (६०-६९)",
-    "f": "F (<६०)"
-  },
   "tableHeaders": {
     "number": "#",
     "class": "कक्षा",
     "subject": "विषय",
     "teacher": "शिक्षक",
-    "grade": "ग्रेड",
     "academicYear": "शैक्षिक वर्ष",
     "entryDate": "प्रवेश मिति",
     "status": "स्थिति"
@@ -311,22 +305,6 @@
       "transferredFromAnotherSchool": "अर्को school बाट transferred",
       "scholarshipPlaceholder": "जस्तै Dalit, Janajati, ..."
     },
-    "schedule": {
-      "attendanceSummary": "Attendance Summary",
-      "rate": "Rate",
-      "totalDays": "कुल दिन",
-      "class": "Class",
-      "subject": "Subject",
-      "removeConfirm": "{{student}} लाई {{section}} बाट हटाउने? यसले विद्यार्थीलाई यो section बाट unlink गर्छ।",
-      "removeFromSection": "Section बाट हटाउनुहोस्",
-      "credits": "Credits",
-      "noAttendanceData": "अहिलेसम्म हाजिरी छैन",
-      "noScheduleData": "Schedule data छैन",
-      "addSectionsHint": "Attendance र grades track गर्न विद्यार्थीलाई class sections मा थप्नुहोस्।",
-      "enrollSectionsHint": "विद्यार्थी sections मा enrolled भएपछि classes र attendance data यहाँ देखिन्छ।",
-      "attendanceHistory": "Attendance History",
-      "viewGrades": "Grades हेर्नुहोस्"
-    },
     "glance": {
       "today": "आज",
       "thisTerm": "यो सत्र",
@@ -360,27 +338,16 @@
   "studentsModule": {
     "phone": {
       "title": "विद्यार्थीहरू",
-      "search": "नाम, विद्यार्थी नम्बर वा फोनले खोज्नुहोस्",
       "total": "{{value}} विद्यार्थी",
       "totalActive_one": "{{value}} सक्रिय विद्यार्थी",
       "totalActive_other": "{{value}} सक्रिय विद्यार्थी",
       "totalSuspended_one": "{{value}} निलम्बित विद्यार्थी",
       "totalSuspended_other": "{{value}} निलम्बित विद्यार्थी",
       "emptyTitle": "यहाँ अहिलेसम्म विद्यार्थी छैनन्",
-      "emptyFiltered": "कोही मिलेनन्। खोज वा फिल्टर हटाउनुहोस्।",
       "number": "नं. {{number}}",
       "noGrade": "कक्षा नभएका",
       "loading": "लोड हुँदै…",
       "more": "थप {{count}} देखाउनुहोस्",
-      "statusFilter": "स्थिति",
-      "status": {
-        "active": "सक्रिय",
-        "pending": "भर्ना बाँकी",
-        "suspended": "निलम्बित",
-        "all": "सबै"
-      },
-      "gradeFilter": "कक्षा",
-      "allGrades": "सबै कक्षा",
       "records": {
         "header": "अभिलेख",
         "families": "परिवार",
@@ -558,33 +525,9 @@
         "marks": "{{obtained}}/{{full}}"
       }
     },
-    "insight": {
-      "enrolledAcrossGrades": "{{students}} विद्यार्थी {{grades}} grades मा enrolled",
-      "attendanceToday": "आज {{rate}}% attendance",
-      "noAttendanceData": "attendance data छैन",
-      "atRiskStudents": "{{value}} at-risk विद्यार्थी",
-      "atRiskStudents_other": "{{value}} at-risk विद्यार्थी",
-      "noAtRiskStudents": "at-risk विद्यार्थी छैन"
-    },
     "noSchool": {
       "title": "School छान्नुहोस्",
       "description": "Student directory हेर्न sidebar बाट school छान्नुहोस्।"
-    },
-    "bulk": {
-      "requiresAdmin": "प्रशासक भूमिका आवश्यक छ"
-    },
-    "filters": {
-      "or": "वा"
-    },
-    "widgets": {
-      "enrollmentLoadFailed": "Enrollment data लोड गर्न सकिएन",
-      "atRiskLoadFailed": "At-risk data लोड गर्न सकिएन",
-      "attendanceLoadFailed": "Attendance data लोड गर्न सकिएन",
-      "gradeLoadFailed": "Grade data लोड गर्न सकिएन"
-    },
-    "stats": {
-      "recentEnrollments": "+{{value}} recent",
-      "partialData": "Partial data"
     },
     "previousDues": {
       "title": "अघिल्लो बक्यौता",
@@ -625,46 +568,6 @@
   },
   "gradeLabel": "ग्रेड {{level}}",
   "ageLabel": "{{age}} वर्ष",
-  "dataTable": {
-    "errorTitle": "डाटा लोड गर्न असफल",
-    "errorDescription": "अनपेक्षित त्रुटि भयो।",
-    "retry": "फेरि प्रयास गर्नुहोस्",
-    "clearSearch": "खोज खाली गर्नुहोस्",
-    "clearFilters": "फिल्टरहरू हटाउनुहोस्",
-    "clearActiveFilters": "हटाउनुहोस् ({{count}})",
-    "clearSelection": "छनोट हटाउनुहोस्",
-    "selectedRows": "{{count}} चयन गरिएको",
-    "selectedRows_other": "{{count}} चयन गरिएको",
-    "paginationShowing": "{{start}}-{{end}} / {{total}} नतिजा",
-    "rowsPerPage": "{{size}} / पृष्ठ",
-    "previousPage": "अघिल्लो",
-    "nextPage": "अर्को",
-    "loadingPage": "लोड हुँदै...",
-    "rowDensity": "पङ्क्ति घनत्व",
-    "comfortableDensity": "आरामदायी",
-    "comfortableDensityTitle": "आरामदायी पङ्क्तिहरू",
-    "compactDensity": "सघन",
-    "compactDensityTitle": "सघन पङ्क्तिहरू",
-    "viewOptions": "दृश्य",
-    "toggleColumns": "स्तम्भहरू देखाउने/लुकाउने",
-    "export": "निर्यात",
-    "exportFormats": {
-      "csv": "CSV निर्यात गर्नुहोस्",
-      "xlsx": "XLSX निर्यात गर्नुहोस्"
-    },
-    "xlsxUnavailable": "XLSX निर्यात अर्को चरणमा आउनेछ",
-    "filterAriaLabel": "{{title}} फिल्टर",
-    "clearFilter": "फिल्टर हटाउनुहोस्",
-    "moreFilters": "थप फिल्टरहरू",
-    "selection": {
-      "aria": "चयन कारबाहीहरू",
-      "selected": "{{count}} चयन गरियो",
-      "selectAll": "सबै {{count}} चयन गर्नुहोस्",
-      "clear": "चयन खाली गर्नुहोस्"
-    },
-    "partialSearch": "अहिलेसम्म खोजिएका रेकर्डबाट मिल्दा नतिजा देखाइएको छ; अझ हुन सक्छन्।",
-    "continueSearching": "खोज जारी राख्नुहोस्"
-  },
   "attendance": {
     "phone": {
       "roll": "रोल {{roll}}",
@@ -736,7 +639,7 @@
         "back": "शैक्षिक",
         "listLabel": "कक्षाकोठाहरू",
         "summary": "{{enrolled}} मध्ये {{marked}} को हाजिरी · {{total}} मध्ये {{taken}} कक्षाकोठा लिइयो",
-        "marked": "रोलमा रहेका {{total}} मध्ये {{recorded}}",
+        "marked": "दर्ता भएका {{total}} मध्ये {{recorded}}",
         "notTaken": "हाजिरी बाँकी",
         "noSchool": "विद्यालय पात्रोले यो दिन बिदा देखाउँछ।",
         "noGrade": "कक्षा नभएका",
@@ -802,7 +705,6 @@
     "inactive": "निष्क्रिय",
     "current": "हालको",
     "teacher": "शिक्षक",
-    "primaryInstructor": "मुख्य प्रशिक्षक",
     "student": "विद्यार्थी",
     "students": "{{count}} विद्यार्थी",
     "students_other": "{{count}} विद्यार्थी",
@@ -816,159 +718,6 @@
     "staff_other": "{{count}} कर्मचारी",
     "more": "+{{count}} थप"
   },
-  "enums": {
-    "employmentStatus": {
-      "active": "सक्रिय",
-      "on_leave": "बिदामा",
-      "suspended": "निलम्बित",
-      "terminated": "सेवा समाप्त"
-    },
-    "staffRole": {
-      "teacher": "शिक्षक",
-      "principal": "प्रधानाध्यापक",
-      "vice_principal": "सहायक प्रधानाध्यापक",
-      "counselor": "परामर्शदाता",
-      "admin_staff": "प्रशासनिक कर्मचारी"
-    },
-    "examResult": {
-      "generated": "बनाइएको",
-      "pending": "विचाराधीन",
-      "none": "—"
-    }
-  },
-  "tables": {
-    "students": {
-      "actions": {
-        "message": "सन्देश",
-        "moveSection": "सेक्सन सार्नुहोस्",
-        "archive": "अभिलेख गर्नुहोस्"
-      },
-      "bulk": {
-        "message": "सन्देश",
-        "move": "सार्नुहोस्",
-        "archive": "अभिलेख"
-      }
-    },
-    "enrollment": {
-      "types": {
-        "new": "नयाँ",
-        "re_enrollment": "पुन: भर्ना",
-        "transfer": "स्थानान्तरण"
-      }
-    },
-    "courses": {
-      "columns": {
-        "code": "कोड",
-        "courseName": "पाठ्यक्रम नाम",
-        "subject": "विषय",
-        "type": "प्रकार",
-        "status": "स्थिति",
-        "level": "तह"
-      },
-      "actions": {
-        "actions": "कार्यहरू",
-        "quickView": "छिटो हेर्नुहोस्",
-        "viewFullDetails": "पूरा विवरण हेर्नुहोस्",
-        "editCourse": "पाठ्यक्रम सम्पादन गर्नुहोस्",
-        "activate": "सक्रिय गर्नुहोस्",
-        "deactivate": "निष्क्रिय गर्नुहोस्"
-      },
-      "warnings": {
-        "missingAcademicSubjectTitle": "सूक्ष्म शैक्षिक विषय सेट गरिएको छैन। रिपोर्ट कार्डले यो विषय क्षेत्र प्रयोग गर्छ — अझ सूक्ष्म लेबलका लागि विषय थप्नुहोस्।",
-        "missingAcademicSubject": "सूक्ष्म शैक्षिक विषय सेट गरिएको छैन"
-      },
-      "empty": {
-        "title": "कुनै पाठ्यक्रम भेटिएन",
-        "description": "सूचीमा पहिलो पाठ्यक्रम थपेर सुरु गर्नुहोस्।",
-        "action": "पाठ्यक्रम थप्नुहोस्"
-      }
-    },
-    "sections": {
-      "columns": {
-        "section": "सेक्सन",
-        "course": "पाठ्यक्रम",
-        "teacher": "शिक्षक",
-        "period": "अवधि",
-        "room": "कोठा",
-        "enrollment": "भर्ना",
-        "status": "स्थिति"
-      },
-      "actions": {
-        "sectionActions": "सेक्सन कार्यहरू",
-        "viewDetails": "विवरण हेर्नुहोस्",
-        "viewRoster": "रोस्टर हेर्नुहोस्",
-        "editSection": "सेक्सन सम्पादन गर्नुहोस्",
-        "sendNotification": "सूचना पठाउनुहोस्",
-        "notify": "सूचना पठाउनुहोस्"
-      },
-      "search": "सेक्सन खोज्नुहोस्...",
-      "empty": {
-        "title": "कुनै सेक्सन भेटिएन",
-        "description": "तालिका बनाउन पहिलो कक्षा सेक्सन सिर्जना गर्नुहोस्।"
-      }
-    },
-    "teachers": {
-      "actions": {
-        "changeRole": "भूमिका परिवर्तन गर्नुहोस्",
-        "updateStatus": "स्थिति अद्यावधिक गर्नुहोस्"
-      }
-    },
-    "exams": {
-      "columns": {
-        "exam": "परीक्षा",
-        "type": "प्रकार",
-        "term": "सत्र",
-        "grades": "ग्रेडहरू",
-        "schedule": "तालिका",
-        "status": "स्थिति",
-        "results": "नतिजा"
-      },
-      "results": {
-        "generated": "बनाइएको",
-        "pending": "विचाराधीन"
-      },
-      "search": "परीक्षा खोज्नुहोस्...",
-      "schedule": {
-        "daysAgo": "{{count}} दिन अघि",
-        "today": "आज",
-        "inDays": "{{count}} दिनमा",
-        "duration": "{{count}} दिन"
-      },
-      "empty": {
-        "title": "मिल्ने परीक्षा छैन",
-        "description": "फिल्टर समायोजन गर्नुहोस् वा तालिका सुरु गर्न यस शैक्षिक वर्षको पहिलो परीक्षा सिर्जना गर्नुहोस्।"
-      }
-    },
-    "examScores": {
-      "search": "नामबाट विद्यार्थी खोज्नुहोस्...",
-      "subject": "विषय",
-      "student": "विद्यार्थी",
-      "grade": "ग्रेड",
-      "score": "अङ्क",
-      "scoreForStudent": "{{studentName}} का लागि अङ्क",
-      "componentScoreForStudent": "{{studentName}} का लागि {{component}} अङ्क",
-      "subjectFallback": "विषय",
-      "maxMarks": "{{marks}} अधिकतम",
-      "summary": "{{students}} · अधिकतम {{max}}",
-      "pass": "उत्तीर्ण {{marks}}",
-      "emptyNoStudents": "अङ्क दिनुपर्ने विद्यार्थी छैन",
-      "emptyNoActiveForGrades": "यस परीक्षाको ग्रेड समूहमा कुनै सक्रिय विद्यार्थी भर्ना छैन ({{grades}})।",
-      "emptyNoActiveEnrollments": "यस शैक्षिक वर्षका लागि कुनै सक्रिय भर्ना छैन।",
-      "noSubjectsTitle": "अहिलेसम्म कुनै विषय छैन",
-      "noSubjectsDescription": "अङ्क प्रविष्ट गर्नुअघि विषयहरू ट्याबमा विषय थप्नुहोस्।",
-      "lockedStatus": "परीक्षा {{status}} अवस्थामा हुँदा अङ्क प्रविष्टि लक हुन्छ। अङ्क Scheduled वा In Progress अवस्थामा मात्र प्रविष्ट वा सम्पादन गर्न सकिन्छ।",
-      "lockedPermission": "तपाईंसँग अङ्क सम्पादन गर्ने अनुमति छैन।",
-      "invalidRows": "{{count}} पङ्क्ति अमान्य (०–{{max}})",
-      "invalidRows_other": "{{count}} पङ्क्ति अमान्य (०–{{max}})",
-      "noChanges": "कुनै परिवर्तन छैन",
-      "pendingChanges": "{{count}} परिवर्तन बाँकी",
-      "pendingChanges_other": "{{count}} परिवर्तन बाँकी",
-      "blankCount": "{{count}} खाली",
-      "blankCount_other": "{{count}} खाली",
-      "saving": "सुरक्षित गर्दै...",
-      "saveScores": "अङ्क सुरक्षित गर्नुहोस्"
-    }
-  },
   "curriculumModule": {
     "actions": {
       "addCourse": "Course थप्नुहोस्"
@@ -978,51 +727,14 @@
       "gradeLevels": "ग्रेड स्तरहरू",
       "standards": "मापदण्डहरू"
     },
-    "filters": {
-      "all": "सबै",
-      "search": "Course code वा नामबाट खोज्नुहोस्...",
-      "allSubjects": "सबै Subject",
-      "allTypes": "सबै Type",
-      "creditType": "Credit type",
-      "allCreditTypes": "सबै Credit Type",
-      "gradeLevel": "Grade level",
-      "allGrades": "सबै Grade",
-      "clear": "Clear ({{value}})",
-      "exportAria": "Course CSV export गर्नुहोस्"
-    },
     "form": {
       "incompleteTitle": "Course data अपूर्ण छ",
       "incompleteDescription": "यस course मा granular Academic Subject छैन। Report card label र Ed-Fi subject rollup सही बनाउन तल सेट गरेर Save गर्नुहोस्।",
-      "identityTitle": "Course Identity",
-      "identityDescription": "Course code subject र grade levels बाट auto-generate हुन्छ। यो unique identifier हो र सिर्जना भएपछि परिवर्तन गर्न सकिँदैन।",
-      "courseCodePlaceholder": "जस्तै MATH-101",
-      "courseCodeCustom": "Custom code - स्वतः अपडेट हुँदैन।",
-      "courseCodeAutoGenerated": "Subject र grades बाट auto-generate हुन्छ - override गर्न edit गर्नुहोस्।",
-      "duplicateCourseCode": "यो course code पहिले नै प्रयोगमा छ - Regenerate वा edit गर्नुहोस्।",
-      "regenerate": "Regenerate",
-      "courseNamePlaceholder": "जस्तै Algebra I",
-      "classificationDescription": "यस course लाई subject, type र credit level अनुसार वर्गीकरण गर्नुहोस्। Broad Ed-Fi subject area academic subject बाट स्वतः निस्किन्छ।",
-      "academicSubject": "Academic Subject",
-      "academicSubjectMissingTooltip": "Missing — report-card labels र Ed-Fi subject rollup का लागि आवश्यक।",
-      "selectAcademicSubject": "Academic subject छान्नुहोस्",
-      "selectCourseType": "Course type छान्नुहोस्",
-      "creditType": "Credit Type",
-      "selectCreditType": "Credit type छान्नुहोस्",
-      "selectDuration": "Duration छान्नुहोस्",
-      "creditsPlaceholder": "जस्तै 1",
-      "periodsPerWeek": "हप्ताको Periods",
-      "periodsPerWeekPlaceholder": "जस्तै 5",
-      "gradeLevelsDescription": "यो course उपलब्ध हुने grade levels छान्नुहोस्।",
       "outsideSchoolGradeRange": "School grade range बाहिर",
-      "descriptionObjectivesTitle": "Description & Objectives",
-      "descriptionObjectivesDescription": "Course description र learning objectives परिभाषित गर्नुहोस्।",
-      "courseDescription": "Course Description",
-      "courseDescriptionPlaceholder": "यस course ले समेट्ने विषय, लक्ष्य र विद्यार्थी अपेक्षा लेख्नुहोस्...",
       "learningObjectives": "Learning Objectives",
       "objectivePlaceholder": "Objective लेखेर Enter थिच्नुहोस्",
       "objectiveCount": "{{count}}/{{max}} objectives",
       "materialsTitle": "Course Materials",
-      "materialsDescription": "यस course का textbooks, workbooks वा digital resources थप्नुहोस्।",
       "addMaterial": "Material थप्नुहोस्",
       "noMaterials": "अहिलेसम्म material थपिएको छैन। सुरु गर्न Add Material क्लिक गर्नुहोस्।",
       "materialNumber": "Material {{number}}",
@@ -1061,9 +773,11 @@
     "coursePage": {
       "backToCurriculum": "पाठ्यक्रममा फर्कनुहोस्",
       "backToCourse": "विषयमा फर्कनुहोस्",
+      "readOnly": "तपाईं पाठ्यक्रम सूची हेर्न सक्नुहुन्छ तर विषय थप्न वा परिवर्तन गर्न सक्नुहुन्न। प्रधानाध्यापक वा संस्थाका प्रशासकलाई भन्नुहोस्।",
       "createTitle": "विषय थप्नुहोस्",
       "createLede": "विषय भनेको विद्यालयले हरेक वर्ष सेक्सनहरूमा तालिका बनाउने सूची प्रविष्टि हो। धेरैजसो कुरा पछि बदल्न सकिन्छ; कोड बदल्न सकिँदैन।",
       "editTitle": "{{name}} सम्पादन गर्नुहोस्",
+      "editTitleUnnamed": "पाठ्यक्रम सम्पादन",
       "editLede": "परिवर्तनहरू आगामी सेक्सन, समय तालिका र प्रगति पत्रमा लागू हुन्छन्। पहिले जारी भएका प्रगति पत्रहरू जस्ताको तस्तै रहन्छन्।",
       "loading": "विषय लोड हुँदैछ…",
       "notFound": "यो विषय फेला परेन। यो हटाइएको हुन सक्छ।",
@@ -1345,180 +1059,7 @@
     "count_one": "{{n}} पाठ्यक्रम",
     "count_other": "{{n}} पाठ्यक्रम"
   },
-  "teachersModule": {
-    "roles": {
-      "teacher": "Teacher",
-      "principal": "Principal",
-      "vice_principal": "Vice Principal",
-      "counselor": "Counselor",
-      "admin": "Admin"
-    }
-  },
   "moduleOverview": {
-    "title": "{{title}} Overview",
-    "retryLoading": "पुनः लोड गर्नुहोस्",
-    "insight": {
-      "enrolledAcrossGrades": "{{grades}} ग्रेडमा {{students}} विद्यार्थी भर्ना",
-      "enrolledAcrossGrades_other": "{{grades}} ग्रेडमा {{students}} विद्यार्थी भर्ना",
-      "attendanceToday": "आज {{value}}% उपस्थिति",
-      "noAttendanceData": "उपस्थिति डाटा छैन",
-      "atRiskStudents": "{{count}} जोखिममा विद्यार्थी",
-      "atRiskStudents_other": "{{count}} जोखिममा विद्यार्थी",
-      "noAtRiskStudents": "जोखिममा विद्यार्थी छैन"
-    },
-    "guards": {
-      "selectSchoolTitle": "विद्यालय छान्नुहोस्",
-      "selectSchoolDescription": "Academics overview हेर्न sidebar बाट विद्यालय छान्नुहोस्।",
-      "noAcademicYearTitle": "सक्रिय शैक्षिक वर्ष छैन",
-      "noAcademicYearDescription": "Overview data हेर्न school calendar मा academic year set र activate गर्नुहोस्।",
-      "roleTitle": "तपाईंको भूमिकाका लागि देखाइँदैन",
-      "roleDescription": "तपाईंको भूमिकाले विद्यालयका शैक्षिक तथ्याङ्क हेर्न सक्दैन। चाहिएमा विद्यालय प्रशासकलाई सोध्नुहोस्।"
-    },
-    "actions": {
-      "enrollStudent": "विद्यार्थी भर्ना",
-      "enrollStudentAria": "विद्यार्थी भर्ना गर्नुहोस्",
-      "takeAttendance": "उपस्थिति लिनुहोस्",
-      "takeAttendanceAria": "उपस्थिति लिनुहोस्"
-    },
-    "filters": {
-      "last7Days": "पछिल्ला ७ दिन",
-      "last30Days": "पछिल्ला ३० दिन",
-      "thisSemester": "यो semester",
-      "thisYear": "यो वर्ष",
-      "or": "वा",
-      "fromDate": "सुरु मिति",
-      "toDate": "अन्त्य मिति",
-      "allGrades": "सबै ग्रेड",
-      "kindergarten": "Kindergarten",
-      "preK": "Pre-K",
-      "clear": "हटाउनुहोस्",
-      "exportCsv": "CSV Export",
-      "exportCsvAria": "भर्ना CSV export गर्नुहोस्"
-    },
-    "kpis": {
-      "totalEnrolled": "यो वर्ष भर्ना भएका",
-      "recent": "+{{count}} हालै",
-      "grades": "{{count}} ग्रेड",
-      "acrossGrades": "{{count}} ग्रेडमा",
-      "thisAcademicYear": "यो शैक्षिक वर्ष",
-      "activeSections": "सक्रिय सेक्सनहरू",
-      "teachers": "{{count}} शिक्षक",
-      "studentSectionRatio": "{{value}}:१ विद्यार्थी-सेक्सन अनुपात",
-      "activeClasses": "सक्रिय कक्षाहरू",
-      "todayAttendance": "आजको उपस्थिति",
-      "partialData": "आंशिक डाटा",
-      "attendanceBreakdown": "{{present}} उपस्थित · {{absent}} अनुपस्थित · {{late}} ढिलो",
-      "today": "आज",
-      "atRiskStudents": "जोखिममा विद्यार्थी",
-      "below80": "{{count}} ८०% भन्दा कम",
-      "riskBreakdown": "{{critical}} गम्भीर · {{warning}} चेतावनी",
-      "below90Threshold": "९०% सीमाभन्दा कम",
-      "region": "मुख्य मेट्रिक्स",
-      "notTakenYet": "हाजिरी लिन बाँकी"
-    },
-    "needsAttention": {
-      "title": "ध्यान आवश्यक"
-    },
-    "errors": {
-      "enrollmentChart": "भर्ना chart लोड गर्न सकिएन",
-      "staffRoster": "कर्मचारी सूची लोड गर्न सकिएन"
-    },
-    "attendanceTrend": {
-      "title": "उपस्थिति प्रवृत्ति",
-      "subtitle": "३०-दिन rolling average",
-      "actual": "Actual",
-      "target": "{{value}}% लक्ष्य",
-      "average": "Avg {{value}}%",
-      "tooltipPresent": "{{total}} मध्ये {{present}} उपस्थित",
-      "srNoData": "उपस्थिति प्रवृत्ति डाटा उपलब्ध छैन।",
-      "srSummary": "पछिल्ला ३० दिनमा उपस्थिति दर {{min}}% देखि {{max}}% सम्म थियो, औसत {{avg}}%, {{target}}% लक्ष्यसँग तुलना गरिएको।",
-      "empty": "अहिलेसम्म उपस्थिति डाटा रेकर्ड गरिएको छैन",
-      "aria": "३० दिनको उपस्थिति प्रवृत्ति",
-      "viewAttendance": "उपस्थिति हेर्नुहोस्"
-    },
-    "enrollmentChart": {
-      "title": "ग्रेड स्तर अनुसार भर्ना",
-      "total": "{{total}} कुल",
-      "aria": "ग्रेड स्तर अनुसार भर्ना, कुल {{total}} विद्यार्थी",
-      "tooltip": "{{count}} विद्यार्थी · {{percentage}}%",
-      "tooltip_other": "{{count}} विद्यार्थी · {{percentage}}%",
-      "empty": "भर्ना डाटा छैन",
-      "viewEnrollment": "भर्ना हेर्नुहोस्"
-    },
-    "alerts": {
-      "criticalTitle": "{{count}} विद्यार्थीको उपस्थिति ८०% भन्दा कम — तुरुन्त intervention आवश्यक",
-      "criticalTitle_other": "{{count}} विद्यार्थीको उपस्थिति ८०% भन्दा कम — तुरुन्त intervention आवश्यक",
-      "criticalSubtitle": "३०-दिन अवधि · कुल {{total}} जोखिममा",
-      "viewDetails": "विवरण हेर्नुहोस्",
-      "warningTitle": "{{count}} विद्यार्थी ९०% उपस्थिति सीमाभन्दा कम",
-      "warningTitle_other": "{{count}} विद्यार्थी ९०% उपस्थिति सीमाभन्दा कम",
-      "warningSubtitle": "उपस्थिति दर विद्यालय सीमाभन्दा कम",
-      "review": "Review",
-      "unrecordedTitle": "आज {{count}} विद्यार्थीको उपस्थिति रेकर्ड छैन",
-      "unrecordedTitle_other": "आज {{count}} विद्यार्थीको उपस्थिति रेकर्ड छैन",
-      "unrecordedSubtitle": "आज सबै विद्यार्थीहरूको उपस्थिति रेकर्ड गरिएको छैन"
-    },
-    "staffRoster": {
-      "title": "कर्मचारी सूची",
-      "active": "{{count}} सक्रिय",
-      "loadFailed": "Staff data लोड गर्न सकिएन",
-      "empty": "Staff member छैन",
-      "unknown": "अज्ञात",
-      "staff": "कर्मचारी",
-      "general": "सामान्य",
-      "fullTime": "पूर्णकालीन",
-      "contract": "करार",
-      "teachers": "{{count}} शिक्षक",
-      "teachers_other": "{{count}} शिक्षक"
-    },
-    "options": {
-      "title": "Page options",
-      "showHideWidgets": "Widgets देखाउने/लुकाउने",
-      "resetToDefault": "Default मा reset",
-      "back": "पछाडि"
-    },
-    "stats": {
-      "scrollLeft": "Stats बायाँ scroll",
-      "scrollRight": "Stats दायाँ scroll",
-      "regionLabel": "Key performance indicators"
-    },
-    "updated": {
-      "justNow": "अहिले update भयो",
-      "minutesAgo": "{{value}}m अघि update भयो",
-      "hoursAgo": "{{value}}h अघि update भयो",
-      "refreshTitle": "Refresh गर्न क्लिक गर्नुहोस्"
-    },
-    "widgets": {
-      "quickStats": "Quick stats",
-      "insights": "Insights",
-      "insightsCharts": "Insights & Charts",
-      "activityAlerts": "Activity & Alerts"
-    },
-    "signals": {
-      "needAttention": "ध्यान चाहिन्छ",
-      "allClear": "सबै ठीक छ",
-      "minimize": "सानो बनाउनुहोस्",
-      "acknowledge": "बुझेँ",
-      "acknowledged": "स्वीकार गरियो",
-      "acknowledgedHint": "स्वीकार गरियो — उल्टाउन क्लिक गर्नुहोस्",
-      "dismiss": "हटाउनुहोस्",
-      "emptyTitle": "तपाईं पूर्ण रूपमा अद्यावधिक हुनुहुन्छ।",
-      "domains": {
-        "attendance": "उपस्थिति",
-        "assessment": "मूल्याङ्कन",
-        "finance": "वित्त",
-        "enrollment": "भर्ना",
-        "capacity": "क्षमता",
-        "dataQuality": "डेटा गुणस्तर"
-      }
-    },
-    "today": {
-      "greetingPlain": {
-        "morning": "शुभ प्रभात",
-        "afternoon": "शुभ दिन",
-        "evening": "शुभ साँझ"
-      }
-    },
     "band": {
       "label": "आज शैक्षिक",
       "title": "शैक्षिक",
@@ -1733,87 +1274,12 @@
       "notTakingToggle": "नलिएको: {{name}}",
       "notTakingPart": "यो विषय लिँदैन"
     },
-    "description": "Midterm, final र term examinations योजना, सञ्चालन र publish गर्नुहोस्",
-    "descriptionWithYear": "{{yearName}} का exam योजना, सञ्चालन र publish गर्नुहोस्",
-    "createExam": "Exam सिर्जना गर्नुहोस्",
-    "createDisabledTitle": "पहिले term सहितको शैक्षिक वर्ष चाहिन्छ",
-    "noActiveYear": {
-      "title": "सक्रिय शैक्षिक वर्ष छैन",
-      "description": "Exam schedule गर्न यस विद्यालयका लागि current academic year सेट गर्नुहोस्।"
-    },
-    "bulk": {
-      "changeStatus": "स्थिति परिवर्तन",
-      "generateResults": "Result बनाउनुहोस्",
-      "changeStatusComingSoon": "{{count}} exam को bulk status change — चाँडै आउँदैछ",
-      "generateComingSoon": "{{count}} exam को result generation queue हुनेछ — चाँडै आउँदैछ",
-      "onlyClosed": "Result card closed exams बाट मात्र बनाउन सकिन्छ।"
-    },
-    "bulkDrawer": {
-      "title": "Exam स्थिति परिवर्तन गर्नुहोस्",
-      "selectedCount": "{{value}} exam चयन गरिएको",
-      "selectedCount_other": "{{value}} exams चयन गरिएको",
-      "moveTo": "यसमा सार्नुहोस्",
-      "noSharedTarget": "चयन गरिएका सबै exam बाट एउटै status मा जान मिल्दैन — selection घटाउनुहोस् वा group मा सार्नुहोस्।",
-      "targetStatusAria": "लक्षित स्थिति",
-      "notes": "नोटहरू",
-      "optional": "(वैकल्पिक)",
-      "notesPlaceholder": "हरेक transition सँग जाने कारण वा context थप्नुहोस्...",
-      "selection": "Selection ({{count}})",
-      "statusCount": "{{value}} exam",
-      "statusCount_other": "{{value}} exams",
-      "pickTarget": "लक्ष्य छान्नुहोस्",
-      "targetPreview": "→ {{target}}",
-      "skippedPreview": "— skipped ({{target}} मा जाने बाटो छैन)",
-      "applying": "लागू गर्दै...",
-      "applyTo": "{{count}} मा लागू गर्नुहोस्",
-      "toast": {
-        "movedAll": "{{value}} exam {{target}} मा सारियो",
-        "movedAll_other": "{{value}} exams {{target}} मा सारिए",
-        "noneMoved": "कुनै exam सारिएन — {{error}}",
-        "movedPartial": "{{value}} {{target}} मा सारियो",
-        "skipped": "{{value}} skipped",
-        "failed": "{{value}} failed",
-        "separator": " · "
-      }
-    },
-    "filter": {
-      "filteredBy": "Filter:",
-      "clear": "हटाउनुहोस् (१)"
-    },
-    "summary": {
-      "total": "कुल Exam",
-      "live": "Live Now",
-      "upcoming": "आउँदैछ",
-      "awaiting": "Result प्रतीक्षा",
-      "readiness": "Result तयारी",
-      "typeTermCount": "{{types}} प्रकार · {{terms}} term",
-      "inSession": "चलिरहेको",
-      "nothingLive": "Live छैन",
-      "allCaughtUp": "सबै पूरा",
-      "actionNeeded": "Action चाहिन्छ",
-      "noClosed": "Closed exam छैन",
-      "generatedCount": "{{generated}}/{{total}} generated",
-      "readinessAria": "Result तयारी: {{percent}}% ({{generated}} of {{total}} generated)",
-      "nextHint": "अर्को: {{examName}} · {{days}}d मा",
-      "noUpcoming": "आउँदै गरेको छैन"
-    },
     "status": {
       "draft": "Draft",
       "scheduled": "Scheduled",
       "in_progress": "चलिरहेको",
       "closed": "Closed",
       "published": "Published"
-    },
-    "transitions": {
-      "draft": "Draft मा सार्नुहोस्",
-      "scheduled": "Schedule गर्नुहोस्",
-      "in_progress": "Exam सुरु गर्नुहोस्",
-      "closed": "Exam बन्द गर्नुहोस्",
-      "published": "Exam publish गर्नुहोस्"
-    },
-    "transitionConfirm": {
-      "closed": "यो exam बन्द गर्ने हो? अङ्क locked हुन्छन् र enrolled विद्यार्थीहरूका result cards बन्नेछन्। बन्द गरेपछि मात्र publish गर्न सकिन्छ।",
-      "published": "यो exam publish गर्ने हो? यसले exam lifecycle पूरा भएको मान्छ।"
     },
     "types": {
       "midterm": "Midterm",
@@ -1825,64 +1291,10 @@
       "pre_board": "प्रि-बोर्ड",
       "monthly_test": "मासिक परीक्षा"
     },
-    "resultGeneration": {
-      "label": "Result generation",
-      "pending": "Result card बनाउँदै...",
-      "generated": "Result card बनेको छ",
-      "failed": "Result generation असफल",
-      "generatedAt": "{{dateTime}} मा generated"
-    },
     "detail": {
-      "backToExams": "Exam मा फर्कनुहोस्",
       "notFoundTitle": "Exam भेटिएन",
       "notFoundDescription": "यो exam हटाइएको हुन सक्छ वा तपाईंलाई access छैन।",
-      "noTerm": "Term छैन",
-      "grades": "ग्रेडहरू",
-      "edit": "सम्पादन",
-      "resultCards": "Result Cards",
-      "closeDrawer": "Drawer बन्द गर्नुहोस्",
-      "lifecycle": "Lifecycle",
-      "lifecycleComplete": "यो exam published छ — lifecycle पूरा भयो।",
-      "tabsAria": "Exam tabs",
-      "tabs": {
-        "overview": "Overview",
-        "subjects": "Subjects",
-        "scores": "Scores"
-      },
-      "fields": {
-        "type": "Type",
-        "term": "Term",
-        "status": "Status",
-        "gradeLevels": "Grade Levels",
-        "startDate": "Start Date",
-        "endDate": "End Date",
-        "created": "Created",
-        "description": "Description"
-      },
       "loading": "परीक्षा लोड हुँदैछ…"
-    },
-    "drawer": {
-      "createTitle": "Exam सिर्जना गर्नुहोस्",
-      "editTitle": "Exam सम्पादन गर्नुहोस्",
-      "saving": "सेभ गर्दै...",
-      "creating": "सिर्जना गर्दै...",
-      "detailsTitle": "Exam विवरण",
-      "detailsDescription": "Exam को नाम राख्नुहोस् र type तथा term छान्नुहोस्।",
-      "examName": "Exam नाम",
-      "examNamePlaceholder": "जस्तै, First Term Exam",
-      "selectExamType": "Exam type छान्नुहोस्",
-      "selectTerm": "Term छान्नुहोस्",
-      "examTypeLocked": "Locked: exam type Draft अवस्थामा मात्र परिवर्तन गर्न सकिन्छ।",
-      "termLocked": "सिर्जना भएपछि term परिवर्तन गर्न सकिँदैन।",
-      "gradeLevelsDescription": "यो exam दिने grade(s) scope गर्नुहोस्। यसले Subjects picker, score roster र Result Card generation चलाउँछ।",
-      "gradeLevelsLocked": "Locked: grade levels Draft अवस्थामा मात्र परिवर्तन गर्न सकिन्छ।",
-      "gradeLevelsHelper": "Per-grade exam का लागि एउटा, वा grade-split का लागि धेरै grade छान्नुहोस् (जस्तै Grade ९ + १०)।",
-      "scheduleTitle": "तालिका",
-      "scheduleDescription": "यो exam कहिले चल्छ?",
-      "descriptionDescription": "यस exam बारे optional notes।",
-      "descriptionPlaceholder": "Optional description...",
-      "loadingGradeLevels": "उपलब्ध grade levels लोड गर्दै...",
-      "noGradeLevels": "यस विद्यालयमा enabled grade levels configured छैन। Exam सिर्जना गर्नु अघि Settings -> Grade Levels मा सेट गर्नुहोस्।"
     },
     "subjects": {
       "count": "{{value}} subject(s)",
@@ -1942,13 +1354,8 @@
       "allGrades": "सबै कक्षा"
     },
     "resultCards": {
-      "absentTitle": "Absent / Not graded",
       "fail": "Fail",
-      "gradeLabel": "Grade {{grade}}",
       "published": "Published",
-      "draft": "Draft",
-      "publishConfirm": "यो result card publish गर्ने हो? Publishing final हुन्छ र उल्ट्याउन सकिँदैन।",
-      "allCards": "सबै result cards",
       "percentage": "प्रतिशत",
       "division": "Division",
       "result": "Result",
@@ -1958,29 +1365,14 @@
       "termGpa": "Term GPA",
       "overall": "Overall",
       "subject": "Subject",
-      "marks": "Marks",
       "passMarksShort": "Pass M.",
       "score": "Score",
       "grade": "Grade",
       "pass": "Pass",
       "total": "Total",
       "conduct": "Conduct",
-      "conductPlaceholder": "Conduct note...",
-      "saveConduct": "Conduct सेभ गर्नुहोस्",
       "classTeacherRemark": "Class-Teacher Remark",
-      "remarkPlaceholder": "Class-teacher remark...",
-      "saveRemark": "Remark सेभ गर्नुहोस्",
-      "publishedReadOnly": "Published - read only",
-      "draftReview": "Draft - review then publish",
-      "printPdf": "Print / PDF",
       "publish": "Publish",
-      "generatingTitle": "Result cards बनाउँदै...",
-      "generatingDescription": "सामान्यतया केही सेकेन्ड लाग्छ। तयार भएपछि सूची आफै अद्यावधिक हुन्छ।",
-      "generationFailedTitle": "Result generation असफल",
-      "generationFailedDescription": "Result cards बनाउन समस्या भयो। Exam फेरि खोल्दै र बन्द गर्दै retry गर्न सकिन्छ।",
-      "emptyTitle": "Result Cards अझै छैन",
-      "emptyDescription": "Exam closed भएपछि result cards स्वचालित रूपमा बनिन्छन्। सबै scores प्रविष्ट भएपछि exam close गर्नुहोस्।",
-      "student": "विद्यार्थी",
       "print": {
         "reportCard": "रिपोर्ट कार्ड",
         "progressReport": "प्रगति रिपोर्ट",
@@ -1997,21 +1389,6 @@
         "gradePrefix": "ग्रेड",
         "emisPrefix": "EMIS"
       }
-    },
-    "signals": {
-      "endingTodayTitle": "{{count}} चलिरहेका परीक्षा आज सकिन्छन्",
-      "endingTodaySub": "बन्द हुनुअघि अङ्क प्रविष्ट गर्नुहोस्",
-      "awaitingTitle": "{{count}} बन्द परीक्षाका नतिजा बाँकी छन्",
-      "awaitingSub": "नतिजा नबनेसम्म रिपोर्ट कार्ड रोकिन्छन्",
-      "startingSoonTitle": "{{count}} परीक्षा ७ दिनभित्र सुरु हुन्छन्",
-      "startingSoonSub": "तालिका र तयारी पक्का गर्नुहोस्",
-      "viewLive": "चलिरहेका हेर्नुहोस्",
-      "viewAwaiting": "बाँकी हेर्नुहोस्",
-      "viewUpcoming": "आगामी हेर्नुहोस्"
-    },
-    "refused": {
-      "title": "तपाईंको भूमिकाका लागि परीक्षा देखाइँदैन",
-      "description": "परीक्षा हेर्न वा तयार गर्न चाहिएमा विद्यालय प्रशासकलाई सोध्नुहोस्।"
     },
     "marks": {
       "saved_one": "{{count}} अंक सुरक्षित भयो",
@@ -2106,14 +1483,6 @@
       "final": "वार्षिक परीक्षा",
       "monthly_test": "मासिक परीक्षा"
     },
-    "typeAbbr": {
-      "unit_test": "एप",
-      "terminal": "त्रै",
-      "send_up": "से",
-      "pre_board": "प्रि",
-      "final": "वा",
-      "monthly_test": "मा"
-    },
     "typeHints": {
       "unit_test": "सत्रभित्रको छोटो परीक्षा। अंक कक्षामै रहन्छ।",
       "terminal": "सत्रको अन्त्यको परीक्षा। यसको नतिजा पत्र परिवारमा जान्छ।",
@@ -2129,16 +1498,10 @@
       "4": "चौथो"
     },
     "toasts": {
-      "created": "परीक्षा बनाइयो",
-      "updated": "परीक्षा सुरक्षित भयो",
       "deleted": "परीक्षा मेटाइयो",
       "moved": "परीक्षा {{status}} मा सारियो",
-      "paperAdded": "पत्र थपियो",
-      "paperUpdated": "पत्र सुरक्षित भयो",
-      "paperRemoved": "पत्र हटाइयो",
       "conduct": "आचरण सुरक्षित भयो",
-      "remark": "टिप्पणी सुरक्षित भयो",
-      "cardPublished": "नतिजा पत्र प्रकाशित भयो"
+      "remark": "टिप्पणी सुरक्षित भयो"
     },
     "pending": {
       "title": "{{feature}}: EdForge को प्रतीक्षामा",
@@ -2419,8 +1782,8 @@
         "retry": "फेरि प्रयास गर्नुहोस्"
       },
       "refused": {
-        "title": "तपाईंको भूमिकाका लागि परीक्षा अझै खुलेको छैन",
-        "body": "तपाईंको भूमिकालाई परीक्षा अनुमति दिन EdForge लाई अनुरोध गर्नुहोस्। विद्यालयको तथ्यांकमा कुनै समस्या छैन।"
+        "title": "परीक्षा शिक्षण कर्मचारीले चलाउँछन्",
+        "body": "विद्यालय प्रशासकले पहुँच दिन सक्नुहुन्छ।"
       },
       "selection": {
         "label": "छानिएका परीक्षा",
@@ -3096,17 +2459,13 @@
       "progress": "प्रगति"
     },
     "actions": {
-      "newSection": "नयाँ सेक्सन",
       "edit": "सम्पादन गर्नुहोस्",
       "editSection": "कक्षाकोठा सम्पादन गर्नुहोस्",
       "printRoster": "रोस्टर PDF",
       "backToClassrooms": "कक्षाहरूमा फर्कनुहोस्",
-      "backToSection": "सेक्सनमा फर्कनुहोस्",
       "openGradebook": "ग्रेडबुक खोल्नुहोस्",
       "openAttendance": "उपस्थिति खोल्नुहोस्",
-      "viewAllClasswork": "सबै कक्षा कार्य हेर्नुहोस्",
       "takeAttendance": "उपस्थिति लिनुहोस्",
-      "viewRoster": "रोस्टर हेर्नुहोस्",
       "loadMore": "थप लोड गर्नुहोस्",
       "loading": "लोड हुँदै...",
       "retry": "फेरि प्रयास गर्नुहोस्",
@@ -3123,37 +2482,16 @@
     "aria": {
       "tabs": "कक्षाहरू ट्याबहरू",
       "classroomTabs": "कक्षा ट्याबहरू",
-      "progressViews": "प्रगति दृश्यहरू",
-      "createMenu": "सिर्जना मेनु",
       "sectionActions": "कक्षाकोठाका कार्यहरू",
-      "createClasswork": "कक्षा कार्य सिर्जना गर्नुहोस्",
-      "createClassworkOptions": "कक्षा कार्य विकल्पहरू",
-      "loadingClasswork": "कक्षा कार्य लोड हुँदै",
-      "loadingClassworkItems": "कक्षा कार्य वस्तुहरू लोड हुँदै...",
-      "retryLoadingClasswork": "कक्षा कार्य फेरि लोड गर्नुहोस्",
       "closeDrawer": "ड्रअर बन्द गर्नुहोस्",
-      "openItem": "{{title}} खोल्नुहोस्",
-      "newTopicName": "नयाँ विषय नाम",
       "addTopic": "विषय थप्नुहोस्",
       "attachments": "संलग्नकहरू:"
     },
     "empty": {
-      "noClassesTitle": "अहिलेसम्म कुनै कक्षा छैन",
-      "noClassesDescription": "सुरु गर्न पहिलो कक्षा सेक्सन सिर्जना गर्नुहोस्। कक्षाहरू यहाँ कार्डको रूपमा देखिनेछन्।",
-      "selectClassSectionTitle": "कक्षा सेक्सन छान्नुहोस्",
-      "selectClassSectionDescription": "विद्यार्थी ग्रेड हेर्न र व्यवस्थापन गर्न ड्रपडाउनबाट सेक्सन छान्नुहोस्।",
       "sectionNotFound": "कक्षाकोठा भेटिएन",
-      "sectionNotFoundDescription": "यो कक्षाकोठा हटाइएको हुन सक्छ, वा तपाईंलाई यसको पहुँच छैन।",
-      "noGradesRecorded": "अहिलेसम्म कुनै ग्रेड रेकर्ड गरिएको छैन",
-      "noAttendanceToday": "आजका लागि अहिलेसम्म कुनै उपस्थिति रेकर्ड गरिएको छैन",
-      "noStudentsEnrolled": "अहिलेसम्म कुनै विद्यार्थी भर्ना छैन",
-      "noClassworkYet": "अहिलेसम्म कुनै कक्षा कार्य छैन",
-      "noClassworkWithTopics": "विषयहरू सेटअप छन् तर अहिलेसम्म कक्षा कार्य छैन। सुरु गर्न असाइनमेन्ट, क्विज वा सामग्री सिर्जना गर्नुहोस्।",
-      "noClassworkDescription": "आफ्नो कक्षाका लागि असाइनमेन्ट, क्विज र सामग्री सिर्जना गर्नुहोस्।",
-      "noClassworkItems": "अहिलेसम्म कुनै कक्षा कार्य वस्तु छैन"
+      "sectionNotFoundDescription": "यो कक्षाकोठा हटाइएको हुन सक्छ, वा तपाईंलाई यसको पहुँच छैन।"
     },
     "gradebook": {
-      "setAcademicYearBeforeGrades": "ग्रेड रेकर्ड गर्नु अघि शैक्षिक वर्ष सेटअप गर्नुहोस्।",
       "classAverage": "कक्षा औसत"
     },
     "context": {
@@ -3161,49 +2499,30 @@
       "across": "भरि",
       "courses": "पाठ्यक्रमहरू",
       "studentsEnrolled": "विद्यार्थी भर्ना",
-      "avgUtilization": "औसत उपयोग",
-      "studentsAtRisk": "विद्यार्थी जोखिममा (६०% भन्दा कम)",
-      "concentratedIn": "केन्द्रित",
-      "atFullPassRate": "१००% उत्तीर्ण दरमा",
       "grading": "ग्रेडिङ",
       "complete": "पूरा",
-      "recordedToday": "आज रेकर्ड गरिएको",
-      "sevenDayAverage": "७-दिन औसत",
-      "vsThirtyDay": "३०-दिनसँग तुलना",
-      "flaggedBelowAttendance": "९०% भन्दा कम उपस्थितिमा चिन्हित"
+      "recordedToday": "आज रेकर्ड गरिएको"
     },
     "card": {
       "noTeacherAssigned": "शिक्षक तोकिएको छैन"
     },
     "detail": {
-      "createSectionTitle": "कक्षा सेक्सन सिर्जना गर्नुहोस्",
-      "createSectionDescription": "पाठ्यक्रम, शिक्षक र तालिका विवरणसहित नयाँ कक्षा सेक्सन सेटअप गर्नुहोस्।",
-      "studentsWithCapacity": "{{current}}/{{max}} विद्यार्थी ({{percent}}%)",
-      "enrolledWithCapacity": "{{current}}/{{max}} भर्ना ({{percent}}%)",
-      "studentsRecordedToday": "{{total}} मध्ये {{recorded}} विद्यार्थी आज रेकर्ड गरिएको",
-      "studentsEnrolledCount": "{{count}} विद्यार्थी भर्ना",
-      "studentsEnrolledCount_other": "{{count}} विद्यार्थी भर्ना",
-      "todayRate": "आजको दर",
       "course": "पाठ्यक्रम",
       "teacher": "शिक्षक",
       "room": "कोठा",
       "period": "अवधि",
-      "notAvailable": "उपलब्ध छैन",
       "notAssigned": "तोकिएको छैन"
     },
     "classwork": {
       "title": "सबै कक्षा कार्य",
       "failedToLoad": "कक्षा कार्य लोड गर्न असफल",
-      "failedToLoadDescription": "कक्षा कार्य डाटा ल्याउँदा त्रुटि भयो। कृपया फेरि प्रयास गर्नुहोस्।",
       "other": "अन्य",
       "create": "सिर्जना गर्नुहोस्",
       "assignment": "असाइनमेन्ट",
       "quiz": "क्विज",
-      "quizAssignment": "क्विज असाइनमेन्ट",
       "material": "सामग्री",
       "question": "प्रश्न",
       "topic": "विषय",
-      "topicNamePlaceholder": "विषय नाम...",
       "add": "थप्नुहोस्",
       "editTitle": "कक्षा कार्य सम्पादन गर्नुहोस्",
       "createTitle": "कक्षा कार्य सिर्जना गर्नुहोस्",
@@ -3213,22 +2532,15 @@
       "titlePlaceholder": "जस्तै Chapter 3 Reading Response",
       "titleRequired": "शीर्षक आवश्यक छ",
       "description": "विवरण",
-      "questionPlaceholder": "यहाँ आफ्नो प्रश्न लेख्नुहोस्...",
       "instructionsPlaceholder": "निर्देशन वा विवरण थप्नुहोस्...",
       "topicLabel": "विषय",
       "noTopic": "विषय छैन",
-      "quizSettings": "क्विज सेटिङहरू",
-      "assignmentSettings": "असाइनमेन्ट सेटिङहरू",
       "dueDate": "पेश गर्ने मिति",
       "pointsPossible": "सम्भावित अङ्क",
       "visibility": "दृश्यता",
       "draft": "मस्यौदा",
       "published": "प्रकाशित",
       "discardTitle": "परिवर्तनहरू त्याग्ने?",
-      "discardDescription": "तपाईंसँग सुरक्षित नगरिएका परिवर्तनहरू छन्। बन्द गर्न निश्चित हुनुहुन्छ?",
-      "discardLeaveDescription": "तपाईंसँग सुरक्षित नगरिएका परिवर्तनहरू छन्। छोड्न निश्चित हुनुहुन्छ? परिवर्तनहरू हराउनेछन्।",
-      "dueDateShort": "{{date}} सम्म",
-      "pointsShort": "{{points}} अङ्क",
       "typePlural": {
         "assignment": "असाइनमेन्टहरू",
         "quiz": "क्विजहरू",
@@ -3239,10 +2551,7 @@
     "overviewPanels": {
       "grades": "ग्रेडहरू",
       "attendance": "उपस्थिति",
-      "classwork": "कक्षा कार्य",
-      "failedLoadGrades": "ग्रेडहरू लोड गर्न असफल",
-      "failedLoadAttendance": "उपस्थिति लोड गर्न असफल",
-      "failedLoadClasswork": "कक्षा कार्य लोड गर्न असफल"
+      "classwork": "कक्षा कार्य"
     },
     "page": {
       "periodWithSet": "{{name}} · {{set}}",
@@ -3475,6 +2784,7 @@
       },
       "backToClassroom": "कक्षाकोठामा फर्कनुहोस्",
       "editTitle": "{{name}} सम्पादन",
+      "editTitleUnnamed": "कक्षाकोठा सम्पादन",
       "editLede": "नाम, आकार, शिक्षक, कोठा र तालिका बदल्न मिल्छ। पहिले लिइएको हाजिरी जुन शिक्षक र घण्टीमा लिइएको थियो, त्यहीँ रहन्छ।",
       "close": {
         "title": "कक्षाकोठा बन्द गर्नुहोस्",
@@ -3492,6 +2802,7 @@
         "help": "यो कक्षाकोठाले दैनिक हाजिरी लिन्छ।"
       },
       "readOnlyCreate": "तपाईं कक्षाकोठा हेर्न सक्नुहुन्छ तर थप्न सक्नुहुन्न। कक्षाकोठा थप्न प्रधानाध्यापक वा संस्थाका प्रशासकलाई भन्नुहोस्।",
+      "readOnlyEdit": "तपाईं यो कक्षाकोठा हेर्न सक्नुहुन्छ तर परिवर्तन गर्न सक्नुहुन्न। प्रधानाध्यापक वा संस्थाका प्रशासकलाई भन्नुहोस्।",
       "guide": {
         "title": "तपाईंले हेर्नुपर्ने सूचीबाट {{of}} मध्ये {{at}} औँ कक्षा",
         "bodyTeachers": "यो कक्षा कसले पढाउँछ छान्नुहोस्, अनि सुरक्षित गर्नुहोस्। सुरक्षित गरेपछि अर्को कक्षा खुल्छ।",
@@ -3955,8 +3266,16 @@
           "future": "अझै हाजिरी लिन मिल्दैन: यो दिन आएको छैन।",
           "outsideYear": "त्यो दिन हाजिरी लिन मिल्दैन: यो दिन यस कक्षाको शैक्षिक वर्षमा पर्दैन।",
           "notSchoolDay": "त्यो दिन हाजिरी लिन मिल्दैन: विद्यालय खुल्ने दिन होइन।",
-          "other": "सुरक्षित भएन: {{reason}}",
-          "notOnRoster": "सुरक्षित भएन: यीमध्ये केही विद्यार्थी त्यो दिन यो कक्षामा थिएनन्। हाजिरी फेरि लोड गरेर प्रयास गर्नुहोस्।"
+          "other": "सुरक्षित भएन। फेरि प्रयास गर्नुहोस्।",
+          "notOnRoster": "सुरक्षित भएन: यीमध्ये केही विद्यार्थी त्यो दिन यो कक्षामा थिएनन्। हाजिरी फेरि लोड गरेर प्रयास गर्नुहोस्।",
+          "changedSinceSent": "सुरक्षित भएन: यी हाजिरी पहिलो पटक पठाएपछि बदलिए। फेरि सुरक्षित गर्नुहोस्।",
+          "markChanged": "सुरक्षित भएन: तपाईंले खोलेपछि कसैले यो हाजिरी बदल्नुभयो। जाँचेर फेरि सुरक्षित गर्नुहोस्।",
+          "closed": "सुरक्षित भएन: यो कक्षाकोठा बन्द छ। परिवर्तन गर्न यसलाई फेरि खोल्नुहोस्।",
+          "gone": "सुरक्षित भएन: यो कक्षाकोठा अब छैन।",
+          "notAllowed": "सुरक्षित भएन: तपाईं यो कक्षाकोठाको हाजिरी लिन सक्नुहुन्न।",
+          "busy": "सुरक्षित भएन: यिनै विद्यार्थीका अरू हाजिरी एकै समयमा सुरक्षित हुँदै थिए। फेरि सुरक्षित गर्नुहोस्।",
+          "rulesUnavailable": "सुरक्षित भएन: विद्यालयका हाजिरी नियम पढ्न सकिएन। केही बेरपछि फेरि प्रयास गर्नुहोस्।",
+          "invalid": "सुरक्षित भएन: केही हाजिरी स्वीकार भएनन्। जाँचेर फेरि सुरक्षित गर्नुहोस्।"
         },
         "conflict": "तपाईंले खोलेपछि अरू कसैले यो दिन सुरक्षित गर्नुभयो: {{names}}। तपाईंका परिवर्तन राखिएका छन्।",
         "useTheirs": "उहाँकै राख्नुहोस्",
@@ -3975,10 +3294,6 @@
           "number": "विद्यार्थी आईडी",
           "unmarked": "नराखिएका पहिले"
         },
-        "markShown": "देखाइएका {{count}} विद्यार्थीलाई:",
-        "bulkPresent": "उपस्थित",
-        "bulkAbsent": "अनुपस्थित",
-        "bulkClear": "हटाउनुहोस्",
         "keys": "P, A, L, E, R ले विद्यार्थीको हाजिरी राख्छ · ↑↓ अर्को विद्यार्थी · ←→ स्थिति बदल्छ",
         "rowLabel": "{{name}} को हाजिरी",
         "changed": "बदलिएको",
@@ -3996,7 +3311,6 @@
         },
         "addNote": "टिप्पणी थप्नुहोस्",
         "notePlaceholder": "टिप्पणी",
-        "noteFor": "{{name}} को टिप्पणी",
         "counts": "{{present}} उपस्थित · {{absent}} अनुपस्थित · {{tardy}} ढिला · {{excused}} छुट · {{unmarked}} नराखिएका",
         "needReasonCount": "{{count}} लाई कारण चाहिन्छ",
         "needReasonCount_other": "{{count}} लाई कारण चाहिन्छ",
@@ -4337,30 +3651,13 @@
       "allClear": "आज यहाँ गर्नुपर्ने केही छैन।",
       "todo": {
         "attendance": "आजको हाजिरी बाँकी",
-        "attendanceDetail": "यो कक्षाकोठामा {{count}} विद्यार्थी",
-        "attendanceDetail_other": "यो कक्षाकोठामा {{count}} विद्यार्थी",
         "blanks": "{{count}} खाली अंक भर्न बाँकी",
-        "blanks_other": "{{count}} खाली अंक भर्न बाँकी",
-        "blanksDetail": "{{count}} विद्यार्थी · नभरेसम्म त्रैमासिक ग्रेडमा गनिँदैन",
-        "blanksDetail_other": "{{count}} विद्यार्थी · नभरेसम्म त्रैमासिक ग्रेडमा गनिँदैन",
-        "showBlanks": "उनीहरूलाई देखाउनुहोस्",
-        "outsideDetail": "ग्रेड रिपोर्टले उनीहरूलाई गलत पाठ्यक्रममा राख्छ।",
-        "reviewPeople": "मानिसहरूमा हेर्नुहोस्"
+        "blanks_other": "{{count}} खाली अंक भर्न बाँकी"
       },
       "comingUp": "आउँदै गरेका",
       "gradesDue": "{{term}} ग्रेड बुझाउने मिति",
-      "notFinalized": "अहिलेसम्म अन्तिम गरिएको छैन",
-      "nothingDue": "अर्को १४ दिनभित्र बुझाउनुपर्ने कक्षाकार्य छैन।",
-      "createClasswork": "कक्षाकार्य बनाउनुहोस्",
       "glance": "यो कक्षाकोठा एक नजरमा",
-      "glanceUnder": "{{count}} जना {{pct}}% रेखाभन्दा कम",
-      "glanceUnder_other": "{{count}} जना {{pct}}% रेखाभन्दा कम",
-      "glancePresent": "विद्यालयमा उपस्थित",
-      "glanceBelow": "कक्षाको औसत · {{count}} जना {{mark}}% उत्तीर्ण अंकभन्दा कम",
-      "glanceBelow_other": "कक्षाको औसत · {{count}} जना {{mark}}% उत्तीर्ण अंकभन्दा कम",
-      "glanceClasswork": "कार्य · {{graded}} अंक दिइएका · मस्यौदा: {{drafts}}",
-      "recent": "हालैका कक्षाकार्य",
-      "allClasswork": "सबै कक्षाकार्य"
+      "recent": "हालैका कक्षाकार्य"
     },
     "closed": {
       "title": "{{date}} मा बन्द भयो",
@@ -4389,7 +3686,6 @@
       "notTaken": "हाजिरी बाँकी",
       "present": "{{total}} मध्ये {{present}} उपस्थित",
       "period": "{{subject}} घण्टी",
-      "periodPlain": "घण्टी",
       "at": "{{time}} · कोठा {{room}}",
       "notToday": "आज छैन",
       "notSet": "तोकिएको छैन",
@@ -4405,164 +3701,8 @@
       "marksOf": "{{total}} मध्ये {{entered}}",
       "monthAttendance": "यो महिनाको हाजिरी",
       "absent3": "३+ दिन अनुपस्थित",
-      "absentStudents_one": "{{value}} विद्यार्थी",
-      "absentStudents_other": "{{value}} विद्यार्थी",
-      "absentNone": "कोही छैन",
       "takeAttendance": "हाजिरी लिनुहोस्",
       "enterMarks": "अङ्क भर्नुहोस्"
-    }
-  },
-  "gradesModule": {
-    "gradebook": {
-      "scoreForStudent": "{{studentName}} का लागि अङ्क"
-    },
-    "management": {
-      "recordGrades": "ग्रेड रेकर्ड गर्नुहोस्",
-      "newAssignment": "नयाँ असाइनमेन्ट",
-      "assignmentName": "असाइनमेन्ट नाम",
-      "assignmentPlaceholder": "जस्तै, Chapter 3 Quiz",
-      "assignmentPlaceholderAlt": "जस्तै, Chapter 5 Quiz",
-      "pointsPossible": "कुल सम्भावित अङ्क",
-      "category": "श्रेणी",
-      "assessmentPurpose": "मूल्यांकन उद्देश्य",
-      "dueDate": "अन्तिम मिति",
-      "studentScores": "विद्यार्थी अङ्क",
-      "enteredCount": "{{entered}} / {{total}} प्रविष्ट",
-      "searchStudents": "नामबाट विद्यार्थी खोज्नुहोस्...",
-      "noStudents": "यस सेक्सनमा विद्यार्थी भर्ना छैन।",
-      "noStudentMatches": "\"{{search}}\" सँग मिल्ने विद्यार्थी छैन।",
-      "saveGrades": "ग्रेड सेभ गर्नुहोस् ({{value}})",
-      "saveWithScores": "अङ्क सहित सेभ गर्नुहोस् ({{value}})",
-      "createAssignment": "असाइनमेन्ट सिर्जना गर्नुहोस्",
-      "scoreStatistics": "अङ्क तथ्याङ्क ({{value}} प्रविष्ट)",
-      "pasteScores": "अङ्क टाँस्नुहोस् (Name\\tScore प्रति line)",
-      "pasteScoresPlaceholder": "राम शर्मा\\t95\nसीता थापा\\t88",
-      "pasteFromSpreadsheet": "Spreadsheet बाट अङ्क टाँस्नुहोस्",
-      "apply": "लागू गर्नुहोस्",
-      "studentFallback": "विद्यार्थी",
-      "studentFallbackNumbered": "विद्यार्थी #{{number}}",
-      "categories": {
-        "tests": "परीक्षा",
-        "quizzes": "क्विज",
-        "homework": "गृहकार्य",
-        "participation": "सहभागिता",
-        "projects": "प्रोजेक्ट",
-        "finalExam": "अन्तिम परीक्षा",
-        "other": "अन्य"
-      },
-      "purposes": {
-        "autoDetect": "स्वतः पत्ता लगाउनुहोस्",
-        "formative": "Formative",
-        "summative": "Summative"
-      },
-      "stats": {
-        "mean": "औसत",
-        "median": "मध्यक",
-        "stdDev": "Std Dev",
-        "min": "न्यूनतम",
-        "max": "अधिकतम"
-      }
-    },
-    "finalization": {
-      "title": "ग्रेड अन्तिम गर्नुहोस्",
-      "titleWithTerm": "ग्रेड अन्तिम गर्नुहोस् — {{termName}}",
-      "loading": "ग्रेड लोड गर्दै...",
-      "reviewDescription": "अन्तिम गर्नु अघि ग्रेड समीक्षा गर्नुहोस्। अन्तिम गरिएका ग्रेडहरू locked हुन्छन् र परिवर्तन गर्न सकिँदैन।",
-      "toFinalize": "अन्तिम गर्नुपर्ने",
-      "alreadyFinal": "पहिले नै अन्तिम",
-      "noScores": "अङ्क छैन",
-      "emptyStubsWarning": "{{value}} विद्यार्थीमा scored assignments छैनन् र छोडिनेछन्।",
-      "lowGradesWarning": "{{value}} विद्यार्थी passing grade भन्दा तल छन्।",
-      "columns": {
-        "student": "विद्यार्थी",
-        "grade": "ग्रेड",
-        "letter": "अक्षर",
-        "status": "स्थिति"
-      },
-      "pass": "पास",
-      "fail": "फेल",
-      "allFinalized": "सबै ग्रेड पहिले नै अन्तिम छन्!",
-      "noneToFinalize": "अन्तिम गर्न scored assignments भएका विद्यार्थी छैनन्।",
-      "irreversibleTitle": "यो कार्य उल्ट्याउन सकिँदैन",
-      "irreversibleBefore": "तपाईं",
-      "irreversibleAfter": "ग्रेड अन्तिम गर्न लाग्दै हुनुहुन्छ। अन्तिम ग्रेडहरू locked हुन्छन् र परिमार्जन गर्न सकिँदैन।",
-      "finalizing": "ग्रेड अन्तिम गर्दै...",
-      "completeTitle": "ग्रेड अन्तिम भयो",
-      "completeDescription": "{{value}} ग्रेड सफलतापूर्वक अन्तिम भयो। यी ग्रेडहरू अब locked छन्।",
-      "errorCount": "{{value}} ग्रेड अन्तिम गर्न सकिएन।",
-      "continue": "जारी राख्नुहोस्",
-      "back": "पछाडि",
-      "finalizeGrades": "{{value}} ग्रेड अन्तिम गर्नुहोस्",
-      "done": "सकियो"
-    },
-    "overview": {
-      "subtitle": "विद्यालयभरको शैक्षिक प्रदर्शन",
-      "errorStats": "ग्रेड तथ्याङ्क लोड गर्न असफल",
-      "empty": "सेक्सनहरूमा अहिलेसम्म ग्रेड रेकर्ड गरिएको छैन।",
-      "sectionsGraded": "{{graded}} / {{total}} सेक्सन graded",
-      "actions": {
-        "more": "थप actions",
-        "exportGradebookCsv": "Gradebook CSV निर्यात गर्नुहोस्",
-        "exportAtRiskCsv": "At-Risk CSV निर्यात गर्नुहोस्"
-      },
-      "kpis": {
-        "atRiskHint": "६०% threshold भन्दा तल"
-      },
-      "completion": {
-        "graded": "ग्रेड गरिएको",
-        "remaining": "बाँकी",
-        "totalEntries": "कुल {{total}} assignment entries"
-      },
-      "assessment": {
-        "formativeExamples": "क्विज, गृहकार्य, सहभागिता",
-        "summativeExamples": "परीक्षा, exams, projects",
-        "formativeHigher": "Formative {{diff}}% बढी",
-        "higherSuffix": "summative भन्दा — राम्रो सन्तुलन।",
-        "summativeHigher": "Summative {{diff}}% बढी",
-        "summativeHigherSuffix": "formative भन्दा।",
-        "equal": "Formative र summative अङ्क बराबर छन् — राम्रो सन्तुलन।",
-        "unclassified": "+{{value}} unclassified (avg {{avg}}%)"
-      },
-      "distribution": {
-        "a": "A (९०–१००)",
-        "b": "B (८०–८९)",
-        "c": "C (७०–७९)",
-        "d": "D (६०–६९)",
-        "f": "F (०–५९)"
-      },
-      "category": {
-        "title": "श्रेणी प्रदर्शन",
-        "subtitle": "ग्रेडिङ policy category अनुसार औसत अङ्क",
-        "headers": {
-          "category": "श्रेणी",
-          "weight": "Wt.",
-          "score": "अङ्क",
-          "avg": "औसत"
-        }
-      },
-      "course": {
-        "title": "Course प्रदर्शन",
-        "subtitle": "सेक्सनहरूमा course अनुसार aggregated grade metrics"
-      },
-      "courseHeaders": {
-        "course": "Course",
-        "sections": "Sec.",
-        "students": "Std.",
-        "avgGrade": "Avg Grade ↓",
-        "gpa": "GPA",
-        "passRate": "Pass %"
-      },
-      "atRisk": {
-        "subtitle": "कुनै course मा ६०% भन्दा तल रहेका विद्यार्थी",
-        "studentCount": "{{value}} विद्यार्थी",
-        "empty": "ग्रेड threshold भन्दा तल विद्यार्थी छैनन्",
-        "headers": {
-          "student": "विद्यार्थी",
-          "course": "Course",
-          "grade": "ग्रेड",
-          "letter": "अक्षर"
-        }
-      }
     }
   },
   "family": {
@@ -4578,12 +3718,8 @@
     "removeMember": "विद्यार्थी हटाउनुहोस्",
     "relationshipNote": "सम्बन्ध टिप्पणी",
     "createFamily": "नयाँ परिवार",
-    "editFamily": "परिवार सम्पादन गर्नुहोस्",
-    "deleteFamily": "परिवार हटाउनुहोस्",
     "deleteConfirm": "परिवार {{name}} हटाउने? विद्यार्थीहरू अनलिंक हुन्छन् तर मेटिँदैनन्।",
     "searchPlaceholder": "नामद्वारा परिवार खोज्नुहोस्…",
-    "noFamilies": "अहिलेसम्म कुनै परिवार छैन।",
-    "noFamiliesDescription": "एकीकृत बिलिङका लागि दाजुभाइ/दिदीबहिनी समूहबद्ध गर्न परिवार सिर्जना गर्नुहोस्।",
     "created": "परिवार सिर्जना गरियो",
     "updated": "परिवार अद्यावधिक गरियो",
     "deleted": "परिवार हटाइयो",
@@ -4863,7 +3999,24 @@
       "pagerRange": "{{total}} कक्षाकोठामध्ये {{from}}–{{to}}",
       "pagerNav": "कक्षाकोठा सूचीका पानाहरू",
       "headLine_one": "{{value}} कक्षाकोठा · {{date}}",
-      "headLine_other": "{{value}} कक्षाकोठा · {{date}}"
+      "headLine_other": "{{value}} कक्षाकोठा · {{date}}",
+      "firstRun": {
+        "title": "अहिलेसम्म कक्षा छैन",
+        "body": "नर्सरीदेखि कक्षा १० सम्म वा तपाईंले पढाउने कक्षा थप्नुहोस्, त्यसपछि प्रत्येकका शाखा र कक्षा शिक्षक। विद्यार्थी र हाजिरी यहीँबाट सुरु हुन्छ।",
+        "action": "कक्षा र शाखा थप्नुहोस्",
+        "error": "कक्षा खुल्न सकेन",
+        "columns": {
+          "class": "कक्षा",
+          "teacher": "कक्षा शिक्षक",
+          "students": "विद्यार्थी",
+          "attendance": "आजको हाजिरी"
+        },
+        "leads": {
+          "one": "नर्सरी",
+          "two": "कक्षा १",
+          "three": "कक्षा २"
+        }
+      }
     },
     "gradebook": {
       "exam": {
@@ -5460,7 +4613,6 @@
       "showAll": "सबै देखाउनुहोस्",
       "noMatch": "यी फिल्टरसँग कुनै पाठ्यक्रम मेल खाँदैन।",
       "emptyTitle": "अहिलेसम्म पाठ्यक्रम छैन",
-      "emptyBody": "विद्यालयले पढाउने पाठ्यक्रम थप्नुहोस्; हरेक वर्ष तिनैबाट कक्षाकोठा खोलिन्छ।",
       "key": {
         "grades": "कक्षा",
         "yours": "तपाईंको विद्यालयमा",
@@ -5865,6 +5017,23 @@
         "refusedTitle": "विषय बदलिएन",
         "none": "कुनै विषय संग्रह गरिएको छैन।",
         "listFailed": "संग्रहित विषय लोड गर्न सकिएन।"
+      },
+      "firstRun": {
+        "title": "{{year}} का लागि पाठ्यक्रम छैन",
+        "body": "यस वर्षका पाठ्यक्रम एक-एक गरी थप्नुहोस्, त्यसपछि प्रत्येकका शिक्षक।",
+        "action": "पाठ्यक्रम थप्नुहोस्",
+        "error": "पाठ्यक्रम खुल्न सकेन",
+        "columns": {
+          "course": "पाठ्यक्रम",
+          "grade": "कक्षा",
+          "periods": "हप्तामा घण्टी",
+          "teacher": "शिक्षक"
+        },
+        "leads": {
+          "one": "अङ्ग्रेजी",
+          "two": "नेपाली",
+          "three": "गणित"
+        }
       }
     },
     "students": {
@@ -5921,6 +5090,7 @@
       "importStudents": "विद्यार्थी आयात",
       "reports": "रिपोर्ट",
       "addStudent": "विद्यार्थी भर्ना गर्नुहोस्",
+      "admitShort": "भर्ना",
       "heroLabel": "विद्यार्थीहरूको अवस्था",
       "year": "वर्ष {{year}}",
       "gradeCount": "{{count}} कक्षा",
@@ -6319,7 +5489,6 @@
         },
         "ready": "{{total}} मध्ये {{n}} जाँच पूरा। भर्ना गर्न तयार।",
         "notReady": "माथिका जाँच पूरा भएपछि भर्ना खुल्छ।",
-        "adminOnly": "विद्यालय प्रशासकले मात्र विद्यार्थी भर्ना गर्न सक्छन्।",
         "admit": "{{name}} लाई भर्ना गर्नुहोस्",
         "invoicePreview": {
           "title": "सिर्जना हुने बिलहरू",
@@ -7331,5 +6500,14 @@
     "week": "यो हप्ता",
     "older": "पहिले",
     "never": "अहिलेसम्म EdForge खोल्नुभएको छैन"
+  },
+  "noAccess": {
+    "editExam": "तपाईं यो परीक्षा सम्पादन गर्न सक्नुहुन्न",
+    "planExams": "परीक्षा प्रधानाध्यापकको कार्यालयले योजना गर्छ",
+    "studentProfile": "तपाईं यो विद्यार्थीको विवरण खोल्न सक्नुहुन्न",
+    "studentProfileWho": "यो विद्यार्थी तपाईंको कक्षामा नहुन सक्छ। तपाईंको विद्यालय प्रशासकले पहुँच दिन सक्नुहुन्छ।",
+    "examsWho": "प्रधानाध्यापक वा परीक्षा संयोजकलाई सोध्नुहोस्।",
+    "exam": "यो परीक्षा शिक्षण कर्मचारीका लागि हो",
+    "examWho": "विद्यालय प्रशासकले पहुँच दिन सक्नुहुन्छ।"
   }
 }

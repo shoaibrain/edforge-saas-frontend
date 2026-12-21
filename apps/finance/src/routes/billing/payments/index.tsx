@@ -18,7 +18,7 @@ import { useAcademicYears, useCloseDrawer, useExportPaymentsCsv, usePaymentsSumm
 import type { Payment } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import { csvCell } from '@edforge/ui/csv'
-import { useFinanceFlag } from '@edforge/abac'
+import { useFinanceFlag, usePermission } from '@edforge/abac'
 import { CloseDrawerDialog } from '../../../components/billing/payments-month/CloseDrawerDialog'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/FinanceLayout'
@@ -30,6 +30,7 @@ import { paymentSearchText, paymentStudentLine, paymentTargetLabel } from '../..
 import { addIsoDays } from '@edforge/date-utils'
 import { calendarKind, dayLabel, isVoided, keptAmount, monthKey, monthName, monthOf, monthsPeriod, paymentMethod, paymentMoment, receivedOf, withPageReset, yearMonths, type PageSize, type PaymentMethod, type PaymentsSearch } from '../../../lib/finance'
 import { PaymentsActions, PaymentsBand } from '../../../components/billing/payments-month/PaymentsBand'
+import { CounterOpen } from '../../../components/billing/payments-month/CounterOpen'
 import { PaymentsList } from '../../../components/billing/payments-month/PaymentsList'
 import { PaymentQuickLook } from '../../../components/billing/payments-month/PaymentQuickLook'
 import { paymentColumns, paymentsListSpec } from '../../../components/billing/payments-month/payments-list-spec'
@@ -76,6 +77,9 @@ function DesktopPayments() {
   const paymentsQuery = useSchoolPaymentHistory(schoolId)
   const exportCsv = useExportPaymentsCsv()
   const actions = usePaymentActions(schoolId)
+  // Void and refund undo money already taken: only roles that may delete
+  // billing records (not a Vice Principal), the same rule as the receipt page.
+  const canReverse = usePermission('delete', 'billing', schoolId || undefined)
 
   // A placeholder until settings resolve and the payments load: never a short total.
   const ready = settingsReady && !paymentsQuery.isLoading
@@ -170,7 +174,7 @@ function DesktopPayments() {
     { id: 'send', label: k('selection.send'), applicableIds: pickedRows.filter((p) => !isVoided(p)).map((p) => p.id), onAction: sendPending },
     { id: 'pdf', label: k('selection.pdfs'), applicableIds: pickedRows.map((p) => p.id), onAction: () => actions.exportPdfs(pickedRows, clearPicked) },
     { id: 'export', label: k('selection.export'), applicableIds: pickedRows.map((p) => p.id), onAction: () => exportRows(pickedRows) },
-    ...(pair && pair[1]!.status === 'completed'
+    ...(canReverse && pair && pair[1]!.status === 'completed'
       ? [{ id: 'void-twin', label: k('selection.voidOne', { receipt: pair[1]!.receiptNumber ?? '', other: pair[0]!.receiptNumber ?? '' }), applicableIds: [pair[1]!.id], danger: true, onAction: () => actions.void(pair[1]!) }]
       : []),
   ]
@@ -204,6 +208,21 @@ function DesktopPayments() {
       <div className="p-6">
         <PageHero variant="page" title={t('paymentsList.title')} />
         <InlineAlert variant="info">{t('invoicesMonth.noYear')}</InlineAlert>
+      </div>
+    )
+  }
+
+  // No payment has come in yet: the counter's first look (payments.html `empty`), not an empty table.
+  if (ready && !paymentsQuery.isError && all.length === 0) {
+    return (
+      <div className="flex flex-col gap-5 p-6">
+        <PageHero
+          variant="page"
+          title={t('paymentsList.title')}
+          description={k('counterOpen.today', { date: dayLabel(schoolToday, calendar, lang) })}
+          menu={<PaymentsActions onTakePayment={() => void navigate({ to: '/payments/record' })} />}
+        />
+        <CounterOpen schoolId={schoolId} today={schoolToday} money={formatWhole} />
       </div>
     )
   }
@@ -334,8 +353,8 @@ function DesktopPayments() {
                         returnFocus={() => focusRow(quick.id)}
                         onOpenReceipt={() => void navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: quick.id } })}
                         onSend={sendPending}
-                        onRefund={() => actions.refund(quick)}
-                        onVoid={() => actions.void(quick)}
+                        onRefund={canReverse ? () => actions.refund(quick) : undefined}
+                        onVoid={canReverse ? () => actions.void(quick) : undefined}
                       />
                     )
                   }

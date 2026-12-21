@@ -1,54 +1,24 @@
 /**
- * WCAG AA contrast gate for the color tokens (#711 HIG Color).
+ * WCAG AA contrast gate for the color tokens (#711 HIG Color, FS-2).
  *
- * Reads base.css directly, resolves `var(--x)` references inside :root and
- * .dark, and asserts every text-on-surface pairing the app relies on is at
- * least 4.5:1 in BOTH themes. A token edit that breaks AA fails here.
+ * Reads the generated tokens.css and base.css, cascades them the way the
+ * browser does on <html> for each of the four themes (light, dark and their
+ * more-contrast versions), resolves `var(--x)` aliases, and asserts every
+ * text-on-surface pairing the app relies on is at least 4.5:1. A token edit
+ * that breaks AA fails here.
  */
 import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { contrast, luminance, parseBlocks, PATHS, resolveThemes, rgbOf } from '../token-themes.mjs'
 
-const CSS = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../base.css'), 'utf8')
+type Rgb = [number, number, number]
+type Vars = Record<string, string>
 
-function block(selector: string): Record<string, string> {
-  const start = CSS.search(new RegExp(`^${selector.replace('.', '\\.')}\\s*\\{`, 'm'))
-  if (start < 0) throw new Error(`no ${selector} block in base.css`)
-  const body = CSS.slice(CSS.indexOf('{', start) + 1, CSS.indexOf('\n}', start))
-  const vars: Record<string, string> = {}
-  for (const [, name, value] of body.matchAll(/--([\w-]+):\s*([^;]+);/g)) vars[name] = value.trim()
-  return vars
-}
-
-const ROOT = block(':root')
-const THEMES = { light: ROOT, dark: { ...ROOT, ...block('.dark') } }
-
-function rgb(theme: Record<string, string>, token: string, seen: string[] = []): [number, number, number] {
-  const raw = theme[token]
-  if (raw === undefined) throw new Error(`--${token} is not defined`)
-  const ref = raw.match(/^var\(--([\w-]+)\)$/)
-  if (ref) {
-    if (seen.includes(ref[1])) throw new Error(`cycle at --${token}`)
-    return rgb(theme, ref[1], [...seen, token])
-  }
-  const parts = raw.split(/\s+/).map(Number)
-  if (parts.length !== 3 || parts.some(Number.isNaN)) throw new Error(`--${token} is not an RGB triplet: ${raw}`)
-  return parts as [number, number, number]
-}
-
-function luminance([r, g, b]: [number, number, number]): number {
-  const lin = (c: number) => {
-    const s = c / 255
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
-  }
-  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
-}
-
-function contrast(a: [number, number, number], b: [number, number, number]): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
-  return (hi + 0.05) / (lo + 0.05)
-}
+const THEMES = resolveThemes() as Record<'light' | 'dark' | 'light-more-contrast' | 'dark-more-contrast', Vars>
+const BASE = parseBlocks(readFileSync(PATHS.base, 'utf8')) as { selectors: string[]; vars: Vars }[]
+const ROOT = Object.assign({}, ...BASE.filter((b) => b.selectors.includes(':root')).map((b) => b.vars)) as Vars
+const BASE_DARK = Object.assign({}, ...BASE.filter((b) => b.selectors.includes('.dark')).map((b) => b.vars)) as Vars
+const rgb = (theme: Vars, token: string): Rgb => rgbOf(theme, token) as Rgb
 
 const PAIRS: [fg: string, bg: string][] = [
   ['text-primary', 'background-primary'],
@@ -71,7 +41,6 @@ const PAIRS: [fg: string, bg: string][] = [
   // HIG primitives (#717 PR-A): group headers/footers on the page, pressed rows,
   // the search field and the neutral segment, selected rows on cells.
   ['text-tertiary', 'background-primary'],
-  ['text-tertiary', 'background-tertiary'],
   ['text-secondary', 'background-tertiary'],
   ['text-primary', 'background-tertiary'],
   ['tint-ink', 'background-secondary'],
@@ -109,6 +78,15 @@ const PAIRS: [fg: string, bg: string][] = [
   ['cal-short-fg', 'background-secondary'],
 ]
 
+/**
+ * Pairings the design language forbids because they miss AA in a theme. The code
+ * never puts them on one element: `pnpm check:guardrails` holds
+ * style/tertiary-on-tertiary at zero, and text on background-tertiary is
+ * text-secondary. If a token change lifts a pair to AA in every theme, this
+ * fails, and the pair moves to PAIRS.
+ */
+const FORBIDDEN: [fg: string, bg: string][] = [['text-tertiary', 'background-tertiary']]
+
 /** Marks (dots, bars, rings, lines) sit on cells: WCAG 1.4.11 non-text contrast there. */
 const MARKS = [
   'state-success-mark',
@@ -145,8 +123,9 @@ describe.each(Object.entries(THEMES))('color tokens — %s theme', (_name, theme
   })
 
   it('defines the glass material, its edge and the floating shadow', () => {
-    for (const token of ['material-glass', 'material-glass-edge']) expect(theme[token]).toMatch(/^rgba\(/)
+    for (const token of ['glass-bg', 'glass-edge']) expect(theme[token]).toMatch(/^rgba\(|^#/)
     expect(theme['shadow-float']).toMatch(/rgba\(/)
+    for (const token of ['glass-clear-bg', 'glass-clear-filter', 'scroll-edge-bg', 'glass-fallback']) expect(theme[token]).toBeTruthy()
   })
 
   it('defines the level and sequential chart scales', () => {
@@ -169,6 +148,13 @@ describe.each(Object.entries(THEMES))('color tokens — %s theme', (_name, theme
     for (const status of ['state-success-fg', 'state-warning-fg', 'state-danger-fg', 'state-success-border', 'state-warning-border']) {
       expect(rgb(theme, status).join(), `--${status} must not reuse the tint`).not.toBe(tint)
     }
+  })
+})
+
+describe('forbidden pairings', () => {
+  it.each(FORBIDDEN)('--%s on --%s misses AA in some theme, so the code keeps them apart', (fg, bg) => {
+    const ratios = Object.values(THEMES).map((theme) => contrast(rgb(theme, fg), rgb(theme, bg)))
+    expect(Math.min(...ratios)).toBeLessThan(4.5)
   })
 })
 
@@ -204,17 +190,19 @@ describe('approved tint values (#711)', () => {
 })
 
 describe('phone experience tokens (#756 §3.1)', () => {
-  it('glass is the boards’ material in each theme', () => {
-    expect(THEMES.light['material-glass']).toBe('rgba(255, 255, 255, 0.66)')
-    expect(THEMES.dark['material-glass']).toBe('rgba(30, 43, 40, 0.62)')
-    expect(THEMES.light['material-glass-edge']).toBe('rgba(29, 53, 51, 0.12)')
-    expect(THEMES.dark['material-glass-edge']).toBe('rgba(228, 237, 232, 0.12)')
+  it('clear glass is 36% light and 42% dark with a 12px blur, solid in the more-contrast themes (R-45)', () => {
+    expect(THEMES.light['glass-clear-bg']).toBe('rgba(255,253,249,0.36)')
+    expect(THEMES.dark['glass-clear-bg']).toBe('rgba(44,41,37,0.42)')
+    expect(THEMES.light['glass-clear-filter']).toContain('blur(12px)')
+    expect(THEMES.dark['glass-clear-filter']).toContain('blur(12px)')
+    expect(THEMES['light-more-contrast']['glass-clear-filter']).toBe('none')
+    expect(THEMES['dark-more-contrast']['scroll-edge-filter']).toBe('none')
   })
 
   it('the light badge is #B4443F; the lead card gradient is one value for both themes', () => {
     expect(rgb(THEMES.light, 'badge-bg')).toEqual([0xb4, 0x44, 0x3f])
     expect(ROOT['brand-gradient']).toBe('linear-gradient(140deg, #24626c 0%, #2b6f7a 45%, #398187 100%)')
-    expect(block('.dark')['brand-gradient']).toBeUndefined()
+    expect(BASE_DARK['brand-gradient']).toBeUndefined()
   })
 
   it('white text on the lead card is at 4.5:1 at every stop of its gradient, so anywhere along it (spec §9)', () => {
@@ -225,14 +213,15 @@ describe('phone experience tokens (#756 §3.1)', () => {
 
   it('the brand card button ink is #1F5A63 in both themes, defined once, at ≥ 4.5:1 on its white button (owner, #758)', () => {
     expect(rgb(THEMES.light, 'brand-ink')).toEqual([0x1f, 0x5a, 0x63])
-    expect(block('.dark')['brand-ink']).toBeUndefined()
+    expect(BASE_DARK['brand-ink']).toBeUndefined()
     for (const theme of [THEMES.light, THEMES.dark]) {
       expect(contrast(rgb(theme, 'brand-ink'), rgb(theme, 'text-on-accent'))).toBeGreaterThanOrEqual(4.5)
     }
   })
 
-  it('the dark badge is #CA4D46, the closest shade to the board that keeps white text at 4.5:1 (owner, #758)', () => {
-    expect(rgb(THEMES.dark, 'badge-bg')).toEqual([0xca, 0x4d, 0x46])
-    expect(contrast([255, 255, 255], rgb(THEMES.dark, 'badge-bg'))).toBeGreaterThanOrEqual(4.5)
+  it('the dark badge keeps white text at 4.5:1 in every theme', () => {
+    for (const theme of Object.values(THEMES)) {
+      expect(contrast([255, 255, 255], rgb(theme, 'badge-bg'))).toBeGreaterThanOrEqual(4.5)
+    }
   })
 })

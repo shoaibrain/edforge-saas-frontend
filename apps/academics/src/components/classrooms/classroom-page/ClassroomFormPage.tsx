@@ -29,6 +29,7 @@ import {
   zodResolver,
   type UseFormReturn,
 } from '@edforge/forms'
+import { ReadOnlyFormNotice } from '../../common/ReadOnlyFormNotice'
 import { Button, ChangeDiff, CheckList, DateInput, ErrorSummary, FormStep, GuidedFormLayout, InlineAlert, LockedValue, SummaryRail, WeekGrid, type ErrorSummaryItem, type FormStepState, type WeekBusyCell, type WeekGridPeriod, ConfirmSheet } from '@edforge/ui'
 import { getSchoolContext, navigateApp } from '@edforge/config/school-context-channel'
 import { ArrowLeft, DoorOpen, Lightbulb, Lock, Plus, RotateCw, School, Sparkles, Trash2, User } from 'lucide-react'
@@ -181,17 +182,33 @@ export interface ClassroomFormPageProps {
   guide?: ClassroomGuide
 }
 
+// An identifier like "Grade 6 English A" already names the course; don't prefix it again.
+const withCourse = (name: string | undefined, id: string) =>
+  name && id.toLowerCase().includes(name.toLowerCase()) ? id : [name, id].filter(Boolean).join(' ')
+
 export function ClassroomFormPage(props: ClassroomFormPageProps) {
   const { t } = useAcademicsI18n()
-  const canCreate = useResourcePermissions('scheduling').create
-  if (props.mode === 'create' && !canCreate) {
+  const schedulingPerms = useResourcePermissions('scheduling')
+  if (props.mode === 'edit' && !schedulingPerms.edit) {
+    // Read-only roles open edit by URL or an old link: say so instead of a form
+    // whose Save the server refuses. The page keeps its edit title.
+    const section = props.section
+    const name = section?.sectionName?.trim() || withCourse(section?.courseName, section?.sectionNumber ?? '')
     return (
-      <div className="mx-auto w-full max-w-3xl px-6 py-6">
-        <h1 className="text-3xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{t('classrooms.page.createTitle')}</h1>
-        <InlineAlert variant="info" className="mt-4">
-          {t('classrooms.page.readOnlyCreate')}
-        </InlineAlert>
-      </div>
+      <ReadOnlyFormNotice
+        title={name ? t('classrooms.page.editTitle', { name }) : t('classrooms.page.editTitleUnnamed')}
+        message={t('classrooms.page.readOnlyEdit')}
+        back={section ? { label: t('classrooms.page.backToClassroom'), href: `/classrooms/${section.sectionId}` } : { label: t('classrooms.page.backToClassrooms'), href: '/classrooms' }}
+      />
+    )
+  }
+  if (props.mode === 'create' && !schedulingPerms.create) {
+    return (
+      <ReadOnlyFormNotice
+        title={t('classrooms.page.createTitle')}
+        message={t('classrooms.page.readOnlyCreate')}
+        back={{ label: t('classrooms.page.backToClassrooms'), href: '/classrooms' }}
+      />
     )
   }
   return <ClassroomForm {...props} />
@@ -600,9 +617,6 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
   const teacherName = values.primaryTeacherId ? staffNames[values.primaryTeacherId] : undefined
   // Schools name classrooms "7A" or "Grade 10 Section B"; only a short one fits the tile and the timetable cells.
   const shortIdentifier = identifier && identifier.length <= 4 ? identifier : undefined
-  // An identifier like "Grade 6 English A" already names the course; don't prefix it again.
-  const withCourse = (name: string | undefined, id: string) =>
-    name && id.toLowerCase().includes(name.toLowerCase()) ? id : [name, id].filter(Boolean).join(' ')
   const displayName = values.sectionName?.trim() || withCourse(course?.courseName, identifier)
   const initialDisplayName =
     section?.sectionName?.trim() || withCourse(section?.courseName, section?.sectionNumber ?? '')
@@ -678,7 +692,7 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
                               ? 'grid h-5 place-items-center rounded bg-[rgb(var(--state-danger-bg))] text-xs font-semibold text-[rgb(var(--state-danger-fg))]'
                               : meetingDays.has(d)
                                 ? 'grid h-5 place-items-center rounded bg-[rgb(var(--tint-soft))] text-xs font-semibold text-[rgb(var(--tint-ink))]'
-                                : 'grid h-5 place-items-center rounded bg-[rgb(var(--background-tertiary))] text-xs text-[rgb(var(--text-tertiary))]'
+                                : 'grid h-5 place-items-center rounded bg-[rgb(var(--background-tertiary))] text-xs text-[rgb(var(--text-secondary))]'
                           }
                         >
                           {dayLabels[d]}
@@ -851,7 +865,7 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
                             <span className="min-w-0 flex-1 truncate text-[rgb(var(--text-secondary))]">
                               {s.primaryTeacherName ?? (s.primaryTeacherId ? staffNames[s.primaryTeacherId] : undefined) ?? ''}
                             </span>
-                            <span className="tabular-nums text-[rgb(var(--text-tertiary))]">
+                            <span className="tabular-nums text-[rgb(var(--text-secondary))]">
                               {s.currentEnrollment} / {s.maxEnrollment}
                             </span>
                           </li>

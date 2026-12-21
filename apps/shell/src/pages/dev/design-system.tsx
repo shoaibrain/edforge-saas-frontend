@@ -31,9 +31,6 @@ import {
   WidgetCard,
   WidgetGrid,
   Switch,
-  DataTableMoreFilters,
-  TableBulkBar,
-  TablePresetTabs,
   Tabs,
   Text,
   Textarea,
@@ -42,7 +39,7 @@ import {
   type TabItem,
 } from '@edforge/ui'
 import { useState } from 'react'
-import { Archive, Upload, UserPlus } from 'lucide-react'
+import { Upload, UserPlus } from 'lucide-react'
 import { PageKitShowcase } from './page-kit-showcase'
 
 const surfaceTokens = [
@@ -138,13 +135,6 @@ const examBandMetrics: StatMetric[] = [
   { label: 'Result Readiness', value: '50%', iconSignature: 'gpa', state: 'normal', donut: { pct: 50 }, sub: '1 / 2 generated' },
 ]
 
-const bandPresets = [
-  { value: 'all', label: 'All', count: 255 },
-  { value: 'active', label: 'Active', count: 235 },
-  { value: 'atrisk', label: 'At-risk', count: 20 },
-  { value: 'pending', label: 'Pending', count: 0 },
-]
-
 function TokenSwatch({
   label,
   value,
@@ -182,8 +172,6 @@ export default function DesignSystemDevPage() {
   const [comboboxValue, setComboboxValue] = useState<string | null>(null)
   const [radioValue, setRadioValue] = useState('high')
   const [switchValue, setSwitchValue] = useState(true)
-  const [bandPreset, setBandPreset] = useState('all')
-  const [showBulk, setShowBulk] = useState(false)
   const [hzAcked, setHzAcked] = useState<Set<string>>(new Set())
 
   if (!import.meta.env.DEV) {
@@ -391,51 +379,12 @@ export default function DesignSystemDevPage() {
               </Text>
               <StatBand metrics={examBandMetrics} ariaLabel="Exams key metrics" />
             </div>
-
-            {/* ③ Table toolbar pieces */}
-            <div>
-              <Text variant="label" className="mb-2 block">
-                ③ Table toolbar · docked presets ↔ bulk bar (same footprint)
-              </Text>
-              <div className="rounded-xl border border-border-subtle bg-background-secondary p-3">
-                {showBulk ? (
-                  <TableBulkBar
-                    count={3}
-                    selectedRows={[{ id: 'a' }, { id: 'b' }, { id: 'c' }]}
-                    onClear={() => setShowBulk(false)}
-                    actions={[
-                      { id: 'archive', label: 'Archive', tone: 'critical', icon: <Archive className="h-4 w-4" />, onRun: () => setShowBulk(false) },
-                    ]}
-                  />
-                ) : (
-                  <div className="flex min-h-9 flex-wrap items-center gap-3">
-                    <TablePresetTabs presets={bandPresets} active={bandPreset} onChange={setBandPreset} />
-                    <DataTableMoreFilters label="More filters" activeCount={0}>
-                      <Select
-                        aria-label="Status"
-                        size="sm"
-                        value={selectValue ?? ''}
-                        onChange={setSelectValue}
-                        options={[
-                          { value: '', label: 'All status' },
-                          { value: 'active', label: 'Active' },
-                          { value: 'inactive', label: 'Inactive' },
-                        ]}
-                      />
-                    </DataTableMoreFilters>
-                    <Button variant="outline" size="sm" onClick={() => setShowBulk(true)}>
-                      Simulate selection
-                    </Button>
-                  </div>
-                )}
-              </div>
-            </div>
           </Stack>
         </SectionCard>
 
         <SectionCard
           title="Dashboard surfaces"
-          description="The canonical recipes for Home + module Overview: ⑤ WidgetCard grid plus the PageHeader greeting mode (page-scoped alerts live in the ⑧ AttentionCorner — see the Header Zone section). See docs/design-system/retrospective-s0-s2-academics.md."
+          description="The canonical recipes for Home + module Overview: ⑤ WidgetCard grid plus the PageHeader greeting mode (page-scoped alerts live in the ⑧ AttentionCorner — see the Header Zone section)."
         >
           <Stack space="lg">
             {/* PageHeader — greeting mode (Home) */}
@@ -468,12 +417,12 @@ export default function DesignSystemDevPage() {
                   span={8}
                   footer={<Text variant="secondary">View Attendance →</Text>}
                 >
-                  <div className="flex h-32 items-center justify-center rounded-lg bg-background-tertiary text-text-tertiary">
+                  <div className="flex h-32 items-center justify-center rounded-lg bg-background-tertiary text-text-secondary">
                     <Text variant="secondary">line chart body</Text>
                   </div>
                 </WidgetCard>
                 <WidgetCard title="Financial overview" iconSignature="fees" subtitle="18.1% collected" span={4} metric="NPR 10.1L due">
-                  <div className="flex h-32 items-center justify-center rounded-lg bg-background-tertiary text-text-tertiary">
+                  <div className="flex h-32 items-center justify-center rounded-lg bg-background-tertiary text-text-secondary">
                     <Text variant="secondary">progress rows</Text>
                   </div>
                 </WidgetCard>
@@ -491,7 +440,7 @@ export default function DesignSystemDevPage() {
                   placeholder
                 </WidgetCard>
                 <WidgetCard title="Quick actions" iconSignature="create" span={4}>
-                  <div className="flex h-32 items-center justify-center rounded-lg bg-background-tertiary text-text-tertiary">
+                  <div className="flex h-32 items-center justify-center rounded-lg bg-background-tertiary text-text-secondary">
                     <Text variant="secondary">action grid</Text>
                   </div>
                 </WidgetCard>

@@ -6,10 +6,10 @@
  * crayon icon chip when the row names its tone. Tablet and desktop keep the
  * shipped Settings values.
  */
-import { useId, useState, type ElementType, type MouseEvent, type ReactNode } from 'react'
+import { useId, type ElementType, type MouseEvent, type ReactNode } from 'react'
 import { Check, ChevronRight, type LucideIcon } from 'lucide-react'
 import { cn, focusRingInset } from '../../utils'
-import { Monogram, initialsOf } from '../Monogram'
+import { Avatar } from '../Avatar'
 import { StatusBadge, type StatusTone } from '../StatusBadge'
 import { IconChip } from './IconChip'
 import type { CrayonHue } from './tones'
@@ -54,15 +54,15 @@ export function GroupedList({
       {header && (
         <Heading
           id={headingId}
-          className="ef-hig-section-header m-0 px-4 pb-1.5 text-xs font-semibold text-[rgb(var(--text-tertiary))] phone-portrait:text-phone-footnote phone-portrait:text-[rgb(var(--text-secondary))]"
+          className="ef-hig-section-header m-0 px-4 pb-1.5 font-semibold"
         >
           {header}
         </Heading>
       )}
       <ul
         className={cn(
-          'm-0 list-none divide-y divide-[rgb(var(--border-primary)/0.15)] bg-[rgb(var(--background-secondary))] p-0 phone-portrait:divide-y-[0.5px]',
-          variant === 'inset' && 'overflow-hidden rounded-xl phone-portrait:rounded-2xl',
+          'm-0 list-none divide-y divide-[rgb(var(--border-primary)/0.15)] bg-[rgb(var(--background-secondary))] p-0 phone:divide-y-[0.5px]',
+          variant === 'inset' && 'overflow-hidden rounded-xl phone:rounded-2xl',
         )}
       >
         {children}
@@ -86,7 +86,7 @@ export function GroupedListSkeleton({ header, label, rows = 2, className }: Grou
   return (
     <div role="status" aria-label={label} className={cn('flex flex-col', className)}>
       {header && (
-        <p aria-hidden="true" className="ef-hig-section-header m-0 px-4 pb-1.5 text-xs font-semibold text-[rgb(var(--text-tertiary))] phone-portrait:text-phone-footnote phone-portrait:text-[rgb(var(--text-secondary))]">
+        <p aria-hidden="true" className="ef-hig-section-header m-0 px-4 pb-1.5 font-semibold">
           {header}
         </p>
       )}
@@ -153,39 +153,12 @@ export function Pressable({ href, onPress, disabled, className, children, ...ari
 
 /**
  * A person in a list row: renders `src` when provided, falling back to
- * initials when `src` is absent or fails to load. Upright on a phone it is
- * the 36px `--background-tertiary` circle with 13 / 700 initials (#756
- * §3.3, F9); elsewhere it keeps the 40px Avatar the rows had.
+ * initials when `src` is absent or fails to load. The 40px Avatar on every
+ * device (ListRow anatomy, A-1: the review's phone, iPad and desktop rows all
+ * carry a 40px face).
  */
 export function RowInitials({ name, src, className }: { name: string; src?: string; className?: string }) {
-  const [failedSrc, setFailedSrc] = useState<string>()
-  const sizeClass = 'h-10 w-10 flex-none rounded-full phone-portrait:h-9 phone-portrait:w-9'
-
-  if (src && failedSrc !== src) {
-    return (
-      <img
-        src={src}
-        alt=""
-        aria-hidden="true"
-        loading="lazy"
-        decoding="async"
-        onError={() => setFailedSrc(src)}
-        className={cn(sizeClass, 'bg-[rgb(var(--background-tertiary))] object-cover', className)}
-      />
-    )
-  }
-
-  return (
-    <Monogram
-      text={initialsOf(name) || '?'}
-      className={cn(
-        'grid place-items-center bg-[rgb(var(--background-tertiary))] text-base font-semibold text-[rgb(var(--text-secondary))]',
-        sizeClass,
-        'phone-portrait:text-phone-footnote phone-portrait:font-bold',
-        className,
-      )}
-    />
-  )
+  return <Avatar decorative name={name} src={src} size="md" className={className} />
 }
 
 // ---------------------------------------------------------------------------
@@ -203,7 +176,7 @@ export interface ListRowProps {
   iconTone?: CrayonHue
   /** … or an Avatar (initials or school photo) instead of the icon. */
   leading?: ReactNode
-  /** … or the person's initials in the row's 36px circle (`RowInitials`), from their name. */
+  /** … or the person's initials in the row's 40px circle (`RowInitials`), from their name. */
   initials?: string
   /** Live value preview at the trailing edge, e.g. "NPR · BS" or "3 pending". */
   value?: ReactNode
@@ -264,8 +237,8 @@ export function ListRow({
         disabled={disabled}
         aria-current={selected ? 'true' : undefined}
         className={cn(
-          'flex w-full min-w-0 flex-1 items-center gap-3 px-4 py-2 text-[rgb(var(--text-primary))] phone-portrait:px-3.5',
-          subtitle || disabledReason ? 'min-h-15 phone-portrait:min-h-14' : leading || initials ? 'min-h-12 phone-portrait:min-h-14' : 'min-h-12 phone-portrait:min-h-13',
+          'flex w-full min-w-0 flex-1 items-center gap-3 px-4 py-2 text-[rgb(var(--text-primary))] phone:px-3.5',
+          subtitle || disabledReason ? 'min-h-15 phone:min-h-14' : leading || initials ? 'min-h-12 phone:min-h-14' : 'min-h-12 phone:min-h-13',
           disabled && 'cursor-not-allowed',
         )}
       >
@@ -286,7 +259,7 @@ export function ListRow({
         <span className="min-w-0 flex-1">
           <span
             className={cn(
-              'block text-base leading-snug phone-portrait:text-phone-subhead',
+              'block text-base leading-snug phone:text-phone-subhead',
               truncate && 'truncate',
               selected && 'font-semibold text-[rgb(var(--tint-ink))]',
               destructive && 'text-[rgb(var(--state-danger-fg))]',
@@ -294,7 +267,7 @@ export function ListRow({
           >
             {title}
           </span>
-          {subtitle && <span className="block truncate text-sm text-[rgb(var(--text-secondary))] phone-portrait:text-phone-footnote phone-portrait:text-[rgb(var(--text-tertiary))]">{subtitle}</span>}
+          {subtitle && <span className="block truncate text-sm text-[rgb(var(--text-secondary))] phone:text-phone-footnote phone:text-[rgb(var(--text-tertiary))]">{subtitle}</span>}
           {disabled && disabledReason && (
             <span className="block text-xs leading-snug text-[rgb(var(--text-tertiary))]">{disabledReason}</span>
           )}
@@ -304,7 +277,7 @@ export function ListRow({
         )}
         {badge !== undefined && badge !== null && !status && <span className="flex-none">{badge}</span>}
         {status && (
-          <StatusBadge tone={status.tone} size="sm" className="flex-none phone-portrait:rounded-full phone-portrait:px-2.25 phone-portrait:py-1 phone-portrait:font-semibold">
+          <StatusBadge tone={status.tone} size="sm" className="flex-none phone:rounded-full phone:px-2.25 phone:py-1 phone:font-semibold">
             {status.label}
           </StatusBadge>
         )}

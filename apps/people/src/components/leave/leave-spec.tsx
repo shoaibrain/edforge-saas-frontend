@@ -13,15 +13,17 @@ type T = (key: string, options?: Record<string, unknown>) => string
 export interface LeaveSpecContext extends Omit<LeaveAnswerProps, 'row'> {
   /** Classrooms the person teaches; null when they don't teach. */
   classesOf: (staffId: string) => number | null
+  /** The person's photo (`/staff/{id}/photo?v=…`), from the roster. */
+  photoOf?: (staffId: string) => string | undefined
 }
 
 /** The request opens in the board's quick look. */
-export const leaveHref = (row: LeaveRow) => `/people/leave?f=all&sel=${encodeURIComponent(row.leave.leaveId)}`
+const leaveHref = (row: LeaveRow) => `/people/leave?f=all&sel=${encodeURIComponent(row.leave.leaveId)}`
 
 export function leaveListSpec(t: T, ctx: LeaveSpecContext): ListSpec<LeaveRow> {
-  const { classesOf, ...answer } = ctx
+  const { classesOf, photoOf, ...answer } = ctx
   const fields: FieldSpec<LeaveRow>[] = [
-    { id: 'person', label: t('leaveBoard.table.person'), value: (r) => <LeavePerson row={r} />, text: (r) => r.leave.staffName, card: 'title', priority: 1, column: { className: 'max-w-64' } },
+    { id: 'person', label: t('leaveBoard.table.person'), value: (r) => <LeavePerson row={r} photoUrl={photoOf?.(r.leave.staffId)} />, text: (r) => r.leave.staffName, card: 'title', priority: 1, column: { className: 'max-w-64' } },
     { id: 'when', label: t('leaveBoard.table.when'), value: (r) => <LeaveWhen row={r} />, text: (r) => r.leave.startDate, card: 'meta', priority: 1 },
     { id: 'type', label: t('leaveBoard.table.type'), value: (r) => <LeaveType row={r} />, text: (r) => r.leave.leaveType, card: 'none', priority: 2 },
     { id: 'classes', label: t('leaveBoard.table.classes'), value: (r) => <LeaveClasses rooms={classesOf(r.leave.staffId)} />, card: 'none', priority: 3 },

@@ -24,10 +24,6 @@ export async function getBellSchedules(schoolId: string, effectiveOn?: string): 
   return effectiveOn ? apiGet<BellScheduleListResponseDto>(path, { effectiveOn }) : apiGet<BellScheduleListResponseDto>(path)
 }
 
-export async function getBellSchedule(schoolId: string, bellScheduleId: string): Promise<BellScheduleResponseDto> {
-  return apiGet<BellScheduleResponseDto>(`/schools/${schoolId}/bell-schedules/${bellScheduleId}`)
-}
-
 export async function createBellSchedule(
   schoolId: string,
   data: CreateBellScheduleDto,
@@ -84,18 +80,4 @@ export async function applyBellSchedulePreset(
     data,
     config
   )
-}
-
-// ============================================================================
-// CONVENIENCE EXPORT
-// ============================================================================
-
-export const bellScheduleService = {
-  getBellSchedules,
-  getBellSchedule,
-  createBellSchedule,
-  updateBellSchedule,
-  deleteBellSchedule,
-  applyBellSchedulePreset,
-  setDefaultBellSchedule,
 }

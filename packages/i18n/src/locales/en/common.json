@@ -41,7 +41,6 @@
   "selectAll": "Select All",
   "deselectAll": "Deselect All",
   "showMore": "Show More",
-  "showLess": "Show Less",
   "required": "Required",
   "optional": "Optional",
   "actions": "Actions",
@@ -49,7 +48,6 @@
   "active": "Active",
   "inactive": "Inactive",
   "pending": "Pending",
-  "learnMore": "Learn More",
   "tryAgain": "Try again",
   "goHome": "Go Home",
   "goBack": "Go Back",
@@ -57,9 +55,65 @@
   "upload": "Upload",
   "export": "Export",
   "import": "Import",
+  "importKit": {
+    "stage": "Stage",
+    "stepOf": "step {{n}} of {{total}}",
+    "stepDone": "done",
+    "steps": {
+      "bring": "Bring",
+      "match": "Match",
+      "check": "Check",
+      "add": "Add"
+    },
+    "rows_one": "{{n}} row",
+    "rows_other": "{{n}} rows",
+    "rowsWord_one": "row",
+    "rowsWord_other": "rows",
+    "tabsWord_one": "tab",
+    "tabsWord_other": "tabs",
+    "bring": {
+      "chooseFile": "Choose a file",
+      "pasteCells": "Paste cells"
+    },
+    "match": {
+      "label": "Columns",
+      "change": "Change",
+      "changeFor": "Change {{column}}",
+      "notUsed": "Not used"
+    },
+    "check": {
+      "ofReady": "of {{total}} ready",
+      "questionsThenRows_one": "{{questions}} questions, then {{rows}} row",
+      "questionsThenRows_other": "{{questions}} questions, then {{rows}} rows",
+      "alreadyHere_one": "{{n}} already here, skipped",
+      "alreadyHere_other": "{{n}} already here, skipped",
+      "answerOnce": "Answer once for every row",
+      "questions": "Questions",
+      "questionOf": "Question {{n}} of {{total}}",
+      "rowsToFix": "Rows to fix",
+      "leaveAllOut_one": "Leave {{n}} out",
+      "leaveAllOut_other": "Leave all {{n}} out",
+      "row": "Row",
+      "rowN": "Row {{n}}",
+      "rowAsSent": "Row {{n}} as sent",
+      "leaveOut": "Leave out",
+      "leaveRowOut": "Leave row {{n}} out",
+      "cellLabel": "{{column}}, row {{n}}",
+      "saveFix": "Save the fix",
+      "leaveThisRowOut": "Leave this row out",
+      "notBroughtIn": "Not brought in: {{columns}}"
+    },
+    "add": {
+      "progress": "Added so far",
+      "undo": "Undo this import",
+      "leftOutIfAdd_one": "{{n}} row left out if you add now",
+      "leftOutIfAdd_other": "{{n}} rows left out if you add now",
+      "undoFor_one": "Undo for {{n}} day",
+      "undoFor_other": "Undo for {{n}} days"
+    }
+  },
   "refresh": "Refresh",
   "saveChanges": "Save Changes",
-  "discardChanges": "Discard Changes",
   "unsavedChanges": "You have unsaved changes",
   "language": "Language",
   "theme": "Theme",
@@ -109,12 +163,11 @@
     "saturday": "Saturday"
   },
   "hig": {
+    "cancel": "Cancel",
     "back": "Back",
     "account": "Account",
     "close": "Close",
     "filters": "Filters",
-    "filtersCount_one": "Filters · {{count}}",
-    "filtersCount_other": "Filters · {{count}}",
     "clear": "Clear",
     "reset": "Reset",
     "apply": "Apply",
@@ -141,6 +194,47 @@
     "searchList": "Search {{list}}",
     "noMatches": "No {{list}} match these filters",
     "clearFilters": "Clear filters"
+  },
+  "attendanceRoll": {
+    "faces": "Faces",
+    "list": "List",
+    "showAs": "Show attendance as",
+    "everydayHint": "Everyone starts here. Tap whoever is missing.",
+    "notHere": "Not here",
+    "nobodyYet": "Nobody yet",
+    "trayHint": "Tap the face of anyone who is missing.",
+    "cameIn": "Came in",
+    "markHereNamed": "{{name}}, mark here",
+    "here": "Here",
+    "absent": "Absent",
+    "late": "Late",
+    "in": "In",
+    "missing": "Missing",
+    "hereWord": "here",
+    "inWord": "in",
+    "notCounted": "not counted yet",
+    "lateAt": "{{late}} · {{time}}",
+    "marksFor": "Marks for {{name}}",
+    "onLeave": "On leave: {{names}}",
+    "leaveUntil": "{{name}} until {{until}}",
+    "summary": "<b>{{here}}</b> here · <b>{{absent}}</b> absent · <b>{{late}}</b> late",
+    "headcount": "{{counted}} of {{total}}",
+    "counted": "counted",
+    "stillToCount": "{{n}} still to count",
+    "saveWaits": "Save waits until every head is In or Missing",
+    "seeWho": "See who",
+    "stillToCountTitle": "Still to count",
+    "missingCount": "{{n}} missing",
+    "savingAsks": "Saving asks once",
+    "allCounted": "Everyone is counted",
+    "readyToSave": "Ready to save",
+    "pending": "Saved on this phone · sends when online",
+    "confirmMissingTitle": "Save with {{n}} missing?",
+    "confirmMissingBody": "Missing: {{names}}. The school is told once you save.",
+    "cancel": "Cancel",
+    "addReasonTitle": "Add a reason (optional)",
+    "addReason": "Add reason",
+    "addReasonFor": "Add reason for {{name}}"
   },
   "calendar": {
     "today": "Today",
@@ -173,6 +267,34 @@
     "monthYear": "{{month}} {{year}}",
     "dayLabel": "{{weekday}}, {{day}} {{month}} {{year}} · {{ad}}"
   },
+  "streamKit": {
+    "schedule": {
+      "region": "Today, period by period",
+      "now": "Now",
+      "current": "{{period}}, <b>{{course}}</b> with {{staff}} · bell in {{minutes}} min",
+      "next": "Next <b>{{course}}</b>, {{staff}}",
+      "week": "Week",
+      "cover": " · cover"
+    },
+    "week": {
+      "eachCourse": "Each subject, periods a day",
+      "gridLabel": "Periods a day for each subject",
+      "course": "Subject",
+      "perWeek": "Periods a week",
+      "periods_one": "{{n}} period",
+      "periods_other": "{{n}} periods",
+      "covering": "{{staff}}, covering for {{absent}}",
+      "nowSuffix": " · now"
+    },
+    "stream": {
+      "waiting": "Saved on this phone · sends when online"
+    },
+    "states": {
+      "loading": "Loading the stream",
+      "errorBody": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again.",
+      "retry": "Try again"
+    }
+  },
   "bsDatePicker": {
     "typedLabel": "Type the date (BS)",
     "typedHint": "YYYY/MM/DD, e.g. {{example}}",
@@ -201,9 +323,7 @@
     "selected": "{{n}} selected",
     "selectAll": "Select all {{n}}",
     "clear": "Clear",
-    "page": "Select the rows on this page",
     "row": "Select {{name}}",
-    "rowPlain": "Select row",
     "clearSelection": "Clear selection"
   },
   "listState": {
@@ -226,5 +346,128 @@
     "body": "What you entered here isn't saved yet.",
     "discard": "Discard",
     "keep": "Keep editing"
+  },
+  "twoPerson": {
+    "decision": "Decision",
+    "waiting": "Waiting for <b>{{name}}</b> to decide.",
+    "goesTo": "Goes to <b>{{name}}</b>. Nothing changes until {{first}} approves.",
+    "turnDown": "Turn down",
+    "turnDownConfirm": "Turn down request",
+    "goBack": "Go back",
+    "reasonLabel": "Why turn it down",
+    "reasonHelp": "{{first}} sees this.",
+    "reasonNeeded": "Add a reason to turn it down.",
+    "withdraw": "Withdraw",
+    "when": "{{date}}, {{time}}",
+    "quoted": "“{{text}}”",
+    "waitingRole": "Waiting for <b>{{name}}</b>, {{role}}, to decide.",
+    "role": {
+      "TenantAdmin": "the administrator",
+      "Principal": "the principal",
+      "VicePrincipal": "the vice principal",
+      "Accountant": "the accountant",
+      "Teacher": "the teacher"
+    },
+    "by": {
+      "approved": {
+        "nameWhen": "Approved by <b>{{name}}</b> · {{when}}",
+        "name": "Approved by <b>{{name}}</b>",
+        "when": "Approved {{when}}"
+      },
+      "declined": {
+        "nameWhen": "Turned down by <b>{{name}}</b> · {{when}}",
+        "name": "Turned down by <b>{{name}}</b>",
+        "when": "Turned down {{when}}"
+      },
+      "withdrawn": {
+        "nameWhen": "Withdrawn by <b>{{name}}</b> · {{when}}",
+        "name": "Withdrawn by <b>{{name}}</b>",
+        "when": "Withdrawn {{when}}"
+      },
+      "asked": {
+        "nameWhen": "Asked by <b>{{name}}</b> · {{when}}",
+        "name": "Asked by <b>{{name}}</b>",
+        "when": "Asked {{when}}"
+      }
+    },
+    "badge": {
+      "proposed": "Waiting",
+      "approved": "Approved",
+      "declined": "Turned down",
+      "withdrawn": "Withdrawn"
+    }
+  },
+  "table": {
+    "search": "Search {{list}}",
+    "show": "Show",
+    "view": "View",
+    "list": "List",
+    "cards": "Cards",
+    "more": "More",
+    "selectShown": "Select all {{n}} shown",
+    "selected": "{{n}} selected",
+    "selectedAllExcept": "All {{n}} selected, except {{except}}",
+    "selectAll": "Select all {{n}}",
+    "cleared": "Selection cleared",
+    "countLine": "{{shown}} of {{total}} {{noun}}",
+    "quickLook": "Quick look",
+    "close": "Close",
+    "select": "Select",
+    "done": "Done",
+    "deselectAll": "Deselect all"
+  },
+  "fresh": {
+    "justNow": "Just now",
+    "asOf": "As of {{time}}",
+    "offline": "offline",
+    "waiting_one": "{{n}} waiting to send",
+    "waiting_other": "{{n}} waiting to send",
+    "keptOffline": "Saved on this phone · sends when online",
+    "keptSending": "Saved on this phone · sending",
+    "sent": "Sent {{time}}",
+    "parked": "Not sent: {{why}}",
+    "why": {
+      "changed": "it changed after it was first sent",
+      "closed": "the class is closed",
+      "notAllowed": "you can no longer save this",
+      "rows_one": "{{n}} row was not accepted",
+      "rows_other": "{{n}} rows were not accepted",
+      "refused": "the school’s server did not accept it",
+      "versionChanged": "someone changed it after you opened it",
+      "notOnRoster": "a student wasn't in this class that day",
+      "gone": "it's no longer there"
+    },
+    "sendAgain": "Send again",
+    "discard": "Discard"
+  },
+  "schoolPaper": {
+    "studentCard": "Student identity card",
+    "staffCard": "Staff identity card",
+    "back": "{{card}}, back",
+    "returnTo": "If found, please return to",
+    "principal": "Principal",
+    "logo": "{{school}} logo",
+    "photo": "Photo",
+    "photoOf": "Photo of {{name}}",
+    "noPhoto": "No photo yet",
+    "name": "Name",
+    "addLogo": "Add your logo in Settings",
+    "whatThisCreates": "What this creates"
+  },
+  "states": {
+    "loading": "Loading",
+    "tryAgain": "Try again",
+    "back": "Back",
+    "clearFilters": "Clear filters",
+    "error": {
+      "title": "This page couldn't open",
+      "body": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again."
+    },
+    "noAccess": {
+      "title": "You can't open this page",
+      "who": "Your school admin can give you access.",
+      "back": "Back to Today"
+    },
+    "emptyRegion": "Nothing here yet"
   }
 }

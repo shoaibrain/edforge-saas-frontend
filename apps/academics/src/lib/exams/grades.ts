@@ -97,7 +97,7 @@ export function gradeListLabel(codes: readonly string[], order: readonly string[
 }
 
 /** Whether the archetype reports to IEMIS, so the picker may show the code a grade is reported under. */
-export function reportsToIemis(archetype: string | null | undefined): boolean {
+function reportsToIemis(archetype: string | null | undefined): boolean {
   if (!archetype) return false
   try {
     return (getArchetypeDefaults(archetype).complianceForms ?? []).some((f) => String(f).startsWith('IEMIS'))

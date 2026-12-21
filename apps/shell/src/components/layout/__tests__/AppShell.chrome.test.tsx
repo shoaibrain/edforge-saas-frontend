@@ -1,31 +1,37 @@
 /**
  * The shell honours the chrome a page declares (#717 plan §1.3, constraint
- * C1): a root page gets the lean root header with its title alone (its
- * trailing action stays in the landscape bar, #759), under the glass compact
- * bar (#756 §5); a pushed page draws its own bar and the shell header goes; a page
- * with a bottom bar hides the tab bar. A page that declares nothing keeps
- * today's header. Upright no title opens a section menu: the dock carries the
- * module's places (SH-4); on its side the title still does (§6.8).
+ * C1): a root page gets the large title alone (#759), under the one clear
+ * top bar (FS-7); a pushed page draws its own bar and the shell's goes; a page
+ * with a bottom bar hides the dock. A page that declares nothing keeps
+ * today's header. No title opens a section menu: the dock carries the
+ * module's places (SH-4). A phone on its side gets the same chrome.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { GalleryVerticalEnd } from 'lucide-react'
 import { initI18n } from '@edforge/i18n'
-import { MobilePageFrame } from '@edforge/ui'
+import { MobilePageFrame, useTaskDone } from '@edforge/ui'
 
-const layout = vi.hoisted(() => ({ current: 'phone-portrait' as 'phone-portrait' | 'phone-landscape' | 'desktop' | 'tablet' }))
+const layout = vi.hoisted(() => ({ current: 'phone' as 'phone' | 'desktop' | 'tablet' }))
+const route = vi.hoisted(() => ({ path: '/finance' }))
 
+// Search has its own tests (search/__tests__); the layout only needs it out of the way.
+vi.mock('../../search/GlobalSearch', () => ({ GlobalSearch: () => null }))
 vi.mock('@tanstack/react-router', () => ({
-  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: '/finance', search: {} } }),
+  // As the router does: any link to the current URL comes back marked as the page.
+  useLinkProps: ({ to }: { to: string }) => ({ href: to, ...(to === route.path ? { 'aria-current': 'page', 'data-status': 'active', className: 'active' } : {}) }),
+  useNavigate: () => () => undefined,
+  useRouter: () => ({ history: { back: () => undefined } }),
+  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: route.path, search: {} } }),
   Link: ({ to, children, ...rest }: { to: string; children: ReactNode }) => (
     <a href={to} {...rest}>
       {children}
     </a>
   ),
 }))
-vi.mock('../../../hooks/useShellLayout', () => ({ useShellLayout: () => layout.current }))
+vi.mock('@edforge/ui', async (importOriginal) => ({ ...(await importOriginal<object>()), useBreakpoint: () => layout.current }))
 vi.mock('../../../hooks/useFocusManagement', () => ({ useRouteFocus: () => undefined, useRouteAnnouncement: () => undefined }))
 vi.mock('../../../hooks/useSidebarModule', () => ({
   useSidebarModule: () => ({
@@ -44,12 +50,29 @@ vi.mock('../../../lib/app-modules', () => ({ preloadAppModules: () => undefined,
 vi.mock('../AppStartLoader', () => ({ endAppStart: () => undefined }))
 vi.mock('../SchoolTransitionOverlay', () => ({ SchoolTransitionOverlay: () => null }))
 vi.mock('../Sidebar', () => ({ Sidebar: () => null }))
-vi.mock('../Header', () => ({ Header: () => null }))
 vi.mock('../IconRail', () => ({ IconRail: () => null }))
-vi.mock('../TabBar', () => ({ TabBar: ({ layout: variant }: { layout: string }) => <nav aria-label="Main" data-layout={variant} /> }))
-vi.mock('../UserMenu', () => ({ UserMenu: () => <button type="button">Your account</button> }))
+vi.mock('../Breadcrumbs', () => ({ Breadcrumbs: () => null }))
+vi.mock('../Dock', () => ({
+  Dock: ({ device }: { device: string }) => <nav aria-label="Main" data-device={device} />,
+  useSearchAvailable: () => false,
+}))
+vi.mock('../SchoolSwitcher', () => ({ SchoolSwitcher: () => null, SchoolChoiceList: () => null }))
+vi.mock('../AccountSheet', () => ({ AccountAvatarButton: () => <button type="button">Your account</button>, AccountSheet: () => null }))
+vi.mock('../AccountMenu', () => ({ AccountMenu: () => null }))
+vi.mock('../../../hooks/useTouchWide', () => ({ useTouchWide: () => false }))
+vi.mock('../../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserAvatar: () => undefined }))
+vi.mock('../../../hooks/useSchoolChoices', () => ({ useSchoolChoices: () => ({ schools: [], activeSchool: null, activeSchoolId: null, isTenantAdmin: false }) }))
 
 import { AppShell } from '../AppShell'
+import { shellScroll } from '@edforge/ui'
+
+function scrollMain(main: HTMLElement, top: number) {
+  act(() => {
+    main.scrollTop = top
+    main.dispatchEvent(new Event('scroll'))
+    shellScroll.flush()
+  })
+}
 
 const tabBar = () => screen.queryByRole('navigation', { name: 'Main' })
 /** Portrait has no top bar: the shell's header is the first thing in the scrolling page. */
@@ -61,7 +84,8 @@ beforeAll(async () => {
 
 beforeEach(() => {
   setPhone()
-  layout.current = 'phone-portrait'
+  layout.current = 'phone'
+  route.path = '/finance'
 })
 
 afterEach(() => {
@@ -82,6 +106,7 @@ describe('AppShell phone chrome', () => {
     expect(document.querySelectorAll('header')).toHaveLength(1)
     expect(within(header).getByText('Overview')).toBeInTheDocument()
     expect(within(header).queryByRole('button')).not.toBeInTheDocument()
+    expect(header.closest('[data-top-bar]')).toBeNull()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(tabBar()).toBeInTheDocument()
     // The floating dock never covers the end of the page.
@@ -102,15 +127,13 @@ describe('AppShell phone chrome', () => {
     // Upright the title is words alone: no chevron, no section sheet (SH-4).
     expect(within(header).queryByRole('button', { name: /sections/ })).not.toBeInTheDocument()
     expect(header.querySelector('svg')).toBeNull()
-    expect(header.querySelector('[data-phone-bar-slot="trailing"]')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Take a payment' })).not.toBeInTheDocument()
     expect(within(header).queryByRole('button', { name: 'Your account' })).not.toBeInTheDocument()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(tabBar()).toBeInTheDocument()
   })
 
-  it('in landscape a root page keeps its trailing action in the top bar', () => {
-    layout.current = 'phone-landscape'
+  it('on its side a root page gets the same chrome as upright: the title alone and the phone dock', () => {
     setLandscapePhone()
     render(
       <AppShell>
@@ -119,16 +142,15 @@ describe('AppShell phone chrome', () => {
         </MobilePageFrame>
       </AppShell>,
     )
-    const header = screen.getByRole('banner')
-    const slot = header.querySelector('[data-phone-bar-slot="trailing"]') as HTMLElement
-    expect(within(slot).getByRole('button', { name: 'Take a payment' })).toBeInTheDocument()
-    expect(within(header).getByRole('navigation', { name: 'Main' })).toHaveAttribute('data-layout', 'inline')
-    // On its side the inline tabs are the top places only, so the title still opens the module's sections (§6.8).
-    fireEvent.click(within(header).getByRole('button', { name: /^Finance sections, now Finance/ }))
-    expect(within(screen.getByRole('dialog', { name: 'Finance' })).getByRole('link', { name: /Overview/ })).toHaveAttribute('aria-current', 'page')
+    const header = pageTop()
+    expect(within(header).getByRole('heading', { level: 1, name: 'Finance' })).toBeInTheDocument()
+    expect(within(header).queryByRole('button', { name: /sections/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Take a payment' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('navigation', { name: 'Main' })).toHaveLength(1)
+    expect(tabBar()).toHaveAttribute('data-device', 'phone')
   })
 
-  it('a root page’s title is 28 / 34 and the compact bar fills with glass and shows it past 28 (D3)', () => {
+  it('a root page’s title is the large display title and the clear top bar shows it once the title is under it (D3, R-45)', () => {
     render(
       <AppShell>
         <MobilePageFrame chrome="root" title="Finance">
@@ -136,29 +158,32 @@ describe('AppShell phone chrome', () => {
         </MobilePageFrame>
       </AppShell>,
     )
-    expect(within(pageTop()).getByRole('heading', { level: 1, name: 'Finance' })).toHaveClass('text-phone-title1', 'leading-8.5', 'font-bold', 'tracking-[-0.02em]')
+    expect(within(pageTop()).getByRole('heading', { level: 1, name: 'Finance' })).toHaveClass('ef-ltitle')
     const main = screen.getByRole('main')
-    const bars = main.querySelectorAll('[data-compact-bar]')
+    const bars = main.querySelectorAll('[data-top-bar]')
     expect(bars).toHaveLength(1)
     const bar = bars[0] as HTMLElement
     expect(bar.compareDocumentPosition(pageTop()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(bar).toHaveAttribute('data-collapsed', 'false')
-    expect(bar).not.toHaveClass('ef-glass')
-    act(() => {
-      main.scrollTop = 28
-      main.dispatchEvent(new Event('scroll'))
-    })
-    expect(bar).toHaveAttribute('data-collapsed', 'false')
-    act(() => {
-      main.scrollTop = 29
-      main.dispatchEvent(new Event('scroll'))
-    })
-    expect(bar).toHaveAttribute('data-collapsed', 'true')
-    expect(bar).toHaveClass('ef-glass', 'ef-glass-hairline')
+    expect(bar).toHaveAttribute('data-titled', 'false')
+    expect(bar).toHaveClass('ef-bar')
+    expect(bar.className).not.toMatch(/ef-glass/)
+    // jsdom lays nothing out, so the title has no measurable bottom: the bar takes it past 30.
+    scrollMain(main, 30)
+    expect(bar).toHaveAttribute('data-titled', 'false')
+    scrollMain(main, 31)
+    expect(bar).toHaveAttribute('data-titled', 'true')
+    expect(bar.className).not.toMatch(/ef-glass/)
+    expect(bar.style.getPropertyValue('--edge')).toBe('1.000')
     expect(within(bar).getByText('Finance')).toHaveClass('opacity-100')
   })
 
-  it('above a root page’s sticky toolbar the bar keeps its glass but drops its hairline (L4)', () => {
+  it('one scroll listener on the pane drives the bar, whatever the page renders (FS-5)', () => {
+    const scrolls: unknown[] = []
+    const real = HTMLElement.prototype.addEventListener
+    vi.spyOn(HTMLElement.prototype, 'addEventListener').mockImplementation(function (this: HTMLElement, type: string, fn: EventListenerOrEventListenerObject, opts?: boolean | AddEventListenerOptions) {
+      if (type === 'scroll' && this.id === 'main-content') scrolls.push(opts)
+      return real.call(this, type, fn, opts)
+    })
     render(
       <AppShell>
         <MobilePageFrame chrome="root" title="Students" accessory={<input aria-label="Search students" />}>
@@ -166,17 +191,13 @@ describe('AppShell phone chrome', () => {
         </MobilePageFrame>
       </AppShell>,
     )
+    expect(scrolls).toEqual([{ passive: true }])
     const main = screen.getByRole('main')
-    act(() => {
-      main.scrollTop = 120
-      main.dispatchEvent(new Event('scroll'))
-    })
-    const bar = main.querySelector('[data-compact-bar]') as HTMLElement
-    expect(bar).toHaveClass('ef-glass')
-    expect(bar).not.toHaveClass('ef-glass-hairline')
-    const toolbar = main.querySelector('[data-accessory]') as HTMLElement
-    expect(toolbar).toHaveAttribute('data-stuck', 'true')
-    expect(toolbar).toHaveClass('ef-glass', 'ef-glass-hairline')
+    scrollMain(main, 120)
+    const bar = main.querySelector('[data-top-bar]') as HTMLElement
+    expect(bar).toHaveAttribute('data-titled', 'true')
+    // The toolbar has no fill of its own: stuck under the bar, the scroll owner joins it to the bar's glass.
+    expect((main.querySelector('[data-accessory]') as HTMLElement).className).not.toMatch(/\bbg-|ef-glass/)
   })
 
   it('a pushed page draws its own bar: the shell header goes, the tab bar stays', () => {
@@ -205,8 +226,8 @@ describe('AppShell phone chrome', () => {
     expect(screen.getByRole('main')).not.toHaveClass('pb-32')
   })
 
-  it('in landscape a pushed page keeps only the inline tabs in the top bar', () => {
-    layout.current = 'phone-landscape'
+  it('on its side a pushed page draws its own bar, with the phone dock and no shell header', () => {
+    setLandscapePhone()
     render(
       <AppShell>
         <MobilePageFrame chrome="pushed" title="Payments" back={{ label: 'Finance', href: '/finance' }}>
@@ -214,10 +235,41 @@ describe('AppShell phone chrome', () => {
         </MobilePageFrame>
       </AppShell>,
     )
-    const header = screen.getByRole('banner')
-    expect(within(header).getByRole('navigation', { name: 'Main' })).toHaveAttribute('data-layout', 'inline')
-    expect(within(header).queryByRole('button', { name: 'Your account' })).not.toBeInTheDocument()
-    expect(within(header).queryByRole('button', { name: /sections/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Finance' })).toHaveAttribute('href', '/finance')
+    expect(tabBar()).toHaveAttribute('data-device', 'phone')
+  })
+})
+
+describe('AppShell task screens (FS-8)', () => {
+  function Admitted() {
+    useTaskDone('Admit a student', { label: 'Students', href: '/academics/students' })
+    return <p>admitted</p>
+  }
+
+  it('a task route draws the task bar and no dock', () => {
+    route.path = '/academics/students/new'
+    render(
+      <AppShell>
+        <p>form</p>
+      </AppShell>,
+    )
+    expect(document.querySelector('[data-task-bar]')).not.toBeNull()
+    expect(tabBar()).not.toBeInTheDocument()
+  })
+
+  it('once its page says the last step is done, it is a pushed screen: the way back, the task’s name, no dock', () => {
+    route.path = '/academics/students/new'
+    render(
+      <AppShell>
+        <Admitted />
+      </AppShell>,
+    )
+    expect(screen.getByText('admitted')).toBeInTheDocument()
+    expect(document.querySelector('[data-task-bar]')).toBeNull()
+    expect(tabBar()).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Students' })).toHaveAttribute('href', '/academics/students')
+    expect(screen.getByRole('heading', { level: 1, name: 'Admit a student' })).toBeInTheDocument()
   })
 })
 

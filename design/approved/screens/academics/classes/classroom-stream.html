@@ -1,0 +1,1348 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Academics · Classroom (stream)</title>
+<link rel="stylesheet" href="../../../ds/tokens.css"><link rel="stylesheet" href="../../../ds/bundle.css"><link rel="stylesheet" href="../../../ds/shell.css">
+<style>
+[hidden]{display:none!important}
+.nos{flex:none;white-space:nowrap}
+/* Academics screen frame. Every value comes from tokens.css; component classes come from bundle.css. */
+html[lang=ne] body{font-family:var(--font-devanagari),var(--font-sans)}
+.num{font-variant-numeric:tabular-nums}
+.t2{color:var(--text-secondary)} .t3{color:var(--text-tertiary)}
+h1,h2,h3{margin:0}
+.h1{font-size:30px;line-height:36px;font-weight:700;letter-spacing:-.02em}
+html[lang=ne] .h1{letter-spacing:0;line-height:42px}
+.h2{font-size:18px;line-height:26px;font-weight:600}
+.hl{font-size:16px;line-height:24px;font-weight:600}
+.fn{font-size:13px;line-height:18px}
+.cp{font-size:12px;line-height:16px}
+.gh{font-size:13px;line-height:18px;font-weight:600;color:var(--text-secondary)}
+.stack{display:flex;flex-direction:column}
+.g4{gap:4px}.g8{gap:8px}.g12{gap:12px}.g16{gap:16px}.g20{gap:20px}.g24{gap:24px}
+.hrow{display:flex;align-items:center}
+.sp{flex:1}
+.wrap{flex-wrap:wrap}
+/* ---- desktop ---- */
+.ctx{font-size:14px;line-height:20px;color:var(--text-secondary);margin-top:2px}
+.band{display:flex;gap:48px;flex-wrap:wrap;margin:0 0 20px}
+.band .cap2{font-size:13px;line-height:18px;color:var(--text-secondary);margin-top:2px}
+/* toolbar */
+.tool{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.preset{display:flex;gap:4px;align-items:center}
+.vbar{width:1px;height:20px;background:var(--separator);margin:0 4px}
+/* table */
+.gtbl{background:var(--background-secondary);border-radius:var(--radius-lg);box-shadow:var(--shadow-raised);overflow:hidden}
+[data-theme^=dark] .gtbl{box-shadow:none;border:.5px solid var(--separator)}
+.th,.tr{display:grid;align-items:center;gap:12px;padding:0 16px}
+.th{min-height:40px;font-size:13px;line-height:18px;font-weight:600;color:var(--text-secondary);border-bottom:.5px solid var(--separator)}
+.tr{min-height:60px;border-top:.5px solid var(--separator);cursor:pointer;transition:background-color var(--duration-instant) var(--ease-out)}
+.th+.tr{border-top:0}
+.tr:hover{background:color-mix(in srgb,var(--background-tertiary) 50%,var(--background-secondary))}
+.tr.cur{background:var(--background-tertiary)}
+.tr.sel{background:var(--tint-soft)}
+.cell-p{display:flex;align-items:center;gap:12px;min-width:0}
+.nm{font-size:15px;line-height:20px;font-weight:600;color:var(--text-primary)}
+.smt{font-size:13px;line-height:18px;color:var(--text-secondary)}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cb{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--text-tertiary);display:grid;place-items:center;flex:none;background:transparent;color:var(--on-tint);cursor:pointer;padding:0}
+.cb.on{background:var(--tint);border-color:var(--tint)}
+.cbw{width:44px;height:44px;display:grid;place-items:center;margin:-12px -12px -12px -12px}
+/* quick look */
+.split{display:flex;gap:20px;align-items:flex-start}
+.split>.lst{flex:1;min-width:0}
+
+
+@keyframes qlin{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+.xfade{animation:xf var(--duration-base) var(--ease-out)}
+@keyframes xf{from{opacity:0}to{opacity:1}}
+/* generic list group */
+.lgrp{background:var(--background-secondary);border-radius:var(--radius-md);overflow:hidden}
+.li{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 16px;border-top:.5px solid var(--separator);color:inherit;text-decoration:none;width:100%;border-left:0;border-right:0;border-bottom:0;background:transparent;font:inherit;text-align:left;cursor:pointer}
+.li:first-child{border-top:0}
+.li:hover{background:color-mix(in srgb,var(--background-tertiary) 50%,var(--background-secondary))}
+.li .grow{flex:1;min-width:0}
+.li .chev{color:var(--text-tertiary)}
+.tline{font-size:15px;line-height:20px;font-weight:600}
+.subl{font-size:13px;line-height:18px;color:var(--text-secondary)}
+.subl.warn{color:var(--state-warning-fg)}
+.subl.dang{color:var(--state-danger-fg)}
+.val{font-size:14px;color:var(--text-secondary);font-variant-numeric:tabular-nums;white-space:nowrap}
+.val.strong{color:var(--text-primary);font-weight:600}
+/* today card */
+.tcard{background:var(--background-secondary);border-radius:var(--radius-lg);box-shadow:var(--shadow-raised);padding:20px;display:flex;gap:16px;align-items:flex-start}
+[data-theme^=dark] .tcard{box-shadow:none;border:.5px solid var(--separator)}
+.tcard .eb{font-size:13px;font-weight:600;color:var(--text-secondary)}
+.tcard .hd{font-size:22px;line-height:28px;font-weight:600;margin:4px 0 2px}
+.tcard p{margin:0;color:var(--text-secondary);font-size:14px;line-height:20px}
+.facts{font-size:14px;line-height:22px;color:var(--text-secondary);font-variant-numeric:tabular-nums}
+.facts b{color:var(--text-primary);font-weight:600}
+/* status steps (R-12) */
+.steps{display:flex;align-items:center;gap:6px;flex-wrap:wrap;list-style:none;margin:0;padding:0}
+.steps li{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--text-tertiary)}
+.steps li.done{color:var(--text-secondary)}
+.steps li.cur{color:var(--text-primary);font-weight:600}
+.steps .d{width:20px;height:20px;border-radius:999px;display:grid;place-items:center;flex:none;border:1.5px solid var(--text-tertiary)}
+.steps li.done .d{background:var(--text-secondary);border-color:var(--text-secondary);color:var(--background-secondary)}
+.steps li.cur .d{border:2px solid var(--text-primary)}
+.steps .d .ef-ico{width:12px;height:12px;stroke-width:3}
+.steps .ln{width:20px;height:1.5px;background:var(--separator)}
+.mini{display:flex;gap:3px}.mini i{width:22px;height:6px;border-radius:99px;background:var(--track)}.mini i.on{background:var(--text-secondary)}
+.lt{font-size:30px;line-height:36px;font-weight:700;letter-spacing:-.02em;margin:4px 0 2px}
+html[lang=ne] .lt{letter-spacing:0;line-height:42px}
+.d-ipad .lt{font-size:34px;line-height:41px}
+/* task screen bottom bar */
+.savebar{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:12px 16px 30px;display:flex;align-items:center;gap:12px;border-top:.5px solid var(--glass-edge)}
+.d-ipad .savebar{padding:14px 32px 22px}
+/* sheets */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.32);z-index:8;animation:xf var(--duration-slow) var(--ease-out)}
+[data-theme^=dark] .scrim{background:rgba(0,0,0,.56)}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:9;background:var(--background-elevated);border-radius:var(--radius-sheet) var(--radius-sheet) 0 0;box-shadow:var(--shadow-modal);padding:8px 20px 32px;animation:shin var(--duration-slow) var(--ease-sheet);max-height:92%;overflow:auto}
+.sheet .grab{width:36px;height:5px;border-radius:3px;background:var(--separator);margin:0 auto 12px}
+@keyframes shin{from{transform:translateY(100%)}to{transform:none}}
+.dlg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9;width:440px;background:var(--background-elevated);border-radius:20px;box-shadow:var(--shadow-modal);padding:24px;animation:dlgin var(--duration-base) var(--ease-out)}
+@keyframes dlgin{from{opacity:0;transform:translate(-50%,-50%) scale(.98)}to{opacity:1;transform:translate(-50%,-50%)}}
+/* toast */
+.toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:10;display:flex;align-items:center;gap:12px;min-height:48px;padding:0 8px 0 16px;border-radius:24px;font-size:14px;font-weight:500;animation:tin var(--duration-base) var(--ease-out);white-space:nowrap}
+.d-desktop .toast{bottom:24px}
+@keyframes tin{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translateX(-50%)}}
+/* states */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:48px 24px}
+.empty .circle{width:72px;height:72px;border-radius:50%;background:var(--background-tertiary);color:var(--text-secondary);display:grid;place-items:center}
+.empty .circle .ef-ico{width:40px;height:40px;stroke-width:1.5}
+.empty .hd{font-size:18px;line-height:26px;font-weight:600}
+.empty p{margin:0;max-width:360px;color:var(--text-secondary);font-size:15px;line-height:22px}
+.banner{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:var(--radius-md);font-size:14px;line-height:20px}
+.banner .ef-ico{margin-top:1px}
+.banner.neutral{background:var(--background-tertiary);color:var(--text-primary)}
+.banner.warn{background:var(--state-warning-bg);color:var(--state-warning-fg)}
+.banner.dang{background:var(--state-danger-bg);color:var(--state-danger-fg)}
+.banner .grow{flex:1}
+.sk{background:var(--background-tertiary);border-radius:6px;display:block}
+/* forms */
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld label{font-size:13px;font-weight:600;color:var(--text-secondary)}
+.inp{height:44px;border-radius:12px;border:1px solid var(--border-primary);background:var(--background-secondary);padding:0 12px;font:16px var(--font-sans);color:var(--text-primary);display:flex;align-items:center;gap:8px}
+.d-desktop .inp{height:40px;font-size:14px}
+.inp.ok{border-color:var(--separator)}
+.inp .phd{color:var(--text-tertiary)}
+.hint{font-size:13px;color:var(--text-secondary)}
+.stepn{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--background-tertiary);color:var(--text-secondary);flex:none}
+.stepn.done{background:var(--text-secondary);color:var(--background-secondary)}
+.stepn.cur{background:var(--text-primary);color:var(--background-secondary)}
+/* tiles */
+.tiles{display:grid;gap:12px}
+.tl{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:var(--radius-lg);background:var(--background-secondary);box-shadow:var(--shadow-raised);color:inherit;text-decoration:none;transition:transform var(--duration-fast) var(--ease-spring)}
+[data-theme^=dark] .tl{box-shadow:none;border:.5px solid var(--separator)}
+.tl:active{transform:scale(.96)}
+.tl .grow{flex:1;min-width:0}
+/* paper */
+.paper{background:#fff;color:#24211d;border-radius:6px;box-shadow:var(--shadow-popover);padding:28px 32px;font-size:12px;line-height:17px}
+.paper table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.paper th,.paper td{border-bottom:1px solid #e2ddd5;padding:5px 4px;text-align:left}
+.paper th{font-weight:600;color:#4d4840}
+@media (prefers-reduced-motion: reduce){.ql,.xfade,.sheet,.scrim,.toast,.dlg{animation:none}}
+.stepn .ef-ico{color:inherit;stroke:currentColor;stroke-width:2.5}
+
+.eb{display:flex;align-items:center;gap:8px}
+.eb .tile24{width:24px;height:24px;border-radius:6px;background:var(--background-tertiary);color:var(--text-secondary);display:grid;place-items:center;flex:none}
+.eb .tile24 .ef-ico{width:14px;height:14px}
+
+.c44{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:0;background:var(--background-tertiary);color:var(--text-primary);cursor:pointer;flex:none;position:relative;z-index:1}
+.c44 .ef-ico{width:22px;height:22px}
+.pbar .acc{width:44px;height:44px;display:grid;place-items:center;position:relative;z-index:1;flex:none;margin-right:-4px}
+.pbar{gap:8px;height:52px}
+.pbar .ef-btn{position:relative;z-index:1}
+
+.h2.sec{color:var(--text-primary)}
+.rc .ef-seg button[aria-checked=true]{animation:settle var(--duration-fast) var(--ease-spring)}
+/* Term at a glance (student record) */
+.tg{display:grid;gap:20px}
+.tstrip{display:grid;grid-template-columns:64px 1fr;row-gap:8px;column-gap:12px;align-items:center}
+.tdays{display:flex;gap:2px;height:24px;align-items:stretch}
+.tdays i{flex:1;min-width:0;border-radius:3px;background:var(--track)}
+.tdays i.p{background:var(--state-neutral-mark);opacity:.55}
+.tdays i.a{background:var(--state-danger-mark)}
+.tdays i.l{background:var(--state-warning-mark)}
+.tdays i.h{background:none;box-shadow:inset 0 0 0 1px var(--separator)}
+.tdays i.o{flex:.35;background:none}
+.tdays i.t{background:var(--text-primary)}
+.tdays i.f{background:none;box-shadow:inset 0 0 0 1px var(--track);opacity:.6}
+.tkey{display:flex;flex-wrap:wrap;gap:4px 14px}
+.tkey span{display:inline-flex;align-items:center;gap:6px}
+.tkey i{width:8px;height:14px;border-radius:2px;display:inline-block}
+.smx{display:grid;grid-template-columns:minmax(96px,150px) 1fr 36px;column-gap:14px;row-gap:12px;align-items:center}
+.smx .trk{position:relative;height:20px}
+.smx .trk:before{content:"";position:absolute;left:0;right:0;top:9px;height:2px;border-radius:2px;background:var(--track)}
+.smx .bar{position:absolute;left:0;top:7px;height:6px;border-radius:6px;background:var(--text-primary)}
+.smx .avg{position:absolute;top:2px;width:2px;height:16px;border-radius:2px;background:var(--text-tertiary)}
+.bignum{font:700 26px/1 var(--font-sans);letter-spacing:-.02em;color:var(--text-primary)}
+/* Roll call board (overview): grades down, sections across, read like the staff-room register */
+.rcb{display:grid;grid-template-columns:minmax(72px,1fr) 1fr 1fr;padding:4px 16px 8px}
+.rcb>*{padding:9px 0;border-top:.5px solid var(--separator);display:flex;align-items:center;gap:8px;min-height:44px}
+.rcb>.hd{border-top:0;min-height:0;padding:10px 0 6px;font:600 12px/16px var(--font-sans);color:var(--text-secondary)}
+.rcb .wt{color:var(--state-warning-fg);font-weight:600}
+.rcb .low{color:var(--text-primary);font-weight:600}
+/* Exam routine (exam page): days across, like the printed routine on the notice board */
+.rtn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.rtn .day{display:flex;flex-direction:column;gap:8px}
+.rtn .dh{padding:0 4px 4px;border-bottom:2px solid var(--text-primary)}
+.ppc{background:var(--background-secondary);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:2px;min-height:76px}
+.ppc.miss{background:none;box-shadow:inset 0 0 0 1px var(--state-warning-mark)}
+.dstrip{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 14px;padding:0 16px 2px;scrollbar-width:none}
+.dstrip button{flex:none;min-width:64px;min-height:64px;border-radius:14px;border:0;background:var(--background-secondary);color:var(--text-primary);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font:inherit;cursor:pointer}
+.dstrip .dn{font:700 22px/26px var(--font-sans)}
+/* Road to the exam (overview): today to results, with what blocks it pinned to its deadline */
+.road{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));row-gap:6px;column-gap:2px;align-items:center}
+.road .wd{font:500 11px/14px var(--font-sans);color:var(--text-tertiary);text-align:center}
+.road .dn{font:600 15px/32px var(--font-sans);text-align:center;height:32px;width:32px;justify-self:center;border-radius:99px;color:var(--text-primary)}
+.road .dn.off{color:var(--text-tertiary);font-weight:400}
+.road .dn.now{background:var(--text-primary);color:var(--background-secondary)}
+.road .dn.pin{box-shadow:inset 0 0 0 1.5px var(--state-warning-mark)}
+.road .band{height:22px;border-radius:6px;background:var(--background-tertiary);display:flex;align-items:center;padding:0 8px;font:600 12px/1 var(--font-sans);color:var(--text-secondary);white-space:nowrap;overflow:hidden}
+.road .band.ex{background:var(--text-primary);color:var(--background-secondary)}
+.dl{width:56px;flex:none;display:flex;flex-direction:column;line-height:1.15}
+.dl b{font:700 17px/20px var(--font-sans)}
+.road.cmp .dn{width:24px;height:24px;font-size:13px;line-height:24px}
+.road.cmp .wd{font-size:11px;letter-spacing:-.02em}
+/* Data leads: a row leads with its own fact (class code, date, teacher), never a repeated decorative icon */
+.lcode{width:52px;flex:none;font:700 18px/22px var(--font-sans);letter-spacing:-.01em;color:var(--text-primary)}
+.lcode.xl{width:auto;font-size:30px;line-height:34px}
+.ldate{width:56px;flex:none;display:flex;flex-direction:column;line-height:1.15}
+.ldate b{font:700 18px/22px var(--font-sans)}
+.avnone{width:40px;height:40px;border-radius:99px;flex:none;box-shadow:inset 0 0 0 1.5px var(--state-warning-mark)}
+/* Class picture (classroom): the class as it sits, bench by bench, facing the board */
+.seat-board{height:8px;border-radius:4px;background:var(--text-primary);opacity:.85;margin:0 auto 6px;max-width:520px;width:76%}
+.seat-cap{text-align:center;margin-bottom:18px}
+.seats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px;max-width:760px;margin:0 auto}
+@media (max-width:600px){.seats{gap:12px 6px}.bench{padding:6px 0 4px;gap:0}}
+.bench{display:flex;gap:4px;justify-content:center;padding:8px 4px 6px;border-bottom:3px solid var(--track);border-radius:2px}
+.seatp{display:flex;flex-direction:column;align-items:center;gap:4px;width:50%;min-width:0;text-decoration:none;color:inherit;border-radius:12px;padding:4px 2px}
+.seatp:hover{background:var(--background-tertiary)}
+.seatp .nm1{font:500 12px/15px var(--font-sans);color:var(--text-secondary);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seatp.lowp .ef-av{box-shadow:0 0 0 2px var(--background-secondary),0 0 0 3.5px var(--state-warning-mark)}
+body{margin:0}
+/* T-1 (R-44): titles and lead figures in the display face; marks, registers, tables, rows and buttons stay Inter (T-3) */
+.h1,.lt,.h2,.tcard .hd,.lcode.xl,.bignum,.empty .hd,.disp{font-family:var(--font-display);font-variation-settings:"wdth" 88;font-feature-settings:normal}
+.h1,.lt,.tcard .hd,.lcode.xl,.bignum,.disp{font-weight:650}
+.h2,.empty .hd{font-weight:600}
+.li .warning{color:var(--state-warning-fg)}
+table.tbl .lcode{min-width:44px}
+.ql{width:auto}
+.qlb{display:flex;flex-direction:column;gap:16px;padding-right:28px}
+/* Grade groups in a data table: the grade heads its sections (Shoaib, 17 Dec: grade and section, not flat labels) */
+/* Classes: a teacher's own classes as cards (next period, room, what's due) */
+.tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.tcards .tcl{display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:20px;background:var(--background-secondary);color:inherit;text-decoration:none}
+.tcards .tcl .lcode.xl{margin-bottom:2px}
+.tnext{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.tnext .fn{display:inline-flex;align-items:center;gap:6px}
+.lcode.pre{font-size:15px;letter-spacing:0}
+.ef-rowitem .lcode{width:68px}
+table.tbl .lcode.pre{font-size:15px}
+.lcode.xl.pre{font-size:24px}
+@media (max-width:600px){.tcards{grid-template-columns:1fr}}
+/* Admit (AC-05): steps keep their numbers; a done step shows its answer; later steps are quiet */
+.adm-step.todo .hl{color:var(--text-tertiary)}
+.adm-step.todo{padding-top:14px!important;padding-bottom:14px!important}
+.adm-match{padding:16px;border-radius:16px;border:1px solid var(--separator);background:var(--background-primary)}
+.adm-photo{width:72px;height:88px;border-radius:12px;object-fit:cover;flex:none;background:var(--background-tertiary)}
+.adm-secs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.adm-sec{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;border:1px solid var(--separator);background:var(--background-secondary);color:inherit;font:inherit;cursor:pointer;text-align:left}
+.adm-sec .lcode{width:auto;min-width:40px}
+.adm-seat{padding:16px}
+.adm-seat .ef-av{width:36px;height:36px}
+.adm-new{box-shadow:0 0 0 2px var(--background-secondary),0 0 0 4px var(--tint);animation:admdrop .6s cubic-bezier(.2,.8,.2,1.2) both .3s}
+@keyframes admdrop{from{transform:translateY(-14px) scale(.6);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.adm-new{animation:none}}
+.adm-grid{display:grid;grid-template-columns:7fr 5fr;gap:32px;align-items:start}
+.adm-grid.ipad{grid-template-columns:3fr 2fr;gap:24px}
+.adm-secs.phone{grid-template-columns:1fr}
+.adm-done-acts.phone{flex-direction:column;align-items:stretch;padding:0 8px}
+.adm-side{position:sticky;top:72px}
+.adm-commit{position:sticky;bottom:0;margin-top:8px;padding:12px 0 16px;background:linear-gradient(transparent,var(--background-primary) 30%)}
+.adm-donefaces .ef-av{width:88px;height:88px;margin:0 auto 16px;display:block}
+.adm-done-acts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+/* Import (AC-06) */
+.imp-drop{display:flex;flex-direction:column;align-items:center;gap:12px;padding:48px 24px;text-align:center;border:1.5px dashed var(--separator);box-shadow:none;cursor:pointer}
+.imp-counts{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0 4px 20px;font-size:15px}
+.imp-opt{min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--separator);background:var(--background-secondary);color:var(--text-primary);font:500 15px/20px var(--font-sans);cursor:pointer}
+table.imp-sheet{width:100%;border-collapse:collapse;font-size:14px}
+table.imp-sheet th{text-align:left;font-weight:600;font-size:13px;color:var(--text-secondary);padding:10px 12px;border-bottom:1px solid var(--separator)}
+table.imp-sheet td{padding:10px 12px;border-bottom:1px solid var(--separator);vertical-align:top}
+table.imp-sheet tr:last-child td{border-bottom:0}
+table.imp-sheet td.bad{background:var(--state-warning-bg)}
+.imp-cell{display:block;outline:0;border-bottom:1px dashed var(--state-warning-fg);min-height:20px}
+.imp-why{display:block;font-size:12px;color:var(--state-warning-fg);margin-top:2px}
+.imp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.adm-idw,.rec-id{display:flex;flex-wrap:wrap;gap:12px}
+/* Plan an exam: how papers are sat */
+.ex-how{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.ex-hw{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px 16px;border-radius:14px;border:1px solid var(--separator);background:var(--background-secondary);color:inherit;font:inherit;text-align:left;cursor:pointer}
+/* Overview register board on wide screens (L-6): one cell per grade, its sections inside */
+.ovb{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
+.ovb-c{background:var(--background-secondary);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-height:84px}
+.ovb-c.wait{box-shadow:inset 0 0 0 1.5px var(--state-warning-fg)}
+.ovb-g{font:600 15px/20px var(--font-sans);color:var(--text-primary)}
+.ovb-s{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font:400 15px/20px var(--font-sans);font-variant-numeric:tabular-nums;min-height:24px}
+.ovb-s .num{font-weight:600}
+.ovb-s .wt{color:var(--state-warning-fg);font-weight:600}
+.ovb-l{width:18px;color:var(--text-secondary);font-weight:600}
+.ovb .ovb-r{padding:0 6px;min-height:28px;margin-inline-start:auto}
+.adm-done{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px;align-items:start;padding-top:12px}
+.adm-done .hd{font:650 24px/30px var(--font-display);margin:0}
+.adm-done>.stack>p{margin:0;color:var(--text-secondary);font:400 15px/22px var(--font-sans);max-width:560px}
+.adm-done .adm-done-acts{justify-content:flex-start;margin:4px 0 8px}
+.adm-done .adm-donefaces .ef-av{margin:0 0 4px;width:72px;height:72px}
+.adm-ck{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--background-tertiary);color:var(--text-secondary)}
+.adm-ck.bad{color:var(--state-danger-fg)}
+.imp-out{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr);gap:32px;align-items:start}
+.imp-out .empty{padding-top:24px}
+.ex-day{padding:16px 18px}
+.ex-ax{display:grid;grid-template-columns:repeat(6,1fr) 0;font:400 12px/16px var(--font-sans);color:var(--text-secondary);margin-bottom:6px}
+.ex-sh{padding:10px 0;border-top:.5px solid var(--separator)}
+.ex-bar{position:relative;height:24px;margin-bottom:6px;background:var(--background-tertiary);border-radius:6px}
+.ex-bar span{position:absolute;top:0;bottom:0;background:var(--text-primary);color:var(--background-primary);border-radius:6px;font:600 12px/24px var(--font-sans);padding:0 8px;white-space:nowrap;overflow:hidden}
+/* empty list in its real shape (P-9, L-6) */
+.esh{padding:0 0 8px;overflow:hidden}
+.esh-h,.esh-r{display:grid;gap:16px;align-items:center;padding:0 20px}
+.esh-h{min-height:44px;border-bottom:.5px solid var(--separator);font:600 13px/18px var(--font-sans);color:var(--text-secondary)}
+.esh-r{min-height:52px;border-bottom:.5px solid var(--separator)}
+.esh-r i{display:block;height:10px;border-radius:5px;background:var(--background-tertiary);width:56%}
+.esh-l{font:400 15px/20px var(--font-sans);color:var(--text-secondary)}
+.esh .empty{padding:28px 24px 24px}
+
+</style></head><body>
+<script src="../../../ds/bundle.js"></script>
+<script src="../../../ds/shell.js"></script>
+<script>
+/* Academics screen runtime: reads the address, draws the Shell frame (sidebar, top bar, dock), the
+   shared states, and real seed data. Composes the design language classes; never redraws them. */
+(function () {
+  var q = new URLSearchParams(location.search);
+  var C = {
+    device: q.get('device') || 'desktop', theme: q.get('theme') || 'light', lang: q.get('lang') || 'en',
+    persona: q.get('persona') || 'admin', size: q.get('size') || 'one', state: q.get('state') || 'default'
+  };
+  if (!{ phone: 1, ipad: 1, desktop: 1 }[C.device]) C.device = 'desktop';
+  var DEV = { phone: [390, 844], ipad: [1180, 820], desktop: [1440, 900] };
+  var root = document.documentElement;
+  root.setAttribute('data-theme', C.theme);
+  root.lang = C.lang;
+  var NE = C.lang === 'ne';
+  function L(en, ne) { return NE && ne != null ? ne : en; }
+  var DG = '०१२३४५६७८९';
+  function D(x) { x = String(x); return NE ? x.replace(/[0-9]/g, function (d) { return DG[d]; }) : x; }
+  function lakh(n) { return Number(n).toLocaleString('en-IN'); }
+  function N(n) { return D(lakh(n)); }
+  function npr(n) { return NE ? 'रु ' + D(lakh(n)) : 'NPR ' + lakh(n); }
+  var BSM = ['Baisakh', 'Jestha', 'Asar', 'Shrawan', 'Bhadra', 'Asoj', 'Kartik', 'Mangsir', 'Poush', 'Magh', 'Falgun', 'Chaitra'];
+  var BSMN = ['बैशाख', 'जेठ', 'असार', 'साउन', 'भदौ', 'असोज', 'कात्तिक', 'मंसिर', 'पुस', 'माघ', 'फागुन', 'चैत'];
+  /* bs(day, monthIndex, year?) -> "1 Poush 2083" ; ad is the AD line shown beneath */
+  function bs(d, m, y) { return D(d) + ' ' + L(BSM[m], BSMN[m]) + (y ? ' ' + D(y) : ''); }
+  function date2(d, m, y, ad) { return '<span class="stack"><span>' + bs(d, m, y) + '</span><span class="cp t3">' + ad + '</span></span>'; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  /* ---- icons: the bundle's set plus the Lucide shapes Academics needs ---- */
+  var X = { camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+    'alert-triangle': '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+    'more': '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>', 'map-pin': '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+    'list': '<path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/>',
+    'book-open': '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+    library: '<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>',
+    'user-plus': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/>',
+    'user-check': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/>',
+    'list-checks': '<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>',
+    'pen-line': '<path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/>',
+    printer: '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/>',
+    bell: '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
+    lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+    'wifi-off': '<path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/>',
+    award: '<path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"/><circle cx="12" cy="8" r="6"/>',
+    layers: '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+    sheet: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/>',
+    chart: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+    'calendar-check': '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/>',
+    'circle-check': '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+    'circle-alert': '<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
+    history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+    mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+    eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
+    shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+    scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 7v10"/><path d="M12 7v10"/><path d="M17 7v10"/>',
+    'map-pin': '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+    school: '<path d="M14 22v-4a2 2 0 1 0-4 0v4"/><path d="m18 10 3.447 1.724a1 1 0 0 1 .553.894V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7.382a1 1 0 0 1 .553-.894L6 10"/><path d="M18 5v17"/><path d="m4 6 7.106-3.553a2 2 0 0 1 1.788 0L20 6"/><path d="M6 5v17"/><circle cx="12" cy="9" r="2"/>',
+    settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+    'chevrons-ud': '<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+    'user-round': '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
+    heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+    flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>'
+  };
+  function I(name, cls) {
+    if (X[name]) return '<svg class="ef-ico ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + X[name] + '</svg>';
+    return window.EdForge.icon(name, cls);
+  }
+
+  /* ---- people ---- */
+  var PERSONA = {
+    admin: ['Asha Thapa', 'आशा थापा', 'Organization admin', 'संस्था प्रशासक'],
+    principal: ['Ramesh Koirala', 'रमेश कोइराला', 'Principal', 'प्रधानाध्यापक'],
+    'vice-principal': ['Sunita Bhandari', 'सुनिता भण्डारी', 'Vice principal', 'उप-प्रधानाध्यापक'],
+    teacher: ['Sita Gurung', 'सीता गुरुङ', 'Teacher', 'शिक्षक'],
+    accountant: ['Hari Prasad Bhattarai', 'हरिप्रसाद भट्टराई', 'Accountant', 'लेखापाल'],
+    nurse: ['Kamala Rai', 'कमला राई', 'School nurse', 'विद्यालय नर्स'],
+    counselor: ['Pooja Shrestha', 'पूजा श्रेष्ठ', 'Counselor', 'परामर्शदाता'],
+    parent: ['Mina Thapa', 'मीना थापा', 'Parent', 'अभिभावक'],
+    student: ['Aarav Thapa', 'आरव थापा', 'Student', 'विद्यार्थी'],
+    librarian: ['Bikash Maharjan', 'बिकास महर्जन', 'Librarian', 'पुस्तकालय अधिकृत']
+  };
+  if (!PERSONA[C.persona]) C.persona = 'admin';
+  var ME = PERSONA[C.persona];
+  function initials(en, ne) {
+    var s = NE && ne ? ne : en;
+    var w = s.split(/\s+/).filter(Boolean);
+    if (NE && ne) return w.map(function (x) { return Array.from(x)[0]; }).slice(0, 2).join('');
+    return (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase();
+  }
+  /* A-1 photos first: every person shows a photo (stand-ins from EdForge.face here); initials only when kind is 'none'. */
+  function av(en, ne, cls, kind) {
+    if (kind === 'none' || !window.EdForge || !EdForge.face) return '<span class="ef-av ' + (cls || '') + '" aria-hidden="true">' + initials(en, ne) + '</span>';
+    return '<img class="ef-av ' + (cls || '') + '" alt="" style="object-fit:cover" src="' + EdForge.face(en, kind || 'student') + '">';
+  }
+
+  /* Students: deterministic seed. [first, firstNe, last, lastNe] */
+  var F = [['Aarav', 'आरव'], ['Aayusha', 'आयुषा'], ['Bibek', 'बिबेक'], ['Binita', 'बिनिता'], ['Dipesh', 'दिपेश'], ['Kritika', 'कृतिका'], ['Manish', 'मनिष'], ['Nisha', 'निशा'], ['Prabin', 'प्रबिन'], ['Pragya', 'प्रज्ञा'], ['Rojina', 'रोजिना'], ['Sandesh', 'सन्देश'], ['Sushmita', 'सुस्मिता'], ['Ujjwal', 'उज्ज्वल'], ['Yubraj', 'युवराज'], ['Anjali', 'अञ्जली'], ['Saugat', 'सौगात'], ['Rekha', 'रेखा'], ['Kiran', 'किरण'], ['Sabina', 'सबिना'], ['Aatif', 'आतिफ'], ['Pemba', 'पेम्बा'], ['Laxmi', 'लक्ष्मी'], ['Sujan', 'सुजन']];
+  var LN = [['Thapa', 'थापा'], ['Shrestha', 'श्रेष्ठ'], ['Gurung', 'गुरुङ'], ['Tamang', 'तामाङ'], ['Rai', 'राई'], ['Magar', 'मगर'], ['Adhikari', 'अधिकारी'], ['Karki', 'कार्की'], ['Bhattarai', 'भट्टराई'], ['Maharjan', 'महर्जन'], ['Shah', 'शाह'], ['Ansari', 'अन्सारी'], ['Yadav', 'यादव'], ['Sherpa', 'शेर्पा'], ['Poudel', 'पौडेल'], ['Khadka', 'खड्का'], ['Joshi', 'जोशी'], ['Bajracharya', 'बज्राचार्य']];
+  var GN = [['Mina', 'मीना'], ['Ram', 'राम'], ['Gita', 'गीता'], ['Krishna', 'कृष्ण'], ['Sarita', 'सरिता'], ['Dil', 'दिल'], ['Kamala', 'कमला'], ['Bishnu', 'विष्णु']];
+  function makeStudents(n, grade, sec) {
+    var out = [];
+    for (var i = 0; i < n; i++) {
+      var f = F[(i * 7 + (grade || 3)) % F.length], l = LN[(i * 5 + (sec === 'B' ? 3 : 0) + (grade || 1)) % LN.length];
+      var pool = SEC.filter(function (x) { return typeof x.g === 'number' && x.g >= 5 && x.g <= 9; }), px = pool[i % pool.length];
+      var g = grade || px.g, s = sec || (grade ? ['A', 'B'][i % 2] : px.s);
+      var st = { id: 's' + i, en: f[0] + ' ' + l[0], ne: f[1] + ' ' + l[1], grade: g, sec: s, roll: i + 1,
+        guardian: [GN[i % GN.length][0] + ' ' + l[0], GN[i % GN.length][1] + ' ' + l[1]],
+        att: [96, 92, 88, 99, 74, 95, 91, 83, 100, 97][i % 10], status: 'active' };
+      if (i === 3) { st.en = 'Purna Bahadur Gurung Tamang'; st.ne = 'पूर्णबहादुर गुरुङ तामाङ'; }
+      if (i === 8) { st.en = 'Shreya Laxmi Shrestha Bajracharya'; st.ne = 'श्रेया लक्ष्मी श्रेष्ठ बज्राचार्य'; }
+      if (i % 13 === 5) st.status = 'review';
+      if (i % 17 === 11) st.status = 'left';
+      out.push(st);
+    }
+    return out;
+  }
+  /* ---- The sample school, modelled the way the backend stores it (gradeLevel + sectionName, room, capacity, class teacher).
+     Scoggins Middle School: Nursery to Grade 10, 13 grades, 18 sections, 438 students. A grade with one section is called by
+     the grade alone ("Grade 9", "LKG"); a grade with several says its section ("7 B"). Pre-primary rooms have names. ---- */
+  var GRADES = [
+    { k: 'N', en: 'Nursery', ne: 'नर्सरी', pre: 1 }, { k: 'LKG', en: 'LKG', ne: 'एलकेजी', pre: 1 }, { k: 'UKG', en: 'UKG', ne: 'युकेजी', pre: 1 }
+  ].concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (g) { return { k: g, en: 'Grade ' + g, ne: 'कक्षा ' + D(g) }; }));
+  var TCH = {
+    sushila: ['Sushila Maharjan', 'सुशीला महर्जन'], anita: ['Anita Tamang', 'अनिता तामाङ'], rita: ['Rita Shrestha', 'रीता श्रेष्ठ'], laxmi: ['Laxmi Joshi', 'लक्ष्मी जोशी'],
+    krishna: ['Krishna Yadav', 'कृष्ण यादव'], dil: ['Dil Karki', 'दिल कार्की'], sarita: ['Sarita Magar', 'सरिता मगर'], sita: ['Sita Gurung', 'सीता गुरुङ'],
+    gita: ['Gita Shah', 'गीता शाह'], pemba: ['Pemba Sherpa', 'पेम्बा शेर्पा'], kamal: ['Kamal Maharjan', 'कमल महर्जन'], bishnu: ['Bishnu Poudel', 'विष्णु पौडेल'],
+    ram: ['Ram Bahadur Thapa', 'रामबहादुर थापा'], mina: ['Mina Adhikari', 'मीना अधिकारी'], hari: ['Hari Prasad Joshi', 'हरिप्रसाद जोशी'], nabin: ['Nabin Rai', 'नवीन राई']
+  };
+  /* [grade key, section, students, capacity, room en, room ne, class teacher key or null, present at 10:20 (null = not marked)] */
+  var SEC = [
+    ['N', 'A', 12, 20, 'Sunflower room', 'सूर्यमुखी कोठा', 'sushila', 11], ['LKG', 'A', 19, 20, 'Rainbow room', 'इन्द्रेणी कोठा', 'anita', 18], ['UKG', 'A', 22, 25, 'Butterfly room', 'पुतली कोठा', 'rita', 21],
+    [1, 'A', 24, 30, 'Room 101', 'कोठा १०१', 'laxmi', 23], [1, 'B', 23, 30, 'Room 102', 'कोठा १०२', 'mina', 23],
+    [2, 'A', 25, 30, 'Room 103', 'कोठा १०३', 'dil', 24], [2, 'B', 24, 30, 'Room 104', 'कोठा १०४', 'sarita', 24],
+    [3, 'A', 26, 35, 'Room 105', 'कोठा १०५', 'gita', 25], [3, 'B', 25, 35, 'Room 106', 'कोठा १०६', 'pemba', 23],
+    [4, 'A', 27, 35, 'Room 201', 'कोठा २०१', 'kamal', 27], [4, 'B', 26, 35, 'Room 202', 'कोठा २०२', 'nabin', null],
+    [5, 'A', 28, 40, 'Room 203', 'कोठा २०३', 'bishnu', 27], [6, 'A', 26, 40, 'Room 205', 'कोठा २०५', 'ram', 24],
+    [7, 'A', 27, 40, 'Room 206', 'कोठा २०६', 'hari', 26], [7, 'B', 36, 40, 'Room 207', 'कोठा २०७', 'sita', null],
+    [8, 'A', 36, 40, 'Room 301', 'कोठा ३०१', 'krishna', 34], [9, 'A', 18, 40, 'Room 302', 'कोठा ३०२', null, 17], [10, 'A', 14, 40, 'Science lab', 'विज्ञान प्रयोगशाला', 'dil', 14]
+  ].map(function (r, i) {
+    var gr = GRADES.filter(function (x) { return x.k === r[0]; })[0];
+    return { i: i, g: r[0], grade: gr, s: r[1], n: r[2], cap: r[3], room: [r[4], r[5]], t: r[6] ? TCH[r[6]] : null, present: r[7], marked: r[7] != null };
+  });
+  function sectionsOf(g) { return SEC.filter(function (x) { return x.g === g; }); }
+  function secLetter(s) { return NE ? ({ A: 'क', B: 'ख', C: 'ग' }[s] || s) : s; }
+  /* the name staff say: "7 B", "Grade 9", "LKG" */
+  function className(x) { var one = sectionsOf(x.g).length === 1; return x.grade.pre ? L(x.grade.en, x.grade.ne) + (one ? '' : ' ' + secLetter(x.s)) : one ? L(x.grade.en, x.grade.ne) : L('Grade ', 'कक्षा ') + D(x.g) + ' ' + secLetter(x.s); }
+  function classCode(x) { var one = sectionsOf(x.g).length === 1; return x.grade.pre ? L(x.grade.en, x.grade.ne) + (one ? '' : ' ' + secLetter(x.s)) : D(x.g) + (one ? '' : ' ' + secLetter(x.s)); }
+  function findSec(g, s) { return SEC.filter(function (x) { return x.g === g && x.s === s; })[0]; }
+  function gradeName(g, s) { var x = s && findSec(g, s); if (x) return className(x); return L('Grade ', 'कक्षा ') + D(g) + (s ? ' ' + secLetter(s) : ''); }
+
+  /* ---- sidebar places by persona ---- */
+  var ACAD_SUB = [['overview', 'Overview', 'सारांश'], ['students', 'Students', 'विद्यार्थी'], ['classes', 'Classes', 'कक्षा'], ['exams', 'Exams', 'परीक्षा'], ['calendar', 'Calendar', 'पात्रो']];
+  var SEE = {
+    admin: 'today academics people finance', principal: 'today academics people finance', 'vice-principal': 'today academics people',
+    teacher: 'today academics', accountant: 'today academics finance', nurse: 'today academics', counselor: 'today academics people',
+    parent: 'today academics finance', student: 'today academics', librarian: 'today academics'
+  };
+  var SUBSEE = {
+    nurse: 'students', accountant: 'students', librarian: 'overview students', parent: 'overview', student: 'overview'
+  };
+  function sees(sub) { var s = SUBSEE[C.persona]; return !s || s.split(' ').indexOf(sub) >= 0; }
+
+  function schoolHead() {
+    var sw = C.size !== 'one' && C.persona === 'admin';
+    var many = C.size === 'many';
+    return '<div class="school"><span class="mk" aria-hidden="true">SM</span><span style="min-width:0"><b>' + L('Scoggins Middle School', 'स्कगिन्स माध्यमिक विद्यालय') + '</b><small>' + L(ME[2], ME[3]) +
+      '</small></span>' +
+      (sw ? '<span class="swi">' + I('chevrons-ud', 'sm') + '</span>' : '') + '</div>';
+  }
+  function sidebar(place) {
+    var see = SEE[C.persona];
+    var h = schoolHead();
+    h += '<a class="sb" href="#">' + I('home') + L('Today', 'आज') + '</a>';
+    h += '<a class="sb open" href="#" aria-expanded="true">' + I('cap') + L('Academics', 'शैक्षिक') + '</a>';
+    ACAD_SUB.forEach(function (s) {
+      if (!sees(s[0])) return;
+      var on = s[0] === place;
+      h += '<a class="sb sub2' + (on ? ' on' : '') + '" href="#"' + (on ? ' aria-current="page"' : '') + '>' + L(s[1], s[2]) + (s[0] === 'classes' && C.persona === 'teacher' ? '<span class="sbc">' + D(1) + '</span>' : '') + '</a>';
+    });
+    if (see.indexOf('people') >= 0) h += '<a class="sb" href="#">' + I('users') + L('People', 'कर्मचारी') + '</a>';
+    if (see.indexOf('finance') >= 0) h += '<a class="sb" href="#">' + I('wallet') + L('Finance', 'वित्त') + '</a>';
+    h += '<div class="sep"></div>';
+    h += '<a class="sb" href="#">' + I('settings') + L('Settings', 'सेटिङ') + '</a>';
+    h += '<div class="sp"></div><div class="acct">' + av(ME[0], ME[1], 'sm') + '<span style="min-width:0"><span class="fn" style="font-weight:600;display:block">' + L(ME[0], ME[1]) + '</span><span class="cp t2">' + L(ME[2], ME[3]) + '</span></span></div>';
+    return '<nav class="side" aria-label="' + L('Main', 'मुख्य') + '">' + h + '</nav>';
+  }
+
+  /* ---- shared state blocks ---- */
+  function empty(icon, head, body, action) {
+    return '<div class="empty"><span class="circle">' + I(icon) + '</span><div class="hd">' + head + '</div><p>' + body + '</p>' + (action || '') + '</div>';
+  }
+  /* P-9 + L-6: an empty list shows its real shape across the width (its columns, faint rows), with the one step inside. */
+  function shape(cols, leads, inner) {
+    if (C.device === 'phone') return inner;
+    var n = cols.length, tpl = 'minmax(0,2fr)' + new Array(n).join(' minmax(0,1fr)');
+    var rows = (leads || [0, 0, 0]).map(function (l, k) {
+      return '<div class="esh-r" style="grid-template-columns:' + tpl + '">' + (l ? '<span class="esh-l">' + l + '</span>' : '<i style="width:' + [62, 48, 55, 40][k % 4] + '%"></i>') + cols.slice(1).map(function () { return '<i></i>'; }).join('') + '</div>';
+    }).join('');
+    return '<section class="ef-card esh" aria-label="' + L('Nothing here yet', 'अहिले केही छैन') + '"><div class="esh-h" style="grid-template-columns:' + tpl + '">' + cols.map(function (c) { return '<span>' + c + '</span>'; }).join('') + '</div><div class="esh-rows" aria-hidden="true">' + rows + '</div>' + inner + '</section>';
+  }
+  function errorBlock(what) {
+    return '<div class="ef-card" role="alert" style="padding:20px;display:flex;gap:14px;align-items:flex-start;max-width:640px">' +
+      '<span class="ef-tile" style="background:var(--state-danger-bg);color:var(--state-danger-fg)">' + I('circle-alert', 'sm') + '</span>' +
+      '<div class="stack g8" style="flex:1"><div class="hl">' + what + '</div><div class="fn t2">' +
+      L('The school\'s server didn\'t answer. Nothing you entered was lost. Check the connection, then try again.', 'विद्यालयको सर्भरले जवाफ दिएन। तपाईंले लेखेको केही हराएको छैन। इन्टरनेट जाँचेर फेरि प्रयास गर्नुहोस्।') +
+      '</div><div class="hrow g8" style="margin-top:4px"><button class="ef-btn gray">' + I('refresh', 'sm') + L('Try again', 'फेरि प्रयास गर्नुहोस्') + '</button></div></div></div>';
+  }
+  function offlineBanner() {
+    return '<div class="banner neutral" role="status" style="margin-bottom:16px">' + I('wifi-off', 'sm') + '<span class="grow">' +
+      L('You\'re offline. Showing what was saved at 10:12 AM. Changes you make now will send when you\'re back.', 'तपाईं अफलाइन हुनुहुन्छ। बिहान १०:१२ मा सुरक्षित गरिएको देखाउँदै। अहिलेका परिवर्तनहरू इन्टरनेट फर्केपछि पठाइनेछन्।') + '</span></div>';
+  }
+  function noAccess(what, who) {
+    return '<div class="empty" style="padding-top:72px"><span class="circle">' + I('lock') + '</span><div class="hd">' + what + '</div><p>' + who + '</p>' +
+      '<a class="ef-btn plain" href="#">' + I('chevron-left', 'sm') + L('Back to Today', 'आजमा फर्कनुहोस्') + '</a></div>';
+  }
+  function sk(w, h, r) { return '<span class="ef-skel" style="display:block;width:' + w + ';height:' + (h || 14) + 'px;border-radius:' + (r || 6) + 'px"></span>'; }
+  function skRows(n, phone) {
+    var h = '';
+    for (var i = 0; i < n; i++) h += '<div class="li" style="cursor:default">' + '<span class="ef-skel" style="width:40px;height:40px;border-radius:50%;flex:none"></span><span class="grow stack g8">' + sk((50 + (i * 13) % 35) + '%') + sk((30 + (i * 7) % 25) + '%', 12) + '</span>' + (phone ? '' : sk('64px')) + '</div>';
+    return '<div class="lgrp">' + h + '</div>';
+  }
+  function toast(msg, undo) {
+    var t = document.createElement('div');
+    t.className = 'toast ef-glass';
+    t.setAttribute('role', 'status');
+    t.innerHTML = '<span>' + msg + '</span>' + (undo ? '<button class="ef-btn plain">' + I('undo', 'sm') + L('Undo', 'पूर्ववत्') + '</button>' : '');
+    document.querySelector('.pp').appendChild(t);
+    setTimeout(function () { t.remove(); }, 5000);
+  }
+  function badge(kind, text, icon) { return '<span class="ef-badge ' + kind + '">' + (icon ? I(icon) : '') + text + '</span>'; }
+  function steps(list, cur) {
+    if (C.device === 'phone') return '<div class="stack g4" role="group" aria-label="' + L('Stage', 'चरण') + '"><span class="mini" aria-hidden="true">' + list.map(function (s, i) { return '<i class="' + (i <= cur ? 'on' : '') + '" style="flex:1"></i>'; }).join('') + '</span><span class="fn"><b style="font-weight:600">' + list[cur] + '</b> <span class="t2">· ' + L('step ', 'चरण ') + D(cur + 1) + L(' of ', ' / ') + D(list.length) + '</span></span></div>';
+    return '<ol class="steps" aria-label="' + L('Stage', 'चरण') + '">' + list.map(function (s, i) {
+      var c = i < cur ? 'done' : i === cur ? 'cur' : '';
+      return (i ? '<span class="ln" aria-hidden="true"></span>' : '') + '<li class="' + c + '"' + (i === cur ? ' aria-current="step"' : '') + '><span class="d">' + (i < cur ? I('check') : '') + '</span>' + s + '</li>';
+    }).join('') + '</ol>';
+  }
+
+
+  /* one list row (ListRow): lead (html), title, sub, subKind ('warn'|'dang'|''), val, job ({label,icon}), chev */
+  function row(r) {
+    var tag = r.job ? 'div' : 'a';
+    return '<' + tag + ' class="li"' + (tag === 'a' ? ' href="#"' : '') + (r.attrs || '') + '>' + (r.lead || '') + '<span class="grow"><span class="tline" style="display:block">' + r.title + '</span>' +
+      (r.sub ? '<span class="subl ' + (r.subKind || '') + '" style="display:block">' + r.sub + '</span>' : '') + '</span>' +
+      (r.val ? '<span class="val' + (r.strong ? ' strong' : '') + '">' + r.val + '</span>' : '') +
+      (r.job ? '<button class="ef-job">' + (r.job.icon ? I(r.job.icon) : '') + r.job.label + '</button>' : '') +
+      (!r.job && r.chev !== false ? '<span class="chev">' + I('chevron-right', 'sm') + '</span>' : '') + '</' + tag + '>';
+  }
+  function group(head, rows, foot) {
+    return '<section class="stack g8" style="margin-bottom:24px">' + (head ? '<h2 class="h2 sec" style="padding:0 4px">' + head + '</h2>' : '') + '<div class="lgrp">' + rows.join('') + '</div>' + (foot ? '<div class="cp t3" style="padding:0 4px">' + foot + '</div>' : '') + '</section>';
+  }
+  function tile(icon) { return '<span class="ef-tile">' + I(icon, 'sm') + '</span>'; }
+
+  /* ---- the frame ---- */
+  /* o: { place, mode:'root'|'pushed'|'task', title, sub, crumbs:[label...], back:label, primary:{label,icon}, secondary:[{label,icon}],
+         personas:[...], deny:{what, who}, body(dev), loading(dev), empty(dev), error, after(rootEl), phoneTitle:false, bottom(dev) } */
+  /* Chrome comes from the shared shell kit (N-14, EdShell.mount): Academics draws only its content. */
+  var SHELLP = {
+    'vice-principal': { en: 'Hari Prasad Joshi', ne: 'हरि प्रसाद जोशी', role: 'Vice principal', roleNe: 'उप-प्रधानाध्यापक', kind: 'lead' },
+    teacher: { en: 'Sita Gurung', ne: 'सीता गुरुङ', role: 'Teacher · Science', roleNe: 'शिक्षक · विज्ञान', kind: 'teacher' },
+    counselor: { en: 'Kamala Rai', ne: 'कमला राई', role: 'Counselor', roleNe: 'परामर्शदाता', kind: 'teacher' },
+    librarian: { en: 'Dil Karki', ne: 'दिल कार्की', role: 'Librarian', roleNe: 'पुस्तकालयाध्यक्ष', kind: 'teacher' },
+    student: { en: 'Aarav Thapa', ne: 'आरव थापा', role: 'Student · Grade 7 B', roleNe: 'विद्यार्थी · कक्षा ७ ख', kind: 'parent' }
+  };
+  function mount(o) {
+    var dev = C.device;
+    var allowed = !o.personas || o.personas.indexOf(C.persona) >= 0;
+    var state = allowed ? C.state : 'no-access';
+    if (state === 'no-access' && allowed && o.deny == null) state = 'default';
+    function content() {
+      if (state === 'no-access') return noAccess(o.deny ? o.deny.what : L('You can\'t open this page', 'तपाईं यो पृष्ठ खोल्न सक्नुहुन्न'), o.deny ? o.deny.who : L('Your school admin can give you access.', 'तपाईंको विद्यालय प्रशासकले पहुँच दिन सक्नुहुन्छ।'));
+      if (state === 'error' && !o.inlineError) return errorBlock(o.error || L('This page couldn\'t open', 'यो पृष्ठ खुल्न सकेन'));
+      if (state === 'loading') return '<div class="ld" data-loading>' + (o.loading ? o.loading(dev) : skRows(8, dev === 'phone')) + '</div>';
+      if (state === 'empty' && o.empty) return o.empty(dev);
+      return (state === 'offline' ? offlineBanner() : '') + o.body(dev);
+    }
+    var showActions = allowed && state !== 'no-access' && (state !== 'error' || o.inlineError) && state !== 'loading' && !(state === 'empty' && o.empty && o.mode === 'task');
+    var mode = o.mode || 'root';
+    function btn(s, kind) { return '<button class="ef-btn ' + kind + '">' + (s.icon ? I(s.icon, 'sm') : '') + s.label + '</button>'; }
+    var action = '';
+    if (showActions && o.secondary) o.secondary.forEach(function (s) { action += btn(s, s.kind || 'plain'); });
+    if (showActions && o.primary) action += btn(o.primary, 'filled');
+    var op = {
+      device: dev, theme: C.theme, lang: C.lang, size: C.size, area: 'academics',
+      persona: SHELLP[C.persona] || C.persona,
+      place: { overview: 1, students: 1, classes: 1, exams: 1 }[o.place] ? o.place : '',
+      title: o.title, sub: o.sub,
+      crumb: allowed && o.crumbs ? o.crumbs.map(function (c, i) { return i < o.crumbs.length - 1 ? '<a href="#">' + c + '</a><span aria-hidden="true">›</span>' : '<b style="color:var(--text-primary);font-weight:600">' + c + '</b>'; }).join('') : ''
+    };
+    if (dev === 'desktop') { op.action = action; if (o.header === false) op.noTitle = true; }
+    else {
+      if (o.largeTitle === false) op.noTitle = true;
+      if (mode === 'root' && showActions && o.primary) { op.phoneAction = '<button class="pact">' + (o.primary.short || o.primary.label) + '</button>'; op.ipadAction = '<button class="ef-btn filled">' + (o.primary.icon ? I(o.primary.icon, 'sm') : '') + o.primary.label + '</button>'; }
+      if (mode === 'pushed') {
+        op.back = o.back || L('Back', 'पछाडि'); op.pushed = true;
+        if (o.phoneRight && showActions) op.phoneAction = o.phoneRight;
+        var sec = showActions && o.secondary && o.secondary[0];
+        if (showActions && (o.primary || sec)) op.dockActions = (sec ? btn(sec, 'plain') : '') + (o.primary ? btn(o.primary, 'filled') : '');
+      }
+      if (mode === 'task') {
+        op.task = true; op.noTitle = true;
+        var cancel = '<button type="button" class="pback" style="padding:0 14px">' + L('Cancel', 'रद्द') + '</button>';
+        op.taskBar = dev === 'phone' ? '<header class="pbar glassy" id="pbar">' + cancel + '<span class="inl">' + (o.shortTitle || o.title) + '</span>' + (o.taskRight && showActions ? o.taskRight : '<span class="sp"></span>') + '</header>'
+          : '<header class="ihead" data-clarity-unmask="true">' + cancel + '<span class="iinl" style="flex:1;text-align:center;opacity:1;transform:none"><b>' + (o.shortTitle || o.title) + '</b></span><span style="width:60px"></span></header>';
+        /* DK-12: a task has no large title, so its bar carries the title at rest and when scrolled; the one filled button stays in the save bar (P-2) */
+      }
+    }
+    var pre = mode === 'task' && dev !== 'desktop' && o.sub ? '<p class="fn t2" style="margin:8px 0 16px">' + o.sub + '</p>' : '';
+    var bottom = mode === 'task' && dev !== 'desktop' && showActions && o.bottom && !(dev === 'phone' && o.taskRight) ? '<div class="savebar ef-glass">' + o.bottom(dev) + '</div>' : '';
+    op.overlay = bottom;
+    var inner = '<div id="content"' + (dev === 'ipad' && o.ipadMax ? ' style="max-width:' + o.ipadMax + 'px;margin:0 auto"' : '') + '>' + pre + content() + '</div>';
+    EdShell.mount(op, inner);
+    var ppEl = document.querySelector('.pp');
+    document.querySelectorAll('#content .scrim, #content .dlg, #content .sheet').forEach(function (e) { ppEl.appendChild(e); });
+    /* loading: nothing for 400ms, then the skeleton in its final shape (M-14) */
+    var ld = document.querySelector('[data-loading]');
+    /* display:none, not visibility:hidden, so the pause holds no empty space on wide screens (L-6) */
+    if (ld) { var dsp = ld.style.display; ld.style.display = 'none'; setTimeout(function () { ld.style.display = dsp; ld.classList.add('xfade'); }, 400); }
+    if (o.after && allowed && (state === 'default' || state === 'offline' || state === 'big' || o.afterAll)) o.after(document.body, state);
+  }
+
+
+  /* Lists on the kit's data table (EdShell.table, R-48). The kit draws one state; this keeps the screen's state (preset,
+     ticked rows, view, open row) and redraws the table from it.
+     o: label, search, grade, presets [[key, label, count]], test(key, i), n, columns [..], row(i) -> {cells, label},
+        card(i) -> {who, foot, label}, phoneRow(i) -> html, quick(i) -> html, bulk html, picked(n) -> text, foot */
+  function kt(o) {
+    var st = { p: 0, picked: {}, view: 'list', cur: -1 }, dev = C.device;
+    function vis() { var v = []; for (var i = 0; i < o.n; i++) if (!o.test || o.test(o.presets[st.p][0], i)) v.push(i); return v; }
+    function html() {
+      var v = vis(), np = Object.keys(st.picked).length, inV = v.filter(function (i) { return st.picked[i]; }).length;
+      var q = st.cur >= 0 && dev !== 'phone' && o.quick ? o.quick(st.cur).replace(/^<aside class="ql"([^>]*)>/, '<aside class="ql"$1><div class="qlb">').replace(/<\/aside>$/, '</div><button class="xbtn qlx" type="button" aria-label="' + L('Close', 'बन्द') + '" style="position:absolute;top:12px;right:12px">' + I('x', 'sm') + '</button></aside>') : '';
+      var gv = o.group ? v : null;
+      return (EdShell.table({ label: o.label, search: { placeholder: o.search }, pills: o.grade ? [EdShell.table.pill(L('Grade', 'कक्षा'), L('All', 'सबै'))] : [],
+        presets: o.presets.filter(function (x) { return !x[3]; }).map(function (x, i) { return { label: x[1], count: x[2], on: i === st.p }; }),
+        extra: o.presets.map(function (x, i) { return x[3] ? '<button class="ef-preset" type="button" aria-pressed="' + (i === st.p) + '">' + x[1] + ' <b>' + N(x[2]) + '</b></button>' : ''; }).join('') || undefined,
+        view: o.card ? st.view : undefined,
+        select: np ? { n: o.picked(np), actions: o.bulk } : null,
+        columns: o.columns.map(function (c) { return { label: c }; }),
+        rows: v.map(function (i) { var r = o.row(i); return { cells: r.cells, label: r.label, cur: i === st.cur, picked: !!st.picked[i] }; }),
+        allState: inV === 0 ? false : inV < v.length ? 'mixed' : true,
+        cards: o.card ? v.map(o.card) : null, list: v.map(o.phoneRow), groups: gv ? gv.map(function (i, k) { return k === 0 || o.group(gv[k - 1]).key !== o.group(i).key ? { at: k, label: o.group(i).label, sub: o.group(i).sub } : null; }).filter(Boolean) : undefined, foot: o.foot, quick: q || undefined }));
+    }
+    function wire(root) {
+      var box = root.querySelector('#kt'); if (!box) return;
+      function redo(keepFocus) { box.innerHTML = html(); hook(); if (keepFocus) { var f = box.querySelector(keepFocus); if (f) f.focus({ preventScroll: true }); } }
+      function hook() {
+        var v = vis();
+        box.querySelectorAll('.toolbar .ef-preset').forEach(function (b, i) { b.addEventListener('click', function () { st.p = i; st.cur = -1; redo('.toolbar .ef-preset[aria-pressed=true]'); }); });
+        box.querySelectorAll('.toolbar [role=radio]').forEach(function (b, i) { b.addEventListener('click', function () { st.view = i ? 'cards' : 'list'; redo('.toolbar [role=radio][aria-checked=true]'); }); });
+        var x = box.querySelector('.bulkbar .xbtn'); if (x) x.addEventListener('click', function () { st.picked = {}; redo('.toolbar input'); });
+        function tog(i) { if (st.picked[i]) delete st.picked[i]; else st.picked[i] = 1; }
+        var headCb = box.querySelector('thead .cb');
+        if (headCb) headCb.addEventListener('click', function (e) { e.stopPropagation(); var all = v.every(function (i) { return st.picked[i]; }); v.forEach(function (i) { if (all) delete st.picked[i]; else st.picked[i] = 1; }); redo('thead .cb'); });
+        box.querySelectorAll('tbody tr:not(.tgrp)').forEach(function (tr, k) {
+          var i = v[k], c = tr.querySelector('.cb');
+          if (c) c.addEventListener('click', function (e) { e.stopPropagation(); tog(i); redo(); var n = box.querySelectorAll('tbody .cb')[k]; if (n) n.focus({ preventScroll: true }); });
+          tr.addEventListener('click', function (e) { if (e.target.closest('button,a')) return; if (!o.quick || dev === 'phone') return; st.cur = st.cur === i ? -1 : i; redo(); });
+        });
+        box.querySelectorAll('.scard').forEach(function (cd, k) {
+          var i = v[k], c = cd.querySelector('.cb');
+          cd.addEventListener('click', function (e) { e.preventDefault(); if (e.target.closest('.cb')) { tog(i); redo(); return; } if (o.quick) { st.cur = st.cur === i ? -1 : i; redo(); } });
+        });
+        box.querySelectorAll('.cb').forEach(function (c) { c.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); c.click(); } }); });
+        var qx = box.querySelector('.qlx'); if (qx) qx.addEventListener('click', function () { st.cur = -1; redo(); });
+      }
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && st.cur >= 0) { st.cur = -1; redo(); } });
+      hook();
+    }
+    return { html: function () { return '<div id="kt">' + html() + '</div>'; }, wire: wire };
+  }
+  function rowItem(lead, title, sub, val) {
+    return '<a class="ef-rowitem" href="#">' + lead + '<span class="ef-row-main"><span class="ef-row-title" style="display:block">' + title + '</span>' + (sub ? '<span class="ef-row-sub" style="display:block">' + sub + '</span>' : '') + '</span>' + (val ? '<span class="ef-row-val">' + val + '</span>' : '') + '</a>';
+  }
+  window.A = { C: C, L: L, D: D, N: N, npr: npr, bs: bs, date2: date2, esc: esc, I: I, av: av, initials: initials, ME: ME, PERSONA: PERSONA,
+    makeStudents: makeStudents, gradeName: gradeName, empty: empty, shape: shape, errorBlock: errorBlock, offlineBanner: offlineBanner, noAccess: noAccess,
+    kt: kt, rowItem: rowItem, GRADES: GRADES, SEC: SEC, TCH: TCH, sectionsOf: sectionsOf, className: className, classCode: classCode, findSec: findSec, secLetter: secLetter, sk: sk, row: row, group: group, tile: tile, skRows: skRows, toast: toast, badge: badge, steps: steps, mount: mount, sees: sees, NE: NE };
+})();
+
+</script>
+<script>
+/* One class, as it happens. The classroom opens on its stream: what 7 B has coming, the now line, and what happened,
+   newest first; each event in its real shape (the register, the marks, the routine, the slots). The day's periods sit on
+   top as the shared Schedule pattern, and Progress turns attendance and marks into who and what needs a look.
+   Two views only: Stream and Progress. Students and teachers live beside the stream, the week in a sheet. */
+(function () {
+  var A = window.A, L = A.L, D = A.D, I = A.I, C = A.C, dev = C.device, p = C.persona;
+  var qs = new URLSearchParams(location.search);
+  var view = qs.get('view') === 'progress' ? 'progress' : 'stream';
+  var STAFF = { admin: 1, principal: 1, 'vice-principal': 1, teacher: 1, counselor: 1 }[p];
+  var POSTS = { admin: 1, principal: 1, 'vice-principal': 1, teacher: 1 }[p];
+  var PARENT = p === 'parent', STUDENT = p === 'student', FAM = PARENT || STUDENT;
+  var phone = dev === 'phone';
+
+  function tm(s) { return D(s); }
+  function esc(s) { return A.esc(s); }
+  function face(en, ne, cls, kind) { return A.av(en, ne, cls, kind || 'staff'); }
+
+  /* ---------- the class ---------- */
+  var S = A.makeStudents(36, 7, 'B');
+  function nm(i, en, ne) { S[i].en = en; S[i].ne = ne; }
+  nm(0, 'Aarav Thapa', 'आरव थापा'); nm(13, 'Bibek Tamang', 'बिबेक तामाङ'); nm(22, 'Nisha Rai', 'निशा राई');
+  nm(17, 'Pragya Shrestha', 'प्रज्ञा श्रेष्ठ'); nm(5, 'Binita Rai', 'बिनिता राई');
+  var AWAY = [13, 22];
+  nm(29, 'Sushmita Magar', 'सुस्मिता मगर'); var SUSH = 29;
+  var CT = ['Sita Gurung', 'सीता गुरुङ'];
+  var SUBJ = [
+    { s: ['English', 'अङ्ग्रेजी'], t: ['Gita Shah', 'गीता शाह'], w: [1, 1, 1, 1, 2, 1] },
+    { s: ['Science', 'विज्ञान'], t: CT, w: [1, 2, 1, 1, 1, 1] },
+    { s: ['Mathematics', 'गणित'], sh: ['Maths', 'गणित'], t: ['Krishna Yadav', 'कृष्ण यादव'], w: [2, 1, 2, 1, 1, 1] },
+    { s: ['Nepali', 'नेपाली'], t: ['Gita Shah', 'गीता शाह'], w: [1, 1, 1, 2, 1, 1] },
+    { s: ['Social studies', 'सामाजिक अध्ययन'], sh: ['Social', 'सामाजिक'], t: ['Bishnu Adhikari', 'विष्णु अधिकारी'], w: [1, 1, 1, 1, 2, 0] },
+    { s: ['Computer', 'कम्प्युटर'], t: ['Kamal Maharjan', 'कमल महर्जन'], w: [1, 0, 1, 0, 1, 0] },
+    { s: ['Health and PE', 'स्वास्थ्य तथा शारीरिक'], sh: ['Health', 'स्वास्थ्य'], t: ['Sunita Rai', 'सुनिता राई'], w: [1, 1, 0, 1, 0, 0] },
+    { s: ['Games and library', 'खेल र पुस्तकालय'], sh: ['Games', 'खेल'], t: ['Dil Karki', 'दिल कार्की'], w: [0, 1, 1, 1, 0, 0] }
+  ];
+  function sh(x) { return L((x.sh || x.s)[0], (x.sh || x.s)[1]); }
+  function nperiods(x) { return x.w.reduce(function (a, b) { return a + b; }, 0); }
+
+  /* Wednesday 1 Poush 2083 (16 December 2026), 10:48 AM, Period 2: the same school day as Today. */
+  var BELL = [[9.5, 10.25, 0, '9:30 AM'], [10.25, 11, 1, '10:15 AM'], [11, 11.75, 2, '11:00 AM'], [11.75, 12.25, -1, '11:45 AM'], [12.25, 13, 3, '12:15 PM'],
+    [13, 13.75, 4, '1:00 PM'], [13.75, 14.5, 6, '1:45 PM'], [14.5, 15.25, 3, '2:30 PM'], [15.25, 16, 7, '3:15 PM']];
+  var NOW = 10.8, T0 = 9.5, SPAN = 6.5;
+  var COVER = 6; /* Health: Sunita Rai is off sick, Bikash Lama covers */
+
+  /* ---------- shared Schedule pattern: now and next for the people in one thing ---------- */
+  function sched() {
+    var x = ((NOW - T0) / SPAN * 100).toFixed(2), pn = 1;
+    var segs = BELL.map(function (b, k) {
+      var cur = NOW >= b[0] && NOW < b[1], done = NOW >= b[1], fill = cur ? Math.round((NOW - b[0]) / (b[1] - b[0]) * 100) : done ? 100 : 0;
+      return '<span class="sch-s' + (b[2] < 0 ? ' brk' : '') + (cur ? ' cur' : '') + '" style="flex:' + (b[1] - b[0]) + '"><i style="width:' + fill + '%"></i>' + (k === COVER ? '<span class="sch-flag"></span>' : '') + '</span>';
+    }).join('');
+    var labs = BELL.map(function (b, k) {
+      var done = NOW >= b[1], cur = NOW >= b[0] && NOW < b[1];
+      var name = b[2] < 0 ? L('Tiffin', 'खाजा') : sh(SUBJ[b[2]]);
+      return '<span class="sch-l' + (done ? ' past' : '') + (cur ? ' cur' : '') + '" style="flex:' + (b[1] - b[0]) + '"><b>' + name + (k === COVER ? '<span class="sch-cv">' + L(' · cover', ' · सट्टा') + '</span>' : '') + '</b>' + tm(b[3]) + '</span>';
+    }).join('');
+    var say;
+    if (PARENT) say = '<span class="sch-now"><i></i>' + L('Now', 'अहिले') + '</span><span>' + L('Aarav is in <b>Science</b> with Sita Gurung, Room 207', 'आरव <b>विज्ञान</b> कक्षामा, सीता गुरुङसँग, कोठा २०७') + '</span><span>' + L('Home time ', 'छुट्टी ') + tm('4:00 PM') + '</span>';
+    else say = '<span class="sch-now"><i></i>' + L('Now', 'अहिले') + '</span><span>' + L('Period 2, <b>Science</b> with Sita Gurung · bell in 12 min', 'दोस्रो घण्टी, <b>विज्ञान</b> सीता गुरुङसँग · १२ मिनेटमा घण्टी') + '</span><span>' + L('Next <b>Mathematics</b>, Krishna Yadav', 'त्यसपछि <b>गणित</b>, कृष्ण यादव') + '</span>';
+    var aria = L('Grade 7 B today: 8 periods from 9:30 AM to 4:00 PM. Now period 2, Science. Health at 1:45 PM is covered by Bikash Lama.', 'कक्षा ७ ख आज: बिहान ९:३० देखि ४:०० सम्म ८ घण्टी। अहिले दोस्रो घण्टी, विज्ञान। दिउँसो १:४५ को स्वास्थ्य बिकास लामाले लिनुहुन्छ।');
+    return '<section class="sch" aria-label="' + L('Today, period by period', 'आज, घण्टी अनुसार') + '">' +
+      '<div class="sch-say">' + say + '<span class="sp"></span><button class="ef-btn plain sch-wk" type="button" data-open="week">' + I('calendar-days', 'sm') + L('Week', 'हप्ता') + '</button></div>' +
+      '<div class="sch-tr" role="img" aria-label="' + aria + '">' + segs + '<span class="sch-nl" style="left:' + x + '%"></span></div>' +
+      (phone ? '' : '<div class="sch-lab" aria-hidden="true">' + labs + '</div>') +
+      '<p class="sch-ex">' + I('alert', 'sm') + L('Sunita Rai is off sick. Bikash Lama takes Health at 1:45 PM.', 'सुनिता राई बिरामी हुनुहुन्छ। दिउँसो १:४५ को स्वास्थ्य बिकास लामाले लिनुहुन्छ।') + '</p></section>';
+  }
+  function todayRows() {
+    return BELL.filter(function (b) { return b[2] >= 0; }).map(function (b, k) {
+      var x = SUBJ[b[2]], cur = NOW >= b[0] && NOW < b[1], cov = BELL.indexOf(b) === COVER;
+      return '<div class="li wk-li' + (cur ? ' on' : '') + '" style="cursor:default"><span class="fn num wk-t">' + tm(b[3]) + '</span>' + face(cov ? 'Bikash Lama' : x.t[0], cov ? 'बिकास लामा' : x.t[1], 'sm') + '<span class="grow"><span class="tline" style="display:block">' + L(x.s[0], x.s[1]) + '</span><span class="subl" style="display:block">' + (cov ? L('Bikash Lama, covering for Sunita Rai', 'बिकास लामा, सुनिता राईको सट्टा') : L(x.t[0], x.t[1])) + (cur ? L(' · now', ' · अहिले') : '') + '</span></span></div>';
+    }).join('');
+  }
+  function weekGrid(lite) {
+    var days = [['Sun', 'आइत'], ['Mon', 'सोम'], ['Tue', 'मङ्गल'], ['Wed', 'बुध'], ['Thu', 'बिही'], ['Fri', 'शुक्र']];
+    var head = (lite ? '' : '<span></span>') + '<span></span>' + days.map(function (d, i) { return '<span class="wk-d' + (i === 3 ? ' td' : '') + '">' + L(d[0], d[1]) + '</span>'; }).join('') + '<span></span>';
+    var rows = SUBJ.map(function (x) {
+      return (lite ? '' : '<span class="wk-s">' + face(x.t[0], x.t[1], 'sm') + '</span>') + '<span class="stack" style="min-width:0"><span class="fn" style="font-weight:600">' + L(x.s[0], x.s[1]) + '</span>' + (lite ? '' : '<span class="cp t2">' + L(x.t[0], x.t[1]) + '</span>') + '</span>' +
+        x.w.map(function (n, i) { return '<span class="wk-c' + (i === 3 ? ' td' : '') + '" aria-label="' + n + '">' + (n ? '<i></i>' + (n > 1 ? '<i></i>' : '') : '') + '</span>'; }).join('') +
+        '<span class="fn num wk-n">' + D(nperiods(x)) + '</span>';
+    }).join('');
+    return '<div class="wk-g' + (lite ? ' lite' : '') + '">' + head + rows + '</div>';
+  }
+  function weekSheet() {
+    var days = [['Sun', 'आइत'], ['Mon', 'सोम'], ['Tue', 'मङ्गल'], ['Wed', 'बुध'], ['Thu', 'बिही'], ['Fri', 'शुक्र']];
+    var today = todayRows();
+    var inner = '<div class="hrow" style="margin-bottom:6px"><h2 class="h2" style="margin:0">' + L('Grade 7 B, week by week', 'कक्षा ७ ख, हप्ता') + '</h2><span class="sp"></span><button class="xbtn" type="button" data-close aria-label="' + L('Close', 'बन्द') + '">' + I('x', 'sm') + '</button></div>' +
+      '<p class="fn t2" style="margin:0 0 16px">' + L('44 periods a week. Friday is a half day; Saturday is off.', 'हप्तामा ४४ घण्टी। शुक्रबार आधा दिन, शनिबार बिदा।') + '</p>' +
+      '<h3 class="wk-h">' + L('Today, Wednesday 1 Poush', 'आज, बुधबार १ पुस') + '</h3><div class="lgrp" style="margin-bottom:20px">' + today + '</div>' +
+      '<h3 class="wk-h">' + L('Each subject, periods a day', 'हरेक विषय, दिनको घण्टी') + '</h3><div class="wk-g">' + head + rows + '</div>';
+    return dev === 'desktop' ? '<div class="scrim" data-close></div><div class="dlg st-dlg" role="dialog" aria-modal="true" aria-label="' + L('The week', 'हप्ता') + '">' + inner + '</div>'
+      : '<div class="scrim" data-close></div><div class="sheet st-sheet" role="dialog" aria-modal="true" aria-label="' + L('The week', 'हप्ता') + '"><div class="grab"></div>' + inner + '</div>';
+  }
+  function seatSheet() {
+    var benches = '';
+    for (var b = 0; b < 18; b++) benches += '<div class="bench">' + [0, 1].map(function (k) { var i = b * 2 + k, x = S[i], aw = AWAY.indexOf(i) >= 0; return '<a class="seatp' + (aw ? ' st-aw' : '') + '" href="#" aria-label="' + L(x.en, x.ne) + (aw ? L(', away today', ', आज अनुपस्थित') : '') + '">' + A.av(x.en, x.ne) + '<span class="nm1">' + L(x.en.split(' ')[0], x.ne.split(' ')[0]) + '</span></a>'; }).join('') + '</div>';
+    var inner = '<div class="hrow" style="margin-bottom:12px"><h2 class="h2" style="margin:0">' + L('Grade 7 B, as it sits', 'कक्षा ७ ख, बसाइ') + '</h2><span class="sp"></span><button class="xbtn" type="button" data-close aria-label="' + L('Close', 'बन्द') + '">' + I('x', 'sm') + '</button></div><div class="seat-board" aria-hidden="true"></div><div class="cp t3 seat-cap">' + L('Board', 'पाटी') + '</div><div class="seats">' + benches + '</div>';
+    return dev === 'desktop' ? '<div class="scrim" data-close></div><div class="dlg st-dlg wide" role="dialog" aria-modal="true">' + inner + '</div>' : '<div class="scrim" data-close></div><div class="sheet st-sheet" role="dialog" aria-modal="true"><div class="grab"></div>' + inner + '</div>';
+  }
+
+  /* ---------- beside the stream: the class and its teachers ---------- */
+  function classFaces() {
+    var f = S.map(function (x, i) { var aw = C.state !== 'empty' && AWAY.indexOf(i) >= 0; return '<span class="st-fc' + (aw ? ' aw' : '') + '" title="' + esc(L(x.en, x.ne)) + '">' + A.av(x.en, x.ne, 'sm') + '</span>'; }).join('');
+    return '<section class="st-rs" aria-label="' + L('The class', 'कक्षा') + '"><div class="hrow"><h2 class="h2 sec" style="margin:0">' + L('36 students', '३६ विद्यार्थी') + '</h2><span class="sp"></span><button class="ef-btn plain sm-b" type="button" data-open="seats">' + L('Seat plan', 'बसाइ') + '</button></div>' +
+      '<p class="fn t2" style="margin:2px 0 12px">' + (C.state === 'empty' ? L('Today\'s attendance isn\'t taken yet.', 'आजको हाजिरी लिइएको छैन।') : L('34 here today. Bibek Tamang and Nisha Rai are away.', 'आज ३४ उपस्थित। बिबेक तामाङ र निशा राई अनुपस्थित।')) + '</p>' +
+      '<div class="st-faces" role="img" aria-label="' + L('36 students in bench order; 2 away today', 'बेन्च अनुसार ३६ विद्यार्थी; आज २ अनुपस्थित') + '">' + f + '</div>' +
+      '<a class="st-more" href="#">' + L('Open the class list', 'विद्यार्थी सूची खोल्नुहोस्') + I('chevron-right', 'sm') + '</a></section>';
+  }
+  function teachers() {
+    var seen = {}, rows = SUBJ.filter(function (x) { if (x.sh && x.sh[0] === 'Games') return false; return true; }).map(function (x) {
+      var job = PARENT ? '<button class="ef-job st-msg" type="button" data-msg="' + esc(L(x.t[0], x.t[1])) + '">' + I('message') + L('Message', 'सन्देश') + '</button>' : '<span class="val num">' + D(nperiods(x)) + '</span>';
+      return '<div class="li" style="cursor:default">' + face(x.t[0], x.t[1], 'sm') + '<span class="grow"><span class="tline" style="display:block">' + L(x.s[0], x.s[1]) + '</span><span class="subl" style="display:block">' + L(x.t[0], x.t[1]) + (x.t === CT ? L(' · class teacher', ' · कक्षा शिक्षक') : '') + '</span></span>' + job + '</div>';
+    }).join('');
+    return '<section class="st-rs" aria-label="' + L('Teachers', 'शिक्षक') + '"><div class="hrow"><h2 class="h2 sec" style="margin:0">' + L('Teachers', 'शिक्षक') + '</h2><span class="sp"></span>' + (PARENT ? '' : '<span class="cp t2">' + L('periods a week', 'घण्टी/हप्ता') + '</span>') + '</div><div class="lgrp" style="margin-top:10px">' + rows + '</div></section>';
+  }
+  function childCard() {
+    var who = STUDENT ? L('You', 'तपाईं') : L('Aarav', 'आरव');
+    return '<section class="st-rs st-kid" aria-label="' + L('Aarav Thapa', 'आरव थापा') + '"><div class="hrow g12">' + A.av('Aarav Thapa', 'आरव थापा', '', 'student') + '<span class="stack"><span class="hl">' + L('Aarav Thapa', 'आरव थापा') + '</span><span class="fn t2">' + L('Grade 7 B · student 2083-0412', 'कक्षा ७ ख · विद्यार्थी 2083-0412') + '</span></span></div>' +
+      (C.state === 'empty' ? '<dl class="st-kv"><dt>' + L('Here today', 'आज') + '</dt><dd>' + L('Not marked yet', 'अझै लिइएको छैन') + '</dd><dt>' + L('Class teacher', 'कक्षा शिक्षक') + '</dt><dd>' + L('Sita Gurung', 'सीता गुरुङ') + '</dd><dt>' + L('Room', 'कोठा') + '</dt><dd>' + L('207', '२०७') + '</dd></dl>' : '<dl class="st-kv"><dt>' + L('Here today', 'आज') + '</dt><dd>' + L('Yes, since 10:32 AM', 'हो, बिहान १०:३२ देखि') + '</dd><dt>' + L('This term', 'यो त्रैमासिक') + '</dt><dd>' + L('96% at school', '९६% उपस्थित') + '</dd><dt>' + L('Homework due', 'गृहकार्य') + '</dt><dd>' + L('1, Sunday', '१, आइतबार') + '</dd></dl>') +
+      '<a class="st-more" href="#" data-view="progress">' + (STUDENT ? L('See how you\'re doing', 'आफ्नो प्रगति हेर्नुहोस्') : L('See how ' + 'Aarav is doing', 'आरवको प्रगति हेर्नुहोस्')) + I('chevron-right', 'sm') + '</a></section>';
+  }
+  function rail() {
+    if (FAM) return childCard() + teachers();
+    return classFaces() + teachers();
+  }
+
+  /* ---------- the stream ---------- */
+  function composer() {
+    if (!POSTS) return '';
+    var off = C.state === 'offline';
+    return '<section class="st-comp ef-card"' + (phone && C.state !== 'empty' ? ' hidden' : '') + ' aria-label="' + L('Share with 7 B', '७ ख सँग बाँड्नुहोस्') + '">' +
+      '<div class="hrow g12">' + A.av(A.ME[0], A.ME[1], 'sm', 'staff') + '<button class="st-field" type="button" data-compose>' + L('Tell 7 B and their families something…', '७ ख र परिवारलाई केही भन्नुहोस्…') + '</button></div>' +
+      '<div class="st-cx" hidden><div class="ef-seg nos st-kind" role="radiogroup" aria-label="' + L('Kind', 'प्रकार') + '"><button role="radio" aria-checked="true" data-k="hw">' + L('Homework', 'गृहकार्य') + '</button><button role="radio" aria-checked="false" data-k="nt">' + L('Notice', 'सूचना') + '</button><button role="radio" aria-checked="false" data-k="pm">' + L('Families only', 'परिवार मात्र') + '</button></div>' +
+      '<textarea class="st-ta" rows="3" aria-label="' + L('Message', 'सन्देश') + '">' + L('Read pages 42 to 45 on the water cycle before Sunday.', 'आइतबार अघि जलचक्रको पृष्ठ ४२ देखि ४५ पढ्नुहोस्।') + '</textarea>' +
+      '<div class="st-cxf"><span class="fn t2 st-aud">' + L('To 36 students and their families · Science', '३६ विद्यार्थी र परिवारलाई · विज्ञान') + '</span><span class="sp"></span><button class="ef-btn plain" type="button">' + I('calendar', 'sm') + L('Due Sunday', 'आइतबार सम्म') + '</button><button class="ef-btn filled st-post" type="button">' + I('send', 'sm') + L('Post', 'पठाउनुहोस्') + '</button></div>' +
+      (off ? '<p class="cp t2" style="margin:10px 0 0">' + L('You\'re offline. A post waits on this device and sends when you\'re back.', 'तपाईं अफलाइन हुनुहुन्छ। पोस्ट यही उपकरणमा बस्छ र इन्टरनेट फर्केपछि जान्छ।') + '</p>' : '') + '</div>' +
+      (phone ? '' : '<nav class="st-jobs" aria-label="' + L('Usual posts', 'सधैंका पोस्ट') + '"><button class="ef-job" type="button" data-compose="hw">' + I('book-open') + L('Give homework', 'गृहकार्य दिनुहोस्') + '</button><button class="ef-job" type="button" data-compose="nt">' + I('bell') + L('Share a notice', 'सूचना दिनुहोस्') + '</button><button class="ef-job" type="button" data-compose="pm">' + I('message') + L('Message families', 'परिवारलाई सन्देश') + '</button></nav>') +
+      '</section>';
+  }
+  function upcoming() {
+    var first = C.state === 'empty';
+    var r = first ? [[5, ['Sun', 'आइत'], ['Second terminal exam begins', 'दोस्रो त्रैमासिक परीक्षा सुरु'], ['English first, 10:00 AM · in 4 days', 'पहिले अङ्ग्रेजी, बिहान १०:०० · ४ दिनमा'], ''], [15, ['Wed', 'बुध'], ['No school, Tamu Lhosar', 'बिदा, तमु ल्होसार'], ['From the school calendar', 'विद्यालयको पात्रोबाट'], '']] : [[3, ['Fri', 'शुक्र'], ['Parent-teacher meeting', 'अभिभावक-शिक्षक भेट'], PARENT ? ['You haven\'t booked a time yet', 'तपाईंले अझै समय रोज्नुभएको छैन'] : STUDENT ? ['Your family books a time', 'तपाईंको परिवारले समय रोज्नुहुन्छ'] : ['1:00 to 4:00 PM · 14 of 36 families booked', 'दिउँसो १ देखि ४ · ३६ मध्ये १४ परिवारले रोजे'], PARENT ? 'warn' : ''],
+      [3, ['Fri', 'शुक्र'], ['Water cycle drawing due', 'जलचक्र चित्र बुझाउने'], ['Science · Sita Gurung', 'विज्ञान · सीता गुरुङ'], ''],
+      [5, ['Sun', 'आइत'], ['Second terminal exam begins', 'दोस्रो त्रैमासिक परीक्षा सुरु'], ['English first, 10:00 AM · in 4 days', 'पहिले अङ्ग्रेजी, बिहान १०:०० · ४ दिनमा'], '']];
+    return '<section class="st-up" aria-label="' + L('Coming up', 'आउँदै') + '"><h2 class="h2 sec st-uh">' + L('Coming up in Poush', 'पुसमा आउँदै') + '</h2><div class="lgrp">' + r.map(function (x) {
+      return '<a class="li" href="#"><span class="st-dt"><b>' + D(x[0]) + '</b><small>' + L(x[1][0], x[1][1]) + '</small></span><span class="grow"><span class="tline" style="display:block">' + L(x[2][0], x[2][1]) + '</span><span class="subl ' + x[4] + '" style="display:block">' + L(x[3][0], x[3][1]) + '</span></span><span class="chev">' + I('chevron-right', 'sm') + '</span></a>';
+    }).join('') + '</div>' + (first ? '' : '<p class="cp t3 st-upf">' + L('Also: no school on Wednesday 15 Poush, Tamu Lhosar.', 'साथै: बुधबार १५ पुस तमु ल्होसारको बिदा।') + '</p>') + '</section>';
+  }
+  function nowLine() {
+    return '<div class="st-nowl" role="separator" aria-label="' + L('Now, 10:48 AM', 'अहिले, बिहान १०:४८') + '"><span class="st-nt">' + tm('10:48') + '</span><span class="st-nb"><i></i></span></div>';
+  }
+  function day(title, date, items) {
+    return '<section class="st-dg"><h2 class="st-day"><span class="h2">' + title + '</span> <span class="st-dd">' + date + '</span></h2>' + items.join('') + '</section>';
+  }
+  function item(time, inner, cls) {
+    return '<article class="st-it ' + (cls || '') + '"><span class="st-tm">' + time + '</span><div class="st-ib">' + inner + '</div></article>';
+  }
+  function who(en, ne, role, time) {
+    return '<header class="st-who">' + face(en, ne) + '<span class="stack" style="min-width:0"><span class="st-nm">' + L(en, ne) + '</span><span class="cp t2">' + role + (phone && time ? ' · ' + time : '') + '</span></span></header>';
+  }
+  function sys(icon, head, sub, extra, time) {
+    return '<div class="st-sys"><span class="st-gl">' + I(icon, 'sm') + '</span><div class="st-sb"><div class="st-sh">' + head + (phone && time ? '<span class="cp t3"> · ' + time + '</span>' : '') + '</div>' + (sub ? '<div class="fn t2">' + sub + '</div>' : '') + (extra || '') + '</div></div>';
+  }
+
+  /* homework, today 10:31 AM */
+  function homework() {
+    var t = tm('10:31 AM');
+    var att = '<a class="st-file" href="#"><span class="st-pap" aria-hidden="true"><i></i><i></i><i></i><b></b></span><span class="stack"><span class="fn" style="font-weight:600">' + L('Water cycle worksheet', 'जलचक्र कार्यपत्र') + '</span><span class="cp t2">' + L('PDF · 1 page · 84 KB', 'PDF · १ पृष्ठ · ८४ KB') + '</span></span></a>';
+    var cm = '<div class="st-cms"><div class="st-cm">' + A.av('Binita Rai', 'बिनिता राई', 'xs', 'student') + '<div><b>' + L('Binita Rai', 'बिनिता राई') + '</b> ' + L('Can we use colour pencils?', 'रङ्गीन सिसाकलम प्रयोग गर्न मिल्छ?') + '<span class="cp t3"> · ' + tm('10:40') + '</span></div></div>' +
+      '<div class="st-cm">' + face(CT[0], CT[1], 'xs') + '<div><b>' + L(CT[0], CT[1]) + '</b> ' + L('Yes, any colours you have.', 'हुन्छ, जुनसुकै रङ।') + '<span class="cp t3"> · ' + tm('10:42') + '</span></div></div></div>';
+    var foot;
+    if (STAFF) foot = '<div class="st-foot"><span class="st-seen"><span class="ef-meter" role="progressbar" aria-valuemin="0" aria-valuemax="36" aria-valuenow="22" aria-label="' + L('Seen by 22 of 36 families', '३६ मध्ये २२ परिवारले हेरे') + '"><i style="width:61%"></i></span>' + L('Seen by 22 of 36 families', '३६ मध्ये २२ परिवारले हेरे') + '</span>' + (POSTS ? '<button class="ef-btn plain" type="button" data-remind="14">' + L('Remind the 14', '१४ लाई सम्झाउनुहोस्') + '</button>' : '') + '</div>' + cm;
+    else if (PARENT) foot = '<div class="st-foot"><span>' + L('Aarav saw this at 10:35 AM', 'आरवले बिहान १०:३५ मा हेर्‍यो') + '</span><span class="sp"></span><button class="ef-btn plain st-msg" type="button" data-msg="' + esc(L(CT[0], CT[1])) + '">' + I('message', 'sm') + L('Ask Sita Gurung', 'सीता गुरुङलाई सोध्नुहोस्') + '</button></div>';
+    else foot = '<div class="st-foot" style="border:0;padding-top:4px"></div>' + cm + '<div class="st-rep">' + A.av('Aarav Thapa', 'आरव थापा', 'xs', 'student') + '<input class="st-in" aria-label="' + L('Reply to the class', 'कक्षालाई जवाफ') + '" placeholder="' + L('Reply to the class', 'कक्षालाई जवाफ') + '"></div>';
+    return item(t, '<div class="ef-card st-card">' + who(CT[0], CT[1], L('Science · homework', 'विज्ञान · गृहकार्य'), t) +
+      '<p class="st-body">' + L('Draw the water cycle and name its four stages: evaporation, condensation, precipitation and collection. Use the worksheet if it helps.', 'जलचक्रको चित्र बनाएर यसका चार चरण लेख्नुहोस्: वाष्पीकरण, संघनन, वर्षा र सङ्कलन। चाहिए कार्यपत्र प्रयोग गर्नुहोस्।') + '</p>' +
+      '<div class="st-due">' + I('calendar', 'sm') + L('Due Friday 3 Poush', 'शुक्रबार ३ पुस सम्म') + '</div>' + att + foot + '</div>');
+  }
+  /* attendance, today 10:32 AM: the register as it was marked */
+  function attendance() {
+    var t = tm('10:32 AM');
+    if (FAM) return item(t, sys('circle-check', STUDENT ? L('You were marked here', 'तपाईं उपस्थित') : L('Aarav was here today', 'आरव आज उपस्थित'), L('Sita Gurung took attendance at 10:32 AM.', 'सीता गुरुङले बिहान १०:३२ मा हाजिरी लिनुभयो।'), '', t), 'quiet');
+    var dots = S.map(function (x, i) { return '<i class="' + (AWAY.indexOf(i) >= 0 ? 'a' : '') + '"></i>'; }).join('');
+    var away = [[13, L('No word from home. His third Wednesday away this month.', 'घरबाट खबर छैन। यो महिना तेस्रो बुधबार अनुपस्थित।'), 'warn'], [22, L('Fever. Her mother wrote at 8:12 AM.', 'ज्वरो। आमाले बिहान ८:१२ मा लेख्नुभयो।'), '']];
+    var rows = away.map(function (a) { var x = S[a[0]]; return '<div class="st-ab">' + A.av(x.en, x.ne, 'sm') + '<span class="grow stack"><span class="fn" style="font-weight:600">' + L(x.en, x.ne) + '</span><span class="cp ' + (a[2] ? 'st-w' : 't2') + '">' + a[1] + '</span></span>' + (a[2] && p !== 'counselor' ? '<button class="ef-job" type="button" data-msg="' + esc(L('Bibek\'s parents', 'बिबेकका अभिभावक')) + '">' + I('message') + L('Message parents', 'अभिभावकलाई') + '</button>' : '') + '</div>'; }).join('');
+    var ex = '<div class="st-reg" role="img" aria-label="' + L('34 of 36 here; 2 away', '३६ मध्ये ३४ उपस्थित; २ अनुपस्थित') + '">' + dots + '</div>' + rows + '<p class="cp t2 st-told">' + I('inbox', 'sm') + L('Both families were told in the app at 9:40 AM.', 'दुवै परिवारलाई बिहान ९:४० मा एपमा खबर गरियो।') + '</p>';
+    return item(t, sys('user-check', L('Attendance · <b>34 of 36</b> here', 'हाजिरी · ३६ मध्ये <b>३४</b> उपस्थित'), L('Taken by Sita Gurung', 'सीता गुरुङले लिनुभयो'), ex, t));
+  }
+  /* notice from the principal, today 8:05 AM */
+  function notice() {
+    var t = tm('8:05 AM'), foot;
+    if (STAFF) foot = '<div class="st-foot"><span class="st-seen"><span class="ef-meter" role="progressbar" aria-valuemin="0" aria-valuemax="36" aria-valuenow="31" aria-label="' + L('31 of 36 families acknowledged', '३६ मध्ये ३१ परिवारले स्वीकार गरे') + '"><i style="width:86%"></i></span>' + L('31 of 36 families acknowledged', '३६ मध्ये ३१ परिवारले स्वीकार गरे') + '</span>' + (POSTS ? '<button class="ef-btn plain" type="button" data-remind="5">' + L('Remind the 5', '५ लाई सम्झाउनुहोस्') + '</button>' : '') + '</div>';
+    else if (PARENT) foot = '<div class="st-foot"><button class="ef-btn tonal st-ack" type="button">' + I('check', 'sm') + L('Acknowledge', 'स्वीकार गर्नुहोस्') + '</button><span class="t2">' + L('The school sees that you\'ve read it.', 'तपाईंले पढ्नुभयो भनेर विद्यालयले देख्छ।') + '</span></div>';
+    else foot = '';
+    return item(t, '<div class="ef-card st-card">' + who('Ramesh Koirala', 'रमेश कोइराला', L('Principal · to Grades 6 to 8', 'प्रधानाध्यापक · कक्षा ६ देखि ८ लाई'), t) +
+      '<h3 class="st-ttl">' + L('No school on Wednesday 15 Poush, Tamu Lhosar', 'बुधबार १५ पुस तमु ल्होसारको बिदा') + '</h3>' +
+      '<p class="st-body" style="margin-top:4px">' + L('Lhosar falls after the exam. Marking carries on when school opens again, and marks still close on Friday 17 Poush.', 'ल्होसार परीक्षापछि पर्छ। विद्यालय खुलेपछि अङ्क प्रविष्टि जारी रहन्छ, र अङ्क शुक्रबार १७ पुसमै बन्द हुन्छ।') + '</p>' + foot + '</div>');
+  }
+  /* marks posted, Tuesday 2:20 PM: every mark as a dot, the class average and the pass mark */
+  var SC = [16, 15, 14, 13, 12, 18, 11, 14, 17, 9, 13, 15, 6, 12, 14, 16, 10, 9, 13, 15, 19, 12, 14, 11, 5, 13, 17, 15, 12, 14, 16, 7, 13, 15, 11, 7];
+  var AVG = Math.round(SC.reduce(function (a, b) { return a + b; }, 0) / SC.length * 10) / 10;
+  function marks() {
+    var t = tm('2:20 PM'), stack = {};
+    var dots = SC.map(function (v, i) { var k = stack[v] = (stack[v] || 0) + 1; var me = FAM && i === 0; return '<i class="' + (me ? 'me' : v < 8 ? 'lo' : '') + '" style="left:' + (v / 20 * 100) + '%;bottom:' + ((k - 1) * 10 + (me ? -2 : 0)) + 'px"></i>'; }).join('');
+    var axis = [0, 5, 10, 15, 20].map(function (v) { return '<span style="left:' + (v * 5) + '%">' + D(v) + '</span>'; }).join('');
+    var plot = '<div class="st-dp" role="img" aria-label="' + L('36 marks out of 20; class average ' + AVG + '; pass mark 8', '२० मध्ये ३६ अङ्क; कक्षा औसत ' + D(AVG) + '; उत्तीर्ण ८') + '">' + dots +
+      '<span class="st-ps" style="left:40%"><em>' + L('pass 8', 'उत्तीर्ण ८') + '</em></span><span class="st-av" style="left:' + (AVG * 5) + '%"><em>' + L('average ', 'औसत ') + D(AVG) + '</em></span>' + (FAM ? '<span class="st-mel" style="left:80%">' + (STUDENT ? L('You, 16', 'तपाईं, १६') : L('Aarav, 16', 'आरव, १६')) + '</span>' : '') + '<div class="st-ax">' + axis + '</div></div>';
+    var say = FAM ? (STUDENT ? L('You scored <b>16 of 20</b>, above the class average of ' + AVG + '.', 'तपाईंले <b>२० मध्ये १६</b> पाउनुभयो, कक्षा औसत ' + D(AVG) + ' भन्दा माथि।') : L('Aarav scored <b>16 of 20</b>, above the class average of ' + AVG + '.', 'आरवले <b>२० मध्ये १६</b> पायो, कक्षा औसत ' + D(AVG) + ' भन्दा माथि।'))
+      : L('Average <b>' + AVG + ' of 20</b>, down from 14.6 in Unit test 2. <b>4</b> are below the pass mark.', 'औसत <b>२० मध्ये ' + D(AVG) + '</b>, दोस्रो एकाइ परीक्षाको १४.६ भन्दा कम। <b>४</b> जना उत्तीर्ण अङ्कभन्दा तल।');
+    var foot = STAFF ? '<div class="st-foot"><span>' + L('Families saw their own child\'s mark only.', 'परिवारले आफ्नो बच्चाको अङ्क मात्र देखे।') + '</span><span class="sp"></span><a class="ef-btn plain" href="#">' + L('Open the marks', 'अङ्क खोल्नुहोस्') + I('chevron-right', 'sm') + '</a></div>' : '<div class="st-foot"><span>' + L('Other students\' marks stay private; each dot is one student.', 'अरूका अङ्क गोप्य; हरेक थोप्लो एक विद्यार्थी।') + '</span></div>';
+    return item(t, '<div class="ef-card st-card">' + who('Krishna Yadav', 'कृष्ण यादव', L('Mathematics · Unit test 3 marks', 'गणित · तेस्रो एकाइ परीक्षाको अङ्क'), t) + '<p class="st-body">' + say + '</p>' + plot + foot + '</div>');
+  }
+  /* the exam routine, Tuesday 11:02 AM */
+  function routine() {
+    var t = tm('11:02 AM');
+    var R = [[5, ['Sun', 'आइत'], ['English', 'अङ्ग्रेजी']], [6, ['Mon', 'सोम'], ['Nepali', 'नेपाली']], [7, ['Tue', 'मङ्गल'], ['Maths', 'गणित']], [8, ['Wed', 'बुध'], null, ['Revision', 'दोहोर्‍याइ']], [9, ['Thu', 'बिही'], ['Science', 'विज्ञान']], [12, ['Sun', 'आइत'], ['Social', 'सामाजिक']]];
+    var chips = R.map(function (r) { return '<span class="st-rd' + (r[2] ? '' : ' off') + '"><small>' + L(r[1][0], r[1][1]) + '</small><b>' + D(r[0]) + '</b><span>' + (r[2] ? L(r[2][0], r[2][1]) : L(r[3][0], r[3][1])) + '</span></span>'; }).join('');
+    var tail = PARENT ? L('Aarav\'s admit card is ready from Thursday 9 Poush. Fees are clear.', 'आरवको प्रवेशपत्र बिहीबार ९ पुसदेखि तयार। शुल्क चुक्ता छ।') : STUDENT ? L('Collect your admit card from Thursday 9 Poush.', 'बिहीबार ९ पुसदेखि प्रवेशपत्र लिनुहोस्।') : L('Admit cards from Thursday 9 Poush. Two are held for unpaid fees.', 'बिहीबार ९ पुसदेखि प्रवेशपत्र। शुल्क बाँकी भएकाले दुई रोकिएका छन्।');
+    return item(t, '<div class="ef-card st-card">' + who('Hari Prasad Joshi', 'हरि प्रसाद जोशी', L('Vice principal · exams', 'उप-प्रधानाध्यापक · परीक्षा'), t) + '<h3 class="st-ttl">' + L('Second terminal exam routine', 'दोस्रो त्रैमासिक परीक्षा तालिका') + '</h3><p class="fn t2" style="margin:2px 0 12px">' + L('Poush · 10:00 AM to 12:30 PM each day · Room 207 · no papers on 10 and 11 Poush', 'पुस · हरेक दिन बिहान १० देखि १२:३० · कोठा २०७ · १० र ११ पुस परीक्षा छैन') + '</p><div class="st-rt" role="list">' + chips + '</div><p class="fn t2" style="margin:12px 0 0">' + tail + '</p></div>');
+  }
+  /* parent-teacher meeting, Sunday 3:10 PM: every ten-minute slot over two afternoons */
+  var BOOK = [0, 1, 2, 4, 5, 7, 9, 10, 13, 18, 19, 21, 24, 26];
+  function ptm() {
+    var t = tm('3:10 PM'), mine = C._ptm;
+    function slots(from) { var h = ''; for (var k = 0; k < 18; k++) { var i = from + k, b = BOOK.indexOf(i) >= 0, m = mine === i, mm = 13 * 60 + k * 10, lab = (Math.floor(mm / 60) - 12) + ':' + ('0' + mm % 60).slice(-2); h += '<button type="button" class="st-slot' + (b ? ' bk' : '') + (m ? ' me' : '') + '" data-slot="' + i + '"' + (b || !PARENT ? ' disabled' : '') + ' aria-label="' + (from ? L('Sunday ', 'आइतबार ') : L('Friday ', 'शुक्रबार ')) + D(lab) + (b ? L(', booked', ', रोजिएको') : m ? L(', yours', ', तपाईंको') : L(', free', ', खाली')) + '"></button>'; } return h; }
+    var grid = '<div class="st-sg"><span class="cp t2 st-sgl">' + L('Thu 2', 'बिही २') + '</span><div class="st-sl">' + slots(0) + '</div><span class="cp t2 st-sgl">' + L('Fri 3', 'शुक्र ३') + '</span><div class="st-sl">' + slots(18) + '</div><span></span><div class="st-sax cp t3"><span>' + tm('1:00') + '</span><span>' + tm('2:30') + '</span><span>' + tm('4:00 PM') + '</span></div></div>';
+    var foot = STAFF ? '<div class="st-foot"><span>' + L('14 of 36 families booked', '३६ मध्ये १४ परिवारले रोजे') + '</span>' + (POSTS ? '<button class="ef-btn plain" type="button" data-remind="22">' + L('Remind the 22', '२२ लाई सम्झाउनुहोस्') + '</button>' : '') + '</div>'
+      : PARENT ? '<div class="st-foot st-pf"><span>' + (mine != null ? L('Booked. Sita Gurung will see you in Room 207.', 'रोजियो। सीता गुरुङले कोठा २०७ मा भेट्नुहुन्छ।') : L('Tap a free time to book it.', 'खाली समयमा थिचेर रोज्नुहोस्।')) + '</span></div>' : '';
+    return item(t, '<div class="ef-card st-card">' + who(CT[0], CT[1], L('Class teacher · to families', 'कक्षा शिक्षक · परिवारलाई'), t) + '<h3 class="st-ttl">' + L('Parent-teacher meeting before the exams', 'परीक्षा अघि अभिभावक-शिक्षक भेट') + '</h3><p class="st-body" style="margin-top:4px">' + L('I\'d like ten minutes with every family in Room 207. Pick a time that suits you.', 'कोठा २०७ मा हरेक परिवारसँग दस मिनेट भेट्न चाहन्छु। मिल्ने समय रोज्नुहोस्।') + '</p>' + grid + foot + '</div>');
+  }
+  function regDots(away, cls) {
+    return '<span class="st-qr ' + (cls || '') + '" aria-hidden="true">' + S.map(function (x, i) { return '<i class="' + (away.indexOf(i) >= 0 ? 'a' : '') + '"></i>'; }).join('') + '</span>';
+  }
+  function quietAtt(t, n, who2, away) {
+    if (FAM) return item(t, '<div class="st-q">' + sys('circle-check', STUDENT ? L('You were here', 'तपाईं उपस्थित') : L('Aarav was here', 'आरव उपस्थित'), L('Marked by Sita Gurung at ', 'सीता गुरुङले लिनुभयो, ') + t, '', t) + '</div>', 'quiet');
+    return item(t, '<div class="st-q">' + sys('user-check', L('Attendance · <b>' + n + ' of 36</b> here', 'हाजिरी · ३६ मध्ये <b>' + D(n) + '</b> उपस्थित'), who2, '', t) + (phone ? '' : regDots(away || [])) + '</div>', 'quiet');
+  }
+  function waiting() {
+    if (C.state !== 'offline' || !POSTS) return '';
+    return item(tm('10:46 AM'), '<div class="ef-card st-card st-wait">' + who(A.ME[0], A.ME[1], L('Science · notice', 'विज्ञान · सूचना'), '') + '<p class="st-body">' + L('Bring your science copies tomorrow; we\'ll check the diagrams in class.', 'भोलि विज्ञानको कापी ल्याउनुहोस्; कक्षामा चित्र जाँचौंला।') + '</p><div class="st-foot">' + I('clock', 'sm') + L('Saved on this phone · sends when online', 'यही फोनमा सुरक्षित · इन्टरनेट आएपछि जान्छ') + '</div></div>');
+  }
+  function stream() {
+    if (C.state === 'empty') {
+      var todo = FAM ? item(tm('9:30 AM'), '<div class="st-q">' + sys('user-check', L('Attendance isn\'t taken yet today', 'आजको हाजिरी अझै लिइएको छैन'), STUDENT ? L('Sita Gurung marks it in class.', 'सीता गुरुङले कक्षामा लिनुहुन्छ।') : L('You\'ll see here when Aarav is marked.', 'आरवको हाजिरी लिएपछि यहाँ देखिन्छ।'), '', tm('9:30 AM')) + '</div>', 'quiet')
+        : item(tm('9:30 AM'), '<div class="st-q st-todo">' + sys('user-check', L('Attendance · <b>not taken yet</b>', 'हाजिरी · <b>अझै लिइएको छैन</b>'), L('36 students, period 1 began at 9:30 AM', '३६ विद्यार्थी, पहिलो घण्टी बिहान ९:३० मा सुरु'), '', tm('9:30 AM')) + '</div>', 'quiet');
+      var tail = '<p class="cp t3 st-first">' + (FAM ? L('Homework, notices and marks from 7 B\'s teachers show here, newest first.', '७ ख का शिक्षकका गृहकार्य, सूचना र अङ्क यहाँ देखिन्छन्, नयाँ माथि।') : L('Homework, notices, marks and each day\'s attendance for 7 B show here as they happen, newest first. Families see what is meant for them.', '७ ख को गृहकार्य, सूचना, अङ्क र हरेक दिनको हाजिरी हुनासाथ यहाँ देखिन्छ, नयाँ माथि। परिवारले आफ्नै लागि भएको मात्र देख्छन्।')) + '</p>';
+      return composer() + upcoming() + day(L('Today', 'आज'), L('Wednesday 1 Poush', 'बुधबार १ पुस'), [nowLine(), todo, '<div class="st-it"><span></span><section class="ef-card st-card" aria-label="' + L('The week', 'हप्ता') + '"><h3 class="st-ttl">' + (FAM ? L('Aarav\'s week', 'आरवको हप्ता') : L('7 B\'s week', '७ ख को हप्ता')) + '</h3><p class="fn t2" style="margin:2px 0 14px">' + L('44 periods a week. Friday is a half day; Saturday is off.', 'हप्तामा ४४ घण्टी। शुक्रबार आधा दिन, शनिबार बिदा।') + '</p>' + weekGrid(true) + '</section></div>']) + tail;
+    }
+    var today = [nowLine(), waiting(), '<div id="st-new"></div>', homework(), attendance(), notice()];
+    var tue = [marks(), routine(), quietAtt(tm('9:36 AM'), 35, L('Bibek Tamang was away', 'बिबेक तामाङ अनुपस्थित'), [13])];
+    var mon = [quietAtt(tm('9:41 AM'), 36, L('Everyone', 'सबै'), [])];
+    var sun = [ptm(), quietAtt(tm('9:35 AM'), 34, L('Bibek Tamang and Sushmita Magar were away', 'बिबेक तामाङ र सुस्मिता मगर अनुपस्थित'), [13, SUSH])];
+    /* a student's own "you were here" lines are noise in their stream: their attendance lives in Progress */
+    if (STUDENT) { tue = tue.slice(0, 2); mon = []; sun = []; }
+    return composer() + upcoming() +
+      day(L('Today', 'आज'), L('Wednesday 1 Poush', 'बुधबार १ पुस'), today) +
+      day(L('Tuesday', 'मङ्गलबार'), L('30 Mangsir', '३० मंसिर'), tue) +
+      (mon.length ? day(L('Monday', 'सोमबार'), L('29 Mangsir', '२९ मंसिर'), mon) : '') +
+      (sun.length ? day(L('Sunday', 'आइतबार'), L('28 Mangsir', '२८ मंसिर'), sun) : '') +
+      '<div class="st-end"><button class="ef-btn gray" type="button">' + L('Earlier in Mangsir', 'मंसिरमा अघि') + '</button></div>';
+  }
+
+  /* ---------- progress: what the attendance and marks already say ---------- */
+  var MONTHS = [['Asoj', 'असोज', 31, 3, { hol: [18, 31] }], ['Kartik', 'कात्तिक', 30, 6, { hol: [1, 4], hol2: [14, 18] }], ['Mangsir', 'मंसिर', 30, 1, {}], ['Poush', 'पुस', 1, 3, { today: 1 }]];
+  function pct(m, d, wd) { var h = (m * 37 + d * 11) % 7; var v = 96 - (wd === 3 ? 6 : 0) - (h % 3) + (wd === 0 ? 1 : 0); if (m === 2 && d === 12) v = 86; return Math.min(100, v); }
+  function classStrip() {
+    var all = [], wk = [[], [], [], [], [], []];
+    var rows = MONTHS.map(function (m, mi) {
+      var cells = '';
+      for (var d = 1; d <= m[2]; d++) {
+        var wd = (m[3] + d - 1) % 7, o = m[4];
+        var hol = (o.hol && d >= o.hol[0] && d <= o.hol[1]) || (o.hol2 && d >= o.hol2[0] && d <= o.hol2[1]);
+        if (wd === 6) { cells += '<i class="o"></i>'; continue; }
+        if (hol) { cells += '<i class="h"></i>'; continue; }
+        var v = pct(mi, d, wd); all.push(v); wk[wd].push(v);
+        cells += '<i class="' + (v < 90 ? 'lo' : '') + (o.today === d ? ' td' : '') + '" style="height:' + Math.max(12, (v - 80) * 5) + '%"></i>';
+      }
+      return '<span class="cp t2" style="font-weight:600">' + L(m[0], m[1]) + '</span><span class="pg-days" aria-hidden="true">' + cells + '</span>';
+    }).join('');
+    var avg = Math.round(all.reduce(function (a, b) { return a + b; }, 0) / all.length);
+    var wkv = wk.map(function (a) { return Math.round(a.reduce(function (x, y) { return x + y; }, 0) / a.length); });
+    return { avg: avg, days: all.length, wk: wkv, html: '<div class="pg-strip">' + rows + '</div>' };
+  }
+  function weekdays(wkv) {
+    var n = [['Sun', 'आइत'], ['Mon', 'सोम'], ['Tue', 'मङ्गल'], ['Wed', 'बुध'], ['Thu', 'बिही'], ['Fri', 'शुक्र']];
+    return '<div class="pg-wk" role="img" aria-label="' + L('Present by weekday: Wednesday lowest at ' + wkv[3] + '%', 'बार अनुसार उपस्थिति: बुधबार सबैभन्दा कम ' + D(wkv[3]) + '%') + '">' + wkv.map(function (v, i) { return '<span class="pg-wd' + (i === 3 ? ' lo' : '') + '"><span class="pg-wb"><i style="height:' + ((v - 80) * 5) + '%"></i></span><b class="num">' + D(v) + '%</b><small>' + L(n[i][0], n[i][1]) + '</small></span>'; }).join('') + '</div>';
+  }
+  function mini(abs, late) { var h = ''; for (var k = 0; k < 20; k++) h += '<i class="' + (abs.indexOf(k) >= 0 ? 'a' : late && late.indexOf(k) >= 0 ? 'l' : 'p') + '"></i>'; return '<span class="tdays pg-mini" aria-hidden="true">' + h + '</span>'; }
+  function look() {
+    var R = [[13, L('Away 9 days this term, 6 of them Wednesdays. No word from home for 4.', 'यो त्रैमासिक ९ दिन अनुपस्थित, ६ बुधबार। ४ दिन घरबाट खबर छैन।'), mini([1, 6, 11, 14, 16, 19]), L('Message parents', 'अभिभावकलाई'), 'message'],
+      [17, L('Mathematics fell from 15 to 12 to 9 across three unit tests. Every other subject is steady.', 'गणित तीन एकाइ परीक्षामा १५, १२ हुँदै ९ मा झर्‍यो। अरू विषय स्थिर।'), '<span class="pg-tr num">' + D(15) + ' › ' + D(12) + ' › <b>' + D(9) + '</b></span>', L('See her marks', 'अङ्क हेर्नुहोस्'), 'chart'],
+      [22, L('Late 5 times in Mangsir, always for the first period.', 'मंसिरमा ५ पटक ढिला, सधैं पहिलो घण्टीमा।'), mini([], [2, 5, 9, 12, 15]), L('Message parents', 'अभिभावकलाई'), 'message']];
+    return '<div class="lgrp">' + R.map(function (r) { var x = S[r[0]]; return '<div class="li pg-lk" style="cursor:default">' + A.av(x.en, x.ne) + '<span class="grow stack g4"><span class="tline">' + L(x.en, x.ne) + '</span><span class="fn t2">' + r[1] + '</span>' + r[2] + '</span>' + (p === 'counselor' && r[4] === 'message' ? '' : '<button class="ef-job" type="button"' + (r[4] === 'message' ? ' data-msg="' + esc(L(x.en.split(' ')[0] + '\'s parents', x.ne.split(' ')[0] + 'का अभिभावक')) + '"' : '') + '>' + I(r[4]) + r[3] + '</button>') + '</div>'; }).join('') + '</div><p class="cp t3" style="margin:8px 4px 0">' + L('3 of 36. The other 33 are steady.', '३६ मध्ये ३। बाँकी ३३ स्थिर।') + '</p>';
+  }
+  function subjects() {
+    var V = [[0, 71, 69], [1, 74, 72], [2, 67, 73], [3, 64, 66], [4, 70, 70], [5, 82, 80]];
+    return '<div class="pg-sx">' + V.map(function (v) {
+      var x = SUBJ[v[0]], d = v[1] - v[2], lo = d <= -4;
+      return '<span class="fn" style="font-weight:500">' + L(x.s[0], x.s[1]) + '</span><span class="pg-tk" role="img" aria-label="' + L(x.s[0] + ': class average ' + v[1] + '%, was ' + v[2] + '%', L(x.s[0], x.s[1]) + ': कक्षा औसत ' + D(v[1]) + '%, पहिले ' + D(v[2]) + '%') + '"><span class="pg-bar' + (lo ? ' lo' : '') + '" style="width:' + v[1] + '%"></span><span class="pg-was" style="left:' + v[2] + '%"></span></span><span class="fn num" style="font-weight:600;text-align:right">' + D(v[1]) + '%</span><span class="cp num ' + (lo ? 'st-w' : 't2') + '" style="text-align:right;font-weight:' + (lo ? 600 : 400) + '">' + (d > 0 ? '+' : d < 0 ? '−' : '') + (d ? D(Math.abs(d)) : L('same', 'उस्तै')) + '</span>';
+    }).join('') + '</div><div class="hrow g16 wrap cp t2" style="margin-top:12px"><span class="hrow g4"><i class="pg-k1"></i>' + L('Unit test 3', 'तेस्रो एकाइ') + '</span><span class="hrow g4"><i class="pg-k2"></i>' + L('Unit test 2', 'दोस्रो एकाइ') + '</span></div>';
+  }
+  function famProgress() {
+    var you = STUDENT;
+    var M = [[0, 78, 70], [1, 84, 72], [2, 81, 73], [3, 58, 66], [4, 75, 70], [5, 90, 80]];
+    var r = M.map(function (v) { var x = SUBJ[v[0]]; return '<span class="fn" style="font-weight:500">' + L(x.s[0], x.s[1]) + '</span><span class="trk" role="img" aria-label="' + L(x.s[0] + ': ' + v[1] + ' of 100, class average ' + v[2], L(x.s[0], x.s[1]) + ': १०० मध्ये ' + D(v[1]) + ', कक्षा औसत ' + D(v[2])) + '"><span class="bar" style="width:' + v[1] + '%"></span><span class="avg" style="left:calc(' + v[2] + '% - 1px)"></span></span><span class="fn num" style="font-weight:600;text-align:right' + (v[1] < v[2] ? ';color:var(--state-warning-fg)' : '') + '">' + D(v[1]) + '</span>'; }).join('');
+    var rows = MONTHS.map(function (m, mi) { var cells = ''; for (var d = 1; d <= m[2]; d++) { var wd = (m[3] + d - 1) % 7, o = m[4]; var hol = (o.hol && d >= o.hol[0] && d <= o.hol[1]) || (o.hol2 && d >= o.hol2[0] && d <= o.hol2[1]); var c = wd === 6 ? 'o' : hol ? 'h' : o.today === d ? 't' : (mi === 1 && d === 22) || (mi === 2 && d === 9) ? 'a' : mi === 2 && d === 17 ? 'l' : 'p'; cells += '<i class="' + c + '"></i>'; } return '<span class="cp t2" style="font-weight:600">' + L(m[0], m[1]) + '</span><span class="tdays" aria-hidden="true">' + cells + '</span>'; }).join('');
+    var key = '<div class="tkey cp t2" style="margin-top:12px"><span><i style="background:var(--state-neutral-mark);opacity:.55"></i>' + L('At school', 'विद्यालयमा') + '</span><span><i style="background:var(--state-danger-mark)"></i>' + L('Absent', 'अनुपस्थित') + '</span><span><i style="background:var(--state-warning-mark)"></i>' + L('Late', 'ढिला') + '</span><span><i style="box-shadow:inset 0 0 0 1px var(--separator)"></i>' + L('Holiday', 'बिदा') + '</span></div>';
+    return '<div class="pg-lead"><h2 class="disp pg-h">' + (you ? L('You\'re above the class average in 5 of 6 subjects. Nepali is the one to work on.', 'तपाईं ६ मध्ये ५ विषयमा कक्षा औसतभन्दा माथि हुनुहुन्छ। नेपालीमा मेहनत गर्नुहोस्।') : L('Aarav is above the class average in 5 of 6 subjects. Nepali is the one to watch.', 'आरव ६ मध्ये ५ विषयमा कक्षा औसतभन्दा माथि छ। नेपालीमा ध्यान दिनुहोस्।')) + '</h2><p class="ef-fresh cp t3">' + L('As of 10:48 AM', 'बिहान १०:४८ सम्मको') + '</p></div>' +
+      '<section class="ef-card pg-c"><h3 class="pg-t">' + L('Marks, first terminal', 'अङ्क, पहिलो त्रैमासिक') + '</h3><p class="fn t2" style="margin:0 0 14px">' + L('Out of 100. The line is the class average.', '१०० मध्ये। रेखा कक्षा औसत।') + '</p><div class="smx">' + r + '</div><p class="fn t2" style="margin-top:14px">' + L('Nepali is 8 below the class. Gita Shah teaches it, 7 periods a week.', 'नेपाली कक्षाभन्दा ८ कम। गीता शाहले हप्तामा ७ घण्टी पढाउनुहुन्छ।') + '</p>' + (PARENT ? '<button class="ef-job st-msg" type="button" data-msg="' + esc(L('Gita Shah', 'गीता शाह')) + '" style="margin-top:10px">' + I('message') + L('Message Gita Shah', 'गीता शाहलाई सन्देश') + '</button>' : '') + '</section>' +
+      '<section class="ef-card pg-c"><h3 class="pg-t">' + L('At school, this term', 'उपस्थिति, यो त्रैमासिक') + '</h3><div class="hrow g12" style="align-items:flex-end;margin:4px 0 14px"><span class="bignum num">' + D(96) + '%</span><span class="fn t2" style="padding-bottom:3px">' + L('absent 2 days, late once', '२ दिन अनुपस्थित, एक पटक ढिला') + '</span></div><div class="tstrip">' + rows + '</div>' + key + '<p class="fn t2" style="margin-top:12px">' + L('The class is at 94%.', 'कक्षा ९४% मा छ।') + '</p></section>';
+  }
+  function progressEmpty() {
+    var cells = '';
+    for (var d = 1; d <= 30; d++) { var wd = (3 + d - 1) % 7; cells += wd === 6 ? '<i class="o"></i>' : '<i class="e' + (d === 1 ? ' td' : '') + '"></i>'; }
+    var who = FAM ? (STUDENT ? L('Your', 'तपाईंको') : L('Aarav\'s', 'आरवको')) : L('7 B\'s', '७ ख को');
+    var subs = SUBJ.filter(function (x) { return !(x.sh && x.sh[0] === 'Games'); }).map(function (x) { return '<span class="fn" style="font-weight:500">' + L(x.s[0], x.s[1]) + '</span><span class="pg-tk" aria-hidden="true"></span><span class="fn t3" style="text-align:right;grid-column:span 2;white-space:nowrap">' + L('no marks yet', 'अङ्क छैन') + '</span>'; }).join('');
+    return '<div class="pg-lead"><h2 class="disp pg-h">' + (FAM ? L(who + ' progress starts with the first attendance and marks.', who + ' प्रगति पहिलो हाजिरी र अङ्कबाट सुरु हुन्छ।') : L('7 B\'s progress starts with today\'s attendance.', '७ ख को प्रगति आजको हाजिरीबाट सुरु हुन्छ।')) + '</h2><p class="ef-fresh cp t3">' + L('As of 10:48 AM · nothing recorded yet', 'बिहान १०:४८ सम्मको · अहिलेसम्म केही छैन') + '</p></div>' +
+      (FAM ? '' : '<section class="pg-sec"><h3 class="h2 sec pg-st">' + L('Who needs a look', 'कसलाई ध्यान चाहिन्छ') + '</h3><p class="fn t2" style="margin:0 4px">' + L('Nobody yet. After a week, students whose attendance or marks start to slip show here, with a way to reach their family.', 'अहिले कोही छैन। एक हप्तापछि हाजिरी वा अङ्क घट्न थालेका विद्यार्थी यहाँ देखिन्छन्, परिवारसम्म पुग्ने बाटोसहित।') + '</p></section>') +
+      '<section class="ef-card pg-c"><h3 class="pg-t">' + L('Present, day by day', 'उपस्थिति, दिन अनुसार') + '</h3><p class="fn t2" style="margin:0 0 14px">' + L('Each school day adds a bar here. Today\'s comes once attendance is taken.', 'हरेक विद्यालय दिनले यहाँ एउटा धर्को थप्छ। आजको हाजिरी लिएपछि आउँछ।') + '</p><div class="pg-strip"><span class="cp t2" style="font-weight:600">' + L('Poush', 'पुस') + '</span><span class="pg-days" aria-hidden="true">' + cells + '</span></div></section>' +
+      '<section class="ef-card pg-c"><h3 class="pg-t">' + L('Subjects', 'विषय') + '</h3><p class="fn t2" style="margin:0 0 14px">' + (FAM ? L('Marks show here as teachers enter them, beside the class average.', 'शिक्षकले अङ्क हालेपछि कक्षा औसतसँगै यहाँ देखिन्छ।') : L('Class averages show here as teachers enter marks, with the test before for comparison.', 'शिक्षकले अङ्क हालेपछि कक्षा औसत, अघिल्लो परीक्षासँग तुलना गरेर यहाँ देखिन्छ।')) + '</p><div class="pg-sx">' + subs + '</div></section>';
+  }
+  function progress() {
+    if (C.state === 'empty') return progressEmpty();
+    if (FAM) return famProgress();
+    var cs = classStrip();
+    return '<div class="pg-lead"><h2 class="disp pg-h">' + L('7 B is at ' + cs.avg + '% this term. Wednesdays and Mathematics are where it slips.', '७ ख यो त्रैमासिक ' + D(cs.avg) + '% मा छ। बुधबार र गणितमा कमजोर।') + '</h2><p class="ef-fresh cp t3">' + L('As of 10:48 AM · ' + cs.days + ' school days', 'बिहान १०:४८ सम्मको · ' + D(cs.days) + ' विद्यालय दिन') + '</p></div>' +
+      '<section class="pg-sec"><h3 class="h2 sec pg-st">' + L('Who needs a look', 'कसलाई ध्यान चाहिन्छ') + '</h3>' + look() + '</section>' +
+      '<section class="ef-card pg-c"><h3 class="pg-t">' + L('Present, day by day', 'उपस्थिति, दिन अनुसार') + '</h3><p class="fn t2" style="margin:0 0 14px">' + L('Each bar is one school day; taller is fuller. Gaps are holidays.', 'हरेक धर्को एक विद्यालय दिन; अग्लो भए धेरै उपस्थित। खाली ठाउँ बिदा।') + '</p>' + cs.html +
+      '<div class="pg-two"><div>' + weekdays(cs.wk) + '</div><p class="fn t2 pg-say">' + L('Wednesdays run ' + (cs.wk[0] - cs.wk[3]) + ' points below Sundays, and the same 4 students account for most of it. The lowest day was 12 Mangsir, the morning of the bandh.', 'बुधबार आइतबारभन्दा ' + D(cs.wk[0] - cs.wk[3]) + ' अङ्क कम, जसमा धेरैजसो उही ४ विद्यार्थी। सबैभन्दा कम १२ मंसिर, बन्दको बिहान।') + '</p></div></section>' +
+      '<section class="ef-card pg-c"><h3 class="pg-t">' + L('Subjects, last two unit tests', 'विषय, पछिल्ला दुई एकाइ परीक्षा') + '</h3><p class="fn t2" style="margin:0 0 14px">' + L('Class average, out of 100.', 'कक्षा औसत, १०० मध्ये।') + '</p>' + subjects() + '</section>';
+  }
+
+  /* ---------- the page ---------- */
+  function views() {
+    return '<div class="ef-seg nos st-vw" role="tablist" aria-label="' + L('View', 'दृश्य') + '"><button role="tab" data-v="stream" aria-selected="' + (view === 'stream') + '">' + L('Stream', 'स्ट्रिम') + '</button><button role="tab" data-v="progress" aria-selected="' + (view === 'progress') + '">' + L('Progress', 'प्रगति') + '</button></div>';
+  }
+  function phoneClass() {
+    if (FAM) return '';
+    var f = S.slice(0, 5).map(function (x) { return A.av(x.en, x.ne, 'xs'); }).join('');
+    return '<button class="st-pc" type="button" data-open="seats"><span class="st-stk">' + f + '</span><span class="grow stack" style="text-align:left"><span class="fn" style="font-weight:600">' + L('36 students · 34 here', '३६ विद्यार्थी · ३४ उपस्थित') + '</span><span class="cp t2">' + L('Bibek Tamang and Nisha Rai away', 'बिबेक तामाङ र निशा राई अनुपस्थित') + '</span></span>' + I('chevron-right', 'sm') + '</button>';
+  }
+  function body() {
+    var main = '<div id="st-main" class="xfade">' + (view === 'progress' ? progress() : stream()) + '</div>';
+    var side = phone ? '' : '<aside class="st-rail" aria-label="' + L('About 7 B', '७ ख बारे') + '">' + rail() + '</aside>';
+    return '<div class="st st-' + dev + '">' + sched() + '<div class="st-top">' + views() + '</div>' + (phone && view === 'stream' && C.state !== 'empty' ? phoneClass() : '') +
+      '<div class="st-wrap"><div class="st-col">' + main + '</div>' + side + '</div></div>';
+  }
+  function load(d) {
+    var it = function (h) { return '<div class="st-it"><span></span><div class="ef-card st-card">' + '<div class="hrow g12">' + '<span class="ef-skel" style="width:36px;height:36px;border-radius:50%"></span><span class="stack g8" style="flex:1">' + A.sk('40%') + A.sk('25%', 12) + '</span></div><div style="height:14px"></div>' + A.sk('92%') + '<div style="height:8px"></div>' + A.sk('70%') + '<div style="height:' + h + 'px"></div></div></div>'; };
+    return '<div class="st st-' + d + '"><div class="sch">' + A.sk('60%', 18) + '<div style="height:16px"></div>' + A.sk('100%', 8, 4) + '</div><div class="st-top">' + A.sk('200px', 32, 10) + '</div><div class="st-wrap"><div class="st-col">' + it(60) + it(20) + it(80) + '</div>' + (d === 'phone' ? '' : '<aside class="st-rail">' + A.sk('50%', 18) + '<div style="height:12px"></div>' + A.sk('100%', 180, 12) + '</aside>') + '</div></div>';
+  }
+
+  var title = A.gradeName(7, 'B');
+  var sub = PARENT ? L('Aarav\'s class · class teacher Sita Gurung · Room 207', 'आरवको कक्षा · कक्षा शिक्षक सीता गुरुङ · कोठा २०७') : STUDENT ? L('Your class · class teacher Sita Gurung · Room 207', 'तपाईंको कक्षा · कक्षा शिक्षक सीता गुरुङ · कोठा २०७') : L('Class teacher Sita Gurung · Room 207 · 36 students', 'कक्षा शिक्षक सीता गुरुङ · कोठा २०७ · ३६ विद्यार्थी');
+  var primary = null, secondary = null;
+  if (POSTS) { secondary = [{ label: L('Take attendance', 'हाजिरी'), icon: 'user-check' }, { label: L('Enter marks', 'अङ्क'), icon: 'sheet' }]; if (phone) { primary = { label: L('New post', 'नयाँ पोस्ट'), icon: 'pencil' }; secondary = [secondary[0]]; } }
+  if (PARENT) primary = { label: L('Message Sita Gurung', 'सीता गुरुङलाई सन्देश'), short: L('Message', 'सन्देश'), icon: 'message' };
+
+  var CSS = '\
+.st-top{display:flex;align-items:center;gap:12px;margin:0 0 20px}\
+.st-wrap{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:40px;align-items:start}\
+.st-ipad .st-wrap{grid-template-columns:minmax(0,1fr) 288px;gap:28px}\
+.st-phone .st-wrap{display:block}\
+.st-col{min-width:0}\
+.st-rail{position:sticky;top:76px;display:flex;flex-direction:column;gap:28px}\
+.st-rs .h2{font-size:18px;line-height:26px}\
+.sm-b{min-height:32px;padding:0 8px}\
+/* Schedule pattern: now and next */\
+.sch{margin:0 0 24px;position:relative}\
+.st-phone .sch-wk{position:absolute;right:-10px;top:-8px}\
+.st-phone .sch-say{padding-right:84px;gap:2px 10px}\
+.sch-say{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;font-size:15px;line-height:22px;color:var(--text-secondary)}\
+.sch-say b{color:var(--text-primary);font-weight:600}\
+.sch-now{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--text-primary)}\
+.sch-now i{width:8px;height:8px;border-radius:50%;background:var(--state-danger-fg)}\
+.sch-wk{min-height:36px}\
+.sch-tr{position:relative;display:flex;gap:3px;height:8px;align-items:center;margin-top:12px}\
+.sch-s{position:relative;height:8px;border-radius:4px;background:var(--separator)}\
+.sch-s>i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:color-mix(in srgb,var(--text-tertiary) 70%,transparent)}\
+.sch-s.cur>i{background:var(--tint);border-radius:4px 0 0 4px}\
+.sch-s.brk{height:4px}\
+.sch-flag{position:absolute;left:50%;top:-11px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--state-warning-mark)}\
+.sch-nl{position:absolute;top:-5px;width:2px;height:18px;margin-left:-1px;border-radius:1px;background:var(--state-danger-fg)}\
+.sch-lab{display:flex;gap:3px;margin-top:8px}\
+.sch-l{min-width:0;font-size:12px;line-height:16px;color:var(--text-tertiary);font-variant-numeric:tabular-nums}\
+.sch-l b{display:block;font-size:13px;line-height:18px;font-weight:600;color:var(--text-primary)}\
+.sch-l.past b{color:var(--text-tertiary);font-weight:500}\
+.sch-l.cur b{color:var(--tint-ink)}\
+.sch-cv{color:var(--state-warning-fg);font-weight:600}\
+.sch-ex{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:13px;line-height:18px;color:var(--state-warning-fg)}\
+/* the stream */\
+.st-vw{flex:none}\
+.st-comp{padding:14px 16px;margin-bottom:24px}\
+.st-desktop .st-comp,.st-desktop .st-up,.st-ipad .st-comp,.st-ipad .st-up{margin-left:80px}\
+.st-field{flex:1;min-height:44px;border:0;border-radius:22px;background:var(--background-tertiary);color:var(--text-secondary);font:400 15px/20px var(--font-sans);text-align:left;padding:0 16px;cursor:text}\
+.st-jobs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0 48px}\
+.st-cx{margin:14px 0 0}\
+.st-ta{width:100%;box-sizing:border-box;margin-top:12px;border:0;border-radius:12px;background:var(--background-tertiary);color:var(--text-primary);font:400 15px/22px var(--font-sans);padding:12px 14px;resize:vertical}\
+.st-cxf{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}\
+.st-up{margin-bottom:8px}\
+.st-uh{margin:0 0 8px 4px}\
+.st-dt{display:flex;flex-direction:column;align-items:center;justify-content:center;width:64px;min-height:44px;border-radius:12px;background:var(--background-tertiary);flex:none}\
+.st-dt b{font:650 20px/22px var(--font-display);font-variation-settings:"wdth" 88;font-variant-numeric:tabular-nums}\
+.st-dt small{font-size:11px;line-height:14px;color:var(--text-secondary);white-space:nowrap}\
+.st-upf{margin:8px 4px 0}\
+.st-dg{margin-top:28px}\
+.st-day{display:flex;align-items:baseline;gap:10px;margin:0 0 6px 80px;font-weight:600}\
+.st-phone .st-day{margin-left:4px}\
+.st-dd{font-size:15px;line-height:22px;color:var(--text-secondary);font-weight:400}\
+.st-it{display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:16px;padding:6px 0}\
+.st-phone .st-it{display:block}\
+.st-tm{font-size:13px;line-height:18px;color:var(--text-tertiary);text-align:right;padding-top:18px;font-variant-numeric:tabular-nums;white-space:nowrap}\
+.st-phone .st-tm{display:none}\
+.st-nowl{display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:16px;align-items:center;margin:2px 0 6px}\
+.st-nt{text-align:right;font-size:13px;font-weight:600;color:var(--state-danger-fg);font-variant-numeric:tabular-nums}\
+.st-nb{position:relative;height:2px;border-radius:1px;background:var(--state-danger-fg)}\
+.st-nb i{position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--state-danger-fg)}\
+.st-phone .st-nowl{grid-template-columns:auto 1fr;column-gap:10px}\
+.st-card{padding:16px 18px}\
+.st-phone .st-card{padding:14px 16px}\
+.st-who{display:flex;align-items:center;gap:10px}\
+.st-who .ef-av{width:36px;height:36px}\
+.st-nm{font-size:15px;line-height:20px;font-weight:600}\
+.st-ttl{margin:12px 0 0;font:650 18px/24px var(--font-display);font-variation-settings:"wdth" 88}\
+.st-body{margin:10px 0 0;font-size:15px;line-height:22px}\
+.st-body b{font-weight:600}\
+.st-due{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;font-weight:600;color:var(--text-primary)}\
+.st-file{display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--background-tertiary);color:inherit;text-decoration:none;max-width:340px}\
+.st-pap{position:relative;width:36px;height:46px;border-radius:3px;background:#fbf8f2;box-shadow:0 0 0 .5px rgba(36,33,29,.2);flex:none;padding:7px 6px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px}\
+.st-pap i{display:block;height:2px;border-radius:1px;background:rgba(36,33,29,.35)}\
+.st-pap i:nth-child(2){width:70%}\
+.st-pap b{display:block;width:14px;height:14px;border-radius:50%;margin:2px auto 0;box-shadow:inset 0 0 0 1.5px rgba(36,33,29,.45)}\
+.st-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:14px;padding-top:12px;border-top:.5px solid var(--separator);font-size:13px;line-height:18px;color:var(--text-secondary)}\
+.st-foot .ef-btn{min-height:32px}\
+.st-seen{display:inline-flex;align-items:center;gap:10px}\
+.st-seen .ef-meter{width:72px}\
+.st-cms{display:flex;flex-direction:column;gap:10px;margin-top:12px}\
+.st-cm{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:20px}\
+.st-cm b{font-weight:600}\
+.ef-av.xs{width:28px;height:28px;font-size:11px;flex:none}\
+.st-rep{display:flex;gap:10px;align-items:center;margin-top:12px}\
+.st-in{flex:1;min-height:40px;border:0;border-radius:20px;background:var(--background-tertiary);color:var(--text-primary);font:400 14px/20px var(--font-sans);padding:0 14px}\
+.st-sys{display:flex;gap:12px;align-items:flex-start;padding:12px 4px}\
+.st-gl{width:32px;height:32px;border-radius:50%;background:var(--background-tertiary);color:var(--text-secondary);display:grid;place-items:center;flex:none}\
+.st-sb{flex:1;min-width:0}\
+.st-sh{font-size:15px;line-height:22px;padding-top:5px}\
+.st-sh b{font-weight:600}\
+.quiet .st-sys{padding:6px 4px}\
+.quiet .st-gl{width:24px;height:24px;background:none;margin-left:4px}\
+.quiet .st-sh{font-size:14px;line-height:20px;padding-top:2px;color:var(--text-secondary)}\
+.quiet .st-sh b{color:var(--text-primary)}\
+.quiet .st-sb{display:flex;flex-wrap:wrap;gap:0 8px;align-items:baseline}\
+.quiet .st-sb .fn{font-size:14px}\
+.quiet .st-sb .fn:before{content:"· "}\
+.quiet .st-tm{padding-top:8px}\
+.st-q{display:flex;align-items:center;gap:16px;border-radius:12px;background:color-mix(in srgb,var(--background-secondary) 55%,transparent);padding:2px 16px 2px 4px}\
+.st-q .st-sys{flex:1;min-width:0}\
+.st-qr{display:flex;gap:4px;flex:none}\
+.st-q .st-sb{display:block}\
+.st-q .st-sb .fn:before{content:none}\
+.st-q .st-sb .fn{color:var(--text-secondary)}\
+.st-qr i{width:7px;height:7px;border-radius:50%;background:var(--state-neutral-mark);opacity:.45}\
+.st-qr i:nth-child(6n){margin-right:5px}\
+.st-qr i.a{background:none;opacity:1;box-shadow:inset 0 0 0 1.5px var(--state-danger-mark)}\
+.st-reg{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0 4px}\
+.st-reg i{width:9px;height:9px;border-radius:50%;background:var(--state-neutral-mark);opacity:.5}\
+.st-reg i:nth-child(6n){margin-right:7px}\
+.st-reg i.a{background:none;opacity:1;box-shadow:inset 0 0 0 2px var(--state-danger-mark)}\
+.st-ab{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:.5px solid var(--separator)}\
+.st-ab:first-of-type{margin-top:8px}\
+.st-w{color:var(--state-warning-fg)}\
+.st-told{display:flex;align-items:center;gap:6px;margin:6px 0 0}\
+.st-dp{position:relative;height:66px;margin:18px 6px 34px}\
+.st-dp>i{position:absolute;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--text-tertiary);opacity:.7}\
+.st-dp>i.lo{background:var(--state-warning-mark);opacity:1}\
+.st-dp>i.me{width:12px;height:12px;margin-left:-6px;background:var(--tint);opacity:1;box-shadow:0 0 0 2px var(--background-secondary);z-index:2}\
+.st-ax{position:absolute;left:0;right:0;bottom:-22px;height:16px;border-top:.5px solid var(--separator)}\
+.st-ax span{position:absolute;top:4px;transform:translateX(-50%);font-size:11px;color:var(--text-tertiary);font-variant-numeric:tabular-nums}\
+.st-av,.st-ps{position:absolute;bottom:0;top:-6px;width:0;border-left:1.5px solid var(--text-primary)}\
+.st-ps{border-left:1.5px dashed var(--state-warning-mark)}\
+.st-av em,.st-ps em{position:absolute;top:-14px;left:4px;font:600 11px/14px var(--font-sans);font-style:normal;white-space:nowrap;color:var(--text-secondary)}\
+.st-ps em{left:auto;right:4px;color:var(--state-warning-fg)}\
+.st-mel{position:absolute;bottom:-40px;transform:translateX(-50%);font:600 12px/16px var(--font-sans);color:var(--tint-ink);white-space:nowrap}\
+.st-rt{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:0 2px}\
+.st-rd{flex:1 0 64px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 10px;border-radius:12px;background:var(--background-tertiary)}\
+.st-rd small{font-size:11px;line-height:14px;color:var(--text-secondary)}\
+.st-rd b{font:650 22px/24px var(--font-display);font-variation-settings:"wdth" 88;font-variant-numeric:tabular-nums}\
+.st-rd span{font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}\
+.st-rd.off{background:none;box-shadow:inset 0 0 0 1px var(--separator);color:var(--text-tertiary)}\
+.st-rd.off span{color:var(--text-tertiary)}\
+.st-sg{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center;margin-top:14px}\
+.st-sgl{white-space:nowrap}\
+.st-sl{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:3px}\
+.st-slot{height:22px;border:0;border-radius:4px;padding:0;background:none;box-shadow:inset 0 0 0 1px var(--separator);cursor:pointer}\
+.st-slot.bk{background:var(--state-neutral-mark);opacity:.45;box-shadow:none;cursor:default}\
+.st-slot.me{background:var(--tint);box-shadow:none}\
+.st-slot:disabled:not(.bk){cursor:default}\
+.st-sax{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}\
+.st-wait{border:1px dashed var(--separator);box-shadow:none}\
+.st-end{display:flex;justify-content:center;margin:24px 0 8px}\
+.st-first{margin:18px 0 0 80px;max-width:520px}\
+.st-phone .st-first{margin-left:4px}\
+.st-todo .ef-btn{flex:none}\
+.st-pc{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 24px;padding:12px 14px;border:0;border-radius:var(--radius-md);background:var(--background-secondary);color:inherit;font:inherit;cursor:pointer;min-height:56px}\
+.st-stk{display:flex}\
+.st-stk .ef-av{margin-left:-8px;box-shadow:0 0 0 2px var(--background-secondary)}\
+.st-stk .ef-av:first-child{margin-left:0}\
+/* beside: class faces, teachers, the child */\
+.st-faces{display:grid;grid-template-columns:repeat(6,1fr);gap:8px 6px;justify-items:center}\
+.st-fc .ef-av{width:34px;height:34px}\
+.st-fc.aw .ef-av{opacity:.35;box-shadow:0 0 0 2px var(--background-primary),0 0 0 3.5px var(--state-danger-mark)}\
+.st-more{display:inline-flex;align-items:center;gap:4px;margin-top:12px;font-size:14px;font-weight:600;color:var(--tint-ink);text-decoration:none;min-height:32px}\
+.st-kid{padding:16px;border-radius:var(--radius-md);background:var(--background-secondary)}\
+.st-kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:14px 0 0;font-size:14px;line-height:20px}\
+.st-kv dt{color:var(--text-secondary)}.st-kv dd{margin:0;font-weight:600;text-align:right}\
+.st-aw .ef-av{opacity:.35;box-shadow:0 0 0 2px var(--background-secondary),0 0 0 3.5px var(--state-danger-mark)}\
+.st-dlg{width:560px;max-height:84%;overflow:auto}\
+.st-dlg.wide{width:760px}\
+.st-sheet{max-height:86%;overflow:auto}\
+.wk-h{margin:0 0 8px 4px;font-size:13px;line-height:18px;font-weight:600;color:var(--text-secondary)}\
+.wk-li .wk-t{width:68px;font-weight:600}\
+.wk-li.on{background:var(--tint-soft)}\
+.wk-g{display:grid;grid-template-columns:32px minmax(0,1fr) repeat(6,26px) 28px;gap:10px 6px;align-items:center}\
+.wk-g.lite{grid-template-columns:minmax(0,1fr) repeat(6,48px) 28px;gap:14px 8px}\
+.st-phone .wk-g.lite{grid-template-columns:minmax(0,1fr) repeat(6,26px) 20px;gap:12px 6px}\
+.wk-d{font-size:11px;line-height:14px;color:var(--text-secondary);text-align:center}\
+.wk-d.td{color:var(--text-primary);font-weight:700}\
+.wk-c{display:flex;gap:3px;justify-content:center}\
+.wk-c i{width:7px;height:7px;border-radius:50%;background:var(--text-secondary)}\
+.wk-c.td i{background:var(--tint)}\
+.wk-n{text-align:right;font-weight:600}\
+/* progress */\
+.pg-lead{margin:0 0 24px}\
+.pg-h{margin:0;font-size:28px;line-height:34px;text-wrap:balance}\
+.st-phone .pg-h{font-size:24px;line-height:30px}\
+html[lang=ne] .pg-h{line-height:40px}\
+.pg-lead .ef-fresh{margin:6px 0 0}\
+.pg-sec{margin-bottom:24px}\
+.pg-st{margin:0 0 8px 4px}\
+.pg-c{padding:18px 20px;margin-bottom:20px}\
+.pg-t{margin:0 0 4px;font-size:18px;line-height:26px;font-weight:600;font-family:var(--font-display);font-variation-settings:"wdth" 88}\
+.pg-strip{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px 12px;align-items:end}\
+.pg-days{display:grid;grid-template-columns:repeat(31,minmax(0,1fr));gap:2px;height:34px;align-items:end}\
+.pg-days i{min-width:0;border-radius:2px;background:var(--state-neutral-mark);opacity:.45}\
+.pg-days i.lo{background:var(--state-warning-mark);opacity:1}\
+.pg-days i.td{background:var(--text-primary);opacity:1}\
+.pg-days i.h{height:3px;background:var(--separator);opacity:1}\
+.pg-days i.o{height:0;background:none}\
+.pg-days i.e{height:8px;background:none;opacity:1;box-shadow:inset 0 0 0 1px var(--separator)}\
+.pg-days i.e.td{box-shadow:inset 0 0 0 1.5px var(--text-primary)}\
+.pg-two{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:end;margin-top:22px;padding-top:18px;border-top:.5px solid var(--separator)}\
+.st-phone .pg-two{grid-template-columns:1fr;gap:12px}\
+.pg-say{margin:0}\
+.pg-wk{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}\
+.pg-wd{display:flex;flex-direction:column;align-items:center;gap:4px}\
+.pg-wb{display:flex;align-items:flex-end;width:22px;height:48px}\
+.pg-wb i{display:block;width:100%;border-radius:3px;background:var(--state-neutral-mark);opacity:.5}\
+.pg-wd.lo .pg-wb i{background:var(--state-warning-mark);opacity:1}\
+.pg-wd b{font-size:12px;line-height:16px;font-weight:600}\
+.pg-wd.lo b{color:var(--state-warning-fg)}\
+.pg-wd small{font-size:11px;line-height:14px;color:var(--text-secondary)}\
+.pg-lk{align-items:flex-start;padding-top:14px;padding-bottom:14px}\
+.pg-lk .ef-job{align-self:center}\
+.pg-fd{display:grid!important;grid-template-columns:repeat(31,minmax(0,1fr))}\
+.pg-fd i.o{background:none}\
+.st-phone .st-comp.open>.hrow{display:none}\
+.st-phone .st-comp.open .st-cx{margin-top:0}\
+.pg-mini{height:12px;max-width:220px;margin-top:4px}\
+.pg-mini i.a{background:var(--state-danger-mark)}\
+.pg-tr{font-size:13px;color:var(--text-secondary);margin-top:2px}\
+.pg-tr b{color:var(--state-warning-fg)}\
+.pg-sx{display:grid;grid-template-columns:minmax(96px,140px) minmax(0,1fr) 44px 40px;gap:12px 12px;align-items:center}\
+.pg-tk{position:relative;height:20px}\
+.pg-tk:before{content:"";position:absolute;left:0;right:0;top:9px;height:2px;border-radius:2px;background:var(--track)}\
+.pg-bar{position:absolute;left:0;top:7px;height:6px;border-radius:6px;background:var(--text-primary)}\
+.pg-bar.lo{background:var(--state-warning-mark)}\
+.pg-was{position:absolute;top:4px;width:10px;height:10px;margin-left:-5px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--text-tertiary);background:var(--background-secondary)}\
+.pg-k1{display:inline-block;width:14px;height:6px;border-radius:3px;background:var(--text-primary)}\
+.pg-k2{display:inline-block;width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--text-tertiary)}\
+.st-phone .pg-sx{grid-template-columns:minmax(80px,96px) minmax(0,1fr) 40px 32px;gap:10px 8px}\
+.st-phone .st-rail{position:static}\
+@media (prefers-reduced-motion:no-preference){.sch-s.cur>i{animation:bl-fill var(--duration-slow) var(--ease-out) both}.st-fly{animation:stin var(--duration-slow) var(--ease-spring) both}}\
+@keyframes stin{from{opacity:0;transform:translateY(-8px) scale(.98)}to{opacity:1;transform:none}}\
+@keyframes bl-fill{from{width:0}}\
+';
+  var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+
+  if (PARENT && window.EdShell && !EdShell._st) { var om = EdShell.mount; EdShell._st = 1; EdShell.mount = function (op, h) { op.persona = { en: 'Mina Thapa', ne: 'मीना थापा', role: 'Parent', roleNe: 'अभिभावक', kind: 'parent' }; return om.call(EdShell, op, h); }; }
+  A.mount({
+    place: 'classes', mode: 'pushed', back: FAM ? L('Today', 'आज') : L('Classes', 'कक्षा'), title: title, sub: sub,
+    crumbs: FAM ? null : [L('Classes', 'कक्षा'), title],
+    primary: primary, secondary: secondary,
+    personas: ['admin', 'principal', 'vice-principal', 'teacher', 'counselor', 'parent', 'student'],
+    deny: { what: L('Class pages are for the class\'s teachers, students and families', 'कक्षा पृष्ठ त्यस कक्षाका शिक्षक, विद्यार्थी र परिवारका लागि हो'), who: L('Your school admin can give you access if your work needs it.', 'कामका लागि चाहिए विद्यालय प्रशासकले पहुँच दिन सक्नुहुन्छ।') },
+    body: body, loading: load,
+    error: L('Grade 7 B couldn\'t open', 'कक्षा ७ ख खुल्न सकेन'),
+    afterAll: true,
+    after: function (root, state) {
+      if (state === 'error' || state === 'loading' || state === 'no-access') return;
+      var pp = document.querySelector('.pp');
+      function openSheet(html) {
+        var box = document.createElement('div'); box.innerHTML = html; var nodes = Array.prototype.slice.call(box.children);
+        nodes.forEach(function (n) { pp.appendChild(n); });
+        var dlg = nodes[nodes.length - 1], prev = document.activeElement;
+        function close() { nodes.forEach(function (n) { n.remove(); }); document.removeEventListener('keydown', key); if (prev) prev.focus({ preventScroll: true }); }
+        function key(e) { if (e.key === 'Escape') close(); }
+        nodes.forEach(function (n) { n.querySelectorAll ? n.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', close); }) : 0; if (n.hasAttribute('data-close')) n.addEventListener('click', close); });
+        document.addEventListener('keydown', key);
+        var f = dlg.querySelector('button'); if (f) f.focus({ preventScroll: true });
+      }
+      function wire() {
+        root.querySelectorAll('[data-open]').forEach(function (b) { if (b._w) return; b._w = 1; b.addEventListener('click', function (e) { e.preventDefault(); openSheet(b.dataset.open === 'week' ? weekSheet() : seatSheet()); }); });
+        root.querySelectorAll('[data-msg]').forEach(function (b) { if (b._w) return; b._w = 1; b.addEventListener('click', function () { A.toast(L('A message to ', 'सन्देश: ') + b.dataset.msg + L(' opens in Messages', ' सन्देशमा खुल्छ')); }); });
+        root.querySelectorAll('[data-remind]').forEach(function (b) { if (b._w) return; b._w = 1; b.addEventListener('click', function () { A.toast(L('Reminded ' + b.dataset.remind + ' families in the app', D(b.dataset.remind) + ' परिवारलाई एपमा सम्झाइयो'), true); b.disabled = true; b.textContent = L('Reminded', 'सम्झाइयो'); }); });
+        root.querySelectorAll('.st-ack').forEach(function (b) { if (b._w) return; b._w = 1; b.addEventListener('click', function () { var f = b.parentNode; f.innerHTML = '<span class="hrow g4" style="color:var(--text-primary);font-weight:600">' + I('check', 'sm') + L('Acknowledged at 10:48 AM', 'बिहान १०:४८ मा स्वीकार गरियो') + '</span>'; }); });
+        root.querySelectorAll('.st-slot:not([disabled])').forEach(function (b) { if (b._w) return; b._w = 1; b.addEventListener('click', function () { C._ptm = +b.dataset.slot; var art = b.closest('.st-it'); var t = document.createElement('div'); t.innerHTML = ptm(); art.replaceWith(t.firstChild); wire(); A.toast(L('Booked. It\'s in your calendar.', 'रोजियो। तपाईंको पात्रोमा छ।')); }); });
+        root.querySelectorAll('[data-view]').forEach(function (a) { if (a._w) return; a._w = 1; a.addEventListener('click', function (e) { e.preventDefault(); setView('progress'); }); });
+        var cx = root.querySelector('.st-cx');
+        root.querySelectorAll('[data-compose]').forEach(function (b) { if (b._w) return; b._w = 1; b.addEventListener('click', function () { if (!cx) return; cx.hidden = false; cx.parentNode.classList.add('open'); var k = b.dataset.compose; if (k) cx.querySelectorAll('[role=radio]').forEach(function (r) { r.setAttribute('aria-checked', r.dataset.k === k); }); var ta = cx.querySelector('textarea'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }); });
+        if (cx && !cx._w) {
+          cx._w = 1;
+          cx.querySelectorAll('[role=radio]').forEach(function (r) { r.addEventListener('click', function () { cx.querySelectorAll('[role=radio]').forEach(function (x) { x.setAttribute('aria-checked', x === r); }); cx.querySelector('.st-aud').textContent = r.dataset.k === 'pm' ? L('To the families of 36 students; students don\'t see it', '३६ विद्यार्थीका परिवारलाई; विद्यार्थीले देख्दैनन्') : L('To 36 students and their families · Science', '३६ विद्यार्थी र परिवारलाई · विज्ञान'); }); });
+          cx.querySelector('.st-post').addEventListener('click', function () {
+            var txt = cx.querySelector('textarea').value.trim(); if (!txt) return; var off = C.state === 'offline';
+            var k = (cx.querySelector('[aria-checked=true]') || {}).dataset || {};
+            var kind = k.k === 'nt' ? L('Science · notice', 'विज्ञान · सूचना') : k.k === 'pm' ? L('To families', 'परिवारलाई') : L('Science · homework', 'विज्ञान · गृहकार्य');
+            var h = item(tm('10:48 AM'), '<div class="ef-card st-card' + (off ? ' st-wait' : '') + '">' + who(A.ME[0], A.ME[1], kind, tm('10:48')) + '<p class="st-body">' + esc(txt) + '</p><div class="st-foot">' + (off ? I('clock', 'sm') + L('Saved on this device · sends when online', 'यही उपकरणमा सुरक्षित · इन्टरनेट आएपछि जान्छ') : L('Sent to 36 families in the app just now', 'भर्खर ३६ परिवारलाई एपमा पठाइयो')) + '</div></div>', 'st-fly');
+            var slot = root.querySelector('#st-new'); if (slot) slot.insertAdjacentHTML('afterbegin', h);
+            cx.hidden = true; cx.parentNode.classList.remove('open'); cx.querySelector('textarea').value = '';
+            A.toast(off ? L('Saved. It sends when you\'re back online.', 'सुरक्षित। इन्टरनेट आएपछि जान्छ।') : L('Posted to 7 B', '७ ख मा पोस्ट गरियो'), !off);
+          });
+        }
+      }
+      function setView(v) {
+        view = v; var u = new URL(location.href); if (v === 'stream') u.searchParams.delete('view'); else u.searchParams.set('view', v); history.replaceState(null, '', u);
+        root.querySelectorAll('.st-vw [role=tab]').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.v === v); });
+        var m = document.getElementById('st-main'); m.innerHTML = v === 'progress' ? progress() : stream(); m.classList.remove('xfade'); void m.offsetWidth; m.classList.add('xfade');
+        var pc = root.querySelector('.st-pc'); if (pc) pc.style.display = v === 'stream' ? '' : 'none';
+        wire();
+      }
+      root.querySelectorAll('.st-vw [role=tab]').forEach(function (b) { b.addEventListener('click', function () { setView(b.dataset.v); }); });
+      root.querySelectorAll('.ef-btn').forEach(function (b) { if (/New post|नयाँ पोस्ट/.test(b.textContent) && !b.closest('.st')) b.addEventListener('click', function () { if (view !== 'stream') setView('stream'); var f = root.querySelector('[data-compose]'); if (f) { var cp = root.querySelector('.st-comp'); if (cp) cp.hidden = false; f.scrollIntoView({ block: 'center' }); f.click(); } }); });
+      wire();
+    }
+  });
+})();
+
+</script>
+</body></html>

@@ -13,9 +13,9 @@
  * - Smooth animations on route changes
  * - Accessible with proper ARIA attributes
  * - i18n localized via @edforge/i18n nav namespace
- * - Staff trails start at "Today" and name a crumb by the persona's place
- *   (P-4, S7-07): a teacher reads "Today › Classrooms › Grade 7 A" and an
- *   accountant "Today › Student accounts", with no module crumb, since they
+ * - No trail on a page the sidebar, dock or module places open, and none
+ *   starts at Today (the approved frames). Deeper pages name a crumb by the
+ *   persona's place: a teacher reads "Classrooms › Grade 7 A", with no module crumb, since they
  *   have no module level. On tablet and desktop the trail replaces the
  *   in-page back link.
  */
@@ -28,7 +28,7 @@ import { cn } from '../../lib/utils'
 import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore } from '../../stores/app.store'
 import { phonePersona } from '../../lib/phone-persona'
-import { hasModuleLevel, wideNavGroups } from '../../lib/persona-places'
+import { LEVEL_1, MODULE_PLACES, PORTAL_PLACES, hasModuleLevel, wideNavGroups } from '../../lib/persona-places'
 import type { PhonePersona } from '../../lib/phone-persona'
 
 // ============================================================================
@@ -207,7 +207,7 @@ interface BreadcrumbItem {
 // ============================================================================
 
 /** A remote names one URL segment (a person, a classroom) with `edforge:crumb` { segment, label }. */
-export const CRUMB_EVENT = 'edforge:crumb'
+const CRUMB_EVENT = 'edforge:crumb'
 
 function useCrumbLabels(): Record<string, string> {
   const [labels, setLabels] = useState<Record<string, string>>({})
@@ -226,9 +226,22 @@ function useCrumbLabels(): Record<string, string> {
 const MODULE_ROOTS = new Set(['/academics', '/finance', '/people'])
 
 /**
- * A staff persona's trail (P-4): "Today" first; a crumb that is one of the
- * persona's places takes the place's name; a teacher or accountant skips the
- * module crumb. Students and parents keep their portal trail.
+ * The pages the sidebar, the dock and the module places open. The approved frames draw no trail on them:
+ * a trail is only for a page deeper than one of them.
+ */
+const TOP_PAGES = new Set<string>([
+  '/home',
+  '/calendar',
+  '/settings',
+  ...MODULE_ROOTS,
+  ...Object.values(MODULE_PLACES).flat().map((p) => p.href),
+  ...Object.values(LEVEL_1).flat().map((p) => p.href),
+  ...Object.values(PORTAL_PLACES).flat().map((p) => p.href),
+].filter((href): href is string => !!href).map((href) => href.split('?')[0]))
+
+/**
+ * A staff persona's trail (P-4): a crumb that is one of the persona's places
+ * takes the place's name; a teacher or accountant skips the module crumb.
  */
 function personaTrail(trail: BreadcrumbItem[], persona: PhonePersona | null, t: (key: string, opts?: { defaultValue?: string }) => string): BreadcrumbItem[] {
   if (!persona || trail.length === 0) return trail
@@ -236,8 +249,7 @@ function personaTrail(trail: BreadcrumbItem[], persona: PhonePersona | null, t: 
   const moduleLevel = hasModuleLevel(persona)
   return trail
     .filter((crumb) => moduleLevel || crumb.isCurrentPage || !MODULE_ROOTS.has(crumb.path))
-    .map((crumb, i) => {
-      if (i === 0) return { ...crumb, label: t('phoneTabs.today') }
+    .map((crumb) => {
       const place = places.find((p) => p.href?.split('?')[0] === crumb.path)
       if (!place || crumb.isDynamic) return crumb
       return { ...crumb, label: place.labelKey ? t(place.labelKey) : t(`sidebar.${place.id}`, { defaultValue: place.label }) }
@@ -291,7 +303,7 @@ export function Breadcrumbs() {
     const currentMatch = matches[matches.length - 1]
     const pathname = currentMatch?.pathname || '/'
 
-    if (pathname === '/' || pathname === '/home') {
+    if (pathname === '/' || TOP_PAGES.has(pathname.replace(/\/+$/, ''))) {
       return []
     }
 
@@ -335,7 +347,7 @@ export function Breadcrumbs() {
       }]
     })
 
-    // "This school" pages read Today › Settings › School profile › {page} (P-4, S7-11; was the
+    // "This school" pages read Settings › School profile › {page} (P-4, S7-11; was the
     // school's name, SS14): the page itself names the school picked at the top.
     // Their page names live under breadcrumb.schoolPage so the bare segments
     // ("grades", "attendance") keep their own labels elsewhere in the app.
@@ -353,7 +365,6 @@ export function Breadcrumbs() {
         isNonNavigable: false,
       }
       return [
-        { id: 'crumb-home', label: tNav('module.home'), path: '/home', isCurrentPage: false, isDynamic: false, isNonNavigable: false },
         ...(settingsCrumb ? [settingsCrumb] : []),
         schoolCrumb,
         ...(pageCrumb ? [{ ...pageCrumb, isCurrentPage: true }] : []),
@@ -371,24 +382,14 @@ export function Breadcrumbs() {
       items[items.length - 1] = { ...items[items.length - 1], isCurrentPage: true }
     }
 
-    // Prepend home breadcrumb
-    return [
-      {
-        id: 'crumb-home',
-        label: tNav('home'),
-        path: '/home',
-        isCurrentPage: false,
-        isDynamic: false,
-        isNonNavigable: false,
-      },
-      ...items,
-    ]
+    return items
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [matches, tNav, named])
 
   const breadcrumbs = useMemo(() => personaTrail(trail, persona, tNav), [trail, persona, tNav])
 
-  if (breadcrumbs.length === 0) {
+  // A trail of the page alone says nothing the title does not.
+  if (breadcrumbs.length < 2) {
     return null
   }
 
@@ -418,8 +419,7 @@ export function Breadcrumbs() {
                     crumb.isCurrentPage
                       ? 'font-medium text-[rgb(var(--text-primary))]'
                       : 'text-[rgb(var(--text-tertiary))]',
-                    'max-w-52 truncate',
-                    crumb.isDynamic && 'italic'
+                    'max-w-52 truncate'
                   )}
                   aria-current={crumb.isCurrentPage ? 'page' : undefined}
                   title={crumb.label}
@@ -435,8 +435,7 @@ export function Breadcrumbs() {
                     'transition-colors duration-150',
                     'max-w-36 truncate',
                     'hover:underline underline-offset-2',
-                    'focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.50)] focus:ring-offset-1 rounded-sm',
-                    crumb.isDynamic && 'italic'
+                    'focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.50)] focus:ring-offset-1 rounded-sm'
                   )}
                   title={crumb.label}
                 >

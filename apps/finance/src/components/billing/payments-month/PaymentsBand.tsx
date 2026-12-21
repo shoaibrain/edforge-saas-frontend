@@ -50,42 +50,51 @@ const LINK = 'font-semibold text-[rgb(var(--text-primary))] hover:underline'
  * The Payments page head's actions (S7-03 / S7-08): Export and Bill students
  * beside Take a payment from 1024 px, behind More on a tablet.
  */
-export function PaymentsActions({ onExport, exporting, onBill, onTakePayment }: { onExport: () => void; exporting: boolean; onBill: () => void; onTakePayment: () => void }) {
+/** Without `onExport` and `onBill` (the counter before its first payment) only Take payment stands. */
+export function PaymentsActions({ onExport, exporting = false, onBill, onTakePayment }: { onExport?: () => void; exporting?: boolean; onBill?: () => void; onTakePayment: () => void }) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`paymentsMonth.${key}`, o)
   return (
     <PageActions
       secondary={[
-        {
-          label: k('actions.export'),
-          icon: <Download className="h-4 w-4" aria-hidden="true" />,
-          onSelect: onExport,
-          node: (
-            <button type="button" className={cn(ACT, 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]')} onClick={onExport} aria-busy={exporting || undefined}>
-              <span className={cn(TILE, 'bg-[rgb(var(--text-secondary))] text-[rgb(var(--background-primary))]')}>
-                <Download className="h-4 w-4" aria-hidden="true" />
-              </span>
-              {k('actions.export')}
-            </button>
-          ),
-        },
-        {
-          label: k('actions.bill'),
-          icon: <FilePlus2 className="h-4 w-4" aria-hidden="true" />,
-          onSelect: onBill,
-          node: (
-            <button type="button" className={cn(ACT, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')} onClick={onBill}>
-              <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')}>
-                <FilePlus2 className="h-4 w-4" aria-hidden="true" />
-              </span>
-              {k('actions.bill')}
-            </button>
-          ),
-        },
+        ...(onExport
+          ? [
+              {
+                label: k('actions.export'),
+                icon: <Download className="h-4 w-4" aria-hidden="true" />,
+                onSelect: onExport,
+                node: (
+                  <button type="button" className={cn(ACT, 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]')} onClick={onExport} aria-busy={exporting || undefined}>
+                    <span className={cn(TILE, 'bg-[rgb(var(--text-secondary))] text-[rgb(var(--background-primary))]')}>
+                      <Download className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    {k('actions.export')}
+                  </button>
+                ),
+              },
+            ]
+          : []),
+        ...(onBill
+          ? [
+              {
+                label: k('actions.bill'),
+                icon: <FilePlus2 className="h-4 w-4" aria-hidden="true" />,
+                onSelect: onBill,
+                node: (
+                  <button type="button" className={cn(ACT, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')} onClick={onBill}>
+                    <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')}>
+                      <FilePlus2 className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    {k('actions.bill')}
+                  </button>
+                ),
+              },
+            ]
+          : []),
       ]}
       primary={
-        <button type="button" className={cn(ACT, 'max-lg:h-11 bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]')} onClick={onTakePayment}>
-          <span className={cn(TILE, 'bg-[rgb(var(--action-primary-fg)/0.18)]')}>
+        <button type="button" className={cn(ACT, 'max-lg:h-11 bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')} onClick={onTakePayment}>
+          <span className={cn(TILE, 'bg-[rgb(var(--on-tint)/0.18)]')}>
             <Plus className="h-4 w-4" aria-hidden="true" />
           </span>
           {k('actions.takePayment')}

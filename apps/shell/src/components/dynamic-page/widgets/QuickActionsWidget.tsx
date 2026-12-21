@@ -8,7 +8,6 @@
 import { Link } from '@tanstack/react-router'
 import { motion } from 'framer-motion'
 import {
-  Calendar,
   ArrowRight,
   GraduationCap,
   CreditCard,
@@ -48,37 +47,6 @@ export interface QuickAction {
 // ============================================================================
 
 // Defined with refined, subtle Apple-like color palettes
-
-const STUDENT_QUICK_ACTIONS: QuickAction[] = [
-  {
-    id: 'my-grades',
-    label: 'Grades',
-    description: 'View performance',
-    labelKey: 'quickAction.grades',
-    descriptionKey: 'quickAction.viewPerformance',
-    icon: GraduationCap,
-    href: '/student-portal/grades',
-    color: {
-      bg: 'bg-[rgb(var(--state-info-bg)/0.18)]',
-      text: 'text-[rgb(var(--state-info-fg))]',
-      border: 'border-[rgb(var(--state-info-border)/0.35)]',
-    },
-  },
-  {
-    id: 'my-schedule',
-    label: 'Schedule',
-    description: 'Upcoming classes',
-    labelKey: 'quickAction.schedule',
-    descriptionKey: 'quickAction.upcomingClasses',
-    icon: Calendar,
-    href: '/student-portal/schedule',
-    color: {
-      bg: 'bg-[rgb(var(--state-warning-bg)/0.18)]',
-      text: 'text-[rgb(var(--state-warning-fg))]',
-      border: 'border-[rgb(var(--state-warning-border)/0.35)]',
-    },
-  },
-]
 
 const PARENT_QUICK_ACTIONS: QuickAction[] = [
   {
@@ -127,7 +95,6 @@ const PARENT_QUICK_ACTIONS: QuickAction[] = [
 
 export function getQuickActionsForRole(roleCategory: RoleCategory | null): QuickAction[] {
   switch (roleCategory) {
-    case 'student': return STUDENT_QUICK_ACTIONS
     case 'parent': return PARENT_QUICK_ACTIONS
     // Staff have Today (S9-07), not this widget. Fail closed: an unresolved
     // role must never see privileged actions.
@@ -181,7 +148,7 @@ function QuickActionCard({ action }: QuickActionCardProps) {
               <Icon className="w-6 h-6" />
             </div>
 
-            <div className="w-8 h-8 rounded-full flex items-center justify-center text-[rgb(var(--text-tertiary))] bg-[rgb(var(--background-tertiary))] opacity-0 group-hover:opacity-100 transition-all duration-300">
+            <div className="w-8 h-8 rounded-full flex items-center justify-center text-[rgb(var(--text-secondary))] bg-[rgb(var(--background-tertiary))] opacity-0 group-hover:opacity-100 transition-all duration-300">
               <ArrowRight className="w-4 h-4" />
             </div>
           </div>

@@ -17,7 +17,7 @@
  */
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Download, Lock, RefreshCw } from 'lucide-react'
+import { Download, RefreshCw } from 'lucide-react'
 import type { ExamResponseDto } from '@aibrains/shared-types'
 import { readApiError } from '@edforge/api-client/errors'
 import {
@@ -25,7 +25,7 @@ import {
   ChipsDivider,
   ChipsShowing,
   ConfirmSheet,
-  EmptyState,
+  NoAccess,
   FilterChips,
   InlineAlert,
   ListKey,
@@ -190,7 +190,7 @@ export function ExamsPage() {
     return (
       <div className="flex flex-col gap-5 p-6">
         <PageHero variant="page" title={k('title')} />
-        <EmptyState icon={<Lock className="h-6 w-6" aria-hidden="true" />} title={k('refused.title')} description={k('refused.body')} />
+        <NoAccess title={k('refused.title')} who={k('refused.body')} />
       </div>
     )
   }
@@ -402,5 +402,3 @@ export function ExamsPage() {
     </div>
   )
 }
-
-export default ExamsPage

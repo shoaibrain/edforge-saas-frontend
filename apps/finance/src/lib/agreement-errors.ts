@@ -55,17 +55,6 @@ export function parseAgreementCoversDraft(err: unknown): AgreementCoversDraftErr
   }
 }
 
-/** FIN-AG.8 — the agreement invoice a 409 `FEE_PRICED_BY_AGREEMENT` names, when it names one. */
-export function feePricedByAgreementInvoice(err: unknown): { invoiceId: string; invoiceNumber?: string } | null {
-  if (extractApiErrorCode(err) !== 'FEE_PRICED_BY_AGREEMENT') return null
-  const body = extractApiErrorBody(err)
-  if (typeof body?.invoiceId !== 'string') return null
-  return {
-    invoiceId: body.invoiceId,
-    invoiceNumber: typeof body.invoiceNumber === 'string' ? body.invoiceNumber : undefined,
-  }
-}
-
 export type ConflictKind = 'openInvoices' | 'overlap' | 'dateWarning' | null
 
 /** Classify an activate 409 by its domain code. */

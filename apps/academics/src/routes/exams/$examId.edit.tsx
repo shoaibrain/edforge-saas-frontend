@@ -7,8 +7,7 @@
 import { useEffect, useMemo } from 'react'
 import { useNavigate, useParams } from '@tanstack/react-router'
 import { toast } from 'sonner'
-import { EmptyState, LoadingState } from '@edforge/ui'
-import { PermissionDenied } from '../../components/common'
+import { EmptyState, LoadingState, NoAccess } from '@edforge/ui'
 import { ExamFormPage } from '../../components/exams/form/ExamFormPage'
 import { useExamsContext } from '../../hooks/useExamsContext'
 import { useExam, useYearExams } from '../../hooks/useExams'
@@ -40,7 +39,7 @@ export function ExamEditPage() {
     navigate({ to: '/exams/$examId', params: { examId }, search: {} as never, replace: true })
   }, [locked, examId, navigate, t])
 
-  if (!ctx.perms.edit && !exam.isLoading) return <PermissionDenied />
+  if (!ctx.perms.edit && !exam.isLoading) return <NoAccess title={t('noAccess.editExam')} who={t('noAccess.examsWho')} />
   if (exam.isLoading || papers.isLoading || year.isLoading || ctx.termsLoading || ctx.patternLoading || ctx.gradesLoading || locked) return <LoadingState className="py-24" label={t('examModule.form.loading')} />
   if (exam.isError || !exam.data) return <EmptyState className="py-24" title={t('examModule.form.notFound')} />
   return (
@@ -56,5 +55,3 @@ export function ExamEditPage() {
     />
   )
 }
-
-export default ExamEditPage

@@ -6,7 +6,7 @@ import { useId } from 'react'
 import { Link } from '@tanstack/react-router'
 import { BellRing, CalendarDays, Info, Plus, Star, Tag, Users } from 'lucide-react'
 import { weekdayName } from '@edforge/date-utils'
-import { BellRibbon, Button, FormStep, IconChip, InlineAlert, Switch, StatusBadge, cn, focusRing, isBreak } from '@edforge/ui'
+import { BellRibbon, Button, FormStep, IconChip, InlineAlert, Switch, StatusWord, cn, focusRing, isBreak } from '@edforge/ui'
 import { Input, Select, type InputProps } from '@edforge/ui/forms'
 import type { PeriodType } from '@edforge/types/scheduling'
 import { schedulingErrorKey } from '@/lib/scheduling/errors'
@@ -97,7 +97,7 @@ const NAME_KINDS = new Set(['nameMissing', 'nameLong', 'nameTaken'])
 const HOUR_KINDS = new Set(['hoursMissing', 'hoursBackwards', 'outsideHours', 'startsInPast', 'endsBeforeStart'])
 const GRADE_KINDS = new Set(['defaultHasGrades'])
 
-export function NameStep({ form, text }: Pick<StepsProps, 'form' | 'text'>) {
+function NameStep({ form, text }: Pick<StepsProps, 'form' | 'text'>) {
   const { f, time } = text
   const { draft, set } = form
   const graded = isGraded(draft)
@@ -169,7 +169,7 @@ export function NameStep({ form, text }: Pick<StepsProps, 'form' | 'text'>) {
       )}
       {!graded && (
         <p className="m-0 flex items-start gap-1.5 text-phone-footnote text-[rgb(var(--text-secondary))]">
-          <Info aria-hidden className="mt-0.5 h-3.5 w-3.5 flex-none text-[rgb(var(--crayon-blue))]" />
+          <Info aria-hidden className="mt-0.5 h-3.5 w-3.5 flex-none text-[rgb(var(--area-finance-mark))]" />
           {f('hoursAfterGrades')}
         </p>
       )}
@@ -177,7 +177,7 @@ export function NameStep({ form, text }: Pick<StepsProps, 'form' | 'text'>) {
       {!graded &&
         (self?.isDefault ? (
           <span className="self-start">
-            <StatusBadge tone="neutral">{f('isDefault')}</StatusBadge>
+            <StatusWord tone="neutral" label={f('isDefault')} />
           </span>
         ) : (
           <div className="flex min-h-11 items-center gap-3 border-t border-[rgb(var(--border-secondary))] pt-3">
@@ -193,7 +193,7 @@ export function NameStep({ form, text }: Pick<StepsProps, 'form' | 'text'>) {
   )
 }
 
-export function GradesStep({ form, grades, movedClassrooms, nameOf, defaultName, text }: Omit<StepsProps, 'schoolId' | 'isNew'>) {
+function GradesStep({ form, grades, movedClassrooms, nameOf, defaultName, text }: Omit<StepsProps, 'schoolId' | 'isNew'>) {
   const { f, n } = text
   const { into, out } = form.moves
   const notes = new Map(into.filter((m) => m.from).map((m) => [m.code, f('fromShift', { name: m.from })]))
@@ -274,7 +274,7 @@ function BlockDetails({ form, schoolId, text }: Pick<StepsProps, 'form' | 'schoo
 
 const PERIOD_KINDS = new Set(['noPeriods', 'blocksOverlap', 'periodNameMissing', 'periodNameLong', 'periodNameTwice', 'periodTwice', 'setOverlap'])
 
-export function PeriodsStep({ form, schoolId, isNew, text }: Pick<StepsProps, 'form' | 'schoolId' | 'isNew' | 'text'>) {
+function PeriodsStep({ form, schoolId, isNew, text }: Pick<StepsProps, 'form' | 'schoolId' | 'isNew' | 'text'>) {
   const { f, n, names } = text
   const { draft } = form
   const graded = isGraded(draft)
@@ -321,7 +321,7 @@ export function PeriodsStep({ form, schoolId, isNew, text }: Pick<StepsProps, 'f
   )
 }
 
-export function DaysStep({ form, text }: Pick<StepsProps, 'form' | 'text'>) {
+function DaysStep({ form, text }: Pick<StepsProps, 'form' | 'text'>) {
   const { f, language } = text
   const chips = WEEKDAYS.map((_, d) => ({ code: String(d), label: weekdayName(d, language, 'short') }))
   return (

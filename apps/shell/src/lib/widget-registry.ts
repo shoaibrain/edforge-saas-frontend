@@ -13,12 +13,7 @@
 
 import type { LucideIcon } from 'lucide-react'
 import {
-  Calendar,
   Sparkles,
-  Lightbulb,
-  CheckSquare,
-  Layers,
-  GalleryVerticalEnd,
 } from 'lucide-react'
 import type { Action, Resource } from '@edforge/abac'
 
@@ -90,7 +85,7 @@ export interface PageWidgetConfig {
 /**
  * Quick Actions grid widget
  */
-export const QUICK_ACTIONS_WIDGET: WidgetDefinition = {
+const QUICK_ACTIONS_WIDGET: WidgetDefinition = {
   id: 'quick-actions',
   label: 'Quick actions',
   icon: Sparkles,
@@ -107,7 +102,7 @@ export const QUICK_ACTIONS_WIDGET: WidgetDefinition = {
 /**
  * Home page widget configuration
  */
-export const HOME_PAGE_CONFIG: PageWidgetConfig = {
+const HOME_PAGE_CONFIG: PageWidgetConfig = {
   pageType: 'home',
   widgets: [
     QUICK_ACTIONS_WIDGET,
@@ -150,42 +145,3 @@ export function getDefaultWidgetVisibility(pageType: DynamicPageType): Record<st
 export function getSortedWidgets(widgets: WidgetDefinition[]): WidgetDefinition[] {
   return [...widgets].sort((a, b) => a.order - b.order)
 }
-
-/**
- * Get widgets grouped by category
- */
-export function getWidgetsByCategory(
-  widgets: WidgetDefinition[]
-): Map<WidgetCategory, WidgetDefinition[]> {
-  const grouped = new Map<WidgetCategory, WidgetDefinition[]>()
-  
-  for (const widget of widgets) {
-    const existing = grouped.get(widget.category) || []
-    grouped.set(widget.category, [...existing, widget])
-  }
-  
-  return grouped
-}
-
-/**
- * Category display names for UI
- */
-export const CATEGORY_LABELS: Record<WidgetCategory, string> = {
-  content: 'Content',
-  calendar: 'Calendar',
-  tasks: 'Tasks',
-  insights: 'Insights',
-  views: 'Views',
-}
-
-/**
- * Category icons
- */
-export const CATEGORY_ICONS: Record<WidgetCategory, LucideIcon> = {
-  content: GalleryVerticalEnd,
-  calendar: Calendar,
-  tasks: CheckSquare,
-  insights: Lightbulb,
-  views: Layers,
-}
-

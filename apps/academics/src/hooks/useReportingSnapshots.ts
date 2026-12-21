@@ -27,7 +27,7 @@ import {
   isStalledGenerating,
 } from '../components/reports/government-reports.helpers'
 
-export const reportingKeys = {
+const reportingKeys = {
   all: ['reporting-snapshots'] as const,
   list: (query: ListReportingSnapshotsQuery) =>
     [...reportingKeys.all, 'list', query] as const,

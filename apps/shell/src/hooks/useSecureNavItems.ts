@@ -73,11 +73,3 @@ export function useSecureNavGroups(groups: NavItemGroup[]): NavItemGroup[] {
     [groups, visible]
   )
 }
-
-/**
- * Hook to check if a single nav item should be visible
- */
-export function useCanSeeNavItem(item: NavItem): boolean {
-  const visible = useNavItemVisible()
-  return useMemo(() => visible(item), [item, visible])
-}

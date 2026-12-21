@@ -4,8 +4,8 @@
  * status is a ring plus a letter, a low rate is also worded in the name.
  */
 import { Check, ChevronRight, Plus } from 'lucide-react'
-import { Checkbox, PresenceDot, cn, isPresenceOnline, presenceBandOf, type PresenceSummaryItem } from '@edforge/ui'
-import { UserAvatar } from '../../common/UserAvatar'
+import { Checkbox, PresenceDot, cn, isPresenceOnline, presenceBandOf, type PresenceSummaryItem, Avatar } from '@edforge/ui'
+import { StaffAvatar } from '../../common/StaffAvatar'
 import { sparkPoints, type PeopleRow, type TodayStatus } from '../../../lib/people-insights'
 import type { Teacher } from './usePeopleData'
 
@@ -48,7 +48,7 @@ function markLabel(row: PeopleRow, t: Translate): string {
 }
 
 /** Everything a screen reader needs, in one name: who, which one, today, attendance, marks. */
-export function studentAria(row: PeopleRow, t: Translate): string {
+function studentAria(row: PeopleRow, t: Translate): string {
   return [
     row.name,
     row.number,
@@ -98,7 +98,7 @@ export function Mark({ row, t }: { row: PeopleRow; t: Translate }) {
       className={cn(
         'inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold tabular-nums',
         !row.mark
-          ? 'bg-[rgb(var(--background-tertiary))] font-medium text-[rgb(var(--text-tertiary))]'
+          ? 'bg-[rgb(var(--background-tertiary))] font-medium text-[rgb(var(--text-secondary))]'
           : row.belowPass
             ? 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]'
             : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]',
@@ -121,7 +121,7 @@ export function Face({ row, size }: { row: PeopleRow; size: 'lg' | 'xl' }) {
   const dot = DOT[row.today]
   return (
     <span className={cn('relative inline-flex flex-none rounded-full', RING[row.today])} aria-hidden="true">
-      <UserAvatar userId={row.studentId} userName={row.name} size={size} />
+      <Avatar personKind="student" personId={row.studentId} name={row.name} size={size === 'xl' ? 'lg' : 'md'} className={size === 'xl' ? 'h-14 w-14' : undefined} />
       {dot && (
         <span
           className={cn(
@@ -296,7 +296,7 @@ export function TeachersStrip({
               key={x.staffId}
               className="flex min-w-64 max-w-md flex-1 items-center gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] px-4 py-3"
             >
-              <UserAvatar userId={x.staffId} role="staff" userName={x.name || '?'} size="lg" />
+              <StaffAvatar staffId={x.staffId} photoUrl={x.photoUrl} name={x.name || '?'} size="md" />
               <span className="flex min-w-0 flex-col">
                 <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{x.name || t('classrooms.people.unknownTeacher')}</span>
                 <span className="text-xs text-[rgb(var(--text-tertiary))]">

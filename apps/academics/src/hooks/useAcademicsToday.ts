@@ -37,7 +37,7 @@ import { classroomsToday, comingUp, type ComingUpItem } from '../lib/overview/ac
 import { examPipeline, gradeRollup, termProgress, type ExamPipeline, type GradeRollupRow, type TermProgress } from '../lib/overview/academics-rollup'
 
 /** How far ahead Coming up looks. */
-export const COMING_UP_DAYS = 60
+const COMING_UP_DAYS = 60
 
 export interface AcademicsToday {
   schoolId: string

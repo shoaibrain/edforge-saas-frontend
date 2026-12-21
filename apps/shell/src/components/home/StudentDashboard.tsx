@@ -8,30 +8,15 @@
  * - 3.5b: Student KPI tiles — DEFERRED (no student-specific API endpoints available)
  *         Backend task required: /academics/students/:id/attendance-summary
  *                                /academics/students/:id/grades-summary
- * - Welcome card with relevant student links
  */
 
-import { useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { HomeTitle } from './HomeTitle'
-import { Link } from '@tanstack/react-router'
-import {
-  GraduationCap,
-  ClipboardCheck,
-  CalendarDays,
-  ArrowRight,
-} from 'lucide-react'
-import { WidgetGrid, WidgetCard } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import { SectionErrorBoundary } from './SectionErrorBoundary'
 
 const prefersReducedMotion =
   typeof window !== 'undefined' &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-const sectionVariants = prefersReducedMotion
-  ? undefined
-  : { hidden: { opacity: 0 }, visible: { opacity: 1 } }
 
 const staggerContainer = prefersReducedMotion
   ? undefined
@@ -41,36 +26,8 @@ interface StudentDashboardProps {
   schoolId: string | null
 }
 
-const STUDENT_LINKS = [
-  {
-    icon: GraduationCap,
-    href: '/student-portal/grades',
-  },
-  {
-    icon: ClipboardCheck,
-    href: '/student-portal/attendance',
-  },
-  {
-    icon: CalendarDays,
-    href: '/student-portal/schedule',
-  },
-]
-
 export function StudentDashboard({ schoolId }: StudentDashboardProps) {
   const { t } = useTranslation('dashboard')
-
-  const studentLinks = useMemo(
-    () =>
-      STUDENT_LINKS.map((link, index) => {
-        const labels = [
-          { label: t('homeV2.student.grades'), description: t('homeV2.student.gradesDesc') },
-          { label: t('homeV2.student.attendanceLink'), description: t('homeV2.student.attendanceDesc') },
-          { label: t('homeV2.student.schedule'), description: t('homeV2.student.scheduleDesc') },
-        ]
-        return { ...link, ...labels[index] }
-      }),
-    [t],
-  )
 
   if (!schoolId) {
     return (
@@ -90,45 +47,6 @@ export function StudentDashboard({ schoolId }: StudentDashboardProps) {
       animate="visible"
     >
       <HomeTitle />
-      {/* ⑤ WidgetCard — student welcome + quick links */}
-      <SectionErrorBoundary fallbackMessage={t('homeV2.errors.unableToLoadDashboard')}>
-        <motion.div variants={sectionVariants} transition={{ duration: 0.2 }}>
-          <WidgetGrid>
-            <WidgetCard
-              title={t('homeV2.student.welcomeTitle')}
-              subtitle={t('homeV2.student.welcomeDescription')}
-              iconSignature="overview"
-              span={12}
-            >
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                {studentLinks.map((link) => {
-                  const Icon = link.icon
-                  return (
-                    <Link
-                      key={link.label}
-                      to={link.href as any}
-                      className="flex flex-col gap-2 p-3 rounded-lg transition-colors bg-[rgb(var(--background-tertiary))]"
-                    >
-                      <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-[rgb(var(--background-tertiary))]">
-                        <Icon className="w-4 h-4 text-[rgb(var(--text-secondary))]" />
-                      </div>
-                      <div>
-                        <p className="text-xs font-medium text-[rgb(var(--text-tertiary))]">
-                          {link.label}
-                        </p>
-                        <p className="text-xs mt-0.5 text-[rgb(var(--text-tertiary))]">
-                          {link.description}
-                        </p>
-                      </div>
-                      <ArrowRight className="w-3 h-3 mt-auto text-[rgb(var(--text-tertiary))]" />
-                    </Link>
-                  )
-                })}
-              </div>
-            </WidgetCard>
-          </WidgetGrid>
-        </motion.div>
-      </SectionErrorBoundary>
     </motion.div>
   )
 }

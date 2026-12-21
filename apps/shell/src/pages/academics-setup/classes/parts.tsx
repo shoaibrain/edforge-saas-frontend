@@ -14,7 +14,7 @@ export const NEW_CLASSROOM_HREF: string = '/academics/classrooms/create'
 /** The new-classroom form opened on a grade, so its courses come first (#1038). */
 export const newClassroomSearch = (grade: string | null | undefined) => (grade ? { grade } : {})
 export const classroomHref = (sectionId: string) => `/academics/classrooms/${sectionId}`
-export const bellSearch = (bellScheduleId: string) => ({ shift: bellScheduleId })
+const bellSearch = (bellScheduleId: string) => ({ shift: bellScheduleId })
 
 export function useClassesText() {
   const { t, i18n } = useTranslation('scheduling')
@@ -35,8 +35,8 @@ export function hoursText(start: string | null, end: string | null, language: st
 }
 
 export const SHIFT_TONE = {
-  early: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
-  day: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
+  early: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
+  day: 'bg-[rgb(var(--area-finance-soft))] text-[rgb(var(--area-finance-ink))]',
 } as const
 
 export function ShiftIcon({ shift, size = 24, className }: { shift: Shift; size?: 20 | 24 | 26; className?: string }) {

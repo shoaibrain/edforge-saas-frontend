@@ -163,7 +163,7 @@ export default function SchedulePane({ months, today, query, onQuery, phone, loa
       )}
       {shown.map((g) => (
         <section key={g.key} aria-label={text.monthYear(g.year, g.month)}>
-          <h2 className="ef-hig-section-header m-0 px-4 pb-1.5 text-sm font-semibold text-[rgb(var(--text-tertiary))]">
+          <h2 className="ef-hig-section-header m-0 px-4 pb-1.5 font-semibold">
             {text.monthYear(g.year, g.month)}
           </h2>
           <ul className="m-0 list-none overflow-hidden rounded-2xl bg-[rgb(var(--background-secondary))] p-0">
@@ -177,7 +177,7 @@ export default function SchedulePane({ months, today, query, onQuery, phone, loa
       {phone && (
         // Upright, the dock's Back circle floats at the bottom left, over the rows' weekday column. The rows fade out
         // under it, so no weekday shows through beside the circle (HQ QA); the list's end still scrolls clear of it.
-        <div aria-hidden="true" data-scroll-edge="" className="pointer-events-none fixed inset-x-0 bottom-0 z-30 hidden h-28 bg-linear-to-t from-[var(--shell-page-bg)] from-45% to-transparent phone-portrait:block" />
+        <div aria-hidden="true" data-scroll-edge="" className="pointer-events-none fixed inset-x-0 bottom-0 z-30 hidden h-28 bg-linear-to-t from-[var(--shell-page-bg)] from-45% to-transparent phone:block" />
       )}
     </div>
   )
