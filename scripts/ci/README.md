@@ -5,7 +5,7 @@ One Cloud Build file (`cloudbuild.yaml`) serves every trigger. The tier decides 
 | | Gate 1: PR into uat (`pr`) | Gate 2: uat build (`uat`) | Gate 3: production (`release`) |
 |---|---|---|---|
 | Trigger | PR into uat | push to uat (`_TIER=uat`) | PR into main (uat -> main) |
-| static | typecheck, lint, icons, test collection, tokens, quarantine list, design ratchet (no knip), **design lint on changed lines** (`gate:design --static`) | same, ratchet with dead code (knip) | same as uat |
+| static | typecheck, lint, icons, test collection, tokens, quarantine list, zod pin (`pins.mjs`), env-script self-test, design ratchet (no knip), **design lint on changed lines** (`gate:design --static`) | same, ratchet with dead code (knip) | same as uat |
 | must-never-break | money, grading, roles and privacy, Ed-Fi, dates (`must-never-break.json`) | same | same |
 | vitest | tests the change can affect (`vitest-affected.mjs`) | every file, minus quarantine (quarantine runs, not blocking) | same as uat |
 | e2e | - | build, bundle budget, Playwright smoke + role sidebars | same |
@@ -80,3 +80,18 @@ it is not used; a time-dependent failure gets its own pin.
   environment variable `GCP_CI_LOG_READER_KEY` (the key file's contents). An agent then runs
   `gcloud auth activate-service-account --key-file=<(printenv GCP_CI_LOG_READER_KEY)` and
   `gcloud builds log <build id> --project <project>`.
+
+## GitHub Actions
+
+Actions isn't paid for on this account, so its jobs never started and only showed red on every PR.
+The PR workflows are gone; Cloud Build runs everything they did:
+
+- typecheck, lint and tests: the `static` and `vitest` steps;
+- smoke e2e and the bundle budget: the `e2e` step;
+- the zod pin and the env-script self-test: the `static` step;
+- signed-in screens and the visual check (it never had baselines): landing-page parity in the
+  production gate and `pnpm gate:design` before a PR.
+
+`e2e-nightly.yml` stays, manual only (it starts on no push or PR): the full and phone Playwright
+projects and the live run on a deployed preview run in no Cloud Build gate yet (hardening list H-6).
+It goes once they do.
