@@ -1,219 +1,96 @@
-# EdForge MFE Architecture
+# EdForge Frontend
 
-> **Multi-tenant Micro-Frontend architecture for EdForge EMIS**
+> Multi-tenant React frontend for EdForge EMIS.
 
-## 🚀 Quick Start
+## Quick start
 
-```bash
-cd edforge-mfe
-pnpm install          # Install dependencies
-pnpm build:packages   # Build shared packages  
-pnpm typecheck        # Verify types
-pnpm dev:shell        # Start the app
-```
-
-**URL:** http://localhost:3000 (one dev server for the whole app)
-
-📖 **Detailed developer documentation: [DEVELOPER.md](./DEVELOPER.md)**  
-🏗️ **Architecture deep dive: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)**
-
----
-
-Built as one Rsbuild single-page app: the shell lazy-loads the academics, people and finance apps as route chunks.
-
-## Architecture Overview
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                         Browser Runtime                          │
-├─────────────────────────────────────────────────────────────────┤
-│  ┌─────────────────────────────────────────────────────────────┐ │
-│  │                    Shell (Host App)                          │ │
-│  │  ┌───────────┐ ┌───────────┐ ┌───────────┐ ┌───────────┐   │ │
-│  │  │   Auth    │ │   Tenant  │ │   Global  │ │  Module   │   │ │
-│  │  │  (OIDC)   │ │  Context  │ │    Nav    │ │ Registry  │   │ │
-│  │  └───────────┘ └───────────┘ └───────────┘ └───────────┘   │ │
-│  └─────────────────────────────────────────────────────────────┘ │
-│                              ↓                                    │
-│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌────────┐ │
-│  │  Ed-Fi   │ │Academics │ │ Finance  │ │ People   │ │ Portal │ │
-│  │  Module  │ │  Module  │ │  Module  │ │ Module   │ │ Module │ │
-│  └──────────┘ └──────────┘ └──────────┘ └──────────┘ └────────┘ │
-└─────────────────────────────────────────────────────────────────┘
-                              ↓
-┌─────────────────────────────────────────────────────────────────┐
-│                     Shared Packages                              │
-│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐           │
-│  │@edforge/ │ │@edforge/ │ │@edforge/ │ │@edforge/ │           │
-│  │   ui     │ │   abac   │ │  types   │ │  theme   │           │
-│  └──────────┘ └──────────┘ └──────────┘ └──────────┘           │
-└─────────────────────────────────────────────────────────────────┘
-```
-
-## Project Structure
-
-```
-edforge-mfe/
-├── apps/
-│   ├── shell/          # Host application (Auth, Nav, Context)
-│   ├── academics/      # Academics area, a lazy route chunk (Students, Teachers, etc.)
-│   ├── finance/        # Finance area, a lazy route chunk (Billing, Payroll, etc.)
-│   └── people/         # People area, a lazy route chunk (Staff, Parents)
-├── packages/
-│   ├── ui/             # @edforge/ui - Shared components
-│   ├── abac/           # @edforge/abac - Permission engine
-│   ├── types/          # @edforge/types - TypeScript definitions
-│   ├── theme/          # @edforge/theme - CSS & Tailwind config
-│   └── config/         # Shared build configs
-└── turbo.json
-```
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js 20+
-- pnpm 9+
-
-### Installation
+Prerequisites: **Node.js 22.x** and **pnpm 10 or later**. The repository pins
+pnpm 10.33.0 through the `packageManager` field in `package.json`.
 
 ```bash
-# Install dependencies
 pnpm install
-
-# Build shared packages
 pnpm build:packages
-```
-
-### Development
-
-```bash
-# The app on http://localhost:3000
+cp apps/shell/.env.example apps/shell/.env.local
+# Set VITE_API_URL and the Cognito values in apps/shell/.env.local.
 pnpm dev:shell
-
-# The app plus the shared packages in watch mode
-pnpm dev:mvp
 ```
 
-## How the apps load
+Open **http://localhost:3000**. One dev server serves the whole app; do not
+commit `.env.local` or real tenant identifiers.
 
-The shell is the only build. It imports the academics, people and finance
-apps with `React.lazy` from their workspace entries
-(`apps/shell/src/lib/app-modules.ts`), so each ships as a chunk of one site
-with one copy of React, TanStack and the shared packages. There is no Module
-Federation, no per-app dev server and no `remoteEntry.js`. See
-[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
+For a shorter checklist, see [QUICKSTART.md](./QUICKSTART.md). For development
+workflows and troubleshooting, see [DEVELOPER.md](./DEVELOPER.md).
 
-## Ed-Fi Certification Components
+## Architecture
 
-### Connection Wizard
-Step-by-step ODS API key configuration with real-time validation.
+EdForge is **one Rsbuild (Rspack) single-page app**, not a set of independently
+deployed micro-frontends. The shell lazy-loads Academics, People and Finance
+as route chunks of the same site.
 
-### Descriptor Mapping Studio
-Split-view interface for mapping local codes to Ed-Fi descriptors.
-
-### Sync Health Dashboard
-Real-time progress monitoring with SSE/WebSocket updates.
-
-### Error Aggregator
-Intelligent grouping of errors into actionable insights.
-
-## Multi-Tenancy
-
-Tenant resolution supports both subdomain and path-based routing:
-
-- **Subdomain**: `tenant1.edforge.app`
-- **Path-based**: `edforge.app/tenant/tenant1`
-
-## ABAC (Attribute-Based Access Control)
-
-The `@edforge/abac` package provides:
-
-- Role-based permission definitions
-- React hooks for permission checking
-- Object-level access control
-
-```typescript
-import { usePermission, useCanAccess } from '@edforge/abac'
-
-// Check specific action
-const canEdit = usePermission('edit', 'students')
-
-// Check resource access
-const canViewGrades = useCanAccess('gradebook')
+```
+Browser
+┌──────────────────────────────────────────────────────────────┐
+│ Shell (apps/shell)                                            │
+│ Auth • tenant and school context • layout • TanStack Router   │
+│                                                              │
+│ React.lazy route chunks                                      │
+│ ┌──────────────┐  ┌──────────────┐  ┌──────────────┐          │
+│ │ Academics    │  │ People       │  │ Finance      │          │
+│ │ /academics/$ │  │ /people/$    │  │ /finance/$   │          │
+│ └──────────────┘  └──────────────┘  └──────────────┘          │
+│                                                              │
+│ Shared workspace packages (packages/*)                        │
+└──────────────────────────────────────────────────────────────┘
 ```
 
-## Paginated Tables
+The shell is the only application build. There is no Module Federation
+runtime, no per-area dev server and no `remoteEntry.js`. See
+[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) for routing, runtime composition,
+deployment and environment variables.
 
-`TanstackDataTable` supports two pagination modes. Picking the wrong one is
-the #1 cause of "Next button disabled even though more data exists" bugs.
+## Project structure
 
-### Client-side (default)
-
-All rows are already in the `data` array. The table paginates them locally
-with `pageSize`. Use when the dataset is bounded (a tenant's sections,
-school-year list, etc.).
-
-```tsx
-<TanstackDataTable
-  columns={columns}
-  data={allSections}          // everything the server has
-  pagination={{ pageSize: 20 }}
-/>
+```
+edforge-saas-frontend/
+├── apps/
+│   ├── shell/          # Application entry, auth, layout, router and shell pages
+│   ├── academics/      # Academics feature area; lazy route chunk
+│   ├── people/         # People feature area; lazy route chunk
+│   └── finance/        # Finance feature area; lazy route chunk
+├── packages/           # Shared libraries: ui, abac, auth, config, i18n, theme and more
+├── e2e/                # Playwright tests
+├── test-utils/         # Vitest setup, MSW handlers and configuration tests
+├── scripts/            # Build and verification scripts
+├── docs/               # Architecture, design-system and testing guides
+├── vercel.json         # Production routes, headers and SPA fallback
+└── turbo.json          # Turborepo task configuration
 ```
 
-### Server-side (for `useInfiniteQuery` consumers)
+## How feature areas load
 
-The `data` array is a growing window (first N pages of an infinite query).
-Pass a `serverPagination` adapter so the Next button stays enabled while
-more pages exist on the server, and fetches them on demand.
+`apps/shell/src/router.tsx` mounts each feature area on a splat route.
+`apps/shell/src/lib/app-modules.ts` imports its workspace `./module` entry with
+`React.lazy`, and `apps/<area>/src/router.tsx` defines the routes inside that
+area. The feature areas share React, TanStack libraries, authentication and
+other workspace dependencies with the shell.
 
-```tsx
-const {
-  data,
-  hasNextPage,
-  fetchNextPage,
-  isFetchingNextPage,
-} = useStudents({ schoolId })
+When finding the component behind a URL, follow the shell route first, then
+the feature-area router and finally the rendered component. A matching
+filename alone does not prove that a component is used.
 
-const students = flattenStudentPages(data)
+## Workspace commands
 
-<TanstackDataTable
-  columns={columns}
-  data={students}
-  pagination={{ pageSize: 20 }}
-  serverPagination={{
-    hasMore: hasNextPage,
-    isFetching: isFetchingNextPage,
-    onLoadMore: () => { void fetchNextPage() },
-    serverTotalHint: getTotalFromPages(data),
-  }}
-/>
-```
+These commands are defined in the root `package.json` and run from the
+repository root.
 
-The Next button's semantics when `serverPagination` is set:
-- Stays enabled while `hasMore=true`, even if the loaded buffer has only one
-  page's worth of rows.
-- When the user clicks Next past the last loaded page, `onLoadMore()` fires;
-  once the new rows arrive, the table auto-advances to show them.
-- Shows `Showing X-Y of N+ results` when total is unknown (`+` signals "more
-  exist, not shown").
-
-Existing tables wired for server pagination: `StudentTable`,
-`EnrollmentTable`. Any table built on a `useInfiniteQuery`-backed hook
-should use this mode.
-
-## Scripts
-
-| Command | Description |
-|---------|-------------|
-| `pnpm dev` | Start all apps in dev mode |
-| `pnpm build` | Build all apps and packages |
-| `pnpm lint` | Lint all packages |
-| `pnpm typecheck` | Type-check all packages |
-| `pnpm clean` | Clean all build artifacts |
-
-## License
-
-Proprietary - EdForge Inc.
-
+| Command               | Purpose                                                    |
+| --------------------- | ---------------------------------------------------------- |
+| `pnpm dev:shell`      | Start the app on port 3000                                 |
+| `pnpm dev:mvp`        | Start the app and shared-package watch tasks               |
+| `pnpm build:packages` | Build the shared packages                                  |
+| `pnpm build`          | Run build tasks across the workspace                       |
+| `pnpm build:deploy`   | Build the production site into `output/`                   |
+| `pnpm typecheck`      | Type-check workspace projects                              |
+| `pnpm lint`           | Lint workspace projects                                    |
+| `pnpm test`           | Run the Vitest suite                                       |
+| `pnpm clean`          | Remove dependencies, the lockfile, build output and caches |
