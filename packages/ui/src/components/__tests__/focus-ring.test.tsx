@@ -29,7 +29,7 @@ const checks: FocusCheck[] = [
   },
   {
     primitive: 'Table row',
-    file: 'packages/ui/src/components/Table.tsx',
+    file: 'packages/ui/src/components/table/primitives.tsx',
     interactiveEvidence: /TableRow/,
     focusEvidence: /focus-visible:ring|focus:ring|focus-visible:outline|focusRing/,
     semanticEvidence: /--border-focus|--border-focus|focusRing/,

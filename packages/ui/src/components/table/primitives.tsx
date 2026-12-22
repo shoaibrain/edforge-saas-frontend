@@ -5,7 +5,7 @@ import {
   type TdHTMLAttributes,
   type ThHTMLAttributes,
 } from 'react'
-import { cn, focusRingInset } from '../utils'
+import { cn, focusRingInset } from '../../utils'
 
 export const Table = forwardRef<HTMLTableElement, HTMLAttributes<HTMLTableElement>>(
   ({ className, ...props }, ref) => (
