@@ -1,0 +1,14 @@
+title = "EdForge Frontend gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Redactor test fixtures and unit test mock credentials"
+paths = [
+  '''^scripts/ci/test_failure_report\.py$''',
+  '''^scripts/test-personas/personas\.test\.ts$''',
+  '''__tests__/.*\.test\.tsx?$''',
+  '''^design/approved/screens/''',
+  '''^FRONTEND_INTEGRATION_GUIDE\.md$''',
+]

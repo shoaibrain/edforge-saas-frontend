@@ -1,0 +1,147 @@
+name: Frontend CI (Fast PR + Full Main)
+
+# Two-speed CI workflow (DR-065):
+# - On pull_request push: fast checks (gitleaks + scripts/ci/gate.sh static, must-never-break, affected vitest)
+# - On push to main/uat (or PR into main): full build, full vitest, bundle budget, Playwright smoke + constitution
+# - Single required aggregator check `ci-gate` for branch protection (`enforce_admins: true`).
+
+on:
+  pull_request:
+    branches: [main, uat]
+  push:
+    branches: [main, uat]
+  workflow_dispatch:
+
+concurrency:
+  group: fe-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  gitleaks:
+    name: gitleaks
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_VERSION: "8.30.1"
+          GITLEAKS_ENABLE_COMMENTS: "false"
+          GITLEAKS_ENABLE_SUMMARY: "true"
+
+  fast-gates:
+    name: fast PR gates (static · must-never-break · affected vitest)
+    runs-on: ubuntu-24.04
+    if: github.event_name == 'pull_request' && github.base_ref != 'main'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies and build workspace packages
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build:packages
+
+      - name: Static checks & pin/guardrail gates
+        env:
+          TIER: pr
+          BASE_BRANCH: ${{ github.base_ref }}
+          BRANCH: ${{ github.head_ref }}
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: bash scripts/ci/gate.sh static
+
+      - name: Must-never-break invariants
+        env:
+          TIER: pr
+          BASE_BRANCH: ${{ github.base_ref }}
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: bash scripts/ci/gate.sh must-never-break
+
+      - name: Affected Vitest suite
+        env:
+          TIER: pr
+          BASE_BRANCH: ${{ github.base_ref }}
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: bash scripts/ci/gate.sh vitest
+
+  full-suite:
+    name: full build & smoke suite (main / uat / release PR)
+    runs-on: ubuntu-24.04
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.base_ref == 'main')
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies and build workspace packages
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build:packages
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Full static, must-never-break, vitest, E2E smoke & constitution
+        env:
+          TIER: ${{ (github.ref == 'refs/heads/main' || github.base_ref == 'main') && 'release' || 'uat' }}
+          BASE_BRANCH: ${{ github.base_ref || 'main' }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          bash scripts/ci/gate.sh static
+          bash scripts/ci/gate.sh must-never-break
+          bash scripts/ci/gate.sh vitest
+          bash scripts/ci/gate.sh e2e
+          bash scripts/ci/gate.sh constitution
+
+  ci-gate:
+    name: ci-gate
+    runs-on: ubuntu-24.04
+    if: always()
+    needs: [gitleaks, fast-gates, full-suite]
+    steps:
+      - name: Verify all required frontend gates passed or were cleanly skipped
+        run: |
+          for res in \
+            "gitleaks:${{ needs.gitleaks.result }}" \
+            "fast-gates:${{ needs.fast-gates.result }}" \
+            "full-suite:${{ needs.full-suite.result }}"; do
+            name="${res%%:*}"
+            status="${res#*:}"
+            echo "  ${name}: ${status}"
+            if [[ "$status" != "success" && "$status" != "skipped" ]]; then
+              echo "FAIL: ${name} finished with status=${status}" >&2
+              exit 1
+            fi
+          done
+          echo "PASS: all required frontend CI gates succeeded."
