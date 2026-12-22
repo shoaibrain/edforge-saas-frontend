@@ -6,6 +6,7 @@ import { useBreakpoint } from '../../hooks/useBreakpoint'
 import { buttons, card, sectionTitle } from './styles'
 import { useImportNumber } from './number'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../table/primitives'
+import { Input } from '../forms/Input'
 
 export interface RowFixColumn {
   id: string
@@ -128,7 +129,9 @@ function CellFix({ row, column, onFix }: { row: RowFix; column: RowFixColumn; on
   }
   return (
     <>
-      <input
+      <Input
+        size="sm"
+        invalid
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onBlur={commit}
@@ -139,7 +142,7 @@ function CellFix({ row, column, onFix }: { row: RowFix; column: RowFixColumn; on
         aria-label={t('importKit.check.cellLabel', { column: column.label, n: n(row.rowNumber) })}
         aria-describedby={whyId}
         aria-invalid="true"
-        className="block min-h-5 w-full border-0 border-b border-dashed border-[rgb(var(--state-warning-fg))] bg-transparent p-0 text-sm text-[rgb(var(--text-primary))] tabular-nums outline-none focus-visible:border-solid"
+        className="min-h-8 rounded-none border-0 border-b border-dashed border-[rgb(var(--state-warning-fg))] bg-transparent px-0 text-sm tabular-nums focus-within:ring-0"
       />
       <span id={whyId} className="mt-0.5 block text-xs text-[rgb(var(--state-warning-fg))]">
         {row.problem.message}
@@ -215,17 +218,17 @@ export function RowFixDetail({ row, columns, onFix, onLeaveOut, className }: Row
               <label htmlFor={id} className="text-phone-footnote leading-4.5 font-semibold text-[rgb(var(--text-secondary))]">
                 {c.label}
               </label>
-              <input
+              <Input
                 id={id}
                 readOnly={!bad}
+                invalid={bad}
                 value={bad ? value : (row.cells[c.id] ?? '')}
                 onChange={bad ? (e) => setValue(e.target.value) : undefined}
                 aria-invalid={bad || undefined}
                 aria-describedby={bad ? hintId : undefined}
                 className={cn(
-                  'min-h-11 rounded-[12px] border bg-[rgb(var(--background-primary))] px-3 text-phone-subhead text-[rgb(var(--text-primary))] tabular-nums',
+                  'min-h-11 rounded-[12px] bg-[rgb(var(--background-primary))] text-phone-subhead tabular-nums',
                   bad ? 'border-[rgb(var(--state-warning-fg))]' : 'border-[rgb(var(--separator))] text-[rgb(var(--text-secondary))]',
-                  focusRing,
                 )}
               />
               {bad && (
