@@ -5,7 +5,7 @@ import { cn, focusRing } from '../../utils'
 import { useBreakpoint } from '../../hooks/useBreakpoint'
 import { buttons, card, sectionTitle } from './styles'
 import { useImportNumber } from './number'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../Table'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../table/primitives'
 
 export interface RowFixColumn {
   id: string
