@@ -48,7 +48,8 @@ function initial(): { persona: Persona; state: State } {
 
 export default function JoinGolden() {
   const [{ persona, state }, setView] = useState(initial);
-  const [password, setPassword] = useState("");
+  // The drawn set-password state has a long enough password typed.
+  const [password, setPassword] = useState("alder-ridge-26");
   const go = (next: State) => () => {
     setView({ persona, state: next });
     const q = new URLSearchParams(window.location.search);

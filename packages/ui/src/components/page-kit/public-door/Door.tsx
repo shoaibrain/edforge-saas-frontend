@@ -185,7 +185,7 @@ export function DoorField({
         readOnly={readOnly}
         inputMode={inputMode}
         aria-describedby={hint ? `${id}-hint` : undefined}
-        className="min-h-11 w-full rounded-[var(--radius-sm)] border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-3 py-2.5 text-phone-body text-[rgb(var(--text-primary))] outline-none placeholder:text-[rgb(var(--text-secondary))] focus:outline-2 focus:-outline-offset-1 focus:outline-[rgb(var(--tint))]"
+        className="min-h-11 w-full rounded-[var(--radius-sm)] border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-3 py-2.5 text-phone-body leading-5.5 text-[rgb(var(--text-primary))] outline-none placeholder:text-[rgb(var(--text-secondary))] focus:outline-2 focus:-outline-offset-1 focus:outline-[rgb(var(--tint))]"
       />
       {hint ? (
         <span
@@ -202,7 +202,7 @@ export function DoorField({
 /** The way on (`.obact`): one filled button, 48px; on a phone it spans the column at its foot. */
 export function DoorActions({ children }: { children: ReactNode }) {
   return (
-    <div className="mt-6 flex flex-wrap items-center gap-3 phone:mt-[var(--door-act,auto)] phone:flex-col phone:items-stretch phone:pt-6 [&_.ef-btn.filled]:min-h-12 [&_.ef-btn.filled]:px-6 phone:[&_.ef-btn]:justify-center">
+    <div className="mt-6 flex flex-wrap items-center gap-3 phone:mt-[var(--door-act,auto)] phone:flex-col phone:items-stretch phone:pt-6 [&_.ef-btn.filled]:min-h-12 [&_.ef-btn.filled]:px-6 phone:[&_.ef-btn]:justify-center phone:[&_.ef-btn]:text-base">
       {children}
     </div>
   );
