@@ -8,25 +8,29 @@ const buttonVariants = cva(
   // icon-motion.css). It is functionally inert otherwise — the accent focus-ring
   // rule no-ops without an inherited `--accent`, and Tailwind's focus ring wins.
   cn(
-    'ef-motion inline-flex items-center justify-center font-medium transition-all duration-200 disabled:opacity-50 disabled:pointer-events-none',
+    'ef-motion inline-flex items-center justify-center disabled:opacity-50 disabled:pointer-events-none',
     focusRing
   ),
   {
     variants: {
       variant: {
         primary:
-          'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))] active:bg-[rgb(var(--action-primary-bg-active))] shadow-sm',
+          'font-medium transition-all duration-200 bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))] active:bg-[rgb(var(--action-primary-bg-active))] shadow-sm',
         secondary:
-          'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-elevated))] active:opacity-80',
+          'font-medium transition-all duration-200 bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-elevated))] active:opacity-80',
         outline:
-          'border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))] active:opacity-80',
+          'font-medium transition-all duration-200 border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))] active:opacity-80',
         ghost:
-          'text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))] active:opacity-80',
+          'font-medium transition-all duration-200 text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))] active:opacity-80',
         tonal:
-          'border border-[rgb(var(--state-info-border)/0.35)] bg-[rgb(var(--state-info-bg)/0.35)] text-[rgb(var(--state-info-fg))] hover:bg-[rgb(var(--state-info-bg)/0.55)] active:opacity-80',
+          'font-medium transition-all duration-200 border border-[rgb(var(--state-info-border)/0.35)] bg-[rgb(var(--state-info-bg)/0.35)] text-[rgb(var(--state-info-fg))] hover:bg-[rgb(var(--state-info-bg)/0.55)] active:opacity-80',
         danger:
-          'bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-danger-fg))] hover:brightness-95 active:brightness-90 shadow-sm',
-        link: 'text-[rgb(var(--action-secondary-fg))] underline-offset-4 hover:underline',
+          'font-medium transition-all duration-200 bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-danger-fg))] hover:brightness-95 active:brightness-90 shadow-sm',
+        link: 'font-medium transition-all duration-200 text-[rgb(var(--action-secondary-fg))] underline-offset-4 hover:underline',
+        // The kit's tinted plain button (.ef-btn.plain), as on "Import students": tint text, a
+        // tint-soft wash on hover, 12px corners; 44px and 16px on touch.
+        plain:
+          'bg-transparent font-semibold text-[rgb(var(--tint))] [&_svg]:size-[18px] hover:bg-[rgb(var(--tint-soft))] hover:text-[rgb(var(--tint-ink))] transition-[background-color,color] duration-fast ease-out touch:h-11 touch:text-base',
       },
       size: {
         // Phones: 44px tap targets (Apple HIG); desktop keeps the compact heights.
@@ -36,6 +40,7 @@ const buttonVariants = cva(
         icon: 'h-10 w-10 phone:h-11 phone:w-11 rounded-lg',
       },
     },
+    compoundVariants: [{ variant: 'plain', class: 'rounded-xl leading-5.5' }],
     defaultVariants: {
       variant: 'primary',
       size: 'md',

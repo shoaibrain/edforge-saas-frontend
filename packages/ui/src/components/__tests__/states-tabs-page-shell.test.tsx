@@ -23,6 +23,30 @@ describe('state primitives', () => {
     expect(screen.getByText('Calendar defaults may need review.')).toBeTruthy()
   })
 
+  it('draws the kit neutral banner: no line, tertiary ground, primary text, the caller\'s icon only', () => {
+    render(
+      <InlineAlert variant="neutral" icon={<svg data-testid="wifi" />}>
+        You're offline. Showing what was saved at 10:12 AM.
+      </InlineAlert>
+    )
+    const box = screen.getByRole('status')
+    for (const c of ['border-0', 'bg-[rgb(var(--background-tertiary))]', 'text-[rgb(var(--text-primary))]', 'rounded-[var(--radius-md)]', 'px-3.5', 'py-3', 'leading-5']) expect(box.classList).toContain(c)
+    expect(box.className).not.toMatch(/state-info/)
+    expect(screen.getByTestId('wifi').parentElement?.className).toContain('[&_svg]:size-[18px]')
+  })
+
+  it('a neutral banner with no icon has no empty icon slot', () => {
+    render(<InlineAlert variant="neutral">Saved on this device.</InlineAlert>)
+    expect(screen.getByRole('status').children).toHaveLength(1)
+  })
+
+  it('draws the kit tinted plain button', () => {
+    render(<Button variant="plain">Import students</Button>)
+    const b = screen.getByRole('button', { name: 'Import students' })
+    for (const c of ['bg-transparent', 'font-semibold', 'text-[rgb(var(--tint))]', 'hover:bg-[rgb(var(--tint-soft))]', 'hover:text-[rgb(var(--tint-ink))]', 'rounded-xl', 'touch:h-11']) expect(b.classList).toContain(c)
+    expect(b.className).not.toMatch(/(^|\s)(font-medium|rounded-lg|transition-all)(\s|$)/)
+  })
+
   it('renders empty, loading, and error states with actions', () => {
     render(
       <>
