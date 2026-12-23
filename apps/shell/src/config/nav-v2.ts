@@ -34,6 +34,8 @@ const PERSONAS = NAV.personas as Record<V2Role, { dock: NavEntry[]; more: NavEnt
 const MODULES = NAV.modules as Record<V2Module, { title: string; dock: NavEntry[]; more: NavEntry[] }>
 const OWNERS = NAV.owners as Record<string, string>
 const ROUTES = NAV.routes as Record<string, string>
+/** A place's views in the design's order, for the places that have more than one. */
+const VIEWS = NAV.views as Record<string, readonly string[]>
 
 /** The v2 frame is on (v2Frame: on by default, off only in a local build with PUBLIC_FEATURE_SWITCHES=-v2Frame). */
 export function v2FrameOn(): boolean {
@@ -134,16 +136,23 @@ export function routeOnUat(placeId: string, role: V2Role): string | null {
 /**
  * A design link (`place`, `place/view`, either with `#anchor`, as Today's
  * buttons name them in the design's places/links.json) as a URL on uat, or
- * null when nothing on uat opens it yet. The view is the page's own to read;
- * the anchor rides along as the hash. A route's `$params` come from `params`.
+ * null when nothing on uat opens it yet. The place's first view is its route;
+ * any other view rides as `?view=<id>`, which only a v2 page reads, so it
+ * resolves only where the role's v2 page is shown at that route. The anchor
+ * rides along as the hash. A route's `$params` come from `params`.
  */
 export function placeHref(target: string, role: V2Role, params: Readonly<Record<string, string>> = {}): string | null {
   const [path, anchor] = target.split('#')
-  const route = routeOnUat(path.split('/')[0], role)
+  const [placeId, view] = path.split('/')
+  const views = VIEWS[placeId]
+  if (view && views && !views.includes(view)) return null
+  const other = !!view && !!views && view !== views[0]
+  if (other && !(isPlaceWired(placeId) && hasV2Page(placeId, role))) return null
+  const route = routeOnUat(placeId, role)
   if (!route) return null
   const href = route.replace(/\$([A-Za-z]+)/g, (whole, name: string) => (params[name] !== undefined ? encodeURIComponent(params[name]) : whole))
   if (href.includes('$')) return null
-  return anchor ? `${href}#${anchor}` : href
+  return `${href}${other ? `?view=${encodeURIComponent(view)}` : ''}${anchor ? `#${anchor}` : ''}`
 }
 
 const STUDENTS_VIEW = { action: 'view', resource: 'students' } as const
