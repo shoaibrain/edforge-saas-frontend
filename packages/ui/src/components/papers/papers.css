@@ -1,5 +1,5 @@
 /* Papers and files: the look of the document parts (packages/ui/src/components/papers).
-   Ported from the approved design kit (edforge-design-v2 v2.0.0, kit/docs.css). Two things are left
+   Ported from the approved design kit (edforge-design-v2 v2.0.1, kit/docs.css). Two things are left
    out on purpose: the drawn sample pages and the drawn phone photo (raw/flat/dark), which in the
    product are the pictures the server makes of the file itself. The paper shadows and the night
    filter are theme values (--paper-lift, --paper-lift-night, --paper-back, --paper-night). */
