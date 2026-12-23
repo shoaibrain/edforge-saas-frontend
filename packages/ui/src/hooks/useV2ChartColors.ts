@@ -7,7 +7,7 @@
  * tint; there are no hex copies to drift from the tokens.
  */
 
-import { useMemo, useSyncExternalStore } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 
 export interface V2ChartColors {
   line: string
@@ -63,7 +63,10 @@ function readPalette(): V2ChartColors {
 
 export function useV2ChartColors(): V2ChartColors {
   const theme = useSyncExternalStore(subscribe, currentTheme, () => 'light')
-  // `theme` is the trigger: the palette is read from CSS variables that change with it.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(() => readPalette(), [theme])
+  // The palette lives in CSS variables, not in React: read it again when the theme changes.
+  const [read, setRead] = useState(() => ({ theme, palette: readPalette() }))
+  if (read.theme === theme) return read.palette
+  const next = { theme, palette: readPalette() }
+  setRead(next)
+  return next.palette
 }

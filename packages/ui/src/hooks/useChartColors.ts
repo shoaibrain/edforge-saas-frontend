@@ -4,7 +4,7 @@
  * the theme on <html> (`data-theme`, one of four) changes.
  */
 
-import { useMemo, useSyncExternalStore } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 
 const COUNT = 6
 
@@ -32,7 +32,10 @@ function readColors(): readonly string[] {
 
 export function useChartColors(): readonly string[] {
   const theme = useSyncExternalStore(subscribe, currentTheme, () => 'light')
-  // `theme` is the trigger: the colours are read from CSS variables that change with it.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(() => readColors(), [theme])
+  // The colours live in CSS variables, not in React: read them again when the theme changes.
+  const [read, setRead] = useState(() => ({ theme, colors: readColors() }))
+  if (read.theme === theme) return read.colors
+  const next = { theme, colors: readColors() }
+  setRead(next)
+  return next.colors
 }
