@@ -24,6 +24,7 @@
     "./carried-name": "./src/carried-name.ts",
     "./user-storage": "./src/user-storage.ts",
     "./waiting-saves": "./src/waiting-saves.ts",
+    "./dock": "./src/dock.ts",
     "./dock-place": "./src/dock-place.ts"
   },
   "peerDependencies": {
