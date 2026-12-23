@@ -116,13 +116,13 @@ export function chain(start, targets) {
 const layoutsOf = new Map()
 
 /** route shape -> the files that draw it: its component's module and its router's layouts. */
-export function pageFiles() {
+export function pageFiles(readSrc = (router) => (existsSync(join(ROOT, router)) ? readFileSync(join(ROOT, router), 'utf8') : null)) {
   const pages = new Map()
   layoutsOf.clear()
   for (const router of ROUTERS) {
     const file = join(ROOT, router)
-    if (!existsSync(file)) continue
-    const src = readFileSync(file, 'utf8')
+    const src = readSrc(router)
+    if (src == null) continue
     const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
     const importOf = new Map()
     const visit = (node) => {
@@ -160,10 +160,11 @@ export function pageFiles() {
     }
     findLayouts(sf)
     const layoutFiles = [...layouts].map((n) => resolveImport(file, importOf.get(n))).filter(Boolean)
-    for (const { route, component } of routeEntries(router, src)) {
+    const layoutKey = [...layouts].map((n) => `${n} <- ${importOf.get(n)}`).sort().join(', ')
+    for (const { route, component, bind } of routeEntries(router, src)) {
       const spec = component ? importOf.get(component) : null
       const own = spec ? resolveImport(file, spec) : null
-      pages.set(shape(route), { router, files: [own, ...layoutFiles].filter(Boolean) })
+      pages.set(shape(route), { router, files: [own, ...layoutFiles].filter(Boolean), key: `${bind} <- ${spec ?? ''} | layouts ${layoutKey}` })
     }
     layoutsOf.set(router, layoutFiles)
   }
@@ -213,8 +214,15 @@ function privateFiles(component, pages) {
   return new Set([...closure(component)].filter((f) => reachCount.get(f) === 1 && /^apps\//.test(rel(f))))
 }
 
+/** Route shapes whose page the branch points somewhere else: a changed component, loader, beforeLoad or layout. */
+export function rebound(readBase) {
+  const before = pageFiles(readBase)
+  const now = pageFiles()
+  return new Set([...now].filter(([r, p]) => before.has(r) && before.get(r).key !== p.key).map(([r, p]) => `${r}\u0000${p.router}`))
+}
+
 /** map.json capture ids reached by `changed` (repo-relative paths), each with its chain. */
-export function reached(changed, map) {
+export function reached(changed, map, moved = new Set()) {
   const { code, everywhere } = inputs(changed)
   if (everywhere.length) {
     return Object.entries(map.screens)
@@ -229,8 +237,14 @@ export function reached(changed, map) {
   for (const [id, e] of Object.entries(map.screens)) {
     if (!e.route || e.route.startsWith('/dev/')) continue
     const route = shape(e.route.split('?')[0])
-    const page = pages.get(route) ?? [...pages.entries()].find(([r]) => new RegExp(`^${r.split('$').map((part) => part.replace(/[.*+?^{}()|[\]\\]/g, '\\$&')).join('[^/]+')}$`).test(route))?.[1]
+    const at = pages.has(route) ? route : [...pages.keys()].find((r) => new RegExp(`^${r.split('$').map((part) => part.replace(/[.*+?^{}()|[\]\\]/g, '\\$&')).join('[^/]+')}$`).test(route))
+    const page = at && pages.get(at)
     if (!page) continue
+    const swapped = [...moved].find((m) => m.split('\u0000')[0] === at)
+    if (swapped) {
+      out.push({ id, unbuilt: e.status === 'not built yet', chain: [swapped.split('\u0000')[1], `points ${e.route} at a different page, loader or layout`] })
+      continue
+    }
     if (e.status === 'not built yet') {
       // Not built to its frame yet: only a change to the page's own files counts (the route's component,
       // its folder under pages/, routes/ or features/, and any app file only this page imports), so a
@@ -262,7 +276,14 @@ function main() {
   const changed = [...new Set([...git('diff', '--name-only', '--diff-filter=ACMRD', mergeBase).split('\n'), ...git('ls-files', '--others', '--exclude-standard').split('\n')])].filter(Boolean)
   const { code, everywhere } = inputs(changed)
   const map = JSON.parse(readFileSync(join(ROOT, 'scripts/design-parity/map.json'), 'utf8'))
-  const hits = reached(changed, map)
+  const readBase = (router) => {
+    try {
+      return git('show', `${mergeBase}:${router}`)
+    } catch {
+      return null
+    }
+  }
+  const hits = reached(changed, map, rebound(readBase))
   const why = opt('--why')
   if (why) {
     const h = hits.find((x) => x.id === why)

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { reached } from './reach.mjs'
+import { readFileSync } from 'node:fs'
+import { reached, rebound } from './reach.mjs'
 
 /** A map with two built captures and one not built yet, on real routes, so the test doesn't follow map.json's build progress. */
 const map = {
@@ -59,5 +60,16 @@ describe('screens a change reaches (G-7)', { timeout: 30_000 }, () => {
 
   it('a kit change does not hold a page that is not built yet', () => {
     expect((reached(['packages/ui/src/components/table/DataTable.tsx'], map) as Hit[]).some((r) => r.unbuilt)).toBe(false)
+  })
+  it('pointing a route at another page holds that page, though the router is no page file', () => {
+    const router = 'apps/shell/src/router.tsx'
+    const now = readFileSync(router, 'utf8')
+    const swapped = now.replace(/component: HomePage,/, 'component: SchoolsPage,')
+    expect(swapped).not.toBe(now)
+    const moved = rebound((r: string) => (r === router ? swapped : readFileSync(r, 'utf8')))
+    expect([...moved].map((m) => m.split('\u0000')[0])).toEqual(['/home'])
+    const hits = reached([router], map, moved)
+    expect(hits.find((h) => h.id === 'shell-today-today')).toMatchObject({ unbuilt: true })
+    expect(rebound((r: string) => readFileSync(r, 'utf8')).size).toBe(0)
   })
 })
