@@ -1,6 +1,7 @@
 /**
  * WhoField: Enter adds the highlighted child or family, and nothing when
  * nothing matches. The student search waits for typing to pause (S13-14).
+ * The school's families are read the first time the field is used, not on open.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react'
@@ -8,7 +9,9 @@ import type { FamilyResponse } from '@edforge/types'
 import { WhoField, WHO_SEARCH_DEBOUNCE_MS } from '../WhoField'
 
 const searched = vi.hoisted(() => [] as string[])
+const loaded = vi.hoisted(() => [] as string[])
 vi.mock('@edforge/finance-services', () => ({
+  useLoadSchoolFamilies: () => (schoolId: string) => void loaded.push(schoolId),
   useSearchStudents: (_s: string, q: string) => {
     searched.push(q)
     return {
@@ -25,6 +28,7 @@ afterEach(() => {
   cleanup()
   vi.useRealTimers()
   searched.length = 0
+  loaded.length = 0
 })
 
 const families = [{ id: 'f1', name: 'Chaudhary family', primaryContact: { name: 'Santosh' } }] as unknown as FamilyResponse[]
@@ -34,6 +38,18 @@ function setup() {
   render(<WhoField schoolId="s" tokens={[]} onChange={onChange} families={families} grades={[]} gradeLabel={(g) => `Grade ${g}`} quick={[]} />)
   return { onChange, box: screen.getByRole('combobox') }
 }
+
+describe('WhoField families', () => {
+  it('reads the families once, the first time the field is used', () => {
+    const { box } = setup()
+    expect(loaded).toEqual([])
+    fireEvent.focus(box)
+    fireEvent.change(box, { target: { value: 'ch' } })
+    fireEvent.blur(box)
+    fireEvent.focus(box)
+    expect(loaded).toEqual(['s'])
+  })
+})
 
 describe('WhoField Enter', () => {
   it('adds the first match, the family before its children', () => {
