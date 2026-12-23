@@ -170,6 +170,7 @@ export function Sheet({
   role = 'dialog',
 }: SheetProps) {
   const panelRef = useRef<HTMLDivElement>(null)
+  const scrimRef = useRef<HTMLDivElement>(null)
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const handleClose = closeDisabled ? () => undefined : onClose
   const holdsEntry = open && closeOnBack && !closeDisabled
@@ -187,6 +188,7 @@ export function Sheet({
   const swipe = useSheetSwipe(panelRef, {
     enabled: !closeDisabled && !reducedMotion,
     onDismiss: onClose,
+    scrimRef,
   })
 
   return (
@@ -200,24 +202,24 @@ export function Sheet({
       >
         <TransitionChild
           as={Fragment}
-          enter="ef-sheet-fade"
+          enter="ef-sheet-fade-in"
           enterFrom="ef-sheet-fade-hidden"
           enterTo="ef-sheet-fade-shown"
-          leave="ef-sheet-fade"
+          leave="ef-sheet-fade-out"
           leaveFrom="ef-sheet-fade-shown"
           leaveTo="ef-sheet-fade-hidden"
         >
-          <div className="ef-sheet-scrim" aria-hidden="true" />
+          <div ref={scrimRef} className="ef-sheet-scrim" aria-hidden="true" />
         </TransitionChild>
 
         <TransitionChild
           as={Fragment}
-          enter="ef-sheet-slide"
+          enter="ef-sheet-slide-in"
           enterFrom="ef-sheet-slide-hidden"
           enterTo="ef-sheet-slide-shown"
-          leave="ef-sheet-slide"
+          leave="ef-sheet-slide-out"
           leaveFrom="ef-sheet-slide-shown"
-          leaveTo="ef-sheet-slide-hidden"
+          leaveTo="ef-sheet-slide-gone"
         >
           <DialogPanel
             ref={panelRef}

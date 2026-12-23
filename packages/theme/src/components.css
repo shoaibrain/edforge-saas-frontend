@@ -705,7 +705,6 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
   --sheet-radius: var(--radius-sheet);
   --sheet-max-h: 92dvh;
   --sheet-full-gap: 12px; /* breathing room above a full-height sheet */
-  --sheet-motion: 240ms cubic-bezier(0.32, 0.72, 0, 1);
   --sheet-scrim-bg: rgb(var(--background-overlay) / .32);
   --sheet-shadow: var(--shadow-modal);
 }
@@ -865,9 +864,14 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
   margin: 20px -20px calc(-20px - var(--safe-bottom));
 }
 
-/* Headless UI Transition classes */
-.ef-sheet-fade {
-  transition: opacity 200ms ease;
+/* Headless UI Transition classes: the kit's sheet-in / .out (shell.css 96-102, 673-681).
+   In: the sheet rises over duration-slow with ease-sheet and the scrim fades in with ease-out.
+   Out: the sheet drops to 105% in 220ms with ease-in and the scrim fades over duration-fast. */
+.ef-sheet-fade-in {
+  transition: opacity var(--duration-slow) var(--ease-out);
+}
+.ef-sheet-fade-out {
+  transition: opacity var(--duration-fast);
 }
 .ef-sheet-fade-hidden {
   opacity: 0;
@@ -875,19 +879,27 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
 .ef-sheet-fade-shown {
   opacity: 1;
 }
-.ef-sheet-slide {
-  transition: transform var(--sheet-motion);
+.ef-sheet-slide-in {
+  transition: transform var(--duration-slow) var(--ease-sheet);
+}
+.ef-sheet-slide-out {
+  transition: transform 220ms var(--ease-in);
 }
 .ef-sheet-slide-hidden {
   transform: translateY(100%);
+}
+.ef-sheet-slide-gone {
+  transform: translateY(105%);
 }
 .ef-sheet-slide-shown {
   transform: translateY(0);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ef-sheet-fade,
-  .ef-sheet-slide {
+  .ef-sheet-fade-in,
+  .ef-sheet-fade-out,
+  .ef-sheet-slide-in,
+  .ef-sheet-slide-out {
     transition-duration: 0.01ms;
   }
 }
