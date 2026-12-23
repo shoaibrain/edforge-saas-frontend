@@ -9,7 +9,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { LayoutGrid, List, Search, X } from 'lucide-react'
 import { cn, focusRing } from '../../utils'
 import { MoreMenu, type MoreMenuItem } from '../page-kit/MoreMenu'
-import type { TableLabels } from './labels'
+import { useTableLabels, type TableLabels } from './labels'
+import { useBreakpoint } from '../../hooks/useBreakpoint'
 import { useDockOwnsSearch } from '@edforge/config/dock-place'
 import { PlainInput } from '../forms/Plain'
 import { LineSearch, PhoneLine } from './PhoneLine'
@@ -41,6 +42,34 @@ function Preset({ choice, count, on, alert, quiet, onPress, fmt }: { choice: She
         <b className={cn('tabular-nums', on ? 'font-semibold text-tint-ink' : quiet ? 'font-medium text-current' : count === 0 ? 'font-semibold text-text-tertiary' : 'font-semibold text-text-primary')}>{fmt(count)}</b>
       )}
     </button>
+  )
+}
+
+export interface PresetRowProps {
+  /** Names the group ("Show"). */
+  label: string
+  /** The presets in order; `count` is drawn after the words. */
+  items: readonly { value: string; label: string; count?: number }[]
+  /** The pressed preset. */
+  value: string
+  onChange: (value: string) => void
+  className?: string
+}
+
+/**
+ * The table toolbar's presets on their own, for a list that is not a table (Exams): the same sizes (32px, 44px on
+ * touch), the quiet header on iPad and desktop (DT-6), and on a phone one row that scrolls sideways.
+ */
+export function PresetRow({ label, items, value, onChange, className }: PresetRowProps) {
+  const labels = useTableLabels()
+  const quiet = useBreakpoint() !== 'phone'
+  const fade = '[mask-image:linear-gradient(to_right,rgb(var(--text-primary))_calc(100%-24px),transparent)] [scrollbar-width:none]'
+  return (
+    <div role="group" aria-label={label} className={cn('flex min-w-0 items-center gap-1 overflow-x-auto', !quiet && fade, className)}>
+      {items.map((c) => (
+        <Preset key={c.value} choice={c} count={c.count} on={value === c.value} onPress={() => onChange(c.value)} quiet={quiet} fmt={labels.formatNumber} />
+      ))}
+    </div>
   )
 }
 
