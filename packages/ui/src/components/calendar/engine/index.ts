@@ -23,3 +23,16 @@ export {
   type ReadOptions,
   type StatusTone,
 } from './feed'
+export {
+  bandsOf,
+  gridHeight,
+  layoutDay,
+  layoutRuns,
+  yOf,
+  type Band,
+  type BellPeriod,
+  type DayBox,
+  type DayEntry,
+  type DayRun,
+} from './week-layout'
+export { keepTogether } from './words'
