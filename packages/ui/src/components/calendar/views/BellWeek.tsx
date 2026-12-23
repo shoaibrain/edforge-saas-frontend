@@ -169,17 +169,17 @@ function BellEdge({ bands, now, formatTime, words }: { bands: readonly Band[]; n
           <span
             key={band.key}
             style={{ top: band.top, height: band.height }}
-            className={cn('absolute left-0 right-2 box-border flex flex-col items-end overflow-hidden text-right text-xs leading-3.75', band.kind === 'break' ? 'pt-px' : 'pt-1.25')}
+            className={cn('absolute left-0 right-2 box-border flex flex-col items-end-safe text-right text-xs leading-3.75', band.kind === 'break' ? 'pt-px' : 'pt-1.25')}
           >
             {band.kind === 'period' && (
-              <b className={cn('whitespace-nowrap font-semibold tabular-nums', current ? 'text-text-primary' : 'text-text-secondary')}>{formatTime(band.start)}</b>
+              <b className={cn('whitespace-nowrap pl-0.5 font-semibold tabular-nums', current ? 'text-text-primary' : 'text-text-secondary')}>{formatTime(band.start)}</b>
             )}
             <i className={cn('not-italic', band.kind === 'period' && 'whitespace-nowrap', current ? 'text-text-primary' : 'text-text-tertiary')}>{name}</i>
           </span>
         )
       })}
       {now !== undefined && (
-        <span style={{ top: yOf(now, bands) }} className="absolute right-2 -translate-y-1.75 whitespace-nowrap text-xs font-bold leading-3.75 text-state-danger-fg">
+        <span style={{ top: yOf(now, bands) }} className="absolute left-0 right-2 flex -translate-y-1.75 justify-end-safe whitespace-nowrap pl-0.5 text-xs font-bold leading-3.75 text-state-danger-fg">
           {formatTime(now)}
         </span>
       )}
@@ -243,7 +243,7 @@ function AllDay({ days, items, kinds, columns, selected, onSelect, words }: AllD
                 'flex min-h-6 min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-[7px] border-0 px-2 py-0.75 text-left text-xs font-semibold leading-4',
                 LAYER_VALUES[layer],
                 absent ? cn(HATCH, 'text-text-primary') : FILLED_BAR.has(layer) ? 'bg-[var(--lyf)] text-[var(--lyi)]' : 'bg-background-tertiary text-text-primary',
-                on && !absent && 'shadow-[inset_0_0_0_1.5px_rgb(var(--tint-ink))]',
+                on && 'shadow-[inset_0_0_0_1.5px_rgb(var(--tint-ink))]',
                 focusRing,
               )}
             >
@@ -320,6 +320,8 @@ function Day({ items, own, bands, kinds, selected, onSelect, formatTime, words }
 const idOf = (drawn: Drawn) => ('item' in drawn ? drawn.item.id : drawn.period.id)
 
 const TILE = 'absolute box-border flex cursor-pointer flex-col gap-px overflow-hidden rounded-[7px] border-0 text-left text-text-primary'
+/** The open quick look's item, on every layer. */
+const SELECTED = 'shadow-[0_0_0_2px_rgb(var(--background-secondary)),0_0_0_3.5px_rgb(var(--tint))]'
 const TITLE = 'flex-none overflow-hidden text-xs leading-3.75 text-balance hyphens-manual [display:-webkit-box] [-webkit-box-orient:vertical]'
 const LINE = 'flex-none overflow-hidden text-xs leading-3.75 hyphens-manual [display:-webkit-box] [-webkit-box-orient:vertical]'
 
@@ -338,7 +340,7 @@ function OwnTile({ period, box, on, onSelect }: { period: OwnPeriod; box: DayBox
         TILE,
         'px-1.25 py-1',
         on
-          ? '!z-[5] bg-tint-soft shadow-[0_0_0_2px_rgb(var(--background-secondary)),0_0_0_3.5px_rgb(var(--tint))]'
+          ? cn('!z-[5] bg-tint-soft', SELECTED)
           : 'bg-[color-mix(in_srgb,rgb(var(--text-tertiary))_9%,transparent)]',
         focusRing,
       )}
@@ -399,11 +401,9 @@ function ItemTile({ item, box, kinds, on, onSelect, formatTime, words }: ItemTil
         low && !half ? 'py-0.75' : 'py-1',
         above ? 'pl-1.5' : half ? 'pl-6.25' : 'pl-6.75',
         item.mine ? 'pr-4' : half ? 'pr-1.5' : 'pr-2',
-        neutral && 'shadow-[0_0_0_0.5px_color-mix(in_srgb,rgb(var(--text-primary))_14%,transparent),0_1px_2px_color-mix(in_srgb,rgb(var(--text-primary))_10%,transparent)]',
-        box.stacked && STEP_LIFT,
-        neutral && 'dark:shadow-none',
-        on && '!z-[5]',
-        on && !neutral && !box.stacked && 'shadow-[0_0_0_2px_rgb(var(--background-secondary)),0_0_0_3.5px_rgb(var(--tint))]',
+        on
+          ? cn('!z-[5]', SELECTED)
+          : cn(neutral && 'shadow-[0_0_0_0.5px_color-mix(in_srgb,rgb(var(--text-primary))_14%,transparent),0_1px_2px_color-mix(in_srgb,rgb(var(--text-primary))_10%,transparent)]', box.stacked && STEP_LIFT, neutral && 'dark:shadow-none'),
         item.mine && "after:absolute after:right-1.75 after:top-2 after:h-1.75 after:w-1.75 after:rounded-full after:bg-[var(--lyb)] after:content-['']",
         focusRing,
       )}
