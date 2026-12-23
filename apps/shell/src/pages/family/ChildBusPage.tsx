@@ -1,0 +1,248 @@
+/**
+ * My child's bus (`/home/bus/$studentId`), the parent's page on the Live kit
+ * (approved `people/transport/parent-bus`).
+ *
+ * Approved difference until the server sends stop times, trip events and the
+ * crew (acadTransportStopTimes, acadTransportTripEvents): the headline says
+ * "On the way, as of <the bus's last fix>" with no minutes, the stops show
+ * their timetable times with none marked passed, "got on" and "got off" come
+ * only from the bus card scans, and there is no crew, delay or lock screen.
+ * A parent sees only their own child, and the bus only while its trip runs.
+ */
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate, useParams } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
+import { Bus, Phone } from 'lucide-react'
+import { useTranslation } from '@edforge/i18n'
+import { useStudentBus } from '@edforge/api-client/hooks'
+import { schoolProfileKey } from '@edforge/api-client/school-reads'
+import { useFramePage } from '@edforge/config/dock-place'
+import {
+  EmptyState,
+  ErrorState,
+  LiveCard,
+  LiveDay,
+  LiveHeadline,
+  LiveLinks,
+  LiveSection,
+  LiveSkeleton,
+  LiveSplit,
+  LiveStops,
+  LiveSwitch,
+  NoAccess,
+  OfflineLine,
+  useIsPhone,
+  useOnlineStatus,
+  type LiveMoment,
+  type LiveStop,
+} from '@edforge/ui'
+import { apiGet } from '../../lib/api'
+import { useAppStore } from '../../stores/app.store'
+import { useParentChildren } from '../../hooks/useParentChildren'
+import { busPhase, busStops, directionOf } from '../../lib/child-bus/child-bus'
+import { schoolPhone, type SchoolPhones } from '../../lib/child-bus/school-phone'
+
+// touch: is emitted after phone:, so the phone values are chosen in code.
+const padFor = (phone: boolean) => (phone ? 'px-4 pt-2' : 'px-8 pt-2 touch:px-6')
+
+function Head({ title, sub }: { title: string; sub?: string }) {
+  const phone = useIsPhone()
+  return (
+    <header className="mb-5">
+      <h1 className={phone ? 'm-0' : 'm-0 touch:text-2xl'}>{title}</h1>
+      {sub && <p className={phone ? 'm-0 mt-3.5 text-phone-subhead leading-5.5' : 'm-0 mt-1 text-sm leading-5'}>{sub}</p>}
+    </header>
+  )
+}
+
+export default function ChildBusPage() {
+  const { t, i18n } = useTranslation('portal')
+  const { studentId } = useParams({ strict: false }) as { studentId?: string }
+  const navigate = useNavigate()
+  const schoolId = useAppStore((s) => s.activeSchoolId)
+  const family = useParentChildren()
+  const own = family.children.find((c) => c.studentId === studentId)
+  const read = useStudentBus(schoolId, own?.studentId, { canRead: family.isParent, role: 'Parent' })
+  const online = useOnlineStatus()
+  const phone = useIsPhone()
+  const pad = padFor(phone)
+  useFramePage()
+
+  const profile = useQuery({
+    queryKey: schoolProfileKey(schoolId),
+    queryFn: () => apiGet<SchoolPhones>(`/schools/${schoolId}`),
+    enabled: !!schoolId && !!own,
+    staleTime: 5 * 60 * 1000,
+  })
+  const call = schoolPhone(profile.data)
+
+  const clock = useMemo(() => new Intl.DateTimeFormat(i18n.language, { hour: 'numeric', minute: '2-digit' }), [i18n.language])
+  const at = (iso?: string) => (iso ? clock.format(new Date(iso)) : undefined)
+  const atClock = (hhmm?: string) => {
+    if (!hhmm) return undefined
+    const [h, m] = hhmm.split(':').map(Number)
+    return clock.format(new Date(2000, 0, 1, h, m))
+  }
+
+  // The stop line writes times bare ("8:12"), as the frame does.
+  const stopClock = (hhmm?: string) => {
+    if (!hhmm) return undefined
+    const [h, m] = hhmm.split(':').map(Number)
+    return clock
+      .formatToParts(new Date(2000, 0, 1, h, m))
+      .filter((p) => p.type !== 'dayPeriod')
+      .map((p) => p.value)
+      .join('')
+      .trim()
+  }
+
+  const [readAt, setReadAt] = useState<Date>()
+  useEffect(() => {
+    if (read.data) setReadAt(new Date())
+  }, [read.data])
+
+  const name = own?.firstName
+  const title = name ? t('childBus.title', { name }) : t('childBus.titleNone')
+
+  if (!schoolId) return null
+  if (family.isLoading || (own && read.state === 'loading')) {
+    return (
+      <div className={pad} aria-busy="true">
+        <Head title={title} />
+        <LiveSkeleton />
+      </div>
+    )
+  }
+  if (!family.isParent || !own || read.state === 'off' || read.state === 'refused') {
+    return <NoAccess page={t('childBus.titleNone')} title={t('childBus.noAccess')} who={t('childBus.noAccessWho')} />
+  }
+  if (read.state !== 'ready' || !read.data) {
+    return (
+      <div className={pad}>
+        <Head title={title} />
+        <ErrorState size="card" title={t('childBus.error')} onRetry={read.refetch} />
+      </div>
+    )
+  }
+
+  const bus = read.data.bus
+  if (!bus) {
+    return (
+      <div className={pad}>
+        <Head title={title} />
+        <EmptyState
+          size="card"
+          icon={<Bus aria-hidden="true" />}
+          title={t('childBus.noBus', { name })}
+          description={t('childBus.noBusLine')}
+          action={call ? <a href={`tel:${call}`} className="ef-btn filled">{t('childBus.noBusCall')}</a> : undefined}
+          className="max-w-160"
+        />
+      </div>
+    )
+  }
+
+  const now = new Date()
+  const direction = directionOf(bus, now)
+  const rows = busStops(bus, direction)
+  const myStop = rows.find((r) => r.mine)
+  const started = bus.trip ? Date.parse(bus.trip.startedAt) : NaN
+  const phase = busPhase(bus, !Number.isNaN(started) && now.getTime() >= started)
+  const running = phase.kind === 'running'
+
+  const stopLine = myStop?.time
+    ? t('childBus.atStop', { stop: myStop.name, time: atClock(myStop.time) })
+    : myStop
+      ? t('childBus.atStopNoTime', { stop: myStop.name })
+      : undefined
+  const line = !running
+    ? stopLine
+    : phase.droppedAt
+      ? t('childBus.gotOff', { name, time: at(phase.droppedAt) })
+      : phase.boardedAt
+        ? t('childBus.gotOn', { name, time: at(phase.boardedAt) })
+        : phase.stale
+          ? phase.asOf
+            ? t('childBus.lastUpdate', { time: at(phase.asOf) })
+            : t('childBus.noFix')
+          : stopLine
+  const fresh = running && !phase.stale && online && phase.asOf ? t('childBus.asOf', { time: at(phase.asOf) }) : undefined
+
+  const others = family.children.filter((c) => c.schoolId === schoolId || !c.schoolId)
+  const top = (
+    <>
+      {others.length > 1 && (
+        <LiveSwitch
+          label={t('childBus.child')}
+          value={own.studentId}
+          onChange={(id) => navigate({ to: '/home/bus/$studentId', params: { studentId: id } })}
+          options={others.map((c) => ({ key: c.studentId, face: { id: c.studentId, name: [c.firstName, c.lastName].filter(Boolean).join(' ') }, label: c.firstName }))}
+        />
+      )}
+      {!online && readAt && <OfflineLine offline asOf={clock.format(readAt)} className="mb-2" />}
+      <LiveHeadline big={running ? t('childBus.onTheWay') : t('childBus.idle')} line={line} fresh={fresh} stale={running && (phase.stale || !online)} />
+    </>
+  )
+
+  const stopsLabel = direction === 'to_school' ? t('childBus.stopsMorning') : t('childBus.stopsAfternoon')
+  const liveStops: LiveStop[] = rows.map((r) => ({
+    key: r.stopId,
+    name: r.mine ? t('childBus.yourStop', { stop: r.name }) : r.name,
+    time: stopClock(r.time),
+    state: r.mine ? 'mine' : 'next',
+  }))
+  const stops = <LiveStops label={stopsLabel} stops={liveStops} />
+  const footnote = <p className="m-0 mt-2 text-xs leading-4 text-[rgb(var(--text-tertiary))]">{t('childBus.timetable')}</p>
+
+  const pickup = bus.stops.find((s) => s.stopId === bus.pickupStopId)?.name ?? ''
+  const drop = bus.stops.find((s) => s.stopId === bus.dropStopId)?.name ?? ''
+  const moments: LiveMoment[] = running
+    ? [
+        ...(phase.boardedAt ? [{ key: 'on', time: at(phase.boardedAt)!, title: t('childBus.momentOn', { stop: pickup }), detail: t('childBus.momentDetail'), icon: <Bus aria-hidden="true" /> }] : []),
+        ...(phase.droppedAt ? [{ key: 'off', time: at(phase.droppedAt)!, title: t('childBus.momentOff', { stop: drop }), detail: t('childBus.momentDetail'), icon: <Bus aria-hidden="true" /> }] : []),
+      ]
+    : []
+  const soFar = moments.length > 0 && (
+    <LiveSection title={t('childBus.soFar')}>
+      <LiveDay label={t('childBus.soFar')} moments={moments} />
+    </LiveSection>
+  )
+  const links = running && phase.stale && call && (
+    <LiveLinks links={[{ key: 'call', icon: <Phone aria-hidden="true" />, title: t('childBus.call'), sub: t('childBus.callSub'), href: `tel:${call}` }]} />
+  )
+
+  const head = <Head title={title} sub={t('childBus.sub', { route: bus.routeName, stop: (direction === 'to_school' ? pickup : drop) || bus.routeName })} />
+  if (phone) {
+    return (
+      <div className={pad}>
+        {head}
+        {top}
+        {stops}
+        {footnote}
+        {soFar && <div className="mt-4">{soFar}</div>}
+        {links}
+      </div>
+    )
+  }
+  const side = soFar || links ? (
+    <>
+      {soFar}
+      {links}
+    </>
+  ) : undefined
+  return (
+    <div className={pad}>
+      {head}
+      <LiveSplit
+        main={
+          <LiveCard>
+            {top}
+            {stops}
+            {footnote}
+          </LiveCard>
+        }
+        side={side}
+      />
+    </div>
+  )
+}

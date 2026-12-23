@@ -1,0 +1,47 @@
+import type { StudentBusViewDto } from '@aibrains/shared-types'
+
+export type Direction = 'to_school' | 'from_school'
+
+export interface BusStopRow {
+  stopId: string
+  name: string
+  /** "HH:MM" from the timetable, never a live estimate. */
+  time?: string
+  mine: boolean
+}
+
+/** Morning before noon, afternoon after, unless a trip is running and says which. */
+export function directionOf(bus: Pick<StudentBusViewDto, 'trip'>, now: Date): Direction {
+  return bus.trip?.direction ?? (now.getHours() < 12 ? 'to_school' : 'from_school')
+}
+
+/** The route in the order the bus runs it, on that trip's timetable; the child's own stop is marked. */
+export function busStops(bus: Pick<StudentBusViewDto, 'stops' | 'pickupStopId' | 'dropStopId'>, direction: Direction): BusStopRow[] {
+  const morning = direction === 'to_school'
+  const ordered = morning ? bus.stops : [...bus.stops].reverse()
+  const mine = morning ? bus.pickupStopId : bus.dropStopId
+  return ordered.map((stop) => ({
+    stopId: stop.stopId,
+    name: stop.name,
+    time: morning ? stop.pickupTime : stop.dropTime,
+    mine: stop.stopId === mine,
+  }))
+}
+
+export type BusPhase =
+  /** No trip is running: the page shows the timetable. */
+  | { kind: 'idle' }
+  /** A trip is running. `asOf` is the bus's last fix; `stale` when there is none fresh. */
+  | { kind: 'running'; asOf?: string; stale: boolean; boardedAt?: string; droppedAt?: string }
+
+export function busPhase(bus: Pick<StudentBusViewDto, 'trip' | 'ride'>, mayFollow: boolean): BusPhase {
+  if (!bus.trip || !mayFollow) return { kind: 'idle' }
+  const asOf = bus.trip.position?.recordedAt
+  return {
+    kind: 'running',
+    asOf,
+    stale: bus.trip.stale || !asOf,
+    boardedAt: bus.ride?.boardedAt,
+    droppedAt: bus.ride?.droppedAt,
+  }
+}
