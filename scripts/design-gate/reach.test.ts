@@ -16,7 +16,8 @@ const built = (changed: string[]) => (reached(changed, map) as Hit[]).filter((r)
 const screensReached = (changed: string[]) => [...new Set(built(changed).map((r) => r.id.split('--')[0]))]
 const captures = 3
 
-describe('screens a change reaches (G-7)', () => {
+// The first call parses the whole app's import graph.
+describe('screens a change reaches (G-7)', { timeout: 30_000 }, () => {
   it('a page change reaches that page only', () => {
     expect(screensReached(['apps/people/src/routes/staff.tsx'])).toEqual(['people-staff-staff-directory'])
   })

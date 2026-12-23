@@ -222,6 +222,9 @@ if (mode === 'parity') {
   ]
   const sw = JSON.parse(readFileSync(new URL('./calibration.json', import.meta.url), 'utf8')).expect
   const swCombos = srows('sweep.jsonl').length
+  const known = (f) => (sw.sweep.inTheFrame ?? []).find((k) => f.startsWith(k.finding))
+  const inFrame = findings.filter(known)
+  findings.splice(0, findings.length, ...findings.filter((f) => !known(f)))
   const sweepOk = swCombos > 0 && findings.length <= sw.sweep.maxFindings
   const want = sw.self.screens.length && cal.some((x) => x.check === 'self') && cal.some((x) => x.check === 'cross') && cal.some((x) => x.check === 'broken') && cal.some((x) => x.check === 'nearMiss') && cal.some((x) => x.check === 'structure')
   const bad = cal.filter((x) => !x.ok)
@@ -233,7 +236,7 @@ if (mode === 'parity') {
     `| sweep | approved HTML | ${sw.sweep.screens} | (their devices) | ${sw.sweep.themes.join(', ')} | ${findings.length} findings in ${swCombos} combinations | | <= ${sw.sweep.maxFindings} | ${sweepOk ? 'pass' : 'FAIL'} |`,
   ]
   const ok = want && !bad.length && sweepOk && code === 0
-  const md = [`# Design parity calibration: ${ok ? 'passed' : 'FAILED'}`, '', ...lines, '', ...(findings.length ? ['Sweep findings:', ...findings.slice(0, 40).map((f) => `- ${f}`)] : []), ...(!want ? ['A check recorded no rows (see the Playwright output above).'] : [])]
+  const md = [`# Design parity calibration: ${ok ? 'passed' : 'FAILED'}`, '', ...lines, '', ...(findings.length ? ['Sweep findings:', ...findings.slice(0, 40).map((f) => `- ${f}`)] : []), ...(inFrame.length ? ['', 'In the approved frame itself (calibration.json sweep.inTheFrame, each with its design ask):', ...inFrame.map((f) => `- ${f}: ${known(f).reason}`)] : []), ...(!want ? ['A check recorded no rows (see the Playwright output above).'] : [])]
   writeFileSync(join(OUT, 'calibration.md'), md.join('\n') + '\n')
   console.log('\n' + md.join('\n'))
   console.log(`\n[design-parity] → ${join(OUT, 'calibration.md')}`)

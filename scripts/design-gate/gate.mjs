@@ -374,8 +374,13 @@ if (!STATIC) {
       ...rows('voice.jsonl').filter((x) => x.hits.length).map((x) => `${x.id} ${x.d}/${x.th}/${x.lg}: voice${PUBLIC ? '' : ` ${x.hits.join(', ')}`}`),
     )
   }
-  if (sweepLines.length) failures.push(`sweep: ${sweepLines.length}`)
-  section('4. Sweep (machine checks on the built screens)', sweepLines)
+  // A finding the approved frame itself has (calibration.json sweep.inTheFrame) is shown, not failed:
+  // a page built exactly to its frame must not fail for the frame's own gap.
+  const inTheFrame = JSON.parse(readFileSync(join(ROOT, 'scripts/design-parity/calibration.json'), 'utf8')).expect.sweep.inTheFrame ?? []
+  const inFrame = sweepLines.filter((l) => inTheFrame.some((k) => l.startsWith(k.finding)))
+  const sweepFails = sweepLines.filter((l) => !inFrame.includes(l))
+  if (sweepFails.length) failures.push(`sweep: ${sweepFails.length}`)
+  section('4. Sweep (machine checks on the built screens)', [...sweepFails, ...inFrame.map((l) => `${l} (in the approved frame too, not failed)`)])
 }
 
 const verdict = failures.length ? `FAIL (${failures.join('; ')})` : PART !== 'all' ? `PASS (${PART} checks)` : STATIC ? 'PASS (static checks only)' : 'PASS'

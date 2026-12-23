@@ -118,6 +118,12 @@
       "langs": [
         "en"
       ],
+      "inTheFrame": [
+        {
+          "finding": "shell-today-today desktop: wide",
+          "reason": "design v2.0.1 Today on desktop: below the counter card the right column ends while the day's timeline runs on (a 440 px band uses 42% of the width, R-57). It is in the approved frame, so it is not a gate rule being too strict; raised with the foundation for 2.0.2. Remove this entry when the pin moves past it."
+        }
+      ],
       "maxFindings": 0
     },
     "structure": {
