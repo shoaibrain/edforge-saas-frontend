@@ -20,7 +20,7 @@ export function TimeNav({ view, onPrevious, onToday, onNext, labels = TIME_NAV_L
   return (
     <div className={cn('flex items-center gap-0.5', className)}>
       <button type="button" aria-label={labels.previous(unit)} onClick={onPrevious} className={cn(ICON_BUTTON, focusRing)}>
-        <ChevronLeft aria-hidden="true" className="h-5 w-5" />
+        <ChevronLeft aria-hidden="true" strokeWidth={1.75} className="h-5 w-5" />
       </button>
       <button
         type="button"
@@ -32,7 +32,7 @@ export function TimeNav({ view, onPrevious, onToday, onNext, labels = TIME_NAV_L
         {labels.today}
       </button>
       <button type="button" aria-label={labels.next(unit)} onClick={onNext} className={cn(ICON_BUTTON, focusRing)}>
-        <ChevronRight aria-hidden="true" className="h-5 w-5" />
+        <ChevronRight aria-hidden="true" strokeWidth={1.75} className="h-5 w-5" />
       </button>
     </div>
   )

@@ -10,6 +10,8 @@ export interface TimeKeyHandlers {
   onPrevious: () => void
   onNext: () => void
   onView: (view: TimePeriod) => void
+  /** The views this role can open. A hidden view's letter does nothing (ruling 20:16, item 4). */
+  views?: readonly TimePeriod[]
 }
 
 function typing(target: EventTarget | null): boolean {
@@ -38,7 +40,7 @@ export function useTimeKeys(handlers: TimeKeyHandlers, enabled = true): void {
       else {
         const key = e.key.length === 1 ? e.key.toUpperCase() : ''
         if (key === 'T') h.onToday()
-        else if (BY_KEY.has(key)) h.onView(BY_KEY.get(key)!)
+        else if (BY_KEY.has(key) && (!h.views || h.views.includes(BY_KEY.get(key)!))) h.onView(BY_KEY.get(key)!)
         else return
       }
       e.preventDefault()

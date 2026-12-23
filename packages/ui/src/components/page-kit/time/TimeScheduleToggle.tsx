@@ -20,7 +20,7 @@ export function TimeScheduleToggle({ on, onToggle, label = 'Schedule', className
       onClick={onToggle}
       className={cn(TIME_ICON_BUTTON, on && 'bg-tint-soft text-tint-ink hover:bg-tint-soft', focusRing, className)}
     >
-      <List aria-hidden="true" className="h-5 w-5" />
+      <List aria-hidden="true" strokeWidth={1.75} className="h-5 w-5" />
     </button>
   )
 }

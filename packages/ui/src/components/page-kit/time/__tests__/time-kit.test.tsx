@@ -92,4 +92,11 @@ describe('useTimeKeys (CL-6)', () => {
     fireEvent.keyDown(document.body, { key: 't' })
     expect(off.onToday).not.toHaveBeenCalled()
   })
+
+  it("ignores the letter of a view the role doesn't have", () => {
+    const h = { ...make(), views: ['day', 'week', 'month'] as const }
+    render(<Keys {...h} />)
+    for (const key of ['y', 'd']) fireEvent.keyDown(document.body, { key })
+    expect(h.onView.mock.calls.map((c) => c[0])).toEqual(['day'])
+  })
 })

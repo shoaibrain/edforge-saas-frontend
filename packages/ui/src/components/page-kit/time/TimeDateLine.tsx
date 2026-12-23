@@ -37,7 +37,7 @@ export function TimeDateLine({ period, place, count, onOpen, className }: TimeDa
           {inner}
         </button>
       ) : (
-        <span className={look}>{inner}</span>
+        <span className={cn(look, 'inline')}>{inner}</span>
       )}
       {count != null && (
         <span aria-live="polite" className="text-phone-footnote leading-4.5 text-text-secondary phone:hidden">
