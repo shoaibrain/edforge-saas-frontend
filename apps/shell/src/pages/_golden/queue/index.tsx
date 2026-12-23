@@ -41,12 +41,14 @@ function readState(search: Record<string, unknown>): QueueState {
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const nothing = () => undefined
-const pad = 'px-8 pt-2 touch:px-6 phone:px-4'
+// touch: is emitted after phone:, so the phone values are chosen in code.
+const padFor = (phone: boolean) => (phone ? 'px-4 pt-2' : 'px-8 pt-2 touch:px-6')
 
 export default function QueueGolden() {
   const state = useRouterState({ select: (s) => readState(s.location.search as Record<string, unknown>) })
   const device = useQueueDevice()
   const phone = device === 'phone'
+  const pad = padFor(phone)
   const readonly = state === 'readonly'
   const noCover = state === 'no-cover'
   const [open, setOpen] = useState<string | null>(state === 'board' || state === 'approved' ? null : 's05')
@@ -71,7 +73,7 @@ export default function QueueGolden() {
   const head = (
     <header className="mb-5 flex items-start gap-4">
       <div className="min-w-0 flex-1">
-        <h1 className="m-0 touch:text-2xl">Leave</h1>
+        <h1 className={phone ? 'm-0' : 'm-0 touch:text-2xl'}>Leave</h1>
         {!quiet && <p className="m-0 mt-1 text-phone-subhead leading-5.5">3 waiting · 3 away today · 9 this month</p>}
       </div>
       {!phone && actions}
