@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { DaySpine, OverviewColumns, OverviewLead, OverviewNeeds, OverviewPill, OverviewSection, type SpineRowView } from '..'
+import { DaySpine, OverviewColumns, OverviewLead, OverviewJob, OverviewNeeds, OverviewPill, OverviewSection, type SpineRowView } from '..'
 
 const rows: SpineRowView[] = [
   { key: 'p1', time: '9:30 AM', name: 'Period 1', st: 'past', items: [{ key: 'nm', title: 'Grade 9 B and Grade 7 A didn’t take attendance', tone: 'warning', sub: 'Period 1 ended at 10:15 AM.' }] },
@@ -101,5 +101,14 @@ describe('OverviewSection rows', () => {
     expect(within(link).getByText('Thursday')).toBeInTheDocument()
     expect(link.querySelectorAll('svg')).toHaveLength(1)
     expect(screen.getByText('Not a link').closest('div')!.querySelector('svg')).toBeNull()
+  })
+})
+
+describe('OverviewJob', () => {
+  it('is a link to the job it names, with its glyph', () => {
+    render(<OverviewJob href="/finance/payments/new" icon={<svg data-testid="glyph" />}>Take a payment</OverviewJob>)
+    const job = screen.getByRole('link', { name: 'Take a payment' })
+    expect(job).toHaveAttribute('href', '/finance/payments/new')
+    expect(within(job).getByTestId('glyph')).toBeInTheDocument()
   })
 })
