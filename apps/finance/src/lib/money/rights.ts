@@ -8,7 +8,13 @@
  *
  * The server does not enforce all of this yet (edforge #2357, Q86 on #2200):
  * every `ask` and `approve` stays off in the pages until `APPROVALS_LIVE`.
+ *
+ * Who is the principal comes from @edforge/abac (`personasAt` at one school),
+ * and the five money requests agree with its `isMoneyApprover` and
+ * `canProposeMoney` (held together by a test).
  */
+import { personasAt, type Persona } from '@edforge/abac'
+import type { UserIdentity } from '@edforge/types'
 
 export type FinancePersona = 'admin' | 'principal' | 'vice-principal' | 'accountant' | 'parent'
 
@@ -69,6 +75,22 @@ const TABLE: Record<MoneyAction, Record<FinancePersona, MoneyRight>> = {
   'pay-online': { admin: 'none', accountant: 'none', principal: 'none', 'vice-principal': 'none', parent: 'do' },
 }
 
+const FINANCE_PERSONAS: readonly FinancePersona[] = ['admin', 'principal', 'vice-principal', 'accountant', 'parent']
+
+const isFinancePersona = (p: Persona): p is FinancePersona => (FINANCE_PERSONAS as readonly string[]).includes(p)
+
+type Who = Pick<UserIdentity, 'globalRole' | 'assignments' | 'schoolRoles'> | null | undefined
+
+/** The Finance personas the user holds at this school; a principal elsewhere is not this school's principal. */
+export function financePersonasAt(user: Who, schoolId: string | null | undefined): FinancePersona[] {
+  return personasAt(user, schoolId).filter(isFinancePersona)
+}
+
+/** The right the user has at this school. */
+export function moneyRightAt(user: Who, schoolId: string | null | undefined, action: MoneyAction): MoneyRight {
+  return moneyRight(financePersonasAt(user, schoolId), action)
+}
+
 const STRENGTH: Record<MoneyRight, number> = { none: 0, ask: 1, do: 2, approve: 3, 'approve-or-do': 4 }
 
 /**
@@ -123,12 +145,12 @@ export type ExtraMoneyChoice = 'credit' | 'change' | 'refund' | 'ask-refund'
  * Where money over the ticked bills can go at the counter. Cash can come back
  * as change; a check, card, Apple Pay or bank transfer has already arrived in
  * full, so it becomes credit or a refund, and a refund follows the money rule.
- * The vice principal is offered credit only when the money is not cash.
+ * Only someone who takes payments gets a choice.
  */
 export function extraMoneyChoices(personas: readonly FinancePersona[], cash: boolean): ExtraMoneyChoice[] {
-  const refund = moneyRight(personas, 'refund')
   const out: ExtraMoneyChoice[] = []
-  if (personas.length === 0 || personas.every((p) => p === 'parent')) return out
+  if (moneyRight(personas, 'take-payment') !== 'do') return out
+  const refund = moneyRight(personas, 'refund')
   out.push('credit')
   if (cash) {
     out.push('change')

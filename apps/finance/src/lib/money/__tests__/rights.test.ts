@@ -104,18 +104,20 @@ describe('seesBilledTwice', () => {
 
 describe('extraMoneyChoices', () => {
   it('cash over the bills: credit or change, for every staff role', () => {
-    for (const p of STAFF) expect(extraMoneyChoices([p], true)).toEqual(['credit', 'change'])
+    for (const p of ['admin', 'accountant', 'principal'] as const) expect(extraMoneyChoices([p], true)).toEqual(['credit', 'change'])
   })
 
-  it('non-cash over the bills: the principal refunds, the office asks, the vice principal gets credit only', () => {
+  it('non-cash over the bills: the principal refunds, the office asks', () => {
     expect(extraMoneyChoices(['principal'], false)).toEqual(['credit', 'refund'])
     expect(extraMoneyChoices(['accountant'], false)).toEqual(['credit', 'ask-refund'])
     expect(extraMoneyChoices(['admin'], false)).toEqual(['credit', 'ask-refund'])
-    expect(extraMoneyChoices(['vice-principal'], false)).toEqual(['credit'])
   })
 
-  it('nobody without a staff role gets a choice', () => {
-    expect(extraMoneyChoices([], false)).toEqual([])
-    expect(extraMoneyChoices(['parent'], true)).toEqual([])
+  it('only someone who takes payments gets a choice', () => {
+    for (const cash of [true, false]) {
+      expect(extraMoneyChoices([], cash)).toEqual([])
+      expect(extraMoneyChoices(['parent'], cash)).toEqual([])
+      expect(extraMoneyChoices(['vice-principal'], cash)).toEqual([])
+    }
   })
 })
