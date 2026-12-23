@@ -383,6 +383,35 @@ describe('Can’t sign in', () => {
   })
 })
 
+describe('one filled button at a time', () => {
+  const failRoster = () => server.use(http.get('/api/staff', () => HttpResponse.json({ message: 'Down' }, { status: 500 })))
+  const filled = (el: HTMLElement) => el.className.includes('bg-[rgb(var(--tint))]')
+
+  it('a failed read says so in the list with Try again, and Add staff on top is quiet', async () => {
+    failRoster()
+    renderAs('admin')
+    await screen.findByText('Couldn\'t load the staff list', {}, { timeout: 5000 })
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+    expect(filled(screen.getByRole('button', { name: 'Add staff' }))).toBe(false)
+    expect(screen.queryByText(/Leave could not be read/)).toBeNull()
+  })
+
+  it('with the list read, Add staff on top is the filled one', async () => {
+    renderAs('admin')
+    await ready()
+    expect(filled(screen.getByRole('button', { name: 'Add staff' }))).toBe(true)
+  })
+
+  it('on a phone a failed read keeps the search and presets above the error', async () => {
+    setPhone()
+    failRoster()
+    renderAs('admin')
+    await screen.findByText('Couldn\'t load the staff list', {}, { timeout: 5000 })
+    expect(screen.getByRole('searchbox')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+  })
+})
+
 describe('on a phone', () => {
   beforeEach(() => setPhone())
 

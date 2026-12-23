@@ -356,12 +356,14 @@ export default function StaffPage() {
   }
   const addStaff = () => void navigate({ to: '/staff/new' })
 
-  usePageActions(!phone && canAddStaff && leader ? [{ label: t('staffList.add'), short: t('staffList.phone.add'), kind: 'filled', icon: UserPlus, onPress: addStaff }] : null)
+  const empty = ready && onStaff.length === 0
+  const state: ListStateKind | null = error ? 'error' : !ready ? 'loading' : empty ? 'empty' : rows.length === 0 ? 'filtered' : null
+  // One filled button at a time: while the page asks for something (Try again, the empty state's Add staff), Add staff on top is quiet.
+  const addKind = state === 'error' || state === 'empty' ? 'plain' : 'filled'
+  usePageActions(!phone && canAddStaff && leader ? [{ label: t('staffList.add'), short: t('staffList.phone.add'), kind: addKind, icon: UserPlus, onPress: addStaff }] : null)
 
   if (!schoolId) return null
 
-  const empty = ready && onStaff.length === 0
-  const state: ListStateKind | null = error ? 'error' : !ready ? 'loading' : empty ? 'empty' : rows.length === 0 ? 'filtered' : null
   const q = url.query.q
   // Import (plain, beside Add staff) and the empty state's "Import a spreadsheet" wait on a staff import desk and endpoint, which don't exist yet.
   const emptyCard = (
@@ -418,7 +420,7 @@ export default function StaffPage() {
     <>
       <OfflineFresh asOf={asOf} className={phone ? 'm-0' : undefined} />
       {card}
-      {leaveMissing && leader && <InlineAlert variant="info">{t('staffList.leaveMissing')}</InlineAlert>}
+      {leaveMissing && leader && !error && <InlineAlert variant="info">{t('staffList.leaveMissing')}</InlineAlert>}
       {truncated && <InlineAlert variant="warning">{t('staffList.truncated')}</InlineAlert>}
     </>
   )
@@ -469,7 +471,7 @@ export default function StaffPage() {
       <MobilePageFrame
         title={t('staffList.title')}
         chrome="root"
-        barActions={canAddStaff ? [{ label: t('staffList.add'), short: t('staffList.phone.add'), kind: 'filled', icon: UserPlus, onPress: addStaff }] : undefined}
+        barActions={canAddStaff ? [{ label: t('staffList.add'), short: t('staffList.phone.add'), kind: addKind, icon: UserPlus, onPress: addStaff }] : undefined}
         trailing={
           canAddStaff ? (
             <Button variant="ghost" size="icon" aria-label={t('staffList.add')} onClick={addStaff}>
@@ -477,9 +479,6 @@ export default function StaffPage() {
             </Button>
           ) : undefined
         }
-        state={error ? 'error' : 'ready'}
-        onRetry={refetch}
-        errorTitle={t('staffList.error')}
       >
         {people && <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{people}</p>}
         {empty ? emptyCard : (
@@ -502,7 +501,7 @@ export default function StaffPage() {
         descriptionBelow
         menu={
           canAddStaff && (
-            <PageActions primary={<TileButton solid icon={<UserPlus />} onClick={addStaff}>{t('staffList.add')}</TileButton>} />
+            <PageActions primary={<TileButton solid={addKind === 'filled'} icon={<UserPlus />} onClick={addStaff}>{t('staffList.add')}</TileButton>} />
           )
         }
       />
