@@ -138,6 +138,59 @@ test.describe("bring in kit golden, phone", () => {
   });
 });
 
+test.describe("bring in kit golden, controls lead to the drawn states (RULINGS 21:44)", () => {
+  test.use({ viewport: PHONE, hasTouch: true, isMobile: true });
+
+  test("an answer is pressed, and Leave out lowers the count", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, "default");
+    const sevenB = page.getByRole("button", { name: "7 B", exact: true });
+    await expect(sevenB).toHaveAttribute("aria-pressed", "false");
+    await sevenB.click();
+    await expect(sevenB).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText("3 questions, then 4 rows")).toBeVisible();
+    await page.getByRole("button", { name: "Leave all 4 out" }).click();
+    await expect(page.getByText("3 questions, then 0 rows")).toBeVisible();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByText("3 questions, then 4 rows")).toBeVisible();
+  });
+
+  test("Cancel asks first once there are answers; Discard goes back to bringing the file", async ({
+    page,
+  }) => {
+    await open(page, "default");
+    await page.getByRole("button", { name: "7 A", exact: true }).click();
+    await page
+      .locator('[data-task-foot="phone"]')
+      .getByRole("button", { name: "Cancel" })
+      .click();
+    await expect(page.getByText("Discard your changes?")).toBeVisible();
+    await page.getByRole("button", { name: "Keep editing" }).click();
+    await expect(page.getByText("Discard your changes?")).toBeHidden();
+    await page
+      .locator('[data-task-foot="phone"]')
+      .getByRole("button", { name: "Cancel" })
+      .click();
+    await page.getByRole("button", { name: "Discard", exact: true }).click();
+    await expect(page.getByText("Bring your list")).toBeVisible();
+  });
+
+  test("Check, then Add, then Undo walk through the drawn states", async ({
+    page,
+  }) => {
+    await open(page, "matched");
+    await page.getByRole("button", { name: "Check", exact: true }).click();
+    await expect(page.getByText("· step 3 of 4")).toBeVisible();
+    await page.getByRole("button", { name: "Add 398", exact: true }).click();
+    await expect(page.getByText("Adding 398 students")).toBeVisible();
+    await open(page, "done");
+    await page.getByRole("button", { name: "Undo this import" }).click();
+    await expect(page.getByText("Removed 386 students")).toBeVisible();
+  });
+});
+
 test.describe("bring in kit golden, iPad", () => {
   test.use({ viewport: IPAD, hasTouch: true });
 

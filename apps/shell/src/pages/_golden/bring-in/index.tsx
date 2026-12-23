@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { Upload } from "lucide-react";
 import { useDockPlace } from "@edforge/config/dock-place";
+import { useFormDirtyGuard } from "../../../hooks/useFormDirtyGuard";
 import {
   AddOutcome,
   AddProgress,
@@ -35,6 +36,7 @@ import {
   TaskCommit,
   TaskPage,
   useBreakpoint,
+  useHigToast,
   useMediaQuery,
   useTaskFrame,
 } from "@edforge/ui";
@@ -87,14 +89,30 @@ function PlainFrameOn() {
 }
 
 export default function BringInGolden() {
-  const state =
-    new URLSearchParams(window.location.search).get("state") ?? "default";
+  const [state, setState] = useState(
+    () => new URLSearchParams(window.location.search).get("state") ?? "default",
+  );
+  const go = (next: string) => () => {
+    setState(next);
+    window.history.replaceState(null, "", `?state=${next}`);
+    window.scrollTo(0, 0);
+  };
   const current = state in STAGE ? STAGE[state] : "check";
   const bp = useBreakpoint();
   const touch = useMediaQuery("(hover: none) and (pointer: coarse)");
   const desktop = bp === "desktop" && !touch;
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [rows, setRows] = useState(ROWS);
+  const toast = useHigToast();
+  const dirty = Object.keys(answers).length > 0 || rows.length < ROWS.length;
+  const { guardedClose, discardSheet } = useFormDirtyGuard({
+    isDirty: dirty,
+    onClose: () => {
+      setAnswers({});
+      setRows(ROWS);
+      go("upload")();
+    },
+  });
   const [selected, setSelected] = useState<number | null>(
     bp === "phone" ? null : ROWS[0].rowNumber,
   );
@@ -128,6 +146,7 @@ export default function BringInGolden() {
     current === "match"
       ? "Check the rows"
       : `Add ${addCount.toLocaleString("en-US")} students`;
+  const commitPress = go(current === "match" ? "default" : "running");
   const addShort =
     current === "match" ? "Check" : `Add ${addCount.toLocaleString("en-US")}`;
   const leftOut = current === "check" && state !== "clear" ? facts.fix : 0;
@@ -155,8 +174,8 @@ export default function BringInGolden() {
               title="Bring your list"
               description="An Excel or CSV file, cells pasted from Google Sheets, or an export from your last system. One student per row. The first row can hold the column names."
               accept=".xlsx,.xls,.csv"
-              onFiles={noop}
-              onPaste={noop}
+              onFiles={go("sheet")}
+              onPaste={go("matched")}
             />
             <ImportTemplateNote
               className="-mt-1"
@@ -173,10 +192,10 @@ export default function BringInGolden() {
             <BringSheetPicker
               question="Which tab has the students?"
               tabs={SHEET_TABS}
-              onPick={noop}
+              onPick={go("matched")}
               allTabs={{
                 label: "All tabs, one class group each",
-                onSelect: noop,
+                onSelect: go("matched"),
               }}
             />
           </>
@@ -222,7 +241,7 @@ export default function BringInGolden() {
             <ImportChoices
               choices={[
                 { label: "Import staff instead", onSelect: noop },
-                { label: "It is students, carry on", onSelect: noop },
+                { label: "It is students, carry on", onSelect: go("default") },
               ]}
             />
           </>
@@ -256,7 +275,7 @@ export default function BringInGolden() {
             done={212}
             total={FILE.ready}
             stopped={state === "stopped"}
-            resume={{ label: "Carry on from row 213", onSelect: noop }}
+            resume={{ label: "Carry on from row 213", onSelect: go("running") }}
             note={
               state === "stopped"
                 ? "The connection dropped. Carrying on starts from row 213."
@@ -274,7 +293,7 @@ export default function BringInGolden() {
               { label: "Download rows left out", onSelect: noop },
             ]}
             canUndo
-            onUndo={noop}
+            onUndo={go("undone")}
           />
         );
       case "partial":
@@ -283,7 +302,7 @@ export default function BringInGolden() {
             title="390 added. 8 couldn't be saved"
             body="The server was busy for rows 401 to 408. Trying again is safe: nothing is added twice."
             actions={[
-              { label: "Try those 8 again", onSelect: noop },
+              { label: "Try those 8 again", onSelect: go("done") },
               { label: "Download them", onSelect: noop },
             ]}
           />
@@ -296,7 +315,10 @@ export default function BringInGolden() {
             body="12 were kept because they already have attendance: Alyssa Rivera, Benjamin Bennett and 10 more in Grades 3 and 4."
             actions={[
               { label: "See the 12", onSelect: noop },
-              { label: "Import again from the same file", onSelect: noop },
+              {
+                label: "Import again from the same file",
+                onSelect: go("matched"),
+              },
             ]}
           />
         );
@@ -317,7 +339,7 @@ export default function BringInGolden() {
               <ImportNotice
                 tone="neutral"
                 icon="waiting"
-                action={{ label: "Check again", onSelect: noop }}
+                action={{ label: "Check again", onSelect: go("default") }}
               >
                 This check is from 32 days ago, and students may have changed
                 since. Every answer and fix is kept.
@@ -344,7 +366,14 @@ export default function BringInGolden() {
               onLeaveOut={(n) =>
                 setRows((r) => r.filter((x) => x.rowNumber !== n))
               }
-              onLeaveAllOut={() => setRows([])}
+              onLeaveAllOut={() => {
+                const kept = rows;
+                setRows([]);
+                toast({
+                  message: `${kept.length} rows left out`,
+                  onUndo: () => setRows(kept),
+                });
+              }}
             />
           </>
         );
@@ -368,7 +397,7 @@ export default function BringInGolden() {
                   filled
                   icon={current === "check" ? Upload : undefined}
                   label={addLabel}
-                  onPress={noop}
+                  onPress={commitPress}
                 />
               ) : undefined
             }
@@ -425,14 +454,19 @@ export default function BringInGolden() {
         {task && !desktop ? (
           <TaskCommit
             outcome={bp === "phone" ? undefined : note}
-            wayOut={{ label: "Cancel", onPress: noop }}
+            wayOut={{ label: "Cancel", onPress: guardedClose }}
             commit={
               canAdd
-                ? { label: addLabel, shortLabel: addShort, onPress: noop }
+                ? {
+                    label: addLabel,
+                    shortLabel: addShort,
+                    onPress: commitPress,
+                  }
                 : undefined
             }
           />
         ) : null}
+        {discardSheet}
       </TaskPage>
     </ImportNumberFormat>
   );
