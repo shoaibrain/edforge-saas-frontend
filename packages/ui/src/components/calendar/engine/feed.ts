@@ -18,7 +18,8 @@ export interface CalendarRange {
 /** Who is looking: the feed scopes its items to them. */
 export interface CalendarViewer {
   schoolId: string
-  role: string
+  /** Every persona the person holds at this school (`personasAt` in @edforge/abac): a teacher may also be a warden. */
+  personas: readonly string[]
   staffId?: string
   studentIds?: readonly string[]
 }
@@ -75,7 +76,7 @@ export interface LayerState {
   hidden: boolean
   /** No feed for this layer answered for the viewer. */
   absent: boolean
-  /** A feed for this layer could not be read. */
+  /** A feed for this layer could not be read, even if another answered: `count` is then only part of the layer. */
   unavailable: boolean
 }
 
@@ -97,6 +98,7 @@ export interface ReadOptions {
 export interface CalendarEngine {
   register(feed: CalendarFeed): () => void
   feeds(): readonly CalendarFeed[]
+  /** Rejects with the signal's reason (an AbortError) once aborted, so a cancelled read never looks like a failed one. */
   read(range: CalendarRange, viewer: CalendarViewer, options?: ReadOptions): Promise<CalendarRead>
 }
 
@@ -137,6 +139,7 @@ export function createCalendarEngine(kinds: KindRegistry): CalendarEngine {
     },
     feeds: () => [...feeds.values()],
     async read(range, viewer, options = {}) {
+      options.signal?.throwIfAborted()
       const list = [...feeds.values()]
       const results = await Promise.all(
         list.map((feed) =>
@@ -146,6 +149,7 @@ export function createCalendarEngine(kinds: KindRegistry): CalendarEngine {
           })),
         ),
       )
+      options.signal?.throwIfAborted()
       const hidden = options.hidden ?? new Set<LayerId>()
       const find = options.find ?? ''
       const seen = new Set<string>()
@@ -182,7 +186,7 @@ export function createCalendarEngine(kinds: KindRegistry): CalendarEngine {
           count: count.get(l.id) ?? 0,
           hidden: hidden.has(l.id),
           absent: !answered.has(l.id) && !broken.has(l.id),
-          unavailable: broken.has(l.id) && !answered.has(l.id),
+          unavailable: broken.has(l.id),
         })),
         failed,
       }

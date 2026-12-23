@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CALENDAR_LAYERS, createCalendarEngine, createKindRegistry, glyphOf, type CalendarFeed, type CalendarItem } from '../index'
 
-const viewer = { schoolId: 'alder-ridge', role: 'principal' }
+const viewer = { schoolId: 'alder-ridge', personas: ['principal'] }
 const week = { from: '2027-02-08', to: '2027-02-14' }
 const item = (id: string, kind: string, start: string, o: Partial<CalendarItem> = {}): CalendarItem => ({ id, kind, title: id, start, ...o })
 const feed = (id: string, kinds: string[], items: CalendarItem[] | (() => Promise<never>)): CalendarFeed => ({
@@ -125,12 +125,42 @@ describe('feed contract', () => {
     expect(read.failed).toEqual([{ feed: 'leave', reason: 'timeout' }, { feed: 'exams', reason: 'offline' }])
   })
 
+  it('names a layer unavailable when only one of its feeds failed, and still shows what the other gave', async () => {
+    const engine = createCalendarEngine(createKindRegistry())
+    engine.register(feed('exams', ['exam'], [item('a1', 'exam', '2027-02-12')]))
+    engine.register(feed('deadlines', ['deadline'], () => Promise.reject(new Error('timeout'))))
+    const read = await engine.read(week, viewer)
+    expect(read.items.map((i) => i.id)).toEqual(['a1'])
+    expect(read.layers.find((l) => l.id === 'exams')).toMatchObject({ count: 1, absent: false, unavailable: true })
+    expect(read.failed).toEqual([{ feed: 'deadlines', reason: 'timeout' }])
+  })
+
+  it('rejects a cancelled read with the AbortError instead of naming layers unavailable', async () => {
+    const engine = createCalendarEngine(createKindRegistry())
+    let reads = 0
+    engine.register({
+      id: 'exams',
+      kinds: ['exam'],
+      read: (_r, _v, signal) =>
+        new Promise((_resolve, reject) => {
+          reads += 1
+          signal?.addEventListener('abort', () => reject(signal.reason))
+        }),
+    })
+    const control = new AbortController()
+    const read = engine.read(week, viewer, { signal: control.signal })
+    control.abort()
+    await expect(read).rejects.toMatchObject({ name: 'AbortError' })
+    await expect(engine.read(week, viewer, { signal: control.signal })).rejects.toMatchObject({ name: 'AbortError' })
+    expect(reads).toBe(1)
+  })
+
   it('passes the viewer to every feed, so scoping is the feed’s answer', async () => {
     const engine = createCalendarEngine(createKindRegistry())
     const seen: string[] = []
-    engine.register({ id: 'a', kinds: ['exam'], read: async (_r, v) => (seen.push(v.role), { state: 'ready', items: [] }) })
-    await engine.read(week, { schoolId: 's', role: 'teacher', staffId: 't1' })
-    expect(seen).toEqual(['teacher'])
+    engine.register({ id: 'a', kinds: ['exam'], read: async (_r, v) => (seen.push(...v.personas), { state: 'ready', items: [] }) })
+    await engine.read(week, { schoolId: 's', personas: ['teacher', 'warden'], staffId: 't1' })
+    expect(seen).toEqual(['teacher', 'warden'])
   })
 
   it('unregisters a feed', async () => {
