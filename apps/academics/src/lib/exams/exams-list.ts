@@ -31,6 +31,8 @@ export interface ExamDates {
   monthLong: (iso: string) => string
   /** "Feb 12" */
   monthDay: (iso: string) => string
+  /** Both days fall in one month of the school's calendar. */
+  sameMonth: (a: string, b: string) => boolean
 }
 
 export interface ExamRow {
@@ -72,8 +74,7 @@ function join(parts: ReadonlyArray<string | null | undefined>): string {
 /** "Feb 12 to 22", "Feb 26 to Mar 3", "Feb 12". */
 export function dateRange(dates: ExamDates, t: Translate, start: string, end: string): string {
   if (!end || end === start) return dates.monthDay(start)
-  const sameMonth = start.slice(0, 7) === end.slice(0, 7)
-  return t('examsList.range', { from: dates.monthDay(start), to: sameMonth ? dates.day(end) : dates.monthDay(end) })
+  return t('examsList.range', { from: dates.monthDay(start), to: dates.sameMonth(start, end) ? dates.day(end) : dates.monthDay(end) })
 }
 
 export function examRow(exam: ExamResponseDto, t: Translate, dates: ExamDates): ExamRow {

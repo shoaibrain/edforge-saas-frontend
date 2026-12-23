@@ -19,6 +19,7 @@ const dates: ExamDates = {
   day: (iso) => String(Number(iso.slice(8, 10))),
   monthLong: (iso) => M[Number(iso.slice(5, 7)) - 1]!,
   monthDay: (iso) => `${M[Number(iso.slice(5, 7)) - 1]!.slice(0, 3)} ${Number(iso.slice(8, 10))}`,
+  sameMonth: (a, b) => a.slice(0, 7) === b.slice(0, 7),
 }
 
 function exam(over: Partial<ExamResponseDto>): ExamResponseDto {
