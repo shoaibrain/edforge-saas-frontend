@@ -90,7 +90,7 @@ export function GroupedListSkeleton({ header, label, rows = 2, className }: Grou
           {header}
         </p>
       )}
-      <div aria-hidden="true" className="flex flex-col divide-y divide-[rgb(var(--border-primary)/0.15)] overflow-hidden rounded-xl bg-[rgb(var(--background-secondary))]">
+      <div aria-hidden="true" className="flex animate-pulse flex-col divide-y divide-[rgb(var(--border-primary)/0.15)] overflow-hidden rounded-xl bg-[rgb(var(--background-secondary))]">
         {Array.from({ length: rows }, (_, i) => (
           <div key={i} className="flex min-h-11 items-center gap-3 px-4 py-3">
             <span className="h-4 flex-1 rounded-md bg-[rgb(var(--track))]" />
