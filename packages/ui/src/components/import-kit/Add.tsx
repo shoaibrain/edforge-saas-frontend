@@ -3,6 +3,7 @@ import { CircleCheck, RefreshCw, TriangleAlert, type LucideIcon } from 'lucide-r
 import { useReducedMotion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { cn } from '../../utils'
+import { StateCircle } from '../states/EmptyState'
 import { buttons, card, sectionTitle, tile } from './styles'
 import { useImportNumber } from './number'
 
@@ -91,9 +92,9 @@ export function AddResult({ kind = 'done', title, body, actions, canUndo = false
   const undo = canUndo && onUndo ? onUndo : undefined
   return (
     <div role="status" className={cn('flex flex-col items-center gap-2.5 px-6 pt-12 pb-12 text-center md:pt-6', className)}>
-      <span aria-hidden="true" className="grid h-18 w-18 place-items-center rounded-full bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]">
-        <Icon className="h-10 w-10" strokeWidth={1.5} />
-      </span>
+      <StateCircle>
+        <Icon />
+      </StateCircle>
       <h2 className={cn(sectionTitle, 'px-0')}>{title}</h2>
       <p className="m-0 max-w-90 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{body}</p>
       {(actions?.length || undo) && (

@@ -5,7 +5,7 @@ import { cn, focusRing } from '../../utils'
 import { useBreakpoint } from '../../hooks/useBreakpoint'
 import { buttons, card, sectionTitle } from './styles'
 import { useImportNumber } from './number'
-import { Input } from '../forms/Input'
+import { PlainInput } from '../forms/Plain'
 
 export interface RowFixColumn {
   id: string
@@ -230,25 +230,24 @@ export function RowFixDetail({ row, columns, onFix, onLeaveOut, bare, className 
           const bad = c.id === row.problem.columnId
           const id = `${baseId}-${c.id}`
           return (
-            <div key={c.id} className="flex flex-col gap-1">
-              <label htmlFor={id} className="text-phone-footnote leading-4.5 font-semibold text-[rgb(var(--text-secondary))]">
+            <div key={c.id} className="flex flex-col gap-1.5">
+              <label htmlFor={id} className="text-phone-footnote leading-5.5 font-semibold text-[rgb(var(--text-secondary))]">
                 {c.label}
               </label>
-              <Input
+              <PlainInput
                 id={id}
                 readOnly={!bad}
-                invalid={bad}
                 value={bad ? value : (row.cells[c.id] ?? '')}
                 onChange={bad ? (e) => setValue(e.target.value) : undefined}
                 aria-invalid={bad || undefined}
                 aria-describedby={bad ? hintId : undefined}
                 className={cn(
-                  'min-h-11 rounded-[12px] bg-[rgb(var(--background-primary))] text-phone-subhead tabular-nums',
-                  bad ? 'border-[rgb(var(--state-warning-fg))]' : 'border-[rgb(var(--separator))] text-[rgb(var(--text-secondary))]',
+                  'min-h-11 w-full rounded-[12px] border bg-[rgb(var(--background-secondary))] px-3 py-2.5 text-base leading-5.5 text-[rgb(var(--text-primary))] tabular-nums outline-none focus:outline-2 focus:-outline-offset-1 focus:outline-[rgb(var(--tint))]',
+                  bad ? 'border-[rgb(var(--state-warning-fg))]' : 'border-[rgb(var(--border-primary))]',
                 )}
               />
               {bad && (
-                <div id={hintId} className="text-phone-footnote leading-4.5 text-[rgb(var(--state-warning-fg))]">
+                <div id={hintId} className="text-phone-footnote leading-5.5 text-[rgb(var(--state-warning-fg))]">
                   {row.problem.message}
                 </div>
               )}
