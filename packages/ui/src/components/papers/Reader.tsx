@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Download, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useBreakpoint } from '../../hooks/useBreakpoint'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { PlainInput } from '../forms/Plain'
 import { kindOf, ratioOf } from './kinds'
 import { calm, canAnimate, EASE, useLayer } from './layer'
 import { Preview } from './Preview'
@@ -395,8 +396,7 @@ export function Question({ title, text, answers, other, field, save, onAnswer }:
         >
           <label>
             {field}
-            {/* eslint-disable-next-line edforge-design-system/prefer-ui-form-controls -- the kit's one-line answer field inside the question, drawn by .ed-ask input as the design draws it */}
-            <input ref={input} name="v" autoComplete="off" />
+            <PlainInput ref={input} name="v" autoComplete="off" />
           </label>
           <button type="submit">{save ?? t('papers.save')}</button>
         </form>
