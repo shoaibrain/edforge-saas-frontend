@@ -6,7 +6,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { initI18n } from '@edforge/i18n'
-import { resetViewport, setPhone, setTablet } from '../../../../../../test-utils/phone'
+import { resetViewport, setDesktop, setPhone, setTablet } from '../../../../../../test-utils/phone'
 import { PUPILS, Pupils, address, pupilSheet, ran } from './harness'
 
 beforeAll(async () => {
@@ -251,6 +251,27 @@ describe('DataTable: toolbar, count line, states', () => {
     render(<Pupils beside />)
     expect(screen.queryByRole('columnheader', { name: 'Guardian' })).not.toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Class' })).toBeInTheDocument()
+  })
+
+  it('a wideOnly column shows from 1180px with nothing beside', () => {
+    const [grade, ...rest] = pupilSheet.columns
+    const sheet = { ...pupilSheet, columns: [grade, { id: 'notes', label: 'Notes', cell: () => '', wideOnly: true as const }, ...rest] }
+    setDesktop({ width: 1179 })
+    const { unmount } = render(<Pupils sheet={sheet as typeof pupilSheet} />)
+    expect(screen.queryByRole('columnheader', { name: 'Notes' })).not.toBeInTheDocument()
+    unmount()
+    setTablet({ width: 1180, height: 820 })
+    const ipad = render(<Pupils sheet={sheet as typeof pupilSheet} />)
+    expect(screen.getByRole('columnheader', { name: 'Notes' })).toBeInTheDocument()
+    ipad.unmount()
+    setDesktop({ width: 1440 })
+    const again = render(<Pupils sheet={sheet as typeof pupilSheet} />)
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent?.trim())).toEqual(expect.arrayContaining(['Class', 'Notes', 'Today']))
+    const heads = screen.getAllByRole('columnheader').map((h) => h.textContent?.trim() ?? '')
+    expect(heads.findIndex((h) => h.startsWith('Notes'))).toBe(heads.findIndex((h) => h.startsWith('Class')) + 1)
+    again.unmount()
+    render(<Pupils sheet={sheet as typeof pupilSheet} beside />)
+    expect(screen.queryByRole('columnheader', { name: 'Notes' })).not.toBeInTheDocument()
   })
 
   it('an iPad drops the besideHidden column too', () => {

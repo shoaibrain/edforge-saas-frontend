@@ -23,7 +23,8 @@
     "./attendance": "./src/attendance.ts",
     "./carried-name": "./src/carried-name.ts",
     "./user-storage": "./src/user-storage.ts",
-    "./waiting-saves": "./src/waiting-saves.ts"
+    "./waiting-saves": "./src/waiting-saves.ts",
+    "./dock": "./src/dock.ts"
   },
   "peerDependencies": {
     "@tanstack/react-router": "^1.82.0",
