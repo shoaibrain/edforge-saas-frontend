@@ -10,9 +10,11 @@ import { apiGet } from '../index'
 import {
   Feature,
   FEATURE_KEYS,
+  LOCAL_DEFAULT_ON,
   buildTimeSwitches,
   featureSwitchesKey,
   isFeatureOn,
+  localOffKeys,
   useFeature,
   useFeatureSwitches,
   withFeatures,
@@ -88,11 +90,11 @@ describe('useFeature', () => {
     }
   })
 
-  it('keeps every feature dark when the server predates the switches', async () => {
+  it('keeps every server feature dark when the server predates the switches', async () => {
     apiGetMock.mockResolvedValue({ regional: { defaultCurrency: 'NPR' } })
     const { result } = renderHook(() => useFeatureSwitches(), { wrapper })
     await waitFor(() => expect(result.current.status).toBe('ready'))
-    expect(FEATURE_KEYS.some((k) => result.current.isOn(k))).toBe(false)
+    expect(FEATURE_KEYS.filter((k) => !LOCAL_DEFAULT_ON.has(k)).some((k) => result.current.isOn(k))).toBe(false)
   })
 
   it('drops keys it does not know', async () => {
@@ -142,6 +144,41 @@ describe('build-time switches', () => {
     expect(source).toContain('import.meta.env.PUBLIC_FEATURE_SWITCHES')
     expect(source).toContain('import.meta.env.DEV')
     expect(source).not.toMatch(/import\.meta\.env(?![.\w])/)
+  })
+})
+
+describe('v2Frame, the frame switch while old and new pages coexist', () => {
+  it('is on at once, before and without any server answer, and after a failed read', async () => {
+    apiGetMock.mockRejectedValue(new Error('offline'))
+    const { result } = renderHook(() => useFeatureSwitches(), { wrapper })
+    expect(result.current.status).toBe('loading')
+    expect(result.current.isOn('v2Frame')).toBe(true)
+    await waitFor(() => expect(result.current.status).toBe('error'))
+    expect(result.current.isOn('v2Frame')).toBe(true)
+    expect(await isFeatureOn(client, 'v2Frame')).toBe(true)
+  })
+
+  it('a server answer cannot turn it off', async () => {
+    answer({ v2Frame: false, acadLibrary: true })
+    const { result } = renderHook(() => useFeatureSwitches(), { wrapper })
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    expect(result.current.isOn('v2Frame')).toBe(true)
+    expect(result.current.isOn('acadLibrary')).toBe(true)
+  })
+
+  it('a local build turns it off with -v2Frame, for a side-by-side with the old frame', () => {
+    vi.stubEnv('PUBLIC_FEATURE_SWITCHES', 'acadLibrary,-v2Frame')
+    const { result } = renderHook(() => useFeature('v2Frame'), { wrapper })
+    expect(result.current).toBe(false)
+    expect(localOffKeys({ DEV: false, PUBLIC_FEATURE_SWITCHES: '-v2Frame' }).size).toBe(0)
+    expect([...localOffKeys({ DEV: true, PUBLIC_FEATURE_SWITCHES: '-v2Frame, -acadLibrary' })]).toEqual(['v2Frame'])
+  })
+
+  it('-v2Frame alone still asks the server for the school\'s switches; naming any key replaces them', () => {
+    expect(buildTimeSwitches({ DEV: true, PUBLIC_FEATURE_SWITCHES: '-v2Frame' })).toBeNull()
+    expect(buildTimeSwitches({ DEV: true, PUBLIC_FEATURE_SWITCHES: ' -v2Frame , ' })).toBeNull()
+    expect(buildTimeSwitches({ DEV: true, PUBLIC_FEATURE_SWITCHES: 'acadLibrary,-v2Frame' })).toEqual({ acadLibrary: true })
+    expect(buildTimeSwitches({ DEV: true, PUBLIC_FEATURE_SWITCHES: '' })).toEqual({})
   })
 })
 

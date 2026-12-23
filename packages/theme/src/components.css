@@ -114,6 +114,49 @@
   --scroll-edge-bg: color-mix(in srgb, rgb(var(--background-primary)) 86%, transparent);
 }
 
+/* Glass levels (A-15), one class on the root (kit shell.css 532-538, Display
+   settings). Clear is the default. Tinted raises every pane to near-regular glass,
+   so the words on it only ever gain contrast. Solid is fully opaque
+   (background-elevated). The device's Reduce Transparency still wins. */
+.ef-glass-tinted,
+.ef-glass-tinted .ef-look-light,
+.ef-glass-tinted .ef-look-dark {
+  --glass-clear-bg: color-mix(in srgb, rgb(var(--background-secondary)) 78%, transparent);
+  --glass-clear-filter: blur(20px) saturate(140%);
+  --glass-bg: color-mix(in srgb, rgb(var(--background-elevated)) 90%, transparent);
+  --scroll-edge-bg: color-mix(in srgb, rgb(var(--background-primary)) 90%, transparent);
+}
+.ef-glass-tinted .ef-frost {
+  --glass-clear-bg: color-mix(in srgb, rgb(var(--background-secondary)) 92%, transparent);
+}
+/* Reduce Transparency over Tinted: the same fallback as tokens.css. (Not written as
+   `@media not (...)`: browsers that don't know the feature would drop Tinted.) */
+@media (prefers-reduced-transparency: reduce) {
+  .ef-glass-tinted,
+  .ef-glass-tinted .ef-look-light,
+  .ef-glass-tinted .ef-look-dark,
+  .ef-glass-tinted .ef-frost {
+    --glass-clear-bg: var(--glass-fallback);
+    --glass-clear-filter: none;
+    --scroll-edge-bg: rgb(var(--background-primary));
+    --scroll-edge-filter: none;
+  }
+}
+.ef-glass-solid,
+.ef-glass-solid .ef-look-light,
+.ef-glass-solid .ef-look-dark {
+  --glass-clear-bg: rgb(var(--background-elevated));
+  --glass-clear-filter: none;
+  --glass-bg: rgb(var(--background-elevated));
+  --scroll-edge-bg: rgb(var(--background-primary));
+  --scroll-edge-filter: none;
+}
+.ef-glass-solid .ef-glass {
+  background: rgb(var(--background-elevated));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 /* Place glyphs (DK-14): drawn in line at rest; where you are, the glyph
    fills with ink and its details are cut from the fill. The two forms
    crossfade as the lens arrives. */
