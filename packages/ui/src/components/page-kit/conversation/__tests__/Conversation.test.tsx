@@ -90,6 +90,21 @@ describe('Conversation kit', () => {
     fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }))
     expect(onRetry).toHaveBeenCalledWith(expect.objectContaining({ id: 'f' }))
     expect(screen.getAllByRole('button', { name: /Reply to/ })).toHaveLength(4)
+    expect(screen.getByRole('img', { name: 'Read up to here by Dominic Cooper, Ryan Doyle' })).toHaveTextContent('Read by')
+  })
+
+  it('on a phone the thread opens at the newest message in the page scroller, and at the top when asked', () => {
+    setPhone()
+    const main = document.createElement('div')
+    main.id = 'main-content'
+    document.body.appendChild(main)
+    Object.defineProperty(main, 'scrollHeight', { configurable: true, value: 1091 })
+    const { unmount } = render(<ConversationThread title="Grade 11 teachers" days={days} />, { container: main.appendChild(document.createElement('div')) })
+    expect(main.scrollTop).toBe(1091)
+    unmount()
+    render(<ConversationThread title="Grade 11 teachers" days={days} openAt="top" />, { container: main.appendChild(document.createElement('div')) })
+    expect(main.scrollTop).toBe(0)
+    main.remove()
   })
 
   it('the message box names who it goes to, sends on Enter on a desktop and only with words in it', () => {

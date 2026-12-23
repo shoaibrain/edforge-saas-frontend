@@ -314,7 +314,14 @@ export interface ConversationThreadProps {
   onRetry?: (message: ConversationMessage) => void
   /** The message box, or the read-only line where it would be. Leave out for nothing at all. */
   foot?: ReactNode
+  /** Where the thread opens: at the newest message, or at the top once earlier days are loaded. @default 'latest' */
+  openAt?: 'latest' | 'top'
   className?: string
+}
+
+/** On a phone the page itself scrolls (the shell's main), not the thread. */
+function pageScroller(el: HTMLElement): HTMLElement {
+  return el.closest<HTMLElement>('#main-content') ?? (document.scrollingElement as HTMLElement | null) ?? document.documentElement
 }
 
 export function ConversationThread({
@@ -329,17 +336,22 @@ export function ConversationThread({
   onReply,
   onRetry,
   foot,
+  openAt = 'latest',
   className,
 }: ConversationThreadProps) {
   const { t } = useTranslation('common')
   const phone = useConversationDevice() === 'phone'
   const scroller = useRef<HTMLDivElement>(null)
   const last = days.at(-1)?.messages.at(-1)
+  // Receipts say "Read by" on the newest message that was sent: one still sending or failed can't be read.
+  const lastSent = days.flatMap((d) => d.messages).filter((m) => !m.status).at(-1)
 
   useLayoutEffect(() => {
     const el = scroller.current
-    if (el && !phone) el.scrollTop = el.scrollHeight
-  }, [phone, last?.id, last?.status])
+    if (!el) return
+    const target = phone ? pageScroller(el) : el
+    target.scrollTop = openAt === 'top' ? 0 : target.scrollHeight
+  }, [phone, openAt, last?.id, last?.status])
 
   const head = direct ? (
     <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -400,7 +412,7 @@ export function ConversationThread({
                 key={m.id}
                 message={m}
                 continued={i > 0 && day.messages[i - 1].from.id === m.from.id && !m.replyTo && !day.messages[i - 1].readBy?.length}
-                last={m === last}
+                last={m === lastSent}
                 onReply={onReply}
                 onRetry={onRetry}
               />
@@ -606,7 +618,7 @@ export function ConversationComposer({ to, value, onChange, onSend, replying, ba
           className={cn(
             'min-w-0 flex-1 rounded-[22px] px-3.5 text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))] [caret-color:rgb(var(--tint))]',
             desktopField(device),
-            phone ? 'bg-[color-mix(in_srgb,rgb(var(--background-secondary))_70%,transparent)]' : 'bg-[rgb(var(--background-tertiary))]',
+            phone ? 'bg-transparent' : 'bg-[rgb(var(--background-tertiary))]',
             focusRing,
           )}
         />

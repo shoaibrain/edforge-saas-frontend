@@ -18,6 +18,7 @@ import {
   ConversationThread,
   ConversationThreadSkeleton,
   ErrorState,
+  cn,
   FilterTabs,
   useConversationDevice,
 } from '@edforge/ui'
@@ -66,11 +67,13 @@ export default function ConversationGolden() {
     </div>
   )
 
-  const head = <h1 className="ef-display m-0 mb-4 text-3xl leading-9 font-[650] touch:text-2xl">Messages</h1>
+  // `touch:` is emitted after `phone:`, so the phone's 16px margin and 30px title are picked here.
+  const pad = phone ? 'px-4 pt-2' : 'px-8 pt-2 touch:px-6'
+  const head = <h1 className={cn('ef-display m-0 mb-4 text-3xl leading-9 font-[650]', !phone && 'touch:text-2xl')}>Messages</h1>
 
   if (state === 'error') {
     return (
-      <div className="px-8 pt-2 touch:px-6 phone:px-4">
+      <div className={pad}>
         {head}
         {segments}
         <ErrorState size="card" title="Couldn't load conversations" onRetry={() => undefined} />
@@ -136,6 +139,7 @@ export default function ConversationGolden() {
         start="Daniel Okafor started this group on Jan 23. Messages are kept for 400 days."
         earlier={big ? { label: 'Earlier messages', onPress: () => undefined } : undefined}
         days={threadDays(state)}
+        openAt={big ? 'top' : 'latest'}
         onReply={() => setReplying(true)}
         onRetry={() => undefined}
         foot={
@@ -152,7 +156,7 @@ export default function ConversationGolden() {
     )
 
   return (
-    <div className="px-8 pt-2 touch:px-6 phone:px-4">
+    <div className={pad}>
       {!(phone && open) && head}
       <ConversationSplit segments={segments} list={list} thread={thread} threadOpen={!!open} threadTitle="Grade 11 teachers" />
     </div>
