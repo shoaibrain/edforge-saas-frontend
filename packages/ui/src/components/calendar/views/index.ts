@@ -14,3 +14,4 @@ export { MONTH_WORDS, MonthGrid, type MonthGridDay, type MonthGridProps, type Mo
 export { PhoneMonth, type PhoneMonthProps } from './PhoneMonth'
 export { OwnDay, type ComingUpRow, type OwnDayProps } from './OwnDay'
 export { LessonSwatch, SCHOOL_DAY_VIEW_WORDS, SchoolDayView, type SchoolDayViewProps, type SchoolDayViewWords } from './SchoolDayView'
+export { CLASS_WALL_VIEW_WORDS, ClassWallView, PhoneClassWall, type ClassWallViewProps, type ClassWallViewWords, type PhoneClassWallProps } from './ClassWallView'

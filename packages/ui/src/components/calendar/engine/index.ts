@@ -83,3 +83,19 @@ export {
   type SchoolDayInput,
   type SchoolDayWords,
 } from './school-day'
+export {
+  classWall,
+  lessonId,
+  openPeriod,
+  WALL_WORDS,
+  type ClassLesson,
+  type ClassWall,
+  type ClassWallInput,
+  type OpenPeriod,
+  type WallCell,
+  type WallClass,
+  type WallLine,
+  type WallPeriod,
+  type WallRow,
+  type WallWords,
+} from './class-wall'
