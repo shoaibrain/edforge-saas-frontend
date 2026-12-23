@@ -112,7 +112,8 @@
       "leftOutIfAdd_one": "{{n}} row left out if you add now",
       "leftOutIfAdd_other": "{{n}} rows left out if you add now",
       "undoFor_one": "Undo for {{n}} day",
-      "undoFor_other": "Undo for {{n}} days"
+      "undoFor_other": "Undo for {{n}} days",
+      "nextCheck": "Next: check the rows"
     }
   },
   "refresh": "Refresh",

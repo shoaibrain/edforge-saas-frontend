@@ -1,11 +1,10 @@
-import { useEffect, useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { cn, focusRing } from '../../utils'
 import { useBreakpoint } from '../../hooks/useBreakpoint'
 import { buttons, card, sectionTitle } from './styles'
 import { useImportNumber } from './number'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../table/primitives'
 import { Input } from '../forms/Input'
 
 export interface RowFixColumn {
@@ -20,6 +19,8 @@ export interface RowFix {
   /** The values as sent, by column id. */
   cells: Readonly<Record<string, string>>
   problem: { columnId: string; message: string }
+  /** The name lists show, when it differs from the first column as sent ("Angelina Porter" for a cell that says "Angelina"). */
+  label?: string
 }
 
 export interface RowFixesProps {
@@ -70,37 +71,37 @@ export function RowFixes({ rows, total, columns, onFix, onLeaveOut, onLeaveAllOu
 function RowFixSheet({ rows, columns, onFix, onLeaveOut }: Pick<RowFixesProps, 'rows' | 'columns' | 'onFix' | 'onLeaveOut'>) {
   const { t } = useTranslation('common')
   const n = useImportNumber()
-  const th = 'h-auto border-b border-[rgb(var(--separator))] px-3 py-2.5 text-start text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]'
+  const th = 'border-b border-[rgb(var(--separator))] px-3 py-2.5 text-start text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]'
   return (
     <div className={cn(card, 'overflow-auto')}>
-      <Table className="border-collapse">
-        <TableHeader>
-          <TableRow className="border-0 hover:bg-transparent">
-            <TableHead scope="col" className={th}>{t('importKit.check.row')}</TableHead>
+      <table className="w-full border-collapse text-sm leading-5.5">
+        <thead>
+          <tr>
+            <th scope="col" className={th}>{t('importKit.check.row')}</th>
             {columns.map((c) => (
-              <TableHead key={c.id} scope="col" className={th}>{c.label}</TableHead>
+              <th key={c.id} scope="col" className={th}>{c.label}</th>
             ))}
-            <TableHead scope="col" className={th}>
+            <th scope="col" className={th}>
               <span className="sr-only">{t('importKit.check.leaveOut')}</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
           {rows.map((r, i) => {
             const td = cn('px-3 py-2.5 align-top', i < rows.length - 1 && 'border-b border-[rgb(var(--separator))]')
             return (
-              <TableRow key={r.rowNumber} className="border-0 hover:bg-transparent">
-                <TableCell className={cn(td, 'text-[rgb(var(--text-secondary))] tabular-nums')}>{n(r.rowNumber)}</TableCell>
+              <tr key={r.rowNumber}>
+                <td className={cn(td, 'text-[rgb(var(--text-secondary))] tabular-nums')}>{n(r.rowNumber)}</td>
                 {columns.map((c) =>
                   c.id === r.problem.columnId ? (
-                    <TableCell key={c.id} className={cn(td, 'bg-[rgb(var(--state-warning-bg))]')}>
+                    <td key={c.id} className={cn(td, 'bg-[rgb(var(--state-warning-bg))]')}>
                       <CellFix row={r} column={c} onFix={onFix} />
-                    </TableCell>
+                    </td>
                   ) : (
-                    <TableCell key={c.id} className={cn(td, 'tabular-nums text-[rgb(var(--text-primary))]')}>{r.cells[c.id]}</TableCell>
+                    <td key={c.id} className={cn(td, 'tabular-nums text-[rgb(var(--text-primary))]')}>{r.cells[c.id]}</td>
                   ),
                 )}
-                <TableCell className={td}>
+                <td className={td}>
                   <button
                     type="button"
                     className={cn(buttons.plain, 'min-h-8 px-2')}
@@ -109,44 +110,51 @@ function RowFixSheet({ rows, columns, onFix, onLeaveOut }: Pick<RowFixesProps, '
                   >
                     {t('importKit.check.leaveOut')}
                   </button>
-                </TableCell>
-              </TableRow>
+                </td>
+              </tr>
             )
           })}
-        </TableBody>
-      </Table>
+        </tbody>
+      </table>
     </div>
   )
 }
 
+/** The value as sent, typed over in place (desktop sheet): no box, a dashed warning line under it. */
 function CellFix({ row, column, onFix }: { row: RowFix; column: RowFixColumn; onFix: RowFixesProps['onFix'] }) {
   const { t } = useTranslation('common')
   const n = useImportNumber()
   const whyId = useId()
   const sent = row.cells[column.id] ?? ''
-  const [value, setValue] = useState(sent)
-  useEffect(() => setValue(sent), [sent])
+  const ref = useRef<HTMLSpanElement>(null)
   const commit = () => {
+    const value = ref.current?.textContent ?? ''
     if (value !== sent) onFix(row.rowNumber, column.id, value)
   }
   return (
     <>
-      <Input
-        size="sm"
-        invalid
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') commit()
-          if (e.key === 'Escape') setValue(sent)
-        }}
+      <span
+        ref={ref}
+        role="textbox"
+        tabIndex={0}
+        contentEditable
+        suppressContentEditableWarning
         aria-label={t('importKit.check.cellLabel', { column: column.label, n: n(row.rowNumber) })}
         aria-describedby={whyId}
         aria-invalid="true"
-        className="min-h-8 rounded-none border-0 border-b border-dashed border-[rgb(var(--state-warning-fg))] bg-transparent px-0 text-sm tabular-nums focus-within:ring-0"
-      />
-      <span id={whyId} className="mt-0.5 block text-xs text-[rgb(var(--state-warning-fg))]">
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            commit()
+          }
+          if (e.key === 'Escape' && ref.current) ref.current.textContent = sent
+        }}
+        className="block min-h-5 border-b border-dashed border-[rgb(var(--state-warning-fg))] text-[rgb(var(--text-primary))] tabular-nums outline-none"
+      >
+        {sent}
+      </span>
+      <span id={whyId} className="mt-0.5 block text-xs leading-5.5 text-[rgb(var(--state-warning-fg))]">
         {row.problem.message}
       </span>
     </>
@@ -177,7 +185,7 @@ function RowFixList({ rows, columns, selectedRow, onSelectRow }: { rows: readonl
                 {t('importKit.check.rowN', { n: n(r.rowNumber) })}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-phone-subhead leading-5 font-semibold text-[rgb(var(--text-primary))]">{name ? r.cells[name] : ''}</span>
+                <span className="block text-phone-subhead leading-5 font-semibold text-[rgb(var(--text-primary))]">{r.label ?? (name ? r.cells[name] : '')}</span>
                 <span className="block text-phone-footnote leading-4.5 text-[rgb(var(--state-warning-fg))]">{r.problem.message}</span>
               </span>
               <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-[rgb(var(--text-tertiary))]" />
@@ -210,7 +218,7 @@ export function RowFixDetail({ row, columns, onFix, onLeaveOut, className }: Row
   return (
     <div className={cn(card, 'p-4 md:p-5', className)}>
       <div className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{t('importKit.check.rowAsSent', { n: n(row.rowNumber) })}</div>
-      <h3 className="m-0 mt-1 mb-4 text-base leading-6 font-semibold">{name ? row.cells[name.id] : ''}</h3>
+      <h3 className="m-0 mt-1 mb-4 text-base leading-6 font-semibold">{row.label ?? (name ? row.cells[name.id] : '')}</h3>
       <div className="flex flex-col gap-3">
         {shown.map((c) => {
           const bad = c.id === row.problem.columnId

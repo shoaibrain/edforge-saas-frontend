@@ -90,12 +90,13 @@ export const ROWS: RowFix[] = [
   {
     rowNumber: 301,
     cells: {
-      name: "Angelina Porter",
+      name: "Angelina",
       class: "3 B",
       birthDate: "11/21/2018",
       parentMobile: "(970) 555-0112",
     },
     problem: { columnId: "name", message: "Family name missing" },
+    label: "Angelina Porter",
   },
 ];
 

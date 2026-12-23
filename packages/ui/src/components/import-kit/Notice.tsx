@@ -34,13 +34,13 @@ export function ImportNotice({ tone, icon, children, action, className }: Import
         className,
       )}
     >
-      <Icon aria-hidden="true" className="mt-px h-4 w-4 shrink-0" />
+      <Icon aria-hidden="true" strokeWidth={1.75} className="mt-px h-4.5 w-4.5 shrink-0" />
       <span className="flex-1">{children}</span>
       {action && (
         <button
           type="button"
           onClick={action.onSelect}
-          className="-my-1.5 min-h-8 shrink-0 rounded-[10px] px-2 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-secondary)/0.6)]"
+          className="min-h-8 shrink-0 rounded-[12px] px-4 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-secondary)/0.6)]"
         >
           {action.label}
         </button>

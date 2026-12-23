@@ -85,7 +85,7 @@ export function CheckQuestion({ id, title, detail, options, answer, onAnswer, po
               className={cn(
                 'min-h-10 rounded-[12px] border px-3.5 text-phone-subhead leading-5 font-medium transition-colors duration-150',
                 on
-                  ? 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]'
+                  ? 'border-[rgb(var(--separator))] bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))] ring-[1.5px] ring-[rgb(var(--tint-ink))] ring-inset'
                   : 'border-[rgb(var(--separator))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]',
                 focusRing,
               )}

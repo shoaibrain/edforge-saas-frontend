@@ -174,10 +174,12 @@ export function AddOutcome({ title, groups, className }: { title: string; groups
  * Under the commit: "4 rows left out if you add now · Undo for 7 days". The undo part only when the caller has
  * a window from the server; the students import undo API states none today, so callers leave undoDays out.
  */
-export function ImportCommitNote({ leftOut, undoDays, className }: { leftOut: number; undoDays?: number; className?: string }) {
+/** `next`: the columns are matched and the rows come next ("Next: check the rows"). */
+export function ImportCommitNote({ leftOut, undoDays, next, className }: { leftOut: number; undoDays?: number; next?: boolean; className?: string }) {
   const { t } = useTranslation('common')
   const n = useImportNumber()
   const parts = [
+    next ? t('importKit.add.nextCheck') : null,
     leftOut > 0 ? t('importKit.add.leftOutIfAdd', { count: leftOut, n: n(leftOut) }) : null,
     undoDays ? t('importKit.add.undoFor', { count: undoDays, n: n(undoDays) }) : null,
   ].filter(Boolean)

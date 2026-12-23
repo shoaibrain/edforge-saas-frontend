@@ -149,10 +149,12 @@ export default function BringInGolden() {
   const commitPress = go(current === "match" ? "default" : "running");
   const addShort =
     current === "match" ? "Check" : `Add ${addCount.toLocaleString("en-US")}`;
-  const leftOut = current === "check" && state !== "clear" ? facts.fix : 0;
+  const leftOut =
+    current === "check" && state !== "clear" ? (big ? 14 : ROWS.length) : 0;
   const note = canAdd ? (
     <ImportCommitNote
       leftOut={leftOut}
+      next={current === "match"}
       undoDays={current === "check" ? 7 : undefined}
     />
   ) : undefined;
@@ -359,6 +361,7 @@ export default function BringInGolden() {
             <RowFixes
               rows={rows}
               total={big ? facts.fix : undefined}
+              layout={desktop ? "sheet" : bp === "phone" ? "list" : "split"}
               columns={COLUMNS}
               selectedRow={selected}
               onSelectRow={setSelected}

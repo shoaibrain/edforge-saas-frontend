@@ -72,6 +72,20 @@ test.describe("bring in kit golden, desktop", () => {
       await expect(page.getByRole("button", { name })).toBeVisible();
     await expect(page.getByText("Where they went")).toBeVisible();
   });
+
+  test("desktop rows to fix: the cell as sent is typed over in place", async ({
+    page,
+  }) => {
+    await open(page, "default");
+    const cell = page.getByRole("textbox", { name: /Name, row 301/ });
+    await expect(cell).toHaveText("Angelina");
+    await expect(page.getByText("Row 52 as sent")).toHaveCount(0);
+  });
+
+  test("matched on a desktop says what comes next", async ({ page }) => {
+    await open(page, "matched");
+    await expect(page.getByText("Next: check the rows")).toBeVisible();
+  });
 });
 
 test.describe("bring in kit golden, phone", () => {
@@ -151,10 +165,19 @@ test.describe("bring in kit golden, controls lead to the drawn states (RULINGS 2
     await sevenB.click();
     await expect(sevenB).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByText("3 questions, then 4 rows")).toBeVisible();
-    await page.getByRole("button", { name: "Leave all 4 out" }).click();
+    await page.getByRole("button", { name: "Leave this row out" }).click();
+    await expect(page.getByText("3 questions, then 3 rows")).toBeVisible();
+    // A row left out by hand is still left out when the person adds.
+    await expect(
+      page.getByText("4 rows left out if you add now · Undo for 7 days"),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Leave all 3 out" }).click();
     await expect(page.getByText("3 questions, then 0 rows")).toBeVisible();
+    await expect(
+      page.getByText("4 rows left out if you add now · Undo for 7 days"),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Undo" }).click();
-    await expect(page.getByText("3 questions, then 4 rows")).toBeVisible();
+    await expect(page.getByText("3 questions, then 3 rows")).toBeVisible();
   });
 
   test("Cancel asks first once there are answers; Discard goes back to bringing the file", async ({
@@ -205,6 +228,22 @@ test.describe("bring in kit golden, iPad", () => {
     await expect(foot.getByRole("button", { name: "Cancel" })).toBeVisible();
     await expect(
       foot.getByRole("button", { name: "Add 398 students" }),
+    ).toBeVisible();
+  });
+
+  test("rows to fix: the list beside the chosen row as sent", async ({
+    page,
+  }) => {
+    await open(page, "default");
+    await expect(page.getByText("Row 52 as sent")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Save the fix" }),
+    ).toBeVisible();
+    await expect(page.getByRole("table")).toHaveCount(0);
+    await page.getByRole("button", { name: /Row 301/ }).click();
+    await expect(page.getByText("Row 301 as sent")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Angelina Porter" }),
     ).toBeVisible();
   });
 });
