@@ -4,3 +4,4 @@ export { DaySpine, type DaySpineProps, type SpineRowView, type SpineItem, type S
 export { OverviewSection, type OverviewSectionProps, type OverviewRow } from './OverviewSection'
 export { OverviewNeeds, type OverviewNeedsProps, type NeedRow } from './OverviewNeeds'
 export { OverviewPill, type OverviewPillProps } from './OverviewPill'
+export { OverviewJob, type OverviewJobProps } from './OverviewJob'
