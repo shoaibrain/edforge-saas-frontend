@@ -1,0 +1,91 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import {
+  academicYearResponseSchema,
+  enrollmentResponseSchema,
+  familyListResponseSchema,
+  schoolResponseSchema,
+  sectionResponseSchema,
+  staffListResponseSchema,
+  staffResponseSchema,
+  studentListResponseSchema,
+  studentResponseSchema,
+  workspaceSettingsResponseSchema,
+} from '@aibrains/shared-types'
+// @ts-expect-error the generator is plain JavaScript
+import { build, findSource, serialize } from '../../../scripts/sample-school/generate.mjs'
+import { SAMPLE, academicYearDto, enrollmentDto, familyListItem, schoolDto, sectionDto, staffDto, studentDto, studentsOf, workspaceSettingsDto } from '.'
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+const TEXT = readFileSync(join(__dirname, 'sample-school.json'), 'utf8')
+
+describe('the sample school as API responses (published @aibrains/shared-types)', () => {
+  it('every student, as one record and as the list', () => {
+    for (const s of SAMPLE.students) studentResponseSchema.parse(studentDto(s))
+    studentListResponseSchema.parse({ items: SAMPLE.students.map(studentDto), hasMore: false, total: SAMPLE.students.length })
+  })
+  it('every staff record, as one record and as the list', () => {
+    for (const p of SAMPLE.staff) staffResponseSchema.parse(staffDto(p))
+    staffListResponseSchema.parse({ items: SAMPLE.staff.map(staffDto), hasMore: false })
+  })
+  it('every class as a section, every enrollment, every family', () => {
+    for (const c of SAMPLE.classes) sectionResponseSchema.parse(sectionDto(c))
+    for (const s of SAMPLE.students) enrollmentResponseSchema.parse(enrollmentDto(s))
+    familyListResponseSchema.parse({ items: SAMPLE.families.map(familyListItem), hasMore: false })
+  })
+  it('the school, its year and the workspace settings', () => {
+    schoolResponseSchema.parse(schoolDto())
+    academicYearResponseSchema.parse(academicYearDto())
+    workspaceSettingsResponseSchema.parse(workspaceSettingsDto())
+  })
+})
+
+describe('the sample school says what the design says', () => {
+  it('438 students in 26 classes, 300 families, 48 staff', () => {
+    expect([SAMPLE.students.length, SAMPLE.classes.length, SAMPLE.families.length, SAMPLE.staff.length]).toEqual([438, 26, 300, 48])
+    for (const c of SAMPLE.classes) expect(studentsOf(c).length, c.key).toBe(c.size)
+    const a = SAMPLE.attendanceToday
+    expect(a.in + a.late + a.absent + a.notMarked).toBe(SAMPLE.students.length)
+    expect(a.in + a.late).toBe(SAMPLE.counts.inToday)
+  })
+  it('a US school: GENERIC, USD, en-US, Gregorian, a Monday week, Mountain time, frozen at 10:48 AM on Feb 10, 2027', () => {
+    const s = SAMPLE.school
+    expect([SAMPLE.tenant.archetype, s.currency, s.locale, s.calendarSystem, s.weekStartsOn, s.timeZone]).toEqual(['GENERIC', 'USD', 'en-US', 'gregorian', 'monday', 'America/Denver'])
+    expect(SAMPLE.now.iso).toBe('2027-02-10T17:48:00.000Z')
+  })
+  it('every persona signs in as a record of the school', () => {
+    expect(SAMPLE.personas.map((p) => p.id)).toEqual(expect.arrayContaining(['admin', 'principal', 'vice-principal', 'teacher', 'accountant', 'nurse', 'counselor', 'parent', 'student']))
+    for (const p of SAMPLE.personas) expect(p.staffId ?? p.guardianId ?? p.studentId, p.id).toBeTruthy()
+  })
+  it('every family member, guardian and class is linked both ways', () => {
+    const kids = new Set(SAMPLE.families.flatMap((f) => f.studentIds))
+    expect(kids.size).toBe(SAMPLE.students.length)
+    for (const s of SAMPLE.students) expect(SAMPLE.families.find((f) => f.id === s.familyId)?.studentIds).toContain(s.id)
+  })
+})
+
+describe('nothing in it is real', () => {
+  it('phone numbers are fictional (555-0100 to 555-0199) and mail goes to the school domain or example.com', () => {
+    const phones = [SAMPLE.school.phone, ...SAMPLE.families.flatMap((f) => f.guardians.map((g) => g.phone))]
+    for (const p of phones) expect(p).toMatch(/^\(970\) 555-01\d\d$/)
+    for (const e of [...SAMPLE.staff.map((p) => p.email), ...SAMPLE.families.flatMap((f) => f.guardians.map((g) => g.email))]) expect(e).toMatch(/@(alderridge\.org|example\.com)$/)
+  })
+  it('no Nepal values and no live tenant names', () => {
+    expect(TEXT).not.toMatch(/NPR|Kathmandu|bikram|ne-NP|PABSON|NPL|Scoggins|Janata|Poush|[\u0900-\u097F]/i)
+  })
+  it('every id is a name-based UUID, and none repeats', () => {
+    const ids = [SAMPLE.tenant.id, SAMPLE.school.id, SAMPLE.year.id, ...SAMPLE.otherSchools.map((x) => x.id), ...SAMPLE.classes.map((x) => x.id), ...SAMPLE.staff.map((x) => x.id), ...SAMPLE.families.map((x) => x.id), ...SAMPLE.students.map((x) => x.id), ...SAMPLE.personas.map((x) => x.userId)]
+    for (const id of ids) expect(id).toMatch(UUID)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+})
+
+const source = findSource()
+describe('generated, not hand-edited', () => {
+  it.skipIf(!source)('the committed fixture is what the design\u2019s data file generates', async () => {
+    const { createHash } = await import('node:crypto')
+    const buf = readFileSync(source!)
+    expect(serialize(build(JSON.parse(buf.toString('utf8')), createHash('sha256').update(buf).digest('hex')))).toBe(TEXT)
+  })
+})
