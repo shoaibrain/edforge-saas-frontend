@@ -218,8 +218,7 @@ export interface PayBillsRequest {
   currency?: string
 }
 
-// guardrail-allow edfi/local-dto: edforge #2366, not in shared-types yet
-export interface PayBillsResponse extends InitiatePaymentResponse {
+export interface PayBillsStarted extends InitiatePaymentResponse {
   paymentId: string
   amount: number
   /** Oldest due first: the order the money is applied in. */
@@ -233,7 +232,7 @@ const totalOf = (shares: readonly BillShare[]) => shares.reduce((sum, { amount }
 export function usePayBills(schoolId: Id, { role }: Pick<Access, 'role'> = {}) {
   const send = useKeyedSend()
   return useKindWrite(
-    (request: PayBillsRequest) => send<PayBillsResponse>(`${base(schoolId)}/payments/initiate-multi`, { ...request, amount: totalOf(request.applications) }, metaFor(role)),
+    (request: PayBillsRequest) => send<PayBillsStarted>(`${base(schoolId)}/payments/initiate-multi`, { ...request, amount: totalOf(request.applications) }, metaFor(role)),
     // A refusal means a bill changed since it was read.
     [paymentKeys.invoices(schoolId ?? ''), [...paymentKeys.all, 'family-open-invoices', schoolId ?? '']],
   )

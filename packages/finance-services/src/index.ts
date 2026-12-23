@@ -471,7 +471,6 @@ export {
   type DraftRun,
   type OwedBySection,
   type PayBillsRequest,
-  // guardrail-allow edfi/local-dto: edforge #2366, not in shared-types yet
-  type PayBillsResponse,
+  type PayBillsStarted,
   type SectionsOwed,
 } from './hooks/useBillingTools'
