@@ -23,6 +23,8 @@ describe('placeHref: a design link as a URL on uat', () => {
     // Today's Accounts page has no by-bill view to open, so the button has nowhere to go yet.
     expect(placeHref('accounts/by-bill#late', 'accountant')).toBeNull()
     expect(placeHref('accounts/no-such-view', 'principal')).toBeNull()
+    expect(placeHref('admit/admit', 'principal')).toBe('/academics/students/new')
+    expect(placeHref('admit/no-such-view', 'principal')).toBeNull()
   })
 
   it('null where nothing on uat opens it yet', () => {

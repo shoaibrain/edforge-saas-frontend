@@ -766,11 +766,23 @@
    "notes",
    "queue"
   ],
+  "academics-overview": [
+   "overview"
+  ],
   "accounts": [
    "by-family",
    "by-bill",
    "credit-to-apply",
    "billed-twice"
+  ],
+  "add-route": [
+   "add"
+  ],
+  "add-staff": [
+   "add"
+  ],
+  "admit": [
+   "admit"
   ],
   "bill-students": [
    "bill",
@@ -806,9 +818,18 @@
    "lessons",
    "diary"
   ],
+  "collections": [
+   "report"
+  ],
+  "counter": [
+   "take-payment"
+  ],
   "curriculum": [
    "courses",
    "add-course"
+  ],
+  "drive-mode": [
+   "drive"
   ],
   "enter-marks": [
    "ledger",
@@ -819,6 +840,9 @@
    "marking",
    "results",
    "marking-teacher"
+  ],
+  "exams": [
+   "list"
   ],
   "family-fees": [
    "fees",
@@ -831,6 +855,15 @@
    "part-month",
    "agreements"
   ],
+  "fee-setup": [
+   "fees"
+  ],
+  "finance-overview": [
+   "overview"
+  ],
+  "handover": [
+   "pickup"
+  ],
   "helper-trip": [
    "trip",
    "boarding"
@@ -839,9 +872,15 @@
    "students",
    "scans"
   ],
+  "incidents": [
+   "incidents"
+  ],
   "inquiries": [
    "desk",
    "public-link"
+  ],
+  "invoice": [
+   "invoice"
   ],
   "leave": [
    "leave",
@@ -855,6 +894,9 @@
   "leave-edforge": [
    "data-copy",
    "close"
+  ],
+  "library-desk": [
+   "desk"
   ],
   "meeting-day": [
    "set-up",
@@ -875,9 +917,15 @@
    "bus",
    "someone-else"
   ],
+  "night-attendance": [
+   "roll"
+  ],
   "payments": [
    "payments",
    "cheques"
+  ],
+  "plan-exam": [
+   "plan"
   ],
   "print": [
    "id-cards",
@@ -898,6 +946,9 @@
    "route",
    "fee"
   ],
+  "school-documents": [
+   "school-papers"
+  ],
   "send-to-families": [
    "form",
    "notice"
@@ -916,6 +967,9 @@
    "plan",
    "scope-line"
   ],
+  "sick-bay": [
+   "sick-bay"
+  ],
   "staff": [
    "directory",
    "here-today",
@@ -933,6 +987,9 @@
    "give-login",
    "papers"
   ],
+  "student-leaves": [
+   "leave-school"
+  ],
   "student-record": [
    "record",
    "papers",
@@ -943,6 +1000,9 @@
    "list",
    "to-fix-duplicates",
    "enrollments"
+  ],
+  "take-attendance": [
+   "roll"
   ],
   "timetable": [
    "whole-school",
