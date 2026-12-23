@@ -11,7 +11,7 @@ import type { ReactNode } from 'react'
 import { shownEmail } from '@edforge/types'
 import { MessageSquare, Send } from 'lucide-react'
 import { Who, type SheetColumn, type TableSheet } from '@edforge/ui'
-import { CANT_SIGN_IN_PRESET, classesOf, type ActiveWord, type DayWord, type LastSeen, type PersonRow, type StaffPreset } from '../../lib/people'
+import { CANT_SIGN_IN_PRESET, NOT_IN_PRESET, classesOf, type ActiveWord, type DayWord, type LastSeen, type PersonRow, type StaffPreset } from '../../lib/people'
 import { ActiveText, ClassesText, DayWordCell, LastSeenText, StaffFace } from './staff-cells'
 
 type T = (key: string, options?: Record<string, unknown>) => string
@@ -96,7 +96,7 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
     run: (rows: readonly PersonRow[]) => o.onGiveLogins(o.loginable(rows)),
   }
 
-  const noun = !leader ? t('staffDir.noun') : o.preset === 'in' ? t('staffDir.count.in') : away ? t('staffDir.count.away') : unmarked ? t('staffDir.count.unmarked') : o.preset === CANT_SIGN_IN_PRESET ? t('staffDir.count.cantSignIn') : t('staffDir.noun')
+  const noun = !leader ? t('staffDir.noun') : o.preset === 'in' ? t('staffDir.count.in') : away ? t('staffDir.count.away') : unmarked ? t('staffDir.count.unmarked') : o.preset === CANT_SIGN_IN_PRESET ? t('staffDir.count.cantSignIn') : o.preset === NOT_IN_PRESET ? t('staffDir.count.notIn') : t('staffDir.noun')
 
   return {
     id: `people.staff.${o.admin ? 'admin' : leader ? 'leader' : 'colleague'}`,

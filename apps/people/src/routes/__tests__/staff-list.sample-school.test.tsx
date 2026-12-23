@@ -17,6 +17,7 @@ import { SAMPLE, samplePersona } from '../../../../../test-utils/fixtures/sample
 import { SAMPLE_DAY, SAMPLE_LEAVE, sampleDay, type SampleDay } from '../../../../../test-utils/mocks/people/sample-day'
 import { resetViewport, setDesktop, setPhone } from '../../../../../test-utils/phone'
 import { AsPersona, type Persona } from '../../__tests__/as-persona'
+import { discardSave, queuedSaves } from '@edforge/api-client/save-queue'
 
 const navigate = vi.hoisted(() => vi.fn())
 const search = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
@@ -101,6 +102,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  for (const save of queuedSaves()) discardSave(save.id)
   setOnline(true)
   resetViewport()
   vi.useRealTimers()
@@ -251,24 +253,117 @@ describe('Mark in', () => {
     for (const name of SAMPLE_DAY.away) expect(screen.queryByRole('button', { name: `Mark ${name} in` })).toBeNull()
   })
 
-  it('offline it is dimmed with "Needs a connection" and sends nothing; the card says when its figures are from', async () => {
+  it('offline it is kept on the device as pending, never as saved, and sends when back online', async () => {
     search.value = { show: 'unmarked' }
     renderAs('principal')
     const btn = await screen.findByRole('button', { name: 'Mark Paige Lawson in' }, { timeout: 5000 })
     setOnline(false)
-    await vi.waitFor(() => expect(btn.getAttribute('aria-disabled')).toBe('true'))
-    expect(screen.getByText('Needs a connection')).toBeTruthy()
+    await screen.findByText(/· offline$/)
+    expect(btn.getAttribute('aria-disabled')).toBeNull()
     fireEvent.click(btn)
+    await vi.waitFor(() => expect(within(row(/Paige Lawson/)!).getByText('Saved on this phone · sends when online')).toBeTruthy())
+    expect(screen.queryByRole('button', { name: 'Mark Paige Lawson in' })).toBeNull()
+    expect(preset(/^Not marked\s*1$/)).toBeTruthy()
+    expect(preset(/^In today\s*44$/)).toBeTruthy()
+    expect(toasts.success).not.toHaveBeenCalled()
     expect(day.puts).toHaveLength(0)
-    cleanup()
+    expect(queuedSaves()).toHaveLength(1)
+
     setOnline(true)
-    search.value = {}
+    await vi.waitFor(() => expect(day.puts).toHaveLength(1), { timeout: 5000 })
+    const paige = SAMPLE.staff.find((p) => p.firstName === 'Paige' && p.lastName === 'Lawson')!
+    expect(day.puts[0].entries).toHaveLength(45)
+    expect(day.puts[0].entries.find((e) => e.staffId === paige.id)).toEqual({ staffId: paige.id, status: 'present', checkIn: '10:48' })
+    expect(day.puts[0].expectedVersion).toBe(3)
+    await vi.waitFor(() => expect(preset(/^In today\s*45$/)).toBeTruthy(), { timeout: 5000 })
+    expect(preset(/^Not marked\s*0$/)).toBeTruthy()
+    expect(queuedSaves()).toHaveLength(0)
+  })
+
+  it('a kept mark the server refuses says so beside its button, which becomes Try again', async () => {
+    server.use(http.put('/api/schools/:schoolId/staff-attendance/:date', () => HttpResponse.json({ message: 'Refused', code: 'VALIDATION_ERROR' }, { status: 400 }), { once: true }))
+    search.value = { show: 'unmarked' }
+    renderAs('principal')
+    const btn = await screen.findByRole('button', { name: 'Mark Paige Lawson in' }, { timeout: 5000 })
+    setOnline(false)
+    await screen.findByText(/· offline$/)
+    fireEvent.click(btn)
+    await vi.waitFor(() => expect(screen.getByText('Saved on this phone · sends when online')).toBeTruthy())
+    setOnline(true)
+    const alert = await screen.findByRole('alert', {}, { timeout: 5000 })
+    expect(alert.textContent).toBe('Couldn’t mark Paige Lawson in. Nothing was saved.')
+    expect(row(/Paige Lawson/)!.contains(alert)).toBe(true)
+    expect(preset(/^Not marked\s*1$/)).toBeTruthy()
+    const retry = within(row(/Paige Lawson/)!).getByRole('button', { name: 'Try again' })
+    expect(retry.getAttribute('aria-describedby')).toBe(alert.id)
+    fireEvent.click(retry)
+    await vi.waitFor(() => expect(day.puts).toHaveLength(1), { timeout: 5000 })
+    await vi.waitFor(() => expect(preset(/^In today\s*45$/)).toBeTruthy(), { timeout: 5000 })
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('an online mark that fails says so beside its button, never in a toast, and Try again sends it', async () => {
+    server.use(http.put('/api/schools/:schoolId/staff-attendance/:date', () => HttpResponse.json({ message: 'Down' }, { status: 503 }), { once: true }))
+    search.value = { show: 'unmarked' }
+    renderAs('admin')
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark Paige Lawson in' }, { timeout: 5000 }))
+    const alert = await screen.findByRole('alert', {}, { timeout: 5000 })
+    expect(alert.textContent).toBe('Couldn’t mark Paige Lawson in. Nothing was saved.')
+    expect(toasts.error).not.toHaveBeenCalled()
+    expect(preset(/^Not marked\s*1$/)).toBeTruthy()
+    fireEvent.click(within(row(/Paige Lawson/)!).getByRole('button', { name: 'Try again' }))
+    await vi.waitFor(() => expect(day.puts).toHaveLength(1), { timeout: 5000 })
+    await vi.waitFor(() => expect(toasts.success).toHaveBeenCalled())
+    expect(preset(/^In today\s*45$/)).toBeTruthy()
+  })
+
+  it('offline the card says when its figures are from, and Find a cover is not drawn (a gap, #2392)', async () => {
     renderAs('principal')
     await ready()
     await dayRead()
     expect(card()?.querySelector('p')?.textContent).toMatch(/^44 of 48 are in\./)
     setOnline(false)
     await vi.waitFor(() => expect(card()?.querySelector('p')?.textContent).toMatch(/^44 of 48 were in at \d{1,2}:\d{2}\s?[AP]M\.$/), { timeout: 5000 })
+    expect(document.body.textContent).not.toMatch(/Find a cover/)
+  })
+})
+
+describe('See all on the Today card (rule 5b)', () => {
+  /** Two more not in yet than the sample day: six rows, so the card shows three and See all 6. */
+  function busierDay() {
+    const late = ['Claire Greene', 'Paul Rivera'].map((n) => SAMPLE.staff.find((p) => `${p.firstName} ${p.lastName}` === n)!.id)
+    server.use(
+      http.get('/api/schools/:schoolId/staff-attendance', () => HttpResponse.json({ enabled: true, days: [{ ...day.day(), entries: day.day().entries.filter((e) => !late.includes(e.staffId)) }] })),
+    )
+  }
+
+  it('filters the list in place to everyone who isn’t in, the count line says so, and clearing returns to All', async () => {
+    busierDay()
+    renderAs('principal')
+    await ready()
+    const see = await within(await vi.waitFor(() => card()!, { timeout: 5000 })).findByRole('button', { name: 'See all 6' }, { timeout: 5000 })
+    expect(within(card()!).getAllByRole('listitem')).toHaveLength(3)
+    fireEvent.click(see)
+    expect(navigate).toHaveBeenCalledTimes(1)
+    const call = navigate.mock.calls[0][0] as { to: string; search: (prev: Record<string, unknown>) => Record<string, unknown>; replace?: boolean }
+    expect(call.to).toBe('/staff')
+    expect(call.replace).toBeUndefined()
+    expect(call.search({ q: undefined })).toEqual({ q: undefined, show: 'notIn' })
+
+    cleanup()
+    navigate.mockReset()
+    search.value = { show: 'notIn' }
+    renderAs('principal')
+    await vi.waitFor(() => expect(screen.getAllByRole('row')).toHaveLength(7), { timeout: 5000 })
+    expect(card()).toBeNull()
+    for (const name of [...SAMPLE_DAY.away, SAMPLE_DAY.notIn, 'Claire Greene', 'Paul Rivera']) expect(row(new RegExp(name))).toBeTruthy()
+    expect(row(/Margaret Whitfield/)).toBeUndefined()
+    const count = document.querySelector('[data-table-count]')!
+    expect(count.textContent).toBe('6 of 48 aren’t in today · Show all')
+    for (const label of ['In today', 'Away', 'Not marked']) expect(preset(new RegExp(`^${label}`))!.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(within(count as HTMLElement).getByRole('button', { name: 'Show all' }))
+    const cleared = navigate.mock.calls.at(-1)![0] as { search: (prev: Record<string, unknown>) => Record<string, unknown> }
+    expect(cleared.search({ show: 'notIn' }).show).toBeUndefined()
   })
 })
 

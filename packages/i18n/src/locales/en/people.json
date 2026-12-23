@@ -2076,6 +2076,7 @@
       "in": "in today",
       "away": "away today",
       "unmarked": "not marked yet",
+      "notIn": "aren’t in today",
       "cantSignIn": "have no login yet"
     },
     "card": {
@@ -2113,8 +2114,9 @@
     "markIn": "Mark in",
     "markInName": "Mark {{name}} in",
     "markedIn": "{{name}} marked in at {{time}}",
-    "markFailed": "Couldn’t mark {{name}} in. Try again.",
-    "undoFailed": "Couldn’t undo marking {{name}} in.",
-    "needsConnection": "Needs a connection"
+    "markFailed": "Couldn’t mark {{name}} in.",
+    "markFailedRest": "Nothing was saved.",
+    "tryAgain": "Try again",
+    "undoFailed": "Couldn’t undo marking {{name}} in."
   }
 }

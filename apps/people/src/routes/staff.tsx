@@ -10,12 +10,13 @@
  * pushes the profile. Search, preset (`show`), department (`dept`), sort and
  * the open row live in the address (validateStaffSearch).
  */
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import type { StaffAttendanceEntryDto } from '@aibrains/shared-types'
 import { Plus, UserPlus, Users } from 'lucide-react'
 import { toast } from 'sonner'
+import { retrySave, useWaitingSaves, type WaitingSave } from '@edforge/api-client/save-queue'
 import { useTranslation } from '@edforge/i18n'
 import { addIsoDays, formatSchoolTime, localDigits, periodClockLabel, useSchoolSettings } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
@@ -50,6 +51,7 @@ import { useStaffRights } from '../hooks/useStaffRights'
 import { staffService } from '../services/staff.service'
 import {
   CANT_SIGN_IN_PRESET,
+  NOT_IN_PRESET,
   activeWordOf,
   awayKindOf,
   backOf,
@@ -75,6 +77,7 @@ import {
   type StaffSearch,
 } from '../lib/people'
 import { canGiveLogin } from '../lib/staff-lifecycle'
+import { MARK_IN_KIND, keepMarkIn } from '../lib/mark-in-queue'
 import { staffSheet } from '../components/staff-list/staff-sheet'
 import { StaffQuickLook } from '../components/staff-list/StaffQuickLook'
 import { TodayCard } from '../components/staff-list/TodayCard'
@@ -127,6 +130,19 @@ export default function StaffPage() {
   /** Mark in taps not yet read back from the server: the row moves at once (counts move in the same moment). */
   const [marked, setMarked] = useState<ReadonlyMap<string, StaffAttendanceEntryDto>>(new Map())
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set())
+  /** Online marks the server refused or never answered: said beside their button (FR-4). */
+  const [refused, setRefused] = useState<ReadonlySet<string>>(new Set())
+  const saves = useWaitingSaves()
+  /** Marks kept on this device for today, by staff id: waiting, sending, refused or just sent (FR-2). */
+  const kept = useMemo(() => {
+    const out = new Map<string, WaitingSave>()
+    for (const s of saves) if (s.kind === MARK_IN_KIND && s.subject?.schoolId === schoolId && s.subject?.date === today && s.subject.staffId) out.set(s.subject.staffId, s)
+    return out
+  }, [saves, schoolId, today])
+  const sentKey = [...kept.values()].filter((s) => s.status === 'sent').map((s) => s.id).join()
+  useEffect(() => {
+    if (sentKey && schoolId) void qc.invalidateQueries({ queryKey: ['people', 'staff-attendance', schoolId] })
+  }, [sentKey, schoolId, qc])
   const n = (v: number) => localDigits(v, i18n.language)
   const words = useAwayWords()
 
@@ -207,19 +223,29 @@ export default function StaffPage() {
       else next.delete(id)
       return next
     })
-  const busy = (id: string, on: boolean) =>
-    setPending((p) => {
+  const toggle = (set: typeof setPending) => (id: string, on: boolean) =>
+    set((p) => {
       const next = new Set(p)
       if (on) next.add(id)
       else next.delete(id)
       return next
     })
+  const busy = toggle(setPending)
+  const fail = toggle(setRefused)
 
-  /** One tap records In at the current time (PUT replaces the day's entries, so the saved ones go up with it). */
+  /**
+   * One tap records In at the current time (PUT replaces the day's entries, so the saved ones go up with it).
+   * Offline it is kept on this device and sends when online (rule 5): the row stays Not marked until then.
+   */
   const markIn = async (r: PersonRow) => {
-    if (!schoolId || !connected || pending.has(r.id)) return
-    const before = savedDay?.entries ?? []
+    if (!schoolId || pending.has(r.id) || kept.has(r.id)) return
     const entry: StaffAttendanceEntryDto = { staffId: r.id, status: 'present', checkIn: clockNow(timeZone) }
+    fail(r.id, false)
+    if (!connected) {
+      keepMarkIn({ schoolId, date: today, entry }, r.name)
+      return
+    }
+    const before = savedDay?.entries ?? []
     settle(r.id, entry)
     busy(r.id, true)
     try {
@@ -239,7 +265,7 @@ export default function StaffPage() {
       })
     } catch {
       settle(r.id, null)
-      toast.error(t('staffDir.markFailed', { name: r.name }))
+      fail(r.id, true)
     } finally {
       busy(r.id, false)
     }
@@ -249,11 +275,18 @@ export default function StaffPage() {
   const markInCell = useCallback(
     (r: PersonRow) =>
       placeOf(r) === 'unmarked' && !leaveToday(r, lines.get(r.id)) ? (
-        <MarkInButton name={r.name} offline={!connected} pending={pending.has(r.id)} onPress={() => void markIn(r)} />
+        <MarkInButton
+          name={r.name}
+          busy={pending.has(r.id)}
+          kept={kept.get(r.id)}
+          failed={refused.has(r.id)}
+          onPress={() => void markIn(r)}
+          onRetry={kept.get(r.id)?.status === 'parked' ? () => void retrySave(kept.get(r.id)!.id) : undefined}
+        />
       ) : null,
     // markIn reads the latest day through state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [placeOf, lines, connected, pending, savedDay],
+    [placeOf, lines, connected, pending, refused, kept, savedDay],
   )
 
   const go = useCallback(
@@ -264,7 +297,9 @@ export default function StaffPage() {
     () => (leader ? ['in', 'leave', ...(attendanceOn ? (['unmarked'] as const) : []), ...(admin ? ([CANT_SIGN_IN_PRESET] as const) : [])] : []),
     [leader, attendanceOn, admin],
   )
-  const pressed = raw.show && presets.includes(raw.show as StaffPreset) ? (raw.show as StaffPreset) : undefined
+  /** The presets plus See all's everyone-who-isn't-in, which has no button of its own (rule 5b). */
+  const filters = useMemo<StaffPreset[]>(() => (leader ? [...presets, NOT_IN_PRESET] : []), [leader, presets])
+  const pressed = raw.show && filters.includes(raw.show as StaffPreset) ? (raw.show as StaffPreset) : undefined
 
   const sheet = useMemo(
     () =>
@@ -306,8 +341,8 @@ export default function StaffPage() {
   const preset = url.preset as StaffPreset | undefined
   const dept = url.filter('dept')
   const searched = useMemo(() => onStaff.filter((r) => matchesSearch(r, url.query.q, jobOf(r)) && (!dept || inDepartment(r, dept))), [onStaff, url.query.q, jobOf, dept])
-  const counts = useMemo(() => presetCounts(searched, placeOf, presets), [searched, placeOf, presets])
-  const rows = useMemo(() => (preset && presets.includes(preset) ? searched.filter((r) => inPreset(r, placeOf(r), preset)) : searched), [searched, preset, presets, placeOf])
+  const counts = useMemo(() => presetCounts(searched, placeOf, filters), [searched, placeOf, filters])
+  const rows = useMemo(() => (preset && filters.includes(preset) ? searched.filter((r) => inPreset(r, placeOf(r), preset)) : searched), [searched, preset, filters, placeOf])
 
   const selection = useListSelection({ pageIds: rows.map((r) => r.id), allIds: rows.map((r) => r.id), enabled: leader, resetKey: JSON.stringify(listQueryKey(url.query)) })
   const [view, keepView] = useTableView('people.staff', raw.view)
@@ -375,6 +410,8 @@ export default function StaffPage() {
         counts={dayCounts(onStaff, placeOf)}
         rows={todayRows(onStaff, placeOf, awayOf)}
         asOf={!connected && figuresAt ? formatSchoolTime(new Date(figuresAt), { timeZone, language: i18n.language }) : undefined}
+        // A step of its own in history, so Back returns to All.
+        onSeeAll={() => void navigate({ to: '/staff', search: ((prev: Record<string, unknown>) => ({ ...prev, show: NOT_IN_PRESET })) as never })}
       />
     ) : null
   const top = (

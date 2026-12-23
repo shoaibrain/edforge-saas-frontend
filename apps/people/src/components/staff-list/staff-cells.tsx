@@ -4,10 +4,12 @@
  * last seen are leaders' only (D-19); a colleague reads the same presence as
  * a coarse word (R-64).
  */
-import { KeyRound, PlaneTakeoff, Sunrise } from 'lucide-react'
+import { useId } from 'react'
+import { CircleAlert, KeyRound, PlaneTakeoff, Sunrise } from 'lucide-react'
+import type { WaitingSave } from '@edforge/api-client/save-queue'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolTime, localDigits, periodClockLabel, useSchoolDate, useSchoolSettings } from '@edforge/date-utils'
-import { StatusWord, cn, focusRing } from '@edforge/ui'
+import { StatusWord, WaitingNote, cn, focusRing } from '@edforge/ui'
 import { classesOf, type ActiveWord, type DayWord, type LastSeen, type PersonRow } from '../../lib/people'
 import { StaffAvatar } from '../people-ui/StaffAvatar'
 import { TodayChip } from '../people-ui/parts'
@@ -141,28 +143,54 @@ export function ClassesText({ row, known = true }: { row: PersonRow; known?: boo
 const MARK = cn('rounded text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline', focusRing)
 
 /**
- * Mark in on a Not marked row: one tap records In at the current time. Offline it is dimmed and
- * says why; while the save is on its way it is dimmed too, never shown as saved.
+ * Mark in on a Not marked row: one tap records In at the current time. A mark kept on this device
+ * shows the waiting line in its place, never as saved (FR-2). A send that failed says so beside
+ * the button, which becomes Try again (FR-4).
  */
-export function MarkInButton({ name, onPress, offline, pending }: { name: string; onPress: () => void; offline: boolean; pending: boolean }) {
+export function MarkInButton({ name, onPress, busy, kept, failed, onRetry }: { name: string; onPress: () => void; busy: boolean; kept?: WaitingSave; failed?: boolean; onRetry?: () => void }) {
   const { t } = useTranslation('people')
-  const off = offline || pending
+  const timeZone = useSchoolSettings()?.timezone
+  const why = useId()
+  if (kept && kept.status !== 'parked') return <WaitingNote save={kept} timeZone={timeZone} className="min-w-0" />
+  if (failed || kept?.status === 'parked') {
+    const retry = onRetry ?? onPress
+    return (
+      <span className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1" data-mark-in="failed">
+        <span id={why} role="alert" className="inline-flex items-center gap-1.5 text-phone-footnote leading-4.5 text-[rgb(var(--state-danger-fg))]">
+          <CircleAlert aria-hidden="true" className="h-4 w-4 flex-none" strokeWidth={1.75} />
+          <span>
+            <b className="font-semibold">{t('staffDir.markFailed', { name })}</b> {t('staffDir.markFailedRest')}
+          </span>
+        </span>
+        <button
+          type="button"
+          aria-describedby={why}
+          onClick={(e) => {
+            e.stopPropagation()
+            retry()
+          }}
+          className={MARK}
+        >
+          {t('staffDir.tryAgain')}
+        </button>
+      </span>
+    )
+  }
   return (
     <span className="inline-flex flex-col items-start gap-0.5" data-mark-in="">
       <button
         type="button"
         aria-label={t('staffDir.markInName', { name })}
-        aria-disabled={off || undefined}
-        aria-busy={pending || undefined}
+        aria-disabled={busy || undefined}
+        aria-busy={busy || undefined}
         onClick={(e) => {
           e.stopPropagation()
-          if (!off) onPress()
+          if (!busy) onPress()
         }}
-        className={cn(MARK, off && 'cursor-default opacity-50 hover:no-underline')}
+        className={cn(MARK, busy && 'cursor-default opacity-50 hover:no-underline')}
       >
         {t('staffDir.markIn')}
       </button>
-      {offline && <span className="text-xs text-[rgb(var(--text-secondary))]">{t('staffDir.needsConnection')}</span>}
     </span>
   )
 }

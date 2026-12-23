@@ -3,9 +3,9 @@
  * Its lead line uses the presets' own counts (All = In today + Away + Not marked). It never
  * shows who is on EdForge, a count of people online or an hour chart (PC-6). Each away row
  * names the kind of absence and when the person is back, never the reason they gave (D-19).
- * Whoever isn't in yet comes first. When everyone is in it is one quiet line.
+ * Whoever isn't in yet comes first. When everyone is in it is one quiet line. See all filters the
+ * Staff list in place to everyone who isn't in (rule 5b).
  */
-import { useState } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
 import { cn, focusRing } from '@edforge/ui'
@@ -13,13 +13,11 @@ import type { DayCounts, TodayRow } from '../../lib/people'
 import { StaffAvatar } from '../people-ui/StaffAvatar'
 import { useAwayWords } from './away-words'
 
-/** More rows than this and the card shows the first three with See all. */
 const ROWS_SHOWN = 4
 
-export function TodayCard({ counts, rows, asOf }: { counts: DayCounts; rows: readonly TodayRow[]; asOf?: string }) {
+export function TodayCard({ counts, rows, asOf, onSeeAll }: { counts: DayCounts; rows: readonly TodayRow[]; asOf?: string; onSeeAll: () => void }) {
   const { t, i18n } = useTranslation('people')
   const words = useAwayWords()
-  const [all, setAll] = useState(false)
   const n = (v: number) => localDigits(v, i18n.language)
   const label = t('staffDir.card.label')
 
@@ -40,7 +38,7 @@ export function TodayCard({ counts, rows, asOf }: { counts: DayCounts; rows: rea
   const head = asOf
     ? t('staffDir.card.leadAsOf', { in: n(counts.in), total: n(counts.all), time: asOf })
     : `${t('staffDir.card.lead', { in: n(counts.in), total: n(counts.all) })} ${rest}`
-  const shown = !all && rows.length > ROWS_SHOWN ? rows.slice(0, ROWS_SHOWN - 1) : rows
+  const shown = rows.length > ROWS_SHOWN ? rows.slice(0, ROWS_SHOWN - 1) : rows
 
   return (
     <section aria-label={label} data-today-card="" className="mb-4 rounded-lg bg-[rgb(var(--background-secondary))] px-4.5 py-4">
@@ -60,7 +58,7 @@ export function TodayCard({ counts, rows, asOf }: { counts: DayCounts; rows: rea
       </ul>
       {shown.length < rows.length && (
         <p className="m-0 mt-2 text-phone-footnote">
-          <button type="button" onClick={() => setAll(true)} className={cn('rounded font-medium text-[rgb(var(--tint-ink))] hover:underline', focusRing)}>
+          <button type="button" onClick={onSeeAll} className={cn('rounded font-medium text-[rgb(var(--tint-ink))] hover:underline', focusRing)}>
             {t('staffDir.card.seeAll', { n: n(rows.length) })}
           </button>
         </p>

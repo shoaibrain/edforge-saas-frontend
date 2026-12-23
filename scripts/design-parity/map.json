@@ -3018,7 +3018,7 @@
       "lang": "en",
       "school": "review",
       "state": "offline",
-      "note": "Offline: the offline banner, the card's figures as of the last read, Mark in dimmed with Needs a connection.",
+      "note": "Offline: the offline banner and the card's figures as of the last read. Mark in is kept on the device as pending (rule 5); Find a cover, dimmed with Needs a connection in the design, is a gap.",
       "gaps": [
         {
           "design": ".tdy-s",
@@ -3055,7 +3055,7 @@
       "lang": "en",
       "school": "review",
       "state": "big",
-      "note": "A big school: the card shows the first three rows and See all N, which opens the rest in place.",
+      "note": "A big school: the card shows the first three rows and See all N, which filters the list in place to everyone who isn't in (rule 5b).",
       "gaps": [
         {
           "design": ".tdy-s",

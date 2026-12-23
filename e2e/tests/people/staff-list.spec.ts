@@ -4,7 +4,8 @@
 // People › Staff on the US sample school, Wednesday, February 10, 2027 at 10:48 AM: 44 of 48 are
 // in, three are away and Paige Lawson isn't in yet. A leader gets the Today card and the day's
 // presets; a preset filters through the URL; a row opens the quick look on a desktop and pushes the
-// profile on a phone; Department and search narrow the list. Colleagues get the directory only.
+// profile on a phone; Department and search narrow the list; offline, Mark in waits on the device
+// and sends when the connection is back. Colleagues get the directory only.
 
 import { test, expect, type E2ERole } from '../../fixtures/test'
 import { mockSampleSchool } from '../../fixtures/sample-school'
@@ -15,10 +16,10 @@ import type { Page } from '@playwright/test'
 
 const staffId = (first: string, last: string) => SAMPLE.staff.find((p) => p.firstName === first && p.lastName === last)!.id
 
-async function open(page: Page, persona: string, search = '') {
+async function open(page: Page, persona: string, search = '', day = sampleDay()) {
   await mockSampleSchool(page, { persona })
   // Registered last, so the sample day answers before the sample school's own reads.
-  await serveHandlers(page, sampleDay().handlers)
+  await serveHandlers(page, day.handlers)
   await page.goto(`/people/staff${search}`)
   await expect(page.locator('main').getByText('Margaret Whitfield').first()).toBeVisible({ timeout: 30_000 })
 }
@@ -59,6 +60,25 @@ test.describe('People › Staff on the sample school — a leader on a desktop',
     await expect(full).toHaveAttribute('href', `/people/staff/${id}`)
     await full.click()
     await expect(page).toHaveURL(new RegExp(`/people/staff/${id}$`))
+  })
+
+  test('offline, Mark in is kept on the device as pending and sends when the connection is back', async ({ page, context }) => {
+    const day = sampleDay()
+    await open(page, 'principal', '', day)
+    await page.getByRole('button', { name: /^Not marked\s*1$/ }).click()
+    const paige = page.getByRole('row', { name: /Paige Lawson/ })
+    const mark = paige.getByRole('button', { name: 'Mark Paige Lawson in' })
+    await expect(mark).toBeVisible({ timeout: 15_000 })
+    await context.setOffline(true)
+    await expect(page.getByText(/· offline$/)).toBeVisible()
+    await mark.click()
+    await expect(paige.getByText('Saved on this phone · sends when online')).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Not marked\s*1$/ })).toBeVisible()
+    expect(day.puts).toHaveLength(0)
+    await context.setOffline(false)
+    await expect(page.getByRole('button', { name: /^Not marked\s*0$/ })).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('button', { name: /^In today\s*45$/ })).toBeVisible()
+    expect(day.puts).toHaveLength(1)
   })
 
   test('search narrows the list to the people it names', async ({ page }) => {
