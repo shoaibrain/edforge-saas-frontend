@@ -290,6 +290,47 @@ export function DataTable<Row>({
     return () => ro.disconnect();
   }, [phone]);
 
+  // Phones: going down, the line slides away under the bar; going up, it comes back. Once it sticks, rows pass
+  // under a material, never through bare words. Set from the scroll position itself.
+  useEffect(() => {
+    const el = bar.current;
+    if (!phone || !el) return;
+    let sc: HTMLElement | Window = window;
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const o = getComputedStyle(p).overflowY;
+      if (o === "auto" || o === "scroll") {
+        sc = p;
+        break;
+      }
+    }
+    const top = () => (sc === window ? window.scrollY : (sc as HTMLElement).scrollTop);
+    const edge = () => (sc === window ? 0 : (sc as HTMLElement).getBoundingClientRect().top);
+    let last = top();
+    let frame = 0;
+    const step = () => {
+      frame = 0;
+      const y = top();
+      const dy = y - last;
+      const stuck = el.getBoundingClientRect().top - edge() <= parseFloat(getComputedStyle(el).top || "0") + 1;
+      if (y < 8 || dy < -6) delete el.dataset.away;
+      else if (dy > 4 && stuck && y > 80 && !el.contains(document.activeElement)) el.dataset.away = "";
+      if (stuck && y > 2) el.dataset.stuck = "";
+      else delete el.dataset.stuck;
+      last = y;
+    };
+    const on = () => {
+      if (!frame) frame = requestAnimationFrame(step);
+    };
+    sc.addEventListener("scroll", on, { passive: true });
+    step();
+    return () => {
+      sc.removeEventListener("scroll", on);
+      if (frame) cancelAnimationFrame(frame);
+      delete el.dataset.away;
+      delete el.dataset.stuck;
+    };
+  }, [phone]);
+
   // The grid is one tab stop: the row in focus, and the rows' own controls are reached with →.
   const body = useRef<HTMLTableSectionElement>(null);
   const [active, setActive] = useState(0);
@@ -511,9 +552,13 @@ export function DataTable<Row>({
       <div
         ref={bar}
         data-table-toolbar=""
+        role={phone ? "toolbar" : undefined}
+        aria-label={phone ? sheet.label : undefined}
         className={cn(
-          "sticky top-[var(--ef-table-top,var(--ef-bar-h,0px))] z-[4] mb-3 flex min-h-15 items-center gap-2 py-2.5",
-          phone ? "-mx-4 flex-wrap px-4 py-2" : "@container/tb flex-wrap",
+          "sticky top-[var(--ef-table-top,var(--ef-bar-h,0px))] z-[4] flex items-center gap-2",
+          phone
+            ? "isolate -mx-4 mb-2 min-h-12 flex-nowrap px-4 py-1.5 opacity-100 transition-[transform,opacity] duration-[var(--duration-base),var(--duration-fast)] ease-out motion-reduce:transition-none data-[away]:pointer-events-none data-[away]:-translate-y-[calc(100%+4px)] data-[away]:opacity-0 data-[stuck]:before:pointer-events-none data-[stuck]:before:absolute data-[stuck]:before:inset-x-0 data-[stuck]:before:-bottom-4 data-[stuck]:before:top-0 data-[stuck]:before:-z-10 data-[stuck]:before:bg-[color-mix(in_srgb,rgb(var(--background-primary))_74%,transparent)] data-[stuck]:before:backdrop-blur-[18px] data-[stuck]:before:backdrop-saturate-[1.7] data-[stuck]:before:content-[''] data-[stuck]:before:[mask-image:linear-gradient(to_bottom,rgb(var(--text-primary))_calc(100%-16px),transparent)] [@media(prefers-reduced-transparency:reduce)]:data-[stuck]:before:bg-background-primary [@media(prefers-reduced-transparency:reduce)]:data-[stuck]:before:backdrop-blur-none"
+            : "@container/tb mb-3 min-h-15 flex-wrap py-2.5",
           inFrame && "col-span-full",
         )}
       >
@@ -551,6 +596,8 @@ export function DataTable<Row>({
             onView={onView}
             more={more}
             debounceMs={searchDebounceMs}
+            matching={matching}
+            shown={shown}
           />
         )}
       </div>
