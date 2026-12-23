@@ -14,8 +14,12 @@
  * main, open sheets and every card must match exactly, whatever the share of
  * other checks that pass. So do the screen's fixed words (G-10): headings,
  * buttons, tabs, presets, column headers and status text, with row contents
- * and numbers left out. Positions, spacing and sizes are measured with the
- * calibration.json tolerances and decide through the pass mark.
+ * and numbers left out. So does the style vocabulary: every distinct look of
+ * text (role, family, size, weight, colour, case, tracking) and of painted
+ * surfaces (fill, gradient, radius, shadow, border) anywhere on the page, with
+ * no text, size or position in it, so a data swap leaves it alone and a look
+ * the design never uses fails. Positions, spacing and sizes are measured with
+ * the calibration.json tolerances and decide through the pass mark.
  *
  * `landmarks` runs in a page (self-contained, it is serialized); `compareStructure`
  * runs in node on the two results.
@@ -131,6 +135,53 @@ export const landmarks = (ignore) => {
   })
   const cards = boxes.filter((el) => !boxes.some((o) => o !== el && o.contains(el))).length
 
+  const roleOf = (el) => {
+    const r = el.closest('h1, h2, h3, h4, h5, h6, button, [role=button], [role=tab], a, th, [role=columnheader], label, input, select, textarea')
+    return r ? (r.getAttribute('role') ?? r.tagName.toLowerCase()) : 'text'
+  }
+  const rgba = (c) => {
+    const v = rgb(c)
+    return v.length >= 3 ? [v[0], v[1], v[2], v[3] ?? 1] : [0, 0, 0, 0]
+  }
+  const px = (v) => Math.round(parseFloat(v) || 0)
+  const typeLooks = new Map()
+  const surfaceLooks = new Map()
+  for (const el of document.body.querySelectorAll('*')) {
+    if (el.closest('script, style, template, svg, [data-parity-face]') || !visible(el)) continue
+    const cs = getComputedStyle(el)
+    if ([...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) {
+      const t = {
+        role: roleOf(el),
+        family: cs.fontFamily.split(',')[0].replace(/["']/g, '').trim().toLowerCase(),
+        size: Math.round(parseFloat(cs.fontSize) * 2) / 2,
+        weight: +cs.fontWeight,
+        color: rgba(cs.color),
+        transform: cs.textTransform,
+        spacing: cs.letterSpacing === 'normal' ? 0 : Math.round(parseFloat(cs.letterSpacing) * 10) / 10,
+        italic: cs.fontStyle !== 'normal',
+      }
+      typeLooks.set(JSON.stringify(t), t)
+    }
+    const r = el.getBoundingClientRect()
+    const bg = rgba(cs.backgroundColor)
+    const image = cs.backgroundImage === 'none' ? null : /gradient/.test(cs.backgroundImage) ? 'gradient' : null
+    // A running animation (a live dot's pulse) moves its shadow from frame to frame.
+    const shadow = cs.boxShadow === 'none' || el.getAnimations().some((a) => a.playState === 'running') ? null : cs.boxShadow
+    const sides = ['Top', 'Right', 'Bottom', 'Left'].map((s) => (cs[`border${s}Style`] === 'none' ? 0 : px(cs[`border${s}Width`])))
+    if (bg[3] < 0.05 && !image && !shadow && !sides.some(Boolean)) continue
+    const side = ['Top', 'Right', 'Bottom', 'Left'][sides.findIndex(Boolean)]
+    const radius = parseFloat(cs.borderTopLeftRadius) || 0
+    const look = {
+      fill: bg[3] < 0.05 ? null : bg,
+      image,
+      radius: radius >= Math.min(r.width, r.height) / 2 - 1 && radius > 0 ? 'round' : Math.round(radius),
+      shadow: shadow ? { px: (shadow.replace(/rgba?\([^)]*\)/g, '').match(/-?[\d.]+px/g) ?? []).map(px), colors: (shadow.match(/rgba?\([^)]*\)/g) ?? []).map(rgba) } : null,
+      border: sides.join(' '),
+      borderColor: side ? rgba(cs[`border${side}Color`]) : null,
+    }
+    surfaceLooks.set(JSON.stringify(look), look)
+  }
+
   return {
     viewport: { w: innerWidth, h: innerHeight },
     ground,
@@ -158,6 +209,8 @@ export const landmarks = (ignore) => {
     right: edges.length ? Math.max(...edges.map((e) => e.x + e.w)) : null,
     cards,
     split: all(main, 'aside, [role=complementary]').length > 0,
+    typeLooks: [...typeLooks.values()],
+    surfaceLooks: [...surfaceLooks.values()],
   }
 }
 
@@ -169,6 +222,7 @@ const CRITICAL = new Set([
   'title font', 'section heading font', 'column header font', 'row text font', 'page ground',
   'filled buttons', 'filled button names', 'breadcrumb', 'breadcrumb shows an id', 'navigation entries', 'navigation names',
   'columns', 'presets', 'tabs in the page', 'segments', 'sheets', 'cards on the page', 'section headings', 'fixed words',
+  'text styles', 'surface styles',
 ])
 
 /** What one multiset has that the other lacks, both ways, for a readable finding. */
@@ -187,6 +241,15 @@ const say = (list) => (list.length ? list.slice(0, 8).map((w) => `"${w}"`).join(
 
 const near = (a, b, tol) => Math.abs(a - b) <= tol
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+/** rgba distance with alpha on the same 0-255 scale; two clear colours are the same whatever their rgb. */
+const tint = (a, b) => {
+  if (!a || !b) return a === b ? 0 : Infinity
+  if (a[3] < 0.05 && b[3] < 0.05) return 0
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2], (a[3] - b[3]) * 255)
+}
+const showColour = (c) => (c ? `rgba(${c.map((v, i) => (i === 3 ? +v.toFixed(2) : v)).join(',')})` : 'none')
+const showType = (t) => `${t.role} ${t.family} ${t.size}/${t.weight} ${showColour(t.color)}${t.transform !== 'none' ? ` ${t.transform}` : ''}${t.spacing ? ` tracking ${t.spacing}` : ''}${t.italic ? ' italic' : ''}`
+const showSurface = (s) => [s.fill && `fill ${showColour(s.fill)}`, s.image, `radius ${s.radius}`, s.shadow && `shadow ${s.shadow.px.join(' ')}`, s.border !== '0 0 0 0' && `border ${s.border} ${showColour(s.borderColor)}`].filter(Boolean).join(', ')
 
 /** Checks the two landmark sets; score = share passed. `opt` is calibration.json `structure`. */
 export function compareStructure(d, r, opt) {
@@ -253,6 +316,19 @@ export function compareStructure(d, r, opt) {
   if (!d.split && !r.split) both('content right edge', d.right, r.right, (a, b) => check('content right edge', near(a, b, T.px), a, b))
   check('page ground', dist(d.ground, r.ground) <= T.colour, d.ground.join(','), r.ground.join(','))
   check('cards on the page', d.cards === r.cards, d.cards, r.cards)
+
+  const sameType = (a, b) => a.role === b.role && a.family === b.family && near(a.size, b.size, T.fontSize) && near(a.weight, b.weight, T.fontWeight) && tint(a.color, b.color) <= T.colour && a.transform === b.transform && near(a.spacing, b.spacing, 0.3) && a.italic === b.italic
+  const sameShadow = (a, b) => (!a || !b ? a === b : a.px.length === b.px.length && a.px.every((v, i) => near(v, b.px[i], 1)) && a.colors.length === b.colors.length && a.colors.every((c, i) => tint(c, b.colors[i]) <= T.colour))
+  const sameSurface = (a, b) => tint(a.fill, b.fill) <= T.colour && a.image === b.image && (a.radius === b.radius || (typeof a.radius === 'number' && typeof b.radius === 'number' && near(a.radius, b.radius, 1))) && sameShadow(a.shadow, b.shadow) && a.border === b.border && tint(a.borderColor, b.borderColor) <= T.colour
+  const vocabulary = (name, A, B, same, show) => {
+    const extra = B.filter((b) => !A.some((a) => same(a, b)))
+    const missing = A.filter((a) => !B.some((b) => same(a, b)))
+    const list = (xs) => xs.slice(0, 6).map(show).join('; ') + (xs.length > 6 ? ` and ${xs.length - 6} more` : '')
+    check(name, !extra.length, `${A.length} looks`, extra.length ? `adds ${list(extra)}` : `${B.length} looks`)
+    check(`${name} the design uses`, !missing.length, missing.length ? list(missing) : `${A.length} looks`, missing.length ? 'not drawn' : `${B.length} looks`)
+  }
+  vocabulary('text styles', d.typeLooks ?? [], r.typeLooks ?? [], sameType, showType)
+  vocabulary('surface styles', d.surfaceLooks ?? [], r.surfaceLooks ?? [], sameSurface, showSurface)
 
   const passed = checks.filter((c) => c.ok).length
   const failed = checks.filter((c) => !c.ok)

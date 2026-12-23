@@ -13,8 +13,11 @@
  *   structure each approved screen against an edited copy of itself (structure.mjs):
  *           self and shifted pass, other row texts still pass; each planted drift
  *           (a breadcrumb, a serif font, a grey ground, an extra card, a renamed dock
- *           entry, an invented in-page tab, a second filled button, a renamed button)
- *           fails a hard check; uat's old pages (slop) fail at least `minFailed` checks
+ *           entry, an invented in-page tab, a second filled button, a renamed button,
+ *           and the style drifts: a heavier heading, capital labels, a gradient, a card
+ *           at radius 24 with a shadow, a bigger second heading, recoloured body text,
+ *           heavier buttons, a text-less icon tile) fails a hard check; uat's old
+ *           pages (slop) fail at least `minFailed` checks
  *
  * One JSON line per check in DESIGN_PARITY_OUT/calibration.jsonl, with `ok`.
  * Run it through `pnpm design:calibrate`, which also runs the design sweep on
@@ -172,6 +175,58 @@ async function applyFault(page: Page, fault: string, shift: number): Promise<voi
       const words = leaf.textContent!.trim().split(' ')
       leaf.textContent = words.length > 1 ? [words[0], 'a', ...words.slice(1)].join(' ') : `${words[0]} all`
     })
+  } else if (fault === 'heading-weight') {
+    await page.evaluate(() => {
+      const h = document.querySelector<HTMLElement>('main h1') ?? document.querySelector<HTMLElement>('main h2')
+      if (!h) throw new Error('heading-weight: the screen has no heading')
+      h.style.setProperty('font-weight', String(+getComputedStyle(h).fontWeight + 100), 'important')
+    })
+  } else if (fault === 'uppercase-labels') {
+    await page.evaluate(() => {
+      const leaves = [...document.querySelectorAll<HTMLElement>('main *')].filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim()) && el.getBoundingClientRect().width > 0)
+      const smallest = Math.min(...leaves.map((el) => parseFloat(getComputedStyle(el).fontSize)))
+      for (const el of leaves) if (parseFloat(getComputedStyle(el).fontSize) === smallest) el.style.setProperty('text-transform', 'uppercase', 'important')
+    })
+  } else if (fault === 'gradient') {
+    await page.addStyleTag({ content: `main { background-image: linear-gradient(180deg, rgba(10, 132, 255, 0.08), rgba(10, 132, 255, 0)) !important; }` })
+  } else if (fault === 'card-radius-shadow') {
+    await page.evaluate(() => {
+      const ground = getComputedStyle(document.body).backgroundColor
+      const card = [...document.querySelectorAll<HTMLElement>('main div, main section, main article, main ul')].find((el) => {
+        const cs = getComputedStyle(el)
+        const r = el.getBoundingClientRect()
+        return r.width >= 240 && r.height >= 40 && (parseFloat(cs.borderTopWidth) > 0 || (cs.backgroundColor !== ground && !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)))
+      }) ?? document.querySelector<HTMLElement>('main > *')
+      if (!card) throw new Error('card-radius-shadow: the screen has no surface')
+      card.style.setProperty('border-radius', '24px', 'important')
+      card.style.setProperty('box-shadow', '0 8px 24px rgba(0, 0, 0, 0.12)', 'important')
+    })
+  } else if (fault === 'bigger-heading') {
+    await page.evaluate(() => {
+      const heads = [...document.querySelectorAll<HTMLElement>('main h2, main h3')].filter((el) => el.getBoundingClientRect().width > 0)
+      const h = heads[1] ?? heads[0] ?? document.querySelector<HTMLElement>('main h1')
+      if (!h) throw new Error('bigger-heading: the screen has no heading')
+      h.style.setProperty('font-size', `${parseFloat(getComputedStyle(h).fontSize) + 4}px`, 'important')
+    })
+  } else if (fault === 'body-colour') {
+    await page.evaluate(() => {
+      for (const el of document.querySelectorAll<HTMLElement>('main td, main li, main p')) el.style.setProperty('color', 'rgb(0, 90, 160)', 'important')
+    })
+  } else if (fault === 'button-weight') {
+    await page.evaluate(() => {
+      const buttons = [...document.querySelectorAll<HTMLElement>('main button, main [role=button]')].filter((el) => el.getBoundingClientRect().width > 0 && el.textContent?.trim())
+      if (!buttons.length) throw new Error('button-weight: the screen has no button with a name')
+      for (const b of buttons) b.style.setProperty('font-weight', String(+getComputedStyle(b).fontWeight + 100), 'important')
+    })
+  } else if (fault === 'icon-tile') {
+    await page.evaluate(() => {
+      const tile = document.createElement('div')
+      tile.style.cssText = 'display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: rgba(10, 132, 255, 0.12)'
+      tile.innerHTML = '<svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="2"/></svg>'
+      const h1 = document.querySelector('main h1')
+      if (h1) h1.before(tile)
+      else document.querySelector('main')?.prepend(tile)
+    })
   } else {
     throw new Error(`calibration.json names the fault ${fault}, which calibrate.spec.ts does not know`)
   }
@@ -243,7 +298,7 @@ for (const d of X.broken.devices) {
 }
 
 test('structure', async ({ context }) => {
-  test.setTimeout(300_000)
+  test.setTimeout(900_000)
   const [one, two] = [await context.newPage(), await context.newPage()]
   for (const id of XS.screens) {
     const s = screen(id)
