@@ -46,6 +46,20 @@ describe('HIG theme contract', () => {
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.ef-press, \.ef-bar::before \{ transition: none; \} \.ef-press:active \{ scale: none; \} \}/)
   })
 
+  it('glass levels (A-15): tinted raises the panes and gives way to Reduce Transparency, solid is opaque', () => {
+    const css = squash(CSS)
+    const tinted = css.match(/\.ef-glass-tinted, \.ef-glass-tinted \.ef-look-light, \.ef-glass-tinted \.ef-look-dark \{([^}]*)\}/)?.[1] ?? ''
+    expect(tinted).toContain('--glass-clear-bg: color-mix(in srgb, rgb(var(--background-secondary)) 78%, transparent)')
+    expect(tinted).toContain('--glass-clear-filter: blur(20px) saturate(140%)')
+    expect(tinted).toContain('--glass-bg: color-mix(in srgb, rgb(var(--background-elevated)) 90%, transparent)')
+    expect(css).toMatch(/@media \(prefers-reduced-transparency: reduce\) \{ \.ef-glass-tinted, \.ef-glass-tinted \.ef-look-light, \.ef-glass-tinted \.ef-look-dark, \.ef-glass-tinted \.ef-frost \{ --glass-clear-bg: var\(--glass-fallback\); --glass-clear-filter: none;/)
+    const solid = css.match(/\.ef-glass-solid, \.ef-glass-solid \.ef-look-light, \.ef-glass-solid \.ef-look-dark \{([^}]*)\}/)?.[1] ?? ''
+    expect(solid).toContain('--glass-clear-bg: rgb(var(--background-elevated))')
+    expect(solid).toContain('--glass-clear-filter: none')
+    expect(solid).toContain('--scroll-edge-filter: none')
+    expect(css).toContain('.ef-glass-solid .ef-glass { background: rgb(var(--background-elevated)); -webkit-backdrop-filter: none; backdrop-filter: none; }')
+  })
+
   it('bars have no band: a scroll edge rises with --edge, a stuck band joins it, and an opaque stuck head stops the fade (R-45)', () => {
     const css = squash(CSS)
     const edge = css.match(/\.ef-bar::before, \[data-ef-band\]::before \{([^}]*)\}/)?.[1] ?? ''
