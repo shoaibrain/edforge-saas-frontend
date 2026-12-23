@@ -33,7 +33,7 @@ export function OverviewNeeds({ title, rows, error, beside = false, className }:
   return (
     <section aria-labelledby={id} className={cn('mb-5.5 flex min-w-0 flex-col gap-2', className)}>
       <div className="flex items-baseline gap-3">
-        <h2 id={id} className="m-0 text-lg font-semibold leading-6.5 tracking-[-0.01em]">{title}</h2>
+        <h2 id={id} className="ef-display m-0 text-lg font-semibold leading-6.5 tracking-[-0.01em]">{title}</h2>
       </div>
       {error ?? (
         <div className="overflow-hidden rounded-2xl border-[0.5px] border-separator bg-background-secondary">

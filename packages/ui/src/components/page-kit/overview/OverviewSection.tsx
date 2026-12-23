@@ -48,7 +48,7 @@ export function OverviewSection({ title, link, summary, rows, foot, error, child
   return (
     <section aria-labelledby={id} className={cn('mb-5.5 flex min-w-0 flex-col gap-2', className)}>
       <div className="flex items-baseline gap-3">
-        <h2 id={id} className="m-0 text-lg font-semibold leading-6.5 tracking-[-0.01em]">{title}</h2>
+        <h2 id={id} className="ef-display m-0 text-lg font-semibold leading-6.5 tracking-[-0.01em]">{title}</h2>
         {link && (
           <Go href={link.href} onSelect={link.onSelect} className="ml-auto inline-flex items-center gap-0.5 rounded text-sm font-semibold text-tint-ink no-underline">
             {link.label}

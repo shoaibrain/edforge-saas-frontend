@@ -29,7 +29,7 @@ export function OverviewLead({ eyebrow, sentence, figures, children, className }
         id={id}
         className={
           /* allow-arbitrary-spacing: the lead sentence is the page's figure, 40px (30px on phones) in the approved Today (.dy-lead h2.fig) */
-          "mb-0 mt-1 text-[40px] font-bold leading-11.5 tracking-[-0.015em] tabular-nums [text-wrap:balance] phone:text-[30px] phone:leading-9"
+          "ef-display mb-0 mt-1 text-[40px] leading-11.5 tracking-[-0.015em] tabular-nums [text-wrap:balance] phone:text-[30px] phone:leading-9"
         }
       >
         {sentence}
