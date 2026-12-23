@@ -514,3 +514,6 @@ export * from './components/school-paper'
 
 // Queue layout (waiting list, month board, decision panel)
 export * from './components/page-kit/queue'
+
+// The calendar engine (S1): kinds and layers (CL-8) and the feed contract modules register into.
+export * from './components/calendar/engine'
