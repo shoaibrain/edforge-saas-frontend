@@ -28,9 +28,10 @@ function nameOf(key: string): string | null {
 }
 
 function bundlerLoaders(): Record<string, Loader> {
-  // Rspack reads this call at build time; Vitest has no such call and finds none.
-  if (typeof import.meta.webpackContext !== 'function') return {}
-  const context = import.meta.webpackContext('./', { recursive: true, regExp: /^\.\/[a-z0-9-]+\/index\.tsx$/, mode: 'lazy' })
+  // Rspack reads this call at build time; Vitest has no such call and finds none. A typeof
+  // guard won't do: Rspack folds `typeof import.meta.webpackContext` to a constant.
+  if (import.meta.env.MODE === 'test') return {}
+  const context = import.meta.webpackContext!('./', { recursive: true, regExp: /^\.\/[a-z0-9-]+\/index\.tsx$/, mode: 'lazy' })
   return Object.fromEntries(
     context
       .keys()
