@@ -37,7 +37,7 @@ const record = { name: 'v2.0.0', repository: 'owner/design', commit: 'a'.repeat(
 describe('design 2 lock and map (v2.mjs)', () => {
   it('pins the commit and hashes the files the gate reads, leaving parked views out', async () => {
     const { lock } = await build(design(), record)
-    expect(lock.design).toEqual({ repo: 'owner/design', commit: 'a'.repeat(40), name: 'v2.0.0', approvedProposals: [], notApproved: [] })
+    expect(lock.design).toEqual({ repo: 'owner/design', commit: 'a'.repeat(40), name: 'v2.0.0', approvedProposals: [] })
     expect(Object.keys(lock.modules.shell.files)).toEqual(['modules/shell/manifest.json', 'modules/shell/today/today.html'])
     expect(lock.modules.foundation.files).toHaveProperty(['places/places.json'])
     expect(JSON.stringify(lock)).not.toContain('<p>')

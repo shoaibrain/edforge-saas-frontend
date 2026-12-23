@@ -169,7 +169,7 @@ export async function build(designDir, record, previousMap = { screens: {} }, pr
     $comment:
       'The approved design the checks compare against (G-1), written by scripts/design-lock/v2.mjs from the foundation\'s lock record. design: the private design repository and the commit CI checks out; approvedProposals: the proposal views the record approves (any other proposal is left out); notApproved: views this version changed that are not approved yet, left out like an unapproved proposal. modules: per lane, the sha256 of each file the gate reads. Only these hashes live in this public repository; the files never do.',
     version: 2,
-    design: { repo: record.repository, commit: record.commit, name: record.name, approvedProposals: approvedProposals.sort(), notApproved: held.sort() },
+    design: { repo: record.repository, commit: record.commit, name: record.name, approvedProposals: approvedProposals.sort(), ...(held.length ? { notApproved: held.sort() } : {}) },
     modules: Object.fromEntries(Object.entries(modules).map(([k, m]) => [k, { tag: m.tag, files: Object.fromEntries(Object.entries(m.files).sort()) }])),
   }
   const map = {
