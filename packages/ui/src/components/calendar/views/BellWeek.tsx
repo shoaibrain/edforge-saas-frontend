@@ -229,14 +229,15 @@ function AllDay({ days, items, kinds, columns, selected, onSelect, words }: AllD
         const { glyph: Glyph } = glyphOf(kinds, item.kind)
         const long = to > from
         const absent = layer === 'leave'
-        const when = long ? words.span(days[from]!.label, days[to]!.label) : days[from]!.label
+        const when = long ? words.span(days[from]!.weekday, days[to]!.weekday) : days[from]!.weekday
+        const title = long ? item.title : (item.short ?? item.title)
         const on = item.id === selected
         return (
           <div key={item.id} role="gridcell" style={{ gridColumn: `${from + 2} / span ${to - from + 1}`, gridRow: lane + 1 }} className="relative z-[1] mx-0.75 flex min-w-0">
             <button
               type="button"
               data-item={item.id}
-              aria-label={[item.title, when, words.allDay, item.status?.word].filter(Boolean).join(', ')}
+              aria-label={[title, when, words.allDaySpoken, item.status?.word].filter(Boolean).join(', ')}
               aria-expanded={onSelect ? on : undefined}
               onClick={() => onSelect?.(item.id)}
               className={cn(
@@ -254,7 +255,7 @@ function AllDay({ days, items, kinds, columns, selected, onSelect, words }: AllD
                 <Glyph className="h-3.25 w-3.25" strokeWidth={2.25} />
               </span>
               <span className="line-clamp-1 min-w-0">
-                {keepTogether(long ? item.title : (item.short ?? item.title))}
+                {keepTogether(title)}
                 {long && item.status && (
                   <>
                     {' '}
