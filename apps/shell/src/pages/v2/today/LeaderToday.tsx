@@ -65,11 +65,11 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
     <OverviewColumns
       sideLabel="Not tied to a time"
       main={view.loading ? (
-        <>
+        <div aria-busy="true">
           <p className="sr-only" role="status">Loading today…</p>
           <OverviewLeadSkeleton />
           <DaySpineSkeleton />
-        </>
+        </div>
       ) : (
         <>
           <OverviewLead eyebrow={view.eyebrow} sentence={view.sentence} figures={view.figures} />

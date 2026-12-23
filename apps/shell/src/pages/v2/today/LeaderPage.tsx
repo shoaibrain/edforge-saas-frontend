@@ -18,6 +18,8 @@ import { LeaderToday, type LeaderTodayView, type TodayParts } from './LeaderToda
 import { counterWords, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph } from './model/leader-page'
 import { leadFigures, leadSentence } from './model/words'
 import { useLeaderDay } from './useLeaderDay'
+import { PageTitle } from '../PageTitle'
+import { longDay } from '../long-day'
 
 const GLYPH: Record<JobGlyph, ReactNode> = {
   payment: <Banknote aria-hidden="true" />,
@@ -51,20 +53,22 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
   const attendance = useAttendanceToday(schoolId, yearId, today)
   const staff = useStaffToday(schoolId, { canRead: canStaff })
   const week = weekDays(today, settings.weekStartsOn === 'monday' ? 1 : 0)
-  const collected = usePaymentsSummary(schoolId, { from: week[0], to: today }, { enabled: canMoney })
+  const collected = usePaymentsSummary(schoolId, { from: week[0], to: today }, { enabled: canMoney && persona === 'admin' })
   const counter = usePaymentsSummary(schoolId, { from: today, to: today }, { enabled: canMoney && persona === 'admin' })
   const late = useLateBills(schoolId, { canRead: canMoney && persona === 'admin' })
   const day = useLeaderDay(schoolId, today, now, { canStaff })
 
   const view = useMemo<LeaderTodayView>(() => {
-    const need = persona === 'admin' ? lateBillsNeed(late.count, late.amount, money) : null
-    const desk = counter.data ? counterWords({ count: counter.data.totalCount, total: counter.data.netCollected, asOf: now, latest: [] }, money) : null
+    // A disabled read can still hold another page's cached answer: money shows only where this person sees it.
+    const office = canMoney && persona === 'admin'
+    const need = office ? lateBillsNeed(late.count, late.amount, money) : null
+    const desk = office && counter.data ? counterWords({ count: counter.data.totalCount, total: counter.data.netCollected, asOf: now, latest: [] }, money) : null
     return {
       loading: day.state === 'loading' || enrolled.state === 'loading',
       eyebrow: leaderEyebrow(now) ?? '',
       sentence: leadSentence(attendance.in, enrolled) ?? '',
       figures: leadFigures({
-        collectedWeek: collected.data ? money(collected.data.netCollected) : null,
+        collectedWeek: office && collected.data ? money(collected.data.netCollected) : null,
         staffIn: [staff.in, staff.onStaff],
         inSession: day.inSession != null ? known(day.inSession) : undefined,
       }),
@@ -77,5 +81,10 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
     }
   }, [persona, late.count, late.amount, money, counter.data, now, attendance.in, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href])
 
-  return <LeaderToday view={view} parts={PARTS} />
+  return (
+    <>
+      <PageTitle title="Today" line={longDay(today)} />
+      <LeaderToday view={view} parts={PARTS} />
+    </>
+  )
 }
