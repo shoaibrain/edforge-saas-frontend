@@ -17,7 +17,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useFeature } from '@edforge/api-client/features'
 import { listLeaveQueue, studentLeaveKeys } from '@edforge/api-client/school-life'
 import { usePermission } from '@edforge/abac'
-import { useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
+import { formatSchoolDate, useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
 import {
   ConfirmSheet,
   ErrorState,
@@ -25,6 +25,7 @@ import {
   LoadingState,
   MobilePageFrame,
   NoAccess,
+  PageHero,
   RollCall,
   useIsPhone,
   useTaskFrame,
@@ -34,7 +35,6 @@ import { useSection } from '../../hooks/useSections'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useAcademicsI18n } from '../../lib/i18n'
 import { classroomTitle, publishClassroomCrumb } from '../../lib/classroom-title'
-import { longDate } from '../../lib/school-date'
 import {
   checkInClock,
   checkInInstant,
@@ -81,9 +81,8 @@ export function TakeAttendancePage() {
 function Frame({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
   return (
     <div className="mx-auto w-full max-w-190 px-4 pt-6 md:px-8 md:[--attendance-bleed:2rem] lg:max-w-none">
-      <h1 className="ef-display text-phone-title1 font-[650] leading-8.5 text-[rgb(var(--text-primary))]">{title}</h1>
-      {sub && <p className="mb-4 mt-1 text-phone-subhead text-[rgb(var(--text-secondary))]">{sub}</p>}
-      {children}
+      <PageHero variant="page" title={title} description={sub} descriptionBelow />
+      <div className="mt-4">{children}</div>
     </div>
   )
 }
@@ -150,8 +149,8 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
   const code = classCode(name, t('takeAttendance.gradeWord'))
   const title = t('takeAttendance.title', { name })
   const sub = roll.students.length
-    ? t('takeAttendance.sub', { day: longDate(today, 'gregorian'), count: roll.students.length })
-    : longDate(today, 'gregorian')
+    ? t('takeAttendance.sub', { day: formatSchoolDate(today, 'weekday', { calendar: 'gregorian' }), count: roll.students.length })
+    : formatSchoolDate(today, 'weekday', { calendar: 'gregorian' })
 
   const back = useCallback(
     () => void navigate({ to: '/classrooms/$sectionId', params: { sectionId: section.sectionId } }),
