@@ -26,7 +26,7 @@ const EXPECTED: Record<MoneyAction, [MoneyRight, MoneyRight, MoneyRight, MoneyRi
   'fix-billed-twice': ['ask', 'ask', 'approve', 'none'],
   'payment-plan': ['ask', 'ask', 'approve-or-do', 'none'],
   'bill-students': ['do', 'do', 'do', 'none'],
-  'remind-from-accounts': ['do', 'do', 'do', 'do'],
+  'remind-from-accounts': ['do', 'do', 'do', 'none'],
   'remind-from-family-record': ['do', 'do', 'do', 'none'],
   'mark-check': ['do', 'do', 'do', 'none'],
   'fee-setup': ['do', 'do', 'do', 'none'],
@@ -48,9 +48,9 @@ describe('moneyRight', () => {
     }
   })
 
-  it('the vice principal acts on no money: only the accounts-list reminder', () => {
+  it('the vice principal acts on no money, reminders included (RULINGS-build 4 and d)', () => {
     const acts = (Object.keys(EXPECTED) as MoneyAction[]).filter((a) => moneyRight(['vice-principal'], a) !== 'none')
-    expect(acts).toEqual(['remind-from-accounts'])
+    expect(acts).toEqual([])
   })
 
   it('a parent only pays online', () => {
