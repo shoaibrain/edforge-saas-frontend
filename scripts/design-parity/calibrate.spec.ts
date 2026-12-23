@@ -11,9 +11,10 @@
  *   nearMiss the approved Today with one deliberate fault (a serif font, a grey
  *           ground) scores < max, so the score stays sensitive
  *   structure each approved screen against an edited copy of itself (structure.mjs):
- *           self and shifted pass, an added breadcrumb fails exactly one check, other
- *           row texts still pass, a serif font or a grey ground fails a critical check;
- *           uat's old pages (slop) fail at least `minFailed` checks
+ *           self and shifted pass, other row texts still pass; each planted drift
+ *           (a breadcrumb, a serif font, a grey ground, an extra card, a renamed dock
+ *           entry, an invented in-page tab, a second filled button, a renamed button)
+ *           fails a hard check; uat's old pages (slop) fail at least `minFailed` checks
  *
  * One JSON line per check in DESIGN_PARITY_OUT/calibration.jsonl, with `ok`.
  * Run it through `pnpm design:calibrate`, which also runs the design sweep on
@@ -123,6 +124,53 @@ async function applyFault(page: Page, fault: string, shift: number): Promise<voi
       for (const cell of document.querySelectorAll('main td, main li')) {
         for (const leaf of cell.querySelectorAll('*')) if (!leaf.children.length && leaf.textContent?.trim()) leaf.textContent = `Other ${leaf.textContent.length}`
       }
+    })
+  } else if (fault === 'extra-card') {
+    await page.evaluate(() => {
+      const card = document.createElement('section')
+      card.style.cssText = 'margin: 16px 0; width: 70%; height: 140px; border: 1px solid rgba(0,0,0,.12); border-radius: 12px; background: #fff'
+      card.textContent = 'Extra card'
+      document.querySelector('main')?.append(card)
+    })
+  } else if (fault === 'wrong-dock') {
+    await page.evaluate(() => {
+      const entry = [...document.querySelectorAll('nav a, aside a, nav button, aside button, [role=navigation] a, [role=tablist] [role=tab]')]
+        .find((el) => !el.closest('main') && !el.closest('[aria-label*=readcrumb i]') && el.getBoundingClientRect().width > 0 && el.textContent?.trim())
+      if (!entry) throw new Error('wrong-dock: the screen draws no navigation entry')
+      const leaf = [...entry.querySelectorAll('*')].reverse().find((n) => !n.children.length && n.textContent?.trim()) ?? entry
+      leaf.textContent = 'Reports'
+      entry.setAttribute('aria-label', 'Reports')
+    })
+  } else if (fault === 'invented-tab') {
+    await page.evaluate(() => {
+      const list = document.createElement('div')
+      list.setAttribute('role', 'tablist')
+      list.innerHTML = '<button role="tab" aria-selected="true">Overview</button><button role="tab" aria-selected="false">Insights</button>'
+      const h1 = document.querySelector('main h1')
+      if (h1) h1.after(list)
+      else document.querySelector('main')?.prepend(list)
+    })
+  } else if (fault === 'second-filled-button') {
+    await page.evaluate(() => {
+      const b = document.createElement('button')
+      b.textContent = 'Export'
+      b.style.cssText = 'height: 36px; padding: 0 16px; border: 0; border-radius: 10px; color: #fff; background: rgb(0, 102, 204)'
+      const h1 = document.querySelector('main h1')
+      if (h1) h1.after(b)
+      else document.querySelector('main')?.prepend(b)
+    })
+  } else if (fault === 'renamed-button') {
+    await page.evaluate(() => {
+      // A button outside the rows; on a screen with none, its first section heading or column header.
+      const named = (sel: string) => [...document.querySelectorAll(sel)].find((el) => {
+        const r = el.getBoundingClientRect()
+        return r.width > 0 && r.top < innerHeight && !el.closest('tbody tr, [role=row], [data-row-id], [role=listitem], li, nav') && !el.getAttribute('aria-label') && /^[A-Za-z]+( [A-Za-z]+)*$/.test(el.textContent?.trim() ?? '')
+      })
+      const button = named('main button, main [role=button]') ?? named('main h2, main h3, main th')
+      if (!button) throw new Error('renamed-button: the screen has no fixed word to rename')
+      const leaf = [...button.querySelectorAll('*')].reverse().find((n) => !n.children.length && n.textContent?.trim()) ?? button
+      const words = leaf.textContent!.trim().split(' ')
+      leaf.textContent = words.length > 1 ? [words[0], 'a', ...words.slice(1)].join(' ') : `${words[0]} all`
     })
   } else {
     throw new Error(`calibration.json names the fault ${fault}, which calibrate.spec.ts does not know`)

@@ -1,5 +1,5 @@
 {
-  "$comment": "structure decides a capture: its landmark checks (scripts/design-parity/structure.mjs) must pass `pass` percent with no critical check failing (a font, the page ground, the filled-button count). floor: the pixel score below which a capture is broken (blank, a skeleton, the wrong page) whatever the structure says. score: the pixel score's parameters (probes.mjs composeDiff); the pixel score measures registration, not fidelity (frontend-build/golden/gate-calibration.md), so it is reported for the eye pass and only gates through floor. settle: how long a React capture may take to lose its loading placeholders before it is recorded as FAILED (load). Change a number here only with a calibration run (`pnpm design:calibrate`) that passes.",
+  "$comment": "structure decides a capture: its landmark checks (scripts/design-parity/structure.mjs) must pass `pass` percent with no hard check failing (a font, the page ground, any counted landmark or the fixed words). floor: the pixel score below which a capture is broken (blank, a skeleton, the wrong page) whatever the structure says. score: the pixel score's parameters (probes.mjs composeDiff); the pixel score measures registration, not fidelity (frontend-build/golden/gate-calibration.md), so it is reported for the eye pass and only gates through floor. settle: how long a React capture may take to lose its loading placeholders before it is recorded as FAILED (load). Change a number here only with a calibration run (`pnpm design:calibrate`) that passes.",
   "score": {
     "threshold": 0.025,
     "dmax": 0.06,
@@ -16,6 +16,7 @@
     }
   },
   "structure": {
+    "$comment": "Every counted landmark (navigation entries and names, breadcrumb, filled buttons and their names, columns, presets, tabs and segments in the page, sheets, cards, section headings) and the fixed words must match exactly: each is a hard fail. Positions and spacing use these tolerances and decide through `pass`.",
     "pass": 90,
     "tolerance": {
       "px": 8,
@@ -26,8 +27,7 @@
       "share": 0.03,
       "columns": 0.06,
       "pitch": 1,
-      "gap": 6,
-      "cards": 1
+      "gap": 6
     }
   },
   "floor": 30,
@@ -123,7 +123,7 @@
       "maxFindings": 0
     },
     "structure": {
-      "$comment": "(f) Structure (structure.mjs). Each approved screen against an edited copy of itself: as loaded (self), its content pushed down 20 px (shifted), a breadcrumb row added (breadcrumb), other row texts (texts), a serif font, a grey ground. Then uat's old pages (slop), whose React routes must fail.",
+      "$comment": "(f) Structure (structure.mjs). Each approved screen against an edited copy of itself: as loaded (self), its content pushed down 20 px (shifted), other row texts (texts), and the planted drifts that must each fail a hard check: a breadcrumb row, a serif font, a grey ground, one extra boxed card, a dock entry renamed, an invented in-page tab, a second filled button, a button renamed (Take payment -> Take a payment). Then uat's old pages (slop), whose React routes must fail.",
       "screens": [
         "shell-table-students",
         "shell-today-today",
@@ -143,16 +143,31 @@
         "shifted": {
           "min": 95
         },
-        "breadcrumb": {
-          "failed": 1
-        },
         "texts": {
           "min": 90
+        },
+        "breadcrumb": {
+          "critical": 1
         },
         "serif-font": {
           "critical": 1
         },
         "grey-ground": {
+          "critical": 1
+        },
+        "extra-card": {
+          "critical": 1
+        },
+        "wrong-dock": {
+          "critical": 1
+        },
+        "invented-tab": {
+          "critical": 1
+        },
+        "second-filled-button": {
+          "critical": 1
+        },
+        "renamed-button": {
           "critical": 1
         }
       },

@@ -9,6 +9,14 @@
  * one finding, not a cascade. Row texts and pictures are never compared, so
  * fixture names and photos don't count.
  *
+ * Counted landmarks hard-fail (G-5): the navigation entries and their names,
+ * the breadcrumb, filled buttons, columns, presets, tabs and segments inside
+ * main, open sheets and every card must match exactly, whatever the share of
+ * other checks that pass. So do the screen's fixed words (G-10): headings,
+ * buttons, tabs, presets, column headers and status text, with row contents
+ * and numbers left out. Positions, spacing and sizes are measured with the
+ * calibration.json tolerances and decide through the pass mark.
+ *
  * `landmarks` runs in a page (self-contained, it is serialized); `compareStructure`
  * runs in node on the two results.
  */
@@ -80,8 +88,27 @@ export const landmarks = (ignore) => {
   const pitch = gaps.length ? gaps.sort((a, b) => a - b)[Math.floor(gaps.length / 2)] : null
 
   const cell = rowEls[0] && [...rowEls[0].querySelectorAll('*')].find((el) => !el.children.length && el.textContent.trim() && visible(el))
-  const crumb = all(document.body, '[aria-label*=readcrumb i]').length > 0
+  const crumbNav = all(document.body, '[aria-label*=readcrumb i]')[0]
+  const crumbs = crumbNav ? Math.max(1, [...crumbNav.querySelectorAll('li')].filter(visible).length || [...crumbNav.querySelectorAll('a, [aria-current]')].filter(visible).length) : 0
+  const crumbIds = crumbNav ? [...crumbNav.querySelectorAll('a, li, [aria-current]')].filter(visible).map((el) => el.textContent.trim()).filter((t) => /\b[0-9a-f]{8}-[0-9a-f]{4}-|\b[a-z]{2,5}[- _]0\d{1,}\b/i.test(t)) : []
   const navLinks = all(document.body, 'nav a, aside a, nav button, aside button, [role=navigation] a, [role=tablist] [role=tab]').filter((el) => !el.closest('[aria-label*=readcrumb i]') && !el.closest('main'))
+  // Text nodes joined with spaces, so "All" + "12" in two spans reads as one would say it.
+  const spoken = (el) => {
+    const parts = []
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) if (n.textContent.trim()) parts.push(n.textContent.trim())
+    return parts.join(' ')
+  }
+  const word = (el) => (el.getAttribute('aria-label') || spoken(el)).toLowerCase().replace(/\d+([.,:]\d+)*/g, '#').replace(/[:,.;!?·•()]/g, ' ').replace(/\s+/g, ' ').trim()
+  const tabs = page('[role=tab]').filter((el) => !el.closest('[role=dialog]'))
+  const segments = page('[role=radiogroup] [role=radio], [role=radiogroup] [aria-checked]').filter((el) => !el.closest('[role=dialog]') && !el.closest('form, fieldset'))
+  const sheets = all(document.body, '[role=dialog], [role=alertdialog], dialog[open]')
+  const inRow = (el) => !!el.closest('tbody tr, [role=row], [data-row-id], [role=listitem], li') && !el.closest('th, [role=columnheader]')
+  const wordRoots = [main, ...sheets]
+  const fixed = wordRoots.flatMap((root) => all(root, 'h1, h2, h3, button, [role=button], [role=tab], [aria-pressed], th, [role=columnheader], [role=status], [role=alert]'))
+    .filter((el, i, a) => a.indexOf(el) === i && !inRow(el) && !el.closest('nav, [role=navigation]'))
+    .map(word)
+    .filter((w) => w && w !== '#')
 
   const anchors = []
   if (h1) anchors.push({ id: 'title', ...box(h1) })
@@ -96,7 +123,8 @@ export const landmarks = (ignore) => {
   const boxes = page('div, section, article, ul').filter((el) => {
     const cs = getComputedStyle(el)
     const r = el.getBoundingClientRect()
-    if (r.width * r.height < innerWidth * innerHeight * 0.03 || parseFloat(cs.borderTopLeftRadius) < 8) return false
+    // By size, not area: an area cut-off counted a card in or out as its text wrapped.
+    if (r.width < Math.min(240, innerWidth * 0.3) || r.height < 40 || parseFloat(cs.borderTopLeftRadius) < 8) return false
     const c = rgb(cs.backgroundColor)
     const painted = c.length >= 3 && (c[3] ?? 1) > 0.5 && Math.hypot(c[0] - ground[0], c[1] - ground[1], c[2] - ground[2]) > 6
     return painted || parseFloat(cs.borderTopWidth) > 0
@@ -107,9 +135,16 @@ export const landmarks = (ignore) => {
     viewport: { w: innerWidth, h: innerHeight },
     ground,
     title: h1 ? { ...box(h1), ...font(h1) } : null,
-    crumb,
+    crumbs,
+    crumbIds: [...new Set(crumbIds)],
     nav: navLinks.length,
+    navLabels: navLinks.map(word).sort(),
     filled: filled.length,
+    filledLabels: filled.filter((el) => !inRow(el)).map(word).sort(),
+    tabs: tabs.map(word),
+    segments: segments.map(word),
+    sheets: sheets.length,
+    words: fixed.sort(),
     search: search ? box(search) : null,
     presets: presets.length,
     headings: heads.map((h) => ({ ...box(h), ...font(h) })),
@@ -126,8 +161,29 @@ export const landmarks = (ignore) => {
   }
 }
 
-/** A wrong font, ground or second filled button fails a screen on its own, whatever the share. */
-const CRITICAL = new Set(['title font', 'section heading font', 'column header font', 'row text font', 'page ground', 'filled buttons'])
+/**
+ * Hard fails: a wrong font or ground, and every counted landmark. Each fails a screen on its own,
+ * whatever the share of other checks that pass.
+ */
+const CRITICAL = new Set([
+  'title font', 'section heading font', 'column header font', 'row text font', 'page ground',
+  'filled buttons', 'filled button names', 'breadcrumb', 'breadcrumb shows an id', 'navigation entries', 'navigation names',
+  'columns', 'presets', 'tabs in the page', 'segments', 'sheets', 'cards on the page', 'section headings', 'fixed words',
+])
+
+/** What one multiset has that the other lacks, both ways, for a readable finding. */
+const delta = (a, b) => {
+  const left = [...a], right = [...b]
+  for (const w of a) {
+    const i = right.indexOf(w)
+    if (i >= 0) {
+      right.splice(i, 1)
+      left.splice(left.indexOf(w), 1)
+    }
+  }
+  return { missing: left, extra: right }
+}
+const say = (list) => (list.length ? list.slice(0, 8).map((w) => `"${w}"`).join(', ') + (list.length > 8 ? ` and ${list.length - 8} more` : '') : 'none')
 
 const near = (a, b, tol) => Math.abs(a - b) <= tol
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
@@ -149,9 +205,20 @@ export function compareStructure(d, r, opt) {
     sameFont('title font', a, b)
     check('title colour', dist(a.color, b.color) <= T.colour, a.color.join(','), b.color.join(','))
   })
-  check('breadcrumb', d.crumb === r.crumb, d.crumb ? 'shown' : 'none', r.crumb ? 'shown' : 'none')
+  const counted = (name, a, b) => {
+    const { missing, extra } = delta(a, b)
+    check(name, !missing.length && !extra.length, missing.length || extra.length ? `has ${say(missing)}` : a.length, missing.length || extra.length ? `has ${say(extra)}` : b.length)
+  }
+  check('breadcrumb', d.crumbs === r.crumbs, d.crumbs ? `${d.crumbs} levels` : 'none', r.crumbs ? `${r.crumbs} levels` : 'none')
+  if (r.crumbIds.length) check('breadcrumb shows an id', false, 'names', say(r.crumbIds))
   check('navigation entries', d.nav === r.nav, d.nav, r.nav)
+  counted('navigation names', d.navLabels, r.navLabels)
   check('filled buttons', d.filled === r.filled, d.filled, r.filled)
+  if (d.filled === r.filled) counted('filled button names', d.filledLabels, r.filledLabels)
+  if (d.tabs.length || r.tabs.length) counted('tabs in the page', d.tabs, r.tabs)
+  if (d.segments.length || r.segments.length) counted('segments', d.segments, r.segments)
+  check('sheets', d.sheets === r.sheets, d.sheets, r.sheets)
+  counted('fixed words', d.words, r.words)
   both('search', d.search, r.search, (a, b) => {
     check('search left edge', near(a.x, b.x, T.px), a.x, b.x)
     check('search height', near(a.h, b.h, T.height), a.h, b.h)
@@ -185,7 +252,7 @@ export function compareStructure(d, r, opt) {
   both('content left edge', d.left, r.left, (a, b) => check('content left edge', near(a, b, T.px), a, b))
   if (!d.split && !r.split) both('content right edge', d.right, r.right, (a, b) => check('content right edge', near(a, b, T.px), a, b))
   check('page ground', dist(d.ground, r.ground) <= T.colour, d.ground.join(','), r.ground.join(','))
-  check('cards on the page', near(d.cards, r.cards, T.cards), d.cards, r.cards)
+  check('cards on the page', d.cards === r.cards, d.cards, r.cards)
 
   const passed = checks.filter((c) => c.ok).length
   const failed = checks.filter((c) => !c.ok)
