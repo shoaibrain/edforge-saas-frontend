@@ -18,7 +18,7 @@ const WIDTHS = (i: number) => [`${50 + ((i * 13) % 35)}%`, `${30 + ((i * 7) % 25
 
 function SkeletonGroup({ rows }: { rows: number }) {
   return (
-    <div aria-hidden="true" className="overflow-hidden rounded-md bg-background-secondary">
+    <div aria-hidden="true" className="overflow-hidden rounded-xl bg-background-secondary">
       {Array.from({ length: rows }, (_, i) => {
         const [a, b] = WIDTHS(i)
         return (

@@ -5,7 +5,8 @@
  * desktop only; on touch the dock carries them (DK-16).
  */
 import type { ReactNode } from 'react'
-import { cn, focusRing } from '../../../utils'
+import { cn } from '../../../utils'
+import { recordFocus } from './RecordGroup'
 import { Avatar } from '../../Avatar'
 import type { AvatarKind } from '../../../avatar'
 
@@ -86,10 +87,10 @@ function Reach({ line, contact, contactLabel }: Pick<RecordPageHeadProps, 'line'
 /** A link when `href` is set (tel:, sms:, mailto: open the system's own handler), else a button. */
 function ContactTile({ contact }: { contact: RecordContact }) {
   const cls = cn(
-    'flex min-h-14.5 min-w-19 flex-col items-center justify-center gap-1 rounded-md border-0 bg-background-secondary px-3 py-2',
-    'text-xs font-semibold leading-4 text-tint-ink no-underline [&_svg]:h-5 [&_svg]:w-5 phone:max-w-30 phone:flex-1',
+    'flex min-h-14.5 min-w-19 flex-col items-center justify-center gap-1 rounded-xl border-0 bg-background-secondary px-3 py-2',
+    'text-xs font-semibold leading-4 text-tint no-underline [&_svg]:h-5 [&_svg]:w-5 phone:max-w-30 phone:flex-1',
     'transition-colors duration-150 hover:bg-[color-mix(in_srgb,rgb(var(--tint))_8%,rgb(var(--background-secondary)))]',
-    focusRing,
+    recordFocus,
   )
   if (contact.href !== undefined) {
     return (

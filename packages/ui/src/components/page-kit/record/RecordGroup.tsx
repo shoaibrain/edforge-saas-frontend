@@ -7,7 +7,10 @@
  */
 import { createContext, useContext, useId, type MouseEvent, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
-import { cn, focusRingInset } from '../../../utils'
+import { cn } from '../../../utils'
+
+/** The record frame's focus: a 2px tint ring, 2px out, 6px corners. */
+export const recordFocus = 'outline-none focus-visible:rounded-md! focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-[rgb(var(--tint))]!'
 
 /** `now`: Needs attention (tinted, titles bold). `quiet`: paperwork (titles regular). */
 export type RecordGroupTone = 'default' | 'now' | 'quiet'
@@ -48,7 +51,7 @@ export function RecordGroup({ heading, 'aria-label': ariaLabel, footer, tone = '
       )}
       <div
         className={cn(
-          'overflow-hidden rounded-md',
+          'rounded-xl [&>:first-child]:rounded-t-xl [&>:last-child]:rounded-b-xl',
           tone === 'now'
             ? 'bg-[color-mix(in_srgb,rgb(var(--state-warning-mark))_10%,rgb(var(--background-secondary)))]'
             : 'bg-background-secondary',
@@ -140,7 +143,7 @@ export function RecordRow({ title, sub, subTone, lead, after, value, strongValue
     ROW,
     'cursor-pointer bg-transparent font-sans transition-colors duration-150',
     'hover:bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_50%,rgb(var(--background-secondary)))]',
-    focusRingInset,
+    recordFocus,
     className,
   )
   const chevron = <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-text-tertiary" />
@@ -180,7 +183,7 @@ function RowJob({ job }: { job: RecordRowJob }) {
         'relative inline-flex h-9 flex-none items-center gap-2 rounded-full border-0 bg-background-tertiary pe-3.5 ps-3 text-sm font-medium leading-5.5 text-text-primary',
         'transition-colors duration-150 hover:bg-tint-soft hover:text-tint-ink after:absolute after:inset-x-0 after:-inset-y-1 after:content-[""]',
         '[&_svg]:h-5 [&_svg]:w-5',
-        focusRingInset,
+        recordFocus,
       )}
     >
       {job.icon}

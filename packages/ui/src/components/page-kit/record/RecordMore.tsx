@@ -110,7 +110,7 @@ export function RecordMore({ label = 'More', items, className }: RecordMoreProps
           role="menu"
           aria-label={label}
           onKeyDown={onKey}
-          className="absolute right-0 top-[calc(100%+6px)] z-30 min-w-66 origin-top-right rounded-lg bg-background-elevated p-1.5 shadow-[var(--shadow-popover),0_0_0_0.5px_rgb(var(--separator))]"
+          className="absolute right-0 top-[calc(100%+6px)] z-30 min-w-66 origin-top-right rounded-2xl bg-background-elevated p-1.5 shadow-[var(--shadow-popover),0_0_0_0.5px_rgb(var(--separator))]"
         >
           {items.map((it, i) => (
             <button

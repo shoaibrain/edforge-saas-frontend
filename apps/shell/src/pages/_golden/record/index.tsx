@@ -119,7 +119,7 @@ function Record() {
               <RecordRow title="Family" sub="Sarah Carter, mother · Robert Carter, father" href="#family" />
               <RecordRow title="Health" sub="Asthma, mild · inhaler in the nurse's room" href="#health" />
             </RecordGroup>
-            <RecordGroup heading="Record">
+            <RecordGroup heading="Record" tone="quiet">
               <RecordRow title="Details" sub="Student ID 2024-0412 · here since Grade 6" href="#details" />
               <RecordRow title="Papers" sub="Birth certificate and 3 more" href="#papers" />
               <RecordRow title="What changed" sub="Absent Jan 28, marked by Claire Greene" href="#history" />
@@ -134,7 +134,7 @@ function Record() {
 export default function RecordGolden() {
   const [state] = useState(() => new URLSearchParams(window.location.search).get('state'))
   return (
-    <div className="px-8 pb-12 pt-0 touch:px-6 phone:px-4">
+    <div className="px-8 pb-12 pt-0 touch:px-6 phone:px-4!">
       {state === 'loading' ? (
         <RecordLoading name="Ethan Carter" label="Opening Ethan's record…" />
       ) : state === 'error' ? (
