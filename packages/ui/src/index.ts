@@ -514,3 +514,5 @@ export * from './components/school-paper'
 
 // The calendar engine (S1): kinds and layers (CL-8) and the feed contract modules register into.
 export * from './components/calendar/engine'
+// Papers and files: the document parts (S1-parts)
+export * from './components/papers'
