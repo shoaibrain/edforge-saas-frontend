@@ -59,7 +59,8 @@ export function useDrive(schoolId: string | null) {
   const [endedAt, setEndedAt] = useState<string | null>(null)
   const [place, setPlace] = useState<Place>('unknown')
   const [notice, setNotice] = useState<Notice>(null)
-  const [moving, setMoving] = useState(true)
+  // Moving only once the phone reports a speed: a phone that reports none can still end the trip.
+  const [moving, setMoving] = useState(false)
   const [busy, setBusy] = useState(false)
 
   const queue = useRef<DriveFix[]>([])
@@ -169,7 +170,7 @@ export function useDrive(schoolId: string | null) {
         const trip = await startWrite.mutateAsync({ direction })
         const next: DriveRun = { routeId: route.routeId, tripId: trip.tripId, direction, startedAt: trip.startedAt }
         sessionStorage.setItem(RUN_STORAGE_KEY, JSON.stringify(next))
-        setMoving(true)
+        setMoving(false)
         setRun(next)
       } catch (error) {
         const failure = classifyFailure(error)
@@ -210,6 +211,8 @@ export function useDrive(schoolId: string | null) {
     loading: profile.isLoading || reads.some((r) => r.state === 'loading') || consent.isLoading,
     failed: profile.isError || reads.some((r) => r.state === 'failed') || consent.isError,
     route,
+    /** The driver's own face for the crew line. */
+    me: profile.data ? { id: profile.data.staffId ?? profile.data.userId, name: [profile.data.firstName, profile.data.lastName].filter(Boolean).join(' '), photoUrl: profile.data.photoUrl } : null,
     granted,
     run,
     /** The server has no fix from this trip in the last two minutes. */

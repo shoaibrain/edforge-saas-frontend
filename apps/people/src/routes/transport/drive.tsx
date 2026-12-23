@@ -113,12 +113,10 @@ export default function DrivePage() {
     return <NoAccess page={t('drive.title')} title={t('drive.noAccess')} who={t('drive.noAccessWho')} />
   }
 
-  const stops: LiveStop[] = (route.stopList ?? []).map((stop) => ({
-    key: stop.stopId,
-    name: stop.name,
-    time: atClock(runDirection === 'to_school' ? stop.pickupTime : (stop.dropTime ?? stop.pickupTime)),
-    state: 'next',
-  }))
+  // The afternoon trip runs the route backwards, from school, on the drop times.
+  const ordered = runDirection === 'to_school' ? (route.stopList ?? []) : [...(route.stopList ?? [])].reverse()
+  const timeAt = (stop: (typeof ordered)[number]) => atClock(runDirection === 'to_school' ? stop.pickupTime : stop.dropTime)
+  const stops: LiveStop[] = ordered.map((stop) => ({ key: stop.stopId, name: stop.name, time: timeAt(stop), state: 'next' }))
   const stopsLabel = runDirection === 'to_school' ? t('drive.stopsMorning') : t('drive.stopsAfternoon')
   const side = (
     <LiveSection title={stopsLabel} footnote={t('drive.timetable')}>
@@ -147,8 +145,8 @@ export default function DrivePage() {
           : null
 
   if (!running) {
-    const first = route.stopList?.[0]
-    const leaves = atClock(runDirection === 'to_school' ? first?.pickupTime : (first?.dropTime ?? first?.pickupTime))
+    const first = ordered[0]
+    const leaves = ordered.map(timeAt).find(Boolean)
     const start = () => {
       if (!drive.granted) setAsking(true)
       else void drive.start(direction)
@@ -158,7 +156,7 @@ export default function DrivePage() {
         {placeLine && <LiveNotice tone="error">{placeLine}</LiveNotice>}
         {notice && <LiveNotice tone="error">{notice}</LiveNotice>}
         {drive.notice === 'offline' && <LiveNotice>{t('drive.offlineStart')}</LiveNotice>}
-        {route.vehicle && <LiveCrew faces={[]} title={t('drive.youDrive')} plate={route.vehicle.registrationNumber} className="mb-4" />}
+        {route.vehicle && <LiveCrew faces={drive.me ? [drive.me] : []} title={t('drive.youDrive')} plate={route.vehicle.registrationNumber} className="mb-4" />}
         <LiveSign
           kicker={route.name}
           title={leaves ? t('drive.leave', { time: leaves }) : title}
@@ -195,8 +193,8 @@ export default function DrivePage() {
   }
 
   const started = clock.format(new Date(drive.run!.startedAt))
-  const last = route.stopList?.[route.stopList.length - 1]
-  const lastAt = atClock(runDirection === 'to_school' ? last?.pickupTime : (last?.dropTime ?? last?.pickupTime))
+  // No time on the sign while the trip runs: the server has no live times yet, and a timetable time there would read as one.
+  const last = ordered.at(-1)
   const main = (
     <>
       {drive.notice === 'offline' && <LiveNotice>{t('drive.offline')}</LiveNotice>}
@@ -205,7 +203,7 @@ export default function DrivePage() {
       <LiveSign
         kicker={drive.moving ? title : t('drive.stopped')}
         title={t('drive.started', { time: started })}
-        meta={last ? (lastAt ? t('drive.lastStopAt', { stop: last.name, time: lastAt }) : last.name) : undefined}
+        meta={last ? t('drive.lastStop', { stop: last.name }) : undefined}
         note={drive.moving ? { text: t('drive.moving') } : { text: t('drive.stoppedNote'), icon: <CircleCheck aria-hidden="true" /> }}
       />
       <LiveActions

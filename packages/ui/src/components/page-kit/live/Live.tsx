@@ -334,11 +334,13 @@ export interface LiveCrewProps {
 export function LiveCrew({ faces, title, plate, rest, className }: LiveCrewProps) {
   return (
     <div className={cn('flex items-center gap-3', className)}>
-      <span className="ms-1.5 flex flex-none">
-        {faces.map((f) => (
-          <Face key={f.id} face={f} className="ms-0.75 h-10 w-10 text-sm" />
-        ))}
-      </span>
+      {faces.length > 0 && (
+        <span className="ms-1.5 flex flex-none">
+          {faces.map((f) => (
+            <Face key={f.id} face={f} className="ms-0.75 h-10 w-10 text-sm" />
+          ))}
+        </span>
+      )}
       <span className="min-w-0">
         <b className="block text-base font-semibold">{title}</b>
         {(plate || rest) && (

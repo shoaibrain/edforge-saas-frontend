@@ -67,10 +67,15 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2027-02-10T07:30:00'))
   setDesktop()
   api.apiGet.mockResolvedValue({ institutionTelephones: [{ telephoneNumber: '(555) 010-2000', institutionTelephoneNumberTypeDescriptor: 'Main' }] })
 })
-afterEach(() => resetViewport())
+afterEach(() => {
+  resetViewport()
+  vi.useRealTimers()
+})
 
 describe('Drive mode', () => {
   it('before the trip: when to leave, the crew line and the plate, Start trip and the stops with their timetable times', async () => {
