@@ -90,8 +90,28 @@ function toSlot(token: string): DockSlot {
   return { type: 'job', style: prefix === 'job' ? 'create' : (prefix as 'filled' | 'quiet'), job }
 }
 
-const UNNAMED_LIST: Tokens = ['home', 'tabs', 'search']
 const UNNAMED_RECORD: Tokens = ['back', 'home', 'search']
+
+/** Everyone but families: the contract's `*staff`. */
+function isStaff(role: DockRole): boolean {
+  return role !== 'parent' && role !== 'student'
+}
+
+/**
+ * A role the contract does not name reads its wildcards the way the
+ * design's build does (language/dock/build.mjs): the create pill when the
+ * create's roles take in everyone (`*all`) or every staff member (`*staff`),
+ * and More when `*all` has one.
+ */
+function createFor(k: Kind, role: DockRole): boolean {
+  const roles = k.create?.roles ?? []
+  return roles.includes(role) || roles.includes('*all') || (roles.includes('*staff') && isStaff(role))
+}
+
+function unnamedList(k: Kind, device: DockDevice): Tokens {
+  const create = k.create?.label
+  return device === 'phone' ? ['home', create ? `job:${create}` : 'tabs', 'search'] : ['home', 'tabs', ...(create ? [`job:${create}`] : []), 'search']
+}
 
 /**
  * The dock for this place, slot by slot; null when the kind has no such
@@ -102,18 +122,22 @@ export function dockFor(where: DockWhere): DockSlot[] | null {
   if (!k) return null
   if (where.shape === 'list') {
     if (!k.list || !k.dock.list) return null
-    return (k.dock.list[where.role]?.[where.device] ?? UNNAMED_LIST).map(toSlot)
+    const named = k.dock.list[where.role]?.[where.device]
+    if (named) return named.map(toSlot)
+    return (createFor(k, where.role) ? unnamedList(k, where.device) : unnamedList({ ...k, create: null }, where.device)).map(toSlot)
   }
   if (!k.record || !k.dock.record) return null
   const byState = k.dock.record[where.role]
   const entry = byState ? (byState[where.state ?? 'default'] ?? byState.default) : undefined
   const tokens = entry === undefined ? undefined : Array.isArray(entry) ? entry : entry[where.device]
-  return (tokens ?? UNNAMED_RECORD).map(toSlot)
+  if (tokens) return tokens.map(toSlot)
+  return (dockMore(where.kind, where.role).length > 0 ? ['back', 'more'] : UNNAMED_RECORD).map(toSlot)
 }
 
 /** The record's More items for the role, with slots, in the approved order; empty when it has none. */
 export function dockMore(kind: string, role: DockRole): readonly string[] {
-  return dockKind(kind)?.more[role] ?? []
+  const more = dockKind(kind)?.more ?? {}
+  return more[role] ?? more['*all'] ?? []
 }
 
 /** Fills a job's slots with the page's values: `fillJob('Take {amount}', { amount: '$4,500' })`. */

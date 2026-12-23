@@ -63,6 +63,16 @@ describe('the dock contract (DK-16)', () => {
     expect(dockFor({ shape: 'record', kind: 'Student', role: 'nurse', device: 'phone', state: 'owes' })!.map(token)).toEqual(['back', 'home', 'search'])
   })
 
+  it('reads the contract’s wildcards as the design’s build does: *staff is every staff role, *all is everyone', () => {
+    expect(dockFor({ shape: 'list', kind: 'Leave', role: 'teacher', device: 'phone' })!.map(token)).toEqual(['home', 'job:Ask for leave', 'search'])
+    expect(dockFor({ shape: 'list', kind: 'Leave', role: 'nurse', device: 'ipad' })!.map(token)).toEqual(['home', 'tabs', 'job:Ask for leave', 'search'])
+    expect(dockFor({ shape: 'list', kind: 'Leave', role: 'parent', device: 'phone' })!.map(token)).toEqual(['home', 'tabs', 'search'])
+    expect(dockFor({ shape: 'list', kind: 'Message', role: 'teacher', device: 'phone' })!.map(token)).toEqual(['home', 'job:New conversation', 'search'])
+    expect(dockFor({ shape: 'record', kind: 'Message', role: 'teacher', device: 'phone' })!.map(token)).toEqual(['back', 'more'])
+    expect(dockMore('Message', 'teacher')).toEqual(['Mute'])
+    expect(dockFor({ shape: 'record', kind: 'Message', role: 'parent', device: 'phone', state: 'school-segment' })!.map(token)).toEqual(['back', 'filled:Write to the office', 'more'])
+  })
+
   it('reads an unknown state as the default', () => {
     expect(dockFor({ shape: 'record', kind: 'Student', role: 'admin', device: 'phone', state: 'graduated' })!.map(token)).toEqual(['back', 'more'])
   })
