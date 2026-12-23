@@ -3,6 +3,7 @@ import type { AvatarKind } from '../../../avatar'
 import { cn } from '../../../utils'
 import { Avatar } from '../../Avatar'
 import { useDayDevice, type DayDevice } from './device'
+import { shortName } from './names'
 
 /** Someone shown by their face: their photo, else their generated picture (seeded by their id), else their initials. */
 export interface DayPerson {
@@ -15,11 +16,6 @@ function Face({ person, kind }: { person: DayPerson; kind: AvatarKind }) {
   return <Avatar className="ef-av" name={person.name} photoUrl={person.photoUrl} personId={person.personId} personKind={kind} decorative data-clarity-mask="true" />
 }
 
-/** "Ethan Carter" → "Ethan C.", as a seat or a board writes a name. */
-export function shortName(name: string): string {
-  const w = name.trim().split(/\s+/)
-  return w.length > 1 ? `${w[0]} ${Array.from(w[w.length - 1])[0]}.` : (w[0] ?? '')
-}
 
 export interface SeatsProps {
   people: DayPerson[]
