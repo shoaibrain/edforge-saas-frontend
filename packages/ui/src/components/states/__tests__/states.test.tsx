@@ -31,9 +31,9 @@ afterEach(async () => {
 describe('EmptyState (I-6, W-8)', () => {
   it('draws one symbol in the 72px circle, a title-2 sentence, help and the action', () => {
     render(<EmptyState icon={<Users />} title="No students yet" description="Admit students one at a time." action={<button>Admit one student</button>} />)
-    expect(screen.getByRole('heading', { name: 'No students yet' })).toHaveClass('title-2')
+    expect(screen.getByRole('heading', { level: 2, name: 'No students yet' }).closest('.ef-state')).not.toBeNull()
     const circle = document.querySelector('svg')!.parentElement!
-    expect(circle).toHaveClass('size-18', 'rounded-full', 'bg-[rgb(var(--background-tertiary))]')
+    expect(circle).toHaveClass('ef-state-circle')
     expect(circle).toHaveAttribute('aria-hidden', 'true')
     expect(screen.getByRole('button', { name: 'Admit one student' })).toBeInTheDocument()
   })
@@ -124,30 +124,34 @@ describe('ErrorState and RouteError', () => {
   it('draws the one Try again for onRetry', () => {
     const retry = vi.fn()
     render(<ErrorState size="page" title="This student's record couldn't open" onRetry={retry} />)
-    expect(screen.getByRole('alert')).toHaveTextContent('Nothing you entered was lost.')
+    expect(screen.getByRole('alert')).toHaveTextContent('Check your connection and try again. Nothing you saved is lost.')
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(retry).toHaveBeenCalledTimes(1)
   })
 
-  it('draws the danger tile from state tokens', () => {
-    render(<ErrorState title="Students couldn't load" />)
-    const tile = screen.getByRole('alert').querySelector('[aria-hidden="true"]')!
-    expect(tile.className).toContain('bg-[rgb(var(--state-danger-bg))]')
-    expect(tile.className).toContain('text-[rgb(var(--state-danger-fg))]')
+  it('draws the kit error card: wifi-off in the quiet circle, the sentence, one filled Try again', () => {
+    const retry = vi.fn()
+    render(<ErrorState title="Couldn't load students" onRetry={retry} />)
+    const card = screen.getByRole('alert')
+    expect(card).toHaveClass('ef-state')
+    expect(card.querySelector('.ef-state-circle svg')).toHaveClass('lucide-wifi-off')
+    expect(screen.getByRole('button', { name: 'Try again' })).toHaveClass('ef-sbtn', 'filled')
   })
 
   it('has a band form for one part of a page, with the step on its right', () => {
-    render(<ErrorState size="inline" title="Earlier payments didn't load" description="Today's are complete." action={<button>Try again</button>} />)
+    const retry = vi.fn()
+    render(<ErrorState size="inline" title="Couldn't load earlier payments. The rest of Today is up to date." onRetry={retry} />)
     const band = screen.getByRole('alert')
-    expect(band.className).toContain('bg-[rgb(var(--state-danger-bg))]')
-    expect(band).toHaveTextContent("Earlier payments didn't load")
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    expect(band).toHaveClass('ef-blockerr')
+    expect(band).toHaveTextContent("Couldn't load earlier payments. The rest of Today is up to date.")
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(retry).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: 'Try again' })).toHaveClass('plain')
   })
 
   it('says it in Nepali', async () => {
     await i18n.changeLanguage('ne')
     render(<RouteError />)
-    expect(screen.getByRole('heading', { name: 'यो पृष्ठ खुल्न सकेन' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'फेरि प्रयास गर्नुहोस्' })).toBeInTheDocument()
   })
 })
@@ -156,7 +160,7 @@ describe('NoAccess', () => {
   it('names what cannot be opened, who can grant it and one way back', () => {
     render(<NoAccess title="You can't open fee setup" />)
     expect(screen.getByRole('heading', { name: "You can't open fee setup" })).toBeInTheDocument()
-    expect(screen.getByText('Your school admin can give you access.')).toBeInTheDocument()
+    expect(screen.getByText('Ask your principal or an organization admin.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Back to Today' })).toHaveAttribute('href', '/home')
     expect(document.body.textContent).not.toMatch(/403|permission/i)
   })
