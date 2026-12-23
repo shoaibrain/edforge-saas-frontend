@@ -10,7 +10,9 @@
  *
  * The fixture is the same school with what an API record needs and the data file leaves out:
  * UUIDs, first and last names, gender, birth date by grade, hire dates, the API role each job holds,
- * the session role each persona signs in as, and guardians' example.com addresses. Everything is
+ * the session role each persona signs in as, and guardians' example.com addresses. Staff and school
+ * mail moves to the reserved .example name of the design's domain (alderridge.org becomes
+ * alderridge.example, RFC 2606), so this public repository names no address anyone can own. Everything is
  * derived here, deterministically, so nobody edits the fixture by hand. A first name this script
  * can't place, a full class, or a count that doesn't add up stops it.
  *
@@ -40,6 +42,10 @@ const API_ROLE = [
   [/^Principal$/, 'principal'], [/^Vice principal$/, 'vice_principal'], [/^Teacher/, 'teacher'], [/^School nurse$/, 'nurse'], [/^Counselor$/, 'counselor'],
   [/^Librarian$/, 'librarian'], [/^(Organization admin|Accountant|Office assistant)$/, 'admin_staff'], [/^(Residence head|Driver|Bus aide|After-school care)/, 'support_staff'],
 ]
+
+/** The design's mail domain under the reserved .example top-level name. */
+export const reservedDomain = (domain) => domain.replace(/\.[^.]+$/, '.example')
+const reservedMail = (address) => address.replace(/@([^@]+)$/, (_, d) => `@${reservedDomain(d)}`)
 
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex')
 const hash = (s) => createHash('sha1').update(s).digest()
@@ -99,7 +105,7 @@ export function build(src, sourceHash) {
     if (!role) throw new Error(`sample school: no API role for the job "${p.role}"`)
     const h = n32(`hire/${p.id}`)
     return {
-      id: uuid('staff', p.id), key: p.id, staffUniqueId: `AR-${String(i + 1).padStart(4, '0')}`, ...split(p.name), email: p.email, job: p.role, role, persona: p.persona,
+      id: uuid('staff', p.id), key: p.id, staffUniqueId: `AR-${String(i + 1).padStart(4, '0')}`, ...split(p.name), email: reservedMail(p.email), job: p.role, role, persona: p.persona,
       ...(p.subjects ? { subjects: p.subjects } : {}), ...(p.homeroom ? { homeroomClassId: classId.get(src.classes.find((c) => c.short === p.homeroom).id) } : {}),
       hireDate: `${firstYear - 20 + (h % 19)}-08-${String(3 + (h % 20)).padStart(2, '0')}`,
     }
@@ -139,7 +145,7 @@ export function build(src, sourceHash) {
     tenant: { id: tenantId, name: S.name, archetype: S.archetype },
     school: {
       id: schoolId, tenantId, name: S.name, shortName: S.short, mark: S.mark, code: S.mark, kind: S.kind, schoolType: 'k12', founded: S.founded,
-      address: { street, city, state, zipCode: S.zip ?? ZIP }, phone: S.phone, emailDomain: S.email, website: S.web, principal: S.principal,
+      address: { street, city, state, zipCode: S.zip ?? ZIP }, phone: S.phone, emailDomain: reservedDomain(S.email), website: S.web, principal: S.principal,
       timeZone: S.timeZone, locale: 'en-US', currency: S.currency, calendarSystem: S.calendar.toLowerCase(), weekStartsOn: S.week[0].toLowerCase(), schoolDays: S.week.map((d) => d.toLowerCase()),
       gradeLevels: [...new Set(src.classes.map((c) => c.grade))],
     },
