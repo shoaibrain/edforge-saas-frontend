@@ -7,6 +7,7 @@ import type {
   ApprovalNudgeRequestDto,
   BoardingScansDto,
   BusTripDirection,
+  CalendarEventDto,
   ClassworkAttachmentDto,
   ClassworkItemType,
   DuplicateCandidateGroupDto,
@@ -207,3 +208,28 @@ export type AttendanceReminder = Pick<ApprovalNudgeRequestDto, 'sectionIds'> & {
 export type ReminderOutcome =
   | { sectionId: string; status: 'queued' | 'duplicate' | 'disabled'; date?: string; teacherId?: string; marksLeft?: number }
   | { sectionId: string; status: 'skipped'; why: 'no_marks_left' | 'no_teacher' | 'not_found' | 'not_due' | 'already_taken' }
+
+/** PR 2465 at 6930579a7a84258a0aec686dfcab737834f13576. */
+export interface DayEventDetail {
+  location?: string
+  responsibleStaffIds?: string[]
+  expectedHeadcount?: number
+}
+export interface DayEvent extends DayEventDetail, Pick<CalendarEventDto, 'description' | 'isAllDay' | 'startTime' | 'endTime' | 'audience' | 'category' | 'gradeLevelScope'> {
+  /** Stays the same when the day is saved again, unless the event's type or description changes. */
+  eventKey: string
+  eventType: CalendarEventDto['eventType']
+  blockId?: string
+  blockName?: string
+  changeStamp: string
+  changedAt?: string
+  seenByMe: boolean
+  /** Sent only to leaders and the staff who run the event. Absent is not zero. */
+  unseenCount?: number
+  unseenStaffIds?: string[]
+}
+export interface DayEvents {
+  schoolId: string
+  date: string
+  items: DayEvent[]
+}

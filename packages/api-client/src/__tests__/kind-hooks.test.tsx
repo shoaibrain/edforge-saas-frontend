@@ -293,6 +293,7 @@ const timetable = [
 const X = '/academics/sections/x1'
 const post = { kind: 'classwork', postId: 'w1' } as const
 /** Built on the backend and not deployed: each of these is off until the server's next release. */
+const EV = `/schools/s1/calendar-dates/${DAY}/events`
 const NEXT_RELEASE: Row[] = [
   read('useHostelFeePreview', () => kinds.useHostelFeePreview(S, 'st1', { academicYear: '2026-27', billingPeriod: '2027-02' }), `${school}/residential/students/st1/hostel-fee-preview`, { academicYear: '2026-27', billingPeriod: '2027-02' }),
   read('useMyTrips', () => kinds.useMyTrips(S), '/academics/transport/my-trips', { schoolId: S }),
@@ -307,6 +308,9 @@ const NEXT_RELEASE: Row[] = [
   write('useDeleteComment', () => kinds.useDeleteComment(S, 'x1', post), 'c1', 'DELETE', `${X}/stream/classwork/w1/comments/c1?schoolId=s1`),
   write('useHideComment', () => kinds.useHideComment(S, 'x1', post), { commentId: 'c1', hidden: true }, 'PUT', `${X}/stream/classwork/w1/comments/c1/visibility?schoolId=s1`, { hidden: true }),
   write('useCopyOfferings', () => kinds.useCopyOfferings(S), { fromSessionId: 'a', toSessionId: 'b', gradeLevel: '7', dryRun: true }, 'POST', '/academics/course-offerings/copy', { schoolId: S, fromSessionId: 'a', toSessionId: 'b', gradeLevel: '7', dryRun: true }),
+  read('useDayEvents', () => kinds.useDayEvents(S, DAY), EV),
+  write('useSaveDayEventDetail', () => kinds.useSaveDayEventDetail(S, DAY), { eventKey: 'exam.0a1b2c3d4e.0', location: 'Gym', expectedHeadcount: 40 }, 'PUT', `${EV}/exam.0a1b2c3d4e.0/detail`, { location: 'Gym', expectedHeadcount: 40 }),
+  write('useMarkDayEventSeen', () => kinds.useMarkDayEventSeen(S, DAY), 'exam.0a1b2c3d4e.0', 'POST', `${EV}/exam.0a1b2c3d4e.0/seen`),
   write('useDismissDuplicate', () => kinds.useDismissDuplicate(S), ['st1', 'st2'], 'POST', '/academics/students/duplicate-candidates/dismiss', { schoolId: S, studentIds: ['st1', 'st2'] }),
 ]
 

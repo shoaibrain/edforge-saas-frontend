@@ -35,6 +35,7 @@ it.each([
   ['EXPIRY_WARN_STAGES', 'ExpiringPaper'],
   ['lessonPlanSchema', 'LessonPlan and LessonCoverage'],
   ['classroomStreamSchema', 'ClassPost and PostComment'],
+  ['putCalendarEventDetailSchema', 'DayEvents and DayEventDetail'],
   ['attendanceNudgeRequestSchema', 'AttendanceReminder and ReminderOutcome'],
 ])('%s is not published, so we keep %s in kinds/unpublished.ts', (name, copy) => {
   expect(names, `Published now: replace ${copy}`).not.toContain(name)

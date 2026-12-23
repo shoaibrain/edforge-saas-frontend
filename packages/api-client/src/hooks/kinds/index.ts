@@ -1,6 +1,7 @@
 export { given, metaFor, seg, useKindPages, useKindRead, useKindWrite, type Access, type Id, type KindPages, type KindRead, type ListPage, type ReadState } from './read'
 export * from './approval'
 export * from './attendance'
+export * from './calendar-event'
 export * from './contact'
 export * from './course'
 export * from './enrollment'
