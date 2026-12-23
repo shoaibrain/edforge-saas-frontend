@@ -32,9 +32,10 @@ describe('the count reads', () => {
     expect(get).toHaveBeenCalledWith('/academics/schools/s1/years/y1/enrollments/summary')
   })
 
-  it('families: the server figure, unavailable when it is left out, off when switched off', async () => {
-    get.mockResolvedValueOnce({ familyCount: 287 }).mockResolvedValueOnce({}).mockRejectedValueOnce(refusal(404, 'FAMILY_COUNT_DISABLED'))
-    for (const figure of [known(287), UNAVAILABLE, OFF]) {
+  it('families: the server figure, unavailable when it is left out, off when switched off or not on the server yet', async () => {
+    get.mockResolvedValueOnce({ familyCount: 287 }).mockResolvedValueOnce({})
+      .mockRejectedValueOnce(refusal(404, 'FAMILY_COUNT_DISABLED')).mockRejectedValueOnce(refusal(400, 'DASHBOARD_INCLUDE_INVALID'))
+    for (const figure of [known(287), UNAVAILABLE, OFF, OFF]) {
       const { result } = mount(() => useFamiliesEnrolled('s1', 'y1'))
       await waitFor(() => expect(result.current).toEqual(figure))
     }

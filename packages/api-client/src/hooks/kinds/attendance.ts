@@ -66,7 +66,7 @@ export function useSchoolDay(schoolId: Id, academicYearId: Id, date: string, { c
   })
 }
 
-/** From the draft of edforge #2393. Take it from @aibrains/shared-types once published. */
+/** Local copy from edforge PR 2412 at ba30e62b7728eabaae4526397c76c63979da87fb. See `unpublished-types.test.ts`. */
 export interface AttendanceFollowUps {
   schoolId: string
   date: string
@@ -86,7 +86,9 @@ export interface AttendanceFollowUps {
   hasMore: boolean
   lastEvaluatedKey?: string
   /** A day could not be read, so there may be more. */
-  partial?: boolean
+  partial?: true
+  /** What the list is made from. EdForge keeps no referrals or a student's own requests yet, so never say there are none. */
+  sources: { absences: 'available'; referrals: 'not_recorded'; selfRequests: 'not_recorded' }
 }
 
 /**
@@ -97,7 +99,7 @@ export function useAttendanceFollowUps(schoolId: Id, { days, canRead }: Access &
   return useKindRead({
     queryKey: attendanceKindKeys.followUps(schoolId, days),
     fetch: () => apiGet<AttendanceFollowUps>('/academics/attendance/follow-ups', given({ schoolId, days }), asStaff),
-    ready: !!schoolId, canRead,
+    ready: !!schoolId, canRead, awaitsRelease: true,
   })
 }
 

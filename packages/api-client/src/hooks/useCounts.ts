@@ -76,7 +76,10 @@ export function useStudentsEnrolled(schoolId: Id, academicYearId: Id, { canRead 
   return useMemo(() => read({ data, error }, canRead, studentsEnrolled), [data, error, canRead])
 }
 
-/** The server answers staff who see the whole school, so not a teacher. */
+/**
+ * The server answers staff who see the whole school, so not a teacher. One that
+ * doesn't have the count yet refuses `include=families`, which is off, not a failure.
+ */
 export function useFamiliesEnrolled(schoolId: Id, academicYearId: Id, { canRead = true }: Access = {}): Figure {
   const { data, error } = useQuery({
     queryKey: countKeys.families(schoolId, academicYearId),
@@ -85,7 +88,8 @@ export function useFamiliesEnrolled(schoolId: Id, academicYearId: Id, { canRead 
     staleTime: SLOW_MS,
     retry,
   })
-  return useMemo(() => read({ data, error }, canRead, familiesEnrolled), [data, error, canRead])
+  const notYet = readDomainCode(error) === 'DASHBOARD_INCLUDE_INVALID'
+  return useMemo(() => read({ data, error }, canRead && !notYet, familiesEnrolled), [data, error, canRead, notYet])
 }
 
 export interface StaffToday {

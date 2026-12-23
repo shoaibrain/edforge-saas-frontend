@@ -3,8 +3,9 @@
  * their own kinds, so a slow or failed one costs only its own groups. Rows
  * carry no phone number or email address.
  *
- * The types are copied from the draft of that issue. Take them from
- * @aibrains/shared-types once it publishes them, then delete these.
+ * The types are the local copy of edforge PR 2422 at
+ * 03ac06af1b2d690da5017564845f0e05126625af. `unpublished-types.test.ts` fails
+ * when @aibrains/shared-types has them: import those and delete these.
  */
 import { useQueries, type UseQueryResult } from '@tanstack/react-query'
 import { readApiError, retryTransient } from '../errors'
@@ -34,7 +35,8 @@ const SERVICES: readonly { path: (schoolId: string) => string; groups: readonly 
   { path: (id) => `/finance/schools/${seg(id)}/search`, groups: ['invoices', 'receipts'] },
 ]
 
-export type SearchGroup = { state: 'loading' | 'unavailable' } | { state: 'ready'; rows: SearchRow[]; hasMore: boolean }
+/** `off`: the school's search is switched off, or the server doesn't have it yet. Never say nothing was found. */
+export type SearchGroup = { state: 'loading' | 'unavailable' | 'off' } | { state: 'ready'; rows: SearchRow[]; hasMore: boolean }
 
 export interface SchoolSearch {
   /** False until there are 2 to 100 characters to search for. */
@@ -45,7 +47,9 @@ export interface SchoolSearch {
 }
 
 function groupOf(key: SearchGroupKey, { data, error }: Pick<UseQueryResult<Answer>, 'data' | 'error'>): SearchGroup | undefined {
-  if (error && readApiError(error).status === 403) return undefined
+  const status = error ? readApiError(error).status : undefined
+  if (status === 403) return undefined
+  if (status === 404) return { state: 'off' }
   if (!data) return { state: error ? 'unavailable' : 'loading' }
   const group = data.groups[key]
   if (!group) return undefined

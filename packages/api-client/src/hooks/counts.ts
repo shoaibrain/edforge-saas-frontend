@@ -23,7 +23,8 @@ export const studentsEnrolled = (summary: Pick<EnrollmentSummaryDto, 'totalEnrol
 
 /**
  * Families with a child enrolled, siblings in one household counted once
- * (edforge #2404). The server leaves the count out when it could not read it.
+ * (`familyCount`, edforge PR 2407 at 79cf99e0eb3b1cdaea1ec0919ec2f076cadf2726).
+ * The server leaves the count out when it could not read it.
  */
 export const familiesEnrolled = ({ familyCount }: { familyCount?: number }): Figure => (familyCount === undefined ? UNAVAILABLE : known(familyCount))
 
@@ -148,7 +149,7 @@ export interface ApprovalsWaiting {
   formsToClose: Figure
 }
 
-/** Lists the inbox gains with edforge #2406; take them from the published type once it has them. */
+/** Local copy of what the inbox gains, from edforge PR 2408 at 11719ed740daf9fde0c704ebc18bcb51f2811bd3. See `unpublished-types.test.ts`. */
 type InboxCounts = Pick<ApprovalInboxResponseDto, 'counts' | 'unavailable'> & {
   /** Kinds this person never decides at this school. */
   notForCaller?: ApprovalInboxKind[]

@@ -56,6 +56,13 @@ it('a service that fails costs only its own groups, and a refused one has none',
   }))
 })
 
+it('a search that is switched off, or not on the server yet, says off and not that nothing was found', async () => {
+  answer(refusal(404), refusal(404), refusal(404))
+  const result = search('maya')
+  await waitFor(() => expect(new Set(Object.values(result.current.groups).map((g) => g.state))).toEqual(new Set(['off'])))
+  expect(Object.keys(result.current.groups)).toHaveLength(ALL.length)
+})
+
 it('asks only the services whose groups this person sees', async () => {
   answer({ groups: { students: group(row), contacts: group() } }, {}, {})
   const result = search('maya', ['students'])
