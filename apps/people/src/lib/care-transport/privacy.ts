@@ -4,13 +4,15 @@
  *
  * - Health room (D-19, CR-8, PC-13): the reason, what was done, temperatures
  *   and doses go only to the nurse, and to the warden at night. Leaders see
- *   who, since when and what happens next. A teacher learns only that the
- *   student is in the health room, or back.
+ *   who, since when and what happens next. A teacher who teaches the child
+ *   learns only that the student is in the health room, or back; any other
+ *   teacher learns nothing (PC-8).
  * - Crew (TR-8): drivers and bus aides see a child's first name and face only.
  * - Families (PC-1, TR-8): a parent sees their own children, and the bus only
  *   while a trip of that child's is running.
  */
 
+import type { TripViewDto } from '@aibrains/shared-types'
 import type { Persona } from '@edforge/abac'
 import type { CareShift } from './access'
 
@@ -25,11 +27,15 @@ export type HealthDetail = 'full' | 'summary' | 'presence' | 'none'
 
 const SUMMARY_READERS: readonly Persona[] = ['admin', 'principal', 'vice-principal']
 
-export function healthDetailFor(personas: readonly Persona[], shift: CareShift): HealthDetail {
+export function healthDetailFor(
+  personas: readonly Persona[],
+  shift: CareShift,
+  reader: { teachesChild: boolean } = { teachesChild: false },
+): HealthDetail {
   if (personas.includes('nurse')) return 'full'
   if (personas.includes('warden')) return shift === 'night' ? 'full' : 'summary'
   if (personas.some((p) => SUMMARY_READERS.includes(p))) return 'summary'
-  if (personas.includes('teacher')) return 'presence'
+  if (personas.includes('teacher') && reader.teachesChild) return 'presence'
   return 'none'
 }
 
@@ -77,22 +83,19 @@ export function childForCrew(child: { studentId: string; firstName: string; phot
 
 /**
  * A parent may follow a child's bus only for their own child, and only while
- * that child's trip is running: from its start to its last handover. Outside
- * that window the page shows the next trip, not the bus.
+ * that child's trip is running. The server answers a running trip, or `null`
+ * once the driver ends it; `null` closes the window. Outside it the page
+ * shows the next trip, not the bus. A trip the driver forgets to end stays
+ * open until the server closes it on its own (backend gap, 23 Dec).
  */
 export function familyMayFollow(
   childId: string,
   ownChildIds: readonly string[],
-  trip: { startedAt?: string | null; endedAt?: string | null } | null | undefined,
+  trip: Pick<TripViewDto, 'startedAt'> | null | undefined,
   now: Date,
 ): boolean {
   if (!ownChildIds.includes(childId)) return false
   if (!trip?.startedAt) return false
   const start = Date.parse(trip.startedAt)
-  if (Number.isNaN(start) || now.getTime() < start) return false
-  if (trip.endedAt) {
-    const end = Date.parse(trip.endedAt)
-    if (!Number.isNaN(end) && now.getTime() >= end) return false
-  }
-  return true
+  return !Number.isNaN(start) && now.getTime() >= start
 }

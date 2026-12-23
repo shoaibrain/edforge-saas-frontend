@@ -12,6 +12,11 @@ import type { Persona } from '@edforge/abac'
 
 export type Access = 'act' | 'read' | 'none'
 
+/**
+ * Views whose access is the same all day and for every record. The health
+ * room depends on the time of day ({@link healthRoomAccess}) and a route on
+ * whose route it is ({@link routeAccess}), so they are not answered here.
+ */
 export type RtView =
   | 'care/overview'
   | 'care/out-passes'
@@ -19,10 +24,9 @@ export type RtView =
   | 'rooms/room'
   | 'rooms/allocate'
   | 'night-attendance/roll'
-  | 'sick-bay/sick-bay'
   | 'trips-today/overview'
   | 'trips-today/gate'
-  | 'route/route'
+  | 'route/fee'
   | 'add-route/add'
   | 'drive-mode/drive'
   | 'my-childs-bus/bus'
@@ -46,13 +50,13 @@ export const RT_ACCESS: Record<RtView, Rule> = {
   'rooms/room': { act: ['warden', 'admin'], read: ['principal'] },
   'rooms/allocate': { act: ['warden', 'admin'] },
   'night-attendance/roll': { act: ['warden'] },
-  'sick-bay/sick-bay': { act: ['nurse', 'warden'], read: ['admin'] },
   'trips-today/overview': { act: ['admin'], read: LEADERS },
   'trips-today/gate': { act: ['admin'] },
-  'route/route': { act: ['admin', 'driver', 'helper'], read: LEADERS },
+  'route/fee': { act: ['admin'], read: LEADERS },
   'add-route/add': { act: ['admin'] },
   'drive-mode/drive': { act: ['driver'] },
-  'my-childs-bus/bus': { act: ['parent'] },
+  // The parent's jobs are the sheets (Someone else collects, Not riding); the bus itself is read.
+  'my-childs-bus/bus': { act: [], read: ['parent'] },
   'my-childs-bus/someone-else': { act: ['parent'] },
   'buses/vehicles': { act: ['admin'], read: LEADERS },
   'buses/bus': { act: ['admin'], read: LEADERS },
@@ -83,7 +87,7 @@ export function healthRoomAccess(personas: readonly Persona[], shift: CareShift)
 }
 
 /**
- * A driver acts only on the route they drive. A bus aide has no assignment
+ * A route (route/route). A driver acts only on the route they drive. A bus aide has no assignment
  * the app can read yet (edforge #2403), so no route is theirs until it lands.
  * Everyone else's access comes from {@link rtAccess}.
  */

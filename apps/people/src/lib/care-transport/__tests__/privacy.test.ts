@@ -29,8 +29,13 @@ describe('healthDetailFor', () => {
     }
   })
 
-  it('tells a teacher only that the student is in the health room or back', () => {
-    expect(healthDetailFor(['teacher'], 'day')).toBe('presence')
+  it('tells a teacher who teaches the child only that the student is in the health room or back', () => {
+    expect(healthDetailFor(['teacher'], 'day', { teachesChild: true })).toBe('presence')
+  })
+
+  it('tells a teacher who doesn\'t teach the child nothing', () => {
+    expect(healthDetailFor(['teacher'], 'day', { teachesChild: false })).toBe('none')
+    expect(healthDetailFor(['teacher'], 'day')).toBe('none')
   })
 
   it('shows nothing to anyone else', () => {
@@ -64,7 +69,7 @@ describe('childForCrew', () => {
 })
 
 describe('familyMayFollow', () => {
-  const trip = { startedAt: '2027-02-10T07:30:00-07:00', endedAt: '2027-02-10T08:56:00-07:00' }
+  const trip = { startedAt: '2027-02-10T07:30:00-07:00' }
   const at = (t: string) => new Date(`2027-02-10T${t}:00-07:00`)
 
   it('follows only the parent\'s own child', () => {
@@ -72,10 +77,11 @@ describe('familyMayFollow', () => {
     expect(familyMayFollow('maya', ['ethan'], trip, at('08:00'))).toBe(false)
   })
 
-  it('follows only inside the trip window', () => {
+  it('follows only inside the trip window: from its start until the server stops answering the trip', () => {
     expect(familyMayFollow('ethan', ['ethan'], trip, at('07:00'))).toBe(false)
-    expect(familyMayFollow('ethan', ['ethan'], trip, at('08:56'))).toBe(false)
-    expect(familyMayFollow('ethan', ['ethan'], { startedAt: trip.startedAt }, at('08:30'))).toBe(true)
-    expect(familyMayFollow('ethan', ['ethan'], null, at('08:00'))).toBe(false)
+    expect(familyMayFollow('ethan', ['ethan'], trip, at('07:30'))).toBe(true)
+    expect(familyMayFollow('ethan', ['ethan'], null, at('08:56'))).toBe(false)
+    expect(familyMayFollow('ethan', ['ethan'], undefined, at('08:00'))).toBe(false)
+    expect(familyMayFollow('ethan', ['ethan'], { startedAt: 'not a time' }, at('08:00'))).toBe(false)
   })
 })

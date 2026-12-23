@@ -23,6 +23,23 @@ describe('rtAccess', () => {
     expect(parentViews).toEqual(['my-childs-bus/bus', 'my-childs-bus/someone-else'])
   })
 
+  it('lets a parent read their child\'s bus and act only through its sheets', () => {
+    expect(rtAccess('my-childs-bus/bus', ['parent'])).toBe('read')
+    expect(rtAccess('my-childs-bus/someone-else', ['parent'])).toBe('act')
+  })
+
+  it('does not answer the health room or a route, whose access depends on the time or the route', () => {
+    expect(Object.keys(RT_ACCESS)).not.toContain('sick-bay/sick-bay')
+    expect(Object.keys(RT_ACCESS)).not.toContain('route/route')
+  })
+
+  it('gives the route fee to the admin, read by leaders', () => {
+    expect(rtAccess('route/fee', ['admin'])).toBe('act')
+    expect(rtAccess('route/fee', ['principal'])).toBe('read')
+    expect(rtAccess('route/fee', ['vice-principal'])).toBe('read')
+    expect(rtAccess('route/fee', ['driver'])).toBe('none')
+  })
+
   it('takes the most a user may do across the personas they hold', () => {
     expect(rtAccess('care/overview', ['teacher', 'warden'])).toBe('act')
     expect(rtAccess('care/out-passes', ['admin'])).toBe('read')
@@ -31,7 +48,7 @@ describe('rtAccess', () => {
   })
 
   it('lets leaders read rooms, buses and trips with no job', () => {
-    for (const v of ['rooms/rooms-beds', 'buses/vehicles', 'buses/bus', 'trips-today/overview', 'route/route'] as RtView[]) {
+    for (const v of ['rooms/rooms-beds', 'buses/vehicles', 'buses/bus', 'trips-today/overview'] as RtView[]) {
       expect(rtAccess(v, ['principal'])).toBe('read')
       expect(rtAccess(v, ['vice-principal'])).toBe('read')
     }
