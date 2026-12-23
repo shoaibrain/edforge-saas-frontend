@@ -34,7 +34,7 @@ export const formKeys = {
   list: (schoolId: Id, from: string | undefined, role?: RoleContext) => ['forms', schoolId, 'list', from ?? null, role ?? null] as const,
   record: (schoolId: Id, formId: Id, role?: RoleContext) => ['forms', schoolId, 'form', formId, role ?? null] as const,
   responses: (schoolId: Id, formId: Id, state: 'answered' | 'missing') => ['forms', schoolId, 'responses', formId, state] as const,
-  response: (schoolId: Id, formId: Id, studentId: Id) => ['forms', schoolId, 'response', formId, studentId] as const,
+  response: (schoolId: Id, formId: Id, studentId: Id, role?: RoleContext) => ['forms', schoolId, 'response', formId, studentId, role ?? null] as const,
 }
 
 export function useNotices(schoolId: Id, { view = 'mine', canRead, role }: Access & { view?: 'mine' | 'manage' } = {}) {
@@ -127,7 +127,7 @@ export function useFormUnanswered(schoolId: Id, formId: Id, { canRead }: Access 
 /** One child's answers. `missing` means nothing has been sent for them. */
 export function useFormResponse(schoolId: Id, formId: Id, studentId: Id, { canRead, role }: Access = {}) {
   return useKindRead({
-    queryKey: formKeys.response(schoolId, formId, studentId),
+    queryKey: formKeys.response(schoolId, formId, studentId, role),
     fetch: () => apiGet<GuardianFormStudentResponseDto>(`${FORMS}/${seg(formId ?? '')}/responses/${seg(studentId ?? '')}`, { schoolId }, metaFor(role)),
     ready: !!schoolId && !!formId && !!studentId, feature: 'acadGuardianForms', canRead,
   })

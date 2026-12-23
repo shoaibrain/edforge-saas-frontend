@@ -17,7 +17,7 @@ export const loanKeys = {
   titles: (schoolId: Id, search: string) => ['library', schoolId, 'titles', search] as const,
   title: (schoolId: Id, titleId: Id) => ['library', schoolId, 'title', titleId] as const,
   copy: (schoolId: Id, barcode: Id) => ['library', schoolId, 'copy', barcode] as const,
-  borrower: (schoolId: Id, borrowerId: Id) => ['library', schoolId, 'loans', borrowerId] as const,
+  borrower: (schoolId: Id, borrowerId: Id, role?: string) => ['library', schoolId, 'loans', borrowerId, role ?? null] as const,
   overdue: (schoolId: Id) => ['library', schoolId, 'overdue'] as const,
 }
 
@@ -53,7 +53,7 @@ export function useBookCopy(schoolId: Id, barcode: Id, { canRead }: Access = {})
 /** What one student or staff member has out. */
 export function useBorrowerLoans(schoolId: Id, borrowerId: Id, { canRead, role }: Access = {}) {
   return useKindRead({
-    queryKey: loanKeys.borrower(schoolId, borrowerId),
+    queryKey: loanKeys.borrower(schoolId, borrowerId, role),
     fetch: () => apiGet<{ items: LibraryLoanSummary[] }>(`${BASE}/loans`, { schoolId, borrowerId }, metaFor(role)),
     ready: !!schoolId && !!borrowerId, feature: 'acadLibrary', canRead,
   })
