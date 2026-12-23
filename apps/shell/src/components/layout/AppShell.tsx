@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { setShellTaskBar } from '@edforge/config/phone-chrome'
-import { useDockPlaceValue } from '@edforge/config/dock-place'
+import { useDockPlaceValue, useFramePageValue } from '@edforge/config/dock-place'
 import { useRouter, useRouterState } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { OfflineBanner, TaskBar, useBreakpoint, useKeyboardOpen, useMediaQuery, useShellScrollOwner } from '@edforge/ui'
@@ -109,6 +109,7 @@ export function AppShell({ children }: AppShellProps) {
   })
   // A v2 page says it is a task (DK-16), whatever its route.
   const v2Task = useDockPlaceValue()?.shape === 'task'
+  const framePage = useFramePageValue()
   const onTaskScreen = (taskRoute || v2Task) && !chrome?.taskDone
   const typing = useTextEntryFocused()
   const keyboardOpen = useKeyboardOpen()
@@ -171,8 +172,8 @@ export function AppShell({ children }: AppShellProps) {
       className={cn(
         'h-full overflow-y-auto overflow-x-hidden overscroll-contain outline-none bg-[rgb(var(--background-primary))]',
         isPhone && 'pl-[var(--safe-left)] pr-[var(--safe-right)]',
-        // Room under the last row for the floating dock (#756 §4.1).
-        showDock && (dockDevice === 'phone' ? 'pb-32' : 'pb-30'),
+        // Room under the last row for the floating dock (#756 §4.1); a v2 page's margins carry it (kit .page).
+        showDock && !framePage && (dockDevice === 'phone' ? 'pb-32' : 'pb-30'),
       )}
       style={MAIN_STYLE}
       aria-label="Main content"
@@ -186,7 +187,20 @@ export function AppShell({ children }: AppShellProps) {
         </>
       )}
       {wide && <TopBar kind="wide" chrome={chrome} sidebar={desktop ? { collapsed, onToggle: toggleSidebar } : undefined} />}
-      {children}
+      {framePage ? (
+        <div
+          data-frame-page={framePage.wide ? 'wide' : ''}
+          className={cn(
+            'mx-auto',
+            !framePage.wide && 'max-w-[var(--content-max)]',
+            isPhone ? cn('px-4', showDock ? 'pb-30' : 'pb-27.5') : touchWide ? 'px-6 pb-30' : 'px-8 pb-12',
+          )}
+        >
+          {children}
+        </div>
+      ) : (
+        children
+      )}
       <SchoolTransitionOverlay />
       <SignOutGuard />
     </main>
