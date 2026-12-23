@@ -19,6 +19,7 @@ const dates: SchoolDates = {
 const kinds = createKindRegistry()
 const items: CalendarItem[] = [
   { id: 'briefing', kind: 'meeting', title: 'Morning briefing', start: '2027-02-10', startMinute: 470 },
+  { id: 'presidents', kind: 'holiday', title: 'Presidents’ Day', start: '2027-02-15' },
   { id: 'debate', kind: 'academic', title: 'Grade 10 debate', start: '2027-02-16', startMinute: 600 },
 ]
 const built = (lead?: string) =>
@@ -39,9 +40,9 @@ function Month({ onSelect, lead }: { onSelect?: (date: string) => void; lead?: s
 describe('MonthGrid', () => {
   it('says why school is shut, on the day', () => {
     render(<Month onSelect={() => {}} />)
-    expect(screen.getByRole('button', { name: 'February 15, Presidents’ Day, no school, 0 items' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'February 19, no school, Staff learning day, 0 items' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'February 16, exams, 1 item' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: 'February 15, No school, Presidents’ Day, 0 items' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'February 19, Staff learning day, no school, 0 items' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'February 16, winter term exams, 1 item' })).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('opens a day from anywhere in its cell and shows its quick look', () => {
@@ -82,9 +83,11 @@ describe('PhoneMonth', () => {
     expect(within(month).getByRole('button', { name: 'February 10, 1 item' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText('Morning briefing')).toBeInTheDocument()
     expect(screen.getByText(/at 470/)).toBeInTheDocument()
-    fireEvent.click(within(month).getByRole('button', { name: 'February 16, exams, 1 item' }))
+    fireEvent.click(within(month).getByRole('button', { name: 'February 16, winter term exams, 1 item' }))
     expect(screen.getByText('Grade 10 debate')).toBeInTheDocument()
     expect(screen.queryByText('Morning briefing')).not.toBeInTheDocument()
     expect(screen.getByText(/at 600/)).toBeInTheDocument()
+    fireEvent.click(within(month).getByRole('button', { name: 'February 15, no school, 1 item' }))
+    expect(screen.getByText('Presidents’ Day')).toBeInTheDocument()
   })
 })

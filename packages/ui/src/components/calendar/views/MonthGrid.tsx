@@ -8,7 +8,6 @@ export interface MonthWords {
   noSchool: string
   /** Heads a closed day that has a reason and no name of its own ("Staff learning day"). */
   noSchoolFor: string
-  exams: string
   more: (items: number) => string
   count: (items: number) => string
   fromOrganization: string
@@ -17,7 +16,6 @@ export interface MonthWords {
 export const MONTH_WORDS: MonthWords = {
   noSchool: 'No school',
   noSchoolFor: 'no school',
-  exams: 'exams',
   more: (items) => `+${items} more`,
   count: (items) => (items === 1 ? '1 item' : `${items} items`),
   fromOrganization: 'Set by the organization',
@@ -118,6 +116,9 @@ interface CellProps extends Pick<MonthGridProps, 'kinds' | 'onSelect'> {
   words: MonthWords
 }
 
+/** "Winter term exams" inside a sentence. */
+export const inSentence = (title: string) => title.charAt(0).toLowerCase() + title.slice(1)
+
 const CELL = 'flex h-full w-full min-w-0 flex-col gap-0.75 border-0 bg-transparent px-2 pb-1.5 pt-2 text-left font-sans'
 
 function Cell({ day, kinds, thin, on, onSelect, words }: CellProps) {
@@ -127,14 +128,14 @@ function Cell({ day, kinds, thin, on, onSelect, words }: CellProps) {
   const said = [
     day.label,
     day.weekend && words.noSchool.toLowerCase(),
-    day.closed && (day.closed.common ? `${words.noSchoolFor}, ${day.closed.title}` : `${day.closed.title}, ${words.noSchool.toLowerCase()}`),
-    day.exam && words.exams,
-    !day.weekend && words.count(day.items.length),
+    day.closed && (day.closed.common ? `${day.closed.title}, ${words.noSchoolFor}` : `${words.noSchool}, ${day.closed.title}`),
+    day.exams && inSentence(day.exams),
+    !day.weekend && words.count(day.lines.length),
   ].filter(Boolean)
   const inside = (
     <>
       <span className="mb-0.5 text-phone-subhead font-semibold leading-5 tabular-nums">
-        <b className={cn('inline-flex items-center gap-1 font-bold', day.outside && 'text-text-tertiary')}>
+        <b className={cn('inline-flex items-center gap-1 font-black', day.outside && 'text-text-tertiary')}>
           <span className={cn(day.today && 'box-border inline-grid h-6.5 min-w-6.5 place-items-center rounded-full bg-tint px-1.25 text-sm text-on-tint')}>{day.number}</span>
           {day.month && <em className="ml-1 text-xs font-semibold leading-5 not-italic">{day.month}</em>}
         </b>
