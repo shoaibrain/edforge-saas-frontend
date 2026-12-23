@@ -215,3 +215,63 @@ export function dockOwnsSearch(): boolean {
 export function useDockOwnsSearch(): boolean {
   return useSyncExternalStore(subscribeDock, dockOwnsSearch, dockOwnsSearch)
 }
+
+/** A v2 page's ask of the frame: the kit's page margins around it (kit `.page`); `wide` drops the max width (`.page.wide`). */
+export interface FramePage {
+  wide?: boolean
+}
+
+interface PageStore {
+  stack: { value: FramePage }[]
+  listeners: Set<() => void>
+}
+
+const PAGE_KEY = '__edforgeFramePage'
+
+function pageStore(): PageStore {
+  const holder = globalThis as typeof globalThis & { [PAGE_KEY]?: PageStore }
+  holder[PAGE_KEY] ??= { stack: [], listeners: new Set() }
+  return holder[PAGE_KEY]
+}
+
+function notifyPage(): void {
+  pageStore().listeners.forEach((listener) => listener())
+}
+
+function getFramePage(): FramePage | null {
+  const { stack } = pageStore()
+  return stack.length > 0 ? stack[stack.length - 1].value : null
+}
+
+function subscribePage(listener: () => void): () => void {
+  const { listeners } = pageStore()
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+/**
+ * A v2 page's hook: while mounted, the frame draws the kit's page margins
+ * around it, so no page keeps its own copy. A v1 page never calls it and
+ * keeps the margins it draws itself.
+ */
+export function useFramePage(page: FramePage = {}): void {
+  const wide = !!page.wide
+  useLayoutEffect(() => {
+    const entry = { value: { wide } }
+    pageStore().stack.push(entry)
+    notifyPage()
+    return () => {
+      const { stack } = pageStore()
+      const at = stack.indexOf(entry)
+      if (at !== -1) stack.splice(at, 1)
+      notifyPage()
+    }
+  }, [wide])
+}
+
+/** The frame's read: the page margins the page on screen asked for, or null for a page that draws its own. */
+export function useFramePageValue(): FramePage | null {
+  return useSyncExternalStore(subscribePage, getFramePage, getFramePage)
+}

@@ -69,7 +69,7 @@ function build(nav, places, commit) {
     if (!named.has(p.id) || !p.route) continue
     routes[p.id] = p.route
     // The first view is the place's own route; any other rides as `?view=` (config/nav-v2 placeHref).
-    if ((p.views ?? []).length > 1) views[p.id] = p.views.map((v) => v.id)
+    if ((p.views ?? []).length) views[p.id] = p.views.map((v) => v.id)
   }
   const missing = [...named].filter((id) => !routes[id])
   if (missing.length) {
