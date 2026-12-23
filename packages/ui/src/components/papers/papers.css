@@ -138,6 +138,11 @@
 /* A page with no documents yet: a sentence, and the places they will stand in. */
 .ed-empty > h2 { margin: 0 0 4px; font: 600 18px/26px var(--font-sans); } .ed-empty > p { margin: 0 0 20px; max-width: 560px; font-size: 15px; line-height: 22px; color: rgb(var(--text-secondary)); text-wrap: pretty; } .ed-empty > .ed-shelf + .ef-btn { margin-top: 24px; }
 .ed-ask form { display: flex; gap: 8px; align-items: flex-end; margin-top: 12px; } .ed-ask form[hidden], .ed-ask button[hidden] { display: none; } .ed-ask label { flex: 1; font-size: 13px; line-height: 18px; } .ed-ask input { display: block; box-sizing: border-box; width: 100%; min-height: 44px; margin-top: 4px; padding: 0 12px; border: 1px solid rgb(var(--border-primary)); border-radius: 12px; background: rgb(var(--background-elevated)); color: rgb(var(--text-primary)); font: 16px/22px var(--font-sans); }
+/* The reader's own buttons (kit bundle.css .ef-btn, .ef-btn.plain), kept inside the reader at the kit's weight so reader rules such as .ed-whole still win. */
+:where(.ed-read) .ef-btn { appearance: none; border: 0; cursor: pointer; font: inherit; font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); padding: 0 var(--space-4); border-radius: var(--radius-md); transition: background-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-spring), color var(--duration-fast); text-decoration: none; white-space: nowrap; }
+:where(.ed-read) .ef-btn:active { transform: scale(.96); }
+:where(.ed-read) .ef-btn.plain { background: transparent; color: rgb(var(--tint)); } :where(.ed-read) .ef-btn.plain:hover { background: rgb(var(--tint-soft)); color: rgb(var(--tint-ink)); }
+:where(.ed-read) .ef-btn > .ef-ico { width: 20px; height: 20px; flex: none; stroke-width: 1.75; }
 .ed-asis { margin: 12px -12px 0; } .ed-whole { display: none; flex: none; min-height: 44px; } .ed-read.near .ed-whole { display: inline-flex; }
 .ed-read.near .ed-view { place-items: start; padding: 0; }
 @media (prefers-reduced-motion: reduce) { .ed-leaf.arrive, .ed-leaf.read.run .ed-veil { animation: none; } .ed-stand .ed-leaf, .ed-stand .ed-pile { transition: none; } }
