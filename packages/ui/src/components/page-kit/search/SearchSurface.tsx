@@ -2,9 +2,12 @@
  * Where search opens (rulebook 5.15, R-21, DK-13): a 620px panel under the
  * top bar on desktop, the same panel full width on iPad, and a full-height
  * sheet on a phone, where the dock hides while it is open. Escape closes it.
+ * Opening puts the caret in the field, Tab stays inside, and closing hands
+ * focus back to whatever opened it.
  */
 import { useEffect, useRef, type ReactNode } from 'react'
 import { cn } from '../../../utils'
+import { useFocusTrap } from '../../../hooks/useFocusTrap'
 import { enter } from './motion'
 
 export interface SearchSurfaceProps {
@@ -18,8 +21,14 @@ export interface SearchSurfaceProps {
 
 export function SearchSurface({ sheet = false, onClose, label = 'Search', children, className }: SearchSurfaceProps) {
   const ref = useRef<HTMLDivElement>(null)
+  const scrim = useRef<HTMLDivElement>(null)
+  useFocusTrap(ref, true)
+  useEffect(() => {
+    ref.current?.querySelector<HTMLElement>('[role="combobox"]')?.focus()
+  }, [])
   useEffect(() => {
     enter(ref.current, sheet ? 'sheet' : 'open')
+    if (!sheet) enter(scrim.current, 'fade')
   }, [sheet])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -42,7 +51,7 @@ export function SearchSurface({ sheet = false, onClose, label = 'Search', childr
   }
   return (
     <>
-      <div aria-hidden="true" onClick={onClose}
+      <div ref={scrim} aria-hidden="true" onClick={onClose}
         className="fixed inset-0 z-40 bg-[color-mix(in_srgb,rgb(var(--background-overlay))_24%,transparent)]" />
       <div ref={ref} role="dialog" aria-modal="true" aria-label={label}
         className={cn(

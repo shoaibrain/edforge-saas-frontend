@@ -65,6 +65,7 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(functi
           aria-activedescendant={activeId}
           aria-autocomplete="list"
           aria-label={label}
+          data-clarity-mask="true"
           autoComplete="off"
           spellCheck={false}
           className={cn('min-w-0 flex-1 border-0 bg-transparent p-0 text-lg leading-6 text-text-primary outline-none', sheet && 'text-phone-body')}

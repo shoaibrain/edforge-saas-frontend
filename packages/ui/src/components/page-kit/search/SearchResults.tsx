@@ -2,7 +2,9 @@
  * The results (`.k-res`): a listbox of sections in everyday words (Students,
  * Parents, Staff, Classes, Invoices, Things to do, Go to, Settings), at most
  * three rows each. The row you pick opens in place with one sentence and its
- * next step as the one filled button, with Open beside it.
+ * next step as the one filled button, with Open beside it. The row the
+ * arrows reach takes the hover look: the design draws no separate keyboard
+ * highlight.
  */
 import { useEffect, useRef, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
@@ -53,7 +55,7 @@ export function SearchOption({ id, lead, round, title, sub, subTone, active, ope
     <div
       id={id}
       role="option"
-      aria-selected={!!open}
+      aria-selected={!!(open || active)}
       onClick={open ? undefined : onPick}
       onMouseMove={onHover}
       className={cn(
@@ -72,14 +74,26 @@ export function SearchOption({ id, lead, round, title, sub, subTone, active, ope
         </span>
         <div className="min-w-0 flex-1">
           <div data-clarity-mask={personal ? 'true' : undefined} className={cn('text-phone-subhead font-medium leading-5', open && 'text-tint-ink')}>{title}</div>
-          {sub && <div className={cn('truncate text-phone-footnote leading-4.5', subTone === 'warning' ? 'text-state-warning-fg' : 'text-text-secondary')}>{sub}</div>}
+          {sub && <div data-clarity-mask={personal ? 'true' : undefined} className={cn('truncate text-phone-footnote leading-4.5', subTone === 'warning' ? 'text-state-warning-fg' : 'text-text-secondary')}>{sub}</div>}
         </div>
         {!open && <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-text-tertiary" />}
       </div>
       {open && (say || actions) && (
         <div ref={detail}>
           {say && <p className="mb-2.5 ml-10 mt-1.5 text-sm leading-5 text-text-primary touch:ml-12">{say}</p>}
-          {actions && <div className="mb-1 ml-10 flex gap-2 touch:ml-12">{actions}</div>}
+          {actions && (
+            <div
+              className={cn(
+                'mb-1 ml-10 flex gap-2 touch:ml-12',
+                /* .k-bt .ef-btn: 34px pills (44px on touch); a plain one sits on background-secondary */
+                '[&>*]:h-8.5 [&>*]:min-h-8.5 [&>*]:rounded-full [&>*]:px-3.5 [&>*]:text-sm',
+                'touch:[&>*]:h-11 touch:[&>*]:min-h-11 touch:[&>*]:px-4.5 touch:[&>*]:text-phone-subhead',
+                '[&>*:not(.filled)]:bg-background-secondary',
+              )}
+            >
+              {actions}
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -131,7 +145,7 @@ export function SearchNone({ line, hint }: { line: ReactNode; hint?: ReactNode }
 export function SearchBusy({ children }: { children: ReactNode }) {
   return (
     <div className="flex items-center gap-2 px-4.5 py-2.5 text-phone-footnote text-text-secondary">
-      <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none" />
+      <span aria-hidden="true" className="ef-spin" />
       {children}
     </div>
   )

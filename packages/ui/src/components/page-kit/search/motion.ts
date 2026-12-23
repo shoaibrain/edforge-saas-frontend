@@ -1,10 +1,11 @@
-/** One-shot entrances drawn by the kit (kopen, rise, sheet-in), skipped under reduced motion. */
-type Entrance = 'open' | 'rise' | 'sheet'
+/** One-shot entrances drawn by the kit (kopen, rise, sheet-in, the scrim's fadein), skipped under reduced motion. */
+type Entrance = 'open' | 'rise' | 'sheet' | 'fade'
 
 const FRAMES: Record<Entrance, Keyframe[]> = {
   open: [{ opacity: 0, transform: 'scale(0.98)' }, { opacity: 1, transform: 'none' }],
   rise: [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
   sheet: [{ transform: 'translateY(100%)' }, { transform: 'none' }],
+  fade: [{ opacity: 0 }, { opacity: 1 }],
 }
 
 export function enter(el: HTMLElement | null, kind: Entrance): void {
