@@ -136,13 +136,15 @@ export interface LiveSignProps {
   then?: readonly ReactNode[]
   /** The line at the foot: why touch is off, or that the bus is stopped. */
   note?: { text: ReactNode; icon?: ReactNode }
-  /** A stand-in's landmark photo and line, between the meta and the next stops. */
+  /** A stand-in's photo of the stop, under the meta. */
+  picture?: { src: string; alt: string }
+  /** A stand-in's landmark line, under the photo. */
   children?: ReactNode
   className?: string
 }
 
 /** The dark sign: always dark (`ef-look-dark`), read at dawn at a glance. */
-export function LiveSign({ kicker, title, meta, then, note, children, className }: LiveSignProps) {
+export function LiveSign({ kicker, title, meta, then, note, picture, children, className }: LiveSignProps) {
   return (
     <div
       aria-live="polite"
@@ -152,6 +154,9 @@ export function LiveSign({ kicker, title, meta, then, note, children, className 
       {/* allow-arbitrary-spacing: the drive sign's 44px stop name (driver-trip sign); the type scale has no 44 */}
       <div className="mt-1 mb-1.5 text-[2.75rem] leading-12.5 font-bold tracking-[-.015em]">{title}</div>
       {meta && <div className="text-2xl leading-7 tabular-nums">{meta}</div>}
+      {picture && (
+        <img src={picture.src} alt={picture.alt} className="mt-3.5 block h-37.5 w-full rounded-[var(--radius-md)] bg-[rgb(var(--background-tertiary))] object-cover" />
+      )}
       {children}
       {then && then.length > 0 && (
         <div className={cn('mt-4.5 border-t border-[rgb(var(--separator))] pt-3.5 text-phone-body leading-7', secondary)}>
@@ -212,9 +217,10 @@ export interface LiveHeadlineProps {
 export function LiveHeadline({ big, line, fresh, stale = false, className }: LiveHeadlineProps) {
   return (
     <div className={cn('mt-1 mb-4', className)}>
-      <div className={cn('ef-display text-4xl leading-10 font-[650] tracking-[-.01em]', stale && 'text-[rgb(var(--text-tertiary))]')}>{big}</div>
-      {line && <p className={cn('m-0 mt-1 text-base leading-5.5', secondary)}>{line}</p>}
-      {fresh && <p className="ef-fresh mt-2">{fresh}</p>}
+      {/* allow-arbitrary-spacing: the bus page's 34px big word (parent-bus .bigword); the type scale has no 34 */}
+      <div className={cn('ef-display text-[2.125rem] leading-10 font-[650] tracking-[-.01em]', stale && 'text-[rgb(var(--text-tertiary))]')}>{big}</div>
+      {line && <p className="m-0 mt-1 text-base leading-5.5 text-[rgb(var(--text-primary))]">{line}</p>}
+      {fresh && <p className="ef-fresh mt-3.25">{fresh}</p>}
     </div>
   )
 }
@@ -257,7 +263,7 @@ export function LiveStops({ stops, label, card = false, className }: LiveStopsPr
           <Dot state={s.state} card={card} />
           <span
             className={cn(
-              s.state === 'bus' ? cn('text-sm', secondary) : 'text-phone-subhead',
+              s.state === 'bus' ? cn('text-sm', secondary) : 'text-phone-subhead leading-5.5',
               s.state === 'done' && secondary,
               s.state === 'mine' && 'font-semibold',
             )}
