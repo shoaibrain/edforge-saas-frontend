@@ -11,6 +11,7 @@ export { cn, focusRing, focusRingInset } from './utils'
 // Components
 export { Button, buttonVariants, type ButtonProps } from './components/Button'
 export { JobChip, type JobChipProps } from './components/JobChip'
+export { Segmented, type SegmentedProps, type SegmentedOption } from './components/Segmented'
 export { IconButton, type IconButtonProps } from './components/IconButton'
 export {
   FileMark,
@@ -512,7 +513,11 @@ export {
 export * from './components/two-person-request'
 // School paper (SP-1..SP-6): what a school hands out, in the school's brand
 export * from './components/school-paper'
+// Conversation layout (locked pending/conversations, messages/segments, messages/supervised)
+export * from './components/page-kit/conversation'
 
+// Time layout kit (rulebook 5.9): the page frame's controls, lane M-shell
+export * from './components/page-kit/time'
 // The calendar engine (S1): kinds and layers (CL-8) and the feed contract modules register into.
 export * from './components/calendar/engine'
 export * from './components/calendar/views'
