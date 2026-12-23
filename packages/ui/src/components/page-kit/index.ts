@@ -36,3 +36,4 @@ export { FactsLine, type FactsLineProps, type FactsLineItem, type FactsLineDiscl
 export { Figure } from './Figure'
 export { ChartFigure, ProgressBarChart, HorizontalBars, ColumnChart, type ChartFigureProps, type ChartTable, type ChartBar, type ChartTone, type ProgressBarChartProps } from './Charts'
 export { figureAttrs, type FigureName } from './figure-attrs'
+export * from './record'
