@@ -25,10 +25,10 @@ const gets = (page: Page, glob: string, body: () => unknown) => page.route(glob,
 /** The persona ids mockSampleSchool takes: every persona of the fixture, and the signed-out visitor. */
 export const SAMPLE_PERSONA_IDS = [...SAMPLE.personas.map((p) => p.id), 'visitor'] as const
 
-export async function mockSampleSchool(page: Page, opts: { persona: string }): Promise<void> {
+export async function mockSampleSchool(page: Page, opts: { persona: string; /** Another moment than the school's `now` (ISO): a state the design draws on another day. */ now?: string }): Promise<void> {
   const school = SAMPLE.school
 
-  await page.clock.setFixedTime(new Date(SAMPLE.now.iso))
+  await page.clock.setFixedTime(new Date(opts.now ?? SAMPLE.now.iso))
   await serveHandlers(page, sampleSchoolHandlers(), { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/[^/]+$|schools$)/.test(url.pathname) })
 
   if (opts.persona === 'visitor') {
