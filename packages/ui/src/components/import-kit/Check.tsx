@@ -117,7 +117,7 @@ export function CheckQuestions({ questions, onAnswer, layout, className }: Check
 
   if (!one) {
     return (
-      <section className={cn('flex flex-col gap-3', className)}>
+      <section className={cn('mb-1 flex flex-col gap-3', className)}>
         <h2 className={sectionTitle}>{t('importKit.check.answerOnce')}</h2>
         {questions.map((q) => (
           <CheckQuestion key={q.id} {...q} onAnswer={onAnswer} />

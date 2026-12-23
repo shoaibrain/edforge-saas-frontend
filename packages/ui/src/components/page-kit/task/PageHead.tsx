@@ -63,7 +63,7 @@ export function PageHead({
           ) : null}
         </div>
         {actions ? (
-          <div className="flex flex-none items-center gap-3">{actions}</div>
+          <div className="-mt-1 flex flex-none items-center gap-3">{actions}</div>
         ) : null}
       </div>
     </div>

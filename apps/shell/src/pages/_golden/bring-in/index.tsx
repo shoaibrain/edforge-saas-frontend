@@ -365,6 +365,7 @@ export default function BringInGolden() {
               <ImportNotice
                 tone="warning"
                 action={{ label: "Choose classes", onSelect: noop }}
+                className="-mb-1"
               >
                 Your plan has room for 120 more students; 398 are ready. Add the
                 first 120 by class order, or choose classes.
@@ -375,6 +376,7 @@ export default function BringInGolden() {
                 tone="neutral"
                 icon="waiting"
                 action={{ label: "Check again", onSelect: go("default") }}
+                className="-mb-1"
               >
                 This check is from 32 days ago, and students may have changed
                 since. Every answer and fix is kept.
