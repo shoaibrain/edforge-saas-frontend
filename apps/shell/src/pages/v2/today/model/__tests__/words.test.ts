@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { known, UNAVAILABLE } from '@edforge/api-client/hooks'
-import { andList, clock, coverWords, leadFigures, leadSentence, leaveWords, noTeacherWords, notMarkedWords } from '../words'
+import { andList, clock, namesLine, coverWords, leadFigures, leadSentence, leaveWords, noTeacherWords, notMarkedWords } from '../words'
 
 // Every expected string is the approved Today's own words (design 2.0.1, Shell 23) at 10:48 AM.
 describe('leader Today words', () => {
@@ -46,5 +46,20 @@ describe('leader Today words', () => {
     expect(clock('09:30')).toBe('9:30 AM')
     expect(clock('15:30')).toBe('3:30 PM')
     expect(andList(['A'])).toBe('A')
+  })
+  it('says one of each as the design lane settled it (Shell 23, 21:12)', () => {
+    expect(notMarkedWords([{ className: 'Grade 9 B', teacher: 'Richard Brennan' }], 'Period 1', '10:15')).toEqual({
+      title: 'Grade 9 B didn’t take attendance', sub: 'Period 1 ended at 10:15 AM. Its teacher is Richard Brennan.', action: 'See Grade 9 B',
+    })
+    expect(leaveWords({ names: ['Angelina Turner'], count: 1, oldestDays: 1, onExamDays: 1 })).toEqual({
+      title: 'Decide 1 staff leave request before staff go home', sub: 'Angelina Turner · waited 1 day · it falls on exam days', action: 'Review the leave request',
+    })
+    expect(leaveWords({ names: ['Angelina Turner'], count: 1, oldestDays: 1 }).sub).toBe('Angelina Turner · waited 1 day')
+  })
+
+  it('names up to three people, then the first two and N more', () => {
+    expect(namesLine(['A', 'B', 'C'])).toBe('A, B and C')
+    expect(namesLine(['A', 'B', 'C', 'D'])).toBe('A, B and 2 more')
+    expect(namesLine(['Angelina Turner', 'Richard Brennan'], 9)).toBe('Angelina Turner, Richard Brennan and 7 more')
   })
 })

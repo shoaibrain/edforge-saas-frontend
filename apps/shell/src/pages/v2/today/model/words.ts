@@ -58,7 +58,7 @@ export function notMarkedWords(classes: readonly NotMarked[], period: string, en
   const teachers = classes.map((c) => c.teacher)
   return {
     title: `${andList(names)} didn’t take attendance`,
-    sub: `${period} ended at ${clock(endedAt)}. ${teachers.length === 1 ? 'Their teacher is' : 'Their teachers are'} ${andList(teachers)}.`,
+    sub: `${period} ended at ${clock(endedAt)}. ${teachers.length === 1 ? 'Its teacher is' : 'Their teachers are'} ${andList(teachers)}.`,
     action: names.length === 1 ? `See ${names[0]}` : `See the ${names.length} classes`,
   }
 }
@@ -77,13 +77,22 @@ export function coverWords(o: { coverer: string; className: string; subject: str
   return { title: `${o.coverer} is covering ${o.className} ${o.subject}`, sub: `${o.away} ${o.why} · ${o.room}` }
 }
 
+/** Up to three people by name; four or more as the first two "and N more" (Shell 23 ruling). */
+export function namesLine(names: readonly string[], count = names.length): string {
+  if (count <= 3) return andList(names.slice(0, count))
+  return `${names.slice(0, 2).join(', ')} and ${count - 2} more`
+}
+
 /** Staff leave waiting at home time. */
 export function leaveWords(o: { names: readonly string[]; count: number; oldestDays?: number; onExamDays?: number }) {
-  const shown = o.names.slice(0, 3)
-  const who = o.count > shown.length ? `${shown.join(', ')} and ${o.count - shown.length} more` : andList(shown)
-  const parts = [who]
-  if (o.oldestDays != null && o.oldestDays > 0) parts.push(`oldest ${plural(o.oldestDays, 'day')}`)
-  if (o.onExamDays) parts.push(`${o.onExamDays === 1 ? 'one falls' : `${numberWord(o.onExamDays)} fall`} on exam days`)
+  const parts = [namesLine(o.names, o.count)]
+  if (o.count === 1) {
+    if (o.oldestDays != null && o.oldestDays > 0) parts.push(`waited ${plural(o.oldestDays, 'day')}`)
+    if (o.onExamDays) parts.push('it falls on exam days')
+  } else {
+    if (o.oldestDays != null && o.oldestDays > 0) parts.push(`oldest ${plural(o.oldestDays, 'day')}`)
+    if (o.onExamDays) parts.push(`${o.onExamDays === 1 ? 'one falls' : `${numberWord(o.onExamDays)} fall`} on exam days`)
+  }
   return {
     title: o.count === 1 ? 'Decide 1 staff leave request before staff go home' : `Decide ${o.count} staff leave requests before staff go home`,
     sub: parts.join(' · '),
