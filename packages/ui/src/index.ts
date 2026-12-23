@@ -514,3 +514,7 @@ export * from './components/school-paper'
 
 // The calendar engine (S1): kinds and layers (CL-8) and the feed contract modules register into.
 export * from './components/calendar/engine'
+export * from './components/calendar/views'
+
+// Icons the approved design draws differently from the installed lucide: import these three from here.
+export * from './components/icons'

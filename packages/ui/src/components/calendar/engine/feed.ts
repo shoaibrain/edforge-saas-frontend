@@ -50,8 +50,25 @@ export interface CalendarItem {
   status?: { word: string; tone?: StatusTone }
   /** The viewer is in it: bold title and the layer's dot. */
   mine?: boolean
+  /** For a viewer who holds more than one child: whose item it is ("Ethan", "Whole school"). */
+  whose?: string
+  /** The word under "All day" in a list, where the kind's own word is not the one ("Due"). */
+  dayWord?: string
+  /** This all-day line stands for another item ("Exams begin"): a tap opens that one, and the layer counts it once. */
+  opens?: string
+  /** Items of one day with the same `key` read as one row in a list ("Winter term exams begin", "31 exams across 17 classes"). */
+  fold?: ItemFold
   /** Set by the organization (many schools): it changes only through Apply to schools. */
   fromOrganization?: boolean
+}
+
+export interface ItemFold {
+  key: string
+  title: string
+  where?: string
+  who?: string
+  /** The item whose quick look the row opens. */
+  opens: string
 }
 
 export type FeedResult =
@@ -71,7 +88,7 @@ export interface CalendarFeed {
 
 export interface LayerState {
   id: LayerId
-  /** Items in the range after find, before the layer is hidden, so a hidden chip keeps its count. */
+  /** Items in the range before find and before the layer is hidden, so a chip's count never moves under the person. */
   count: number
   hidden: boolean
   /** No feed for this layer answered for the viewer. */
@@ -156,6 +173,7 @@ export function createCalendarEngine(kinds: KindRegistry): CalendarEngine {
       const found: CalendarItem[] = []
       const answered = new Set<LayerId>()
       const broken = new Set<LayerId>()
+      const count = new Map<LayerId, number>()
       const failed: CalendarRead['failed'] = []
       list.forEach((feed, i) => {
         const result = results[i]!
@@ -169,16 +187,15 @@ export function createCalendarEngine(kinds: KindRegistry): CalendarEngine {
         for (const l of layers) answered.add(l)
         for (const item of result.items) {
           if (!feed.kinds.includes(item.kind)) continue
-          if (seen.has(item.id) || !inRange(item, range) || !matchesFind(item, find)) continue
+          if (seen.has(item.id) || !inRange(item, range)) continue
           seen.add(item.id)
-          found.push(item)
+          if (item.opens === undefined) {
+            const layer = kinds.layerOf(item.kind)!
+            count.set(layer, (count.get(layer) ?? 0) + 1)
+          }
+          if (matchesFind(item, find)) found.push(item)
         }
       })
-      const count = new Map<LayerId, number>()
-      for (const item of found) {
-        const l = kinds.layerOf(item.kind)!
-        count.set(l, (count.get(l) ?? 0) + 1)
-      }
       return {
         items: found.filter((item) => !hidden.has(kinds.layerOf(item.kind)!)).sort(compareItems),
         layers: LAYERS.map((l) => ({
