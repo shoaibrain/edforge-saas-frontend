@@ -122,6 +122,14 @@ const CSS_DRIFTS: Record<string, string> = {
   'row-padding-20': 'main td, main [role=row]>*{padding-top:20px!important;padding-bottom:20px!important}',
   'main-ground-tint': 'main{background-color:rgb(246,243,255)!important}',
   'secondary-italic': 'main small, main [class*=secondary], main [class*=muted]{font-style:italic!important}',
+  'svg-fill-added': 'main svg{fill:rgb(124,58,237)!important}',
+  'icons-28': 'main svg{width:28px!important;height:28px!important}',
+  'button-radius-2': 'main button{border-radius:2px!important}',
+  'title-tint': 'main h1{color:rgb(43,111,122)!important}',
+  'row-shadow': 'main tr, main li{box-shadow:0 2px 6px rgba(0,0,0,.2)!important}',
+  'chip-border-red': 'main [class*=pill],main [class*=chip]{border:1px solid rgb(220,38,38)!important}',
+  'body-faded': 'main td, main li{opacity:.6!important}',
+  'body-leading-2': 'main td, main li, main p{line-height:2!important}',
 }
 
 /**

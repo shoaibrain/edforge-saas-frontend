@@ -110,7 +110,7 @@ export default defineConfig({
       timeout: 120_000,
       // A fresh dev server can leave the first page on its start loader; the report keeps the last attempt.
       retries: 1,
-      use: { ...devices['Desktop Chrome'], deviceScaleFactor: 1 },
+      use: { ...devices['Desktop Chrome'], deviceScaleFactor: 1, serviceWorkers: 'block' },
     },
     {
       name: 'design-calibrate',
@@ -118,14 +118,14 @@ export default defineConfig({
       testMatch: /calibrate\.spec\.ts$/,
       timeout: 120_000,
       retries: 0,
-      use: { ...devices['Desktop Chrome'], deviceScaleFactor: 1 },
+      use: { ...devices['Desktop Chrome'], deviceScaleFactor: 1, serviceWorkers: 'block' },
     },
     {
       name: 'design-sweep',
       testDir: './scripts/design-parity',
       testMatch: /sweep\.spec\.ts$/,
       retries: 0,
-      use: { ...devices['Desktop Chrome'], deviceScaleFactor: 1 },
+      use: { ...devices['Desktop Chrome'], deviceScaleFactor: 1, serviceWorkers: 'block' },
     },
     // Live wave suite: real sign-in as the agent personas against the TEST tenant
     // only (e2e/live/live.ts refuses anything else). Run

@@ -249,7 +249,8 @@ export async function settle(page: Page, expectText?: string): Promise<void> {
 const APP_ORIGIN = new URL(process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3000').origin
 
 export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?: boolean } = {}): Promise<string | undefined> {
-  await page.route((url) => url.origin !== APP_ORIGIN, (route) => route.abort('blockedbyclient'))
+  // On the context, so a popup the page opens is held to it too; service workers are blocked in playwright.config.ts.
+  await page.context().route((url) => url.origin !== APP_ORIGIN, (route) => route.abort('blockedbyclient'))
   if (opts.mock !== false && s.school === 'review') {
     await mockReviewSchool(page, { persona: s.persona, scenario: s.scenario ?? `${s.id.replace(/--.*$/, '')}:${s.state ?? 'default'}` })
   } else if (opts.mock !== false) {

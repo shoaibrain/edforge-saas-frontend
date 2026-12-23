@@ -160,6 +160,12 @@ export const landmarks = (ignore) => {
     return v.length >= 3 ? [v[0], v[1], v[2], v[3] ?? 1] : [0, 0, 0, 0]
   }
   const px = (v) => Math.round(parseFloat(v) || 0)
+  // What a person sees is faded by every ancestor's opacity, not only the element's own.
+  const fade = (el) => {
+    let o = 1
+    for (let n = el; n && n !== document.documentElement; n = n.parentElement) o *= parseFloat(getComputedStyle(n).opacity)
+    return Math.round(o * 20) / 20
+  }
   const typeLooks = new Map()
   const surfaceLooks = new Map()
   const iconLooks = new Map()
@@ -171,7 +177,7 @@ export const landmarks = (ignore) => {
     counted.set(key, { kind, look, n: (counted.get(key)?.n ?? 0) + 1 })
   }
   const SIDES = ['Top', 'Right', 'Bottom', 'Left']
-  const surface = (cs, w, h, animated) => {
+  const surface = (cs, w, h, animated, opacity) => {
     const bg = rgba(cs.backgroundColor)
     // A gradient by its stops, so one gradient swapped for another is a new look; a picture is not a look.
     const image = /gradient/.test(cs.backgroundImage) ? cs.backgroundImage.replace(/url\([^)]*\)/g, 'url').replace(/\s+/g, ' ') : null
@@ -187,6 +193,7 @@ export const landmarks = (ignore) => {
       shadow: shadow ? { px: (shadow.replace(/rgba?\([^)]*\)|color\([^)]*\)|ok\w+\([^)]*\)/g, '').match(/-?[\d.]+px/g) ?? []).map(px), colors: (shadow.match(/rgba?\([^)]*\)|color\([^)]*\)|ok\w+\([^)]*\)/g) ?? []).map(rgba) } : null,
       border: sides.join(' '),
       borderColors: SIDES.filter((_, i) => sides[i]).map((s) => rgba(cs[`border${s}Color`])),
+      opacity,
     }
   }
   for (const el of document.body.querySelectorAll('svg')) {
@@ -214,7 +221,7 @@ export const landmarks = (ignore) => {
     for (const pseudo of ['::before', '::after']) {
       const ps = getComputedStyle(el, pseudo)
       if (ps.content === 'none' || ps.display === 'none' || ps.visibility === 'hidden') continue
-      const look = surface(ps, parseFloat(ps.width) || 0, parseFloat(ps.height) || 0, running.includes(pseudo))
+      const look = surface(ps, parseFloat(ps.width) || 0, parseFloat(ps.height) || 0, running.includes(pseudo), Math.round(fade(el) * parseFloat(ps.opacity) * 20) / 20)
       if (!look) continue
       surfaceLooks.set(JSON.stringify(look), look)
       tally('surface', look, el)
@@ -229,12 +236,14 @@ export const landmarks = (ignore) => {
         transform: cs.textTransform,
         spacing: cs.letterSpacing === 'normal' ? 0 : Math.round(parseFloat(cs.letterSpacing) * 10) / 10,
         italic: cs.fontStyle !== 'normal',
+        leading: cs.lineHeight === 'normal' ? 'normal' : Math.round((parseFloat(cs.lineHeight) / parseFloat(cs.fontSize)) * 20) / 20,
+        opacity: fade(el),
       }
       typeLooks.set(JSON.stringify(t), t)
       tally('text', t, el)
     }
     const r = el.getBoundingClientRect()
-    const look = surface(cs, r.width, r.height, running.includes(null))
+    const look = surface(cs, r.width, r.height, running.includes(null), fade(el))
     if (!look) continue
     surfaceLooks.set(JSON.stringify(look), look)
     tally('surface', look, el)
@@ -308,8 +317,8 @@ const tint = (a, b) => {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2], (a[3] - b[3]) * 255)
 }
 const showColour = (c) => (c ? `rgba(${c.map((v, i) => (i === 3 ? +v.toFixed(2) : v)).join(',')})` : 'none')
-const showType = (t) => `${t.role} ${t.family} ${t.size}/${t.weight} ${showColour(t.color)}${t.transform !== 'none' ? ` ${t.transform}` : ''}${t.spacing ? ` tracking ${t.spacing}` : ''}${t.italic ? ' italic' : ''}`
-const showSurface = (s) => [s.fill && `fill ${showColour(s.fill)}`, s.image && 'gradient', `radius ${s.radius}`, s.shadow && `shadow ${s.shadow.px.join(' ')}`, s.border !== '0 0 0 0' && `border ${s.border} ${(s.borderColors ?? []).map(showColour).join(' ')}`].filter(Boolean).join(', ')
+const showType = (t) => `${t.role} ${t.family} ${t.size}/${t.weight} ${showColour(t.color)}${t.transform !== 'none' ? ` ${t.transform}` : ''}${t.spacing ? ` tracking ${t.spacing}` : ''}${t.italic ? ' italic' : ''}${t.leading !== undefined && t.leading !== 'normal' ? ` leading ${t.leading}` : ''}${(t.opacity ?? 1) < 1 ? ` opacity ${t.opacity}` : ''}`
+const showSurface = (s) => [s.fill && `fill ${showColour(s.fill)}`, s.image && 'gradient', `radius ${s.radius}`, s.shadow && `shadow ${s.shadow.px.join(' ')}`, s.border !== '0 0 0 0' && `border ${s.border} ${(s.borderColors ?? []).map(showColour).join(' ')}`, (s.opacity ?? 1) < 1 && `opacity ${s.opacity}`].filter(Boolean).join(', ')
 const showIcon = (i) => `icon ${i.w}x${i.h} ${i.paint.map(showColour).join(' ') || 'unpainted'}${i.stroke ? ` stroke ${i.stroke}` : ''}`
 
 /** Checks the two landmark sets; score = share passed. `opt` is calibration.json `structure`. */
@@ -378,10 +387,10 @@ export function compareStructure(d, r, opt) {
   check('page ground', dist(d.ground, r.ground) <= T.colour, d.ground.join(','), r.ground.join(','))
   check('cards on the page', d.cards === r.cards, d.cards, r.cards)
 
-  const sameType = (a, b) => a.role === b.role && a.family === b.family && near(a.size, b.size, T.fontSize) && near(a.weight, b.weight, T.fontWeight) && tint(a.color, b.color) <= T.colour && a.transform === b.transform && near(a.spacing, b.spacing, 0.3) && a.italic === b.italic
+  const sameType = (a, b) => a.role === b.role && a.family === b.family && near(a.size, b.size, T.fontSize) && near(a.weight, b.weight, T.fontWeight) && tint(a.color, b.color) <= T.colour && a.transform === b.transform && near(a.spacing, b.spacing, 0.3) && a.italic === b.italic && (a.leading === b.leading || (typeof a.leading === 'number' && typeof b.leading === 'number' && near(a.leading, b.leading, 0.05))) && near(a.opacity ?? 1, b.opacity ?? 1, 0.05)
   const sameShadow = (a, b) => (!a || !b ? a === b : a.px.length === b.px.length && a.px.every((v, i) => near(v, b.px[i], 1)) && a.colors.length === b.colors.length && a.colors.every((c, i) => tint(c, b.colors[i]) <= T.colour))
   const sameColours = (a = [], b = []) => a.length === b.length && a.every((c, i) => tint(c, b[i]) <= T.colour)
-  const sameSurface = (a, b) => tint(a.fill, b.fill) <= T.colour && a.image === b.image && (a.radius === b.radius || (typeof a.radius === 'number' && typeof b.radius === 'number' && near(a.radius, b.radius, 1))) && sameShadow(a.shadow, b.shadow) && a.border === b.border && sameColours(a.borderColors, b.borderColors)
+  const sameSurface = (a, b) => tint(a.fill, b.fill) <= T.colour && a.image === b.image && (a.radius === b.radius || (typeof a.radius === 'number' && typeof b.radius === 'number' && near(a.radius, b.radius, 1))) && sameShadow(a.shadow, b.shadow) && a.border === b.border && sameColours(a.borderColors, b.borderColors) && near(a.opacity ?? 1, b.opacity ?? 1, 0.05)
   const sameIcon = (a, b) => near(a.w, b.w, 1) && near(a.h, b.h, 1) && sameColours(a.paint, b.paint) && near(a.stroke, b.stroke, 0.25)
   const vocabulary = (name, A, B, same, show) => {
     const extra = B.filter((b) => !A.some((a) => same(a, b)))

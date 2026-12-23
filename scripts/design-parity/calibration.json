@@ -242,6 +242,30 @@
         "secondary-italic": {
           "critical": 1
         },
+        "svg-fill-added": {
+          "critical": 1
+        },
+        "icons-28": {
+          "critical": 1
+        },
+        "button-radius-2": {
+          "critical": 1
+        },
+        "title-tint": {
+          "critical": 1
+        },
+        "row-shadow": {
+          "critical": 1
+        },
+        "chip-border-red": {
+          "critical": 1
+        },
+        "body-faded": {
+          "critical": 1
+        },
+        "body-leading-2": {
+          "critical": 1
+        },
         "star-tile": {
           "critical": 1
         }
