@@ -237,7 +237,7 @@ function useSchoolSetup(
 }
 
 /** "HH:MM" in the school's zone, kept current to the minute while Today is open. */
-export function useSchoolClock(timeZone: string | null | undefined): string {
+function useSchoolClock(timeZone: string | null | undefined): string {
   const [now, setNow] = useState(() => clockIn(timeZone))
   useEffect(() => {
     setNow(clockIn(timeZone))

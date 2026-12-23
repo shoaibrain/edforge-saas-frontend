@@ -27,7 +27,7 @@ vi.mock('@edforge/finance-services', async () => {
 vi.mock('@tanstack/react-query', async (orig) => ({ ...(await orig<object>()), useQuery: () => ({ data: [{ name: 'Fall term', startDate: '2026-08-24', endDate: '2026-11-24' }, { name: 'Winter term', startDate: '2026-11-30', endDate: '2027-02-26' }] }) }))
 vi.mock('../../../../hooks/useHomeData', () => ({ useHomeAcademicYear: () => ({ data: { yearId: 'y' } }) }))
 vi.mock('../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'America/Denver', weekStartsOn: 'sunday' }) }))
-vi.mock('../../../../components/today/useTodayContent', () => ({ useSchoolClock: () => '10:48' }))
+vi.mock('../useSchoolClock', () => ({ useSchoolClock: () => '10:48' }))
 vi.mock('../../../../components/home/phone/hooks', () => ({ useWholeMoney: () => (n: number) => `$${n.toLocaleString('en-US')}` }))
 vi.mock('../useLeaderDay', () => ({
   useLeaderDay: () => ({
