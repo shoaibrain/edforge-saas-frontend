@@ -4,7 +4,7 @@
  * spine rows and the day's items in, the rows with their items and the side
  * list out. Quiet later periods then fold into one row.
  */
-import { minutesOf } from '../../../lib/teacher-day'
+import { minutesOf } from '../../../../lib/teacher-day'
 import { foldQuiet, type SpineRow } from './day-spine'
 
 export type Tone = 'warning' | 'danger'

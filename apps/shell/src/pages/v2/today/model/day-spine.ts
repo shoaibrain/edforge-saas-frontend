@@ -4,7 +4,7 @@
  * breaks between them, and home time when the last period ends. Pure, from
  * the school's class periods and the time in the school's zone.
  */
-import { minutesOf, type DayPeriod } from '../../../lib/teacher-day'
+import { minutesOf, type DayPeriod } from '../../../../lib/teacher-day'
 
 type SpineState = 'past' | 'now' | 'next' | 'brk' | 'later' | 'end'
 
