@@ -17,3 +17,8 @@ it.each([
 ])('%s is not published, so we keep %s', (schema, copy) => {
   expect(Object.keys(published), `Published now: replace ${copy}`).not.toContain(schema)
 })
+
+// Edforge keeps these in its own service for now, so any name that looks like theirs counts.
+it('nothing about fee reminders is published, so we keep the types in useFeeReminders.ts (edforge PR 2485)', () => {
+  expect(Object.keys(published).filter((name) => /feeReminder/i.test(name)), 'Published now: replace them').toEqual([])
+})

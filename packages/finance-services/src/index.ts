@@ -436,6 +436,8 @@ export {
 export { getCollectionNotes, createCollectionNote } from './services/collection-notes.service'
 export { useCollectionNotes, useCreateCollectionNote, collectionNoteKeys } from './hooks/useCollectionNotes'
 
+export { useSendFeeReminders, type AccountNote, type ReminderResult, type ReminderSaid, type RemindersSent } from './hooks/useFeeReminders'
+
 export { useLateBills } from './hooks/useLateBills'
 
 export {
