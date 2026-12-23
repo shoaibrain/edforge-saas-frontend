@@ -63,6 +63,8 @@ export function sampleSchoolHandlers(): HttpHandler[] {
       if (url.searchParams.get('sort') === 'name') rows = [...rows].sort((a, b) => `${a.lastName} ${a.firstName}`.localeCompare(`${b.lastName} ${b.firstName}`))
       return HttpResponse.json(page(rows.map(studentDto), url))
     }),
+    // Before students/:studentId, which would read "duplicate-candidates" as an id.
+    http.get(`${A}/students/duplicate-candidates`, () => HttpResponse.json({ items: [], hasMore: false })),
     http.get(`${A}/students/:studentId`, ({ params, request }) => {
       const s = students.find((x) => x.id === params.studentId)
       return s ? HttpResponse.json(studentDto(s)) : notFound(new URL(request.url).pathname)
@@ -95,12 +97,11 @@ export function sampleSchoolHandlers(): HttpHandler[] {
     ),
     http.get(`${A}/schools/:schoolId/years/:yearId/enrollments/summary`, () => HttpResponse.json({ totalEnrolled: students.length, byGradeLevel: byGrade(), byStatus: { active: students.length } })),
     http.get(`${A}/schools/:schoolId/years/:yearId/enrollments`, ({ request }) => HttpResponse.json(page(students.map(enrollmentDto), new URL(request.url), 200))),
-    // The design's data file has no exits, joins or duplicate pairs yet: the reads answer, with none.
+    // The design's data file has no exits or joins yet: the read answers, with none.
     http.get(`${A}/schools/:schoolId/movements`, ({ params, request }) => {
       const q = new URL(request.url).searchParams
       return HttpResponse.json({ schoolId: params.schoolId, from: q.get('from') ?? SAMPLE.year.startDate, to: q.get('to') ?? SAMPLE.now.date, items: [], hasMore: false, total: 0 })
     }),
-    http.get(`${A}/students/duplicate-candidates`, () => HttpResponse.json({ items: [], hasMore: false })),
     http.get(`${A}/schools/:schoolId/families`, ({ request }) => HttpResponse.json(page(SAMPLE.families.map(familyListItem), new URL(request.url)))),
 
     http.get('/api/staff', ({ request }) => HttpResponse.json(page(SAMPLE.staff.map(staffDto), new URL(request.url), 100))),
