@@ -77,9 +77,10 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
     if (fromInvoice.current && linked.data && tokens.length === 0) setTokens([{ kind: 'student', studentId: linked.data.studentId, name: linked.data.studentName ?? '' }])
   }, [linked.data, tokens.length])
 
-  const families = useSchoolFamilies(phone ? '' : schoolId)
   const multiLeg = useFinanceFlag('finS5Contracts')
   const payer = tokens[0]
+  // A family payer's name and contact come from the school's families; a child's from their family read.
+  const families = useSchoolFamilies(phone ? '' : schoolId, { load: payer?.kind === 'family' })
   const firstStudent = payer?.kind === 'student' ? payer.studentId : null
   const family = useStudentFamily(schoolId, firstStudent)
   const familyId = payer?.kind === 'family' ? payer.familyId : (family.data?.family?.id ?? null)
