@@ -41,6 +41,12 @@ describe('find', () => {
     expect(find('8b', held)).toMatchObject({ about: { kind: 'class', term: '8 B' }, hits: [], askAgain: null })
     expect(find('inv 0412', held)).toMatchObject({ about: { kind: 'invoice', term: '0412' }, hits: [], askAgain: null })
   })
+  it('a closed setting speaks only when nothing the person may open matched', () => {
+    const closed = [hit('setting', 'Payments by card')]
+    expect(find('payments', { ...held, closed })).toMatchObject({ notYours: null })
+    expect(find('by card', { ...held, closed })).toMatchObject({ hits: [], notYours: 'setting' })
+    expect(find('by card', { ...held, closed }, { matched: [ETHAN] })).toMatchObject({ hits: [ETHAN], notYours: null })
+  })
   it('finds nothing for an empty field', () => {
     expect(find('  ', held)).toMatchObject({ hits: [], recent: [], didYouMean: null, askAgain: null })
   })

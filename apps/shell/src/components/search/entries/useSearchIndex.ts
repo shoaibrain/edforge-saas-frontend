@@ -37,6 +37,9 @@ function gatesFor(role: V2Role) {
   return gate
 }
 
+/** The part of an entry that a query is matched against. */
+const named = (key: string, { kind, title, href, icon, words }: Entry, t: (key: string) => string): SearchHit => ({ key, kind, title: t(title), href, icon, words: words ? t(words).split(', ') : undefined })
+
 export interface SearchIndex {
   /** Every place, setting and thing to do this person may open. */
   entries: SearchHit[]
@@ -68,7 +71,7 @@ export function useSearchIndex(): SearchIndex {
 
   const found = useMemo(() => {
     const byKey = new Map<string, SearchHit>()
-    if (!role || !gate) return { entries: [], first: null, jobs: [] }
+    if (!role || !gate) return { entries: [], first: null, jobs: [], closed: [] }
     for (const { id: key } of allowed) {
       const at = gate.places.get(key)
       if (at) {
@@ -77,13 +80,8 @@ export function useSearchIndex(): SearchIndex {
       }
       const e = gate.entries.get(key)!
       byKey.set(key, {
-        key,
-        kind: e.kind,
-        title: t(e.title),
+        ...named(key, e, t),
         detail: e.kind === 'action' ? t(`search.module.${e.module}`) : e.under ? t('search.settingUnder', { page: t(e.under) }) : t('search.module.settings'),
-        href: e.href,
-        icon: e.icon,
-        words: e.words ? t(e.words).split(', ') : undefined,
         say: e.say && t(e.say),
         next: e.next ? { label: t(e.next), href: e.href } : undefined,
       })
@@ -97,6 +95,7 @@ export function useSearchIndex(): SearchIndex {
       entries: all.filter((h) => h.kind !== 'page' || !jobs.has(h.title)),
       first: place ? { ...place, icon: gave.icon ?? place.icon, detail: t(`search.about.${gave.id}`) } : null,
       jobs: registry.usual(role).flatMap((e) => byKey.get(`${e.kind}:${e.id}`) ?? []).slice(0, 3),
+      closed: registry.closed(role).map((e) => named(e.id, e, t)),
     }
   }, [role, gate, allowed, t])
 
@@ -111,12 +110,13 @@ export function useSearchIndex(): SearchIndex {
     [schoolId],
   )
 
+  const { closed, ...open } = found
   const list = registry.listAt(pathname)
   return {
-    ...found,
+    ...open,
     recent,
     remember,
     scope: useMemo(() => (list ? { source: list.source, label: t(list.label) } : null), [list, t]),
-    find: useCallback((query: string, server?: ServerRows) => find(query, { entries: found.entries, recent }, server), [found.entries, recent]),
+    find: useCallback((query: string, server?: ServerRows) => find(query, { entries: found.entries, recent, closed }, server), [found.entries, recent, closed]),
   }
 }

@@ -9,6 +9,8 @@ export interface SearchRegistry {
   entries: (role: V2Role) => Entry[]
   /** A role's usual jobs, in their order, before anyone checks what this person may do. */
   usual: (role: V2Role) => Entry[]
+  /** The school's settings a role may not open. */
+  closed: (role: V2Role) => Entry[]
   /** The list a page is; null on any other page, a record under the list included. */
   listAt: (pathname: string) => ListScope | null
 }
@@ -31,6 +33,7 @@ export function createSearchRegistry(modules: readonly SearchModule[]): SearchRe
   return {
     entries,
     usual: (role) => entries(role).filter((e) => e.usual?.[role]).sort((a, b) => a.usual![role]! - b.usual![role]!),
+    closed: (role) => all.filter((e) => e.kind === 'setting' && !e.personal && e.roles && !e.roles.includes(role)),
     listAt: (pathname) => lists.get(pathname.replace(/\/+$/, '')) ?? null,
   }
 }

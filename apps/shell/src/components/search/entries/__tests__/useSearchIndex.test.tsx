@@ -60,13 +60,25 @@ describe('what a role can find', () => {
   it('an admin finds a setting by its own name, under its page, with its next step', () => {
     signIn('TenantAdmin')
     expect(index().find('two step').hits).toEqual([
-      expect.objectContaining({ title: 'Two-step sign-in', detail: 'Settings › Sign-in & security', next: { label: 'Open the setting', href: '/settings/security' } }),
+      expect.objectContaining({ title: 'Two-step sign-in', detail: 'Settings › Security', next: { label: 'Open the setting', href: '/settings/security' } }),
     ])
     expect(titles(index().find('mfa').hits)).toEqual(['Two-step sign-in'])
   })
   it.each(['Principal', 'Teacher', 'Accountant', 'Parent', 'Student'])('%s finds no school setting', (role) => {
     signIn(role)
     expect(index().entries.filter((h) => h.kind === 'setting')).toEqual([])
+  })
+  it.each(['Principal', 'Teacher'])('%s asking for a school setting learns it is the admin’s, not that it doesn’t exist', (role) => {
+    signIn(role)
+    const { find } = index()
+    expect(find('two step')).toMatchObject({ hits: [], notYours: 'setting', didYouMean: null, askAgain: null })
+    expect(find('time zone').notYours).toBe('setting')
+    // Their own language is under their account, and a plain miss stays a plain miss.
+    expect([find('language').notYours, find('zzzq').notYours]).toEqual([null, null])
+  })
+  it('an admin is never told a setting is someone else’s', () => {
+    signIn('TenantAdmin')
+    expect(index().find('two step').notYours).toBeNull()
   })
   it.each(['Teacher', 'Nurse', 'Counselor', 'Parent', 'Student'])('%s finds nothing of the school’s money', (role) => {
     signIn(role)

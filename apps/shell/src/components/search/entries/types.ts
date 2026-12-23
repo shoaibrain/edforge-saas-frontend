@@ -37,7 +37,7 @@ export interface EntryDef extends Gate {
   id: string
   kind: 'action' | 'setting'
   title: string
-  /** The page a setting sits on: "Settings › Sign-in & security". A thing to do names its module by itself. */
+  /** The page a setting sits on: "Settings › Security". A thing to do names its module by itself. */
   under?: string
   icon: LucideIcon
   href: string
@@ -45,6 +45,8 @@ export interface EntryDef extends Gate {
   say?: string
   next?: string
   roles?: readonly V2Role[]
+  /** Everyone has their own of it under their account, so nobody is told it belongs to the admin. */
+  personal?: true
   /** The roles this is a usual job of, and its place among their three (1 is first). */
   usual?: Partial<Record<V2Role, 1 | 2 | 3>>
 }
