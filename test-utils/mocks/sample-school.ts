@@ -123,7 +123,8 @@ export function sampleSchoolHandlers({ persona, drawn = false }: SampleSchoolOpt
 
   const studentRows = (url: URL) => {
     const include = new Set(csv(url, 'include'))
-    const rows = [...(view === 'leader' ? secondRecords(include) : []), ...studentsListed(view).map((s) => studentListItem(s, view, include))]
+    // The second records come last: the approved list draws none of them among its rows, only behind To fix.
+    const rows = [...studentsListed(view).map((s) => studentListItem(s, view, include)), ...(view === 'leader' ? secondRecords(include) : [])]
     return drawn ? rows : url.searchParams.get('sort') === 'name' ? rows.sort(byName) : rows
   }
   const classOf = new Map(students.map((s) => [s.id, s.classId]))
