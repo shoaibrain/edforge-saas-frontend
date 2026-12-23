@@ -39,7 +39,7 @@ export const transportKeys = {
   riders: (schoolId: Id, routeId: Id) => ['transport-routes', schoolId, routeId, 'riders'] as const,
   live: (schoolId: Id) => ['transport-live', schoolId] as const,
   assignment: (schoolId: Id, studentId: Id) => ['transport-assignment', schoolId, studentId] as const,
-  studentBus: (schoolId: Id, studentId: Id) => ['messages', 'student-bus', schoolId, studentId] as const,
+  studentBus: (schoolId: Id, studentId: Id, role?: string) => ['messages', 'student-bus', schoolId, studentId, role ?? null] as const,
 }
 
 /** The server refuses live buses unless both are on. */
@@ -168,7 +168,7 @@ export function useBoardStudents(schoolId: Id, routeId: Id, tripId: Id) {
 /** A student's bus today, for their family: stops, the trip, and when they got on and off. */
 export function useStudentBus(schoolId: Id, studentId: Id, { canRead, role }: Access = {}) {
   return useKindRead({
-    queryKey: transportKeys.studentBus(schoolId, studentId),
+    queryKey: transportKeys.studentBus(schoolId, studentId, role),
     fetch: () => apiGet<{ bus: StudentBusViewDto | null }>(`${BASE}/students/${seg(studentId ?? '')}/bus`, { schoolId }, metaFor(role)),
     ready: !!schoolId && !!studentId, feature: TRACKING, canRead, staleTime: 15 * 1000,
   })

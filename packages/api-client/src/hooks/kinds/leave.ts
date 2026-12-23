@@ -104,7 +104,7 @@ export function useStudentLeaveQueue(schoolId: Id, query: Omit<StudentLeaveQueue
 
 export function useStudentLeave(schoolId: Id, studentId: Id, { canRead, role }: Access = {}) {
   return useKindRead({
-    queryKey: studentLeaveKeys.forStudent(schoolId ?? '', studentId ?? ''),
+    queryKey: [...studentLeaveKeys.forStudent(schoolId ?? '', studentId ?? ''), role ?? null],
     fetch: () => listStudentLeave(schoolId ?? '', studentId ?? '', role),
     ready: !!schoolId && !!studentId, feature: 'acadStudentLeave', canRead,
   })

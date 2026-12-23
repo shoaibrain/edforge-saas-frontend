@@ -11,10 +11,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 const OVERVIEW = { todaySummary: { totalRecorded: 436, absent: 24, excused: 0, late: 6 }, sectionCompletion: { sections: [] } }
 const calls: { method: string; url: string; params?: unknown; body?: unknown; role?: string }[] = []
+let days: { studentId: string; sectionId: string; date: string }[] = []
+let refuse: ((url: string) => boolean) | undefined
 vi.mock('../index', () => {
   type Config = { params?: unknown; meta?: { roleContext?: string } }
   const record = (method: string, url: string, rest: { params?: unknown; body?: unknown }, config?: Config) => {
     calls.push({ method, url, ...rest, role: config?.meta?.roleContext })
+    if (refuse?.(url)) return Promise.reject(Object.assign(new Error('Forbidden'), { response: { status: 403, data: {} } }))
+    if (url.startsWith('/academics/section-attendance/student/')) return Promise.resolve(days)
     return Promise.resolve({ items: [], hasMore: false, ...(url.endsWith('/overview') ? OVERVIEW : {}) })
   }
   const sends = (method: string) => (url: string, body: unknown, config?: Config) => record(method, url, { body }, config)
@@ -348,6 +352,70 @@ describe('what a hook will not ask', () => {
   it('acts in the role it is told', async () => {
     mount(() => kinds.useStudentRecord(S, 'st1', { role: 'Parent' }))
     await waitFor(() => expect(calls[0]?.role).toBe('Parent'))
+  })
+})
+
+type Role = 'Staff' | 'Parent' | 'Student'
+const familyReads: [string, (role: Role) => unknown][] = [
+  ['the student list', (role) => kinds.useStudentList(S, {}, { role })],
+  ['a record', (role) => kinds.useStudentRecord(S, 'st1', { role })],
+  ['a profile', (role) => kinds.useStudentProfile(S, 'st1', { role })],
+  ['a family', (role) => kinds.useStudentFamilyView(S, 'st1', { role })],
+  ['classes', (role) => kinds.useStudentClasses(S, 'st1', Y, { role })],
+  ['an attendance summary', (role) => kinds.useStudentAttendanceSummary(S, 'st1', Y, { role })],
+  ['days in a class', (role) => kinds.useStudentDays(S, 'x1', 'st1', week, { role })],
+  ['enrollments', (role) => kinds.useStudentEnrollments(S, 'st1', { role })],
+  ['leave', (role) => kinds.useStudentLeave(S, 'st1', { role })],
+  ['loans', (role) => kinds.useBorrowerLoans(S, 'st1', { role })],
+  ['the bus', (role) => kinds.useStudentBus(S, 'st1', { role })],
+  ['form answers', (role) => kinds.useFormResponse(S, 'f1', 'st1', { role })],
+  ['a form', (role) => kinds.useForm(S, 'f1', { role })],
+  ['the forms', (role) => kinds.useForms(S, { role })],
+  ['a notice', (role) => kinds.useNotice(S, 'n1', { role })],
+  ['the notices', (role) => kinds.useNotices(S, { role })],
+  ['the exams', (role) => kinds.useExamList(S, {}, { role })],
+  ['an exam', (role) => kinds.useExamRecord(S, 'e1', { role })],
+  ['exam papers', (role) => kinds.useExamPapers(S, 'e1', { role })],
+  ['the classes', (role) => kinds.useSectionList(S, {}, { role })],
+  ['a class', (role) => kinds.useSectionRecord(S, 'x1', { role })],
+  ['a class roster', (role) => kinds.useSectionRoster(S, 'x1', { role })],
+  ['lessons', (role) => kinds.useLessons(S, 'x1', { role })],
+  ['a diary', (role) => kinds.useDiary(S, 'x1', week, { role })],
+]
+
+describe('someone who is staff and a parent', () => {
+  it.each(familyReads)('%s: a staff answer is never reused for the family page', async (_what, use) => {
+    const { result } = mount(() => [use('Staff'), use('Parent')])
+    await waitFor(() => expect((result.current as { state: string }[]).map((r) => r.state)).toEqual(['ready', 'ready']))
+    expect(calls.map((c) => c.role)).toEqual(['Staff', 'Parent'])
+  })
+})
+
+describe('a student and another student\'s records', () => {
+  afterEach(() => {
+    days = []
+    refuse = undefined
+  })
+
+  it('shows only their own days in that class, whatever the server sends', async () => {
+    const own = { studentId: 'st1', sectionId: 'x1', date: DAY }
+    days = [own, { ...own, studentId: 'st2' }, { ...own, sectionId: 'x2' }]
+    const { result } = mount(() => kinds.useStudentDays(S, 'x1', 'st1', week, { role: 'Student' }))
+    await waitFor(() => expect(result.current.data).toEqual([own]))
+    expect(calls[0]?.role).toBe('Student')
+  })
+
+  it('is refused another student\'s record and attendance, and gets nothing to show', async () => {
+    refuse = (url) => url.includes('/st2')
+    const { result } = mount(() => [
+      kinds.useStudentRecord(S, 'st2', { role: 'Student' }),
+      kinds.useStudentProfile(S, 'st2', { role: 'Student' }),
+      kinds.useStudentAttendanceSummary(S, 'st2', Y, { role: 'Student' }),
+      kinds.useStudentDays(S, 'x1', 'st2', week, { role: 'Student' }),
+    ])
+    await waitFor(() => expect(result.current.map((r) => r.state)).toEqual(Array(4).fill('refused')))
+    expect(result.current.every((r) => r.data === undefined)).toBe(true)
+    expect(new Set(calls.map((c) => c.role))).toEqual(new Set(['Student']))
   })
 })
 
