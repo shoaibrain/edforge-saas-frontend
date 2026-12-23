@@ -150,10 +150,10 @@ export function LiveSign({ kicker, title, meta, then, note, picture, children, c
       aria-live="polite"
       className={cn('ef-look-dark rounded-[var(--radius-lg)] bg-[rgb(var(--background-primary))] px-5 py-6 text-[rgb(var(--text-primary))]', className)}
     >
-      <div className={cn('text-phone-subhead', secondary)}>{kicker}</div>
+      <div className={cn('text-phone-subhead leading-5.5', secondary)}>{kicker}</div>
       {/* allow-arbitrary-spacing: the drive sign's 44px stop name (driver-trip sign); the type scale has no 44 */}
       <div className="mt-1 mb-1.5 text-[2.75rem] leading-12.5 font-bold tracking-[-.015em]">{title}</div>
-      {meta && <div className="text-2xl leading-7 tabular-nums">{meta}</div>}
+      {meta && <div className="text-phone-title3 leading-7 tabular-nums">{meta}</div>}
       {picture && (
         <img src={picture.src} alt={picture.alt} className="mt-3.5 block h-37.5 w-full rounded-[var(--radius-md)] bg-[rgb(var(--background-tertiary))] object-cover" />
       )}
@@ -166,7 +166,7 @@ export function LiveSign({ kicker, title, meta, then, note, picture, children, c
         </div>
       )}
       {note && (
-        <div className={cn('mt-4.5 flex items-center gap-2 text-phone-subhead', secondary)}>
+        <div className={cn('mt-4.5 flex items-center gap-2 text-phone-subhead leading-5.5', secondary)}>
           <span className="flex-none [&_svg]:h-4 [&_svg]:w-4">{note.icon ?? <Lock aria-hidden="true" />}</span>
           {note.text}
         </div>

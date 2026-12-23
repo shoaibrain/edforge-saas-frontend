@@ -146,7 +146,7 @@ function Drive({ state }: { state: DriveState }) {
       {stand && (
         <LiveSection title="Mill Creek plaza stop">
           <img src={STOP_PHOTO.src} alt={STOP_PHOTO.alt} className="mb-3 block h-37.5 w-full rounded-[var(--radius-md)] object-cover" />
-          <p className="m-0 text-phone-body leading-6">{landmark}</p>
+          <p className="m-0 text-phone-body leading-6 text-[rgb(var(--text-primary))]">{landmark}</p>
         </LiveSection>
       )}
       <LiveSection title="This morning" end="12 min late" footnote="Times are learned from your last ten trips on this road.">
