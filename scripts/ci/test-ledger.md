@@ -42,3 +42,13 @@ as Sidebar.test.tsx pins. They now wait for the student's Today and those places
 that no admin action or module place ever shows. Both pass and block again.
 
 Flaky but passing on retry (not quarantined; CI retries twice): rbac-sidebar "VicePrincipal sees…" and "Counselor sees…" at 820 px.
+
+Released 23 Dec: "/calendar stays within its request budget". A phone opens Calendar in Term, which
+reads its three months and also prefetched the month before and the month after for a step that a
+phone can't take (its Term view has no previous or next control). The phone's Term view no longer
+prefetches them; Month, Week and the desktop views still do. Phone 16 (budget lowered from 17 to 16),
+tablet and desktop 15 unchanged. It blocks again.
+
+Released 23 Dec: "year page renders months and terms". It passes on uat d59f408 (three runs, no
+retries): the school-year page renders its twelve months and four terms. Neither the test nor the
+page changed in this release; a later uat change fixed the page. It blocks again.

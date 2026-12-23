@@ -166,7 +166,8 @@ export default function CalendarPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the months' numbers are their identity
     [view, month.year, month.month, weekKey],
   )
-  const calendar = useCalendarMonths(source, schoolId, months, shown, text.words)
+  // A phone's Term view has no previous/next control, so the months either side are never stepped to.
+  const calendar = useCalendarMonths(source, schoolId, months, shown, text.words, { prefetchNeighbours: !(isPhone && view === 'schedule') })
   const currentYear = useQuery<CurrentYear>({ queryKey: currentAcademicYearKey(schoolId ?? ''), enabled: false }).data
   const yearRead = useCalendarYear(source, schoolId, view === 'year' ? date.year : null, shown, text.words)
   const yearLedger = useYearLedger(source, schoolId, date.year, view === 'day' && shown.includes('closures'))
