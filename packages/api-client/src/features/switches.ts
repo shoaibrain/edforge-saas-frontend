@@ -48,11 +48,11 @@ const BUILD_ENV = (): BuildEnv => ({
 
 export function buildTimeSwitches(env: BuildEnv = BUILD_ENV()): FeatureSwitches | null {
   if (!env.DEV || typeof env.PUBLIC_FEATURE_SWITCHES !== 'string') return null
+  const parts = env.PUBLIC_FEATURE_SWITCHES.split(',').map((part) => part.trim()).filter(Boolean)
+  // Only default-on keys turned off (`-v2Frame`): the school's own switches still come from the server.
+  if (parts.length > 0 && parts.every((part) => part.startsWith('-'))) return null
   const on: FeatureSwitches = {}
-  for (const part of env.PUBLIC_FEATURE_SWITCHES.split(',')) {
-    const key = part.trim()
-    if (isFeatureKey(key)) on[key] = true
-  }
+  for (const key of parts) if (isFeatureKey(key)) on[key] = true
   return on
 }
 

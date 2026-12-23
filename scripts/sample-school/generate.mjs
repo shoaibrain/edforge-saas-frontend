@@ -12,7 +12,8 @@
  * UUIDs, first and last names, gender, birth date by grade, hire dates, the API role each job holds,
  * the session role each persona signs in as, and guardians' example.com addresses. Staff and school
  * mail moves to the reserved .example name of the design's domain (alderridge.org becomes
- * alderridge.example, RFC 2606), so this public repository names no address anyone can own. Everything is
+ * alderridge.example, RFC 2606), and the school's website to that same name, so this public
+ * repository names no address or host anyone can own. Everything is
  * derived here, deterministically, so nobody edits the fixture by hand. A first name this script
  * can't place, a full class, or a count that doesn't add up stops it.
  *
@@ -145,7 +146,7 @@ export function build(src, sourceHash) {
     tenant: { id: tenantId, name: S.name, archetype: S.archetype },
     school: {
       id: schoolId, tenantId, name: S.name, shortName: S.short, mark: S.mark, code: S.mark, kind: S.kind, schoolType: 'k12', founded: S.founded,
-      address: { street, city, state, zipCode: S.zip ?? ZIP }, phone: S.phone, emailDomain: reservedDomain(S.email), website: S.web, principal: S.principal,
+      address: { street, city, state, zipCode: S.zip ?? ZIP }, phone: S.phone, emailDomain: reservedDomain(S.email), website: reservedDomain(S.email), principal: S.principal,
       timeZone: S.timeZone, locale: 'en-US', currency: S.currency, calendarSystem: S.calendar.toLowerCase(), weekStartsOn: S.week[0].toLowerCase(), schoolDays: S.week.map((d) => d.toLowerCase()),
       gradeLevels: [...new Set(src.classes.map((c) => c.grade))],
     },
