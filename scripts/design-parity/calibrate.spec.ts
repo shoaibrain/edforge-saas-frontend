@@ -206,7 +206,7 @@ async function applyFault(page: Page, fault: string, shift: number): Promise<voi
     })
   } else if (fault === 'wrong-dock') {
     await page.evaluate(() => {
-      const entry = [...document.querySelectorAll('nav a, aside a, nav button, aside button, [role=navigation] a, [role=tablist] [role=tab]')]
+      const entry = [...document.querySelectorAll('nav a, aside a, nav button, aside button, [role=navigation] a, [role=tablist] [role=tab], .dock a, .dock button')]
         .find((el) => !el.closest('main') && !el.closest('[aria-label*=readcrumb i]') && el.getBoundingClientRect().width > 0 && el.textContent?.trim())
       if (!entry) throw new Error('wrong-dock: the screen draws no navigation entry')
       const leaf = [...entry.querySelectorAll('*')].reverse().find((n) => !n.children.length && n.textContent?.trim()) ?? entry

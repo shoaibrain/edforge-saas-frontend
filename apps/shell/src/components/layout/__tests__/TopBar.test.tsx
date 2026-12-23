@@ -14,6 +14,7 @@ import { initI18n } from '@edforge/i18n'
 import type { School } from '@edforge/types'
 import { registerSearch } from '@edforge/config/search-channel'
 import { publishPageActions, type PageActionsHandle } from '@edforge/config/phone-chrome'
+import { publishDockPlace } from '@edforge/config/dock-place'
 import { schoolRow } from '@/test/personas'
 import type * as PhonePersonaModule from '../../../lib/phone-persona'
 import type * as UiModule from '@edforge/ui'
@@ -215,6 +216,27 @@ describe('the wide bar (Round 4 C-01, C-10, FS-7)', () => {
   it('a tablet with a pointer has no toggle', () => {
     render(<TopBar kind="wide" chrome={null} />)
     expect(screen.queryByRole('button', { name: /sidebar/i })).not.toBeInTheDocument()
+  })
+
+  it('a task page draws no trail: the sidebar toggle and search only, its title once it scrolls under (kit topbar)', () => {
+    const task = publishDockPlace({ shape: 'task', kind: 'bill-students' })
+    const unregister = registerSearch(vi.fn())
+    const { rerender } = render(<TopBar kind="wide" chrome={null} sidebar={{ collapsed: false, onToggle: vi.fn() }} />)
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb navigation' })).not.toBeInTheDocument()
+    expect(document.querySelector('[data-crumb]')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Hide sidebar' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Search for a name' })).toBeInTheDocument()
+    task.release()
+    rerender(<TopBar kind="wide" chrome={null} sidebar={{ collapsed: false, onToggle: vi.fn() }} />)
+    expect(screen.getByRole('navigation', { name: 'Breadcrumb navigation' })).toBeInTheDocument()
+    unregister()
+  })
+
+  it('a list or record page keeps its trail', () => {
+    const list = publishDockPlace({ shape: 'list', kind: 'students' })
+    render(<TopBar kind="wide" chrome={null} />)
+    expect(screen.getByRole('navigation', { name: 'Breadcrumb navigation' })).toBeInTheDocument()
+    list.release()
   })
 
   it('once a search surface registers, the field opens it', () => {
