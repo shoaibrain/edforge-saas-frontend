@@ -868,17 +868,6 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
   color: rgb(var(--text-secondary));
 }
 
-/* Scroll containers in task screens: momentum, no scroll chaining, no bar. */
-.ef-hig-scroll {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-}
-.ef-hig-scroll::-webkit-scrollbar {
-  display: none;
-}
-
 /* ============================================================================
  * CALENDAR KIT (#717 CAL-0, calendar spec §4.2) — roles mapped onto existing
  * colours; the mark colours (holiday, vacation, short day, event) live in
