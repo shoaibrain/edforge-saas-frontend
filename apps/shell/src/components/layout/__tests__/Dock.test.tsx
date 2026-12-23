@@ -643,7 +643,15 @@ describe('A v2 list or record lays its own pieces in the dock (DK-16, kit contex
   const says = (value: PagePlace) => {
     place = publishDockPlace(value)
   }
-  const names = () => [...row().querySelectorAll<HTMLElement>(':scope > [data-dock-part], :scope > nav')].map((e) => e.getAttribute('aria-label') ?? e.textContent?.trim())
+  // A part's name: its own label, or the one control it wraps (a group of two reads as its words run together).
+  const nameOf = (e: HTMLElement) => {
+    const own = e.getAttribute('aria-label')
+    if (own) return own
+    const controls = e.querySelectorAll<HTMLElement>('button, a')
+    const one = controls.length === 1 ? controls[0] : null
+    return one ? (one.getAttribute('aria-label') ?? one.textContent?.trim()) : e.textContent?.trim()
+  }
+  const names = () => [...row().querySelectorAll<HTMLElement>(':scope > [data-dock-part], :scope > nav')].map(nameOf)
 
   beforeEach(() => {
     unregister = registerSearch(() => {})
