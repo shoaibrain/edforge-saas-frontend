@@ -10,10 +10,10 @@ const ITEMS: CalendarItem[] = [
 const reads: { range: CalendarRange; hidden: ReadonlySet<LayerId> }[] = []
 const ready = { isLoading: false, isError: false, retry: () => {} }
 
-vi.mock('../calendar-data', async () => {
+vi.mock('../../../../components/calendar', async () => {
   const { createKindRegistry } = await import('@edforge/ui')
+  const kinds = createKindRegistry()
   return {
-    calendarKinds: createKindRegistry(),
     useSchoolWeek: () => ({ ...ready, days: [1, 2, 3, 4, 5] }),
     useSchoolBell: () => ({ ...ready, bell: [
       { id: 'p1', name: 'Period 1', start: 570, end: 615 },
@@ -25,7 +25,7 @@ vi.mock('../calendar-data', async () => {
     useCalendarRead: (range: CalendarRange, o: { hidden: ReadonlySet<LayerId>; find: string }) => {
       reads.push({ range, hidden: o.hidden })
       const items = ITEMS.filter((i) => i.start >= range.from && i.start <= range.to && !(o.hidden.has('fees') && i.kind === 'fees'))
-      return { ...ready, read: { items, failed: [], layers: [
+      return { ...ready, kinds, read: { items, failed: [], layers: [
         { id: 'events', count: 1, hidden: o.hidden.has('events'), absent: false, unavailable: false },
         { id: 'fees', count: 1, hidden: o.hidden.has('fees'), absent: false, unavailable: false },
       ] } }

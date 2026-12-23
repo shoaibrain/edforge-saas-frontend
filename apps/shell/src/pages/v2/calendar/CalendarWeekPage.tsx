@@ -30,7 +30,7 @@ import { useFramePage } from '@edforge/config/dock-place'
 import { useSchoolToday } from '@edforge/date-utils'
 import type { V2Role } from '../../../config/nav-v2'
 import { useSettings } from '../../../lib/shell-context'
-import { calendarKinds, useCalendarRead, useOwnPeriods, useSchoolBell, useSchoolTerm, useSchoolWeek } from './calendar-data'
+import { useCalendarRead, useOwnPeriods, useSchoolBell, useSchoolTerm, useSchoolWeek } from '../../../components/calendar'
 import { addDays, clockWords, dayWords, termWeekLine, weekLine, weekOf } from './week-model'
 
 /** Whom the calendar shows, by role (the design's lens). */
@@ -89,6 +89,7 @@ export function CalendarWeekPage({ persona }: { persona: V2Role }) {
   const days = useMemo(() => weekOf(anchor, weekStartsOn, school.days), [anchor, weekStartsOn, school.days])
   const range = useMemo(() => ({ from: days[0]!.date, to: days[6]!.date }), [days])
   const calendar = useCalendarRead(range, { hidden: filters.hidden, find: filters.find })
+  const calendarKinds = calendar.kinds
   const bell = useSchoolBell(anchor)
   const own = useOwnPeriods(range)
   const term = useSchoolTerm(anchor)
