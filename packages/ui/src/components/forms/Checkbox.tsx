@@ -103,6 +103,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
       <span className={cn('flex items-start gap-3', className)}>
         <span className="relative mt-0.5 inline-flex">
           <input
+            // allow-native-form-control: this is the forms package's own Checkbox; the box beside it is the look
             ref={setRefs}
             id={resolvedId}
             type="checkbox"
