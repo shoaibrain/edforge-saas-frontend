@@ -6,7 +6,8 @@
  *   pnpm gate:design --changed                    every screen this branch reaches through its imports
  *                                                 (scripts/design-gate/reach.mjs); static only when none
  *   pnpm gate:design --static                     token lint + anti-slop only (no screen changed)
- *   --sample       each screen's default capture, phone and desktop, light only; --sample-over <n>
+ *   --sample       one capture per screen (its default state when mapped), phone and desktop, light
+ *                  only; --sample-over <n>
  *                  samples only when more than n screens are reached (a kit change in CI)
  *   --public-log   name the failing checks without the approved design's words or values, in the
  *                  log and in <out>/gate.md (CI logs on a public repository are public)
@@ -78,7 +79,7 @@ if (CHANGED && RUN_DESIGN) {
 const STATIC = argv.includes('--static') || !RUN_DESIGN || (CHANGED && !ids.length)
 /** Each screen's default capture on phone and desktop in light only: a kit change that reaches many screens. */
 const SAMPLE = argv.includes('--sample') || ids.length > Number(opt('--sample-over', Infinity))
-if (SAMPLE && !STATIC) console.log(`gate: sampling each screen's default capture (phone and desktop, light)`)
+if (SAMPLE && !STATIC) console.log(`gate: sampling one capture per screen (phone and desktop, light)`)
 
 if (!STATIC && !ids.length) {
   console.error('usage: pnpm gate:design <screen id> [...] | --changed [--base origin/uat]   (or --static when no screen changed)')
@@ -235,8 +236,9 @@ if (!STATIC) {
     }
     const keys = Object.keys(map.screens).filter((k) => k === id || k.startsWith(`${id}--`))
     const built = keys.filter((k) => map.screens[k].status !== 'not built yet')
-    const own = SAMPLE ? [`${id}--default`, id].filter((k) => built.includes(k)).slice(0, 1) : built
-    if (!own.length) lines.push(`${id}: no capture of this screen is mapped${SAMPLE ? ' for its default state' : ''} (scripts/design-parity/map.json)`)
+    const first = [`${id}--default`, id].find((k) => built.includes(k)) ?? built.find((k) => (map.screens[k].state ?? 'default') === 'default') ?? built[0]
+    const own = SAMPLE ? [first].filter(Boolean) : built
+    if (!own.length) lines.push(`${id}: no capture of this screen is mapped (scripts/design-parity/map.json)`)
     captures.push(...own)
     if (SAMPLE) continue
     const entries = keys.map((k) => ({ key: k, ...map.screens[k] }))

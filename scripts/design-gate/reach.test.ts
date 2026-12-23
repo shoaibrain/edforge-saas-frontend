@@ -6,7 +6,7 @@ import { reached } from './reach.mjs'
 
 const map = JSON.parse(readFileSync(join(__dirname, '../design-parity/map.json'), 'utf8'))
 const screensReached = (changed: string[]) => [...new Set(reached(changed, map).map((r: { id: string }) => r.id.split('--')[0]))]
-const captures = Object.values(map.screens as Record<string, { route?: string; status: string }>).filter((e) => e.route && e.status !== 'not built yet').length
+const captures = Object.values(map.screens as Record<string, { route?: string; status: string }>).filter((e) => e.route && e.status !== 'not built yet' && !e.route.startsWith('/dev/')).length
 
 describe('screens a change reaches (G-7)', () => {
   it('a page change reaches that page only', () => {

@@ -188,7 +188,7 @@ export function reached(changed, map) {
   const { code, everywhere } = inputs(changed)
   if (everywhere.length) {
     return Object.entries(map.screens)
-      .filter(([, e]) => e.route && e.status !== 'not built yet')
+      .filter(([, e]) => e.route && e.status !== 'not built yet' && !e.route.startsWith('/dev/'))
       .map(([id]) => ({ id, chain: [everywhere[0], 'a build input: reaches every capture'] }))
   }
   const targets = new Set(code.map((c) => join(ROOT, c)))
@@ -197,7 +197,7 @@ export function reached(changed, map) {
   const chrome = [...entry.filter((f) => f.endsWith('.css')), ...(layoutsOf.get('apps/shell/src/router.tsx') ?? [])]
   const out = []
   for (const [id, e] of Object.entries(map.screens)) {
-    if (!e.route || e.status === 'not built yet') continue
+    if (!e.route || e.status === 'not built yet' || e.route.startsWith('/dev/')) continue
     const route = shape(e.route.split('?')[0])
     const page = pages.get(route) ?? [...pages.entries()].find(([r]) => new RegExp(`^${r.split('$').map((part) => part.replace(/[.*+?^{}()|[\]\\]/g, '\\$&')).join('[^/]+')}$`).test(route))?.[1]
     if (!page) continue
@@ -230,7 +230,7 @@ function main() {
     return 0
   }
   for (const h of hits) console.log(h.id)
-  console.error(`reach: ${code.length + everywhere.length} changed app files${everywhere.length ? ` (${everywhere.length} build inputs)` : ''} reach ${hits.length} of ${Object.values(map.screens).filter((e) => e.route && e.status !== 'not built yet').length} captures`)
+  console.error(`reach: ${code.length + everywhere.length} changed app files${everywhere.length ? ` (${everywhere.length} build inputs)` : ''} reach ${hits.length} of ${Object.values(map.screens).filter((e) => e.route && e.status !== 'not built yet' && !e.route.startsWith('/dev/')).length} captures`)
   return 0
 }
 
