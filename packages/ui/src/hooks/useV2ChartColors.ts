@@ -63,5 +63,7 @@ function readPalette(): V2ChartColors {
 
 export function useV2ChartColors(): V2ChartColors {
   const theme = useSyncExternalStore(subscribe, currentTheme, () => 'light')
+  // `theme` is the trigger: the palette is read from CSS variables that change with it.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(() => readPalette(), [theme])
 }

@@ -322,12 +322,11 @@ function CourseGradeCard({
   const numericGrade = grade.numericGrade
   const letterGrade = grade.letterGrade || '—'
   const categoryGrades: any[] = grade.categoryGrades || []
-  const assignments: any[] = grade.assignments || []
-
   const gradedAssignments = useMemo(() => {
+    const assignments: any[] = grade.assignments || []
     return [...assignments]
       .sort((a, b) => new Date(b.gradedAt).getTime() - new Date(a.gradedAt).getTime())
-  }, [assignments])
+  }, [grade.assignments])
 
   const totalWeight = categoryGrades.reduce((sum: number, c: any) => sum + (c.weight || 0), 0)
   const markColor = (pct: number) => (unjudged ? UNJUDGED_TEXT : getGradeColor(pct))
@@ -595,7 +594,7 @@ function ClassesList({ classrooms }: { classrooms: Classroom[] }) {
 
 export function OverviewTab({ student }: OverviewTabProps) {
   const { t: tAcad } = useTranslation('academics')
-  const classrooms = student.classrooms || []
+  const classrooms = useMemo(() => student.classrooms || [], [student.classrooms])
   const schoolId = useActiveSchoolId() || ''
 
   // Today, then the term (S8-10): the same student-trends read and window as the Students list.

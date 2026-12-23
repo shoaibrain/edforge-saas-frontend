@@ -32,5 +32,7 @@ function readColors(): readonly string[] {
 
 export function useChartColors(): readonly string[] {
   const theme = useSyncExternalStore(subscribe, currentTheme, () => 'light')
+  // `theme` is the trigger: the colours are read from CSS variables that change with it.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(() => readColors(), [theme])
 }

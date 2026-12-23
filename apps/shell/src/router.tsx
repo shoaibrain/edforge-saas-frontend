@@ -149,10 +149,9 @@ const PeopleModule = React.lazy(() =>
 // ============================================================================
 
 function ThemeSync() {
-  const { theme, setTheme } = useThemeStore()
-
   useEffect(() => {
-    // Re-apply theme on mount to ensure it's synced
+    // Re-apply the stored theme once on mount so the document matches it.
+    const { theme, setTheme } = useThemeStore.getState()
     setTheme(theme)
   }, [])
 
