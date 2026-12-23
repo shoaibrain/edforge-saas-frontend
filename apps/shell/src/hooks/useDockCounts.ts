@@ -16,7 +16,7 @@ import { useAccountsOverdue30Count, useClassesNotMarkedCount, useDraftInvoiceCou
 import type { DockCounts } from '../lib/persona-places'
 import type { PhonePersona } from '../lib/phone-persona'
 
-/** `cacheOnly`: the rail and the sidebar read what the first wave left, and never add a request (S7-09). */
+/** `cacheOnly`: read what the first wave left and add no request: the rail and the sidebar (S7-09), and a dock that draws no staff badge on its page. */
 export function useDockCounts(persona: PhonePersona | null, allowed: ReadonlySet<string>, { cacheOnly = false }: { cacheOnly?: boolean } = {}): DockCounts {
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const lead = persona === 'admin' || persona === 'principal' || persona === 'vp' || persona === 'staff'
