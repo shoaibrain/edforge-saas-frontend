@@ -1,10 +1,11 @@
-import { useCallback, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
 
 /*
  * The kit's sheet drag (kit shell.js drag(), design 2.0.1): the sheet follows the
  * finger from the grabber or the header, the scrim fades with it, and on release it
  * closes past a third of its height or on a flick faster than 0.6 px/ms on average.
- * Otherwise it springs back over duration-slow with ease-sheet.
+ * Otherwise it springs back over duration-slow with ease-sheet. A close slides on from
+ * the finger to 110% over 220ms ease-in, and the sheet leaves only when that ends.
  */
 
 /** Average downward speed (px/ms, whole drag) that closes the sheet at any distance. */
@@ -13,7 +14,8 @@ const SWIPE_DISMISS_VELOCITY = 0.6
 const UNMEASURED_DISTANCE = 120
 
 const SNAP_BACK = 'transform var(--duration-slow) var(--ease-sheet)'
-const CLOSE_OUT = 'transform 220ms var(--ease-in)'
+const CLOSE_MS = 220
+const CLOSE_OUT = `transform ${CLOSE_MS}ms var(--ease-in)`
 
 /**
  * Pure decision: does a release at this drag state close the sheet?
@@ -43,6 +45,8 @@ export function useSheetSwipe(
   { enabled, onDismiss, scrimRef }: { enabled: boolean; onDismiss: () => void; scrimRef?: RefObject<HTMLElement | null> },
 ) {
   const drag = useRef<DragState | null>(null)
+  const leaving = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => { if (leaving.current) clearTimeout(leaving.current) }, [])
 
   const setPanel = useCallback(
     (transform: string, transition: string) => {
@@ -65,7 +69,7 @@ export function useSheetSwipe(
 
   const onPointerDown = useCallback(
     (e: ReactPointerEvent<HTMLElement>) => {
-      if (!enabled || (e.pointerType === 'mouse' && e.button !== 0)) return
+      if (!enabled || leaving.current || (e.pointerType === 'mouse' && e.button !== 0)) return
       // Let buttons inside the header (close X) keep their own click.
       if ((e.target as HTMLElement).closest('button, a, input, select, textarea')) return
       drag.current = { pointerId: e.pointerId, startY: e.clientY, startT: e.timeStamp }
@@ -96,10 +100,12 @@ export function useSheetSwipe(
       const velocity = dy / Math.max(1, e.timeStamp - d.startT)
       const height = panelRef.current?.offsetHeight ?? 0
       if (!cancelled && shouldDismissSwipe(dy, velocity, height)) {
-        // Hand over to the leave transition at the place it ends, so nothing jumps.
-        setPanel('translateY(105%)', CLOSE_OUT)
+        setPanel('translateY(110%)', CLOSE_OUT)
         setScrim('0', 'opacity var(--duration-fast)')
-        onDismiss()
+        leaving.current = setTimeout(() => {
+          leaving.current = null
+          onDismiss()
+        }, CLOSE_MS)
       } else {
         setPanel('', dy > 0 ? SNAP_BACK : '')
         setScrim('')

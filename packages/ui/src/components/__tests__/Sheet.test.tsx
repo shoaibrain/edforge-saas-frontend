@@ -13,7 +13,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, act } from '@testing-library/react'
+import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
 import { Sheet } from '../Sheet'
 import { Modal, ModalFooter } from '../Modal'
 import { Drawer, DrawerFooter } from '../Drawer'
@@ -179,7 +179,7 @@ describe('swipe-to-dismiss', () => {
     })
   }
 
-  it('a long drag on the grab zone dismisses', () => {
+  it('a long drag on the grab zone dismisses', async () => {
     installMatchMedia(PHONE)
     const onClose = vi.fn()
     render(
@@ -188,7 +188,7 @@ describe('swipe-to-dismiss', () => {
       </Sheet>,
     )
     act(() => drag(100, 400))
-    expect(onClose).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
   })
 
   // Drag on a 600px sheet with the event clock under the test's control.
@@ -225,7 +225,7 @@ describe('swipe-to-dismiss', () => {
     expect((document.querySelector('.ef-sheet-scrim') as HTMLElement).style.opacity).toBe('')
   })
 
-  it('a flick closes at any distance and drops the sheet to 105% with ease-in', () => {
+  it('a flick closes at any distance: the sheet slides on to 110% with ease-in, then leaves', async () => {
     installMatchMedia(PHONE)
     const onClose = vi.fn()
     render(
@@ -235,12 +235,13 @@ describe('swipe-to-dismiss', () => {
     )
     // 60px in 80ms: 0.75 px/ms.
     timedDrag(100, 160, 80)
-    expect(onClose).toHaveBeenCalledTimes(1)
-    expect(sheetPanel()!.style.transform).toBe('translateY(105%)')
+    expect(onClose).not.toHaveBeenCalled()
+    expect(sheetPanel()!.style.transform).toBe('translateY(110%)')
     expect(sheetPanel()!.style.transition).toBe('transform 220ms var(--ease-in)')
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
   })
 
-  it('past a third of the height closes even when slow', () => {
+  it('past a third of the height closes even when slow', async () => {
     installMatchMedia(PHONE)
     const onClose = vi.fn()
     render(
@@ -249,7 +250,7 @@ describe('swipe-to-dismiss', () => {
       </Sheet>,
     )
     timedDrag(100, 310, 2000)
-    expect(onClose).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
   })
 
   it('is off when closeDisabled', () => {
