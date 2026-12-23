@@ -37,7 +37,7 @@ const record = { name: 'v2.0.0', repository: 'owner/design', commit: 'a'.repeat(
 describe('design 2 lock and map (v2.mjs)', () => {
   it('pins the commit and hashes the files the gate reads, leaving parked views out', async () => {
     const { lock } = await build(design(), record)
-    expect(lock.design).toEqual({ repo: 'owner/design', commit: 'a'.repeat(40), name: 'v2.0.0', approvedProposals: [] })
+    expect(lock.design).toEqual({ repo: 'owner/design', commit: 'a'.repeat(40), name: 'v2.0.0', approvedProposals: [], notApproved: [] })
     expect(Object.keys(lock.modules.shell.files)).toEqual(['modules/shell/manifest.json', 'modules/shell/today/today.html'])
     expect(lock.modules.foundation.files).toHaveProperty(['places/places.json'])
     expect(JSON.stringify(lock)).not.toContain('<p>')
@@ -70,6 +70,15 @@ describe('design 2 lock and map (v2.mjs)', () => {
     const ok = await build(design(), { ...record, approvedKeys: ['today/idea'] })
     expect(ok.lock.design.approvedProposals).toEqual(['today/idea'])
     expect(ok.map.screens).toHaveProperty(['shell-today-idea'])
+  })
+
+  it('leaves out a view the lock record holds back until its new drawing is approved', async () => {
+    const out = await build(design(), { ...record, notApprovedInThisVersion: { keys: ['today/today'] } })
+    expect(out.held).toEqual(['today/today'])
+    expect(out.lock.design.notApproved).toEqual(['today/today'])
+    expect(Object.keys(out.map.screens).some((k) => k.startsWith('shell-today-today'))).toBe(false)
+    expect(out.lock.modules.shell).toBeUndefined()
+    await expect(build(design(), { ...record, notApprovedInThisVersion: { keys: ['today/nope'] } })).rejects.toThrow(/today\/nope/)
   })
 
   it('map check fails a capture removed, added or moved, and lets a builder map one', async () => {
