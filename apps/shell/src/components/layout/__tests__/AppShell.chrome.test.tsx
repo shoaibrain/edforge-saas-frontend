@@ -13,7 +13,7 @@ import type { ReactNode } from 'react'
 import { GalleryVerticalEnd } from 'lucide-react'
 import { initI18n } from '@edforge/i18n'
 import { MobilePageFrame, useTaskDone, useTaskFrame } from '@edforge/ui'
-import { useDockPlace } from '@edforge/config/dock-place'
+import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 
 const layout = vi.hoisted(() => ({ current: 'phone' as 'phone' | 'desktop' | 'tablet' }))
 const route = vi.hoisted(() => ({ path: '/finance' }))
@@ -333,6 +333,85 @@ describe('AppShell v2 task (DK-16)', () => {
     )
     expect(document.querySelector('[data-task-bar]')).toBeNull()
     expect(tabBar()).toBeInTheDocument()
+  })
+})
+
+describe('AppShell v2 page margins (kit .page)', () => {
+  function V2Page({ wide = false, task = false }: { wide?: boolean; task?: boolean }) {
+    useFramePage({ wide })
+    useDockPlace(task ? { shape: 'task', kind: 'Invoice' } : null)
+    return <p>content</p>
+  }
+  const pageOf = () => screen.getByText('content').parentElement as HTMLElement
+
+  it.each([
+    ['phone', 'phone', false, ['px-4', 'pb-30']],
+    ['tablet in the hand', 'tablet', true, ['px-6', 'pb-30']],
+    ['desktop', 'desktop', false, ['px-8', 'pb-12']],
+  ] as const)('on a %s, the frame draws the kit page margins around a v2 page, at most the content width', (_, at, inHand, classes) => {
+    route.path = '/dev/golden/overview'
+    layout.current = at
+    touch.wide = inHand
+    render(
+      <AppShell>
+        <V2Page />
+      </AppShell>,
+    )
+    const page = pageOf()
+    expect(page).toHaveAttribute('data-frame-page', '')
+    expect(page).toHaveClass('mx-auto', 'max-w-[var(--content-max)]', ...classes)
+    // The page's own foot room is the dock's room; main adds none on top.
+    expect(screen.getByRole('main')).not.toHaveClass('pb-32')
+    expect(screen.getByRole('main')).not.toHaveClass('pb-30')
+  })
+
+  it('a wide v2 page has no max width', () => {
+    route.path = '/dev/golden/overview'
+    render(
+      <AppShell>
+        <V2Page wide />
+      </AppShell>,
+    )
+    expect(pageOf()).toHaveAttribute('data-frame-page', 'wide')
+    expect(pageOf()).not.toHaveClass('max-w-[var(--content-max)]')
+  })
+
+  it('a v2 task on a phone, with no dock, keeps 110px at the foot', () => {
+    route.path = '/dev/golden/task'
+    render(
+      <AppShell>
+        <V2Page task />
+      </AppShell>,
+    )
+    expect(pageOf()).toHaveClass('px-4', 'pb-27.5')
+    expect(tabBar()).not.toBeInTheDocument()
+  })
+
+  it('a v1 page gets no frame margins and keeps the room main leaves for the dock', () => {
+    route.path = '/finance'
+    render(
+      <AppShell>
+        <p>content</p>
+      </AppShell>,
+    )
+    expect(document.querySelector('[data-frame-page]')).toBeNull()
+    expect(screen.getByRole('main')).toHaveClass('pb-32')
+  })
+
+  it('the margins go with the v2 page', () => {
+    route.path = '/dev/golden/overview'
+    const { rerender } = render(
+      <AppShell>
+        <V2Page />
+      </AppShell>,
+    )
+    expect(document.querySelector('[data-frame-page]')).not.toBeNull()
+    rerender(
+      <AppShell>
+        <p>content</p>
+      </AppShell>,
+    )
+    expect(document.querySelector('[data-frame-page]')).toBeNull()
   })
 })
 
