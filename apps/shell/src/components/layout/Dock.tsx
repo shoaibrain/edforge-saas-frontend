@@ -22,6 +22,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import { Link, useNavigate, useRouter, useRouterState } from '@tanstack/react-router'
 import { ChevronLeft, Search, type LucideIcon } from 'lucide-react'
+import './dock.css'
 import { Avatar, PlaceGlyph, cn, shellScroll, useShellScroll, useShellScrollPart, type PlaceGlyphId } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { PhoneChromeAction } from '@edforge/config/phone-chrome'
@@ -36,7 +37,7 @@ import { useBadgeWords } from '../../hooks/useNavBadges'
 import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
 import { preloadFor } from '../../hooks/useTabLayout'
 import { DOCK_HOLD_MS, dockTapAllowed } from '../../lib/tab-bar'
-import { deriveDock, dockNavGroups, type DockModel, type DockPlace } from '../../lib/phone-dock'
+import { deriveDock, dockDrawsStaffCount, dockNavGroups, type DockModel, type DockPlace } from '../../lib/phone-dock'
 import { phonePersona, portalPersona } from '../../lib/phone-persona'
 import { PORTAL_PLACES, placeOwning, portalNavGroups } from '../../lib/persona-places'
 import type { NavItemGroup } from '../../config/sidebar-modules'
@@ -440,9 +441,13 @@ export function Dock({ device }: { device: DockDevice }) {
   const persona = phonePersona(user, schoolId)
   const groups = useSecureNavGroups(persona ? dockNavGroups(persona) : NO_GROUPS)
   const allowed = useMemo(() => new Set(groups.flatMap((g) => g.items.map((item) => item.id))), [groups])
-  const counts = useDockCounts(persona, allowed)
   const chrome = usePhoneChrome()
   const hideTabBar = chrome?.hideTabBar
+  const staffDrawn = useMemo(
+    () => dockDrawsStaffCount(pathname, location.search as Record<string, unknown>, persona, { allowed, hideTabBar }),
+    [pathname, location.search, persona, allowed, hideTabBar],
+  )
+  const counts = useDockCounts(persona, allowed, { cacheOnly: !staffDrawn })
   // A list in selection mode turns any level's dock into Done plus its action (DT-4), on a root screen too.
   const selecting = !!chrome?.back
   const derived = useMemo(

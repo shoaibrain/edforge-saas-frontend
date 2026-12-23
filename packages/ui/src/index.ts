@@ -154,6 +154,17 @@ export {
   type InlineAlertVariant,
   type LoadingStateProps,
 } from './components/states'
+export {
+  OfflineLine,
+  ReadOnlyValue,
+  ReadOnlyLine,
+  SaveBar,
+  SaveBarRoom,
+  type OfflineLineProps,
+  type ReadOnlyLineProps,
+  type SaveBarProps,
+  type SaveBarState,
+} from './components/states'
 export { Tabs, SegmentedControl, type TabItem, type TabsProps } from './components/Tabs'
 
 // The table kit (FS-13, R-48): one DataTable for every list, filled by a table sheet (DT-6)
@@ -504,3 +515,5 @@ export * from './components/school-paper'
 
 // Overview layout kit (rulebook 5.1), lane M-shell
 export * from './components/page-kit/overview'
+// The calendar engine (S1): kinds and layers (CL-8) and the feed contract modules register into.
+export * from './components/calendar/engine'

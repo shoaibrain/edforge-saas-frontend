@@ -7,9 +7,7 @@
 // sidebar sits behind a toolbar button and Week shows as the agenda, and a
 // resize keeps the view and date.
 //
-// The page ships behind `calendarHomes` (FL-01). These tests need the dev
-// server built with VITE_CALENDAR_UI_FLAG_OVERRIDES='{"calendarHomes":"all"}'
-// and skip themselves while the flag is off. Written, not yet run (CI refused).
+// The page has no rollout flag (S2-11), so every test here always runs.
 
 import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
@@ -17,8 +15,7 @@ import { test, expect } from '../../fixtures/test'
 async function openCalendar(page: Page, query = '') {
   await page.goto(`/calendar${query}`)
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
-  const off = (await page.getByRole('toolbar').count()) === 0
-  test.skip(off, 'calendarHomes is off for this build')
+  await expect(page.getByRole('toolbar').first()).toBeVisible()
 }
 
 const pressed = (page: Page, name: string) =>
