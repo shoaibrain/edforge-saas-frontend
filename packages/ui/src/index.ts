@@ -500,3 +500,6 @@ export {
 export * from './components/two-person-request'
 // School paper (SP-1..SP-6): what a school hands out, in the school's brand
 export * from './components/school-paper'
+
+// Overview layout kit (rulebook 5.1), lane M-shell
+export * from './components/page-kit/overview'
