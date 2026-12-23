@@ -257,7 +257,7 @@ const message = [
 
 const Q = '/academics/inquiries'
 const inquiry = [
-  read('useInquiries', () => kinds.useInquiries(S, { stage: 'new' } as never), Q, { schoolId: S, stage: 'new' }),
+  read('useInquiries', () => kinds.useInquiries(S, { stage: 'inquiry', source: 'phone' }), Q, { schoolId: S, stage: 'inquiry', source: 'phone' }),
   read('useInquirySummary', () => kinds.useInquirySummary(S), `${Q}/summary`, { schoolId: S }),
   read('useInquiry', () => kinds.useInquiry(S, 'q1'), `${Q}/q1`, { schoolId: S }),
   read('useInquiryActivities', () => kinds.useInquiryActivities(S, 'q1'), `${Q}/q1/activities`, { schoolId: S }),

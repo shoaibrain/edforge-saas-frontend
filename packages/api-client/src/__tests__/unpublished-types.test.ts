@@ -30,7 +30,7 @@ it.each([
   ['classTeachersResponseSchema', 'ClassTeachers'],
   ['courseOfferingCopyResponseSchema', 'CopyOfferings and CopiedOfferings'],
   ['duplicateDismissResponseSchema', 'DuplicateGroup'],
-  ['INQUIRY_LOST_REASON_CODES', 'LostReason, InquiryRecord and PickupToConfirm'],
+  ['INQUIRY_LOST_REASON_CODES', 'LostReason, InquiryRecord, InquiryEntry, PickupToConfirm and the source filter'],
   ['VEHICLE_DOCUMENT_TYPES', 'NewPaperKind'],
   ['EXPIRY_WARN_STAGES', 'ExpiringPaper'],
   ['lessonPlanSchema', 'LessonPlan and LessonCoverage'],

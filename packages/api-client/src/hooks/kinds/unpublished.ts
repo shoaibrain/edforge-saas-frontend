@@ -12,6 +12,7 @@ import type {
   ClassworkItemType,
   DuplicateCandidateGroupDto,
   ExpiringDocumentDto,
+  InquiryActivityResponseDto,
   InquiryResponseDto,
   LessonResponseDto,
   RouteStop,
@@ -112,12 +113,14 @@ type DuplicateStudent = DuplicateCandidateGroupDto['students'][number]
 /** A pair that may be one student, with the class each is in. PR 2450 at a35772674553a12b444a1479a3ccd65fddf9d439. */
 export type DuplicateGroup = Omit<DuplicateCandidateGroupDto, 'students'> & { students: (DuplicateStudent & { sectionName?: string; gradeLevel?: string })[] }
 
-/** PR 2451 at 06bcceebba6d3b22d16a4812cd81bad1d9e7ff9b, with the two below. */
+/** PR 2451 at 1f76398ccc54314861383412721f3c5afbefac1a, with the three below. */
 export type LostReason = 'chose_other_school' | 'fees' | 'distance' | 'no_seat' | 'no_response' | 'moved_away' | 'other'
 export type InquiryRecord = InquiryResponseDto & { lostReasonCode?: LostReason }
+/** A call, visit or note, with who wrote it. Older entries and those from the public form have no name. */
+export type InquiryEntry = InquiryActivityResponseDto & { createdByName?: string }
 /** True when the guardian came from the inquiry: pickup starts off, and the office confirms who may collect the student. */
 export interface PickupToConfirm {
-  guardianPickupToConfirm?: boolean
+  guardianPickupToConfirm: boolean
 }
 
 /** Kinds of school and bus paper. PR 2453 at 7292b681c1aefa2b6440943c2e11e51142effcd3. */
