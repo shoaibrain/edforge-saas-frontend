@@ -77,7 +77,7 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
   // "Classes go to" waits on today's cover from the timetable, which the backend doesn't have yet (edforge #2392).
   const back: SheetColumn<PersonRow> = { id: 'back', label: t('staffDir.col.back'), cell: (r) => o.backWords(r), quiet: true }
   const lastSeen: SheetColumn<PersonRow> = { id: 'seen', label: t('staffDir.col.seen'), cell: (r) => seen(r) }
-  const email: SheetColumn<PersonRow> = { id: 'email', label: t('staffDir.col.email'), cell: (r) => <span data-clarity-mask="true">{shownEmail(r.staff.email) ?? '—'}</span>, quiet: true }
+  const email: SheetColumn<PersonRow> = { id: 'email', label: t('staffDir.col.email'), cell: (r) => <span data-clarity-mask="true" className="block max-w-48 truncate">{shownEmail(r.staff.email) ?? '—'}</span>, quiet: true }
 
   const message = {
     id: 'message',
