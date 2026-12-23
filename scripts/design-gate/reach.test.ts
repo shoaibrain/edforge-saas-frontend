@@ -1,0 +1,29 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { reached } from './reach.mjs'
+
+const map = JSON.parse(readFileSync(join(__dirname, '../design-parity/map.json'), 'utf8'))
+const screensReached = (changed: string[]) => [...new Set(reached(changed, map).map((r: { id: string }) => r.id.split('--')[0]))]
+const captures = Object.values(map.screens as Record<string, { route?: string; status: string }>).filter((e) => e.route && e.status !== 'not built yet').length
+
+describe('screens a change reaches (G-7)', () => {
+  it('a page change reaches that page only', () => {
+    expect(screensReached(['apps/people/src/routes/staff.tsx'])).toEqual(['people-staff-staff-directory'])
+  })
+
+  it('a table kit change reaches every page that draws the kit, through the package barrel', () => {
+    const hit = screensReached(['packages/ui/src/components/table/DataTable.tsx'])
+    expect(hit).toContain('people-staff-staff-directory')
+    expect(hit).toContain('shell-table-students')
+  })
+
+  it('a token change reaches every capture, through the shell stylesheet', () => {
+    expect(reached(['packages/theme/src/tokens.css'], map)).toHaveLength(captures)
+  })
+
+  it('a test-only or unrelated file reaches nothing', () => {
+    expect(reached(['scripts/ci/gate.sh', 'docs/README.md'], map)).toEqual([])
+  })
+})

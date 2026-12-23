@@ -3,20 +3,32 @@
  * The design gate: run it before opening any PR that changes a screen.
  *
  *   pnpm gate:design <screen id> [<screen id> …] [--base origin/uat] [--out /tmp/design-gate]
+ *   pnpm gate:design --changed                    every screen this branch reaches through its imports
+ *                                                 (scripts/design-gate/reach.mjs); static only when none
  *   pnpm gate:design --static                     token lint + anti-slop only (no screen changed)
+ *   --sample       each screen's default capture, phone and desktop, light only; --sample-over <n>
+ *                  samples only when more than n screens are reached (a kit change in CI)
+ *   --public-log   name the failing checks without the approved design's words or values, in the
+ *                  log and in <out>/gate.md (CI logs on a public repository are public)
  *
- * Four checks, all must pass:
+ * Five checks, all must pass:
+ *   0. approved design the design lock holds (scripts/design-lock/lock.mjs check) and every new or
+ *                      changed route is an approved place (scripts/design-lock/routes.mjs, G-3)
  *   1. token lint      ESLint edforge-design-system/* on every touched .ts/.tsx (any message fails)
- *   2. anti-slop       the guardrail rules (scripts/guardrails/scan.mjs) on the lines this branch
- *                      adds or changes, locale keys it adds or changes, and CSS it touches:
- *                      zero allowance (uppercase labels, stat tiles, boxed cards, a second filled
- *                      button, gradients, colour literals, icon-in-tile heads, welcome banners, voice)
+ *   2. anti-slop       the guardrail rules (scripts/guardrails/scan.mjs) on every file this branch
+ *                      touches, the whole file (G-8: legacy allowances stay only on untouched
+ *                      files), locale keys it adds or changes, and CSS it touches: zero allowance
+ *                      (uppercase labels, stat tiles, equal tiles, row icon tiles, boxed cards, a
+ *                      second filled button, gradients, colour literals, icon-in-tile heads, welcome
+ *                      banners, voice). A `guardrail-allow` comment the branch adds fails unless the
+ *                      verifier's verdict names it: --allow <rule-id>@<file>[,…] (or DESIGN_GATE_ALLOWS)
  *   3. parity          every manifest state and persona of each screen is mapped in
  *                      scripts/design-parity/map.json; each capture runs against the approved HTML
  *                      on the review school (Scoggins) for every device and theme it lists, and
- *                      fails when its structure (scripts/design-parity/structure.mjs) passes under
- *                      calibration.json `structure.pass` or fails a critical check, when its pixel
- *                      score is under `floor` (a broken page), or when it never settles
+ *                      fails when its structure (scripts/design-parity/structure.mjs) scores under
+ *                      calibration.json `structure.pass` or fails a hard check (fonts, ground, any
+ *                      counted landmark, the fixed words), when its pixel score is under `floor` (a
+ *                      broken page), or when it never settles
  *   4. sweep           the design sweep on the same captures: any finding fails
  *
  * "Touched" = changed since the merge-base with --base, committed or not, plus untracked files.
@@ -35,11 +47,26 @@ const argv = process.argv.slice(2)
 const opt = (name, fallback) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : fallback)
 const BASE = opt('--base', 'origin/uat')
 const OUT = resolve(opt('--out', '/tmp/design-gate'))
-const STATIC = argv.includes('--static')
-const ids = argv.filter((a, i) => !a.startsWith('--') && !['--base', '--out'].includes(argv[i - 1]))
+const CHANGED = argv.includes('--changed')
+/** CI on a public repository: name checks, never the approved design's words or values. */
+const PUBLIC = argv.includes('--public-log')
+const ids = argv.filter((a, i) => !a.startsWith('--') && !['--base', '--out', '--allow', '--sample-over'].includes(argv[i - 1]))
+if (CHANGED) {
+  const res = spawnSync('node', [join(ROOT, 'scripts/design-gate/reach.mjs'), '--base', BASE], { cwd: ROOT, encoding: 'utf8' })
+  if (res.status !== 0) {
+    console.error(`gate: reach.mjs failed\n${res.stderr}`)
+    process.exit(2)
+  }
+  for (const id of new Set(res.stdout.split('\n').filter(Boolean).map((c) => c.split('--')[0]))) if (!ids.includes(id)) ids.push(id)
+  console.log(`gate: ${res.stderr.trim()}; ${ids.length} screen(s) to check`)
+}
+const STATIC = argv.includes('--static') || (CHANGED && !ids.length)
+/** Each screen's default capture on phone and desktop in light only: a kit change that reaches many screens. */
+const SAMPLE = argv.includes('--sample') || ids.length > Number(opt('--sample-over', Infinity))
+if (SAMPLE && !STATIC) console.log(`gate: sampling each screen's default capture (phone and desktop, light)`)
 
 if (!STATIC && !ids.length) {
-  console.error('usage: pnpm gate:design <screen id> [...] [--base origin/uat]   (or --static when no screen changed)')
+  console.error('usage: pnpm gate:design <screen id> [...] | --changed [--base origin/uat]   (or --static when no screen changed)')
   process.exit(2)
 }
 if (OUT === ROOT || OUT.startsWith(ROOT + '/')) {
@@ -95,6 +122,19 @@ function changedLines(file) {
 
 console.log(`gate: ${touched.length} touched files since ${BASE} (${mergeBase.slice(0, 9)}); ${sources.length} source, ${styles.length} CSS, ${locales.length} locale`)
 
+// ── 0. The approved design: the lock holds, and no route is built without a place ──
+{
+  const lines = []
+  for (const [script, args] of [['scripts/design-lock/lock.mjs', ['check']], ['scripts/design-lock/routes.mjs', ['--base', BASE]]]) {
+    const res = spawnSync('node', [join(ROOT, script), ...args], { cwd: ROOT, encoding: 'utf8' })
+    const said = `${res.stdout}${res.stderr}`.trim()
+    if (res.status !== 0) lines.push(...said.split('\n'))
+    else console.log(said)
+  }
+  if (lines.length) failures.push(`approved design: ${lines.filter((l) => /^\s/.test(l)).length || 1}`)
+  section('0. Approved design (design.lock.json) and no route without an approved place', lines)
+}
+
 // ── 1. Token lint ───────────────────────────────────────────────────────────
 {
   const lines = []
@@ -120,11 +160,18 @@ console.log(`gate: ${touched.length} touched files since ${BASE} (${mergeBase.sl
 // ── 2. Anti-slop on new and touched code ────────────────────────────────────
 {
   const lines = []
+  const approved = new Set((opt('--allow', process.env.DESIGN_GATE_ALLOWS ?? '') || '').split(',').map((a) => a.trim()).filter(Boolean))
   for (const file of sources) {
+    const src = readFileSync(join(ROOT, file), 'utf8')
+    for (const f of scanSource(file, src)) lines.push(`${file}:${f.line}  ${f.id}  ${f.detail}`)
     const only = changedLines(file)
-    for (const f of scanSource(file, readFileSync(join(ROOT, file), 'utf8'))) {
-      if (!only || only.has(f.line)) lines.push(`${file}:${f.line}  ${f.id}  ${f.detail}`)
-    }
+    src.split('\n').forEach((text, i) => {
+      const m = text.match(/guardrail-allow\s+([\w/,-]+)/)
+      if (!m || (only && !only.has(i + 1))) return
+      for (const id of m[1].split(',')) {
+        if (!approved.has(`${id}@${file}`)) lines.push(`${file}:${i + 1}  guardrail-allow ${id}  a new exception; it passes only when the verifier's verdict names it (--allow ${id}@${file})`)
+      }
+    })
   }
   for (const file of locales) {
     const lang = file.split('/')[4]
@@ -140,20 +187,14 @@ console.log(`gate: ${touched.length} touched files since ${BASE} (${mergeBase.sl
   }
   for (const file of styles) {
     const now = readFileSync(join(ROOT, file), 'utf8')
-    let before = ''
-    try {
-      before = git('show', `${mergeBase}:${file}`)
-    } catch {
-      before = ''
-    }
-    if (countCssMicroLabels(now) > countCssMicroLabels(before)) lines.push(`${file}  style/uppercase-microlabel  new text-transform: uppercase + letter-spacing`)
-    if (countCssDisplayInRows(now) > countCssDisplayInRows(before)) lines.push(`${file}  type/display-in-rows  new display face on a row, cell, field or button`)
+    if (countCssMicroLabels(now)) lines.push(`${file}  style/uppercase-microlabel  ${countCssMicroLabels(now)} text-transform: uppercase + letter-spacing`)
+    if (countCssDisplayInRows(now)) lines.push(`${file}  type/display-in-rows  ${countCssDisplayInRows(now)} display face on a row, cell, field or button`)
   }
   if (lines.length) {
     failures.push(`anti-slop: ${lines.length}`)
     lines.push('', 'Fix each one. A reviewed exception takes `// guardrail-allow <rule-id>: <reason>` on or above the line, and the verifier reads every one.')
   }
-  section('2. Anti-slop (zero allowance on new and touched code)', lines)
+  section('2. Anti-slop (zero allowance on every touched file)', lines)
 }
 
 // ── 3 + 4. Parity and sweep ─────────────────────────────────────────────────
@@ -178,7 +219,11 @@ if (!STATIC) {
       continue
     }
     const keys = Object.keys(map.screens).filter((k) => k === id || k.startsWith(`${id}--`))
-    for (const k of keys) captures.push(k)
+    const built = keys.filter((k) => map.screens[k].status !== 'not built yet')
+    const own = SAMPLE ? [`${id}--default`, id].filter((k) => built.includes(k)).slice(0, 1) : built
+    if (!own.length) lines.push(`${id}: no capture of this screen is mapped${SAMPLE ? ' for its default state' : ''} (scripts/design-parity/map.json)`)
+    captures.push(...own)
+    if (SAMPLE) continue
     const entries = keys.map((k) => ({ key: k, ...map.screens[k] }))
     for (const state of screen.states ?? ['default']) {
       if (!entries.some((e) => (e.state ?? 'default') === state)) lines.push(`${id}: state ${state} is not mapped (add ${id}--${state} to map.json)`)
@@ -203,10 +248,11 @@ if (!STATIC) {
     }
   }
 
+  const THEMES = SAMPLE ? ['light'] : ['light', 'dark']
   const rx = `^(?:${captures.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})$`
   const run = (mode, out) =>
     captures.length
-      ? spawnSync('node', [join(ROOT, 'scripts/design-parity/run.mjs'), mode, out, '--screens', rx, '--themes', 'light,dark'], { cwd: ROOT, stdio: 'inherit', env: process.env }).status
+      ? spawnSync('node', [join(ROOT, 'scripts/design-parity/run.mjs'), mode, out, '--screens', rx, '--themes', THEMES.join(','), ...(SAMPLE ? ['--devices', 'phone,desktop'] : [])], { cwd: ROOT, stdio: PUBLIC ? ['ignore', 'ignore', 'inherit'] : 'inherit', env: process.env }).status
       : 0
 
   if (captures.length) {
@@ -216,8 +262,8 @@ if (!STATIC) {
     const last = new Map(rows.map((r) => [`${r.id}|${r.device}|${r.theme}`, r]))
     for (const k of captures) {
       const e = map.screens[k]
-      for (const d of e.devices ?? []) {
-        for (const t of ['light', 'dark']) {
+      for (const d of (e.devices ?? []).filter((x) => !SAMPLE || x === 'phone' || x === 'desktop')) {
+        for (const t of THEMES) {
           const r = last.get(`${k}|${d}|${t}`)
           const hidden = r?.masks ?? []
           for (const side of ['design', 'react']) {
@@ -225,7 +271,7 @@ if (!STATIC) {
             if (total > GAP_MAX_SHARE) lines.push(`${k} ${d} ${t}: gap masks and removed gaps together cover ${Math.round(total * 100)}% of the ${side} viewport; at most ${GAP_MAX_SHARE * 100}% in total`)
           }
           for (const m of r?.masks ?? []) {
-            maskLines.push(`${k} ${d} ${t} ${m.side} \`${m.selector}\` (${m.count} matched, ${Math.round((m.share ?? 0) * 100)}% of the view): ${m.reason}`)
+            maskLines.push(PUBLIC ? `${k} ${d} ${t} ${m.side}: ${m.count} matched, ${Math.round((m.share ?? 0) * 100)}% of the view` : `${k} ${d} ${t} ${m.side} \`${m.selector}\` (${m.count} matched, ${Math.round((m.share ?? 0) * 100)}% of the view): ${m.reason}`)
             if (m.count !== 1) lines.push(`${k} ${d} ${t}: gap mask \`${m.selector}\` matched ${m.count} elements on the ${m.side} side; it must match exactly one`)
             else if (m.share > GAP_MAX_SHARE) lines.push(`${k} ${d} ${t}: gap mask \`${m.selector}\` covers ${Math.round(m.share * 100)}% of the ${m.side} viewport; a mask hides one element group, at most ${GAP_MAX_SHARE * 100}%`)
           }
@@ -235,7 +281,7 @@ if (!STATIC) {
             if (e.state !== 'loading') lines.push(`${k} ${d} ${t}: not scored, and only a loading state may skip the score`)
           } else {
             const st = r.structure
-            const why = (st?.failed ?? []).map((c) => `${c.critical ? 'critical: ' : ''}${c.name} (design ${c.design}, React ${c.react})`).join('; ')
+            const why = (st?.failed ?? []).map((c) => `${c.critical ? 'hard: ' : ''}${c.name}${PUBLIC ? '' : ` (design ${c.design}, React ${c.react})`}`).join('; ')
             if (!st) lines.push(`${k} ${d} ${t}: no structure recorded`)
             else if (st.score < calibration.structure.pass || st.critical > 0) lines.push(`${k} ${d} ${t}: structure ${st.score} (${st.total - st.failed.length} of ${st.total} checks): ${why}`)
             else if (st.failed.length) noteLines.push(`${k} ${d} ${t}: structure ${st.score}, passes; still differs: ${why}`)
@@ -247,7 +293,7 @@ if (!STATIC) {
     }
   }
   if (lines.length) failures.push(`parity: ${lines.length}`)
-  section(`3. Parity against the approved HTML (structure pass mark ${calibration.structure.pass}, no critical check failing; pixel floor ${calibration.floor})`, lines)
+  section(`3. Parity against the approved HTML (structure pass mark ${calibration.structure.pass}, no hard check failing; pixel floor ${calibration.floor})`, lines)
   if (noteLines.length) section('3a. Structure differences under the pass mark (the verifier looks at each)', noteLines)
   if (pixelLines.length) section('3c. Pixel scores (registration, for the eye pass; gates only through the floor)', pixelLines)
   if (maskLines.length) section('3b. Gap masks (painted out on both sides; the verifier checks each reason)', maskLines)
@@ -259,10 +305,10 @@ if (!STATIC) {
     const swept = rows('sweep.jsonl')
     if (!swept.length) sweepLines.push('the sweep recorded nothing (see the run above)')
     sweepLines.push(
-      ...swept.flatMap((x) => x.f.map(([k, d]) => `${x.id} ${x.d}/${x.th}/${x.lg}: ${k} ${d}`)),
-      ...rows('wide.jsonl').filter((x) => x.runs && x.runs.length).map((x) => `${x.id} ${x.d}: wide ${JSON.stringify(x.runs)}`),
-      ...rows('glass.jsonl').flatMap((x) => x.shots.flatMap((s) => s.below.map((b) => `${x.id} ${x.d}/${x.th}: glass ${b.p10} < ${b.need} "${b.t}"`))),
-      ...rows('voice.jsonl').filter((x) => x.hits.length).map((x) => `${x.id} ${x.d}/${x.th}/${x.lg}: voice ${x.hits.join(', ')}`),
+      ...swept.flatMap((x) => x.f.map(([k, d]) => `${x.id} ${x.d}/${x.th}/${x.lg}: ${k}${PUBLIC ? '' : ` ${d}`}`)),
+      ...rows('wide.jsonl').filter((x) => x.runs && x.runs.length).map((x) => `${x.id} ${x.d}: wide${PUBLIC ? ` (${x.runs.length})` : ` ${JSON.stringify(x.runs)}`}`),
+      ...rows('glass.jsonl').flatMap((x) => x.shots.flatMap((s) => s.below.map((b) => `${x.id} ${x.d}/${x.th}: glass ${b.p10} < ${b.need}${PUBLIC ? '' : ` "${b.t}"`}`))),
+      ...rows('voice.jsonl').filter((x) => x.hits.length).map((x) => `${x.id} ${x.d}/${x.th}/${x.lg}: voice${PUBLIC ? '' : ` ${x.hits.join(', ')}`}`),
     )
   }
   if (sweepLines.length) failures.push(`sweep: ${sweepLines.length}`)
