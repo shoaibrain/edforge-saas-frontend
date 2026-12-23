@@ -11,8 +11,8 @@ export interface SchoolDayViewWords {
   afterSchool: string
   needsSomeone: string
   things: (count: number) => string
-  /** `others` when something on the day isn't. */
-  asPlanned: (others: boolean) => string
+  /** Said only beside something that isn't. */
+  asPlanned: string
   seeAll: (classes: number) => string
 }
 
@@ -22,7 +22,7 @@ export const SCHOOL_DAY_VIEW_WORDS: SchoolDayViewWords = {
   afterSchool: 'After school',
   needsSomeone: 'Needs someone',
   things: (count) => (count === 1 ? '1 thing' : `${count} things`),
-  asPlanned: (others) => `Every ${others ? 'other ' : ''}lesson is as planned`,
+  asPlanned: 'Every other lesson is as planned',
   seeAll: (classes) => (classes === 1 ? 'See the class, period by period' : `See all ${classes.toLocaleString('en-US')} classes, period by period`),
 }
 
@@ -103,7 +103,7 @@ export function SchoolDayView({ label, day, classes, kinds, now, selected, onSel
           {onShowAll && (
             <button type="button" onClick={onShowAll} className={cn('mt-1 flex cursor-pointer items-center justify-between gap-3 rounded-xl border-0 bg-transparent p-3 text-left', OUTLINE, focusRing)}>
               <span className="flex flex-col">
-                <b className="text-sm font-semibold leading-4.5">{words.asPlanned(day.needs.length + day.notes.length > 0)}</b>
+                {day.needs.length + day.notes.length > 0 && <b className="text-sm font-semibold leading-4.5">{words.asPlanned}</b>}
                 <span className="text-xs leading-4 text-tint-ink">{words.seeAll(classes)}</span>
               </span>
               <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-text-tertiary" strokeWidth={1.75} />

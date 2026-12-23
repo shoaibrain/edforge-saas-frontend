@@ -20,6 +20,7 @@ const kinds = createKindRegistry()
 const items: CalendarItem[] = [
   { id: 'briefing', kind: 'meeting', title: 'Morning briefing', start: '2027-02-10', startMinute: 470 },
   { id: 'presidents', kind: 'holiday', title: 'Presidents’ Day', start: '2027-02-15' },
+  { id: 'away', kind: 'leave', title: 'Ryan Doyle, training', start: '2027-02-10', end: '2027-02-12' },
   { id: 'debate', kind: 'academic', title: 'Grade 10 debate', start: '2027-02-16', startMinute: 600 },
 ]
 const built = (lead?: string) =>
@@ -40,9 +41,14 @@ function Month({ onSelect, lead }: { onSelect?: (date: string) => void; lead?: s
 describe('MonthGrid', () => {
   it('says why school is shut, on the day', () => {
     render(<Month onSelect={() => {}} />)
-    expect(screen.getByRole('button', { name: 'February 15, No school, Presidents’ Day, 0 items' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'February 15, No school, Presidents’ Day, 1 item' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'February 19, Staff learning day, no school, 0 items' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'February 16, winter term exams, 1 item' })).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('counts leave with the rest, as the day’s quick look does', () => {
+    render(<Month onSelect={() => {}} />)
+    expect(screen.getByRole('button', { name: 'February 10, 2 items' })).toBeInTheDocument()
   })
 
   it('opens a day from anywhere in its cell and shows its quick look', () => {
@@ -80,7 +86,7 @@ describe('PhoneMonth', () => {
   it('lists the picked day with its times', () => {
     render(<Phone />)
     const month = screen.getByRole('group', { name: 'February 2027' })
-    expect(within(month).getByRole('button', { name: 'February 10, 1 item' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(month).getByRole('button', { name: 'February 10, 2 items' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText('Morning briefing')).toBeInTheDocument()
     expect(screen.getByText(/at 470/)).toBeInTheDocument()
     fireEvent.click(within(month).getByRole('button', { name: 'February 16, winter term exams, 1 item' }))

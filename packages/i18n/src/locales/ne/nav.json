@@ -259,7 +259,11 @@
     "grades": "नतिजा",
     "schedule": "तालिका",
     "paymentPlans": "भुक्तानी योजना",
-    "feeSetup": "शुल्क सेटअप"
+    "feeSetup": "शुल्क सेटअप",
+    "counter": "काउन्टर",
+    "billStudents": "विद्यार्थी बिलिङ",
+    "settings": "प्रणाली प्रशासन",
+    "messages": "सन्देशहरू"
   },
   "dock": {
     "needYou_one": "{{label}} {{n}}, तपाईंले हेर्नुपर्ने",

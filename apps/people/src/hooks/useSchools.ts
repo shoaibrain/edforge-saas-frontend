@@ -60,7 +60,7 @@ export function useSchools(): UseSchoolsResult {
     staleTime: 5 * 60 * 1000, // 5 minutes
   })
 
-  const schools = data || []
+  const schools = useMemo(() => data || [], [data])
 
   const schoolMap = useMemo(() => {
     const map = new Map<string, string>()
