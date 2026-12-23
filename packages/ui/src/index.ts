@@ -10,6 +10,7 @@ export { cn, focusRing, focusRingInset } from './utils'
 
 // Components
 export { Button, buttonVariants, type ButtonProps } from './components/Button'
+export { Segmented, type SegmentedProps, type SegmentedOption } from './components/Segmented'
 export { IconButton, type IconButtonProps } from './components/IconButton'
 export {
   FileMark,
@@ -490,10 +491,14 @@ export {
 // Kits exported whole, sorted by path. Add a kit's line in its sorted place, never at the end.
 export * from './components/attendance'
 export * from './components/calendar/engine'
+export * from './components/calendar/views'
 export * from './components/fresh'
 export * from './components/hig'
+export * from './components/icons'
 export * from './components/import-kit'
 export * from './components/page-kit'
+export * from './components/page-kit/conversation'
+export * from './components/page-kit/time'
 export * from './components/scheduling'
 export * from './components/school-paper'
 export * from './components/stream-kit'
