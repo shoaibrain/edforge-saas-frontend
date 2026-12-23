@@ -42,3 +42,9 @@ as Sidebar.test.tsx pins. They now wait for the student's Today and those places
 that no admin action or module place ever shows. Both pass and block again.
 
 Flaky but passing on retry (not quarantined; CI retries twice): rbac-sidebar "VicePrincipal sees…" and "Counselor sees…" at 820 px.
+
+Released 23 Dec: request-budget "/calendar stays within its request budget". The phone opens on
+Schedule, which shows three months from today, and the calendar also prefetched the month before
+the first one. Nothing in Schedule reaches back, so that read was wasted: 18 requests against a
+budget of 17. Schedule now prefetches only the month after the last one, which gives 17 on phone.
+The budget stays at 17, and the test blocks again.

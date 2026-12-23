@@ -111,6 +111,8 @@ export function useCalendarMonths(
   months: readonly BsMonth[],
   layers: readonly LayerId[],
   words: Pick<SourceWords, 'closed'>,
+  /** Prefetch the month before the first: off where nothing reaches back (Schedule runs forward from today). */
+  { before = true }: { before?: boolean } = {},
 ) {
   const queryClient = useQueryClient()
   const ranges = useMemo(
@@ -124,12 +126,12 @@ export function useCalendarMonths(
     if (!schoolId || ranges.length === 0) return
     const first = ranges[0].month
     const last = ranges[ranges.length - 1].month
-    for (const m of [shiftMonth(first, -1), shiftMonth(last, 1)]) {
+    for (const m of before ? [shiftMonth(first, -1), shiftMonth(last, 1)] : [shiftMonth(last, 1)]) {
       const range = bsRange(m.year, m.month)
       if (!range) continue
       for (const read of source.reads(schoolId, range, layers)) void queryClient.prefetchQuery(queryOptions(read))
     }
-  }, [queryClient, source, schoolId, ranges, layers])
+  }, [queryClient, source, schoolId, ranges, layers, before])
 
   const data: MonthData[] = ranges.map(({ month, range }, i) => ({ month, range, ...views[i] }))
 

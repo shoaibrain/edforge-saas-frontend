@@ -3,16 +3,6 @@
   "tests": [
     {
       "kind": "playwright",
-      "test": "/calendar stays within its request budget",
-      "file": "e2e/tests/request-budget.spec.ts",
-      "reason": "known-failing",
-      "detail": "Phone makes 18 requests, budget 17. Calendar is out of this release. Fails on uat 6f26987 before this gate existed (19 Dec run, 3 tries each).",
-      "owner": "kits lane",
-      "added": "2026-12-19",
-      "until": "2027-01-08"
-    },
-    {
-      "kind": "playwright",
       "test": "year page renders months and terms",
       "file": "e2e/tests/shell/year-planner-phone.spec.ts",
       "reason": "known-failing",
