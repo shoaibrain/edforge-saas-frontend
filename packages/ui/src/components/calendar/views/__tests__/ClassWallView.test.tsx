@@ -78,11 +78,17 @@ describe('ClassWallView', () => {
     expect(screen.queryByText('Quick look')).not.toBeInTheDocument()
   })
 
-  it('shows part of a very long list and says how to narrow it', () => {
-    const classes = Array.from({ length: 60 }, (_, i) => ({ id: `c${i}`, name: `Grade ${i}`, label: `${i}`, group: `${i}` }))
-    const long = input({ classes, lessons: classes.map((each) => ({ class: each.id, period: 'p2', subject: 'Math', teacher: 'Dale Orr' })) })
+  it.each([
+    [16, undefined, false],
+    [17, undefined, true],
+    [17, 'math', true],
+  ])('of %i classes, looking for %s, says it shows part: %s', (length, find, part) => {
+    const classes = Array.from({ length }, (_, i) => ({ id: `c${i}`, name: `Grade ${i}`, label: `${i}`, group: `${i}` }))
+    const long = input({ classes, find, lessons: classes.map((each) => ({ class: each.id, period: 'p2', subject: 'Math', teacher: 'Dale Orr' })) })
     render(<ClassWallView {...props({ wall: classWall(long), open: openPeriod(long, 'p2') })} />)
-    expect(screen.getByText('Showing 16 of 60. Type a class, teacher or room above to narrow it.')).toBeInTheDocument()
+    const open = screen.getByRole('region', { name: /Period 2/ })
+    expect(within(open).getAllByText('Math · Dale Orr')).toHaveLength(16)
+    expect(screen.queryAllByText('Showing 16 of 17. Type a class, teacher or room above to narrow it.')).toHaveLength(part ? 1 : 0)
   })
 })
 

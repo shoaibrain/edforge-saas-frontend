@@ -9,7 +9,7 @@ export interface ClassWallViewWords {
   now: string
   classes: (count: number) => string
   span: (from: string, to: string) => string
-  /** Under a sheet too long to show whole. */
+  /** Under a list too long to show whole. */
   showing: (shown: number, count: number) => string
 }
 
@@ -155,7 +155,7 @@ export function PhoneClassWall({ label, wall, open, onOpen, now, selected, onSel
 }
 
 function KeySwatch({ type }: { type: LessonMarkType }) {
-  return <LessonSwatch type={type} className={cn('h-3.5 w-3.5 rounded', type === 'covered' && 'shadow-[inset_0_0_0_1.5px_rgb(var(--text-primary))]', type === 'away' && 'justify-center before:h-1.25 before:w-1.25')} />
+  return <LessonSwatch type={type} className={cn('h-3.5 w-3.5 rounded', type === 'covered' && 'shadow-[inset_0_0_0_1.5px_rgb(var(--text-primary))]', type === 'away' && 'before:h-1.25 before:w-1.25')} />
 }
 
 function Key({ wall, className }: { wall: ClassWall; className?: string }) {
@@ -294,8 +294,7 @@ function Beside({ wall, selected, children }: { wall: ClassWall; selected: strin
   )
 }
 
-/** Past this many classes the sheet is a sample, and Find is the way to the rest. */
-const SHEET = 40
+/** Past this many classes the list is a sample, and Find is the way to the rest. */
 const SAMPLE = 16
 const WHAT: Partial<Record<LessonMarkType, string>> = { noTeacher: 'text-state-danger-fg', notMarked: 'text-state-warning-fg' }
 
@@ -308,7 +307,7 @@ interface DetailProps extends Pick<ClassWallViewProps, 'selected' | 'onSelect' |
 function Detail({ open, selected, onSelect, formatTime, words, heading }: DetailProps) {
   const id = useId()
   const { period, exceptions, rest } = open
-  const shown = rest.length > SHEET ? rest.slice(0, SAMPLE) : rest
+  const shown = rest.slice(0, SAMPLE)
   return (
     <section aria-labelledby={heading ? id : undefined} aria-label={heading ? undefined : period.name} className={cn('flex flex-col gap-1', heading ? 'px-5 pb-5 pt-4.5' : 'px-3 pb-3.5')}>
       {heading && (
@@ -363,7 +362,7 @@ function Exception({ line, on, onSelect }: { line: WallLine; on: boolean } & Pic
         focusRing,
       )}
     >
-      <LessonSwatch type={type} className={cn('h-3.5 w-3.5 rounded-md', type === 'away' && 'justify-center')} />
+      <LessonSwatch type={type} className="h-3.5 w-3.5 rounded" />
       <b className="w-24 flex-none text-phone-subhead font-semibold leading-5 phone:w-auto">{line.className}</b>
       <span className="min-w-0 flex-1 text-sm leading-5 text-text-secondary phone:basis-[calc(100%-80px)]">
         {line.subject} · {line.who}
