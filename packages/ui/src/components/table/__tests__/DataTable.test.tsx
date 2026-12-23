@@ -292,6 +292,21 @@ describe('DataTable: toolbar, count line, states', () => {
     expect(screen.queryByRole('columnheader', { name: 'Notes' })).not.toBeInTheDocument()
   })
 
+  it('a wideOnly column waits for a grid wide enough, not only a wide window', () => {
+    const [grade, ...rest] = pupilSheet.columns
+    const sheet = { ...pupilSheet, columns: [grade, { id: 'notes', label: 'Notes', cell: () => '', wideOnly: true as const }, ...rest] }
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+    setDesktop({ width: 1366 })
+    width.mockReturnValue(940)
+    const laptop = render(<Pupils sheet={sheet as typeof pupilSheet} />)
+    expect(screen.queryByRole('columnheader', { name: 'Notes' })).not.toBeInTheDocument()
+    laptop.unmount()
+    width.mockReturnValue(1132)
+    render(<Pupils sheet={sheet as typeof pupilSheet} />)
+    expect(screen.getByRole('columnheader', { name: 'Notes' })).toBeInTheDocument()
+    width.mockRestore()
+  })
+
   it('an iPad drops the besideHidden column too', () => {
     setTablet()
     render(<Pupils />)
