@@ -21,7 +21,7 @@ import type { TableUrlState } from './url-state'
 export type TableView = 'list' | 'cards'
 
 const PRESET =
-  'inline-flex h-8 touch:h-11 flex-none items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-medium transition-colors duration-150'
+  'inline-flex h-8 touch:h-11 flex-none items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-medium leading-5.5 transition-colors duration-150'
 
 /**
  * A preset. On iPad and desktop the header is quiet (DT-6): presets not chosen read as plain words with their count in the
@@ -63,9 +63,10 @@ export interface PresetRowProps {
 export function PresetRow({ label, items, value, onChange, className }: PresetRowProps) {
   const labels = useTableLabels()
   const quiet = useBreakpoint() !== 'phone'
-  const fade = '[mask-image:linear-gradient(to_right,rgb(var(--text-primary))_calc(100%-24px),transparent)] [scrollbar-width:none]'
+  // The frame's row: it wraps on iPad and desktop; on phone it runs to the screen edges and scrolls, with no fade.
+  const layout = quiet ? 'flex-wrap' : '-mx-4 overflow-x-auto px-4 [scrollbar-width:none]'
   return (
-    <div role="group" aria-label={label} className={cn('flex min-w-0 items-center gap-1 overflow-x-auto', !quiet && fade, className)}>
+    <div role="group" aria-label={label} className={cn('flex min-w-0 items-center gap-1', layout, className)}>
       {items.map((c) => (
         <Preset key={c.value} choice={c} count={c.count} on={value === c.value} onPress={() => onChange(c.value)} quiet={quiet} fmt={labels.formatNumber} />
       ))}
