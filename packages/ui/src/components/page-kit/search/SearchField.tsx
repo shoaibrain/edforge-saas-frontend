@@ -6,6 +6,7 @@
 import { forwardRef, type KeyboardEventHandler, type ReactNode } from 'react'
 import { Search, X } from 'lucide-react'
 import { cn, focusRing } from '../../../utils'
+import { PlainInput } from '../../forms/Plain'
 
 export interface SearchFieldProps {
   query: string
@@ -53,8 +54,7 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(functi
             {hint}
           </span>
         )}
-        {/* eslint-disable-next-line edforge-design-system/prefer-ui-form-controls -- the search combobox sits bare in the panel's field row (.k-field), with no field box or label of its own */}
-        <input
+        <PlainInput
           ref={ref}
           value={query}
           onChange={(e) => onQuery(e.target.value)}
@@ -68,7 +68,7 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(functi
           data-clarity-mask="true"
           autoComplete="off"
           spellCheck={false}
-          className={cn('min-w-0 flex-1 border-0 bg-transparent p-0 text-lg leading-6 text-text-primary outline-none', sheet && 'text-phone-body')}
+          className={cn('flex-1 p-0 text-lg leading-6 text-text-primary outline-none', sheet && 'text-phone-body')}
         />
       </span>
       {onCancel && (
