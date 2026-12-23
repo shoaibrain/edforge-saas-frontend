@@ -1,0 +1,172 @@
+/**
+ * What the server knows, as calendar items. Each feed owns its kinds and
+ * answers for the person looking; one read of the school's year serves all of
+ * them but leave.
+ *
+ * Not here, because the server has no read for it: health visits, clubs, bus
+ * changes, meetings with a time and a room, drills, who an event is for, and
+ * whether the viewer is in it.
+ */
+import type { LeaveType, SchoolLeaveListResponse } from '@aibrains/shared-types'
+import { readApiError } from '@edforge/api-client'
+import { addIsoDays } from '@edforge/date-utils'
+import type { CalendarFeed, CalendarItem, CalendarRange, FeedResult } from '@edforge/ui'
+import type { QueryClient } from '@tanstack/react-query'
+import { apiGet } from '../../../lib/api'
+import { closuresOf, isClosure, spanOf, type YearBlock } from './closures'
+import { examsOf, examWindowsOf, isExamBlock } from './exams'
+import { schoolYearOf, type SchoolYear } from './school-year'
+import { EXAMS, FEES, GRADES_DUE, isFamily, isFor, LEADERS, MEETINGS, REPORT_CARDS, SCHOOL_EVENTS } from './who-sees'
+
+const HIDDEN: FeedResult = { state: 'hidden' }
+const UNREAD: FeedResult = { state: 'unavailable' }
+const ready = (items: readonly CalendarItem[]): FeedResult => ({ state: 'ready', items })
+const FIVE_MINUTES = 5 * 60 * 1000
+const small = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
+
+/** A shorter or later day changes everyone's hours. */
+const HOURS = new Set<string>(['early_release', 'late_start'])
+
+function closureItems(year: SchoolYear): CalendarItem[] {
+  return closuresOf(year).map(({ id, title, start, end, staffIn }) => ({
+    id,
+    kind: 'holiday',
+    title,
+    start,
+    ...(end && { end }),
+    ...(staffIn && { say: 'No classes. Staff are at school.' }),
+  }))
+}
+
+function eventItems(blocks: readonly YearBlock[], personas: readonly string[]): CalendarItem[] {
+  return blocks.flatMap((block): CalendarItem[] => {
+    if (isClosure(block) || isExamBlock(block)) return []
+    const type = block.childEventType ?? ''
+    const meeting = type === 'conference_day'
+    if (!HOURS.has(type) && !isFor(personas, meeting ? MEETINGS : SCHOOL_EVENTS)) return []
+    // A family has no Staff layer to find it under.
+    return [{ id: `event:${block.blockId}`, kind: meeting && !isFamily(personas) ? 'meeting' : 'school', title: block.blockName, ...spanOf(block.startDate, block.endDate) }]
+  })
+}
+
+/** Everything due on one day is one item, however many fee plans it comes from. */
+function feeItems(fees: NonNullable<SchoolYear['fees']>): CalendarItem[] {
+  const byDay = new Map<string, Set<string>>()
+  for (const fee of fees) {
+    const day = fee.date.slice(0, 10)
+    byDay.set(day, (byDay.get(day) ?? new Set()).add(fee.name))
+  }
+  return [...byDay].map(([day, names]) => {
+    const [first, ...more] = names
+    return {
+      id: `fees:${day}`,
+      kind: 'fees',
+      title: more.length === 0 ? `${first} due` : `${names.size} fees due`,
+      start: day,
+      dayWord: 'Due',
+      ...(more.length > 0 && { say: `${[...names].join(', ')}.` }),
+    }
+  })
+}
+
+interface GradingPeriod {
+  termId: string
+  name: string
+  gradesDueDate?: string
+  reportCardDate?: string
+  isActive?: boolean
+}
+
+function gradeItems(periods: readonly GradingPeriod[], personas: readonly string[]): CalendarItem[] {
+  return periods.flatMap(({ termId, name, gradesDueDate, reportCardDate, isActive }): CalendarItem[] => {
+    if (isActive === false) return []
+    return [
+      ...(gradesDueDate && isFor(personas, GRADES_DUE) ? [{ id: `grades-due:${termId}`, kind: 'deadline', title: `Grades due, ${small(name)}`, start: gradesDueDate.slice(0, 10) }] : []),
+      ...(reportCardDate && isFor(personas, REPORT_CARDS) ? [{ id: `report-cards:${termId}`, kind: 'academic', title: `Report cards, ${small(name)}`, start: reportCardDate.slice(0, 10) }] : []),
+    ]
+  })
+}
+
+/** The rest say only "on leave": the reason is for the leave's own page. */
+const LEAVE_WORDS: Partial<Record<LeaveType, string>> = { sick: 'sick leave', annual: 'vacation', professional_development: 'training', jury_duty: 'jury duty' }
+
+function leaveItems(leave: readonly SchoolLeaveListResponse['items'][number][]): CalendarItem[] {
+  return leave.map(({ leaveId, staffName, leaveType, startDate, endDate, substituteStaffName, substituteStaffId }) => ({
+    id: `leave:${leaveId}`,
+    kind: 'leave',
+    title: `${staffName}, ${LEAVE_WORDS[leaveType] ?? 'on leave'}`,
+    ...spanOf(startDate, endDate),
+    ...(substituteStaffName && { say: `${substituteStaffName} is covering.` }),
+    ...(substituteStaffId && { status: { word: 'Covered' } }),
+  }))
+}
+
+/** Whole months, so moving a week at a time stays in what was already read. */
+export function monthsAround({ from, to }: CalendarRange): CalendarRange {
+  const first = `${from.slice(0, 7)}-01`
+  const next = addIsoDays(`${to.slice(0, 7)}-01`, 31).slice(0, 7)
+  return { from: first, to: addIsoDays(`${next}-01`, -1) }
+}
+
+/** Every feed the calendar opens with. A module with dated things of its own adds one here. */
+export function calendarFeeds(client: QueryClient): CalendarFeed[] {
+  /** The part of the year a feed speaks of: null means the server could not read it, undefined that this person may not. */
+  const fromYear = async <T>(schoolId: string, part: (year: SchoolYear) => T | null | undefined, items: (part: T, year: SchoolYear) => CalendarItem[]): Promise<FeedResult> => {
+    const year = await schoolYearOf(client, schoolId)
+    if (!year) return ready([])
+    const found = part(year)
+    if (found === null) return UNREAD
+    return found === undefined ? HIDDEN : ready(items(found, year))
+  }
+  return [
+    { id: 'school.closures', kinds: ['holiday'], read: (_range, { schoolId }) => fromYear(schoolId, (year) => year, closureItems) },
+    { id: 'school.events', kinds: ['school', 'meeting'], read: (_range, { schoolId, personas }) => fromYear(schoolId, (year) => year.blocks ?? [], (blocks) => eventItems(blocks, personas)) },
+    {
+      id: 'school.exam-dates',
+      kinds: ['exam'],
+      read: async (_range, { schoolId, personas }) =>
+        isFor(personas, EXAMS) ? fromYear(schoolId, (year) => (year.terms === null ? null : year), (year) => examWindowsOf(year).map((each) => ({ ...each, kind: 'exam' }))) : HIDDEN,
+    },
+    {
+      id: 'academics.exams',
+      kinds: ['exam'],
+      read: async (_range, { schoolId, personas }) =>
+        isFor(personas, EXAMS) ? fromYear(schoolId, (year) => year.exams, (_exams, year) => examsOf(year).map(({ id, title, start, end }) => ({ id, kind: 'exam', title, start, ...(end && { end }) }))) : HIDDEN,
+    },
+    {
+      id: 'academics.grades',
+      kinds: ['deadline', 'academic'],
+      read: async (_range, { schoolId, personas }) => {
+        if (!isFor(personas, REPORT_CARDS)) return HIDDEN
+        const year = await schoolYearOf(client, schoolId)
+        if (!year?.academicYearId) return ready([])
+        const { items } = await client.fetchQuery({
+          queryKey: ['calendar', 'grading-periods', schoolId, year.academicYearId],
+          queryFn: ({ signal }) => apiGet<{ items: GradingPeriod[] }>(`/schools/${schoolId}/academic-years/${year.academicYearId}/grading-periods`, undefined, { signal }),
+          staleTime: FIVE_MINUTES,
+        })
+        return ready(gradeItems(items, personas))
+      },
+    },
+    { id: 'finance.fees', kinds: ['fees'], read: async (_range, { schoolId, personas }) => (isFor(personas, FEES) ? fromYear(schoolId, (year) => year.fees, feeItems) : HIDDEN) },
+    {
+      id: 'people.leave',
+      kinds: ['leave'],
+      read: async (range, { schoolId, personas }) => {
+        if (!isFor(personas, LEADERS)) return HIDDEN
+        const months = monthsAround(range)
+        try {
+          const { items, truncated } = await client.fetchQuery({
+            queryKey: ['calendar', 'leave', schoolId, months.from, months.to],
+            queryFn: ({ signal }) => apiGet<SchoolLeaveListResponse>(`/schools/${schoolId}/leave`, { ...months, status: 'approved' }, { signal }),
+            staleTime: FIVE_MINUTES,
+          })
+          return truncated ? UNREAD : ready(leaveItems(items))
+        } catch (error) {
+          if (readApiError(error).status === 403) return HIDDEN
+          throw error
+        }
+      },
+    },
+  ]
+}
