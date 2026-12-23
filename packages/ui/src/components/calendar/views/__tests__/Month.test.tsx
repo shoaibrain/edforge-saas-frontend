@@ -76,7 +76,7 @@ describe('PhoneMonth', () => {
     return <PhoneMonth label="February 2027" days={built()} weekdays={WEEKDAYS.map((name) => ({ name, letter: name[0]! }))} picked={picked} onPick={setPicked} kinds={kinds} today="2027-02-10" formatTime={(minute) => `at ${minute}`} />
   }
 
-  it('lists the picked day, with times for today only', () => {
+  it('lists the picked day with its times', () => {
     render(<Phone />)
     const month = screen.getByRole('group', { name: 'February 2027' })
     expect(within(month).getByRole('button', { name: 'February 10, 1 item' })).toHaveAttribute('aria-pressed', 'true')
@@ -85,6 +85,6 @@ describe('PhoneMonth', () => {
     fireEvent.click(within(month).getByRole('button', { name: 'February 16, exams, 1 item' }))
     expect(screen.getByText('Grade 10 debate')).toBeInTheDocument()
     expect(screen.queryByText('Morning briefing')).not.toBeInTheDocument()
-    expect(screen.queryByText(/at 600/)).not.toBeInTheDocument()
+    expect(screen.getByText(/at 600/)).toBeInTheDocument()
   })
 })
