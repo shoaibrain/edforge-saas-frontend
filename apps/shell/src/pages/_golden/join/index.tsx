@@ -63,17 +63,14 @@ export default function JoinGolden() {
     <DoorCrest
       name={SCHOOL.name}
       crest={
-        <SchoolCrest
-          brand={BRAND}
-          size={48}
-          label={`${SCHOOL.name} logo`}
-        />
+        <SchoolCrest brand={BRAND} size={48} label={`${SCHOOL.name} logo`} />
       }
     />
   );
   const notYou = (
     <>
-      Not {first}? <DoorLink onPress={go("wrong-person")}>Close this link</DoorLink>
+      Not {first}?{" "}
+      <DoorLink onPress={go("wrong-person")}>Close this link</DoorLink>
     </>
   );
 
@@ -119,8 +116,8 @@ export default function JoinGolden() {
       <Door crest={crest} foot={notYou}>
         <DoorTitle>That didn’t go through</DoorTitle>
         <DoorLede>
-          The connection dropped before the password was saved. Nothing is
-          lost; try once more.
+          The connection dropped before the password was saved. Nothing is lost;
+          try once more.
         </DoorLede>
         <DoorActions>
           <button
@@ -139,6 +136,7 @@ export default function JoinGolden() {
   const long = password.length >= 12;
   return (
     <Door crest={crest} foot={notYou}>
+      {/* guardrail-allow copy/welcome-banner: the approved Join title (onboarding/join/invited.html), not a banner */}
       <DoorTitle>Welcome, {first}</DoorTitle>
       <DoorLede>
         {p.family

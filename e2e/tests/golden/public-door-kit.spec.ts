@@ -54,15 +54,21 @@ for (const target of TARGETS) {
         page,
       }) => {
         await open(page, target, device, "parent", "set-password");
-        await expect(page.getByText("Alder Ridge School").first()).toBeVisible();
+        await expect(
+          page.getByText("Alder Ridge School").first(),
+        ).toBeVisible();
         const h1 = page.getByRole("heading", { level: 1 });
         await expect(h1).toHaveText("Welcome, Sarah");
         await expect(
           page.getByText("The code is right. Choose a password and you’re in."),
         ).toBeVisible();
-        await expect(page.getByText("Your email", { exact: true })).toBeVisible();
         await expect(
-          page.getByText("From the school’s records. Change it if you use another."),
+          page.getByText("Your email", { exact: true }),
+        ).toBeVisible();
+        await expect(
+          page.getByText(
+            "From the school’s records. Change it if you use another.",
+          ),
         ).toBeVisible();
         await expect(page.getByText("Long enough.")).toBeVisible();
         const join = page.getByRole("button", { name: "Join Alder Ridge" });
@@ -99,7 +105,9 @@ for (const target of TARGETS) {
           page.getByRole("button", { name: "Send a new one" }),
         ).toBeVisible();
         await expect(
-          page.getByText("New email address? Call the office at (970) 555-0145."),
+          page.getByText(
+            "New email address? Call the office at (970) 555-0145.",
+          ),
         ).toBeVisible();
       });
 
@@ -134,7 +142,9 @@ for (const target of TARGETS) {
         await expect(page.getByRole("heading", { level: 1 })).toHaveText(
           "That didn’t go through",
         );
-        await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+        await expect(
+          page.getByRole("button", { name: "Try again" }),
+        ).toBeVisible();
         await expect(page.getByText("Not Ethan?")).toBeVisible();
       });
     });

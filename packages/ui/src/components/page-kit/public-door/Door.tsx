@@ -113,7 +113,13 @@ export function DoorCrest({ crest, name }: { crest: ReactNode; name: string }) {
 }
 
 /** One quiet line above the title on a phone: the first thing of the person's day (`.ob-peek`). */
-export function DoorPeek({ lead, children }: { lead: string; children: ReactNode }) {
+export function DoorPeek({
+  lead,
+  children,
+}: {
+  lead: string;
+  children: ReactNode;
+}) {
   return (
     <p className="mt-0 mb-4 text-sm leading-5 text-[rgb(var(--text-secondary))]">
       <b className="font-semibold text-[rgb(var(--text-primary))]">{lead}</b>
@@ -202,7 +208,7 @@ export function DoorField({
 /** The way on (`.obact`): one filled button, 48px; on a phone it spans the column at its foot. */
 export function DoorActions({ children }: { children: ReactNode }) {
   return (
-    <div className="mt-6 flex flex-wrap items-center gap-3 phone:mt-[var(--door-act,auto)] phone:flex-col phone:items-stretch phone:pt-6 [&_.ef-btn.filled]:min-h-12 [&_.ef-btn.filled]:px-6 phone:[&_.ef-btn]:justify-center phone:[&_.ef-btn]:text-base">
+    <div className="mt-6 flex flex-wrap items-center gap-3 phone:mt-[var(--door-act,auto)] phone:flex-col phone:items-stretch phone:pt-6 [&_.ef-btn.filled]:min-h-12 [&_.ef-btn.filled]:px-6 phone:[&_.ef-btn]:justify-center phone:[&_.ef-btn]:text-base md:touch:[&_.ef-btn]:text-base">
       {children}
     </div>
   );

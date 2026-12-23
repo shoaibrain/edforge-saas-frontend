@@ -110,6 +110,7 @@ export const JOINERS: Record<Persona, Joiner> = {
 export const SCHOOL = {
   name: "Alder Ridge School",
   short: "Alder Ridge",
+  // guardrail-allow style/colour-literal: the school's own brand colour is data (school.json), drawn on its crest
   color: "#1d3a6e",
   monogram: "AR",
   office: "(970) 555-0145",
