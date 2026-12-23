@@ -57,7 +57,7 @@ describe('SchoolDayView', () => {
     show({ day: day([]), onShowAll: () => {} })
     expect(screen.queryByText('Needs someone')).not.toBeInTheDocument()
     expect(screen.queryByText('0 things')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Every lesson is as planned/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'See all 26 classes, period by period' })).toBeInTheDocument()
   })
 
   it('leaves out the second card when it would hold nothing', () => {
