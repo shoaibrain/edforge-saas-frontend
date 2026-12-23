@@ -31,8 +31,8 @@ import {
   removeFamilyMember,
   parseApiError,
   type FamilyListParams,
-  type FamilyListResponse,
 } from '../services/academics.service'
+import type { FamilyListResponseDto } from '@aibrains/shared-types'
 
 // ============================================================================
 // QUERY KEYS
@@ -95,7 +95,7 @@ export function useFamilies(
   options: { enabled?: boolean; staleTime?: number } = {},
 ) {
   const allowed = useCanListFamilies(schoolId)
-  return useQuery<FamilyListResponse, Error>({
+  return useQuery<FamilyListResponseDto, Error>({
     queryKey: familyKeys.list(schoolId, params),
     queryFn: ({ signal }) => listFamilies(schoolId, params, signal),
     enabled: (options.enabled ?? true) && !!schoolId && allowed,

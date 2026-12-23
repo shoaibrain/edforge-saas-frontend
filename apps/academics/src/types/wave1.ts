@@ -1103,6 +1103,12 @@ export interface TransferCertificate {
   issueDate: string
 }
 
+/** On the enrollment a student left with a transfer certificate. */
+export interface EnrollmentTransferCertificate {
+  transferCertificateNumber?: string
+  transferCertificateIssueDate?: string
+}
+
 export const ATTACHMENT_CONTENT_TYPES = [
   'application/pdf',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

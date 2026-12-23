@@ -50,17 +50,10 @@ import {
   admitStudent,
   parseApiError,
   type StudentDescriptorPatchInput,
-  type StudentFilterDto,
-  type StudentResponseDto,
-  type StudentListResponseDto,
-  type StudentProfileResponseDto,
-  type CreateStudentDto,
-  type UpdateStudentDto,
-  type CreateEnrollmentDto,
-  type EnrollmentResponseDto,
   type DuplicateCheckParams,
   type DuplicateCheckResult,
 } from '../services/academics.service'
+import type { StudentFilterDto, StudentResponseDto, StudentListResponseDto, StudentProfileResponseDto, CreateStudentDto, UpdateStudentDto, CreateEnrollmentDto, EnrollmentResponseDto } from '@aibrains/shared-types'
 import type {
   AdmissionBody,
   AdmissionResponse,

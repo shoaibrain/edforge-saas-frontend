@@ -19,12 +19,14 @@ import {
   getAttendanceSummary,
   getAttendanceAlerts,
   type AttendanceAlertsResult,
+  // guardrail-allow edfi/local-dto: the dashboard overview read has no published shape in @aibrains/shared-types yet
   type DashboardOverviewResponse,
+  // guardrail-allow edfi/local-dto: the enrollment summary read has no published shape in @aibrains/shared-types yet
   type EnrollmentSummaryResponse,
   type DailyAttendanceSummary,
   type AttendanceAlert,
-  type SectionListResponseDto,
 } from '../services/academics.service'
+import type { SectionListResponseDto } from '@aibrains/shared-types'
 export type { AttendanceAlert } from '../services/academics.service'
 import { useCurrentAcademicYear, useGradingPeriods } from './useSchool'
 
