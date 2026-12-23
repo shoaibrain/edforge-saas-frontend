@@ -54,11 +54,12 @@ export interface CalendarKindDef {
   whoWord?: string
 }
 
+/** A layer's first kind lends the layer its mark. */
 const BUILT_IN: readonly CalendarKindDef[] = [
   { id: 'exam', glyph: ListChecksGlyph, layer: 'exams', word: 'Exam' },
   { id: 'deadline', glyph: Clock, layer: 'exams', word: 'Deadline' },
-  { id: 'academic', glyph: BookOpen, layer: 'events', word: 'Class activity' },
   { id: 'school', glyph: MegaphoneGlyph, layer: 'events', word: 'School event' },
+  { id: 'academic', glyph: BookOpen, layer: 'events', word: 'Class activity' },
   { id: 'drill', glyph: Siren, layer: 'events', word: 'Drill' },
   { id: 'club', glyph: Trophy, layer: 'events', word: 'Club' },
   { id: 'transport', glyph: Bus, layer: 'events', word: 'Transport' },

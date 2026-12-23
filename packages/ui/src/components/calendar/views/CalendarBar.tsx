@@ -10,9 +10,8 @@ import { cn, focusRing } from '../../../utils'
 import { PlainInput } from '../../forms'
 import { Sheet } from '../../Sheet'
 import { CALENDAR_LAYERS, type CalendarLayerDef, type KindRegistry, type LayerId, type LayerState } from '../engine'
-import { KindMark, KindTile } from './KindMark'
 import { isTypingTarget } from '../useCalendarKeyboard'
-
+import { KindMark, KindTile } from './KindMark'
 import { usePressHold } from './usePressHold'
 
 export interface CalendarBarProps {
@@ -91,10 +90,8 @@ export function CalendarBar({ showing, layers, kinds, onToggle, onAlone, counts 
       )}
     >
       <Pill on={showing.narrowed} label={`${words.showing}: ${showing.name}`} popup="menu">
-        <span className="whitespace-nowrap">
-          {!phone && `${words.showing} `}
-          <b className="font-semibold">{showing.name}</b>
-        </span>
+        {!phone && <span>{words.showing}</span>}
+        <b className="whitespace-nowrap font-semibold">{showing.name}</b>
       </Pill>
       {phone ? (
         <LayersButton layers={shown} kinds={kinds} words={words} {...press} />
@@ -120,7 +117,7 @@ function Pill({ on = false, label, popup, onPress, children }: { on?: boolean; l
       aria-label={label}
       onClick={onPress}
       className={cn(
-        'inline-flex h-9 flex-none cursor-pointer items-center gap-1.5 rounded-full border-0 pl-3.5 pr-3 text-sm font-medium leading-5.5 transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)]',
+        'inline-flex h-9 flex-none cursor-pointer items-center gap-1.5 rounded-full border-0 pl-3.5 pr-3 text-sm font-medium leading-5.5 touch:h-11 transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)]',
         on ? 'bg-tint-soft text-tint-ink' : 'bg-background-secondary text-text-primary shadow-[inset_0_0_0_0.5px_rgb(var(--separator))]',
         focusRing,
       )}
@@ -280,7 +277,7 @@ function Find({ find, onFind, hint }: { find: string; onFind: (find: string) => 
           onFind('')
           setOpen(false)
         }}
-        className="flex-1 p-0 text-phone-subhead text-text-primary placeholder:text-text-tertiary"
+        className="flex-1 rounded-none px-0.5 py-px text-phone-subhead leading-5.5 text-text-primary placeholder:text-text-tertiary"
       />
     </label>
   )

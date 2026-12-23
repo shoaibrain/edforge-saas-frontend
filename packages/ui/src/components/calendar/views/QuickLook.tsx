@@ -67,7 +67,7 @@ function Heading({ look, kinds, onClose, words, titleId }: Omit<QuickLookProps, 
 function Body({ look, actions }: Pick<QuickLookProps, 'look' | 'actions'>) {
   return (
     <>
-      <p className="m-0 text-sm leading-5">
+      <p className="m-0 text-sm leading-5 text-text-primary">
         {look.when}
         <span className="block text-phone-footnote leading-5 text-text-secondary">{look.time}</span>
       </p>
@@ -79,7 +79,7 @@ function Body({ look, actions }: Pick<QuickLookProps, 'look' | 'actions'>) {
           </div>
         ))}
       </dl>
-      {look.say && <p className="m-0 text-sm leading-5">{look.say}</p>}
+      {look.say && <p className="m-0 text-sm leading-5 text-text-primary">{look.say}</p>}
       {actions && <div className="flex flex-wrap gap-2 touch:*:flex-1">{actions}</div>}
     </>
   )
