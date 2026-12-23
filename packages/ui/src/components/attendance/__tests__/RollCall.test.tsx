@@ -201,8 +201,10 @@ describe('<RollCall> Take attendance rulings (Academics hand-in 23: T-1, T-3, T-
     expect(screen.queryByText(/^On leave:/)).toBeNull()
   })
 
-  it('the save label is the consumer\'s, so changing a saved roll reads Save changes', () => {
-    render(<Harness initial={ROOM} saveLabel="Save changes" />)
+  it('reopened after saving, names the save it changes above the roll and reads Save changes (T-4)', () => {
+    render(<Harness initial={ROOM} saveLabel="Save changes" changeNote="Changing the 10:12 AM save." />)
+    const banner = screen.getByText('Changing the 10:12 AM save.')
+    expect(banner.compareDocumentPosition(screen.getByRole('list', { name: 'Grade 7 B' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument()
   })
 

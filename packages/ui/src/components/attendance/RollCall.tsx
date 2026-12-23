@@ -95,6 +95,11 @@ export interface RollCallProps {
   saved?: boolean
   /** One quiet line above the reasons once saved: "Saved at 10:41 AM. …". */
   savedNote?: ReactNode
+  /**
+   * Reopened after saving (T-4): the banner naming the save it changes, above the roll:
+   * "Changing the 10:12 AM save. …". Pass `saveLabel` "Save changes" with it.
+   */
+  changeNote?: ReactNode
   /** "Add reason" on each saved row; without it the rows only name the mark. */
   onAddReason?: (personId: string) => void
   /** Desktop: a plain Cancel beside Save in the flat bar (touch devices put Cancel in the page bar). */
@@ -165,6 +170,7 @@ export function RollCall({
   pending = false,
   saved = false,
   savedNote,
+  changeNote,
   onAddReason,
   onCancel,
   words: wordsProp,
@@ -440,6 +446,7 @@ export function RollCall({
         <Reasons entries={notHere} wordFor={wordFor} note={savedNote} onAddReason={onAddReason} t={t} />
       ) : (
         <>
+          {changeNote && <Banner icon="change">{changeNote}</Banner>}
           <div className="mb-3.5 flex flex-wrap items-center gap-3">
             <span className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{hint ?? t('attendanceRoll.everydayHint')}</span>
             <span className="flex-1" />
@@ -1069,6 +1076,17 @@ const TrayItem = memo(function TrayItem({
   )
 })
 
+/** The kit's quiet neutral banner: the saved note (R-13) and the change note (T-4). */
+function Banner({ icon, children }: { icon: 'saved' | 'change'; children: ReactNode }) {
+  const Icon = icon === 'saved' ? CircleCheck : PenLine
+  return (
+    <p className="m-0 mb-4 flex items-start gap-3 rounded-[12px] bg-[rgb(var(--background-tertiary))] px-3.5 py-3 text-sm leading-5 text-[rgb(var(--text-primary))]">
+      <Icon aria-hidden="true" className="mt-px h-4.5 w-4.5 flex-none" />
+      <span className="min-w-0 flex-1">{children}</span>
+    </p>
+  )
+}
+
 /** Saved (R-13): who is not here, each with "Add reason"; the quiet note above says what happens next. */
 function Reasons({
   entries,
@@ -1085,12 +1103,7 @@ function Reasons({
 }) {
   return (
     <>
-      {note && (
-        <p className="m-0 mb-4 flex items-start gap-3 rounded-[12px] bg-[rgb(var(--background-tertiary))] px-3.5 py-3 text-sm leading-5 text-[rgb(var(--text-primary))]">
-          <CircleCheck aria-hidden="true" className="mt-px h-4.5 w-4.5 flex-none" />
-          <span className="min-w-0 flex-1">{note}</span>
-        </p>
-      )}
+      {note && <Banner icon="saved">{note}</Banner>}
       {entries.length > 0 && (
         <section aria-labelledby="ef-att-reasons" className="mb-6 flex flex-col gap-2">
           <h2 id="ef-att-reasons" className="ef-display m-0 px-1 text-lg font-semibold leading-6.5 text-[rgb(var(--text-primary))]">
