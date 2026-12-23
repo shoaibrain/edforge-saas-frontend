@@ -11,7 +11,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { storageOwner, type StorageOwner } from '@edforge/config/user-storage'
 import { apiGet } from '../index'
-import { isFeatureKey, type FeatureKey } from './keys'
+import { LOCAL_DEFAULT_ON, isFeatureKey, type FeatureKey } from './keys'
 
 export type FeatureSwitches = Partial<Record<FeatureKey, boolean>>
 
@@ -32,7 +32,8 @@ function readSwitches(raw: unknown): FeatureSwitches {
 
 /**
  * Local and dev builds only: `PUBLIC_FEATURE_SWITCHES=acadLibrary,acadTransport`
- * turns those on without a server. Production builds never read it.
+ * turns those on without a server, and `-v2Frame` turns a default-on key off.
+ * Production builds never read it.
  */
 interface BuildEnv {
   DEV?: unknown
@@ -55,6 +56,17 @@ export function buildTimeSwitches(env: BuildEnv = BUILD_ENV()): FeatureSwitches 
   return on
 }
 
+/** The default-on keys a local build turns off (`-v2Frame`). */
+export function localOffKeys(env: BuildEnv = BUILD_ENV()): ReadonlySet<FeatureKey> {
+  if (!env.DEV || typeof env.PUBLIC_FEATURE_SWITCHES !== 'string') return new Set()
+  const off = new Set<FeatureKey>()
+  for (const part of env.PUBLIC_FEATURE_SWITCHES.split(',')) {
+    const key = part.trim().replace(/^-/, '')
+    if (part.trim().startsWith('-') && isFeatureKey(key) && LOCAL_DEFAULT_ON.has(key)) off.add(key)
+  }
+  return off
+}
+
 export async function fetchFeatureSwitches(): Promise<FeatureSwitches> {
   const local = buildTimeSwitches()
   if (local) return local
@@ -74,7 +86,8 @@ export const featureSwitchesQuery = (who: StorageOwner | null = storageOwner()) 
   refetchOnWindowFocus: false,
 })
 
-export const switchIsOn = (switches: FeatureSwitches | undefined, key: FeatureKey): boolean => switches?.[key] === true
+export const switchIsOn = (switches: FeatureSwitches | undefined, key: FeatureKey): boolean =>
+  LOCAL_DEFAULT_ON.has(key) ? !localOffKeys().has(key) : switches?.[key] === true
 
 /**
  * For a route's `beforeLoad` and other code outside React: reads the same
@@ -83,6 +96,7 @@ export const switchIsOn = (switches: FeatureSwitches | undefined, key: FeatureKe
  *     beforeLoad: async () => { if (!(await isFeatureOn(queryClient, 'acadLibrary'))) throw notFound() }
  */
 export async function isFeatureOn(queryClient: QueryClient, key: FeatureKey): Promise<boolean> {
+  if (LOCAL_DEFAULT_ON.has(key)) return switchIsOn(undefined, key)
   try {
     return switchIsOn(await queryClient.ensureQueryData(featureSwitchesQuery()), key)
   } catch {
