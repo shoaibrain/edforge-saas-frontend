@@ -45,8 +45,14 @@ describe('design lock (G-1)', () => {
     expect(r.out).toContain('inside the repository')
   })
 
-  it('says where to read from when no source is set', () => {
-    const r = cli(['check'], { DESIGN_LOCK_FILE: lock, DESIGN_SOURCE_DIR: '' })
+  it('fetch says where to read from when no source is set', () => {
+    const r = cli(['fetch', '--out', '/tmp/design-lock-test-out'], { DESIGN_LOCK_FILE: lock, DESIGN_SOURCE_DIR: '' })
     expect(r.code).toBe(2)
+  })
+
+  it('check with no design checkout checks the lock shape only, and says so', () => {
+    const r = cli(['check'], { DESIGN_LOCK_FILE: lock, DESIGN_SOURCE_DIR: '', DESIGN_LOCKED_DIR: '' })
+    expect(r.code).toBe(0)
+    expect(r.out).toContain('not checked here (no checkout)')
   })
 })
