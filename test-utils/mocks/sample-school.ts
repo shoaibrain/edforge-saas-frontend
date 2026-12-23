@@ -100,7 +100,7 @@ export function sampleSchoolHandlers(): HttpHandler[] {
     // The design's data file has no exits or joins yet: the read answers, with none.
     http.get(`${A}/schools/:schoolId/movements`, ({ params, request }) => {
       const q = new URL(request.url).searchParams
-      return HttpResponse.json({ schoolId: params.schoolId, from: q.get('from') ?? SAMPLE.year.startDate, to: q.get('to') ?? SAMPLE.now.date, items: [], hasMore: false, total: 0 })
+      return HttpResponse.json({ schoolId: params.schoolId, from: q.get('from') ?? SAMPLE.year.startDate, to: q.get('to') ?? SAMPLE.now.date, items: [], hasMore: false, total: 0, counts: { entries: 0, exits: 0 } })
     }),
     http.get(`${A}/schools/:schoolId/families`, ({ request }) => HttpResponse.json(page(SAMPLE.families.map(familyListItem), new URL(request.url)))),
 
