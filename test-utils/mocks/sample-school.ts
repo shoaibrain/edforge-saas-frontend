@@ -19,6 +19,7 @@ import {
   studentsOf,
   workspaceSettingsDto,
 } from '../fixtures/sample-school'
+import { sampleCalendarHandlers } from './sample-calendar'
 
 const A = '/api/academics'
 
@@ -44,9 +45,12 @@ function todaySummary() {
   return { date: SAMPLE.now.date, totalStudents: SAMPLE.students.length, totalRecorded: recorded, present: a.in, late: a.late, absent: a.absent, excused: 0, notMarked: a.notMarked, attendanceRate: Math.round(((a.in + a.late) / recorded) * 1000) / 10 }
 }
 
-export function sampleSchoolHandlers(): HttpHandler[] {
+/** `persona` is who is signed in, for the reads that answer with the caller's own lessons and bills. */
+export function sampleSchoolHandlers(persona?: string): HttpHandler[] {
   const students = SAMPLE.students
   return [
+    // Before the class list, whose path the timetable shares.
+    ...sampleCalendarHandlers(persona),
     http.get('/api/schools/:schoolId', ({ params, request }) => (params.schoolId === SAMPLE.school.id ? HttpResponse.json(schoolDto()) : notFound(new URL(request.url).pathname))),
     http.get('/api/schools/:schoolId/academic-years/current', () => HttpResponse.json(academicYearDto())),
     http.get('/api/tenants/:tenantId/settings', () => HttpResponse.json(workspaceSettingsDto())),

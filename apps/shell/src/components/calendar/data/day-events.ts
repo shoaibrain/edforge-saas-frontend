@@ -6,16 +6,23 @@
 import type { CalendarDateResponseDto } from '@aibrains/shared-types'
 import { minutesOf } from '@edforge/date-utils'
 import type { CalendarItem } from '@edforge/ui'
-import { FAMILIES, isFamily, isFor, MEETINGS, SCHOOL_EVENTS } from './who-sees'
+import { EXAMS, FAMILIES, GRADES_DUE, isFamily, isFor, LEADERS, MEETINGS, SCHOOL_EVENTS } from './who-sees'
 
 type DayEvent = CalendarDateResponseDto['calendarEvents'][number]
 
-const ON = new Set<DayEvent['eventType']>(['school_program', 'conference_day', 'graduation', 'other'])
+const ON = new Set<DayEvent['eventType']>(['school_program', 'conference_day', 'graduation', 'exam_window', 'other'])
+const isExam = (event: DayEvent) => event.eventType === 'exam_window'
+/** Work the staff hand in for an exam, not the exam. */
+const isDue = (event: DayEvent) => !isExam(event) && event.category === 'assessment' && event.audience === 'faculty'
 const isMeeting = (event: DayEvent) => event.eventType === 'conference_day' || event.category === 'professional_development'
 
 function isTheirs(event: DayEvent, personas: readonly string[]): boolean {
   const family = isFor(personas, FAMILIES)
   const staff = !isFamily(personas)
+  if (isExam(event)) return isFor(personas, EXAMS)
+  if (isDue(event)) return isFor(personas, GRADES_DUE)
+  // The office's own business, not the school's.
+  if (event.category === 'administrative') return isFor(personas, LEADERS)
   switch (event.audience) {
     case 'faculty':
       return staff
@@ -28,6 +35,13 @@ function isTheirs(event: DayEvent, personas: readonly string[]): boolean {
   }
 }
 
+function kindOf(event: DayEvent, personas: readonly string[]): string {
+  if (isExam(event)) return 'exam'
+  if (isDue(event)) return 'deadline'
+  if (isMeeting(event) && !isFamily(personas)) return 'meeting'
+  return event.category === 'academic' ? 'academic' : 'school'
+}
+
 export function dayEventItems(dates: readonly CalendarDateResponseDto[], personas: readonly string[]): CalendarItem[] {
   return dates.flatMap(({ date, calendarEvents }) =>
     calendarEvents.flatMap((event, i): CalendarItem[] => {
@@ -37,19 +51,13 @@ export function dayEventItems(dates: readonly CalendarDateResponseDto[], persona
       return [
         {
           id: `day-event:${date}:${i}`,
-          kind: isMeeting(event) && !isFamily(personas) ? 'meeting' : event.category === 'academic' ? 'academic' : 'school',
+          kind: kindOf(event, personas),
           title: description,
           start: date.slice(0, 10),
           startMinute: minutesOf(startTime),
           ...(endTime && { endMinute: minutesOf(endTime) }),
-          ...(event.gradeLevelScope?.length && { who: gradeWords(event.gradeLevelScope) }),
         },
       ]
     }),
   )
-}
-
-function gradeWords(grades: readonly string[]): string {
-  const names = grades.map((grade) => (/^\d+$/.test(grade) ? `Grade ${grade}` : grade))
-  return names.length > 3 ? `${names.length} grades` : names.join(', ')
 }

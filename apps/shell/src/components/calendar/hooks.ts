@@ -5,7 +5,7 @@
  */
 import { useMemo } from 'react'
 import { keepPreviousData, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { useAcadFlag, usePersonas } from '@edforge/abac'
+import { usePersonas } from '@edforge/abac'
 import { useSchoolTimetable, useSectionsSummary, useTimetable } from '@edforge/api-client/hooks'
 import type { TimetableOccurrenceDto } from '@aibrains/shared-types'
 import { createCalendarEngine, createKindRegistry, type BellPeriod, type CalendarEngine, type CalendarRange, type CalendarRead, type KindRegistry, type LayerId, type WallClass } from '@edforge/ui'
@@ -114,11 +114,10 @@ async function everyMeeting(schoolId: string, range: CalendarRange): Promise<Tim
 export function useOwnPeriods(range: CalendarRange, formatTime: (minute: number) => string = minuteWords): Reading & { periods: OwnLesson[] } {
   const { activeSchoolId } = useShell()
   const personas = usePersonas()
-  const on = useAcadFlag('acadSectionsSetup')
   const query = useQuery({
     queryKey: ['calendar', 'own-lessons', activeSchoolId, range.from, range.to],
     queryFn: () => everyMeeting(activeSchoolId!, range),
-    enabled: on && !!activeSchoolId && (personas.includes('teacher') || personas.includes('student')),
+    enabled: !!activeSchoolId && (personas.includes('teacher') || personas.includes('student')),
     staleTime: 60 * 1000,
     refetchOnWindowFocus: false,
   })
@@ -180,10 +179,9 @@ const NO_LESSONS: SchoolLesson[] = []
 /** Every class's lessons on a day, for whoever runs the school. `coverUnknown` when the server could not read who is away. */
 export function useSchoolLessons(date: string, now: number, on: boolean): Reading & { lessons: SchoolLesson[]; coverUnknown: boolean } {
   const { activeSchoolId } = useShell()
-  const enabled = useAcadFlag('acadSectionsSetup') && on
-  const read = useSchoolTimetable(activeSchoolId, date, { canRead: enabled })
+  const read = useSchoolTimetable(activeSchoolId, date, { canRead: on })
   const lessons = useMemo(() => (read.data ? schoolLessons(read.data, now) : NO_LESSONS), [read.data, now])
-  return { lessons, coverUnknown: !!read.data?.coverUnavailable, isLoading: enabled && read.state === 'loading', isError: read.state === 'failed', retry: read.refetch }
+  return { lessons, coverUnknown: !!read.data?.coverUnavailable, isLoading: on && read.state === 'loading', isError: read.state === 'failed', retry: read.refetch }
 }
 
 /** The wall's rows in the school's order of grades. */
@@ -197,8 +195,7 @@ export function useWallClasses(lessons: readonly SchoolLesson[], date: string, o
 /** A teacher's lessons on one day, with whether each class's attendance is in. */
 export function useTeacherLessons(date: string, now: number, on: boolean): Reading & { lessons: SchoolLesson[] } {
   const { activeSchoolId } = useShell()
-  const enabled = useAcadFlag('acadSectionsSetup') && on
-  const read = useTimetable(activeSchoolId, { mine: true }, date, { canRead: enabled })
+  const read = useTimetable(activeSchoolId, { mine: true }, date, { canRead: on })
   const lessons = useMemo(() => (read.data ? schoolLessons(read.data, now) : NO_LESSONS), [read.data, now])
-  return { lessons, isLoading: enabled && read.state === 'loading', isError: read.state === 'failed', retry: read.refetch }
+  return { lessons, isLoading: on && read.state === 'loading', isError: read.state === 'failed', retry: read.refetch }
 }

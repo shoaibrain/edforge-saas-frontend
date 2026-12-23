@@ -7,10 +7,8 @@ import { useCallback, useMemo } from 'react'
 import { useLocation, useRouter } from '@tanstack/react-router'
 import { bsToGregorian } from '@edforge/date-utils'
 import type { TimeView } from '@edforge/ui'
-import { parseBsDay } from '../../../lib/calendar/search'
+import { ISO_DAY, parseBsDay } from '../../../lib/calendar/search'
 import { isView } from './views'
-
-const ISO_DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
 
 export interface Place {
   view: TimeView

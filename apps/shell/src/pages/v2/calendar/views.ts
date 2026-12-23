@@ -1,6 +1,6 @@
 /** What each role's calendar opens on, what a view covers and where it steps to. */
 import { addIsoDays } from '@edforge/date-utils'
-import type { LayerId, TimePeriod, TimeView } from '@edforge/ui'
+import type { CalendarItem, CalendarRange, LayerId, TimePeriod, TimeView } from '@edforge/ui'
 import type { V2Role } from '../../../config/nav-v2'
 import { weekdayOf, weekStartOf, type Dates } from './dates'
 
@@ -73,4 +73,13 @@ export function step(view: TimeView, from: string, by: 1 | -1, { dates, today, w
     case 'year':
       return from
   }
+}
+
+/** A term's exams are named on the day they begin; from then on each day has its own. */
+export function examsBegin(items: readonly CalendarItem[], { from, to }: CalendarRange): readonly CalendarItem[] {
+  return items.map((item) => {
+    if (item.kind !== 'exam' || item.startMinute !== undefined || !item.end || item.start < from || item.start > to) return item
+    const first = items.find((each) => each.kind === 'exam' && each.start === item.start && each.startMinute !== undefined)
+    return { ...item, end: undefined, title: `${item.title} begin`, short: 'Exams begin', ...(first && { opens: first.id }) }
+  })
 }

@@ -97,6 +97,7 @@ function leaveItems(leave: readonly SchoolLeaveListResponse['items'][number][]):
     id: `leave:${leaveId}`,
     kind: 'leave',
     title: `${staffName}, ${LEAVE_WORDS[leaveType] ?? 'on leave'}`,
+    ...(leaveType === 'sick' && { short: `${staffName}, sick` }),
     ...spanOf(startDate, endDate),
     ...(substituteStaffName && { say: `${substituteStaffName} is covering.` }),
     ...(substituteStaffId && { status: { word: 'Covered' } }),
@@ -138,8 +139,9 @@ export function calendarFeeds(client: QueryClient): CalendarFeed[] {
     { id: 'school.events', kinds: ['school', 'meeting'], read: (_range, { schoolId, personas }) => fromYear(schoolId, (year) => year.blocks ?? [], (blocks) => eventItems(blocks, personas)) },
     {
       id: 'school.day-events',
-      kinds: ['school', 'meeting', 'academic'],
+      kinds: ['school', 'meeting', 'academic', 'exam', 'deadline'],
       read: async (range, { schoolId, personas }) => {
+        if (!(await schoolYearOf(client, schoolId))) return ready([])
         const months = monthsAround(range)
         const dates = await client.fetchQuery({
           queryKey: ['calendar', 'day-events', schoolId, months.from, months.to],

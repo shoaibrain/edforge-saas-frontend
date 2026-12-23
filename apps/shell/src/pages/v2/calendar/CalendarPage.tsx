@@ -39,7 +39,7 @@ import { MonthPane, SchedulePane, TermPane, WeekPane, YearPane } from './panes'
 import type { Scene } from './scene'
 import { usePlaceInTime } from './usePlaceInTime'
 import { useSchoolClock } from './useSchoolClock'
-import { comingUpTo, leads, opensOn, PERIODS, step, termFor } from './views'
+import { comingUpTo, examsBegin, leads, opensOn, PERIODS, step, termFor } from './views'
 import { showing, WORDS } from './words'
 
 const SEGMENTS = PERIODS.map((value) => ({ value, label: WORDS.views[value], ...(VIEW_KEYS[value] && { key: VIEW_KEYS[value] }) }))
@@ -88,6 +88,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
 
   const calendar = useCalendarRead(range, { hidden: filters.hidden, find: filters.find, grows: view === 'schedule' })
   const { kinds, read } = calendar
+  const items = useMemo(() => (view === 'month' ? (read?.items ?? []) : examsBegin(read?.items ?? [], range)), [view, read, range])
   const bell = useSchoolBell(day)
   const own = useOwnPeriods({ from: week[0]!.date, to: week[6]!.date })
 
@@ -103,7 +104,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
     weekStart,
     weekend,
     term: term?.name ?? '',
-    items: read?.items ?? [],
+    items,
     kinds,
     bell: bell.bell,
     filters,
