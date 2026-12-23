@@ -6,7 +6,7 @@
  * forms lane, passed in as `parts.Filled` so this page never draws its own.
  */
 import type { ComponentType, ReactNode } from 'react'
-import { DaySpine, JobChip, OverviewColumns, OverviewLead, OverviewNeeds, OverviewPill, OverviewSection, type LeadFigure, type NeedRow, type OverviewRow } from '@edforge/ui'
+import { DaySpine, DaySpineSkeleton, JobChip, OverviewColumns, OverviewLead, OverviewLeadSkeleton, OverviewNeeds, OverviewPill, OverviewSection, type LeadFigure, type NeedRow, type OverviewRow } from '@edforge/ui'
 import type { ItemAction, LeaderRowView } from './model/leader-view'
 
 export interface TodayParts {
@@ -24,6 +24,8 @@ export interface LeaderBlock {
 }
 
 export interface LeaderTodayView {
+  /** The day can't be drawn yet: the lead and spine show their skeletons. */
+  loading?: boolean
   eyebrow: string
   sentence: string
   figures: LeadFigure[]
@@ -62,7 +64,13 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
   return (
     <OverviewColumns
       sideLabel="Not tied to a time"
-      main={
+      main={view.loading ? (
+        <>
+          <p className="sr-only" role="status">Loading today…</p>
+          <OverviewLeadSkeleton />
+          <DaySpineSkeleton />
+        </>
+      ) : (
         <>
           <OverviewLead eyebrow={view.eyebrow} sentence={view.sentence} figures={view.figures} />
           <DaySpine
@@ -71,7 +79,7 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
             rows={view.rows.map((r) => ({ ...r, items: r.items.map((it) => ({ key: it.key, title: it.title, sub: it.sub, at: it.at, tone: it.tone === 'warning' ? 'warning' : undefined, action: act(it.action, parts) })) }))}
           />
         </>
-      }
+      )}
       side={side}
     />
   )

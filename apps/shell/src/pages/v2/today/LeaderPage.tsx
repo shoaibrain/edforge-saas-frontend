@@ -1,0 +1,81 @@
+/**
+ * The admin, principal and vice principal Today, wired to the school's
+ * records: reads in, LeaderTodayView out, drawn by LeaderToday on the
+ * Overview kit. What isn't read stays off; what can't be read says so.
+ */
+import { useMemo, type ReactNode } from 'react'
+import { Banknote, CalendarPlus, FileText, MessageSquare, UserPlus, Users } from 'lucide-react'
+import { usePermissionCheck } from '@edforge/abac'
+import { OverviewPill } from '@edforge/ui'
+import { useAttendanceToday, useStaffToday, useStudentsEnrolled, known } from '@edforge/api-client/hooks'
+import { schoolToday, weekDays } from '@edforge/date-utils'
+import { useLateBills, usePaymentsSummary } from '@edforge/finance-services'
+import { useHomeAcademicYear } from '../../../hooks/useHomeData'
+import { useSettings } from '../../../lib/shell-context'
+import { useSchoolClock } from '../../../components/today/useTodayContent'
+import { useWholeMoney } from '../../../components/home/phone/hooks'
+import { LeaderToday, type LeaderTodayView, type TodayParts } from './LeaderToday'
+import { counterWords, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph } from './model/leader-page'
+import { leadFigures, leadSentence } from './model/words'
+import { useLeaderDay } from './useLeaderDay'
+
+const GLYPH: Record<JobGlyph, ReactNode> = {
+  payment: <Banknote aria-hidden="true" />,
+  admit: <UserPlus aria-hidden="true" />,
+  message: <MessageSquare aria-hidden="true" />,
+  cover: <Users aria-hidden="true" />,
+  event: <CalendarPlus aria-hidden="true" />,
+}
+
+const FINANCE_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-area-finance-soft text-area-finance-ink"><FileText aria-hidden="true" /></span>
+
+/** Where a design link opens. One place to change once the places contract gives URLs. */
+export type PlaceHref = (to: string) => string
+
+const PARTS: TodayParts = {
+  Filled: ({ to, children }) => <a className="ef-sbtn filled" href={to}>{children}</a>,
+}
+
+export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'principal' | 'vice-principal'; schoolId: string; href: PlaceHref }) {
+  const check = usePermissionCheck()
+  const settings = useSettings()
+  const today = schoolToday(settings.timezone)
+  const now = useSchoolClock(settings.timezone)
+  const money = useWholeMoney()
+  const canMoney = persona !== 'vice-principal' && check({ action: 'view', resource: 'billing', schoolId })
+  const canStaff = check({ action: 'view', resource: 'staff', schoolId })
+
+  const year = useHomeAcademicYear(schoolId)
+  const yearId = year.data?.yearId
+  const enrolled = useStudentsEnrolled(schoolId, yearId)
+  const attendance = useAttendanceToday(schoolId, yearId, today)
+  const staff = useStaffToday(schoolId, { canRead: canStaff })
+  const week = weekDays(today, settings.weekStartsOn === 'monday' ? 1 : 0)
+  const collected = usePaymentsSummary(schoolId, { from: week[0], to: today }, { enabled: canMoney })
+  const counter = usePaymentsSummary(schoolId, { from: today, to: today }, { enabled: canMoney && persona === 'admin' })
+  const late = useLateBills(schoolId, { canRead: canMoney && persona === 'admin' })
+  const day = useLeaderDay(schoolId, today, now, { canStaff })
+
+  const view = useMemo<LeaderTodayView>(() => {
+    const need = persona === 'admin' ? lateBillsNeed(late.count, late.amount, money) : null
+    const desk = counter.data ? counterWords({ count: counter.data.totalCount, total: counter.data.netCollected, asOf: now, latest: [] }, money) : null
+    return {
+      loading: day.state === 'loading' || enrolled.state === 'loading',
+      eyebrow: leaderEyebrow(now) ?? '',
+      sentence: leadSentence(attendance.in, enrolled) ?? '',
+      figures: leadFigures({
+        collectedWeek: collected.data ? money(collected.data.netCollected) : null,
+        staffIn: [staff.in, staff.onStaff],
+        inSession: day.inSession != null ? known(day.inSession) : undefined,
+      }),
+      rows: day.rows,
+      jobs: leaderJobs(persona, { takesPayments: canMoney }).map((j) => ({ key: j.key, label: j.label, to: href(j.to), icon: GLYPH[j.glyph] })),
+      needs: [
+        ...(need ? [{ key: need.key, tile: FINANCE_TILE, title: need.title, sub: need.sub, subTone: need.subTone, action: <OverviewPill href={href(need.action.to)}>{need.action.label}</OverviewPill> }] : []),
+      ],
+      blocks: desk ? [{ key: 'counter', title: desk.title, summary: desk.summary, rows: [], foot: desk.foot && { label: desk.foot.label, to: href(desk.foot.to), aria: desk.foot.aria } }] : [],
+    }
+  }, [persona, late.count, late.amount, money, counter.data, now, attendance.in, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href])
+
+  return <LeaderToday view={view} parts={PARTS} />
+}
