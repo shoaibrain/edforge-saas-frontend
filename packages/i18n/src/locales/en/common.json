@@ -238,7 +238,8 @@
     "cameInLate": "Came in late",
     "saving": "Saving…",
     "changeReason": "Change",
-    "changeReasonFor": "Change the reason for {{name}}"
+    "changeReasonFor": "Change the reason for {{name}}",
+    "tryAgain": "Try again"
   },
   "calendar": {
     "today": "Today",

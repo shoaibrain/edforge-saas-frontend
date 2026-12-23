@@ -35,7 +35,7 @@ import {
   type TouchEvent,
 } from 'react'
 import { useReducedMotion } from 'framer-motion'
-import { Check, CircleCheck, PenLine } from 'lucide-react'
+import { Check, CircleAlert, CircleCheck, PenLine } from 'lucide-react'
 import { Trans, useTranslation } from '@edforge/i18n'
 import { cn } from '../../utils'
 import { Avatar } from '../Avatar'
@@ -113,6 +113,13 @@ export interface RollCallProps {
   notes?: readonly ReactNode[]
   /** People on approved leave: not on the roll, named in one line under the grid. */
   onLeave?: readonly AttendanceOnLeave[]
+  /**
+   * The save failed (FR-4): one danger line in the save bar, "Couldn't save attendance. Your marks are
+   * kept.", above the full-width button on touch; the button says `retryLabel` and still calls onSave.
+   */
+  saveFail?: { title: ReactNode; detail?: ReactNode }
+  /** The button while `saveFail` is set. @default "Try again" */
+  retryLabel?: string
   /** The leave line in the page's own words, in place of "On leave: …": "Sick leave asked until Friday: Zoe Morris". */
   leaveLine?: ReactNode
   /** Keeps the Faces / List choice per person. */
@@ -177,6 +184,8 @@ export function RollCall({
   notes,
   onLeave,
   leaveLine: leaveLineProp,
+  saveFail,
+  retryLabel,
   viewerId,
   locale,
   timeZone,
@@ -381,6 +390,17 @@ export function RollCall({
     [t, num, count.here, count.absent, count.late],
   )
 
+  const failLine = saveFail && (
+    <span role="alert" className="flex items-start gap-1.5 text-[rgb(var(--state-danger-fg))]">
+      <CircleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 flex-none" />
+      <span>
+        <b>{saveFail.title}</b>
+        {saveFail.detail && <> {saveFail.detail}</>}
+      </span>
+    </span>
+  )
+  const buttonLabel = saveFail ? (retryLabel ?? t('attendanceRoll.tryAgain')) : saveLabel
+
   const summary = safety ? (
     count.absent > 0 && !blocked ? (
       <>
@@ -505,7 +525,7 @@ export function RollCall({
             )}
           >
             <span aria-live="polite" className="min-w-0 flex-1 pl-2.5 text-sm leading-4.5 text-[rgb(var(--text-secondary))]">
-              {summary}
+              {failLine || summary}
             </span>
             <button
               type="button"
@@ -519,7 +539,7 @@ export function RollCall({
                 (blocked || saving) && 'cursor-not-allowed opacity-50 active:scale-100',
               )}
             >
-              {saving ? t('attendanceRoll.saving') : saveLabel}
+              {saving ? t('attendanceRoll.saving') : buttonLabel}
             </button>
           </div>
         </>
@@ -528,14 +548,18 @@ export function RollCall({
           <div
             className={cn(
               'sticky bottom-0 z-20 mt-4 flex items-center gap-3',
+              saveFail && 'touch:flex-wrap',
               'touch:-mx-[var(--attendance-bleed,1rem)] touch:px-[var(--attendance-bleed,1rem)] touch:pt-3 touch:pb-[max(30px,var(--content-safe-bottom,0px))]',
               'md:touch:px-8 md:touch:pt-3.5 md:touch:pb-[max(22px,var(--content-safe-bottom,0px))]',
               'touch:border-[0.5px] touch:shadow-[var(--glass-highlight),var(--shadow-float)] touch:backdrop-saturate-[1.8]',
               '-mx-4 border-t-[0.5px] border-[var(--glass-edge)] bg-[var(--glass-bg)] px-4 py-3 backdrop-blur-[var(--glass-blur)]',
             )}
           >
-            <span aria-live="polite" className="min-w-0 flex-1 text-phone-footnote leading-4.5 text-[rgb(var(--text-primary))]">
-              {summary}
+            <span
+              aria-live="polite"
+              className={cn('min-w-0 flex-1 text-phone-footnote leading-4.5 text-[rgb(var(--text-primary))]', saveFail && 'touch:basis-full')}
+            >
+              {failLine || summary}
             </span>
             {onCancel && (
               <button
@@ -555,6 +579,7 @@ export function RollCall({
               className={cn(
                 'inline-flex min-h-10 flex-none items-center justify-center gap-2 whitespace-nowrap rounded-[12px] px-4 text-sm font-semibold',
                 'touch:min-h-11 touch:text-base',
+                saveFail && 'touch:flex-1',
                 FILLED,
                 saving && 'cursor-not-allowed opacity-50 active:scale-100',
               )}
@@ -563,8 +588,8 @@ export function RollCall({
                 t('attendanceRoll.saving')
               ) : (
                 <>
-                  <Check aria-hidden="true" className="h-4.5 w-4.5 touch:hidden" />
-                  {saveLabel}
+                  {!saveFail && <Check aria-hidden="true" className="h-4.5 w-4.5 touch:hidden" />}
+                  {buttonLabel}
                 </>
               )}
             </button>
