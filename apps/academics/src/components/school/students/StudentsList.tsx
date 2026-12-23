@@ -39,7 +39,8 @@ import { OfflineLine, StudentsEmpty, StudentsError } from './StudentsStates'
 import { studentsSheet } from './students-sheet'
 import { useStudentsList, type StudentPair, type StudentRow } from './useStudentsList'
 
-const presetRow = (r: StudentRow): PresetRow => ({ status: r.student.status, review: r.review, leftThisYear: r.leftThisYear, attendance: r.attendance, joined: r.joined, duplicate: !!r.pair })
+const presetRow = (r: StudentRow): PresetRow => ({ status: r.student.status, review: r.review, leftThisYear: r.leftThisYear, attendance: r.attendance, joined: r.joined, duplicate: !!r.pair, second: isSecond(r) })
+const isSecond = (r: StudentRow) => !!r.pair && !r.pair.kept
 const PRESETS: readonly StudentsPreset[] = ['review', 'new', 'left', 'absent', 'tofix']
 
 const numeric = (g: string) => /^\d+$/.test(g)
@@ -139,7 +140,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   const teacher = persona === 'teacher'
   const pairOrder = useMemo(() => new Map(data.pairs.map((p, i) => [p.key, i])), [data.pairs])
   const rows = useMemo(() => {
-    const out = searched.filter((r) => (!preset ? true : teacher ? r.section?.sectionId === preset : inPreset(presetRow(r), preset as StudentsPreset)))
+    const out = searched.filter((r) => (!preset ? !isSecond(r) : teacher ? r.section?.sectionId === preset && !isSecond(r) : inPreset(presetRow(r), preset as StudentsPreset)))
     // To fix lists each pair together, the kept record first (DR-072 section 3).
     if (preset === 'tofix') out.sort((a, b) => (pairOrder.get(a.pair!.key) ?? 0) - (pairOrder.get(b.pair!.key) ?? 0) || Number(b.pair!.kept) - Number(a.pair!.kept))
     return out
@@ -156,12 +157,13 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
     return out
   }, [preset, rows, pairByKey, t])
   const counts = useMemo(() => {
-    const out: Record<string, number> = { '': searched.length }
-    if (teacher) for (const s of teacherSections) out[s.sectionId] = searched.filter((r) => r.section?.sectionId === s.sectionId).length
+    const firsts = searched.filter((r) => !isSecond(r))
+    const out: Record<string, number> = { '': firsts.length }
+    if (teacher) for (const s of teacherSections) out[s.sectionId] = firsts.filter((r) => r.section?.sectionId === s.sectionId).length
     else
       for (const p of PRESETS) {
         if (p === 'left' && searched.some((r) => r.leftThisYear === null && statusGroup(r.student.status) === 'left')) continue
-        out[p] = searched.filter((r) => inPreset(presetRow(r), p)).length
+        out[p] = p === 'tofix' ? new Set(searched.flatMap((r) => (r.pair ? [r.pair.key] : []))).size : searched.filter((r) => inPreset(presetRow(r), p)).length
       }
     return out
   }, [searched, teacher, teacherSections])
@@ -193,7 +195,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   const count = Math.max(total, data.total ?? 0)
   // The school's figure is its enrolled students (the approved screen, L-15): a student who left is not counted, so it waits for every page.
   const complete = data.total === null || total >= data.total
-  const enrolled = complete ? data.rows.filter((r) => statusGroup(r.student.status) === 'active').length : null
+  const enrolled = complete ? data.rows.filter((r) => !isSecond(r) && statusGroup(r.student.status) === 'active').length : null
   // A list that couldn't load has no count: "0 students" would claim the school has none.
   const failed = err != null && total === 0
   const sub = empty || failed

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { ArrowRightLeft, Download } from 'lucide-react'
 import { Avatar, Who, type SheetBulkAction, type SheetChoice, type SheetColumn, type SheetColumns, type SheetPresets, type TableSheet } from '@edforge/ui'
-import { LOW_ATTENDANCE_THRESHOLD, statusGroup } from '../../../lib/school/students'
+import { statusGroup } from '../../../lib/school/students'
 import { maskPhone, personaSees, type StudentsPersona } from '../../../lib/school/students-list'
 import type { StudentRow } from './useStudentsList'
 
@@ -30,10 +30,13 @@ export interface StudentsSheetContext {
   onExport: (rows: readonly StudentRow[]) => void
 }
 
+// The list's own line for low attendance: the approved frame marks a rate under 80% (students/list.js attTxt).
+const LIST_LOW = 80
+
 const face = (r: StudentRow, quiet = false) => <Avatar name={r.name} personId={r.id} personKind={quiet ? undefined : 'student'} size="md" decorative className="flex-none" />
 
 function note(r: StudentRow, t: Translate, formatDay: (day: string) => string): ReactNode {
-  if (r.pair) return r.pair.kept ? null : <span>{t('studentsList.dup.newRecord')}</span>
+  if (r.pair && !r.pair.kept) return <span>{t('studentsList.dup.newRecord')}</span>
   if (r.joined) return <span>{t('studentsList.joined', { day: formatDay(r.joined) })}</span>
   if (statusGroup(r.student.status) === 'left') return <span>{t('studentsList.left')}</span>
   if (r.review.some((x) => x !== 'duplicate')) return <span className="text-state-warning-fg">{t('studentsList.needsReview')}</span>
@@ -57,7 +60,7 @@ function attendanceText(r: StudentRow, t: Translate, formatNumber: (n: number) =
   const rate = r.attendance?.rate
   if (rate === null || rate === undefined) return <span className="text-text-tertiary">—</span>
   const pct = formatNumber(Math.round(rate))
-  return rate < LOW_ATTENDANCE_THRESHOLD ? <span className="tabular-nums text-state-warning-fg">{t('studentsList.low', { pct })}</span> : <span className="tabular-nums">{t('studentsList.pct', { pct })}</span>
+  return rate < LIST_LOW ? <span className="tabular-nums text-state-warning-fg">{t('studentsList.low', { pct })}</span> : <span className="tabular-nums">{t('studentsList.pct', { pct })}</span>
 }
 
 function parentText(r: StudentRow, t: Translate): ReactNode {

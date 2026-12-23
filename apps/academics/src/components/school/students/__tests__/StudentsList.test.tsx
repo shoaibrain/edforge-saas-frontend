@@ -131,8 +131,11 @@ beforeEach(() => {
 describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
   it('a principal gets the term line, the presets with To fix last, Admit and Import, and the full phone', async () => {
     await show()
-    expect(screen.getByText('6 students · Winter term')).toBeInTheDocument()
+    expect(screen.getByText('5 students · Winter term')).toBeInTheDocument()
     for (const p of [/^All\d/, /^Needs review\d/, /^New\d/, /^Left\d/, /^To fix\d/, /^Absent 5\+ days\d/]) expect(preset(p)).toBeInTheDocument()
+    // A pair's other record is in no count: All counts each student once, To fix counts pairs.
+    expect(preset(/^All5$/)).toBeInTheDocument()
+    expect(preset(/^To fix1$/)).toBeInTheDocument()
     expect((actions.value as { label: string }[]).map((a) => a.label)).toEqual(['Import students', 'Admit a student'])
     expect(screen.getByText(/Joined Aug 24/)).toBeInTheDocument()
     expect(screen.getAllByRole('checkbox').length).toBeGreaterThan(0)
