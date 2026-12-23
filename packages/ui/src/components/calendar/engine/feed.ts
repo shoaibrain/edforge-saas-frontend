@@ -72,7 +72,8 @@ export interface ItemFold {
 }
 
 export type FeedResult =
-  | { state: 'ready'; items: readonly CalendarItem[] }
+  /** `unlisted`: the items show, but the viewer gets no layer to hide them with. */
+  | { state: 'ready'; items: readonly CalendarItem[]; unlisted?: boolean }
   /** The viewer may not see this feed: its layer is left out, never drawn empty. */
   | { state: 'hidden' }
   /** It could not be read: its layer is named unavailable, never drawn empty. */
@@ -91,7 +92,7 @@ export interface LayerState {
   /** Items in the range before find and before the layer is hidden, so a chip's count never moves under the person. */
   count: number
   hidden: boolean
-  /** No feed for this layer answered for the viewer. */
+  /** No feed offers the viewer this layer. */
   absent: boolean
   /** A feed for this layer could not be read, even if another answered: `count` is then only part of the layer. */
   unavailable: boolean
@@ -184,7 +185,7 @@ export function createCalendarEngine(kinds: KindRegistry): CalendarEngine {
           failed.push({ feed: feed.id, ...(result.reason && { reason: result.reason }) })
           return
         }
-        for (const l of layers) answered.add(l)
+        if (!result.unlisted) for (const l of layers) answered.add(l)
         for (const item of result.items) {
           if (!feed.kinds.includes(item.kind)) continue
           if (seen.has(item.id) || !inRange(item, range)) continue
