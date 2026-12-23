@@ -108,9 +108,15 @@ describe('extraMoneyChoices', () => {
   })
 
   it('non-cash over the bills: the principal refunds, the office asks', () => {
+    expect(extraMoneyChoices(['principal'], false, true)).toEqual(['credit', 'refund'])
+    expect(extraMoneyChoices(['accountant'], false, true)).toEqual(['credit', 'ask-refund'])
+    expect(extraMoneyChoices(['admin'], false, true)).toEqual(['credit', 'ask-refund'])
+  })
+
+  it('until the server holds requests, the office keeps it as credit and the principal can still refund', () => {
+    expect(extraMoneyChoices(['accountant'], false)).toEqual(['credit'])
+    expect(extraMoneyChoices(['admin'], false)).toEqual(['credit'])
     expect(extraMoneyChoices(['principal'], false)).toEqual(['credit', 'refund'])
-    expect(extraMoneyChoices(['accountant'], false)).toEqual(['credit', 'ask-refund'])
-    expect(extraMoneyChoices(['admin'], false)).toEqual(['credit', 'ask-refund'])
   })
 
   it('only someone who takes payments gets a choice', () => {

@@ -145,9 +145,15 @@ export type ExtraMoneyChoice = 'credit' | 'change' | 'refund' | 'ask-refund'
  * Where money over the ticked bills can go at the counter. Cash can come back
  * as change; a check, card, Apple Pay or bank transfer has already arrived in
  * full, so it becomes credit or a refund, and a refund follows the money rule.
- * Only someone who takes payments gets a choice.
+ * Only someone who takes payments gets a choice. Asking the principal for the
+ * refund waits until the server holds requests; the principal's own refund
+ * does not.
  */
-export function extraMoneyChoices(personas: readonly FinancePersona[], cash: boolean): ExtraMoneyChoice[] {
+export function extraMoneyChoices(
+  personas: readonly FinancePersona[],
+  cash: boolean,
+  approvalsLive: boolean = APPROVALS_LIVE,
+): ExtraMoneyChoice[] {
   const out: ExtraMoneyChoice[] = []
   if (moneyRight(personas, 'take-payment') !== 'do') return out
   const refund = moneyRight(personas, 'refund')
@@ -157,6 +163,6 @@ export function extraMoneyChoices(personas: readonly FinancePersona[], cash: boo
     return out
   }
   if (decides(refund)) out.push('refund')
-  else if (refund === 'ask') out.push('ask-refund')
+  else if (refund === 'ask' && approvalsLive) out.push('ask-refund')
   return out
 }
