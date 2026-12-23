@@ -52,7 +52,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { scanLocale, scanSource } from '../guardrails/scan.mjs'
-import { LIST as LIST_NAME, allowedKeys as drawsAllowed, readList as readDrawsList } from './design-draws.mjs'
+import { allowedKeys as drawsAllowed, readList as readDrawsList, tripProblems as drawsTrips } from './design-draws.mjs'
 import { countCssDisplayInRows, countCssMicroLabels } from '../guardrails/matchers.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
@@ -202,12 +202,14 @@ if (RUN_SOURCE) {
   const approved = new Set((opt('--allow', process.env.DESIGN_GATE_ALLOWS ?? '') || '').split(',').map((a) => a.trim()).filter(Boolean))
   const draws = readDrawsList(APP)
   for (const key of drawsAllowed(draws)) approved.add(key)
-  for (const e of Array.isArray(draws) ? draws : []) {
-    const path = join(APP, e.file ?? '')
-    const src = e.file && existsSync(path) ? readFileSync(path, 'utf8') : null
-    const bare = src?.replace(/guardrail-allow(?=\s+[\w/,-]*)/g, (m, at) => (src.slice(at, src.indexOf('\n', at) >>> 0).includes(e.rule) ? 'guardrail-note' : m))
-    if (!src || !scanSource(e.file, bare).some((f) => f.id === e.rule)) lines.push(`${LIST_NAME}: ${e.rule} in ${e.file} is no longer needed (the file no longer trips it); remove the entry`)
-  }
+  lines.push(
+    ...drawsTrips(Array.isArray(draws) ? draws : [], (rule, file) => {
+      const path = join(APP, file ?? '')
+      const src = file && existsSync(path) ? readFileSync(path, 'utf8') : null
+      const bare = src?.replace(/guardrail-allow(?=\s+[\w/,-]*)/g, (m, at) => (src.slice(at, src.indexOf('\n', at) >>> 0).includes(rule) ? 'guardrail-note' : m))
+      return src ? scanSource(file, bare).filter((f) => f.id === rule).length : 0
+    }),
+  )
   for (const file of sources) {
     const src = readFileSync(join(APP, file), 'utf8')
     for (const f of scanSource(file, src)) lines.push(`${file}:${f.line}  ${f.id}  ${f.detail}`)

@@ -333,6 +333,47 @@
           "device": "desktop",
           "element": ".no-such-element",
           "reason": "planted: nothing on the page"
+        },
+        {
+          "rule": "style/decorative-gradient",
+          "file": "apps/shell/src/components/home/phone/TodayDeck.tsx",
+          "capture": "finance-billing-bill-students",
+          "device": "phone",
+          "element": "*",
+          "reason": "planted (verifier probe): any element of the page"
+        },
+        {
+          "rule": "style/decorative-gradient",
+          "file": "apps/shell/src/components/home/phone/TodayDeck.tsx",
+          "capture": "finance-billing-bill-students",
+          "device": "phone",
+          "element": ".bs-prev .bs-mini",
+          "reason": "planted (verifier probe): a real fade, but Bill students never draws this file"
+        },
+        {
+          "rule": "style/decorative-gradient",
+          "file": "(calibration)",
+          "capture": "finance-billing-bill-students",
+          "device": "phone",
+          "element": "div",
+          "reason": "planted: a bare tag"
+        },
+        {
+          "rule": "style/decorative-gradient",
+          "file": "(calibration)",
+          "capture": "finance-billing-bill-students",
+          "device": "phone",
+          "element": ".bs-prev .bs-mini, .bs-done",
+          "reason": "planted: a selector list"
+        },
+        {
+          "rule": "style/decorative-gradient",
+          "file": "(calibration)",
+          "capture": "finance-billing-bill-students",
+          "device": "phone",
+          "element": ".bs-prev .bs-mini",
+          "count": 2,
+          "reason": "planted: claims two fades where the frame draws one"
         }
       ]
     }

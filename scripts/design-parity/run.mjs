@@ -229,11 +229,19 @@ if (mode === 'parity') {
   const want = sw.self.screens.length && cal.some((x) => x.check === 'self') && cal.some((x) => x.check === 'cross') && cal.some((x) => x.check === 'broken') && cal.some((x) => x.check === 'nearMiss') && cal.some((x) => x.check === 'structure')
   const bad = cal.filter((x) => !x.ok)
   const dd = sw.designDraws ?? { hold: [], planted: [] }
-  const { proveEntries } = await import('../design-gate/design-draws.mjs')
+  const { closureProblems, proveEntries, shapeProblems } = await import('../design-gate/design-draws.mjs')
   const ddMap = JSON.parse(readFileSync(join(REPO, 'scripts/design-parity/map.json'), 'utf8'))
-  const ddHold = await proveEntries(dd.hold, ddMap, ROOT)
+  // Every check the gate runs: the list's shape, the route's files (a "(calibration)" entry names no app file), the locked page.
+  const ddCheck = async (list) => {
+    const shape = shapeProblems(list, ddMap)
+    if (shape.length) return shape
+    const real = list.filter((e) => e.file !== '(calibration)')
+    const routes = real.length ? await closureProblems(real, ddMap, REPO) : []
+    return routes.length ? routes : proveEntries(list, ddMap, ROOT)
+  }
+  const ddHold = await ddCheck(dd.hold)
   const ddPlanted = []
-  for (const e of dd.planted) ddPlanted.push({ e, caught: (await proveEntries([e], ddMap, ROOT)).length > 0 })
+  for (const e of dd.planted) ddPlanted.push({ e, caught: (await ddCheck([e])).length > 0 })
   const ddOk = dd.hold.length > 0 && dd.planted.length > 0 && !ddHold.length && ddPlanted.every((x) => x.caught)
   const lines = [
     '| Check | A | B | Device | Theme | Score | Parts (pixels / regions / worst) | Expect | Result |',
