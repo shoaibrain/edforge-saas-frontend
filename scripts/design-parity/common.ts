@@ -15,7 +15,9 @@ import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import { expect } from '../../e2e/fixtures/test'
 import { mockSchoolAtScale } from '../../e2e/fixtures/scale'
-import { mockReviewSchool } from '../../e2e/fixtures/review-school'
+import { reviewScenario } from '../../e2e/fixtures/review-school'
+import { mockSampleSchool } from '../../e2e/fixtures/sample-school'
+import { serveHandlers } from '../../e2e/fixtures/msw-route'
 import { freezeSchoolDay, SCHOOL_DAY } from '../../e2e/fixtures/core-routes'
 import type { E2ERole } from '../../e2e/fixtures/role-data.mjs'
 
@@ -44,9 +46,11 @@ export interface MapEntry {
   expect?: string
   note?: string
   /**
-   * The school the React page reads. `review`: the design's own school (e2e/fixtures/review-school.ts),
-   * with `scenario` naming its MSW scenario (default `<id>:<state>`). Otherwise the parity school at
-   * scale, which has no scenarios.
+   * The school the React page reads. `review` (every design 2 capture, as scripts/design-lock/v2.mjs
+   * writes it): the design's own school, Alder Ridge (e2e/fixtures/sample-school.ts), seen by the
+   * capture's persona on the day the design draws (sampleDay). A state other than `default` also
+   * serves `scenario`'s MSW handlers (default `<id>:<state>`) in front of the school. Otherwise the
+   * parity school at scale, which has no scenarios (the v1 captures).
    */
   school?: 'review'
   scenario?: string
@@ -249,13 +253,42 @@ export async function settle(page: Page, expectText?: string): Promise<void> {
  * after this one, and every other request (another site, or the approved design served on this
  * machine) is refused.
  */
+/** The design's persona ids that the sample school spells differently. */
+const SAMPLE_PERSONA: Record<string, string> = { vp: 'vice-principal' }
+
+/**
+ * The moment each capture is taken, as the design draws it: Wednesday, February 10, 2027, 10:48 AM
+ * Mountain time (the sample school's `now`), except the states the design prints another day or time
+ * for, read from the design's own screens (modules/shell/_source/screens/today__new-school.js: the new
+ * school's countdown, reading, questions, first morning and first week). Keyed `<screen>:<state>`.
+ */
+export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
+  'shell-today-new-school:default': '2026-08-21T17:20:00.000Z',
+  'shell-today-new-school:loading': '2026-08-21T17:20:00.000Z',
+  'shell-today-new-school:error': '2026-08-21T17:20:00.000Z',
+  'shell-today-new-school:offline': '2026-08-21T17:20:00.000Z',
+  'shell-today-new-school:reading': '2026-08-12T16:52:00.000Z',
+  'shell-today-new-school:questions': '2026-08-12T17:10:00.000Z',
+  'shell-today-new-school:first-morning': '2026-08-24T16:18:00.000Z',
+  'shell-today-new-school:first-week': '2026-08-27T16:48:00.000Z',
+}
+
+/** The pinned moment for a capture (ISO, UTC); undefined is the sample school's own `now`. */
+export function sampleDay(screen: string, state?: string): string | undefined {
+  return SAMPLE_DAYS[`${screen}:${state ?? 'default'}`] ?? (screen === 'shell-today-new-school' ? SAMPLE_DAYS['shell-today-new-school:default'] : undefined)
+}
+
 const APP_ORIGIN = new URL(process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3000').origin
 
 export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?: boolean } = {}): Promise<string | undefined> {
   // On the context, so a popup the page opens is held to it too; service workers are blocked in playwright.config.ts.
   await page.context().route((url) => url.origin !== APP_ORIGIN, (route) => route.abort('blockedbyclient'))
   if (opts.mock !== false && s.school === 'review') {
-    await mockReviewSchool(page, { persona: s.persona, scenario: s.scenario ?? `${s.id.replace(/--.*$/, '')}:${s.state ?? 'default'}` })
+    const screen = s.id.replace(/@.*$/, '').replace(/--.*$/, '')
+    await mockSampleSchool(page, { persona: SAMPLE_PERSONA[s.persona] ?? s.persona, now: sampleDay(screen, s.state) })
+    // A state's own handlers (an error, a hold, an empty list) answer first; the school answers the rest.
+    const own = (s.state ?? 'default') === 'default' && !s.scenario ? [] : (reviewScenario(s.scenario ?? `${screen}:${s.state}`) ?? [])
+    if (own.length) await serveHandlers(page, own, { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/[^/]+$|schools$)/.test(url.pathname) })
   } else if (opts.mock !== false) {
     // The design's `many` size is the large school; one and few are the parity school.
     await mockSchoolAtScale(page, s.role, { today: SCHOOL_DAY, size: s.size === 'many' ? 'large' : 'parity' })
