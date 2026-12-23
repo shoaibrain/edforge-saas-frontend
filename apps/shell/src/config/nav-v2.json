@@ -760,5 +760,216 @@
   "today": "/home",
   "trips-today": "/people/transport",
   "who-answered": "/messages/sent/$sendId"
+ },
+ "views": {
+  "absence-notes": [
+   "notes",
+   "queue"
+  ],
+  "accounts": [
+   "by-family",
+   "by-bill",
+   "credit-to-apply",
+   "billed-twice"
+  ],
+  "bill-students": [
+   "bill",
+   "not-sent-yet",
+   "duplicate-check"
+  ],
+  "buses": [
+   "vehicles",
+   "bus"
+  ],
+  "calendar": [
+   "day",
+   "week",
+   "month",
+   "term",
+   "year",
+   "schedule",
+   "new-event"
+  ],
+  "care": [
+   "overview",
+   "out-passes",
+   "visitors"
+  ],
+  "classes": [
+   "list",
+   "add-section",
+   "to-fix-grades"
+  ],
+  "classroom": [
+   "stream",
+   "new-post",
+   "lessons",
+   "diary"
+  ],
+  "curriculum": [
+   "courses",
+   "add-course"
+  ],
+  "enter-marks": [
+   "ledger",
+   "bring"
+  ],
+  "exam": [
+   "routine",
+   "marking",
+   "results",
+   "marking-teacher"
+  ],
+  "family-fees": [
+   "fees",
+   "pay"
+  ],
+  "family-record": [
+   "money",
+   "payment-plan",
+   "credit-note",
+   "part-month",
+   "agreements"
+  ],
+  "helper-trip": [
+   "trip",
+   "boarding"
+  ],
+  "import": [
+   "students",
+   "scans"
+  ],
+  "inquiries": [
+   "desk",
+   "public-link"
+  ],
+  "leave": [
+   "leave",
+   "students",
+   "decide-student",
+   "decide",
+   "record",
+   "my-leave",
+   "ask"
+  ],
+  "leave-edforge": [
+   "data-copy",
+   "close"
+  ],
+  "meeting-day": [
+   "set-up",
+   "outcomes"
+  ],
+  "messages": [
+   "segments",
+   "inbox",
+   "staff",
+   "answer-form",
+   "office-inbox",
+   "write-office",
+   "read-notice",
+   "attachments",
+   "supervised"
+  ],
+  "my-childs-bus": [
+   "bus",
+   "someone-else"
+  ],
+  "payments": [
+   "payments",
+   "cheques"
+  ],
+  "print": [
+   "id-cards",
+   "exam-papers",
+   "grade-sheets"
+  ],
+  "receipt": [
+   "receipt",
+   "refund"
+  ],
+  "rooms": [
+   "rooms-beds",
+   "room",
+   "allocate",
+   "care-week"
+  ],
+  "route": [
+   "route",
+   "fee"
+  ],
+  "send-to-families": [
+   "form",
+   "notice"
+  ],
+  "settings": [
+   "school-year",
+   "grades-classes",
+   "school-day",
+   "rooms",
+   "grading",
+   "devices",
+   "student-photos",
+   "transport-rules",
+   "admins-sign-in",
+   "school-paper",
+   "plan",
+   "scope-line"
+  ],
+  "staff": [
+   "directory",
+   "here-today",
+   "on-leave",
+   "not-marked",
+   "cant-sign-in"
+  ],
+  "staff-attendance": [
+   "day",
+   "month",
+   "gate"
+  ],
+  "staff-profile": [
+   "profile",
+   "give-login",
+   "papers"
+  ],
+  "student-record": [
+   "record",
+   "papers",
+   "details",
+   "leaving-action"
+  ],
+  "students": [
+   "list",
+   "to-fix-duplicates",
+   "enrollments"
+  ],
+  "timetable": [
+   "whole-school",
+   "cover"
+  ],
+  "today": [
+   "today",
+   "needs-you",
+   "ask-child-leave",
+   "my-room",
+   "new-school",
+   "all-schools",
+   "where-is-my-child",
+   "go-home",
+   "counselor",
+   "staff",
+   "student",
+   "approvals-inbox",
+   "one-count-source"
+  ],
+  "trips-today": [
+   "overview",
+   "gate"
+  ],
+  "who-answered": [
+   "responses",
+   "notice-board"
+  ]
  }
 }

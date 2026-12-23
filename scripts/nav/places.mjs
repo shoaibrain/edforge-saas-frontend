@@ -64,7 +64,13 @@ function build(nav, places, commit) {
   for (const m of Object.values(nav.modules)) walk([...m.dock, ...(m.more ?? [])])
   for (const owner of Object.values(nav.owners)) named.add(owner)
   const routes = {}
-  for (const p of list) if (named.has(p.id) && p.route) routes[p.id] = p.route
+  const views = {}
+  for (const p of list) {
+    if (!named.has(p.id) || !p.route) continue
+    routes[p.id] = p.route
+    // The first view is the place's own route; any other rides as `?view=` (config/nav-v2 placeHref).
+    if ((p.views ?? []).length > 1) views[p.id] = p.views.map((v) => v.id)
+  }
   const missing = [...named].filter((id) => !routes[id])
   if (missing.length) {
     console.error(`places: no route in places.json for ${missing.join(', ')}`)
@@ -77,6 +83,7 @@ function build(nav, places, commit) {
     modules: Object.fromEntries(Object.entries(nav.modules).map(([id, m]) => [id, { title: m.title, dock: m.dock.map(entry), more: (m.more ?? []).map(entry) }])),
     owners: nav.owners,
     routes: Object.fromEntries(Object.entries(routes).sort(([a], [b]) => a.localeCompare(b))),
+    views: Object.fromEntries(Object.entries(views).sort(([a], [b]) => a.localeCompare(b))),
   }
 }
 
