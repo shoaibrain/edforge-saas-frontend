@@ -1,12 +1,14 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { setShellTaskBar } from '@edforge/config/phone-chrome'
+import { useDockPlaceValue } from '@edforge/config/dock-place'
 import { useRouter, useRouterState } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { OfflineBanner, TaskBar, useBreakpoint, useKeyboardOpen, useMediaQuery, useShellScrollOwner } from '@edforge/ui'
 import { Sidebar } from './Sidebar'
 import { IconRail } from './IconRail'
 import { TopBar } from './TopBar'
+import { TaskTitleBar } from './TaskTitleBar'
 import { Dock } from './Dock'
 import { SkipLink } from './SkipLink'
 import { SchoolTransitionOverlay } from './SchoolTransitionOverlay'
@@ -73,18 +75,21 @@ export function usePageHeading(enabled: boolean): string {
  * name and, on a phone without a save bar, the one filled button; no dock.
  * The page names the task through its frame; Cancel goes back by default.
  */
-function ShellTaskBar({ variant, chrome }: { variant: 'phone' | 'tablet'; chrome: ReturnType<typeof usePhoneChrome> }) {
+function ShellTaskBar({ variant, chrome, v2 }: { variant: 'phone' | 'tablet'; chrome: ReturnType<typeof usePhoneChrome>; v2: boolean }) {
   const router = useRouter()
   useLayoutEffect(() => {
     setShellTaskBar(true)
     return () => setShellTaskBar(false)
   }, [])
   const pageTitle = usePageHeading(!chrome?.task?.title && !chrome?.title)
+  const title = chrome?.task?.title || chrome?.title || pageTitle
+  // A v2 task (the page said so through the dock place): the title alone; its foot carries Cancel.
+  if (v2) return <TaskTitleBar variant={variant} title={title} />
   const done = chrome?.task?.done
   return (
     <TaskBar
       variant={variant}
-      title={chrome?.task?.title || chrome?.title || pageTitle}
+      title={title}
       onCancel={chrome?.task?.onCancel ?? (() => router.history.back())}
       done={done && { label: done.label, onPress: done.onPress, enabled: done.enabled }}
     />
@@ -102,7 +107,9 @@ export function AppShell({ children }: AppShellProps) {
   const taskRoute = useRouterState({
     select: (s) => isTaskScreen(s.location.pathname, s.location.search as Record<string, unknown>),
   })
-  const onTaskScreen = taskRoute && !chrome?.taskDone
+  // A v2 page says it is a task (DK-16), whatever its route.
+  const v2Task = useDockPlaceValue()?.shape === 'task'
+  const onTaskScreen = (taskRoute || v2Task) && !chrome?.taskDone
   const typing = useTextEntryFocused()
   const keyboardOpen = useKeyboardOpen()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
@@ -171,7 +178,7 @@ export function AppShell({ children }: AppShellProps) {
       aria-label="Main content"
     >
       {(isPhone || touchWide) && onTaskScreen ? (
-        <ShellTaskBar variant={isPhone ? 'phone' : 'tablet'} chrome={chrome} />
+        <ShellTaskBar variant={isPhone ? 'phone' : 'tablet'} chrome={chrome} v2={v2Task} />
       ) : (
         <>
           {isPhone && <TopBar kind="phone" chrome={chrome} />}
