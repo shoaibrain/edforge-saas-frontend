@@ -88,3 +88,18 @@ describe('OverviewNeeds', () => {
     expect(screen.getByText("Couldn't load this.")).toBeInTheDocument()
   })
 })
+
+describe('OverviewSection rows', () => {
+  it('draws a date tile and a chevron on a row that opens something', () => {
+    render(
+      <OverviewSection
+        title="This week"
+        rows={[{ key: 'ptm', date: { day: 'Thursday', date: 'Feb 11' }, title: 'Parent-teacher meetings, Grades 8 to 12', href: '#ptm' }, { key: 'x', title: 'Not a link' }]}
+      />,
+    )
+    const link = screen.getByRole('link', { name: /Parent-teacher meetings/ })
+    expect(within(link).getByText('Thursday')).toBeInTheDocument()
+    expect(link.querySelectorAll('svg')).toHaveLength(1)
+    expect(screen.getByText('Not a link').closest('div')!.querySelector('svg')).toBeNull()
+  })
+})

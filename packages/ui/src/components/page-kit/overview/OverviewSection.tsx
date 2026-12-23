@@ -13,6 +13,8 @@ export interface OverviewRow {
   /** A face or a 36px tile. `round` for a person. */
   lead?: ReactNode
   round?: boolean
+  /** An 80px date tile in place of a lead ("Thursday" over "Feb 11"); `now` tints today's. */
+  date?: { day: ReactNode; date: ReactNode; now?: boolean }
   title: ReactNode
   sub?: ReactNode
   subTone?: 'warning'
@@ -76,6 +78,14 @@ export function OverviewSection({ title, link, summary, rows, foot, error, child
                       {r.lead}
                     </span>
                   )}
+                  {r.date && (
+                    <span className={cn('flex h-11 w-20 flex-none flex-col items-center justify-center rounded-[10px] leading-none', r.date.now ? 'bg-tint-soft text-tint-ink' : 'bg-background-tertiary')}>
+                      <b className="whitespace-nowrap text-sm font-bold tabular-nums">{r.date.day}</b>
+                      <i className={cn(
+                        /* allow-arbitrary-spacing: the date tile's second line is 11px over 13px (.dt i) */
+                        'mt-0.75 text-[11px] not-italic leading-[13px]', r.date.now ? 'text-tint-ink' : 'text-text-secondary')}>{r.date.date}</i>
+                    </span>
+                  )}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-phone-subhead font-semibold leading-5">{r.title}</span>
                     {r.sub && (
@@ -85,6 +95,7 @@ export function OverviewSection({ title, link, summary, rows, foot, error, child
                   {r.value != null && (
                     <span className={cn('flex-none whitespace-nowrap text-sm leading-5 tabular-nums', r.strong ? 'font-semibold text-text-primary' : 'text-text-secondary')}>{r.value}</span>
                   )}
+                  {(r.href || r.onSelect) && <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-text-tertiary" />}
                 </Go>
               ))}
               {foot && (
