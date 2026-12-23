@@ -104,3 +104,18 @@ export function nightSaveBody(version: number, rooms: readonly NightRoom[]): Sav
     .map((s) => ({ studentId: s.studentId, mark: s.mark === 'in' ? ('present' as const) : ('absent' as const) }))
   return { version, marks }
 }
+
+/**
+ * Where a residence's night stands, for Care's lead line (CR-2): not started,
+ * still counting, someone Missing, or every girl accounted for. Accounted for
+ * means every girl is In, on a pass or in the health room; it is never "all
+ * in" while one is out on a pass.
+ */
+export type TonightState = 'not-started' | 'counting' | 'missing' | 'accounted'
+
+export function tonightState(sheet: Pick<RollCallSheetResponseDto, 'version'>, count: NightCount): TonightState {
+  if (count.missing > 0) return 'missing'
+  if (sheet.version === 0 && count.counted === 0) return 'not-started'
+  if (count.toCount > 0) return 'counting'
+  return 'accounted'
+}

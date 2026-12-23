@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ResidentialLeaveResponseDto, RollCallSheetResponseDto } from '@aibrains/shared-types'
-import { countNight, nightCanSave, nightRooms, nightSaveBody, tapSeat, type NightRoom } from '../night-attendance'
+import { countNight, nightCanSave, nightRooms, nightSaveBody, tapSeat, tonightState, type NightRoom } from '../night-attendance'
 
 const resident = (studentId: string, roomId: string, roomName: string, bed: string, extra: object = {}) => ({
   studentId, studentName: studentId, residencyId: `r-${studentId}`, roomId, roomName, bed, ...extra,
@@ -76,5 +76,21 @@ describe('counting and saving', () => {
 
   it('cannot save an empty residence', () => {
     expect(nightCanSave([])).toBe(false)
+  })
+})
+
+describe('tonightState', () => {
+  const zero = { total: 3, counted: 0, missing: 0, toCount: 3, away: 1 }
+  it('reads not started before the first save', () => {
+    expect(tonightState({ version: 0 }, zero)).toBe('not-started')
+  })
+  it('reads counting while girls are still to count', () => {
+    expect(tonightState({ version: 1 }, { ...zero, counted: 1, toCount: 2 })).toBe('counting')
+  })
+  it('puts Missing first, whatever else is left', () => {
+    expect(tonightState({ version: 1 }, { ...zero, counted: 1, missing: 1, toCount: 2 })).toBe('missing')
+  })
+  it('reads accounted for once every girl is In or on a pass', () => {
+    expect(tonightState({ version: 2 }, { ...zero, counted: 3, toCount: 0 })).toBe('accounted')
   })
 })
