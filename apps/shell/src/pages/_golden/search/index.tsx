@@ -21,6 +21,7 @@ import {
   SearchSurface,
   highlight,
   useIsPhone,
+  selectedIndex,
   useSearchList,
 } from '@edforge/ui'
 
@@ -64,6 +65,7 @@ export default function SearchGolden() {
   const q = query.trim().toLowerCase()
   const found = q ? TYPED[q] : undefined
   const rows = useMemo(() => (q ? found?.rows ?? [] : BEFORE), [q, found])
+  const openAt = rows.findIndex((r) => r.id === picked && !!r.say)
   const list = useSearchList(rows.length, (i) => setPicked(rows[i]?.id ?? null), query)
   const type = (text: string) => {
     setQuery(text)
@@ -98,6 +100,7 @@ export default function SearchGolden() {
         personal={!!r.face}
         active={list.active === i}
         open={picked === r.id && !!r.say}
+        selected={selectedIndex(list.active, openAt) === i}
         say={r.say}
         actions={
           r.next && (

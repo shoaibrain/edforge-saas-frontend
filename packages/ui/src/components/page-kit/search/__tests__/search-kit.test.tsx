@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { SearchField, SearchNone, SearchOption, SearchResults, SearchSection, SearchSurface, highlight, useSearchList } from '..'
+import { SearchField, SearchNone, SearchOption, SearchResults, SearchSection, SearchSurface, highlight, selectedIndex, useSearchList } from '..'
 
 const ROWS = ['Ethan Carter', 'Ethan Brooks', 'Ethel Park']
 
@@ -17,7 +17,7 @@ function Harness({ onClose = () => {} }: { onClose?: () => void }) {
         <SearchSection title="Students" />
         {ROWS.map((r, i) => (
           <SearchOption key={r} id={`k-${i}`} lead={<svg />} title={highlight(r, query)} sub="Grade 8 B"
-            active={list.active === i} open={picked === i} say={`${r} is in Grade 8 B.`}
+            active={list.active === i} open={picked === i} selected={selectedIndex(list.active, picked) === i} say={`${r} is in Grade 8 B.`}
             actions={<button type="button">Take a payment</button>} onPick={() => setPicked(i)} />
         ))}
       </SearchResults>
@@ -111,5 +111,26 @@ describe('Search kit', () => {
     unmount()
     expect(document.activeElement).toBe(opener)
     opener.remove()
+  })
+
+  it('keeps the caret in the field after a frame when a start token shows', async () => {
+    render(
+      <SearchSurface onClose={() => {}}>
+        <SearchField query="" onQuery={() => {}} hint="Try a name" listId="r" token="In invoices" onClearToken={() => {}} />
+      </SearchSurface>,
+    )
+    await act(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 50))))
+    expect(document.activeElement).toBe(screen.getByRole('combobox'))
+  })
+
+  it('calls one option selected: the arrowed row over the open one', () => {
+    render(<Harness />)
+    fireEvent.click(screen.getAllByRole('option')[0])
+    const box = screen.getByRole('combobox')
+    fireEvent.keyDown(box, { key: 'ArrowDown' })
+    fireEvent.keyDown(box, { key: 'ArrowDown' })
+    const selected = screen.getAllByRole('option').filter((o) => o.getAttribute('aria-selected') === 'true')
+    expect(selected.map((o) => o.id)).toEqual(['k-1'])
+    expect(screen.getAllByRole('option')[0]).toHaveAttribute('data-open', 'true')
   })
 })

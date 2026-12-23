@@ -37,6 +37,11 @@ export interface SearchOptionProps {
   active?: boolean
   /** Picked: the row opens in place. */
   open?: boolean
+  /**
+   * The one selected option: the arrowed row when there is one, else the open
+   * row (`selectedIndex` from useSearchList). Left out, only `active` counts.
+   */
+  selected?: boolean
   say?: ReactNode
   /** The next step (the one filled button) and Open, from the shared buttons. */
   actions?: ReactNode
@@ -46,7 +51,7 @@ export interface SearchOptionProps {
   personal?: boolean
 }
 
-export function SearchOption({ id, lead, round, title, sub, subTone, active, open, say, actions, onPick, onHover, personal }: SearchOptionProps) {
+export function SearchOption({ id, lead, round, title, sub, subTone, active, open, selected, say, actions, onPick, onHover, personal }: SearchOptionProps) {
   const detail = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (open) enter(detail.current, 'rise')
@@ -55,7 +60,8 @@ export function SearchOption({ id, lead, round, title, sub, subTone, active, ope
     <div
       id={id}
       role="option"
-      aria-selected={!!(open || active)}
+      aria-selected={selected ?? !!active}
+      data-open={open || undefined}
       onClick={open ? undefined : onPick}
       onMouseMove={onHover}
       className={cn(

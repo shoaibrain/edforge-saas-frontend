@@ -22,7 +22,7 @@ export interface SearchSurfaceProps {
 export function SearchSurface({ sheet = false, onClose, label = 'Search', children, className }: SearchSurfaceProps) {
   const ref = useRef<HTMLDivElement>(null)
   const scrim = useRef<HTMLDivElement>(null)
-  useFocusTrap(ref, true)
+  useFocusTrap(ref, true, '[role="combobox"]')
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>('[role="combobox"]')?.focus()
   }, [])

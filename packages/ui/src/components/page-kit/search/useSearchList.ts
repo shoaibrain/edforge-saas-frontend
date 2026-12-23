@@ -10,6 +10,11 @@ export interface SearchList {
   onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => void
 }
 
+/** The one row a listbox calls selected: the arrowed row, else the open one. */
+export function selectedIndex(active: number, open: number): number {
+  return active >= 0 ? active : open
+}
+
 export function useSearchList(count: number, onPick: (index: number) => void, resetKey?: unknown): SearchList {
   const [active, setActive] = useState(-1)
   useEffect(() => setActive(-1), [resetKey, count])
