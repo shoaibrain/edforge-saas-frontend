@@ -24,6 +24,7 @@ vi.mock('@edforge/finance-services', async () => {
     useLateBills: () => ({ count: known(24), amount: known(143280) }),
   }
 })
+vi.mock('@tanstack/react-query', async (orig) => ({ ...(await orig<object>()), useQuery: () => ({ data: [{ name: 'Fall term', startDate: '2026-08-24', endDate: '2026-11-24' }, { name: 'Winter term', startDate: '2026-11-30', endDate: '2027-02-26' }] }) }))
 vi.mock('../../../../hooks/useHomeData', () => ({ useHomeAcademicYear: () => ({ data: { yearId: 'y' } }) }))
 vi.mock('../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'America/Denver', weekStartsOn: 'sunday' }) }))
 vi.mock('../../../../components/today/useTodayContent', () => ({ useSchoolClock: () => '10:48' }))
@@ -41,6 +42,7 @@ describe('LeaderPage (admin)', () => {
   it('draws the title, the lead, the figures, the day, the jobs, late invoices and the counter', () => {
     render(<LeaderPage persona="admin" schoolId="s" href={(to) => `/${to}`} />)
     expect(screen.getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument()
+    expect(screen.getByText(/, 20\d\d · Winter term$/)).toBeInTheDocument()
     expect(screen.getByText('This morning, so far')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '412 of 438 students are in' })).toBeInTheDocument()
     for (const v of ['$273,200', '44 of 48', '26']) expect(screen.getByText(v)).toBeInTheDocument()

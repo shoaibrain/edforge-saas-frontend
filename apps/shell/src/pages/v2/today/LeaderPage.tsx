@@ -18,6 +18,8 @@ import { LeaderToday, type LeaderTodayView, type TodayParts } from './LeaderToda
 import { COUNTER_TITLE, counterWords, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph } from './model/leader-page'
 import { leadFigures, leadSentence } from './model/words'
 import { useLeaderDay } from './useLeaderDay'
+import { useQuery } from '@tanstack/react-query'
+import { tenantService } from '@/services/tenant.service'
 import { PageTitle } from '../PageTitle'
 import { longDay } from '../long-day'
 import { useFramePage } from '@edforge/config/dock-place'
@@ -74,6 +76,9 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
   const counter = usePaymentsSummary(schoolId, { from: today, to: today }, { enabled: canMoney && persona === 'admin' })
   const late = useLateBills(schoolId, { canRead: canMoney && persona === 'admin' })
   const day = useLeaderDay(schoolId, today, now, { canStaff, yearId })
+  // The year planner's read, so the cache is shared: "· Winter term" after the date.
+  const terms = useQuery({ queryKey: ['grading-periods', schoolId, yearId], queryFn: () => tenantService.getGradingPeriods(schoolId, yearId!), enabled: !!yearId, staleTime: 5 * 60_000 })
+  const term = terms.data?.find((t) => t.startDate <= today && today <= t.endDate)?.name
 
   const view = useMemo<LeaderTodayView>(() => {
     // A disabled read can still hold another page's cached answer: money shows only where this person sees it.
@@ -107,7 +112,7 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
 
   return (
     <>
-      <PageTitle title="Today" line={longDay(today)} />
+      <PageTitle title="Today" line={term ? `${longDay(today)} · ${term}` : longDay(today)} />
       <LeaderToday view={view} parts={PARTS} />
     </>
   )
