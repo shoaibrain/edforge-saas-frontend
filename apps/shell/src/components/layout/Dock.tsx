@@ -27,6 +27,7 @@ import { Avatar, PlaceGlyph, cn, shellScroll, useShellScroll, useShellScrollPart
 import { useTranslation } from '@edforge/i18n'
 import type { PhoneChromeAction } from '@edforge/config/phone-chrome'
 import { returnToAccount } from '@edforge/config/account-sheet'
+import { setDockOwnsSearch } from '@edforge/config/dock-place'
 import { isSearchAvailable, openSearch, subscribeSearch } from '@edforge/config/search-channel'
 import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore } from '../../stores/app.store'
@@ -473,6 +474,12 @@ export function Dock({ device }: { device: DockDevice }) {
   const look = useShellScroll((s) => s.dockLook)
   const frost = useShellScroll((s) => s.dockFrost)
   const searchAvailable = useSearchAvailable()
+  // While the dock's search circle is on screen it is the page's search, so a list draws no field of its
+  // own (DK-13; the design's phone and iPad lists have none). A list choosing rows keeps it: the circle
+  // comes back with the places. Set before paint, so a list never shows its field for a frame.
+  const ownsSearch = searchAvailable && (derived.level === 'root' || derived.level === 'module' || derived.level === 'portal')
+  useLayoutEffect(() => setDockOwnsSearch(ownsSearch), [ownsSearch])
+  useLayoutEffect(() => () => setDockOwnsSearch(false), [])
   const placesKey = model.level === 'root' || model.level === 'module' ? model.places.map((p) => p.id).join() : ''
   const fit = useDockFit(row, device, `${model.level}|${placesKey}|${i18n.language}|${searchAvailable}`)
   // One account sheet on every level, hidden dock included: a module's set-up row and a setup

@@ -12,6 +12,7 @@ import { Check, Mail } from 'lucide-react'
 import { initI18n } from '@edforge/i18n'
 import { publishPhoneChrome, type PhoneChromeHandle } from '@edforge/config/phone-chrome'
 import { registerSearch } from '@edforge/config/search-channel'
+import { dockOwnsSearch } from '@edforge/config/dock-place'
 
 const state = vi.hoisted(() => ({
   user: null as Record<string, unknown> | null,
@@ -200,6 +201,47 @@ describe('Search (DK-13)', () => {
     expect(handler).toHaveBeenCalledTimes(1)
     act(() => unregister())
     expect(screen.queryByRole('button', { name: 'Search' })).not.toBeInTheDocument()
+  })
+
+  it('while its circle is on screen the dock is the page\'s search, so a list draws no field of its own', () => {
+    at('/academics/students')
+    const unregister = registerSearch(() => {})
+    const { unmount } = renderDock()
+    expect(row()).toHaveAttribute('data-dock', 'module')
+    expect(dockOwnsSearch()).toBe(true)
+    unmount()
+    expect(dockOwnsSearch()).toBe(false)
+    renderDock('ipad')
+    expect(dockOwnsSearch()).toBe(true)
+    cleanup()
+    unregister()
+    renderDock()
+    expect(dockOwnsSearch()).toBe(false)
+  })
+
+  it('a list choosing rows keeps it; a pushed screen and a task, with no circle, do not own search', () => {
+    const unregister = registerSearch(() => {})
+    at('/academics/students')
+    chrome = publishPhoneChrome({ title: 'Students', hideTabBar: false, back: { label: 'Done', onPress: () => {} }, primaryAction: { label: 'Message', icon: Mail, onPress: () => {} } })
+    renderDock()
+    expect(row()).toHaveAttribute('data-dock', 'pushed')
+    expect(dockOwnsSearch()).toBe(true)
+    cleanup()
+    chrome.release()
+    chrome = null
+    at('/academics/classrooms/cls-1', ADMIN, { canGoBack: true })
+    chrome = publishPhoneChrome({ chrome: 'pushed', title: '5 A', hideTabBar: false, primaryAction: { label: 'Take attendance', icon: Check, onPress: () => {} } })
+    renderDock()
+    expect(row()).toHaveAttribute('data-dock', 'pushed')
+    expect(dockOwnsSearch()).toBe(false)
+    cleanup()
+    chrome.release()
+    chrome = null
+    at('/finance/payments/record')
+    renderDock()
+    expect(document.querySelector('[data-dock]')).toBeNull()
+    expect(dockOwnsSearch()).toBe(false)
+    unregister()
   })
 
   it('reads "खोज्नुहोस्" in Nepali', async () => {
