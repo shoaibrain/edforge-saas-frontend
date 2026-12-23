@@ -18,7 +18,8 @@ describe('no frame, no code, for routes (G-3)', () => {
   it('reads the page a placePage route draws and its place', () => {
     const src = `const rootRoute = createRootRoute({ component: Layout })
 const homeRoute = createRoute({ getParentRoute: () => rootRoute, path: '/home', component: placePage('today', HomePage) })`
-    expect(routeEntries('shell', src)).toEqual([{ route: '/home', component: 'HomePage', place: 'today' }])
+    expect(routeEntries('shell', src)).toEqual([{ route: '/home', component: 'HomePage', place: 'today', wrapper: 'placePage' }])
+    expect(unreadable('shell', src.replace("placePage('today', HomePage)", 'placePage(PLACE, HomePage)'))).toEqual([expect.stringMatching(/placePage takes a place name/)])
   })
 
   it('fails a new route with no approved place, the way #1385 added /drive', () => {

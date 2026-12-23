@@ -81,8 +81,9 @@ export function routesOf(file, src) {
  * `placePage('<place>', Before)` (components/layout/PlacePage): the route draws Before, or the place's
  * v2 page (pages/v2/<place>/index.tsx) once it is built for the signed-in role.
  */
+const isPlacePage = (expr) => !!expr && ts.isCallExpression(expr) && ts.isIdentifier(expr.expression) && expr.expression.text === 'placePage'
 function placed(expr) {
-  if (!expr || !ts.isCallExpression(expr) || !ts.isIdentifier(expr.expression) || expr.expression.text !== 'placePage') return null
+  if (!isPlacePage(expr)) return null
   const [place, before] = expr.arguments
   return { place: place && ts.isStringLiteralLike(place) ? place.text : null, before: before && ts.isIdentifier(before) ? before.text : null }
 }
@@ -138,12 +139,14 @@ function readRouter(file, src) {
         const spread = opts.properties.find((p) => ts.isSpreadAssignment(p))
         const redirect = !spread && !component && opts.properties.some((p) => p.name?.getText() === 'beforeLoad')
         if (spread) unread.push(`${at(node)} options spread ${spread.getText()}`)
+        else if (isPlacePage(component) && !(placed(component)?.place && placed(component)?.before)) unread.push(`${at(node)} component ${component.getText()}: placePage takes a place name in quotes and a page identifier`)
         else if (path && text == null && !redirect) unread.push(`${at(node)} path ${path.getText()}`)
         else if (!path && !objProp(opts, 'id') && !redirect) unread.push(`${at(node)} has no path`)
         const route = {
           path: text ?? '',
           component: component && ts.isIdentifier(component) ? component.text : placed(component)?.before ?? null,
           place: placed(component)?.place ?? null,
+          wrapper: isPlacePage(component) ? 'placePage' : null,
           parent: parent && ts.isArrowFunction(parent) && ts.isIdentifier(parent.body) ? parent.body.text : null,
           root: false,
         }
@@ -168,7 +171,7 @@ function readRouter(file, src) {
     const up = route.parent ? named.get(route.parent) : null
     return `${up ? full(up, depth + 1) : ''}/${route.path.replace(/^\/|\/$/g, '')}`.replace(/\/+/g, '/')
   }
-  const entries = all.filter((r) => !r.root && r.path).map((r) => ({ route: `${basepath}${full(r)}`.replace(/\/+/g, '/').replace(/(.)\/$/, '$1'), component: r.component, place: r.place }))
+  const entries = all.filter((r) => !r.root && r.path).map((r) => ({ route: `${basepath}${full(r)}`.replace(/\/+/g, '/').replace(/(.)\/$/, '$1'), component: r.component, place: r.place, wrapper: r.wrapper }))
   return { entries, unreadable: unread }
 }
 
