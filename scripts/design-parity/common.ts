@@ -114,19 +114,22 @@ export interface Screen extends MapEntry {
   persona: string
 }
 
-/** The mapped (and partial) screens this run covers, devices narrowed by the env. */
-export function screens(): Screen[] {
+/**
+ * The mapped (and partial) screens this run covers, devices narrowed by the env. `design: true`
+ * (the sweep on the approved frames) takes every locked capture, built or not: it never opens React.
+ */
+export function screens(opts: { design?: boolean } = {}): Screen[] {
   const rx = process.env.DESIGN_PARITY_SCREENS ? new RegExp(process.env.DESIGN_PARITY_SCREENS) : null
   const devs = list(process.env.DESIGN_PARITY_DEVICES)
   const out: Screen[] = []
   for (const [id, e] of Object.entries(MAP.screens)) {
-    if (e.status === 'not built yet' || !e.route || !e.persona) continue
+    if (!opts.design && (e.status === 'not built yet' || !e.route || !e.persona)) continue
     if (rx && !rx.test(id)) continue
     const devices = devs.length ? e.devices.filter((d) => devs.includes(d)) : e.devices
     if (!devices.length) continue
     const personas = list(process.env.DESIGN_PARITY_PERSONAS)
     for (const persona of personas.length ? personas : [e.persona]) {
-      out.push({ ...e, id: personas.length ? `${id}@${persona}` : id, devices, route: e.route, persona, role: MAP.personas[persona] ?? 'TenantAdmin' })
+      out.push({ ...e, id: personas.length ? `${id}@${persona}` : id, devices, route: e.route ?? '/', persona: persona ?? 'admin', role: MAP.personas[persona ?? 'admin'] ?? 'TenantAdmin' })
     }
   }
   return out
