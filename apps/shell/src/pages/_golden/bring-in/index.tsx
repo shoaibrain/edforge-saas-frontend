@@ -18,6 +18,7 @@ import {
   CheckClear,
   CheckCounts,
   CheckQuestions,
+  Drawer,
   ImportCommitNote,
   ImportFileFacts,
   ImportChoices,
@@ -29,6 +30,7 @@ import {
   ImportStepFrame,
   MatchColumns,
   PageHead,
+  RowFixDetail,
   RowFixes,
   Skeleton,
   SkeletonRows,
@@ -141,7 +143,9 @@ export default function BringInGolden() {
       state !== "wrong" &&
       state !== "loading" &&
       state !== "no-access");
-  const addCount = state === "plan" ? 120 : facts.ready;
+  // 22:52 ruling (a): on "clear" every row is ready, so the button adds them all.
+  const addCount =
+    state === "plan" ? 120 : state === "clear" ? facts.rows : facts.ready;
   const addLabel =
     current === "match"
       ? "Check the rows"
@@ -158,6 +162,35 @@ export default function BringInGolden() {
       undoDays={current === "check" ? 7 : undefined}
     />
   ) : undefined;
+
+  const leaveOut = (n: number) => {
+    setRows((r) => r.filter((x) => x.rowNumber !== n));
+    if (bp === "phone") setSelected(null);
+  };
+  // 22:52 ruling (b): a row tapped on a phone opens the iPad's panel as a sheet.
+  const sheetRow =
+    bp === "phone" ? rows.find((r) => r.rowNumber === selected) : undefined;
+  const rowSheet = (
+    <Drawer
+      open={!!sheetRow}
+      onClose={() => setSelected(null)}
+      title={sheetRow ? (sheetRow.label ?? sheetRow.cells.name) : ""}
+      description={sheetRow ? `Row ${sheetRow.rowNumber} as sent` : undefined}
+      size="sm"
+      presentation="auto"
+      sheetHeight="auto"
+    >
+      {sheetRow && (
+        <RowFixDetail
+          bare
+          row={sheetRow}
+          columns={COLUMNS}
+          onFix={() => setSelected(null)}
+          onLeaveOut={leaveOut}
+        />
+      )}
+    </Drawer>
+  );
 
   const body = () => {
     switch (state) {
@@ -366,9 +399,7 @@ export default function BringInGolden() {
               selectedRow={selected}
               onSelectRow={setSelected}
               onFix={noop}
-              onLeaveOut={(n) =>
-                setRows((r) => r.filter((x) => x.rowNumber !== n))
-              }
+              onLeaveOut={leaveOut}
               onLeaveAllOut={() => {
                 const kept = rows;
                 setRows([]);
@@ -470,6 +501,7 @@ export default function BringInGolden() {
           />
         ) : null}
         {discardSheet}
+        {rowSheet}
       </TaskPage>
     </ImportNumberFormat>
   );

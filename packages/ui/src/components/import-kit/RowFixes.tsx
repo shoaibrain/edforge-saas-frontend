@@ -202,11 +202,13 @@ export interface RowFixDetailProps {
   columns: readonly RowFixColumn[]
   onFix: RowFixesProps['onFix']
   onLeaveOut: RowFixesProps['onLeaveOut']
+  /** In a phone sheet: no card, and the sheet's own head names the row. */
+  bare?: boolean
   className?: string
 }
 
 /** One row with its values as sent and the problem field to fix; the iPad's right column and the phone's sheet. */
-export function RowFixDetail({ row, columns, onFix, onLeaveOut, className }: RowFixDetailProps) {
+export function RowFixDetail({ row, columns, onFix, onLeaveOut, bare, className }: RowFixDetailProps) {
   const { t } = useTranslation('common')
   const n = useImportNumber()
   const [name, ...fields] = columns
@@ -216,9 +218,13 @@ export function RowFixDetail({ row, columns, onFix, onLeaveOut, className }: Row
   const baseId = useId()
   const shown = problem && problem.id === name?.id ? [name, ...fields] : fields
   return (
-    <div className={cn(card, 'p-4 md:p-5', className)}>
-      <div className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{t('importKit.check.rowAsSent', { n: n(row.rowNumber) })}</div>
-      <h3 className="m-0 mt-1 mb-4 text-base leading-6 font-semibold">{row.label ?? (name ? row.cells[name.id] : '')}</h3>
+    <div className={cn(!bare && cn(card, 'p-4 md:p-5'), className)}>
+      {!bare && (
+        <>
+          <div className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{t('importKit.check.rowAsSent', { n: n(row.rowNumber) })}</div>
+          <h3 className="m-0 mt-1 mb-4 text-base leading-6 font-semibold">{row.label ?? (name ? row.cells[name.id] : '')}</h3>
+        </>
+      )}
       <div className="flex flex-col gap-3">
         {shown.map((c) => {
           const bad = c.id === row.problem.columnId

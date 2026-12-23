@@ -180,6 +180,19 @@ test.describe("bring in kit golden, controls lead to the drawn states (RULINGS 2
     await expect(page.getByText("3 questions, then 3 rows")).toBeVisible();
   });
 
+  test("a row tapped on a phone opens its panel as a sheet (22:52 ruling)", async ({
+    page,
+  }) => {
+    await open(page, "default");
+    await page.getByRole("button", { name: /Row 118/ }).click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet.getByText("Row 118 as sent")).toBeVisible();
+    await expect(sheet.getByText("Peyton Jenkins")).toBeVisible();
+    await sheet.getByRole("button", { name: "Leave this row out" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Row 118/ })).toHaveCount(0);
+  });
+
   test("Cancel asks first once there are answers; Discard goes back to bringing the file", async ({
     page,
   }) => {
