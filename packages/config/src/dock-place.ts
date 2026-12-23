@@ -16,6 +16,14 @@ export interface DockJobAction {
   icon?: Glyph
   /** @default true */
   enabled?: boolean
+  /**
+   * How the page's html draws it (kit contextDock). `create`: the list's one
+   * job, a pill (a round button on one of your own places). `filled` and
+   * `quiet`: the buttons a page hands the dock as a group (kit
+   * `dockActions`), the quiet one first. Default: `create` on a list,
+   * `filled` on a record.
+   */
+  style?: 'create' | 'filled' | 'quiet'
 }
 
 /** One row of the record's More menu: Edit first, the rare ones next, the destructive one last. */
@@ -24,6 +32,8 @@ export interface DockMoreItem {
   onPress: () => void
   icon?: Glyph
   destructive?: boolean
+  /** A thin line above this row, where the html draws one (kit `more(['-'])`). */
+  divided?: boolean
 }
 
 export interface DockBack {
@@ -51,6 +61,17 @@ export interface DockPlace {
   back?: DockBack
   /** The signed-in staff member's own record (the contract's `self`). */
   self?: boolean
+  /**
+   * The page itself shows the one filled button right now (Try again, Find a
+   * cover), so the dock's job steps down to quiet (P-2).
+   */
+  asks?: boolean
+  /**
+   * The dock keeps the area's places beside the job. Default: a list without
+   * a Back does; a page reached by Back, a record, or a page that hands the
+   * dock a group of buttons trades them (kit `pushed`).
+   */
+  places?: boolean
 }
 
 export interface DockPlaceHandle {
@@ -78,14 +99,16 @@ function notifyDock(): void {
 
 function sameJobs(a: DockPlace['jobs'] = {}, b: DockPlace['jobs'] = {}): boolean {
   const ka = Object.keys(a)
+  const kb = Object.keys(b)
+  // The order is the order the html draws them in, so it is part of the frame.
   return (
-    ka.length === Object.keys(b).length &&
-    ka.every((k) => b[k] !== undefined && a[k].icon === b[k].icon && (a[k].enabled ?? true) === (b[k].enabled ?? true))
+    ka.length === kb.length &&
+    ka.every((k, i) => kb[i] === k && a[k].icon === b[k].icon && a[k].style === b[k].style && (a[k].enabled ?? true) === (b[k].enabled ?? true))
   )
 }
 
 function sameMore(a: DockPlace['more'] = [], b: DockPlace['more'] = []): boolean {
-  return a.length === b.length && a.every((m, i) => m.label === b[i].label && m.icon === b[i].icon && !!m.destructive === !!b[i].destructive)
+  return a.length === b.length && a.every((m, i) => m.label === b[i].label && m.icon === b[i].icon && !!m.destructive === !!b[i].destructive && !!m.divided === !!b[i].divided)
 }
 
 function sameValues(a: DockPlace['values'] = {}, b: DockPlace['values'] = {}): boolean {
@@ -100,6 +123,8 @@ export function samePlace(a: DockPlace, b: DockPlace): boolean {
     a.kind === b.kind &&
     a.state === b.state &&
     !!a.self === !!b.self &&
+    !!a.asks === !!b.asks &&
+    a.places === b.places &&
     sameValues(a.values, b.values) &&
     sameJobs(a.jobs, b.jobs) &&
     sameMore(a.more, b.more) &&
