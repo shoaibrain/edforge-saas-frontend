@@ -41,3 +41,4 @@ export {
   type SheetRowTap,
   type BulkScope,
 } from './sheet'
+export { RoleTable, sheetFor, type RoleSheets, type RoleTableProps } from './roles'
