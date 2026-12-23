@@ -13,11 +13,12 @@ import { useShiftProfile } from '../../hooks/useShiftProfile'
 import { useSettings, useShell } from '../../lib/shell-context'
 import { getTimetableRange } from '../../services/timetable.service'
 import { closuresOf, type Shut } from './data/closures'
-import { examsOf, examWindowsOf, type ExamDates } from './data/exams'
+import { examsOf, examTermsOf, examWindowsOf, type ExamDates } from './data/exams'
 import { calendarFeeds } from './data/feeds'
 import { bellOf, ownLessons, type OwnLesson } from './data/lessons'
 import { schoolYearQuery } from './data/school-year'
 import { termAt, type SchoolTerm } from './data/term'
+import { EXAMS, isFor } from './data/who-sees'
 
 const kinds = createKindRegistry()
 
@@ -142,14 +143,15 @@ interface SchoolYearDates {
 /** What the Month, Term and Year draw their marks from; undefined with no current year. */
 export function useSchoolDates(): Reading & { dates: SchoolYearDates | undefined } {
   const query = useSchoolYear()
+  const everyExam = isFor(usePersonas(), EXAMS)
   const weekStart = useWeekStart()
   const year = query.data
   const dates = useMemo(
     () =>
       year && year.days.length > 0
-        ? { start: year.startDate, end: year.endDate, weekStart, weekend: [0, 1, 2, 3, 4, 5, 6].filter((day) => !year.schoolWeek.includes(day)), closures: closuresOf(year), exams: [...examsOf(year), ...examWindowsOf(year)] }
+        ? { start: year.startDate, end: year.endDate, weekStart, weekend: [0, 1, 2, 3, 4, 5, 6].filter((day) => !year.schoolWeek.includes(day)), closures: closuresOf(year), exams: everyExam ? [...examsOf(year), ...examWindowsOf(year)] : examTermsOf(year) }
         : undefined,
-    [year, weekStart],
+    [year, weekStart, everyExam],
   )
   return { dates, ...reading(query) }
 }

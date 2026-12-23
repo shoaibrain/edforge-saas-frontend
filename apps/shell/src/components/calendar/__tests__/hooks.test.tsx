@@ -74,6 +74,12 @@ describe('the school’s own dates', () => {
     expect(result.current.dates.dates!.closures).toHaveLength(4)
     expect(apiGet).toHaveBeenCalledTimes(1)
   })
+
+  it('marks the exams as one run for those who don’t follow each grade’s', async () => {
+    who.personas = ['nurse']
+    const { result } = renderHook(() => useSchoolDates(), { wrapper: wrapper() })
+    await waitFor(() => expect(result.current.dates?.exams.map((each) => each.title)).toEqual(['Winter term exams']))
+  })
 })
 
 describe('useSchoolBell', () => {

@@ -133,6 +133,17 @@ describe('feed contract', () => {
     expect(read.failed).toEqual([{ feed: 'leave', reason: 'timeout' }, { feed: 'exams', reason: 'offline' }])
   })
 
+  it('shows an unlisted feed’s items without offering their layer, unless another feed offers it', async () => {
+    const engine = createCalendarEngine(createKindRegistry())
+    engine.register({ id: 'dates', kinds: ['exam'], read: async () => ({ state: 'ready', items: [item('Winter term exams', 'exam', '2027-02-12')], unlisted: true }) })
+    const exams = async () => {
+      const { items, layers } = await engine.read(week, viewer)
+      return [items.length, layers.find((l) => l.id === 'exams')!.absent]
+    }
+    expect(await exams()).toEqual([1, true])
+    engine.register(feed('exams', ['exam'], []))
+    expect(await exams()).toEqual([1, false])
+  })
   it('names a layer unavailable when only one of its feeds failed, and still shows what the other gave', async () => {
     const engine = createCalendarEngine(createKindRegistry())
     engine.register(feed('exams', ['exam'], [item('a1', 'exam', '2027-02-12')]))

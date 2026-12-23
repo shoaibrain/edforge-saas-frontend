@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createCalendarEngine, createKindRegistry } from '@edforge/ui'
 import { calendarFeeds, monthsAround } from '../feeds'
 import { winter } from './year.fixture'
@@ -14,6 +14,8 @@ const leave = [
   { leaveId: 'l1', staffName: 'Ryan Doyle', leaveType: 'professional_development', startDate: '2027-02-10', endDate: '2027-02-12', substituteStaffId: 's2', substituteStaffName: 'Walter Lawson' },
   { leaveId: 'l2', staffName: 'Allison Porter', leaveType: 'family_medical', startDate: '2027-02-10', endDate: '2027-02-10' },
 ]
+const bill = (more: object) => ({ id: 'i1', invoiceNumber: 'INV-2026-0412', studentName: 'Ethan Sullivan', dueDate: '2027-01-30', amountDue: 4500, currency: 'USD', billingPeriod: 'January 2027', lineItems: [{ description: 'Tuition' }], ...more })
+const BILLS = `/finance/schools/${SCHOOL}/invoices`
 type Answer = unknown
 let answers: Record<string, () => Answer>
 
@@ -60,9 +62,81 @@ describe('calendarFeeds', () => {
     const teacher = await titles(['teacher'])
     expect(teacher).toContain('Grades due, winter term')
     expect(teacher.join()).not.toMatch(/fees|Ryan Doyle/)
-    expect(await titles(['accountant'])).toEqual(['2 fees due', 'Early finish', 'Presidents’ Day', 'Staff learning day'])
-    expect(await titles(['nurse'])).toEqual(['Early finish', 'Presidents’ Day', 'Staff learning day'])
+    expect(await titles(['accountant'])).toEqual(['2 fees due', 'Early finish', 'Winter term exams', 'Presidents’ Day', 'Staff learning day'])
+    expect(await titles(['nurse'])).toEqual(['Early finish', 'Winter term exams', 'Presidents’ Day', 'Staff learning day'])
     expect(await titles(['parent'])).not.toContain('Grades due, winter term')
+  })
+
+  it('tells everyone when the term’s exams run, and each grade’s only to those they concern', async () => {
+    for (const persona of ['accountant', 'nurse', 'staff']) {
+      const { items, layers } = await calendar()([persona])
+      expect(items.filter((item) => item.kind === 'exam')).toEqual([{ id: 'term-exams:t1', kind: 'exam', title: 'Winter term exams', start: '2027-02-12', end: '2027-02-18' }])
+      // Staff see the dates without an Exams layer to turn off.
+      expect(layers.find((layer) => layer.id === 'exams')!.absent).toBe(persona === 'staff')
+    }
+    for (const persona of ['admin', 'teacher', 'counselor', 'parent', 'student']) {
+      expect((await calendar()([persona])).items.filter((item) => item.kind === 'exam').map((item) => item.title)).toEqual(['Winter term exams, Grades 6 to 8'])
+    }
+  })
+
+  it('works the run out from the exams when the term has no exam dates', async () => {
+    answers['/academics/attendance/school-calendar'] = () => {
+      const year = winter()
+      return { ...year, blocks: [], terms: [{ termId: 't1', name: 'Winter term', startDate: '2026-11-30', endDate: '2027-02-26' }], exams: [{ ...year.exams![0], endDate: '2027-02-16' }, { ...year.exams![0], examId: 'e3', startDate: '2027-02-15', endDate: '2027-02-17' }] }
+    }
+    expect((await calendar()(['nurse'])).items.filter((item) => item.kind === 'exam')).toMatchObject([{ title: 'Winter term exams', start: '2027-02-12', end: '2027-02-17' }])
+  })
+
+  it('leaves parent-teacher meetings out of a student’s calendar', async () => {
+    expect(await titles(['student'])).not.toContain('Parent-teacher meetings')
+    for (const persona of ['parent', 'staff', 'teacher']) expect(await titles([persona])).toContain('Parent-teacher meetings')
+  })
+
+  describe('a parent’s bills', () => {
+    beforeEach(() => vi.useFakeTimers({ now: new Date('2027-02-10T17:00:00Z'), toFake: ['Date'] }))
+    afterEach(() => vi.useRealTimers())
+    const fees = async (personas: string[]) => {
+      const { items, layers } = await calendar()(personas)
+      return { items: items.filter((item) => item.kind === 'fees'), layer: layers.find((layer) => layer.id === 'fees')! }
+    }
+
+    it('are their own children’s: a late one is about today, the next one is on its day', async () => {
+      answers[BILLS] = () => ({ items: [bill({}), bill({ id: 'i2', invoiceNumber: 'INV-2027-0031', studentName: 'Anna Sullivan', dueDate: '2027-02-28', amountDue: 3600.5, billingPeriod: '2027-02' }), bill({ id: 'i3', amountDue: 0 })], hasMore: false })
+      const { items, layer } = await fees(['parent'])
+      expect(items).toEqual([
+        { id: 'bill:i1', kind: 'fees', title: 'Ethan’s January tuition is 11 days late', short: 'Ethan: $ 4,500 late', start: '2027-02-10', status: { word: '$ 4,500', tone: 'warning' }, who: 'INV-2026-0412', whose: 'Ethan' },
+        { id: 'bill:i2', kind: 'fees', title: 'Anna’s tuition is due', short: 'Anna: $ 3,600.50 due', start: '2027-02-28', dayWord: 'Due', status: { word: '$ 3,600.50' }, who: 'INV-2027-0031', whose: 'Anna' },
+      ])
+      expect(layer).toMatchObject({ count: 2, absent: false, unavailable: false })
+      expect(apiGet).toHaveBeenCalledWith(BILLS, { status: 'issued,partially_paid,overdue', limit: 100 }, expect.anything())
+    })
+
+    it('read every page, and are named unread rather than shown in part', async () => {
+      answers[BILLS] = () => (apiGet.mock.calls.filter(([path]) => path === BILLS).length === 1 ? { items: [bill({})], hasMore: true, lastEvaluatedKey: 'next' } : { items: [bill({ id: 'i2' })], hasMore: false })
+      expect((await fees(['parent'])).items).toHaveLength(2)
+      expect(apiGet).toHaveBeenCalledWith(BILLS, expect.objectContaining({ cursor: 'next' }), expect.anything())
+      for (const part of [{ partial: true, hasMore: false }, { hasMore: true }, { hasMore: true, lastEvaluatedKey: 'again' }]) {
+        answers[BILLS] = () => ({ items: [bill({})], ...part })
+        expect(await fees(['parent'])).toMatchObject({ items: [], layer: { unavailable: true } })
+      }
+    })
+
+    it('have no layer when the server refuses, and are unread when it fails', async () => {
+      const refuse = (status: number) => () => {
+        throw fail(status)
+      }
+      answers[BILLS] = refuse(403)
+      expect((await fees(['parent'])).layer).toMatchObject({ absent: true, unavailable: false })
+      answers[BILLS] = refuse(500)
+      expect((await fees(['parent'])).layer).toMatchObject({ unavailable: true })
+    })
+
+    it('are never asked for where the answer would be every family’s, nor for a student', async () => {
+      for (const personas of [['student'], ['principal', 'parent'], ['accountant', 'parent'], ['admin', 'parent'], ['teacher']]) await calendar()(personas)
+      expect(apiGet.mock.calls.map(([path]) => path)).not.toContain(BILLS)
+      await calendar()(['teacher', 'parent'])
+      expect(apiGet.mock.calls.map(([path]) => path)).toContain(BILLS)
+    })
   })
 
   it('never asks for leave or grading dates on behalf of someone who doesn’t see them', async () => {
@@ -117,7 +191,7 @@ describe('calendarFeeds', () => {
       throw fail(403)
     }
     answers['/calendar-blocks'] = () => ({ items: winter().blocks, hasMore: false })
-    expect(await titles(['accountant'])).toEqual(['Early finish', 'Staff learning day'])
+    expect(await titles(['accountant'])).toEqual(['Early finish', 'Winter term exams', 'Staff learning day'])
   })
 })
 

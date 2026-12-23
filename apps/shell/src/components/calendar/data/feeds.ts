@@ -4,19 +4,20 @@
  * them but leave.
  *
  * Not here, because the server has no read for it: health visits, clubs, bus
- * changes, meetings with a time and a room, drills, who an event is for, and
- * whether the viewer is in it.
+ * changes, meetings with a time and a room, drills, who an event is for,
+ * whether the viewer is in it, and the day a family's next bill goes out.
  */
 import type { LeaveType, SchoolLeaveListResponse } from '@aibrains/shared-types'
 import { readApiError } from '@edforge/api-client'
-import { addIsoDays } from '@edforge/date-utils'
+import { addIsoDays, schoolToday } from '@edforge/date-utils'
 import type { CalendarFeed, CalendarItem, CalendarRange, FeedResult } from '@edforge/ui'
 import type { QueryClient } from '@tanstack/react-query'
 import { apiGet } from '../../../lib/api'
 import { closuresOf, isClosure, spanOf, type YearBlock } from './closures'
-import { examsOf, examWindowsOf, isExamBlock } from './exams'
+import { examsOf, examTermsOf, examWindowsOf, isExamBlock } from './exams'
+import { billItems, openBills } from './family-fees'
 import { schoolYearOf, type SchoolYear } from './school-year'
-import { EXAMS, FEES, GRADES_DUE, isFamily, isFor, LEADERS, MEETINGS, REPORT_CARDS, SCHOOL_EVENTS } from './who-sees'
+import { EXAMS, EXAMS_LAYER, FEES, GRADES_DUE, isFamily, isFor, isPaying, LEADERS, MEETINGS, REPORT_CARDS, SCHOOL_EVENTS } from './who-sees'
 
 const HIDDEN: FeedResult = { state: 'hidden' }
 const UNREAD: FeedResult = { state: 'unavailable' }
@@ -124,8 +125,11 @@ export function calendarFeeds(client: QueryClient): CalendarFeed[] {
     {
       id: 'school.exam-dates',
       kinds: ['exam'],
-      read: async (_range, { schoolId, personas }) =>
-        isFor(personas, EXAMS) ? fromYear(schoolId, (year) => (year.terms === null ? null : year), (year) => examWindowsOf(year).map((each) => ({ ...each, kind: 'exam' }))) : HIDDEN,
+      read: async (_range, { schoolId, personas }) => {
+        const dates = isFor(personas, EXAMS) ? examWindowsOf : examTermsOf
+        const result = await fromYear(schoolId, (year) => (year.terms === null ? null : year), (year) => dates(year).map((each) => ({ ...each, kind: 'exam' })))
+        return result.state === 'ready' && !isFor(personas, EXAMS_LAYER) ? { ...result, unlisted: true } : result
+      },
     },
     {
       id: 'academics.exams',
@@ -149,6 +153,16 @@ export function calendarFeeds(client: QueryClient): CalendarFeed[] {
       },
     },
     { id: 'finance.fees', kinds: ['fees'], read: async (_range, { schoolId, personas }) => (isFor(personas, FEES) ? fromYear(schoolId, (year) => year.fees, feeItems) : HIDDEN) },
+    {
+      id: 'finance.family-bills',
+      kinds: ['fees'],
+      read: async (_range, { schoolId, personas }) => {
+        if (!isPaying(personas)) return HIDDEN
+        const bills = await client.fetchQuery({ queryKey: ['calendar', 'family-bills', schoolId], queryFn: async ({ signal }) => ({ open: await openBills(schoolId, signal) }), staleTime: FIVE_MINUTES })
+        if (bills.open === null) return UNREAD
+        return bills.open ? ready(billItems(bills.open, schoolToday())) : HIDDEN
+      },
+    },
     {
       id: 'people.leave',
       kinds: ['leave'],

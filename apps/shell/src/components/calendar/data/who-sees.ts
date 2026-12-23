@@ -14,11 +14,17 @@ const FAMILIES: Audience = ['parent', 'student']
 /** What the school puts on: an assembly, a program, graduation. */
 export const SCHOOL_EVENTS: Audience = [...TEACHING, ...FAMILIES]
 /** Parent-teacher meetings: also for those who are part of the day around them. */
-export const MEETINGS: Audience = [...TEACHING, 'counselor', 'staff', ...FAMILIES]
+export const MEETINGS: Audience = [...TEACHING, 'counselor', 'staff', 'parent']
+/** Each grade's exams. Everyone else sees when a term's exams run, for that changes the school's day. */
 export const EXAMS: Audience = [...TEACHING, 'counselor', ...FAMILIES]
+/** Who has the Exams layer to show and hide. */
+export const EXAMS_LAYER: Audience = [...EXAMS, 'accountant', 'nurse']
 export const GRADES_DUE: Audience = TEACHING
 export const REPORT_CARDS: Audience = [...TEACHING, ...FAMILIES]
 export const FEES: Audience = ['admin', 'accountant']
+/** The server answers these with every family's bills, not with their own children's. */
+const SCHOOL_BILLS: Audience = [...LEADERS, 'accountant']
 
 export const isFor = (personas: readonly string[], audience: Audience) => audience.some((persona) => personas.includes(persona))
+export const isPaying = (personas: readonly string[]) => personas.includes('parent') && !isFor(personas, SCHOOL_BILLS)
 export const isFamily = (personas: readonly string[]) => personas.length > 0 && personas.every((persona) => FAMILIES.some((each) => each === persona))
