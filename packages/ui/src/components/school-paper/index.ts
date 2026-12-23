@@ -6,6 +6,7 @@ export {
   inkOnFill,
   inkOnPaper,
   monogramOf,
+  PAPER,
   paperColors,
   type IdCardTemplate,
   type LocalizedText,

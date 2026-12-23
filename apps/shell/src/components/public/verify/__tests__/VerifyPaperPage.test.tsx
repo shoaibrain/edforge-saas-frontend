@@ -1,0 +1,121 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { VerifyPaperPage } from '../VerifyPaperPage'
+import { documentTypeLabel } from '../paper-check'
+
+function reply(status: number, body?: unknown) {
+  return vi.fn().mockResolvedValue(new Response(body ? JSON.stringify(body) : null, { status }))
+}
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('VerifyPaperPage', () => {
+  it('shows a genuine paper with school, kind, number and shortened name, and sends the token only in the path', async () => {
+    const fetchMock = reply(200, {
+      status: 'valid',
+      schoolName: 'Scoggins Academy',
+      documentType: 'transfer_certificate',
+      paperNumber: 'TC-2026-0042',
+      holderMasked: 'Aarav S.',
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<VerifyPaperPage token="abc/def" />)
+    expect(await screen.findByRole('heading', { name: 'Genuine paper' })).toBeInTheDocument()
+    expect(screen.getByText('Scoggins Academy')).toBeInTheDocument()
+    expect(screen.getByText('Transfer certificate')).toBeInTheDocument()
+    expect(screen.getByText('TC-2026-0042')).toBeInTheDocument()
+    expect(screen.getAllByText(/Aarav S\./).length).toBeGreaterThan(0)
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/tenants/verify/abc%2Fdef')
+    expect(init.credentials).toBe('omit')
+    expect(init.headers).toEqual({ Accept: 'application/json' })
+  })
+
+  it('names the duplicate copy', async () => {
+    vi.stubGlobal('fetch', reply(200, { status: 'valid', schoolName: 'S', documentType: 'id_card', duplicateNumber: 2 }))
+    render(<VerifyPaperPage token="t" />)
+    expect(await screen.findByText(/^Copy/)).toBeInTheDocument()
+  })
+
+  it('says a revoked paper is no longer valid', async () => {
+    vi.stubGlobal('fetch', reply(200, { status: 'revoked', schoolName: 'S', documentType: 'certificate' }))
+    render(<VerifyPaperPage token="t" />)
+    expect(await screen.findByRole('heading', { name: 'Withdrawn' })).toBeInTheDocument()
+    expect(screen.getByText(/Don’t accept it/)).toBeInTheDocument()
+    expect(screen.queryByText('Compare with the paper in your hand')).not.toBeInTheDocument()
+  })
+
+  it('answers 404 with one neutral state', async () => {
+    vi.stubGlobal('fetch', reply(404, { message: 'x' }))
+    render(<VerifyPaperPage token="t" />)
+    expect(await screen.findByRole('heading', { name: 'This paper couldn’t be verified' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Check again' })).not.toBeInTheDocument()
+  })
+
+  it('never calls an outage a forgery, and retries', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: 'valid', schoolName: 'S', documentType: 'id_card' }), { status: 200 }),
+      )
+    vi.stubGlobal('fetch', fetchMock)
+    render(<VerifyPaperPage token="t" />)
+    expect(await screen.findByRole('heading', { name: 'The check didn’t run' })).toBeInTheDocument()
+    expect(screen.getByText(/says nothing about the paper/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Check again' }))
+    expect(await screen.findByRole('heading', { name: 'Genuine paper' })).toBeInTheDocument()
+  })
+
+  it('shows an offline state when the request cannot be made', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+    render(<VerifyPaperPage token="t" />)
+    expect(await screen.findByRole('heading', { name: 'The check didn’t run' })).toBeInTheDocument()
+  })
+
+  it('shows loading first and asks search engines to skip the page', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => undefined)))
+    const { unmount } = render(<VerifyPaperPage token="t" />)
+    expect(screen.getByText(/Checking with the school/)).toBeInTheDocument()
+    await waitFor(() => expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, nofollow'))
+    unmount()
+    expect(document.querySelector('meta[name="robots"]')).toBeNull()
+  })
+
+  it('writes a document type in words', () => {
+    expect(documentTypeLabel('admit_card')).toBe('Admit card')
+    expect(documentTypeLabel('TransferCertificate')).toBe('Transfer certificate')
+  })
+})
+
+describe('VerifyPaperPage: only what the owner ruled', () => {
+  it('draws no issue date, class, birth date or contact even when the response carries them', async () => {
+    vi.stubGlobal(
+      'fetch',
+      reply(200, {
+        status: 'valid',
+        schoolName: 'S',
+        documentType: 'id_card',
+        issuedOn: '2026-12-01',
+        fullName: 'Aarav Sharma',
+        dateOfBirth: '2012-03-04',
+        grade: '7',
+        phone: '9800000000',
+      }),
+    )
+    const { container } = render(<VerifyPaperPage token="t" />)
+    await screen.findByRole('heading', { name: 'Genuine paper' })
+    const text = container.textContent ?? ''
+    for (const leaked of ['Aarav Sharma', '2012', '9800000000', 'December', 'Issued on']) expect(text).not.toContain(leaked)
+  })
+
+  it('leaves the number and name rows out until the response carries them', async () => {
+    vi.stubGlobal('fetch', reply(200, { status: 'valid', schoolName: 'S', documentType: 'id_card' }))
+    render(<VerifyPaperPage token="t" />)
+    await screen.findByRole('heading', { name: 'Genuine paper' })
+    expect(screen.queryByText('Paper number')).not.toBeInTheDocument()
+    expect(screen.queryByText('Issued to')).not.toBeInTheDocument()
+    expect(screen.getByText(/paper of this kind/)).toBeInTheDocument()
+  })
+})
