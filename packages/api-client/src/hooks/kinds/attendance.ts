@@ -11,7 +11,7 @@ import type {
   SectionAttendanceResponseDto,
   UpdateSectionAttendanceDto,
 } from '@aibrains/shared-types'
-import { apiDelete, apiGet, apiPatch } from '../../index'
+import { apiDelete, apiGet, apiPatch, type RoleContext } from '../../index'
 import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '../../school-reads'
 import { countKeys } from '../useCounts'
 import { asStaff, given, metaFor, seg, useKindRead, useKindWrite, withSchool, type Access, type Id, type KindRead } from './read'
@@ -23,7 +23,7 @@ const DAY = '/academics/attendance'
 export const attendanceKindKeys = {
   section: (schoolId: Id, sectionId: Id, date: string) => ['section-attendance', 'day', schoolId, sectionId, date] as const,
   range: (schoolId: Id, sectionId: Id, from: string, to: string) => ['section-attendance', 'range-read', schoolId, sectionId, from, to] as const,
-  student: (schoolId: Id, sectionId: Id, studentId: Id, from: string, to: string) => ['section-attendance', 'student-read', schoolId, sectionId, studentId, from, to] as const,
+  student: (schoolId: Id, sectionId: Id, studentId: Id, from: string, to: string, role?: RoleContext) => ['section-attendance', 'student-read', schoolId, sectionId, studentId, from, to, role ?? null] as const,
   school: countKeys.attendanceOverview,
   due: (schoolId: Id, mine: boolean) => ['attendance', 'backlog', schoolId, mine] as const,
   followUps: (schoolId: Id, days?: number) => ['attendance', 'follow-ups', schoolId, days ?? null] as const,
@@ -48,11 +48,14 @@ export function useSectionDays(schoolId: Id, sectionId: Id, { from, to }: { from
   })
 }
 
-/** One student's days in one class. */
+/** One student's days in one class. A row for anyone else, or for another class, is never handed to the page. */
 export function useStudentDays(schoolId: Id, sectionId: Id, studentId: Id, { from, to }: { from: string; to: string }, { canRead, role }: Access = {}) {
   return useKindRead({
-    queryKey: attendanceKindKeys.student(schoolId, sectionId, studentId, from, to),
-    fetch: () => apiGet<SectionAttendanceResponseDto[]>(`${SECTION}/student/${seg(studentId ?? '')}`, { schoolId, sectionId, startDate: from, endDate: to }, metaFor(role)),
+    queryKey: attendanceKindKeys.student(schoolId, sectionId, studentId, from, to, role),
+    fetch: async () => {
+      const days = await apiGet<SectionAttendanceResponseDto[]>(`${SECTION}/student/${seg(studentId ?? '')}`, { schoolId, sectionId, startDate: from, endDate: to }, metaFor(role))
+      return days.filter((day) => day.studentId === studentId && day.sectionId === sectionId)
+    },
     ready: !!schoolId && !!sectionId && !!studentId, canRead,
   })
 }
