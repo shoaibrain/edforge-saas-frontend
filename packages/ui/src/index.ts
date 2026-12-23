@@ -511,3 +511,6 @@ export {
 export * from './components/two-person-request'
 // School paper (SP-1..SP-6): what a school hands out, in the school's brand
 export * from './components/school-paper'
+
+// Queue layout (waiting list, month board, decision panel)
+export * from './components/page-kit/queue'
