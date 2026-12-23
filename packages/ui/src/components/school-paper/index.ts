@@ -8,6 +8,7 @@ export {
   monogramOf,
   paperColors,
   type IdCardTemplate,
+  type PaperCrest,
   type LocalizedText,
   type PaperColors,
   type PaperLanguage,
