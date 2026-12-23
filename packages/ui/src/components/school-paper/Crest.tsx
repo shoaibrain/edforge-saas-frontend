@@ -1,6 +1,17 @@
 import type { CSSProperties } from 'react'
 import { PAPER, monogramOf, paperColors, type PaperColors, type SchoolPaperBrand } from './brand'
 
+/** The shape the monogram sits in when the school has no logo: a rounded square, a shield or a ringed seal. */
+export type PaperCrest = 'square' | 'shield' | 'seal'
+
+// Kept beside the crest so brand.ts, the colour maths, stays as it is.
+declare module './brand' {
+  interface SchoolPaperBrand {
+    /** Rounded square when absent. */
+    crest?: PaperCrest
+  }
+}
+
 export interface SchoolCrestProps {
   brand: SchoolPaperBrand
   /** Drawn width and height in px; the plate around it adds 8. */

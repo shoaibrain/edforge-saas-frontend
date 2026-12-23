@@ -84,9 +84,9 @@ function boxInitials(name: string): string {
 /** No photo yet: the holder's initials fill the photo box (kit photoOf), never a silhouette or an avatar. */
 function InitialsPhoto({ name, label }: { name: string; label: string }) {
   return (
-    <svg className="sp-photo" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" role="img" aria-label={label}>
-      <rect width="100" height="100" fill={PAPER.initialsBox} />
-      <text x="50" y="63.1" textAnchor="middle" fontFamily="var(--font-sans)" fontWeight={600} fontSize="36" fill={PAPER.initialsInk}>
+    <svg className="sp-photo sp-initials" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" role="img" aria-label={label}>
+      <rect width="100" height="100" />
+      <text x="50" y="63.1" textAnchor="middle" fontFamily="var(--font-sans)" fontWeight={600} fontSize="36">
         {boxInitials(name)}
       </text>
     </svg>

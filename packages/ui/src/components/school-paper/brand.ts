@@ -15,9 +15,6 @@ export type LocalizedText = Partial<Record<PaperLanguage, string>>
 
 export type IdCardTemplate = 'band' | 'tall'
 
-/** The shape the monogram sits in when the school has no logo: a rounded square, a shield or a ringed seal. */
-export type PaperCrest = 'square' | 'shield' | 'seal'
-
 export interface SchoolPaperBrand {
   name: LocalizedText
   motto?: LocalizedText
@@ -30,8 +27,6 @@ export interface SchoolPaperBrand {
   /** What to draw when there is no logo; derived from the name when absent. */
   monogram?: string
   template?: IdCardTemplate
-  /** Rounded square when absent. */
-  crest?: PaperCrest
 }
 
 /** The paper's own colours: white paper, near-black ink, so it prints on any printer (SP-3). */
@@ -44,19 +39,8 @@ export const PAPER = {
   photoBox: '#e6e6e3',
   photoBoxEdge: '#8c867c',
   onLight: '#1a1814',
-  /** A photo box with no photo holds the holder's initials on this ground, in this ink. */
-  // guardrail-allow style/colour-literal: printed paper keeps its own grey in every theme (kit photoOf, SP-3)
-  initialsBox: '#e6e9ea',
-  // guardrail-allow style/colour-literal: printed paper keeps its own ink in every theme (kit photoOf, SP-3)
-  initialsInk: '#55606a',
-  /** The crop gap drawn around each card on a printer's sheet. */
-  // guardrail-allow style/colour-literal: the crop gap is printed, the same in every theme (kit .idc-slot)
-  cropMark: '#c8c2b8',
   black: '#000000',
 } as const
-
-/** A letter sheet lying on the screen: the same lift in every theme (the night filter dims it). */
-export const SHEET_SHADOW = '0 0 0 .5px rgba(0,0,0,.16), 0 2px 4px rgba(0,0,0,.06), 0 16px 40px rgba(0,0,0,.10)'
 
 const HEX = /^#[0-9a-f]{6}$/i
 

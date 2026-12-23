@@ -4,6 +4,7 @@
  * photo yet. The sample school has no photos, so the others print their initials in the photo box.
  */
 import type { SchoolPaperBrand } from '@edforge/ui'
+import alder from './alder.json'
 
 export interface GoldenHolder {
   name: string
@@ -34,15 +35,7 @@ export const GRADE_9A: GoldenHolder[] = [
   ['Felix Singh', '2026-6554'],
 ].map(([name, studentId]) => ({ name: name!, studentId: studentId!, photo: !NO_PHOTO.has(studentId!) }))
 
-export const ALDER: SchoolPaperBrand = {
-  name: { en: 'Alder Ridge School' },
-  motto: { en: 'Learning with purpose' },
-  address: { en: '240 Linden Street, Ridgeton, CO · (970) 555-0145' },
-  // guardrail-allow style/colour-literal: the sample school's own brand colour, school data printed on its papers (SP-1)
-  color: '#1d3a6e',
-  monogram: 'AR',
-  crest: 'shield',
-  template: 'tall',
-}
+/** The sample school's own brand, as data: its colour, crest and words print on its papers (SP-1). */
+export const ALDER = alder as SchoolPaperBrand
 
 export const VALID_UNTIL = 'Valid until Jun 11, 2027'
