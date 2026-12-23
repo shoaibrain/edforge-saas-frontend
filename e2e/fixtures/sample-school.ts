@@ -4,53 +4,59 @@
  *
  *   await mockSampleSchool(page, { persona: 'admin' })
  *
- * The signed-in person is the persona's record (Rachel Bennett, Claire Greene, Sarah Carter, ...),
- * the tenant is GENERIC with US regional settings, the school list is Alder Ridge and the
+ * The signed-in person is the persona's record (Rachel Bennett, Claire Greene, Sarah Carter, ...)
+ * in its own role: the organization admin is a TenantAdmin with no role at the school, the others
+ * hold their one school role; 'visitor' is signed out. Pair it with test.use({ role }) of the
+ * persona's sessionRole so the shell's own mock layer answers as the same role. The tenant is GENERIC with US regional settings, the school list is Alder Ridge and the
  * organization's other schools, and the page's clock is frozen at 10:48 AM Mountain time on
  * Wednesday, February 10, 2027. The sample school's handlers answer first; a request they don't
  * answer falls through to mockShellApi.
  */
 
 import type { Page } from '@playwright/test'
-import { SAMPLE, samplePersona, schoolDto, workspaceSettingsDto } from '../../test-utils/fixtures/sample-school'
+import { SAMPLE, schoolDto, sessionPermissions, sessionPersona, sessionProfile, workspaceSettingsDto } from '../../test-utils/fixtures/sample-school'
 import { sampleSchoolHandlers } from '../../test-utils/mocks/sample-school'
 import { serveHandlers } from './msw-route'
+import { AUTH_STORAGE_KEY } from './role-data.mjs'
 
 const json = (body: unknown) => ({ contentType: 'application/json', body: JSON.stringify(body) })
 const gets = (page: Page, glob: string, body: () => unknown) => page.route(glob, (route) => (route.request().method() === 'GET' ? route.fulfill(json(body())) : route.fallback()))
 
+/** The persona ids mockSampleSchool takes: every persona of the fixture, and the signed-out visitor. */
+export const SAMPLE_PERSONA_IDS = [...SAMPLE.personas.map((p) => p.id), 'visitor'] as const
+
 export async function mockSampleSchool(page: Page, opts: { persona: string }): Promise<void> {
-  const p = samplePersona(opts.persona)
-  const name = `${p.firstName} ${p.lastName}`
   const school = SAMPLE.school
-  const role = p.sessionRole === 'TenantAdmin' ? 'Principal' : p.sessionRole
 
   await page.clock.setFixedTime(new Date(SAMPLE.now.iso))
   await serveHandlers(page, sampleSchoolHandlers(), { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/[^/]+$|schools$)/.test(url.pathname) })
 
-  await gets(page, '**/api/users/me', () => ({
-    id: p.userId,
-    email: p.staffId ? SAMPLE.staff.find((s) => s.id === p.staffId)!.email : `${p.firstName}.${p.lastName}@example.com`.toLowerCase(),
-    name,
-    displayName: name,
-    firstName: p.firstName,
-    lastName: p.lastName,
-    tenantId: SAMPLE.tenant.id,
-    tenantName: SAMPLE.tenant.name,
-    globalRole: p.sessionRole === 'TenantAdmin' ? 'TenantAdmin' : 'StandardUser',
-    assignments: [{ schoolId: school.id, schoolName: school.name, role }],
-    ...(p.staffId ? { staffId: p.staffId } : {}),
-    ...(p.id === 'parent' ? { childrenIds: SAMPLE.families.find((f) => f.guardians.some((g) => g.id === p.guardianId))!.studentIds } : {}),
-    createdAt: `${SAMPLE.year.startDate}T08:00:00.000Z`,
-    updatedAt: `${SAMPLE.year.startDate}T08:00:00.000Z`,
-  }))
-  await gets(page, '**/api/users/me/permissions**', () => ({
-    userId: p.userId,
-    globalRole: p.sessionRole === 'TenantAdmin' ? 'TenantAdmin' : 'StandardUser',
-    isFullAccess: p.sessionRole === 'TenantAdmin',
-    schools: [{ schoolId: school.id, schoolName: school.name, roles: [role], permissions: [] }],
-    schoolPermissions: [],
-  }))
+  if (opts.persona === 'visitor') {
+    // Signed out: the seeded session is taken away before the app reads it.
+    await page.addInitScript((key) => window.localStorage.removeItem(key), AUTH_STORAGE_KEY)
+  } else {
+    const { persona: p, globalRole } = sessionPersona(opts.persona)
+    // The persona's own sign-in in place of the role fixture's E2E user, and Alder Ridge as the open school.
+    await page.addInitScript(
+      ([key, value]) => window.localStorage.setItem(key, value),
+      [AUTH_STORAGE_KEY, JSON.stringify({ state: { user: { id: p.userId, tenantId: SAMPLE.tenant.id, globalRole }, isAuthenticated: true }, version: 0 })],
+    )
+    const app = (await page.context().cookies()).find((c) => c.name === 'edforge-app')
+    if (app) {
+      const value = JSON.parse(decodeURIComponent(app.value)) as { state: Record<string, unknown> }
+      value.state = { ...value.state, activeSchoolId: school.id, activeSchoolStatus: 'active' }
+      await page.context().addCookies([{ ...app, value: encodeURIComponent(JSON.stringify(value)) }])
+    }
+    const permissions = sessionPermissions(opts.persona)
+    await gets(page, '**/api/users/me', () => sessionProfile(opts.persona))
+    await page.route('**/api/users/me/permissions**', (route) =>
+      route.request().method() !== 'GET'
+        ? route.fallback()
+        : permissions
+          ? route.fulfill(json(permissions))
+          : route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ message: 'Not mocked' }) }),
+    )
+  }
   await gets(page, '**/api/tenants/*', () => ({
     id: SAMPLE.tenant.id,
     name: SAMPLE.tenant.name,

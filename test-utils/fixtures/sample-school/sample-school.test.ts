@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   academicYearResponseSchema,
+  currentUserProfileSchema,
   enrollmentResponseSchema,
   familyListResponseSchema,
   schoolResponseSchema,
@@ -11,11 +12,12 @@ import {
   staffResponseSchema,
   studentListResponseSchema,
   studentResponseSchema,
+  userPermissionsResponseSchema,
   workspaceSettingsResponseSchema,
 } from '@aibrains/shared-types'
 // @ts-expect-error the generator is plain JavaScript
 import { build, findSource, serialize } from '../../../scripts/sample-school/generate.mjs'
-import { SAMPLE, academicYearDto, enrollmentDto, familyListItem, schoolDto, sectionDto, staffDto, studentDto, studentsOf, workspaceSettingsDto } from '.'
+import { SAMPLE, academicYearDto, enrollmentDto, familyListItem, schoolDto, sectionDto, sessionPermissions, sessionPersona, sessionProfile, staffDto, studentDto, studentsOf, workspaceSettingsDto } from '.'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 const TEXT = readFileSync(join(__dirname, 'sample-school.json'), 'utf8')
@@ -38,6 +40,39 @@ describe('the sample school as API responses (published @aibrains/shared-types)'
     schoolResponseSchema.parse(schoolDto())
     academicYearResponseSchema.parse(academicYearDto())
     workspaceSettingsResponseSchema.parse(workspaceSettingsDto())
+  })
+})
+
+describe('each persona signs in as itself (published @aibrains/shared-types)', () => {
+  it('GET /users/me parses for every persona, with no field the published schema lacks', () => {
+    for (const p of SAMPLE.personas) currentUserProfileSchema.strict().parse(sessionProfile(p.id))
+  })
+  it('GET /users/me/permissions parses wherever the mock answers it', () => {
+    for (const p of SAMPLE.personas) {
+      const body = sessionPermissions(p.id)
+      if (body) userPermissionsResponseSchema.strict().parse(body)
+      else expect(sessionPersona(p.id).isAdmin, p.id).toBe(false)
+    }
+  })
+  it('the admin is the organization admin, not the principal', () => {
+    const admin = sessionProfile('admin')
+    const principal = sessionProfile('principal')
+    expect(`${admin.firstName} ${admin.lastName}`).toBe('Rachel Bennett')
+    expect(`${principal.firstName} ${principal.lastName}`).toBe('Margaret Whitfield')
+    expect(admin.userId).not.toBe(principal.userId)
+    expect(admin.globalRole).toBe('TenantAdmin')
+    expect(admin.assignments).toEqual([])
+    expect(sessionPermissions('admin')?.isFullAccess).toBe(true)
+    expect(principal.globalRole).toBe('TenantUser')
+    expect(principal.assignments.map((a) => [a.schoolId, a.role, a.roles])).toEqual([[SAMPLE.school.id, 'Principal', ['Principal']]])
+    expect(sessionPersona('admin').globalRole).toBe('TenantAdmin')
+    expect(sessionPersona('principal').globalRole).toBe('StandardUser')
+  })
+  it('every persona is its own user, and only the admin holds no school role', () => {
+    const profiles = SAMPLE.personas.map((p) => sessionProfile(p.id))
+    expect(new Set(profiles.map((u) => u.userId)).size).toBe(profiles.length)
+    expect(profiles.filter((u) => u.assignments.length === 0).map((u) => u.userId)).toEqual([sessionProfile('admin').userId])
+    for (const p of SAMPLE.personas) if (p.id !== 'admin') expect(sessionProfile(p.id).assignments[0].role, p.id).toBe(p.sessionRole)
   })
 })
 
@@ -66,10 +101,13 @@ describe('the sample school says what the design says', () => {
 })
 
 describe('nothing in it is real', () => {
-  it('phone numbers are fictional (555-0100 to 555-0199) and mail goes to the school domain or example.com', () => {
+  it('phone numbers are fictional (555-0100 to 555-0199) and every address ends in a reserved name', () => {
     const phones = [SAMPLE.school.phone, ...SAMPLE.families.flatMap((f) => f.guardians.map((g) => g.phone))]
     for (const p of phones) expect(p).toMatch(/^\(970\) 555-01\d\d$/)
-    for (const e of [...SAMPLE.staff.map((p) => p.email), ...SAMPLE.families.flatMap((f) => f.guardians.map((g) => g.email))]) expect(e).toMatch(/@(alderridge\.org|example\.com)$/)
+    for (const e of [...SAMPLE.staff.map((p) => p.email), ...SAMPLE.families.flatMap((f) => f.guardians.map((g) => g.email))]) expect(e).toMatch(/@(alderridge\.example|example\.com)$/)
+    for (const [, domain] of TEXT.matchAll(/@([a-z0-9.-]+)/gi)) expect(domain).toMatch(/(^|\.)example(\.com)?$/)
+    for (const p of SAMPLE.personas) expect(sessionProfile(p.id).email, p.id).toMatch(/@(alderridge\.example|example\.com)$/)
+    expect(schoolDto().email).toBe('office@alderridge.example')
   })
   it('no Nepal values and no live tenant names', () => {
     expect(TEXT).not.toMatch(/NPR|Kathmandu|bikram|ne-NP|PABSON|NPL|Scoggins|Janata|Poush|[\u0900-\u097F]/i)

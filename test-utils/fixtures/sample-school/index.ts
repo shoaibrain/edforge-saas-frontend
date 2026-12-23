@@ -9,12 +9,14 @@
 
 import type {
   AcademicYearResponseDto,
+  CurrentUserProfileDto,
   EnrollmentResponseDto,
   FamilyListItemDto,
   SchoolResponseDto,
   SectionResponseDto,
   StaffResponseDto,
   StudentResponseDto,
+  UserPermissionsResponseDto,
   WorkspaceSettingsResponseDto,
 } from '@aibrains/shared-types'
 import data from './sample-school.json' with { type: 'json' }
@@ -287,4 +289,59 @@ export function workspaceSettingsDto(): WorkspaceSettingsResponseDto {
     workspaceConfirmedAt: STAMP,
     ...stamp,
   }
+}
+
+/**
+ * The persona's sign-in. The organization admin is a TenantAdmin with no role at Alder Ridge (the
+ * design's "Organization admin"); every other persona is a tenant user holding its one school role.
+ */
+export function sessionPersona(id: string) {
+  const p = samplePersona(id)
+  const isAdmin = p.sessionRole === 'TenantAdmin'
+  return {
+    persona: p,
+    isAdmin,
+    /** The auth store's global role, as Cognito's custom:userRole gives it (packages/types GlobalRole). */
+    globalRole: (isAdmin ? 'TenantAdmin' : 'StandardUser') as 'TenantAdmin' | 'StandardUser',
+    schoolRole: isAdmin ? null : p.sessionRole,
+  }
+}
+
+function personaEmail(p: SamplePersona): string {
+  if (p.staffId) return sampleStaff(p.staffId).email
+  const guardian = p.guardianId && SAMPLE.families.flatMap((f) => f.guardians).find((g) => g.id === p.guardianId)
+  if (guardian) return guardian.email
+  return `${p.firstName}.${p.lastName}@example.com`.toLowerCase()
+}
+
+/** GET /users/me for the persona, in the published shape (currentUserProfileSchema). */
+export function sessionProfile(id: string): CurrentUserProfileDto {
+  const { persona: p, schoolRole } = sessionPersona(id)
+  const school = SAMPLE.school
+  return {
+    userId: p.userId,
+    email: personaEmail(p),
+    firstName: p.firstName,
+    lastName: p.lastName,
+    displayName: name(p),
+    globalRole: schoolRole ? 'TenantUser' : 'TenantAdmin',
+    status: 'active',
+    tenantId: SAMPLE.tenant.id,
+    tenantName: SAMPLE.tenant.name,
+    archetype: SAMPLE.tenant.archetype,
+    assignments: schoolRole ? [{ schoolId: school.id, schoolName: school.name, role: schoolRole, roles: [schoolRole], schoolStatus: 'active' }] : [],
+    defaultSchoolId: school.id,
+    ...stamp,
+  }
+}
+
+/**
+ * GET /users/me/permissions for the organization admin (full access, no school role). For a
+ * school role it is null: the e2e layer fails that read as the shell's own mock does
+ * (e2e/fixtures/network.ts), so the app decides from ROLE_PERMISSIONS, which mirrors the
+ * server's role defaults, instead of from a permission list nobody here can vouch for.
+ */
+export function sessionPermissions(id: string): UserPermissionsResponseDto | null {
+  const { persona: p, isAdmin } = sessionPersona(id)
+  return isAdmin ? { userId: p.userId, globalRole: 'TenantAdmin', isFullAccess: true, schools: [], schoolPermissions: [] } : null
 }
