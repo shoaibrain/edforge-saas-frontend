@@ -65,7 +65,7 @@ function Keys(props: TimeKeyHandlers & { enabled?: boolean }) {
 }
 
 describe('useTimeKeys (CL-6)', () => {
-  const make = () => ({ onToday: vi.fn(), onPrevious: vi.fn(), onNext: vi.fn(), onView: vi.fn() })
+  const make = () => ({ onToday: vi.fn(), onPrevious: vi.fn(), onNext: vi.fn(), onView: vi.fn(), views: ['day', 'week', 'month', 'term', 'year'] as const })
 
   it('T, arrows and D W M Y drive the calendar', () => {
     const h = make()
