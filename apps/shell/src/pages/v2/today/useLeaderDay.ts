@@ -6,7 +6,7 @@
  * off the page; it never turns into "nothing needs you".
  */
 import { useMemo } from 'react'
-import { useSchoolTimetable, useSectionsSummary, useStaffAttendance, useStaffLeave, type ReadState } from '@edforge/api-client/hooks'
+import { useSchoolDay, useSchoolTimetable, useSectionsSummary, useStaffAttendance, useStaffLeave, type ReadState } from '@edforge/api-client/hooks'
 import { useClassPeriods } from '../../../hooks/useClassPeriods'
 import { withDatedTimes } from '../../../lib/teacher-day'
 import { daySpine } from './model/day-spine'
@@ -27,10 +27,12 @@ export interface LeaderDay {
 const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
 const ok = (s: ReadState) => s === 'ready'
 
-export function useLeaderDay(schoolId: string, today: string, now: string, { canStaff = true }: { canStaff?: boolean } = {}): LeaderDay {
+export function useLeaderDay(schoolId: string, today: string, now: string, { canStaff = true, yearId }: { canStaff?: boolean; yearId?: string } = {}): LeaderDay {
   const timetable = useSchoolTimetable(schoolId, today)
   const bell = useClassPeriods(schoolId)
   const classes = useSectionsSummary(schoolId, { date: today })
+  // The overview says which classes are expected to take attendance: a subject class isn't when the school marks once a day.
+  const register = useSchoolDay(schoolId, yearId, today, { canRead: !!yearId })
   const marks = useStaffAttendance(schoolId, { from: today, to: today }, { canRead: canStaff })
   const away = useStaffLeave(schoolId, { from: today, to: today, status: 'approved' }, { canRead: canStaff })
   const waiting = useStaffLeave(schoolId, { from: today, to: addDays(today, 90), status: 'pending' }, { canRead: canStaff })
@@ -45,7 +47,10 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
     const items: LeaderItem[] = []
     if (ok(classes.state) && classes.data) {
       const list = classes.data.items
-      items.push(...notMarkedItems(periods, list, now))
+      const sections = ok(register.state) ? register.data?.sectionCompletion?.sections : undefined
+      const expected = sections && new Map(sections.map((x) => [x.sectionId, x.expected ?? x.keepsDailyRegister]))
+      const due = expected ? list.filter((c) => expected.get(c.sectionId) !== false) : list
+      items.push(...notMarkedItems(periods, due, now))
       if (ok(marks.state) && marks.data?.enabled) {
         const day: StaffMark[] = marks.data.days.find((d) => d.date === today)?.entries ?? []
         items.push(...noTeacherItems(periods, day, list, now))
@@ -63,5 +68,5 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
     const mins = (t: string | null) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : Number.NaN)
     const inSession = new Set(periods.filter((p) => mins(p.startTime) <= at && at < mins(p.endTime)).map((p) => p.sectionId)).size
     return { state: 'ready', rows: leaderRows(hung, now), offClock: hung.offClock, inSession }
-  }, [timetable.state, timetable.data, bell.isLoading, bell.data, classes.state, classes.data, marks.state, marks.data, away.state, away.data, waiting.state, waiting.data, today, now])
+  }, [register.state, register.data, timetable.state, timetable.data, bell.isLoading, bell.data, classes.state, classes.data, marks.state, marks.data, away.state, away.data, waiting.state, waiting.data, today, now])
 }

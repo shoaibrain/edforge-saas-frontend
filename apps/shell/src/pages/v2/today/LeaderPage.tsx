@@ -73,7 +73,7 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
   const collected = usePaymentsSummary(schoolId, { from: week[0], to: today }, { enabled: canMoney && persona === 'admin' })
   const counter = usePaymentsSummary(schoolId, { from: today, to: today }, { enabled: canMoney && persona === 'admin' })
   const late = useLateBills(schoolId, { canRead: canMoney && persona === 'admin' })
-  const day = useLeaderDay(schoolId, today, now, { canStaff })
+  const day = useLeaderDay(schoolId, today, now, { canStaff, yearId })
 
   const view = useMemo<LeaderTodayView>(() => {
     // A disabled read can still hold another page's cached answer: money shows only where this person sees it.

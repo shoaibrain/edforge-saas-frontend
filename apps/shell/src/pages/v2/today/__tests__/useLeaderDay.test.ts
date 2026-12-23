@@ -2,10 +2,11 @@ import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Alder Ridge School, Wednesday February 10 2027 at 10:48 AM.
-const reads: Record<string, { state: string; data?: unknown }> = {}
+const reads: Record<string, { state: string; data?: unknown } | undefined> & Record<'classes', { state: string; data?: unknown }> = {} as never
 vi.mock('@edforge/api-client/hooks', () => ({
   useSchoolTimetable: () => reads.timetable,
   useSectionsSummary: () => reads.classes,
+  useSchoolDay: () => reads.register ?? { state: 'loading' },
   useStaffAttendance: () => reads.marks,
   useStaffLeave: (_s: string, r: { status?: string }) => (r.status === 'pending' ? reads.waiting : reads.away),
 }))
@@ -39,6 +40,18 @@ describe('useLeaderDay', () => {
     const p1 = result.current.rows.find((r) => r.name === 'Period 1')
     expect(p1?.items.map((i) => i.title)).toEqual(['Grade 9 B and Grade 7 A didn’t take attendance'])
     expect(result.current.inSession).toBe(1)
+  })
+
+  it('leaves out a subject class the overview says takes no attendance (a school that marks once a day)', () => {
+    reads.classes = { state: 'ready', data: { items: [
+      ...(reads.classes.data as { items: unknown[] }).items,
+      { sectionId: '8b-math', sectionName: 'Grade 8 B', primaryTeacherName: 'Claire Greene', studentCount: 17, attendance: { state: 'not_started' } },
+    ] } }
+    reads.timetable = { state: 'ready', data: { isSchoolDay: true, periods: [meet(P1, '9b', 'Grade 9 B'), meet(P1, '7a', 'Grade 7 A'), meet(P1, '8b-math', 'Grade 8 B')] } }
+    reads.register = { state: 'ready', data: { sectionCompletion: { sections: [{ sectionId: '9b', expected: true }, { sectionId: '7a', expected: true }, { sectionId: '8b-math', expected: false, keepsDailyRegister: false }] } } }
+    const { result } = renderHook(() => useLeaderDay('s', '2027-02-10', '10:48', { yearId: 'y' }))
+    expect(result.current.rows.find((r) => r.name === 'Period 1')?.items.map((i) => i.title)).toEqual(['Grade 9 B and Grade 7 A didn’t take attendance'])
+    reads.register = undefined
   })
 
   it('says the day failed, never that nothing needs you, when the timetable can’t be read', () => {
