@@ -389,6 +389,8 @@
   body {
     background-color: rgb(var(--background-primary));
     color: rgb(var(--text-primary));
+    /* The design's body (kit bundle.css): Inter's single-storey a and open digits. Display titles reset it. */
+    font-feature-settings: "cv11", "ss01";
     min-height: 100vh;
     min-height: 100dvh;
     transition:
