@@ -7,6 +7,8 @@
  */
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { cn } from '../../../utils'
+import { useMediaQuery } from '../../../hooks/useMediaQuery'
+import { Skeleton } from '../../Skeleton'
 
 export type SpineState = 'past' | 'now' | 'next' | 'brk' | 'later' | 'end'
 
@@ -52,16 +54,21 @@ const DOT: Record<SpineState, string> = {
   end: 'top-4.75 h-2.5 w-2.5 -ml-[5px] bg-background-primary shadow-[inset_0_0_0_2px_rgb(var(--separator))] phone:top-4.25',
 }
 
-/** The now dot breathes (kit.css dy-pulse), never with Reduce Motion. */
+/** The now dot breathes (kit.css dy-pulse: ease-out on each half), and stops the moment Reduce Motion turns on. */
 function useBreath() {
   const ref = useRef<HTMLElement>(null)
+  const still = useMediaQuery('(prefers-reduced-motion: reduce)')
   useEffect(() => {
     const el = ref.current
-    if (!el || typeof el.animate !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!el || typeof el.animate !== 'function' || still) return
     const ring = (n: number) => `0 0 0 ${n}px rgb(var(--tint-soft))`
-    const a = el.animate([{ boxShadow: ring(4) }, { boxShadow: ring(7) }, { boxShadow: ring(4) }], { duration: 2400, iterations: Infinity, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' })
+    const ease = 'cubic-bezier(0.16, 1, 0.3, 1)'
+    const a = el.animate(
+      [{ boxShadow: ring(4), easing: ease }, { boxShadow: ring(7), easing: ease }, { boxShadow: ring(4) }],
+      { duration: 2400, iterations: Infinity },
+    )
     return () => a.cancel()
-  }, [])
+  }, [still])
   return ref
 }
 
@@ -149,6 +156,46 @@ export function DaySpine({ label, rows, nowWord, className }: DaySpineProps) {
             </li>
           )
         })}
+      </ol>
+    </section>
+  )
+}
+
+const SKELETON_LINES = ['62%', '48%', '70%', '54%']
+
+/** Loading keeps the day's shape (today.js leadSkel): six hours on the rail, the first two with a card. */
+export function DaySpineSkeleton({ className }: { className?: string }) {
+  return (
+    <section aria-hidden="true" className={className}>
+      <ol className="m-0 list-none p-0">
+        {SKELETON_LINES.concat('', '').map((_, i) => (
+          <li
+            key={i}
+            className="relative grid grid-cols-[112px_20px_minmax(0,1fr)] gap-x-3.5 phone:grid-cols-[16px_minmax(0,1fr)] phone:gap-x-3"
+          >
+            <div className="flex flex-col items-end gap-1.5 pb-4.5 pt-3.5 phone:col-start-2 phone:row-start-1 phone:flex-row phone:items-center phone:pb-0 phone:pt-3">
+              <Skeleton className="w-16" />
+              <Skeleton className="h-3 w-12" />
+            </div>
+            <div className="relative phone:col-start-1 phone:row-span-2 phone:row-start-1">
+              <span className={cn('absolute bottom-0 left-1/2 top-0 -ml-px w-0.5 bg-separator', i === 0 && 'top-5', i === 5 && 'bottom-[calc(100%-22px)]')} />
+              <i className={cn('absolute left-1/2 rounded-full', DOT.later)} />
+            </div>
+            <div className="flex min-w-0 flex-col gap-2 pb-3.5 pt-3.5 phone:col-start-2 phone:row-start-2 phone:pt-2">
+              {i < 2 ? (
+                <div className="flex items-center gap-3.5 rounded-[var(--radius-md)] bg-background-secondary px-4 py-3 shadow-[var(--shadow-raised)]">
+                  <span className="flex flex-1 flex-col gap-1.5">
+                    <Skeleton style={{ width: '56%' }} />
+                    <Skeleton className="h-3" style={{ width: '38%' }} />
+                  </span>
+                  <Skeleton className="h-8 w-30 phone:hidden" />
+                </div>
+              ) : (
+                <Skeleton style={{ width: SKELETON_LINES[i - 2] }} />
+              )}
+            </div>
+          </li>
+        ))}
       </ol>
     </section>
   )

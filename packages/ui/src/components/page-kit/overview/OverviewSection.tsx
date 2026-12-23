@@ -52,7 +52,7 @@ export function OverviewSection({ title, link, summary, rows, foot, error, child
         {link && (
           <Go href={link.href} onSelect={link.onSelect} className="ml-auto inline-flex items-center gap-0.5 rounded text-sm font-semibold text-tint-ink no-underline">
             {link.label}
-            <ChevronRight aria-hidden="true" className="h-4 w-4" />
+            <ChevronRight aria-hidden="true" strokeWidth={1.75} className="h-4.5 w-4.5" />
           </Go>
         )}
       </div>
@@ -95,7 +95,7 @@ export function OverviewSection({ title, link, summary, rows, foot, error, child
                   {r.value != null && (
                     <span className={cn('flex-none whitespace-nowrap text-sm leading-5 tabular-nums', r.strong ? 'font-semibold text-text-primary' : 'text-text-secondary')}>{r.value}</span>
                   )}
-                  {(r.href || r.onSelect) && <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-text-tertiary" />}
+                  {(r.href || r.onSelect) && <ChevronRight aria-hidden="true" strokeWidth={1.75} className="h-4.5 w-4.5 flex-none text-text-tertiary" />}
                 </Go>
               ))}
               {foot && (
@@ -103,7 +103,7 @@ export function OverviewSection({ title, link, summary, rows, foot, error, child
                   {foot.text}
                   <b className="ml-auto inline-flex items-center gap-0.5 whitespace-nowrap font-semibold text-tint-ink">
                     {foot.label}
-                    <ChevronRight aria-hidden="true" className="h-4 w-4" />
+                    <ChevronRight aria-hidden="true" strokeWidth={1.75} className="h-4.5 w-4.5" />
                   </b>
                 </Go>
               )}

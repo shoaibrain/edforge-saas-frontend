@@ -5,6 +5,7 @@
  */
 import { useId, type ReactNode } from 'react'
 import { cn } from '../../../utils'
+import { Skeleton } from '../../Skeleton'
 
 export interface LeadFigure {
   value: ReactNode
@@ -45,6 +46,17 @@ export function OverviewLead({ eyebrow, sentence, figures, children, className }
         </p>
       )}
       {children}
+    </section>
+  )
+}
+
+/** Loading keeps the lead's shape (today.js leadSkel): the eyebrow, the sentence and the figures line. */
+export function OverviewLeadSkeleton({ className }: { className?: string }) {
+  return (
+    <section aria-hidden="true" className={cn('mb-5.5 mt-1 flex flex-col gap-2.5', className)}>
+      <Skeleton className="h-3 w-30" />
+      <Skeleton className="h-9.5 w-[64%] phone:h-7.5 phone:w-4/5" />
+      <Skeleton className="w-[78%] phone:w-[90%]" />
     </section>
   )
 }
