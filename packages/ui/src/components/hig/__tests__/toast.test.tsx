@@ -74,6 +74,28 @@ describe('the confirmation with Undo (kit .toast)', () => {
     expect(pill()).toBeNull()
   })
 
+  it('sends focus back where it came from when it closes from inside, else to the page', () => {
+    const from = document.createElement('button')
+    const main = document.createElement('main')
+    main.id = 'main-content'
+    document.body.append(from, main)
+    act(() => void showHigToast({ message: 'Marked absent', onUndo: vi.fn() }))
+    const undo = screen.getByRole('button', { name: 'Undo' })
+    from.focus()
+    act(() => undo.focus())
+    fireEvent.keyDown(undo, { key: 'Escape' })
+    expect(pill()).toBeNull()
+    expect(document.activeElement).toBe(from)
+
+    act(() => void showHigToast({ message: 'Marked absent', onUndo: vi.fn() }))
+    act(() => screen.getByRole('button', { name: 'Undo' }).focus())
+    from.remove()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(pill()).toBeNull()
+    expect(document.activeElement).toBe(main)
+    main.remove()
+  })
+
   it('shows one at a time, never takes focus, and closes by id', () => {
     const first = document.createElement('button')
     document.body.appendChild(first)

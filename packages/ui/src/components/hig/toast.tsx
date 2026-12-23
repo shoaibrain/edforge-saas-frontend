@@ -120,6 +120,19 @@ function Pill({ toast }: { toast: Shown }) {
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const paused = hovered || focused
+  const inside = useRef(false)
+  const cameFrom = useRef<HTMLElement | null>(null)
+
+  // Closing with focus inside (Escape, or Undo from the keyboard) sends focus back where it came from.
+  useLayoutEffect(
+    () => () => {
+      if (!inside.current) return
+      const back = cameFrom.current?.isConnected ? cameFrom.current : document.getElementById('main-content')
+      if (back && !back.hasAttribute('tabindex') && back.id === 'main-content') back.setAttribute('tabindex', '-1')
+      back?.focus({ preventScroll: true })
+    },
+    [],
+  )
   const left = useRef(toast.ms)
   const started = useRef(0)
 
@@ -144,9 +157,15 @@ function Pill({ toast }: { toast: Shown }) {
       style={style}
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
-      onFocus={() => setFocused(true)}
+      onFocus={(e) => {
+        if (!inside.current) cameFrom.current = e.relatedTarget instanceof HTMLElement ? e.relatedTarget : null
+        inside.current = true
+        setFocused(true)
+      }}
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false)
+        if (e.currentTarget.contains(e.relatedTarget as Node | null)) return
+        inside.current = false
+        setFocused(false)
       }}
       onKeyDown={(e) => {
         if (e.key === 'Escape') dismissHigToast(toast.id)
