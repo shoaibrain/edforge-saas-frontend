@@ -60,21 +60,19 @@ interface Kind {
   list: string | null
   record: string | null
   create: { label: string; task: string; roles: string[] } | null
+  /** The record's More items per role, in the approved order. */
+  more: Record<string, Tokens>
   dock: {
     list: Record<string, Record<DockDevice, Tokens>> | null
-    record: Record<string, Record<string, Tokens>> | null
+    /** A state's dock is one list for both devices, or one per device where they differ. */
+    record: Record<string, Record<string, Tokens | Record<DockDevice, Tokens>>> | null
   }
 }
 
 const KINDS = (contract as unknown as { kinds: Kind[] }).kinds
 
-/**
- * Ruling R-9 (23 Dec): only the principal approves money, and the vice
- * principal is the principal's lens without money. Where the contract still
- * names the vice principal on a money kind, the vice principal reads it as a
- * role the contract does not name.
- */
-const MONEY_KINDS: ReadonlySet<string> = new Set(['Invoice', 'Payment', 'Contact (family)', 'Fee'])
+/** The design commit the contract was copied from. */
+export const DOCK_DESIGN: string = (contract as unknown as { design: string }).design
 
 export function dockKinds(): readonly string[] {
   return KINDS.map((k) => k.kind)
@@ -95,10 +93,6 @@ function toSlot(token: string): DockSlot {
 const UNNAMED_LIST: Tokens = ['home', 'tabs', 'search']
 const UNNAMED_RECORD: Tokens = ['back', 'home', 'search']
 
-function named(k: Kind, role: DockRole): boolean {
-  return !(role === 'vice-principal' && MONEY_KINDS.has(k.kind))
-}
-
 /**
  * The dock for this place, slot by slot; null when the kind has no such
  * shape (a kind with no list, or no record of its own).
@@ -108,16 +102,22 @@ export function dockFor(where: DockWhere): DockSlot[] | null {
   if (!k) return null
   if (where.shape === 'list') {
     if (!k.list || !k.dock.list) return null
-    const byDevice = named(k, where.role) ? k.dock.list[where.role] : undefined
-    return (byDevice?.[where.device] ?? UNNAMED_LIST).map(toSlot)
+    return (k.dock.list[where.role]?.[where.device] ?? UNNAMED_LIST).map(toSlot)
   }
   if (!k.record || !k.dock.record) return null
-  const byState = named(k, where.role) ? k.dock.record[where.role] : undefined
-  const tokens = byState ? (byState[where.state ?? 'default'] ?? byState.default) : undefined
+  const byState = k.dock.record[where.role]
+  const entry = byState ? (byState[where.state ?? 'default'] ?? byState.default) : undefined
+  const tokens = entry === undefined ? undefined : Array.isArray(entry) ? entry : entry[where.device]
   return (tokens ?? UNNAMED_RECORD).map(toSlot)
+}
+
+/** The record's More items for the role, with slots, in the approved order; empty when it has none. */
+export function dockMore(kind: string, role: DockRole): readonly string[] {
+  return dockKind(kind)?.more[role] ?? []
 }
 
 /** Fills a job's slots with the page's values: `fillJob('Take {amount}', { amount: '$4,500' })`. */
 export function fillJob(job: string, values: Readonly<Record<string, string>> = {}): string {
   return job.replace(/\{(\w+)\}/g, (whole, name: string) => values[name] ?? whole)
 }
+
