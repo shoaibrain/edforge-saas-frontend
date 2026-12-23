@@ -47,3 +47,6 @@ export { isSchoolLead, useIsSchoolLead } from './school-lead'
 
 // The phone's accountant persona, for a remote laying out a screen the way the shell's dock does
 export { isSchoolAccountant, useIsSchoolAccountant } from './school-accountant'
+
+// Rights by Ed-Fi kind for the dock and the sheets (DK-16), and the money rule (R-9)
+export * from './rights'

@@ -54,8 +54,7 @@ const LAST = (item: CalendarItem) => item.end ?? item.start
 const FILLED_BAR: ReadonlySet<LayerId> = new Set(['exams', 'fees'])
 const TONE: Record<StatusTone, string> = { warning: 'font-semibold text-state-warning-fg', danger: 'font-semibold text-state-danger-fg' }
 const HAIR = 'border-separator'
-// guardrail-allow style/colour-literal: the approved week's own shadow under "+N"; no theme token carries it
-const PILL_LIFT = 'shadow-[0_0_0_0.5px_rgb(var(--separator)),0_1px_3px_rgb(0_0_0/0.08)]'
+const PILL_LIFT = 'shadow-[0_0_0_0.5px_rgb(var(--separator)),var(--shadow-pill)]'
 const OFF_GROUND = 'bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_45%,transparent)]'
 
 export function BellWeek({ days, bell, items, own = [], kinds, now, selected, onSelect, formatTime, words = WEEK_WORDS, children, className }: BellWeekProps) {
@@ -365,8 +364,7 @@ interface ItemTileProps {
 }
 
 const SHORT_TILE = 40
-// guardrail-allow style/colour-literal: the approved week's own shadow under a stepped-in tile; no theme token carries it
-const STEP_LIFT = 'shadow-[-2px_0_0_0_rgb(var(--background-secondary)),0_1px_3px_rgb(0_0_0/0.22)]'
+const STEP_LIFT = 'shadow-[-2px_0_0_0_rgb(var(--background-secondary)),var(--shadow-step)]'
 
 function ItemTile({ item, box, kinds, on, onSelect, formatTime, words }: ItemTileProps) {
   const layer = kinds.layerOf(item.kind) ?? 'events'
