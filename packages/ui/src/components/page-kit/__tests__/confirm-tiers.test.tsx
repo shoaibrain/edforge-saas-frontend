@@ -1,18 +1,13 @@
 /// <reference types="@testing-library/jest-dom/vitest" />
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { toast } from 'sonner'
 import { CalendarDays, ShieldCheck } from 'lucide-react'
 import { initI18n } from '@edforge/i18n'
 import { ConfirmSheet, type ConfirmSheetProps } from '../ConfirmSheet'
 import { useConfirm, type ConfirmOptions } from '../use-confirm'
+import { HigToaster } from '../../hig/toast'
 import { expectAccessible } from './a11y-check'
-
-vi.mock('sonner', () => {
-  const fn = Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn() })
-  return { toast: fn }
-})
 
 const setPhone = (phone: boolean) =>
   vi.spyOn(window, 'matchMedia').mockImplementation(
@@ -148,16 +143,19 @@ describe('useConfirm', () => {
     const run = vi.fn()
     const undo = vi.fn()
     const onResult = vi.fn()
-    render(<Harness options={{ tier: 1, message: 'Holiday removed', run, undo }} onResult={onResult} />)
+    render(
+      <>
+        <Harness options={{ tier: 1, message: 'Holiday removed', run, undo }} onResult={onResult} />
+        <HigToaster />
+      </>,
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Go' }))
     await waitFor(() => expect(onResult).toHaveBeenCalledWith(true))
     expect(run).toHaveBeenCalled()
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
-    const [message, opts] = vi.mocked(toast.success).mock.calls.at(-1) as [string, { action: { label: string; onClick: () => void } }]
-    expect(message).toBe('Holiday removed')
-    expect(opts.action.label).toBe('Undo')
+    expect(screen.getByRole('status')).toHaveTextContent('Holiday removed')
     expect(undo).not.toHaveBeenCalled()
-    act(() => opts.action.onClick())
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
     expect(undo).toHaveBeenCalled()
   })
 
