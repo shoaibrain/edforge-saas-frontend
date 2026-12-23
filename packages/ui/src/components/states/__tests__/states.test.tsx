@@ -135,7 +135,7 @@ describe('ErrorState and RouteError', () => {
     const card = screen.getByRole('alert')
     expect(card).toHaveClass('ef-state')
     expect(card.querySelector('.ef-state-circle svg')).toHaveClass('lucide-wifi-off')
-    expect(screen.getByRole('button', { name: 'Try again' })).toHaveClass('ef-sbtn', 'filled')
+    expect(screen.getByRole('button', { name: 'Try again' })).toHaveClass('ef-btn', 'filled')
   })
 
   it('has a band form for one part of a page, with the step on its right', () => {

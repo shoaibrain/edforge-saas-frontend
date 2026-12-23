@@ -106,7 +106,7 @@ export function SkeletonRow({ index = 0, lead = 'avatar', value = true, kind = '
   if (kind !== 'varied') {
     const shape = rowShapes[kind]
     return (
-      <div className={cn('flex min-h-14 items-center gap-3 py-2 pr-3.5 pl-4', className)}>
+      <div className={cn('flex min-h-14 items-center gap-3 py-2 pr-3.5 pl-4 touch:min-h-15', className)}>
         {lead === 'none' ? null : (
           <Skeleton className={cn('flex-none', shape.lead, lead === 'tile' ? 'rounded-[10px]' : 'rounded-full')} />
         )}
@@ -140,7 +140,7 @@ export function SkeletonRows({ rows = 8, className, ...row }: SkeletonRowsProps)
     <div
       data-surface=""
       className={cn(
-        'overflow-hidden rounded-[var(--radius-md)] bg-[rgb(var(--background-secondary))] [&>*+*]:border-t-[0.5px] [&>*+*]:border-[rgb(var(--separator))]',
+        'ef-skrows overflow-hidden rounded-[var(--radius-md)] bg-[rgb(var(--background-secondary))] [&>*+*]:border-t-[0.5px] [&>*+*]:border-[rgb(var(--separator))]',
         className,
       )}
     >

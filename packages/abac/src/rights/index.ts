@@ -1,5 +1,5 @@
 export { PERSONAS, STAFF_PERSONAS, personasAt, rolesAt, isStaffPersona, type Persona, type PersonaFacts } from './personas'
 export { KIND_RIGHTS, type KindId, type KindRights, type Holder, type Job } from './kinds'
 export { canCreate, dockJob, moreActions, readsOnly, type RightsContext } from './rights'
-export { MONEY_REQUESTS, isMoneyApprover, canProposeMoney, paymentVoidNeedsApproval, type MoneyRequest } from './money'
+export { MONEY_REQUESTS, isMoneyApprover, canProposeMoney, paymentVoidNeedsApproval, seesMoneyApprovals, type MoneyRequest } from './money'
 export { usePersonas, useKindRights, useIsMoneyApprover, type KindRightsView } from './hooks'

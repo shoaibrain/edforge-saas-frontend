@@ -16,7 +16,7 @@ import { stateButton } from './state-button'
 export interface NoAccessProps {
   /** What can't be opened, as a sentence. Defaults to "You can't open this page". */
   title?: ReactNode
-  /** Who can grant it. Defaults to "Your school admin can give you access." */
+  /** Who can grant it. Defaults to "Ask your principal or an organization admin." */
   who?: ReactNode
   /**
    * The one way back. Defaults to Back to Today, going to `/home`. A plain
@@ -24,7 +24,7 @@ export interface NoAccessProps {
    * a click that asks for a new tab keeps the browser's own behaviour.
    */
   back?: { label?: ReactNode; href?: string; onClick?: () => void }
-  /** Heading level of the title: 1 when it is the page's only heading, 2 under a page title. */
+  /** Heading level of the title. The kit draws it as an h2 under the frame's page title; 1 only where nothing else names the page. @default 2 */
   level?: 1 | 2
   /**
    * The refused screen's own title ("Admit a student"): draws the whole page,
@@ -44,7 +44,7 @@ export function NoAccess({ page, ...props }: NoAccessProps) {
   )
 }
 
-function NoAccessBlock({ title, who, back, level = 1, className }: Omit<NoAccessProps, 'page'>) {
+function NoAccessBlock({ title, who, back, level = 2, className }: Omit<NoAccessProps, 'page'>) {
   const Title = level === 2 ? 'h2' : 'h1'
   const { t } = useTranslation('common')
   const label = back?.label ?? t('states.noAccess.back', { defaultValue: 'Back to Today' })

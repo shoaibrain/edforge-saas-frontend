@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PhonePersona } from '../phone-persona'
-import { deriveDock, dockNavGroups, pushedFor, pushedParent, type DockCounts, type DockEnv, type DockModel } from '../phone-dock'
+import { deriveDock, dockDrawsStaffCount, dockNavGroups, pushedFor, pushedParent, type DockCounts, type DockEnv, type DockModel } from '../phone-dock'
 
 type Level<L extends DockModel['level']> = Extract<DockModel, { level: L }>
 
@@ -354,5 +354,23 @@ describe('dockNavGroups', () => {
   it('returns one stable array per persona, since the filter memoizes on it', () => {
     expect(dockNavGroups('principal')).toBe(dockNavGroups('principal'))
     expect(dockNavGroups('principal')).not.toBe(dockNavGroups('admin'))
+  })
+})
+
+describe('dockDrawsStaffCount: the staff read only where a badge can show it', () => {
+  it('draws it on Today and in People away from the staff list', () => {
+    expect(dockDrawsStaffCount('/home', {}, 'admin')).toBe(true)
+    expect(dockDrawsStaffCount('/people', {}, 'admin')).toBe(true)
+    expect(dockDrawsStaffCount('/people/leave', {}, 'principal')).toBe(true)
+  })
+
+  it('draws it nowhere on the staff list, whose own place is lit', () => {
+    expect(dockDrawsStaffCount('/people/staff', {}, 'admin')).toBe(false)
+  })
+
+  it('draws it nowhere when the dock is hidden, or for someone without the place', () => {
+    expect(dockDrawsStaffCount('/home', {}, 'admin', { hideTabBar: true })).toBe(false)
+    expect(dockDrawsStaffCount('/home', {}, 'teacher')).toBe(false)
+    expect(dockDrawsStaffCount('/home', {}, 'admin', { allowed: new Set(['home']) })).toBe(false)
   })
 })
