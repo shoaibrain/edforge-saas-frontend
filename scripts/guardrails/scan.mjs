@@ -49,6 +49,8 @@ export const SOURCE_RULES = [
   'style/boxed-card',
   'style/second-filled-button',
   'style/icon-in-tile-head',
+  'style/equal-tile-grid',
+  'style/row-icon-tile',
   'type/display-in-rows',
   'style/tertiary-on-tertiary',
   'deps/no-react-spring',
