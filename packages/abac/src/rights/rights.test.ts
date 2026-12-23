@@ -3,7 +3,7 @@ import type { UserIdentity } from '@edforge/types'
 import { KIND_RIGHTS, type KindId } from './kinds'
 import { personasAt } from './personas'
 import { canCreate, dockJob, moreActions, readsOnly } from './rights'
-import { canProposeMoney, isMoneyApprover, paymentVoidNeedsApproval } from './money'
+import { canProposeMoney, isMoneyApprover, paymentVoidNeedsApproval, seesMoneyApprovals } from './money'
 
 const user = (over: Partial<UserIdentity>): UserIdentity =>
   ({ id: 'u', email: 'e', name: 'n', globalRole: 'StandardUser', tenantId: 't', assignments: {}, ...over }) as UserIdentity
@@ -106,4 +106,11 @@ describe('the money rule (R-9)', () => {
     expect(paymentVoidNeedsApproval('2027-02-10', true, '2027-02-10')).toBe(true)
     expect(paymentVoidNeedsApproval('2027-02-09', false, '2027-02-10')).toBe(true)
   })
+})
+
+it('money approvals show for the principal and the admin, never the vice principal', () => {
+  expect(seesMoneyApprovals(['principal'])).toBe(true)
+  expect(seesMoneyApprovals(['admin'])).toBe(true)
+  expect(seesMoneyApprovals(['vice-principal', 'teacher'])).toBe(false)
+  expect(seesMoneyApprovals(['accountant'])).toBe(false)
 })
