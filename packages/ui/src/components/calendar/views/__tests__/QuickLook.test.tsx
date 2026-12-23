@@ -6,7 +6,7 @@ import { BellWeek, CalendarPane, QuickLookColumn, QuickLookPopover, QuickLookShe
 
 const kinds = createKindRegistry()
 const NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-const days: BellWeekDay[] = NAMES.map((name, i) => ({ date: `2027-02-${String(7 + i).padStart(2, '0')}`, short: name.slice(0, 3), number: String(7 + i), label: `${name}, February ${7 + i}`, off: i === 0 || i === 6 }))
+const days: BellWeekDay[] = NAMES.map((name, i) => ({ date: `2027-02-${String(7 + i).padStart(2, '0')}`, short: name.slice(0, 3), number: String(7 + i), weekday: name, label: `${name}, February ${7 + i}`, off: i === 0 || i === 6 }))
 const bell: BellPeriod[] = [570, 630, 690, 750, 810, 870].map((start, i) => ({ id: `p${i}`, name: `Period ${i + 1}`, start, end: start + 60 }))
 const formatTime = (m: number) => String(m)
 const items: CalendarItem[] = [
