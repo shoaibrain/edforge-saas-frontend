@@ -150,7 +150,7 @@ function serve(root) {
 
 /** Opens each entry's locked page and runs its rule on the element. Returns the problems. */
 export async function proveEntries(list, map, site) {
-  const { chromium } = await import('playwright')
+  const { chromium } = await import('@playwright/test')
   const { server, origin } = await serve(resolve(site))
   const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {})
   const problems = []
