@@ -96,6 +96,7 @@ export function Reader({ docs, at: start = 0, from, onClose, onMove, onDownload 
     const w = Math.round(ph ? bw : Math.min(bw, (H - 116) * R, R > 1.5 ? 620 : R > 1 ? 1000 : 9999))
     return ph && kindOf(cur.kind).shape === 'slip' ? Math.round(bw * 0.86) : w
   }
+  const fit = width()
   const home = useCallback(() => from(at), [from, at])
 
   const fly = useCallback(
@@ -136,7 +137,7 @@ export function Reader({ docs, at: start = 0, from, onClose, onMove, onDownload 
 
   const closer = useCallback(
     (id?: string) => {
-      setNear(id ? Math.round(width() * 2.1) : 0)
+      setNear(id ? Math.round(fit * 2.1) : 0)
       if (!id) return
       requestAnimationFrame(() => {
         const v = view.current
@@ -149,8 +150,7 @@ export function Reader({ docs, at: start = 0, from, onClose, onMove, onDownload 
         v.scrollTop += a.top + (m.y + m.h / 2) * a.height - b.top - b.height / 2
       })
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- width() and the page's marks are read from refs at call time; the close-up is rebuilt only when the page, its size or the device changes
-    [cur, W, H, device],
+    [cur, fit],
   )
 
   const turnTo = (n: number) => {
@@ -178,9 +178,11 @@ export function Reader({ docs, at: start = 0, from, onClose, onMove, onDownload 
     }
   })
 
+  const opened = useRef(false)
   useLayoutEffect(() => {
     const v = view.current
-    if (!v) return
+    if (!v || opened.current) return
+    opened.current = true
     if (!many) v.style.overflow = 'visible'
     const rest = () => {
       v.style.overflow = ''
@@ -193,8 +195,7 @@ export function Reader({ docs, at: start = 0, from, onClose, onMove, onDownload 
         rest()
       }
     } else setTimeout(rest)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the reader flies in once, from where its paper lay when it opened
-  }, [])
+  }, [many, ph, cur.ask, closer, fly])
 
   useLayoutEffect(() => {
     const d = stepDir.current
@@ -230,7 +231,7 @@ export function Reader({ docs, at: start = 0, from, onClose, onMove, onDownload 
   }
 
   const taken = cur.face.is === 'ready' && !!cur.face.taken
-  const w = near || width()
+  const w = near || fit
   const step = set ? (
     <>
       <button type="button" className="ed-x" aria-label={t('papers.previous')} disabled={!docs[at - 1]} onClick={() => turnTo(at - 1)}>
