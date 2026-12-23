@@ -206,8 +206,8 @@ export function SearchSurfaceV2() {
           setQuery(text)
           setPicked(null)
         }}
-        hint={t('search.hint')}
-        label={t('search.label')}
+        hint={t('search.try', { example: t('search.examples.name') })}
+        label={t('search.fieldLabel')}
         token={token}
         onClearToken={token ? () => setEverywhere(true) : undefined}
         clearTokenLabel={t('search.clearScope')}

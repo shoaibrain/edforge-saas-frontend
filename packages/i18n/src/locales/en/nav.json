@@ -428,7 +428,8 @@
     "countIn_other": "{{n}} results in {{what}}",
     "payTeacher": "Payments are taken at the accounts office.",
     "settingsNone": "Nothing called “{{query}}” that you can open.",
-    "settingsNoneHelp": "School settings are for the organization admin. Your own sign-in is under Your account."
+    "settingsNoneHelp": "School settings are for the organization admin. Your own sign-in is under Your account.",
+    "fieldLabel": "Search for a student, parent, teacher, class or invoice"
   },
   "account": {
     "title": "Your account",

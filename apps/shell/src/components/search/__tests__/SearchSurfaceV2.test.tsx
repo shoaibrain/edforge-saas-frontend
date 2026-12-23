@@ -65,7 +65,7 @@ const mount = () => {
 }
 const type = async (text: string) => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
-  await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).type(screen.getByRole('combobox'), text)
+  await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).type(screen.getByRole('combobox', { name: 'Search for a student, parent, teacher, class or invoice' }), text)
   await act(async () => void vi.advanceTimersByTime(200))
   vi.useRealTimers()
 }
@@ -94,6 +94,7 @@ describe('before typing', () => {
   it('shows the place that gave way, the usual jobs and Needs you, never an empty box', () => {
     state.needs = [{ key: 'need:leave', kind: 'page', title: '8 leave requests are waiting', detail: '3 staff and 5 students', href: '/people/leave', icon: CalendarX }]
     mount()
+    expect(screen.getByText('Try a name')).toBeTruthy()
     expect(screen.getByText('Go to')).toBeTruthy()
     expect(screen.getByRole('option', { name: /Academics/ })).toBeTruthy()
     const jobs = screen.getByRole('group', { name: 'Your usual jobs' })
