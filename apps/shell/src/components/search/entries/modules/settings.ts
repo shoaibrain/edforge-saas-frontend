@@ -13,13 +13,13 @@ const setting = (id: string, title: string, icon: LucideIcon, href: string, more
 })
 
 const WORKSPACE = { under: 'sidebar.workspace-settings' }
-const PREFERENCES = { under: 'sidebar.preferences' }
+const PREFERENCES = { under: 'sidebar.preferences', personal: true } as const
 
 export const settings: SearchModule = {
   id: 'settings',
   entries: [
     setting('two-step', 'settings:security.twoStep.title', ShieldCheck, '/settings/security', {
-      under: 'sidebar.security',
+      under: 'settings:security.title',
       words: 'search.words.twoStep',
       say: 'search.say.twoStep',
       next: 'search.next.openSetting',

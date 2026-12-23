@@ -22,6 +22,8 @@ export interface Found {
   didYouMean: string | null
   /** Nothing matched here or in `matched`: the one text to ask the server once more with. */
   askAgain: string | null
+  /** Nothing matched but something this person may not open: a school setting, which only the admin finds. */
+  notYours: 'setting' | null
 }
 
 /** Three of each kind, each row once. */
@@ -38,15 +40,16 @@ function grouped(hits: readonly SearchHit[]): SearchHit[] {
 }
 
 /** "pay ethan", an invoice number and a class are about records, so places, settings and jobs stay out of them. */
-export function find(query: string, { entries, recent }: { entries: readonly SearchHit[]; recent: readonly SearchHit[] }, { matched = [], loose = [] }: ServerRows = {}): Found {
+export function find(query: string, { entries, recent, closed = [] }: { entries: readonly SearchHit[]; recent: readonly SearchHit[]; closed?: readonly SearchHit[] }, { matched = [], loose = [] }: ServerRows = {}): Found {
   const about = understand(query)
   const plain = about.kind === 'plain'
-  const nothing: Found = { about, hits: [], recent: [], didYouMean: null, askAgain: null }
+  const nothing: Found = { about, hits: [], recent: [], didYouMean: null, askAgain: null, notYours: null }
   if (!about.term) return nothing
   const local = plain ? entries : []
   const hits = grouped([...matched, ...matches(about.term, local)])
   const before = plain ? matches(about.term, recent).filter((r) => !hits.some((h) => h.key === r.key)).slice(0, GROUP) : []
   if (hits.length > 0 || before.length > 0) return { ...nothing, hits, recent: before }
+  if (plain && matches(about.term, closed).length > 0) return { ...nothing, notYours: 'setting' }
   const near = about.kind === 'invoice' || about.kind === 'class' ? [] : grouped(nearMisses(about.term, [...loose, ...(plain ? recent : []), ...local]))
   return { ...nothing, hits: near, didYouMean: near[0]?.title ?? null, askAgain: about.kind === 'invoice' || about.kind === 'class' ? null : looser(about.term) }
 }

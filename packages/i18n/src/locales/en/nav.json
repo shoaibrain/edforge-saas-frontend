@@ -411,8 +411,7 @@
     },
     "about": {
       "academics": "Students, classes and exams",
-      "finance": "Payments, invoices and accounts",
-      "accounts": "Every family’s bills and payments"
+      "finance": "Payments, invoices and accounts"
     },
     "words": {
       "twoStep": "2FA, MFA, code, authenticator, password",
