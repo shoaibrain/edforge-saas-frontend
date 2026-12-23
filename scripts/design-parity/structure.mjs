@@ -66,7 +66,7 @@ export const landmarks = (ignore) => {
     const cs = getComputedStyle(el)
     return { family: cs.fontFamily.split(',')[0].replace(/["']/g, '').trim().toLowerCase(), size: parseFloat(cs.fontSize), weight: +cs.fontWeight, color: rgb(cs.color).slice(0, 3) }
   }
-  const chrome = (el) => !!el.closest('nav, aside, [role=navigation], header, [role=banner], [role=dialog]')
+  const chrome = (el) => !!el.closest('nav, aside, .dock, [role=navigation], header, [role=banner], [role=dialog]')
   const main = document.querySelector('main') ?? document.body
   const all = (root, sel) => [...root.querySelectorAll(sel)].filter(visible)
   const page = (sel) => all(main, sel).filter((el) => !chrome(el) || el.closest('main header'))
@@ -84,7 +84,7 @@ export const landmarks = (ignore) => {
     return { s: mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * l - 1)), l }
   }
   const filled = all(document.body, 'button, a, [role=button]').filter((el) => {
-    if (el.closest('nav, aside, [role=navigation]')) return false
+    if (el.closest('nav, aside, .dock, [role=navigation]')) return false
     const c = rgb(getComputedStyle(el).backgroundColor)
     if (c.length < 3 || (c[3] ?? 1) < 0.9) return false
     const { s, l } = hsl(c)
@@ -111,7 +111,7 @@ export const landmarks = (ignore) => {
   const crumbNav = all(document.body, '[aria-label*=readcrumb i]')[0]
   const crumbs = crumbNav ? Math.max(1, [...crumbNav.querySelectorAll('li')].filter(visible).length || [...crumbNav.querySelectorAll('a, [aria-current]')].filter(visible).length) : 0
   const crumbIds = crumbNav ? [...crumbNav.querySelectorAll('a, li, [aria-current]')].filter(visible).map((el) => el.textContent.trim()).filter((t) => /\b[0-9a-f]{8}-[0-9a-f]{4}-|\b[a-z]{2,5}[- _]0\d{1,}\b/i.test(t)) : []
-  const navLinks = all(document.body, 'nav a, aside a, nav button, aside button, [role=navigation] a, [role=tablist] [role=tab]').filter((el) => !el.closest('[aria-label*=readcrumb i]') && !el.closest('main'))
+  const navLinks = all(document.body, 'nav a, aside a, nav button, aside button, [role=navigation] a, [role=tablist] [role=tab], .dock a, .dock button').filter((el) => !el.closest('[aria-label*=readcrumb i]') && !el.closest('main'))
   // Text nodes joined with spaces, so "All" + "12" in two spans reads as one would say it.
   const spoken = (el) => {
     const parts = []
@@ -126,7 +126,7 @@ export const landmarks = (ignore) => {
   const inRow = (el) => !!el.closest('tbody tr, [role=row], [data-row-id], [role=listitem], li') && !el.closest('th, [role=columnheader]')
   const wordRoots = [main, ...sheets]
   const fixed = wordRoots.flatMap((root) => all(root, 'h1, h2, h3, button, [role=button], [role=tab], [aria-pressed], th, [role=columnheader], [role=status], [role=alert]'))
-    .filter((el, i, a) => a.indexOf(el) === i && !inRow(el) && !el.closest('nav, [role=navigation]'))
+    .filter((el, i, a) => a.indexOf(el) === i && !inRow(el) && !el.closest('nav, .dock, [role=navigation]'))
     .map(word)
     .filter((w) => w && w !== '#')
 
@@ -172,7 +172,7 @@ export const landmarks = (ignore) => {
   // How often each look appears outside rows and navigation: a look the design draws twice there may not appear three times.
   const counted = new Map()
   const tally = (kind, look, el) => {
-    if (inRow(el) || el.closest('nav, [role=navigation]')) return
+    if (inRow(el) || el.closest('nav, .dock, [role=navigation]')) return
     const key = `${kind} ${JSON.stringify(look)}`
     counted.set(key, { kind, look, n: (counted.get(key)?.n ?? 0) + 1 })
   }

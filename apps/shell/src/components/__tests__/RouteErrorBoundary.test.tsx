@@ -63,7 +63,7 @@ describe('RouteErrorBoundary (S1-13)', () => {
   it('a throwing route renders the card with Try again and Back', async () => {
     renderThrowingRoute()
     expect(await screen.findByRole('heading', { name: "This page couldn't open" })).toBeInTheDocument()
-    expect(screen.getByRole('alert')).toHaveTextContent('Nothing you entered was lost.')
+    expect(screen.getByRole('alert')).toHaveTextContent('Nothing you saved is lost.')
     expect(screen.queryByText(PERSONAL)).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
