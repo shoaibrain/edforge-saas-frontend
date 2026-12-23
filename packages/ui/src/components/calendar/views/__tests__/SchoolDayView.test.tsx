@@ -53,9 +53,22 @@ describe('SchoolDayView', () => {
     expect(onShowAll).toHaveBeenCalledOnce()
   })
 
-  it('asks for no one when nothing needs it', () => {
+  it('shows nothing about needs on a day when no one is needed, and keeps the way to every class', () => {
     show({ day: day([]), onShowAll: () => {} })
     expect(screen.queryByText('Needs someone')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Every other lesson is as planned/ })).toBeInTheDocument()
+    expect(screen.queryByText('0 things')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Every lesson is as planned/ })).toBeInTheDocument()
+  })
+
+  it('leaves out the second card when it would hold nothing', () => {
+    const { container } = show({ day: day([]) })
+    expect(container.querySelectorAll('section')).toHaveLength(1)
+  })
+
+  it('marks every class without a teacher the same, whatever its place in the list', () => {
+    show({ day: day([{ type: 'noTeacher', className: 'Grade 6 A', period: 'p1' }, { type: 'noTeacher', className: 'Grade 8 B', period: 'p2' }, ...marks]) })
+    const row = (title: string) => screen.getByText(title).parentElement!.parentElement!.className
+    expect(row('Grade 6 A has no teacher')).toBe(row('Grade 8 B has no teacher'))
+    expect(row('Grade 7 A not marked')).not.toBe(row('Grade 6 A has no teacher'))
   })
 })
