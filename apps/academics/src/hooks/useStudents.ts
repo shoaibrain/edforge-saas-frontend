@@ -223,7 +223,7 @@ export function useStudentAtSchool(studentId: string, schoolId: string | null | 
 // DUPLICATE CANDIDATES AND MERGE
 // ============================================================================
 
-/** Every group of the school's records that may be the same child (every page). Empty for a reader who can't add students. */
+/** Every group of the school's records that may be the same child (every page). Empty for a reader who can't edit students. */
 export function useDuplicateCandidates(schoolId: string, enabled = true) {
   const query = useInfiniteQuery<DuplicateCandidatesResponse, Error>({
     queryKey: studentKeys.duplicates(schoolId),

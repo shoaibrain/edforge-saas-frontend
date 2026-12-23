@@ -60,7 +60,7 @@ export interface StudentsList {
   /** The list came from this device's cache while a read failed. */
   stale: boolean
   updatedAt: number
-  /** Records that may be the same child, strongest first; empty for a reader who can't add students. */
+  /** Records that may be the same child, strongest first; empty for a reader who can't edit students. */
   pairs: StudentPair[]
   /** Read the year's exits now (a phone waits until "Left" is asked for). */
   loadExits: () => void
@@ -94,8 +94,9 @@ export function useStudentsList(schoolId: string): StudentsList {
   const sections = useMemo(() => classSections(yearSections), [yearSections])
   const perGrade = useMemo(() => sectionsPerGrade(sections.values()), [sections])
 
-  const canAdd = !!useResourcePermissions('students').create
-  const candidates = useDuplicateCandidates(schoolId, canAdd)
+  // Possible duplicates are read and dismissed with students:edit (edforge #2450), which the vice principal holds too.
+  const canFix = !!useResourcePermissions('students').edit
+  const candidates = useDuplicateCandidates(schoolId, canFix)
   const duplicates = useMemo(() => duplicateIndex(candidates.groups), [candidates.groups])
   const pairs = useMemo<StudentPair[]>(() => {
     const seen = new Set<string>()
