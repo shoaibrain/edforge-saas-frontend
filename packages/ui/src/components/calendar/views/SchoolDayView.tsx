@@ -11,7 +11,8 @@ export interface SchoolDayViewWords {
   afterSchool: string
   needsSomeone: string
   things: (count: number) => string
-  asPlanned: string
+  /** `others` when something on the day isn't. */
+  asPlanned: (others: boolean) => string
   seeAll: (classes: number) => string
 }
 
@@ -21,7 +22,7 @@ export const SCHOOL_DAY_VIEW_WORDS: SchoolDayViewWords = {
   afterSchool: 'After school',
   needsSomeone: 'Needs someone',
   things: (count) => (count === 1 ? '1 thing' : `${count} things`),
-  asPlanned: 'Every other lesson is as planned',
+  asPlanned: (others) => `Every ${others ? 'other ' : ''}lesson is as planned`,
   seeAll: (classes) => (classes === 1 ? 'See the class, period by period' : `See all ${classes.toLocaleString('en-US')} classes, period by period`),
 }
 
@@ -56,8 +57,10 @@ const TONE: Record<StatusTone, string> = { warning: 'text-state-warning-fg', dan
 export function SchoolDayView({ label, day, classes, kinds, now, selected, onSelect, actionFor, onShowAll, look, formatTime, words = SCHOOL_DAY_VIEW_WORDS, className }: SchoolDayViewProps) {
   const chip = { kinds, onSelect, formatTime }
   const heading = useId()
+  const needed = day.needs.length > 0
+  const beside = needed || day.notes.length > 0 || Boolean(look) || Boolean(onShowAll)
   return (
-    <div className={cn('grid grid-cols-[minmax(0,1.35fr)_minmax(320px,1fr)] items-start gap-4 text-sm leading-5.5 text-text-primary touch:grid-cols-1', className)}>
+    <div className={cn('grid items-start gap-4 text-sm leading-5.5 text-text-primary', beside && 'grid-cols-[minmax(0,1.35fr)_minmax(320px,1fr)] touch:grid-cols-1', className)}>
       <section aria-label={label} className={cn(CARD, 'min-w-0 py-1.5')}>
         {day.allDay.length > 0 && (
           <div className={BELL_ROW}>
@@ -75,37 +78,39 @@ export function SchoolDayView({ label, day, classes, kinds, now, selected, onSel
           <Period key={row.id} row={row} now={now} selected={selected} words={words} {...chip} />
         ))}
       </section>
-      <section aria-labelledby={heading} className={cn(CARD, 'flex min-w-0 flex-col gap-2.5 p-4 touch:-order-1')}>
-        {day.needs.length > 0 && (
-          <h2 id={heading} className="m-0 mb-0.5 flex items-baseline gap-2 font-display text-phone-body font-[650] leading-5.5 tracking-normal [font-variation-settings:'wdth'_88]">
-            {words.needsSomeone}
-            <span className="font-sans text-phone-footnote font-medium leading-4.5 text-text-secondary">{words.things(day.needs.length)}</span>
-          </h2>
-        )}
-        {day.needs.map((need, i) => (
-          <Need key={need.id} need={need} first={i === 0} on={need.id === selected} kinds={kinds} action={actionFor?.(need)} formatTime={formatTime} />
-        ))}
-        {look}
-        {day.notes.length > 0 && (
-          <ul className="m-0 mt-0.5 flex list-none flex-col gap-1.5 p-0 text-phone-footnote leading-4.5 text-text-secondary">
-            {day.notes.map((note) => (
-              <li key={note.id} className="flex items-center gap-2">
-                <LessonSwatch type={note.mark} />
-                {note.words}
-              </li>
-            ))}
-          </ul>
-        )}
-        {onShowAll && (
-          <button type="button" onClick={onShowAll} className={cn('mt-1 flex cursor-pointer items-center justify-between gap-3 rounded-xl border-0 bg-transparent p-3 text-left', OUTLINE, focusRing)}>
-            <span className="flex flex-col">
-              <b className="text-sm font-semibold leading-4.5">{words.asPlanned}</b>
-              <span className="text-xs leading-4 text-tint-ink">{words.seeAll(classes)}</span>
-            </span>
-            <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-text-tertiary" strokeWidth={1.75} />
-          </button>
-        )}
-      </section>
+      {beside && (
+        <section aria-labelledby={needed ? heading : undefined} className={cn(CARD, 'flex min-w-0 flex-col gap-2.5 p-4', needed && 'touch:-order-1')}>
+          {needed && (
+            <h2 id={heading} className="m-0 mb-0.5 flex items-baseline gap-2 font-display text-phone-body font-[650] leading-5.5 tracking-normal [font-variation-settings:'wdth'_88]">
+              {words.needsSomeone}
+              <span className="font-sans text-phone-footnote font-medium leading-4.5 text-text-secondary">{words.things(day.needs.length)}</span>
+            </h2>
+          )}
+          {day.needs.map((need) => (
+            <Need key={need.id} need={need} on={need.id === selected} kinds={kinds} action={actionFor?.(need)} formatTime={formatTime} />
+          ))}
+          {look}
+          {day.notes.length > 0 && (
+            <ul className="m-0 mt-0.5 flex list-none flex-col gap-1.5 p-0 text-phone-footnote leading-4.5 text-text-secondary">
+              {day.notes.map((note) => (
+                <li key={note.id} className="flex items-center gap-2">
+                  <LessonSwatch type={note.mark} />
+                  {note.words}
+                </li>
+              ))}
+            </ul>
+          )}
+          {onShowAll && (
+            <button type="button" onClick={onShowAll} className={cn('mt-1 flex cursor-pointer items-center justify-between gap-3 rounded-xl border-0 bg-transparent p-3 text-left', OUTLINE, focusRing)}>
+              <span className="flex flex-col">
+                <b className="text-sm font-semibold leading-4.5">{words.asPlanned(day.needs.length + day.notes.length > 0)}</b>
+                <span className="text-xs leading-4 text-tint-ink">{words.seeAll(classes)}</span>
+              </span>
+              <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-text-tertiary" strokeWidth={1.75} />
+            </button>
+          )}
+        </section>
+      )}
     </div>
   )
 }
@@ -199,17 +204,16 @@ function Chip({ item, on, kinds, onSelect, formatTime }: { item: CalendarItem; o
 
 interface NeedProps extends Pick<SchoolDayViewProps, 'kinds' | 'formatTime'> {
   need: DayNeed
-  first: boolean
   on: boolean
   action?: ReactNode
 }
 
-function Need({ need, first, on, kinds, action, formatTime }: NeedProps) {
+function Need({ need, on, kinds, action, formatTime }: NeedProps) {
   return (
     <div
       className={cn(
         'grid grid-cols-[64px_14px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-xl px-3 py-2.5 phone:grid-cols-[56px_14px_minmax(0,1fr)] [&>:nth-child(4)]:phone:col-start-3 [&>:nth-child(4)]:phone:justify-self-start',
-        first && need.mark === 'noTeacher'
+        need.mark === 'noTeacher'
           ? 'bg-[color-mix(in_srgb,rgb(var(--state-danger-mark))_10%,transparent)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,rgb(var(--state-danger-mark))_40%,transparent)]'
           : on
             ? 'bg-tint-soft shadow-[inset_0_0_0_1.5px_rgb(var(--tint-ink))]'
@@ -239,5 +243,5 @@ const SWATCH: Record<LessonMarkType, string> = {
 
 /** A lesson's mark: filled when someone has to act, open when it is looked after. The words beside it say the same. */
 export function LessonSwatch({ type, className }: { type: LessonMarkType; className?: string }) {
-  return <span aria-hidden="true" className={cn('box-border flex h-3 w-3 flex-none items-center rounded-[3px]', SWATCH[type], className)} />
+  return <span aria-hidden="true" className={cn('box-border flex h-3 w-3 flex-none items-center justify-center rounded-[3px]', SWATCH[type], className)} />
 }
