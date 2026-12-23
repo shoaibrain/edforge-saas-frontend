@@ -44,7 +44,7 @@ export function OwnDay({ label, rows, comingUp, kinds, selected, onSelect, actio
         ))}
       </ul>
       {comingUp && comingUp.items.length > 0 && (
-        <section aria-labelledby={heading} className={cn('min-w-0 overflow-clip rounded-2xl border-[0.5px] bg-background-secondary', HAIR)}>
+        <section aria-labelledby={heading} className="min-w-0">
           <div id={heading}>
             <ListHeading name={comingUp.title} note={comingUp.note} />
           </div>

@@ -11,7 +11,7 @@ const MAP = JSON.parse(readFileSync(fileURLToPath(new URL('./map.json', import.m
 describe('design-parity scenarios', () => {
   it('gives every review-school capture a review scenario for its own state', () => {
     for (const [id, e] of Object.entries(MAP.screens)) {
-      if (e.school !== 'review') continue
+      if (e.school !== 'review' || e.status === 'not built yet') continue
       const name = e.scenario ?? `${id.replace(/--.*$/, '')}:${e.state ?? 'default'}`
       expect(reviewScenario(name), `${id} needs the review scenario ${name}`).toBeDefined()
     }

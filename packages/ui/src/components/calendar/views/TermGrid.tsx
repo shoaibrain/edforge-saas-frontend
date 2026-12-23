@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import type { TermDay, TermModel } from '../engine'
 import { cn } from '../../../utils'
-import { DayLegend, MARK_WORDS, type MarkWords } from './DayLegend'
+import { DayLegend, ExamRule, MARK_WORDS, type MarkWords } from './DayLegend'
 
 export interface TermGridWords extends MarkWords {
   /** The table's name for a screen reader. */
@@ -51,7 +51,7 @@ export function TermGrid({ term, name, today, weekdays, formatNumber, formatDate
   const current = term.current === undefined ? undefined : term.weeks[term.current]
   return (
     <div className={cn('max-w-240 p-4 phone:px-0 phone:py-3', className)}>
-      {current && <p className="m-0 mb-3 text-phone-subhead leading-5.5 tabular-nums text-text-secondary">{words.progress({ ...term, week: current.number })}</p>}
+      {current && <p className="m-0 mb-3 phone:px-4 text-phone-subhead leading-5.5 tabular-nums text-text-secondary">{words.progress({ ...term, week: current.number })}</p>}
       <div role="table" aria-label={words.byWeek(name)} style={days} className="flex flex-col">
         <div role="row" className={cn(ROW, 'min-h-7')}>
           <span role="columnheader" className="text-xs font-semibold leading-4 text-text-tertiary">
@@ -86,8 +86,8 @@ export function TermGrid({ term, name, today, weekdays, formatNumber, formatDate
                   <span className="text-xs font-normal leading-4 text-text-secondary">{formatDate(week.start)}</span>
                 </button>
               </span>
-              {week.days.map((day) => (
-                <Day key={day.date} day={day} today={today} number={formatNumber(day.date)} words={words} />
+              {week.days.map((day, column) => (
+                <Day key={day.date} day={day} rule={ruleAt(week.days, column)} today={today} number={formatNumber(day.date)} words={words} />
               ))}
               <span role="cell" className="pl-2.5 text-phone-footnote leading-4.5 text-text-secondary phone:col-[2/-1] phone:empty:hidden phone:px-0.5">
                 {week.note}
@@ -101,7 +101,14 @@ export function TermGrid({ term, name, today, weekdays, formatNumber, formatDate
   )
 }
 
-function Day({ day, today, number, words }: { day: TermDay; today: string; number: string; words: TermGridWords }) {
+/** From the week's first exam day to its last, under a day off, as the Year draws it. */
+function ruleAt(days: readonly TermDay[], column: number) {
+  const exams = days.map((day) => day.exam)
+  const [first, last] = [exams.indexOf(true), exams.lastIndexOf(true)]
+  return first >= 0 && column >= first && column <= last ? { first: column === first, last: column === last } : undefined
+}
+
+function Day({ day, today, number, rule, words }: { day: TermDay; today: string; number: string; rule?: { first: boolean; last: boolean }; words: TermGridWords }) {
   const now = day.date === today
   const said = [day.closed && words.closed, day.exam && words.exam, now && words.today].filter(Boolean).join(', ')
   return (
@@ -109,14 +116,14 @@ function Day({ day, today, number, words }: { day: TermDay; today: string; numbe
       role="cell"
       data-day={day.date}
       className={cn(
-        'grid h-8 place-items-center rounded-lg text-phone-footnote leading-none tabular-nums phone:h-7.5',
+        'relative grid h-8 place-items-center rounded-lg text-phone-footnote leading-none tabular-nums phone:h-7.5',
         day.outside ? 'text-text-tertiary' : (day.closed || day.date < today) && 'text-text-secondary',
         day.closed && 'bg-background-tertiary',
-        day.exam && 'shadow-[inset_0_-3px_0_rgb(var(--area-academics-mark))]',
-        now && 'bg-tint font-bold text-on-tint shadow-none',
+        now && 'bg-tint font-bold text-on-tint',
       )}
     >
       {number}
+      {rule && <ExamRule {...rule} className={cn(!rule.first && '-left-0.75', !rule.last && '-right-0.75')} />}
       {said && <span className="sr-only">{`, ${said}`}</span>}
     </span>
   )

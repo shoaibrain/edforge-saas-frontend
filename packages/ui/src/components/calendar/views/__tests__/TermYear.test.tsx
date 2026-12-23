@@ -96,4 +96,11 @@ describe('TermGrid', () => {
     expect(screen.queryByText(/school days done/)).toBeNull()
     expect(screen.getAllByRole('button').every((button) => !button.hasAttribute('aria-current'))).toBe(true)
   })
+
+  it('draws one straight exam rule a week, under today and with words only on the exam days', () => {
+    const { container } = render(<Term day="2027-02-16" />)
+    const ruled = [...container.querySelectorAll('[data-exam]')].map((rule) => rule.parentElement!)
+    expect(ruled.map((day) => day.getAttribute('data-day'))).toEqual(['2027-02-12', '2027-02-16', '2027-02-17'])
+    expect(ruled[1]).toHaveTextContent('16, Exams, Today')
+  })
 })
