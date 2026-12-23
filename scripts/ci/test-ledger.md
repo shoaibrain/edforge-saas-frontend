@@ -41,6 +41,13 @@ that #1426 removed when the student sidebar was matched to the approved design: 
 as Sidebar.test.tsx pins. They now wait for the student's Today and those places, and still assert
 that no admin action or module place ever shows. Both pass and block again.
 
+Fixed 23 Dec (nightly only): "/finance/payments/record" (15 of 14 on tablet and desktop) and
+"/finance/invoices/generate?mode=batch" (19-20 of 17-18) "stay within their request budget with 116
+classrooms". Both read every family of the school, in pages of 200, when the page opened, only so
+the Who field could offer families to search. The families are now read the first time the field
+is used (e2e/tests/finance/who-families-lazy.spec.ts holds it). Both pass at real scale; budgets
+unchanged.
+
 Restored 23 Dec: the `/home#principal-teacher` request budget row. It was phone 16, tablet 18, desktop
 18 until 18 Dec, when an `E2E_BUDGET_WRITE` rewrite (cb88ea3) dropped it: the writer kept only the
 BUDGET_ROUTES rows. With no row, "/home stays within /home#principal-teacher" failed every nightly

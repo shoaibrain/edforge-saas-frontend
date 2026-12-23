@@ -43,6 +43,8 @@ export default defineConfig({
         maxAsyncRequests: 60,
         cacheGroups: {
           icons: { name: 'lib-icons', test: /[\\/]node_modules[\\/].*lucide-react[\\/]/, chunks: 'all', priority: 5, enforce: true },
+          // SheetJS is fetched only when a file is picked; its name is its own entry in scripts/bundle-budget.json.
+          sheetjs: { name: 'sheetjs', test: /[\\/]node_modules[\\/]xlsx[\\/]/, chunks: 'async', priority: 10, enforce: true },
         },
       },
     },

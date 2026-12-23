@@ -11,17 +11,6 @@ import { NotFound } from '../../components/layout/NotFound'
 
 type Loader = () => Promise<{ default: ComponentType }>
 
-interface ContextModule {
-  keys(): string[]
-  (id: string): Promise<{ default: ComponentType }>
-}
-
-declare global {
-  interface ImportMeta {
-    webpackContext?: (dir: string, options: { recursive: boolean; regExp: RegExp; mode: 'lazy' }) => ContextModule
-  }
-}
-
 /** `./paper/index.tsx` -> `paper`. */
 function nameOf(key: string): string | null {
   return /^\.\/([a-z0-9-]+)\/index\.tsx$/.exec(key)?.[1] ?? null
