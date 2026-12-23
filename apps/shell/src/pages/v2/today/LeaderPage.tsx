@@ -20,6 +20,7 @@ import { leadFigures, leadSentence } from './model/words'
 import { useLeaderDay } from './useLeaderDay'
 import { PageTitle } from '../PageTitle'
 import { longDay } from '../long-day'
+import { useFramePage } from '@edforge/config/dock-place'
 
 const GLYPH: Record<JobGlyph, ReactNode> = {
   payment: <Banknote aria-hidden="true" />,
@@ -57,6 +58,7 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
   const check = usePermissionCheck()
   const settings = useSettings()
   const today = schoolToday(settings.timezone)
+  useFramePage()
   const now = useSchoolClock(settings.timezone)
   const money = useWholeMoney()
   const canMoney = persona !== 'vice-principal' && check({ action: 'view', resource: 'billing', schoolId })
