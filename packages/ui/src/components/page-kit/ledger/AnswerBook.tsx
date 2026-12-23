@@ -20,7 +20,7 @@ export const ExamNumberField = forwardRef<HTMLInputElement, ExamNumberFieldProps
   function ExamNumberField({ placeholder, label, onInput }, ref) {
     return (
       <label className="mb-3.5 flex h-12 items-center gap-2.5 rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] px-3.5">
-        <Search aria-hidden="true" className="h-4 w-4 flex-none text-[rgb(var(--text-secondary))]" />
+        <Search aria-hidden="true" strokeWidth={1.75} className="h-4.5 w-4.5 flex-none text-[rgb(var(--text-secondary))]" />
         <PlainInput
           ref={ref}
           inputMode="numeric"
@@ -95,7 +95,7 @@ export function AnswerBook({
           className="ef-press inline-flex h-10 cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border-0 bg-[rgb(var(--background-tertiary))] px-4 text-sm font-semibold text-[rgb(var(--text-primary))]"
         >
           {next.label}
-          <ChevronRight aria-hidden="true" className="h-4 w-4" />
+          <ChevronRight aria-hidden="true" className="h-4.5 w-4.5" strokeWidth={1.75} />
         </button>
       </div>
     </div>

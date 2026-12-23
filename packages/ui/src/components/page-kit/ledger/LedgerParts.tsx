@@ -89,7 +89,7 @@ export function LedgerStrip({ facts, fresh, bring }: LedgerStripProps) {
           onClick={(e) => bring.onPress(e.currentTarget)}
           className="ef-press inline-flex h-10 cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border-0 bg-transparent px-4 text-sm font-semibold text-[rgb(var(--tint))] hover:bg-[rgb(var(--tint-soft))] hover:text-[rgb(var(--tint-ink))]"
         >
-          <Download aria-hidden="true" className="h-4 w-4" />
+          <Download aria-hidden="true" className="h-4.5 w-4.5" strokeWidth={1.75} />
           {bring.label}
         </button>
       ) : null}
@@ -111,7 +111,7 @@ export function LedgerFresh({
     <span
       aria-live={live ? "polite" : undefined}
       data-ledger-fresh=""
-      className="inline-flex items-center gap-1 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))] [&_svg]:h-4 [&_svg]:w-4"
+      className="inline-flex items-center gap-1 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))] [&_svg]:h-4.5 [&_svg]:w-4.5 [&_svg]:stroke-[1.75]"
     >
       {icon}
       {children}
@@ -289,7 +289,7 @@ export function LedgerWhoLine({ part, count }: { part: string; count: string }) 
 /** A note about the whole paper above the grid: reading only, sent, a retest. */
 export function LedgerBanner({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <div className="mb-3.5 flex items-start gap-3 rounded-[var(--radius-md)] bg-[rgb(var(--background-tertiary))] px-3.5 py-3 text-sm leading-5 text-[rgb(var(--text-primary))] [&>svg]:mt-px [&>svg]:h-4 [&>svg]:w-4 [&>svg]:flex-none">
+    <div className="mb-3.5 flex items-start gap-3 rounded-[var(--radius-md)] bg-[rgb(var(--background-tertiary))] px-3.5 py-3 text-sm leading-5 text-[rgb(var(--text-primary))] [&>svg]:mt-px [&>svg]:h-4.5 [&>svg]:w-4.5 [&>svg]:stroke-[1.75] [&>svg]:flex-none">
       {icon}
       <span className="flex-1">{children}</span>
     </div>

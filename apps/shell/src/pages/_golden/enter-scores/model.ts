@@ -62,7 +62,7 @@ export const STUDENTS: readonly { name: string; sym: string; sr: string }[] = [
 export const PAPER = "Science · 10 A";
 export const EXAM = "Unit test 2";
 export const HEAD = "Daniel Okafor";
-export const LEAVE_TO = "Feb 12";
+const LEAVE_TO = "Feb 12";
 
 export function partsFor(unit: boolean): Part[] {
   return unit

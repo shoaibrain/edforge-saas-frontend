@@ -61,7 +61,7 @@ export function LedgerGrid({
       data-ledger=""
       data-clarity-mask="true"
       className={cn(
-        "w-full border-separate border-spacing-0 overflow-hidden rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))]",
+        "w-full border-separate border-spacing-0 overflow-hidden rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] text-sm leading-5.5",
         className,
       )}
     >
@@ -165,7 +165,7 @@ export function LedgerMoreCell({ label, onPress }: LedgerMoreCellProps) {
         onClick={(e) => onPress(e.currentTarget)}
         className="ef-press inline-flex min-h-8 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border-0 bg-transparent px-1.5 text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--tint-soft))]"
       >
-        <MoreHorizontal aria-hidden="true" className="h-4.5 w-4.5" />
+        <MoreHorizontal aria-hidden="true" className="h-4.5 w-4.5" strokeWidth={1.75} />
       </button>
     </td>
   );
@@ -241,7 +241,7 @@ export function ReasonChip({ label, ariaLabel, onPress }: ReasonChipProps) {
       className="ef-press inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-[var(--radius-md)] border-0 bg-[rgb(var(--background-tertiary))] px-3 text-phone-footnote font-semibold whitespace-nowrap text-[rgb(var(--text-primary))]"
     >
       {label}
-      <ChevronDown aria-hidden="true" className="h-4 w-4" />
+      <ChevronDown aria-hidden="true" className="h-4.5 w-4.5" strokeWidth={1.75} />
     </button>
   );
 }

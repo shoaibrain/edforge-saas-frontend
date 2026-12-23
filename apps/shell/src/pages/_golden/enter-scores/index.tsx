@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import {
   AnswerBook,
+  Avatar,
   AnswerBookField,
   AnswerBookReadOnly,
   BookList,
@@ -69,7 +70,7 @@ import {
   ScoreHistory,
   ScoreInput,
   ScoreValue,
-  SegmentedControl,
+  Segmented,
   Skeleton,
   SkeletonRows,
   TaskCommit,
@@ -309,6 +310,7 @@ export default function EnterScoresGolden() {
         Number(v) < 0 ||
         Number(v) > p.full ||
         (Number(v) * 2) % 1 !== 0);
+    if (bad) focusNext.current = `[data-i="${i}"][data-p="${code}"]`;
     if (V[i][code] === v) return bad;
     setScore(i, code, v);
     if (kept[i] && code === "theory")
@@ -766,14 +768,14 @@ export default function EnterScoresGolden() {
 
   const phoneBody = () => {
     const seg = (
-      <SegmentedControl
+      <Segmented
         className="mb-3.5"
         aria-label="Show"
         value={view}
         onChange={setView}
-        tabs={[
-          { id: "books", label: "Answer books" },
-          { id: "list", label: "Class list" },
+        options={[
+          { value: "books", label: "Answer books" },
+          { value: "list", label: "Class list" },
         ]}
       />
     );
@@ -934,6 +936,7 @@ export default function EnterScoresGolden() {
         title={nameOf(hRow)}
         description="Theory · history"
         size="sm"
+        className="max-w-100"
         presentation="auto"
         sheetHeight="auto"
       >
@@ -947,18 +950,17 @@ export default function EnterScoresGolden() {
         onClose={() => setDrawer(null)}
         title="Ask to change a score"
         size="sm"
+        className="max-w-100"
         presentation="auto"
         sheetHeight="auto"
-        footer={
-          <button
-            type="button"
-            className="ef-press inline-flex min-h-10 w-full cursor-pointer items-center justify-center rounded-[var(--radius-md)] border-0 bg-[rgb(var(--tint))] px-4 text-sm font-semibold text-[rgb(var(--on-tint))]"
-          >
-            Send to Daniel Okafor
-          </button>
-        }
       >
         <AskChange />
+        <button
+          type="button"
+          className="ef-press inline-flex min-h-10 w-full cursor-pointer items-center justify-center rounded-[var(--radius-md)] border-0 bg-[rgb(var(--tint))] px-4 text-sm font-semibold text-[rgb(var(--on-tint))]"
+        >
+          Send to Daniel Okafor
+        </button>
       </Drawer>
     </>
   );
@@ -1001,6 +1003,7 @@ export default function EnterScoresGolden() {
     return frame(
       <ErrorState
         title="The score ledger couldn't open"
+        description="The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again."
         onRetry={() => setSt("default")}
         size="card"
       />,
@@ -1036,7 +1039,7 @@ export default function EnterScoresGolden() {
     );
   })();
 
-  const offline = off ? <OfflineBanner offline since="10:12 AM" className="mb-3.5" /> : null;
+  const offline = off ? <OfflineBanner offline message="You're offline. Showing what was saved at 10:12 AM. Changes you make now will send when you're back." className="mb-3.5" /> : null;
 
   if (st === "empty")
     return frame(
@@ -1056,7 +1059,7 @@ export default function EnterScoresGolden() {
                 type="button"
                 className="ef-press inline-flex h-10 cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border-0 bg-transparent px-4 text-sm font-semibold text-[rgb(var(--tint))]"
               >
-                <Printer aria-hidden="true" className="h-4 w-4" />
+                <Printer aria-hidden="true" className="h-4.5 w-4.5" strokeWidth={1.75} />
                 Print a blank score sheet
               </button>
             }
@@ -1105,6 +1108,7 @@ function AskChange() {
         approves or declines; both scores stay in the history.
       </p>
       <div className="flex items-center gap-3 rounded-[var(--radius-lg)] bg-[rgb(var(--background-primary))] p-4">
+        <Avatar name="Alice Hamilton" decorative size="md" />
         <span className="flex flex-1 flex-col">
           <b>Alice Hamilton</b>
           <span className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">
@@ -1128,7 +1132,7 @@ function AskChange() {
           type="button"
           className="ef-press inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-md)] border-0 bg-[rgb(var(--background-tertiary))] px-4 text-sm font-semibold text-[rgb(var(--text-primary))]"
         >
-          <Camera aria-hidden="true" className="h-4 w-4" />
+          <Camera aria-hidden="true" className="h-4.5 w-4.5" strokeWidth={1.75} />
           Add a photo
         </button>
       </div>
