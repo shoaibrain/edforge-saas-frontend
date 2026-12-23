@@ -23,6 +23,9 @@ export interface SegmentedProps<V extends string> {
   className?: string
 }
 
+// guardrail-allow style/colour-literal: kit/bundle.css .ef-seg adds this exact 0 1px 2px lift over --shadow-raised, and no token carries it
+const CHOSEN = 'bg-background-elevated text-text-primary shadow-[var(--shadow-raised),0_1px_2px_rgba(0,0,0,.08)]'
+
 const MOVES: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 
 export function Segmented<V extends string>({ options, value, onChange, 'aria-label': label, fit, className }: SegmentedProps<V>) {
@@ -63,8 +66,7 @@ export function Segmented<V extends string>({ options, value, onChange, 'aria-la
               fit ? 'px-3' : 'min-w-11 px-2.5',
               /* allow-arbitrary-spacing: kit/bundle.css .ef-seg button eases colour, ground and lift together over duration-fast */
               '[transition:color_var(--duration-fast)_var(--ease-out),background-color_var(--duration-fast)_var(--ease-out),box-shadow_var(--duration-fast)]',
-              // guardrail-allow style/colour-literal: kit/bundle.css .ef-seg adds this exact 0 1px 2px lift over --shadow-raised, and no token carries it
-              on && 'bg-background-elevated text-text-primary shadow-[var(--shadow-raised),0_1px_2px_rgba(0,0,0,.08)]',
+              on && CHOSEN,
               focusRingInset,
             )}
           >
