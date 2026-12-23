@@ -6,7 +6,7 @@
  */
 import { PERSONAS, type Persona } from '@edforge/abac'
 
-export type TodayLens = 'leader' | 'teacher' | 'accountant' | 'nurse' | 'parent' | 'counselor' | 'staff' | 'student'
+type TodayLens = 'leader' | 'teacher' | 'accountant' | 'nurse' | 'parent' | 'counselor' | 'staff' | 'student'
 
 export interface LensChoice {
   lens: TodayLens

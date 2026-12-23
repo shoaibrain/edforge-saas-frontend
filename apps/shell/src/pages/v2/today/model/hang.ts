@@ -7,7 +7,7 @@
 import { minutesOf } from '../../../../lib/teacher-day'
 import { foldQuiet, type SpineRow } from './day-spine'
 
-export type Tone = 'warning' | 'danger'
+type Tone = 'warning' | 'danger'
 
 export interface DayItem {
   key: string
@@ -20,7 +20,7 @@ export interface DayItem {
   tone?: Tone
 }
 
-export interface HungRow<I extends DayItem> extends SpineRow {
+interface HungRow<I extends DayItem> extends SpineRow {
   items: I[]
 }
 

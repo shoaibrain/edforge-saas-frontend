@@ -14,7 +14,7 @@ export interface TodayParts {
   Filled: ComponentType<{ to: string; children: ReactNode }>
 }
 
-export interface LeaderBlock {
+interface LeaderBlock {
   key: string
   title: string
   link?: { label: string; to: string }

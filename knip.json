@@ -8,7 +8,7 @@
     },
     "apps/*": {
       "project": ["src/**/*.{ts,tsx}"],
-      "entry": ["src/pages/_golden/*/index.tsx"]
+      "entry": ["src/pages/_golden/*/index.tsx", "src/pages/v2/*/index.tsx", "src/pages/v2/*/roles.ts"]
     },
     "packages/*": {
       "project": ["src/**/*.{ts,tsx}"]

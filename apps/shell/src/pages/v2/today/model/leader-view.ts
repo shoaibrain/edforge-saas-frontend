@@ -7,7 +7,7 @@
 import { clock, QUIET_FOLD } from './words'
 import type { DayItem, HungDay } from './hang'
 
-export type ActionLook = 'filled' | 'tonal'
+type ActionLook = 'filled' | 'tonal'
 
 export interface ItemAction {
   label: string

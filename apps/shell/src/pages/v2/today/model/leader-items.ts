@@ -48,7 +48,7 @@ export interface LeaveToday {
 }
 
 /** Where each action opens (places/links.json). */
-export const LEADER_LINKS = {
+const LEADER_LINKS = {
   notMarked: 'classes/list#not-marked',
   findCover: 'timetable/cover',
   leave: 'leave/leave',

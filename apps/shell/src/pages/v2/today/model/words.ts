@@ -101,7 +101,7 @@ export function leaveWords(o: { names: readonly string[]; count: number; oldestD
 }
 
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
-export function numberWord(n: number): string {
+function numberWord(n: number): string {
   return WORDS[n] ?? String(n)
 }
 
