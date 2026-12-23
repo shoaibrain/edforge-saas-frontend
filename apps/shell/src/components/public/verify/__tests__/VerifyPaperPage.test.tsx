@@ -17,7 +17,7 @@ describe('VerifyPaperPage', () => {
       schoolName: 'Scoggins Academy',
       documentType: 'transfer_certificate',
       paperNumber: 'TC-2026-0042',
-      holderMasked: 'Aarav S.',
+      holderName: 'Aarav S.',
     })
     vi.stubGlobal('fetch', fetchMock)
     render(<VerifyPaperPage token="abc/def" />)
@@ -117,5 +117,14 @@ describe('VerifyPaperPage: only what the owner ruled', () => {
     expect(screen.queryByText('Paper number')).not.toBeInTheDocument()
     expect(screen.queryByText('Issued to')).not.toBeInTheDocument()
     expect(screen.getByText(/paper of this kind/)).toBeInTheDocument()
+  })
+})
+
+describe('VerifyPaperPage: run out', () => {
+  it('says a paper past its last valid day is run out and has no compare list', async () => {
+    vi.stubGlobal('fetch', reply(200, { status: 'expired', schoolName: 'S', documentType: 'student_id_card' }))
+    render(<VerifyPaperPage token="t" />)
+    expect(await screen.findByRole('heading', { name: 'Run out' })).toBeInTheDocument()
+    expect(screen.queryByText('Compare with the paper in your hand')).not.toBeInTheDocument()
   })
 })

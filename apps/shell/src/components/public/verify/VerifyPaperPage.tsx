@@ -8,7 +8,7 @@
  * It shows only what the owner ruled (edforge#2200, 23 Dec): genuine or not,
  * the school, the kind of paper, the paper number and the holder's shortened
  * name, which the server shortens. Nothing is delivered and then hidden. Until
- * the response carries paperNumber and holderMasked the two compare rows are
+ * the response carries paperNumber and holderName the two compare rows are
  * left out and the instruction compares the school and the kind of paper.
  */
 
@@ -86,8 +86,9 @@ export function VerifyPaperPage({ token }: { token: string }) {
         <p className="mt-4 text-sm text-[rgb(var(--text-secondary))]">{t('verify.checking', 'Checking with the school’s records…')}</p>
       </div>
     )
-  } else if (phase.kind === 'valid' || phase.kind === 'revoked') {
-    const withdrawn = phase.kind === 'revoked'
+  } else if (phase.kind === 'valid' || phase.kind === 'revoked' || phase.kind === 'expired') {
+    const runOut = phase.kind === 'expired'
+    const withdrawn = phase.kind === 'revoked' || runOut
     const copy = !withdrawn && phase.duplicateNumber !== undefined
     const strike = withdrawn ? 'line-through decoration-2 decoration-[rgb(var(--state-danger-mark))]' : ''
     body = (
@@ -101,9 +102,13 @@ export function VerifyPaperPage({ token }: { token: string }) {
               {withdrawn ? <X className="size-7" strokeWidth={2.4} /> : <Check className="size-7" strokeWidth={2.4} />}
             </span>
           }
-          title={withdrawn ? t('verify.statusRevoked', 'Withdrawn') : t('verify.statusValid', 'Genuine paper')}
+          title={runOut ? t('verify.statusExpired', 'Run out') : withdrawn ? t('verify.statusRevoked', 'Withdrawn') : t('verify.statusValid', 'Genuine paper')}
           note={
-            withdrawn
+            runOut
+              ? t('verify.expiredNote', '{{school}} issued this paper and its last valid day has passed. Don’t accept it; ask the school for the current one.', {
+                  school: phase.schoolName,
+                })
+              : withdrawn
               ? t('verify.revokedNote', '{{school}} issued this paper and has since withdrawn it. Don’t accept it; ask the school for the current one.', {
                   school: phase.schoolName,
                 })
@@ -134,13 +139,13 @@ export function VerifyPaperPage({ token }: { token: string }) {
             ) : null}
           </div>
           <dl className={`m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 px-4 pb-3.5 pt-1.5 ${strike}`}>
-            {phase.holderMasked ? (
+            {phase.holderName ? (
               <>
                 <dt className="text-sm" style={INK_MUTED}>
                   {t('verify.issuedTo', 'Issued to')}
                 </dt>
                 <dd className="m-0 justify-self-start font-semibold" style={COMPARE}>
-                  {phase.holderMasked}
+                  {phase.holderName}
                 </dd>
               </>
             ) : null}
@@ -167,7 +172,7 @@ export function VerifyPaperPage({ token }: { token: string }) {
             <ol className="m-0 flex list-decimal flex-col gap-1.5 pl-5 text-sm text-[rgb(var(--text-secondary))]">
               <li>{t('verify.compare1', 'It names {{school}}.', { school: phase.schoolName })}</li>
               <li>{t('verify.compare2', 'It is a paper of this kind: {{kind}}.', { kind: documentTypeLabel(phase.documentType).toLowerCase() })}</li>
-              {phase.holderMasked ? <li>{t('verify.compare3', 'The name on it reads {{name}}.', { name: phase.holderMasked })}</li> : null}
+              {phase.holderName ? <li>{t('verify.compare3', 'The name on it reads {{name}}.', { name: phase.holderName })}</li> : null}
               {phase.paperNumber ? <li>{t('verify.compare5', 'Its number is {{number}}.', { number: phase.paperNumber })}</li> : null}
               <li>{t('verify.compare4', 'If any differs, the code was copied from another paper. Ask the school.')}</li>
             </ol>

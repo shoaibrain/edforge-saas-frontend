@@ -1,11 +1,11 @@
 export type PaperCheck =
   | {
-      kind: 'valid' | 'revoked'
+      kind: 'valid' | 'revoked' | 'expired'
       schoolName: string
       documentType: string
       duplicateNumber?: number
       paperNumber?: string
-      holderMasked?: string
+      holderName?: string
     }
   | { kind: 'unverified' }
   | { kind: 'unavailable' }
@@ -17,7 +17,7 @@ interface PaperCheckBody {
   documentType?: unknown
   duplicateNumber?: unknown
   paperNumber?: unknown
-  holderMasked?: unknown
+  holderName?: unknown
 }
 
 /**
@@ -50,7 +50,7 @@ export async function checkPaper(token: string, signal?: AbortSignal): Promise<P
     return { kind: 'unavailable' }
   }
   if (
-    (body.status !== 'valid' && body.status !== 'revoked') ||
+    (body.status !== 'valid' && body.status !== 'revoked' && body.status !== 'expired') ||
     typeof body.schoolName !== 'string' ||
     typeof body.documentType !== 'string'
   ) {
@@ -62,7 +62,7 @@ export async function checkPaper(token: string, signal?: AbortSignal): Promise<P
     documentType: body.documentType,
     ...(typeof body.duplicateNumber === 'number' ? { duplicateNumber: body.duplicateNumber } : {}),
     ...(typeof body.paperNumber === 'string' && body.paperNumber ? { paperNumber: body.paperNumber } : {}),
-    ...(typeof body.holderMasked === 'string' && body.holderMasked ? { holderMasked: body.holderMasked } : {}),
+    ...(typeof body.holderName === 'string' && body.holderName ? { holderName: body.holderName } : {}),
   }
 }
 
