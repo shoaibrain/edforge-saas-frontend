@@ -112,8 +112,8 @@ function nextWords(n: NextLesson, t: Translate, language: string, num: (n: numbe
   }
 }
 
-const rank = (n: NextLesson | null, now: number) =>
-  !n ? Number.MAX_SAFE_INTEGER : n.when.kind === 'now' || n.when.kind === 'soon' || n.when.kind === 'today' ? minutesOf(n.start) - now : n.when.kind === 'tomorrow' ? 1440 + minutesOf(n.start) : 1440 * 7 + minutesOf(n.start)
+// Homeroom first, then by subject (the first one this teacher teaches there), then in the grade order the cards come in.
+const subjectKey = (card: TeacherCard) => [...card.subjects].sort((x, y) => x.localeCompare(y))[0] ?? ''
 
 export function TeacherClasses({ c, schoolDays }: { c: Classes; schoolDays: readonly number[] }) {
   const { t, i18n } = useAcademicsI18n()
@@ -128,7 +128,7 @@ export function TeacherClasses({ c, schoolDays }: { c: Classes; schoolDays: read
   const items = periods.data?.items ?? []
   const timed = cards
     .map((card) => ({ card, next: nextLesson(card.mine, items, data.weekday, now, schoolDays) }))
-    .sort((a, b) => Number(b.card.homeroom) - Number(a.card.homeroom) || rank(a.next, now) - rank(b.next, now))
+    .sort((a, b) => Number(b.card.homeroom) - Number(a.card.homeroom) || subjectKey(a.card).localeCompare(subjectKey(b.card)))
 
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4 max-sm:grid-cols-1">

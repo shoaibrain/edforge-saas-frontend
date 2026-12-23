@@ -48,8 +48,9 @@ export function ClassCode({ row, size = 'md' }: { row: ClassRow; size?: 'md' | '
   )
 }
 
+// The frame's small face is 28px (`.ef-av.sm`); the kit's sm is 32, which makes every row 4px taller than drawn.
 function TeacherFace({ row }: { row: ClassRow }) {
-  return <Avatar name={row.teacherName ?? undefined} personId={row.teacherId} personKind="staff" size="sm" decorative className="flex-none" />
+  return <Avatar name={row.teacherName ?? undefined} personId={row.teacherId} personKind="staff" size="sm" decorative className="h-7 w-7 flex-none" />
 }
 
 function NoTeacher({ t }: { t: Translate }) {
