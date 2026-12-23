@@ -67,6 +67,8 @@ export interface UseRollCallOptions {
   canTake: boolean
   closed: boolean
   defaultPresent?: boolean
+  /** When each late student came in ("09:36", school time), sent with their mark. */
+  checkInTimes?: Readonly<Record<string, string>>
   t: Translate
 }
 
@@ -78,7 +80,7 @@ function expectedVersionOf(record: RollServerRecord | undefined): number | undef
   return typeof record.version === 'number' ? record.version : undefined
 }
 
-export function useRollCall({ section, schoolId, day, today, canTake, closed, defaultPresent = false, t }: UseRollCallOptions) {
+export function useRollCall({ section, schoolId, day, today, canTake, closed, defaultPresent = false, checkInTimes, t }: UseRollCallOptions) {
   const sectionId = section.sectionId
   const roster = useSectionRoster({ sectionId, schoolId, date: day, enabled: !!schoolId })
   const records = useSectionAttendanceRecords({ sectionId, schoolId, date: day, enabled: !!schoolId })
@@ -277,8 +279,9 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
         excuseReason: r.excuseReason,
         // A row shown as changed elsewhere: Save means "keep mine" over the mark now on the server.
         expectedVersion: expectedVersionOf(conflictSet.has(r.studentId) ? server.get(r.studentId) : loaded?.get(r.studentId)),
+        ...(r.status === 'late' && checkInTimes?.[r.studentId] ? { checkInTime: checkInTimes[r.studentId] } : {}),
       })),
-    [ids, entries, server, loaded, conflictSet],
+    [ids, entries, server, loaded, conflictSet, checkInTimes],
   )
 
   const saveMarks = useCallback(() => {

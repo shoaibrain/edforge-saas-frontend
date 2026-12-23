@@ -13,8 +13,11 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
+import { useFeature } from '@edforge/api-client/features'
+import { listLeaveQueue, studentLeaveKeys } from '@edforge/api-client/school-life'
 import { usePermission } from '@edforge/abac'
-import { useSchoolToday } from '@edforge/date-utils'
+import { useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
 import {
   ConfirmSheet,
   ErrorState,
@@ -30,9 +33,20 @@ import {
 import { useSection } from '../../hooks/useSections'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useAcademicsI18n } from '../../lib/i18n'
-import { classroomTitle } from '../../lib/classroom-title'
+import { classroomTitle, publishClassroomCrumb } from '../../lib/classroom-title'
 import { longDate } from '../../lib/school-date'
-import { classCode, lostMarks, rollEntries, statusOf, type TakeAttendanceSearch } from '../../lib/take-attendance'
+import {
+  checkInClock,
+  checkInInstant,
+  classCode,
+  leaveGroups,
+  lostMarks,
+  onLeaveToday,
+  rollEntries,
+  statusOf,
+  untilWords,
+  type TakeAttendanceSearch,
+} from '../../lib/take-attendance'
 import { useRollCall } from '../../components/classrooms/progress/steps/attendance/useRollCall'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 
@@ -80,13 +94,59 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
   const search = useSearch({ strict: false }) as TakeAttendanceSearch
   const saved = search.saved === 1
   const today = useSchoolToday()
+  const timeZone = useSchoolSettings()?.timezone
   const isPhone = useIsPhone()
-  const roll = useRollCall({ section, schoolId, day: today, today, canTake: true, closed: false, defaultPresent: true, t })
   const [arrivals, setArrivals] = useState<Record<string, string>>({})
+  const checkInTimes = useMemo(() => {
+    const out: Record<string, string> = {}
+    for (const [id, at] of Object.entries(arrivals)) {
+      const clock = checkInClock(at, timeZone)
+      if (clock) out[id] = clock
+    }
+    return out
+  }, [arrivals, timeZone])
+  const roll = useRollCall({ section, schoolId, day: today, today, canTake: true, closed: false, defaultPresent: true, checkInTimes, t })
+  const leaveOn = useFeature('acadStudentLeave')
+  const leaveQuery = useQuery({
+    queryKey: studentLeaveKeys.queue({ schoolId }),
+    queryFn: () => listLeaveQueue({ schoolId }),
+    enabled: leaveOn && !!schoolId,
+    retry: false,
+    staleTime: 60_000,
+  })
   const [asking, setAsking] = useState(false)
   const [saving, setSaving] = useState(false)
 
   const name = classroomTitle(section)
+  useEffect(() => publishClassroomCrumb(section.sectionId, name), [section.sectionId, name])
+
+  // A late mark saved earlier keeps the time the student came in.
+  useEffect(() => {
+    const saved: Record<string, string> = {}
+    for (const [id, r] of roll.server) {
+      const at = r.status === 'late' ? checkInInstant(today, r.checkInTime, timeZone) : null
+      if (at) saved[id] = at
+    }
+    if (Object.keys(saved).length) setArrivals((prev) => ({ ...saved, ...prev }))
+  }, [roll.server, today, timeZone])
+
+  // Leave asked for or granted today takes the student off the seats, into one line under them.
+  const leave = useMemo(
+    () => onLeaveToday(leaveQuery.data?.items ?? [], today, new Set(roll.students.map((s) => s.studentId))),
+    [leaveQuery.data, today, roll.students],
+  )
+  const leaveIds = useMemo(() => new Set(leave.map((l) => l.studentId)), [leave])
+  const leaveLines = useMemo(() => {
+    const names = new Map(roll.students.map((s) => [s.studentId, s.name]))
+    const list = new Intl.ListFormat(locale, { type: 'conjunction' })
+    return leaveGroups(leave).map((g) =>
+      t(`takeAttendance.leave.${g.asked ? 'asked' : 'granted'}`, {
+        kind: t(`takeAttendance.leave.kind.${g.category}`, { defaultValue: t('takeAttendance.leave.kind.other') }),
+        until: untilWords(g.toDate, today, locale),
+        names: list.format(g.ids.map((id) => names.get(id) ?? '')),
+      }),
+    )
+  }, [leave, roll.students, locale, today, t])
   const code = classCode(name, t('takeAttendance.gradeWord'))
   const title = t('takeAttendance.title', { name })
   const sub = roll.students.length
@@ -111,7 +171,7 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
   const cancel = useCallback(() => (lost.length > 0 ? setAsking(true) : back()), [lost.length, back])
   const taskBar = useTaskFrame({ title: t('takeAttendance.short', { code }), onCancel: cancel })
 
-  const entries = useMemo(() => rollEntries(roll.students, roll.entries, arrivals), [roll.students, roll.entries, arrivals])
+  const entries = useMemo(() => rollEntries(roll.students, roll.entries, arrivals, leaveIds), [roll.students, roll.entries, arrivals, leaveIds])
 
   const mark = useCallback(
     (change: AttendanceMarkChange) => {
@@ -182,7 +242,13 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
         savedNote={savedNote}
         onCancel={isPhone || saving ? undefined : cancel}
         viewerId={schoolId}
+        timeZone={timeZone}
       />
+      {leaveLines.map((line) => (
+        <p key={line} className="px-1 pt-3 text-phone-footnote text-[rgb(var(--text-secondary))]">
+          {line}
+        </p>
+      ))}
       <ConfirmSheet
         open={asking}
         title={t('takeAttendance.cancelTitle')}

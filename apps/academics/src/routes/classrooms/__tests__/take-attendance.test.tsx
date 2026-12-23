@@ -7,17 +7,29 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initI18n } from '@edforge/i18n'
 import { render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import userEvent from '@testing-library/user-event'
 
 const allowed = vi.hoisted(() => ({ value: true }))
 const navigate = vi.hoisted(() => vi.fn())
 const persistLocally = vi.hoisted(() => vi.fn())
 const save = vi.hoisted(() => vi.fn(() => Promise.resolve()))
+const records = vi.hoisted(() => ({ value: [] as Array<Record<string, unknown>> }))
+const leave = vi.hoisted(() => ({ on: false, items: [] as Array<Record<string, unknown>> }))
 const section = { sectionId: 'sec-8b', schoolId: 'school-1', sectionName: 'Grade 8 B' }
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), warning: vi.fn() }) }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => ({}), useParams: () => ({ sectionId: 'sec-8b' }) }))
-vi.mock('@edforge/date-utils', async (orig) => ({ ...(await orig<object>()), useSchoolToday: () => '2027-02-10' }))
+vi.mock('@edforge/date-utils', async (orig) => ({
+  ...(await orig<object>()),
+  useSchoolToday: () => '2027-02-10',
+  useSchoolSettings: () => ({ timezone: 'America/Denver' }),
+}))
+vi.mock('@edforge/api-client/features', () => ({ useFeature: () => leave.on }))
+vi.mock('@edforge/api-client/school-life', async (orig) => ({
+  ...(await orig<object>()),
+  listLeaveQueue: () => Promise.resolve({ items: leave.items }),
+}))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('@edforge/abac', () => ({ usePermission: () => allowed.value, useAcadFlag: () => false }))
 vi.mock('../../../hooks/useSections', () => ({
@@ -34,7 +46,7 @@ vi.mock('../../../hooks/useSections', () => ({
   }),
 }))
 vi.mock('../../../hooks/useSectionAttendance', () => ({
-  useSectionAttendanceRecords: () => ({ isLoading: false, isError: false, data: [], refetch: vi.fn() }),
+  useSectionAttendanceRecords: () => ({ isLoading: false, isError: false, data: records.value, refetch: vi.fn() }),
   useRecordBulkSectionAttendance: () => ({ mutateAsync: vi.fn() }),
   useClearSectionAttendance: () => ({ mutateAsync: vi.fn() }),
 }))
@@ -49,6 +61,15 @@ vi.mock('../../../hooks/useOfflineAttendance', () => ({
 
 import { TakeAttendancePage } from '../$sectionId.attendance'
 
+function show() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={client}>
+      <TakeAttendancePage />
+    </QueryClientProvider>,
+  )
+}
+
 describe('Take attendance', () => {
   beforeAll(async () => {
     await initI18n().changeLanguage('en')
@@ -56,17 +77,20 @@ describe('Take attendance', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     allowed.value = true
+    records.value = []
+    leave.on = false
+    leave.items = []
   })
 
   it("refuses a role that can't take attendance, in the locked screen's words", () => {
     allowed.value = false
-    render(<TakeAttendancePage />)
+    show()
     expect(screen.getByRole('heading', { level: 2, name: "Attendance is for the class's teachers" })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save attendance' })).toBeNull()
   })
 
   it('names the class and the day, and starts everyone here so a full class is one Save', async () => {
-    render(<TakeAttendancePage />)
+    show()
     expect(screen.getByRole('heading', { level: 1, name: 'Grade 8 B attendance' })).toBeInTheDocument()
     expect(screen.getByText(/2 students/)).toBeInTheDocument()
     await userEvent.click(screen.getAllByRole('button', { name: 'Save attendance' })[0])
@@ -78,26 +102,43 @@ describe('Take attendance', () => {
   })
 
   it('a tap marks a student absent, and Save sends that mark', async () => {
-    render(<TakeAttendancePage />)
+    show()
     await userEvent.click(screen.getAllByRole('button', { name: /^Simon Myers/ })[0])
     await userEvent.click(screen.getAllByRole('button', { name: 'Save attendance' })[0])
     expect(persistLocally).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ studentId: 's2', status: 'absent' })]))
   })
 
   it('Cancel leaves at once when nothing would be lost', async () => {
-    render(<TakeAttendancePage />)
+    show()
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/classrooms/$sectionId', params: { sectionId: 'sec-8b' } }))
     expect(screen.queryByText('Leave without saving?')).toBeNull()
   })
 
   it('Cancel asks, naming the marks, when they would be lost; Keep marking stays', async () => {
-    render(<TakeAttendancePage />)
+    show()
     await userEvent.click(screen.getAllByRole('button', { name: /^Simon Myers/ })[0])
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.getByText('Leave without saving?')).toBeInTheDocument()
     expect(screen.getByText("You marked Simon Myers absent. Nothing is saved yet.")).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Keep marking' }))
     expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('a late mark saved earlier shows the time the student came in, and sends it again with the next Save', async () => {
+    records.value = [{ studentId: 's1', status: 'late', checkInTime: '09:36', version: 2 }]
+    show()
+    expect(await screen.findAllByText(/9:36/)).not.toHaveLength(0)
+    await userEvent.click(screen.getAllByRole('button', { name: /^Simon Myers/ })[0])
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save attendance' })[0])
+    expect(persistLocally).toHaveBeenCalledWith([expect.objectContaining({ studentId: 's2', status: 'absent' })])
+  })
+
+  it('a student with leave asked for today is off the seats, named in one line under them', async () => {
+    leave.on = true
+    leave.items = [{ leaveId: 'l1', studentId: 's2', fromDate: '2027-02-10', toDate: '2027-02-12', days: 3, category: 'sick', status: 'pending' }]
+    show()
+    expect(await screen.findByText('Sick leave asked until Friday: Simon Myers')).toBeInTheDocument()
+    expect(screen.queryAllByRole('button', { name: /^Simon Myers/ })).toHaveLength(0)
   })
 })

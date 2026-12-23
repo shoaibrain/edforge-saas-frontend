@@ -6533,6 +6533,16 @@
       "late": "{{name}} late",
       "absent": "{{name}} absent",
       "here": "{{name}} here"
+    },
+    "leave": {
+      "asked": "{{kind}} leave asked until {{until}}: {{names}}",
+      "granted": "{{kind}} leave until {{until}}: {{names}}",
+      "kind": {
+        "sick": "Sick",
+        "family": "Family",
+        "travel": "Travel",
+        "other": "Other"
+      }
     }
   }
 }

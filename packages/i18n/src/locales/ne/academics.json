@@ -6533,6 +6533,16 @@
       "late": "{{name}} ढिलो",
       "absent": "{{name}} अनुपस्थित",
       "here": "{{name}} उपस्थित"
+    },
+    "leave": {
+      "asked": "{{until}}सम्म {{kind}} बिदा मागिएको: {{names}}",
+      "granted": "{{until}}सम्म {{kind}} बिदा: {{names}}",
+      "kind": {
+        "sick": "बिरामी",
+        "family": "पारिवारिक",
+        "travel": "यात्रा",
+        "other": "अन्य"
+      }
     }
   }
 }

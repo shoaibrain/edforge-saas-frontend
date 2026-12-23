@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classCode, descriptorOf, lostMarks, parseTakeAttendanceSearch, rollEntries, statusOf } from '../take-attendance'
+import { checkInClock, checkInInstant, classCode, descriptorOf, leaveGroups, lostMarks, onLeaveToday, parseTakeAttendanceSearch, rollEntries, statusOf, untilWords } from '../take-attendance'
 
 const S = [
   { studentId: 'a', name: 'Owen Wright', number: 'SR 2024-0101', roll: '6' },
@@ -41,5 +41,49 @@ describe('take attendance', () => {
     expect(classCode('Kindergarten', 'Grade')).toBe('Kindergarten')
     expect(parseTakeAttendanceSearch({ saved: '1' })).toEqual({ saved: 1 })
     expect(parseTakeAttendanceSearch({ saved: 'x' })).toEqual({})
+  })
+})
+
+describe('check-in times', () => {
+  it('reads a saved "09:36" as that time on the school day, in the school zone', () => {
+    expect(checkInInstant('2027-02-10', '09:36', 'America/Denver')).toBe('2027-02-10T16:36:00.000Z')
+    expect(checkInClock('2027-02-10T16:36:00.000Z', 'America/Denver')).toBe('09:36')
+  })
+  it('gives nothing for a missing or odd time', () => {
+    expect(checkInInstant('2027-02-10', undefined, 'America/Denver')).toBeNull()
+    expect(checkInInstant('2027-02-10', 'soon', 'America/Denver')).toBeNull()
+  })
+})
+
+describe('leave on the day', () => {
+  const roster = new Set(['zoe', 'owen'])
+  const base = { fromDate: '2027-02-10', toDate: '2027-02-12', category: 'sick' }
+  it('keeps asked and granted leave covering the day, for students on this roll only', () => {
+    const got = onLeaveToday(
+      [
+        { ...base, studentId: 'zoe', status: 'pending' },
+        { ...base, studentId: 'owen', status: 'rejected' },
+        { ...base, studentId: 'other', status: 'approved' },
+        { ...base, studentId: 'owen', status: 'approved', fromDate: '2027-02-11' },
+      ],
+      '2027-02-10',
+      roster,
+    )
+    expect(got.map((l) => l.studentId)).toEqual(['zoe'])
+  })
+  it('says the last day as a weekday within the week', () => {
+    expect(untilWords('2027-02-12', '2027-02-10', 'en-US')).toBe('Friday')
+    expect(untilWords('2027-02-22', '2027-02-10', 'en-US')).toBe('Feb 22')
+  })
+  it('groups by kind, end day and whether it is only asked', () => {
+    const g = leaveGroups([
+      { ...base, studentId: 'zoe', status: 'pending' },
+      { ...base, studentId: 'owen', status: 'pending' },
+      { ...base, studentId: 'ann', status: 'approved' },
+    ])
+    expect(g).toEqual([
+      { asked: true, category: 'sick', toDate: '2027-02-12', ids: ['zoe', 'owen'] },
+      { asked: false, category: 'sick', toDate: '2027-02-12', ids: ['ann'] },
+    ])
   })
 })
