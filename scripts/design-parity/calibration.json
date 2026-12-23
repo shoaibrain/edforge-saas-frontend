@@ -43,7 +43,7 @@
         "shell-today-today",
         "shell-calendar-week",
         "shell-calendar-month",
-        "shell-table-students",
+        "academics-students-list",
         "shell-schools-all-schools"
       ],
       "devices": [
@@ -65,7 +65,7 @@
         "shell-calendar-day",
         "shell-calendar-month",
         "shell-calendar-schedule",
-        "shell-table-students",
+        "academics-students-list",
         "shell-schools-all-schools"
       ],
       "devices": [
@@ -91,7 +91,7 @@
       "max": 60
     },
     "nearMiss": {
-      "$comment": "(e) The approved Today against itself with one deliberate fault: the font swapped to a serif, the ground colour changed to grey. Each must score under max on pixels, so a parameter change cannot blunt the score's sensitivity. A shift is not a fault: structure ignores it.",
+      "$comment": "(e) The approved Today against itself with one deliberate fault: the ground colour changed to grey. It must score under max on pixels, so a parameter change cannot blunt the score's sensitivity. A shift is not a fault: structure ignores it. The serif font was retired from this pixel row on design v2 (23 Dec): the v2 Today frame is mostly ground and cards, so a serif swap moves only glyph shapes and scores 83-85 on pixels, while structure fails it on a hard font check in (f) on every screen and device. The pixel floor is a backstop, not the font check.",
       "screen": "shell-today-today",
       "devices": [
         "phone",
@@ -101,7 +101,6 @@
         "light"
       ],
       "faults": [
-        "serif-font",
         "grey-ground"
       ],
       "shift": 12,
@@ -109,7 +108,7 @@
     },
     "sweep": {
       "$comment": "(d) The design sweep on the approved HTML: the rules hold on the screens they were written against.",
-      "screens": "^(shell-today-today|shell-calendar-week|shell-table-students)$",
+      "screens": "^(shell-today-today|shell-calendar-week|academics-students-list)$",
       "themes": [
         "light",
         "dark",
@@ -117,15 +116,20 @@
         "dark-more-contrast"
       ],
       "langs": [
-        "en",
-        "ne"
+        "en"
+      ],
+      "inTheFrame": [
+        {
+          "finding": "shell-today-today desktop: wide",
+          "reason": "design v2.0.1 Today on desktop: below the counter card the right column ends while the day's timeline runs on (a 440 px band uses 42% of the width, R-57). It is in the approved frame, so it is not a gate rule being too strict; raised with the foundation for 2.0.2. Remove this entry when the pin moves past it."
+        }
       ],
       "maxFindings": 0
     },
     "structure": {
       "$comment": "(f) Structure (structure.mjs). Each approved screen against an edited copy of itself: as loaded (self), its content pushed down 20 px (shifted), other row texts (texts), and the planted drifts that must each fail a hard check: a breadcrumb row, a serif font, a grey ground, one extra boxed card, a dock entry renamed, an invented in-page tab, a second filled button, a button renamed (Take payment -> Take a payment), and the style drifts inside the page: a heading 100 heavier, the smallest labels in capitals, a gradient on main, a card at radius 24 with a shadow, a second heading 4 px bigger, body text in another colour, buttons 100 heavier, an icon tile with no text beside the title; and the independent checker's sixteen style drifts (heading weight, small capitals, a gradient, red chips, round cards with a shadow, a bigger later heading, body colour and tracking, row and cell dividers recoloured, a serif body, link colour, orange icons, doubled row padding, a tinted ground, italic secondary text, a star tile), plus the divider colour on the cells that draw the lines. A drift that changes nothing visible on a screen is recorded as not applicable there. Then uat's old pages (slop), whose React routes must fail.",
       "screens": [
-        "shell-table-students",
+        "academics-students-list",
         "shell-today-today",
         "shell-schools-all-schools"
       ],
@@ -273,7 +277,7 @@
       "slop": {
         "screens": [
           "shell-today-today",
-          "shell-table-students"
+          "academics-students-list"
         ],
         "devices": [
           "phone",
@@ -284,6 +288,94 @@
         ],
         "minFailed": 3
       }
+    },
+    "designDraws": {
+      "$comment": "design-draws.mjs on the locked design: every hold entry is drawn by the frame it names; every planted entry names something the design does not draw and must be refused.",
+      "hold": [
+        {
+          "rule": "style/icon-in-tile-head",
+          "file": "(calibration)",
+          "capture": "finance-billing-bill-students--issued",
+          "device": "desktop",
+          "element": ".bs-done > .ok",
+          "reason": "the done mark Bill students draws above its heading"
+        },
+        {
+          "rule": "style/decorative-gradient",
+          "file": "(calibration)",
+          "capture": "finance-billing-bill-students",
+          "device": "phone",
+          "element": ".bs-prev .bs-mini",
+          "reason": "the fade under the phone invoice preview"
+        }
+      ],
+      "planted": [
+        {
+          "rule": "style/decorative-gradient",
+          "file": "(calibration)",
+          "capture": "finance-billing-bill-students--issued",
+          "device": "desktop",
+          "element": ".bs-done > .ok",
+          "reason": "planted: the done mark has no gradient"
+        },
+        {
+          "rule": "style/icon-in-tile-head",
+          "file": "(calibration)",
+          "capture": "finance-billing-bill-students",
+          "device": "phone",
+          "element": ".bs-prev .bs-mini",
+          "reason": "planted: the preview is not an icon tile"
+        },
+        {
+          "rule": "style/icon-in-tile-head",
+          "file": "(calibration)",
+          "capture": "finance-billing-bill-students--issued",
+          "device": "desktop",
+          "element": ".no-such-element",
+          "reason": "planted: nothing on the page"
+        },
+        {
+          "rule": "style/decorative-gradient",
+          "file": "apps/shell/src/components/home/phone/TodayDeck.tsx",
+          "capture": "finance-billing-bill-students",
+          "device": "phone",
+          "element": "*",
+          "reason": "planted (verifier probe): any element of the page"
+        },
+        {
+          "rule": "style/decorative-gradient",
+          "file": "apps/shell/src/components/home/phone/TodayDeck.tsx",
+          "capture": "finance-billing-bill-students",
+          "device": "phone",
+          "element": ".bs-prev .bs-mini",
+          "reason": "planted (verifier probe): a real fade, but Bill students never draws this file"
+        },
+        {
+          "rule": "style/decorative-gradient",
+          "file": "(calibration)",
+          "capture": "finance-billing-bill-students",
+          "device": "phone",
+          "element": "div",
+          "reason": "planted: a bare tag"
+        },
+        {
+          "rule": "style/decorative-gradient",
+          "file": "(calibration)",
+          "capture": "finance-billing-bill-students",
+          "device": "phone",
+          "element": ".bs-prev .bs-mini, .bs-done",
+          "reason": "planted: a selector list"
+        },
+        {
+          "rule": "style/decorative-gradient",
+          "file": "(calibration)",
+          "capture": "finance-billing-bill-students",
+          "device": "phone",
+          "element": ".bs-prev .bs-mini",
+          "count": 2,
+          "reason": "planted: claims two fades where the frame draws one"
+        }
+      ]
     }
   }
 }

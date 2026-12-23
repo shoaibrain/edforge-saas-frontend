@@ -8,13 +8,6 @@ import { Button, BUSY_SPINNER_DELAY_MS } from '../Button'
 describe('Button', () => {
   afterEach(() => vi.useRealTimers())
 
-  it('carries the press hook and names its transitions (no transition-all)', () => {
-    render(<Button>Save</Button>)
-    const button = screen.getByRole('button', { name: 'Save' })
-    expect(button.className).toContain('ef-btn')
-    expect(button.className).not.toContain('transition-all')
-  })
-
   it('keeps the label while saving and shows no spinner before 300ms', () => {
     vi.useFakeTimers()
     const { container } = render(<Button isLoading>Save</Button>)

@@ -26,6 +26,8 @@ export interface SheetColumn<Row> {
   quiet?: boolean
   /** Dropped on iPad and while a quick look or record pane sits beside the grid (the reference's Guardian). */
   besideHidden?: boolean
+  /** Shown only from 1180px (the iPad in landscape and up) with nothing beside the grid: a fifth column after the lead. */
+  wideOnly?: boolean
 }
 
 /** The lead column people scan: a face and name, a period, an amount. */
@@ -34,13 +36,20 @@ export interface SheetLead<Row> extends SheetColumn<Row> {
   name: (row: Row) => string
 }
 
-/** At most four columns after the lead (five at 1440px, DT-6). */
+type Wide<Row> = SheetColumn<Row> & { wideOnly: true }
+
+/** At most four columns after the lead; a fifth only when one of the five is `wideOnly`, in its own place (DT-6). */
 export type SheetColumns<Row> =
   | readonly []
   | readonly [SheetColumn<Row>]
   | readonly [SheetColumn<Row>, SheetColumn<Row>]
   | readonly [SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>]
   | readonly [SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>]
+  | readonly [Wide<Row>, SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>]
+  | readonly [SheetColumn<Row>, Wide<Row>, SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>]
+  | readonly [SheetColumn<Row>, SheetColumn<Row>, Wide<Row>, SheetColumn<Row>, SheetColumn<Row>]
+  | readonly [SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>, Wide<Row>, SheetColumn<Row>]
+  | readonly [SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>, SheetColumn<Row>, Wide<Row>]
 
 /** A phone row: a face, then three fields at most. Phones never get the grid (DT-5). */
 export interface SheetPhone<Row> {
@@ -80,6 +89,8 @@ export interface SheetPresets {
   alert?: SheetChoice
   /** Quiet presets after the divider, outside the everyday flow (Drafts, Voided). */
   after?: readonly SheetChoice[]
+  /** Presets that are work waiting (Needs review, Late): while one has a count and is not shown, the phone's Show button carries a dot. */
+  waiting?: readonly string[]
 }
 
 /** A dropdown filter pill (D-17): grade, class, school, role. */

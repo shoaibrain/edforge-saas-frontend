@@ -322,12 +322,11 @@ function CourseGradeCard({
   const numericGrade = grade.numericGrade
   const letterGrade = grade.letterGrade || '—'
   const categoryGrades: any[] = grade.categoryGrades || []
-  const assignments: any[] = grade.assignments || []
-
   const gradedAssignments = useMemo(() => {
+    const assignments: any[] = grade.assignments || []
     return [...assignments]
       .sort((a, b) => new Date(b.gradedAt).getTime() - new Date(a.gradedAt).getTime())
-  }, [assignments])
+  }, [grade.assignments])
 
   const totalWeight = categoryGrades.reduce((sum: number, c: any) => sum + (c.weight || 0), 0)
   const markColor = (pct: number) => (unjudged ? UNJUDGED_TEXT : getGradeColor(pct))
@@ -386,13 +385,9 @@ function CourseGradeCard({
                   <div
                     key={cat.categoryId || i}
                     title={rated ? `${cat.categoryName}: ${catPct.toFixed(0)}% (${cat.weight}% weight)` : `${cat.categoryName}: — (${cat.weight}% weight)`}
-                    // allow-presentation-style: data-driven category bar width + grade-band color
-                    className="h-full transition-all"
-                    style={{
-                      width: `${pct}%`,
-                      backgroundColor: unjudged || !rated ? '#94a3b8' : catPct >= 90 ? '#10b981' : catPct >= 80 ? '#3b82f6' : catPct >= 70 ? '#f59e0b' : catPct >= 60 ? '#f97316' : catPct > 0 ? '#ef4444' : '#94a3b8',
-                      opacity: rated && catPct > 0 ? 1 : 0.3,
-                    }}
+                    className={`h-full transition-all ${unjudged || !rated || catPct <= 0 ? 'bg-[rgb(var(--state-neutral-mark))]' : getGradeBg(catPct)}`}
+                    // allow-presentation-style: data-driven category bar width
+                    style={{ width: `${pct}%`, opacity: rated && catPct > 0 ? 1 : 0.3 }}
                   />
                 )
               })}
@@ -407,7 +402,7 @@ function CourseGradeCard({
           {/* Category breakdown */}
           {categoryGrades.length > 0 && (
             <div className="px-4 pt-3 pb-2">
-              <p className="text-xs font-semibold text-text-tertiary uppercase tracking-wide mb-2">{tAcad('studentProfile.overview.categoryBreakdown')}</p>
+              <p className="text-xs font-semibold text-text-tertiary mb-2">{tAcad('studentProfile.overview.categoryBreakdown')}</p>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {categoryGrades.map((cat: any, i: number) => (
                   <div key={cat.categoryId || i} className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-surface-secondary">
@@ -427,7 +422,7 @@ function CourseGradeCard({
           {/* Assignments list */}
           {gradedAssignments.length > 0 && (
             <div className="px-4 pt-2 pb-3">
-              <p className="text-xs font-semibold text-text-tertiary uppercase tracking-wide mb-2">
+              <p className="text-xs font-semibold text-text-tertiary mb-2">
                 Assignments ({gradedAssignments.length})
               </p>
               <div className="space-y-1">
@@ -553,10 +548,10 @@ function ClassesList({ classrooms }: { classrooms: Classroom[] }) {
         <table className="w-full text-sm">
           <thead>
             <tr className="bg-[rgb(var(--background-tertiary)/0.5)]">
-              <th className="text-left py-3 px-6 text-xs font-semibold text-text-tertiary uppercase tracking-wider w-12">{tAcad('tableHeaders.number')}</th>
-              <th className="text-left py-3 px-6 text-xs font-semibold text-text-tertiary uppercase tracking-wider">{tAcad('tableHeaders.class')}</th>
-              <th className="text-left py-3 px-6 text-xs font-semibold text-text-tertiary uppercase tracking-wider">{tAcad('tableHeaders.subject')}</th>
-              <th className="text-left py-3 px-6 text-xs font-semibold text-text-tertiary uppercase tracking-wider">{tAcad('tableHeaders.teacher')}</th>
+              <th className="text-left py-3 px-6 text-xs font-semibold text-text-tertiary w-12">{tAcad('tableHeaders.number')}</th>
+              <th className="text-left py-3 px-6 text-xs font-semibold text-text-tertiary">{tAcad('tableHeaders.class')}</th>
+              <th className="text-left py-3 px-6 text-xs font-semibold text-text-tertiary">{tAcad('tableHeaders.subject')}</th>
+              <th className="text-left py-3 px-6 text-xs font-semibold text-text-tertiary">{tAcad('tableHeaders.teacher')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border-secondary">
@@ -595,7 +590,7 @@ function ClassesList({ classrooms }: { classrooms: Classroom[] }) {
 
 export function OverviewTab({ student }: OverviewTabProps) {
   const { t: tAcad } = useTranslation('academics')
-  const classrooms = student.classrooms || []
+  const classrooms = useMemo(() => student.classrooms || [], [student.classrooms])
   const schoolId = useActiveSchoolId() || ''
 
   // Today, then the term (S8-10): the same student-trends read and window as the Students list.

@@ -105,6 +105,9 @@ case "$step" in
     rc=0
     npx playwright test --project=smoke --workers=4 --grep-invert "@seed${held:+|$held}" || rc=1
     npx playwright test e2e/tests/shell/rbac-sidebar.spec.ts --project=full --workers=4 --grep-invert "@seed|@phone${held:+|$held}" || rc=1
+    # Calendar is a shell page with no rollout flag (S2-11): its desktop and phone specs always block.
+    npx playwright test e2e/tests/shell/calendar-keyboard.spec.ts --project=full --workers=4 --grep-invert "@seed|@phone${held:+|$held}" || rc=1
+    npx playwright test e2e/tests/shell/calendar-phone.spec.ts e2e/tests/shell/calendar-phone-edge.spec.ts --project=phone-portrait --project=phone-landscape --workers=4 --grep-invert "@seed${held:+|$held}" || rc=1
     if [[ -n "$held" ]]; then
       npx playwright test --project=smoke --workers=4 --retries=0 --grep "$held" || echo "gate: quarantined e2e tests still fail (not blocking; scripts/ci/quarantine.json)"
     fi
