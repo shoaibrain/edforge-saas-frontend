@@ -1,7 +1,17 @@
-import type { HTMLAttributes } from 'react'
+import type { HTMLAttributes, ReactNode } from 'react'
 import { cn } from '../../../utils'
 
+export interface CalendarPaneProps extends HTMLAttributes<HTMLElement> {
+  /** A column beside the view: the schedule's quick look (`QuickLookColumn`). */
+  aside?: ReactNode
+}
+
 /** The card every calendar view sits on. */
-export function CalendarPane({ className, ...rest }: HTMLAttributes<HTMLElement>) {
-  return <section {...rest} className={cn('relative overflow-hidden rounded-[18px] border-[0.5px] border-separator bg-background-secondary phone:rounded-2xl', className)} />
+export function CalendarPane({ aside, className, children, ...rest }: CalendarPaneProps) {
+  return (
+    <section {...rest} className={cn('relative overflow-hidden rounded-[18px] border-[0.5px] border-separator bg-background-secondary phone:rounded-2xl', aside && 'flex items-stretch', className)}>
+      {aside ? <div className="min-w-0 flex-1">{children}</div> : children}
+      {aside}
+    </section>
+  )
 }

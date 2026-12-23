@@ -50,6 +50,8 @@ export interface CalendarKindDef {
   layer: LayerId
   /** The kind's word in a quick look and the schedule ("Exam", "Club"). */
   word: string
+  /** What the quick look calls the item's `who` ("Role" for a person on leave). @default 'Who' */
+  whoWord?: string
 }
 
 const BUILT_IN: readonly CalendarKindDef[] = [
@@ -64,7 +66,7 @@ const BUILT_IN: readonly CalendarKindDef[] = [
   { id: 'meeting', glyph: Users, layer: 'staff', word: 'Staff' },
   { id: 'fees', glyph: Banknote, layer: 'fees', word: 'Fees' },
   { id: 'holiday', glyph: CalendarOff, layer: 'holidays', word: 'No school' },
-  { id: 'leave', glyph: UserX, layer: 'leave', word: 'Leave' },
+  { id: 'leave', glyph: UserX, layer: 'leave', word: 'Leave', whoWord: 'Role' },
 ]
 
 /** Kinds that are drawn but belong to no layer: a timetable period, a day in a quick look. */

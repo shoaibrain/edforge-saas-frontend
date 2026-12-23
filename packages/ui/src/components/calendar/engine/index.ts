@@ -37,4 +37,5 @@ export {
   type DayRun,
 } from './week-layout'
 export { dayRows, periodAt, scheduleGroups, type ScheduleDay, type ScheduleGroup } from './schedule'
+export { quickLookOf, QUICK_LOOK_WORDS, type QuickLookFact, type QuickLookModel, type QuickLookOptions, type QuickLookWords } from './quick-look'
 export { keepTogether } from './words'

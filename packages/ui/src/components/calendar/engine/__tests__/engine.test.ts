@@ -98,7 +98,7 @@ describe('feed contract', () => {
     expect(exams).toMatchObject({ count: 2, hidden: true, absent: false })
   })
 
-  it('finds by title, where and who, ignoring case and accents, and counts what it found', async () => {
+  it('finds by title, where and who, ignoring case and accents, and leaves the counts alone', async () => {
     const engine = createCalendarEngine(createKindRegistry())
     engine.register(feed('b', ['school', 'health'], [
       item('b1', 'school', '2027-02-10', { title: 'Science fair set-up', where: 'Lab' }),
@@ -109,7 +109,15 @@ describe('feed contract', () => {
     expect((await engine.read(week, viewer, { find: 'holloway' })).items.map((i) => i.id)).toEqual(['b2'])
     const cafe = await engine.read(week, viewer, { find: 'cafe' })
     expect(cafe.items.map((i) => i.id)).toEqual(['b3'])
-    expect(cafe.layers.find((l) => l.id === 'health')!.count).toBe(0)
+    expect(cafe.layers.find((l) => l.id === 'health')!.count).toBe(1)
+  })
+
+  it('counts an item once when an all-day line stands for it', async () => {
+    const engine = createCalendarEngine(createKindRegistry())
+    engine.register(feed('a', ['exam'], [item('a1', 'exam', '2027-02-12', { startMinute: 600 }), item('begin', 'exam', '2027-02-12', { opens: 'a1' })]))
+    const read = await engine.read(week, viewer)
+    expect(read.items).toHaveLength(2)
+    expect(read.layers.find((l) => l.id === 'exams')!.count).toBe(1)
   })
 
   it('leaves out a layer the viewer may not see, and names one that failed instead of drawing it empty', async () => {
