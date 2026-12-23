@@ -9,7 +9,8 @@
  * hold their one school role; 'visitor' is signed out. Pair it with test.use({ role }) of the
  * persona's sessionRole so the shell's own mock layer answers as the same role. The tenant is GENERIC with US regional settings, the school list is Alder Ridge and the
  * organization's other schools, and the page's clock is frozen at 10:48 AM Mountain time on
- * Wednesday, February 10, 2027. The sample school's handlers answer first; a request they don't
+ * Wednesday, February 10, 2027. Each persona reads the school as the approved screens draw it for
+ * that role, lists in the drawn order. The sample school's handlers answer first; a request they don't
  * answer falls through to mockShellApi.
  */
 
@@ -29,7 +30,7 @@ export async function mockSampleSchool(page: Page, opts: { persona: string; /** 
   const school = SAMPLE.school
 
   await page.clock.setFixedTime(new Date(opts.now ?? SAMPLE.now.iso))
-  await serveHandlers(page, sampleSchoolHandlers(), { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/[^/]+$|schools$)/.test(url.pathname) })
+  await serveHandlers(page, sampleSchoolHandlers({ persona: opts.persona, drawn: true }), { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/[^/]+$|schools$)/.test(url.pathname) })
 
   if (opts.persona === 'visitor') {
     // Signed out: the seeded session is taken away before the app reads it.
