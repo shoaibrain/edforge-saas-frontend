@@ -5,6 +5,8 @@ export interface BellWeekDay {
   short: string
   /** "10". */
   number: string
+  /** "Wednesday". */
+  weekday: string
   /** "Wednesday, February 10". */
   label: string
   /** Outside the school's week: a narrow gray column. */
@@ -28,6 +30,8 @@ export interface OwnPeriod {
 export interface WeekWords {
   week: string
   allDay: string
+  /** The same inside a spoken sentence: "Wednesday, all day, Covered". */
+  allDaySpoken: string
   beforeSchool: string
   afterSchool: string
   /** "9:30 AM to 10:15 AM", "Wednesday to Friday". */
@@ -39,6 +43,7 @@ export interface WeekWords {
 export const WEEK_WORDS: WeekWords = {
   week: 'Week',
   allDay: 'All day',
+  allDaySpoken: 'all day',
   beforeSchool: 'Before school',
   afterSchool: 'After school',
   span: (from, to) => `${from} to ${to}`,
