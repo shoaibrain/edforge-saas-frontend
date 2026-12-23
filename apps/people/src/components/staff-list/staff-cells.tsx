@@ -109,7 +109,7 @@ export function LastSeenText({ seen, name, onGive, short }: { seen: LastSeen; na
               type="button"
               onClick={onGive}
               aria-label={t('staffDir.seen.giveOneName', { name })}
-              className={cn('rounded text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline', focusRing)}
+              className={cn('inline-flex min-h-6 items-center rounded text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline', focusRing)}
             >
               {t('staffDir.seen.giveOne')}
             </button>
@@ -140,7 +140,7 @@ export function ClassesText({ row, known = true }: { row: PersonRow; known?: boo
   return <span className="text-[rgb(var(--text-secondary))]">{list.length ? localDigits(list.join(', '), i18n.language) : known ? t('staffDir.none') : null}</span>
 }
 
-const MARK = cn('rounded text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline', focusRing)
+const MARK = cn('inline-flex min-h-6 items-center rounded text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline', focusRing)
 
 /**
  * Mark in on a Not marked row: one tap records In at the current time. A mark kept on this device

@@ -77,7 +77,7 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
   // "Classes go to" waits on today's cover from the timetable, which the backend doesn't have yet (edforge #2392).
   const back: SheetColumn<PersonRow> = { id: 'back', label: t('staffDir.col.back'), cell: (r) => o.backWords(r), quiet: true }
   const lastSeen: SheetColumn<PersonRow> = { id: 'seen', label: t('staffDir.col.seen'), cell: (r) => seen(r) }
-  const email: SheetColumn<PersonRow> = { id: 'email', label: t('staffDir.col.email'), cell: (r) => <span data-clarity-mask="true" className="block max-w-48 truncate">{shownEmail(r.staff.email) ?? '—'}</span>, quiet: true }
+  const email: SheetColumn<PersonRow> = { id: 'email', label: t('staffDir.col.email'), cell: (r) => <span data-clarity-mask="true" className="block max-w-48 break-all">{shownEmail(r.staff.email) ?? '—'}</span>, quiet: true }
 
   const message = {
     id: 'message',
@@ -119,25 +119,25 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
       face,
       title: (r) => r.name,
       sub: away
-        ? (r) => <span className="block truncate">{o.awayLine(r)}</span>
+        ? (r) => <span className="block">{o.awayLine(r)}</span>
         : unmarked && o.markIn
           ? (r) => (
               <>
-                <span className="block truncate">{sub(r)}</span>
+                <span className="block">{sub(r)}</span>
                 <span className="block">{o.markIn!(r)}</span>
               </>
             )
           : leader
         ? (r) => (
             <>
-              <span className="block truncate">{sub(r)}</span>
-              <span className="block truncate">{seen(r, true)}</span>
+              <span className="block">{sub(r)}</span>
+              <span className="block">{seen(r, true)}</span>
             </>
           )
         : (r) => (
             <>
-              <span className="block truncate">{sub(r)}</span>
-              <span className="block truncate">
+              <span className="block">{sub(r)}</span>
+              <span className="block">
                 <ActiveText word={o.activeOf(r)} short />
               </span>
             </>

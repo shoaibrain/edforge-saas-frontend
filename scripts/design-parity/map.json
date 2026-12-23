@@ -2785,7 +2785,7 @@
     "people-staff-staff--default": {
       "status": "mapped",
       "design": "screens/people/staff/staff.html",
-      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "route": "/people/staff",
       "persona": "admin",
       "devices": [
         "phone",
@@ -2799,25 +2799,15 @@
       "lang": "en",
       "school": "review",
       "state": "default",
-      "note": "2.0.1 leader view (admin): the Today card above the presets All, In today, Away, Not marked, then Can't sign in. Reached by opening the page.",
-      "gaps": [
+      "note": "2.0.1 leader view (admin): the Today card above the presets All, In today, Away, Not marked, then Can't sign in. Reached by opening the page. Gaps (#2392, no today's-cover read): the card's covered-classes line, each person's cover line and Find a cover.",
+      "scenario": "people-staff-staff-directory:default",
+      "steps": [
         {
-          "design": ".tdy-s",
-          "react": "",
-          "reason": "#2392: no today's-cover read, so no line on which classes are covered"
-        },
-        {
-          "design": ".tdy-m small + small",
-          "react": "",
-          "reason": "#2392: no today's-cover read, so no cover or no-cover line under each person"
-        },
-        {
-          "design": ".tdy-r.gap > :last-child",
-          "react": "",
-          "reason": "#2392: Find a cover waits on a cover read and desk"
+          "click": {
+            "selector": "table [data-row-id=\"00000001-0000-4000-8000-000000000003\"]"
+          }
         }
-      ],
-      "scenario": "people-staff-staff-directory:default"
+      ]
     },
     "people-staff-staff--all-in": {
       "status": "partial",
@@ -2842,7 +2832,7 @@
     "people-staff-staff--in-today": {
       "status": "mapped",
       "design": "screens/people/staff/staff.html",
-      "route": "/people/staff?show=in",
+      "route": "/people/staff",
       "persona": "admin",
       "devices": [
         "phone",
@@ -2857,12 +2847,16 @@
       "school": "review",
       "state": "in-today",
       "note": "Reached by pressing In today (show=in): the card hides, the count line says N of M in today.",
-      "scenario": "people-staff-staff-directory:default"
+      "scenario": "people-staff-staff-directory:default",
+      "open": {
+        "role": "button",
+        "name": "^In today"
+      }
     },
     "people-staff-staff--on-leave": {
       "status": "mapped",
       "design": "screens/people/staff/staff.html",
-      "route": "/people/staff?show=leave",
+      "route": "/people/staff",
       "persona": "admin",
       "devices": [
         "phone",
@@ -2877,12 +2871,16 @@
       "school": "review",
       "state": "on-leave",
       "note": "Reached by pressing Away (show=leave): columns Person, Away, Back. The design's Classes go to column waits on #2392 (no today's-cover read).",
-      "scenario": "people-staff-staff-directory:default"
+      "scenario": "people-staff-staff-directory:default",
+      "open": {
+        "role": "button",
+        "name": "^Away"
+      }
     },
     "people-staff-staff--not-marked": {
       "status": "mapped",
       "design": "screens/people/staff/staff.html",
-      "route": "/people/staff?show=unmarked",
+      "route": "/people/staff",
       "persona": "admin",
       "devices": [
         "phone",
@@ -2897,12 +2895,16 @@
       "school": "review",
       "state": "not-marked",
       "note": "Reached by pressing Not marked (show=unmarked): each row carries Mark in. The design's 'Staff start at 9:00 AM' is left out (no day-routine read on this page).",
-      "scenario": "people-staff-staff-directory:default"
+      "scenario": "people-staff-staff-directory:default",
+      "open": {
+        "role": "button",
+        "name": "^Not marked"
+      }
     },
     "people-staff-staff--cant-sign-in": {
       "status": "mapped",
       "design": "screens/people/staff/staff.html",
-      "route": "/people/staff?show=cantSignIn",
+      "route": "/people/staff",
       "persona": "admin",
       "devices": [
         "phone",
@@ -2917,7 +2919,11 @@
       "school": "review",
       "state": "cant-sign-in",
       "note": "Admin only (giveLogin): reached by pressing Can't sign in (show=cantSignIn).",
-      "scenario": "people-staff-staff-directory:default"
+      "scenario": "people-staff-staff-directory:default",
+      "open": {
+        "role": "button",
+        "name": "^Can't sign in"
+      }
     },
     "people-staff-staff--empty": {
       "status": "mapped",
@@ -2943,7 +2949,7 @@
     "people-staff-staff--filtered": {
       "status": "mapped",
       "design": "screens/people/staff/staff.html",
-      "route": "/people/staff?q=Residence",
+      "route": "/people/staff",
       "persona": "admin",
       "devices": [
         "phone",
@@ -2958,7 +2964,15 @@
       "school": "review",
       "state": "filtered",
       "note": "Reached by searching for a word no one matches (q=Residence on the review school): the one-line no-match with clear the search.",
-      "scenario": "people-staff-staff-directory:default"
+      "scenario": "people-staff-staff-directory:default",
+      "steps": [
+        {
+          "fill": {
+            "selector": "input[type=\"search\"]",
+            "text": "Residence"
+          }
+        }
+      ]
     },
     "people-staff-staff--loading": {
       "status": "mapped",
@@ -3018,30 +3032,13 @@
       "lang": "en",
       "school": "review",
       "state": "offline",
-      "note": "Offline: the offline banner and the card's figures as of the last read. Mark in is kept on the device as pending (rule 5); Find a cover, dimmed with Needs a connection in the design, is a gap.",
-      "gaps": [
-        {
-          "design": ".tdy-s",
-          "react": "",
-          "reason": "#2392: no today's-cover read, so no line on which classes are covered"
-        },
-        {
-          "design": ".tdy-m small + small",
-          "react": "",
-          "reason": "#2392: no today's-cover read, so no cover or no-cover line under each person"
-        },
-        {
-          "design": ".tdy-r.gap > :last-child",
-          "react": "",
-          "reason": "#2392: Find a cover waits on a cover read and desk"
-        }
-      ],
+      "note": "Offline: the offline banner and the card's figures as of the last read. Mark in is kept on the device as pending (rule 5); Find a cover, dimmed with Needs a connection in the design, is a gap. Gaps (#2392, no today's-cover read): the card's covered-classes line, each person's cover line and Find a cover.",
       "scenario": "people-staff-staff-directory:offline"
     },
     "people-staff-staff--big": {
       "status": "mapped",
       "design": "screens/people/staff/staff.html",
-      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "route": "/people/staff",
       "persona": "admin",
       "devices": [
         "phone",
@@ -3055,30 +3052,20 @@
       "lang": "en",
       "school": "review",
       "state": "big",
-      "note": "A big school: the card shows the first three rows and See all N, which filters the list in place to everyone who isn't in (rule 5b).",
-      "gaps": [
+      "note": "A big school: the card shows the first three rows and See all N, which filters the list in place to everyone who isn't in (rule 5b). Gaps (#2392, no today's-cover read): the card's covered-classes line, each person's cover line and Find a cover.",
+      "scenario": "people-staff-staff-directory:big",
+      "steps": [
         {
-          "design": ".tdy-s",
-          "react": "",
-          "reason": "#2392: no today's-cover read, so no line on which classes are covered"
-        },
-        {
-          "design": ".tdy-m small + small",
-          "react": "",
-          "reason": "#2392: no today's-cover read, so no cover or no-cover line under each person"
-        },
-        {
-          "design": ".tdy-r.gap > :last-child",
-          "react": "",
-          "reason": "#2392: Find a cover waits on a cover read and desk"
+          "click": {
+            "selector": "table [data-row-id=\"00000001-0000-4000-8000-000000000003\"]"
+          }
         }
-      ],
-      "scenario": "people-staff-staff-directory:big"
+      ]
     },
     "people-staff-staff--as-principal": {
       "status": "mapped",
       "design": "screens/people/staff/staff.html",
-      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "route": "/people/staff",
       "persona": "principal",
       "devices": [
         "phone",
@@ -3092,30 +3079,20 @@
       "lang": "en",
       "school": "review",
       "state": "default",
-      "note": "2.0.1 leader view: the Today card, the day's presets, Today and Last seen with times; no Can't sign in.",
-      "gaps": [
+      "note": "2.0.1 leader view: the Today card, the day's presets, Today and Last seen with times; no Can't sign in. Gaps (#2392, no today's-cover read): the card's covered-classes line, each person's cover line and Find a cover.",
+      "scenario": "people-staff-staff-directory:default",
+      "steps": [
         {
-          "design": ".tdy-s",
-          "react": "",
-          "reason": "#2392: no today's-cover read, so no line on which classes are covered"
-        },
-        {
-          "design": ".tdy-m small + small",
-          "react": "",
-          "reason": "#2392: no today's-cover read, so no cover or no-cover line under each person"
-        },
-        {
-          "design": ".tdy-r.gap > :last-child",
-          "react": "",
-          "reason": "#2392: Find a cover waits on a cover read and desk"
+          "click": {
+            "selector": "table [data-row-id=\"00000001-0000-4000-8000-000000000003\"]"
+          }
         }
-      ],
-      "scenario": "people-staff-staff-directory:default"
+      ]
     },
     "people-staff-staff--as-vp": {
       "status": "mapped",
       "design": "screens/people/staff/staff.html",
-      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "route": "/people/staff",
       "persona": "vp",
       "devices": [
         "phone",
@@ -3129,30 +3106,20 @@
       "lang": "en",
       "school": "review",
       "state": "default",
-      "note": "2.0.1 leader view: the Today card, the day's presets, Today and Last seen with times; no Can't sign in.",
-      "gaps": [
+      "note": "2.0.1 leader view: the Today card, the day's presets, Today and Last seen with times; no Can't sign in. Gaps (#2392, no today's-cover read): the card's covered-classes line, each person's cover line and Find a cover.",
+      "scenario": "people-staff-staff-directory:default",
+      "steps": [
         {
-          "design": ".tdy-s",
-          "react": "",
-          "reason": "#2392: no today's-cover read, so no line on which classes are covered"
-        },
-        {
-          "design": ".tdy-m small + small",
-          "react": "",
-          "reason": "#2392: no today's-cover read, so no cover or no-cover line under each person"
-        },
-        {
-          "design": ".tdy-r.gap > :last-child",
-          "react": "",
-          "reason": "#2392: Find a cover waits on a cover read and desk"
+          "click": {
+            "selector": "table [data-row-id=\"00000001-0000-4000-8000-000000000003\"]"
+          }
         }
-      ],
-      "scenario": "people-staff-staff-directory:default"
+      ]
     },
     "people-staff-staff--as-teacher": {
       "status": "mapped",
       "design": "screens/people/staff/staff.html",
-      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "route": "/people/staff",
       "persona": "teacher",
       "devices": [
         "phone",
@@ -3167,12 +3134,19 @@
       "school": "review",
       "state": "default",
       "note": "2.0.1 colleague view: Person, Classes, Active, Work email; coarse Active words, never a time, attendance or login state.",
-      "scenario": "people-staff-staff-directory:default"
+      "scenario": "people-staff-staff-directory:default",
+      "steps": [
+        {
+          "click": {
+            "selector": "table [data-row-id=\"00000001-0000-4000-8000-000000000003\"]"
+          }
+        }
+      ]
     },
     "people-staff-staff--as-accountant": {
       "status": "mapped",
       "design": "screens/people/staff/staff.html",
-      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "route": "/people/staff",
       "persona": "accountant",
       "devices": [
         "phone",
@@ -3187,12 +3161,19 @@
       "school": "review",
       "state": "default",
       "note": "2.0.1 colleague view: Person, Classes, Active, Work email; coarse Active words, never a time, attendance or login state.",
-      "scenario": "people-staff-staff-directory:default"
+      "scenario": "people-staff-staff-directory:default",
+      "steps": [
+        {
+          "click": {
+            "selector": "table [data-row-id=\"00000001-0000-4000-8000-000000000003\"]"
+          }
+        }
+      ]
     },
     "people-staff-staff--as-counselor": {
       "status": "mapped",
       "design": "screens/people/staff/staff.html",
-      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "route": "/people/staff",
       "persona": "counselor",
       "devices": [
         "phone",
@@ -3207,12 +3188,19 @@
       "school": "review",
       "state": "default",
       "note": "2.0.1 colleague view: Person, Classes, Active, Work email; coarse Active words, never a time, attendance or login state.",
-      "scenario": "people-staff-staff-directory:default"
+      "scenario": "people-staff-staff-directory:default",
+      "steps": [
+        {
+          "click": {
+            "selector": "table [data-row-id=\"00000001-0000-4000-8000-000000000003\"]"
+          }
+        }
+      ]
     },
     "people-staff-staff--as-nurse": {
       "status": "mapped",
       "design": "screens/people/staff/staff.html",
-      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "route": "/people/staff",
       "persona": "nurse",
       "devices": [
         "phone",
@@ -3227,12 +3215,19 @@
       "school": "review",
       "state": "default",
       "note": "2.0.1 colleague view: Person, Classes, Active, Work email; coarse Active words, never a time, attendance or login state.",
-      "scenario": "people-staff-staff-directory:default"
+      "scenario": "people-staff-staff-directory:default",
+      "steps": [
+        {
+          "click": {
+            "selector": "table [data-row-id=\"00000001-0000-4000-8000-000000000003\"]"
+          }
+        }
+      ]
     },
     "people-staff-staff--as-staff": {
       "status": "mapped",
       "design": "screens/people/staff/staff.html",
-      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "route": "/people/staff",
       "persona": "staff",
       "devices": [
         "phone",
@@ -3247,12 +3242,19 @@
       "school": "review",
       "state": "default",
       "note": "2.0.1 colleague view: Person, Classes, Active, Work email; coarse Active words, never a time, attendance or login state.",
-      "scenario": "people-staff-staff-directory:default"
+      "scenario": "people-staff-staff-directory:default",
+      "steps": [
+        {
+          "click": {
+            "selector": "table [data-row-id=\"00000001-0000-4000-8000-000000000003\"]"
+          }
+        }
+      ]
     },
     "people-staff-staff--as-warden": {
       "status": "mapped",
       "design": "screens/people/staff/staff.html",
-      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "route": "/people/staff",
       "persona": "warden",
       "devices": [
         "phone",
@@ -3267,12 +3269,19 @@
       "school": "review",
       "state": "default",
       "note": "2.0.1 colleague view: Person, Classes, Active, Work email; coarse Active words, never a time, attendance or login state.",
-      "scenario": "people-staff-staff-directory:default"
+      "scenario": "people-staff-staff-directory:default",
+      "steps": [
+        {
+          "click": {
+            "selector": "table [data-row-id=\"00000001-0000-4000-8000-000000000003\"]"
+          }
+        }
+      ]
     },
     "people-staff-staff--as-driver": {
       "status": "mapped",
       "design": "screens/people/staff/staff.html",
-      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "route": "/people/staff",
       "persona": "driver",
       "devices": [
         "phone",
@@ -3287,7 +3296,14 @@
       "school": "review",
       "state": "default",
       "note": "2.0.1 colleague view: Person, Classes, Active, Work email; coarse Active words, never a time, attendance or login state.",
-      "scenario": "people-staff-staff-directory:default"
+      "scenario": "people-staff-staff-directory:default",
+      "steps": [
+        {
+          "click": {
+            "selector": "table [data-row-id=\"00000001-0000-4000-8000-000000000003\"]"
+          }
+        }
+      ]
     }
   }
 }
