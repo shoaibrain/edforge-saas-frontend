@@ -29,17 +29,18 @@ import {
   showHigToast,
   useIsPhone,
 } from '@edforge/ui'
-import { ANNA, BEFORE, BUS_STATES, DRIVE_STATES, ETHAN, MAYA, ROBERT, WALTER, ethan, morning, type BusState, type DriveState } from './trip'
+import { ANNA, BEFORE, BUS_STATES, DRIVE_STATES, ETHAN, MAYA, ROBERT, STOP_PHOTO, WALTER, ethan, morning, type BusState, type DriveState } from './trip'
 
 // touch: is emitted after phone:, so the phone values are chosen in code.
 const padFor = (phone: boolean) => (phone ? 'px-4 pt-2' : 'px-8 pt-2 touch:px-6')
 const nothing = () => undefined
 
 function Head({ title, sub }: { title: string; sub: string }) {
+  const phone = useIsPhone()
   return (
     <header className="mb-5">
-      <h1 className={useIsPhone() ? 'm-0' : 'm-0 touch:text-2xl'}>{title}</h1>
-      <p className="m-0 mt-1 text-phone-subhead leading-5.5">{sub}</p>
+      <h1 className={phone ? 'm-0' : 'm-0 touch:text-2xl'}>{title}</h1>
+      <p className={phone ? 'm-0 mt-3.5 text-phone-subhead leading-5.5' : 'm-0 mt-1 text-sm leading-5'}>{sub}</p>
     </header>
   )
 }
@@ -125,6 +126,7 @@ function Drive({ state }: { state: DriveState }) {
         title="Mill Creek plaza"
         meta={stopped ? '2 still to get on · then Cedar, 8:33 AM' : '1.3 mi · about 8:24 AM'}
         then={['Then Cedar, 8:33 AM', 'Then Dogwood Drive, 8:44 AM']}
+        picture={stand && phone ? STOP_PHOTO : undefined}
         note={
           stopped
             ? { text: 'Bus stopped. Walter taps each child on.', icon: <CircleCheck aria-hidden="true" /> }
@@ -143,6 +145,7 @@ function Drive({ state }: { state: DriveState }) {
     <>
       {stand && (
         <LiveSection title="Mill Creek plaza stop">
+          <img src={STOP_PHOTO.src} alt={STOP_PHOTO.alt} className="mb-3 block h-37.5 w-full rounded-[var(--radius-md)] object-cover" />
           <p className="m-0 text-phone-body leading-6">{landmark}</p>
         </LiveSection>
       )}

@@ -54,3 +54,7 @@ export function ethan(state: BusState): LiveStop[] {
     { key: 'sc', name: 'School', time: late ? '8:56' : '8:44', state: 'next' },
   ]
 }
+
+/** The golden page's stand-in stop photo: a plain drawing of a church and a tower (a real stop has a photo). */
+const STOP_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 150"><rect width="320" height="150" fill="#3a3732"/><path d="M0 118 L70 80 L130 104 L190 62 L250 98 L320 72 V150 H0 Z" fill="#4a463f"/><path d="M228 22 L214 120 M228 22 L242 120 M219 86 L237 86 M223 56 L233 56" stroke="#a8a196" stroke-width="3" fill="none"/><path d="M116 124 L146 96 L176 124 Z" fill="#8c867c"/><rect x="124" y="124" width="44" height="20" fill="#8c867c"/><rect x="140" y="130" width="12" height="14" fill="#3a3732"/><rect y="142" width="320" height="8" fill="#5e5a52"/></svg>`
+export const STOP_PHOTO = { src: `data:image/svg+xml,${encodeURIComponent(STOP_SVG)}`, alt: 'Photo of the stop: a small church beside a cell tower' }
