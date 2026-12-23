@@ -14,12 +14,15 @@
  * main, open sheets and every card must match exactly, whatever the share of
  * other checks that pass. So do the screen's fixed words (G-10): headings,
  * buttons, tabs, presets, column headers and status text, with row contents
- * and numbers left out. So does the style vocabulary: every distinct look of
- * text (role, family, size, weight, colour, case, tracking) and of painted
- * surfaces (fill, gradient, radius, shadow, border) anywhere on the page, with
- * no text, size or position in it, so a data swap leaves it alone and a look
- * the design never uses fails. Positions, spacing and sizes are measured with
- * the calibration.json tolerances and decide through the pass mark.
+ * and numbers left out. So does the row pitch, and so does the style vocabulary:
+ * every distinct look of text (role, family, size, weight, colour, case,
+ * tracking), of painted surfaces and their ::before and ::after (fill, gradient,
+ * radius, shadow, each border and its colour) and of icons (size, paint, stroke)
+ * anywhere on the page, with no text or position in it, so a data swap leaves it
+ * alone and a look the design never uses fails. Outside rows each look is also
+ * counted: a chip turned to a look the page draws elsewhere fails too. Positions,
+ * spacing and sizes are measured with the calibration.json tolerances and decide
+ * through the pass mark.
  *
  * `landmarks` runs in a page (self-contained, it is serialized); `compareStructure`
  * runs in node on the two results.
@@ -34,7 +37,20 @@ export const landmarks = (ignore) => {
       // A Playwright-only selector: the mask still paints it out of the picture.
     }
   }
-  const rgb = (c) => (String(c).match(/[\d.]+/g) ?? []).map(Number)
+  const paints = new Map()
+  /** Any computed colour as [r, g, b, a]: rgb() as it is, the rest (color(srgb …), oklab …) through a canvas. */
+  const rgb = (c) => {
+    const s = String(c)
+    if (/^rgba?\(/.test(s)) return (s.match(/[\d.]+/g) ?? []).map(Number)
+    if (!paints.has(s)) {
+      const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d')
+      ctx.fillStyle = s
+      ctx.fillRect(0, 0, 1, 1)
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data
+      paints.set(s, [r, g, b, Math.round((a / 255) * 100) / 100])
+    }
+    return paints.get(s)
+  }
   const visible = (el) => {
     const r = el.getBoundingClientRect()
     if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.right < 0 || r.left > innerWidth) return false
@@ -146,9 +162,63 @@ export const landmarks = (ignore) => {
   const px = (v) => Math.round(parseFloat(v) || 0)
   const typeLooks = new Map()
   const surfaceLooks = new Map()
+  const iconLooks = new Map()
+  // How often each look appears outside rows and navigation: a look the design draws twice there may not appear three times.
+  const counted = new Map()
+  const tally = (kind, look, el) => {
+    if (inRow(el) || el.closest('nav, [role=navigation]')) return
+    const key = `${kind} ${JSON.stringify(look)}`
+    counted.set(key, { kind, look, n: (counted.get(key)?.n ?? 0) + 1 })
+  }
+  const SIDES = ['Top', 'Right', 'Bottom', 'Left']
+  const surface = (cs, w, h, animated) => {
+    const bg = rgba(cs.backgroundColor)
+    // A gradient by its stops, so one gradient swapped for another is a new look; a picture is not a look.
+    const image = /gradient/.test(cs.backgroundImage) ? cs.backgroundImage.replace(/url\([^)]*\)/g, 'url').replace(/\s+/g, ' ') : null
+    // A running animation (a live dot's pulse) moves its shadow from frame to frame.
+    const shadow = cs.boxShadow === 'none' || animated ? null : cs.boxShadow
+    const sides = SIDES.map((s) => (cs[`border${s}Style`] === 'none' ? 0 : px(cs[`border${s}Width`])))
+    if (bg[3] < 0.05 && !image && !shadow && !sides.some(Boolean)) return null
+    const radius = parseFloat(cs.borderTopLeftRadius) || 0
+    return {
+      fill: bg[3] < 0.05 ? null : bg,
+      image,
+      radius: radius > 0 && w > 0 && h > 0 && radius >= Math.min(w, h) / 2 - 1 ? 'round' : Math.round(radius),
+      shadow: shadow ? { px: (shadow.replace(/rgba?\([^)]*\)|color\([^)]*\)|ok\w+\([^)]*\)/g, '').match(/-?[\d.]+px/g) ?? []).map(px), colors: (shadow.match(/rgba?\([^)]*\)|color\([^)]*\)|ok\w+\([^)]*\)/g) ?? []).map(rgba) } : null,
+      border: sides.join(' '),
+      borderColors: SIDES.filter((_, i) => sides[i]).map((s) => rgba(cs[`border${s}Color`])),
+    }
+  }
+  for (const el of document.body.querySelectorAll('svg')) {
+    if (el.closest('[data-parity-face]') || el.parentElement?.closest('svg') || !visible(el)) continue
+    const r = el.getBoundingClientRect()
+    // Icons only: a chart's size follows its data and the width it is given.
+    if (Math.max(r.width, r.height) > 48) continue
+    const shapes = [el, ...el.querySelectorAll('path, circle, rect, line, polyline, polygon, ellipse, use, text')]
+    const paint = new Set()
+    let stroke = 0
+    for (const s of shapes) {
+      const cs = getComputedStyle(s)
+      if (s !== el && (cs.display === 'none' || cs.visibility === 'hidden')) continue
+      for (const v of [cs.fill, cs.stroke]) if (v && v !== 'none' && !/^url/.test(v) && rgba(v)[3] > 0.05) paint.add(JSON.stringify(rgba(v)))
+      if (!stroke && s !== el && cs.stroke !== 'none') stroke = Math.round(parseFloat(cs.strokeWidth) * 4) / 4
+    }
+    const look = { w: Math.round(r.width), h: Math.round(r.height), paint: [...paint].sort().map((p) => JSON.parse(p)), stroke }
+    iconLooks.set(JSON.stringify(look), look)
+    tally('icon', look, el)
+  }
   for (const el of document.body.querySelectorAll('*')) {
     if (el.closest('script, style, template, svg, [data-parity-face]') || !visible(el)) continue
     const cs = getComputedStyle(el)
+    const running = el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running' && a.effect?.target === el).map((a) => a.effect.pseudoElement ?? null)
+    for (const pseudo of ['::before', '::after']) {
+      const ps = getComputedStyle(el, pseudo)
+      if (ps.content === 'none' || ps.display === 'none' || ps.visibility === 'hidden') continue
+      const look = surface(ps, parseFloat(ps.width) || 0, parseFloat(ps.height) || 0, running.includes(pseudo))
+      if (!look) continue
+      surfaceLooks.set(JSON.stringify(look), look)
+      tally('surface', look, el)
+    }
     if ([...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) {
       const t = {
         role: roleOf(el),
@@ -161,25 +231,13 @@ export const landmarks = (ignore) => {
         italic: cs.fontStyle !== 'normal',
       }
       typeLooks.set(JSON.stringify(t), t)
+      tally('text', t, el)
     }
     const r = el.getBoundingClientRect()
-    const bg = rgba(cs.backgroundColor)
-    const image = cs.backgroundImage === 'none' ? null : /gradient/.test(cs.backgroundImage) ? 'gradient' : null
-    // A running animation (a live dot's pulse) moves its shadow from frame to frame.
-    const shadow = cs.boxShadow === 'none' || el.getAnimations().some((a) => a.playState === 'running') ? null : cs.boxShadow
-    const sides = ['Top', 'Right', 'Bottom', 'Left'].map((s) => (cs[`border${s}Style`] === 'none' ? 0 : px(cs[`border${s}Width`])))
-    if (bg[3] < 0.05 && !image && !shadow && !sides.some(Boolean)) continue
-    const side = ['Top', 'Right', 'Bottom', 'Left'][sides.findIndex(Boolean)]
-    const radius = parseFloat(cs.borderTopLeftRadius) || 0
-    const look = {
-      fill: bg[3] < 0.05 ? null : bg,
-      image,
-      radius: radius >= Math.min(r.width, r.height) / 2 - 1 && radius > 0 ? 'round' : Math.round(radius),
-      shadow: shadow ? { px: (shadow.replace(/rgba?\([^)]*\)/g, '').match(/-?[\d.]+px/g) ?? []).map(px), colors: (shadow.match(/rgba?\([^)]*\)/g) ?? []).map(rgba) } : null,
-      border: sides.join(' '),
-      borderColor: side ? rgba(cs[`border${side}Color`]) : null,
-    }
+    const look = surface(cs, r.width, r.height, running.includes(null))
+    if (!look) continue
     surfaceLooks.set(JSON.stringify(look), look)
+    tally('surface', look, el)
   }
 
   return {
@@ -211,6 +269,8 @@ export const landmarks = (ignore) => {
     split: all(main, 'aside, [role=complementary]').length > 0,
     typeLooks: [...typeLooks.values()],
     surfaceLooks: [...surfaceLooks.values()],
+    iconLooks: [...iconLooks.values()],
+    lookCounts: [...counted.values()],
   }
 }
 
@@ -222,7 +282,7 @@ const CRITICAL = new Set([
   'title font', 'section heading font', 'column header font', 'row text font', 'page ground',
   'filled buttons', 'filled button names', 'breadcrumb', 'breadcrumb shows an id', 'navigation entries', 'navigation names',
   'columns', 'presets', 'tabs in the page', 'segments', 'sheets', 'cards on the page', 'section headings', 'fixed words',
-  'text styles', 'surface styles',
+  'text styles', 'surface styles', 'icon styles', 'looks outside rows', 'row pitch',
 ])
 
 /** What one multiset has that the other lacks, both ways, for a readable finding. */
@@ -249,7 +309,8 @@ const tint = (a, b) => {
 }
 const showColour = (c) => (c ? `rgba(${c.map((v, i) => (i === 3 ? +v.toFixed(2) : v)).join(',')})` : 'none')
 const showType = (t) => `${t.role} ${t.family} ${t.size}/${t.weight} ${showColour(t.color)}${t.transform !== 'none' ? ` ${t.transform}` : ''}${t.spacing ? ` tracking ${t.spacing}` : ''}${t.italic ? ' italic' : ''}`
-const showSurface = (s) => [s.fill && `fill ${showColour(s.fill)}`, s.image, `radius ${s.radius}`, s.shadow && `shadow ${s.shadow.px.join(' ')}`, s.border !== '0 0 0 0' && `border ${s.border} ${showColour(s.borderColor)}`].filter(Boolean).join(', ')
+const showSurface = (s) => [s.fill && `fill ${showColour(s.fill)}`, s.image && 'gradient', `radius ${s.radius}`, s.shadow && `shadow ${s.shadow.px.join(' ')}`, s.border !== '0 0 0 0' && `border ${s.border} ${(s.borderColors ?? []).map(showColour).join(' ')}`].filter(Boolean).join(', ')
+const showIcon = (i) => `icon ${i.w}x${i.h} ${i.paint.map(showColour).join(' ') || 'unpainted'}${i.stroke ? ` stroke ${i.stroke}` : ''}`
 
 /** Checks the two landmark sets; score = share passed. `opt` is calibration.json `structure`. */
 export function compareStructure(d, r, opt) {
@@ -319,7 +380,9 @@ export function compareStructure(d, r, opt) {
 
   const sameType = (a, b) => a.role === b.role && a.family === b.family && near(a.size, b.size, T.fontSize) && near(a.weight, b.weight, T.fontWeight) && tint(a.color, b.color) <= T.colour && a.transform === b.transform && near(a.spacing, b.spacing, 0.3) && a.italic === b.italic
   const sameShadow = (a, b) => (!a || !b ? a === b : a.px.length === b.px.length && a.px.every((v, i) => near(v, b.px[i], 1)) && a.colors.length === b.colors.length && a.colors.every((c, i) => tint(c, b.colors[i]) <= T.colour))
-  const sameSurface = (a, b) => tint(a.fill, b.fill) <= T.colour && a.image === b.image && (a.radius === b.radius || (typeof a.radius === 'number' && typeof b.radius === 'number' && near(a.radius, b.radius, 1))) && sameShadow(a.shadow, b.shadow) && a.border === b.border && tint(a.borderColor, b.borderColor) <= T.colour
+  const sameColours = (a = [], b = []) => a.length === b.length && a.every((c, i) => tint(c, b[i]) <= T.colour)
+  const sameSurface = (a, b) => tint(a.fill, b.fill) <= T.colour && a.image === b.image && (a.radius === b.radius || (typeof a.radius === 'number' && typeof b.radius === 'number' && near(a.radius, b.radius, 1))) && sameShadow(a.shadow, b.shadow) && a.border === b.border && sameColours(a.borderColors, b.borderColors)
+  const sameIcon = (a, b) => near(a.w, b.w, 1) && near(a.h, b.h, 1) && sameColours(a.paint, b.paint) && near(a.stroke, b.stroke, 0.25)
   const vocabulary = (name, A, B, same, show) => {
     const extra = B.filter((b) => !A.some((a) => same(a, b)))
     const missing = A.filter((a) => !B.some((b) => same(a, b)))
@@ -329,6 +392,20 @@ export function compareStructure(d, r, opt) {
   }
   vocabulary('text styles', d.typeLooks ?? [], r.typeLooks ?? [], sameType, showType)
   vocabulary('surface styles', d.surfaceLooks ?? [], r.surfaceLooks ?? [], sameSurface, showSurface)
+  vocabulary('icon styles', d.iconLooks ?? [], r.iconLooks ?? [], sameIcon, showIcon)
+  // Outside rows a look is counted too: a status chip turned to another look the page already draws elsewhere.
+  const SAME = { text: sameType, surface: sameSurface, icon: sameIcon }
+  const SHOW = { text: showType, surface: showSurface, icon: showIcon }
+  const DL = d.lookCounts ?? []
+  const seen = new Map(DL.map((dl) => [dl, 0]))
+  const over = []
+  for (const rl of r.lookCounts ?? []) {
+    const twin = DL.find((dl) => dl.kind === rl.kind && JSON.stringify(dl.look) === JSON.stringify(rl.look)) ?? DL.find((dl) => dl.kind === rl.kind && SAME[rl.kind](dl.look, rl.look))
+    if (twin) seen.set(twin, seen.get(twin) + rl.n)
+    else over.push(`${SHOW[rl.kind](rl.look)} ${rl.n} times, not outside rows in the design`)
+  }
+  over.push(...DL.filter((dl) => seen.get(dl) > dl.n).map((dl) => `${SHOW[dl.kind](dl.look)} ${seen.get(dl)} times, not ${dl.n}`))
+  check('looks outside rows', !over.length, `${(d.lookCounts ?? []).length} looks`, over.length ? over.slice(0, 6).join('; ') + (over.length > 6 ? ` and ${over.length - 6} more` : '') : 'as counted')
 
   const passed = checks.filter((c) => c.ok).length
   const failed = checks.filter((c) => !c.ok)

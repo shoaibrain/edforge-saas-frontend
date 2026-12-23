@@ -11,16 +11,18 @@
  *                  samples only when more than n screens are reached (a kit change in CI)
  *   --public-log   name the failing checks without the approved design's words or values, in the
  *                  log and in <out>/gate.md (CI logs on a public repository are public)
- *   --part source  checks 1 and 2 only (no design needed: CI runs them on the PR's own tree)
- *   --part design  checks 0, 3 and 4 only; with --app <dir> this tooling judges the tree in <dir>
- *                  read as data (its diff, routers, imports and design.lock.json), against the app
- *                  served at PLAYWRIGHT_BASE_URL, with this tooling's map.json, manifests and
+ *   --part source  checks 1 and 2 only (no design needed); --part design checks 0, 3 and 4 only
+ *   --app <dir>    this tooling judges the tree in <dir> read as data (its diff, routers, imports,
+ *                  sources and design.lock.json, linted with this tooling's ESLint config), against
+ *                  the app served at PLAYWRIGHT_BASE_URL, with this tooling's map.json, manifests and
  *                  calibration. CI runs it from uat, so no code from a PR runs beside the design.
  *
  * Five checks, all must pass:
  *   0. approved design the design lock holds (scripts/design-lock/lock.mjs check) and every new or
  *                      changed route is an approved place (scripts/design-lock/routes.mjs, G-3)
- *   1. token lint      ESLint edforge-design-system/* on every touched .ts/.tsx (any message fails)
+ *   1. token lint      ESLint edforge-design-system/* on every touched .ts/.tsx (any message fails);
+ *                      an eslint-disable the branch adds for one of those rules (or for every rule)
+ *                      fails like a new guardrail-allow, unless the verdict names it in --allow
  *   2. anti-slop       the guardrail rules (scripts/guardrails/scan.mjs) on every file this branch
  *                      touches, the whole file (G-8: legacy allowances stay only on untouched
  *                      files), locale keys it adds or changes, and CSS it touches: zero allowance
@@ -54,8 +56,8 @@ const argv = process.argv.slice(2)
 const opt = (name, fallback) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : fallback)
 const PART = opt('--part', 'all')
 const APP = resolve(opt('--app', ROOT))
-if (!['all', 'source', 'design'].includes(PART) || (APP !== ROOT && PART !== 'design')) {
-  console.error('gate: --part is all, source or design, and --app goes with --part design only')
+if (!['all', 'source', 'design'].includes(PART)) {
+  console.error('gate: --part is all, source or design')
   process.exit(2)
 }
 const RUN_SOURCE = PART !== 'design'
@@ -155,7 +157,8 @@ if (RUN_DESIGN) {
 if (RUN_SOURCE) {
   const lines = []
   if (sources.length) {
-    const res = spawnSync('pnpm', ['exec', 'eslint', '--format', 'json', '--no-warn-ignored', ...sources], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+    // This tooling's ESLint and config over the tree under test, which is read, never run.
+    const res = spawnSync(join(ROOT, 'node_modules/.bin/eslint'), ['-c', join(ROOT, 'eslint.config.js'), '--format', 'json', '--no-warn-ignored', ...sources], { cwd: APP, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
     let results
     try {
       results = JSON.parse(res.stdout)
@@ -165,8 +168,20 @@ if (RUN_SOURCE) {
     }
     for (const r of results) {
       for (const m of r.messages) {
-        if (m.ruleId?.startsWith('edforge-design-system/')) lines.push(`${r.filePath.slice(ROOT.length + 1)}:${m.line}  ${m.ruleId}  ${m.message}`)
+        if (m.ruleId?.startsWith('edforge-design-system/')) lines.push(`${r.filePath.slice(APP.length + 1)}:${m.line}  ${m.ruleId}  ${m.message}`)
       }
+    }
+    const approved = new Set((opt('--allow', process.env.DESIGN_GATE_ALLOWS ?? '') || '').split(',').map((a) => a.trim()).filter(Boolean))
+    for (const file of sources) {
+      const only = changedLines(file)
+      readFileSync(join(APP, file), 'utf8').split('\n').forEach((text, i) => {
+        const m = text.match(/eslint-disable(?:-next-line|-line)?(?:\s+([^*\n]*?))?\s*(?:\*\/|$)/)
+        if (!m || (only && !only.has(i + 1))) return
+        const rules = (m[1] ?? '').replace(/(^|\s)--(\s.*)?$/, '').split(/[\s,]+/).filter(Boolean)
+        for (const id of rules.length ? rules.filter((r) => r.startsWith('edforge-design-system/')) : ['edforge-design-system/*']) {
+          if (!approved.has(`${id}@${file}`)) lines.push(`${file}:${i + 1}  eslint-disable ${id}  a new exception; it passes only when the verifier's verdict names it (--allow ${id}@${file})`)
+        }
+      })
     }
   }
   if (lines.length) failures.push(`token lint: ${lines.length}`)
@@ -178,7 +193,7 @@ if (RUN_SOURCE) {
   const lines = []
   const approved = new Set((opt('--allow', process.env.DESIGN_GATE_ALLOWS ?? '') || '').split(',').map((a) => a.trim()).filter(Boolean))
   for (const file of sources) {
-    const src = readFileSync(join(ROOT, file), 'utf8')
+    const src = readFileSync(join(APP, file), 'utf8')
     for (const f of scanSource(file, src)) lines.push(`${file}:${f.line}  ${f.id}  ${f.detail}`)
     const only = changedLines(file)
     src.split('\n').forEach((text, i) => {
@@ -191,7 +206,7 @@ if (RUN_SOURCE) {
   }
   for (const file of locales) {
     const lang = file.split('/')[4]
-    const now = JSON.parse(readFileSync(join(ROOT, file), 'utf8'))
+    const now = JSON.parse(readFileSync(join(APP, file), 'utf8'))
     let before = {}
     try {
       before = JSON.parse(git('show', `${mergeBase}:${file}`))
@@ -202,7 +217,7 @@ if (RUN_SOURCE) {
     for (const f of scanLocale(lang, now)) if (!old.has(`${f.id}|${f.key}|${f.detail}`)) lines.push(`${file} ${f.key}  ${f.id}  ${f.detail}`)
   }
   for (const file of styles) {
-    const now = readFileSync(join(ROOT, file), 'utf8')
+    const now = readFileSync(join(APP, file), 'utf8')
     if (countCssMicroLabels(now)) lines.push(`${file}  style/uppercase-microlabel  ${countCssMicroLabels(now)} text-transform: uppercase + letter-spacing`)
     if (countCssDisplayInRows(now)) lines.push(`${file}  type/display-in-rows  ${countCssDisplayInRows(now)} display face on a row, cell, field or button`)
   }

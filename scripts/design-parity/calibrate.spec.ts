@@ -16,8 +16,10 @@
  *           entry, an invented in-page tab, a second filled button, a renamed button,
  *           and the style drifts: a heavier heading, capital labels, a gradient, a card
  *           at radius 24 with a shadow, a bigger second heading, recoloured body text,
- *           heavier buttons, a text-less icon tile) fails a hard check; uat's old
- *           pages (slop) fail at least `minFailed` checks
+ *           heavier buttons, a text-less icon tile, and the independent checker's
+ *           sixteen CSS drifts in CSS_DRIFTS) fails a hard check, unless it changes
+ *           nothing visible on that screen; uat's old pages (slop) fail at least
+ *           `minFailed` checks
  *
  * One JSON line per check in DESIGN_PARITY_OUT/calibration.jsonl, with `ok`.
  * Run it through `pnpm design:calibrate`, which also runs the design sweep on
@@ -99,9 +101,68 @@ test('cross', async ({ context }) => {
   }
 })
 
+/**
+ * The independent checker's style drifts on #1454 (design-v2-checks/tools/s0-style-drifts.mjs), as CSS
+ * over the approved page, plus the divider drift on the cells that draw the table's lines.
+ */
+const CSS_DRIFTS: Record<string, string> = {
+  'h2-weight-700': 'main h2{font-weight:700!important}',
+  'h2-uppercase-small': 'main h2,main h3{text-transform:uppercase!important;letter-spacing:.08em!important;font-size:12px!important}',
+  'main-gradient': 'main{background-image:linear-gradient(135deg,#7c3aed33,#f59e0b33)!important}',
+  'chips-red': 'main [class*=chip],main [class*=pill],main [class*=badge],main [class*=tag]{background:rgb(220,38,38)!important;color:#fff!important}',
+  'card-corners-24': 'main [class*=group],main [class*=card],main section{border-radius:24px!important;box-shadow:0 8px 24px rgba(0,0,0,.25)!important}',
+  'later-heading-28': 'main h2:nth-of-type(n+2), main section:nth-of-type(n+2) h2{font-size:28px!important}',
+  'body-grey-blue': 'main td, main li, main p{color:rgb(90,110,160)!important}',
+  'body-tracking': 'main td, main li, main p{letter-spacing:.06em!important}',
+  'row-dividers-tint': 'main tr, main li, main [role=row]{border-color:rgb(43,111,122)!important;border-bottom-width:2px!important}',
+  'cell-dividers-tint': 'main td, main th{border-bottom-color:rgb(43,111,122)!important}',
+  'body-serif': 'main td, main li, main p, main span{font-family:Georgia,serif!important}',
+  'link-colour': 'main a{color:rgb(200,40,140)!important}',
+  'icons-orange': 'main svg{color:rgb(220,120,0)!important;stroke:rgb(220,120,0)!important}',
+  'row-padding-20': 'main td, main [role=row]>*{padding-top:20px!important;padding-bottom:20px!important}',
+  'main-ground-tint': 'main{background-color:rgb(246,243,255)!important}',
+  'secondary-italic': 'main small, main [class*=secondary], main [class*=muted]{font-style:italic!important}',
+}
+
+/**
+ * What the page paints, element by element, scrolled out of view or not: each box and, where it is drawn,
+ * its fill, gradient, borders, radius, shadow, text style and icon paint. Equal before and after a drift
+ * means the drift changed nothing a person could see. An element that is animating, or inside one,
+ * is left out: it changes between two looks on its own.
+ */
+const paintPrint = (): string => {
+  const moving = new Set(document.getAnimations().filter((a) => a.playState === 'running').map((a) => (a.effect as KeyframeEffect | null)?.target))
+  return [...document.querySelectorAll('body *')]
+    .map((el) => {
+      for (let n: Element | null = el; n; n = n.parentElement) if (moving.has(n)) return ''
+      const cs = getComputedStyle(el)
+      const r = el.getBoundingClientRect()
+      if (r.width < 1 || r.height < 1 || cs.visibility === 'hidden' || cs.display === 'none') return ''
+      const sides = ['Top', 'Right', 'Bottom', 'Left'].map((s) => (['none', 'hidden'].includes(cs.getPropertyValue(`border-${s.toLowerCase()}-style`)) ? '' : `${cs.getPropertyValue(`border-${s.toLowerCase()}-width`)} ${cs.getPropertyValue(`border-${s.toLowerCase()}-color`)}`))
+      const drawn = cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || sides.some(Boolean) || cs.boxShadow !== 'none'
+      const text = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim())
+      return [
+        el.tagName, Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height), cs.backgroundColor, cs.backgroundImage, sides.join('|'), cs.boxShadow,
+        drawn ? cs.borderTopLeftRadius : '',
+        text ? [cs.color, cs.fontFamily, cs.fontSize, cs.fontWeight, cs.fontStyle, cs.textTransform, cs.letterSpacing].join(' ') : '',
+        el instanceof SVGElement ? [cs.fill, cs.stroke, cs.strokeWidth].join(' ') : '',
+      ].join(';')
+    })
+    .join('\n')
+}
+
 /** Applies one deliberate fault to the open approved page. */
 async function applyFault(page: Page, fault: string, shift: number): Promise<void> {
-  if (fault === 'serif-font') {
+  if (fault in CSS_DRIFTS) {
+    await page.addStyleTag({ content: CSS_DRIFTS[fault] })
+  } else if (fault === 'star-tile') {
+    await page.evaluate(() => {
+      const t = document.createElement('div')
+      t.style.cssText = 'display:inline-grid;place-items:center;width:44px;height:44px;border-radius:12px;background:rgb(124,58,237);color:#fff;margin-right:12px'
+      t.textContent = '★'
+      document.querySelector('main h1')?.prepend(t)
+    })
+  } else if (fault === 'serif-font') {
     await page.addStyleTag({ content: `*, *::before, *::after { font-family: Georgia, 'Times New Roman', serif !important; }` })
   } else if (fault === 'grey-ground') {
     await page.evaluate(() => {
@@ -298,7 +359,7 @@ for (const d of X.broken.devices) {
 }
 
 test('structure', async ({ context }) => {
-  test.setTimeout(900_000)
+  test.setTimeout(2_400_000)
   const [one, two] = [await context.newPage(), await context.newPage()]
   for (const id of XS.screens) {
     const s = screen(id)
@@ -308,7 +369,13 @@ test('structure', async ({ context }) => {
         const base = await one.evaluate(landmarks, [])
         for (const [fault, want] of Object.entries(XS.cases)) {
           await shootDesign(two, s, d, theme)
+          // A drift that changes nothing a person could see on this screen (no element it matches) can't be asked to fail.
+          const before = want.critical ? await two.evaluate(paintPrint) : null
           if (fault !== 'self') await applyFault(two, fault, 20)
+          if (before != null && before === (await two.evaluate(paintPrint))) {
+            record({ check: 'structure', a: id, b: fault, device: d, theme, score: '-', pixels: '-', regions: '-', worst: '-', failed: [], expect: 'nothing visible changed: not applicable', ok: true })
+            continue
+          }
           const r = compareStructure(base, await two.evaluate(landmarks, []), CALIBRATION.structure)
           const ok = (want.min == null || r.score >= want.min) && (want.failed == null || r.failed.length === want.failed) && (want.critical == null || r.critical >= want.critical)
           const expect = [want.min != null && `>= ${want.min}`, want.failed != null && `exactly ${want.failed} failed`, want.critical != null && `>= ${want.critical} critical`].filter(Boolean).join(', ')

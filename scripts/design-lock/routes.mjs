@@ -14,7 +14,9 @@
  * the structural parity check catches those instead.
  *
  * Routes are declared only in the four routers, each with a literal path or a const naming one.
- * A createRoute anywhere else, or one whose path is computed (a helper's parameter, a template),
+ * A route factory (createRoute, createRootRoute and their kin, under any name an import, a
+ * namespace or a const gives them) anywhere else, or a route whose path the check can't read (a
+ * helper's parameter, a template, options spread in or passed whole, no path and no layout id),
  * fails at HEAD: a route the check can't read is a route it can't hold. The one exception is a
  * redirect: no component and a beforeLoad, as the shell's legacyRoute helper declares them.
  *
@@ -33,7 +35,42 @@ const ROOT = resolve(process.env.DESIGN_GATE_APP ?? fileURLToPath(new URL('../..
 export const ROUTERS = ['shell', 'academics', 'finance', 'people'].map((app) => `apps/${app}/src/router.tsx`)
 
 const objProp = (obj, name) => obj.properties.find((p) => ts.isPropertyAssignment(p) && p.name.getText() === name)?.initializer
-const callName = (node) => (ts.isCallExpression(node) ? node.expression.getText().replace(/<.*$/, '') : '')
+const FACTORY = /^create(Root|File|LazyFile|Lazy)?Route(WithContext)?$/
+const ROUTER = /^create(Remote)?Router$/
+
+/**
+ * What each local name calls: an import (`createRoute as cr`), a namespace (`R.createRoute`) or a
+ * const (`const cr = createRoute`, `const { createRoute: cr } = R`) all resolve to the factory.
+ */
+function factories(sf) {
+  const names = new Map()
+  const spaces = new Set()
+  const resolveName = (expr) => {
+    if (ts.isIdentifier(expr)) return names.get(expr.text) ?? (FACTORY.test(expr.text) || ROUTER.test(expr.text) ? expr.text : null)
+    if (ts.isPropertyAccessExpression(expr) && ts.isIdentifier(expr.expression) && spaces.has(expr.expression.text)) return expr.name.text
+    return null
+  }
+  const visit = (node) => {
+    if (ts.isImportDeclaration(node) && node.importClause) {
+      const b = node.importClause.namedBindings
+      if (b && ts.isNamespaceImport(b)) spaces.add(b.name.text)
+      if (b && ts.isNamedImports(b)) for (const el of b.elements) names.set(el.name.text, (el.propertyName ?? el.name).text)
+    }
+    if (ts.isVariableDeclaration(node) && node.initializer) {
+      if (ts.isIdentifier(node.name)) {
+        const target = resolveName(node.initializer)
+        if (target) names.set(node.name.text, target)
+        else if (ts.isIdentifier(node.initializer) && spaces.has(node.initializer.text)) spaces.add(node.name.text)
+      } else if (ts.isObjectBindingPattern(node.name) && ts.isIdentifier(node.initializer) && spaces.has(node.initializer.text)) {
+        for (const el of node.name.elements) if (ts.isIdentifier(el.name)) names.set(el.name.text, (el.propertyName ?? el.name).getText())
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  const called = (node) => (ts.isCallExpression(node) ? resolveName(node.expression) : null)
+  return { called, mentions: [...names.values()].some((n) => FACTORY.test(n)) || sf.text.split(/\W+/).some((w) => FACTORY.test(w)) }
+}
 
 /** Every route path one router file declares, full from the app's root. */
 export function routesOf(file, src) {
@@ -45,22 +82,23 @@ export function routeEntries(file, src) {
   return readRouter(file, src).entries
 }
 
-/** Routes in one router file the check can't read: a computed path on anything but a redirect. */
+/** Routes in one router file the check can't read: a path it can't resolve, on anything but a redirect. */
 export function unreadable(file, src) {
   return readRouter(file, src).unreadable
 }
 
-const ROUTE_CALL = /\bcreate(Root|File|LazyFile|Lazy)?Route(WithContext)?\s*(<[^>(]*>)?\s*\(/
+const sourceFile = (file, src) => ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
 
-/** Files outside the four routers that declare a route. `files` maps a path to its source. */
+/** Files outside the four routers that declare a route or reach a route factory. `files` maps a path to its source. */
 export function strayRoutes(files) {
   return Object.entries(files)
-    .filter(([f, src]) => !ROUTERS.includes(f) && /^(apps|packages)\/[^/]+\/src\/.*\.[cm]?[jt]sx?$/.test(f) && !/\.(test|spec|stories)\.[cm]?[jt]sx?$|\/__tests__\//.test(f) && ROUTE_CALL.test(src))
+    .filter(([f, src]) => !ROUTERS.includes(f) && /^(apps|packages)\/[^/]+\/src\/.*\.[cm]?[jt]sx?$/.test(f) && !/\.(test|spec|stories)\.[cm]?[jt]sx?$|\/__tests__\//.test(f) && /Route/.test(src) && factories(sourceFile(f, src)).mentions)
     .map(([f]) => f)
 }
 
 function readRouter(file, src) {
-  const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  const sf = sourceFile(file, src)
+  const { called } = factories(sf)
   const consts = new Map()
   for (const st of sf.statements) {
     if (!ts.isVariableStatement(st)) continue
@@ -75,29 +113,39 @@ function readRouter(file, src) {
   const all = []
   const unread = []
   let basepath = ''
+  const at = (node) => `${file}:${sf.getLineAndCharacterOfPosition(node.getStart()).line + 1}`
   const visit = (node) => {
-    const name = callName(node)
-    if ((name === 'createRoute' || name === 'createRootRoute') && node.arguments[0] && ts.isObjectLiteralExpression(node.arguments[0])) {
+    const name = called(node)
+    if (name && FACTORY.test(name) && name !== 'createRootRoute') {
       const opts = node.arguments[0]
-      const path = objProp(opts, 'path') ?? opts.properties.find((p) => ts.isShorthandPropertyAssignment(p) && p.name.text === 'path')?.name
-      const parent = objProp(opts, 'getParentRoute')
-      const component = objProp(opts, 'component')
-      const text = literal(path)
-      const redirect = !component && opts.properties.some((p) => p.name?.getText() === 'beforeLoad')
-      if (path && text == null && !redirect) {
-        const { line } = sf.getLineAndCharacterOfPosition(node.getStart())
-        unread.push(`${file}:${line + 1} path ${path.getText()}`)
+      if (!opts || !ts.isObjectLiteralExpression(opts)) {
+        unread.push(`${at(node)} ${name}(${opts ? opts.getText() : ''}) has no options object`)
+      } else {
+        const path = objProp(opts, 'path') ?? opts.properties.find((p) => ts.isShorthandPropertyAssignment(p) && p.name.text === 'path')?.name
+        const parent = objProp(opts, 'getParentRoute')
+        const component = objProp(opts, 'component')
+        const text = literal(path)
+        const spread = opts.properties.find((p) => ts.isSpreadAssignment(p))
+        const redirect = !spread && !component && opts.properties.some((p) => p.name?.getText() === 'beforeLoad')
+        if (spread) unread.push(`${at(node)} options spread ${spread.getText()}`)
+        else if (path && text == null && !redirect) unread.push(`${at(node)} path ${path.getText()}`)
+        else if (!path && !objProp(opts, 'id') && !redirect) unread.push(`${at(node)} has no path`)
+        const route = {
+          path: text ?? '',
+          component: component && ts.isIdentifier(component) ? component.text : null,
+          parent: parent && ts.isArrowFunction(parent) && ts.isIdentifier(parent.body) ? parent.body.text : null,
+          root: false,
+        }
+        all.push(route)
+        if (ts.isVariableDeclaration(node.parent) && ts.isIdentifier(node.parent.name)) named.set(node.parent.name.text, route)
       }
-      const route = {
-        path: text ?? '',
-        component: component && ts.isIdentifier(component) ? component.text : null,
-        parent: parent && ts.isArrowFunction(parent) && ts.isIdentifier(parent.body) ? parent.body.text : null,
-        root: name === 'createRootRoute',
-      }
+    }
+    if (name === 'createRootRoute') {
+      const route = { path: '', component: null, parent: null, root: true }
       all.push(route)
       if (ts.isVariableDeclaration(node.parent) && ts.isIdentifier(node.parent.name)) named.set(node.parent.name.text, route)
     }
-    if (/^create(Remote)?Router$/.test(name) && node.arguments[0] && ts.isObjectLiteralExpression(node.arguments[0])) {
+    if (name && ROUTER.test(name) && node.arguments[0] && ts.isObjectLiteralExpression(node.arguments[0])) {
       const b = objProp(node.arguments[0], 'basepath')
       if (b && ts.isStringLiteralLike(b)) basepath = b.text
     }

@@ -1,0 +1,63 @@
+name: Design gate build
+
+# The pull request's app for the design gate (G-9). It runs on pull_request, so it gets no secret and
+# its caches stay in the pull request's own scope. A pull request can change this file, so the design
+# gate (design-gate.yml, which runs as it is on uat) trusts nothing from this run but the static files
+# of the app it uploads, and reads those as data.
+
+on:
+  pull_request:
+    branches: [uat]
+
+concurrency:
+  group: design-build-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: design-gate build (the pull request's app, no secrets)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout the pull request
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies and build workspace packages
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build:packages
+
+      - name: Build the app as the e2e gate builds it
+        env:
+          VITE_COGNITO_USER_POOL_ID: us-west-2_e2e000
+          VITE_COGNITO_CLIENT_ID: e2eclient000
+          VITE_COGNITO_DOMAIN: e2e.auth.local
+          VITE_COGNITO_REGION: us-west-2
+          VITE_REDIRECT_SIGN_IN: http://localhost:3000/
+          VITE_REDIRECT_SIGN_OUT: http://localhost:3000/
+          VITE_API_URL: http://localhost:9999
+          CI: "1"
+        run: bash scripts/build-deploy.sh
+
+      - name: Hand the built app to the design gate
+        uses: actions/upload-artifact@v4
+        with:
+          name: design-gate-app
+          path: output/
+          retention-days: 1
+          if-no-files-found: error

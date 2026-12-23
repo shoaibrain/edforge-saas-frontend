@@ -42,12 +42,33 @@ describe('no frame, no code, for routes (G-3)', () => {
     expect(unreadable('apps/shell/src/router.tsx', src)).toEqual(['apps/shell/src/router.tsx:2 path path', 'apps/shell/src/router.tsx:8 path `${BASE}/x`'])
   })
 
+  it('fails a route whose options are spread in, passed whole, or carry no path and no layout id', () => {
+    const src = `const rootRoute = createRootRoute({ component: Layout })\nconst opts = { path: '/drive', component: Drive }\nconst a = createRoute({ getParentRoute: () => rootRoute, ...opts })\nconst b = createRoute(opts)\nconst c = createRoute({ getParentRoute: () => rootRoute, component: Drive })\nconst layout = createRoute({ getParentRoute: () => rootRoute, id: 'layout', component: Layout })\n`
+    expect(unreadable('apps/shell/src/router.tsx', src)).toEqual([
+      'apps/shell/src/router.tsx:3 options spread ...opts',
+      'apps/shell/src/router.tsx:4 createRoute(opts) has no options object',
+      'apps/shell/src/router.tsx:5 has no path',
+    ])
+  })
+
+  it('follows a renamed import, a namespace and a const to the route factory', () => {
+    const aliased = `import { createRootRoute, createRoute as cr } from '@tanstack/react-router'\nconst rootRoute = createRootRoute({})\nconst drive = cr({ getParentRoute: () => rootRoute, path: '/drive', component: Drive })\n`
+    const spaced = `import * as R from '@tanstack/react-router'\nconst rootRoute = R.createRootRoute({})\nconst drive = R.createRoute({ getParentRoute: () => rootRoute, path: '/drive', component: Drive })\nexport const router = R.createRouter({ routeTree: rootRoute, basepath: '/people' })\n`
+    const bound = `import * as R from '@tanstack/react-router'\nconst { createRoute: make } = R\nconst again = make\nconst rootRoute = R.createRootRoute({})\nconst drive = again({ getParentRoute: () => rootRoute, path: '/drive', component: Drive })\n`
+    expect(routesOf('apps/shell/src/router.tsx', aliased)).toEqual(['/drive'])
+    expect(routesOf('apps/people/src/router.tsx', spaced)).toEqual(['/people/drive'])
+    expect(routesOf('apps/shell/src/router.tsx', bound)).toEqual(['/drive'])
+  })
+
   it('fails a route declared outside the four routers', () => {
     expect(strayRoutes({
       'apps/people/src/routes/drive.tsx': `export const driveRoute = createRoute({ path: '/drive', component: Drive })`,
       'apps/people/src/router.tsx': `createRoute({ path: '/staff' })`,
       'apps/people/src/routes/drive.test.tsx': `createRoute({ path: '/x' })`,
       'apps/people/src/routes/staff.tsx': `export function Staff() { return null }`,
-    })).toEqual(['apps/people/src/routes/drive.tsx'])
+      'apps/people/src/routes/aliased.tsx': `import { createRoute as cr } from '@tanstack/react-router'\nexport const x = cr({ path: '/x' })`,
+      'apps/people/src/routes/spaced.tsx': `import * as R from '@tanstack/react-router'\nexport const x = R.createRoute({ path: '/x' })`,
+      'apps/people/src/routes/links.tsx': `import { Link, useNavigate } from '@tanstack/react-router'\nexport const RouteLink = Link`,
+    })).toEqual(['apps/people/src/routes/drive.tsx', 'apps/people/src/routes/aliased.tsx', 'apps/people/src/routes/spaced.tsx'])
   })
 })
