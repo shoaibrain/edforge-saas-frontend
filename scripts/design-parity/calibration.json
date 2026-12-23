@@ -43,7 +43,7 @@
         "shell-today-today",
         "shell-calendar-week",
         "shell-calendar-month",
-        "shell-table-students",
+        "academics-students-list",
         "shell-schools-all-schools"
       ],
       "devices": [
@@ -65,7 +65,7 @@
         "shell-calendar-day",
         "shell-calendar-month",
         "shell-calendar-schedule",
-        "shell-table-students",
+        "academics-students-list",
         "shell-schools-all-schools"
       ],
       "devices": [
@@ -109,7 +109,7 @@
     },
     "sweep": {
       "$comment": "(d) The design sweep on the approved HTML: the rules hold on the screens they were written against.",
-      "screens": "^(shell-today-today|shell-calendar-week|shell-table-students)$",
+      "screens": "^(shell-today-today|shell-calendar-week|academics-students-list)$",
       "themes": [
         "light",
         "dark",
@@ -125,7 +125,7 @@
     "structure": {
       "$comment": "(f) Structure (structure.mjs). Each approved screen against an edited copy of itself: as loaded (self), its content pushed down 20 px (shifted), other row texts (texts), and the planted drifts that must each fail a hard check: a breadcrumb row, a serif font, a grey ground, one extra boxed card, a dock entry renamed, an invented in-page tab, a second filled button, a button renamed (Take payment -> Take a payment), and the style drifts inside the page: a heading 100 heavier, the smallest labels in capitals, a gradient on main, a card at radius 24 with a shadow, a second heading 4 px bigger, body text in another colour, buttons 100 heavier, an icon tile with no text beside the title; and the independent checker's sixteen style drifts (heading weight, small capitals, a gradient, red chips, round cards with a shadow, a bigger later heading, body colour and tracking, row and cell dividers recoloured, a serif body, link colour, orange icons, doubled row padding, a tinted ground, italic secondary text, a star tile), plus the divider colour on the cells that draw the lines. A drift that changes nothing visible on a screen is recorded as not applicable there. Then uat's old pages (slop), whose React routes must fail.",
       "screens": [
-        "shell-table-students",
+        "academics-students-list",
         "shell-today-today",
         "shell-schools-all-schools"
       ],
@@ -273,7 +273,7 @@
       "slop": {
         "screens": [
           "shell-today-today",
-          "shell-table-students"
+          "academics-students-list"
         ],
         "devices": [
           "phone",

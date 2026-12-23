@@ -197,10 +197,18 @@ export function reached(changed, map) {
   const chrome = [...entry.filter((f) => f.endsWith('.css')), ...(layoutsOf.get('apps/shell/src/router.tsx') ?? [])]
   const out = []
   for (const [id, e] of Object.entries(map.screens)) {
-    if (!e.route || e.status === 'not built yet' || e.route.startsWith('/dev/')) continue
+    if (!e.route || e.route.startsWith('/dev/')) continue
     const route = shape(e.route.split('?')[0])
     const page = pages.get(route) ?? [...pages.entries()].find(([r]) => new RegExp(`^${r.split('$').map((part) => part.replace(/[.*+?^{}()|[\]\\]/g, '\\$&')).join('[^/]+')}$`).test(route))?.[1]
     if (!page) continue
+    if (e.status === 'not built yet') {
+      // Not built to its frame yet: only a change to the page's own files (the route's component and
+      // its folder under pages/, routes/ or features/) counts, so a kit change doesn't hold every unbuilt page, but editing one does.
+      const own = page.files.filter((f) => /\/src\/(pages|routes|features)\//.test(f)).flatMap((f) => [f, ...(/\/src\/(pages|routes|features)\/[^/]+\//.test(f) ? [dirname(f) + '/'] : [])])
+      const hit = [...targets].find((t) => own.some((o) => (o.endsWith('/') ? t.startsWith(o) : t === o)))
+      if (hit) out.push({ id, unbuilt: true, chain: [relative(ROOT, hit), `the page of ${e.route}, not built to its design 2 frame yet`] })
+      continue
+    }
     const starts = [...new Set([...page.files, ...chrome])]
     for (const s of starts) {
       const c = chain(s, targets)
@@ -229,8 +237,8 @@ function main() {
     console.log(h ? h.chain.join('\n  -> ') : `${why} is not reached by this branch`)
     return 0
   }
-  for (const h of hits) console.log(h.id)
-  console.error(`reach: ${code.length + everywhere.length} changed app files${everywhere.length ? ` (${everywhere.length} build inputs)` : ''} reach ${hits.length} of ${Object.values(map.screens).filter((e) => e.route && e.status !== 'not built yet' && !e.route.startsWith('/dev/')).length} captures`)
+  for (const h of hits) console.log(h.unbuilt ? `!${h.id}` : h.id)
+  console.error(`reach: ${code.length + everywhere.length} changed app files${everywhere.length ? ` (${everywhere.length} build inputs)` : ''} reach ${hits.filter((h) => !h.unbuilt).length} of ${Object.values(map.screens).filter((e) => e.route && e.status !== 'not built yet' && !e.route.startsWith('/dev/')).length} captures${hits.some((h) => h.unbuilt) ? `, and the own pages of ${hits.filter((h) => h.unbuilt).length} captures not built yet` : ''}`)
   return 0
 }
 
