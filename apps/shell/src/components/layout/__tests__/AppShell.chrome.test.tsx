@@ -12,7 +12,8 @@ import { act, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { GalleryVerticalEnd } from 'lucide-react'
 import { initI18n } from '@edforge/i18n'
-import { MobilePageFrame, useTaskDone } from '@edforge/ui'
+import { MobilePageFrame, useTaskDone, useTaskFrame } from '@edforge/ui'
+import { useDockPlace } from '@edforge/config/dock-place'
 
 const layout = vi.hoisted(() => ({ current: 'phone' as 'phone' | 'desktop' | 'tablet' }))
 const route = vi.hoisted(() => ({ path: '/finance' }))
@@ -55,11 +56,13 @@ vi.mock('../Breadcrumbs', () => ({ Breadcrumbs: () => null }))
 vi.mock('../Dock', () => ({
   Dock: ({ device }: { device: string }) => <nav aria-label="Main" data-device={device} />,
   useSearchAvailable: () => false,
+  useGoBack: () => () => undefined,
 }))
 vi.mock('../SchoolSwitcher', () => ({ SchoolSwitcher: () => null, SchoolChoiceList: () => null }))
 vi.mock('../AccountSheet', () => ({ AccountAvatarButton: () => <button type="button">Your account</button>, AccountSheet: () => null }))
 vi.mock('../AccountMenu', () => ({ AccountMenu: () => null }))
-vi.mock('../../../hooks/useTouchWide', () => ({ useTouchWide: () => false }))
+const touch = vi.hoisted(() => ({ wide: false }))
+vi.mock('../../../hooks/useTouchWide', () => ({ useTouchWide: () => touch.wide }))
 vi.mock('../../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserAvatar: () => undefined }))
 vi.mock('../../../hooks/useSchoolChoices', () => ({ useSchoolChoices: () => ({ schools: [], activeSchool: null, activeSchoolId: null, isTenantAdmin: false }) }))
 
@@ -85,6 +88,7 @@ beforeAll(async () => {
 beforeEach(() => {
   setPhone()
   layout.current = 'phone'
+  touch.wide = false
   route.path = '/finance'
 })
 
@@ -270,6 +274,65 @@ describe('AppShell task screens (FS-8)', () => {
     expect(tabBar()).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Students' })).toHaveAttribute('href', '/academics/students')
     expect(screen.getByRole('heading', { level: 1, name: 'Admit a student' })).toBeInTheDocument()
+  })
+})
+
+describe('AppShell v2 task (DK-16)', () => {
+  function BillStudents() {
+    useDockPlace({ shape: 'task', kind: 'Invoice' })
+    const shown = useTaskFrame({ title: 'Bill students' })
+    return <p>{shown ? 'steps under the bar' : 'own title'}</p>
+  }
+
+  it.each([
+    ['phone', 'h-13'],
+    ['tablet in the hand', 'h-14'],
+  ] as const)('on a %s, a page that says it is a task gets the title alone and no dock, on any route', (_, height) => {
+    route.path = '/dev/golden/task'
+    if (height === 'h-14') {
+      layout.current = 'tablet'
+      touch.wide = true
+    }
+    render(
+      <AppShell>
+        <BillStudents />
+      </AppShell>,
+    )
+    const bar = document.querySelector('[data-task-title-bar]') as HTMLElement
+    expect(bar).not.toBeNull()
+    expect(bar).toHaveClass(height)
+    expect(within(bar).getByRole('heading', { level: 1, name: 'Bill students' })).toBeInTheDocument()
+    expect(within(bar).queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.getByText('steps under the bar')).toBeInTheDocument()
+    expect(tabBar()).not.toBeInTheDocument()
+  })
+
+  it('an old task route keeps its Cancel bar', () => {
+    route.path = '/academics/students/new'
+    render(
+      <AppShell>
+        <p>form</p>
+      </AppShell>,
+    )
+    expect(document.querySelector('[data-task-title-bar]')).toBeNull()
+    expect(document.querySelector('[data-task-cancel]')).not.toBeNull()
+  })
+
+  it('once the task page leaves, the frame and the dock come back', () => {
+    route.path = '/dev/golden/task'
+    const { rerender } = render(
+      <AppShell>
+        <BillStudents />
+      </AppShell>,
+    )
+    expect(tabBar()).not.toBeInTheDocument()
+    rerender(
+      <AppShell>
+        <p>list</p>
+      </AppShell>,
+    )
+    expect(document.querySelector('[data-task-bar]')).toBeNull()
+    expect(tabBar()).toBeInTheDocument()
   })
 })
 

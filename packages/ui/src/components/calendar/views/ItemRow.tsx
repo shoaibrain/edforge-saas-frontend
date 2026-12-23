@@ -13,8 +13,8 @@ export interface ItemRowProps {
   kind: string
   kinds: KindRegistry
   title: string
-  /** "10:00 AM", or the day where the time says less. Without it the row has no time column. */
-  time?: string
+  /** "10:00 AM", or the day where the time says less. */
+  time: string
   /** The small line under the time. */
   under?: string
   detail?: ReactNode
@@ -34,12 +34,10 @@ export function ItemRow({ id, kind, kinds, title, time, under, detail, organizat
       onClick={() => onSelect?.(id)}
       className={cn(ROW, HAIR, 'cursor-pointer', on ? 'bg-background-tertiary' : 'hover:bg-[color-mix(in_srgb,rgb(var(--text-primary))_4%,transparent)]', focusRing, 'focus-visible:ring-inset')}
     >
-      {time !== undefined && (
-        <span className={TIME}>
-          <b className="whitespace-nowrap text-sm font-semibold leading-4.5 tabular-nums">{time}</b>
-          {under && <i className="text-xs not-italic leading-4 text-text-secondary">{under}</i>}
-        </span>
-      )}
+      <span className={TIME}>
+        <b className="whitespace-nowrap text-sm font-semibold leading-4.5 tabular-nums">{time}</b>
+        {under && <i className="text-xs not-italic leading-4 text-text-secondary">{under}</i>}
+      </span>
       <KindTile kind={kind} kinds={kinds} />
       <span className="flex min-w-0 flex-1 flex-col">
         <b className="text-phone-subhead font-semibold leading-5">

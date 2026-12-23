@@ -1,6 +1,6 @@
 import type { YearDay, YearMonth } from '../engine'
 import { cn } from '../../../utils'
-import { DayLegend, MARK_WORDS, type MarkWords } from './DayLegend'
+import { DayLegend, ExamRule, MARK_WORDS, type MarkWords } from './DayLegend'
 
 export interface YearGridMonth extends YearMonth {
   id: string
@@ -74,9 +74,7 @@ function Day({ day, column }: { day: YearDay; column?: number }) {
       )}
     >
       <b className={cn('grid h-6 w-6 place-items-center rounded-full font-medium phone:h-7 phone:w-7', day.today && 'bg-tint font-bold text-on-tint')}>{day.number}</b>
-      {day.exam && (
-        <i data-exam="" className={cn('absolute -bottom-0.5 h-0.75 bg-area-academics-mark', day.exam.first ? 'left-1 rounded-l-xs' : 'left-0', day.exam.last ? 'right-1 rounded-r-xs' : 'right-0')} />
-      )}
+      {day.exam && <ExamRule {...day.exam} />}
     </span>
   )
 }

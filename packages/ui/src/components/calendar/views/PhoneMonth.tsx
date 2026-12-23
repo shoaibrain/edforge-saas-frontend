@@ -5,7 +5,7 @@ import { CalendarPane } from './CalendarPane'
 import { MONTH_WORDS, type MonthWords } from './MonthGrid'
 import { ScheduleList, type ScheduleListProps } from './ScheduleList'
 
-export interface PhoneMonthProps extends Omit<ScheduleListProps, 'days' | 'items' | 'untimed' | 'onEarlier' | 'onLater'> {
+export interface PhoneMonthProps extends Omit<ScheduleListProps, 'days' | 'items' | 'onEarlier' | 'onLater'> {
   /** "February 2027". */
   label: string
   /** Built by `monthDays`, whole weeks in order. */
@@ -39,7 +39,7 @@ export function PhoneMonth({ label, days, weekdays, picked, onPick, monthWords =
       </CalendarPane>
       {day && (
         <CalendarPane aria-label={day.label}>
-          <ScheduleList {...list} days={[{ date: day.date, name: day.name, day: day.day, label: day.label }]} items={day.items} untimed={day.date !== list.today} />
+          <ScheduleList {...list} days={[{ date: day.date, name: day.name, day: day.day, label: day.label }]} items={day.items} />
         </CalendarPane>
       )}
     </div>

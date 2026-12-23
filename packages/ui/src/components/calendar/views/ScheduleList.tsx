@@ -23,8 +23,6 @@ export interface ScheduleListProps {
   bell?: readonly BellPeriod[]
   /** Something is being looked for: closed days leave the list. */
   finding?: boolean
-  /** Rows say only what each thing is, with no time beside it (the day under a phone's month). */
-  untimed?: boolean
   /** The row whose quick look is open. */
   selected?: string
   onSelect?: (id: string) => void
@@ -39,7 +37,7 @@ export interface ScheduleListProps {
 /** How far from the screen a day is drawn, and the next week asked for. */
 const REACH = 800
 
-export function ScheduleList({ days, items, kinds, today, bell = [], finding, untimed, selected, onSelect, onEarlier, onLater, formatTime, words = SCHEDULE_WORDS, className }: ScheduleListProps) {
+export function ScheduleList({ days, items, kinds, today, bell = [], finding, selected, onSelect, onEarlier, onLater, formatTime, words = SCHEDULE_WORDS, className }: ScheduleListProps) {
   const list = useRef<HTMLDivElement>(null)
   const end = useRef<HTMLDivElement>(null)
   const groups = scheduleGroups({ days, items, kinds, today, finding })
@@ -47,7 +45,7 @@ export function ScheduleList({ days, items, kinds, today, bell = [], finding, un
   return (
     <div ref={list} className={cn('min-w-0 text-sm leading-5.5 text-text-primary [overflow-anchor:none]', className)}>
       {groups.map((group) => (
-        <DayGroup key={group.day.date} group={group} kinds={kinds} bell={bell} untimed={untimed} selected={selected} onSelect={onSelect} formatTime={formatTime} words={words} />
+        <DayGroup key={group.day.date} group={group} kinds={kinds} bell={bell} selected={selected} onSelect={onSelect} formatTime={formatTime} words={words} />
       ))}
       {onLater && <div ref={end} aria-hidden="true" />}
     </div>
@@ -129,14 +127,14 @@ function useWeeks({ list, end, first, last, onEarlier, onLater }: WeeksInput) {
   }, [list, first])
 }
 
-interface DayGroupProps extends Pick<ScheduleListProps, 'kinds' | 'untimed' | 'selected' | 'onSelect' | 'formatTime'> {
+interface DayGroupProps extends Pick<ScheduleListProps, 'kinds' | 'selected' | 'onSelect' | 'formatTime'> {
   group: ScheduleGroup
   bell: readonly BellPeriod[]
   words: ScheduleWords
 }
 
 /** One day. Away from the screen it keeps its height and draws nothing. */
-function DayGroup({ group, kinds, bell, untimed, selected, onSelect, formatTime, words }: DayGroupProps) {
+function DayGroup({ group, kinds, bell, selected, onSelect, formatTime, words }: DayGroupProps) {
   const { day, rows } = group
   const ref = useRef<HTMLDivElement>(null)
   const away = useAway(ref)
@@ -147,7 +145,7 @@ function DayGroup({ group, kinds, bell, untimed, selected, onSelect, formatTime,
           <ListHeading sticky name={day.name} note={`${day.day} · ${day.closed === undefined ? words.count(rows.length) : words.closedNote}`} />
           {day.closed !== undefined && <ClosedRow reason={day.closed} kinds={kinds} words={words} />}
           {rows.map((item) => (
-            <ScheduleRow key={item.id} item={item} kinds={kinds} bell={bell} untimed={untimed} on={item.id === selected} onSelect={onSelect} formatTime={formatTime} words={words} />
+            <ScheduleRow key={item.id} item={item} kinds={kinds} bell={bell} on={item.id === selected} onSelect={onSelect} formatTime={formatTime} words={words} />
           ))}
         </>
       )}
@@ -191,20 +189,20 @@ function ClosedRow({ reason, kinds, words }: { reason: string; kinds: KindRegist
   )
 }
 
-interface ScheduleRowProps extends Pick<ScheduleListProps, 'kinds' | 'untimed' | 'onSelect' | 'formatTime'> {
+interface ScheduleRowProps extends Pick<ScheduleListProps, 'kinds' | 'onSelect' | 'formatTime'> {
   item: CalendarItem
   bell: readonly BellPeriod[]
   on: boolean
   words: ScheduleWords
 }
 
-const ScheduleRow = memo(function ScheduleRow({ item, kinds, bell, untimed, on, onSelect, formatTime, words }: ScheduleRowProps) {
+const ScheduleRow = memo(function ScheduleRow({ item, kinds, bell, on, onSelect, formatTime, words }: ScheduleRowProps) {
   const { word } = glyphOf(kinds, item.kind)
   const minute = item.startMinute
   const at = minute === undefined ? undefined : periodAt(minute, bell)
   const under = minute === undefined ? (item.dayWord ?? word) : at === 'before' ? words.beforeSchool : at === 'after' ? words.afterSchool : at?.name
   const tone = item.status?.tone
-  const parts = untimed ? [word] : [
+  const parts = [
     item.whose && (
       <span key="whose" className="font-semibold text-text-primary">
         {item.whose}
@@ -224,7 +222,8 @@ const ScheduleRow = memo(function ScheduleRow({ item, kinds, bell, untimed, on, 
       kind={item.kind}
       kinds={kinds}
       title={keepTogether(item.title)}
-      {...(!untimed && { time: minute === undefined ? words.allDay : formatTime(minute), under })}
+      time={minute === undefined ? words.allDay : formatTime(minute)}
+      under={under}
       detail={parts.length > 0 && parts.flatMap((part, i) => (i === 0 ? [part] : [' · ', part]))}
       organization={item.fromOrganization ? words.fromOrganization : undefined}
       on={on}
