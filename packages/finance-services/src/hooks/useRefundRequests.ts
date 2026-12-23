@@ -16,7 +16,7 @@ export const refundRequestKeys = {
 
 const quiet = metaFor()
 const base = (schoolId: Id) => `/finance/schools/${seg(schoolId ?? '')}/refunds`
-const touched = [['refund-requests'], ['approvals-inbox'], paymentKeys.all, ledgerAuditKeys.all]
+const touched = [['refund-requests'], ['approvals-inbox'], ['finance-approvals'], paymentKeys.all, ledgerAuditKeys.all]
 
 export function useRefundRequests(schoolId: Id, { status, canRead }: Access & { status?: RefundStatus } = {}) {
   return useKindPages({
@@ -39,12 +39,14 @@ export function useAskForRefund(schoolId: Id) {
   return useKindWrite((body: CreateRefundRequestDto) => apiPost<RefundRequest>(base(schoolId), body, quiet), touched)
 }
 
-function useStep<Body extends object>(schoolId: Id, step: 'approve' | 'reject' | 'process' | 'complete') {
+function useStep<Body extends object>(schoolId: Id, step: 'approve' | 'reject' | 'withdraw' | 'process' | 'complete') {
   return useKindWrite(({ refundId, ...body }: Body & { refundId: string }) => apiPost<RefundRequest>(`${base(schoolId)}/${seg(refundId)}/${step}`, body, quiet), touched)
 }
 
 export const useApproveRefund = (schoolId: Id) => useStep<ApproveRefundDto>(schoolId, 'approve')
 export const useDeclineRefund = (schoolId: Id) => useStep<RejectRefundDto>(schoolId, 'reject')
+/** For the person who asked, while it waits. Written in edforge #2357, not deployed yet. */
+export const useWithdrawRefund = (schoolId: Id) => useStep<object>(schoolId, 'withdraw')
 /** The office starts to pay an approved refund back. */
 export const useStartRefund = (schoolId: Id) => useStep<object>(schoolId, 'process')
 /** The money has gone back. */

@@ -1,0 +1,176 @@
+/**
+ * Money that waits for the principal: a credit note, voiding an invoice or an
+ * earlier day's payment, and a payment plan (edforge #2357). The office asks,
+ * the principal decides, and nothing a family owes changes until then. Refunds
+ * keep their own request (`useRefundRequests`). Who may ask or decide is
+ * `usePersonas` in @edforge/abac; the server checks again.
+ *
+ * The routes are behind the school switch `finMoneyApprovals`, off at first.
+ * The types marked "draft" are copied from edforge #2357. Take them from
+ * @aibrains/shared-types once it publishes them, then delete these.
+ */
+import { useState } from 'react'
+import type { CreateCreditNoteDto, CreateInstalmentPlanDto, FinanceApprovalItem, FinanceApprovalsResponse, InstalmentPlanView } from '@aibrains/shared-types'
+import { apiGet, apiPost } from '@edforge/api-client'
+import { given, metaFor, seg, useKindPages, useKindRead, useKindWrite, type Access, type Id, type ListPage } from '@edforge/api-client/hooks'
+import { IdempotencyKeys } from '@edforge/api-client/idempotency'
+import { creditNoteKeys } from './useCreditNotes'
+import { ledgerAuditKeys } from './useLedgerAudit'
+import { paymentKeys } from './usePayments'
+
+/** Draft. */
+export type MoneyRequestKind = 'credit_note' | 'invoice_void' | 'payment_void' | 'instalment_plan'
+/** Draft. `approving` lasts while an approval is being carried out. */
+export type MoneyRequestStatus = 'pending' | 'approving' | 'approved' | 'declined' | 'withdrawn'
+
+/** Draft. */
+export interface MoneyRequestRecord {
+  id: string
+  schoolId: string
+  kind: MoneyRequestKind
+  status: MoneyRequestStatus
+  reason: string
+  /** The payment, what the invoice still asks, or the plan's total. */
+  amount: number
+  currency: string
+  studentIds: string[]
+  /** The invoice or payment to void. A new credit note or plan has none. */
+  targetId?: string
+  /** The credit note or plan as it was asked for. */
+  details?: Record<string, unknown>
+  requestedBy: string
+  requestedAt: string
+  decidedBy?: string
+  decidedAt?: string
+  approvalNotes?: string
+  declineReason?: string
+  /** What the approval made: the credit note, cancelled invoice, voided payment or plan. */
+  resultId?: string
+  updatedAt: string
+}
+
+export type MoneyAsk = { reason: string } & (
+  | { kind: 'credit_note'; creditNote: CreateCreditNoteDto }
+  | { kind: 'invoice_void'; invoiceId: string }
+  | { kind: 'payment_void'; paymentId: string }
+  | { kind: 'instalment_plan'; plan: CreateInstalmentPlanDto }
+)
+
+/** Draft: a plan the principal approved waits for the family to agree before it starts. */
+export type PaymentPlan = Omit<InstalmentPlanView, 'state'> & {
+  state: InstalmentPlanView['state'] | 'awaiting_family'
+  agreedAt?: string
+  agreedBy?: string
+  /** `family` agreed in the app; `recorded` by the office on their behalf. */
+  agreedVia?: 'family' | 'recorded'
+}
+
+/** Draft: the kinds and fields the list of approvals gains. */
+export type MoneyApproval = Omit<FinanceApprovalItem, 'kind'> & {
+  kind: FinanceApprovalItem['kind'] | MoneyRequestKind
+  targetId?: string
+  /** True for the person who asked, while it waits. */
+  canWithdraw?: boolean
+}
+export type MoneyApprovals = Omit<FinanceApprovalsResponse, 'items' | 'counts' | 'kinds'> & {
+  items: MoneyApproval[]
+  counts: Partial<Record<MoneyApproval['kind'], number>>
+  kinds: MoneyApproval['kind'][]
+}
+
+interface MoneyRequestFilters {
+  status?: MoneyRequestStatus
+  kind?: MoneyRequestKind
+}
+
+export const moneyRequestKeys = {
+  list: (schoolId: Id, { status, kind }: MoneyRequestFilters = {}) => ['money-requests', schoolId, 'pages', status ?? null, kind ?? null] as const,
+  record: (schoolId: Id, requestId: Id) => ['money-requests', schoolId, 'record', requestId] as const,
+  approvals: (schoolId: Id) => ['finance-approvals', schoolId] as const,
+  plans: (schoolId: Id, studentId: Id) => ['payment-plans', schoolId, studentId] as const,
+}
+
+const quiet = metaFor()
+const school = (schoolId: Id) => `/finance/schools/${seg(schoolId ?? '')}`
+const requests = (schoolId: Id) => `${school(schoolId)}/money-requests`
+const plans = (schoolId: Id) => `${school(schoolId)}/instalment-plans`
+
+/** An approval makes the change itself, so everything a family owes may have moved. */
+const touched = (schoolId: Id) => [
+  ['money-requests', schoolId], moneyRequestKeys.approvals(schoolId), ['approvals-inbox', schoolId], ['payment-plans', schoolId],
+  creditNoteKeys.all, paymentKeys.all, ledgerAuditKeys.all,
+]
+
+export function useMoneyRequests(schoolId: Id, { status, kind, canRead }: Access & MoneyRequestFilters = {}) {
+  return useKindPages({
+    queryKey: moneyRequestKeys.list(schoolId, { status, kind }),
+    fetch: (cursor) => apiGet<ListPage<MoneyRequestRecord>>(requests(schoolId), given({ status, kind, cursor }), quiet),
+    ready: !!schoolId, canRead,
+  })
+}
+
+export function useMoneyRequest(schoolId: Id, requestId: Id, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: moneyRequestKeys.record(schoolId, requestId),
+    fetch: () => apiGet<MoneyRequestRecord>(`${requests(schoolId)}/${seg(requestId ?? '')}`, undefined, quiet),
+    ready: !!schoolId && !!requestId, canRead,
+  })
+}
+
+/**
+ * Every money decision that waits, refunds included, with who may decide or
+ * withdraw each. `truncated` means its counts are at least that many.
+ */
+export function useMoneyApprovals(schoolId: Id, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: moneyRequestKeys.approvals(schoolId),
+    fetch: () => apiGet<MoneyApprovals>(`${school(schoolId)}/approvals`, undefined, quiet),
+    ready: !!schoolId, canRead,
+  })
+}
+
+/** Asks the principal. The same ask sent again after a lost answer returns the first request, not a second one. */
+export function useAskForMoneyChange(schoolId: Id) {
+  const [keys] = useState(() => new IdempotencyKeys())
+  return useKindWrite(async (ask: MoneyAsk) => {
+    const sent = [schoolId, ask]
+    try {
+      const request = await apiPost<MoneyRequestRecord>(requests(schoolId), { ...ask, idempotencyKey: keys.keyFor(sent) }, quiet)
+      keys.settle(sent)
+      return request
+    } catch (error) {
+      keys.settle(sent, error)
+      throw error
+    }
+  }, touched(schoolId))
+}
+
+function useStep<Body extends object>(schoolId: Id, step: 'approve' | 'decline' | 'withdraw') {
+  return useKindWrite(
+    ({ requestId, ...body }: Body & { requestId: string }) => apiPost<MoneyRequestRecord>(`${requests(schoolId)}/${seg(requestId)}/${step}`, body, quiet),
+    touched(schoolId),
+  )
+}
+
+/** Makes the change. When it can't be made the request goes back to waiting, and the error says why. */
+export const useApproveMoneyRequest = (schoolId: Id) => useStep<{ notes?: string }>(schoolId, 'approve')
+export const useDeclineMoneyRequest = (schoolId: Id) => useStep<{ reason: string }>(schoolId, 'decline')
+/** For the person who asked, while it waits. */
+export const useWithdrawMoneyRequest = (schoolId: Id) => useStep<object>(schoolId, 'withdraw')
+
+/** A student's payment plans, newest first. The server answers finance staff only. */
+export function usePaymentPlans(schoolId: Id, studentId: Id, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: moneyRequestKeys.plans(schoolId, studentId),
+    fetch: () => apiGet<{ items: PaymentPlan[] }>(plans(schoolId), { studentId }, quiet),
+    ready: !!schoolId && !!studentId, canRead,
+  })
+}
+
+/** Starts an approved plan: a parent agrees, or the office records that they did and says how in `note`. */
+export function useAgreeToPlan(schoolId: Id, { role }: Pick<Access, 'role'> = {}) {
+  return useKindWrite(
+    ({ planId, ...body }: { planId: string; note?: string }) => apiPost<PaymentPlan>(`${plans(schoolId)}/${seg(planId)}/agree`, body, metaFor(role)),
+    touched(schoolId),
+  )
+}

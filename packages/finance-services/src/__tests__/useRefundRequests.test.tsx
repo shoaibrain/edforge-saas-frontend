@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 vi.mock('@edforge/api-client', () => ({ apiGet: vi.fn(), apiPost: vi.fn(), apiPatch: vi.fn(), apiPut: vi.fn(), apiDelete: vi.fn() }))
 
 import { apiGet, apiPost } from '@edforge/api-client'
-import { useApproveRefund, useAskForRefund, useDeclineRefund, useFinishRefund, useRefundRequest, useRefundRequests, useStartRefund } from '../hooks/useRefundRequests'
+import { useApproveRefund, useAskForRefund, useDeclineRefund, useFinishRefund, useRefundRequest, useRefundRequests, useStartRefund, useWithdrawRefund } from '../hooks/useRefundRequests'
 
 const base = '/finance/schools/s1/refunds'
 const get = vi.mocked(apiGet)
@@ -57,6 +57,7 @@ describe('refund requests', () => {
   it.each([
     ['approve', useApproveRefund, {}],
     ['reject', useDeclineRefund, { reason: 'Already returned' }],
+    ['withdraw', useWithdrawRefund, {}],
     ['process', useStartRefund, {}],
     ['complete', useFinishRefund, {}],
   ] as const)('%s', async (step, use, body) => {
