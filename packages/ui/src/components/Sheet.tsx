@@ -230,37 +230,24 @@ export function Sheet({
             <div className="ef-sheet-grab" data-sheet-grab="" {...swipe}>
               <div className="ef-sheet-handle" aria-hidden="true" />
               {title && (
-                <div className="flex items-start justify-between gap-3 px-4 pt-1 pb-3 border-b border-[rgb(var(--border-secondary)/0.4)]">
-                  <div className="flex flex-1 items-center gap-3 min-w-0">
-                    {icon && <div className="flex-shrink-0">{icon}</div>}
-                    <div className="min-w-0">
-                      <DialogTitle className="text-base font-semibold text-text-primary">
-                        {title}
-                      </DialogTitle>
-                      {description && (
-                        <div className="mt-0.5 text-sm text-text-secondary">{description}</div>
-                      )}
-                    </div>
+                <div className="ef-sheet-head">
+                  {icon && <div className="flex-shrink-0">{icon}</div>}
+                  <div className="min-w-0 flex-1">
+                    <DialogTitle as="h2" className="ef-sheet-title">
+                      {title}
+                    </DialogTitle>
+                    {description && <p className="ef-sheet-sub">{description}</p>}
                   </div>
-                  {headerActions && (
-                    <div className="flex flex-shrink-0 items-center gap-1">{headerActions}</div>
-                  )}
+                  {headerActions && <div className="flex flex-shrink-0 items-center gap-1">{headerActions}</div>}
                   {showCloseButton && (
                     <button
                       type="button"
                       onClick={onClose}
                       disabled={closeDisabled}
-                      className={cn(
-                        // 44px touch target; the icon stays 20px.
-                        '-me-2 -mt-1 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg text-text-tertiary',
-                        'hover:text-text-primary hover:bg-surface-secondary',
-                        'disabled:opacity-50 disabled:pointer-events-none',
-                        focusRingInset,
-                        'transition-colors',
-                      )}
+                      className={cn('ef-sheet-close', focusRingInset)}
                       aria-label={closeLabel}
                     >
-                      <X className="w-5 h-5" />
+                      <X aria-hidden="true" />
                     </button>
                   )}
                 </div>
@@ -280,7 +267,7 @@ export function Sheet({
                   {children}
                 </div>
                 {footer && (
-                  <div className="ef-sheet-footer flex items-center justify-end gap-3">{footer}</div>
+                  <div className="ef-sheet-footer">{footer}</div>
                 )}
               </SheetNavigationContext.Provider>
             </SheetPresentationContext.Provider>

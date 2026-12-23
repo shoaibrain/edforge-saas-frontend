@@ -67,6 +67,21 @@ describe('Sheet', () => {
     expect(document.querySelector('[role="dialog"]')).toHaveClass('pointer-events-none')
   })
 
+  it('draws the approved phone sheet head: a display-type h2, a round filled close, no line under the title', () => {
+    render(
+      <Sheet open onClose={() => {}} title="Wed, Feb 10" description="Decided here">
+        <p>body</p>
+      </Sheet>,
+    )
+    const title = screen.getByRole('heading', { level: 2, name: 'Wed, Feb 10' })
+    expect(title).toHaveClass('ef-sheet-title')
+    const head = title.closest('.ef-sheet-head') as HTMLElement
+    expect(head).not.toBeNull()
+    expect(head.className).not.toMatch(/border-b/)
+    expect(screen.getByText('Decided here')).toHaveClass('ef-sheet-sub')
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveClass('ef-sheet-close')
+  })
+
   it('names the dialog from the title and renders the close button + pinned footer', () => {
     render(
       <Sheet open onClose={() => {}} title="Filters" footer={<button>Apply</button>}>
