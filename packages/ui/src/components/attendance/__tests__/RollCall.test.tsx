@@ -201,6 +201,15 @@ describe('<RollCall> Take attendance rulings (Academics hand-in 23: T-1, T-3, T-
     expect(screen.queryByText(/^On leave:/)).toBeNull()
   })
 
+  it('a failed save keeps the marks, says so beside the button and tries again (FR-4)', () => {
+    const onSave = vi.fn()
+    render(<Harness initial={ROOM} onSave={onSave} saveFail={{ title: 'Couldn’t save attendance.', detail: 'Your marks are kept.' }} />)
+    expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t save attendance. Your marks are kept.')
+    expect(screen.queryByRole('button', { name: 'Save attendance' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(onSave).toHaveBeenCalled()
+  })
+
   it('reopened after saving, names the save it changes above the roll and reads Save changes (T-4)', () => {
     render(<Harness initial={ROOM} saveLabel="Save changes" changeNote="Changing the 10:12 AM save." />)
     const banner = screen.getByText('Changing the 10:12 AM save.')
