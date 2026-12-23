@@ -8,13 +8,14 @@ name: Frontend CI (Fast PR + Full Main)
 on:
   pull_request:
     branches: [main, uat]
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main, uat]
   workflow_dispatch:
 
 concurrency:
   group: fe-ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -41,7 +42,7 @@ jobs:
   fast-gates:
     name: fast PR gates (static · must-never-break · affected vitest)
     runs-on: ubuntu-24.04
-    if: github.event_name == 'pull_request' && github.base_ref != 'main'
+    if: github.event_name == 'pull_request' && github.base_ref != 'main' && !github.event.pull_request.draft
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -130,6 +131,12 @@ jobs:
     if: always()
     needs: [gitleaks, fast-gates, full-suite]
     steps:
+      - name: A draft has not been gated
+        if: github.event_name == 'pull_request' && github.event.pull_request.draft
+        run: |
+          echo "FAIL: draft pull request; the gates run when it is marked ready for review." >&2
+          exit 1
+
       - name: Verify all required frontend gates passed or were cleanly skipped
         run: |
           for res in \

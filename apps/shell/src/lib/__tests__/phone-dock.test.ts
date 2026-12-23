@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PhonePersona } from '../phone-persona'
-import { deriveDock, deriveDockV2, dockNavGroups, pushedFor, pushedParent, type DockCounts, type DockEnv, type DockModel } from '../phone-dock'
+import { deriveDock, deriveDockV2, dockDrawsStaffCount, dockNavGroups, pushedFor, pushedParent, type DockCounts, type DockEnv, type DockModel } from '../phone-dock'
 import type { V2Role } from '../../config/nav-v2'
 
 type Level<L extends DockModel['level']> = Extract<DockModel, { level: L }>
@@ -448,5 +448,23 @@ describe('deriveDockV2: the design app\'s docks (app/host.js on 2.0.1)', () => {
     for (const model of [v2('/home', 'admin', counts), v2('/people/staff', 'admin', counts), v2('/finance', 'accountant', counts), v2('/home', 'principal', counts)]) {
       expect('places' in model && model.places.every((p) => p.badge === 0)).toBe(true)
     }
+  })
+})
+
+describe('dockDrawsStaffCount: the staff read only where a badge can show it', () => {
+  it('draws it on Today and in People away from the staff list', () => {
+    expect(dockDrawsStaffCount('/home', {}, 'admin')).toBe(true)
+    expect(dockDrawsStaffCount('/people', {}, 'admin')).toBe(true)
+    expect(dockDrawsStaffCount('/people/leave', {}, 'principal')).toBe(true)
+  })
+
+  it('draws it nowhere on the staff list, whose own place is lit', () => {
+    expect(dockDrawsStaffCount('/people/staff', {}, 'admin')).toBe(false)
+  })
+
+  it('draws it nowhere when the dock is hidden, or for someone without the place', () => {
+    expect(dockDrawsStaffCount('/home', {}, 'admin', { hideTabBar: true })).toBe(false)
+    expect(dockDrawsStaffCount('/home', {}, 'teacher')).toBe(false)
+    expect(dockDrawsStaffCount('/home', {}, 'admin', { allowed: new Set(['home']) })).toBe(false)
   })
 })

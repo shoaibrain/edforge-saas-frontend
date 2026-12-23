@@ -124,6 +124,17 @@ function toPlaces(defs: PlaceDef[], activeId: string | null, badgeOf: (def: Plac
   return defs.map((d) => ({ id: d.id, labelKey: d.labelKey, href: d.href, icon: d.icon, glyph: d.glyph, badge: d.id === activeId ? 0 : Math.max(0, badgeOf(d)) }))
 }
 
+/**
+ * Whether the dock on this page draws a "can't sign in" badge at all. It is
+ * only ever drawn on the People place or the Staff place, never on the active
+ * place, so on the staff list (and wherever the dock is hidden or pushed) its
+ * read would be thrown away and the dock leaves it to the cache.
+ */
+export function dockDrawsStaffCount(pathname: string, search: Record<string, unknown>, persona: PhonePersona | null, env: DockEnv = {}): boolean {
+  const model = deriveDock(pathname, search, persona, { staffCantSignIn: 1 }, env)
+  return (model.level === 'root' || model.level === 'module') && model.places.some((p) => p.badge > 0)
+}
+
 export function deriveDock(
   pathname: string,
   search: Record<string, unknown>,

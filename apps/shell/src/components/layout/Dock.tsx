@@ -36,7 +36,7 @@ import { useBadgeWords } from '../../hooks/useNavBadges'
 import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
 import { preloadFor } from '../../hooks/useTabLayout'
 import { DOCK_HOLD_MS, dockTapAllowed } from '../../lib/tab-bar'
-import { deriveDock, deriveDockV2, dockNavGroups, type DockModel, type DockPlace } from '../../lib/phone-dock'
+import { deriveDock, deriveDockV2, dockDrawsStaffCount, dockNavGroups, type DockModel, type DockPlace } from '../../lib/phone-dock'
 import { v2FrameOn, v2NavGroups, v2Role } from '../../config/nav-v2'
 import { phonePersona, portalPersona } from '../../lib/phone-persona'
 import { PORTAL_PLACES, placeOwning, portalNavGroups } from '../../lib/persona-places'
@@ -443,12 +443,16 @@ export function Dock({ device }: { device: DockDevice }) {
   const role = v2FrameOn() ? v2Role(user, schoolId) : null
   const groups = useSecureNavGroups(!role && persona ? dockNavGroups(persona) : NO_GROUPS)
   const allowed = useMemo(() => new Set(groups.flatMap((g) => g.items.map((item) => item.id))), [groups])
-  // The v2 dock draws one count it has a feed for, the teacher's classes not marked (app/host.js NEEDS).
-  const counts = useDockCounts(role ? (role === 'teacher' ? 'teacher' : null) : persona, allowed)
-  const v2Groups = useSecureNavGroups(role ? v2NavGroups(role) : NO_GROUPS)
-  const v2Allowed = useMemo(() => new Set(v2Groups.flatMap((g) => g.items.map((item) => item.id))), [v2Groups])
   const chrome = usePhoneChrome()
   const hideTabBar = chrome?.hideTabBar
+  const staffDrawn = useMemo(
+    () => !role && dockDrawsStaffCount(pathname, location.search as Record<string, unknown>, persona, { allowed, hideTabBar }),
+    [role, pathname, location.search, persona, allowed, hideTabBar],
+  )
+  // The v2 dock draws one count it has a feed for, the teacher's classes not marked (app/host.js NEEDS).
+  const counts = useDockCounts(role ? (role === 'teacher' ? 'teacher' : null) : persona, allowed, { cacheOnly: !staffDrawn })
+  const v2Groups = useSecureNavGroups(role ? v2NavGroups(role) : NO_GROUPS)
+  const v2Allowed = useMemo(() => new Set(v2Groups.flatMap((g) => g.items.map((item) => item.id))), [v2Groups])
   // A list in selection mode turns any level's dock into Done plus its action (DT-4), on a root screen too.
   const selecting = !!chrome?.back
   const derived = useMemo(
