@@ -130,7 +130,7 @@ function Cell({ day, kinds, thin, on, onSelect, words }: CellProps) {
     day.weekend && words.noSchool.toLowerCase(),
     day.closed && (day.closed.common ? `${day.closed.title}, ${words.noSchoolFor}` : `${words.noSchool}, ${day.closed.title}`),
     day.exams && inSentence(day.exams),
-    !day.weekend && words.count(day.lines.length),
+    !day.weekend && words.count(day.items.length),
   ].filter(Boolean)
   const inside = (
     <>
