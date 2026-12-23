@@ -189,7 +189,13 @@ function closure(start) {
   if (!closures.has(start)) {
     const seen = new Set([start])
     const queue = [start]
-    while (queue.length) for (const n of importsOf(queue.shift())) if (!seen.has(n)) seen.add(n) && queue.push(n)
+    while (queue.length) {
+      for (const n of importsOf(queue.shift())) {
+        if (seen.has(n)) continue
+        seen.add(n)
+        queue.push(n)
+      }
+    }
     closures.set(start, seen)
   }
   return closures.get(start)

@@ -21,6 +21,7 @@
  *   0. approved design the design lock holds (scripts/design-lock/lock.mjs check), map.json holds
  *                      every locked capture unchanged (scripts/design-lock/map-check.mjs) and every
  *                      new or changed route is an approved place (scripts/design-lock/routes.mjs, G-3);
+ *                      the app's KIND_RIGHTS match the locked dock contract (contracts.mjs, read as data);
  *                      with no design checkout (the fast PR gate) only the lock's shape is checked
  *   1. token lint      ESLint edforge-design-system/* on every touched .ts/.tsx (any message fails);
  *                      an eslint-disable the branch adds for one of those rules (or for every rule)
@@ -149,7 +150,7 @@ console.log(`gate: ${touched.length} touched files since ${BASE} (${mergeBase.sl
 // ── 0. The approved design: the lock holds, and no route is built without a place ──
 if (RUN_DESIGN) {
   const lines = []
-  for (const [script, args] of [['scripts/design-lock/lock.mjs', ['check']], ['scripts/design-lock/map-check.mjs', []], ['scripts/design-lock/routes.mjs', ['--base', BASE]]]) {
+  for (const [script, args] of [['scripts/design-lock/lock.mjs', ['check']], ['scripts/design-lock/map-check.mjs', []], ['scripts/design-gate/contracts.mjs', ['--app', APP]], ['scripts/design-lock/routes.mjs', ['--base', BASE]]]) {
     const res = spawnSync('node', [join(ROOT, script), ...args], { cwd: ROOT, encoding: 'utf8' })
     const said = `${res.stdout}${res.stderr}`.trim()
     if (res.status !== 0) lines.push(...said.split('\n'))
