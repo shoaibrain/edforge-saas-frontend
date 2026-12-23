@@ -57,7 +57,7 @@ function Heading({ look, kinds, onClose, words, titleId }: Omit<QuickLookProps, 
           <X aria-hidden="true" className="h-4 w-4" strokeWidth={2.25} />
         </button>
       </div>
-      <h2 id={titleId} className="m-0 font-display text-lg font-semibold leading-6 [font-feature-settings:normal] [font-variation-settings:'wdth'_88]">
+      <h2 id={titleId} className="m-0 font-display text-lg font-semibold leading-6 tracking-normal [font-feature-settings:normal] [font-variation-settings:'wdth'_88]">
         {look.title}
       </h2>
     </>
