@@ -31,27 +31,27 @@ body:has(.ef-savebar, .ef-commit) [data-dock-edge] {
 
 /* A list or a record lays its own pieces in the dock (DK-16; kit shell.css
    "The pieces"). Each is one glass shape; the job is the one filled one. */
-.ef-dock[data-dock="context"] {
+.ef-dock[data-dock='context'] {
   --dkh: 54px;
 }
-.ef-dock[data-dock="context"][data-device="ipad"] {
+.ef-dock[data-dock='context'][data-device='ipad'] {
   --dkh: 64px;
 }
-.ef-dock[data-dock="context"] .ef-dock-circ {
+.ef-dock[data-dock='context'] .ef-dock-circ {
   position: relative;
   width: var(--dkh);
   height: var(--dkh);
 }
-.ef-dock[data-dock="context"]
+.ef-dock[data-dock='context']
   .ef-dock-circ:not([data-dock-home]):not([data-tint])
   > svg {
   width: 22px;
   height: 22px;
 }
-.ef-dock[data-dock="context"][data-ends] {
+.ef-dock[data-dock='context'][data-ends] {
   justify-content: space-between;
 }
-.ef-dock[data-dock="context"][data-device="ipad"][data-ends] {
+.ef-dock[data-dock='context'][data-device='ipad'][data-ends] {
   justify-content: center;
 }
 
@@ -68,21 +68,21 @@ body:has(.ef-savebar, .ef-commit) [data-dock-edge] {
 .ef-dk-lead > svg {
   color: rgb(var(--tint));
 }
-.ef-dock[data-device="phone"] .ef-dk-nm {
+.ef-dock[data-device='phone'] .ef-dk-nm {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip: rect(0 0 0 0);
 }
-.ef-dock[data-dock="context"][data-device="ipad"] .ef-dk-lead {
+.ef-dock[data-dock='context'][data-device='ipad'] .ef-dk-lead {
   width: auto;
   max-width: 220px;
   padding: 0 20px 0 14px;
   gap: 6px;
   font: 600 16px/20px var(--font-sans);
 }
-.ef-dock[data-device="ipad"] .ef-dk-nm {
+.ef-dock[data-device='ipad'] .ef-dk-nm {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
@@ -97,7 +97,7 @@ body:has(.ef-savebar, .ef-commit) [data-dock-edge] {
   border-radius: 999px;
   display: flex;
 }
-.ef-dock[data-device="ipad"] .ef-dk-pill {
+.ef-dock[data-device='ipad'] .ef-dk-pill {
   flex: none;
   min-width: 200px;
 }
@@ -149,20 +149,26 @@ body:has(.ef-savebar, .ef-commit) [data-dock-edge] {
 }
 
 /* The page's own group of buttons (kit `dockActions`): the quiet one plain, the job filled. */
-.ef-dock[data-dock="context"] .ef-dock-act {
+.ef-dock[data-dock='context'] .ef-dock-act {
   height: var(--dkh);
   min-width: 0;
   padding: 4px;
   gap: 4px;
 }
-.ef-dock[data-dock="context"] .ef-dock-act[data-one] {
+.ef-dock[data-dock='context'] .ef-dock-act[data-one] {
   padding: 0;
 }
-.ef-dock[data-dock="context"][data-device="ipad"] .ef-dock-act {
+.ef-dock[data-dock='context'][data-device='ipad'] .ef-dock-act {
   flex: none;
   min-width: 240px;
 }
-.ef-dock[data-dock="context"] .ef-dock-act .ef-dock-btn {
+/* The design's glass carries its .5px edge as a border, which a browser lays out as up to 1px; ours draws
+   the edge as a rim, so the pieces that size to their words keep a clear border of the same width. */
+.ef-dock[data-dock='context'][data-device='ipad'] .ef-dk-lead,
+.ef-dock[data-dock='context'][data-device='ipad'] .ef-dock-act {
+  border: 0.5px solid transparent;
+}
+.ef-dock[data-dock='context'] .ef-dock-act .ef-dock-btn {
   height: 100%;
   min-width: 0;
   padding: 0 12px;
@@ -170,18 +176,18 @@ body:has(.ef-savebar, .ef-commit) [data-dock-edge] {
   color: rgb(var(--tint-ink));
   font: 600 16px/22px var(--font-sans);
 }
-.ef-dock[data-dock="context"] .ef-dock-act .ef-dock-btn[data-filled] {
+.ef-dock[data-dock='context'] .ef-dock-act .ef-dock-btn[data-filled] {
   background: rgb(var(--tint));
   color: rgb(var(--on-tint));
 }
-.ef-dock[data-dock="context"][data-device="phone"] .ef-dock-act .ef-dock-btn {
+.ef-dock[data-dock='context'][data-device='phone'] .ef-dock-act .ef-dock-btn {
   flex: 1 1 auto;
   width: auto;
   padding: 0 8px;
   font-size: 15px;
   line-height: 17px;
 }
-.ef-dock[data-dock="context"][data-device="phone"]
+.ef-dock[data-dock='context'][data-device='phone']
   .ef-dock-act
   .ef-dock-btn
   > span {
@@ -189,17 +195,17 @@ body:has(.ef-savebar, .ef-commit) [data-dock-edge] {
   white-space: normal;
   text-wrap: balance;
 }
-.ef-dock[data-dock="context"][data-device="ipad"] .ef-dock-act .ef-dock-btn {
+.ef-dock[data-dock='context'][data-device='ipad'] .ef-dock-act .ef-dock-btn {
   flex: 1 0 auto;
   padding: 0 20px;
 }
 
 /* An iPad held upright: the places take the phone's shape, glyph over name, so the job and Search still fit beside them. */
 @media (max-width: 1000px) {
-  .ef-dock[data-device="ipad"] [data-dock-roomy] {
+  .ef-dock[data-device='ipad'] [data-dock-roomy] {
     display: none;
   }
-  .ef-dock[data-dock="context"][data-device="ipad"] .ef-dock-tab {
+  .ef-dock[data-dock='context'][data-device='ipad'] .ef-dock-tab {
     flex-direction: column;
     gap: 2px;
     min-width: 68px;
@@ -207,24 +213,24 @@ body:has(.ef-savebar, .ef-commit) [data-dock-edge] {
     font-size: 12px;
     line-height: 14px;
   }
-  .ef-dock[data-dock="context"][data-device="ipad"] .ef-dk-pill {
+  .ef-dock[data-dock='context'][data-device='ipad'] .ef-dk-pill {
     min-width: 0;
   }
 }
 
 /* The narrowest phones (under 360px): every piece a little lower and tighter. */
 @media (max-width: 359px) {
-  .ef-dock[data-dock="context"] {
+  .ef-dock[data-dock='context'] {
     --dkh: 48px;
   }
   .ef-dk-job {
     padding: 0 10px;
     font-size: 16px;
   }
-  .ef-dock[data-dock="context"] .ef-dock-act {
+  .ef-dock[data-dock='context'] .ef-dock-act {
     padding: 1px;
   }
-  .ef-dock[data-dock="context"][data-device="phone"] .ef-dock-act .ef-dock-btn {
+  .ef-dock[data-dock='context'][data-device='phone'] .ef-dock-act .ef-dock-btn {
     font-size: 14px;
     line-height: 16px;
   }
