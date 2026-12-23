@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PhonePersona } from '../phone-persona'
-import { deriveDock, dockNavGroups, pushedFor, pushedParent, type DockCounts, type DockEnv, type DockModel } from '../phone-dock'
+import { deriveDock, deriveDockV2, dockDrawsStaffCount, dockNavGroups, pushedFor, pushedParent, type DockCounts, type DockEnv, type DockModel } from '../phone-dock'
+import type { V2Role } from '../../config/nav-v2'
 
 type Level<L extends DockModel['level']> = Extract<DockModel, { level: L }>
 
@@ -354,5 +355,116 @@ describe('dockNavGroups', () => {
   it('returns one stable array per persona, since the filter memoizes on it', () => {
     expect(dockNavGroups('principal')).toBe(dockNavGroups('principal'))
     expect(dockNavGroups('principal')).not.toBe(dockNavGroups('admin'))
+  })
+})
+
+describe('deriveDockV2: the design app\'s docks (app/host.js on 2.0.1)', () => {
+  const v2 = (path: string, role: V2Role, counts?: DockCounts, env?: DockEnv, search: Record<string, unknown> = {}) => deriveDockV2(path, search, role, counts, env)
+  const lit = (model: DockModel) => ('activeId' in model ? model.activeId : undefined)
+
+  it.each([
+    ['admin', '/home', ['today', 'people', 'finance', 'calendar'], 'today'],
+    ['principal', '/home', ['today', 'academics', 'people', 'calendar'], 'today'],
+    ['vice-principal', '/home', ['today', 'academics', 'people', 'calendar'], 'today'],
+    ['teacher', '/home', ['today', 'classes', 'students', 'calendar'], 'today'],
+    ['accountant', '/home', ['today', 'counter', 'accounts', 'calendar'], 'today'],
+    ['staff', '/home', ['today', 'leave', 'calendar'], 'today'],
+    ['nurse', '/home', ['today', 'students', 'calendar'], 'today'],
+    ['counselor', '/home', ['today', 'students', 'calendar'], 'today'],
+    ['student', '/home', ['today', 'calendar'], 'today'],
+    ['parent', '/parent-portal', ['today', 'family-fees', 'calendar'], 'today'],
+  ] as const)('%s at %s: its own places, Calendar last, what is on uat only', (role, path, places, active) => {
+    const model = v2(path, role)
+    expect(model.level).toBe('root')
+    expect(ids(model)).toEqual(places)
+    expect(lit(model)).toBe(active)
+  })
+
+  it('every role keeps Calendar in its dock and lights it on the calendar, never a pushed dock', () => {
+    for (const role of ['admin', 'principal', 'vice-principal', 'teacher', 'accountant', 'staff', 'nurse', 'counselor', 'student', 'parent'] as const) {
+      const model = v2('/calendar', role)
+      expect(model.level, role).toBe('root')
+      expect(ids(model).at(-1), role).toBe('calendar')
+      expect(lit(model), role).toBe('calendar')
+    }
+  })
+
+  it('a module of the role\'s dock: Today and the module\'s places on uat, the page lit', () => {
+    const staff = v2('/people/staff', 'admin') as Level<'module'>
+    expect(staff.level).toBe('module')
+    expect(staff.module).toBe('people')
+    // Care (or Trips) joins when the Residence pages land on uat: a place opens something that works.
+    expect(ids(staff)).toEqual(['staff', 'leave', 'staff-attendance'])
+    expect(staff.activeId).toBe('staff')
+    expect(staff.switcher.map((p) => p.id)).toContain('people')
+    const accounts = v2('/finance/accounts', 'admin') as Level<'module'>
+    expect(ids(accounts)).toEqual(['finance-overview', 'counter', 'payments', 'accounts'])
+    expect(accounts.activeId).toBe('accounts')
+    const exams = v2('/academics/exams', 'principal') as Level<'module'>
+    expect(ids(exams)).toEqual(['academics-overview', 'students', 'classes', 'exams'])
+    expect(exams.activeId).toBe('exams')
+  })
+
+  it('a module the role reaches only from More keeps the root dock with nothing lit (admin on Academics)', () => {
+    const model = v2('/academics/students', 'admin')
+    expect(model.level).toBe('root')
+    expect(ids(model)).toEqual(['today', 'people', 'finance', 'calendar'])
+    expect(lit(model)).toBeNull()
+  })
+
+  it('a teacher\'s classes are a root place of theirs, not the Academics module', () => {
+    const model = v2('/academics/classrooms', 'teacher')
+    expect(model.level).toBe('root')
+    expect(ids(model)).toEqual(['today', 'classes', 'students', 'calendar'])
+    expect(lit(model)).toBe('classes')
+  })
+
+  it('the vice principal never gets a money place, even on a Finance page (R-9)', () => {
+    const model = v2('/finance/payments', 'vice-principal')
+    expect(model.level).toBe('root')
+    expect(ids(model)).not.toContain('finance')
+    expect(lit(model)).toBeNull()
+  })
+
+  it('the counter and a task have no dock; nor does an open keyboard or a page that hides it', () => {
+    expect(v2('/finance/payments/record', 'accountant').level).toBe('hidden')
+    expect(v2('/home', 'admin', {}, { keyboardOpen: true }).level).toBe('hidden')
+    expect(v2('/home', 'admin', {}, { hideTabBar: true }).level).toBe('hidden')
+  })
+
+  it('a place the sidebar\'s rights filter takes away leaves the dock too', () => {
+    const allowed = new Set(['today', 'people', 'calendar'])
+    expect(ids(v2('/home', 'admin', {}, { allowed }))).toEqual(['today', 'people', 'calendar'])
+    const module = v2('/people/leave', 'admin', {}, { allowed: new Set(['people', 'people:staff', 'people:leave']) })
+    expect(ids(module)).toEqual(['staff', 'leave'])
+  })
+
+  it('badges: the teacher\'s classes not marked only; module places and other roles draw none', () => {
+    const counts: DockCounts = { classesNotMarked: 2, staffCantSignIn: 4, accountsOverdue30: 7, examsToPublish: 1, invoicesToIssue: 3 }
+    const teacher = v2('/home', 'teacher', counts) as Level<'root'>
+    expect(teacher.places.find((p) => p.id === 'classes')?.badge).toBe(2)
+    expect(v2('/academics/classrooms', 'teacher', counts) as Level<'root'>).toMatchObject({ activeId: 'classes' })
+    expect((v2('/academics/classrooms', 'teacher', counts) as Level<'root'>).places.find((p) => p.id === 'classes')?.badge).toBe(0)
+    for (const model of [v2('/home', 'admin', counts), v2('/people/staff', 'admin', counts), v2('/finance', 'accountant', counts), v2('/home', 'principal', counts)]) {
+      expect('places' in model && model.places.every((p) => p.badge === 0)).toBe(true)
+    }
+  })
+})
+
+describe('dockDrawsStaffCount: the staff read only where a badge can show it', () => {
+  it('draws it on Today and in People away from the staff list', () => {
+    expect(dockDrawsStaffCount('/home', {}, 'admin')).toBe(true)
+    expect(dockDrawsStaffCount('/people', {}, 'admin')).toBe(true)
+    expect(dockDrawsStaffCount('/people/leave', {}, 'principal')).toBe(true)
+  })
+
+  it('draws it nowhere on the staff list, whose own place is lit', () => {
+    expect(dockDrawsStaffCount('/people/staff', {}, 'admin')).toBe(false)
+  })
+
+  it('draws it nowhere when the dock is hidden, or for someone without the place', () => {
+    expect(dockDrawsStaffCount('/home', {}, 'admin', { hideTabBar: true })).toBe(false)
+    expect(dockDrawsStaffCount('/home', {}, 'teacher')).toBe(false)
+    expect(dockDrawsStaffCount('/home', {}, 'admin', { allowed: new Set(['home']) })).toBe(false)
   })
 })
