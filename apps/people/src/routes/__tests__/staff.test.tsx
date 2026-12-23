@@ -1,11 +1,11 @@
 /**
- * People › Staff, the Staff directory (P3): one DataTable whose sheet
- * follows who is looking. Leaders (Principal, VicePrincipal, TenantAdmin)
- * see Today and Last seen, presets by today's state, ticks and the "who is
- * on now" strip; only whoever gives logins (TenantAdmin) gets Can't sign in,
- * Give one and Give logins. A colleague sees the directory only: never
- * today, leave, mobile or a clock time (D-19); presence reaches them as a
- * green ring, a strip and a plain Active word (R-64).
+ * People › Staff (design 2.0.1): one DataTable whose sheet follows who is
+ * looking. Leaders (Principal, VicePrincipal, TenantAdmin) see Today and Last
+ * seen, the day's presets, ticks and the Today card; only whoever gives
+ * logins (TenantAdmin) gets Can't sign in, Give one and Give logins. A
+ * colleague sees the directory only: never today, leave, mobile or a clock
+ * time (D-19); presence reaches them as a green ring and a plain Active word
+ * (R-64). Nobody gets a count of who is online (PC-6).
  */
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup, within, fireEvent } from '@testing-library/react'
@@ -165,22 +165,21 @@ describe('People › Staff directory', () => {
       expect(within(row(/gita Rai/)).getByText('None')).toBeTruthy()
     })
 
-    it('says when each person was last seen, and who is on EdForge now', async () => {
+    it('says when each person was last seen, with no count of who is on EdForge (PC-6)', async () => {
       renderPage()
       await screen.findByText('sita Rai')
       expect(within(row(/sita Rai/)).getByText('On now')).toBeTruthy()
       expect(within(row(/ramesh Rai/)).getByText('12 min ago')).toBeTruthy()
       expect(within(row(/prakash Rai/)).getByText('No login yet')).toBeTruthy()
       expect(within(row(/gita Rai/)).getByText("Hasn't opened EdForge yet")).toBeTruthy()
-      const strip = screen.getByRole('region', { name: 'Who is on now' })
-      expect(within(strip).getByText('1 on EdForge right now')).toBeTruthy()
+      expect(screen.queryByText(/on EdForge/)).toBeNull()
     })
 
     it('without staff attendance, Today is working or the leave, as the roster says', async () => {
       renderPage()
       await screen.findByText('sita Rai')
       expect(within(row(/sita Rai/)).getByText('In')).toBeTruthy()
-      expect(within(row(/ramesh Rai/)).getByText('On leave')).toBeTruthy()
+      expect(within(row(/ramesh Rai/)).getByText('Away')).toBeTruthy()
     })
 
     it('with staff attendance, Today is the saved word: In, Late with the time, Not marked', async () => {
@@ -191,19 +190,19 @@ describe('People › Staff directory', () => {
       await vi.waitFor(() => expect(within(row(/sita Rai/)).getByText('In')).toBeTruthy())
       expect(within(row(/gita Rai/)).getByText('Late, 10:25 AM')).toBeTruthy()
       expect(within(row(/prakash Rai/)).getByText('Not marked')).toBeTruthy()
-      expect(within(row(/ramesh Rai/)).getByText('On leave')).toBeTruthy()
+      expect(within(row(/ramesh Rai/)).getByText('Away')).toBeTruthy()
       expect(screen.getByRole('button', { name: /^Not marked/ })).toBeTruthy()
     })
 
-    it('an admin gets All · In today · On leave and Can’t sign in, counting only their own states', async () => {
+    it('an admin gets All · In today · Away and Can’t sign in, counting only their own states', async () => {
       renderPage()
       await screen.findByText('sita Rai')
       expect(screen.getByRole('button', { name: /^All\s*4$/ })).toBeTruthy()
       expect(screen.getByRole('button', { name: /^In today\s*3$/ })).toBeTruthy()
-      expect(screen.getByRole('button', { name: /^On leave\s*1$/ })).toBeTruthy()
+      expect(screen.getByRole('button', { name: /^Away\s*1$/ })).toBeTruthy()
       expect(screen.getByRole('button', { name: /^Can't sign in\s*1$/ })).toBeTruthy()
       expect(screen.queryByRole('button', { name: /^Not marked/ })).toBeNull()
-      fireEvent.click(screen.getByRole('button', { name: /^On leave\s*1$/ }))
+      fireEvent.click(screen.getByRole('button', { name: /^Away\s*1$/ }))
       expect(navigate.mock.calls.at(-1)![0].search({})).toMatchObject({ show: 'leave' })
     })
 
@@ -263,16 +262,15 @@ describe('People › Staff directory', () => {
       Object.assign(roles, { admin: false, lead: false, adds: false, decides: false })
     })
 
-    it('reads Person · Classes · Active · Work email, with the strip and a plain word, never a time', async () => {
+    it('reads Person · Classes · Active · Work email, a plain word, never a time, no card and no online count', async () => {
       renderPage()
       await screen.findByText('sita Rai')
       expect(heads()).toEqual(['Person', 'Classes', 'Active', 'Work email'])
       expect(screen.getByText('sita@school.np')).toBeTruthy()
       expect(screen.getAllByText('On now').length).toBeGreaterThan(0)
       expect(screen.getByText('Earlier today')).toBeTruthy()
-      const strip = screen.getByRole('region', { name: 'Who is on now' })
-      expect(strip.textContent).toContain('1 colleague on EdForge now')
-      expect(strip.textContent).toContain('1 more was on earlier today')
+      expect(screen.queryByRole('region', { name: 'Who is here today' })).toBeNull()
+      expect(screen.queryByText(/on EdForge|colleagues? on/)).toBeNull()
       expect(screen.queryByText(/min ago|since|Last seen/)).toBeNull()
       expect(screen.queryByText('No login yet')).toBeNull()
       expect(screen.queryByText('In')).toBeNull()
@@ -288,7 +286,6 @@ describe('People › Staff directory', () => {
       await screen.findByText('sita Rai')
       expect(screen.queryByText('On now')).toBeNull()
       expect(screen.queryByText('Earlier today')).toBeNull()
-      expect(screen.queryByRole('region', { name: 'Who is on now' })).toBeTruthy()
     })
 
     it('sees Active but no leave, mobile or last seen in the quick look, and reads no one’s leave', async () => {
@@ -306,12 +303,12 @@ describe('People › Staff directory', () => {
     })
   })
 
-  it('an empty school is one card: no strip, no presets, no table', async () => {
+  it('an empty school is one card: no Today card, no presets, no table', async () => {
     const base = apiGet.getMockImplementation()!
     apiGet.mockImplementation(async (url: string, p?: unknown) => (url === '/staff' ? { items: [], hasMore: false } : base(url, p)))
     renderPage()
     expect(await screen.findByText('No staff added yet')).toBeTruthy()
-    expect(screen.queryByRole('region', { name: 'Who is on now' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Who is here today' })).toBeNull()
     expect(screen.queryByRole('table')).toBeNull()
     expect(screen.queryByText(/^All/)).toBeNull()
   })
@@ -323,7 +320,7 @@ describe('People › Staff directory', () => {
     cleanup()
     search.value = { dept: 'd-arts' }
     renderPage()
-    await screen.findByText('ramesh Rai')
+    await vi.waitFor(() => expect(row(/ramesh Rai/)).toBeTruthy())
     expect(screen.queryByText('sita Rai')).toBeNull()
   })
 
@@ -339,7 +336,7 @@ describe('People › Staff directory', () => {
     search.value = { q: '10 B' }
     renderPage()
     await screen.findByText('sita Rai')
-    expect(screen.queryByText('ramesh Rai')).toBeNull()
+    expect(screen.getAllByRole('row').some((r) => /ramesh Rai/.test(r.textContent ?? ''))).toBe(false)
     cleanup()
     search.value = { q: 'counselor' }
     renderPage()

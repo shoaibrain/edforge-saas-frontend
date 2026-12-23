@@ -137,3 +137,32 @@ export function ClassesText({ row, known = true }: { row: PersonRow; known?: boo
   const list = classesOf(row)
   return <span className="text-[rgb(var(--text-secondary))]">{list.length ? localDigits(list.join(', '), i18n.language) : known ? t('staffDir.none') : null}</span>
 }
+
+const MARK = cn('rounded text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline', focusRing)
+
+/**
+ * Mark in on a Not marked row: one tap records In at the current time. Offline it is dimmed and
+ * says why; while the save is on its way it is dimmed too, never shown as saved.
+ */
+export function MarkInButton({ name, onPress, offline, pending }: { name: string; onPress: () => void; offline: boolean; pending: boolean }) {
+  const { t } = useTranslation('people')
+  const off = offline || pending
+  return (
+    <span className="inline-flex flex-col items-start gap-0.5" data-mark-in="">
+      <button
+        type="button"
+        aria-label={t('staffDir.markInName', { name })}
+        aria-disabled={off || undefined}
+        aria-busy={pending || undefined}
+        onClick={(e) => {
+          e.stopPropagation()
+          if (!off) onPress()
+        }}
+        className={cn(MARK, off && 'cursor-default opacity-50 hover:no-underline')}
+      >
+        {t('staffDir.markIn')}
+      </button>
+      {offline && <span className="text-xs text-[rgb(var(--text-secondary))]">{t('staffDir.needsConnection')}</span>}
+    </span>
+  )
+}

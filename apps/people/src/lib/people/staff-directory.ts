@@ -13,6 +13,7 @@ import { isTaken, workingDaysOff } from './leave'
 import type { RegisterLine } from './attendance'
 import type { PersonRow } from './roster'
 import type { SectionLite } from './types'
+import type { DayPlace } from './staff-day'
 
 /** Today in a word, for a leader. `plain` hands the row to the roster's own Today (no staff attendance here). */
 export type DayWord =
@@ -45,24 +46,24 @@ export const STAFF_PRESETS = ['in', 'leave', 'unmarked'] as const
 export const CANT_SIGN_IN_PRESET = 'cantSignIn'
 export type StaffPreset = (typeof STAFF_PRESETS)[number] | typeof CANT_SIGN_IN_PRESET
 
-export function inPreset(row: PersonRow, word: DayWord, preset: StaffPreset): boolean {
-  const away = row.today.kind === 'leave' || row.today.kind === 'long'
+/** Whether a row is in a preset. The day presets read the one day place (staff-day.ts), so they add up to All. */
+export function inPreset(row: PersonRow, place: DayPlace, preset: StaffPreset): boolean {
   switch (preset) {
     case 'in':
-      return word.kind === 'plain' ? row.today.kind === 'working' : word.kind === 'in' || word.kind === 'late' || word.kind === 'half'
+      return place === 'in'
     case 'leave':
-      return word.kind === 'plain' ? away : word.kind === 'leave'
+      return place === 'away'
     case 'unmarked':
-      return word.kind === 'unmarked'
+      return place === 'unmarked'
     case 'cantSignIn':
       return cantSignIn(row.login)
   }
 }
 
 /** Counts by preset value, `''` for All, over the rows the list holds. */
-export function presetCounts(rows: readonly PersonRow[], wordOf: (row: PersonRow) => DayWord, presets: readonly StaffPreset[]): Record<string, number> {
+export function presetCounts(rows: readonly PersonRow[], placeOf: (row: PersonRow) => DayPlace, presets: readonly StaffPreset[]): Record<string, number> {
   const out: Record<string, number> = { '': rows.length }
-  for (const p of presets) out[p] = rows.filter((r) => inPreset(r, wordOf(r), p)).length
+  for (const p of presets) out[p] = rows.filter((r) => inPreset(r, placeOf(r), p)).length
   return out
 }
 

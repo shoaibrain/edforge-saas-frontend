@@ -1,0 +1,309 @@
+/**
+ * People › Staff (design 2.0.1, people-staff-staff) on the US sample school, Alder Ridge, on its
+ * sample day (Wednesday, February 10, 2027 at 10:48 AM): 48 staff, 44 in, 3 away, 1 not marked.
+ * Each of the ten personas signs in through the real ABAC context, and the page reads the sample
+ * school over MSW. Leaders (admin, principal, vice principal) get the Today card, the day's
+ * presets and exact times; the admin alone gets Can't sign in; everyone else gets the directory
+ * with coarse Active words and never a time, attendance or a login state (D-19, R-64).
+ */
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
+import { render, screen, cleanup, within, fireEvent } from '@testing-library/react'
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
+import { initI18n } from '@edforge/i18n'
+import { http, HttpResponse } from 'msw'
+import { server } from '../../../../../test-utils/mocks/server'
+import { sampleSchoolHandlers } from '../../../../../test-utils/mocks/sample-school'
+import { SAMPLE, samplePersona } from '../../../../../test-utils/fixtures/sample-school'
+import { SAMPLE_DAY, SAMPLE_LEAVE, sampleDay, type SampleDay } from '../../../../../test-utils/mocks/people/sample-day'
+import { resetViewport, setDesktop, setPhone } from '../../../../../test-utils/phone'
+import { AsPersona, type Persona } from '../../__tests__/as-persona'
+
+const navigate = vi.hoisted(() => vi.fn())
+const search = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
+const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() }))
+
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => navigate,
+  useSearch: () => search.value,
+  useRouter: () => ({ buildLocation: (o: { to: string }) => ({ publicHref: `/people${o.to}` }) }),
+}))
+vi.mock('@edforge/config/school-context-channel', async (importOriginal) => {
+  const context = { schoolId: 'sample', resolvedSettings: { timezone: 'America/Denver', calendarSystem: 'gregorian' } }
+  return { ...(await importOriginal<Record<string, unknown>>()), getSchoolContext: () => context }
+})
+vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'GENERIC' }) }))
+vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => SAMPLE.school.id }))
+vi.mock('../../components/staff', () => ({ GiveLoginDialog: () => <div role="dialog">give-login</div> }))
+vi.mock('sonner', () => ({ toast: toasts }))
+
+import StaffPage from '../staff'
+
+/** The ten personas the design draws, as the sample school signs them in. */
+const PERSONAS: Array<{ id: string; role: Persona }> = [
+  { id: 'admin', role: 'TenantAdmin' },
+  { id: 'principal', role: 'Principal' },
+  { id: 'vice-principal', role: 'VicePrincipal' },
+  { id: 'teacher', role: 'Teacher' },
+  { id: 'accountant', role: 'Accountant' },
+  { id: 'counselor', role: 'Counselor' },
+  { id: 'nurse', role: 'Nurse' },
+  { id: 'staff', role: 'Staff' },
+  { id: 'warden', role: 'Staff' },
+  { id: 'driver', role: 'Staff' },
+]
+const LEADERS = ['admin', 'principal', 'vice-principal']
+
+vi.setConfig({ testTimeout: 20_000 })
+
+let day: SampleDay
+
+function renderAs(id: string) {
+  const p = PERSONAS.find((x) => x.id === id)!
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={client}>
+      <AsPersona persona={p.role} schoolId={SAMPLE.school.id} userId={samplePersona(id).userId}>
+        <StaffPage />
+      </AsPersona>
+    </QueryClientProvider>,
+  )
+}
+
+const heads = () => screen.getAllByRole('columnheader').map((h) => h.textContent?.trim()).filter(Boolean)
+const row = (name: RegExp) => screen.getAllByRole('row').find((r) => name.test(r.textContent ?? ''))
+const preset = (name: RegExp) => screen.queryByRole('button', { name })
+const card = () => screen.queryByRole('region', { name: 'Who is here today' })
+const ready = () => screen.findAllByText('Margaret Whitfield', {}, { timeout: 5000 })
+/** Wait until the day's figures are read: the Today column says In for Margaret Whitfield. */
+const dayRead = () => vi.waitFor(() => expect(within(row(/Margaret Whitfield/)!).getByText('In')).toBeTruthy(), { timeout: 5000 })
+
+function setOnline(on: boolean) {
+  Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => on })
+  window.dispatchEvent(new Event(on ? 'online' : 'offline'))
+  // The query cache keeps reading the sample school either way: the page decides what offline shows.
+  onlineManager.setOnline(true)
+}
+
+beforeAll(async () => {
+  await initI18n().changeLanguage('en')
+})
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.parse(SAMPLE.now.iso) })
+  setDesktop()
+  setOnline(true)
+  search.value = {}
+  navigate.mockReset()
+  for (const f of Object.values(toasts)) f.mockReset()
+  day = sampleDay()
+  server.use(...day.handlers, ...sampleSchoolHandlers())
+})
+
+afterEach(() => {
+  cleanup()
+  setOnline(true)
+  resetViewport()
+  vi.useRealTimers()
+})
+
+describe('Staff on the sample school, by role', () => {
+  for (const id of LEADERS) {
+    it(`${id}: the Today card, the day's presets, Today and Last seen with exact times`, async () => {
+      renderAs(id)
+      await ready()
+      await dayRead()
+      expect(heads()).toEqual(['Person', 'Classes', 'Today', 'Last seen'])
+      expect(card()).toBeTruthy()
+      for (const p of [/^All\s*48$/, /^In today\s*44$/, /^Away\s*3$/, /^Not marked\s*1$/]) expect(preset(p)).toBeTruthy()
+      expect(screen.getAllByRole('checkbox').length).toBeGreaterThan(0)
+      expect(within(row(/Angelina Turner/)!).getByText('12 min ago')).toBeTruthy()
+      if (id === 'admin') expect(preset(/^Can't sign in\s*2$/)).toBeTruthy()
+      else expect(preset(/Can't sign in/)).toBeNull()
+    })
+  }
+
+  for (const { id } of PERSONAS.filter((p) => !LEADERS.includes(p.id))) {
+    it(`${id}: the directory only, coarse Active words, no time, attendance or login state`, async () => {
+      renderAs(id)
+      await ready()
+      await vi.waitFor(() => expect(screen.getAllByText('On now').length).toBeGreaterThan(0), { timeout: 5000 })
+      expect(heads()).toEqual(['Person', 'Classes', 'Active', 'Work email'])
+      expect(card()).toBeNull()
+      for (const p of [/^All/, /^In today/, /^Away/, /^Not marked/, /Can't sign in/]) expect(preset(p)).toBeNull()
+      expect(screen.queryByRole('checkbox')).toBeNull()
+      expect(within(row(/Angelina Turner/)!).getByText('Earlier today')).toBeTruthy()
+      expect(within(row(/Paige Lawson/)!).getByText('Yesterday')).toBeTruthy()
+      const main = document.body.textContent ?? ''
+      expect(main).not.toMatch(/\d{1,2}:\d{2}|min ago|An hour ago|This morning|Last night|Not since/)
+      expect(main).not.toMatch(/No login yet|Can't sign in|Not marked|Away|Sick|Training|Mark in/)
+      expect(screen.queryByText('In')).toBeNull()
+      expect(screen.queryByRole('button', { name: /Add staff/ })).toBeNull()
+    })
+  }
+
+  it('Add staff only for the admin and the principal, and no Import or More', async () => {
+    for (const id of ['admin', 'principal', 'vice-principal', 'teacher']) {
+      renderAs(id)
+      await ready()
+      const adds = screen.queryAllByRole('button', { name: /Add staff/ }).length > 0
+      expect(adds).toBe(id === 'admin' || id === 'principal')
+      expect(screen.queryByRole('button', { name: /^Import/ })).toBeNull()
+      expect(screen.queryByRole('button', { name: /^More/ })).toBeNull()
+      cleanup()
+    }
+  })
+})
+
+describe('the sample day adds up', () => {
+  it('All 48 = In today 44 + Away 3 + Not marked 1, and the card says the same', async () => {
+    renderAs('principal')
+    await ready()
+    await dayRead()
+    const c = card()!
+    expect(c.querySelector('p')!.textContent).toBe('44 of 48 are in. 3 are away and Paige Lawson isn\u2019t in yet.')
+    const counts = ['All', 'In today', 'Away', 'Not marked'].map((label) => Number(preset(new RegExp(`^${label}\\s*\\d+$`))!.textContent!.replace(/\D/g, '')))
+    expect(counts).toEqual([48, 44, 3, 1])
+    expect(counts[0]).toBe(counts[1] + counts[2] + counts[3])
+  })
+
+  it('the card puts Paige Lawson first, then each away row by kind and back date, never a reason or a cover claim', async () => {
+    renderAs('principal')
+    await ready()
+    await dayRead()
+    const rows = within(card()!).getAllByRole('listitem').map((li) => li.textContent)
+    expect(rows[0]).toBe('Paige LawsonNot in yet')
+    expect(rows.slice(1).sort()).toEqual(['Allison PorterSick leave · back tomorrow, Feb 11', 'Jasmine GarciaMorning off · back today', 'Ryan DoyleTraining · back Tuesday, Feb 16'])
+    const text = document.body.textContent ?? ''
+    for (const reason of SAMPLE_DAY.reasons) expect(text).not.toContain(reason)
+    expect(text).not.toMatch(/Every class is covered|covered except|Find a cover/)
+  })
+
+  it('a preset hides the card; Away turns the columns into Person · Away · Back', async () => {
+    search.value = { show: 'leave' }
+    renderAs('principal')
+    await vi.waitFor(() => expect(row(/Allison Porter/)).toBeTruthy(), { timeout: 5000 })
+    expect(card()).toBeNull()
+    expect(heads()).toEqual(['Person', 'Away', 'Back'])
+    expect(within(row(/Allison Porter/)!).getByText('Sick leave')).toBeTruthy()
+    expect(within(row(/Allison Porter/)!).getByText('Tomorrow, Feb 11')).toBeTruthy()
+    expect(within(row(/Ryan Doyle/)!).getByText('Tuesday, Feb 16')).toBeTruthy()
+    expect(screen.getAllByRole('row')).toHaveLength(4)
+    expect(screen.getByText(/3 of 48 away today/)).toBeTruthy()
+    for (const l of SAMPLE_LEAVE) expect(document.body.textContent).not.toContain(l.reason!)
+  })
+
+  it('when everyone is in, the card is one quiet line', async () => {
+    server.use(
+      http.get('/api/schools/:schoolId/leave', () => HttpResponse.json({ items: [], truncated: false })),
+      http.get('/api/schools/:schoolId/staff-attendance', () =>
+        HttpResponse.json({ enabled: true, days: [{ ...day.day(), entries: SAMPLE.staff.map((p) => ({ staffId: p.id, status: 'present', checkIn: '08:30' })) }] }),
+      ),
+    )
+    renderAs('admin')
+    await ready()
+    await vi.waitFor(() => expect(card()?.textContent).toBe('All 48 are in today.'), { timeout: 5000 })
+    expect(preset(/^Away\s*0$/)).toBeTruthy()
+    expect(preset(/^Not marked\s*0$/)).toBeTruthy()
+  })
+})
+
+describe('Mark in', () => {
+  for (const id of LEADERS) {
+    it(`${id} marks Paige Lawson in with one tap; the counts move at once and Undo puts the day back`, async () => {
+      search.value = { show: 'unmarked' }
+      renderAs(id)
+      const btn = await screen.findByRole('button', { name: 'Mark Paige Lawson in' }, { timeout: 5000 })
+      expect(screen.getByText(/1 of 48 not marked yet/)).toBeTruthy()
+      fireEvent.click(btn)
+      await vi.waitFor(() => expect(preset(/^In today\s*45$/)).toBeTruthy())
+      expect(preset(/^Not marked\s*0$/)).toBeTruthy()
+      await vi.waitFor(() => expect(day.puts).toHaveLength(1))
+      const paige = SAMPLE.staff.find((p) => p.firstName === 'Paige' && p.lastName === 'Lawson')!
+      expect(day.puts[0].entries).toHaveLength(45)
+      expect(day.puts[0].entries.find((e) => e.staffId === paige.id)).toEqual({ staffId: paige.id, status: 'present', checkIn: '10:48' })
+      expect(day.puts[0].expectedVersion).toBe(3)
+      await vi.waitFor(() => expect(toasts.success).toHaveBeenCalled())
+      const [message, opts] = toasts.success.mock.calls[0] as [string, { action: { label: string; onClick: () => void } }]
+      expect(message).toBe('Paige Lawson marked in at 10:48 AM')
+      expect(opts.action.label).toBe('Undo')
+      opts.action.onClick()
+      await vi.waitFor(() => expect(day.puts).toHaveLength(2))
+      expect(day.puts[1].entries).toHaveLength(44)
+      expect(day.puts[1].expectedVersion).toBe(4)
+      await vi.waitFor(() => expect(preset(/^Not marked\s*1$/)).toBeTruthy())
+    })
+  }
+
+  it('is never offered for someone on approved leave today, nor outside Not marked', async () => {
+    renderAs('admin')
+    await ready()
+    await dayRead()
+    expect(screen.queryByRole('button', { name: /^Mark .* in$/ })).toBeNull()
+    cleanup()
+    search.value = { show: 'leave' }
+    renderAs('admin')
+    await vi.waitFor(() => expect(row(/Allison Porter/)).toBeTruthy(), { timeout: 5000 })
+    expect(screen.queryByRole('button', { name: /^Mark .* in$/ })).toBeNull()
+    cleanup()
+    search.value = { show: 'unmarked' }
+    renderAs('admin')
+    await screen.findByRole('button', { name: 'Mark Paige Lawson in' }, { timeout: 5000 })
+    for (const name of SAMPLE_DAY.away) expect(screen.queryByRole('button', { name: `Mark ${name} in` })).toBeNull()
+  })
+
+  it('offline it is dimmed with "Needs a connection" and sends nothing; the card says when its figures are from', async () => {
+    search.value = { show: 'unmarked' }
+    renderAs('principal')
+    const btn = await screen.findByRole('button', { name: 'Mark Paige Lawson in' }, { timeout: 5000 })
+    setOnline(false)
+    await vi.waitFor(() => expect(btn.getAttribute('aria-disabled')).toBe('true'))
+    expect(screen.getByText('Needs a connection')).toBeTruthy()
+    fireEvent.click(btn)
+    expect(day.puts).toHaveLength(0)
+    cleanup()
+    setOnline(true)
+    search.value = {}
+    renderAs('principal')
+    await ready()
+    await dayRead()
+    expect(card()?.querySelector('p')?.textContent).toMatch(/^44 of 48 are in\./)
+    setOnline(false)
+    await vi.waitFor(() => expect(card()?.querySelector('p')?.textContent).toMatch(/^44 of 48 were in at \d{1,2}:\d{2}\s?[AP]M\.$/), { timeout: 5000 })
+  })
+})
+
+describe('Can’t sign in', () => {
+  it('is the admin’s alone: the two with no login yet', async () => {
+    search.value = { show: 'cantSignIn' }
+    renderAs('admin')
+    await vi.waitFor(() => expect(row(/Elena Cooper/)).toBeTruthy(), { timeout: 5000 })
+    expect(screen.getAllByRole('row')).toHaveLength(3)
+    expect(row(/Gary Park/)).toBeTruthy()
+    expect(card()).toBeNull()
+    expect(screen.getByText(/2 of 48 have no login yet/)).toBeTruthy()
+    cleanup()
+    renderAs('principal')
+    await ready()
+    expect(preset(/Can't sign in/)).toBeNull()
+  })
+})
+
+describe('on a phone', () => {
+  beforeEach(() => setPhone())
+
+  it('a row pushes the profile', async () => {
+    renderAs('principal')
+    await ready()
+    const paige = (await screen.findAllByText('Paige Lawson')).map((el) => el.closest('button')).find(Boolean)!
+    fireEvent.click(paige)
+    const id = SAMPLE.staff.find((p) => p.firstName === 'Paige' && p.lastName === 'Lawson')!.id
+    expect(navigate).toHaveBeenLastCalledWith({ to: '/staff/$staffId', params: { staffId: id }, search: {} })
+  })
+
+  it('a colleague’s row has a plain Active word, never a time', async () => {
+    renderAs('teacher')
+    await ready()
+    await vi.waitFor(() => expect(screen.getAllByText('On now').length).toBeGreaterThan(0), { timeout: 5000 })
+    expect(document.body.textContent).not.toMatch(/\d{1,2}:\d{2}|min ago|No login yet/)
+  })
+})

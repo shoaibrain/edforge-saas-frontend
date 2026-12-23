@@ -1,20 +1,23 @@
 /**
- * People › Staff (/people/staff), the approved Staff directory (P3): one
- * shared DataTable on every width, its sheet chosen by who is looking
- * (`staffSheet`). Everyone sees who is on EdForge now (R-64); leaders also
- * see today's word and exactly when each person was last seen, colleagues a
- * plain Active word and the directory (D-19). A row
- * opens its quick look beside the grid (`?sel=`); a phone pushes the
- * profile. Search, preset (`show`), department (`dept`), sort and the open
- * row live in the address (validateStaffSearch).
+ * People › Staff (/people/staff), design 2.0.1 people-staff-staff: one shared
+ * DataTable on every width, its sheet chosen by who is looking (`staffSheet`).
+ * Leaders (admin, principal, vice principal) get the Today card on top (who
+ * isn't in), the day's presets (All = In today + Away + Not marked), ticks,
+ * and exact times; the admin also gets Can't sign in. Everyone else gets the
+ * directory: a green ring and a plain Active word, never a time, a date,
+ * attendance or a login state (D-19, R-64). No one sees who is online as a
+ * count (PC-6). A row opens its quick look beside the grid (`?sel=`); a phone
+ * pushes the profile. Search, preset (`show`), department (`dept`), sort and
+ * the open row live in the address (validateStaffSearch).
  */
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
+import type { StaffAttendanceEntryDto } from '@aibrains/shared-types'
 import { Plus, UserPlus, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
-import { localDigits, useSchoolSettings } from '@edforge/date-utils'
+import { addIsoDays, formatSchoolTime, localDigits, periodClockLabel, useSchoolSettings } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import {
   Button,
@@ -29,6 +32,7 @@ import {
   cn,
   focusRing,
   listQueryKey,
+  useHigToast,
   useIsPhone,
   useOnlineStatus,
   useListSelection,
@@ -39,7 +43,7 @@ import {
   type ListStateKind,
 } from '@edforge/ui'
 import { useActiveSchoolId } from '../stores/app.store'
-import { usePeopleRoster, useSchoolConfig, useStaffAttendance } from '../hooks/usePeopleData'
+import { useMarkStaffAttendance, usePeopleRoster, useSchoolClosedDays, useSchoolConfig, useSchoolDays, useStaffAttendance } from '../hooks/usePeopleData'
 import { usePresenceSummary } from '../hooks/usePresenceSummary'
 import { invalidatePeople } from '../hooks/useStaff'
 import { useStaffRights } from '../hooks/useStaffRights'
@@ -47,7 +51,11 @@ import { staffService } from '../services/staff.service'
 import {
   CANT_SIGN_IN_PRESET,
   activeWordOf,
+  awayKindOf,
+  backOf,
   buildRegister,
+  dayCounts,
+  dayPlaceOf,
   dayWordOf,
   departmentsOf,
   inDepartment,
@@ -55,8 +63,11 @@ import {
   jobKey,
   jobWords,
   lastSeenOf,
+  leaveToday,
   matchesSearch,
   presetCounts,
+  todayRows,
+  type DayPlace,
   type DayWord,
   type LastSeen,
   type PersonRow,
@@ -66,16 +77,30 @@ import {
 import { canGiveLogin } from '../lib/staff-lifecycle'
 import { staffSheet } from '../components/staff-list/staff-sheet'
 import { StaffQuickLook } from '../components/staff-list/StaffQuickLook'
-import { WhoIsOn } from '../components/staff-list/WhoIsOn'
+import { TodayCard } from '../components/staff-list/TodayCard'
+import { MarkInButton } from '../components/staff-list/staff-cells'
+import { useAwayWords } from '../components/staff-list/away-words'
 import { TileButton } from '../components/people-ui/kit'
 import { GiveLoginDialog } from '../components/staff'
 import { OfflineFresh } from '../components/people-ui/OfflineFresh'
 import { usePush } from './phone/push'
 
-
 const mailto = (emails: readonly string[]) => (emails.length === 1 ? `mailto:${emails[0]}` : `mailto:?bcc=${emails.join(',')}`)
 
 const LINK = cn('rounded font-semibold text-[rgb(var(--tint-ink))] hover:underline', focusRing)
+
+/** The school's clock now, HH:MM, as staff attendance keeps check-in times. */
+function clockNow(timeZone: string | undefined): string {
+  const parts = (zone: string | undefined) => new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zone }).formatToParts(new Date())
+  let p: Intl.DateTimeFormatPart[]
+  try {
+    p = parts(timeZone)
+  } catch {
+    p = parts(undefined)
+  }
+  const part = (type: string) => p.find((x) => x.type === type)?.value ?? '00'
+  return `${part('hour').padStart(2, '0')}:${part('minute')}`
+}
 
 export default function StaffPage() {
   const { t, i18n } = useTranslation('people')
@@ -83,28 +108,57 @@ export default function StaffPage() {
   const push = usePush()
   const qc = useQueryClient()
   const phone = useIsPhone()
+  const showToast = useHigToast()
   const raw = useSearch({ strict: false }) as StaffSearch
   const schoolId = useActiveSchoolId()
   const admin = useIsTenantAdmin()
   const leader = useIsSchoolLead(schoolId)
   const { canAddStaff, canDecideLeave } = useStaffRights(schoolId)
   const timeZone = useSchoolSettings()?.timezone
+  const connected = useOnlineStatus()
   const { rows: all, today, ready, error, refetch, truncated, leaveMissing, leaves, asOf, classroomsReady } = usePeopleRoster(schoolId, { leave: true, classrooms: true })
   const presence = usePresenceSummary()
   const config = useSchoolConfig(schoolId)
   const attendanceOn = leader && config.data?.features?.staffAttendance === true
   const attendance = useStaffAttendance(schoolId, today, today, attendanceOn)
+  const mark = useMarkStaffAttendance(schoolId ?? '')
+  const schoolDays = useSchoolDays(schoolId)
   const [giveLoginFor, setGiveLoginFor] = useState<PersonRow | null>(null)
+  /** Mark in taps not yet read back from the server: the row moves at once (counts move in the same moment). */
+  const [marked, setMarked] = useState<ReadonlyMap<string, StaffAttendanceEntryDto>>(new Map())
+  const [pending, setPending] = useState<ReadonlySet<string>>(new Set())
   const n = (v: number) => localDigits(v, i18n.language)
+  const words = useAwayWords()
 
   const onStaff = useMemo(() => all.filter((r) => r.onStaff), [all])
-  const day = attendanceOn ? attendance.data?.days.find((d) => d.date === today) : undefined
+  const savedDay = attendanceOn ? attendance.data?.days.find((d) => d.date === today) : undefined
+  const day = useMemo(() => {
+    if (!attendanceOn || (!savedDay && marked.size === 0)) return savedDay
+    const entries = (savedDay?.entries ?? []).filter((e) => !marked.has(e.staffId))
+    return { schoolId: schoolId ?? '', date: today, markedBy: '', markedAt: '', version: 0, ...savedDay, entries: [...entries, ...marked.values()] }
+  }, [attendanceOn, savedDay, marked, schoolId, today])
   const lines = useMemo(() => new Map(buildRegister(onStaff, leaves, day, today).map((l) => [l.row.id, l])), [onStaff, leaves, day, today])
   const wordOf = useCallback((r: PersonRow): DayWord => dayWordOf(lines.get(r.id), attendanceOn), [lines, attendanceOn])
+  const placeOf = useCallback((r: PersonRow): DayPlace => dayPlaceOf(r, wordOf(r), lines.get(r.id)), [wordOf, lines])
+
+  const awayNow = useMemo(() => onStaff.filter((r) => placeOf(r) === 'away'), [onStaff, placeOf])
+  const lastBack = useMemo(() => awayNow.reduce((m, r) => {
+    const end = leaveToday(r, lines.get(r.id))?.endDate.slice(0, 10)
+    return end && end > m ? end : m
+  }, today), [awayNow, lines, today])
+  const closed = useSchoolClosedDays(schoolId, addIsoDays(today, 1), addIsoDays(lastBack < addIsoDays(today, 90) ? lastBack : addIsoDays(today, 90), 14), leader && awayNow.length > 0)
+  const isOpen = useCallback((d: string) => schoolDays.includes(new Date(`${d}T00:00:00Z`).getUTCDay()) && !closed.has(d), [schoolDays, closed])
+  const awayOf = useCallback(
+    (r: PersonRow) => {
+      const leave = leaveToday(r, lines.get(r.id))
+      return { away: awayKindOf(leave, wordOf(r)), back: backOf(leave, today, isOpen) }
+    },
+    [lines, wordOf, today, isOpen],
+  )
+
   // Presence is read once a minute or so; "now" is the read's own time, so the words don't drift between rows.
   const now = presence.dataUpdatedAt || Date.now()
   // Offline the read is old: someone who was on then was on at that time, not on now.
-  const connected = useOnlineStatus()
   const seenOf = useCallback(
     (r: PersonRow): LastSeen => {
       const seen = lastSeenOf({ item: r.staff.userId ? presence.data?.[r.staff.userId] : undefined, row: r, now, timeZone })
@@ -146,6 +200,72 @@ export default function StaffPage() {
     selection.clear()
   }
 
+  const settle = (id: string, entry: StaffAttendanceEntryDto | null) =>
+    setMarked((m) => {
+      const next = new Map(m)
+      if (entry) next.set(id, entry)
+      else next.delete(id)
+      return next
+    })
+  const busy = (id: string, on: boolean) =>
+    setPending((p) => {
+      const next = new Set(p)
+      if (on) next.add(id)
+      else next.delete(id)
+      return next
+    })
+
+  /** One tap records In at the current time (PUT replaces the day's entries, so the saved ones go up with it). */
+  const markIn = async (r: PersonRow) => {
+    if (!schoolId || !connected || pending.has(r.id)) return
+    const before = savedDay?.entries ?? []
+    const entry: StaffAttendanceEntryDto = { staffId: r.id, status: 'present', checkIn: clockNow(timeZone) }
+    settle(r.id, entry)
+    busy(r.id, true)
+    try {
+      const saved = await mark.mutateAsync({ date: today, entries: [...before.filter((e) => e.staffId !== r.id), entry], expectedVersion: savedDay?.version })
+      showToast({
+        message: t('staffDir.markedIn', { name: r.name, time: periodClockLabel(entry.checkIn!, i18n.language) }),
+        // The day can't be put back to no entries at all (the PUT takes at least one), so the first mark of a day has no Undo.
+        onUndo: before.length
+          ? () => {
+              settle(r.id, null)
+              void mark.mutateAsync({ date: today, entries: before, expectedVersion: saved.version }).catch(() => {
+                settle(r.id, entry)
+                toast.error(t('staffDir.undoFailed', { name: r.name }))
+              })
+            }
+          : undefined,
+      })
+    } catch {
+      settle(r.id, null)
+      toast.error(t('staffDir.markFailed', { name: r.name }))
+    } finally {
+      busy(r.id, false)
+    }
+  }
+  // Only once the day's register is read: the PUT replaces the whole day at its version.
+  const canMark = leader && attendanceOn && attendance.isSuccess
+  const markInCell = useCallback(
+    (r: PersonRow) =>
+      placeOf(r) === 'unmarked' && !leaveToday(r, lines.get(r.id)) ? (
+        <MarkInButton name={r.name} offline={!connected} pending={pending.has(r.id)} onPress={() => void markIn(r)} />
+      ) : null,
+    // markIn reads the latest day through state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [placeOf, lines, connected, pending, savedDay],
+  )
+
+  const go = useCallback(
+    (next: ListSearch) => void navigate({ to: '/staff', search: ((prev: Record<string, unknown>) => ({ ...prev, ...next })) as never, replace: true }),
+    [navigate],
+  )
+  const presets = useMemo<StaffPreset[]>(
+    () => (leader ? ['in', 'leave', ...(attendanceOn ? (['unmarked'] as const) : []), ...(admin ? ([CANT_SIGN_IN_PRESET] as const) : [])] : []),
+    [leader, attendanceOn, admin],
+  )
+  const pressed = raw.show && presets.includes(raw.show as StaffPreset) ? (raw.show as StaffPreset) : undefined
+
   const sheet = useMemo(
     () =>
       staffSheet({
@@ -165,26 +285,29 @@ export default function StaffPage() {
         onMessage: (emails) => {
           window.location.href = mailto(emails)
         },
+        preset: pressed,
+        awayLine: (r) => {
+          const a = awayOf(r)
+          return words.line(a.away, a.back)
+        },
+        awayKind: (r) => words.kind(awayOf(r).away),
+        backWords: (r) => {
+          const b = awayOf(r).back
+          return b ? words.back(b) : ''
+        },
+        markIn: canMark ? markInCell : undefined,
       }),
     // giveLogins reads the selection through its ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, leader, admin, attendanceOn, departments, jobOf, wordOf, seenOf, activeOf, classroomsReady, loginable],
+    [t, leader, admin, attendanceOn, departments, jobOf, wordOf, seenOf, activeOf, classroomsReady, loginable, pressed, awayOf, words, canMark, markInCell],
   )
 
-  const go = useCallback(
-    (next: ListSearch) => void navigate({ to: '/staff', search: ((prev: Record<string, unknown>) => ({ ...prev, ...next })) as never, replace: true }),
-    [navigate],
-  )
   const url = useTableUrlState(raw as Record<string, unknown>, go, sheet)
   const preset = url.preset as StaffPreset | undefined
   const dept = url.filter('dept')
-  const presets = useMemo<StaffPreset[]>(
-    () => (leader ? ['in', 'leave', ...(attendanceOn ? (['unmarked'] as const) : []), ...(admin ? ([CANT_SIGN_IN_PRESET] as const) : [])] : []),
-    [leader, attendanceOn, admin],
-  )
   const searched = useMemo(() => onStaff.filter((r) => matchesSearch(r, url.query.q, jobOf(r)) && (!dept || inDepartment(r, dept))), [onStaff, url.query.q, jobOf, dept])
-  const counts = useMemo(() => presetCounts(searched, wordOf, presets), [searched, wordOf, presets])
-  const rows = useMemo(() => (preset && presets.includes(preset) ? searched.filter((r) => inPreset(r, wordOf(r), preset)) : searched), [searched, preset, presets, wordOf])
+  const counts = useMemo(() => presetCounts(searched, placeOf, presets), [searched, placeOf, presets])
+  const rows = useMemo(() => (preset && presets.includes(preset) ? searched.filter((r) => inPreset(r, placeOf(r), preset)) : searched), [searched, preset, presets, placeOf])
 
   const selection = useListSelection({ pageIds: rows.map((r) => r.id), allIds: rows.map((r) => r.id), enabled: leader, resetKey: JSON.stringify(listQueryKey(url.query)) })
   const [view, keepView] = useTableView('people.staff', raw.view)
@@ -205,6 +328,7 @@ export default function StaffPage() {
   const empty = ready && onStaff.length === 0
   const state: ListStateKind | null = error ? 'error' : !ready ? 'loading' : empty ? 'empty' : rows.length === 0 ? 'filtered' : null
   const q = url.query.q
+  // Import (plain, beside Add staff) and the empty state's "Import a spreadsheet" wait on a staff import desk and endpoint, which don't exist yet.
   const emptyCard = (
     <EmptyState
       icon={<Users />}
@@ -244,12 +368,19 @@ export default function StaffPage() {
       </p>
     ) : undefined
 
-  const online = ready && !empty && presence.isSuccess ? onStaff.filter((r) => (leader ? seenOf(r).kind === 'now' : activeOf(r) === 'now')) : null
-  const earlier = leader ? 0 : onStaff.filter((r) => activeOf(r) === 'earlier').length
+  const figuresAt = attendance.dataUpdatedAt || asOf
+  const card =
+    leader && ready && !error && !empty && !preset ? (
+      <TodayCard
+        counts={dayCounts(onStaff, placeOf)}
+        rows={todayRows(onStaff, placeOf, awayOf)}
+        asOf={!connected && figuresAt ? formatSchoolTime(new Date(figuresAt), { timeZone, language: i18n.language }) : undefined}
+      />
+    ) : null
   const top = (
     <>
       <OfflineFresh asOf={asOf} className={phone ? 'm-0' : undefined} />
-      {online && <WhoIsOn online={online} asOf={presence.dataUpdatedAt || null} leader={leader} earlier={earlier} />}
+      {card}
       {leaveMissing && leader && <InlineAlert variant="info">{t('staffList.leaveMissing')}</InlineAlert>}
       {truncated && <InlineAlert variant="warning">{t('staffList.truncated')}</InlineAlert>}
     </>
@@ -263,7 +394,7 @@ export default function StaffPage() {
             key={open.id}
             row={open}
             today={today}
-            leader={leader ? { word: wordOf(open), seen: seenOf(open) } : undefined}
+            leader={leader ? { word: wordOf(open), seen: seenOf(open), away: preset === 'leave' && placeOf(open) === 'away' ? words.line(awayOf(open).away, awayOf(open).back) : undefined } : undefined}
             active={leader ? undefined : activeOf(open)}
             classesKnown={classroomsReady}
             onClose={closeOpen}
@@ -301,7 +432,6 @@ export default function StaffPage() {
       <MobilePageFrame
         title={t('staffList.title')}
         chrome="root"
-        back={{ label: t('peopleOverview.title'), ...push({ to: '/', search: {} }) }}
         barActions={canAddStaff ? [{ label: t('staffList.add'), short: t('staffList.phone.add'), kind: 'filled', icon: UserPlus, onPress: addStaff }] : undefined}
         trailing={
           canAddStaff ? (

@@ -22,6 +22,8 @@ import { ActiveText, ClassesText, DayWordCell, LastSeenText, StaffFace } from '.
 export interface StaffLeaderFacts {
   word: DayWord
   seen: LastSeen
+  /** On the Away preset: the kind of absence and when they are back, in place of Today. */
+  away?: string
 }
 
 export function StaffQuickLook({
@@ -75,7 +77,8 @@ export function StaffQuickLook({
     ...(!leader && active ? [{ term: t('staffDir.look.active'), value: <ActiveText word={active} /> }] : []),
     ...(leader
       ? [
-          { term: t('staffDir.look.today'), value: <DayWordCell row={row} word={leader.word} /> },
+          // "Classes go to" beside Away waits on today's cover from the timetable (edforge #2392).
+          leader.away ? { term: t('staffDir.look.away'), value: leader.away } : { term: t('staffDir.look.today'), value: <DayWordCell row={row} word={leader.word} /> },
           { term: t('staffDir.look.seen'), value: <LastSeenText seen={leader.seen} name={row.name} /> },
           {
             term: t('staffDir.look.leave'),

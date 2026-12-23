@@ -1,15 +1,17 @@
 /**
- * The Staff directory's table sheet (P3, plan §7 "Staff directory"). A
- * leader (Principal, VicePrincipal, TenantAdmin) reads Person · Classes ·
- * Today · Last seen with presets by today's state, ticks rows and messages
- * them; whoever gives logins (TenantAdmin) also gets Can't sign in and Give
- * logins. A colleague reads Person · Classes · Active · Work email, no
- * presets, no ticks, never today, leave, mobile or a clock time (D-19, R-64).
+ * The Staff list's table sheet (design 2.0.1, people-staff-staff). A leader
+ * (Principal, VicePrincipal, TenantAdmin) reads Person · Classes · Today ·
+ * Last seen with the day's presets (All, In today, Away, Not marked), ticks
+ * rows and messages them; Away turns the columns into Person · Away · Back.
+ * Whoever gives logins (TenantAdmin) also gets Can't sign in and Give logins.
+ * A colleague reads Person · Classes · Active · Work email, no presets, no
+ * ticks, never today, leave, mobile or a clock time (D-19, R-64).
  */
+import type { ReactNode } from 'react'
 import { shownEmail } from '@edforge/types'
 import { MessageSquare, Send } from 'lucide-react'
 import { Who, type SheetColumn, type TableSheet } from '@edforge/ui'
-import { CANT_SIGN_IN_PRESET, classesOf, type ActiveWord, type DayWord, type LastSeen, type PersonRow } from '../../lib/people'
+import { CANT_SIGN_IN_PRESET, classesOf, type ActiveWord, type DayWord, type LastSeen, type PersonRow, type StaffPreset } from '../../lib/people'
 import { ActiveText, ClassesText, DayWordCell, LastSeenText, StaffFace } from './staff-cells'
 
 type T = (key: string, options?: Record<string, unknown>) => string
@@ -34,6 +36,14 @@ export interface StaffSheetOptions {
   loginable: (rows: readonly PersonRow[]) => PersonRow[]
   onGiveLogins: (rows: PersonRow[]) => void
   onMessage: (emails: string[]) => void
+  /** The pressed preset: Away changes the columns, Not marked offers Mark in. */
+  preset?: StaffPreset
+  /** Away rows: the kind of absence and when they are back, in words. */
+  awayLine: (row: PersonRow) => string
+  awayKind: (row: PersonRow) => string
+  backWords: (row: PersonRow) => string
+  /** Mark in on a Not marked row, for whoever takes staff attendance; nothing on other rows. */
+  markIn?: (row: PersonRow) => ReactNode
 }
 
 const emailsOf = (rows: readonly PersonRow[]) => rows.map((r) => shownEmail(r.staff.email)).filter((e): e is string => !!e)
@@ -48,7 +58,24 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
   const seen = (r: PersonRow, short?: boolean) => <LastSeenText seen={o.seenOf(r)} name={r.name} onGive={short ? undefined : o.giveOne?.(r)} short={short} />
   const active: SheetColumn<PersonRow> = { id: 'active', label: t('staffDir.col.active'), cell: (r) => <ActiveText word={o.activeOf(r)} /> }
   const classes: SheetColumn<PersonRow> = { id: 'classes', label: t('staffDir.col.classes'), cell: (r) => <ClassesText row={r} known={o.classesKnown} />, quiet: true }
-  const today: SheetColumn<PersonRow> = { id: 'today', label: t('staffDir.col.today'), cell: (r) => <DayWordCell row={r} word={o.wordOf(r)} /> }
+  const unmarked = o.preset === 'unmarked'
+  const away = o.preset === 'leave'
+  const today: SheetColumn<PersonRow> = {
+    id: 'today',
+    label: t('staffDir.col.today'),
+    cell: (r) =>
+      unmarked && o.markIn ? (
+        <span className="inline-flex flex-wrap items-start gap-2">
+          <DayWordCell row={r} word={o.wordOf(r)} />
+          {o.markIn(r)}
+        </span>
+      ) : (
+        <DayWordCell row={r} word={o.wordOf(r)} />
+      ),
+  }
+  const awayCol: SheetColumn<PersonRow> = { id: 'away', label: t('staffDir.col.away'), cell: (r) => o.awayKind(r), quiet: true }
+  // "Classes go to" waits on today's cover from the timetable, which the backend doesn't have yet (edforge #2392).
+  const back: SheetColumn<PersonRow> = { id: 'back', label: t('staffDir.col.back'), cell: (r) => o.backWords(r), quiet: true }
   const lastSeen: SheetColumn<PersonRow> = { id: 'seen', label: t('staffDir.col.seen'), cell: (r) => seen(r) }
   const email: SheetColumn<PersonRow> = { id: 'email', label: t('staffDir.col.email'), cell: (r) => <span data-clarity-mask="true">{shownEmail(r.staff.email) ?? '—'}</span>, quiet: true }
 
@@ -69,13 +96,15 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
     run: (rows: readonly PersonRow[]) => o.onGiveLogins(o.loginable(rows)),
   }
 
+  const noun = !leader ? t('staffDir.noun') : o.preset === 'in' ? t('staffDir.count.in') : away ? t('staffDir.count.away') : unmarked ? t('staffDir.count.unmarked') : o.preset === CANT_SIGN_IN_PRESET ? t('staffDir.count.cantSignIn') : t('staffDir.noun')
+
   return {
     id: `people.staff.${o.admin ? 'admin' : leader ? 'leader' : 'colleague'}`,
     job: leader
       ? { brings: 'Who is here, who is away, who cannot sign in', decides: 'Who to ask about cover, who needs a login', next: 'Open the person, record leave, give logins, message' }
       : { brings: 'Find a colleague', decides: 'Who to message', next: 'Message them' },
     label: t('staffList.title'),
-    noun: t('staffDir.noun'),
+    noun,
     rowId: (r) => r.id,
     lead: {
       id: 'person',
@@ -85,11 +114,20 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
       sortKey: 'name',
       sortValue: (r) => r.name,
     },
-    columns: leader ? [classes, today, lastSeen] : [classes, active, email],
+    columns: leader ? (away ? [awayCol, back] : [classes, today, lastSeen]) : [classes, active, email],
     phone: {
       face,
       title: (r) => r.name,
-      sub: leader
+      sub: away
+        ? (r) => <span className="block truncate">{o.awayLine(r)}</span>
+        : unmarked && o.markIn
+          ? (r) => (
+              <>
+                <span className="block truncate">{sub(r)}</span>
+                <span className="block">{o.markIn!(r)}</span>
+              </>
+            )
+          : leader
         ? (r) => (
             <>
               <span className="block truncate">{sub(r)}</span>
@@ -104,7 +142,7 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
               </span>
             </>
           ),
-      value: leader ? (r) => <DayWordCell row={r} word={o.wordOf(r)} /> : undefined,
+      value: leader && !away ? (r) => <DayWordCell row={r} word={o.wordOf(r)} /> : undefined,
     },
     card: {
       who: (r) => <Who face={face(r)} name={r.name} sub={o.jobOf(r)} />,
@@ -130,7 +168,7 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
           all: t('staffDir.all'),
           choices: [
             { value: 'in', label: t('staffDir.preset.in') },
-            { value: 'leave', label: t('staffDir.preset.leave') },
+            { value: 'leave', label: t('staffDir.preset.away') },
             ...(o.attendanceOn ? [{ value: 'unmarked', label: t('staffDir.preset.unmarked') }] : []),
           ],
           alert: o.admin ? { value: CANT_SIGN_IN_PRESET, label: t('staffDir.preset.cantSignIn') } : undefined,
@@ -139,6 +177,6 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
     filters: o.departments.length ? [{ key: 'dept', label: t('staffDir.department'), all: t('staffDir.all'), choices: o.departments }] : [],
     bulk: leader ? (o.admin ? [giveLogins, message] : [message]) : undefined,
     rowTap: 'quick',
-    quickLook: leader ? ['Classes', 'Work email', 'Here since', 'Today', 'Last seen', 'Leave this year', 'Mobile'] : ['Classes', 'Work email', 'Here since'],
+    quickLook: leader ? ['Classes', 'Work email', 'Here since', away ? 'Away' : 'Today', 'Last seen', 'Leave this year', 'Mobile'] : ['Classes', 'Work email', 'Here since', 'Active'],
   }
 }
