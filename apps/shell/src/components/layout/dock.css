@@ -1,6 +1,305 @@
-/* A page's save bar takes the foot of the screen, so the dock leaves while it
-   shows and comes back when it goes (kit shell.css, `.pp:has(.savebar) .dock`).
-   The contract with the forms kit is the save bar's root class, `.ef-savebar`. */
-body:has(.ef-savebar) [data-dock] {
+/* A page's save bar or commit bar takes the foot of the screen, so the dock
+   leaves while it shows and comes back when it goes (kit shell.css,
+   `.pp:has(.savebar, .commit) .dock`). The contract with the kits is the
+   bar's root class: `.ef-savebar` (forms kit), `.ef-commit` (a page's commit
+   foot, as Take attendance draws it). */
+body:has(.ef-savebar, .ef-commit) [data-dock],
+body:has(.ef-savebar, .ef-commit) [data-dock-edge] {
   display: none;
+}
+
+/* The bottom of the screen (BB-1..BB-3): the dock stands on a scroll edge, the
+   mirror of the one under the top bar, so content passes under it and never
+   shows between its pieces. */
+[data-dock-edge] {
+  position: absolute;
+  z-index: 39;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 116px;
+  pointer-events: none;
+  background: var(--scroll-edge-bg);
+  -webkit-backdrop-filter: var(--scroll-edge-filter);
+  backdrop-filter: var(--scroll-edge-filter);
+  -webkit-mask-image: linear-gradient(to top, #000 45%, transparent);
+  mask-image: linear-gradient(to top, #000 45%, transparent);
+}
+[data-dock-edge][data-condensed] {
+  height: 104px;
+}
+
+/* A list or a record lays its own pieces in the dock (DK-16; kit shell.css
+   "The pieces"). Each is one glass shape; the job is the one filled one. */
+.ef-dock[data-dock="context"] {
+  --dkh: 54px;
+}
+.ef-dock[data-dock="context"][data-device="ipad"] {
+  --dkh: 64px;
+}
+.ef-dock[data-dock="context"] .ef-dock-circ {
+  position: relative;
+  width: var(--dkh);
+  height: var(--dkh);
+}
+.ef-dock[data-dock="context"]
+  .ef-dock-circ:not([data-dock-home]):not([data-tint])
+  > svg {
+  width: 22px;
+  height: 22px;
+}
+.ef-dock[data-dock="context"][data-ends] {
+  justify-content: space-between;
+}
+.ef-dock[data-dock="context"][data-device="ipad"][data-ends] {
+  justify-content: center;
+}
+
+/* Back: a circle on a phone (its words for VoiceOver only), a pill with its words on an iPad. */
+.ef-dk-lead {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  border: 0;
+  color: rgb(var(--text-primary));
+  font: 500 16px/22px var(--font-sans);
+}
+.ef-dk-lead > svg {
+  color: rgb(var(--tint));
+}
+.ef-dock[data-device="phone"] .ef-dk-nm {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.ef-dock[data-dock="context"][data-device="ipad"] .ef-dk-lead {
+  width: auto;
+  max-width: 220px;
+  padding: 0 20px 0 14px;
+  gap: 6px;
+  font: 600 16px/20px var(--font-sans);
+}
+.ef-dock[data-device="ipad"] .ef-dk-nm {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The list's job: a pill, filled, the one filled thing on screen. */
+.ef-dk-pill {
+  flex: 1;
+  min-width: 0;
+  height: var(--dkh);
+  border-radius: 999px;
+  display: flex;
+}
+.ef-dock[data-device="ipad"] .ef-dk-pill {
+  flex: none;
+  min-width: 200px;
+}
+.ef-dk-job {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  background: rgb(var(--tint));
+  color: rgb(var(--on-tint));
+  font: 600 17px/22px var(--font-sans);
+  box-shadow: 0 6px 20px color-mix(in srgb, rgb(var(--tint)) 26%, transparent);
+  transition: transform 280ms var(--ease-spring);
+}
+.ef-dk-job > svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.ef-dk-pill[data-quiet] .ef-dk-job {
+  background: transparent;
+  color: rgb(var(--text-primary));
+  box-shadow: none;
+}
+.ef-dk-job:active {
+  transform: scale(0.97);
+}
+.ef-dk-job:disabled {
+  opacity: 0.5;
+}
+
+/* A job as a round button: tinted on one of your own places. */
+.ef-dock-circ.ef-dk-tint {
+  background: rgb(var(--tint));
+  color: rgb(var(--on-tint));
+  border: 0;
+}
+.ef-dock-circ.ef-dk-tint > svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* The page's own group of buttons (kit `dockActions`): the quiet one plain, the job filled. */
+.ef-dock[data-dock="context"] .ef-dock-act {
+  height: var(--dkh);
+  min-width: 0;
+  padding: 4px;
+  gap: 4px;
+}
+.ef-dock[data-dock="context"] .ef-dock-act[data-one] {
+  padding: 0;
+}
+.ef-dock[data-dock="context"][data-device="ipad"] .ef-dock-act {
+  flex: none;
+  min-width: 240px;
+}
+.ef-dock[data-dock="context"] .ef-dock-act .ef-dock-btn {
+  height: 100%;
+  min-width: 0;
+  padding: 0 12px;
+  background: transparent;
+  color: rgb(var(--tint-ink));
+  font: 600 16px/22px var(--font-sans);
+}
+.ef-dock[data-dock="context"] .ef-dock-act .ef-dock-btn[data-filled] {
+  background: rgb(var(--tint));
+  color: rgb(var(--on-tint));
+}
+.ef-dock[data-dock="context"][data-device="phone"] .ef-dock-act .ef-dock-btn {
+  flex: 1 1 auto;
+  width: auto;
+  padding: 0 8px;
+  font-size: 15px;
+  line-height: 17px;
+}
+.ef-dock[data-dock="context"][data-device="phone"]
+  .ef-dock-act
+  .ef-dock-btn
+  > span {
+  overflow: visible;
+  white-space: normal;
+  text-wrap: balance;
+}
+.ef-dock[data-dock="context"][data-device="ipad"] .ef-dock-act .ef-dock-btn {
+  flex: 1 0 auto;
+  padding: 0 20px;
+}
+
+/* An iPad held upright: the places take the phone's shape, glyph over name, so the job and Search still fit beside them. */
+@media (max-width: 1000px) {
+  .ef-dock[data-device="ipad"] [data-dock-roomy] {
+    display: none;
+  }
+  .ef-dock[data-dock="context"][data-device="ipad"] .ef-dock-tab {
+    flex-direction: column;
+    gap: 2px;
+    min-width: 68px;
+    padding: 0 10px;
+    font-size: 12px;
+    line-height: 14px;
+  }
+  .ef-dock[data-dock="context"][data-device="ipad"] .ef-dk-pill {
+    min-width: 0;
+  }
+}
+
+/* The narrowest phones (under 360px): every piece a little lower and tighter. */
+@media (max-width: 359px) {
+  .ef-dock[data-dock="context"] {
+    --dkh: 48px;
+  }
+  .ef-dk-job {
+    padding: 0 10px;
+    font-size: 16px;
+  }
+  .ef-dock[data-dock="context"] .ef-dock-act {
+    padding: 1px;
+  }
+  .ef-dock[data-dock="context"][data-device="phone"] .ef-dock-act .ef-dock-btn {
+    font-size: 14px;
+    line-height: 16px;
+  }
+}
+
+/* More: a menu that opens up from the dock, right edges aligned. */
+.ef-dk-menu {
+  position: absolute;
+  z-index: 41;
+  right: 0;
+  bottom: calc(100% + 8px);
+  min-width: 232px;
+  padding: 6px;
+  border-radius: 18px;
+  background: color-mix(
+    in srgb,
+    rgb(var(--background-secondary)) 86%,
+    transparent
+  );
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+  box-shadow:
+    0 12px 40px rgb(0 0 0 / 0.18),
+    0 0 0 0.5px var(--glass-edge);
+  transform-origin: bottom right;
+  animation: ef-dk-pop var(--duration-base) var(--ease-out);
+}
+.ef-dk-menu hr {
+  border: 0;
+  height: 0.5px;
+  margin: 4px 8px;
+  background: var(--glass-edge);
+}
+.ef-dk-mi {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: rgb(var(--text-primary));
+  font: 400 17px/22px var(--font-sans);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ef-dk-mi > svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: rgb(var(--text-secondary));
+}
+.ef-dk-mi:hover,
+.ef-dk-mi:focus-visible {
+  background: rgb(var(--background-tertiary));
+  outline: none;
+}
+.ef-dk-mi[data-destructive],
+.ef-dk-mi[data-destructive] > svg {
+  color: rgb(var(--state-danger-fg));
+}
+@keyframes ef-dk-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ef-dk-menu {
+    animation: none;
+  }
+  .ef-dk-job:active {
+    transform: none;
+  }
 }

@@ -5,13 +5,14 @@
  * scroll condensing and fitDock. Landscape keeps its inline tabs, with no
  * account circle.
  */
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { MouseEvent, ReactNode } from 'react'
 import { Check, Mail } from 'lucide-react'
 import { initI18n } from '@edforge/i18n'
 import { publishPhoneChrome, type PhoneChromeHandle } from '@edforge/config/phone-chrome'
 import { registerSearch } from '@edforge/config/search-channel'
+import { publishDockPlace, type DockPlace as PagePlace, type DockPlaceHandle } from '@edforge/config/dock-place'
 
 const state = vi.hoisted(() => ({
   user: null as Record<string, unknown> | null,
@@ -629,5 +630,140 @@ describe('The v2 frame (v2Frame): every role\'s places from the design, Calendar
     renderDock()
     expect(row()).toHaveAttribute('data-dock', 'root')
     expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Calendar' })).toHaveAttribute('aria-current', 'page')
+  })
+})
+
+describe('A v2 list or record lays its own pieces in the dock (DK-16, kit contextDock)', () => {
+  const PRINCIPAL = { userId: 'u-5', name: 'Grace Principal', displayName: 'Grace Principal', globalRole: 'StandardUser', assignments: { 'school-1': 'Principal' } }
+  const ACCOUNTANT = { userId: 'u-6', name: 'Kevin Accountant', displayName: 'Kevin Accountant', globalRole: 'StandardUser', assignments: { 'school-1': 'Accountant' } }
+  const VP = { userId: 'u-7', name: 'Vera Vice', displayName: 'Vera Vice', globalRole: 'StandardUser', assignments: { 'school-1': 'VicePrincipal' } }
+  let place: DockPlaceHandle | null = null
+  let unregister: (() => void) | null = null
+  const v2 = (path: string, user: Record<string, unknown>) => at(path, user, { v2: true })
+  const says = (value: PagePlace) => {
+    place = publishDockPlace(value)
+  }
+  const names = () => [...row().querySelectorAll<HTMLElement>(':scope > [data-dock-part], :scope > nav')].map((e) => e.getAttribute('aria-label') ?? e.textContent?.trim())
+
+  beforeEach(() => {
+    unregister = registerSearch(() => {})
+  })
+  afterEach(() => {
+    place?.release()
+    place = null
+    unregister?.()
+  })
+
+  it('a list with a job on a phone: Today, the job as a pill, Search; the pill does the job', () => {
+    const admit = vi.fn()
+    v2('/academics/students', PRINCIPAL)
+    says({ shape: 'list', kind: 'Student', jobs: { 'Admit a student': { onPress: admit } } })
+    renderDock()
+    expect(row()).toHaveAttribute('data-dock', 'context')
+    expect(names()).toEqual(['Today', 'Admit a student', 'Search'])
+    const today = screen.getByRole('button', { name: 'Today' })
+    expect(today).toHaveAccessibleDescription('Press and hold, or press the up arrow, to go to another area')
+    fireEvent.click(screen.getByRole('button', { name: 'Admit a student' }))
+    expect(admit).toHaveBeenCalledOnce()
+  })
+
+  it('the same list on an iPad keeps the area\'s places beside the pill, and you at the end', () => {
+    v2('/academics/students', PRINCIPAL)
+    says({ shape: 'list', kind: 'Student', jobs: { 'Admit a student': { onPress: () => {}, icon: Check } } })
+    renderDock('ipad')
+    expect(names()).toEqual(['Today', 'Academics sections', 'Admit a student', 'Search', 'Your account, Grace Principal'])
+    expect(screen.getByRole('button', { name: 'Admit a student' }).querySelector('svg')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Your account, Grace Principal' })).toHaveAttribute('data-dock-roomy')
+  })
+
+  it('a record: Back named with where it goes, the page\'s pair with its values, More; Back goes where the page says', () => {
+    const take = vi.fn()
+    v2('/finance/accounts/inv-1', ACCOUNTANT)
+    says({
+      shape: 'record',
+      kind: 'Invoice',
+      values: { amount: '$4,500' },
+      back: { label: 'Invoices', href: '/finance/accounts' },
+      jobs: { Remind: { onPress: () => {}, style: 'quiet' }, 'Take {amount}': { onPress: take } },
+      more: [{ label: 'Print invoice', onPress: () => {} }],
+    })
+    renderDock()
+    expect(names()).toEqual(['Back to Invoices', 'RemindTake $4,500', 'More'])
+    const pair = row().querySelector('[data-dock-group]')!
+    expect(within(pair as HTMLElement).getByRole('button', { name: 'Take $4,500' })).toHaveAttribute('data-filled')
+    expect(within(pair as HTMLElement).getByRole('button', { name: 'Remind' })).not.toHaveAttribute('data-filled')
+    fireEvent.click(screen.getByRole('button', { name: 'Take $4,500' }))
+    expect(take).toHaveBeenCalledOnce()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Invoices' }))
+    expect(router.navigate).toHaveBeenCalledWith({ to: '/finance/accounts' })
+  })
+
+  it('More opens its menu up from the dock: first row focused, arrows move, Escape closes back to More, a row does its job', () => {
+    const voids = vi.fn()
+    v2('/academics/students/s-1', PRINCIPAL)
+    says({
+      shape: 'record',
+      kind: 'Student',
+      back: { label: 'Students' },
+      more: [
+        { label: 'Print report card', onPress: () => {} },
+        { label: 'Leave the school', onPress: voids, destructive: true, divided: true },
+      ],
+    })
+    renderDock()
+    expect(row()).toHaveAttribute('data-ends')
+    const more = screen.getByRole('button', { name: 'More' })
+    fireEvent.click(more)
+    const menu = screen.getByRole('menu', { name: 'More' })
+    const rows = within(menu).getAllByRole('menuitem')
+    expect(rows.map((r) => r.textContent)).toEqual(['Print report card', 'Leave the school'])
+    expect(within(menu).getByRole('separator')).toBeInTheDocument()
+    expect(rows[1]).toHaveAttribute('data-destructive')
+    expect(rows[0]).toHaveFocus()
+    fireEvent.keyDown(menu, { key: 'ArrowDown' })
+    expect(rows[1]).toHaveFocus()
+    fireEvent.keyDown(menu, { key: 'Escape' })
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(more).toHaveFocus()
+    fireEvent.click(more)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Leave the school' }))
+    expect(voids).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('menu')).toBeNull()
+  })
+
+  it('a record with nothing to offer: Back, a quiet Today, Search; the shell\'s Back when the page names none', () => {
+    v2('/academics/students/s-1', PRINCIPAL)
+    state.canGoBack = true
+    says({ shape: 'record', kind: 'Student' })
+    renderDock()
+    expect(names()).toEqual(['Back', 'Today', 'Search'])
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(router.back).toHaveBeenCalledOnce()
+  })
+
+  it('R-9: the vice principal never gets a money job, whatever the page publishes', () => {
+    v2('/finance/payments', VP)
+    says({ shape: 'list', kind: 'Payment', jobs: { 'Take payment': { onPress: () => {} } } })
+    renderDock()
+    expect(screen.queryByRole('button', { name: 'Take payment' })).toBeNull()
+    expect(row()).not.toHaveAttribute('data-dock', 'context')
+  })
+
+  it('a task, a page that says nothing, or the v2 frame off: the dock as before', () => {
+    v2('/academics/students', PRINCIPAL)
+    renderDock()
+    expect(row()).toHaveAttribute('data-dock', 'module')
+    cleanup()
+    at('/academics/students', PRINCIPAL)
+    says({ shape: 'list', kind: 'Student', jobs: { 'Admit a student': { onPress: () => {} } } })
+    renderDock()
+    expect(row()).not.toHaveAttribute('data-dock', 'context')
+    expect(document.querySelector('[data-dock-edge]')).toBeNull()
+  })
+
+  it('the v2 dock stands on the bottom scroll edge (BB-1..BB-3)', () => {
+    v2('/home', PRINCIPAL)
+    renderDock()
+    expect(document.querySelector('[data-dock-edge]')).toHaveAttribute('aria-hidden', 'true')
   })
 })

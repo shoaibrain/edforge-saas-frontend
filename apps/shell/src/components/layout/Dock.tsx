@@ -21,12 +21,14 @@
  */
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import { Link, useNavigate, useRouter, useRouterState } from '@tanstack/react-router'
-import { ChevronLeft, Search, type LucideIcon } from 'lucide-react'
+import { ChevronLeft, Pencil, Plus, Search, X, type LucideIcon } from 'lucide-react'
 import './dock.css'
 import { Avatar, PlaceGlyph, cn, shellScroll, useShellScroll, useShellScrollPart, type PlaceGlyphId } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { PhoneChromeAction } from '@edforge/config/phone-chrome'
 import { returnToAccount } from '@edforge/config/account-sheet'
+import { useDockPlaceValue, type DockBack, type DockJobAction, type DockPlace as PagePlace } from '@edforge/config/dock-place'
+import { dockFor, fillJob } from '@edforge/config/dock'
 import { isSearchAvailable, openSearch, subscribeSearch } from '@edforge/config/search-channel'
 import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore } from '../../stores/app.store'
@@ -38,11 +40,13 @@ import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
 import { preloadFor } from '../../hooks/useTabLayout'
 import { DOCK_HOLD_MS, dockTapAllowed } from '../../lib/tab-bar'
 import { deriveDock, deriveDockV2, dockDrawsStaffCount, dockNavGroups, type DockModel, type DockPlace } from '../../lib/phone-dock'
-import { v2FrameOn, v2NavGroups, v2Role } from '../../config/nav-v2'
+import { routeOnUat, v2FrameOn, v2NavGroups, v2Role, type V2Role } from '../../config/nav-v2'
+import { contextDock, type ContextBase, type ContextDock } from '../../lib/phone-context-dock'
 import { phonePersona, portalPersona } from '../../lib/phone-persona'
 import { PORTAL_PLACES, placeOwning, portalNavGroups } from '../../lib/persona-places'
 import type { NavItemGroup } from '../../config/sidebar-modules'
 import { AccountSheet } from './AccountSheet'
+import { DockMore } from './DockMore'
 
 const NO_GROUPS: NavItemGroup[] = []
 
@@ -213,7 +217,7 @@ function SearchCircle() {
 }
 
 /** You: the account circle, always the signed-in person, never another action (R-28, DK-10). */
-function MeCircle({ open, onOpen }: { open: boolean; onOpen: () => void }) {
+function MeCircle({ open, onOpen, roomy }: { open: boolean; onOpen: () => void; roomy?: boolean }) {
   const { t } = useTranslation('nav')
   const user = useAuthStore((s) => s.user)
   const src = useCurrentUserAvatar()
@@ -224,6 +228,8 @@ function MeCircle({ open, onOpen }: { open: boolean; onOpen: () => void }) {
       type="button"
       data-dock-part=""
       data-dock-me=""
+      // On an iPad held upright you give way to the page's job (kit dk-meroom).
+      data-dock-roomy={roomy || undefined}
       aria-label={t('dock.you', { name })}
       aria-haspopup="dialog"
       aria-expanded={open}
@@ -277,7 +283,7 @@ function Switcher({ places, onClose, label }: { places: DockPlace[]; onClose: ()
 }
 
 /** Level 2's Today circle: the school house, back to Today; hold it (or press ↑) for the area switch. */
-function TodayCircle({ switcher }: { switcher: DockPlace[] }) {
+function TodayCircle({ switcher, to = '/home' }: { switcher: DockPlace[]; to?: string }) {
   const { t } = useTranslation('nav')
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
@@ -325,7 +331,7 @@ function TodayCircle({ switcher }: { switcher: DockPlace[] }) {
         onClick={() => {
           if (hold.swallow()) return
           if (open) close(false)
-          else void navigate({ to: '/home' })
+          else void navigate({ to })
         }}
         className={CIRCLE}
       >
@@ -433,6 +439,150 @@ function PortalDock({ pathname, tapAllowed, account }: { pathname: string; tapAl
   )
 }
 
+/** R-9: the vice principal never gets a money job. dock.json is the test: a job it does not give them is not drawn. */
+function heldToRules(place: PagePlace, role: V2Role, device: DockDevice): PagePlace {
+  if (role !== 'vice-principal' || !place.jobs || place.shape === 'task') return place
+  const slots = dockFor({ shape: place.shape, kind: place.kind, role: 'vice-principal', device, state: place.state })
+  if (!slots) return place
+  const theirs = new Set(slots.flatMap((slot) => (slot.type === 'job' ? [slot.job] : [])))
+  return { ...place, jobs: Object.fromEntries(Object.entries(place.jobs).filter(([words]) => theirs.has(words))) }
+}
+
+function contextBase(model: DockModel): ContextBase {
+  if (model.level === 'root' || model.level === 'module') return { kind: model.level, activeId: model.activeId, first: model.places[0]?.id ?? null }
+  return { kind: 'none', activeId: null, first: null }
+}
+
+/** Back, named with where it goes ("Back to Students"); on an iPad its words show beside the chevron. Cancel, Close and Leave for now draw an ✕. */
+function BackLead({ back, close }: { back: DockBack | null; close: boolean }) {
+  const { t } = useTranslation('nav')
+  const navigate = useNavigate()
+  const goBack = useGoBack(null)
+  const words = back?.label
+  const name = close && words ? words : words ? t('dock.backTo', { place: words }) : t('dock.back')
+  const onClick = () => {
+    if (back?.onPress) back.onPress()
+    else if (back?.href) void navigate({ to: back.href })
+    else goBack()
+  }
+  return (
+    <button type="button" data-dock-part="" data-dock-back="" data-close={close || undefined} aria-label={name} onClick={onClick} className={cn(CIRCLE, 'ef-dk-lead')}>
+      {close ? <X aria-hidden="true" strokeWidth={2.2} /> : <ChevronLeft aria-hidden="true" strokeWidth={2.2} />}
+      {words && (
+        <span aria-hidden="true" className="ef-dk-nm">
+          {words}
+        </span>
+      )}
+    </button>
+  )
+}
+
+function JobGlyph({ action, device }: { action: DockJobAction; device: DockDevice }) {
+  const Icon = action.icon
+  // The phone shows the words alone; the iPad puts the job's glyph beside them.
+  return device === 'ipad' && Icon ? <Icon aria-hidden="true" /> : null
+}
+
+/** The pieces a list or a record lays in the dock (lib/phone-context-dock), drawn in order. */
+function ContextPieces({ dock, place, model, device, tapAllowed, account, today }: {
+  dock: ContextDock
+  place: PagePlace
+  model: DockModel
+  device: DockDevice
+  tapAllowed: () => boolean
+  account: AccountControl
+  today: string
+}) {
+  const { t } = useTranslation('nav')
+  const navigate = useNavigate()
+  const words = (job: string) => fillJob(job, place.values)
+  const places = model.level === 'root' || model.level === 'module' ? model : null
+  return (
+    <>
+      {dock.pieces.map((piece) => {
+        switch (piece.kind) {
+          case 'today':
+            return <TodayCircle key="today" switcher={model.level === 'module' ? model.switcher : []} to={today} />
+          case 'back':
+            return <BackLead key="back" back={piece.back} close={piece.close} />
+          case 'tabs':
+            return places ? (
+              <Capsule
+                key="tabs"
+                label={places.level === 'module' ? t('dock.sections', { module: t(`phoneTabs.${places.module}`) }) : t('tabBar.label')}
+                tabs={places.places.map((p) => ({ id: p.id, href: p.href, icon: p.icon, glyph: p.glyph, label: t(`phoneTabs.${p.labelKey}`), badge: p.badge }))}
+                activeId={places.activeId}
+                tapAllowed={tapAllowed}
+              />
+            ) : null
+          case 'pill': {
+            const action = place.jobs?.[piece.job]
+            if (!action) return null
+            return (
+              <div key="pill" data-dock-part="" data-quiet={piece.quiet || undefined} className={cn('ef-dk-pill', piece.quiet && 'ef-glass-clear')}>
+                <button type="button" data-dock-job="" disabled={action.enabled === false} onClick={action.onPress} className={cn('ef-dk-job', FOCUS)}>
+                  <JobGlyph action={action} device={device} />
+                  <span>{words(piece.job)}</span>
+                </button>
+              </div>
+            )
+          }
+          case 'group':
+            return (
+              <div key="group" data-dock-part="" data-dock-group="" data-one={piece.jobs.length === 1 || undefined} className="ef-dock-act ef-glass-clear">
+                {piece.jobs.map(({ job, filled }) => {
+                  const action = place.jobs?.[job]
+                  if (!action) return null
+                  return (
+                    <button key={job} type="button" data-dock-job="" data-filled={filled || undefined} disabled={action.enabled === false} onClick={action.onPress} className={cn('ef-dock-btn', FOCUS)}>
+                      <JobGlyph action={action} device={device} />
+                      <span>{words(job)}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            )
+          case 'round': {
+            const action = place.jobs?.[piece.job]
+            if (!action) return null
+            const Icon = action.icon ?? (piece.glyph === 'plus' ? Plus : Pencil)
+            return (
+              <button
+                key="round"
+                type="button"
+                data-dock-part=""
+                data-dock-round=""
+                data-tint={piece.tint || undefined}
+                aria-label={words(piece.job)}
+                disabled={action.enabled === false}
+                onClick={action.onPress}
+                className={piece.tint ? cn('ef-dock-circ ef-dk-tint', FOCUS) : CIRCLE}
+              >
+                <Icon aria-hidden="true" strokeWidth={piece.tint ? 2.2 : 1.9} />
+              </button>
+            )
+          }
+          case 'more':
+            return <DockMore key="more" items={place.more ?? []} />
+          case 'search':
+            return <SearchCircle key="search" />
+          case 'today-pill':
+            return (
+              <div key="today-pill" data-dock-part="" data-quiet="" className="ef-dk-pill ef-glass-clear">
+                <button type="button" data-dock-today="" onClick={() => void navigate({ to: today })} className={cn('ef-dk-job', FOCUS)}>
+                  <PlaceGlyph id="today" />
+                  <span>{t('phoneTabs.today')}</span>
+                </button>
+              </div>
+            )
+          case 'me':
+            return <MeCircle key="me" open={account.open} onOpen={account.onOpen} roomy={piece.roomy} />
+        }
+      })}
+    </>
+  )
+}
+
 export function Dock({ device }: { device: DockDevice }) {
   const { t, i18n } = useTranslation('nav')
   const location = useRouterState({ select: (s) => s.location })
@@ -464,16 +614,21 @@ export function Dock({ device }: { device: DockDevice }) {
     [pathname, location.search, role, persona, counts, allowed, v2Allowed, hideTabBar],
   )
   const model = useMemo<DockModel>(() => (selecting && derived.level !== 'hidden' ? { level: 'pushed', parent: pathname } : derived), [selecting, derived, pathname])
+  // A v2 list or record lays its own pieces in the dock (DK-16); a page that says nothing keeps the places dock.
+  const page = useDockPlaceValue()
+  const place = useMemo(() => (role && page && page.shape !== 'task' ? heldToRules(page, role, device) : null), [role, page, device])
+  const ctx = useMemo(() => (place && !selecting && model.level !== 'hidden' ? contextDock(device, contextBase(model), place) : null), [place, selecting, model, device])
   // Only a dock with a place to keep condenses; a pushed screen never does (§4.3).
   const keeps = model.level === 'portal' || ((model.level === 'root' || model.level === 'module') && model.activeId !== null)
-  const condensed = useShellScroll((s) => s.condensed) && keeps
+  // A list or record dock stays as it is while the page scrolls (kit: a dock the page made is pinned).
+  const condensed = useShellScroll((s) => s.condensed) && keeps && !ctx
   const tapAllowed = useCallback(() => dockTapAllowed(performance.now(), shellScroll.lastScrollAt()), [])
   const row = useRef<HTMLDivElement>(null)
   useShellScrollPart('dock', row, model.level !== 'hidden')
   const look = useShellScroll((s) => s.dockLook)
   const frost = useShellScroll((s) => s.dockFrost)
   const searchAvailable = useSearchAvailable()
-  const placesKey = model.level === 'root' || model.level === 'module' ? model.places.map((p) => p.id).join() : ''
+  const placesKey = `${model.level === 'root' || model.level === 'module' ? model.places.map((p) => p.id).join() : ''}|${ctx ? ctx.pieces.map((p) => p.kind).join() : ''}`
   const fit = useDockFit(row, device, `${model.level}|${placesKey}|${i18n.language}|${searchAvailable}`)
   // One account sheet on every level, hidden dock included: a module's set-up row and a setup
   // page's "‹ Account" open it through the account sheet channel where no circle shows (#760).
@@ -489,31 +644,39 @@ export function Dock({ device }: { device: DockDevice }) {
     places.map((p) => ({ id: p.id, href: p.href, icon: p.icon, glyph: p.glyph, label: t(`phoneTabs.${p.labelKey}`), badge: p.badge }))
 
   return (
-    <div
-      ref={row}
-      data-dock={model.level}
-      data-device={device}
-      data-condensed={condensed || undefined}
-      className={cn('ef-dock', fit && `dk-${fit}`, look && `ef-look-${look}`, frost && 'ef-frost')}
-    >
-      {model.level === 'root' && (
-        <>
-          <Capsule label={t('tabBar.label')} tabs={views(model.places)} activeId={model.activeId} tapAllowed={tapAllowed} />
-          <SearchCircle />
-          <MeCircle open={account.open} onOpen={account.onOpen} />
-        </>
-      )}
-      {model.level === 'module' && (
-        <>
-          <TodayCircle switcher={model.switcher} />
-          <Capsule label={t('dock.sections', { module: t(`phoneTabs.${model.module}`) })} tabs={views(model.places)} activeId={model.activeId} tapAllowed={tapAllowed} />
-          <SearchCircle />
-          {device === 'ipad' && <MeCircle open={account.open} onOpen={account.onOpen} />}
-        </>
-      )}
-      {model.level === 'pushed' && <PushedDock parent={model.parent} device={device} />}
-      {model.level === 'portal' && <PortalDock pathname={pathname} tapAllowed={tapAllowed} account={account} />}
-      {sheet}
-    </div>
+    <>
+      {/* The bottom scroll edge the dock stands on (BB-1..BB-3); the v2 frame draws it. */}
+      {role && <div aria-hidden="true" data-dock-edge="" data-condensed={condensed || undefined} />}
+      <div
+        ref={row}
+        data-dock={ctx ? 'context' : model.level}
+        data-device={device}
+        data-condensed={condensed || undefined}
+        data-ends={ctx?.ends || undefined}
+        className={cn('ef-dock', fit && `dk-${fit}`, look && `ef-look-${look}`, frost && 'ef-frost')}
+      >
+        {ctx && place && (
+          <ContextPieces dock={ctx} place={place} model={model} device={device} tapAllowed={tapAllowed} account={account} today={(role && routeOnUat('today', role)) || '/home'} />
+        )}
+        {!ctx && model.level === 'root' && (
+          <>
+            <Capsule label={t('tabBar.label')} tabs={views(model.places)} activeId={model.activeId} tapAllowed={tapAllowed} />
+            <SearchCircle />
+            <MeCircle open={account.open} onOpen={account.onOpen} />
+          </>
+        )}
+        {!ctx && model.level === 'module' && (
+          <>
+            <TodayCircle switcher={model.switcher} />
+            <Capsule label={t('dock.sections', { module: t(`phoneTabs.${model.module}`) })} tabs={views(model.places)} activeId={model.activeId} tapAllowed={tapAllowed} />
+            <SearchCircle />
+            {device === 'ipad' && <MeCircle open={account.open} onOpen={account.onOpen} />}
+          </>
+        )}
+        {!ctx && model.level === 'pushed' && <PushedDock parent={model.parent} device={device} />}
+        {!ctx && model.level === 'portal' && <PortalDock pathname={pathname} tapAllowed={tapAllowed} account={account} />}
+        {sheet}
+      </div>
+    </>
   )
 }

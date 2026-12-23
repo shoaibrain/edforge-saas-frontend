@@ -269,6 +269,8 @@
     "needYou_one": "{{label}} {{n}}, तपाईंले हेर्नुपर्ने",
     "needYou_other": "{{label}} {{n}}, तपाईंले हेर्नुपर्ने",
     "back": "पछाडि",
+    "backTo": "{{place}} मा फर्कनुहोस्",
+    "more": "थप",
     "switcher": "यहाँ जानुहोस्",
     "sections": "{{module}} का खण्डहरू",
     "search": "खोज्नुहोस्",
