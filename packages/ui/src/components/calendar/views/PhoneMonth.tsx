@@ -2,7 +2,7 @@ import type { KeyboardEvent } from 'react'
 import type { MonthDay, ScheduleDay } from '../engine'
 import { cn, focusRing } from '../../../utils'
 import { CalendarPane } from './CalendarPane'
-import { MONTH_WORDS, type MonthWords } from './MonthGrid'
+import { inSentence, MONTH_WORDS, type MonthWords } from './MonthGrid'
 import { ScheduleList, type ScheduleListProps } from './ScheduleList'
 
 export interface PhoneMonthProps extends Omit<ScheduleListProps, 'days' | 'items' | 'onEarlier' | 'onLater'> {
@@ -62,7 +62,7 @@ function PhoneDay({ day, from, to, on, onPick, words }: PhoneDayProps) {
     <button
       type="button"
       data-day={day.date}
-      aria-label={[day.label, off && words.noSchool.toLowerCase(), day.exam && words.exams, words.count(day.items.length)].filter(Boolean).join(', ')}
+      aria-label={[day.label, off && words.noSchool.toLowerCase(), day.exams && inSentence(day.exams), words.count(day.items.length)].filter(Boolean).join(', ')}
       aria-pressed={on}
       aria-current={day.today ? 'date' : undefined}
       onClick={() => onPick(day.date)}

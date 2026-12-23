@@ -18,8 +18,8 @@ const days = Array.from({ length: 35 }, (_, i) => {
   return { date, number: String(Number(date.slice(8))), outside: !date.startsWith('2027-02') }
 })
 const item = (id: string, kind: string, start: string, more: Partial<CalendarItem> = {}): CalendarItem => ({ id, kind, title: id, start, ...more })
-const month = (items: CalendarItem[], lead?: string) => {
-  const cells = monthDays(days, items, { dates, kinds, today: '2027-02-10', lead })
+const month = (items: CalendarItem[], lead?: string, exams = dates.exams) => {
+  const cells = monthDays(days, items, { dates: { ...dates, exams }, kinds, today: '2027-02-10', lead })
   return (date: string) => cells.find((cell) => cell.date === date)!
 }
 
@@ -35,6 +35,13 @@ describe('monthDays', () => {
     expect(ends('2027-02-18')).toEqual([['exam', false, true]])
     expect(at('2027-02-19').closed).toEqual({ title: 'Staff learning day', common: true })
     expect(ends('2027-02-22')).toEqual([['exam', true, true]])
+  })
+
+  it('draws no exam rule for a viewer whose exams are off, and keeps the closed days', () => {
+    const at = month([], undefined, [])
+    expect(at('2027-02-16')).toMatchObject({ exam: false, bars: [] })
+    expect(at('2027-02-16').exams).toBeUndefined()
+    expect(at('2027-02-15').closed?.title).toBe('Presidents’ Day')
   })
 
   it('gives each leave its own lane, and its status only when there is room for the words', () => {
