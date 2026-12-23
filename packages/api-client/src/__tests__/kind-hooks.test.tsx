@@ -332,6 +332,13 @@ describe('what a hook will not ask', () => {
     expect(calls).toHaveLength(0)
   })
 
+  it.each(['acadTransport', 'acadBusTracking'])('no live bus while %s is off', (key) => {
+    const on = { ...switches(true), [key]: false }
+    expect(mount(() => kinds.useLiveTrips(S), on).result.current.state).toBe('off')
+    expect(mount(() => kinds.useStudentBus(S, 'st1'), on).result.current.state).toBe('off')
+    expect(calls).toHaveLength(0)
+  })
+
   it('nothing until it knows which school, record or paper', () => {
     expect(mount(() => kinds.useStudentList(undefined)).result.current.state).toBe('loading')
     expect(mount(() => kinds.useScores(S, 'e1', {})).result.current.state).toBe('loading')
@@ -341,6 +348,20 @@ describe('what a hook will not ask', () => {
   it('acts in the role it is told', async () => {
     mount(() => kinds.useStudentRecord(S, 'st1', { role: 'Parent' }))
     await waitFor(() => expect(calls[0]?.role).toBe('Parent'))
+  })
+})
+
+describe('night attendance someone else saved first', () => {
+  it('reads the sheet again and hands the page the reason', async () => {
+    const index = await import('../index')
+    const changed = Object.assign(new Error('changed'), { response: { status: 409, data: { code: 'ROLL_CALL_CHANGED', message: 'changed' } } })
+    const put = vi.spyOn(index, 'apiPut').mockRejectedValueOnce(changed)
+    const { result } = mount(() => ({ sheet: kinds.useNightAttendance(S, 'h1', night), save: kinds.useSaveNightAttendance(S, 'h1', night) }))
+    await waitFor(() => expect(result.current.sheet.state).toBe('ready'))
+    await act(() => result.current.save.mutateAsync({ version: 1, entries: [] } as never).catch(() => undefined))
+    await waitFor(() => expect(calls.filter((c) => c.method === 'GET')).toHaveLength(2))
+    expect(result.current.save.error).toBe(changed)
+    put.mockRestore()
   })
 })
 

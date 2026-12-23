@@ -58,21 +58,21 @@ interface ReadOptions<T> {
   fetch: () => Promise<T>
   /** The ids and filters the request needs are known. */
   ready: boolean
-  /** The school's switch this kind sits behind. */
-  feature?: FeatureKey
+  /** The school's switch this kind sits behind, or every one of several. */
+  feature?: FeatureKey | readonly FeatureKey[]
   canRead?: boolean
   staleTime?: number
 }
 
 /** What to show before any request goes out: undefined once the request may go. */
-function useGate(feature: FeatureKey | undefined, canRead: boolean) {
+function useGate(feature: ReadOptions<unknown>['feature'], canRead: boolean) {
   const client = useQueryClient()
   const { data, status } = useQuery({ ...featureSwitchesQuery(), enabled: !!feature && canRead })
   let gate: ReadState | undefined
   if (!canRead) gate = 'refused'
   else if (feature && status === 'pending') gate = 'loading'
   else if (feature && status === 'error') gate = 'failed'
-  else if (feature && !switchIsOn(data, feature)) gate = 'off'
+  else if (feature && ![feature].flat().every((key) => switchIsOn(data, key))) gate = 'off'
   const askSwitches = useCallback(() => void client.invalidateQueries({ queryKey: featureSwitchesKey() }), [client])
   return { gate, askSwitches }
 }
