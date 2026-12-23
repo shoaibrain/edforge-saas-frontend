@@ -1,5 +1,5 @@
 /**
- * What five approved screens (design 2.0.1) draw of Alder Ridge that the design's data file does not
+ * What five approved screens (design 2.0.2) draw of Alder Ridge that the design's data file does not
  * carry: Students, Classes, Take attendance, Staff and Today on Wednesday, February 10, 2027 at
  * 10:48 AM. It is the one place for these figures, so no page keeps its own copy. When the data file
  * gains one, take it from there and delete it here.
@@ -71,8 +71,8 @@ export const PRESENT_TODAY: Record<string, number | null> = {
 export const NO_HOMEROOM_TEACHER = '12B'
 export const ENROLLED_IN_ANOTHER_GRADE = { student: 'Abigail Snyder', classKey: '9B', enrolledGrade: '10' } as const
 
-/** Take attendance: Grade 8 B as its teacher saved it at 10:41 AM. Zoe Morris has no mark: her mother asked for sick leave. */
-export const HOMEROOM_ROLL = { classKey: '8B', late: { 'Owen Wright': '10:12' }, absent: ['Simon Myers'], noMark: ['Zoe Morris'], savedAt: '10:41' } as const
+/** Take attendance: Grade 8 B as its teacher saved it at 9:41 AM. Zoe Morris has no mark: her mother asked for sick leave. */
+export const HOMEROOM_ROLL = { classKey: '8B', late: { 'Owen Wright': '09:36' }, absent: ['Simon Myers'], noMark: ['Zoe Morris'], savedAt: '09:41' } as const
 /** The section attendance opens on for a period: Math in 9 B, Period 3. */
 export const PERIOD_ROLL = { classKey: '9B', subject: 'Math' } as const
 
@@ -87,7 +87,7 @@ export const LESSONS: readonly DrawnLesson[] = [
   { classKey: '11A', subject: 'Math', area: 'mathematics', teacher: 'Claire Greene', meets: daily(5) },
   { classKey: '8A', subject: 'Science', area: 'science', teacher: 'Claire Greene', meets: daily(7) },
   { classKey: '10A', subject: 'Science', area: 'science', teacher: 'Claire Greene', meets: [[2, 6], [4, 6]] },
-  { classKey: '11B', subject: 'Science', area: 'science', teacher: 'Ryan Doyle', meets: [[1, 2], [5, 2]] },
+  { classKey: '11B', subject: 'Science', area: 'science', teacher: 'Ryan Doyle', meets: [[1, 2], [3, 2], [5, 2]] },
   { classKey: '8A', subject: 'History', area: 'social_studies', teacher: 'Paul Rivera', meets: daily(4) },
   { classKey: '8B', subject: 'History', area: 'social_studies', teacher: 'Paul Rivera', meets: daily(5) },
   { classKey: '5A', subject: 'Spanish', area: 'world_languages', teacher: 'Allison Porter', meets: daily(1) },
@@ -96,15 +96,12 @@ export const LESSONS: readonly DrawnLesson[] = [
   { classKey: '12B', subject: 'Science', area: 'science', teacher: 'Rebecca Sanders', meets: daily(4) },
   { classKey: '6A', subject: 'Art', area: 'arts', teacher: 'Paige Lawson', meets: [[3, 2]] },
 ]
-/**
- * Today's covers, as Today draws them. The data file and the Staff screen put Walter Lawson in 11 B,
- * Room 303, not in 10 B: Today is followed, because Today is the page that reads covers.
- */
+/** Today's covers, as Today and Staff draw them. */
 export const COVERS = [
   { classKey: '5A', subject: 'Spanish', period: 1, away: 'Allison Porter', by: 'Kyle Lindgren' },
   { classKey: '10A', subject: 'Science', period: 1, away: 'Ryan Doyle', by: 'Paige Young' },
   { classKey: '11B', subject: 'Spanish', period: 1, away: 'Jasmine Garcia', by: 'Angelina Turner' },
-  { classKey: '10B', subject: 'Science', period: 2, away: 'Ryan Doyle', by: 'Walter Lawson' },
+  { classKey: '11B', subject: 'Science', period: 2, away: 'Ryan Doyle', by: 'Walter Lawson' },
 ] as const
 
 type Seen = 'now' | 'never' | 'noTime' | { minutes: number } | { today: string } | { yesterday: string }
