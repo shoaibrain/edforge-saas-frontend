@@ -5,13 +5,20 @@
 
 /* Paper at night (SP-7, ruling 23): in dark a document stays paper, a dimmed,
    slightly warm sheet (kit bundle.css). */
-:root { --paper-night: brightness(.82) sepia(.14); }
+:root {
+  --paper-night: brightness(.82) sepia(.14);
+  /* Paper lift and the sheet behind a pile (kit docs.css .ed-leaf.real, .ed-back). */
+  --paper-lift: 0 0 0 .5px rgba(36,33,29,.16), 0 1px 2px rgba(36,33,29,.08), 0 8px 20px -8px rgba(36,33,29,.22);
+  --paper-lift-night: 0 8px 20px -8px rgba(0,0,0,.7);
+  --paper-back: 0 0 0 .5px rgba(36,33,29,.26), 0 2px 8px -3px rgba(36,33,29,.25);
+}
 
 /*
  * Layers of dated things (CL-8): the fill says whose it is. Transcribed from the
  * design kit (shell.css, "Layers of dated things"); the dark fills are the kit's
  * hand-tuned values, which tokens.json does not carry yet.
- * Exams, health, fees and staff each have a fill; events, holidays and leave share one.
+ * Exams, health, fees and staff each have a fill. Events and holidays share one;
+ * leave keeps background-secondary in every theme (.ly-lv, .k-leave).
  */
 :root, [data-theme="light"], [data-theme="light-more-contrast"], .ef-look-light {
   --layer-exams-fill: color-mix(in srgb, rgb(var(--area-academics-mark)) 30%, rgb(var(--background-secondary)));
@@ -19,6 +26,7 @@
   --layer-fees-fill: color-mix(in srgb, rgb(var(--area-finance-mark)) 22%, rgb(var(--background-secondary)));
   --layer-staff-fill: color-mix(in srgb, rgb(var(--area-people-mark)) 9%, rgb(var(--background-secondary)));
   --layer-events-fill: rgb(var(--background-secondary));
+  --layer-leave-fill: rgb(var(--background-secondary));
 }
 .dark, [data-theme="dark"], .ef-look-dark {
   --layer-exams-fill: #3b2f6e;
@@ -26,6 +34,7 @@
   --layer-fees-fill: #1f3350;
   --layer-staff-fill: #33252f;
   --layer-events-fill: rgb(var(--background-tertiary));
+  --layer-leave-fill: rgb(var(--background-secondary));
 }
 [data-theme="dark-more-contrast"] {
   --layer-exams-fill: #43357c;
@@ -33,4 +42,5 @@
   --layer-fees-fill: #243a5a;
   --layer-staff-fill: #3a2a36;
   --layer-events-fill: rgb(var(--background-tertiary));
+  --layer-leave-fill: rgb(var(--background-secondary));
 }
