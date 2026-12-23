@@ -16,7 +16,8 @@
     "./save-queue": "./src/save-queue/index.ts",
     "./features": "./src/features/index.ts",
     "./photos": "./src/photos.ts",
-    "./school-life": "./src/school-life/index.ts"
+    "./school-life": "./src/school-life/index.ts",
+    "./hooks": "./src/hooks/index.ts"
   },
   "files": ["src"],
   "scripts": {

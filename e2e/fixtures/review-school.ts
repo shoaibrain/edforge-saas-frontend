@@ -58,6 +58,8 @@ export function reviewScenario(name: string): RequestHandler[] | undefined {
   if (name.startsWith('finance-')) return financeScenarios[name]
   if (name.startsWith('people-')) return peopleScenarios[name]
   if (name.startsWith('shell-today-parent')) return familyTodayScenarios[name]
+  // The office Today reads the review school's defaults below; it has no handlers of its own yet.
+  if (name === 'shell-today-today:default') return []
   return undefined
 }
 
