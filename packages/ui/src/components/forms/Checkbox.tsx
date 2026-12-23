@@ -14,16 +14,17 @@ import { Field, useFieldContext, type FieldProps } from './Field'
 
 const checkboxBoxVariants = cva(
   cn(
-    'relative inline-flex shrink-0 items-center justify-center rounded-md border-2 transition-colors duration-fast ease-standard',
+    'relative inline-flex shrink-0 items-center justify-center transition-colors duration-fast ease-standard',
     'disabled:cursor-not-allowed disabled:opacity-60',
     focusRing
   ),
   {
     variants: {
       size: {
-        sm: 'h-4 w-4',
-        md: 'h-5 w-5',
-        lg: 'h-6 w-6',
+        sm: 'h-4 w-4 rounded-md border-2',
+        // The kit's check box (modules/finance .f-chk): 22px, 26px on touch, a 1.5px line, radius-xs.
+        md: 'size-[22px] touch:size-[26px] rounded-[var(--radius-xs)] border-[1.5px]',
+        lg: 'h-6 w-6 rounded-md border-2',
       },
       checked: {
         true: 'border-[rgb(var(--action-primary-bg))] bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]',
@@ -34,6 +35,7 @@ const checkboxBoxVariants = cva(
         false: '',
       },
     },
+    compoundVariants: [{ size: 'md', checked: false, class: 'bg-transparent' }],
     defaultVariants: {
       size: 'md',
       checked: false,
@@ -78,7 +80,8 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
     const resolvedInvalid = invalid ?? field?.invalid ?? false
     const resolvedChecked = Boolean(checked ?? defaultChecked)
     const describedBy = [ariaDescribedBy, field?.describedBy, descriptionId].filter(Boolean).join(' ') || undefined
-    const iconSize = size === 'sm' ? 'h-3 w-3' : size === 'lg' ? 'h-4 w-4' : 'h-3.5 w-3.5'
+    const iconSize = size === 'sm' ? 'h-3 w-3' : size === 'lg' ? 'h-4 w-4' : 'size-[15px]'
+    const iconStroke = size === 'sm' || size === 'lg' ? undefined : 2.6
     // A checkbox with no label of its own (a list row's, a list's "select all") has only its box to hit,
     // so on touch (HQ QA P1-8) the transparent input grows to 44 × 44 around it; the box looks the same.
     const standalone = !label && !description
@@ -129,7 +132,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
               'peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-[rgb(var(--border-focus))] peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[rgb(var(--background-primary))]'
             )}
           >
-            {indeterminate ? <Minus className={iconSize} /> : <Check className={iconSize} />}
+            {indeterminate ? <Minus className={iconSize} strokeWidth={iconStroke} /> : <Check className={iconSize} strokeWidth={iconStroke} />}
           </span>
         </span>
         {label || description ? (
