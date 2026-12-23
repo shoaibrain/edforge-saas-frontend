@@ -1,6 +1,6 @@
-import { render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
-import { DaySpine, OverviewColumns, OverviewLead, OverviewSection, type SpineRowView } from '..'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { DaySpine, OverviewColumns, OverviewLead, OverviewNeeds, OverviewPill, OverviewSection, type SpineRowView } from '..'
 
 const rows: SpineRowView[] = [
   { key: 'p1', time: '9:30 AM', name: 'Period 1', st: 'past', items: [{ key: 'nm', title: 'Grade 9 B and Grade 7 A didn’t take attendance', tone: 'warning', sub: 'Period 1 ended at 10:15 AM.' }] },
@@ -52,5 +52,39 @@ describe('OverviewSection', () => {
     rerender(<OverviewSection title="The counter this morning" rows={r} error={<p>Payments couldn’t load.</p>} />)
     expect(screen.queryByText('Blake Bennett, 10 A')).toBeNull()
     expect(screen.getByText('Payments couldn’t load.')).toBeInTheDocument()
+  })
+})
+
+describe('OverviewNeeds', () => {
+  it('draws nothing when no row needs anyone', () => {
+    const { container } = render(<OverviewNeeds title="Not on the clock" rows={[]} />)
+    expect(container.firstChild).toBeNull()
+  })
+
+  it('names the block and keeps each row with its one action', () => {
+    const onSelect = vi.fn()
+    render(
+      <OverviewNeeds
+        beside
+        title="Not on the clock"
+        rows={[{
+          key: 'late',
+          tile: <svg />,
+          title: '24 invoices are late',
+          sub: '$143,280 · up to 72 days late',
+          subTone: 'warning',
+          action: <OverviewPill onSelect={onSelect}>See 24 late invoices</OverviewPill>,
+        }]}
+      />,
+    )
+    expect(screen.getByRole('region', { name: 'Not on the clock' })).toBeInTheDocument()
+    expect(screen.getByText('$143,280 · up to 72 days late')).toHaveClass('text-state-warning-fg')
+    fireEvent.click(screen.getByRole('button', { name: 'See 24 late invoices' }))
+    expect(onSelect).toHaveBeenCalledOnce()
+  })
+
+  it('shows the block error in place of the card, never the page', () => {
+    render(<OverviewNeeds title="Not on the clock" rows={[]} error={<p>Couldn't load this.</p>} />)
+    expect(screen.getByText("Couldn't load this.")).toBeInTheDocument()
   })
 })

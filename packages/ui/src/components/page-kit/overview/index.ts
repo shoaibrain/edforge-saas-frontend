@@ -2,3 +2,5 @@ export { OverviewLead, type OverviewLeadProps, type LeadFigure } from './Overvie
 export { OverviewColumns, type OverviewColumnsProps } from './OverviewColumns'
 export { DaySpine, type DaySpineProps, type SpineRowView, type SpineItem, type SpineState } from './DaySpine'
 export { OverviewSection, type OverviewSectionProps, type OverviewRow } from './OverviewSection'
+export { OverviewNeeds, type OverviewNeedsProps, type NeedRow } from './OverviewNeeds'
+export { OverviewPill, type OverviewPillProps } from './OverviewPill'
