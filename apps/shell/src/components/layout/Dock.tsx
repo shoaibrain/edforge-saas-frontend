@@ -27,7 +27,7 @@ import { Avatar, PlaceGlyph, cn, shellScroll, useShellScroll, useShellScrollPart
 import { useTranslation } from '@edforge/i18n'
 import type { PhoneChromeAction } from '@edforge/config/phone-chrome'
 import { returnToAccount } from '@edforge/config/account-sheet'
-import { useDockPlaceValue, type DockBack, type DockJobAction, type DockPlace as PagePlace } from '@edforge/config/dock-place'
+import { setDockOwnsSearch, useDockPlaceValue, type DockBack, type DockJobAction, type DockPlace as PagePlace } from '@edforge/config/dock-place'
 import { dockFor, fillJob } from '@edforge/config/dock'
 import { isSearchAvailable, openSearch, subscribeSearch } from '@edforge/config/search-channel'
 import { useAuthStore } from '../../stores/auth.store'
@@ -205,12 +205,12 @@ function Capsule({ label, tabs, activeId, tapAllowed, children }: {
 }
 
 /** Search, at the trailing end of the row before you (DK-13). Drawn once a search surface has registered. */
-function SearchCircle() {
+function SearchCircle({ label }: { label?: string }) {
   const { t } = useTranslation('nav')
   const available = useSearchAvailable()
   if (!available) return null
   return (
-    <button type="button" data-dock-part="" data-dock-search="" aria-label={t('dock.search')} aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K /" onClick={() => openSearch()} className={CIRCLE}>
+    <button type="button" data-dock-part="" data-dock-search="" aria-label={label || t('dock.search')} aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K /" onClick={() => openSearch()} className={CIRCLE}>
       <Search aria-hidden="true" strokeWidth={1.9} />
     </button>
   )
@@ -565,7 +565,7 @@ function ContextPieces({ dock, place, model, device, tapAllowed, account, today 
           case 'more':
             return <DockMore key="more" items={place.more ?? []} />
           case 'search':
-            return <SearchCircle key="search" />
+            return <SearchCircle key="search" label={place.searchLabel} />
           case 'today-pill':
             return (
               <div key="today-pill" data-dock-part="" data-quiet="" className="ef-dk-pill ef-glass-clear">
@@ -617,7 +617,9 @@ export function Dock({ device }: { device: DockDevice }) {
   // A v2 list or record lays its own pieces in the dock (DK-16); a page that says nothing keeps the places dock.
   const page = useDockPlaceValue()
   const place = useMemo(() => (role && page && page.shape !== 'task' ? heldToRules(page, role, device) : null), [role, page, device])
-  const ctx = useMemo(() => (place && !selecting && model.level !== 'hidden' ? contextDock(device, contextBase(model), place) : null), [place, selecting, model, device])
+  // The pieces the page's list or record lays in the dock; a list choosing rows sets them aside for Done and its action.
+  const idle = useMemo(() => (place && derived.level !== 'hidden' ? contextDock(device, contextBase(derived), place) : null), [place, derived, device])
+  const ctx = selecting ? null : idle
   // Only a dock with a place to keep condenses; a pushed screen never does (§4.3).
   const keeps = model.level === 'portal' || ((model.level === 'root' || model.level === 'module') && model.activeId !== null)
   // A list or record dock stays as it is while the page scrolls (kit: a dock the page made is pinned).
@@ -628,6 +630,12 @@ export function Dock({ device }: { device: DockDevice }) {
   const look = useShellScroll((s) => s.dockLook)
   const frost = useShellScroll((s) => s.dockFrost)
   const searchAvailable = useSearchAvailable()
+  // While the dock's search circle is on screen it is the page's search, so a list draws no field of its
+  // own (DK-13; the design's phone and iPad lists have none). A list choosing rows keeps it: the circle
+  // comes back with its dock. Set before paint, so a list never shows its field for a frame.
+  const ownsSearch = searchAvailable && (idle ? idle.pieces.some((p) => p.kind === 'search') : derived.level === 'root' || derived.level === 'module' || derived.level === 'portal')
+  useLayoutEffect(() => setDockOwnsSearch(ownsSearch), [ownsSearch])
+  useLayoutEffect(() => () => setDockOwnsSearch(false), [])
   const placesKey = `${model.level === 'root' || model.level === 'module' ? model.places.map((p) => p.id).join() : ''}|${ctx ? ctx.pieces.map((p) => p.kind).join() : ''}`
   const fit = useDockFit(row, device, `${model.level}|${placesKey}|${i18n.language}|${searchAvailable}`)
   // One account sheet on every level, hidden dock included: a module's set-up row and a setup

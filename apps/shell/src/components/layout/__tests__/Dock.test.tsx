@@ -12,7 +12,7 @@ import { Check, Mail } from 'lucide-react'
 import { initI18n } from '@edforge/i18n'
 import { publishPhoneChrome, type PhoneChromeHandle } from '@edforge/config/phone-chrome'
 import { registerSearch } from '@edforge/config/search-channel'
-import { publishDockPlace, type DockPlace as PagePlace, type DockPlaceHandle } from '@edforge/config/dock-place'
+import { dockOwnsSearch, publishDockPlace, type DockPlace as PagePlace, type DockPlaceHandle } from '@edforge/config/dock-place'
 
 const state = vi.hoisted(() => ({
   user: null as Record<string, unknown> | null,
@@ -201,6 +201,47 @@ describe('Search (DK-13)', () => {
     expect(handler).toHaveBeenCalledTimes(1)
     act(() => unregister())
     expect(screen.queryByRole('button', { name: 'Search' })).not.toBeInTheDocument()
+  })
+
+  it('while its circle is on screen the dock is the page\'s search, so a list draws no field of its own', () => {
+    at('/academics/students')
+    const unregister = registerSearch(() => {})
+    const { unmount } = renderDock()
+    expect(row()).toHaveAttribute('data-dock', 'module')
+    expect(dockOwnsSearch()).toBe(true)
+    unmount()
+    expect(dockOwnsSearch()).toBe(false)
+    renderDock('ipad')
+    expect(dockOwnsSearch()).toBe(true)
+    cleanup()
+    unregister()
+    renderDock()
+    expect(dockOwnsSearch()).toBe(false)
+  })
+
+  it('a list choosing rows keeps it; a pushed screen and a task, with no circle, do not own search', () => {
+    const unregister = registerSearch(() => {})
+    at('/academics/students')
+    chrome = publishPhoneChrome({ title: 'Students', hideTabBar: false, back: { label: 'Done', onPress: () => {} }, primaryAction: { label: 'Message', icon: Mail, onPress: () => {} } })
+    renderDock()
+    expect(row()).toHaveAttribute('data-dock', 'pushed')
+    expect(dockOwnsSearch()).toBe(true)
+    cleanup()
+    chrome.release()
+    chrome = null
+    at('/academics/classrooms/cls-1', ADMIN, { canGoBack: true })
+    chrome = publishPhoneChrome({ chrome: 'pushed', title: '5 A', hideTabBar: false, primaryAction: { label: 'Take attendance', icon: Check, onPress: () => {} } })
+    renderDock()
+    expect(row()).toHaveAttribute('data-dock', 'pushed')
+    expect(dockOwnsSearch()).toBe(false)
+    cleanup()
+    chrome.release()
+    chrome = null
+    at('/finance/payments/record')
+    renderDock()
+    expect(document.querySelector('[data-dock]')).toBeNull()
+    expect(dockOwnsSearch()).toBe(false)
+    unregister()
   })
 
   it('reads "खोज्नुहोस्" in Nepali', async () => {
@@ -673,6 +714,21 @@ describe('A v2 list or record lays its own pieces in the dock (DK-16, kit contex
     expect(today).toHaveAccessibleDescription('Press and hold, or press the up arrow, to go to another area')
     fireEvent.click(screen.getByRole('button', { name: 'Admit a student' }))
     expect(admit).toHaveBeenCalledOnce()
+  })
+
+  it('a list\'s search circle is named for what it finds, and is the list\'s search; a record with More owns none', () => {
+    v2('/academics/students', PRINCIPAL)
+    says({ shape: 'list', kind: 'Student', searchLabel: 'Name, ID or parent', jobs: { 'Admit a student': { onPress: () => {} } } })
+    renderDock()
+    expect(names()).toEqual(['Today', 'Admit a student', 'Name, ID or parent'])
+    expect(dockOwnsSearch()).toBe(true)
+    cleanup()
+    place?.release()
+    v2('/academics/students/s-1', PRINCIPAL)
+    says({ shape: 'record', kind: 'Student', back: { label: 'Students' }, more: [{ label: 'Print report card', onPress: () => {} }] })
+    renderDock()
+    expect(names()).toEqual(['Back to Students', 'More'])
+    expect(dockOwnsSearch()).toBe(false)
   })
 
   it('the same list on an iPad keeps the area\'s places beside the pill, and you at the end', () => {

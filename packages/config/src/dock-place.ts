@@ -72,6 +72,11 @@ export interface DockPlace {
    * dock a group of buttons trades them (kit `pushed`).
    */
   places?: boolean
+  /**
+   * A list's search circle is named for what it finds, the list's search
+   * placeholder ("Name, ID or parent"). Default: "Search".
+   */
+  searchLabel?: string
 }
 
 export interface DockPlaceHandle {
@@ -125,6 +130,7 @@ export function samePlace(a: DockPlace, b: DockPlace): boolean {
     !!a.self === !!b.self &&
     !!a.asks === !!b.asks &&
     a.places === b.places &&
+    a.searchLabel === b.searchLabel &&
     sameValues(a.values, b.values) &&
     sameJobs(a.jobs, b.jobs) &&
     sameMore(a.more, b.more) &&
