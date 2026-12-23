@@ -195,6 +195,12 @@ describe('<RollCall> Take attendance rulings (Academics hand-in 23: T-1, T-3, T-
     expect(screen.getByText('Not here').closest('section')).toHaveAttribute('inert')
   })
 
+  it('takes the leave line in the page\'s own words', () => {
+    render(<Harness initial={ROOM} onLeave={[{ name: 'Zoe Morris', until: 'Friday' }]} leaveLine="Sick leave asked until Friday: Zoe Morris" />)
+    expect(screen.getByText('Sick leave asked until Friday: Zoe Morris')).toBeInTheDocument()
+    expect(screen.queryByText(/^On leave:/)).toBeNull()
+  })
+
   it('the save label is the consumer\'s, so changing a saved roll reads Save changes', () => {
     render(<Harness initial={ROOM} saveLabel="Save changes" />)
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument()

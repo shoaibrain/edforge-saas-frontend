@@ -108,6 +108,8 @@ export interface RollCallProps {
   notes?: readonly ReactNode[]
   /** People on approved leave: not on the roll, named in one line under the grid. */
   onLeave?: readonly AttendanceOnLeave[]
+  /** The leave line in the page's own words, in place of "On leave: …": "Sick leave asked until Friday: Zoe Morris". */
+  leaveLine?: ReactNode
   /** Keeps the Faces / List choice per person. */
   viewerId?: string
   /** Tenant locale for numbers and times. Default: the reader's language. */
@@ -168,6 +170,7 @@ export function RollCall({
   words: wordsProp,
   notes,
   onLeave,
+  leaveLine: leaveLineProp,
   viewerId,
   locale,
   timeZone,
@@ -344,15 +347,16 @@ export function RollCall({
 
   const leaveLine = useMemo(
     () =>
-      onLeave?.length
+      leaveLineProp ??
+      (onLeave?.length
         ? t('attendanceRoll.onLeave', {
             names: listFormat(
               lang,
               onLeave.map((p) => (p.until ? t('attendanceRoll.leaveUntil', { name: p.name, until: p.until }) : p.name)),
             ),
           })
-        : null,
-    [onLeave, lang, t],
+        : null),
+    [leaveLineProp, onLeave, lang, t],
   )
 
   const n = (v: number) => num.format(v)
