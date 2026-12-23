@@ -27,6 +27,7 @@ export const Tick = forwardRef<HTMLInputElement, TickProps>(function Tick({ chec
   }, [mixed])
   return (
     <span className={cn('relative inline-grid h-5 w-5 flex-none place-items-center align-middle', className)}>
+      {/* eslint-disable-next-line edforge-design-system/prefer-ui-form-controls -- the row-select box of the table kit (DT-7), indeterminate for a partial selection */}
       <input
         ref={(el) => {
           inner.current = el

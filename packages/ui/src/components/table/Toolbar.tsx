@@ -83,6 +83,7 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
         )}
       >
         <Search className="h-4 w-4 flex-none" aria-hidden="true" />
+        {/* eslint-disable-next-line edforge-design-system/prefer-ui-form-controls -- the table's own search field, drawn as the approved toolbar's 240px search (DT-2) */}
         <input
           type="search"
           value={text}
@@ -117,7 +118,7 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
       ))}
     </>
   ) : null
-  const fade = '[mask-image:linear-gradient(to_right,#000_calc(100%-24px),transparent)] [scrollbar-width:none]'
+  const fade = '[mask-image:linear-gradient(to_right,rgb(var(--text-primary))_calc(100%-24px),transparent)] [scrollbar-width:none]'
   const viewSwitch =
     view && onView && !phone ? (
       <span role="radiogroup" aria-label={labels.view} className="ms-auto inline-flex flex-none rounded-full bg-background-tertiary p-0.5">
