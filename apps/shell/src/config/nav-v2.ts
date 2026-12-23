@@ -10,8 +10,9 @@
  * uat yet is not drawn: there is no dead button.
  */
 import type { LucideIcon } from 'lucide-react'
-import { CalendarDays, ClipboardCheck, Clock, Coins, CalendarX, CreditCard, FileText, GraduationCap, Home, LayoutGrid, Presentation, Receipt, Settings, Store, UserCheck, UsersRound, Wallet } from 'lucide-react'
+import { CalendarDays, ClipboardCheck, Clock, Coins, CalendarX, CreditCard, FileText, GraduationCap, Home, LayoutGrid, MessageSquare, Presentation, Receipt, Settings, Store, UserCheck, UsersRound, Wallet } from 'lucide-react'
 import type { PlaceGlyphId } from '@edforge/ui'
+import { hasV2Page, isPlaceWired } from './nav-v2-pages'
 import type { UserIdentity } from '@edforge/types'
 import { switchIsOn } from '@edforge/api-client/features'
 import type { NavItem, NavItemGroup } from './sidebar-modules'
@@ -122,10 +123,27 @@ const OWNED_ON_UAT: Readonly<Record<string, string>> = {
 
 /** A place's route on uat for a role, or null when it has no page there yet. */
 export function routeOnUat(placeId: string, role: V2Role): string | null {
+  // A v2 page built for the role opens at the design's route (pages/v2/<place>), once the router shows it there.
+  if (isPlaceWired(placeId) && hasV2Page(placeId, role)) return ROUTES[placeId] ?? null
   if (placeId === 'today' && TODAY_ON_UAT[role]) return TODAY_ON_UAT[role]!
   const route = ROUTES[placeId]
   if (!route) return null
   return route in ON_UAT ? ON_UAT[route] : route
+}
+
+/**
+ * A design link (`place`, `place/view`, either with `#anchor`, as Today's
+ * buttons name them in the design's places/links.json) as a URL on uat, or
+ * null when nothing on uat opens it yet. The view is the page's own to read;
+ * the anchor rides along as the hash. A route's `$params` come from `params`.
+ */
+export function placeHref(target: string, role: V2Role, params: Readonly<Record<string, string>> = {}): string | null {
+  const [path, anchor] = target.split('#')
+  const route = routeOnUat(path.split('/')[0], role)
+  if (!route) return null
+  const href = route.replace(/\$([A-Za-z]+)/g, (whole, name: string) => (params[name] !== undefined ? encodeURIComponent(params[name]) : whole))
+  if (href.includes('$')) return null
+  return anchor ? `${href}#${anchor}` : href
 }
 
 const STUDENTS_VIEW = { action: 'view', resource: 'students' } as const
@@ -149,6 +167,7 @@ const META: Readonly<Record<string, PlaceMeta>> = {
   finance: { labelKey: 'finance', icon: Wallet, permission: BILLING_VIEW },
   calendar: { labelKey: 'calendar', icon: CalendarDays, permission: { action: 'view', resource: 'calendar' } },
   settings: { labelKey: 'settings', icon: Settings, permission: { action: 'view', resource: 'settings' } },
+  messages: { labelKey: 'messages', icon: MessageSquare, requiresActiveSchool: true },
   'academics-overview': { labelKey: 'overview', icon: LayoutGrid, permission: STUDENTS_VIEW },
   students: { labelKey: 'students', icon: GraduationCap, permission: STUDENTS_VIEW, requiresActiveSchool: true },
   classes: { labelKey: 'classes', icon: Presentation, permission: { action: 'view', resource: 'classes' }, requiresActiveSchool: true },
