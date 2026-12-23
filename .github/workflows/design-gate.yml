@@ -1,0 +1,183 @@
+name: Design gate
+
+# The design gate (G-9) on every pull request into uat. It is not a required check: making it one
+# is Shoaib's decision.
+#
+# The approved design is private and this repository is public, so no code from a pull request runs
+# where the design or its key is, and nothing a pull request runs can reach this job's caches:
+#   design-build.yml  builds the pull request's app on pull_request: the pull request's own tree, no
+#                     secret, its caches in the pull request's scope. It uploads the built app only.
+#   this file         runs on pull_request_target, as it is on uat, never as the pull request changed
+#                     it, with no dependency cache. uat's gate tooling waits for that build of the
+#                     same head commit, downloads its app by run id and serves it as static files, and
+#                     judges the pull request read as data: its diff, sources (linted with uat's
+#                     ESLint config), routers, imports, design.lock.json, map.json and manifests. The
+#                     design repository is checked out beside the tooling at the commit
+#                     design.lock.json pins, with the read-only deploy key in the design-check
+#                     environment's DESIGN_REPO_DEPLOY_KEY. The page under test may reach only
+#                     localhost. Nothing is uploaded, and the log names ids, check names and scores.
+# So a pull request can neither print the design nor loosen the gate that judges it: the checks, the
+# calibration and the harness come from uat, and a build that fails or never comes fails the gate.
+
+on:
+  pull_request_target:
+    branches: [uat]
+
+concurrency:
+  group: design-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  design:
+    name: design-gate (screens this change reaches)
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    environment: design-check
+    env:
+      HAS_DESIGN_KEY: ${{ secrets.DESIGN_REPO_DEPLOY_KEY != '' && 'yes' || 'no' }}
+      DESIGN_GATE_APP: ${{ github.workspace }}/pr
+    steps:
+      - name: Checkout the gate tooling (uat)
+        uses: actions/checkout@v4
+        with:
+          path: tools
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Read the pull request as data
+        working-directory: tools
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          git fetch --no-tags origin "pull/$PR_NUMBER/head"
+          git worktree add --detach ../pr "$HEAD_SHA"
+          if git -C ../pr ls-files -s | grep -q '^120000'; then
+            echo "design-gate: the pull request adds a symbolic link; the design check reads its tree as plain files only" >&2
+            exit 1
+          fi
+          cp ../pr/scripts/design-parity/map.json scripts/design-parity/map.json
+          cp ../pr/scripts/design-parity/manifests/*.json scripts/design-parity/manifests/
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: tools/package.json
+
+      # No dependency cache: nothing restored into this job may come from a cache a build could write.
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: tools/.nvmrc
+
+      - name: Install the tooling's dependencies (uat's lockfile)
+        working-directory: tools
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium webkit
+
+      - name: Wait for the pull request's app to build
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          latest() {
+            gh api "repos/$REPO/actions/runs?event=pull_request&head_sha=$HEAD_SHA&per_page=100" --jq \
+              "[.workflow_runs[] | select(.path == \".github/workflows/design-build.yml\" and .head_sha == \"$HEAD_SHA\" and .head_repository.full_name == \"$REPO\" and any(.pull_requests[]?; .number == $PR_NUMBER))] | sort_by(.created_at) | last // empty | \"\(.id) \(.status) \(.conclusion)\""
+          }
+          for _ in $(seq 90); do
+            read -r id status conclusion <<< "$(latest)" || true
+            if [ "${status:-}" = completed ]; then
+              if [ "$conclusion" = success ]; then
+                echo "run_id=$id" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              echo "design-gate: the pull request's app did not build ($conclusion)" >&2
+              exit 1
+            fi
+            sleep 30
+          done
+          echo "design-gate: no finished build of the pull request's app after 45 minutes" >&2
+          exit 1
+
+      - name: Check the built app's size
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ steps.build.outputs.run_id }}
+        run: |
+          size=$(gh api "repos/$REPO/actions/runs/$RUN_ID/artifacts" --jq '[.artifacts[] | select(.name == "design-gate-app")][0].size_in_bytes // 0')
+          if [ "$size" -le 0 ] || [ "$size" -gt 104857600 ]; then
+            echo "design-gate: the built app is missing or over 100 MB ($size bytes)" >&2
+            exit 1
+          fi
+
+      # 4.1.3 and later refuse an archive entry that points outside the download path; v4 resolves to one.
+      - name: Download the pull request's built app
+        uses: actions/download-artifact@v4
+        with:
+          name: design-gate-app
+          path: app-build
+          run-id: ${{ steps.build.outputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Serve the built app
+        working-directory: tools
+        run: |
+          if [ -n "$(find ../app-build -type l -print -quit)" ] || [ ! -f ../app-build/index.html ] || [ "$(du -sb ../app-build | cut -f1)" -gt 314572800 ]; then
+            echo "design-gate: the built app has a symbolic link, no index.html, or is over 300 MB" >&2
+            exit 1
+          fi
+          nohup node scripts/e2e/serve-output.mjs ../app-build 3000 > /dev/null 2>&1 &
+          for _ in $(seq 60); do curl -sf -o /dev/null http://localhost:3000/ && exit 0; sleep 1; done
+          echo "design-gate: the built app did not start" >&2
+          exit 1
+
+      - name: Read the design pin
+        id: pin
+        working-directory: tools
+        run: |
+          if pin=$(node scripts/design-lock/lock.mjs pin); then
+            echo "repo=${pin% *}" >> "$GITHUB_OUTPUT"
+            echo "commit=${pin#* }" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout the approved design at its pinned commit
+        if: steps.pin.outputs.commit != '' && env.HAS_DESIGN_KEY == 'yes'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.pin.outputs.repo }}
+          ref: ${{ steps.pin.outputs.commit }}
+          ssh-key: ${{ secrets.DESIGN_REPO_DEPLOY_KEY }}
+          path: design
+          persist-credentials: false
+
+      - name: Build the approved design and fetch the locked files
+        if: steps.pin.outputs.commit != '' && env.HAS_DESIGN_KEY == 'yes'
+        working-directory: tools
+        run: |
+          (cd ../design && node tokens/build.mjs > /dev/null && node scripts/build-site.mjs > /dev/null)
+          echo "DESIGN_SOURCE_DIR=$GITHUB_WORKSPACE/design" >> "$GITHUB_ENV"
+          DESIGN_SOURCE_DIR="$GITHUB_WORKSPACE/design" node scripts/design-lock/lock.mjs fetch --out "$RUNNER_TEMP/design-locked"
+
+      - name: Say which design the gate reads
+        if: steps.pin.outputs.commit == '' || env.HAS_DESIGN_KEY != 'yes'
+        run: |
+          echo "design-gate: no design commit is pinned yet or DESIGN_REPO_DEPLOY_KEY is not set;"
+          echo "parity runs against the v1 approved screens in design/approved, and a locked module fails"
+
+      - name: Design gate on the screens the pull request reaches
+        working-directory: tools
+        env:
+          DESIGN_LOCKED_DIR: ${{ runner.temp }}/design-locked
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: node scripts/design-gate/gate.mjs --app ../pr --changed --base origin/uat --public-log --sample-over 6 --out "$RUNNER_TEMP/design-gate"
