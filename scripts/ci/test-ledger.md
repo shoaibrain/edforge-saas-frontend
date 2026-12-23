@@ -24,14 +24,21 @@ and the role sidebars (44 tests) block.
 
 | Added | Test | Reason | What fails | Owner, end date |
 |---|---|---|---|---|
-| 2026-12-19 | e2e/tests/request-budget.spec.ts › "/people/staff stays within its request budget" | known-failing | Phone makes 16 requests, budget 15 (extra: sections + presence summary). Fails on uat 6f26987 before this gate existed (19 Dec run, 3 tries each). | People lane, until 2027-01-08 |
 | 2026-12-19 | e2e/tests/request-budget.spec.ts › "/calendar stays within its request budget" | known-failing | Phone makes 18 requests, budget 17. Calendar is out of this release. Fails on uat 6f26987 before this gate existed (19 Dec run, 3 tries each). | kits lane, until 2027-01-08 |
-| 2026-12-19 | e2e/tests/shell/login-flash.spec.ts › "student never sees admin quick actions while context resolves" | known-failing | The student Today never shows the element the test waits for (likely the old Today markup after #1426). Fails on uat 6f26987 before this gate existed (19 Dec run, 3 tries each). | chrome lane, until 2027-01-08 |
 | 2026-12-19 | e2e/tests/shell/year-planner-phone.spec.ts › "year page renders months and terms" | known-failing | The principal school-year page on phone does not render months and terms. Fails on uat 6f26987 before this gate existed (19 Dec run, 3 tries each). | kits lane, until 2027-01-08 |
-| 2026-12-19 | e2e/tests/shell/rbac-sidebar.spec.ts › "Student home is the student portal" | known-failing | Waits for a "My Grades" sidebar link; #1426 replaced the student places with Today, Calendar and Settings, so the expectation is out of date and needs updating, not deleting. Fails on uat 6f26987 before this gate existed (19 Dec run, 3 tries). | chrome lane, until 2027-01-08 |
 
 Released 19 Dec: the four avatars.spec.ts tests and "Payments shows the picture…" failed only
 because the CI static server had no /avatar/* route (a deploy serves it from api/avatar);
 scripts/e2e/serve-output.mjs now serves it, and all five pass and block again.
+
+Released 23 Dec: "/people/staff stays within its request budget". The phone dock read the staff
+summary for a "can't sign in" badge it never draws on the staff list (the lit place carries none);
+the dock now leaves that read to the cache where no badge can show it. Phone 15 of 15; it blocks again.
+
+Released 23 Dec: login-flash "student never sees admin quick actions…" and rbac-sidebar "Student home
+is the student portal". Both waited for the old student links (My Grades, My Attendance, My Schedule)
+that #1426 removed when the student sidebar was matched to the approved design: Home and Settings,
+as Sidebar.test.tsx pins. They now wait for the student's Today and those places, and still assert
+that no admin action or module place ever shows. Both pass and block again.
 
 Flaky but passing on retry (not quarantined; CI retries twice): rbac-sidebar "VicePrincipal sees…" and "Counselor sees…" at 820 px.

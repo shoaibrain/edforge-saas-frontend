@@ -1,0 +1,24 @@
+/**
+ * A place's route: its v2 page when v2Frame is on and the page is built for
+ * the signed-in role (pages/v2/<place>), else the page it had before. The
+ * router's own pending boundary covers the lazy load, as for any route.
+ */
+import type { RouteComponent } from '@tanstack/react-router'
+import { useAuthStore } from '../../stores/auth.store'
+import { useAppStore } from '../../stores/app.store'
+import { v2FrameOn, v2Role } from '../../config/nav-v2'
+import { v2PageFor, wirePlace, type V2PageSource } from '../../config/nav-v2-pages'
+
+export function placePage(place: string, Before: RouteComponent, source?: V2PageSource): RouteComponent {
+  wirePlace(place)
+  function PlacePage() {
+    const user = useAuthStore((s) => s.user)
+    const schoolId = useAppStore((s) => s.activeSchoolId)
+    const role = v2FrameOn() ? v2Role(user, schoolId) : null
+    const Page = role ? v2PageFor(place, role, source) : null
+    return Page ? <Page /> : <Before />
+  }
+  PlacePage.displayName = `PlacePage(${place})`
+  // A lazy route component keeps its preload, so a hover or a dock press still warms it.
+  return Object.assign(PlacePage, { preload: Before.preload })
+}
