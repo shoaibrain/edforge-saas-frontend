@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import type * as Hooks from '@edforge/api-client/hooks'
@@ -13,10 +13,14 @@ vi.mock('@edforge/api-client/hooks', async (orig) => {
     useStaffToday: () => ({ in: real.known(44), onStaff: real.known(48) }),
   }
 })
+const counterRead = { failed: false, refetch: vi.fn() }
 vi.mock('@edforge/finance-services', async () => {
   const { known } = await import('@edforge/api-client/hooks')
   return {
-    usePaymentsSummary: (_s: string, p: { from: string; to: string }) => ({ data: p.from === p.to ? { totalCount: 14, netCollected: 38400 } : { totalCount: 60, netCollected: 273200 } }),
+    usePaymentsSummary: (_s: string, p: { from: string; to: string }) =>
+      p.from === p.to && counterRead.failed
+        ? { data: undefined, isError: true, refetch: counterRead.refetch }
+        : { data: p.from === p.to ? { totalCount: 14, netCollected: 38400 } : { totalCount: 60, netCollected: 273200 } },
     useLateBills: () => ({ count: known(24), amount: known(143280) }),
   }
 })
@@ -61,5 +65,16 @@ describe('LeaderPage (admin)', () => {
     expect(screen.getByText('24 invoices are late')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'See 24 late invoices' })).toBeNull()
     expect(screen.queryByText('Admit a student')).toBeNull()
+  })
+
+  it('says the counter couldn’t load in its own place, with Try again, and keeps the rest of Today', () => {
+    counterRead.failed = true
+    render(<LeaderPage persona="admin" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByRole('heading', { name: 'The counter this morning' })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Couldn\'t load payments. The rest of Today is up to date.')
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(counterRead.refetch).toHaveBeenCalled()
+    expect(screen.getByText('24 invoices are late')).toBeInTheDocument()
+    counterRead.failed = false
   })
 })

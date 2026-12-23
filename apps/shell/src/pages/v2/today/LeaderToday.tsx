@@ -6,7 +6,7 @@
  * forms lane, passed in as `parts.Filled` so this page never draws its own.
  */
 import type { ComponentType, ReactNode } from 'react'
-import { DaySpine, DaySpineSkeleton, JobChip, OverviewColumns, OverviewLead, OverviewLeadSkeleton, OverviewNeeds, OverviewPill, OverviewSection, type LeadFigure, type NeedRow, type OverviewRow } from '@edforge/ui'
+import { DaySpine, DaySpineSkeleton, ErrorState, JobChip, OverviewColumns, OverviewLead, OverviewLeadSkeleton, OverviewNeeds, OverviewPill, OverviewSection, type LeadFigure, type NeedRow, type OverviewRow } from '@edforge/ui'
 import type { ItemAction, LeaderRowView } from './model/leader-view'
 
 export interface TodayParts {
@@ -21,6 +21,8 @@ interface LeaderBlock {
   summary?: string
   rows: OverviewRow[]
   foot?: { text?: string; label: string; to: string; aria?: string }
+  /** The block couldn't be read: its line in its own place, the rest of Today stays. */
+  failed?: { what: string; retry: () => void }
 }
 
 export interface LeaderTodayView {
@@ -57,6 +59,9 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
           summary={b.summary}
           rows={b.rows}
           foot={b.foot && { text: b.foot.text, label: b.foot.label, href: b.foot.to }}
+          error={b.failed && (
+            <ErrorState size="inline" title={`Couldn't load ${b.failed.what}. The rest of Today is up to date.`} onRetry={b.failed.retry} />
+          )}
         />
       ))}
     </>

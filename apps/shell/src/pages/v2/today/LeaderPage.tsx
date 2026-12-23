@@ -15,7 +15,7 @@ import { useSettings } from '../../../lib/shell-context'
 import { useSchoolClock } from '../../../components/today/useTodayContent'
 import { useWholeMoney } from '../../../components/home/phone/hooks'
 import { LeaderToday, type LeaderTodayView, type TodayParts } from './LeaderToday'
-import { counterWords, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph } from './model/leader-page'
+import { COUNTER_TITLE, counterWords, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph } from './model/leader-page'
 import { leadFigures, leadSentence } from './model/words'
 import { useLeaderDay } from './useLeaderDay'
 import { PageTitle } from '../PageTitle'
@@ -95,9 +95,13 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
       needs: [
         ...(need ? [{ key: need.key, tile: FINANCE_TILE, title: need.title, sub: need.sub, subTone: need.subTone, action: pill(need.action, href) }] : []),
       ],
-      blocks: desk ? [{ key: 'counter', title: desk.title, summary: desk.summary, rows: [], foot: footOf(desk.foot, href) }] : [],
+      blocks: desk
+        ? [{ key: 'counter', title: desk.title, summary: desk.summary, rows: [], foot: footOf(desk.foot, href) }]
+        : office && counter.isError
+          ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], failed: { what: 'payments', retry: () => void counter.refetch() } }]
+          : [],
     }
-  }, [persona, late.count, late.amount, money, counter.data, now, attendance.in, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href])
+  }, [persona, late.count, late.amount, money, counter.data, counter.isError, counter.refetch, now, attendance.in, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href])
 
   return (
     <>

@@ -76,12 +76,14 @@ export interface CounterWords {
 
 const initials = (who: string) => who.split(',')[0].split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
 
+export const COUNTER_TITLE = 'The counter this morning'
+
 /** "The counter this morning": the count and total so far, the latest two. */
 export function counterWords(o: { count: number; total: number; asOf: string; latest: readonly CounterPayment[] }, money: (n: number) => string): CounterWords | null {
   if (o.count === 0) return null
   const latest = o.latest.slice(0, 2)
   return {
-    title: 'The counter this morning',
+    title: COUNTER_TITLE,
     summary: `${plural(o.count, 'payment')}, ${money(o.total)}, as of ${clock(o.asOf)}.`,
     rows: latest.map((p) => ({ key: p.paymentId, title: p.who, sub: `${p.method} · ${clock(p.at)}`, value: money(p.amount), to: `receipt/${p.paymentId}`, initials: initials(p.who) })),
     foot: o.count > latest.length ? { text: `Latest ${latest.length} of ${o.count}`, label: 'See all', to: 'payments', aria: 'See all payments this morning, in Finance' } : undefined,
