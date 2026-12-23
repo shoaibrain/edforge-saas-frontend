@@ -15,6 +15,7 @@
 import { useEffect, useId, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Dialog, DialogPanel, DialogTitle } from '@headlessui/react'
 import { AlertCircle, ChevronLeft, ChevronRight, WifiOff, X } from 'lucide-react'
+import { getPhoneChrome, publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { cn, focusRing, focusRingInset } from '../../../utils'
 import { Avatar } from '../../Avatar'
 import { Sheet } from '../../Sheet'
@@ -202,7 +203,7 @@ export function QueueRow({
     </>
   )
   const classes = cn(
-    'flex w-full items-center gap-3 px-4 py-2 text-left text-inherit no-underline',
+    'flex w-full items-center gap-3 px-4 py-2.5 text-left text-inherit no-underline',
     small ? 'min-h-14' : 'min-h-12',
     selected
       ? tint
@@ -304,7 +305,7 @@ export function QueueMonth({ label, weekdays, days, footnote, compact = false, c
                 aria-label={d.outside ? undefined : d.label}
                 aria-hidden={d.outside ? true : undefined}
                 className={cn(
-                  'flex min-w-0 flex-col gap-0.75 border-t border-l border-[rgb(var(--separator))] px-1.5 pt-1.5 pb-2 [&:nth-child(7n+1)]:border-l-0',
+                  'flex min-w-0 flex-col gap-0.75 border-t border-l border-[rgb(var(--separator))] px-1.25 pt-1.5 pb-2 [&:nth-child(7n+1)]:border-l-0',
                   tall,
                   d.closed && !d.outside && 'bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_45%,rgb(var(--background-secondary)))]',
                   d.outside && 'opacity-45',
@@ -430,18 +431,40 @@ function PanelHead({ title, closeLabel, onClose, busy, titleId }: { title: strin
   )
 }
 
+/**
+ * What focus goes back to when the panel closes: what opened it, or, when the
+ * panel was open from the start (a link to the request), the open row. Read
+ * as the panel opens, while that row is still marked open.
+ */
+function panelOpener(): HTMLElement | null {
+  const active = document.activeElement
+  if (active instanceof HTMLElement && active !== document.body && !active.closest('[role="dialog"]')) return active
+  return document.querySelector<HTMLElement>('a[aria-current="true"], button[aria-current="true"]')
+}
+
+function returnFocus(target: HTMLElement | null) {
+  if (target?.isConnected) target.focus()
+}
+
+/** On a tablet the dock hides while the panel's scrim is up, as the frame draws it. */
+function useHideDock(open: boolean) {
+  useEffect(() => {
+    if (!open) return
+    const current = getPhoneChrome()
+    const handle = publishPhoneChrome({ ...(current ?? { title: '' }), hideTabBar: true })
+    return () => handle.release()
+  }, [open])
+}
+
 function SidePanel({ open, onClose, title, label, closeLabel, foot, wide, busy, children }: DecidePanelProps) {
   const ref = usePanelSlide<HTMLElement>(open)
   const titleId = useId()
-  const opener = useRef<Element | null>(null)
+  const opener = useRef<HTMLElement | null>(null)
   useEffect(() => {
     if (!open) return
-    opener.current = document.activeElement
+    opener.current = panelOpener()
     ref.current?.focus()
-    return () => {
-      const back = opener.current
-      if (back instanceof HTMLElement && back.isConnected) back.focus()
-    }
+    return () => returnFocus(opener.current)
   }, [open, ref])
   if (!open) return null
   const keys = (event: KeyboardEvent<HTMLElement>) => {
@@ -471,6 +494,16 @@ function SidePanel({ open, onClose, title, label, closeLabel, foot, wide, busy, 
 
 function ModalPanel({ open, onClose, title, label, closeLabel, foot, wide, busy, children }: DecidePanelProps) {
   const ref = usePanelSlide<HTMLDivElement>(open)
+  const opener = useRef<HTMLElement | null>(null)
+  useHideDock(open)
+  useEffect(() => {
+    if (!open) return
+    opener.current = panelOpener()
+    return () => {
+      const back = opener.current
+      window.setTimeout(() => returnFocus(back), 0)
+    }
+  }, [open])
   return (
     <Dialog open={open} onClose={busy ? () => undefined : onClose} className="fixed inset-0 z-50">
       <div aria-hidden="true" className="fixed inset-0 bg-[rgb(var(--background-overlay)/0.32)] dark:bg-[rgb(var(--background-overlay)/0.56)]" />

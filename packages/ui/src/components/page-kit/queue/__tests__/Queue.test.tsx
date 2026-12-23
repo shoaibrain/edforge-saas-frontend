@@ -1,6 +1,8 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
+import { useState } from 'react'
 import { initI18n } from '@edforge/i18n'
+import { getPhoneChrome } from '@edforge/config/phone-chrome'
 import { resetViewport, setDesktop, setPhone, setTablet } from '../../../../../../../test-utils/phone'
 import { DecideFoot, DecideNotice, DecidePanel, DecideWho, QueueMonth, QueueRow, QueueSection, QueueSplit, type QueueFace } from '..'
 
@@ -95,6 +97,36 @@ describe('Queue layout', () => {
     expect(approve).toHaveBeenCalled()
     fireEvent.keyDown(panel, { key: 'Escape' })
     expect(onClose).toHaveBeenCalled()
+  })
+
+  it('open from the start, Esc gives focus back to the open row', () => {
+    setDesktop()
+    function Page() {
+      const [open, setOpen] = useState<string | null>('s05')
+      return (
+        <>
+          <QueueSection title="Waiting for you" count={2}>
+            <QueueRow face={angelina} title="Angelina Turner" selected={open === 's05'} href="#s05" onSelect={() => setOpen('s05')} />
+            <QueueRow face={richard} title="Richard Brennan" selected={open === 's12'} href="#s12" onSelect={() => setOpen('s12')} />
+          </QueueSection>
+          <DecidePanel open={open !== null} onClose={() => setOpen(null)} title="Leave request" label="Leave request" closeLabel="Close">
+            <p>{open}</p>
+          </DecidePanel>
+        </>
+      )
+    }
+    render(<Page />)
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement?.textContent).toContain('Angelina Turner')
+  })
+
+  it('on a tablet the dock hides while the panel and its scrim are up', () => {
+    setTablet()
+    const { rerender } = render(<DecidePanel open onClose={() => undefined} title="Leave request" label="Leave request" closeLabel="Close"><p>x</p></DecidePanel>)
+    expect(getPhoneChrome()?.hideTabBar).toBe(true)
+    rerender(<DecidePanel open={false} onClose={() => undefined} title="Leave request" label="Leave request" closeLabel="Close"><p>x</p></DecidePanel>)
+    expect(getPhoneChrome()).toBeNull()
   })
 
   it('shows who decides, and no buttons, to a role that only reads', () => {
