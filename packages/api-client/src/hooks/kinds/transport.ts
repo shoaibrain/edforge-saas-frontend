@@ -42,6 +42,9 @@ export const transportKeys = {
   studentBus: (schoolId: Id, studentId: Id) => ['messages', 'student-bus', schoolId, studentId] as const,
 }
 
+/** The server refuses live buses unless both are on. */
+const TRACKING = ['acadTransport', 'acadBusTracking'] as const
+
 const setup = (schoolId: Id) => [transportKeys.buses(schoolId), transportKeys.routes(schoolId)]
 const trip = (schoolId: Id) => [transportKeys.live(schoolId), ['messages', 'student-bus', schoolId]]
 
@@ -137,7 +140,7 @@ export function useLiveTrips(schoolId: Id, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: transportKeys.live(schoolId),
     fetch: () => apiGet<Items<TripViewDto>>(`${BASE}/live`, { schoolId }, asStaff),
-    ready: !!schoolId, feature: 'acadBusTracking', canRead, staleTime: 15 * 1000,
+    ready: !!schoolId, feature: TRACKING, canRead, staleTime: 15 * 1000,
   })
 }
 
@@ -167,6 +170,6 @@ export function useStudentBus(schoolId: Id, studentId: Id, { canRead, role }: Ac
   return useKindRead({
     queryKey: transportKeys.studentBus(schoolId, studentId),
     fetch: () => apiGet<{ bus: StudentBusViewDto | null }>(`${BASE}/students/${seg(studentId ?? '')}/bus`, { schoolId }, metaFor(role)),
-    ready: !!schoolId && !!studentId, feature: 'acadBusTracking', canRead, staleTime: 15 * 1000,
+    ready: !!schoolId && !!studentId, feature: TRACKING, canRead, staleTime: 15 * 1000,
   })
 }

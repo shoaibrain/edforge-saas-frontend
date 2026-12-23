@@ -166,6 +166,10 @@ export function useNightAttendance(schoolId: Id, residenceId: Id, key: RollCallK
   })
 }
 
+/**
+ * Send the `version` that was read. When someone saved first the server answers
+ * 409 ROLL_CALL_CHANGED, and the sheet is read again.
+ */
 export function useSaveNightAttendance(schoolId: Id, residenceId: Id, key: RollCallKeyDto) {
   return useKindWrite(
     (body: SaveRollCallDto) =>
@@ -174,7 +178,10 @@ export function useSaveNightAttendance(schoolId: Id, residenceId: Id, key: RollC
   )
 }
 
-/** Who was absent at the check, and which residences have not taken it. */
+/**
+ * Who was absent at the check, and which residences have not taken it. It works
+ * without `acadRollCallAlerts`, which only decides whether wardens get a message.
+ */
 export function useNightAttendanceAlerts(schoolId: Id, { date, session }: RollCallKeyDto, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: roomKeys.rollCallAlerts(schoolId, date, session),
