@@ -1,0 +1,24 @@
+/**
+ * The local copies of contracts @aibrains/shared-types doesn't have yet. When a
+ * line fails the package has caught up: import its type and delete our copy.
+ */
+import { expect, it } from 'vitest'
+import * as published from '@aibrains/shared-types'
+
+const names = Object.keys(published)
+
+it('the search types are not published, so we keep ours in useSchoolSearch.ts (edforge PR 2422)', () => {
+  expect(names, 'Published now: replace them').not.toContain('globalSearchResponseSchema')
+})
+
+// Edforge keeps these two in its own service for now, so any name that looks like theirs counts.
+it.each([
+  [/followUps/i, 'AttendanceFollowUps in kinds/attendance.ts (edforge PR 2412)'],
+  [/dashboardOverview/i, 'familyCount in counts.ts (edforge PR 2407)'],
+])('nothing like %s is published, so we keep %s', (name, copy) => {
+  expect(names.filter((known) => name.test(known)), `Published now: replace ${copy}`).toEqual([])
+})
+
+it.each(['notForCaller', 'switchedOff'])('the approvals inbox has no %s, so we keep InboxCounts in counts.ts (edforge PR 2408)', (list) => {
+  expect(Object.keys(published.approvalInboxResponseSchema.shape), 'Published now: replace InboxCounts').not.toContain(list)
+})

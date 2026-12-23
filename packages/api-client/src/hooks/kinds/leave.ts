@@ -1,0 +1,123 @@
+/**
+ * Leave, for staff and for students. A staff request is decided by a leader;
+ * a student's by a leader or the class teacher. Own staff leave (ask for it,
+ * see it, cancel it) waits on edforge #2374.
+ */
+import type {
+  ApproveLeaveDto,
+  CancelLeaveDto,
+  CreateLeaveRequestDto,
+  CreateStudentLeaveDto,
+  LeaveListResponseDto,
+  LeaveRequestResponseDto,
+  LeaveStatus,
+  RejectLeaveDto,
+  SchoolLeaveInvolvingMeResponse,
+  SchoolLeaveListResponse,
+  UpdateStudentLeaveDto,
+} from '@aibrains/shared-types'
+import type { RoleContext } from '../../index'
+import { apiGet, apiPatch, apiPost } from '../../index'
+import { askStudentLeave, decideStudentLeave, listLeaveQueue, listStudentLeave, studentLeaveKeys, type StudentLeaveQueueQuery } from '../../school-life/student-leave'
+import { metaFor, seg, useKindRead, useKindWrite, type Access, type Id } from './read'
+import { timetableKeys } from './timetable'
+
+const quiet = metaFor()
+export interface LeaveRange {
+  from: string
+  to: string
+  status?: LeaveStatus
+}
+
+export const leaveKeys = {
+  school: (schoolId: Id, { from, to, status }: LeaveRange) => ['staff', 'school-leave', schoolId, from, to, status ?? 'any'] as const,
+  mine: (schoolId: Id, { from, to }: LeaveRange) => ['staff', 'school-leave', schoolId, from, to, 'involving-me'] as const,
+  person: (staffId: Id) => ['staff', 'leave', staffId, 'page'] as const,
+  record: (staffId: Id, leaveId: Id) => ['staff', 'leave', staffId, 'request', leaveId] as const,
+}
+
+const staffTouched = [['staff', 'school-leave'], ['staff', 'leave'], ['staff', 'summary'], ['approvals-inbox'], timetableKeys.all]
+const studentTouched = [studentLeaveKeys.all, ['approvals-inbox']]
+
+/** Staff leave across the school between two days. `truncated` means there is more than the server returned. */
+export function useStaffLeave(schoolId: Id, range: LeaveRange, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: leaveKeys.school(schoolId, range),
+    fetch: () => apiGet<SchoolLeaveListResponse>(`/schools/${seg(schoolId ?? '')}/leave`, { from: range.from, to: range.to, ...(range.status ? { status: range.status } : {}) }, quiet),
+    ready: !!schoolId, canRead,
+  })
+}
+
+/** Leave the signed-in person takes or covers. No reasons, for any staff member. */
+export function useLeaveInvolvingMe(schoolId: Id, range: LeaveRange, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: leaveKeys.mine(schoolId, range),
+    fetch: () => apiGet<SchoolLeaveInvolvingMeResponse>(`/schools/${seg(schoolId ?? '')}/leave`, { from: range.from, to: range.to, involving: 'me' }, quiet),
+    ready: !!schoolId, canRead,
+  })
+}
+
+/** One staff member's requests, newest page first. */
+export function useStaffMemberLeave(staffId: Id, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: leaveKeys.person(staffId),
+    fetch: () => apiGet<LeaveListResponseDto>(`/staff/${seg(staffId ?? '')}/leave`, undefined, quiet),
+    ready: !!staffId, canRead,
+  })
+}
+
+export function useStaffLeaveRequest(staffId: Id, leaveId: Id, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: leaveKeys.record(staffId, leaveId),
+    fetch: () => apiGet<LeaveRequestResponseDto>(`/staff/${seg(staffId ?? '')}/leave/${seg(leaveId ?? '')}`, undefined, quiet),
+    ready: !!staffId && !!leaveId, canRead,
+  })
+}
+
+type StaffLeaveRef = { staffId: string; leaveId: string }
+const leavePath = ({ staffId, leaveId }: StaffLeaveRef, action: 'approve' | 'reject' | 'cancel') => `/staff/${seg(staffId)}/leave/${seg(leaveId)}/${action}`
+
+/** The office records leave for a staff member. It starts out waiting for a decision. */
+export function useRecordStaffLeave() {
+  return useKindWrite(({ staffId, ...body }: CreateLeaveRequestDto & { staffId: string }) => apiPost<LeaveRequestResponseDto>(`/staff/${seg(staffId)}/leave`, body, quiet), staffTouched)
+}
+
+export function useApproveStaffLeave() {
+  return useKindWrite(({ staffId, leaveId, ...body }: ApproveLeaveDto & StaffLeaveRef) => apiPatch<LeaveRequestResponseDto>(leavePath({ staffId, leaveId }, 'approve'), body, quiet), staffTouched)
+}
+
+export function useDeclineStaffLeave() {
+  return useKindWrite(({ staffId, leaveId, ...body }: RejectLeaveDto & StaffLeaveRef) => apiPatch<LeaveRequestResponseDto>(leavePath({ staffId, leaveId }, 'reject'), body, quiet), staffTouched)
+}
+
+export function useCancelStaffLeave() {
+  return useKindWrite(({ staffId, leaveId, ...body }: CancelLeaveDto & StaffLeaveRef) => apiPatch<LeaveRequestResponseDto>(leavePath({ staffId, leaveId }, 'cancel'), body, quiet), staffTouched)
+}
+
+// ── Students ────────────────────────────────────────────────────────────────
+
+/** Student leave for the school: a leader sees all, a class teacher their class. */
+export function useStudentLeaveQueue(schoolId: Id, query: Omit<StudentLeaveQueueQuery, 'schoolId'> = {}, { canRead }: Access = {}) {
+  const q = { ...query, schoolId: schoolId ?? '' }
+  return useKindRead({ queryKey: studentLeaveKeys.queue(q), fetch: () => listLeaveQueue(q), ready: !!schoolId, feature: 'acadStudentLeave', canRead })
+}
+
+export function useStudentLeave(schoolId: Id, studentId: Id, { canRead, role }: Access = {}) {
+  return useKindRead({
+    queryKey: studentLeaveKeys.forStudent(schoolId ?? '', studentId ?? ''),
+    fetch: () => listStudentLeave(schoolId ?? '', studentId ?? '', role),
+    ready: !!schoolId && !!studentId, feature: 'acadStudentLeave', canRead,
+  })
+}
+
+export function useAskStudentLeave(schoolId: Id, studentId: Id, role?: RoleContext) {
+  return useKindWrite((body: CreateStudentLeaveDto) => askStudentLeave(schoolId ?? '', studentId ?? '', body, role), studentTouched)
+}
+
+/** Approve, decline or cancel; `version` is the request's as it was read. */
+export function useDecideStudentLeave(schoolId: Id, role?: RoleContext) {
+  return useKindWrite(
+    ({ studentId, leaveId, ...body }: UpdateStudentLeaveDto & { studentId: string; leaveId: string }) => decideStudentLeave(schoolId ?? '', studentId, leaveId, body, role),
+    studentTouched,
+  )
+}
