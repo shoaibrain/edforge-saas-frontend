@@ -34,11 +34,13 @@ export interface ApiRequestMeta {
   roleContext?: RoleContext
 }
 
+// guardrail-allow edfi/local-dto: a generic transport envelope, not an Ed-Fi record; shared-types has no envelope type
 export interface ApiResponse<T> {
   data: T
   message?: string
 }
 
+// guardrail-allow edfi/local-dto: a generic paging envelope, not an Ed-Fi record; shared-types has no envelope type
 export interface PaginatedResponse<T> {
   data: T[]
   total: number
@@ -92,8 +94,8 @@ installRateLimitBackoff(api)
 // REQUEST INTERCEPTOR — JWT + tenant + correlation ID + role context
 // ============================================================================
 
-// Only the academics service reads X-Role-Context, and the other services' CORS preflights refuse it.
-const ACADEMICS_URL = /^\/?academics(\/|\?|$)/
+// Only the academics service reads X-Role-Context (it also serves /messages); the other services' CORS preflights refuse it.
+const ACADEMICS_URL = /^\/?(academics|messages)(\/|\?|$)/
 
 /**
  * The token and tenant go only to the API: a request whose URL, as the
