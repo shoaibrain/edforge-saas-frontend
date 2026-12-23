@@ -148,6 +148,12 @@ body:has(.ef-savebar, .ef-commit) [data-dock-edge] {
   height: 24px;
 }
 
+/* A page's glyphs draw at the kit's stroke (`.ef-ico`, 1.75), whatever their own default. */
+.ef-dk-job > svg,
+.ef-dock[data-dock='context'] .ef-dock-act .ef-dock-btn > svg {
+  stroke-width: 1.75;
+}
+
 /* The page's own group of buttons (kit `dockActions`): the quiet one plain, the job filled. */
 .ef-dock[data-dock='context'] .ef-dock-act {
   height: var(--dkh);
@@ -284,6 +290,7 @@ body:has(.ef-savebar, .ef-commit) [data-dock-edge] {
   width: 20px;
   height: 20px;
   flex: none;
+  stroke-width: 1.75;
   color: rgb(var(--text-secondary));
 }
 .ef-dk-mi:hover,
@@ -294,6 +301,35 @@ body:has(.ef-savebar, .ef-commit) [data-dock-edge] {
 .ef-dk-mi[data-destructive],
 .ef-dk-mi[data-destructive] > svg {
   color: rgb(var(--state-danger-fg));
+}
+/* The record kit's More (kit `am-pop`, with the student record's own min-width): solid, a size down. */
+.ef-dk-menu[data-look='record'] {
+  min-width: 264px;
+  border-radius: 16px;
+  background: rgb(var(--background-elevated));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow:
+    var(--shadow-popover),
+    0 0 0 0.5px rgb(var(--separator));
+}
+.ef-dk-menu[data-look='record'] .ef-dk-mi {
+  gap: 8px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 10px;
+  font-size: 16px;
+}
+/* The design draws the 22px glyph from the start of its 20px place, so the words begin 28px in. */
+.ef-dk-menu[data-look='record'] .ef-dk-mi > svg {
+  width: 22px;
+  height: 22px;
+  margin-right: -2px;
+  stroke-width: 2.25;
+  color: inherit;
+}
+.ef-dk-menu[data-look='record'] .ef-dk-mi:hover,
+.ef-dk-menu[data-look='record'] .ef-dk-mi:focus-visible {
+  background: color-mix(in srgb, rgb(var(--text-primary)) 6%, transparent);
 }
 @keyframes ef-dk-pop {
   from {

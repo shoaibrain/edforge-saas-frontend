@@ -147,7 +147,7 @@ interface TabView {
 }
 
 function PlaceMark({ glyph, icon: Icon, on }: { glyph?: PlaceGlyphId; icon: LucideIcon; on: boolean }) {
-  return glyph ? <PlaceGlyph id={glyph} on={on} /> : <Icon aria-hidden="true" strokeWidth={on ? 2.1 : 1.8} />
+  return glyph ? <PlaceGlyph id={glyph} on={on} /> : <Icon aria-hidden="true" strokeWidth={on ? 2.1 : 1.75} />
 }
 
 function DockTab({ tab, active, onPress }: { tab: TabView; active: boolean; onPress: (e: MouseEvent<HTMLAnchorElement>) => void }) {
@@ -211,7 +211,7 @@ function SearchCircle({ label }: { label?: string }) {
   if (!available) return null
   return (
     <button type="button" data-dock-part="" data-dock-search="" aria-label={label || t('dock.search')} aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K /" onClick={() => openSearch()} className={CIRCLE}>
-      <Search aria-hidden="true" strokeWidth={1.9} />
+      <Search aria-hidden="true" strokeWidth={1.75} />
     </button>
   )
 }
@@ -382,7 +382,7 @@ function PushedDock({ parent, device }: { parent: string; device: DockDevice }) 
       {/* The iPad's head carries "‹ Students" (kit `ipadHead()`), so its dock holds only the screen's actions. */}
       {!framed && device === 'phone' && (
         <button type="button" data-dock-part="" aria-label={t('dock.back')} onClick={back} className={CIRCLE}>
-          <ChevronLeft aria-hidden="true" strokeWidth={2.2} />
+          <ChevronLeft aria-hidden="true" strokeWidth={2} />
         </button>
       )}
       {(primary || secondary || instead) && (
@@ -467,7 +467,7 @@ function BackLead({ back, close }: { back: DockBack | null; close: boolean }) {
   }
   return (
     <button type="button" data-dock-part="" data-dock-back="" data-close={close || undefined} aria-label={name} onClick={onClick} className={cn(CIRCLE, 'ef-dk-lead')}>
-      {close ? <X aria-hidden="true" strokeWidth={2.2} /> : <ChevronLeft aria-hidden="true" strokeWidth={2.2} />}
+      {close ? <X aria-hidden="true" strokeWidth={2} /> : <ChevronLeft aria-hidden="true" strokeWidth={2} />}
       {words && (
         <span aria-hidden="true" className="ef-dk-nm">
           {words}
@@ -558,12 +558,12 @@ function ContextPieces({ dock, place, model, device, tapAllowed, account, today 
                 onClick={action.onPress}
                 className={piece.tint ? cn('ef-dock-circ ef-dk-tint', FOCUS) : CIRCLE}
               >
-                <Icon aria-hidden="true" strokeWidth={piece.tint ? 2.2 : 1.9} />
+                <Icon aria-hidden="true" strokeWidth={1.75} />
               </button>
             )
           }
           case 'more':
-            return <DockMore key="more" items={place.more ?? []} />
+            return <DockMore key="more" items={place.more ?? []} look={place.moreLook} />
           case 'search':
             return <SearchCircle key="search" label={place.searchLabel} />
           case 'today-pill':

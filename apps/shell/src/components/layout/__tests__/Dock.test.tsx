@@ -731,6 +731,14 @@ describe('A v2 list or record lays its own pieces in the dock (DK-16, kit contex
     expect(dockOwnsSearch()).toBe(false)
   })
 
+  it('a page on the record kit keeps that kit\'s More look in the dock', () => {
+    v2('/academics/students/s-1', PRINCIPAL)
+    says({ shape: 'record', kind: 'Student', back: { label: 'Students' }, moreLook: 'record', more: [{ label: 'Print report card', onPress: () => {} }] })
+    renderDock()
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
+    expect(screen.getByRole('menu', { name: 'More' })).toHaveAttribute('data-look', 'record')
+  })
+
   it('the same list on an iPad keeps the area\'s places beside the pill, and you at the end', () => {
     v2('/academics/students', PRINCIPAL)
     says({ shape: 'list', kind: 'Student', jobs: { 'Admit a student': { onPress: () => {}, icon: Check } } })
@@ -783,6 +791,7 @@ describe('A v2 list or record lays its own pieces in the dock (DK-16, kit contex
     expect(rows.map((r) => r.textContent)).toEqual(['Print report card', 'Leave the school'])
     expect(within(menu).getByRole('separator')).toBeInTheDocument()
     expect(rows[1]).toHaveAttribute('data-destructive')
+    expect(menu).not.toHaveAttribute('data-look')
     expect(rows[0]).toHaveFocus()
     fireEvent.keyDown(menu, { key: 'ArrowDown' })
     expect(rows[1]).toHaveFocus()

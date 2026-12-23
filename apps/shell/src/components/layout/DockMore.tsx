@@ -3,8 +3,11 @@
  * round glass button at the dock's end; its menu opens up from it, right
  * edges aligned, 8px above. Edit first, the rare ones next, the destructive
  * one last in danger ink, a thin line where the page asks for one.
- * Keyboard: the menu takes focus on its first row; arrows move, Home/End
- * jump, Escape closes and returns focus to More, Tab closes.
+ * A page built on the record kit keeps that kit's own More look in the dock
+ * (`look="record"`, kit `am-pop` as the student record draws it): a solid
+ * popover, rows a size down. Keyboard: the menu takes focus on its first
+ * row; arrows move, Home/End jump, Escape closes and returns focus to More,
+ * Tab closes.
  */
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { MoreHorizontal } from 'lucide-react'
@@ -14,7 +17,7 @@ import type { DockMoreItem } from '@edforge/config/dock-place'
 
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--border-focus))]'
 
-export function DockMore({ items }: { items: readonly DockMoreItem[] }) {
+export function DockMore({ items, look }: { items: readonly DockMoreItem[]; look?: 'record' }) {
   const { t } = useTranslation('nav')
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
@@ -72,10 +75,10 @@ export function DockMore({ items }: { items: readonly DockMoreItem[] }) {
         onClick={() => (open ? close(false) : setOpen(true))}
         className={cn('ef-dock-circ ef-glass-clear', FOCUS)}
       >
-        <MoreHorizontal aria-hidden="true" strokeWidth={1.9} />
+        <MoreHorizontal aria-hidden="true" strokeWidth={1.75} />
       </button>
       {open && (
-        <div id={`${id}-menu`} role="menu" aria-label={label} onKeyDown={onKeyDown} className="ef-dk-menu">
+        <div id={`${id}-menu`} role="menu" aria-label={label} onKeyDown={onKeyDown} data-look={look} className="ef-dk-menu">
           {items.map((item, i) => {
             const Icon = item.icon
             return (

@@ -32,6 +32,8 @@ describe('publishDockPlace', () => {
     expect(listener).toHaveBeenCalledTimes(2)
     h.update({ shape: 'record', kind: 'Student', state: 'owes', searchLabel: 'Name or ID', jobs: { Remind: { onPress: () => 2 }, Take: { onPress: () => 3 } } })
     expect(listener).toHaveBeenCalledTimes(3)
+    h.update({ shape: 'record', kind: 'Student', state: 'owes', searchLabel: 'Name or ID', moreLook: 'record', jobs: { Remind: { onPress: () => 2 }, Take: { onPress: () => 3 } } })
+    expect(listener).toHaveBeenCalledTimes(4)
     h.release()
     off()
   })

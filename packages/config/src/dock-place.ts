@@ -77,6 +77,11 @@ export interface DockPlace {
    * placeholder ("Name, ID or parent"). Default: "Search".
    */
   searchLabel?: string
+  /**
+   * A page built on the record kit keeps that kit's More look in the dock
+   * (kit `am-pop`); other pages take the dock's own menu (kit `pt-menu`).
+   */
+  moreLook?: 'record'
 }
 
 export interface DockPlaceHandle {
@@ -131,6 +136,7 @@ export function samePlace(a: DockPlace, b: DockPlace): boolean {
     !!a.asks === !!b.asks &&
     a.places === b.places &&
     a.searchLabel === b.searchLabel &&
+    a.moreLook === b.moreLook &&
     sameValues(a.values, b.values) &&
     sameJobs(a.jobs, b.jobs) &&
     sameMore(a.more, b.more) &&
