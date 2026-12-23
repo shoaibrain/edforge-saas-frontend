@@ -17,9 +17,14 @@ import type { TableUrlState } from './url-state'
 export type TableView = 'list' | 'cards'
 
 const PRESET =
-  'inline-flex h-9 touch:h-11 flex-none items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-medium transition-colors duration-150'
+  'inline-flex h-8 touch:h-11 flex-none items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-medium transition-colors duration-150'
 
-function Preset({ choice, count, on, alert, onPress, fmt }: { choice: SheetChoice | { value: undefined; label: string }; count?: number; on: boolean; alert?: boolean; onPress: () => void; fmt: (n: number) => string }) {
+/**
+ * A preset. On iPad and desktop the header is quiet (DT-6): presets not chosen read as plain words with their count in the
+ * same weight and colour, and one with nothing in it steps out. A phone keeps the counts in `text-primary`.
+ */
+function Preset({ choice, count, on, alert, quiet, onPress, fmt }: { choice: SheetChoice | { value: undefined; label: string }; count?: number; on: boolean; alert?: boolean; quiet: boolean; onPress: () => void; fmt: (n: number) => string }) {
+  if (quiet && !on && count === 0) return null
   return (
     <button
       type="button"
@@ -30,7 +35,7 @@ function Preset({ choice, count, on, alert, onPress, fmt }: { choice: SheetChoic
       {alert && <span aria-hidden="true" className="h-2 w-2 rounded-full bg-state-warning-mark" />}
       {choice.label}
       {count !== undefined && (
-        <b className={cn('font-semibold tabular-nums', on ? 'text-tint-ink' : count === 0 ? 'text-text-tertiary' : 'text-text-primary')}>{fmt(count)}</b>
+        <b className={cn('tabular-nums', on ? 'font-semibold text-tint-ink' : quiet ? 'font-medium text-current' : count === 0 ? 'font-semibold text-text-tertiary' : 'font-semibold text-text-primary')}>{fmt(count)}</b>
       )}
     </button>
   )
@@ -97,18 +102,18 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
 
   const pills = (sheet.filters ?? []).map((f) => <FilterPill key={f.key} filter={f} value={url.filter(f.key)} onChange={(v) => url.setFilter(f.key, v)} />)
   const p = sheet.presets
-  const all = p && <Preset choice={{ value: undefined, label: p.all }} count={counts?.['']} on={!url.preset} onPress={() => url.setPreset(undefined)} fmt={labels.formatNumber} />
+  const all = p && <Preset choice={{ value: undefined, label: p.all }} count={counts?.['']} on={!url.preset} onPress={() => url.setPreset(undefined)} quiet={!phone} fmt={labels.formatNumber} />
   const presets = p ? (
     <>
       {p.allAt !== 'last' && all}
       {p.choices.map((c) => (
-        <Preset key={c.value} choice={c} count={counts?.[c.value]} on={url.preset === c.value} onPress={() => url.setPreset(c.value)} fmt={labels.formatNumber} />
+        <Preset key={c.value} choice={c} count={counts?.[c.value]} on={url.preset === c.value} onPress={() => url.setPreset(c.value)} quiet={!phone} fmt={labels.formatNumber} />
       ))}
       {p.allAt === 'last' && all}
       {(p.alert || (p.after?.length ?? 0) > 0) && <span aria-hidden="true" className="mx-1 h-5 w-px flex-none bg-separator" />}
-      {p.alert && <Preset choice={p.alert} count={counts?.[p.alert.value]} alert on={url.preset === p.alert.value} onPress={() => url.setPreset(p.alert!.value)} fmt={labels.formatNumber} />}
+      {p.alert && <Preset choice={p.alert} count={counts?.[p.alert.value]} alert on={url.preset === p.alert.value} onPress={() => url.setPreset(p.alert!.value)} quiet={!phone} fmt={labels.formatNumber} />}
       {p.after?.map((c) => (
-        <Preset key={c.value} choice={c} count={counts?.[c.value]} on={url.preset === c.value} onPress={() => url.setPreset(c.value)} fmt={labels.formatNumber} />
+        <Preset key={c.value} choice={c} count={counts?.[c.value]} on={url.preset === c.value} onPress={() => url.setPreset(c.value)} quiet={!phone} fmt={labels.formatNumber} />
       ))}
     </>
   ) : null

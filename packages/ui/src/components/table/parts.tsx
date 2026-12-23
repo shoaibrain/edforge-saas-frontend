@@ -84,11 +84,11 @@ export function FilterPill({ filter, value, onChange }: { filter: SheetFilter; v
         <ListboxButton
           aria-label={`${filter.label}: ${shown}`}
           className={cn(
-            'inline-flex h-9 touch:h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-sm font-medium transition-colors duration-150',
+            'inline-flex h-9 touch:h-11 items-center gap-1.5 whitespace-nowrap rounded-full pe-3 ps-3.5 text-sm font-medium transition-colors duration-150',
             focusRing,
             chosen
               ? 'bg-tint-soft text-tint-ink'
-              : 'bg-background-secondary text-text-secondary shadow-[inset_0_0_0_0.5px_rgb(var(--separator))] hover:bg-background-tertiary',
+              : 'bg-background-secondary text-text-primary shadow-[inset_0_0_0_0.5px_rgb(var(--separator))] hover:bg-background-tertiary',
           )}
         >
           <span>{filter.label}</span> <b className={cn('font-semibold', chosen ? 'text-current' : 'text-text-primary')}>{shown}</b>
