@@ -26,7 +26,7 @@ const PRESET =
  * A preset. On iPad and desktop the header is quiet (DT-6): presets not chosen read as plain words with their count in the
  * same weight and colour, and one with nothing in it steps out. A phone keeps the counts in `text-primary`.
  */
-function Preset({ choice, count, on, alert, quiet, onPress, fmt }: { choice: SheetChoice | { value: undefined; label: string }; count?: number; on: boolean; alert?: boolean; quiet: boolean; onPress: () => void; fmt: (n: number) => string }) {
+function Preset({ choice, count, on, quiet, onPress, fmt }: { choice: SheetChoice | { value: undefined; label: string }; count?: number; on: boolean; quiet: boolean; onPress: () => void; fmt: (n: number) => string }) {
   if (quiet && !on && count === 0) return null
   return (
     <button
@@ -35,7 +35,6 @@ function Preset({ choice, count, on, alert, quiet, onPress, fmt }: { choice: She
       onClick={onPress}
       className={cn(PRESET, focusRing, on ? 'bg-tint-soft text-tint-ink' : 'text-text-secondary hover:bg-background-tertiary')}
     >
-      {alert && <span aria-hidden="true" className="h-2 w-2 rounded-full bg-state-warning-mark" />}
       {choice.label}
       {count !== undefined && (
         <b className={cn('tabular-nums', on ? 'font-semibold text-tint-ink' : quiet ? 'font-medium text-current' : count === 0 ? 'font-semibold text-text-tertiary' : 'font-semibold text-text-primary')}>{fmt(count)}</b>
@@ -123,7 +122,7 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
       ))}
       {p.allAt === 'last' && all}
       {(p.alert || (p.after?.length ?? 0) > 0) && <span aria-hidden="true" className="mx-1 h-5 w-px flex-none bg-separator" />}
-      {p.alert && <Preset choice={p.alert} count={counts?.[p.alert.value]} alert on={url.preset === p.alert.value} onPress={() => url.setPreset(p.alert!.value)} quiet={!phone} fmt={labels.formatNumber} />}
+      {p.alert && <Preset choice={p.alert} count={counts?.[p.alert.value]} on={url.preset === p.alert.value} onPress={() => url.setPreset(p.alert!.value)} quiet={!phone} fmt={labels.formatNumber} />}
       {p.after?.map((c) => (
         <Preset key={c.value} choice={c} count={counts?.[c.value]} on={url.preset === c.value} onPress={() => url.setPreset(c.value)} quiet={!phone} fmt={labels.formatNumber} />
       ))}

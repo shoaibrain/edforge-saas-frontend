@@ -126,9 +126,10 @@ function columnsOf<Row>(
   sheet: TableSheet<Row>,
   beside: boolean,
   wide: boolean,
+  touch = beside,
 ): SheetColumn<Row>[] {
   return [sheet.lead, ...sheet.columns].filter(
-    (c) => !(beside && c.besideHidden) && !(c.wideOnly && (beside || !wide)),
+    (c) => !(touch && c.besideHidden) && !(c.wideOnly && (beside || !wide)),
   );
 }
 
@@ -173,7 +174,10 @@ export function DataTable<Row>({
   // The approved Staff attendance month draws its fifth column on the 1180px iPad and the 1440px desktop;
   // below 1180 a table ranks columns away (layout grid, iPad landscape and laptop).
   const wide = useMediaQuery("(min-width: 1180px)");
-  const fitting = useMemo(() => columnsOf(sheet, narrow, wide), [sheet, narrow, wide]);
+  // An iPad (a coarse pointer at any width) drops the besideHidden column too: the locked student list draws
+  // Parent on the desktop only. The wideOnly column still follows the width (Staff attendance month on iPad).
+  const coarse = useMediaQuery("(pointer: coarse)");
+  const fitting = useMemo(() => columnsOf(sheet, narrow, wide, narrow || coarse), [sheet, narrow, wide, coarse]);
   // Beside a quick look or record pane the grid never runs under the side: the last columns fold away
   // until it fits (the side shows what they said), and come back when the room grows.
   const grid = useRef<HTMLTableElement>(null);
@@ -477,23 +481,13 @@ export function DataTable<Row>({
   const fresh = useRef({ onRowKey, onRowClick, tick, open });
   fresh.current = { onRowKey, onRowClick, tick, open };
 
-  // The count line: only while a preset, a filter or a search narrows the list (DT-3).
+  // The count while a preset, a filter or a search narrows the list (DT-3) is spoken, not drawn: the locked
+  // lists draw no count line (RULINGS 22:22), and the pressed preset, filter or search text is the way back.
   const shown = matching ?? rows.length;
   const countLine =
     url.narrowed && total !== undefined && !state ? (
-      <p
-        className="mx-1 -mt-1 mb-2 text-phone-footnote leading-4.5 text-text-secondary"
-        data-table-count=""
-      >
+      <p className="sr-only" aria-live="polite" data-table-count="">
         {labels.countLine(shown, total, sheet.noun)}
-        {" · "}
-        <button
-          type="button"
-          onClick={url.clear}
-          className={cn("rounded font-medium text-tint-ink", focusRing)}
-        >
-          {labels.showAll}
-        </button>
       </p>
     ) : null;
 

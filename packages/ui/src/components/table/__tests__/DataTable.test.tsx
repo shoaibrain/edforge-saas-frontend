@@ -221,7 +221,7 @@ describe('DataTable: the bulk bar', () => {
 })
 
 describe('DataTable: toolbar, count line, states', () => {
-  it('presets are pressed buttons with counts in a Show group; the count line appears once narrowed', () => {
+  it('presets are pressed buttons with counts in a Show group; once narrowed the count is spoken, and All is the way back', () => {
     render(<Pupils counts={{ '': 5, in: 3, absent: 2 }} />)
     const show = screen.getByRole('group', { name: 'Show' })
     expect(within(show).getByRole('button', { name: /All\s*5/ })).toHaveAttribute('aria-pressed', 'true')
@@ -229,8 +229,12 @@ describe('DataTable: toolbar, count line, states', () => {
     fireEvent.click(within(show).getByRole('button', { name: /Absent\s*2/ }))
     expect(within(show).getByRole('button', { name: /Absent\s*2/ })).toHaveAttribute('aria-pressed', 'true')
     expect(within(grid()).getAllByRole('row')).toHaveLength(3)
-    expect(screen.getByText('2 of 5 students', { exact: false })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Show all' }))
+    const spoken = document.querySelector('[data-table-count]')
+    expect(spoken).toHaveTextContent('2 of 5 students')
+    expect(spoken).toHaveClass('sr-only')
+    expect(spoken).toHaveAttribute('aria-live', 'polite')
+    expect(screen.queryByRole('button', { name: 'Show all' })).toBeNull()
+    fireEvent.click(within(show).getByRole('button', { name: /All\s*5/ }))
     expect(within(grid()).getAllByRole('row')).toHaveLength(6)
     expect(address.search).toEqual({})
   })
