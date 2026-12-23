@@ -48,7 +48,7 @@ describe('form primitives', () => {
     )
     const err = screen.getByRole('alert')
     expect(err.className).toBe('ef-ferr')
-    expect(err.querySelector('svg')).toBeTruthy()
+    expect(err.querySelector('svg')).toHaveClass('lucide-triangle-alert')
   })
 
   it('draws the kit field box: no shadow or hover, a tint outline in focus, danger line when invalid', () => {

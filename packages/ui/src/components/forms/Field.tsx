@@ -6,7 +6,7 @@ import {
   type HTMLAttributes,
   type ReactNode,
 } from 'react'
-import { CircleAlert } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 import { cn } from '../../utils'
 
 type FieldDensity = 'default' | 'compact' | 'inline'
@@ -125,7 +125,7 @@ export const Field = forwardRef<HTMLDivElement, FieldProps>(
             {children}
             {error ? (
               <p id={errorId} role="alert" className="ef-ferr">
-                <CircleAlert aria-hidden="true" />
+                <TriangleAlert aria-hidden="true" />
                 <span>{error}</span>
               </p>
             ) : helperText ? (
