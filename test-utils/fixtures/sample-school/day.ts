@@ -285,6 +285,7 @@ export function staffAttendanceDay(): StaffAttendanceDayDto {
 
 export function staffSummary(): StaffSummaryDto {
   const dtos = SAMPLE.staff.map(staffDto)
+  const byRole = (role: SampleStaff['role']) => ({ active: dtos.filter((p) => p.role === role).length, inactive: 0 })
   const none = dtos.filter((p) => p.accessStatus === 'none').length
   return {
     schoolId: SCHOOL,
@@ -293,6 +294,10 @@ export function staffSummary(): StaffSummaryDto {
     byEmploymentType: { full_time: dtos.length, part_time: 0, contract: 0, temporary: 0, volunteer: 0 },
     byAccessStatus: { none, invited: 0, active: dtos.length - none, disabled: 0 },
     byAccessStatusScope: 'on_staff',
+    byRole: {
+      principal: byRole('principal'), vice_principal: byRole('vice_principal'), teacher: byRole('teacher'), counselor: byRole('counselor'), librarian: byRole('librarian'), nurse: byRole('nurse'),
+      admin_staff: byRole('admin_staff'), support_staff: byRole('support_staff'), it_staff: byRole('it_staff'), substitute: byRole('substitute'), contractor: byRole('contractor'),
+    },
     awayToday: SAMPLE.staffAway.length,
     notSignedInToday: SAMPLE.staffNotIn.length,
   }

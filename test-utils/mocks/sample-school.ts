@@ -71,6 +71,11 @@ function page<T>(rows: readonly T[], url: URL, fallbackLimit = 50) {
   return { items: rows.slice(start, end), hasMore, ...(hasMore ? { lastEvaluatedKey: String(end) } : {}), total: rows.length }
 }
 const csv = (url: URL, key: string) => (url.searchParams.get(key) ?? '').split(',').filter(Boolean)
+/** Another day's attendance is not in the sample school: 404, never today's figures under another date. */
+const onlyToday = (request: Request, answer: () => Parameters<typeof HttpResponse.json>[0]) => {
+  const url = new URL(request.url)
+  return (url.searchParams.get('date') ?? TODAY) === TODAY ? HttpResponse.json(answer()) : notFound(url.pathname)
+}
 const notFound = (path: string) => HttpResponse.json({ message: `${path} is not in the sample school` }, { status: 404 })
 
 function byGrade(): Record<string, number> {
@@ -199,7 +204,7 @@ export function sampleSchoolHandlers({ persona, drawn = false }: SampleSchoolOpt
       return HttpResponse.json(page(SECTIONS.map((s) => s.dto).filter((s) => !teacherId || s.primaryTeacherId === teacherId), url, 200))
     }),
     // Before sections/:sectionId, which would read these words as an id.
-    http.get(`${A}/sections/summary`, ({ request }) => HttpResponse.json(sectionsSummary(new URL(request.url).searchParams.get('teacher') === 'me' ? me?.staffId ?? '-' : undefined))),
+    http.get(`${A}/sections/summary`, ({ request }) => onlyToday(request, () => sectionsSummary(new URL(request.url).searchParams.get('teacher') === 'me' ? me?.staffId ?? '-' : undefined))),
     http.get(`${A}/sections/grade-mismatches`, () => HttpResponse.json(gradeMismatches())),
     http.get(`${A}/sections/:sectionId/students`, ({ params, request }) => {
       const s = sectionById(params.sectionId)
@@ -217,7 +222,7 @@ export function sampleSchoolHandlers({ persona, drawn = false }: SampleSchoolOpt
     }),
     http.get(`${A}/attendance/policy`, () => HttpResponse.json(policy())),
     http.get(`${A}/attendance/presence-locks`, ({ request }) => HttpResponse.json({ schoolId: SAMPLE.school.id, date: new URL(request.url).searchParams.get('date') ?? TODAY, locks: [] })),
-    http.get(`${A}/attendance/overview`, () => HttpResponse.json(attendanceOverview())),
+    http.get(`${A}/attendance/overview`, ({ request }) => onlyToday(request, attendanceOverview)),
     // `view=backlog` is another answer, which this school does not hold.
     http.get(`${A}/attendance/summary`, ({ request }) => (new URL(request.url).searchParams.has('view') ? undefined : HttpResponse.json(todaySummary()))),
     http.get(`${A}/dashboard/overview`, () =>
