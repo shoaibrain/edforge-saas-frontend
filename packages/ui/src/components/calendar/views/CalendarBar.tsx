@@ -60,9 +60,12 @@ export const BAR_WORDS: BarWords = {
 interface Layer extends CalendarLayerDef {
   kind: string
   on: boolean
-  /** Holidays are never counted: a closed day is one thing however many it closes. */
+  /** Holidays are never counted: a closed day is one thing however many it closes. Nor is a layer that could not be read and so has nothing to show. */
   count?: number
 }
+
+/** A week with nothing on a layer leaves it out of the key. */
+const inView = (layer: Layer) => layer.count !== 0
 
 export function CalendarBar({ showing, layers, kinds, onToggle, onAlone, counts = false, find, onFind, findHint, phone = false, words = BAR_WORDS, className }: CalendarBarProps) {
   const shown = CALENDAR_LAYERS.flatMap((layer): Layer[] => {
@@ -73,7 +76,7 @@ export function CalendarBar({ showing, layers, kinds, onToggle, onAlone, counts 
         ...layer,
         kind: kinds.kindsOf(layer.id)[0]!.id,
         on: !state.hidden && !state.unavailable,
-        ...(counts && layer.id !== 'holidays' && { count: state.count }),
+        ...(counts && layer.id !== 'holidays' && !(state.unavailable && state.count === 0) && { count: state.count }),
       },
     ]
   })
@@ -101,7 +104,7 @@ export function CalendarBar({ showing, layers, kinds, onToggle, onAlone, counts 
       ) : (
         <>
           <div role="group" aria-label={words.layers} className="flex min-w-0 flex-wrap items-center gap-1.5">
-            {shown.map((layer) => (
+            {shown.filter(inView).map((layer) => (
               <LayerChip key={layer.id} layer={layer} kinds={kinds} words={words} {...press} />
             ))}
           </div>
@@ -204,7 +207,7 @@ function LayersButton({ layers, kinds, words, ...press }: PressProps & { layers:
       </Pill>
       <Sheet open={open} onClose={() => setOpen(false)} title={words.layers} description={words.layersNote} closeLabel={words.close} closeOnBack>
         <div className="flex flex-col">
-          {layers.map((layer) => (
+          {layers.filter(inView).map((layer) => (
             <LayerRow key={layer.id} layer={layer} kinds={kinds} words={words} {...press} />
           ))}
         </div>
