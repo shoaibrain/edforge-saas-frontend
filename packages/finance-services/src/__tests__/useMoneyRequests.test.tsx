@@ -50,8 +50,8 @@ describe('reading', () => {
     expect(get.mock.calls.map((call) => call.slice(0, 2))).toEqual([[url, params]])
   })
 
-  it('says it is off, not that nothing waits, while the school has it switched off', async () => {
-    get.mockRejectedValue(refusal(404, 'FEATURE_DISABLED'))
+  it.each([['the school has it switched off', 'FEATURE_DISABLED'], ['the server does not have it yet', 'NOT_FOUND']])('says it is off, not that nothing waits, while %s', async (_why, code) => {
+    get.mockRejectedValue(refusal(404, code))
     const { result } = mount(() => useMoneyRequests('s1'))
     await waitFor(() => expect(result.current.state).toBe('off'))
   })

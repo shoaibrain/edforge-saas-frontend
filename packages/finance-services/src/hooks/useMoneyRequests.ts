@@ -5,9 +5,13 @@
  * keep their own request (`useRefundRequests`). Who may ask or decide is
  * `usePersonas` in @edforge/abac; the server checks again.
  *
- * The routes are behind the school switch `finMoneyApprovals`, off at first.
- * The types marked "draft" are copied from edforge #2357. Take them from
- * @aibrains/shared-types once it publishes them, then delete these.
+ * The server gets the requests in its next release, behind the school switch
+ * `finMoneyApprovals`. Until both are there `useMoneyRequests` says `off`: show
+ * no request and no job that asks for one.
+ *
+ * The types marked "copy" are the one local copy of edforge PR 2444 at
+ * 3ae12f8adac5ca3710687b23410d93a01a74e831. `unpublished-types.test.ts` fails
+ * when @aibrains/shared-types has them: import those and delete these.
  */
 import { useState } from 'react'
 import type { CreateCreditNoteDto, CreateInstalmentPlanDto, FinanceApprovalItem, FinanceApprovalsResponse, InstalmentPlanView } from '@aibrains/shared-types'
@@ -18,12 +22,12 @@ import { creditNoteKeys } from './useCreditNotes'
 import { ledgerAuditKeys } from './useLedgerAudit'
 import { paymentKeys } from './usePayments'
 
-/** Draft. */
+/** Copy. */
 export type MoneyRequestKind = 'credit_note' | 'invoice_void' | 'payment_void' | 'instalment_plan'
-/** Draft. `approving` lasts while an approval is being carried out. */
+/** Copy. `approving` lasts while an approval is being carried out. */
 export type MoneyRequestStatus = 'pending' | 'approving' | 'approved' | 'declined' | 'withdrawn'
 
-/** Draft. */
+/** Copy. */
 export interface MoneyRequestRecord {
   id: string
   schoolId: string
@@ -49,6 +53,7 @@ export interface MoneyRequestRecord {
   updatedAt: string
 }
 
+/** Copy, as one shape per kind. */
 export type MoneyAsk = { reason: string } & (
   | { kind: 'credit_note'; creditNote: CreateCreditNoteDto }
   | { kind: 'invoice_void'; invoiceId: string }
@@ -56,7 +61,7 @@ export type MoneyAsk = { reason: string } & (
   | { kind: 'instalment_plan'; plan: CreateInstalmentPlanDto }
 )
 
-/** Draft: a plan the principal approved waits for the family to agree before it starts. */
+/** Copy: a plan the principal approved waits for the family to agree before it starts. */
 export type PaymentPlan = Omit<InstalmentPlanView, 'state'> & {
   state: InstalmentPlanView['state'] | 'awaiting_family'
   agreedAt?: string
@@ -65,12 +70,13 @@ export type PaymentPlan = Omit<InstalmentPlanView, 'state'> & {
   agreedVia?: 'family' | 'recorded'
 }
 
-/** Draft: the kinds and fields the list of approvals gains. */
+/** Copy: the kinds and fields the list of approvals gains. */
 export type MoneyApproval = Omit<FinanceApprovalItem, 'kind'> & {
   kind: FinanceApprovalItem['kind'] | MoneyRequestKind
   targetId?: string
   /** True for the person who asked, while it waits. */
   canWithdraw?: boolean
+  withdraw?: FinanceApprovalItem['approve']
 }
 export type MoneyApprovals = Omit<FinanceApprovalsResponse, 'items' | 'counts' | 'kinds'> & {
   items: MoneyApproval[]
@@ -105,7 +111,7 @@ export function useMoneyRequests(schoolId: Id, { status, kind, canRead }: Access
   return useKindPages({
     queryKey: moneyRequestKeys.list(schoolId, { status, kind }),
     fetch: (cursor) => apiGet<ListPage<MoneyRequestRecord>>(requests(schoolId), given({ status, kind, cursor }), quiet),
-    ready: !!schoolId, canRead,
+    ready: !!schoolId, canRead, awaitsRelease: true,
   })
 }
 

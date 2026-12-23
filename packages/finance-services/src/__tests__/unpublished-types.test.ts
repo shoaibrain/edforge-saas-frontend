@@ -11,6 +11,7 @@ it.each([
   ['billedTwiceDecisionViewSchema', 'BilledTwiceDecision in useBillingTools.ts (edforge PR 2416)'],
   ['draftDuplicatesResponseSchema', 'DraftDuplicates in useBillingTools.ts (edforge PR 2417)'],
   ['initiateMultiPaymentResponseSchema', 'PayBillsStarted in useBillingTools.ts (edforge PR 2418)'],
+  ['moneyRequestResponseSchema', 'the types marked "copy" in useMoneyRequests.ts (edforge PR 2444)'],
 ])('%s is not published, so we keep %s', (schema, copy) => {
   expect(Object.keys(published), `Published now: replace ${copy}`).not.toContain(schema)
 })

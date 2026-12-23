@@ -45,7 +45,7 @@ function useStep<Body extends object>(schoolId: Id, step: 'approve' | 'reject' |
 
 export const useApproveRefund = (schoolId: Id) => useStep<ApproveRefundDto>(schoolId, 'approve')
 export const useDeclineRefund = (schoolId: Id) => useStep<RejectRefundDto>(schoolId, 'reject')
-/** For the person who asked, while it waits. Written in edforge #2357, not deployed yet. */
+/** For the person who asked, while it waits. On the server from its next release: offer it only when the approval's `canWithdraw` is true. */
 export const useWithdrawRefund = (schoolId: Id) => useStep<object>(schoolId, 'withdraw')
 /** The office starts to pay an approved refund back. */
 export const useStartRefund = (schoolId: Id) => useStep<object>(schoolId, 'process')
