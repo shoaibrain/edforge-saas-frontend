@@ -1,0 +1,109 @@
+/**
+ * How the leader's Today says each thing (design 2.0.1 + Shell 23, today.js).
+ * Pure English sentences with no counts the reads didn't give, so a figure
+ * nobody could read is left out, never said as zero (one-count rule).
+ */
+import { figureValue, type Figure } from '@edforge/api-client/hooks'
+
+/** "Richard Brennan and Bella Rivera", "A, B and C". */
+export function andList(names: readonly string[]): string {
+  if (names.length <= 1) return names[0] ?? ''
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+}
+
+/** "9:30 AM" from "09:30". */
+export function clock(hhmm: string): string {
+  const [h, m] = hhmm.split(':').map(Number)
+  const ap = h >= 12 ? 'PM' : 'AM'
+  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${ap}`
+}
+
+export function plural(n: number, one: string, many = `${one}s`): string {
+  return `${n} ${n === 1 ? one : many}`
+}
+
+/** The lead sentence: "412 of 438 students are in". Null when either count is unknown. */
+export function leadSentence(present: Figure, enrolled: Figure): string | null {
+  const a = figureValue(present), b = figureValue(enrolled)
+  if (a === undefined || b === undefined) return null
+  return `${a.toLocaleString('en-US')} of ${b.toLocaleString('en-US')} students are in`
+}
+
+export interface FigureParts {
+  value: string
+  label: string
+}
+
+/** The figure line: only the figures that were read, in the drawn order. */
+export function leadFigures(f: { collectedWeek?: string | null; staffIn?: [Figure, Figure]; inSession?: Figure }): FigureParts[] {
+  const out: FigureParts[] = []
+  if (f.collectedWeek) out.push({ value: f.collectedWeek, label: 'collected this week' })
+  if (f.staffIn) {
+    const a = figureValue(f.staffIn[0]), b = figureValue(f.staffIn[1])
+    if (a !== undefined && b !== undefined) out.push({ value: `${a} of ${b}`, label: 'staff in' })
+  }
+  const s = f.inSession ? figureValue(f.inSession) : undefined
+  if (s !== undefined) out.push({ value: String(s), label: 'classes in session' })
+  return out
+}
+
+export interface NotMarked {
+  className: string
+  teacher: string
+}
+
+/** A finished period whose classes didn't take attendance. */
+export function notMarkedWords(classes: readonly NotMarked[], period: string, endedAt: string) {
+  const names = classes.map((c) => c.className)
+  const teachers = classes.map((c) => c.teacher)
+  return {
+    title: `${andList(names)} didn’t take attendance`,
+    sub: `${period} ended at ${clock(endedAt)}. ${teachers.length === 1 ? 'Its teacher is' : 'Their teachers are'} ${andList(teachers)}.`,
+    action: names.length === 1 ? `See ${names[0]}` : `See the ${names.length} classes`,
+  }
+}
+
+/** A class with nobody teaching it now. */
+export function noTeacherWords(o: { className: string; subject: string; teacher: string; room: string; waiting?: number }) {
+  return {
+    title: `${o.className} has no teacher for ${o.subject}`,
+    sub: [`${o.teacher} isn’t in yet`, o.room, o.waiting != null ? `${o.waiting} children waiting` : null].filter(Boolean).join(' · '),
+    action: 'Find a cover',
+  }
+}
+
+/** A cover already arranged. */
+export function coverWords(o: { coverer: string; className: string; subject: string; away: string; why: string; room: string }) {
+  return { title: `${o.coverer} is covering ${o.className} ${o.subject}`, sub: `${o.away} ${o.why} · ${o.room}` }
+}
+
+/** Up to three people by name; four or more as the first two "and N more" (Shell 23 ruling). */
+export function namesLine(names: readonly string[], count = names.length): string {
+  if (count <= 3) return andList(names.slice(0, count))
+  return `${names.slice(0, 2).join(', ')} and ${count - 2} more`
+}
+
+/** Staff leave waiting at home time. */
+export function leaveWords(o: { names: readonly string[]; count: number; oldestDays?: number; onExamDays?: number }) {
+  const parts = [namesLine(o.names, o.count)]
+  if (o.count === 1) {
+    if (o.oldestDays != null && o.oldestDays > 0) parts.push(`waited ${plural(o.oldestDays, 'day')}`)
+    if (o.onExamDays) parts.push('it falls on exam days')
+  } else {
+    if (o.oldestDays != null && o.oldestDays > 0) parts.push(`oldest ${plural(o.oldestDays, 'day')}`)
+    if (o.onExamDays) parts.push(`${o.onExamDays === 1 ? 'one falls' : `${numberWord(o.onExamDays)} fall`} on exam days`)
+  }
+  return {
+    title: o.count === 1 ? 'Decide 1 staff leave request before staff go home' : `Decide ${o.count} staff leave requests before staff go home`,
+    sub: parts.join(' · '),
+    action: o.count === 1 ? 'Review the leave request' : `Review ${o.count} leave requests`,
+  }
+}
+
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
+export function numberWord(n: number): string {
+  return WORDS[n] ?? String(n)
+}
+
+/** The quiet line on a folded run of periods. */
+export const QUIET_FOLD = 'Nothing out of the ordinary: every class has its teacher.'
