@@ -1,0 +1,50 @@
+/**
+ * The Overview lead (rulebook 5.1, P-8): the finding in one sentence, then
+ * the figures as one line of text. Never tiles. The eyebrow says when the
+ * sentence is true ("This morning, so far").
+ */
+import { useId, type ReactNode } from 'react'
+import { cn } from '../../../utils'
+
+export interface LeadFigure {
+  value: ReactNode
+  label: ReactNode
+}
+
+export interface OverviewLeadProps {
+  eyebrow?: ReactNode
+  sentence: ReactNode
+  figures?: readonly LeadFigure[]
+  /** What sits under the lead on phones: the usual jobs (rulebook 5.1 Phone). */
+  children?: ReactNode
+  className?: string
+}
+
+export function OverviewLead({ eyebrow, sentence, figures, children, className }: OverviewLeadProps) {
+  const id = useId()
+  return (
+    <section aria-labelledby={id} className={cn('mb-5.5 mt-1', className)}>
+      {eyebrow && <p className="m-0 text-phone-footnote font-semibold leading-4.5 text-text-secondary">{eyebrow}</p>}
+      <h2
+        id={id}
+        className={
+          /* allow-arbitrary-spacing: the lead sentence is the page's figure, 40px (30px on phones) in the approved Today (.dy-lead h2.fig) */
+          "mb-0 mt-1 text-[40px] font-bold leading-11.5 tracking-[-0.015em] tabular-nums [text-wrap:balance] phone:text-[30px] phone:leading-9"
+        }
+      >
+        {sentence}
+      </h2>
+      {figures && figures.length > 0 && (
+        <p className="mb-0 mt-2 text-phone-subhead leading-5.5 text-text-secondary">
+          {figures.map((f, i) => (
+            <span key={i}>
+              {i > 0 && ' · '}
+              <b className="font-semibold tabular-nums text-text-primary">{f.value}</b> {f.label}
+            </span>
+          ))}
+        </p>
+      )}
+      {children}
+    </section>
+  )
+}

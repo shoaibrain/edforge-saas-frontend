@@ -19,6 +19,8 @@ type SearchHandler = () => void
  */
 export interface ListSearch {
   noun: string
+  /** The list field's words ("Name, ID or parent"), the dock's search circle names itself with them. */
+  placeholder?: string
   setQuery: (query: string) => void
   count: () => number
 }

@@ -1,0 +1,56 @@
+import { render, screen, within } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { DaySpine, OverviewColumns, OverviewLead, OverviewSection, type SpineRowView } from '..'
+
+const rows: SpineRowView[] = [
+  { key: 'p1', time: '9:30 AM', name: 'Period 1', st: 'past', items: [{ key: 'nm', title: 'Grade 9 B and Grade 7 A didn’t take attendance', tone: 'warning', sub: 'Period 1 ended at 10:15 AM.' }] },
+  { key: 'p2', time: '10:15 AM', name: 'Period 2', st: 'now', p: 73, now: { time: '10:48 AM', bell: 'Bell in 12 min' }, items: [{ key: 'nt', title: 'Grade 6 A has no teacher for Art', action: <a href="#cover">Find a cover</a> }] },
+  { key: 'lunch', time: '11:45 AM', name: 'Lunch', st: 'brk', quiet: '30 minutes. Paul Rivera is on lunch duty.', items: [] },
+  { key: 'home', time: '4:00 PM', name: 'Dismissal', st: 'end', items: [] },
+]
+
+describe('DaySpine', () => {
+  it('draws one row per bell row with the now row marked for every reader', () => {
+    render(<DaySpine label="The school day, period by period" rows={rows} nowWord=", now" />)
+    const list = screen.getByRole('region', { name: 'The school day, period by period' })
+    const items = within(list).getAllByRole('listitem')
+    expect(items).toHaveLength(4)
+    expect(items[1]).toHaveTextContent('Period 2, now10:48 AMBell in 12 min')
+    expect(items[1].style.getPropertyValue('--p')).toBe('73%')
+    expect(within(items[1]).getByRole('link', { name: 'Find a cover' })).toBeInTheDocument()
+    expect(items[2]).toHaveTextContent('30 minutes. Paul Rivera is on lunch duty.')
+  })
+
+  it('says now only on the row that is now', () => {
+    render(<DaySpine label="Day" rows={rows} nowWord=", now" />)
+    expect(screen.getAllByText(', now')).toHaveLength(1)
+  })
+})
+
+describe('OverviewLead', () => {
+  it('states the finding as a heading and the figures as one line of text', () => {
+    render(<OverviewLead eyebrow="This morning, so far" sentence="412 of 438 students are in" figures={[{ value: '44 of 48', label: 'staff in' }, { value: '26', label: 'classes in session' }]} />)
+    expect(screen.getByRole('heading', { level: 2, name: '412 of 438 students are in' })).toBeInTheDocument()
+    expect(screen.getByText(/staff in/).closest('p')).toHaveTextContent('44 of 48 staff in · 26 classes in session')
+  })
+})
+
+describe('OverviewColumns', () => {
+  it('names the side column and leaves it out when there is none', () => {
+    const { rerender } = render(<OverviewColumns main={<p>day</p>} side={<p>late</p>} sideLabel="Not on the clock" />)
+    expect(screen.getByRole('complementary', { name: 'Not on the clock' })).toHaveTextContent('late')
+    rerender(<OverviewColumns main={<p>day</p>} />)
+    expect(screen.queryByRole('complementary')).toBeNull()
+  })
+})
+
+describe('OverviewSection', () => {
+  it('draws rows under its heading, and only its error when it failed', () => {
+    const r = [{ key: 'a', title: 'Blake Bennett, 10 A', sub: 'Card · 10:41 AM', value: '$5,100', strong: true }]
+    const { rerender } = render(<OverviewSection title="The counter this morning" summary="14 payments, $38,400, as of 10:48 AM." rows={r} />)
+    expect(screen.getByRole('region', { name: 'The counter this morning' })).toHaveTextContent('Blake Bennett, 10 ACard · 10:41 AM$5,100')
+    rerender(<OverviewSection title="The counter this morning" rows={r} error={<p>Payments couldn’t load.</p>} />)
+    expect(screen.queryByText('Blake Bennett, 10 A')).toBeNull()
+    expect(screen.getByText('Payments couldn’t load.')).toBeInTheDocument()
+  })
+})
