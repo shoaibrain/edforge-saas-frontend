@@ -3,7 +3,7 @@ import {
   counterSums,
   extraChoicesFor,
   offeredBills,
-  placedAfterMethodChange,
+  counterEvent,
   readAmount,
   type CounterBill,
   type CounterInput,
@@ -84,7 +84,7 @@ describe('counterSums: the typed amount is never changed', () => {
   it('text that is not an amount stays, and keeps Take off', () => {
     const s = counterSums({ ...base, amountText: 'four thousand' })
     expect(s.hold).toBe('enter-amount')
-    expect(s.drawerCash).toBe(0)
+    expect(s.received).toBe(0)
   })
 
   it('nothing ticked and nothing typed keeps Take off', () => {
@@ -131,11 +131,35 @@ describe('counterSums: money over the bills', () => {
     expect(s.hold).toBeNull()
   })
 
+  const placed: CounterInput = { ...over, placed: 'credit' }
+
+  it('ticking or unticking a bill asks again where the extra goes', () => {
+    const next = counterEvent(placed, { kind: 'bills', ticked: 4850 })
+    expect(next.placed).toBeNull()
+    expect(next.amountText).toBe('6,000')
+    expect(counterSums(next).hold).toBe('place-extra')
+  })
+
+  it('editing the amount asks again, and clears cash given on the phone only', () => {
+    const cash: CounterInput = { ...base, amountText: '6,000', givenText: '6,000', placed: 'change' }
+    expect(counterEvent(cash, { kind: 'amount', text: '7,000', phone: false })).toMatchObject({ amountText: '7,000', placed: null, givenText: '6,000' })
+    expect(counterEvent(cash, { kind: 'amount', text: '7,000', phone: true })).toMatchObject({ placed: null, givenText: null })
+  })
+
   it('a new way of paying keeps credit and asks again for change or refund', () => {
-    expect(placedAfterMethodChange('credit')).toBe('credit')
-    expect(placedAfterMethodChange('change')).toBeNull()
-    expect(placedAfterMethodChange('refund')).toBeNull()
-    expect(placedAfterMethodChange(null)).toBeNull()
+    expect(counterEvent(placed, { kind: 'method', method: 'cash' }).placed).toBe('credit')
+    expect(counterEvent({ ...placed, placed: 'change' }, { kind: 'method', method: 'card' }).placed).toBeNull()
+    expect(counterEvent({ ...placed, placed: 'refund' }, { kind: 'method', method: 'cash' }).placed).toBeNull()
+  })
+
+  it('no event rewrites a typed amount', () => {
+    const events = [
+      { kind: 'bills', ticked: 0 },
+      { kind: 'method', method: 'check' },
+      { kind: 'given', text: '9,000' },
+      { kind: 'place', placed: 'credit' },
+    ] as const
+    for (const e of events) expect(counterEvent(placed, e).amountText).toBe('6,000')
   })
 })
 
@@ -157,6 +181,14 @@ describe('counterSums: cash given', () => {
     expect(counterSums({ ...base, givenText: 'lots' }).hold).toBe('enter-cash-given')
   })
 
+  it('cash given is ignored once there is money over the bills: no dead end', () => {
+    const s = counterSums({ ...base, givenText: '5,000', amountText: '6,000', placed: 'credit' })
+    expect(s.hold).toBeNull()
+    expect(s.cashShort).toBe(0)
+    expect(s.taken).toBe(6000)
+    expect(counterSums({ ...base, givenText: 'lots', amountText: '6,000', placed: 'change' }).hold).toBeNull()
+  })
+
   it('cash given is ignored for other ways of paying', () => {
     expect(counterSums({ ...base, method: 'check', givenText: '10' }).hold).toBeNull()
   })
@@ -170,8 +202,9 @@ describe('the drawer', () => {
     }
   })
 
-  it('adds nothing while Take is off', () => {
-    expect(counterSums({ ...base, amountText: '6,000' }).drawerCash).toBe(0)
+  it('previews what Take would add, as the frame does, even while Take is off', () => {
+    expect(counterSums({ ...base, amountText: '6,000' }).drawerCash).toBe(6000)
+    expect(counterSums({ ...base, amountText: '6,000', placed: 'change' }).drawerCash).toBe(4500)
   })
 })
 
@@ -184,6 +217,6 @@ describe('extraChoicesFor', () => {
   it('follows the money rule for a refund', () => {
     expect(extraChoicesFor(['accountant'], 'card', 4500)).toEqual(['credit', 'ask-refund'])
     expect(extraChoicesFor(['principal'], 'card', 4500)).toEqual(['credit', 'refund'])
-    expect(extraChoicesFor(['vice-principal'], 'card', 4500)).toEqual(['credit'])
+    expect(extraChoicesFor(['vice-principal'], 'card', 4500)).toEqual([])
   })
 })

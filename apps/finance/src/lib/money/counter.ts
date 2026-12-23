@@ -52,7 +52,11 @@ export interface CounterInput {
   /** What the cashier typed for the amount received; null while untouched (it fills itself). */
   amountText: string | null
   method: CounterMethod
-  /** Cash handed over, typed; null while untouched (it equals the amount received). */
+  /**
+   * Cash handed over, typed; null while untouched (it equals the amount
+   * received). Ignored while there is money over the bills. On the phone the
+   * page clears it when the amount is edited, as the prototype does.
+   */
   givenText: string | null
   /** Where money over the ticked bills goes; null until chosen. */
   placed: ExtraMoneyChoice | null
@@ -77,7 +81,7 @@ export interface CounterSums {
   hold: CounterHold | null
   /** The receipt's lines after the bills: the extra on its own line, unless it went back as change. */
   extraLine: { amount: number; placed: ExtraMoneyChoice | null } | null
-  /** How much this payment adds to the drawer's cash. Only cash changes the cash in the drawer. */
+  /** What this payment would add to the drawer's cash, as the frame previews it. Only cash changes the cash in the drawer. */
   drawerCash: number
 }
 
@@ -90,7 +94,8 @@ export function counterSums(input: CounterInput): CounterSums {
   const left = cents(Math.max(0, ticked - received))
   const cash = input.method === 'cash'
   const placed = extra > 0 ? input.placed : null
-  const given = input.givenText == null ? received : readAmount(input.givenText)
+  // With money over the bills, the prototype hides Cash given: the extra's own choice decides what goes back.
+  const given = input.givenText == null || extra > 0 ? received : readAmount(input.givenText)
   const badGiven = cash && input.givenText != null && given == null
   const cashShort = cash && given != null && !badGiven ? cents(Math.max(0, received - given)) : 0
   const changeOver = cash && given != null && !badGiven ? cents(Math.max(0, given - received)) : 0
@@ -112,16 +117,37 @@ export function counterSums(input: CounterInput): CounterSums {
     taken,
     hold,
     extraLine: extra > 0 && placed !== 'change' ? { amount: extra, placed } : null,
-    drawerCash: cash && hold == null ? taken : 0,
+    drawerCash: cash ? taken : 0,
   }
 }
 
+export type CounterEvent =
+  | { kind: 'bills'; ticked: number }
+  | { kind: 'amount'; text: string; phone: boolean }
+  | { kind: 'method'; method: CounterMethod }
+  | { kind: 'given'; text: string }
+  | { kind: 'place'; placed: ExtraMoneyChoice }
+
 /**
- * The choice made for the extra after the way of paying changes: credit keeps;
- * change and refund depend on the way of paying, so they are asked again.
+ * How the form moves, as the prototype's handlers do. Ticking or unticking a
+ * bill, or editing the amount, asks again where the extra goes; a new way of
+ * paying keeps credit and asks again for change or a refund, which depend on
+ * it. Editing the amount on the phone also clears the cash given. Nothing here
+ * ever rewrites what someone typed.
  */
-export function placedAfterMethodChange(placed: ExtraMoneyChoice | null): ExtraMoneyChoice | null {
-  return placed === 'credit' ? 'credit' : null
+export function counterEvent(input: CounterInput, event: CounterEvent): CounterInput {
+  switch (event.kind) {
+    case 'bills':
+      return { ...input, ticked: event.ticked, placed: null }
+    case 'amount':
+      return { ...input, amountText: event.text, placed: null, givenText: event.phone ? null : input.givenText }
+    case 'method':
+      return { ...input, method: event.method, placed: input.placed === 'credit' ? 'credit' : null }
+    case 'given':
+      return { ...input, givenText: event.text }
+    case 'place':
+      return { ...input, placed: event.placed }
+  }
 }
 
 /**
