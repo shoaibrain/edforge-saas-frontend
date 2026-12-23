@@ -1,0 +1,237 @@
+#!/usr/bin/env node
+/**
+ * Which approved screens a change reaches (G-7), through the import graph.
+ *
+ *   node scripts/design-gate/reach.mjs [--base origin/uat]       the map.json captures to run, one per line
+ *   node scripts/design-gate/reach.mjs --why <capture id>        the import chain from its page to a change
+ *
+ * Each map.json capture with a route is drawn by its route's component (apps/<app>/src/router.tsx),
+ * inside its router's root layout and the shell's own layouts (the chrome). A capture is reached
+ * when any of those files imports, at any depth, a file this branch changes. So a change to a
+ * package, a layout kit, the table kit or the tokens reaches every page that draws it, not only
+ * the routes the branch touches. Imports resolve relative paths, `@/` (the shell), workspace
+ * packages through their package.json exports (dist/ read as src/) and CSS files.
+ *
+ * A change that alters rendering with no import edge reaches every capture: any package.json, the
+ * lockfile and workspace files, tsconfig and turbo, and every app or package file outside src/
+ * (build and postcss configs, theme token sources, public/, index.html), as well as fonts and
+ * pictures under src/, which CSS reaches through url().
+ */
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { dirname, join, relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import ts from 'typescript'
+import { ROUTERS, routeEntries, shape } from '../design-lock/routes.mjs'
+
+/** The tree under test: this repository, or the one gate.mjs --app names (read as data). */
+const ROOT = resolve(process.env.DESIGN_GATE_APP ?? fileURLToPath(new URL('../..', import.meta.url)))
+const EXT = ['', '.ts', '.tsx', '.js', '.mjs', '.css', '/index.ts', '/index.tsx', '/index.js']
+const rel = (p) => relative(ROOT, p).split('\\').join('/')
+
+const packages = new Map()
+for (const top of ['apps', 'packages']) {
+  for (const name of readdirSync(join(ROOT, top))) {
+    const pj = join(ROOT, top, name, 'package.json')
+    if (existsSync(pj)) packages.set(JSON.parse(readFileSync(pj, 'utf8')).name, join(ROOT, top, name))
+  }
+}
+
+const firstFile = (base) => EXT.map((e) => base + e).find((p) => existsSync(p) && statSync(p).isFile()) ?? null
+
+/** A workspace package subpath to its source file: exports target, dist/ read as src/. */
+function resolvePackage(spec) {
+  const name = spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0]
+  const dir = packages.get(name)
+  if (!dir) return null
+  const sub = '.' + spec.slice(name.length)
+  const pj = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+  const pick = (t) => (typeof t === 'string' ? t : t && (t.import ?? t.default ?? t.types))
+  let target = null
+  for (const [key, val] of Object.entries(pj.exports ?? {})) {
+    if (key === sub) target = pick(val)
+    else if (key.endsWith('/*') && sub.startsWith(key.slice(0, -1))) target = pick(val)?.replace('*', sub.slice(key.length - 1))
+    if (target) break
+  }
+  if (!target && sub === '.') target = pj.module ?? pj.main ?? './src/index'
+  if (!target) target = `./src/${sub.slice(2)}`
+  const src = target.replace(/^\.\/dist\//, './src/').replace(/\.d\.ts$|\.js$/, '')
+  return firstFile(join(dir, src)) ?? firstFile(join(dir, 'src', sub.slice(2)))
+}
+
+export function resolveImport(from, spec) {
+  if (spec.startsWith('.')) return firstFile(resolve(dirname(from), spec))
+  if (spec.startsWith('@/')) return firstFile(join(ROOT, 'apps/shell/src', spec.slice(2)))
+  return resolvePackage(spec)
+}
+
+const importsCache = new Map()
+/** Every import, re-export and dynamic import() a file names, resolved to workspace files. */
+export function importsOf(file) {
+  if (importsCache.has(file)) return importsCache.get(file)
+  const out = []
+  importsCache.set(file, out)
+  if (file.endsWith('.css')) {
+    for (const m of readFileSync(file, 'utf8').matchAll(/@import\s+(?:url\()?['"]([^'"]+)['"]/g)) {
+      const r = resolveImport(file, m[1])
+      if (r) out.push(r)
+    }
+    return out
+  }
+  if (!/\.[cm]?[jt]sx?$/.test(file)) return out
+  const sf = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
+  const add = (spec) => {
+    const r = resolveImport(file, spec)
+    if (r) out.push(r)
+  }
+  const visit = (node) => {
+    if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) add(node.moduleSpecifier.text)
+    else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword && node.arguments[0] && ts.isStringLiteralLike(node.arguments[0])) add(node.arguments[0].text)
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  return out
+}
+
+/** The first import chain from `start` to a file in `targets`, or null. */
+export function chain(start, targets) {
+  const prev = new Map([[start, null]])
+  const queue = [start]
+  while (queue.length) {
+    const f = queue.shift()
+    if (targets.has(f)) {
+      const path = []
+      for (let x = f; x; x = prev.get(x)) path.unshift(rel(x))
+      return path
+    }
+    for (const n of importsOf(f)) {
+      if (prev.has(n)) continue
+      prev.set(n, f)
+      queue.push(n)
+    }
+  }
+  return null
+}
+
+const layoutsOf = new Map()
+
+/** route shape -> the files that draw it: its component's module and its router's layouts. */
+export function pageFiles() {
+  const pages = new Map()
+  layoutsOf.clear()
+  for (const router of ROUTERS) {
+    const file = join(ROOT, router)
+    if (!existsSync(file)) continue
+    const src = readFileSync(file, 'utf8')
+    const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+    const importOf = new Map()
+    const visit = (node) => {
+      if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier) && node.importClause) {
+        const spec = node.moduleSpecifier.text
+        if (node.importClause.name) importOf.set(node.importClause.name.text, spec)
+        const nb = node.importClause.namedBindings
+        if (nb && ts.isNamedImports(nb)) for (const el of nb.elements) importOf.set(el.name.text, spec)
+      }
+      if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+        let dyn = null
+        const find = (n) => {
+          if (ts.isCallExpression(n) && n.expression.kind === ts.SyntaxKind.ImportKeyword && ts.isStringLiteralLike(n.arguments[0])) dyn = n.arguments[0].text
+          else ts.forEachChild(n, find)
+        }
+        find(node.initializer)
+        if (dyn) importOf.set(node.name.text, dyn)
+      }
+      ts.forEachChild(node, visit)
+    }
+    visit(sf)
+    // The layouts: whatever the root route and the path-less (id) routes draw.
+    const layouts = new Set()
+    const names = (n, out) => {
+      if (ts.isIdentifier(n) && importOf.has(n.text)) out.add(n.text)
+      ts.forEachChild(n, (c) => names(c, out))
+    }
+    const findLayouts = (node) => {
+      if (ts.isCallExpression(node) && /^create(Root)?Route$/.test(node.expression.getText()) && node.arguments[0] && ts.isObjectLiteralExpression(node.arguments[0])) {
+        const o = node.arguments[0]
+        const prop = (k) => o.properties.find((p) => ts.isPropertyAssignment(p) && p.name.getText() === k)?.initializer
+        if (node.expression.getText() === 'createRootRoute' || (prop('id') && !prop('path'))) for (const k of ['component', 'pendingComponent', 'errorComponent']) if (prop(k)) names(prop(k), layouts)
+      }
+      ts.forEachChild(node, findLayouts)
+    }
+    findLayouts(sf)
+    const layoutFiles = [...layouts].map((n) => resolveImport(file, importOf.get(n))).filter(Boolean)
+    for (const { route, component } of routeEntries(router, src)) {
+      const spec = component ? importOf.get(component) : null
+      const own = spec ? resolveImport(file, spec) : null
+      pages.set(shape(route), { router, files: [own, ...layoutFiles].filter(Boolean) })
+    }
+    layoutsOf.set(router, layoutFiles)
+  }
+  return pages
+}
+
+const NOT_SHIPPED = /\.(test|spec|stories)\.[cm]?[jt]sx?$|\/__tests__\/|\.md$|^(apps|packages)\/[^/]+\/(e2e|tests?)\//
+const BUILD = /^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.nvmrc|turbo\.json|tsconfig[^/]*\.json)$/
+const GRAPH = /^(apps|packages)\/[^/]+\/src\/.*\.([cm]?[jt]sx?|css|json)$/
+
+/** Splits changed paths into what the import graph decides and what reaches every capture. */
+export function inputs(changed) {
+  const shipped = changed.filter((f) => f && !NOT_SHIPPED.test(f))
+  return {
+    code: shipped.filter((f) => GRAPH.test(f)),
+    everywhere: shipped.filter((f) => BUILD.test(f) || (/^(apps|packages)\//.test(f) && !GRAPH.test(f))),
+  }
+}
+
+/** map.json capture ids reached by `changed` (repo-relative paths), each with its chain. */
+export function reached(changed, map) {
+  const { code, everywhere } = inputs(changed)
+  if (everywhere.length) {
+    return Object.entries(map.screens)
+      .filter(([, e]) => e.route && e.status !== 'not built yet' && !e.route.startsWith('/dev/'))
+      .map(([id]) => ({ id, chain: [everywhere[0], 'a build input: reaches every capture'] }))
+  }
+  const targets = new Set(code.map((c) => join(ROOT, c)))
+  const pages = pageFiles()
+  const entry = ['apps/shell/src/main.tsx', 'apps/shell/src/bootstrap.tsx', 'apps/shell/src/index.css'].map((f) => join(ROOT, f)).filter(existsSync)
+  const chrome = [...entry.filter((f) => f.endsWith('.css')), ...(layoutsOf.get('apps/shell/src/router.tsx') ?? [])]
+  const out = []
+  for (const [id, e] of Object.entries(map.screens)) {
+    if (!e.route || e.status === 'not built yet' || e.route.startsWith('/dev/')) continue
+    const route = shape(e.route.split('?')[0])
+    const page = pages.get(route) ?? [...pages.entries()].find(([r]) => new RegExp(`^${r.split('$').map((part) => part.replace(/[.*+?^{}()|[\]\\]/g, '\\$&')).join('[^/]+')}$`).test(route))?.[1]
+    if (!page) continue
+    const starts = [...new Set([...page.files, ...chrome])]
+    for (const s of starts) {
+      const c = chain(s, targets)
+      if (c) {
+        out.push({ id, chain: c })
+        break
+      }
+    }
+  }
+  return out
+}
+
+function main() {
+  const argv = process.argv.slice(2)
+  const opt = (name, fallback) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : fallback)
+  const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' })
+  const base = opt('--base', 'origin/uat')
+  const mergeBase = git('merge-base', 'HEAD', base).trim()
+  const changed = [...new Set([...git('diff', '--name-only', '--diff-filter=ACMRD', mergeBase).split('\n'), ...git('ls-files', '--others', '--exclude-standard').split('\n')])].filter(Boolean)
+  const { code, everywhere } = inputs(changed)
+  const map = JSON.parse(readFileSync(join(ROOT, 'scripts/design-parity/map.json'), 'utf8'))
+  const hits = reached(changed, map)
+  const why = opt('--why')
+  if (why) {
+    const h = hits.find((x) => x.id === why)
+    console.log(h ? h.chain.join('\n  -> ') : `${why} is not reached by this branch`)
+    return 0
+  }
+  for (const h of hits) console.log(h.id)
+  console.error(`reach: ${code.length + everywhere.length} changed app files${everywhere.length ? ` (${everywhere.length} build inputs)` : ''} reach ${hits.length} of ${Object.values(map.screens).filter((e) => e.route && e.status !== 'not built yet' && !e.route.startsWith('/dev/')).length} captures`)
+  return 0
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exit(main())

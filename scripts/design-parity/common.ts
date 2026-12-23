@@ -97,7 +97,8 @@ export interface ScoreOptions {
 /** The score's parameters, the settle limits and the calibration expectations (calibration.json). */
 export const CALIBRATION: {
   score: ScoreOptions
-  faithful: number
+  structure: { pass: number; tolerance: Record<string, number> }
+  floor: number
   settle: { timeoutMs: number; stableMs: number; minText: number }
   expect: Record<string, Record<string, unknown>>
 } = JSON.parse(readFileSync(new URL('./calibration.json', import.meta.url), 'utf8'))
@@ -240,7 +241,16 @@ export async function settle(page: Page, expectText?: string): Promise<void> {
  * has one. Returns a note when the open step could not run; throws
  * `FAILED (load): ...` when the page never settles.
  */
+/**
+ * The page under test may reach only the app it is served from; its API is answered by mocks routed
+ * after this one, and every other request (another site, or the approved design served on this
+ * machine) is refused.
+ */
+const APP_ORIGIN = new URL(process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3000').origin
+
 export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?: boolean } = {}): Promise<string | undefined> {
+  // On the context, so a popup the page opens is held to it too; service workers are blocked in playwright.config.ts.
+  await page.context().route((url) => url.origin !== APP_ORIGIN, (route) => route.abort('blockedbyclient'))
   if (opts.mock !== false && s.school === 'review') {
     await mockReviewSchool(page, { persona: s.persona, scenario: s.scenario ?? `${s.id.replace(/--.*$/, '')}:${s.state ?? 'default'}` })
   } else if (opts.mock !== false) {

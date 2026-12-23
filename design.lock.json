@@ -1,0 +1,9 @@
+{
+  "$comment": "The approved design the checks compare against (G-1). design: the private design repository and the commit CI checks out. modules: each module's tag and the sha256 of each file it locks, written when Shoaib approves it (node scripts/design-lock/lock.mjs write). Only these hashes live in this public repository; the files never do.",
+  "version": 1,
+  "design": {
+    "repo": "shoaibrain/edforge-design-v2",
+    "commit": null
+  },
+  "modules": {}
+}

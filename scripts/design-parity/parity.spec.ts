@@ -17,6 +17,7 @@ import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from '../../e2e/fixtures/test'
 import { composeDiff } from './probes.mjs'
+import { compareStructure, flattenFaces, landmarks } from './structure.mjs'
 import { CALIBRATION, MASK_COLOR, OUT, designUrl, gapMasks, openDesign, openReact, screens, slug, themesFor, viewport } from './common'
 
 mkdirSync(OUT, { recursive: true })
@@ -33,6 +34,8 @@ for (const s of screens()) {
           const url = designUrl(s, d, theme, s.lang ?? 'en')
           await openDesign(design, url)
           const designMasks = await gapMasks(design, s.gaps, 'design')
+          const designMarks = await design.evaluate(landmarks, (s.gaps ?? []).map((g) => g.design).filter(Boolean))
+          await design.evaluate(flattenFaces)
           const designPng = await design.screenshot({ animations: 'disabled', mask: designMasks.map((m) => m.locator), maskColor: MASK_COLOR })
           await design.close()
 
@@ -48,6 +51,9 @@ for (const s of screens()) {
             throw e
           }
           const reactMasks = await gapMasks(page, s.gaps, 'react')
+          const reactMarks = await page.evaluate(landmarks, (s.gaps ?? []).map((g) => g.react).filter(Boolean))
+          const structure = compareStructure(designMarks, reactMarks, CALIBRATION.structure)
+          await page.evaluate(flattenFaces)
           const reactPng = await page.screenshot({ animations: 'disabled', mask: reactMasks.map((m) => m.locator), maskColor: MASK_COLOR })
           const masks = [...designMasks.map((m) => ({ side: 'design', ...m })), ...reactMasks.map((m) => ({ side: 'react', ...m }))].map(({ side, selector, count, share, reason }) => ({ side, selector, count, share: Math.round(share * 1000) / 1000, reason }))
 
@@ -69,7 +75,7 @@ for (const s of screens()) {
             id: s.id, status: s.status, device: d, theme, lang: s.lang ?? 'en', persona: s.persona, role: s.role,
             state: s.state, size: s.size, route: s.route, design: url, react: page.url(), scored,
             width: r.width, height: r.height,
-            ...(scored ? { score: r.score, pixels: r.pixels, regions: r.regions, worst: r.worst, detail: r.detail, areas: r.areas, worstTiles: r.worstTiles } : {}),
+            ...(scored ? { structure, score: r.score, pixels: r.pixels, regions: r.regions, worst: r.worst, detail: r.detail, areas: r.areas, worstTiles: r.worstTiles } : {}),
             threshold: CALIBRATION.score.threshold,
             files: { design: `${name}--design.png`, react: `${name}--react.png`, diff: `${name}--diff.png`, side: `${name}--side.png` },
             ...(masks.length ? { masks } : {}),

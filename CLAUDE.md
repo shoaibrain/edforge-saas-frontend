@@ -51,7 +51,8 @@ screen PR passes locally before it opens: token lint and the anti-slop rules on
 the lines the branch touches (zero allowance), every manifest state and persona
 of each named screen mapped in `scripts/design-parity/map.json`, screenshot
 parity against the approved HTML on the review school (all devices, light and
-dark, under calibration.json `faithful` fails) and the sweep. Its report and
+dark: the structural score under calibration.json `structure.pass`, a failing
+critical check, or a pixel score under `floor` fails) and the sweep. Its report and
 capture pairs land in /tmp/design-gate.
 
 `pnpm check:guardrails` holds the design lock: anti-slop copy (no "Coming

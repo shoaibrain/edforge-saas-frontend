@@ -1,0 +1,74 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
+import { approvedRoutes, routesOf, strayRoutes, unapproved, unreadable } from './routes.mjs'
+
+const people = `
+const rootRoute = createRootRoute({ component: Layout })
+const staffRoute = createRoute({ getParentRoute: () => rootRoute, path: '/staff', component: Staff })
+const staffDetailRoute = createRoute({ getParentRoute: () => rootRoute, path: '/staff/$staffId', component: Detail })
+const editRoute = createRoute({ getParentRoute: () => staffDetailRoute, path: 'edit', component: Edit })
+export const router = createRemoteRouter({ routeTree: rootRoute.addChildren([staffRoute]), basepath: '/people' })
+`
+
+describe('no frame, no code, for routes (G-3)', () => {
+  it('reads full paths through parents and the basepath', () => {
+    expect(routesOf('people', people)).toEqual(['/people/staff', '/people/staff/$staffId', '/people/staff/$staffId/edit'])
+  })
+
+  it('fails a new route with no approved place, the way #1385 added /drive', () => {
+    const places = approvedRoutes({ places: [{ route: '/people/transport/drive', status: 'approved' }, { route: '/academics/inquiries', status: 'proposal' }] })
+    expect(unapproved(['/drive', '/people/staff'], ['/people/staff'], places)).toEqual(['/drive'])
+    expect(unapproved(['/people/transport/drive'], [], places)).toEqual([])
+    expect(unapproved(['/academics/inquiries'], [], places)).toEqual(['/academics/inquiries'])
+  })
+
+  it('matches path params whatever they are called and leaves dev pages alone', () => {
+    const places = approvedRoutes({ places: [{ route: '/people/staff/$staffId', status: 'approved' }] })
+    expect(unapproved(['/people/staff/$id', '/dev/table'], [], places)).toEqual([])
+  })
+
+  it('fails every new route while nothing is locked', () => {
+    expect(unapproved(['/people/staff/new'], [], new Set())).toEqual(['/people/staff/new'])
+  })
+
+  it('reads a path a const names, so /drive through a const still fails', () => {
+    const src = `const DRIVE = '/drive' as const\nconst rootRoute = createRootRoute({})\nconst driveRoute = createRoute({ getParentRoute: () => rootRoute, path: DRIVE, component: DrivePage })\n`
+    expect(routesOf('shell', src)).toEqual(['/drive'])
+    expect(unapproved(routesOf('shell', src), [], new Set())).toEqual(['/drive'])
+  })
+
+  it('fails a route whose path is computed, unless it is a redirect', () => {
+    const src = `function page(path: string, component: () => null) {\n  return createRoute({ getParentRoute: () => rootRoute, path, component })\n}\nconst driveRoute = page('/drive', DrivePage)\nfunction legacyRoute(getParentRoute, path) {\n  return createRoute({ getParentRoute, path, beforeLoad: () => { throw redirect({ to: '/' }) } })\n}\nconst more = createRoute({ getParentRoute: () => rootRoute, path: \`\${BASE}/x\`, component: X })\n`
+    expect(unreadable('apps/shell/src/router.tsx', src)).toEqual(['apps/shell/src/router.tsx:2 path path', 'apps/shell/src/router.tsx:8 path `${BASE}/x`'])
+  })
+
+  it('fails a route whose options are spread in, passed whole, or carry no path and no layout id', () => {
+    const src = `const rootRoute = createRootRoute({ component: Layout })\nconst opts = { path: '/drive', component: Drive }\nconst a = createRoute({ getParentRoute: () => rootRoute, ...opts })\nconst b = createRoute(opts)\nconst c = createRoute({ getParentRoute: () => rootRoute, component: Drive })\nconst layout = createRoute({ getParentRoute: () => rootRoute, id: 'layout', component: Layout })\n`
+    expect(unreadable('apps/shell/src/router.tsx', src)).toEqual([
+      'apps/shell/src/router.tsx:3 options spread ...opts',
+      'apps/shell/src/router.tsx:4 createRoute(opts) has no options object',
+      'apps/shell/src/router.tsx:5 has no path',
+    ])
+  })
+
+  it('follows a renamed import, a namespace and a const to the route factory', () => {
+    const aliased = `import { createRootRoute, createRoute as cr } from '@tanstack/react-router'\nconst rootRoute = createRootRoute({})\nconst drive = cr({ getParentRoute: () => rootRoute, path: '/drive', component: Drive })\n`
+    const spaced = `import * as R from '@tanstack/react-router'\nconst rootRoute = R.createRootRoute({})\nconst drive = R.createRoute({ getParentRoute: () => rootRoute, path: '/drive', component: Drive })\nexport const router = R.createRouter({ routeTree: rootRoute, basepath: '/people' })\n`
+    const bound = `import * as R from '@tanstack/react-router'\nconst { createRoute: make } = R\nconst again = make\nconst rootRoute = R.createRootRoute({})\nconst drive = again({ getParentRoute: () => rootRoute, path: '/drive', component: Drive })\n`
+    expect(routesOf('apps/shell/src/router.tsx', aliased)).toEqual(['/drive'])
+    expect(routesOf('apps/people/src/router.tsx', spaced)).toEqual(['/people/drive'])
+    expect(routesOf('apps/shell/src/router.tsx', bound)).toEqual(['/drive'])
+  })
+
+  it('fails a route declared outside the four routers', () => {
+    expect(strayRoutes({
+      'apps/people/src/routes/drive.tsx': `export const driveRoute = createRoute({ path: '/drive', component: Drive })`,
+      'apps/people/src/router.tsx': `createRoute({ path: '/staff' })`,
+      'apps/people/src/routes/drive.test.tsx': `createRoute({ path: '/x' })`,
+      'apps/people/src/routes/staff.tsx': `export function Staff() { return null }`,
+      'apps/people/src/routes/aliased.tsx': `import { createRoute as cr } from '@tanstack/react-router'\nexport const x = cr({ path: '/x' })`,
+      'apps/people/src/routes/spaced.tsx': `import * as R from '@tanstack/react-router'\nexport const x = R.createRoute({ path: '/x' })`,
+      'apps/people/src/routes/links.tsx': `import { Link, useNavigate } from '@tanstack/react-router'\nexport const RouteLink = Link`,
+    })).toEqual(['apps/people/src/routes/drive.tsx', 'apps/people/src/routes/aliased.tsx', 'apps/people/src/routes/spaced.tsx'])
+  })
+})
