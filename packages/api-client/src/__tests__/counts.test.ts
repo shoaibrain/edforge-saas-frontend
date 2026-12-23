@@ -97,7 +97,8 @@ describe('money, residence and transport', () => {
   it('late bills, with a cut-off read marked partial', () => {
     expect(lateBills({ invoicesByStatus: { overdue: 24, issued: 78 }, overdue: 143280 })).toEqual({ count: known(24), amount: known(143280) })
     expect(lateBills({ invoicesByStatus: { overdue: 24 }, overdue: 143280, truncated: true }).count).toEqual({ state: 'known', value: 24, partial: true })
-    expect(lateBills({ invoicesByStatus: {}, overdue: 0 }).count).toEqual(known(0))
+    // The server always names it, so a missing one is not a zero.
+    expect(lateBills({ invoicesByStatus: {}, overdue: 0 }).count).toEqual(UNAVAILABLE)
   })
   it('boarders and riders leave out what is closed', () => {
     expect(boarders([{ isActive: true, occupied: 40 }, { isActive: true, occupied: 24 }, { isActive: false, occupied: 5 }])).toEqual(known(64))
