@@ -25,3 +25,22 @@ describe('search channel (DK-13)', () => {
     unsubscribe()
   })
 })
+
+describe('list search', () => {
+  it('holds the list on screen, last registered first, until it leaves', async () => {
+    const { registerListSearch, currentListSearch, subscribeSearch } = await import('../search-channel')
+    const heard = vi.fn()
+    const stop = subscribeSearch(heard)
+    const a = { noun: 'students', setQuery: vi.fn(), count: () => 438 }
+    const b = { noun: 'invoices', setQuery: vi.fn(), count: () => 24 }
+    const offA = registerListSearch(a)
+    const offB = registerListSearch(b)
+    expect(currentListSearch()).toBe(b)
+    offB()
+    expect(currentListSearch()).toBe(a)
+    offA()
+    expect(currentListSearch()).toBeNull()
+    expect(heard).toHaveBeenCalledTimes(4)
+    stop()
+  })
+})

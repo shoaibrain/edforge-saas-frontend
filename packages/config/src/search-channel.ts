@@ -12,8 +12,20 @@
 
 type SearchHandler = () => void
 
+/**
+ * A list on screen (DK-16, one search): the dock's search narrows it first and
+ * offers "Search everywhere" below. `noun` names the rows ("students"),
+ * `setQuery` narrows them, `count` is how many rows show now.
+ */
+export interface ListSearch {
+  noun: string
+  setQuery: (query: string) => void
+  count: () => number
+}
+
 interface Store {
   handlers: SearchHandler[]
+  lists: ListSearch[]
   listeners: Set<() => void>
 }
 
@@ -21,7 +33,8 @@ const STORE_KEY = '__edforgeSearch'
 
 function store(): Store {
   const holder = globalThis as typeof globalThis & { [STORE_KEY]?: Store }
-  holder[STORE_KEY] ??= { handlers: [], listeners: new Set() }
+  holder[STORE_KEY] ??= { handlers: [], lists: [], listeners: new Set() }
+  holder[STORE_KEY].lists ??= []
   return holder[STORE_KEY]
 }
 
@@ -61,4 +74,23 @@ export function subscribeSearch(listener: () => void): () => void {
   return () => {
     listeners.delete(listener)
   }
+}
+
+/** A list registers while it is on screen; the returned function unregisters it. The last registered is the one in sight. */
+export function registerListSearch(list: ListSearch): () => void {
+  store().lists.push(list)
+  notify()
+  return () => {
+    const { lists } = store()
+    const index = lists.indexOf(list)
+    if (index === -1) return
+    lists.splice(index, 1)
+    notify()
+  }
+}
+
+/** The list on screen, or null when the page has none (the dock's search then opens Search). */
+export function currentListSearch(): ListSearch | null {
+  const { lists } = store()
+  return lists[lists.length - 1] ?? null
 }
