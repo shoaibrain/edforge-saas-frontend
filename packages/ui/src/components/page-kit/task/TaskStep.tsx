@@ -6,6 +6,7 @@
 import type { ReactNode } from "react";
 import { Check } from "lucide-react";
 import { cn } from "../../../utils";
+import { Skeleton } from "../../Skeleton";
 
 export interface TaskStepProps {
   /** Ties the heading to the section. */
@@ -64,5 +65,22 @@ export function TaskStep({
       </div>
       {children}
     </section>
+  );
+}
+
+/** A step while the task loads: the step's card with a title bar and two lines, in its final place (M-14). */
+export function TaskStepSkeleton({ className }: { className?: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        "mb-3 rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-4 md:px-5 md:py-4.5",
+        className,
+      )}
+    >
+      <Skeleton className="h-4 w-46" />
+      <Skeleton className="mt-3.5 h-3" style={{ width: "80%" }} />
+      <Skeleton className="mt-2 h-3" style={{ width: "60%" }} />
+    </div>
   );
 }

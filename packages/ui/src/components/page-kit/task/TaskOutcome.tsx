@@ -81,7 +81,7 @@ export function TaskOutcome({
                 type="button"
                 onClick={a.onPress}
                 className={cn(
-                  "ef-press inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] px-4.5 text-phone-subhead font-semibold",
+                  "ef-press inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-md)] px-4 text-sm font-semibold",
                   a.filled
                     ? "bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]"
                     : "text-[rgb(var(--tint))]",
