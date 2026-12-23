@@ -36,10 +36,12 @@ describe('SaveBar', () => {
 
   it('error: one danger line beside the button, and the button retries', () => {
     const save = vi.fn()
-    render(<SaveBar state="error" action="Save changes" errorText="Couldn't save. Nothing was saved; try again." onAction={save} />)
+    render(<SaveBar state="error" action="Add section" error={{ what: "Couldn't add 7 C.", rest: 'Nothing was saved.' }} onAction={save} />)
     const line = screen.getByRole('alert')
-    expect(line).toHaveClass('sum', 'bad')
-    expect(line).toHaveTextContent("Couldn't save. Nothing was saved; try again.")
+    expect(line).toHaveClass('sum', 'sum-bad')
+    expect(line.querySelector('b')).toHaveTextContent("Couldn't add 7 C.")
+    expect(line).toHaveTextContent("Couldn't add 7 C. Nothing was saved.")
+    expect(line.querySelector('svg')).toHaveClass('lucide-circle-alert')
     expect(line.parentElement).toBe(screen.getByRole('button', { name: 'Try again' }).parentElement)
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(save).toHaveBeenCalledTimes(1)

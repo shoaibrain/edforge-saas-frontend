@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { CircleAlert } from 'lucide-react'
 import { cn } from '../../utils'
 import { useIsPhone } from '../../hooks/useBreakpoint'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
@@ -22,8 +23,8 @@ export interface SaveBarProps {
   action: string
   /** The busy label, e.g. "Saving". */
   busyLabel?: string
-  /** Why the save failed. Kit default when left out. */
-  errorText?: ReactNode
+  /** The failed save, said beside the button (FR-4): what didn't happen, then what that means, e.g. { what: "Couldn't add 7 C.", rest: 'Nothing was saved.' }. */
+  error?: { what: ReactNode; rest?: ReactNode }
   /** The retry button. @default 'Try again' */
   retryLabel?: string
   /** The offline sentence. Kit default when left out. */
@@ -87,7 +88,7 @@ function usePaneLeft(bar: React.RefObject<HTMLElement | null>, shown: boolean): 
   return left
 }
 
-const ERROR_TEXT = "Couldn't save. Nothing was saved; try again."
+const ERROR = { what: "Couldn't save it.", rest: 'Nothing was saved.' }
 const OFFLINE_TEXT = "You're offline. It's kept on this device and sends when you're back."
 
 /**
@@ -103,7 +104,7 @@ export function SaveBar({
   detail,
   action,
   busyLabel = 'Saving',
-  errorText = ERROR_TEXT,
+  error = ERROR,
   retryLabel = 'Try again',
   offlineText = OFFLINE_TEXT,
   offlineAction,
@@ -124,19 +125,20 @@ export function SaveBar({
   const refused = busy || (state === 'changed' && blocked !== undefined && blocked !== null && blocked !== false)
   const style: CSSProperties = {}
   if (device === 'desktop' && left !== null) style.left = left
-  if (lift > 0) {
-    style.bottom = lift
-    style.paddingBottom = 10
-  }
+  if (lift > 0) style.bottom = lift
 
   const label = state === 'error' ? retryLabel : state === 'offline' ? (offlineAction ?? action) : busy ? busyLabel : action
 
   return (
-    <div ref={ref} className={cn('ef-savebar ef-glass', className)} data-device={device} data-state={state} style={style}>
+    <div ref={ref} className={cn('ef-savebar', className)} data-device={device} data-state={state} data-kb={lift > 0 ? '' : undefined} style={style}>
       {lead}
       {state === 'error' ? (
-        <p className="sum bad" role="alert">
-          {errorText}
+        <p className={cn('sum sum-bad', device === 'phone' && 'ef-glass')} role="alert">
+          <CircleAlert aria-hidden="true" />
+          <span>
+            <b>{error.what}</b>
+            {error.rest ? <> {error.rest}</> : null}
+          </span>
         </p>
       ) : state === 'offline' ? (
         <p className="sum" role="status">
