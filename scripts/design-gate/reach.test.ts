@@ -1,14 +1,23 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { reached } from './reach.mjs'
 
-const map = JSON.parse(readFileSync(join(__dirname, '../design-parity/map.json'), 'utf8'))
-const screensReached = (changed: string[]) => [...new Set(reached(changed, map).map((r: { id: string }) => r.id.split('--')[0]))]
-const captures = Object.values(map.screens as Record<string, { route?: string; status: string }>).filter((e) => e.route && e.status !== 'not built yet' && !e.route.startsWith('/dev/')).length
+/** A map with two built captures and one not built yet, on real routes, so the test doesn't follow map.json's build progress. */
+const map = {
+  screens: {
+    'people-staff-staff-directory': { status: 'mapped', route: '/people/staff' },
+    'people-staff-staff-directory--empty': { status: 'mapped', route: '/people/staff', state: 'empty' },
+    'shell-table-students': { status: 'mapped', route: '/academics/students' },
+    'shell-today-today': { status: 'not built yet', route: '/home' },
+  },
+}
+type Hit = { id: string; unbuilt?: boolean }
+const built = (changed: string[]) => (reached(changed, map) as Hit[]).filter((r) => !r.unbuilt)
+const screensReached = (changed: string[]) => [...new Set(built(changed).map((r) => r.id.split('--')[0]))]
+const captures = 3
 
-describe('screens a change reaches (G-7)', () => {
+// The first call parses the whole app's import graph.
+describe('screens a change reaches (G-7)', { timeout: 30_000 }, () => {
   it('a page change reaches that page only', () => {
     expect(screensReached(['apps/people/src/routes/staff.tsx'])).toEqual(['people-staff-staff-directory'])
   })
@@ -20,7 +29,7 @@ describe('screens a change reaches (G-7)', () => {
   })
 
   it('a token change reaches every capture, through the shell stylesheet', () => {
-    expect(reached(['packages/theme/src/tokens.css'], map)).toHaveLength(captures)
+    expect(built(['packages/theme/src/tokens.css'])).toHaveLength(captures)
   })
 
   it('a test-only or unrelated file reaches nothing', () => {
@@ -37,6 +46,18 @@ describe('screens a change reaches (G-7)', () => {
     'pnpm-lock.yaml',
     'apps/shell/src/assets/fonts/inter.woff2',
   ])('a build input with no import edge (%s) reaches every capture', (file) => {
-    expect(reached([file], map)).toHaveLength(captures)
+    expect(built([file])).toHaveLength(captures)
+  })
+
+  it('a change to the own page of a screen not built yet is reported as unbuilt', () => {
+    expect(reached(['apps/shell/src/pages/HomePage.tsx'], map)).toEqual([expect.objectContaining({ id: 'shell-today-today', unbuilt: true })])
+  })
+
+  it('editing a component only that page imports, outside pages/, holds it too', () => {
+    expect(reached(['apps/shell/src/components/today/TodayPage.tsx'], map)).toEqual([expect.objectContaining({ id: 'shell-today-today', unbuilt: true })])
+  })
+
+  it('a kit change does not hold a page that is not built yet', () => {
+    expect((reached(['packages/ui/src/components/table/DataTable.tsx'], map) as Hit[]).some((r) => r.unbuilt)).toBe(false)
   })
 })
