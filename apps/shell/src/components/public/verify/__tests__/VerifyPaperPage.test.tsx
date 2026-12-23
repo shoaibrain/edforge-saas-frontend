@@ -25,7 +25,7 @@ describe('VerifyPaperPage', () => {
     expect(screen.getByText('Scoggins Academy')).toBeInTheDocument()
     expect(screen.getByText('Transfer certificate')).toBeInTheDocument()
     expect(screen.getByText('TC-2026-0042')).toBeInTheDocument()
-    expect(screen.getAllByText(/Aarav S\./).length).toBeGreaterThan(0)
+    expect(screen.getByText('Aarav S.')).toBeInTheDocument()
     const [url, init] = fetchMock.mock.calls[0]
     expect(url).toBe('/api/tenants/verify/abc%2Fdef')
     expect(init.credentials).toBe('omit')
@@ -126,5 +126,17 @@ describe('VerifyPaperPage: run out', () => {
     render(<VerifyPaperPage token="t" />)
     expect(await screen.findByRole('heading', { name: 'Run out' })).toBeInTheDocument()
     expect(screen.queryByText('Compare with the paper in your hand')).not.toBeInTheDocument()
+  })
+})
+
+describe('VerifyPaperPage: compare list', () => {
+  it('is the approved three lines, with the letters and the number in bold', async () => {
+    vi.stubGlobal('fetch', reply(200, { status: 'valid', schoolName: 'S', documentType: 'transfer_certificate', paperNumber: 'TC-2026-0042', holderName: 'Ava S.' }))
+    const { container } = render(<VerifyPaperPage token="t" />)
+    await screen.findByRole('heading', { name: 'Genuine paper' })
+    const items = container.querySelectorAll('ol li')
+    expect(items).toHaveLength(3)
+    expect(container.querySelectorAll('ol b')).toHaveLength(3)
+    expect(container.textContent).not.toContain('S..')
   })
 })

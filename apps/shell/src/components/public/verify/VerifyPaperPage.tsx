@@ -16,6 +16,7 @@ import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } 
 import { Check, CircleHelp, RotateCw, WifiOff, X } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Button, PAPER } from '@edforge/ui'
+import './verify.css'
 import { checkPaper, documentTypeLabel, type PaperCheck } from './paper-check'
 
 type Phase = { kind: 'loading' } | PaperCheck
@@ -28,6 +29,19 @@ function useNoIndex() {
     document.head.appendChild(meta)
     return () => meta.remove()
   }, [])
+}
+
+/** Turns <b>…</b> in a translated line into bold text; the values are plain text, never markup. */
+function bold(line: string): ReactNode {
+  return line.split(/<b>(.*?)<\/b>/).map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part))
+}
+
+function holderLetters(short: string): { given: string; family: string | null } | null {
+  const parts = short.trim().split(/\s+/)
+  const given = Array.from(parts[0] ?? '')[0]
+  if (!given) return null
+  const family = parts.length > 1 ? Array.from(parts[parts.length - 1])[0] : null
+  return { given, family }
 }
 
 const PAPER_BODY: CSSProperties = { background: PAPER.paper, color: PAPER.ink }
@@ -43,8 +57,8 @@ function Verdict({ seal, title, note }: { seal: ReactNode; title: string; note: 
     <div className="mb-6 flex items-start gap-3.5">
       {seal}
       <div>
-        <h1 className="large-title">{title}</h1>
-        <p className="mt-1 text-base text-[rgb(var(--text-secondary))]">{note}</p>
+        <h1 className="ef-ltitle vf-title">{title}</h1>
+        <p className="vf-note mt-1 text-[rgb(var(--text-secondary))]">{note}</p>
       </div>
     </div>
   )
@@ -66,7 +80,7 @@ export function VerifyPaperPage({ token }: { token: string }) {
 
   const retry = useCallback(() => setAttempt((n) => n + 1), [])
   const by = (
-    <p className="mt-7 text-sm text-[rgb(var(--text-secondary))]">
+    <p className="mt-7 text-xs text-[rgb(var(--text-secondary))]">
       {t('verify.checkedBy', 'Checked by EdForge, which keeps records for the schools that use it.')}
     </p>
   )
@@ -89,6 +103,7 @@ export function VerifyPaperPage({ token }: { token: string }) {
   } else if (phase.kind === 'valid' || phase.kind === 'revoked' || phase.kind === 'expired') {
     const runOut = phase.kind === 'expired'
     const withdrawn = phase.kind === 'revoked' || runOut
+    const name = phase.holderName ? holderLetters(phase.holderName) : null
     const copy = !withdrawn && phase.duplicateNumber !== undefined
     const strike = withdrawn ? 'line-through decoration-2 decoration-[rgb(var(--state-danger-mark))]' : ''
     body = (
@@ -122,7 +137,7 @@ export function VerifyPaperPage({ token }: { token: string }) {
           }
         />
         <figure
-          className="m-0 overflow-hidden rounded-[10px] shadow-[var(--elevation-raised)]"
+          className="m-0 overflow-hidden rounded-[10px] shadow-[var(--paper-lift)] dark:shadow-[var(--paper-lift-night)] dark:[filter:var(--paper-night)]"
           style={PAPER_BODY}
           role="group"
           aria-label={t('verify.paperLabel', 'The paper, as the school issued it')}
@@ -169,12 +184,28 @@ export function VerifyPaperPage({ token }: { token: string }) {
             <h2 id="vf-compare" className="mb-2 text-base font-semibold">
               {t('verify.compareTitle', 'Compare with the paper in your hand')}
             </h2>
-            <ol className="m-0 flex list-decimal flex-col gap-1.5 pl-5 text-sm text-[rgb(var(--text-secondary))]">
-              <li>{t('verify.compare1', 'It names {{school}}.', { school: phase.schoolName })}</li>
-              <li>{t('verify.compare2', 'It is a paper of this kind: {{kind}}.', { kind: documentTypeLabel(phase.documentType).toLowerCase() })}</li>
-              {phase.holderName ? <li>{t('verify.compare3', 'The name on it reads {{name}}.', { name: phase.holderName })}</li> : null}
-              {phase.paperNumber ? <li>{t('verify.compare5', 'Its number is {{number}}.', { number: phase.paperNumber })}</li> : null}
-              <li>{t('verify.compare4', 'If any differs, the code was copied from another paper. Ask the school.')}</li>
+            <ol className="m-0 flex list-decimal flex-col gap-1.5 pl-5 text-sm text-[rgb(var(--text-secondary))] [&_b]:font-semibold [&_b]:text-[rgb(var(--text-primary))]">
+              {name ? (
+                <li>
+                  {name.family
+                    ? bold(t('verify.compareName', 'The name on it starts with <b>{{given}}</b> and the family name with <b>{{family}}</b>.', name))
+                    : bold(t('verify.compareGiven', 'The name on it starts with <b>{{given}}</b>.', name))}
+                </li>
+              ) : null}
+              {phase.paperNumber ? (
+                <li>{bold(t('verify.compareNumber', 'Its number is <b>{{number}}</b>.', { number: phase.paperNumber }))}</li>
+              ) : null}
+              {!name && !phase.paperNumber ? (
+                <>
+                  <li>{t('verify.compare1', 'It names {{school}}.', { school: phase.schoolName })}</li>
+                  <li>{t('verify.compare2', 'It is a paper of this kind: {{kind}}.', { kind: documentTypeLabel(phase.documentType).toLowerCase() })}</li>
+                </>
+              ) : null}
+              <li>
+                {name && phase.paperNumber
+                  ? t('verify.compareEither', 'If either differs, the code was copied from another paper. Ask the school.')
+                  : t('verify.compare4', 'If any differs, the code was copied from another paper. Ask the school.')}
+              </li>
             </ol>
           </section>
         )}
@@ -230,13 +261,13 @@ export function VerifyPaperPage({ token }: { token: string }) {
   }
 
   return (
-    <main
-      id="main-content"
-      className="mx-auto w-full max-w-lg bg-[rgb(var(--background-primary))] px-6 pb-12 pt-8 text-[rgb(var(--text-primary))]"
-      lang={language}
-      aria-live="polite"
-    >
-      {body}
-    </main>
+    <div className="min-h-dvh bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))]" lang={language}>
+      <header className="px-4 pt-4 md:px-6 md:pt-5">
+        <span className="text-lg font-bold tracking-tight">EdForge</span>
+      </header>
+      <main id="main-content" className="vf-col" aria-live="polite">
+        {body}
+      </main>
+    </div>
   )
 }
