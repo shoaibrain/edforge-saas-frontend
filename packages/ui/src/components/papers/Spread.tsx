@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ratioOf } from './kinds'
+import { PlainInput } from '../forms/Plain'
 import { across, atRest, calm, EASE, useDevice, useLayer } from './layer'
 import { Tile } from './Tile'
 import type { Face, DocStatus } from './types'
@@ -133,8 +134,7 @@ export function Spread({ title, meta, actions, groups, find, from, onOpen, onClo
         {all.length > 12 ? (
           <label className="ed-find">
             <span className="ef-sr">{t('papers.findByName')}</span>
-            {/* eslint-disable-next-line edforge-design-system/prefer-ui-form-controls -- the kit's find field on the spread, drawn by .ed-find input as the design draws it */}
-            <input
+            <PlainInput
               type="search"
               placeholder={find ?? t('papers.findByName')}
               autoComplete="off"
