@@ -120,6 +120,24 @@ export default defineConfig({
       retries: 0,
       use: { ...devices['Desktop Chrome'], deviceScaleFactor: 1, serviceWorkers: 'block' },
     },
+    // Browser-defaults finish (G-13, rule L-7): scroll bars, focus, controls, selection, tap
+    // highlight, overscroll, autofill, color-scheme, in Chromium and in WebKit (Safari).
+    {
+      name: 'design-finish',
+      testDir: './scripts/design-parity',
+      testMatch: /finish\.spec\.ts$/,
+      timeout: 120_000,
+      retries: 0,
+      use: { ...devices['Desktop Chrome'], deviceScaleFactor: 1, serviceWorkers: 'block' },
+    },
+    {
+      name: 'design-finish-webkit',
+      testDir: './scripts/design-parity',
+      testMatch: /finish\.spec\.ts$/,
+      timeout: 120_000,
+      retries: 0,
+      use: { ...devices['Desktop Safari'], deviceScaleFactor: 1, serviceWorkers: 'block' },
+    },
     {
       name: 'design-sweep',
       testDir: './scripts/design-parity',

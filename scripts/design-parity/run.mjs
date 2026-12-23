@@ -16,6 +16,8 @@
  *      fixtures, so no backend is contacted); `sweep --target design` needs no app;
  *   3. runs the design-parity or design-sweep Playwright project
  *      (scripts/design-parity/*.spec.ts) and writes index.html;
+ *   finish runs the browser-defaults check (finish.spec.ts) in Chromium and, when it is installed,
+ *   WebKit; `finish --calibrate 1` plants browser defaults into the frames instead (no app);
  *   calibrate runs the design-calibrate project and the design sweep on the
  *   approved HTML (calibration.json's `expect`), prints one table and exits 1
  *   when any expectation fails.
@@ -38,8 +40,8 @@ const MAP = JSON.parse(readFileSync(new URL('./map.json', import.meta.url), 'utf
 // ── Arguments ────────────────────────────────────────────────────────────────
 const argv = process.argv.slice(2)
 const mode = argv.shift()
-if (mode !== 'parity' && mode !== 'sweep' && mode !== 'calibrate') {
-  console.error('usage: run.mjs parity|sweep|calibrate [outDir] [--screens re] [--devices a,b] [--themes a,b] [--langs en,ne] [--target design]')
+if (mode !== 'parity' && mode !== 'sweep' && mode !== 'calibrate' && mode !== 'finish') {
+  console.error('usage: run.mjs parity|sweep|calibrate|finish [outDir] [--screens re] [--devices a,b] [--themes a,b] [--langs en,ne] [--target design]')
   process.exit(2)
 }
 const opts = {}
@@ -49,7 +51,7 @@ for (let i = 0; i < argv.length; i++) {
   if (a.startsWith('--')) opts[a.slice(2)] = argv[++i]
   else positional.push(a)
 }
-const OUT = resolve(positional[0] ?? { parity: '/tmp/design-parity-out', sweep: '/tmp/design-parity-sweep', calibrate: '/tmp/design-parity-calibrate' }[mode])
+const OUT = resolve(positional[0] ?? { parity: '/tmp/design-parity-out', sweep: '/tmp/design-parity-sweep', calibrate: '/tmp/design-parity-calibrate', finish: '/tmp/design-parity-finish' }[mode])
 if (OUT === REPO || OUT.startsWith(REPO + '/')) {
   console.error(`[design-parity] ${OUT} is inside the repo; pick a directory outside it (output images are never committed).`)
   process.exit(2)
@@ -59,6 +61,7 @@ const OWN = {
   parity: /(--(design|react|diff|side)\.png|^results\.jsonl|^index\.html)$/,
   sweep: /^((sweep|wide|glass|voice)\.jsonl|index\.html|sweep\.md)$/,
   calibrate: /(--side\.png|^calibration\.(jsonl|md)|^sweep)$/,
+  finish: /^finish(\.jsonl|-browsers\.json)$/,
 }[mode]
 for (const f of readdirSync(OUT)) if (OWN.test(f)) rmSync(join(OUT, f), { recursive: true })
 
@@ -117,7 +120,7 @@ let BASE = process.env.PLAYWRIGHT_BASE_URL
 async function up(url) {
   try { return (await fetch(url)).ok } catch { return false }
 }
-const needsApp = !(mode === 'sweep' && opts.target === 'design')
+const needsApp = !(mode === 'sweep' && opts.target === 'design') && !(mode === 'finish' && 'calibrate' in opts)
 if (!BASE && !needsApp) BASE = DESIGN
 else if (!BASE) {
   // The shell resolves the workspace packages from their dist/ (dev:mvp builds them in watch mode).
@@ -172,6 +175,17 @@ if (mode === 'calibrate') {
     DESIGN_PARITY_OUT: join(OUT, 'sweep'), DESIGN_SWEEP_TARGET: 'design', DESIGN_PARITY_SCREENS: sw.screens,
     DESIGN_PARITY_THEMES: sw.themes.join(','), DESIGN_SWEEP_LANGS: sw.langs.join(','),
   })
+  code = a || b
+} else if (mode === 'finish') {
+  // WebKit is Safari's engine: the check runs there whenever it is installed (CI installs it).
+  const { webkit } = await import('playwright')
+  let hasWebkit = false
+  try { hasWebkit = existsSync(webkit.executablePath()) } catch { /* not installed */ }
+  const extra = 'calibrate' in opts ? { DESIGN_FINISH_CALIBRATE: '1' } : {}
+  const a = await playwright('design-finish', extra)
+  const b = hasWebkit ? await playwright('design-finish-webkit', extra) : 0
+  writeFileSync(join(OUT, 'finish-browsers.json'), JSON.stringify({ chromium: true, webkit: hasWebkit }))
+  if (!hasWebkit) console.log('[design-parity] WebKit is not installed here; the finish check ran in Chromium only')
   code = a || b
 } else code = await playwright(mode === 'parity' ? 'design-parity' : 'design-sweep')
 stop()
@@ -241,6 +255,21 @@ if (mode === 'parity') {
   console.log('\n' + md.join('\n'))
   console.log(`\n[design-parity] → ${join(OUT, 'calibration.md')}`)
   process.exit(ok ? 0 : 1)
+} else if (mode === 'finish') {
+  const r = rows('finish.jsonl')
+  const bad = r.filter((x) => !x.ok)
+  const browsers = existsSync(join(OUT, 'finish-browsers.json')) ? JSON.parse(readFileSync(join(OUT, 'finish-browsers.json'), 'utf8')) : {}
+  const name = (f) => (typeof f === 'string' ? f : f.name)
+  const md = [
+    `# Browser-defaults finish (G-13)`,
+    '',
+    `Browsers: ${Object.entries(browsers).filter(([, v]) => v).map(([k]) => k).join(', ') || 'none'}. Rows: ${r.length}, failing: ${bad.length}.`,
+    '',
+    ...bad.map((x) => `- ${x.id} ${x.device} ${x.theme} ${x.browser}${x.drift ? ` planted ${x.drift}` : ''}: ${x.drift ? 'not caught' : (x.failed ?? []).map(name).join('; ')}`),
+  ].join('\n')
+  writeFileSync(join(OUT, 'finish.md'), md + '\n')
+  console.log(md)
+  console.log(`\n[design-parity] → ${join(OUT, 'finish.md')}`)
 } else {
   // summarize.py's grouping, plus the wide, glass and voice results.
   const sw = rows('sweep.jsonl')

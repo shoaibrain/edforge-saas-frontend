@@ -17,7 +17,7 @@
  *                  the app served at PLAYWRIGHT_BASE_URL, with this tooling's map.json, manifests and
  *                  calibration. CI runs it from uat, so no code from a PR runs beside the design.
  *
- * Five checks, all must pass:
+ * Six checks, all must pass:
  *   0. approved design the design lock holds (scripts/design-lock/lock.mjs check), map.json holds
  *                      every locked capture unchanged (scripts/design-lock/map-check.mjs) and every
  *                      new or changed route is an approved place (scripts/design-lock/routes.mjs, G-3);
@@ -42,6 +42,10 @@
  *                      broken page), or when it never settles
  *   4. sweep           the design sweep on the same captures, in English: any finding fails
  *                      (languages are not a design dimension; the PABSON sweep, G-11, is its own run)
+ *   5. finish          the browser-defaults check (scripts/design-parity/finish.mjs) on the same
+ *                      captures in Chromium and WebKit: a default the frame replaced (scroll bars,
+ *                      focus ring, controls, pickers, selection, tap highlight, overscroll, autofill,
+ *                      color-scheme) that React leaves fails; in CI a missing WebKit fails
  *
  * "Touched" = changed since the merge-base with --base, committed or not, plus untracked files.
  * Writes <out>/gate.md (the verdict) and leaves the parity images in <out>/parity for the
@@ -361,6 +365,7 @@ if (!STATIC) {
   if (pixelLines.length) section('3c. Pixel scores (registration, for the eye pass; gates only through the floor)', pixelLines)
   if (maskLines.length) section('3b. Gap masks (painted out on both sides; the verifier checks each reason)', maskLines)
 
+  const noteFinish = []
   const sweepLines = []
   if (captures.length) {
     run('sweep', join(OUT, 'sweep'))
@@ -381,6 +386,20 @@ if (!STATIC) {
   const sweepFails = sweepLines.filter((l) => !inFrame.includes(l))
   if (sweepFails.length) failures.push(`sweep: ${sweepFails.length}`)
   section('4. Sweep (machine checks on the built screens)', [...sweepFails, ...inFrame.map((l) => `${l} (in the approved frame too, not failed)`)])
+
+  const finishLines = []
+  if (captures.length) {
+    run('finish', join(OUT, 'finish'))
+    const file = join(OUT, 'finish', 'finish.jsonl')
+    const rows = existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []
+    const browsers = existsSync(join(OUT, 'finish', 'finish-browsers.json')) ? JSON.parse(readFileSync(join(OUT, 'finish', 'finish-browsers.json'), 'utf8')) : {}
+    if (!rows.length) finishLines.push('the finish check recorded nothing (see the run above)')
+    if (!browsers.webkit && process.env.CI) finishLines.push('WebKit is not installed, so Safari was not checked; CI must install it')
+    for (const x of rows.filter((r) => !r.ok)) finishLines.push(`${x.id} ${x.device} ${x.theme} ${x.browser}: ${x.failed.map((f) => (PUBLIC ? f.name : `${f.name} (design ${f.design}, React ${f.react})`)).join('; ')}`)
+    if (!browsers.webkit && !process.env.CI) noteFinish.push('WebKit is not installed here: the finish check ran in Chromium only (CI runs WebKit too)')
+  }
+  if (finishLines.length) failures.push(`finish: ${finishLines.length}`)
+  section('5. Browser-defaults finish (G-13: scroll bars, focus, controls, pickers, selection, tap highlight, overscroll, autofill, color-scheme; Chromium and WebKit)', [...finishLines, ...noteFinish])
 }
 
 const verdict = failures.length ? `FAIL (${failures.join('; ')})` : PART !== 'all' ? `PASS (${PART} checks)` : STATIC ? 'PASS (static checks only)' : 'PASS'
