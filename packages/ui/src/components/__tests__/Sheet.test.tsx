@@ -208,7 +208,7 @@ describe('swipe-to-dismiss', () => {
     return scrimMid
   }
 
-  it('a slow drag under a third of the height springs back, and the scrim follows the finger', () => {
+  it('a slow drag under a third of the height springs back, and the scrim follows the finger and fades back', () => {
     installMatchMedia(PHONE)
     const onClose = vi.fn()
     render(
@@ -222,7 +222,9 @@ describe('swipe-to-dismiss', () => {
     expect(onClose).not.toHaveBeenCalled()
     expect(sheetPanel()!.style.transform).toBe('')
     expect(sheetPanel()!.style.transition).toBe('transform var(--duration-slow) var(--ease-sheet)')
-    expect((document.querySelector('.ef-sheet-scrim') as HTMLElement).style.opacity).toBe('')
+    const scrim = document.querySelector('.ef-sheet-scrim') as HTMLElement
+    expect(scrim.style.opacity).toBe('')
+    expect(scrim.style.transition).toBe('opacity var(--duration-fast)')
   })
 
   it('a flick closes at any distance: the sheet slides on to 110% with ease-in, then leaves', async () => {

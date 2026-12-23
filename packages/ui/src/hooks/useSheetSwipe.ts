@@ -108,7 +108,7 @@ export function useSheetSwipe(
         }, CLOSE_MS)
       } else {
         setPanel('', dy > 0 ? SNAP_BACK : '')
-        setScrim('')
+        setScrim('', dy > 0 ? 'opacity var(--duration-fast)' : '')
       }
     },
     [panelRef, onDismiss, setPanel, setScrim],
