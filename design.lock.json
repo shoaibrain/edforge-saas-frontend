@@ -6,7 +6,10 @@
     "commit": "ea1a77c711e9c5499c021783e396cf2d70fd3ffe",
     "name": "v2.0.2",
     "approvedProposals": [
+      "absence-notes/notes",
+      "absence-notes/queue",
       "check-paper/paper",
+      "classroom/lessons",
       "family-record/part-month",
       "import/scans",
       "inquiries/desk",
@@ -31,11 +34,6 @@
       "sign-in/school",
       "staff-profile/papers",
       "who-answered/notice-board"
-    ],
-    "notApproved": [
-      "absence-notes/notes",
-      "absence-notes/queue",
-      "classroom/lessons"
     ]
   },
   "modules": {
@@ -672,7 +670,9 @@
         "proposals/final/notices/compose.html": "331ee1a20cbb385930f473d313fecb9d17a3fbc428e3cce733277448b54c16a2",
         "proposals/final/notices/read.html": "508a0300fc3aed8ed923e778f8c46e5ded174d30490fbe0329e174529721b2ce",
         "proposals/final/office/inbox.html": "3c308407fc78f0ed589314ca5d5938fe9c1304051f707d32aadff1c7d6d5a59f",
-        "proposals/final/office/write.html": "0516211e31e56882958228590ae87ead904747af9106f1c63110ddf04118acd7"
+        "proposals/final/office/write.html": "0516211e31e56882958228590ae87ead904747af9106f1c63110ddf04118acd7",
+        "proposals/final/whatsapp/absence-notes.html": "0f55733f1d02bcc89a4fa202ce804e93593637bef949cd9314db303c9347ecb4",
+        "proposals/final/whatsapp/queue.html": "4ba8cf8716ba2a913751688295991f47b7a1aa7806dc516531ddede857a50494"
       }
     },
     "onboarding": {
@@ -723,6 +723,7 @@
         "proposals/final/grade-sheets/class-print.html": "0c32a7fece0eb44af2452fd68a67010234d6d4037044efb87cc9d6b64b5f0a2b",
         "proposals/final/inquiries/desk.html": "ff92fc3ed2e82c857a5f56d8b73db89f87a1cff371da9942669f043c49c6a97f",
         "proposals/final/inquiries/public-link.html": "302573e572c0a9b555674336f734da4f1eee488b1a52640ee9c458b524531218",
+        "proposals/final/lessons/lessons.html": "e5684015fcfd492539bf4005b262e6033b2b95118531f9239a8c682edcfde1c0",
         "proposals/final/manifest.json": "9255cd44dc6f535048988049f28c56101d0106646fd869447ab1c15177acc80d",
         "proposals/final/papers/exam-papers.html": "75be60dce830b8528726ff6bc75bd176756874a7a50afba80316305bd7604da8",
         "proposals/final/papers/id-cards.html": "990816a53786040e98e6dc856e7553a516da42da106db5a5cf4378481b2851e3",
