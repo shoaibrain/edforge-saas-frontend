@@ -28,7 +28,7 @@ test('the staff directory lists the sample school\u2019s staff', async ({ page }
 test('Students lists the sample school\u2019s children', async ({ page }) => {
   await page.goto('/academics/students')
   const main = page.locator('main').first()
-  const ethan = SAMPLE.students.find((s) => s.studentNumber === 'SR 2024-0412')!
+  const ethan = SAMPLE.students.find((s) => s.studentNumber === 'ID 2024-0412')!
   await main.getByRole('searchbox').first().fill(ethan.lastName).catch(() => undefined)
   await expect(main.getByText(`${ethan.firstName} ${ethan.lastName}`).first()).toBeVisible({ timeout: 30_000 })
   await expect(main).not.toContainText(NEPAL)
