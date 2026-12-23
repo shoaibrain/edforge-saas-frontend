@@ -6523,10 +6523,10 @@
     "errorOf": "{{name}}'s list couldn't load",
     "loading": "Loading attendance",
     "offline": "You're offline. Attendance saves on this device and sends when you're back.",
-    "savedNote": "Saved at {{time}}. Parents of absent students get a message. You can change attendance until the day closes.",
+    "savedNote": "Saved at {{time}}. You can change attendance until the day closes.",
     "save": "Save attendance",
     "cancelTitle": "Leave without saving?",
-    "cancelBody": "You marked {{marks}}. Nothing is saved yet, and parents aren't told.",
+    "cancelBody": "You marked {{marks}}. Nothing is saved yet.",
     "cancelGo": "Leave without saving",
     "cancelKeep": "Keep marking",
     "marked": {
