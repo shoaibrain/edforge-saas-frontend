@@ -76,7 +76,7 @@ export function Groups({ groups, size, max = 12, earlier, onOpen, onOpenGroup }:
               <button key={g.id} type="button" className="ed-line" data-group={g.id} onClick={() => onOpenGroup?.(g)}>
                 <Details name={g.name} line={g.note} />
                 <span className="end">{t('papers.count', { count: g.items.length })}</span>
-                <ChevronRight className="ef-ico" aria-hidden="true" />
+                <ChevronRight className="ef-ico" strokeWidth={1.75} aria-hidden="true" />
               </button>
             ))}
           </List>
