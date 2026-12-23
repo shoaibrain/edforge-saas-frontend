@@ -79,7 +79,7 @@ jobs:
         working-directory: tools
         run: |
           pnpm install --frozen-lockfile
-          pnpm exec playwright install --with-deps chromium
+          pnpm exec playwright install --with-deps chromium webkit
 
       - name: Wait for the pull request's app to build
         id: build
