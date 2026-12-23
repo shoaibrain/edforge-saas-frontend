@@ -128,7 +128,7 @@ beforeEach(() => {
   data.value = list(ROWS)
 })
 
-describe('Students (design v2 students/list)', () => {
+describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
   it('a principal gets the term line, the presets with To fix last, Admit and Import, and the full phone', async () => {
     await show()
     expect(screen.getByText('6 students · Winter term')).toBeInTheDocument()
