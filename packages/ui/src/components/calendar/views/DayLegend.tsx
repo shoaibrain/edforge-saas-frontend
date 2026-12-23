@@ -1,3 +1,5 @@
+import { cn } from '../../../utils'
+
 const SWATCH = {
   closed: 'h-3 w-4 rounded bg-background-tertiary',
   exam: 'h-0.75 w-4 rounded-xs bg-area-academics-mark',
@@ -24,4 +26,9 @@ export function DayLegend({ words = MARK_WORDS }: { words?: MarkWords }) {
       ))}
     </p>
   )
+}
+
+/** The straight line under a week's exam days; `first` and `last` are its ends. */
+export function ExamRule({ first, last, className }: { first: boolean; last: boolean; className?: string }) {
+  return <i data-exam="" className={cn('absolute -bottom-0.5 h-0.75 bg-area-academics-mark', first ? 'left-1 rounded-l-xs' : 'left-0', last ? 'right-1 rounded-r-xs' : 'right-0', className)} />
 }

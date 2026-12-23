@@ -71,7 +71,22 @@ async function run() {
       console.log('design lock: no module is locked yet; nothing to fetch')
       return 0
     }
-    const src = source()
+    const src = source() ?? (cmd === 'check' ? source({ DESIGN_SOURCE_DIR: process.env.DESIGN_LOCKED_DIR }) : null)
+    if (!src && cmd === 'check') {
+      // The fast PR gate has no design checkout: check the lock's shape; design-gate checks the files.
+      const bad = [
+        !/^[\w.-]+\/[\w.-]+$/.test(lock.design?.repo ?? '') && 'design.repo is not owner/name',
+        !/^[0-9a-f]{40}$/.test(lock.design?.commit ?? '') && 'design.commit is not a full 40-character sha',
+        ...files.filter((f) => !/^[0-9a-f]{64}$/.test(f.hash ?? '')).map((f) => `${f.path}: hash is not a sha256`),
+        ...files.filter((f) => f.path.startsWith('/') || f.path.split('/').includes('..')).map((f) => `${f.path}: not a path inside the design`),
+      ].filter(Boolean)
+      if (bad.length) {
+        console.error(`design lock: design.lock.json is malformed:\n  ${bad.join('\n  ')}`)
+        return 1
+      }
+      console.log(`design lock: ${files.length} locked files well formed; design files not checked here (no checkout), design-gate checks them`)
+      return 0
+    }
     if (!src) {
       console.error(`design lock: set DESIGN_SOURCE_DIR to the design repository built at ${lock.design?.commit ?? 'its pinned commit'}`)
       return 2
