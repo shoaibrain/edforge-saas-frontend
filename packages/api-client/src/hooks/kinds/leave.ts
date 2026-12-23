@@ -20,6 +20,7 @@ import type { RoleContext } from '../../index'
 import { apiGet, apiPatch, apiPost } from '../../index'
 import { askStudentLeave, decideStudentLeave, listLeaveQueue, listStudentLeave, studentLeaveKeys, type StudentLeaveQueueQuery } from '../../school-life/student-leave'
 import { metaFor, seg, useKindRead, useKindWrite, type Access, type Id } from './read'
+import { timetableKeys } from './timetable'
 
 const quiet = metaFor()
 export interface LeaveRange {
@@ -35,7 +36,7 @@ export const leaveKeys = {
   record: (staffId: Id, leaveId: Id) => ['staff', 'leave', staffId, 'request', leaveId] as const,
 }
 
-const staffTouched = [['staff', 'school-leave'], ['staff', 'leave'], ['staff', 'summary'], ['approvals-inbox']]
+const staffTouched = [['staff', 'school-leave'], ['staff', 'leave'], ['staff', 'summary'], ['approvals-inbox'], timetableKeys.all]
 const studentTouched = [studentLeaveKeys.all, ['approvals-inbox']]
 
 /** Staff leave across the school between two days. `truncated` means there is more than the server returned. */

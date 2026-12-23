@@ -1,12 +1,17 @@
-/** Room and bed: residences, their rooms and beds, who sleeps where, and the evening check. */
+/** Room and bed: residences, their rooms and beds, who sleeps where, weekend passes and the evening check. */
 import type {
+  CancelResidentialLeaveDto,
   CreateResidenceDto,
+  CreateResidentialLeaveDto,
+  DecideResidentialLeaveDto,
   EndResidencyDto,
   MoveResidencyDto,
   ResidenceOccupancyResponseDto,
   ResidenceResponseDto,
   ResidenceRoomResponseDto,
   ResidencyResponseDto,
+  ResidentialLeaveMovementDto,
+  ResidentialLeaveResponseDto,
   RollCallAlertsResponseDto,
   RollCallKeyDto,
   RollCallSheetResponseDto,
@@ -25,6 +30,7 @@ export const roomKeys = {
   residences: countKeys.residences,
   occupancy: (schoolId: Id, residenceId: Id) => ['residences', schoolId, residenceId, 'occupancy'] as const,
   residencies: (schoolId: Id, filter: ResidencyFilter) => ['residencies', schoolId, filter] as const,
+  passes: (schoolId: Id, filter: PassFilter) => ['residential-leaves', schoolId, filter] as const,
   rollCall: (schoolId: Id, residenceId: Id, key: Partial<RollCallKeyDto>) => ['roll-calls', schoolId, residenceId, key.date, key.session] as const,
   rollCallAlerts: (schoolId: Id, date: string, session: string) => ['roll-calls', schoolId, 'alerts', date, session] as const,
 }
@@ -100,6 +106,55 @@ export function useEndStay(schoolId: Id) {
       apiPost<ResidencyResponseDto>(`${base(schoolId)}/residencies/${seg(residencyId)}/end`, body, asStaff),
     touched(schoolId),
   )
+}
+
+export interface PassFilter {
+  /** The server's default is `open`: asked for, approved or out. Any other needs a student. */
+  status?: ResidentialLeaveResponseDto['status'] | 'open' | 'all'
+  studentId?: string
+  /** Past the expected return and not back. */
+  overdue?: boolean
+}
+
+/** Weekend passes. A pass changes who is expected at the evening check. */
+export function usePasses(schoolId: Id, filter: PassFilter = {}, { canRead }: Access = {}) {
+  const needsStudent = !!filter.status && filter.status !== 'open'
+  return useKindRead({
+    queryKey: roomKeys.passes(schoolId, filter),
+    fetch: () => apiGet<ResidentialLeaveResponseDto[]>(`${base(schoolId)}/residential-leaves`, { ...filter }, asStaff),
+    ready: !!schoolId && (!needsStudent || !!filter.studentId), feature: 'acadResidential', canRead, staleTime: FRESH_MS,
+  })
+}
+
+const passTouched = (schoolId: Id) => [['residential-leaves', schoolId], ['roll-calls', schoolId]]
+
+export function useAskForPass(schoolId: Id) {
+  return useKindWrite((body: CreateResidentialLeaveDto) => apiPost<ResidentialLeaveResponseDto>(`${base(schoolId)}/residential-leaves`, body, asStaff), passTouched(schoolId))
+}
+
+function usePassStep<Body extends object>(schoolId: Id, step: 'decide' | 'out' | 'return' | 'cancel') {
+  return useKindWrite(
+    ({ leaveId, ...body }: Body & { leaveId: string }) =>
+      apiPost<ResidentialLeaveResponseDto>(`${base(schoolId)}/residential-leaves/${seg(leaveId)}/${step}`, body, asStaff),
+    passTouched(schoolId),
+  )
+}
+
+export function useDecidePass(schoolId: Id) {
+  return usePassStep<DecideResidentialLeaveDto>(schoolId, 'decide')
+}
+
+/** The student left. Without `at` the server uses now. */
+export function useMarkPassOut(schoolId: Id) {
+  return usePassStep<ResidentialLeaveMovementDto>(schoolId, 'out')
+}
+
+export function useMarkPassReturned(schoolId: Id) {
+  return usePassStep<ResidentialLeaveMovementDto>(schoolId, 'return')
+}
+
+export function useCancelPass(schoolId: Id) {
+  return usePassStep<CancelResidentialLeaveDto>(schoolId, 'cancel')
 }
 
 /** Night attendance for one residence. `version` 0 means it has not been taken. */

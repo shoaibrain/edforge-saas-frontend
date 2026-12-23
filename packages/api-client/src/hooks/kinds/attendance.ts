@@ -14,6 +14,7 @@ import type {
 import { apiDelete, apiGet, apiPatch } from '../../index'
 import { countKeys } from '../useCounts'
 import { asStaff, given, metaFor, seg, useKindRead, useKindWrite, withSchool, type Access, type Id } from './read'
+import { timetableKeys } from './timetable'
 
 const SECTION = '/academics/section-attendance'
 const DAY = '/academics/attendance'
@@ -26,7 +27,7 @@ export const attendanceKindKeys = {
   due: (schoolId: Id, mine: boolean) => ['attendance', 'backlog', schoolId, mine] as const,
 }
 
-const touched = [['section-attendance'], ['attendance'], ['students'], ['sections', 'summary-read'], ['home', 'attendance-overview']]
+const touched = [['section-attendance'], ['attendance'], ['students'], ['sections', 'summary-read'], timetableKeys.all, ['home', 'attendance-overview']]
 
 /** A class's attendance on one day. No row for a student means nobody marked them. */
 export function useSectionDay(schoolId: Id, sectionId: Id, date: string, { canRead }: Access = {}) {

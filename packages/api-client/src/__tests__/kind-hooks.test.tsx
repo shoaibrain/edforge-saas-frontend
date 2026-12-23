@@ -173,6 +173,12 @@ const room = [
   write('useGiveBed', () => kinds.useGiveBed(S), { studentId: 'st1' }, 'POST', `${school}/residencies`, { studentId: 'st1' }),
   write('useMoveBed', () => kinds.useMoveBed(S), { residencyId: 'n1', roomId: 'r2' }, 'POST', `${school}/residencies/n1/move`, { roomId: 'r2' }),
   write('useEndStay', () => kinds.useEndStay(S), { residencyId: 'n1', endDate: DAY }, 'POST', `${school}/residencies/n1/end`, { endDate: DAY }),
+  read('usePasses', () => kinds.usePasses(S, { overdue: true }), `${school}/residential-leaves`, { overdue: true }),
+  write('useAskForPass', () => kinds.useAskForPass(S), { studentId: 'st1', reason: 'Home' }, 'POST', `${school}/residential-leaves`, { studentId: 'st1', reason: 'Home' }),
+  write('useDecidePass', () => kinds.useDecidePass(S), { leaveId: 'l1', decision: 'approve' }, 'POST', `${school}/residential-leaves/l1/decide`, { decision: 'approve' }),
+  write('useMarkPassOut', () => kinds.useMarkPassOut(S), { leaveId: 'l1' }, 'POST', `${school}/residential-leaves/l1/out`, {}),
+  write('useMarkPassReturned', () => kinds.useMarkPassReturned(S), { leaveId: 'l1', note: 'With family' }, 'POST', `${school}/residential-leaves/l1/return`, { note: 'With family' }),
+  write('useCancelPass', () => kinds.useCancelPass(S), { leaveId: 'l1' }, 'POST', `${school}/residential-leaves/l1/cancel`, {}),
   read('useNightAttendance', () => kinds.useNightAttendance(S, 'h1', night), `${school}/residences/h1/roll-calls/${DAY}/night`),
   write('useSaveNightAttendance', () => kinds.useSaveNightAttendance(S, 'h1', night), { entries: [] }, 'PUT', `${school}/residences/h1/roll-calls/${DAY}/night`, { entries: [] }),
   read('useNightAttendanceAlerts', () => kinds.useNightAttendanceAlerts(S, night), `${school}/residential-roll-call-alerts`, night),
@@ -266,7 +272,16 @@ const approval = [
   write('useRemindScoresDue', () => kinds.useRemindScoresDue(S), { examId: 'e1', academicYearId: Y, sectionIds: ['x1'] }, 'POST', '/academics/approvals/nudges?schoolId=s1', { examId: 'e1', academicYearId: Y, sectionIds: ['x1'], reason: 'marks_not_entered' }),
 ]
 
-const ROWS: Row[] = [approval, student, enrollment, contact, staff, section, course, exam, attendance, leave, room, transport, loan, notice, message, inquiry, document].flat()
+const day = { schoolId: S, view: 'timetable', date: DAY }
+const timetable = [
+  read('useTimetable', () => kinds.useTimetable(S, { mine: true }, DAY), '/academics/sections', { ...day, teacher: 'me' }),
+  read('useTimetable', () => kinds.useTimetable(S, { studentId: 'st1' }, DAY), '/academics/sections', { ...day, studentId: 'st1' }),
+  read('useSchoolTimetable', () => kinds.useSchoolTimetable(S, DAY, { coverNeeded: true }), '/academics/sections', { ...day, scope: 'school', cover: 'needed', limit: 500 }),
+  read('useTimetableRange', () => kinds.useTimetableRange(S, 'classes', week), '/academics/sections', { schoolId: S, view: 'timetable', ...week, scope: 'classes' }),
+  read('useSetupAttention', () => kinds.useSetupAttention(S), '/academics/sections', { schoolId: S, view: 'attention' }),
+]
+
+const ROWS: Row[] = [timetable, approval, student, enrollment, contact, staff, section, course, exam, attendance, leave, room, transport, loan, notice, message, inquiry, document].flat()
 
 const switches = (on: boolean) => Object.fromEntries(FEATURE_KEYS.map((key) => [key, on]))
 function mount<T>(use: () => T, on: Record<string, boolean> = switches(true)) {
@@ -327,6 +342,31 @@ describe('what a hook will not ask', () => {
     mount(() => kinds.useStudentRecord(S, 'st1', { role: 'Parent' }))
     await waitFor(() => expect(calls[0]?.role).toBe('Parent'))
   })
+})
+
+describe('the school timetable', () => {
+  const page = (sectionId: string, rest: object = {}) => ({ date: DAY, schoolId: S, isSchoolDay: true, bell: null, periods: [{ sectionId }], ...rest })
+  const pages = async (...answers: object[]) => {
+    const index = await import('../index')
+    return vi.spyOn(index, 'apiGet').mockImplementation(async (url, params) => {
+      calls.push({ method: 'GET', url, params })
+      return answers[calls.length - 1]
+    })
+  }
+
+  it('reads every page before it answers, and keeps a failed leave read', async () => {
+    const spy = await pages(page('x1', { nextCursor: 'c1' }), page('x2', { nextCursor: 'c2', coverUnavailable: true }), page('x3'))
+    const { result } = mount(() => kinds.useSchoolTimetable(S, DAY))
+    await waitFor(() => expect(result.current.state).toBe('ready'))
+    expect(calls.map((c) => (c.params as { cursor?: string }).cursor)).toEqual([undefined, 'c1', 'c2'])
+    expect(result.current.data).toMatchObject({ periods: [{ sectionId: 'x1' }, { sectionId: 'x2' }, { sectionId: 'x3' }], coverUnavailable: true, nextCursor: undefined })
+    spy.mockRestore()
+  })
+})
+
+it('past passes wait for a student, as the server asks', () => {
+  expect(mount(() => kinds.usePasses(S, { status: 'all' })).result.current.state).toBe('loading')
+  expect(calls).toHaveLength(0)
 })
 
 it('a page and its count share one request, and a save refreshes both', async () => {
