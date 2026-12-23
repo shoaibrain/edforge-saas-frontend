@@ -90,6 +90,13 @@ describe('deciding', () => {
     expect(reads.filter((key) => !client.getQueryState(key)?.isInvalidated)).toEqual([])
   })
 
+  it('the plans an office role read are never reused for the family', async () => {
+    get.mockResolvedValue({ items: [] })
+    const { result } = mount(() => [usePlansToAgree('s1', 'st1', { role: 'Staff' }), usePlansToAgree('s1', 'st1', { role: 'Parent' })])
+    await waitFor(() => expect(result.current.map((r) => r.state)).toEqual(['ready', 'ready']))
+    expect(get.mock.calls.map((c) => c[2]?.meta?.roleContext)).toEqual(['Staff', 'Parent'])
+  })
+
   it('a parent agrees to a plan as a parent', async () => {
     post.mockResolvedValue({ id: 'plan1', state: 'active' })
     const { result } = mount(() => useAgreeToPlan('s1', { role: 'Parent' }))

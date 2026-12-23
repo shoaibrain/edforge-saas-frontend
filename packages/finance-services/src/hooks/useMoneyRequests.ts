@@ -94,7 +94,7 @@ export const moneyRequestKeys = {
   record: (schoolId: Id, requestId: Id) => ['money-requests', schoolId, 'record', requestId] as const,
   approvals: (schoolId: Id) => ['finance-approvals', schoolId] as const,
   plans: (schoolId: Id, studentId: Id) => ['payment-plans', schoolId, studentId] as const,
-  waitingPlans: (schoolId: Id, studentId: Id) => ['payment-plans', schoolId, studentId, 'waiting'] as const,
+  waitingPlans: (schoolId: Id, studentId: Id, role?: string) => ['payment-plans', schoolId, studentId, 'waiting', role ?? null] as const,
 }
 
 const quiet = metaFor()
@@ -177,7 +177,7 @@ export function usePaymentPlans(schoolId: Id, studentId: Id, { canRead }: Access
 /** Plans the principal approved that wait for this student's family to agree. The family reads them here, and only these. */
 export function usePlansToAgree(schoolId: Id, studentId: Id, { role, canRead }: Access = {}) {
   return useKindRead({
-    queryKey: moneyRequestKeys.waitingPlans(schoolId, studentId),
+    queryKey: moneyRequestKeys.waitingPlans(schoolId, studentId, role),
     fetch: () => apiGet<{ items: PaymentPlan[] }>(`${plans(schoolId)}/waiting`, { studentId }, metaFor(role)),
     ready: !!schoolId && !!studentId, canRead, awaitsRelease: true,
   })
