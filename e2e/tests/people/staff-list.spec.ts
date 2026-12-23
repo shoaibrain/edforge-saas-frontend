@@ -101,7 +101,7 @@ test.describe('People › Staff on the sample school — a phone', () => {
 
   test('a row pushes the profile @phone', async ({ page }) => {
     await open(page, 'principal')
-    const paige = page.getByRole('listitem').filter({ hasText: 'Paige Lawson' }).first()
+    const paige = page.getByRole('list', { name: 'Staff' }).getByRole('listitem').filter({ hasText: 'Paige Lawson' }).first()
     await paige.click()
     await expect(page).toHaveURL(new RegExp(`/people/staff/${staffId('Paige', 'Lawson')}$`))
   })

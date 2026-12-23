@@ -2,10 +2,10 @@
 // seed: e2e/tests/seed.spec.ts
 // Remote route — requires served remotes (see overview.spec.ts header).
 //
-// People › Staff directory (P3): leaders see who is on now, Today and Last
-// seen; presets filter through the URL; the quick look carries the leave taken
+// People › Staff directory (P3): leaders see Today and Last seen; presets filter through the URL; the quick look carries the leave taken
 // this year; ticking rows offers Give logins, one POST per person. Colleagues
 // see the plain directory: Classes and Work email, no presets, presence as words only.
+// No one sees a who-is-on-now strip or an online count (design 2.0.1, PC-6).
 
 import { test, expect } from '../../fixtures/test'
 import { collectConsoleErrors, expectNoConsoleErrors } from '../../fixtures/roles'
@@ -16,16 +16,17 @@ test.describe('People › Staff', () => {
     await mockPeopleApi(page)
   })
 
-  test('header, who is on now, presets and rows agree @smoke', async ({ page }) => {
+  test('header, presets and rows agree, with no online count @smoke', async ({ page }) => {
     const errors = await collectConsoleErrors(page)
     await page.goto('/people/staff')
 
     await expect(page.getByRole('heading', { name: 'Staff' })).toBeAttached()
     // 12 on file, 10 on staff (two left); Bikash and Anita opened EdForge in the last few minutes.
     await expect(page.getByText('10 people')).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Who is on now' }).getByText('2 on EdForge right now')).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Who is on now' })).toHaveCount(0)
+    await expect(page.getByText(/on EdForge right now/)).toHaveCount(0)
     await expect(page.getByRole('button', { name: /^All\s*10$/ })).toBeVisible()
-    await expect(page.getByRole('button', { name: /^On leave\s*2$/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Away\s*3$/ })).toBeVisible()
     await expect(page.getByRole('button', { name: /^Can't sign in\s*4$/ })).toBeVisible()
     await expect(page.getByRole('columnheader', { name: 'Last seen' })).toBeVisible()
     await expect(page.getByRole('row', { name: /Anita Gurung/ }).getByText('On now')).toBeVisible()
@@ -75,11 +76,8 @@ test.describe('People › Staff — a colleague', () => {
     await page.goto('/people/staff')
     await expect(page.getByRole('columnheader', { name: 'Work email' })).toBeVisible()
     await expect(page.getByRole('columnheader', { name: 'Last seen' })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /^On leave/ })).toHaveCount(0)
-    // C6: every persona sees who is on, but a colleague gets words, never clock times.
-    const strip = page.getByRole('region', { name: 'Who is on now' })
-    await expect(strip).toBeVisible()
-    await expect(strip).not.toContainText(/\d{1,2}:\d{2}/)
+    await expect(page.getByRole('button', { name: /^Away/ })).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Who is on now' })).toHaveCount(0)
     await expect(page.getByRole('row', { name: /Anita Gurung/ }).getByText('anita.gurung@e2e.edforge.test')).toBeVisible()
     for (const row of await page.getByRole('row').all()) await expect(row).not.toContainText(/\d{1,2}:\d{2}/)
   })

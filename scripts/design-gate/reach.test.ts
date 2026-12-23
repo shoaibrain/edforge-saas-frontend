@@ -9,8 +9,8 @@ const screensReached = (changed: string[]) => [...new Set(reached(changed, map).
 const captures = Object.values(map.screens as Record<string, { route?: string; status: string }>).filter((e) => e.route && e.status !== 'not built yet' && !e.route.startsWith('/dev/')).length
 
 describe('screens a change reaches (G-7)', () => {
-  it('a page change reaches that page only', () => {
-    expect(screensReached(['apps/people/src/routes/staff.tsx'])).toEqual(['people-staff-staff-directory'])
+  it('a page change reaches that page only (2.0.1 Staff and its 1.x directory share one route)', () => {
+    expect(screensReached(['apps/people/src/routes/staff.tsx'])).toEqual(['people-staff-staff-directory', 'people-staff-staff'])
   })
 
   it('a table kit change reaches every page that draws the kit, through the package barrel', () => {
