@@ -22,6 +22,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import { Link, useNavigate, useRouter, useRouterState } from '@tanstack/react-router'
 import { ChevronLeft, Search, type LucideIcon } from 'lucide-react'
+import './dock.css'
 import { Avatar, PlaceGlyph, cn, shellScroll, useShellScroll, useShellScrollPart, type PlaceGlyphId } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { PhoneChromeAction } from '@edforge/config/phone-chrome'
@@ -36,7 +37,8 @@ import { useBadgeWords } from '../../hooks/useNavBadges'
 import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
 import { preloadFor } from '../../hooks/useTabLayout'
 import { DOCK_HOLD_MS, dockTapAllowed } from '../../lib/tab-bar'
-import { deriveDock, dockDrawsStaffCount, dockNavGroups, type DockModel, type DockPlace } from '../../lib/phone-dock'
+import { deriveDock, deriveDockV2, dockDrawsStaffCount, dockNavGroups, type DockModel, type DockPlace } from '../../lib/phone-dock'
+import { v2FrameOn, v2NavGroups, v2Role } from '../../config/nav-v2'
 import { phonePersona, portalPersona } from '../../lib/phone-persona'
 import { PORTAL_PLACES, placeOwning, portalNavGroups } from '../../lib/persona-places'
 import type { NavItemGroup } from '../../config/sidebar-modules'
@@ -438,20 +440,28 @@ export function Dock({ device }: { device: DockDevice }) {
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const persona = phonePersona(user, schoolId)
-  const groups = useSecureNavGroups(persona ? dockNavGroups(persona) : NO_GROUPS)
+  // The v2 frame: every role's places from the design, Calendar in each (config/nav-v2).
+  const role = v2FrameOn() ? v2Role(user, schoolId) : null
+  const groups = useSecureNavGroups(!role && persona ? dockNavGroups(persona) : NO_GROUPS)
   const allowed = useMemo(() => new Set(groups.flatMap((g) => g.items.map((item) => item.id))), [groups])
   const chrome = usePhoneChrome()
   const hideTabBar = chrome?.hideTabBar
   const staffDrawn = useMemo(
-    () => dockDrawsStaffCount(pathname, location.search as Record<string, unknown>, persona, { allowed, hideTabBar }),
-    [pathname, location.search, persona, allowed, hideTabBar],
+    () => !role && dockDrawsStaffCount(pathname, location.search as Record<string, unknown>, persona, { allowed, hideTabBar }),
+    [role, pathname, location.search, persona, allowed, hideTabBar],
   )
-  const counts = useDockCounts(persona, allowed, { cacheOnly: !staffDrawn })
+  // The v2 dock draws one count it has a feed for, the teacher's classes not marked (app/host.js NEEDS).
+  const counts = useDockCounts(role ? (role === 'teacher' ? 'teacher' : null) : persona, allowed, { cacheOnly: !staffDrawn })
+  const v2Groups = useSecureNavGroups(role ? v2NavGroups(role) : NO_GROUPS)
+  const v2Allowed = useMemo(() => new Set(v2Groups.flatMap((g) => g.items.map((item) => item.id))), [v2Groups])
   // A list in selection mode turns any level's dock into Done plus its action (DT-4), on a root screen too.
   const selecting = !!chrome?.back
   const derived = useMemo(
-    () => deriveDock(pathname, location.search as Record<string, unknown>, persona, counts, { allowed, hideTabBar }),
-    [pathname, location.search, persona, counts, allowed, hideTabBar],
+    () =>
+      role
+        ? deriveDockV2(pathname, location.search as Record<string, unknown>, role, counts, { allowed: v2Allowed, hideTabBar })
+        : deriveDock(pathname, location.search as Record<string, unknown>, persona, counts, { allowed, hideTabBar }),
+    [pathname, location.search, role, persona, counts, allowed, v2Allowed, hideTabBar],
   )
   const model = useMemo<DockModel>(() => (selecting && derived.level !== 'hidden' ? { level: 'pushed', parent: pathname } : derived), [selecting, derived, pathname])
   // Only a dock with a place to keep condenses; a pushed screen never does (§4.3).
