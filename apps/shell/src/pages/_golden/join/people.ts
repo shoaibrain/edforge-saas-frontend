@@ -35,7 +35,7 @@ export const JOINERS: Record<Persona, Joiner> = {
   teacher: {
     name: "Claire Greene",
     as: "Math teacher and homeroom teacher of Grade 8 B",
-    signIn: "claire.greene@alderridge.org",
+    signIn: "claire.greene@alderridge.example",
   },
   parent: {
     name: "Sarah Carter",
@@ -53,57 +53,57 @@ export const JOINERS: Record<Persona, Joiner> = {
   principal: {
     name: "Margaret Whitfield",
     as: "principal",
-    signIn: "margaret.whitfield@alderridge.org",
+    signIn: "margaret.whitfield@alderridge.example",
   },
   "vice-principal": {
     name: "Daniel Okafor",
     as: "vice principal and exam coordinator",
-    signIn: "daniel.okafor@alderridge.org",
+    signIn: "daniel.okafor@alderridge.example",
   },
   accountant: {
     name: "Kevin Doyle",
     as: "accountant",
-    signIn: "kevin.doyle@alderridge.org",
+    signIn: "kevin.doyle@alderridge.example",
   },
   staff: {
     name: "Nathan Lawson",
     as: "office assistant",
-    signIn: "nathan.lawson@alderridge.org",
+    signIn: "nathan.lawson@alderridge.example",
   },
   nurse: {
     name: "Grace Holloway",
     as: "school nurse",
-    signIn: "grace.holloway@alderridge.org",
+    signIn: "grace.holloway@alderridge.example",
   },
   counselor: {
     name: "Priscilla Nguyen",
     as: "counselor",
-    signIn: "priscilla.nguyen@alderridge.org",
+    signIn: "priscilla.nguyen@alderridge.example",
   },
   librarian: {
     name: "Sabrina Morales",
     as: "librarian",
-    signIn: "sabrina.morales@alderridge.org",
+    signIn: "sabrina.morales@alderridge.example",
   },
   warden: {
     name: "Diane Sherman",
     as: "head of the girls’ residence",
-    signIn: "diane.sherman@alderridge.org",
+    signIn: "diane.sherman@alderridge.example",
   },
   driver: {
     name: "Robert Turner",
     as: "driver of Bus 2",
-    signIn: "robert.turner@alderridge.org",
+    signIn: "robert.turner@alderridge.example",
   },
   helper: {
     name: "Walter Dawson",
     as: "bus aide on Bus 2",
-    signIn: "walter.dawson@alderridge.org",
+    signIn: "walter.dawson@alderridge.example",
   },
   caretaker: {
     name: "Karen Turner",
     as: "after-school care lead",
-    signIn: "karen.turner@alderridge.org",
+    signIn: "karen.turner@alderridge.example",
   },
 };
 
