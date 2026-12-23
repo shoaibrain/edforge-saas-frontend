@@ -471,6 +471,8 @@
     "emptyRegion": "अहिले केही छैन"
   },
   "papers": {
-    "addLabel": "थप्नुहोस्: {{what}}"
+    "addLabel": "थप्नुहोस्: {{what}}",
+    "count_one": "{{count}} कागज",
+    "count_other": "{{count}} कागजहरू"
   }
 }
