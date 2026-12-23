@@ -14,6 +14,7 @@ const allowed = vi.hoisted(() => ({ value: true }))
 const navigate = vi.hoisted(() => vi.fn())
 const persistLocally = vi.hoisted(() => vi.fn())
 const save = vi.hoisted(() => vi.fn(() => Promise.resolve()))
+const saveStatus = vi.hoisted(() => ({ value: 'idle' }))
 const records = vi.hoisted(() => ({ value: [] as Array<Record<string, unknown>> }))
 const leave = vi.hoisted(() => ({ on: false, items: [] as Array<Record<string, unknown>> }))
 const section = { sectionId: 'sec-8b', schoolId: 'school-1', sectionName: 'Grade 8 B' }
@@ -56,7 +57,7 @@ vi.mock('../../../hooks/useAttendance', () => ({
   usePresenceLocks: () => ({ data: { locks: [] } }),
 }))
 vi.mock('../../../hooks/useOfflineAttendance', () => ({
-  useOfflineAttendance: () => ({ saveStatus: 'idle', isOnline: true, persistLocally, save, keepDraft: vi.fn(), dropDraft: vi.fn(), clearSaved: vi.fn(), draft: null, refusal: null }),
+  useOfflineAttendance: () => ({ saveStatus: saveStatus.value, isOnline: true, persistLocally, save, keepDraft: vi.fn(), dropDraft: vi.fn(), clearSaved: vi.fn(), draft: null, refusal: null }),
 }))
 
 import { TakeAttendancePage } from '../$sectionId.attendance'
@@ -78,6 +79,7 @@ describe('Take attendance', () => {
     vi.clearAllMocks()
     allowed.value = true
     records.value = []
+    saveStatus.value = 'idle'
     leave.on = false
     leave.items = []
   })
@@ -140,5 +142,21 @@ describe('Take attendance', () => {
     show()
     expect(await screen.findByText('Sick leave asked until Friday: Simon Myers')).toBeInTheDocument()
     expect(screen.queryAllByRole('button', { name: /^Simon Myers/ })).toHaveLength(0)
+  })
+
+  it('a refused save says so beside the button, keeps the marks, and the button tries again', async () => {
+    const view = show()
+    await userEvent.click(screen.getAllByRole('button', { name: /^Simon Myers/ })[0])
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save attendance' })[0])
+    saveStatus.value = 'error'
+    view.rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <TakeAttendancePage />
+      </QueryClientProvider>,
+    )
+    expect((await screen.findAllByRole('alert')).some((a) => /Couldn't save attendance\..*Your marks are kept\./.test(a.textContent ?? ''))).toBe(true)
+    await userEvent.click(screen.getAllByRole('button', { name: 'Try again' })[0])
+    expect(save).toHaveBeenCalledTimes(2)
+    expect(persistLocally).toHaveBeenLastCalledWith(expect.arrayContaining([expect.objectContaining({ studentId: 's2', status: 'absent' })]))
   })
 })

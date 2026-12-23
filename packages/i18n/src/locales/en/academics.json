@@ -6543,6 +6543,8 @@
         "travel": "Travel",
         "other": "Other"
       }
-    }
+    },
+    "saveFail": "Couldn't save attendance.",
+    "saveFailKept": "Your marks are kept."
   }
 }

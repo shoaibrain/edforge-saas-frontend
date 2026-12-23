@@ -115,6 +115,8 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
   })
   const [asking, setAsking] = useState(false)
   const [saving, setSaving] = useState(false)
+  // FR-4: a save the server refused is said beside the button, which becomes Try again; offline keeps its banner.
+  const [failed, setFailed] = useState(false)
 
   const name = classroomTitle(section)
   useEffect(() => publishClassroomCrumb(section.sectionId, name), [section.sectionId, name])
@@ -195,6 +197,7 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
       setSaved(true)
     } else if (status === 'offline' || status === 'error') {
       setSaving(false)
+      setFailed(status === 'error')
     }
   }, [saving, status, roll.dirty, setSaved])
   const save = useCallback(() => {
@@ -203,6 +206,7 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
       setSaved(true)
       return
     }
+    setFailed(false)
     setSaving(true)
     roll.saveMarks()
   }, [roll, setSaved])
@@ -242,12 +246,9 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
         onCancel={isPhone || saving ? undefined : cancel}
         viewerId={schoolId}
         timeZone={timeZone}
+        leaveLine={leaveLines.length ? leaveLines.join(' · ') : undefined}
+        saveFail={failed ? { title: t('takeAttendance.saveFail'), detail: t('takeAttendance.saveFailKept') } : undefined}
       />
-      {leaveLines.map((line) => (
-        <p key={line} className="px-1 pt-3 text-phone-footnote text-[rgb(var(--text-secondary))]">
-          {line}
-        </p>
-      ))}
       <ConfirmSheet
         open={asking}
         title={t('takeAttendance.cancelTitle')}
