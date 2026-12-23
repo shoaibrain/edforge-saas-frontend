@@ -7,7 +7,7 @@ vi.mock('../index', () => ({ apiGet: vi.fn() }))
 
 import { apiGet } from '../index'
 import { featureSwitchesKey } from '../features'
-import { countKeys, known, LOADING, OFF, UNAVAILABLE, useApprovalsWaiting, useAttendanceToday, useBoarders, useRiders, useStaffToday, useStudentsEnrolled } from '../hooks'
+import { countKeys, known, LOADING, OFF, UNAVAILABLE, useApprovalsWaiting, useAttendanceToday, useBoarders, useFamiliesEnrolled, useRiders, useStaffToday, useStudentsEnrolled } from '../hooks'
 
 const get = vi.mocked(apiGet)
 const refusal = (status: number, code: string) => Object.assign(new Error(code), { response: { status, data: { code, message: code } } })
@@ -30,6 +30,16 @@ describe('the count reads', () => {
     expect(result.current).toEqual(LOADING)
     await waitFor(() => expect(result.current).toEqual(known(438)))
     expect(get).toHaveBeenCalledWith('/academics/schools/s1/years/y1/enrollments/summary')
+  })
+
+  it('families: the server figure, unavailable when it is left out, off when switched off or not on the server yet', async () => {
+    get.mockResolvedValueOnce({ familyCount: 287 }).mockResolvedValueOnce({})
+      .mockRejectedValueOnce(refusal(404, 'FAMILY_COUNT_DISABLED')).mockRejectedValueOnce(refusal(400, 'DASHBOARD_INCLUDE_INVALID'))
+    for (const figure of [known(287), UNAVAILABLE, OFF, OFF]) {
+      const { result } = mount(() => useFamiliesEnrolled('s1', 'y1'))
+      await waitFor(() => expect(result.current).toEqual(figure))
+    }
+    expect(get).toHaveBeenCalledWith('/academics/dashboard/overview', { schoolId: 's1', academicYearId: 'y1', include: 'families' }, expect.anything())
   })
 
   it('a refusal is unavailable, asked once; without the right to read nothing is asked', async () => {

@@ -11,6 +11,7 @@ import {
   known,
   lateBills,
   NOT_TAKEN,
+  OFF,
   riders,
   staffAway,
   staffIn,
@@ -96,7 +97,8 @@ describe('money, residence and transport', () => {
   it('late bills, with a cut-off read marked partial', () => {
     expect(lateBills({ invoicesByStatus: { overdue: 24, issued: 78 }, overdue: 143280 })).toEqual({ count: known(24), amount: known(143280) })
     expect(lateBills({ invoicesByStatus: { overdue: 24 }, overdue: 143280, truncated: true }).count).toEqual({ state: 'known', value: 24, partial: true })
-    expect(lateBills({ invoicesByStatus: {}, overdue: 0 }).count).toEqual(known(0))
+    // The server always names it, so a missing one is not a zero.
+    expect(lateBills({ invoicesByStatus: {}, overdue: 0 }).count).toEqual(UNAVAILABLE)
   })
   it('boarders and riders leave out what is closed', () => {
     expect(boarders([{ isActive: true, occupied: 40 }, { isActive: true, occupied: 24 }, { isActive: false, occupied: 5 }])).toEqual(known(64))
@@ -123,6 +125,13 @@ describe('approvals waiting', () => {
     expect(waiting.groups.money).toEqual(UNAVAILABLE)
     expect(waiting.total).toEqual({ state: 'known', value: 4, partial: true })
     expect(approvalsWaiting({ counts: { ...counts, finance: 0 }, unavailable: ['finance'] }, { money: false }).total).toEqual(known(4))
+  })
+  it('a kind this person never decides is left out, and one the school does not use is off; neither makes the total partial', () => {
+    const waiting = approvalsWaiting({ counts: { ...counts, finance: 0, results_publish: 0 }, unavailable: [], notForCaller: ['results_publish'], switchedOff: ['finance'] }, { money: true })
+    expect(waiting.groups).toEqual({ staffLeave: known(2), studentLeave: known(1), money: OFF })
+    expect(waiting.total).toEqual(known(3))
+    const none = approvalsWaiting({ counts: {}, unavailable: [], notForCaller: ['staff_leave', 'results_publish', 'student_leave', 'guardian_form'], switchedOff: ['finance'] }, { money: true })
+    expect(none).toEqual({ total: OFF, groups: { money: OFF }, formsToClose: OFF })
   })
   it('nothing readable is an unavailable total', () => {
     expect(approvalsWaiting({ counts: {}, unavailable: ['staff_leave', 'student_leave', 'finance', 'results_publish'] }, { money: true }).total).toEqual(UNAVAILABLE)
