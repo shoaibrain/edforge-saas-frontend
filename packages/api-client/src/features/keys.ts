@@ -80,6 +80,13 @@ export const FEATURE_KEYS = [
   'acadResultPapers',
   'acadSeatPlans',
   'acadWhatsappQueue',
+  'acadTransportFees',
+  'acadInquiryPublicLink',
+  'acadInquiryReminders',
+  'acadMessageAttachments',
+  // From open shoaibrain/edforge PRs 2407 and 2412; dark until the server answers them.
+  'acadFamilyCount',
+  'acadCounselorFollowUps',
   // The v2 frame (dock, top bar, task bar) while old and new pages coexist on uat. Not a server
   // switch: on by default, off only in a local build (PUBLIC_FEATURE_SWITCHES=-v2Frame). It comes
   // out before the final uat to main pull request.
