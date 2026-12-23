@@ -95,6 +95,12 @@ export function sampleSchoolHandlers(): HttpHandler[] {
     ),
     http.get(`${A}/schools/:schoolId/years/:yearId/enrollments/summary`, () => HttpResponse.json({ totalEnrolled: students.length, byGradeLevel: byGrade(), byStatus: { active: students.length } })),
     http.get(`${A}/schools/:schoolId/years/:yearId/enrollments`, ({ request }) => HttpResponse.json(page(students.map(enrollmentDto), new URL(request.url), 200))),
+    // The design's data file has no exits, joins or duplicate pairs yet: the reads answer, with none.
+    http.get(`${A}/schools/:schoolId/movements`, ({ params, request }) => {
+      const q = new URL(request.url).searchParams
+      return HttpResponse.json({ schoolId: params.schoolId, from: q.get('from') ?? SAMPLE.year.startDate, to: q.get('to') ?? SAMPLE.now.date, items: [], hasMore: false, total: 0 })
+    }),
+    http.get(`${A}/students/duplicate-candidates`, () => HttpResponse.json({ items: [], hasMore: false })),
     http.get(`${A}/schools/:schoolId/families`, ({ request }) => HttpResponse.json(page(SAMPLE.families.map(familyListItem), new URL(request.url)))),
 
     http.get('/api/staff', ({ request }) => HttpResponse.json(page(SAMPLE.staff.map(staffDto), new URL(request.url), 100))),
