@@ -123,6 +123,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           </span>
         ) : null}
         <input
+          // allow-native-form-control: this is the forms package's own Input; the shell around it draws the field
           ref={ref}
           id={resolvedId}
           disabled={resolvedDisabled}
