@@ -20,6 +20,13 @@ for (const [name, use] of [
       await expect(page.getByRole('heading', { name: '412 of 438 students are in' })).toBeVisible()
       await expect(page.getByText(', now')).toBeAttached()
       await expect(page.getByRole('region', { name: 'Not on the clock' })).toBeVisible()
+      const face = (h: string) =>
+        page.getByRole('heading', { name: h }).evaluate((e) => {
+          const c = getComputedStyle(e)
+          return `${c.fontFamily.split(',')[0]} ${c.fontWeight} ${c.fontVariationSettings}`
+        })
+      expect(await face('412 of 438 students are in')).toBe('"Anek Latin" 650 "wdth" 88')
+      expect(await face('Not on the clock')).toBe('"Anek Latin" 600 "wdth" 88')
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
       expect(overflow).toBeLessThanOrEqual(0)
       if (process.env.GOLDEN_SHOTS) await page.screenshot({ path: `${process.env.GOLDEN_SHOTS}/overview-${name}.png`, fullPage: true })

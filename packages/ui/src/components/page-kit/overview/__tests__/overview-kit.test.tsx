@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { DaySpine, OverviewColumns, OverviewLead, OverviewJob, OverviewNeeds, OverviewPill, OverviewSection, type SpineRowView } from '..'
+import { DaySpine, DaySpineSkeleton, OverviewLeadSkeleton, OverviewColumns, OverviewLead, OverviewNeeds, OverviewPill, OverviewSection, type SpineRowView } from '..'
 
 const rows: SpineRowView[] = [
   { key: 'p1', time: '9:30 AM', name: 'Period 1', st: 'past', items: [{ key: 'nm', title: 'Grade 9 B and Grade 7 A didn’t take attendance', tone: 'warning', sub: 'Period 1 ended at 10:15 AM.' }] },
@@ -104,11 +104,16 @@ describe('OverviewSection rows', () => {
   })
 })
 
-describe('OverviewJob', () => {
-  it('is a link to the job it names, with its glyph', () => {
-    render(<OverviewJob href="/finance/payments/new" icon={<svg data-testid="glyph" />}>Take a payment</OverviewJob>)
-    const job = screen.getByRole('link', { name: 'Take a payment' })
-    expect(job).toHaveAttribute('href', '/finance/payments/new')
-    expect(within(job).getByTestId('glyph')).toBeInTheDocument()
+
+describe('Overview skeletons', () => {
+  it('keeps the day in its shape: six hours, two with a card', () => {
+    const { container } = render(<DaySpineSkeleton />)
+    expect(container.querySelectorAll('li')).toHaveLength(6)
+    expect(container.querySelectorAll('[data-skeleton]').length).toBeGreaterThanOrEqual(6 * 2 + 4)
+  })
+
+  it('draws the lead as three bars', () => {
+    const { container } = render(<OverviewLeadSkeleton />)
+    expect(container.querySelectorAll('[data-skeleton]')).toHaveLength(3)
   })
 })

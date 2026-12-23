@@ -5,7 +5,7 @@
  * Overview layout on this page. Development builds only.
  */
 import { Banknote, FileText, MessageSquare, UserPlus } from 'lucide-react'
-import { Avatar, DaySpine, OverviewColumns, OverviewJob, OverviewLead, OverviewNeeds, OverviewPill, OverviewSection, type SpineRowView } from '@edforge/ui'
+import { Avatar, DaySpine, JobChip, OverviewColumns, OverviewLead, OverviewNeeds, OverviewPill, OverviewSection, type SpineRowView } from '@edforge/ui'
 
 const ROWS: SpineRowView[] = [
   { key: 'p1', time: '9:30 AM', name: 'Period 1', st: 'past', items: [{
@@ -45,9 +45,9 @@ export default function OverviewGolden() {
         side={
           <>
             <nav aria-label="Your usual jobs" className="flex flex-wrap gap-2">
-              <OverviewJob href="#take-a-payment" icon={<Banknote aria-hidden="true" />}>Take a payment</OverviewJob>
-              <OverviewJob href="#admit" icon={<UserPlus aria-hidden="true" />}>Admit a student</OverviewJob>
-              <OverviewJob href="#message-parents" icon={<MessageSquare aria-hidden="true" />}>Message parents</OverviewJob>
+              <JobChip href="#take-a-payment" icon={<Banknote aria-hidden="true" />}>Take a payment</JobChip>
+              <JobChip href="#admit" icon={<UserPlus aria-hidden="true" />}>Admit a student</JobChip>
+              <JobChip href="#message-parents" icon={<MessageSquare aria-hidden="true" />}>Message parents</JobChip>
             </nav>
             <OverviewNeeds beside title="Not on the clock" rows={[{
               key: 'late',
