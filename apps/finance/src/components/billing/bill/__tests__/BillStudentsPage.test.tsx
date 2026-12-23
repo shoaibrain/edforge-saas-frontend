@@ -46,6 +46,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     ] }),
     useFeeStructures: () => ({ data: FEES, isLoading: false }),
     useSchoolFamilies: () => ({ data: [] }),
+    useLoadSchoolFamilies: () => () => {},
     useFamiliesMembers: () => [],
     useGradeCounts: () => ({ data: [{ gradeLevel: '9', count: 15 }, { gradeLevel: '10', count: 16 }] }),
     useEnrolledStudents: () => ({ data: h.roster, isLoading: false }),
