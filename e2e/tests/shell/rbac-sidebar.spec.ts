@@ -209,8 +209,8 @@ test.describe('Portal home — Student', () => {
   test('Student home is the student portal', async ({ page }) => {
     await page.goto('/home')
     const nav = sidebar(page)
-    for (const label of ['My Grades', 'My Attendance', 'My Schedule']) {
-      await expect(nav.getByRole('link', { name: label })).toBeVisible()
+    for (const label of ['Home', 'Settings']) {
+      await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible()
     }
     for (const label of ['Academics', 'People', 'Finance']) {
       await expect(nav.getByRole('link', { name: label, exact: true })).toHaveCount(0)
