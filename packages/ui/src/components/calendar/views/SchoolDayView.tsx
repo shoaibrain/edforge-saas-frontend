@@ -111,10 +111,10 @@ export function SchoolDayView({ label, day, classes, kinds, now, selected, onSel
 }
 
 const BELL_ROW = 'grid grid-cols-[92px_minmax(0,1fr)] gap-3 px-4 py-2.25 [&+&]:shadow-[inset_0_0.5px_0_rgb(var(--separator))]'
-const TIME = 'flex flex-col tabular-nums [&>b]:normal-nums'
+const TIME = 'flex flex-col tabular-nums [&>b]:whitespace-nowrap [&>b]:normal-nums'
 const BAND = 'text-phone-footnote font-semibold leading-4.5 text-text-secondary'
 
-interface ChipContext extends Pick<SchoolDayViewProps, 'kinds' | 'onSelect' | 'formatTime'> {}
+type ChipContext = Pick<SchoolDayViewProps, 'kinds' | 'onSelect' | 'formatTime'>
 
 function Period({ row, now, selected, words, ...chip }: { row: BellRow; now?: number; selected?: string; words: SchoolDayViewWords } & ChipContext) {
   const band = row.kind !== 'period'

@@ -40,7 +40,7 @@ function KindWord({ look, kinds, words }: { look: QuickLookModel; kinds: KindReg
   )
 }
 
-function Heading({ look, kinds, onClose, words, titleId }: Omit<QuickLookProps, 'actions'> & { words: LookWords; titleId: string }) {
+function Heading({ look, kinds, onClose, words, titleId, inline }: Omit<QuickLookProps, 'actions'> & { words: LookWords; titleId: string; inline?: boolean }) {
   return (
     <>
       <div className="flex items-center gap-2.5">
@@ -57,7 +57,7 @@ function Heading({ look, kinds, onClose, words, titleId }: Omit<QuickLookProps, 
           <X aria-hidden="true" className="h-4 w-4" strokeWidth={2.25} />
         </button>
       </div>
-      <h2 id={titleId} className="m-0 font-display text-lg font-semibold leading-6 tracking-normal [font-feature-settings:normal] [font-variation-settings:'wdth'_88]">
+      <h2 id={titleId} className={cn("m-0 font-display tracking-normal [font-feature-settings:normal] [font-variation-settings:'wdth'_88]", inline ? 'mb-0.5 text-phone-body font-[650] leading-5.5' : 'text-lg font-semibold leading-6')}>
         {look.title}
       </h2>
     </>
@@ -167,7 +167,7 @@ export function QuickLookInline({ look, kinds, onClose, actions, words = LOOK_WO
   const close = useClose(ref, look.id, onClose, false)
   return (
     <section ref={ref} aria-labelledby={titleId} className="flex flex-col gap-3">
-      <Heading look={look} kinds={kinds} onClose={close} words={words} titleId={titleId} />
+      <Heading inline look={look} kinds={kinds} onClose={close} words={words} titleId={titleId} />
       <Body kinds={kinds} look={look} actions={actions} />
     </section>
   )
