@@ -16,6 +16,9 @@ export interface PreviewProps {
   asTaken?: boolean
   /** It just came in: it lands once. */
   arrive?: boolean
+  /** While it is being read, the veil moves down the page once, over t seconds. */
+  run?: boolean
+  t?: number
   /** Counts the papers that came into this set. Each rise slides one in behind the top paper; a set that
    *  stops being loose at the same time squares up only once it has landed. */
   landed?: number
@@ -86,11 +89,11 @@ function imageOf(face: Face, asTaken: boolean): string | undefined {
 }
 
 /** Draws the document at any size, in one state. Never text, never a click. */
-export function Preview({ kind, face, size, count = 1, loose = false, asTaken = false, arrive, landed }: PreviewProps) {
+export function Preview({ kind, face, size, count = 1, loose = false, asTaken = false, arrive, landed, run, t }: PreviewProps) {
   const k = kindOf(kind)
   const b = boxOf(kind, size)
   const card = k.shape === 'card' ? ' card' : ''
-  const style: CSSProperties = { width: b.w, height: b.h }
+  const style = { width: b.w, height: b.h, ...(t ? { '--ed-t': `${t}s` } : null) } as CSSProperties
   let leaf
   if (face.is === 'blank') {
     leaf = (
@@ -101,13 +104,13 @@ export function Preview({ kind, face, size, count = 1, loose = false, asTaken = 
   } else if (face.is === 'private') {
     leaf = (
       <span className={`ed-leaf blank shut${card}`} style={style} aria-hidden="true">
-        <Lock className="ef-ico" aria-hidden="true" />
+        <Lock className="ef-ico" strokeWidth={1.75} aria-hidden="true" />
       </span>
     )
   } else {
     const src = imageOf(face, asTaken)
     leaf = (
-      <span className={`ed-leaf real${faceClass(face)}${card}${arrive ? ' arrive' : ''}`} data-clarity-mask="true" style={style} aria-hidden="true">
+      <span className={`ed-leaf real${faceClass(face)}${card}${run ? ' run' : ''}${arrive ? ' arrive' : ''}`} data-clarity-mask="true" style={style} aria-hidden="true">
         {src ? <img className="ed-pg ed-img" src={src} alt="" loading="lazy" decoding="async" draggable={false} /> : null}
         {face.is === 'waiting' ? <span className="ed-veil" /> : null}
         {face.is === 'reading' ? <span className="ed-veil" style={{ top: `${Math.max(0, Math.min(100, face.progress))}%` }} /> : null}

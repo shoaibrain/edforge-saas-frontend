@@ -12,6 +12,18 @@ beforeAll(async () => {
   await initI18n().changeLanguage('en')
 })
 
+describe('reading', () => {
+  it('runs the reading veil once over t seconds, as the Bring-in screen does', () => {
+    const { container } = render(<Tile kind="birth" face={{ is: 'reading', progress: 0, pages: [page] }} size={{ h: 140 }} name="Birth certificate" run t={1.7} />)
+    const leaf = container.querySelector<HTMLElement>('.ed-leaf.real.read.run')
+    expect(leaf).not.toBeNull()
+    expect(leaf?.style.getPropertyValue('--ed-t')).toBe('1.7s')
+    const still = render(<Preview kind="birth" face={{ is: 'reading', progress: 0, pages: [page] }} size={{ h: 140 }} />).container.querySelector<HTMLElement>('.ed-leaf.real')
+    expect(still?.classList.contains('run')).toBe(false)
+    expect(still?.style.getPropertyValue('--ed-t')).toBe('')
+  })
+})
+
 describe('document kinds', () => {
   it('knows every kind the design draws, each with an outline', () => {
     const ids = listKinds().map((k) => k.id)
