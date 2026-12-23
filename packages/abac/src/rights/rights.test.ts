@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { UserIdentity } from '@edforge/types'
+import { KIND_RIGHTS, type KindId } from './kinds'
 import { personasAt } from './personas'
 import { canCreate, dockJob, moreActions, readsOnly } from './rights'
 import { canProposeMoney, isMoneyApprover, paymentVoidNeedsApproval } from './money'
@@ -41,11 +42,14 @@ describe('dock rights by kind', () => {
   it('default is the job in any state; self comes first', () => {
     expect(dockJob('payment', 'anything', { personas: ['admin'] })).toEqual({ actions: ['send-receipt'], quiet: true })
     expect(dockJob('staff', null, { personas: ['admin'], self: true })?.actions).toEqual(['ask-for-leave'])
+    expect(dockJob('staff', null, { personas: ['parent'], self: true })).toBeNull()
     expect(dockJob('staff', 'no-login', { personas: ['admin'] })?.actions).toEqual(['give-login'])
   })
   it('create follows the contract, with *staff for any staff persona', () => {
     expect(canCreate('invoice', { personas: ['vice-principal'] })).toBe(false)
-    expect(canCreate('payment', { personas: ['vice-principal'] })).toBe(true)
+    expect(canCreate('payment', { personas: ['vice-principal'] })).toBe(false)
+    expect(canCreate('payment', { personas: ['vice-principal', 'accountant'] })).toBe(true)
+    expect(canCreate('message', { personas: ['teacher'], supervised: true })).toBe(false)
     expect(canCreate('leave', { personas: ['nurse'] })).toBe(true)
     expect(canCreate('leave', { personas: ['parent'] })).toBe(false)
     expect(canCreate('message', { personas: ['student'] })).toBe(false)
@@ -62,7 +66,26 @@ describe('dock rights by kind', () => {
   })
 })
 
+describe('nobody at the school', () => {
+  it.each(Object.keys(KIND_RIGHTS) as KindId[])('%s: no create, no job in any state, no More', (kind) => {
+    const states = new Set(Object.values(KIND_RIGHTS[kind].job).flatMap((by) => Object.keys(by ?? {})))
+    for (const flags of [{}, { self: true, colleagueGroup: true }]) {
+      const nobody = { personas: [], ...flags }
+      expect(canCreate(kind, nobody)).toBe(false)
+      for (const state of [null, ...states]) expect(readsOnly(kind, state, nobody)).toBe(true)
+    }
+  })
+})
+
 describe('the money rule (R-9)', () => {
+  it('a principal who is also the admin or accountant is offered no request to themselves', () => {
+    for (const asker of ['admin', 'accountant'] as const) {
+      expect(moreActions('invoice', { personas: [asker] })).toEqual(['print-invoice', 'propose-credit-note', 'ask-to-void'])
+      expect(moreActions('invoice', { personas: [asker, 'principal'] })).toEqual(['print-invoice'])
+      expect(moreActions('payment', { personas: [asker] })).toEqual(['print-receipt', 'ask-to-refund'])
+      expect(moreActions('payment', { personas: [asker, 'principal'] })).toEqual(['print-receipt'])
+    }
+  })
   it('the principal alone approves', () => {
     expect(isMoneyApprover(at('Principal'), 's1')).toBe(true)
     expect(isMoneyApprover(at('Principal'), 's2')).toBe(false)

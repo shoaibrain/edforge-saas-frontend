@@ -31,10 +31,15 @@ const DESTRUCTIVE = new Set([
   'close-inquiry',
 ])
 
+/** Requests the principal answers (R-9), so a viewer who is also the principal is never offered one. */
+const ASKS_THE_PRINCIPAL = new Set(['propose-credit-note', 'ask-to-void', 'ask-to-refund'])
+
+/** Nobody at the school holds nothing, `*all` included. */
 function holders(ctx: RightsContext): Holder[] {
+  if (ctx.personas.length === 0) return []
   const staff = ctx.personas.some(isStaffPersona)
   const out: Holder[] = []
-  if (ctx.self) out.push('self')
+  if (ctx.self && staff) out.push('self')
   out.push(...ctx.personas)
   if (staff) out.push('*staff')
   if (staff && ctx.colleagueGroup) out.push('colleague-group')
@@ -43,6 +48,7 @@ function holders(ctx: RightsContext): Holder[] {
 }
 
 export function canCreate(kind: KindId, ctx: RightsContext): boolean {
+  if (ctx.supervised) return false
   const create = KIND_RIGHTS[kind].create
   return holders(ctx).some((h) => create.includes(h))
 }
@@ -66,7 +72,8 @@ export function moreActions(kind: KindId, ctx: RightsContext): string[] {
   const more = KIND_RIGHTS[kind].more
   const seen = new Set<string>()
   for (const h of holders(ctx)) for (const item of more[h] ?? []) seen.add(item)
-  const items = [...seen]
+  const approver = ctx.personas.includes('principal')
+  const items = [...seen].filter((i) => !(approver && ASKS_THE_PRINCIPAL.has(i)))
   return [...items.filter((i) => !DESTRUCTIVE.has(i)), ...items.filter((i) => DESTRUCTIVE.has(i))]
 }
 

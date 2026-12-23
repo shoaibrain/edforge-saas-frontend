@@ -62,8 +62,8 @@ const ROLE_PERSONA: Record<SchoolRole, Persona> = {
  * - `driver`: the user's staff id is a route's or vehicle's `driverStaffId`.
  * - `librarian`: the user's staff record has `staffRole: 'librarian'`.
  *
- * The bus helper and the caretaker have no record on the server yet, so
- * nobody is either until it does (missing backend: no edforge issue filed yet).
+ * The bus helper has no record on the server yet (edforge #2403), and the
+ * caretaker is parked in the design, so nobody is either for now.
  */
 export interface PersonaFacts {
   warden?: boolean
