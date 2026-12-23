@@ -127,7 +127,7 @@ export function matchesFind(item: CalendarItem, find: string): boolean {
   return fold([item.title, item.short, item.where, item.who].filter(Boolean).join(' ')).includes(q)
 }
 
-/** All-day first, then by start day, start time and title, so every view orders the same. */
+/** By day, all-day items first in each, then by time and title, so every view orders the same. */
 export function compareItems(a: CalendarItem, b: CalendarItem): number {
   return (
     a.start.localeCompare(b.start) ||

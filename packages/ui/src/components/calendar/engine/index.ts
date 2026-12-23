@@ -68,3 +68,4 @@ export {
   type MonthLine,
   type MonthOptions,
 } from './month'
+export { OWN_DAY_WORDS, timetableRows, type Lesson, type OwnDayRow, type OwnDayWords, type TimetableOptions } from './own-day'
