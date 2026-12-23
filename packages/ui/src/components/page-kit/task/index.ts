@@ -1,9 +1,18 @@
-export { PageHead, type PageHeadProps, type PageHeadBack } from './PageHead'
-export { TaskLayout, type TaskLayoutProps } from './TaskLayout'
-export { TaskStep, type TaskStepProps } from './TaskStep'
-export { TaskLine, type TaskLineProps } from './TaskLine'
-export { TaskFold, TaskHint } from './TaskFold'
-export { TaskChecks, type TaskCheck } from './TaskChecks'
-export { TaskPreview, type TaskPreviewProps, type TaskPreviewPager } from './TaskPreview'
-export { TaskCommit, type TaskCommitProps, type TaskCommitAction } from './TaskCommit'
-export { TaskOutcome, type TaskOutcomeProps } from './TaskOutcome'
+export { PageHead, type PageHeadProps, type PageHeadBack } from "./PageHead";
+export { TaskPage, type TaskPageProps } from "./TaskPage";
+export { TaskLayout, type TaskLayoutProps } from "./TaskLayout";
+export { TaskStep, type TaskStepProps } from "./TaskStep";
+export { TaskLine, type TaskLineProps } from "./TaskLine";
+export { TaskFold, TaskHint } from "./TaskFold";
+export { TaskChecks, type TaskCheck } from "./TaskChecks";
+export {
+  TaskPreview,
+  type TaskPreviewProps,
+  type TaskPreviewPager,
+} from "./TaskPreview";
+export {
+  TaskCommit,
+  type TaskCommitProps,
+  type TaskCommitAction,
+} from "./TaskCommit";
+export { TaskOutcome, type TaskOutcomeProps } from "./TaskOutcome";

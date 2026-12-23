@@ -6,27 +6,36 @@
  * hand name the page in the shell's bar instead (N-8), so a page renders this
  * only on a desktop.
  */
-import type { ReactNode } from 'react'
-import { ChevronLeft } from 'lucide-react'
-import { cn, focusRing } from '../../../utils'
+import type { ReactNode } from "react";
+import { ChevronLeft } from "lucide-react";
+import { cn, focusRing } from "../../../utils";
 
 export interface PageHeadBack {
   /** The previous place's name, never just "Back". */
-  label: string
-  to?: string
-  onPress?: () => void
+  label: string;
+  to?: string;
+  onPress?: () => void;
 }
 
 export interface PageHeadProps {
-  back?: PageHeadBack
-  title: ReactNode
-  sub?: ReactNode
-  actions?: ReactNode
-  className?: string
+  back?: PageHeadBack;
+  title: ReactNode;
+  sub?: ReactNode;
+  actions?: ReactNode;
+  className?: string;
 }
 
-export function PageHead({ back, title, sub, actions, className }: PageHeadProps) {
-  const backClass = cn('mb-1 inline-flex items-center gap-0.5 text-sm font-medium text-[rgb(var(--tint))]', focusRing)
+export function PageHead({
+  back,
+  title,
+  sub,
+  actions,
+  className,
+}: PageHeadProps) {
+  const backClass = cn(
+    "mb-1 inline-flex items-center gap-0.5 text-sm leading-5.5 font-medium text-[rgb(var(--tint))]",
+    focusRing,
+  );
   return (
     <div data-page-head="" className={className}>
       {back ? (
@@ -44,11 +53,19 @@ export function PageHead({ back, title, sub, actions, className }: PageHeadProps
       ) : null}
       <div className="mt-2 mb-5 flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h1 className="large-title m-0 text-[rgb(var(--text-primary))]">{title}</h1>
-          {sub ? <p className="mt-0.5 mb-0 text-sm leading-5 text-[rgb(var(--text-secondary))]">{sub}</p> : null}
+          <h1 className="large-title m-0 text-[rgb(var(--text-primary))]">
+            {title}
+          </h1>
+          {sub ? (
+            <p className="mt-0.5 mb-0 text-sm leading-5 text-[rgb(var(--text-secondary))]">
+              {sub}
+            </p>
+          ) : null}
         </div>
-        {actions ? <div className="flex flex-none items-center gap-3">{actions}</div> : null}
+        {actions ? (
+          <div className="flex flex-none items-center gap-3">{actions}</div>
+        ) : null}
       </div>
     </div>
-  )
+  );
 }

@@ -4,20 +4,26 @@
  * columns and the side 5 with a 24px gap, as Bill students draws them on iPad
  * and desktop; on a phone the side follows the steps.
  */
-import type { ReactNode } from 'react'
-import { cn } from '../../../utils'
+import type { ReactNode } from "react";
+import { cn } from "../../../utils";
 
 export interface TaskLayoutProps {
   /** The steps, in the order people think. */
-  children: ReactNode
+  children: ReactNode;
   /** The paper or result beside the form, then the checks. Omitted on a phone when the page shows it after the steps. */
-  side?: ReactNode
-  className?: string
+  side?: ReactNode;
+  className?: string;
 }
 
 export function TaskLayout({ children, side, className }: TaskLayoutProps) {
   return (
-    <div data-task-layout="" className={cn('md:grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:items-start md:gap-6', className)}>
+    <div
+      data-task-layout=""
+      className={cn(
+        "md:grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:items-start md:gap-6",
+        className,
+      )}
+    >
       <div data-task-form="" className="min-w-0">
         {children}
       </div>
@@ -27,5 +33,5 @@ export function TaskLayout({ children, side, className }: TaskLayoutProps) {
         </div>
       ) : null}
     </div>
-  )
+  );
 }
