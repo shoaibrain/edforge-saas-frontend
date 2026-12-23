@@ -235,11 +235,15 @@ describe('<Avatar> photo first (R-63)', () => {
     expect(container.querySelector('img')).toBeNull()
   })
 
-  it('on an official paper shows the real photo or an empty photo box, never a picture or initials', () => {
+  it('on an official paper shows the photo, else the initials on the paper ground in every theme', () => {
     const { container, rerender } = render(<Avatar official name="Sita Rai" personKind="student" personId={STUDENT} />)
     expect(container.querySelector('img')).toBeNull()
-    expect(container.querySelector('[data-initials]')).toBeNull()
-    expect(container.firstElementChild).toHaveAttribute('data-avatar', 'empty')
+    expect(container.querySelector('[data-initials]')).toHaveAttribute('data-initials', 'SR')
+    expect(container.firstElementChild).toHaveAttribute('data-avatar', 'initials')
+    expect(container.firstElementChild).toHaveClass('bg-[var(--av-paper)]')
+    expect((container.firstElementChild as HTMLElement).style.getPropertyValue('--av-paper')).toBe('#e6e9ea')
+    expect((container.firstElementChild as HTMLElement).style.getPropertyValue('--av-paper-ink')).toBe('#55606a')
+    expect(container.querySelector('[data-initials]')).toHaveClass('text-[var(--av-paper-ink)]')
     rerender(<Avatar official name="Sita Rai" personKind="student" personId={STUDENT} photoUrl={PHOTO} />)
     expect(container.querySelectorAll('img')).toHaveLength(1)
     expect(container.querySelector('img')).toHaveAttribute('src', PHOTO)

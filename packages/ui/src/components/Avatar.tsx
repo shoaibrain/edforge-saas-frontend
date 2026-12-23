@@ -11,14 +11,17 @@
  * to an empty circle. Every real photo is masked from session replay
  * (`data-clarity-mask`, D-14).
  *
- * `official` is for school papers (ID and admit cards, exam hall sheets): the
- * real photo or an empty photo box, never a generated picture or initials.
+ * `official` is for school papers (ID cards, driver licenses, exam hall
+ * sheets): the school photo, else the initials on the paper's own light
+ * ground, the same in every theme because a paper isn't themed (kit photoOf).
+ * Never a silhouette or a drawn face.
  */
-import { useState, type ImgHTMLAttributes } from 'react'
+import { useState, type CSSProperties, type ImgHTMLAttributes } from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '../utils'
 import { PHOTO_PRIVACY_ATTRIBUTES, isGeneratedAvatar, type AvatarKind } from '../avatar'
 import { Monogram, personInitialsOf } from './Monogram'
+import { PAPER } from './school-paper/brand'
 
 const avatarVariants = cva(
   'relative inline-flex flex-none items-center justify-center overflow-hidden select-none bg-[rgb(var(--background-tertiary))]',
@@ -61,7 +64,7 @@ export interface AvatarProps
   personKind?: AvatarKind
   /** A ready URL, as `personPicture()` builds it. Only a real photo shows; a generated `/avatar/v1/` one gives the initials. */
   src?: string
-  /** On a school paper: the real photo or an empty photo box, nothing else. */
+  /** On a school paper: the school photo, else the initials on the paper's own light ground. */
   official?: boolean
   /**
    * The person's name is already written beside the avatar (a row, a header):
@@ -106,11 +109,14 @@ export function Avatar({
 
   return (
     <span
-      className={cn(avatarVariants({ size, shape }), className)}
-      data-avatar={photo ? 'photo' : official ? 'empty' : 'initials'}
+      className={cn(avatarVariants({ size, shape }), official && 'bg-[var(--av-paper)]', className)}
+      data-avatar={photo ? 'photo' : 'initials'}
+      style={official ? ({ '--av-paper': PAPER.photoGround, '--av-paper-ink': PAPER.photoInk } as CSSProperties) : undefined}
       {...(silent ? { 'aria-hidden': true } : label ? { role: 'img', 'aria-label': label } : {})}
     >
-      {!official && (
+      {official ? (
+        <Monogram text={initials} className="font-semibold text-[var(--av-paper-ink)]" />
+      ) : (
         <Monogram text={initials} className="font-semibold text-[rgb(var(--text-secondary))]" />
       )}
       {photo && (
