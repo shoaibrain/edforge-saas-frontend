@@ -479,5 +479,25 @@
       "back": "Back to Today"
     },
     "emptyRegion": "Nothing here yet"
+  },
+  "conversation": {
+    "conversations": "Conversations",
+    "messages": "Messages",
+    "unread": "{{count}} unread",
+    "you": "You",
+    "queued": "Sends when you're back online",
+    "failed": "Didn't send.",
+    "tryAgain": "Try again",
+    "reply": "Reply",
+    "replyTo": "Reply to {{name}}",
+    "replyToYours": "Reply to your message",
+    "readBy": "Read by",
+    "readUpTo": "Read up to here",
+    "readByEveryone": "Read by everyone",
+    "readUpToBy": "Read up to here by {{names}}",
+    "replyingTo": "Replying to",
+    "stopReplying": "Stop replying",
+    "messageTo": "Message {{to}}",
+    "send": "Send"
   }
 }
