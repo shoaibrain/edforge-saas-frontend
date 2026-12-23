@@ -1,62 +1,65 @@
 /*
  * Browser defaults (L-7, L-8), as the design kit draws them. No control wears the
  * browser's own look in Safari, Chrome or Firefox. Every rule carries no weight
- * (:where), so a style a component gives its control wins. color-scheme is set on
+ * (:where) and sits in @layer base, so Tailwind utilities and a
+ * component's own style win over it. color-scheme is set on
  * <html> by the theme store, so menus, pickers, the caret and autofill follow it.
  */
-:where(html) {
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-  -webkit-tap-highlight-color: transparent;
-}
-:where(button, input, select, textarea) { margin: 0; font-family: inherit; color: inherit; }
-:where(button) { appearance: none; border: 0; background: none; }
-:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), textarea) {
-  appearance: none;
-  border-radius: 0;
-  caret-color: rgb(var(--tint));
-}
-::placeholder { opacity: 1; }
-::selection { background: rgb(var(--tint-soft)); color: rgb(var(--tint-ink)); }
-:where(a, button, summary):focus-visible { border-radius: var(--radius-xs); }
-:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid rgb(var(--tint));
-  outline-offset: 2px;
-}
-::-webkit-search-decoration, ::-webkit-search-cancel-button, ::-webkit-search-results-button { appearance: none; }
-/* Filled by the browser: the field keeps its own ground and ink, not the browser's yellow or blue. */
-:is(input, select, textarea):autofill {
-  -webkit-text-fill-color: rgb(var(--text-primary));
-  caret-color: rgb(var(--tint));
-  transition: background-color 1ms 999999s, color 1ms 999999s;
-}
+@layer base {
+  :where(html) {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  :where(button, input, select, textarea) { margin: 0; font-family: inherit; color: inherit; }
+  :where(button) { appearance: none; border: 0; background: none; }
+  :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), textarea) {
+    appearance: none;
+    border-radius: 0;
+    caret-color: rgb(var(--tint));
+  }
+  ::placeholder { opacity: 1; }
+  ::selection { background: rgb(var(--tint-soft)); color: rgb(var(--tint-ink)); }
+  :where(a, button, summary):focus-visible { border-radius: var(--radius-xs); }
+  :where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid rgb(var(--tint));
+    outline-offset: 2px;
+  }
+  ::-webkit-search-decoration, ::-webkit-search-cancel-button, ::-webkit-search-results-button { appearance: none; }
+  /* Filled by the browser: the field keeps its own ground and ink, not the browser's yellow or blue. */
+  :is(input, select, textarea):autofill {
+    -webkit-text-fill-color: rgb(var(--text-primary));
+    caret-color: rgb(var(--tint));
+    transition: background-color 1ms 999999s, color 1ms 999999s;
+  }
 
-/* Scroll bars (L-7): thin, no track, the thumb in the theme's own ink, a step stronger
-   under the pointer. A touch device shows none, so a phone or iPad keeps its full width. */
-:root {
-  --scroll-thumb: color-mix(in srgb, rgb(var(--text-primary)) 20%, transparent);
-  --scroll-thumb-over: color-mix(in srgb, rgb(var(--text-primary)) 38%, transparent);
-}
-* { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
-*:hover { scrollbar-color: var(--scroll-thumb-over) transparent; }
-@media (hover: none) and (pointer: coarse) {
-  * { scrollbar-width: none; }
-}
-/* Safari before 26.2 can't colour a bar with scrollbar-color, so it gets the same bar drawn its own way. */
-@supports not (scrollbar-color: auto) {
-  * { scrollbar-width: auto; }
-  ::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
-  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
-  ::-webkit-scrollbar-thumb {
-    border: 2px solid transparent;
-    border-radius: var(--radius-full, 999px);
-    background: var(--scroll-thumb) content-box;
+  /* Scroll bars (L-7): thin, no track, the thumb in the theme's own ink, a step stronger
+     under the pointer. A touch device shows none, so a phone or iPad keeps its full width. */
+  :root {
+    --scroll-thumb: color-mix(in srgb, rgb(var(--text-primary)) 20%, transparent);
+    --scroll-thumb-over: color-mix(in srgb, rgb(var(--text-primary)) 38%, transparent);
   }
-  :hover::-webkit-scrollbar-thumb { background-color: var(--scroll-thumb-over); }
+  * { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
+  *:hover { scrollbar-color: var(--scroll-thumb-over) transparent; }
   @media (hover: none) and (pointer: coarse) {
-    ::-webkit-scrollbar { display: none; }
+    * { scrollbar-width: none; }
   }
-}
-@media (prefers-contrast: more) {
-  :root { --scroll-thumb: rgb(var(--text-tertiary)); --scroll-thumb-over: rgb(var(--text-primary)); }
+  /* Safari before 26.2 can't colour a bar with scrollbar-color, so it gets the same bar drawn its own way. */
+  @supports not (scrollbar-color: auto) {
+    * { scrollbar-width: auto; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+    ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      border: 2px solid transparent;
+      border-radius: var(--radius-full, 999px);
+      background: var(--scroll-thumb) content-box;
+    }
+    :hover::-webkit-scrollbar-thumb { background-color: var(--scroll-thumb-over); }
+    @media (hover: none) and (pointer: coarse) {
+      ::-webkit-scrollbar { display: none; }
+    }
+  }
+  @media (prefers-contrast: more) {
+    :root { --scroll-thumb: rgb(var(--text-tertiary)); --scroll-thumb-over: rgb(var(--text-primary)); }
+  }
 }
