@@ -20,6 +20,7 @@ import type {
 import type { RoleContext } from '../../index'
 import { apiGet, apiPatch, apiPost, apiPut } from '../../index'
 import { asStaff, given, metaFor, seg, useKindPages, useKindRead, useKindWrite, withSchool, type Access, type Id } from './read'
+import type { NoticeReaders, NoticeReminded } from './unpublished'
 
 const NOTICES = '/academics/notices'
 const FORMS = '/academics/forms'
@@ -28,6 +29,7 @@ export const noticeKeys = {
   list: (schoolId: Id, view: 'mine' | 'manage', role?: RoleContext) => ['notices', schoolId, 'list', view, role ?? null] as const,
   record: (schoolId: Id, noticeId: Id, role?: RoleContext) => ['notices', schoolId, 'notice', noticeId, role ?? null] as const,
   receipts: (schoolId: Id, noticeId: Id) => ['notices', schoolId, 'receipts', noticeId] as const,
+  readers: (schoolId: Id, noticeId: Id) => ['notices', schoolId, 'readers', noticeId] as const,
 }
 
 export const formKeys = {
@@ -54,13 +56,30 @@ export function useNotice(schoolId: Id, noticeId: Id, { canRead, role }: Access 
   })
 }
 
-/** Who has read a notice. Readers come by user id; names are edforge #2369. */
+/** Who has read a notice, by user id only. `useNoticeReaders` has names and who has not read it. */
 export function useNoticeReceipts(schoolId: Id, noticeId: Id, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: noticeKeys.receipts(schoolId, noticeId),
     fetch: () => apiGet<NoticeReceiptsDto>(`${NOTICES}/${seg(noticeId ?? '')}/receipts`, { schoolId }, asStaff),
     ready: !!schoolId && !!noticeId, feature: 'acadNotices', canRead,
   })
+}
+
+/**
+ * Who has read a notice and who has not, by name. Staff only: a leader or the
+ * office for any notice, a teacher for their own classes' notices.
+ */
+export function useNoticeReaders(schoolId: Id, noticeId: Id, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: noticeKeys.readers(schoolId, noticeId),
+    fetch: () => apiGet<NoticeReaders>(`${NOTICES}/${seg(noticeId ?? '')}/readers`, { schoolId }, asStaff),
+    ready: !!schoolId && !!noticeId, feature: 'acadNotices', canRead, awaitsRelease: true,
+  })
+}
+
+/** Reminds everyone who has not read a notice, once a school day at most. Offer it only while `useNoticeReaders` is ready. */
+export function useRemindNotice(schoolId: Id) {
+  return useKindWrite((noticeId: string) => apiPost<NoticeReminded>(withSchool(`${NOTICES}/${seg(noticeId)}/remind`, schoolId ?? ''), undefined, asStaff), noticesOf(schoolId))
 }
 
 const noticesOf = (schoolId: Id) => [['notices', schoolId]]
