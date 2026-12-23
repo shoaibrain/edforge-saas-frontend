@@ -20,10 +20,11 @@ import type {
   SectionsSummaryResponseDto,
   StaffAttendanceDayDto,
   StaffSummaryDto,
+  StudentLeaveResponseDto,
   TimetablePeriodDto,
 } from '@aibrains/shared-types'
 import { SAMPLE, classByKey, name, relatedId, sampleStaff, sectionDto, staffDto, staffNamed, studentNamed, studentsOf, userIdOf, type SampleClass, type SampleStaff } from '.'
-import { COVERS, ENROLLED_IN_ANOTHER_GRADE, HOMEROOM_ROLL, LEAVE_KIND, LESSONS, NOT_IN_YET, PRESENT_TODAY, STAFF_LATE, STAFF_LIST, seatsIn } from './drawn'
+import { COVERS, ENROLLED_IN_ANOTHER_GRADE, HOMEROOM_ROLL, LEAVE_KIND, STUDENT_LEAVE_KIND, LESSONS, NOT_IN_YET, PRESENT_TODAY, STAFF_LATE, STAFF_LIST, seatsIn } from './drawn'
 
 const SCHOOL = SAMPLE.school.id
 const TENANT = SAMPLE.tenant.id
@@ -272,13 +273,23 @@ export const STAFF_LEAVE: readonly LeaveRequestResponseDto[] = [
 ]
 export const staffLeaveBetween = (from: string, to: string, status?: string | null) => STAFF_LEAVE.filter((l) => l.startDate <= to && l.endDate >= from && (!status || l.status === status))
 
+/** The five student leave requests waiting. */
+export const STUDENT_LEAVE: readonly StudentLeaveResponseDto[] = SAMPLE.studentLeaveWaiting.map((l) => {
+  const family = SAMPLE.families.find((f) => f.studentIds.includes(l.studentId))!
+  return {
+    leaveId: l.id, schoolId: SCHOOL, studentId: l.studentId, fromDate: l.from, toDate: l.to, days: l.schoolDays, category: STUDENT_LEAVE_KIND[l.type], status: 'pending',
+    requestedVia: 'guardian', requestedBy: family.guardians[0].id, requestedAt: at(l.askedOn, '07:30'), version: 1,
+  }
+})
+
 export function staffAttendanceDay(): StaffAttendanceDayDto {
   const out = new Set([...SAMPLE.staffAway.map((a) => a.staffId), ...SAMPLE.staffNotIn])
   const entries = SAMPLE.staff
     .filter((p) => !out.has(p.id))
     .map((p, i) => (STAFF_LATE[name(p)] ? { staffId: p.id, status: 'late' as const, checkIn: STAFF_LATE[name(p)] } : { staffId: p.id, status: 'present' as const, checkIn: `08:${String(10 + (i % 45)).padStart(2, '0')}` }))
   const by = SAMPLE.personas.find((p) => p.id === 'principal')!
-  return { schoolId: SCHOOL, date: TODAY, entries, markedBy: by.userId, markedByName: name(by), markedAt: at(TODAY, '09:20'), version: 3 }
+  const onLeave = SAMPLE.staffAway.map((a) => ({ staffId: a.staffId, status: 'on_leave' as const }))
+  return { schoolId: SCHOOL, date: TODAY, entries: [...entries, ...onLeave], markedBy: by.userId, markedByName: name(by), markedAt: at(TODAY, '09:20'), version: 3 }
 }
 
 export function staffSummary(): StaffSummaryDto {
@@ -297,7 +308,8 @@ export function staffSummary(): StaffSummaryDto {
       admin_staff: byRole('admin_staff'), support_staff: byRole('support_staff'), it_staff: byRole('it_staff'), substitute: byRole('substitute'), contractor: byRole('contractor'),
     },
     awayToday: SAMPLE.staffAway.length,
-    notSignedInToday: SAMPLE.staffNotIn.length,
+    // As the server counts it: everyone without a present or late mark, the ones away included.
+    notSignedInToday: SAMPLE.staffNotIn.length + SAMPLE.staffAway.length,
   }
 }
 

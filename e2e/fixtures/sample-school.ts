@@ -15,7 +15,9 @@
  */
 
 import type { Page } from '@playwright/test'
-import { SAMPLE, schoolDto, sessionPermissions, sessionPersona, sessionProfile, workspaceSettingsDto } from '../../test-utils/fixtures/sample-school'
+import { SAMPLE, classByKey, schoolDto, sessionPermissions, sessionPersona, sessionProfile, staffNamed, studentNamed, workspaceSettingsDto } from '../../test-utils/fixtures/sample-school'
+import { lessonSectionDto, lessonsOf } from '../../test-utils/fixtures/sample-school/day'
+import { PERIOD_ROLL } from '../../test-utils/fixtures/sample-school/drawn'
 import { sampleSchoolHandlers } from '../../test-utils/mocks/sample-school'
 import { serveHandlers } from './msw-route'
 import { AUTH_STORAGE_KEY } from './role-data.mjs'
@@ -25,6 +27,32 @@ const gets = (page: Page, glob: string, body: () => unknown) => page.route(glob,
 
 /** The persona ids mockSampleSchool takes: every persona of the fixture, and the signed-out visitor. */
 export const SAMPLE_PERSONA_IDS = [...SAMPLE.personas.map((p) => p.id), 'visitor'] as const
+
+const lessonId = (classKey: string, subject: string) => lessonSectionDto(lessonsOf(classKey).find((l) => l.subject === subject)!).sectionId
+
+/** The record each approved screen is drawn on, by screen id or its start; the rest open on the first of each kind below. */
+const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<string, string>]> = [
+  ['academics-classes-rollcall--period', () => ({ sectionId: lessonId(PERIOD_ROLL.classKey, PERIOD_ROLL.subject) })],
+  ['academics-classes-marks', () => ({ sectionId: lessonId('10A', 'Science') })],
+  // Drawn on Preston Sullivan, whom the design's data file does not have: left unfilled until it does.
+  ['pending-leaving-leave-school', () => ({ studentId: '$studentId' })],
+  ['people-staff-give-login', () => ({ staffId: staffNamed('Rebecca Sanders').id })],
+  ['final-documents-staff-papers--claire', () => ({})],
+  ['final-documents-staff-papers', () => ({ staffId: staffNamed('Robert Turner').id })],
+  ['final-hostel-part-month', () => ({ familyId: studentNamed('Ava Hernandez').familyId })],
+  ['finance-accounts-payment-plan', () => ({ familyId: studentNamed('Alexandra Kowalski-Brennan').familyId })],
+]
+
+/**
+ * A capture's route with its record filled in: Grade 8 B, Ethan Carter and his family, Claire Greene,
+ * unless the screen draws another. A record the sample school doesn't hold yet (an exam, an invoice, a
+ * bus route) stays as written, so its page says the record is missing.
+ */
+export function sampleRoute(screen: string, route: string): string {
+  const ethan = studentNamed('Ethan Carter')
+  const record: Record<string, string> = { sectionId: classByKey('8B').id, studentId: ethan.id, familyId: ethan.familyId, staffId: staffNamed('Claire Greene').id, ...DRAWN_ON.find(([start]) => screen.startsWith(start))?.[1]() }
+  return route.replace(/\$(\w+)/g, (written, key: string) => record[key] ?? written)
+}
 
 export async function mockSampleSchool(page: Page, opts: { persona: string; /** Another moment than the school's `now` (ISO): a state the design draws on another day. */ now?: string }): Promise<void> {
   const school = SAMPLE.school

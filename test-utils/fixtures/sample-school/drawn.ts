@@ -151,3 +151,4 @@ export const LEAVE_KIND: Record<string, 'sick' | 'professional_development' | 'p
 
 /** Today for the organization admin: money in this week, this morning's counter and the late invoices. The week's number of payments is not drawn. */
 export const MONEY_TODAY = { week: { total: 273_200, payments: 96 }, morning: { total: 38_400, payments: 14 }, late: { count: 24, amount: 143_280 } } as const
+export const STUDENT_LEAVE_KIND: Record<string, 'sick' | 'family' | 'travel'> = { Sick: 'sick', Family: 'family', Travel: 'travel' }

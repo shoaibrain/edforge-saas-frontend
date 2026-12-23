@@ -30,6 +30,7 @@ import {
 import {
   SECTIONS,
   STAFF_LEAVE,
+  STUDENT_LEAVE,
   attendanceOverview,
   calendarDate,
   classPeriodDto,
@@ -185,6 +186,12 @@ export function sampleSchoolHandlers({ persona, drawn = false }: SampleSchoolOpt
       const s = students.find((x) => x.id === params.studentId)
       return s ? HttpResponse.json(studentDto(s)) : notFound(new URL(request.url).pathname)
     }),
+
+    http.get(`${A}/leave-requests`, ({ request }) => {
+      const status = new URL(request.url).searchParams.get('status')
+      return HttpResponse.json({ items: STUDENT_LEAVE.filter((l) => (!status || l.status === status) && studentsListed(view).some((s) => s.id === l.studentId)) })
+    }),
+    http.get(`${A}/students/:studentId/leave-requests`, ({ params }) => HttpResponse.json({ items: STUDENT_LEAVE.filter((l) => l.studentId === params.studentId) })),
 
     http.get(`${A}/courses`, ({ request }) => HttpResponse.json(page(LESSONS.map(courseDto), new URL(request.url), 200))),
     http.get(`${A}/sections`, ({ request }) => {

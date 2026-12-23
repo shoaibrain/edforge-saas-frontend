@@ -21,6 +21,7 @@ import {
   staffAttendanceRangeResponseSchema,
   staffListResponseSchema,
   staffSummarySchema,
+  studentLeaveListSchema,
   studentListResponseSchema,
   type SectionAttendanceResponseDto,
   type SectionResponseDto,
@@ -28,7 +29,8 @@ import {
 } from '@aibrains/shared-types'
 import { getResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
-import { SAMPLE, classByKey, sectionDto, staffNamed } from '../fixtures/sample-school'
+import { SAMPLE, classByKey, sectionDto, staffNamed, studentNamed } from '../fixtures/sample-school'
+import { sampleRoute } from '../../e2e/fixtures/sample-school'
 import { sampleSchoolHandlers } from './sample-school'
 
 const S = SAMPLE.school.id
@@ -116,6 +118,11 @@ describe('Take attendance', () => {
     const count = (status: string) => items.filter((r: SectionAttendanceResponseDto) => r.status === status).length
     expect([count('present'), count('late'), count('absent'), b8.size - items.length]).toEqual([b8.size - 3, 1, 1, 1])
   })
+  it('Zoe Morris has a sick leave request waiting until Friday, and five wait in all', async () => {
+    const { items } = studentLeaveListSchema.parse(await leader('/api/academics/leave-requests?status=pending'))
+    expect(items).toHaveLength(5)
+    expect(items.find((l) => l.studentId === studentNamed('Zoe Morris').id)).toMatchObject({ category: 'sick', toDate: '2027-02-12' })
+  })
   it('a class not marked has no records, and the policy is once a day', async () => {
     expect((await leader(`/api/academics/section-attendance?sectionId=${classByKey('7A').id}&date=${TODAY}`)).items).toEqual([])
     expect(attendancePolicyResponseSchema.parse(await leader('/api/academics/attendance/policy')).effectiveMode).toBe('daily_presence')
@@ -162,9 +169,10 @@ describe('Staff', () => {
     for (const p of list.items) if (p.departmentId) expect(departments).toContain(p.departmentId)
     const { days, enabled } = staffAttendanceRangeResponseSchema.parse(await leader(`${dayPath}?from=${TODAY}&to=${TODAY}`))
     expect(enabled).toBe(true)
-    expect(days[0].entries).toHaveLength(44)
+    expect(days[0].entries.filter((e) => e.status !== 'on_leave')).toHaveLength(44)
+    expect(days[0].entries).toHaveLength(47)
     expect(days[0].entries.filter((e) => e.status === 'late')).toEqual([{ staffId: staffNamed('Dominic Cooper').id, status: 'late', checkIn: '09:20' }])
-    expect(staffSummarySchema.parse(await leader('/api/staff/summary'))).toMatchObject({ total: 48, awayToday: 3, notSignedInToday: 1, byAccessStatus: { none: 2 } })
+    expect(staffSummarySchema.parse(await leader('/api/staff/summary'))).toMatchObject({ total: 48, awayToday: 3, notSignedInToday: 4, byAccessStatus: { none: 2 } })
   })
   it('three on approved leave today, three requests waiting', async () => {
     const leave = async (q: string) => schoolLeaveListResponseSchema.parse(await leader(`/api/schools/${S}/leave?${q}`)).items
@@ -180,9 +188,26 @@ describe('Staff', () => {
     const get = world('principal')
     const { version, entries } = (await get(`${dayPath}?from=${TODAY}&to=${TODAY}`)).days[0]
     const save = () => get(`${dayPath}/${TODAY}`, { method: 'PUT', body: JSON.stringify({ entries: [...entries, { staffId: staffNamed('Paige Lawson').id, status: 'present' }], expectedVersion: version }) })
-    expect((await save()).entries).toHaveLength(45)
-    expect((await get(`${dayPath}?from=${TODAY}&to=${TODAY}`)).days[0].entries).toHaveLength(45)
+    expect((await save()).entries).toHaveLength(48)
+    expect((await get(`${dayPath}?from=${TODAY}&to=${TODAY}`)).days[0].entries).toHaveLength(48)
     expect(await save()).toMatchObject({ status: 409, code: 'STAFF_ATTENDANCE_VERSION_CONFLICT' })
+  })
+})
+
+describe('the records the screens are drawn on', () => {
+  const [ethan, b8] = [studentNamed('Ethan Carter'), classByKey('8B').id]
+  it.each([
+    ['academics-students-record', '/academics/students/$studentId', `/academics/students/${ethan.id}`],
+    ['academics-classes-rollcall--as-teacher', '/academics/classrooms/$sectionId/attendance', `/academics/classrooms/${b8}/attendance`],
+    ['people-staff-give-login--sent', '/people/staff/$staffId', `/people/staff/${staffNamed('Rebecca Sanders').id}`],
+    ['academics-exams-exam', '/academics/exams/$examId', '/academics/exams/$examId'],
+  ])('%s', (screen, route, opens) => expect(sampleRoute(screen, route)).toBe(opens))
+  it('attendance for a period opens on Math in 9 B', async () => {
+    const id = sampleRoute('academics-classes-rollcall--period', '$sectionId')
+    expect(await leader(`/api/academics/sections/${id}`)).toMatchObject({ sectionName: 'Grade 9 B', courseName: 'Math' })
+  })
+  it('every other screen\u2019s record is in the sample school', () => {
+    for (const id of ['academics-classes-marks', 'pending-leaving-leave-school', 'final-documents-staff-papers', 'final-hostel-part-month', 'finance-accounts-payment-plan']) expect(() => sampleRoute(id, '$studentId')).not.toThrow()
   })
 })
 
