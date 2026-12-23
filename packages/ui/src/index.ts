@@ -500,3 +500,6 @@ export {
 export * from './components/two-person-request'
 // School paper (SP-1..SP-6): what a school hands out, in the school's brand
 export * from './components/school-paper'
+
+// Papers and files: the document parts (S1-parts)
+export * from './components/papers'

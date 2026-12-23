@@ -469,5 +469,8 @@
       "back": "Back to Today"
     },
     "emptyRegion": "Nothing here yet"
+  },
+  "papers": {
+    "addLabel": "Add: {{what}}"
   }
 }
