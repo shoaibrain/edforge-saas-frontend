@@ -56,3 +56,35 @@ describe('design lock (G-1)', () => {
     expect(r.out).toContain('not checked here (no checkout)')
   })
 })
+
+describe('a pull request that moves the design pin', () => {
+  const lock = (name: string, commit: string, approvedProposals: string[] = []) => ({ version: 2, design: { repo: 'owner/design', commit: commit.repeat(40), name, approvedProposals }, modules: {} })
+  const base = lock('v2.0.1', 'a', ['inbox/notes'])
+
+  it('may move it to a newer version of the same design, approving nothing new', async () => {
+    const { pinMoveProblems } = await import('./lock.mjs')
+    expect(pinMoveProblems(base, lock('v2.0.2', 'b'))).toEqual([])
+    expect(pinMoveProblems(base, lock('v2.0.1', 'a', ['x/y']))).toEqual([])
+  })
+
+  it('may not move it back, sideways, to another repository, or approve a proposal itself', async () => {
+    const { pinMoveProblems } = await import('./lock.mjs')
+    expect(pinMoveProblems(base, lock('v2.0.0', 'b')).join()).toMatch(/not newer/)
+    expect(pinMoveProblems(base, lock('v2.0.1', 'b')).join()).toMatch(/not newer/)
+    expect(pinMoveProblems(base, { ...lock('v2.0.2', 'b'), design: { ...lock('v2.0.2', 'b').design, repo: 'someone/else' } }).join()).toMatch(/repository/)
+    expect(pinMoveProblems(base, lock('v2.0.2', 'b', ['inbox/notes', 'today/idea'])).join()).toMatch(/approves today\/idea/)
+  })
+
+  it('pin takes the moved lock over the tooling copy, and refuses one that may not move', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pin-move-'))
+    const tools = join(dir, 'design.lock.json')
+    mkdirSync(join(dir, 'pr'))
+    writeFileSync(tools, JSON.stringify(base))
+    writeFileSync(join(dir, 'pr/design.lock.json'), JSON.stringify(lock('v2.0.2', 'b')))
+    const ok = cli(['pin'], { DESIGN_LOCK_FILE: tools, DESIGN_GATE_PR: join(dir, 'pr') })
+    expect(ok).toMatchObject({ code: 0, out: `owner/design ${'b'.repeat(40)}\n` })
+    expect(JSON.parse(readFileSync(tools, 'utf8')).design.name).toBe('v2.0.2')
+    writeFileSync(join(dir, 'pr/design.lock.json'), JSON.stringify(lock('v2.0.0', 'c')))
+    expect(cli(['pin'], { DESIGN_LOCK_FILE: tools, DESIGN_GATE_PR: join(dir, 'pr') }).code).toBe(1)
+  })
+})

@@ -12,6 +12,12 @@
  *                                                              the source (only on Shoaib's approval)
  *   node scripts/design-lock/lock.mjs pin                     print "<repo> <commit>": what CI checks out
  *
+ * A pull request may move the pin (design-gate.yml checks the pull request out at ../pr): pin then
+ * takes the pull request's design.lock.json, and copies it over this tooling's, only when it names
+ * the same repository, a newer design version, and no proposal this lock does not already approve.
+ * fetch and check then hold the checkout to it: design.json's version is the lock's name, and the
+ * lock is exactly what v2.mjs builds from that checkout, so the design files decide the rest.
+ *
  * The approved design is private until launch, and this repository is public, so only
  * design.lock.json is committed here: the private design repository and the commit it is pinned
  * to, and per module its tag and the sha256 of each locked file. The files are read at run time
@@ -34,6 +40,31 @@ const cmd = argv.shift()
 const opt = (name, fallback) => (argv.includes(name) ? argv.splice(argv.indexOf(name), 2)[1] : fallback)
 
 export const sha256 = (buf) => createHash('sha256').update(buf).digest('hex')
+
+const semver = (name) => /^v?(\d+)\.(\d+)\.(\d+)$/.exec(name ?? '')?.slice(1).map(Number) ?? null
+const newer = (a, b) => {
+  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]
+  return false
+}
+
+/**
+ * Why a pull request's lock may not move the pin from `base` (this tooling's), or [] when it may.
+ * Same pin: nothing to decide, the pull request's lock is checked against the base pin as before.
+ */
+export function pinMoveProblems(base, head) {
+  const b = base?.design ?? {}
+  const h = head?.design ?? {}
+  if (!h.commit || h.commit === b.commit) return []
+  const problems = []
+  if (h.repo !== b.repo) problems.push(`it names the design repository ${h.repo}, not ${b.repo}`)
+  if (!/^[0-9a-f]{40}$/.test(h.commit)) problems.push('its commit is not a full 40-character sha')
+  const [bv, hv] = [semver(b.name), semver(h.name)]
+  if (!hv || !bv || !newer(hv, bv)) problems.push(`its design version ${h.name ?? 'none'} is not newer than ${b.name ?? 'none'}`)
+  const approved = new Set(b.approvedProposals ?? [])
+  const added = (h.approvedProposals ?? []).filter((k) => !approved.has(k))
+  if (added.length) problems.push(`it approves ${added.join(', ')}, which only an approval recorded on uat can do`)
+  return problems
+}
 
 export function readLock(path = LOCK) {
   if (!existsSync(path)) return { version: 1, modules: {} }
@@ -61,6 +92,21 @@ export function source(env = process.env) {
   if (!env.DESIGN_SOURCE_DIR) return null
   const dir = resolve(env.DESIGN_SOURCE_DIR)
   return { name: dir, read: async (path) => (existsSync(join(dir, path)) ? readFileSync(join(dir, path)) : null) }
+}
+
+/** The checkout is the version the lock names, and the lock is what v2.mjs builds from it. */
+async function versionProblems(lock, dir) {
+  if (lock.version !== 2 || !existsSync(join(dir, 'places/places.json'))) return []
+  const problems = []
+  const meta = existsSync(join(dir, 'design.json')) ? JSON.parse(readFileSync(join(dir, 'design.json'), 'utf8')) : {}
+  if (`v${meta.version}` !== lock.design?.name) problems.push(`design.json says version ${meta.version ?? 'none'}, the lock names ${lock.design?.name ?? 'none'}`)
+  const { build } = await import('./v2.mjs')
+  const record = { repository: lock.design.repo, commit: lock.design.commit, name: lock.design.name, approvedKeys: lock.design.approvedProposals ?? [], notApproved: lock.design.notApproved ?? [] }
+  const want = (await build(dir, record)).lock
+  if (JSON.stringify(want.design) !== JSON.stringify(lock.design) || JSON.stringify(want.modules) !== JSON.stringify(lock.modules)) {
+    problems.push(`design.lock.json is not what scripts/design-lock/v2.mjs builds from ${lock.design.name} (run it with the lock record)`)
+  }
+  return problems
 }
 
 async function run() {
@@ -96,7 +142,7 @@ async function run() {
       console.error(`design lock: ${out} is inside the repository; the approved design is never written here`)
       return 2
     }
-    const problems = []
+    const problems = [...(await versionProblems(lock, src.name))]
     for (const f of files) {
       const buf = await src.read(f.path)
       if (!buf) problems.push(`${f.path} (${f.module} ${f.tag}): missing from the design source`)
@@ -115,6 +161,20 @@ async function run() {
     return 0
   }
   if (cmd === 'pin') {
+    const pr = join(process.env.DESIGN_GATE_PR ?? join(ROOT, '../pr'), 'design.lock.json')
+    if (existsSync(pr)) {
+      const base = readLock()
+      const head = readLock(pr)
+      const problems = pinMoveProblems(base, head)
+      if (problems.length) {
+        console.error(`design lock: the pull request moves the pin, and may not:\n  ${problems.join('\n  ')}`)
+        return 1
+      }
+      if (head.design?.commit && head.design.commit !== base.design?.commit) {
+        writeFileSync(LOCK, JSON.stringify(head, null, 2) + '\n')
+        console.error(`design lock: the pull request moves the pin from ${base.design.name} to ${head.design.name}`)
+      }
+    }
     const { design } = readLock()
     if (!design?.repo || !design?.commit) {
       console.error('design lock: no design commit is pinned yet')
