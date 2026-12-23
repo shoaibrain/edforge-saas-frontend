@@ -45,6 +45,8 @@ describe('state primitives', () => {
     const b = screen.getByRole('button', { name: 'Import students' })
     for (const c of ['bg-transparent', 'font-semibold', 'text-[rgb(var(--tint))]', 'hover:bg-[rgb(var(--tint-soft))]', 'hover:text-[rgb(var(--tint-ink))]', 'rounded-xl', 'touch:h-11']) expect(b.classList).toContain(c)
     expect(b.className).not.toMatch(/(^|\s)(font-medium|rounded-lg|transition-all)(\s|$)/)
+    for (const c of ['active:[transform:scale(.96)]', 'motion-reduce:active:[transform:none]', 'disabled:opacity-45', 'disabled:cursor-not-allowed', 'disabled:pointer-events-auto']) expect(b.classList).toContain(c)
+    expect(b.className).not.toMatch(/(^|\s)(disabled:opacity-50|disabled:pointer-events-none)(\s|$)/)
   })
 
   it('renders empty, loading, and error states with actions', () => {

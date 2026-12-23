@@ -28,9 +28,9 @@ const buttonVariants = cva(
           'font-medium transition-all duration-200 bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-danger-fg))] hover:brightness-95 active:brightness-90 shadow-sm',
         link: 'font-medium transition-all duration-200 text-[rgb(var(--action-secondary-fg))] underline-offset-4 hover:underline',
         // The kit's tinted plain button (.ef-btn.plain), as on "Import students": tint text, a
-        // tint-soft wash on hover, 12px corners; 44px and 16px on touch.
+        // tint-soft wash on hover, a .96 press, 12px corners; 44px and 16px on touch.
         plain:
-          'bg-transparent font-semibold text-[rgb(var(--tint))] [&_svg]:size-[18px] hover:bg-[rgb(var(--tint-soft))] hover:text-[rgb(var(--tint-ink))] transition-[background-color,color] duration-fast ease-out touch:h-11 touch:text-base',
+          'bg-transparent font-semibold text-[rgb(var(--tint))] [&_svg]:size-[18px] hover:bg-[rgb(var(--tint-soft))] hover:text-[rgb(var(--tint-ink))] transition-[background-color,transform,color] duration-fast [transition-timing-function:var(--ease-out),var(--ease-spring),ease] active:[transform:scale(.96)] motion-reduce:transition-[background-color] motion-reduce:[transition-timing-function:var(--ease-out)] motion-reduce:active:[transform:none] disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-45 disabled:active:[transform:none] aria-disabled:cursor-not-allowed aria-disabled:opacity-45 aria-disabled:active:[transform:none] touch:h-11 touch:text-base',
       },
       size: {
         // Phones: 44px tap targets (Apple HIG); desktop keeps the compact heights.
