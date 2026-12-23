@@ -8,11 +8,10 @@ export {
   monogramOf,
   paperColors,
   type IdCardTemplate,
-  type PaperCrest,
   type LocalizedText,
   type PaperColors,
   type PaperLanguage,
   type SchoolBrandSource,
   type SchoolPaperBrand,
 } from './brand'
-export { SchoolCrest, type SchoolCrestProps } from './Crest'
+export { SchoolCrest, type SchoolCrestProps, type PaperCrest } from './Crest'

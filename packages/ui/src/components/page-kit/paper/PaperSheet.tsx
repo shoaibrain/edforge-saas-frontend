@@ -8,7 +8,6 @@
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn, focusRing } from '../../../utils'
-import { PAPER, SHEET_SHADOW } from '../../school-paper/brand'
 import type { PaperDevice } from './device'
 
 export interface SheetLayout {
@@ -76,9 +75,6 @@ export function PaperSheet({ device, label, children, back = false, layout = CAR
     gridAutoRows: layout.cell[1],
     gap: layout.gap,
     padding: `${layout.margin[0]}px ${layout.margin[1]}px`,
-    background: PAPER.paper,
-    boxShadow: SHEET_SHADOW,
-    ['--crop' as string]: PAPER.cropMark,
   }
   return (
     <div className="relative mb-1" style={box}>
@@ -88,7 +84,7 @@ export function PaperSheet({ device, label, children, back = false, layout = CAR
         aria-label={label}
         data-surface="light"
         style={paper}
-        className="absolute top-0 left-0 box-border grid origin-top-left rounded-[4px] dark:[filter:var(--paper-night)] [&_.sp-card]:filter-none"
+        className="sp-sheet absolute top-0 left-0 box-border grid origin-top-left rounded-[4px] dark:[filter:var(--paper-night)] [&_.sp-card]:filter-none"
       >
         {children.map((piece, i) => (
           <div key={i} className={SLOT}>
