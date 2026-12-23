@@ -111,7 +111,7 @@ export function ListState({
                 <Skeleton style={{ width: `${a}%` }} />
                 <Skeleton className="h-3" style={{ width: `${b}%` }} />
               </span>
-              <Skeleton className="w-16 flex-none" />
+              <Skeleton className="w-16 flex-none phone:hidden" />
             </div>
           ))}
         </div>

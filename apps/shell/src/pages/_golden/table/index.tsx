@@ -4,7 +4,17 @@
  * empty, loading, error, offline, big, no-access, to-fix, enrollments).
  */
 import { useCallback, useMemo, useState } from "react";
-import { Upload, UserPlus, Users, WifiOff } from "lucide-react";
+import {
+  ArrowLeftRight,
+  Download,
+  MessageCircle,
+  Phone,
+  Printer,
+  Upload,
+  UserPlus,
+  Users,
+  WifiOff,
+} from "lucide-react";
 import {
   Avatar,
   Button,
@@ -15,6 +25,10 @@ import {
   InlineAlert,
   ListState,
   NoAccess,
+  QuickLookCard,
+  SideAction,
+  StatusWord,
+  TableBeside,
   useListSelection,
   useTableUrlState,
   useTableView,
@@ -178,6 +192,142 @@ const subLine = (s: Student, withId: boolean) => {
 };
 const face = (s: Student) => <Avatar name={s.name} size="md" />;
 
+const Heading = ({ children }: { children: string }) => (
+  <h3 className="m-0 text-phone-footnote font-semibold leading-4.5 text-text-secondary">
+    {children}
+  </h3>
+);
+
+/** The quick look the locked list opens beside the grid (list.js `quick`). */
+function StudentLook({ s, onClose }: { s: Student; onClose: () => void }) {
+  return (
+    <QuickLookCard
+      recordId={s.id}
+      face={face(s)}
+      title={s.name}
+      sub={`Grade ${s.grade} ${s.sec} · ID ${s.sid}`}
+      onClose={onClose}
+      record={{ label: "Open record", href: "#" }}
+    >
+      <div className="flex flex-col gap-4">
+        {(s.note === "Needs review" || s.note === "Left") && (
+          <div>
+            <StatusWord
+              tone={s.note === "Left" ? "neutral" : "warning"}
+              label={s.note}
+            />
+            {s.note === "Needs review" && (
+              <p className="mb-0 mt-1.5 text-phone-footnote leading-4.5 text-text-secondary">
+                Date of birth is missing. It goes on the report card.
+              </p>
+            )}
+          </div>
+        )}
+        <p className="m-0 text-sm leading-5.5 tabular-nums text-text-secondary">
+          <b className="font-semibold text-text-primary">{s.att ?? 0}%</b>{" "}
+          present this term · GPA{" "}
+          <b className="font-semibold text-text-primary">3.45</b> fall term
+        </p>
+        <div className="flex flex-col gap-1">
+          <Heading>Parent</Heading>
+          <div className="flex items-center gap-2">
+            <span className="min-w-0 flex-1 text-phone-footnote leading-4.5">
+              <b className="font-semibold text-text-primary">{s.parent}</b>
+              <br />
+              <span className="text-text-secondary">
+                Mother · prefers Spanish
+              </span>
+            </span>
+            <SideAction tone="job" icon={<Phone aria-hidden="true" />}>
+              Call
+            </SideAction>
+            <SideAction tone="job" icon={<MessageCircle aria-hidden="true" />}>
+              Message
+            </SideAction>
+          </div>
+        </div>
+        <div className="flex flex-col gap-1 text-phone-footnote leading-4.5 text-text-primary">
+          <Heading>Recent</Heading>
+          <p className="m-0">
+            Absent Feb 8, sick. Parent told the homeroom teacher.
+          </p>
+          <p className="m-0">Unit test 2 Science: 8 of 10</p>
+        </div>
+      </div>
+    </QuickLookCard>
+  );
+}
+
+/** A possible duplicate opens as the pair side by side; only what differs carries ink. */
+function PairLook({ s, onClose }: { s: Student; onClose: () => void }) {
+  const found = TO_FIX.find((g) => g.pair.some((x) => x.id === s.id))!;
+  const [kept, added] = found.pair;
+  const facts: [string, string, string][] = [
+    ["Name", kept.name, added.name],
+    ["Student ID", `ID ${kept.sid}`, `ID ${added.sid}`],
+    [
+      "Class",
+      `Grade ${kept.grade} ${kept.sec}`,
+      `Grade ${added.grade} ${added.sec}`,
+    ],
+    ["Born", "May 14, 2013", "May 14, 2013"],
+    ["Parent", kept.parent, added.parent],
+    ["Attendance and scores", "Since Aug 24", "None"],
+  ];
+  return (
+    <QuickLookCard
+      recordId={found.label}
+      title="Is this the same student?"
+      onClose={onClose}
+      actions={
+        <>
+          <SideAction tone="gray">Merge into ID {kept.sid}</SideAction>
+          <SideAction>Not the same student</SideAction>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <p className="-mt-2 mb-0 text-phone-footnote leading-4.5 text-text-secondary">
+          {found.label}. {added.note}.
+        </p>
+        <div className="flex flex-col text-phone-footnote leading-4.5">
+          <div className="flex gap-2">
+            <span className="w-24 flex-none" />
+            <span className="flex-1 font-semibold text-text-secondary">
+              Kept record
+            </span>
+            <span className="flex-1 font-semibold text-text-secondary">
+              New record
+            </span>
+          </div>
+          {facts.map(([term, a, b]) => (
+            <div
+              key={term}
+              className="flex min-h-11 items-center gap-2 border-t-[0.5px] border-solid border-separator"
+            >
+              <span className="w-24 flex-none text-text-secondary">{term}</span>
+              <span className="min-w-0 flex-1">{a}</span>
+              <span
+                className={
+                  a === b
+                    ? "min-w-0 flex-1"
+                    : "min-w-0 flex-1 font-semibold text-state-warning-fg"
+                }
+              >
+                {b}
+              </span>
+            </div>
+          ))}
+        </div>
+        <p className="m-0 text-phone-footnote leading-4.5 text-text-secondary">
+          Merging keeps ID {kept.sid} and moves anything on the new record into
+          it. It can be undone for 30 days.
+        </p>
+      </div>
+    </QuickLookCard>
+  );
+}
+
 const GRADES = [6, 7, 8, 9, 10, 11].map((g) => ({
   value: String(g),
   label: `Grade ${g}`,
@@ -192,6 +342,8 @@ const sheet: TableSheet<Student> = {
   },
   label: "Students",
   noun: "students",
+  picked: (n) =>
+    `${n.toLocaleString("en-US")} ${n === 1 ? "student" : "students"} selected`,
   rowId: (s) => s.id,
   lead: {
     id: "student",
@@ -201,8 +353,8 @@ const sheet: TableSheet<Student> = {
       <span className="flex min-w-0 items-center gap-3">
         {face(s)}
         <span className="flex min-w-0 flex-col">
-          <b className="truncate font-semibold">{s.name}</b>
-          <small className="truncate text-xs tabular-nums text-text-secondary">
+          <b className="truncate font-medium">{s.name}</b>
+          <small className="truncate text-phone-footnote leading-5 tabular-nums text-text-secondary">
             {subLine(s, true)}
           </small>
         </span>
@@ -269,12 +421,27 @@ const sheet: TableSheet<Student> = {
     alert: { value: "absent", label: "Absent 5+ days" },
   },
   bulk: [
-    { id: "move", label: () => "Move class", run: () => undefined },
-    { id: "cards", label: () => "Print ID cards", run: () => undefined },
-    { id: "export", label: () => "Export", run: () => undefined },
+    {
+      id: "move",
+      label: () => "Move class",
+      icon: <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />,
+      run: () => undefined,
+    },
+    {
+      id: "cards",
+      label: () => "Print ID cards",
+      icon: <Printer className="h-4 w-4" aria-hidden="true" />,
+      run: () => undefined,
+    },
+    {
+      id: "export",
+      label: () => "Export",
+      icon: <Download className="h-4 w-4" aria-hidden="true" />,
+      run: () => undefined,
+    },
   ],
   filters: [{ key: "grade", label: "Grade", all: "All", choices: GRADES }],
-  rowTap: "record",
+  rowTap: "quick",
 };
 
 function matches(
@@ -318,7 +485,9 @@ function Head({ sub, actions }: { sub: string; actions: boolean }) {
         <h1 className="m-0 font-[family-name:var(--font-display)] text-3xl font-bold leading-9 tracking-[-0.02em] phone:text-phone-title1 phone:leading-8.5">
           Students
         </h1>
-        <p className="mb-0 mt-1 text-sm leading-5 text-text-secondary">{sub}</p>
+        <p className="mb-0 mt-1 text-sm leading-5 text-text-secondary phone:text-phone-subhead phone:leading-5.5">
+          {sub}
+        </p>
       </div>
       {actions && (
         <div className="flex flex-none gap-2 touch:hidden">
@@ -374,6 +543,8 @@ export default function TableGolden() {
     };
   }, [all, url.preset, grade, url.query.q]);
   const [view, setView] = useTableView(sheet.id);
+  const [openId, setOpenId] = useState<string>();
+  const looked = openId ? rows.find((r) => r.id === openId) : undefined;
   const selection = useListSelection({ pageIds: rows.map((r) => r.id), total });
   const wrap = "px-8 pb-12 touch:px-6 phone:px-4!";
   const termLine = `${total.toLocaleString("en-US")} students · Winter term`;
@@ -402,12 +573,14 @@ export default function TableGolden() {
             title="No students yet"
             description="Bring in last year's list from a spreadsheet, or admit students one at a time. Classes are ready for them."
             action={
-              <div className="flex gap-2">
-                <Button>
+              <div className="flex justify-center gap-2">
+                <Button className="flex-none whitespace-nowrap">
                   <Upload aria-hidden="true" />
                   Import a spreadsheet
                 </Button>
-                <Button variant="ghost">Admit one student</Button>
+                <Button variant="ghost" className="flex-none whitespace-nowrap">
+                  Admit one student
+                </Button>
               </div>
             }
           />
@@ -430,6 +603,7 @@ export default function TableGolden() {
         <ErrorState
           size="card"
           title="Students couldn't load"
+          description="The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again."
           onRetry={() => undefined}
         />
       </div>
@@ -445,18 +619,33 @@ export default function TableGolden() {
           make now will send when you're back.
         </InlineAlert>
       )}
-      <DataTable
-        sheet={sheet}
-        rows={rows}
-        groups={groups}
-        view={view}
-        onView={setView}
-        url={url}
-        counts={big ? BIG_COUNTS : COUNTS}
-        total={total}
-        selection={selection}
-        searchDebounceMs={0}
-      />
+      <TableBeside
+        kind="quick"
+        side={
+          looked ? (
+            looked.pair ? (
+              <PairLook s={looked} onClose={() => setOpenId(undefined)} />
+            ) : (
+              <StudentLook s={looked} onClose={() => setOpenId(undefined)} />
+            )
+          ) : null
+        }
+      >
+        <DataTable
+          sheet={sheet}
+          openId={openId}
+          onOpen={(r) => setOpenId(r?.id)}
+          rows={rows}
+          groups={groups}
+          view={view}
+          onView={setView}
+          url={url}
+          counts={big ? BIG_COUNTS : COUNTS}
+          total={total}
+          selection={selection}
+          searchDebounceMs={0}
+        />
+      </TableBeside>
     </div>
   );
 }

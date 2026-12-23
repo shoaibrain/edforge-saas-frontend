@@ -172,7 +172,11 @@ export function DataTable<Row>({
   searchDebounceMs = 300,
   className,
 }: DataTableProps<Row>) {
-  const labels = useTableLabels();
+  const kitLabels = useTableLabels();
+  const labels = useMemo(
+    () => (sheet.picked ? { ...kitLabels, selected: sheet.picked } : kitLabels),
+    [kitLabels, sheet.picked],
+  );
   const breakpoint = useBreakpoint();
   const phone = breakpoint === "phone";
   const besideFrame = useBeside();
@@ -1058,7 +1062,7 @@ export function DataTable<Row>({
                         <th
                           colSpan={ncol}
                           scope="rowgroup"
-                          className="sticky top-[calc(var(--ef-table-top,var(--ef-bar-h,0px))+var(--ef-table-bar-h,60px)+39px)] z-[1] border-b border-separator bg-background-secondary px-3 pb-1.5 pt-4 text-start text-phone-footnote font-semibold leading-4.5 text-text-primary"
+                          className="sticky top-[calc(var(--ef-table-top,var(--ef-bar-h,0px))+var(--ef-table-bar-h,60px)+39px)] z-[1] border-b border-separator bg-background-secondary px-3 pb-1.5 pt-2.5 text-start text-phone-footnote font-semibold leading-4.5 text-text-primary"
                         >
                           <GroupLabel g={e.g} />
                         </th>

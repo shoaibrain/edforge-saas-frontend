@@ -4,6 +4,7 @@
  * writes the build and, with DESIGN_PROTOTYPE_URL, the prototype for each
  * device, theme and state, for the side-by-side check.
  */
+import type { Locator } from "@playwright/test";
 import { expect, test } from "../../fixtures/test";
 
 const PROTOTYPE = process.env.DESIGN_PROTOTYPE_URL;
@@ -76,3 +77,63 @@ test.describe("table golden captures", () => {
         }
       });
 });
+
+/** The same steps on the prototype and the build: a row opens the quick look beside the list; Escape closes it. */
+for (const device of ["desktop", "ipad"] as const) {
+  const d = DEVICES[device];
+  const width = device === "desktop" ? 384 : 340;
+  test.describe(`quick look on ${device}`, () => {
+    test.use({
+      role: "TenantAdmin",
+      viewport: { width: d.width, height: d.height },
+      hasTouch: d.touch,
+    });
+    const check = async (look: Locator, press: () => Promise<void>) => {
+      await expect(look).toBeVisible();
+      await expect(look).toContainText("Ryan Bennett");
+      await expect(look).toContainText("Grade 8 A · ID 2023-0486");
+      await expect(look).toContainText(
+        "92% present this term · GPA 3.45 fall term",
+      );
+      for (const words of [
+        "Parent",
+        "Call",
+        "Message",
+        "Recent",
+        "Open record",
+      ])
+        await expect(look).toContainText(words);
+      expect(Math.round((await look.boundingBox())!.width)).toBe(width);
+      await press();
+      await expect(look).toBeHidden();
+    };
+    test("build", async ({ page }) => {
+      await page.goto("/dev/golden/table");
+      await page
+        .getByRole("row", { name: /Ryan Bennett/ })
+        .getByText("8 A")
+        .click();
+      await check(page.getByRole("complementary", { name: "Quick look" }), () =>
+        page.keyboard.press("Escape"),
+      );
+    });
+    test("prototype", async ({ browser }) => {
+      test.skip(!PROTOTYPE, "DESIGN_PROTOTYPE_URL is not set");
+      const page = await browser.newPage({
+        viewport: { width: d.width, height: d.height },
+        hasTouch: d.touch,
+      });
+      await page.goto(
+        `${PROTOTYPE}/screens/academics/students/list.html?device=${device}&theme=light&persona=admin&state=default`,
+      );
+      await page
+        .locator(`.d-${device} tbody tr`, { hasText: "Ryan Bennett" })
+        .getByText("8 A")
+        .click();
+      await check(page.locator(`.d-${device} aside.ql`), () =>
+        page.keyboard.press("Escape"),
+      );
+      await page.close();
+    });
+  });
+}
