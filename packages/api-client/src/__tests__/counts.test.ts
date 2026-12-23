@@ -11,6 +11,7 @@ import {
   known,
   lateBills,
   NOT_TAKEN,
+  OFF,
   riders,
   staffAway,
   staffIn,
@@ -123,6 +124,13 @@ describe('approvals waiting', () => {
     expect(waiting.groups.money).toEqual(UNAVAILABLE)
     expect(waiting.total).toEqual({ state: 'known', value: 4, partial: true })
     expect(approvalsWaiting({ counts: { ...counts, finance: 0 }, unavailable: ['finance'] }, { money: false }).total).toEqual(known(4))
+  })
+  it('a kind this person never decides is left out, and one the school does not use is off; neither makes the total partial', () => {
+    const waiting = approvalsWaiting({ counts: { ...counts, finance: 0, results_publish: 0 }, unavailable: [], notForCaller: ['results_publish'], switchedOff: ['finance'] }, { money: true })
+    expect(waiting.groups).toEqual({ staffLeave: known(2), studentLeave: known(1), money: OFF })
+    expect(waiting.total).toEqual(known(3))
+    const none = approvalsWaiting({ counts: {}, unavailable: [], notForCaller: ['staff_leave', 'results_publish', 'student_leave', 'guardian_form'], switchedOff: ['finance'] }, { money: true })
+    expect(none).toEqual({ total: OFF, groups: { money: OFF }, formsToClose: OFF })
   })
   it('nothing readable is an unavailable total', () => {
     expect(approvalsWaiting({ counts: {}, unavailable: ['staff_leave', 'student_leave', 'finance', 'results_publish'] }, { money: true }).total).toEqual(UNAVAILABLE)

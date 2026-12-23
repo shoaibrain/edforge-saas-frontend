@@ -12,8 +12,9 @@ import type {
   UpdateSectionAttendanceDto,
 } from '@aibrains/shared-types'
 import { apiDelete, apiGet, apiPatch } from '../../index'
+import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '../../school-reads'
 import { countKeys } from '../useCounts'
-import { asStaff, given, metaFor, seg, useKindRead, useKindWrite, withSchool, type Access, type Id } from './read'
+import { asStaff, given, metaFor, seg, useKindRead, useKindWrite, withSchool, type Access, type Id, type KindRead } from './read'
 import { timetableKeys } from './timetable'
 
 const SECTION = '/academics/section-attendance'
@@ -25,6 +26,7 @@ export const attendanceKindKeys = {
   student: (schoolId: Id, sectionId: Id, studentId: Id, from: string, to: string) => ['section-attendance', 'student-read', schoolId, sectionId, studentId, from, to] as const,
   school: countKeys.attendanceOverview,
   due: (schoolId: Id, mine: boolean) => ['attendance', 'backlog', schoolId, mine] as const,
+  followUps: (schoolId: Id, days?: number) => ['attendance', 'follow-ups', schoolId, days ?? null] as const,
 }
 
 const touched = [['section-attendance'], ['attendance'], ['students'], ['sections', 'summary-read'], timetableKeys.all, ['home', 'attendance-overview']]
@@ -62,6 +64,51 @@ export function useSchoolDay(schoolId: Id, academicYearId: Id, date: string, { c
     fetch: () => apiGet<AttendanceOverviewResponseDto>(`${DAY}/overview`, { schoolId, academicYearId, date }, asStaff),
     ready: !!schoolId && !!academicYearId && !!date, canRead,
   })
+}
+
+/** From the draft of edforge #2393. Take it from @aibrains/shared-types once published. */
+export interface AttendanceFollowUps {
+  schoolId: string
+  date: string
+  /** The school days that were looked at. */
+  schoolDays: string[]
+  items: {
+    studentId: string
+    studentName: string
+    gradeLevel?: string
+    reason: 'absent_no_note'
+    absentDates: string[]
+    /** Null when the student's latest marked day is not an absence without a note. */
+    since: string | null
+    absentToday: boolean
+  }[]
+  total: number
+  hasMore: boolean
+  lastEvaluatedKey?: string
+  /** A day could not be read, so there may be more. */
+  partial?: boolean
+}
+
+/**
+ * Students absent in the last `days` school days (1 to 10, or the server's 5)
+ * with no note. The server answers a counselor and the principal only.
+ */
+export function useAttendanceFollowUps(schoolId: Id, { days, canRead }: Access & { days?: number } = {}) {
+  return useKindRead({
+    queryKey: attendanceKindKeys.followUps(schoolId, days),
+    fetch: () => apiGet<AttendanceFollowUps>('/academics/attendance/follow-ups', given({ schoolId, days }), asStaff),
+    ready: !!schoolId, canRead,
+  })
+}
+
+/** False when the school does not take student attendance in EdForge. */
+export function useTakesAttendance(schoolId: Id, { canRead }: Access = {}): KindRead<boolean> {
+  const read = useKindRead({
+    queryKey: schoolConfigurationKey(schoolId),
+    fetch: () => apiGet<{ features?: { attendance?: boolean } }>(`/schools/${seg(schoolId ?? '')}/configuration`),
+    ready: !!schoolId, canRead, staleTime: SCHOOL_READ_STALE_MS,
+  })
+  return { ...read, data: read.data && read.data.features?.attendance !== false }
 }
 
 /** Days whose attendance was never finished, for the school or the signed-in teacher's own classes. */

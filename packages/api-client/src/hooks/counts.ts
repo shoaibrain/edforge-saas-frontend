@@ -14,12 +14,18 @@ import type {
   StaffSummaryDto,
   TransportRouteResponseDto,
 } from '@aibrains/shared-types'
-import { known, NOT_TAKEN, UNAVAILABLE, type Figure } from './figure'
+import { known, NOT_TAKEN, OFF, UNAVAILABLE, type Figure } from './figure'
 
 // ── People ──────────────────────────────────────────────────────────────────
 
 /** Students enrolled this year. */
 export const studentsEnrolled = (summary: Pick<EnrollmentSummaryDto, 'totalEnrolled'>): Figure => known(summary.totalEnrolled)
+
+/**
+ * Families with a child enrolled, siblings in one household counted once
+ * (edforge #2404). The server leaves the count out when it could not read it.
+ */
+export const familiesEnrolled = ({ familyCount }: { familyCount?: number }): Figure => (familyCount === undefined ? UNAVAILABLE : known(familyCount))
 
 /** Staff whose employment has not ended, teaching or not, each once. */
 export function staffOnStaff(summary: Pick<StaffSummaryDto, 'byRole'>): Figure {
@@ -142,19 +148,35 @@ export interface ApprovalsWaiting {
   formsToClose: Figure
 }
 
+/** Lists the inbox gains with edforge #2406; take them from the published type once it has them. */
+type InboxCounts = Pick<ApprovalInboxResponseDto, 'counts' | 'unavailable'> & {
+  /** Kinds this person never decides at this school. */
+  notForCaller?: ApprovalInboxKind[]
+  /** Kinds the school doesn't use. */
+  switchedOff?: ApprovalInboxKind[]
+}
+
 /**
  * What waits for a decision, from the one inbox read. That read already holds
  * leave, results and money, so nothing else may be added to it. A group the
  * server couldn't read is unavailable, and the total then says it is partial.
+ * One this person never decides is left out, and one the school doesn't use is
+ * off: the server sends 0 for all three, and none of them is a real 0.
  */
-export function approvalsWaiting(inbox: Pick<ApprovalInboxResponseDto, 'counts' | 'unavailable'>, { money }: { money: boolean }): ApprovalsWaiting {
-  const down = new Set(inbox.unavailable)
-  const count = (kind: ApprovalInboxKind): Figure => (down.has(kind) ? UNAVAILABLE : known(inbox.counts[kind] ?? 0))
+export function approvalsWaiting(inbox: InboxCounts, { money }: { money: boolean }): ApprovalsWaiting {
+  const has = (list: ApprovalInboxKind[] | undefined, kind: ApprovalInboxKind) => list?.includes(kind) === true
+  const count = (kind: ApprovalInboxKind): Figure => {
+    if (has(inbox.notForCaller, kind) || has(inbox.switchedOff, kind)) return OFF
+    return has(inbox.unavailable, kind) ? UNAVAILABLE : known(inbox.counts[kind] ?? 0)
+  }
   const groups: ApprovalsWaiting['groups'] = {}
   for (const [group, kind] of Object.entries(APPROVAL_GROUPS) as [ApprovalGroup, ApprovalInboxKind][]) {
-    if (group !== 'money' || money) groups[group] = count(kind)
+    if (!has(inbox.notForCaller, kind) && (group !== 'money' || money)) groups[group] = count(kind)
   }
-  const read = Object.values(groups).filter((f) => f.state === 'known')
-  const total = read.length === 0 ? UNAVAILABLE : known(read.reduce((sum, f) => sum + f.value, 0), read.length < Object.keys(groups).length)
+  const used = Object.values(groups).filter((f) => f.state !== 'off')
+  const read = used.filter((f) => f.state === 'known')
+  let total: Figure = OFF
+  if (read.length > 0) total = known(read.reduce((sum, f) => sum + f.value, 0), read.length < used.length)
+  else if (used.length > 0) total = UNAVAILABLE
   return { total, groups, formsToClose: count('guardian_form') }
 }

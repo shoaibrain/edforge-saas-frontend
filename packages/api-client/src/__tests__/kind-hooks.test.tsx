@@ -144,6 +144,8 @@ const attendance = [
   read('useStudentDays', () => kinds.useStudentDays(S, 'x1', 'st1', week), '/academics/section-attendance/student/st1', { schoolId: S, sectionId: 'x1', startDate: week.from, endDate: week.to }),
   read('useSchoolDay', () => kinds.useSchoolDay(S, Y, DAY), '/academics/attendance/overview', { schoolId: S, academicYearId: Y, date: DAY }),
   read('useAttendanceDue', () => kinds.useAttendanceDue(S, { mine: true }), '/academics/attendance/summary', { schoolId: S, view: 'backlog', teacher: 'me' }),
+  read('useAttendanceFollowUps', () => kinds.useAttendanceFollowUps(S, { days: 3 }), '/academics/attendance/follow-ups', { schoolId: S, days: 3 }),
+  read('useTakesAttendance', () => kinds.useTakesAttendance(S), '/schools/s1/configuration'),
   write('useCorrectAttendance', () => kinds.useCorrectAttendance(S), { date: DAY, sectionId: 'x1', studentId: 'st1', status: 'excused' }, 'PATCH', `/academics/section-attendance/${DAY}/x1/st1?schoolId=s1`, { status: 'excused' }),
   write('useClearAttendance', () => kinds.useClearAttendance(S), { date: DAY, sectionId: 'x1', studentId: 'st1', expectedVersion: 2 }, 'DELETE', `/academics/section-attendance/${DAY}/x1/st1?schoolId=s1`, { expectedVersion: 2 }),
 ]
@@ -313,6 +315,9 @@ describe('every hook asks for exactly one thing', () => {
   })
 })
 
+/** Written in edforge #2393, not deployed. */
+const NOT_DEPLOYED = new Set(['/academics/attendance/follow-ups'])
+
 const spec = process.env.EDFORGE_API_SPEC
 describe('against the deployed API', () => {
   it.skipIf(!spec)('has every method and path', () => {
@@ -320,7 +325,7 @@ describe('against the deployed API', () => {
     const routes = Object.entries(paths).flatMap(([path, methods]) =>
       Object.keys(methods).map((method) => ({ method: method.toUpperCase(), path: new RegExp(`^${path.replace(/\{[^}]+\}/g, '[^/]+')}$`) })),
     )
-    const unknown = ROWS.map(({ call: [method, url] }) => [method, url.split('?')[0] ?? ''] as const).filter(([method, url]) => !routes.some((r) => r.method === method && r.path.test(url)))
+    const unknown = ROWS.map(({ call: [method, url] }) => [method, url.split('?')[0] ?? ''] as const).filter(([method, url]) => !NOT_DEPLOYED.has(url) && !routes.some((r) => r.method === method && r.path.test(url)))
     expect(unknown).toEqual([])
   })
 })
@@ -348,6 +353,19 @@ describe('what a hook will not ask', () => {
   it('acts in the role it is told', async () => {
     mount(() => kinds.useStudentRecord(S, 'st1', { role: 'Parent' }))
     await waitFor(() => expect(calls[0]?.role).toBe('Parent'))
+  })
+})
+
+describe('a school that does not take attendance here', () => {
+  it.each([
+    [{ features: { attendance: false } }, false],
+    [{ features: {} }, true],
+    [{}, true],
+  ])('%o reads as %s', async (configuration, takes) => {
+    const index = await import('../index')
+    vi.spyOn(index, 'apiGet').mockResolvedValueOnce(configuration)
+    const { result } = mount(() => kinds.useTakesAttendance(S))
+    await waitFor(() => expect(result.current).toMatchObject({ state: 'ready', data: takes }))
   })
 })
 

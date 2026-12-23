@@ -22,6 +22,7 @@ import {
   approvalsWaiting,
   attendanceToday,
   boarders,
+  familiesEnrolled,
   homeroomClasses,
   riders,
   staffAway,
@@ -41,6 +42,7 @@ interface Access {
 
 export const countKeys = {
   enrollment: (schoolId: Id, yearId: Id) => ['home', 'enrollment-fallback', schoolId, yearId] as const,
+  families: (schoolId: Id, yearId: Id) => ['home', 'families', schoolId, yearId] as const,
   staffSummary: (schoolId: Id) => ['staff', 'summary', schoolId] as const,
   attendanceOverview: (schoolId: Id, yearId: Id, date: string) => ['home', 'attendance-overview', schoolId, yearId, date] as const,
   approvalsInbox: (schoolId: Id) => ['approvals-inbox', schoolId] as const,
@@ -72,6 +74,18 @@ export function useStudentsEnrolled(schoolId: Id, academicYearId: Id, { canRead 
     retry,
   })
   return useMemo(() => read({ data, error }, canRead, studentsEnrolled), [data, error, canRead])
+}
+
+/** The server answers staff who see the whole school, so not a teacher. */
+export function useFamiliesEnrolled(schoolId: Id, academicYearId: Id, { canRead = true }: Access = {}): Figure {
+  const { data, error } = useQuery({
+    queryKey: countKeys.families(schoolId, academicYearId),
+    queryFn: () => apiGet<{ familyCount?: number }>('/academics/dashboard/overview', { schoolId, academicYearId, include: 'families' }, quiet),
+    enabled: canRead && !!schoolId && !!academicYearId,
+    staleTime: SLOW_MS,
+    retry,
+  })
+  return useMemo(() => read({ data, error }, canRead, familiesEnrolled), [data, error, canRead])
 }
 
 export interface StaffToday {
