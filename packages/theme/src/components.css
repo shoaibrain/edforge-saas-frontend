@@ -114,6 +114,49 @@
   --scroll-edge-bg: color-mix(in srgb, rgb(var(--background-primary)) 86%, transparent);
 }
 
+/* Glass levels (A-15), one class on the root (kit shell.css 532-538, Display
+   settings). Clear is the default. Tinted raises every pane to near-regular glass,
+   so the words on it only ever gain contrast. Solid is fully opaque
+   (background-elevated). The device's Reduce Transparency still wins. */
+.ef-glass-tinted,
+.ef-glass-tinted .ef-look-light,
+.ef-glass-tinted .ef-look-dark {
+  --glass-clear-bg: color-mix(in srgb, rgb(var(--background-secondary)) 78%, transparent);
+  --glass-clear-filter: blur(20px) saturate(140%);
+  --glass-bg: color-mix(in srgb, rgb(var(--background-elevated)) 90%, transparent);
+  --scroll-edge-bg: color-mix(in srgb, rgb(var(--background-primary)) 90%, transparent);
+}
+.ef-glass-tinted .ef-frost {
+  --glass-clear-bg: color-mix(in srgb, rgb(var(--background-secondary)) 92%, transparent);
+}
+/* Reduce Transparency over Tinted: the same fallback as tokens.css. (Not written as
+   `@media not (...)`: browsers that don't know the feature would drop Tinted.) */
+@media (prefers-reduced-transparency: reduce) {
+  .ef-glass-tinted,
+  .ef-glass-tinted .ef-look-light,
+  .ef-glass-tinted .ef-look-dark,
+  .ef-glass-tinted .ef-frost {
+    --glass-clear-bg: var(--glass-fallback);
+    --glass-clear-filter: none;
+    --scroll-edge-bg: rgb(var(--background-primary));
+    --scroll-edge-filter: none;
+  }
+}
+.ef-glass-solid,
+.ef-glass-solid .ef-look-light,
+.ef-glass-solid .ef-look-dark {
+  --glass-clear-bg: rgb(var(--background-elevated));
+  --glass-clear-filter: none;
+  --glass-bg: rgb(var(--background-elevated));
+  --scroll-edge-bg: rgb(var(--background-primary));
+  --scroll-edge-filter: none;
+}
+.ef-glass-solid .ef-glass {
+  background: rgb(var(--background-elevated));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 /* Place glyphs (DK-14): drawn in line at rest; where you are, the glyph
    fills with ink and its details are cut from the fill. The two forms
    crossfade as the lens arrives. */
@@ -701,20 +744,19 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
 
-  --sheet-radius: 20px;
+  /* The phone sheet is the kit's K.panel on a phone (shell.css .d-phone .panel, .grab, .panel-h, .xbtn, .panel-b, .panel-f). */
+  --sheet-radius: var(--radius-sheet);
   --sheet-max-h: 92dvh;
   --sheet-full-gap: 12px; /* breathing room above a full-height sheet */
-  --sheet-motion: 240ms cubic-bezier(0.32, 0.72, 0, 1);
-  --sheet-scrim-bg: rgba(24, 22, 14, 0.34);
-  --sheet-shadow: 0 -16px 48px rgba(55, 45, 20, 0.2);
+  --sheet-scrim-bg: rgb(var(--background-overlay) / .32);
+  --sheet-shadow: var(--shadow-modal);
 }
 
 .dark,
 [data-theme="dark"],
 [data-theme="dark-more-contrast"],
 .ef-look-dark {
-  --sheet-scrim-bg: rgba(0, 0, 0, 0.58);
-  --sheet-shadow: 0 -16px 48px rgba(0, 0, 0, 0.6);
+  --sheet-scrim-bg: rgb(var(--background-overlay) / .56);
 }
 
 .ef-sheet-scrim {
@@ -737,6 +779,8 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
   background: rgb(var(--background-secondary));
   box-shadow: var(--sheet-shadow);
   overscroll-behavior: contain;
+  font-size: 14px;
+  line-height: 22px;
 }
 
 .ef-sheet[data-height='full'] {
@@ -744,18 +788,9 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
   max-height: none;
 }
 
-/* appearance="grouped" (phone spec 6.5, 6.6): the grouped page background
-   under inset cards, a 28px radius and the slim 36 x 5 grabber. */
+/* appearance="grouped" (phone spec 6.5, 6.6): the grouped page background under inset cards. */
 .ef-sheet[data-appearance='grouped'] {
-  --sheet-radius: 28px;
   background: rgb(var(--background-primary));
-}
-
-.ef-sheet[data-appearance='grouped'] .ef-sheet-handle {
-  width: 36px;
-  height: 5px;
-  margin-bottom: 2px;
-  background: rgb(var(--separator));
 }
 
 /* Grab zone: the handle (and the header when present) start a swipe. */
@@ -766,12 +801,55 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
 }
 
 .ef-sheet-handle {
-  width: 40px;
-  height: 4.5px;
-  border-radius: 999px;
-  background: rgb(var(--text-disabled));
-  margin: 8px auto 4px;
+  flex: none;
+  width: 36px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgb(var(--separator));
+  margin: 8px auto 0;
 }
+
+/* The title row: display type, a round filled close, no line under it. */
+.ef-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px 8px 20px;
+}
+.ef-sheet-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 88;
+  font-feature-settings: normal;
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: normal;
+  color: rgb(var(--text-primary));
+}
+.ef-sheet-sub {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: rgb(var(--text-secondary));
+}
+.ef-sheet-close {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  background: rgb(var(--background-tertiary));
+  color: rgb(var(--text-secondary));
+}
+.ef-sheet-close::after { content: ""; position: absolute; inset: -6px; }
+.ef-sheet-close svg { width: 16px; height: 16px; stroke-width: 2.25; }
+.ef-sheet-close:disabled { opacity: .45; cursor: not-allowed; }
 
 /* Scrollable body; the last thing in the sheet clears the home indicator. */
 .ef-sheet-body {
@@ -783,7 +861,7 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
 }
 
 .ef-sheet-body--padded {
-  padding: 1rem 1rem calc(1rem + var(--safe-bottom));
+  padding: 4px 20px calc(20px + var(--safe-bottom));
 }
 
 /* bodyLayout="fill": children own scrolling + their pinned footer. */
@@ -799,31 +877,44 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
   padding-bottom: 0;
 }
 .ef-sheet-body--padded.ef-sheet-body--with-footer {
-  padding-bottom: 1rem;
+  padding-bottom: 20px;
 }
 
 /* Pinned footer (Sheet `footer` prop, Drawer `footer` prop). */
-/* Layout (flex/justify/gap) is applied as utilities by the component so a
-   caller's className can still override it. */
 .ef-sheet-footer {
   flex-shrink: 0;
-  padding: 0.75rem 1rem calc(0.75rem + var(--safe-bottom));
-  border-top: 1px solid rgb(var(--border-secondary) / 0.4);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 12px 20px max(34px, var(--safe-bottom));
+  border-top: .5px solid rgb(var(--separator));
   background: rgb(var(--background-secondary));
 }
 
 /* ModalFooter / DrawerFooter rendered inside a sheet body: stick to the
    bottom of the scroll area so the primary action is always reachable.
    Negative margins cancel .ef-sheet-body--padded. */
-.ef-sheet-footer--inline {
-  position: sticky;
-  bottom: calc(-1rem - var(--safe-bottom));
-  margin: 1rem -1rem calc(-1rem - var(--safe-bottom));
+/* The footer's buttons, as the kit's .panel-f .ef-btn. */
+.ef-sheet-footer > :is(button, a) {
+  min-height: 48px;
+  font-size: 16px;
 }
 
-/* Headless UI Transition classes */
-.ef-sheet-fade {
-  transition: opacity 200ms ease;
+.ef-sheet-footer--inline {
+  position: sticky;
+  bottom: calc(-20px - var(--safe-bottom));
+  margin: 20px -20px calc(-20px - var(--safe-bottom));
+}
+
+/* Headless UI Transition classes: the kit's sheet-in / .out (shell.css 96-102, 673-681).
+   In: the sheet rises over duration-slow with ease-sheet and the scrim fades in with ease-out.
+   Out: the sheet drops to 105% in 220ms with ease-in and the scrim fades over duration-fast. */
+.ef-sheet-fade-in {
+  transition: opacity var(--duration-slow) var(--ease-out);
+}
+.ef-sheet-fade-out {
+  transition: opacity var(--duration-fast);
 }
 .ef-sheet-fade-hidden {
   opacity: 0;
@@ -831,19 +922,27 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
 .ef-sheet-fade-shown {
   opacity: 1;
 }
-.ef-sheet-slide {
-  transition: transform var(--sheet-motion);
+.ef-sheet-slide-in {
+  transition: transform var(--duration-slow) var(--ease-sheet);
+}
+.ef-sheet-slide-out {
+  transition: transform 220ms var(--ease-in);
 }
 .ef-sheet-slide-hidden {
   transform: translateY(100%);
+}
+.ef-sheet-slide-gone {
+  transform: translateY(105%);
 }
 .ef-sheet-slide-shown {
   transform: translateY(0);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ef-sheet-fade,
-  .ef-sheet-slide {
+  .ef-sheet-fade-in,
+  .ef-sheet-fade-out,
+  .ef-sheet-slide-in,
+  .ef-sheet-slide-out {
     transition-duration: 0.01ms;
   }
 }

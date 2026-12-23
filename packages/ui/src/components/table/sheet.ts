@@ -89,6 +89,8 @@ export interface SheetPresets {
   alert?: SheetChoice
   /** Quiet presets after the divider, outside the everyday flow (Drafts, Voided). */
   after?: readonly SheetChoice[]
+  /** Presets that are work waiting (Needs review, Late): while one has a count and is not shown, the phone's Show button carries a dot. */
+  waiting?: readonly string[]
 }
 
 /** A dropdown filter pill (D-17): grade, class, school, role. */
