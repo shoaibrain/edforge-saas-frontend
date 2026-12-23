@@ -1,0 +1,185 @@
+name: Design gate
+
+# The design gate (G-9) on every pull request into uat. It is not a required check: making it one
+# is Shoaib's decision.
+#
+# The approved design is private and this repository is public, so no code from a pull request runs
+# while the design is on disk. pull_request_target runs this file as it is on uat, never as the pull
+# request changed it, in two jobs on separate machines:
+#   app     the pull request's own tree, with no secret and a read-only token: gate checks 1 and 2
+#           (token lint, anti-slop on every touched file) and its app built as the e2e gate builds
+#           it, handed on as a one-day artifact. The artifact is the app only, never the design.
+#   design  uat's gate tooling judges the pull request read as data (its diff, routers, imports,
+#           design.lock.json, map.json and manifests) against its built app served as static files,
+#           with the design repository checked out beside the tooling at the commit design.lock.json
+#           pins, using the read-only deploy key in the design-check environment's
+#           DESIGN_REPO_DEPLOY_KEY. It uploads nothing and logs ids, check names and scores only.
+# So a pull request can neither print the design nor loosen the gate that judges it: the structure
+# checks, the calibration and the harness come from uat.
+
+on:
+  pull_request_target:
+    branches: [uat]
+
+concurrency:
+  group: design-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: design-gate app (the pull request's tree, no secrets)
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout the pull request
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      # No dependency cache here: code from a pull request must not write a cache that uat reads.
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies and build workspace packages
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build:packages
+
+      - name: Token lint and anti-slop on every touched file
+        run: pnpm gate:design --part source --base origin/uat --public-log --out "$RUNNER_TEMP/design-gate"
+
+      - name: Build the app as the e2e gate builds it
+        env:
+          VITE_COGNITO_USER_POOL_ID: us-west-2_e2e000
+          VITE_COGNITO_CLIENT_ID: e2eclient000
+          VITE_COGNITO_DOMAIN: e2e.auth.local
+          VITE_COGNITO_REGION: us-west-2
+          VITE_REDIRECT_SIGN_IN: http://localhost:3000/
+          VITE_REDIRECT_SIGN_OUT: http://localhost:3000/
+          VITE_API_URL: http://localhost:9999
+          CI: "1"
+        run: bash scripts/build-deploy.sh
+
+      - name: Hand the built app to the design job
+        uses: actions/upload-artifact@v4
+        with:
+          name: design-gate-app
+          path: output/
+          retention-days: 1
+          if-no-files-found: error
+
+  design:
+    name: design-gate (screens this change reaches)
+    needs: app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: design-check
+    env:
+      HAS_DESIGN_KEY: ${{ secrets.DESIGN_REPO_DEPLOY_KEY != '' && 'yes' || 'no' }}
+      DESIGN_GATE_APP: ${{ github.workspace }}/pr
+    steps:
+      - name: Checkout the gate tooling (uat)
+        uses: actions/checkout@v4
+        with:
+          path: tools
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Read the pull request as data
+        working-directory: tools
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          git fetch --no-tags origin "pull/$PR_NUMBER/head"
+          git worktree add --detach ../pr "$HEAD_SHA"
+          if git -C ../pr ls-files -s | grep -q '^120000'; then
+            echo "design-gate: the pull request adds a symbolic link; the design check reads its tree as plain files only" >&2
+            exit 1
+          fi
+          cp ../pr/scripts/design-parity/map.json scripts/design-parity/map.json
+          cp ../pr/scripts/design-parity/manifests/*.json scripts/design-parity/manifests/
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: tools/package.json
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: tools/.nvmrc
+          cache: pnpm
+          cache-dependency-path: tools/pnpm-lock.yaml
+
+      - name: Install the tooling's dependencies (uat's lockfile)
+        working-directory: tools
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+
+      - name: Download the pull request's built app
+        uses: actions/download-artifact@v4
+        with:
+          name: design-gate-app
+          path: app-build
+
+      - name: Serve the built app
+        working-directory: tools
+        run: |
+          nohup node scripts/e2e/serve-output.mjs ../app-build 3000 > /dev/null 2>&1 &
+          for _ in $(seq 60); do curl -sf -o /dev/null http://localhost:3000/ && exit 0; sleep 1; done
+          echo "design-gate: the built app did not start" >&2
+          exit 1
+
+      - name: Read the design pin
+        id: pin
+        working-directory: tools
+        run: |
+          if pin=$(node scripts/design-lock/lock.mjs pin); then
+            echo "repo=${pin% *}" >> "$GITHUB_OUTPUT"
+            echo "commit=${pin#* }" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout the approved design at its pinned commit
+        if: steps.pin.outputs.commit != '' && env.HAS_DESIGN_KEY == 'yes'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.pin.outputs.repo }}
+          ref: ${{ steps.pin.outputs.commit }}
+          ssh-key: ${{ secrets.DESIGN_REPO_DEPLOY_KEY }}
+          path: design
+          persist-credentials: false
+
+      - name: Build the approved design and fetch the locked files
+        if: steps.pin.outputs.commit != '' && env.HAS_DESIGN_KEY == 'yes'
+        working-directory: tools
+        run: |
+          (cd ../design && node tokens/build.mjs > /dev/null && node scripts/build-site.mjs > /dev/null)
+          echo "DESIGN_SOURCE_DIR=$GITHUB_WORKSPACE/design" >> "$GITHUB_ENV"
+          DESIGN_SOURCE_DIR="$GITHUB_WORKSPACE/design" node scripts/design-lock/lock.mjs fetch --out "$RUNNER_TEMP/design-locked"
+
+      - name: Say which design the gate reads
+        if: steps.pin.outputs.commit == '' || env.HAS_DESIGN_KEY != 'yes'
+        run: |
+          echo "design-gate: no design commit is pinned yet or DESIGN_REPO_DEPLOY_KEY is not set;"
+          echo "parity runs against the v1 approved screens in design/approved, and a locked module fails"
+
+      - name: Design gate on the screens the pull request reaches
+        working-directory: tools
+        env:
+          DESIGN_LOCKED_DIR: ${{ runner.temp }}/design-locked
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: node scripts/design-gate/gate.mjs --part design --app ../pr --changed --base origin/uat --public-log --sample-over 6 --out "$RUNNER_TEMP/design-gate"

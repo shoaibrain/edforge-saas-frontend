@@ -26,7 +26,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
+/** The tree under test: this repository, or the one gate.mjs --app names (read as data). */
+const ROOT = resolve(process.env.DESIGN_GATE_APP ?? fileURLToPath(new URL('../..', import.meta.url)))
 const LOCK = process.env.DESIGN_LOCK_FILE ?? join(ROOT, 'design.lock.json')
 const argv = process.argv.slice(2)
 const cmd = argv.shift()

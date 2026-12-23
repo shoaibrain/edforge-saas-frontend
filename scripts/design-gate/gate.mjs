@@ -10,6 +10,11 @@
  *                  samples only when more than n screens are reached (a kit change in CI)
  *   --public-log   name the failing checks without the approved design's words or values, in the
  *                  log and in <out>/gate.md (CI logs on a public repository are public)
+ *   --part source  checks 1 and 2 only (no design needed: CI runs them on the PR's own tree)
+ *   --part design  checks 0, 3 and 4 only; with --app <dir> this tooling judges the tree in <dir>
+ *                  read as data (its diff, routers, imports and design.lock.json), against the app
+ *                  served at PLAYWRIGHT_BASE_URL, with this tooling's map.json, manifests and
+ *                  calibration. CI runs it from uat, so no code from a PR runs beside the design.
  *
  * Five checks, all must pass:
  *   0. approved design the design lock holds (scripts/design-lock/lock.mjs check) and every new or
@@ -29,7 +34,8 @@
  *                      calibration.json `structure.pass` or fails a hard check (fonts, ground, any
  *                      counted landmark, the fixed words), when its pixel score is under `floor` (a
  *                      broken page), or when it never settles
- *   4. sweep           the design sweep on the same captures: any finding fails
+ *   4. sweep           the design sweep on the same captures, in English: any finding fails
+ *                      (languages are not a design dimension; the PABSON sweep, G-11, is its own run)
  *
  * "Touched" = changed since the merge-base with --base, committed or not, plus untracked files.
  * Writes <out>/gate.md (the verdict) and leaves the parity images in <out>/parity for the
@@ -45,13 +51,22 @@ import { countCssDisplayInRows, countCssMicroLabels } from '../guardrails/matche
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const argv = process.argv.slice(2)
 const opt = (name, fallback) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : fallback)
+const PART = opt('--part', 'all')
+const APP = resolve(opt('--app', ROOT))
+if (!['all', 'source', 'design'].includes(PART) || (APP !== ROOT && PART !== 'design')) {
+  console.error('gate: --part is all, source or design, and --app goes with --part design only')
+  process.exit(2)
+}
+const RUN_SOURCE = PART !== 'design'
+const RUN_DESIGN = PART !== 'source'
+process.env.DESIGN_GATE_APP = APP
 const BASE = opt('--base', 'origin/uat')
 const OUT = resolve(opt('--out', '/tmp/design-gate'))
 const CHANGED = argv.includes('--changed')
 /** CI on a public repository: name checks, never the approved design's words or values. */
 const PUBLIC = argv.includes('--public-log')
-const ids = argv.filter((a, i) => !a.startsWith('--') && !['--base', '--out', '--allow', '--sample-over'].includes(argv[i - 1]))
-if (CHANGED) {
+const ids = argv.filter((a, i) => !a.startsWith('--') && !['--base', '--out', '--allow', '--sample-over', '--part', '--app'].includes(argv[i - 1]))
+if (CHANGED && RUN_DESIGN) {
   const res = spawnSync('node', [join(ROOT, 'scripts/design-gate/reach.mjs'), '--base', BASE], { cwd: ROOT, encoding: 'utf8' })
   if (res.status !== 0) {
     console.error(`gate: reach.mjs failed\n${res.stderr}`)
@@ -60,7 +75,7 @@ if (CHANGED) {
   for (const id of new Set(res.stdout.split('\n').filter(Boolean).map((c) => c.split('--')[0]))) if (!ids.includes(id)) ids.push(id)
   console.log(`gate: ${res.stderr.trim()}; ${ids.length} screen(s) to check`)
 }
-const STATIC = argv.includes('--static') || (CHANGED && !ids.length)
+const STATIC = argv.includes('--static') || !RUN_DESIGN || (CHANGED && !ids.length)
 /** Each screen's default capture on phone and desktop in light only: a kit change that reaches many screens. */
 const SAMPLE = argv.includes('--sample') || ids.length > Number(opt('--sample-over', Infinity))
 if (SAMPLE && !STATIC) console.log(`gate: sampling each screen's default capture (phone and desktop, light)`)
@@ -69,7 +84,7 @@ if (!STATIC && !ids.length) {
   console.error('usage: pnpm gate:design <screen id> [...] | --changed [--base origin/uat]   (or --static when no screen changed)')
   process.exit(2)
 }
-if (OUT === ROOT || OUT.startsWith(ROOT + '/')) {
+if ([ROOT, APP].some((r) => OUT === r || OUT.startsWith(r + '/'))) {
   console.error(`gate: ${OUT} is inside the repo; pick a directory outside it`)
   process.exit(2)
 }
@@ -82,7 +97,7 @@ const GAP_MAX_SHARE = 0.15
 /** At most this many gaps per state, so a screen can't be painted out row by row. */
 const GAP_MAX_COUNT = 3
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g')
-const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+const git = (...args) => execFileSync('git', args, { cwd: APP, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
 const failures = []
 const report = []
 const section = (title, lines) => {
@@ -100,7 +115,7 @@ try {
 }
 const changed = git('diff', '--name-only', '--diff-filter=ACMR', mergeBase).split('\n').filter(Boolean)
 const untracked = git('ls-files', '--others', '--exclude-standard').split('\n').filter(Boolean)
-const touched = [...new Set([...changed, ...untracked])].filter((f) => existsSync(join(ROOT, f)))
+const touched = [...new Set([...changed, ...untracked])].filter((f) => existsSync(join(APP, f)))
 const isTest = (f) => /\.(test|spec|stories)\.[cm]?[jt]sx?$/.test(f) || /\/(__tests__|__mocks__)\//.test(f)
 const inSrc = (f) => /^(apps|packages)\/[^/]+\/src\//.test(f) && !isTest(f)
 const sources = touched.filter((f) => inSrc(f) && /\.tsx?$/.test(f) && !f.endsWith('.d.ts'))
@@ -123,7 +138,7 @@ function changedLines(file) {
 console.log(`gate: ${touched.length} touched files since ${BASE} (${mergeBase.slice(0, 9)}); ${sources.length} source, ${styles.length} CSS, ${locales.length} locale`)
 
 // ── 0. The approved design: the lock holds, and no route is built without a place ──
-{
+if (RUN_DESIGN) {
   const lines = []
   for (const [script, args] of [['scripts/design-lock/lock.mjs', ['check']], ['scripts/design-lock/routes.mjs', ['--base', BASE]]]) {
     const res = spawnSync('node', [join(ROOT, script), ...args], { cwd: ROOT, encoding: 'utf8' })
@@ -136,7 +151,7 @@ console.log(`gate: ${touched.length} touched files since ${BASE} (${mergeBase.sl
 }
 
 // ── 1. Token lint ───────────────────────────────────────────────────────────
-{
+if (RUN_SOURCE) {
   const lines = []
   if (sources.length) {
     const res = spawnSync('pnpm', ['exec', 'eslint', '--format', 'json', '--no-warn-ignored', ...sources], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
@@ -158,7 +173,7 @@ console.log(`gate: ${touched.length} touched files since ${BASE} (${mergeBase.sl
 }
 
 // ── 2. Anti-slop on new and touched code ────────────────────────────────────
-{
+if (RUN_SOURCE) {
   const lines = []
   const approved = new Set((opt('--allow', process.env.DESIGN_GATE_ALLOWS ?? '') || '').split(',').map((a) => a.trim()).filter(Boolean))
   for (const file of sources) {
@@ -252,7 +267,7 @@ if (!STATIC) {
   const rx = `^(?:${captures.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})$`
   const run = (mode, out) =>
     captures.length
-      ? spawnSync('node', [join(ROOT, 'scripts/design-parity/run.mjs'), mode, out, '--screens', rx, '--themes', THEMES.join(','), ...(SAMPLE ? ['--devices', 'phone,desktop'] : [])], { cwd: ROOT, stdio: PUBLIC ? ['ignore', 'ignore', 'inherit'] : 'inherit', env: process.env }).status
+      ? spawnSync('node', [join(ROOT, 'scripts/design-parity/run.mjs'), mode, out, '--screens', rx, '--themes', THEMES.join(','), ...(SAMPLE ? ['--devices', 'phone,desktop'] : []), ...(mode === 'sweep' ? ['--langs', 'en'] : [])], { cwd: ROOT, stdio: PUBLIC ? ['ignore', 'ignore', 'inherit'] : 'inherit', env: process.env }).status
       : 0
 
   if (captures.length) {
@@ -315,7 +330,7 @@ if (!STATIC) {
   section('4. Sweep (machine checks on the built screens)', sweepLines)
 }
 
-const verdict = failures.length ? `FAIL (${failures.join('; ')})` : STATIC ? 'PASS (static checks only)' : 'PASS'
+const verdict = failures.length ? `FAIL (${failures.join('; ')})` : PART !== 'all' ? `PASS (${PART} checks)` : STATIC ? 'PASS (static checks only)' : 'PASS'
 report.unshift(`# Design gate: ${verdict}`, '', `Screens: ${ids.join(', ') || 'none (--static)'}. Base: ${BASE} at ${mergeBase.slice(0, 9)}. HEAD: ${git('rev-parse', '--short=9', 'HEAD').trim()}.`, '')
 writeFileSync(join(OUT, 'gate.md'), report.join('\n') + '\n')
 console.log(`\nDesign gate: ${verdict}\nReport: ${join(OUT, 'gate.md')}${STATIC ? '' : `\nCapture pairs: ${join(OUT, 'parity')}`}`)
