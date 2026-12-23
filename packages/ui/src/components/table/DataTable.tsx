@@ -39,6 +39,7 @@ import {
 import { ArrowDown, ArrowUp, Check } from "lucide-react";
 import { cn, focusRing, focusRingInset } from "../../utils";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import type { ListSelection } from "../data-table/list-selection";
 import { ListState } from "../data-table/states";
 import type { ListStateKind } from "../data-table/states-model";
@@ -124,9 +125,10 @@ const CONTROLS = "button, a[href], input, select, textarea";
 function columnsOf<Row>(
   sheet: TableSheet<Row>,
   beside: boolean,
+  wide: boolean,
 ): SheetColumn<Row>[] {
   return [sheet.lead, ...sheet.columns].filter(
-    (c) => !(beside && c.besideHidden),
+    (c) => !(beside && c.besideHidden) && !(c.wideOnly && (beside || !wide)),
   );
 }
 
@@ -168,7 +170,10 @@ export function DataTable<Row>({
   const inFrame = besideFrame;
   const beside = besideProp ?? besideFrame;
   const narrow = beside || breakpoint === "tablet";
-  const fitting = useMemo(() => columnsOf(sheet, narrow), [sheet, narrow]);
+  // The approved Staff attendance month draws its fifth column on the 1180px iPad and the 1440px desktop;
+  // below 1180 a table ranks columns away (layout grid, iPad landscape and laptop).
+  const wide = useMediaQuery("(min-width: 1180px)");
+  const fitting = useMemo(() => columnsOf(sheet, narrow, wide), [sheet, narrow, wide]);
   // Beside a quick look or record pane the grid never runs under the side: the last columns fold away
   // until it fits (the side shows what they said), and come back when the room grows.
   const grid = useRef<HTMLTableElement>(null);
@@ -200,7 +205,7 @@ export function DataTable<Row>({
 
   const rows = useMemo(() => {
     if (!sortOnDevice || !sort || groups?.length) return given;
-    const col = columnsOf(sheet, false).find((c) => c.sortKey === sort.key);
+    const col = columnsOf(sheet, false, true).find((c) => c.sortKey === sort.key);
     if (!col?.sortValue) return given;
     const value = col.sortValue;
     const out = [...given].sort((a, b) => {
