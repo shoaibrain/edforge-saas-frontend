@@ -211,9 +211,11 @@
   background: transparent !important;
   isolation: isolate;
 }
+/* Edge to edge of the content pane and no wider, so the pane never scrolls sideways. */
 [data-ef-band]::before {
-  left: -100vw;
-  right: -100vw;
+  left: calc(-1 * var(--band-left, 0px));
+  right: auto;
+  width: var(--band-w, 100%);
   top: calc(-1 * var(--band-top, 56px));
   transition: none;
 }
