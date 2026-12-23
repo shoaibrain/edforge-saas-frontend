@@ -18,7 +18,10 @@ import { showSearch, trackPresses, useSearchStore } from './search-store'
 
 export { openSearch } from '@edforge/config/search-channel'
 
-const loadPanel = () => import('./SearchPanel')
+import { v2FrameOn } from '../../config/nav-v2'
+
+// The v2 frame draws the approved search (SearchSurfaceV2); off, the v1 CommandBar.
+const loadPanel = () => (v2FrameOn() ? import('./SearchSurfaceV2').then((m) => ({ SearchPanel: m.SearchSurfaceV2 })) : import('./SearchPanel'))
 const SearchPanel = lazy(() => loadPanel().then((m) => ({ default: m.SearchPanel })))
 
 /** Registers search with the channel, which shows the chrome's search controls; unregisters on unmount. */

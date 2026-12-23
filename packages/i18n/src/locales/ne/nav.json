@@ -395,7 +395,18 @@
       "accountsOverdue30_one": "{{n}} खाता ३० दिनभन्दा ढिला",
       "accountsOverdue30_other": "{{n}} खाता ३० दिनभन्दा ढिला",
       "invoicesToIssue_one": "{{n}} बिल पठाउन बाँकी",
-      "invoicesToIssue_other": "{{n}} बिल पठाउन बाँकी"
+      "invoicesToIssue_other": "{{n}} बिल पठाउन बाँकी",
+      "leave_one": "{{count}} बिदा अनुरोध पर्खिरहेको छ",
+      "leave_other": "{{count}} बिदा अनुरोध पर्खिरहेका छन्",
+      "leaveWho": "{{staff}} कर्मचारी र {{students}} विद्यार्थी",
+      "classes_one": "{{n}} कक्षाले हाजिरी लिएको छैन",
+      "classes_other": "{{n}} कक्षाले हाजिरी लिएका छैनन्",
+      "lateInvoices_one": "{{count}} बिल ढिला भयो",
+      "lateInvoices_other": "{{count}} बिल ढिला भए",
+      "inFinance": "वित्त · {{amount}}",
+      "and": "{{a}} र {{b}}",
+      "andMore_one": "थप {{count}}",
+      "andMore_other": "थप {{count}}"
     },
     "about": {
       "academics": "विद्यार्थी, कक्षा र परीक्षा",
@@ -407,7 +418,17 @@
       "access": "प्रयोगकर्ता, भूमिका, अनुमति",
       "appearance": "गाढा, उज्यालो, थिम"
     },
-    "settingUnder": "सेटिङ › {{page}}"
+    "settingUnder": "सेटिङ › {{page}}",
+    "noneHelpV2": "हिज्जे जाँच्नुहोस्, वा फोन नम्बर वा ८B जस्तो कक्षा खोज्नुहोस्।",
+    "everywhere": "“{{query}}” सबैतिर खोज्नुहोस्",
+    "didYouMean": "के तपाईंले “{{name}}” भन्न खोज्नुभएको हो?",
+    "studentsIn": "{{name}} का विद्यार्थी",
+    "forRecord": "{{name}} का लागि",
+    "countIn_one": "{{what}} मा {{n}} नतिजा",
+    "countIn_other": "{{what}} मा {{n}} नतिजा",
+    "payTeacher": "भुक्तानी लेखा शाखामा लिइन्छ।",
+    "settingsNone": "तपाईंले खोल्न सक्ने “{{query}}” नामको केही छैन।",
+    "settingsNoneHelp": "विद्यालयका सेटिङ संस्थाका प्रशासकका लागि हुन्। तपाईंको आफ्नै साइन-इन तपाईंको खातामा छ।"
   },
   "account": {
     "title": "तपाईंको खाता",
