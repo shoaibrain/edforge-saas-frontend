@@ -414,7 +414,17 @@
     "close": "Close",
     "select": "Select",
     "done": "Done",
-    "deselectAll": "Deselect all"
+    "deselectAll": "Deselect all",
+    "showSay": "Show: {{say}}. Change",
+    "showAllOf": "Show all {{n}} {{noun}}",
+    "ofTotal": " of {{n}}",
+    "showWhich": "Show which {{noun}}",
+    "showN": "Show {{n}} {{noun}}",
+    "showThese": "Show these {{noun}}",
+    "nothingMatches": "Nothing matches",
+    "waiting_one": "{{list}} is waiting",
+    "waiting_other": "{{list}} are waiting",
+    "offlineCounts": "Offline. Counts are from the last time you were online."
   },
   "fresh": {
     "justNow": "Just now",
