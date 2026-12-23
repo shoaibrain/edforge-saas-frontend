@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { approvedRoutes, routesOf, strayRoutes, unapproved, unreadable } from './routes.mjs'
+import { approvedRoutes, routeEntries, routesOf, strayRoutes, unapproved, unreadable } from './routes.mjs'
 
 const people = `
 const rootRoute = createRootRoute({ component: Layout })
@@ -13,6 +13,13 @@ export const router = createRemoteRouter({ routeTree: rootRoute.addChildren([sta
 describe('no frame, no code, for routes (G-3)', () => {
   it('reads full paths through parents and the basepath', () => {
     expect(routesOf('people', people)).toEqual(['/people/staff', '/people/staff/$staffId', '/people/staff/$staffId/edit'])
+  })
+
+  it('reads the page a placePage route draws and its place', () => {
+    const src = `const rootRoute = createRootRoute({ component: Layout })
+const homeRoute = createRoute({ getParentRoute: () => rootRoute, path: '/home', component: placePage('today', HomePage) })`
+    expect(routeEntries('shell', src)).toEqual([{ route: '/home', component: 'HomePage', place: 'today', wrapper: 'placePage' }])
+    expect(unreadable('shell', src.replace("placePage('today', HomePage)", 'placePage(PLACE, HomePage)'))).toEqual([expect.stringMatching(/placePage takes a place name/)])
   })
 
   it('fails a new route with no approved place, the way #1385 added /drive', () => {
