@@ -60,7 +60,7 @@ function attendanceText(r: StudentRow, t: Translate, formatNumber: (n: number) =
   return rate < LOW_ATTENDANCE_THRESHOLD ? <span className="tabular-nums text-state-warning-fg">{t('studentsList.low', { pct })}</span> : <span className="tabular-nums">{t('studentsList.pct', { pct })}</span>
 }
 
-function parentText(r: StudentRow, t: Translate, full: boolean): ReactNode {
+function parentText(r: StudentRow, t: Translate): ReactNode {
   const g = r.student.guardians?.find((x) => x.isPrimary) ?? r.student.guardians?.[0]
   if (!g) return <span className="text-text-tertiary">{t('studentsList.noGuardian')}</span>
   const name = [g.firstName, g.lastName].filter(Boolean).join(' ')
@@ -68,7 +68,7 @@ function parentText(r: StudentRow, t: Translate, full: boolean): ReactNode {
   return (
     <>
       {name}
-      {phone && <span className="tabular-nums"> · {full ? phone : maskPhone(phone)}</span>}
+      {phone && <span className="tabular-nums"> · {maskPhone(phone)}</span>}
     </>
   )
 }
@@ -93,7 +93,7 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
     sortKey: 'attendance',
     sortValue: (r) => r.attendance?.rate ?? 101,
   }
-  const parent: SheetColumn<StudentRow> = { id: 'parent', label: t('studentsList.col.parent'), quiet: true, besideHidden: true, cell: (r) => parentText(r, t, sees.fullPhone) }
+  const parent: SheetColumn<StudentRow> = { id: 'parent', label: t('studentsList.col.parent'), quiet: true, besideHidden: true, cell: (r) => parentText(r, t) }
 
   const exportAction: SheetBulkAction<StudentRow> = { id: 'export', label: () => t('studentsList.bulk.export'), icon: <Download className="h-4 w-4" aria-hidden="true" />, run: (rows) => ctx.onExport(rows) }
   const moveAction: SheetBulkAction<StudentRow> = {
