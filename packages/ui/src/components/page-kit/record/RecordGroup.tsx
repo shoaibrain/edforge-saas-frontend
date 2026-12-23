@@ -10,7 +10,7 @@ import { ChevronRight } from 'lucide-react'
 import { cn } from '../../../utils'
 
 /** The record frame's focus: a 2px tint ring, 2px out, 6px corners. */
-export const recordFocus = 'outline-none focus-visible:rounded-md! focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-[rgb(var(--tint))]!'
+export const recordFocus = 'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-tint!'
 
 /** `now`: Needs attention (tinted, titles bold). `quiet`: paperwork (titles regular). */
 export type RecordGroupTone = 'default' | 'now' | 'quiet'
@@ -144,6 +144,7 @@ export function RecordRow({ title, sub, subTone, lead, after, value, strongValue
     'cursor-pointer bg-transparent font-sans transition-colors duration-150',
     'hover:bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_50%,rgb(var(--background-secondary)))]',
     recordFocus,
+    'focus-visible:rounded-md!',
     className,
   )
   const chevron = <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-text-tertiary" />

@@ -52,6 +52,42 @@ test.describe('record golden', () => {
     expect(b!.y).toBeGreaterThan(a!.y)
   })
 
+  test('focus draws a 2px tint outline: 6px corners on a row, the tile keeps its own', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/dev/golden/record')
+    const tint = await page.evaluate(() => {
+      const probe = document.createElement('i')
+      probe.style.color = 'rgb(var(--tint))'
+      document.body.append(probe)
+      const c = getComputedStyle(probe).color
+      probe.remove()
+      return c
+    })
+    const ring = (el: Element) => {
+      const s = getComputedStyle(el)
+      return { color: s.outlineColor, width: s.outlineWidth, style: s.outlineStyle, radius: s.borderTopLeftRadius }
+    }
+    const row = page.getByRole('link', { name: /January tuition is 11 days late/ })
+    await row.focus()
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Tab')
+    await expect(row).toBeFocused()
+    await expect.poll(() => row.evaluate(ring)).toEqual({ color: tint, width: '2px', style: 'solid', radius: '6px' })
+    const rules = await page.evaluate(() => {
+      const out: string[] = []
+      const walk = (list: CSSRuleList) => { for (const r of list) { if (r instanceof CSSStyleRule && r.selectorText.includes('outline-tint')) out.push(r.cssText); if ('cssRules' in r) walk((r as CSSGroupingRule).cssRules) } }
+      for (const sh of document.styleSheets) { try { walk(sh.cssRules) } catch { /* cross-origin */ } }
+      return out
+    })
+    expect(rules.some((r) => r.includes('outline-color: rgb(var(--tint)) !important'))).toBe(true)
+    const tile = page.getByRole('link', { name: 'Call' })
+    await tile.focus()
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Tab')
+    await expect(tile).toBeFocused()
+    await expect.poll(() => tile.evaluate(ring)).toEqual({ color: tint, width: '2px', style: 'solid', radius: '12px' })
+  })
+
   test('loading keeps the name and says what is opening', async ({ page }) => {
     await page.goto('/dev/golden/record?state=loading')
     await expect(page.getByRole('status').filter({ hasText: "Opening Ethan's record…" })).toBeVisible()
