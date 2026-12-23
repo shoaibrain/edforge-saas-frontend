@@ -27,6 +27,7 @@
  * Output names files and counts only, because CI logs on a public repository are public, and
  * <dir> must be outside the repository so a locked file can never be committed by accident.
  */
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -63,6 +64,9 @@ export function pinMoveProblems(base, head) {
   const approved = new Set(b.approvedProposals ?? [])
   const added = (h.approvedProposals ?? []).filter((k) => !approved.has(k))
   if (added.length) problems.push(`it approves ${added.join(', ')}, which only an approval recorded on uat can do`)
+  const held = new Set(b.notApproved ?? [])
+  const holds = (h.notApproved ?? []).filter((k) => !held.has(k))
+  if (holds.length) problems.push(`it holds ${holds.join(', ')} out of the gate, which only a hold recorded on uat can do`)
   return problems
 }
 
@@ -95,11 +99,34 @@ export function source(env = process.env) {
 }
 
 /** The checkout is the version the lock names, and the lock is what v2.mjs builds from it. */
+/** The commit uat's own lock pins, when the lock on disk names another one (the pin step took a pull request's move). */
+function movedFrom(lock) {
+  try {
+    const committed = JSON.parse(execFileSync('git', ['show', 'HEAD:design.lock.json'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }))
+    return committed.design?.commit && committed.design.commit !== lock.design?.commit ? committed.design.commit : null
+  } catch {
+    return null
+  }
+}
+
+export function onMain(dir, commit) {
+  for (const ref of ['origin/main']) {
+    try {
+      execFileSync('git', ['merge-base', '--is-ancestor', commit, ref], { cwd: dir, stdio: 'ignore' })
+      return true
+    } catch {}
+  }
+  return false
+}
+
 async function versionProblems(lock, dir) {
   if (lock.version !== 2 || !existsSync(join(dir, 'places/places.json'))) return []
   const problems = []
   const meta = existsSync(join(dir, 'design.json')) ? JSON.parse(readFileSync(join(dir, 'design.json'), 'utf8')) : {}
   if (`v${meta.version}` !== lock.design?.name) problems.push(`design.json says version ${meta.version ?? 'none'}, the lock names ${lock.design?.name ?? 'none'}`)
+  if (movedFrom(lock) && !onMain(dir, lock.design.commit)) {
+    problems.push(`the pin moves to ${lock.design.commit}, which is not on the design repository's main (or the checkout has no main history to show it)`)
+  }
   const { build } = await import('./v2.mjs')
   const record = { repository: lock.design.repo, commit: lock.design.commit, name: lock.design.name, approvedKeys: lock.design.approvedProposals ?? [], notApproved: lock.design.notApproved ?? [] }
   const want = (await build(dir, record)).lock

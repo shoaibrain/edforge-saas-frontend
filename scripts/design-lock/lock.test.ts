@@ -75,6 +75,30 @@ describe('a pull request that moves the design pin', () => {
     expect(pinMoveProblems(base, lock('v2.0.2', 'b', ['inbox/notes', 'today/idea'])).join()).toMatch(/approves today\/idea/)
   })
 
+  it('may lift a hold uat records, but may not add one', async () => {
+    const { pinMoveProblems } = await import('./lock.mjs')
+    const held = { ...base, design: { ...base.design, notApproved: ['today/today'] } }
+    const move = (notApproved: string[]) => ({ ...lock('v2.0.2', 'b'), design: { ...lock('v2.0.2', 'b').design, notApproved } })
+    expect(pinMoveProblems(held, move([]))).toEqual([])
+    expect(pinMoveProblems(held, move(['today/today']))).toEqual([])
+    expect(pinMoveProblems(held, move(['today/today', 'calendar/week', 'students/students'])).join()).toMatch(/holds calendar\/week, students\/students out of the gate/)
+  })
+
+  it('reads a pinned commit as on main only when the design checkout shows it there', async () => {
+    const { onMain } = await import('./lock.mjs')
+    const dir = mkdtempSync(join(tmpdir(), 'pin-main-'))
+    const git = (...a: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: dir, encoding: 'utf8' }).trim()
+    git('init', '-q', '-b', 'main')
+    git('commit', '-q', '--allow-empty', '-m', 'one')
+    const one = git('rev-parse', 'HEAD')
+    git('update-ref', 'refs/remotes/origin/main', one)
+    git('checkout', '-q', '-b', 'lane')
+    git('commit', '-q', '--allow-empty', '-m', 'lane only')
+    expect(onMain(dir, one)).toBe(true)
+    expect(onMain(dir, git('rev-parse', 'HEAD'))).toBe(false)
+    expect(onMain(mkdtempSync(join(tmpdir(), 'no-git-')), one)).toBe(false)
+  })
+
   it('pin takes the moved lock over the tooling copy, and refuses one that may not move', () => {
     const dir = mkdtempSync(join(tmpdir(), 'pin-move-'))
     const tools = join(dir, 'design.lock.json')
