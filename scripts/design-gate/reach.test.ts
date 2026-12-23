@@ -32,6 +32,13 @@ describe('screens a change reaches (G-7)', { timeout: 30_000 }, () => {
     expect(built(['packages/theme/src/tokens.css'])).toHaveLength(captures)
   })
 
+  it('the placePage wrapper and the v2 page registry reach the routes it draws, for every role', () => {
+    const placed = { screens: { 'shell-today-today': { status: 'mapped', route: '/home' }, 'shell-calendar-month': { status: 'mapped', route: '/calendar' } } }
+    for (const f of ['apps/shell/src/components/layout/PlacePage.tsx', 'apps/shell/src/config/nav-v2-pages.ts']) {
+      expect((reached([f], placed) as Hit[]).map((r) => r.id).sort()).toEqual(['shell-calendar-month', 'shell-today-today'])
+    }
+  })
+
   it('a test-only or unrelated file reaches nothing', () => {
     expect(reached(['scripts/ci/gate.sh', 'docs/README.md', 'apps/people/src/routes/staff.test.tsx', 'apps/people/README.md'], map)).toEqual([])
   })

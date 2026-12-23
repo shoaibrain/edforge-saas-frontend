@@ -117,6 +117,7 @@ describe('Take attendance', () => {
     for (const r of items) sectionAttendanceResponseSchema.parse(r)
     const count = (status: string) => items.filter((r: SectionAttendanceResponseDto) => r.status === status).length
     expect([count('present'), count('late'), count('absent'), b8.size - items.length]).toEqual([b8.size - 3, 1, 1, 1])
+    expect(items.find((x: SectionAttendanceResponseDto) => x.status === 'late')).toMatchObject({ studentId: studentNamed('Owen Wright').id, checkInTime: '09:36' })
   })
   it('Zoe Morris has a sick leave request waiting until Friday, and five wait in all', async () => {
     const { items } = studentLeaveListSchema.parse(await leader('/api/academics/leave-requests?status=pending'))
@@ -141,8 +142,9 @@ describe('Today', () => {
     const t = sectionTimetableResponseSchema.parse(await leader(`/api/academics/sections?view=timetable&scope=school&date=${TODAY}`))
     for (let order = 1; order <= 8; order++) expect(t.periods.filter((p) => p.order === order)).toHaveLength(26)
     expect(t.periods.filter((p) => p.cover).map((p) => [p.order, p.sectionName, p.cover!.substituteName])).toEqual([
-      [1, 'Grade 5 A', 'Kyle Lindgren'], [1, 'Grade 10 A', 'Paige Young'], [1, 'Grade 11 B', 'Angelina Turner'], [2, 'Grade 10 B', 'Walter Lawson'],
+      [1, 'Grade 5 A', 'Kyle Lindgren'], [1, 'Grade 10 A', 'Paige Young'], [1, 'Grade 11 B', 'Angelina Turner'], [2, 'Grade 11 B', 'Walter Lawson'],
     ])
+    expect(t.periods.find((p) => p.cover?.substituteName === 'Walter Lawson')).toMatchObject({ courseName: 'Science', room: 'Room 303' })
   })
   it('a teacher\u2019s own day, a student\u2019s own week, and no periods at the weekend', async () => {
     const day = sectionTimetableResponseSchema.parse(await world('teacher')(`/api/academics/sections?view=timetable&teacher=me&date=${TODAY}`))
