@@ -20,6 +20,7 @@ describe('choice form controls', () => {
     render(<Checkbox aria-label="Spring activities fee" defaultChecked />)
     const box = (screen.getByRole('checkbox') as HTMLElement).nextElementSibling as HTMLElement
     for (const c of ['size-[22px]', 'touch:size-[26px]', 'border-[1.5px]', 'rounded-[var(--radius-xs)]']) expect(box.classList).toContain(c)
+    expect(box.className).not.toMatch(/transition/)
     expect(box.className).not.toMatch(/(^|\s)border-2(\s|$)/)
     const tick = box.querySelector('svg') as SVGElement
     expect(tick.getAttribute('class')).toContain('size-[15px]')

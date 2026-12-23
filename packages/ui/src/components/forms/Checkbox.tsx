@@ -14,17 +14,18 @@ import { Field, useFieldContext, type FieldProps } from './Field'
 
 const checkboxBoxVariants = cva(
   cn(
-    'relative inline-flex shrink-0 items-center justify-center transition-colors duration-fast ease-standard',
+    'relative inline-flex shrink-0 items-center justify-center',
     'disabled:cursor-not-allowed disabled:opacity-60',
     focusRing
   ),
   {
     variants: {
       size: {
-        sm: 'h-4 w-4 rounded-md border-2',
-        // The kit's check box (modules/finance .f-chk): 22px, 26px on touch, a 1.5px line, radius-xs.
+        sm: 'h-4 w-4 rounded-md border-2 transition-colors duration-fast ease-standard',
+        // The kit's check box (modules/finance .f-chk): 22px, 26px on touch, a 1.5px line, radius-xs,
+        // and no fade: it flips at once.
         md: 'size-[22px] touch:size-[26px] rounded-[var(--radius-xs)] border-[1.5px]',
-        lg: 'h-6 w-6 rounded-md border-2',
+        lg: 'h-6 w-6 rounded-md border-2 transition-colors duration-fast ease-standard',
       },
       checked: {
         true: 'border-[rgb(var(--action-primary-bg))] bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]',
