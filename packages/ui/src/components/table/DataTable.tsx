@@ -687,9 +687,10 @@ export function DataTable<Row>({
   const end = useRef<HTMLDivElement>(null);
   const reachEnd = useRef(onEndReached);
   reachEnd.current = onEndReached;
+  const pagesOnEnd = !!onEndReached;
   useEffect(() => {
     const el = end.current;
-    if (!el || !onEndReached || typeof IntersectionObserver === "undefined")
+    if (!el || !pagesOnEnd || typeof IntersectionObserver === "undefined")
       return;
     const io = new IntersectionObserver(
       (seen) => {
@@ -699,7 +700,7 @@ export function DataTable<Row>({
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [!!onEndReached, rows.length]);
+  }, [pagesOnEnd, rows.length]);
   const endMark = onEndReached ? (
     <div ref={end} aria-hidden="true" className="h-px" data-table-end="" />
   ) : null;

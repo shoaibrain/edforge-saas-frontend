@@ -16,7 +16,8 @@
  * because the window got focus back; a write refreshes it, and a page that
  * mounts after a minute reads it again.
  */
-import { useQueries, useQuery } from '@tanstack/react-query'
+import { useCallback } from 'react'
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getInvoices, getStudentAccounts, type InvoiceListParams } from '../services/invoices.service'
 import type { Invoice } from '@edforge/types'
 import { useFinancePaginatedQuery } from './useFinancePaginatedQuery'
@@ -140,13 +141,27 @@ export function useGradingPeriods(schoolId: string, yearId: string | undefined) 
   })
 }
 
-export function useSchoolFamilies(schoolId: string) {
-  return useQuery({
-    queryKey: financeYearKeys.families(schoolId),
-    queryFn: () => drainPages((cursor) => listFamilies(schoolId, { limit: 200, ...(cursor ? { cursor } : {}) }), { maxPages: 50, keyOf: (f) => f.id }),
-    enabled: !!schoolId,
-    staleTime: 5 * 60 * 1000,
-  })
+const schoolFamiliesQuery = (schoolId: string) => ({
+  queryKey: financeYearKeys.families(schoolId),
+  queryFn: () => drainPages((cursor) => listFamilies(schoolId, { limit: 200, ...(cursor ? { cursor } : {}) }), { maxPages: 50, keyOf: (f) => f.id }),
+  staleTime: 5 * 60 * 1000,
+})
+
+/**
+ * Every family of the school, in pages of 200. Opening a page doesn't read
+ * them: they arrive once something asks, `load` here or `useLoadSchoolFamilies`
+ * (the Who field, the first time it is used).
+ */
+export function useSchoolFamilies(schoolId: string, { load = false }: { load?: boolean } = {}) {
+  return useQuery({ ...schoolFamiliesQuery(schoolId), enabled: !!schoolId && load })
+}
+
+/** Reads the school's families into the cache, where `useSchoolFamilies` shows them. */
+export function useLoadSchoolFamilies() {
+  const client = useQueryClient()
+  return useCallback((schoolId: string) => {
+    if (schoolId) void client.prefetchQuery(schoolFamiliesQuery(schoolId))
+  }, [client])
 }
 
 /** The members of each picked family, one query per family. */
