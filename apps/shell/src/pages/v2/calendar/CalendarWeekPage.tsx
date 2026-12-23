@@ -26,6 +26,7 @@ import {
   type PhoneWeekDay,
   type TimePeriod,
 } from '@edforge/ui'
+import { useFramePage } from '@edforge/config/dock-place'
 import { useSchoolToday } from '@edforge/date-utils'
 import type { V2Role } from '../../../config/nav-v2'
 import { useSettings } from '../../../lib/shell-context'
@@ -72,6 +73,7 @@ function phoneDays(days: ReturnType<typeof weekOf>, today: string): PhoneWeekDay
 }
 
 export function CalendarWeekPage({ persona }: { persona: V2Role }) {
+  useFramePage({ wide: true })
   const settings = useSettings()
   const today = useSchoolToday()
   const now = useSchoolMinute(settings.timezone)
