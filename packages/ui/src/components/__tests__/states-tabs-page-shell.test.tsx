@@ -40,10 +40,17 @@ describe('state primitives', () => {
     expect(screen.getByRole('status').children).toHaveLength(1)
   })
 
+  it('draws the kit filled button', () => {
+    render(<Button variant="filled">Admit a student</Button>)
+    const b = screen.getByRole('button', { name: 'Admit a student' })
+    for (const c of ['bg-[rgb(var(--tint))]', 'text-[rgb(var(--on-tint))]', 'hover:bg-[rgb(var(--tint-pressed))]', 'font-semibold', 'rounded-xl', 'leading-5.5', 'phone:h-10']) expect(b.classList).toContain(c)
+  })
+
   it('draws the kit tinted plain button', () => {
     render(<Button variant="plain">Import students</Button>)
     const b = screen.getByRole('button', { name: 'Import students' })
-    for (const c of ['bg-transparent', 'font-semibold', 'text-[rgb(var(--tint))]', 'hover:bg-[rgb(var(--tint-soft))]', 'hover:text-[rgb(var(--tint-ink))]', 'rounded-xl', 'touch:h-11']) expect(b.classList).toContain(c)
+    for (const c of ['bg-transparent', 'font-semibold', 'text-[rgb(var(--tint))]', 'hover:bg-[rgb(var(--tint-soft))]', 'hover:text-[rgb(var(--tint-ink))]', 'rounded-xl', 'phone:h-10', 'touch:after:-inset-y-0.5']) expect(b.classList).toContain(c)
+    expect(b.className).not.toMatch(/touch:text-base|phone:h-11/)
     expect(b.className).not.toMatch(/(^|\s)(font-medium|rounded-lg|transition-all)(\s|$)/)
     for (const c of ['active:[transform:scale(.96)]', 'motion-reduce:active:[transform:none]', 'disabled:opacity-45', 'disabled:cursor-not-allowed', 'disabled:pointer-events-auto']) expect(b.classList).toContain(c)
     expect(b.className).not.toMatch(/(^|\s)(disabled:opacity-50|disabled:pointer-events-none)(\s|$)/)
