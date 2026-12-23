@@ -183,6 +183,30 @@ export function inputs(changed) {
   }
 }
 
+const closures = new Map()
+/** Every file `start` imports, directly or not. */
+function closure(start) {
+  if (!closures.has(start)) {
+    const seen = new Set([start])
+    const queue = [start]
+    while (queue.length) for (const n of importsOf(queue.shift())) if (!seen.has(n)) seen.add(n) && queue.push(n)
+    closures.set(start, seen)
+  }
+  return closures.get(start)
+}
+
+let reachCount = null
+/** App files (apps/, not shared packages/) in `component`'s import closure that no other route component or layout reaches. */
+function privateFiles(component, pages) {
+  if (!component) return new Set()
+  if (!reachCount) {
+    reachCount = new Map()
+    const roots = new Set([...pages.values()].flatMap((p) => p.files))
+    for (const r of roots) for (const f of closure(r)) reachCount.set(f, (reachCount.get(f) ?? 0) + 1)
+  }
+  return new Set([...closure(component)].filter((f) => reachCount.get(f) === 1 && /^apps\//.test(rel(f))))
+}
+
 /** map.json capture ids reached by `changed` (repo-relative paths), each with its chain. */
 export function reached(changed, map) {
   const { code, everywhere } = inputs(changed)
@@ -202,10 +226,12 @@ export function reached(changed, map) {
     const page = pages.get(route) ?? [...pages.entries()].find(([r]) => new RegExp(`^${r.split('$').map((part) => part.replace(/[.*+?^{}()|[\]\\]/g, '\\$&')).join('[^/]+')}$`).test(route))?.[1]
     if (!page) continue
     if (e.status === 'not built yet') {
-      // Not built to its frame yet: only a change to the page's own files (the route's component and
-      // its folder under pages/, routes/ or features/) counts, so a kit change doesn't hold every unbuilt page, but editing one does.
+      // Not built to its frame yet: only a change to the page's own files counts (the route's component,
+      // its folder under pages/, routes/ or features/, and any app file only this page imports), so a
+      // kit change doesn't hold every unbuilt page, but reshaping one through its components does.
       const own = page.files.filter((f) => /\/src\/(pages|routes|features)\//.test(f)).flatMap((f) => [f, ...(/\/src\/(pages|routes|features)\/[^/]+\//.test(f) ? [dirname(f) + '/'] : [])])
-      const hit = [...targets].find((t) => own.some((o) => (o.endsWith('/') ? t.startsWith(o) : t === o)))
+      const priv = privateFiles(page.files[0], pages)
+      const hit = [...targets].find((t) => priv.has(t) || own.some((o) => (o.endsWith('/') ? t.startsWith(o) : t === o)))
       if (hit) out.push({ id, unbuilt: true, chain: [relative(ROOT, hit), `the page of ${e.route}, not built to its design 2 frame yet`] })
       continue
     }

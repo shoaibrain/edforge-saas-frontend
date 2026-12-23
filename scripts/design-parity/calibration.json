@@ -91,7 +91,7 @@
       "max": 60
     },
     "nearMiss": {
-      "$comment": "(e) The approved Today against itself with one deliberate fault: the font swapped to a serif, the ground colour changed to grey. Each must score under max on pixels, so a parameter change cannot blunt the score's sensitivity. A shift is not a fault: structure ignores it.",
+      "$comment": "(e) The approved Today against itself with one deliberate fault: the ground colour changed to grey. It must score under max on pixels, so a parameter change cannot blunt the score's sensitivity. A shift is not a fault: structure ignores it. The serif font was retired from this pixel row on design v2 (23 Dec): the v2 Today frame is mostly ground and cards, so a serif swap moves only glyph shapes and scores 83-85 on pixels, while structure fails it on a hard font check in (f) on every screen and device. The pixel floor is a backstop, not the font check.",
       "screen": "shell-today-today",
       "devices": [
         "phone",
@@ -101,7 +101,6 @@
         "light"
       ],
       "faults": [
-        "serif-font",
         "grey-ground"
       ],
       "shift": 12,

@@ -1,10 +1,40 @@
 {
-  "$comment": "The approved design the checks compare against (G-1), written by scripts/design-lock/v2.mjs from the foundation's lock record. design: the private design repository and the commit CI checks out. modules: per lane, the sha256 of each file the gate reads. Only these hashes live in this public repository; the files never do.",
+  "$comment": "The approved design the checks compare against (G-1), written by scripts/design-lock/v2.mjs from the foundation's lock record. design: the private design repository and the commit CI checks out; approvedProposals: the proposal views the record approves (any other proposal is left out). modules: per lane, the sha256 of each file the gate reads. Only these hashes live in this public repository; the files never do.",
   "version": 2,
   "design": {
     "repo": "shoaibrain/edforge-design-v2",
     "commit": "a0eef37ce75f54157915a029b397d21746fd0419",
-    "name": "v2.0.0"
+    "name": "v2.0.0",
+    "approvedProposals": [
+      "absence-notes/notes",
+      "absence-notes/queue",
+      "check-paper/paper",
+      "classroom/lessons",
+      "family-record/part-month",
+      "import/scans",
+      "inquiries/desk",
+      "inquiries/public-link",
+      "inquiry-form/public-form",
+      "kit-chrome/two-step",
+      "messages/attachments",
+      "messages/office-inbox",
+      "messages/read-notice",
+      "messages/write-office",
+      "print/exam-papers",
+      "print/grade-sheets",
+      "print/id-cards",
+      "route/fee",
+      "school-documents/school-papers",
+      "send-to-families/notice",
+      "settings/admins-sign-in",
+      "settings/school-paper",
+      "sign-in/code",
+      "sign-in/find-school",
+      "sign-in/reset",
+      "sign-in/school",
+      "staff-profile/papers",
+      "who-answered/notice-board"
+    ]
   },
   "modules": {
     "foundation": {

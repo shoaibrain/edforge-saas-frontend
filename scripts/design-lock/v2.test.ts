@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { build } from './v2.mjs'
+import { compareMap } from './map-check.mjs'
 
 /** A two-place design checkout: one approved view with two states and two personas, one parked view. */
 function design() {
@@ -19,12 +20,13 @@ function design() {
   put('modules/shell/manifest.json', '[]')
   put('modules/shell/today/today.html', '<p>today</p>')
   put('modules/shell/today/old.html', '<p>old</p>')
+  put('modules/shell/today/idea.html', '<p>idea</p>')
   const view = (id: string, screen: string, file: string, status: string) => ({
     id, screen, status, kind: 'view', path: `screens/shell/today/${file}`, devices: ['phone', 'desktop'],
     states: ['default', 'empty'], personas: ['admin', 'vice-principal'], personaParam: { 'vice-principal': 'vp' },
   })
   put('places/places.json', JSON.stringify({
-    places: [{ id: 'today', route: '/home', lane: 'shell', status: 'approved', views: [view('today', 'shell-today-today', 'today.html', 'approved'), view('old', 'shell-today-old', 'old.html', 'parked')] }],
+    places: [{ id: 'today', route: '/home', lane: 'shell', status: 'approved', views: [view('today', 'shell-today-today', 'today.html', 'approved'), view('old', 'shell-today-old', 'old.html', 'parked'), view('idea', 'shell-today-idea', 'idea.html', 'proposal')] }],
     kits: [],
   }))
   return dir
@@ -35,7 +37,7 @@ const record = { name: 'v2.0.0', repository: 'owner/design', commit: 'a'.repeat(
 describe('design 2 lock and map (v2.mjs)', () => {
   it('pins the commit and hashes the files the gate reads, leaving parked views out', async () => {
     const { lock } = await build(design(), record)
-    expect(lock.design).toEqual({ repo: 'owner/design', commit: 'a'.repeat(40), name: 'v2.0.0' })
+    expect(lock.design).toEqual({ repo: 'owner/design', commit: 'a'.repeat(40), name: 'v2.0.0', approvedProposals: [] })
     expect(Object.keys(lock.modules.shell.files)).toEqual(['modules/shell/manifest.json', 'modules/shell/today/today.html'])
     expect(lock.modules.foundation.files).toHaveProperty(['places/places.json'])
     expect(JSON.stringify(lock)).not.toContain('<p>')
@@ -59,5 +61,32 @@ describe('design 2 lock and map (v2.mjs)', () => {
     writeFileSync(join(dir, 'modules/shell/today/today.html'), '<p>redrawn</p>')
     const redrawn = await build(dir, record, previous, lock)
     expect(redrawn.map.screens['shell-today-today'].status).toBe('not built yet')
+  })
+
+  it('locks a proposal only when the lock record approves it', async () => {
+    const out = await build(design(), record)
+    expect(out.leftOut).toEqual(['today/idea'])
+    expect(Object.keys(out.map.screens).some((k) => k.startsWith('shell-today-idea'))).toBe(false)
+    const ok = await build(design(), { ...record, approvedKeys: ['today/idea'] })
+    expect(ok.lock.design.approvedProposals).toEqual(['today/idea'])
+    expect(ok.map.screens).toHaveProperty(['shell-today-idea'])
+  })
+
+  it('map check fails a capture removed, added or moved, and lets a builder map one', async () => {
+    const { map } = await build(design(), record)
+    const copy = () => JSON.parse(JSON.stringify(map))
+    expect(compareMap(map, copy())).toEqual([])
+    const mapped = copy()
+    Object.assign(mapped.screens['shell-today-today'], { status: 'mapped', scenario: 'x', gaps: [], expect: 'Today' })
+    expect(compareMap(map, mapped)).toEqual([])
+    const removed = copy()
+    delete removed.screens['shell-today-today']
+    expect(compareMap(map, removed)).toEqual(['shell-today-today: missing (the locked design has it)'])
+    const moved = copy()
+    moved.screens['shell-today-today'].route = '/dev/x'
+    expect(compareMap(map, moved)[0]).toContain('route is "/dev/x"')
+    const added = copy()
+    added.screens['made-up'] = { ...map.screens['shell-today-today'] }
+    expect(compareMap(map, added)).toEqual(['made-up: not a capture of the locked design'])
   })
 })

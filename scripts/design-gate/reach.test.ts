@@ -52,6 +52,10 @@ describe('screens a change reaches (G-7)', () => {
     expect(reached(['apps/shell/src/pages/HomePage.tsx'], map)).toEqual([expect.objectContaining({ id: 'shell-today-today', unbuilt: true })])
   })
 
+  it('editing a component only that page imports, outside pages/, holds it too', () => {
+    expect(reached(['apps/shell/src/components/today/TodayPage.tsx'], map)).toEqual([expect.objectContaining({ id: 'shell-today-today', unbuilt: true })])
+  })
+
   it('a kit change does not hold a page that is not built yet', () => {
     expect((reached(['packages/ui/src/components/table/DataTable.tsx'], map) as Hit[]).some((r) => r.unbuilt)).toBe(false)
   })
