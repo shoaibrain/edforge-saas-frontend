@@ -253,13 +253,17 @@ describe('DataTable: toolbar, count line, states', () => {
     expect(screen.getByRole('columnheader', { name: 'Class' })).toBeInTheDocument()
   })
 
-  it('a wideOnly column shows from 1440px with nothing beside', () => {
+  it('a wideOnly column shows from 1180px with nothing beside', () => {
     const [grade, ...rest] = pupilSheet.columns
     const sheet = { ...pupilSheet, columns: [grade, { id: 'notes', label: 'Notes', cell: () => '', wideOnly: true as const }, ...rest] }
-    setDesktop({ width: 1180 })
+    setDesktop({ width: 1179 })
     const { unmount } = render(<Pupils sheet={sheet as typeof pupilSheet} />)
     expect(screen.queryByRole('columnheader', { name: 'Notes' })).not.toBeInTheDocument()
     unmount()
+    setTablet({ width: 1180, height: 820 })
+    const ipad = render(<Pupils sheet={sheet as typeof pupilSheet} />)
+    expect(screen.getByRole('columnheader', { name: 'Notes' })).toBeInTheDocument()
+    ipad.unmount()
     setDesktop({ width: 1440 })
     const again = render(<Pupils sheet={sheet as typeof pupilSheet} />)
     expect(screen.getAllByRole('columnheader').map((h) => h.textContent?.trim())).toEqual(expect.arrayContaining(['Class', 'Notes', 'Today']))

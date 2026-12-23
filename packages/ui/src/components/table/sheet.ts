@@ -26,7 +26,7 @@ export interface SheetColumn<Row> {
   quiet?: boolean
   /** Dropped on iPad and while a quick look or record pane sits beside the grid (the reference's Guardian). */
   besideHidden?: boolean
-  /** Shown only from 1440px with nothing beside the grid: DT-6's fifth column after the lead. */
+  /** Shown only from 1180px (the iPad in landscape and up) with nothing beside the grid: a fifth column after the lead. */
   wideOnly?: boolean
 }
 

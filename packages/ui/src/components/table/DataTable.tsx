@@ -170,7 +170,9 @@ export function DataTable<Row>({
   const inFrame = besideFrame;
   const beside = besideProp ?? besideFrame;
   const narrow = beside || breakpoint === "tablet";
-  const wide = useMediaQuery("(min-width: 1440px)");
+  // The approved Staff attendance month draws its fifth column on the 1180px iPad and the 1440px desktop;
+  // below 1180 a table ranks columns away (layout grid, iPad landscape and laptop).
+  const wide = useMediaQuery("(min-width: 1180px)");
   const fitting = useMemo(() => columnsOf(sheet, narrow, wide), [sheet, narrow, wide]);
   // Beside a quick look or record pane the grid never runs under the side: the last columns fold away
   // until it fits (the side shows what they said), and come back when the room grows.
