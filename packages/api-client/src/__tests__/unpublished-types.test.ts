@@ -22,3 +22,20 @@ it.each([
 it.each(['notForCaller', 'switchedOff'])('the approvals inbox has no %s, so we keep InboxCounts in counts.ts (edforge PR 2408)', (list) => {
   expect(Object.keys(published.approvalInboxResponseSchema.shape), 'Published now: replace InboxCounts').not.toContain(list)
 })
+
+it.each([
+  ['hostelFeePreviewResponseSchema', 'HostelFeePreview'],
+  ['myTripSchema', 'MyTrip'],
+  ['boardingScansResponseSchema', 'RiderScan, and BoardingScanResult in kinds/transport.ts'],
+  ['classTeachersResponseSchema', 'ClassTeachers'],
+  ['courseOfferingCopyResponseSchema', 'CopyOfferings and CopiedOfferings'],
+  ['duplicateDismissResponseSchema', 'DuplicateGroup'],
+  ['INQUIRY_LOST_REASON_CODES', 'LostReason, InquiryRecord and PickupToConfirm'],
+  ['VEHICLE_DOCUMENT_TYPES', 'NewPaperKind'],
+  ['EXPIRY_WARN_STAGES', 'ExpiringPaper'],
+  ['lessonPlanSchema', 'LessonPlan and LessonCoverage'],
+  ['classroomStreamSchema', 'ClassPost and PostComment'],
+  ['attendanceNudgeRequestSchema', 'AttendanceReminder and ReminderOutcome'],
+])('%s is not published, so we keep %s in kinds/unpublished.ts', (name, copy) => {
+  expect(names, `Published now: replace ${copy}`).not.toContain(name)
+})

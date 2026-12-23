@@ -1,0 +1,209 @@
+/**
+ * Contracts the backend has built and not published: one copy each, from the
+ * edforge PR and commit named above it. They leave this file when
+ * `unpublished-types.test.ts` says @aibrains/shared-types has them.
+ */
+import type {
+  ApprovalNudgeRequestDto,
+  BoardingScansDto,
+  BusTripDirection,
+  ClassworkAttachmentDto,
+  ClassworkItemType,
+  DuplicateCandidateGroupDto,
+  ExpiringDocumentDto,
+  InquiryResponseDto,
+  LessonResponseDto,
+  RouteStop,
+  TripViewDto,
+} from '@aibrains/shared-types'
+
+/** One hostel fee for one billing period. PR 2446 at 79305dee1c82028877d3d3ccb344348e6eec87a6. */
+export interface HostelFeeLine {
+  feeStructureId: string
+  feeName: string
+  frequency: string
+  /** Both days included. */
+  period: { start: string; end: string }
+  periodDays: number
+  coveredDays: number
+  /** The days a stay covers, cut to the period. */
+  stays: { from: string; to: string }[]
+  feeAmount: number
+  /** What the invoice bills: `feeAmount - discount`. */
+  amount: number
+  discount: number
+  /** The invoice that already bills this fee for the period. */
+  billedOn: { invoiceId: string; invoiceNumber: string } | null
+}
+
+export interface HostelFeePreview {
+  studentId: string
+  academicYear: string
+  billingPeriod: string
+  currency: string
+  /** Empty when no stay touches the period. */
+  items: HostelFeeLine[]
+  total: number
+}
+
+/** A bus the signed-in person drives or rides as its helper. PR 2413 at 076cbf155fd050e21ec3c4d9b8d2ad7250c5c1e2. */
+export interface MyTrip {
+  routeId: string
+  routeName: string
+  vehicle: { vehicleId: string; label: string } | null
+  crewRole: 'driver' | 'aide'
+  stops: RouteStop[]
+  riders: {
+    studentId: string
+    /** The full name for the driver; the first name only for the helper. */
+    name: string
+    gradeLevel?: string
+    /** Absent when there is no photo. */
+    photoVersion?: string
+    pickupStopId: string
+    dropStopId: string
+  }[]
+  /** The trip being driven, or null. */
+  trip: TripViewDto | null
+  /** On and off, for the running trip only. */
+  rides: { tripId: string; direction: BusTripDirection; studentId: string; boardedAt?: string; droppedAt?: string }[]
+}
+
+type Scan = BoardingScansDto['scans'][number]
+/** A card scanned, or a tap on the student. PR 2413, same commit. */
+export type RiderScan = Scan | (Omit<Scan, 'code'> & { studentId: string })
+
+/** Who is class teacher of what. PR 2410 at bd9f3341e5c8cd0c4d78a61e6c55a135f14ccb41. */
+export interface ClassTeachers {
+  /** Null when no year was asked for and the school has no current one. */
+  academicYearId: string | null
+  items: { staffId: string; sections: { sectionId: string; sectionName: string; gradeLevel?: string; sectionLetter?: string }[] }[]
+}
+
+/** Offering a grade's courses again in another term. PR 2411 at 194f909d922221f8f4378669a766e92e5bf1da50. */
+export interface CopyOfferings {
+  fromSessionId: string
+  toSessionId: string
+  gradeLevel: string
+}
+
+export interface CopiedOfferings extends CopyOfferings {
+  dryRun: boolean
+  created: {
+    sourceCourseOfferingId: string
+    /** Absent on a dry run. */
+    courseOfferingId?: string
+    courseId: string
+    courseCode?: string
+    courseName?: string
+    localCourseCode?: string
+    localCourseTitle?: string
+  }[]
+  skipped: {
+    sourceCourseOfferingId: string
+    courseId: string
+    courseCode?: string
+    reason: 'ALREADY_OFFERED' | 'COURSE_NOT_FOUND' | 'COURSE_INACTIVE' | 'COURSE_ARCHIVED' | 'COURSE_OTHER_YEAR'
+  }[]
+}
+
+type DuplicateStudent = DuplicateCandidateGroupDto['students'][number]
+/** A pair that may be one student, with the class each is in. PR 2450 at a35772674553a12b444a1479a3ccd65fddf9d439. */
+export type DuplicateGroup = Omit<DuplicateCandidateGroupDto, 'students'> & { students: (DuplicateStudent & { sectionName?: string; gradeLevel?: string })[] }
+
+/** PR 2451 at 06bcceebba6d3b22d16a4812cd81bad1d9e7ff9b, with the two below. */
+export type LostReason = 'chose_other_school' | 'fees' | 'distance' | 'no_seat' | 'no_response' | 'moved_away' | 'other'
+export type InquiryRecord = InquiryResponseDto & { lostReasonCode?: LostReason }
+/** True when the guardian came from the inquiry: pickup starts off, and the office confirms who may collect the student. */
+export interface PickupToConfirm {
+  guardianPickupToConfirm?: boolean
+}
+
+/** Kinds of school and bus paper. PR 2453 at 7292b681c1aefa2b6440943c2e11e51142effcd3. */
+export type NewPaperKind =
+  | 'operating_licence'
+  | 'affiliation'
+  | 'fire_safety'
+  | 'building_permit'
+  | 'vehicle_registration'
+  | 'vehicle_inspection'
+  | 'vehicle_insurance'
+  | 'vehicle_permit'
+  | 'vehicle_other'
+
+/** When a paper runs out. PR 2454 at 90a5ad1b1ed79a5b3647fbfd35b9d02f5dec5326. */
+export type ExpiringPaper = Omit<ExpiringDocumentDto, 'ownerType'> & {
+  ownerType: ExpiringDocumentDto['ownerType'] | 'vehicle'
+  /** The staff member, or the school. Absent when the server couldn't look it up. */
+  ownerName?: string
+  warnStage?: 'expired' | '30' | '60' | 'later'
+}
+
+/** A class's lessons as an ordered plan. PR 2447 at 13721590b54125f9f5d47040c7063d20e31cfc93. */
+export interface LessonCounts {
+  planned: number
+  taught: number
+  slipped: number
+  lastTaughtOn?: string
+}
+
+export interface LessonPlan {
+  sectionId: string
+  courseId?: string
+  courseName?: string
+  /** Sent back to reorder. */
+  version: number
+  /** The school's day `slipped` is judged on. */
+  today: string
+  nextLessonId?: string
+  topics: (LessonResponseDto & {
+    state: 'taught' | 'next' | 'slipped' | 'planned'
+    /** Late and not taught, which the `next` one can be too. */
+    slipped: boolean
+  })[]
+  summary: LessonCounts
+}
+
+export interface LessonCoverage {
+  schoolId: string
+  academicYearId: string
+  today: string
+  sections: (LessonCounts & { sectionId: string; sectionNumber?: string; sectionName?: string; gradeLevel?: string; courseId?: string; courseName?: string })[]
+}
+
+/** The class page's posts and their comments. PR 2448 at 32586ac42d00c79dcaef620b512ec6289052ef47. */
+export type PostKind = 'classwork' | 'notice' | 'diary'
+export interface ClassPost {
+  kind: PostKind
+  /** The classwork's id, the notice's id, or the diary note's date. */
+  postId: string
+  postedAt: string
+  authorId: string
+  title?: string
+  text?: string
+  classwork?: { type: ClassworkItemType; dueDate?: string; possiblePoints?: number; topicName?: string; attachments?: ClassworkAttachmentDto[] }
+  notice?: { requiresAck: boolean }
+  diary?: { date: string; homework?: string }
+  commentsOpen: boolean
+  canComment: boolean
+  commentCount: number
+}
+
+export interface PostComment {
+  commentId: string
+  text: string
+  authorId: string
+  authorName?: string
+  authorRole?: string
+  createdAt: string
+  /** The person reading wrote it, so they may delete it. */
+  mine: boolean
+  /** Sent to school leaders only. */
+  hidden?: boolean
+}
+
+/** PR 2460 at 50474c3915ee7784f122a6506a1bbe7c6c488925. */
+export type AttendanceReminder = Pick<ApprovalNudgeRequestDto, 'sectionIds'> & { date: string }
+export type ReminderOutcome =
+  | { sectionId: string; status: 'queued' | 'duplicate' | 'disabled'; date?: string; teacherId?: string; marksLeft?: number }
+  | { sectionId: string; status: 'skipped'; why: 'no_marks_left' | 'no_teacher' | 'not_found' | 'not_due' | 'already_taken' }

@@ -12,12 +12,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 const OVERVIEW = { todaySummary: { totalRecorded: 436, absent: 24, excused: 0, late: 6 }, sectionCompletion: { sections: [] } }
 const calls: { method: string; url: string; params?: unknown; body?: unknown; role?: string }[] = []
 let days: { studentId: string; sectionId: string; date: string }[] = []
-let refuse: ((url: string) => boolean) | undefined
+let refuse: ((url: string) => number | undefined) | undefined
 vi.mock('../index', () => {
   type Config = { params?: unknown; meta?: { roleContext?: string } }
   const record = (method: string, url: string, rest: { params?: unknown; body?: unknown }, config?: Config) => {
     calls.push({ method, url, ...rest, role: config?.meta?.roleContext })
-    if (refuse?.(url)) return Promise.reject(Object.assign(new Error('Forbidden'), { response: { status: 403, data: {} } }))
+    const status = refuse?.(url)
+    if (status) return Promise.reject(Object.assign(new Error('Refused'), { response: { status, data: {} } }))
     if (url.startsWith('/academics/section-attendance/student/')) return Promise.resolve(days)
     return Promise.resolve({ items: [], hasMore: false, ...(url.endsWith('/overview') ? OVERVIEW : {}) })
   }
@@ -60,6 +61,7 @@ const student = [
   read('useStudentFamilyView', () => kinds.useStudentFamilyView(S, 'st1'), '/academics/students/st1/family', { schoolId: S }),
   read('useStudentClasses', () => kinds.useStudentClasses(S, 'st1', Y), '/academics/students/st1/sections', { schoolId: S, academicYearId: Y }),
   read('useStudentAttendanceSummary', () => kinds.useStudentAttendanceSummary(S, 'st1', Y), '/academics/students/st1/attendance/summary', { schoolId: S, academicYearId: Y }),
+  read('useDuplicateStudents', () => kinds.useDuplicateStudents(S), '/academics/students/duplicate-candidates', { schoolId: S }),
   write('useSaveStudent', () => kinds.useSaveStudent(S), { studentId: 'st1', firstName: 'Ethan' }, 'PATCH', '/academics/students/st1?schoolId=s1', { firstName: 'Ethan' }),
   write('useSaveStudentDescriptors', () => kinds.useSaveStudentDescriptors(S), { studentId: 'st1', sex: 'Male' }, 'PATCH', '/academics/students/st1/descriptors?schoolId=s1', { sex: 'Male' }),
   write('useGiveStudentLogin', () => kinds.useGiveStudentLogin(S), { studentId: 'st1', email: 'ethan@example.test' }, 'POST', '/academics/students/st1/account?schoolId=s1', { email: 'ethan@example.test' }),
@@ -275,6 +277,7 @@ const document = [
 
 const approval = [
   read('useApprovalsInbox', () => kinds.useApprovalsInbox(S), '/academics/approvals/inbox', { schoolId: S }),
+  write('useRemindAttendance', () => kinds.useRemindAttendance(S), { date: DAY, sectionIds: ['x1'] }, 'POST', '/academics/approvals/nudges?schoolId=s1', { date: DAY, sectionIds: ['x1'], reason: 'attendance_not_taken' }),
   write('useRemindScoresDue', () => kinds.useRemindScoresDue(S), { examId: 'e1', academicYearId: Y, sectionIds: ['x1'] }, 'POST', '/academics/approvals/nudges?schoolId=s1', { examId: 'e1', academicYearId: Y, sectionIds: ['x1'], reason: 'marks_not_entered' }),
 ]
 
@@ -285,6 +288,26 @@ const timetable = [
   read('useSchoolTimetable', () => kinds.useSchoolTimetable(S, DAY, { coverNeeded: true }), '/academics/sections', { ...day, scope: 'school', cover: 'needed', limit: 500 }),
   read('useTimetableRange', () => kinds.useTimetableRange(S, 'classes', week), '/academics/sections', { schoolId: S, view: 'timetable', ...week, scope: 'classes' }),
   read('useSetupAttention', () => kinds.useSetupAttention(S), '/academics/sections', { schoolId: S, view: 'attention' }),
+]
+
+const X = '/academics/sections/x1'
+const post = { kind: 'classwork', postId: 'w1' } as const
+/** Built on the backend and not deployed: each of these is off until the server's next release. */
+const NEXT_RELEASE: Row[] = [
+  read('useHostelFeePreview', () => kinds.useHostelFeePreview(S, 'st1', { academicYear: '2026-27', billingPeriod: '2027-02' }), `${school}/residential/students/st1/hostel-fee-preview`, { academicYear: '2026-27', billingPeriod: '2027-02' }),
+  read('useMyTrips', () => kinds.useMyTrips(S), '/academics/transport/my-trips', { schoolId: S }),
+  read('useClassTeachers', () => kinds.useClassTeachers(S, { staffId: 't1' }), '/academics/sections/class-teachers', { schoolId: S, staffId: 't1' }),
+  read('useLessonPlan', () => kinds.useLessonPlan(S, 'x1'), `${X}/lessons/plan`, { schoolId: S }),
+  read('useLessonCoverage', () => kinds.useLessonCoverage(S, Y), '/academics/lesson-coverage', { schoolId: S, academicYearId: Y }),
+  read('useClassPosts', () => kinds.useClassPosts(S, 'x1'), `${X}/stream`, { schoolId: S }),
+  read('usePostComments', () => kinds.usePostComments(S, 'x1', post), `${X}/stream/classwork/w1/comments`, { schoolId: S }),
+  read('useSchoolDocuments', () => kinds.useSchoolDocuments(S, { vehicleId: 'b1' }), '/academics/transport/vehicles/b1/documents', { schoolId: S }),
+  write('useReorderLessons', () => kinds.useReorderLessons(S, 'x1'), { version: 0, lessonIds: ['l1'] }, 'PUT', `${X}/lessons/order?schoolId=s1`, { version: 0, lessonIds: ['l1'] }),
+  write('useAddComment', () => kinds.useAddComment(S, 'x1', post), 'Done', 'POST', `${X}/stream/classwork/w1/comments?schoolId=s1`, { text: 'Done' }),
+  write('useDeleteComment', () => kinds.useDeleteComment(S, 'x1', post), 'c1', 'DELETE', `${X}/stream/classwork/w1/comments/c1?schoolId=s1`),
+  write('useHideComment', () => kinds.useHideComment(S, 'x1', post), { commentId: 'c1', hidden: true }, 'PUT', `${X}/stream/classwork/w1/comments/c1/visibility?schoolId=s1`, { hidden: true }),
+  write('useCopyOfferings', () => kinds.useCopyOfferings(S), { fromSessionId: 'a', toSessionId: 'b', gradeLevel: '7', dryRun: true }, 'POST', '/academics/course-offerings/copy', { schoolId: S, fromSessionId: 'a', toSessionId: 'b', gradeLevel: '7', dryRun: true }),
+  write('useDismissDuplicate', () => kinds.useDismissDuplicate(S), ['st1', 'st2'], 'POST', '/academics/students/duplicate-candidates/dismiss', { schoolId: S, studentIds: ['st1', 'st2'] }),
 ]
 
 const ROWS: Row[] = [timetable, approval, student, enrollment, contact, staff, section, course, exam, attendance, leave, room, transport, loan, notice, message, inquiry, document].flat()
@@ -302,7 +325,7 @@ beforeEach(() => {
 })
 
 describe('every hook asks for exactly one thing', () => {
-  it.each(ROWS.map((row) => [row.hook, row.call[0], row.call[1], row] as const))('%s: %s %s', async (_hook, _method, _url, { use, input, call: [method, url, sent] }) => {
+  it.each([...ROWS, ...NEXT_RELEASE].map((row) => [row.hook, row.call[0], row.call[1], row] as const))('%s: %s %s', async (_hook, _method, _url, { use, input, call: [method, url, sent] }) => {
     const { result } = mount(use)
     if (input !== undefined) await act(() => (result.current as Loose).mutateAsync(input as never))
     await waitFor(() => expect(calls).toHaveLength(1))
@@ -312,7 +335,7 @@ describe('every hook asks for exactly one thing', () => {
   })
 
   it('covers every hook the kinds export', () => {
-    const tested = new Set(ROWS.map((row) => row.hook))
+    const tested = new Set([...ROWS, ...NEXT_RELEASE].map((row) => row.hook))
     // Its three steps have their own test below.
     tested.add('useAddSchoolDocument')
     expect(Object.keys(kinds).filter((name) => /^use(?!Kind)/.test(name) && !tested.has(name))).toEqual([])
@@ -331,6 +354,40 @@ describe('against the deployed API', () => {
     )
     const unknown = ROWS.map(({ call: [method, url] }) => [method, url.split('?')[0] ?? ''] as const).filter(([method, url]) => !NOT_DEPLOYED.has(url) && !routes.some((r) => r.method === method && r.path.test(url)))
     expect(unknown).toEqual([])
+  })
+})
+
+describe('what comes with the next release', () => {
+  afterEach(() => {
+    refuse = undefined
+  })
+
+  it.each(NEXT_RELEASE.filter((row) => row.call[0] === 'GET').map((row) => [row.hook, row] as const))('%s is off while the server has no such route', async (_hook, { use }) => {
+    refuse = () => 404
+    const { result } = mount(use as () => { state: string })
+    await waitFor(() => expect(result.current.state).toBe('off'))
+  })
+
+  it("a bus's papers wait for the bus, and never show the school's own", () => {
+    expect(mount(() => kinds.useSchoolDocuments(S, { vehicleId: undefined })).result.current.state).toBe('loading')
+    expect(mount(() => kinds.useSchoolDocuments(S, { staffId: undefined })).result.current.state).toBe('loading')
+    expect(calls).toHaveLength(0)
+  })
+
+  it('a hostel fee the server could not work out is a failure, never a figure', async () => {
+    refuse = () => 422
+    const { result } = mount(() => kinds.useHostelFeePreview(S, 'st1', { academicYear: '2026-27', billingPeriod: '2027-02' }))
+    await waitFor(() => expect(result.current).toMatchObject({ state: 'failed', data: undefined }))
+  })
+
+  it('reads the next page of posts from where the last one ended', async () => {
+    const index = await import('../index')
+    const get = vi.spyOn(index, 'apiGet').mockResolvedValueOnce({ items: [{ postId: 'w1' }], nextCursor: 'c2' }).mockResolvedValueOnce({ items: [{ postId: 'w2' }] })
+    const { result } = mount(() => kinds.useClassPosts(S, 'x1', { role: 'Parent' }))
+    await waitFor(() => expect(result.current.hasMore).toBe(true))
+    act(() => result.current.loadMore())
+    await waitFor(() => expect(result.current).toMatchObject({ rows: [{ postId: 'w1' }, { postId: 'w2' }], hasMore: false }))
+    expect(get.mock.calls.at(-1)).toMatchObject([`${X}/stream`, { schoolId: S, cursor: 'c2' }, { meta: { roleContext: 'Parent' } }])
   })
 })
 
@@ -398,6 +455,9 @@ const familyReads: [string, (role: Role) => unknown][] = [
   ['a class', (role) => kinds.useSectionRecord(S, 'x1', { role })],
   ['a class roster', (role) => kinds.useSectionRoster(S, 'x1', { role })],
   ['lessons', (role) => kinds.useLessons(S, 'x1', { role })],
+  ['a lesson plan', (role) => kinds.useLessonPlan(S, 'x1', { role })],
+  ['class posts', (role) => kinds.useClassPosts(S, 'x1', { role })],
+  ['comments', (role) => kinds.usePostComments(S, 'x1', post, { role })],
   ['a diary', (role) => kinds.useDiary(S, 'x1', week, { role })],
 ]
 
@@ -424,7 +484,7 @@ describe('a student and another student\'s records', () => {
   })
 
   it('is refused another student\'s record and attendance, and gets nothing to show', async () => {
-    refuse = (url) => url.includes('/st2')
+    refuse = (url) => (url.includes('/st2') ? 403 : undefined)
     const { result } = mount(() => [
       kinds.useStudentRecord(S, 'st2', { role: 'Student' }),
       kinds.useStudentProfile(S, 'st2', { role: 'Student' }),
