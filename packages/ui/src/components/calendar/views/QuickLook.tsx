@@ -33,7 +33,7 @@ const TONE: Record<StatusTone, string> = { warning: 'text-state-warning-fg', dan
 function KindWord({ look, kinds, words }: { look: QuickLookModel; kinds: KindRegistry; words: LookWords }) {
   return (
     <>
-      {kinds.layerOf(look.kind) && <KindMark kind={look.kind} kinds={kinds} />}
+      {kinds.layerOf(look.kind) && <KindMark kind={look.kind} kinds={kinds} className="mr-1.5" />}
       {look.fromOrganization && <OrganizationMark words={words.fromOrganization} />}
       {glyphOf(kinds, look.kind).word}
     </>
