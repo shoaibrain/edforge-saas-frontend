@@ -105,7 +105,7 @@ export const KIND_RIGHTS: Record<KindId, KindRights> = {
   attendance: { create: [], job: { teacher: { due: j('take-attendance') } }, more: {} },
   'absence-note': {
     create: [],
-    job: each([...LEAD, 'teacher'], { waiting: j('approve-note'), approved: j('queue-texts') }),
+    job: each(['admin', 'staff'], { ready: j('queue-texts') }),
     more: {},
   },
   leave: {
@@ -123,7 +123,7 @@ export const KIND_RIGHTS: Record<KindId, KindRights> = {
     more: { ...each(['admin', 'accountant'], ['print-invoice', 'propose-credit-note', 'ask-to-void']), principal: ['print-invoice'] },
   },
   payment: {
-    create: ['admin', 'accountant', 'principal', 'vice-principal'],
+    create: ['admin', 'accountant', 'principal'],
     job: each(['admin', 'accountant'], { default: quiet('send-receipt') }),
     more: each(['admin', 'accountant'], ['print-receipt', 'ask-to-refund']),
   },
