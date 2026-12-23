@@ -1,8 +1,36 @@
 import { useEffect, useRef } from 'react'
+import { useBreakpoint } from '../../hooks/useBreakpoint'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 
 export const EASE = 'cubic-bezier(.2,.8,.2,1)'
 export const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 export const canAnimate = (el: Element | null | undefined): el is Element => !!el && typeof (el as Element).animate === 'function'
+
+export type Device = 'phone' | 'ipad' | 'desktop'
+
+/** The kit's three devices: the phone breakpoint, then touch without hover as the iPad. */
+export function useDevice(): Device {
+  const bp = useBreakpoint()
+  const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
+  return bp === 'phone' ? 'phone' : touch ? 'ipad' : 'desktop'
+}
+
+/** Width of one of n tiles across the screen, as the kit's across(). */
+export const across = (n: number, gap: number, pad = 32) => Math.floor((Math.min(innerWidth, 1180) - pad - gap * (n - 1)) / n)
+
+/* The tile is measured as it stands at rest: on touch React opens a layer while the tile is still pressed (scaled), which the kit never sees. */
+export function atRest(src: Element) {
+  const a = src.getBoundingClientRect()
+  const on = src.closest<HTMLElement>('.ed-stand > *')
+  const r = on?.getBoundingClientRect()
+  const s = on && r && on.offsetWidth ? r.width / on.offsetWidth : 1
+  if (!r || Math.abs(s - 1) < 0.001) return a
+  const cx = r.left + r.width / 2
+  const cy = r.top + r.height / 2
+  const top = cy + (a.top - cy) / s
+  const height = a.height / s
+  return { left: cx + (a.left - cx) / s, top, width: a.width / s, height, bottom: top + height }
+}
 
 interface Layer {
   el: () => HTMLElement | null

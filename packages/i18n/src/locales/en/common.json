@@ -483,6 +483,8 @@
     "theDocument": "The document",
     "asTaken": "See the photo as it was taken",
     "straightened": "See it straightened",
-    "save": "Save"
+    "save": "Save",
+    "findByName": "Find by name",
+    "noOneByThatName": "No one by that name here."
   }
 }

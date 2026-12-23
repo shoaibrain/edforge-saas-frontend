@@ -2,10 +2,8 @@ import { createContext, useCallback, useContext, useLayoutEffect, useRef, useSta
 import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, Download, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useBreakpoint } from '../../hooks/useBreakpoint'
-import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { kindOf, ratioOf } from './kinds'
-import { calm, canAnimate, EASE, useLayer } from './layer'
+import { atRest, calm, canAnimate, EASE, useDevice, useLayer } from './layer'
 import { Preview } from './Preview'
 import type { Face, PageImage } from './types'
 
@@ -43,19 +41,6 @@ export interface ReaderProps {
   onDownload?(doc: ReaderDoc): void
 }
 
-type Device = 'phone' | 'ipad' | 'desktop'
-
-/* The tile is measured as it stands at rest: on touch React opens the reader while the tile is still pressed (scaled), which the kit never sees. */
-function atRest(src: Element) {
-  const a = src.getBoundingClientRect()
-  const on = src.closest<HTMLElement>('.ed-stand > *')
-  const r = on?.getBoundingClientRect()
-  const s = on && r && on.offsetWidth ? r.width / on.offsetWidth : 1
-  if (!r || Math.abs(s - 1) < 0.001) return a
-  const cx = r.left + r.width / 2
-  const cy = r.top + r.height / 2
-  return { left: cx + (a.left - cx) / s, top: cy + (a.top - cy) / s, width: a.width / s }
-}
 
 const ReaderShow = createContext<{ show(id: string): void; shown: string | null }>({ show: () => {}, shown: null })
 
@@ -67,9 +52,7 @@ function pagesOf(face: Face): Face[] {
 /** The document full size, with a side for Facts, a Question or actions. Pages turn; a set steps. */
 export function Reader({ docs, at: start = 0, from, onClose, onMove, onDownload }: ReaderProps) {
   const { t } = useTranslation('common')
-  const bp = useBreakpoint()
-  const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
-  const device: Device = bp === 'phone' ? 'phone' : touch ? 'ipad' : 'desktop'
+  const device = useDevice()
   const ph = device === 'phone'
   const set = docs.length > 1
   const [at, setAt] = useState(start)
