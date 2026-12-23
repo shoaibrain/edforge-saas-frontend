@@ -12,6 +12,9 @@ function linesOf(el: HTMLElement): { count: number; height: number } {
 
 const tooWide = (el: HTMLElement) => el.scrollWidth > el.clientWidth + 1
 
+/** `scrollWidth` rounds, and half a pixel is enough to cut the last letter, so a title's own words are measured too. */
+const cutShort = (title: HTMLElement, words: HTMLElement) => tooWide(title) || words.getBoundingClientRect().right > title.getBoundingClientRect().right + 0.1
+
 /**
  * Every word on a tile shows whole. The title takes the lines it needs and
  * gives way to its short form when the full one cannot fit; a line below it
@@ -34,7 +37,7 @@ export function fitTile(tile: HTMLElement, height: number): void {
   let room = height - (parseFloat(box.paddingTop) || 0) - (parseFloat(box.paddingBottom) || 0)
   let words = linesOf(title)
   const most = Math.max(1, Math.floor((room + 1) / words.height))
-  if (full && short && (words.count > most || tooWide(title))) {
+  if (full && short && (words.count > most || cutShort(title, full))) {
     show(full, false)
     show(short, true)
     words = linesOf(title)

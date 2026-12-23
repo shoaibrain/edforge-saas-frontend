@@ -19,7 +19,7 @@ import {
   UserX,
   Users,
 } from 'lucide-react'
-import { HeartPulseGlyph, ListChecksGlyph, MegaphoneGlyph } from './glyphs'
+import { HeartPulseIcon, ListChecksIcon, MegaphoneIcon } from '../../icons'
 
 export type LayerId = 'events' | 'health' | 'holidays' | 'exams' | 'staff' | 'fees' | 'leave'
 
@@ -53,14 +53,14 @@ export interface CalendarKindDef {
 }
 
 const BUILT_IN: readonly CalendarKindDef[] = [
-  { id: 'exam', glyph: ListChecksGlyph, layer: 'exams', word: 'Exam' },
+  { id: 'exam', glyph: ListChecksIcon, layer: 'exams', word: 'Exam' },
   { id: 'deadline', glyph: Clock, layer: 'exams', word: 'Deadline' },
   { id: 'academic', glyph: BookOpen, layer: 'events', word: 'Class activity' },
-  { id: 'school', glyph: MegaphoneGlyph, layer: 'events', word: 'School event' },
+  { id: 'school', glyph: MegaphoneIcon, layer: 'events', word: 'School event' },
   { id: 'drill', glyph: Siren, layer: 'events', word: 'Drill' },
   { id: 'club', glyph: Trophy, layer: 'events', word: 'Club' },
   { id: 'transport', glyph: Bus, layer: 'events', word: 'Transport' },
-  { id: 'health', glyph: HeartPulseGlyph, layer: 'health', word: 'Health' },
+  { id: 'health', glyph: HeartPulseIcon, layer: 'health', word: 'Health' },
   { id: 'meeting', glyph: Users, layer: 'staff', word: 'Staff' },
   { id: 'fees', glyph: Banknote, layer: 'fees', word: 'Fees' },
   { id: 'holiday', glyph: CalendarOff, layer: 'holidays', word: 'No school' },
