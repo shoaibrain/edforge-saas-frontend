@@ -97,7 +97,8 @@ export interface ScoreOptions {
 /** The score's parameters, the settle limits and the calibration expectations (calibration.json). */
 export const CALIBRATION: {
   score: ScoreOptions
-  faithful: number
+  structure: { pass: number; tolerance: Record<string, number> }
+  floor: number
   settle: { timeoutMs: number; stableMs: number; minText: number }
   expect: Record<string, Record<string, unknown>>
 } = JSON.parse(readFileSync(new URL('./calibration.json', import.meta.url), 'utf8'))

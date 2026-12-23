@@ -1,5 +1,5 @@
 {
-  "$comment": "faithful: the pass mark of a parity score (a capture scoring >= faithful is labelled faithful, anything lower is not); later verifiers judge against it. The parity score's parameters and the expectations `pnpm design:calibrate` holds it to (scripts/design-parity/calibrate.spec.ts). score: read by composeDiff in probes.mjs for every parity capture. settle: how long a React capture may take to lose its loading placeholders before it is recorded as FAILED (load) and never scored. Change a number here only with a calibration run that passes.",
+  "$comment": "structure decides a capture: its landmark checks (scripts/design-parity/structure.mjs) must pass `pass` percent with no critical check failing (a font, the page ground, the filled-button count). floor: the pixel score below which a capture is broken (blank, a skeleton, the wrong page) whatever the structure says. score: the pixel score's parameters (probes.mjs composeDiff); the pixel score measures registration, not fidelity (frontend-build/golden/gate-calibration.md), so it is reported for the eye pass and only gates through floor. settle: how long a React capture may take to lose its loading placeholders before it is recorded as FAILED (load). Change a number here only with a calibration run (`pnpm design:calibrate`) that passes.",
   "score": {
     "threshold": 0.025,
     "dmax": 0.06,
@@ -9,48 +9,167 @@
     "shift": 3,
     "blankWeight": 0.25,
     "worstShare": 0.1,
-    "weights": { "pixels": 0.3, "regions": 0.5, "worst": 0.2 }
+    "weights": {
+      "pixels": 0.3,
+      "regions": 0.5,
+      "worst": 0.2
+    }
   },
-  "faithful": 90,
-  "settle": { "timeoutMs": 30000, "stableMs": 800, "minText": 40 },
+  "structure": {
+    "pass": 90,
+    "tolerance": {
+      "px": 8,
+      "fontSize": 1,
+      "fontWeight": 100,
+      "colour": 12,
+      "height": 4,
+      "share": 0.03,
+      "columns": 0.06,
+      "pitch": 1,
+      "gap": 6,
+      "cards": 1
+    }
+  },
+  "floor": 30,
+  "settle": {
+    "timeoutMs": 30000,
+    "stableMs": 800,
+    "minText": 40
+  },
   "expect": {
     "self": {
       "$comment": "(a) An approved screen against a second load of itself.",
-      "screens": ["shell-today-today", "shell-calendar-week", "shell-calendar-month", "shell-table-students", "shell-schools-all-schools"],
-      "devices": ["phone", "ipad", "desktop"],
-      "themes": ["light", "dark"],
+      "screens": [
+        "shell-today-today",
+        "shell-calendar-week",
+        "shell-calendar-month",
+        "shell-table-students",
+        "shell-schools-all-schools"
+      ],
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
       "min": 99
     },
     "cross": {
       "$comment": "(b) Approved Today against approved screens with a different layout (the sidebar and dock screens draw Today underneath, so they are not in this list).",
       "base": "shell-today-today",
-      "others": ["shell-calendar-week", "shell-calendar-day", "shell-calendar-month", "shell-calendar-schedule", "shell-table-students", "shell-schools-all-schools"],
-      "devices": ["phone", "desktop"],
-      "themes": ["light", "dark"],
+      "others": [
+        "shell-calendar-week",
+        "shell-calendar-day",
+        "shell-calendar-month",
+        "shell-calendar-schedule",
+        "shell-table-students",
+        "shell-schools-all-schools"
+      ],
+      "devices": [
+        "phone",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
       "max": 70
     },
     "broken": {
       "$comment": "(c) The React route with its data held forever (loading skeleton) and with nothing rendered (blank ground): the capture must be FAILED (load), and the picture, scored anyway, must stay under max.",
       "screen": "shell-today-today",
-      "devices": ["phone", "desktop"],
-      "themes": ["light"],
+      "devices": [
+        "phone",
+        "desktop"
+      ],
+      "themes": [
+        "light"
+      ],
       "max": 60
     },
     "nearMiss": {
-      "$comment": "(e) The approved Today against itself with one deliberate fault: the font swapped to a serif, the ground colour changed to grey, everything shifted by `shift` px. Each must score under max, so a parameter change cannot blunt the score's sensitivity.",
+      "$comment": "(e) The approved Today against itself with one deliberate fault: the font swapped to a serif, the ground colour changed to grey. Each must score under max on pixels, so a parameter change cannot blunt the score's sensitivity. A shift is not a fault: structure ignores it.",
       "screen": "shell-today-today",
-      "devices": ["phone", "desktop"],
-      "themes": ["light"],
-      "faults": ["serif-font", "grey-ground", "shifted"],
+      "devices": [
+        "phone",
+        "desktop"
+      ],
+      "themes": [
+        "light"
+      ],
+      "faults": [
+        "serif-font",
+        "grey-ground"
+      ],
       "shift": 12,
       "max": 80
     },
     "sweep": {
       "$comment": "(d) The design sweep on the approved HTML: the rules hold on the screens they were written against.",
       "screens": "^(shell-today-today|shell-calendar-week|shell-table-students)$",
-      "themes": ["light", "dark", "light-more-contrast", "dark-more-contrast"],
-      "langs": ["en", "ne"],
+      "themes": [
+        "light",
+        "dark",
+        "light-more-contrast",
+        "dark-more-contrast"
+      ],
+      "langs": [
+        "en",
+        "ne"
+      ],
       "maxFindings": 0
+    },
+    "structure": {
+      "$comment": "(f) Structure (structure.mjs). Each approved screen against an edited copy of itself: as loaded (self), its content pushed down 20 px (shifted), a breadcrumb row added (breadcrumb), other row texts (texts), a serif font, a grey ground. Then uat's old pages (slop), whose React routes must fail.",
+      "screens": [
+        "shell-table-students",
+        "shell-today-today",
+        "shell-schools-all-schools"
+      ],
+      "devices": [
+        "phone",
+        "desktop"
+      ],
+      "themes": [
+        "light"
+      ],
+      "cases": {
+        "self": {
+          "min": 100
+        },
+        "shifted": {
+          "min": 95
+        },
+        "breadcrumb": {
+          "failed": 1
+        },
+        "texts": {
+          "min": 90
+        },
+        "serif-font": {
+          "critical": 1
+        },
+        "grey-ground": {
+          "critical": 1
+        }
+      },
+      "slop": {
+        "screens": [
+          "shell-today-today",
+          "shell-table-students"
+        ],
+        "devices": [
+          "phone",
+          "desktop"
+        ],
+        "themes": [
+          "light"
+        ],
+        "minFailed": 3
+      }
     }
   }
 }
