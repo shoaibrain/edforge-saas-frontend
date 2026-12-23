@@ -131,7 +131,7 @@ export function Reader({ docs, at: start = 0, from, onClose, onMove, onDownload 
         v.scrollTop += a.top + (m.y + m.h / 2) * a.height - b.top - b.height / 2
       })
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- width() and the page's marks are read from refs at call time; the close-up is rebuilt only when the page, its size or the device changes
     [cur, W, H, device],
   )
 
@@ -175,7 +175,7 @@ export function Reader({ docs, at: start = 0, from, onClose, onMove, onDownload 
         rest()
       }
     } else setTimeout(rest)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the reader flies in once, from where its paper lay when it opened
   }, [])
 
   useLayoutEffect(() => {
