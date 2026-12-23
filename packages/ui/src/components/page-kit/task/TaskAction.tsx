@@ -1,6 +1,6 @@
 /**
- * A task page's own button on a desktop (kit `ef-btn`): 44px, the medium
- * radius, 15px semibold. `filled` is the page's one filled button (P-2);
+ * A task page's own button on a desktop (kit `ef-btn`): 40px, the medium
+ * radius, 14px semibold. `filled` is the page's one filled button (P-2);
  * `gray` is a quiet choice on a gray fill; otherwise it is plain tint words.
  */
 import type { ComponentType } from "react";
@@ -34,7 +34,7 @@ export function TaskAction({
       onClick={onPress}
       disabled={!enabled}
       className={cn(
-        "ef-press inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] px-4.5 text-phone-subhead font-semibold disabled:cursor-not-allowed disabled:opacity-45",
+        "ef-press inline-flex min-h-10 items-center justify-center gap-2 rounded-[var(--radius-md)] px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-45",
         filled
           ? "bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]"
           : gray

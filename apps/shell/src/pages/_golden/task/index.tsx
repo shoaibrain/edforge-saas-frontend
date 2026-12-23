@@ -9,14 +9,15 @@
  * (forms and page states, sheet kit).
  */
 import { useState } from "react";
+import { useDockPlace } from "@edforge/config/dock-place";
 import {
-  AlertCircle,
   Clock,
   Percent,
   Users,
   Check,
   Plus,
   Printer,
+  WifiOff,
   X,
 } from "lucide-react";
 import {
@@ -37,6 +38,8 @@ import {
   TaskPage,
   TaskPreview,
   TaskStep,
+  TaskStepSkeleton,
+  TaskNote,
   useIsPhone,
   useMediaQuery,
 } from "@edforge/ui";
@@ -100,6 +103,7 @@ export default function TaskGolden() {
   const [view, setView] = useState("paper");
   const [out, setOut] = useState("now");
   useTaskFrame({ title: "Bill students" });
+  useDockPlace({ shape: "task", kind: "Invoice" });
   const sum = total(fees);
   const f = FAMILIES[family];
   const lines = linesFor(family, fees);
@@ -156,9 +160,19 @@ export default function TaskGolden() {
     );
   }
 
+  const desktop = !phone && !touch;
+  const head = desktop ? (
+    <PageHead
+      back={{ label: "Accounts", onPress: () => undefined }}
+      title="Bill students"
+      sub="Bill a class or the whole school at once. Nothing is sent until you issue."
+    />
+  ) : null;
+
   if (state === "loading") {
     return (
       <TaskPage>
+        {head}
         <TaskLayout
           side={
             phone ? undefined : (
@@ -167,16 +181,35 @@ export default function TaskGolden() {
           }
         >
           {[1, 2, 3].map((n) => (
-            <div
-              key={n}
-              className="mb-3 space-y-2 rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-5"
-            >
-              <Skeleton className="h-4 w-[30%]" />
-              <Skeleton className="h-3 w-[80%]" />
-              <Skeleton className="h-3 w-[60%]" />
-            </div>
+            <TaskStepSkeleton key={n} />
           ))}
         </TaskLayout>
+        {desktop ? null : (
+          <TaskCommit
+            outcome={
+              phone ? (
+                <>
+                  {num(STUDENTS)} invoices · <b>{money(sum)}</b> in total
+                </>
+              ) : undefined
+            }
+            wayOut={{ label: "Cancel", onPress: () => undefined }}
+            quiet={{
+              label: "Keep as draft",
+              shortLabel: "Draft",
+              onPress: () => undefined,
+            }}
+            commit={
+              phone
+                ? {
+                    label: `Issue ${num(STUDENTS)} invoices`,
+                    enabled: false,
+                    onPress: () => undefined,
+                  }
+                : undefined
+            }
+          />
+        )}
       </TaskPage>
     );
   }
@@ -231,18 +264,15 @@ export default function TaskGolden() {
     </TaskPreview>
   );
 
-  const desktop = !phone && !touch;
-  const head = desktop ? (
-    <PageHead
-      back={{ label: "Accounts", onPress: () => undefined }}
-      title="Bill students"
-      sub="Bill a class or the whole school at once. Nothing is sent until you issue."
-    />
-  ) : null;
-
   return (
     <TaskPage>
       {head}
+      {offline ? (
+        <TaskNote icon={WifiOff}>
+          <b>Offline.</b> Issuing needs a connection. Everything you choose is
+          kept here as a draft.
+        </TaskNote>
+      ) : null}
       <TaskLayout
         side={
           phone ? undefined : (
@@ -291,22 +321,6 @@ export default function TaskGolden() {
           )
         }
       >
-        {offline ? (
-          <p
-            role="status"
-            className="mb-3 flex items-start gap-2 text-sm text-[rgb(var(--text-secondary))]"
-          >
-            <AlertCircle
-              aria-hidden="true"
-              className="mt-0.5 h-4 w-4 flex-none"
-            />
-            <span>
-              <b className="text-[rgb(var(--text-primary))]">Offline.</b>{" "}
-              Issuing needs a connection. Everything you choose is kept here as
-              a draft.
-            </span>
-          </p>
-        ) : null}
         <TaskStep
           id="s1"
           n={1}
@@ -377,7 +391,7 @@ export default function TaskGolden() {
               >
                 <TaskLine
                   flush={i === 0}
-                  className="items-start text-sm"
+                  className="items-start text-sm leading-5.5 [&_small]:leading-5.5"
                   lead={
                     <span
                       aria-hidden="true"
