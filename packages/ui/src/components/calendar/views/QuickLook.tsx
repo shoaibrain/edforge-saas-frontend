@@ -173,7 +173,7 @@ export function QuickLookSheet({ look, kinds, onClose, actions, words = LOOK_WOR
         <>
           <span className="mb-0.5 block font-sans text-phone-footnote font-semibold leading-4.5 text-text-secondary">
             <KindWord look={shown} kinds={kinds} words={words} />
-          </span>
+          </span>{' '}
           {shown.title}
         </>
       }

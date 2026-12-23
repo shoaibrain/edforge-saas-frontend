@@ -10,7 +10,8 @@ export interface CalendarPaneProps extends HTMLAttributes<HTMLElement> {
 export function CalendarPane({ aside, className, children, ...rest }: CalendarPaneProps) {
   return (
     <section {...rest} className={cn('relative overflow-clip rounded-[18px] border-[0.5px] border-separator bg-background-secondary phone:rounded-2xl', aside && 'flex items-stretch', className)}>
-      {aside ? <div className="min-w-0 flex-1">{children}</div> : children}
+      {/* Always wrapped, so a column that opens doesn't rebuild the view and drop its focus. */}
+      <div className={cn(aside && 'min-w-0 flex-1')}>{children}</div>
       {aside}
     </section>
   )
