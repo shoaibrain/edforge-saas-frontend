@@ -224,7 +224,7 @@ function LayerRow({ layer, kinds, words, onToggle, onAlone }: LayerProps) {
     >
       <KindTile kind={layer.kind} kinds={kinds} />
       <span className="flex min-w-0 flex-1 flex-col text-text-secondary">
-        <b className={cn('text-base font-semibold leading-5.25', layer.on && 'text-text-primary')}>{layer.word}</b>
+        <b className="text-base font-semibold leading-5.25">{layer.word}</b>
         {layer.count !== undefined && <i className="text-phone-footnote not-italic leading-4.5">{words.thisWeek(layer.count)}</i>}
       </span>
       {layer.on && <Check aria-hidden="true" className="h-5 w-5 flex-none text-tint-ink" strokeWidth={1.75} />}
