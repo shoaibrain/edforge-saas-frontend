@@ -143,7 +143,7 @@ export function classesSheet(o: ClassesSheetOptions): TableSheet<ClassRow> {
       ? [
           { id: 'teacher', label: t('classes.col.teacher'), cell: teacherCell },
           { id: 'students', label: t('classes.col.students'), cell: (r) => <SizeText row={r} t={t} num={num} /> },
-          // On my watch list: the counselor's watch list has no read yet (edforge#2200 Q93); the column waits for it.
+          // On my watch list: no counselor watch list exists yet (edforge#2200 Q92, backend release 2), so the column is left out.
         ]
       : [
           { id: 'teacher', label: t('classes.col.teacher'), cell: teacherCell },
