@@ -31,8 +31,23 @@ const GLYPH: Record<JobGlyph, ReactNode> = {
 
 const FINANCE_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-area-finance-soft text-area-finance-ink"><FileText aria-hidden="true" /></span>
 
-/** Where a design link opens. One place to change once the places contract gives URLs. */
-export type PlaceHref = (to: string) => string
+/** Where a design link opens on uat (placeHref); null while nothing there opens it, and then the button stays off (TD-1). */
+export type PlaceHref = (to: string) => string | null
+
+function withHref<A extends { to: string }>(a: A | undefined, href: PlaceHref): A | undefined {
+  const to = a && href(a.to)
+  return a && to ? { ...a, to } : undefined
+}
+
+function pill(a: { label: string; to: string }, href: PlaceHref) {
+  const to = href(a.to)
+  return to ? <OverviewPill href={to}>{a.label}</OverviewPill> : undefined
+}
+
+function footOf(f: { label: string; to: string; aria: string } | undefined, href: PlaceHref) {
+  const to = f && href(f.to)
+  return f && to ? { label: f.label, to, aria: f.aria } : undefined
+}
 
 const PARTS: TodayParts = {
   Filled: ({ to, children }) => <a className="ef-sbtn filled" href={to}>{children}</a>,
@@ -72,12 +87,15 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
         staffIn: [staff.in, staff.onStaff],
         inSession: day.inSession != null ? known(day.inSession) : undefined,
       }),
-      rows: day.rows,
-      jobs: leaderJobs(persona, { takesPayments: canMoney }).map((j) => ({ key: j.key, label: j.label, to: href(j.to), icon: GLYPH[j.glyph] })),
+      rows: day.rows.map((r) => ({ ...r, items: r.items.map((it) => ({ ...it, action: withHref(it.action, href) })) })),
+      jobs: leaderJobs(persona, { takesPayments: canMoney }).flatMap((j) => {
+        const to = href(j.to)
+        return to ? [{ key: j.key, label: j.label, to, icon: GLYPH[j.glyph] }] : []
+      }),
       needs: [
-        ...(need ? [{ key: need.key, tile: FINANCE_TILE, title: need.title, sub: need.sub, subTone: need.subTone, action: <OverviewPill href={href(need.action.to)}>{need.action.label}</OverviewPill> }] : []),
+        ...(need ? [{ key: need.key, tile: FINANCE_TILE, title: need.title, sub: need.sub, subTone: need.subTone, action: pill(need.action, href) }] : []),
       ],
-      blocks: desk ? [{ key: 'counter', title: desk.title, summary: desk.summary, rows: [], foot: desk.foot && { label: desk.foot.label, to: href(desk.foot.to), aria: desk.foot.aria } }] : [],
+      blocks: desk ? [{ key: 'counter', title: desk.title, summary: desk.summary, rows: [], foot: footOf(desk.foot, href) }] : [],
     }
   }, [persona, late.count, late.amount, money, counter.data, now, attendance.in, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href])
 

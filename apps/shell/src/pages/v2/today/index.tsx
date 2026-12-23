@@ -1,23 +1,20 @@
 /**
  * Today on the locked v2 design (place `today`, /home). The shell renders this
- * page for the personas in `roles.ts` when the v2 switch is on (dock lane, G-2);
- * every other persona keeps the live page.
+ * page for the roles in `roles.ts` when the v2 switch is on (pages/v2/README.md);
+ * every other role keeps the live page.
  */
 import { useAppStore } from '../../../stores/app.store'
 import { useAuthStore } from '../../../stores/auth.store'
-import { phonePersona } from '../../../lib/phone-persona'
-import { LeaderPage, type PlaceHref } from './LeaderPage'
-
-// Until the places contract gives each place its URL (asked of the dock lane).
-const href: PlaceHref = (to) => `/${to}`
+import { placeHref, v2Role } from '../../../config/nav-v2'
+import { LeaderPage } from './LeaderPage'
 
 export default function TodayV2() {
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
-  const persona = phonePersona(user, schoolId)
-  if (!schoolId) return null
-  if (persona === 'admin' || persona === 'principal' || persona === 'vp') {
-    return <LeaderPage persona={persona === 'vp' ? 'vice-principal' : persona} schoolId={schoolId} href={href} />
+  const role = v2Role(user, schoolId)
+  if (!schoolId || !role) return null
+  if (role === 'admin' || role === 'principal' || role === 'vice-principal') {
+    return <LeaderPage persona={role} schoolId={schoolId} href={(to) => placeHref(to, role)} />
   }
   return null
 }

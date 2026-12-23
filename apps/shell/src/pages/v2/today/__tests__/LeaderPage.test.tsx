@@ -27,7 +27,7 @@ vi.mock('../../../../components/home/phone/hooks', () => ({ useWholeMoney: () =>
 vi.mock('../useLeaderDay', () => ({
   useLeaderDay: () => ({
     state: 'ready', offClock: [], inSession: 26,
-    rows: [{ key: 'p1', time: '9:30 AM', name: 'Period 1', st: 'past', items: [{ key: 'nm', title: 'Grade 9 B and Grade 7 A didn’t take attendance', sub: 'Period 1 ended at 10:15 AM. Their teachers are Richard Brennan and Bella Rivera.', tone: 'warning', action: { label: 'See the 2 classes', look: 'tonal', to: '/classes/list#not-marked' } }] }],
+    rows: [{ key: 'p1', time: '9:30 AM', name: 'Period 1', st: 'past', items: [{ key: 'nm', title: 'Grade 9 B and Grade 7 A didn’t take attendance', sub: 'Period 1 ended at 10:15 AM. Their teachers are Richard Brennan and Bella Rivera.', tone: 'warning', action: { label: 'See the 2 classes', look: 'tonal', to: 'classes/list#not-marked' } }] }],
   }),
 }))
 
@@ -54,5 +54,12 @@ describe('LeaderPage (admin)', () => {
     expect(screen.queryByText('24 invoices are late')).toBeNull()
     expect(screen.queryByText(/payments, \$/)).toBeNull()
     expect(screen.queryByText('$273,200')).toBeNull()
+  })
+
+  it('leaves a button off while nothing on uat opens its place (TD-1)', () => {
+    render(<LeaderPage persona="admin" schoolId="s" href={(to) => (to.startsWith('accounts') || to === 'admit' ? null : `/${to}`)} />)
+    expect(screen.getByText('24 invoices are late')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'See 24 late invoices' })).toBeNull()
+    expect(screen.queryByText('Admit a student')).toBeNull()
   })
 })
