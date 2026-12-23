@@ -1,0 +1,36 @@
+/*
+ * Values the design kit draws that tokens.json does not carry yet. Each is
+ * transcribed from the kit and named here, so no screen types a literal.
+ */
+
+/* Paper at night (SP-7, ruling 23): in dark a document stays paper, a dimmed,
+   slightly warm sheet (kit bundle.css). */
+:root { --paper-night: brightness(.82) sepia(.14); }
+
+/*
+ * Layers of dated things (CL-8): the fill says whose it is. Transcribed from the
+ * design kit (shell.css, "Layers of dated things"); the dark fills are the kit's
+ * hand-tuned values, which tokens.json does not carry yet.
+ * Exams, health, fees and staff each have a fill; events, holidays and leave share one.
+ */
+:root, [data-theme="light"], [data-theme="light-more-contrast"], .ef-look-light {
+  --layer-exams-fill: color-mix(in srgb, rgb(var(--area-academics-mark)) 30%, rgb(var(--background-secondary)));
+  --layer-health-fill: color-mix(in srgb, rgb(var(--area-care-mark)) 20%, rgb(var(--background-secondary)));
+  --layer-fees-fill: color-mix(in srgb, rgb(var(--area-finance-mark)) 22%, rgb(var(--background-secondary)));
+  --layer-staff-fill: color-mix(in srgb, rgb(var(--area-people-mark)) 9%, rgb(var(--background-secondary)));
+  --layer-events-fill: rgb(var(--background-secondary));
+}
+.dark, [data-theme="dark"], .ef-look-dark {
+  --layer-exams-fill: #3b2f6e;
+  --layer-health-fill: #26372a;
+  --layer-fees-fill: #1f3350;
+  --layer-staff-fill: #33252f;
+  --layer-events-fill: rgb(var(--background-tertiary));
+}
+[data-theme="dark-more-contrast"] {
+  --layer-exams-fill: #43357c;
+  --layer-health-fill: #2c3f30;
+  --layer-fees-fill: #243a5a;
+  --layer-staff-fill: #3a2a36;
+  --layer-events-fill: rgb(var(--background-tertiary));
+}
