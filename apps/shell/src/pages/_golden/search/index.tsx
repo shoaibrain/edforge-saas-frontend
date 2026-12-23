@@ -5,7 +5,7 @@
  * screen's fixture: the kit draws, the page decides what matches.
  */
 import { useMemo, useState, type ReactNode } from 'react'
-import { CalendarCheck, CalendarX, ClipboardCheck, FileText, GraduationCap, Presentation, Receipt, UserPlus } from 'lucide-react'
+import { CalendarCheck, CalendarX, ClipboardCheck, FileText, GraduationCap, Presentation, ReceiptText, UserPlus } from 'lucide-react'
 import {
   Avatar,
   JobChip,
@@ -41,11 +41,11 @@ const BEFORE: Row[] = [
   { id: 'go-academics', section: 'Go to', title: 'Academics', sub: 'Students, classes and exams', glyph: <GraduationCap /> },
   { id: 'need-leave', section: 'Needs you', title: '8 leave requests are waiting', sub: '3 staff and 5 students', glyph: <CalendarX /> },
   { id: 'need-roll', section: 'Needs you', title: '2 classes haven’t taken attendance', sub: 'Grade 9 B and Grade 7 A', glyph: <ClipboardCheck /> },
-  { id: 'need-late', section: 'Needs you', title: '24 invoices are late', sub: 'Finance · $143,280', glyph: <Receipt /> },
+  { id: 'need-late', section: 'Needs you', title: '24 invoices are late', sub: 'Finance · $143,280', glyph: <ReceiptText /> },
 ]
 
 const ETHAN: Row = { id: 'st-ec', section: 'Students', title: 'Ethan Carter', sub: 'Grade 8 B', face: 'Ethan Carter', say: 'Owes $4,500, 11 days late. Mother: Sarah Carter.', next: 'Take payment' }
-const INVOICE: Row = { id: 'in-ec', section: 'Invoices', title: 'Ethan Carter, January tuition', sub: '$4,500 · 11 days late · INV-2026-0412', warning: true, glyph: <Receipt /> }
+const INVOICE: Row = { id: 'in-ec', section: 'Invoices', title: 'Ethan Carter, January tuition', sub: '$4,500 · 11 days late · INV-2026-0412', warning: true, glyph: <ReceiptText /> }
 
 /** Typed ("eth", 7 results) and picked ("ethan", 3 results, Ethan open): search__search.js typed and picked. */
 const TYPED: Record<string, { rows: Row[]; count: number; open?: string; more?: Record<string, string> }> = {
@@ -133,7 +133,7 @@ export default function SearchGolden() {
       body.push(
         <SearchJobs key="jobs">
           <JobChip href="#admit" icon={<UserPlus aria-hidden="true" />}>Admit a student</JobChip>
-          <JobChip href="#bill" icon={<Receipt aria-hidden="true" />}>Bill students</JobChip>
+          <JobChip href="#bill" icon={<ReceiptText aria-hidden="true" />}>Bill students</JobChip>
           <JobChip href="#leave" icon={<CalendarCheck aria-hidden="true" />}>Approve leave</JobChip>
         </SearchJobs>,
       )
