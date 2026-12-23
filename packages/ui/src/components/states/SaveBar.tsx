@@ -4,14 +4,13 @@ import { cn } from '../../utils'
 import { useIsPhone } from '../../hooks/useBreakpoint'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 
-export type SaveBarState = 'changed' | 'saving' | 'error' | 'offline' | 'saved'
+export type SaveBarState = 'changed' | 'saving' | 'error' | 'saved'
 
 export interface SaveBarProps {
   /**
    * `changed`: the summary beside the button that names the result.
    * `saving`: the button turns busy and refuses a second tap.
    * `error`: one line in the danger colour beside the button, which retries.
-   * `offline`: the change is kept on this device and sends by itself.
    * `saved`: the bar goes away (the page shows its toast).
    */
   state: SaveBarState
@@ -27,10 +26,6 @@ export interface SaveBarProps {
   error?: { what: ReactNode; rest?: ReactNode }
   /** The retry button. @default 'Try again' */
   retryLabel?: string
-  /** The offline sentence. Kit default when left out. */
-  offlineText?: ReactNode
-  /** The offline button, e.g. "Save when back online". Defaults to `action`. */
-  offlineAction?: string
   onAction: () => void
   /** Why the button can't run yet, e.g. "Give it a title to add it." The button stays filled and refuses the tap. */
   blocked?: ReactNode
@@ -89,7 +84,6 @@ function usePaneLeft(bar: React.RefObject<HTMLElement | null>, shown: boolean): 
 }
 
 const ERROR = { what: "Couldn't save it.", rest: 'Nothing was saved.' }
-const OFFLINE_TEXT = "You're offline. It's kept on this device and sends when you're back."
 
 /**
  * The save bar of a settings page or task (the kit's `.savebar`, BB-2): a flat
@@ -106,8 +100,6 @@ export function SaveBar({
   busyLabel = 'Saving',
   error = ERROR,
   retryLabel = 'Try again',
-  offlineText = OFFLINE_TEXT,
-  offlineAction,
   onAction,
   blocked,
   quiet,
@@ -122,12 +114,12 @@ export function SaveBar({
   if (!shown) return null
 
   const busy = state === 'saving'
-  const refused = busy || (state === 'changed' && blocked !== undefined && blocked !== null && blocked !== false)
+  const refused = state === 'changed' && blocked !== undefined && blocked !== null && blocked !== false
   const style: CSSProperties = {}
   if (device === 'desktop' && left !== null) style.left = left
   if (lift > 0) style.bottom = lift
 
-  const label = state === 'error' ? retryLabel : state === 'offline' ? (offlineAction ?? action) : busy ? busyLabel : action
+  const label = state === 'error' ? retryLabel : busy ? busyLabel : action
 
   return (
     <div ref={ref} className={cn('ef-savebar', className)} data-device={device} data-state={state} data-kb={lift > 0 ? '' : undefined} style={style}>
@@ -140,11 +132,7 @@ export function SaveBar({
             {error.rest ? <> {error.rest}</> : null}
           </span>
         </p>
-      ) : state === 'offline' ? (
-        <p className="sum" role="status">
-          {offlineText}
-        </p>
-      ) : refused && !busy ? (
+      ) : refused ? (
         <p className="sum" aria-live="polite">
           {blocked}
         </p>
@@ -155,17 +143,17 @@ export function SaveBar({
         </p>
       ) : null}
       {quiet && (
-        <button type="button" className="ef-sbtn plain" onClick={quiet.onPress}>
+        <button type="button" className="ef-btn plain" onClick={quiet.onPress}>
           {quiet.label}
         </button>
       )}
       <button
         type="button"
-        className="ef-sbtn filled"
+        className="ef-btn filled"
         aria-busy={busy || undefined}
         aria-disabled={refused || undefined}
         onClick={() => {
-          if (!refused) onAction()
+          if (!refused && !busy) onAction()
         }}
       >
         {busy && <span className="ef-spin" aria-hidden />}

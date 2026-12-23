@@ -1,6 +1,6 @@
 /**
  * Page states from the locked kit: save bar (changed, saving, save error,
- * offline, saved), the quiet offline line, read-only values and the lock line.
+ * saved), the quiet offline line, read-only values and the lock line.
  */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -19,7 +19,7 @@ describe('SaveBar', () => {
     const bar = document.querySelector('.ef-savebar')!
     expect(bar.querySelector('.sum b')).toHaveTextContent('2 changes')
     expect(bar.querySelector('.sum small')).toHaveTextContent('Time zone, week starts')
-    expect(bar.querySelectorAll('.ef-sbtn.filled')).toHaveLength(1)
+    expect(bar.querySelectorAll('.ef-btn.filled')).toHaveLength(1)
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     expect(save).toHaveBeenCalledTimes(1)
   })
@@ -29,6 +29,7 @@ describe('SaveBar', () => {
     render(<SaveBar state="saving" summary="2 changes" action="Save changes" busyLabel="Saving" onAction={save} />)
     const button = screen.getByRole('button', { name: 'Saving' })
     expect(button).toHaveAttribute('aria-busy', 'true')
+    expect(button).not.toHaveAttribute('aria-disabled')
     expect(button.querySelector('.ef-spin')).not.toBeNull()
     fireEvent.click(button)
     expect(save).not.toHaveBeenCalled()
@@ -45,12 +46,6 @@ describe('SaveBar', () => {
     expect(line.parentElement).toBe(screen.getByRole('button', { name: 'Try again' }).parentElement)
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(save).toHaveBeenCalledTimes(1)
-  })
-
-  it('offline: says the change is kept on this device and names the button for later', () => {
-    render(<SaveBar state="offline" action="Add event" offlineAction="Add when back online" onAction={() => undefined} />)
-    expect(screen.getByRole('status')).toHaveTextContent("You're offline. It's kept on this device")
-    expect(screen.getByRole('button', { name: 'Add when back online' })).toBeInTheDocument()
   })
 
   it('saved: the bar goes away, the room stays out of the reading order', () => {
@@ -85,7 +80,7 @@ describe('SaveBar', () => {
     const draft = vi.fn()
     render(<SaveBar state="changed" summary="12 of 30 entered" action="Post scores" quiet={{ label: 'Save as draft', onPress: draft }} onAction={() => undefined} />)
     const buttons = screen.getAllByRole('button')
-    expect(buttons.map((b) => b.className)).toEqual(['ef-sbtn plain', 'ef-sbtn filled'])
+    expect(buttons.map((b) => b.className)).toEqual(['ef-btn plain', 'ef-btn filled'])
     fireEvent.click(buttons[0])
     expect(draft).toHaveBeenCalledTimes(1)
   })
@@ -128,6 +123,6 @@ describe('NoAccess', () => {
     render(<NoAccess />)
     expect(screen.getByRole('heading', { name: "You can't open this page" })).toBeInTheDocument()
     expect(screen.getByText('Ask your principal or an organization admin.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Back to Today' })).toHaveClass('ef-sbtn', 'plain')
+    expect(screen.getByRole('link', { name: 'Back to Today' })).toHaveClass('ef-btn', 'plain')
   })
 })

@@ -16,7 +16,7 @@ import { stateButton } from './state-button'
 export interface NoAccessProps {
   /** What can't be opened, as a sentence. Defaults to "You can't open this page". */
   title?: ReactNode
-  /** Who can grant it. Defaults to "Your school admin can give you access." */
+  /** Who can grant it. Defaults to "Ask your principal or an organization admin." */
   who?: ReactNode
   /**
    * The one way back. Defaults to Back to Today, going to `/home`. A plain
