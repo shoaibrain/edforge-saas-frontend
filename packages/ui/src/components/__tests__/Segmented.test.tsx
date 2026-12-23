@@ -32,4 +32,10 @@ describe('Segmented', () => {
     render(<Segmented aria-label="View" options={VIEWS} value="day" onChange={() => {}} />)
     expect(screen.getAllByRole('radio').map((r) => r.getAttribute('tabindex'))).toEqual(['0', '-1', '-1'])
   })
+
+  it('can have none chosen, keeping the first as the tab stop', () => {
+    render(<Segmented aria-label="View" options={VIEWS} value={null} onChange={() => {}} />)
+    expect(screen.getAllByRole('radio').map((r) => r.getAttribute('aria-checked'))).toEqual(['false', 'false', 'false'])
+    expect(screen.getAllByRole('radio')[0]!.getAttribute('tabindex')).toBe('0')
+  })
 })

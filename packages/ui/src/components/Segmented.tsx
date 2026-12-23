@@ -15,7 +15,8 @@ export interface SegmentedOption<V extends string> {
 
 export interface SegmentedProps<V extends string> {
   options: readonly SegmentedOption<V>[]
-  value: V
+  /** None is chosen while the page shows something else (the calendar's Schedule list). */
+  value: V | null
   onChange: (value: V) => void
   'aria-label': string
   /** Segments size to their words (the calendar's views) instead of a 44px floor. */
@@ -30,7 +31,8 @@ const MOVES: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: 
 
 export function Segmented<V extends string>({ options, value, onChange, 'aria-label': label, fit, className }: SegmentedProps<V>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([])
-  const current = Math.max(0, options.findIndex((o) => o.value === value))
+  const chosen = options.findIndex((o) => o.value === value)
+  const current = Math.max(0, chosen)
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const step = MOVES[e.key]
     const to = step ? (current + step + options.length) % options.length : e.key === 'Home' ? 0 : e.key === 'End' ? options.length - 1 : -1
@@ -47,7 +49,7 @@ export function Segmented<V extends string>({ options, value, onChange, 'aria-la
       className={cn('relative inline-flex gap-0.5 rounded-[10px] bg-background-tertiary p-0.5', className)}
     >
       {options.map((o, i) => {
-        const on = i === current
+        const on = i === chosen
         return (
           <button
             key={o.value}
@@ -57,7 +59,7 @@ export function Segmented<V extends string>({ options, value, onChange, 'aria-la
             type="button"
             role="radio"
             aria-checked={on}
-            tabIndex={on ? 0 : -1}
+            tabIndex={i === current ? 0 : -1}
             title={o.key ? `${o.label} · ${o.key}` : undefined}
             aria-keyshortcuts={o.key}
             onClick={() => onChange(o.value)}
