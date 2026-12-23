@@ -52,6 +52,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { scanLocale, scanSource } from '../guardrails/scan.mjs'
+import { LIST as LIST_NAME, allowedKeys as drawsAllowed, readList as readDrawsList } from './design-draws.mjs'
 import { countCssDisplayInRows, countCssMicroLabels } from '../guardrails/matchers.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
@@ -150,7 +151,7 @@ console.log(`gate: ${touched.length} touched files since ${BASE} (${mergeBase.sl
 // ── 0. The approved design: the lock holds, and no route is built without a place ──
 if (RUN_DESIGN) {
   const lines = []
-  for (const [script, args] of [['scripts/design-lock/lock.mjs', ['check']], ['scripts/design-lock/map-check.mjs', []], ['scripts/design-gate/contracts.mjs', ['--app', APP]], ['scripts/design-lock/routes.mjs', ['--base', BASE]]]) {
+  for (const [script, args] of [['scripts/design-lock/lock.mjs', ['check']], ['scripts/design-lock/map-check.mjs', []], ['scripts/design-gate/contracts.mjs', ['--app', APP]], ['scripts/design-gate/design-draws.mjs', ['--app', APP]], ['scripts/design-lock/routes.mjs', ['--base', BASE]]]) {
     const res = spawnSync('node', [join(ROOT, script), ...args], { cwd: ROOT, encoding: 'utf8' })
     const said = `${res.stdout}${res.stderr}`.trim()
     if (res.status !== 0) lines.push(...said.split('\n'))
@@ -199,6 +200,14 @@ if (RUN_SOURCE) {
 if (RUN_SOURCE) {
   const lines = []
   const approved = new Set((opt('--allow', process.env.DESIGN_GATE_ALLOWS ?? '') || '').split(',').map((a) => a.trim()).filter(Boolean))
+  const draws = readDrawsList(APP)
+  for (const key of drawsAllowed(draws)) approved.add(key)
+  for (const e of Array.isArray(draws) ? draws : []) {
+    const path = join(APP, e.file ?? '')
+    const src = e.file && existsSync(path) ? readFileSync(path, 'utf8') : null
+    const bare = src?.replace(/guardrail-allow(?=\s+[\w/,-]*)/g, (m, at) => (src.slice(at, src.indexOf('\n', at) >>> 0).includes(e.rule) ? 'guardrail-note' : m))
+    if (!src || !scanSource(e.file, bare).some((f) => f.id === e.rule)) lines.push(`${LIST_NAME}: ${e.rule} in ${e.file} is no longer needed (the file no longer trips it); remove the entry`)
+  }
   for (const file of sources) {
     const src = readFileSync(join(APP, file), 'utf8')
     for (const f of scanSource(file, src)) lines.push(`${file}:${f.line}  ${f.id}  ${f.detail}`)

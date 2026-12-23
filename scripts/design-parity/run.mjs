@@ -228,15 +228,24 @@ if (mode === 'parity') {
   const sweepOk = swCombos > 0 && findings.length <= sw.sweep.maxFindings
   const want = sw.self.screens.length && cal.some((x) => x.check === 'self') && cal.some((x) => x.check === 'cross') && cal.some((x) => x.check === 'broken') && cal.some((x) => x.check === 'nearMiss') && cal.some((x) => x.check === 'structure')
   const bad = cal.filter((x) => !x.ok)
+  const dd = sw.designDraws ?? { hold: [], planted: [] }
+  const { proveEntries } = await import('../design-gate/design-draws.mjs')
+  const ddMap = JSON.parse(readFileSync(join(REPO, 'scripts/design-parity/map.json'), 'utf8'))
+  const ddHold = await proveEntries(dd.hold, ddMap, ROOT)
+  const ddPlanted = []
+  for (const e of dd.planted) ddPlanted.push({ e, caught: (await proveEntries([e], ddMap, ROOT)).length > 0 })
+  const ddOk = dd.hold.length > 0 && dd.planted.length > 0 && !ddHold.length && ddPlanted.every((x) => x.caught)
   const lines = [
     '| Check | A | B | Device | Theme | Score | Parts (pixels / regions / worst) | Expect | Result |',
     '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
     ...cal.sort((a, b) => a.check.localeCompare(b.check) || a.b.localeCompare(b.b) || a.device.localeCompare(b.device) || a.theme.localeCompare(b.theme)).map((x) =>
       `| ${x.check} | ${x.a} | ${x.b} | ${x.device} | ${x.theme} | ${x.score}% | ${x.pixels} / ${x.regions} / ${x.worst} | ${x.expect}${x.gate ? ` (gate: ${x.gate.slice(0, 90)})` : ''} | ${x.ok ? 'pass' : 'FAIL'} |`),
+    `| design draws | locked design | ${dd.hold.length} listed entries | (their devices) | light | ${ddHold.length} not drawn | | 0 | ${!ddHold.length && dd.hold.length ? 'pass' : 'FAIL'} |`,
+    ...ddPlanted.map(({ e, caught }) => `| design draws (planted) | locked design | ${e.rule} on ${e.element} | ${e.device} | light | ${caught ? 'refused' : 'accepted'} | | refused | ${caught ? 'pass' : 'FAIL'} |`),
     `| sweep | approved HTML | ${sw.sweep.screens} | (their devices) | ${sw.sweep.themes.join(', ')} | ${findings.length} findings in ${swCombos} combinations | | <= ${sw.sweep.maxFindings} | ${sweepOk ? 'pass' : 'FAIL'} |`,
   ]
-  const ok = want && !bad.length && sweepOk && code === 0
-  const md = [`# Design parity calibration: ${ok ? 'passed' : 'FAILED'}`, '', ...lines, '', ...(findings.length ? ['Sweep findings:', ...findings.slice(0, 40).map((f) => `- ${f}`)] : []), ...(inFrame.length ? ['', 'In the approved frame itself (calibration.json sweep.inTheFrame, each with its design ask):', ...inFrame.map((f) => `- ${f}: ${known(f).reason}`)] : []), ...(!want ? ['A check recorded no rows (see the Playwright output above).'] : [])]
+  const ok = want && !bad.length && sweepOk && ddOk && code === 0
+  const md = [`# Design parity calibration: ${ok ? 'passed' : 'FAILED'}`, '', ...lines, '', ...(findings.length ? ['Sweep findings:', ...findings.slice(0, 40).map((f) => `- ${f}`)] : []), ...(inFrame.length ? ['', 'In the approved frame itself (calibration.json sweep.inTheFrame, each with its design ask):', ...inFrame.map((f) => `- ${f}: ${known(f).reason}`)] : []), ...(ddHold.length ? ['', 'Listed design draws the locked design does not draw:', ...ddHold.map((f) => `- ${f}`)] : []), ...(!want ? ['A check recorded no rows (see the Playwright output above).'] : [])]
   writeFileSync(join(OUT, 'calibration.md'), md.join('\n') + '\n')
   console.log('\n' + md.join('\n'))
   console.log(`\n[design-parity] → ${join(OUT, 'calibration.md')}`)

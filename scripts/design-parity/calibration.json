@@ -288,6 +288,53 @@
         ],
         "minFailed": 3
       }
+    },
+    "designDraws": {
+      "$comment": "design-draws.mjs on the locked design: every hold entry is drawn by the frame it names; every planted entry names something the design does not draw and must be refused.",
+      "hold": [
+        {
+          "rule": "style/icon-in-tile-head",
+          "file": "(calibration)",
+          "capture": "finance-billing-bill-students--issued",
+          "device": "desktop",
+          "element": ".bs-done > .ok",
+          "reason": "the done mark Bill students draws above its heading"
+        },
+        {
+          "rule": "style/decorative-gradient",
+          "file": "(calibration)",
+          "capture": "finance-billing-bill-students",
+          "device": "phone",
+          "element": ".bs-prev .bs-mini",
+          "reason": "the fade under the phone invoice preview"
+        }
+      ],
+      "planted": [
+        {
+          "rule": "style/decorative-gradient",
+          "file": "(calibration)",
+          "capture": "finance-billing-bill-students--issued",
+          "device": "desktop",
+          "element": ".bs-done > .ok",
+          "reason": "planted: the done mark has no gradient"
+        },
+        {
+          "rule": "style/icon-in-tile-head",
+          "file": "(calibration)",
+          "capture": "finance-billing-bill-students",
+          "device": "phone",
+          "element": ".bs-prev .bs-mini",
+          "reason": "planted: the preview is not an icon tile"
+        },
+        {
+          "rule": "style/icon-in-tile-head",
+          "file": "(calibration)",
+          "capture": "finance-billing-bill-students--issued",
+          "device": "desktop",
+          "element": ".no-such-element",
+          "reason": "planted: nothing on the page"
+        }
+      ]
     }
   }
 }
