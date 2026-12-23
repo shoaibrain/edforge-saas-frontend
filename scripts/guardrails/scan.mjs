@@ -51,12 +51,22 @@ export const SOURCE_RULES = [
   'style/boxed-card',
   'style/second-filled-button',
   'style/icon-in-tile-head',
+  'style/equal-tile-grid',
+  'style/row-icon-tile',
   'type/display-in-rows',
   'style/tertiary-on-tertiary',
   'deps/no-react-spring',
   'boundaries/country-branch',
   'ui/legacy-status-chip',
+  'edfi/local-dto',
 ]
+
+/**
+ * An API shape declared in the frontend (`interface FooResponse`, `type BarDto`). Ed-Fi is the
+ * constitution: API shapes come from @aibrains/shared-types. An unpublished DTO is a reviewed
+ * exception: `// guardrail-allow edfi/local-dto: #2200 Q<n>` until it moves to shared-types.
+ */
+const LOCAL_DTO = /^\s*(?:export\s+)?(?:declare\s+)?(?:interface|type)\s+(\w+(?:Response|Dto|DTO))\b/
 
 /** The theme package defines the colour tokens, so literals are its job. */
 const COLOUR_HOME = /(?:^|\/)packages\/theme\//
@@ -114,6 +124,8 @@ export function scanSource(path, src) {
   src.split('\n').forEach((text, i) => {
     if (isCountryBranch(text)) add('boundaries/country-branch', i + 1, text.trim())
     for (const tag of findLegacyStatusChips(text)) add('ui/legacy-status-chip', i + 1, `<${tag}> — use StatusWord`)
+    const dto = text.match(LOCAL_DTO)
+    if (dto) add('edfi/local-dto', i + 1, `${dto[1]} — import the shape from @aibrains/shared-types`)
   })
   return out
 }

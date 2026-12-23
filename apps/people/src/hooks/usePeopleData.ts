@@ -280,11 +280,18 @@ export function usePeopleRoster(schoolId: string | null | undefined, reads: Rost
     classroomsReady: sections.isSuccess,
     truncated: !!roster.data?.truncated || !!leave.data?.truncated,
     error: roster.error,
+    /** When the page's figures were read: the older of the staff and (for a leader) the leave read, for its FreshLine. */
+    asOf: rosterAsOf(roster.dataUpdatedAt, readsLeave ? leave.dataUpdatedAt : undefined),
     refetch: () => {
       void roster.refetch()
       if (readsLeave) void leave.refetch()
     },
   }
+}
+
+function rosterAsOf(staffAt: number, leaveAt: number | undefined): number | null {
+  const times = [staffAt, leaveAt].filter((ms): ms is number => !!ms)
+  return times.length > 0 ? Math.min(...times) : null
 }
 
 export interface LedClass {

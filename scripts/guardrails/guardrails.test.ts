@@ -331,7 +331,51 @@ describe('design gate anti-slop rules (scan.mjs)', () => {
     expect(ids(head.replace('<h2>Staff</h2>', '<span className="text-sm">Staff</span>'))).toEqual([])
   })
 
+  it('finds equal icon tiles in a grid, not a list of cards or a grid of figures', () => {
+    const grid = `import { Users, Wallet, Bus } from 'lucide-react'
+<div className="grid grid-cols-3 gap-4">
+  <a className="rounded-xl border bg-background-secondary p-4"><Users />Staff</a>
+  <a className="rounded-xl border bg-background-secondary p-4"><Wallet />Fees</a>
+  <a className="rounded-xl border bg-background-secondary p-4"><Bus />Buses</a>
+</div>`
+    expect(ids(grid)).toEqual(['style/equal-tile-grid@3'])
+    expect(ids(grid.replace('grid grid-cols-3 gap-4', 'flex flex-col gap-2'))).toEqual([])
+    const mapped = `import { Users } from 'lucide-react'
+<div className="grid sm:grid-cols-2 lg:grid-cols-4">{xs.map((x) => (
+  <div key={x} className="rounded-xl border bg-background-secondary p-4"><Users />{x}</div>
+))}</div>`
+    expect(ids(mapped)).toEqual(['style/equal-tile-grid@3'])
+  })
+
+  it('finds the same glyph in a tile on every row, not a glyph that tells rows apart', () => {
+    const rows = `import { BookOpen } from 'lucide-react'
+<ul>{courses.map((c) => (
+  <li key={c.id}><span className="grid size-8 rounded-lg bg-background-tertiary"><BookOpen /></span>{c.name}</li>
+))}</ul>`
+    expect(ids(rows)).toEqual(['style/row-icon-tile@3'])
+    expect(ids(rows.replace('<BookOpen />', '<Glyph kind={c.kind} />'))).toEqual([])
+    expect(ids(rows.replace('<span className', '{c.person ? <Avatar /> : <span className').replace('</span>{c.name}', '</span>}{c.name}'))).toEqual([])
+    expect(ids(rows.replace('{courses.map((c) => (', '{(').replace('))}</ul>', ')}</ul>').replace('key={c.id}', ''))).toEqual([])
+  })
+
   it('honours guardrail-allow for the new rules', () => {
     expect(ids('// guardrail-allow style/stat-tiles: legacy, removed in FS-21\n<StatBand metrics={m} />')).toEqual([])
+  })
+})
+
+describe('Ed-Fi typed data (edfi/local-dto)', () => {
+  const dto = (src: string) => scanSource('apps/x/src/a.ts', src).filter((f) => f.id === 'edfi/local-dto').map((f) => f.line)
+
+  it('flags an API shape declared in the frontend', () => {
+    expect(dto('export interface StudentResponseDto { id: string }')).toEqual([1])
+    expect(dto('type FeeListResponse = { items: [] }')).toEqual([1])
+  })
+
+  it('leaves view models and imports alone', () => {
+    expect(dto("import type { StudentResponseDto } from '@aibrains/shared-types'\ninterface StudentRow { id: string }")).toEqual([])
+  })
+
+  it('accepts a reviewed exception naming the backend ask', () => {
+    expect(dto('// guardrail-allow edfi/local-dto: #2200 Q14\nexport interface CloseSectionResponse { ok: boolean }')).toEqual([])
   })
 })

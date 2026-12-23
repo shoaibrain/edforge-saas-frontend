@@ -65,7 +65,7 @@ export {
   TableRow,
   TableHead,
   TableCell,
-} from './components/Table'
+} from './components/table/primitives'
 export { Dropdown, type DropdownOption } from './components/Dropdown'
 export {
   StatusBadge,

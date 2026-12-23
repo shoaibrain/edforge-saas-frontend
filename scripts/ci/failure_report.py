@@ -6,6 +6,11 @@ failing gate it takes the redacted tail of the log and, when a GitHub token and 
 request number are available, posts (or updates) one comment on the pull request, so
 agents that hold no Google Cloud login can read why a build failed.
 
+The comment always tells the truth about the newest commit: a later build that passes rewrites it
+to "passed" (a build that passes on a pull request with no such comment stays silent), and a build
+of a commit that is no longer the head of the pull request leaves it alone, so a slow old build
+can never overwrite the newest result.
+
 Env: HEAD_BRANCH (used to find the pull request when PR_NUMBER is empty), PROJECT_ID (reads the
 secrets through the metadata server when the image has no gcloud), CI_CAPTURE_DIR (default /workspace/ci), EXPECTED_GATES (comma-separated gate ids; one with no
 result file counts as failed, because its step crashed or never ran), PR_NUMBER, REPO (owner/name), COMMIT_SHA, BUILD_ID,
@@ -33,6 +38,11 @@ TAIL_LINES = 60
 MAX_CHARS = 3500
 MAX_COMMENT_CHARS = 9000
 MARKER = "<!-- ci-gate-failures -->"
+MAX_COMMENT_PAGES = 20
+
+# A repository path (apps/shell/src/pages/__tests__/...) is what an agent needs to find a failing
+# test; it is long enough to look like a token, so it is kept. Real tokens never start this way.
+_REPO_PATH = re.compile(r"^/?(?:workspace/)?(?:apps|packages|scripts|e2e|test-utils|specs|api|templates)/[A-Za-z0-9._/-]+$")
 
 _REDACTIONS = [
     (re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]"), ""),
@@ -48,9 +58,17 @@ _REDACTIONS = [
     (re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b"), "[redacted-token]"),
     (re.compile(r"(?i)\bbearer\s+[^\s\"']+"), "Bearer [redacted]"),
     (re.compile(r"(?i)\b(token|password|secret|authorization)([\"'=: ]+)(?!\[redacted)[^\s\"']{6,}"), r"\1\2[redacted]"),
-    (re.compile(r"\b[A-Za-z0-9+/_=-]{40,}\b"), "[redacted-long-string]"),
+    (re.compile(r"\b[A-Za-z0-9+/_=-]{40,}\b"), lambda m: m.group() if _REPO_PATH.match(m.group()) or _is_source_path(m) else "[redacted-long-string]"),
 ]
+_SOURCE_EXT = re.compile(r"\.[A-Za-z0-9_.-]*?(?:tsx?|jsx?|mjs|cjs|json|css|ya?ml|py|sh|md)\b")
+_FAILURE_LINE = re.compile(r"^\s*(?:FAIL\b|\u00d7|\u2717|\u2718|\d+ failed\b|.*\berror TS\d+|.*\s\d+:\d+\s+error\s|ERR_PNPM|Error:|AssertionError)")
+FAILURE_LINES = 25
 _NON_PRINTABLE = re.compile(r"[^\x09\x0a\x20-\x7e]")
+
+
+def _is_source_path(m) -> bool:
+    # Repo-relative source paths (a/b/c.test.tsx) are what a reader needs to find the failure.
+    return "/" in m.group() and _SOURCE_EXT.match(m.string, m.end()) is not None
 
 
 def redact(text: str) -> str:
@@ -62,9 +80,14 @@ def redact(text: str) -> str:
 def tail(path: str) -> str:
     try:
         with open(path, "r", encoding="utf-8", errors="replace") as fh:
-            lines = fh.read().splitlines()[-TAIL_LINES:]
+            every = fh.read().splitlines()
     except OSError:
         return "(no log captured)"
+    lines = every[-TAIL_LINES:]
+    # Failures printed early (a type error, a failed test file) scroll out of the tail.
+    early = [ln for ln in every[:-TAIL_LINES] if _FAILURE_LINE.match(ln)][:FAILURE_LINES]
+    if early:
+        lines = ["(failure lines from earlier in the log)", *early, "(last lines)", *lines]
     text = redact("\n".join(lines))
     return text[-MAX_CHARS:]
 
@@ -109,14 +132,42 @@ def github(method: str, path: str, token: str, payload=None):
         return json.loads(res.read() or b"null")
 
 
-def post(repo: str, pr: str, token: str, body: str, login: str) -> str:
-    comments = github("GET", f"/repos/{repo}/issues/{pr}/comments?per_page=100", token) or []
-    mine = [c for c in comments if MARKER in (c.get("body") or "") and login and (c.get("user") or {}).get("login") == login]
+def build_passed(gates, sha: str, build_id: str) -> str:
+    lines = [MARKER, "**CI gates passed**" + (f" at `{sha[:12]}`" if sha else "") + (f" (build `{build_id[:8]}`)" if build_id else "")]
+    lines += ["", "An earlier build of this pull request failed here. This build passed: " + ", ".join(f"`{g}`" for g in gates) + "."]
+    return "\n".join(lines)[:MAX_COMMENT_CHARS]
+
+
+def own_comments(repo: str, pr: str, token: str, login: str):
+    """This bot's gate comments on the pull request, oldest first (every page, not only the first)."""
+    mine = []
+    for page in range(1, MAX_COMMENT_PAGES + 1):
+        comments = github("GET", f"/repos/{repo}/issues/{pr}/comments?per_page=100&page={page}", token) or []
+        mine += [c for c in comments if MARKER in (c.get("body") or "") and login and (c.get("user") or {}).get("login") == login]
+        if len(comments) < 100:
+            break
+    return mine
+
+
+def post(repo: str, pr: str, token: str, body: str, login: str, create: bool = True) -> str:
+    mine = own_comments(repo, pr, token, login)
     if mine:
         github("PATCH", f"/repos/{repo}/issues/comments/{mine[-1]['id']}", token, {"body": body})
-        return "updated the failure comment"
+        return "updated the gate comment"
+    if not create:
+        return "no failure comment on this pull request, nothing to update"
     github("POST", f"/repos/{repo}/issues/{pr}/comments", token, {"body": body})
     return "posted a failure comment"
+
+
+def pr_head(repo: str, pr: str, token: str) -> str:
+    """The pull request's newest commit, or "" when it can't be read (then the comment is still written)."""
+    try:
+        pull = github("GET", f"/repos/{repo}/pulls/{pr}", token)
+    except Exception:
+        return ""
+    head = (pull.get("head") or {}).get("sha", "") if isinstance(pull, dict) else ""
+    return head if re.fullmatch(r"[0-9a-f]{40}", head or "") else ""
 
 
 def _b64url(raw: bytes) -> str:
@@ -238,10 +289,8 @@ def main() -> int:
     failed = [(g, rc, t if rc != 127 or t != "(no log captured)" else "(its step did not run to the end: see the Cloud Build step list)") for g, rc, t in failed]
     for g, rc in gates:
         print(f"gate {g}: {'passed' if rc == 0 else f'FAILED (exit {rc})'}")
-    if not failed:
-        return 0
-
-    body = build_comment(failed, os.environ.get("COMMIT_SHA", ""), os.environ.get("BUILD_ID", ""))
+    sha, build_id = os.environ.get("COMMIT_SHA", ""), os.environ.get("BUILD_ID", "")
+    body = build_comment(failed, sha, build_id) if failed else build_passed([g for g, _ in gates], sha, build_id)
     pr, repo = os.environ.get("PR_NUMBER", ""), os.environ.get("REPO", "")
     branch = os.environ.get("HEAD_BRANCH", "")
     if (re.fullmatch(r"\d{1,7}", pr) or (not pr and branch)) and re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
@@ -250,8 +299,11 @@ def main() -> int:
             if creds and not pr:
                 pr = find_pr(repo, branch, creds[0])
                 print(f"failure report: pull request for this branch: {pr or 'none found'}")
-            if creds and pr:
-                print(f"failure report: {post(repo, pr, creds[0], body, creds[1])}")
+            head = pr_head(repo, pr, creds[0]) if creds and pr else ""
+            if head and re.fullmatch(r"[0-9a-f]{40}", sha) and head != sha:
+                print(f"failure report: this build is of {sha[:12]}, the pull request is now at {head[:12]}; its comment is left to the newer build")
+            elif creds and pr:
+                print(f"failure report: {post(repo, pr, creds[0], body, creds[1], create=bool(failed))}")
             elif not creds:
                 print("failure report: CI GitHub App not configured, comment not posted")
         except Exception as err:  # a reporting problem never hides the real failure
@@ -259,7 +311,7 @@ def main() -> int:
             print(f"failure report: GitHub comment failed ({type(err).__name__}: {detail})")
     else:
         print("failure report: not a pull request build, comment not posted")
-    return 1
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

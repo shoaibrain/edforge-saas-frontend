@@ -1,126 +1,47 @@
-name: CI
+name: Frontend CI (Fast PR + Full Main)
 
-# Lean, Cost-Effective PR Gates (DR-035):
-# - Docs-only PRs skip pnpm/Vitest completely.
-# - PRs are gated by Google Cloud Build's fe-pr-full-suite (cloudbuild.yaml):
-#   full typecheck, lint, Vitest and Playwright E2E. Actions does not repeat it.
-# - Main pushes run affected typecheck, lint, and Vitest (--changed); the full
-#   suite runs on-demand via workflow_dispatch / Colab QA notebook.
+# Two-speed CI workflow (DR-065):
+# - On pull_request push: fast checks (gitleaks + scripts/ci/gate.sh static, must-never-break, affected vitest)
+# - On push to main/uat (or PR into main): full build, full vitest, bundle budget, Playwright smoke + constitution
+# - Single required aggregator check `ci-gate` for branch protection (`enforce_admins: true`).
 
 on:
   pull_request:
+    branches: [main, uat]
   push:
-    branches: [main]
+    branches: [main, uat]
   workflow_dispatch:
-    inputs:
-      run_full_tests:
-        description: 'Run full monorepo typecheck, lint, and Vitest suite'
-        required: false
-        default: false
-        type: boolean
-      run_e2e:
-        description: 'Run mocked @smoke Playwright suite'
-        required: false
-        default: false
-        type: boolean
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: fe-ci-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
-  detect-changes:
-    name: detect changed paths
+  gitleaks:
+    name: gitleaks
     runs-on: ubuntu-24.04
-    outputs:
-      code: ${{ steps.filter.outputs.code }}
-      full_suite: ${{ steps.filter.outputs.full_suite }}
-      env_scripts: ${{ steps.filter.outputs.env_scripts }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Compute changed path flags
-        id: filter
-        run: |
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            echo "code=true" >> "$GITHUB_OUTPUT"
-            echo "full_suite=${{ inputs.run_full_tests }}" >> "$GITHUB_OUTPUT"
-            echo "env_scripts=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
+      - name: Run gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_VERSION: "8.30.1"
+          GITLEAKS_ENABLE_COMMENTS: "false"
+          GITLEAKS_ENABLE_SUMMARY: "true"
 
-          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            BASE="origin/${{ github.base_ref }}"
-            FILES="$(git diff --name-only "$BASE...HEAD")"
-          else
-            if git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
-              FILES="$(git diff --name-only HEAD~1..HEAD)"
-            else
-              FILES="ALL_MAIN_GATES"
-            fi
-          fi
-
-          match() {
-            local pattern="$1"
-            if [[ "$FILES" == "ALL_MAIN_GATES" ]] || echo "$FILES" | grep -qE "$pattern"; then
-              echo "true"
-            else
-              echo "false"
-            fi
-          }
-
-          CODE="$(match '^(apps/|packages/|api/|test-utils/|scripts/(?!env/)|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json|vitest\.config\.ts|tsconfig|eslint\.config\.js)')"
-          FULL="$(match '^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json|vitest\.config\.ts|tsconfig\.json|eslint\.config\.js|test-utils/)')"
-          ENV_SC="$(match '^scripts/env/')"
-
-          {
-            echo "code=$CODE"
-            echo "full_suite=$FULL"
-            echo "env_scripts=$ENV_SC"
-          } >> "$GITHUB_OUTPUT"
-
-  fast-guards:
-    name: pin & env script guards
+  fast-gates:
+    name: fast PR gates (static · must-never-break · affected vitest)
     runs-on: ubuntu-24.04
-    needs: detect-changes
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Verify zod ~3.24.4 pin (DR-016)
-        run: |
-          python3 - <<'PY'
-          import json, pathlib, sys
-          bad = []
-          for p in pathlib.Path('.').rglob('package.json'):
-              if 'node_modules' in p.parts:
-                  continue
-              data = json.loads(p.read_text())
-              for sec in ('dependencies', 'devDependencies'):
-                  z = (data.get(sec) or {}).get('zod')
-                  if z and z != '~3.24.4':
-                      bad.append(f"{p}: {sec}.zod = {z!r} (must be '~3.24.4')")
-          if bad:
-              print('\n'.join(bad), file=sys.stderr)
-              sys.exit(1)
-          print('DR-016 zod pin guard OK.')
-          PY
-
-      - name: Env pull script self-test
-        if: needs.detect-changes.outputs.env_scripts == 'true'
-        run: bash scripts/env/pull-dev-env.sh --self-test
-
-  validate:
-    name: typecheck · lint · test
-    runs-on: ubuntu-24.04
-    needs: detect-changes
-    if: github.event_name != 'pull_request' && needs.detect-changes.outputs.code == 'true'
+    if: github.event_name == 'pull_request' && github.base_ref != 'main'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -136,65 +57,42 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Resolve diff base
-        id: base
+      - name: Install dependencies and build workspace packages
         run: |
-          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            echo "ref=origin/${{ github.base_ref }}" >> "$GITHUB_OUTPUT"
-          elif git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
-            echo "ref=HEAD~1" >> "$GITHUB_OUTPUT"
-          else
-            echo "ref=" >> "$GITHUB_OUTPUT"
-          fi
+          pnpm install --frozen-lockfile
+          pnpm build:packages
 
-      - name: Build workspace packages
-        run: pnpm build:packages
+      - name: Static checks & pin/guardrail gates
+        env:
+          TIER: pr
+          BASE_BRANCH: ${{ github.base_ref }}
+          BRANCH: ${{ github.head_ref }}
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: bash scripts/ci/gate.sh static
 
-      - name: Typecheck (affected on PR/push; full on root config change or dispatch)
-        run: |
-          if [[ "${{ needs.detect-changes.outputs.full_suite }}" == "true" || -z "${{ steps.base.outputs.ref }}" ]]; then
-            pnpm turbo typecheck
-          else
-            pnpm turbo typecheck --filter="...[${{ steps.base.outputs.ref }}]"
-          fi
+      - name: Must-never-break invariants
+        env:
+          TIER: pr
+          BASE_BRANCH: ${{ github.base_ref }}
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: bash scripts/ci/gate.sh must-never-break
 
-      - name: Icon coverage guard
-        run: pnpm check:icons
+      - name: Affected Vitest suite
+        env:
+          TIER: pr
+          BASE_BRANCH: ${{ github.base_ref }}
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: bash scripts/ci/gate.sh vitest
 
-      - name: Design guardrails ratchet
-        run: pnpm check:guardrails
-
-      - name: Lint (affected on PR/push; full on root config change or dispatch)
-        run: |
-          if [[ "${{ needs.detect-changes.outputs.full_suite }}" == "true" || -z "${{ steps.base.outputs.ref }}" ]]; then
-            pnpm turbo lint
-          else
-            pnpm turbo lint --filter="...[${{ steps.base.outputs.ref }}]"
-          fi
-
-      - name: Test collection guard
-        run: pnpm lint:test-collection
-
-      - name: Unit tests (changed on PR/push; full suite runs on Cloud Build / dispatch)
-        run: |
-          if [[ "${{ needs.detect-changes.outputs.full_suite }}" == "true" || -z "${{ steps.base.outputs.ref }}" ]]; then
-            pnpm vitest run
-          else
-            pnpm vitest run --changed "${{ steps.base.outputs.ref }}" --passWithNoTests
-          fi
-
-  e2e-smoke:
-    name: e2e smoke (@smoke, mocked)
+  full-suite:
+    name: full build & smoke suite (main / uat / release PR)
     runs-on: ubuntu-24.04
-    needs: detect-changes
-    # Offloaded to Google Cloud Build (cloudbuild.yaml) per DR-035; manual opt-in here only.
-    if: github.event_name == 'workflow_dispatch' && inputs.run_e2e == true
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.base_ref == 'main')
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -205,45 +103,45 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Install dependencies and build workspace packages
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build:packages
 
-      - name: Install Playwright browser
+      - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: Build production (consolidated host + remotes)
+      - name: Full static, must-never-break, vitest, E2E smoke & constitution
         env:
-          VITE_COGNITO_USER_POOL_ID: us-west-2_e2e000
-          VITE_COGNITO_CLIENT_ID: e2eclient000
-          VITE_COGNITO_DOMAIN: e2e.auth.local
-          VITE_COGNITO_REGION: us-west-2
-          VITE_REDIRECT_SIGN_IN: http://localhost:3000/
-          VITE_REDIRECT_SIGN_OUT: http://localhost:3000/
-          VITE_API_URL: http://localhost:9999
-        run: bash scripts/build-deploy.sh
+          TIER: ${{ (github.ref == 'refs/heads/main' || github.base_ref == 'main') && 'release' || 'uat' }}
+          BASE_BRANCH: ${{ github.base_ref || 'main' }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          bash scripts/ci/gate.sh static
+          bash scripts/ci/gate.sh must-never-break
+          bash scripts/ci/gate.sh vitest
+          bash scripts/ci/gate.sh e2e
+          bash scripts/ci/gate.sh constitution
 
-      # The bundle budget (S14-07, R8): total gzip, largest chunk and chunks over
-      # 150 KB against scripts/bundle-budget.json, which only goes down. It reads
-      # the build above, so it costs no extra build.
-      - name: Bundle budget
-        run: pnpm bundle:budget
-
-      - name: Serve consolidated output (shell + remotes)
-        run: node scripts/e2e/serve-output.mjs output 3000 &
-      - name: Wait for preview
-        run: npx wait-on http://localhost:3000 --timeout 120000
-
-      - name: Run smoke suite
-        env:
-          PLAYWRIGHT_BASE_URL: http://localhost:3000
-        run: pnpm test:e2e:smoke
-
-      - name: Upload report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: e2e-smoke-report
-          path: |
-            playwright-report/
-            e2e/test-results/
-          retention-days: 7
+  ci-gate:
+    name: ci-gate
+    runs-on: ubuntu-24.04
+    if: always()
+    needs: [gitleaks, fast-gates, full-suite]
+    steps:
+      - name: Verify all required frontend gates passed or were cleanly skipped
+        run: |
+          for res in \
+            "gitleaks:${{ needs.gitleaks.result }}" \
+            "fast-gates:${{ needs.fast-gates.result }}" \
+            "full-suite:${{ needs.full-suite.result }}"; do
+            name="${res%%:*}"
+            status="${res#*:}"
+            echo "  ${name}: ${status}"
+            if [[ "$status" != "success" && "$status" != "skipped" ]]; then
+              echo "FAIL: ${name} finished with status=${status}" >&2
+              exit 1
+            fi
+          done
+          echo "PASS: all required frontend CI gates succeeded."

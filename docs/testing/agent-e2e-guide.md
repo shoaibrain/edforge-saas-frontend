@@ -86,8 +86,7 @@ PLAYWRIGHT_START_SERVER=1 pnpm test:e2e:persona # every core route per persona (
 pnpm test:e2e                         # default chromium project (legacy-compatible)
 ```
 
-Env-gated legacy suites still opt in the old way (`ATTENDANCE_E2E=1`,
-`VISUAL_REGRESSION=1`, `BULK_E2E=1`). `nepal-onboarding.spec.ts` requires a
+Env-gated legacy suites still opt in the old way (`VISUAL_REGRESSION=1`). `nepal-onboarding.spec.ts` requires a
 locally running AdminWeb + live backend — it is a manual journey script, not
 part of automated runs.
 
@@ -101,7 +100,7 @@ bundle throws at init if the `VITE_COGNITO_*` vars are missing (`@edforge/auth`)
 mocks the API, so real Cognito is never contacted; pass placeholder values at
 **build** time (any non-empty string), e.g.
 `VITE_COGNITO_USER_POOL_ID=us-west-2_e2e000 VITE_COGNITO_CLIENT_ID=e2e … pnpm build:mvp`
-(full set in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)). A
+(full set: `e2e_env` in [`scripts/ci/gate.sh`](../../scripts/ci/gate.sh)). A
 **dev** server (`PLAYWRIGHT_START_SERVER=1`, which runs `dev:mvp`) doesn't need
 them — the auth config returns null instead of throwing outside PROD.
 
@@ -160,9 +159,19 @@ the React Today with its data held (skeleton) or a blank ground `FAILED (load)`
 and < 60 when scored anyway, the approved Today with one deliberate fault (a
 serif font, a grey ground, everything shifted 12 px; phone and desktop) < 80 so
 a parameter change cannot blunt the score, and the design sweep on the approved
-HTML with 0 findings; it exits 1 when any check fails. **Faithful** is the pass
-mark for a parity score: `faithful` in `calibration.json` (90). The parity
-report labels each capture faithful (>= 90) or not faithful (< 90), and a
+HTML with 0 findings; it exits 1 when any check fails. The pixel score is
+registration, not fidelity (an approved screen shifted 20 px scores about 55),
+so it only gates as a floor (`floor`, 30: a blank or wrong page). **The pass
+mark is structural** (`structure` in `calibration.json`, scripts/design-parity/structure.mjs):
+landmarks read from each page's DOM (title, search, presets, section heads,
+columns and their fonts, row pitch, the gaps between landmarks, content edges,
+the page ground, filled buttons, cards), each check measured within its own
+section; a capture passes at `structure.pass` (90) percent with no critical
+check failing (a font, the ground, the filled-button count). The calibration
+holds it: self and shifted 100, an inserted breadcrumb exactly one failed
+check, a serif or grey ground a critical failure, the old uat Today and
+Students at least three failed checks. The report lists each failed check
+with the design and React values, and a
 verifier judging a rebuilt screen uses that mark, not its own. Change a parameter only with a
 passing calibration run. `pnpm design:sweep [outDir]` runs the design team's machine
 checks against React with their rules unchanged (`probes.mjs`: the matrix

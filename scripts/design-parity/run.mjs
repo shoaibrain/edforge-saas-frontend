@@ -3,7 +3,7 @@
  * Design parity harness (W0-7): compare the React app with the approved
  * design-review screens, and run the design team's machine checks on React.
  *
- *   pnpm design:parity [outDir] [--screens <regex>] [--devices phone,desktop] [--themes light,dark]
+ *   pnpm design:parity [outDir] [--screens <regex>] [--devices phone,desktop] [--themes light,dark] [--personas admin,teacher]
  *   pnpm design:sweep  [outDir] [--screens <regex>] [--devices ...] [--themes ...] [--langs en,ne] [--target design]
  *   pnpm design:calibrate [outDir]
  *
@@ -63,7 +63,8 @@ const OWN = {
 for (const f of readdirSync(OUT)) if (OWN.test(f)) rmSync(join(OUT, f), { recursive: true })
 
 // ── The approved designs, served ────────────────────────────────────────────
-const SOURCE = process.env.DESIGN_REVIEW_DIR ?? '/mnt/project-files/design-review/'
+// The project's design-review folder when it is mounted, else the repo's approved copy (CI).
+const SOURCE = process.env.DESIGN_REVIEW_DIR ?? (existsSync('/mnt/project-files/design-review/screens') ? '/mnt/project-files/design-review/' : join(REPO, 'design/approved'))
 const ROOT = process.env.DESIGN_PARITY_REVIEW_COPY ?? '/tmp/design-parity-review/'
 if (process.env.DESIGN_PARITY_REFRESH === '1' || !existsSync(join(ROOT, 'ds')) || !existsSync(join(ROOT, 'screens'))) {
   if (!existsSync(join(SOURCE, 'screens'))) {
@@ -140,6 +141,7 @@ const env = {
   ...(opts.screens ? { DESIGN_PARITY_SCREENS: opts.screens } : {}),
   ...(opts.devices ? { DESIGN_PARITY_DEVICES: opts.devices } : {}),
   ...(opts.themes ? { DESIGN_PARITY_THEMES: opts.themes } : {}),
+  ...(opts.personas ? { DESIGN_PARITY_PERSONAS: opts.personas } : {}),
   ...(opts.langs ? { DESIGN_SWEEP_LANGS: opts.langs } : {}),
   ...(opts.target ? { DESIGN_SWEEP_TARGET: opts.target } : {}),
 }
@@ -175,24 +177,25 @@ if (mode === 'parity') {
   // A retried capture appends again: keep the last attempt of each.
   const last = new Map(rows('results.jsonl').map((x) => [`${x.id}|${x.device}|${x.theme}`, x]))
   const r = [...last.values()].sort((a, b) => a.id.localeCompare(b.id) || a.device.localeCompare(b.device) || a.theme.localeCompare(b.theme))
-  const faithful = JSON.parse(readFileSync(new URL('./calibration.json', import.meta.url), 'utf8')).faithful
-  const isFaithful = (s) => s >= faithful
-  const cls = (s) => (s >= faithful ? 'hi' : s >= 75 ? 'mid' : 'lo')
+  const cal = JSON.parse(readFileSync(new URL('./calibration.json', import.meta.url), 'utf8'))
+  const isFaithful = (x) => !!x.structure && x.structure.score >= cal.structure.pass && x.structure.critical === 0 && x.score >= cal.floor
+  const cls = (x) => (isFaithful(x) ? 'hi' : (x.structure?.score ?? 0) >= 75 ? 'mid' : 'lo')
+  const sdiff = (x) => (x.structure?.failed ?? []).map((c) => c.name).join(', ') || 'none'
   const failed = r.filter((x) => x.error)
   const unscored = r.filter((x) => !x.error && x.scored === false)
   const areas = (x) => (x.areas ?? []).slice(0, 3).map((a) => `${a.name} ${a.score}%`).join(', ')
   const failedHtml = failed.length ? `<h2>FAILED, not scored (${failed.length})</h2><p>FAILED (load): the React page still showed loading placeholders (or no content) when the settle limit ran out; the picture would be a skeleton, so it has no match.</p><table><tr><th>Screen</th><th>Device</th><th>Theme</th><th>Route</th><th>Error</th></tr>${failed.map((x) => `<tr><td>${esc(x.id)}</td><td>${esc(x.device)}</td><td>${esc(x.theme)}</td><td><code>${esc(x.route)}</code></td><td>${esc(strip(x.error))}</td></tr>`).join('')}</table>` : ''
   const table = `<table><tr><th>Screen</th><th>Device</th><th>Theme</th><th>Match</th><th>Parts</th><th>Worst regions</th><th>React route</th><th>Side by side (design | React | diff)</th><th>Note</th></tr>${r.filter((x) => !x.error && x.scored !== false).map((x) =>
     `<tr><td>${esc(x.id)}<br><small>${esc(x.status)} · ${esc(x.persona)} → ${esc(x.role)} · ${esc(x.state)} · ${esc(x.size)} · ${esc(x.lang)}</small></td><td>${esc(x.device)}<br><small>${x.width}×${x.height}</small></td><td>${esc(x.theme)}</td>
-    <td class="s ${cls(x.score)}">${x.score}%<br><small>${isFaithful(x.score) ? `faithful (>= ${faithful})` : `not faithful (< ${faithful})`}</small></td><td><small>pixels ${x.pixels}%<br>regions ${x.regions}%<br>worst tiles ${x.worst}%<br>detail ${x.detail}×</small></td><td><small>${esc(areas(x))}</small></td><td><code>${esc(x.route)}</code></td>
+    <td class="s ${cls(x)}">${x.structure?.score ?? '—'}%<br><small>${isFaithful(x) ? 'faithful' : 'not faithful'}; differs: ${esc(sdiff(x))}</small></td><td><small>pixel score ${x.score}%<br>pixels ${x.pixels}%<br>regions ${x.regions}%<br>worst tiles ${x.worst}%<br>detail ${x.detail}×</small></td><td><small>${esc(areas(x))}</small></td><td><code>${esc(x.route)}</code></td>
     <td><a href="${esc(x.files.side)}"><img loading="lazy" src="${esc(x.files.side)}" alt="${esc(x.id)} ${esc(x.device)} ${esc(x.theme)}"></a><br>
     <a href="${esc(x.files.design)}">design</a> · <a href="${esc(x.files.react)}">React</a> · <a href="${esc(x.files.diff)}">diff</a> · <a href="${esc(x.design)}">design URL</a></td><td>${esc(x.note)}</td></tr>`).join('')}</table>`
   const unscoredHtml = unscored.length ? `<h2>Captured, not scored (${unscored.length})</h2><p>Loading states (map.json <code>score: false</code>): the React page is captured while its read is held, beside the design.</p><table><tr><th>Screen</th><th>Device</th><th>Theme</th><th>React route</th><th>Side by side (design | React)</th><th>Note</th></tr>${unscored.map((x) => `<tr><td>${esc(x.id)}<br><small>${esc(x.persona)} → ${esc(x.role)} · ${esc(x.state)}</small></td><td>${esc(x.device)}</td><td>${esc(x.theme)}</td><td><code>${esc(x.route)}</code></td><td><a href="${esc(x.files.side)}"><img loading="lazy" src="${esc(x.files.side)}" alt="${esc(x.id)} ${esc(x.device)} ${esc(x.theme)}"></a><br><a href="${esc(x.files.design)}">design</a> · <a href="${esc(x.files.react)}">React</a></td><td>${esc(x.note)}</td></tr>`).join('')}</table>` : ''
-  const how = `Match = 0.3 × pixels (share within YIQ ${r.find((x) => !x.error)?.threshold ?? ''}) + 0.5 × regions (48 px tiles, each scoring its graded colour and its edge layout) + 0.2 × the worst tenth of the tiles; parameters and the checks that calibrate them are in scripts/design-parity/calibration.json (<code>pnpm design:calibrate</code>). A capture is labelled faithful at ${faithful} or more (calibration.json). First screen (viewport) only. Detail = the React side's edges over the design's (near 0: an empty page). The harness reports; a low match is expected until a screen is rebuilt.`
+  const how = `Match = 0.3 × pixels (share within YIQ ${r.find((x) => !x.error)?.threshold ?? ''}) + 0.5 × regions (48 px tiles, each scoring its graded colour and its edge layout) + 0.2 × the worst tenth of the tiles; parameters and the checks that calibrate them are in scripts/design-parity/calibration.json (<code>pnpm design:calibrate</code>). Structure (scripts/design-parity/structure.mjs) decides: a capture is labelled faithful when at least ${cal.structure.pass}% of its landmark checks pass, no critical check fails and the pixel score is at least ${cal.floor}. The pixel score measures registration and is shown for the eye pass. First screen (viewport) only. Detail = the React side's edges over the design's (near 0: an empty page). The harness reports; a low match is expected until a screen is rebuilt.`
   const scoredN = r.length - failed.length - unscored.length
   writeFileSync(join(OUT, 'index.html'), page('Design parity', `<h1>Design parity</h1><p>${scoredN} scored, ${unscored.length} captured (not scored), ${failed.length} FAILED. ${how}</p>${table}${unscoredHtml}${failedHtml}${notBuiltHtml}`))
   console.log(`\n[design-parity] ${scoredN} scored, ${unscored.length} captured (not scored), ${failed.length} FAILED → ${join(OUT, 'index.html')}`)
-  for (const x of r) console.log(`  ${x.id.padEnd(28)} ${x.device.padEnd(8)} ${x.theme.padEnd(6)} ${x.error ? strip(x.error) : x.scored === false ? `captured, not scored → ${x.files.react}` : `${String(x.score).padStart(6)}% ${isFaithful(x.score) ? 'faithful' : 'not faithful'} (pixels ${x.pixels}, regions ${x.regions}, worst ${x.worst}; worst regions: ${areas(x)})`}`)
+  for (const x of r) console.log(`  ${x.id.padEnd(28)} ${x.device.padEnd(8)} ${x.theme.padEnd(6)} ${x.error ? strip(x.error) : x.scored === false ? `captured, not scored → ${x.files.react}` : `structure ${String(x.structure?.score ?? '—').padStart(6)}% ${isFaithful(x) ? 'faithful' : 'not faithful'} (differs: ${sdiff(x)}; pixel score ${x.score}, pixels ${x.pixels}, regions ${x.regions}, worst ${x.worst}; worst regions: ${areas(x)})`}`)
 } else if (mode === 'calibrate') {
   const cal = rows('calibration.jsonl')
   const sweepDir = join(OUT, 'sweep')
@@ -206,7 +209,7 @@ if (mode === 'parity') {
   const sw = JSON.parse(readFileSync(new URL('./calibration.json', import.meta.url), 'utf8')).expect
   const swCombos = srows('sweep.jsonl').length
   const sweepOk = swCombos > 0 && findings.length <= sw.sweep.maxFindings
-  const want = sw.self.screens.length && cal.some((x) => x.check === 'self') && cal.some((x) => x.check === 'cross') && cal.some((x) => x.check === 'broken') && cal.some((x) => x.check === 'nearMiss')
+  const want = sw.self.screens.length && cal.some((x) => x.check === 'self') && cal.some((x) => x.check === 'cross') && cal.some((x) => x.check === 'broken') && cal.some((x) => x.check === 'nearMiss') && cal.some((x) => x.check === 'structure')
   const bad = cal.filter((x) => !x.ok)
   const lines = [
     '| Check | A | B | Device | Theme | Score | Parts (pixels / regions / worst) | Expect | Result |',

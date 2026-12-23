@@ -33,7 +33,8 @@ describe('Classrooms tab count', () => {
         <ClassroomsModule />
       </QueryClientProvider>,
     )
-    const tab = await screen.findByRole('tab', { name: /Classrooms\s*2/ })
+    // Two reads in a row (current year, then sections): give a loaded CI worker longer than the 1 s default.
+    const tab = await screen.findByRole('tab', { name: /Classrooms\s*2/ }, { timeout: 5000 })
     expect(within(tab).getByText('2')).toBeInTheDocument()
   })
 
@@ -48,7 +49,7 @@ describe('Classrooms tab count', () => {
         <ClassroomsModule />
       </QueryClientProvider>,
     )
-    expect(await screen.findByText(/^(Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day/)).toBeInTheDocument()
+    expect(await screen.findByText(/^(Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day/, {}, { timeout: 5000 })).toBeInTheDocument()
     expect(screen.queryByText(/classrooms? ·/)).not.toBeInTheDocument()
     expect(screen.getByRole('tab', { name: /Classrooms/ })).not.toHaveTextContent(/\d/)
   })

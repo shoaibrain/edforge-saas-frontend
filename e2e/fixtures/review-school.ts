@@ -22,9 +22,10 @@ import { academicsScenario, scenarioNames as academicsNames } from '../../test-u
 import { peopleScenarios } from '../../test-utils/mocks/people/scenarios'
 import { createPeopleHandlers } from '../../test-utils/mocks/people/handlers'
 import { financeHandlers, financeScenarios } from '../../test-utils/scenarios/finance'
+import { familyTodayScenarios } from '../../test-utils/scenarios/family-today'
 import { reviewWorld } from '../../test-utils/fixtures/finance-review'
 import { REVIEW_NOW } from '../../test-utils/fixtures/review-school'
-import { SCHOOL_NAME as PEOPLE_SCHOOL } from '../../test-utils/fixtures/people-school'
+import { PEOPLE_IDS, PEOPLE_NOW, SCHOOL_NAME as PEOPLE_SCHOOL } from '../../test-utils/fixtures/people-school'
 import { E2E_TENANT, ROLE_USERS } from './role-data.mjs'
 import type { E2ERole } from './role-data.mjs'
 import { serveHandlers } from './msw-route'
@@ -36,6 +37,11 @@ export const REVIEW_PERSONAS: Record<string, { first: string; last: string; role
   teacher: { first: 'Ramesh', last: 'Adhikari', role: 'Teacher' },
   accountant: { first: 'Kishor', last: 'KC', role: 'Accountant' },
   nurse: { first: 'Gita', last: 'Bhandari', role: 'Nurse' },
+  vp: { first: 'Kamala', last: 'Shrestha', role: 'VicePrincipal' },
+  counselor: { first: 'Gita', last: 'Poudel', role: 'Counselor' },
+  staff: { first: 'Prakash', last: 'Rai', role: 'Staff' },
+  warden: { first: 'Dil Kumari', last: 'Sherpa', role: 'Staff' },
+  driver: { first: 'Hari Bahadur', last: 'Thapa', role: 'Staff' },
   parent: { first: 'Sarita', last: 'Sharma', role: 'Parent' },
 }
 
@@ -51,6 +57,7 @@ export function reviewScenario(name: string): RequestHandler[] | undefined {
   if (name.startsWith('academics-')) return academicsNames.includes(name) ? academicsScenario(name) : undefined
   if (name.startsWith('finance-')) return financeScenarios[name]
   if (name.startsWith('people-')) return peopleScenarios[name]
+  if (name.startsWith('shell-today-parent')) return familyTodayScenarios[name]
   return undefined
 }
 
@@ -69,19 +76,24 @@ export async function mockReviewSchool(page: Page, opts: ReviewSchoolOptions): P
   const own = opts.scenario ? reviewScenario(opts.scenario) : []
   if (!own && opts.strict !== false) throw new Error(`No review-school scenario named ${opts.scenario}`)
 
-  await page.clock.setFixedTime(new Date(REVIEW_NOW))
+  await page.clock.setFixedTime(new Date(opts.scenario?.startsWith('people-') ? PEOPLE_NOW : REVIEW_NOW))
 
   await serveHandlers(page, [
     ...(own ?? []),
     ...academicsScenario('academics-students-list:default'),
     ...financeHandlers(reviewWorld()),
     ...createPeopleHandlers(),
-  ], { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/)/.test(url.pathname) })
+  ], {
+    skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/)/.test(url.pathname),
+    rewrite: school === PEOPLE_SCHOOL ? (url) => new URL(url.href.replaceAll(E2E_TENANT.schoolId, PEOPLE_IDS.schoolId)) : undefined,
+  })
 
   // The signed-in person and the school, in the frame's names; the rest of the session is mockShellApi's.
   const user = ROLE_USERS[persona.role]
   const name = `${persona.first} ${persona.last}`
-  const assignments = Object.entries(user.assignments as Record<string, string>)
+  // The People dataset's staff belong to its own school id; the signed-in person must be assigned to it.
+  const schoolId = opts.scenario?.startsWith('people-') ? PEOPLE_IDS.schoolId : E2E_TENANT.schoolId
+  const assignments = Object.entries(user.assignments as Record<string, string>).map(([id, role]) => [id === E2E_TENANT.schoolId ? schoolId : id, role] as const)
   await page.route('**/api/users/me', (route) =>
     route.request().method() === 'GET'
       ? route.fulfill({
@@ -103,6 +115,13 @@ export async function mockReviewSchool(page: Page, opts: ReviewSchoolOptions): P
         })
       : route.fallback(),
   )
+  // The frame's school brand (design-review ds/bundle.js SCHOOLS), for ID cards and papers.
+  const brand = school === PEOPLE_SCHOOL ? '#1f6b45' : '#1d3a6e'
+  await page.route('**/api/schools/*/branding', (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ contentType: 'application/json', body: JSON.stringify({ branding: { formalName: school, colorPalette: { primary: brand } }, urls: {} }) })
+      : route.fallback(),
+  )
   await page.route('**/api/schools?**', (route) =>
     route.request().method() === 'GET'
       ? route.fulfill({
@@ -110,13 +129,13 @@ export async function mockReviewSchool(page: Page, opts: ReviewSchoolOptions): P
           body: JSON.stringify({
             items: [
               {
-                schoolId: E2E_TENANT.schoolId,
+                schoolId,
                 tenantId: E2E_TENANT.tenantId,
                 name: school,
                 schoolCode: 'SMS-01',
                 schoolType: 'secondary',
                 status: 'active',
-                calendarSystem: 'BS',
+                calendarSystem: 'bikram_sambat',
                 currentAcademicYearId: E2E_TENANT.academicYearId,
                 enabledGradeLevels: ['NUR', 'LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
               },

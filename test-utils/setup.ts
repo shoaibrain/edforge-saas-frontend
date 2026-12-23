@@ -54,5 +54,17 @@ beforeAll(() => server.listen({ onUnhandledRequest: 'bypass' }))
 // Reset handlers between tests so per-test overrides don't leak
 afterEach(() => server.resetHandlers())
 
-// Clean up after all tests
-afterAll(() => server.close())
+// A request still open when the file ends would answer after its window is gone; wait it out.
+const inFlight = new Set<string>()
+server.events.on('request:start', ({ requestId }) => inFlight.add(requestId))
+server.events.on('response:mocked', ({ requestId }) => inFlight.delete(requestId))
+server.events.on('response:bypass', ({ requestId }) => inFlight.delete(requestId))
+server.events.on('unhandledException', ({ requestId }) => inFlight.delete(requestId))
+
+afterAll(async () => {
+  for (let waited = 0; inFlight.size && waited < 2000; waited += 10) {
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  server.close()
+})

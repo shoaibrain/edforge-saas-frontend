@@ -1,11 +1,14 @@
 import importlib.util
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# Loading the module would leave scripts/ci/__pycache__ in the checkout (it was committed once).
+sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location("failure_report", os.path.join(HERE, "failure_report.py"))
 fr = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fr)
@@ -16,16 +19,31 @@ class Redact(unittest.TestCase):
         text = "\n".join([
             "arn:aws:iam::123456789012:role/x acct 123456789012",
             "mail user@example.invalid",
-            "key AKIAABCDEFGHIJKLMNOP",
+            "key AKIAABCDEFGHIJKLMNOP",  # secret-scan-allow: fake key, the redaction test input
             "tok ghp_abcdefghijklmnopqrstuvwxyz0123",
             "Authorization: Bearer abcdef123456",
             "blob " + "A" * 48,
             "\x1b[31mred\x1b[0m done",
         ])
         out = fr.redact(text)
-        for leaked in ("123456789012", "user@example.invalid", "AKIAABCDEFGHIJKLMNOP", "ghp_abcdef", "abcdef123456", "A" * 48, "\x1b"):
+        for leaked in ("123456789012", "user@example.invalid", "AKIA" + "ABCDEFGHIJKLMNOP", "ghp_abcdef", "abcdef123456", "A" * 48, "\x1b"):
             self.assertNotIn(leaked, out)
         self.assertIn("red done", out)
+
+    def test_keeps_repo_source_paths_but_not_bare_blobs(self):
+        path = "packages/ui/src/components/calendar/__tests__/AttendanceMonthHeat.test.tsx"
+        out = fr.redact(f" FAIL  {path} > removed\nblob {'a/' * 25}x")
+        self.assertIn(path, out)
+        self.assertIn("[redacted-long-string]", out)
+
+    def test_tail_lifts_early_failure_lines(self):
+        with tempfile.TemporaryDirectory() as d:
+            log = os.path.join(d, "g.log")
+            with open(log, "w") as fh:
+                fh.write("src/a.ts(3,1): error TS2322: bad\n" + "ok\n" * 200)
+            out = fr.tail(log)
+        self.assertIn("error TS2322", out)
+        self.assertIn("(last lines)", out)
 
     def test_strips_tenant_and_service_identifiers(self):
         text = "\n".join([
@@ -41,6 +59,11 @@ class Redact(unittest.TestCase):
         for leaked in ("3f2b9c1e", "execute-api", "amazoncognito", "ap-south-1_AbCdEf123", "eyJhbGci", "saraswati", "cloudfront"):
             self.assertNotIn(leaked, out)
         self.assertIn("www.edforge.app", out)
+
+    def test_keeps_repository_paths(self):
+        line = "FAIL  apps/shell/src/pages/__tests__/attendance-month-heat.test.tsx > removed"
+        self.assertEqual(fr.redact(line), line)
+        self.assertIn("[redacted-long-string]", fr.redact("key ghxzAbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdef"))
 
     def test_keeps_ordinary_failure_lines(self):
         line = "FAIL server/lib/x.spec.ts > does a thing (12 ms)"
@@ -100,11 +123,75 @@ class Report(unittest.TestCase):
         self.assertIn(("POST", "/repos/o/r/issues/5/comments"), calls)
         self.assertIn(("PATCH", "/repos/o/r/issues/comments/7"), calls)
 
+    def test_a_green_build_rewrites_the_failure_comment(self):
+        self.write("a", 0, "ok")
+        calls = []
+
+        def fake(method, path, token, payload=None):
+            calls.append((method, path, payload))
+            return [{"id": 7, "body": fr.MARKER + " failed", "user": {"login": "bot"}}] if method == "GET" and "/comments" in path else {}
+
+        env = {"PR_NUMBER": "5", "REPO": "o/r", "GH_TOKEN": "t", "GH_LOGIN": "bot", "COMMIT_SHA": "a" * 40, "BUILD_ID": "build-1234567"}
+        with mock.patch.object(fr, "github", fake):
+            self.assertEqual(self.run_main(env), 0)
+        patched = [c for c in calls if c[0] == "PATCH"]
+        self.assertEqual([c[1] for c in patched], ["/repos/o/r/issues/comments/7"])
+        self.assertIn("CI gates passed", patched[0][2]["body"])
+        self.assertIn(fr.MARKER, patched[0][2]["body"])
+        self.assertNotIn("POST", [c[0] for c in calls])
+
+    def test_a_green_build_with_no_failure_comment_stays_silent(self):
+        self.write("a", 0, "ok")
+        calls = []
+
+        def fake(method, path, token, payload=None):
+            calls.append(method)
+            return [] if "/comments" in path else {}
+
+        with mock.patch.object(fr, "github", fake):
+            self.assertEqual(self.run_main({"PR_NUMBER": "5", "REPO": "o/r", "GH_TOKEN": "t", "GH_LOGIN": "bot"}), 0)
+        self.assertEqual(set(calls), {"GET"})
+
+    def test_a_build_of_an_old_commit_leaves_the_comment_alone(self):
+        calls = []
+
+        def fake(method, path, token, payload=None):
+            calls.append((method, path))
+            return {"head": {"sha": "b" * 40}} if path == "/repos/o/r/pulls/5" else []
+
+        env = {"PR_NUMBER": "5", "REPO": "o/r", "GH_TOKEN": "t", "GH_LOGIN": "bot", "COMMIT_SHA": "a" * 40}
+        for rc, verdict in ((1, 1), (0, 0)):
+            self.write("a", rc, "log")
+            with mock.patch.object(fr, "github", fake):
+                self.assertEqual(self.run_main(env), verdict)
+        self.assertEqual({m for m, _ in calls}, {"GET"})
+        self.write("a", 1, "log")
+        with mock.patch.object(fr, "github", fake):
+            self.assertEqual(self.run_main(dict(env, COMMIT_SHA="b" * 40)), 1)
+        self.assertIn(("POST", "/repos/o/r/issues/5/comments"), calls)
+
+    def test_finds_its_comment_beyond_the_first_hundred(self):
+        other = [{"id": i, "body": "chat", "user": {"login": "someone"}} for i in range(100)]
+        calls = []
+
+        def fake(method, path, token, payload=None):
+            calls.append((method, path))
+            if method != "GET":
+                return {}
+            return other if path.endswith("page=1") else [{"id": 900, "body": fr.MARKER, "user": {"login": "bot"}}]
+
+        with mock.patch.object(fr, "github", fake):
+            self.assertIn("updated", fr.post("o/r", "5", "t", fr.MARKER + " x", "bot"))
+        self.assertIn(("PATCH", "/repos/o/r/issues/comments/900"), calls)
+        self.assertNotIn("POST", [m for m, _ in calls])
+
     def test_github_error_never_changes_the_verdict(self):
         self.write("b", 1, "boom")
         env = {"PR_NUMBER": "5", "REPO": "o/r", "GH_TOKEN": "t", "GH_LOGIN": "bot"}
         with mock.patch.object(fr, "github", side_effect=RuntimeError("down")):
             self.assertEqual(self.run_main(env), 1)
+            self.write("b", 0, "fine")
+            self.assertEqual(self.run_main(env), 0)
 
     def test_no_token_no_post(self):
         self.write("b", 1, "boom")

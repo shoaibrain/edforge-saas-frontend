@@ -1,0 +1,52 @@
+// @vitest-environment node
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+const CLI = join(__dirname, 'lock.mjs')
+
+function cli(args: string[], env: Record<string, string>) {
+  try {
+    return { code: 0, out: execFileSync('node', [CLI, ...args], { env: { ...process.env, ...env }, encoding: 'utf8', stdio: 'pipe' }) }
+  } catch (e) {
+    const err = e as { status: number; stdout: string; stderr: string }
+    return { code: err.status, out: err.stdout + err.stderr }
+  }
+}
+
+describe('design lock (G-1)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'design-src-'))
+  const lock = join(mkdtempSync(join(tmpdir(), 'design-lock-')), 'design.lock.json')
+  mkdirSync(join(dir, 'screens/shell'), { recursive: true })
+  writeFileSync(join(dir, 'screens/shell/today.html'), '<main><h1>Today</h1></main>')
+  writeFileSync(join(dir, 'places.json'), '{"places":[]}')
+  const env = { DESIGN_SOURCE_DIR: dir, DESIGN_LOCK_FILE: lock }
+
+  it('locks a module, then passes while the source matches', () => {
+    expect(cli(['write', 'shell', '--tag', 'v2.0.0-shell', '--commit', 'a'.repeat(40), 'screens/shell/today.html', 'places.json'], env).code).toBe(0)
+    const written = JSON.parse(readFileSync(lock, 'utf8'))
+    expect(Object.keys(written.modules.shell.files)).toEqual(['places.json', 'screens/shell/today.html'])
+    expect(cli(['check'], env)).toMatchObject({ code: 0 })
+    expect(cli(['pin'], env).out.trim()).toBe(`shoaibrain/edforge-design-v2 ${'a'.repeat(40)}`)
+  })
+
+  it('fails a screen that changed without a new lock', () => {
+    writeFileSync(join(dir, 'screens/shell/today.html'), '<main><h1>Today</h1><button>Export</button></main>')
+    const r = cli(['check'], env)
+    expect(r.code).toBe(1)
+    expect(r.out).toContain('screens/shell/today.html (shell v2.0.0-shell): changed since it was locked')
+  })
+
+  it('never writes the design into the repository', () => {
+    const r = cli(['fetch', '--out', join(__dirname, 'out')], env)
+    expect(r.code).toBe(2)
+    expect(r.out).toContain('inside the repository')
+  })
+
+  it('says where to read from when no source is set', () => {
+    const r = cli(['check'], { DESIGN_LOCK_FILE: lock, DESIGN_SOURCE_DIR: '' })
+    expect(r.code).toBe(2)
+  })
+})

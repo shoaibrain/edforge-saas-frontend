@@ -7,12 +7,14 @@
  *   npx wait-on http://localhost:3000
  *
  * Serves real files with the correct MIME and falls back to
- * index.html for client routes (SPA). No dependencies.
+ * index.html for client routes (SPA), and /avatar/* through the deploy's own
+ * avatar handler (api/_avatar.mjs). No dependencies.
  */
 
 import { createServer } from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
 import { join, extname, normalize, resolve } from 'node:path'
+import { respond as avatar } from '../../api/_avatar.mjs'
 
 const ROOT = resolve(process.argv[2] || 'output')
 const PORT = Number(process.argv[3] || 3000)
@@ -30,6 +32,13 @@ const tryFile = async (p) => {
 
 createServer(async (req, res) => {
   try {
+    if ((req.url || '').startsWith('/avatar/')) {
+      // A deploy serves /avatar/* from the api/avatar function; serve it the same way here.
+      const out = avatar(new Request(`http://localhost${req.url}`, { method: req.method }))
+      res.writeHead(out.status, Object.fromEntries(out.headers))
+      res.end(Buffer.from(await out.arrayBuffer()))
+      return
+    }
     const url = decodeURIComponent((req.url || '/').split('?')[0])
     const safe = normalize(url).replace(/^(\.\.[/\\])+/, '')
     let file = await tryFile(join(ROOT, safe))

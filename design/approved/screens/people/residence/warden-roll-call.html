@@ -1,0 +1,1154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>People · Night attendance (warden)</title>
+<link rel="stylesheet" href="../../../ds/tokens.css">
+<link rel="stylesheet" href="../../../ds/bundle.css">
+<link rel="stylesheet" href="../../../ds/shell.css">
+<script src="../../../ds/bundle.js"></script>
+<script src="../../../ds/shell.js"></script>
+<style>
+/* People screens: layout kit. Every value is a design-language token; components come from bundle.css. */
+/* Chrome (sidebar, top bar, phone bar, dock, page header, panels) comes from ds/shell.css (N-14). */
+.band { display: flex; gap: var(--space-8); padding: 0 0 var(--space-5); flex-wrap: wrap; }
+.fig b { display: block; font-size: 28px; line-height: 32px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.fig span { display: block; font-size: 13px; line-height: 18px; color: var(--text-secondary); margin-top: 2px; }
+.fig .sub { color: var(--text-tertiary); }
+.figline { font-size: 15px; line-height: 22px; color: var(--text-secondary); margin: 0 0 var(--space-5); }
+.figline b { color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---------- Content pieces ---------- */
+.sect { margin: 0 0 var(--space-6); }
+.sect-h { display: flex; align-items: baseline; gap: 8px; margin: 0 4px 8px; }
+.sect-h h2 { margin: 0; font-size: 18px; line-height: 26px; font-weight: 600; flex: 1; }
+.sect-h a, .tlink { font-size: 14px; color: var(--tint); text-decoration: none; font-weight: 500; }
+.gh { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text-secondary); margin: 0 var(--space-4) 6px; }
+.row2 { display: grid; grid-template-columns: 7fr 5fr; gap: var(--space-6); align-items: start; }
+.cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-6); }
+.d-phone .row2, .d-phone .cols2 { grid-template-columns: 1fr; gap: var(--space-5); }
+.r-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.hint { font-size: 13px; line-height: 18px; color: var(--text-secondary); }
+.lock { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--text-tertiary); }
+.lock .ef-ico { width: 16px; height: 16px; }
+
+/* TodayCard (composed, per the card) */
+.tcard { background: var(--background-secondary); border-radius: var(--radius-lg); box-shadow: var(--shadow-raised); padding: var(--space-5); display: flex; gap: var(--space-4); align-items: center; margin: 0 0 var(--space-5); }
+[data-theme^="dark"] .tcard, [data-theme^="dark"] .ef-card { box-shadow: none; border: .5px solid var(--separator); }
+.tcard .tx { flex: 1; min-width: 0; }
+.tcard .ey { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.tcard h2 { margin: 2px 0 2px; font-size: 18px; line-height: 26px; font-weight: 600; }
+.tcard p { margin: 0; font-size: 14px; color: var(--text-secondary); }
+.d-phone .tcard { flex-direction: column; align-items: stretch; }
+.d-phone .tcard .ef-btn { width: 100%; }
+.faces { display: flex; } .faces .ef-av { width: 32px; height: 32px; font-size: 11px; box-shadow: 0 0 0 2px var(--background-secondary); }
+.faces .ef-av + .ef-av { margin-left: -8px; }
+
+/* Table */
+
+/* Toolbar */
+
+/* Quick look */
+@keyframes ql-in { from { opacity: 0; transform: translateX(12px); } }
+
+/* Big avatar */
+.av-xl { width: 72px; height: 72px; font-size: 24px; }
+.av-lg { width: 56px; height: 56px; font-size: 18px; }
+
+/* Tabs (segmented page tabs) */
+.ptabs { display: flex; gap: 4px; border-bottom: 1px solid var(--separator); margin: 0 0 var(--space-5); overflow-x: auto; scrollbar-width: none; }
+.ptabs button { appearance: none; border: 0; background: transparent; font: inherit; font-size: 15px; font-weight: 500; color: var(--text-secondary); padding: 10px 12px; position: relative; cursor: pointer; white-space: nowrap; min-height: 44px; }
+.ptabs button.on { color: var(--text-primary); font-weight: 600; }
+.ptabs button.on::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--text-primary); }
+
+
+/* Fields */
+.fld { display: flex; flex-direction: column; gap: 6px; margin: 0 0 var(--space-4); }
+.fld > label, .fld > .lb { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text-secondary); }
+.fld .opt { font-weight: 400; color: var(--text-tertiary); }
+.inp { min-height: 44px; border-radius: var(--radius-sm); border: 1px solid var(--border-primary); background: var(--background-secondary); padding: 10px 12px; font: inherit; font-size: 16px; color: var(--text-primary); box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 8px; }
+.d-desktop .inp { font-size: 14px; min-height: 40px; }
+.inp.focus { outline: 2px solid var(--tint); outline-offset: 0; border-color: transparent; }
+.inp .ph { color: var(--text-tertiary); }
+.inp .caret { width: 1.5px; height: 20px; background: var(--tint); animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.fhelp { font-size: 13px; color: var(--text-secondary); }
+.ferr { font-size: 13px; color: var(--state-danger-fg); display: flex; gap: 6px; align-items: center; }
+.ferr .ef-ico { width: 16px; height: 16px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { appearance: none; border: 0; font: inherit; font-size: 14px; font-weight: 500; min-height: 36px; padding: 6px 14px; border-radius: 999px; background: var(--background-tertiary); color: var(--text-primary); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.touch .chip { min-height: 44px; }
+.chip.on { background: var(--tint-soft); color: var(--tint-ink); }
+.chip small { font-size: 12px; color: inherit; opacity: .8; font-weight: 400; }
+
+/* Steps (Stepper form) */
+.steps { display: flex; flex-direction: column; gap: var(--space-3); }
+.step { background: var(--background-secondary); border-radius: var(--radius-lg); padding: var(--space-5); }
+.step-h { display: flex; gap: 12px; align-items: center; margin-bottom: var(--space-4); }
+.step-n { width: 28px; height: 28px; border-radius: 999px; background: var(--background-tertiary); color: var(--text-secondary); font-weight: 600; font-size: 14px; display: grid; place-items: center; flex: none; }
+.step-n.done { background: var(--tint-soft); color: var(--tint-ink); }
+.step-h h3 { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; flex: 1; }
+.step.folded { padding: 14px var(--space-5); } .step.folded .step-h { margin: 0; }
+.step.folded .step-h > span:not(.step-n) { font-size: 14px; color: var(--text-secondary); }
+.d-phone .step.folded .step-h { flex-wrap: wrap; } .d-phone .step.folded .step-h h3 { flex: 1; } .d-phone .step.folded .step-h > span:not(.step-n) { order: 3; flex-basis: 100%; padding-left: 40px; } .d-phone .step.folded .step-h .ef-btn { min-height: 32px; }
+.fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--space-4); }
+.d-phone .fgrid { grid-template-columns: 1fr; }
+.commit { position: sticky; bottom: 0; z-index: 3; margin-top: var(--space-4); padding: 12px 16px; border-radius: var(--radius-lg); display: flex; gap: 12px; align-items: center; }
+.commit .sum { flex: 1; font-size: 14px; color: var(--text-secondary); }
+.commit .sum b { color: var(--text-primary); }
+
+/* Calendar month (leave board) */
+.month { background: var(--background-secondary); border-radius: var(--radius-lg); overflow: hidden; }
+.month .wk { display: grid; grid-template-columns: repeat(7, 1fr); }
+.month .dh { font-size: 13px; font-weight: 600; color: var(--text-secondary); padding: 10px 10px 6px; }
+.month .day { min-height: 92px; border-top: 1px solid var(--separator); border-left: 1px solid var(--separator); padding: 6px 6px 8px; display: flex; flex-direction: column; gap: 3px; }
+.month .day:nth-child(7n+1) { border-left: 0; }
+.month .dn { font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px; }
+.month .dn small { font-size: 11px; font-weight: 400; color: var(--text-tertiary); }
+.month .day.off { background: color-mix(in srgb, var(--background-tertiary) 45%, var(--background-secondary)); }
+.month .day.off .dn { color: var(--text-secondary); }
+.month .day.today .dn > span { background: var(--text-primary); color: var(--background-secondary); border-radius: 999px; padding: 0 7px; }
+.month .day.out { opacity: .45; }
+.lv { font-size: 12px; line-height: 16px; padding: 3px 6px; border-radius: 6px; background: var(--background-tertiary); color: var(--text-primary); display: flex; gap: 4px; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lv.pend { background: transparent; box-shadow: inset 0 0 0 1px var(--border-primary); color: var(--text-secondary); }
+.closed { font-size: 12px; color: var(--text-secondary); padding: 0 2px; }
+
+/* Roll / roster rows */
+.roll { min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 16px; background: var(--background-secondary); }
+.roll + .roll { border-top: 1px solid var(--separator); }
+.roll .nm { flex: 1; min-width: 0; }
+.roll .nm b { display: block; font-size: 16px; line-height: 22px; font-weight: 500; }
+.roll .nm small { display: block; font-size: 13px; line-height: 18px; color: var(--text-secondary); }
+
+/* Banners */
+.banner { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: var(--radius-md); background: var(--background-tertiary); color: var(--text-primary); font-size: 14px; line-height: 20px; margin: 0 0 var(--space-4); }
+.banner .ef-ico { color: var(--text-secondary); }
+.banner.warn { background: var(--state-warning-bg); color: var(--state-warning-fg); } .banner.warn .ef-ico { color: inherit; }
+.banner .tlink { margin-left: auto; white-space: nowrap; }
+.qpill { display: inline-flex; gap: 6px; align-items: center; height: 28px; padding: 0 10px; border-radius: 999px; background: var(--background-tertiary); font-size: 13px; color: var(--text-secondary); }
+
+/* States */
+.errcard { background: var(--background-secondary); border-radius: var(--radius-lg); padding: var(--space-8) var(--space-6); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+.circle72 { width: 72px; height: 72px; border-radius: 999px; background: var(--background-tertiary); color: var(--text-secondary); display: grid; place-items: center; margin-bottom: 8px; }
+.circle72 .ef-ico { width: 36px; height: 36px; stroke-width: 1.75; }
+.errcard h2 { margin: 0; font-size: 18px; line-height: 26px; font-weight: 600; }
+.errcard p { margin: 0 0 8px; color: var(--text-secondary); max-width: 420px; font-size: 14px; }
+.sk { background: var(--background-tertiary); border-radius: 6px; display: block; }
+.oneline { font-size: 14px; color: var(--text-secondary); padding: 14px 16px; background: var(--background-secondary); border-radius: var(--radius-md); }
+
+/* Toast */
+.toast { position: absolute; z-index: 30; left: 50%; transform: translateX(-50%); bottom: 112px; min-height: 48px; padding: 6px 6px 6px 16px; border-radius: 999px; display: flex; align-items: center; gap: 12px; font-size: 14px; white-space: nowrap; animation: toast-in var(--duration-base) var(--ease-out); }
+.d-desktop .toast { bottom: 28px; left: calc(50% + 120px); }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 12px); } }
+.toast .ef-btn { min-height: 36px; border-radius: 999px; white-space: nowrap; flex: none; }
+.d-phone .toast { white-space: normal; width: calc(100% - 32px); max-width: 480px; border-radius: 22px; line-height: 19px; }
+.drain { position: absolute; left: 16px; right: 16px; bottom: 4px; height: 2px; border-radius: 2px; background: var(--track); overflow: hidden; }
+.drain i { display: block; height: 100%; background: var(--text-secondary); transform-origin: left; animation: drain 6s linear forwards; }
+@keyframes drain { to { transform: scaleX(0); } }
+
+/* Map (transport) */
+.map { position: relative; border-radius: var(--radius-lg); overflow: hidden; background: color-mix(in srgb, var(--background-tertiary) 70%, var(--background-secondary)); }
+.map svg { display: block; width: 100%; height: 100%; }
+
+/* Rooms board */
+.beds { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+.bed { display: flex; gap: 8px; align-items: center; font-size: 13px; min-height: 32px; padding: 2px 6px; border-radius: 8px; }
+.bed.free { color: var(--text-tertiary); box-shadow: inset 0 0 0 1px var(--separator); }
+.bed.free .ef-ico { width: 16px; height: 16px; }
+.bed.sel { background: var(--tint-soft); color: var(--tint-ink); box-shadow: none; }
+
+/* Task screen (N-8) */
+.tbar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 12px 0 8px; }
+.savebar { position: absolute; z-index: 9; left: 10px; right: 10px; bottom: 28px; padding: 8px; border-radius: 999px; display: flex; gap: 10px; align-items: center; }
+.d-ipad .savebar { left: 50%; right: auto; transform: translateX(-50%); width: 560px; }
+.d-desktop .savebar { left: calc(var(--sidebar) + 32px); right: 32px; bottom: 20px; border-radius: var(--radius-lg); }
+.savebar .sum { flex: 1; font-size: 14px; color: var(--text-secondary); padding-left: 10px; line-height: 18px; }
+.savebar .sum b { color: var(--text-primary); }
+.savebar .ef-btn { min-height: 48px; border-radius: 999px; padding: 0 22px; font-size: 16px; }
+.d-desktop .savebar .ef-btn { border-radius: var(--radius-md); min-height: 44px; }
+.bigword { font-size: 34px; line-height: 40px; font-weight: 700; letter-spacing: -.01em; }
+
+/* Lifecycle strip (StatusSteps) */
+.ssteps { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--text-tertiary); flex-wrap: wrap; }
+.ssteps .dn { color: var(--text-secondary); display: inline-flex; gap: 4px; align-items: center; }
+.ssteps .dn .ef-ico { width: 14px; height: 14px; stroke-width: 2.5; }
+.ssteps .cur { color: var(--text-primary); font-weight: 600; }
+.ssteps .sepd { width: 12px; height: 1px; background: var(--separator); }
+
+/* Utility */
+.mt0 { margin-top: 0; } .gap8 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.right { margin-left: auto; }
+.wrap-ellip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rise { animation: rise var(--duration-base) var(--ease-out); }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .ql, .panel, .scrim, .toast, .rise { animation: none; } .drain i { animation: none; } .inp .caret { animation: none; } }
+.lv.sel { background: var(--tint-soft); color: var(--tint-ink); box-shadow: none; }
+button.bed { appearance: none; border: 0; background: transparent; font: inherit; color: inherit; width: 100%; text-align: left; cursor: pointer; }
+button.bed:not(.free):hover { background: var(--background-tertiary); }
+
+.segfull { display: flex; } .segfull > button { flex: 1; }
+.d-phone .ptabs { gap: 0; } .d-phone .ptabs button { padding: 10px 9px; } .d-phone .ptabs button.on::after { left: 9px; right: 9px; }
+.d-phone .roll.wrap { flex-wrap: wrap; row-gap: 8px; } .d-phone .roll.wrap .ef-seg.roll { display: flex; flex-basis: calc(100% - 52px); margin-left: 52px; } .d-phone .roll.wrap .ef-seg.roll > button { flex: 1; }
+
+/* Residence: the evening line */
+.eve-lead { font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -.01em; margin: 4px 0 26px; max-width: 30ch; }
+.d-phone .eve-lead { font-size: 22px; line-height: 28px; }
+.eve { padding: 8px 28px 44px 8px; }
+.eve-line { position: relative; height: 4px; border-radius: 2px; background: var(--background-tertiary); }
+.eve-past { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: color-mix(in srgb, var(--text-primary) 28%, transparent); }
+.eve-tick { position: absolute; top: 12px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; white-space: nowrap; }
+.eve-tick:first-of-type { transform: none; align-items: flex-start; }
+.eve-tick.end { transform: translateX(-100%); align-items: flex-end; }
+.eve-tick:first-of-type::before { left: 0; } .eve-tick.end::before { right: 0; }
+.eve-tick b { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.eve-tick small { font-size: 12px; color: var(--text-secondary); }
+.eve-tick::before { content: ''; position: absolute; top: -14px; width: 1px; height: 8px; background: var(--separator); }
+.eve-dot { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--background-secondary); border: 2px dashed var(--text-secondary); }
+.eve-dot.done { background: var(--text-primary); border: 2px solid var(--background-secondary); box-shadow: 0 0 0 1px var(--text-primary); }
+.eve-now { position: absolute; top: -26px; transform: translateX(-50%); }
+.eve-now small { font-size: 12px; font-weight: 600; color: var(--tint-ink); white-space: nowrap; }
+.eve-now::after { content: ''; position: absolute; left: 50%; top: 18px; width: 2px; height: 18px; margin-left: -1px; background: var(--tint); border-radius: 1px; }
+.d-phone .eve-tick:nth-of-type(2) { display: none; }
+
+/* Overview: where an absent teacher's classes went */
+.cover { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 13px; line-height: 18px; color: var(--tint-ink); }
+.cover svg { width: 14px; height: 14px; flex: none; }
+
+/* People overview: the staff room */
+.room-lead { font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -.01em; margin: 4px 0 22px; max-width: 32ch; }
+.room-lead + .ef-fresh, .eve-lead + .ef-fresh { margin: -16px 0 20px; }
+.d-phone .room-lead { font-size: 22px; line-height: 28px; }
+.room-row { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+.d-ipad .room-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.room { display: flex; flex-wrap: wrap; gap: 16px 22px; padding: 18px; border-radius: var(--radius-lg); background: var(--background-secondary); }
+.desk { display: flex; flex-direction: column; gap: 6px; }
+.desk-n { font-size: 13px; color: var(--text-secondary); }
+.desk-s { display: flex; flex-wrap: wrap; gap: 6px; max-width: 232px; }
+.room.big .desk-s { max-width: 260px; gap: 4px; }
+.seat { width: 40px; height: 40px; border-radius: 50%; display: inline-flex; }
+.seat .ef-av { width: 40px; height: 40px; font-size: 13px; }
+.seat.empty { border: 1.5px dashed var(--separator); box-sizing: border-box; }
+.seat.wait .ef-av { opacity: .45; filter: grayscale(.7); outline: 1.5px dashed var(--text-secondary); outline-offset: 2px; }
+.room.big .seat, .room.big .seat .ef-av { width: 28px; height: 28px; font-size: 11px; }
+.room.big { gap: 14px 18px; }
+.d-phone .room { gap: 14px 16px; padding: 14px; }
+.d-phone .desk-s { gap: 5px; max-width: 160px; }
+.d-phone .seat, .d-phone .seat .ef-av { width: 34px; height: 34px; font-size: 12px; }
+.d-phone .room.big .seat, .d-phone .room.big .seat .ef-av { width: 26px; height: 26px; font-size: 11px; }
+.room-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 2px 0; font-size: 13px; color: var(--text-secondary); }
+.room-key span { display: inline-flex; align-items: center; gap: 6px; }
+.room-key i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.room-key .k-in { background: var(--text-tertiary); }
+.room-key .k-empty { border: 1.5px dashed var(--separator); }
+.room-key .k-wait { box-shadow: inset 0 0 0 1.5px var(--text-tertiary); }
+
+/* Rooms and beds: the floor plan */
+.plan { display: flex; flex-direction: column; gap: var(--space-2); }
+.bldg { display: flex; flex-direction: column; border-radius: var(--radius-lg); background: var(--background-secondary); box-shadow: inset 0 0 0 1.5px var(--separator); overflow: hidden; }
+.wing { display: flex; }
+.hroom { flex: 1 1 0; min-width: 0; padding: 10px 10px 12px; box-shadow: inset -1px 0 0 var(--separator); }
+.hroom:last-child { box-shadow: none; }
+.hroom-h { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.hroom-h b { font-size: 15px; font-weight: 600; letter-spacing: 0; }
+.hroom-h small { font-size: 12px; color: var(--text-tertiary); }
+.hroom.has-free .hroom-h small { color: var(--tint-ink); font-weight: 600; }
+.hroom.fx { background: var(--background-primary); color: var(--text-secondary); }
+.hroom.fx p { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 13px; }
+.bds { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+button.bd { appearance: none; border: 0; font: inherit; cursor: pointer; position: relative; height: 46px; border-radius: 8px; background: var(--background-tertiary); color: var(--text-primary); padding: 4px 8px; font-size: 12px; text-align: left; min-width: 0; box-shadow: inset 0 4px 0 color-mix(in srgb, var(--text-primary) 18%, transparent); display: flex; align-items: flex-end; }
+button.bd span { display: flex; align-items: center; gap: 3px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bd .pl { position: absolute; top: 6px; left: 6px; width: 16px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--text-primary) 14%, transparent); }
+button.bd.free { background: transparent; box-shadow: inset 0 4px 0 color-mix(in srgb, var(--text-primary) 18%, transparent), inset 0 0 0 1.5px var(--text-tertiary); color: var(--tint-ink); font-weight: 600; }
+button.bd.free .pl { background: transparent; box-shadow: inset 0 0 0 1px var(--text-tertiary); }
+button.bd.sel { background: var(--tint-soft); box-shadow: none; }
+button.bd:not(.free):hover { background: color-mix(in srgb, var(--text-primary) 10%, var(--background-tertiary)); }
+.corr { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 14px; background: var(--background-primary); box-shadow: inset 0 1px 0 var(--separator), inset 0 -1px 0 var(--separator); font-size: 12px; color: var(--text-tertiary); }
+.corr .stairs { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; }
+.corr svg { width: 14px; height: 14px; }
+.d-phone .bldg { flex-direction: row; }
+.d-phone .wing { flex-direction: column; flex: 1 1 0; min-width: 0; }
+.d-phone .hroom { flex: none; box-shadow: inset 0 -1px 0 var(--separator); }
+.d-phone .hroom:last-child { box-shadow: none; }
+.d-phone .corr { flex-direction: column; height: auto; width: 26px; padding: 12px 0; box-shadow: inset 1px 0 0 var(--separator), inset -1px 0 0 var(--separator); }
+.d-phone .corr span:first-child { writing-mode: vertical-rl; }
+.d-phone .corr .stairs { margin: auto 0 0; writing-mode: vertical-rl; }
+
+/* My leave: days you can count */
+.lv-days { padding: 18px; display: flex; flex-direction: column; gap: 20px; }
+.lv-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.lv-h b { font-weight: 600; }
+.lv-h span { font-size: 14px; }
+.dds { display: flex; flex-wrap: wrap; gap: 5px; }
+.dd { width: 30px; height: 30px; border-radius: 8px; background: var(--background-tertiary); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dd.taken { background: var(--text-primary); color: var(--background-secondary); }
+.dd.booked { background: transparent; box-shadow: inset 0 0 0 1.5px var(--text-primary); color: var(--text-primary); }
+.dd.asked { background: transparent; border: 1.5px dashed var(--text-secondary); color: var(--text-secondary); box-sizing: border-box; }
+.d-phone .dd { width: 22px; height: 22px; font-size: 11px; border-radius: 6px; }
+.d-phone .dds { gap: 4px; }
+.d-phone .lv-h { flex-direction: column; gap: 2px; }
+.d-phone .lv-days { padding: 14px; }
+.room-key .k-taken { border-radius: 3px; background: var(--text-primary); }
+.room-key .k-booked { border-radius: 3px; box-shadow: inset 0 0 0 1.5px var(--text-primary); }
+.room-key .k-asked { border-radius: 3px; border: 1.5px dashed var(--text-secondary); box-sizing: border-box; }
+
+/* Roll by faces: page parts around the shared .ef-roll and .ef-tray */
+.tray-h { display: flex; align-items: baseline; gap: 8px; margin: 4px 0 0; }
+.tray-h h2 { margin: 0; font-size: 18px; line-height: 26px; font-weight: 600; }
+.tray-h span { font-size: 14px; color: var(--text-secondary); }
+.rollwrap .ef-tray { border-bottom: .5px solid var(--separator); margin-bottom: 12px; }
+.rollwrap .ef-tray .none { font-size: 14px; line-height: 20px; color: var(--text-secondary); }
+.offroll { font-size: 14px; line-height: 20px; color: var(--text-secondary); margin: 14px 0 0; }
+.headcount { font-size: 40px; line-height: 44px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin: 6px 0 14px; }
+.headcount span { font-size: 17px; font-weight: 500; letter-spacing: 0; color: var(--text-secondary); margin-left: 6px; }
+.roomh { font-size: 15px; font-weight: 600; margin: 16px 0 6px; color: var(--text-secondary); }
+.d-phone .ef-roll { grid-template-columns: repeat(3, 1fr); }
+.savebar .sum small { display: block; font-size: 12px; font-weight: 400; color: var(--text-secondary); }
+.d-phone .headcount span { display: block; margin: 4px 0 0; }
+.d-phone .ef-roll.r4 { grid-template-columns: repeat(4, 1fr); }
+.d-phone .ef-roll.r4 .who img { width: 60px; height: 60px; }
+.d-phone .ef-roll.r4 .who::before { width: 68px; height: 68px; margin-left: -34px; }
+.offline-line { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; }
+.offline-line svg { width: 14px; height: 14px; }
+
+/* T-1: lead figures and titles in the display face (Anek, wdth 88). Rows, tables, buttons and labels stay in the text face. */
+.headcount, .bigword, .fig b, .room-lead, .eve-lead, .ptitle { font-family: var(--font-display); font-variation-settings: "wdth" 88; font-feature-settings: normal; font-weight: 650; }
+.sect-h h2, .tray-h h2, .errcard h2, .tcard h2 { font-family: var(--font-display); font-variation-settings: "wdth" 88; font-feature-settings: normal; font-weight: 600; }
+.ptitle { font-size: 18px; line-height: 26px; font-weight: 600; }
+.headcount span { font-family: var(--font-sans); font-variation-settings: normal; }
+html[lang="ne"] .headcount span { font-family: var(--font-devanagari); }
+
+/* Staff: last seen and who is on now (leaders only). Presence is a status, so it uses the success colour. */
+.avw { position: relative; display: inline-flex; flex: none; }
+.avw.on::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 99px; background: var(--state-success-mark); box-shadow: 0 0 0 2px var(--background-secondary); }
+.seen { display: inline-flex; align-items: baseline; gap: 6px; font-size: 14px; color: var(--text-primary); white-space: nowrap; }
+.seen small { font-size: 13px; color: var(--text-secondary); font-weight: 400; }
+.seen.now { color: var(--state-success-fg); font-weight: 600; }
+.seen.faint { color: var(--text-tertiary); }
+.pulse { width: 8px; height: 8px; border-radius: 99px; background: var(--state-success-mark); display: inline-block; flex: none; align-self: center; animation: breathe 2.4s var(--ease-out) infinite; }
+@keyframes breathe { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--state-success-mark) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 7px transparent; } }
+@media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
+.pres { display: flex; align-items: center; gap: var(--space-6); padding: 14px 18px; margin: 0 0 var(--space-4); border-radius: var(--radius-lg); background: var(--background-secondary); }
+.pres-l { display: flex; align-items: center; gap: 14px; flex: 1; min-width: 0; }
+.pres-faces { display: flex; align-items: center; flex: none; }
+.pres-faces .ef-av { width: 36px; height: 36px; box-shadow: 0 0 0 2.5px var(--background-secondary), 0 0 0 4px var(--state-success-mark); }
+.pres-faces > * + * { margin-left: -6px; }
+.pres-faces .more { height: 36px; min-width: 36px; padding: 0 8px; box-sizing: border-box; border-radius: 99px; background: var(--background-tertiary); display: grid; place-items: center; font: 600 13px/1 var(--font-sans); color: var(--text-secondary); box-shadow: 0 0 0 2.5px var(--background-secondary); }
+.pres-tx b { display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-variation-settings: "wdth" 88; font-feature-settings: normal; font-size: 18px; line-height: 24px; font-weight: 600; }
+.pres-tx small { display: block; font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+.pres-day { flex: none; width: 210px; }
+.pres-day .bars { display: flex; align-items: flex-end; gap: 4px; height: 34px; }
+.pres-day .bars i { flex: 1; border-radius: 3px; background: color-mix(in srgb, var(--text-primary) 22%, transparent); min-height: 4px; }
+.pres-day .bars i.peak { background: var(--text-primary); }
+.pres-day .bars i.live { background: var(--state-success-mark); }
+.pres-day .bars i.ahead { height: 4px; background: var(--separator); }
+.pres-day .ticks { position: relative; display: flex; justify-content: space-between; font-size: 11px; line-height: 16px; color: var(--text-tertiary); margin-top: 4px; }
+.pres-day .ticks .nowt { position: absolute; left: 41%; transform: translateX(-50%); color: var(--state-success-fg); font-weight: 600; }
+.d-phone .pres { flex-direction: column; align-items: stretch; gap: 12px; padding: 14px; }
+.d-phone .pres-day { width: auto; }
+.tbl .who { min-width: 196px; }
+.tbl th.r, .tbl td.r { text-align: right; }
+/* Touch: text links keep their line but get a 44px tap area (HIG). */
+.touch .sect-h a, .touch a.tlink { display: inline-block; padding: 11px 4px; margin: -11px -4px; }
+/* My leave: the year so far, by month (no allowance shown unless the school sets one) */
+.lv-year { padding: 16px 18px; display: flex; flex-wrap: wrap; gap: 14px 28px; }
+.lv-mo { display: flex; flex-direction: column; gap: 8px; }
+.lv-mn { font-size: 13px; color: var(--text-secondary); font-weight: 600; }
+.lv-empty .ef-av { width: 72px; height: 72px; margin: 0 auto 6px; }
+.lv-year > * + * { border-top: 0; }
+/* Phone beds: whole first names always fit (labels never truncate). */
+.d-phone .bds { gap: 4px; }
+.d-phone button.bd { padding: 4px 4px; font-size: 12px; }
+.d-phone button.bd span { gap: 2px; }
+/* Wide layouts: no empty stretches (Shoaib, 17 Dec). */
+.idrow { display: flex; align-items: flex-start; gap: var(--space-6); flex-wrap: wrap; }
+.idrow .sp-pair { flex-wrap: nowrap; }
+.idnote { flex: 1; min-width: 220px; max-width: 360px; margin: 0; font-size: 14px; line-height: 21px; color: var(--text-secondary); }
+.rooms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 4px var(--space-6); }
+.rooms-grid .ef-roll.r4 { grid-template-columns: repeat(4, 1fr); }
+.d-phone .rooms-grid { grid-template-columns: 1fr; }
+.trip-stops { list-style: none; margin: 0; padding: 0; }
+.trip-stops .ts-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 2px var(--text-tertiary); margin: 0 4px; }
+.trip-stops .dn .ts-dot { background: var(--text-tertiary); }
+.trip-stops .cur .ts-dot { background: var(--tint); box-shadow: 0 0 0 4px var(--tint-soft); }
+.trip-stops .dn .ef-row-title { color: var(--text-secondary); }
+.trip-stops .cur .ef-row-title { font-weight: 600; }
+/* Rooms and beds (RB-2..RB-4): a bed is a person; a free bed says who it suits; time is part of the plan. */
+.rrule { margin: 0 0 2px; font-size: 12px; line-height: 16px; color: var(--text-secondary); }
+.bd.rich, button.bd.rich { display: flex; position: relative; border-radius: 8px; height: auto; min-height: 92px; padding: 16px 4px 6px; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; text-align: center; font-size: 12px; line-height: 15px; }
+.bd.rich .pl { left: 50%; margin-left: -12px; width: 24px; top: 6px; }
+.bd.rich img { width: 30px; height: 30px; border-radius: 50%; margin-bottom: 2px; }
+.bd.rich b { font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 2px; }
+.bd.rich small { font-size: 12px; color: var(--text-secondary); }
+.bd.rich em { font-style: normal; font-size: 11px; font-weight: 600; line-height: 13px; color: var(--state-warning-fg); }
+button.bd.rich.free b, button.bd.rich.free small { color: var(--tint-ink); }
+button.bd.rich.free { justify-content: center; }
+.bd.rich.leaving { box-shadow: inset 0 0 0 1.5px var(--state-warning-fg); }
+.bd.rich.off { border-radius: 8px; background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--text-primary) 7%, transparent) 6px 7px); box-shadow: inset 0 0 0 1px var(--separator); color: var(--text-secondary); justify-content: center; position: relative; }
+.bd.rich.off small { color: var(--text-secondary); }
+.rb-when { margin: 4px 0 14px; }
+.d-phone .bd.rich, .d-phone button.bd.rich { min-height: 88px; padding: 14px 2px 6px; }
+.d-phone .bd.rich em { font-size: 11px; }
+.rb-sent { font: 600 20px/34px var(--font-display); font-stretch: 88%; margin: 0 0 6px; }
+.ef-chipin { appearance: none; border: 0; font: inherit; min-width: 44px; min-height: 36px; padding: 0 12px; border-radius: 10px; background: var(--tint-soft); color: var(--tint-ink); cursor: pointer; box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--tint-ink) 40%, transparent); }
+.ex-plan .bd.rich.ex { min-height: 56px; padding-top: 18px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--separator); border: 0; }
+.idstack{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.facepile{display:flex;flex:none}.facepile .ef-av{width:28px;height:28px;margin-left:-6px;box-shadow:0 0 0 2px var(--background-secondary,#fff)}
+.rb-pick { display: flex; flex-direction: column; gap: 6px; }
+.rb-pick .ef-rowitem { border-radius: 12px; }
+.rb-pick .ef-rowitem[aria-disabled="true"] { opacity: .6; cursor: default; }
+.rb-mini { flex: none; display: grid; grid-template-columns: 22px 22px; gap: 3px; padding: 5px; border-radius: 10px; background: var(--background-tertiary); }
+.rb-mini img, .rb-mini .fb { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; }
+.rb-mini .fb { box-shadow: inset 0 0 0 1.5px var(--text-tertiary); color: var(--tint-ink); }
+.rb-mini .fb.on { background: var(--tint); color: var(--on-tint, #fff); box-shadow: none; }
+.rb-mini .fb svg { width: 12px; height: 12px; }
+.rb-side { position: sticky; top: 72px; }
+.rb-room { padding: 12px; border-radius: var(--radius-lg); background: var(--background-secondary); box-shadow: inset 0 0 0 1px var(--separator); }
+.rb-room .bds { grid-template-columns: repeat(4, 1fr); }
+.d-ipad .rb-room .bds { grid-template-columns: 1fr 1fr; }
+.bd.rich.sel { background: var(--tint-soft); }
+.bd.rich.sel b { color: var(--tint-ink); }
+.rb-phone{margin:4px 0 12px}.rb-phone .rb-side{position:static}.d-phone .rb-room .bds{grid-template-columns:repeat(4,1fr)}
+.ef-chipin:has(img){display:inline-flex;align-items:center;gap:6px;padding-left:6px}
+.seatbar { position: relative; height: 10px; margin: 0 4px; border-radius: 5px; background: var(--background-tertiary); }
+.seatbar span { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--text-secondary); }
+.seatbar i { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--state-warning-fg); }
+.stops2{display:grid;grid-template-columns:1fr 1fr;column-gap:8px}.row2>div>.sect:first-child{margin-top:0}
+.stops2{grid-auto-flow:column;grid-template-rows:repeat(7,auto)}
+.shiftnote .ef-row-title{font-size:15px;line-height:21px}
+/* Care: the parent's card, the day as handovers, who can collect */
+.care-card { display: grid; grid-template-columns: auto 1fr; column-gap: 16px; align-items: center; margin: 4px 0 8px; }
+.care-card .room-lead { margin: 0; }
+
+.care-pair { display: inline-flex; flex: none; }
+.care-pair img, .care-pair .ef-av { width: 64px; height: 64px; border-radius: 50%; box-shadow: 0 0 0 3px var(--background-primary); }
+.care-pair img + img { margin-left: -14px; }
+.d-phone .care-card { grid-template-columns: 1fr; row-gap: 12px; }
+
+.handlist { list-style: none; margin: 0; padding: 4px 0; position: relative; }
+.handlist li { display: grid; grid-template-columns: 76px 32px 1fr; column-gap: 10px; align-items: start; padding: 0 0 18px; position: relative; }
+.handlist li::before { content: ''; position: absolute; left: 101px; top: 30px; bottom: 0; width: 2px; background: var(--separator); }
+.handlist li:last-child::before { display: none; }
+.hl-t { font-size: 13px; color: var(--text-secondary); padding-top: 6px; text-align: right; }
+.hl-dot { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--background-tertiary); color: var(--text-secondary); }
+.hl-dot img { width: 32px; height: 32px; border-radius: 50%; }
+.handlist li.next .hl-dot { background: transparent; box-shadow: inset 0 0 0 2px var(--tint-ink); width: 16px; height: 16px; margin: 8px; }
+.hl-b { display: flex; flex-direction: column; padding-top: 4px; min-width: 0; }
+.hl-b b { font-weight: 600; font-size: 15px; line-height: 21px; }
+.hl-b small { font-size: 13px; color: var(--text-secondary); line-height: 18px; }
+.handlist li.note .hl-b b { font-weight: 400; }
+.handlist li.next .hl-b b { color: var(--tint-ink); }
+.collectors { display: flex; gap: 18px; flex-wrap: wrap; }
+.collectors .col { display: flex; flex-direction: column; align-items: center; width: 76px; text-align: center; }
+.collectors img { width: 56px; height: 56px; border-radius: 50%; margin-bottom: 6px; }
+.collectors b { font-size: 14px; font-weight: 600; }
+.collectors small { font-size: 12px; color: var(--text-secondary); }
+.today-only { box-shadow: inset 3px 0 0 var(--tint); }
+.ef-av.lg { width: 48px; height: 48px; }
+.care-empty { max-width: 560px; margin: 24px auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.care-empty .care-pair .ef-av, .care-empty .care-pair img { width: 88px; height: 88px; }
+.pk-grid { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.d-phone .pk-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pk { appearance: none; border: 0; font: inherit; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 4px 10px; border-radius: 14px; background: var(--background-secondary); box-shadow: inset 0 0 0 1px var(--separator); color: var(--text-primary); cursor: pointer; }
+.pk img { width: 56px; height: 56px; border-radius: 50%; margin-bottom: 4px; }
+.pk b { font-size: 15px; font-weight: 600; }
+.pk small { font-size: 12px; color: var(--text-secondary); }
+.pk.gone { background: transparent; box-shadow: none; cursor: default; }
+.pk.gone img { opacity: .45; filter: grayscale(1); }
+.pk.gone b { color: var(--text-secondary); font-weight: 400; }
+.pk.wait { background: transparent; box-shadow: inset 0 0 0 1.5px var(--separator); cursor: default; }
+.pk.wait img { opacity: .55; }
+.pk.late { box-shadow: inset 0 0 0 2px var(--state-warning-fg); }
+.pk.late small { color: var(--state-warning-fg); font-weight: 600; }
+.pk-panel { width: 440px; }
+.pk-pair { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 12px 0 4px; }
+.pk-pair > span { display: flex; flex-direction: column; align-items: center; width: 140px; text-align: center; }
+.pk-pair img { width: 104px; height: 104px; border-radius: 50%; margin-bottom: 8px; }
+.pk-pair img.dim { opacity: .6; }
+.pk-pair .unknown img { box-shadow: 0 0 0 3px var(--state-danger-fg, #b3261e); }
+.pk-pair b { font-size: 17px; font-weight: 600; }
+.pk-pair small { font-size: 13px; color: var(--text-secondary); }
+.pk-pair i { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--tint-soft); color: var(--tint-ink); flex: none; }
+.pk-pair .unknown + i, .pk-pair i:has(+ .unknown) { background: color-mix(in srgb, var(--state-danger-fg, #b3261e) 14%, transparent); color: var(--state-danger-fg, #b3261e); }
+.pk-warn { text-align: center; margin: 14px 0 16px; font-weight: 600; color: var(--state-danger-fg, #b3261e); }
+.ef-btn.wide { width: 100%; justify-content: center; }
+.wk-scroll { overflow-x: auto; margin: 16px 0 0; }
+.wk-grid { display: grid; grid-template-columns: minmax(180px, 1.4fr) repeat(6, minmax(76px, 1fr)); gap: 6px; min-width: 640px; }
+.d-phone .wk-grid { grid-template-columns: 132px repeat(6, 70px); min-width: 0; }
+.wk-h { display: flex; flex-direction: column; align-items: center; font-size: 13px; font-weight: 600; color: var(--text-secondary); padding: 4px 0; border-radius: 10px; }
+.wk-h small { font-weight: 400; font-size: 12px; }
+.wk-h.today { color: var(--tint-ink); }
+.wk-h.pick { background: var(--tint-soft); color: var(--tint-ink); }
+.wk-r { display: flex; flex-direction: column; justify-content: center; padding: 8px 8px 8px 0; min-width: 0; }
+.wk-r b { font-size: 15px; font-weight: 600; }
+.wk-r small { font-size: 12px; line-height: 16px; color: var(--text-secondary); }
+.wk-c { appearance: none; border: 0; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 68px; border-radius: 12px; background: var(--background-secondary); box-shadow: inset 0 0 0 1px var(--separator); color: var(--text-primary); cursor: pointer; }
+.wk-c b { font: 600 22px/26px var(--font-sans); font-variant-numeric: tabular-nums; }
+.wk-c small { font-size: 12px; color: var(--text-secondary); }
+.wk-c.open b { color: var(--tint-ink); }
+.wk-c.one b { color: var(--state-warning-fg); }
+.wk-c.full { background: var(--background-tertiary); box-shadow: none; }
+.wk-c.full b { font: 600 15px/26px var(--font-body, inherit); color: var(--text-secondary); }
+.wk-c.today { box-shadow: inset 0 0 0 2px var(--tint-ink); }
+.wk-c.pick { box-shadow: inset 0 0 0 2px var(--tint-ink); background: var(--tint-soft); }
+.wk-c.shut { background: transparent; box-shadow: inset 0 0 0 1px var(--separator); cursor: default; background-image: repeating-linear-gradient(45deg, transparent 0 6px, color-mix(in srgb, var(--text-primary) 6%, transparent) 6px 7px); }
+.wk-grid.ex .wk-c { background: transparent; box-shadow: inset 0 0 0 1.5px var(--text-tertiary); }
+.wk-answer { padding: 16px 18px; border-radius: var(--radius-lg); background: var(--tint-soft); }
+.wk-answer .room-lead { max-width: none; }
+.d-phone .wk-scroll { overflow: visible; }
+.d-phone .wk-grid { grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.d-phone .wk-grid .corner { display: none; }
+.d-phone .wk-r { grid-column: 1 / -1; padding: 10px 0 2px; }
+.d-phone .wk-c { min-height: 56px; border-radius: 10px; }
+.d-phone .wk-c b { font-size: 19px; line-height: 22px; }
+.d-phone .wk-c small { font-size: 11px; line-height: 13px; text-align: center; }
+.d-phone .wk-c.full b { font-size: 13px; }
+.bd.rich.new{box-shadow:inset 0 0 0 2px var(--tint-ink)}.rb-room.stu{max-width:560px}
+.sb-beds { display: grid; grid-template-columns: 1.6fr 1fr; gap: 8px; margin: 16px 0 4px; max-width: 640px; }
+.sb-beds .bd.rich { min-height: 150px; border-radius: 14px; }
+.bd.rich.sick { background: var(--background-secondary); box-shadow: inset 0 0 0 1px var(--separator); }
+.bd.rich.sick img { width: 48px; height: 48px; }
+.sb-chart { display: flex; gap: 14px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--separator); }
+.sb-chart span { display: flex; flex-direction: column; align-items: center; }
+.sb-chart b { font-size: 15px; font-weight: 600; }
+.sb-chart small { font-size: 11px; color: var(--text-secondary); }
+.sb-chart .due b { color: var(--state-warning-fg); }
+.sb-beds .bd.rich.free { background: transparent; box-shadow: inset 0 0 0 1.5px var(--text-tertiary); }
+.inc-list { display: grid; gap: 12px; margin-top: 16px; max-width: 720px; }
+.inc-list.two { grid-template-columns: 1fr 1fr; max-width: none; align-items: start; }
+.inc { padding: 16px 18px; border-radius: var(--radius-lg); background: var(--background-secondary); box-shadow: inset 0 0 0 1px var(--separator); }
+.inc-h { display: flex; align-items: center; gap: 12px; }
+.inc-h .facepile .ef-av { width: 44px; height: 44px; }
+.inc-who { display: flex; flex-direction: column; min-width: 0; }
+.inc-who b { font-size: 16px; font-weight: 600; }
+.inc-who small { font-size: 13px; color: var(--text-secondary); }
+.inc-b { display: grid; grid-template-columns: 132px 1fr; gap: 6px 12px; margin: 14px 0; }
+.d-phone .inc-b { grid-template-columns: 1fr; gap: 2px; }
+.d-phone .inc-b dd { margin-bottom: 8px; }
+.inc-b dt { font-size: 13px; color: var(--text-secondary); padding-top: 1px; }
+.inc-b dd { margin: 0; font-size: 15px; line-height: 21px; }
+.inc-f { display: flex; align-items: center; gap: 8px; padding-top: 10px; border-top: .5px solid var(--separator); }
+.inc-f small { font-size: 13px; color: var(--text-secondary); }
+.inc-read { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--tint-ink); }
+.ef-av.sm { width: 24px; height: 24px; }
+.ef-chipin.on { background: var(--tint); color: var(--on-tint); box-shadow: none; }
+.vp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.vp { appearance: none; border: 0; font: inherit; text-align: left; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--background-secondary); box-shadow: inset 0 0 0 1px var(--separator); color: var(--text-primary); cursor: pointer; min-width: 0; }
+.vp .care-pair img { width: 44px; height: 44px; box-shadow: 0 0 0 2px var(--background-secondary); }
+.vp .care-pair img + img { margin-left: -10px; }
+.vp-b { display: flex; flex-direction: column; min-width: 0; }
+.vp-b b { font-size: 15px; font-weight: 600; }
+.vp-b small { font-size: 13px; color: var(--text-secondary); }
+.vp.out { background: transparent; box-shadow: none; cursor: default; }
+.vp.out img { opacity: .5; filter: grayscale(1); }
+.vp.out b { font-weight: 400; color: var(--text-secondary); }
+.sb-beds{margin-bottom:16px}
+/* ---------- Transport: a chain of handovers (TR-1..TR-8) ---------- */
+.stopline { position: relative; height: 34px; display: flex; align-items: center; min-width: 140px; }
+.stopline::before { content: ''; position: absolute; left: 6px; right: 6px; top: 50%; height: 2px; background: var(--separator); }
+.stopline .sl-done { position: absolute; left: 6px; top: 50%; height: 2px; margin-top: -1px; background: var(--text-secondary); }
+.stopline i { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--background-secondary); box-shadow: inset 0 0 0 2px var(--text-tertiary); }
+.stopline i.dn { background: var(--text-secondary); box-shadow: none; }
+.stopline i.mine { width: 16px; height: 16px; margin: -8px 0 0 -8px; box-shadow: inset 0 0 0 3px var(--text-primary); background: var(--background-secondary); }
+.stopline b { position: absolute; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: var(--tint); color: var(--on-tint); display: grid; place-items: center; box-shadow: 0 0 0 3px var(--background-secondary); }
+.stopline b .ef-ico { width: 16px; height: 16px; }
+.stopline.done b { display: none; }
+.trips { list-style: none; margin: 0; padding: 0; border-radius: var(--radius-lg); background: var(--background-secondary); }
+.trip { display: grid; grid-template-columns: minmax(150px, 1.1fr) minmax(180px, 2fr) 92px 112px; gap: 16px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--separator); text-decoration: none; color: inherit; }
+.trip:first-child { border-top: 0; }
+.trip .tp-n b { display: block; font-weight: 600; font-size: 15px; }
+.trip .tp-n small, .trip .tp-c small { display: block; color: var(--text-secondary); font-size: 13px; line-height: 18px; }
+.trip .tp-c { font-variant-numeric: tabular-nums; text-align: right; }
+.trip .tp-c b { font-size: 17px; font-weight: 600; }
+.trip .tp-s { justify-self: end; font-size: 14px; color: var(--text-secondary); white-space: nowrap; }
+.trip .tp-s.late { color: var(--state-warning-fg); font-weight: 600; }
+.trip .tp-s.missing { color: var(--state-danger-fg); font-weight: 600; }
+.trip-grp { font-size: 13px; color: var(--text-secondary); font-weight: 600; padding: 14px 16px 4px; border-top: 1px solid var(--separator); }
+.trips > .trip-grp:first-child { border-top: 0; }
+@media (max-width: 700px) { .trip { grid-template-columns: 1fr auto; gap: 10px 12px; } .trip .stopline { grid-column: 1 / -1; grid-row: 2; } .trip .tp-s { grid-column: 2; grid-row: 1; } .trip .tp-c { display: none; } }
+.clock { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--state-danger-fg); white-space: nowrap; }
+.ladder { display: flex; gap: 0; margin: 10px 0 4px; }
+.ladder span { flex: 1; text-align: center; font-size: 12px; line-height: 16px; color: var(--text-tertiary); position: relative; padding-top: 18px; }
+.ladder span::before { content: ''; position: absolute; top: 4px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--text-tertiary); background: var(--background-secondary); }
+.ladder span::after { content: ''; position: absolute; top: 8px; left: calc(50% + 7px); right: calc(-50% + 7px); height: 2px; background: var(--separator); }
+.ladder span:last-child::after { display: none; }
+.ladder span.on { color: var(--text-primary); font-weight: 600; }
+.ladder span.on::before { background: var(--state-danger-fg); box-shadow: none; }
+.vline { list-style: none; margin: 0; padding: 0; }
+.vline li { display: grid; grid-template-columns: 22px 1fr auto; column-gap: 12px; align-items: center; min-height: 44px; position: relative; }
+.vline li::before { content: ''; position: absolute; left: 10px; top: 0; bottom: 0; width: 2px; background: var(--separator); }
+.vline li:first-child::before { top: 50%; } .vline li:last-child::before { bottom: 50%; }
+.vline li > i { width: 12px; height: 12px; border-radius: 50%; margin-left: 5px; z-index: 1; background: var(--background-primary); box-shadow: inset 0 0 0 2px var(--text-tertiary); }
+.vline li.dn > i { background: var(--text-secondary); box-shadow: none; }
+.vline li.mine > i { width: 16px; height: 16px; margin-left: 3px; background: var(--background-primary); box-shadow: inset 0 0 0 2.5px var(--text-primary); }
+.vline li.bus > i { width: 26px; height: 26px; margin-left: -2px; background: var(--tint); box-shadow: 0 0 0 3px var(--background-primary); color: var(--on-tint); display: grid; place-items: center; }
+.vline li.bus > i .ef-ico { width: 14px; height: 14px; }
+.vline li span { font-size: 15px; } .vline li.dn span { color: var(--text-secondary); } .vline li.mine span { font-weight: 600; }
+.vline li.bus span { color: var(--text-secondary); font-size: 14px; }
+.vline li em { font-style: normal; font-variant-numeric: tabular-nums; color: var(--text-secondary); font-size: 14px; }
+.vline li.mine em { color: var(--text-primary); font-weight: 600; }
+.crew { display: flex; align-items: center; gap: 12px; }
+.crew .facepile { margin-left: 6px; } .crew .facepile .ef-av { width: 40px; height: 40px; }
+.plate { display: inline-block; font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: .02em; padding: 2px 8px; border-radius: var(--radius-xs); box-shadow: inset 0 0 0 1.5px var(--text-primary); font-size: 14px; }
+.drive { border-radius: var(--radius-lg); padding: 24px 20px; background: var(--background-primary); color: var(--text-primary); }
+.drive .dv-k { font-size: 15px; color: var(--text-secondary); }
+.drive .dv-big { font-size: 44px; line-height: 50px; font-weight: 700; letter-spacing: -.015em; margin: 4px 0 6px; }
+.drive .dv-m { font-size: 22px; line-height: 28px; font-variant-numeric: tabular-nums; }
+.drive .dv-then { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--separator); color: var(--text-secondary); font-size: 17px; line-height: 28px; }
+.drive .dv-lock { display: flex; align-items: center; gap: 8px; margin-top: 18px; color: var(--text-secondary); font-size: 15px; }
+.dv-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.dv-btns .ef-btn { min-height: 72px; font-size: 20px; border-radius: var(--radius-lg); }
+.waitring { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: var(--radius-lg); background: var(--background-secondary); margin: 14px 0; }
+.waitring svg { width: 52px; height: 52px; flex: none; }
+.waitring b { font-size: 22px; font-variant-numeric: tabular-nums; display: block; }
+.waitring small { color: var(--text-secondary); font-size: 14px; display: block; }
+.dropcard { border-radius: var(--radius-lg); background: var(--background-secondary); padding: 16px; margin-bottom: 12px; }
+.dropcard .dc-h { display: flex; gap: 12px; align-items: center; }
+.dropcard .dc-h img { width: 56px; height: 56px; border-radius: 50%; }
+.dropcard .dc-h b { font-size: 17px; display: block; } .dropcard .dc-h small { color: var(--text-secondary); font-size: 14px; display: block; }
+.dropcard .dc-today { margin: 10px 0 0; font-size: 14px; color: var(--text-primary); }
+.who-collects { list-style: none; display: flex; gap: 10px; margin: 12px 0 0; padding: 0; flex-wrap: wrap; }
+.who-collects button { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 84px; padding: 8px 4px; border: 0; border-radius: var(--radius-md); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.who-collects img { width: 60px; height: 60px; border-radius: 50%; }
+.who-collects b { font-size: 14px; } .who-collects small { font-size: 12px; color: var(--text-secondary); }
+.who-collects .today img { box-shadow: 0 0 0 3px var(--tint); }
+.who-collects .never { opacity: 1; } .who-collects .never img { filter: grayscale(1); box-shadow: 0 0 0 3px var(--state-danger-fg); }
+.who-collects .never small { color: var(--state-danger-fg); font-weight: 600; }
+.bays { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; align-items: start; }
+.bay { border-radius: var(--radius-lg); background: var(--background-secondary); padding: 14px; }
+.bay h3 { margin: 0; font-size: 17px; display: flex; justify-content: space-between; align-items: baseline; }
+.bay h3 small { font-size: 14px; color: var(--text-secondary); font-weight: 400; font-variant-numeric: tabular-nums; }
+.bay .bay-note { font-size: 13px; color: var(--text-secondary); margin: 4px 0 10px; min-height: 18px; }
+.bay .pk-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; margin: 0; }
+.bay.sel { box-shadow: inset 0 0 0 2px var(--tint); }
+.docs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.doc { border-radius: var(--radius-md); padding: 12px; background: var(--background-primary); box-shadow: inset 0 0 0 1px var(--separator); min-height: 96px; display: flex; flex-direction: column; gap: 4px; }
+.doc .ef-ico { width: 20px; height: 20px; color: var(--text-secondary); }
+.doc b { font-size: 14px; } .doc small { font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.doc.soon small { color: var(--state-warning-fg); font-weight: 600; } .doc.gone small { color: var(--state-danger-fg); font-weight: 600; }
+.doc.add { align-items: center; justify-content: center; color: var(--text-secondary); box-shadow: inset 0 0 0 1.5px var(--separator); background: transparent; border: 0; font: inherit; cursor: pointer; }
+.veh { border-radius: var(--radius-lg); background: var(--background-secondary); padding: 16px; margin-bottom: 14px; }
+.veh-h { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; }
+.veh-h b { font-size: 17px; display: block; } .veh-h small { color: var(--text-secondary); font-size: 14px; }
+@media (max-width: 700px) { .docs { grid-template-columns: 1fr 1fr; } .bays { grid-template-columns: 1fr; } }
+.gohome { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.gh-grp { border-radius: var(--radius-lg); background: var(--background-secondary); padding: 14px; }
+.gh-grp h3 { margin: 0 0 8px; font-size: 16px; display: flex; gap: 8px; align-items: center; }
+.gh-grp h3 small { margin-left: auto; color: var(--text-secondary); font-weight: 400; font-size: 14px; }
+.gh-grp .pk-grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; margin: 0; }
+.gh-change { border-radius: var(--radius-lg); background: var(--tint-soft); padding: 12px 14px; margin-bottom: 16px; }
+.gh-change p { margin: 0; font-size: 15px; line-height: 22px; }
+@media (max-width: 700px) { .gohome { grid-template-columns: 1fr; } }
+.rules-l { list-style: none; margin: 0; padding: 0; border-radius: var(--radius-lg); background: var(--background-secondary); }
+.rules-l li { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-top: 1px solid var(--separator); font-size: 16px; line-height: 28px; }
+.rules-l li > span { flex: 1; min-width: 0; } .rules-l li > .ef-ico { margin-top: 4px; }
+.rules-l li:first-child { border-top: 0; }
+.rules-l .ef-ico { color: var(--text-secondary); flex: none; }
+.rules-l select, .rules-l .chipv { font: inherit; font-weight: 600; color: var(--tint-ink); background: var(--tint-soft); border: 0; border-radius: var(--radius-sm); padding: 2px 8px; }
+.lockscr { border-radius: 22px; padding: 14px 16px; background: var(--background-elevated, var(--background-secondary)); box-shadow: 0 1px 0 var(--separator); }
+.lockscr .lk-h { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-secondary); }
+.lockscr .lk-b { display: flex; justify-content: space-between; align-items: baseline; margin: 2px 0 6px; }
+.lockscr .lk-b b { font-size: 20px; } .lockscr .lk-b span { font-size: 14px; color: var(--text-secondary); }
+.kidswitch { display: flex; gap: 10px; margin: 0 0 14px; }
+.kidswitch button { display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: var(--radius-pill); border: 0; background: var(--background-secondary); font: inherit; font-size: 15px; color: inherit; cursor: pointer; }
+.kidswitch button[aria-pressed="true"] { background: var(--tint-soft); color: var(--tint-ink); font-weight: 600; }
+.kidswitch img { width: 32px; height: 32px; border-radius: 50%; }
+.bay .pk { padding: 8px 2px 6px; } .bay .pk img { width: 44px; height: 44px; }
+.bay .pk b { font-size: 13px; } .gh-grp .pk img { width: 48px; height: 48px; }
+.pk.wrong { box-shadow: inset 0 0 0 2px var(--state-danger-fg); }
+.never-l { display: flex; gap: 6px; align-items: center; margin: 10px 0 0; font-size: 14px; font-weight: 600; color: var(--state-danger-fg); }
+.tlb { display: block; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text-secondary); margin: 0 0 8px; }
+.drops { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; align-items: start; } .drops .dropcard { margin: 0; }
+.row2 .vline { background: var(--background-secondary); border-radius: var(--radius-lg); padding: 8px 16px; }
+.tripcard { background: var(--background-secondary); border-radius: var(--radius-lg); padding: 20px 24px 12px; }
+.tripcard .vline { padding: 0; background: transparent; }
+.room-lead .ef-chipin { font-family: var(--font-sans); font-stretch: normal; letter-spacing: 0; }
+html[lang="ne"] .room-lead .ef-chipin, html[lang="ne"] .wk-c b { font-family: var(--font-devanagari); }
+.rb-sent .ef-chipin { font-family: var(--font-sans); font-stretch: normal; } html[lang="ne"] .rb-sent .ef-chipin { font-family: var(--font-devanagari); }
+
+.sp-nophoto { display: grid; place-items: center; font-size: 11px; color: #55554f; border: 1px dashed #b9b9b3; box-shadow: none; }
+.pres-col { width: fit-content; max-width: 100%; padding-right: 24px; }
+.d-phone .pres-col { width: auto; padding-right: 14px; }
+.d-phone .pres-col .pres-l { flex-direction: column; align-items: flex-start; gap: 10px; }
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* People screen kit: reads device, theme, lang, persona, size and state from the address; the chrome
+   (sidebar, glass dock, phone bar) comes from the shared shell kit, EdShell. Data is the Janata fixture. */
+(function () {
+  var ICONS = {"bus": ["<path d=\"M8 6v6\"/>", "<path d=\"M15 6v6\"/>", "<path d=\"M2 12h19.6\"/>", "<path d=\"M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3\"/>", "<circle cx=\"7\" cy=\"18\" r=\"2\"/>", "<path d=\"M9 18h5\"/>", "<circle cx=\"16\" cy=\"18\" r=\"2\"/>"], "bed-double": ["<path d=\"M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8\"/>", "<path d=\"M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4\"/>", "<path d=\"M12 4v6\"/>", "<path d=\"M2 18h20\"/>"], "map-pin": ["<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/>", "<circle cx=\"12\" cy=\"10\" r=\"3\"/>"], "route": ["<circle cx=\"6\" cy=\"19\" r=\"3\"/>", "<path d=\"M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15\"/>", "<circle cx=\"18\" cy=\"5\" r=\"3\"/>"], "user-plus": ["<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/>", "<circle cx=\"9\" cy=\"7\" r=\"4\"/>", "<line x1=\"19\" x2=\"19\" y1=\"8\" y2=\"14\"/>", "<line x1=\"22\" x2=\"16\" y1=\"11\" y2=\"11\"/>"], "user-check": ["<path d=\"m16 11 2 2 4-4\"/>", "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/>", "<circle cx=\"9\" cy=\"7\" r=\"4\"/>"], "shield-check": ["<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/>", "<path d=\"m9 12 2 2 4-4\"/>"], "key-round": ["<path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\"/>", "<circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>"], "door-open": ["<path d=\"M11 20H2\"/>", "<path d=\"M11 4.562v16.157a1 1 0 0 0 1.242.97L19 20V5.562a2 2 0 0 0-1.515-1.94l-4-1A2 2 0 0 0 11 4.561z\"/>", "<path d=\"M11 4H8a2 2 0 0 0-2 2v14\"/>", "<path d=\"M14 12h.01\"/>", "<path d=\"M22 20h-3\"/>"], "moon": ["<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"/>"], "utensils": ["<path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\"/>", "<path d=\"M7 2v20\"/>", "<path d=\"M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7\"/>"], "phone": ["<path d=\"M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384\"/>"], "mail": ["<path d=\"m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7\"/>", "<rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/>"], "id-card": ["<path d=\"M16 10h2\"/>", "<path d=\"M16 14h2\"/>", "<path d=\"M6.17 15a3 3 0 0 1 5.66 0\"/>", "<circle cx=\"9\" cy=\"11\" r=\"2\"/>", "<rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/>"], "calendar-x": ["<path d=\"M8 2v4\"/>", "<path d=\"M16 2v4\"/>", "<rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/>", "<path d=\"M3 10h18\"/>", "<path d=\"m14 14-4 4\"/>", "<path d=\"m10 14 4 4\"/>"], "calendar-check": ["<path d=\"M8 2v4\"/>", "<path d=\"M16 2v4\"/>", "<rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/>", "<path d=\"M3 10h18\"/>", "<path d=\"m9 16 2 2 4-4\"/>"], "calendar-days": ["<path d=\"M8 2v4\"/>", "<path d=\"M16 2v4\"/>", "<rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/>", "<path d=\"M3 10h18\"/>", "<path d=\"M8 14h.01\"/>", "<path d=\"M12 14h.01\"/>", "<path d=\"M16 14h.01\"/>", "<path d=\"M8 18h.01\"/>", "<path d=\"M12 18h.01\"/>", "<path d=\"M16 18h.01\"/>"], "plane-takeoff": ["<path d=\"M2 22h20\"/>", "<path d=\"M6.36 17.4 4 17l-2-4 1.1-.55a2 2 0 0 1 1.8 0l.17.1a2 2 0 0 0 1.8 0L8 12 5 6l.9-.45a2 2 0 0 1 2.09.2l4.02 3a2 2 0 0 0 2.1.2l4.19-2.06a2.41 2.41 0 0 1 1.73-.17L21 7a1.4 1.4 0 0 1 .87 1.99l-.38.76c-.23.46-.6.84-1.07 1.08L7.58 17.2a2 2 0 0 1-1.22.18Z\"/>"], "house": ["<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/>", "<path d=\"M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>"], "layout-grid": ["<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/>", "<rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/>", "<rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/>", "<rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/>"], "clock": ["<circle cx=\"12\" cy=\"12\" r=\"10\"/>", "<polyline points=\"12 6 12 12 16 14\"/>"], "users": ["<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/>", "<path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/>", "<path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/>", "<circle cx=\"9\" cy=\"7\" r=\"4\"/>"], "graduation-cap": ["<path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/>", "<path d=\"M22 10v6\"/>", "<path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/>"], "wallet": ["<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/>", "<path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/>"], "banknote": ["<rect width=\"20\" height=\"12\" x=\"2\" y=\"6\" rx=\"2\"/>", "<circle cx=\"12\" cy=\"12\" r=\"2\"/>", "<path d=\"M6 12h.01M18 12h.01\"/>"], "stethoscope": ["<path d=\"M11 2v2\"/>", "<path d=\"M5 2v2\"/>", "<path d=\"M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1\"/>", "<path d=\"M8 15a6 6 0 0 0 12 0v-3\"/>", "<circle cx=\"20\" cy=\"10\" r=\"2\"/>"], "book-open": ["<path d=\"M12 7v14\"/>", "<path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"/>"], "bell": ["<path d=\"M10.268 21a2 2 0 0 0 3.464 0\"/>", "<path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\"/>"], "circle-check": ["<circle cx=\"12\" cy=\"12\" r=\"10\"/>", "<path d=\"m9 12 2 2 4-4\"/>"], "circle-x": ["<circle cx=\"12\" cy=\"12\" r=\"10\"/>", "<path d=\"m15 9-6 6\"/>", "<path d=\"m9 9 6 6\"/>"], "hourglass": ["<path d=\"M5 22h14\"/>", "<path d=\"M5 2h14\"/>", "<path d=\"M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22\"/>", "<path d=\"M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2\"/>"], "sun": ["<circle cx=\"12\" cy=\"12\" r=\"4\"/>", "<path d=\"M12 2v2\"/>", "<path d=\"M12 20v2\"/>", "<path d=\"m4.93 4.93 1.41 1.41\"/>", "<path d=\"m17.66 17.66 1.41 1.41\"/>", "<path d=\"M2 12h2\"/>", "<path d=\"M20 12h2\"/>", "<path d=\"m6.34 17.66-1.41 1.41\"/>", "<path d=\"m19.07 4.93-1.41 1.41\"/>"], "sunrise": ["<path d=\"M12 2v8\"/>", "<path d=\"m4.93 10.93 1.41 1.41\"/>", "<path d=\"M2 18h2\"/>", "<path d=\"M20 18h2\"/>", "<path d=\"m19.07 10.93-1.41 1.41\"/>", "<path d=\"M22 22H2\"/>", "<path d=\"m8 6 4-4 4 4\"/>", "<path d=\"M16 18a4 4 0 0 0-8 0\"/>"], "log-out": ["<path d=\"m16 17 5-5-5-5\"/>", "<path d=\"M21 12H9\"/>", "<path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\"/>"], "log-in": ["<path d=\"m10 17 5-5-5-5\"/>", "<path d=\"M15 12H3\"/>", "<path d=\"M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4\"/>"], "navigation": ["<polygon points=\"3 11 22 2 13 21 11 13 3 11\"/>"], "map": ["<path d=\"M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z\"/>", "<path d=\"M15 5.764v15\"/>", "<path d=\"M9 3.236v15\"/>"], "list-checks": ["<path d=\"m3 17 2 2 4-4\"/>", "<path d=\"m3 7 2 2 4-4\"/>", "<path d=\"M13 6h8\"/>", "<path d=\"M13 12h8\"/>", "<path d=\"M13 18h8\"/>"], "clipboard-check": ["<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/>", "<path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>", "<path d=\"m9 14 2 2 4-4\"/>"], "wifi-off": ["<path d=\"M12 20h.01\"/>", "<path d=\"M8.5 16.429a5 5 0 0 1 7 0\"/>", "<path d=\"M5 12.859a10 10 0 0 1 5.17-2.69\"/>", "<path d=\"M19 12.859a10 10 0 0 0-2.007-1.523\"/>", "<path d=\"M2 8.82a15 15 0 0 1 4.177-2.643\"/>", "<path d=\"M22 8.82a15 15 0 0 0-11.288-3.764\"/>", "<path d=\"m2 2 20 20\"/>"], "triangle-alert": ["<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/>", "<path d=\"M12 9v4\"/>", "<path d=\"M12 17h.01\"/>"], "refresh-cw": ["<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/>", "<path d=\"M21 3v5h-5\"/>", "<path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/>", "<path d=\"M8 16H3v5\"/>"], "briefcase": ["<path d=\"M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16\"/>", "<rect width=\"20\" height=\"14\" x=\"2\" y=\"6\" rx=\"2\"/>"], "heart-pulse": ["<path d=\"M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z\"/>", "<path d=\"M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27\"/>"], "file-text": ["<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/>", "<path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/>", "<path d=\"M10 9H8\"/>", "<path d=\"M16 13H8\"/>", "<path d=\"M16 17H8\"/>"], "lock": ["<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/>", "<path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>"], "eye-off": ["<path d=\"M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49\"/>", "<path d=\"M14.084 14.158a3 3 0 0 1-4.242-4.242\"/>", "<path d=\"M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143\"/>", "<path d=\"m2 2 20 20\"/>"], "search": ["<path d=\"m21 21-4.34-4.34\"/>", "<circle cx=\"11\" cy=\"11\" r=\"8\"/>"], "chevron-right": ["<path d=\"m9 18 6-6-6-6\"/>"], "chevron-left": ["<path d=\"m15 18-6-6 6-6\"/>"], "chevron-down": ["<path d=\"m6 9 6 6 6-6\"/>"], "x": ["<path d=\"M18 6 6 18\"/>", "<path d=\"m6 6 12 12\"/>"], "check": ["<path d=\"M20 6 9 17l-5-5\"/>"], "ellipsis": ["<circle cx=\"12\" cy=\"12\" r=\"1\"/>", "<circle cx=\"19\" cy=\"12\" r=\"1\"/>", "<circle cx=\"5\" cy=\"12\" r=\"1\"/>"], "plus": ["<path d=\"M5 12h14\"/>", "<path d=\"M12 5v14\"/>"], "pencil": ["<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/>", "<path d=\"m15 5 4 4\"/>"], "panel-left": ["<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/>", "<path d=\"M9 3v18\"/>"], "calendar": ["<path d=\"M8 2v4\"/>", "<path d=\"M16 2v4\"/>", "<rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/>", "<path d=\"M3 10h18\"/>"], "undo-2": ["<path d=\"M9 14 4 9l5-5\"/>", "<path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11\"/>"], "send": ["<path d=\"M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z\"/>", "<path d=\"m21.854 2.147-10.94 10.939\"/>"], "download": ["<path d=\"M12 15V3\"/>", "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/>", "<path d=\"m7 10 5 5 5-5\"/>"], "arrow-right": ["<path d=\"M5 12h14\"/>", "<path d=\"m12 5 7 7-7 7\"/>"], "circle-dot": ["<circle cx=\"12\" cy=\"12\" r=\"10\"/>", "<circle cx=\"12\" cy=\"12\" r=\"1\"/>"], "users-round": ["<path d=\"M18 21a8 8 0 0 0-16 0\"/>", "<circle cx=\"10\" cy=\"8\" r=\"5\"/>", "<path d=\"M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3\"/>"], "contact": ["<path d=\"M16 2v2\"/>", "<path d=\"M7 22v-2a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2\"/>", "<path d=\"M8 2v2\"/>", "<circle cx=\"12\" cy=\"11\" r=\"3\"/>", "<rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"/>"], "info": ["<circle cx=\"12\" cy=\"12\" r=\"10\"/>", "<path d=\"M12 16v-4\"/>", "<path d=\"M12 8h.01\"/>"], "sparkles": ["<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"/>", "<path d=\"M20 3v4\"/>", "<path d=\"M22 5h-4\"/>", "<path d=\"M4 17v2\"/>", "<path d=\"M5 18H3\"/>"], "user-round": ["<circle cx=\"12\" cy=\"8\" r=\"5\"/>", "<path d=\"M20 21a8 8 0 0 0-16 0\"/>"], "building-2": ["<path d=\"M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z\"/>", "<path d=\"M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2\"/>", "<path d=\"M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2\"/>", "<path d=\"M10 6h4\"/>", "<path d=\"M10 10h4\"/>", "<path d=\"M10 14h4\"/>", "<path d=\"M10 18h4\"/>"], "bed": ["<path d=\"M2 4v16\"/>", "<path d=\"M2 8h18a2 2 0 0 1 2 2v10\"/>", "<path d=\"M2 17h20\"/>", "<path d=\"M6 8v9\"/>"], "bus-front": ["<path d=\"M4 6 2 7\"/>", "<path d=\"M10 6h4\"/>", "<path d=\"m22 7-2-1\"/>", "<rect width=\"16\" height=\"16\" x=\"4\" y=\"3\" rx=\"2\"/>", "<path d=\"M4 11h16\"/>", "<path d=\"M8 15h.01\"/>", "<path d=\"M16 15h.01\"/>", "<path d=\"M6 19v2\"/>", "<path d=\"M18 21v-2\"/>"], "scan-line": ["<path d=\"M3 7V5a2 2 0 0 1 2-2h2\"/>", "<path d=\"M17 3h2a2 2 0 0 1 2 2v2\"/>", "<path d=\"M21 17v2a2 2 0 0 1-2 2h-2\"/>", "<path d=\"M7 21H5a2 2 0 0 1-2-2v-2\"/>", "<path d=\"M7 12h10\"/>"], "qr-code": ["<rect width=\"5\" height=\"5\" x=\"3\" y=\"3\" rx=\"1\"/>", "<rect width=\"5\" height=\"5\" x=\"16\" y=\"3\" rx=\"1\"/>", "<rect width=\"5\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"/>", "<path d=\"M21 16h-3a2 2 0 0 0-2 2v3\"/>", "<path d=\"M21 21v.01\"/>", "<path d=\"M12 7v3a2 2 0 0 1-2 2H7\"/>", "<path d=\"M3 12h.01\"/>", "<path d=\"M12 3h.01\"/>", "<path d=\"M12 16v.01\"/>", "<path d=\"M16 12h1\"/>", "<path d=\"M21 12v.01\"/>", "<path d=\"M12 21v-1\"/>"], "school": ["<path d=\"M14 22v-4a2 2 0 1 0-4 0v4\"/>", "<path d=\"m18 10 3.447 1.724a1 1 0 0 1 .553.894V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7.382a1 1 0 0 1 .553-.894L6 10\"/>", "<path d=\"M18 5v17\"/>", "<path d=\"m4 6 7.106-3.553a2 2 0 0 1 1.788 0L20 6\"/>", "<path d=\"M6 5v17\"/>", "<circle cx=\"12\" cy=\"9\" r=\"2\"/>"], "circle-alert": ["<circle cx=\"12\" cy=\"12\" r=\"10\"/>", "<line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/>", "<line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/>"], "badge-check": ["<path d=\"M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z\"/>", "<path d=\"m9 12 2 2 4-4\"/>"], "minus": ["<path d=\"M5 12h14\"/>"], "calendar-off": ["<path d=\"M4.2 4.2A2 2 0 0 0 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 1.82-1.18\"/>", "<path d=\"M21 15.5V6a2 2 0 0 0-2-2H9.5\"/>", "<path d=\"M16 2v4\"/>", "<path d=\"M3 10h7\"/>", "<path d=\"M21 10h-5.5\"/>", "<path d=\"m2 2 20 20\"/>"], "check-check": ["<path d=\"M18 6 7 17l-5-5\"/>", "<path d=\"m22 10-7.5 7.5L13 16\"/>"], "presentation": ["<path d=\"M2 3h20\"/>", "<path d=\"M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3\"/>", "<path d=\"m7 21 5-5 5 5\"/>"], "door-closed": ["<path d=\"M10 12h.01\"/>", "<path d=\"M18 20V6a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v14\"/>", "<path d=\"M2 20h20\"/>"], "flag": ["<path d=\"M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z\"/>", "<line x1=\"4\" x2=\"4\" y1=\"22\" y2=\"15\"/>"], "user-round-check": ["<path d=\"M2 21a8 8 0 0 1 13.292-6\"/>", "<circle cx=\"10\" cy=\"8\" r=\"5\"/>", "<path d=\"m16 19 2 2 4-4\"/>"], "message-square": ["<path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"/>"], "phone-call": ["<path d=\"M13 2a9 9 0 0 1 9 9\"/>", "<path d=\"M13 6a5 5 0 0 1 5 5\"/>", "<path d=\"M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384\"/>"], "layers": ["<path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\"/>", "<path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\"/>", "<path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\"/>"], "circle-pause": ["<circle cx=\"12\" cy=\"12\" r=\"10\"/>", "<line x1=\"10\" x2=\"10\" y1=\"15\" y2=\"9\"/>", "<line x1=\"14\" x2=\"14\" y1=\"15\" y2=\"9\"/>"], "timer": ["<line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\"/>", "<line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\"/>", "<circle cx=\"12\" cy=\"14\" r=\"8\"/>"], "house-plus": ["<path d=\"M13.22 2.416a2 2 0 0 0-2.511.057l-7 5.999A2 2 0 0 0 3 10v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7.354\"/>", "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/>", "<path d=\"M15 6h6\"/>", "<path d=\"M18 3v6\"/>"], "milestone": ["<path d=\"M12 13v8\"/>", "<path d=\"M12 3v3\"/>", "<path d=\"M4 6a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h13a2 2 0 0 0 1.152-.365l3.424-2.317a1 1 0 0 0 0-1.635l-3.424-2.318A2 2 0 0 0 17 6z\"/>"], "grip-vertical": ["<circle cx=\"9\" cy=\"12\" r=\"1\"/>", "<circle cx=\"9\" cy=\"5\" r=\"1\"/>", "<circle cx=\"9\" cy=\"19\" r=\"1\"/>", "<circle cx=\"15\" cy=\"12\" r=\"1\"/>", "<circle cx=\"15\" cy=\"5\" r=\"1\"/>", "<circle cx=\"15\" cy=\"19\" r=\"1\"/>"], "eye": ["<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/>", "<circle cx=\"12\" cy=\"12\" r=\"3\"/>"], "camera": ["<path d=\"M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z\"/>", "<circle cx=\"12\" cy=\"13\" r=\"3\"/>"], "shield": ["<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/>"], "baby": ["<path d=\"M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5\"/>", "<path d=\"M15 12h.01\"/>", "<path d=\"M19.38 6.813A9 9 0 0 1 20.8 10.2a2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1\"/>", "<path d=\"M9 12h.01\"/>"], "wrench": ["<path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z\"/>"], "hand": ["<path d=\"M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2\"/>", "<path d=\"M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2\"/>", "<path d=\"M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8\"/>", "<path d=\"M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15\"/>"], "footprints": ["<path d=\"M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z\"/>", "<path d=\"M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z\"/>", "<path d=\"M16 17h4\"/>", "<path d=\"M4 13h4\"/>"], "settings": ["<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/>", "<circle cx=\"12\" cy=\"12\" r=\"3\"/>"], "upload": ["<path d=\"M12 3v12\"/>", "<path d=\"m17 8-5-5-5 5\"/>", "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/>"], "car": ["<path d=\"M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2\"/>", "<circle cx=\"7\" cy=\"17\" r=\"2\"/>", "<path d=\"M9 17h6\"/>", "<circle cx=\"17\" cy=\"17\" r=\"2\"/>"], "construction": ["<rect x=\"2\" y=\"6\" width=\"20\" height=\"8\" rx=\"1\"/>", "<path d=\"M17 14v7\"/>", "<path d=\"M7 14v7\"/>", "<path d=\"M17 3v3\"/>", "<path d=\"M7 3v3\"/>", "<path d=\"M10 14 2.3 6.3\"/>", "<path d=\"m14 6 7.7 7.7\"/>", "<path d=\"m8 6 8 8\"/>"], "ban": ["<circle cx=\"12\" cy=\"12\" r=\"10\"/>", "<path d=\"m4.9 4.9 14.2 14.2\"/>"]};
+  var q = new URLSearchParams(location.search);
+  var DEV = { phone: [390, 844], ipad: [1180, 820], desktop: [1440, 900] };
+  var ctx = {
+    device: DEV[q.get('device')] ? q.get('device') : 'desktop',
+    theme: q.get('theme') || 'light',
+    lang: q.get('lang') === 'ne' ? 'ne' : 'en',
+    persona: q.get('persona') || '',
+    size: q.get('size') || 'one',
+    state: q.get('state') || 'default'
+  };
+  var root = document.documentElement;
+  root.setAttribute('data-theme', ctx.theme);
+  root.setAttribute('lang', ctx.lang);
+  root.style.setProperty('--w', DEV[ctx.device][0] + 'px');
+  root.style.setProperty('--h', DEV[ctx.device][1] + 'px');
+  ctx.phone = ctx.device === 'phone'; ctx.ipad = ctx.device === 'ipad'; ctx.desktop = ctx.device === 'desktop';
+  ctx.touch = !ctx.desktop;
+  ctx.ne = ctx.lang === 'ne';
+
+  /* ---------- words and numbers (W-5..W-7) ---------- */
+  var DEVA = '०१२३४५६७८९';
+  function digits(s) { return ctx.ne ? String(s).replace(/[0-9]/g, function (d) { return DEVA[d]; }) : String(s); }
+  function num(n) { return digits(Number(n).toLocaleString('en-IN')); }
+  function T(en, ne) { return ctx.ne && ne != null ? ne : en; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function rs(n) { return (ctx.ne ? 'रु ' : 'NPR ') + num(n); }
+
+  function ic(name, cls) {
+    var p = ICONS[name];
+    if (!p) return window.EdForge ? EdForge.icon(name, cls) : '';
+    return '<svg class="ef-ico ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + p.join('') + '</svg>';
+  }
+
+  /* ---------- the school today: Wednesday 1 Poush 2083 (Dec 16, 2026) ---------- */
+  var MONTHS = ['Baishakh', 'Jestha', 'Asar', 'Shrawan', 'Bhadra', 'Ashwin', 'Kartik', 'Mangsir', 'Poush', 'Magh', 'Falgun', 'Chaitra'];
+  var MONTHS_NE = ['बैशाख', 'जेठ', 'असार', 'साउन', 'भदौ', 'असोज', 'कात्तिक', 'मंसिर', 'पुस', 'माघ', 'फागुन', 'चैत'];
+  var WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var WD_NE = ['आइतबार', 'सोमबार', 'मङ्गलबार', 'बुधबार', 'बिहीबार', 'शुक्रबार', 'शनिबार'];
+  var ADM = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  /* Poush 2083 starts on Wednesday 16 Dec 2026 and has 30 days. */
+  function poush(d) { /* d = 1..30 */
+    var ad = new Date(Date.UTC(2026, 11, 15 + d));
+    return { bs: d, wd: ad.getUTCDay(), ad: ADM[ad.getUTCMonth()] + ' ' + ad.getUTCDate(), adLong: ad.getUTCDate() + ' ' + ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][ad.getUTCMonth()] };
+  }
+  function bsDate(d, opts) {
+    var p = poush(d); opts = opts || {};
+    var bs = ctx.ne ? digits(d) + ' ' + MONTHS_NE[8] + (opts.year ? ' २०८३' : '') : d + ' Poush' + (opts.year ? ' 2083' : '');
+    return opts.ad === false ? bs : bs + (opts.inline ? ' <span class="faint">· ' + p.adLong + '</span>' : '');
+  }
+  var TODAY = 1;
+
+  /* ---------- people (real-shaped Nepali names; Devanagari for नेपाली) ---------- */
+  function P(id, en, ne, job, jobNe, extra) {
+    var o = { id: id, en: en, ne: ne, job: job, jobNe: jobNe };
+    for (var k in extra) o[k] = extra[k];
+    o.ini = en.split(' ').filter(function (w) { return /^[A-Z]/.test(w); }).map(function (w) { return w[0]; });
+    o.ini = (o.ini[0] + (o.ini.length > 1 ? o.ini[o.ini.length - 1] : '')).toUpperCase();
+    var nw = ne.split(' '); o.iniNe = nw[0][0] + (nw.length > 1 ? nw[nw.length - 1][0] : '');
+    return o;
+  }
+  var STAFF = [
+    P('s01', 'Bishnu Prasad Gautam', 'बिष्णु प्रसाद गौतम', 'Principal', 'प्रधानाध्यापक', { dept: 'Leadership', since: 2071, role: 'Principal', phone: '985•• ••• 214' }),
+    P('s02', 'Kamala Shrestha', 'कमला श्रेष्ठ', 'Vice principal', 'सह-प्रधानाध्यापक', { dept: 'Leadership', since: 2074, role: 'VicePrincipal', phone: '984•• ••• 602' }),
+    P('s03', 'Sita Adhikari', 'सीता अधिकारी', 'Teacher · Mathematics', 'शिक्षक · गणित', { dept: 'Secondary', since: 2076, cls: '9 A, 10 B', role: 'Teacher', phone: '986•• ••• 118' }),
+    P('s04', 'Ramesh KC', 'रमेश केसी', 'Teacher · Science', 'शिक्षक · विज्ञान', { dept: 'Secondary', since: 2078, cls: '8 A, 9 B', role: 'Teacher' }),
+    P('s05', 'Anjali Tamang', 'अञ्जली तामाङ', 'Teacher · English', 'शिक्षक · अङ्ग्रेजी', { dept: 'Primary', since: 2079, cls: '4 A', role: 'Teacher' }),
+    P('s06', 'Prakash Rai', 'प्रकाश राई', 'Teacher · Social studies', 'शिक्षक · सामाजिक', { dept: 'Lower secondary', since: 2075, cls: '6 B, 7 A', role: 'Teacher' }),
+    P('s07', 'Sunita Magar', 'सुनिता मगर', 'Teacher · Nepali', 'शिक्षक · नेपाली', { dept: 'Primary', since: 2080, cls: '3 A', role: 'Teacher' }),
+    P('s08', 'Hari Bahadur Thapa', 'हरि बहादुर थापा', 'Accountant', 'लेखापाल', { dept: 'Office', since: 2072, role: 'Accountant' }),
+    P('s09', 'Gita Poudel', 'गीता पौडेल', 'Counselor', 'परामर्शदाता', { dept: 'Student care', since: 2081, role: 'Counselor' }),
+    P('s10', 'Dipendra Karki', 'दिपेन्द्र कार्की', 'Teacher · Computer', 'शिक्षक · कम्प्युटर', { dept: 'Secondary', since: 2082, cls: '9 A, 10 A', role: 'Teacher' }),
+    P('s11', 'Manisha Gurung', 'मनिषा गुरुङ', 'School nurse', 'विद्यालय नर्स', { dept: 'Student care', since: 2080, role: 'Nurse' }),
+    P('s12', 'Rajendra Bhattarai', 'राजेन्द्र भट्टराई', 'Teacher · Health and PE', 'शिक्षक · स्वास्थ्य', { dept: 'Lower secondary', since: 2073, cls: '7 B', role: 'Teacher' }),
+    P('s13', 'Sabina Maharjan', 'सबिना महर्जन', 'Librarian', 'पुस्तकालय अध्यक्ष', { dept: 'Library', since: 2079, role: 'Librarian' }),
+    P('s14', 'Nabin Lama', 'नबिन लामा', 'Office assistant', 'कार्यालय सहयोगी', { dept: 'Office', since: 2081, role: 'Staff' }),
+    P('s15', 'Dil Kumari Sherpa', 'दिल कुमारी शेर्पा', 'Warden · Girls hostel', 'वार्डेन · छात्रा छात्रावास', { dept: 'Residence', since: 2077, role: 'Warden' }),
+    P('s16', 'Ram Bahadur Tamang', 'राम बहादुर तामाङ', 'Driver · Bus 2', 'चालक · बस २', { dept: 'Transport', since: 2078, role: 'Driver' }),
+    P('s17', 'Pooja Yadav', 'पूजा यादव', 'Teacher · Mathematics', 'शिक्षक · गणित', { dept: 'Lower secondary', since: 2082, cls: '6 A', role: 'Teacher' }),
+    P('s18', 'Suresh Chaudhary', 'सुरेश चौधरी', 'Warden · Boys hostel', 'वार्डेन · छात्र छात्रावास', { dept: 'Residence', since: 2079, role: 'Warden' }),
+    P('s19', 'Laxmi Bhandari', 'लक्ष्मी भण्डारी', 'Teacher · Early years', 'शिक्षक · बाल विकास', { dept: 'Early years', since: 2074, cls: 'UKG', role: 'Teacher' }),
+    P('s20', 'Ganesh Pandey', 'गणेश पाण्डे', 'Driver · Bus 1', 'चालक · बस १', { dept: 'Transport', since: 2076, role: 'Driver' }),
+    P('s21', 'Rekha Sapkota', 'रेखा सापकोटा', 'Teacher · Science', 'शिक्षक · विज्ञान', { dept: 'Secondary', since: 2083, cls: '10 A', role: 'Teacher', isNew: true }),
+    P('s22', 'Bikash Dahal', 'बिकास दाहाल', 'Helper · Bus 2', 'सहयोगी · बस २', { dept: 'Transport', since: 2080, role: 'Staff' }),
+    P('s23', 'Kiran Limbu', 'किरण लिम्बु', 'Teacher · Music', 'शिक्षक · सङ्गीत', { dept: 'Primary', since: 2077, cls: '2 A, 5 A', role: 'Teacher' }),
+    P('s25', 'Kamala Tamang', 'कमला तामाङ', 'Caretaker · Putali room', 'हेरचाहकर्ता · पुतली कोठा', { dept: 'Student care', since: 2081, role: 'Caretaker' }),
+    P('s26', 'Gita Rai', 'गीता राई', 'Teacher · Nursery A', 'शिक्षक · नर्सरी A', { dept: 'Early years', since: 2080, cls: 'Nursery A', role: 'Teacher' }),
+    P('s27', 'Maiya Thapa', 'माया थापा', 'Helper · Bus 1', 'सहयोगी · बस १', { dept: 'Transport', since: 2081, role: 'Staff' }),
+    P('s24', 'Asmita Ghimire', 'अस्मिता घिमिरे', 'Teacher · Nepali', 'शिक्षक · नेपाली', { dept: 'Secondary', since: 2081, cls: '9 B', role: 'Teacher' })
+  ];
+  function S(id) { for (var i = 0; i < STAFF.length; i++) if (STAFF[i].id === id) return STAFF[i]; }
+
+  /* Boarders (girls' hostel, warden s15) — student names, class, room-bed. */
+  var BOARDERS = [
+    ['b01','Aarati Shrestha','आरती श्रेष्ठ','Class 9 A','G-11',1],['b02','Puja Gurung','पूजा गुरुङ','Class 9 A','G-11',2],['b03','Sushmita Rai','सुस्मिता राई','Class 10 B','G-11',3],['b04','Nisha Tamang','निशा तामाङ','Class 8 A','G-11',4],
+    ['b05','Kabita Magar','कविता मगर','Class 7 A','G-12',1],['b06','Rojina Limbu','रोजिना लिम्बु','Class 7 B','G-12',2],['b07','Anita Thapa','अनिता थापा','Class 8 B','G-12',3],
+    ['b08','Srijana Karki','सृजना कार्की','Class 10 A','G-13',1],['b09','Bimala Sherpa','बिमला शेर्पा','Class 10 A','G-13',2],['b10','Asmita Bhandari','अस्मिता भण्डारी','Class 9 B','G-13',3],['b11','Pratikshya Poudel','प्रतीक्षा पौडेल','Class 9 B','G-13',4],
+    ['b12','Samjhana Lama','सम्झना लामा','Class 6 A','G-14',1],['b13','Manju Chaudhary','मन्जु चौधरी','Class 6 A','G-14',2],['b14','Sabina Rai','सबिना राई','Class 6 B','G-14',3],
+    ['b15','Kritika Adhikari','कृतिका अधिकारी','Class 8 A','G-15',1],['b16','Yangchen Sherpa','याङ्चेन शेर्पा','Class 5 A','G-15',2]
+  ].map(function (r) { var o = P(r[0], r[1], r[2], r[3], r[3].replace('Class', 'कक्षा')); o.room = r[4]; o.bed = r[5]; return o; });
+  function B(id) { for (var i = 0; i < BOARDERS.length; i++) if (BOARDERS[i].id === id) return BOARDERS[i]; }
+  /* The whole girls' hostel: 40 beds in 10 rooms, 36 girls, one girl per bed. Room rules say who a room is for; class 10 leaves after SEE. */
+  BOARDERS.forEach(function (b) { if (b.id === 'b16') { b.job = 'Class 8 B'; b.jobNe = 'कक्षा ८ B'; } });
+  var HOSTEL = BOARDERS.concat([
+    ['g01','Sarita Gurung','सरिता गुरुङ','Class 6 B','G-14',4],['g02','Bina Rai','बिना राई','Class 8 A','G-15',3],
+    ['g03','Mina Thapa','मिना थापा','Class 8 A','G-16',1],['g04','Junu Magar','जुनु मगर','Class 8 B','G-16',2],['g05','Isha Karki','इशा कार्की','Class 8 B','G-16',3],
+    ['g06','Deepa Lama','दीपा लामा','Class 9 A','G-21',1],['g07','Chandra Tamang','चन्द्रा तामाङ','Class 9 A','G-21',2],['g08','Nirmala Shah','निर्मला साह','Class 9 B','G-21',3],['g09','Kopila Limbu','कोपिला लिम्बु','Class 9 B','G-21',4],
+    ['g10','Rupa Sherpa','रूपा शेर्पा','Class 9 A','G-22',1],['g11','Hira Gurung','हीरा गुरुङ','Class 9 B','G-22',2],['g12','Tika Rai','टीका राई','Class 9 B','G-22',3],
+    ['g13','Uma Thapa','उमा थापा','Class 10 A','G-23',1],['g14','Bimala Rana','बिमला राना','Class 10 A','G-23',2],['g15','Shanti Poudel','शान्ति पौडेल','Class 10 B','G-23',3],['g16','Durga Bista','दुर्गा बिष्ट','Class 10 B','G-23',4],
+    ['g17','Sujata Pun','सुजाता पुन','Class 10 A','G-24',1],['g18','Gita Shahi','गीता शाही','Class 10 A','G-24',2],['g19','Laxmi Oli','लक्ष्मी ओली','Class 10 B','G-24',3],['g20','Asha Malla','आशा मल्ल','Class 10 B','G-24',4]
+  ].map(function (r) { var o = P(r[0], r[1], r[2], r[3], r[3].replace('Class', 'कक्षा')); o.kind = 'student'; o.room = r[4]; o.bed = r[5]; return o; }));
+  var ROOMS = { 'G-11': [8, 10], 'G-12': [6, 8], 'G-13': [9, 10], 'G-14': [6, 6], 'G-15': [8, 8], 'G-16': [8, 8], 'G-21': [9, 9], 'G-22': [9, 9], 'G-23': [10, 10], 'G-24': [10, 10] };
+  var OFFBEDS = { 'G-15 4': { en: 'Out of use · window, till 10 Poush', ne: 'प्रयोगमा छैन · झ्याल, १० पुससम्म' } };
+  function inBed(r, n) { for (var i = 0; i < HOSTEL.length; i++) if (HOSTEL[i].room === r && HOSTEL[i].bed === n) return HOSTEL[i]; }
+  function nm(p) { return ctx.ne ? p.ne : p.en; }
+  function job(p) { return ctx.ne ? p.jobNe : p.job; }
+  function ini(p) { return ctx.ne ? p.iniNe : p.ini; }
+  /* A-1 Photo first: the person's photo (EdForge.face draws the review stand-in). Initials only for someone shown without a photo. */
+  var LONG = ' Kamala Sita Anjali Sunita Gita Manisha Sabina Dil Pooja Laxmi Rekha Asmita Sarita Anjana Aarati Puja Sushmita Nisha Kabita Rojina Anita Srijana Bimala Pratikshya Samjhana Manju Kritika Yangchen Rachana Sneha Dikshya Prabina Sanju Rita Sanjana Anusha Pratima Sujata Nirmala Uma Sarala Kopila Rupa Durga Bina Saraswati Hira Tika Shanti Asha ';
+  function face(p, kind) { kind = kind || p.kind || (p.id && p.id.charAt(0) === 'b' ? 'student' : 'staff'); var f = String(p.en).split(' ')[0]; return window.EdForge && EdForge.face ? EdForge.face(p.en, kind, LONG.indexOf(' ' + f + ' ') >= 0 ? 'long' : 'short') : ''; }
+  /* Everyone on the staff: the named fixture, then quieter colleagues so a 48-person school reads as 48 people. */
+  var MORE = ['Sujata Karki|सुजाता कार्की', 'Bimal Rana|बिमल राना', 'Nirmala Joshi|निर्मला जोशी', 'Deepak Shah|दीपक साह', 'Uma Bista|उमा बिष्ट', 'Rabin Thakuri|रबिन ठकुरी', 'Sarala KC|सरला केसी', 'Mukesh Jha|मुकेश झा', 'Anita Lama|अनिता लामा', 'Bharat Oli|भरत ओली', 'Kopila Rai|कोपिला राई', 'Santosh Bhatt|सन्तोष भट्ट', 'Rupa Tharu|रूपा थारू', 'Gopal Khadka|गोपाल खड्का', 'Sunil Mahato|सुनिल महतो', 'Durga Neupane|दुर्गा न्यौपाने', 'Bina Shahi|बिना शाही', 'Kamal Pun|कमल पुन', 'Saraswati Kafle|सरस्वती काफ्ले', 'Yam Bhusal|यम भुसाल', 'Hira Malla|हीरा मल्ल', 'Tika Rawal|टीका रावल', 'Shanti Sunar|शान्ति सुनार', 'Arjun Dhami|अर्जुन धामी'];
+  function allStaff(total) {
+    var out = STAFF.slice(), depts = ['Secondary', 'Lower secondary', 'Primary', 'Early years', 'Office', 'Transport', 'Student care'];
+    for (var i = 0; out.length < total; i++) { var e = MORE[i % MORE.length].split('|'), ew = e[0].split(' '), nw = e[1].split(' '); out.push({ id: 'x' + i, en: e[0] + (i >= MORE.length ? ' ' + (Math.floor(i / MORE.length) + 1) : ''), ne: e[1], job: 'Staff', jobNe: 'कर्मचारी', dept: depts[i % depts.length], ini: (ew[0][0] + ew[ew.length - 1][0]).toUpperCase(), iniNe: nw[0][0] + nw[nw.length - 1][0] }); }
+    return out;
+  }
+  function av(p, cls) { if (p.noPhoto) return '<span class="ef-av ' + (cls || '') + '" aria-hidden="true" data-clarity-mask="true">' + esc(ini(p)) + '</span>'; return '<img class="ef-av ' + (cls || '') + '" alt="" src="' + face(p) + '" data-clarity-mask="true">'; }
+  /* Roll by faces (RollCall RC-1..RC-8): one seat. mark: here | absent | late | uncounted | in | off */
+  function seat(p, mark, word, kind, first) {
+    var label = nm(p) + ', ' + ({ here: T('here', 'उपस्थित'), absent: word || T('absent', 'अनुपस्थित'), late: word || T('late', 'ढिलो'), uncounted: T('not counted yet', 'अझै गनिएको छैन'), 'in': T('in', 'भित्र'), off: word || '' }[mark] || mark);
+    return '<li><button class="who" type="button" data-mark="' + (mark === 'off' ? 'here' : mark) + '"' + (mark === 'off' ? ' aria-disabled="true"' : '') + ' aria-label="' + esc(label) + '" data-clarity-mask="true"><img alt="" src="' + face(p, kind) + '"><span>' + (first || nm(p).split(' ')[0]) + '</span><span class="st">' + (word || '') + '</span></button></li>';
+  }
+  function trayItem(p, word, action, kind) {
+    return '<div class="who" data-clarity-mask="true"><img class="ef-av" alt="" src="' + face(p, kind) + '"><div>' + nm(p) + '<small>' + word + '</small></div>' + (action || '') + '</div>';
+  }
+
+
+  /* ---------- leave fixture for Poush 2083 (shared by the leave screens) ---------- */
+  var LEAVE = [
+    { who: 's04', from: 1, to: 3, type: 'Training', typeNe: 'तालिम', state: 'approved' },
+    { who: 's07', from: 1, to: 1, type: 'Sick', typeNe: 'बिरामी', state: 'approved' },
+    { who: 's22', from: 1, to: 1, type: 'Personal · morning', typeNe: 'व्यक्तिगत · बिहान', state: 'approved' },
+    { who: 's05', from: 3, to: 5, type: 'Personal', typeNe: 'व्यक्तिगत', state: 'waiting', asked: 'Asked 2 days ago' },
+    { who: 's12', from: 8, to: 12, type: 'Annual', typeNe: 'वार्षिक', state: 'waiting', asked: 'Asked yesterday' },
+    { who: 's23', from: 9, to: 9, type: 'Personal', typeNe: 'व्यक्तिगत', state: 'waiting', asked: 'Asked today' },
+    { who: 's17', from: 6, to: 7, type: 'Personal', typeNe: 'व्यक्तिगत', state: 'approved' },
+    { who: 's11', from: 16, to: 18, type: 'Training', typeNe: 'तालिम', state: 'approved' },
+    { who: 's09', from: 22, to: 26, type: 'Maternity', typeNe: 'प्रसूति', state: 'approved' }
+  ];
+  var CLOSED = { 10: ['Christmas Day', 'क्रिसमस'], 15: ['Tamu Lhosar', 'तमु ल्होसार'] };
+  function monthGrid(opts) {
+    opts = opts || {};
+    var h = '<div class="month" role="grid" aria-label="Poush 2083"><div class="wk" role="row">';
+    var wds = ctx.ne ? ['आइत', 'सोम', 'मङ्गल', 'बुध', 'बिही', 'शुक्र', 'शनि'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    wds.forEach(function (w) { h += '<div class="dh" role="columnheader">' + w + '</div>'; });
+    h += '</div><div class="wk">';
+    var start = poush(1).wd; /* Wednesday */
+    for (var i = 0; i < start; i++) h += '<div class="day out" role="gridcell" aria-hidden="true"><span class="dn"><span>' + digits(27 + i) + '</span></span></div>';
+    var cells = start;
+    for (var d = 1; d <= 30; d++) {
+      var pd = poush(d), off = pd.wd === 6 || CLOSED[d];
+      var c = 'day' + (off ? ' off' : '') + (d === TODAY ? ' today' : '');
+      h += '<div class="' + c + '" role="gridcell" aria-label="' + d + ' Poush, ' + pd.ad + '"><span class="dn"><span>' + digits(d) + '</span><small>' + pd.ad.replace('Dec ', '').replace('Jan ', 'Jan ') + '</small></span>';
+      if (CLOSED[d]) h += '<span class="closed">' + T(CLOSED[d][0] + ' · closed', CLOSED[d][1]) + '</span>';
+      else if (pd.wd === 6) h += '<span class="closed">' + T('Closed', 'बिदा') + '</span>';
+      else LEAVE.forEach(function (l) {
+        if (d >= l.from && d <= l.to && (opts.showWaiting !== false || l.state !== 'waiting')) {
+          var p = S(l.who);
+          h += '<span class="lv' + (l.state === 'waiting' ? ' pend' : '') + (opts.sel === l.who ? ' sel' : '') + '" data-clarity-mask="true">' + nm(p).split(' ')[0] + (l.state === 'waiting' ? ' · ' + T('asks', 'माग') : '') + '</span>';
+        }
+      });
+      h += '</div>';
+      cells++;
+    }
+    while (cells % 7) { h += '<div class="day out" aria-hidden="true"><span class="dn"><span>' + (cells - start - 29) + '</span></span></div>'; cells++; }
+    return h + '</div></div>';
+  }
+
+  /* The leave board body, shared by the board, decide and record screens. */
+  function leaveBoard(c, opts) {
+    opts = opts || {};
+    var decide = can('decideLeave');
+    var waiting = LEAVE.filter(function (l) { return l.state === 'waiting'; });
+    var head = '<section class="sect" aria-labelledby="lw"><div class="sect-h"><h2 id="lw">' + (decide ? T('Waiting for you', 'तपाईंको निर्णय पर्खिरहेका') : T('Waiting for the principal', 'प्रधानाध्यापकको निर्णय पर्खिरहेका')) + ' <span class="faint" style="font-weight:400">' + num(waiting.length) + '</span></h2></div><div class="ef-group">' +
+      waiting.map(function (l) {
+        var p = S(l.who), days = 0; for (var d = l.from; d <= l.to; d++) if ((d + 2) % 7 !== 6 && !CLOSED[d]) days++;
+        var sel = opts.sel === l.who;
+        return '<a class="ef-rowitem' + (sel ? ' is-selected' : '') + '" href="#" data-clarity-mask="true">' + av(p) + '<span class="ef-row-main"><span class="ef-row-title" style="display:block">' + nm(p) + '</span><span class="ef-row-sub" style="display:block">' + T(l.type + ' · ' + l.from + (l.to > l.from ? '–' + l.to : '') + ' Poush · ' + days + (days > 1 ? ' days' : ' day'), l.typeNe + ' · ' + digits(l.from) + ' पुस') + '</span>' + (l.asked ? '<span class="faint" style="display:block;font-size:13px">' + T(l.asked, '') + '</span>' : '') + '</span></a>';
+      }).join('') + '</div>' + (decide ? '' : '<p class="gf">' + T('The principal decides leave. You can read each request.', 'प्रधानाध्यापकले निर्णय गर्नुहुन्छ।') + '</p>') + '</section>';
+    var nav = '<div class="toolbar" style="position:static"><button class="pcirc" type="button" aria-label="Mangsir">' + ic('chevron-left') + '</button><b style="font-size:17px;min-width:120px;text-align:center">' + T('Poush 2083', 'पुस २०८३') + '</b><button class="pcirc" type="button" aria-label="Magh">' + ic('chevron-right') + '</button><button class="ef-pill on-page" type="button">' + T('Today', 'आज') + '</button><span style="flex:1"></span><button class="ef-pill on-page" type="button" aria-haspopup="listbox">' + T('Everyone', 'सबै') + ic('chevron-down') + '</button><span class="ef-seg" role="radiogroup" aria-label="View"><button role="radio" aria-checked="' + !c.phone + '">' + T('Month', 'महिना') + '</button><button role="radio" aria-checked="' + c.phone + '">' + T('List', 'सूची') + '</button></span></div>';
+    if (c.phone) {
+      var weeks = [[T('This week', 'यो हप्ता'), [LEAVE[0], LEAVE[1], LEAVE[2], LEAVE[3]]], [T('Next week', 'अर्को हप्ता'), [LEAVE[6], LEAVE[4], LEAVE[5]]], [T('Later in Poush', 'पुसमा पछि'), [LEAVE[7], LEAVE[8]]]];
+      var list = weeks.map(function (w) {
+        return '<section class="sect"><h2 class="gh">' + w[0] + '</h2><div class="ef-group">' + w[1].map(function (l) {
+          var p = S(l.who);
+          return '<a class="ef-rowitem" href="#" data-clarity-mask="true">' + av(p) + '<span class="ef-row-main"><span class="ef-row-title" style="display:block">' + nm(p) + '</span><span class="ef-row-sub" style="display:block">' + T(l.from + (l.to > l.from ? '–' + l.to : '') + ' Poush · ' + l.type, digits(l.from) + ' पुस · ' + l.typeNe) + '</span></span>' + (l.state === 'waiting' ? '<span class="ef-badge warning">' + ic('hourglass') + T('Waiting', 'पर्खिरहेको') + '</span>' : '') + '</a>';
+        }).join('') + '</div></section>';
+      }).join('');
+      return head + list;
+    }
+    return '<div class="row2" style="grid-template-columns:' + (c.desktop ? '340px 1fr' : '300px 1fr') + '"><div>' + head + '<section class="sect"><h2 class="gh">' + T('Away today', 'आज बिदामा') + '</h2><div class="ef-group">' + [LEAVE[0], LEAVE[1], LEAVE[2]].map(function (l) { var p = S(l.who); return '<a class="ef-rowitem" href="#" data-clarity-mask="true">' + av(p, 'sm') + '<span class="ef-row-main"><span class="ef-row-title" style="display:block;font-size:15px">' + nm(p) + '</span><span class="ef-row-sub" style="display:block">' + T(l.type, l.typeNe) + '</span></span></a>'; }).join('') + '</div></section></div><div>' + nav + monthGrid({ sel: opts.sel }) + '<p class="gf">' + T('Outlined names are asking and not yet decided. Saturdays and holidays are closed.', 'किनारा भएका नाम निर्णय बाँकी।') + '</p></div></div>';
+  }
+
+  /* ---------- personas (seeded roles; ABAC matrix in packages/abac) ---------- */
+  var PERSONAS = {
+    admin: { label: 'Organization admin', labelNe: 'संस्था प्रशासक', user: { en: 'Asha Thapa', ne: 'आशा थापा', ini: 'AT', iniNe: 'आथा' }, lead: true },
+    principal: { label: 'Principal', labelNe: 'प्रधानाध्यापक', staff: 's01', lead: true },
+    vp: { label: 'Vice principal', labelNe: 'सह-प्रधानाध्यापक', staff: 's02', lead: true },
+    teacher: { label: 'Teacher', labelNe: 'शिक्षक', staff: 's03' },
+    accountant: { label: 'Accountant', labelNe: 'लेखापाल', staff: 's08' },
+    counselor: { label: 'Counselor', labelNe: 'परामर्शदाता', staff: 's09' },
+    nurse: { label: 'Nurse', labelNe: 'नर्स', staff: 's11' },
+    staff: { label: 'Staff', labelNe: 'कर्मचारी', staff: 's14' },
+    warden: { label: 'Warden', labelNe: 'वार्डेन', staff: 's15' },
+    driver: { label: 'Driver', labelNe: 'चालक', staff: 's16' },
+    helper: { label: 'Bus helper', labelNe: 'बस सहयोगी', staff: 's22' },
+    parent: { label: 'Parent', labelNe: 'अभिभावक', user: { en: 'Sarita Sharma', ne: 'सरिता शर्मा', ini: 'SS', iniNe: 'सश' } },
+    caretaker: { label: 'Caretaker', labelNe: 'हेरचाहकर्ता', staff: 's25' },
+    student: { label: 'Student · Class 7 A', labelNe: 'विद्यार्थी · कक्षा ७ A', user: { en: 'Kabita Magar', ne: 'कविता मगर', ini: 'KM', iniNe: 'कम' } }
+  };
+  /* Rights per the 16 Dec decisions (register D-19): add and edit staff = create/edit:staff (TenantAdmin,
+     Principal); decide and record leave = manage:staff (TenantAdmin, Principal); confidential details =
+     leads (TenantAdmin, Principal, VicePrincipal) and the person themselves. Residence and transport (D-12,
+     D-13): wardens run their residence; drivers see only their own trip. */
+  var RIGHTS = {
+    addStaff: ['admin', 'principal'], editStaff: ['admin', 'principal'], decideLeave: ['admin', 'principal'],
+    seeConfidential: ['admin', 'principal', 'vp'], seeOverview: ['admin', 'principal', 'vp'],
+    giveLogin: ['admin'], markStaffAttendance: ['admin', 'principal', 'vp'],
+    manageResidence: ['admin', 'warden'], viewResidence: ['admin', 'principal', 'vp', 'warden'],
+    manageTransport: ['admin'], viewTransport: ['admin', 'principal', 'vp'], runTrip: ['helper', 'driver'], boardAtGate: ['admin'], seeGoHome: ['admin', 'principal', 'vp', 'teacher'],
+    handOver: ['admin', 'warden', 'caretaker'], sickBay: ['admin', 'nurse', 'warden'], viewCare: ['admin', 'principal', 'vp', 'warden', 'caretaker', 'nurse']
+  };
+  function can(right) { return (RIGHTS[right] || []).indexOf(ctx.persona) >= 0; }
+
+  function me() {
+    var pe = PERSONAS[ctx.persona] || PERSONAS.admin;
+    if (pe.staff) { var s = S(pe.staff); return { en: s.en, ne: s.ne, ini: s.ini, iniNe: s.iniNe, label: pe.label, labelNe: pe.labelNe, staff: s }; }
+    return { en: pe.user.en, ne: pe.user.ne, ini: pe.user.ini, iniNe: pe.user.iniNe, label: pe.label, labelNe: pe.labelNe };
+  }
+
+  /* ---------- places (persona-places.ts; N-1, DK-2) ---------- */
+  var PEOPLE_PLACES = [
+    { id: 'overview', en: 'Overview', ne: 'सारांश', icon: 'layout-grid' },
+    { id: 'staff', en: 'Staff', ne: 'कर्मचारी', icon: 'users' },
+    { id: 'leave', en: 'Leave', ne: 'बिदा', icon: 'calendar', badge: 3 },
+    { id: 'attendance', en: 'Attendance', ne: 'हाजिरी', icon: 'clock' }
+  ];
+  var SIDE_EXTRA = [
+    { id: 'residence', en: 'Care', ne: 'हेरचाह', icon: 'bed-double' },
+    { id: 'transport', en: 'Transport', ne: 'यातायात', icon: 'bus' }
+  ];
+  var ROOT_PLACES = {
+    lead: [{ id: 'today', en: 'Today', ne: 'आज', icon: 'house' }, { id: 'academics', en: 'Academics', ne: 'शैक्षिक', icon: 'graduation-cap' }, { id: 'people', en: 'People', ne: 'मानिस', icon: 'users', badge: 5 }, { id: 'finance', en: 'Finance', ne: 'वित्त', icon: 'wallet' }],
+    teacher: [{ id: 'today', en: 'Today', ne: 'आज', icon: 'house' }, { id: 'classes', en: 'Classes', ne: 'कक्षा', icon: 'presentation' }, { id: 'students', en: 'Students', ne: 'विद्यार्थी', icon: 'graduation-cap' }, { id: 'calendar', en: 'Calendar', ne: 'पात्रो', icon: 'calendar-days' }],
+    accountant: [{ id: 'today', en: 'Today', ne: 'आज', icon: 'house' }, { id: 'payments', en: 'Payments', ne: 'भुक्तानी', icon: 'banknote' }, { id: 'invoices', en: 'Invoices', ne: 'बिल', icon: 'file-text' }, { id: 'accounts', en: 'Accounts', ne: 'खाता', icon: 'wallet' }],
+    care: [{ id: 'today', en: 'Today', ne: 'आज', icon: 'house' }, { id: 'students', en: 'Students', ne: 'विद्यार्थी', icon: 'graduation-cap' }, { id: 'notes', en: 'Notes', ne: 'टिपोट', icon: 'heart-pulse' }, { id: 'calendar', en: 'Calendar', ne: 'पात्रो', icon: 'calendar-days' }],
+    staff: [{ id: 'today', en: 'Today', ne: 'आज', icon: 'house' }, { id: 'calendar', en: 'Calendar', ne: 'पात्रो', icon: 'calendar-days' }, { id: 'myleave', en: 'My leave', ne: 'मेरो बिदा', icon: 'calendar' }, { id: 'messages', en: 'Messages', ne: 'सन्देश', icon: 'message' }],
+    warden: [{ id: 'today', en: 'Today', ne: 'आज', icon: 'house' }, { id: 'rollcall', en: 'Attendance', ne: 'हाजिरी', icon: 'list-checks' }, { id: 'rooms', en: 'Rooms', ne: 'कोठा', icon: 'bed-double' }, { id: 'outpass', en: 'Out-passes', ne: 'बाहिर जाने', icon: 'door-open', badge: 2 }],
+    driver: [{ id: 'today', en: 'Today', ne: 'आज', icon: 'house' }, { id: 'trip', en: 'Trip', ne: 'यात्रा', icon: 'navigation' }, { id: 'route', en: 'Route', ne: 'रुट', icon: 'route' }, { id: 'calendar', en: 'Calendar', ne: 'पात्रो', icon: 'calendar-days' }],
+    helper: [{ id: 'today', en: 'Today', ne: 'आज', icon: 'house' }, { id: 'trip', en: 'Trip', ne: 'यात्रा', icon: 'navigation' }, { id: 'route', en: 'Route', ne: 'रुट', icon: 'route' }, { id: 'calendar', en: 'Calendar', ne: 'पात्रो', icon: 'calendar-days' }],
+    caretaker: [{ id: 'today', en: 'Today', ne: 'आज', icon: 'house' }, { id: 'withme', en: 'With me', ne: 'मसँग', icon: 'users' }, { id: 'week', en: 'Week', ne: 'हप्ता', icon: 'calendar' }, { id: 'messages', en: 'Messages', ne: 'सन्देश', icon: 'message' }],
+    student: [{ id: 'today', en: 'Today', ne: 'आज', icon: 'house' }, { id: 'room', en: 'Room', ne: 'कोठा', icon: 'bed-double' }, { id: 'calendar', en: 'Calendar', ne: 'पात्रो', icon: 'calendar-days' }, { id: 'messages', en: 'Messages', ne: 'सन्देश', icon: 'message' }],
+    nurse: [{ id: 'today', en: 'Today', ne: 'आज', icon: 'house' }, { id: 'sickbay', en: 'Sick bay', ne: 'बिरामी कक्ष', icon: 'heart-pulse' }, { id: 'students', en: 'Students', ne: 'विद्यार्थी', icon: 'graduation-cap' }, { id: 'calendar', en: 'Calendar', ne: 'पात्रो', icon: 'calendar-days' }],
+    parent: [{ id: 'today', en: 'Today', ne: 'आज', icon: 'house' }, { id: 'fees', en: 'Fees', ne: 'शुल्क', icon: 'wallet' }, { id: 'messages', en: 'Messages', ne: 'सन्देश', icon: 'message' }, { id: 'calendar', en: 'Calendar', ne: 'पात्रो', icon: 'calendar-days' }]
+  };
+  function inPeople() { return PERSONAS[ctx.persona] && PERSONAS[ctx.persona].lead; }
+
+  /* ---------- chrome: the shared shell kit (ds/shell.js, N-14) ---------- */
+  var SCHOOL = { en: 'Janata Secondary School', ne: 'जनता माध्यमिक विद्यालय', mk: 'JS', mkNe: 'ज' };
+  function kindOf(p) {
+    if (PERSONAS[p] && PERSONAS[p].lead) return 'lead';
+    if (p === 'counselor') return 'care';
+    return ROOT_PLACES[p] ? p : 'staff';
+  }
+  function shellPersona() {
+    var m = me(), k = kindOf(ctx.persona), rights = [];
+    for (var r in RIGHTS) if (can(r)) rights.push(r);
+    return { en: m.en, ne: m.ne, role: m.label, roleNe: m.labelNe, kind: k === 'care' ? 'nurse' : k === 'caretaker' || k === 'student' ? 'staff' : k === 'helper' ? 'driver' : k, places: ROOT_PLACES[k], rights: rights };
+  }
+  /* Page frame. o: { place, rootPlace, title, sub, back, action, phoneAction, ipadAction, crumb, task, nodock, pushed, dockActions, overlay, taskBar } */
+  function frame(o, content) {
+    var f = {}, k;
+    for (k in o) f[k] = o[k];
+    var people = inPeople() && o.module !== false;
+    if (people) {
+      var base = EdShell.areas.people.places.filter(function (pl) { return pl.id !== 'residence' && pl.id !== 'transport'; });
+      /* Desktop sidebar lists Residence and Transport under People; the dock keeps its four places (R-28). */
+      if (ctx.desktop) SIDE_EXTRA.forEach(function (pl) { if (pl.id === 'residence' ? can('viewResidence') : can('viewTransport')) base.push(pl); });
+      EdShell.areas.people.places = base;
+    }
+    f.area = people ? 'people' : '';
+    f.place = people ? o.place : (o.rootPlace || o.place);
+    f.device = ctx.device; f.theme = ctx.theme; f.lang = ctx.lang; f.size = ctx.size;
+    f.persona = shellPersona(); f.school = SCHOOL;
+    return EdShell.frame(f, content);
+  }
+
+  /* Map pattern: MapLibre stand-in. Neutral streets, the route in tint, stops as rings, the bus as a tint disc. */
+  function mapSvg(o) {
+    o = o || {}; var h = o.h || 320;
+    var stops = [[60, 250, 'School'], [150, 205, 'Nilkantha Chowk'], [255, 190, 'Bhimdhunga'], [340, 120, 'Sallyantar'], [470, 95, 'Khahare'], [560, 40, 'Dhading Besi bus park']];
+    var path = (o.extend ? 'M-200 290 L60 250 ' : '') + 'M60 250 C 100 235, 120 210, 150 205 S 220 195, 255 190 S 310 140, 340 120 S 420 100, 470 95 S 540 60, 560 40';
+    var bus = o.bus || [340, 120];
+    var s = '<svg viewBox="0 0 620 300" preserveAspectRatio="xMidYMid meet" style="overflow:visible" role="img" aria-label="' + esc(o.label || 'Map of the route') + '">';
+    s += '<g fill="none" stroke="var(--background-secondary)" stroke-width="10" stroke-linecap="round"><path d="M-700 337 L1320 142"/><path d="M-10 -300 L310 600"/><path d="M225 -300 L455 600"/><path d="M-700 -19 L1320 209"/><path d="M420 -300 L780 600"/><path d="M-700 120 L-200 600"/><path d="M820 -300 L1100 600"/><path d="M-500 -300 L-300 600"/></g>';
+    s += '<g fill="none" stroke="var(--separator)" stroke-width="1"><path d="M-700 120 Q 300 180 1320 -60"/><path d="M-300 -100 Q 200 120 460 600"/><path d="M700 300 Q 900 100 1320 80"/></g>';
+    s += '<path d="' + path + '" fill="none" stroke="var(--tint)" stroke-width="5" stroke-linecap="round" opacity="' + (o.dim ? '.45' : '1') + '"/>';
+    if (o.names) stops = stops.map(function (p, i) { return [p[0], p[1], o.names[i] || p[2]]; });
+    stops.forEach(function (p, i) { var done = o.done && i <= o.done; s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="7" fill="var(--background-secondary)" stroke="' + (done ? 'var(--tint)' : 'var(--text-secondary)') + '" stroke-width="3"/>'; if (o.labels !== false) s += '<text x="' + (p[0] + 12) + '" y="' + (p[1] + 18) + '" font-size="12" fill="var(--text-secondary)" font-family="inherit">' + p[2] + '</text>'; });
+    if (o.home) s += '<circle cx="' + o.home[0] + '" cy="' + o.home[1] + '" r="10" fill="none" stroke="var(--text-primary)" stroke-width="2.5" stroke-dasharray="3 3"/>';
+    if (o.bus !== false) s += '<circle cx="' + bus[0] + '" cy="' + bus[1] + '" r="17" fill="var(--tint)" stroke="var(--background-secondary)" stroke-width="3"/><g transform="translate(' + (bus[0] - 9) + ' ' + (bus[1] - 9) + ') scale(.75)" fill="none" stroke="var(--on-tint)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + (ICONS['bus'] || []).join('') + '</g>';
+    return '<div class="map" style="height:' + h + 'px">' + s + '</svg></div>';
+  }
+  /* ---------- states (review.md: default, empty, loading, error, offline, big) ---------- */
+  function skel(kind) {
+    function bar(w, h) { return '<span class="sk" style="width:' + w + ';height:' + (h || 14) + 'px"></span>'; }
+    function row() { return '<div class="ef-rowitem" style="cursor:default"><span class="sk" style="width:40px;height:40px;border-radius:999px;flex:none"></span><div style="flex:1;display:flex;flex-direction:column;gap:6px">' + bar('46%', 14) + bar('30%', 12) + '</div>' + bar('60px', 12) + '</div>'; }
+    if (kind === 'month') { var c = ''; for (var i = 0; i < 35; i++) c += '<div class="day">' + bar('18px', 12) + '</div>'; return '<div class="month"><div class="wk">' + c + '</div></div>'; }
+    if (kind === 'profile') return '<div style="display:flex;gap:16px;align-items:center;margin:8px 0 24px"><span class="sk" style="width:72px;height:72px;border-radius:999px"></span><div style="display:flex;flex-direction:column;gap:8px;flex:1">' + bar('40%', 22) + bar('28%', 14) + '</div></div><div class="ef-group">' + row() + row() + row() + '</div>';
+    if (kind === 'rooms') { var r = ''; for (var j = 0; j < 8; j++) r += '<div class="room" style="height:150px">' + bar('50%', 14) + '</div>'; return '<div class="rooms">' + r + '</div>'; }
+    if (kind === 'map') return '<span class="sk" style="width:100%;height:320px;border-radius:16px"></span><div class="ef-group" style="margin-top:16px">' + row() + row() + '</div>';
+    var rows = ''; for (var k = 0; k < (ctx.phone ? 7 : 9); k++) rows += row();
+    return '<div class="ef-group">' + rows + '</div>';
+  }
+  function errorCard(what, retry) {
+    return '<div class="errcard" role="alert"><div class="circle72">' + ic('wifi-off') + '</div><h2>' + T("Couldn't load " + what, what + ' खुलेन') + '</h2><p>' + T('Check your connection and try again. Nothing you saved is lost.', 'इन्टरनेट जाँच गरेर फेरि प्रयास गर्नुहोस्। सेभ गरेको केही हराएको छैन।') + '</p><button class="ef-btn filled' + (ctx.touch ? ' touch' : '') + '" type="button">' + ic('refresh-cw') + T(retry || 'Try again', 'फेरि प्रयास गर्नुहोस्') + '</button></div>';
+  }
+  /* FR-1: no banner; one quiet line says how fresh the page is and that changes wait on this phone. */
+  function offlineBanner(when) {
+    return '<p class="ef-fresh offline-line" role="status">' + ic('wifi-off', 'sm') + T('As of ' + (when || '9:40 AM') + ' · offline · changes save on this phone', (when || '9:40 AM') + ' सम्मको · इन्टरनेट छैन · परिवर्तन यही फोनमा सेभ हुन्छ') + '</p>';
+  }
+  function fresh(when) { return '<p class="ef-fresh">' + T('As of ' + when, when + ' सम्मको') + '</p>'; }
+  function note(kind, text) {
+    return '<div class="banner" role="' + (kind === 'error' ? 'alert' : 'status') + '">' + ic(kind === 'error' ? 'circle-alert' : 'wifi-off') + '<span>' + text + '</span></div>';
+  }
+  function emptyBlock(icon, title, line, action) {
+    return '<div class="errcard"><div class="circle72">' + ic(icon) + '</div><h2>' + title + '</h2><p>' + line + '</p>' + (action || '') + '</div>';
+  }
+  /* School paper scrolls under the glass: mark its brand band dark and its paper light so EdShell.wireScroll switches the glass over it. */
+  function paper(h) { h = h.replace(/<img class="sp-photo" alt="" src="">/g, '<span class="sp-photo sp-nophoto" role="img" aria-label="' + T('No photo yet', 'फोटो छैन') + '">' + T('Photo', 'फोटो') + '</span>'); return h.replace(/class="sp-head"/g, 'class="sp-head" data-surface="dark"').replace(/class="sp-body"/g, 'class="sp-body" data-surface="light"').replace(/class="sp-foot"/g, 'class="sp-foot" data-surface="light"').replace(/class="sp-card sp-back/g, 'data-surface="light" class="sp-card sp-back'); }
+  function toast(text, undo) {
+    return '<div class="toast ef-glass" role="status">' + ic('check') + '<span>' + text + '</span>' + (undo ? '<button class="ef-btn plain" type="button">' + ic('undo-2') + T('Undo', 'फिर्ता') + '</button><span class="drain"><i></i></span>' : '') + '</div>';
+  }
+  function btn(label, kind, icon, extra) {
+    return '<button type="button" class="ef-btn ' + (kind || 'plain') + (ctx.touch ? ' touch' : '') + '" ' + (extra || '') + '>' + (icon ? ic(icon) : '') + label + '</button>';
+  }
+  function noAccess(title, who) {
+    return '<div class="errcard"><div class="circle72">' + ic('lock') + '</div><h2>' + title + '</h2><p>' + who + '</p>' + btn(T('Back to Today', 'आजमा फर्कनुहोस्'), 'plain', 'chevron-left') + '</div>';
+  }
+
+  /* Nepali for screens whose strings live in a phrase table (screen.ne): longest phrase first, then
+     Devanagari digits. Email addresses keep their Latin form. */
+  var NE_TABLE = {"phrases": {"Asha": "आशा", "Thapa": "थापा", "Bishnu Prasad Gautam": "विष्णुप्रसाद गौतम", "Kamala": "कमला", "Shrestha": "श्रेष्ठ", "Sita": "सीता", "Adhikari": "अधिकारी", "Ramesh KC": "रमेश केसी", "Anjali": "अञ्जली", "Tamang": "तामाङ", "Prakash": "प्रकाश", "Rai": "राई", "Sunita": "सुनिता", "Magar": "मगर", "Hari Bahadur": "हरिबहादुर", "Gita": "गीता", "Poudel": "पौडेल", "Dipendra": "दीपेन्द्र", "Karki": "कार्की", "Manisha": "मनिषा", "Gurung": "गुरुङ", "Rajendra": "राजेन्द्र", "Bhattarai": "भट्टराई", "Sabina": "सबिना", "Maharjan": "महर्जन", "Nabin": "नबिन", "Lama": "लामा", "Dil Kumari": "दिलकुमारी", "Sherpa": "शेर्पा", "Ram Bahadur": "रामबहादुर", "Pooja": "पूजा", "Yadav": "यादव", "Suresh": "सुरेश", "Chaudhary": "चौधरी", "Laxmi": "लक्ष्मी", "Bhandari": "भण्डारी", "Ganesh": "गणेश", "Pandey": "पाण्डे", "Rekha": "रेखा", "Sapkota": "सापकोटा", "Bikash": "विकास", "Dahal": "दाहाल", "Kiran": "किरण", "Limbu": "लिम्बु", "Asmita": "अस्मिता", "Ghimire": "घिमिरे", "Sarita": "सरिता", "Sharma": "शर्मा", "Anjana": "अञ्जना", "Basnet": "बस्नेत", "Mohan": "मोहन", "Aarati": "आरती", "Puja": "पूजा", "Sushmita": "सुस्मिता", "Nisha": "निशा", "Kabita": "कबिता", "Rojina": "रोजिना", "Anita": "अनिता", "Srijana": "सृजना", "Bimala": "बिमला", "Pratikshya": "प्रतीक्षा", "Samjhana": "सम्झना", "Manju": "मन्जु", "Kritika": "कृतिका", "Yangchen": "याङ्चेन", "Rachana": "रचना", "Sneha": "स्नेहा", "Dikshya": "दीक्षा", "Prabina": "प्रबिना", "Sanju": "सन्जु", "Rita": "रिता", "Pun": "पुन", "Kamal": "कमल", "Bhim": "भीम", "Dhan Bahadur": "धनबहादुर", "Aarav": "आरव", "Sanjana": "सञ्जना", "Prabin": "प्रविन", "Anusha": "अनुषा", "Rohit": "रोहित", "Bibek": "विवेक", "Pratima": "प्रतिमा", "Sujan": "सुजन", "Janata Secondary School": "जनता माध्यमिक विद्यालय", "Nilkantha Chowk": "नीलकण्ठ चोक", "Nilkantha": "नीलकण्ठ", "Dhading Besi bus park": "धादिङबेसी बसपार्क", "Dhading Besi": "धादिङबेसी", "Dhading": "धादिङ", "Gajuri bus park": "गजुरी बसपार्क", "Gajuri bazaar": "गजुरी बजार", "Gajuri": "गजुरी", "Khahare": "खहरे", "Benighat bazaar": "बेनीघाट बजार", "Benighat": "बेनीघाट", "Malekhu": "मलेखु", "Galchhi": "गल्छी", "Baireni": "बैरेनी", "Thakre": "थाक्रे", "Bhimdhunga": "भीमढुङ्गा", "Sallyantar": "सल्यानटार", "Dhunibesi": "धुनिबेसी", "Thopal": "थोपल", "Mahadevbesi": "महादेवबेसी", "Bhaise": "भैंसे", "Majhitar": "माझीटार", "Sunaulo bazaar": "सुनौलो बजार", "Kalleri": "कल्लेरी", "Archale": "अर्चले", "Pida": "पिडा", "Charaudi": "चरौंदी", "Gorkha": "गोरखा", "Kathmandu": "काठमाडौँ", "Pokhara": "पोखरा", "Poush": "पुस", "Mangsir": "मंसिर", "Magh": "माघ", "Kartik": "कात्तिक", "Chaitra": "चैत", "December": "डिसेम्बर", "November": "नोभेम्बर", "January": "जनवरी", "Wednesday": "बुधबार", "Friday": "शुक्रबार", "Sunday": "आइतबार", "Monday": "सोमबार", "Tihar": "तिहार", "Christmas": "क्रिसमस", "Social studies": "सामाजिक", "Mathematics": "गणित", "Science": "विज्ञान", "English": "अङ्ग्रेजी", "Your account, ": "तपाईंको खाता, ", "Your account": "तपाईंको खाता", "Needs you now": "अहिले तपाईंलाई चाहिएका", "Hide sidebar (⌘\\)": "साइडबार लुकाउनुहोस् (⌘\\)", "Hide sidebar": "साइडबार लुकाउनुहोस्", "Search for a student, parent, teacher, class or invoice": "विद्यार्थी, अभिभावक, शिक्षक, कक्षा वा बिल खोज्नुहोस्", "switch school": "विद्यालय बदल्नुहोस्", "Navigation": "नेभिगेसन", "Breadcrumb": "तपाईं कहाँ हुनुहुन्छ", " need you": " वटा तपाईंलाई कुरिरहेका", "Out-passes": "बाहिर जाने अनुमति", "Select all ": "सबै छान्नुहोस् ", "Select ": "छान्नुहोस् ", "More: change status, give a login, print ID card": "थप: स्थिति बदल्ने, लगइन दिने, परिचयपत्र छाप्ने", " used": " प्रयोग भयो", "Last known position": "पछिल्लो थाहा भएको ठाउँ", "The bus and your stop": "बस र तपाईंको स्टप", "Find staff": "कर्मचारी खोज्नुहोस्", "Find a name": "नाम खोज्नुहोस्", "Find a room or student": "कोठा वा विद्यार्थी खोज्नुहोस्", "Room or student": "कोठा वा विद्यार्थी", "Beds used": "प्रयोगमा रहेका बेड", "Add staff member": "कर्मचारी थप्नुहोस्", "Who is joining": "को आउँदै हुनुहुन्छ", "What they do": "के काम गर्नुहुन्छ", "· from the subject": "· विषयबाट", "optional, can wait": "ऐच्छिक, पछि गर्न सकिन्छ", "teaches it now": "अहिले पढाउनुहुन्छ", "Add a class": "कक्षा थप्नुहोस्", "Ramesh KC keeps ८ A. ९ B moves to Anjana from her first day.": "८ A रमेश केसीसँगै रहन्छ। ९ B अञ्जनाको पहिलो दिनदेखि उहाँकहाँ सर्छ।", "How to reach them": "सम्पर्क", "For leave and emergencies. Only leaders and Anjana see it.": "बिदा र आपत्कालका लागि। नेतृत्व र अञ्जनाले मात्र देख्नुहुन्छ।", "Work email": "कामको इमेल", "Made from her name. Change it if she has one.": "नामबाट बनाइएको। उहाँको आफ्नै छ भने बदल्नुहोस्।", "Give Anjana a login": "अञ्जनालाई लगइन दिनुहोस्", "She signs in as a teacher with anjana@janata.edu.np and sees her classes, her students and her own leave. An invite goes to her email.": "उहाँ anjana@janata.edu.np बाट शिक्षकका रूपमा भित्र जानुहुन्छ र आफ्ना कक्षा, विद्यार्थी र आफ्नो बिदा देख्नुहुन्छ। निम्तो उहाँको इमेलमा जान्छ।", "What the ID card will look like": "परिचयपत्र यस्तो देखिन्छ", "Staff no. ": "कर्मचारी नं. ", "valid till ": "म्याद ", "Printed from her profile once she has a photo.": "फोटो राखेपछि प्रोफाइलबाट छापिन्छ।", "Her timetable fills in from these classes": "यिनै कक्षाबाट उहाँको समय तालिका भरिन्छ", "Invite to ": "निम्तो: ", "She sets her own password": "पासवर्ड उहाँ आफैं राख्नुहुन्छ", "Add Anjana as a teacher": "अञ्जनालाई शिक्षकका रूपमा थप्नुहोस्", "Change Who is joining": "को आउँदै हुनुहुन्छ बदल्नुहोस्", "As on their citizenship": "नागरिकतामा जस्तै", "Name in Nepali": "नेपालीमा नाम", "Joins on": "सुरु हुने दिन", "Today. Change it if they start later.": "आज। पछि सुरु गर्नुहुन्छ भने बदल्नुहोस्।", "Comes after the job.": "कामपछि आउँछ।", "Comes last.": "अन्तिममा आउँछ।", "Add a name to continue": "अगाडि बढ्न नाम लेख्नुहोस्", "Adds when you’re back online.": "इन्टरनेट फर्केपछि थपिन्छ।", "Anjana Basnet added. Her invite is on its way.": "अञ्जना बस्नेत थपिनुभयो। निम्तो जाँदैछ।", "Anyone who works here: teachers, office, wardens, drivers, helpers.": "यहाँ काम गर्ने सबै: शिक्षक, कार्यालय, वार्डेन, चालक, सहयोगी।", "joined ": "आएको ", "can’t sign in yet": "अझै भित्र जान सक्नुहुन्न", "She has no login. Her classes and leave still work; she just can’t see them.": "उहाँको लगइन छैन। कक्षा र बिदा चलिरहन्छन्; उहाँले मात्र हेर्न सक्नुहुन्न।", "Logins, roles and two-step sign-in for everyone are in": "सबैका लगइन, भूमिका र दुई-चरण साइन-इन यहाँ छन्:", "Settings › People and access": "सेटिङ › मान्छे र पहुँच", "Give Rekha a login": "रेखालाई लगइन दिनुहोस्", "She signs in with": "उहाँ भित्र जाने इमेल", "Her work email. She sets her own password from the invite.": "कामको इमेल। निम्तोबाट पासवर्ड आफैं राख्नुहुन्छ।", "What she does here": "यहाँ के गर्नुहुन्छ", "· from her job": "· कामबाट", "Her classes, students, marks and her own leave": "आफ्ना कक्षा, विद्यार्थी, अङ्क र आफ्नो बिदा", "Admissions, records and the front desk": "भर्ना, अभिलेख र सोधपुछ", "Fees, payments and receipts": "शुल्क, भुक्तानी र रसिद", "Everything a teacher sees, plus staff and leave to read": "शिक्षकले देख्ने सबै, साथै कर्मचारी र बिदा हेर्न", "She will be able to": "उहाँले गर्न सक्नुहुन्छ", "Take attendance and enter marks for ": "हाजिरी लिने र अङ्क हाल्ने: ", "See her students’ profiles and guardians’ phone numbers": "आफ्ना विद्यार्थीका प्रोफाइल र अभिभावकका फोन नम्बर हेर्ने", "Ask for leave and see her own balance": "बिदा माग्ने र आफ्नो बाँकी बिदा हेर्ने", "She won’t see colleagues’ phone numbers, addresses or leave.": "सहकर्मीका फोन नम्बर, ठेगाना वा बिदा देख्नुहुन्न।", "Invite goes to": "निम्तो जाने ठाउँ", "link works for ": "लिङ्क चल्ने: ", "Send invite": "निम्तो पठाउनुहोस्", "Invite going to Rekha": "रेखालाई निम्तो जाँदैछ", "Invite goes to Rekha in ": "रेखालाई निम्तो जान बाँकी: ", "This email already has a login at another school. Use her own address, or ask her which one she uses.": "यो इमेलको अर्को विद्यालयमा लगइन छ। उहाँकै ठेगाना राख्नुहोस्, वा कुन चलाउनुहुन्छ सोध्नुहोस्।", "No internet. An invite can’t wait on this device because the link must be fresh. Send it when you’re back online.": "इन्टरनेट छैन। लिङ्क ताजा हुनुपर्ने भएकाले निम्तो यो उपकरणमा कुर्न सक्दैन। इन्टरनेट फर्केपछि पठाउनुहोस्।", "People, ": "मान्छे, ", "Leave, ": "बिदा, ", " waiting · ": " कुरिरहेका · ", " away today · ": " आज बाहिर · ", " this month": " यो महिना", "Leave request from ": "बिदा माग: ", "Leave request": "बिदा माग", "asked ": "माग गरेको ", " days ago": " दिन अघि", "Casual leave, ": "भैपरी बिदा, ", " school days": " विद्यालय दिन", " school day": " विद्यालय दिन", "“My sister’s wedding in Pokhara. I travel on Friday morning.”": "“पोखरामा दिदीको बिहे। शुक्रबार बिहान जान्छु।”", "The reason is seen by the school’s leaders and Anjali only.": "कारण विद्यालयको नेतृत्व र अञ्जलीले मात्र देख्नुहुन्छ।", "Her casual leave": "उहाँको भैपरी बिदा", "After this": "यसपछि", "Her classes": "उहाँका कक्षा", "periods ": "घण्टी ", "period ": "घण्टी ", "Cover: ": "सट्टा: ", "· free both periods": "· दुवै घण्टी खाली", "· free, teaches ५ A after": "· खाली, पछि ५ A पढाउनुहुन्छ", "Also away those days": "ती दिन अरू पनि बाहिर", "Training till ": "तालिम, ", "Approving tells Anjali and the २ cover teachers.": "स्वीकृत गर्दा अञ्जली र २ सट्टा शिक्षकलाई खबर जान्छ।", "timetable updates.": "समय तालिका अद्यावधिक हुन्छ।", "Her ": "उहाँको ", "Turn down": "अस्वीकार", "Approve २ days": "२ दिन स्वीकृत गर्नुहोस्", "Casual leave used after this": "यसपछि प्रयोग हुने भैपरी बिदा", "Change cover for ": "सट्टा बदल्नुहोस्: ", "Pick cover for ": "सट्टा छान्नुहोस्: ", "Waiting for": "कुरिरहेको", ", the principal, to decide.": ", प्रधानाध्यापकको निर्णय।", "No one is free that period": "त्यो घण्टी कोही खाली छैन", "Pick cover": "सट्टा छान्नुहोस्", "periods have no cover.": "घण्टीको सट्टा छैन।", "You can approve now and find cover later; Today will remind you on Friday.": "अहिले स्वीकृत गरेर सट्टा पछि खोज्न सक्नुहुन्छ; आज पेजले शुक्रबार सम्झाउँछ।", "Approved. Anjali and २ cover teachers are told.": "स्वीकृत भयो। अञ्जली र २ सट्टा शिक्षकलाई खबर गरियो।", "Couldn’t approve just now. Nothing changed: Anjali still sees it as waiting. Try again.": "अहिले स्वीकृत हुन सकेन। केही बदलिएन: अञ्जलीले अझै कुरिरहेको देख्नुहुन्छ। फेरि प्रयास गर्नुहोस्।", "No internet. Your decision waits on this device and sends itself; Anjali and the cover teachers are told then.": "इन्टरनेट छैन। तपाईंको निर्णय यो उपकरणमा कुर्छ र आफैं जान्छ; त्यसबेला अञ्जली र सट्टा शिक्षकलाई खबर जान्छ।", "Record leave": "बिदा लेख्नुहोस्", "Jan ": "जनवरी ", "Dec ": "डिसेम्बर ", "Which leave": "कुन बिदा", "Which days": "कुन दिन", "This week": "यो हप्ता", "Pick dates": "मिति छान्नुहोस्", "How much of the day": "दिनको कति", "Full day": "पूरा दिन", "optional · leaders and Prakash see it": "ऐच्छिक · नेतृत्व र प्रकाशले देख्नुहुन्छ", "Fever, called at ": "ज्वरो, फोन गरेको: ", "Cover for his classes today": "आज उहाँका कक्षाको सट्टा", "Cover for his classes this afternoon": "आज दिउँसो उहाँका कक्षाको सट्टा", "Period ": "घण्टी ", " is free": " खाली हुनुहुन्छ", " off today, sick.": " आज बिरामी बिदामा।", " off this afternoon, sick.": " आज दिउँसो बिरामी बिदामा।", "covered. He and both cover teachers are told.": "को सट्टा मिल्यो। उहाँ र दुवै सट्टा शिक्षकलाई खबर जान्छ।", "Record and approve half a day": "आधा दिन लेखेर स्वीकृत गर्नुहोस्", "Record and approve ": "लेखेर स्वीकृत गर्नुहोस्: ", "Choose someone else": "अर्कै छान्नुहोस्", "Type a name": "नाम लेख्नुहोस्", "Suspended and left staff aren’t listed.": "निलम्बित र छाडेका कर्मचारी यहाँ देखिँदैनन्।", "Pick who is away": "को बाहिर हुनुहुन्छ छान्नुहोस्", "covered by ": "को सट्टा: ", "That’s १ day more than his home leave. The extra day is recorded as unpaid.": "यो उहाँको घर बिदाभन्दा १ दिन बढी हो। थप दिन बेतलबी लेखिन्छ।", " home leave, ": " घर बिदा, ", " unpaid.": " बेतलबी।", "away ३ days, Wed to Fri: ": "३ दिन बाहिर, बुध–शुक्र: ", "covered.": "को सट्टा मिल्यो।", " is off today. ": " आज बिदामा। ", " cover teachers told.": " सट्टा शिक्षकलाई खबर गरियो।", "Couldn’t record it just now. Nothing was saved and no one was told. Try again.": "अहिले लेख्न सकिएन। केही सेभ भएन र कसैलाई खबर गएन। फेरि प्रयास गर्नुहोस्।", "No internet. The leave is kept on this device and records itself when you’re back online.": "इन्टरनेट छैन। बिदा यो उपकरणमा राखिन्छ र इन्टरनेट फर्केपछि आफैं लेखिन्छ।", "Next week": "अर्को हप्ता", "is Christmas, the school is closed, so it isn’t counted": "क्रिसमस हो, विद्यालय बन्द, त्यसैले गनिँदैन", "optional · only the school’s leaders see it": "ऐच्छिक · विद्यालयको नेतृत्वले मात्र देख्छ", "Parent-teacher meeting at my son’s school": "छोराको विद्यालयमा अभिभावक भेला", "Your classes that day": "त्यो दिन तपाईंका कक्षा", "is free for both. The principal confirms cover.": "दुवैमा खाली हुनुहुन्छ। सट्टा प्रधानाध्यापकले पक्का गर्नुहुन्छ।", "Goes to": "जाने ठाउँ", ". You’ll see his answer here and in your notifications.": "। जवाफ यहीँ र सूचनामा देख्नुहुनेछ।", "Ask for १ day off": "१ दिन बिदा माग्नुहोस्", "A few words help the principal decide": "केही शब्दले प्रधानाध्यापकलाई निर्णय गर्न सजिलो हुन्छ", "Pick a leave and a day": "बिदा र दिन छान्नुहोस्", "Asked for ": "माग गरियो: ", "decides.": "निर्णय गर्नुहुन्छ।", "No internet: it sends when you’re back online.": "इन्टरनेट छैन: फर्केपछि आफैं जान्छ।", "Couldn’t send your ask. It’s still here; try again.": "माग पठाउन सकिएन। यहीँ छ; फेरि प्रयास गर्नुहोस्।", "Staff attendance": "कर्मचारी हाजिरी", "Late ३ or more": "३ वा बढी पटक ढिलो", "Often late": "प्रायः ढिलो", "this month": "यो महिना", "Nothing marked yet this month": "यो महिना अहिलेसम्म केही चिन्ह लगाइएको छैन", "Poush starts today. Each day you save shows here, so you can see who is often late or absent.": "पुस आजै सुरु भयो। सेभ गरेको हरेक दिन यहाँ देखिन्छ, त्यसैले को प्रायः ढिलो वा अनुपस्थित छ देख्न सकिन्छ।", "Mark today": "आजको हाजिरी", "Most absent first. Scroll for all ": "धेरै अनुपस्थित पहिले। सबै हेर्न तल जानुहोस्: ", "Export for pay": "तलबका लागि निकाल्नुहोस्", "Grey bars are in, darker grey is approved leave, outlined is a closed day. Late and absent carry their word in the row.": "खैरो धर्सा उपस्थित, गाढा खैरो स्वीकृत बिदा, किनारा मात्र भएको बन्द दिन। ढिलो र अनुपस्थित पङ्क्तिमै लेखिन्छ।", "Sorted by most absent, then most late. ": "धेरै अनुपस्थित, त्यसपछि धेरै ढिलोका क्रममा। ", " more below; the rows load as you scroll.": " जना तल छन्; तल जाँदै गर्दा लोड हुन्छ।", " staff in ": " कर्मचारी, ", " schools": " विद्यालय", " on leave": " बिदामा", " absent": " अनुपस्थित", " in · ": " उपस्थित · ", "Rooms and beds": "कोठा र बेड", "Give a bed": "बेड दिनुहोस्", "Girls’ hostel": "छात्रा छात्रावास", "Floor: All": "तल्ला: सबै", " beds free": " बेड खाली", " beds · ": " बेड · ", " free": " खाली", "A free bed is outlined. Tap one to give it to a student.": "खाली बेडमा किनारा मात्र हुन्छ। विद्यार्थीलाई दिन थिच्नुहोस्।", "A free bed is outlined. Wardens give beds.": "खाली बेडमा किनारा मात्र हुन्छ। बेड वार्डेनले दिनुहुन्छ।", ", give it to a student": ", विद्यार्थीलाई दिनुहोस्", "Bed ": "बेड ", "Room ": "कोठा ", ", bed ": ", बेड ", "Shares with ": "सँगै: ", ", all in classes ७ and ८.": ", सबै कक्षा ७ र ८ का।", "Who gets it": "कसले पाउने", "Type a student’s name": "विद्यार्थीको नाम लेख्नुहोस्", "Only students marked as boarders in Academics are listed.": "शैक्षिकमा छात्रावासी भनी चिन्ह लगाइएका विद्यार्थी मात्र देखिन्छन्।", "Waiting for a bed": "बेड कुरिरहेका", "Pick a student to give this bed.": "यो बेड दिन विद्यार्थी छान्नुहोस्।", "Give the bed": "बेड दिनुहोस्", "the rooms": "कोठाहरू", "No rooms in this hostel yet": "यो छात्रावासमा अहिलेसम्म कोठा छैन", "Add the rooms and how many beds each has. Students can then be given a bed, and night attendance lists them room by room.": "कोठा र हरेकमा कति बेड छन् थप्नुहोस्। त्यसपछि विद्यार्थीलाई बेड दिन सकिन्छ, र रातको हाजिरीमा कोठाअनुसार नाम आउँछ।", "Add rooms": "कोठा थप्नुहोस्", "Where": "कहाँ", "· suggested": "· सुझाव", "With Kabita Magar and Rojina Limbu from ७ A and ७ B": "७ A र ७ B का कबिता मगर र रोजिना लिम्बुसँग", "With three class ८ girls": "कक्षा ८ का तीन छात्रासँग", "Upstairs, with class ९ girls": "माथिल्लो तल्ला, कक्षा ९ का छात्रासँग", "See all ४ free beds": "सबै ४ खाली बेड हेर्नुहोस्", "What happens next": "त्यसपछि के हुन्छ", "Hostel fee starts in Finance": "छात्रावास शुल्क वित्तमा सुरु हुन्छ", " a month from Poush, on Sanju’s next invoice.": " मासिक, पुसदेखि, सन्जुको अर्को बिलमा।", "Her parent is told": "अभिभावकलाई खबर जान्छ", "She joins tonight’s attendance": "आज रातको हाजिरीमा आउँछिन्", "Listed under ": "यसमा देखिन्छ: ", " from ८:०० PM.": ", राति ८:०० PM देखि।", " from tonight": " आज रातिदेखि", "Give her bed ": "उनलाई बेड दिनुहोस्: ", "Change Who": "को बदल्नुहोस्", "Students marked as boarders in Academics and without a bed come first.": "शैक्षिकमा छात्रावासी भनिएका र बेड नभएका विद्यार्थी पहिले आउँछन्।", "Comes after the student.": "विद्यार्थीपछि आउँछ।", "Pick a student to continue": "अगाडि बढ्न विद्यार्थी छान्नुहोस्", "Give Sanju bed ": "सन्जुलाई बेड दिनुहोस्: ", "moves into G-१२ tonight. ": "आज राति G-१२ मा सर्छिन्। ", " a month from Poush.": " मासिक, पुसदेखि।", " in G-": ", G-", "Girls’ hostel · ": "छात्रा छात्रावास · ", " asking · ": " माग गरिरहेका · ", " out now": " अहिले बाहिर", "Asking you": "तपाईंसँग माग", "Home to ": "घर, ", "Asked by her father, ": "माग गर्ने: बुबा, ", "Asked by her mother, ": "माग गर्ने: आमा, ", " minutes ago": " मिनेट अघि", "this morning": "आज बिहान", "Dentist in ": "दन्त चिकित्सक, ", "tomorrow ": "भोलि ", "Out now": "अहिले बाहिर", ", with her aunt · back tomorrow, ": ", काकीसँग · भोलि फर्किने, ", "Home · back ": "घर · फर्किने: ", "Home · was due back today, ": "घर · आज फर्किनुपर्ने, ", "Late back tells the warden and the parent at ६ PM. Mark her in when she arrives.": "ढिलो फर्किँदा ६ PM मा वार्डेन र अभिभावकलाई खबर जान्छ। आइपुगेपछि उपस्थित चिन्ह लगाउनुहोस्।", "Late back": "ढिलो फर्किएको", "Asking the warden": "वार्डेनसँग माग", "Out-pass": "बाहिर जाने अनुमति", ", २ nights": ", २ रात", "“Her grandmother’s puja. Her uncle Dhan Bahadur collects her at the gate.”": "“हजुरआमाको पूजा। काका धनबहादुरले गेटबाट लिन आउनुहुन्छ।”", "Who collects her": "को लिन आउनुहुन्छ", ", uncle": ", काका", "On her list of people allowed to collect her": "लिन आउन अनुमति पाएकाको सूचीमा हुनुहुन्छ", "Her last passes": "उनका पछिल्ला अनुमति", "Back on time": "समयमै फर्किइन्", "Say no": "हुँदैन भन्नुहोस्", "No one is out and no one is asking": "कोही बाहिर छैन, कसैले माग गरेको छैन", "When a parent asks for a pass in the app, it shows here for you to decide.": "अभिभावकले एपमा अनुमति माग्दा निर्णयका लागि यहाँ देखिन्छ।", "Write a pass": "अनुमति लेख्नुहोस्", "out-passes": "बाहिर जाने अनुमति", "School": "विद्यालय", "Bus 1 on the Dhading Besi route, near Sallyantar": "धादिङबेसी रुटको बस १, सल्यानटार नजिक", " stops · ": " स्टप · ", " children · leaves school ": " बालबालिका · विद्यालयबाट छुट्ने: ", "Stops, morning": "स्टप, बिहान", "Everyone gets off": "सबै ओर्लन्छन्", "Bus and crew": "बस र टोली", " seats": " सिट", "Permit to ": "अनुमतिपत्र: ", "serviced ": "सर्भिसिङ: ", "Helper · off this morning, Ram Bahadur covers": "सहयोगी · आज बिहान बिदामा, रामबहादुरले सट्टा गर्नुहुन्छ", "The route with six stops": "छ स्टपको रुट", "Your route": "तपाईंको रुट", " children": " बालबालिका", "this route": "यो रुट", "No stops yet": "अहिलेसम्म स्टप छैन", "This route has no stops yet": "यो रुटमा अहिलेसम्म स्टप छैन", "Add the stops in order and the times are worked out from the road. Children can then be given a stop.": "क्रमैसँग स्टप थप्नुहोस्, समय बाटोबाट आफैं निकालिन्छ। त्यसपछि बालबालिकालाई स्टप दिन सकिन्छ।", "Add stops": "स्टप थप्नुहोस्", "An organization admin adds the stops.": "स्टप संस्थाका प्रशासकले थप्नुहुन्छ।", "Edit route": "रुट सम्पादन", "Add a route": "रुट थप्नुहोस्", "Name and times": "नाम र समय", ", arrives ": ", आइपुग्ने: ", ", leaves ": ", छुट्ने: ", "Add a stop": "स्टप थप्नुहोस्", "Times are worked out from the road. Change any of them.": "समय बाटोबाट निकालिएको हो। जुनसुकै बदल्न सकिन्छ।", "Choose a helper": "सहयोगी छान्नुहोस्", "Who rides": "को चढ्छ", " students live near these stops and have no bus yet. ": " विद्यार्थी यी स्टप नजिक बस्छन् र अहिलेसम्म बस छैन। ", " seats are left after crew.": " सिट टोलीपछि बाँकी।", " suggested": " सुझाइएको", "All ": "सबै ", "Pick by name": "नामबाट छान्नुहोस्", " more than the seats. Pick who rides, or choose a bigger bus.": " जना सिटभन्दा बढी। को चढ्ने छान्नुहोस्, वा ठूलो बस लिनुहोस्।", " students": " विद्यार्थी", "Start ": "सुरु गर्नुहोस्: ", "Change Name and times": "नाम र समय बदल्नुहोस्", "Where it goes, like Benighat": "कहाँ जान्छ, जस्तै बेनीघाट", "Arrives at school": "विद्यालय आइपुग्ने", "· from school settings": "· विद्यालयको सेटिङबाट", "Comes after the name.": "नामपछि आउँछ।", "Comes after the stops.": "स्टपपछि आउँछ।", "Add the route": "रुट थप्नुहोस्", " drives Bus २ at that time. Pick another driver.": " त्यो बेला बस २ चलाउनुहुन्छ। अर्को चालक छान्नुहोस्।", " starts Monday ६ Poush. २३ families told.": " सोमबार ६ पुसदेखि सुरु। २३ परिवारलाई खबर गरियो।", "The route so far": "अहिलेसम्मको रुट", "Tap the map to add a stop.": "स्टप थप्न नक्सामा थिच्नुहोस्।", ", ४ stops, २३ students. Parents are told the day before.": ", ४ स्टप, २३ विद्यार्थी। अभिभावकलाई अघिल्लो दिन खबर जान्छ।", "Draft route on the map": "नक्सामा रुटको खाका", "Name the route to continue": "अगाडि बढ्न रुटको नाम दिनुहोस्", "Stops, a bus, a driver and who rides": "स्टप, बस, चालक र को चढ्छ", "Ba ": "बा ", "Kha ": "ख ", "Class ": "कक्षा ", "class ": "कक्षा ", " already uses this number. Check it, or use another.": "ले यो नम्बर पहिल्यै चलाउनुहुन्छ। जाँच्नुहोस्, वा अर्को राख्नुहोस्।", " gets a message with the room and the warden’s number.": "ले कोठा र वार्डेनको नम्बरसहित सन्देश पाउनुहुन्छ।", " gave G-१२ bed ४ to Rita Pun a minute ago. G-१६ bed ४ is the next free bed.": "ले एक मिनेटअघि G-१२ को बेड ४ रिता पुनलाई दिनुभयो। अर्को खाली बेड G-१६ को बेड ४ हो।", " has G-१२ bed ४. Her parent is told.": "ले G-१२ को बेड ४ पाउनुभयो। अभिभावकलाई खबर गरियो।", "joins ": "सुरु: ", "teaches ": "पढाउने: ", "Teacher · ": "शिक्षक · ", "Home · ": "घर · ", "arrives ": "आइपुग्ने: ", " students live near": " विद्यार्थी नजिकै बस्छन्", " min later": " मिनेटपछि", "Give her bed ४ in G-१२": "उनलाई G-१२ को बेड ४ दिनुहोस्", "Give Sanju bed ४ in G-१६": "सन्जुलाई G-१६ को बेड ४ दिनुहोस्", "Give Sanju bed ४ in G-१२": "सन्जुलाई G-१२ को बेड ४ दिनुहोस्", "Anjana Basnet · अञ्जना बस्नेत": "अञ्जना बस्नेत", "joins १ Poush, teaches ९ B and १० A": "१ पुसदेखि · ९ B, १० A", "Ground floor": "भुइँ तल्ला", "First floor": "पहिलो तल्ला", "Second floor": "दोस्रो तल्ला", "Corridor": "करिडोर", "Stairs": "भर्याङ", "Study room": "पढ्ने कोठा", "Washroom": "शौचालय", "Floor ": "तल्ला ", "No internet · saves on this phone, sends when online": "इन्टरनेट छैन · यही फोनमा सेभ हुन्छ, इन्टरनेट आएपछि जान्छ", "Leave types": "बिदाका प्रकार", "Personal leave, 2 school days": "व्यक्तिगत बिदा, २ विद्यालय दिन", "Her leave this year": "यस वर्ष उहाँको बिदा", "3 days taken · 1 in Kartik, 2 in Mangsir": "३ दिन लिइएको · कात्तिकमा १, मंसिरमा २", "5 with this": "यससहित ५", "away 3 days, Wed to Fri, annual leave.": "बुधदेखि शुक्रसम्म ३ दिन वार्षिक बिदामा।", "7 days taken": "७ दिन लिइएको", "She’s away until Sunday 4 PM. Saying yes tells her father and the gate, and leaves her out of attendance till then.": "उनी आइतबार दिउँसो ४ बजेसम्म बाहिर हुन्छिन्। हुन्छ भन्दा बुबा र गेटलाई खबर जान्छ, र त्यतिन्जेल हाजिरीबाट बाहिर राखिन्छिन्।"}, "exact": {"Search": "खोज्नुहोस्", "Today": "आज", "People": "मान्छे", "More": "थप", "Main": "मुख्य", "View": "हेराइ", "List": "सूची", "Cards": "कार्ड", "Staff": "कर्मचारी", "Close": "बन्द गर्नुहोस्", "Cancel": "रद्द", "Add staff": "कर्मचारी थप्नुहोस्", "Change": "बदल्नुहोस्", "Job": "काम", "Teacher": "शिक्षक", "Office": "कार्यालय", "Care": "हेरचाह", "Warden": "वार्डेन", "Driver": "चालक", "Helper": "सहयोगी", "Leadership": "नेतृत्व", "Subject": "विषय", "Department": "विभाग", "Secondary": "माध्यमिक", "Classes": "कक्षा", "Mobile": "मोबाइल", "Sign-in": "साइन-इन", "Yes": "हो", "Later": "पछि", "Full name": "पूरा नाम", "optional": "ऐच्छिक", "Name": "नाम", "Overview": "सारांश", "Work": "काम", "Leave": "बिदा", "Records": "अभिलेख", "Give a login": "लगइन दिनुहोस्", "Accountant": "लेखापाल", "Vice principal": "उपप्रधानाध्यापक", "Who": "को", "Sick": "बिरामी", "Casual": "भैपरी", "Home leave": "घर बिदा", "Unpaid": "बेतलबी", "Tomorrow": "भोलि", "Morning": "बिहान", "Afternoon": "दिउँसो", "Why": "किन", "My leave": "मेरो बिदा", "Ask for leave": "बिदा माग्नुहोस्", "Everyone": "सबै", "Absent": "अनुपस्थित", "In": "उपस्थित", "Late": "ढिलो", "Residence": "छात्रावास", "Student": "विद्यार्थी", "Transport": "यातायात", "Bus": "बस", "Stops": "स्टप", "Out-pass": "बाहिर जाने अनुमति", "Waiting for": "कुरिरहेको", "Goes to": "जाने ठाउँ", "Where": "कहाँ", "Out now": "अहिले बाहिर", "School": "विद्यालय", "Free": "खाली", "Full": "भरिएको", "Settings": "सेटिङ", "Calendar": "पात्रो", "Academics": "शैक्षिक", "Finance": "वित्त", "Roll call": "हाजिरी", "Rooms": "कोठा", "Trip": "यात्रा", "Route": "रुट", "Students": "विद्यार्थी", "Payments": "भुक्तानी", "Invoices": "बिल", "Accounts": "खाता", "Notes": "टिपोट", "Messages": "सन्देश", "Fees": "शुल्क", "Attendance": "हाजिरी", "Payment plans": "किस्ता योजना", "Reports": "रिपोर्ट", "Personal": "व्यक्तिगत", "Annual": "वार्षिक", "This year": "यस वर्ष", "Let her go": "जान दिनुहोस्"}, "rules": [["(\\S+) late\\b", "$1 ढिलो"], ["सबै छान्नुहोस् (\\S+) shown", "देखिएका सबै $1 छान्नुहोस्"], ["\\bfrom (\\S+)", "$1 बाट"], ["सुरु गर्नुहोस्: (बस \\S+|Bus \\S+) on (.+)", "$1 $2 देखि सुरु गर्नुहोस्"], ["(\\S+) get on · (.+?) and (\\S+) more", "$1 जना चढ्छन् · $2 र अरू $3"], ["(\\S+) get on · (.+)", "$1 जना चढ्छन् · $2"], ["(\\S+) min later", "$1 मिनेटपछि"], ["(\\S+) students live near", "नजिकै $1 विद्यार्थी"], ["(\\S+) of (\\S+) days left", "$2 मध्ये $1 दिन बाँकी"], ["(\\S+) of (\\S+) left", "$2 मध्ये $1 बाँकी"], ["(\\S+) of (\\S+)$", "$2 मध्ये $1"], ["\\bBus (\\S+)", "बस $1"], ["\\bFri\\b", "शुक्र"], ["\\bSun\\b", "आइत"], ["\\bWed\\b", "बुध"], ["\\bto\\b", "देखि"], ["(\\S+) days\\b", "$1 दिन"], ["(\\S+) day\\b", "$1 दिन"], ["(\\S+) seconds", "$1 सेकेन्डमा"], ["(\\S+) periods", "$1 घण्टी"], ["(\\S+) period", "$1 घण्टी"], ["(\\S+) stops", "$1 स्टप"], [" and ", " र "], ["(\\S+) more\\b", "अरू $1"], ["(\\S+) need you", "$1 वटा कुरिरहेका"], ["(\\S+) waiting\\b", "$1 कुरिरहेका"], ["\\bwith\\b", "सँग"], ["(\\S+) in$", "$1 उपस्थित"], ["(\\S+) free$", "$1 खाली"], ["(?<![०-९])(१२(?::[०-९]{2})?) PM", "दिउँसो $1"], ["(?<![०-९])(१[०१](?::[०-९]{2})?) PM", "राति $1"], ["(?<![०-९])([१-५](?::[०-९]{2})?) PM", "दिउँसो $1"], ["(?<![०-९])([६-९](?::[०-९]{2})?) PM", "बेलुका $1"], ["(?<![०-९])([०-९]{1,2}(?::[०-९]{2})?) AM", "बिहान $1"], ["\\bNPR (\\S+)", "रु $1"]]};
+  function localize(el, own) {
+    var dict = {}, k;
+    for (k in NE_TABLE.phrases) dict[digits(k)] = NE_TABLE.phrases[k];
+    for (k in own) dict[digits(k)] = own[k];
+    var keys = Object.keys(dict).sort(function (a, b) { return b.length - a.length; });
+    var exact = {};
+    for (k in NE_TABLE.exact) exact[digits(k)] = NE_TABLE.exact[k];
+    var rules = NE_TABLE.rules.map(function (r) { return [new RegExp(r[0], 'g'), r[1]]; });
+    function tr(t) {
+      t = digits(t).replace(/\u00a0/g, ' ');
+      var ex = exact[t.trim()];
+      if (ex != null) t = t.replace(t.trim(), ex);
+      for (var i = 0; i < keys.length; i++) if (t.indexOf(keys[i]) >= 0) t = t.split(keys[i]).join(dict[keys[i]]);
+      var mails = [];
+      t = t.replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/g, function (m) { mails.push(m); return '\u0000' + String.fromCharCode(65 + mails.length - 1) + '\u0000'; });
+      for (var j = 0; j < rules.length; j++) t = t.replace(rules[j][0], rules[j][1]);
+      return t.replace(/\u0000([A-Z])\u0000/g, function (_, c) { return mails[c.charCodeAt(0) - 65]; });
+    }
+    var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n, list = [];
+    while ((n = w.nextNode())) if (/[A-Za-z0-9]/.test(n.nodeValue)) list.push(n);
+    list.forEach(function (x) { x.nodeValue = tr(x.nodeValue); });
+    el.querySelectorAll('[aria-label],[title],[placeholder]').forEach(function (e) {
+      ['aria-label', 'title', 'placeholder'].forEach(function (k) { var v = e.getAttribute(k); if (v) e.setAttribute(k, tr(v)); });
+    });
+  }
+
+  function mount(screen) {
+    window.__screen = screen;
+    if (screen.personas && ctx.persona && screen.personas.indexOf(ctx.persona) < 0) {
+      document.getElementById('app').innerHTML = frame({ title: screen.title(), place: screen.place }, noAccess(T("You can't open this page", 'तपाईं यो पेज खोल्न सक्नुहुन्न'), screen.denied || T('Ask your principal or an organization admin.', 'प्रधानाध्यापक वा प्रशासकलाई सोध्नुहोस्।')));
+      return;
+    }
+    if (!ctx.persona) ctx.persona = screen.personas ? screen.personas[0] : 'admin';
+    if (screen.langs && screen.langs.indexOf(ctx.lang) < 0) { ctx.lang = 'en'; ctx.ne = false; root.setAttribute('lang', 'en'); }
+    document.getElementById('app').innerHTML = screen.render(ctx);
+    if (ctx.ne) localize(document.getElementById('app'), screen.ne || {});
+    document.title = 'People · ' + screen.title();
+    if (EdShell.wireScroll) EdShell.wireScroll();
+    if (screen.after) screen.after(ctx);
+  }
+
+  /* ---------- Transport (TR-1..TR-8): the stop line is the location; maps only on request ---------- */
+  var KIDNE = { Aarav: 'आरव', Sanjana: 'सञ्जना', Prabin: 'प्रविन', Anusha: 'अनुषा', Rohit: 'रोहित', Sabina: 'सबिना', Bibek: 'बिबेक', Pratima: 'प्रतिमा', Sujan: 'सुजन', Anvi: 'अन्वी', Maya: 'माया', Sita: 'सीता', Hari: 'हरि', Nisha: 'निशा', Kushal: 'कुशल', Ritika: 'रितिका', Aayan: 'आयान', Samir: 'समीर', Puja: 'पूजा', Roshan: 'रोशन', Asmi: 'अस्मी', Dipesh: 'दिपेश', Manisha: 'मनिषा', Sneha: 'स्नेहा', Bipin: 'बिपिन', Kriti: 'कृति', Ujjwal: 'उज्ज्वल', Shreya: 'श्रेया', Nirjala: 'निर्जला', Pranav: 'प्रणव' };
+  function kid(first, last, lastNe) { return { id: 'b' + first, en: first + (last ? ' ' + last : ''), ne: (KIDNE[first] || first) + (last ? ' ' + (lastNe || last) : ''), kind: 'student' }; }
+  /* n stops, pos = where the bus is (2.5 = between stop 3 and 4), mine = the family's stop */
+  function sline(n, pos, o) {
+    o = o || {}; var pc = function (i) { return (6 + i * (100 - 12) / (n - 1)).toFixed(2); }, h = '<div class="stopline' + (pos >= n - 1 ? ' done' : '') + '" role="img" aria-label="' + esc(o.label || '') + '">';
+    h += '<span class="sl-done" style="width:calc(' + ((Math.min(pos, n - 1)) * 88 / (n - 1)).toFixed(2) + '%)"></span>';
+    for (var i = 0; i < n; i++) h += '<i class="' + (i === o.mine ? 'mine' : i <= pos ? 'dn' : '') + '" style="left:' + pc(i) + '%"></i>';
+    if (pos >= 0 && pos < n - 1) h += '<b style="left:' + (6 + pos * 88 / (n - 1)).toFixed(2) + '%">' + ic('bus') + '</b>';
+    return h + '</div>';
+  }
+  /* rows: [name, time, 'dn'|'mine'|'bus'|''] */
+  function vline(rows) { return '<ol class="vline">' + rows.map(function (r) { return '<li class="' + (r[2] || '') + '"><i>' + (r[2] === 'bus' ? ic('bus') : '') + '</i><span>' + r[0] + '</span><em>' + (r[1] ? digits(r[1]) : '') + '</em></li>'; }).join('') + '</ol>'; }
+  window.PK = { kid: kid, sline: sline, vline: vline, leaveBoard: leaveBoard, LEAVE: LEAVE, CLOSED: CLOSED, monthGrid: monthGrid, ctx: ctx, T: T, paper: paper, num: num, digits: digits, rs: rs, esc: esc, ic: ic, poush: poush, bsDate: bsDate, TODAY: TODAY, MONTHS: MONTHS, MONTHS_NE: MONTHS_NE, WD: WD, WD_NE: WD_NE,
+    mapSvg: mapSvg, note: note, STAFF: STAFF, S: S, BOARDERS: BOARDERS, B: B, HOSTEL: HOSTEL, ROOMS: ROOMS, OFFBEDS: OFFBEDS, inBed: inBed, nm: nm, job: job, ini: ini, av: av, face: face, seat: seat, allStaff: allStaff, trayItem: trayItem, PERSONAS: PERSONAS, can: can, me: me, SCHOOL: SCHOOL, inPeople: inPeople,
+    frame: frame, skel: skel, errorCard: errorCard, offlineBanner: offlineBanner, fresh: fresh, emptyBlock: emptyBlock, toast: toast, btn: btn, noAccess: noAccess, mount: mount };
+})();
+
+</script>
+<script>
+/*META{
+ "readiness": "planned", "issue": "https://github.com/shoaibrain/edforge/issues/1965",
+ "flow": "residence", "screen": "warden-roll-call", "order": 4, "title": "Night attendance (warden)",
+ "personas": ["warden"],
+ "states": ["default", "offline", "missing", "done", "empty", "loading", "error", "big"],
+ "langs": ["en", "ne"],
+ "rules": ["RollCall RC-1..RC-8 (safety roll)", "A-1", "FR-2", "D-13", "P-2", "D-19"],
+ "notes": "One idea: is every girl in tonight? Crafted moment: the hostel as faces room by room, every seat starting hollow and filling as the warden sees each girl; the head count leads in large type (24 of 33 counted), and Save waits, saying how many are still to count with See who, until every head is In or Missing. Girls out on an approved pass sit in their room already set with until when. Built on the shared RollCall card (RC-4), so no mark-all and nothing marked for her. The warden's home is this task (D-13). Offline it still saves, on this phone (FR-2)."
+}META*/
+(function () {
+  var K = PK, T = K.T, ic = K.ic, num = K.num;
+  K.mount({
+    personas: ['warden'], place: 'rollcall',
+    title: function () { return T('Attendance', 'हाजिरी'); },
+    render: function (c) {
+      var o = { place: 'rollcall', rootPlace: 'rollcall', title: T('Tonight’s attendance', 'आज रातको हाजिरी'), sub: T('Girls’ hostel · Wednesday, 1 Poush 2083 · opened 8:00 PM', 'छात्रा छात्रावास · बुधबार १ पुस'), nodock: c.state !== 'done' };
+      if (c.state === 'empty') return K.frame(o, K.emptyBlock('moon', T('Attendance opens at 8:00 PM', 'हाजिरी राति ८ बजे खुल्छ'), T('You’ll get a reminder. Until then, see out-passes and rooms from the dock.', 'त्यसअघि अनुमति र कोठा हेर्नुहोस्।')));
+      if (c.state === 'loading') return K.frame(o, K.skel('list'));
+      /* Safety roll by faces (RC-4): every seat starts hollow and fills as the warden sees each girl. Nobody is marked for her. */
+      var girls = K.HOSTEL.slice().sort(function (a, b) { return a.room < b.room ? -1 : a.room > b.room ? 1 : a.bed - b.bed; });
+      var big = c.state === 'big';
+      var out = { b03: T('Out till Sun 4 PM', 'आइतबार ४ PM सम्म बाहिर'), b08: T('Out till tomorrow 5 PM', 'भोलि ५ PM सम्म बाहिर'), b12: T('Out till tomorrow 4 PM', 'भोलि ४ PM सम्म बाहिर') };
+      var onCampus = girls.filter(function (g) { return !out[g.id]; });
+      var marks = {};
+      onCampus.forEach(function (g, i) { marks[g.id] = (c.state === 'done' || c.state === 'missing' || i < 24) ? 'in' : 'uncounted'; });
+      if (c.state === 'missing') marks.b14 = 'absent';
+      var counted = 0, left = 0, missing = 0;
+      onCampus.forEach(function (g) { if (marks[g.id] === 'in') counted++; else if (marks[g.id] === 'absent') missing++; else left++; });
+      var tot = onCampus.length;
+      if (big) { tot = 109; counted = 86; left = 23; o.sub = T('Girls’ hostel · 112 boarders in 28 rooms', 'छात्रा छात्रावास · २८ कोठामा ११२ जना'); }
+      var h = (c.state === 'error' ? K.note('error', T('Couldn’t get tonight’s list. You’re marking from the list saved on this phone at 6:00 PM; it sends when the connection is back.', 'आजको सूची आएन। फोनमा ६:०० PM मा सेभ भएको सूचीबाट गर्दै हुनुहुन्छ; इन्टरनेट आएपछि जान्छ।')) : '');
+      h += '<div class="headcount" aria-live="polite">' + T(num(counted) + ' of ' + num(tot), num(tot) + ' मध्ये ' + num(counted)) + '<span>' + T('counted · 3 out on a pass', 'गनियो · ३ अनुमतिमा बाहिर') + (missing ? T(' · 1 missing', ' · १ हराइन्') : '') + '</span></div>';
+      if (big) h += '<div class="presets" style="margin:0 0 4px">' + ['G-11', 'G-12', 'G-13', 'G-14', 'G-15', 'G-21', 'G-22', 'G-23', 'G-24', 'G-31'].map(function (r, i) { return '<button class="ef-preset" aria-pressed="' + (i === 0) + '">' + r + (i < 2 ? '' : ' <span>4</span>') + '</button>'; }).join('') + '</div>';
+      var rooms = {}; girls.forEach(function (g) { (rooms[g.room] = rooms[g.room] || []).push(g); });
+      Object.keys(rooms).sort().forEach(function (r, ri) {
+        if (big && ri > 1) return;
+        h += (ri === 0 ? '<div class="rooms-grid">' : '') + '<div class="rgrp"><h2 class="roomh">' + T('Room ', 'कोठा ') + r + '</h2><ul class="ef-roll r4" role="list">' + rooms[r].map(function (g) {
+          if (out[g.id]) return K.seat(g, 'off', out[g.id], 'student');
+          var m = marks[g.id];
+          return K.seat(g, m, m === 'absent' ? T('Missing', 'हराइन्') : '', 'student');
+        }).join('') + '</ul></div>';
+      });
+      h += '</div><div style="height:110px"></div>';
+      if (c.state === 'done') { o.overlay = K.toast(T('Night attendance saved at 8:05 PM. All accounted for.', 'रातको हाजिरी ८:०५ PM मा सेभ भयो। सबै भेटिए।'), true); }
+      else {
+        var sum = missing ? '<b>' + T('1 missing: Sabina Rai', '१ हराइन्: सबिना राई') + '</b><small>' + T('Saving asks once, then calls the principal', 'सेभ गर्दा एक पटक सोध्छ, अनि प्रधानाध्यापकलाई फोन जान्छ') + '</small>'
+          : left ? '<b>' + T(num(left) + ' still to count', num(left) + ' जना गन्न बाँकी') + '</b><small>' + (c.state === 'offline' || c.state === 'error' ? T('Saves on this phone · sends when online', 'यही फोनमा सेभ हुन्छ · इन्टरनेट आएपछि जान्छ') : T('Save waits until every head is In or Missing · ', 'सबै भित्र वा हराएको नभएसम्म सेभ कुर्छ · ') + '<a class="tlink" href="#">' + T('See who', 'को-को') + '</a>') + '</small>'
+          : '<b>' + T('Everyone is counted', 'सबै गनियो') + '</b><small>' + T('Ready to save', 'सेभ गर्न तयार') + '</small>';
+        o.overlay = '<div class="savebar ef-glass"><span class="sum" aria-live="polite">' + sum + '</span><button class="ef-btn filled touch" type="button"' + (left ? ' aria-disabled="true"' : '') + '>' + T('Save attendance', 'रातको हाजिरी सेभ') + '</button></div>';
+      }
+      return K.frame(o, h);
+    }
+  });
+})();
+
+</script>
+</body>
+</html>

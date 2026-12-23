@@ -1,0 +1,77 @@
+{
+  "$comment": "The must-never-break set: tests that run in every gate (PR into uat, uat build, production). Each group lists git pathspecs; `min` is the fewest test files the group may match, so a deleted or renamed test can't empty a group quietly. `node scripts/ci/must-never-break.mjs --update` only raises a min. Lowering one is a reviewed change with the reason in the PR.",
+  "groups": {
+    "money": {
+      "why": "balances, receipts, refunds, voids, bulk issue, school currency (no NPR default)",
+      "paths": [
+        "apps/finance/src/lib/**/*.test.ts",
+        "apps/finance/src/components/billing/take-payment/**/*.test.*",
+        "apps/finance/src/components/billing/payments/**/*.test.*",
+        "apps/finance/src/components/billing/receipt-detail/**/*.test.*",
+        "apps/finance/src/components/billing/invoice-detail/**/*.test.*",
+        "apps/finance/src/components/billing/generate-invoice/**/*.test.*",
+        "apps/finance/src/components/billing/credit-notes/**/*.test.*",
+        "apps/finance/src/routes/billing/payments/**/*.test.*",
+        "apps/finance/src/layouts/__tests__/school-currency.test.ts",
+        "apps/academics/src/components/students/__tests__/EditStudentModal.opening-balance*.test.tsx",
+        "apps/shell/src/pages/parent-portal/sections/__tests__/InvoiceLedger.test.tsx",
+        "packages/finance-services/**/*.test.*",
+        "packages/types/src/use-currency.test.tsx"
+      ],
+      "min": 131
+    },
+    "grading": {
+      "why": "marks and grades on each school's own scale",
+      "paths": [
+        "apps/academics/src/lib/exams/**/*.test.ts",
+        "apps/academics/src/lib/school/gradebook.test.ts",
+        "apps/academics/src/lib/school/marks.test.ts",
+        "apps/academics/src/lib/__tests__/grade-*.test.ts",
+        "apps/academics/src/hooks/__tests__/useSaveMarks*.test.tsx",
+        "apps/academics/src/components/school/gradebook/**/*.test.*",
+        "apps/academics/src/components/classrooms/progress/**/*Marks*.test.tsx",
+        "apps/academics/src/components/classrooms/progress/**/GradebookWrites.test.tsx"
+      ],
+      "min": 18
+    },
+    "roles-and-privacy": {
+      "why": "who sees what: roles, places, family, student and colleague privacy",
+      "paths": [
+        "packages/abac/**/*.test.*",
+        "packages/api-client/src/__tests__/role-context.test.ts",
+        "apps/shell/src/lib/__tests__/role-matrix.test.ts",
+        "apps/shell/src/lib/__tests__/persona-places.test.ts",
+        "apps/shell/src/lib/__tests__/person-access.test.ts",
+        "apps/shell/src/lib/__tests__/users-access.test.ts",
+        "apps/shell/src/lib/__tests__/phone-persona.test.ts",
+        "apps/shell/src/config/__tests__/access-reachability.test.tsx",
+        "apps/shell/src/hooks/__tests__/portal-role-context.test.tsx",
+        "apps/shell/src/pages/student-portal/__tests__/StudentPortalLayout.access.test.tsx",
+        "apps/people/src/components/staff/__tests__/records-gating.test.tsx",
+        "apps/academics/src/components/students/profile/__tests__/FamilyTab.contact-privacy.test.tsx",
+        "apps/academics/src/components/students/profile/__tests__/FamilyTab.portal-access.test.tsx"
+      ],
+      "min": 19
+    },
+    "ed-fi": {
+      "why": "Ed-Fi shapes and descriptors in and out of the API",
+      "paths": [
+        "apps/academics/src/lib/school/admission.test.ts",
+        "apps/academics/src/lib/school/enrollments.test.ts",
+        "apps/academics/src/lib/school/reports.test.ts",
+        "apps/academics/src/lib/school/standards.test.ts",
+        "apps/academics/src/schemas/*.test.ts",
+        "apps/people/src/lib/**/*.test.ts"
+      ],
+      "min": 22
+    },
+    "dates": {
+      "why": "Bikram Sambat and school-time dates",
+      "paths": [
+        "packages/date-utils/**/*.test.*",
+        "apps/finance/src/utils/school-date.test.ts"
+      ],
+      "min": 7
+    }
+  }
+}

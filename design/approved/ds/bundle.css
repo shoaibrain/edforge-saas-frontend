@@ -1,0 +1,249 @@
+@import url('https://fonts.googleapis.com/css2?family=Anek+Devanagari:wdth,wght@75..125,400..700&family=Anek+Latin:wdth,wght@75..125,400..700&family=Inter:opsz,wght@14..32,400..700&family=Noto+Sans+Devanagari:wght@400..700&display=swap');
+
+/* EdForge design language: shared component styles for the previews.
+   Every value comes from tokens.css. Mirrors packages/ui primitives. */
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: var(--font-sans);
+  font-size: 14px; line-height: 22px;
+  color: var(--text-primary);
+  background: var(--background-primary);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+/* T-1: Anek for titles and lead figures, Inter and Noto for everything read. */
+h1, .ef-display { font-family: var(--font-display); font-variation-settings: "wdth" 88; font-weight: 650; letter-spacing: -0.005em; }
+h1, .ef-display, .large-title, .title-1, .title-2, .figure, .figure-hero, .title-ne { font-feature-settings: normal; }
+.ef-stage { padding: var(--space-6); display: flex; flex-wrap: wrap; gap: var(--space-6); align-items: flex-start; }
+.ef-col { display: flex; flex-direction: column; gap: var(--space-3); }
+.ef-row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.ef-label { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text-secondary); }
+.ef-note { font-size: 13px; line-height: 18px; color: var(--text-secondary); max-width: 520px; }
+.ef-num { font-variant-numeric: tabular-nums; }
+.ef-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ef-ico { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.ef-ico.sm { width: 18px; height: 18px; }
+.ef-ico.lg { width: 24px; height: 24px; }
+
+/* Focus: 2px tint ring, 2px offset */
+:where(button, a, input, [tabindex]):focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
+
+/* Buttons */
+.ef-btn {
+  appearance: none; border: 0; cursor: pointer; font: inherit; font-weight: 600; font-size: 14px;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: 40px; padding: 0 var(--space-4); border-radius: var(--radius-md);
+  transition: background-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-spring), color var(--duration-fast);
+  text-decoration: none; white-space: nowrap;
+}
+.ef-btn.filled { background: var(--tint); color: var(--on-tint); }
+.ef-btn.filled:hover { background: var(--tint-pressed); }
+.ef-btn:active { transform: scale(.96); }
+.ef-btn.plain { background: transparent; color: var(--tint); }
+.ef-btn.plain:hover { background: var(--tint-soft); color: var(--tint-ink); }
+.ef-btn.plain.ink { color: var(--tint-ink); }
+.ef-btn.gray { background: var(--background-tertiary); color: var(--text-primary); }
+.ef-btn.gray:hover { filter: brightness(.97); }
+.ef-btn.danger-text { background: transparent; color: var(--state-danger-fg); }
+.ef-btn.danger-text:hover { background: var(--state-danger-bg); }
+.ef-btn.danger-fill { background: var(--action-danger-bg); color: #fff; }
+.ef-btn[disabled], .ef-btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; transform: none; }
+.ef-btn.touch { min-height: var(--tap-min); font-size: 16px; }
+.ef-spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: ef-spin .8s linear infinite; }
+@keyframes ef-spin { to { transform: rotate(360deg); } }
+
+/* Surfaces */
+.ef-card { background: var(--background-secondary); border-radius: var(--radius-lg); box-shadow: var(--shadow-raised); }
+.ef-group { background: var(--background-secondary); border-radius: var(--radius-md); overflow: hidden; }
+.ef-group > * + * { border-top: 1px solid var(--separator); }
+.ef-group-h { padding: 0 var(--space-4) 6px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text-secondary); }
+.ef-group-f { padding: 6px var(--space-4) 0; font-size: 12px; line-height: 16px; color: var(--text-tertiary); }
+
+/* Rows */
+.ef-rowitem {
+  display: flex; align-items: center; gap: var(--space-3); min-height: var(--space-12);
+  padding: var(--space-2) var(--space-4); background: var(--background-secondary);
+  cursor: pointer; transition: background-color var(--duration-instant) var(--ease-out);
+  color: inherit; text-decoration: none; width: 100%; border: 0; font: inherit; text-align: left;
+}
+.ef-rowitem:hover { background: color-mix(in srgb, var(--background-tertiary) 50%, var(--background-secondary)); }
+.ef-rowitem:active { background: var(--background-tertiary); }
+.ef-rowitem[aria-selected="true"], .ef-rowitem.is-selected { background: var(--tint-soft); }
+.ef-rowitem[aria-selected="true"] .ef-row-title, .ef-rowitem.is-selected .ef-row-title { color: var(--tint-ink); }
+.ef-row-main { flex: 1; min-width: 0; }
+.ef-row-title { font-size: 16px; line-height: 22px; font-weight: 500; color: var(--text-primary); }
+.ef-row-sub { font-size: 13px; line-height: 18px; color: var(--text-secondary); }
+.ef-row-val { font-size: 14px; color: var(--text-secondary); font-variant-numeric: tabular-nums; text-align: right; }
+.ef-chev { color: var(--text-tertiary); }
+
+/* Avatar: initials on neutral */
+.ef-av { width: 40px; height: 40px; border-radius: 999px; background: var(--background-tertiary); color: var(--text-secondary);
+  display: grid; place-items: center; font-weight: 600; font-size: 14px; flex: none; position: relative; }
+.ef-av.sm { width: 28px; height: 28px; font-size: 11px; }
+/* A-1 Photo first: img.ef-av is the person's photo (EdForge.face() draws a stand-in in review screens). Initials only without one. */
+img.ef-av { object-fit: cover; display: block; }
+.ef-av.lg { width: 64px; height: 64px; font-size: 22px; }
+
+/* A chosen item in a strip of choices (days, months, terms): fill plus a ring, so it never relies on colour (C-3). */
+.ef-choice[aria-pressed="true"], .ef-choice[aria-selected="true"], .ef-choice[aria-current]:not([aria-current="false"]) {
+  background: var(--tint-soft); color: var(--tint-ink); box-shadow: inset 0 0 0 1.5px var(--tint-ink); }
+
+/* FR-1 Freshness and waiting saves: one quiet line, in place. */
+.ef-fresh { font-size: 13px; line-height: 18px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+
+/* Roll by faces (RollCall card RC-1..RC-8). The seat keeps its place; the tray collects what is not usual. */
+.ef-roll { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.ef-roll .who { appearance: none; border: 0; background: none; font: inherit; color: var(--text-primary); cursor: pointer; width: 100%;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 4px 10px; border-radius: var(--radius-md);
+  font-size: 13px; line-height: 18px; font-weight: 500; text-align: center; overflow-wrap: anywhere; }
+.ef-roll .who:hover { background: var(--background-tertiary); }
+.ef-roll .who img, .ef-roll .who .ef-av { width: 64px; height: 64px; font-size: 22px; border-radius: 999px; transition: opacity var(--duration-fast) var(--ease-out), filter var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-spring); }
+.ef-roll .who:active img, .ef-roll .who:active .ef-av { transform: scale(.96); }
+.ef-roll .who .st { min-height: 16px; font-size: 12px; line-height: 16px; font-weight: 600; }
+.ef-roll .who { position: relative; }
+.ef-roll .who::before { content: ""; position: absolute; top: 4px; left: 50%; width: 72px; height: 72px; margin-left: -36px; border-radius: 999px; pointer-events: none; }
+.ef-roll .who[data-mark="absent"] img, .ef-roll .who[data-mark="absent"] .ef-av { opacity: .5; filter: grayscale(1); }
+.ef-roll .who[data-mark="absent"]::before { box-shadow: inset 0 0 0 2px var(--state-danger-mark); }
+.ef-roll .who[data-mark="absent"] .st { color: var(--state-danger-fg); }
+.ef-roll .who[data-mark="late"]::before { box-shadow: inset 0 0 0 2px var(--state-warning-mark); }
+.ef-roll .who[data-mark="late"] .st { color: var(--state-warning-fg); }
+.ef-roll .who[data-mark="uncounted"] img, .ef-roll .who[data-mark="uncounted"] .ef-av { opacity: .42; filter: grayscale(.7); outline: 1.5px dashed var(--text-tertiary); outline-offset: 3px; }
+.ef-roll .who[data-mark="uncounted"] { color: var(--text-secondary); }
+.ef-roll .who[aria-disabled="true"] { cursor: default; color: var(--text-secondary); }
+.ef-tray { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-4); align-items: flex-start; padding: var(--space-3) 0; min-height: 44px; }
+.ef-tray .who { display: flex; align-items: center; gap: var(--space-2); font-size: 14px; line-height: 20px; }
+.ef-tray .who img, .ef-tray .who .ef-av { width: 40px; height: 40px; border-radius: 999px; }
+.ef-tray .who small { display: block; font-size: 12px; line-height: 16px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.ef-tray .ef-btn { min-height: 32px; padding: 0 var(--space-3); font-size: 13px; }
+@media (min-width: 768px) { .ef-roll { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); } .ef-roll .who img, .ef-roll .who .ef-av { width: 72px; height: 72px; } .ef-roll .who::before { width: 80px; height: 80px; margin-left: -40px; } }
+
+/* Icon tile */
+.ef-tile { width: 32px; height: 32px; border-radius: var(--radius-sm); background: var(--background-tertiary); color: var(--text-secondary); display: grid; place-items: center; flex: none; }
+.ef-tile.academics { background: var(--area-academics-tile); color: #fff; }
+.ef-tile.finance { background: var(--area-finance-tile); color: #fff; }
+.ef-tile.people { background: var(--area-people-tile); color: #fff; }
+/* I-9: the big tile where people choose where to go or what to do, and the round job button */
+.ef-tile.lg { width: 48px; height: 48px; border-radius: var(--radius-md); }
+.ef-tile.lg .ef-ico { width: 26px; height: 26px; stroke-width: 2; }
+.ef-job { appearance: none; border: 0; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; position: relative;
+  display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 12px; border-radius: 999px;
+  background: var(--background-tertiary); color: var(--text-primary); white-space: nowrap;
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-spring); }
+.ef-job::after { content: ""; position: absolute; inset: -4px 0; }
+.ef-job .ef-ico { width: 20px; height: 20px; }
+.ef-job:hover { background: var(--tint-soft); color: var(--tint-ink); }
+.ef-job:active { transform: scale(.96); }
+a.ef-btn, a.ef-job { text-decoration: none; }
+@media (prefers-reduced-motion: reduce) { .ef-btn, .ef-job { transition: background-color var(--duration-fast) var(--ease-out); } .ef-btn:active, .ef-job:active { transform: none; } }
+
+/* Status badge */
+.ef-badge { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px 0 6px; border-radius: var(--radius-xs); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.ef-badge .ef-ico { width: 14px; height: 14px; stroke-width: 2.25; }
+.ef-badge.success { background: var(--state-success-bg); color: var(--state-success-fg); }
+.ef-badge.warning { background: var(--state-warning-bg); color: var(--state-warning-fg); }
+.ef-badge.danger { background: var(--state-danger-bg); color: var(--state-danger-fg); }
+.ef-badge.neutral { background: var(--background-tertiary); color: var(--text-secondary); }
+.ef-dot { width: 8px; height: 8px; border-radius: 99px; display: inline-block; flex: none; }
+
+/* Pills */
+.ef-pill { appearance: none; border: 0; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px 0 14px; border-radius: 999px;
+  background: var(--background-tertiary); color: var(--text-primary);
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
+.ef-pill[aria-pressed="true"], .ef-pill.is-on { background: var(--tint-soft); color: var(--tint-ink); }
+.ef-pill .ef-ico { width: 16px; height: 16px; }
+.ef-pill.on-page { background: var(--background-secondary); box-shadow: inset 0 0 0 .5px var(--separator); }
+.ef-pill.on-page[aria-pressed="true"], .ef-pill.on-page.is-on { background: var(--tint-soft); box-shadow: none; }
+.ef-pill b { font-weight: 600; }
+/* Presets (DT-1): plain until chosen, then tint-soft. Counts in text-primary. */
+.ef-preset { appearance: none; border: 0; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; flex: none; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px;
+  background: transparent; color: var(--text-secondary);
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
+.ef-preset b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.ef-preset:hover { background: var(--background-tertiary); }
+.ef-preset[aria-pressed="true"] { background: var(--tint-soft); color: var(--tint-ink); }
+.ef-preset[aria-pressed="true"] b { color: var(--tint-ink); }
+
+/* Search field */
+.ef-search { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: var(--radius-md); background: var(--background-tertiary); color: var(--text-secondary); min-width: 0; }
+.ef-search input { border: 0; background: transparent; font: inherit; font-size: 15px; color: var(--text-primary); outline: none; flex: 1; min-width: 0; }
+.ef-search input::placeholder { color: var(--text-tertiary); }
+.ef-kbd { font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: var(--radius-xs); border: 1px solid var(--separator); color: var(--text-tertiary); background: var(--background-secondary); }
+
+/* Segmented */
+.ef-seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: 10px; background: var(--background-tertiary); position: relative; }
+.ef-seg button { appearance: none; border: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-secondary);
+  min-width: 44px; height: 36px; padding: 0 10px; border-radius: var(--radius-sm); cursor: pointer; position: relative; z-index: 1;
+  transition: color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast); }
+/* The chosen segment lifts: as radios (aria-checked), toggles (aria-pressed) or in-page tabs (aria-selected). */
+.ef-seg button[aria-checked="true"], .ef-seg button[aria-pressed="true"], .ef-seg [role="tab"][aria-selected="true"] { background: var(--background-elevated); color: var(--text-primary); box-shadow: var(--shadow-raised), 0 1px 2px rgba(0,0,0,.08); }
+
+/* Marks on a roll (RollCall card): the common choice lifts; an exception fills its status. */
+.ef-seg [data-tone="danger"][aria-checked="true"] { background: var(--state-danger-mark); color: var(--on-state-danger-mark); box-shadow: none; }
+.ef-seg [data-tone="warning"][aria-checked="true"] { background: var(--state-warning-mark); color: var(--on-state-warning-mark); box-shadow: none; }
+.ef-seg.unmarked { box-shadow: inset 0 0 0 1px var(--separator); }
+@media (min-width: 768px) { .ef-seg.roll button { min-width: 72px; } }
+
+/* Meter */
+.ef-meter { height: 8px; border-radius: 99px; background: var(--track); overflow: hidden; }
+.ef-meter > i { display: block; height: 100%; border-radius: 99px; background: var(--text-secondary); transform-origin: left; transition: transform var(--duration-data) var(--ease-out); }
+
+/* Skeleton */
+.ef-skel { background: var(--background-tertiary); border-radius: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+  .ef-spin { animation: none; border-right-color: currentColor; opacity: .6; }
+}
+
+/* Glass (D-15): the material of the floating dock, its circles, the module switcher and stuck bars.
+   Mirrors packages/theme .ef-glass / .ef-glass-edge. Falls back to a near-solid surface. */
+.ef-glass { background: var(--glass-fallback); box-shadow: var(--glass-highlight), var(--shadow-float); border: .5px solid var(--glass-edge); }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .ef-glass { background: var(--glass-bg); -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)); backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)); }
+}
+.ef-solid .ef-glass, .ef-glass.is-solid { background: var(--glass-fallback); -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (prefers-reduced-transparency: reduce) {
+  .ef-glass { background: var(--glass-fallback); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* School paper (SP-1..SP-6): printed things wear the school's brand. Plain paper, the school's colour and logo, ink that prints.
+   No EdForge tint, glass, shadows-as-decoration or app chrome inside the card. Sizes follow ID-1 (85.6 x 54 mm). */
+.sp-pair { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.sp-card { position: relative; box-sizing: border-box; overflow: hidden; background: #fff; color: #1c1a17; border-radius: 10px; box-shadow: 0 0 0 .5px rgba(0,0,0,.14), 0 1px 2px rgba(0,0,0,.08), 0 6px 18px rgba(0,0,0,.08); font-family: var(--font-sans); display: flex; flex-direction: column; text-align: left; }
+.sp-head { display: flex; align-items: center; gap: 9px; padding: 9px 12px; background: var(--sp-brand); color: var(--sp-on); }
+.sp-plate { flex: none; display: grid; place-items: center; background: #fff; border-radius: 10px; }
+.sp-crest { display: block; }
+.sp-sch { min-width: 0; display: flex; flex-direction: column; }
+.sp-sch b { font: 650 15px/18px var(--font-display); font-stretch: 88%; letter-spacing: 0; }
+.sp-sch small { font-size: 11px; line-height: 14px; opacity: .88; }
+.sp-body { flex: 1; display: flex; gap: 12px; padding: 10px 12px 6px; min-height: 0; }
+.sp-photo { width: 74px; height: 92px; object-fit: cover; border-radius: 6px; background: #e6e6e3; flex: none; box-shadow: 0 0 0 1px var(--sp-brand); }
+.sp-who { min-width: 0; display: flex; flex-direction: column; }
+.sp-name { font: 650 17px/20px var(--font-display); font-stretch: 88%; color: var(--sp-ink); }
+.sp-alt { font-size: 12px; line-height: 16px; color: #4a4640; }
+.sp-fs { margin-top: 6px; display: grid; grid-template-columns: auto 1fr; column-gap: 8px; row-gap: 1px; }
+.sp-f { display: contents; }
+.sp-f span { font-size: 11px; line-height: 15px; color: #5b564e; }
+.sp-f b { font-size: 11px; line-height: 15px; font-weight: 600; color: #1c1a17; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.sp-foot { display: flex; justify-content: space-between; gap: 8px; padding: 4px 12px 6px; font-size: 11px; line-height: 14px; color: var(--sp-ink); border-top: 2px solid var(--sp-accent, var(--sp-brand)); margin: 0 12px; padding-left: 0; padding-right: 0; }
+.sp-card[style*="--sp-accent:#ffffff"] .sp-foot, .sp-card[style*="--sp-accent:#1a1814"] .sp-foot { border-top-color: var(--sp-brand); }
+/* Tall (portrait) template: crest over the name, photo centred. */
+.sp-tall .sp-head { flex-direction: column; text-align: center; gap: 5px; padding: 10px 10px 8px; }
+.sp-tall .sp-sch { align-items: center; }
+.sp-tall .sp-body { flex-direction: column; align-items: center; text-align: center; padding-top: 10px; gap: 6px; }
+.sp-tall .sp-photo { width: 76px; height: 92px; }
+.sp-tall .sp-who { align-items: center; }
+.sp-tall .sp-fs { text-align: left; margin-top: 4px; }
+.sp-tall .sp-foot { flex-direction: column; align-items: center; gap: 0; }
+/* Back */
+.sp-back { padding: 12px; gap: 8px; }
+.sp-back .sp-bf { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; row-gap: 2px; }
+.sp-ret { margin: auto 0 0; font-size: 11px; line-height: 15px; color: #4a4640; }
+.sp-ret b { color: var(--sp-ink); font-weight: 600; }
+.sp-sign { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 11px; color: #5b564e; }
+.sp-sign i { width: 96px; height: 0; border-top: 1px solid #8c867c; }
+.sp-tall.sp-back .sp-sign { align-items: center; }

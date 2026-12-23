@@ -3,7 +3,7 @@
  * family-billing surfaces (agreements, agreement-aware invoicing, family
  * payments, provenance, dashboard coverage). Layer ON TOP of the shell mocks
  * (mockShellApi) — routes registered later win, so these override the shell
- * catch-all. Follows the e2e/fixtures/attendance.ts capture pattern.
+ * catch-all.
  *
  * Response envelopes are the BACKEND GROUND TRUTH the FE was bitten by:
  *   - lists are wrapped `{ items, hasMore, lastEvaluatedKey? }`

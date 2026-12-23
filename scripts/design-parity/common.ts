@@ -7,6 +7,8 @@
  *   DESIGN_PARITY_SCREENS   regex on the screen id (default: every mapped screen)
  *   DESIGN_PARITY_DEVICES   phone,ipad,desktop (default: the screen's own devices)
  *   DESIGN_PARITY_THEMES    light,dark
+ *   DESIGN_PARITY_PERSONAS  admin,teacher,...: each selected screen once per persona (id suffixed `@<persona>`),
+ *                           instead of the map's own persona; the design is opened with the same persona
  */
 
 import { readFileSync } from 'node:fs'
@@ -30,6 +32,14 @@ export interface MapEntry {
   state?: string
   size?: string
   open?: { role: 'button' | 'link' | 'tab'; name: string }
+  /** After `open`: more clicks, or typing into a field found by its label, in order. */
+  steps?: Step[]
+  /**
+   * Elements the frame draws that the backend cannot supply yet. Each selector must match exactly one
+   * element on its side; both captures paint it out in the same grey, the rest is still scored, and the
+   * gate prints every mask for the verifier. `reason` names the backend ask (#2200 Qnn or its row).
+   */
+  gaps?: Gap[]
   /** Text the settled React page shows (a regex source); the capture waits for it. */
   expect?: string
   note?: string
@@ -48,6 +58,22 @@ export interface MapEntry {
   /** coverage.mjs: "built", or the manifest states this entry's screen has built. */
   coverage?: 'built' | string[]
 }
+
+/**
+ * A step after `open`. `selector` (CSS) finds the element whatever the language; `name` and
+ * `label` are matched as written, so a screen captured in Nepali needs `selector`.
+ */
+export type Step =
+  | { click: { role: 'button' | 'link' | 'tab' | 'option' | 'menuitem'; name: string } | { selector: string } }
+  | { fill: ({ label: string } | { selector: string }) & { text: string } }
+
+export interface Gap {
+  design: string
+  react: string
+  reason: string
+}
+
+export const MASK_COLOR = '#808080'
 
 interface ParityMap {
   devices: Record<Device, [number, number]>
@@ -71,7 +97,8 @@ export interface ScoreOptions {
 /** The score's parameters, the settle limits and the calibration expectations (calibration.json). */
 export const CALIBRATION: {
   score: ScoreOptions
-  faithful: number
+  structure: { pass: number; tolerance: Record<string, number> }
+  floor: number
   settle: { timeoutMs: number; stableMs: number; minText: number }
   expect: Record<string, Record<string, unknown>>
 } = JSON.parse(readFileSync(new URL('./calibration.json', import.meta.url), 'utf8'))
@@ -97,7 +124,10 @@ export function screens(): Screen[] {
     if (rx && !rx.test(id)) continue
     const devices = devs.length ? e.devices.filter((d) => devs.includes(d)) : e.devices
     if (!devices.length) continue
-    out.push({ ...e, id, devices, route: e.route, persona: e.persona, role: MAP.personas[e.persona] ?? 'TenantAdmin' })
+    const personas = list(process.env.DESIGN_PARITY_PERSONAS)
+    for (const persona of personas.length ? personas : [e.persona]) {
+      out.push({ ...e, id: personas.length ? `${id}@${persona}` : id, devices, route: e.route, persona, role: MAP.personas[persona] ?? 'TenantAdmin' })
+    }
   }
   return out
 }
@@ -211,7 +241,16 @@ export async function settle(page: Page, expectText?: string): Promise<void> {
  * has one. Returns a note when the open step could not run; throws
  * `FAILED (load): ...` when the page never settles.
  */
+/**
+ * The page under test may reach only the app it is served from; its API is answered by mocks routed
+ * after this one, and every other request (another site, or the approved design served on this
+ * machine) is refused.
+ */
+const APP_ORIGIN = new URL(process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3000').origin
+
 export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?: boolean } = {}): Promise<string | undefined> {
+  // On the context, so a popup the page opens is held to it too; service workers are blocked in playwright.config.ts.
+  await page.context().route((url) => url.origin !== APP_ORIGIN, (route) => route.abort('blockedbyclient'))
   if (opts.mock !== false && s.school === 'review') {
     await mockReviewSchool(page, { persona: s.persona, scenario: s.scenario ?? `${s.id.replace(/--.*$/, '')}:${s.state ?? 'default'}` })
   } else if (opts.mock !== false) {
@@ -242,16 +281,37 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   // then check again: a later stage (a lazy chunk, a dependent query) may have started loading.
   await page.waitForTimeout(600)
   await settle(page, s.expect)
-  if (!s.open) return undefined
-  try {
-    await page.getByRole(s.open.role, { name: new RegExp(s.open.name) }).first().click({ timeout: 5_000 })
-    await page.waitForTimeout(400)
-  } catch {
-    return `could not open: ${s.open.role} /${s.open.name}/`
+  const steps: Step[] = [...(s.open ? [{ click: s.open }] : []), ...(s.steps ?? [])]
+  for (const step of steps) {
+    try {
+      if ('click' in step) await ('selector' in step.click ? page.locator(step.click.selector) : page.getByRole(step.click.role, { name: new RegExp(step.click.name) })).first().click({ timeout: 5_000 })
+      else await ('selector' in step.fill ? page.locator(step.fill.selector) : page.getByLabel(new RegExp(step.fill.label))).first().fill(step.fill.text, { timeout: 5_000 })
+      await page.waitForTimeout(400)
+    } catch {
+      return 'click' in step
+        ? `could not open: ${'selector' in step.click ? step.click.selector : `${step.click.role} /${step.click.name}/`}`
+        : `could not type into ${'selector' in step.fill ? step.fill.selector : `/${step.fill.label}/`}`
+    }
+    await settle(page)
+    await page.waitForTimeout(300)
   }
-  await settle(page)
-  await page.waitForTimeout(300)
   return undefined
+}
+
+/** The gap masks for one side: each selector's locator and how many elements it matched (it must be 1). */
+export async function gapMasks(page: Page, gaps: Gap[] | undefined, side: 'design' | 'react') {
+  const out: { locator: ReturnType<Page['locator']>; selector: string; count: number; share: number; reason: string }[] = []
+  const vp = page.viewportSize() ?? { width: 1, height: 1 }
+  for (const g of gaps ?? []) {
+    const selector = g[side]
+    if (!selector) continue
+    const locator = page.locator(selector)
+    const count = await locator.count()
+    const box = count === 1 ? await locator.boundingBox().catch(() => null) : null
+    const seen = box ? Math.max(0, Math.min(box.x + box.width, vp.width) - Math.max(box.x, 0)) * Math.max(0, Math.min(box.y + box.height, vp.height) - Math.max(box.y, 0)) : 0
+    out.push({ locator, selector, count, share: seen / (vp.width * vp.height), reason: g.reason })
+  }
+  return out
 }
 
 /**
