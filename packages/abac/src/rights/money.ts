@@ -43,3 +43,6 @@ export function canProposeMoney(user: Who, schoolId: string | null | undefined, 
 export function paymentVoidNeedsApproval(paidOn: string, dayClosed: boolean, today: string): boolean {
   return paidOn !== today || dayClosed
 }
+
+/** Sees the money group among the approvals: the principal, who decides, and the admin, who only reads it. */
+export const seesMoneyApprovals = (personas: readonly Persona[]): boolean => personas.includes('principal') || personas.includes('admin')
