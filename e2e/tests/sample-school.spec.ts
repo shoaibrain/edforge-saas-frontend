@@ -1,0 +1,86 @@
+// spec: G-4 (frontend build plan, Sprint 0): the US sample school in the harness.
+// fixture: e2e/fixtures/sample-school.ts (generated from the approved design's data file)
+//
+// The real app opens on Alder Ridge School: the staff directory lists its people, Students lists
+// its children with Ethan Carter in Grade 8 B, and no Nepal value (rupees, Bikram Sambat dates,
+// Nepali digits) reaches the page. The figures come from the app's own reads of the fixture.
+
+import { currentUserProfileSchema } from '@aibrains/shared-types'
+import { test, expect, type E2ERole } from '../fixtures/test'
+import { mockSampleSchool } from '../fixtures/sample-school'
+import { SAMPLE } from '../../test-utils/fixtures/sample-school'
+import en from '../../packages/i18n/src/locales/en/settings.json' with { type: 'json' }
+
+const NEPAL = /रु|Rs\.?\s?\d|NPR|Poush|Magh|[०-९]|२०८/
+
+test.describe('as the organization admin', () => {
+  test.use({ role: 'TenantAdmin' })
+
+  test.beforeEach(async ({ page }) => {
+    await mockSampleSchool(page, { persona: 'admin' })
+  })
+
+  test('the staff directory lists the sample school\u2019s staff', async ({ page }) => {
+    await page.goto('/people/staff')
+    const main = page.locator('main').first()
+    await expect(main.getByText('Claire Greene').first()).toBeVisible({ timeout: 30_000 })
+    await expect(main.getByText('Margaret Whitfield').first()).toBeVisible()
+    await expect(main).not.toContainText(NEPAL)
+  })
+
+  test('Students lists the sample school\u2019s children', async ({ page }) => {
+    await page.goto('/academics/students')
+    const main = page.locator('main').first()
+    const ethan = SAMPLE.students.find((s) => s.studentNumber === 'ID 2024-0412')!
+    const search = main.getByRole('searchbox').first()
+    await expect(search).toBeVisible({ timeout: 30_000 })
+    await search.fill(ethan.lastName)
+    await expect(main.getByText(`${ethan.firstName} ${ethan.lastName}`).first()).toBeVisible({ timeout: 30_000 })
+    await expect(main).not.toContainText(NEPAL)
+  })
+
+  test('the signed-in person and the school are the sample school\u2019s', async ({ page }) => {
+    await page.goto('/home')
+    await expect(page.getByText(SAMPLE.school.name).first()).toBeVisible({ timeout: 30_000 })
+    await expect(page.locator('body')).not.toContainText(/Scoggins|Janata|Kathmandu/)
+  })
+})
+
+/** The role line under the name at the foot of the sidebar (roleLineOf): the admin's global role, else the school role. */
+const roleLine = (role: string) => (role === 'TenantAdmin' ? en.usersAccess.globalRole.TenantAdmin : en.usersAccess.schoolRole[role as keyof typeof en.usersAccess.schoolRole])
+
+for (const p of SAMPLE.personas) {
+  test.describe(`as ${p.id} (${p.job})`, () => {
+    test.use({ role: p.sessionRole as E2ERole })
+
+    test(`/home opens as ${p.firstName} ${p.lastName}, ${roleLine(p.sessionRole)}`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 800 })
+      await mockSampleSchool(page, { persona: p.id })
+      const me = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/users/me' && r.request().method() === 'GET')
+      await page.goto('/home')
+      const profile = currentUserProfileSchema.strict().parse(await (await me).json())
+      expect(profile.userId).toBe(p.userId)
+      expect(profile.assignments.map((a) => a.role)).toEqual(p.sessionRole === 'TenantAdmin' ? [] : [p.sessionRole])
+
+      await expect(page).toHaveURL(/\/home$/)
+      const you = page.locator('.acct-tx').first()
+      await expect(you.locator('b')).toHaveText(`${p.firstName} ${p.lastName}`, { timeout: 30_000 })
+      await expect(you.locator('small')).toHaveText(roleLine(p.sessionRole))
+      await expect(page.getByText(SAMPLE.school.name).first()).toBeVisible()
+      await expect(page.locator('body')).not.toContainText(/Scoggins|Janata|Kathmandu/)
+    })
+  })
+}
+
+test.describe('as a visitor', () => {
+  test('is signed out: /home goes to sign-in and no session is read', async ({ page }) => {
+    const reads: string[] = []
+    page.on('request', (r) => {
+      if (/\/api\/users\/me(\/|$)/.test(new URL(r.url()).pathname)) reads.push(r.url())
+    })
+    await mockSampleSchool(page, { persona: 'visitor' })
+    await page.goto('/home')
+    await expect(page).toHaveURL(/\/login/, { timeout: 30_000 })
+    expect(reads).toEqual([])
+  })
+})
