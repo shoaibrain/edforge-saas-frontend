@@ -34,21 +34,6 @@ export interface ApiRequestMeta {
   roleContext?: RoleContext
 }
 
-// guardrail-allow edfi/local-dto: a generic transport envelope, not an Ed-Fi record; shared-types has no envelope type
-export interface ApiResponse<T> {
-  data: T
-  message?: string
-}
-
-// guardrail-allow edfi/local-dto: a generic paging envelope, not an Ed-Fi record; shared-types has no envelope type
-export interface PaginatedResponse<T> {
-  data: T[]
-  total: number
-  page: number
-  pageSize: number
-  totalPages: number
-}
-
 export interface ApiError {
   message: string
   code?: string
