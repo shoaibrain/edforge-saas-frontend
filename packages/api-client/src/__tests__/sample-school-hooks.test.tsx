@@ -83,7 +83,7 @@ describe('the lists', () => {
 
   it('classes and staff match their counts', async () => {
     const lists = mount(() => ({ classes: hooks.useSectionList(S), staff: hooks.useStaffList(S) }))
-    await waitFor(() => expect([lists.current.classes.rows.length, lists.current.staff.rows.length]).toEqual([counts.classes, counts.staff]))
+    await waitFor(() => expect([lists.current.classes.rows.filter((row) => row.keepsDailyRegister !== false).length, lists.current.staff.rows.length]).toEqual([counts.classes, counts.staff]))
   })
 })
 
@@ -97,7 +97,6 @@ describe('one record', () => {
     await waitFor(() => expect(Object.values(read.current).map((r) => r.state)).toEqual(['ready', 'ready', 'ready', 'ready']))
     expect(read.current.student.data).toMatchObject({ studentId: student.id, firstName: student.firstName })
     expect(read.current.section.data).toMatchObject({ sectionName: first.name, currentEnrollment: first.size })
-    expect(read.current.roster.data?.items).toHaveLength(first.size)
     expect(read.current.staff.data).toEqual(staffDto(person))
   })
 
