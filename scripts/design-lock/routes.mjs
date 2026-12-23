@@ -13,6 +13,11 @@
  * are dev-only and exempt. In-page tabs, sheets and steps can't be read reliably from code, so
  * the structural parity check catches those instead.
  *
+ * Routes are declared only in the four routers, each with a literal path or a const naming one.
+ * A createRoute anywhere else, or one whose path is computed (a helper's parameter, a template),
+ * fails at HEAD: a route the check can't read is a route it can't hold. The one exception is a
+ * redirect: no component and a beforeLoad, as the shell's legacyRoute helper declares them.
+ *
  * places.json is part of the private approved design: it comes from the folder that
  * scripts/design-lock/lock.mjs fetch writes (DESIGN_LOCKED_DIR, default /tmp/design-locked), or
  * --places. With no locked places every new route fails: nothing is approved yet.
@@ -23,7 +28,8 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
-const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
+/** The tree under test: this repository, or the one gate.mjs --app names (read as data). */
+const ROOT = resolve(process.env.DESIGN_GATE_APP ?? fileURLToPath(new URL('../..', import.meta.url)))
 export const ROUTERS = ['shell', 'academics', 'finance', 'people'].map((app) => `apps/${app}/src/router.tsx`)
 
 const objProp = (obj, name) => obj.properties.find((p) => ts.isPropertyAssignment(p) && p.name.getText() === name)?.initializer
@@ -36,19 +42,54 @@ export function routesOf(file, src) {
 
 /** Each route one router file declares: its full path and the identifier its `component` names. */
 export function routeEntries(file, src) {
+  return readRouter(file, src).entries
+}
+
+/** Routes in one router file the check can't read: a computed path on anything but a redirect. */
+export function unreadable(file, src) {
+  return readRouter(file, src).unreadable
+}
+
+const ROUTE_CALL = /\bcreate(Root|File|LazyFile|Lazy)?Route(WithContext)?\s*(<[^>(]*>)?\s*\(/
+
+/** Files outside the four routers that declare a route. `files` maps a path to its source. */
+export function strayRoutes(files) {
+  return Object.entries(files)
+    .filter(([f, src]) => !ROUTERS.includes(f) && /^(apps|packages)\/[^/]+\/src\/.*\.[cm]?[jt]sx?$/.test(f) && !/\.(test|spec|stories)\.[cm]?[jt]sx?$|\/__tests__\//.test(f) && ROUTE_CALL.test(src))
+    .map(([f]) => f)
+}
+
+function readRouter(file, src) {
   const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  const consts = new Map()
+  for (const st of sf.statements) {
+    if (!ts.isVariableStatement(st)) continue
+    for (const d of st.declarationList.declarations) {
+      let init = d.initializer
+      while (init && (ts.isAsExpression(init) || ts.isSatisfiesExpression?.(init) || ts.isParenthesizedExpression(init))) init = init.expression
+      if (ts.isIdentifier(d.name) && init && ts.isStringLiteralLike(init)) consts.set(d.name.text, init.text)
+    }
+  }
+  const literal = (node) => (node && ts.isStringLiteralLike(node) ? node.text : node && ts.isIdentifier(node) && consts.has(node.text) ? consts.get(node.text) : null)
   const named = new Map()
   const all = []
+  const unread = []
   let basepath = ''
   const visit = (node) => {
     const name = callName(node)
     if ((name === 'createRoute' || name === 'createRootRoute') && node.arguments[0] && ts.isObjectLiteralExpression(node.arguments[0])) {
       const opts = node.arguments[0]
-      const path = objProp(opts, 'path')
+      const path = objProp(opts, 'path') ?? opts.properties.find((p) => ts.isShorthandPropertyAssignment(p) && p.name.text === 'path')?.name
       const parent = objProp(opts, 'getParentRoute')
       const component = objProp(opts, 'component')
+      const text = literal(path)
+      const redirect = !component && opts.properties.some((p) => p.name?.getText() === 'beforeLoad')
+      if (path && text == null && !redirect) {
+        const { line } = sf.getLineAndCharacterOfPosition(node.getStart())
+        unread.push(`${file}:${line + 1} path ${path.getText()}`)
+      }
       const route = {
-        path: path && ts.isStringLiteralLike(path) ? path.text : '',
+        path: text ?? '',
         component: component && ts.isIdentifier(component) ? component.text : null,
         parent: parent && ts.isArrowFunction(parent) && ts.isIdentifier(parent.body) ? parent.body.text : null,
         root: name === 'createRootRoute',
@@ -68,7 +109,8 @@ export function routeEntries(file, src) {
     const up = route.parent ? named.get(route.parent) : null
     return `${up ? full(up, depth + 1) : ''}/${route.path.replace(/^\/|\/$/g, '')}`.replace(/\/+/g, '/')
   }
-  return all.filter((r) => !r.root && r.path).map((r) => ({ route: `${basepath}${full(r)}`.replace(/\/+/g, '/').replace(/(.)\/$/, '$1'), component: r.component }))
+  const entries = all.filter((r) => !r.root && r.path).map((r) => ({ route: `${basepath}${full(r)}`.replace(/\/+/g, '/').replace(/(.)\/$/, '$1'), component: r.component }))
+  return { entries, unreadable: unread }
 }
 
 /** Path params match whatever they are called: /staff/$staffId and /staff/$id are one route. */
@@ -112,6 +154,15 @@ function main() {
   const approved = existsSync(placesFile) ? approvedRoutes(JSON.parse(readFileSync(placesFile, 'utf8'))) : new Set()
   const bad = unapproved(headRoutes, baseRoutes, approved)
   const added = headRoutes.filter((r) => !new Set(baseRoutes.map(shape)).has(shape(r))).length
+  const sources = Object.fromEntries(git('ls-files', '-co', '--exclude-standard', 'apps', 'packages').split('\n').filter((f) => f && existsSync(join(ROOT, f)) && /\.[cm]?[jt]sx?$/.test(f)).map((f) => [f, readFileSync(join(ROOT, f), 'utf8')]))
+  const stray = strayRoutes(sources)
+  const hidden = ROUTERS.flatMap((f) => (existsSync(join(ROOT, f)) ? unreadable(f, readFileSync(join(ROOT, f), 'utf8')) : []))
+  if (stray.length || hidden.length) {
+    console.error(`routes: ${stray.length + hidden.length} route declaration(s) the check can't read; declare each route in its app's router.tsx with a literal path:`)
+    for (const f of stray) console.error(`  ${f}  declares a route outside the four routers`)
+    for (const h of hidden) console.error(`  ${h}  is computed`)
+    return 1
+  }
   if (bad.length) {
     console.error(`routes: ${bad.length} new or changed route(s) with no approved place${approved.size ? '' : ' (no places are locked yet)'}:`)
     for (const r of bad) console.error(`  ${r}  no approved screen: send to design`)

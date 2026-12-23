@@ -24,6 +24,19 @@ describe('screens a change reaches (G-7)', () => {
   })
 
   it('a test-only or unrelated file reaches nothing', () => {
-    expect(reached(['scripts/ci/gate.sh', 'docs/README.md'], map)).toEqual([])
+    expect(reached(['scripts/ci/gate.sh', 'docs/README.md', 'apps/people/src/routes/staff.test.tsx', 'apps/people/README.md'], map)).toEqual([])
+  })
+
+  it.each([
+    'packages/theme/tokens/tokens.json',
+    'packages/theme/postcss.config.js',
+    'apps/shell/rsbuild.config.ts',
+    'apps/shell/public/favicon.svg',
+    'apps/people/package.json',
+    'package.json',
+    'pnpm-lock.yaml',
+    'apps/shell/src/assets/fonts/inter.woff2',
+  ])('a build input with no import edge (%s) reaches every capture', (file) => {
+    expect(reached([file], map)).toHaveLength(captures)
   })
 })

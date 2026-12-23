@@ -11,6 +11,11 @@
  * package, a layout kit, the table kit or the tokens reaches every page that draws it, not only
  * the routes the branch touches. Imports resolve relative paths, `@/` (the shell), workspace
  * packages through their package.json exports (dist/ read as src/) and CSS files.
+ *
+ * A change that alters rendering with no import edge reaches every capture: any package.json, the
+ * lockfile and workspace files, tsconfig and turbo, and every app or package file outside src/
+ * (build and postcss configs, theme token sources, public/, index.html), as well as fonts and
+ * pictures under src/, which CSS reaches through url().
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
@@ -19,7 +24,8 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { ROUTERS, routeEntries, shape } from '../design-lock/routes.mjs'
 
-const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
+/** The tree under test: this repository, or the one gate.mjs --app names (read as data). */
+const ROOT = resolve(process.env.DESIGN_GATE_APP ?? fileURLToPath(new URL('../..', import.meta.url)))
 const EXT = ['', '.ts', '.tsx', '.js', '.mjs', '.css', '/index.ts', '/index.tsx', '/index.js']
 const rel = (p) => relative(ROOT, p).split('\\').join('/')
 
@@ -164,9 +170,28 @@ export function pageFiles() {
   return pages
 }
 
+const NOT_SHIPPED = /\.(test|spec|stories)\.[cm]?[jt]sx?$|\/__tests__\/|\.md$|^(apps|packages)\/[^/]+\/(e2e|tests?)\//
+const BUILD = /^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.nvmrc|turbo\.json|tsconfig[^/]*\.json)$/
+const GRAPH = /^(apps|packages)\/[^/]+\/src\/.*\.([cm]?[jt]sx?|css|json)$/
+
+/** Splits changed paths into what the import graph decides and what reaches every capture. */
+export function inputs(changed) {
+  const shipped = changed.filter((f) => f && !NOT_SHIPPED.test(f))
+  return {
+    code: shipped.filter((f) => GRAPH.test(f)),
+    everywhere: shipped.filter((f) => BUILD.test(f) || (/^(apps|packages)\//.test(f) && !GRAPH.test(f))),
+  }
+}
+
 /** map.json capture ids reached by `changed` (repo-relative paths), each with its chain. */
 export function reached(changed, map) {
-  const targets = new Set(changed.map((c) => join(ROOT, c)))
+  const { code, everywhere } = inputs(changed)
+  if (everywhere.length) {
+    return Object.entries(map.screens)
+      .filter(([, e]) => e.route && e.status !== 'not built yet')
+      .map(([id]) => ({ id, chain: [everywhere[0], 'a build input: reaches every capture'] }))
+  }
+  const targets = new Set(code.map((c) => join(ROOT, c)))
   const pages = pageFiles()
   const entry = ['apps/shell/src/main.tsx', 'apps/shell/src/bootstrap.tsx', 'apps/shell/src/index.css'].map((f) => join(ROOT, f)).filter(existsSync)
   const chrome = [...entry.filter((f) => f.endsWith('.css')), ...(layoutsOf.get('apps/shell/src/router.tsx') ?? [])]
@@ -194,8 +219,8 @@ function main() {
   const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' })
   const base = opt('--base', 'origin/uat')
   const mergeBase = git('merge-base', 'HEAD', base).trim()
-  const changed = [...new Set([...git('diff', '--name-only', '--diff-filter=ACMRD', mergeBase).split('\n'), ...git('ls-files', '--others', '--exclude-standard').split('\n')])]
-    .filter((f) => /^(apps|packages)\/[^/]+\/(src\/|tailwind|index)/.test(f) && !/\.(test|spec|stories)\.[cm]?[jt]sx?$|\/__tests__\//.test(f))
+  const changed = [...new Set([...git('diff', '--name-only', '--diff-filter=ACMRD', mergeBase).split('\n'), ...git('ls-files', '--others', '--exclude-standard').split('\n')])].filter(Boolean)
+  const { code, everywhere } = inputs(changed)
   const map = JSON.parse(readFileSync(join(ROOT, 'scripts/design-parity/map.json'), 'utf8'))
   const hits = reached(changed, map)
   const why = opt('--why')
@@ -205,7 +230,7 @@ function main() {
     return 0
   }
   for (const h of hits) console.log(h.id)
-  console.error(`reach: ${changed.length} changed app files reach ${hits.length} of ${Object.values(map.screens).filter((e) => e.route && e.status !== 'not built yet').length} captures`)
+  console.error(`reach: ${code.length + everywhere.length} changed app files${everywhere.length ? ` (${everywhere.length} build inputs)` : ''} reach ${hits.length} of ${Object.values(map.screens).filter((e) => e.route && e.status !== 'not built yet').length} captures`)
   return 0
 }
 
