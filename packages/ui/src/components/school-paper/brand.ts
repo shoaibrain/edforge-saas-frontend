@@ -38,11 +38,6 @@ export const PAPER = {
   rule: '#8c867c',
   photoBox: '#e6e6e3',
   photoBoxEdge: '#8c867c',
-  /** A paper photo box with no photo prints the initials on this ground, in every theme (kit photoOf). */
-  // guardrail-allow style/colour-literal: the locked kit's photoOf literal; a paper is never themed
-  photoGround: '#e6e9ea',
-  // guardrail-allow style/colour-literal: the locked kit's photoOf literal; a paper is never themed
-  photoInk: '#55606a',
   onLight: '#1a1814',
   black: '#000000',
 } as const

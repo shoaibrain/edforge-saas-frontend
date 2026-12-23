@@ -16,12 +16,11 @@
  * ground, the same in every theme because a paper isn't themed (kit photoOf).
  * Never a silhouette or a drawn face.
  */
-import { useState, type CSSProperties, type ImgHTMLAttributes } from 'react'
+import { useState, type ImgHTMLAttributes } from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '../utils'
 import { PHOTO_PRIVACY_ATTRIBUTES, isGeneratedAvatar, type AvatarKind } from '../avatar'
 import { Monogram, personInitialsOf } from './Monogram'
-import { PAPER } from './school-paper/brand'
 
 const avatarVariants = cva(
   'relative inline-flex flex-none items-center justify-center overflow-hidden select-none bg-[rgb(var(--background-tertiary))]',
@@ -109,16 +108,11 @@ export function Avatar({
 
   return (
     <span
-      className={cn(avatarVariants({ size, shape }), official && 'bg-[var(--av-paper)]', className)}
+      className={cn(avatarVariants({ size, shape }), official && 'sp-initials', className)}
       data-avatar={photo ? 'photo' : 'initials'}
-      style={official ? ({ '--av-paper': PAPER.photoGround, '--av-paper-ink': PAPER.photoInk } as CSSProperties) : undefined}
       {...(silent ? { 'aria-hidden': true } : label ? { role: 'img', 'aria-label': label } : {})}
     >
-      {official ? (
-        <Monogram text={initials} className="font-semibold text-[var(--av-paper-ink)]" />
-      ) : (
-        <Monogram text={initials} className="font-semibold text-[rgb(var(--text-secondary))]" />
-      )}
+      <Monogram text={initials} className={cn('font-semibold', !official && 'text-[rgb(var(--text-secondary))]')} />
       {photo && (
         <img
           key={photo}
