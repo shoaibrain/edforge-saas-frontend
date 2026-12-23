@@ -10,6 +10,7 @@ import { LayoutGrid, List, Search, X } from 'lucide-react'
 import { cn, focusRing } from '../../utils'
 import { MoreMenu, type MoreMenuItem } from '../page-kit/MoreMenu'
 import type { TableLabels } from './labels'
+import { PlainInput } from '../forms/Plain'
 import { FilterPill } from './parts'
 import type { SheetBulkAction, SheetChoice, TableSheet } from './sheet'
 import type { TableUrlState } from './url-state'
@@ -83,8 +84,7 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
         )}
       >
         <Search className="h-4 w-4 flex-none" aria-hidden="true" />
-        {/* eslint-disable-next-line edforge-design-system/prefer-ui-form-controls -- the table's own search field, drawn as the approved toolbar's 240px search (DT-2) */}
-        <input
+        <PlainInput
           type="search"
           value={text}
           onChange={(e) => setText(e.target.value)}

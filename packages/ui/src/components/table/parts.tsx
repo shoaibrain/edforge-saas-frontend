@@ -2,10 +2,11 @@
  * Small pieces of the table kit: the 20px checkbox with its 44px reach
  * (DT-4), the lead cell's face and name, and the dropdown filter pill (D-17).
  */
-import { forwardRef, useEffect, useRef, type ReactNode } from 'react'
+import { forwardRef, type ReactNode } from 'react'
 import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react'
 import { Check, ChevronDown, Minus } from 'lucide-react'
 import { cn, focusRing, focusRingInset } from '../../utils'
+import { PlainCheckbox } from '../forms/Plain'
 import type { SheetFilter } from './sheet'
 
 export interface TickProps {
@@ -21,20 +22,11 @@ export interface TickProps {
 
 /** A 20px box, 6px corners, a 1.5px `text-tertiary` ring; checked and mixed fill with `tint`. The input reaches 44px. */
 export const Tick = forwardRef<HTMLInputElement, TickProps>(function Tick({ checked, mixed = false, label, onChange, tabIndex, className }, ref) {
-  const inner = useRef<HTMLInputElement | null>(null)
-  useEffect(() => {
-    if (inner.current) inner.current.indeterminate = mixed
-  }, [mixed])
   return (
     <span className={cn('relative inline-grid h-5 w-5 flex-none place-items-center align-middle', className)}>
-      {/* eslint-disable-next-line edforge-design-system/prefer-ui-form-controls -- the row-select box of the table kit (DT-7), indeterminate for a partial selection */}
-      <input
-        ref={(el) => {
-          inner.current = el
-          if (typeof ref === 'function') ref(el)
-          else if (ref) ref.current = el
-        }}
-        type="checkbox"
+      <PlainCheckbox
+        ref={ref}
+        indeterminate={mixed}
         checked={checked}
         aria-checked={mixed ? 'mixed' : checked}
         aria-label={label}
