@@ -29,5 +29,6 @@ export function useSearchList(count: number, onPick: (index: number) => void, re
     },
     [active, count, onPick],
   )
-  return { active, setActive, onKeyDown }
+  // The list can shrink before the reset runs: never hand out a row that's gone.
+  return { active: active < count ? active : -1, setActive, onKeyDown }
 }
