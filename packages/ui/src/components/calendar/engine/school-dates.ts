@@ -36,8 +36,8 @@ export interface SchoolDates {
 
 const DAY_MS = 86_400_000
 const toUtc = (iso: string) => Date.parse(`${iso}T00:00:00Z`)
-export const addDays = (iso: string, days: number) => new Date(toUtc(iso) + days * DAY_MS).toISOString().slice(0, 10)
-export const weekdayOf = (iso: string) => new Date(toUtc(iso)).getUTCDay()
+const addDays = (iso: string, days: number) => new Date(toUtc(iso) + days * DAY_MS).toISOString().slice(0, 10)
+const weekdayOf = (iso: string) => new Date(toUtc(iso)).getUTCDay()
 
 const lastOf = (span: { start: string; end?: string }) => span.end ?? span.start
 const covers = (span: { start: string; end?: string }, iso: string) => span.start <= iso && iso <= lastOf(span)
@@ -45,16 +45,16 @@ const small = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 /** The ISO day `iso`'s week starts on. */
-export const weekStartOf = (iso: string, weekStart: number) => addDays(iso, -((weekdayOf(iso) - weekStart + 7) % 7))
+const weekStartOf = (iso: string, weekStart: number) => addDays(iso, -((weekdayOf(iso) - weekStart + 7) % 7))
 
 /** The weekdays a school week has, in the school's own order. */
 export const schoolWeekdays = ({ weekStart, weekend }: Pick<SchoolDates, 'weekStart' | 'weekend'>) =>
   Array.from({ length: 7 }, (_, i) => (weekStart + i) % 7).filter((day) => !weekend.includes(day))
 
-const isWeekend = (dates: SchoolDates, iso: string) => dates.weekend.includes(weekdayOf(iso))
-const closureOn = (dates: SchoolDates, iso: string) => (isWeekend(dates, iso) ? undefined : dates.closures.find((each) => covers(each, iso)))
+export const isWeekend = (dates: SchoolDates, iso: string) => dates.weekend.includes(weekdayOf(iso))
+export const closureOn = (dates: SchoolDates, iso: string) => (isWeekend(dates, iso) ? undefined : dates.closures.find((each) => covers(each, iso)))
 const isOpen = (dates: SchoolDates, iso: string) => dates.start <= iso && iso <= dates.end && !isWeekend(dates, iso) && !closureOn(dates, iso)
-const isExam = (dates: SchoolDates, iso: string) => isOpen(dates, iso) && dates.exams.some((run) => covers(run, iso))
+export const isExam = (dates: SchoolDates, iso: string) => isOpen(dates, iso) && dates.exams.some((run) => covers(run, iso))
 
 /** The nearest day from `iso` on, stepping by `step`, that `test` accepts; none past the calendar. */
 function seek(dates: SchoolDates, iso: string, step: 1 | -1, test: (iso: string) => boolean) {

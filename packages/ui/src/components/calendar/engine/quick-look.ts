@@ -10,6 +10,10 @@ import type { BellPeriod } from './week-layout'
 import { keepTogether } from './words'
 
 export interface QuickLookFact {
+  /** Tells apart two facts with one label (a day's two class activities). */
+  id?: string
+  /** Puts this kind's mark before the label. */
+  kind?: string
   label: string
   value: string
   tone?: StatusTone

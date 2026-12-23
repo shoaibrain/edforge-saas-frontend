@@ -57,3 +57,14 @@ export {
   type YearMonth,
   type YearWords,
 } from './school-dates'
+export {
+  DAY_LOOK_WORDS,
+  dayLookOf,
+  monthDays,
+  type DayLookWords,
+  type MonthBar,
+  type MonthDate,
+  type MonthDay,
+  type MonthLine,
+  type MonthOptions,
+} from './month'
