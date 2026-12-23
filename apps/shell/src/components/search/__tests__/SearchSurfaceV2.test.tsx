@@ -151,6 +151,16 @@ describe('typed', () => {
   })
 })
 
+describe('a setting this person can’t open', () => {
+  it('says there is nothing they can open, and where their own sign-in is', async () => {
+    signIn('Principal')
+    mount()
+    await type('two step')
+    expect(screen.getByText('Nothing called “two step” that you can open.')).toBeTruthy()
+    expect(screen.getByText('School settings are for the organization admin. Your own sign-in is under Your account.')).toBeTruthy()
+  })
+})
+
 describe('states', () => {
   it('a failed read says so, keeps things to do, and tries again', async () => {
     const retry = vi.fn()

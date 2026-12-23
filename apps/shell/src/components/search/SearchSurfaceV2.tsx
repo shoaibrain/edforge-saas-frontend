@@ -279,7 +279,12 @@ export function SearchSurfaceV2() {
             <SearchNone line={t('search.offline')} hint={t('search.offlineHelp')} />
           </div>
         )}
-        {nothing && (
+        {nothing && found.notYours === 'setting' && (
+          <div role="status">
+            <SearchNone line={t('search.settingsNone', { query: q })} hint={t('search.settingsNoneHelp')} />
+          </div>
+        )}
+        {nothing && found.notYours !== 'setting' && (
           <div role="status">
             <SearchNone line={t('search.none', { query: q })} hint={user && records.searched.length > 0 ? t('search.noneHelpV2') : t('search.noneHelpPortal')} />
           </div>
