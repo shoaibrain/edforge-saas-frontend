@@ -5,7 +5,8 @@
  */
 import type { ComponentType, ReactNode } from "react";
 import { Check } from "lucide-react";
-import { cn, focusRing } from "../../../utils";
+import { cn } from "../../../utils";
+import { TaskAction } from "./TaskAction";
 import { useBreakpoint } from "../../../hooks/useBreakpoint";
 import { useMediaQuery } from "../../../hooks/useMediaQuery";
 
@@ -73,26 +74,15 @@ export function TaskOutcome({
             side && "md:justify-start",
           )}
         >
-          {shown.map((a) => {
-            const Icon = a.icon;
-            return (
-              <button
-                key={a.label}
-                type="button"
-                onClick={a.onPress}
-                className={cn(
-                  "ef-press inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] px-4.5 text-phone-subhead font-semibold",
-                  a.filled
-                    ? "bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]"
-                    : "text-[rgb(var(--tint))]",
-                  focusRing,
-                )}
-              >
-                {Icon ? <Icon aria-hidden="true" className="h-4 w-4" /> : null}
-                {a.label}
-              </button>
-            );
-          })}
+          {shown.map((a) => (
+            <TaskAction
+              key={a.label}
+              label={a.label}
+              icon={a.icon}
+              filled={a.filled}
+              onPress={a.onPress}
+            />
+          ))}
         </div>
       ) : null}
     </div>

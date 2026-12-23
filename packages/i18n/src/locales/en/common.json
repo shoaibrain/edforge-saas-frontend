@@ -58,6 +58,8 @@
   "importKit": {
     "stage": "Stage",
     "stepOf": "step {{n}} of {{total}}",
+    "stepsFinished": "Finished",
+    "allSteps": "all {{total}} steps",
     "stepDone": "done",
     "steps": {
       "bring": "Bring",
@@ -70,6 +72,7 @@
     "rowsWord_one": "row",
     "rowsWord_other": "rows",
     "tabsWord_one": "tab",
+    "keptAsSent": "kept as sent",
     "tabsWord_other": "tabs",
     "bring": {
       "chooseFile": "Choose a file",

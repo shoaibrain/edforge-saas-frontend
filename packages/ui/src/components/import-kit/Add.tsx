@@ -71,7 +71,7 @@ export interface AddResultProps {
   kind?: 'done' | 'undone'
   title: string
   body: ReactNode
-  /** Next steps, the first one filled: "See the students", then "Download rows left out". */
+  /** Next steps, the first one filled (gray once undone): "See the students", then "Download rows left out". */
   actions?: readonly { label: string; onSelect: () => void }[]
   /**
    * The server can undo this import: today only a students import job
@@ -90,16 +90,16 @@ export function AddResult({ kind = 'done', title, body, actions, canUndo = false
   const Icon = RESULT_ICONS[kind]
   const undo = canUndo && onUndo ? onUndo : undefined
   return (
-    <div role="status" className={cn('flex flex-col items-center gap-2.5 px-6 pt-7 pb-6 text-center', className)}>
+    <div role="status" className={cn('flex flex-col items-center gap-2.5 px-6 pt-12 pb-12 text-center md:pt-6', className)}>
       <span aria-hidden="true" className="grid h-18 w-18 place-items-center rounded-full bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]">
         <Icon className="h-10 w-10" strokeWidth={1.5} />
       </span>
       <h2 className={cn(sectionTitle, 'px-0')}>{title}</h2>
       <p className="m-0 max-w-90 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{body}</p>
       {(actions?.length || undo) && (
-        <div className="flex flex-col items-center gap-2">
+        <div className="flex flex-wrap justify-center gap-2">
           {actions?.map((a, i) => (
-            <button key={a.label} type="button" className={i === 0 ? buttons.filled : buttons.plain} onClick={a.onSelect}>
+            <button key={a.label} type="button" className={i > 0 ? buttons.plain : kind === 'undone' ? buttons.gray : buttons.filled} onClick={a.onSelect}>
               {a.label}
             </button>
           ))}

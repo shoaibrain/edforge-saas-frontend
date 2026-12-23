@@ -1,4 +1,5 @@
 export { PageHead, type PageHeadProps, type PageHeadBack } from "./PageHead";
+export { TaskAction, type TaskActionProps } from "./TaskAction";
 export { TaskPage, type TaskPageProps } from "./TaskPage";
 export { TaskLayout, type TaskLayoutProps } from "./TaskLayout";
 export { TaskStep, type TaskStepProps } from "./TaskStep";

@@ -53,7 +53,7 @@ export function PageHead({
       ) : null}
       <div className="mt-2 mb-5 flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h1 className="large-title m-0 text-[rgb(var(--text-primary))]">
+          <h1 className="large-title m-0 text-[rgb(var(--text-primary))] md:touch:text-2xl md:touch:leading-7.5">
             {title}
           </h1>
           {sub ? (

@@ -29,6 +29,8 @@ export interface RowFixesProps {
   onFix: (rowNumber: number, columnId: string, value: string) => void
   onLeaveOut: (rowNumber: number) => void
   onLeaveAllOut: () => void
+  /** Every row that needs a fix, when the list shows only the first few ("Leave all 14 out"). */
+  total?: number
   /** `sheet` types over cells (desktop), `split` puts the chosen row beside the list (iPad), `list` opens a row (phone). */
   layout?: 'sheet' | 'split' | 'list'
   /** The chosen row, for `split` and `list`. */
@@ -37,7 +39,7 @@ export interface RowFixesProps {
   className?: string
 }
 
-export function RowFixes({ rows, columns, onFix, onLeaveOut, onLeaveAllOut, layout, selectedRow, onSelectRow, className }: RowFixesProps) {
+export function RowFixes({ rows, total, columns, onFix, onLeaveOut, onLeaveAllOut, layout, selectedRow, onSelectRow, className }: RowFixesProps) {
   const { t } = useTranslation('common')
   const n = useImportNumber()
   const breakpoint = useBreakpoint()
@@ -50,7 +52,7 @@ export function RowFixes({ rows, columns, onFix, onLeaveOut, onLeaveAllOut, layo
       <div className="flex items-center gap-3 px-1">
         <h2 className={cn(sectionTitle, 'flex-1 px-0')}>{t('importKit.check.rowsToFix')}</h2>
         <button type="button" className={cn(buttons.plain, 'min-h-8')} onClick={onLeaveAllOut}>
-          {t('importKit.check.leaveAllOut', { count: rows.length, n: n(rows.length) })}
+          {t('importKit.check.leaveAllOut', { count: total ?? rows.length, n: n(total ?? rows.length) })}
         </button>
       </div>
       {shape === 'sheet' && <RowFixSheet rows={rows} columns={columns} onFix={onFix} onLeaveOut={onLeaveOut} />}

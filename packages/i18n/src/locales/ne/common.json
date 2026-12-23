@@ -58,6 +58,8 @@
   "importKit": {
     "stage": "चरण",
     "stepOf": "चरण {{n}} / {{total}}",
+    "stepsFinished": "सकियो",
+    "allSteps": "सबै {{total}} चरण",
     "stepDone": "सकियो",
     "steps": {
       "bring": "ल्याउनुहोस्",
@@ -70,6 +72,7 @@
     "rowsWord_one": "पङ्क्ति",
     "rowsWord_other": "पङ्क्ति",
     "tabsWord_one": "ट्याब",
+    "keptAsSent": "पठाएजस्तै राखिएको",
     "tabsWord_other": "ट्याब",
     "bring": {
       "chooseFile": "फाइल छान्नुहोस्",

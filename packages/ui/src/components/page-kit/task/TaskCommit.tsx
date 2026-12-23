@@ -16,6 +16,7 @@
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { cn, focusRingInset } from "../../../utils";
 import { useBreakpoint } from "../../../hooks/useBreakpoint";
 import { useMediaQuery } from "../../../hooks/useMediaQuery";
@@ -39,10 +40,14 @@ export interface TaskCommitProps {
   wayOut?: TaskCommitAction;
   /** The quiet choice ("Keep as draft"). */
   quiet?: TaskCommitAction;
-  /** The one filled button, naming the result with its count. */
-  commit: TaskCommitAction;
+  /** The one filled button, naming the result with its count. Left out while there is nothing to commit (a question to answer first, no access): the foot is the way out alone. */
+  commit?: TaskCommitAction;
   /** Finished: no way out and no outcome line; `quiet` is Done and `commit` the outcome's next step. No foot on a desktop. */
   finished?: boolean;
+  /** Saving: the commit shows this label ("Saving…") and waits. */
+  busy?: string;
+  /** The save failed (FR-4): this line sits beside the commit, which becomes "Try again". */
+  failed?: ReactNode;
 }
 
 const TOUCH = "(hover: none) and (pointer: coarse)";
@@ -79,23 +84,35 @@ export function TaskCommit({
   quiet,
   commit,
   finished,
+  busy,
+  failed,
 }: TaskCommitProps) {
+  const { t } = useTranslation("common");
   const bp = useBreakpoint();
   const touch = useMediaQuery(TOUCH);
   const phone = bp === "phone";
   const tablet = !phone && (touch || bp === "tablet");
   const keyboard = useKeyboardOpen();
   const kbInset = useKeyboardInset(keyboard && (phone || tablet));
-  const line = finished ? null : (blocked ?? outcome);
-  const enabled = commit.enabled !== false && !blocked;
+  const line = finished ? null : (failed ?? blocked ?? outcome);
+  const enabled = commit?.enabled !== false && !blocked && !busy;
+  const lineId = failed
+    ? "task-commit-failed"
+    : blocked
+      ? "task-commit-blocked"
+      : undefined;
+  const lineTone = failed
+    ? "text-[rgb(var(--state-danger-fg))]"
+    : "text-[rgb(var(--text-secondary))]";
 
-  const filled = (
+  const filled = commit && (
     <button
       type="button"
       data-task-commit=""
       onClick={commit.onPress}
       disabled={!enabled}
-      aria-describedby={blocked ? "task-commit-blocked" : undefined}
+      aria-describedby={lineId}
+      aria-busy={busy ? true : undefined}
       className={cn(
         "ef-press inline-flex items-center justify-center gap-2 font-semibold",
         "bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] disabled:cursor-not-allowed disabled:opacity-45",
@@ -106,7 +123,12 @@ export function TaskCommit({
         tablet && "min-w-70 flex-initial basis-auto",
       )}
     >
-      {commit.label}
+      {busy ??
+        (failed
+          ? t("tryAgain", { defaultValue: "Try again" })
+          : phone
+            ? (commit.shortLabel ?? commit.label)
+            : commit.label)}
     </button>
   );
 
@@ -163,8 +185,12 @@ export function TaskCommit({
       >
         {line && !keyboard ? (
           <div
-            id={blocked ? "task-commit-blocked" : undefined}
-            className="order-first basis-full px-2.5 text-center text-sm leading-4.5 text-[rgb(var(--text-secondary))] tabular-nums [&_b]:text-[rgb(var(--text-primary))]"
+            id={lineId}
+            role={failed ? "alert" : undefined}
+            className={cn(
+              "order-first basis-full px-2.5 text-center text-sm leading-4.5 tabular-nums [&_b]:text-[rgb(var(--text-primary))]",
+              lineTone,
+            )}
           >
             {line}
           </div>
@@ -177,7 +203,7 @@ export function TaskCommit({
   }
 
   // Finished on a desktop: the outcome's own buttons carry on; no foot.
-  if (finished) return null;
+  if (finished || (!commit && !line)) return null;
 
   return (
     <div
@@ -188,8 +214,12 @@ export function TaskCommit({
       )}
     >
       <span
-        id={blocked ? "task-commit-blocked" : undefined}
-        className="min-w-0 flex-1 text-sm leading-4.5 text-[rgb(var(--text-secondary))] tabular-nums [&_b]:text-[rgb(var(--text-primary))]"
+        id={lineId}
+        role={failed ? "alert" : undefined}
+        className={cn(
+          "min-w-0 flex-1 text-sm leading-4.5 tabular-nums [&_b]:text-[rgb(var(--text-primary))]",
+          lineTone,
+        )}
       >
         {line}
       </span>
