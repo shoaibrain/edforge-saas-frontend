@@ -41,6 +41,8 @@ export interface MonthDay extends MonthDate {
   weekend: boolean
   today: boolean
   exam: boolean
+  /** The exam run's name on a day it runs ("Winter term exams"). */
+  exams?: string
   /** Why school is shut, when it is a school weekday. */
   closed?: { title: string; common: boolean }
   /** A lane with nothing on this day keeps its place, so a bar stays level across the week. */
@@ -48,11 +50,12 @@ export interface MonthDay extends MonthDate {
   lines: MonthLine[]
   /** How many of `lines` the cell has no room for. */
   more: number
-  /** What a list of the day reads: the lines and the leave, without the exam rule. */
+  /** What a list of the day reads: the lines, the leave and why it is shut, without the exam rule. */
   items: CalendarItem[]
 }
 
 export interface MonthOptions {
+  /** `exams` holds only the runs this viewer is shown: pass none when their layer is off or Find misses them. */
   dates: SchoolDates
   kinds: KindRegistry
   today: string
@@ -69,14 +72,15 @@ export function monthDays(days: readonly MonthDate[], items: readonly CalendarIt
   const cells = days.map((day): MonthDay => {
     const exam = isExam(dates, day.date)
     const closed = closureOn(dates, day.date)
-    // The closed day's own name and the exam rule already say these.
-    const said = (item: CalendarItem) => (closed && kinds.layerOf(item.kind) === 'holidays') || (exam && (item.fold ?? item.opens) !== undefined && kinds.layerOf(item.kind) === 'exams')
+    // The exam rule says these; the closed day's name says why it is shut, so its cell needs no line for it.
+    const ruled = (item: CalendarItem) => exam && (item.fold ?? item.opens) !== undefined && kinds.layerOf(item.kind) === 'exams'
+    const named = (item: CalendarItem) => closed !== undefined && kinds.layerOf(item.kind) === 'holidays'
     const list = dayRows(
-      items.filter((item) => !said(item)),
+      items.filter((item) => !ruled(item)),
       day.date,
       kinds,
     )
-    const rest = list.filter((item) => !isLeave(item)).map((item): MonthLine => ({
+    const rest = list.filter((item) => !isLeave(item) && !named(item)).map((item): MonthLine => ({
       id: item.id,
       kind: item.kind,
       title: item.short ?? item.title,
@@ -89,6 +93,7 @@ export function monthDays(days: readonly MonthDate[], items: readonly CalendarIt
       weekend: isWeekend(dates, day.date),
       today: day.date === today,
       exam,
+      ...(exam && { exams: dates.exams.find((run) => run.start <= day.date && day.date <= (run.end ?? run.start))!.title }),
       ...(closed && { closed: { title: closed.title, common: closed.common ?? false } }),
       bars: [],
       lines: [...rest.filter((line) => line.lead), ...rest.filter((line) => !line.lead)],
@@ -97,7 +102,7 @@ export function monthDays(days: readonly MonthDate[], items: readonly CalendarIt
     }
   })
   const leave = items.filter(isLeave)
-  for (let week = 0; week < cells.length; week += 7) layBars(cells.slice(week, week + 7), leave, dates)
+  for (let week = 0; week < cells.length; week += 7) layBars(cells.slice(week, week + 7), leave)
   for (const cell of cells) {
     if (cell.weekend) continue
     const room = Math.max(0, (cell.closed ? 1 : LINES) - cell.bars.length)
@@ -107,14 +112,13 @@ export function monthDays(days: readonly MonthDate[], items: readonly CalendarIt
 }
 
 /** Puts each run in the first lane that is free where it starts; exams go before leave. */
-function layBars(week: MonthDay[], leave: readonly CalendarItem[], dates: SchoolDates) {
+function layBars(week: MonthDay[], leave: readonly CalendarItem[]) {
   const runs: { from: number; to: number; bar: Omit<MonthBar, 'first' | 'last'> }[] = []
   week.forEach((day, from) => {
     if (!day.exam || week[from - 1]?.exam) return
     let to = from
     while (week[to + 1]?.exam) to++
-    const run = dates.exams.find((each) => each.start <= day.date && day.date <= (each.end ?? each.start))!
-    runs.push({ from, to, bar: { id: `exam-${day.date}`, type: 'exam', title: run.title } })
+    runs.push({ from, to, bar: { id: `exam-${day.date}`, type: 'exam', title: day.exams! } })
   })
   for (const item of leave) {
     const on = week.flatMap((day, i) => (!day.weekend && item.start <= day.date && day.date <= (item.end ?? item.start) ? [i] : []))
