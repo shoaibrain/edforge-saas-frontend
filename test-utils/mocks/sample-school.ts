@@ -19,6 +19,7 @@ import {
   studentsOf,
   workspaceSettingsDto,
 } from '../fixtures/sample-school'
+import { attendanceOverview, classPeriods, financeDashboard, paymentsSummary, schoolLeave, schoolTimetable, sectionsSummary, staffAttendance, staffSummary } from '../fixtures/sample-school/today'
 
 const A = '/api/academics'
 
@@ -30,6 +31,8 @@ function page<T>(rows: readonly T[], url: URL, fallbackLimit = 50) {
   return { items: rows.slice(start, end), hasMore, ...(hasMore ? { lastEvaluatedKey: String(end) } : {}), total: rows.length }
 }
 const csv = (url: URL, key: string) => (url.searchParams.get(key) ?? '').split(',').filter(Boolean)
+/** A Today read the story doesn't give answers 404, never an invented figure. */
+const story = <T,>(body: T | null, request: Request) => (body === null ? notFound(new URL(request.url).pathname) : HttpResponse.json(body))
 const notFound = (path: string) => HttpResponse.json({ message: `${path} is not in the sample school` }, { status: 404 })
 
 function byGrade(): Record<string, number> {
@@ -71,10 +74,13 @@ export function sampleSchoolHandlers(): HttpHandler[] {
     }),
     http.get(`${A}/sections`, ({ request }) => {
       const url = new URL(request.url)
+      if (url.searchParams.get('view') === 'timetable') return url.searchParams.get('scope') === 'school' && url.searchParams.get('date') === SAMPLE.now.date ? story(schoolTimetable(), request) : notFound(url.pathname)
       const teacherId = url.searchParams.get('teacherId')
       const rows = SAMPLE.classes.filter((c) => !teacherId || c.homeroomStaffId === teacherId).map(sectionDto)
       return HttpResponse.json(page(rows, url, 200))
     }),
+    // Before sections/:sectionId, which would read "summary" as an id.
+    http.get(`${A}/sections/summary`, ({ request }) => (new URL(request.url).searchParams.get('date') === SAMPLE.now.date ? story(sectionsSummary(), request) : notFound(new URL(request.url).pathname))),
     http.get(`${A}/sections/:sectionId/students`, ({ params, request }) => {
       const c = SAMPLE.classes.find((x) => x.id === params.sectionId)
       return c ? HttpResponse.json({ items: studentsOf(c).map(studentDto), hasMore: false }) : notFound(new URL(request.url).pathname)
@@ -83,6 +89,7 @@ export function sampleSchoolHandlers(): HttpHandler[] {
       const c = SAMPLE.classes.find((x) => x.id === params.sectionId)
       return c ? HttpResponse.json(sectionDto(c)) : notFound(new URL(request.url).pathname)
     }),
+    http.get(`${A}/attendance/overview`, ({ request }) => story(attendanceOverview(), request)),
     http.get(`${A}/attendance/summary`, () => HttpResponse.json(todaySummary())),
     http.get(`${A}/dashboard/overview`, () =>
       HttpResponse.json({
@@ -105,9 +112,31 @@ export function sampleSchoolHandlers(): HttpHandler[] {
     http.get(`${A}/schools/:schoolId/families`, ({ request }) => HttpResponse.json(page(SAMPLE.families.map(familyListItem), new URL(request.url)))),
 
     http.get('/api/staff', ({ request }) => HttpResponse.json(page(SAMPLE.staff.map(staffDto), new URL(request.url), 100))),
+    // Before staff/:staffId, which would read "summary" as an id.
+    http.get('/api/staff/summary', ({ request }) => story(staffSummary(), request)),
     http.get('/api/staff/:staffId', ({ params, request }) => {
       const p = SAMPLE.staff.find((x) => x.id === params.staffId)
       return p ? HttpResponse.json(staffDto(p)) : notFound(new URL(request.url).pathname)
     }),
+    http.get('/api/schools/:schoolId/class-periods', ({ request }) => {
+      const items = classPeriods()
+      return items ? HttpResponse.json({ items, hasMore: false, total: items.length }) : notFound(new URL(request.url).pathname)
+    }),
+    http.get('/api/schools/:schoolId/staff-attendance', ({ request }) => {
+      const q = new URL(request.url).searchParams
+      return story(staffAttendance(q.get('from') ?? '', q.get('to') ?? ''), request)
+    }),
+    http.get('/api/schools/:schoolId/leave', ({ request }) => {
+      const q = new URL(request.url).searchParams
+      if (q.get('involving')) return notFound(new URL(request.url).pathname)
+      const items = schoolLeave(q.get('from') ?? '', q.get('to') ?? '', q.get('status'))
+      return items ? HttpResponse.json({ items, truncated: false }) : notFound(new URL(request.url).pathname)
+    }),
+
+    http.get('/api/finance/schools/:schoolId/payments/summary', ({ request }) => {
+      const q = new URL(request.url).searchParams
+      return story(paymentsSummary(q.get('from') ?? '', q.get('to') ?? ''), request)
+    }),
+    http.get('/api/finance/schools/:schoolId/dashboard/summary', ({ request }) => story(financeDashboard(), request)),
   ]
 }

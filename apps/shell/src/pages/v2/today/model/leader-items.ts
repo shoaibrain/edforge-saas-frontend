@@ -126,11 +126,13 @@ function awayWhy(leave: LeaveToday, today: string): string | null {
   return days > 0 && days < 7 ? `is at training until ${WEEKDAY[end.getUTCDay()]}` : null
 }
 
-/** Covers already arranged, on the period they cover. Said only when the absence's reason is one the design words. */
-export function coverItems(periods: readonly DayClassPeriod[], leave: readonly LeaveToday[], today: string): LeaderItem[] {
+/** Covers already arranged, on the period they cover, until it ends. Said only when the absence's reason is one the design words. */
+export function coverItems(periods: readonly DayClassPeriod[], leave: readonly LeaveToday[], today: string, now: string): LeaderItem[] {
   const byId = new Map(leave.map((l) => [l.leaveId, l]))
+  const at = minutesOf(now)
   const out: LeaderItem[] = []
   for (const p of periods) {
+    if (!(time(p.endTime) > at)) continue
     if (!p.cover?.substituteName || !p.cover.leaveId || !p.courseName || !p.room) continue
     const l = byId.get(p.cover.leaveId)
     const why = l && awayWhy(l, today)

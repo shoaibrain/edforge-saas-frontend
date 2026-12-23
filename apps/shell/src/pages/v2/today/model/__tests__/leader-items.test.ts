@@ -63,12 +63,16 @@ describe('covers already arranged', () => {
   const leave: LeaveToday = { leaveId: 'L1', staffId: 'rd', staffName: 'Ryan Doyle', leaveType: 'professional_development', endDate: '2027-02-12', status: 'approved' }
 
   it('says who covers whom and why, on the period', () => {
-    expect(coverItems([p], [leave], TODAY)).toEqual([{ key: 'cover-11b-p3', periodId: 'p3', title: 'Walter Lawson is covering Grade 11 B Science', sub: 'Ryan Doyle is at training until Friday · Room 303' }])
+    expect(coverItems([p], [leave], TODAY, NOW)).toEqual([{ key: 'cover-11b-p3', periodId: 'p3', title: 'Walter Lawson is covering Grade 11 B Science', sub: 'Ryan Doyle is at training until Friday · Room 303' }])
   })
 
   it('stays off the page when the reason is not one the design words', () => {
-    expect(coverItems([p], [{ ...leave, leaveType: 'sick' }], TODAY)).toEqual([])
-    expect(coverItems([p], [], TODAY)).toEqual([])
+    expect(coverItems([p], [{ ...leave, leaveType: 'sick' }], TODAY, NOW)).toEqual([])
+    expect(coverItems([p], [], TODAY, NOW)).toEqual([])
+  })
+
+  it('leaves a cover off once its period has ended', () => {
+    expect(coverItems([p], [leave], TODAY, '12:15')).toEqual([])
   })
 })
 

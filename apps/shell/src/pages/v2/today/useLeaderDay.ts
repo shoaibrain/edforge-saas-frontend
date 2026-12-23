@@ -51,7 +51,7 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
         items.push(...noTeacherItems(periods, day, list, now))
       }
     }
-    if (ok(away.state) && away.data) items.push(...coverItems(periods, away.data.items, today))
+    if (ok(away.state) && away.data) items.push(...coverItems(periods, away.data.items, today, now))
     if (ok(waiting.state) && waiting.data) {
       const pending = waiting.data.items.map((l) => ({ ...l, requestedOn: l.createdAt?.slice(0, 10) }))
       const it = leaveItem(pending, today)
