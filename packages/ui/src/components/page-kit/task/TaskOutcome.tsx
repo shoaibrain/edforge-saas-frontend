@@ -1,0 +1,44 @@
+/**
+ * After the commit (rubric 8): an honest outcome and the next step. On a phone
+ * it is centred; from 768px it sits at the leading edge with where things went
+ * beside it, in the Task layout's columns.
+ */
+import type { ReactNode } from 'react'
+import { Check } from 'lucide-react'
+import { cn } from '../../../utils'
+
+export interface TaskOutcomeProps {
+  title: ReactNode
+  /** What happened, in numbers, and what needs a hand. */
+  detail: ReactNode
+  /** The next steps: one filled at most, the rest plain. */
+  actions?: ReactNode
+  /** Where they went, beside the outcome from 768px. */
+  side?: ReactNode
+}
+
+export function TaskOutcome({ title, detail, actions, side }: TaskOutcomeProps) {
+  const done = (
+    <div data-task-outcome="" className={cn('mx-auto my-6 max-w-140 text-center', side && 'md:m-0 md:text-left')}>
+      <span
+        aria-hidden="true"
+        className={cn(
+          'mx-auto mb-3.5 grid h-18 w-18 place-items-center rounded-full bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]',
+          side && 'md:mx-0',
+        )}
+      >
+        <Check className="h-10 w-10" strokeWidth={2} />
+      </span>
+      <h2 className="m-0 font-display text-2xl leading-7.5 font-[650] [font-variation-settings:'wdth'_88] text-[rgb(var(--text-primary))]">{title}</h2>
+      <p className="mt-2 mb-4.5 text-phone-subhead text-[rgb(var(--text-secondary))]">{detail}</p>
+      {actions ? <div className={cn('flex flex-wrap justify-center gap-2', side && 'md:justify-start')}>{actions}</div> : null}
+    </div>
+  )
+  if (!side) return done
+  return (
+    <div className="md:mt-6 md:grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:items-start md:gap-6">
+      <div className="min-w-0">{done}</div>
+      <div className="hidden min-w-0 md:block">{side}</div>
+    </div>
+  )
+}

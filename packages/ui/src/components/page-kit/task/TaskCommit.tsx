@@ -1,0 +1,177 @@
+/**
+ * A task's foot (BB-2, DK-16): the outcome in words above the way out, the
+ * quiet choice and the one filled commit that names what it does. It lies flat
+ * on the foot edge, never a floating pill, and a page with it has no dock (N-8).
+ *
+ * - Desktop: the bar spans from the sidebar's edge; outcome at the leading end,
+ *   then the quiet button and the commit.
+ * - Phone and a tablet in the hand: the outcome on its own line, then the way
+ *   out as a glass circle (its name beside it on a tablet), the quiet button
+ *   and the commit. With the keyboard up only the commit rides above it.
+ * - When it can't run, the reason replaces the outcome (rubric 6). Finished,
+ *   only Done is left: there is nothing to cancel.
+ */
+import { useEffect, useState, type ReactNode } from 'react'
+import { X } from 'lucide-react'
+import { cn, focusRingInset } from '../../../utils'
+import { useBreakpoint } from '../../../hooks/useBreakpoint'
+import { useMediaQuery } from '../../../hooks/useMediaQuery'
+import { useKeyboardOpen } from '../../../hooks/useDeviceSignals'
+
+export interface TaskCommitAction {
+  label: string
+  /** A shorter name for a phone, where the foot has less room ("Draft"). */
+  shortLabel?: string
+  onPress: () => void
+  /** @default true */
+  enabled?: boolean
+}
+
+export interface TaskCommitProps {
+  /** The outcome in words: "34 invoices · <b>$164,970</b> in total". */
+  outcome?: ReactNode
+  /** Why the commit can't run yet; replaces the outcome. */
+  blocked?: ReactNode
+  /** The way out ("Cancel"). The page asks before discarding changes. */
+  wayOut?: TaskCommitAction
+  /** The quiet choice ("Keep as draft"). */
+  quiet?: TaskCommitAction
+  /** The one filled button, naming the result with its count. */
+  commit: TaskCommitAction
+  /** Finished: only the commit is shown (it reads "Done"). */
+  finished?: boolean
+}
+
+const TOUCH = '(hover: none) and (pointer: coarse)'
+
+/** The scroll edge behind the bar: content fades under it as it scrolls (BB-1). */
+const EDGE =
+  "before:pointer-events-none before:absolute before:inset-x-0 before:-top-5 before:bottom-0 before:-z-10 before:bg-[var(--scroll-edge-bg)] before:[-webkit-backdrop-filter:var(--scroll-edge-filter)] before:[backdrop-filter:var(--scroll-edge-filter)] before:[mask-image:linear-gradient(to_top,black_calc(100%-24px),transparent)] before:content-['']"
+
+function useKeyboardInset(open: boolean): number {
+  const [inset, setInset] = useState(0)
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!open || !vv) {
+      setInset(0)
+      return
+    }
+    const read = () => setInset(Math.max(0, window.innerHeight - vv.height - vv.offsetTop))
+    read()
+    vv.addEventListener('resize', read)
+    vv.addEventListener('scroll', read)
+    return () => {
+      vv.removeEventListener('resize', read)
+      vv.removeEventListener('scroll', read)
+    }
+  }, [open])
+  return inset
+}
+
+export function TaskCommit({ outcome, blocked, wayOut, quiet, commit, finished }: TaskCommitProps) {
+  const bp = useBreakpoint()
+  const touch = useMediaQuery(TOUCH)
+  const phone = bp === 'phone'
+  const tablet = !phone && (touch || bp === 'tablet')
+  const keyboard = useKeyboardOpen()
+  const kbInset = useKeyboardInset(keyboard && (phone || tablet))
+  const line = blocked ?? outcome
+  const enabled = commit.enabled !== false && !blocked
+
+  const filled = (
+    <button
+      type="button"
+      data-task-commit=""
+      onClick={commit.onPress}
+      disabled={!enabled}
+      aria-describedby={blocked ? 'task-commit-blocked' : undefined}
+      className={cn(
+        'ef-press inline-flex items-center justify-center gap-2 font-semibold',
+        'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] disabled:bg-[rgb(var(--background-tertiary))] disabled:text-[rgb(var(--text-tertiary))]',
+        focusRingInset,
+        phone || tablet ? 'h-13.5 min-w-0 flex-1 basis-0 rounded-full px-3.5 text-phone-body leading-5' : 'min-h-11 rounded-[var(--radius-md)] px-4.5 text-phone-subhead',
+        tablet && 'min-w-70 flex-initial basis-auto',
+      )}
+    >
+      {commit.label}
+    </button>
+  )
+
+  if (phone || tablet) {
+    const lead = wayOut && !finished && (
+      <button
+        type="button"
+        data-task-way-out=""
+        onClick={wayOut.onPress}
+        aria-label={wayOut.label}
+        className={cn(
+          'ef-glass-clear-control ef-press relative inline-flex h-13.5 flex-none items-center justify-center rounded-full text-[rgb(var(--text-primary))]',
+          tablet ? 'max-w-55 gap-1.5 pr-5 pl-3.5 text-base leading-5 font-semibold' : 'w-13.5',
+          focusRingInset,
+        )}
+      >
+        <X aria-hidden="true" className={cn('text-[rgb(var(--tint))]', tablet ? 'h-6 w-6' : 'h-5.5 w-5.5')} />
+        {tablet ? <span className="whitespace-nowrap">{wayOut.label}</span> : null}
+      </button>
+    )
+    const plain = quiet && !finished && (
+      <button
+        type="button"
+        onClick={quiet.onPress}
+        disabled={quiet.enabled === false}
+        className={cn('ef-press inline-flex h-13.5 flex-initial items-center justify-center rounded-full px-3.5 text-phone-body leading-5 font-semibold text-[rgb(var(--tint))]', focusRingInset)}
+      >
+        {phone ? (quiet.shortLabel ?? quiet.label) : quiet.label}
+      </button>
+    )
+    return (
+      <div
+        data-task-foot={phone ? 'phone' : 'tablet'}
+        style={keyboard ? { bottom: kbInset } : undefined}
+        className={cn(
+          'fixed inset-x-0 bottom-0 z-[9] flex flex-wrap items-center gap-2',
+          phone ? 'px-2.5 pt-2.5 pb-6' : 'justify-center px-8 pt-3 pb-7',
+          keyboard && 'pb-2',
+          EDGE,
+        )}
+      >
+        {line && !keyboard ? (
+          <div
+            id={blocked ? 'task-commit-blocked' : undefined}
+            className="order-first basis-full px-2.5 text-center text-sm leading-4.5 text-[rgb(var(--text-secondary))] tabular-nums [&_b]:text-[rgb(var(--text-primary))]"
+          >
+            {line}
+          </div>
+        ) : null}
+        {keyboard ? null : lead}
+        {keyboard ? null : plain}
+        {filled}
+      </div>
+    )
+  }
+
+  return (
+    <div
+      data-task-foot="desktop"
+      className={cn('fixed right-0 bottom-0 left-[var(--shell-main-left,var(--sidebar))] z-[9] flex items-center gap-3 px-8 pt-3.5 pb-5', EDGE)}
+    >
+      <span
+        id={blocked ? 'task-commit-blocked' : undefined}
+        className="min-w-0 flex-1 text-sm leading-4.5 text-[rgb(var(--text-secondary))] tabular-nums [&_b]:text-[rgb(var(--text-primary))]"
+      >
+        {line}
+      </span>
+      {quiet && !finished ? (
+        <button
+          type="button"
+          onClick={quiet.onPress}
+          disabled={quiet.enabled === false}
+          className={cn('ef-press inline-flex min-h-11 items-center rounded-[var(--radius-md)] px-4.5 text-phone-subhead font-semibold text-[rgb(var(--tint))]', focusRingInset)}
+        >
+          {quiet.label}
+        </button>
+      ) : null}
+      {filled}
+    </div>
+  )
+}
