@@ -105,6 +105,8 @@ export function isTaskScreen(pathname: string, search: Record<string, unknown>):
   if (path === '/people/attendance' && search.mode === 'mark') return true
   // Creating a record is one task from start to save.
   if (/\/(new|create)$/.test(path) || /\/edit$/.test(path)) return true
+  // Take attendance for one class, until it is saved (?saved=1 is the pushed saved page).
+  if (/^\/academics\/classrooms\/[^/]+\/attendance$/.test(path) && search.saved === undefined) return true
   // The attendance kit's development page (FS-16): the class roll until it is saved.
   if (path === '/dev/attendance' && search.kind !== 'safety' && search.saved === undefined) return true
   return false
