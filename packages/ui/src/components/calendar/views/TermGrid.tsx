@@ -78,7 +78,7 @@ export function TermGrid({ term, name, today, weekdays, formatNumber, formatDate
                   type="button"
                   aria-current={now ? 'date' : undefined}
                   onClick={() => onOpen(week.start)}
-                  className="flex w-full flex-col border-0 bg-transparent p-0 text-left after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[rgb(var(--border-focus))]"
+                  className="flex w-full flex-col border-0 bg-transparent p-0 text-left after:absolute after:inset-0 after:z-[1] after:rounded-xl after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[rgb(var(--border-focus))]"
                 >
                   <b className={cn('text-phone-subhead leading-5', week.number === undefined ? 'font-medium text-text-secondary' : 'font-semibold')}>
                     {week.number === undefined ? words.break : words.numbered(week.number)}

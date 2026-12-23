@@ -35,7 +35,7 @@ export function YearGrid({ months, weekdays, onOpen, words = MARK_WORDS, classNa
                 type="button"
                 aria-current={current ? 'date' : undefined}
                 onClick={() => onOpen(month.id)}
-                className="flex w-full items-baseline justify-between border-0 bg-transparent p-0 text-left after:absolute after:inset-0 after:rounded-[14px] after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[rgb(var(--border-focus))]"
+                className="flex w-full items-baseline justify-between border-0 bg-transparent p-0 text-left after:absolute after:inset-0 after:z-[1] after:rounded-[14px] after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[rgb(var(--border-focus))]"
               >
                 <b className="text-phone-subhead font-bold leading-5">{month.name}</b> <span className="text-xs font-normal leading-5.5 text-text-tertiary">{month.year}</span>
               </button>
