@@ -1,32 +1,41 @@
 /**
- * OfflineBanner (#717 spec §10.4): says what is true — the work is kept on this
- * phone — and nothing more. Renders only while the browser is offline.
+ * The whole page is offline, as the kit draws it (`offlineBanner`, `.banner`):
+ * one quiet band at the top of the page that says what is showing and that
+ * changes wait on this device. It is only for the whole page; a save that waits
+ * says so in its own save bar (FR-2). Renders while the browser is offline,
+ * or when `offline` says so.
  */
 import { WifiOff } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '../../utils'
 import { useOnlineStatus } from '../../hooks/useDeviceSignals'
-import { useHigLabels } from './labels'
 
 export interface OfflineBannerProps {
-  /** Override the message, e.g. for a screen that saves nothing locally. */
+  /** The time the page's figures are from, in the school's format: "10:40 AM". */
+  since?: string
+  /** Override the sentence, e.g. for a page that saves nothing on this device. */
   message?: string
+  /** Show it whatever the browser reports (a page that knows its own connection). */
+  offline?: boolean
   className?: string
 }
 
-export function OfflineBanner({ message, className }: OfflineBannerProps) {
+export function OfflineBanner({ since, message, offline, className }: OfflineBannerProps) {
   const online = useOnlineStatus()
-  const labels = useHigLabels()
-  if (online) return null
+  const { t } = useTranslation('common')
+  if (offline === false || (offline === undefined && online)) return null
+  const text =
+    message ??
+    (since
+      ? t('states.offline.since', {
+          since,
+          defaultValue: 'No internet. Showing what was here at {{since}}. Changes wait on this device and send by themselves.',
+        })
+      : t('states.offline.now', { defaultValue: 'No internet. Changes wait on this device and send by themselves.' }))
   return (
-    <div
-      role="status"
-      className={cn(
-        'flex min-h-9 items-center gap-2 bg-[rgb(var(--state-warning-bg))] px-4 py-2 text-sm font-semibold leading-snug text-[rgb(var(--state-warning-fg))]',
-        className,
-      )}
-    >
-      <WifiOff aria-hidden="true" className="h-4 w-4 flex-none" />
-      {message ?? labels.offline}
+    <div role="status" className={cn('ef-banner', className)}>
+      <WifiOff aria-hidden="true" />
+      <span>{text}</span>
     </div>
   )
 }
