@@ -1,17 +1,40 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignoreBinaries": ["eslint", "docker-compose"],
+  "ignoreBinaries": [
+    "eslint",
+    "docker-compose"
+  ],
   "workspaces": {
     ".": {
-      "entry": ["scripts/**/*.{mjs,js,ts}", "api/*.mjs", "e2e/**/*.ts", "test-utils/**/*.{ts,tsx}"],
-      "project": ["scripts/**/*.{mjs,js,ts}", "api/**/*.mjs", "e2e/**/*.ts", "test-utils/**/*.{ts,tsx}"]
+      "entry": [
+        "scripts/**/*.{mjs,js,ts}",
+        "api/*.mjs",
+        "e2e/**/*.ts",
+        "test-utils/**/*.{ts,tsx}"
+      ],
+      "project": [
+        "scripts/**/*.{mjs,js,ts}",
+        "api/**/*.mjs",
+        "e2e/**/*.ts",
+        "test-utils/**/*.{ts,tsx}"
+      ]
     },
     "apps/*": {
-      "project": ["src/**/*.{ts,tsx}"],
-      "entry": ["src/pages/_golden/*/index.tsx", "src/pages/v2/*/index.tsx", "src/pages/v2/*/roles.ts"]
+      "project": [
+        "src/**/*.{ts,tsx}"
+      ],
+      "entry": [
+        "{index,main}.{js,mjs,cjs,jsx,ts,tsx}",
+        "src/{index,main}.{js,mjs,cjs,jsx,ts,tsx}",
+        "src/pages/_golden/*/index.tsx",
+        "src/pages/v2/*/index.tsx",
+        "src/pages/v2/*/roles.ts"
+      ]
     },
     "packages/*": {
-      "project": ["src/**/*.{ts,tsx}"]
+      "project": [
+        "src/**/*.{ts,tsx}"
+      ]
     }
   }
 }
