@@ -511,3 +511,5 @@ export {
 export * from './components/two-person-request'
 // School paper (SP-1..SP-6): what a school hands out, in the school's brand
 export * from './components/school-paper'
+// Conversation layout (locked pending/conversations, messages/segments, messages/supervised)
+export * from './components/page-kit/conversation'
