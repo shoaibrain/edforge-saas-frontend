@@ -36,7 +36,14 @@ it.each([
   ['lessonPlanSchema', 'LessonPlan and LessonCoverage'],
   ['classroomStreamSchema', 'ClassPost and PostComment'],
   ['putCalendarEventDetailSchema', 'DayEvents and DayEventDetail'],
+  ['noticeReadersSchema', 'NoticeReaders, NoticePerson and NoticeReminded'],
+  ['conversationOfficeSchema', 'OfficeDesk, Conversation and ConversationPage.office'],
+  ['conversationAttachmentThumbnailSchema', 'MessageFile, MessageThumbnail and FirstMessage'],
   ['attendanceNudgeRequestSchema', 'AttendanceReminder and ReminderOutcome'],
 ])('%s is not published, so we keep %s in kinds/unpublished.ts', (name, copy) => {
   expect(names, `Published now: replace ${copy}`).not.toContain(name)
+})
+
+it('the absence note queue has no readOnly, so we keep AbsenceNoteQueue and AbsenceNotesSent in kinds/unpublished.ts (edforge PR 2484)', () => {
+  expect(Object.keys(published.whatsappQueueSchema.shape), 'Published now: replace both').not.toContain('readOnly')
 })

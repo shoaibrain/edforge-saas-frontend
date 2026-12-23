@@ -244,6 +244,7 @@ const notice = [
 ]
 
 const M = '/messages/conversations'
+const A = '/messages/guardians/absence'
 const message = [
   read('useConversations', () => kinds.useConversations(S), M, { schoolId: S }),
   read('useSupervisedConversations', () => kinds.useSupervisedConversations(S), `${M}/supervised`, { schoolId: S }),
@@ -252,6 +253,12 @@ const message = [
   write('useSendMessage', () => kinds.useSendMessage(S, 'v1'), { text: 'Hi' }, 'POST', `${M}/v1/messages`, { schoolId: S, text: 'Hi' }),
   write('useMarkConversationRead', () => kinds.useMarkConversationRead(S, 'v1'), 41, 'POST', `${M}/v1/read`, { schoolId: S, seq: 41 }),
   read('useAbsenceNoteQueue', () => kinds.useAbsenceNoteQueue(S), '/messages/whatsapp/queue', { schoolId: S }),
+  read('useMessageFile', () => kinds.useMessageFile(S, 'v1', 'a1'), `${M}/v1/attachments/a1`, { schoolId: S }),
+  read('useAbsenceNoteTemplate', () => kinds.useAbsenceNoteTemplate(S), `${A}/template`, { schoolId: S }),
+  read('useAbsenceNotes', () => kinds.useAbsenceNotes(S, 'q1'), `${A}/q1`, { schoolId: S }),
+  write('useSaveAbsenceNoteTemplate', () => kinds.useSaveAbsenceNoteTemplate(S), { language: 'en-US', body: 'Absent' }, 'PUT', `${A}/template?schoolId=s1`, { language: 'en-US', body: 'Absent' }),
+  write('useCheckAbsenceNotes', () => kinds.useCheckAbsenceNotes(S), { date: DAY, studentIds: ['st1'] }, 'POST', A, { schoolId: S, date: DAY, studentIds: ['st1'], dryRun: true, whatsapp: true }),
+  write('useQueueAbsenceNotes', () => kinds.useQueueAbsenceNotes(S), { date: DAY, studentIds: ['st1'], requestId: 'r1' }, 'POST', A, { schoolId: S, date: DAY, studentIds: ['st1'], requestId: 'r1', whatsapp: true }),
   write('useMarkAbsenceNote', () => kinds.useMarkAbsenceNote(S), { status: 'opened' }, 'POST', '/messages/whatsapp/queue/mark', { schoolId: S, status: 'opened' }),
 ]
 
@@ -295,6 +302,12 @@ const post = { kind: 'classwork', postId: 'w1' } as const
 /** Built on the backend and not deployed: each of these is off until the server's next release. */
 const EV = `/schools/s1/calendar-dates/${DAY}/events`
 const NEXT_RELEASE: Row[] = [
+  read('useNoticeReaders', () => kinds.useNoticeReaders(S, 'n1'), `${N}/n1/readers`, { schoolId: S }),
+  read('useMessageFile', () => kinds.useMessageFile(S, null, 'a1'), `${M}/draft-attachments/a1`, { schoolId: S }),
+  read('useMessageThumbnail', () => kinds.useMessageThumbnail(S, 'v1', 'a1'), `${M}/v1/attachments/a1/thumbnail`, { schoolId: S }),
+  write('useRemindNotice', () => kinds.useRemindNotice(S), 'n1', 'POST', `${N}/n1/remind?schoolId=s1`),
+  write('useAssignConversation', () => kinds.useAssignConversation(S), { conversationId: 'v1', staffId: 't1', version: 2 }, 'POST', `${M}/v1/assign`, { schoolId: S, staffId: 't1', version: 2 }),
+  write('useCloseConversation', () => kinds.useCloseConversation(S), { conversationId: 'v1', version: 3 }, 'POST', `${M}/v1/close`, { schoolId: S, version: 3 }),
   read('useHostelFeePreview', () => kinds.useHostelFeePreview(S, 'st1', { academicYear: '2026-27', billingPeriod: '2027-02' }), `${school}/residential/students/st1/hostel-fee-preview`, { academicYear: '2026-27', billingPeriod: '2027-02' }),
   read('useMyTrips', () => kinds.useMyTrips(S), '/academics/transport/my-trips', { schoolId: S }),
   read('useClassTeachers', () => kinds.useClassTeachers(S, { staffId: 't1' }), '/academics/sections/class-teachers', { schoolId: S, staffId: 't1' }),
@@ -340,14 +353,14 @@ describe('every hook asks for exactly one thing', () => {
 
   it('covers every hook the kinds export', () => {
     const tested = new Set([...ROWS, ...NEXT_RELEASE].map((row) => row.hook))
-    // Its three steps have their own test below.
-    tested.add('useAddSchoolDocument')
+    // Their several steps have their own tests below.
+    tested.add('useAddSchoolDocument').add('useUploadMessageFile')
     expect(Object.keys(kinds).filter((name) => /^use(?!Kind)/.test(name) && !tested.has(name))).toEqual([])
   })
 })
 
-/** Written in edforge #2393, not deployed. */
-const NOT_DEPLOYED = new Set(['/academics/attendance/follow-ups'])
+/** Not deployed (edforge #2393), or deployed and left out of the server's own list until edforge PR 2484. */
+const NOT_LISTED = new Set(['/academics/attendance/follow-ups', A, `${A}/template`, `${A}/q1`])
 
 const spec = process.env.EDFORGE_API_SPEC
 describe('against the deployed API', () => {
@@ -356,7 +369,7 @@ describe('against the deployed API', () => {
     const routes = Object.entries(paths).flatMap(([path, methods]) =>
       Object.keys(methods).map((method) => ({ method: method.toUpperCase(), path: new RegExp(`^${path.replace(/\{[^}]+\}/g, '[^/]+')}$`) })),
     )
-    const unknown = ROWS.map(({ call: [method, url] }) => [method, url.split('?')[0] ?? ''] as const).filter(([method, url]) => !NOT_DEPLOYED.has(url) && !routes.some((r) => r.method === method && r.path.test(url)))
+    const unknown = ROWS.map(({ call: [method, url] }) => [method, url.split('?')[0] ?? ''] as const).filter(([method, url]) => !NOT_LISTED.has(url) && !routes.some((r) => r.method === method && r.path.test(url)))
     expect(unknown).toEqual([])
   })
 })
@@ -574,5 +587,33 @@ describe('adding a school document', () => {
     const error = await add(async () => ({ ok: false, status: 403 }))
     expect(error).toBeInstanceOf(kinds.DocumentUploadError)
     expect(calls.at(-1)).toMatchObject({ method: 'DELETE', url: `${D}/d1?schoolId=s1` })
+  })
+})
+
+describe('sending a file with a message', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const file = new File(['x'], 'trip.pdf', { type: 'application/pdf' })
+  const announced = { schoolId: S, fileName: 'trip.pdf', fileType: 'application/pdf', fileSize: 1 }
+
+  it.each([
+    ['v1', `${M}/v1/attachments`],
+    [null, `${M}/draft-attachments`],
+  ])('in conversation %s: announces it, stores it, and gives its id', async (conversationId, url) => {
+    const index = await import('../index')
+    vi.spyOn(index, 'apiPost').mockResolvedValueOnce({ attachmentId: 'a1', uploadUrl: 'https://files.test/a1' })
+    const put = vi.fn(async () => ({ ok: true }))
+    vi.stubGlobal('fetch', put)
+    const { result } = mount(() => kinds.useUploadMessageFile(S, conversationId))
+    await act(async () => expect(await result.current.mutateAsync(file)).toBe('a1'))
+    expect(index.apiPost).toHaveBeenLastCalledWith(url, announced, expect.anything())
+    expect(put).toHaveBeenCalledWith('https://files.test/a1', expect.objectContaining({ method: 'PUT', body: file }))
+  })
+
+  it('gives no id when the file does not get through', async () => {
+    const index = await import('../index')
+    vi.spyOn(index, 'apiPost').mockResolvedValueOnce({ attachmentId: 'a1', uploadUrl: 'https://files.test/a1' })
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 403 })))
+    const { result } = mount(() => kinds.useUploadMessageFile(S, 'v1'))
+    await act(() => expect(result.current.mutateAsync(file)).rejects.toBeInstanceOf(kinds.DocumentUploadError))
   })
 })

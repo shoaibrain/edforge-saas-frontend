@@ -4,19 +4,28 @@
  * `unpublished-types.test.ts` says @aibrains/shared-types has them.
  */
 import type {
+  AbsenceTextSendDto,
   ApprovalNudgeRequestDto,
   BoardingScansDto,
   BusTripDirection,
   CalendarEventDto,
   ClassworkAttachmentDto,
   ClassworkItemType,
+  ConversationMemberDto,
+  ConversationMessagesDto,
+  ConversationPartyDto,
+  ConversationSummaryDto,
   DuplicateCandidateGroupDto,
   ExpiringDocumentDto,
   InquiryActivityResponseDto,
   InquiryResponseDto,
   LessonResponseDto,
+  MessageAttachmentDto,
+  NoticeResponseDto,
   RouteStop,
+  StartConversationDto,
   TripViewDto,
+  WhatsappQueueDto,
 } from '@aibrains/shared-types'
 
 /** One hostel fee for one billing period. PR 2446 at 79305dee1c82028877d3d3ccb344348e6eec87a6. */
@@ -236,3 +245,77 @@ export interface DayEvents {
   date: string
   items: DayEvent[]
 }
+
+/** Someone a notice was meant for. PR 2479 at af21d671dc2451d319722d0e98eda862859e4291, with the two below. */
+export interface NoticePerson {
+  party: string
+  kind: 'guardian' | 'student' | 'staff'
+  name: string
+  /** For a family: the students who bring this person in. */
+  students?: { studentId: string; name: string }[]
+  /** For staff: their role at the school. */
+  role?: string
+}
+
+export interface NoticeReaders {
+  noticeId: string
+  audience: NoticeResponseDto['audience']
+  requiresAck: boolean
+  audienceCount: number
+  readCount: number
+  notReadCount: number
+  acknowledgedCount: number
+  read: (NoticePerson & { readAt: string; acknowledgedAt?: string })[]
+  notRead: NoticePerson[]
+  /** Read by people it was not meant for, such as a leader looking at it. In none of the counts above. */
+  otherReadCount: number
+  /** Today's reminder, once it has gone out. */
+  remindedToday?: { date: string; at: string; count: number }
+  /** The staff list could not be read in full, so the counts may be short. */
+  partial?: boolean
+}
+
+/** `nobody`: everyone has read it. `disabled`: messages from the school are off. */
+export interface NoticeReminded {
+  status: 'sent' | 'already_sent' | 'nobody' | 'disabled'
+  date: string
+  count: number
+}
+
+/**
+ * Who in the office has a family's conversation, and whether it is closed. Only office staff get it.
+ * PR 2477 at 1dd51c82e47290864f9b5eb02672bc071e1f5734.
+ */
+export interface OfficeDesk {
+  state: 'open' | 'closed'
+  assignee?: Pick<ConversationMemberDto, 'party' | 'label'>
+  assignedBy?: ConversationPartyDto
+  assignedAt?: string
+  closedAt?: string
+  closedBy?: ConversationPartyDto
+  version: number
+}
+export type Conversation = ConversationSummaryDto & { office?: OfficeDesk }
+
+/** A file on a message. PR 2482 at 24251301f38272392116d7ec27a94c199807daa5, with the two below. */
+export type MessageFile = MessageAttachmentDto & {
+  /** The server makes a small copy once the file is found safe. */
+  thumbnail?: boolean
+}
+export interface MessageThumbnail {
+  attachmentId: string
+  scan: 'pending' | 'clean' | 'rejected'
+  thumbnailUrl?: string
+}
+/** `attachmentIds`: up to three files, each from `useUploadMessageFile` with no conversation. */
+export type FirstMessage = Omit<StartConversationDto, 'schoolId'> & { attachmentIds?: string[] }
+
+type MessageRow = ConversationMessagesDto['items'][number]
+export type ConversationPage = Omit<ConversationMessagesDto, 'items'> & { items: (Omit<MessageRow, 'attachments'> & { attachments?: MessageFile[] })[]; office?: OfficeDesk }
+
+/** The queue. `readOnly` for someone who may look and not send: no family has a `link`. PR 2484 at 363ac84c7f23b39aa1ba4bea1a67783a8ff8315d. */
+export type AbsenceNoteQueue = WhatsappQueueDto & { readOnly?: boolean }
+
+type AbsenceOutcome = AbsenceTextSendDto['recipients'][number]
+/** One round of notes, with a reason added in PR 2484: the day's attendance for that student isn't finished. */
+export type AbsenceNotesSent = Omit<AbsenceTextSendDto, 'recipients'> & { recipients: (Omit<AbsenceOutcome, 'reason'> & { reason?: AbsenceOutcome['reason'] | 'register_not_final' })[] }
