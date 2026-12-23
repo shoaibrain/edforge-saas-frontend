@@ -113,7 +113,9 @@ export interface StudentRateDetail {
 }
 
 /** NET-5: how long the Students reads stay fresh before a revisit reads again. */
-const STUDENTS_STALE_MS = 5 * 60 * 1000
+export const STUDENTS_STALE_MS = 5 * 60 * 1000
+/** The one families read on Students; the Families tab count shares it. */
+export const STUDENTS_FAMILY_LIST = { limit: 200, includeMembers: true } as const
 
 /** The roster's page: a 600-student school loads in two pages, not four (students have no server cap). */
 const STUDENT_PAGE = 500
@@ -249,7 +251,7 @@ export function useStudentsData(schoolId: string): StudentsData {
     [yearSections],
   )
 
-  const families = useFamilies(schoolId, { limit: 200, includeMembers: true }, { enabled: !!schoolId, staleTime: STUDENTS_STALE_MS })
+  const families = useFamilies(schoolId, STUDENTS_FAMILY_LIST, { enabled: !!schoolId, staleTime: STUDENTS_STALE_MS })
   const familiesOn = useCanListFamilies(schoolId) && !families.isError
   const familyList = useMemo(() => (families.data?.items ?? []).filter((f) => f != null), [families.data])
   const familyEntries = useMemo<FamilyEntry[]>(

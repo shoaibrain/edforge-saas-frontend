@@ -22,6 +22,7 @@ import { PhoneEnrollments } from '../../components/school/students/phone/PhoneEn
 import { EnrollmentsTab } from '../../components/school/students/EnrollmentsTab'
 import { FamiliesTab } from '../../components/school/students/FamiliesTab'
 import { GuardiansTab } from '../../components/school/students/GuardiansTab'
+import { STUDENTS_FAMILY_LIST, STUDENTS_STALE_MS } from '../../components/school/students/useStudentsData'
 import { useFamilies } from '../../hooks/useFamily'
 import type { StudentsModuleSearch } from '../../lib/school/students-search'
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
@@ -70,7 +71,7 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
   const pending = useStudentTotal(schoolId, { status: 'pending' })
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as StudentsModuleSearch
-  const families = useFamilies(schoolId, { limit: 200 }, { enabled: !!schoolId })
+  const families = useFamilies(schoolId, STUDENTS_FAMILY_LIST, { enabled: !!schoolId, staleTime: STUDENTS_STALE_MS })
   const active = search.tab ?? 'students'
   const { format } = useSchoolDate()
   const today = schoolToday(getSchoolContext().resolvedSettings?.timezone)

@@ -41,4 +41,9 @@ that #1426 removed when the student sidebar was matched to the approved design: 
 as Sidebar.test.tsx pins. They now wait for the student's Today and those places, and still assert
 that no admin action or module place ever shows. Both pass and block again.
 
+Fixed 23 Dec (nightly only): "/academics/students stays within its request budget with 116
+classrooms" read 21 of 20 on tablet and desktop. The Families tab count read the families list
+without members while the Students list read it with members: two reads of one list. The count now
+shares the list's read. Parity 15/19/19 and real scale within 16/20/20; the budget is unchanged.
+
 Flaky but passing on retry (not quarantined; CI retries twice): rbac-sidebar "VicePrincipal sees…" and "Counselor sees…" at 820 px.
