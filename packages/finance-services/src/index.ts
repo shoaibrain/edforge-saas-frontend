@@ -448,7 +448,13 @@ export {
   useRefundRequests,
   useStartRefund,
   useWithdrawRefund,
+  type RefundAsk,
+  type RefundBill,
+  type RefundRecord,
+  type ReturnMethod,
 } from './hooks/useRefundRequests'
+
+export { creditNoteReasonKeys, useCreditNoteReasons, useNameCreditNoteReasons, type CreditNoteReasonCode, type CreditNoteReasons } from './hooks/useCreditNoteReasons'
 
 export {
   billingToolKeys,
@@ -486,6 +492,7 @@ export {
   useMoneyRequest,
   useMoneyRequests,
   usePaymentPlans,
+  usePlansToAgree,
   useWithdrawMoneyRequest,
   type MoneyApproval,
   type MoneyApprovals,

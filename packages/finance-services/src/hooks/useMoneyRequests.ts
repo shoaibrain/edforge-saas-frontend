@@ -18,6 +18,7 @@ import type { CreateCreditNoteDto, CreateInstalmentPlanDto, FinanceApprovalItem,
 import { apiGet, apiPost } from '@edforge/api-client'
 import { given, metaFor, seg, useKindPages, useKindRead, useKindWrite, type Access, type Id, type ListPage } from '@edforge/api-client/hooks'
 import { IdempotencyKeys } from '@edforge/api-client/idempotency'
+import type { CreditNoteReasonCode } from './useCreditNoteReasons'
 import { creditNoteKeys } from './useCreditNotes'
 import { ledgerAuditKeys } from './useLedgerAudit'
 import { paymentKeys } from './usePayments'
@@ -55,7 +56,7 @@ export interface MoneyRequestRecord {
 
 /** Copy, as one shape per kind. */
 export type MoneyAsk = { reason: string } & (
-  | { kind: 'credit_note'; creditNote: CreateCreditNoteDto }
+  | { kind: 'credit_note'; creditNote: Omit<CreateCreditNoteDto, 'type'> & { type: CreditNoteReasonCode } }
   | { kind: 'invoice_void'; invoiceId: string }
   | { kind: 'payment_void'; paymentId: string }
   | { kind: 'instalment_plan'; plan: CreateInstalmentPlanDto }

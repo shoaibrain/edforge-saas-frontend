@@ -51,7 +51,21 @@ describe('refund requests', () => {
     const { result } = mount(() => useAskForRefund('s1'))
     const body = { paymentId: 'p1', invoiceId: 'i1', amount: 380, reason: 'Paid twice' }
     await act(() => result.current.mutateAsync(body))
-    expect(post.mock.calls[0]?.slice(0, 2)).toEqual([base, body])
+    expect(post.mock.calls[0]?.slice(0, 2)).toEqual([base, { ...body, idempotencyKey: expect.any(String) }])
+  })
+
+  it('asks across several bills, and sends a lost ask again with the same key', async () => {
+    const ask = { paymentId: 'p1', bills: [{ invoiceId: 'i1', amount: 380 }, { invoiceId: 'i2', amount: 120 }], returnMethod: 'bank_transfer', reason: 'Paid twice' } as const
+    const body = { ...ask, bills: [...ask.bills] }
+    post.mockRejectedValueOnce(new Error('Network Error'))
+    const { result } = mount(() => useAskForRefund('s1'))
+    await act(() => result.current.mutateAsync(body).catch(() => undefined))
+    await act(() => result.current.mutateAsync(body))
+    await act(() => result.current.mutateAsync({ ...body, returnMethod: 'cash' }))
+    const sent = post.mock.calls.map(([, given]) => given as { idempotencyKey: string })
+    expect(sent[0]).toEqual({ ...body, idempotencyKey: expect.any(String) })
+    expect(sent[1]).toEqual(sent[0])
+    expect(sent[2]?.idempotencyKey).not.toBe(sent[0]?.idempotencyKey)
   })
 
   it.each([
