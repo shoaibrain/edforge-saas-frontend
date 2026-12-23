@@ -48,7 +48,8 @@ pnpm gate:design <screen id> ...  # any PR that changes a screen (--static when 
 
 `pnpm gate:design` (scripts/design-gate/gate.mjs) is the design gate every
 screen PR passes locally before it opens: token lint and the anti-slop rules on
-the lines the branch touches (zero allowance), every manifest state and persona
+every file the branch touches, the whole file (G-8: touching a file means
+cleaning it, zero allowance), every manifest state and persona
 of each named screen mapped in `scripts/design-parity/map.json`, screenshot
 parity against the approved HTML on the review school (all devices, light and
 dark: the structural score under calibration.json `structure.pass`, a failing
