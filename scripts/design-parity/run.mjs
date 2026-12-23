@@ -9,9 +9,8 @@
  *
  * outDir defaults to /tmp/design-parity-out (sweep: /tmp/design-parity-sweep, calibrate:
  * /tmp/design-parity-calibrate; never inside the repo: output images are not committed). The harness
- *   1. copies screens/ and ds/ from DESIGN_REVIEW_DIR (default the project's
- *      /mnt/project-files/design-review/) to /tmp/design-parity-review/ once
- *      (DESIGN_PARITY_REFRESH=1 copies again) and serves it on a free port;
+ *   1. builds the locked design (DESIGN_SOURCE_DIR, see below) into /tmp/design-parity-site/
+ *      and serves it on a free port;
  *   2. uses the app at PLAYWRIGHT_BASE_URL when set, otherwise builds the
  *      workspace packages and starts the shell dev server on a free port (the API is mocked in the browser by the e2e
  *      fixtures, so no backend is contacted); `sweep --target design` needs no app;
@@ -31,6 +30,7 @@ import { createServer } from 'node:http'
 import { createServer as createNetServer } from 'node:net'
 import { extname, join, normalize, resolve } from 'node:path'
 import { readFile, stat } from 'node:fs/promises'
+import { pathToFileURL } from 'node:url'
 
 const REPO = resolve(new URL('../..', import.meta.url).pathname)
 const MAP = JSON.parse(readFileSync(new URL('./map.json', import.meta.url), 'utf8'))
@@ -63,17 +63,31 @@ const OWN = {
 for (const f of readdirSync(OUT)) if (OWN.test(f)) rmSync(join(OUT, f), { recursive: true })
 
 // ── The approved designs, served ────────────────────────────────────────────
-// The project's design-review folder when it is mounted, else the repo's approved copy (CI).
-const SOURCE = process.env.DESIGN_REVIEW_DIR ?? (existsSync('/mnt/project-files/design-review/screens') ? '/mnt/project-files/design-review/' : join(REPO, 'design/approved'))
-const ROOT = process.env.DESIGN_PARITY_REVIEW_COPY ?? '/tmp/design-parity-review/'
-if (process.env.DESIGN_PARITY_REFRESH === '1' || !existsSync(join(ROOT, 'ds')) || !existsSync(join(ROOT, 'screens'))) {
+// The locked design 2 checkout (DESIGN_SOURCE_DIR: CI checks it out at design.lock.json's commit),
+// built into a static site by its own scripts/build-site.mjs, so each map.json `design` path
+// (screens/<area>/<flow>/<screen>.html) is served the way the prototype serves it. The build is
+// fresh on every run, so a cached copy of another version can't be compared against.
+// DESIGN_REVIEW_DIR serves a folder that already holds screens/ and ds/ (the v1 copy) instead.
+const DESIGN_DIR = process.env.DESIGN_SOURCE_DIR ?? (existsSync('/mnt/project-files/design-v2/places') ? '/mnt/project-files/design-v2' : '')
+const ROOT = process.env.DESIGN_PARITY_REVIEW_COPY ?? '/tmp/design-parity-site/'
+if (process.env.DESIGN_REVIEW_DIR) {
+  const SOURCE = process.env.DESIGN_REVIEW_DIR
   if (!existsSync(join(SOURCE, 'screens'))) {
-    console.error(`[design-parity] no screens/ in ${SOURCE}; set DESIGN_REVIEW_DIR`)
+    console.error(`[design-parity] no screens/ in ${SOURCE}`)
     process.exit(2)
   }
-  console.log(`[design-parity] copying screens/ and ds/ from ${SOURCE} to ${ROOT}`)
+  rmSync(ROOT, { recursive: true, force: true })
   mkdirSync(ROOT, { recursive: true })
   for (const d of ['screens', 'ds']) cpSync(join(SOURCE, d), join(ROOT, d), { recursive: true })
+} else {
+  if (!DESIGN_DIR || !existsSync(join(DESIGN_DIR, 'scripts/build-site.mjs'))) {
+    console.error('[design-parity] set DESIGN_SOURCE_DIR to the design repository at the commit design.lock.json pins')
+    process.exit(2)
+  }
+  if (!process.env.DESIGN_SOURCE_DIR) console.log(`[design-parity] DESIGN_SOURCE_DIR is not set; using ${DESIGN_DIR}, which may not be the locked commit (gate part 0 says)`)
+  const { buildSite } = await import(pathToFileURL(join(resolve(DESIGN_DIR), 'scripts/build-site.mjs')).href)
+  const { count } = buildSite(resolve(ROOT))
+  console.log(`[design-parity] built ${count} design screens from ${DESIGN_DIR} into ${ROOT}`)
 }
 
 const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.webp': 'image/webp' }
@@ -208,6 +222,9 @@ if (mode === 'parity') {
   ]
   const sw = JSON.parse(readFileSync(new URL('./calibration.json', import.meta.url), 'utf8')).expect
   const swCombos = srows('sweep.jsonl').length
+  const known = (f) => (sw.sweep.inTheFrame ?? []).find((k) => f.startsWith(k.finding))
+  const inFrame = findings.filter(known)
+  findings.splice(0, findings.length, ...findings.filter((f) => !known(f)))
   const sweepOk = swCombos > 0 && findings.length <= sw.sweep.maxFindings
   const want = sw.self.screens.length && cal.some((x) => x.check === 'self') && cal.some((x) => x.check === 'cross') && cal.some((x) => x.check === 'broken') && cal.some((x) => x.check === 'nearMiss') && cal.some((x) => x.check === 'structure')
   const bad = cal.filter((x) => !x.ok)
@@ -219,7 +236,7 @@ if (mode === 'parity') {
     `| sweep | approved HTML | ${sw.sweep.screens} | (their devices) | ${sw.sweep.themes.join(', ')} | ${findings.length} findings in ${swCombos} combinations | | <= ${sw.sweep.maxFindings} | ${sweepOk ? 'pass' : 'FAIL'} |`,
   ]
   const ok = want && !bad.length && sweepOk && code === 0
-  const md = [`# Design parity calibration: ${ok ? 'passed' : 'FAILED'}`, '', ...lines, '', ...(findings.length ? ['Sweep findings:', ...findings.slice(0, 40).map((f) => `- ${f}`)] : []), ...(!want ? ['A check recorded no rows (see the Playwright output above).'] : [])]
+  const md = [`# Design parity calibration: ${ok ? 'passed' : 'FAILED'}`, '', ...lines, '', ...(findings.length ? ['Sweep findings:', ...findings.slice(0, 40).map((f) => `- ${f}`)] : []), ...(inFrame.length ? ['', 'In the approved frame itself (calibration.json sweep.inTheFrame, each with its design ask):', ...inFrame.map((f) => `- ${f}: ${known(f).reason}`)] : []), ...(!want ? ['A check recorded no rows (see the Playwright output above).'] : [])]
   writeFileSync(join(OUT, 'calibration.md'), md.join('\n') + '\n')
   console.log('\n' + md.join('\n'))
   console.log(`\n[design-parity] → ${join(OUT, 'calibration.md')}`)
