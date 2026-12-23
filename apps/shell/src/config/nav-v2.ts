@@ -34,7 +34,7 @@ const PERSONAS = NAV.personas as Record<V2Role, { dock: NavEntry[]; more: NavEnt
 const MODULES = NAV.modules as Record<V2Module, { title: string; dock: NavEntry[]; more: NavEntry[] }>
 const OWNERS = NAV.owners as Record<string, string>
 const ROUTES = NAV.routes as Record<string, string>
-/** A place's views in the design's order, for the places that have more than one. */
+/** Each place's views in the design's order; the first is the place's own route. */
 const VIEWS = NAV.views as Record<string, readonly string[]>
 
 /** The v2 frame is on (v2Frame: on by default, off only in a local build with PUBLIC_FEATURE_SWITCHES=-v2Frame). */
@@ -145,8 +145,8 @@ export function placeHref(target: string, role: V2Role, params: Readonly<Record<
   const [path, anchor] = target.split('#')
   const [placeId, view] = path.split('/')
   const views = VIEWS[placeId]
-  if (view && views && !views.includes(view)) return null
-  const other = !!view && !!views && view !== views[0]
+  if (view && !views?.includes(view)) return null
+  const other = !!view && view !== views[0]
   if (other && !(isPlaceWired(placeId) && hasV2Page(placeId, role))) return null
   const route = routeOnUat(placeId, role)
   if (!route) return null
