@@ -414,7 +414,17 @@
     "close": "बन्द",
     "select": "छान्नुहोस्",
     "done": "सकियो",
-    "deselectAll": "सबै हटाउनुहोस्"
+    "deselectAll": "सबै हटाउनुहोस्",
+    "showSay": "देखाउनुहोस्: {{say}}। बदल्नुहोस्",
+    "showAllOf": "सबै {{n}} {{noun}} देखाउनुहोस्",
+    "ofTotal": " मध्ये {{n}}",
+    "showWhich": "कुन {{noun}} देखाउने",
+    "showN": "{{n}} {{noun}} देखाउनुहोस्",
+    "showThese": "यी {{noun}} देखाउनुहोस्",
+    "nothingMatches": "केही मिलेन",
+    "waiting_one": "{{list}} पर्खिरहेको छ",
+    "waiting_other": "{{list}} पर्खिरहेका छन्",
+    "offlineCounts": "अफलाइन। गणना पछिल्लो पटक अनलाइन हुँदाको हो।"
   },
   "fresh": {
     "justNow": "भर्खरै",
