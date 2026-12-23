@@ -479,5 +479,25 @@
       "back": "आजमा फर्कनुहोस्"
     },
     "emptyRegion": "अहिले केही छैन"
+  },
+  "conversation": {
+    "conversations": "कुराकानीहरू",
+    "messages": "सन्देशहरू",
+    "unread": "{{count}} नपढिएका",
+    "you": "तपाईं",
+    "queued": "अनलाइन भएपछि पठाइन्छ",
+    "failed": "पठाइएन।",
+    "tryAgain": "फेरि प्रयास गर्नुहोस्",
+    "reply": "जवाफ",
+    "replyTo": "{{name}} लाई जवाफ",
+    "replyToYours": "आफ्नो सन्देशलाई जवाफ",
+    "readBy": "पढ्नेहरू",
+    "readUpTo": "यहाँसम्म पढियो",
+    "readByEveryone": "सबैले पढे",
+    "readUpToBy": "{{names}} ले यहाँसम्म पढे",
+    "replyingTo": "जवाफ दिँदै",
+    "stopReplying": "जवाफ रोक्नुहोस्",
+    "messageTo": "{{to}} लाई सन्देश",
+    "send": "पठाउनुहोस्"
   }
 }

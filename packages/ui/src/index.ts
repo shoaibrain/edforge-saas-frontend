@@ -512,6 +512,8 @@ export {
 export * from './components/two-person-request'
 // School paper (SP-1..SP-6): what a school hands out, in the school's brand
 export * from './components/school-paper'
+// Conversation layout (locked pending/conversations, messages/segments, messages/supervised)
+export * from './components/page-kit/conversation'
 
 // Time layout kit (rulebook 5.9): the page frame's controls, lane M-shell
 export * from './components/page-kit/time'
