@@ -39,3 +39,21 @@ export {
 export { dayRows, periodAt, scheduleGroups, type ScheduleDay, type ScheduleGroup } from './schedule'
 export { quickLookOf, QUICK_LOOK_WORDS, type QuickLookFact, type QuickLookModel, type QuickLookOptions, type QuickLookWords } from './quick-look'
 export { keepTogether } from './words'
+export {
+  TERM_WORDS,
+  YEAR_WORDS,
+  schoolWeekdays,
+  termWeeks,
+  yearMonth,
+  type Closure,
+  type ExamRun,
+  type SchoolDates,
+  type TermDay,
+  type TermModel,
+  type TermOptions,
+  type TermWeek,
+  type TermWords,
+  type YearDay,
+  type YearMonth,
+  type YearWords,
+} from './school-dates'
