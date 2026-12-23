@@ -2,8 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('../nav-v2-pages', async (actual) => ({
   ...(await actual<object>()),
-  isPlaceWired: (place: string) => place === 'today' || place === 'messages',
-  hasV2Page: (place: string, role: string) => (place === 'today' && role === 'parent') || (place === 'messages' && role === 'student'),
+  isPlaceWired: (place: string) => place === 'today' || place === 'messages' || place === 'accounts',
+  hasV2Page: (place: string, role: string) =>
+    (place === 'today' && role === 'parent') || (place === 'messages' && role === 'student') || (place === 'accounts' && role === 'principal'),
 }))
 
 import { placeHref, routeOnUat, rolePlaces } from '../nav-v2'
@@ -11,9 +12,17 @@ import { placeHref, routeOnUat, rolePlaces } from '../nav-v2'
 describe('placeHref: a design link as a URL on uat', () => {
   it('a place, a place and view, and an anchor riding along as the hash', () => {
     expect(placeHref('classes/list#not-marked', 'teacher')).toBe('/academics/classrooms#not-marked')
-    expect(placeHref('accounts/by-bill#late', 'accountant')).toBe('/finance/accounts#late')
+    expect(placeHref('accounts/by-family#late', 'accountant')).toBe('/finance/accounts#late')
     expect(placeHref('leave/leave', 'principal')).toBe('/people/leave')
     expect(placeHref('counter', 'accountant')).toBe('/finance/payments/record')
+  })
+
+  it('a view other than the first rides as ?view=, only where the role\'s v2 page reads it', () => {
+    expect(placeHref('accounts/by-bill#late', 'principal')).toBe('/finance/accounts?view=by-bill#late')
+    expect(placeHref('accounts/by-family', 'principal')).toBe('/finance/accounts')
+    // Today's Accounts page has no by-bill view to open, so the button has nowhere to go yet.
+    expect(placeHref('accounts/by-bill#late', 'accountant')).toBeNull()
+    expect(placeHref('accounts/no-such-view', 'principal')).toBeNull()
   })
 
   it('null where nothing on uat opens it yet', () => {
