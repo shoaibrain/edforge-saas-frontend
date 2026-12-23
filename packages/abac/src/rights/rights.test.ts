@@ -93,10 +93,10 @@ describe('the money rule (R-9)', () => {
     expect(isMoneyApprover(user({ globalRole: 'TenantAdmin', assignments: { s1: 'Principal' } }), 's1')).toBe(true)
     for (const r of ['VicePrincipal', 'Accountant', 'Teacher'] as const) expect(isMoneyApprover(at(r), 's1')).toBe(false)
   })
-  it('the admin and accountant ask; the vice principal proposes only a payment plan', () => {
+  it('the admin and accountant ask; the vice principal proposes nothing (ruling 20:56)', () => {
     expect(canProposeMoney(at('Accountant'), 's1', 'refund')).toBe(true)
     expect(canProposeMoney(user({ globalRole: 'TenantAdmin' }), 's1', 'credit-note')).toBe(true)
-    expect(canProposeMoney(at('VicePrincipal'), 's1', 'payment-plan')).toBe(true)
+    expect(canProposeMoney(at('VicePrincipal'), 's1', 'payment-plan')).toBe(false)
     expect(canProposeMoney(at('VicePrincipal'), 's1', 'refund')).toBe(false)
     expect(canProposeMoney(at('Principal'), 's1', 'refund')).toBe(false)
     expect(canProposeMoney(at('Teacher'), 's1', 'payment-plan')).toBe(false)

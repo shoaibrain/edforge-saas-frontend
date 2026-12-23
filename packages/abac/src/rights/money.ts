@@ -2,7 +2,7 @@
  * The money rule (R-9, the owner's 17 Dec rule): the principal alone approves
  * anything that lowers what a family owes or reverses a payment. The admin and
  * the accountant ask; the vice principal is the principal's lens without
- * money, except that they may propose a payment plan. A TenantAdmin approves
+ * money and proposes nothing (ruling 20:56, 23 Dec: off Set up a payment plan). A TenantAdmin approves
  * only where they also hold Principal at the school.
  *
  * The server does not apply all of this yet: edforge #2357 (and Q86 on #2200).
@@ -21,7 +21,7 @@ const PROPOSERS: Record<MoneyRequest, readonly Persona[]> = {
   refund: ['admin', 'accountant'],
   'invoice-void': ['admin', 'accountant'],
   'payment-void-after-close': ['admin', 'accountant'],
-  'payment-plan': ['admin', 'accountant', 'vice-principal'],
+  'payment-plan': ['admin', 'accountant'],
 }
 
 type Who = Pick<UserIdentity, 'globalRole' | 'assignments' | 'schoolRoles'> | null | undefined
