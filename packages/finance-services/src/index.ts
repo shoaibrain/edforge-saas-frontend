@@ -448,3 +448,30 @@ export {
   useRefundRequests,
   useStartRefund,
 } from './hooks/useRefundRequests'
+
+export {
+  billingToolKeys,
+  decisionFor,
+  paidBills,
+  useBilledTwiceDecisions,
+  useCounterMethods,
+  useDecideBilledTwice,
+  useDraftDuplicates,
+  useOwedBySection,
+  usePayBills,
+  useSaveCounterMethods,
+  type BilledPair,
+  type BilledTwiceDecision,
+  type BillShare,
+  type CounterMethod,
+  type CounterMethods,
+  type DecideBilledTwice,
+  type DraftDuplicate,
+  type DraftDuplicates,
+  type DraftRun,
+  type OwedBySection,
+  type PayBillsRequest,
+  // guardrail-allow edfi/local-dto: edforge #2366, not in shared-types yet
+  type PayBillsResponse,
+  type SectionsOwed,
+} from './hooks/useBillingTools'
