@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { PAPER, monogramOf, paperColors, type PaperColors, type SchoolPaperBrand } from './brand'
 
 export interface SchoolCrestProps {
@@ -11,7 +12,7 @@ export interface SchoolCrestProps {
 
 /** The school's crest on its white plate (kit bundle.js crest): its own logo, or its monogram in a square, shield or seal. */
 export function SchoolCrest({ brand, size, label, colors = paperColors(brand) }: SchoolCrestProps) {
-  const plate = { width: size + 8, height: size + 8 }
+  const plate = { width: size + 8, height: size + 8, '--sp-paper': PAPER.paper } as CSSProperties
   if (brand.logoUrl) {
     return (
       <span className="sp-plate" style={plate}>
