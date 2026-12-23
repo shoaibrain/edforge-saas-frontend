@@ -338,11 +338,51 @@ describe('DataTable: cards and phone', () => {
     expect(onOpen).toHaveBeenCalledWith(PUPILS[0])
   })
 
-  it('a phone runs the filter pill straight into the presets, with no divider between them', () => {
+  it('a phone shows one Show button that says what the list shows, and its search', () => {
     setPhone()
-    render(<Pupils />)
-    const show = screen.getByRole('group', { name: 'Show' })
-    expect(within(show).getByRole('button', { name: /Class/ })).toBeInTheDocument()
-    expect(show.querySelector('[aria-hidden="true"].bg-separator')).toBeNull()
+    render(<Pupils counts={{ '': 5, in: 3, absent: 2 }} />)
+    const line = screen.getByRole('toolbar', { name: 'Students' })
+    const show = within(line).getByRole('button', { name: 'Show: All, 5. Change' })
+    expect(show.textContent).toBe('All 5')
+    expect(within(line).getByRole('searchbox')).toBeInTheDocument()
+    expect(within(line).queryByRole('button', { name: /Class/ })).toBeNull()
+  })
+
+  it('the Show sheet applies a choice at once and its foot says what will show', async () => {
+    setPhone()
+    render(<Pupils counts={{ '': 5, in: 3, absent: 2 }} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Show: / }))
+    const dialog = await screen.findByRole('dialog', { name: 'Show' })
+    const all = within(within(dialog).getByRole('radiogroup', { name: 'Show which students' })).getByRole('radio', { name: /All/, checked: true })
+    await waitFor(() => expect(document.activeElement).toBe(all))
+    expect(within(dialog).getByRole('button', { name: 'Done' })).toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('radio', { name: /Absent/ }))
+    expect(address.search).toEqual({ status: 'absent' })
+    expect(within(dialog).getByRole('button', { name: 'Show 2 students' })).toBeInTheDocument()
+    expect(dialog.querySelector('p[aria-live]')?.textContent).toBe('Absent, 2 of 5')
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Grade 7' }))
+    expect(address.search).toEqual({ status: 'absent', grade: '7' })
+    expect(within(dialog).getByRole('button', { name: /^Show these students$|^Nothing matches$/ })).toBeInTheDocument()
+  })
+
+  it('Escape closes the sheet and focus returns to Show; the clear button shows everything again', async () => {
+    setPhone()
+    render(<Pupils counts={{ '': 5, in: 3, absent: 2 }} initial={{ status: 'in' }} />)
+    const show = screen.getByRole('button', { name: 'Show: In, 3 of 5. Change' })
+    fireEvent.click(show)
+    const dialog = await screen.findByRole('dialog', { name: 'Show' })
+    fireEvent.keyDown(dialog, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Show: / })))
+    fireEvent.click(screen.getByRole('button', { name: 'Show all 5 students' }))
+    expect(address.search).toEqual({})
+    expect(screen.getByRole('button', { name: 'Show: All, 5. Change' })).toBeInTheDocument()
+  })
+
+  it('a waiting preset puts a dot on Show and says so', () => {
+    setPhone()
+    const sheet = { ...pupilSheet, presets: { ...pupilSheet.presets!, waiting: ['absent'] } }
+    render(<Pupils sheet={sheet} counts={{ '': 5, in: 3, absent: 2 }} />)
+    expect(screen.getByRole('button', { name: 'Show: All, 5. Absent 2. Change' })).toBeInTheDocument()
   })
 })
