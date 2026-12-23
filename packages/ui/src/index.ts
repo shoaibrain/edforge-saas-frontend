@@ -10,6 +10,7 @@ export { cn, focusRing, focusRingInset } from './utils'
 
 // Components
 export { Button, buttonVariants, type ButtonProps } from './components/Button'
+export { JobChip, type JobChipProps } from './components/JobChip'
 export { IconButton, type IconButtonProps } from './components/IconButton'
 export {
   FileMark,
@@ -512,5 +513,7 @@ export * from './components/two-person-request'
 // School paper (SP-1..SP-6): what a school hands out, in the school's brand
 export * from './components/school-paper'
 
+// Search layout kit (rulebook 5.15), lane M-shell
+export * from './components/page-kit/search'
 // The calendar engine (S1): kinds and layers (CL-8) and the feed contract modules register into.
 export * from './components/calendar/engine'
