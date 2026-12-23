@@ -116,7 +116,14 @@ export default function DrivePage() {
   // The afternoon trip runs the route backwards, from school, on the drop times.
   const ordered = runDirection === 'to_school' ? (route.stopList ?? []) : [...(route.stopList ?? [])].reverse()
   const timeAt = (stop: (typeof ordered)[number]) => atClock(runDirection === 'to_school' ? stop.pickupTime : stop.dropTime)
-  const stops: LiveStop[] = ordered.map((stop) => ({ key: stop.stopId, name: stop.name, time: timeAt(stop), state: 'next' }))
+  // The stop line writes times bare ("8:12"), as the frame does.
+  const bare = (time?: string) => time && clock.formatToParts(new Date(`2000-01-01T${time}`)).filter((p) => p.type !== 'dayPeriod').map((p) => p.value).join('').trim()
+  const stops: LiveStop[] = ordered.map((stop) => ({
+    key: stop.stopId,
+    name: stop.name,
+    time: bare(runDirection === 'to_school' ? stop.pickupTime : stop.dropTime),
+    state: 'next',
+  }))
   const stopsLabel = runDirection === 'to_school' ? t('drive.stopsMorning') : t('drive.stopsAfternoon')
   const side = (
     <LiveSection title={stopsLabel} footnote={t('drive.timetable')}>
@@ -158,7 +165,6 @@ export default function DrivePage() {
         {drive.notice === 'offline' && <LiveNotice>{t('drive.offlineStart')}</LiveNotice>}
         {route.vehicle && <LiveCrew faces={drive.me ? [drive.me] : []} title={t('drive.youDrive')} plate={route.vehicle.registrationNumber} className="mb-4" />}
         <LiveSign
-          kicker={route.name}
           title={leaves ? t('drive.leave', { time: leaves }) : title}
           meta={[first?.name, t('drive.stops', { count: route.stops }), t('drive.children', { count: route.riders })].filter(Boolean).join(' · ')}
         />
@@ -201,8 +207,8 @@ export default function DrivePage() {
       {placeLine && <LiveNotice tone="error">{placeLine}</LiveNotice>}
       {!placeLine && drive.stale && drive.notice !== 'offline' && <LiveNotice tone="error">{t('drive.stale')}</LiveNotice>}
       <LiveSign
-        kicker={drive.moving ? title : t('drive.stopped')}
-        title={t('drive.started', { time: started })}
+        kicker={t('drive.startedKicker')}
+        title={started}
         meta={last ? t('drive.lastStop', { stop: last.name }) : undefined}
         note={drive.moving ? { text: t('drive.moving') } : { text: t('drive.stoppedNote'), icon: <CircleCheck aria-hidden="true" /> }}
       />

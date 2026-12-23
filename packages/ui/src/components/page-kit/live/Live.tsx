@@ -127,7 +127,7 @@ export function LiveNotice({ children, tone = 'offline', icon, className }: { ch
 
 export interface LiveSignProps {
   /** "Next stop", "Stopped · Walter is boarding". */
-  kicker: ReactNode
+  kicker?: ReactNode
   /** The one huge word: "Mill Creek plaza". */
   title: ReactNode
   /** "1.3 mi · about 8:24 AM". */
@@ -150,7 +150,7 @@ export function LiveSign({ kicker, title, meta, then, note, picture, children, c
       aria-live="polite"
       className={cn('ef-look-dark rounded-[var(--radius-lg)] bg-[rgb(var(--background-primary))] px-5 py-6 text-[rgb(var(--text-primary))]', className)}
     >
-      <div className={cn('text-phone-subhead leading-5.5', secondary)}>{kicker}</div>
+      {kicker && <div className={cn('text-phone-subhead leading-5.5', secondary)}>{kicker}</div>}
       {/* allow-arbitrary-spacing: the drive sign's 44px stop name (driver-trip sign); the type scale has no 44 */}
       <div className="mt-1 mb-1.5 text-[2.75rem] leading-12.5 font-bold tracking-[-.015em]">{title}</div>
       {meta && <div className="text-phone-title3 leading-7 tabular-nums">{meta}</div>}

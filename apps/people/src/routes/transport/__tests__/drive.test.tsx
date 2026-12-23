@@ -115,13 +115,16 @@ describe('Drive mode', () => {
   it('while moving: the start time, no guessed next stop, no Delay, no End trip, and Help calls the school’s main number', async () => {
     drive.value = state({ run: RUN })
     renderPage()
-    expect(screen.getByText(/^Started 7:45/)).toBeInTheDocument()
+    expect(screen.getByText("Started")).toBeInTheDocument()
+    expect(screen.getByText("7:45 AM")).toBeInTheDocument()
     expect(screen.queryByText(/about|min/i)).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Delay' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'End trip' })).not.toBeInTheDocument()
     const help = await screen.findByRole('link', { name: 'Help' })
     expect(help).toHaveAttribute('href', 'tel:5550102000')
     expect(screen.getByText('Times are the route’s timetable.')).toBeInTheDocument()
+    expect(screen.getByText('This morning')).toBeInTheDocument()
+    expect(screen.getByText('7:45', { exact: true })).toBeInTheDocument()
   })
 
   it('stopped: End trip appears beside Help and ends the trip', async () => {

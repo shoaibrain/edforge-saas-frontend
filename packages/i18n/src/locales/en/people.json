@@ -2087,8 +2087,8 @@
     "title": "Drive",
     "morning": "Morning trip",
     "afternoon": "Afternoon trip",
-    "stopsMorning": "This morning’s stops",
-    "stopsAfternoon": "This afternoon’s stops",
+    "stopsMorning": "This morning",
+    "stopsAfternoon": "This afternoon",
     "timetable": "Times are the route’s timetable.",
     "youDrive": "You drive",
     "leave": "Leave {{time}}",
@@ -2101,8 +2101,6 @@
     "consentTitle": "Share your location during trips",
     "consentBody": "While a trip runs, your phone sends the bus’s location to the school and to the families of children on the bus. It stops when you end the trip.",
     "consentYes": "Share during trips",
-    "started": "Started {{time}}",
-    "stopped": "Stopped",
     "moving": "Moving. End trip comes back when the bus stops.",
     "stoppedNote": "Bus stopped. You can end the trip.",
     "end": "End trip",
@@ -2121,6 +2119,7 @@
     "error": "Your route didn’t load",
     "noAccess": "Drive mode is for the bus driver",
     "noAccessWho": "Ask the office to name you as the driver on a route.",
-    "lastStop": "Last stop {{stop}}"
+    "lastStop": "Last stop {{stop}}",
+    "startedKicker": "Started"
   }
 }

@@ -73,15 +73,16 @@ export function useDrive(schoolId: string | null) {
     setRun(null)
   }, [])
 
-  // A reload while a trip runs picks it up again, only when the server still shows that very trip.
+  // A reload, or the driver's other phone, picks up the trip the server shows running on their own
+  // route; a stored trip the server no longer shows is dropped.
   useEffect(() => {
-    if (resumed.current || !live.data) return
+    if (resumed.current || !live.data || !route) return
     resumed.current = true
     const stored = readStoredRun(sessionStorage)
-    if (!stored) return
-    if (live.data.items.some((trip) => trip.tripId === stored.tripId && trip.routeId === stored.routeId)) setRun(stored)
-    else sessionStorage.removeItem(RUN_STORAGE_KEY)
-  }, [live.data])
+    if (stored && !live.data.items.some((trip) => trip.tripId === stored.tripId && trip.routeId === stored.routeId)) sessionStorage.removeItem(RUN_STORAGE_KEY)
+    const running = live.data.items.find((trip) => trip.routeId === route.routeId)
+    if (running) setRun({ routeId: running.routeId, tripId: running.tripId, direction: running.direction, startedAt: running.startedAt })
+  }, [live.data, route])
 
   const flush = useCallback(async () => {
     if (!run || !schoolId || sending.current || queue.current.length === 0) return
