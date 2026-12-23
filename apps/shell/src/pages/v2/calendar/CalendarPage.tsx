@@ -1,0 +1,244 @@
+/**
+ * Calendar on the approved v2 design (shell/calendar): the head with the date
+ * line and the time controls, the row of layers and Find, and one of six views.
+ * The day and the view live in the address. Left inert until they are drawn: the
+ * Showing menu, the date dialog, what "+N" opens and drag (ruling 20:38).
+ */
+import { useMemo, useState } from 'react'
+import { CloudOff } from 'lucide-react'
+import { useFramePage } from '@edforge/config/dock-place'
+import { addIsoDays, useSchoolToday } from '@edforge/date-utils'
+import {
+  CALENDAR_ERROR_WORDS,
+  CALENDAR_LAYERS,
+  CalendarBar,
+  CalendarPane,
+  CalendarSkeleton,
+  ErrorState,
+  InlineAlert,
+  LoadingState,
+  Segmented,
+  TimeActions,
+  TimeDateLine,
+  useCalendarFilters,
+  useIsPhone,
+  useOnlineStatus,
+  useTimeKeys,
+  VIEW_KEYS,
+  type CalendarRange,
+  type TimePeriod,
+} from '@edforge/ui'
+import { useCalendarRead, useOwnPeriods, useSchoolBell, useSchoolDates, useSchoolTerm, useSchoolWeek } from '../../../components/calendar'
+import type { V2Role } from '../../../config/nav-v2'
+import { useParentChildren } from '../../../hooks/useParentChildren'
+import { useSettings } from '../../../lib/shell-context'
+import { clockWords, createDates, listDays, weekDays, weekLine, weekStartOf } from './dates'
+import { DaySkeleton, LeaderDay, OwnDayPane } from './DayPane'
+import { EmptyPane } from './EmptyPane'
+import { MonthPane, SchedulePane, TermPane, WeekPane, YearPane } from './panes'
+import type { Scene } from './scene'
+import { usePlaceInTime } from './usePlaceInTime'
+import { useSchoolClock } from './useSchoolClock'
+import { comingUpTo, leads, opensOn, PERIODS, step, termFor } from './views'
+import { showing, WORDS } from './words'
+
+const SEGMENTS = PERIODS.map((value) => ({ value, label: WORDS.views[value], ...(VIEW_KEYS[value] && { key: VIEW_KEYS[value] }) }))
+
+export function CalendarPage({ role }: { role: V2Role }) {
+  useFramePage({ wide: true })
+  const settings = useSettings()
+  const today = useSchoolToday()
+  const clock = useSchoolClock()
+  const phone = useIsPhone()
+  const online = useOnlineStatus()
+  const { children } = useParentChildren()
+  const dates = useMemo(() => createDates(settings?.calendarSystem), [settings?.calendarSystem])
+  const weekStart = settings?.weekStartsOn === 'monday' ? 1 : 0
+
+  const place = usePlaceInTime(opensOn(role, phone), today)
+  const { view, day } = place
+  const [period, setPeriod] = useState<TimePeriod>(view === 'schedule' ? 'week' : view)
+  const filters = useCalendarFilters()
+  const [picked, setPicked] = useState<{ at: string; id: string }>()
+  const [loaded, setLoaded] = useState({ day, back: 0, on: 0 })
+  const weeks = loaded.day === day ? loaded : { day, back: 0, on: 0 }
+
+  const school = useSchoolDates()
+  const { days: schoolDays, isLoading: weekLoading } = useSchoolWeek()
+  const weekend = useMemo(() => (schoolDays.length ? [0, 1, 2, 3, 4, 5, 6].filter((each) => !schoolDays.includes(each)) : []), [schoolDays])
+  const { term } = useSchoolTerm(day)
+  const shownTerm = termFor(school.terms, day)
+
+  const week = useMemo(() => weekDays(dates, day, weekStart, weekend), [dates, day, weekStart, weekend])
+  const month = useMemo(() => dates.monthWeeks(day, weekStart), [dates, day, weekStart])
+  const range = useMemo((): CalendarRange => {
+    switch (view) {
+      case 'day':
+        return { from: day, to: leads(role) || role === 'teacher' ? day : comingUpTo(role, day, weekStart).to }
+      case 'week':
+        return { from: week[0]!.date, to: week[6]!.date }
+      case 'schedule': {
+        const first = weekStartOf(day, weekStart)
+        return { from: weeks.back ? addIsoDays(first, -7 * weeks.back) : day, to: addIsoDays(first, 6 + 7 * weeks.on) }
+      }
+      default:
+        return { from: month[0]!.date, to: month[month.length - 1]!.date }
+    }
+  }, [view, day, role, week, month, weekStart, weeks.back, weeks.on])
+
+  const calendar = useCalendarRead(range, { hidden: filters.hidden, find: filters.find, grows: view === 'schedule' })
+  const { kinds, read } = calendar
+  const bell = useSchoolBell(day)
+  const own = useOwnPeriods({ from: week[0]!.date, to: week[6]!.date })
+
+  const at = `${view} ${day} ${place.all}`
+  const close = () => setPicked(undefined)
+  const scene: Scene = {
+    role,
+    phone,
+    today,
+    clock,
+    place,
+    dates,
+    weekStart,
+    weekend,
+    term: term?.name ?? '',
+    items: read?.items ?? [],
+    kinds,
+    bell: bell.bell,
+    filters,
+    selected: picked?.at === at ? picked.id : undefined,
+    onSelect: (id) => setPicked((was) => (was?.at === at && was.id === id ? undefined : { at, id })),
+    onClose: close,
+  }
+
+  const show = (next: TimePeriod) => {
+    setPeriod(next)
+    place.move({ view: next })
+  }
+  const move = (by: 1 | -1) => place.move({ day: step(view, day, by, { dates, today, weekend, terms: school.terms }) })
+  const keys = { onPrevious: () => move(-1), onNext: () => move(1), onToday: () => place.move({ day: today }) }
+  useTimeKeys({ ...keys, onView: show, views: PERIODS }, !phone)
+
+  const [when, where] = dateLine()
+  function dateLine(): [string, string | undefined] {
+    switch (view) {
+      case 'day':
+        return [dates.full(day), term?.name]
+      case 'week':
+        return [weekLine(dates, week), term ? WORDS.weekOfTerm(term.week, term.name) : undefined]
+      case 'month':
+        return [dates.monthYear(day), term?.name]
+      case 'term':
+        return shownTerm ? [shownTerm.name, WORDS.run(dates.day(shownTerm.start), dates.day(shownTerm.end))] : [dates.monthYear(day), undefined]
+      case 'year':
+        return school.dates ? [dates.schoolYear(school.dates.start, school.dates.end), WORDS.run(dates.month(school.dates.start), dates.month(school.dates.end))] : [dates.year(day), undefined]
+      case 'schedule':
+        return [WORDS.from(dates.day(day), day === today), term?.name]
+    }
+  }
+
+  const failed = (read?.layers ?? []).filter((layer) => layer.unavailable && !layer.absent).map((layer) => {
+    const def = CALENDAR_LAYERS.find((each) => each.id === layer.id)!
+    return def.short ?? def.word
+  })
+  const onTheBell = view === 'day' || view === 'week'
+  const lost = calendar.isError || (school.isError && !school.dates) || (onTheBell && bell.isError)
+  const loading = !read || school.isLoading || weekLoading || bell.isLoading || (view === 'week' && own.isLoading)
+
+  function pane() {
+    if (lost) {
+      const retry = () => {
+        calendar.retry()
+        if (school.isError) school.retry()
+        if (bell.isError) bell.retry()
+      }
+      return (
+        <CalendarPane>
+          <ErrorState onRetry={retry} />
+        </CalendarPane>
+      )
+    }
+    if (loading) {
+      return <LoadingState key={view}>{view === 'day' && leads(role) ? <DaySkeleton phone={phone} /> : <CalendarPane><CalendarSkeleton rows={view === 'month' ? 8 : 9} /></CalendarPane>}</LoadingState>
+    }
+    if (school.isEmpty && scene.items.length === 0 && !filters.find && filters.hidden.size === 0) return <EmptyPane scene={scene} />
+    switch (view) {
+      case 'day':
+        return leads(role) ? <LeaderDay scene={scene} /> : <OwnDayPane scene={scene} />
+      case 'week':
+        return <WeekPane scene={scene} days={week} own={own.periods} />
+      case 'schedule': {
+        const known = school.dates
+        return (
+          <SchedulePane
+            scene={scene}
+            days={listDays(dates, range.from, range.to, { today, weekend, family: role === 'parent' })}
+            {...(known && range.from > known.start && { onEarlier: () => setLoaded({ ...weeks, back: weeks.back + 1 }) })}
+            {...(known && range.to < known.end && { onLater: () => setLoaded({ ...weeks, on: weeks.on + 1 }) })}
+          />
+        )
+      }
+      case 'month':
+        return school.dates ? <MonthPane scene={scene} weeks={month} school={school.dates} /> : <EmptyPane scene={scene} />
+      case 'term':
+        return school.dates && shownTerm ? <TermPane scene={scene} school={school.dates} term={shownTerm} /> : <EmptyPane scene={scene} />
+      case 'year':
+        return school.dates ? <YearPane scene={scene} school={school.dates} /> : <EmptyPane scene={scene} />
+    }
+  }
+
+  return (
+    <div className="flex flex-col">
+      <div className="flex flex-wrap items-end gap-3 pb-5 pt-2 phone:pb-3">
+        <div className="min-w-60 flex-1">
+          <h1
+            className={
+              /* allow-arbitrary-spacing: the page title until the frame's top bar draws it, kit/shell.css .ph h1 (30px; 24px on iPad) */
+              'ef-display m-0 text-[30px] leading-9 touch:text-2xl touch:leading-7.5'
+            }
+          >
+            {WORDS.title}
+          </h1>
+          <p className="mb-0 mt-1 text-sm leading-6 text-text-secondary">
+            <TimeDateLine period={when} place={where} />
+          </p>
+        </div>
+        <TimeActions
+          className="phone:hidden"
+          view={view}
+          {...keys}
+          views={<Segmented fit aria-label={WORDS.view} options={SEGMENTS} value={view === 'schedule' ? null : view} onChange={show} />}
+          onSchedule={() => place.move({ view: view === 'schedule' ? period : 'schedule' })}
+          addRoom={<span>{WORDS.addRoom}</span>}
+        />
+      </div>
+      <div className="flex flex-col gap-3.5">
+        {!online && (
+          <InlineAlert variant="neutral" icon={<CloudOff aria-hidden="true" />}>
+            {WORDS.offline(calendar.readAt ? clockWords(minuteAt(calendar.readAt, settings?.timezone)) : clockWords(clock.minute))}
+          </InlineAlert>
+        )}
+        <CalendarBar
+          showing={showing(role, children.map((child) => child.firstName))}
+          layers={read?.layers ?? []}
+          kinds={kinds}
+          onToggle={filters.toggle}
+          onAlone={filters.alone}
+          counts={view === 'week'}
+          find={filters.find}
+          onFind={filters.setFind}
+          phone={phone}
+        />
+        {!lost && failed.length > 0 && <ErrorState size="inline" title={CALENDAR_ERROR_WORDS.layers(failed)} onRetry={calendar.retry} />}
+        {pane()}
+      </div>
+    </div>
+  )
+}
+
+function minuteAt(ms: number, timeZone: string | undefined): number {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(ms)
+  const of = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? 0)
+  return of('hour') * 60 + of('minute')
+}

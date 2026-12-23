@@ -9,7 +9,7 @@ type Audience = readonly Persona[]
 
 export const LEADERS: Audience = ['admin', 'principal', 'vice-principal']
 const TEACHING: Audience = [...LEADERS, 'teacher']
-const FAMILIES: Audience = ['parent', 'student']
+export const FAMILIES: Audience = ['parent', 'student']
 
 /** What the school puts on: an assembly, a program, graduation. */
 export const SCHOOL_EVENTS: Audience = [...TEACHING, ...FAMILIES]

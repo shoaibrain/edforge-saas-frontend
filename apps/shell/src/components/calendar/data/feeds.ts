@@ -4,16 +4,17 @@
  * them but leave.
  *
  * Not here, because the server has no read for it: health visits, clubs, bus
- * changes, meetings with a time and a room, drills, who an event is for,
- * whether the viewer is in it, and the day a family's next bill goes out.
+ * changes, drills, where an event is and who runs it, whether the viewer is in
+ * it (edforge#2425), and the day a family's next bill goes out.
  */
-import type { LeaveType, SchoolLeaveListResponse } from '@aibrains/shared-types'
+import type { CalendarDateListResponseDto, CalendarDateResponseDto, LeaveType, SchoolLeaveListResponse } from '@aibrains/shared-types'
 import { readApiError } from '@edforge/api-client'
 import { addIsoDays, schoolToday } from '@edforge/date-utils'
 import type { CalendarFeed, CalendarItem, CalendarRange, FeedResult } from '@edforge/ui'
 import type { QueryClient } from '@tanstack/react-query'
 import { apiGet } from '../../../lib/api'
 import { closuresOf, isClosure, spanOf, type YearBlock } from './closures'
+import { dayEventItems } from './day-events'
 import { examsOf, examTermsOf, examWindowsOf, isExamBlock } from './exams'
 import { billItems, openBills } from './family-fees'
 import { schoolYearOf, type SchoolYear } from './school-year'
@@ -102,6 +103,19 @@ function leaveItems(leave: readonly SchoolLeaveListResponse['items'][number][]):
   }))
 }
 
+const DATES_PAGE = 400
+
+async function everyDate(schoolId: string, months: CalendarRange, signal?: AbortSignal): Promise<CalendarDateResponseDto[]> {
+  const dates: CalendarDateResponseDto[] = []
+  let cursor: string | undefined
+  do {
+    const page: CalendarDateListResponseDto & { cursor?: string } = await apiGet(`/schools/${schoolId}/calendar-dates`, { ...months, limit: DATES_PAGE, ...(cursor && { cursor }) }, { signal })
+    dates.push(...page.items)
+    cursor = page.hasMore ? page.cursor : undefined
+  } while (cursor)
+  return dates
+}
+
 /** Whole months, so moving a week at a time stays in what was already read. */
 export function monthsAround({ from, to }: CalendarRange): CalendarRange {
   const first = `${from.slice(0, 7)}-01`
@@ -122,6 +136,19 @@ export function calendarFeeds(client: QueryClient): CalendarFeed[] {
   return [
     { id: 'school.closures', kinds: ['holiday'], read: (_range, { schoolId }) => fromYear(schoolId, (year) => year, closureItems) },
     { id: 'school.events', kinds: ['school', 'meeting'], read: (_range, { schoolId, personas }) => fromYear(schoolId, (year) => year.blocks ?? [], (blocks) => eventItems(blocks, personas)) },
+    {
+      id: 'school.day-events',
+      kinds: ['school', 'meeting', 'academic'],
+      read: async (range, { schoolId, personas }) => {
+        const months = monthsAround(range)
+        const dates = await client.fetchQuery({
+          queryKey: ['calendar', 'day-events', schoolId, months.from, months.to],
+          queryFn: ({ signal }) => everyDate(schoolId, months, signal),
+          staleTime: FIVE_MINUTES,
+        })
+        return ready(dayEventItems(dates, personas))
+      },
+    },
     {
       id: 'school.exam-dates',
       kinds: ['exam'],
