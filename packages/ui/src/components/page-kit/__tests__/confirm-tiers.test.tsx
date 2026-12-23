@@ -155,6 +155,7 @@ describe('useConfirm', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('Holiday removed')
     expect(undo).not.toHaveBeenCalled()
+    expect((document.querySelector('.ef-toast-drain > i') as HTMLElement).style.animationDuration).toBe('6000ms')
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
     expect(undo).toHaveBeenCalled()
   })
