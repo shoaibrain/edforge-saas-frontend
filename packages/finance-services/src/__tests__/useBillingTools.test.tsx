@@ -40,6 +40,16 @@ beforeEach(() => {
   put.mockReset()
 })
 
+it('before the server has the routes, each read says off rather than failed or none', async () => {
+  get.mockRejectedValue(refusal(404, 'NOT_FOUND'))
+  const { result } = mount(() => [
+    useCounterMethods('s1').state,
+    useDraftDuplicates('s1', { gradeLevel: '4', billingPeriod: 'February 2027' }).state,
+    useBilledTwiceDecisions('s1').state,
+  ])
+  await waitFor(() => expect(result.current).toEqual(['off', 'off', 'off']))
+})
+
 describe('counter ways of paying', () => {
   const methods = { cash: true, cheque: false, bank_transfer: true }
 

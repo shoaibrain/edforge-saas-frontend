@@ -1,10 +1,10 @@
 /**
- * Billing tools whose routes are written but not deployed: edforge #2358,
- * #2361, #2362, #2365 and #2366. Each is behind a school switch that starts
- * off, and answers 404 FEATURE_DISABLED until it is on, which reads as `off`.
+ * Billing tools the server gets in its next release. Until then, and while a
+ * school's switch for one is off, its read says `off`: show nothing for it.
  *
- * The types are copied from the drafts of those issues. Take them from
- * @aibrains/shared-types once it publishes them, then delete these.
+ * The types here are the one local copy of each contract, taken from the edforge
+ * pull request at the commit named in its heading. `unpublished-types.test.ts`
+ * fails when @aibrains/shared-types has them: import those and delete these.
  */
 import { useState } from 'react'
 import { apiGet, apiPost, apiPut } from '@edforge/api-client'
@@ -40,7 +40,7 @@ function useKeyedSend() {
   }
 }
 
-// ── #2358: cash, cheque and bank transfer at the counter ─────────────────────
+// ── Counter methods (#2358): PR 2414 at 3c6fe23e24f80937cd690a80b3aa1662dd887018 ──
 
 export type CounterMethod = 'cash' | 'cheque' | 'bank_transfer'
 
@@ -58,7 +58,7 @@ export function useCounterMethods(schoolId: Id, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: billingToolKeys.counterMethods(schoolId),
     fetch: () => apiGet<CounterMethods>(`${base(schoolId)}/payment-gateways/counter-methods`, undefined, quiet),
-    ready: !!schoolId, canRead,
+    ready: !!schoolId, canRead, awaitsRelease: true,
   })
 }
 
@@ -70,7 +70,7 @@ export function useSaveCounterMethods(schoolId: Id) {
   )
 }
 
-// ── #2361: fees a run's drafts would charge twice ────────────────────────────
+// ── Fees a run's drafts would charge twice (#2361): PR 2417 at a564a5706af8457c8245491a6535b8f00c76fa94 ──
 
 export interface DraftRun {
   gradeLevel: string
@@ -89,7 +89,7 @@ interface BillOfFee {
 export interface DraftDuplicate {
   studentId: string
   studentName: string
-  familyId?: string | null
+  familyId?: string
   feeStructureId: string
   feeName: string
   reason: 'same_period' | 'one_time_repeat'
@@ -121,11 +121,11 @@ export function useDraftDuplicates(schoolId: Id, run: DraftRun, { canRead }: Acc
   return useKindRead({
     queryKey: billingToolKeys.draftDuplicates(schoolId, run),
     fetch: () => apiGet<DraftDuplicates>(`${base(schoolId)}/invoices/draft-duplicates`, given(run), quiet),
-    ready: !!schoolId && !!run.gradeLevel && !!run.billingPeriod, canRead, staleTime: 0,
+    ready: !!schoolId && !!run.gradeLevel && !!run.billingPeriod, canRead, staleTime: 0, awaitsRelease: true,
   })
 }
 
-// ── #2362: what was decided about bills that charged a fee twice ─────────────
+// ── Decisions on bills that charged a fee twice (#2362): PR 2416 at 217312629b0cda734b8691f440a7744d5bf90369 ──
 
 export interface BilledPair {
   studentId: string
@@ -143,7 +143,7 @@ export interface BilledTwiceDecision extends BilledPair {
   voidInvoiceId: string | null
   voidRequestId: string | null
   decidedBy: string
-  decidedByRole: string
+  decidedByRole: string | null
   decidedAt: string
   version: number
 }
@@ -154,7 +154,7 @@ export function useBilledTwiceDecisions(schoolId: Id, { studentId, canRead }: Ac
   return useKindRead({
     queryKey: billingToolKeys.decisions(schoolId, studentId),
     fetch: () => apiGet<{ items: BilledTwiceDecision[]; truncated: boolean }>(`${base(schoolId)}/billed-twice/decisions`, given({ studentId }), quiet),
-    ready: !!schoolId, canRead,
+    ready: !!schoolId, canRead, awaitsRelease: true,
   })
 }
 
@@ -172,7 +172,7 @@ export function useDecideBilledTwice(schoolId: Id) {
   return useKindWrite((body: DecideBilledTwice) => send<BilledTwiceDecision>(`${base(schoolId)}/billed-twice/decisions`, body), [['billed-twice', schoolId], ['approvals-inbox']])
 }
 
-// ── #2365: what is still owed, by class ──────────────────────────────────────
+// ── Still owed, by class (#2365): PR 2415 at ffe49a022cf8507afa6e46df3bdca9ba05deff83 ──
 
 export interface OwedBySection {
   gradeLevel: string
@@ -202,7 +202,7 @@ export function useOwedBySection(schoolId: Id, filters?: DashboardSummaryFilters
   return { ...read, data: read.data && { sections: read.data.bySection ?? null, year: read.data.bySectionYear ?? null } }
 }
 
-// ── #2366: one online payment for several bills ──────────────────────────────
+// ── One online payment for several bills (#2366): PR 2418 at 037b59fe5b692637f72637e64616e3f38e3c4d48 ──
 
 export interface BillShare {
   invoiceId: string
@@ -228,7 +228,11 @@ export interface PayBillsStarted extends InitiatePaymentResponse {
 /** The server wants the total to match its parts exactly, so it is added up here in hundredths. */
 const totalOf = (shares: readonly BillShare[]) => shares.reduce((sum, { amount }) => sum + Math.round(amount * 100), 0) / 100
 
-/** Opens the gateway. Nothing is paid until `useVerifyPayment` says so. */
+/**
+ * Opens the gateway. Nothing is paid until `useVerifyPayment` says so. Offer it
+ * only where `useEnabledGateways` lists a gateway: none does before the release.
+ * FEATURE_DISABLED means this school pays one bill at a time (`useInitiatePayment`).
+ */
 export function usePayBills(schoolId: Id, { role }: Pick<Access, 'role'> = {}) {
   const send = useKeyedSend()
   return useKindWrite(
