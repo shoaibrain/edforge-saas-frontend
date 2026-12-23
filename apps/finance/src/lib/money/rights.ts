@@ -1,10 +1,10 @@
 /**
  * Who may do, ask for or approve each money action in Finance (design 2.0,
- * modules/finance.md section 1, rulings R-9, 20:30 and 20:56 of 23 Dec).
+ * modules/finance.md section 1, rulings R-9, 20:30 and 20:56 of 23 Dec, RULINGS-build).
  *
  * Only the school's principal approves anything that lowers what a family owes
  * or reverses a payment. The admin and the accountant ask. The vice principal
- * reads Finance and reminds from the accounts list, and acts on no money.
+ * reads Finance and acts on no money, reminders included (RULINGS-build 4 and d).
  *
  * The server does not enforce all of this yet (edforge #2357, Q86 on #2200):
  * every `ask` and `approve` stays off in the pages until `APPROVALS_LIVE`.
@@ -67,7 +67,7 @@ const TABLE: Record<MoneyAction, Record<FinancePersona, MoneyRight>> = {
   'payment-plan': STAFF_ROW('ask', 'ask', 'approve-or-do', 'none'),
   // R-9: the vice principal does not bill students.
   'bill-students': STAFF_ROW('do', 'do', 'do', 'none'),
-  'remind-from-accounts': STAFF_ROW('do', 'do', 'do', 'do'),
+  'remind-from-accounts': STAFF_ROW('do', 'do', 'do', 'none'),
   // R-9: the vice principal reads the family record with no jobs.
   'remind-from-family-record': STAFF_ROW('do', 'do', 'do', 'none'),
   'mark-check': STAFF_ROW('do', 'do', 'do', 'none'),
@@ -145,9 +145,15 @@ export type ExtraMoneyChoice = 'credit' | 'change' | 'refund' | 'ask-refund'
  * Where money over the ticked bills can go at the counter. Cash can come back
  * as change; a check, card, Apple Pay or bank transfer has already arrived in
  * full, so it becomes credit or a refund, and a refund follows the money rule.
- * Only someone who takes payments gets a choice.
+ * Only someone who takes payments gets a choice. Asking the principal for the
+ * refund waits until the server holds requests; the principal's own refund
+ * does not.
  */
-export function extraMoneyChoices(personas: readonly FinancePersona[], cash: boolean): ExtraMoneyChoice[] {
+export function extraMoneyChoices(
+  personas: readonly FinancePersona[],
+  cash: boolean,
+  approvalsLive: boolean = APPROVALS_LIVE,
+): ExtraMoneyChoice[] {
   const out: ExtraMoneyChoice[] = []
   if (moneyRight(personas, 'take-payment') !== 'do') return out
   const refund = moneyRight(personas, 'refund')
@@ -157,6 +163,6 @@ export function extraMoneyChoices(personas: readonly FinancePersona[], cash: boo
     return out
   }
   if (decides(refund)) out.push('refund')
-  else if (refund === 'ask') out.push('ask-refund')
+  else if (refund === 'ask' && approvalsLive) out.push('ask-refund')
   return out
 }

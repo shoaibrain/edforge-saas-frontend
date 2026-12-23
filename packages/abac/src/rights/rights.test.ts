@@ -3,7 +3,7 @@ import type { UserIdentity } from '@edforge/types'
 import { KIND_RIGHTS, type KindId } from './kinds'
 import { personasAt } from './personas'
 import { canCreate, dockJob, moreActions, readsOnly } from './rights'
-import { canProposeMoney, isMoneyApprover, paymentVoidNeedsApproval, seesMoneyApprovals } from './money'
+import { MONEY_REQUESTS, canProposeMoney, isMoneyApprover, paymentVoidNeedsApproval, seesMoneyApprovals } from './money'
 
 const user = (over: Partial<UserIdentity>): UserIdentity =>
   ({ id: 'u', email: 'e', name: 'n', globalRole: 'StandardUser', tenantId: 't', assignments: {}, ...over }) as UserIdentity
@@ -93,13 +93,14 @@ describe('the money rule (R-9)', () => {
     expect(isMoneyApprover(user({ globalRole: 'TenantAdmin', assignments: { s1: 'Principal' } }), 's1')).toBe(true)
     for (const r of ['VicePrincipal', 'Accountant', 'Teacher'] as const) expect(isMoneyApprover(at(r), 's1')).toBe(false)
   })
-  it('the admin and accountant ask; the vice principal proposes nothing (ruling 20:56)', () => {
+  it('the admin and accountant ask; the vice principal and teachers ask for nothing', () => {
     expect(canProposeMoney(at('Accountant'), 's1', 'refund')).toBe(true)
     expect(canProposeMoney(user({ globalRole: 'TenantAdmin' }), 's1', 'credit-note')).toBe(true)
-    expect(canProposeMoney(at('VicePrincipal'), 's1', 'payment-plan')).toBe(false)
-    expect(canProposeMoney(at('VicePrincipal'), 's1', 'refund')).toBe(false)
+    expect(canProposeMoney(at('Accountant'), 's1', 'payment-plan')).toBe(true)
     expect(canProposeMoney(at('Principal'), 's1', 'refund')).toBe(false)
-    expect(canProposeMoney(at('Teacher'), 's1', 'payment-plan')).toBe(false)
+    for (const r of ['VicePrincipal', 'Teacher'] as const) {
+      for (const request of MONEY_REQUESTS) expect(canProposeMoney(at(r), 's1', request)).toBe(false)
+    }
   })
   it('a same-day void before the close needs no approval', () => {
     expect(paymentVoidNeedsApproval('2027-02-10', false, '2027-02-10')).toBe(false)
