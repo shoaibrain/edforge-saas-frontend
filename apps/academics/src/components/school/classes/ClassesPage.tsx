@@ -1,0 +1,331 @@
+/**
+ * Classes (/academics/classrooms, design v2 `classes/list`). Leaders and the
+ * counselor get one table on the kit grouped by grade: the first grades with
+ * one class each together ("Kindergarten to Grade 2"), then each grade heading
+ * its sections. A teacher gets a card per class they teach instead.
+ *
+ * Search, the preset (`today`), the Grade pill (`grade`), the selection and
+ * the open quick look (`sel`) live in the address. A phone row opens the class.
+ */
+import { useCallback, useMemo } from 'react'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { toast } from 'sonner'
+import { Plus } from 'lucide-react'
+import { useAcadFlag } from '@edforge/abac'
+import { getSchoolContext } from '@edforge/config/school-context-channel'
+import { formatSchoolDate, localDigits } from '@edforge/date-utils'
+import { csvCell } from '@edforge/ui/csv'
+import {
+  Button,
+  DataTable,
+  InlineAlert,
+  MobilePageFrame,
+  PageHero,
+  TableBeside,
+  cn,
+  focusRing,
+  listQueryKey,
+  useIsPhone,
+  useListSelection,
+  useOnlineStatus,
+  usePageActions,
+  useTableUrlState,
+  useTableView,
+  type ListSearch,
+  type ListStateKind,
+} from '@edforge/ui'
+import { useAcademicsI18n } from '../../../lib/i18n'
+import { useAttendanceReminders } from '../../../hooks/useAttendanceReminders'
+import { useDownloadRosterPdf } from '../../../hooks/useSections'
+import { useSchoolDays } from '../../../hooks/useSchoolDays'
+import { DAY_IDS } from '../../../lib/classroom-rules'
+import { rosterFileName } from '../../../lib/roster'
+import { downloadCsv } from '../../../lib/school/classrooms'
+import { classGroups, gradeRank, gradeWord, matchesPreset, matchesSearch, type ClassRow } from './classes-model'
+import { classesSheet } from './classes-sheet'
+import { ClassQuickLook } from './ClassQuickLook'
+import { ClassesEmpty, ClassesError, ClassesLoading } from './ClassesStates'
+import { TeacherClasses, teacherCards, teacherSubtitle } from './TeacherClasses'
+import { useClasses, type Classes } from './useClasses'
+
+const LINK = cn('rounded font-semibold text-tint-ink hover:underline', focusRing)
+
+export function ClassesPage() {
+  const { t } = useAcademicsI18n()
+  const navigate = useNavigate()
+  const phone = useIsPhone()
+  const c = useClasses()
+  const { data, rows, persona, num } = c
+  const cards = useMemo(() => (persona === 'teacher' ? teacherCards(c) : []), [persona, c])
+  const schoolDays = useSchoolDays(data.schoolId, persona === 'teacher')
+  const dayNumbers = useMemo(() => schoolDays.days.map((d) => DAY_IDS.indexOf(d)), [schoolDays.days])
+
+  const loading = data.loading || (persona === 'teacher' && data.staffLoading)
+  const empty = !loading && !data.error && rows.length === 0 && persona !== 'teacher'
+  const addSection = () => void navigate({ to: '/classrooms/create' })
+  const title = persona === 'teacher' ? t('classes.teacherTitle') : t('classes.title')
+  const sub = persona === 'teacher' ? teacherSubtitle(cards, t, num) || undefined : (c.termName ?? undefined)
+  // The approved frame draws Add a section for the admin and the principal once the list is in: not while loading, on the error card or when empty.
+  const adds = persona === 'lead' && c.adds && !loading && !empty && !data.error
+  const action = adds ? { label: t('classes.addSection'), short: t('classes.addSectionShort'), kind: 'filled' as const, icon: Plus, onPress: addSection } : null
+  usePageActions(!phone && action ? [action] : null)
+
+  const body = loading ? (
+    <ClassesLoading phone={phone} />
+  ) : data.error ? (
+    <ClassesError onRetry={data.retry} />
+  ) : persona === 'teacher' ? (
+    <TeacherClasses c={c} schoolDays={dayNumbers} />
+  ) : empty ? (
+    <ClassesEmpty
+      columns={[t('classes.col.class'), t('classes.col.teacher'), t('classes.col.students'), t('classes.col.today')]}
+      rows={['K', '3', '4'].map((g) => gradeWord(g, t, c.digits))}
+      onAdd={c.adds ? addSection : undefined}
+      phone={phone}
+    />
+  ) : (
+    <ClassesTable c={c} />
+  )
+
+  if (phone) {
+    return (
+      <MobilePageFrame title={title} chrome="root" barActions={action ? [action] : undefined} state="ready">
+        {sub && <p className="m-0 text-phone-footnote leading-4.5 text-text-secondary">{sub}</p>}
+        {body}
+      </MobilePageFrame>
+    )
+  }
+  return (
+    <div className="flex flex-col gap-4 p-6 pb-24">
+      <PageHero
+        variant="page"
+        title={title}
+        description={sub}
+        descriptionBelow
+        menu={
+          action && (
+            <Button onClick={addSection}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {action.label}
+            </Button>
+          )
+        }
+      />
+      {body}
+    </div>
+  )
+}
+
+function ClassesTable({ c }: { c: Classes }) {
+  const { t, formatDate, i18n } = useAcademicsI18n()
+  const language = i18n.language
+  const navigate = useNavigate()
+  const phone = useIsPhone()
+  const online = useOnlineStatus()
+  const raw = useSearch({ strict: false }) as Record<string, unknown>
+  const { data, rows, persona, num, digits, mismatches } = c
+  const counselor = persona === 'counselor'
+  const remindOn = useAcadFlag('acadStaffReminders') && persona === 'lead'
+  const reminders = useAttendanceReminders(data.schoolId)
+  const rosterPdf = useDownloadRosterPdf()
+
+  const asOf = data.dayReadAt ? localDigits(formatDate(new Date(data.dayReadAt), { hour: 'numeric', minute: '2-digit' }), language) : null
+  const mismatched = useMemo(() => new Set(mismatches.map((m) => m.classId)), [mismatches])
+
+  const remind = useCallback(
+    (targets: readonly ClassRow[]) => {
+      if (targets.length === 0) return
+      reminders.mutate(
+        { sectionIds: targets.map((r) => r.id), date: data.today, text: { subject: t('school.classrooms.remind.subject'), body: t('school.classrooms.remind.body') } },
+        {
+          onSuccess: (r) => {
+            if (r.sent > 0) toast.success(t('school.classrooms.remind.sent', { count: r.sent }))
+            if (r.limited > 0) toast.info(t('school.classrooms.remind.limited', { count: r.limited }))
+            if (r.forbidden) toast.error(t('school.classrooms.remind.leaderOnly'))
+            if (r.failed > 0) toast.error(t('school.classrooms.remind.failed', { count: r.failed }))
+          },
+        },
+      )
+    },
+    [reminders, data.today, t],
+  )
+  const print = useCallback(
+    async (targets: readonly ClassRow[]) => {
+      const calendar = getSchoolContext().resolvedSettings?.calendarSystem
+      const fileDay = calendar === 'bikram_sambat' ? formatSchoolDate(data.today, 'numeric', { calendar }) : data.today
+      let failed = 0
+      for (const r of targets) {
+        try {
+          await rosterPdf.mutateAsync({ sectionId: r.id, schoolId: data.schoolId, fileName: rosterFileName(r.name, fileDay), query: { include: ['studentId', 'grade'], order: 'name', printedOn: data.today } })
+        } catch {
+          failed += 1
+        }
+      }
+      if (failed > 0) toast.error(t('school.classrooms.rosterPdfsFailed', { count: failed, total: targets.length }))
+    },
+    [rosterPdf, data.schoolId, data.today, t],
+  )
+  const exportRows = useCallback(
+    (targets: readonly ClassRow[]) => {
+      const head = [t('classes.csv.class'), t('classes.csv.grade'), t('classes.csv.teacher'), t('classes.csv.room'), t('classes.csv.students'), t('classes.csv.capacity'), ...(counselor ? [] : [t('classes.csv.today')])]
+      const today = (r: ClassRow) => (r.today === 'notTaken' ? t('classes.notMarked') : r.today === 'taken' ? (r.present !== undefined ? t('classes.present', { present: r.present, total: r.students }) : t('classes.marked')) : '')
+      const lines = [
+        head,
+        ...targets.map((r) => [r.name, r.grade ? gradeWord(r.grade, t, String) : '', r.teacherName ?? t('classes.noTeacher'), r.room ?? '', r.students, r.capacity ?? '', ...(counselor ? [] : [today(r)])]),
+      ]
+      downloadCsv(lines.map((l) => l.map(csvCell).join(',')).join('\r\n') + '\r\n', `${t('classes.csv.file')}.csv`)
+    },
+    [t, counselor],
+  )
+
+  const grades = useMemo(() => {
+    const codes = [...new Set(rows.map((r) => r.grade).filter(Boolean))].sort((a, b) => gradeRank(a) - gradeRank(b))
+    return codes.map((g) => ({ value: g, label: gradeWord(g, t, digits) }))
+  }, [rows, t, digits])
+  const dayKnown = data.dayKnown && data.schoolDay
+
+  const go = useCallback((next: ListSearch) => void navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...next })) as never, replace: true }), [navigate])
+  const preset = typeof raw.today === 'string' ? raw.today : undefined
+  const mismatchOf = useCallback((r: ClassRow) => (preset === 'tofix' ? mismatches.find((m) => m.classId === r.id) : undefined), [preset, mismatches])
+  const sheet = useMemo(
+    () =>
+      classesSheet({
+        t,
+        num,
+        counselor,
+        grades,
+        dayKnown,
+        canRemind: remindOn,
+        mismatchLine: (r) => {
+          const m = mismatchOf(r)
+          return m ? t('classes.mismatchLine', { name: m.name, grade: gradeWord(m.enrolledGrade, t, digits) }) : undefined
+        },
+        onRemind: remind,
+        onPrint: (r) => void print(r),
+        onExport: exportRows,
+      }),
+    [t, num, counselor, grades, dayKnown, remindOn, mismatchOf, digits, remind, print, exportRows],
+  )
+
+  const url = useTableUrlState(raw, go, sheet)
+  const grade = url.filter('grade')
+  const narrowed = useMemo(() => rows.filter((r) => (!grade || r.grade === grade) && matchesSearch(r, url.query.q, r.grade ? gradeWord(r.grade, t, digits) : '')), [rows, grade, url.query.q, t, digits])
+  const shown = useMemo(() => narrowed.filter((r) => matchesPreset(r, url.preset, mismatched)), [narrowed, url.preset, mismatched])
+  // Counts don't change while searching (C-3): they count the whole list.
+  const counts = useMemo(
+    () => ({ '': rows.length, marked: rows.filter((r) => matchesPreset(r, 'marked', mismatched)).length, not: rows.filter((r) => matchesPreset(r, 'not', mismatched)).length, tofix: rows.filter((r) => matchesPreset(r, 'tofix', mismatched)).length }),
+    [rows, mismatched],
+  )
+  const groups = useMemo(() => classGroups(shown, rows, t, num, digits, !counselor), [shown, rows, t, num, digits, counselor])
+
+  const selection = useListSelection({ pageIds: shown.map(sheet.rowId), allIds: shown.map(sheet.rowId), resetKey: JSON.stringify(listQueryKey(url.query)) })
+  const [view, keepView] = useTableView('academics.classes', raw.view === 'cards' ? 'cards' : undefined)
+  const openRow = url.query.sel ? rows.find((r) => r.id === url.query.sel) : undefined
+  const openClass = (r: ClassRow) => void navigate({ to: '/classrooms/$sectionId', params: { sectionId: r.id } })
+  const close = () => {
+    const id = url.query.sel
+    url.select(undefined)
+    if (id) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus())
+  }
+
+  const q = url.query.q
+  const state: ListStateKind | null = shown.length === 0 ? 'filtered' : null
+  const stateView =
+    state === 'filtered' ? (
+      <p role="status" className="m-0 px-1 py-4 text-sm text-text-secondary">
+        {q ? (
+          <>
+            {t('classes.filtered.match', { q })}{' '}
+            <button type="button" className={LINK} onClick={() => url.set({ q: undefined })}>
+              {t('classes.filtered.clear')}
+            </button>
+          </>
+        ) : grade ? (
+          <>
+            {t('classes.filtered.grade')}{' '}
+            <button type="button" className={LINK} onClick={() => url.set({ grade: undefined } as ListSearch)}>
+              {t('classes.filtered.allGrades')}
+            </button>
+          </>
+        ) : (
+          <>
+            {t('classes.filtered.none')}{' '}
+            <button type="button" className={LINK} onClick={url.clear}>
+              {t('classes.filtered.showAll')}
+            </button>
+          </>
+        )}
+      </p>
+    ) : undefined
+
+  const notMarked = rows.filter((r) => r.today === 'notTaken').length
+  const students = rows.reduce((s, r) => s + r.students, 0)
+  const gradeCount = new Set(rows.filter((r) => r.grade).map((r) => r.grade)).size
+  const n = (count: number) => <b className="font-semibold text-text-primary">{num(count)}</b>
+
+  return (
+    <div className="flex flex-col gap-4">
+      {!online && <InlineAlert variant="info">{asOf ? t('classes.offline', { time: asOf }) : t('classes.offlineNoTime')}</InlineAlert>}
+      <p className="m-0 text-sm leading-5.5 tabular-nums text-text-secondary">
+        {n(gradeCount)} {t('classes.facts.grades', { count: gradeCount })} · {n(rows.length)} {t('classes.facts.classes', { count: rows.length })} · {n(students)}{' '}
+        {t('classes.facts.students', { count: students })}
+        {!counselor && dayKnown && (
+          <>
+            {' · '}
+            {n(notMarked)} {t('classes.facts.notMarked')}
+            {asOf && <span className="text-phone-footnote leading-4.5"> · {t('classes.facts.asOf', { time: asOf })}</span>}
+          </>
+        )}
+      </p>
+      <TableBeside
+        kind="quick"
+        side={
+          openRow && !phone ? (
+            <ClassQuickLook
+              row={openRow}
+              schoolId={data.schoolId}
+              today={data.today}
+              weekday={data.weekday}
+              timeZone={data.timeZone}
+              num={num}
+              digits={digits}
+              asOf={asOf}
+              counselor={counselor}
+              canRemind={remindOn}
+              mismatch={mismatchOf(openRow)}
+              onChoose={c.adds ? () => void navigate({ to: '/classrooms/$sectionId/edit', params: { sectionId: openRow.id } }) : undefined}
+              onRemind={() => remind([openRow])}
+              onOpenClass={() => openClass(openRow)}
+              onClose={close}
+            />
+          ) : undefined
+        }
+      >
+        <DataTable
+          sheet={sheet}
+          rows={shown}
+          url={url}
+          counts={counselor ? undefined : counts}
+          total={rows.length}
+          matching={shown.length}
+          selection={selection}
+          groups={groups}
+          openId={openRow?.id}
+          onOpen={(r) => {
+            if (!r) return close()
+            if (phone) return openClass(r)
+            url.toggle(r.id)
+          }}
+          view={view}
+          onView={(v) => {
+            keepView(v)
+            go({ view: undefined } as ListSearch)
+          }}
+          state={state}
+          stateView={stateView}
+          sortOnDevice={false}
+        />
+      </TableBeside>
+    </div>
+  )
+}

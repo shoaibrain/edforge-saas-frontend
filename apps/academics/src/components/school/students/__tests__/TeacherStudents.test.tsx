@@ -60,6 +60,7 @@ const section = (key: string, classroomIds: string[], classTeacherId: string | n
 const TAUGHT: PhoneClasses = {
   schoolId: 'school-1',
   yearId: 'y1',
+  yearLabel: '2026',
   today: '2026-12-01',
   weekday: 2,
   timeZone: 'Asia/Kathmandu',

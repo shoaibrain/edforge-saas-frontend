@@ -11,7 +11,7 @@ type Translate = (key: string, options?: Record<string, unknown>) => string
 const numeric = (grade: string) => /^\d+$/.test(grade)
 
 /** A grade section's name: "7 B", "Nursery A". */
-export function sectionName(s: Pick<GradeSection, 'grade' | 'letter' | 'title'>, t: Translate, formatNumber: (n: number) => string): string {
+function sectionName(s: Pick<GradeSection, 'grade' | 'letter' | 'title'>, t: Translate, formatNumber: (n: number) => string): string {
   if (!s.grade) return s.title ?? ''
   const grade = numeric(s.grade) ? formatNumber(Number(s.grade)) : gradeName(s.grade, t)
   return s.letter ? t('phoneLists.classes.section', { grade, letter: s.letter }) : grade
