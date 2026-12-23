@@ -9,6 +9,7 @@ const days = NAMES.map((name, i) => ({
   date: `2027-02-${String(7 + i).padStart(2, '0')}`,
   short: name.slice(0, 3),
   number: String(7 + i),
+  weekday: name,
   label: `${name}, February ${7 + i}`,
   off: i === 0 || i === 6,
 }))
@@ -73,10 +74,10 @@ describe('BellWeek', () => {
         { id: 'x', kind: 'exam', title: 'Winter term exams', start: '2027-02-12', end: '2027-02-26' },
       ],
     })
-    const run = screen.getByRole('button', { name: 'Ryan Doyle, training, Wednesday, February 10 to Friday, February 12, All day, Covered' })
+    const run = screen.getByRole('button', { name: 'Ryan Doyle, training, Wednesday to Friday, all day, Covered' })
     expect(run.parentElement).toHaveStyle({ gridColumn: '5 / span 3' })
     expect(run).toHaveTextContent('Covered')
-    expect(screen.getByRole('button', { name: /^Allison Porter, sick leave/ })).toHaveTextContent('Allison Porter, sick')
+    expect(screen.getByRole('button', { name: 'Allison Porter, sick, Wednesday, all day' })).toHaveTextContent('Allison Porter, sick')
     expect(screen.getByRole('button', { name: /^Winter term exams/ }).parentElement).toHaveStyle({ gridColumn: '7 / span 2' })
   })
 
