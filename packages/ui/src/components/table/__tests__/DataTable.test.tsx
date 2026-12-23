@@ -240,11 +240,25 @@ describe('DataTable: toolbar, count line, states', () => {
     render(<Pupils sheet={sheet} counts={{ '': 5, in: 3, absent: 2, draft: 1, void: 0 }} />)
     const show = screen.getByRole('group', { name: 'Show' })
     const names = within(show).getAllByRole('button').map((b) => b.textContent?.replace(/\s+/g, ' ').trim())
-    expect(names).toEqual(['In3', 'Absent2', 'All5', 'Drafts1', 'Voided0'])
+    expect(names).toEqual(['In3', 'Absent2', 'All5', 'Drafts1'])
     const divider = show.querySelector('[aria-hidden="true"].bg-separator')
     expect(divider?.nextElementSibling).toHaveTextContent('Drafts')
     fireEvent.click(within(show).getByRole('button', { name: /Drafts/ }))
     expect(address.search).toEqual({ status: 'draft' })
+  })
+
+  it('the header is quiet on iPad and desktop (DT-6): an empty preset steps out, counts read in the word\'s weight', () => {
+    render(<Pupils counts={{ '': 5, in: 5, absent: 0 }} />)
+    const show = screen.getByRole('group', { name: 'Show' })
+    expect(within(show).queryByRole('button', { name: /Absent/ })).toBeNull()
+    const count = within(show).getByRole('button', { name: /In\s*5/ }).querySelector('b')!
+    expect(count).toHaveClass('font-medium', 'text-current')
+    expect(within(show).getByRole('button', { name: /All\s*5/ }).querySelector('b')).toHaveClass('font-semibold', 'text-tint-ink')
+  })
+
+  it('a chosen preset stays even when it has nothing in it', () => {
+    render(<Pupils initial={{ status: 'absent' }} counts={{ '': 5, in: 5, absent: 0 }} />)
+    expect(within(screen.getByRole('group', { name: 'Show' })).getByRole('button', { name: /Absent\s*0/ })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('the besideHidden column steps out while a pane sits beside the grid', () => {
