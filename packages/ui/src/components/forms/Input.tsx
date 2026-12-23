@@ -5,22 +5,23 @@ import { useFieldContext } from './Field'
 
 const inputShellVariants = cva(
   cn(
+    // The kit's field (modules/shell kit.css .inp): a 1px border-primary line on background-secondary;
+    // in focus a 2px tint outline replaces the line at once.
     'relative flex w-full items-center border bg-[rgb(var(--background-secondary))]',
-    'text-[rgb(var(--text-primary))] shadow-sm transition-colors duration-fast ease-standard',
-    'hover:bg-[rgb(var(--background-tertiary))]',
-    'focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))] focus-within:ring-offset-2 focus-within:ring-offset-[rgb(var(--background-primary))]',
+    'text-[rgb(var(--text-primary))]',
+    'focus-within:border-transparent focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-[rgb(var(--tint))]',
     focusRing
   ),
   {
     variants: {
       size: {
-        sm: 'min-h-8 phone:min-h-11 rounded-lg text-sm',
-        md: 'min-h-10 phone:min-h-11 rounded-lg text-sm',
-        lg: 'min-h-12 rounded-xl text-base',
+        sm: 'min-h-8 phone:min-h-11 rounded-lg text-sm transition-colors duration-fast ease-standard',
+        md: 'min-h-10 touch:min-h-11 rounded-[var(--radius-sm)] text-sm touch:text-base',
+        lg: 'min-h-12 rounded-xl text-base transition-colors duration-fast ease-standard',
       },
       invalid: {
-        true: 'border-[rgb(var(--state-danger-border))]',
-        false: 'border-[rgb(var(--border-primary))] focus-within:border-[rgb(var(--border-focus))]',
+        true: 'border-[rgb(var(--state-danger-fg))]',
+        false: 'border-[rgb(var(--border-primary))]',
       },
       readOnly: {
         true: 'bg-[rgb(var(--background-tertiary))]',
@@ -45,7 +46,7 @@ const inputElementVariants = cva(
     variants: {
       size: {
         sm: 'px-3 py-1.5 text-sm phone:text-base',
-        md: 'px-3 py-2.5 text-sm phone:text-base',
+        md: 'px-3 py-2.5 text-sm leading-5.5 touch:text-base touch:leading-5.5',
         lg: 'px-4 py-3 text-base',
       },
       hasPrefix: {
@@ -109,7 +110,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             invalid: resolvedInvalid,
             readOnly: resolvedReadOnly,
           }),
-          resolvedDisabled && 'cursor-not-allowed opacity-60 hover:bg-[rgb(var(--background-secondary))]',
+          resolvedDisabled && 'cursor-not-allowed opacity-60',
           className
         )}
         data-invalid={resolvedInvalid || undefined}

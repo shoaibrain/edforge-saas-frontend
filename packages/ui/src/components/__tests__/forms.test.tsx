@@ -30,6 +30,36 @@ describe('form primitives', () => {
     expect(screen.getByRole('alert').textContent).toBe('School code is required')
   })
 
+  it('draws the kit field words: label, a plain "optional", help and an error with its icon', () => {
+    const { rerender } = render(
+      <Field label="Preferred name" optionalText="optional" helperText="Made from her name.">
+        <Input />
+      </Field>
+    )
+    const label = screen.getByText('Preferred name').closest('label') as HTMLElement
+    expect(label.className).toBe('ef-fld-label')
+    expect(label.textContent).toBe('Preferred name optional')
+    expect(label.querySelector('.opt')).toBeTruthy()
+    expect(screen.getByText('Made from her name.').className).toBe('ef-fhelp')
+    rerender(
+      <Field label="Mobile" error="Claire Greene already uses this number.">
+        <Input />
+      </Field>
+    )
+    const err = screen.getByRole('alert')
+    expect(err.className).toBe('ef-ferr')
+    expect(err.querySelector('svg')).toBeTruthy()
+  })
+
+  it('draws the kit field box: no shadow or hover, a tint outline in focus, danger line when invalid', () => {
+    const { rerender } = render(<Input aria-label="Work email" />)
+    const box = screen.getByLabelText('Work email').parentElement as HTMLElement
+    for (const c of ['rounded-[var(--radius-sm)]', 'border-[rgb(var(--border-primary))]', 'focus-within:outline-[rgb(var(--tint))]', 'focus-within:border-transparent', 'touch:min-h-11']) expect(box.classList).toContain(c)
+    expect(box.className).not.toMatch(/shadow-sm|hover:|transition-colors/)
+    rerender(<Input aria-label="Work email" invalid />)
+    expect(box.classList).toContain('border-[rgb(var(--state-danger-fg))]')
+  })
+
   it('passes disabled and read-only state from Field to Input', () => {
     render(
       <Field label="IEMIS code" disabled readOnly lockedReason="Locked after school creation.">
