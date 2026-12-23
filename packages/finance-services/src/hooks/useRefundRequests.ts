@@ -3,8 +3,8 @@
  * pays it back. Who may ask and who may decide is `usePersonas` in
  * @edforge/abac; the server checks again.
  *
- * The types marked "copy" are the one local copy of edforge PR 2458 at
- * 9a49f2f4fc5c30740c555554b72f1d5900c26d3c. `unpublished-types.test.ts` fails
+ * The types marked "copy" are the one local copy of edforge PR 2470 at
+ * d0eaaec2524ac06eaea7906d704c6846f8198129. `unpublished-types.test.ts` fails
  * when @aibrains/shared-types has them: import those and delete these.
  */
 import { useState } from 'react'

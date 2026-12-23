@@ -9,8 +9,8 @@
  * `finMoneyApprovals`. Until both are there `useMoneyRequests` says `off`: show
  * no request and no job that asks for one.
  *
- * The types marked "copy" are the one local copy of edforge PR 2444 at
- * 5391e2a68cbead31492174138d436486551fe023. `unpublished-types.test.ts` fails
+ * The types marked "copy" are the one local copy of edforge PR 2469 at
+ * 9b4968b2beadb06082ca66e5798b655e31b4bd8e. `unpublished-types.test.ts` fails
  * when @aibrains/shared-types has them: import those and delete these.
  */
 import { useState } from 'react'
