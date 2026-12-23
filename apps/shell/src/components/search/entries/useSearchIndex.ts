@@ -93,7 +93,7 @@ export function useSearchIndex(): SearchIndex {
     const place = gave && byKey.get(`page:${gave.id}`)
     return {
       entries: all.filter((h) => h.kind !== 'page' || !jobs.has(h.title)),
-      first: place ? { ...place, icon: gave.icon ?? place.icon, detail: t(`search.about.${gave.id}`) } : null,
+      first: place ? { ...place, icon: gave.icon ?? place.icon, ...(gave.line && { detail: t(gave.line) }) } : null,
       jobs: registry.usual(role).flatMap((e) => byKey.get(`${e.kind}:${e.id}`) ?? []).slice(0, 3),
       closed: registry.closed(role).map((e) => named(e.id, e, t)),
     }

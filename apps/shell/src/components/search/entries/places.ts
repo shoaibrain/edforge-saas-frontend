@@ -2,7 +2,7 @@
  * The places a role can go, from the frame's own list (config/nav-v2), so
  * search never offers a place that the dock and the sidebar don't draw.
  */
-import { Wallet, type LucideIcon } from 'lucide-react'
+import { Banknote, type LucideIcon } from 'lucide-react'
 import { modulePlaces, rolePlaces, type V2Place, type V2Role } from '../../../config/nav-v2'
 import type { SidebarModule } from '../../../config/sidebar-modules'
 
@@ -36,10 +36,11 @@ export function placesFor(role: V2Role): PlaceEntry[] {
 
 /**
  * The place that gave way to Calendar in a role's dock comes first in search,
- * before anything is typed (DK-15). The three the design draws.
+ * before anything is typed (DK-15). `line` says what is in it; without one it
+ * is named by its module, as every place is.
  */
-export const GAVE_WAY: Partial<Record<V2Role, { id: string; icon?: LucideIcon }>> = {
-  admin: { id: 'academics' },
-  principal: { id: 'finance' },
-  accountant: { id: 'accounts', icon: Wallet },
+export const GAVE_WAY: Partial<Record<V2Role, { id: string; icon?: LucideIcon; line?: string }>> = {
+  admin: { id: 'academics', line: 'search.about.academics' },
+  principal: { id: 'finance', line: 'search.about.finance' },
+  accountant: { id: 'payments', icon: Banknote },
 }
