@@ -86,11 +86,38 @@ interface SkeletonRowProps {
   lead?: 'avatar' | 'tile' | 'none'
   /** Show the trailing value bar (rows on iPad and desktop). */
   value?: boolean
+  /**
+   * Which kit row this stands for. `varied` (Academics lists): 40px lead, widths
+   * that change row to row. `today` (Today and Shell lists): 36px lead, 52% and
+   * 34% bars, a 56px value. `people` (People lists): 40px circle, 46% and 30%
+   * bars, a 60px value. @default 'varied'
+   */
+  kind?: 'varied' | 'today' | 'people'
   className?: string
 }
 
+const rowShapes = {
+  today: { lead: 'size-9', gap: 'gap-1.5', first: '52%', second: '34%', value: 'h-3 w-14' },
+  people: { lead: 'size-10', gap: 'gap-1.5', first: '46%', second: '30%', value: 'h-3 w-15' },
+} as const
+
 /** One list row at the list's row height (56px): lead, two lines, a value. */
-export function SkeletonRow({ index = 0, lead = 'avatar', value = true, className }: SkeletonRowProps) {
+export function SkeletonRow({ index = 0, lead = 'avatar', value = true, kind = 'varied', className }: SkeletonRowProps) {
+  if (kind !== 'varied') {
+    const shape = rowShapes[kind]
+    return (
+      <div className={cn('flex min-h-14 items-center gap-3 py-2 pr-3.5 pl-4', className)}>
+        {lead === 'none' ? null : (
+          <Skeleton className={cn('flex-none', shape.lead, lead === 'tile' ? 'rounded-[10px]' : 'rounded-full')} />
+        )}
+        <span className={cn('flex min-w-0 flex-1 flex-col', shape.gap)}>
+          <Skeleton style={{ width: shape.first }} />
+          <Skeleton className="h-3" style={{ width: shape.second }} />
+        </span>
+        {value ? <Skeleton className={shape.value} /> : null}
+      </div>
+    )
+  }
   return (
     <div className={cn('flex min-h-14 items-center gap-3 px-4 py-2', className)}>
       {lead === 'none' ? null : <SkeletonAvatar shape={lead === 'tile' ? 'rounded' : 'circle'} />}

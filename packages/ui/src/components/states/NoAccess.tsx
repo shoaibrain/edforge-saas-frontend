@@ -1,6 +1,7 @@
 /**
- * The one no-access pattern: a title that names what cannot be opened ("You
- * can't open fee setup"), who can grant it, and one way back. Never a 403
+ * The one no-access pattern, as the kit draws it (`noAccess`): the state card
+ * with a lock in the 72px circle, a title that names what can't be opened
+ * ("You can't open fee setup"), who can grant it, and one way back. Never a 403
  * code, a shield or a red tile.
  */
 import type { MouseEvent, ReactNode } from 'react'
@@ -13,7 +14,7 @@ import { StateCircle } from './EmptyState'
 import { stateButton } from './state-button'
 
 export interface NoAccessProps {
-  /** What cannot be opened, as a sentence. Defaults to "You can't open this page". */
+  /** What can't be opened, as a sentence. Defaults to "You can't open this page". */
   title?: ReactNode
   /** Who can grant it. Defaults to "Your school admin can give you access." */
   who?: ReactNode
@@ -57,17 +58,13 @@ function NoAccessBlock({ title, who, back, level = 1, className }: Omit<NoAccess
       }
     : appLinkClick(href)
   return (
-    <section className={cn('flex flex-col items-center gap-2.5 px-6 pb-12 pt-18 text-center', className)}>
+    <section className={cn('ef-state', className)}>
       <StateCircle>
         <Lock />
       </StateCircle>
-      <Title className="title-2 m-0 text-[rgb(var(--text-primary))]">
-        {title ?? t('states.noAccess.title', { defaultValue: "You can't open this page" })}
-      </Title>
-      <p className="m-0 max-w-90 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">
-        {who ?? t('states.noAccess.who', { defaultValue: 'Your school admin can give you access.' })}
-      </p>
-      <a className={cn(stateButton.plain, 'mt-1.5 no-underline')} href={href} onClick={follow}>
+      <Title>{title ?? t('states.noAccess.title', { defaultValue: "You can't open this page" })}</Title>
+      <p>{who ?? t('states.noAccess.ask', { defaultValue: 'Ask your principal or an organization admin.' })}</p>
+      <a className={stateButton.plain} href={href} onClick={follow}>
         <ChevronLeft aria-hidden="true" />
         {label}
       </a>

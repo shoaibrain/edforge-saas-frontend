@@ -43,6 +43,7 @@
 @import './tokens.css';
 @import './base.css';
 @import './components.css';
+@import './states.css';
 @import './utilities.css';
 @import './school-paper.css';
 
