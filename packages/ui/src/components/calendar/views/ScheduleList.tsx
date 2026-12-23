@@ -145,7 +145,7 @@ function DayGroup({ group, kinds, bell, selected, onSelect, formatTime, words }:
         <>
           <div
             className={cn(
-              'sticky top-0 z-[1] flex items-baseline gap-2 border-b-[0.5px] bg-[color-mix(in_srgb,rgb(var(--background-secondary))_92%,transparent)] px-4.5 pb-2 pt-3 backdrop-blur-[12px] phone:px-3.5',
+              'sticky top-[calc(var(--ef-bar-h,0px)+var(--ef-cal-bar-h,0px))] z-[1] flex items-baseline gap-2 border-b-[0.5px] bg-[color-mix(in_srgb,rgb(var(--background-secondary))_92%,transparent)] px-4.5 pb-2 pt-3 backdrop-blur-[12px] phone:px-3.5',
               HAIR,
             )}
           >

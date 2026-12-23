@@ -4,7 +4,7 @@
  * one, pressing and holding shows it alone (CL-8). On a phone the layers stand
  * in one button and open as a sheet.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Check, ChevronDown, Search } from 'lucide-react'
 import { cn, focusRing } from '../../../utils'
 import { PlainInput } from '../../forms'
@@ -79,8 +79,11 @@ export function CalendarBar({ showing, layers, kinds, onToggle, onAlone, counts 
   })
   const all = shown.map((layer) => layer.id)
   const press = { onToggle, onAlone: (layer: LayerId) => onAlone(layer, all) }
+  const bar = useRef<HTMLDivElement>(null)
+  useBarHeight(bar)
   return (
     <div
+      ref={bar}
       role="toolbar"
       aria-label={words.show}
       className={cn(
@@ -107,6 +110,23 @@ export function CalendarBar({ showing, layers, kinds, onToggle, onAlone, counts 
       )}
     </div>
   )
+}
+
+/** Tells the view under it how tall the bar is, so its day headings stick below the bar and not behind it. */
+function useBarHeight(ref: RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const el = ref.current
+    const room = el?.parentElement
+    if (!el || !room) return
+    const tell = () => room.style.setProperty('--ef-cal-bar-h', `${el.offsetHeight}px`)
+    tell()
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(tell)
+    watch?.observe(el)
+    return () => {
+      watch?.disconnect()
+      room.style.removeProperty('--ef-cal-bar-h')
+    }
+  }, [ref])
 }
 
 function Pill({ on = false, label, popup, onPress, children }: { on?: boolean; label: string; popup: 'menu' | 'dialog'; onPress?: () => void; children: ReactNode }) {

@@ -150,6 +150,14 @@ describe('PhoneWeek', () => {
     expect(screen.getByRole('button', { name: 'Nothing on Friday See Friday' })).toBeInTheDocument()
   })
 
+  it('leaves the next-day line out on a weekend', () => {
+    render(<Week items={items} />)
+    for (const day of ['Friday, February 12', 'Saturday, February 13', 'Sunday, February 7']) {
+      fireEvent.click(screen.getByRole('tab', { name: day }))
+      expect(screen.queryByRole('button', { name: /^(Tomorrow|Nothing|Saturday|Sunday|Monday)/ })).toBeNull()
+    }
+  })
+
   it('moves along the week with the arrow keys', () => {
     render(<Week items={items} />)
     fireEvent.keyDown(screen.getByRole('tab', { selected: true }), { key: 'ArrowLeft' })

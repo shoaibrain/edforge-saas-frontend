@@ -142,14 +142,14 @@ export function QuickLookPopover({ look, kinds, onClose, actions, words = LOOK_W
   )
 }
 
-/** The column beside the schedule. The row keeps the focus, so arrows and Tab go on from it. */
+/** The column beside the schedule; it stays in sight as the list scrolls. The row keeps the focus, so arrows and Tab go on from it. */
 export function QuickLookColumn({ look, kinds, onClose, actions, words = LOOK_WORDS }: QuickLookProps) {
   const ref = useRef<HTMLElement>(null)
   const titleId = useId()
   const close = useClose(ref, look.id, onClose, false)
   return (
     <aside ref={ref} aria-label={words.quickLook} className="w-90 flex-none border-l-[0.5px] border-separator touch:w-80">
-      <div className="flex flex-col gap-3 p-5">
+      <div className="sticky top-[calc(var(--ef-bar-h,0px)+var(--ef-cal-bar-h,0px))] flex flex-col gap-3 p-5">
         <Heading look={look} kinds={kinds} onClose={close} words={words} titleId={titleId} />
         <Body look={look} actions={actions} />
       </div>

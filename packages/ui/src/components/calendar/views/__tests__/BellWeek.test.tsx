@@ -53,6 +53,18 @@ describe('BellWeek', () => {
     expect(onSelect).toHaveBeenCalledWith('Assembly')
   })
 
+  it('rings the open item on every layer, a leave bar and an event included', () => {
+    const items = [timed('Assembly', 'school', '2027-02-08', 600, 645), timed('Exam', 'exam', '2027-02-09', 600, 645), { id: 'Leave', kind: 'leave', title: 'Leave', start: '2027-02-10' }]
+    for (const item of items) {
+      const { unmount } = week({ items, selected: item.id, onSelect: vi.fn() })
+      const [open, ...rest] = screen.getAllByRole('button').sort((a, b) => Number(b.getAttribute('aria-expanded') === 'true') - Number(a.getAttribute('aria-expanded') === 'true'))
+      expect(open).toHaveAttribute('data-item', item.id)
+      expect(open!.className).toMatch(/var\(--tint(-ink)?\)/)
+      for (const other of rest) expect(other.className).not.toMatch(/shadow-\[[^ ]*var\(--tint/)
+      unmount()
+    }
+  })
+
   it('lays a leave across its days with its status, and cuts a run at the week’s edge', () => {
     week({
       items: [

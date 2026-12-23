@@ -6,10 +6,10 @@ export interface CalendarPaneProps extends HTMLAttributes<HTMLElement> {
   aside?: ReactNode
 }
 
-/** The card every calendar view sits on. */
+/** The card every calendar view sits on. It clips without becoming a scroll box, so a day heading can stick under the page's bars. */
 export function CalendarPane({ aside, className, children, ...rest }: CalendarPaneProps) {
   return (
-    <section {...rest} className={cn('relative overflow-hidden rounded-[18px] border-[0.5px] border-separator bg-background-secondary phone:rounded-2xl', aside && 'flex items-stretch', className)}>
+    <section {...rest} className={cn('relative overflow-clip rounded-[18px] border-[0.5px] border-separator bg-background-secondary phone:rounded-2xl', aside && 'flex items-stretch', className)}>
       {aside ? <div className="min-w-0 flex-1">{children}</div> : children}
       {aside}
     </section>

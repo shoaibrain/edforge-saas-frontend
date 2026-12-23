@@ -37,7 +37,7 @@ export function PhoneWeek({ days, picked, onPick, className, ...list }: PhoneWee
   const at = days.findIndex((day) => day.date === picked)
   const day = days[at]
   const next = days[at + 1]
-  const ahead = next && !next.off && next.closed === undefined ? dayRows(items, next.date, kinds) : undefined
+  const ahead = day && !day.off && next && !next.off && next.closed === undefined ? dayRows(items, next.date, kinds) : undefined
 
   const onKeyDown = (event: KeyboardEvent) => {
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
@@ -92,8 +92,8 @@ export function PhoneWeek({ days, picked, onPick, className, ...list }: PhoneWee
           onClick={() => onPick(next.date)}
           className={cn('flex min-h-11 items-center gap-1.5 rounded-2xl border-[0.5px] border-separator bg-background-secondary pl-4 pr-3.5 text-left text-sm leading-5 text-text-secondary tabular-nums', focusRing)}
         >
-          <span>{words.next(next.name, ahead.length, ahead[0] && (ahead[0].short ?? ahead[0].title))}</span>{' '}
-          <b className="ml-auto inline-flex items-center gap-0.5 whitespace-nowrap font-semibold text-tint-ink">
+          <span className="truncate">{words.next(next.name, ahead.length, ahead[0] && (ahead[0].short ?? ahead[0].title))}</span>{' '}
+          <b className="ml-auto inline-flex flex-none items-center gap-0.5 whitespace-nowrap font-semibold text-tint-ink">
             {words.see(next.weekday)}
             <ChevronRight aria-hidden="true" className="h-4.5 w-4.5" strokeWidth={1.75} />
           </b>
