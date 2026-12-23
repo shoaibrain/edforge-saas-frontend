@@ -40,6 +40,19 @@ describe('one read', () => {
     expect(result.current.data).toBeUndefined()
   })
 
+  it('a route the server gets in its next release reads as off until then, and as failed when it fails', async () => {
+    const useNext = () => ({
+      one: useKindRead<string>({ queryKey: ['next'], fetch, ready: true, awaitsRelease: true }),
+      pages: useKindPages<string>({ queryKey: ['next', 'pages'], fetch, ready: true, awaitsRelease: true }),
+    })
+    fetch.mockRejectedValue(refusal(404, 'NOT_FOUND'))
+    const early = mount(useNext).result
+    await waitFor(() => expect([early.current.one.state, early.current.pages.state]).toEqual(['off', 'off']))
+    fetch.mockRejectedValue(refusal(500))
+    const down = mount(useNext).result
+    await waitFor(() => expect([down.current.one.state, down.current.pages.state]).toEqual(['failed', 'failed']))
+  })
+
   it('keeps what it has when a refresh is lost, and says it is stale', async () => {
     fetch.mockResolvedValueOnce('Owls')
     const { result } = mount(useOne)

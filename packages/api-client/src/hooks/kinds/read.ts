@@ -16,7 +16,7 @@ export const SLOW_MS = 5 * 60 * 1000
 /**
  * - `loading`: asked, no answer yet (or waiting for an id or the school's switches)
  * - `ready`: `data` is there; `stale` when the last refresh failed
- * - `off`: the school does not use this
+ * - `off`: the school does not use this, or the server doesn't have it yet
  * - `refused`: this person may not see it
  * - `missing`: the record is not there
  * - `failed`: no answer and nothing older to show
@@ -46,9 +46,9 @@ export const withSchool = (path: string, schoolId: string) => `${path}?schoolId=
 
 const retry = retryTransient(2)
 
-function stateOfError(error: unknown): ReadState {
+function stateOfError(error: unknown, awaitsRelease = false): ReadState {
   const { status, code } = readApiError(error)
-  if (code?.endsWith('_DISABLED')) return 'off'
+  if (code?.endsWith('_DISABLED') || (awaitsRelease && status === 404)) return 'off'
   if (status === 403) return 'refused'
   return status === 404 ? 'missing' : 'failed'
 }
@@ -62,6 +62,8 @@ interface ReadOptions<T> {
   feature?: FeatureKey | readonly FeatureKey[]
   canRead?: boolean
   staleTime?: number
+  /** The server has this route only from its next release, so a 404 means not yet. Never for one record by id. */
+  awaitsRelease?: boolean
 }
 
 /** What to show before any request goes out: undefined once the request may go. */
@@ -78,21 +80,21 @@ function useGate(feature: ReadOptions<unknown>['feature'], canRead: boolean) {
 }
 
 /** A refusal outranks what was read before it; a lost refresh keeps it. */
-function stateOf(gate: ReadState | undefined, error: unknown, has: boolean): ReadState {
+function stateOf(gate: ReadState | undefined, error: unknown, has: boolean, awaitsRelease?: boolean): ReadState {
   if (gate) return gate
-  const failure = error ? stateOfError(error) : undefined
+  const failure = error ? stateOfError(error, awaitsRelease) : undefined
   if (failure && failure !== 'failed') return failure
   return has ? 'ready' : (failure ?? 'loading')
 }
 
-export function useKindRead<T>({ queryKey, fetch, ready, feature, canRead = true, staleTime = FRESH_MS }: ReadOptions<T>): KindRead<T> {
+export function useKindRead<T>({ queryKey, fetch, ready, feature, canRead = true, staleTime = FRESH_MS, awaitsRelease }: ReadOptions<T>): KindRead<T> {
   const { gate, askSwitches } = useGate(feature, canRead)
   const { data, error, refetch } = useQuery({ queryKey, queryFn: fetch, enabled: !gate && ready, staleTime, retry })
   return useMemo(() => {
-    const state = stateOf(gate, error, data !== undefined)
+    const state = stateOf(gate, error, data !== undefined, awaitsRelease)
     const again = gate === 'failed' ? askSwitches : () => void refetch()
     return { state, data: state === 'ready' ? data : undefined, stale: state === 'ready' && !!error, error, refetch: again }
-  }, [data, error, refetch, gate, askSwitches])
+  }, [data, error, refetch, gate, askSwitches, awaitsRelease])
 }
 
 /** The shape every list route answers with. */
@@ -122,7 +124,7 @@ interface PagesOptions<Row> extends Omit<ReadOptions<ListPage<Row>>, 'fetch'> {
   fetch: (cursor: string | undefined) => Promise<ListPage<Row>>
 }
 
-export function useKindPages<Row>({ queryKey, fetch, ready, feature, canRead = true, staleTime = FRESH_MS }: PagesOptions<Row>): KindPages<Row> {
+export function useKindPages<Row>({ queryKey, fetch, ready, feature, canRead = true, staleTime = FRESH_MS, awaitsRelease }: PagesOptions<Row>): KindPages<Row> {
   const { gate, askSwitches } = useGate(feature, canRead)
   const query = useInfiniteQuery({
     queryKey,
@@ -135,7 +137,7 @@ export function useKindPages<Row>({ queryKey, fetch, ready, feature, canRead = t
   })
   const { data, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } = query
   return useMemo(() => {
-    const state = stateOf(gate, isFetchNextPageError ? null : error, data !== undefined)
+    const state = stateOf(gate, isFetchNextPageError ? null : error, data !== undefined, awaitsRelease)
     const pages = state === 'ready' && data ? data.pages : []
     return {
       state,
@@ -151,7 +153,7 @@ export function useKindPages<Row>({ queryKey, fetch, ready, feature, canRead = t
       error,
       refetch: gate === 'failed' ? askSwitches : () => void refetch(),
     }
-  }, [data, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError, gate, askSwitches])
+  }, [data, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError, gate, askSwitches, awaitsRelease])
 }
 
 /** Request params without the ones nobody set. */
