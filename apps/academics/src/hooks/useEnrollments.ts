@@ -10,23 +10,15 @@ import {
   useInfiniteQuery,
   useMutation,
   useQueryClient,
-  type InfiniteData,
 } from '@tanstack/react-query'
-import { toast } from 'sonner'
 import {
-  getEnrollments,
   getEnrollmentSummary,
-  withdrawStudent,
   transferStudent,
   markNoShow,
-  updateStudentEnrollment,
   reEnrollStudent,
   getMovements,
-  parseApiError,
-  type EnrollmentListResponse,
   type EnrollmentSummaryResponse,
   type EnrollmentFilterParams,
-  type WithdrawStudentParams,
   type TransferStudentParams,
   type MarkNoShowBody,
   type EnrollmentResponseDto,
@@ -46,54 +38,6 @@ export const enrollmentKeys = {
   summary: (schoolId: string, yearId: string) =>
     [...enrollmentKeys.summaries(), schoolId, yearId] as const,
   movements: (schoolId: string, from: string, to: string) => [...enrollmentKeys.all, 'movements', schoolId, from, to] as const,
-}
-
-// ============================================================================
-// LIST ENROLLMENTS (INFINITE QUERY)
-// ============================================================================
-
-interface UseEnrollmentsOptions {
-  schoolId: string
-  yearId: string
-  filters?: EnrollmentFilterParams
-  limit?: number
-  enabled?: boolean
-}
-
-export function useEnrollments({
-  schoolId,
-  yearId,
-  filters = {},
-  limit = 50,
-  enabled = true,
-}: UseEnrollmentsOptions) {
-  return useInfiniteQuery<EnrollmentListResponse, Error>({
-    queryKey: enrollmentKeys.list(schoolId, yearId, filters),
-    queryFn: async ({ pageParam }) => {
-      return getEnrollments(schoolId, yearId, {
-        ...filters,
-        limit,
-        cursor: pageParam as string | undefined,
-      })
-    },
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (lastPage) => {
-      return lastPage.hasMore ? lastPage.lastEvaluatedKey : undefined
-    },
-    enabled: enabled && !!schoolId && !!yearId,
-    staleTime: 2 * 60 * 1000,
-    refetchOnWindowFocus: false,
-  })
-}
-
-/**
- * Helper to flatten paginated enrollment data
- */
-export function flattenEnrollmentPages(
-  data: InfiniteData<EnrollmentListResponse> | undefined
-): EnrollmentResponseDto[] {
-  if (!data) return []
-  return data.pages.flatMap((page) => page.items)
 }
 
 // ============================================================================
@@ -122,30 +66,6 @@ export function useEnrollmentSummary({
 // ============================================================================
 // WITHDRAW STUDENT
 // ============================================================================
-
-/** Refusals are the caller's to show. */
-export function useWithdrawStudent() {
-  const queryClient = useQueryClient()
-
-  return useMutation<
-    void,
-    Error,
-    { schoolId: string; yearId: string; studentId: string; data: WithdrawStudentParams }
-  >({
-    mutationFn: ({ schoolId, yearId, studentId, data }) =>
-      withdrawStudent(schoolId, yearId, studentId, data),
-    onSuccess: (_, variables) => {
-      // An exit ends the student's classroom memberships too: rosters and seat counts change.
-      queryClient.invalidateQueries({ queryKey: ['sections'] })
-      queryClient.invalidateQueries({ queryKey: enrollmentKeys.lists() })
-      queryClient.invalidateQueries({
-        queryKey: enrollmentKeys.summary(variables.schoolId, variables.yearId),
-      })
-      queryClient.invalidateQueries({ queryKey: ['students'] })
-      toast.success('Student withdrawn successfully')
-    },
-  })
-}
 
 // ============================================================================
 // RE-ENROLL A RETURNING STUDENT
@@ -210,25 +130,6 @@ export function useTransferStudent() {
 // ============================================================================
 // CHANGE GRADE
 // ============================================================================
-
-export function useUpdateStudentEnrollment() {
-  const queryClient = useQueryClient()
-  return useMutation<
-    EnrollmentResponseDto,
-    Error,
-    { schoolId: string; yearId: string; studentId: string; data: { gradeLevel?: string; notes?: string } }
-  >({
-    mutationFn: ({ schoolId, yearId, studentId, data }) => updateStudentEnrollment(schoolId, yearId, studentId, data),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: enrollmentKeys.lists() })
-      queryClient.invalidateQueries({ queryKey: enrollmentKeys.summary(variables.schoolId, variables.yearId) })
-      queryClient.invalidateQueries({ queryKey: ['students'] })
-    },
-    onError: (error) => {
-      toast.error(parseApiError(error).message)
-    },
-  })
-}
 
 // ============================================================================
 // MARK NO-SHOW

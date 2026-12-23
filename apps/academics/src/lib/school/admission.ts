@@ -10,7 +10,7 @@ import type { AdmissionBody, AdmissionEnrollment, AdmissionFamily, SharedContact
 import { gradeNumber } from './curriculum'
 import { ageOn, normalizeName, statusGroup, type FamilyRef, type GuardianLike, type StudentLike } from './students'
 
-export type Joined = 'new' | 'returning' | 'transfer_in'
+type Joined = 'new' | 'returning' | 'transfer_in'
 export type Stay = 'day' | 'boarder'
 export type Gender = 'male' | 'female' | 'other'
 
