@@ -262,7 +262,8 @@
     "feeSetup": "Fee setup",
     "counter": "Counter",
     "billStudents": "Bill students",
-    "settings": "Settings"
+    "settings": "Settings",
+    "messages": "Messages"
   },
   "dock": {
     "needYou_one": "{{label}} {{n}}, needs you",
