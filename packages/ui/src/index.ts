@@ -500,3 +500,6 @@ export {
 export * from './components/two-person-request'
 // School paper (SP-1..SP-6): what a school hands out, in the school's brand
 export * from './components/school-paper'
+
+// Time layout kit (rulebook 5.9): the page frame's controls, lane M-shell
+export * from './components/page-kit/time'
