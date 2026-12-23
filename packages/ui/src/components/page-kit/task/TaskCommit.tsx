@@ -8,8 +8,11 @@
  * - Phone and a tablet in the hand: the outcome on its own line, then the way
  *   out as a glass circle (its name beside it on a tablet), the quiet button
  *   and the commit. With the keyboard up only the commit rides above it.
- * - When it can't run, the reason replaces the outcome (rubric 6). Finished,
- *   only Done is left: there is nothing to cancel.
+ * - When it can't run, the reason replaces the outcome (rubric 6).
+ * - Finished (Bill students "issued"): there is nothing to cancel. On a phone
+ *   and a tablet the foot keeps Done as the quiet button and the outcome's
+ *   filled button as the commit ("See the invoices"); on a desktop there is
+ *   no foot, the outcome's own buttons carry on.
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
@@ -38,7 +41,7 @@ export interface TaskCommitProps {
   quiet?: TaskCommitAction;
   /** The one filled button, naming the result with its count. */
   commit: TaskCommitAction;
-  /** Finished: only the commit is shown (it reads "Done"). */
+  /** Finished: no way out and no outcome line; `quiet` is Done and `commit` the outcome's next step. No foot on a desktop. */
   finished?: boolean;
 }
 
@@ -134,7 +137,7 @@ export function TaskCommit({
         ) : null}
       </button>
     );
-    const plain = quiet && !finished && (
+    const plain = quiet && (
       <button
         type="button"
         onClick={quiet.onPress}
@@ -172,6 +175,9 @@ export function TaskCommit({
       </div>
     );
   }
+
+  // Finished on a desktop: the outcome's own buttons carry on; no foot.
+  if (finished) return null;
 
   return (
     <div

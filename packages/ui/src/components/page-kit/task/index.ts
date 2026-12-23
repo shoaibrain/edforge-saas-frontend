@@ -15,4 +15,8 @@ export {
   type TaskCommitProps,
   type TaskCommitAction,
 } from "./TaskCommit";
-export { TaskOutcome, type TaskOutcomeProps } from "./TaskOutcome";
+export {
+  TaskOutcome,
+  type TaskOutcomeProps,
+  type TaskOutcomeAction,
+} from "./TaskOutcome";

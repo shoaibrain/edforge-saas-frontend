@@ -3,16 +3,31 @@
  * it is centred; from 768px it sits at the leading edge with where things went
  * beside it, in the Task layout's columns.
  */
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { Check } from "lucide-react";
-import { cn } from "../../../utils";
+import { cn, focusRing } from "../../../utils";
+import { useBreakpoint } from "../../../hooks/useBreakpoint";
+import { useMediaQuery } from "../../../hooks/useMediaQuery";
+
+const TOUCH = "(hover: none) and (pointer: coarse)";
+
+export interface TaskOutcomeAction {
+  label: string;
+  icon?: ComponentType<{
+    className?: string;
+    "aria-hidden"?: boolean | "true" | "false";
+  }>;
+  onPress: () => void;
+  /** The one filled next step. On a phone and a tablet it rides in the task foot (TaskCommit finished), so it is left out here. */
+  filled?: boolean;
+}
 
 export interface TaskOutcomeProps {
   title: ReactNode;
   /** What happened, in numbers, and what needs a hand. */
   detail: ReactNode;
   /** The next steps: one filled at most, the rest plain. */
-  actions?: ReactNode;
+  actions?: readonly TaskOutcomeAction[];
   /** Where they went, beside the outcome from 768px. */
   side?: ReactNode;
 }
@@ -23,6 +38,10 @@ export function TaskOutcome({
   actions,
   side,
 }: TaskOutcomeProps) {
+  const bp = useBreakpoint();
+  const touch = useMediaQuery(TOUCH);
+  const inFoot = bp === "phone" || bp === "tablet" || touch;
+  const shown = (actions ?? []).filter((a) => !(a.filled && inFoot));
   const done = (
     <div
       data-task-outcome=""
@@ -47,14 +66,33 @@ export function TaskOutcome({
       <p className="mt-2 mb-4.5 text-phone-subhead text-[rgb(var(--text-secondary))]">
         {detail}
       </p>
-      {actions ? (
+      {shown.length ? (
         <div
           className={cn(
             "flex flex-wrap justify-center gap-2",
             side && "md:justify-start",
           )}
         >
-          {actions}
+          {shown.map((a) => {
+            const Icon = a.icon;
+            return (
+              <button
+                key={a.label}
+                type="button"
+                onClick={a.onPress}
+                className={cn(
+                  "ef-press inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] px-4.5 text-phone-subhead font-semibold",
+                  a.filled
+                    ? "bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]"
+                    : "text-[rgb(var(--tint))]",
+                  focusRing,
+                )}
+              >
+                {Icon ? <Icon aria-hidden="true" className="h-4 w-4" /> : null}
+                {a.label}
+              </button>
+            );
+          })}
         </div>
       ) : null}
     </div>

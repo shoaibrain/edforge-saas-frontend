@@ -102,6 +102,25 @@ test.describe("task kit golden", () => {
     await expect(
       page.getByRole("heading", { level: 2, name: "34 invoices issued" }),
     ).toBeVisible();
-    await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "See the invoices" }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Done" })).toHaveCount(0);
+  });
+
+  test("issued on a phone: Done and the next step ride in the foot", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/dev/golden/task?state=issued");
+    const foot = page.locator("[data-task-foot]");
+    await expect(foot.getByRole("button", { name: "Done" })).toBeVisible();
+    await expect(
+      foot.getByRole("button", { name: "See the invoices" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "See the invoices" }),
+    ).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Print 2" })).toBeVisible();
   });
 });

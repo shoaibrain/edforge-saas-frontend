@@ -16,6 +16,7 @@ import {
   Users,
   Check,
   Plus,
+  Printer,
   X,
 } from "lucide-react";
 import {
@@ -115,6 +116,15 @@ export default function TaskGolden() {
         ) : null}
         <TaskOutcome
           title={`${num(STUDENTS)} invoices issued`}
+          actions={[
+            {
+              label: "See the invoices",
+              filled: true,
+              onPress: () => undefined,
+            },
+            { label: "Print 2", icon: Printer, onPress: () => undefined },
+            { label: "Bill another class", onPress: () => undefined },
+          ]}
           detail={`${money(sum)} billed to Grade 8 for February. ${num(STUDENTS - 2)} parents got a message; 2 can’t get one, so their invoices are ready to print.`}
           side={
             <TaskChecks
@@ -139,7 +149,8 @@ export default function TaskGolden() {
         />
         <TaskCommit
           finished
-          commit={{ label: "Done", onPress: () => setState("default") }}
+          quiet={{ label: "Done", onPress: () => setState("default") }}
+          commit={{ label: "See the invoices", onPress: () => undefined }}
         />
       </TaskPage>
     );
