@@ -6509,5 +6509,30 @@
     "examsWho": "Ask the principal or the exam coordinator.",
     "exam": "This exam is for teaching staff",
     "examWho": "Your school admin can give you access."
+  },
+  "takeAttendance": {
+    "title": "{{name}} attendance",
+    "titleLoading": "Attendance",
+    "short": "Attendance · {{code}}",
+    "gradeWord": "Grade",
+    "sub_one": "{{day}} · {{count}} student",
+    "sub_other": "{{day}} · {{count}} students",
+    "denyWhat": "Attendance is for the class's teachers",
+    "denyWho": "Your school admin can add you to this class.",
+    "error": "This class couldn't load",
+    "errorOf": "{{name}}'s list couldn't load",
+    "loading": "Loading attendance",
+    "offline": "You're offline. Attendance saves on this device and sends when you're back.",
+    "savedNote": "Saved at {{time}}. Parents of absent students get a message. You can change attendance until the day closes.",
+    "save": "Save attendance",
+    "cancelTitle": "Leave without saving?",
+    "cancelBody": "You marked {{marks}}. Nothing is saved yet, and parents aren't told.",
+    "cancelGo": "Leave without saving",
+    "cancelKeep": "Keep marking",
+    "marked": {
+      "late": "{{name}} late",
+      "absent": "{{name}} absent",
+      "here": "{{name}} here"
+    }
   }
 }
