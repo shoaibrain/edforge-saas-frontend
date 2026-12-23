@@ -901,6 +901,8 @@ const routeTree = rootRoute.addChildren([
   forgotPasswordRoute,
   authCallbackRoute,
   onboardingRoute,
+  // A Public door golden page stands outside the app frame: no sidebar, no dock (rulebook 5.12).
+  ...(GoldenDevPage ? [createRoute({ getParentRoute: () => rootRoute, path: '/dev/door/$name', component: GoldenDevPage })] : []),
   publicRoute.addChildren([
     privacyRoute,
     termsRoute,
