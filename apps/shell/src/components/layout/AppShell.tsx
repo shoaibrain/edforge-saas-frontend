@@ -162,6 +162,15 @@ export function AppShell({ children }: AppShellProps) {
   // The tablet with a pointer always has the rail; a desktop has it when the sidebar is folded.
   const rail = !touchWide && (layout === 'tablet' || collapsed)
   const wide = !isPhone && !touchWide
+  // Where the main area starts, for a foot fixed to it (the task kit's commit bar on desktop).
+  const mainLeft = !wide ? '0px' : rail ? 'var(--shell-sidebar-w-collapsed)' : 'var(--shell-sidebar-w)'
+  useLayoutEffect(() => {
+    const root = document.documentElement.style
+    root.setProperty('--shell-main-left', mainLeft)
+    return () => {
+      root.removeProperty('--shell-main-left')
+    }
+  }, [mainLeft])
 
   const main = (
     <main
