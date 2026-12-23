@@ -20,7 +20,7 @@ import type { TableUrlState } from './url-state'
 export type TableView = 'list' | 'cards'
 
 const PRESET =
-  'inline-flex h-8 touch:h-11 flex-none items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-medium transition-colors duration-150'
+  'inline-flex h-8 touch:h-11 flex-none items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-medium leading-5.5 transition-colors duration-150'
 
 /**
  * A preset. On iPad and desktop the header is quiet (DT-6): presets not chosen read as plain words with their count in the

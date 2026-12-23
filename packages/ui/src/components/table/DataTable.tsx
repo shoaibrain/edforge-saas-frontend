@@ -1446,7 +1446,7 @@ function PhoneRows<Row>({
     );
     const cls = cn(
       "flex min-h-14 w-full items-center gap-3 px-4 py-2 text-start transition-colors duration-100",
-      on ? "bg-tint-soft" : openId === id && "bg-background-tertiary",
+      on && "bg-tint-soft",
     );
     const pressable = canPick
       ? {

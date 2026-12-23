@@ -4,6 +4,7 @@
  * empty, loading, error, offline, big, no-access, to-fix, enrollments).
  */
 import { useCallback, useMemo, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeftRight,
   Download,
@@ -36,6 +37,7 @@ import {
   type ListSearch,
   type RowGroup,
   type TableSheet,
+  useIsPhone,
 } from "@edforge/ui";
 import { BIG_ROWS, DEFAULT_ROWS, type StudentTuple } from "./students";
 
@@ -480,12 +482,12 @@ const readState = (): State =>
 
 function Head({ sub, actions }: { sub: string; actions: boolean }) {
   return (
-    <div className="mb-4 flex items-end gap-3">
+    <div className="mb-0 flex items-end gap-3 pb-5 pt-2 phone:pb-4 phone:pt-0">
       <div className="min-w-0 flex-1">
-        <h1 className="m-0 font-[family-name:var(--font-display)] text-3xl font-bold leading-9 tracking-[-0.02em] phone:text-phone-title1 phone:leading-8.5">
+        <h1 className="m-0 text-3xl font-[650] leading-9 tracking-[-0.005em] touch:text-2xl touch:leading-7.5 phone:h-13 phone:pt-2 phone:text-3xl! phone:leading-9!">
           Students
         </h1>
-        <p className="mb-0 mt-1 text-sm leading-5 text-text-secondary phone:text-phone-subhead phone:leading-5.5">
+        <p className="mb-0 mt-1 text-sm leading-5 text-text-secondary phone:mt-1.5 phone:text-phone-subhead phone:leading-5.5">
           {sub}
         </p>
       </div>
@@ -507,6 +509,8 @@ function Head({ sub, actions }: { sub: string; actions: boolean }) {
 
 export default function TableGolden() {
   const [state] = useState(readState);
+  const isPhone = useIsPhone();
+  const goTo = useNavigate();
   const initial =
     state === "to-fix"
       ? { status: "dup" }
@@ -634,7 +638,15 @@ export default function TableGolden() {
         <DataTable
           sheet={sheet}
           openId={openId}
-          onOpen={(r) => setOpenId(r?.id)}
+          onOpen={(r) => {
+            // On phone the row is a link to the record, as in the frame.
+            if (isPhone && r)
+              void goTo({
+                to: "/dev/golden/$name",
+                params: { name: "record" },
+              });
+            else setOpenId(r?.id);
+          }}
           rows={rows}
           groups={groups}
           view={view}

@@ -137,3 +137,34 @@ for (const device of ["desktop", "ipad"] as const) {
     });
   });
 }
+
+/** On phone the row is a link to the record (the prototype draws it as a link; it goes nowhere there). */
+test.describe("row tap on phone", () => {
+  const d = DEVICES.phone;
+  test.use({
+    role: "TenantAdmin",
+    viewport: { width: d.width, height: d.height },
+    hasTouch: true,
+    isMobile: true,
+  });
+  test("build", async ({ page }) => {
+    await page.goto("/dev/golden/table");
+    await page.getByText("Ryan Bennett").first().click();
+    await expect(page).toHaveURL(/\/dev\/golden\/record/);
+  });
+  test("prototype", async ({ browser }) => {
+    test.skip(!PROTOTYPE, "DESIGN_PROTOTYPE_URL is not set");
+    const page = await browser.newPage({
+      viewport: { width: d.width, height: d.height },
+      hasTouch: true,
+      isMobile: true,
+    });
+    await page.goto(
+      `${PROTOTYPE}/screens/academics/students/list.html?device=phone&theme=light&persona=admin&state=default`,
+    );
+    await expect(
+      page.locator(".d-phone a", { hasText: "Ryan Bennett" }).first(),
+    ).toBeVisible();
+    await page.close();
+  });
+});
