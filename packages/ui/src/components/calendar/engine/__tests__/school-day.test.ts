@@ -10,7 +10,7 @@ const bell: BellPeriod[] = [
 const kinds = createKindRegistry()
 const date = '2027-02-10'
 const marks: LessonMark[] = [
-  { type: 'covered', className: 'Grade 10 B', period: 'p2', subject: 'Science', who: 'Walter Lawson' },
+  { type: 'covered', className: 'Grade 11 B', period: 'p2', subject: 'Science', who: 'Walter Lawson' },
   { type: 'away', className: 'Grade 3 A', period: 'p3', place: 'in the library' },
   { type: 'away', className: 'Grade 3 B', period: 'p3', place: 'in the library' },
   { type: 'notMarked', className: 'Grade 7 A', period: 'p1' },
@@ -56,7 +56,7 @@ describe('schoolDay', () => {
       ['Period 1', 'Grades 7 A and 9 B not marked', 'Attendance wasn’t taken in 2 classes'],
       ['Period 3', 'museum', 'Parents were told at 8:10 AM. 3 haven’t seen it'],
     ])
-    expect(notes.map((note) => note.words)).toEqual(['Grade 10 B Science is covered by Walter Lawson in Period 2', 'Grades 3 A and 3 B in the library, Period 3'])
+    expect(notes.map((note) => note.words)).toEqual(['Grade 11 B Science is covered by Walter Lawson in Period 2', 'Grades 3 A and 3 B in the library, Period 3'])
   })
 
   it('counts the classes when there are too many to name', () => {

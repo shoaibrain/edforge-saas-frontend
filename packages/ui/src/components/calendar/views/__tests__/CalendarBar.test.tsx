@@ -36,6 +36,21 @@ describe('CalendarBar', () => {
     expect(layers().map((each) => each.getAttribute('aria-label'))).toEqual(['Events', 'Terms and exams, hidden'])
   })
 
+  it('leaves out a layer with nothing on it this week, but never the holidays or one that could not be read', () => {
+    const week = [state('events'), state('holidays', { count: 0 }), state('exams', { count: 0 }), state('fees', { count: 0, unavailable: true })]
+    const { rerender } = render(<Bar layers={week} />)
+    expect(layers().map((each) => each.getAttribute('aria-label'))).toEqual(['Events, 3', 'Holidays', 'Fees, hidden'])
+    rerender(<Bar layers={week} counts={false} />)
+    expect(layers()).toHaveLength(4)
+  })
+
+  it('leaves the same layers out of the sheet on a phone', async () => {
+    render(<Bar phone layers={[state('events'), state('holidays', { count: 0 }), state('exams', { count: 0 })]} />)
+    fireEvent.click(chip('Layers'))
+    const sheet = await screen.findByRole('dialog')
+    expect(within(sheet).getAllByRole('button').filter((each) => each.hasAttribute('aria-pressed')).map((each) => each.textContent)).toEqual(['Events3 this week', 'Holidays'])
+  })
+
   it('hides a layer on a tap and shows it on the next', () => {
     render(<Bar />)
     hold(chip('Staff, 3'), 50)

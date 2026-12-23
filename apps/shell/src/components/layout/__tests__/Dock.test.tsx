@@ -20,6 +20,7 @@ const state = vi.hoisted(() => ({
   hidden: [] as string[],
   counts: {} as Record<string, number | undefined>,
   canGoBack: false,
+  v2: false,
 }))
 const router = vi.hoisted(() => ({ go: vi.fn(), navigate: vi.fn(), back: vi.fn(), preload: vi.fn() }))
 const trip = vi.hoisted(() => ({ returnToAccount: vi.fn((_path: string) => false) }))
@@ -52,6 +53,8 @@ vi.mock('../../../hooks/useSecureNavItems', () => ({
     groups.map((g) => ({ ...g, items: g.items.filter((i) => !state.hidden.includes(i.id)) })).filter((g) => g.items.length > 0),
 }))
 vi.mock('../../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserAvatar: () => undefined }))
+// The v1 dock's tests run with the v2 frame off; the v2 frame's own block turns it on.
+vi.mock('../../../config/nav-v2', async (actual) => ({ ...(await actual<object>()), v2FrameOn: () => state.v2 }))
 vi.mock('../../../hooks/useDockCounts', () => ({ useDockCounts: () => state.counts }))
 vi.mock('../../../hooks/useSidebarModule', () => ({ usePathname: () => state.path }))
 vi.mock('../../../lib/app-modules', () => ({ preloadAppModule: router.preload }))
@@ -71,7 +74,7 @@ const STUDENT = { userId: 'u-3', name: 'Sita Student', displayName: 'Sita Studen
 let chrome: PhoneChromeHandle | null = null
 
 function at(path: string, user: Record<string, unknown> = ADMIN, extra: Partial<typeof state> = {}) {
-  Object.assign(state, { path, user, search: {}, hidden: [], counts: {}, canGoBack: false }, extra)
+  Object.assign(state, { path, user, search: {}, hidden: [], counts: {}, canGoBack: false, v2: false }, extra)
 }
 
 function renderDock(device: DockDevice = 'phone') {
@@ -572,5 +575,59 @@ describe('Students and parents', () => {
     at('/parent-portal', PARENT, { hidden: ['fees'] })
     renderDock()
     expect(linkNames(screen.getByRole('navigation', { name: 'Main' }))).toEqual(['Today', 'Calendar'])
+  })
+})
+
+describe('The v2 frame (v2Frame): every role\'s places from the design, Calendar last', () => {
+  const PRINCIPAL = { userId: 'u-5', name: 'Grace Principal', displayName: 'Grace Principal', globalRole: 'StandardUser', assignments: { 'school-1': 'Principal' } }
+  const v2 = (path: string, user: Record<string, unknown>, extra: Partial<typeof state> = {}) => at(path, user, { v2: true, ...extra })
+
+  it('an admin on Today: Today, People, Finance, Calendar, then search and you', () => {
+    v2('/home', ADMIN)
+    renderDock()
+    const dock = screen.getByRole('navigation', { name: 'Main' })
+    expect(linkNames(dock)).toEqual(['Today', 'People', 'Finance', 'Calendar'])
+    expect(within(dock).getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
+    expect(within(dock).getByRole('link', { name: 'People' })).toHaveAttribute('href', '/people/staff')
+    expect(within(dock).getByRole('link', { name: 'Finance' })).toHaveAttribute('href', '/finance')
+    expect(within(dock).getByRole('link', { name: 'Calendar' })).toHaveAttribute('href', '/calendar')
+    expect(screen.getByRole('button', { name: 'Your account, Asha Admin' })).toBeInTheDocument()
+    expect(row()).toHaveAttribute('data-dock', 'root')
+  })
+
+  it('a principal inside Academics: the Today circle, then Overview, Students, Classes, Exams', () => {
+    v2('/academics/exams', PRINCIPAL)
+    renderDock()
+    expect(row()).toHaveAttribute('data-dock', 'module')
+    const dock = screen.getByRole('navigation', { name: 'Academics sections' })
+    expect(linkNames(dock)).toEqual(['Overview', 'Students', 'Classes', 'Exams'])
+    expect(within(dock).getByRole('link', { name: 'Exams' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('a teacher: Today, Classes, Students, Calendar, with the classes not marked on Classes', () => {
+    v2('/home', TEACHER, { counts: { classesNotMarked: 2 } })
+    renderDock()
+    const dock = screen.getByRole('navigation', { name: 'Main' })
+    expect(linkNames(dock)).toEqual(['Today', 'Classes 2, need you', 'Students', 'Calendar'])
+  })
+
+  it('a student: Today and Calendar until Messages lands on uat; a parent: Today, Fees, Calendar', () => {
+    v2('/home', STUDENT)
+    renderDock()
+    expect(linkNames(screen.getByRole('navigation', { name: 'Main' }))).toEqual(['Today', 'Calendar'])
+    cleanup()
+    v2('/parent-portal', PARENT)
+    renderDock()
+    const dock = screen.getByRole('navigation', { name: 'Main' })
+    expect(linkNames(dock)).toEqual(['Today', 'Fees', 'Calendar'])
+    expect(within(dock).getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/parent-portal')
+    expect(within(dock).getByRole('link', { name: 'Fees' })).toHaveAttribute('href', '/parent-portal/fees')
+  })
+
+  it('the calendar lights Calendar in the role\'s own dock, never a pushed dock', () => {
+    v2('/calendar', TEACHER)
+    renderDock()
+    expect(row()).toHaveAttribute('data-dock', 'root')
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Calendar' })).toHaveAttribute('aria-current', 'page')
   })
 })

@@ -16,6 +16,7 @@ vi.mock('@edforge/i18n', () => ({
 }))
 vi.mock('@edforge/finance-services', () => ({
   useSchoolFamilies: () => ({ data: [] }),
+  useLoadSchoolFamilies: () => () => {},
   useStudentAccountsInfinite: () => ({ items: accounts.items }),
   useSearchStudents: () => ({ data: [], isFetching: false }),
 }))

@@ -154,7 +154,12 @@ export function counterEvent(input: CounterInput, event: CounterEvent): CounterI
  * Where the extra can go for this payment. Change needs bills to pay: with
  * nothing ticked there is no receipt for the bills to give change against.
  */
-export function extraChoicesFor(personas: readonly FinancePersona[], method: CounterMethod, ticked: number): ExtraMoneyChoice[] {
-  const choices = extraMoneyChoices(personas, method === 'cash')
+export function extraChoicesFor(
+  personas: readonly FinancePersona[],
+  method: CounterMethod,
+  ticked: number,
+  approvalsLive?: boolean,
+): ExtraMoneyChoice[] {
+  const choices = extraMoneyChoices(personas, method === 'cash', approvalsLive)
   return ticked > 0 ? choices : choices.filter((c) => c !== 'change')
 }
