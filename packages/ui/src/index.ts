@@ -500,3 +500,6 @@ export {
 export * from './components/two-person-request'
 // School paper (SP-1..SP-6): what a school hands out, in the school's brand
 export * from './components/school-paper'
+
+// The calendar engine (S1): kinds and layers (CL-8) and the feed contract modules register into.
+export * from './components/calendar/engine'
