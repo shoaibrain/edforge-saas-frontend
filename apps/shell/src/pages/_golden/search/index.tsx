@@ -5,7 +5,7 @@
  * screen's fixture: the kit draws, the page decides what matches.
  */
 import { useMemo, useState, type ReactNode } from 'react'
-import { BookOpen, CalendarCheck, FileText, GraduationCap, Receipt, UserPlus, Users } from 'lucide-react'
+import { CalendarCheck, CalendarX, ClipboardCheck, FileText, GraduationCap, Presentation, Receipt, UserPlus } from 'lucide-react'
 import {
   Avatar,
   JobChip,
@@ -39,21 +39,35 @@ interface Row {
 
 const BEFORE: Row[] = [
   { id: 'go-academics', section: 'Go to', title: 'Academics', sub: 'Students, classes and exams', glyph: <GraduationCap /> },
-  { id: 'need-leave', section: 'Needs you', title: '8 leave requests are waiting', sub: '3 staff and 5 students', glyph: <CalendarCheck /> },
-  { id: 'need-roll', section: 'Needs you', title: '2 classes haven’t taken attendance', sub: 'Grade 9 B and Grade 7 A', glyph: <Users /> },
-  { id: 'need-late', section: 'Needs you', title: '24 invoices are late', sub: 'Finance · $143,280', glyph: <FileText /> },
+  { id: 'need-leave', section: 'Needs you', title: '8 leave requests are waiting', sub: '3 staff and 5 students', glyph: <CalendarX /> },
+  { id: 'need-roll', section: 'Needs you', title: '2 classes haven’t taken attendance', sub: 'Grade 9 B and Grade 7 A', glyph: <ClipboardCheck /> },
+  { id: 'need-late', section: 'Needs you', title: '24 invoices are late', sub: 'Finance · $143,280', glyph: <Receipt /> },
 ]
 
-const TYPED: Record<string, { rows: Row[]; more?: Record<string, string> }> = {
+const ETHAN: Row = { id: 'st-ec', section: 'Students', title: 'Ethan Carter', sub: 'Grade 8 B', face: 'Ethan Carter', say: 'Owes $4,500, 11 days late. Mother: Sarah Carter.', next: 'Take payment' }
+const INVOICE: Row = { id: 'in-ec', section: 'Invoices', title: 'Ethan Carter, January tuition', sub: '$4,500 · 11 days late · INV-2026-0412', warning: true, glyph: <Receipt /> }
+
+/** Typed ("eth", 7 results) and picked ("ethan", 3 results, Ethan open): search__search.js typed and picked. */
+const TYPED: Record<string, { rows: Row[]; count: number; open?: string; more?: Record<string, string> }> = {
   eth: {
+    count: 7,
     rows: [
-      { id: 'st-ec', section: 'Students', title: 'Ethan Carter', sub: 'Grade 8 B', face: 'Ethan Carter', say: 'Owes $4,500, 11 days late. Mother: Sarah Carter.', next: 'Take payment' },
+      ETHAN,
       { id: 'st-es', section: 'Students', title: 'Ethan Sullivan', sub: 'Grade 11 B', face: 'Ethan Sullivan' },
       { id: 'st-bc', section: 'Students', title: 'Bethany Cooper', sub: 'Grade 8 A · absent today', face: 'Bethany Cooper' },
       { id: 'sf-bs', section: 'Staff', title: 'Bethany Shaw', sub: 'Kindergarten teacher', face: 'Bethany Shaw' },
-      { id: 'in-ec', section: 'Invoices', title: 'Ethan Carter, January tuition', sub: '$4,500 · 11 days late · INV-2026-0412', warning: true, glyph: <FileText /> },
+      INVOICE,
     ],
     more: { Students: 'Show all 5 students' },
+  },
+  ethan: {
+    count: 3,
+    open: 'st-ec',
+    rows: [
+      ETHAN,
+      { id: 'pa-sc', section: 'Parents', title: 'Sarah Carter', sub: 'Ethan’s mother · (970) •••-0112', face: 'Sarah Carter' },
+      INVOICE,
+    ],
   },
 }
 
@@ -65,7 +79,8 @@ export default function SearchGolden() {
   const q = query.trim().toLowerCase()
   const found = q ? TYPED[q] : undefined
   const rows = useMemo(() => (q ? found?.rows ?? [] : BEFORE), [q, found])
-  const openAt = rows.findIndex((r) => r.id === picked && !!r.say)
+  const shownPick = picked ?? found?.open ?? null
+  const openAt = rows.findIndex((r) => r.id === shownPick && !!r.say)
   const list = useSearchList(rows.length, (i) => setPicked(rows[i]?.id ?? null), query)
   const type = (text: string) => {
     setQuery(text)
@@ -99,7 +114,7 @@ export default function SearchGolden() {
         subTone={r.warning ? 'warning' : undefined}
         personal={!!r.face}
         active={list.active === i}
-        open={picked === r.id && !!r.say}
+        open={shownPick === r.id && !!r.say}
         selected={selectedIndex(list.active, openAt) === i}
         say={r.say}
         actions={
@@ -130,8 +145,8 @@ export default function SearchGolden() {
       <SearchRecent key="recent">
         <SearchRecentChip href="#ethan" lead={<Avatar name="Ethan Carter" size="xs" />}>Ethan Carter</SearchRecentChip>
         <SearchRecentChip href="#susanna" lead={<Avatar name="Susanna Rivera" size="xs" />}>Susanna Rivera</SearchRecentChip>
-        <SearchRecentChip href="#9b" lead={<BookOpen aria-hidden="true" />}>Grade 9 B</SearchRecentChip>
-        <SearchRecentChip href="#dylan" lead={<Receipt aria-hidden="true" />}>Dylan’s January tuition</SearchRecentChip>
+        <SearchRecentChip href="#9b" glyph lead={<Presentation aria-hidden="true" />}>Grade 9 B</SearchRecentChip>
+        <SearchRecentChip href="#dylan" glyph lead={<FileText aria-hidden="true" />}>Dylan’s January tuition</SearchRecentChip>
       </SearchRecent>,
     )
   }
@@ -148,7 +163,7 @@ export default function SearchGolden() {
         onCancel={sheet ? () => setOpen(false) : undefined}
         sheet={sheet}
       />
-      <SearchResults id="k-res" status={q && rows.length ? `${rows.length + (found?.more ? 2 : 0)} results` : undefined}>
+      <SearchResults id="k-res" status={q && found ? `${found.count} results` : undefined}>
         {q && rows.length === 0 ? (
           <SearchNone line={`Nothing called “${query.trim()}”.`} hint="Check the spelling, or try a phone number or a class like 8B." />
         ) : (

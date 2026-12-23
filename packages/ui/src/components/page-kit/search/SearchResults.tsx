@@ -116,10 +116,12 @@ export function SearchRecent({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap gap-2 px-4 pb-1 pt-1.5">{children}</div>
 }
 
-export function SearchRecentChip({ lead, children, href, onSelect }: { lead: ReactNode; children: ReactNode; href?: string; onSelect?: () => void }) {
+/** `glyph`: the lead is an icon, drawn in the kit's round 28px tile (.k-rc .k-tile), not a face. */
+export function SearchRecentChip({ lead, glyph, children, href, onSelect }: { lead: ReactNode; glyph?: boolean; children: ReactNode; href?: string; onSelect?: () => void }) {
   const look = cn(
     'inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border-0 bg-transparent pl-1 pr-3 text-sm leading-4.5 text-text-primary no-underline shadow-[inset_0_0_0_1px_rgb(var(--separator))] touch:h-11',
     '[&>span:first-child]:grid [&>span:first-child]:h-7 [&>span:first-child]:w-7 [&>span:first-child]:place-items-center [&>span:first-child]:overflow-hidden [&>span:first-child]:rounded-full',
+    glyph && '[&>span:first-child]:bg-background-tertiary [&>span:first-child]:text-text-secondary [&>span:first-child_svg]:h-4 [&>span:first-child_svg]:w-4',
     focusRing,
   )
   const inner = <><span aria-hidden="true">{lead}</span><span>{children}</span></>
