@@ -47,7 +47,7 @@ export interface CalendarItem {
   /** The quick look's next step. */
   next?: { label: string; href: string }
   /** A word for whoever acts on it ("4 of 31 still missing"); a word, never a fill (CL-8). */
-  status?: { word: string; tone?: StatusTone }
+  status?: { word: string; tone?: StatusTone; /** What has been done about it so far ("Parents were told at 8:10 AM."). */ note?: string }
   /** The viewer is in it: bold title and the layer's dot. */
   mine?: boolean
   /** For a viewer who holds more than one child: whose item it is ("Ethan", "Whole school"). */

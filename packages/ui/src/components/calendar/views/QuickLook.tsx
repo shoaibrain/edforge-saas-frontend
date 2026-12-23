@@ -160,6 +160,19 @@ export function QuickLookColumn({ look, kinds, onClose, actions, words = LOOK_WO
   )
 }
 
+/** In the day's own column, among what needs someone. The item keeps the focus, as in the schedule. */
+export function QuickLookInline({ look, kinds, onClose, actions, words = LOOK_WORDS }: QuickLookProps) {
+  const ref = useRef<HTMLElement>(null)
+  const titleId = useId()
+  const close = useClose(ref, look.id, onClose, false)
+  return (
+    <section ref={ref} aria-labelledby={titleId} className="flex flex-col gap-3">
+      <Heading look={look} kinds={kinds} onClose={close} words={words} titleId={titleId} />
+      <Body kinds={kinds} look={look} actions={actions} />
+    </section>
+  )
+}
+
 /** On a phone, a sheet over the calendar. It keeps what it showed while it slides away. */
 export function QuickLookSheet({ look, kinds, onClose, actions, words = LOOK_WORDS }: Omit<QuickLookProps, 'look'> & { look?: QuickLookModel }) {
   const last = useRef(look)

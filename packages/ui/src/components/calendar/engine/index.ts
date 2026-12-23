@@ -69,3 +69,17 @@ export {
   type MonthOptions,
 } from './month'
 export { OWN_DAY_WORDS, timetableRows, type Lesson, type OwnDayRow, type OwnDayWords, type TimetableOptions } from './own-day'
+export {
+  LESSON_MARKS,
+  SCHOOL_DAY_WORDS,
+  schoolDay,
+  type BellRow,
+  type DayNeed,
+  type DayNote,
+  type LessonMark,
+  type LessonMarkType,
+  type MarkCount,
+  type SchoolDay,
+  type SchoolDayInput,
+  type SchoolDayWords,
+} from './school-day'
