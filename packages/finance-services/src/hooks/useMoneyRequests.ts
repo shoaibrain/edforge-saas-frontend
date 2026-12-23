@@ -10,7 +10,7 @@
  * no request and no job that asks for one.
  *
  * The types marked "copy" are the one local copy of edforge PR 2444 at
- * 3ae12f8adac5ca3710687b23410d93a01a74e831. `unpublished-types.test.ts` fails
+ * 5391e2a68cbead31492174138d436486551fe023. `unpublished-types.test.ts` fails
  * when @aibrains/shared-types has them: import those and delete these.
  */
 import { useState } from 'react'
@@ -94,6 +94,7 @@ export const moneyRequestKeys = {
   record: (schoolId: Id, requestId: Id) => ['money-requests', schoolId, 'record', requestId] as const,
   approvals: (schoolId: Id) => ['finance-approvals', schoolId] as const,
   plans: (schoolId: Id, studentId: Id) => ['payment-plans', schoolId, studentId] as const,
+  waitingPlans: (schoolId: Id, studentId: Id) => ['payment-plans', schoolId, studentId, 'waiting'] as const,
 }
 
 const quiet = metaFor()
@@ -170,6 +171,15 @@ export function usePaymentPlans(schoolId: Id, studentId: Id, { canRead }: Access
     queryKey: moneyRequestKeys.plans(schoolId, studentId),
     fetch: () => apiGet<{ items: PaymentPlan[] }>(plans(schoolId), { studentId }, quiet),
     ready: !!schoolId && !!studentId, canRead,
+  })
+}
+
+/** Plans the principal approved that wait for this student's family to agree. The family reads them here, and only these. */
+export function usePlansToAgree(schoolId: Id, studentId: Id, { role, canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: moneyRequestKeys.waitingPlans(schoolId, studentId),
+    fetch: () => apiGet<{ items: PaymentPlan[] }>(`${plans(schoolId)}/waiting`, { studentId }, metaFor(role)),
+    ready: !!schoolId && !!studentId, canRead, awaitsRelease: true,
   })
 }
 

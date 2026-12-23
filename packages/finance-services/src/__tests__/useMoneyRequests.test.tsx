@@ -16,6 +16,7 @@ import {
   useMoneyRequest,
   useMoneyRequests,
   usePaymentPlans,
+  usePlansToAgree,
   useWithdrawMoneyRequest,
   type MoneyAsk,
 } from '../hooks/useMoneyRequests'
@@ -43,6 +44,7 @@ describe('reading', () => {
     ['one request', () => useMoneyRequest('s1', 'r1'), `${base}/money-requests/r1`, undefined],
     ['approvals', () => useMoneyApprovals('s1'), `${base}/approvals`, undefined],
     ["a student's plans", () => usePaymentPlans('s1', 'st1'), `${base}/instalment-plans`, { studentId: 'st1' }],
+    ['plans a family is asked to agree', () => usePlansToAgree('s1', 'st1', { role: 'Parent' }), `${base}/instalment-plans/waiting`, { studentId: 'st1' }],
   ])('%s', async (_name, use, url, params) => {
     get.mockResolvedValue({ items: [], hasMore: false })
     const { result } = mount<{ state: string }>(use)
