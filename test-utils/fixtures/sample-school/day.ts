@@ -113,11 +113,9 @@ export function lessonSectionDto(l: Lesson): SectionResponseDto {
 }
 
 export interface SampleSection { dto: SectionResponseDto; class: SampleClass; lesson?: Lesson }
-/** Every class the school keeps: the 26 homerooms, then the subject classes. */
-export const SECTIONS: readonly SampleSection[] = [
-  ...SAMPLE.classes.map((c) => ({ dto: sectionDto(c), class: c })),
-  ...LESSONS.map((l) => ({ dto: lessonSectionDto(l), class: classByKey(l.classKey), lesson: l })),
-]
+/** Every class the school keeps, in class order: each homeroom, then its subject classes. */
+export const SECTIONS: readonly SampleSection[] =
+  SAMPLE.classes.flatMap((c) => [{ dto: sectionDto(c), class: c }, ...lessonsOf(c.key).map((l) => ({ dto: lessonSectionDto(l), class: c, lesson: l }))])
 export const sectionById = (id: unknown) => SECTIONS.find((s) => s.dto.sectionId === id)
 
 export function rosterDto(s: SampleSection): SectionRosterResponseDto {
