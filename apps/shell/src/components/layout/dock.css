@@ -1,0 +1,6 @@
+/* A page's save bar takes the foot of the screen, so the dock leaves while it
+   shows and comes back when it goes (kit shell.css, `.pp:has(.savebar) .dock`).
+   The contract with the forms kit is the save bar's root class, `.ef-savebar`. */
+body:has(.ef-savebar) [data-dock] {
+  display: none;
+}

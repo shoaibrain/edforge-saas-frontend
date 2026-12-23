@@ -28,6 +28,7 @@ import { useTranslation } from '@edforge/i18n'
 import { type PhoneChrome } from '@edforge/config/phone-chrome'
 import { openAccountSheet } from '@edforge/config/account-sheet'
 import { openSearch } from '@edforge/config/search-channel'
+import { useDockPlaceValue } from '@edforge/config/dock-place'
 import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore } from '../../stores/app.store'
 import { useSidebarModule, useActiveNavItem, usePathname } from '../../hooks/useSidebarModule'
@@ -365,6 +366,8 @@ function WideBar({ sidebar }: { sidebar?: { collapsed: boolean; onToggle: () => 
   const look = useShellScroll((s) => s.barLook)
   const frost = useShellScroll((s) => s.barFrost)
   const title = usePageTitle(titled)
+  // A task page's way back is its own link above the title, so the bar draws no trail (kit topbar, Bill students).
+  const task = useDockPlaceValue()?.shape === 'task'
   return (
     <header
       ref={ref}
@@ -374,9 +377,11 @@ function WideBar({ sidebar }: { sidebar?: { collapsed: boolean; onToggle: () => 
       className={cn('ef-bar sticky top-0 z-30 flex h-14 flex-none items-center gap-3 px-8', look && `ef-look-${look}`, frost && 'ef-frost')}
     >
       {sidebar && <SidebarToggle collapsed={sidebar.collapsed} onToggle={sidebar.onToggle} />}
-      <div data-crumb="" className="flex min-w-0 items-center empty:hidden">
-        <Breadcrumbs />
-      </div>
+      {!task && (
+        <div data-crumb="" className="flex min-w-0 items-center empty:hidden">
+          <Breadcrumbs />
+        </div>
+      )}
       <span
         aria-hidden="true"
         className={cn(
