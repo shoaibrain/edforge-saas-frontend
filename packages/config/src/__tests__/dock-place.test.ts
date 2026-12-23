@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import { getDockPlace, publishDockPlace, setDockOwnsSearch, subscribeDock, useDockOwnsSearch, useDockPlace, useDockPlaceValue, type DockPlace } from '../dock-place'
+import { getDockPlace, publishDockPlace, setDockOwnsSearch, subscribeDock, useDockOwnsSearch, useDockPlace, useDockPlaceValue, useFramePage, useFramePageValue, type DockPlace } from '../dock-place'
 
 const list: DockPlace = { shape: 'list', kind: 'Student' }
 
@@ -64,5 +64,29 @@ describe('useDockOwnsSearch', () => {
     expect(result.current).toBe(false)
     act(() => setDockOwnsSearch(true))
     expect(result.current).toBe(true)
+  })
+})
+
+describe('useFramePage', () => {
+  it('the frame draws the margins while a v2 page is mounted, wide when it asks, and none after', () => {
+    const frame = renderHook(() => useFramePageValue())
+    expect(frame.result.current).toBeNull()
+    const page = renderHook(({ wide }) => useFramePage({ wide }), { initialProps: { wide: false } })
+    expect(frame.result.current).toEqual({ wide: false })
+    page.rerender({ wide: true })
+    expect(frame.result.current).toEqual({ wide: true })
+    page.unmount()
+    expect(frame.result.current).toBeNull()
+  })
+
+  it('a page mounting before the last unmounts hands back cleanly', () => {
+    const frame = renderHook(() => useFramePageValue())
+    const a = renderHook(() => useFramePage({ wide: true }))
+    const b = renderHook(() => useFramePage())
+    expect(frame.result.current).toEqual({ wide: false })
+    b.unmount()
+    expect(frame.result.current).toEqual({ wide: true })
+    a.unmount()
+    expect(frame.result.current).toBeNull()
   })
 })

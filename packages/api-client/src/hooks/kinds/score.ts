@@ -1,0 +1,35 @@
+/** Score: one student's result on one paper of an exam. */
+import type { BulkExamScoreDto, BulkExamScoreResponseDto, ExamScoreListResponseDto, ExamScoreResponseDto, UpdateExamScoreDto } from '@aibrains/shared-types'
+import { apiGet, apiPatch, apiPost } from '../../index'
+import { asStaff, given, seg, useKindPages, useKindWrite, withSchool, type Access, type Id } from './read'
+
+export interface ScoreListQuery {
+  examCourseId?: string
+  enrollmentId?: string
+  limit?: number
+}
+
+export const scoreKindKeys = {
+  list: (schoolId: Id, examId: Id, query: ScoreListQuery) => ['exam-scores', 'pages', schoolId, examId, query] as const,
+}
+
+const touched = [['exam-scores'], ['exams']]
+const scoresPath = (examId: Id) => `/academics/exams/${seg(examId ?? '')}/scores`
+
+/** The scores on one paper, or all of one student's in the exam. */
+export function useScores(schoolId: Id, examId: Id, query: ScoreListQuery, { canRead }: Access = {}) {
+  return useKindPages({
+    queryKey: scoreKindKeys.list(schoolId, examId, query),
+    fetch: (cursor) => apiGet<ExamScoreListResponseDto>(scoresPath(examId), given({ schoolId, ...query, cursor }), asStaff),
+    ready: !!schoolId && !!examId && !!(query.examCourseId || query.enrollmentId), canRead,
+  })
+}
+
+/** Saves a paper's scores together. The answer names each row that was not saved. */
+export function useSaveScores(schoolId: Id, examId: Id) {
+  return useKindWrite((body: BulkExamScoreDto) => apiPost<BulkExamScoreResponseDto>(withSchool(`${scoresPath(examId)}/bulk`, schoolId ?? ''), body, asStaff), touched)
+}
+
+export function useCorrectScore(schoolId: Id, examId: Id) {
+  return useKindWrite(({ scoreId, ...body }: UpdateExamScoreDto & { scoreId: string }) => apiPatch<ExamScoreResponseDto>(withSchool(`${scoresPath(examId)}/${seg(scoreId)}`, schoolId ?? ''), body, asStaff), touched)
+}
