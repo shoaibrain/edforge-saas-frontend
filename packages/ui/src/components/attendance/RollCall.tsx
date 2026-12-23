@@ -101,6 +101,11 @@ export interface RollCallProps {
   onCancel?: () => void
   /** Overrides for the words of each mark. */
   words?: Partial<AttendanceMarkWords>
+  /**
+   * Lines the teacher reads before marking, above the tray: "Absent yesterday: Naomi Thompson",
+   * "Note from Wyatt Campbell's family: …" (T-5). The seat itself carries the short `note`.
+   */
+  notes?: readonly ReactNode[]
   /** People on approved leave: not on the roll, named in one line under the grid. */
   onLeave?: readonly AttendanceOnLeave[]
   /** Keeps the Faces / List choice per person. */
@@ -161,6 +166,7 @@ export function RollCall({
   onAddReason,
   onCancel,
   words: wordsProp,
+  notes,
   onLeave,
   viewerId,
   locale,
@@ -291,7 +297,7 @@ export function RollCall({
         const at = entry.arrivalTime ? new Date(entry.arrivalTime) : undefined
         return at && !Number.isNaN(at.getTime()) ? t('attendanceRoll.lateAt', { late: words.late, time: time.format(at) }) : words.late
       }
-      return ''
+      return entry.note ?? ''
     },
     [t, time, words],
   )
@@ -303,7 +309,8 @@ export function RollCall({
       if (!hit) {
         const state = seatStateOf(entry)
         const word = wordFor(entry, state)
-        hit = { state, word, unsaid: word ? '' : state === 'uncounted' ? words.uncounted : words.here }
+        const unsaid = state === 'uncounted' ? words.uncounted : state === 'here' ? words.here : ''
+        hit = { state, word, unsaid: word && state !== 'here' ? '' : unsaid }
         cache.set(entry, hit)
       }
       return hit
@@ -434,12 +441,21 @@ export function RollCall({
             <span className="flex-1" />
             {viewSwitch && <ViewSwitch view={view} onChange={chooseView} t={t} />}
           </div>
-          <Tray entries={notHere} names={names} wordFor={wordFor} count={n(notHere.length)} flyFrom={flyFrom} onUndo={undo} onCameIn={cameIn} t={t} />
+          {notes && notes.length > 0 && (
+            <div className="flex flex-col gap-1 px-1 pb-3.5">
+              {notes.map((line, i) => (
+                <p key={i} className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">
+                  {line}
+                </p>
+              ))}
+            </div>
+          )}
+          <Tray inert={saving} entries={notHere} names={names} wordFor={wordFor} count={n(notHere.length)} flyFrom={flyFrom} onUndo={undo} onCameIn={cameIn} t={t} />
         </>
       )}
 
       {groups.map((group) => (
-        <section key={group.key} aria-label={group.heading}>
+        <section key={group.key} aria-label={group.heading} inert={saving || undefined} aria-busy={saving || undefined}>
           {group.heading && <h2 className="mb-1.5 mt-4 text-phone-subhead font-semibold text-[rgb(var(--text-secondary))]">{group.heading}</h2>}
           {view === 'faces' ? (
             <ul
@@ -492,7 +508,7 @@ export function RollCall({
                 (blocked || saving) && 'cursor-not-allowed opacity-50 active:scale-100',
               )}
             >
-              {saveLabel}
+              {saving ? t('attendanceRoll.saving') : saveLabel}
             </button>
           </div>
         </>
@@ -513,7 +529,8 @@ export function RollCall({
             {onCancel && (
               <button
                 type="button"
-                onClick={onCancel}
+                onClick={saving ? undefined : onCancel}
+                aria-disabled={saving || undefined}
                 className="inline-flex min-h-10 flex-none items-center rounded-[12px] px-4 text-sm font-semibold text-[rgb(var(--tint))] hover:bg-[rgb(var(--tint-soft))] hover:text-[rgb(var(--tint-ink))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--tint))] touch:hidden"
               >
                 {t('attendanceRoll.cancel')}
@@ -531,8 +548,14 @@ export function RollCall({
                 saving && 'cursor-not-allowed opacity-50 active:scale-100',
               )}
             >
-              <Check aria-hidden="true" className="h-4.5 w-4.5 touch:hidden" />
-              {saveLabel}
+              {saving ? (
+                t('attendanceRoll.saving')
+              ) : (
+                <>
+                  <Check aria-hidden="true" className="h-4.5 w-4.5 touch:hidden" />
+                  {saveLabel}
+                </>
+              )}
             </button>
           </div>
         )
@@ -780,7 +803,7 @@ function useSeatEvents(personId: string, disabled: boolean, h: SeatHandlers) {
  * name and word stay silent beside it.
  */
 function spoken(name: string, word: string, unsaid: string): string {
-  return `${name}, ${word || unsaid}`
+  return [name, unsaid, word].filter(Boolean).join(', ')
 }
 
 const RING: Record<AttendanceSeatState, string> = {
@@ -916,15 +939,18 @@ interface TrayProps {
   flyFrom: React.MutableRefObject<Map<string, Element>>
   onUndo: (personId: string) => void
   onCameIn: (personId: string) => void
+  /** While saving, the tray stops taking taps like the seats (T-1). */
+  inert?: boolean
   t: Translate
 }
 
-function Tray({ entries, names, wordFor, count, flyFrom, onUndo, onCameIn, t }: TrayProps) {
+function Tray({ entries, names, wordFor, count, flyFrom, onUndo, onCameIn, inert, t }: TrayProps) {
+  const allLate = entries.length > 0 && entries.every((e) => seatStateOf(e) === 'late')
   return (
-    <section aria-labelledby="ef-att-tray" className="mb-3 border-b-[0.5px] border-[rgb(var(--separator))]">
+    <section aria-labelledby="ef-att-tray" inert={inert || undefined} className="mb-3 border-b-[0.5px] border-[rgb(var(--separator))]">
       <div className="flex items-baseline gap-2 px-1">
         <h2 id="ef-att-tray" className="ef-display m-0 text-lg font-semibold leading-6.5 text-[rgb(var(--text-primary))]">
-          {t('attendanceRoll.notHere')}
+          {allLate ? t('attendanceRoll.cameInLate') : t('attendanceRoll.notHere')}
         </h2>
         <span className="text-phone-footnote text-[rgb(var(--text-secondary))]">{entries.length ? count : t('attendanceRoll.nobodyYet')}</span>
       </div>
@@ -1080,13 +1106,15 @@ function Reasons({
                 />
                 <span className="min-w-0 flex-1">
                   <span className="block text-phone-subhead font-semibold leading-5 text-[rgb(var(--text-primary))]">{entry.name}</span>
-                  <span className="block text-phone-footnote leading-4.5 tabular-nums text-[rgb(var(--text-secondary))]">{wordFor(entry, seatStateOf(entry))}</span>
+                  <span className="block text-phone-footnote leading-4.5 tabular-nums text-[rgb(var(--text-secondary))]">
+                    {entry.reason ? `${wordFor(entry, seatStateOf(entry))} · ${entry.reason}` : wordFor(entry, seatStateOf(entry))}
+                  </span>
                 </span>
                 {onAddReason && (
                   <button
                     type="button"
                     onClick={() => onAddReason(entry.personId)}
-                    aria-label={t('attendanceRoll.addReasonFor', { name: entry.name })}
+                    aria-label={entry.reason ? t('attendanceRoll.changeReasonFor', { name: entry.name }) : t('attendanceRoll.addReasonFor', { name: entry.name })}
                     className={cn(
                       'inline-flex min-h-9 flex-none items-center gap-2 rounded-full bg-[rgb(var(--background-tertiary))] pl-3 pr-3.5 text-sm font-medium text-[rgb(var(--text-primary))]',
                       'transition-colors duration-[var(--duration-fast)] hover:bg-[rgb(var(--tint-soft))] hover:text-[rgb(var(--tint-ink))] motion-reduce:transition-none',
@@ -1094,7 +1122,7 @@ function Reasons({
                     )}
                   >
                     <PenLine aria-hidden="true" className="h-5 w-5" />
-                    {t('attendanceRoll.addReason')}
+                    {entry.reason ? t('attendanceRoll.changeReason') : t('attendanceRoll.addReason')}
                   </button>
                 )}
               </li>

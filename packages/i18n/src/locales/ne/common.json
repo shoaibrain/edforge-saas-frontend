@@ -234,7 +234,11 @@
     "cancel": "रद्द",
     "addReasonTitle": "कारण थप्नुहोस् (ऐच्छिक)",
     "addReason": "कारण थप्नुहोस्",
-    "addReasonFor": "{{name}} को कारण थप्नुहोस्"
+    "addReasonFor": "{{name}} को कारण थप्नुहोस्",
+    "cameInLate": "ढिला आइपुगे",
+    "saving": "सेभ हुँदैछ…",
+    "changeReason": "बदल्नुहोस्",
+    "changeReasonFor": "{{name}} को कारण बदल्नुहोस्"
   },
   "calendar": {
     "today": "आज",

@@ -234,7 +234,11 @@
     "cancel": "Cancel",
     "addReasonTitle": "Add a reason (optional)",
     "addReason": "Add reason",
-    "addReasonFor": "Add reason for {{name}}"
+    "addReasonFor": "Add reason for {{name}}",
+    "cameInLate": "Came in late",
+    "saving": "Saving…",
+    "changeReason": "Change",
+    "changeReasonFor": "Change the reason for {{name}}"
   },
   "calendar": {
     "today": "Today",
