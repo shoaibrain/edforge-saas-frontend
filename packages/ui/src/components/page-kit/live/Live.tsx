@@ -170,27 +170,47 @@ export function LiveSign({ kicker, title, meta, then, note, children, className 
   )
 }
 
+/** A big button: it does `onPress`, or calls `href` (a `tel:` link). */
+export interface LiveAction {
+  label: string
+  icon?: ReactNode
+  onPress?: () => void
+  href?: string
+  disabled?: boolean
+}
+
 export interface LiveActionsProps {
-  /** The quiet one ("Delay"). */
-  quiet: { label: string; icon?: ReactNode; onPress: () => void }
+  /** The quiet one ("Delay"). Without it, the filled one takes the row. */
+  quiet?: LiveAction
   /** The filled one ("Help"). */
-  main: { label: string; icon?: ReactNode; onPress: () => void }
+  main: LiveAction
   className?: string
+}
+
+function BigAction({ action, look }: { action: LiveAction; look: string }) {
+  const big = 'touch min-h-18 rounded-[var(--radius-lg)] text-xl [&_svg]:h-5.5 [&_svg]:w-5.5'
+  if (action.href && !action.disabled) {
+    return (
+      <a href={action.href} className={cn(look, big, 'no-underline')}>
+        {action.icon}
+        {action.label}
+      </a>
+    )
+  }
+  return (
+    <button type="button" className={cn(look, big)} onClick={action.onPress} disabled={action.disabled}>
+      {action.icon}
+      {action.label}
+    </button>
+  )
 }
 
 /** Two 72px buttons side by side: the only things a moving driver can press. */
 export function LiveActions({ quiet, main, className }: LiveActionsProps) {
-  const big = 'touch min-h-18 rounded-[var(--radius-lg)] text-xl [&_svg]:h-5.5 [&_svg]:w-5.5'
   return (
-    <div className={cn('mt-4 grid grid-cols-2 gap-3', className)}>
-      <button type="button" className={cn(stateButton.plain, big)} onClick={quiet.onPress}>
-        {quiet.icon}
-        {quiet.label}
-      </button>
-      <button type="button" className={cn(stateButton.filled, big)} onClick={main.onPress}>
-        {main.icon}
-        {main.label}
-      </button>
+    <div className={cn('mt-4 grid gap-3', quiet ? 'grid-cols-2' : 'grid-cols-1', className)}>
+      {quiet && <BigAction action={quiet} look={stateButton.plain} />}
+      <BigAction action={main} look={stateButton.filled} />
     </div>
   )
 }

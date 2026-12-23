@@ -1,0 +1,223 @@
+/**
+ * Drive mode (people/transport/driver-trip, design 2.0.1) on the Live layout:
+ * the driver's dark sign, two big buttons, and the route's stops beside it.
+ *
+ * Approved difference until the server sends stop events and learned times
+ * (edforge #2436, switch acadTransportStopTimes) and trip events (#2435,
+ * acadTransportTripEvents): the sign says when the trip started instead of
+ * the next stop and its minutes, the stops show their timetable times with
+ * none marked passed (TR-3), Delay is left out, and End trip takes the quiet
+ * button while the bus is stopped. Help calls the school.
+ */
+import { useEffect, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { CircleCheck, Navigation, Phone, Square } from 'lucide-react'
+import { useTranslation } from '@edforge/i18n'
+import { usePersonas } from '@edforge/abac'
+import { apiGet } from '@edforge/api-client'
+import { schoolProfileKey } from '@edforge/api-client/school-reads'
+import { useFramePage } from '@edforge/config/dock-place'
+import { publishPhoneChrome } from '@edforge/config/phone-chrome'
+import {
+  ConfirmSheet,
+  EmptyState,
+  ErrorState,
+  LiveActions,
+  LiveCrew,
+  LiveNotice,
+  LiveSection,
+  LiveSign,
+  LiveSkeleton,
+  LiveSplit,
+  LiveStops,
+  NoAccess,
+  showHigToast,
+  useIsPhone,
+  type LiveStop,
+} from '@edforge/ui'
+import { useActiveSchoolId } from '../../stores/app.store'
+import { rtAccess } from '../../lib/care-transport/access'
+import { defaultDirection, type Direction } from '../../lib/care-transport/drive-model'
+import { schoolPhone, type SchoolPhones } from '../../lib/care-transport/drive-sign'
+import { useDrive } from '../../lib/care-transport/useDrive'
+
+function Head({ title, sub }: { title: string; sub?: string }) {
+  const phone = useIsPhone()
+  return (
+    <header className="mb-5">
+      <h1 className={phone ? 'm-0' : 'm-0 touch:text-2xl'}>{title}</h1>
+      {sub && <p className="m-0 mt-1 text-phone-subhead leading-5.5">{sub}</p>}
+    </header>
+  )
+}
+
+export default function DrivePage() {
+  const { t, i18n } = useTranslation('people')
+  const schoolId = useActiveSchoolId()
+  const drive = useDrive(schoolId)
+  const personas = usePersonas({ driver: !!drive.route })
+  const phone = useIsPhone()
+  useFramePage()
+
+  const clock = useMemo(() => new Intl.DateTimeFormat(i18n.language, { hour: 'numeric', minute: '2-digit' }), [i18n.language])
+  const atClock = (hhmm?: string) => {
+    if (!hhmm) return undefined
+    const [h, m] = hhmm.split(':').map(Number)
+    return clock.format(new Date(2000, 0, 1, h, m))
+  }
+
+  const profile = useQuery({
+    queryKey: schoolProfileKey(schoolId),
+    queryFn: () => apiGet<SchoolPhones>(`/schools/${schoolId}`),
+    enabled: !!schoolId && !!drive.run,
+    staleTime: 5 * 60 * 1000,
+  })
+  const help = schoolPhone(profile.data)
+
+  const [direction] = useState<Direction>(() => defaultDirection(new Date()))
+  const [asking, setAsking] = useState(false)
+  const runDirection = drive.run?.direction ?? direction
+  const title = runDirection === 'to_school' ? t('drive.morning') : t('drive.afternoon')
+  const route = drive.route
+  const sub = route ? [route.vehicle?.label, route.name].filter(Boolean).join(' · ') : undefined
+  const running = !!drive.run
+
+  useEffect(() => {
+    if (!phone || !running) return
+    const handle = publishPhoneChrome({ title, hideTabBar: true })
+    return () => handle.release()
+  }, [phone, running, title])
+
+  useEffect(() => {
+    if (drive.endedAt) showHigToast({ message: t('drive.doneToast', { time: clock.format(new Date(drive.endedAt)) }) })
+  }, [drive.endedAt, clock, t])
+
+  if (!schoolId) return null
+  if (drive.loading) {
+    return (
+      <div aria-busy="true">
+        <Head title={title} />
+        <LiveSkeleton />
+      </div>
+    )
+  }
+  if (drive.failed && !route) {
+    return (
+      <div>
+        <Head title={title} />
+        <ErrorState size="card" title={t('drive.error')} onRetry={drive.retry} />
+      </div>
+    )
+  }
+  if (drive.off || drive.refused || rtAccess('drive-mode/drive', personas) !== 'act' || !route) {
+    return <NoAccess page={t('drive.title')} title={t('drive.noAccess')} who={t('drive.noAccessWho')} />
+  }
+
+  const stops: LiveStop[] = (route.stopList ?? []).map((stop) => ({
+    key: stop.stopId,
+    name: stop.name,
+    time: atClock(runDirection === 'to_school' ? stop.pickupTime : (stop.dropTime ?? stop.pickupTime)),
+    state: 'next',
+  }))
+  const stopsLabel = runDirection === 'to_school' ? t('drive.stopsMorning') : t('drive.stopsAfternoon')
+  const side = (
+    <LiveSection title={stopsLabel} footnote={t('drive.timetable')}>
+      <LiveStops card label={stopsLabel} stops={stops} />
+    </LiveSection>
+  )
+
+  if (!running && drive.endedAt) {
+    return (
+      <div>
+        <Head title={title} sub={sub} />
+        <EmptyState size="card" icon={<CircleCheck aria-hidden="true" />} title={t('drive.doneTitle')} description={t('drive.doneLine')} className="max-w-160" />
+      </div>
+    )
+  }
+
+  const placeLine =
+    drive.place === 'denied' ? t('drive.placeDenied') : drive.place === 'unavailable' ? t('drive.placeUnavailable') : null
+  const notice =
+    drive.notice === 'not-driver'
+      ? t('drive.notDriver')
+      : drive.notice === 'running'
+        ? t('drive.alreadyRunning')
+        : drive.notice === 'start-failed'
+          ? t('drive.startFailed')
+          : null
+
+  if (!running) {
+    const first = route.stopList?.[0]
+    const leaves = atClock(runDirection === 'to_school' ? first?.pickupTime : (first?.dropTime ?? first?.pickupTime))
+    const start = () => {
+      if (!drive.granted) setAsking(true)
+      else void drive.start(direction)
+    }
+    const main = (
+      <>
+        {placeLine && <LiveNotice tone="error">{placeLine}</LiveNotice>}
+        {notice && <LiveNotice tone="error">{notice}</LiveNotice>}
+        {drive.notice === 'offline' && <LiveNotice>{t('drive.offlineStart')}</LiveNotice>}
+        {route.vehicle && <LiveCrew faces={[]} title={t('drive.youDrive')} plate={route.vehicle.registrationNumber} className="mb-4" />}
+        <LiveSign
+          kicker={route.name}
+          title={leaves ? t('drive.leave', { time: leaves }) : title}
+          meta={[first?.name, t('drive.stops', { count: route.stops }), t('drive.children', { count: route.riders })].filter(Boolean).join(' · ')}
+        />
+        <button type="button" className="ef-btn filled touch mt-4 min-h-16 w-full text-phone-title3" onClick={start} aria-disabled={drive.busy || undefined}>
+          <Navigation aria-hidden="true" />
+          {t('drive.start')}
+        </button>
+        <p className="m-0 mt-1.5 text-center text-xs leading-4 text-[rgb(var(--text-tertiary))]">{t('drive.onlyDuring')}</p>
+        <ConfirmSheet
+          open={asking}
+          presentation="auto"
+          title={t('drive.consentTitle')}
+          body={t('drive.consentBody')}
+          confirmLabel={t('drive.consentYes')}
+          busy={drive.busy}
+          onCancel={() => setAsking(false)}
+          onConfirm={() => {
+            void drive.agree().then(() => {
+              setAsking(false)
+              void drive.start(direction)
+            })
+          }}
+        />
+      </>
+    )
+    return (
+      <div>
+        <Head title={title} sub={sub} />
+        <LiveSplit main={main} side={side} sideOnPhone={false} />
+      </div>
+    )
+  }
+
+  const started = clock.format(new Date(drive.run!.startedAt))
+  const last = route.stopList?.[route.stopList.length - 1]
+  const lastAt = atClock(runDirection === 'to_school' ? last?.pickupTime : (last?.dropTime ?? last?.pickupTime))
+  const main = (
+    <>
+      {drive.notice === 'offline' && <LiveNotice>{t('drive.offline')}</LiveNotice>}
+      {placeLine && <LiveNotice tone="error">{placeLine}</LiveNotice>}
+      {!placeLine && drive.stale && drive.notice !== 'offline' && <LiveNotice tone="error">{t('drive.stale')}</LiveNotice>}
+      <LiveSign
+        kicker={drive.moving ? title : t('drive.stopped')}
+        title={t('drive.started', { time: started })}
+        meta={last ? (lastAt ? t('drive.lastStopAt', { stop: last.name, time: lastAt }) : last.name) : undefined}
+        note={drive.moving ? { text: t('drive.moving') } : { text: t('drive.stoppedNote'), icon: <CircleCheck aria-hidden="true" /> }}
+      />
+      <LiveActions
+        quiet={drive.moving ? undefined : { label: t('drive.end'), icon: <Square aria-hidden="true" />, onPress: () => void drive.finish(), disabled: drive.busy }}
+        main={{ label: t('drive.help'), icon: <Phone aria-hidden="true" />, href: help ? `tel:${help}` : undefined, disabled: !help }}
+      />
+    </>
+  )
+  return (
+    <div>
+      <Head title={title} sub={sub} />
+      <LiveSplit main={main} side={side} sideOnPhone={false} />
+    </div>
+  )
+}

@@ -43,15 +43,15 @@ export function useDrive(schoolId: string | null) {
   const routes = useRoutes(schoolId)
   const buses = useBuses(schoolId)
   const live = useLiveTrips(schoolId)
-  const consent = useQuery({
-    queryKey: consentKey(schoolId ?? ''),
-    queryFn: () => getConsent(schoolId!),
-    enabled: !!schoolId && routes.state === 'ready',
-    retry: false,
-  })
 
   const mine = assignedRoutes(routes.data?.items ?? [], buses.data?.items ?? [], profile.data?.staffId)
   const route = mine[0] ?? null
+  const consent = useQuery({
+    queryKey: consentKey(schoolId ?? ''),
+    queryFn: () => getConsent(schoolId!),
+    enabled: !!schoolId && !!route,
+    retry: false,
+  })
   const startWrite = useStartTrip(schoolId, route?.routeId)
   const endWrite = useEndTrip(schoolId, route?.routeId)
 
@@ -207,7 +207,7 @@ export function useDrive(schoolId: string | null) {
     /** `off`: a transport switch is off at this school; the page says so and sends nothing. */
     off: reads.some((r) => r.state === 'off'),
     refused: reads.some((r) => r.state === 'refused'),
-    loading: !profile.data && !profile.isError ? true : reads.some((r) => r.state === 'loading') || (routes.state === 'ready' && consent.isPending),
+    loading: profile.isLoading || reads.some((r) => r.state === 'loading') || consent.isLoading,
     failed: profile.isError || reads.some((r) => r.state === 'failed') || consent.isError,
     route,
     granted,

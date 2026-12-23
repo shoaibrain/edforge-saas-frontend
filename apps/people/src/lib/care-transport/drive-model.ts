@@ -9,6 +9,8 @@ export interface AssignedRoute {
   /** First stop's pick-up time, `HH:MM`. */
   leaves?: string
   vehicle?: { label: string; registrationNumber: string }
+  /** The route's stops in order, with their timetable times. */
+  stopList: TransportRouteResponseDto['stops']
 }
 
 /** The routes this staff member drives: named on the route, or by the vehicle the route runs on. */
@@ -31,6 +33,7 @@ export function assignedRoutes(
           stops: route.stops.length,
           riders: route.riderCount,
           leaves: route.stops.find((stop) => stop.pickupTime)?.pickupTime,
+          stopList: route.stops,
           ...(vehicle ? { vehicle: { label: vehicle.label, registrationNumber: vehicle.registrationNumber } } : {}),
         },
       ]
