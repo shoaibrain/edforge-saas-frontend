@@ -15,13 +15,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useFeature } from '@edforge/api-client/features'
+import { useTimetable } from '@edforge/api-client/hooks'
 import { listLeaveQueue, studentLeaveKeys } from '@edforge/api-client/school-life'
 import { usePermission } from '@edforge/abac'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { PenLine, UserCheck, Users, WifiOff, X } from 'lucide-react'
 import { readApiError } from '@edforge/api-client/errors'
-import { formatSchoolDate, useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
+import { formatSchoolDate, periodClockLabel, useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
 import {
   Button,
   EmptyState,
@@ -227,9 +228,21 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
   }, [leave, roll.students, locale, today, t])
   const code = classCode(name, t('takeAttendance.gradeWord'))
   const title = t('takeAttendance.title', { name })
-  const sub = roll.students.length
-    ? t('takeAttendance.sub', { day: formatSchoolDate(today, 'weekday', { calendar: 'gregorian' }), count: roll.students.length })
-    : formatSchoolDate(today, 'weekday', { calendar: 'gregorian' })
+  // A subject class's roll is for one period: name it, not the day.
+  const timetable = useTimetable(schoolId, { sectionId: section.sectionId }, section.keepsDailyRegister === false ? today : '')
+  const period = timetable.data?.periods.find((p) => p.sectionId === section.sectionId)
+  const room = section.locationRoomNumber || section.roomNumber || period?.room
+  const sub = period && roll.students.length
+    ? [
+        section.courseName,
+        period.periodName,
+        period.startTime && periodClockLabel(period.startTime, locale),
+        room && (/^\D/.test(room) ? room : t('takeAttendance.room', { room })),
+        t('takeAttendance.students', { count: roll.students.length }),
+      ].filter(Boolean).join(' · ')
+    : roll.students.length
+      ? t('takeAttendance.sub', { day: formatSchoolDate(today, 'weekday', { calendar: 'gregorian' }), count: roll.students.length })
+      : formatSchoolDate(today, 'weekday', { calendar: 'gregorian' })
 
   const back = useCallback(
     () => void navigate({ to: '/classrooms/$sectionId', params: { sectionId: section.sectionId } }),

@@ -82,7 +82,7 @@ export function ReasonSheet({
           />
         )}
         <Field label={t('takeAttendance.reason.note')} controlId={noteId} optionalText="">
-          <Textarea id={noteId} rows={2} className="min-h-0 resize-none" value={answer.note} onChange={(e) => setAnswer((a) => ({ ...a, note: e.target.value }))} />
+          <Textarea id={noteId} rows={2} className="h-11 min-h-0 resize-none py-0.5 leading-5" value={answer.note} onChange={(e) => setAnswer((a) => ({ ...a, note: e.target.value }))} />
         </Field>
       </div>
       <div className="mt-1 flex justify-end gap-2">

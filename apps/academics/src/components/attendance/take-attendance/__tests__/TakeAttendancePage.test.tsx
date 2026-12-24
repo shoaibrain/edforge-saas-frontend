@@ -18,7 +18,7 @@ const saveStatus = vi.hoisted(() => ({ value: 'idle' }))
 const search = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
 const records = vi.hoisted(() => ({ value: [] as Array<Record<string, unknown>> }))
 const leave = vi.hoisted(() => ({ on: false, items: [] as Array<Record<string, unknown>> }))
-const section = { sectionId: 'sec-8b', schoolId: 'school-1', sectionName: 'Grade 8 B' }
+const section: Record<string, unknown> = { sectionId: 'sec-8b', schoolId: 'school-1', sectionName: 'Grade 8 B' }
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), warning: vi.fn() }) }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search.value, useParams: () => ({ sectionId: 'sec-8b' }) }))
@@ -27,6 +27,8 @@ vi.mock('@edforge/date-utils', async (orig) => ({
   useSchoolToday: () => '2027-02-10',
   useSchoolSettings: () => ({ timezone: 'America/Denver' }),
 }))
+const periods = vi.hoisted(() => ({ value: [] as object[] }))
+vi.mock('@edforge/api-client/hooks', async (orig) => ({ ...(await orig<object>()), useTimetable: () => ({ data: { periods: periods.value } }) }))
 vi.mock('@edforge/api-client/features', () => ({ useFeature: () => leave.on }))
 vi.mock('@edforge/api-client/school-life', async (orig) => ({
   ...(await orig<object>()),
@@ -103,6 +105,15 @@ describe('Take attendance', () => {
       expect.objectContaining({ studentId: 's2', status: 'present' }),
     ])
     expect(save).toHaveBeenCalledTimes(1)
+  })
+
+  it("a subject class's roll names the period and room in place of the day", () => {
+    Object.assign(section, { courseName: 'Math', keepsDailyRegister: false, roomNumber: '206' })
+    periods.value = [{ sectionId: 'sec-8b', periodName: 'Period 3', startTime: '11:00' }]
+    show()
+    expect(screen.getByText(/^Math · Period 3 · 11:00 AM · Room 206 · \d+ students$/)).toBeInTheDocument()
+    Object.assign(section, { courseName: undefined, keepsDailyRegister: undefined, roomNumber: undefined })
+    periods.value = []
   })
 
   it('a tap marks a student absent, and Save sends that mark', async () => {
