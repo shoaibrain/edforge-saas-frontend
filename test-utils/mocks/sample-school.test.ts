@@ -207,7 +207,7 @@ describe('Today', () => {
     expect(own.filter((d) => d.expiresOn).map((d) => [d.documentType, d.documentTitle, daysBetween(TODAY, d.expiresOn!).length - 1])).toEqual([['licence', 'Teaching license', 41]])
     expect((await read('principal')).items).toHaveLength(4)
     expect((await read('accountant')).items).toEqual([])
-    expect((await read('parent')).status).toBe(403)
+    for (const persona of ['parent', 'visitor']) expect((await read(persona)).status, persona).toBe(403)
   })
   it('the admin\u2019s money: this week, this morning and late bills', async () => {
     const get = world('admin')
