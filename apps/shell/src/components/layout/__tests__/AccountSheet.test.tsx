@@ -1,7 +1,7 @@
 /**
  * The account on a phone (N-3, D-17): one account design in a sheet from the
- * account circle. You, the school only with more than one, Appearance and
- * Contrast as one-line rows opening a solid pop-up, Language as its own page,
+ * account circle. You, the school only with more than one, Display and
+ * language (the Display view, ending with Language as its own page),
  * Settings, Sign out. A real router on the window's history, because a row
  * that leaves replaces the sheet's entry (SH-01) and its page's "‹ Account"
  * goes back to the page the sheet was opened over, with the sheet showing
@@ -134,12 +134,12 @@ beforeEach(async () => {
 })
 
 describe('AccountSheet: the rows', () => {
-  it('you, Display, Language, Settings and Sign out; no school row at one school', async () => {
+  it('you, Display and language, Settings and Sign out; no school row at one school', async () => {
     const sheet = await openSheet(PERSONAS.principal)
     expect(within(sheet).getByRole('heading', { level: 2, name: 'Your account' })).toBeInTheDocument()
     expect(within(sheet).getByRole('link', { name: /Prem|Principal/ })).toHaveAttribute('href', '/settings/account')
-    expect(within(sheet).getByRole('button', { name: /^Display/ })).toHaveTextContent('Light')
-    expect(within(sheet).getByRole('button', { name: /^Language/ })).toHaveTextContent('English')
+    expect(within(sheet).getByRole('button', { name: /^Display and language/ })).toHaveTextContent('Light')
+    expect(within(sheet).queryByRole('button', { name: /^Language/ })).not.toBeInTheDocument()
     expect(within(sheet).getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings')
     expect(within(sheet).getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
     expect(within(sheet).queryByRole('button', { name: /^School/ })).not.toBeInTheDocument()
@@ -243,6 +243,8 @@ describe('AccountSheet: Display (A-15)', () => {
 describe('AccountSheet: the language page (LG-1)', () => {
   it('pushes a page of languages by their own names, and choosing one saves it to the account', async () => {
     const sheet = await openSheet(PERSONAS.teacher)
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Display/ }))
+    expect(within(sheet).getByRole('button', { name: /^Language/ })).toHaveTextContent('English')
     fireEvent.click(within(sheet).getByRole('button', { name: /^Language/ }))
     expect(within(sheet).getByRole('heading', { level: 2, name: 'Language' })).toBeInTheDocument()
     expect(within(sheet).getByRole('searchbox', { name: 'Search languages' })).toBeInTheDocument()
@@ -252,14 +254,18 @@ describe('AccountSheet: the language page (LG-1)', () => {
     await waitFor(() => expect(updatePreferences).toHaveBeenCalledWith(PERSONAS.teacher.id, { language: 'ne' }))
   })
 
-  it('search narrows the list and says when nothing matches; back returns to the account', async () => {
+  it('search narrows the list and says when nothing matches; back returns to Display, then the account', async () => {
     const sheet = await openSheet(PERSONAS.teacher)
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Display/ }))
+    expect(within(sheet).getByRole('button', { name: /^Language/ })).toHaveTextContent('English')
     fireEvent.click(within(sheet).getByRole('button', { name: /^Language/ }))
     const search = within(sheet).getByRole('searchbox', { name: 'Search languages' })
     fireEvent.change(search, { target: { value: 'nep' } })
     expect(within(sheet).getAllByRole('menuitemradio')).toHaveLength(1)
     fireEvent.change(search, { target: { value: 'zzz' } })
     expect(within(sheet).getByText('No language matches “zzz”.')).toBeInTheDocument()
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Back to Display' }))
+    expect(within(sheet).getByRole('heading', { level: 2, name: 'Display' })).toBeInTheDocument()
     fireEvent.click(within(sheet).getByRole('button', { name: 'Back to your account' }))
     expect(within(sheet).getByRole('heading', { level: 2, name: 'Your account' })).toBeInTheDocument()
   })

@@ -100,7 +100,8 @@ function ChoiceSet<T extends string>({ label, tiles, note, onPick }: { label: st
   )
 }
 
-export function DisplayView() {
+/** `end`: what the built app keeps after Display, the Language row (account.md, LG-1). */
+export function DisplayView({ end }: { end?: ReactNode }) {
   const { t } = useTranslation('nav')
   const setTheme = useThemeStore((s) => s.setTheme)
   const setContrast = useThemeStore((s) => s.setContrast)
@@ -138,6 +139,7 @@ export function DisplayView() {
         ]}
       />
       <p className="am-saved">{t('account.saved')}</p>
+      {end}
     </div>
   )
 }

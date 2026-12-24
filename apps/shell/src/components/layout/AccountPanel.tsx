@@ -48,7 +48,6 @@ export interface AccountPanelProps {
 
 function AccountRows({ surface, touch, onView, go, close }: Omit<AccountPanelProps, 'view'>) {
   const { t } = useTranslation('nav')
-  const { i18n } = useTranslation()
   const user = useAuthStore((s) => s.user)
   const signOut = useAuthStore((s) => s.signOut)
   const avatarSrc = useCurrentUserAvatar()
@@ -58,7 +57,6 @@ function AccountRows({ surface, touch, onView, go, close }: Omit<AccountPanelPro
   if (!user) return null
   const name = user.displayName || user.name
   const multi = schools.length > 1
-  const language = normalizePlatformLanguage(i18n.language)
 
   return (
     <div className={cn('am-body', surface === 'menu' && !touch && 'am-desktop')}>
@@ -88,16 +86,8 @@ function AccountRows({ surface, touch, onView, go, close }: Omit<AccountPanelPro
         )}
         <button type="button" className="am-row" onClick={() => onView('display')} data-account-row="display">
           {display.dark ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}
-          <span className="am-l">{t('account.display.title')}</span>
+          <span className="am-l">{t('account.display.withLanguage')}</span>
           <span className="am-v">{displaySummary(display, t)}</span>
-          <ChevronRight aria-hidden="true" className="am-go" />
-        </button>
-        <button type="button" className="am-row" onClick={() => onView('language')} data-account-row="language">
-          <Languages aria-hidden="true" />
-          <span className="am-l">{t('language')}</span>
-          <span className="am-v lg-self" lang={language}>
-            {selfName(language)}
-          </span>
           <ChevronRight aria-hidden="true" className="am-go" />
         </button>
         <a
@@ -149,7 +139,7 @@ function LanguageRow({ lang, current, reading }: { lang: AppLanguage; current: S
 }
 
 /** The language page (LG-1): built for many languages, whatever the app ships today. */
-function LanguagePage({ back, inSheet }: { back: () => void; inSheet: boolean }) {
+function LanguagePage({ back, backLabel, inSheet }: { back: () => void; backLabel: string; inSheet: boolean }) {
   const { t, i18n } = useTranslation('nav')
   const settings = useSettings()
   const [q, setQ] = useState('')
@@ -175,7 +165,7 @@ function LanguagePage({ back, inSheet }: { back: () => void; inSheet: boolean })
         <div className="am-subh">
           <button type="button" className="am-back" onClick={back}>
             <ChevronLeft aria-hidden="true" />
-            {t('account.back')}
+            {backLabel}
           </button>
           <b>{t('language')}</b>
           <span />
@@ -219,8 +209,9 @@ function LanguagePage({ back, inSheet }: { back: () => void; inSheet: boolean })
   )
 }
 
-function DisplayPage({ back, inSheet }: { back: () => void; inSheet: boolean }) {
-  const { t } = useTranslation('nav')
+function DisplayPage({ back, inSheet, onLanguage }: { back: () => void; inSheet: boolean; onLanguage: () => void }) {
+  const { t, i18n } = useTranslation('nav')
+  const language = normalizePlatformLanguage(i18n.language)
   return (
     <div className="am-body">
       {!inSheet && (
@@ -233,7 +224,20 @@ function DisplayPage({ back, inSheet }: { back: () => void; inSheet: boolean }) 
           <span />
         </div>
       )}
-      <DisplayView />
+      <DisplayView
+        end={
+          <div className="am-rows">
+            <button type="button" className="am-row" onClick={onLanguage} data-account-row="language">
+              <Languages aria-hidden="true" />
+              <span className="am-l">{t('language')}</span>
+              <span className="am-v lg-self" lang={language}>
+                {selfName(language)}
+              </span>
+              <ChevronRight aria-hidden="true" className="am-go" />
+            </button>
+          </div>
+        }
+      />
     </div>
   )
 }
@@ -259,9 +263,10 @@ function SchoolsPage({ back, close, inSheet }: { back: () => void; close: () => 
 
 export function AccountPanel(props: AccountPanelProps) {
   const { view, onView, close, surface } = props
+  const { t } = useTranslation('nav')
   const back = () => onView('account')
-  if (view === 'language') return <LanguagePage back={back} inSheet={surface === 'sheet'} />
-  if (view === 'display') return <DisplayPage back={back} inSheet={surface === 'sheet'} />
+  if (view === 'language') return <LanguagePage back={() => onView('display')} backLabel={t('account.display.title')} inSheet={surface === 'sheet'} />
+  if (view === 'display') return <DisplayPage back={back} inSheet={surface === 'sheet'} onLanguage={() => onView('language')} />
   if (view === 'schools') return <SchoolsPage back={back} close={close} inSheet={surface === 'sheet'} />
   return <AccountRows {...props} />
 }
