@@ -101,3 +101,6 @@ export function yourNext(name: string, sectionName: string, absent?: string | nu
   const first = `${sectionName} shows as covered, by ${name}.`
   return absent ? `${first} ${absent}’s absence stays open until ${absent} or People records it.` : first
 }
+
+/** Cancelled, but the message didn't go: the leader has to tell them (drawn as state `untold`). */
+export const untoldLine = (name: string) => `Cover canceled, but ${name} wasn’t told. Let ${firstName(name)} know yourself.`

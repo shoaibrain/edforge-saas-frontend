@@ -10,7 +10,7 @@
  */
 import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Check, CircleCheck, WifiOff } from 'lucide-react'
+import { Check, CircleAlert, CircleCheck, WifiOff } from 'lucide-react'
 import {
   Avatar,
   Button,
@@ -61,6 +61,7 @@ import {
   freeLine,
   noneFree,
   theirNext,
+  untoldLine,
   yourNext,
   type CoverHead,
 } from './words'
@@ -136,6 +137,8 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
   const [picked, setPicked] = useState<string | null>(null)
   const pick = list.find((s) => s.staffId === picked) ?? list.find((s) => askedOf(s.staffId)) ?? list[0]
   const [lastFailed, setFailed] = useState<Failed | null>(null)
+  /** The teacher whose cover was cancelled without the message reaching them. */
+  const [untold, setUntold] = useState<string | null>(null)
   // A lost reply can leave a save that did land: once the offers show it, its failure is gone,
   // and nothing but a failed release is ever retried as a release.
   const landed = lastFailed?.act === 'ask' && !lastFailed.reminder && !!lastFailed.staffId && !!askedOf(lastFailed.staffId)
@@ -197,10 +200,16 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
     setFailed(code === 'COVER_RELEASE_NOT_ARRANGER' || code === 'COVER_PERIOD_ENDED' ? { ...tried, final: true } : tried)
   }
 
+  const released = (who: string) => (o: CoverOffer) => {
+    if (o.substituteNotified === false) setUntold(o.released?.name ?? who)
+  }
+
   const run = (what: Act) => {
     setFailed(null)
+    setUntold(null)
     if (what === 'release') {
-      if (taken) act.mutate({ offerId: taken.offerId, action: 'release', version: taken.version }, { onError: fail({ act: 'release', who: taken.substitute?.name ?? '' }) })
+      const who = taken?.substitute?.name ?? ''
+      if (taken) act.mutate({ offerId: taken.offerId, action: 'release', version: taken.version }, { onSuccess: released(who), onError: fail({ act: 'release', who }) })
       return
     }
     if (!pick) return
@@ -214,7 +223,7 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
       return
     }
     const onSuccess = (o: CoverOffer) =>
-      showHigToast({ message: `${name} is covering ${head ? coverTitle(head, true).replace(/^Cover /, '') : 'the class'}`, onUndo: () => act.mutate({ offerId: o.offerId, action: 'release', version: o.version }) })
+      showHigToast({ message: `${name} is covering ${head ? coverTitle(head, true).replace(/^Cover /, '') : 'the class'}`, onUndo: () => act.mutate({ offerId: o.offerId, action: 'release', version: o.version }, { onSuccess: released(name) }) })
     if (open) act.mutate({ offerId: open.offerId, action: 'assign', staffId: pick.staffId }, { onSuccess, onError: fail(tried) })
     else offer.mutate({ sectionId, classPeriodId, staffIds: [pick.staffId], assign: pick.staffId }, { onSuccess, onError: fail(tried) })
   }
@@ -270,6 +279,11 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
   return frame(
     <>
       {offline}
+      {untold ? (
+        <InlineAlert variant="neutral" icon={<CircleAlert aria-hidden="true" className="h-4.5 w-4.5" />} className="mb-4">
+          {untoldLine(untold)}
+        </InlineAlert>
+      ) : null}
       {lead ? <p className="mx-1 mt-0 mb-5 text-phone-footnote leading-4.5 text-text-secondary">{lead}</p> : null}
       {list.length ? (
         <Group title={FREE_TITLE} foot={FREE_FOOT}>
