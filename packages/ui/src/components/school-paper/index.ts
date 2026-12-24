@@ -1,8 +1,8 @@
 export { IdCard, type IdCardProps, type IdCardField, type IdCardSide, type IdCardHolder } from './IdCard'
 export { SchoolPaperPreview, type SchoolPaperPreviewProps } from './SchoolPaperPreview'
+export { DEFAULT_BRAND_COLOR } from './default-brand'
 export {
   brandFromSchool,
-  DEFAULT_BRAND_COLOR,
   contrastRatio,
   inkOnFill,
   inkOnPaper,
