@@ -29,6 +29,7 @@ import { useOfflineAttendance } from '../../../../../hooks/useOfflineAttendance'
 import { clearMarkRefusal } from '../../../../../lib/grade-refusals'
 import { classroomTitle } from '../../../../../lib/classroom-title'
 import { useAcadFlag } from '@edforge/abac'
+import { readApiError } from '@edforge/api-client/errors'
 import { hasProblems, newMutationId, outcomeLines, ownedElsewhere, sortOutcomes } from '../../../../../lib/attendance-outcomes'
 import {
   LOCK_ALLOWED,
@@ -348,6 +349,8 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
     loading: readLoading,
     /** A read failed or came back without an answer: nothing on screen may be saved. */
     failed: !readLoading && !complete,
+    /** The server refused a read (403): the person may open the class but not its roll. */
+    forbidden: readApiError(roster.error).status === 403 || readApiError(records.error).status === 403,
     complete,
     retry: () => {
       void roster.refetch?.()

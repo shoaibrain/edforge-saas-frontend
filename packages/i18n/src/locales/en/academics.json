@@ -6519,7 +6519,7 @@
     "sub_one": "{{day}} · {{count}} student",
     "sub_other": "{{day}} · {{count}} students",
     "denyWhat": "Attendance is for the class's teachers",
-    "denyWho": "Your school admin can add you to this class.",
+    "denyWho": "Your school admin can add you to {{name}}.",
     "error": "This class couldn't load",
     "errorOf": "{{name}}'s list couldn't load",
     "loading": "Loading attendance",
@@ -6527,7 +6527,7 @@
     "savedNote": "Saved at {{time}}. You can change attendance until the day closes.",
     "save": "Save attendance",
     "cancelTitle": "Leave without saving?",
-    "cancelBody": "You marked {{marks}}. Nothing is saved yet.",
+    "cancelBody": "You marked {{marks}}. Nothing is saved yet, and parents aren't told.",
     "cancelGo": "Leave without saving",
     "cancelKeep": "Keep marking",
     "marked": {
@@ -6554,7 +6554,8 @@
       "lead": "Attendance opens once the class has students. Move them in from Students, or admit new ones straight into {{code}}.",
       "teacher": "Attendance opens once the office adds students to this class. Nothing to do here today.",
       "move": "Move students in"
-    }
+    },
+    "denyWhoAny": "Your school admin can add you to this class."
   },
   "classes": {
     "title": "Classes",
