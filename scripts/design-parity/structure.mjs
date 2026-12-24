@@ -472,3 +472,27 @@ export const flattenFaces = () => {
     document.body.appendChild(disc)
   }
 }
+/**
+ * Wait out the motion on screen before anything is read: a backdrop read while it
+ * fades in has the wrong alpha, and a sheet still sliding the wrong place.
+ * Infinite motion (a live dot's pulse) is left running; what outlasts `waitMs` is
+ * jumped to its end. The page's clock is pinned for captures, so the limit is a
+ * timer, not Date. Self-contained (it is serialized).
+ */
+export const motionDone = async ({ waitMs = 3000 } = {}) => {
+  const running = () => document.getAnimations().filter((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime))
+  // Two frames: a transition only exists once the style that starts it has been computed.
+  const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+  let late = false
+  const limit = new Promise((done) => setTimeout(() => { late = true; done() }, waitMs))
+  await frames()
+  let left = running()
+  while (left.length && !late) {
+    // One motion may start the next; look again once these have ended (a cancelled one rejects).
+    await Promise.race([Promise.allSettled(left.map((a) => a.finished)), limit])
+    await frames()
+    left = running()
+  }
+  for (const a of left) a.finish()
+}
+
