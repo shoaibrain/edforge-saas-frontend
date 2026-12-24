@@ -480,14 +480,13 @@ describe('AppShell offline notice (S13-09)', () => {
     online.mockRestore()
   })
 
-  it('a page that draws its own offline line is the one notice (design 2.0.2)', () => {
+  it.each([
+    ['the offline line', <p key="line" role="status" className="ef-fresh offline-line">As of 9:40 AM · offline</p>],
+    ['a banner marked as its offline notice', <p key="banner" role="status" data-page-offline="">As of 9:40 AM · offline</p>],
+  ])('a page that draws %s is the one notice (design 2.0.2)', (_what, own) => {
     layout.current = 'desktop'
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
-    render(
-      <AppShell>
-        <p role="status" className="ef-fresh offline-line">As of 9:40 AM · offline</p>
-      </AppShell>,
-    )
+    render(<AppShell>{own}</AppShell>)
     expect(screen.getAllByRole('status')).toHaveLength(1)
     expect(screen.getByRole('status')).toHaveTextContent('As of 9:40 AM · offline')
   })

@@ -140,7 +140,8 @@ export function AppShell({ children }: AppShellProps) {
   const choice = useSidebarCollapseStore((s) => s.collapsed)
   const setCollapsed = useSidebarCollapseStore((s) => s.setCollapsed)
   const online = useOnlineStatus()
-  const ownOfflineLine = usePagePart('.offline-line', !isPhone && !online)
+  // The kit's offline line, or a page's own banner marked as its offline notice.
+  const ownOfflineLine = usePagePart('.offline-line, [data-page-offline]', !isPhone && !online)
   const desktop = layout === 'desktop' && !touchWide
   const collapsed = desktop && sidebarCollapsed(choice, pathname, wideScreen)
   const toggleSidebar = () => setCollapsed(!collapsed)
