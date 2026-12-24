@@ -107,9 +107,38 @@ export function strayRoutes(files) {
     .map(([f]) => f)
 }
 
+/**
+ * A route can reach placePage through its router's own names: `const Page = placePage(...)`, or a function there that
+ * draws `<Page />` (for a redirect first), maybe inside `Object.assign(Function, { preload })`. Returns what a
+ * `component` expression draws, so such a route still counts as the place's page.
+ */
+function drawnBy(sf) {
+  const consts = new Map()
+  const functions = new Map()
+  for (const st of sf.statements) {
+    if (ts.isFunctionDeclaration(st) && st.name) functions.set(st.name.text, st)
+    if (ts.isVariableStatement(st)) for (const d of st.declarationList.declarations) if (ts.isIdentifier(d.name) && isPlacePage(d.initializer)) consts.set(d.name.text, d.initializer)
+  }
+  const tagged = (node) => {
+    let found
+    const visit = (n) => {
+      if ((ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) && consts.has(n.tagName.getText())) found ??= consts.get(n.tagName.getText())
+      ts.forEachChild(n, visit)
+    }
+    visit(node)
+    return found
+  }
+  return (expr) => {
+    const inner = expr && ts.isCallExpression(expr) && expr.expression.getText() === 'Object.assign' ? expr.arguments[0] : expr
+    if (!inner || !ts.isIdentifier(inner)) return expr
+    return consts.get(inner.text) ?? (functions.has(inner.text) ? tagged(functions.get(inner.text)) : undefined) ?? inner
+  }
+}
+
 function readRouter(file, src) {
   const sf = sourceFile(file, src)
   const { called } = factories(sf)
+  const drawn = drawnBy(sf)
   const consts = new Map()
   for (const st of sf.statements) {
     if (!ts.isVariableStatement(st)) continue
@@ -134,7 +163,7 @@ function readRouter(file, src) {
       } else {
         const path = objProp(opts, 'path') ?? opts.properties.find((p) => ts.isShorthandPropertyAssignment(p) && p.name.text === 'path')?.name
         const parent = objProp(opts, 'getParentRoute')
-        const component = objProp(opts, 'component')
+        const component = drawn(objProp(opts, 'component'))
         const text = literal(path)
         const spread = opts.properties.find((p) => ts.isSpreadAssignment(p))
         const redirect = !spread && !component && opts.properties.some((p) => p.name?.getText() === 'beforeLoad')
