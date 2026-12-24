@@ -7,14 +7,14 @@
  * Search, the preset (`today`), the Grade pill (`grade`), the selection and
  * the open quick look (`sel`) live in the address. A phone row opens the class.
  */
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState, useEffect, useRef } from 'react'
 import { useNavigate, useRouter, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { Plus, WifiOff } from 'lucide-react'
 import { useFeature } from '@edforge/api-client/features'
 import { useRemindAttendance } from '@edforge/api-client/hooks'
 import { readApiError } from '@edforge/api-client/errors'
-import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
+import { useDockPlace, useFramePage, type DockFind } from '@edforge/config/dock-place'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { formatSchoolDate, localDigits } from '@edforge/date-utils'
 import { csvCell } from '@edforge/ui/csv'
@@ -74,10 +74,13 @@ export function ClassesPage() {
   // In the hand, Add a section is the dock's job (DK-16); a desktop keeps it in the head.
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
   const inDock = phone || touch
+  // On touch the list is searched from the dock; the table draws the field itself only on desktop.
+  const [find, setFind] = useState<DockFind>()
   useDockPlace({
     shape: 'list',
     kind: 'Section (class)',
     searchLabel: t('classes.search'),
+    find,
     jobs: adds ? { [t('classes.addSection')]: { onPress: addSection, icon: Plus } } : {},
   })
   usePageActions(!inDock && action ? [action] : null)
@@ -98,7 +101,7 @@ export function ClassesPage() {
       phone={phone}
     />
   ) : (
-    <ClassesTable c={c} />
+    <ClassesTable c={c} onFind={setFind} />
   )
 
   if (phone) {
@@ -131,7 +134,7 @@ export function ClassesPage() {
   )
 }
 
-function ClassesTable({ c }: { c: Classes }) {
+function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | undefined) => void }) {
   const { t, formatDate, i18n } = useAcademicsI18n()
   const language = i18n.language
   const navigate = useNavigate()
@@ -263,6 +266,22 @@ function ClassesTable({ c }: { c: Classes }) {
   }
 
   const q = url.query.q
+  // Told to the page only when what it shows changes; the handlers are read at the time of the tap.
+  const latest = useRef(url)
+  useEffect(() => {
+    latest.current = url
+  })
+  const narrowedBy = url.preset
+  useEffect(() => {
+    onFind({
+      placeholder: t('classes.search'),
+      value: q ?? '',
+      onChange: (next) => latest.current.set({ q: next || undefined }),
+      matches: shown.length,
+      wider: narrowedBy ? { label: t('classes.presets.all'), onPress: () => latest.current.setPreset(undefined) } : undefined,
+    })
+  }, [onFind, q, shown.length, narrowedBy, t])
+  useEffect(() => () => onFind(undefined), [onFind])
   const state: ListStateKind | null = shown.length === 0 ? 'filtered' : null
   const stateView =
     state === 'filtered' ? (
