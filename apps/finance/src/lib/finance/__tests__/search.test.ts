@@ -11,7 +11,7 @@ describe('invoices search', () => {
     expect(validateInvoicesSearch({ month: 'all' }).month).toBe('all')
   })
   it('keeps the links agreements and batch results already send', () => {
-    expect(validateInvoicesSearch({ status: 'draft', agreementChainId: 'ch-1', agreementTitle: 'Ansari 2083' })).toMatchObject({ status: 'draft', agreementChainId: 'ch-1', agreementTitle: 'Ansari 2083' })
+    expect(validateInvoicesSearch({ status: 'draft', agreementChainId: 'ch-1', agreementTitle: 'Ansel 2083' })).toMatchObject({ status: 'draft', agreementChainId: 'ch-1', agreementTitle: 'Ansel 2083' })
   })
 })
 
