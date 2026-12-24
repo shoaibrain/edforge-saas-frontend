@@ -1039,7 +1039,7 @@ function Tray({ entries, notMarked, inert, ...part }: TrayProps) {
   const { t } = part
   const allLate = entries.length > 0 && entries.every((e) => seatStateOf(e) === 'late')
   const split = notMarked.length > 0
-  const notHere = <TrayPart id="ef-att-tray" title={allLate ? t('attendanceRoll.cameInLate') : t('attendanceRoll.notHere')} entries={entries} {...part} />
+  const notHere = <TrayPart id="ef-att-tray" title={allLate && !split ? t('attendanceRoll.cameInLate') : t('attendanceRoll.notHere')} entries={entries} {...part} />
   return (
     <section
       aria-labelledby="ef-att-tray"
