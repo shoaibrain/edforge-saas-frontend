@@ -33,7 +33,7 @@ describe('DailyCollectionsChart', () => {
     expect(document.querySelector('[data-heat="1"]')).not.toBeNull()
   })
 
-  it('shows the latest days as columns on a phone', () => {
+  it('shows the latest days as rows on a phone', () => {
     h.screen = 'phone'
     render(<DailyCollectionsChart data={data([day('2026-12-01', 100), day('2026-12-02', 400)])} />)
     expect(screen.getByText('overviewPage.charts.daily.titlePhone')).toBeInTheDocument()
@@ -46,10 +46,10 @@ describe('DailyCollectionsChart', () => {
     expect(screen.getByText('Sat')).toBeInTheDocument()
   })
 
-  it('shows columns with their amounts on a tablet too', () => {
+  it('shows each day on its own row with its amount on a tablet too', () => {
     h.screen = 'tablet'
     render(<DailyCollectionsChart data={data([day('2026-12-01', 100), day('2026-12-02', 400)])} />)
-    expect(screen.getAllByText('Rs 400').length).toBeGreaterThan(0)
+    expect([...document.querySelectorAll('[data-chart-row]')].map((r) => r.textContent)).toEqual(['Dec 1Rs 100', 'Dec 2Rs 400'])
     expect(document.querySelector('[data-heat]')).toBeNull()
   })
 
@@ -60,9 +60,9 @@ describe('DailyCollectionsChart', () => {
     expect(document.querySelector('[data-heat="4"]')).not.toBeNull()
   })
 
-  it('numbers phone columns by the BS day on a BS school', () => {
+  it('names narrow rows by the BS day on a BS school', () => {
     h.screen = 'phone'
     render(<DailyCollectionsChart data={data([day('2026-12-16', 100)], 'bikram_sambat')} />)
-    expect(screen.getAllByText('1').length).toBeGreaterThan(0)
+    expect(document.querySelector('[data-chart-row]')?.textContent).toContain('Poush')
   })
 })
