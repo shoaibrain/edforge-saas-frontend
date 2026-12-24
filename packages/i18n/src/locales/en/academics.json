@@ -6545,6 +6545,14 @@
       }
     },
     "saveFail": "Couldn't save attendance.",
-    "saveFailKept": "Your marks are kept."
+    "saveFailKept": "Your marks are kept.",
+    "change": "Change attendance",
+    "cancel": "Cancel",
+    "empty": {
+      "title": "No students in {{name}} yet",
+      "lead": "Attendance opens once the class has students. Move them in from Students, or admit new ones straight into {{code}}.",
+      "teacher": "Attendance opens once the office adds students to this class. Nothing to do here today.",
+      "move": "Move students in"
+    }
   }
 }

@@ -18,17 +18,22 @@ import { useFeature } from '@edforge/api-client/features'
 import { listLeaveQueue, studentLeaveKeys } from '@edforge/api-client/school-life'
 import { usePermission } from '@edforge/abac'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
+import { publishPhoneChrome } from '@edforge/config/phone-chrome'
+import { PenLine, UserCheck, Users, X } from 'lucide-react'
 import { formatSchoolDate, useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
 import {
+  Button,
   ConfirmSheet,
+  EmptyState,
   ErrorState,
-  InlineAlert,
   LoadingState,
-  MobilePageFrame,
   NoAccess,
   PageHero,
   RollCall,
+  cn,
   useIsPhone,
+  useMediaQuery,
+  useShellTaskBarShown,
   useTaskFrame,
   type AttendanceMarkChange,
 } from '@edforge/ui'
@@ -80,18 +85,29 @@ export function TakeAttendancePage() {
 }
 
 function Frame({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
-  useFramePage({ wide: true })
+  useFramePage()
   return (
-    <div className="w-full touch:mx-auto touch:max-w-190 phone:max-w-none md:[--attendance-bleed:2rem]">
+    <div className="mx-auto w-full touch:max-w-190 md:[--attendance-bleed:2rem]">
       <PageHero variant="page" title={title} description={sub} descriptionBelow />
       <div className="mt-4">{children}</div>
     </div>
   )
 }
 
-function TaskPage({ children }: { children: React.ReactNode }) {
-  useFramePage({ wide: true })
-  return <div className="w-full pt-2 touch:pt-0 touch:mx-auto touch:max-w-190 phone:max-w-none md:[--attendance-bleed:2rem]">{children}</div>
+/** A v2 task (DK-16): on touch the title bar shows the title alone and the roll's foot carries Cancel. */
+function TaskChrome({ title, onCancel }: { title: string; onCancel: () => void }) {
+  useDockPlace({ shape: 'task', kind: 'Section' })
+  useTaskFrame({ title, onCancel })
+  return null
+}
+
+/** The saved page is pushed (2.0.2): on phone and iPad the dock is Back to the class and the Change attendance pill. */
+function SavedChrome({ title, name, onBack, onChange, label }: { title: string; name: string; onBack: () => void; onChange: () => void; label: string }) {
+  useEffect(() => {
+    const handle = publishPhoneChrome({ chrome: 'pushed', title, hideTabBar: true, pageBack: { label: name, onPress: onBack }, secondaryAction: { label, icon: PenLine, onPress: onChange } })
+    return () => handle.release()
+  }, [title, name, onBack, onChange, label])
+  return null
 }
 
 function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: string }) {
@@ -101,7 +117,6 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
   const saved = search.saved === 1
   const today = useSchoolToday()
   const timeZone = useSchoolSettings()?.timezone
-  const isPhone = useIsPhone()
   const [arrivals, setArrivals] = useState<Record<string, string>>({})
   const checkInTimes = useMemo(() => {
     const out: Record<string, string> = {}
@@ -177,9 +192,14 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
     return list.format(lost.map((m) => t(`takeAttendance.marked.${m.status === 'late' ? 'late' : m.status === 'present' ? 'here' : 'absent'}`, { name: m.name })))
   }, [lost, locale, t])
   const cancel = useCallback(() => (lost.length > 0 ? setAsking(true) : back()), [lost.length, back])
-  // On touch the roll call's foot carries Cancel as the dock's lead, so the title bar draws the title only.
-  useDockPlace({ shape: 'task', kind: 'Section' })
-  const taskBar = useTaskFrame({ title: t('takeAttendance.short', { code }), onCancel: cancel })
+  useFramePage()
+  const phone = useIsPhone()
+  const coarse = useMediaQuery('(hover: none) and (pointer: coarse)')
+  const ipad = !phone && coarse
+  const desktop = !phone && !coarse
+  const taskBar = useShellTaskBarShown() && !saved
+  const canMoveIn = usePermission('create', 'students', schoolId)
+  const reopen = useCallback(() => setSaved(false), [setSaved])
 
   const entries = useMemo(() => rollEntries(roll.students, roll.entries, arrivals, leaveIds), [roll.students, roll.entries, arrivals, leaveIds])
 
@@ -235,12 +255,19 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
     )
   }
 
-  const offlineBanner = !roll.offline.isOnline && <InlineAlert variant="info" className="mb-4" title={t('takeAttendance.offline')} />
   // edforge#2200 Q90: the time families are told comes from the school; until the contract names it, the note leaves it out.
   const savedNote = t('takeAttendance.savedNote', { time: roll.offline.savedAt ? new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(roll.offline.savedAt) : '' })
-  const body = (
+  const empty = roll.students.length === 0
+  const body = empty ? (
+    <EmptyState
+      size="page"
+      icon={<UserCheck />}
+      title={t('takeAttendance.empty.title', { name })}
+      description={t(canMoveIn ? 'takeAttendance.empty.lead' : 'takeAttendance.empty.teacher', { code })}
+      action={canMoveIn ? <Button variant="primary" onClick={() => void navigate({ to: '/students' })}><Users aria-hidden="true" className="h-4 w-4" />{t('takeAttendance.empty.move')}</Button> : undefined}
+    />
+  ) : (
     <>
-      {offlineBanner}
       <RollCall
         kind="everyday"
         roll={entries}
@@ -275,24 +302,56 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
     </>
   )
 
-  if (saved && isPhone) {
-    return (
-      <MobilePageFrame chrome="pushed" title={title} hideTabBar back={{ label: name, onPress: back }}>
-        <div>
-          <p className="mb-4 mt-2 text-phone-subhead text-[rgb(var(--text-secondary))]">{sub}</p>
-          {body}
+  const head = (
+    <p
+      className={
+        taskBar
+          ? 'mb-4 mt-2 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]'
+          : phone
+            ? 'mb-4 mt-3.5 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]'
+            : cn('mt-1 text-sm leading-5 text-[rgb(var(--text-secondary))]', ipad ? 'mb-4' : 'mb-0')
+      }
+    >
+      {sub}
+    </p>
+  )
+  // The task column is 760 wide on touch screens; a desktop task, and the saved page on iPad, run the pane's width.
+  return (
+    <div className={cn('mx-auto w-full md:[--attendance-bleed:2rem]', !(saved && ipad) && 'touch:max-w-190', !taskBar && (saved && ipad ? 'pt-12' : 'pt-2'))}>
+      {saved ? (
+        <SavedChrome title={title} name={name} onBack={back} onChange={reopen} label={t('takeAttendance.change')} />
+      ) : (
+        <TaskChrome title={t('takeAttendance.short', { code })} onCancel={cancel} />
+      )}
+      {taskBar ? (
+        head
+      ) : (
+        <div className={cn('flex items-center gap-4', desktop && 'mb-5')}>
+          <div className="min-w-0 flex-1">
+            <h1 className={cn('ef-display m-0 font-[650] text-[rgb(var(--text-primary))]', saved && ipad ? 'text-2xl leading-7.5' : 'text-3xl leading-9')}>{title}</h1>
+            {head}
+          </div>
+          {saved && desktop && (
+            <button type="button" className="inline-flex h-11 flex-none items-center gap-1.5 px-4 text-sm font-semibold leading-5.5 text-[rgb(var(--tint))]" onClick={reopen}>
+              <PenLine aria-hidden="true" className="h-4.5 w-4.5" />
+              {t('takeAttendance.change')}
+            </button>
+          )}
         </div>
-      </MobilePageFrame>
-    )
-  }
-  return taskBar ? (
-    <TaskPage>
-      <p className="mb-4 mt-2 text-phone-footnote text-[rgb(var(--text-secondary))]">{sub}</p>
+      )}
       {body}
-    </TaskPage>
-  ) : (
-    <Frame title={title} sub={sub}>
-      {body}
-    </Frame>
+      {empty && !desktop && (
+        // The task's way out stays on an empty roll: the foot keeps its Cancel lead.
+        <>
+          <div aria-hidden="true" className="ef-savebar-room" />
+          <div className="ef-savebar" data-device={phone ? 'phone' : 'ipad'}>
+            <button type="button" className="circ ef-glass-clear" onClick={cancel} aria-label={phone ? t('takeAttendance.cancel') : undefined}>
+              <X aria-hidden="true" />
+              <span className="nm">{t('takeAttendance.cancel')}</span>
+            </button>
+          </div>
+        </>
+      )}
+    </div>
   )
 }
