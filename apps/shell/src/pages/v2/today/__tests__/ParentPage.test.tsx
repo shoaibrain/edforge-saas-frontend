@@ -49,6 +49,10 @@ describe('a parent’s Today', () => {
     expect(ethan.getByText('$4,500 due')).toBeInTheDocument()
     expect(ethan.getByText('January tuition · 11 days late')).toBeInTheDocument()
     expect(ethan.getByRole('link', { name: 'See fees' })).toHaveAttribute('href', '/parent-portal/fees')
+    // The drawn Pay is on in the capture build alone.
+    expect(ethan.queryByRole('link', { name: /^Pay / })).toBeNull()
+    // Nor has a parent a calendar on uat to open.
+    expect(screen.queryByRole('link', { name: /See the calendar|Winter term exams/ })).toBeNull()
 
     const anna = await card('Anna')
     expect(anna.getByText('Came in at 10:05 AM, marked late')).toBeInTheDocument()
@@ -67,7 +71,7 @@ describe('a parent’s Today', () => {
   it('says whose day could not be read, and still draws the other', async () => {
     server.use(...sampleScenarios['shell-today-today:error'])
     show()
-    expect(await screen.findByText('Couldn’t load Anna’s day', undefined, { timeout: 5000 })).toBeInTheDocument()
+    expect(await screen.findByText("Couldn't load Anna’s day. The rest of Today is up to date.", undefined, { timeout: 5000 })).toBeInTheDocument()
     expect((await card('Ethan')).getByText('$4,500 due')).toBeInTheDocument()
   })
 })
