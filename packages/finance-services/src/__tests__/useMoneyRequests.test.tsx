@@ -54,8 +54,8 @@ describe('reading', () => {
 
   it.each([['the school has it switched off', 'FEATURE_DISABLED'], ['the server does not have it yet', 'NOT_FOUND']])('says it is off, not that nothing waits, while %s', async (_why, code) => {
     get.mockRejectedValue(refusal(404, code))
-    const { result } = mount(() => useMoneyRequests('s1'))
-    await waitFor(() => expect(result.current.state).toBe('off'))
+    const { result } = mount(() => [useMoneyRequests('s1'), useMoneyRequest('s1', 'r1'), usePlansToAgree('s1', 'st1')])
+    await waitFor(() => expect(result.current.map((read) => read.state)).toEqual(['off', 'off', 'off']))
   })
 })
 

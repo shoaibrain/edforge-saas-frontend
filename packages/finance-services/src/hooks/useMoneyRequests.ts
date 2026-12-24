@@ -127,7 +127,7 @@ export function useMoneyRequest(schoolId: Id, requestId: Id, { canRead }: Access
   return useKindRead({
     queryKey: moneyRequestKeys.record(schoolId, requestId),
     fetch: () => apiGet<MoneyRequestRecord>(`${requests(schoolId)}/${seg(requestId ?? '')}`, undefined, quiet),
-    ready: !!schoolId && !!requestId, canRead,
+    ready: !!schoolId && !!requestId, canRead, awaitsRelease: true,
   })
 }
 
