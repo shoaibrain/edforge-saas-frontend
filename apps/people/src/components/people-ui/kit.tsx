@@ -24,7 +24,7 @@ export function TileButton({ icon, children, onClick, solid = false, href, disab
 }) {
   const cls = cn(
     'ef-press inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 text-sm font-semibold leading-5.5 disabled:opacity-50 max-lg:h-11 touch:rounded-full [&_svg]:h-5 [&_svg]:w-5 [&_svg]:flex-none',
-    solid ? 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))]' : 'ef-glass-clear-control text-[rgb(var(--tint))]',
+    solid ? 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))]' : 'text-[rgb(var(--tint))] hover:bg-[rgb(var(--tint-soft))] hover:text-[rgb(var(--tint-ink))]',
     FOCUS,
   )
   const glyph = <span className="contents" aria-hidden="true">{icon}</span>
