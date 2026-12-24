@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { landmarks, motionDone } from './structure.mjs'
+import { compareStructure, landmarks, motionDone } from './structure.mjs'
+import calibration from './calibration.json'
 
 // jsdom lays nothing out: every element gets a visible box, so what is under test is which element is read.
 const box = Element.prototype.getBoundingClientRect
@@ -116,5 +117,23 @@ describe('a backdrop that is still fading in', () => {
     const { animation } = fading(Infinity)
     await motionDone()
     expect(animation.playState).toBe('running')
+  })
+})
+
+describe('a control whose spoken name is not the design’s', () => {
+  const page = (name: string, words: string) => `<main><button aria-label="${name}">${words}<kbd>K</kbd></button></main>`
+  const failed = (design: string, app: string) => compareStructure(read(design), read(app), calibration.structure).failed.map((c: { name: string }) => c.name)
+  const design = page('Search for a student or class', 'Search for a name')
+
+  it('passes when the name says the words it shows, and they are the design’s', () => {
+    expect(failed(design, page('Search for a name: student or class', 'Search for a name'))).not.toContain('fixed words')
+  })
+
+  it('fails when the words it shows differ, whatever the name says', () => {
+    expect(failed(design, page('Search for a class: student or class', 'Search for a class'))).toContain('fixed words')
+  })
+
+  it('fails when the name does not say the words it shows', () => {
+    expect(failed(design, page('Find anything', 'Search for a name'))).toContain('fixed words')
   })
 })
