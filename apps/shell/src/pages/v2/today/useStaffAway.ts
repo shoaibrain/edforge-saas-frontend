@@ -37,7 +37,7 @@ export function useStaffAway(schoolId: string, today: string, { canRead }: { can
     if (reads.some((r) => r.state === 'loading')) return { state: 'loading' }
     // Marks are optional: a school that doesn't keep staff attendance still sees who is on leave.
     if ([away, staff, summary].some((r) => r.state !== 'ready')) return { state: 'off' }
-    const names = new Map<string, StaffName>(staff.rows.map((p) => [p.staffId, { staffId: p.staffId, name: `${p.firstName} ${p.lastSurname}`, title: p.title }]))
+    const names = new Map<string, StaffName>(staff.rows.map((p) => [p.staffId, { staffId: p.staffId, name: `${p.firstName} ${p.lastSurname}`, title: p.title, photoUrl: p.photoUrl }]))
     const day = marks.data?.enabled ? marks.data.days.find((d) => d.date === today) : undefined
     const marked = new Set(day?.entries.map((e) => e.staffId))
     const onLeave = new Set(away.data?.items.map((l) => l.staffId))

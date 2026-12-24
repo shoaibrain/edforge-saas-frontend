@@ -171,6 +171,9 @@ const departmentId = (department: string) => relatedId(SAMPLE.school.id, `d${Str
 export const departmentDtos = (): DepartmentResponseDto[] =>
   DEPARTMENTS.map((d) => ({ departmentId: departmentId(d), schoolId: SAMPLE.school.id, code: d.split(' ').map((w) => w.slice(0, 3)).join('-').toUpperCase(), name: d, isActive: true, ...stamp }))
 
+// The design shows school photos; a flat tile stands in, as the captures mask every photo.
+const SAMPLE_PHOTO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72"><rect width="72" height="72" fill="#9a958f"/></svg>')}`
+
 export function staffDto(p: SampleStaff): StaffResponseDto {
   const drawn = drawnStaff.get(name(p))
   const signsIn = drawn?.seen !== 'never'
@@ -180,6 +183,7 @@ export function staffDto(p: SampleStaff): StaffResponseDto {
     tenantId: SAMPLE.tenant.id,
     firstName: p.firstName,
     lastSurname: p.lastName,
+    photoUrl: SAMPLE_PHOTO,
     email: p.email,
     primarySchoolId: SAMPLE.school.id,
     primarySchoolName: SAMPLE.school.name,

@@ -3,9 +3,9 @@
  * records: reads in, LeaderTodayView out, drawn by LeaderToday on the
  * Overview kit. What isn't read stays off; what can't be read says so.
  */
-import { useMemo, useRef, type ReactNode } from 'react'
+import { useCallback, useMemo, useRef, type ReactNode } from 'react'
 import { Banknote, CalendarPlus, FileText, MessageSquare, UserPlus, Users } from 'lucide-react'
-import { usePermissionCheck } from '@edforge/abac'
+import { useAcadFlag, usePermissionCheck } from '@edforge/abac'
 import { Avatar, OfflineBanner, OverviewPill, buttonVariants, useOnlineStatus } from '@edforge/ui'
 import { useAttendanceToday, useStaffToday, useStudentsEnrolled, known } from '@edforge/api-client/hooks'
 import { schoolToday, weekDays } from '@edforge/date-utils'
@@ -68,7 +68,7 @@ function staffBlock(away: StaffAway, href: PlaceHref): LeaderTodayView['blocks']
     title: STAFF_AWAY_TITLE,
     summary: v.summary,
     rows: v.rows.map((r) => ({
-      key: r.key, round: true, lead: <Avatar name={r.name} personKind="staff" />, title: r.name, sub: r.sub, subTone: r.warning ? 'warning' as const : undefined, value: r.subject,
+      key: r.key, round: true, lead: <Avatar name={r.name} photoUrl={r.photoUrl} personKind="staff" />, title: r.name, sub: r.sub, subTone: r.warning ? 'warning' as const : undefined, value: r.subject,
       href: href('staff-profile', { staffId: r.staffId }) ?? undefined,
     })),
     foot: footOf(v.foot, href),
@@ -100,7 +100,15 @@ const PARTS: TodayParts = {
   Filled: ({ to, children }) => <a className={buttonVariants({ variant: 'filled' })} href={to}>{children}</a>,
 }
 
-export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'principal' | 'vice-principal'; schoolId: string; href: PlaceHref }) {
+export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admin' | 'principal' | 'vice-principal'; schoolId: string; href: PlaceHref }) {
+  const findCover = useAcadFlag('acadTodayFindCover')
+  const messageParents = useAcadFlag('acadTodayMessageParents')
+  const assignWriters = useAcadFlag('acadTodayAssignWriters')
+  // A part with no page behind it is drawn only where its flag is on (the capture build), and leads nowhere there.
+  const href = useCallback<PlaceHref>((to, params) => {
+    const drawn = (to === 'timetable/cover' && findCover) || (to === 'send-to-families/notice' && messageParents) || (to === 'exam' && assignWriters)
+    return placed(to, params) ?? (drawn ? '#' : null)
+  }, [placed, findCover, messageParents, assignWriters])
   const check = usePermissionCheck()
   const settings = useSettings()
   const today = schoolToday(settings.timezone)
