@@ -70,7 +70,6 @@ export function ClassesPage() {
   const adds = persona === 'lead' && c.adds && !loading && !empty && !data.error
   const action = adds ? { label: t('classes.addSection'), short: t('classes.addSectionShort'), kind: 'filled' as const, icon: Plus, onPress: addSection } : null
   usePageActions(!phone && action ? [action] : null)
-  useFramePage({ wide: true })
 
   const body = loading ? (
     <ClassesLoading phone={phone} />
@@ -99,6 +98,7 @@ export function ClassesPage() {
   }
   return (
     <div className="flex flex-col gap-4 pb-24">
+      <FrameMargins />
       <PageHero
         variant="page"
         title={title}
@@ -330,4 +330,10 @@ function ClassesTable({ c }: { c: Classes }) {
       </TableBeside>
     </div>
   )
+}
+
+/** iPad and desktop take the kit's page margins from the frame; the phone's page frame draws its own. */
+function FrameMargins() {
+  useFramePage({ wide: true })
+  return null
 }
