@@ -26,17 +26,14 @@ export function SkipLink({
     <a
       href={`#${targetId}`}
       className={cn(
-        // Visually hidden by default
-        'sr-only',
-        // Show on focus
-        'focus:not-sr-only',
-        'focus:fixed focus:top-4 focus:left-4 focus:z-[100]',
+        // Off screen until focused (not clipped in place: nothing of it is drawn on the page), then at the top.
+        'fixed -left-[10000px] top-0 z-[100] whitespace-nowrap',
+        'focus:left-4 focus:top-4',
         'focus:px-4 focus:py-2',
         'focus:bg-[rgb(var(--action-primary-bg))] dark:focus:bg-[rgb(var(--action-primary-bg))]',
         'focus:text-[rgb(var(--action-primary-fg))] focus:font-medium focus:text-sm',
         'focus:rounded-lg focus:shadow-lg',
         'focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[rgb(var(--border-focus))]',
-        'transition-all duration-200',
         className
       )}
     >
