@@ -103,7 +103,10 @@ export const landmarks = (arg) => {
   const search = page('input[type=search], input:not([type]), input[type=text]')
     .map((el) => el.closest('label, [role=search]') ?? el)
     .find((el) => el.getBoundingClientRect().height >= 28)
-  const presets = page('[aria-pressed]').filter((el) => !el.closest('[role=radiogroup]'))
+  // A segmented control is one thing in both forms: the design's `.ef-seg` of pressed buttons and the
+  // build's radiogroup. Its choices are segments, never presets.
+  const SEG = '.ef-seg, [role=radiogroup]'
+  const presets = page('[aria-pressed]').filter((el) => !el.closest(SEG))
   const heads = page('h2')
   const ths = page('th, [role=columnheader]').filter((el) => el.textContent.trim())
   const table = ths[0]?.closest('table, [role=table], [role=grid]')
@@ -129,7 +132,7 @@ export const landmarks = (arg) => {
   }
   const word = (el) => (el.getAttribute('aria-label') || spoken(el)).toLowerCase().replace(/\d+([.,:]\d+)*/g, '#').replace(/[:,.;!?·•()]/g, ' ').replace(/\s+/g, ' ').trim()
   const tabs = page('[role=tab]').filter((el) => !el.closest('[role=dialog]'))
-  const segments = page('[role=radiogroup] [role=radio], [role=radiogroup] [aria-checked]').filter((el) => !el.closest('[role=dialog]') && !el.closest('form, fieldset'))
+  const segments = page('[role=radiogroup] [role=radio], [role=radiogroup] [aria-checked], .ef-seg [aria-pressed]').filter((el) => !el.closest('[role=dialog]') && !el.closest('form, fieldset'))
   const sheets = all(document.body, '[role=dialog], [role=alertdialog], dialog[open]')
   // A calendar item is a row of school data too (G-10): the build marks every one [data-item]; the
   // design names them by view (month cell, event, Schedule row, own day, all-day chip, Day items, class wall).

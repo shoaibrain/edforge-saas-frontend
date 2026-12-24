@@ -34,6 +34,7 @@ describe('the sample school is internal only in the mocked build', () => {
   it('fails a real-API build that names it, carries its id or the capture note', () => {
     expect(check(built({ 'index.html': '<html></html>', 'static/js/a.js': 'x("a")' }), REAL)).toEqual([])
     expect(check(built({ 'static/js/async/1.js': `x("${SAMPLE}")` }), REAL)).toEqual(["static/js/async/1.js carries the sample school's tenant id"])
+    expect(check(built({ 'static/js/async/2.js': 'm="edforge-sample-parts"' }), REAL)).toEqual(["static/js/async/2.js carries the sample-parts mark: 'sample' flags would be on"])
     expect(check(built({ [NOTE]: '{}' }), REAL)).toEqual([`${NOTE} is in a build for a real API`])
     expect(check(built({}), { ...REAL, VITE_INTERNAL_TENANT_IDS: SAMPLE })).toEqual(['VITE_INTERNAL_TENANT_IDS names the sample school in a build for a real API'])
   })
