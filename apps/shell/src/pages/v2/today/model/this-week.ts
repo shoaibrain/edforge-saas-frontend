@@ -1,9 +1,9 @@
 /**
  * "This week" on a leader's Today (coordinator's rule, 24 Dec): from tomorrow
  * through the next 7 days, at most three rows, shown in date order. They are
- * picked by importance: an exam period first, then an event that takes a whole
- * grade out of class, then a whole-school event, the earliest first within
- * each. An event for part of a grade doesn't show. The summary appears only
+ * picked by importance: an exam period first, then an event that takes whole
+ * grades out of class (the most students first, then the earliest), then a
+ * whole-school event, the earliest first. An event for part of a grade doesn't show. The summary appears only
  * when an exam period starts in the window: the day it begins, and the day
  * teachers hand the papers in.
  */
@@ -104,7 +104,7 @@ export function thisWeek(o: {
   const first = days[0], last = days[days.length - 1]
   const periods = o.exams.filter((x) => x.startDate >= first && x.startDate <= last && x.endDate > x.startDate).sort((a, b) => a.startDate.localeCompare(b.startDate))
 
-  type Pick = { tier: number; day: string; at: string; row: WeekRow }
+  type Pick = { tier: number; day: string; at: string; students?: number; row: WeekRow }
   const picks: Pick[] = periods.map((x) => ({
     tier: 0, day: x.startDate, at: '00:00',
     row: {
@@ -119,15 +119,16 @@ export function thisWeek(o: {
       count++
       if (e.eventType === 'exam_window' || e.audience === 'faculty') continue
       const grades = e.gradeLevelScope ?? []
-      const whole = grades.length > 0 && (e.eventType === 'conference_day' || (e.expectedHeadcount ?? 0) >= grades.reduce((n, g) => n + (o.gradeSize.get(g) ?? Infinity), 0))
+      const students = grades.reduce((n, g) => n + (o.gradeSize.get(g) ?? Infinity), 0)
+      const whole = grades.length > 0 && (e.eventType === 'conference_day' || (e.expectedHeadcount ?? 0) >= students)
       const tier = grades.length === 0 ? (e.audience === 'all' || !e.audience ? 2 : -1) : whole ? 1 : -1
       if (tier < 0) continue
-      picks.push({ tier, day, at: e.startTime ?? '00:00', row: { key: `${day}-${e.eventKey}`, day: weekday(day), date: shortDate(day), title: e.description, sub: subOf(e) } })
+      picks.push({ tier, day, at: e.startTime ?? '00:00', students: tier === 1 ? students : undefined, row: { key: `${day}-${e.eventKey}`, day: weekday(day), date: shortDate(day), title: e.description, sub: subOf(e) } })
     }
   }
 
   const rows = picks
-    .sort((a, b) => a.tier - b.tier || a.day.localeCompare(b.day) || a.at.localeCompare(b.at))
+    .sort((a, b) => a.tier - b.tier || (b.students ?? 0) - (a.students ?? 0) || a.day.localeCompare(b.day) || a.at.localeCompare(b.at))
     .slice(0, MAX_ROWS)
     .sort((a, b) => a.day.localeCompare(b.day) || a.tier - b.tier || a.at.localeCompare(b.at))
     .map((p) => p.row)
