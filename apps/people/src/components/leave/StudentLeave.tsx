@@ -87,7 +87,7 @@ export function StudentLeave({ schoolId, whose }: { schoolId: string; whose: Who
 
   // Recording leave for a student has no drawn form yet, so neither button opens anything.
   const recordButton = (label: string, look: string) => (
-    <button type="button" aria-disabled={!online || undefined} className={`ef-btn touch:text-base touch:leading-5.5 ${look}`}>
+    <button type="button" className={`ef-btn touch:text-base touch:leading-5.5 ${look}`}>
       <Plus aria-hidden="true" />
       {label}
     </button>

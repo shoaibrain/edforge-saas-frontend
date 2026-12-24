@@ -305,7 +305,17 @@ describe('states', () => {
     await section(/^Waiting for you/)
     expect(screen.getByText(/^No internet · as of .* · leave can’t be changed until you’re back$/)).toBeInTheDocument()
     expect(screen.queryByText(/save on this phone/)).toBeNull()
-    for (const b of screen.queryAllByRole('button', { name: 'Record leave' })) expect(b).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(screen.getByRole('button', { name: 'Record leave' }))
+    expect(route.navigate).toHaveBeenCalled()
+  })
+
+  it('offline the form says when it can be saved, and does not save', async () => {
+    net.online = false
+    route.search = { rec: true }
+    open('Principal')
+    // The open list of people hides the rest of the page from assistive technology.
+    expect(await screen.findByText('No internet. Record it when you’re back online.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Record and approve', hidden: true })).toBeDisabled()
   })
 
   it('more than ten waiting: the ten oldest, the rest one tap away, and days that count people', async () => {

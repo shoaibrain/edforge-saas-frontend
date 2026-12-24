@@ -1367,6 +1367,7 @@
   "leaveBoard": {
     "offline": "leave can’t be changed until you’re back",
     "phone": {
+      "requestOffline": "No internet. Send it when you’re back online.",
       "approve": "Approve leave",
       "turnDownNote": "Turning down asks for a reason to tell {{name}}.",
       "from": "From",
@@ -1452,6 +1453,7 @@
       "cancelReason": "Why it's cancelled"
     },
     "record": {
+      "offline": "No internet. Record it when you’re back online.",
       "open": "Record leave",
       "title": "Record leave",
       "save": "Record and approve",

@@ -133,24 +133,24 @@ export function QueueSection({ title, count, heading = 'lead', footnote, more, a
           {count !== undefined && <span className="ms-1.5 font-normal">{count}</span>}
         </h2>
       )}
-      <ul ref={rows} role="list" className={cn('m-0 list-none p-0', group)}>
-        {Children.map(children, (row) => row && <li>{row}</li>)}
+      <div className={group}>
+        <ul ref={rows} role="list" className="m-0 list-none p-0">
+          {Children.map(children, (row) => row && <li>{row}</li>)}
+        </ul>
         {more && (
-          <li>
-            <button
-              type="button"
-              onClick={onMore}
-              className={cn(
-                'flex min-h-11 w-full items-center justify-between gap-3 border-0 bg-transparent px-4 py-2 text-left text-sm text-[rgb(var(--tint-ink))] hover:bg-[rgb(var(--background-tertiary)/0.5)]',
-                focusRingInset,
-              )}
-            >
-              {more.label}
-              <MoreGlyph aria-hidden="true" className="h-4.5 w-4.5" />
-            </button>
-          </li>
+          <button
+            type="button"
+            onClick={onMore}
+            className={cn(
+              'flex min-h-11 w-full items-center justify-between gap-3 border-0 bg-transparent px-4 py-2 text-left text-sm leading-[1.55] text-[rgb(var(--tint-ink))] hover:bg-[rgb(var(--background-tertiary)/0.5)]',
+              focusRingInset,
+            )}
+          >
+            {more.label}
+            <MoreGlyph aria-hidden="true" className="h-5 w-5" />
+          </button>
         )}
-      </ul>
+      </div>
       {footnote && <p className="m-0 mx-4 mt-1.5 text-xs leading-4 text-[rgb(var(--text-tertiary))]">{footnote}</p>}
       {after}
     </section>

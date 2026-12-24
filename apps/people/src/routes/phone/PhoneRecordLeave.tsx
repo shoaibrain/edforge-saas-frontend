@@ -12,7 +12,7 @@ import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { StaffAvatar } from '../../components/people-ui/StaffAvatar'
-import { EmptyState, FormSection, GroupedList, ListRow, MobilePageFrame, PickerSheet, SegmentedControl, StickySaveBar } from '@edforge/ui'
+import { EmptyState, FormSection, GroupedList, ListRow, MobilePageFrame, PickerSheet, SegmentedControl, StickySaveBar, useOnlineStatus } from '@edforge/ui'
 import { Textarea } from '@edforge/ui/forms'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { usePeopleRoster, useSchoolDays } from '../../hooks/usePeopleData'
@@ -36,6 +36,7 @@ export function PhoneRecordLeave() {
   const schoolDays = useSchoolDays(schoolId)
   const roster = usePeopleRoster(schoolId, { classrooms: true })
   const recorder = useRecordLeave()
+  const online = useOnlineStatus()
   const offered = offeredLeaveTypes(archetype)
   const [mode, setMode] = useState<Mode>('record')
   const [staffId, setStaffId] = useState<string | null>(search.who ?? null)
@@ -59,7 +60,7 @@ export function PhoneRecordLeave() {
     void navigate({ to: '/leave', search: (prev: Record<string, unknown>) => ({ ...prev, rec: undefined, who: undefined, day: undefined }), replace: true })
 
   const save = async () => {
-    if (!valid || !person || days <= 0) return
+    if (!online || !valid || !person || days <= 0) return
     const made = await recorder.submit({ staffId: person.id, leaveType: type, startDate: from, endDate: end, durationType: when as LeaveDurationType, reason }, mode === 'record')
     if (made) close()
   }
@@ -138,10 +139,11 @@ export function PhoneRecordLeave() {
       />
     </>,
     <StickySaveBar
+      summary={online ? undefined : t(mode === 'record' ? 'leaveBoard.record.offline' : 'leaveBoard.phone.requestOffline')}
       primary={{
         label: mode === 'record' ? t('leaveBoard.phone.recordDays', { count: days, n: n(days) }) : t('leaveBoard.phone.requestDays', { count: days, n: n(days) }),
         onPress: () => void save(),
-        disabled: !valid || days <= 0,
+        disabled: !online || !valid || days <= 0,
         busy: recorder.busy,
       }}
     />,

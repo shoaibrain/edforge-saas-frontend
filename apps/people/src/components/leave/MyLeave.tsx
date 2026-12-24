@@ -3,17 +3,18 @@
  * stands, the days themselves by month, what is ahead and what is over. The
  * school keeps no allowance, so no days left are shown.
  */
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import { Check, Hourglass, Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolTime, localDigits, schoolDayOf, useSchoolDate } from '@edforge/date-utils'
 import { useAcadFlag } from '@edforge/abac'
 import { rowPhotoPath, useApiImage } from '@edforge/api-client/photos'
 import { useDockPlace } from '@edforge/config/dock-place'
-import { Avatar, EmptyState, ErrorState, OfflineLine, QueueListSkeleton, StatusWord, cn, useIsPhone, useOnlineStatus, useQueueDevice } from '@edforge/ui'
+import { Avatar, EmptyState, ErrorState, OfflineLine, QueueListSkeleton, StatusWord, cn, focusRingInset, useIsPhone, useOnlineStatus, useQueueDevice } from '@edforge/ui'
 import { usePrincipalName } from '../../hooks/usePeopleData'
 import { useOwnLeave } from '../../hooks/useOwnLeave'
 import { calendarKindOf, dayNumber, monthName, schoolMonthOf, type LeaveRow, type OwnDayState, type OwnLeave } from '../../lib/people'
+import { usePush } from '../../routes/phone/push'
 import { LeaveFrame, type WhoseChoice } from './LeaveFrame'
 import { useLeaveWords } from './leave-words'
 
@@ -23,6 +24,7 @@ const LOOK: Record<OwnDayState, string> = {
   asked: 'border-[1.5px] border-dashed border-[rgb(var(--text-secondary))] text-[rgb(var(--text-secondary))]',
 }
 const STATES = ['taken', 'booked', 'asked'] as const
+const ROW = 'flex min-h-12 items-center gap-3 bg-[rgb(var(--background-secondary))] px-4 py-2'
 const GROUP = 'overflow-hidden rounded-[var(--radius-md)] bg-[rgb(var(--background-secondary))]'
 
 /** The year so far as days that can be counted, under their months. */
@@ -41,21 +43,23 @@ function YearDays({ own }: { own: OwnLeave }) {
   }
   return (
     <section className="mb-6">
-      <div role="img" aria-label={t('leaveBoard.my.year', { count: own.taken, taken: n(own.taken), booked: n(own.booked), asked: n(own.asked) })} className={cn(GROUP, 'flex flex-wrap gap-x-7 gap-y-3.5 px-4.5 py-4')}>
-        {[...months].map(([key, month]) => (
-          <div key={key} className="flex flex-col gap-2">
-            <span className="text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">{month.name}</span>
-            <span className="flex flex-wrap gap-1 md:gap-1.25">
-              {month.days.map((d) => (
-                <span key={d.day} className={cn('inline-flex h-5.5 w-5.5 items-center justify-center rounded-[6px] text-2xs font-semibold tabular-nums md:h-7.5 md:w-7.5 md:rounded-lg md:text-xs', LOOK[d.state])}>
-                  {n(dayNumber(d.day, kind))}
-                </span>
-              ))}
-            </span>
-          </div>
-        ))}
+      <div role="img" aria-label={t('leaveBoard.my.year', { count: own.taken, taken: n(own.taken), booked: n(own.booked), asked: n(own.asked) })} className={cn(GROUP, 'px-4.5 py-4')}>
+        <ul className="m-0 flex list-none flex-wrap gap-x-7 gap-y-3.5 p-0">
+          {[...months].map(([key, month]) => (
+            <li key={key} className="flex flex-col gap-2">
+              <span className="text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">{month.name}</span>
+              <span className="flex flex-wrap gap-1 md:gap-1.25">
+                {month.days.map((d) => (
+                  <span key={d.day} className={cn('inline-flex h-5.5 w-5.5 items-center justify-center rounded-[6px] text-2xs font-semibold tabular-nums md:h-7.5 md:w-7.5 md:rounded-lg md:text-xs md:leading-5.5', LOOK[d.state])}>
+                    {n(dayNumber(d.day, kind))}
+                  </span>
+                ))}
+              </span>
+            </li>
+          ))}
+        </ul>
       </div>
-      <p className="m-0 mx-0.5 mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-phone-footnote text-[rgb(var(--text-secondary))]">
+      <p className="m-0 mx-0.5 mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-phone-footnote leading-5.5 text-[rgb(var(--text-secondary))]">
         {STATES.map((s) => (
           <span key={s} className="inline-flex items-center gap-1.5">
             <i aria-hidden="true" className={cn('inline-block h-3 w-3 rounded-[3px]', LOOK[s])} />
@@ -67,28 +71,45 @@ function YearDays({ own }: { own: OwnLeave }) {
   )
 }
 
-function Rows({ title, footnote, rows, sub, end }: {
+function Rows({ title, footnote, rows, sub, end, opens }: {
   title: string
   footnote?: string
   rows: readonly LeaveRow[]
   sub?: (row: LeaveRow) => string
   end: (row: LeaveRow) => ReactNode
+  /** The rows open the person's own leave. */
+  opens?: boolean
 }) {
   const { type, range } = useLeaveWords()
+  const push = usePush()
   if (rows.length === 0) return null
   return (
     <section aria-label={title} className="mb-6">
       <h2 className="ef-display m-0 mx-1 mb-2 text-lg leading-6.5 font-semibold">{title}</h2>
       <ul role="list" className={cn('m-0 list-none p-0', GROUP)}>
-        {rows.map((r) => (
-          <li key={r.leave.leaveId} className="flex min-h-12 items-center gap-3 px-4 py-2">
-            <span className="min-w-0 flex-1">
-              <span className="block text-phone-subhead leading-5.5 font-medium">{`${type(r)} · ${range(r)}`}</span>
-              {sub && <span className="block text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{sub(r)}</span>}
-            </span>
-            {end(r)}
-          </li>
-        ))}
+        {rows.map((r) => {
+          const body = (
+            <>
+              <span className="min-w-0 flex-1">
+                <span className="block text-phone-subhead leading-5.5 font-medium">{`${type(r)} · ${range(r)}`}</span>
+                {sub && <span className="block text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{sub(r)}</span>}
+              </span>
+              {end(r)}
+            </>
+          )
+          if (!opens) return <li key={r.leave.leaveId} className={ROW}>{body}</li>
+          const { href, onPress } = push({ to: '/staff/$staffId', params: { staffId: r.leave.staffId }, search: { tab: 'leave' } })
+          const click = (e: MouseEvent) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+            e.preventDefault()
+            onPress()
+          }
+          return (
+            <li key={r.leave.leaveId}>
+              <a href={href} onClick={click} className={cn(ROW, 'text-inherit no-underline hover:bg-[rgb(var(--background-tertiary)/0.5)]', focusRingInset)}>{body}</a>
+            </li>
+          )
+        })}
       </ul>
       {footnote && <p className="m-0 mx-4 mt-1.5 text-xs leading-4 text-[rgb(var(--text-tertiary))]">{footnote}</p>}
     </section>
@@ -108,13 +129,13 @@ export function MyLeave({ schoolId, whose }: { schoolId: string; whose: WhoseCho
   const photo = useApiImage(account?.avatarUrl ? rowPhotoPath(account.avatarUrl) : null)
   const asks = useAcadFlag('acadLeaveAsk')
   const nothing = !isError && !isLoading && own.ahead.length + own.past.length === 0
-  const action = asks && online && !nothing
+  const action = asks && !nothing
   const offDock = device === 'desktop' || isError
   // Asking has no page yet, so the button opens nothing and only the captures draw it (acadLeaveAsk).
   useDockPlace({ shape: 'list', kind: 'Leave', asks: isError || nothing, jobs: action && !offDock ? { 'Ask for leave': { onPress: () => undefined, icon: Plus } } : {} })
 
   const askButton = (className: string) => (
-    <button type="button" aria-disabled={!online || undefined} className={cn('ef-btn', className)}>
+    <button type="button" className={cn('ef-btn', className)}>
       <Plus aria-hidden="true" />
       {t('leaveBoard.my.ask')}
     </button>
@@ -164,15 +185,16 @@ export function MyLeave({ schoolId, whose }: { schoolId: string; whose: WhoseCho
     return (
       <>
         {offline}
-        <div className="grid items-start gap-5 md:grid-cols-[7fr_5fr] md:gap-6">
+        <div className="grid items-start md:grid-cols-[7fr_5fr] md:gap-6">
           <div>
-            <h2 className="ef-display m-0 mt-1 mb-5.5 max-w-[32ch] text-phone-title3 leading-7 tracking-[-.01em] md:text-phone-title2 md:leading-8">{lead()}</h2>
+            <h2 className="ef-display m-0 mb-5.5 max-w-[32ch] text-phone-title3 leading-7 tracking-[-.01em] md:text-phone-title2 md:leading-8">{lead()}</h2>
             <YearDays own={own} />
           </div>
           <div>
             <Rows
               title={t('leaveBoard.my.ahead')}
               rows={own.ahead}
+              opens
               sub={aheadLine}
               end={(r) =>
                 r.state === 'wait' ? (

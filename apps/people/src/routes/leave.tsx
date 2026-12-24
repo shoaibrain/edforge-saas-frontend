@@ -88,9 +88,10 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
   const nothing = !failed && !loading && month.from === now.from && !rows.some((r) => r.state === 'wait' || leaveEnd(r.leave) >= now.from)
   // The page asks for something else first (try again, or save the form), so recording steps down (P-2).
   const asks = failed || recording
+  // Offline the form still opens; its save waits (RecordLeave).
   // On an iPad the dock carries Record leave, except under an error, where the header does.
   const offDock = device === 'ipad' && failed
-  useDockPlace({ shape: 'list', kind: 'Leave', asks, jobs: canDecideLeave && !offDock && online ? { 'Record leave': { onPress: record, icon: Plus } } : {} })
+  useDockPlace({ shape: 'list', kind: 'Leave', asks, jobs: canDecideLeave && !offDock ? { 'Record leave': { onPress: record, icon: Plus } } : {} })
 
   const sub =
     failed || loading || nothing
@@ -154,7 +155,7 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
   }
 
   const action = canDecideLeave && !phone && (device === 'desktop' || offDock) && !recording && (
-    <button type="button" className={cn('mt-3', asks ? QUIET_BUTTON : 'ef-btn filled')} aria-disabled={!online || undefined} onClick={online ? record : undefined}>
+    <button type="button" className={cn('mt-3', asks ? QUIET_BUTTON : 'ef-btn filled')} onClick={record}>
       <Plus aria-hidden="true" />
       {t('leaveBoard.record.open')}
     </button>
