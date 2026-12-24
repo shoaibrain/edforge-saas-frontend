@@ -40,6 +40,21 @@ describe('state primitives', () => {
     expect(screen.getByRole('status').children).toHaveLength(1)
   })
 
+  it('draws the kit gray, plain ink, danger text and danger fill buttons', () => {
+    const want: Record<string, string[]> = {
+      gray: ['bg-[rgb(var(--background-tertiary))]', 'text-[rgb(var(--text-primary))]', 'hover:brightness-[.97]'],
+      'plain-ink': ['bg-transparent', 'text-[rgb(var(--tint-ink))]', 'hover:bg-[rgb(var(--tint-soft))]'],
+      'danger-text': ['bg-transparent', 'text-[rgb(var(--state-danger-fg))]', 'hover:bg-[rgb(var(--state-danger-bg))]'],
+      'danger-fill': ['bg-[rgb(var(--action-danger-bg))]', 'text-[rgb(var(--action-danger-fg))]'],
+    }
+    for (const [variant, classes] of Object.entries(want)) {
+      const { unmount } = render(<Button variant={variant as 'gray'}>Go</Button>)
+      const b = screen.getByRole('button', { name: 'Go' })
+      for (const c of [...classes, 'font-semibold', 'rounded-xl', 'leading-5.5', 'touch:h-11', 'active:[transform:scale(.96)]', 'disabled:opacity-45']) expect(b.classList).toContain(c)
+      unmount()
+    }
+  })
+
   it('draws the kit filled button', () => {
     render(<Button variant="filled">Admit a student</Button>)
     const b = screen.getByRole('button', { name: 'Admit a student' })
