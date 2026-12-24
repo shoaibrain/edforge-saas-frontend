@@ -14,6 +14,7 @@ export const WORDS = {
   week: (day: string) => `Week of ${day}`,
   onTheBell: (day: string) => `${day} on the bell`,
   everyClass: (day: string) => `${day}, every class in every period`,
+  findOnDay: 'Find a class, teacher or room',
   comingUp: 'Coming up',
   nothing: (day: string) => (day === 'Today' ? 'Nothing on today.' : `Nothing on ${day}.`),
   noSchool: 'No school',

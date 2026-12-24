@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { cn, focusRing } from '../../../utils'
 import type { KindRegistry, OwnDayRow } from '../engine'
-import { HAIR, ItemRow, ListHeading } from './ItemRow'
+import { HAIR, ItemRow, ListHeading, RowTarget } from './ItemRow'
 
 export interface ComingUpRow {
   id: string
@@ -25,6 +25,8 @@ export interface OwnDayProps {
   kinds: KindRegistry
   selected?: string
   onSelect?: (id: string) => void
+  /** The address with a row's quick look open, for a new tab. */
+  hrefFor?: (id: string) => string
   /** A row's own button (a free hour's "Book a meeting"). */
   actionFor?: (row: OwnDayRow) => ReactNode
   formatTime: (minute: number) => string
@@ -32,24 +34,22 @@ export interface OwnDayProps {
 }
 
 /** Your own day, hour by hour, and what is coming after it. Goes in a `CalendarPane`. */
-export function OwnDay({ label, rows, comingUp, kinds, selected, onSelect, actionFor, formatTime, className }: OwnDayProps) {
+export function OwnDay({ label, rows, comingUp, kinds, selected, onSelect, hrefFor, actionFor, formatTime, className }: OwnDayProps) {
   const heading = useId()
   return (
     <div className={cn('flex items-stretch text-sm leading-5.5 text-text-primary phone:block', className)}>
-      <ul aria-label={label} className="m-0 min-w-0 flex-1 list-none p-0">
+      <div role="group" aria-label={label} className="min-w-0 flex-1">
         {rows.map((row) => (
-          <li key={row.id}>
-            <Row row={row} on={row.id === selected} onSelect={onSelect} action={actionFor?.(row)} formatTime={formatTime} />
-          </li>
+          <Row key={row.id} row={row} on={row.id === selected} onSelect={onSelect} hrefFor={hrefFor} action={actionFor?.(row)} formatTime={formatTime} />
         ))}
-      </ul>
+      </div>
       {comingUp && comingUp.items.length > 0 && (
         <section aria-labelledby={heading} className="min-w-0">
           <div id={heading}>
             <ListHeading name={comingUp.title} note={comingUp.note} />
           </div>
           {comingUp.items.map((item) => (
-            <ItemRow key={item.id} id={item.id} kind={item.kind} kinds={kinds} title={item.title} time={item.when} under={item.under} detail={item.detail} on={item.id === selected} onSelect={onSelect} />
+            <ItemRow key={item.id} id={item.id} kind={item.kind} kinds={kinds} title={item.title} time={item.when} under={item.under} detail={item.detail} href={hrefFor?.(item.id)} on={item.id === selected} onSelect={onSelect} />
           ))}
         </section>
       )}
@@ -57,7 +57,7 @@ export function OwnDay({ label, rows, comingUp, kinds, selected, onSelect, actio
   )
 }
 
-interface RowProps extends Pick<OwnDayProps, 'onSelect' | 'formatTime'> {
+interface RowProps extends Pick<OwnDayProps, 'onSelect' | 'hrefFor' | 'formatTime'> {
   row: OwnDayRow
   on: boolean
   action?: ReactNode
@@ -65,7 +65,7 @@ interface RowProps extends Pick<OwnDayProps, 'onSelect' | 'formatTime'> {
 
 const OWN_ROW = 'flex min-h-15.5 w-full items-center gap-3.5 border-b-[0.5px] px-4.5 py-2 text-left phone:flex-wrap phone:gap-x-3 phone:gap-y-0.5 phone:px-3.5'
 
-function Row({ row, on, onSelect, action, formatTime }: RowProps) {
+function Row({ row, on, onSelect, hrefFor, action, formatTime }: RowProps) {
   const inside = (
     <>
       <span className="flex w-21 flex-none flex-col phone:w-18">
@@ -89,11 +89,11 @@ function Row({ row, on, onSelect, action, formatTime }: RowProps) {
     )
   }
   return (
-    <button
-      type="button"
-      data-item={row.id}
-      aria-current={row.now ? 'time' : on || undefined}
-      onClick={() => onSelect(row.id)}
+    <RowTarget
+      id={row.id}
+      href={hrefFor?.(row.id)}
+      current={row.now ? 'time' : on || undefined}
+      onSelect={onSelect}
       className={cn(
         OWN_ROW,
         HAIR,
@@ -105,6 +105,6 @@ function Row({ row, on, onSelect, action, formatTime }: RowProps) {
       )}
     >
       {inside}
-    </button>
+    </RowTarget>
   )
 }

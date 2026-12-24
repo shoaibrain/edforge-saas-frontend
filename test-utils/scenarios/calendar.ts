@@ -9,7 +9,7 @@
 
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import { SAMPLE, sampleStudent, studentDto, workspaceSettingsDto } from '../fixtures/sample-school'
-import { calendarBlockDtos, calendarDateDtos, familyInvoices, gradingPeriodDtos, leaveDto, schoolCalendarDto, shiftProfileDto, timetableDto, timetableRangeDto } from '../fixtures/sample-school/calendar'
+import { calendarBlockDtos, calendarDateDtos, calendarEventDtos, familyInvoices, gradingPeriodDtos, leaveDto, schoolCalendarDto, shiftProfileDto, timetableDto, timetableRangeDto } from '../fixtures/sample-school/calendar'
 
 const A = '/api/academics'
 const S = '/api/schools/:schoolId'
@@ -27,7 +27,7 @@ export function sampleCalendarHandlers(persona?: string, state: CalendarState = 
   const settings = workspaceSettingsDto()
   const regional = { ...settings.regional, defaultWeekStartsOn: 'sunday' as const }
   return [
-    http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional })),
+    http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional, featureSwitches: { acadCalendarEventDetail: true } })),
     http.get('/api/tenants/:tenantId/settings', () => HttpResponse.json({ ...settings, regional })),
     http.get(`${A}/attendance/school-calendar`, async () => {
       if (state === 'loading') await delay('infinite')
@@ -39,6 +39,11 @@ export function sampleCalendarHandlers(persona?: string, state: CalendarState = 
     http.get(`${S}/calendar-dates`, ({ request }) => {
       const q = query(request)
       return all(empty ? [] : calendarDateDtos(q.get('from') ?? SAMPLE.year.startDate, q.get('to') ?? SAMPLE.year.endDate, state === 'month'))
+    }),
+    http.get(`${S}/calendar-events`, ({ request }) => {
+      const q = query(request)
+      const [from, to] = [q.get('from')!, q.get('to')!]
+      return HttpResponse.json({ schoolId: SAMPLE.school.id, from, to, items: empty ? [] : calendarEventDtos(from, to, state === 'month') })
     }),
     http.get(`${S}/academic-years/:yearId/grading-periods`, () => all(empty ? [] : gradingPeriodDtos())),
     http.get(`${S}/shift-profile`, ({ request }) => HttpResponse.json(shiftProfileDto(query(request).get('date') ?? SAMPLE.now.date))),

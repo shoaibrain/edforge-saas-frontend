@@ -5,7 +5,9 @@ import { calendarFeeds, monthsAround } from '../feeds'
 import { winter } from './year.fixture'
 
 const apiGet = vi.hoisted(() => vi.fn())
+const isFeatureOn = vi.hoisted(() => vi.fn())
 vi.mock('../../../../lib/api', () => ({ apiGet }))
+vi.mock('@edforge/api-client/features', () => ({ isFeatureOn }))
 
 const SCHOOL = 'alder-ridge'
 const FEBRUARY = { from: '2027-02-01', to: '2027-02-28' }
@@ -16,6 +18,8 @@ const leave = [
 ]
 const bill = (more: object) => ({ id: 'i1', invoiceNumber: 'INV-2026-0412', studentName: 'Ethan Sullivan', dueDate: '2027-01-30', amountDue: 4500, currency: 'USD', billingPeriod: 'January 2027', lineItems: [{ description: 'Tuition' }], ...more })
 const BILLS = `/finance/schools/${SCHOOL}/invoices`
+const DATES = `/schools/${SCHOOL}/calendar-dates`
+const EVENTS = `/schools/${SCHOOL}/calendar-events`
 type Answer = unknown
 let answers: Record<string, () => Answer>
 
@@ -23,8 +27,10 @@ beforeEach(() => {
   answers = {
     '/academics/attendance/school-calendar': () => winter(),
     [`/schools/${SCHOOL}/leave`]: () => ({ items: leave, truncated: false }),
+    [DATES]: () => ({ items: [], hasMore: false }),
     [`/schools/${SCHOOL}/academic-years/y1/grading-periods`]: () => ({ items: [{ termId: 't1', name: 'Winter term', gradesDueDate: '2027-02-22', reportCardDate: '2027-02-26' }] }),
   }
+  isFeatureOn.mockReset().mockResolvedValue(false)
   apiGet.mockReset()
   apiGet.mockImplementation(async (path: string) => {
     const answer = answers[path]
@@ -36,7 +42,7 @@ beforeEach(() => {
 function calendar() {
   const engine = createCalendarEngine(createKindRegistry())
   for (const feed of calendarFeeds(new QueryClient({ defaultOptions: { queries: { retry: false } } }))) engine.register(feed)
-  return (personas: string[], range = FEBRUARY) => engine.read(range, { schoolId: SCHOOL, personas })
+  return (personas: string[], range = FEBRUARY, staffId?: string) => engine.read(range, { schoolId: SCHOOL, personas, ...(staffId && { staffId }) })
 }
 const titles = async (personas: string[]) => (await calendar()(personas)).items.map((item) => item.title)
 
@@ -72,7 +78,7 @@ describe('calendarFeeds', () => {
       const { items, layers } = await calendar()([persona])
       expect(items.filter((item) => item.kind === 'exam')).toEqual([{ id: 'term-exams:t1', kind: 'exam', title: 'Winter term exams', start: '2027-02-12', end: '2027-02-18' }])
       // Staff see the dates without an Exams layer to turn off.
-      expect(layers.find((layer) => layer.id === 'exams')!.absent).toBe(persona === 'staff')
+      expect(layers.find((layer) => layer.id === 'exams')!).toMatchObject({ absent: persona === 'staff' })
     }
     for (const persona of ['admin', 'teacher', 'counselor', 'parent', 'student']) {
       expect((await calendar()([persona])).items.filter((item) => item.kind === 'exam').map((item) => item.title)).toEqual(['Winter term exams, Grades 6 to 8'])
@@ -141,7 +147,7 @@ describe('calendarFeeds', () => {
 
   it('never asks for leave or grading dates on behalf of someone who doesn’t see them', async () => {
     await calendar()(['accountant'])
-    expect(apiGet.mock.calls.map(([path]) => path)).toEqual(['/academics/attendance/school-calendar'])
+    expect(apiGet.mock.calls.map(([path]) => path)).toEqual(['/academics/attendance/school-calendar', DATES])
   })
 
   it('files a family’s parent-teacher meetings under Events, for a family has no Staff layer', async () => {
@@ -171,6 +177,64 @@ describe('calendarFeeds', () => {
   it('counts leave it was given only part of as unread', async () => {
     answers[`/schools/${SCHOOL}/leave`] = () => ({ items: leave, truncated: true })
     expect((await calendar()(['principal'])).failed.map((each) => each.feed)).toEqual(['people.leave'])
+  })
+
+  describe('the school’s own events on a day', () => {
+    const briefing = { eventType: 'conference_day', category: 'professional_development', audience: 'faculty', description: 'Morning briefing', isAllDay: false, startTime: '07:50', endTime: '08:05' }
+    const plain = { items: [{ date: '2027-02-10', calendarEvents: [briefing] }], hasMore: false }
+    const detailed = { ...briefing, date: '2027-02-10', eventKey: 'k1', location: 'Staff room', expectedHeadcount: 48, responsibleStaff: [{ staffId: 's1', name: 'Monica Jenkins' }], unseenCount: 3 }
+    beforeEach(() => {
+      answers['/academics/sections/summary'] = () => ({ items: [{ gradeLevel: '9' }] })
+    })
+    const briefingOf = async (personas: string[], staffId?: string) => (await calendar()(personas, FEBRUARY, staffId)).items.find((item) => item.title === 'Morning briefing')
+
+    it('come from the plain dates until the staff read is on', async () => {
+      answers[DATES] = () => plain
+      expect(await briefingOf(['teacher'])).toEqual({ id: 'day-event:2027-02-10:0', kind: 'meeting', title: 'Morning briefing', start: '2027-02-10', startMinute: 470, endMinute: 485, mine: true })
+      expect(apiGet.mock.calls.map(([path]) => path)).not.toContain(EVENTS)
+    })
+
+    it('carry their place, their people and who has not seen a change once it is', async () => {
+      isFeatureOn.mockResolvedValue(true)
+      answers[EVENTS] = () => ({ items: [detailed] })
+      expect(await briefingOf(['admin'])).toMatchObject({ id: 'day-event:2027-02-10:k1', where: 'Staff room', who: '48 staff · Monica Jenkins', status: { word: '3 haven’t seen it', tone: 'warning' } })
+      expect(apiGet.mock.calls.map(([path]) => path)).not.toContain(DATES)
+    })
+
+    it('are asked for 42 days at a time, the most the server gives', async () => {
+      isFeatureOn.mockResolvedValue(true)
+      answers[EVENTS] = () => ({ items: [] })
+      await calendar()(['admin'], { from: '2027-01-31', to: '2027-03-06' })
+      expect(apiGet.mock.calls.filter(([path]) => path === EVENTS).map(([, range]) => range)).toEqual([
+        { from: '2027-01-01', to: '2027-02-11' },
+        { from: '2027-02-12', to: '2027-03-25' },
+        { from: '2027-03-26', to: '2027-03-31' },
+      ])
+    })
+
+    it('fall back to the plain dates where the server has no such read, and are unread when it fails', async () => {
+      isFeatureOn.mockResolvedValue(true)
+      answers[DATES] = () => plain
+      expect(await briefingOf(['admin'])).toMatchObject({ title: 'Morning briefing' })
+      answers[EVENTS] = () => {
+        throw fail(500)
+      }
+      expect((await calendar()(['admin'])).layers.find((layer) => layer.id === 'staff')).toMatchObject({ unavailable: true })
+    })
+
+    it('tell a family only where they are, and only when that is certain', async () => {
+      isFeatureOn.mockResolvedValue(true)
+      const visit = { eventType: 'school_program', audience: 'all', description: 'Assembly', isAllDay: false, startTime: '10:00', endTime: '10:45' }
+      answers['/academics/students'] = () => ({ items: [{ currentGradeLevel: '8' }] })
+      answers[DATES] = () => ({ items: [{ date: '2027-02-10', calendarEvents: [visit] }, { date: '2027-02-11', calendarEvents: [visit, { ...visit, description: 'Book fair' }] }], hasMore: false })
+      answers[EVENTS] = () => ({ view: 'family', items: ['2027-02-10', '2027-02-11'].map((date, i) => ({ eventKey: `k${i}`, date, eventType: 'school_program', isAllDay: false, startTime: '10:00', endTime: '10:45', location: 'Auditorium' })) })
+      const { items } = await calendar()(['parent'])
+      expect(items.filter((item) => item.startMinute !== undefined).map(({ title, start, where }) => [title, start, where])).toEqual([
+        ['Assembly', '2027-02-10', 'Auditorium'],
+        ['Assembly', '2027-02-11', undefined],
+        ['Book fair', '2027-02-11', undefined],
+      ])
+    })
   })
 
   it('reads the year once for every feed and every week', async () => {

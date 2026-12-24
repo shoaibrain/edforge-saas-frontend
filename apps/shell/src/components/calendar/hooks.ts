@@ -9,6 +9,7 @@ import { usePersonas } from '@edforge/abac'
 import { useSchoolTimetable, useSectionsSummary, useTimetable } from '@edforge/api-client/hooks'
 import type { TimetableOccurrenceDto } from '@aibrains/shared-types'
 import { createCalendarEngine, createKindRegistry, type BellPeriod, type CalendarEngine, type CalendarRange, type CalendarRead, type KindRegistry, type LayerId, type WallClass } from '@edforge/ui'
+import { useCurrentUserProfile } from '../../hooks/useCurrentUserAvatar'
 import { useClassPeriods } from '../../hooks/useClassPeriods'
 import { useShiftProfile } from '../../hooks/useShiftProfile'
 import { useSchoolGradeChips } from '../scheduling/useSchoolGradeChips'
@@ -56,9 +57,10 @@ export function useCalendarRead(range: CalendarRange, { hidden = NOTHING_HIDDEN,
   const client = useQueryClient()
   const { activeSchoolId: schoolId } = useShell()
   const personas = usePersonas()
+  const staffId = useCurrentUserProfile().data?.staffId
   const query = useQuery({
-    queryKey: ['calendar', 'items', schoolId, personas, range.from, range.to, [...hidden].sort(), find.trim()],
-    queryFn: ({ signal }) => engineOf(client).read(range, { schoolId: schoolId!, personas }, { hidden, find, signal }),
+    queryKey: ['calendar', 'items', schoolId, personas, range.from, range.to, [...hidden].sort(), find.trim(), staffId],
+    queryFn: ({ signal }) => engineOf(client).read(range, { schoolId: schoolId!, personas, ...(staffId && { staffId }) }, { hidden, find, signal }),
     enabled: !!schoolId && personas.length > 0,
     staleTime: FIVE_MINUTES,
     refetchOnWindowFocus: false,

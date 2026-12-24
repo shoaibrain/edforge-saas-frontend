@@ -26,6 +26,8 @@ export interface Scene {
   /** Opens a quick look; the open one closes. */
   onSelect: (id: string) => void
   onClose: () => void
+  /** The address with a quick look open. */
+  hrefFor: (id: string) => string
 }
 
 export interface Look {

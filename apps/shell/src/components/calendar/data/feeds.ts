@@ -4,17 +4,17 @@
  * them but leave.
  *
  * Not here, because the server has no read for it: health visits, clubs, bus
- * changes, drills, where an event is and who runs it, whether the viewer is in
- * it (edforge#2425), and the day a family's next bill goes out.
+ * changes, drills, and the day the next bills go out.
  */
 import type { CalendarDateListResponseDto, CalendarDateResponseDto, LeaveType, SchoolLeaveListResponse } from '@aibrains/shared-types'
 import { readApiError } from '@edforge/api-client'
+import { isFeatureOn } from '@edforge/api-client/features'
 import { addIsoDays, schoolToday } from '@edforge/date-utils'
 import type { CalendarFeed, CalendarItem, CalendarRange, CalendarViewer, FeedResult } from '@edforge/ui'
 import type { QueryClient } from '@tanstack/react-query'
 import { apiGet } from '../../../lib/api'
 import { closuresOf, isClosure, spanOf, type YearBlock } from './closures'
-import { dayEventItems } from './day-events'
+import { datedEvents, dayEventItems, withPlaces, type DatedEvent } from './day-events'
 import { examsOf, examTermsOf, examWindowsOf, isExamBlock } from './exams'
 import { billItems, openBills } from './family-fees'
 import { ownGrades } from './own-grades'
@@ -126,6 +126,33 @@ export function monthsAround({ from, to }: CalendarRange): CalendarRange {
   return { from: first, to: addIsoDays(`${next}-01`, -1) }
 }
 
+/** The events read holds this many days at a time. */
+const DETAIL_DAYS = 42
+
+/** Events with their details (edforge#2527); null where the server has no such read yet. */
+async function everyEvent(schoolId: string, { from, to }: CalendarRange, signal?: AbortSignal): Promise<DatedEvent[] | null> {
+  const parts: CalendarRange[] = []
+  for (let start = from; start <= to; start = addIsoDays(start, DETAIL_DAYS)) {
+    const end = addIsoDays(start, DETAIL_DAYS - 1)
+    parts.push({ from: start, to: end < to ? end : to })
+  }
+  try {
+    const answers = await Promise.all(parts.map((part) => apiGet<{ items: DatedEvent[] }>(`/schools/${schoolId}/calendar-events`, { ...part }, { signal })))
+    return answers.flatMap((answer) => answer.items)
+  } catch (error) {
+    if (readApiError(error).status === 404) return null
+    throw error
+  }
+}
+
+/** Staff read each event whole; a family's read says only where the events it already sees are. */
+async function eventsOf(schoolId: string, months: CalendarRange, { family, detailed }: { family: boolean; detailed: boolean }, signal?: AbortSignal): Promise<DatedEvent[]> {
+  const details = detailed ? everyEvent(schoolId, months, signal) : null
+  if (!family) return (await details) ?? datedEvents(await everyDate(schoolId, months, signal))
+  const [events, places] = await Promise.all([everyDate(schoolId, months, signal).then(datedEvents), details])
+  return places ? withPlaces(events, places) : events
+}
+
 /** Every feed the calendar opens with. A module with dated things of its own adds one here. */
 export function calendarFeeds(client: QueryClient): CalendarFeed[] {
   /** The part of the year a feed speaks of: null means the server could not read it, undefined that this person may not. */
@@ -137,21 +164,27 @@ export function calendarFeeds(client: QueryClient): CalendarFeed[] {
     return found === undefined ? HIDDEN : ready(items(found, year))
   }
   /** What the school put on the days of a range that this person sees. */
-  const onDates = async (range: CalendarRange, { schoolId, personas }: Pick<CalendarViewer, 'schoolId' | 'personas'>): Promise<CalendarItem[]> => {
+  const onDates = async (range: CalendarRange, { schoolId, personas, staffId }: CalendarViewer): Promise<CalendarItem[]> => {
     if (!(await schoolYearOf(client, schoolId))) return []
     const months = monthsAround(range)
-    const [dates, grades] = await Promise.all([
-      client.fetchQuery({ queryKey: ['calendar', 'day-events', schoolId, months.from, months.to], queryFn: ({ signal }) => everyDate(schoolId, months, signal), staleTime: FIVE_MINUTES }),
+    const read = { family: isFamily(personas), detailed: await isFeatureOn(client, 'acadCalendarEventDetail') }
+    const [events, grades] = await Promise.all([
+      client.fetchQuery({
+        queryKey: ['calendar', 'day-events', schoolId, months.from, months.to, read],
+        queryFn: ({ signal }) => eventsOf(schoolId, months, read, signal),
+        staleTime: FIVE_MINUTES,
+      }),
       ownGrades(client, schoolId, personas),
     ])
-    return dayEventItems(dates, personas, grades)
+    return dayEventItems(events, { personas, staffId, grades })
   }
   return [
     { id: 'school.closures', kinds: ['holiday'], read: (_range, { schoolId }) => fromYear(schoolId, (year) => year, closureItems) },
     { id: 'school.events', kinds: ['school', 'meeting'], read: (_range, { schoolId, personas }) => fromYear(schoolId, (year) => year.blocks ?? [], (blocks) => eventItems(blocks, personas)) },
     { id: 'school.day-events', kinds: ['school', 'academic'], read: async (range, viewer) => ready(await onDates(range, viewer)) },
     // A family has no Staff layer: what it sees of these is under Events.
-    { id: 'school.meetings', kinds: ['meeting', 'deadline'], read: async (range, viewer) => (isFamily(viewer.personas) ? HIDDEN : ready(await onDates(range, viewer))) },
+    { id: 'school.meetings', kinds: ['meeting'], read: async (range, viewer) => (isFamily(viewer.personas) ? HIDDEN : ready(await onDates(range, viewer))) },
+    { id: 'school.exam-work', kinds: ['deadline'], read: async (range, viewer) => (isFor(viewer.personas, GRADES_DUE) ? ready(await onDates(range, viewer)) : HIDDEN) },
     {
       id: 'school.exam-dates',
       kinds: ['exam'],

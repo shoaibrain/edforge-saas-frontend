@@ -14,6 +14,8 @@ export interface Place {
   view: TimeView
   day: string
   all: boolean
+  /** What a link opens with its quick look. */
+  item?: string
 }
 
 export function readPlace(search: string, opens: TimeView, today: string): Place {
@@ -25,10 +27,11 @@ export function readPlace(search: string, opens: TimeView, today: string): Place
     view: isView(view) ? view : opens,
     day: day && ISO_DAY.test(day) ? day : older ? bsToGregorian(older.year, older.month, older.day).slice(0, 10) : today,
     all: params.get('all') === '1',
+    ...(params.get('item') && { item: params.get('item')! }),
   }
 }
 
-export function writePlace(search: string, { view, day, all }: Place, today: string): string {
+export function writePlace(search: string, { view, day, all, item }: Place, today: string): string {
   const params = new URLSearchParams(search)
   params.delete('date')
   params.set('view', view)
@@ -36,6 +39,8 @@ export function writePlace(search: string, { view, day, all }: Place, today: str
   else params.set('day', day)
   if (all) params.set('all', '1')
   else params.delete('all')
+  if (item) params.set('item', item)
+  else params.delete('item')
   return `?${params.toString()}`
 }
 
@@ -44,17 +49,15 @@ export interface PlaceInTime extends Place {
   move: (to: Partial<Place>) => void
   /** Opens a day from a month, or a week from a term: Back returns. */
   open: (to: Partial<Place>) => void
+  /** The address of that same place. */
+  hrefOf: (to: Partial<Place>) => string
 }
 
 export function usePlaceInTime(opens: TimeView, today: string): PlaceInTime {
   const { history } = useRouter()
   const search = useLocation({ select: (location) => location.searchStr })
   const place = useMemo(() => readPlace(search, opens, today), [search, opens, today])
-  const go = useCallback(
-    (how: 'push' | 'replace', to: Partial<Place>) => {
-      history[how](`${history.location.pathname}${writePlace(search, { ...place, all: false, ...to }, today)}`)
-    },
-    [history, search, place, today],
-  )
-  return { ...place, move: useCallback((to) => go('replace', to), [go]), open: useCallback((to) => go('push', to), [go]) }
+  const hrefOf = useCallback((to: Partial<Place>) => `${history.location.pathname}${writePlace(search, { ...place, all: false, item: undefined, ...to }, today)}`, [history, search, place, today])
+  const go = useCallback((how: 'push' | 'replace', to: Partial<Place>) => history[how](hrefOf(to)), [history, hrefOf])
+  return { ...place, move: useCallback((to) => go('replace', to), [go]), open: useCallback((to) => go('push', to), [go]), hrefOf }
 }

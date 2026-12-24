@@ -5,7 +5,7 @@
  * 60px column with the school's items beside them. It draws what it is given;
  * who may see an item is its feed's answer.
  */
-import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { cn, focusRing } from '../../../utils'
 import {
   CALENDAR_LAYERS,
@@ -58,7 +58,6 @@ const PILL_LIFT = 'shadow-[0_0_0_0.5px_rgb(var(--separator)),var(--shadow-pill)]
 const OFF_GROUND = 'bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_45%,transparent)]'
 
 export function BellWeek({ days, bell, items, own = [], kinds, now, selected, onSelect, formatTime, words = WEEK_WORDS, look, className }: BellWeekProps) {
-  const id = useId()
   const grid = useRef<HTMLDivElement>(null)
   const bands = useMemo(() => bandsOf(bell), [bell])
   const height = gridHeight(bands)
@@ -73,15 +72,17 @@ export function BellWeek({ days, bell, items, own = [], kinds, now, selected, on
 
   return (
     <div className={cn('relative text-sm leading-5.5 text-text-primary', className)}>
-    <div ref={grid} role="grid" aria-label={words.week} onKeyDown={(event) => moveFocus(event, grid.current)}>
+    <div ref={grid} onKeyDown={(event) => moveFocus(event, grid.current)}>
+    <div role="grid" aria-label={words.week}>
       <div role="row" style={columns} className={cn('grid border-b-[0.5px]', HAIR)}>
         <span aria-hidden="true" />
         {days.map((day) => (
-          <DayHead key={day.date} id={`${id}-${day.date}`} day={day} today={day.date === now?.date} />
+          <DayHead key={day.date} day={day} today={day.date === now?.date} />
         ))}
       </div>
       <AllDay days={days} items={sorted} kinds={kinds} columns={columns} selected={selected} onSelect={onSelect} words={words} />
-      <div role="row" style={{ ...columns, height }} className="relative grid overflow-hidden">
+    </div>
+      <div style={{ ...columns, height }} className="relative grid overflow-hidden">
         <BellEdge bands={bands} now={today?.minute} formatTime={formatTime} words={words} />
         <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-16 right-0">
           {bands.map((band, i) => (
@@ -99,8 +100,8 @@ export function BellWeek({ days, bell, items, own = [], kinds, now, selected, on
         {days.map((day) => (
           <div
             key={day.date}
-            role="gridcell"
-            aria-labelledby={`${id}-${day.date}`}
+            role="group"
+            aria-label={day.label}
             data-day={day.date}
             className={cn('relative border-l-[0.5px]', HAIR, day.off && OFF_GROUND)}
           >
@@ -195,12 +196,10 @@ function LookPlace({ height, top, offBefore, openBefore, off, offs, opens, child
   )
 }
 
-function DayHead({ id, day, today }: { id: string; day: BellWeekDay; today: boolean }) {
+function DayHead({ day, today }: { day: BellWeekDay; today: boolean }) {
   return (
     <div
-      id={id}
       role="columnheader"
-      aria-label={day.label}
       aria-current={today ? 'date' : undefined}
       className={cn(
         'flex items-baseline gap-1.25 overflow-hidden whitespace-nowrap px-2 pb-2 pt-2.5 text-xs leading-4 text-text-secondary',

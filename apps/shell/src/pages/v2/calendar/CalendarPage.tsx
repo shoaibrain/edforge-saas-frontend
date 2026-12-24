@@ -59,7 +59,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
   const { view, day } = place
   const [period, setPeriod] = useState<TimePeriod>(view === 'schedule' ? 'week' : view)
   const filters = useCalendarFilters()
-  const [picked, setPicked] = useState<{ at: string; id: string }>()
+  const [picked, setPicked] = useState<{ at: string; id?: string }>()
   const [loaded, setLoaded] = useState({ day, back: 0, on: 0 })
   const weeks = loaded.day === day ? loaded : { day, back: 0, on: 0 }
 
@@ -93,7 +93,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
   const own = useOwnPeriods({ from: week[0]!.date, to: week[6]!.date })
 
   const at = `${view} ${day} ${place.all}`
-  const close = () => setPicked(undefined)
+  const selected = picked ? (picked.at === at ? picked.id : undefined) : place.item
   const scene: Scene = {
     role,
     phone,
@@ -108,9 +108,10 @@ export function CalendarPage({ role }: { role: V2Role }) {
     kinds,
     bell: bell.bell,
     filters,
-    selected: picked?.at === at ? picked.id : undefined,
-    onSelect: (id) => setPicked((was) => (was?.at === at && was.id === id ? undefined : { at, id })),
-    onClose: close,
+    selected,
+    onSelect: (id) => setPicked({ at, ...(id !== selected && { id }) }),
+    onClose: () => setPicked({ at }),
+    hrefFor: (id) => place.hrefOf({ all: place.all, item: id }),
   }
 
   const show = (next: TimePeriod) => {
@@ -229,6 +230,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
           counts={view === 'week'}
           find={filters.find}
           onFind={filters.setFind}
+          {...(view === 'day' && { findHint: WORDS.findOnDay })}
           phone={phone}
         />
         {!lost && failed.length > 0 && <ErrorState size="inline" title={CALENDAR_ERROR_WORDS.layers(failed)} onRetry={calendar.retry} />}

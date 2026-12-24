@@ -10,6 +10,31 @@ import { EXAMS, FAMILIES, GRADES_DUE, isFamily, isFor, LEADERS, MEETINGS, SCHOOL
 
 type DayEvent = CalendarDateResponseDto['calendarEvents'][number]
 
+/** One thing on a date. The people, the place and who has seen a change come with the events read alone. */
+export interface DatedEvent extends DayEvent {
+  date: string
+  eventKey?: string
+  location?: string
+  responsibleStaff?: { staffId: string; name?: string }[]
+  expectedHeadcount?: number
+  unseenCount?: number
+}
+
+/** The events of plain calendar dates, one by one. */
+export const datedEvents = (dates: readonly CalendarDateResponseDto[]): DatedEvent[] => dates.flatMap(({ date, calendarEvents }) => calendarEvents.map((event) => ({ ...event, date })))
+
+const slot = ({ date, eventType, startTime, endTime }: DatedEvent) => [date.slice(0, 10), eventType, startTime, endTime].join('|')
+
+/** Puts each place on its event. A place names only the day, the kind and the hours, so where two events share all of them neither gets one. */
+export function withPlaces(events: readonly DatedEvent[], places: readonly DatedEvent[]): DatedEvent[] {
+  const at = (list: readonly DatedEvent[], key: string) => list.filter((each) => slot(each) === key)
+  return events.map((event) => {
+    const key = slot(event)
+    const [place, ...more] = at(places, key)
+    return place?.location && more.length === 0 && at(events, key).length === 1 ? { ...event, location: place.location } : event
+  })
+}
+
 const ON = new Set<DayEvent['eventType']>(['school_program', 'conference_day', 'graduation', 'exam_window', 'other'])
 const isExam = (event: DayEvent) => event.eventType === 'exam_window'
 /** Work the staff hand in for an exam, not the exam. */
@@ -58,25 +83,53 @@ function shortOf(title: string): string | undefined {
   return short === title ? undefined : short
 }
 
-/** `grades` are the ones the person teaches, is in or has a child in; null for whoever sees them all. */
-export function dayEventItems(dates: readonly CalendarDateResponseDto[], personas: readonly string[], grades: readonly string[] | null): CalendarItem[] {
-  return dates.flatMap(({ date, calendarEvents }) =>
-    calendarEvents.flatMap((event, i): CalendarItem[] => {
-      const { description, startTime, endTime } = event
-      // An all-day one is the day's own name, which the year's blocks and closures give.
-      if (!ON.has(event.eventType) || event.isAllDay || !startTime || !description || !isTheirs(event, personas) || isOtherGrades(event, personas, grades)) return []
-      const short = shortOf(description)
-      return [
-        {
-          id: `day-event:${date}:${i}`,
-          kind: kindOf(event, personas),
-          title: description,
-          ...(short && { short }),
-          start: date.slice(0, 10),
-          startMinute: minutesOf(startTime),
-          ...(endTime && { endMinute: minutesOf(endTime) }),
-        },
-      ]
-    }),
-  )
+const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+/** "31 students · Monica Jenkins": how many are expected, and who runs it. A staff meeting is everybody's. */
+function whoOf({ audience, expectedHeadcount, responsibleStaff = [] }: DatedEvent): string | undefined {
+  const [one, many] = audience === 'faculty' ? ['staff', 'staff'] : audience === 'parents' ? ['family', 'families'] : ['student', 'students']
+  const names = responsibleStaff.flatMap(({ name }) => name ?? [])
+  const parts = [expectedHeadcount !== undefined && counted(expectedHeadcount, one!, many!), names.length > 0 && `${names.slice(0, 2).join(' and ')}${names.length > 2 ? ` and ${names.length - 2} more` : ''}`]
+  return parts.filter(Boolean).join(' · ') || undefined
+}
+
+/** They run it, or it is for them: the whole staff's meeting, a teacher's own exams to hand in, their families' meetings. */
+function isMine(event: DatedEvent, personas: readonly string[], staffId: string | undefined): boolean {
+  if (isFamily(personas)) return false
+  if (staffId && event.responsibleStaff?.some((each) => each.staffId === staffId)) return true
+  if (isDue(event) || event.eventType === 'conference_day') return personas.includes('teacher')
+  return isMeeting(event) && event.audience === 'faculty' && !event.gradeLevelScope?.length
+}
+
+export interface EventViewer {
+  personas: readonly string[]
+  staffId?: string
+  /** The grades the person teaches, is in or has a child in; null for whoever sees them all. */
+  grades: readonly string[] | null
+}
+
+export function dayEventItems(events: readonly DatedEvent[], { personas, staffId, grades }: EventViewer): CalendarItem[] {
+  return events.flatMap((event, i): CalendarItem[] => {
+    const { date, description, startTime, endTime, location, unseenCount } = event
+    // An all-day one is the day's own name, which the year's blocks and closures give.
+    if (!ON.has(event.eventType) || event.isAllDay || !startTime || !description || !isTheirs(event, personas) || isOtherGrades(event, personas, grades)) return []
+    const short = shortOf(description)
+    const who = whoOf(event)
+    return [
+      {
+        id: `day-event:${date}:${event.eventKey ?? i}`,
+        kind: kindOf(event, personas),
+        title: description,
+        ...(short && { short }),
+        start: date.slice(0, 10),
+        startMinute: minutesOf(startTime),
+        ...(endTime && { endMinute: minutesOf(endTime) }),
+        ...(location && { where: location }),
+        ...(who && { who }),
+        ...(isMine(event, personas, staffId) && { mine: true }),
+        // Only leaders and whoever runs it are told, so the word is for the person who can act.
+        ...(unseenCount && { status: { word: unseenCount === 1 ? '1 hasn’t seen it' : `${unseenCount} haven’t seen it`, tone: 'warning' as const } }),
+      },
+    ]
+  })
 }

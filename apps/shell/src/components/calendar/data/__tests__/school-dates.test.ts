@@ -11,7 +11,7 @@ describe('closuresOf', () => {
       { id: 'closure:b1', title: 'Winter break', start: '2026-12-21', end: '2027-01-01', common: true },
       { id: 'closed:2027-01-18', title: 'Martin Luther King Jr. Day', start: '2027-01-18' },
       { id: 'closed:2027-02-15', title: 'Presidents’ Day', start: '2027-02-15' },
-      { id: 'closure:b2', title: 'Staff learning day', start: '2027-02-19', staffIn: true },
+      { id: 'closure:b2', title: 'Staff learning day', start: '2027-02-19', common: true, staffIn: true },
     ])
   })
 

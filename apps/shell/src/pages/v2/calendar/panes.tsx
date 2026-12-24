@@ -34,7 +34,7 @@ export function PhoneLook({ scene }: { scene: Scene }) {
   return <QuickLookSheet kinds={scene.kinds} onClose={scene.onClose} look={look?.look} actions={look?.actions} />
 }
 
-const inList = ({ kinds, today, bell, selected, onSelect, items }: Scene) => ({ kinds, today, bell, selected, onSelect, items, formatTime: clockWords })
+const inList = ({ kinds, today, bell, selected, onSelect, hrefFor, items }: Scene) => ({ kinds, today, bell, selected, onSelect, hrefFor, items, formatTime: clockWords })
 
 export function WeekPane({ scene, days, own }: { scene: Scene; days: readonly BellWeekDay[]; own: ReturnType<typeof useOwnPeriods>['periods'] }) {
   const { dates, phone, place, role, today, weekend, clock } = scene
@@ -77,7 +77,7 @@ export function MonthPane({ scene, weeks, school }: { scene: Scene; weeks: reado
   const onDays = items.map((item) => (ruled.has(item.id) ? { ...item, opens: item.opens ?? item.id } : item))
   const days = monthDays(weeks, onDays, { dates: marks, kinds, today, ...(lead && { lead }) }).map((day) => ({
     ...day,
-    label: dates.weekday(day.date),
+    label: dates.day(day.date),
     name: dayName(day.date, today),
     day: dates.day(day.date),
     ...(day.number === '1' && { month: dates.month(day.date) }),
@@ -147,6 +147,7 @@ export function TermPane({ scene, school, term }: { scene: Scene; school: School
         weekdays={schoolWeekdays({ weekStart, weekend }).map((day) => ({ name: WEEKDAYS[day]!, letter: WEEKDAYS[day]![0]! }))}
         formatNumber={dates.number}
         formatDate={dates.shortDay}
+        hrefFor={(start) => place.hrefOf({ view: 'week', day: start })}
         onOpen={(start) => place.open({ view: 'week', day: start })}
       />
     </CalendarPane>

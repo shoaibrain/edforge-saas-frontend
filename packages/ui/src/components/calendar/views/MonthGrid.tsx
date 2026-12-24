@@ -60,17 +60,17 @@ export function MonthGrid({ label, days, weekdays, kinds, lead, selected, onSele
   const weeks = Array.from({ length: Math.ceil(days.length / 7) }, (_, i) => days.slice(i * 7, i * 7 + 7))
   const at = days.findIndex((day) => day.date === selected)
   return (
-    <div role="grid" aria-label={label} className={cn('text-text-primary', className)} onKeyDown={(event) => moveFocus(event, grid.current)}>
-      <div role="row" style={columns} className="grid border-b-[0.5px] border-separator">
+    <div role="group" aria-label={label} className={cn('text-text-primary', className)} onKeyDown={(event) => moveFocus(event, grid.current)}>
+      <div style={columns} className="grid border-b-[0.5px] border-separator">
         {weekdays.map((day) => (
-          <span key={day.name} role="columnheader" aria-label={day.name} className="px-2.5 pb-2 pt-2.5 text-xs font-semibold leading-4 text-text-secondary">
+          <span key={day.name} className="px-2.5 pb-2 pt-2.5 text-xs font-semibold leading-4 text-text-secondary">
             {day.short}
           </span>
         ))}
       </div>
-      <div ref={grid} role="presentation" className="relative">
+      <div ref={grid} className="relative">
         {weeks.map((week) => (
-          <div key={week[0]!.date} role="row" style={columns} className="grid h-31 grid-rows-1 touch:h-28">
+          <div key={week[0]!.date} data-week="" style={columns} className="grid h-31 grid-rows-1 touch:h-28">
             {week.map((day) => (
               <Cell key={day.date} day={day} kinds={kinds} thin={lead !== undefined} on={day.date === selected} onSelect={onSelect} words={words} />
             ))}
@@ -93,7 +93,7 @@ function LookPlace({ row, column, children }: { row: number; column: number; chi
   useLayoutEffect(() => {
     const el = ref.current
     const grid = el?.parentElement
-    const week = grid?.querySelectorAll<HTMLElement>('[role=row]')[row]
+    const week = grid?.querySelectorAll<HTMLElement>('[data-week]')[row]
     if (!el || !grid || !week) return
     setTop(Math.max(8, Math.min(grid.offsetHeight - Math.max(LOOK_ROOM, el.offsetHeight), week.offsetTop + 8)))
   }, [row, children])
@@ -159,7 +159,6 @@ function Cell({ day, kinds, thin, on, onSelect, words }: CellProps) {
   )
   return (
     <div
-      role="gridcell"
       data-day={day.date}
       className={cn(
         'min-w-0 border-l-[0.5px] border-t-[0.5px] border-separator first:border-l-0',
@@ -168,7 +167,7 @@ function Cell({ day, kinds, thin, on, onSelect, words }: CellProps) {
         on && 'bg-tint-soft shadow-[inset_0_0_0_1.5px_rgb(var(--tint-ink))]',
       )}
     >
-      {day.weekend || !onSelect ? (
+      {!onSelect ? (
         <div aria-label={said.join(', ')} role="img" className={cn(CELL, day.weekend && 'px-1.5')}>
           {inside}
         </div>
@@ -181,7 +180,7 @@ function Cell({ day, kinds, thin, on, onSelect, words }: CellProps) {
           aria-expanded={on}
           aria-current={day.today ? 'date' : undefined}
           onClick={() => onSelect(day.date)}
-          className={cn(CELL, 'cursor-pointer', focusRing, 'focus-visible:ring-inset')}
+          className={cn(CELL, day.weekend && 'px-1.5', 'cursor-pointer', focusRing, 'focus-visible:ring-inset')}
         >
           {inside}
         </button>
@@ -239,7 +238,7 @@ function Line({ line, kinds, faint, words }: { line: MonthLine; kinds: KindRegis
   )
 }
 
-/** The arrow keys go from day to day, over the weekend. */
+/** The arrow keys go from day to day. */
 function moveFocus(event: KeyboardEvent<HTMLElement>, grid: HTMLElement | null): void {
   const step = { ArrowUp: -7, ArrowDown: 7, ArrowLeft: -1, ArrowRight: 1 }[event.key]
   const from = (event.target as HTMLElement).closest<HTMLElement>('[data-day]')

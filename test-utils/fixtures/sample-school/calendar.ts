@@ -188,6 +188,31 @@ const EVENTS: ReadonlyArray<readonly [date: string, start: string, end: string, 
   ['2027-02-24', '10:00', '16:00', 'Parent meetings, Kindergarten to Grade 7', { type: 'conference_day', category: 'community', audience: 'parents', gradeLevelScope: ['K', '1', '2', '3', '4', '5', '6', '7'] }],
 ]
 
+/** Where each event is, how many are expected and who runs it, as the staff read answers (edforge#2465). */
+const DETAIL: Record<string, { location: string; expected?: number; run?: readonly string[]; unseen?: number }> = {
+  'Assembly: Black History Month': { location: 'Auditorium', expected: 438 },
+  'Library week opens': { location: 'Library', expected: 438 },
+  'Student council meets': { location: 'Room 109', expected: 8, run: ['Paul Rivera'] },
+  'Fire drill': { location: 'Whole school' },
+  'Bike safety talk, Grades 6 and 7': { location: 'Gym', expected: 69 },
+  'Grade 11 science project check': { location: 'Lab', expected: 36, run: ['Susanna Rivera'] },
+  'Grading review, Grade 10': { location: 'Staff room', expected: 6 },
+  'Morning briefing': { location: 'Staff room', expected: 48 },
+  'Library visit, Grade 3': { location: 'Library', expected: 31, run: ['Monica Jenkins'] },
+  'Grade 4 back from the science museum': { location: 'Gate 2', expected: 32, unseen: 3 },
+  'Staff meeting': { location: 'Staff room', expected: 48 },
+  'Soccer practice, under 14': { location: 'Gym', expected: 22, run: ['Paul Rivera'] },
+  'Science fair set-up': { location: 'Lab and gym', run: ['Walter Lawson'] },
+  'Mock interviews, Grade 12': { location: 'Rooms 303 and 304', expected: 34 },
+  'Parent-teacher meetings, Grades 8 to 12': { location: 'Teachers’ rooms', expected: 46 },
+  'Admissions visit, 2 families': { location: 'Front office', run: ['Rachel Bennett'] },
+  'Exams due from teachers': { location: 'Exams office' },
+  'Proctors’ briefing': { location: 'Exams office', expected: 18 },
+  'Exams, Grades 9 to 12': { location: 'Their own classrooms', expected: 174 },
+  'Exams, Grades 6 to 8': { location: 'Their own classrooms', expected: 119 },
+  'Clubs: art, chess and coding': { location: 'Rooms 3, 5 and the lab', expected: 96 },
+}
+
 const club: Extra = { category: 'community', audience: 'students' }
 const classTests: Extra = { type: 'exam_window', category: 'assessment', audience: 'all', gradeLevelScope: ['8'] }
 
@@ -224,6 +249,26 @@ export function calendarDateDtos(from: string, to: string, wholeMonth = false): 
     const events = all.filter(([on]) => on === date).map(([, startTime, endTime, description, { type = 'school_program', ...extra }]): Event => ({ eventType: type, description, isAllDay: false, startTime, endTime, ...extra }))
     return { ...day, calendarEvents: [...day.calendarEvents, ...events] }
   })
+}
+
+/** GET /schools/:id/calendar-events?from=&to=: the same events for staff, with what the server keeps beside each. */
+export function calendarEventDtos(from: string, to: string, wholeMonth = false) {
+  return calendarDateDtos(from, to, wholeMonth).flatMap(({ date, calendarEvents }) =>
+    calendarEvents.map((event, i) => {
+      const { location, expected, run, unseen } = DETAIL[event.description ?? ''] ?? {}
+      return {
+        ...event,
+        date,
+        eventKey: `${event.eventType}.${date.replaceAll('-', '')}${String(i).padStart(2, '0')}.0`,
+        ...(location && { location }),
+        ...(expected && { expectedHeadcount: expected }),
+        ...(run && { responsibleStaffIds: run.map((who) => staffNamed(who).id), responsibleStaff: run.map((who) => ({ staffId: staffNamed(who).id, name: who })) }),
+        changeStamp: `${date}-${i}`,
+        seenByMe: true,
+        ...(unseen && { unseenCount: unseen }),
+      }
+    }),
+  )
 }
 
 /** Who stands in for the two away all day. */

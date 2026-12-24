@@ -1,7 +1,8 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, MouseEvent } from 'react'
 import type { TermDay, TermModel } from '../engine'
-import { cn } from '../../../utils'
-import { DayLegend, ExamRule, MARK_WORDS, type MarkWords } from './DayLegend'
+import { cn, focusRing } from '../../../utils'
+import { isModifiedClick } from '../../data-table/row-href'
+import { DayLegend, MARK_WORDS, type MarkWords } from './DayLegend'
 
 export interface TermGridWords extends MarkWords {
   /** The table's name for a screen reader. */
@@ -36,19 +37,26 @@ export interface TermGridProps {
   formatNumber: (iso: string) => string
   /** "Feb 8". */
   formatDate: (iso: string) => string
-  /** Opens the week that starts on this day. */
+  /** The address of the week that starts on this day. */
+  hrefFor: (start: string) => string
+  /** Opens that week without leaving the page. */
   onOpen: (start: string) => void
   words?: TermGridWords
   className?: string
 }
 
 const ROW =
-  'relative grid min-h-11 grid-cols-[112px_repeat(var(--days),40px)_minmax(0,1fr)] items-center gap-x-1.5 rounded-xl px-2 py-1 text-text-primary phone:grid-cols-[72px_repeat(var(--days),minmax(0,1fr))] phone:gap-y-0.5 phone:py-2'
+  'grid min-h-11 grid-cols-[112px_repeat(var(--days),40px)_minmax(0,1fr)] items-center gap-x-1.5 rounded-xl px-2 py-1 text-text-primary phone:grid-cols-[72px_repeat(var(--days),minmax(0,1fr))] phone:gap-y-0.5 phone:py-2'
 
 /** The term as its weeks (DR-072), one line each on what shapes it; a row opens that week. */
-export function TermGrid({ term, name, today, weekdays, formatNumber, formatDate, onOpen, words = TERM_GRID_WORDS, className }: TermGridProps) {
+export function TermGrid({ term, name, today, weekdays, formatNumber, formatDate, hrefFor, onOpen, words = TERM_GRID_WORDS, className }: TermGridProps) {
   const days = { '--days': weekdays.length } as CSSProperties
   const current = term.current === undefined ? undefined : term.weeks[term.current]
+  const open = (event: MouseEvent<HTMLElement>, start: string) => {
+    if (isModifiedClick(event)) return
+    event.preventDefault()
+    onOpen(start)
+  }
   return (
     <div className={cn('max-w-240 p-4 phone:px-0 phone:py-3', className)}>
       {current && <p className="m-0 mb-3 phone:px-4 text-phone-subhead leading-5.5 tabular-nums text-text-secondary">{words.progress({ ...term, week: current.number })}</p>}
@@ -67,32 +75,33 @@ export function TermGrid({ term, name, today, weekdays, formatNumber, formatDate
         {term.weeks.map((week, i) => {
           const now = i === term.current
           return (
-            <div
+            <a
               key={week.start}
               role="row"
-              data-week={week.start}
-              className={cn(ROW, now ? 'bg-[color-mix(in_srgb,rgb(var(--tint-soft))_40%,transparent)]' : i - 1 !== term.current && 'shadow-[inset_0_0.5px_0_rgb(var(--separator))]')}
+              href={hrefFor(week.start)}
+              aria-current={now ? 'date' : undefined}
+              onClick={(event) => open(event, week.start)}
+              className={cn(
+                ROW,
+                'no-underline',
+                now ? 'bg-[color-mix(in_srgb,rgb(var(--tint-soft))_40%,transparent)]' : i - 1 !== term.current && 'shadow-[inset_0_0.5px_0_rgb(var(--separator))]',
+                focusRing,
+                'focus-visible:ring-inset',
+              )}
             >
-              <span role="rowheader">
-                <button
-                  type="button"
-                  aria-current={now ? 'date' : undefined}
-                  onClick={() => onOpen(week.start)}
-                  className="flex w-full flex-col border-0 bg-transparent p-0 text-left after:absolute after:inset-0 after:z-[1] after:rounded-xl after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[rgb(var(--border-focus))]"
-                >
-                  <b className={cn('text-phone-subhead leading-5', week.number === undefined ? 'font-medium text-text-secondary' : 'font-semibold')}>
-                    {week.number === undefined ? words.break : words.numbered(week.number)}
-                  </b>{' '}
-                  <span className="text-xs font-normal leading-4 text-text-secondary">{formatDate(week.start)}</span>
-                </button>
+              <span role="rowheader" className="flex flex-col">
+                <b className={cn('text-phone-subhead leading-5', week.number === undefined ? 'font-medium text-text-secondary' : 'font-semibold')}>
+                  {week.number === undefined ? words.break : words.numbered(week.number)}
+                </b>{' '}
+                <span className="text-xs leading-4 text-text-secondary">{formatDate(week.start)}</span>
               </span>
-              {week.days.map((day, column) => (
-                <Day key={day.date} day={day} rule={ruleAt(week.days, column)} today={today} number={formatNumber(day.date)} words={words} />
+              {week.days.map((day) => (
+                <Day key={day.date} day={day} today={today} number={formatNumber(day.date)} words={words} />
               ))}
               <span role="cell" className="pl-2.5 text-phone-footnote leading-4.5 text-text-secondary phone:col-[2/-1] phone:empty:hidden phone:px-0.5">
                 {week.note}
               </span>
-            </div>
+            </a>
           )
         })}
       </div>
@@ -101,14 +110,7 @@ export function TermGrid({ term, name, today, weekdays, formatNumber, formatDate
   )
 }
 
-/** From the week's first exam day to its last, under a day off, as the Year draws it. */
-function ruleAt(days: readonly TermDay[], column: number) {
-  const exams = days.map((day) => day.exam)
-  const [first, last] = [exams.indexOf(true), exams.lastIndexOf(true)]
-  return first >= 0 && column >= first && column <= last ? { first: column === first, last: column === last } : undefined
-}
-
-function Day({ day, today, number, rule, words }: { day: TermDay; today: string; number: string; rule?: { first: boolean; last: boolean }; words: TermGridWords }) {
+function Day({ day, today, number, words }: { day: TermDay; today: string; number: string; words: TermGridWords }) {
   const now = day.date === today
   const said = [day.closed && words.closed, day.exam && words.exam, now && words.today].filter(Boolean).join(', ')
   return (
@@ -116,14 +118,13 @@ function Day({ day, today, number, rule, words }: { day: TermDay; today: string;
       role="cell"
       data-day={day.date}
       className={cn(
-        'relative grid h-8 place-items-center rounded-lg text-phone-footnote leading-none tabular-nums phone:h-7.5',
+        'grid h-8 place-items-center rounded-lg text-phone-footnote leading-none tabular-nums phone:h-7.5',
         day.outside ? 'text-text-tertiary' : (day.closed || day.date < today) && 'text-text-secondary',
         day.closed && 'bg-background-tertiary',
-        now && 'bg-tint font-bold text-on-tint',
+        now ? 'rounded-full bg-tint font-bold text-on-tint' : day.exam && 'shadow-[inset_0_-3px_0_rgb(var(--area-academics-mark))]',
       )}
     >
       {number}
-      {rule && <ExamRule {...rule} className={cn(!rule.first && '-left-0.75', !rule.last && '-right-0.75')} />}
       {said && <span className="sr-only">{`, ${said}`}</span>}
     </span>
   )

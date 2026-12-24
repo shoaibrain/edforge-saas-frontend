@@ -121,6 +121,7 @@ export function LeaderDay({ scene }: { scene: Scene }) {
         onSelect={onSelect}
         actionFor={actionFor}
         onShowAll={() => place.open({ all: true })}
+        allHref={place.hrefOf({ all: true })}
         formatTime={clockWords}
         look={!phone && look && <QuickLookInline {...look} />}
       />
@@ -216,6 +217,7 @@ export function OwnDayPane({ scene }: { scene: Scene }) {
             kinds={kinds}
             selected={selected}
             onSelect={onSelect}
+            hrefFor={scene.hrefFor}
             formatTime={clockWords}
             {...(coming.length && { comingUp: { title: WORDS.comingUp, note: ahead.note, items: coming } })}
           />
