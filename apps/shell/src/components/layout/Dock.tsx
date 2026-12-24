@@ -856,8 +856,9 @@ export function Dock({ device, onFinding }: {
     onFinding?.(finding)
     return () => onFinding?.(false)
   }, [finding, onFinding])
-  // Only a dock with a place to keep condenses; a pushed screen never does (§4.3).
-  const keeps = model.level === 'portal' || ((model.level === 'root' || model.level === 'module') && model.activeId !== null)
+  // A pushed screen never condenses (§4.3). In the v2 frame every places dock does, lit or not (DK-4; the
+  // kit pins only a page's own dock); the old frame keeps a dock with nothing lit at rest.
+  const keeps = model.level === 'portal' || ((model.level === 'root' || model.level === 'module') && (!!role || model.activeId !== null))
   // A list or record dock stays as it is while the page scrolls (kit: a dock the page made is pinned).
   const condensed = useShellScroll((s) => s.condensed) && keeps && !ctx
   const tapAllowed = useCallback(() => dockTapAllowed(performance.now(), shellScroll.lastScrollAt()), [])
