@@ -180,7 +180,7 @@ describe('the roles.ts contract is read exactly as the app imports it', { timeou
     const root = 'apps/shell/src/pages/v2'
     for (const place of readdirSync(root)) {
       if (place === 'probe-contract' || !existsSync(`${root}/${place}/roles.ts`)) continue
-      const mod = await import(`../../${root}/${place}/roles.ts`)
+      const mod = await import(`../../apps/shell/src/pages/v2/${place}/roles.ts`)
       const c = placeContract(place)
       expect(c.problems, place).toEqual([])
       expect(c.roles, place).toEqual([...mod.roles])
