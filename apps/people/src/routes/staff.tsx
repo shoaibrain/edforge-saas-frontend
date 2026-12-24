@@ -196,7 +196,7 @@ export default function StaffPage() {
   const jobOf = useCallback(
     (r: PersonRow) => {
       const role = t(jobKey(r.staff.role), { defaultValue: r.staff.role })
-      return jobWords(role, r.staff.title)
+      return jobWords(role, r.staff.title, r.staff.role)
     },
     [t],
   )

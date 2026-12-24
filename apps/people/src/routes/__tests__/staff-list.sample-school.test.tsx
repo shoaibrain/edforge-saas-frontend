@@ -23,6 +23,7 @@ import { discardSave, queuedSaves } from '@edforge/api-client/save-queue'
 
 const navigate = vi.hoisted(() => vi.fn())
 const search = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
+const higToast = vi.hoisted(() => vi.fn())
 const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() }))
 
 vi.mock('@tanstack/react-router', () => ({
@@ -38,6 +39,7 @@ vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'GENERI
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => SAMPLE.school.id }))
 vi.mock('../../components/staff', () => ({ GiveLoginDialog: () => <div role="dialog">give-login</div> }))
 vi.mock('sonner', () => ({ toast: toasts }))
+vi.mock('@edforge/ui', async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()), useHigToast: () => higToast }))
 
 import StaffPage from '../staff'
 
@@ -103,6 +105,7 @@ beforeEach(() => {
   search.value = {}
   navigate.mockReset()
   for (const f of Object.values(toasts)) f.mockReset()
+  higToast.mockReset()
   puts = []
   server.use(
     http.put('/api/schools/:schoolId/staff-attendance/:date', async ({ request }) => {
@@ -264,11 +267,10 @@ describe('Mark in', () => {
       expect(puts[0].entries).toHaveLength(48)
       expect(puts[0].entries.find((e) => e.staffId === paige.id)).toEqual({ staffId: paige.id, status: 'present', checkIn: '10:48' })
       expect(puts[0].expectedVersion).toBe(3)
-      await vi.waitFor(() => expect(toasts.success).toHaveBeenCalled())
-      const [message, opts] = toasts.success.mock.calls[0] as [string, { action: { label: string; onClick: () => void } }]
-      expect(message).toBe('Paige Lawson marked in at 10:48 AM')
-      expect(opts.action.label).toBe('Undo')
-      opts.action.onClick()
+      await vi.waitFor(() => expect(higToast).toHaveBeenCalled())
+      const [said] = higToast.mock.calls[0] as [{ message: string; onUndo?: () => void }]
+      expect(said.message).toBe('Paige Lawson marked in at 10:48 AM')
+      said.onUndo!()
       await vi.waitFor(() => expect(puts).toHaveLength(2))
       expect(puts[1].entries).toHaveLength(47)
       expect(puts[1].expectedVersion).toBe(4)
@@ -305,7 +307,7 @@ describe('Mark in', () => {
     expect(screen.queryByRole('button', { name: 'Mark Paige Lawson in' })).toBeNull()
     expect(preset(/^Not marked\s*1$/)).toBeTruthy()
     expect(preset(/^In today\s*44$/)).toBeTruthy()
-    expect(toasts.success).not.toHaveBeenCalled()
+    expect(higToast).not.toHaveBeenCalled()
     expect(puts).toHaveLength(0)
     expect(queuedSaves()).toHaveLength(1)
 
@@ -353,7 +355,7 @@ describe('Mark in', () => {
     expect(preset(/^Not marked\s*1$/)).toBeTruthy()
     fireEvent.click(within(row(/Paige Lawson/)!).getByRole('button', { name: 'Try again' }))
     await vi.waitFor(() => expect(puts).toHaveLength(1), { timeout: 5000 })
-    await vi.waitFor(() => expect(toasts.success).toHaveBeenCalled())
+    await vi.waitFor(() => expect(higToast).toHaveBeenCalled())
     expect(preset(/^In today\s*45$/)).toBeTruthy()
   })
 

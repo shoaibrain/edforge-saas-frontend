@@ -66,7 +66,7 @@ export function StaffQuickLook({
   }, [leader, leaveQuery.data, year?.startDate, year?.endDate, today, schoolDays])
 
   const email = shownEmail(row.staff.email)
-  const job = jobWords(t(jobKey(row.staff.role), { defaultValue: row.staff.role }), row.staff.title)
+  const job = jobWords(t(jobKey(row.staff.role), { defaultValue: row.staff.role }), row.staff.title, row.staff.role)
   const hired = knownHireDate(row.staff)
   const hiredYear = hired ? (calendar === 'bikram_sambat' ? bsOf(hired)?.year : undefined) ?? Number(hired.slice(0, 4)) : undefined
   const years = hired ? Math.floor((Date.parse(today) - Date.parse(hired)) / (365.25 * 86_400_000)) : 0

@@ -86,10 +86,14 @@ export const inDepartment = (row: PersonRow, value: string): boolean => (row.sta
 /** A class as people say it: "9 A", else its course. */
 export const classLabelOf = (c: SectionLite): string => [c.gradeLevel, c.sectionIdentifier ?? c.sectionNumber].filter(Boolean).join(' ') || c.courseName || ''
 
+const GENERIC_JOBS = new Set(['admin_staff', 'support_staff'])
+
 /** The job in the school's words: the role, then the title unless the title already starts with it ("Teacher · Mathematics"). */
-export function jobWords(role: string, title: string | undefined): string {
+export function jobWords(role: string, title: string | undefined, job?: string): string {
   const t = title?.trim()
-  return t?.toLowerCase().startsWith(role.toLowerCase()) ? t : [role, t].filter(Boolean).join(' · ')
+  if (!t) return role
+  // The title is the whole line when it already says the role, or the role is only a bucket.
+  return GENERIC_JOBS.has(job ?? '') || t.toLowerCase().includes(role.toLowerCase()) ? t : `${role} · ${t}`
 }
 
 /** "9 A, 10 B": each class once, in the order taught. */
