@@ -502,6 +502,8 @@
   },
   "papers": {
     "addLabel": "थप्नुहोस्: {{what}}",
+    "count_one": "{{count}} कागज",
+    "count_other": "{{count}} कागजहरू",
     "previous": "अघिल्लो",
     "next": "अर्को",
     "nOf": "{{total}} मध्ये {{n}}",

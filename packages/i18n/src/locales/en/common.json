@@ -502,6 +502,8 @@
   },
   "papers": {
     "addLabel": "Add: {{what}}",
+    "count_one": "{{count}} paper",
+    "count_other": "{{count}} papers",
     "previous": "Previous",
     "next": "Next",
     "nOf": "{{n}} of {{total}}",
