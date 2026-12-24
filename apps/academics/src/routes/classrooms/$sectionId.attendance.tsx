@@ -82,7 +82,7 @@ export function TakeAttendancePage() {
 function Frame({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
   useFramePage({ wide: true })
   return (
-    <div className="w-full md:[--attendance-bleed:2rem]">
+    <div className="w-full touch:mx-auto touch:max-w-190 phone:max-w-none md:[--attendance-bleed:2rem]">
       <PageHero variant="page" title={title} description={sub} descriptionBelow />
       <div className="mt-4">{children}</div>
     </div>
@@ -91,7 +91,7 @@ function Frame({ title, sub, children }: { title: string; sub?: string; children
 
 function TaskPage({ children }: { children: React.ReactNode }) {
   useFramePage({ wide: true })
-  return <div className="w-full pt-2 md:[--attendance-bleed:2rem]">{children}</div>
+  return <div className="w-full pt-2 touch:pt-0 touch:mx-auto touch:max-w-190 phone:max-w-none md:[--attendance-bleed:2rem]">{children}</div>
 }
 
 function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: string }) {
