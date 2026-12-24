@@ -380,6 +380,11 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   // The kit's iPad is the tablet in the hand: touch, no hover, so the shell draws the dock, not the rail.
   if (d === 'ipad') await (await page.context().newCDPSession(page)).send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
   trackRequests(page)
+  if (s.persona === 'driver') {
+    // Drive reads the bus's position; the sample school's bus stands at BUS_PLACE (test-utils/fixtures/sample-school/transport.ts).
+    await page.context().grantPermissions(['geolocation'])
+    await page.context().setGeolocation({ latitude: 39.74, longitude: -104.99 })
+  }
   await page.goto(s.school === 'review' ? sampleRoute(s.id, s.route) : s.route)
   if (s.score === false) {
     await expect(page, `${s.route} bounced to sign-in: the mocked session did not hold`).not.toHaveURL(/\/login/)
