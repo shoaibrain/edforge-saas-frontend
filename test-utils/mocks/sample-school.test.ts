@@ -349,6 +349,16 @@ describe('the events of the day', () => {
     expect(at('15:30')).toMatchObject({ description: 'Staff meeting', location: 'Staff room', expectedHeadcount: 48 })
     expect(new Set(items.map((e: { eventKey: string }) => e.eventKey)).size).toBe(items.length)
   })
+  it('the proposed parts the design draws: the agenda (#2547), parents who haven\u2019t seen the notice (#2479), the return time (#2546), exams to write (#2426)', async () => {
+    const { items } = await leader(`${day(TODAY)}/events`)
+    const at = (time: string) => items.find((e: { startTime: string }) => e.startTime === time)
+    expect(at('15:30').agenda).toBe('exams and cover')
+    expect(await leader(`/api/academics/notices/${at('14:45').noticeId}/readers?schoolId=${S}`)).toMatchObject({ audience: 'families', notReadCount: 3 })
+    const leave = await leader(`/api/schools/${S}/leave?from=${TODAY}&to=${TODAY}&status=approved`)
+    expect(leave.items.find((l: { durationType: string }) => l.durationType === 'half_day_am')).toMatchObject({ staffName: 'Jasmine Garcia', returnTime: '13:00' })
+    const attention = await leader(`/api/academics/sections?schoolId=${S}&view=attention`)
+    expect(attention.items).toEqual([expect.objectContaining({ kind: 'exam_not_ready', examName: 'Winter term exams', papersNotWritten: 4, papersWithoutWriter: 4 })])
+  })
   it('the calendar holds the week\u2019s events; a family never sees the staff ones', async () => {
     const week = async (persona: string) => {
       const days = calendarDateListResponseSchema.parse(await world(persona)(`/api/schools/${S}/calendar-dates?startDate=2027-02-08&endDate=2027-02-14`)).items as CalendarDateResponseDto[]

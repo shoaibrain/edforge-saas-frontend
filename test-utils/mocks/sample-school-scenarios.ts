@@ -10,7 +10,7 @@
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import type { SectionAttendanceResponseDto, SendStaffMessageDto, StaffMessageSendDto } from '@aibrains/shared-types'
 import { SAMPLE, name, relatedId, studentNamed, studentsOf } from '../fixtures/sample-school'
-import { addDays, at, rosterDto, sectionById } from '../fixtures/sample-school/day'
+import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary } from '../fixtures/sample-school/day'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
@@ -37,6 +37,8 @@ const bounced = http.get('/api/finance/schools/:schoolId/billing-messages', () =
 const DRIVER = 'people-transport-driver-trip'
 const PARENT = 'people-transport-parent-bus'
 const EXAMS = 'academics-exams-list'
+const TODAY_PAGE = 'shell-today-today'
+const A = '/api/academics'
 const SCORES = 'academics-classes-marks'
 const STUDENTS = 'academics-students-list'
 const students = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/students', answer)
@@ -110,7 +112,42 @@ const bus = (answer: Parameters<typeof http.get>[1]) => http.get(`${T}/students/
 /** The moment and the last place the lost-signal states draw. */
 export const SIGNAL_LOST = { driver: { now: at(TODAY, '08:20'), last: at(TODAY, '08:03') }, parent: { now: at(TODAY, '08:10'), last: at(TODAY, '08:03') } } as const
 
+/** A quiet morning: every class took attendance, no leave is waiting, every exam paper is written. */
+const QUIET_MORNING: readonly HttpHandler[] = [
+  http.get(`${A}/sections/summary`, () => {
+    const day = sectionsSummary()
+    return HttpResponse.json({ ...day, items: day.items.map((c) => ({ ...c, attendance: { recordedCount: c.studentCount, byStatus: { present: c.studentCount }, state: 'complete' as const } })) })
+  }),
+  http.get(`${A}/attendance/overview`, () => {
+    const o = attendanceOverview()
+    const sections = o.sectionCompletion.sections.map((x) => ({ ...x, recordedCount: x.studentCount }))
+    const recorded = sections.filter((x) => x.keepsDailyRegister).reduce((n, x) => n + x.studentCount, 0)
+    return HttpResponse.json({ ...o, todaySummary: { ...o.todaySummary, totalRecorded: recorded, present: recorded - o.todaySummary.absent }, sectionCompletion: { ...o.sectionCompletion, sections } })
+  }),
+  http.get('/api/schools/:schoolId/leave', ({ request }) => (new URL(request.url).searchParams.get('status') === 'pending' ? HttpResponse.json({ items: [], truncated: false }) : undefined)),
+  http.get(`${A}/sections`, ({ request }) => (new URL(request.url).searchParams.get('view') === 'attention' ? HttpResponse.json({ schoolId: SAMPLE.school.id, academicYearId: SAMPLE.year.id, checkedDates: [TODAY], unchecked: [], items: [] }) : undefined)),
+  http.get(`${A}/transport/aide-gaps`, () => HttpResponse.json({ items: [] })),
+  // Every class has its teacher and no cover is worth a line: the frame still lists who is away.
+  http.get(`${A}/sections`, ({ request }) => {
+    const q = new URL(request.url).searchParams
+    if (q.get('view') !== 'timetable' || q.get('from')) return
+    const periods = periodsOn(TODAY).map((p) => ({ ...p, cover: { substituteStaffId: p.cover?.substituteStaffId ?? p.staff[0]?.staffId ?? '' }, coverNeeded: false }))
+    return HttpResponse.json({ date: TODAY, schoolId: SAMPLE.school.id, isSchoolDay: true, bell: { bellScheduleId: null, name: null, dayType: null, source: 'class_periods' }, periods })
+  }),
+]
+
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  [`${TODAY_PAGE}:loading`]: [http.get(`${A}/sections`, ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? held() : undefined))],
+  [`${TODAY_PAGE}:empty`]: QUIET_MORNING,
+  // The office's Today can't read the payments; a leader's Staff away can't read the staff summary, and the day keeps the names and marks.
+  [`${TODAY_PAGE}:error`]: [
+    http.get('/api/finance/schools/:schoolId/payments/summary', ({ request }) => {
+      const q = new URL(request.url).searchParams
+      return q.get('from') === q.get('to') ? failed('Payments')() : undefined
+    }),
+    http.get('/api/staff/summary', failed('Staff')),
+  ],
+
   [`${DRIVER}:default`]: [],
   [`${DRIVER}:before`]: [],
   [`${DRIVER}:delay`]: [],

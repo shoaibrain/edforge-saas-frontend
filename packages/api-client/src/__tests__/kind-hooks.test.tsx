@@ -368,6 +368,8 @@ describe('every hook asks for exactly one thing', () => {
     const tested = new Set([...ROWS, ...NEXT_RELEASE].map((row) => row.hook))
     // Their several steps have their own tests below.
     tested.add('useAddSchoolDocument').add('useUploadMessageFile')
+    // Reads several notices at once: its own test below.
+    tested.add('useNoticesNotRead').add('useBusAideGaps')
     expect(Object.keys(kinds).filter((name) => /^use(?!Kind)/.test(name) && !tested.has(name))).toEqual([])
   })
 })
@@ -451,6 +453,33 @@ describe('what comes with the next release', () => {
     await waitFor(() => expect(result.current.state).toBe('ready'))
     const [read] = result.current.data?.items ?? []
     expect([read?.unseenCount, read?.unseenStaffIds, read?.unknownCount, read?.unknownStaffIds]).toEqual([1, ['t1'], 2, ['t2', 't3']])
+  })
+
+  it('counts the parents who haven’t read each notice only while acadNoticeReaders is on (#2479)', async () => {
+    const index = await import('../index')
+    const get = vi.spyOn(index, 'apiGet')
+    const before = get.mock.calls.length
+    const ids = ['n1']
+    const off = mount(() => kinds.useNoticesNotRead(S, ids), { ...switches(true), acadNoticeReaders: false })
+    expect(off.result.current.size).toBe(0)
+    expect(get.mock.calls.length).toBe(before)
+    get.mockResolvedValueOnce({ noticeId: 'n1', audience: 'families', audienceCount: 32, readCount: 29, notReadCount: 3 })
+    const { result } = mount(() => kinds.useNoticesNotRead(S, ids))
+    await waitFor(() => expect(result.current.get('n1')).toBe(3))
+    expect(get.mock.calls.at(-1)?.slice(0, 2)).toEqual(['/academics/notices/n1/readers', { schoolId: S }])
+  })
+
+  it('reads the buses with no aide only with the switch on', async () => {
+    const index = await import('../index')
+    const get = vi.spyOn(index, 'apiGet')
+    const before = get.mock.calls.length
+    const off = mount(() => kinds.useBusAideGaps(S, '2027-02-10'), { ...switches(true), acadBusAideGaps: false })
+    expect(off.result.current).toEqual([])
+    expect(get.mock.calls.length).toBe(before)
+    get.mockResolvedValueOnce({ items: [{ routeId: 'r3', busLabel: 'Bus 3' }] })
+    const { result } = mount(() => kinds.useBusAideGaps(S, '2027-02-10'))
+    await waitFor(() => expect(result.current).toEqual([{ routeId: 'r3', busLabel: 'Bus 3' }]))
+    expect(get.mock.calls.at(-1)?.slice(0, 2)).toEqual(['/academics/transport/aide-gaps', { schoolId: S, date: '2027-02-10' }])
   })
 
   it('says when some of the people to write to could not be read, on any page', async () => {

@@ -14,7 +14,7 @@ export interface OverviewPillProps {
 }
 
 const PILL =
-  'inline-flex h-9 flex-none items-center whitespace-nowrap rounded-full bg-tint-soft px-3.5 text-sm font-semibold text-tint-ink no-underline touch:h-11 touch:px-4.5 touch:text-phone-subhead'
+  'inline-flex h-9 flex-none items-center whitespace-nowrap rounded-full bg-tint-soft px-3.5 text-sm font-semibold leading-5.5 text-tint-ink no-underline touch:h-11 touch:px-4.5 touch:text-phone-subhead touch:leading-5.5'
 
 export function OverviewPill({ children, href, onSelect, label, className }: OverviewPillProps) {
   if (href) {
