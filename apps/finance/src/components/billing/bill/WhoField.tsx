@@ -1,7 +1,8 @@
 /**
  * Who to bill: one field of tokens for students, families and grades.
  * Typing searches students on the server and families and grades in what is
- * loaded; arrow keys and Enter pick, Backspace on an empty field drops the
+ * loaded (the school's families are read the first time the field is used,
+ * not when the page opens); arrow keys and Enter pick, Backspace on an empty field drops the
  * last token. Quick add offers the whole school, the picked child's grade and
  * family.
  */
@@ -9,7 +10,8 @@ import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Search, X } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { cn } from '@edforge/ui'
-import { useSearchStudents } from '@edforge/finance-services'
+import { PlainInput } from '@edforge/ui/forms'
+import { useLoadSchoolFamilies, useSearchStudents } from '@edforge/finance-services'
 import type { FamilyResponse } from '@edforge/types'
 import { tokenKey, type WhoToken } from '../../../lib/finance'
 import { useDebouncedValue } from '../generate-invoice/use-debounced'
@@ -46,6 +48,14 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const [open, setOpen] = useState(false)
+  const loadFamilies = useLoadSchoolFamilies()
+  const used = useRef(false)
+  const openList = () => {
+    setOpen(true)
+    if (used.current) return
+    used.current = true
+    loadFamilies(schoolId)
+  }
   const q = query.trim().toLowerCase()
   // The server matches one word, so it is asked for the first and the full name narrows what comes back.
   const words = q.split(/\s+/).filter(Boolean)
@@ -132,7 +142,7 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
               </span>
             )
           })}
-          <input
+          <PlainInput
             ref={input}
             role="combobox"
             aria-expanded={showList}
@@ -144,9 +154,9 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
             onChange={(e) => {
               setQuery(e.target.value)
               setActive(0)
-              setOpen(true)
+              openList()
             }}
-            onFocus={() => setOpen(true)}
+            onFocus={openList}
             onBlur={() => window.setTimeout(() => setOpen(false), 120)}
             onKeyDown={onKeyDown}
             className={cn(
