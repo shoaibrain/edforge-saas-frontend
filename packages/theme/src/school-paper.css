@@ -70,6 +70,9 @@
   .sp-card { zoom: var(--sp-print-zoom, 1); box-shadow: none; outline: .2mm solid var(--sp-rule-soft); break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .sp-hint { display: none; }
 }
-
+/* A photo box with no photo holds the holder's initials (kit photoOf). */
+.sp-initials rect { fill: #e6e9ea; } .sp-initials text { fill: #55606a; }
 /* A person with no photo on a paper: the initials on the paper's own light ground, in every theme (kit photoOf). */
-.sp-initials { background: #e6e9ea; color: #55606a; }
+.sp-initials:not(svg) { background: #e6e9ea; color: #55606a; }
+/* A letter sheet of cards lying on the screen (id-cards .idc-sheet): white paper, the same lift in every theme, the crop gap's dash. */
+.sp-sheet { background: #ffffff; box-shadow: 0 0 0 .5px rgba(0,0,0,.16), 0 2px 4px rgba(0,0,0,.06), 0 16px 40px rgba(0,0,0,.10); --crop: #c8c2b8; }
