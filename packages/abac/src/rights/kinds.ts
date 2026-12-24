@@ -91,14 +91,14 @@ export const KIND_RIGHTS: Record<KindId, KindRights> = {
   },
   enrollment: { create: ['admin', 'principal'], job: {}, more: {} },
   section: {
-    create: [],
-    job: { teacher: { 'attendance-due': j('take-attendance'), 'scores-due': j('enter-scores') }, ...each(LEAD, { 'attendance-missed': j('remind-teacher') }) },
-    more: { teacher: ['post-to-class', 'print-list'], ...each(LEAD, ['change-teacher', 'print-list']) },
+    create: ['admin', 'principal'],
+    job: { teacher: { default: j('post-to-class', 'take-attendance'), 'scores-due': j('enter-scores') }, parent: { default: j('message-teacher') } },
+    more: each(LEAD, ['change-teacher', 'print-list']),
   },
   course: { create: ['admin', 'principal'], job: {}, more: { admin: ['edit', 'retire-course'] } },
   exam: {
     create: [...LEAD],
-    job: { ...each(LEAD, { draft: j('schedule'), closed: j('publish-results') }), teacher: { 'in-progress': j('enter-scores') } },
+    job: { ...each(LEAD, { 'setters-missing': j('assign-papers', 'print-schedule'), closed: j('publish-results') }), teacher: { 'in-progress': j('enter-scores') } },
     more: each(LEAD, ['edit', 'print-hall-sheets', 'cancel-exam']),
   },
   score: { create: [], job: { teacher: { due: j('enter-scores') } }, more: {} },
@@ -109,7 +109,7 @@ export const KIND_RIGHTS: Record<KindId, KindRights> = {
     more: {},
   },
   leave: {
-    create: ['*staff'],
+    create: ['admin', 'principal'],
     job: each(LEAD, { waiting: j('approve', 'decline') }),
     more: { self: ['cancel-request'] },
   },
@@ -124,8 +124,11 @@ export const KIND_RIGHTS: Record<KindId, KindRights> = {
   },
   payment: {
     create: ['admin', 'accountant', 'principal'],
-    job: each(['admin', 'accountant'], { default: quiet('send-receipt') }),
-    more: each(['admin', 'accountant'], ['print-receipt', 'ask-to-refund']),
+    job: {
+      ...each(['admin', 'accountant', 'vice-principal'], { default: j('share', 'print') }),
+      principal: { default: j('share', 'print'), 'refund-asked': j('approve', 'decline') },
+    },
+    more: {},
   },
   fee: { create: [], job: {}, more: {} },
   room: {
@@ -164,7 +167,7 @@ export const KIND_RIGHTS: Record<KindId, KindRights> = {
     more: {},
   },
   inquiry: {
-    create: [],
+    create: [...LEAD, 'staff'],
     job: each([...LEAD, 'staff'], { new: j('reply', 'invite-to-visit'), visited: j('admit') }),
     more: each(LEAD, ['close-inquiry']),
   },

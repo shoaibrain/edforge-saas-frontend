@@ -452,6 +452,12 @@
     color: rgb(var(--text-secondary));
     line-height: 1.625;
   }
+
+  /* Reduced motion, as the kit sets it for every screen (kit bundle.css): nothing moves for longer than 1ms and
+     nothing repeats, so a part's own reduced-motion rule is only needed where it should look different. */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+  }
 }
 
 /* The display face alone, for a title or lead figure that keeps its own size (T-1).
