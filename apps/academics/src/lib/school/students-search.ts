@@ -12,6 +12,9 @@ export interface StudentsModuleSearch {
   class?: string
   view?: 'list' | 'cards'
   selecting?: '1'
+  /** Still linked by the student record's phone page until that page is rebuilt to design 2; the list reads neither. */
+  tab?: 'families'
+  family?: string
 }
 
 const opt = <T extends z.ZodTypeAny>(schema: T, value: unknown) => schema.optional().catch(undefined).parse(value) as z.infer<T> | undefined

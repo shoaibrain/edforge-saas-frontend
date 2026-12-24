@@ -158,7 +158,7 @@ function ActionsDropdown({
 }
 
 /** Whether the student can sign in to the portal; nothing when the server did not say. */
-function LoginState({ hasLogin, label }: { hasLogin: boolean | undefined; label: (key: 'has' | 'none') => string }) {
+export function LoginState({ hasLogin, label }: { hasLogin: boolean | undefined; label: (key: 'has' | 'none') => string }) {
   if (hasLogin === undefined) return null
   return (
     <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[rgb(var(--text-secondary))]">

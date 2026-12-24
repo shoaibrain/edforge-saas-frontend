@@ -63,7 +63,7 @@ export function PhoneStudent({ student, fromFamily, more }: PhoneStudentProps) {
   const tab = (to: StudentSearch['tab']) => push({ to: '/students/$studentId', params: { studentId: student.studentId }, search: { tab: to, ...(fromFamily ? { family: fromFamily } : {}) } })
   const back =
     fromFamily && fam?.id === fromFamily
-      ? { label: fam.name, ...push({ to: '/students', search: { tab: 'families', family: fromFamily } as never }) }
+      ? { label: fam.name, ...push({ to: '/students', search: { tab: 'families', family: fromFamily } }) }
       : { label: k('back'), ...push({ to: '/students', search: {} }) }
   const pay = `/finance/payments/record?studentId=${encodeURIComponent(student.studentId)}`
   const line = [
@@ -91,7 +91,7 @@ export function PhoneStudent({ student, fromFamily, more }: PhoneStudentProps) {
         {guardian?.phone && (
           <ActionTile href={`tel:${guardian.phone}`} icon={<Phone className="h-6 w-6" aria-hidden="true" />} label={k('call', { who: relationshipLabel(guardian.relationship, t).toLowerCase() })} />
         )}
-        {fam && <ActionTile {...push({ to: '/students', search: { tab: 'families', family: fam.id } as never })} icon={<House className="h-6 w-6" aria-hidden="true" />} label={k('family')} />}
+        {fam && <ActionTile {...push({ to: '/students', search: { tab: 'families', family: fam.id } })} icon={<House className="h-6 w-6" aria-hidden="true" />} label={k('family')} />}
         {canBill && <ActionTile href={pay} onClick={appLinkClick(pay)} icon={<CreditCard className="h-6 w-6" aria-hidden="true" />} label={k('takePayment')} />}
       </nav>
 
