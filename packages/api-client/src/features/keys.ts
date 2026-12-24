@@ -100,6 +100,8 @@ export const FEATURE_KEYS = [
   'acadPaperExpiryWarnings',
   'acadAttendanceNudge',
   'acadCalendarEventDetail',
+  // From open shoaibrain/edforge PR 2529 (backend release 2); dark until the server answers it.
+  'acadCalendarAddEvent',
   // The v2 frame (dock, top bar, task bar) while old and new pages coexist on uat. Not a server
   // switch: on by default, off only in a local build (PUBLIC_FEATURE_SWITCHES=-v2Frame). It comes
   // out before the final uat to main pull request.

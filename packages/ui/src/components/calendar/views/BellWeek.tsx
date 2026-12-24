@@ -460,7 +460,7 @@ function ItemTile({ item, box, kinds, on, onSelect, formatTime, words }: ItemTil
       className={cn(
         TILE,
         LAYER_VALUES[layer],
-        'bg-[var(--lyf)]',
+        item.draft ? 'z-[3] bg-tint-soft outline-dashed outline-[1.5px] -outline-offset-[1.5px] outline-tint' : 'bg-[var(--lyf)]',
         low && !half ? 'py-0.75' : 'py-1',
         above ? 'pl-1.5' : half ? 'pl-6.25' : 'pl-6.75',
         item.mine ? 'pr-4' : half ? 'pr-1.5' : 'pr-2',

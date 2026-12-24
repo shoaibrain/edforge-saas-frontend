@@ -19,7 +19,7 @@ export const MEETINGS: Audience = [...TEACHING, 'counselor', 'staff', 'parent']
 export const EXAMS: Audience = [...TEACHING, 'counselor', ...FAMILIES]
 /** Who has the Exams layer to show and hide. */
 export const EXAMS_LAYER: Audience = [...EXAMS, 'accountant', 'nurse']
-export const GRADES_DUE: Audience = TEACHING
+export const GRADES_DUE: Audience = [...TEACHING]
 export const REPORT_CARDS: Audience = [...TEACHING, ...FAMILIES]
 /** Screenings and checks: the health room, whoever runs the school, the teachers whose classes go, and the families of who goes. */
 export const HEALTH: Audience = [...TEACHING, 'nurse', ...FAMILIES]

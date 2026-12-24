@@ -5,7 +5,7 @@
  * Showing menu, what "+N" opens and drag (ruling 20:38).
  */
 import { useMemo, useState } from 'react'
-import { CloudOff } from 'lucide-react'
+import { CloudOff, Plus } from 'lucide-react'
 import { useFramePage } from '@edforge/config/dock-place'
 import { addIsoDays, useSchoolToday } from '@edforge/date-utils'
 import {
@@ -14,6 +14,7 @@ import {
   CalendarBar,
   CalendarPane,
   CalendarSkeleton,
+  cn,
   ErrorState,
   InlineAlert,
   LoadingState,
@@ -22,6 +23,7 @@ import {
   useCalendarFilters,
   useIsPhone,
   useOnlineStatus,
+  usePageActions,
   useTimeKeys,
   VIEW_KEYS,
   type CalendarRange,
@@ -35,6 +37,9 @@ import { clockWords, createDates, listDays, weekDays, weekLine, weekStartOf } fr
 import { DateLine } from './DateLine'
 import { DaySkeleton, LeaderDay, OwnDayPane } from './DayPane'
 import { EmptyPane } from './EmptyPane'
+import { ADD_WORDS } from './new-event/words'
+import { NewEventSheet } from './new-event/NewEventSheet'
+import { useNewEvent } from './new-event/useNewEvent'
 import { MonthPane, SchedulePane, TermPane, WeekPane, YearPane } from './panes'
 import type { Scene } from './scene'
 import { usePlaceInTime } from './usePlaceInTime'
@@ -55,8 +60,11 @@ export function CalendarPage({ role }: { role: V2Role }) {
   const dates = useMemo(() => createDates(settings?.calendarSystem), [settings?.calendarSystem])
   const weekStart = settings?.weekStartsOn === 'monday' ? 1 : 0
 
-  const place = usePlaceInTime(opensOn(role, phone), today)
-  const { view, day } = place
+  const place = usePlaceInTime(opensOn(role, phone), today, phone ? 'schedule' : 'week')
+  const { view } = place
+  const event = useNewEvent(role, place, clock, online)
+  // The calendar follows the event being written to the day it lands on.
+  const day = event.open ? event.draft.date : place.day
   const [period, setPeriod] = useState<TimePeriod>(view === 'schedule' ? 'week' : view)
   const filters = useCalendarFilters()
   const [picked, setPicked] = useState<{ at: string; id?: string }>()
@@ -89,6 +97,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
   const calendar = useCalendarRead(range, { hidden: filters.hidden, find: filters.find, grows: view === 'schedule' })
   const { kinds, read } = calendar
   const items = useMemo(() => (view === 'month' ? (read?.items ?? []) : examsBegin(read?.items ?? [], range)), [view, read, range])
+  const behind = event.item && view === 'week' && !phone ? [...items, event.item] : items
   const bell = useSchoolBell(day)
   const own = useOwnPeriods({ from: week[0]!.date, to: week[6]!.date })
 
@@ -104,7 +113,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
     weekStart,
     weekend,
     term: term?.name ?? '',
-    items,
+    items: behind,
     kinds,
     bell: bell.bell,
     filters,
@@ -114,13 +123,17 @@ export function CalendarPage({ role }: { role: V2Role }) {
     hrefFor: (id) => place.hrefOf({ all: place.all, item: id }),
   }
 
+  // One filled button per screen: Add steps back while a quick look or an empty calendar asks for something else.
+  const quiet = !!selected || event.open || (school.isEmpty && items.length === 0)
+  usePageActions(event.allowed ? [{ label: ADD_WORDS.add, short: ADD_WORDS.addShort, icon: Plus, kind: quiet ? 'plain' : 'filled', onPress: event.start }] : null)
+
   const show = (next: TimePeriod) => {
     setPeriod(next)
     place.move({ view: next })
   }
   const move = (by: 1 | -1) => place.move({ day: step(view, day, by, { dates, today, weekend, terms: school.terms }) })
   const keys = { onPrevious: () => move(-1), onNext: () => move(1), onToday: () => place.move({ day: today }) }
-  useTimeKeys({ ...keys, onView: show, views: PERIODS }, !phone)
+  useTimeKeys({ ...keys, onView: show, views: PERIODS }, !phone && !event.open)
 
   const [when, where] = dateLine()
   function dateLine(): [string, string | undefined] {
@@ -212,7 +225,20 @@ export function CalendarPage({ role }: { role: V2Role }) {
           {...keys}
           views={<Segmented fit aria-label={WORDS.view} options={SEGMENTS} value={view === 'schedule' ? null : view} onChange={show} />}
           onSchedule={() => place.move({ view: view === 'schedule' ? period : 'schedule' })}
-          addRoom={<span>{WORDS.addRoom}</span>}
+          add={
+            event.allowed ? (
+              <button type="button" aria-disabled={!online || undefined} onClick={() => online && event.start()} className={cn('ef-btn', quiet ? 'gray' : 'filled')}>
+                <Plus aria-hidden="true" />
+                {ADD_WORDS.add}
+              </button>
+            ) : undefined
+          }
+          addRoom={
+            <span className="ef-btn">
+              <Plus />
+              {WORDS.addRoom}
+            </span>
+          }
         />
       </div>
       <div className="flex flex-col gap-3.5">
@@ -236,6 +262,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
         {!lost && failed.length > 0 && <ErrorState size="inline" title={CALENDAR_ERROR_WORDS.layers(failed)} onRetry={calendar.retry} />}
         {pane()}
       </div>
+      {event.allowed && <NewEventSheet draft={event.draft} open={event.open} onDraft={event.write} onClose={event.close} kindsToAdd={event.kinds} kinds={kinds} dates={dates} today={clock.date} online={online} adding={event.adding} />}
     </div>
   )
 }

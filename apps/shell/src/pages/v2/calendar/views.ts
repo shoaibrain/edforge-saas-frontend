@@ -7,7 +7,7 @@ import { weekdayOf, weekStartOf, type Dates } from './dates'
 export const PERIODS: readonly TimePeriod[] = ['day', 'week', 'month', 'term', 'year']
 export const isView = (value: string | null): value is TimeView => value === 'schedule' || PERIODS.some((period) => period === value)
 
-export const LEADERS: readonly V2Role[] = ['admin', 'principal', 'vice-principal']
+const LEADERS: readonly V2Role[] = ['admin', 'principal', 'vice-principal']
 export const leads = (role: V2Role) => LEADERS.includes(role)
 
 /** CL-2: a day's own work opens on Day, what is coming on Schedule, a month's money on Month. */

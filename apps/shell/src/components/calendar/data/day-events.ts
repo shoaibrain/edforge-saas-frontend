@@ -42,7 +42,8 @@ export function withPlaces(events: readonly DatedEvent[], places: readonly Dated
 const ON = new Set<DayEvent['eventType']>(['school_program', 'conference_day', 'graduation', 'exam_window', 'other'])
 /** The kinds an event can be added as. Exams and days off come from their own pages. */
 const ADDED = new Set(['school', 'academic', 'club', 'drill', 'transport', 'meeting', 'deadline', 'health', 'fees'])
-const addedAs = ({ kind }: DatedEvent) => (kind && ADDED.has(kind) ? kind : undefined)
+/** What it was added as (edforge #2529); the server's name for a meeting says whose it is. */
+const addedAs = ({ kind }: DatedEvent) => (kind === 'staff_meeting' ? 'meeting' : kind && ADDED.has(kind) ? kind : undefined)
 const isExam = (event: DayEvent) => event.eventType === 'exam_window'
 /** Work the staff hand in for an exam, not the exam. */
 const isDue = (event: DayEvent) => !isExam(event) && event.category === 'assessment' && event.audience === 'faculty'

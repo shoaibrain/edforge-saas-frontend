@@ -20,7 +20,7 @@ const query = (request: Request) => new URL(request.url).searchParams
  * `month` adds the weeks around the sample week, which only the approved month draws.
  * In `error` Finance doesn't answer; in `cover` the day can't say who is away.
  */
-export const CALENDAR_STATES = ['default', 'month', 'loading', 'empty', 'error', 'cover', 'offline', 'find', 'layers', 'quicklook', 'year', 'big'] as const
+export const CALENDAR_STATES = ['default', 'month', 'loading', 'empty', 'error', 'cover', 'offline', 'find', 'layers', 'quicklook', 'year', 'big', 'saving', 'save-error'] as const
 export type CalendarState = (typeof CALENDAR_STATES)[number]
 
 export function sampleCalendarHandlers(persona?: string, state: CalendarState = 'default'): HttpHandler[] {
@@ -30,11 +30,11 @@ export function sampleCalendarHandlers(persona?: string, state: CalendarState = 
   const settings = workspaceSettingsDto()
   const regional = { ...settings.regional, defaultWeekStartsOn: 'sunday' as const }
   return [
-    http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional, featureSwitches: { acadCalendarEventDetail: true } })),
+    http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional, featureSwitches: { acadCalendarEventDetail: true, acadCalendarAddEvent: true } })),
     http.get('/api/tenants/:tenantId/settings', () => HttpResponse.json({ ...settings, regional })),
     http.get(`${A}/attendance/school-calendar`, async () => {
       if (state === 'loading') await delay('infinite')
-      if (empty) return HttpResponse.json({ ...year, blocks: [], exams: [], fees: [], days: year.days.map((day) => ({ date: day.date, weekday: day.weekday, calendarDate: day.calendarDate, isInstructionalDay: day.weekday % 6 !== 0, source: 'week' as const, ...(day.weekday % 6 === 0 && { reason: 'weekend' as const }) })) })
+      if (empty) return HttpResponse.json({ ...year, blocks: [], exams: [], fees: [], terms: year.terms?.map((term) => ({ ...term, examStartDate: undefined, examEndDate: undefined })), days: year.days.map((day) => ({ date: day.date, weekday: day.weekday, calendarDate: day.calendarDate, isInstructionalDay: day.weekday % 6 !== 0, source: 'week' as const, ...(day.weekday % 6 === 0 && { reason: 'weekend' as const }) })) })
       // The fees come from Finance, and the year still answers when Finance doesn't.
       return HttpResponse.json(state === 'error' ? { ...year, fees: null } : year)
     }),
@@ -48,6 +48,14 @@ export function sampleCalendarHandlers(persona?: string, state: CalendarState = 
       const [from, to] = [q.get('from')!, q.get('to')!]
       return HttpResponse.json({ schoolId: SAMPLE.school.id, from, to, items: empty ? [] : calendarEventDtos(from, to, state === 'month') })
     }),
+    http.post(`${S}/calendar-events`, async ({ request }) => {
+      if (state === 'saving') await delay('infinite')
+      if (state === 'save-error') return HttpResponse.json({ message: 'Unavailable' }, { status: 503 })
+      const event = (await request.json()) as Record<string, unknown>
+      return HttpResponse.json({ eventKey: 'added', schoolId: SAMPLE.school.id, addedByMe: true, ...event }, { status: 201 })
+    }),
+    http.delete(`${S}/calendar-dates/:date/events/:key`, () => new HttpResponse(null, { status: 204 })),
+    http.patch(`${S}/calendar-dates/:date`, async ({ request, params }) => HttpResponse.json({ date: params.date, ...((await request.json()) as object) })),
     http.get('/api/holiday-seeds', () => HttpResponse.json(holidaySeedDto())),
     http.get(`${S}/academic-years/:yearId/grading-periods`, () => all(gradingPeriodDtos())),
     http.get(`${S}/shift-profile`, ({ request }) => HttpResponse.json(shiftProfileDto(query(request).get('date') ?? SAMPLE.now.date))),

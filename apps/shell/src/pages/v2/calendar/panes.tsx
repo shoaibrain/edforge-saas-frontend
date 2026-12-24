@@ -22,14 +22,15 @@ import {
 } from '@edforge/ui'
 import type { useOwnPeriods, useSchoolDates } from '../../../components/calendar'
 import { clockWords, dayName, phoneWeekDays, WEEKDAYS, weekdayOf, weekOrder, type ListDay } from './dates'
-import { itemLook, StepLink } from './looks'
+import { itemLook } from './looks'
+import { StepLink } from './StepLink'
 import type { Scene } from './scene'
 import { leadLayer } from './views'
 import { WORDS } from './words'
 
 type SchoolDates = NonNullable<ReturnType<typeof useSchoolDates>['dates']>
 
-export function PhoneLook({ scene }: { scene: Scene }) {
+function PhoneLook({ scene }: { scene: Scene }) {
   const look = itemLook(scene)
   return <QuickLookSheet kinds={scene.kinds} onClose={scene.onClose} look={look?.look} actions={look?.actions} />
 }

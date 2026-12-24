@@ -1,22 +1,11 @@
 /** The quick look of what is open: an item of the calendar, or a class's lesson. */
-import type { ReactNode } from 'react'
-import { appLinkClick } from '@edforge/config/school-context-channel'
 import { quickLookOf, type QuickLookFact } from '@edforge/ui'
 import type { SchoolLesson } from '../../../components/calendar'
 import { placeHref } from '../../../config/nav-v2'
 import { clockWords } from './dates'
 import type { Look, Scene } from './scene'
+import { StepLink } from './StepLink'
 import { WORDS } from './words'
-
-/** A step that leads somewhere; with nowhere to lead it is not drawn. */
-export function StepLink({ href, plain, children }: { href: string | null | undefined; plain?: boolean; children: ReactNode }) {
-  if (!href) return null
-  return (
-    <a href={href} onClick={appLinkClick(href)} className={plain ? 'ef-btn plain' : 'ef-btn filled'}>
-      {children}
-    </a>
-  )
-}
 
 export function itemLook({ items, selected, kinds, bell, dates, onClose }: Pick<Scene, 'items' | 'selected' | 'kinds' | 'bell' | 'dates' | 'onClose'>): Look | undefined {
   if (selected === undefined) return undefined

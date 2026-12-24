@@ -58,6 +58,8 @@ export interface CalendarItem {
   opens?: string
   /** Items of one day with the same `key` read as one row in a list ("Winter term exams begin", "31 exams across 17 classes"). */
   fold?: ItemFold
+  /** Not added yet: drawn dashed where it would go, while its form is open. */
+  draft?: boolean
   /** Set by the organization (many schools): it changes only through Apply to schools. */
   fromOrganization?: boolean
 }

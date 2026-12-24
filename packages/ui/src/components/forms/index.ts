@@ -42,4 +42,4 @@ export {
 } from './RadioGroup'
 export { Switch, SwitchField, type SwitchFieldProps, type SwitchProps } from './Switch'
 export { GradeRangeField, type GradeRangeFieldProps } from './GradeRangeField'
-export { PlainInput, PlainCheckbox, PlainTextarea, type PlainInputProps, type PlainCheckboxProps, type PlainTextareaProps } from './Plain'
+export { PlainInput, PlainCheckbox, PlainSelect, PlainTextarea, type PlainInputProps, type PlainCheckboxProps, type PlainSelectProps, type PlainTextareaProps } from './Plain'

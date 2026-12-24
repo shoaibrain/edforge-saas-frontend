@@ -5,7 +5,7 @@
  * Checkbox give a control: the Field's id, description and invalid state,
  * and a checkbox's mixed state. The caller's classes are the whole look.
  */
-import { forwardRef, useEffect, useRef, type InputHTMLAttributes, type MutableRefObject, type TextareaHTMLAttributes } from 'react'
+import { forwardRef, useEffect, useRef, type InputHTMLAttributes, type MutableRefObject, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { cn } from '../../utils'
 import { useFieldContext } from './Field'
 
@@ -64,6 +64,31 @@ export const PlainCheckbox = forwardRef<HTMLInputElement, PlainCheckboxProps>(fu
       className={cn('m-0 cursor-pointer appearance-none', className)}
       {...props}
     />
+  )
+})
+
+export type PlainSelectProps = SelectHTMLAttributes<HTMLSelectElement>
+
+/** The browser's own picker of one from a few (ruling 24 Dec 00:26). */
+export const PlainSelect = forwardRef<HTMLSelectElement, PlainSelectProps>(function PlainSelect(
+  { id, disabled, className, 'aria-describedby': ariaDescribedBy, 'aria-invalid': ariaInvalid, children, ...props },
+  ref,
+) {
+  const field = useFieldContext()
+  const describedBy = [ariaDescribedBy, field?.describedBy].filter(Boolean).join(' ') || undefined
+  return (
+    // allow-native-form-control: this is the forms package's own bare select; the kit that uses it draws the field
+    <select
+      ref={ref}
+      id={id ?? field?.controlId}
+      disabled={disabled ?? field?.disabled}
+      aria-describedby={describedBy}
+      aria-invalid={ariaInvalid ?? (field?.invalid ? true : undefined)}
+      className={cn('min-w-0 appearance-none border-0 bg-transparent outline-none', className)}
+      {...props}
+    >
+      {children}
+    </select>
   )
 })
 
