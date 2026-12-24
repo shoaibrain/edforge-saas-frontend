@@ -181,6 +181,9 @@
     "clearFilters": "Clear filters"
   },
   "attendanceRoll": {
+    "notMarked": "Not marked",
+    "notMarkedCount": "<b>{{n}}</b> not marked",
+    "clearMark": "Clear saved mark",
     "faces": "Faces",
     "list": "List",
     "showAs": "Show the class as",
