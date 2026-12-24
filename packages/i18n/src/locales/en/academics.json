@@ -6734,9 +6734,12 @@
     "students_other": "{{count}} students",
     "next": {
       "eyebrow": "Next exam",
-      "inDays_one": "{{name}} start tomorrow",
-      "inDays_other": "{{name}} start in {{count}} days",
-      "today": "{{name}} start today"
+      "inDays_one": "{{name}} starts tomorrow",
+      "inDays_other": "{{name}} starts in {{count}} days",
+      "today": "{{name}} starts today",
+      "inDaysPlural_one": "{{name}} start tomorrow",
+      "inDaysPlural_other": "{{name}} start in {{count}} days",
+      "todayPlural": "{{name}} start today"
     },
     "deny": {
       "what": "Exams are run by teaching staff",

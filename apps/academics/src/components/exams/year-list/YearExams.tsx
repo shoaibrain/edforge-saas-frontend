@@ -107,6 +107,9 @@ function StageSteps({ stage, labels, phone, words }: { stage: ExamStageIndex; la
   )
 }
 
+/** "Winter term exams start", "Send-up Exam starts": the English verb follows the exam's name. */
+const plural = (name: string) => (/exams$/i.test(name.trim()) ? 'Plural' : '')
+
 export function YearExams() {
   const { t, i18n } = useAcademicsI18n()
   const navigate = useNavigate()
@@ -160,8 +163,8 @@ export function YearExams() {
             eyebrow={t('examsList.next.eyebrow')}
             title={
               list.next.days <= 0
-                ? t('examsList.next.today', { name: list.next.row.name })
-                : t('examsList.next.inDays', { name: list.next.row.name, count: list.next.days, n: num(list.next.days) })
+                ? t(`examsList.next.today${plural(list.next.row.name)}`, { name: list.next.row.name })
+                : t(`examsList.next.inDays${plural(list.next.row.name)}`, { name: list.next.row.name, count: list.next.days, n: num(list.next.days) })
             }
             extra={
               <div className="mt-2 flex flex-col gap-1">

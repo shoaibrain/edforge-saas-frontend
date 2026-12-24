@@ -6736,7 +6736,10 @@
       "eyebrow": "अर्को परीक्षा",
       "inDays_one": "{{name}} भोलि सुरु हुन्छ",
       "inDays_other": "{{name}} {{count}} दिनमा सुरु हुन्छ",
-      "today": "{{name}} आज सुरु हुन्छ"
+      "today": "{{name}} आज सुरु हुन्छ",
+      "inDaysPlural_one": "{{name}} भोलि सुरु हुन्छ",
+      "inDaysPlural_other": "{{name}} {{count}} दिनमा सुरु हुन्छ",
+      "todayPlural": "{{name}} आज सुरु हुन्छ"
     },
     "deny": {
       "what": "परीक्षा शिक्षण कर्मचारीले सञ्चालन गर्छन्",
