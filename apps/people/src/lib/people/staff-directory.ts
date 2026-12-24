@@ -108,10 +108,13 @@ export function matchesSearch(row: PersonRow, q: string | undefined, job: string
   return [row.name, job, row.staff.title, ...classesOf(row)].some((v) => v?.toLowerCase().includes(text))
 }
 
-/** A mobile number as leaders see it in a list: "986•• ••• 118". */
+/** A mobile number as leaders see it in a list: "(970) •••-0118" for a US number, "986•• ••• 118" otherwise. */
 export function maskMobile(phone: string | undefined): string | undefined {
   const d = phone?.replace(/\D/g, '') ?? ''
   if (d.length < 7) return undefined
+  // North America: ten digits from 2–9, or written with its +1. A ten-digit mobile elsewhere (98…) is told apart by how it was written.
+  const us = /^\s*(\+1|\(\d{3}\)|\d{3}-\d{3}-)/.test(phone!) ? d.slice(-10) : undefined
+  if (us?.length === 10) return `(${us.slice(0, 3)}) •••-${us.slice(-4)}`
   return `${d.slice(0, 3)}•• ••• ${d.slice(-3)}`
 }
 

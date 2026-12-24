@@ -86,6 +86,8 @@ describe('departments, classes and search', () => {
 
   it('masks the mobile as leaders see it', () => {
     expect(maskMobile('98610 20118')).toBe('986•• ••• 118')
+    expect(maskMobile('(970) 555-0118')).toBe('(970) •••-0118')
+    expect(maskMobile('+1 970 555 0118')).toBe('(970) •••-0118')
     expect(maskMobile(undefined)).toBeUndefined()
   })
 })
