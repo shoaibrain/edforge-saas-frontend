@@ -2,7 +2,8 @@
  * The filter groups of the People phone lists (#756 §6.5, P4 #762). One
  * declaration per list feeds the sheet, the chips, the rows and the live
  * count, so "Show N results" is what the list then shows. OR within a group,
- * AND across groups (`applyFilters`). A list filters rows already loaded.
+ * AND across groups (`applyFilters`). The list filters rows already loaded.
+ * Leave's groups are in `leave-filters.ts`.
  */
 import type { FilterGroup } from '@edforge/ui'
 import { dayStatusOf, type RegisterLine } from './attendance'

@@ -1,7 +1,7 @@
 /**
  * The People phone lists' filter groups (#762, spec §6.5): the groups each
- * list offers, OR within a group and AND across groups, and the count equal to
- * the rows the list then shows.
+ * list offers, OR within a group and AND across groups, and the count equal
+ * to the rows the list then shows.
  */
 import { describe, expect, it } from 'vitest'
 import { applyFilters, filterMatchers, filterSections, type FilterGroup, type FilterValue } from '@edforge/ui'
