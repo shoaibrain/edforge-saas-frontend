@@ -342,6 +342,7 @@ if (!STATIC) {
     for (const e of entries) {
       if (e.status === 'not built yet' || !e.route || !e.persona) lines.push(`${e.key}: not captured (needs a route, a persona and a status other than "not built yet")`)
       else if (e.route.startsWith('/dev/')) lines.push(`${e.key}: route ${e.route} is a dev fixture, not the screen`)
+      for (const [p, st] of Object.entries(e.as ?? {})) if (st === 'not built yet') lines.push(`${e.key}@${p}: not captured (its "as" status for ${p} is "not built yet")`)
       if (e.score === false && e.state !== 'loading') lines.push(`${e.key}: "score": false is only for a loading state; this capture draws ${e.state ?? 'default'} and must be scored`)
       if (e.school !== 'review') lines.push(`${e.key}: set "school": "review" so the capture runs on the review school`)
       if ((e.gaps ?? []).length > GAP_MAX_COUNT) lines.push(`${e.key}: ${e.gaps.length} gap masks; at most ${GAP_MAX_COUNT} per state`)
@@ -375,8 +376,9 @@ if (!STATIC) {
     const results = join(OUT, 'parity', 'results.jsonl')
     const rows = existsSync(results) ? readFileSync(results, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []
     const last = new Map(rows.map((r) => [`${r.id}|${r.device}|${r.theme}`, r]))
-    for (const k of captures) {
-      const e = map.screens[k]
+    // A capture is judged as its own persona and as each persona its `as` names (run as `<id>@<persona>`).
+    for (const k of captures.flatMap((c) => [...(map.screens[c]?.status !== 'not built yet' ? [c] : []), ...Object.entries(map.screens[c]?.as ?? {}).filter(([, st]) => st !== 'not built yet').map(([p]) => `${c}@${p}`)])) {
+      const e = map.screens[k.replace(/@(?!golden-).*$/, '')]
       for (const d of (e.devices ?? []).filter((x) => !SAMPLE || x === 'phone' || x === 'desktop')) {
         for (const t of THEMES) {
           const r = last.get(`${k}|${d}|${t}`)
