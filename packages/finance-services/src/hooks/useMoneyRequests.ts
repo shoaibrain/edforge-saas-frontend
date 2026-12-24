@@ -8,13 +8,9 @@
  * The server gets the requests in its next release, behind the school switch
  * `finMoneyApprovals`. Until both are there `useMoneyRequests` says `off`: show
  * no request and no job that asks for one.
- *
- * The types marked "copy" are the one local copy of edforge PR 2469 at
- * 0893127c71d154dbf662eec31461caef668ae270. `unpublished-types.test.ts` fails
- * when @aibrains/shared-types has them: import those and delete these.
  */
 import { useState } from 'react'
-import type { CreateCreditNoteDto, CreateDiscountRuleDto, CreateInstalmentPlanDto, FinanceApprovalItem, FinanceApprovalsResponse, InstalmentPlanView, UpdateDiscountRuleDto } from '@aibrains/shared-types'
+import type { CreateCreditNoteDto, CreateDiscountRuleDto, CreateInstalmentPlanDto, FinanceApprovalItem, FinanceApprovalsResponse, InstalmentPlanView, MoneyRequest, UpdateDiscountRuleDto } from '@aibrains/shared-types'
 import { apiGet, apiPost } from '@edforge/api-client'
 import { given, metaFor, seg, useKindPages, useKindRead, useKindWrite, type Access, type Id, type ListPage } from '@edforge/api-client/hooks'
 import { IdempotencyKeys } from '@edforge/api-client/idempotency'
@@ -24,38 +20,16 @@ import { discountRuleKeys } from './useDiscountRules'
 import { ledgerAuditKeys } from './useLedgerAudit'
 import { paymentKeys } from './usePayments'
 
-/** Copy. */
-export type MoneyRequestKind = 'credit_note' | 'invoice_void' | 'payment_void' | 'instalment_plan' | 'cheque_bounce' | 'discount_rule' | 'discount_rule_change'
-/** Copy. `approving` lasts while an approval is being carried out. */
-export type MoneyRequestStatus = 'pending' | 'approving' | 'approved' | 'declined' | 'withdrawn'
+export type MoneyRequestKind = MoneyRequest['kind']
+/** `approving` lasts while an approval is being carried out. */
+export type MoneyRequestStatus = MoneyRequest['status']
+/**
+ * `amount` is the payment, what the invoice still asks, the plan's total, or a fixed
+ * discount's value: 0 for a percentage discount, so show its `details` instead.
+ */
+export type MoneyRequestRecord = MoneyRequest
 
-/** Copy. */
-export interface MoneyRequestRecord {
-  id: string
-  schoolId: string
-  kind: MoneyRequestKind
-  status: MoneyRequestStatus
-  reason: string
-  /** The payment, what the invoice still asks, the plan's total, or a fixed discount's value. 0 for a percentage discount: show its `details` instead. */
-  amount: number
-  currency: string
-  studentIds: string[]
-  /** The invoice, payment or discount it changes. Anything new has none. */
-  targetId?: string
-  /** The credit note, plan or discount as it was asked for. */
-  details?: Record<string, unknown>
-  requestedBy: string
-  requestedAt: string
-  decidedBy?: string
-  decidedAt?: string
-  approvalNotes?: string
-  declineReason?: string
-  /** What the approval made or changed. */
-  resultId?: string
-  updatedAt: string
-}
-
-/** Copy, as one shape per kind. */
+/** What can be asked, one shape per kind: the published body leaves every field optional. */
 export type MoneyAsk = { reason: string } & (
   | { kind: 'credit_note'; creditNote: Omit<CreateCreditNoteDto, 'type'> & { type: CreditNoteReasonCode } }
   | { kind: 'invoice_void'; invoiceId: string }
@@ -68,28 +42,11 @@ export type MoneyAsk = { reason: string } & (
   | { kind: 'discount_rule_change'; discountRuleId: string; discountRuleChange: UpdateDiscountRuleDto }
 )
 
-/** Copy: a plan the principal approved waits for the family to agree before it starts. */
-export type PaymentPlan = Omit<InstalmentPlanView, 'state'> & {
-  state: InstalmentPlanView['state'] | 'awaiting_family'
-  agreedAt?: string
-  agreedBy?: string
-  /** `family` agreed in the app; `recorded` by the office on their behalf. */
-  agreedVia?: 'family' | 'recorded'
-}
+/** A plan the principal approved waits (`awaiting_family`) for the family to agree before it starts. */
+export type PaymentPlan = InstalmentPlanView
 
-/** Copy: the kinds and fields the list of approvals gains. */
-export type MoneyApproval = Omit<FinanceApprovalItem, 'kind'> & {
-  kind: FinanceApprovalItem['kind'] | MoneyRequestKind
-  targetId?: string
-  /** True for the person who asked, while it waits. */
-  canWithdraw?: boolean
-  withdraw?: FinanceApprovalItem['approve']
-}
-export type MoneyApprovals = Omit<FinanceApprovalsResponse, 'items' | 'counts' | 'kinds'> & {
-  items: MoneyApproval[]
-  counts: Partial<Record<MoneyApproval['kind'], number>>
-  kinds: MoneyApproval['kind'][]
-}
+export type MoneyApproval = FinanceApprovalItem
+export type MoneyApprovals = FinanceApprovalsResponse
 
 interface MoneyRequestFilters {
   status?: MoneyRequestStatus

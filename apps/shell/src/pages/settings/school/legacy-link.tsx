@@ -15,7 +15,7 @@ import { useShell } from '@/lib/shell-context'
 import { SettingsFrame } from '@/components/settings/SettingsShared'
 
 /** The page (and School profile section) that replaced each old tab. */
-export const TAB_PAGES: Record<string, { to: string; hash?: string }> = {
+const TAB_PAGES: Record<string, { to: string; hash?: string }> = {
   config: { to: '/settings/school', hash: 'identity' },
   'academic-setup': { to: '/academics/setup/year' },
   attendance: { to: '/settings/school', hash: 'attendance' },

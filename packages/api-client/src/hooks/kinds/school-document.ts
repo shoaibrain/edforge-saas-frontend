@@ -4,9 +4,9 @@
  */
 import type { AddRecordDocumentDto, AddRecordDocumentResponseDto, ExpiringDocumentsResponseDto, RecordDocumentListDto, RecordDocumentResponseDto } from '@aibrains/shared-types'
 import { apiDelete, apiGet, apiPost } from '../../index'
-import { asStaff, seg, SLOW_MS, useKindRead, useKindWrite, withSchool, type Access, type Id } from './read'
+import { asStaff, seg, SLOW_MS, useKindRead, useKindWrite, withSchool, type Access, type Id, type KindRead } from './read'
+import { useOwnAccount } from './staff'
 import { store } from './store'
-import type { ExpiringPaper, NewPaperKind } from './unpublished'
 
 export { DocumentUploadError } from './store'
 
@@ -16,8 +16,11 @@ export interface PaperOwner {
   vehicleId?: Id
 }
 
+/** False while the page names a staff member or a bus and doesn't have their id, so the school's own papers never show in their place. */
+const known = (owner: PaperOwner) => Object.values(owner).every(Boolean)
+
 export const schoolDocumentKeys = {
-  list: (schoolId: Id, { staffId, vehicleId }: PaperOwner = {}) => ['record-documents', schoolId, staffId ?? vehicleId ?? 'school'] as const,
+  list: (schoolId: Id, owner: PaperOwner = {}) => ['record-documents', schoolId, known(owner) ? (owner.staffId ?? owner.vehicleId ?? 'school') : 'not-known'] as const,
   expiring: (schoolId: Id, withinDays: number) => ['record-documents', schoolId, 'expiring', withinDays] as const,
 }
 
@@ -27,9 +30,6 @@ function base({ staffId, vehicleId }: PaperOwner) {
   return vehicleId ? `/academics/transport/vehicles/${seg(vehicleId)}/documents` : '/academics/school-documents'
 }
 
-/** False while the page names a staff member or a bus and doesn't have their id, so the school's own papers never show in their place. */
-const known = (owner: PaperOwner) => Object.values(owner).every(Boolean)
-
 export function useSchoolDocuments(schoolId: Id, { canRead, ...owner }: Access & PaperOwner = {}) {
   return useKindRead({
     queryKey: schoolDocumentKeys.list(schoolId, owner),
@@ -38,16 +38,28 @@ export function useSchoolDocuments(schoolId: Id, { canRead, ...owner }: Access &
   })
 }
 
+/**
+ * The signed-in person's own papers, each with the day it runs out. `missing` for someone who is not staff.
+ * The school adds and replaces papers; a teacher has no right to on the server.
+ */
+export function useOwnPapers(schoolId: Id, userId: Id, { canRead }: Access = {}): KindRead<RecordDocumentListDto> {
+  const own = useOwnAccount(userId, { canRead })
+  const papers = useSchoolDocuments(schoolId, { staffId: own.data?.staffId, canRead })
+  if (papers.state === 'off') return papers
+  if (own.state !== 'ready') return { ...own, data: undefined }
+  return own.data?.staffId ? papers : { ...own, state: 'missing', data: undefined }
+}
+
 /** Papers past their date, or reaching it within `withinDays` (at most 120). The first warning comes at 60 days. */
 export function useExpiringDocuments(schoolId: Id, withinDays = 60, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: schoolDocumentKeys.expiring(schoolId, withinDays),
-    fetch: () => apiGet<Omit<ExpiringDocumentsResponseDto, 'items'> & { items: ExpiringPaper[] }>('/academics/school-documents/expiring', { schoolId, withinDays }, asStaff),
+    fetch: () => apiGet<ExpiringDocumentsResponseDto>('/academics/school-documents/expiring', { schoolId, withinDays }, asStaff),
     ready: !!schoolId, feature: 'acadRecordDocuments', canRead, staleTime: SLOW_MS,
   })
 }
 
-type DocumentDetails = Omit<AddRecordDocumentDto, 'fileName' | 'fileType' | 'fileSize' | 'documentType'> & { documentType: AddRecordDocumentDto['documentType'] | NewPaperKind }
+type DocumentDetails = Omit<AddRecordDocumentDto, 'fileName' | 'fileType' | 'fileSize'>
 
 /**
  * Adds a document: announces it, stores the file, then confirms it. When the

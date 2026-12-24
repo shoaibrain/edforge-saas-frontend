@@ -54,8 +54,10 @@ import {
   staffSummary,
   todaySummary,
 } from '../fixtures/sample-school/day'
+import { staffPapers } from '../fixtures/sample-school/papers'
 import { LESSONS, LEFT_ON, MONEY_TODAY } from '../fixtures/sample-school/drawn'
 import { LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY } from '../fixtures/sample-school/money'
+import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
 import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt } from '../fixtures/sample-school/transport'
 import { byName, duplicateCandidates, movementsBetween, secondRecords, studentListItem, studentsListed, studentsViewOf } from '../fixtures/sample-school/students'
 import { examsFor, readsExams } from '../fixtures/sample-school/exams'
@@ -128,7 +130,17 @@ const policy = (): AttendancePolicyResponseDto => ({ schoolId: SAMPLE.school.id,
  * The switches the approved screens take as on, each one whose data this school holds. A module's own
  * switches (residence, library) join with its data: on without it, its pages would only fail.
  */
-const SWITCHES_ON = { acadStudentLeave: true, acadApprovalsInbox: true, acadCalendarEventDetail: true, acadFamilyCount: true, acadLessonLog: true, acadTransport: true, acadBusTracking: true }
+export const SWITCHES_ON = {
+  acadStudentLeave: true,
+  acadApprovalsInbox: true,
+  acadCalendarEventDetail: true,
+  acadFamilyCount: true,
+  acadAttendanceNudge: true,
+  acadLessonLog: true,
+  acadRecordDocuments: true,
+  acadTransport: true,
+  acadBusTracking: true,
+}
 const refused = (code: string) => HttpResponse.json({ code, message: 'Permission denied' }, { status: 403 })
 /** Who the server lets read the school's money: no persona named is a test's own office reader. */
 const readsMoney = (persona?: string) => !persona || ['admin', 'principal', 'vice-principal', 'accountant'].includes(persona)
@@ -294,6 +306,10 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return s ? HttpResponse.json(s.dto) : notFound(new URL(request.url).pathname)
     }),
 
+    http.get(`${A}/staff/:staffId/documents`, ({ params }) => {
+      const papers = staffPapers(String(params.staffId), persona)
+      return papers ? HttpResponse.json(papers) : refused('DOCUMENT_TYPE_NOT_ALLOWED')
+    }),
     http.get(`${A}/section-attendance`, ({ request }) => {
       const url = new URL(request.url)
       const s = sectionById(url.searchParams.get('sectionId'))
@@ -398,6 +414,10 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return HttpResponse.json(day)
     }),
     http.get('/api/users/summary', () => HttpResponse.json({ items: staffLastSeen() })),
+    http.get('/api/users/:userId/display-name', ({ params }) => {
+      const p = SAMPLE.personas.find((x) => x.userId === params.userId)
+      return p ? HttpResponse.json({ userId: p.userId, displayName: name(p) }) : undefined
+    }),
     http.get('/api/users/:userId', ({ params }) => {
       const p = SAMPLE.personas.find((x) => x.userId === params.userId)
       return p ? HttpResponse.json({ userId: p.userId, firstName: p.firstName, lastName: p.lastName, displayName: name(p), ...(p.staffId && { staffId: p.staffId }) }) : undefined
@@ -414,6 +434,22 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const url = new URL(request.url)
       return ['studentId', 'familyId', 'search'].some((k) => url.searchParams.has(k)) ? undefined : HttpResponse.json(page(PAYMENTS_TODAY, url))
     }),
+    // The two receipts the receipt screen draws, and the money decisions about them.
+    http.get('/api/finance/payments/:paymentId', ({ params }) => {
+      const drawn = DRAWN_RECEIPTS.find((r) => r.payment.id === params.paymentId)
+      return !readsMoney(persona) ? refused('FORBIDDEN') : drawn && HttpResponse.json(drawn.payment)
+    }),
+    http.get('/api/finance/payments/:paymentId/receipt', ({ params }) => {
+      const drawn = DRAWN_RECEIPTS.find((r) => r.payment.id === params.paymentId)
+      return !readsMoney(persona) ? refused('FORBIDDEN') : drawn && HttpResponse.json(drawn.receipt)
+    }),
+    // No invoice or receipt has a message held here, and none bounced.
+    http.get('/api/finance/schools/:schoolId/billing-messages', () => (readsMoney(persona) ? HttpResponse.json({ items: [] }) : refused('FORBIDDEN'))),
+    http.get('/api/finance/schools/:schoolId/money-requests', () => (readsMoney(persona) ? HttpResponse.json({ items: [], hasMore: false }) : refused('FORBIDDEN'))),
+    http.get('/api/finance/schools/:schoolId/refunds', () => (readsMoney(persona) ? HttpResponse.json({ items: [waitingRefund()], hasMore: false }) : refused('FORBIDDEN'))),
+    http.get('/api/finance/schools/:schoolId/approvals', () =>
+      readsMoney(persona) ? HttpResponse.json({ items: [{ id: waitingRefund().id, kind: 'refund', paymentId: WAITING_RECEIPT.payment.id, canDecide: persona === 'principal', canWithdraw: persona === 'accountant' }], truncated: false }) : refused('FORBIDDEN'),
+    ),
     // The late ones, asked for as late. The year's other invoices are not held, so any other question is not answered.
     http.get('/api/finance/schools/:schoolId/invoices', ({ request }) => {
       if (!readsMoney(persona)) return refused('FORBIDDEN')
@@ -423,7 +459,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return HttpResponse.json(page(LATE_INVOICES.filter((i) => !student || i.studentId === student), url))
     }),
     http.get('/api/finance/schools/:schoolId/invoices/:invoiceId', ({ params }) => {
-      const invoice = LATE_INVOICES.find((i) => i.id === params.invoiceId)
+      const invoice = LATE_INVOICES.find((i) => i.id === params.invoiceId) ?? DRAWN_RECEIPTS.find((r) => r.invoice.id === params.invoiceId)?.invoice
       return !readsMoney(persona) ? refused('FORBIDDEN') : invoice && HttpResponse.json(invoice)
     }),
     // Ranked by lateness only: the accounts with nothing late are left out, as on the server.

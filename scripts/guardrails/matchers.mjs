@@ -83,6 +83,12 @@ export function findGradientClasses(classString) {
   return classTokens(classString).filter((t) => /^-?bg-(?:gradient-|linear-|radial(?:-|$)|conic(?:-|$))/.test(t))
 }
 
+/** Loading loops (M-14, M-16): skeletons hold still. `animate-pulse` is
+ * already a no-op app-wide; the class only misleads the next reader. */
+export function findLoopingSkeletonClasses(classString) {
+  return classTokens(classString).filter((t) => /^(?:[\w-]+:)*(?:animate-pulse|animate-shimmer|v2-skeleton-pulse)$/.test(t))
+}
+
 /** Splits `hover:md:bg-x` into its variant prefix (`hover:md:`) and utility, ignoring colons inside `[...]`. */
 function splitVariant(token) {
   let depth = 0

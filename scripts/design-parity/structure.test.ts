@@ -1,0 +1,81 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { landmarks } from './structure.mjs'
+
+// jsdom lays nothing out: every element gets a visible box, so what is under test is which element is read.
+const box = Element.prototype.getBoundingClientRect
+beforeAll(() => {
+  // jsdom leaves opacity unset, which reads as 0.
+  document.head.innerHTML = '<style>* { opacity: 1 }</style>'
+  Element.prototype.getAnimations = () => []
+  Element.prototype.getBoundingClientRect = () => ({ x: 10, y: 10, left: 10, top: 10, right: 210, bottom: 50, width: 200, height: 40, toJSON: () => ({}) })
+})
+afterAll(() => {
+  Element.prototype.getBoundingClientRect = box
+})
+
+const STAGE = 'rgb(230, 225, 216)'
+const GROUND = 'rgb(242, 239, 233)'
+const content = '<header><h1>Receipt</h1></header><a href="#">Share</a>'
+const sidebar = '<aside><a href="#">Home</a></aside>'
+
+function read(html: string) {
+  document.body.style.backgroundColor = STAGE
+  document.body.innerHTML = html
+  return landmarks([])
+}
+
+describe.each([
+  ['a <main>', `<div style="background-color: rgb(1, 2, 3)">${sidebar}<main style="background-color: ${GROUND}">${content}</main></div>`],
+  ['no <main>, only #main-content', `<div style="background-color: ${GROUND}">${sidebar}<div><div id="main-content">${content}</div></div></div>`],
+])('landmarks on a page with %s', (_shape, html) => {
+  it('reads the content, its title, its ground and the frame around it', () => {
+    const marks = read(html)
+    expect(marks.ground).toEqual([242, 239, 233])
+    expect(marks.title).toBeTruthy()
+    expect(marks.navLabels).toEqual(['home'])
+  })
+
+  it('reads a changed ground as changed', () => {
+    expect(read(html.replace(GROUND, 'rgb(225, 235, 255)')).ground).toEqual([225, 235, 255])
+  })
+})
+
+it('keeps a <main> page on <main>: a painted wrapper is not its ground, and #main-content does not replace it', () => {
+  expect(read(`<div style="background-color: ${GROUND}"><main>${content}</main></div>`).ground).toEqual([230, 225, 216])
+  expect(read(`<div id="main-content"><h1>Frame</h1><main></main></div>`).title).toBeFalsy()
+})
+
+const roles = (html: string) => Object.fromEntries((read(html).typeLooks as { role: string; size: number }[]).map((t) => [t.size, t.role]))
+const sized = (size: number, word: string) => `<span style="font-size: ${size}px">${word}</span>`
+
+describe('a place in the dock', () => {
+  const design = `<main></main><nav class="dock"><div class="cap"><button class="tab">${sized(11, 'Today')}</button></div></nav>`
+  const app = `<main></main><nav class="ef-dock"><a href="/today">${sized(11, 'Today')}</a></nav>`
+
+  it('reads the same as the design button or the app link', () => {
+    expect(roles(design)).toEqual({ 11: 'a' })
+    expect(roles(app)).toEqual({ 11: 'a' })
+  })
+
+  it('keeps a button that does something a button, in the dock and outside it', () => {
+    expect(roles(`<main><button class="tab">${sized(12, 'All')}</button></main><nav class="dock"><button class="circ">${sized(13, 'Search')}</button></nav>`)).toEqual({ 12: 'button', 13: 'button' })
+  })
+})
+
+describe('a face', () => {
+  const dim = 'opacity: 0.5; background-color: rgb(9, 9, 9)'
+  const looks = (html: string) => (read(`<main>${html}</main>`).surfaceLooks as { fill: number[] | null }[]).filter((l) => l.fill?.[0] === 9)
+
+  it('is no surface of its own, as initials in the app or the design', () => {
+    expect(looks(`<span data-avatar="initials" style="${dim}">AB</span><span class="ef-av" style="${dim}">AB</span>`)).toEqual([])
+  })
+
+  it('still reads a loading circle and an icon disc that borrow the face class', () => {
+    expect(looks(`<span class="ef-av ef-skel" style="${dim}"></span>`)).not.toEqual([])
+    expect(looks(`<span class="ef-av" style="${dim}"><svg></svg></span>`)).not.toEqual([])
+  })
+
+  it('leaves any other dimmed circle a surface', () => {
+    expect(looks(`<span style="${dim}">AB</span>`)).not.toEqual([])
+  })
+})

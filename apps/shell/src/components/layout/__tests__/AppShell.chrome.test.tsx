@@ -9,11 +9,12 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
 import { act, render, screen, within } from '@testing-library/react'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { GalleryVerticalEnd } from 'lucide-react'
 import { initI18n } from '@edforge/i18n'
 import { MobilePageFrame, useTaskDone, useTaskFrame } from '@edforge/ui'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
+import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 
 const layout = vi.hoisted(() => ({ current: 'phone' as 'phone' | 'desktop' | 'tablet' }))
 const route = vi.hoisted(() => ({ path: '/finance' }))
@@ -56,7 +57,6 @@ vi.mock('../Breadcrumbs', () => ({ Breadcrumbs: () => null }))
 vi.mock('../Dock', () => ({
   Dock: ({ device }: { device: string }) => <nav aria-label="Main" data-device={device} />,
   useSearchAvailable: () => false,
-  useGoBack: () => () => undefined,
   usePushedBack: () => undefined,
 }))
 vi.mock('../SchoolSwitcher', () => ({ SchoolSwitcher: () => null, SchoolChoiceList: () => null }))
@@ -308,6 +308,57 @@ describe('AppShell v2 task (DK-16)', () => {
     expect(tabBar()).not.toBeInTheDocument()
   })
 
+  function WriteNotice() {
+    useFramePage()
+    useDockPlace({ shape: 'task', kind: 'Notice and form' })
+    useTaskFrame({ title: 'New notice' })
+    return (
+      <div data-page-head="">
+        <h1>New notice</h1>
+      </div>
+    )
+  }
+
+  it.each([
+    ['phone', 'h-[var(--safe-top,0px)]'],
+    ['tablet in the hand', 'h-14'],
+  ] as const)('on a %s, a task page that draws its own head is named once', (device, height) => {
+    route.path = '/dev/golden/task'
+    if (device !== 'phone') {
+      layout.current = 'tablet'
+      touch.wide = true
+    }
+    render(
+      <AppShell>
+        <WriteNotice />
+      </AppShell>,
+    )
+    const bar = document.querySelector('[data-task-title-bar]') as HTMLElement
+    expect(bar).toHaveClass(height)
+    expect(within(bar).queryByRole('heading')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  })
+
+  function SavedRoll() {
+    useFramePage()
+    useEffect(() => {
+      const handle = publishPhoneChrome({ chrome: 'pushed', title: 'Grade 8 B attendance', pageBack: { label: 'Grade 8 B', onPress: () => undefined } })
+      return () => handle.release()
+    }, [])
+    return <p>saved</p>
+  }
+
+  it('a v2 page that says it is pushed, with its way back, has no task bar on a task route', () => {
+    route.path = '/academics/classrooms/sec-8b/attendance'
+    render(
+      <AppShell>
+        <SavedRoll />
+      </AppShell>,
+    )
+    expect(document.querySelector('[data-task-bar]')).toBeNull()
+    expect(document.querySelector('[data-task-cancel]')).toBeNull()
+  })
+
   it('an old task route keeps its Cancel bar', () => {
     route.path = '/academics/students/new'
     render(
@@ -427,5 +478,16 @@ describe('AppShell offline notice (S13-09)', () => {
     )
     expect(screen.getByRole('status')).toHaveTextContent('No internet. Changes are saved once you are back online.')
     online.mockRestore()
+  })
+
+  it.each([
+    ['the offline line', <p key="line" role="status" className="ef-fresh offline-line">As of 9:40 AM · offline</p>],
+    ['a banner marked as its offline notice', <p key="banner" role="status" data-page-offline="">As of 9:40 AM · offline</p>],
+  ])('a page that draws %s is the one notice (design 2.0.2)', (_what, own) => {
+    layout.current = 'desktop'
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    render(<AppShell>{own}</AppShell>)
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('status')).toHaveTextContent('As of 9:40 AM · offline')
   })
 })

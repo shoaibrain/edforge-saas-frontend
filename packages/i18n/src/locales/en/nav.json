@@ -212,6 +212,7 @@
   },
   "userMenu": {
     "label": "Your account, {{name}}",
+    "labelWithRole": "Your account, {{name}}, {{role}}",
     "roleAt": "{{role}} · {{school}}",
     "languageSaveFailed": "Your language is set on this device, but we couldn't save it to your account."
   },
@@ -237,6 +238,7 @@
     "allSchoolsCount": "All schools · {{n}}"
   },
   "phoneTabs": {
+    "curriculum": "Curriculum",
     "calendar": "Calendar",
     "today": "Today",
     "classes": "Classes",
@@ -263,7 +265,18 @@
     "counter": "Counter",
     "billStudents": "Bill students",
     "settings": "Settings",
-    "messages": "Messages"
+    "messages": "Messages",
+    "collections": "Collections",
+    "healthRoom": "Health room",
+    "care": "Care",
+    "rooms": "Rooms",
+    "timetable": "Timetable",
+    "inquiries": "Inquiries",
+    "meetingDay": "Meeting day",
+    "print": "Print",
+    "trips": "Trips",
+    "buses": "Buses",
+    "documents": "Documents"
   },
   "dock": {
     "needYou_one": "{{label}} {{n}}, needs you",
@@ -306,7 +319,7 @@
   },
   "search": {
     "label": "Search for a name",
-    "trigger": "Search for a student, parent, teacher, class or invoice",
+    "trigger": "Search for a name: student, parent, teacher, class or invoice",
     "hint": "Search for a name",
     "title": "Search",
     "try": "Try {{example}}",

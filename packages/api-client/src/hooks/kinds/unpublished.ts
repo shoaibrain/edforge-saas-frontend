@@ -6,6 +6,7 @@
 import type {
   AbsenceTextSendDto,
   ApprovalNudgeRequestDto,
+  AssignTransportDto,
   BoardingScansDto,
   BusTripDirection,
   CalendarEventDto,
@@ -15,16 +16,20 @@ import type {
   ConversationMessagesDto,
   ConversationPartyDto,
   ConversationSummaryDto,
-  DuplicateCandidateGroupDto,
-  ExpiringDocumentDto,
-  InquiryActivityResponseDto,
-  InquiryResponseDto,
+  Gender,
   LessonResponseDto,
   MessageAttachmentDto,
   NoticeResponseDto,
+  ResidenceOccupancyResponseDto,
+  ResidenceRoomResponseDto,
+  ResidencyResponseDto,
   RouteStop,
+  SaveResidenceRoomDto,
   StartConversationDto,
   SystemInboxItemDto,
+  TransportAssignmentResponseDto,
+  TransportRiderDto,
+  TransportRouteResponseDto,
   TripViewDto,
   WhatsappQueueDto,
 } from '@aibrains/shared-types'
@@ -84,74 +89,6 @@ export interface MyTrip {
 type Scan = BoardingScansDto['scans'][number]
 /** A card scanned, or a tap on the student. PR 2413, same commit. */
 export type RiderScan = Scan | (Omit<Scan, 'code'> & { studentId: string })
-
-/** Who is class teacher of what. PR 2410 at 972415f3f7e20e2ca6669be14f4beb6078c26c93. */
-export interface ClassTeachers {
-  /** Null when no year was asked for and the school has no current one. */
-  academicYearId: string | null
-  items: { staffId: string; sections: { sectionId: string; sectionName: string; gradeLevel?: string; sectionLetter?: string }[] }[]
-}
-
-/** Offering a grade's courses again in another term. PR 2411 at f831d51684bbb05bfb537739e108c6caf7239d77. */
-export interface CopyOfferings {
-  fromSessionId: string
-  toSessionId: string
-  gradeLevel: string
-}
-
-export interface CopiedOfferings extends CopyOfferings {
-  dryRun: boolean
-  created: {
-    sourceCourseOfferingId: string
-    /** Absent on a dry run. */
-    courseOfferingId?: string
-    courseId: string
-    courseCode?: string
-    courseName?: string
-    localCourseCode?: string
-    localCourseTitle?: string
-  }[]
-  skipped: {
-    sourceCourseOfferingId: string
-    courseId: string
-    courseCode?: string
-    reason: 'ALREADY_OFFERED' | 'COURSE_NOT_FOUND' | 'COURSE_INACTIVE' | 'COURSE_ARCHIVED' | 'COURSE_OTHER_YEAR'
-  }[]
-}
-
-type DuplicateStudent = DuplicateCandidateGroupDto['students'][number]
-/** A pair that may be one student, with the class each is in. PR 2450 at 5db1242483b21e104d39098cf07d46faa635d733. */
-export type DuplicateGroup = Omit<DuplicateCandidateGroupDto, 'students'> & { students: (DuplicateStudent & { sectionName?: string; gradeLevel?: string })[] }
-
-/** PR 2451 at 1f76398ccc54314861383412721f3c5afbefac1a, with the three below. */
-export type LostReason = 'chose_other_school' | 'fees' | 'distance' | 'no_seat' | 'no_response' | 'moved_away' | 'other'
-export type InquiryRecord = InquiryResponseDto & { lostReasonCode?: LostReason }
-/** A call, visit or note, with who wrote it. Older entries and those from the public form have no name. */
-export type InquiryEntry = InquiryActivityResponseDto & { createdByName?: string }
-/** True when the guardian came from the inquiry: pickup starts off, and the office confirms who may collect the student. */
-export interface PickupToConfirm {
-  guardianPickupToConfirm: boolean
-}
-
-/** Kinds of school and bus paper. PR 2453 at 65ed684db155ec5ae988f3778e3a43c556d83a73. */
-export type NewPaperKind =
-  | 'operating_licence'
-  | 'affiliation'
-  | 'fire_safety'
-  | 'building_permit'
-  | 'vehicle_registration'
-  | 'vehicle_inspection'
-  | 'vehicle_insurance'
-  | 'vehicle_permit'
-  | 'vehicle_other'
-
-/** When a paper runs out. PR 2454 at 6246c727bd0ed78c89da1d8831a3e94e132c3b64. */
-export type ExpiringPaper = Omit<ExpiringDocumentDto, 'ownerType'> & {
-  ownerType: ExpiringDocumentDto['ownerType'] | 'vehicle'
-  /** The staff member, or the school. Absent when the server couldn't look it up. */
-  ownerName?: string
-  warnStage?: 'expired' | '30' | '60' | 'later'
-}
 
 /** A class's lessons as an ordered plan. PR 2447 at da30c0652338eb2c6096f66caf7df16cb0a6e416. */
 export interface LessonCounts {
@@ -384,3 +321,42 @@ export type AbsenceNoteQueue = WhatsappQueueDto & { readOnly?: boolean }
 type AbsenceOutcome = AbsenceTextSendDto['recipients'][number]
 /** One round of notes, with a reason added in PR 2484: the day's attendance for that student isn't finished. */
 export type AbsenceNotesSent = Omit<AbsenceTextSendDto, 'recipients'> & { recipients: (Omit<AbsenceOutcome, 'reason'> & { reason?: AbsenceOutcome['reason'] | 'register_not_final' })[] }
+
+/** Where a room sits, who it suits and why it is out of use. PR 2474 at efa59d9765a400fb9ee301296e2ba9c02747632b, with the four below. */
+export interface RoomFacts {
+  floor?: string
+  /** Its place along the corridor: which side, and the order from the stairs or entrance. */
+  position?: { side?: 'left' | 'right'; order: number }
+  /** Grade levels are the school's own codes. A bed given to someone else is a warning, never a refusal. */
+  suits?: { gender?: Gender; gradeLevels?: string[] }
+  /** `until` is only shown: the room takes beds again when it is saved as available, never by itself. */
+  outOfUse?: { reason: string; until?: string }
+}
+export type ResidenceRoom = ResidenceRoomResponseDto & RoomFacts
+export type ResidenceRooms = Omit<ResidenceOccupancyResponseDto, 'rooms'> & { rooms: ResidenceRoom[] }
+/** Null clears a fact, and one left out keeps what the room has. */
+export type RoomToSave = SaveResidenceRoomDto & { [Fact in keyof RoomFacts]?: RoomFacts[Fact] | null }
+/** A bed given although the student doesn't meet the room's rule, or their gender or grade couldn't be read to judge it. */
+export type Stay = ResidencyResponseDto & { warnings?: { code: 'ROOM_RULE_MISMATCH' | 'ROOM_RULE_UNKNOWN'; meta: { rule: 'gender' | 'gradeLevel' } }[] }
+
+/** The ways and weekdays a student rides. PR 2475 at 60b2546d4b1ac4e7b7b07d6419e883b114f9efc5, with the four below. */
+export interface RiderPlan {
+  /** Left out means both ways. */
+  directions?: BusTripDirection[]
+  /** 0 Sunday to 6 Saturday. Left out means every day. */
+  days?: number[]
+}
+export type PutOnRoute = AssignTransportDto & RiderPlan
+export type StudentRoute = TransportAssignmentResponseDto & RiderPlan
+export type RouteRider = TransportRiderDto & RiderPlan
+/** Everyone assigned, by way and by weekday (Sunday first). Free seats on a day are the bus's seats less that day's count. */
+export type BusRoute = TransportRouteResponseDto & { ridersByDirection?: Record<BusTripDirection, number>; ridersByDay?: Record<BusTripDirection, number[]> }
+
+/** When someone was last on EdForge, in a word. PR 2430 at 15a7e59e7be9c926ff973c0e6c0f8d80c520ea6e. */
+export interface StaffActivity {
+  userId: string
+  /** The exact time, for leaders and for the person themselves only. */
+  lastSeenAt?: string
+  /** By the school's calendar day; `earlier` also when they never signed in. Left out until the school uses it, so say nothing. */
+  activityBand?: 'now' | 'today' | 'yesterday' | 'earlier'
+}

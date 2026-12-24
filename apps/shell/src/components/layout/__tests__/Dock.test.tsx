@@ -20,6 +20,7 @@ const state = vi.hoisted(() => ({
   search: {} as Record<string, unknown>,
   hidden: [] as string[],
   counts: {} as Record<string, number | undefined>,
+  needs: new Map<string, number>(),
   canGoBack: false,
   v2: false,
 }))
@@ -57,6 +58,7 @@ vi.mock('../../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserAvatar: ()
 // The v1 dock's tests run with the v2 frame off; the v2 frame's own block turns it on.
 vi.mock('../../../config/nav-v2', async (actual) => ({ ...(await actual<object>()), v2FrameOn: () => state.v2 }))
 vi.mock('../../../hooks/useDockCounts', () => ({ useDockCounts: () => state.counts }))
+vi.mock('../../../hooks/useV2Needs', () => ({ useV2Needs: () => state.needs }))
 vi.mock('../../../hooks/useSidebarModule', () => ({ usePathname: () => state.path }))
 vi.mock('../../../lib/app-modules', () => ({ preloadAppModule: router.preload }))
 vi.mock('../AccountSheet', () => ({
@@ -76,7 +78,7 @@ const STUDENT = { userId: 'u-3', name: 'Sita Student', displayName: 'Sita Studen
 let chrome: PhoneChromeHandle | null = null
 
 function at(path: string, user: Record<string, unknown> = ADMIN, extra: Partial<typeof state> = {}) {
-  Object.assign(state, { path, user, search: {}, hidden: [], counts: {}, canGoBack: false, v2: false }, extra)
+  Object.assign(state, { path, user, search: {}, hidden: [], counts: {}, needs: new Map(), canGoBack: false, v2: false }, extra)
 }
 
 function renderDock(device: DockDevice = 'phone') {
@@ -650,13 +652,13 @@ describe('The v2 frame (v2Frame): every role\'s places from the design, Calendar
   })
 
   it('a teacher: Today, Classes, Students, Calendar, with the classes not marked on Classes', () => {
-    v2('/home', TEACHER, { counts: { classesNotMarked: 2 } })
+    v2('/home', TEACHER, { needs: new Map([['classes', 2]]) })
     renderDock()
     const dock = screen.getByRole('navigation', { name: 'Main' })
     expect(linkNames(dock)).toEqual(['Today', 'Classes 2, need you', 'Students', 'Calendar'])
   })
 
-  it('a student: Today and Calendar until Messages lands on uat; a parent: Today, Fees, Calendar', () => {
+  it("a student: Today and Calendar until Messages lands on uat; a parent: Today and Fees until the family's calendar does", () => {
     v2('/home', STUDENT)
     renderDock()
     expect(linkNames(screen.getByRole('navigation', { name: 'Main' }))).toEqual(['Today', 'Calendar'])
@@ -664,7 +666,7 @@ describe('The v2 frame (v2Frame): every role\'s places from the design, Calendar
     v2('/parent-portal', PARENT)
     renderDock()
     const dock = screen.getByRole('navigation', { name: 'Main' })
-    expect(linkNames(dock)).toEqual(['Today', 'Fees', 'Calendar'])
+    expect(linkNames(dock)).toEqual(['Today', 'Fees'])
     expect(within(dock).getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/parent-portal')
     expect(within(dock).getByRole('link', { name: 'Fees' })).toHaveAttribute('href', '/parent-portal/fees')
   })
@@ -925,6 +927,32 @@ describe('Design 2.0.2: hold Today or Back, and a pushed screen in the v2 frame'
     expect(row()).not.toHaveAttribute('data-ends')
     fireEvent.click(screen.getByRole('button', { name: 'Take attendance' }))
     expect(take).toHaveBeenCalledOnce()
+  })
+
+  for (const device of ['phone', 'ipad'] as const) {
+    it(`${device}: a page that says it is pushed, with its way back, gets the pushed dock on any route`, () => {
+      const change = vi.fn()
+      const back = vi.fn()
+      v2('/academics/students', PRINCIPAL)
+      chrome = publishPhoneChrome({ chrome: 'pushed', title: 'Attendance', hideTabBar: false, pageBack: { label: 'Grade 8 B', onPress: back }, secondaryAction: { label: 'Change attendance', onPress: change } })
+      renderDock(device)
+      expect(row()).toHaveAttribute('data-dock', 'context')
+      expect(screen.queryByRole('group', { name: 'Academics' })).toBeNull()
+      expect(parts()).toEqual(['Back to Grade 8 B', 'Change attendance'])
+      expect(dockOwnsBack()).toBe(true)
+      fireEvent.click(screen.getByRole('button', { name: 'Change attendance' }))
+      expect(change).toHaveBeenCalledOnce()
+      fireEvent.click(screen.getByRole('button', { name: 'Back to Grade 8 B' }))
+      expect(back).toHaveBeenCalledOnce()
+    })
+  }
+
+  it('a pushed frame without its way back keeps the route\'s dock', () => {
+    v2('/academics/students', PRINCIPAL)
+    chrome = publishPhoneChrome({ chrome: 'pushed', title: 'Students', hideTabBar: false })
+    renderDock()
+    expect(screen.getByRole('group', { name: 'Academics' })).toBeInTheDocument()
+    expect(dockOwnsBack()).toBe(false)
   })
 
   it('holding Back opens Go back to: Today, the pages you came through, the page Back opens last', () => {

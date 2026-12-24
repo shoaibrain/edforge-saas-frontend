@@ -77,7 +77,7 @@ export function FilterPill({ filter, value, onChange }: { filter: SheetFilter; v
         <ListboxButton
           aria-label={`${filter.label}: ${shown}`}
           className={cn(
-            'inline-flex h-9 touch:h-11 items-center gap-1.5 whitespace-nowrap rounded-full pe-3 ps-3.5 text-sm font-medium transition-colors duration-150',
+            'inline-flex h-9 touch:h-11 items-center gap-1.5 whitespace-nowrap rounded-full pe-3 ps-3.5 text-sm font-medium leading-5.5 transition-colors duration-150',
             focusRing,
             chosen
               ? 'bg-tint-soft text-tint-ink'
