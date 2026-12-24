@@ -9,8 +9,8 @@ describe('IdentityCell', () => {
   })
 
   it('renders the secondary line when provided', () => {
-    render(<IdentityCell name="Pemba Sherpa" secondary="pemba@school.np" />)
-    expect(screen.getByText('pemba@school.np')).toBeTruthy()
+    render(<IdentityCell name="Pemba Sherpa" secondary="pemba@school.example" />)
+    expect(screen.getByText('pemba@school.example')).toBeTruthy()
   })
 
   it('omits the secondary line when undefined', () => {
