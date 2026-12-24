@@ -1,3 +1,4 @@
+import { formatSchoolTime } from '@edforge/date-utils'
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Upload, UserPlus, Users, WifiOff } from 'lucide-react'
@@ -64,7 +65,7 @@ const IMPORT_HREF = '/academics/students/import'
 const ADMIT_HREF = '/academics/students/new'
 
 export function StudentsList({ schoolId }: { schoolId: string }) {
-  const { t, formatNumber, formatDate } = useAcademicsI18n()
+  const { t, formatNumber, formatDate, i18n } = useAcademicsI18n()
   const navigate = useNavigate()
   const phone = useIsPhone()
   const wide = useMediaQuery('(min-width: 1280px)')
@@ -248,7 +249,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   useDockPlace(docked ? { shape: 'list', kind: 'Student', jobs: admit ? { [t('studentsList.admit')]: { onPress: toAdmit, icon: UserPlus } } : undefined } : null)
   // Figure parity (S3-21): the school's enrolled students, read the same on every width.
   const subLine = sub && !teacher && enrolled !== null && !empty ? <Figure name="students" value={enrolled}>{sub}</Figure> : sub
-  const time = data.updatedAt ? new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(data.updatedAt) : ''
+  const time = data.updatedAt ? formatSchoolTime(new Date(data.updatedAt), { language: i18n.language }) : ''
   let body
   if (denied) body = <NoAccess level={2} title={t('studentsList.deny.title')} who={t('studentsList.deny.body')} />
   else if (err != null && total === 0)
