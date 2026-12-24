@@ -8,7 +8,7 @@
  * the open quick look (`sel`) live in the address. A phone row opens the class.
  */
 import { useCallback, useMemo, useState, useEffect, useRef } from 'react'
-import { useNavigate, useRouter, useSearch } from '@tanstack/react-router'
+import { Link, useNavigate, useRouter, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { Plus, WifiOff } from 'lucide-react'
 import { useFeature } from '@edforge/api-client/features'
@@ -19,6 +19,7 @@ import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { formatSchoolDate, localDigits } from '@edforge/date-utils'
 import { csvCell } from '@edforge/ui/csv'
 import {
+  figureAttrs,
   Button,
   DataTable,
   InlineAlert,
@@ -87,7 +88,7 @@ export function ClassesPage() {
   })
   usePageActions(!inDock && action ? [action] : null)
 
-  const body = loading ? (
+  const content = loading ? (
     <ClassesLoading phone={phone} />
   ) : data.forbidden ? (
     <ClassesNoAccess />
@@ -104,6 +105,17 @@ export function ClassesPage() {
     />
   ) : (
     <ClassesTable c={c} onFind={setFind} />
+  )
+  // The drawing has no way to Grading policies from here; it moves to Settings, and keeps this one until that section exists.
+  const body = (
+    <>
+      {content}
+      {!loading && !data.forbidden && !data.error && (
+        <Link to="/classrooms" search={{ tab: 'policies' } as never} className={cn('inline-flex min-h-11 items-center self-start rounded-lg text-sm font-semibold leading-5.5 text-tint no-underline', focusRing)}>
+          {t('school.tabs.policies')}
+        </Link>
+      )}
+    </>
   )
 
   if (phone) {
@@ -313,6 +325,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
     ) : undefined
 
   const notMarked = rows.filter((r) => r.today === 'notTaken').length
+  const taken = rows.filter((r) => r.today === 'taken').length
   const students = rows.reduce((s, r) => s + r.students, 0)
   const gradeCount = new Set(rows.filter((r) => r.grade).map((r) => r.grade)).size
   const n = (count: number) => <b className="font-semibold text-text-primary">{num(count)}</b>
@@ -330,7 +343,9 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
         {!counselor && dayKnown && (
           <>
             {' · '}
-            {n(notMarked)} {t('classes.facts.notMarked')}
+            <span {...figureAttrs('classroomsTaken', `${taken}/${taken + notMarked}`)}>
+              {n(notMarked)} {t('classes.facts.notMarked')}
+            </span>
             {asOf && <span className="text-phone-footnote leading-4.5"> · {t('classes.facts.asOf', { time: asOf })}</span>}
           </>
         )}
