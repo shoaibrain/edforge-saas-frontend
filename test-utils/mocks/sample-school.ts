@@ -152,7 +152,6 @@ export const SWITCHES_ON = {
   acadStudentDocuments: true,
   acadStaffMessages: true,
 }
-}
 const refused = (code: string) => HttpResponse.json({ code, message: 'Permission denied' }, { status: 403 })
 /** Who the server lets read the school's money: no persona named is a test's own office reader. */
 const readsMoney = (persona?: string) => !persona || ['admin', 'principal', 'vice-principal', 'accountant'].includes(persona)
