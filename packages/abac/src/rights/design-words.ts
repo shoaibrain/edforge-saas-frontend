@@ -24,6 +24,7 @@ const ACTION_IDS: Record<string, string> = {
   'Propose a credit note': 'propose-credit-note', 'Ask to void this invoice': 'ask-to-void', 'Print receipt': 'print-receipt', 'Ask to refund': 'ask-to-refund',
   'Move a student': 'move-student', 'Print room list': 'print-room-list', 'Call family': 'call-family', 'Print note': 'print-note',
   'Tell the family': 'tell-family', Print: 'print', 'Retire bus': 'retire-bus', 'Edit stops': 'edit-stops', 'Print route sheet': 'print-route-sheet',
+  'New post': 'post-to-class', Message: 'message-teacher', 'Assign papers': 'assign-papers', 'Print schedule': 'print-schedule', Share: 'share',
   Mute: 'mute', 'Leave conversation': 'leave-conversation', 'Close inquiry': 'close-inquiry', Replace: 'replace', Remove: 'remove',
 }
 const words = (label: string) =>
@@ -34,5 +35,7 @@ const words = (label: string) =>
     .replace(/^Remind (Sarah|\{name\})$/, 'Remind')
     .replace(/^(Ethan|\{name\}) | for Ethan$/, '')
     .replace(/^Give bed (N|\{bed\})$/, 'Give bed')
+    .replace(/^Message (Claire Greene|\{name\})$/, 'Message')
+    .replace(/^Assign (\d+|\{count\}) papers?$/, 'Assign papers')
 /** An unmapped label comes back as itself, so it can never match an id. */
 export const actionId = (label: string) => ACTION_IDS[words(label)] ?? `no id for "${label}"`

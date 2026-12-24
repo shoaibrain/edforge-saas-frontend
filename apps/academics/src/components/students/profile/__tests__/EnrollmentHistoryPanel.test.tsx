@@ -44,15 +44,15 @@ describe('EnrollmentHistoryPanel', () => {
   it('lists every enrollment newest first, with grade, year, school and why it ended', async () => {
     apiGet.mockImplementation((url: string) =>
       url === '/schools'
-        ? Promise.resolve({ items: [{ schoolId: HERE, name: 'Saraswati' }] })
+        ? Promise.resolve({ items: [{ schoolId: HERE, name: 'Alder Ridge' }] })
         : Promise.resolve({ items: [ssa('y82', '2025-04-14', { date: '2026-04-12', type: 'End of school year' }), ssa('y83', '2026-04-14')] }),
     )
     wrap()
     const list = await screen.findByRole('list', { name: 'Enrollment history' })
     const rows = within(list).getAllByRole('listitem')
-    expect(rows[0]).toHaveTextContent('Grade 6 · 2083 · Saraswati')
+    expect(rows[0]).toHaveTextContent('Grade 6 · 2083 · Alder Ridge')
     expect(rows[0]).toHaveTextContent('Still enrolled')
-    expect(rows[1]).toHaveTextContent('Grade 5 · 2082 · Saraswati')
+    expect(rows[1]).toHaveTextContent('Grade 5 · 2082 · Alder Ridge')
     expect(rows[1]).toHaveTextContent('Ended: End of the school year')
     expect(apiGet).toHaveBeenCalledWith(`/academics/students/${STUDENT}/student-school-associations`, { schoolId: HERE })
   })
