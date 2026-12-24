@@ -179,6 +179,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${TODAY_PAGE}:loading`]: [http.get(`${A}/sections`, ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? held() : undefined))],
   [`${TODAY_PAGE}:empty`]: QUIET_MORNING,
   [`${STUDENT_TODAY}:default`]: [],
+  // A boarder reads the school as it is: the evening routine has no read yet.
+  [`${STUDENT_TODAY}:boarder`]: [],
   [`${STUDENT_TODAY}:offline`]: [],
   [`${STUDENT_TODAY}:empty`]: [http.get(`${A}/classwork`, () => HttpResponse.json({ topics: [], items: [] }))],
   [`${STUDENT_TODAY}:loading`]: [http.get(`${A}/sections`, held)],
