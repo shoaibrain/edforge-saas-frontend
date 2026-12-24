@@ -96,7 +96,7 @@ describe('before typing', () => {
     mount()
     expect(screen.getByText('Try a name')).toBeTruthy()
     expect(screen.getByText('Go to')).toBeTruthy()
-    expect(screen.getByRole('option', { name: /Academics/ })).toBeTruthy()
+    expect(screen.getByRole('option', { name: /Calendar/ })).toBeTruthy()
     const jobs = screen.getByRole('group', { name: 'Your usual jobs' })
     expect(within(jobs).getAllByRole('link').map((a) => a.textContent)).toEqual(['Admit a student', 'Bill students', 'Approve leave'])
     expect(screen.getByText('Needs you')).toBeTruthy()

@@ -40,7 +40,7 @@ export function placesFor(role: V2Role): PlaceEntry[] {
  * is named by its module, as every place is.
  */
 export const GAVE_WAY: Partial<Record<V2Role, { id: string; icon?: LucideIcon; line?: string }>> = {
-  admin: { id: 'academics', line: 'search.about.academics' },
+  admin: { id: 'calendar', line: 'search.about.calendar' },
   principal: { id: 'finance', line: 'search.about.finance' },
   accountant: { id: 'payments', icon: Banknote },
 }
