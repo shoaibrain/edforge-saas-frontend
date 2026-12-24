@@ -23,22 +23,19 @@
  */
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ChevronDown, PanelLeft, Search } from 'lucide-react'
-import { Avatar, BackPill, BarActionButtons, Sheet, TopBar as PhoneBar, Tooltip, cn, type TopBarBack, usePublishedPageActions, useShellScroll, useShellScrollPart, useBarLine } from '@edforge/ui'
+import { Avatar, BackPill, BarActionButtons, Sheet, TopBar as PhoneBar, Tooltip, cn, usePublishedPageActions, useShellScroll, useShellScrollPart, useBarLine } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { type PhoneChrome } from '@edforge/config/phone-chrome'
 import { openAccountSheet } from '@edforge/config/account-sheet'
 import { openSearch } from '@edforge/config/search-channel'
-import { useDockPlaceValue } from '@edforge/config/dock-place'
+import { useDockOwnsBack, useDockPlaceValue } from '@edforge/config/dock-place'
 import { useAuthStore } from '../../stores/auth.store'
-import { useAppStore } from '../../stores/app.store'
 import { useSidebarModule, useActiveNavItem, usePathname } from '../../hooks/useSidebarModule'
 import { useSecureNavGroups } from '../../hooks/useSecureNavItems'
 import { useSchoolChoices } from '../../hooks/useSchoolChoices'
 import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
-import { phonePersona } from '../../lib/phone-persona'
-import { placeAt, pushedFor } from '../../lib/phone-dock'
 import { shortcutLabel } from '../../lib/sidebar-collapse'
-import { useGoBack, useSearchAvailable } from './Dock'
+import { usePushedBack, useSearchAvailable } from './Dock'
 import { Breadcrumbs } from './Breadcrumbs'
 import { SchoolChoiceList } from './SchoolSwitcher'
 
@@ -227,25 +224,6 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
 }
 
 /**
- * A pushed screen's way back on a tablet in the hand: the page's own words when its frame names them,
- * else the place the route returns to (the dock's pushed level), in that place's name.
- */
-function usePushedBack(chrome: PhoneChrome | null): TopBarBack | undefined {
-  const { t } = useTranslation('nav')
-  const pathname = usePathname()
-  const user = useAuthStore((s) => s.user)
-  const schoolId = useAppStore((s) => s.activeSchoolId)
-  const persona = phonePersona(user, schoolId)
-  const parent = pushedFor(pathname, persona)
-  const goBack = useGoBack(parent)
-  const own = chrome?.chrome === 'pushed' || chrome?.taskDone ? chrome.pageBack : undefined
-  if (own) return own
-  if (!parent) return undefined
-  const place = placeAt(parent, persona)
-  return { label: place ? t(`phoneTabs.${place.labelKey}`) : parent === '/settings' ? t('settings') : t('dock.back'), onPress: goBack }
-}
-
-/**
  * iPad: no room at rest; once the title is under it, the title (and the school, with several) in its middle and
  * the screen's actions on the right. With `ipadAtRest` the head holds the actions from the first frame.
  */
@@ -258,8 +236,10 @@ function TabletHead({ chrome }: { chrome: PhoneChrome | null }) {
   const jobs = useDockPlaceValue()?.jobs
   const kept = page && jobs ? page.actions.filter((a) => !(a.label in jobs)) : page?.actions
   const published = page && kept?.length ? { ...page, actions: kept } : null
-  // A pushed screen's "‹ Students" holds the head at rest (kit `ipadHead()`: not .empty with a back).
-  const back = usePushedBack(chrome)
+  // A pushed screen's "‹ Students" holds the head at rest (kit `ipadHead()`: not .empty with a back),
+  // unless the dock leads with Back: then the head is empty at rest (design 2.0.2).
+  const pushedBack = usePushedBack(chrome)
+  const back = useDockOwnsBack() ? undefined : pushedBack
   const atRest = !!published?.ipadAtRest || !!back
   const live = titled || atRest
   // The title stays centred, clear of the actions on its right: both sides give way by the actions' width (kit `fit()`).
