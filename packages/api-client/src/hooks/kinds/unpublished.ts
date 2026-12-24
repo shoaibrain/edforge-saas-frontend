@@ -360,3 +360,21 @@ export interface StaffActivity {
   /** By the school's calendar day; `earlier` also when they never signed in. Left out until the school uses it, so say nothing. */
   activityBand?: 'now' | 'today' | 'yesterday' | 'earlier'
 }
+
+/** edforge 4ee726f (#2380), switch `acadScoreSheets`: one paper's marks for one classroom and part. Only the fields read here. */
+export interface ScoreSheet {
+  examCourseId: string
+  /** A classroom id, or `unassigned`. */
+  sectionId: string
+  part: string
+  state: 'entering' | 'submitted' | 'checked' | 'locked'
+  progress: { students: number; entered: number; notTaking: number; missing: number }
+  /** What the caller may do to the sheet now. */
+  allowed: string[]
+}
+
+/** edforge 4ee726f: `GET /academics/exams/:examId/score-sheets`. */
+export interface ScoreSheetList {
+  examId: string
+  items: ScoreSheet[]
+}

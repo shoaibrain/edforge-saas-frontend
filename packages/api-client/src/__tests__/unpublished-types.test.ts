@@ -25,6 +25,7 @@ it.each([
   ['leaveConversationResultSchema', 'Conversation.muted and event on ConversationPage'],
   ['conversationRecipientsSchema', 'Recipient'],
   ['absenceAutoNoticeSchema', 'AbsenceAutoNotice'],
+  ['scoreSheetListResponseSchema', 'ScoreSheet and ScoreSheetList'],
   ['RESIDENCE_ROOM_RULES', 'RoomFacts and Stay'],
   ['transportRidersQuerySchema', 'RiderPlan and BusRoute'],
   ['attendanceNudgeRequestSchema', 'AttendanceReminder and ReminderOutcome'],

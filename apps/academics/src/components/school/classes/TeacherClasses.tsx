@@ -9,15 +9,16 @@
 import { useMemo } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { MapPin, UserCheck } from 'lucide-react'
-import { usePermission } from '@edforge/abac'
+import { useAcadFlag, usePermission } from '@edforge/abac'
 import { minutesOf, periodClockLabel } from '@edforge/date-utils'
-import { EmptyState, cn, focusRing } from '@edforge/ui'
+import { Button, EmptyState, cn, focusRing } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { clockMinutes, periodsOn, type PeriodLike } from '../../../lib/teacher-classes'
 import { useSchoolClassPeriods } from '../../../hooks/useScheduleResources'
 import type { PhoneClassRow } from '../classrooms/usePhoneClasses'
 import type { Classes } from './useClasses'
 import { ClassCode } from './classes-sheet'
+import { scoresDue, useScoring } from './useScoresDue'
 import type { ClassRow } from './classes-model'
 
 type Translate = (k: string, o?: Record<string, unknown>) => string
@@ -123,6 +124,8 @@ export function TeacherClasses({ c, schoolDays }: { c: Classes; schoolDays: read
   const cards = useMemo(() => teacherCards(c), [c])
   const periods = useSchoolClassPeriods(data.schoolId, cards.length > 0)
   const now = clockMinutes(data.timeZone)
+  const canScore = usePermission('edit', 'exam-scores')
+  const scoring = useScoring(data.schoolId, data.yearId, useAcadFlag('acadScoreSheets') && canScore && cards.length > 0)
 
   if (cards.length === 0) return <EmptyState title={t('classes.teacher.none')} description={t('classes.teacher.noneBody')} />
 
@@ -146,6 +149,7 @@ export function TeacherClasses({ c, schoolDays }: { c: Classes; schoolDays: read
           ...(alsoTeach.length ? [t('classes.teacher.alsoTeach', { subject: new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(alsoTeach) })] : []),
         ].join(' · ')
         const room = next?.classroom.room ?? row.room
+        const scores = scoresDue(scoring, mine.map((m) => m.id))
         return (
           <article key={row.id} className="relative flex flex-col gap-3 rounded-2xl bg-background-secondary p-5 shadow-raised dark:shadow-none dark:ring-[0.5px] dark:ring-separator">
             {/* The card's words are the link, as the frame's card is one; the button sits beside it. */}
@@ -177,7 +181,7 @@ export function TeacherClasses({ c, schoolDays }: { c: Classes; schoolDays: read
                   )}
                 </span>
               )}
-              {!due && row.today === 'taken' && row.present !== undefined && (
+              {!due && !scores && row.today === 'taken' && row.present !== undefined && (
                 <span className="text-phone-footnote leading-4.5 tabular-nums text-text-secondary">{t('classes.teacher.presentToday', { present: num(row.present), total: num(row.students) })}</span>
               )}
             </Link>
@@ -194,7 +198,21 @@ export function TeacherClasses({ c, schoolDays }: { c: Classes; schoolDays: read
                 {t('classes.teacher.take')}
               </button>
             )}
-            {/* Scores due here ("Unit test 2 scores: 12 of 18, close 4:00 PM" + Enter scores) wait on the scoring states read, edforge #2380. */}
+            {/* The drawing adds when scoring closes ("close 4:00 PM"): no read answers that yet. */}
+            {scores && (
+              <div className="flex items-center justify-between gap-3">
+                <span className="min-w-0 text-phone-footnote leading-4.5 tabular-nums text-text-primary">
+                  {t('classes.teacher.scores', { exam: scores.exam })} <b className="font-bold">{t('classes.teacher.scoresCount', { entered: num(scores.entered), total: num(scores.total) })}</b>
+                </span>
+                <Button
+                  variant="gray"
+                  className="shrink-0"
+                  onClick={() => void navigate({ to: '/exams/$examId', params: { examId: scores.examId }, search: { tab: 'marks', paper: scores.paper } as never })}
+                >
+                  {t('classes.teacher.enterScores')}
+                </Button>
+              </div>
+            )}
           </article>
         )
       })}

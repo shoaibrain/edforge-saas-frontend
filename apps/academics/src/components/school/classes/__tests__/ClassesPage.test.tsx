@@ -20,6 +20,7 @@ const who = vi.hoisted(() => ({ role: 'Principal', lead: true, admin: false }))
 const search = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
 const actions = vi.hoisted(() => ({ value: null as unknown }))
 const navigate = vi.hoisted(() => vi.fn())
+const scoring = vi.hoisted(() => ({ value: [] as object[] }))
 
 const remindMutate = vi.fn()
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn() }) }))
@@ -33,6 +34,7 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
+vi.mock('../useScoresDue', async (orig) => ({ ...(await orig<object>()), useScoring: () => scoring.value }))
 vi.mock('@edforge/abac', async () => {
   const { createContext } = await import('react')
   return {
@@ -169,6 +171,7 @@ describe('Classes', () => {
   })
   beforeEach(() => {
     vi.clearAllMocks()
+    scoring.value = []
     Object.assign(who, { role: 'Principal', lead: true, admin: false })
     search.value = {}
     actions.value = null
@@ -229,6 +232,18 @@ describe('Classes', () => {
     expect(screen.queryByRole('columnheader', { name: 'Attendance today' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^To fix/ })).not.toBeInTheDocument()
     expect(actions.value).toBeNull()
+  })
+
+  it('tells a teacher which of their own classes still lacks scores, and opens that paper', () => {
+    Object.assign(who, { role: 'Teacher', lead: false })
+    const sheet = (sectionId: string, entered: number) => ({ examCourseId: 'paper-1', sectionId, part: 'theory', state: 'entering', allowed: ['edit'], progress: { students: 19, entered, notTaking: 1, missing: 18 - entered } })
+    // 9 B Math is this teacher's; 8 A is somebody else's.
+    scoring.value = [{ examId: 'e1', examName: 'Unit test 2', items: [sheet('8a', 3), sheet('9b-math', 12)] }]
+    renderPage()
+    expect(screen.getByText('12 of 18')).toBeInTheDocument()
+    expect(screen.queryByText('3 of 18')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Enter scores' }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/exams/$examId', params: { examId: 'e1' }, search: { tab: 'marks', paper: 'paper-1' } })
   })
 
   it("gives a teacher a card per class, with Take attendance where the roll isn't in", () => {

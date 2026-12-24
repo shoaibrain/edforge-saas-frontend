@@ -48,6 +48,7 @@ export const ACAD_UI_FLAGS = {
   acadStaffReminders: 'internal',
   acadExamReads: 'internal',
   acadPhoneReads: 'internal',
+  acadScoreSheets: 'internal',
   acadSectionsSetup: 'internal',
   // Today buttons the design draws with no page behind them yet.
   acadTodayFindCover: 'sample',
