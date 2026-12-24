@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest'
 // @ts-expect-error plain ESM script without types
 import { seed } from './seed-core.mjs'
 // @ts-expect-error plain ESM script without types
+import { seedWide } from './seed-wide-core.mjs'
+// @ts-expect-error plain ESM script without types
+import { paymentPlan, staff, wideStudents } from './seed-wide-data.mjs'
+// @ts-expect-error plain ESM script without types
 import { MARK, schoolDaysBefore, students } from './seed-data.mjs'
 // @ts-expect-error plain ESM script without types
 import { PERSONAS, personaEmail } from './lib.mjs'
@@ -69,6 +73,15 @@ describe('test school seed', () => {
     for (const key of keys) expect(key).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/)
   })
 
+  it('counts a bulk save that kept no rows as a failure', async () => {
+    const api = fakeApi()
+    const call = async (persona: string, method: string, path: string, body?: any, headers?: Record<string, string>) =>
+      path === '/academics/section-attendance/bulk' ? { status: 201, body: { created: 0, errors: [{ studentId: 's', error: 'ATTENDANCE_WRITE_FAILED' }] } } : api.call(persona, method, path, body, headers)
+    const report = await seed({ call, bundle, today, apply: true })
+    expect(report.failed[0]).toMatch(/^attendance .+: 1 rows not saved \(ATTENDANCE_WRITE_FAILED\)$/)
+    expect(report.made.filter((w: string) => w.startsWith('attendance'))).toEqual([])
+  })
+
   it('uses only reserved contact details', () => {
     for (const g of students().flatMap((s: any) => s.guardians)) {
       expect(g.email).toMatch(/^success\+edf-seed-.+@simulator\.amazonses\.com$/)
@@ -81,5 +94,32 @@ describe('test school seed', () => {
     expect(days).toHaveLength(15)
     expect(days).not.toContain(today)
     expect(days.some((d: string) => new Date(`${d}T12:00:00Z`).getUTCDay() === 6)).toBe(false)
+  })
+})
+
+describe('test school seed, wider round', () => {
+  it('writes nothing on a dry run and refuses while a sink is off', async () => {
+    const api = fakeApi({ sinks: 404 })
+    const report = await seedWide({ call: api.call, bundle, today })
+    expect(report.planned.length).toBeGreaterThan(100)
+    await expect(seedWide({ call: api.call, bundle, today, apply: true })).rejects.toThrow(/test sink/)
+    expect(api.writes).toEqual([])
+  })
+
+  it('creates no account and keeps to the seed school', async () => {
+    const api = fakeApi()
+    await seedWide({ call: api.call, bundle, today, apply: true })
+    expect(api.writes.filter((w) => /^\/users|with-user|\/account$/.test(w.path))).toEqual([])
+    expect(api.writes.filter((w) => w.path.includes('home'))).toEqual([])
+    expect(api.writes.filter((w) => w.path === '/staff').every((w) => w.body.primarySchoolId === 'seed' && !w.body.userId)).toBe(true)
+    expect(api.writes.filter((w) => w.path === '/academics/students')).toHaveLength(wideStudents().length)
+  })
+
+  it('uses unique numbers, reserved contacts and a mix of payments', () => {
+    const students = wideStudents()
+    expect(new Set(students.map((s: any) => s.studentNumber)).size).toBe(60)
+    for (const email of [...staff().map((s: any) => s.email), ...students.map((s: any) => s.guardians[0].email)]) expect(email).toMatch(/@simulator\.amazonses\.com$/)
+    const shares = students.map((s: any) => paymentPlan(s.index).share)
+    expect([1, 0.5, 0].map((v) => shares.filter((x: number) => x === v).length)).toEqual([36, 12, 12])
   })
 })

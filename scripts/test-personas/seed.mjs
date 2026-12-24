@@ -6,9 +6,11 @@
  *
  *   node scripts/test-personas/seed.mjs
  *   node scripts/test-personas/seed.mjs --apply
+ *   node scripts/test-personas/seed.mjs --wide [--apply]   # second round
  */
 import { apiCall, loadBundle, parseFlags, personaTokens } from './node.mjs'
 import { seed } from './seed-core.mjs'
+import { seedWide } from './seed-wide-core.mjs'
 
 const { flags } = parseFlags(process.argv.slice(2))
 const PAUSE_MS = 500
@@ -24,7 +26,7 @@ async function call(persona, method, path, body, headers) {
 try {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kathmandu' }).format(new Date())
   const apply = Boolean(flags.apply)
-  const report = await seed({ call, bundle, today, apply, log: (line) => console.log(line) })
+  const report = await (flags.wide ? seedWide : seed)({ call, bundle, today, apply, log: (line) => console.log(line) })
   for (const [name, rows] of Object.entries(report)) {
     console.log(`\n${name}: ${rows.length}`)
     if (name !== 'made') for (const row of rows) console.log(`  ${row}`)

@@ -82,3 +82,8 @@ node scripts/test-personas/seed.mjs --apply   # writes; refuses unless both test
 Records are marked by the `EDFT-` student number and "Test seed" names, and
 every email goes to the SES simulator. A second run adds only what is missing
 and the newer attendance days.
+
+`--wide` is the second round, run after the first: ten staff records without
+logins, 60 students in grades 6 to 10 with two classes each, about three months
+of attendance, bills paid, part paid, due and late, waiting leave requests and
+calendar entries. The staff are `EDFT-S..`, the students `EDFT-1..`.
