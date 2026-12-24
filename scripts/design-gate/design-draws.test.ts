@@ -1,6 +1,6 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest'
-import { allowedKeys, closureProblems, shapeProblems, tripProblems, vagueElement } from './design-draws.mjs'
+import { describe, expect, it, vi } from 'vitest'
+import { allowedKeys, DESIGN_RULES, closureProblems, shapeProblems, tripProblems, vagueElement } from './design-draws.mjs'
 
 const map = { devices: { phone: [390, 844] }, screens: { 'bill--issued': { design: 'screens/b.html', persona: 'admin', devices: ['phone'] } } }
 const entry = { rule: 'style/decorative-gradient', file: 'packages/ui/a.tsx', capture: 'bill--issued', device: 'phone', element: '.fade', reason: 'the fade the frame draws' }
@@ -35,6 +35,19 @@ describe('design draws list', () => {
     expect(tripProblems([entry, { ...entry, element: '.fade2' }], () => 2)).toEqual([])
     expect(tripProblems([{ ...entry, count: 3 }], () => 3)).toEqual([])
     expect(tripProblems([entry], () => 0).join()).toMatch(/no longer needed/)
+  })
+
+  it('lists a looping live dot, never a still one or a looping loading block', () => {
+    const dot = (size: number, text = '') => ({ children: [], textContent: text, getBoundingClientRect: () => ({ width: size, height: size }) }) as unknown as Element
+    const drawn = (loop: string, el: Element) => {
+      vi.stubGlobal('getComputedStyle', () => ({ animationIterationCount: loop }))
+      return DESIGN_RULES['style/looping-skeleton'](el)
+    }
+    expect(drawn('infinite', dot(8))).toBe(true)
+    expect(drawn('1', dot(8))).toBe(false)
+    expect(drawn('infinite', dot(40))).toBe(false)
+    expect(drawn('infinite', dot(8, 'Loading'))).toBe(false)
+    vi.unstubAllGlobals()
   })
 
   it('a golden capture vouches only for files its own golden page draws', { timeout: 30_000 }, async () => {

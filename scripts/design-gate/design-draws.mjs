@@ -43,6 +43,12 @@ export const DESIGN_RULES = {
     const beside = el.parentElement && [...el.parentElement.children].some((c) => c !== el && (heading(c) || c.querySelector('h1,h2,h3,h4,h5,h6,[role=heading]')))
     return filled && round && icon && quiet && beside
   },
+  // Only a live dot: small, empty and breathing. A loading block that loops is never listed (M-14, M-16).
+  'style/looping-skeleton': (el) => {
+    const { width, height } = el.getBoundingClientRect()
+    const loops = getComputedStyle(el).animationIterationCount.split(',').some((n) => n.trim() === 'infinite')
+    return loops && width <= 12 && height <= 12 && !el.children.length && !el.textContent.trim()
+  },
 }
 
 /** Shape problems in the list (no design needed). */
