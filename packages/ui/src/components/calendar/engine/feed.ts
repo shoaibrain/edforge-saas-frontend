@@ -50,8 +50,23 @@ export interface CalendarItem {
   status?: { word: string; tone?: StatusTone }
   /** The viewer is in it: bold title and the layer's dot. */
   mine?: boolean
+  /** For a viewer who holds more than one child: whose item it is ("Ethan", "Whole school"). */
+  whose?: string
+  /** The word under "All day" in a list, where the kind's own word is not the one ("Due"). */
+  dayWord?: string
+  /** Items of one day with the same `key` read as one row in a list ("Winter term exams begin", "31 exams across 17 classes"). */
+  fold?: ItemFold
   /** Set by the organization (many schools): it changes only through Apply to schools. */
   fromOrganization?: boolean
+}
+
+export interface ItemFold {
+  key: string
+  title: string
+  where?: string
+  who?: string
+  /** The item whose quick look the row opens. */
+  opens: string
 }
 
 export type FeedResult =
