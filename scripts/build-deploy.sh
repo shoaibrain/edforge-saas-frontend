@@ -11,6 +11,9 @@ OUTPUT_DIR="$REPO_ROOT/output"
 rm -rf "$OUTPUT_DIR"
 mkdir -p "$OUTPUT_DIR"
 
+# The mocked build (design captures, e2e) treats the sample school as an internal tenant; a real-API build never does.
+eval "$(node "$REPO_ROOT/scripts/capture-flags.mjs" env)"
+
 echo "==> Running turbo build (shell and its workspace packages)..."
 cd "$REPO_ROOT"
 pnpm turbo build --concurrency=1 --filter=@edforge/shell...
@@ -42,5 +45,8 @@ fi
 if [ "${SW_KILL:-}" = "1" ]; then
   echo "  SW_KILL=1: sw.js is the self-unregistering worker"
 fi
+
+node "$REPO_ROOT/scripts/capture-flags.mjs" check "$OUTPUT_DIR"
+node "$REPO_ROOT/scripts/capture-flags.mjs" note "$OUTPUT_DIR"
 
 echo "==> Build complete. Output integrity verified."

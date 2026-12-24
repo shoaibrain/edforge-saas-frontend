@@ -18,7 +18,7 @@ import { join } from 'node:path'
 import { test } from '../../e2e/fixtures/test'
 import { composeDiff } from './probes.mjs'
 import { compareStructure, flattenFaces, landmarks } from './structure.mjs'
-import { CALIBRATION, MASK_COLOR, OUT, designUrl, gapMasks, openDesign, openReact, screens, slug, themesFor, viewport } from './common'
+import { CALIBRATION, MASK_COLOR, OUT, captureFlags, designUrl, gapMasks, openDesign, openReact, screens, slug, themesFor, viewport } from './common'
 
 mkdirSync(OUT, { recursive: true })
 
@@ -50,6 +50,7 @@ for (const s of screens()) {
             }) + '\n')
             throw e
           }
+          const flags = await captureFlags(page, s)
           const reactMasks = await gapMasks(page, s.gaps, 'react')
           const reactMarks = await page.evaluate(landmarks, (s.gaps ?? []).map((g) => g.react).filter(Boolean))
           const structure = compareStructure(designMarks, reactMarks, CALIBRATION.structure)
@@ -79,6 +80,7 @@ for (const s of screens()) {
             threshold: CALIBRATION.score.threshold,
             files: { design: `${name}--design.png`, react: `${name}--react.png`, diff: `${name}--diff.png`, side: `${name}--side.png` },
             ...(masks.length ? { masks } : {}),
+            flags,
             note: [s.note, openNote].filter(Boolean).join(' '),
           }
           appendFileSync(join(OUT, 'results.jsonl'), JSON.stringify(row) + '\n')
