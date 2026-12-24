@@ -8,6 +8,7 @@
  * picker and the staff cards (state staff, the same layout on People data).
  */
 import { useState } from 'react'
+import { useDockPlace, type DockPlace } from '@edforge/config/dock-place'
 import { Camera, FlipHorizontal2, Printer } from 'lucide-react'
 import {
   Avatar,
@@ -140,6 +141,27 @@ function Side({ device, state }: { device: PaperDevice; state: State }) {
   )
 }
 
+const SUB = `Grade 9 A · ${GRADE_9A.length} students`
+// Pushed from the class: Back to it and no job, so phone and iPad show Back and Search (2.0.2). An empty More draws no More circle.
+const PLACE: DockPlace = { shape: 'record', kind: 'Section (class)', back: { label: 'Grade 9 A' }, more: [] }
+
+function Head({ device }: { device: PaperDevice }) {
+  if (device === 'phone') {
+    return (
+      <>
+        <h1 className="ef-display mt-1 mb-4 text-3xl leading-9">ID cards</h1>
+        <p className="-mt-0.5 mb-4 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{SUB}</p>
+      </>
+    )
+  }
+  return (
+    <div className="pt-2 pb-5">
+      <h1 className={device === 'ipad' ? 'ef-display m-0 text-2xl leading-7.5' : 'ef-display m-0 text-3xl leading-9'}>ID cards</h1>
+      <p className="mt-1 mb-0 text-sm leading-5 text-[rgb(var(--text-secondary))]">{SUB}</p>
+    </div>
+  )
+}
+
 const LEAD = `${GRADE_9A.length} cards on ${SHEETS} sheets. ${MISSING.length} students have no photo yet.`
 
 function Loading({ device }: { device: PaperDevice }) {
@@ -162,9 +184,8 @@ export default function PaperGolden() {
   const [side, setSide] = useState<Side>(initial === 'backs' ? 'back' : 'front')
   const [sheet, setSheet] = useState(0)
 
-  const head = (
-    <h1 className="sr-only">ID cards</h1>
-  )
+  useDockPlace(PLACE)
+  const head = <Head device={device} />
   if (initial === 'denied' || initial === 'off') {
     return (
       <div>
@@ -187,7 +208,14 @@ export default function PaperGolden() {
       </div>
     )
   }
-  if (initial === 'loading') return <Loading device={device} />
+  if (initial === 'loading') {
+    return (
+      <>
+        {head}
+        <Loading device={device} />
+      </>
+    )
+  }
 
   const back = side === 'back'
   const sides = (
