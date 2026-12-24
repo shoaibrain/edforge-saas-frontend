@@ -52,9 +52,12 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { scanLocale, scanSource } from '../guardrails/scan.mjs'
+import { LIST as REVIEWED, readReviewed, reviewedPages } from './reviewed.mjs'
 import { allowedKeys as drawsAllowed, readList as readDrawsList, tripProblems as drawsTrips } from './design-draws.mjs'
 import { countCssDisplayInRows, countCssMicroLabels } from '../guardrails/matchers.mjs'
 import { goldenKey } from '../design-lock/map-check.mjs'
+import { offUnits, roleProblems } from './reach.mjs'
+import { FIGURE_GAPS } from '../design-parity/structure.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const argv = process.argv.slice(2)
@@ -71,6 +74,7 @@ process.env.DESIGN_GATE_APP = APP
 const BASE = opt('--base', 'origin/uat')
 const OUT = resolve(opt('--out', '/tmp/design-gate'))
 const CHANGED = argv.includes('--changed')
+const excused = []
 /** CI on a public repository: name checks, never the approved design's words or values. */
 const PUBLIC = argv.includes('--public-log')
 const named = argv.filter((a, i) => !a.startsWith('--') && !['--base', '--out', '--allow', '--sample-over', '--part', '--app'].includes(argv[i - 1]))
@@ -254,11 +258,57 @@ if (RUN_SOURCE) {
 // ── 2b. A page edited before it is built to its frame ───────────────────────
 {
   const allowed = new Set((opt('--allow', process.env.DESIGN_GATE_ALLOWS ?? '') || '').split(',').map((a) => a.trim()).filter(Boolean))
-  const lines = UNBUILT.filter((id) => !allowed.has(`unbuilt@${id}`)).map(
+  // The exact blob at a revision; a revision the clone does not hold reads as nothing.
+  const blobAt = (rev, file) => spawnSync('git', ['rev-parse', '--verify', '-q', file ? `${rev}:${file}` : `${rev}^{commit}`], { cwd: APP, encoding: 'utf8' }).stdout.trim()
+  const event = process.env.GITHUB_EVENT_PATH
+  const appFiles = (...range) => git('diff', '--name-only', '--no-renames', ...range, '--', 'apps', 'packages').split('\n').filter((f) => f && !isTest(f))
+  const reviewed = reviewedPages(readReviewed(join(ROOT, REVIEWED)), {
+    files: appFiles(mergeBase),
+    filesAt: (rev) => appFiles(`${BASE}...${rev}`),
+    blobAt,
+    pr: event && existsSync(event) ? JSON.parse(readFileSync(event, 'utf8')).pull_request?.number : undefined,
+  })
+  const lines = UNBUILT.filter((id) => !allowed.has(`unbuilt@${id}`) && !reviewed.has(id)).map(
     (id) => `${id}: this branch changes the page that draws it, and map.json still says "not built yet". Build it to its locked frame and map every state and persona here, or leave the page alone (a reviewed exception: --allow unbuilt@${id})`,
   )
   if (lines.length) failures.push(`unbuilt pages: ${lines.length}`)
+  // An exception never arrives with the code it might excuse.
+  if (touched.includes(REVIEWED) && touched.some((f) => /^(apps|packages)\//.test(f))) {
+    lines.push(`${REVIEWED}: change it in a pull request that touches no app or package file`)
+    failures.push('reviewed exceptions changed beside app code')
+  }
+  for (const id of UNBUILT.filter((id) => reviewed.has(id))) {
+    const e = reviewed.get(id)
+    report.push(`reviewed exception: ${id} (PR ${e.pr} at ${e.head.slice(0, 9)}, ${e.verdict})`)
+    console.log(`reviewed exception: ${id} (PR ${e.pr} at ${e.head.slice(0, 9)}, ${e.verdict})`)
+  }
   section('2b. No page edited until it is built to its design 2 frame', lines)
+}
+
+// ── 2c. A place page is shown to exactly the roles it is built for ──────────
+if (RUN_DESIGN) {
+  const lines = roleProblems(JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8')))
+  // A unit switched off for a role the v2 page is shown to: open it as its capture says and prove the page doesn't draw it.
+  const opensLines = []
+  const off = lines.length ? [] : offUnits(JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8')))
+  if (off.length) {
+    const dir = join(OUT, 'off-units')
+    spawnSync('node', [join(ROOT, 'scripts/design-parity/run.mjs'), 'off-units', dir], { cwd: ROOT, stdio: PUBLIC ? ['ignore', 'ignore', 'inherit'] : 'inherit', env: { ...process.env, DESIGN_OFF_UNITS: off.join(',') } })
+    const file = join(dir, 'off-units.jsonl')
+    const map = JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8'))
+    const rows = new Map((existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []).map((r) => [`${r.id}|${r.device}`, r]))
+    for (const id of off) {
+      for (const d of map.screens[id]?.devices ?? []) {
+        const r = rows.get(`${id}|${d}`)
+        if (!r) lines.push(`${id} ${d}: switched off, and its proof didn't run (see the run above)`)
+        else if (r.problem) lines.push(`${id} ${d}: switched off for ${r.persona}, but ${r.problem}`)
+        else if (r.opens) opensLines.push(`${id} ${d}: switched off for ${r.persona}; its button opens ${r.opens}`)
+      }
+    }
+  }
+  if (lines.length) failures.push(`place roles: ${lines.length}`)
+  section(`2c. A v2 place page draws only units that are on and mapped${off.length ? ` (${off.length} switched-off captures proven not drawn)` : ''}`, lines)
+  if (opensLines.length) section('2d. Panels switched off: the page each button opens instead (the verifier checks it does the same job)', opensLines)
 }
 
 /** Each approved screen of the locked places.json: its states, personas (as the screen names them) and devices. */
@@ -313,7 +363,9 @@ if (!STATIC) {
     for (const e of entries) {
       if (e.status === 'not built yet' || !e.route || !e.persona) lines.push(`${e.key}: not captured (needs a route, a persona and a status other than "not built yet")`)
       else if (e.route.startsWith('/dev/')) lines.push(`${e.key}: route ${e.route} is a dev fixture, not the screen`)
+      for (const [p, st] of Object.entries(e.as ?? {})) if (st === 'not built yet') lines.push(`${e.key}@${p}: not captured (its "as" status for ${p} is "not built yet")`)
       if (e.score === false && e.state !== 'loading') lines.push(`${e.key}: "score": false is only for a loading state; this capture draws ${e.state ?? 'default'} and must be scored`)
+      if (e.held && (!['saving', 'sending'].includes(e.state) || !e.steps?.length)) lines.push(`${e.key}: "held": true is only for a saving or sending state reached by steps`)
       if (e.school !== 'review') lines.push(`${e.key}: set "school": "review" so the capture runs on the review school`)
       if ((e.gaps ?? []).length > GAP_MAX_COUNT) lines.push(`${e.key}: ${e.gaps.length} gap masks; at most ${GAP_MAX_COUNT} per state`)
       for (const g of e.gaps ?? []) {
@@ -346,11 +398,13 @@ if (!STATIC) {
     const results = join(OUT, 'parity', 'results.jsonl')
     const rows = existsSync(results) ? readFileSync(results, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []
     const last = new Map(rows.map((r) => [`${r.id}|${r.device}|${r.theme}`, r]))
-    for (const k of captures) {
-      const e = map.screens[k]
+    // A capture is judged as its own persona and as each persona its `as` names (run as `<id>@<persona>`).
+    for (const k of captures.flatMap((c) => [...(map.screens[c]?.status !== 'not built yet' ? [c] : []), ...Object.entries(map.screens[c]?.as ?? {}).filter(([, st]) => st !== 'not built yet').map(([p]) => `${c}@${p}`)])) {
+      const e = map.screens[k.replace(/@(?!golden-).*$/, '')]
       for (const d of (e.devices ?? []).filter((x) => !SAMPLE || x === 'phone' || x === 'desktop')) {
         for (const t of THEMES) {
           const r = last.get(`${k}|${d}|${t}`)
+          if (r?.known) excused.push(`- ${k} ${d} ${t}: ${r.known.join(', ')}`)
           const hidden = r?.masks ?? []
           for (const side of ['design', 'react']) {
             const total = hidden.filter((m) => m.side === side).reduce((a, m) => a + (m.share ?? 0), 0)
@@ -369,7 +423,7 @@ if (!STATIC) {
             const st = r.structure
             const why = (st?.failed ?? []).map((c) => `${c.critical ? 'hard: ' : ''}${c.name}${PUBLIC ? '' : ` (design ${c.design}, React ${c.react})`}`).join('; ')
             if (!st) lines.push(`${k} ${d} ${t}: no structure recorded`)
-            else if (st.score < calibration.structure.pass || st.critical > 0) lines.push(`${k} ${d} ${t}: structure ${st.score} (${st.total - st.failed.length} of ${st.total} checks): ${why}`)
+            else if (st.score < calibration.structure.pass || st.critical > 0) lines.push(`${k} ${d} ${t}: structure ${st.score} (${st.total - st.failed.length} of ${st.total} checks): ${why}${r.dock ? `; our dock: ${r.dock}` : ''}${r.designDock ? `; design dock: ${r.designDock}` : ''}`)
             else if (st.failed.length) noteLines.push(`${k} ${d} ${t}: structure ${st.score}, passes; still differs: ${why}`)
             if (r.score < calibration.floor) lines.push(`${k} ${d} ${t}: pixel score ${r.score.toFixed(2)} < ${calibration.floor}: a broken capture (blank, a skeleton or the wrong page)`)
             pixelLines.push(`${k} ${d} ${t}: ${r.score.toFixed(2)} (pixels ${r.pixels}, regions ${r.regions}, worst ${r.worst})`)
@@ -405,6 +459,13 @@ if (!STATIC) {
   if (sweepFails.length) failures.push(`sweep: ${sweepFails.length}`)
   section('4. Sweep (machine checks on the built screens)', [...sweepFails, ...inFrame.map((l) => `${l} (in the approved frame too, not failed)`)])
 }
+
+// What the judge excuses, named on every run so it is not forgotten.
+section(`Known gap: ${FIGURE_GAPS}, excused only when the app draws none`, excused.length ? excused : ['not needed by any capture in this run'])
+
+// Drawn and scored, but on only in the mocked build: what a score of 90 includes that isn't live yet.
+const sample = ['acad-flags', 'finance-flags'].flatMap((f) => [...readFileSync(join(APP, `packages/config/src/${f}.ts`), 'utf8').matchAll(/^\s+(\w+): 'sample',/gm)].map((m) => m[1]))
+section('Not live yet (\'sample\' parts, on only in the capture build)', sample.length ? sample.map((f) => `- ${f}`) : ['none'])
 
 const verdict = failures.length ? `FAIL (${failures.join('; ')})` : PART !== 'all' ? `PASS (${PART} checks)` : STATIC ? 'PASS (static checks only)' : 'PASS'
 report.unshift(`# Design gate: ${verdict}`, '', `Screens: ${[...ids, ...GOLDEN].join(', ') || 'none (--static)'}. Base: ${BASE} at ${mergeBase.slice(0, 9)}. HEAD: ${git('rev-parse', '--short=9', 'HEAD').trim()}.`, '')

@@ -33,6 +33,11 @@ describe('X-Role-Context', () => {
     }
   })
 
+  it('is sent on messages, so a parent who also teaches writes as the parent on the family pages', async () => {
+    const headers = await sentHeaders('/messages/conversations', { meta: { roleContext: 'Parent' } })
+    expect(headers.get('X-Role-Context')).toBe('Parent')
+  })
+
   it('is not sent without a role context, so staff pages act as the most senior role', async () => {
     const headers = await sentHeaders('/academics/students')
     expect(headers.has('X-Role-Context')).toBe(false)
