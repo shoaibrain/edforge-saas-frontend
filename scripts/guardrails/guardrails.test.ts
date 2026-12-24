@@ -11,6 +11,7 @@ import {
   findLoopingSkeletonClasses,
   findHonorifics,
   findLegacyStatusChips,
+  findLegacySelects,
   findRollWording,
   findSlopTags,
   findTertiaryOnTertiary,
@@ -165,6 +166,11 @@ describe('ui matchers', () => {
     expect(findLegacyStatusChips('<StatusBadge tone="success">Paid</StatusBadge> <StatusPill variant="paid" />')).toEqual(['StatusBadge', 'StatusPill'])
     expect(findLegacyStatusChips('<StatusWord tone="success" label="Paid" /> import { StatusBadge } from "@edforge/ui"')).toEqual([])
     expect(findLegacyStatusChips('<StatusBadgeRow />')).toEqual([])
+  })
+
+  it('counts the listbox Select and SelectField, not NativeSelect or Select.Option-style members', () => {
+    expect(findLegacySelects('<Select label="Grade" /> <SelectField name="g" />')).toEqual(['Select', 'SelectField'])
+    expect(findLegacySelects('<NativeSelect label="Grade" /> <SelectControl /> <Select.Item /> import { Select } from "@edforge/ui"')).toEqual([])
   })
 })
 

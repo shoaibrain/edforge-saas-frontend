@@ -148,6 +148,14 @@ export function findLegacyStatusChips(src) {
   return [...src.matchAll(/<(StatusBadge|StatusPill)\b/g)].map((m) => m[1])
 }
 
+/**
+ * The listbox `<Select>` (and `<SelectField>`, which wraps it). Ruling 00:26: pickers are the browser's own,
+ * so design 2 pages use `<NativeSelect>`; the count only falls, and the listbox goes when it reaches 0.
+ */
+export function findLegacySelects(src) {
+  return [...src.matchAll(/<(Select|SelectField)\b(?![.\w])/g)].map((m) => m[1])
+}
+
 const COUNTRY_BRANCH =
   /[=!]==?\s*['"`]NPL['"`]|['"`]NPL['"`]\s*[=!]==?|\bcase\s+['"`]NPL['"`]\s*:/
 

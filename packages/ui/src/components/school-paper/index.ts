@@ -14,4 +14,7 @@ export {
   type SchoolBrandSource,
   type SchoolPaperBrand,
 } from './brand'
+export { CheckCode, type CheckCodeProps } from './CheckCode'
+export { checkAddress, standInModules } from './check-code'
+export { qrModules } from './qr-code'
 export { SchoolCrest, type SchoolCrestProps, type PaperCrest } from './Crest'
