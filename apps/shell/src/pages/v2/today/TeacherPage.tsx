@@ -50,7 +50,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
   const ownPapers = useOwnPapers(schoolId, userId ?? '')
   // The server lets only the school add a paper, so a teacher gets no "Add your new license" (TD-1).
   const papers = useMemo(() => yourPapers(ownPapers.data?.items, today), [ownPapers.data, today])
-  const up = useComingUp(schoolId, today, now, userId ?? '', read.state === 'ready' ? read.context : undefined)
+  const up = useComingUp(schoolId, today, now, userId ?? '', read.state === 'ready' || read.state === 'failed' ? read.context : undefined)
   const seeWeek = href('calendar/week') ?? href('calendar/day')
 
   const body = useMemo(() => {
@@ -65,15 +65,29 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
         </div>
       )
     }
-    if (read.state === 'failed') {
-      return (
-        <OverviewSection title={DAY_TITLE} rows={[]} error={<ErrorState size="inline" title="Couldn't load your timetable. The rest of Today is up to date." onRetry={read.retry} />} />
-      )
-    }
     if (read.state === 'no-school') return null
-    const { card, bell, day } = read.view
     const home = read.homeroom
     const openClass = home && href('classroom/stream', { sectionId: home.sectionId })
+    const yourClass = home && (
+      <OverviewSection
+        title={home.view.title}
+        summary={home.view.summary}
+        rows={home.view.rows.map((r) => ({
+          key: r.key, round: true, lead: <Avatar name={r.name} personKind="student" />, title: r.name, sub: r.sub, subTone: r.warning ? 'warning' as const : undefined,
+          href: href('student-record', { studentId: r.studentId }) ?? undefined,
+        }))}
+        foot={openClass ? { text: home.view.foot, label: `Open ${home.view.title.replace('Your class, ', '')}`, href: openClass } : undefined}
+      />
+    )
+    if (read.state === 'failed') {
+      return (
+        <OverviewPair>
+          <OverviewSection title={DAY_TITLE} rows={[]} error={<ErrorState size="inline" title="Couldn't load your timetable. The rest of Today is up to date." onRetry={read.retry} />} />
+          {yourClass}
+        </OverviewPair>
+      )
+    }
+    const { card, bell, day } = read.view
     const roll = card?.takeAttendance ? href('take-attendance/roll#period', { sectionId: card.sectionId }) : null
     const homework = card && href('classroom/stream', { sectionId: card.sectionId })
     const seeDay = href('calendar/day')
@@ -107,17 +121,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
               }))}
               foot={day.more > 0 && seeDay ? { text: `${day.more} more today`, label: 'See the day', href: seeDay } : undefined}
             />
-            {home && (
-              <OverviewSection
-                title={home.view.title}
-                summary={home.view.summary}
-                rows={home.view.rows.map((r) => ({
-                  key: r.key, round: true, lead: <Avatar name={r.name} personKind="student" />, title: r.name, sub: r.sub, subTone: r.warning ? 'warning' as const : undefined,
-                  href: href('student-record', { studentId: r.studentId }) ?? undefined,
-                }))}
-                foot={openClass ? { text: home.view.foot, label: `Open ${home.view.title.replace('Your class, ', '')}`, href: openClass } : undefined}
-              />
-            )}
+            {yourClass}
           </OverviewPair>
         )}
       </>
