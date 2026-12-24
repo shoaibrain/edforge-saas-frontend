@@ -143,10 +143,10 @@ export function useAttendanceToday(schoolId: Id, academicYearId: Id, date: strin
 
 // ── Behind a school's switches ──────────────────────────────────────────────
 
-function useSwitched<T>(feature: FeatureKey, schoolId: Id, canRead: boolean, queryKey: readonly unknown[], fetch: () => Promise<T>, staleTime: number) {
-  const { isOn, status } = useFeatureSwitches()
+function useSwitched<T>(feature: FeatureKey, schoolId: Id, canRead: boolean, queryKey: readonly unknown[], fetch: () => Promise<T>, staleTime: number, { ask = true, onFocus = true } = {}) {
+  const { isOn, status } = useFeatureSwitches({ fetch: ask && canRead })
   const on = isOn(feature)
-  const { data, error } = useQuery({ queryKey, queryFn: fetch, enabled: canRead && on && !!schoolId, staleTime, retry })
+  const { data, error } = useQuery({ queryKey, queryFn: fetch, enabled: ask && canRead && on && !!schoolId, staleTime, retry, refetchOnWindowFocus: onFocus })
   const waiting = canRead && status === 'loading'
   return { data, error, asked: canRead && on, waiting }
 }
@@ -169,11 +169,14 @@ const APPROVALS_UNREAD: ApprovalsWaiting = Object.freeze({ total: UNAVAILABLE, g
 /**
  * What waits for this person's decision. `money` is `seesMoneyApprovals` from
  * `@edforge/abac`: false for a vice principal, whose total then leaves it out.
+ * The frame draws it on every page, so it is read again only when five minutes
+ * old or when a decision invalidates it. `fetch: false` reads the cache alone.
  */
-export function useApprovalsWaiting(schoolId: Id, { money, canRead = true }: Access & { money: boolean }): ApprovalsWaiting {
+export function useApprovalsWaiting(schoolId: Id, { money, canRead = true, fetch = true }: Access & { money: boolean; fetch?: boolean }): ApprovalsWaiting {
   const { data, error, asked, waiting } = useSwitched(
     'acadApprovalsInbox', schoolId, canRead, countKeys.approvalsInbox(schoolId),
-    () => apiGet<ApprovalInboxResponseDto>('/academics/approvals/inbox', { schoolId }, { meta: { roleContext: 'Staff', gracefulDegradation: true } }), FRESH_MS,
+    () => apiGet<ApprovalInboxResponseDto>('/academics/approvals/inbox', { schoolId }, { meta: { roleContext: 'Staff', gracefulDegradation: true } }), SLOW_MS,
+    { ask: fetch, onFocus: false },
   )
   return useMemo(() => {
     if (waiting) return APPROVALS_LOADING

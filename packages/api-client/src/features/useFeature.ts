@@ -9,8 +9,9 @@ export interface FeatureSwitchesState {
   status: 'loading' | 'error' | 'ready'
 }
 
-export function useFeatureSwitches(): FeatureSwitchesState {
-  const { data, status } = useQuery(featureSwitchesQuery())
+/** `fetch: false` asks the server nothing and reads what is already here. */
+export function useFeatureSwitches({ fetch = true }: { fetch?: boolean } = {}): FeatureSwitchesState {
+  const { data, status } = useQuery({ ...featureSwitchesQuery(), enabled: fetch })
   const ready = status === 'success'
   const isOn = useCallback((key: FeatureKey) => (LOCAL_DEFAULT_ON.has(key) ? switchIsOn(undefined, key) : ready && switchIsOn(data, key)), [ready, data])
   return { isOn, status: status === 'pending' ? 'loading' : ready ? 'ready' : 'error' }
