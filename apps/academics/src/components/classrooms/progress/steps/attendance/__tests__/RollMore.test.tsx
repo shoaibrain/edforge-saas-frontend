@@ -21,10 +21,10 @@ vi.mock('../../../../../../hooks/useSections', () => ({
     isLoading: false,
     data: {
       students: [
-        { studentId: 's3', studentName: 'Chandan Gurung', studentNumber: 'S-207', rollNumber: '3' },
-        { studentId: 's1', studentName: 'Aafrin Kent', studentNumber: 'S-019', rollNumber: '1' },
-        { studentId: 's2', studentName: 'Bikash Gurung', studentNumber: 'S-226', rollNumber: '2' },
-        { studentId: 's4', studentName: 'Dipa Rai', studentNumber: 'S-301', rollNumber: '4' },
+        { studentId: 's3', studentName: 'Cole Garner', studentNumber: 'S-169', rollNumber: '3' },
+        { studentId: 's1', studentName: 'Abby Kent', studentNumber: 'S-141', rollNumber: '1' },
+        { studentId: 's2', studentName: 'Ben Garner', studentNumber: 'S-174', rollNumber: '2' },
+        { studentId: 's4', studentName: 'Dipa Reed', studentNumber: 'S-186', rollNumber: '4' },
       ],
     },
   }),
@@ -96,56 +96,56 @@ describe('Roll call: P, A, L on the row; Excused, Remote and a note behind ⋯ (
     it('opens a menu beside the row; Excused closes it, shows E and is counted apart', async () => {
       const user = userEvent.setup()
       render(<Harness />)
-      await user.click(more('Aafrin Kent'))
-      const menu = screen.getByRole('dialog', { name: 'Aafrin Kent · Roll 1' })
+      await user.click(more('Abby Kent'))
+      const menu = screen.getByRole('dialog', { name: 'Abby Kent · Roll 1' })
       expect(within(menu).getAllByRole('menuitemradio').map((i) => i.textContent)).toEqual([
         expect.stringContaining('Absent with permission; counted apart'),
         expect.stringContaining('Joined from home; counts as present'),
       ])
       expect(within(menu).getByRole('menuitem', { name: /Add a note/ })).toBeInTheDocument()
       await user.click(within(menu).getByRole('menuitemradio', { name: /Excused/ }))
-      expect(screen.queryByRole('dialog', { name: 'Aafrin Kent · Roll 1' })).not.toBeInTheDocument()
-      expect(more('Aafrin Kent')).toHaveAccessibleName('More marks for Aafrin Kent: Excused')
-      expect(more('Aafrin Kent')).toHaveTextContent('E')
+      expect(screen.queryByRole('dialog', { name: 'Abby Kent · Roll 1' })).not.toBeInTheDocument()
+      expect(more('Abby Kent')).toHaveAccessibleName('More marks for Abby Kent: Excused')
+      expect(more('Abby Kent')).toHaveTextContent('E')
       expect(screen.getByText('3 present · 0 absent · 0 late · 1 excused')).toBeInTheDocument()
       // Excused asks a reason, like an absence.
-      expect(screen.getByRole('button', { name: 'Reason for Aafrin Kent' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Reason for Abby Kent' })).toBeInTheDocument()
     })
 
     it('Remote shows R and counts as present, told apart', async () => {
       const user = userEvent.setup()
       render(<Harness />)
-      await user.click(more('Bikash Gurung'))
+      await user.click(more('Ben Garner'))
       await user.click(screen.getByRole('menuitemradio', { name: /Remote/ }))
-      expect(more('Bikash Gurung')).toHaveTextContent('R')
+      expect(more('Ben Garner')).toHaveTextContent('R')
       expect(screen.getByText('4 present (1 remote) · 0 absent · 0 late')).toBeInTheDocument()
       // Choosing the mark already on goes back to present.
-      await user.click(more('Bikash Gurung'))
+      await user.click(more('Ben Garner'))
       expect(screen.getByRole('menuitemradio', { name: /Remote/ })).toHaveAttribute('aria-checked', 'true')
       await user.click(screen.getByRole('menuitemradio', { name: /Remote/ }))
-      expect(within(row('Bikash Gurung')).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
+      expect(within(row('Ben Garner')).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
       expect(screen.getByText('4 present · 0 absent · 0 late')).toBeInTheDocument()
     })
 
     it('keeps the E and R keys, and Escape closes the menu', async () => {
       const user = userEvent.setup()
       render(<Harness />)
-      within(row('Chandan Gurung')).getByRole('radio', { name: 'Present' }).focus()
+      within(row('Cole Garner')).getByRole('radio', { name: 'Present' }).focus()
       await user.keyboard('r')
-      expect(more('Chandan Gurung')).toHaveAccessibleName('More marks for Chandan Gurung: Remote')
+      expect(more('Cole Garner')).toHaveAccessibleName('More marks for Cole Garner: Remote')
       expect(screen.getByText(/E, R and a note are behind ⋯/)).toBeInTheDocument()
-      await user.click(more('Dipa Rai'))
-      expect(screen.getByRole('dialog', { name: 'Dipa Rai · Roll 4' })).toBeInTheDocument()
+      await user.click(more('Dipa Reed'))
+      expect(screen.getByRole('dialog', { name: 'Dipa Reed · Roll 4' })).toBeInTheDocument()
       await user.keyboard('{Escape}')
-      expect(screen.queryByRole('dialog', { name: 'Dipa Rai · Roll 4' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('dialog', { name: 'Dipa Reed · Roll 4' })).not.toBeInTheDocument()
     })
 
     it('adds a note from the menu and sends it with the save', async () => {
       const user = userEvent.setup()
       render(<Harness />)
-      await user.click(more('Aafrin Kent'))
+      await user.click(more('Abby Kent'))
       await user.click(screen.getByRole('menuitem', { name: /Add a note/ }))
-      await user.type(screen.getByRole('textbox', { name: 'Note for Aafrin Kent' }), 'Came with a parent')
+      await user.type(screen.getByRole('textbox', { name: 'Note for Abby Kent' }), 'Came with a parent')
       await user.keyboard('{Escape}')
       await user.click(screen.getByRole('button', { name: 'Save attendance' }))
       expect(persistLocally).toHaveBeenCalledWith(expect.arrayContaining([{ studentId: 's1', status: 'present', notes: 'Came with a parent', excuseReason: undefined, expectedVersion: 0 }]))
@@ -155,7 +155,7 @@ describe('Roll call: P, A, L on the row; Excused, Remote and a note behind ⋯ (
       locks = [{ studentId: 's2', lockedBySectionId: 'other', lockedBySectionName: 'Science 7A', status: 'present' }]
       const user = userEvent.setup()
       render(<Harness />)
-      await user.click(more('Bikash Gurung'))
+      await user.click(more('Ben Garner'))
       expect(screen.getByRole('menuitemradio', { name: /Remote/ })).toBeEnabled()
       expect(screen.getByRole('menuitemradio', { name: /Excused/ })).toBeEnabled()
     })
@@ -170,22 +170,22 @@ describe('Roll call: P, A, L on the row; Excused, Remote and a note behind ⋯ (
       for (const g of screen.getAllByRole('radiogroup')) {
         expect(within(g).getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual(['Present', 'Absent', 'Late'])
       }
-      await user.click(more('Bikash Gurung'))
-      const sheet = await screen.findByRole('dialog', { name: 'Bikash Gurung · Roll 2' })
+      await user.click(more('Ben Garner'))
+      const sheet = await screen.findByRole('dialog', { name: 'Ben Garner · Roll 2' })
       expect(within(sheet).getByText('Joined from home; counts as present')).toBeInTheDocument()
       expect(within(sheet).getByText('Seen by the class teacher and the office')).toBeInTheDocument()
       await user.click(within(sheet).getByText('Remote'))
-      expect(screen.queryByRole('dialog', { name: 'Bikash Gurung · Roll 2' })).not.toBeInTheDocument()
-      expect(more('Bikash Gurung')).toHaveAccessibleName('More marks for Bikash Gurung: Remote')
+      expect(screen.queryByRole('dialog', { name: 'Ben Garner · Roll 2' })).not.toBeInTheDocument()
+      expect(more('Ben Garner')).toHaveAccessibleName('More marks for Ben Garner: Remote')
       expect(screen.getByText('4 present (1 remote) · 0 absent · 0 late')).toBeInTheDocument()
     })
 
     it('Excused from the sheet is counted apart from absent', async () => {
       const user = userEvent.setup()
       render(<Harness />)
-      await user.click(more('Dipa Rai'))
-      await user.click(within(await screen.findByRole('dialog', { name: 'Dipa Rai · Roll 4' })).getByText('Excused'))
-      expect(more('Dipa Rai')).toHaveTextContent('E')
+      await user.click(more('Dipa Reed'))
+      await user.click(within(await screen.findByRole('dialog', { name: 'Dipa Reed · Roll 4' })).getByText('Excused'))
+      expect(more('Dipa Reed')).toHaveTextContent('E')
       expect(screen.getByText('3 present · 0 absent · 0 late · 1 excused')).toBeInTheDocument()
     })
   })

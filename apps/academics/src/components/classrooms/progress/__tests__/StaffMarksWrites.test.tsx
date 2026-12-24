@@ -47,8 +47,8 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 const roster = [
-  { studentId: 's1', studentName: 'Aafrin Kent', studentNumber: 'S-019' },
-  { studentId: 's2', studentName: 'Bikash Gurung', studentNumber: 'S-226' },
+  { studentId: 's1', studentName: 'Abby Kent', studentNumber: 'S-141' },
+  { studentId: 's2', studentName: 'Ben Garner', studentNumber: 'S-174' },
 ]
 const grades: ProgressGrade[] = [
   { studentId: 's1', numericGrade: 90, letterGrade: 'A+', isFinal: false, updatedAt: '2026-11-01', assignments: [{ assignmentId: 'q1', assignmentName: 'Unit 3 Quiz', categoryId: 'homework', possiblePoints: 20, earnedPoints: 18, dueDate: '2026-11-18' }] },
@@ -127,7 +127,7 @@ function Finalize() {
 const classwork = {
   categories: [{ id: 'homework', name: 'Homework', weight: 20, purpose: 'formative' }],
   topics: [],
-  roster: [{ studentId: 's1', studentName: 'Aafrin Kent' }],
+  roster: [{ studentId: 's1', studentName: 'Abby Kent' }],
   termId: 't3',
   yearId: 'y1',
 } as unknown as ClassworkData
@@ -144,11 +144,11 @@ describe('classroom-staff refusals on marks writes', () => {
     post.mockRejectedValue(notEnrolled())
     const user = userEvent.setup()
     render(<Marks />, { wrapper })
-    await user.type(screen.getByRole('textbox', { name: /^Mark for Bikash Gurung/ }), '12')
+    await user.type(screen.getByRole('textbox', { name: /^Mark for Ben Garner/ }), '12')
     await user.click(screen.getByRole('button', { name: 'Save marks' }))
     await waitFor(() => expect(post).toHaveBeenCalledWith('/academics/grades/record/bulk', expect.objectContaining({ sectionId: 'sec-1' })))
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("Couldn't save the marks: Not in this classroom: Bikash Gurung. Only students enrolled here can be marked here."),
+      expect(toast.error).toHaveBeenCalledWith("Couldn't save the marks: Not in this classroom: Ben Garner. Only students enrolled here can be marked here."),
     )
   })
 
@@ -157,12 +157,12 @@ describe('classroom-staff refusals on marks writes', () => {
     const user = userEvent.setup()
     render(<Lens />, { wrapper })
     const table = screen.getByRole('table', { name: /Marks for each student/ })
-    await user.click(within(table).getByRole('button', { name: /^Bikash Gurung, Unit 3 Quiz/ }))
-    await user.type(within(table).getByRole('textbox', { name: /^Mark for Bikash Gurung, Unit 3 Quiz/ }), '12{Enter}')
+    await user.click(within(table).getByRole('button', { name: /^Ben Garner, Unit 3 Quiz/ }))
+    await user.type(within(table).getByRole('textbox', { name: /^Mark for Ben Garner, Unit 3 Quiz/ }), '12{Enter}')
     await waitFor(() => expect(post).toHaveBeenCalledWith('/academics/grades/record', expect.objectContaining({ studentId: 's2', sectionId: 'sec-1' })))
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        "Couldn't save the mark for Bikash Gurung: Bikash Gurung's grade belongs to another classroom. Only that classroom's staff can change it.",
+        "Couldn't save the mark for Ben Garner: Ben Garner's grade belongs to another classroom. Only that classroom's staff can change it.",
       ),
     )
   })

@@ -25,7 +25,7 @@ const del = apiDelete as unknown as ReturnType<typeof vi.fn>
 
 const SCHOOL = 'sch-1'
 const REF = { schoolId: SCHOOL, sectionId: 'sec-1', courseId: 'c-1', termId: 't-1' }
-const names: Record<string, string> = { s1: 'Aafrin Kent', s2: 'Bikash Gurung' }
+const names: Record<string, string> = { s1: 'Abby Kent', s2: 'Ben Garner' }
 const nameOf = (id: string) => names[id] ?? id
 const refused = (status: number, body: Record<string, unknown>) =>
   Object.assign(new Error(String(body.message)), {
@@ -73,7 +73,7 @@ describe('UnfinalizeDialog', () => {
     wrap(<Unfinalize onClose={vi.fn()} />)
     await user.type(screen.getByRole('textbox', { name: /Reason/ }), 'Fix')
     await user.click(screen.getByRole('button', { name: 'Unfinalize First term' }))
-    await waitFor(() => expect(toast.warning).toHaveBeenCalledWith('Reopened First term for 2 students, not for all', { description: 'Not reopened: Bikash Gurung. Their grades changed meanwhile; try again.' }))
+    await waitFor(() => expect(toast.warning).toHaveBeenCalledWith('Reopened First term for 2 students, not for all', { description: 'Not reopened: Ben Garner. Their grades changed meanwhile; try again.' }))
   })
 
   it('shows a closed classroom refusal in place and stays open', async () => {
@@ -113,7 +113,7 @@ describe('AssessmentMenu', () => {
     await user.clear(points)
     await user.type(points, '10')
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
-    expect(await screen.findByText('Saved marks are higher than the new points for Aafrin Kent. Lower those marks first, or keep the points higher.')).toBeInTheDocument()
+    expect(await screen.findByText('Saved marks are higher than the new points for Abby Kent. Lower those marks first, or keep the points higher.')).toBeInTheDocument()
     expect(patch).toHaveBeenCalledWith('/academics/grades/assessments/q1', { ...REF, possiblePoints: 10 })
   })
 

@@ -21,7 +21,7 @@ vi.mock('../../../../../lib/api', () => ({ api: {}, apiGet: vi.fn(), apiPost: vi
 vi.mock('../../../../../hooks/useSections', () => ({
   useSectionRoster: () => ({
     isLoading: false,
-    data: { students: [{ studentId: 's1', studentName: 'Aafrin Kent', studentNumber: 'S-019' }, { studentId: 's2', studentName: 'Bikash Gurung', studentNumber: 'S-226' }] },
+    data: { students: [{ studentId: 's1', studentName: 'Abby Kent', studentNumber: 'S-141' }, { studentId: 's2', studentName: 'Ben Garner', studentNumber: 'S-174' }] },
   }),
 }))
 vi.mock('../../../../../hooks/useAttendance', async () => ({
@@ -73,10 +73,10 @@ describe('TakeAttendanceStep, clearing a saved mark', () => {
     const user = userEvent.setup()
     del.mockResolvedValue(undefined)
     renderStep()
-    await user.click(await savedPresent('Aafrin Kent'))
+    await user.click(await savedPresent('Abby Kent'))
     await user.click(screen.getByRole('button', { name: 'Save attendance' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Clear 1 saved mark?' })
-    expect(dialog).toHaveTextContent('Aafrin Kent will show as not marked on')
+    expect(dialog).toHaveTextContent('Abby Kent will show as not marked on')
     expect(del).not.toHaveBeenCalled()
     await user.click(within(dialog).getByRole('button', { name: 'Clear and save' }))
     await waitFor(() => expect(del).toHaveBeenCalledWith(`/academics/section-attendance/2026-11-18/sec-1/s1?schoolId=${SCHOOL}`))
@@ -87,7 +87,7 @@ describe('TakeAttendanceStep, clearing a saved mark', () => {
   it('keeps the mark when the confirm is declined', async () => {
     const user = userEvent.setup()
     renderStep()
-    await user.click(await savedPresent('Aafrin Kent'))
+    await user.click(await savedPresent('Abby Kent'))
     await user.click(screen.getByRole('button', { name: 'Save attendance' }))
     await user.click(await screen.findByRole('button', { name: 'Keep them' }))
     expect(del).not.toHaveBeenCalled()
@@ -99,10 +99,10 @@ describe('TakeAttendanceStep, clearing a saved mark', () => {
       response: { status: 409, data: { statusCode: 409, errorCode: 'CONFLICT', code: 'SECTION_CLOSED', message: 'This classroom is closed; reopen it to make changes.', meta: { sectionId: 'sec-1' }, timestamp: 't', requestId: 'r', path: '/academics/section-attendance' } },
     }))
     renderStep()
-    await user.click(await savedPresent('Aafrin Kent'))
+    await user.click(await savedPresent('Abby Kent'))
     await user.click(screen.getByRole('button', { name: 'Save attendance' }))
     await user.click(await screen.findByRole('button', { name: 'Clear and save' }))
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Couldn't clear 1: Aafrin Kent", { description: 'This classroom is closed. Reopen it to make changes.' }))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Couldn't clear 1: Abby Kent", { description: 'This classroom is closed. Reopen it to make changes.' }))
   })
 
   it('words a clear refused because the classroom does not meet that day (edforge#1767)', async () => {
@@ -111,9 +111,9 @@ describe('TakeAttendanceStep, clearing a saved mark', () => {
       response: { status: 400, data: { statusCode: 400, errorCode: 'BAD_REQUEST', code: 'ATTENDANCE_SECTION_NOT_MEETING', message: 'x', timestamp: 't', requestId: 'r', path: '/academics/section-attendance' } },
     }))
     renderStep()
-    await user.click(await savedPresent('Aafrin Kent'))
+    await user.click(await savedPresent('Abby Kent'))
     await user.click(screen.getByRole('button', { name: 'Save attendance' }))
     await user.click(await screen.findByRole('button', { name: 'Clear and save' }))
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Couldn't clear 1: Aafrin Kent", { description: 'This classroom does not meet on that day, so attendance cannot be taken for it.' }))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Couldn't clear 1: Abby Kent", { description: 'This classroom does not meet on that day, so attendance cannot be taken for it.' }))
   })
 })
