@@ -142,6 +142,7 @@ describe('design coverage', () => {
       'kit-stream-default': { status: 'partial', design: 'x.html', devices: [], route: '/dev/stream?state=default' },
       'dev-states-classes-empty-en': { status: 'partial', design: 'x.html', devices: [], route: '/dev/states?screen=classes' },
       'fs11-states-classes-error': { status: 'partial', design: 'x.html', devices: [], route: '/dev/states' },
+      'academics-classes-list@golden-table': { status: 'mapped', design: 'x.html', devices: [], route: '/dev/golden/table' },
     })
     expect(ok.code).toBe(0)
 
@@ -152,12 +153,14 @@ describe('design coverage', () => {
       'kit-paper-default': { status: 'partial', design: 'x.html', devices: [], route: '/dev/paper' },
       'academics-classes-list--offline': { status: 'mapped', design: 'x.html', devices: [] },
       'academics-nowhere': { status: 'mapped', design: 'x.html', devices: [], route: '/academics/nowhere' },
+      'academics-nowhere@golden-table': { status: 'mapped', design: 'x.html', devices: [], route: '/dev/golden/table' },
     })
     expect(r.code).toBe(1)
     expect(r.out).toContain('map.json lists kit-stream-default at /dev/stram, which is not a dev route in apps/shell/src/router.tsx')
     expect(r.out).toContain('map.json lists kit-steam-empty at /dev/stream; a dev fixture is keyed <kit|dev|fs<N>>-stream-...')
     expect(r.out).toContain('map.json lists academics-classes-lst--empty at /dev/states; a dev fixture is keyed <kit|dev|fs<N>>-states-...')
     expect(r.out).toContain('map.json lists kit-paper-default at /dev/paper, which is not a dev route')
+    expect(r.out).toContain('map.json lists academics-nowhere@golden-table at /dev/golden/table, which is not a dev route')
     expect(r.out).toContain('map.json lists academics-classes-list--offline, which no manifest has')
     expect(r.out).toContain('map.json lists academics-nowhere, which no manifest has')
   })
