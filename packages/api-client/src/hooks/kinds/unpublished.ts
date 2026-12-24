@@ -15,10 +15,6 @@ import type {
   ConversationMessagesDto,
   ConversationPartyDto,
   ConversationSummaryDto,
-  DuplicateCandidateGroupDto,
-  ExpiringDocumentDto,
-  InquiryActivityResponseDto,
-  InquiryResponseDto,
   LessonResponseDto,
   MessageAttachmentDto,
   NoticeResponseDto,
@@ -84,74 +80,6 @@ export interface MyTrip {
 type Scan = BoardingScansDto['scans'][number]
 /** A card scanned, or a tap on the student. PR 2413, same commit. */
 export type RiderScan = Scan | (Omit<Scan, 'code'> & { studentId: string })
-
-/** Who is class teacher of what. PR 2410 at 972415f3f7e20e2ca6669be14f4beb6078c26c93. */
-export interface ClassTeachers {
-  /** Null when no year was asked for and the school has no current one. */
-  academicYearId: string | null
-  items: { staffId: string; sections: { sectionId: string; sectionName: string; gradeLevel?: string; sectionLetter?: string }[] }[]
-}
-
-/** Offering a grade's courses again in another term. PR 2411 at f831d51684bbb05bfb537739e108c6caf7239d77. */
-export interface CopyOfferings {
-  fromSessionId: string
-  toSessionId: string
-  gradeLevel: string
-}
-
-export interface CopiedOfferings extends CopyOfferings {
-  dryRun: boolean
-  created: {
-    sourceCourseOfferingId: string
-    /** Absent on a dry run. */
-    courseOfferingId?: string
-    courseId: string
-    courseCode?: string
-    courseName?: string
-    localCourseCode?: string
-    localCourseTitle?: string
-  }[]
-  skipped: {
-    sourceCourseOfferingId: string
-    courseId: string
-    courseCode?: string
-    reason: 'ALREADY_OFFERED' | 'COURSE_NOT_FOUND' | 'COURSE_INACTIVE' | 'COURSE_ARCHIVED' | 'COURSE_OTHER_YEAR'
-  }[]
-}
-
-type DuplicateStudent = DuplicateCandidateGroupDto['students'][number]
-/** A pair that may be one student, with the class each is in. PR 2450 at 5db1242483b21e104d39098cf07d46faa635d733. */
-export type DuplicateGroup = Omit<DuplicateCandidateGroupDto, 'students'> & { students: (DuplicateStudent & { sectionName?: string; gradeLevel?: string })[] }
-
-/** PR 2451 at 1f76398ccc54314861383412721f3c5afbefac1a, with the three below. */
-export type LostReason = 'chose_other_school' | 'fees' | 'distance' | 'no_seat' | 'no_response' | 'moved_away' | 'other'
-export type InquiryRecord = InquiryResponseDto & { lostReasonCode?: LostReason }
-/** A call, visit or note, with who wrote it. Older entries and those from the public form have no name. */
-export type InquiryEntry = InquiryActivityResponseDto & { createdByName?: string }
-/** True when the guardian came from the inquiry: pickup starts off, and the office confirms who may collect the student. */
-export interface PickupToConfirm {
-  guardianPickupToConfirm: boolean
-}
-
-/** Kinds of school and bus paper. PR 2453 at 65ed684db155ec5ae988f3778e3a43c556d83a73. */
-export type NewPaperKind =
-  | 'operating_licence'
-  | 'affiliation'
-  | 'fire_safety'
-  | 'building_permit'
-  | 'vehicle_registration'
-  | 'vehicle_inspection'
-  | 'vehicle_insurance'
-  | 'vehicle_permit'
-  | 'vehicle_other'
-
-/** When a paper runs out. PR 2454 at 6246c727bd0ed78c89da1d8831a3e94e132c3b64. */
-export type ExpiringPaper = Omit<ExpiringDocumentDto, 'ownerType'> & {
-  ownerType: ExpiringDocumentDto['ownerType'] | 'vehicle'
-  /** The staff member, or the school. Absent when the server couldn't look it up. */
-  ownerName?: string
-  warnStage?: 'expired' | '30' | '60' | 'later'
-}
 
 /** A class's lessons as an ordered plan. PR 2447 at da30c0652338eb2c6096f66caf7df16cb0a6e416. */
 export interface LessonCounts {

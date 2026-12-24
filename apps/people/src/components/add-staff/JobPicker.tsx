@@ -5,7 +5,7 @@
  * Disabled in Edit staff: the job belongs to a school assignment (Work tab).
  */
 import type { ReactNode } from 'react'
-import { BookOpen, Briefcase, Building2, Crown, HandHeart, HeartPulse, Laptop, Library, School, Sparkles, UserRoundCog } from 'lucide-react'
+import { BookOpen, Briefcase, Building2, Bus, Crown, HandHeart, HeartPulse, Laptop, Library, School, Sparkles, UserRoundCog } from 'lucide-react'
 import type { StaffRole } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
 import { JOB_FAMILIES, jobKey } from '../../lib/people'
@@ -23,6 +23,7 @@ const ICON: Record<StaffRole, ReactNode> = {
   nurse: <HeartPulse />,
   librarian: <Library />,
   support_staff: <Sparkles />,
+  transport_crew: <Bus />,
 }
 
 export function JobPicker({ value, onChange, invalid, describedBy, disabled }: { value?: StaffRole; onChange: (job: StaffRole) => void; invalid?: boolean; describedBy?: string; disabled?: boolean }) {
