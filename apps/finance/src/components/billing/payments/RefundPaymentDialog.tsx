@@ -19,6 +19,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Loader2, X } from 'lucide-react'
 import { Button, RadioGroup } from '@edforge/ui'
+import { PlainInput, PlainTextarea } from '@edforge/ui/forms'
 import { useTranslation } from '@edforge/i18n'
 import type { CreateRefundDto, Payment, RefundMode } from '@edforge/types'
 import { usePayment } from '@edforge/finance-services'
@@ -58,12 +59,15 @@ export function RefundPaymentDialog({
   payment: listed,
   schoolId,
   isPending,
+  ask,
   onConfirm,
   onCancel,
 }: {
   payment: Payment
   schoolId: string
   isPending: boolean
+  /** Sends the refund to the principal instead of paying it. */
+  ask?: boolean
   /** Records the refund; rejects with the API error when the server refuses. */
   onConfirm: (data: CreateRefundDto) => Promise<void>
   onCancel: () => void
@@ -185,7 +189,7 @@ export function RefundPaymentDialog({
       >
         <div className="flex items-center justify-between mb-4">
           <h3 id="refund-payment-title" className="text-lg font-semibold text-[rgb(var(--text-primary))]">
-            {t('paymentsList.refundPayment')}
+            {t(ask ? 'receiptPage.askRefund' : 'paymentsList.refundPayment')}
           </h3>
           <button
             onClick={onCancel}
@@ -235,7 +239,7 @@ export function RefundPaymentDialog({
             <label htmlFor="refund-amount" className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
               {t('paymentsList.refundAmount', { currency: settings.currency })}
             </label>
-            <input
+            <PlainInput
               id="refund-amount"
               type="text"
               inputMode="decimal"
@@ -259,7 +263,7 @@ export function RefundPaymentDialog({
             <label htmlFor="refund-reason" className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
               {t('paymentsList.reasonRequired')}
             </label>
-            <textarea
+            <PlainTextarea
               id="refund-reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
@@ -269,7 +273,7 @@ export function RefundPaymentDialog({
             />
           </div>
 
-          {adjustmentsOn ? (
+          {adjustmentsOn && !ask ? (
             <div>
               <p id="refund-mode-label" className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
                 {t('paymentsList.refundMode.label')}
@@ -295,7 +299,7 @@ export function RefundPaymentDialog({
               />
             </div>
           ) : (
-            <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('paymentsList.refundConsequence')}</p>
+            <p className="text-xs text-[rgb(var(--text-tertiary))]">{t(ask ? 'receiptPage.askRefundNote' : 'paymentsList.refundConsequence')}</p>
           )}
 
           {submitError && (
@@ -322,7 +326,7 @@ export function RefundPaymentDialog({
             {isPending ? <Loader2 className="w-4 h-4 animate-spin inline mr-1.5" /> : null}
             {parsedAmount > 0 && parsedAmount < payment.amount
               ? t('paymentsList.refundPartial')
-              : t('paymentsList.refundPayment')}
+              : t(ask ? 'receiptPage.askRefund' : 'paymentsList.refundPayment')}
           </button>
         </div>
         {blocker && (

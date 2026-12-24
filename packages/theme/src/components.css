@@ -876,6 +876,8 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
   line-height: 18px;
   color: rgb(var(--text-secondary));
 }
+/* A question sheet: 12px between the title and its text, as the drawn confirm sheets. */
+.ef-sheet--ask .ef-sheet-sub { margin-top: 12px; }
 .ef-sheet-close {
   position: relative;
   flex: none;

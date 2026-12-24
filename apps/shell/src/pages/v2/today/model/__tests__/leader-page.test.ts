@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { known, UNAVAILABLE } from '@edforge/api-client/hooks'
-import { counterWords, lateBillsNeed, leaderEyebrow, leaderJobs } from '../leader-page'
+import { counterWords, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs } from '../leader-page'
 
 const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
 
@@ -35,5 +35,18 @@ describe('leader Today side parts', () => {
     expect(c.rows.map((r) => [r.title, r.sub, r.value, r.initials])).toEqual([['Blake Bennett, 10 A', 'Card · 10:41 AM', '$5,100', 'BB'], ['Amelia Adams, 9 C', 'Apple Pay · 10:22 AM', '$7,950', 'AA']])
     expect(counterWords({ count: 1, total: 5100, asOf: '10:48', latest: [{ paymentId: 'p1', who: 'Blake Bennett', method: '', at: '10:41', amount: 5100 }] }, usd)!.rows[0].sub).toBe('10:41 AM')
     expect(c.foot).toEqual({ text: 'Latest 2 of 14', label: 'See all', to: 'payments', aria: 'See all payments this morning, in Finance' })
+  })
+})
+
+describe('examsToWriteNeed', () => {
+  const winter = { examName: 'Winter term exams', startDate: '2027-02-12', papersNotWritten: 4, papersWithoutWriter: 4 }
+  it('says the soonest exam with papers to write, in the approved words', () => {
+    expect(examsToWriteNeed([winter], '2027-02-10')).toEqual({
+      key: 'exams-to-write', title: '4 exams aren’t written yet', sub: 'Winter term exams begin Friday, Feb 12', action: { label: 'Assign 4 teachers', to: 'exam' },
+    })
+  })
+  it('offers no Assign when every paper has a writer, and nothing once the exam has begun', () => {
+    expect(examsToWriteNeed([{ ...winter, papersWithoutWriter: 0 }], '2027-02-10')?.action).toBeUndefined()
+    expect(examsToWriteNeed([winter], '2027-02-13')).toBeNull()
   })
 })

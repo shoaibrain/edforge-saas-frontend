@@ -908,7 +908,7 @@ const Seat = memo(function Seat({ entry: given, shownName, compact, ...handlers 
             photoUrl={entry.photoUrl}
             schoolPhotoUrl={entry.schoolPhotoUrl}
             className={cn(
-              compact ? 'h-15 w-15 text-xl md:h-18 md:w-18 md:text-phone-title3' : 'h-16 w-16 text-phone-title3 md:h-18 md:w-18',
+              compact ? 'h-15 w-15 text-xl md:h-18 md:w-18 md:text-phone-title2' : 'h-16 w-16 text-phone-title3 md:h-18 md:w-18 md:text-phone-title2',
               'scale-100 transition-[opacity,filter,scale] duration-[var(--duration-fast)] ease-[var(--ease-spring)] group-active:scale-[0.96] motion-reduce:transition-none',
               FACE[state],
             )}
@@ -998,7 +998,7 @@ function Tray({ entries, names, wordFor, count, flyFrom, onUndo, onCameIn, inert
         <span className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{entries.length ? count : t('attendanceRoll.nobodyYet')}</span>
       </div>
       <div className="flex min-h-11 flex-wrap items-start gap-x-4 gap-y-3 px-1 pb-3.5 pt-2">
-        {entries.length === 0 && <p className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">{t('attendanceRoll.trayHint')}</p>}
+        {entries.length === 0 && <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{t('attendanceRoll.trayHint')}</p>}
         {entries.map((entry) => {
           const state = seatStateOf(entry)
           return (

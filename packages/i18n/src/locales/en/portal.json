@@ -36,14 +36,7 @@
   },
   "pages": {
     "home": "Home",
-    "myGrades": "My Grades",
-    "myAttendance": "My Attendance",
-    "mySchedule": "My Schedule",
-    "childGrades": "{{name}}'s Progress",
-    "childAttendance": "{{name}}'s Attendance",
-    "childSchedule": "{{name}}'s Schedule",
-    "childFees": "{{name}}'s Fees",
-    "familyOverview": "Family Overview"
+    "childGrades": "{{name}}'s Progress"
   },
   "stats": {
     "gpa": "GPA",
@@ -54,7 +47,6 @@
     "invoicesPaid": "Invoices Paid",
     "nextDue": "Next Due",
     "yearProgress": "Year Progress",
-    "totalDays": "Total Days",
     "presentDays": "Present",
     "absentDays": "Absent",
     "lateDays": "Late",
@@ -75,17 +67,11 @@
     "notGraded": "Not graded yet"
   },
   "grades": {
-    "cumulativeGpa": "Cumulative GPA",
     "termGpa": "Term GPA",
     "credits": "Credits",
     "courses": "Courses",
-    "gradedItems": "Graded Items",
     "allTerms": "All Terms",
-    "courseByourse": "Course by Course",
-    "gradedAssignments": "Graded Assignments",
-    "nothingToWorry": "Nothing to worry about yet",
-    "noGradesYet": "No grades recorded yet. They will appear here as your teachers enter them.",
-    "categoryWeights": "Category Weights"
+    "noGradesYet": "No grades recorded yet. They will appear here as your teachers enter them."
   },
   "attendance": {
     "yearToDate": "Year to Date",
@@ -101,15 +87,9 @@
   "schedule": {
     "today": "Today",
     "thisWeek": "This Week",
-    "dayView": "Day",
-    "weekView": "Week",
-    "coursesAndTeachers": "Courses & Teachers",
-    "quickReference": "Quick Reference",
-    "dropOff": "Drop-off",
     "lunch": "Lunch",
     "pickup": "Pickup",
     "noClassesToday": "No classes today.",
-    "noSections": "No classes scheduled.",
     "free": "Free period",
     "now": "Now",
     "done": "Done",
@@ -137,7 +117,6 @@
   },
   "home": {
     "greeting": "Hi, {{name}}.",
-    "todayFor": "Today for {{name}}",
     "thisWeekAssignments": "This Week's Assignments",
     "viewAll": "View all",
     "noAssignmentsThisWeek": "No assignments this week."
@@ -167,8 +146,6 @@
     "dueOn": "{{what}} · due {{day}}",
     "fees": "Fees",
     "pay": "See fees",
-    "dayError": "{{name}}’s day couldn’t load. Try again.",
-    "tryAgain": "Try again",
     "comingUp": "Coming up",
     "forKids": "For {{names}}.",
     "and": " and ",
@@ -177,7 +154,6 @@
     "inWeek_one": "{{n}} event in the next 7 days",
     "inWeek_other": "{{n}} events in the next 7 days",
     "seeCalendar": "See the calendar",
-    "calendarError": "The calendar couldn’t load just now.",
-    "loading": "Loading today…"
+    "calendarError": "The calendar couldn’t load just now."
   }
 }
