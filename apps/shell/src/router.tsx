@@ -26,6 +26,7 @@ import { ModuleLoading } from './components/layout/ModuleLoading'
 import { AppStartLoader, isAppStarting, settleAppStart } from './components/layout/AppStartLoader'
 import { NotFound } from './components/layout/NotFound'
 import { placePage } from './components/layout/PlacePage'
+import { coverParams } from './pages/v2/timetable/cover/href'
 import { RouteErrorBoundary } from './components/RouteErrorBoundary'
 import { RoutePending } from './components/RoutePending'
 import { AccessFallback } from './components/layout/AccessFallback'
@@ -687,7 +688,7 @@ const academicsTimetableRoute = createRoute({
 const timetablePlaceRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/academics/timetable',
-  component: placePage('timetable', NotFound),
+  component: placePage('timetable', NotFound, undefined, (search) => coverParams(search) !== null),
 })
 const academicsYearRoute = createRoute({
   getParentRoute: () => protectedRoute,

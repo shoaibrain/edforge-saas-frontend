@@ -82,18 +82,6 @@ describe('screens a change reaches (G-7)', { timeout: 30_000 }, () => {
   it('a kit change does not hold a page that is not built yet', () => {
     expect((reached(['packages/ui/src/components/table/DataTable.tsx'], map) as Hit[]).some((r) => r.unbuilt)).toBe(false)
   })
-
-  it('a sheet built on another view\'s route (map.json search) counts as that sheet only; the view stays not built and doesn\'t hold it', () => {
-    const shared = {
-      screens: {
-        'academics-timetable-cover': { status: 'mapped', kind: 'sheet', route: '/academics/timetable', search: 'view=cover&section=$coverSectionId&period=$coverPeriodId' },
-        'academics-timetable-whole-school': { status: 'not built yet', kind: 'view', route: '/academics/timetable' },
-      },
-    }
-    const hits = reached(['apps/shell/src/pages/v2/timetable/cover/CoverTask.tsx'], shared) as Hit[]
-    expect(hits.map((h) => h.id)).toEqual(['academics-timetable-cover'])
-    expect(hits.some((h) => h.unbuilt)).toBe(false)
-  })
 })
 
 describe('a place page built role by role (pages/v2/<place>/roles.ts)', { timeout: 30_000 }, () => {
@@ -119,7 +107,9 @@ describe('a place page built role by role (pages/v2/<place>/roles.ts)', { timeou
       'shell-today-approvals': { status: 'not built yet', route: '/home', persona: 'admin' },
     },
   }
-  const leaders = () => ({ roles: ['admin', 'principal'], units: { 'shell-today-today': ['admin', 'principal'], 'shell-today-approvals': [] }, problems: [] })
+  // Only Today's contract is faked: the app's real v2 places have no captures in this fixture.
+  const elsewhere = { roles: [] as string[], units: null, problems: [] as string[] }
+  const leaders = (place?: string) => (place && place !== 'today' ? elsewhere : { roles: ['admin', 'principal'], units: { 'shell-today-today': ['admin', 'principal'], 'shell-today-approvals': [] }, problems: [] })
 
   it("a unit that isn't on doesn't own the v2 folder: building the leaders' page holds no teacher capture", () => {
     const hits = reached([`${dir}/LeaderPage.tsx`, page], today, leaders) as Hit[]
@@ -133,13 +123,13 @@ describe('a place page built role by role (pages/v2/<place>/roles.ts)', { timeou
 
   it('every unit on for a role is mapped, and every mapped capture is on', () => {
     expect(roleProblems(today, leaders)).toEqual([])
-    const half = () => ({ roles: ['admin', 'principal', 'teacher'], units: null, problems: [] })
+    const half = (place: string) => (place !== 'today' ? elsewhere : { roles: ['admin', 'principal', 'teacher'], units: null, problems: [] })
     expect(roleProblems(today, half)).toEqual([
       expect.stringMatching(/^shell-today-today--as-teacher: shell-today-today is on for teacher/),
       expect.stringMatching(/^shell-today-approvals: shell-today-approvals is on for admin/),
       'pages/v2/today/roles.ts: teacher is shown the v2 page, but no capture of it there is mapped, so nothing it sees is scored',
     ])
-    const none = () => ({ roles: [], units: null, problems: [] })
+    const none = () => elsewhere
     expect(roleProblems(today, none)).toEqual([
       expect.stringMatching(/^shell-today-today: mapped, but shell-today-today is not on for admin/),
       expect.stringMatching(/^shell-today-today--as-principal: mapped, but/),
@@ -167,6 +157,8 @@ describe('a place page built role by role (pages/v2/<place>/roles.ts)', { timeou
   })
 })
 
+const rolesModules = import.meta.glob<{ roles: string[]; units?: Record<string, string[]> }>('../../apps/shell/src/pages/v2/*/roles.ts')
+
 describe('the roles.ts contract is read exactly as the app imports it', { timeout: 30_000 }, () => {
   const dir = 'apps/shell/src/pages/v2/probe-contract'
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
@@ -192,7 +184,7 @@ describe('the roles.ts contract is read exactly as the app imports it', { timeou
     const root = 'apps/shell/src/pages/v2'
     for (const place of readdirSync(root)) {
       if (place === 'probe-contract' || !existsSync(`${root}/${place}/roles.ts`)) continue
-      const mod = await import(`../../${root}/${place}/roles.ts`)
+      const mod = await rolesModules[`../../${root}/${place}/roles.ts`]()
       const c = placeContract(place)
       expect(c.problems, place).toEqual([])
       expect(c.roles, place).toEqual([...mod.roles])
@@ -225,5 +217,20 @@ describe('a capture is held to the role the app shows its persona', () => {
       const user = role === 'TenantAdmin' ? { globalRole: 'TenantAdmin', assignments: {} } : { globalRole: 'User', assignments: { s1: role } }
       expect(runtimeRole(persona, map.personas), persona).toBe(v2Role(user as never, 's1'))
     }
+  })
+})
+
+describe('a sheet built on another view\'s route (map.json search)', { timeout: 30_000 }, () => {
+  it('counts as that sheet only: the whole-school view, switched off in roles.ts, stays not built and is not held', () => {
+    const shared = {
+      personas: { admin: 'TenantAdmin' },
+      screens: {
+        'academics-timetable-cover': { status: 'mapped', kind: 'sheet', route: '/academics/timetable', persona: 'admin', search: 'view=cover&section=$coverSectionId&period=$coverPeriodId' },
+        'academics-timetable-whole-school': { status: 'not built yet', kind: 'view', route: '/academics/timetable', persona: 'admin' },
+      },
+    }
+    const hits = reached(['apps/shell/src/pages/v2/timetable/cover/CoverTask.tsx'], shared) as Hit[]
+    expect(hits.map((h) => h.id)).toEqual(['academics-timetable-cover'])
+    expect(hits.some((h) => h.unbuilt)).toBe(false)
   })
 })
