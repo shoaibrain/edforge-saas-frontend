@@ -73,4 +73,11 @@ describe('Button', () => {
     expect(spinner.classList.contains('ef-btn-spinner--slot')).toBe(takesIconSlot)
     expect(spinner.classList.contains('absolute')).toBe(!takesIconSlot)
   })
+
+  it('on sm the mark is 8px, inside the 12px start padding', () => {
+    vi.useFakeTimers()
+    const { container } = render(<Button size="sm" isLoading>Save</Button>)
+    act(() => vi.advanceTimersByTime(BUSY_SPINNER_DELAY_MS))
+    expect(container.querySelector('.ef-btn-spinner')!.classList.contains('w-2')).toBe(true)
+  })
 })
