@@ -108,11 +108,11 @@ function RemindButton({ label, name, onPress }: { label: string; name: string; o
       }}
       aria-label={name}
       className={cn(
-        'relative inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-tint-ink transition-colors hover:bg-tint-soft after:absolute after:-inset-x-0 after:-inset-y-1',
+        'relative inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full bg-background-tertiary pl-3 pr-3.5 text-sm font-medium text-text-primary transition-colors hover:bg-tint-soft hover:text-tint-ink after:absolute after:inset-x-0 after:-inset-y-1 touch:h-11',
         focusRing,
       )}
     >
-      <Bell className="h-4 w-4" aria-hidden="true" />
+      <Bell className="h-5 w-5" aria-hidden="true" />
       {label}
     </button>
   )
