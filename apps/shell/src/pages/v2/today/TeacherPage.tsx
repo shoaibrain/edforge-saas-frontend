@@ -18,6 +18,10 @@ import { longDay } from '../long-day'
 
 const DAY_TITLE = 'Your day'
 
+
+// The design's .ef-tile glyph is white in every theme; --on-tint turns dark, --on-badge stays white.
+const EYEBROW_TILE = 'grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-tile text-on-badge [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2'
+
 export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceHref }) {
   const settings = useSettings()
   const today = schoolToday(settings.timezone)
@@ -54,7 +58,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
       <>
         {card && (
           <OverviewTask
-            eyebrow={<><span aria-hidden="true" className="grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-tile text-white [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2"><Presentation /></span>{card.eyebrow}</>}
+            eyebrow={<><span aria-hidden="true" className={EYEBROW_TILE}><Presentation /></span>{card.eyebrow}</>}
             title={card.title}
             figure
             line={card.line}

@@ -11,6 +11,7 @@ import { useAttendanceToday, useStaffToday, useStudentsEnrolled, known } from '@
 import { schoolToday, weekDays } from '@edforge/date-utils'
 import { getSchoolPayments, getStudentAccounts, useLateBills, usePaymentsSummary } from '@edforge/finance-services'
 import type { Payment } from '@edforge/types'
+import { useQuery } from '@tanstack/react-query'
 import { useHomeAcademicYear } from '../../../hooks/useHomeData'
 import { useSettings } from '../../../lib/shell-context'
 import { useSchoolClock } from './useSchoolClock'
