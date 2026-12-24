@@ -18,7 +18,7 @@ import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from '../../e2e/fixtures/test'
 import { composeDiff } from './probes.mjs'
-import { compareStructure, flattenFaces, landmarks, motionDone, excusedFigure, figureGap, placeFigure } from './structure.mjs'
+import { compareStructure, flattenFaces, landmarks, motionDone, readAgain, excusedFigure, figureGap, placeFigure } from './structure.mjs'
 import { CALIBRATION, MASK_COLOR, OUT, captureFlags, designUrl, gapMasks, openDesign, openReact, screens, slug, themesFor, viewport } from './common'
 
 mkdirSync(OUT, { recursive: true })
@@ -79,6 +79,8 @@ for (const s of screens()) {
           await design.setViewportSize(viewport(d))
           const url = designUrl(s, d, theme, s.lang ?? 'en')
           await openDesign(design, url, s)
+          await design.evaluate(motionDone)
+          await design.evaluate(readAgain)
           await design.evaluate(motionDone)
           const designMasks = await gapMasks(design, s.gaps, 'design')
           const read = { ignore: (s.gaps ?? []).map((g) => g.design).filter(Boolean), kit: GOLDEN.test(s.id) }

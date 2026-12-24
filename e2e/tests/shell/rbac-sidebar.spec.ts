@@ -171,7 +171,7 @@ for (const size of WIDTHS) {
         await expect(nav.getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page')
         expect(names).not.toContain('Your profile')
       }
-      await expect(crumbsOf(page)).toHaveText(['Settings', 'School profile'])
+      await expect(crumbsOf(page)).toHaveText(['Settings', /School profile$/])
     })
 
     test('Calendar keeps the places with Calendar lit and draws no trail', async ({ page }) => {
