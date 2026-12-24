@@ -259,8 +259,10 @@ if (RUN_SOURCE) {
   // The exact blob at a revision; a revision the clone does not hold reads as nothing.
   const blobAt = (rev, file) => spawnSync('git', ['rev-parse', '--verify', '-q', file ? `${rev}:${file}` : `${rev}^{commit}`], { cwd: APP, encoding: 'utf8' }).stdout.trim()
   const event = process.env.GITHUB_EVENT_PATH
+  const appFiles = (...range) => git('diff', '--name-only', '--no-renames', ...range, '--', 'apps', 'packages').split('\n').filter((f) => f && !isTest(f))
   const reviewed = reviewedPages(readReviewed(join(ROOT, REVIEWED)), {
-    files: git('diff', '--name-only', '--no-renames', mergeBase, '--', 'apps', 'packages').split('\n').filter((f) => f && !isTest(f)),
+    files: appFiles(mergeBase),
+    filesAt: (rev) => appFiles(`${BASE}...${rev}`),
     blobAt,
     pr: event && existsSync(event) ? JSON.parse(readFileSync(event, 'utf8')).pull_request?.number : undefined,
   })

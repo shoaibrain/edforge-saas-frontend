@@ -11,7 +11,7 @@ const repo = (changed: string[] = [], holds = true) => (rev: string, file: strin
   if (rev === HEAD && !holds) return ''
   return rev === 'HEAD' && changed.includes(file) ? 'new' : 'same'
 }
-const excused = (over: Partial<Parameters<typeof reviewedPages>[1]> = {}) => [...reviewedPages(list, { files, blobAt: repo(), pr: 7, ...over }).keys()]
+const excused = (over: Partial<Parameters<typeof reviewedPages>[1]> = {}) => [...reviewedPages(list, { files, filesAt: () => files, blobAt: repo(), pr: 7, ...over }).keys()]
 
 describe('a reviewed exception to check 2b', () => {
   it('excuses its pages while the branch’s files are as reviewed', () => {
@@ -21,6 +21,17 @@ describe('a reviewed exception to check 2b', () => {
 
   it('stops counting once a file changes again', () => {
     expect(excused({ blobAt: repo(['apps/people/src/b.tsx']) })).toEqual([])
+  })
+
+  it('stops counting when a reviewed change is put back to uat’s', () => {
+    // The file leaves the branch's diff, and HEAD no longer has what was reviewed.
+    const blobAt = repo(['apps/people/src/b.tsx'])
+    expect(excused({ files: ['apps/people/src/a.tsx'], blobAt })).toEqual([])
+  })
+
+  it('stops counting when a reviewed new file is deleted', () => {
+    const blobAt = (rev: string, file: string) => (rev === 'HEAD' && file === 'apps/people/src/b.tsx' ? '' : 'same')
+    expect(excused({ files: ['apps/people/src/a.tsx'], blobAt })).toEqual([])
   })
 
   it('counts for its own pull request only', () => {

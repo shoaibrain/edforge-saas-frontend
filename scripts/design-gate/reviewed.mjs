@@ -2,7 +2,7 @@
  * Reviewed exceptions to check 2b ("a page edited before it is built to its frame"), in reviewed.json.
  * A reviewer who compared the captures adds one: the PR, the exact head they read, the pages, and their
  * verdict file. The gate reads uat's copy, never the judged pull request's, so a PR cannot excuse itself.
- * An entry counts only while every file the branch changes is as it was at that head.
+ * An entry counts only while every file the branch changes, or changed at that head, is as it was there.
  */
 import { readFileSync } from 'node:fs'
 
@@ -18,14 +18,17 @@ export function readReviewed(path) {
 }
 
 /**
- * Page id -> the entry that excuses it. `files` are those the branch changes, `blobAt(rev, file)` their
- * content's id ('' when the file is not there), `pr` the number when CI knows it.
+ * Page id -> the entry that excuses it. `files` are those the branch changes, `filesAt(rev)` those it
+ * had changed at that commit, `blobAt(rev, file)` their content's id ('' when the file is not there),
+ * `pr` the number when CI knows it.
  */
-export function reviewedPages(list, { files, blobAt, pr }) {
+export function reviewedPages(list, { files, filesAt, blobAt, pr }) {
   const pages = new Map()
   for (const e of list) {
     if (pr && e.pr !== pr) continue
-    if (blobAt(e.head, '') === '' || files.some((f) => blobAt(e.head, f) !== blobAt('HEAD', f))) continue
+    if (blobAt(e.head, '') === '') continue
+    // Reviewed files too: putting one back, or deleting a new one, takes it out of the branch's diff.
+    if ([...new Set([...files, ...filesAt(e.head)])].some((f) => blobAt(e.head, f) !== blobAt('HEAD', f))) continue
     for (const page of e.pages) pages.set(page, e)
   }
   return pages
