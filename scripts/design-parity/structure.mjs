@@ -307,11 +307,12 @@ export const landmarks = (arg) => {
     return /^"(.*)"$/.exec(content)?.[1] ?? ''
   }
   // A shortcut is drawn as a key cap, or starts with a modifier key; either may be written by CSS.
-  const SHORTCUT = /^([⌘⌃⌥⇧]+|(ctrl|cmd|alt)\+?)[^\s]{1,6}$/
+  // Ctrl, Cmd and Alt need a "+" or a space before one key, so "Altman" and "Alt text" stay words.
+  const SHORTCUT = /^\s*([⌘⌃⌥⇧]+\s*|(ctrl|cmd|alt)(\s*\+\s*|\s+))([^\s]|enter|return|esc|tab|space|delete|f\d{1,2})\s*$/i
   const keys = []
   const key = (el, text) => {
     const k = text.replace(/\s+/g, '').toLowerCase()
-    if (k && (el.matches('kbd') || SHORTCUT.test(k))) keys.push(k)
+    if (k && (el.matches('kbd') || SHORTCUT.test(text))) keys.push(k)
   }
   // A face's circle and the letters in it, or the letters it would draw where it holds a picture
   // instead: the sample school may show either. Whose face it is stays data.

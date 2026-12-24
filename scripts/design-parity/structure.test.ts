@@ -330,6 +330,11 @@ describe('what a verifier planted and the judge let through', () => {
     expect(failed(design, '<button>Search<span>Ctrl K</span></button>')).toContain('key hints')
   })
 
+  it('words that only start like a modifier key are not key hints', () => {
+    for (const word of ['Alternate', 'Altman', 'Alton', 'Alt text', 'Cmdr Lee']) expect(failed('<span>A</span>', `<span>${word}</span>`)).not.toContain('key hints')
+    for (const hint of ['Ctrl K', 'Ctrl+K', 'Alt + Enter', '⌘K']) expect(failed('<span>A</span>', `<span>${hint}</span>`)).toContain('key hints')
+  })
+
   it('face initials of another size', () => {
     const face = (size: number, tag = 'class="ef-av"') => `<span ${tag} style="font-size: ${size}px; font-weight: 600">AB</span>`
     expect(failed(face(14), face(14, 'data-avatar="initials"'))).not.toContain('face initials')
