@@ -35,7 +35,7 @@ import {
   type TouchEvent,
 } from 'react'
 import { useReducedMotion } from 'framer-motion'
-import { Check, CircleAlert, CircleCheck, PenLine } from 'lucide-react'
+import { Check, CircleAlert, CircleCheck, PenLine, X } from 'lucide-react'
 import { Trans, useTranslation } from '@edforge/i18n'
 import { cn } from '../../utils'
 import { Avatar } from '../Avatar'
@@ -387,7 +387,7 @@ export function RollCall({
         t={t}
         i18nKey="attendanceRoll.summary"
         values={{ here: num.format(count.here), absent: num.format(count.absent), late: num.format(count.late) }}
-        components={{ b: <b className="font-bold tabular-nums" /> }}
+        components={{ b: <b className="font-bold" /> }}
       />
     ),
     [t, num, count.here, count.absent, count.late],
@@ -395,7 +395,7 @@ export function RollCall({
 
   const failLine = saveFail && (
     <span role="alert" className="flex items-start gap-1.5 text-[rgb(var(--state-danger-fg))]">
-      <CircleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 flex-none" />
+      <CircleAlert aria-hidden="true" strokeWidth={1.75} className="mt-0.5 h-4.5 w-4.5 flex-none" />
       <span>
         <b>{saveFail.title}</b>
         {saveFail.detail && <> {saveFail.detail}</>}
@@ -404,9 +404,10 @@ export function RollCall({
   )
   const phone = useIsPhone()
   const coarse = useMediaQuery('(hover: none) and (pointer: coarse)')
-  const desktopBar = !safety && !saved && !phone && !coarse
+  const device = phone ? 'phone' : coarse ? 'ipad' : 'desktop'
+  const footBar = !safety && !saved
   const barRef = useRef<HTMLDivElement>(null)
-  const paneLeft = usePaneLeft(barRef, desktopBar)
+  const paneLeft = usePaneLeft(barRef, footBar && device === 'desktop')
   const buttonLabel = saveFail ? (retryLabel ?? t('attendanceRoll.tryAgain')) : saveLabel
 
   const summary = safety ? (
@@ -551,81 +552,57 @@ export function RollCall({
             </button>
           </div>
         </>
-      ) : desktopBar ? (
-        <>
-          <div aria-hidden="true" className="ef-savebar-room" />
-          <div ref={barRef} className="ef-savebar" data-device="desktop" style={paneLeft === null ? undefined : { left: paneLeft }}>
-            <span aria-live="polite" className={cn('sum', saveFail && 'sum-bad')}>
-              {failLine || summary}
-            </span>
-            {onCancel && (
-              <button type="button" className="ef-btn plain" onClick={saving ? undefined : onCancel} aria-disabled={saving || undefined}>
-                {t('attendanceRoll.cancel')}
-              </button>
-            )}
-            <button type="button" className="ef-btn filled" onClick={save} aria-busy={saving || undefined} aria-disabled={saving || undefined}>
-              {saving ? (
-                t('attendanceRoll.saving')
-              ) : (
-                <>
-                  {!saveFail && <Check aria-hidden="true" className="h-4.5 w-4.5" />}
-                  {buttonLabel}
-                </>
-              )}
-            </button>
-          </div>
-        </>
       ) : (
-        !saved && (
-          <div
-            className={cn(
-              'sticky bottom-0 z-20 mt-4 flex items-center gap-3',
-              saveFail && 'touch:flex-wrap',
-              'touch:-mx-[var(--attendance-bleed,1rem)] touch:px-[var(--attendance-bleed,1rem)] touch:pt-3 touch:pb-[max(30px,var(--content-safe-bottom,0px))]',
-              'md:touch:px-8 md:touch:pt-3.5 md:touch:pb-[max(22px,var(--content-safe-bottom,0px))]',
-              'touch:border-[0.5px] touch:shadow-[var(--glass-highlight),var(--shadow-float)] touch:backdrop-saturate-[1.8]',
-              '-mx-4 border-t-[0.5px] border-[var(--glass-edge)] bg-[var(--glass-bg)] px-4 py-3 backdrop-blur-[var(--glass-blur)]',
-            )}
-          >
-            <span
-              aria-live="polite"
-              className={cn('min-w-0 flex-1 text-phone-footnote leading-4.5 text-[rgb(var(--text-primary))]', saveFail && 'touch:basis-full')}
+        footBar && (
+          <>
+            <div aria-hidden="true" className="ef-savebar-room" />
+            <div
+              ref={barRef}
+              className="ef-savebar"
+              data-device={device}
+              style={device === 'desktop' && paneLeft !== null ? { left: paneLeft } : undefined}
             >
-              {failLine || summary}
-            </span>
-            {onCancel && (
-              <button
-                type="button"
-                onClick={saving ? undefined : onCancel}
-                aria-disabled={saving || undefined}
-                className="inline-flex min-h-10 flex-none items-center rounded-[12px] px-4 text-sm font-semibold text-[rgb(var(--tint))] hover:bg-[rgb(var(--tint-soft))] hover:text-[rgb(var(--tint-ink))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--tint))] touch:hidden"
+              {onCancel && device !== 'desktop' && (
+                <button
+                  type="button"
+                  className="circ ef-glass-clear"
+                  onClick={saving ? undefined : onCancel}
+                  aria-disabled={saving || undefined}
+                  aria-label={device === 'phone' ? t('attendanceRoll.cancel') : undefined}
+                >
+                  <X aria-hidden="true" />
+                  <span className="nm">{t('attendanceRoll.cancel')}</span>
+                </button>
+              )}
+              <span
+                aria-live="polite"
+                className={cn(
+                  device === 'desktop' || (saveFail && device === 'phone')
+                    ? 'sum'
+                    : cn(saveFail ? 'text-sm' : 'text-phone-footnote', 'leading-4.5 text-[rgb(var(--text-primary))]'),
+                  saveFail && device !== 'ipad' && 'sum-bad',
+                  saveFail && device === 'phone' && 'ef-glass',
+                )}
               >
-                {t('attendanceRoll.cancel')}
+                {failLine || summary}
+              </span>
+              {onCancel && device === 'desktop' && (
+                <button type="button" className="ef-btn plain" onClick={saving ? undefined : onCancel} aria-disabled={saving || undefined}>
+                  {t('attendanceRoll.cancel')}
+                </button>
+              )}
+              <button type="button" className="ef-btn filled" onClick={save} aria-busy={saving || undefined} aria-disabled={saving || undefined}>
+                {saving ? (
+                  t('attendanceRoll.saving')
+                ) : (
+                  <>
+                    {!saveFail && device === 'desktop' && <Check aria-hidden="true" className="h-4.5 w-4.5" />}
+                    {buttonLabel}
+                  </>
+                )}
               </button>
-            )}
-            <button
-              type="button"
-              onClick={save}
-              aria-busy={saving || undefined}
-              aria-disabled={saving || undefined}
-              className={cn(
-                'inline-flex min-h-10 flex-none items-center justify-center gap-2 whitespace-nowrap rounded-[12px] px-4 text-sm font-semibold',
-                'touch:min-h-11 touch:text-base',
-                saveFail && 'touch:flex-1',
-                FILLED,
-                saving && 'cursor-not-allowed opacity-50 active:scale-100',
-              )}
-            >
-              {saving ? (
-                t('attendanceRoll.saving')
-              ) : (
-                <>
-                  {!saveFail && <Check aria-hidden="true" className="h-4.5 w-4.5 touch:hidden" />}
-                  {buttonLabel}
-                </>
-              )}
-            </button>
-          </div>
+            </div>
+          </>
         )
       )}
 
