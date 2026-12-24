@@ -20,7 +20,7 @@ function mockUser(
   return {
     id: 'user-1',
     tenantId: 'tenant-1',
-    email: 'test@school.org',
+    email: 'test@school.example',
     name: 'Test User',
     globalRole,
     assignments,

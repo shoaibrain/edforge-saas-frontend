@@ -59,7 +59,7 @@ export function accessSheet({ t, language, schoolName, schools, presenceMap, sch
     columns: [
       { id: 'schoolRoles', label: t('usersAccess.col.schoolRoles'), cell: (u) => <SchoolRoleChips user={u} t={t} schoolName={schoolName} />, besideHidden: true },
       { id: 'account', label: t('usersAccess.col.account'), cell: (u) => <AccountBadge user={u} t={t} language={language} /> },
-      { id: 'lastSeen', label: t('usersAccess.col.lastSeen'), cell: lastSeen, besideHidden: true },
+      { id: 'lastSeen', label: t('usersAccess.col.lastSeen'), cell: (u) => <PresenceLabelCell user={u} presence={presenceMap?.get(u.userId)} t={t} language={language} wrap />, besideHidden: true },
     ],
     phone: {
       face,

@@ -10,7 +10,7 @@ function user(role: SchoolRole | 'TenantAdmin'): UserIdentity {
   return {
     id: 'user-1',
     tenantId: 'tenant-1',
-    email: 'test@school.org',
+    email: 'test@school.example',
     name: 'Test User',
     globalRole: role === 'TenantAdmin' ? 'TenantAdmin' : 'StandardUser',
     assignments: role === 'TenantAdmin' ? {} : { [SCHOOL]: role },
