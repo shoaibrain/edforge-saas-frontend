@@ -1,6 +1,8 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest'
-import { reached } from './reach.mjs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { offUnits, placeContract, reached, roleProblems, runtimeRole } from './reach.mjs'
 
 /** A map with two built captures and one not built yet, on real routes, so the test doesn't follow map.json's build progress. */
 const map = {
@@ -39,6 +41,19 @@ describe('screens a change reaches (G-7)', { timeout: 30_000 }, () => {
     }
   })
 
+  it('a golden capture is reached through its golden page, and other /dev routes are still not captures', () => {
+    const golden = {
+      screens: {
+        'shell-table-students@golden-table': { status: 'mapped', route: '/dev/golden/table' },
+        'shell-today-today@golden-time': { status: 'mapped', route: '/dev/golden/time' },
+        'kit-table-default': { status: 'mapped', route: '/dev/table' },
+      },
+    }
+    expect((reached(['apps/shell/src/pages/_golden/table/index.tsx'], golden) as Hit[]).map((r) => r.id)).toEqual(['shell-table-students@golden-table'])
+    expect((reached(['apps/shell/src/pages/_golden/GoldenPage.tsx'], golden) as Hit[]).map((r) => r.id).sort()).toEqual(['shell-table-students@golden-table', 'shell-today-today@golden-time'])
+    expect((reached(['package.json'], golden) as Hit[]).map((r) => r.id).sort()).toEqual(['shell-table-students@golden-table', 'shell-today-today@golden-time'])
+  })
+
   it('a test-only or unrelated file reaches nothing', () => {
     expect(reached(['scripts/ci/gate.sh', 'docs/README.md', 'apps/people/src/routes/staff.test.tsx', 'apps/people/README.md'], map)).toEqual([])
   })
@@ -66,5 +81,137 @@ describe('screens a change reaches (G-7)', { timeout: 30_000 }, () => {
 
   it('a kit change does not hold a page that is not built yet', () => {
     expect((reached(['packages/ui/src/components/table/DataTable.tsx'], map) as Hit[]).some((r) => r.unbuilt)).toBe(false)
+  })
+})
+
+describe('a place page built role by role (pages/v2/<place>/roles.ts)', { timeout: 30_000 }, () => {
+  // On uat Today has no v2 page yet; the test draws one for the run if the branch has none.
+  const dir = 'apps/shell/src/pages/v2/today'
+  const page = `${dir}/index.tsx`
+  const made = !existsSync(page)
+  beforeAll(() => {
+    if (made) {
+      mkdirSync(dir, { recursive: true })
+      writeFileSync(page, 'export default function Today() {\n  return null\n}\n')
+    }
+  })
+  afterAll(() => {
+    if (made) rmSync(page)
+  })
+  const today = {
+    personas: { admin: 'TenantAdmin', principal: 'Principal', teacher: 'Teacher', vp: 'VicePrincipal', librarian: 'Staff' },
+    screens: {
+      'shell-today-today': { status: 'mapped', route: '/home', persona: 'admin' },
+      'shell-today-today--as-principal': { status: 'mapped', route: '/home', persona: 'principal' },
+      'shell-today-today--as-teacher': { status: 'not built yet', route: '/home', persona: 'teacher' },
+      'shell-today-approvals': { status: 'not built yet', route: '/home', persona: 'admin' },
+    },
+  }
+  const leaders = () => ({ roles: ['admin', 'principal'], units: { 'shell-today-today': ['admin', 'principal'], 'shell-today-approvals': [] }, problems: [] })
+
+  it("a unit that isn't on doesn't own the v2 folder: building the leaders' page holds no teacher capture", () => {
+    const hits = reached([`${dir}/LeaderPage.tsx`, page], today, leaders) as Hit[]
+    expect(hits.filter((h) => h.unbuilt)).toEqual([])
+  })
+
+  it("the old page is still the own page of a role the v2 page isn't shown to", () => {
+    const hits = reached(['apps/shell/src/pages/HomePage.tsx'], today, leaders) as Hit[]
+    expect(hits.filter((h) => h.unbuilt).map((h) => h.id)).toContain('shell-today-today--as-teacher')
+  })
+
+  it('every unit on for a role is mapped, and every mapped capture is on', () => {
+    expect(roleProblems(today, leaders)).toEqual([])
+    const half = () => ({ roles: ['admin', 'principal', 'teacher'], units: null, problems: [] })
+    expect(roleProblems(today, half)).toEqual([
+      expect.stringMatching(/^shell-today-today--as-teacher: shell-today-today is on for teacher/),
+      expect.stringMatching(/^shell-today-approvals: shell-today-approvals is on for admin/),
+      'pages/v2/today/roles.ts: teacher is shown the v2 page, but no capture of it there is mapped, so nothing it sees is scored',
+    ])
+    const none = () => ({ roles: [], units: null, problems: [] })
+    expect(roleProblems(today, none)).toEqual([
+      expect.stringMatching(/^shell-today-today: mapped, but shell-today-today is not on for admin/),
+      expect.stringMatching(/^shell-today-today--as-principal: mapped, but/),
+    ])
+  })
+
+  it('a persona is held as the role the app shows it: vp is the vice principal', () => {
+    const vp = { ...today, screens: { ...today.screens, 'shell-today-today--as-vp': { status: 'not built yet', route: '/home', persona: 'vp' } } }
+    const withVp = () => ({ roles: ['admin', 'principal', 'vice-principal'], units: { 'shell-today-today': ['admin', 'principal', 'vice-principal'], 'shell-today-approvals': [] }, problems: [] })
+    expect(roleProblems(vp, withVp)).toContain('shell-today-today--as-vp: shell-today-today is on for vp (the app shows vice-principal) in pages/v2/today/roles.ts, but this capture is "not built yet". Map every state and device of the unit, or switch it off')
+  })
+
+  it('a role shown the v2 page with no mapped capture there fails: nothing it sees would be scored', () => {
+    const extra = () => ({ roles: ['admin', 'principal', 'accountant'], units: { 'shell-today-today': ['admin', 'principal'], 'shell-today-approvals': [] }, problems: [] })
+    expect(roleProblems(today, extra)).toContain('pages/v2/today/roles.ts: accountant is shown the v2 page, but no capture of it there is mapped, so nothing it sees is scored')
+  })
+
+  it('a unit switched off for a role the page is shown to is proven not drawn', () => {
+    expect(offUnits(today, leaders)).toEqual(['shell-today-approvals'])
+  })
+
+  it('a unit roles.ts names must be a screen of map.json', () => {
+    const typo = () => ({ roles: ['admin', 'principal'], units: { 'shell-today-today': ['admin', 'principal'], 'shell-today-aprovals': [] }, problems: [] })
+    expect(roleProblems(today, typo)).toContain('pages/v2/today/roles.ts: unit shell-today-aprovals is no screen id in map.json')
+  })
+})
+
+describe('the roles.ts contract is read exactly as the app imports it', { timeout: 30_000 }, () => {
+  const dir = 'apps/shell/src/pages/v2/probe-contract'
+  afterAll(() => rmSync(dir, { recursive: true, force: true }))
+  const write = (src: string) => {
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(`${dir}/roles.ts`, src)
+    return placeContract('probe-contract')
+  }
+
+  it('literal arrays and an object literal of units are read', () => {
+    const c = write("import type { V2Role } from '../../../config/nav-v2'\nexport const roles: V2Role[] = ['admin', 'principal']\nexport const units = { 'shell-today-today': ['principal'], 'shell-today-approvals': [] } as const\n")
+    expect(c).toEqual({ roles: ['admin', 'principal'], units: { 'shell-today-today': ['principal'], 'shell-today-approvals': [] }, problems: [] })
+  })
+
+  it('anything computed is refused, never read as empty', () => {
+    const c = write("const LEADERS = ['admin', 'principal'] as const\nexport const roles = [...LEADERS]\n")
+    expect(c.problems).toEqual([expect.stringMatching(/`roles` must be a literal array/)])
+    const u = write("export const roles = ['admin']\nconst on = ['admin']\nexport const units = { 'shell-today-today': on }\n")
+    expect(u.problems).toEqual([expect.stringMatching(/unit shell-today-today must be a literal array/)])
+  })
+
+  it('every roles.ts in the app parses to what it exports', async () => {
+    const root = 'apps/shell/src/pages/v2'
+    for (const place of readdirSync(root)) {
+      if (place === 'probe-contract' || !existsSync(`${root}/${place}/roles.ts`)) continue
+      const mod = await import(`../../${root}/${place}/roles.ts`)
+      const c = placeContract(place)
+      expect(c.problems, place).toEqual([])
+      expect(c.roles, place).toEqual([...mod.roles])
+      if (mod.units) expect(c.units, place).toEqual(Object.fromEntries(Object.entries(mod.units).map(([k, v]) => [k, [...(v as string[])]])))
+    }
+  })
+})
+
+describe('a capture is held to the role the app shows its persona', () => {
+  const personas = { admin: 'TenantAdmin', vp: 'VicePrincipal', 'vice-principal': 'VicePrincipal', librarian: 'Staff', visitor: 'SignedOut' }
+  it('through the backend role and config/nav-v2 v2Role', () => {
+    expect(runtimeRole('admin', personas)).toBe('admin')
+    expect(runtimeRole('vp', personas)).toBe('vice-principal')
+    expect(runtimeRole('vice-principal', personas)).toBe('vice-principal')
+    expect(runtimeRole('librarian', personas)).toBe('staff')
+    expect(runtimeRole('visitor', personas)).toBeNull()
+  })
+
+  it('reads the same role as the real v2Role for every persona in map.json', async () => {
+    vi.doMock('../../apps/shell/src/config/nav-v2-pages', () => ({ hasV2Page: () => false, isPlaceWired: () => false }))
+    const { v2Role } = await import('../../apps/shell/src/config/nav-v2')
+    const map = JSON.parse(readFileSync(join(process.cwd(), 'scripts/design-parity/map.json'), 'utf8'))
+    const backend = Object.values(map.personas as Record<string, string>)
+    for (const role of [...new Set([...backend, 'Principal', 'VicePrincipal', 'Teacher', 'Staff', 'Accountant', 'Nurse', 'Counselor', 'Parent', 'Student', 'TenantAdmin', 'SignedOut'])]) {
+      const user = role === 'TenantAdmin' ? { globalRole: 'TenantAdmin', assignments: {} } : { globalRole: 'User', assignments: { s1: role } }
+      expect(runtimeRole('p', { p: role }), role).toBe(v2Role(user as never, 's1'))
+    }
+    for (const persona of Object.keys(map.personas)) {
+      const role = map.personas[persona]
+      const user = role === 'TenantAdmin' ? { globalRole: 'TenantAdmin', assignments: {} } : { globalRole: 'User', assignments: { s1: role } }
+      expect(runtimeRole(persona, map.personas), persona).toBe(v2Role(user as never, 's1'))
+    }
   })
 })

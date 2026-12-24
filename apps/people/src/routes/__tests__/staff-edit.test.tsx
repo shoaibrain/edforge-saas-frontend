@@ -51,7 +51,7 @@ const STAFF = {
   gender: 'female',
   birthDate: '1990-04-12',
   email: 'sunita.rai@school.np',
-  phone: '+977 9851020470',
+  phone: '+977 9800001047',
   role: 'teacher',
   title: 'English · Head of English',
   employmentType: 'full_time',
@@ -119,7 +119,7 @@ describe('Edit staff', () => {
     expect(screen.getByLabelText(/Last name/)).toHaveValue('Rai')
     expect(screen.getByLabelText(/Job title/)).toHaveValue('Head of English')
     expect(screen.getByRole('checkbox', { name: /English/ })).toBeChecked()
-    expect(screen.getByLabelText(/Mobile/)).toHaveValue('9851020470')
+    expect(screen.getByLabelText(/Mobile/)).toHaveValue('9800001047')
     expect(screen.getByLabelText(/^Email/)).toHaveValue('sunita.rai@school.np')
     expect(screen.getByLabelText(/Municipality/)).toHaveValue('Lalitpur')
     expect(screen.getByLabelText(/Ward and tole/)).toHaveValue('Pulchowk')
