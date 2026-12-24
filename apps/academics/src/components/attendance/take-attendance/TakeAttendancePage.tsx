@@ -35,6 +35,7 @@ import {
   useMediaQuery,
   useShellTaskBarShown,
   useTaskFrame,
+  PageSchoolLine,
   type AttendanceMarkChange,
 } from '@edforge/ui'
 import { useSection } from '../../../hooks/useSections'
@@ -473,6 +474,7 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
         <div className={cn('flex items-end gap-4', desktop && 'mb-5')}>
           <div className="min-w-0 flex-1">
             <h1 className={cn('ef-display m-0 font-[650] text-[rgb(var(--text-primary))]', saved && ipad ? 'text-2xl leading-7.5' : 'text-3xl leading-9')}>{title}</h1>
+            {saved && <PageSchoolLine className={phone ? '[&>button]:mt-2.75' : undefined} />}
             {head}
           </div>
           {saved && desktop && (

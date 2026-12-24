@@ -7,7 +7,6 @@ import { apiDelete, apiGet, apiPost } from '../../index'
 import { asStaff, seg, SLOW_MS, useKindRead, useKindWrite, withSchool, type Access, type Id, type KindRead } from './read'
 import { useOwnAccount } from './staff'
 import { store } from './store'
-import type { ExpiringPaper, NewPaperKind } from './unpublished'
 
 export { DocumentUploadError } from './store'
 
@@ -55,12 +54,12 @@ export function useOwnPapers(schoolId: Id, userId: Id, { canRead }: Access = {})
 export function useExpiringDocuments(schoolId: Id, withinDays = 60, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: schoolDocumentKeys.expiring(schoolId, withinDays),
-    fetch: () => apiGet<Omit<ExpiringDocumentsResponseDto, 'items'> & { items: ExpiringPaper[] }>('/academics/school-documents/expiring', { schoolId, withinDays }, asStaff),
+    fetch: () => apiGet<ExpiringDocumentsResponseDto>('/academics/school-documents/expiring', { schoolId, withinDays }, asStaff),
     ready: !!schoolId, feature: 'acadRecordDocuments', canRead, staleTime: SLOW_MS,
   })
 }
 
-type DocumentDetails = Omit<AddRecordDocumentDto, 'fileName' | 'fileType' | 'fileSize' | 'documentType'> & { documentType: AddRecordDocumentDto['documentType'] | NewPaperKind }
+type DocumentDetails = Omit<AddRecordDocumentDto, 'fileName' | 'fileType' | 'fileSize'>
 
 /**
  * Adds a document: announces it, stores the file, then confirms it. When the
