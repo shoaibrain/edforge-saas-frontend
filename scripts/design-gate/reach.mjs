@@ -266,6 +266,11 @@ function main() {
   const changed = [...new Set([...git('diff', '--name-only', '--diff-filter=ACMRD', mergeBase).split('\n'), ...git('ls-files', '--others', '--exclude-standard').split('\n')])].filter(Boolean)
   const { code, everywhere } = inputs(changed)
   const map = JSON.parse(readFileSync(join(ROOT, 'scripts/design-parity/map.json'), 'utf8'))
+  const unnamed = Object.keys(map.screens ?? {}).filter((id) => !id || /^(null|undefined)(--|$)/.test(id))
+  if (unnamed.length) {
+    console.error(`reach: map.json has ${unnamed.length} capture(s) with no screen id (${unnamed.map((id) => JSON.stringify(id)).join(', ')}); key each capture by its design screen id`)
+    return 1
+  }
   const hits = reached(changed, map)
   const why = opt('--why')
   if (why) {
