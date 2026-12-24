@@ -393,7 +393,7 @@ export { useInvoiceNumbers } from './hooks/useInvoiceNumbers'
 
 // Whole-list reads and school calendar data for the redesigned Finance pages
 export { getFamilyMembers, getGradingPeriods, listFamilies, type GradingPeriod } from './services/school-calendar.service'
-export { financeYearKeys, useYearInvoices, useYearInvoicePages, YEAR_INVOICE_PAGE, useSchoolOpenInvoices, useSchoolStudentAccounts, useSchoolPaymentHistory, useGradingPeriods, useSchoolFamilies, useFamiliesMembers } from './hooks/useFinanceYear'
+export { financeYearKeys, useYearInvoices, useYearInvoicePages, YEAR_INVOICE_PAGE, useSchoolOpenInvoices, useSchoolStudentAccounts, useSchoolPaymentHistory, useGradingPeriods, useSchoolFamilies, useLoadSchoolFamilies, useFamiliesMembers } from './hooks/useFinanceYear'
 
 export {
   closeDrawer,
@@ -435,3 +435,16 @@ export {
 
 export { getCollectionNotes, createCollectionNote } from './services/collection-notes.service'
 export { useCollectionNotes, useCreateCollectionNote, collectionNoteKeys } from './hooks/useCollectionNotes'
+
+export { useLateBills } from './hooks/useLateBills'
+
+export {
+  refundRequestKeys,
+  useApproveRefund,
+  useAskForRefund,
+  useDeclineRefund,
+  useFinishRefund,
+  useRefundRequest,
+  useRefundRequests,
+  useStartRefund,
+} from './hooks/useRefundRequests'

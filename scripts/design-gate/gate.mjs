@@ -18,8 +18,11 @@
  *                  calibration. CI runs it from uat, so no code from a PR runs beside the design.
  *
  * Five checks, all must pass:
- *   0. approved design the design lock holds (scripts/design-lock/lock.mjs check) and every new or
- *                      changed route is an approved place (scripts/design-lock/routes.mjs, G-3)
+ *   0. approved design the design lock holds (scripts/design-lock/lock.mjs check), map.json holds
+ *                      every locked capture unchanged (scripts/design-lock/map-check.mjs) and every
+ *                      new or changed route is an approved place (scripts/design-lock/routes.mjs, G-3);
+ *                      the app's KIND_RIGHTS match the locked dock contract (contracts.mjs, read as data);
+ *                      with no design checkout (the fast PR gate) only the lock's shape is checked
  *   1. token lint      ESLint edforge-design-system/* on every touched .ts/.tsx (any message fails);
  *                      an eslint-disable the branch adds for one of those rules (or for every rule)
  *                      fails like a new guardrail-allow, unless the verdict names it in --allow
@@ -49,6 +52,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { scanLocale, scanSource } from '../guardrails/scan.mjs'
+import { allowedKeys as drawsAllowed, readList as readDrawsList, tripProblems as drawsTrips } from './design-draws.mjs'
 import { countCssDisplayInRows, countCssMicroLabels } from '../guardrails/matchers.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
@@ -69,13 +73,17 @@ const CHANGED = argv.includes('--changed')
 /** CI on a public repository: name checks, never the approved design's words or values. */
 const PUBLIC = argv.includes('--public-log')
 const ids = argv.filter((a, i) => !a.startsWith('--') && !['--base', '--out', '--allow', '--sample-over', '--part', '--app'].includes(argv[i - 1]))
+/** Screens not built to their design 2 frame yet whose own page files this branch changes. */
+const UNBUILT = []
 if (CHANGED && RUN_DESIGN) {
   const res = spawnSync('node', [join(ROOT, 'scripts/design-gate/reach.mjs'), '--base', BASE], { cwd: ROOT, encoding: 'utf8' })
   if (res.status !== 0) {
     console.error(`gate: reach.mjs failed\n${res.stderr}`)
     process.exit(2)
   }
-  for (const id of new Set(res.stdout.split('\n').filter(Boolean).map((c) => c.split('--')[0]))) if (!ids.includes(id)) ids.push(id)
+  const out = res.stdout.split('\n').filter(Boolean)
+  for (const id of new Set(out.filter((c) => !c.startsWith('!')).map((c) => c.split('--')[0]))) if (!ids.includes(id)) ids.push(id)
+  for (const id of new Set(out.filter((c) => c.startsWith('!')).map((c) => c.slice(1).split('--')[0]))) if (!UNBUILT.includes(id)) UNBUILT.push(id)
   console.log(`gate: ${res.stderr.trim()}; ${ids.length} screen(s) to check`)
 }
 const STATIC = argv.includes('--static') || !RUN_DESIGN || (CHANGED && !ids.length)
@@ -143,7 +151,7 @@ console.log(`gate: ${touched.length} touched files since ${BASE} (${mergeBase.sl
 // ── 0. The approved design: the lock holds, and no route is built without a place ──
 if (RUN_DESIGN) {
   const lines = []
-  for (const [script, args] of [['scripts/design-lock/lock.mjs', ['check']], ['scripts/design-lock/routes.mjs', ['--base', BASE]]]) {
+  for (const [script, args] of [['scripts/design-lock/lock.mjs', ['check']], ['scripts/design-lock/map-check.mjs', []], ['scripts/design-gate/contracts.mjs', ['--app', APP]], ['scripts/design-gate/design-draws.mjs', ['--app', APP]], ['scripts/design-lock/routes.mjs', ['--base', BASE]]]) {
     const res = spawnSync('node', [join(ROOT, script), ...args], { cwd: ROOT, encoding: 'utf8' })
     const said = `${res.stdout}${res.stderr}`.trim()
     if (res.status !== 0) lines.push(...said.split('\n'))
@@ -192,6 +200,16 @@ if (RUN_SOURCE) {
 if (RUN_SOURCE) {
   const lines = []
   const approved = new Set((opt('--allow', process.env.DESIGN_GATE_ALLOWS ?? '') || '').split(',').map((a) => a.trim()).filter(Boolean))
+  const draws = readDrawsList(APP)
+  for (const key of drawsAllowed(draws)) approved.add(key)
+  lines.push(
+    ...drawsTrips(Array.isArray(draws) ? draws : [], (rule, file) => {
+      const path = join(APP, file ?? '')
+      const src = file && existsSync(path) ? readFileSync(path, 'utf8') : null
+      const bare = src?.replace(/guardrail-allow(?=\s+[\w/,-]*)/g, (m, at) => (src.slice(at, src.indexOf('\n', at) >>> 0).includes(rule) ? 'guardrail-note' : m))
+      return src ? scanSource(file, bare).filter((f) => f.id === rule).length : 0
+    }),
+  )
   for (const file of sources) {
     const src = readFileSync(join(APP, file), 'utf8')
     for (const f of scanSource(file, src)) lines.push(`${file}:${f.line}  ${f.id}  ${f.detail}`)
@@ -228,16 +246,40 @@ if (RUN_SOURCE) {
   section('2. Anti-slop (zero allowance on every touched file)', lines)
 }
 
+// ── 2b. A page edited before it is built to its frame ───────────────────────
+{
+  const allowed = new Set((opt('--allow', process.env.DESIGN_GATE_ALLOWS ?? '') || '').split(',').map((a) => a.trim()).filter(Boolean))
+  const lines = UNBUILT.filter((id) => !allowed.has(`unbuilt@${id}`)).map(
+    (id) => `${id}: this branch changes the page that draws it, and map.json still says "not built yet". Build it to its locked frame and map every state and persona here, or leave the page alone (a reviewed exception: --allow unbuilt@${id})`,
+  )
+  if (lines.length) failures.push(`unbuilt pages: ${lines.length}`)
+  section('2b. No page edited until it is built to its design 2 frame', lines)
+}
+
+/** Each approved screen of the locked places.json: its states, personas (as the screen names them) and devices. */
+function lockedScreens() {
+  const file = [process.env.DESIGN_LOCKED_DIR, process.env.DESIGN_SOURCE_DIR].filter(Boolean).map((d) => join(d, 'places/places.json')).find((f) => existsSync(f))
+  if (!file) {
+    console.error('gate: no locked places.json; run scripts/design-lock/lock.mjs fetch (DESIGN_LOCKED_DIR) or set DESIGN_SOURCE_DIR')
+    process.exit(2)
+  }
+  const places = JSON.parse(readFileSync(file, 'utf8'))
+  const out = {}
+  for (const place of [...places.places, ...(places.kits ?? [])]) {
+    if (['parked', 'held'].includes(place.status)) continue
+    for (const v of place.views) {
+      if (['parked', 'held'].includes(v.status) || !v.path) continue
+      out[v.screen] = { states: v.states?.length ? v.states : ['default'], personas: v.personas.map((p) => v.personaParam?.[p] ?? p), devices: v.devices }
+    }
+  }
+  return out
+}
+
 // ── 3 + 4. Parity and sweep ─────────────────────────────────────────────────
 if (!STATIC) {
   const map = JSON.parse(readFileSync(join(ROOT, 'scripts/design-parity/map.json'), 'utf8'))
   const calibration = JSON.parse(readFileSync(join(ROOT, 'scripts/design-parity/calibration.json'), 'utf8'))
-  const manifests = Object.fromEntries(
-    ['academics', 'finance', 'onboarding', 'people', 'shell'].flatMap((a) =>
-      JSON.parse(readFileSync(join(ROOT, `scripts/design-parity/manifests/manifest.${a}.json`), 'utf8')).map((s) => [s.id, s]),
-    ),
-  )
-
+  const manifests = lockedScreens()
   const lines = []
   const maskLines = []
   const noteLines = []
@@ -246,7 +288,7 @@ if (!STATIC) {
   for (const id of ids) {
     const screen = manifests[id]
     if (!screen) {
-      lines.push(`${id}: no approved screen has this id (scripts/design-parity/manifests/)`)
+      lines.push(`${id}: no approved view of the locked places.json draws this screen`)
       continue
     }
     const keys = Object.keys(map.screens).filter((k) => k === id || k.startsWith(`${id}--`))
@@ -343,8 +385,13 @@ if (!STATIC) {
       ...rows('voice.jsonl').filter((x) => x.hits.length).map((x) => `${x.id} ${x.d}/${x.th}/${x.lg}: voice${PUBLIC ? '' : ` ${x.hits.join(', ')}`}`),
     )
   }
-  if (sweepLines.length) failures.push(`sweep: ${sweepLines.length}`)
-  section('4. Sweep (machine checks on the built screens)', sweepLines)
+  // A finding the approved frame itself has (calibration.json sweep.inTheFrame) is shown, not failed:
+  // a page built exactly to its frame must not fail for the frame's own gap.
+  const inTheFrame = JSON.parse(readFileSync(join(ROOT, 'scripts/design-parity/calibration.json'), 'utf8')).expect.sweep.inTheFrame ?? []
+  const inFrame = sweepLines.filter((l) => inTheFrame.some((k) => l.startsWith(k.finding)))
+  const sweepFails = sweepLines.filter((l) => !inFrame.includes(l))
+  if (sweepFails.length) failures.push(`sweep: ${sweepFails.length}`)
+  section('4. Sweep (machine checks on the built screens)', [...sweepFails, ...inFrame.map((l) => `${l} (in the approved frame too, not failed)`)])
 }
 
 const verdict = failures.length ? `FAIL (${failures.join('; ')})` : PART !== 'all' ? `PASS (${PART} checks)` : STATIC ? 'PASS (static checks only)' : 'PASS'

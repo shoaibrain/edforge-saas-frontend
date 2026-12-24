@@ -49,6 +49,7 @@ vi.mock('@edforge/finance-services', () => ({
   useGradingPeriods: () => ({ data: [] }),
   useStudentFamily: () => ({ data: { family: null, siblings: [] } }),
   useSchoolFamilies: () => ({ data: [] }),
+  useLoadSchoolFamilies: () => () => {},
   useGradeCounts: () => ({ data: [] }),
   useFamiliesMembers: () => [],
   useEnrolledStudents: () => ({ data: [], isLoading: false }),
