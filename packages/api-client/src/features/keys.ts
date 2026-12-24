@@ -103,6 +103,12 @@ export const FEATURE_KEYS = [
   'acadCoarseActivity',
   'acadResidenceRoomRules',
   'acadTransportRiderDays',
+  'acadNoticeReaders',
+  'acadOfficeAssign',
+  'acadFirstMessageFiles',
+  'acadImageThumbnails',
+  'acadAbsenceQueueRoles',
+  'acadFeeReminders',
   'acadTransportStopTimes',
   'acadCollectors',
   // The v2 frame (dock, top bar, task bar) while old and new pages coexist on uat. Not a server

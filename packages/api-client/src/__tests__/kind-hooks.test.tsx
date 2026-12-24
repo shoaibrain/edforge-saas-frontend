@@ -95,6 +95,7 @@ const staff = [
   read('useStaffActivity', () => kinds.useStaffActivity(['u2', 'u1', 'u2']), '/users/summary', { view: 'presence', userIds: 'u1,u2' }),
   read('useStaffSummary', () => kinds.useStaffSummary(S), '/staff/summary', { schoolId: S }),
   read('useStaffRecord', () => kinds.useStaffRecord('t1'), '/staff/t1'),
+  read('useOwnAccount', () => kinds.useOwnAccount('u1'), '/users/u1'),
   read('useStaffAssignments', () => kinds.useStaffAssignments('t1'), '/staff/t1/assignments'),
   read('useStaffAttendance', () => kinds.useStaffAttendance(S, week), `/schools/${S}/staff-attendance`, week),
   write('useAddStaff', () => kinds.useAddStaff(), { firstName: 'Maya' }, 'POST', '/staff', { firstName: 'Maya' }),
@@ -282,6 +283,7 @@ const inquiry = [
 const D = '/academics/school-documents'
 const document = [
   read('useSchoolDocuments', () => kinds.useSchoolDocuments(S), D, { schoolId: S }),
+  read('useOwnPapers', () => kinds.useOwnPapers(S, 'u1'), '/users/u1'),
   read('useSchoolDocuments', () => kinds.useSchoolDocuments(S, { staffId: 't1' }), '/academics/staff/t1/documents', { schoolId: S }),
   read('useExpiringDocuments', () => kinds.useExpiringDocuments(S, 60), `${D}/expiring`, { schoolId: S, withinDays: 60 }),
   write('useRemoveSchoolDocument', () => kinds.useRemoveSchoolDocument(S), 'd1', 'DELETE', `${D}/d1?schoolId=s1`),
@@ -419,6 +421,12 @@ describe('what comes with the next release', () => {
     expect(calls).toHaveLength(0)
   })
 
+  it('a hostel fee the server could not work out is a failure, never a figure', async () => {
+    refuse = () => 422
+    const { result } = mount(() => kinds.useHostelFeePreview(S, 'st1', { academicYear: '2026-27', billingPeriod: '2027-02' }))
+    await waitFor(() => expect(result.current).toMatchObject({ state: 'failed', data: undefined }))
+  })
+
   it('riders of one way are off for a school that does not keep ways and days, while all its riders still show', async () => {
     const index = await import('../index')
     const riders = vi.spyOn(index, 'apiGet').mockImplementation(async (_url, params) => {
@@ -430,10 +438,10 @@ describe('what comes with the next release', () => {
     riders.mockRestore()
   })
 
-  it('a hostel fee the server could not work out is a failure, never a figure', async () => {
-    refuse = () => 422
-    const { result } = mount(() => kinds.useHostelFeePreview(S, 'st1', { academicYear: '2026-27', billingPeriod: '2027-02' }))
-    await waitFor(() => expect(result.current).toMatchObject({ state: 'failed', data: undefined }))
+  it("a staff member not known yet shows nothing, even once the school's own papers are read", async () => {
+    const { result } = mount(() => ({ school: kinds.useSchoolDocuments(S), staff: kinds.useSchoolDocuments(S, { staffId: undefined }) }))
+    await waitFor(() => expect(result.current.school.state).toBe('ready'))
+    expect(result.current.staff.data).toBeUndefined()
   })
 
   it('reads the next page of posts from where the last one ended', async () => {
@@ -497,6 +505,22 @@ describe('what a hook will not ask', () => {
     expect(mount(() => kinds.useLiveTrips(S), on).result.current.state).toBe('off')
     expect(mount(() => kinds.useStudentBus(S, 'st1'), on).result.current.state).toBe('off')
     expect(calls).toHaveLength(0)
+  })
+
+  it('about more than 200 people at once: the rest go in a second request, and all are answered', async () => {
+    const index = await import('../index')
+    const asked: string[][] = []
+    const get = vi.spyOn(index, 'apiGet').mockImplementation(async (_url, params) => {
+      const ids = String(params?.userIds).split(',')
+      asked.push(ids)
+      return { items: ids.map((userId) => ({ userId })) }
+    })
+    const people = Array.from({ length: 201 }, (_, i) => `u${i}`)
+    const { result } = mount(() => kinds.useStaffActivity(people))
+    await waitFor(() => expect(result.current.state).toBe('ready'))
+    get.mockRestore()
+    expect(asked.map((ids) => ids.length)).toEqual([200, 1])
+    expect(result.current.data?.items.map((person) => person.userId).sort()).toEqual([...people].sort())
   })
 
   it('nothing until it knows which school, record or paper', () => {
@@ -622,6 +646,31 @@ describe('night attendance someone else saved first', () => {
     await waitFor(() => expect(calls.filter((c) => c.method === 'GET')).toHaveLength(2))
     expect(result.current.save.error).toBe(changed)
     put.mockRestore()
+  })
+})
+
+describe('a staff member\'s own papers', () => {
+  const account = async (body: object) => {
+    const index = await import('../index')
+    return vi.spyOn(index, 'apiGet').mockImplementation(async (url, params) => {
+      calls.push({ method: 'GET', url, params })
+      return url === '/users/u1' ? body : { items: [{ documentType: 'licence' }] }
+    })
+  }
+
+  it('finds their staff id first, and never reads the school\'s papers', async () => {
+    const spy = await account({ userId: 'u1', staffId: 't1' })
+    const { result } = mount(() => kinds.useOwnPapers(S, 'u1'))
+    await waitFor(() => expect(result.current).toMatchObject({ state: 'ready', data: { items: [{ documentType: 'licence' }] } }))
+    expect(calls.map((c) => c.url)).toEqual(['/users/u1', '/academics/staff/t1/documents'])
+    spy.mockRestore()
+  })
+  it('is missing for someone who is not staff', async () => {
+    const spy = await account({ userId: 'u1' })
+    const { result } = mount(() => kinds.useOwnPapers(S, 'u1'))
+    await waitFor(() => expect(result.current.state).toBe('missing'))
+    expect(calls.map((c) => c.url)).toEqual(['/users/u1'])
+    spy.mockRestore()
   })
 })
 
