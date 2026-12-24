@@ -50,7 +50,8 @@ export function useCoverWords() {
   const list = (items: string[]) => (items.length < 2 ? items[0] ?? '' : t('staffDir.cover.and', { a: items.slice(0, -1).join(', '), b: items[items.length - 1] }))
   /** Who has each class; undefined when nobody does. */
   const goesTo = (c: StaffCover): string | undefined => {
-    if (!c.teaches) return t('staffDir.cover.noClasses')
+    // "No classes" only for someone with no classroom at all; a free day is just today.
+    if (!c.teaches) return t(c.hasClassrooms === false ? 'staffDir.cover.noClasses' : 'staffDir.cover.noClassesToday')
     if (!c.covered.length) return undefined
     return coversBySubstitute(c.covered)
       .map((g, i) => {
