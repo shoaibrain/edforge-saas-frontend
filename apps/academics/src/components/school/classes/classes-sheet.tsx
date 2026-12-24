@@ -9,7 +9,7 @@
  * Students, with Export only.
  */
 import type { ReactNode } from 'react'
-import { Bell, Download, Printer } from 'lucide-react'
+import { Bell, Check, Download, Printer } from 'lucide-react'
 import { Avatar, Who, cn, focusRing, type SheetBulkAction, type TableSheet } from '@edforge/ui'
 import { nearlyFull, type ClassRow } from './classes-model'
 
@@ -23,8 +23,10 @@ export interface ClassesSheetOptions {
   grades: readonly { value: string; label: string }[]
   /** The day is a school day with its overview read: the attendance presets mean something. */
   dayKnown: boolean
-  /** Remind is on for this tenant and this person (`acadStaffReminders`). */
+  /** Remind is on for this school and this person (`acadAttendanceNudge`). */
   canRemind: boolean
+  /** The time a class's teacher was reminded today, once Remind has gone. */
+  remindedAt: (row: ClassRow) => string | undefined
   /** While To fix is the preset: the line a mismatched class shows in its attendance cell. */
   mismatchLine: (row: ClassRow) => string | undefined
   onRemind: (rows: readonly ClassRow[]) => void
@@ -78,6 +80,15 @@ function TodayText({ row, t, num }: { row: ClassRow; t: Translate; num: (n: numb
   )
 }
 
+function Reminded({ time, t }: { time: string; t: Translate }) {
+  return (
+    <span className="inline-flex items-center gap-1 whitespace-nowrap text-phone-footnote leading-4.5 text-text-secondary">
+      <Check className="h-4 w-4" aria-hidden="true" />
+      {t('classes.reminded', { time })}
+    </span>
+  )
+}
+
 function RemindButton({ label, name, onPress }: { label: string; name: string; onPress: () => void }) {
   return (
     <button
@@ -101,7 +112,7 @@ function RemindButton({ label, name, onPress }: { label: string; name: string; o
 export function classesSheet(o: ClassesSheetOptions): TableSheet<ClassRow> {
   const { t, num, counselor } = o
   const teacherCell = (r: ClassRow) => (r.teacherName ? <Who face={<TeacherFace row={r} />} name={r.teacherName} /> : <NoTeacher t={t} />)
-  const remindable = (r: ClassRow) => o.canRemind && r.today === 'notTaken' && !!r.teacherId
+  const remindable = (r: ClassRow) => o.canRemind && r.today === 'notTaken' && !!r.teacherId && !o.remindedAt(r)
   const exportAction: SheetBulkAction<ClassRow> = { id: 'export', label: () => t('classes.bulk.export'), icon: <Download className="h-4 w-4" aria-hidden="true" />, run: (rows) => o.onExport(rows) }
   const bulk: SheetBulkAction<ClassRow>[] = counselor
     ? [exportAction]
@@ -127,6 +138,7 @@ export function classesSheet(o: ClassesSheetOptions): TableSheet<ClassRow> {
     return (
       <span className="flex items-center gap-3">
         <TodayText row={r} t={t} num={num} />
+        {o.remindedAt(r) && <Reminded time={o.remindedAt(r) ?? ''} t={t} />}
         {remindable(r) && <RemindButton label={t('classes.remind')} name={t('classes.remindLabel', { name: r.teacherName ?? '', class: r.name })} onPress={() => o.onRemind([r])} />}
       </span>
     )
@@ -169,7 +181,17 @@ export function classesSheet(o: ClassesSheetOptions): TableSheet<ClassRow> {
           </span>
         </>
       ),
-      foot: counselor ? undefined : (r) => <TodayText row={r} t={t} num={num} />,
+      foot: counselor
+        ? undefined
+        : (r) => {
+            const at = o.remindedAt(r)
+            return (
+              <>
+                <TodayText row={r} t={t} num={num} />
+                {at && <span className="text-text-secondary"> · {t('classes.reminded', { time: at })}</span>}
+              </>
+            )
+          },
     },
     search: { placeholder: t('classes.search'), label: t('classes.searchLabel'), maxLength: 100 },
     // To fix is the leaders' last ordinary preset (R-5); the attendance presets only mean something on a read school day.

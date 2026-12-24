@@ -7,11 +7,13 @@
  * Search, the preset (`today`), the Grade pill (`grade`), the selection and
  * the open quick look (`sel`) live in the address. A phone row opens the class.
  */
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { Plus } from 'lucide-react'
-import { useAcadFlag } from '@edforge/abac'
+import { useFeature } from '@edforge/api-client/features'
+import { useRemindAttendance } from '@edforge/api-client/hooks'
+import { readApiError } from '@edforge/api-client/errors'
 import { useFramePage } from '@edforge/config/dock-place'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { formatSchoolDate, localDigits } from '@edforge/date-utils'
@@ -36,7 +38,6 @@ import {
   type ListStateKind,
 } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import { useAttendanceReminders } from '../../../hooks/useAttendanceReminders'
 import { useDownloadRosterPdf } from '../../../hooks/useSections'
 import { useSchoolDays } from '../../../hooks/useSchoolDays'
 import { DAY_IDS } from '../../../lib/classroom-rules'
@@ -127,8 +128,10 @@ function ClassesTable({ c }: { c: Classes }) {
   const raw = useSearch({ strict: false }) as Record<string, unknown>
   const { data, rows, persona, num, digits, mismatches } = c
   const counselor = persona === 'counselor'
-  const remindOn = useAcadFlag('acadStaffReminders') && persona === 'lead'
-  const reminders = useAttendanceReminders(data.schoolId)
+  // edforge #2465 (PR 1611): one nudge per class, each answering for itself.
+  const remindOn = useFeature('acadAttendanceNudge') && persona === 'lead'
+  const reminders = useRemindAttendance(data.schoolId)
+  const [remindedAt, setRemindedAt] = useState<ReadonlyMap<string, string>>(new Map())
   const rosterPdf = useDownloadRosterPdf()
 
   const asOf = data.dayReadAt ? localDigits(formatDate(new Date(data.dayReadAt), { hour: 'numeric', minute: '2-digit' }), language) : null
@@ -138,18 +141,32 @@ function ClassesTable({ c }: { c: Classes }) {
     (targets: readonly ClassRow[]) => {
       if (targets.length === 0) return
       reminders.mutate(
-        { sectionIds: targets.map((r) => r.id), date: data.today, text: { subject: t('school.classrooms.remind.subject'), body: t('school.classrooms.remind.body') } },
+        { sectionIds: targets.map((r) => r.id), date: data.today },
         {
-          onSuccess: (r) => {
-            if (r.sent > 0) toast.success(t('school.classrooms.remind.sent', { count: r.sent }))
-            if (r.limited > 0) toast.info(t('school.classrooms.remind.limited', { count: r.limited }))
-            if (r.forbidden) toast.error(t('school.classrooms.remind.leaderOnly'))
-            if (r.failed > 0) toast.error(t('school.classrooms.remind.failed', { count: r.failed }))
+          onSuccess: ({ results }) => {
+            const time = localDigits(formatDate(new Date(), { hour: 'numeric', minute: '2-digit' }), language)
+            const sent = results.filter((r) => r.status === 'queued')
+            const already = results.filter((r) => r.status === 'duplicate')
+            const failed = results.length - sent.length - already.length
+            setRemindedAt((prev) => {
+              const next = new Map(prev)
+              for (const r of [...sent, ...already]) if (!next.has(r.sectionId)) next.set(r.sectionId, time)
+              return next
+            })
+            const one = sent.length === 1 ? targets.find((r) => r.id === sent[0].sectionId) : undefined
+            if (one) toast.success(t('school.classrooms.remind.sentTo', { name: one.teacherName ?? '', class: one.name }))
+            else if (sent.length > 0) toast.success(t('school.classrooms.remind.sent', { count: sent.length }))
+            if (already.length > 0) toast.info(t('school.classrooms.remind.limited', { count: already.length }))
+            if (failed > 0) toast.error(t('school.classrooms.remind.failed', { count: failed }))
+          },
+          onError: (e) => {
+            if (readApiError(e).status === 403) toast.error(t('school.classrooms.remind.leaderOnly'))
+            else toast.error(t('school.classrooms.remind.failed', { count: targets.length }))
           },
         },
       )
     },
-    [reminders, data.today, t],
+    [reminders, data.today, t, formatDate, language],
   )
   const print = useCallback(
     async (targets: readonly ClassRow[]) => {
@@ -198,6 +215,7 @@ function ClassesTable({ c }: { c: Classes }) {
         grades,
         dayKnown,
         canRemind: remindOn,
+        remindedAt: (r: ClassRow) => remindedAt.get(r.id),
         mismatchLine: (r) => {
           const m = mismatchOf(r)
           return m ? t('classes.mismatchLine', { name: m.name, grade: gradeWord(m.enrolledGrade, t, digits) }) : undefined
@@ -206,7 +224,7 @@ function ClassesTable({ c }: { c: Classes }) {
         onPrint: (r) => void print(r),
         onExport: exportRows,
       }),
-    [t, num, counselor, grades, dayKnown, remindOn, mismatchOf, digits, remind, print, exportRows],
+    [t, num, counselor, grades, dayKnown, remindOn, remindedAt, mismatchOf, digits, remind, print, exportRows],
   )
 
   const url = useTableUrlState(raw, go, sheet)
@@ -294,6 +312,7 @@ function ClassesTable({ c }: { c: Classes }) {
               asOf={asOf}
               counselor={counselor}
               canRemind={remindOn}
+              remindedAt={remindedAt.get(openRow.id)}
               mismatch={mismatchOf(openRow)}
               onChoose={c.adds ? () => void navigate({ to: '/classrooms/$sectionId/edit', params: { sectionId: openRow.id } }) : undefined}
               onRemind={() => remind([openRow])}

@@ -3959,7 +3959,8 @@
         "limited_other": "{{count}} classes already got a reminder today.",
         "leaderOnly": "Only school leaders can send reminders.",
         "failed_one": "Couldn't send {{count}} reminder. Try again.",
-        "failed_other": "Couldn't send {{count}} reminders. Try again."
+        "failed_other": "Couldn't send {{count}} reminders. Try again.",
+        "sentTo": "{{name}} was reminded to take {{class}}'s attendance"
       },
       "messageTeachers": "Message their teachers",
       "emptyTitle": "No classrooms in {{year}} yet",
@@ -6665,7 +6666,8 @@
       "open": "Open class",
       "mismatch": "Grade mismatch",
       "studentId": "ID {{number}}",
-      "mismatchBody": "The enrollment says {{enrolled}}, but the student sits in {{class}} and takes {{grade}} courses. Report cards and the state report read the enrollment, so one of the two is wrong."
+      "mismatchBody": "The enrollment says {{enrolled}}, but the student sits in {{class}} and takes {{grade}} courses. Report cards and the state report read the enrollment, so one of the two is wrong.",
+      "remindedAt": "Reminded at {{time}}"
     },
     "teacher": {
       "yourClass": "Your class",
@@ -6699,6 +6701,7 @@
       "who": "You can find any student in Students. Your school admin can give you more access."
     },
     "offline": "You're offline. Showing what was saved at {{time}}.",
-    "offlineNoTime": "You're offline. Showing what was saved last."
+    "offlineNoTime": "You're offline. Showing what was saved last.",
+    "reminded": "Reminded {{time}}"
   }
 }

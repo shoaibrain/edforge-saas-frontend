@@ -9,7 +9,7 @@
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initI18n } from '@edforge/i18n'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import type { PhoneClasses, PhoneClassRow } from '../../classrooms/usePhoneClasses'
@@ -21,6 +21,7 @@ const search = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
 const actions = vi.hoisted(() => ({ value: null as unknown }))
 const navigate = vi.hoisted(() => vi.fn())
 
+const remindMutate = vi.fn()
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn() }) }))
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
@@ -146,7 +147,8 @@ vi.mock('../../../../hooks/useSchoolDays', () => ({ useSchoolDays: () => ({ days
 vi.mock('../../../../hooks/useScheduleResources', () => ({
   useSchoolClassPeriods: () => ({ data: { items: [] } }),
 }))
-vi.mock('../../../../hooks/useAttendanceReminders', () => ({ useAttendanceReminders: () => ({ mutate: vi.fn() }) }))
+vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<object>()), useFeature: (key: string) => key === 'acadAttendanceNudge' }))
+vi.mock('@edforge/api-client/hooks', async (orig) => ({ ...(await orig<object>()), useRemindAttendance: () => ({ mutate: remindMutate }) }))
 vi.mock('../../../../hooks/useSections', () => ({ useDownloadRosterPdf: () => ({ mutateAsync: vi.fn() }) }))
 
 import { ClassesPage } from '../ClassesPage'
@@ -182,6 +184,17 @@ describe('Classes', () => {
     for (const name of [/^All/, /^Attendance in/, /^Not marked/, /^To fix/]) expect(screen.getAllByRole('button', { name }).length).toBeGreaterThan(0)
     expect(screen.getAllByText('No homeroom teacher').length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: 'Remind Bella Rivera about Grade 9 B' })).toBeInTheDocument()
+  })
+
+  it('Remind sends one nudge, then the row says when the teacher was reminded', async () => {
+    remindMutate.mockImplementation((body: { sectionIds: string[] }, o: { onSuccess: (r: unknown) => void }) =>
+      o.onSuccess({ results: body.sectionIds.map((sectionId) => ({ sectionId, status: 'queued' })) }),
+    )
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Remind Bella Rivera about Grade 9 B' }))
+    expect(remindMutate).toHaveBeenCalledWith(expect.objectContaining({ sectionIds: [expect.any(String)] }), expect.anything())
+    expect(await screen.findByText(/^Reminded /)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remind Bella Rivera about Grade 9 B' })).toBeNull()
   })
 
   it('gives the principal Add a section, and the vice-principal none', () => {

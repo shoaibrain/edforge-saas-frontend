@@ -14,7 +14,7 @@
  */
 import { useMemo } from 'react'
 import { useQueries } from '@tanstack/react-query'
-import { Bell, Clock, UserPlus } from 'lucide-react'
+import { Bell, Check, Clock, UserPlus } from 'lucide-react'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { minutesOf, periodClockLabel } from '@edforge/date-utils'
 import { Avatar, Button, QuickLookCard } from '@edforge/ui'
@@ -39,6 +39,8 @@ export interface ClassQuickLookProps {
   asOf: string | null
   counselor: boolean
   canRemind: boolean
+  /** The time the teacher was reminded today, once Remind has gone. */
+  remindedAt?: string
   /** The student this class is under To fix for, when To fix is the preset. */
   mismatch?: GradeMismatch
   /** "Choose a homeroom teacher", when this person may change the class. */
@@ -56,7 +58,7 @@ function addDays(day: string, n: number): string {
 
 const H3 = 'm-0 text-phone-footnote font-semibold leading-4.5 text-text-secondary'
 
-export function ClassQuickLook({ row, schoolId, today, weekday, timeZone, num, digits, asOf, counselor, canRemind, mismatch, onChoose, onRemind, onOpenClass, onClose }: ClassQuickLookProps) {
+export function ClassQuickLook({ row, schoolId, today, weekday, timeZone, num, digits, asOf, counselor, canRemind, remindedAt, mismatch, onChoose, onRemind, onOpenClass, onClose }: ClassQuickLookProps) {
   const { t, i18n } = useAcademicsI18n()
   const calendarSystem = getSchoolContext().resolvedSettings?.calendarSystem
   const days = useMemo(() => {
@@ -122,8 +124,13 @@ export function ClassQuickLook({ row, schoolId, today, weekday, timeZone, num, d
       <UserPlus className="h-4 w-4" aria-hidden="true" />
       {t('classes.ql.choose')}
     </Button>
+  ) : row.today === 'notTaken' && canRemind && row.teacherId && remindedAt ? (
+    <Button variant="gray" disabled>
+      <Check className="h-4 w-4" aria-hidden="true" />
+      {t('classes.ql.remindedAt', { time: remindedAt })}
+    </Button>
   ) : row.today === 'notTaken' && canRemind && row.teacherId ? (
-    <Button onClick={onRemind}>
+    <Button variant="filled" onClick={onRemind}>
       <Bell className="h-4 w-4" aria-hidden="true" />
       {t('classes.ql.remindTeacher', { name: first })}
     </Button>
