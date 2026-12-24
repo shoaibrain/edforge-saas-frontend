@@ -208,6 +208,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
         <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} className="mb-5" />
       </div>
       <LeaderToday view={view} parts={PARTS} />
+      <div data-unit="shell-today-approvals" />
     </>
   )
 }
