@@ -52,6 +52,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { scanLocale, scanSource } from '../guardrails/scan.mjs'
+import { LIST as REVIEWED, readReviewed, reviewedPages } from './reviewed.mjs'
 import { allowedKeys as drawsAllowed, readList as readDrawsList, tripProblems as drawsTrips } from './design-draws.mjs'
 import { countCssDisplayInRows, countCssMicroLabels } from '../guardrails/matchers.mjs'
 import { goldenKey } from '../design-lock/map-check.mjs'
@@ -257,10 +258,30 @@ if (RUN_SOURCE) {
 // ── 2b. A page edited before it is built to its frame ───────────────────────
 {
   const allowed = new Set((opt('--allow', process.env.DESIGN_GATE_ALLOWS ?? '') || '').split(',').map((a) => a.trim()).filter(Boolean))
-  const lines = UNBUILT.filter((id) => !allowed.has(`unbuilt@${id}`)).map(
+  // The exact blob at a revision; a revision the clone does not hold reads as nothing.
+  const blobAt = (rev, file) => spawnSync('git', ['rev-parse', '--verify', '-q', file ? `${rev}:${file}` : `${rev}^{commit}`], { cwd: APP, encoding: 'utf8' }).stdout.trim()
+  const event = process.env.GITHUB_EVENT_PATH
+  const appFiles = (...range) => git('diff', '--name-only', '--no-renames', ...range, '--', 'apps', 'packages').split('\n').filter((f) => f && !isTest(f))
+  const reviewed = reviewedPages(readReviewed(join(ROOT, REVIEWED)), {
+    files: appFiles(mergeBase),
+    filesAt: (rev) => appFiles(`${BASE}...${rev}`),
+    blobAt,
+    pr: event && existsSync(event) ? JSON.parse(readFileSync(event, 'utf8')).pull_request?.number : undefined,
+  })
+  const lines = UNBUILT.filter((id) => !allowed.has(`unbuilt@${id}`) && !reviewed.has(id)).map(
     (id) => `${id}: this branch changes the page that draws it, and map.json still says "not built yet". Build it to its locked frame and map every state and persona here, or leave the page alone (a reviewed exception: --allow unbuilt@${id})`,
   )
   if (lines.length) failures.push(`unbuilt pages: ${lines.length}`)
+  // An exception never arrives with the code it might excuse.
+  if (touched.includes(REVIEWED) && touched.some((f) => /^(apps|packages)\//.test(f))) {
+    lines.push(`${REVIEWED}: change it in a pull request that touches no app or package file`)
+    failures.push('reviewed exceptions changed beside app code')
+  }
+  for (const id of UNBUILT.filter((id) => reviewed.has(id))) {
+    const e = reviewed.get(id)
+    report.push(`reviewed exception: ${id} (PR ${e.pr} at ${e.head.slice(0, 9)}, ${e.verdict})`)
+    console.log(`reviewed exception: ${id} (PR ${e.pr} at ${e.head.slice(0, 9)}, ${e.verdict})`)
+  }
   section('2b. No page edited until it is built to its design 2 frame', lines)
 }
 
