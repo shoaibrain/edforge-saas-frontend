@@ -90,7 +90,7 @@ import { currentAcademicYearKey } from '@/services/home.service'
 const SCHOOL = (status: string) => ({
   id: 'school-sm',
   name: 'Scoggins Middle School',
-  code: 'DPPSW',
+  code: 'ARS',
   status,
   calendarSystem: 'bikram_sambat',
   type: 'private',
@@ -143,7 +143,7 @@ describe('School overview', () => {
     renderPage(PERSONAS.orgAdmin)
     expect(await screen.findByRole('heading', { name: 'Scoggins Middle School' })).toBeInTheDocument()
     expect(screen.getByText('Open')).toBeInTheDocument()
-    expect(screen.getAllByText(/DPPSW/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/ARS/).length).toBeGreaterThan(0)
     expect(screen.queryByLabelText('Not available yet')).not.toBeInTheDocument()
     expect(screen.queryByText('Students')).not.toBeInTheDocument()
     expect(screen.queryByText(/school days to go/)).not.toBeInTheDocument()
