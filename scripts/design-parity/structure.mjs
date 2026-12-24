@@ -172,7 +172,15 @@ export const landmarks = (arg) => {
   // design names them by view (month cell, event, Schedule row, own day, all-day chip, Day items, class wall).
   const inRow = (el) => !!el.closest('tbody tr, [role=row], [data-row-id], [role=listitem], li, [data-item], .cal-mc, .cal-ev, .cal-ag, .cal-orow, .cal-chip, .bd-ev, .bd-ad, .cal-exr, .cal-cc') && !el.closest('th, [role=columnheader]')
   const wordRoots = [main, ...sheets]
-  const fixed = wordRoots.flatMap((root) => all(root, 'h1, h2, h3, button, [role=button], [role=tab], [aria-pressed], th, [role=columnheader], [role=status], [role=alert]'))
+  // A link filled like a button ("Open full page") reads as the button the design draws: it goes to a
+  // page, so the app writes it as a link.
+  const buttonLink = (el) => {
+    if (!el.matches('a[href]') || el.closest('nav, .dock, [data-dock], [role=navigation]') || el.querySelector('h1, h2, h3, p, div')) return false
+    const c = rgb(getComputedStyle(el).backgroundColor)
+    const { height } = el.getBoundingClientRect()
+    return c.length >= 3 && (c[3] ?? 1) > 0.05 && height >= 28 && height <= 56
+  }
+  const fixed = wordRoots.flatMap((root) => all(root, 'h1, h2, h3, a, button, [role=button], [role=tab], [aria-pressed], th, [role=columnheader], [role=status], [role=alert]').filter((el) => !el.matches('a:not([role], [aria-pressed])') || buttonLink(el)))
     .filter((el, i, a) => a.indexOf(el) === i && !inRow(el) && !el.closest('nav, .dock, [data-dock], [role=navigation]'))
     .map(word)
     .filter((w) => w && w !== '#')
@@ -206,6 +214,7 @@ export const landmarks = (arg) => {
     if (r?.matches('.dock button.tab')) return 'a'
     // The kit's scrolled phone title is a span that opens the list's sheet on a tap; the app draws a button.
     if (!r && el.closest('.pbar.pl-sub.glassy .inl')) return 'button'
+    if (r && buttonLink(r)) return 'button'
     return r ? (r.getAttribute('role') ?? r.tagName.toLowerCase()) : 'text'
   }
   // A person's circle, photo or initials, is a face: whose it is and how it is dimmed is data.

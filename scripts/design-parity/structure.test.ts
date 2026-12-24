@@ -288,3 +288,18 @@ describe('a box filled with the colour behind it', () => {
     expect(failed(box(grey, 'rgba(0, 0, 0, 0)'), box(grey, WHITE))).toContain('surface styles')
   })
 })
+
+describe('a link drawn as a button', () => {
+  const page = (control: string) => `<main><h1>Staff</h1>${control}</main>`
+  const button = page('<button style="background-color: rgb(230, 225, 216)">Open full page</button>')
+  const link = (fill: string) => page(`<a href="/p" style="background-color: ${fill}">Open full page</a>`)
+
+  it('has the words the design’s button has', () => {
+    expect(read(link('rgb(230, 225, 216)')).words).toContain('open full page')
+  })
+
+  it('is still not a button when nothing is drawn around it', () => {
+    expect(read(link('rgba(0, 0, 0, 0)')).words).not.toContain('open full page')
+    expect(read(button).words).toContain('open full page')
+  })
+})
