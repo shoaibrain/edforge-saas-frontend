@@ -6,7 +6,7 @@
  */
 import { useId } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { DEFAULT_BRAND_COLOR, IdCard, brandFromSchool, useBreakpoint } from '@edforge/ui'
+import { IdCard, PAPER, brandFromSchool, useBreakpoint } from '@edforge/ui'
 import type { SchoolCard } from '../../hooks/useStaffProfile'
 
 export interface StaffCardProps {
@@ -27,7 +27,7 @@ export function StaffCard({ school, name, photoUrl, role, department, staffNo, e
   const size = useBreakpoint()
   const { street1, city, state } = school.address ?? {}
   const line = [[street1, city, state].filter(Boolean).join(', '), school.phone].filter(Boolean).join(' · ')
-  const brand = brandFromSchool(school, DEFAULT_BRAND_COLOR, school.branding?.addressLines?.length ? {} : { address: line ? { en: line } : undefined })
+  const brand = brandFromSchool(school, PAPER.ink, school.branding?.addressLines?.length ? {} : { address: line ? { en: line } : undefined })
   const fields = [
     { label: t('staffProfile.details.role'), value: role },
     ...(department ? [{ label: t('staffProfile.details.department'), value: department }] : []),
