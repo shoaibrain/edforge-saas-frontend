@@ -44,13 +44,14 @@ export interface NeedWords {
 }
 
 /** "24 invoices are late · $143,280". Only when both the count and what is owed were read. */
-export function lateBillsNeed(count: Figure, amount: Figure, money: (n: number) => string): NeedWords | null {
+/** `upTo`: the most days any of them is late, from the account ranked first by lateness. */
+export function lateBillsNeed(count: Figure, amount: Figure, money: (n: number) => string, upTo?: number): NeedWords | null {
   const n = figureValue(count), owed = figureValue(amount)
   if (n === undefined || owed === undefined || n === 0) return null
   return {
     key: 'late-bills',
     title: n === 1 ? '1 invoice is late' : `${n.toLocaleString('en-US')} invoices are late`,
-    sub: money(owed),
+    sub: upTo && upTo > 0 ? `${money(owed)} · up to ${plural(upTo, 'day')} late` : money(owed),
     subTone: 'warning',
     action: { label: n === 1 ? 'See the late invoice' : `See ${n} late invoices`, to: 'accounts/by-bill#late' },
   }
@@ -85,7 +86,7 @@ export function counterWords(o: { count: number; total: number; asOf: string; la
   return {
     title: COUNTER_TITLE,
     summary: `${plural(o.count, 'payment')}, ${money(o.total)}, as of ${clock(o.asOf)}.`,
-    rows: latest.map((p) => ({ key: p.paymentId, title: p.who, sub: `${p.method} · ${clock(p.at)}`, value: money(p.amount), to: `receipt/${p.paymentId}`, initials: initials(p.who) })),
+    rows: latest.map((p) => ({ key: p.paymentId, title: p.who, sub: p.method ? `${p.method} · ${clock(p.at)}` : clock(p.at), value: money(p.amount), to: `receipt/${p.paymentId}`, initials: initials(p.who) })),
     foot: o.count > latest.length ? { text: `Latest ${latest.length} of ${o.count}`, label: 'See all', to: 'payments', aria: 'See all payments this morning, in Finance' } : undefined,
   }
 }
