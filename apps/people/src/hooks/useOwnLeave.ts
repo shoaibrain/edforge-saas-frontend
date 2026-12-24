@@ -34,6 +34,7 @@ export function useOwnLeave(schoolId: string, today: string) {
   return {
     own,
     account: account.data,
+    staffId,
     yearName: year.data?.name,
     isError,
     isLoading: !isError && (account.state === 'loading' || (!noRecord && read.state === 'loading') || year.isLoading || closed.isLoading),

@@ -3,7 +3,7 @@
  * stands, the days themselves by month, what is ahead and what is over. The
  * school keeps no allowance, so no days left are shown.
  */
-import type { MouseEvent, ReactNode } from 'react'
+import { useState, type MouseEvent, type ReactNode } from 'react'
 import { Check, Hourglass, Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolTime, localDigits, schoolDayOf, useSchoolDate } from '@edforge/date-utils'
@@ -15,6 +15,7 @@ import { usePrincipalName } from '../../hooks/usePeopleData'
 import { useOwnLeave } from '../../hooks/useOwnLeave'
 import { calendarKindOf, dayNumber, monthName, schoolMonthOf, type LeaveRow, type OwnDayState, type OwnLeave } from '../../lib/people'
 import { usePush } from '../../routes/phone/push'
+import { AskForLeave } from './ask/AskForLeave'
 import { LeaveFrame, type WhoseChoice } from './LeaveFrame'
 import { useLeaveWords } from './leave-words'
 
@@ -125,17 +126,21 @@ export function MyLeave({ schoolId, whose }: { schoolId: string; whose: WhoseCho
   const { n, asked } = useLeaveWords()
   const read = useOwnLeave(schoolId, today)
   const principal = usePrincipalName(schoolId) ?? t('leaveBoard.my.principal')
-  const { own, account, isError, isLoading } = read
+  const { own, account, staffId, isError, isLoading } = read
+  const [asking, setAsking] = useState(false)
+  const [justAsked, setJustAsked] = useState<string>()
   const photo = useApiImage(account?.avatarUrl ? rowPhotoPath(account.avatarUrl) : null)
-  const asks = useAcadFlag('acadLeaveAsk')
+  // Leave is asked for on a staff record; a login without one has nothing to ask on.
+  const canAsk = useAcadFlag('acadLeaveAsk')
+  const asks = canAsk && !!staffId
   const nothing = !isError && !isLoading && own.ahead.length + own.past.length === 0
   const action = asks && !nothing
   const offDock = device === 'desktop' || isError
-  // Asking has no page yet, so the button opens nothing and only the captures draw it (acadLeaveAsk).
-  useDockPlace({ shape: 'list', kind: 'Leave', self: true, asks: isError || nothing, jobs: action && !offDock ? { 'Ask for leave': { onPress: () => undefined, icon: Plus } } : {} })
+  const ask = () => setAsking(true)
+  useDockPlace({ shape: 'list', kind: 'Leave', self: true, asks: isError || nothing, jobs: action && !offDock ? { 'Ask for leave': { onPress: ask, icon: Plus } } : {} })
 
   const askButton = (className: string) => (
-    <button type="button" className={cn('ef-btn', className)}>
+    <button type="button" className={cn('ef-btn', className)} onClick={ask}>
       <Plus aria-hidden="true" />
       {t('leaveBoard.my.ask')}
     </button>
@@ -150,7 +155,7 @@ export function MyLeave({ schoolId, whose }: { schoolId: string; whose: WhoseCho
   }
   const length = (r: LeaveRow) => t('leaveBoard.student.days', { count: r.days, n: n(r.days) })
   const aheadLine = (r: LeaveRow) => {
-    if (r.state === 'wait') return [asked(r.leave.createdAt), length(r), t('leaveBoard.my.goesTo', { name: principal })].filter(Boolean).join(' · ')
+    if (r.state === 'wait') return [r.leave.leaveId === justAsked ? t('leaveBoard.ask.justNow') : asked(r.leave.createdAt), length(r), t('leaveBoard.my.goesTo', { name: principal })].filter(Boolean).join(' · ')
     const day = schoolDayOf(r.leave.approvedAt)
     return [length(r), day && t('leaveBoard.my.approvedOn', { date: format(day, 'monthDay') })].filter(Boolean).join(' · ')
   }
@@ -220,6 +225,7 @@ export function MyLeave({ schoolId, whose }: { schoolId: string; whose: WhoseCho
   return (
     <LeaveFrame sub={read.yearName && t('leaveBoard.my.yearName', { name: localDigits(read.yearName, i18n.language) })} action={header} whose={whose}>
       {body()}
+      {asks && <AskForLeave open={asking} onClose={() => setAsking(false)} onAsked={setJustAsked} schoolId={schoolId} staffId={staffId} principal={principal} />}
     </LeaveFrame>
   )
 }

@@ -1,7 +1,7 @@
 /**
  * Leave, for staff and for students. A staff request is decided by a leader;
- * a student's by a leader or the class teacher. Own staff leave (ask for it,
- * see it, cancel it) waits on edforge #2374.
+ * a student's by a leader or the class teacher. A person asks for and cancels
+ * their own while the school's `acadStaffSelfLeave` switch is on.
  */
 import type {
   ApproveLeaveDto,
@@ -86,7 +86,7 @@ export function useStaffLeaveRequest(staffId: Id, leaveId: Id, { canRead }: Acce
 type StaffLeaveRef = { staffId: string; leaveId: string }
 const leavePath = ({ staffId, leaveId }: StaffLeaveRef, action: 'approve' | 'reject' | 'cancel') => `/staff/${seg(staffId)}/leave/${seg(leaveId)}/${action}`
 
-/** The office records leave for a staff member. It starts out waiting for a decision. */
+/** The office records leave for a staff member, or a person asks for their own. It starts out waiting for a decision. */
 export function useRecordStaffLeave() {
   return useKindWrite(({ staffId, ...body }: CreateLeaveRequestDto & { staffId: string }) => apiPost<LeaveRequestResponseDto>(`/staff/${seg(staffId)}/leave`, body, quiet), staffTouched)
 }

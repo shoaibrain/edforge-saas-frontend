@@ -51,7 +51,10 @@ export const ACAD_UI_FLAGS = {
   acadSectionsSetup: 'internal',
   /** Students on the Leave page: a request has no page to be answered on yet. */
   acadStudentLeaveQueue: 'sample',
-  /** Asking for your own leave, and taking a request back: neither has a page yet. */
+  /**
+   * Asking for your own leave. The page sends for real, but the school's `acadStaffSelfLeave` must be on, the answer
+   * reaches no notification yet, and a request can be taken back only from the toast.
+   */
   acadLeaveAsk: 'sample',
   // Drawn on the Staff page with nothing behind them yet: Cover a class (#2392) and a staff import.
   peopleCover: 'sample',
@@ -109,7 +112,7 @@ export const NO_SERVER_SWITCH: readonly AcadFlag[] = [
 ]
 
 /** Flags whose part sends through another switch's feature. Every other flag's switch has the flag's own name. */
-const SWITCH_NAMED: Partial<Record<AcadFlag, string>> = { acadStaffReminders: 'acadStaffMessages' }
+const SWITCH_NAMED: Partial<Record<AcadFlag, string>> = { acadStaffReminders: 'acadStaffMessages', acadLeaveAsk: 'acadStaffSelfLeave' }
 
 /** The server switch an 'internal' flag waits for, or null where the backend has none. A new flag waits for one. */
 export function serverSwitchFor(flag: AcadFlag): string | null {
