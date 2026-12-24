@@ -100,7 +100,6 @@ export function PushedClassroom({ section, schoolId, closed, canReopen, trailing
       chrome="pushed"
       title={title}
       subtitle={subtitle}
-      schoolLine
       back={back}
       trailing={trailing}
       primaryAction={take ?? marks}
