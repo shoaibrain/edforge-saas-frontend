@@ -270,6 +270,38 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
     [conflicts, keep, write, bump],
   )
 
+  /** Bring scores in: every row at once, one bulk write. The page's rows take the new values only once the server has them. */
+  const addMany = useCallback(
+    async (batch: Record<string, MarkEdit>): Promise<boolean> => {
+      if (!exam || !mp) return false
+      const sendable = Object.fromEntries(Object.entries(batch).filter(([, e]) => isIn(e, parts)))
+      const diff = markSheetDiff(sendable, saved, mp)
+      try {
+        if (diff.creates.length) {
+          const r = await createBulkExamScores(exam.examId, schoolId, {
+            correlationId: newUuid(),
+            scores: diff.creates.map((c) =>
+              c.notTaking
+                ? { examCourseId: mp.examCourseId, enrollmentId: c.enrollmentId, notTaking: true }
+                : { examCourseId: mp.examCourseId, enrollmentId: c.enrollmentId, rawScore: c.rawScore, ...(c.componentScores ? { componentScores: c.componentScores } : {}) },
+            ),
+          })
+          if (r.totalFailed > 0) throw new Error('refused')
+        }
+        for (const p of diff.patches) await updateExamScore(exam.examId, schoolId, p.scoreId, markPatchBody(p))
+        for (const id of Object.keys(sendable)) own.current.add(id)
+        setEdits((cur) => ({ ...cur, ...sendable }))
+        bump(Object.keys(sendable))
+        return true
+      } catch {
+        return false
+      } finally {
+        await queryClient.invalidateQueries({ queryKey: ['exam-scores', exam.examId] })
+      }
+    },
+    [exam, mp, parts, saved, schoolId, queryClient, bump],
+  )
+
   const retry = useCallback(() => {
     for (const id of save.failed ?? []) if (edits[id]) void write(id, edits[id]!)
   }, [save.failed, edits, write])
@@ -300,6 +332,7 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
     error,
     setScore,
     setRow,
+    addMany,
     resolve,
     retry,
     reload: () => {
