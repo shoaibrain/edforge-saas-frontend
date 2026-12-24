@@ -1,10 +1,10 @@
 /**
- * Public door golden page: Join (design 2.0.1,
+ * Public door golden page: Join (design 2.0.2,
  * modules/onboarding/join/invited.html), shown outside the app frame at
- * /dev/door/join?persona=&state=. This story draws the cases with one column:
- * expired, wrong-person and error for every role, and set-password for a
- * parent or a student (who came in with the letter's code). The cases with
- * the person's paper or letter beside the column wait for the papers parts.
+ * /dev/door/join?persona=&state=. Every door state for every role: opened and
+ * set-password (staff with their Monday beside the form, a parent or student
+ * first with the school's letter and its code), expired, wrong-person and
+ * error. The first look after joining is its own story.
  */
 import { useState } from "react";
 import { RefreshCw } from "lucide-react";
@@ -16,13 +16,18 @@ import {
   DoorLede,
   DoorLink,
   DoorTitle,
+  Preview,
   SchoolCrest,
+  useDayDevice,
   type SchoolPaperBrand,
 } from "@edforge/ui";
+import { peekOf } from "./days";
+import { Made } from "./Made";
 import { JOINERS, SCHOOL, type Persona } from "./people";
 
-type State = "set-password" | "expired" | "wrong-person" | "error";
+type State = "opened" | "set-password" | "expired" | "wrong-person" | "error";
 const STATES: readonly State[] = [
+  "opened",
   "set-password",
   "expired",
   "wrong-person",
@@ -49,7 +54,11 @@ function initial(): { persona: Persona; state: State } {
 export default function JoinGolden() {
   const [{ persona, state }, setView] = useState(initial);
   // The drawn set-password state has a long enough password typed.
-  const [password, setPassword] = useState("alder-ridge-26");
+  const [password, setPassword] = useState(
+    state === "set-password" ? "alder-ridge-26" : "",
+  );
+  const [code, setCode] = useState("");
+  const device = useDayDevice();
   const go = (next: State) => () => {
     setView({ persona, state: next });
     const q = new URLSearchParams(window.location.search);
@@ -133,9 +142,67 @@ export default function JoinGolden() {
     );
   }
 
+  if (state === "opened" && p.family) {
+    return (
+      <Door
+        sideOn="letter"
+        side={
+          <div className="grid justify-items-center dark:[&_.ed-leaf]:brightness-[.78] dark:[&_.ed-leaf]:saturate-[.8]">
+            <Preview
+              kind="home"
+              face={{ is: "ready", pages: [] }}
+              size={{
+                w: device === "phone" ? 168 : device === "ipad" ? 380 : 440,
+              }}
+            />
+          </div>
+        }
+        foot={`Can’t find it? The office can print another: ${SCHOOL.office}.`}
+      >
+        <DoorTitle>Type the code from the school’s letter</DoorTitle>
+        <DoorLede>
+          {persona === "student"
+            ? "It came by mail with your name on it. The code is yours alone."
+            : `It came by mail this week. One code covers all your children at ${SCHOOL.short}.`}
+        </DoorLede>
+        <DoorField
+          label="Code"
+          autoComplete="one-time-code"
+          autoFocus
+          placeholder="ABCD-1234"
+          value={code}
+          onChange={setCode}
+        />
+        <DoorActions>
+          <button
+            type="button"
+            className="ef-btn filled"
+            onClick={go("set-password")}
+          >
+            Continue
+          </button>
+        </DoorActions>
+      </Door>
+    );
+  }
+
   const long = password.length >= 12;
+  const peek = device === "phone" && !p.family ? peekOf(persona) : null;
   return (
-    <Door crest={crest} foot={notYou}>
+    <Door
+      crest={crest}
+      foot={notYou}
+      side={p.family ? undefined : <Made persona={persona} />}
+      sideOn={p.family ? undefined : "made"}
+    >
+      {peek ? (
+        <p className="m-0 mb-4 text-sm leading-5 text-[rgb(var(--text-secondary))]">
+          <b className="font-semibold text-[rgb(var(--text-primary))]">
+            Monday, {peek.time}
+          </b>{" "}
+          · {peek.line}
+        </p>
+      ) : null}
       {/* guardrail-allow copy/welcome-banner: the approved Join title (onboarding/join/invited.html), not a banner */}
       <DoorTitle>Welcome, {first}</DoorTitle>
       <DoorLede>
