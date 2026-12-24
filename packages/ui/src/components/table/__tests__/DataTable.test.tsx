@@ -255,6 +255,11 @@ describe('DataTable: toolbar, count line, states', () => {
     expect(address.search).toEqual({ status: 'draft' })
   })
 
+  it('draws no divider when the preset after it has stepped out', () => {
+    render(<Pupils counts={{ '': 5, in: 5, absent: 0 }} />)
+    expect(screen.getByRole('group', { name: 'Show' }).querySelector('[aria-hidden="true"].bg-separator')).toBeNull()
+  })
+
   it('the header is quiet on iPad and desktop (DT-6): an empty preset steps out, counts read in the word\'s weight', () => {
     render(<Pupils counts={{ '': 5, in: 5, absent: 0 }} />)
     const show = screen.getByRole('group', { name: 'Show' })
