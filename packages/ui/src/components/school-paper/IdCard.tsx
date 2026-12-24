@@ -1,8 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '../../utils'
+import { SchoolCrest } from './Crest'
 import {
-  monogramOf,
   PAPER,
   paperColors,
   pick,
@@ -30,8 +30,10 @@ export interface IdCardProps {
   name: string
   /** The same name in the other script. */
   nameAlt?: string
-  /** The holder's real photo. Without one the card shows an empty photo box, never an avatar or initials. */
+  /** The holder's real photo. Without one the card shows an empty, labelled photo box (or the initials, below), never an avatar. */
   photoUrl?: string | null
+  /** Without a photo, print the holder's initials in the photo box instead of leaving it empty and labelled. */
+  photoInitials?: boolean
   /** Three or four lines for the front. */
   fields?: IdCardField[]
   /** What a finder or a guard needs: guardian or emergency phone, blood group. */
@@ -48,6 +50,9 @@ export interface IdCardProps {
   canEditBrand?: boolean
   className?: string
 }
+
+// The paper keeps its own white in every theme; at night the whole card dims a little (kit .sp-card, --paper-night).
+const NIGHT = 'dark:[filter:var(--paper-night)]'
 
 const PRINT_WIDTH_PX = { band: (85.6 / 25.4) * 96, tall: (54 / 25.4) * 96 }
 const DEFAULT_WIDTH = { band: 360, tall: 244 }
@@ -69,36 +74,22 @@ function paperVars(colors: PaperColors, template: IdCardTemplate, width: number)
   } as CSSProperties
 }
 
-function Crest({ brand, colors, size, label }: { brand: SchoolPaperBrand; colors: PaperColors; size: number; label: string }) {
-  const plate = { width: size + 8, height: size + 8 }
-  if (brand.logoUrl) {
-    return (
-      <span className="sp-plate" style={plate}>
-        <img className="sp-logo" src={brand.logoUrl} alt={label} width={size} height={size} />
-      </span>
-    )
-  }
-  const letters = monogramOf(brand)
-  const count = Array.from(letters).length
-  const fontSize = count > 2 ? 30 : count > 1 ? 36 : 46
+/** The first letters of the first and last names, as a paper prints them in an empty photo box. */
+function boxInitials(name: string): string {
+  const words = name.replace(/[^\p{L} ]/gu, '').trim().toUpperCase().split(/ +/).filter(Boolean)
+  if (words.length === 0) return ''
+  return Array.from(words[0]!)[0]! + (words.length > 1 ? Array.from(words[words.length - 1]!)[0]! : '')
+}
+
+/** No photo yet: the holder's initials fill the photo box (kit photoOf), never a silhouette or an avatar. */
+function InitialsPhoto({ name, label }: { name: string; label: string }) {
   return (
-    <span className="sp-plate" style={plate}>
-      <svg className="sp-crest" viewBox="0 0 100 100" width={size} height={size} role="img" aria-label={label}>
-        <rect x="4" y="4" width="92" height="92" rx="18" fill={colors.fill} />
-        {brand.accent ? <rect x="18" y="74" width="64" height="5" rx="2.5" fill={colors.rule} /> : null}
-        <text
-          x="50"
-          y="58"
-          textAnchor="middle"
-          fontFamily="var(--font-display)"
-          fontWeight={650}
-          fontSize={fontSize}
-          fill={colors.onFill}
-        >
-          {letters}
-        </text>
-      </svg>
-    </span>
+    <svg className="sp-photo sp-initials" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" role="img" aria-label={label}>
+      <rect width="100" height="100" />
+      <text x="50" y="63.1" textAnchor="middle" fontFamily="var(--font-sans)" fontWeight={600} fontSize="36">
+        {boxInitials(name)}
+      </text>
+    </svg>
   )
 }
 
@@ -128,6 +119,7 @@ export function IdCard({
   name,
   nameAlt,
   photoUrl,
+  photoInitials = false,
   fields = [],
   back = [],
   validity,
@@ -158,7 +150,7 @@ export function IdCard({
 
   const head: ReactNode = (
     <div className="sp-head" data-surface={colors.fillSurface}>
-      <Crest brand={brand} colors={colors} size={tall ? 38 : 34} label={crestLabel} />
+      <SchoolCrest brand={brand} colors={colors} size={tall ? 38 : 34} label={crestLabel} />
       <div className="sp-sch">
         <b>{school}</b>
         {motto ? <small>{motto}</small> : null}
@@ -168,7 +160,7 @@ export function IdCard({
 
   const front = (
     <div
-      className={cn('sp-card', `sp-${template}`)}
+      className={cn('sp-card', `sp-${template}`, NIGHT)}
       style={style}
       lang={lang}
       data-surface="light"
@@ -179,6 +171,8 @@ export function IdCard({
       <div className="sp-body">
         {photoUrl ? (
           <img className="sp-photo" src={photoUrl} alt={holder ? p('photoOf', { name: holder }) : p('photo')} />
+        ) : photoInitials && holder ? (
+          <InitialsPhoto name={holder} label={p('noPhoto')} />
         ) : (
           <span className="sp-photo sp-nophoto" data-testid="sp-photo-box" role="img" aria-label={p('noPhoto')}>
             {p('photo')}
@@ -205,7 +199,7 @@ export function IdCard({
 
   const reverse = (
     <div
-      className={cn('sp-card', 'sp-back', `sp-${template}`)}
+      className={cn('sp-card', 'sp-back', `sp-${template}`, NIGHT)}
       style={style}
       lang={lang}
       data-surface="light"

@@ -105,7 +105,7 @@ test.describe('Persona sidebar — inside a module (1280)', () => {
   })
 })
 
-// The account menu (FS-9): you, Appearance, Language, Settings and Sign out,
+// The account menu (FS-9): you, Display and language, Settings and Sign out,
 // opened from you at the foot of the sidebar or the rail. Every role gets the
 // same rows; Settings itself is gated by ABAC on arrival.
 for (const role of ['TenantAdmin', 'Teacher'] as const) {
@@ -113,13 +113,13 @@ for (const role of ['TenantAdmin', 'Teacher'] as const) {
     test.describe(`Account menu — ${role} (${size.width})`, () => {
       test.use({ role, viewport: { width: size.width, height: size.height } })
 
-      test(`${role}'s account menu reads you, Appearance, Language, Settings, Sign out`, async ({ page }) => {
+      test(`${role}'s account menu reads you, Display and language, Settings, Sign out`, async ({ page }) => {
         await page.goto('/home')
         await sidebar(page).getByRole('button', { name: /^Your account/ }).click()
         const menu = page.getByRole('dialog', { name: /^Your account/ })
         await expect(menu.getByRole('link', { name: new RegExp(`^E2E ${role}`) })).toHaveAttribute('href', '/settings/account')
-        await expect(menu.getByRole('button', { name: /^Appearance/ })).toBeVisible()
-        await expect(menu.getByRole('button', { name: /^Language/ })).toBeVisible()
+        await expect(menu.getByRole('button', { name: /^Display and language/ })).toBeVisible()
+        await expect(menu.getByRole('button', { name: /^Language/ })).toHaveCount(0)
         await expect(menu.getByRole('link', { name: 'Settings', exact: true })).toHaveAttribute('href', '/settings')
         await expect(menu.getByRole('button', { name: 'Sign out' })).toBeVisible()
         // The mocked organization has one school: no school row.

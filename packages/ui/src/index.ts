@@ -99,9 +99,11 @@ export {
   FormField,
   Checkbox,
   CheckboxField,
+  ChoiceChips,
   Combobox,
   GradeRangeField,
   Input,
+  NativeSelect,
   RadioGroup,
   RadioGroupField,
   Select,
@@ -118,11 +120,14 @@ export {
   useFieldContext,
   type CheckboxFieldProps,
   type CheckboxProps,
+  type ChoiceChip,
+  type ChoiceChipsProps,
   type ComboboxProps,
   type FieldContextValue,
   type FieldProps,
   type GradeRangeFieldProps,
   type InputProps,
+  type NativeSelectProps,
   type RadioGroupFieldProps,
   type RadioGroupProps,
   type RadioOption,
@@ -503,6 +508,7 @@ export * from './components/page-kit/live'
 export * from './components/page-kit/queue'
 export * from './components/page-kit/search'
 export * from './components/page-kit/time'
+export * from './components/papers'
 export * from './components/scheduling'
 export * from './components/school-paper'
 export * from './components/stream-kit'
