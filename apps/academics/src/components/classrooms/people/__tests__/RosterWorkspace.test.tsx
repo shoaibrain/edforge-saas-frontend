@@ -24,9 +24,9 @@ vi.mock('../../../../hooks/useSections', async () => ({
   useSectionRoster: () => ({
     data: {
       students: [
-        { studentId: 's1', studentName: 'Sujal Thapa', studentNumber: 'DPPSW-2026-00302', currentGradeLevel: 'ECD', enrolledAt: '2026-05-12' },
-        { studentId: 's2', studentName: 'Anisha Magar', studentNumber: 'DPPSW-2026-00010', currentGradeLevel: '1', enrolledAt: '2026-05-12' },
-        { studentId: 's3', studentName: 'Pratima Rai', studentNumber: 'DPPSW-2026-00301', currentGradeLevel: 'ECD', enrolledAt: '2026-05-12' },
+        { studentId: 's1', studentName: 'Sujal Thapa', studentNumber: 'ARS-2026-00302', currentGradeLevel: 'ECD', enrolledAt: '2026-05-12' },
+        { studentId: 's2', studentName: 'Anisha Magar', studentNumber: 'ARS-2026-00010', currentGradeLevel: '1', enrolledAt: '2026-05-12' },
+        { studentId: 's3', studentName: 'Pratima Rai', studentNumber: 'ARS-2026-00301', currentGradeLevel: 'ECD', enrolledAt: '2026-05-12' },
       ],
     },
     isLoading: false,

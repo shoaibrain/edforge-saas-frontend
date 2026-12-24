@@ -31,7 +31,7 @@ vi.mock('../../../../lib/api', () => ({
 const st = (id: string, name: string, over: Partial<SectionEligibleStudent> = {}): SectionEligibleStudent => ({
   studentId: id,
   studentName: name,
-  studentNumber: `DPPSW-2026-${id}`,
+  studentNumber: `ARS-2026-${id}`,
   currentGradeLevel: 'ECD',
   enrollmentStatus: 'enrolled',
   eligible: true,

@@ -25,7 +25,7 @@ const del = apiDelete as unknown as ReturnType<typeof vi.fn>
 
 const SCHOOL = 'sch-1'
 const REF = { schoolId: SCHOOL, sectionId: 'sec-1', courseId: 'c-1', termId: 't-1' }
-const names: Record<string, string> = { s1: 'Aafrin Khatun', s2: 'Bikash Gurung' }
+const names: Record<string, string> = { s1: 'Aafrin Kent', s2: 'Bikash Gurung' }
 const nameOf = (id: string) => names[id] ?? id
 const refused = (status: number, body: Record<string, unknown>) =>
   Object.assign(new Error(String(body.message)), {
@@ -113,7 +113,7 @@ describe('AssessmentMenu', () => {
     await user.clear(points)
     await user.type(points, '10')
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
-    expect(await screen.findByText('Saved marks are higher than the new points for Aafrin Khatun. Lower those marks first, or keep the points higher.')).toBeInTheDocument()
+    expect(await screen.findByText('Saved marks are higher than the new points for Aafrin Kent. Lower those marks first, or keep the points higher.')).toBeInTheDocument()
     expect(patch).toHaveBeenCalledWith('/academics/grades/assessments/q1', { ...REF, possiblePoints: 10 })
   })
 

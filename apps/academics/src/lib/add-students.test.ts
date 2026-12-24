@@ -33,7 +33,7 @@ describe('candidatesFrom', () => {
   const s = (id: string, over: Partial<SectionEligibleStudent> = {}): SectionEligibleStudent => ({
     studentId: id,
     studentName: `Student ${id}`,
-    studentNumber: `DPPSW-2026-${id}`,
+    studentNumber: `ARS-2026-${id}`,
     currentGradeLevel: 'ECD',
     enrollmentStatus: 'enrolled',
     eligible: true,
@@ -58,8 +58,8 @@ describe('candidatesFrom', () => {
   const byId = new Map(groups.map((g) => [g.studentId, g]))
 
   it('offers the students the server says can join', () => {
-    expect(byId.get('ready')).toMatchObject({ group: 'ready', name: 'Student ready', number: 'DPPSW-2026-ready', grade: 'ECD' })
-    expect(byId.get('nameless')).toMatchObject({ group: 'ready', name: 'DPPSW-2026-nameless' })
+    expect(byId.get('ready')).toMatchObject({ group: 'ready', name: 'Student ready', number: 'ARS-2026-ready', grade: 'ECD' })
+    expect(byId.get('nameless')).toMatchObject({ group: 'ready', name: 'ARS-2026-nameless' })
   })
 
   it('puts a student of the same course under Check first as a move, naming the other classroom', () => {
@@ -82,9 +82,9 @@ describe('candidatesFrom', () => {
 
   it('sorts by name and searches by name or student ID', () => {
     expect(groups.map((g) => g.name)).toEqual([...groups.map((g) => g.name)].sort((a, b) => a.localeCompare(b)))
-    expect(matchesSearch({ name: 'Pratima Rai', number: 'DPPSW-2026-00301' }, '00301')).toBe(true)
-    expect(matchesSearch({ name: 'Pratima Rai', number: 'DPPSW-2026-00301' }, 'pratima')).toBe(true)
-    expect(matchesSearch({ name: 'Pratima Rai', number: 'DPPSW-2026-00301' }, 'sujal')).toBe(false)
+    expect(matchesSearch({ name: 'Pratima Rai', number: 'ARS-2026-00301' }, '00301')).toBe(true)
+    expect(matchesSearch({ name: 'Pratima Rai', number: 'ARS-2026-00301' }, 'pratima')).toBe(true)
+    expect(matchesSearch({ name: 'Pratima Rai', number: 'ARS-2026-00301' }, 'sujal')).toBe(false)
   })
 })
 

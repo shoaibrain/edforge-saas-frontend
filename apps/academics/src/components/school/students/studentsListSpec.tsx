@@ -4,7 +4,7 @@
  * the same words.
  *
  * - `student` is the card's title and the table's first column; `sub`
- *   ("Grade 1 A · DPPSW-267", a flag after it) is the card's meta and the
+ *   ("Grade 1 A · ARS-267", a flag after it) is the card's meta and the
  *   second line of that cell, never a column of its own.
  * - Classrooms is priority 3: a tablet drops it, and so does
  *   Quick look. Attendance is priority 2: Quick look drops it. Student,

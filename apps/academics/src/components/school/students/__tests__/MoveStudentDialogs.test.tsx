@@ -33,12 +33,12 @@ const wrap = (ui: React.ReactNode) => render(<QueryClientProvider client={new Qu
 beforeEach(() => {
   apiGet.mockReset()
   apiPost.mockReset()
-  apiGet.mockResolvedValue({ items: [{ schoolId: HERE, name: 'Alder Ridge' }, { schoolId: THERE, name: 'Bal Batika' }] })
+  apiGet.mockResolvedValue({ items: [{ schoolId: HERE, name: 'Alder Ridge' }, { schoolId: THERE, name: 'Cedar Hill' }] })
 })
 
 async function pickDestination() {
   await userEvent.click(await screen.findByRole('button', { name: /Moves to/ }))
-  await userEvent.click(await screen.findByRole('option', { name: 'Bal Batika' }))
+  await userEvent.click(await screen.findByRole('option', { name: 'Cedar Hill' }))
 }
 
 describe('TransferSchoolDialog', () => {
@@ -47,7 +47,7 @@ describe('TransferSchoolDialog', () => {
     const onClose = vi.fn()
     wrap(<TransferSchoolDialog student={STUDENT} schoolId={HERE} onClose={onClose} />)
     await pickDestination()
-    expect(screen.getByText('Enrolled at Bal Batika in Grade 6 for 2083.')).toBeInTheDocument()
+    expect(screen.getByText('Enrolled at Cedar Hill in Grade 6 for 2083.')).toBeInTheDocument()
     expect(screen.getByText('Their record and history at Alder Ridge stay.')).toBeInTheDocument()
     await userEvent.type(screen.getByRole('textbox', { name: /Reason/ }), 'Family moved')
     const submit = screen.getByRole('button', { name: 'Move student' })

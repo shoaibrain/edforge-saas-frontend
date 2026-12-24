@@ -19,7 +19,7 @@ vi.mock('../../../../../services/academics.service', async () => ({
 }))
 
 const roster = [
-  { studentId: 's1', studentName: 'Aafrin Khatun', studentNumber: 'S-019' },
+  { studentId: 's1', studentName: 'Aafrin Kent', studentNumber: 'S-019' },
   { studentId: 's2', studentName: 'Bikash Gurung', studentNumber: 'S-226' },
 ]
 const grades: ProgressGrade[] = [
@@ -69,7 +69,7 @@ describe('RecordMarksStep', () => {
 
   it('opens an existing assessment with its marks and fixed name and points', () => {
     renderStep('q1')
-    expect(markBox('Aafrin Khatun')).toHaveValue('18')
+    expect(markBox('Aafrin Kent')).toHaveValue('18')
     expect(screen.getByText('Unit 3 Quiz')).toBeInTheDocument()
     expect(screen.getByText(/To rename it or change its points, use ⋯ on its column/)).toBeInTheDocument()
     expect(screen.getByText('90%')).toBeInTheDocument()
@@ -116,7 +116,7 @@ describe('RecordMarksStep', () => {
     const user = userEvent.setup()
     renderStep('cw:cw-9')
     expect(screen.getByText('Reading Response')).toBeInTheDocument()
-    await user.type(markBox('Aafrin Khatun'), '9')
+    await user.type(markBox('Aafrin Kent'), '9')
     await user.click(screen.getByRole('button', { name: 'Save marks' }))
     await waitFor(() => expect(recordBulkGrades).toHaveBeenCalled())
     expect(recordBulkGrades.mock.calls[0][0].assignment).toMatchObject({ assignmentId: 'cw-9', possiblePoints: 10, dueDate: '2026-11-10', assessmentCategory: 'formative', categoryId: 'homework' })

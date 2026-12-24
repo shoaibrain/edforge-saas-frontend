@@ -31,7 +31,7 @@ vi.mock('../../../../hooks/useStudents', () => ({ useDeleteStudent: () => ({ mut
 const enrollments = [
   { enrollmentId: 'e1', studentId: 'a', studentName: 'Aarav Purbe', gradeLevel: '10', status: 'enrolled', enrollmentType: 'new', entryDate: '2026-05-07' },
   { enrollmentId: 'e2', studentId: 'b', studentName: 'Bindu Adhikari', gradeLevel: '7', status: 'enrolled', enrollmentType: 'new', entryDate: '2026-09-22' },
-  { enrollmentId: 'e3', studentId: 'c', studentName: 'Aahil Ansari', gradeLevel: '2', status: 'active', enrollmentType: 're_enrollment', entryDate: '2026-05-07' },
+  { enrollmentId: 'e3', studentId: 'c', studentName: 'Aahil Ansel', gradeLevel: '2', status: 'active', enrollmentType: 're_enrollment', entryDate: '2026-05-07' },
   { enrollmentId: 'e4', studentId: 'd', studentName: 'Priya Adhikari', gradeLevel: '6', status: 'withdrawn', exitWithdrawDate: '2026-08-01', exitWithdrawTypeDescriptor: 'uri://ed-fi.org/ExitWithdrawTypeDescriptor#Migrated', transferCertificateNumber: 'TC-2083-014', transferCertificateIssueDate: '2026-08-02' },
   { enrollmentId: 'e5', studentId: 'e', studentName: 'Ram Thapa', gradeLevel: '5', status: 'withdrawn', exitWithdrawDate: '2026-06-01', exitWithdrawTypeDescriptor: 'No show' },
 ]
@@ -44,10 +44,10 @@ vi.mock('../../../../hooks/useEnrollments', () => ({
 vi.mock('../useStudentsData', () => ({
   useStudentsData: () => ({
     students: [
-      { studentId: 'p1', firstName: 'Manisha', lastName: 'Chaudhary', fullName: 'Manisha Chaudhary', currentGradeLevel: '4', status: 'pending', studentNumber: 'DPPSW-265', createdAt: '2026-10-19' },
-      { studentId: 'p2', firstName: 'Liam', lastName: 'Import_49159', fullName: 'Liam Import_49159', currentGradeLevel: '6', status: 'pending', studentNumber: 'DPPSW-297', createdAt: '2026-11-09' },
-      { studentId: 'a', firstName: 'Aarav', lastName: 'Purbe', currentGradeLevel: '10', status: 'active', studentNumber: 'DPPSW-001' },
-      { studentId: 'c', firstName: 'Aahil', lastName: 'Ansari', currentGradeLevel: '2', status: 'active', studentNumber: 'DPPSW-016' },
+      { studentId: 'p1', firstName: 'Manisha', lastName: 'Chaudhary', fullName: 'Manisha Chaudhary', currentGradeLevel: '4', status: 'pending', studentNumber: 'ARS-265', createdAt: '2026-10-19' },
+      { studentId: 'p2', firstName: 'Liam', lastName: 'Import_49159', fullName: 'Liam Import_49159', currentGradeLevel: '6', status: 'pending', studentNumber: 'ARS-297', createdAt: '2026-11-09' },
+      { studentId: 'a', firstName: 'Aarav', lastName: 'Purbe', currentGradeLevel: '10', status: 'active', studentNumber: 'ARS-001' },
+      { studentId: 'c', firstName: 'Aahil', lastName: 'Ansel', currentGradeLevel: '2', status: 'active', studentNumber: 'ARS-016' },
     ],
     today: '2026-11-18',
     classrooms: new Map([['a', 3], ['b', 5]]),
@@ -107,7 +107,7 @@ describe('EnrollmentsTab', () => {
   it('enrolled sorts newest first, says how they joined, and flags no classroom', () => {
     search = { stage: 'enrolled' }
     render(<EnrollmentsTab />)
-    expect(nameCells()).toEqual(['Bindu Adhikari', 'Aahil Ansari', 'Aarav Purbe'])
+    expect(nameCells()).toEqual(['Bindu Adhikari', 'Aahil Ansel', 'Aarav Purbe'])
     const aahil = screen.getAllByRole('row').find((r) => r.textContent?.includes('Aahil')) as HTMLElement
     expect(aahil).toHaveTextContent('Returning')
     expect(aahil).toHaveTextContent('No classroom')

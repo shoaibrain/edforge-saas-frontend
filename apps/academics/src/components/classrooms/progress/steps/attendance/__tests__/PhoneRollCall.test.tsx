@@ -23,7 +23,7 @@ vi.mock('../../../../../../hooks/useSections', () => ({
     data: {
       students: [
         { studentId: 's3', studentName: 'Chandan Gurung', studentNumber: 'S-207', rollNumber: '3' },
-        { studentId: 's1', studentName: 'Aafrin Khatun', studentNumber: 'S-019', rollNumber: '1' },
+        { studentId: 's1', studentName: 'Aafrin Kent', studentNumber: 'S-019', rollNumber: '1' },
         { studentId: 's2', studentName: 'Bikash Gurung', studentNumber: 'S-226', rollNumber: '2' },
         { studentId: 's4', studentName: 'Dipa Rai', studentNumber: 'S-301', rollNumber: '4' },
       ],
@@ -100,7 +100,7 @@ describe('Take attendance on a phone', () => {
     expect(screen.getByText('Everyone starts present.')).toBeInTheDocument()
     expect(screen.getByText("Tap A or L for anyone who isn't; ⋯ has Excused and Remote.", { exact: false })).toBeInTheDocument()
     const names = screen.getAllByRole('radiogroup').map((g) => g.getAttribute('aria-label'))
-    expect(names).toEqual(['Attendance for Aafrin Khatun', 'Attendance for Bikash Gurung', 'Attendance for Chandan Gurung', 'Attendance for Dipa Rai'])
+    expect(names).toEqual(['Attendance for Aafrin Kent', 'Attendance for Bikash Gurung', 'Attendance for Chandan Gurung', 'Attendance for Dipa Rai'])
     for (const g of screen.getAllByRole('radiogroup')) expect(within(g).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByText('4 present · 0 absent · 0 late')).toBeInTheDocument()
     expect(screen.getByText('Not saved yet')).toBeInTheDocument()
@@ -139,15 +139,15 @@ describe('Take attendance on a phone', () => {
   it('holds Save until it knows which students another classroom already marked', () => {
     locksLoading = true
     render(<Harness />)
-    expect(within(row('Aafrin Khatun')).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
+    expect(within(row('Aafrin Kent')).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
     expect(saveBar()).toBeDisabled()
   })
 
   it('never clears a mark when the chosen segment is tapped again', async () => {
     const user = userEvent.setup()
     render(<Harness />)
-    await user.click(within(row('Aafrin Khatun')).getByRole('radio', { name: 'Present' }))
-    expect(within(row('Aafrin Khatun')).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
+    await user.click(within(row('Aafrin Kent')).getByRole('radio', { name: 'Present' }))
+    expect(within(row('Aafrin Kent')).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
   })
 
   it('a row another class marked says where, and still takes this class\'s own mark (edforge#1748)', () => {
@@ -211,7 +211,7 @@ describe('Take attendance on a phone', () => {
   it('reads in Nepali with Devanagari letters', async () => {
     await initI18n().changeLanguage('ne')
     render(<Harness />)
-    const g = screen.getByRole('radiogroup', { name: 'Aafrin Khatun को हाजिरी' })
+    const g = screen.getByRole('radiogroup', { name: 'Aafrin Kent को हाजिरी' })
     expect(within(g).getAllByRole('radio').map((r) => r.textContent)).toEqual(['उ', 'अ', 'ढि'])
   })
 })

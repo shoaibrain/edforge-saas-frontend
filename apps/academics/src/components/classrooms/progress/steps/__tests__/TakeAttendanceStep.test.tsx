@@ -13,7 +13,7 @@ let records: Array<{ studentId: string; status: string; excuseReason?: string; n
 let calendarDay: { isInstructionalDay: boolean; calendarEvents?: Array<{ description?: string; eventType: string }> } | null = { isInstructionalDay: true }
 let refusal: unknown = null
 const THREE = [
-  { studentId: 's1', studentName: 'Aafrin Khatun', studentNumber: 'S-019' },
+  { studentId: 's1', studentName: 'Aafrin Kent', studentNumber: 'S-019' },
   { studentId: 's2', studentName: 'Bikash Gurung', studentNumber: 'S-226' },
   { studentId: 's3', studentName: 'Chandan Gurung', studentNumber: 'S-207' },
 ]
@@ -72,7 +72,7 @@ describe('TakeAttendanceStep', () => {
     expect(screen.getByText("This classroom is closed. You can see this day's attendance; it can't change.")).toBeInTheDocument()
     expect(screen.queryByText(/needs the attendance permission/)).not.toBeInTheDocument()
     expect(within(row('Bikash Gurung')).getByRole('radio', { name: 'Present' })).toBeDisabled()
-    expect(within(row('Aafrin Khatun')).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
+    expect(within(row('Aafrin Kent')).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
     expect(screen.queryByRole('button', { name: 'Present' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save attendance' })).toBeDisabled()
   })
@@ -80,7 +80,7 @@ describe('TakeAttendanceStep', () => {
   it('starts everyone present and saves the whole class in one go', async () => {
     const user = userEvent.setup()
     render(<Harness />)
-    for (const name of ['Aafrin Khatun', 'Bikash Gurung', 'Chandan Gurung']) {
+    for (const name of ['Aafrin Kent', 'Bikash Gurung', 'Chandan Gurung']) {
       expect(within(row(name)).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
     }
     await user.click(screen.getByRole('button', { name: 'Save attendance' }))
@@ -164,9 +164,9 @@ describe('TakeAttendanceStep', () => {
   it('takes P/A/L keys on a row and asks for a reason before saving an absence', async () => {
     const user = userEvent.setup()
     render(<Harness />)
-    within(row('Aafrin Khatun')).getByRole('radio', { name: 'Present' }).focus()
+    within(row('Aafrin Kent')).getByRole('radio', { name: 'Present' }).focus()
     await user.keyboard('a')
-    expect(within(row('Aafrin Khatun')).getByRole('radio', { name: 'Absent' })).toHaveAttribute('aria-checked', 'true')
+    expect(within(row('Aafrin Kent')).getByRole('radio', { name: 'Absent' })).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByText('Needs a reason')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Save attendance' }))
     expect(persistLocally).not.toHaveBeenCalled()
@@ -202,7 +202,7 @@ describe('TakeAttendanceStep', () => {
     render(<Harness />)
     expect(screen.getByText('Not a school day.')).toBeInTheDocument()
     expect(screen.getByText('Tihar')).toBeInTheDocument()
-    expect(within(row('Aafrin Khatun')).getByRole('radio', { name: 'Present' })).toBeDisabled()
+    expect(within(row('Aafrin Kent')).getByRole('radio', { name: 'Present' })).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Present' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save attendance' })).toBeDisabled()
   })

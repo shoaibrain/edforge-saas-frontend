@@ -49,7 +49,7 @@ describe('pickTerm', () => {
 const grades: ProgressGrade[] = [
   {
     studentId: 'a',
-    studentName: 'Aafrin Khatun',
+    studentName: 'Aafrin Kent',
     numericGrade: 100,
     letterGrade: 'A+',
     isFinal: false,
@@ -82,7 +82,7 @@ const grades: ProgressGrade[] = [
   },
 ]
 const roster = [
-  { studentId: 'a', studentName: 'Aafrin Khatun', studentNumber: '00019' },
+  { studentId: 'a', studentName: 'Aafrin Kent', studentNumber: '00019' },
   { studentId: 'b', studentName: 'Bikash Gurung', studentNumber: '00226' },
   { studentId: 'c', studentName: 'Chandan Gurung', studentNumber: '00207' },
 ]

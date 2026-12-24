@@ -22,7 +22,7 @@ vi.mock('../../../../../../hooks/useSections', () => ({
     data: {
       students: [
         { studentId: 's3', studentName: 'Chandan Gurung', studentNumber: 'S-207', rollNumber: '3' },
-        { studentId: 's1', studentName: 'Aafrin Khatun', studentNumber: 'S-019', rollNumber: '1' },
+        { studentId: 's1', studentName: 'Aafrin Kent', studentNumber: 'S-019', rollNumber: '1' },
         { studentId: 's2', studentName: 'Bikash Gurung', studentNumber: 'S-226', rollNumber: '2' },
         { studentId: 's4', studentName: 'Dipa Rai', studentNumber: 'S-301', rollNumber: '4' },
       ],
@@ -96,20 +96,20 @@ describe('Roll call: P, A, L on the row; Excused, Remote and a note behind ⋯ (
     it('opens a menu beside the row; Excused closes it, shows E and is counted apart', async () => {
       const user = userEvent.setup()
       render(<Harness />)
-      await user.click(more('Aafrin Khatun'))
-      const menu = screen.getByRole('dialog', { name: 'Aafrin Khatun · Roll 1' })
+      await user.click(more('Aafrin Kent'))
+      const menu = screen.getByRole('dialog', { name: 'Aafrin Kent · Roll 1' })
       expect(within(menu).getAllByRole('menuitemradio').map((i) => i.textContent)).toEqual([
         expect.stringContaining('Absent with permission; counted apart'),
         expect.stringContaining('Joined from home; counts as present'),
       ])
       expect(within(menu).getByRole('menuitem', { name: /Add a note/ })).toBeInTheDocument()
       await user.click(within(menu).getByRole('menuitemradio', { name: /Excused/ }))
-      expect(screen.queryByRole('dialog', { name: 'Aafrin Khatun · Roll 1' })).not.toBeInTheDocument()
-      expect(more('Aafrin Khatun')).toHaveAccessibleName('More marks for Aafrin Khatun: Excused')
-      expect(more('Aafrin Khatun')).toHaveTextContent('E')
+      expect(screen.queryByRole('dialog', { name: 'Aafrin Kent · Roll 1' })).not.toBeInTheDocument()
+      expect(more('Aafrin Kent')).toHaveAccessibleName('More marks for Aafrin Kent: Excused')
+      expect(more('Aafrin Kent')).toHaveTextContent('E')
       expect(screen.getByText('3 present · 0 absent · 0 late · 1 excused')).toBeInTheDocument()
       // Excused asks a reason, like an absence.
-      expect(screen.getByRole('button', { name: 'Reason for Aafrin Khatun' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Reason for Aafrin Kent' })).toBeInTheDocument()
     })
 
     it('Remote shows R and counts as present, told apart', async () => {
@@ -143,9 +143,9 @@ describe('Roll call: P, A, L on the row; Excused, Remote and a note behind ⋯ (
     it('adds a note from the menu and sends it with the save', async () => {
       const user = userEvent.setup()
       render(<Harness />)
-      await user.click(more('Aafrin Khatun'))
+      await user.click(more('Aafrin Kent'))
       await user.click(screen.getByRole('menuitem', { name: /Add a note/ }))
-      await user.type(screen.getByRole('textbox', { name: 'Note for Aafrin Khatun' }), 'Came with a parent')
+      await user.type(screen.getByRole('textbox', { name: 'Note for Aafrin Kent' }), 'Came with a parent')
       await user.keyboard('{Escape}')
       await user.click(screen.getByRole('button', { name: 'Save attendance' }))
       expect(persistLocally).toHaveBeenCalledWith(expect.arrayContaining([{ studentId: 's1', status: 'present', notes: 'Came with a parent', excuseReason: undefined, expectedVersion: 0 }]))

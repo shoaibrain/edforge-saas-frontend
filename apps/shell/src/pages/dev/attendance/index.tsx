@@ -17,7 +17,7 @@ import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { standInPhoto } from './stand-in-photo'
 
 const F = ['Aarav', 'Aayusha', 'Bibek', 'Binita', 'Dipesh', 'Kritika', 'Manish', 'Nisha', 'Prabin', 'Pragya', 'Rojina', 'Sandesh', 'Sushmita', 'Ujjwal', 'Yubraj', 'Anjali', 'Saugat', 'Rekha', 'Kiran', 'Sabina', 'Aatif', 'Pemba', 'Laxmi', 'Sujan']
-const LN = ['Thapa', 'Shrestha', 'Gurung', 'Tamang', 'Rai', 'Magar', 'Adhikari', 'Karki', 'Bhattarai', 'Maharjan', 'Shah', 'Ansari', 'Yadav', 'Sherpa', 'Poudel', 'Khadka', 'Joshi', 'Bajracharya']
+const LN = ['Thapa', 'Shrestha', 'Gurung', 'Tamang', 'Rai', 'Magar', 'Adhikari', 'Karki', 'Bhattarai', 'Maharjan', 'Shah', 'Ansel', 'Yadav', 'Sherpa', 'Poudel', 'Khadka', 'Joshi', 'Bajracharya']
 const LONG = new Set(['Aayusha', 'Binita', 'Kritika', 'Nisha', 'Pragya', 'Rojina', 'Sushmita', 'Anjali', 'Rekha', 'Sabina', 'Laxmi', 'Sarita', 'Bina', 'Mina', 'Junu', 'Isha', 'Deepa', 'Chandra', 'Nirmala', 'Kopila', 'Rupa', 'Hira', 'Tika', 'Uma', 'Bimala', 'Shanti', 'Durga', 'Sujata', 'Gita', 'Asha', 'Aarati', 'Puja', 'Kabita', 'Anita', 'Srijana', 'Asmita', 'Pratikshya', 'Samjhana', 'Manju', 'Yangchen'])
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`

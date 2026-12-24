@@ -82,15 +82,15 @@ vi.mock('../../../students/cells/GuardianCell', () => ({ GuardianCell: ({ guardi
 vi.mock('../../../../lib/school/classrooms', async (orig) => ({ ...(await orig<object>()), downloadCsv: (...a: unknown[]) => downloadCsv(...a) }))
 
 function st(id: string, first: string, last: string, grade: string, extra: Partial<StudentLike> = {}): StudentLike & { fullName: string } {
-  return { studentId: id, firstName: first, lastName: last, fullName: `${first} ${last}`, currentGradeLevel: grade, status: 'active', studentNumber: `DPPSW-${id}`, dateOfBirth: '2015-08-28', guardians: [{ firstName: 'G', lastName: last, relationship: 'father' }], ...extra }
+  return { studentId: id, firstName: first, lastName: last, fullName: `${first} ${last}`, currentGradeLevel: grade, status: 'active', studentNumber: `ARS-${id}`, dateOfBirth: '2015-08-28', guardians: [{ firstName: 'G', lastName: last, relationship: 'father' }], ...extra }
 }
 
 const students = [
   st('267', 'Priya', 'Adhikari', '6', { guardians: [{ firstName: 'Mohan', lastName: 'Adhikari', relationship: 'father' }] }),
   st('257', 'Priya', 'Adhikari', '6', { status: 'inactive', guardians: [{ firstName: 'Mohan', lastName: 'Adhikari', relationship: 'father' }] }),
   st('207', 'Chandan', 'Gurung', '6'),
-  st('016', 'Aahil', 'Ansari', '3'),
-  st('098', 'Aatif', 'Ansari', 'ECD'),
+  st('016', 'Aahil', 'Ansel', '3'),
+  st('098', 'Aatif', 'Ansel', 'ECD'),
   st('297', 'Liam', 'Import_49159', '6', { status: 'pending', guardians: [] }),
   st('081', 'Aastha', 'Gupta', '7'),
   st('102', 'Aayush', 'Gupta', '8'),
@@ -101,8 +101,8 @@ const groups: DuplicateCandidateGroup[] = [
   {
     confidence: 'high',
     students: [
-      { studentId: '257', firstName: 'Priya', lastName: 'Adhikari', studentNumber: 'DPPSW-257', dateOfBirth: '2015-08-28', currentGradeLevel: '6', status: 'inactive' },
-      { studentId: '267', firstName: 'Priya', lastName: 'Adhikari', studentNumber: 'DPPSW-267', dateOfBirth: '2015-08-28', currentGradeLevel: '6', status: 'active' },
+      { studentId: '257', firstName: 'Priya', lastName: 'Adhikari', studentNumber: 'ARS-257', dateOfBirth: '2015-08-28', currentGradeLevel: '6', status: 'inactive' },
+      { studentId: '267', firstName: 'Priya', lastName: 'Adhikari', studentNumber: 'ARS-267', dateOfBirth: '2015-08-28', currentGradeLevel: '6', status: 'active' },
     ],
     pairs: [{ studentIds: ['257', '267'], confidence: 'high', reasonCodes: ['name_dob_exact', 'guardian_phone'] }],
   },
@@ -220,7 +220,7 @@ describe('StudentsTab hero', () => {
     view.rerender(<StudentsTab />)
     expect(screen.getByText('Showing 1 of 6 those not in a classroom')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '1 Not in a classroom' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('link', { name: 'Quick look at Aahil Ansari' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Quick look at Aahil Ansel' })).toBeInTheDocument()
   })
 })
 
@@ -368,7 +368,7 @@ describe('StudentsTab selection and quick look', () => {
     view.rerender(<StudentsTab />)
     const ql = screen.getByRole('complementary', { name: 'Priya Adhikari' })
     expect(within(ql).getByText('Re-admitted?')).toBeInTheDocument()
-    expect(within(ql).getByText('Matches DPPSW-257')).toBeInTheDocument()
+    expect(within(ql).getByText('Matches ARS-257')).toBeInTheDocument()
     expect(within(ql).getByText('+977 9801112223')).toBeInTheDocument()
     expect(within(ql).getByRole('link', { name: 'Call Mohan Adhikari' })).toHaveAttribute('href', 'tel:+9779801112223')
     expect(within(ql).getByRole('link', { name: 'All 2 guardians, open the Family tab' })).toBeInTheDocument()
@@ -422,9 +422,9 @@ describe('StudentsTab selection and quick look', () => {
     await userEvent.click(screen.getByRole('button', { name: 'More for Chandan Gurung' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Transfer out' }))
     let dialog = await screen.findByRole('dialog')
-    await userEvent.type(within(dialog).getByPlaceholderText('School name and town'), 'Bal Batika, Janakpur')
+    await userEvent.type(within(dialog).getByPlaceholderText('School name and town'), 'Cedar Hill, Ridgeton')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Transfer out' }))
-    expect(withdraw.mock.calls[0][0].data).toMatchObject({ reason: 'Transferred to Bal Batika, Janakpur', exitWithdrawTypeDescriptor: 'uri://ed-fi.org/ExitWithdrawTypeDescriptor#TransferredToOtherSchool' })
+    expect(withdraw.mock.calls[0][0].data).toMatchObject({ reason: 'Transferred to Cedar Hill, Ridgeton', exitWithdrawTypeDescriptor: 'uri://ed-fi.org/ExitWithdrawTypeDescriptor#TransferredToOtherSchool' })
     view.rerender(<StudentsTab />)
     await userEvent.click(screen.getByRole('button', { name: 'More for Chandan Gurung' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Change grade' }))
@@ -506,8 +506,8 @@ describe('StudentsTab duplicates and logins', () => {
     render(<StudentsTab />)
     const review = screen.getByRole('region', { name: 'Records that may be the same child' })
     const pair = within(within(review).getByRole('list', { name: 'Pairs to review' })).getByRole('listitem')
-    expect(pair).toHaveTextContent('DPPSW-257 · Grade 6 · Left')
-    expect(pair).toHaveTextContent('DPPSW-267 · Grade 6 · Active')
+    expect(pair).toHaveTextContent('ARS-257 · Grade 6 · Left')
+    expect(pair).toHaveTextContent('ARS-267 · Grade 6 · Active')
     expect(pair).toHaveTextContent('Very likely the same child')
     expect(pair).toHaveTextContent('Same name and birthday · Same guardian phone')
     await userEvent.click(within(pair).getByRole('button', { name: 'Preview merge' }))
@@ -626,11 +626,11 @@ describe('StudentsTab unrecorded attendance (S1-04)', () => {
     try {
       render(<StudentsTab />)
       const row = (name: string) => screen.getByRole('link', { name: `Quick look at ${name}` }).closest('tr') as HTMLElement
-      expect(within(row('Aahil Ansari')).getByText('0%')).toBeInTheDocument()
-      expect(within(row('Aatif Ansari')).getByText('—')).toBeInTheDocument()
-      expect(within(row('Aatif Ansari')).queryByText('0%')).not.toBeInTheDocument()
-      expect(row('Aatif Ansari').querySelector('.rounded-full.h-1\\.5')).toBeNull()
-      expect(row('Aahil Ansari').querySelector('.rounded-full.h-1\\.5')).not.toBeNull()
+      expect(within(row('Aahil Ansel')).getByText('0%')).toBeInTheDocument()
+      expect(within(row('Aatif Ansel')).getByText('—')).toBeInTheDocument()
+      expect(within(row('Aatif Ansel')).queryByText('0%')).not.toBeInTheDocument()
+      expect(row('Aatif Ansel').querySelector('.rounded-full.h-1\\.5')).toBeNull()
+      expect(row('Aahil Ansel').querySelector('.rounded-full.h-1\\.5')).not.toBeNull()
       expect(within(row('Chandan Gurung')).getByText('67%')).toBeInTheDocument()
       // 207 (67 %), 102 (85 %) and 016 (0 %); Aatif, unrecorded, is not counted.
       expect(screen.getByRole('button', { name: '3 Below 90%' })).toBeInTheDocument()

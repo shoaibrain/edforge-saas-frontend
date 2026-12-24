@@ -36,7 +36,7 @@ const money = (n: number) => n.toLocaleString('en-US')
 
 describe('AccountRepeats', () => {
   it('names the fees and links to Review repeats for this child, not the same-fee flag on Invoices', () => {
-    render(<AccountRepeats repeats={{ fees: [{ name: 'Admission Fee' }] as never, count: 4, owed: 73200, invoiceIds: ['a', 'b'] }} studentId="stu-1" name="Aahil Ansari" money={money} />)
+    render(<AccountRepeats repeats={{ fees: [{ name: 'Admission Fee' }] as never, count: 4, owed: 73200, invoiceIds: ['a', 'b'] }} studentId="stu-1" name="Aahil Ansel" money={money} />)
     expect(screen.getByText(/accountPage\.repeats\.title/)).toHaveTextContent('Admission Fee')
     expect(screen.getByRole('link')).toHaveAttribute('href', '/invoices/repeats?studentId=stu-1')
   })
@@ -50,15 +50,15 @@ describe('AccountRepeats', () => {
 describe('AccountFamily', () => {
   it('links each brother or sister to their account and marks this one', () => {
     const summary: FamilySummaryResponse = {
-      familyId: 'f', familyName: 'Khatun', totals: { balance: 62188.87, openAmountDue: 62188.87 },
+      familyId: 'f', familyName: 'Kent', totals: { balance: 62188.87, openAmountDue: 62188.87 },
       members: [
-        { studentId: 'aafrin', studentName: 'Aafrin Khatun', balance: 4800, totalPaid: 0, lastPaymentDate: null, openInvoiceCount: 1, openAmountDue: 4800 },
-        { studentId: 'aaisha', studentName: 'Aaisha Khatun', balance: 57388.87, totalPaid: 4000, lastPaymentDate: null, openInvoiceCount: 2, openAmountDue: 57388.87 },
+        { studentId: 'aafrin', studentName: 'Aafrin Kent', balance: 4800, totalPaid: 0, lastPaymentDate: null, openInvoiceCount: 1, openAmountDue: 4800 },
+        { studentId: 'aaisha', studentName: 'Aaisha Kent', balance: 57388.87, totalPaid: 4000, lastPaymentDate: null, openInvoiceCount: 2, openAmountDue: 57388.87 },
       ],
     }
     render(<AccountFamily summary={summary} studentId="aafrin" money={money} />)
-    expect(screen.getByRole('link', { name: 'Aaisha Khatun' })).toHaveAttribute('href', '/accounts/aaisha')
-    expect(screen.queryByRole('link', { name: 'Aafrin Khatun' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Aaisha Kent' })).toHaveAttribute('href', '/accounts/aaisha')
+    expect(screen.queryByRole('link', { name: 'Aafrin Kent' })).not.toBeInTheDocument()
   })
 })
 

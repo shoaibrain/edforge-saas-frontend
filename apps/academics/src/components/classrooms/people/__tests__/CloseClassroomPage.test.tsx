@@ -77,10 +77,10 @@ describe('CloseClassroomPage', () => {
     courseGrades = ['ECD']
     otherClassrooms = true
     students = [
-      { studentId: 'a', studentName: 'Aashiya Khatun', currentGradeLevel: 'ECD', enrolledAt: '2026-05-12' },
-      { studentId: 'b', studentName: 'Aatif Ansari', currentGradeLevel: 'ECD', enrolledAt: '2026-05-12' },
+      { studentId: 'a', studentName: 'Aashiya Kent', currentGradeLevel: 'ECD', enrolledAt: '2026-05-12' },
+      { studentId: 'b', studentName: 'Aatif Ansel', currentGradeLevel: 'ECD', enrolledAt: '2026-05-12' },
       { studentId: 'c', studentName: 'Bikash Gurung', currentGradeLevel: '7', enrolledAt: '2026-05-12' },
-      { studentId: 'd', studentName: 'Aafrin Khatun', currentGradeLevel: '1', enrolledAt: '2026-05-12' },
+      { studentId: 'd', studentName: 'Aafrin Kent', currentGradeLevel: '1', enrolledAt: '2026-05-12' },
     ]
   })
 

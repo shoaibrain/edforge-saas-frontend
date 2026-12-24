@@ -16,7 +16,7 @@ let locksLoading = false
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() }) }))
 const FOUR = [
   { studentId: 's3', studentName: 'Chandan Gurung', studentNumber: 'S-207', rollNumber: '3' },
-  { studentId: 's1', studentName: 'Aafrin Khatun', studentNumber: 'S-019', rollNumber: '1' },
+  { studentId: 's1', studentName: 'Aafrin Kent', studentNumber: 'S-019', rollNumber: '1' },
   { studentId: 's2', studentName: 'Bikash Gurung', studentNumber: 'S-226', rollNumber: '2' },
   { studentId: 's4', studentName: 'Dipa Rai', studentNumber: 'S-301', rollNumber: '4' },
 ]
@@ -83,7 +83,7 @@ describe('Roll call writes only on Save (Q6, S11-05)', () => {
 
     render(<Harness />)
     expect(within(row('Bikash Gurung')).getByRole('radio', { name: 'Absent' })).toHaveAttribute('aria-checked', 'true')
-    expect(within(row('Aafrin Khatun')).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
+    expect(within(row('Aafrin Kent')).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
     expect(bulk).not.toHaveBeenCalled()
   })
 

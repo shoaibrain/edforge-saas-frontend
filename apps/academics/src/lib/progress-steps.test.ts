@@ -28,7 +28,7 @@ import {
 } from './progress-steps'
 
 const students = [
-  { studentId: 'a', name: 'Aafrin Khatun', number: 'S-019' },
+  { studentId: 'a', name: 'Aafrin Kent', number: 'S-019' },
   { studentId: 'b', name: 'Bikash Gurung', number: 'S-226' },
   { studentId: 'c', name: 'Chandan Gurung', number: 'S-207' },
 ]
@@ -121,7 +121,7 @@ describe('marks draft', () => {
 
   it('previews a paste by student ID, then exact name', () => {
     const p = parsePaste('Student\tMark\nS-019\t18\nBikash Gurung, 25\nNobody\t5\n\n', students, 20)
-    expect(p.matched).toEqual([{ studentId: 'a', name: 'Aafrin Khatun', value: 18 }])
+    expect(p.matched).toEqual([{ studentId: 'a', name: 'Aafrin Kent', value: 18 }])
     expect(p.over).toEqual([{ name: 'Bikash Gurung', value: 25 }])
     expect(p.unmatched).toEqual(['Nobody'])
   })
@@ -130,7 +130,7 @@ describe('marks draft', () => {
     const original = { a: { kind: 'mark' as const, earned: 18, possible: 20, below: false }, b: undefined, c: undefined }
     const drafts = { a: typeMark(''), b: { value: '', status: 'missing' as const }, c: typeMark('') }
     expect(bulkLines(students, drafts, original, false)).toEqual([
-      { studentId: 'a', studentName: 'Aafrin Khatun' },
+      { studentId: 'a', studentName: 'Aafrin Kent' },
       { studentId: 'b', studentName: 'Bikash Gurung', isMissing: true },
     ])
     const none = { a: typeMark(''), b: typeMark(''), c: typeMark('') }

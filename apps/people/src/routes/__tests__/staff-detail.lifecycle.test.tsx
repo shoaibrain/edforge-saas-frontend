@@ -130,7 +130,7 @@ describe('what the profile shows of the record (HQ QA P2)', () => {
 })
 
 describe('a colleague’s confidential details follow the hierarchy (16 Dec)', () => {
-  const PRIVATE = { ...STAFF, userId: 'user-1', accessStatus: 'active', birthDate: '1990-04-12', phone: '+977 9851020470', emergencyContacts: [{ name: 'Bikram Rai', relationship: 'husband', phone: '98510 33021' }] }
+  const PRIVATE = { ...STAFF, userId: 'user-1', accessStatus: 'active', birthDate: '1990-04-12', phone: '+977 9800001047', emergencyContacts: [{ name: 'Bikram Rai', relationship: 'husband', phone: '98510 33021' }] }
 
   it('shows a teacher on a colleague’s profile no Leave and records or Access tab, no date of birth, phone or emergency contact', async () => {
     admin.value = false
@@ -143,7 +143,7 @@ describe('a colleague’s confidential details follow the hierarchy (16 Dec)', (
     expect(screen.queryByRole('tab', { name: /Access and history/ })).not.toBeInTheDocument()
     expect(screen.queryByText('Born')).not.toBeInTheDocument()
     expect(screen.queryByText('Emergency contact')).not.toBeInTheDocument()
-    expect(screen.queryByText('+977 9851020470')).not.toBeInTheDocument()
+    expect(screen.queryByText('+977 9800001047')).not.toBeInTheDocument()
     expect(screen.queryByText('Leave this year')).not.toBeInTheDocument()
     expect(screen.getByText('asha@school.example')).toBeInTheDocument()
     expect(mock(apiGet).mock.calls.map(([url]) => url)).not.toContain('/staff/staff-1/leave')

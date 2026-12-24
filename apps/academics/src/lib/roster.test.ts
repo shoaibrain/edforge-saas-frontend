@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { rosterFileName, rosterRows } from './roster'
 
 const students = [
-  { studentId: 'a', studentName: 'Sujal Thapa', studentNumber: 'DPPSW-2026-00302', currentGradeLevel: '1' },
-  { studentId: 'b', studentName: 'Anisha Magar', studentNumber: 'DPPSW-2026-00010', currentGradeLevel: 'ECD' },
-  { studentId: 'c', studentName: 'Pratima Rai', studentNumber: 'DPPSW-2026-00301', currentGradeLevel: '1' },
+  { studentId: 'a', studentName: 'Sujal Thapa', studentNumber: 'ARS-2026-00302', currentGradeLevel: '1' },
+  { studentId: 'b', studentName: 'Anisha Magar', studentNumber: 'ARS-2026-00010', currentGradeLevel: 'ECD' },
+  { studentId: 'c', studentName: 'Pratima Rai', studentNumber: 'ARS-2026-00301', currentGradeLevel: '1' },
 ]
 
 describe('rosterRows', () => {
@@ -12,12 +12,12 @@ describe('rosterRows', () => {
     expect(rosterRows(students, { order: 'name' }).map((r) => r.studentId)).toEqual(['b', 'c', 'a'])
     expect(rosterRows(students, { order: 'studentId' }).map((r) => r.studentId)).toEqual(['b', 'c', 'a'])
     expect(rosterRows(students, { order: 'grade' }).map((r) => r.studentId)).toEqual(['b', 'c', 'a'])
-    expect(rosterRows([students[0], students[2]], { order: 'studentId' }).map((r) => r.number)).toEqual(['DPPSW-2026-00301', 'DPPSW-2026-00302'])
+    expect(rosterRows([students[0], students[2]], { order: 'studentId' }).map((r) => r.number)).toEqual(['ARS-2026-00301', 'ARS-2026-00302'])
   })
 
   it('lists only the selected students when asked', () => {
     expect(rosterRows(students, { only: new Set(['a']), order: 'name' })).toEqual([
-      { studentId: 'a', name: 'Sujal Thapa', number: 'DPPSW-2026-00302', grade: '1' },
+      { studentId: 'a', name: 'Sujal Thapa', number: 'ARS-2026-00302', grade: '1' },
     ])
   })
 })

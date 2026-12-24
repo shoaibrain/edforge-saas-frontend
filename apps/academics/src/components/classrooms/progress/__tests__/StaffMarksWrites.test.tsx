@@ -47,7 +47,7 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 const roster = [
-  { studentId: 's1', studentName: 'Aafrin Khatun', studentNumber: 'S-019' },
+  { studentId: 's1', studentName: 'Aafrin Kent', studentNumber: 'S-019' },
   { studentId: 's2', studentName: 'Bikash Gurung', studentNumber: 'S-226' },
 ]
 const grades: ProgressGrade[] = [
@@ -127,7 +127,7 @@ function Finalize() {
 const classwork = {
   categories: [{ id: 'homework', name: 'Homework', weight: 20, purpose: 'formative' }],
   topics: [],
-  roster: [{ studentId: 's1', studentName: 'Aafrin Khatun' }],
+  roster: [{ studentId: 's1', studentName: 'Aafrin Kent' }],
   termId: 't3',
   yearId: 'y1',
 } as unknown as ClassworkData

@@ -68,10 +68,10 @@ vi.mock('../usePeopleData', () => ({
   usePeopleData: () => {
     const rows: PeopleRow[] = buildPeopleRows({
       roster: [
-        { studentId: 's1', studentName: 'Aafrin Khatun', studentNumber: 'DPPSW-2026-00019', currentGradeLevel: '1', enrolledAt: '2026-05-17' },
-        { studentId: 's2', studentName: 'Aashiya Khatun', studentNumber: 'DPPSW-2026-00088', currentGradeLevel: 'ECD', enrolledAt: '2026-05-12' },
-        { studentId: 's3', studentName: 'Aatif Ansari', studentNumber: 'DPPSW-2026-00098', currentGradeLevel: 'ECD', enrolledAt: '2026-05-12' },
-        { studentId: 's4', studentName: 'Bikash Gurung', studentNumber: 'DPPSW-2026-00226', currentGradeLevel: '7', enrolledAt: '2026-05-17' },
+        { studentId: 's1', studentName: 'Aafrin Kent', studentNumber: 'ARS-2026-00019', currentGradeLevel: '1', enrolledAt: '2026-05-17' },
+        { studentId: 's2', studentName: 'Aashiya Kent', studentNumber: 'ARS-2026-00088', currentGradeLevel: 'ECD', enrolledAt: '2026-05-12' },
+        { studentId: 's3', studentName: 'Aatif Ansel', studentNumber: 'ARS-2026-00098', currentGradeLevel: 'ECD', enrolledAt: '2026-05-12' },
+        { studentId: 's4', studentName: 'Bikash Gurung', studentNumber: 'ARS-2026-00226', currentGradeLevel: '7', enrolledAt: '2026-05-17' },
       ],
       trends: {
         s1: { rate: 97, series: [96, 98], trend: 'stable', totalDays: 22, absentDays: 1 },
@@ -158,8 +158,8 @@ describe('PeopleTab', () => {
     await user.click(within(ribbon).getByRole('button', { name: /pass mark/ }))
     again()
     expect(search).toMatchObject({ focus: 'marks' })
-    expect(screen.getAllByRole('button', { name: /^Aashiya Khatun/ })).toHaveLength(1)
-    expect(screen.queryByRole('button', { name: /^Aafrin Khatun/ })).toBeNull()
+    expect(screen.getAllByRole('button', { name: /^Aashiya Kent/ })).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: /^Aafrin Kent/ })).toBeNull()
   })
 
   it('offers Take attendance when today is not marked yet', () => {
@@ -172,12 +172,12 @@ describe('PeopleTab', () => {
   it('names each tile with the student ID and today, and opens the student panel', async () => {
     const user = userEvent.setup()
     const { again } = renderTab()
-    const tile = screen.getByRole('button', { name: /^Aashiya Khatun, DPPSW-2026-00088, ECD, Absent, attendance 84 percent, under the line, E · 30% · below pass$/ })
+    const tile = screen.getByRole('button', { name: /^Aashiya Kent, ARS-2026-00088, ECD, Absent, attendance 84 percent, under the line, E · 30% · below pass$/ })
     expect(tile).toHaveAttribute('aria-expanded', 'false')
     await user.click(tile)
     again()
     expect(search).toMatchObject({ student: 's2' })
-    expect(screen.getByRole('complementary', { name: 'Panel for Aashiya Khatun' })).toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: 'Panel for Aashiya Kent' })).toBeInTheDocument()
     expect(tile).toHaveAttribute('aria-expanded', 'true')
     expect(tile).toHaveAttribute('aria-controls', 'student-panel')
   })
@@ -190,17 +190,17 @@ describe('PeopleTab', () => {
     again()
     expect(search.student).toBeUndefined()
     expect(screen.queryByRole('complementary')).toBeNull()
-    await waitFor(() => expect(screen.getByRole('button', { name: /^Aashiya Khatun/ })).toHaveFocus())
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Aashiya Kent/ })).toHaveFocus())
   })
 
   it('opens the panel from the list view too', async () => {
     search = { roster: 'list' }
     const user = userEvent.setup()
     const { again } = renderTab()
-    await user.click(screen.getByRole('button', { name: 'Open Aatif Ansari, DPPSW-2026-00098' }))
+    await user.click(screen.getByRole('button', { name: 'Open Aatif Ansel, ARS-2026-00098' }))
     again()
     expect(search).toMatchObject({ roster: 'list', student: 's3' })
-    expect(screen.getByRole('button', { name: 'Open Aatif Ansari, DPPSW-2026-00098' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: 'Open Aatif Ansel, ARS-2026-00098' })).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('ignores a student in the URL who is not on the roster', () => {
@@ -214,7 +214,7 @@ describe('PeopleTab', () => {
     const user = userEvent.setup()
     renderTab()
     await user.click(screen.getByRole('button', { name: 'Select' }))
-    await user.click(screen.getByRole('button', { name: /^Aafrin Khatun/ }))
+    await user.click(screen.getByRole('button', { name: /^Aafrin Kent/ }))
     await user.click(screen.getByRole('button', { name: /^Bikash Gurung/ }))
     expect(screen.getByText('Selected: 2')).toBeInTheDocument()
     expect(search.student).toBeUndefined()
@@ -258,7 +258,7 @@ describe('PeopleTab', () => {
     const user = userEvent.setup()
     const { again } = renderTab()
     await user.click(screen.getByRole('button', { name: 'Select' }))
-    await user.click(screen.getByRole('button', { name: /^Aafrin Khatun/ }))
+    await user.click(screen.getByRole('button', { name: /^Aafrin Kent/ }))
     await user.click(screen.getByRole('button', { name: 'Roster PDF for these' }))
     again()
     expect(search).toMatchObject({ mode: 'roster' })
@@ -308,12 +308,12 @@ describe('PeopleTab', () => {
     expect(screen.queryByRole('button', { name: 'Add students' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Roster PDF/ })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Select' }))
-    await user.click(screen.getByRole('button', { name: /^Aafrin Khatun/ }))
+    await user.click(screen.getByRole('button', { name: /^Aafrin Kent/ }))
     expect(screen.getByText('Selected: 1')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Remove from classroom' })).not.toBeInTheDocument()
     search = { student: 's2' }
     again()
-    const panel = screen.getByRole('complementary', { name: 'Panel for Aashiya Khatun' })
+    const panel = screen.getByRole('complementary', { name: 'Panel for Aashiya Kent' })
     expect(within(panel).queryByRole('button', { name: 'Remove from panel' })).not.toBeInTheDocument()
   })
 })

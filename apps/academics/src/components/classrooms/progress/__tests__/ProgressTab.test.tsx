@@ -77,9 +77,9 @@ vi.mock('../useProgressData', () => ({
   REGISTER_DAYS: 10,
   useProgressData: () => {
     const roster = [
-      { studentId: 's1', studentName: 'Aafrin Khatun', studentNumber: 'DPPSW-2026-00019', currentGradeLevel: 'ECD', enrolledAt: '2026-05-17' },
-      { studentId: 's2', studentName: 'Bikash Gurung', studentNumber: 'DPPSW-2026-00226', currentGradeLevel: 'ECD', enrolledAt: '2026-05-17' },
-      { studentId: 's3', studentName: 'Chandan Gurung', studentNumber: 'DPPSW-2026-00207', currentGradeLevel: 'ECD', enrolledAt: '2026-05-17' },
+      { studentId: 's1', studentName: 'Aafrin Kent', studentNumber: 'ARS-2026-00019', currentGradeLevel: 'ECD', enrolledAt: '2026-05-17' },
+      { studentId: 's2', studentName: 'Bikash Gurung', studentNumber: 'ARS-2026-00226', currentGradeLevel: 'ECD', enrolledAt: '2026-05-17' },
+      { studentId: 's3', studentName: 'Chandan Gurung', studentNumber: 'ARS-2026-00207', currentGradeLevel: 'ECD', enrolledAt: '2026-05-17' },
     ]
     const grades: ProgressGrade[] = [
       {
@@ -191,7 +191,7 @@ describe('ProgressTab', () => {
     expect(search).toMatchObject({ focus: 'blank' })
     expect(screen.getByText('Showing 1 of 3 · with a blank mark')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Open Bikash Gurung/ })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Open Aafrin Khatun/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Open Aafrin Kent/ })).not.toBeInTheDocument()
   })
 
   it('one heading per section (L-18): the Progress heading on wide screens, none under the phone frame title', () => {
