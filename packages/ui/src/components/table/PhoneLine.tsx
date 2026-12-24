@@ -135,7 +135,10 @@ export function PhoneLine<Row>({
   const hasShow = !!r.on || (sheet.filters?.length ?? 0) > 0;
 
   const lead = !!r.on && !(r.picked.length > 0 && r.on === r.broad);
+  // A list with filters and no presets still names what it shows: its first filter's "All".
+  const every = !r.on && !r.picked.length ? (sheet.filters?.[0]?.all ?? "") : "";
   const say =
+    every +
     (r.on
       ? r.on.label +
         (r.on.n !== undefined && !r.picked.length ? `, ${fmt(r.on.n)}` : "")
@@ -206,6 +209,7 @@ export function PhoneLine<Row>({
               aria-hidden="true"
             />
             <span className="min-w-0 truncate">
+              {every}
               {lead && r.on!.label}
               {lead && !r.picked.length && r.on!.n !== undefined && (
                 <>
