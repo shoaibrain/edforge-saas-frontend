@@ -31,7 +31,7 @@ import {
   type PlaceDef,
 } from './persona-places'
 import { isTaskScreen, type PhonePersona } from './phone-persona'
-import { modulePlaces, rolePlaces, v2Lit, type V2Place, type V2Role } from '../config/nav-v2'
+import { modulePlaces, placeAtPath, rolePlaces, v2Lit, type V2Module, type V2Place, type V2Role } from '../config/nav-v2'
 
 export { dockNavGroups, type DockCounts, type DockModule }
 
@@ -179,6 +179,10 @@ export function deriveDock(
 // THE V2 FRAME (v2Frame): every role's places from the design (config/nav-v2)
 // ============================================================================
 
+function v2AreaOfPath(path: string): V2Module | null {
+  return path === '/academics' || path.startsWith('/academics/') ? 'academics' : null
+}
+
 function v2DockPlaces(places: V2Place[], activeId: string | null, badgeOf: (place: V2Place) => number): DockPlace[] {
   return places.map((p) => ({ id: p.id, labelKey: p.labelKey, href: p.href, icon: p.icon, glyph: p.glyph, badge: p.id === activeId ? 0 : Math.max(0, badgeOf(p)) }))
 }
@@ -200,12 +204,19 @@ export function deriveDockV2(pathname: string, search: Record<string, unknown>, 
   const allowed = (id: string) => !env.allowed || env.allowed.has(id)
   const own = rolePlaces(role)
   const lit = v2Lit(path, role)
-  if (lit.module) {
-    const module = lit.module
-    const places = modulePlaces(module, role).dock.filter((p) => allowed(`${module}:${p.id}`))
+  // Academics pages draw Academics' places for every role, the teacher's own Classes and Students included
+  // (2.0.2 academics screens pass the kit module: 'academics'; DK-16 "the area's tabs when the role has no job").
+  // People and Finance pages keep the role's own dock: their screens draw it that way, and R-9 keeps money places off it.
+  const module = lit.module ?? v2AreaOfPath(path)
+  if (module) {
+    const at = lit.module ? lit.place : placeAtPath(path, role)
+    // A role without the module in its navigation has no `module:place` entries to gate by; the 2.0.2 screens
+    // draw all four for it, and each page's own route still decides who may open it.
+    const places = modulePlaces(module, role).dock.filter((p) => !lit.module || allowed(`${module}:${p.id}`))
+    const activeId = places.some((p) => p.id === at) ? at : null
     const switcher = [...own.dock, ...own.more].filter((p) => allowed(p.id))
     // A module's places carry no badge in the design.
-    return { level: 'module', module, places: v2DockPlaces(places, lit.place, () => 0), activeId: lit.place, switcher: v2DockPlaces(switcher, null, () => 0) }
+    return { level: 'module', module, places: v2DockPlaces(places, activeId, () => 0), activeId, switcher: v2DockPlaces(switcher, null, () => 0) }
   }
   const places = own.dock.filter((p) => allowed(p.id))
   const activeId = lit.place && places.some((p) => p.id === lit.place) ? lit.place : null

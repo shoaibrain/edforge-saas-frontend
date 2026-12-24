@@ -405,18 +405,28 @@ describe('deriveDockV2: the design app\'s docks (app/host.js on 2.0.1)', () => {
     expect(exams.activeId).toBe('exams')
   })
 
-  it('a module the role reaches only from More keeps the root dock with nothing lit (admin on Academics)', () => {
-    const model = v2('/academics/students', 'admin')
-    expect(model.level).toBe('root')
-    expect(ids(model)).toEqual(['today', 'people', 'finance', 'calendar'])
-    expect(lit(model)).toBeNull()
+  it('an Academics page draws Academics for a role that reaches it only from More (admin on Students)', () => {
+    const model = v2('/academics/students', 'admin') as Level<'module'>
+    expect(model.level).toBe('module')
+    expect(model.module).toBe('academics')
+    expect(ids(model)).toEqual(['academics-overview', 'students', 'classes', 'exams'])
+    expect(lit(model)).toBe('students')
+    expect(model.switcher.map((p) => p.id)).toContain('people')
   })
 
-  it('a teacher\'s classes are a root place of theirs, not the Academics module', () => {
-    const model = v2('/academics/classrooms', 'teacher')
+  it.each(['vice-principal', 'teacher', 'staff', 'accountant', 'nurse', 'counselor', 'librarian', 'warden'] as V2Role[])('an Academics page draws Academics for the %s too, their own Classes and Students included (2.0.2)', (role) => {
+    for (const [path, place] of [['/academics/students', 'students'], ['/academics/classrooms', 'classes'], ['/academics/exams', 'exams'], ['/academics', 'academics-overview']] as const) {
+      const model = v2(path, role) as Level<'module'>
+      expect(model.level, `${role} ${path}`).toBe('module')
+      expect(ids(model)).toEqual(['academics-overview', 'students', 'classes', 'exams'])
+      expect(lit(model), `${role} ${path}`).toBe(place)
+    }
+  })
+
+  it('a People page keeps the teacher\'s own dock: only Academics draws its places for every role', () => {
+    const model = v2('/people/staff-attendance', 'teacher')
     expect(model.level).toBe('root')
     expect(ids(model)).toEqual(['today', 'classes', 'students', 'calendar'])
-    expect(lit(model)).toBe('classes')
   })
 
   it('the vice principal never gets a money place, even on a Finance page (R-9)', () => {
@@ -443,8 +453,8 @@ describe('deriveDockV2: the design app\'s docks (app/host.js on 2.0.1)', () => {
     const counts: DockCounts = { classesNotMarked: 2, staffCantSignIn: 4, accountsOverdue30: 7, examsToPublish: 1, invoicesToIssue: 3 }
     const teacher = v2('/home', 'teacher', counts) as Level<'root'>
     expect(teacher.places.find((p) => p.id === 'classes')?.badge).toBe(2)
-    expect(v2('/academics/classrooms', 'teacher', counts) as Level<'root'>).toMatchObject({ activeId: 'classes' })
-    expect((v2('/academics/classrooms', 'teacher', counts) as Level<'root'>).places.find((p) => p.id === 'classes')?.badge).toBe(0)
+    expect(v2('/academics/classrooms', 'teacher', counts) as Level<'module'>).toMatchObject({ level: 'module', activeId: 'classes' })
+    expect((v2('/academics/classrooms', 'teacher', counts) as Level<'module'>).places.find((p) => p.id === 'classes')?.badge).toBe(0)
     for (const model of [v2('/home', 'admin', counts), v2('/people/staff', 'admin', counts), v2('/finance', 'accountant', counts), v2('/home', 'principal', counts)]) {
       expect('places' in model && model.places.every((p) => p.badge === 0)).toBe(true)
     }
