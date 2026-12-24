@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react'
-import { Button, ChoiceChips, Field, Modal, ModalFooter, Segmented, Textarea } from '@edforge/ui'
+import { Button, ChoiceChips, Field, Modal, Segmented, Textarea } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 
 /** The reasons a mark can carry, stored as the record's excuseReason. */
@@ -53,6 +53,8 @@ export function ReasonSheet({
       presentation={sheet ? 'sheet' : 'dialog'}
       size="sm"
       showCloseButton={false}
+      // The frame draws no rule under the title.
+      className="[&_.border-b]:border-b-0"
     >
       <div className="flex flex-col gap-3">
         <ChoiceChips aria-label={t('takeAttendance.reason.label')} options={options} value={answer.reason} onChange={(reason) => setAnswer((a) => ({ ...a, reason }))} />
@@ -71,14 +73,14 @@ export function ReasonSheet({
           <Textarea id={noteId} rows={2} value={answer.note} onChange={(e) => setAnswer((a) => ({ ...a, note: e.target.value }))} />
         </Field>
       </div>
-      <ModalFooter className="justify-end">
+      <div className="mt-1 flex justify-end gap-2">
         <Button variant="gray" onClick={onClose}>
           {t('takeAttendance.cancel')}
         </Button>
         <Button variant="filled" disabled={!answer.reason} onClick={() => onSave(answer)}>
           {t('takeAttendance.reason.save')}
         </Button>
-      </ModalFooter>
+      </div>
     </Modal>
   )
 }

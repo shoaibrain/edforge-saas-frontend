@@ -27,7 +27,6 @@ import {
   EmptyState,
   LoadingState,
   Modal,
-  ModalFooter,
   NoAccess,
   PageHero,
   RollCall,
@@ -111,7 +110,8 @@ function TaskChrome({ title, onCancel }: { title: string; onCancel: () => void }
 /** The saved page is pushed (2.0.2): on phone and iPad the dock is Back to the class and the Change attendance pill. */
 function SavedChrome({ title, name, onBack, onChange, label }: { title: string; name: string; onBack: () => void; onChange: () => void; label: string }) {
   useEffect(() => {
-    const handle = publishPhoneChrome({ chrome: 'pushed', title, hideTabBar: true, pageBack: { label: name, onPress: onBack }, secondaryAction: { label, icon: PenLine, onPress: onChange } })
+    // The shell doesn't yet know `?saved=1` is a pushed page; `back` draws its pushed dock here (Back, then the pill).
+    const handle = publishPhoneChrome({ chrome: 'pushed', title, hideTabBar: false, back: { label: name, onPress: onBack }, pageBack: { label: name, onPress: onBack }, secondaryAction: { label, icon: PenLine, onPress: onChange } })
     return () => handle.release()
   }, [title, name, onBack, onChange, label])
   return null
@@ -364,8 +364,10 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
         presentation={desktop ? 'dialog' : 'sheet'}
         size="sm"
         showCloseButton={false}
+      // The frame draws no rule under the title.
+      className="[&_.border-b]:border-b-0"
       >
-        <ModalFooter className="justify-end">
+        <div className="mt-1 flex justify-end gap-2">
           <Button
             variant="danger-text"
             onClick={() => {
@@ -378,7 +380,7 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
           <Button variant="gray" autoFocus onClick={() => setAsking(false)}>
             {t('takeAttendance.cancelKeep')}
           </Button>
-        </ModalFooter>
+        </div>
       </Modal>
     </>
   )
