@@ -340,15 +340,14 @@ function SearchField() {
       aria-haspopup="dialog"
       aria-keyshortcuts="Meta+K Control+K /"
       onClick={() => openSearch()}
-      className={cn('ef-glass-clear-control ef-press flex h-9 w-70 flex-none items-center gap-2 rounded-full pe-2 ps-3 text-start text-sm text-[rgb(var(--text-secondary))]', FOCUS)}
+      className={cn('ef-glass-clear-control ef-press flex h-9 w-70 flex-none max-lg:h-11 pointer-coarse:h-11 items-center gap-2 rounded-full pe-2 ps-3 text-start text-sm text-[rgb(var(--text-secondary))]', FOCUS)}
     >
       <Search aria-hidden="true" className="h-4.5 w-4.5 flex-none" />
       <span aria-hidden="true" className="min-w-0 flex-1 truncate">
         {t('search.hint')}
       </span>
-      <kbd aria-hidden="true" className="ef-kbd flex-none">
-        {mac ? '⌘K' : 'Ctrl K'}
-      </kbd>
+      {/* Drawn by CSS so the shortcut is not part of the button's visible words (WCAG 2.5.3). */}
+      <kbd aria-hidden="true" data-keys={mac ? '⌘K' : 'Ctrl K'} className="ef-kbd flex-none before:content-[attr(data-keys)]" />
     </button>
   )
 }

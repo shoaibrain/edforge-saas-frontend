@@ -62,7 +62,7 @@ describe('the persona places', () => {
     expect(lit(side)).toEqual(['Today'])
     expect(side.querySelectorAll('.sep')).toHaveLength(1)
     expect(side.querySelector('[data-school-head]')).not.toBeNull()
-    expect(screen.getByRole('button', { name: 'Your account, Asha Thapa' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Your account, Asha Thapa, \S/ })).toBeInTheDocument()
   })
 
   it("draws EdForge's own glyphs, filled where you are (DK-14)", () => {
@@ -207,7 +207,7 @@ describe('the v2 frame: the design 2.0.2 places (places/nav.json, app/host.js si
     expect(under(side)).toEqual(['Settings'])
     expect(lit(side)).toEqual(['Today'])
     expect(side.querySelectorAll('.sep')).toHaveLength(1)
-    expect(screen.getByRole('button', { name: 'Your account, Asha Thapa' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Your account, Asha Thapa, \S/ })).toBeInTheDocument()
   })
 
   it('principal: Finance under its places; on Students, Academics opens with its pages and Students lit', () => {
