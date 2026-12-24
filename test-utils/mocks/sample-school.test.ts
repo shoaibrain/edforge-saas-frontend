@@ -18,6 +18,8 @@ import {
   schoolConfigResponseSchema,
   schoolLeaveListResponseSchema,
   lessonListSchema,
+  ptmListSchema,
+  ptmSlotListSchema,
   recordDocumentListSchema,
   sectionAttendanceResponseSchema,
   sectionGradeMismatchReportSchema,
@@ -208,6 +210,35 @@ describe('Today', () => {
     expect((await read('principal')).items).toHaveLength(4)
     expect((await read('accountant')).items).toEqual([])
     expect((await read('parent')).status).toBe(403)
+  })
+  it('14 of 8 B\u2019s 17 families have booked with their homeroom teacher; a parent books, once', async () => {
+    const claire = SAMPLE.personas.find((p) => p.id === 'teacher')!
+    const ethan = SAMPLE.students.find((s) => s.studentNumber === 'ID 2024-0412')!
+    const roster = SAMPLE.students.filter((s) => s.classId === ethan.classId).map((s) => s.id)
+    const day = async (persona: string) => ptmListSchema.parse(await world(persona)(`/api/academics/ptm?schoolId=${S}&from=${TODAY}`)).items
+    const [meeting] = await day('teacher')
+    expect([meeting.date, meeting.gradeLevels?.[0]]).toEqual(['2027-02-11', '8'])
+    const slots = `/api/academics/ptm/${meeting.ptmId}/slots`
+    const times = async (get: ReturnType<typeof world>) => ptmSlotListSchema.parse(await get(`${slots}?schoolId=${S}&teacherUserId=${claire.userId}`)).items
+    const own = await times(world('teacher'))
+    const booked = (list: { bookedStudentId?: string }[]) => roster.filter((id) => list.some((t) => t.bookedStudentId === id))
+    expect([own[0].startTime, own.at(-1)!.endTime, own[0].location]).toEqual(['13:00', '16:00', 'Room 203'])
+    expect(booked(own)).toHaveLength(14)
+    expect(booked(own)).not.toContain(ethan.id)
+
+    const parent = world('parent')
+    const seen = await times(parent)
+    expect(seen.filter((t) => t.booked)).toHaveLength(14)
+    expect(seen.every((t) => !t.bookedStudentId)).toBe(true)
+    const send = (get: ReturnType<typeof world>, slotId: string, step: string, studentId = ethan.id) => get(`${slots}/${slotId}/${step}?schoolId=${S}`, { method: 'POST', body: JSON.stringify({ studentId }) })
+    const [first, second] = seen.filter((t) => !t.booked)
+    expect(await send(parent, seen.find((t) => t.booked)!.slotId, 'book')).toMatchObject({ status: 409, code: 'PTM_SLOT_TAKEN' })
+    expect((await send(parent, first.slotId, 'book', roster.find((id) => id !== ethan.id)!)).status).toBe(403)
+    expect(await send(parent, first.slotId, 'book')).toMatchObject({ status: 200, bookedStudentId: ethan.id })
+    expect(await send(parent, second.slotId, 'book')).toMatchObject({ status: 409, code: 'PTM_ALREADY_BOOKED' })
+    expect(await send(parent, first.slotId, 'cancel')).toMatchObject({ status: 200, booked: false })
+    expect((await send(world('teacher'), first.slotId, 'book')).status).toBe(403)
+    expect(booked(await times(world('teacher')))).toHaveLength(14)
   })
   it('the admin\u2019s money: this week, this morning and late bills', async () => {
     const get = world('admin')

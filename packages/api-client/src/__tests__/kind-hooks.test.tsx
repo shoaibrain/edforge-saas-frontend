@@ -226,6 +226,15 @@ const loan = [
   write('useReturnBook', () => kinds.useReturnBook(S), { barcode: 'BC1' }, 'POST', `${L}/returns`, { schoolId: S, barcode: 'BC1' }),
 ]
 
+const P = '/academics/ptm'
+const meeting = [
+  read('useMeetingDays', () => kinds.useMeetingDays(S, DAY), P, { schoolId: S, from: DAY }),
+  read('useMeetingTimes', () => kinds.useMeetingTimes(S, 'm1'), `${P}/m1/slots`, { schoolId: S }),
+  read('useMeetingTimes', () => kinds.useMeetingTimes(S, 'm1', { teacherUserId: 'u1' }), `${P}/m1/slots`, { schoolId: S, teacherUserId: 'u1' }),
+  write('useBookMeetingTime', () => kinds.useBookMeetingTime(S, 'm1'), { slotId: 'u1~1300', studentId: 'st1' }, 'POST', `${P}/m1/slots/u1~1300/book?schoolId=${S}`, { studentId: 'st1' }),
+  write('useCancelMeetingTime', () => kinds.useCancelMeetingTime(S, 'm1'), 'u1~1300', 'POST', `${P}/m1/slots/u1~1300/cancel?schoolId=${S}`),
+]
+
 const N = '/academics/notices'
 const F = '/academics/forms'
 const notice = [
@@ -317,7 +326,7 @@ const NEXT_RELEASE: Row[] = [
   write('useDismissDuplicate', () => kinds.useDismissDuplicate(S), ['st1', 'st2'], 'POST', '/academics/students/duplicate-candidates/dismiss', { schoolId: S, studentIds: ['st1', 'st2'] }),
 ]
 
-const ROWS: Row[] = [timetable, approval, student, enrollment, contact, staff, section, course, exam, attendance, leave, room, transport, loan, notice, message, inquiry, document].flat()
+const ROWS: Row[] = [timetable, approval, student, enrollment, contact, staff, section, course, exam, attendance, leave, room, transport, loan, meeting, notice, message, inquiry, document].flat()
 
 const switches = (on: boolean) => Object.fromEntries(FEATURE_KEYS.map((key) => [key, on]))
 function mount<T>(use: () => T, on: Record<string, boolean> = switches(true)) {
@@ -475,6 +484,8 @@ const familyReads: [string, (role: Role) => unknown][] = [
   ['enrollments', (role) => kinds.useStudentEnrollments(S, 'st1', { role })],
   ['leave', (role) => kinds.useStudentLeave(S, 'st1', { role })],
   ['loans', (role) => kinds.useBorrowerLoans(S, 'st1', { role })],
+  ['meeting days', (role) => kinds.useMeetingDays(S, DAY, { role })],
+  ['meeting times', (role) => kinds.useMeetingTimes(S, 'm1', { role })],
   ['the bus', (role) => kinds.useStudentBus(S, 'st1', { role })],
   ['form answers', (role) => kinds.useFormResponse(S, 'f1', 'st1', { role })],
   ['a form', (role) => kinds.useForm(S, 'f1', { role })],
@@ -566,6 +577,19 @@ describe('a staff member\'s own papers', () => {
     await waitFor(() => expect(result.current.state).toBe('missing'))
     expect(calls.map((c) => c.url)).toEqual(['/users/u1'])
     spy.mockRestore()
+  })
+})
+
+describe('meeting times', () => {
+  it('wait for a teacher named and not known yet, and never show everyone\'s in their place', async () => {
+    const { result } = mount(() => ({ all: kinds.useMeetingTimes(S, 'm1'), own: kinds.useMeetingTimes(S, 'm1', { teacherUserId: undefined }) }))
+    await waitFor(() => expect(result.current.all.state).toBe('ready'))
+    expect(result.current.own.data).toBeUndefined()
+    expect(calls).toHaveLength(1)
+  })
+  it('count a student once, and only the students asked about', () => {
+    const time = (bookedStudentId?: string) => ({ slotId: 'x', ptmId: 'm1', teacherUserId: 'u1', startTime: '13:00', endTime: '13:10', booked: !!bookedStudentId, bookedStudentId, version: 1 })
+    expect(kinds.studentsBooked([time('st1'), time('st1'), time('elsewhere'), time()], ['st1', 'st2'])).toBe(1)
   })
 })
 
