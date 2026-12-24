@@ -119,8 +119,8 @@ export function ClassesPage() {
         descriptionBelow
         menu={
           !inDock && action && (
-            <Button onClick={addSection}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
+            <Button onClick={addSection} className="rounded-xl font-semibold leading-5.5">
+              <Plus className="h-4.5 w-4.5" aria-hidden="true" />
               {action.label}
             </Button>
           )
