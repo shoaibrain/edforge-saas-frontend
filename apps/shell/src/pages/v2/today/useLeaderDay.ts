@@ -6,7 +6,7 @@
  * off the page; it never turns into "nothing needs you".
  */
 import { useMemo } from 'react'
-import { useBusAideGaps, useNoticesNotRead, useRangeEvents, useSchoolDay, useSchoolTimetable, useSectionsSummary, useStaffAttendance, useStaffLeave, useStaffList, waitingLeaveRange, type DayEvent, type DayEventProposed, type ReadState } from '@edforge/api-client/hooks'
+import { useBusAideGaps, useLeaveForToday, useNoticesNotRead, useRangeEvents, useSchoolDay, useSchoolTimetable, useSectionsSummary, useStaffAttendance, useStaffList, type DayEvent, type DayEventProposed, type ReadState } from '@edforge/api-client/hooks'
 import { useFeature } from '@edforge/api-client/features'
 import { useClassPeriods } from '../../../hooks/useClassPeriods'
 import { withDatedTimes } from '../../../lib/teacher-day'
@@ -30,25 +30,26 @@ export interface LeaderDay {
 
 const ok = (s: ReadState) => s === 'ready'
 
-export function useLeaderDay(schoolId: string, today: string, now: string, { canStaff = true, yearId }: { canStaff?: boolean; yearId?: string } = {}): LeaderDay {
+export function useLeaderDay(schoolId: string, today: string, now: string, { canStaff = true, yearId, later = true }: { canStaff?: boolean; yearId?: string; later?: boolean } = {}): LeaderDay {
   const timetable = useSchoolTimetable(schoolId, today)
   const bell = useClassPeriods(schoolId)
   const classes = useSectionsSummary(schoolId, { date: today })
   // The overview says which classes are expected to take attendance: a subject class isn't when the school marks once a day.
   const register = useSchoolDay(schoolId, yearId, today, { canRead: !!yearId })
-  const marks = useStaffAttendance(schoolId, { from: today, to: today }, { canRead: canStaff })
-  const away = useStaffLeave(schoolId, { from: today, to: today, status: 'approved' }, { canRead: canStaff })
-  const waiting = useStaffLeave(schoolId, waitingLeaveRange(today), { canRead: canStaff })
+  // What the first screen doesn't wait for is asked once it is drawn.
+  const next = later && timetable.state !== 'loading' && !bell.isLoading
+  const marks = useStaffAttendance(schoolId, { from: today, to: today }, { canRead: canStaff && next })
+  const { away, waiting } = useLeaveForToday(schoolId, today, { canRead: canStaff && next })
   const [from, to] = eventSpan(today)
   const events = useRangeEvents(schoolId, from, to)
-  const aideGaps = useBusAideGaps(schoolId, today, { canRead: canStaff })
+  const aideGaps = useBusAideGaps(schoolId, today, { canRead: canStaff && next })
   const agendas = useFeature('acadEventAgenda')
   const dayItems = useMemo(() => (events.data ? events.byDate.get(today) ?? [] : undefined) as (DayEvent & DayEventProposed)[] | undefined, [events.data, events.byDate, today])
   // Names are only needed where an event says who runs it.
   const namesNeeded = !!dayItems?.some((e) => e.responsibleStaffIds?.length)
-  const staffList = useStaffList(schoolId, {}, { canRead: canStaff && namesNeeded })
+  const staffList = useStaffList(schoolId, {}, { canRead: canStaff && next && namesNeeded })
   const noticeIds = useMemo(() => (dayItems ?? []).flatMap((e) => (e.noticeId ? [e.noticeId] : [])), [dayItems])
-  const notSeen = useNoticesNotRead(schoolId, noticeIds, { canRead: canStaff })
+  const notSeen = useNoticesNotRead(schoolId, noticeIds, { canRead: canStaff && next })
 
   return useMemo(() => {
     if (timetable.state === 'loading' || bell.isLoading) return { state: 'loading', rows: [], offClock: [] }
