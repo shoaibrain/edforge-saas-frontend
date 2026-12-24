@@ -5,11 +5,12 @@
  * Leaders plan an exam from the page head.
  */
 import { useNavigate } from '@tanstack/react-router'
-import { Award, Check, Plus } from 'lucide-react'
+import { Award, Check, Plus, WifiOff } from 'lucide-react'
 import {
   Button,
   EmptyState,
   ErrorState,
+  InlineAlert,
   MobilePageFrame,
   NoAccess,
   OverviewTask,
@@ -20,10 +21,11 @@ import {
   SkeletonRows,
   cn,
   useIsPhone,
-  usePageActions,
-  type BarAction,
+  useMediaQuery,
+  useOnlineStatus,
 } from '@edforge/ui'
-import { useFramePage } from '@edforge/config/dock-place'
+import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
+import { formatSchoolTime } from '@edforge/date-utils'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { STAGE_KEYS, type ExamRow, type ExamStageIndex } from '../../../lib/exams/exams-list'
 import { useExamsList } from './useExamsList'
@@ -47,9 +49,9 @@ function DateLead({ row }: { row: ExamRow }) {
 }
 
 /** Where the exam is on its five stages: one short bar per stage, filled up to this one. */
-function StageMini({ stage, label, wide }: { stage: ExamStageIndex; label: string; wide: boolean }) {
+function StageMini({ stage, label }: { stage: ExamStageIndex; label: string }) {
   return (
-    <span className={cn('flex flex-col gap-1', wide ? 'w-full' : 'w-42.5')}>
+    <span className="flex w-42.5 flex-col gap-1">
       <span className="flex gap-0.75" aria-hidden="true">
         {STAGE_KEYS.map((key, i) => (
           <i key={key} className={cn('h-1.5 w-5.5 rounded-full', i <= stage ? 'bg-text-secondary' : 'bg-[rgb(var(--track))]')} />
@@ -115,16 +117,16 @@ export function YearExams() {
   const navigate = useNavigate()
   const phone = useIsPhone()
   const list = useExamsList()
-  useFramePage()
+  const online = useOnlineStatus()
   const num = (n: number) => new Intl.NumberFormat(i18n.language).format(n)
   const stageLabel = (stage: ExamStageIndex) => t(`examsList.stages.${STAGE_KEYS[stage]}`)
 
   const plan = () => void navigate({ to: '/exams/plan' })
   const canPlan = list.canPlan && list.state === 'ready'
-  const barActions: BarAction[] | null = canPlan
-    ? [{ label: t('examsList.plan'), short: t('examsList.planShort'), kind: 'filled', icon: Plus, onPress: plan }]
-    : null
-  usePageActions(!phone ? barActions : null)
+  // A tablet in the hand has the dock, as a phone does: the job is the dock's pill, never a head button (kit contextDock).
+  const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
+  const docked = phone || touch
+  useDockPlace(docked ? { shape: 'list', kind: 'Exam', jobs: canPlan ? { [t('examsList.plan')]: { onPress: plan, icon: Plus } } : undefined } : null)
 
   const sub =
     list.state === 'ready'
@@ -157,6 +159,11 @@ export function YearExams() {
   else
     body = (
       <>
+        {(!online || list.stale) && list.updatedAt > 0 && (
+          <InlineAlert variant="neutral" icon={<WifiOff />} className="offline-line mb-4">
+            {t('studentsList.offlineLine', { time: formatSchoolTime(new Date(list.updatedAt), { language: i18n.language }) })}
+          </InlineAlert>
+        )}
         {list.next && (
           <OverviewTask
             className="mb-6"
@@ -200,10 +207,9 @@ export function YearExams() {
                       {row.note.text}
                     </span>
                   )}
-                  {phone && <StageMini stage={row.stage} label={stageLabel(row.stage)} wide />}
                 </>
               }
-              value={phone ? undefined : <StageMini stage={row.stage} label={stageLabel(row.stage)} wide={false} />}
+              value={phone ? undefined : <StageMini stage={row.stage} label={stageLabel(row.stage)} />}
               className="min-h-18"
             />
           ))}
@@ -213,21 +219,24 @@ export function YearExams() {
 
   if (phone)
     return (
-      <MobilePageFrame chrome="root" title={t('examsList.title')} barActions={barActions ?? undefined} state="ready">
-        {sub && <p className="m-0 text-phone-footnote leading-4.5 text-text-secondary">{sub}</p>}
+      <MobilePageFrame chrome="root" title={t('examsList.title')} state="ready">
+        {/* The line sits right under the school's name, as the frame's (kit `.lsub`). */}
+        {sub && <p className="-mb-1.25 -mt-3 text-phone-subhead leading-5.5 text-text-secondary">{sub}</p>}
         {body}
       </MobilePageFrame>
     )
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col">
+      <FrameMargins />
       <PageHero
         variant="page"
+        className="md:pb-5"
         title={t('examsList.title')}
         description={sub}
         descriptionBelow
         menu={
-          canPlan && (
+          canPlan && !docked && (
             <Button onClick={plan}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               {t('examsList.plan')}
@@ -238,4 +247,10 @@ export function YearExams() {
       <div>{body}</div>
     </div>
   )
+}
+
+/** The frame draws the kit's page margins around the list on a desktop and an iPad; a phone's frame has its own. */
+function FrameMargins() {
+  useFramePage()
+  return null
 }

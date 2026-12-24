@@ -60,6 +60,10 @@ export interface ExamsList {
   /** Admin, principal and vice principal: the next-exam card and Plan an exam. */
   lead: boolean
   canPlan: boolean
+  /** When the exams on screen were read; 0 before the first read. */
+  updatedAt: number
+  /** A read failed but its earlier answer is on screen. */
+  stale: boolean
 }
 
 export function useExamsList(): ExamsList {
@@ -111,5 +115,7 @@ export function useExamsList(): ExamsList {
     next: lead ? next : null,
     lead,
     canPlan: lead && perms.create,
+    updatedAt: exams.dataUpdatedAt,
+    stale: exams.isError && !!exams.data,
   }
 }
