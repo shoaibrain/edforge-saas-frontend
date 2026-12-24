@@ -16,6 +16,7 @@ const today = '2026-12-24'
 function fakeApi({ sinks = 200 } = {}) {
   const writes: { persona: string; method: string; path: string; body: any; headers?: Record<string, string> }[] = []
   const emails = Object.keys(PERSONAS).map((p) => ({ userId: `u-${p}`, email: personaEmail(p, 'g1') }))
+  const seated = () => writes.flatMap((w, i) => (w.path === '/academics/students' ? [{ studentId: `s-${i + 1}`, enrolledAt: `${today}T08:00:00Z` }] : []))
   const call = async (persona: string, method: string, path: string, body?: any, headers?: Record<string, string>) => {
     if (method !== 'GET') {
       writes.push({ persona, method, path, body, headers })
@@ -77,7 +78,6 @@ describe('test school seed', () => {
 
   it('counts a bulk save that kept no rows as a failure', async () => {
     const api = fakeApi()
-    const seated = () => writes.flatMap((w, i) => (w.path === '/academics/students' ? [{ studentId: `s-${i + 1}`, enrolledAt: `${today}T08:00:00Z` }] : []))
   const call = async (persona: string, method: string, path: string, body?: any, headers?: Record<string, string>) =>
       path === '/academics/section-attendance/bulk' ? { status: 201, body: { created: 0, errors: [{ studentId: 's', error: 'ATTENDANCE_WRITE_FAILED' }] } } : api.call(persona, method, path, body, headers)
     const report = await seed({ call, bundle, today, apply: true })
