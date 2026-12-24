@@ -364,6 +364,17 @@ describe('<RollCall> past days (not marked, clear, read only)', () => {
     expect(screen.getAllByRole('button', { name: 'Add reason' })).toHaveLength(1)
   })
 
+  it('nothing saved: "Not marked" counts until 8 are left, then names them, and an empty "Not here" is left out', () => {
+    const nine = Array.from({ length: 9 }, (_, i) => entry(i + 1, `Student${i + 1} Rai`, null))
+    render(<Harness initial={nine} showNotMarked trayHint={false} />)
+    const tray = screen.getByRole('heading', { name: 'Not marked' }).parentElement!
+    expect(tray).toHaveTextContent('9')
+    expect(screen.queryByRole('heading', { name: 'Not here' })).toBeNull()
+    expect(screen.getAllByText('Student1')).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: /Student9/ }))
+    expect(screen.getAllByText('Student1')).toHaveLength(2)
+  })
+
   it('read only: a tap and the menu change nothing', () => {
     const spy = vi.fn()
     render(<Harness initial={day} saved readOnly spy={spy} />)
