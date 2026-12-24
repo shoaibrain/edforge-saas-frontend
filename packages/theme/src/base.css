@@ -389,13 +389,22 @@
   body {
     background-color: rgb(var(--background-primary));
     color: rgb(var(--text-primary));
-    /* The design's body (kit bundle.css): Inter's single-storey a and open digits. Display titles reset it. */
+    /* The design's body (kit bundle.css): 14 / 22 text, Inter's single-storey a and open digits. Display titles reset it.
+       Text that sets no size or leading of its own reads at this, as the design's does. */
+    font-size: 14px;
+    line-height: 22px;
     font-feature-settings: "cv11", "ss01";
     min-height: 100vh;
     min-height: 100dvh;
     transition:
       background-color 0.3s ease,
       color 0.3s ease;
+  }
+
+  /* The design's icon line (kit `.ef-ico`): 1.75 wherever a glyph draws lucide's 2. In the base layer, so any class
+     that sets a stroke wins: the kit's own exceptions (Back 2, where you are 2.1) say so in their component's rule. */
+  svg.lucide[stroke-width='2'] {
+    stroke-width: 1.75;
   }
 
   /* Pointer cursor for all interactive elements */

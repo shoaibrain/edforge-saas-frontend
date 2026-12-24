@@ -160,7 +160,23 @@
 /* Place glyphs (DK-14): drawn in line at rest; where you are, the glyph
    fills with ink and its details are cut from the fill. The two forms
    crossfade as the lens arrives. */
+/* A key cap (kit `.ef-kbd`): the shortcut beside a search field, in the browser's key face, on the field's line. */
+.ef-kbd {
+  padding: 2px 6px;
+  border: 1px solid rgb(var(--separator));
+  border-radius: var(--radius-xs);
+  background: rgb(var(--background-secondary));
+  color: rgb(var(--text-tertiary));
+  font-family: monospace;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
 .ef-dg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -361,6 +377,10 @@ html[lang='ne'] .ef-dock-tab {
 .ef-dock-tab[aria-current='page'] {
   color: rgb(var(--tint-ink));
 }
+/* Where you are draws a firmer line (kit `.cap .tab.on .ef-ico`). */
+.ef-dock-tab[aria-current='page'] > svg {
+  stroke-width: 2.1;
+}
 /* The lens: a glass pill inset in the tab, so it can shrink without shrinking the target. */
 .ef-dock-tab::before {
   content: '';
@@ -370,9 +390,11 @@ html[lang='ne'] .ef-dock-tab {
   background: var(--glass-clear-on);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 0 0 0.5px rgba(255, 255, 255, 0.35);
   opacity: 0;
+  visibility: hidden;
   transform: scale(0.86);
   transition:
     opacity var(--duration-fast) var(--ease-out),
+    visibility var(--duration-fast),
     transform 280ms var(--ease-spring),
     inset var(--duration-slow) var(--ease-sheet);
 }
@@ -386,6 +408,7 @@ html[lang='ne'] .ef-dock-tab {
 }
 .ef-dock-tab[aria-current='page']::before {
   opacity: 1;
+  visibility: visible;
   transform: none;
 }
 .ef-dock-tab > .ef-dg,

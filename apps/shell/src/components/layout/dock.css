@@ -19,7 +19,7 @@ body:has(.ef-savebar, .ef-commit) [data-dock-edge] {
   bottom: 0;
   height: 116px;
   pointer-events: none;
-  background: var(--scroll-edge-bg);
+  background: linear-gradient(var(--scroll-edge-bg), var(--scroll-edge-bg)), var(--scroll-edge-bg);
   -webkit-backdrop-filter: var(--scroll-edge-filter);
   backdrop-filter: var(--scroll-edge-filter);
   -webkit-mask-image: linear-gradient(to top, #000 45%, transparent);
@@ -67,6 +67,7 @@ body:has(.ef-savebar, .ef-commit) [data-dock-edge] {
 }
 .ef-dk-lead > svg {
   color: rgb(var(--tint));
+  stroke-width: 2;
 }
 .ef-dock[data-device='phone'] .ef-dk-nm {
   position: absolute;
