@@ -219,6 +219,21 @@ function closure(start) {
   return closures.get(start)
 }
 
+/** Loads the import graph can't follow: what such a file pulls in is unknown, so its folder counts whole. */
+const UNFOLLOWED = /import\.meta\.glob|\bimport\(\s*(?!['"`)])|\bimport\(\s*`[^`]*\$\{|new URL\([^)]*import\.meta\.url/
+
+/**
+ * Whether a change under a page's folder is one the page loads: a file in its import closure. A file that
+ * is gone counts too (its importers may now resolve elsewhere), and so does everything in the folder when
+ * a loaded file there loads by a way the graph can't follow.
+ */
+function loads(files, dir, t) {
+  if (!t.startsWith(dir)) return false
+  if (!existsSync(t)) return true
+  const loaded = files.flatMap((f) => [...closure(f)])
+  return loaded.includes(t) || loaded.some((f) => f.startsWith(dir) && /\.[cm]?[jt]sx?$/.test(f) && UNFOLLOWED.test(readFileSync(f, 'utf8')))
+}
+
 let reachCount = null
 /** App files (apps/, not shared packages/) in `component`'s import closure that no other route component or layout reaches. */
 function privateFiles(component, pages) {
@@ -379,14 +394,15 @@ export function reached(changed, map, contractOf = placeContract) {
     if (!page) continue
     if (e.status === 'not built yet') {
       // Not built to its frame yet: only a change to the page's own files counts (the route's component,
-      // its folder under pages/, routes/ or features/, and any app file only this page imports), so a
-      // kit change doesn't hold every unbuilt page, but reshaping one through its components does.
+      // what it loads from its folder under pages/, routes/ or features/, and any app file only this page
+      // imports), so a kit change doesn't hold every unbuilt page, nor does a neighbour's file that only
+      // shares the folder, but reshaping one through its components does.
       // A unit switched off is drawn by the old page, or not at all (roleProblems and offUnits hold roles.ts
       // to that), so the v2 folder is not its own: the page being built for other units doesn't hold it.
       const v2dir = page.place && !unitOn(contractOf(page.place), id, runtimeRole(e.persona, map.personas)) ? join(ROOT, 'apps/shell/src/pages/v2', page.place) + '/' : null
       const own = page.files.filter((f) => /\/src\/(pages|routes|features)\//.test(f) && !(v2dir && f.startsWith(v2dir))).flatMap((f) => [f, ...(/\/src\/(pages|routes|features)\/[^/]+\//.test(f) ? [dirname(f) + '/'] : [])])
       const priv = privateFiles(page.files[0], pages)
-      const hit = [...targets].find((t) => priv.has(t) || own.some((o) => (o.endsWith('/') ? t.startsWith(o) : t === o)))
+      const hit = [...targets].find((t) => priv.has(t) || own.some((o) => (o.endsWith('/') ? loads(page.files, o, t) : t === o)))
       if (hit) out.push({ id, unbuilt: true, chain: [relative(ROOT, hit), `the page of ${e.route}, not built to its design 2 frame yet`] })
       continue
     }

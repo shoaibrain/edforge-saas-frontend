@@ -82,6 +82,27 @@ describe('screens a change reaches (G-7)', { timeout: 30_000 }, () => {
   it('a kit change does not hold a page that is not built yet', () => {
     expect((reached(['packages/ui/src/components/table/DataTable.tsx'], map) as Hit[]).some((r) => r.unbuilt)).toBe(false)
   })
+
+  // Two pages whose route files share a folder, and load one file of it between them.
+  const neighbours = {
+    screens: {
+      account: { status: 'not built yet', route: '/settings/account' },
+      security: { status: 'not built yet', route: '/settings/security' },
+    },
+  }
+  const held = (file: string) => (reached([`apps/shell/src/pages/settings/${file}`], neighbours) as Hit[]).map((r) => r.id).sort()
+
+  it('a neighbour’s own file, in the same folder, holds only the neighbour', () => {
+    expect(held('security.tsx')).toEqual(['security'])
+  })
+
+  it('a file of the folder that both load holds both', () => {
+    expect(held('phone/shared.tsx')).toEqual(['account', 'security'])
+  })
+
+  it('a file gone from the folder holds both: who loaded it is no longer known', () => {
+    expect(held('gone.tsx')).toEqual(['account', 'security'])
+  })
 })
 
 describe('a place page built role by role (pages/v2/<place>/roles.ts)', { timeout: 30_000 }, () => {
