@@ -33,7 +33,7 @@ const wrap = (ui: React.ReactNode) => render(<QueryClientProvider client={new Qu
 beforeEach(() => {
   apiGet.mockReset()
   apiPost.mockReset()
-  apiGet.mockResolvedValue({ items: [{ schoolId: HERE, name: 'Saraswati' }, { schoolId: THERE, name: 'Bal Batika' }] })
+  apiGet.mockResolvedValue({ items: [{ schoolId: HERE, name: 'Alder Ridge' }, { schoolId: THERE, name: 'Bal Batika' }] })
 })
 
 async function pickDestination() {
@@ -48,7 +48,7 @@ describe('TransferSchoolDialog', () => {
     wrap(<TransferSchoolDialog student={STUDENT} schoolId={HERE} onClose={onClose} />)
     await pickDestination()
     expect(screen.getByText('Enrolled at Bal Batika in Grade 6 for 2083.')).toBeInTheDocument()
-    expect(screen.getByText('Their record and history at Saraswati stay.')).toBeInTheDocument()
+    expect(screen.getByText('Their record and history at Alder Ridge stay.')).toBeInTheDocument()
     await userEvent.type(screen.getByRole('textbox', { name: /Reason/ }), 'Family moved')
     const submit = screen.getByRole('button', { name: 'Move student' })
     expect(submit).toBeDisabled()
@@ -72,7 +72,7 @@ describe('TransferSchoolDialog', () => {
   })
 
   it('points to Transfer out when the account has one school', async () => {
-    apiGet.mockResolvedValue({ items: [{ schoolId: HERE, name: 'Saraswati' }] })
+    apiGet.mockResolvedValue({ items: [{ schoolId: HERE, name: 'Alder Ridge' }] })
     wrap(<TransferSchoolDialog student={STUDENT} schoolId={HERE} onClose={vi.fn()} />)
     expect(await screen.findByText('This account has only one school. For a school outside it, use Transfer out.')).toBeInTheDocument()
   })
