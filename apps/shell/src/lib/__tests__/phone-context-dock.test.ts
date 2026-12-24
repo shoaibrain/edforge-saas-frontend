@@ -1,5 +1,5 @@
 /**
- * The context dock against the prototype (design 2.0.2, ea1a77c): each case
+ * The context dock against the prototype (design 2.0.2, 740b894): each case
  * is a screen whose dock kit contextDock drew, read from the prototype on a
  * phone and an iPad. 2.0.2: a page with Back never keeps the places, and with
  * no job and no More it shows Back and Search alone.

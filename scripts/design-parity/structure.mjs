@@ -136,7 +136,24 @@ export const landmarks = (arg) => {
     for (let n = walker.nextNode(); n; n = walker.nextNode()) if (n.textContent.trim()) parts.push(n.textContent.trim())
     return parts.join(' ')
   }
-  const word = (el) => (el.getAttribute('aria-label') || spoken(el)).toLowerCase().replace(/\d+([.,:]\d+)*/g, '#').replace(/[:,.;!?·•()]/g, ' ').replace(/\s+/g, ' ').trim()
+  const plain = (text) => text.toLowerCase().replace(/\d+([.,:]\d+)*/g, '#').replace(/[:,.;!?·•()]/g, ' ').replace(/\s+/g, ' ').trim()
+  // What the eye reads in a control: no key cap, face or screen-reader-only text.
+  const shown = (el) => {
+    const parts = []
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const at = n.parentElement
+      if (n.textContent.trim() && !at.closest('kbd, svg, [data-avatar="initials"], .ef-av') && (at === el || visible(at))) parts.push(n.textContent.trim())
+    }
+    return plain(parts.join(' '))
+  }
+  // A control's spoken name; where it has a name of its own and shows words too, both, as `name\n words`.
+  const word = (el) => {
+    const label = el.getAttribute('aria-label')
+    if (!label) return plain(spoken(el))
+    const seen = shown(el)
+    return seen ? `${plain(label)}\n${seen}` : plain(label)
+  }
   const tabs = page('[role=tab]').filter((el) => !el.closest('[role=dialog]'))
   const segments = page('[role=radiogroup] [role=radio], [role=radiogroup] [aria-checked], .ef-seg [aria-pressed]').filter((el) => !el.closest('[role=dialog]') && !el.closest('form, fieldset'))
   const sheets = all(document.body, '[role=dialog], [role=alertdialog], dialog[open]')
@@ -173,8 +190,14 @@ export const landmarks = (arg) => {
 
   const roleOf = (el) => {
     const r = el.closest('h1, h2, h3, h4, h5, h6, button, [role=button], [role=tab], a, th, [role=columnheader], label, input, select, textarea')
+    // The design draws a dock place as a button; it goes to a place, so it reads as the link the app uses.
+    // Only the dock's places: every other button, in the dock too, stays a button.
+    if (r?.matches('.dock button.tab')) return 'a'
     return r ? (r.getAttribute('role') ?? r.tagName.toLowerCase()) : 'text'
   }
+  // A person's circle, photo or initials, is a face: whose it is and how it is dimmed is data.
+  // The design reuses .ef-av for loading circles (.ef-skel) and icon discs (an svg inside); those are not faces.
+  const FACE = '[data-parity-face], [data-avatar="initials"], .ef-av:not(.ef-skel):not(:has(> svg))'
   const rgba = (c) => {
     const v = rgb(c)
     return v.length >= 3 ? [v[0], v[1], v[2], v[3] ?? 1] : [0, 0, 0, 0]
@@ -243,7 +266,7 @@ export const landmarks = (arg) => {
     tally('icon', look, el)
   }
   for (const el of document.body.querySelectorAll('*')) {
-    if (el.closest('script, style, template, svg, [data-parity-face]') || !visible(el)) continue
+    if (el.closest(`script, style, template, svg, ${FACE}`) || !visible(el)) continue
     const cs = getComputedStyle(el)
     const running = el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running' && a.effect?.target === el).map((a) => a.effect.pseudoElement ?? null)
     for (const pseudo of ['::before', '::after']) {
@@ -325,16 +348,26 @@ const CRITICAL = new Set([
 /** What one multiset has that the other lacks, both ways, for a readable finding. */
 const delta = (a, b) => {
   const left = [...a], right = [...b]
-  for (const w of a) {
-    const i = right.indexOf(w)
-    if (i >= 0) {
-      right.splice(i, 1)
-      left.splice(left.indexOf(w), 1)
+  const take = (same) => {
+    for (const w of [...left]) {
+      const i = right.findIndex((o) => same(w, o))
+      if (i >= 0) {
+        right.splice(i, 1)
+        left.splice(left.indexOf(w), 1)
+      }
     }
   }
+  const name = (w) => w.split('\n')[0]
+  take((design, app) => name(design) === name(app))
+  // A spoken name may differ from the design's when it says the words on the control, and those are the design's.
+  take((design, app) => {
+    const [, seen] = design.split('\n')
+    const [spokenName, appSeen] = app.split('\n')
+    return !!seen && seen === appSeen && ` ${spokenName} `.includes(` ${appSeen} `)
+  })
   return { missing: left, extra: right }
 }
-const say = (list) => (list.length ? list.slice(0, 8).map((w) => `"${w}"`).join(', ') + (list.length > 8 ? ` and ${list.length - 8} more` : '') : 'none')
+const say = (list) => (list.length ? list.slice(0, 8).map((w) => `"${w.replace('\n', '" showing "')}"`).join(', ') + (list.length > 8 ? ` and ${list.length - 8} more` : '') : 'none')
 
 const near = (a, b, tol) => Math.abs(a - b) <= tol
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
