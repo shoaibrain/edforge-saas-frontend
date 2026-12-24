@@ -24,7 +24,7 @@ export function StaffFace({ row, on, size = 'md', className }: { row: PersonRow;
         <i
           aria-hidden="true"
           data-live=""
-          className="absolute -bottom-px -right-px block h-3 w-3 rounded-full border-2 border-[rgb(var(--background-secondary))] bg-[rgb(var(--state-success-border))]"
+          className="absolute -bottom-px -right-px block h-3 w-3 rounded-full border-2 border-[rgb(var(--background-secondary))] bg-[rgb(var(--state-success-mark))]"
         />
       )}
     </span>
@@ -76,7 +76,7 @@ export function LastSeenText({ seen, name, onGive, short }: { seen: LastSeen; na
       return (
         <span className="inline-flex items-center gap-1.5 font-semibold text-[rgb(var(--state-success-fg))]">
           {/* guardrail-allow style/looping-skeleton: the approved frame's live dot (.pulse) breathes, and stops under Reduce Motion */}
-        {!short && <i aria-hidden="true" className="block h-2 w-2 rounded-full bg-[rgb(var(--state-success-border))] motion-safe:animate-pulse" />}
+        {!short && <i aria-hidden="true" className="block h-2 w-2 rounded-full bg-[rgb(var(--state-success-mark))] motion-safe:animate-pulse" />}
           {t('staffDir.seen.now')}
         </span>
       )
@@ -129,7 +129,7 @@ export function ActiveText({ word, short }: { word: ActiveWord | undefined; shor
     return (
       <span className="inline-flex items-center gap-1.5 font-semibold text-[rgb(var(--state-success-fg))]">
         {/* guardrail-allow style/looping-skeleton: the approved frame's live dot (.pulse) breathes, and stops under Reduce Motion */}
-        {!short && <i aria-hidden="true" className="block h-2 w-2 rounded-full bg-[rgb(var(--state-success-border))] motion-safe:animate-pulse" />}
+        {!short && <i aria-hidden="true" className="block h-2 w-2 rounded-full bg-[rgb(var(--state-success-mark))] motion-safe:animate-pulse" />}
         {t('staffDir.active.now')}
       </span>
     )
