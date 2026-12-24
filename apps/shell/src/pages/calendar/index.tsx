@@ -35,9 +35,11 @@ import {
 } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { usePermissionCheck } from '@edforge/abac'
+import { useDockPlace } from '@edforge/config/dock-place'
 import { academicYearLabel, addIsoDays, bsOf, bsRange, bsToAD, getDaysInBSMonth, useSchoolToday, weekDays, type CalendarCell } from '@edforge/date-utils'
 import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore } from '../../stores/app.store'
+import { useSchedulingAccess } from '../../lib/scheduling/access'
 import { canOpenSchool, isPortalOnly } from '../../lib/calendar/access'
 import { rolesAt } from '../../lib/shell-people'
 import {
@@ -128,6 +130,19 @@ export default function CalendarPage() {
 
   const schoolId = search.school && canOpenSchool(user, search.school) ? search.school : activeSchoolId
   const portalOnly = isPortalOnly(user, schoolId)
+  // The calendar's one job sits in the phone and iPad dock (design 2.0.5): the admin reads Today, Add an event, Search.
+  // The form is the school year's, which writes the signed-in school only.
+  const { canEditCalendar } = useSchedulingAccess(schoolId)
+  const canAddEvent = canEditCalendar && !!schoolId && schoolId === activeSchoolId
+  useDockPlace(
+    canAddEvent
+      ? {
+          shape: 'list',
+          kind: 'CalendarEvent',
+          jobs: { [t('dockAdd')]: { onPress: () => void navigate({ to: '/academics/setup/year', search: { select: 'event:new' } }) } },
+        }
+      : null,
+  )
   const roles = user && schoolId ? rolesAt(user, schoolId) : []
   // The defaults are chosen once, so a resize keeps the view on screen (§10.4).
   const defaultView = useRef<CalendarPageView>(defaultViewFor({ phone: isPhone, roles, portalOnly }))
