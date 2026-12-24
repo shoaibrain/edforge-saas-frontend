@@ -130,7 +130,6 @@ const policy = (): AttendancePolicyResponseDto => ({ schoolId: SAMPLE.school.id,
  * switches (residence, library) join with its data: on without it, its pages would only fail.
  */
 export const SWITCHES_ON = {
-export const SWITCHES_ON = {
   acadStudentLeave: true,
   acadApprovalsInbox: true,
   acadCalendarEventDetail: true,
