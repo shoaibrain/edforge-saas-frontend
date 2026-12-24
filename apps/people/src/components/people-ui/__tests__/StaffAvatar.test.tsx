@@ -1,13 +1,12 @@
 /// <reference types="@testing-library/jest-dom" />
 /**
  * Staff rows show the person's own photo (A-1), read with the token in its
- * 96px copy (FS-10), else today's generated picture; a row without a photo
+ * 96px copy (FS-10), else their initials (I-7); a row without a photo
  * reads nothing.
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render } from '@testing-library/react'
 import { initI18n } from '@edforge/i18n'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { StaffAvatar } from '../StaffAvatar'
 import { PersonCell } from '../parts'
 import { leaveListSpec } from '../../leave/leave-spec'
@@ -38,11 +37,11 @@ describe('StaffAvatar', () => {
     expect(imgOf(container, ROW_PHOTO)).toHaveAttribute('data-clarity-mask', 'true')
   })
 
-  it('reads nothing without a photo and shows the generated picture', () => {
+  it('reads nothing without a photo and shows the initials (I-7)', () => {
     const { container } = render(<StaffAvatar decorative name="Anita Gurung" staffId={STAFF} />)
     expect(read).not.toHaveBeenCalled()
-    expect(container.querySelector('[data-avatar]')).toHaveAttribute('data-avatar', 'generated')
-    expect(container.querySelector('img')).toHaveAttribute('src', avatarUrl('staff', STAFF))
+    expect(container.querySelector('[data-avatar]')).toHaveAttribute('data-avatar', 'initials')
+    expect(container.querySelector('img')).toBeNull()
   })
 
   it('shows the initials while nothing else exists', () => {
