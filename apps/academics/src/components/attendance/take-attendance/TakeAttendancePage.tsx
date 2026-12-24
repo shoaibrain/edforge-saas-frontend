@@ -12,12 +12,12 @@
  * writes the register section's day.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
+import { Navigate, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useFeature } from '@edforge/api-client/features'
 import { useTimetable } from '@edforge/api-client/hooks'
 import { listLeaveQueue, studentLeaveKeys } from '@edforge/api-client/school-life'
-import { usePermission } from '@edforge/abac'
+import { usePermission, useAcadFlag } from '@edforge/abac'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { PenLine, UserCheck, Users, WifiOff, X } from 'lucide-react'
@@ -65,9 +65,14 @@ export function TakeAttendancePage() {
   const schoolId = useActiveSchoolId() ?? ''
   const canTake = usePermission('create', 'attendance')
   const { t } = useAcademicsI18n()
-  const section = useSection({ sectionId, schoolId, enabled: canTake })
+  const on = useAcadFlag('acadTakeAttendancePage')
+  const section = useSection({ sectionId, schoolId, enabled: on && canTake })
   const title = section.data ? t('takeAttendance.title', { name: classroomTitle(section.data as SectionResponseDto) }) : t('takeAttendance.titleLoading')
 
+  // Switched off, the address answers with the attendance page everyone has today.
+  if (!on) {
+    return <Navigate to="/classrooms/$sectionId" params={{ sectionId }} search={{ tab: 'progress', mode: 'attendance' } as never} replace />
+  }
   if (!canTake) {
     return <NoAccess page={title} title={t('takeAttendance.denyWhat')} who={t('takeAttendance.denyWhoAny')} />
   }

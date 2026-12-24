@@ -13,6 +13,7 @@ import userEvent from '@testing-library/user-event'
 const allowed = vi.hoisted(() => ({ value: true }))
 const navigate = vi.hoisted(() => vi.fn())
 const persistLocally = vi.hoisted(() => vi.fn())
+const switchedOn = vi.hoisted(() => ({ value: true }))
 const online = vi.hoisted(() => ({ value: true }))
 const waiting = vi.hoisted(() => ({ value: null as null | unknown[] }))
 const save = vi.hoisted(() => vi.fn(() => Promise.resolve()))
@@ -23,7 +24,7 @@ const leave = vi.hoisted(() => ({ on: false, items: [] as Array<Record<string, u
 const section: Record<string, unknown> = { sectionId: 'sec-8b', schoolId: 'school-1', sectionName: 'Grade 8 B' }
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), warning: vi.fn() }) }))
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search.value, useParams: () => ({ sectionId: 'sec-8b' }) }))
+vi.mock('@tanstack/react-router', () => ({ Navigate: (props: { search: object }) => <output data-testid="to">{JSON.stringify(props.search)}</output>, useNavigate: () => navigate, useSearch: () => search.value, useParams: () => ({ sectionId: 'sec-8b' }) }))
 vi.mock('@edforge/date-utils', async (orig) => ({
   ...(await orig<object>()),
   useSchoolToday: () => '2027-02-10',
@@ -37,7 +38,7 @@ vi.mock('@edforge/api-client/school-life', async (orig) => ({
   listLeaveQueue: () => Promise.resolve({ items: leave.items }),
 }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
-vi.mock('@edforge/abac', () => ({ usePermission: () => allowed.value, useAcadFlag: () => false }))
+vi.mock('@edforge/abac', () => ({ usePermission: () => allowed.value, useAcadFlag: (flag: string) => flag === 'acadTakeAttendancePage' && switchedOn.value }))
 vi.mock('../../../../hooks/useSections', () => ({
   useSection: () => ({ data: section, isError: false, refetch: vi.fn() }),
   useSectionRoster: () => ({
@@ -87,6 +88,7 @@ describe('Take attendance', () => {
     records.value = []
     saveStatus.value = 'idle'
     online.value = true
+    switchedOn.value = true
     waiting.value = null
     leave.on = false
     leave.items = []
@@ -243,5 +245,12 @@ describe('Take attendance', () => {
     again()
     const last = navigate.mock.calls.at(-1)?.[0] as { search: (prev: object) => object }
     expect(last.search({})).toEqual({ saved: 1 })
+  })
+
+  it('switched off, the address goes to the attendance step everyone has today', () => {
+    switchedOn.value = false
+    show()
+    expect(screen.getByTestId('to')).toHaveTextContent('{"tab":"progress","mode":"attendance"}')
+    expect(screen.queryByRole('button', { name: 'Save attendance' })).toBeNull()
   })
 })
