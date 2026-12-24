@@ -165,7 +165,6 @@
   "lineItems": {
     "description": "विवरण",
     "amount": "रकम",
-    "quantity": "मात्रा",
     "discount": "छुट",
     "tax": "कर",
     "total": "जम्मा"
@@ -220,16 +219,12 @@
     "title": "भुक्तानी रसिद",
     "receiptNumber": "रसिद नं.",
     "transactionId": "कारोबार ID",
-    "paymentMethod": "भुक्तानी विधि",
     "paidBy": "अभिलेखकर्ता",
     "studentName": "विद्यार्थी",
     "studentNumber": "विद्यार्थी नं.",
     "emisStudentId": "EMIS ID",
-    "schoolName": "विद्यालय",
     "panNumber": "PAN",
     "vatNumber": "VAT दर्ता",
-    "taxableAmount": "करयोग्य रकम",
-    "taxAmount": "कर रकम",
     "thankYou": "तपाईंको भुक्तानीको लागि धन्यवाद!"
   },
   "status": {
@@ -268,7 +263,6 @@
     "keepAgreement": "सम्झौता राख्नुहोस्",
     "coveredFeeTypes": "समेटिएका शुल्क प्रकारहरू",
     "activate": "सक्रिय गर्नुहोस्",
-    "activating": "सक्रिय गर्दै…",
     "cancel": "सम्झौता रद्द गर्नुहोस्",
     "cancelling": "रद्द गर्दै…",
     "create": "नयाँ सम्झौता",
@@ -304,33 +298,23 @@
     "list": {
       "type": "प्रकार",
       "students": "विद्यार्थीहरू",
-      "studentCount": "{{count}} विद्यार्थी",
-      "studentCount_other": "{{count}} विद्यार्थीहरू",
       "searchPlaceholder": "सम्झौताहरू खोज्नुहोस्…",
-      "emptyDescription": "दाजुभाइहरूबीच बिलिङ बन्डल गर्न आफ्नो पहिलो परिवार-बिलिङ सम्झौता सिर्जना गर्नुहोस्।",
       "agreement": "सम्झौता",
       "term": "अवधि",
       "more": "+{{count}}",
-      "termDraft": "अहिलेसम्म लागू छैन",
-      "termEnded": "समाप्त",
       "neverBilled": "कहिल्यै बिल भएन",
       "late": "{{amount}} ढिला",
       "owed": "{{amount}} बाँकी",
-      "lead": "एक अवधिका लागि परिवार वा विद्यार्थीको मानक दर प्रतिस्थापन गर्ने सहमति भएका शुल्कहरू।",
-      "notBilledYet": "अहिलेसम्म बिल गरिएको छैन"
+      "lead": "एक अवधिका लागि परिवार वा विद्यार्थीको मानक दर प्रतिस्थापन गर्ने सहमति भएका शुल्कहरू।"
     },
     "presets": {
       "all": "सबै",
       "draft": "मस्यौदा",
       "cancelled": "रद्द गरिएको",
-      "expired": "म्याद सकिएको",
-      "inForce": "लागू"
+      "expired": "म्याद सकिएको"
     },
     "stats": {
       "label": "सम्झौताका अङ्कहरू",
-      "inForce": "आज लागू",
-      "covering": "{{count}} विद्यार्थी समेटिएको",
-      "covering_other": "{{count}} विद्यार्थी समेटिएका",
       "stillOwed": "अझै तिर्न बाँकी",
       "none": "कुनै छैन",
       "draftsSub": "टेनेन्ट एडमिनले सक्रिय गर्नका लागि"
@@ -360,7 +344,6 @@
       "invoice": "बीजक",
       "issued": "जारी मिति",
       "auditTrail": "लेखापरीक्षण विवरण",
-      "termsHash": "सर्त ह्यास {{hash}}",
       "auditAction": {
         "created": "सिर्जना गरियो",
         "updated": "अद्यावधिक गरियो",
@@ -654,7 +637,6 @@
       "infoNote": "रसिद स्वतः बन्छ र विद्यार्थी खाताको ब्यालेन्स तुरुन्तै अद्यावधिक हुन्छ।",
       "recording": "रेकर्ड हुँदैछ…",
       "recordAmount": "{{amount}} रेकर्ड गर्नुहोस्",
-      "view": "हेर्नुहोस्",
       "done": "सम्पन्न",
       "viewReceipt": "रसिद हेर्नुहोस्",
       "doneVia": "{{method}} मार्फत भुक्तानी रेकर्ड भयो · {{date}}",
@@ -1145,13 +1127,11 @@
     }
   },
   "currency": {
-    "npr": "रू",
     "symbol": "रू"
   },
   "actions": {
     "payNow": "अहिले भुक्तानी गर्नुहोस्",
     "viewReceipt": "रसिद हेर्नुहोस्",
-    "viewInvoice": "बीजक हेर्नुहोस्",
     "cancel": "रद्द गर्नुहोस्",
     "confirm": "पुष्टि गर्नुहोस्",
     "save": "सुरक्षित गर्नुहोस्",

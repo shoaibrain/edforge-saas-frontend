@@ -20,14 +20,10 @@
   "appearance": "रूप",
   "contrast": "कन्ट्रास्ट",
   "language": "भाषा",
-  "themeLight": "उज्यालो",
-  "themeDark": "अँध्यारो",
   "globalHeader": "विश्वव्यापी शीर्षक पट्टी",
   "security": "सुरक्षा",
   "organization": "संगठन",
   "workspace": "कार्यक्षेत्र",
-  "studentPortal": "विद्यार्थी पोर्टल",
-  "parentPortal": "अभिभावक पोर्टल",
   "grades": "ग्रेडहरू",
   "schedule": "तालिका",
   "assignments": "कार्यभारहरू",
@@ -49,8 +45,7 @@
     "cancel": "साइन इनमै रहनुहोस्"
   },
   "tabBar": {
-    "label": "मुख्य",
-    "more": "थप"
+    "label": "मुख्य"
   },
   "sections": {
     "open": "{{module}} का खण्डहरू, अहिले {{section}}"
@@ -435,12 +430,10 @@
     "school": "विद्यालय",
     "contrast": "कन्ट्रास्ट",
     "automatic": "स्वतः",
-    "followsDevice": "यो उपकरण अनुसार",
     "light": "उज्यालो",
     "dark": "अँध्यारो",
     "standard": "सामान्य",
     "more": "बढी",
-    "moreSub": "गाढा रेखा र ठोस पट्टी",
     "saved": "यही उपकरणमा सुरक्षित हुन्छ।",
     "back": "खाता",
     "backAria": "तपाईंको खातामा फर्कनुहोस्",
