@@ -7,7 +7,7 @@ import * as published from '@aibrains/shared-types'
 
 const names = Object.keys(published)
 
-it('the search types are not published, so we keep ours in useSchoolSearch.ts (edforge PR 2422)', () => {
+it('the search types are not published, so we keep ours in useSchoolSearch.ts (edforge PR 2525)', () => {
   expect(names, 'Published now: replace them').not.toContain('globalSearchResponseSchema')
 })
 
