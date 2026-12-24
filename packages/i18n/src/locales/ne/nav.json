@@ -237,6 +237,7 @@
     "allSchoolsCount": "सबै विद्यालय · {{n}}"
   },
   "phoneTabs": {
+    "curriculum": "पाठ्यक्रम",
     "calendar": "पात्रो",
     "today": "आज",
     "classes": "कक्षाहरू",

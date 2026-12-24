@@ -10,7 +10,7 @@
  * uat yet is not drawn: there is no dead button.
  */
 import type { LucideIcon } from 'lucide-react'
-import { CalendarDays, ClipboardCheck, Clock, Coins, CalendarX, CreditCard, FileText, GraduationCap, Home, LayoutGrid, MessageSquare, Presentation, Receipt, Settings, Store, UserCheck, UsersRound, Wallet } from 'lucide-react'
+import { BookOpen, CalendarDays, ClipboardCheck, Clock, Coins, CalendarX, CreditCard, FileText, GraduationCap, Home, LayoutGrid, MessageSquare, Presentation, Receipt, Settings, Store, UserCheck, UsersRound, Wallet } from 'lucide-react'
 import type { PlaceGlyphId } from '@edforge/ui'
 import { hasV2Page, isPlaceWired } from './nav-v2-pages'
 import type { UserIdentity } from '@edforge/types'
@@ -182,6 +182,7 @@ const META: Readonly<Record<string, PlaceMeta>> = {
   students: { labelKey: 'students', icon: GraduationCap, permission: STUDENTS_VIEW, requiresActiveSchool: true },
   classes: { labelKey: 'classes', icon: Presentation, permission: { action: 'view', resource: 'classes' }, requiresActiveSchool: true },
   exams: { labelKey: 'exams', icon: ClipboardCheck, permission: { action: 'view', resource: 'assessments' }, requiresActiveSchool: true },
+  curriculum: { labelKey: 'curriculum', icon: BookOpen, permission: { action: 'view', resource: 'courses' }, requiresActiveSchool: true },
   staff: { labelKey: 'staff', icon: UserCheck, permission: STAFF_VIEW, requiresActiveSchool: true },
   leave: { labelKey: 'leave', icon: CalendarX, permission: STAFF_VIEW, requiresActiveSchool: true },
   'staff-attendance': { labelKey: 'attendance', icon: Clock, permission: STAFF_VIEW, requiresActiveSchool: true, requiresSchoolFeature: 'staffAttendance' },
