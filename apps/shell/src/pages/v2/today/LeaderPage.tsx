@@ -73,7 +73,7 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
   const staff = useStaffToday(schoolId, { canRead: canStaff })
   const week = weekDays(today, settings.weekStartsOn === 'monday' ? 1 : 0)
   const collected = usePaymentsSummary(schoolId, { from: week[0], to: today }, { enabled: canMoney && persona === 'admin' })
-  const counter = usePaymentsSummary(schoolId, { from: today, to: today }, { enabled: canMoney && persona === 'admin' })
+  const { data: till, isError: tillFailed, refetch: refetchTill } = usePaymentsSummary(schoolId, { from: today, to: today }, { enabled: canMoney && persona === 'admin' })
   const late = useLateBills(schoolId, { canRead: canMoney && persona === 'admin' })
   const day = useLeaderDay(schoolId, today, now, { canStaff, yearId })
   // The year planner's read, so the cache is shared: "· Winter term" after the date.
@@ -84,7 +84,7 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
     // A disabled read can still hold another page's cached answer: money shows only where this person sees it.
     const office = canMoney && persona === 'admin'
     const need = office ? lateBillsNeed(late.count, late.amount, money) : null
-    const desk = office && counter.data ? counterWords({ count: counter.data.totalCount, total: counter.data.netCollected, asOf: now, latest: [] }, money) : null
+    const desk = office && till ? counterWords({ count: till.totalCount, total: till.netCollected, asOf: now, latest: [] }, money) : null
     return {
       loading: day.state === 'loading' || enrolled.state === 'loading',
       eyebrow: leaderEyebrow(now) ?? '',
@@ -104,11 +104,11 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
       ],
       blocks: desk
         ? [{ key: 'counter', title: desk.title, summary: desk.summary, rows: [], foot: footOf(desk.foot, href) }]
-        : office && counter.isError
-          ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], failed: { what: 'payments', retry: () => void counter.refetch() } }]
+        : office && tillFailed
+          ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], failed: { what: 'payments', retry: () => void refetchTill() } }]
           : [],
     }
-  }, [persona, late.count, late.amount, money, counter.data, counter.isError, counter.refetch, now, attendance.in, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href])
+  }, [persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, attendance.in, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href])
 
   return (
     <>
