@@ -13,7 +13,7 @@
 
 import { http, HttpResponse, type HttpHandler } from 'msw'
 import { BUS_LOCATION_CONSENT_VERSION, PLATFORM_ATTENDANCE_COUNTING_POLICY } from '@aibrains/shared-types'
-import type { AttendancePolicyResponseDto, DashboardSummary, SchoolConfigResponseDto, StaffAttendanceDayDto, StaffAttendanceEntryDto, TripViewDto } from '@aibrains/shared-types'
+import type { AttendancePolicyResponseDto, DashboardSummary, NoticeResponseDto, SchoolConfigResponseDto, StaffAttendanceDayDto, StaffAttendanceEntryDto, TripViewDto } from '@aibrains/shared-types'
 import {
   SAMPLE,
   academicYearDto,
@@ -59,6 +59,7 @@ import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt }
 import { byName, duplicateCandidates, movementsBetween, secondRecords, studentListItem, studentsListed, studentsViewOf } from '../fixtures/sample-school/students'
 import { examsFor, readsExams } from '../fixtures/sample-school/exams'
 import { approvalsInbox, schoolSearch } from '../fixtures/sample-school/waiting'
+import { groupMembers, sampleGroups, sampleTags, savedNotice } from '../fixtures/sample-school/notices'
 
 const A = '/api/academics'
 const TODAY = SAMPLE.now.date
@@ -121,7 +122,7 @@ const policy = (): AttendancePolicyResponseDto => ({ schoolId: SAMPLE.school.id,
  * The switches the approved screens take as on, each one whose data this school holds. A module's own
  * switches (residence, library) join with its data: on without it, its pages would only fail.
  */
-const SWITCHES_ON = { acadStudentLeave: true, acadApprovalsInbox: true, acadCalendarEventDetail: true, acadFamilyCount: true, acadTransport: true, acadBusTracking: true }
+const SWITCHES_ON = { acadStudentLeave: true, acadApprovalsInbox: true, acadCalendarEventDetail: true, acadFamilyCount: true, acadTransport: true, acadBusTracking: true, acadNotices: true }
 const refused = (code: string) => HttpResponse.json({ code, message: 'Permission denied' }, { status: 403 })
 /** Who the server lets read the school's money: no persona named is a test's own office reader. */
 const readsMoney = (persona?: string) => !persona || ['admin', 'principal', 'vice-principal', 'accountant'].includes(persona)
@@ -145,6 +146,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
   const family = persona === 'parent' || persona === 'student'
   let day = staffAttendanceDay()
   let trip = tripAt(now)
+  let notice: NoticeResponseDto | undefined
   let consent = me?.staffId && SAMPLE_ROUTES.some((r) => r.driverStaffId === me.staffId) ? consentOf(me.staffId) : null
   const ownChildren = persona === 'parent' ? new Set(SAMPLE.families.find((f) => f.guardians.some((g) => g.id === me?.guardianId))?.studentIds) : null
 
@@ -265,6 +267,22 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return HttpResponse.json(page(SECTIONS.map((s) => s.dto).filter((s) => !teacherId || s.primaryTeacherId === teacherId), url, 200))
     }),
     // Before sections/:sectionId, which would read these words as an id.
+    // Who a notice can go to besides grades and classrooms, and the notice itself as the server keeps it.
+    http.get(`${A}/schools/:schoolId/tags`, () => HttpResponse.json(sampleTags())),
+    http.get(`${A}/schools/:schoolId/groups`, () => HttpResponse.json(sampleGroups())),
+    http.get(`${A}/schools/:schoolId/groups/:groupId/members`, () => HttpResponse.json(groupMembers(now))),
+    http.post(`${A}/notices`, async ({ request }) => {
+      notice = savedNotice((await request.json()) as Record<string, unknown>, now)
+      return HttpResponse.json(notice, { status: 201 })
+    }),
+    http.get(`${A}/notices/:noticeId`, ({ params, request }) => (notice?.noticeId === params.noticeId ? HttpResponse.json(notice) : notFound(new URL(request.url).pathname))),
+    http.patch(`${A}/notices/:noticeId`, async ({ params, request }) => {
+      const body = (await request.json()) as Record<string, unknown>
+      if (notice?.noticeId !== params.noticeId) return notFound(new URL(request.url).pathname)
+      if (body.version !== notice.version) return HttpResponse.json({ code: 'NOTICE_CHANGED', message: 'The notice changed' }, { status: 409 })
+      notice = savedNotice(body, now, notice)
+      return HttpResponse.json(notice)
+    }),
     http.get(`${A}/sections/summary`, ({ request }) => onlyToday(request, () => sectionsSummary(new URL(request.url).searchParams.get('teacher') === 'me' ? me?.staffId ?? '-' : undefined))),
     http.get(`${A}/sections/grade-mismatches`, () => HttpResponse.json(gradeMismatches())),
     http.get(`${A}/sections/:sectionId/students`, ({ params, request }) => {

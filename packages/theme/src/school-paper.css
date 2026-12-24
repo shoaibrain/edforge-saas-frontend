@@ -74,3 +74,18 @@
 .sp-initials rect { fill: #e6e9ea; } .sp-initials text { fill: #55606a; }
 /* A letter sheet of cards lying on the screen (id-cards .idc-sheet): white paper, the same lift in every theme, the crop gap's dash. */
 .sp-sheet { background: #ffffff; box-shadow: 0 0 0 .5px rgba(0,0,0,.16), 0 2px 4px rgba(0,0,0,.06), 0 16px 40px rgba(0,0,0,.10); --crop: #c8c2b8; }
+
+/* A notice as the school's circular (Write a notice, notices__compose.css .nc-paper). */
+.sp-notice { overflow: hidden; border-radius: 10px; background: var(--sp-paper); color: var(--sp-text); font-family: var(--font-sans); box-shadow: 0 0 0 .5px rgb(0 0 0 / .14), 0 1px 2px rgb(0 0 0 / .08), 0 6px 18px rgb(0 0 0 / .08); }
+.sp-notice :where(p, h3) { margin: 0; }
+.sp-notice .sp-head { padding: 10px 14px; }
+.sp-notice .sp-nb { padding: 14px 18px 12px; }
+.sp-notice .sp-nk { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: 12px; line-height: 16px; color: var(--sp-text-muted); }
+.sp-notice .sp-nk b { font-weight: 600; color: var(--sp-ink); }
+.sp-notice .sp-nt { margin: 8px 0 6px; font-family: var(--font-display); font-variation-settings: "wdth" 88; font-size: 21px; line-height: 26px; font-weight: 650; color: var(--sp-text); }
+.sp-notice .sp-nx { font-size: 14px; line-height: 22px; color: var(--sp-text); white-space: pre-line; overflow-wrap: anywhere; }
+.sp-notice .sp-nf { margin-top: 12px; font-size: 12px; line-height: 16px; color: var(--sp-text-muted); }
+.sp-notice .sp-foot { margin: 0 18px; padding-bottom: 8px; }
+.sp-notice .sp-ghost { display: block; height: 10px; margin: 8px 0; border-radius: 5px; background: var(--sp-photo-box); }
+.sp-notice .sp-ghost-t { height: 16px; }
+.sp-notice .sp-foot { border-top-color: transparent; }

@@ -14,4 +14,5 @@ export {
   type SchoolBrandSource,
   type SchoolPaperBrand,
 } from './brand'
+export { NoticeCircular, type NoticeCircularProps } from './NoticeCircular'
 export { SchoolCrest, type SchoolCrestProps, type PaperCrest } from './Crest'
