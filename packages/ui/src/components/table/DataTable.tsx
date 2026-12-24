@@ -1388,6 +1388,8 @@ function PhoneRows<Row>({
   const live = useRef({ onPick, onOpen });
   live.current = { onPick, onOpen };
   const press = (id: string) => {
+    // A new press forgets the last hold: its own click may never have landed (the row redrew as a checkbox).
+    hold.current = null;
     if (!canPick || picking) return;
     const h = {
       fired: false,
@@ -1486,6 +1488,7 @@ function PhoneRows<Row>({
             role="checkbox"
             aria-checked={on}
             aria-label={selectLabel(sheet.lead.name(row))}
+            onPointerDown={() => press(id)}
             onClick={tap}
             className={cn(cls, "select-none", focusRingInset)}
           >

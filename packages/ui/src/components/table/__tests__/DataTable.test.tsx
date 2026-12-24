@@ -4,6 +4,10 @@
  * the cards. The address round trip is in url-state.test.tsx.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useListSelection } from '../../data-table/list-selection'
+import { DataTable } from '../DataTable'
+import { useTableUrlState } from '../url-state'
+import { useState } from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { initI18n } from '@edforge/i18n'
 import { resetViewport, setDesktop, setPhone, setTablet } from '../../../../../../test-utils/phone'
@@ -380,6 +384,27 @@ describe('DataTable: cards and phone', () => {
     expect(onOpen).toHaveBeenCalledTimes(1)
     expect(fireEvent.click(row, { metaKey: true })).toBe(true)
     expect(onOpen).toHaveBeenCalledTimes(1)
+  })
+
+  it('the tap after a press and hold is not swallowed', () => {
+    setPhone()
+    vi.useFakeTimers()
+    function Held() {
+      const [selecting, setSelecting] = useState(false)
+      const url = useTableUrlState({}, () => {}, pupilSheet)
+      const selection = useListSelection({ pageIds: PUPILS.map((p) => p.id), resetKey: '', phone: true })
+      return <DataTable sheet={pupilSheet} rows={PUPILS} url={url} total={PUPILS.length} selection={selection} selecting={selecting} onSelecting={setSelecting} searchDebounceMs={0} />
+    }
+    render(<Held />)
+    // The hold ticks its row; no click follows, as when the row has redrawn under the finger.
+    fireEvent.pointerDown(screen.getByRole('button', { name: /Bina Gurung/ }))
+    act(() => vi.advanceTimersByTime(500))
+    expect(screen.getByRole('checkbox', { name: /Bina Gurung/ })).toHaveAttribute('aria-checked', 'true')
+    const other = screen.getByRole('checkbox', { name: /Chiran Thapa/ })
+    fireEvent.pointerDown(other)
+    fireEvent.click(other)
+    expect(other).toHaveAttribute('aria-checked', 'true')
+    vi.useRealTimers()
   })
 
   it('a phone shows one Show button that says what the list shows, and its search', () => {
