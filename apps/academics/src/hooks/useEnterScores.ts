@@ -93,7 +93,12 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
 
   const rows = useMemo<ScoreRow[]>(() => {
     const students = roster.data?.students ?? []
-    const byStudent = new Map((enrolQuery.data ?? []).filter((e) => ACTIVE.has(e.status)).map((e) => [e.studentId, e]))
+    // A student who sat the paper and left since keeps their row: a withdrawn enrolment still carries their score.
+    const byStudent = new Map<string, EnrollmentResponseDto>()
+    for (const e of enrolQuery.data ?? []) {
+      const had = byStudent.get(e.studentId)
+      if (!had || (!ACTIVE.has(had.status) && ACTIVE.has(e.status))) byStudent.set(e.studentId, e)
+    }
     return students.flatMap((s) => {
       const e = byStudent.get(s.studentId)
       return e ? [{ enrollmentId: e.enrollmentId, studentId: s.studentId, name: s.studentName ?? s.studentNumber ?? '', studentNumber: s.studentNumber }] : []

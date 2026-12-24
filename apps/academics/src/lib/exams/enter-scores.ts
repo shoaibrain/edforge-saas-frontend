@@ -130,3 +130,11 @@ export function pickPaper(
   }
   return null
 }
+
+/** The paper's name as the design writes it: "Science · 10 A" (course, then the class: grade and section). */
+export function paperTitle(section: { courseName?: string | null; gradeLevel?: string | null; sectionNumber?: string | null; sectionName?: string | null }): string {
+  const sec = (section.sectionNumber ?? '').trim()
+  const grade = (section.gradeLevel ?? '').trim()
+  const cls = sec && grade && !sec.startsWith(grade) ? `${grade} ${sec}` : sec || grade
+  return [section.courseName?.trim(), cls].filter(Boolean).join(' · ') || (section.sectionName ?? '').trim()
+}

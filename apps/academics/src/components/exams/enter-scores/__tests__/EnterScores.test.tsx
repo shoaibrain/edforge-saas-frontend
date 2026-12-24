@@ -22,7 +22,7 @@ import { EnterScores } from '../EnterScores'
 
 const user = (role: string, globalRole = 'TenantUser') => ({ id: 'user-1', globalRole, tenantId: 't-1', assignments: { 'school-1': role } }) as unknown as UserIdentity
 
-const SECTION = { sectionId: 's10a', courseId: 'sci', courseName: 'Science', sectionNumber: '10 A', gradeLevel: '10', primaryTeacherId: 'staff-claire', schoolId: 'school-1' }
+const SECTION = { sectionId: 's10a', courseId: 'sci', courseName: 'Science', sectionNumber: 'A', gradeLevel: '10', primaryTeacherId: 'staff-claire', schoolId: 'school-1' }
 const EXAM = { examId: 'e1', examName: 'Unit test 2', status: 'in_progress', gradeLevels: ['10'], academicYearId: 'y1', schoolId: 'school-1' }
 const PAPER = {
   examCourseId: 'ec1',

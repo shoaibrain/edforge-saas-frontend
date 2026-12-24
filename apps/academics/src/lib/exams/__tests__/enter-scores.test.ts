@@ -102,3 +102,11 @@ describe('scores kept on the device', () => {
     expect(localStorage.getItem(key)).toBeNull()
   })
 })
+
+describe('paper title', () => {
+  it('reads "Science · 10 A" from the course, grade and section', async () => {
+    const { paperTitle } = await import('../enter-scores')
+    expect(paperTitle({ courseName: 'Science', gradeLevel: '10', sectionNumber: 'A' })).toBe('Science · 10 A')
+    expect(paperTitle({ courseName: 'Science', gradeLevel: '10', sectionNumber: '10 A' })).toBe('Science · 10 A')
+  })
+})

@@ -67,7 +67,7 @@ import {
 import { useEnterScores } from '../../../hooks/useEnterScores'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { classroomTitle, publishClassroomCrumb } from '../../../lib/classroom-title'
-import { badParts, isIn, nextBook, partFilled, rowResult, scoreProblem, sheetCounts, typedOf, type ScorePart } from '../../../lib/exams/enter-scores'
+import { badParts, isIn, nextBook, paperTitle, partFilled, rowResult, scoreProblem, sheetCounts, typedOf, type ScorePart } from '../../../lib/exams/enter-scores'
 import { blankEdit, editFromSaved } from '../../../lib/exams/marks'
 
 const TOUCH = '(hover: none) and (pointer: coarse)'
@@ -98,12 +98,13 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
   const online = useOnline()
   const s = useEnterScores(sectionId, askedExam, k('single'))
   const { parts, rows, order, edits, conflicts, canEdit } = s
-  const title = s.section ? classroomTitle(s.section) : ''
+  const title = s.section ? paperTitle(s.section) : ''
+  const crumb = s.section ? classroomTitle(s.section) : ''
 
   useFramePage()
   useTaskFrame({ title, onCancel: () => void navigate({ to: '/classrooms/$sectionId', params: { sectionId } }) })
   useDockPlace({ shape: 'task', kind: 'StudentAssessment' })
-  useEffect(() => publishClassroomCrumb(sectionId, title), [sectionId, title])
+  useEffect(() => publishClassroomCrumb(sectionId, crumb), [sectionId, crumb])
 
   // No paper of this class is being scored: back to the class.
   useEffect(() => {
