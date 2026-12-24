@@ -175,7 +175,7 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
     }
     return out
   }, [arrivals, timeZone])
-  const roll = useRollCall({ section, schoolId, day: today, today, canTake: true, closed: false, defaultPresent: true, checkInTimes, t })
+  const roll = useRollCall({ section, schoolId, day: today, today, canTake: true, closed: false, defaultPresent: true, checkInTimes, quiet: true, t })
   const leaveOn = useFeature('acadStudentLeave')
   const leaveQuery = useQuery({
     queryKey: studentLeaveKeys.queue({ schoolId }),
