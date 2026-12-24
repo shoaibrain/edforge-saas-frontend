@@ -110,6 +110,7 @@ const section = [
   read('useSectionRecord', () => kinds.useSectionRecord(S, 'x1'), '/academics/sections/x1', { schoolId: S }),
   read('useSectionRoster', () => kinds.useSectionRoster(S, 'x1', { date: DAY }), '/academics/sections/x1/students', { schoolId: S, date: DAY }),
   read('useLessons', () => kinds.useLessons(S, 'x1'), '/academics/sections/x1/lessons', { schoolId: S }),
+  read('useLessonsOn', () => kinds.useLessonsOn(S, 'x1', DAY), '/academics/sections/x1/lessons', { schoolId: S }),
   read('useDiary', () => kinds.useDiary(S, 'x1', week), '/academics/sections/x1/diary', { schoolId: S, ...week }),
   write('useCreateSection', () => kinds.useCreateSection(), { courseId: 'k1' }, 'POST', '/academics/sections', { courseId: 'k1' }),
   write('useSaveSection', () => kinds.useSaveSection(S), { sectionId: 'x1', room: '12' }, 'PATCH', '/academics/sections/x1?schoolId=s1', { room: '12' }),
@@ -593,6 +594,18 @@ describe('night attendance someone else saved first', () => {
     await waitFor(() => expect(calls.filter((c) => c.method === 'GET')).toHaveLength(2))
     expect(result.current.save.error).toBe(changed)
     put.mockRestore()
+  })
+})
+
+describe('a class\'s lessons on one day', () => {
+  it('counts a lesson on the day it was taught, or planned for until then', async () => {
+    const index = await import('../index')
+    const lesson = (lessonId: string, plannedOn?: string, coveredOn?: string) => ({ lessonId, plannedOn, coveredOn })
+    const items = [lesson('planned', DAY), lesson('taught late', '2026-12-01', DAY), lesson('taught early', DAY, '2026-12-01'), lesson('another day', '2026-12-01'), lesson('no day')]
+    const spy = vi.spyOn(index, 'apiGet').mockResolvedValue({ items })
+    const { result } = mount(() => kinds.useLessonsOn(S, 'x1', DAY))
+    await waitFor(() => expect(result.current.data?.map((l) => l.lessonId)).toEqual(['planned', 'taught late']))
+    spy.mockRestore()
   })
 })
 
