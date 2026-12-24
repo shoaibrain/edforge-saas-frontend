@@ -97,7 +97,7 @@ function latestOf(payments: readonly Payment[] | undefined, timeZone: string | u
 }
 
 const PARTS: TodayParts = {
-  Filled: ({ to, children }) => <a className={buttonVariants({ variant: 'filled' })} href={to}>{children}</a>,
+  Filled: ({ to, children }) => <a className={buttonVariants({ variant: 'filled', className: 'touch:text-base phone:text-base' })} href={to}>{children}</a>,
 }
 
 export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admin' | 'principal' | 'vice-principal'; schoolId: string; href: PlaceHref }) {
@@ -190,7 +190,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
 
   return (
     <>
-      <PageTitle title="Today" line={term ? `${longDay(today)} · ${term}` : longDay(today)} />
+      <PageTitle title="Today" line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
       <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} className="mb-5" />
       <LeaderToday view={view} parts={PARTS} />
     </>

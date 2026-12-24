@@ -139,7 +139,7 @@ export function DaySpine({ label, rows, nowWord, className }: DaySpineProps) {
                     first && 'top-5',
                     last && 'bottom-[calc(100%-22px)]',
                     r.st === 'past' && 'bg-[color-mix(in_srgb,rgb(var(--text-tertiary))_60%,transparent)]',
-                    r.st === 'now' && 'bg-[linear-gradient(rgb(var(--tint))_var(--p),rgb(var(--separator))_var(--p))]',
+                    r.st === 'now' && 'bg-transparent bg-[linear-gradient(rgb(var(--tint))_var(--p),rgb(var(--separator))_var(--p))]',
                   )}
                 />
                 {r.st === 'now' ? <NowDot /> : <i className={cn('absolute left-1/2 rounded-full', DOT[r.st])} />}

@@ -72,7 +72,7 @@ describe('LeaderPage (admin)', () => {
   it('draws the title, the lead, the figures, the day, the jobs, late invoices and the counter', () => {
     render(<LeaderPage persona="admin" schoolId="s" href={(to) => `/${to}`} />)
     expect(screen.getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument()
-    expect(screen.getByText(/, 20\d\d · Winter term$/)).toBeInTheDocument()
+    expect(screen.getByText('· Winter term').parentElement?.textContent).toMatch(/, 20\d\d · Winter term$/)
     expect(screen.getByText('This morning, so far')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '412 of 438 students are in' })).toBeInTheDocument()
     for (const v of ['$273,200', '44 of 48', '26']) expect(screen.getByText(v)).toBeInTheDocument()
