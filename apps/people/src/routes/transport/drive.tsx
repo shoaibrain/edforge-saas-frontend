@@ -46,7 +46,7 @@ function Head({ title, sub }: { title: string; sub?: string }) {
   const phone = useIsPhone()
   return (
     <header className="mb-5">
-      <h1 className={phone ? 'm-0' : 'm-0 touch:text-2xl'}>{title}</h1>
+      <h1 className={phone ? 'm-0' : 'm-0 touch:text-2xl touch:leading-tight'}>{title}</h1>
       {sub && <p className="m-0 mt-1 text-phone-subhead leading-5.5">{sub}</p>}
     </header>
   )

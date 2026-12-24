@@ -167,7 +167,7 @@ export function LiveSign({ kicker, title, meta, then, note, picture, children, c
       )}
       {note && (
         <div className={cn('mt-4.5 flex items-center gap-2 text-phone-subhead leading-5.5', secondary)}>
-          <span className="flex-none [&_svg]:h-4 [&_svg]:w-4">{note.icon ?? <Lock aria-hidden="true" />}</span>
+          <span className="flex-none [&_svg]:h-4.5 [&_svg]:w-4.5">{note.icon ?? <Lock aria-hidden="true" />}</span>
           {note.text}
         </div>
       )}
@@ -193,7 +193,7 @@ export interface LiveActionsProps {
 }
 
 function BigAction({ action, look }: { action: LiveAction; look: string }) {
-  const big = 'touch min-h-18 rounded-[var(--radius-lg)] text-xl [&_svg]:h-5.5 [&_svg]:w-5.5'
+  const big = 'touch min-h-18 rounded-[var(--radius-lg)] text-xl leading-[1.1] [&_svg]:h-5 [&_svg]:w-5'
   if (action.href && !action.disabled) {
     return (
       <a href={action.href} className={cn(look, big, 'no-underline')}>
