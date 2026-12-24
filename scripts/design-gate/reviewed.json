@@ -23,5 +23,13 @@
       "finance-payments-refund",
       "pending-cheques-cheques"
     ]
+  },
+  {
+    "pr": 1462,
+    "head": "ac0f11e0e10ca6c87ed2ab2bf70bd3df69ff40f4",
+    "verdict": "PR-1462-ac0f11e.md",
+    "pages": [
+      "academics-classes-rollcall"
+    ]
   }
 ]
