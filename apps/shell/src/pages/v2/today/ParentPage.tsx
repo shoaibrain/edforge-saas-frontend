@@ -1,0 +1,298 @@
+/**
+ * A parent's Today (design: shell/today/today.html, persona parent): one card
+ * per child with the day's mark, homework, exams and fees, then what's coming
+ * up for them. The drawn payment in place waits for online payments, which
+ * schools don't take yet; the button opens the child's fees instead.
+ */
+import { useId, type ReactNode } from 'react'
+import { BookOpen, CircleCheck, CircleX, Clock, FileText, Wallet, type LucideIcon } from 'lucide-react'
+import { Avatar, ErrorState, OfflineBanner, OverviewSection, Skeleton, SkeletonRow, buttonVariants } from '@edforge/ui'
+import { useFramePage } from '@edforge/config/dock-place'
+import { useStudentBus } from '@edforge/api-client/hooks'
+import { formatSchoolDate, localDigits, schoolToday, weekdayName } from '@edforge/date-utils'
+import { useTranslation } from '@edforge/i18n'
+import { useCurrency } from '@edforge/types/use-currency'
+import { formatGradeLabel } from '@edforge/types'
+import { cn } from '@/lib/utils'
+import { PortalRoleProvider } from '../../../lib/portal-role'
+import { useSettings, useShell } from '../../../lib/shell-context'
+import { useAllStudentInvoices } from '../../../hooks/useAllStudentInvoices'
+import { useHomeGreeting } from '../../../hooks/useHomeGreeting'
+import { usePortalStudentAttendance } from '../../../hooks/usePortalStudentAttendance'
+import { useStudentClasswork } from '../../../hooks/useStudentClasswork'
+import { useStudentSections } from '../../../hooks/useStudentSections'
+import { PortalAccessError } from '../../portal-shared/PortalAccessError'
+import { PageTitle } from '../PageTitle'
+import { comingUpFor, dueSoonOf, examDayOf, markOf, owedOf, type Booking, type UpRow } from './model/parent-today'
+import { useFamilyDays, useMyChildren, useParentMeeting, type ChildAccess, type ChildOfMine } from './useParentToday'
+import { useSchoolClock } from './useSchoolClock'
+import { useTermName } from './useTermName'
+
+type Href = (target: string, params?: Readonly<Record<string, string>>) => string | null
+
+interface Props {
+  schoolId: string
+  href: Href
+}
+
+type FamilyDays = ReturnType<typeof useFamilyDays>
+
+const weekdayOf = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay()
+
+/** "8:56 AM" from "08:56", or from a full timestamp in the school's zone. */
+function clockText(value: string, language: string, timeZone: string | undefined): string {
+  const wall = /^\d{2}:\d{2}/.test(value)
+  const text = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: wall ? 'UTC' : timeZone })
+    .format(new Date(wall ? `1970-01-01T${value.slice(0, 5)}:00Z` : value))
+  return localDigits(text, language)
+}
+
+function useWords() {
+  const { t, i18n } = useTranslation('portal')
+  const language = i18n.language
+  const settings = useSettings()
+  const today = schoolToday(settings.timezone)
+  return {
+    t,
+    language,
+    today,
+    timeZone: settings.timezone ?? undefined,
+    n: (value: number) => localDigits(String(value), language),
+    time: (value: string) => clockText(value, language, settings.timezone ?? undefined),
+    day: (date: string) => (date === today ? t('parentToday.today') : weekdayName(weekdayOf(date), language)),
+    names: (names: readonly string[]) =>
+      names.length > 1 ? `${names.slice(0, -1).join(', ')}${t('familyToday.and')}${names[names.length - 1]}` : names[0] ?? '',
+    classOf: (child: { gradeLevel?: string; section?: string }) => {
+      if (!child.gradeLevel) return ''
+      const grade = /^\d+$/.test(child.gradeLevel) ? t('familyToday.grade', { grade: localDigits(child.gradeLevel, language) }) : formatGradeLabel(child.gradeLevel)
+      return child.section ? `${grade} ${child.section}` : grade
+    },
+  }
+}
+
+function Line({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+  return (
+    <li className="flex items-center gap-2.5 text-phone-subhead leading-5">
+      <Icon className="h-4.5 w-4.5 flex-none text-text-secondary" aria-hidden="true" />
+      <span>{children}</span>
+    </li>
+  )
+}
+
+const CARD = 'box-border flex min-w-0 flex-col gap-3.5 rounded-2xl border-[0.5px] border-separator bg-background-secondary p-5'
+
+function CardSkeleton() {
+  return (
+    <div className={CARD}>
+      <Skeleton className="h-14 w-44 rounded-full" />
+      <Skeleton className="h-24 rounded-xl" />
+    </div>
+  )
+}
+
+function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolId: string; child: ChildOfMine; days: FamilyDays; term?: string; feesHref: string | null; primary: boolean }) {
+  const w = useWords()
+  const { t } = w
+  const id = useId()
+  const settings = useSettings()
+  const { formatWhole: money } = useCurrency(settings)
+  const { activeSchoolYear } = useShell()
+  const attendance = usePortalStudentAttendance(child.studentId, schoolId, w.today, w.today)
+  const bus = useStudentBus(schoolId, child.studentId, { role: 'Parent' })
+  const sections = useStudentSections(child.studentId, schoolId, { academicYearId: activeSchoolYear?.id })
+  const classwork = useStudentClasswork(sections.data?.map((s) => s.sectionId) ?? [], schoolId)
+  const invoices = useAllStudentInvoices(schoolId, child.studentId)
+
+  if (attendance.isError || invoices.error || invoices.isPartialError) {
+    return <ErrorState size="inline" title={t('parentToday.childFailed', { name: child.firstName })} onRetry={() => { void attendance.refetch(); void invoices.refetch?.() }} />
+  }
+  if (attendance.isLoading || invoices.isLoading || days.isLoading) return <CardSkeleton />
+
+  const mark = markOf(attendance.data ?? [], w.today, days.schoolDay)
+  const ride = bus.data?.bus
+  const offBus = ride?.ride?.droppedAt && ride.trip?.direction === 'to_school' ? t('parentToday.offBus', { bus: ride.routeName }) : ''
+  const due = dueSoonOf(classwork.data.map((c) => c.dueDate), w.today, w.timeZone)
+  const exam = examDayOf(days.days, child.gradeLevel, w.today, days.until)
+  const owed = owedOf(invoices.data?.items ?? [], w.today)
+
+  return (
+    <section aria-labelledby={id} className={CARD}>
+      <div className="flex items-center gap-3.5">
+        <Avatar name={`${child.firstName} ${child.lastName}`} personId={child.studentId} personKind="student" size="lg" decorative className="h-14 w-14 text-lg" />
+        <div className="min-w-0">
+          <h2 id={id} className="ef-display m-0 text-phone-title3 font-semibold leading-7" data-clarity-mask="true">{child.firstName}</h2>
+          {child.gradeLevel && <p className="m-0 text-sm text-text-secondary">{w.classOf(child)}</p>}
+        </div>
+      </div>
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        {mark?.kind === 'atSchool' && (
+          <Line icon={CircleCheck}>{mark.time ? t('parentToday.atSchoolSince', { time: w.time(mark.time) }) : t('parentToday.atSchool')}{offBus}</Line>
+        )}
+        {mark?.kind === 'late' && <Line icon={Clock}>{mark.time ? t('parentToday.cameInLate', { time: w.time(mark.time) }) : t('parentToday.markedLate')}</Line>}
+        {mark?.kind === 'absent' && <Line icon={CircleX}>{t('familyToday.absent')}</Line>}
+        {mark?.kind === 'excused' && <Line icon={CircleCheck}>{t('familyToday.excused')}</Line>}
+        {mark?.kind === 'notMarked' && <Line icon={Clock}>{t('familyToday.notMarked')}</Line>}
+        {due && (
+          <Line icon={BookOpen}>
+            {due.day ? t('parentToday.assignmentsDay', { count: due.count, n: w.n(due.count), day: w.day(due.day) }) : t('parentToday.assignmentsWeek', { count: due.count, n: w.n(due.count) })}
+          </Line>
+        )}
+        {exam && (
+          <Line icon={FileText}>
+            {exam.begins
+              ? term ? t('parentToday.termExamsBegin', { term, day: w.day(exam.date) }) : t('parentToday.examsBegin', { day: w.day(exam.date) })
+              : term ? t('parentToday.termExamsOn', { term, day: w.day(exam.date) }) : t('parentToday.examsOn', { day: w.day(exam.date) })}
+          </Line>
+        )}
+        {!owed && <Line icon={Wallet}>{t('familyToday.paidUp')}</Line>}
+      </ul>
+      {owed && (
+        <div className="flex items-center gap-3 border-t-[0.5px] border-separator pt-3.5 phone:flex-col phone:items-stretch">
+          <div className="min-w-0 flex-1">
+            <b className="block text-phone-body font-semibold tabular-nums">{t('familyToday.due', { amount: money(owed.amount) })}</b>
+            <span className={cn('block text-phone-footnote', owed.daysLate > 0 ? 'text-state-warning-fg' : 'text-text-secondary')}>
+              {owed.daysLate > 0
+                ? t('familyToday.dueLate', { what: owed.what ?? t('familyToday.fees'), count: owed.daysLate, n: w.n(owed.daysLate) })
+                : t('familyToday.dueOn', { what: owed.what ?? t('familyToday.fees'), day: formatSchoolDate(owed.dueDate, 'monthDay', { language: w.language }) })}
+            </span>
+          </div>
+          {feesHref && (
+            <a href={feesHref} className={cn(buttonVariants({ variant: primary ? 'filled' : 'gray', size: 'md' }), 'no-underline phone:h-12 phone:w-full phone:text-base')}>
+              {t('familyToday.pay')}
+            </a>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function rowsOf(rows: readonly UpRow[], w: ReturnType<typeof useWords>, term: string | undefined) {
+  const { t } = w
+  return rows.map((r) => {
+    const names = w.names(r.kids.map((k) => k.firstName))
+    const only = r.kids.length === 1 ? r.kids[0] : undefined
+    const until = r.until ? t('parentToday.until', { time: w.time(r.until) }) : undefined
+    let title: string = r.title
+    let sub: (string | undefined)[] = [names, until]
+    if (r.kind === 'exams') {
+      title = r.begins
+        ? term ? t('parentToday.termExamsBeginTitle', { term }) : t('parentToday.examsBeginTitle')
+        : term ? t('parentToday.termExamsTitle', { term }) : t('parentToday.examsTitle')
+      sub = [names]
+    }
+    if (r.kind === 'meeting') {
+      const classroom = only && (only as ChildOfMine).section ? w.classOf(only as ChildOfMine) : ''
+      if (classroom) title = t('parentToday.meetingFor', { class: classroom })
+      const booking = meetingText(r.meeting, w)
+      sub = [classroom ? undefined : names, r.meeting?.location, until, booking]
+    }
+    return {
+      key: r.key,
+      date: { day: r.time ? w.time(r.time) : t('familyToday.allDay'), date: r.date === w.today ? t('familyToday.title') : weekdayName(weekdayOf(r.date), w.language) },
+      title,
+      sub: sub.filter(Boolean).join(' · '),
+    }
+  })
+}
+
+function meetingText(meeting: Booking | undefined, w: ReturnType<typeof useWords>): string | undefined {
+  if (!meeting) return undefined
+  return meeting.time ? w.t('parentToday.booked', { time: w.time(meeting.time) }) : w.t('parentToday.notBooked')
+}
+
+function ComingUp({ schoolId, kids, days, term, href }: { schoolId: string; kids: ChildOfMine[]; days: FamilyDays; term?: string; href: Href }) {
+  const w = useWords()
+  const { t } = w
+  const now = useSchoolClock(w.timeZone)
+  const meeting = useParentMeeting(schoolId, w.today, days.until, kids.map((k) => k.studentId))
+  const names = w.names(kids.map((k) => k.firstName))
+  const calendar = href('calendar')
+
+  if (days.isLoading) return null
+  if (days.isError) {
+    return <OverviewSection title={t('familyToday.comingUp')} rows={[]} error={<ErrorState size="inline" title={t('familyToday.calendarError')} onRetry={days.retry} />} />
+  }
+  const { rows, inWeek } = comingUpFor({ days: days.days, kids, today: w.today, now, until: days.until, meeting })
+
+  return (
+    <OverviewSection
+      title={t('familyToday.comingUp')}
+      summary={<span data-clarity-mask="true">{rows.length ? t('familyToday.forKids', { names }) : t('familyToday.nothingSoon')}</span>}
+      rows={rowsOf(rows, w, term)}
+      foot={calendar ? { text: t('familyToday.inWeek', { count: inWeek, n: w.n(inWeek) }), label: t('familyToday.seeCalendar'), href: calendar } : undefined}
+    />
+  )
+}
+
+function Cards({ schoolId, list, days, term, href }: { schoolId: string; list: ChildAccess[]; days: FamilyDays; term?: string; href: Href }) {
+  const { t } = useTranslation('portal')
+  const feesHref = href('family-fees')
+  return (
+    <div className="mb-5.5 grid gap-4.5 [grid-template-columns:repeat(auto-fill,minmax(320px,1fr))] phone:grid-cols-1">
+      {list.map((c, i) => (
+        c.state === 'checking' ? <CardSkeleton key={c.child.studentId} />
+          : c.state === 'failed' ? <ErrorState key={c.child.studentId} size="inline" title={t('parentToday.childFailed', { name: c.child.firstName })} onRetry={c.retry} />
+            : <ChildCard key={c.child.studentId} schoolId={schoolId} child={c.child} days={days} term={term} feesHref={feesHref} primary={i === 0} />
+      ))}
+    </div>
+  )
+}
+
+function Loading() {
+  const { t } = useTranslation('portal')
+  return (
+    <div aria-busy="true">
+      <p className="sr-only" role="status">{t('parentToday.loading')}</p>
+      <div className="mb-5.5 grid gap-4.5 [grid-template-columns:repeat(auto-fill,minmax(320px,1fr))] phone:grid-cols-1">
+        <CardSkeleton />
+        <CardSkeleton />
+      </div>
+      <div className="overflow-hidden rounded-2xl border-[0.5px] border-separator bg-background-secondary">
+        {[0, 1, 2].map((i) => <SkeletonRow key={i} index={i} kind="today" lead="tile" />)}
+      </div>
+    </div>
+  )
+}
+
+function Parent({ schoolId, href }: Props) {
+  useFramePage()
+  const w = useWords()
+  const { t } = w
+  const { date } = useHomeGreeting()
+  const term = useTermName(schoolId, w.today)
+  const family = useMyChildren(schoolId)
+  const days = useFamilyDays(schoolId, w.today)
+  const checked = family.children.every((c) => c.state !== 'checking')
+  const seen = family.children.filter((c) => c.state === 'ok').map((c) => c.child)
+
+  return (
+    <>
+      <PageTitle title={t('familyToday.title')} line={term ? <>{date} <span className="text-text-tertiary">· {term}</span></> : date} />
+      <div data-page-offline="" className="contents">
+        <OfflineBanner className="mb-5" />
+      </div>
+      {family.isLoading ? (
+        <Loading />
+      ) : family.error ? (
+        <PortalAccessError error={family.error} portal="parent" onRetry={family.refetch} />
+      ) : family.children.length === 0 ? (
+        <ErrorState size="page" title={t('noChildren.title')} description={t('noChildren.body')} />
+      ) : (
+        <>
+          <Cards schoolId={schoolId} list={family.children} days={days} term={term} href={href} />
+          {/* Waits for every child to be checked, so no name the parent may not see is ever drawn. */}
+          {checked && seen.length > 0 && <ComingUp schoolId={schoolId} kids={seen} days={days} term={term} href={href} />}
+        </>
+      )}
+    </>
+  )
+}
+
+export function ParentPage(props: Props) {
+  return (
+    <PortalRoleProvider value="Parent">
+      <Parent {...props} />
+    </PortalRoleProvider>
+  )
+}
