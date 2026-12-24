@@ -260,7 +260,12 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
     const list = new Intl.ListFormat(locale, { type: 'conjunction' })
     return list.format(lost.map((m) => t(`takeAttendance.marked.${m.status === 'late' ? 'late' : m.status === 'present' ? 'here' : 'absent'}`, { name: m.name })))
   }, [lost, locale, t])
-  const cancel = useCallback(() => (lost.length > 0 ? setAsking(true) : back()), [lost.length, back])
+  // While the roll is saving there is nothing to leave: Cancel waits, on the page and in the task bar.
+  const cancel = useCallback(() => {
+    if (saving) return
+    if (lost.length > 0) setAsking(true)
+    else back()
+  }, [saving, lost.length, back])
   useFramePage()
   const phone = useIsPhone()
   const coarse = useMediaQuery('(hover: none) and (pointer: coarse)')
