@@ -71,7 +71,7 @@ export function OverviewBell({ periods, now, mine, current, next, end, label, cl
             <b className="font-semibold text-text-primary">{current}</b>{next && ` · ${next}`}
           </span>
         )}
-        <span className="absolute right-0 top-0 whitespace-nowrap">{end}</span>
+        <span className="absolute right-0 top-0 whitespace-nowrap phone:hidden">{end}</span>
       </div>
     </div>
   )

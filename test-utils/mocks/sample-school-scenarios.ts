@@ -117,7 +117,8 @@ const QUIET_MORNING: readonly HttpHandler[] = [
   // Every class has its teacher and no cover is worth a line: the frame still lists who is away.
   http.get(`${A}/sections`, ({ request }) => {
     const q = new URL(request.url).searchParams
-    if (q.get('view') !== 'timetable' || q.get('from')) return
+    // Only the whole school's day: one teacher's or one class's is left as it is.
+    if (q.get('view') !== 'timetable' || ['from', 'teacher', 'staffId', 'studentId', 'sectionId'].some((k) => q.get(k))) return
     const periods = periodsOn(TODAY).map((p) => ({ ...p, cover: { substituteStaffId: p.cover?.substituteStaffId ?? p.staff[0]?.staffId ?? '' }, coverNeeded: false }))
     return HttpResponse.json({ date: TODAY, schoolId: SAMPLE.school.id, isSchoolDay: true, bell: { bellScheduleId: null, name: null, dayType: null, source: 'class_periods' }, periods })
   }),

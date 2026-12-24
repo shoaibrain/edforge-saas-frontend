@@ -4,9 +4,10 @@
  * stays off; a button shows only where its page exists on uat (TD-1).
  */
 import { useMemo, useRef } from 'react'
-import { BookOpen, FileText, Presentation } from 'lucide-react'
+import { BookOpen, FileText, MessageSquare, Pencil, Presentation } from 'lucide-react'
+import { useAcadFlag } from '@edforge/abac'
 import { useOwnPapers } from '@edforge/api-client/hooks'
-import { Avatar, buttonVariants, ErrorState, JobChip, OfflineBanner, OverviewBell, OverviewNeeds, OverviewPair, OverviewSection, OverviewTask, Skeleton, SkeletonRow, useOnlineStatus } from '@edforge/ui'
+import { Avatar, buttonVariants, ErrorState, JobChip, OfflineBanner, OverviewBell, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, OverviewTask, Skeleton, SkeletonRow, useOnlineStatus, cn } from '@edforge/ui'
 import { schoolToday } from '@edforge/date-utils'
 import { useFramePage } from '@edforge/config/dock-place'
 import { useSettings } from '../../../lib/shell-context'
@@ -35,6 +36,10 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
   const today = schoolToday(settings.timezone)
   useFramePage()
   const now = useSchoolClock(settings.timezone)
+  // Parts with no page behind them yet: drawn only where their flag is on (the capture build), leading nowhere there.
+  const scores = useAcadFlag('acadTodayEnterScores') ? '#' : null
+  const messageParents = useAcadFlag('acadTodayMessageParents') ? '#' : null
+  const addPaper = useAcadFlag('acadTodayAddPaper') ? '#' : null
   const read = useTeacherToday(schoolId, today, now, settings.timezone ?? undefined)
   // The time the page's figures are from: the last moment the day was read while online.
   const online = useOnlineStatus()
@@ -81,12 +86,14 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
             figure
             line={card.line}
             extra={bell && <OverviewBell mine {...bell} />}
-            action={roll && <a className={buttonVariants({ variant: 'filled' })} href={roll}>Take attendance</a>}
+            action={roll && <a className={cn(buttonVariants({ variant: 'filled' }), 'touch:text-base phone:text-base')} href={roll}>Take attendance</a>}
           />
         )}
         {homework && (
-          <nav aria-label="Your usual jobs" className="mb-4.5 flex flex-wrap gap-2">
+          <nav aria-label="Your usual jobs" className="mb-4.5 flex gap-2 phone:-mx-4 phone:overflow-x-auto phone:px-4 phone:[scrollbar-width:none] [&>*]:flex-none flex-wrap phone:flex-nowrap">
             <JobChip href={homework} icon={<BookOpen aria-hidden="true" />}>Give homework</JobChip>
+            {scores && <JobChip href={scores} icon={<Pencil aria-hidden="true" />}>Enter scores</JobChip>}
+            {messageParents && home && <JobChip href={messageParents} icon={<MessageSquare aria-hidden="true" />}>{`Message ${home.view.title.replace('Your class, ', '')} parents`}</JobChip>}
           </nav>
         )}
         {day && (
@@ -115,7 +122,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
         )}
       </>
     )
-  }, [read, href])
+  }, [read, href, scores, messageParents])
 
   return (
     <>
@@ -126,7 +133,11 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
       </div>
       {body}
       {read.state !== 'loading' && (
-        <OverviewNeeds title={PAPERS_TITLE} rows={papers.map((p) => ({ key: p.key, tile: PEOPLE_TILE, title: p.title, sub: p.sub }))} />
+        <OverviewNeeds title={PAPERS_TITLE} rows={papers.map((p) => ({
+          key: p.key, tile: PEOPLE_TILE, title: p.title, sub: p.sub,
+          action: addPaper ? <OverviewPill href={addPaper}>Add your new license</OverviewPill> : undefined,
+          open: addPaper ? { href: addPaper, label: 'Add your new license' } : undefined,
+        }))} />
       )}
       {up.state === 'failed' && (
         <OverviewSection title={COMING_UP_TITLE} rows={[]} error={<ErrorState size="inline" title="Couldn't load what's coming up. The rest of Today is up to date." onRetry={up.retry} />} />
