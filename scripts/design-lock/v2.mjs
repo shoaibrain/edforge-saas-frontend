@@ -29,6 +29,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { LOCKED_FIELDS, goldenKey } from './map-check.mjs'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const LOCK_FILE = join(ROOT, 'design.lock.json')
@@ -164,12 +165,18 @@ export async function build(designDir, record, previousMap = { screens: {} }, pr
     return undefined
   }
   const current = { modules }
+  const golden = {}
   for (const [key, entry] of Object.entries(previousMap.screens ?? {})) {
-    const now = screens[key]
+    const g = goldenKey(key)
+    const now = screens[g ? g.base : key]
     if (!now || entry.status === 'not built yet' || entry.design !== now.design || entry.place !== now.place) continue
     const before = hashOf(previousLock, entry.design)
-    if (before && before === hashOf(current, now.design)) screens[key] = entry
+    if (!before || before !== hashOf(current, now.design)) continue
+    // A golden capture keeps its page's route; every other locked field follows its frame.
+    if (g) golden[key] = { ...entry, ...Object.fromEntries(LOCKED_FIELDS.filter((f) => f !== 'route').map((f) => [f, now[f]])) }
+    else screens[key] = entry
   }
+  Object.assign(screens, golden)
 
   const lock = {
     $comment:
