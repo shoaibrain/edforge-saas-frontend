@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { I18N_RESOURCES } from '@edforge/i18n/resources'
 import type { ReactNode } from 'react'
 
 const navigate = vi.fn()
@@ -8,6 +9,9 @@ const forgotPassword = vi.fn()
 const confirmForgotPassword = vi.fn()
 const toastSuccess = vi.fn()
 
+
+/** The shipped hint, read from the English locale so the test follows the copy. */
+const INVALID_EMAIL = I18N_RESOURCES.en.auth.invalidEmail
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
   Link: ({ to, children, className }: { to: string; children: ReactNode; className?: string }) => (
@@ -75,7 +79,7 @@ afterEach(() => {
 
 async function reachCodeStep(user: ReturnType<typeof userEvent.setup>) {
   render(<ForgotPasswordPage />)
-  await user.type(screen.getByLabelText(/^email/i), 'asha@school.edu')
+  await user.type(screen.getByLabelText(/^email/i), 'asha@school.example')
   await user.click(screen.getByRole('button', { name: 'Send code' }))
   await screen.findByRole('heading', { name: 'Enter verification code' })
 }
@@ -92,7 +96,7 @@ describe('ForgotPasswordPage — email step', () => {
     render(<ForgotPasswordPage />)
     await user.type(screen.getByLabelText(/^email/i), 'asha@school')
     await user.click(screen.getByRole('button', { name: 'Send code' }))
-    expect(await screen.findByText('Enter a valid email address, like name@school.edu.')).toBeInTheDocument()
+    expect(await screen.findByText(INVALID_EMAIL)).toBeInTheDocument()
     expect(screen.getByLabelText(/^email/i)).toHaveAttribute('aria-invalid', 'true')
     expect(forgotPassword).not.toHaveBeenCalled()
   })
@@ -109,12 +113,12 @@ describe('ForgotPasswordPage — email step', () => {
     const user = userEvent.setup()
     render(<ForgotPasswordPage />)
     expect(screen.getByTestId('crayon-logo')).toHaveAttribute('data-base', 'false')
-    await user.type(screen.getByLabelText(/^email/i), '  asha@school.edu ')
+    await user.type(screen.getByLabelText(/^email/i), '  asha@school.example ')
     expect(screen.getByTestId('crayon-logo')).toHaveAttribute('data-base', 'true')
     await user.click(screen.getByRole('button', { name: 'Send code' }))
-    await waitFor(() => expect(forgotPassword).toHaveBeenCalledWith('asha@school.edu'))
+    await waitFor(() => expect(forgotPassword).toHaveBeenCalledWith('asha@school.example'))
     expect(await screen.findByRole('heading', { name: 'Enter verification code' })).toBeInTheDocument()
-    expect(screen.getByText(/asha@school\.edu/)).toBeInTheDocument()
+    expect(screen.getByText(/asha@school\.example/)).toBeInTheDocument()
     expect(screen.getByTestId('crayon-logo')).toHaveAttribute('data-mid', 'true')
   })
 
@@ -129,7 +133,7 @@ describe('ForgotPasswordPage — email step', () => {
     forgotPassword.mockRejectedValue(cognitoError('LimitExceededException'))
     const user = userEvent.setup()
     render(<ForgotPasswordPage />)
-    await user.type(screen.getByLabelText(/^email/i), 'asha@school.edu')
+    await user.type(screen.getByLabelText(/^email/i), 'asha@school.example')
     await user.click(screen.getByRole('button', { name: 'Send code' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Too many attempts. Please try again later.')
     expect(screen.getByRole('heading', { name: 'Reset your password' })).toBeInTheDocument()
@@ -170,7 +174,7 @@ describe('ForgotPasswordPage — reset step', () => {
     await fillReset(user, ' 123456 ')
     expect(screen.getByTestId('crayon-logo')).toHaveAttribute('data-stem', 'true')
     await user.click(screen.getByRole('button', { name: 'Reset password' }))
-    await waitFor(() => expect(confirmForgotPassword).toHaveBeenCalledWith('asha@school.edu', '123456', GOOD_PASSWORD))
+    await waitFor(() => expect(confirmForgotPassword).toHaveBeenCalledWith('asha@school.example', '123456', GOOD_PASSWORD))
     expect(await screen.findByRole('heading', { name: 'Password updated' })).toBeInTheDocument()
     expect(screen.getByTestId('crayon-logo')).toHaveAttribute('data-mode', 'done')
     expect(toastSuccess).toHaveBeenCalled()
