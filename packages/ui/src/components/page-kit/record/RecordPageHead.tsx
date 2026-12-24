@@ -20,6 +20,8 @@ export interface RecordContact {
 export interface RecordPageHeadProps {
   name: string
   photoUrl?: string | null
+  /** The record's id, for the generated picture when there is no photo. */
+  personId?: string | null
   personKind?: AvatarKind
   /** The line under the name: "Grade 8 B · Homeroom teacher Claire Greene". */
   context?: ReactNode
@@ -35,13 +37,14 @@ export interface RecordPageHeadProps {
   className?: string
 }
 
-export function RecordPageHead({ name, photoUrl, personKind = 'user', context, status, line, contact, contactLabel, actions, className }: RecordPageHeadProps) {
+export function RecordPageHead({ name, photoUrl, personId, personKind = 'user', context, status, line, contact, contactLabel, actions, className }: RecordPageHeadProps) {
   return (
     <>
       <div className={cn('mb-5 flex items-start gap-4 phone:mx-0 phone:mb-4 phone:mt-1 phone:flex-col phone:items-center phone:gap-2 phone:text-center', className)}>
         <Avatar
           name={name}
           photoUrl={photoUrl}
+          personId={personId}
           personKind={personKind}
           decorative
           className="h-18 w-18 text-2xl phone:h-22 phone:w-22 phone:text-phone-title1"
