@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 
-const h = vi.hoisted(() => ({ phone: false }))
-vi.mock('@edforge/ui', async (original) => ({ ...(await original<object>()), useIsPhone: () => h.phone }))
+const h = vi.hoisted(() => ({ screen: 'desktop' as 'phone' | 'tablet' | 'desktop' }))
+vi.mock('@edforge/ui', async (original) => ({ ...(await original<object>()), useBreakpoint: () => h.screen }))
 vi.mock('@edforge/i18n', () => ({
   useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en' } }),
 }))
@@ -17,7 +17,7 @@ const data = (days?: ReturnType<typeof day>[], calendarSystem = 'gregorian') =>
 
 afterEach(() => {
   cleanup()
-  h.phone = false
+  h.screen = 'desktop'
 })
 
 describe('DailyCollectionsChart', () => {
@@ -34,9 +34,22 @@ describe('DailyCollectionsChart', () => {
   })
 
   it('shows the latest days as columns on a phone', () => {
-    h.phone = true
+    h.screen = 'phone'
     render(<DailyCollectionsChart data={data([day('2026-12-01', 100), day('2026-12-02', 400)])} />)
     expect(screen.getByText('overviewPage.charts.daily.titlePhone')).toBeInTheDocument()
+    expect(document.querySelector('[data-heat]')).toBeNull()
+  })
+
+  it('names the weekdays over the calendar', () => {
+    render(<DailyCollectionsChart data={data([day('2026-12-01', 100)])} />)
+    expect(screen.getByText('Sun')).toBeInTheDocument()
+    expect(screen.getByText('Sat')).toBeInTheDocument()
+  })
+
+  it('shows columns with their amounts on a tablet too', () => {
+    h.screen = 'tablet'
+    render(<DailyCollectionsChart data={data([day('2026-12-01', 100), day('2026-12-02', 400)])} />)
+    expect(screen.getAllByText('Rs 400').length).toBeGreaterThan(0)
     expect(document.querySelector('[data-heat]')).toBeNull()
   })
 
@@ -48,7 +61,7 @@ describe('DailyCollectionsChart', () => {
   })
 
   it('numbers phone columns by the BS day on a BS school', () => {
-    h.phone = true
+    h.screen = 'phone'
     render(<DailyCollectionsChart data={data([day('2026-12-16', 100)], 'bikram_sambat')} />)
     expect(screen.getAllByText('1').length).toBeGreaterThan(0)
   })
