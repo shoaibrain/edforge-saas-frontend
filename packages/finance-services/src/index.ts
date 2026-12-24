@@ -393,7 +393,7 @@ export { useInvoiceNumbers } from './hooks/useInvoiceNumbers'
 
 // Whole-list reads and school calendar data for the redesigned Finance pages
 export { getFamilyMembers, getGradingPeriods, listFamilies, type GradingPeriod } from './services/school-calendar.service'
-export { financeYearKeys, useYearInvoices, useYearInvoicePages, YEAR_INVOICE_PAGE, useSchoolOpenInvoices, useSchoolStudentAccounts, useSchoolPaymentHistory, useGradingPeriods, useSchoolFamilies, useFamiliesMembers } from './hooks/useFinanceYear'
+export { financeYearKeys, useYearInvoices, useYearInvoicePages, YEAR_INVOICE_PAGE, useSchoolOpenInvoices, useSchoolStudentAccounts, useSchoolPaymentHistory, useGradingPeriods, useSchoolFamilies, useLoadSchoolFamilies, useFamiliesMembers } from './hooks/useFinanceYear'
 
 export {
   closeDrawer,
@@ -448,3 +448,29 @@ export {
   useRefundRequests,
   useStartRefund,
 } from './hooks/useRefundRequests'
+
+export {
+  billingToolKeys,
+  decisionFor,
+  paidBills,
+  useBilledTwiceDecisions,
+  useCounterMethods,
+  useDecideBilledTwice,
+  useDraftDuplicates,
+  useOwedBySection,
+  usePayBills,
+  useSaveCounterMethods,
+  type BilledPair,
+  type BilledTwiceDecision,
+  type BillShare,
+  type CounterMethod,
+  type CounterMethods,
+  type DecideBilledTwice,
+  type DraftDuplicate,
+  type DraftDuplicates,
+  type DraftRun,
+  type OwedBySection,
+  type PayBillsRequest,
+  type PayBillsStarted,
+  type SectionsOwed,
+} from './hooks/useBillingTools'
