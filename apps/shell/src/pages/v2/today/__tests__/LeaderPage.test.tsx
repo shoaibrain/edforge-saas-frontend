@@ -185,6 +185,22 @@ describe('LeaderPage (principal)', () => {
     expect(screen.queryByText('4 exams aren’t written yet')).toBeNull()
   })
 
+  it('gives the admin This week after the counter once everyone is marked, and stops chasing late invoices', () => {
+    attendance.notMarked = 0
+    attendance.quiet = true
+    render(<LeaderPage persona="admin" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByRole('heading', { name: 'This week' })).toBeInTheDocument()
+    expect(screen.getByText('Nothing else needs you today. Exams begin Friday.')).toBeInTheDocument()
+    expect(screen.queryByText('24 invoices are late')).not.toBeInTheDocument()
+    attendance.notMarked = 26
+    attendance.quiet = false
+  })
+
+  it('opens the late invoices on the Invoices list while the by-bill view is not built', () => {
+    render(<LeaderPage persona="admin" schoolId="s" href={(to) => (to === 'accounts/by-bill#late' ? null : `/${to}`)} />)
+    expect(screen.getByRole('link', { name: 'See 24 late invoices' })).toHaveAttribute('href', '/finance/invoices?status=overdue')
+  })
+
   it('says staff attendance couldn’t load in its own place', () => {
     awayRead.failed = true
     render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
