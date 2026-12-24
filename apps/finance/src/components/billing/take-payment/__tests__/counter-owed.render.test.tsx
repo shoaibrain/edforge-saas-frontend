@@ -22,6 +22,7 @@ vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => false }))
 vi.mock('@edforge/finance-services', () => ({
   useDownloadReceiptPdf: () => ({ mutate: vi.fn() }),
   useSchoolFamilies: () => ({ data: [] }),
+  useLoadSchoolFamilies: () => () => {},
   useSearchStudents: () => ({ data: undefined, isLoading: false }),
 }))
 vi.mock('../../../../layouts/FinanceLayout', () => ({ useFinanceSettings: () => ({ calendarSystem: 'gregorian', currency: 'NPR' }) }))

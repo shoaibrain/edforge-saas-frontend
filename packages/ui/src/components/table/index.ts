@@ -1,5 +1,5 @@
 export { DataTable, type DataTableProps, type RowGroup } from './DataTable'
-export { TableToolbar, BulkBar, type TableView } from './Toolbar'
+export { TableToolbar, BulkBar, PresetRow, type PresetRowProps, type TableView } from './Toolbar'
 export {
   TableBeside,
   QuickLookCard,
@@ -41,3 +41,4 @@ export {
   type SheetRowTap,
   type BulkScope,
 } from './sheet'
+export { RoleTable, sheetFor, type RoleSheets, type RoleTableProps } from './roles'
