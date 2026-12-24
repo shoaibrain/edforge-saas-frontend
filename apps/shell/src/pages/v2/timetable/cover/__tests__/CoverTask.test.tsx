@@ -1,0 +1,75 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import type { CoverOffer, CoverOfferAction } from '@edforge/api-client/hooks'
+import { coverFree, drawnOffer } from '../../../../../../../../test-utils/mocks/sample-school-cover'
+
+type Options = { onSuccess?: (o: CoverOffer) => void; onError?: (e: unknown) => void }
+const server = vi.hoisted(() => ({
+  offers: [] as CoverOffer[],
+  toasts: [] as { message: string; onUndo?: () => void }[],
+  posted: [] as unknown[],
+  patched: [] as CoverOfferAction[],
+  fail: null as string | null,
+}))
+
+const answer = (offer: CoverOffer, options?: Options) =>
+  server.fail ? options?.onError?.({ response: { data: { code: server.fail } } }) : options?.onSuccess?.(offer)
+
+vi.mock('@edforge/api-client/hooks', () => ({
+  useCoverFree: () => ({ state: 'ready', data: coverFree(), refetch: vi.fn() }),
+  useCoverOffers: () => ({ state: 'ready', data: { items: server.offers }, refetch: vi.fn() }),
+  useOfferCover: () => ({ isPending: false, mutate: (body: unknown, o?: Options) => { server.posted.push(body); answer(drawnOffer('asked'), o) } }),
+  useCoverOfferAction: () => ({ isPending: false, mutate: (body: CoverOfferAction, o?: Options) => { server.patched.push(body); answer(drawnOffer('asked'), o) } }),
+  useSectionsSummary: () => ({ data: { items: [] } }),
+  useTimetable: () => ({ data: { periods: [] } }),
+}))
+vi.mock('@edforge/ui', async (actual) => ({ ...(await actual<object>()), showHigToast: (t: { message: string; onUndo?: () => void }) => server.toasts.push(t) }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
+vi.mock('../../../../../stores/auth.store', () => ({ useAuthStore: (select: (s: unknown) => unknown) => select({ user: { name: 'Sam Porter' } }) }))
+vi.mock('../../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'America/Denver' }) }))
+vi.mock('../../../../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserAvatar: () => null }))
+
+import { CoverTask } from '../CoverTask'
+
+const { period, free } = coverFree()
+const task = () => <CoverTask schoolId="s" sectionId={period.sectionId} classPeriodId={period.classPeriodId} />
+const press = (name: RegExp | string) => fireEvent.click(screen.getByRole('button', { name }))
+const pick = (name: string | null) => fireEvent.click(screen.getByRole('radio', { name: new RegExp(name ?? '') }))
+
+beforeEach(() => Object.assign(server, { offers: [], toasts: [], posted: [], patched: [], fail: null }))
+
+describe('Cover a class: what a failed or repeated save leaves behind', () => {
+  it('a failed Assign that did land shows the cover, with Done and no retry that would undo it', () => {
+    server.fail = 'SERVER_ERROR'
+    const view = render(task())
+    press('Assign')
+    expect(screen.getByText('Couldn’t assign it.')).toBeInTheDocument()
+    server.offers = [drawnOffer('covered')]
+    view.rerender(task())
+    expect(screen.queryByText('Couldn’t assign it.')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+    server.patched = []
+    press('Done')
+    expect(server.patched).toEqual([])
+  })
+
+  it('asking a second teacher while one ask waits says so and sends nothing', () => {
+    server.offers = [drawnOffer('asked')]
+    render(task())
+    pick(free[1].name)
+    press('Ask')
+    expect(screen.getByRole('status')).toHaveTextContent(`Couldn’t ask. Still waiting for ${free[0].name}.`)
+    expect(server.posted).toEqual([])
+    expect(screen.getByRole('button', { name: 'Assign' })).toBeInTheDocument()
+    pick(free[0].name)
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('Ask again has no Undo, so the first ask stays', () => {
+    server.offers = [drawnOffer('asked')]
+    render(task())
+    press('Ask again')
+    expect(server.patched).toEqual([{ offerId: 'cover-0', action: 'remind' }])
+    expect(server.toasts).toEqual([{ message: `Asked ${free[0].name} again` }])
+  })
+})

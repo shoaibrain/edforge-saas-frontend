@@ -80,6 +80,9 @@ const atClock = (iso: string, timeZone: string | undefined) => clock(hhmmIn(time
 
 type Act = 'ask' | 'assign' | 'release'
 
+/** `waitingFor`: not a failed save; one ask already waits on someone else, so this one can't go. */
+type Failed = { act: Act; who: string; staffId?: string; reminder?: boolean; waitingFor?: string }
+
 export interface CoverTaskProps {
   schoolId: string
   sectionId: string
@@ -131,7 +134,13 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
   const list = free.data?.free ?? []
   const [picked, setPicked] = useState<string | null>(null)
   const pick = list.find((s) => s.staffId === picked) ?? list.find((s) => askedOf(s.staffId)) ?? list[0]
-  const [failed, setFailed] = useState<{ act: Act; who: string } | null>(null)
+  const [lastFailed, setFailed] = useState<Failed | null>(null)
+  // A lost reply can leave a save that did land: once the offers show it, its failure is gone,
+  // and nothing but a failed release is ever retried as a release.
+  const landed = lastFailed?.act === 'ask' && !lastFailed.reminder && !!lastFailed.staffId && !!askedOf(lastFailed.staffId)
+  const failed = lastFailed && !landed && (lastFailed.act === 'release') === !!taken ? lastFailed : null
+  const retry = failed && !failed.waitingFor ? failed.act : null
+  const waitingNames = () => open?.offeredTo.map((t) => t.name).filter(Boolean).join(' and ') || 'someone else'
 
   const title = head ? coverTitle(head) : 'Cover a class'
   const leave = () => (window.history.length > 1 ? window.history.back() : void navigate({ to: '/home' }))
@@ -174,40 +183,46 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
     return frame(<TaskLoadError title={LOAD_FAILED} onRetry={() => void free.refetch()} />, leaveOnly)
   }
 
-  const fail = (what: Act, who: string) => (error: unknown) => {
+  const fail = (tried: Failed) => (error: unknown) => {
     const { code } = readApiError(error)
-    // Someone else answered first: the offers read says who, so the sheet shows it.
+    // Someone else got there first: the offers read says who, so the sheet shows it.
     if (code === 'COVER_OFFER_TAKEN' || code === 'COVER_ALREADY_COVERED' || code === 'COVER_OFFER_EXISTS' || code === 'COVER_OFFER_WITHDRAWN') {
       offers.refetch()
       free.refetch()
+      if (code === 'COVER_OFFER_EXISTS') setFailed({ ...tried, waitingFor: waitingNames() })
       return
     }
-    setFailed({ act: what, who })
+    setFailed(tried)
   }
 
   const run = (what: Act) => {
     setFailed(null)
     if (what === 'release') {
-      if (taken) act.mutate({ offerId: taken.offerId, action: 'release' }, { onError: fail('release', taken.substitute?.name ?? '') })
+      if (taken) act.mutate({ offerId: taken.offerId, action: 'release' }, { onError: fail({ act: 'release', who: taken.substitute?.name ?? '' }) })
       return
     }
     if (!pick) return
     const name = pick.name ?? ''
+    const tried = { act: what, who: name, staffId: pick.staffId }
     if (what === 'ask') {
-      const onSuccess = (o: CoverOffer) => showHigToast({ message: `Asked ${name}`, onUndo: () => act.mutate({ offerId: o.offerId, action: 'withdraw' }) })
-      if (open && askedOf(pick.staffId)) act.mutate({ offerId: open.offerId, action: 'remind' }, { onSuccess, onError: fail('ask', name) })
-      else offer.mutate({ sectionId, classPeriodId, staffIds: [pick.staffId] }, { onSuccess, onError: fail('ask', name) })
+      // A reminder has no Undo: withdrawing would cancel the first ask with it.
+      if (open && askedOf(pick.staffId)) act.mutate({ offerId: open.offerId, action: 'remind' }, { onSuccess: () => showHigToast({ message: `Asked ${name} again` }), onError: fail({ ...tried, reminder: true }) })
+      else if (open) setFailed({ ...tried, waitingFor: waitingNames() })
+      else offer.mutate({ sectionId, classPeriodId, staffIds: [pick.staffId] }, { onSuccess: (o: CoverOffer) => showHigToast({ message: `Asked ${name}`, onUndo: () => act.mutate({ offerId: o.offerId, action: 'withdraw' }) }), onError: fail(tried) })
       return
     }
     const onSuccess = (o: CoverOffer) =>
       showHigToast({ message: `${name} is covering ${head ? coverTitle(head, true).replace(/^Cover /, '') : 'the class'}`, onUndo: () => act.mutate({ offerId: o.offerId, action: 'release' }) })
-    if (open) act.mutate({ offerId: open.offerId, action: 'assign', staffId: pick.staffId }, { onSuccess, onError: fail('assign', name) })
-    else offer.mutate({ sectionId, classPeriodId, staffIds: [pick.staffId], assign: pick.staffId }, { onSuccess, onError: fail('assign', name) })
+    if (open) act.mutate({ offerId: open.offerId, action: 'assign', staffId: pick.staffId }, { onSuccess, onError: fail(tried) })
+    else offer.mutate({ sectionId, classPeriodId, staffIds: [pick.staffId], assign: pick.staffId }, { onSuccess, onError: fail(tried) })
   }
   const busy = offer.isPending || act.isPending
-  const failLine = failed ? (
+  // Nothing failed to save, so the commit keeps its own word: the reason sits on the foot's line.
+  const notSent = failed?.waitingFor ? <span role="status">{`Couldn’t ask. Still waiting for ${failed.waitingFor}.`}</span> : undefined
+  const failLine = failed && !notSent ? (
     <>
-      <b>{failed.act === 'assign' ? 'Couldn’t assign it.' : failed.act === 'ask' ? 'Couldn’t ask.' : 'Couldn’t undo it.'}</b> {failed.act === 'release' ? 'The cover stays.' : `${firstName(failed.who)} wasn’t told.`}
+      <b>{failed.act === 'assign' ? 'Couldn’t assign it.' : failed.act === 'ask' ? 'Couldn’t ask.' : 'Couldn’t undo it.'}</b>{' '}
+      {failed.act === 'release' ? 'The cover stays.' : `${firstName(failed.who)} wasn’t told.`}
     </>
   ) : undefined
   const offline = !online ? (
@@ -234,7 +249,7 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
         outcome={`Covered at ${atClock(taken.substitute.acceptedAt, tz)}`}
         failed={failLine}
         quiet={{ label: 'Undo', onPress: () => run('release') }}
-        commit={{ label: failed ? 'Try again' : 'Done', onPress: failed ? () => run('release') : leave }}
+        commit={{ label: retry ? 'Try again' : 'Done', onPress: retry ? () => run('release') : leave }}
         busy={busy ? 'Saving…' : undefined}
       />,
     )
@@ -258,7 +273,10 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
                   type="button"
                   role="radio"
                   aria-checked={on}
-                  onClick={() => setPicked(s.staffId)}
+                  onClick={() => {
+                    setPicked(s.staffId)
+                    setFailed(null)
+                  }}
                   className="flex min-h-14 w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-4 py-2 text-left font-sans text-inherit outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-tint"
                 >
                   <Avatar name={s.name ?? ''} personId={s.staffId} personKind="staff" size="md" />
@@ -277,11 +295,11 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
       )}
     </>,
     <TaskCommit
-      outcome={phone || !pick ? undefined : waiting ? `Waiting for ${firstName(pick.name ?? '')}` : pick.name}
+      outcome={notSent ?? (phone || !pick ? undefined : waiting ? `Waiting for ${firstName(pick.name ?? '')}` : pick.name)}
       failed={failLine}
       wayOut={{ label: 'Cancel', onPress: leave }}
       quiet={{ label: waiting ? 'Ask again' : 'Ask', onPress: () => run('ask'), enabled: !!pick }}
-      commit={{ label: failed ? 'Try again' : 'Assign', onPress: () => run(failed?.act ?? 'assign'), enabled: !!pick }}
+      commit={{ label: retry ? 'Try again' : 'Assign', onPress: () => run(retry ?? 'assign'), enabled: !!pick }}
       busy={busy ? 'Saving…' : undefined}
     />,
   )
