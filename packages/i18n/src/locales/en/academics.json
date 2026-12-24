@@ -2409,10 +2409,6 @@
     },
     "phone": {
       "back": "Classrooms",
-      "todayGroup": "Today",
-      "classGroup": "Class",
-      "progressGroup": "Progress",
-      "progressSub": "Attendance this month and marks this term",
       "notTaken": "Not marked yet today",
       "taken": "Taken · {{present}} of {{total}} present",
       "search": "Search by name or student number",
@@ -2425,10 +2421,8 @@
       "yours": "Your classrooms",
       "noGrade": "No grade",
       "listTitle": "Classrooms",
-      "listSearch": "Search by class or teacher",
       "noMatch": "No classroom matches. Clear the search or the filter.",
       "ofMarked": "{{recorded}} of {{total}}",
-      "notTakenShort": "Not marked",
       "gradeFilter": "Grade",
       "allGrades": "All grades",
       "daySummary_one": "{{total}} classroom · {{marked}} marked today · {{notYet}} not yet",
@@ -2463,8 +2457,6 @@
       "editSection": "Edit classroom",
       "printRoster": "Roster PDF",
       "backToClassrooms": "Back to Classrooms",
-      "openGradebook": "Open Gradebook",
-      "openAttendance": "Open Attendance",
       "takeAttendance": "Take Attendance",
       "loadMore": "Load More",
       "loading": "Loading...",
@@ -2474,7 +2466,6 @@
       "saveChanges": "Save Changes",
       "saving": "Saving...",
       "creating": "Creating...",
-      "createSection": "Create Section",
       "closeClassroom": "Close classroom…",
       "deleteClassroom": "Delete",
       "deleteOnlyEmpty": "Only a classroom with no students"
@@ -2483,25 +2474,16 @@
       "tabs": "Classrooms tabs",
       "classroomTabs": "Classroom tabs",
       "sectionActions": "Classroom actions",
-      "closeDrawer": "Close drawer",
-      "addTopic": "Add topic",
       "attachments": "Attachments:"
     },
     "empty": {
       "sectionNotFound": "Classroom not found",
       "sectionNotFoundDescription": "This classroom may have been removed, or you don't have access to it."
     },
-    "gradebook": {
-      "classAverage": "class average"
-    },
     "context": {
-      "activeSections": "active sections",
-      "across": "across",
       "courses": "courses",
-      "studentsEnrolled": "students enrolled",
       "grading": "Grading",
-      "complete": "complete",
-      "recordedToday": "recorded today"
+      "complete": "complete"
     },
     "card": {
       "noTeacherAssigned": "No teacher assigned"
@@ -2510,8 +2492,7 @@
       "course": "Course",
       "teacher": "Teacher",
       "room": "Room",
-      "period": "Period",
-      "notAssigned": "Not assigned"
+      "period": "Period"
     },
     "classwork": {
       "title": "All Classwork",
@@ -2526,21 +2507,12 @@
       "add": "Add",
       "editTitle": "Edit Classwork",
       "createTitle": "Create Classwork",
-      "editing": "Editing",
       "type": "Type",
-      "titleLabel": "Title",
       "titlePlaceholder": "e.g. Chapter 3 Reading Response",
-      "titleRequired": "Title is required",
       "description": "Description",
-      "instructionsPlaceholder": "Add instructions or details...",
-      "topicLabel": "Topic",
-      "noTopic": "No topic",
       "dueDate": "Due Date",
-      "pointsPossible": "Points Possible",
-      "visibility": "Visibility",
       "draft": "Draft",
       "published": "Published",
-      "discardTitle": "Discard changes?",
       "typePlural": {
         "assignment": "Assignments",
         "quiz": "Quizzes",
@@ -3309,7 +3281,6 @@
           "transportation": "Transportation",
           "other": "Other"
         },
-        "addNote": "Add a note",
         "notePlaceholder": "Note",
         "counts": "{{present}} present · {{absent}} absent · {{tardy}} late · {{excused}} excused · {{unmarked}} not marked",
         "needReasonCount": "{{count}} needs a reason",
@@ -3646,16 +3617,13 @@
       "noPeriod": "Period not set",
       "room": "Room {{room}}",
       "noRoom": "Room not set",
-      "editClassroom": "Edit classroom",
       "notSchoolDay": "Not a school day by the school calendar.",
-      "allClear": "Nothing needs doing here today.",
       "todo": {
         "attendance": "Attendance not marked today",
         "blanks": "{{count}} blank mark to fill in",
         "blanks_other": "{{count}} blank marks to fill in"
       },
       "comingUp": "Coming up",
-      "gradesDue": "{{term}} grades due",
       "glance": "This classroom at a glance",
       "recent": "Recent classwork"
     },
@@ -3677,8 +3645,6 @@
     },
     "pushed": {
       "back": "Classrooms",
-      "studentCount_one": "{{value}} student",
-      "studentCount_other": "{{value}} students",
       "today": "Today",
       "class": "Class",
       "progress": "Progress",
@@ -3698,8 +3664,6 @@
       "timetable": "Timetable",
       "daysRange": "{{from}} to {{to}}",
       "marks": "{{what}} marks",
-      "marksOf": "{{entered}} of {{total}}",
-      "monthAttendance": "Attendance this month",
       "absent3": "Absent 3+ days",
       "takeAttendance": "Take attendance",
       "enterMarks": "Enter marks"
@@ -3712,12 +3676,6 @@
     "name": "Family name",
     "notes": "Notes",
     "members": "Members",
-    "memberCount": "{{count}} member",
-    "memberCount_other": "{{count}} members",
-    "addMember": "Add student",
-    "removeMember": "Remove student",
-    "relationshipNote": "Relationship note",
-    "createFamily": "New family",
     "deleteConfirm": "Remove family {{name}}? Students are unlinked but not deleted.",
     "searchPlaceholder": "Search families by name…",
     "created": "Family created",
@@ -3747,7 +3705,6 @@
       "searchError": "Couldn't search families. Please try again.",
       "searchHint": "Type at least two characters to search.",
       "linkSelected": "Link",
-      "linking": "Linking…",
       "createAndLink": "Create & link",
       "creating": "Creating…",
       "familyNameLabel": "Family name",
@@ -4430,7 +4387,6 @@
       "legendClosed": "Holiday or weekend · {{count}}",
       "legendClosed_other": "Holidays or weekends · {{count}}",
       "table": "2 · Grades and students",
-      "tableSub": "{{students}} students in {{grades}} grades. Days are student-days: a student counts once a day, however many classrooms they attend.",
       "tableSubRoll": "{{students}} students enrolled at some point this month in {{grades}} grades · {{wholeMonth}} enrolled the whole month. Days are student-days: a student counts once a day, however many classrooms they attend.",
       "viewLabel": "Show",
       "gradesOnly": "Grades only",
@@ -4461,7 +4417,6 @@
       "allRow_other": "All grades · {{count}} students",
       "tableNote": "Grade rows always count every student in the grade. Search and filters change what's shown here, not what's downloaded.",
       "download": "Download",
-      "downloadSub": "{{month}} · {{students}} students · {{grades}} grades",
       "downloadSubRoll": "{{month}} · {{students}} enrolled at some point · {{wholeMonth}} the whole month · {{grades}} grades",
       "schoolDays": "School days",
       "onCalendar": "{{count}} on the calendar",
@@ -4539,8 +4494,7 @@
       "pending": {
         "usage": "Course usage",
         "status": "Make inactive",
-        "standards": "Standards",
-        "gradeRules": "Compulsory subjects"
+        "standards": "Standards"
       },
       "title": "Curriculum",
       "inactive": "Inactive",

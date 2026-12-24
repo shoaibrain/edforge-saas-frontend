@@ -83,6 +83,20 @@ describe('OverviewNeeds', () => {
     expect(onSelect).toHaveBeenCalledOnce()
   })
 
+  it('makes the whole row the link on a phone, with no button', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width'), media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+    render(
+      <OverviewNeeds
+        title="Not on the clock"
+        rows={[{ key: 'late', tile: <svg />, title: '24 invoices are late', action: <OverviewPill href="/late">See 24 late invoices</OverviewPill>, open: { href: '/late', label: 'See 24 late invoices' } }]}
+      />,
+    )
+    const row = screen.getByRole('link', { name: 'See 24 late invoices' })
+    expect(row).toHaveTextContent('24 invoices are late')
+    expect(screen.queryByText('See 24 late invoices')).toBeNull()
+    vi.unstubAllGlobals()
+  })
+
   it('shows the block error in place of the card, never the page', () => {
     render(<OverviewNeeds title="Not on the clock" rows={[]} error={<p>Couldn't load this.</p>} />)
     expect(screen.getByText("Couldn't load this.")).toBeInTheDocument()
