@@ -39,6 +39,9 @@ export function StaffLensPage({ lens, schoolId, href }: { lens: 'nurse' | 'couns
   const readAt = useRef<string | null>(null)
   if (online && up.state === 'ready') readAt.current = now
   const loading = up.state === 'loading' || follow.state === 'loading'
+  // A refresh that failed, or a page that is short, is not the whole list: it can never read as empty.
+  const short = follow.stale || !!follow.data?.partial || !!follow.data?.hasMore
+  const noList = follow.state === 'failed' || (follow.state === 'ready' && short && followed.length === 0)
   const calendar = href('calendar/week') ?? href('calendar/day')
 
   return (
@@ -55,13 +58,19 @@ export function StaffLensPage({ lens, schoolId, href }: { lens: 'nurse' | 'couns
         </div>
       ) : (
         <>
-          {follow.state === 'failed' && (
+          {noList && (
             <OverviewSection title={FOLLOW_UP_TITLE} rows={[]} error={<ErrorState size="inline" title="Couldn't load who needs following up. The rest of Today is up to date." onRetry={() => void follow.refetch()} />} />
           )}
-          {follow.state === 'ready' && follow.data && (
+          {!noList && follow.state === 'ready' && follow.data && (
             <OverviewSection
               title={FOLLOW_UP_TITLE}
-              summary={followed.length === 0 ? 'No one needs following up.' : follow.data.hasMore ? `${followed.length} of ${plural(follow.data.total, 'student')}.` : undefined}
+              // Only absences are read (referrals and students who ask are not recorded yet), so the empty line speaks of absences alone.
+              summary={
+                followed.length === 0 ? 'No absences are waiting for a note.'
+                : follow.stale || follow.data.partial ? 'This list may be missing students.'
+                : follow.data.hasMore ? `${followed.length} of ${plural(follow.data.total, 'student')}.`
+                : undefined
+              }
               rows={followed.map((r) => ({
                 key: r.studentId, round: true, lead: <Avatar name={r.name} personKind="student" />, title: r.title, sub: r.sub, subTone: 'warning' as const,
                 href: href('student-record', { studentId: r.studentId }) ?? undefined,

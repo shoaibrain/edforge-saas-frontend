@@ -1,11 +1,13 @@
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const asked = vi.hoisted(() => ({ followUps: [] as boolean[], exams: [] as unknown[] }))
+const asked = vi.hoisted(() => ({ followUps: [] as boolean[], exams: [] as unknown[], follow: {} as { state?: string; stale?: boolean; data?: object } }))
 vi.mock('@edforge/api-client/hooks', () => ({
   useAttendanceFollowUps: (_s: string, { canRead }: { canRead: boolean }) => {
     asked.followUps.push(canRead)
-    return canRead
+    return canRead && asked.follow.state
+      ? { refetch: () => {}, ...asked.follow, data: asked.follow.data && { date: '2027-02-10', schoolDays: [], total: 0, hasMore: false, items: [], ...asked.follow.data } }
+      : canRead
       ? { state: 'ready', data: { date: '2027-02-10', schoolDays: ['2027-02-08', '2027-02-09', '2027-02-10'], total: 1, hasMore: false, items: [{ studentId: 's1', studentName: 'Isaac Lawson', gradeLevel: '10', absentDates: ['2027-02-08', '2027-02-09', '2027-02-10'], absentToday: true }] } }
       : { state: 'off' }
   },
@@ -23,7 +25,7 @@ vi.mock('../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone
 
 import { StaffLensPage } from '../StaffLensPage'
 
-beforeEach(() => { asked.followUps = []; asked.exams = [] })
+beforeEach(() => { asked.followUps = []; asked.exams = []; asked.follow = {} })
 
 describe('the nurse’s and counselor’s Today', () => {
   it('gives the counselor the absences with no note and what is coming up, and no notes line', () => {
@@ -40,5 +42,31 @@ describe('the nurse’s and counselor’s Today', () => {
     expect(asked.exams[0]).toEqual({ withExams: false })
     expect(screen.getByText('First aid training')).toBeInTheDocument()
     expect(screen.queryByText(/Health room|Watch today|To follow up/)).toBeNull()
+  })
+
+  it('speaks of absences alone when the whole list is empty, since referrals are not read', () => {
+    asked.follow = { state: 'ready', data: {} }
+    render(<StaffLensPage lens="counselor" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByText('No absences are waiting for a note.')).toBeInTheDocument()
+    expect(screen.queryByText(/No one needs following up/)).toBeNull()
+  })
+
+  it.each([
+    ['did not load', { state: 'failed' }],
+    ['is partial', { state: 'ready', data: { partial: true } }],
+    ['has more pages', { state: 'ready', data: { hasMore: true, total: 3 } }],
+    ['could not refresh', { state: 'ready', stale: true, data: {} }],
+  ])('never reads as empty when the list %s', (_, follow) => {
+    asked.follow = follow
+    render(<StaffLensPage lens="counselor" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByText(/Couldn't load who needs following up/)).toBeInTheDocument()
+    expect(screen.queryByText(/No absences are waiting|No one needs following up/)).toBeNull()
+  })
+
+  it('says a partial list may be missing students', () => {
+    const item = { studentId: 's1', studentName: 'Isaac Lawson', absentDates: ['2027-02-10'], absentToday: true }
+    asked.follow = { state: 'ready', data: { partial: true, total: 1, items: [item] } }
+    render(<StaffLensPage lens="counselor" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByText('This list may be missing students.')).toBeInTheDocument()
   })
 })

@@ -11,7 +11,7 @@ function dayName(iso: string, today: string): string {
   return ms(today) - d.getTime() < 7 * 86_400_000 ? WEEKDAYS[d.getUTCDay()] : `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`
 }
 
-export function absenceLine(item: { absentDates: readonly string[]; absentToday: boolean }, schoolDays: readonly string[], today: string): string {
+function absenceLine(item: { absentDates: readonly string[]; absentToday: boolean }, schoolDays: readonly string[], today: string): string {
   const days = [...item.absentDates].sort()
   const first = days[0]
   if (!first) return 'Absent with no note yet'
