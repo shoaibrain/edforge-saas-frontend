@@ -19,6 +19,7 @@ export {
   type SelectOption,
   type SelectProps,
 } from './Select'
+export { NativeSelect, NativeSelectControl, type NativeSelectProps } from './NativeSelect'
 export {
   Combobox,
   ComboboxControl,
