@@ -7,7 +7,7 @@ const fetchNextPage = vi.fn()
 // A1: each row carries this year's classrooms and its term-to-date attendance rate.
 const students = [
   { studentId: 'a', firstName: 'Chandan', lastName: 'Gurung', currentGradeLevel: '6', status: 'active', dateOfBirth: '2015-01-01', guardians: [{ firstName: 'Hari', lastName: 'Gurung', relationship: 'father' }], sections: [{ sectionId: 's1', sectionName: 'Grade 6 A', sectionNumber: 'A' }], attendanceRate: { studentId: 'a', presentDays: 40, recordedDays: 60, rate: 66.7 } },
-  { studentId: 'b', firstName: 'Aahil', lastName: 'Ansari', currentGradeLevel: '3', status: 'active', dateOfBirth: '2018-01-01', guardians: [{ firstName: 'Aliman', lastName: 'Ansari', relationship: 'father' }], sections: [], attendanceRate: { studentId: 'b', presentDays: 60, recordedDays: 60, rate: 100 } },
+  { studentId: 'b', firstName: 'Aahil', lastName: 'Ansel', currentGradeLevel: '3', status: 'active', dateOfBirth: '2018-01-01', guardians: [{ firstName: 'Aliman', lastName: 'Ansel', relationship: 'father' }], sections: [], attendanceRate: { studentId: 'b', presentDays: 60, recordedDays: 60, rate: 100 } },
   { studentId: 'c', firstName: 'Liam', lastName: 'Import_49159', currentGradeLevel: '6', status: 'pending', guardians: [], sections: [], attendanceRate: { studentId: 'c', presentDays: 0, recordedDays: 0, rate: null } },
 ]
 
@@ -148,7 +148,7 @@ describe('useStudentsData', () => {
   it('reads the family members with the family list, not one read per family (NET-2)', () => {
     familyItems = [
       { id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung' }, memberStudentIds: ['a', 'c'] },
-      { id: 'f2', name: 'Ansari family', primaryContact: { name: 'Aliman Ansari' }, memberStudentIds: [] },
+      { id: 'f2', name: 'Ansel family', primaryContact: { name: 'Aliman Ansel' }, memberStudentIds: [] },
     ]
     const { result } = renderHook(() => useStudentsData('school-1'))
     expect(familiesArgs).toHaveBeenCalledWith('school-1', { limit: 200, includeMembers: true }, { enabled: true, staleTime: 5 * 60 * 1000 })

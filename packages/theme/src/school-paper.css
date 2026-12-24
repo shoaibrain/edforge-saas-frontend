@@ -79,3 +79,7 @@
 .sp-check span { font-size: 11px; line-height: 13px; color: #5b564e; }
 .ef-qr rect { fill: #ffffff; }
 .ef-qr path { fill: #000000; } /* the authenticator setup code (TwoStepSetupModal), black on white in both themes */
+/* A photo box with no photo holds the holder's initials (kit photoOf). */
+.sp-initials rect { fill: #e6e9ea; } .sp-initials text { fill: #55606a; }
+/* A letter sheet of cards lying on the screen (id-cards .idc-sheet): white paper, the same lift in every theme, the crop gap's dash. */
+.sp-sheet { background: #ffffff; box-shadow: 0 0 0 .5px rgba(0,0,0,.16), 0 2px 4px rgba(0,0,0,.06), 0 16px 40px rgba(0,0,0,.10); --crop: #c8c2b8; }

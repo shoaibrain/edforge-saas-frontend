@@ -36,7 +36,7 @@ vi.mock('@tanstack/react-router', () => ({
 
 import Page from '../index'
 
-const ACCOUNT = { id: 'a1', studentId: 'aahil', schoolId: 'sch-1', studentName: 'Aahil Ansari', gradeLevel: '3', balance: 9300, overdueAmount: 9300, totalPaid: 0, createdAt: '', updatedAt: '' }
+const ACCOUNT = { id: 'a1', studentId: 'aahil', schoolId: 'sch-1', studentName: 'Aahil Ansel', gradeLevel: '3', balance: 9300, overdueAmount: 9300, totalPaid: 0, createdAt: '', updatedAt: '' }
 
 const paths: string[] = []
 const record = ({ request }: { request: Request }) => {
@@ -72,7 +72,7 @@ afterEach(() => {
 describe('Student accounts reads (S4-07)', () => {
   it('reads one page of who owes and the summaries, once each, and nothing drained', async () => {
     renderPage()
-    await waitFor(() => expect(screen.getByText('Aahil Ansari')).toBeInTheDocument(), { timeout: 5000 })
+    await waitFor(() => expect(screen.getByText('Aahil Ansel')).toBeInTheDocument(), { timeout: 5000 })
     await waitFor(() => expect(reads('/dashboard/summary')).toHaveLength(1), { timeout: 5000 })
 
     expect(paths.filter((p) => /\/student-accounts(\?|$)/.test(p))).toEqual(['/finance/schools/sch-1/student-accounts?hasOutstandingBalance=true&enrollment=active&limit=50'])
@@ -90,7 +90,7 @@ describe('Student accounts reads (S4-07)', () => {
   it('a search reads the server, not the loaded rows', async () => {
     h.search = { q: 'aahil' }
     renderPage()
-    await waitFor(() => expect(screen.getByText('Aahil Ansari')).toBeInTheDocument(), { timeout: 5000 })
+    await waitFor(() => expect(screen.getByText('Aahil Ansel')).toBeInTheDocument(), { timeout: 5000 })
     expect(paths.filter((p) => /\/student-accounts(\?|$)/.test(p))).toEqual(['/finance/schools/sch-1/student-accounts?search=aahil&limit=50'])
   })
 })

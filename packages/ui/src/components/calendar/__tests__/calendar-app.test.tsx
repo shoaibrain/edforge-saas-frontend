@@ -231,8 +231,8 @@ describe('CalendarToolbar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Previous' }))
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
     expect([onToday, onPrevious, onNext].every((f) => f.mock.calls.length === 1)).toBe(true)
-    expect(screen.getByRole('button', { name: 'Month' })).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(screen.getByRole('button', { name: 'Term' }))
+    expect(screen.getByRole('radio', { name: 'Month' })).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(screen.getByRole('radio', { name: 'Term' }))
     expect(onViewChange).toHaveBeenCalledWith('schedule')
   })
 
@@ -314,10 +314,10 @@ describe('CalendarShell', () => {
     expect(screen.getByText('Term 3 · 57 school days left')).toBeInTheDocument()
     expect(screen.queryByText('Sidebar')).toBeNull()
     expect(screen.queryByText('Toolbar')).toBeNull()
-    const group = screen.getByRole('group', { name: 'View' })
-    expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual(['Term', 'Day', 'Month'])
-    expect(within(group).getByRole('button', { name: 'Term' })).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(within(group).getByRole('button', { name: 'Month' }))
+    const group = screen.getByRole('radiogroup', { name: 'View' })
+    expect(within(group).getAllByRole('radio').map((b) => b.textContent)).toEqual(['Term', 'Day', 'Month'])
+    expect(within(group).getByRole('radio', { name: 'Term' })).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(within(group).getByRole('radio', { name: 'Month' }))
     expect(onPhoneViewChange).toHaveBeenCalledWith('month')
   })
 
@@ -326,7 +326,7 @@ describe('CalendarShell', () => {
     await i18n.changeLanguage('ne')
     render(shell())
     expect(screen.getByRole('heading', { level: 1, name: 'पात्रो' })).toBeInTheDocument()
-    expect(within(screen.getByRole('group', { name: 'दृश्य' })).getAllByRole('button').map((b) => b.textContent)).toEqual([
+    expect(within(screen.getByRole('radiogroup', { name: 'दृश्य' })).getAllByRole('radio').map((b) => b.textContent)).toEqual([
       'सत्र',
       'दिन',
       'महिना',

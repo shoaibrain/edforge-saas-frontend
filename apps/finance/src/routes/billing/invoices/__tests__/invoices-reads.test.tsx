@@ -40,7 +40,7 @@ vi.mock('@tanstack/react-router', () => ({
 import Page from '../index'
 
 const INVOICE = {
-  id: 'i1', schoolId: 'sch-1', invoiceNumber: 'INV-0001', studentId: 'aahil', studentName: 'Aahil Ansari', gradeLevel: '3',
+  id: 'i1', schoolId: 'sch-1', invoiceNumber: 'INV-0001', studentId: 'aahil', studentName: 'Aahil Ansel', gradeLevel: '3',
   academicYear: '2083', billingPeriod: 'Kartik 2083', status: 'issued', issuedDate: '2026-10-20', dueDate: '2026-11-30',
   lineItems: [], subtotal: 9300, discountAmount: 0, taxAmount: 0, totalAmount: 9300, amountPaid: 0, amountDue: 9300,
   currency: 'NPR', createdAt: '2026-10-20T00:00:00Z', updatedAt: '2026-10-20T00:00:00Z',
