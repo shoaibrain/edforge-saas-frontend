@@ -66,6 +66,11 @@ describe('module sidebars (S2-15)', () => {
     expect(labels('people')).toEqual([['', ['Overview', 'Staff', 'Leave']]])
   })
 
+  it.each(ROLES)('offers the school’s Leave to %s only if the server gives it', (role) => {
+    const leads = ['TenantAdmin', 'Principal', 'VicePrincipal']
+    expect(sidebarFor(role, 'people').join().includes('Leave')).toBe(leads.includes(role))
+  })
+
   it.each(ROLES)('what %s sees in each module sidebar', (role) => {
     expect(Object.fromEntries(MODULES.map((m) => [m, sidebarFor(role, m)]))).toMatchSnapshot()
   })

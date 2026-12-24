@@ -3,7 +3,7 @@
  * names a source that did not answer, which is not the same as nothing waiting.
  * The count of it is `useApprovalsWaiting`.
  */
-import type { ApprovalInboxResponseDto, ApprovalNudgeRequestDto } from '@aibrains/shared-types'
+import type { ApprovalInboxResponseDto, ApprovalNudgeResponseDto, AttendanceNudgeRequestDto, MarksNudgeRequestDto } from '@aibrains/shared-types'
 import { apiGet, apiPost } from '../../index'
 import { countKeys } from '../useCounts'
 import { asStaff, useKindRead, useKindWrite, withSchool, type Access, type Id } from './read'
@@ -18,5 +18,10 @@ export function useApprovalsInbox(schoolId: Id, { canRead }: Access = {}) {
 
 /** Reminds the teachers of these classes that an exam's scores are still due. */
 export function useRemindScoresDue(schoolId: Id) {
-  return useKindWrite((body: Omit<ApprovalNudgeRequestDto, 'reason'>) => apiPost<{ results: unknown[] }>(withSchool('/academics/approvals/nudges', schoolId ?? ''), { ...body, reason: 'marks_not_entered' }, asStaff), [])
+  return useKindWrite((body: Omit<MarksNudgeRequestDto, 'reason'>) => apiPost<ApprovalNudgeResponseDto>(withSchool('/academics/approvals/nudges', schoolId ?? ''), { ...body, reason: 'marks_not_entered' }, asStaff), [])
+}
+
+/** Reminds the teachers of these classes that attendance was not taken on `date`. Each class answers for itself: sent, already sent, or why not. */
+export function useRemindAttendance(schoolId: Id) {
+  return useKindWrite((body: Omit<AttendanceNudgeRequestDto, 'reason'>) => apiPost<ApprovalNudgeResponseDto>(withSchool('/academics/approvals/nudges', schoolId ?? ''), { ...body, reason: 'attendance_not_taken' }, asStaff), [])
 }

@@ -180,4 +180,9 @@ describe("moduleNavGroups: a module's sidebar pages are the dock's places (FS-9)
   it('People: the dock\'s four', () => {
     expect(labels('people')).toEqual(['overview', 'staff', 'leave', 'attendance'])
   })
+  it('People: the school\'s Leave only for its leaders, as the server gives it', () => {
+    const leave = moduleNavGroups('people')[0].items.find((i) => i.id === 'people-leave')!
+    const offered = (role: string) => leave.visibleTo!({ globalRole: 'StandardUser', assignments: { s1: role } } as unknown as Parameters<NonNullable<typeof leave.visibleTo>>[0], 's1')
+    expect(['Principal', 'VicePrincipal', 'Staff', 'Teacher', 'Accountant', 'Nurse', 'Counselor'].filter(offered)).toEqual(['Principal', 'VicePrincipal'])
+  })
 })

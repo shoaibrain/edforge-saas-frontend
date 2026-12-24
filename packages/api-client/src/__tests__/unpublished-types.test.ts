@@ -7,18 +7,24 @@ import * as published from '@aibrains/shared-types'
 
 const names = Object.keys(published)
 
-it('the search types are not published, so we keep ours in useSchoolSearch.ts (edforge PR 2422)', () => {
-  expect(names, 'Published now: replace them').not.toContain('globalSearchResponseSchema')
+it('StaffActivity is not published, so we keep ours in kinds/unpublished.ts (edforge PR 2430)', () => {
+  expect(names.filter((known) => /activityBand|presenceSummary|presenceItem/i.test(known)), 'Published now: replace StaffActivity').toEqual([])
 })
 
-// The backend's schemas for these: attendanceFollowUpsResponseSchema and dashboardOverviewFamilyCountSchema.
 it.each([
-  [/followUps/i, 'AttendanceFollowUps in kinds/attendance.ts (edforge PR 2412)'],
-  [/dashboardOverview/i, 'familyCount in counts.ts (edforge PR 2407)'],
-])('nothing like %s is published, so we keep %s', (name, copy) => {
-  expect(names.filter((known) => name.test(known)), `Published now: replace ${copy}`).toEqual([])
+  ['putCalendarEventDetailSchema', 'DayEvents and DayEventDetail'],
+  ['guardianFormRemindResultSchema', 'FormReminded, and sent and skipped on NoticeReminded'],
+  ['leaveConversationResultSchema', 'Conversation.muted and event on ConversationPage'],
+  ['conversationRecipientsSchema', 'Recipient'],
+  ['absenceAutoNoticeSchema', 'AbsenceAutoNotice'],
+])('%s is not published, so we keep %s in kinds/unpublished.ts', (name, copy) => {
+  expect(names, `Published now: replace ${copy}`).not.toContain(name)
 })
 
-it.each(['notForCaller', 'switchedOff'])('the approvals inbox has no %s, so we keep InboxCounts in counts.ts (edforge PR 2408)', (list) => {
-  expect(Object.keys(published.approvalInboxResponseSchema.shape), 'Published now: replace InboxCounts').not.toContain(list)
+it('the staff summary has no leaveWaiting, so we keep WaitingLeave in kinds/unpublished.ts', () => {
+  expect(Object.keys(published.staffSummarySchema.shape), 'Published now: replace WaitingLeave').not.toContain('leaveWaiting')
+})
+
+it('messages from the school do not name the student, so we keep SchoolMessage in kinds/unpublished.ts (edforge PR 2497)', () => {
+  expect(Object.keys(published.systemInboxItemSchema.shape), 'Published now: replace SchoolMessage').not.toContain('studentId')
 })

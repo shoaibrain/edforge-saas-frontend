@@ -1,6 +1,9 @@
-import { forwardRef, type ButtonHTMLAttributes } from 'react'
+import { forwardRef, useCallback, useEffect, useState, type ButtonHTMLAttributes, type MouseEvent } from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn, focusRing } from '../utils'
+
+// The kit's button (.ef-btn): its press, easing and disabled look, and 44px high on touch.
+const KIT = 'transition-[background-color,transform,color] duration-fast [transition-timing-function:var(--ease-out),var(--ease-spring),ease] active:[transform:scale(.96)] motion-reduce:transition-[background-color] motion-reduce:[transition-timing-function:var(--ease-out)] motion-reduce:active:[transform:none] disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-45 disabled:active:[transform:none] aria-disabled:cursor-not-allowed aria-disabled:opacity-45 aria-disabled:active:[transform:none] touch:h-11'
 
 const buttonVariants = cva(
   // Base styles — use theme-aware focus ring. `ef-motion` is a motion hook only:
@@ -32,9 +35,17 @@ const buttonVariants = cva(
         // The kit's filled button (.ef-btn.filled), as on "Admit a student": tint ground, on-tint
         // text, tint-pressed on hover; the same size, press and disabled look as plain.
         filled:
-          'bg-[rgb(var(--tint))] font-semibold text-[rgb(var(--on-tint))] [&_svg]:size-[18px] hover:bg-[rgb(var(--tint-pressed))] transition-[background-color,transform,color] duration-fast [transition-timing-function:var(--ease-out),var(--ease-spring),ease] active:[transform:scale(.96)] motion-reduce:transition-[background-color] motion-reduce:[transition-timing-function:var(--ease-out)] motion-reduce:active:[transform:none] disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-45 disabled:active:[transform:none] aria-disabled:cursor-not-allowed aria-disabled:opacity-45 aria-disabled:active:[transform:none] touch:h-11',
+          cn('bg-[rgb(var(--tint))] font-semibold text-[rgb(var(--on-tint))] [&_svg]:size-[18px] hover:bg-[rgb(var(--tint-pressed))]', KIT),
         plain:
-          'bg-transparent font-semibold text-[rgb(var(--tint))] [&_svg]:size-[18px] hover:bg-[rgb(var(--tint-soft))] hover:text-[rgb(var(--tint-ink))] transition-[background-color,transform,color] duration-fast [transition-timing-function:var(--ease-out),var(--ease-spring),ease] active:[transform:scale(.96)] motion-reduce:transition-[background-color] motion-reduce:[transition-timing-function:var(--ease-out)] motion-reduce:active:[transform:none] disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-45 disabled:active:[transform:none] aria-disabled:cursor-not-allowed aria-disabled:opacity-45 aria-disabled:active:[transform:none] touch:h-11',
+          cn('bg-transparent font-semibold text-[rgb(var(--tint))] [&_svg]:size-[18px] hover:bg-[rgb(var(--tint-soft))] hover:text-[rgb(var(--tint-ink))]', KIT),
+        // .ef-btn.plain.ink: plain in tint-ink, for a quiet way on that is not the page's action.
+        'plain-ink': cn('bg-transparent font-semibold text-[rgb(var(--tint-ink))] [&_svg]:size-[18px] hover:bg-[rgb(var(--tint-soft))]', KIT),
+        // .ef-btn.gray: tertiary ground, primary text, a 3% darker hover.
+        gray: cn('bg-[rgb(var(--background-tertiary))] font-semibold text-[rgb(var(--text-primary))] [&_svg]:size-[18px] hover:brightness-[.97]', KIT),
+        // .ef-btn.danger-text: a removal said in danger text, a danger wash on hover.
+        'danger-text': cn('bg-transparent font-semibold text-[rgb(var(--state-danger-fg))] [&_svg]:size-[18px] hover:bg-[rgb(var(--state-danger-bg))]', KIT),
+        // .ef-btn.danger-fill: the red button that confirms a removal.
+        'danger-fill': cn('bg-[rgb(var(--action-danger-bg))] font-semibold text-[rgb(var(--action-danger-fg))] [&_svg]:size-[18px]', KIT),
       },
       size: {
         // Phones: 44px tap targets (Apple HIG); desktop keeps the compact heights.
@@ -44,7 +55,7 @@ const buttonVariants = cva(
         icon: 'h-10 w-10 phone:h-11 phone:w-11 rounded-lg',
       },
     },
-    compoundVariants: [{ variant: ['plain', 'filled'], class: 'rounded-xl leading-5.5' }],
+    compoundVariants: [{ variant: ['plain', 'filled', 'plain-ink', 'gray', 'danger-text', 'danger-fill'], class: 'rounded-xl leading-5.5' }],
     defaultVariants: {
       variant: 'primary',
       size: 'md',
@@ -55,48 +66,83 @@ const buttonVariants = cva(
 export interface ButtonProps
   extends ButtonHTMLAttributes<HTMLButtonElement>,
   VariantProps<typeof buttonVariants> {
+  /**
+   * Saving (M-11, R-20): the label and the width stay, clicks are ignored (no
+   * second request) without moving focus, and after 300ms a spinner shows, so
+   * a quick save never flashes one. It takes the leading icon's place, or sits
+   * over the start padding when there is none.
+   */
   isLoading?: boolean
+}
+
+/** A save quicker than this shows no spinner at all (M-11). */
+export const BUSY_SPINNER_DELAY_MS = 300
+
+function useDelayedFlag(on: boolean, delayMs: number): boolean {
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    if (!on) {
+      setShown(false)
+      return
+    }
+    const timer = window.setTimeout(() => setShown(true), delayMs)
+    return () => window.clearTimeout(timer)
+  }, [on, delayMs])
+  return on && shown
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   (
-    { className, variant, size, isLoading, children, disabled, ...props },
+    { className, variant, size, isLoading, children, disabled, onClick, ...props },
     ref
   ) => {
+    const busy = Boolean(isLoading)
+    const spinner = useDelayedFlag(busy, BUSY_SPINNER_DELAY_MS)
+    // Only the DOM tells a leading icon from a trailing one: the label between them is a text node.
+    const [iconSlot, setIconSlot] = useState(false)
+    const placeSpinner = useCallback((node: SVGSVGElement | null) => {
+      const next = node?.nextSibling
+      if (node) setIconSlot(next instanceof Element && next.matches('svg, .nav-ico'))
+    }, [])
+    // Busy stays focusable (a disabled button drops focus to the page), so it
+    // refuses the click itself; that also stops a form's Enter-key submit.
+    const guardedClick = (event: MouseEvent<HTMLButtonElement>) => {
+      if (busy) {
+        event.preventDefault()
+        return
+      }
+      onClick?.(event)
+    }
     return (
       <button
         ref={ref}
-        className={cn(buttonVariants({ variant, size }), className)}
-        disabled={disabled || isLoading}
+        className={cn(buttonVariants({ variant, size }), spinner && !iconSlot && 'relative', className)}
+        disabled={disabled}
+        aria-busy={busy || undefined}
+        aria-disabled={(busy && !disabled) || undefined}
+        data-busy={busy ? (spinner ? 'spinner' : '') : undefined}
+        onClick={guardedClick}
         {...props}
       >
-        {isLoading ? (
-          <>
-            <svg
-              className="animate-spin h-4 w-4"
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <circle
-                className="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                strokeWidth="4"
-              />
-              <path
-                className="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-              />
-            </svg>
-            <span>Loading...</span>
-          </>
-        ) : (
-          children
+        {spinner && (
+          <svg
+            ref={placeSpinner}
+            className={cn(
+              'ef-btn-spinner animate-spin',
+              iconSlot ? 'ef-btn-spinner--slot h-4 w-4 shrink-0' : 'absolute start-0.5 top-1/2',
+              // sm has 12px of padding, so its mark is 8px to stay clear of the label.
+              !iconSlot && (size === 'sm' ? '-mt-1 h-2 w-2' : '-mt-1.5 h-3 w-3'),
+            )}
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.5" />
+            <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+          </svg>
         )}
+        {children}
       </button>
     )
   }

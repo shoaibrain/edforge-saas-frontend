@@ -1,44 +1,61 @@
 /**
  * Message: conversations between people at the school. The server decides who
  * may write to whom. A send names its own `clientMessageId`, so a retry can't
- * send it twice.
+ * send it twice. Pass `role` for someone who is staff and a parent: they have
+ * a separate inbox, and write as a different person, in each.
  */
 import type {
-  ConversationListDto,
+  AbsenceTemplateDto,
+  AbsenceTextSendDto,
+  ConversationAttachmentDownloadDto,
+  ConversationAttachmentThumbnailDto,
+  ConversationAttachmentUploadDto,
   ConversationMessageDto,
-  ConversationMessagesDto,
+  MarkSystemMessageReadDto,
   MarkWhatsappDto,
+  MessageAttachmentDto,
+  SendAbsenceTextDto,
   SendConversationMessageDto,
   StartConversationDto,
   StartConversationResultDto,
+  UpdateAbsenceTemplateDto,
   WhatsappQueueDto,
 } from '@aibrains/shared-types'
-import { apiGet, apiPost } from '../../index'
-import { given, metaFor, seg, useKindPages, useKindRead, useKindWrite, type Access, type Id, type ListPage } from './read'
+import type { RoleContext } from '../../index'
+import { apiGet, apiPost, apiPut } from '../../index'
+import { asStaff, given, metaFor, seg, SLOW_MS, useKindPages, useKindRead, useKindWrite, withSchool, type Access, type Id, type ListPage } from './read'
+import { store } from './store'
+import type { AbsenceAutoNotice, Conversation, ConversationPage, Recipient, SchoolMessage } from './unpublished'
 
 const BASE = '/messages/conversations'
-const quiet = metaFor()
+const ABSENCE = '/messages/guardians/absence'
 
 export const messageKeys = {
-  list: (schoolId: Id) => ['conversations', 'list', schoolId] as const,
+  list: (schoolId: Id, role?: RoleContext) => ['conversations', 'list', schoolId, role ?? null] as const,
+  recipients: (schoolId: Id, q: string, role?: RoleContext) => ['message-recipients', schoolId, q, role ?? null] as const,
   supervised: (schoolId: Id) => ['conversations', 'supervised', schoolId] as const,
-  messages: (schoolId: Id, conversationId: Id, before?: number) => ['conversations', 'messages', schoolId, conversationId, before ?? null] as const,
+  messages: (schoolId: Id, conversationId: Id, before?: number, role?: RoleContext) => ['conversations', 'messages', schoolId, conversationId, before ?? null, role ?? null] as const,
   supervisedMessages: (schoolId: Id, conversationId: Id, before?: number) => ['conversations', 'supervised-messages', schoolId, conversationId, before ?? null] as const,
+  file: (schoolId: Id, conversationId: Id, attachmentId: Id, part: 'file' | 'thumbnail', role?: RoleContext) => ['conversations', 'file', schoolId, conversationId ?? null, attachmentId, part, role ?? null] as const,
+  fromSchool: (schoolId: Id, role?: RoleContext) => ['school-messages', schoolId, role ?? null] as const,
   textQueue: (schoolId: Id) => ['whatsapp-queue', schoolId] as const,
+  absenceTemplate: (schoolId: Id) => ['absence-notes', schoolId, 'template'] as const,
+  absenceAuto: (schoolId: Id) => ['absence-notes', schoolId, 'automatic'] as const,
+  absenceNotes: (schoolId: Id, sendId: Id) => ['absence-notes', schoolId, 'sent', sendId] as const,
 }
 
 const touched = [['conversations']]
 
-async function conversationPage(path: string, schoolId: Id, cursor: string | undefined): Promise<ListPage<ConversationListDto['items'][number]>> {
-  const page = await apiGet<ConversationListDto>(path, given({ schoolId, cursor }), quiet)
+async function conversationPage(path: string, schoolId: Id, cursor: string | undefined, meta: ReturnType<typeof metaFor>): Promise<ListPage<Conversation>> {
+  const page = await apiGet<{ items: Conversation[]; cursor?: string }>(path, given({ schoolId, cursor }), meta)
   return { items: page.items, hasMore: !!page.cursor, lastEvaluatedKey: page.cursor }
 }
 
 /** The person's own conversations, with how many messages they have not read in each. */
-export function useConversations(schoolId: Id, { canRead }: Access = {}) {
+export function useConversations(schoolId: Id, { canRead, role }: Access = {}) {
   return useKindPages({
-    queryKey: messageKeys.list(schoolId),
-    fetch: (cursor) => conversationPage(BASE, schoolId, cursor),
+    queryKey: messageKeys.list(schoolId, role),
+    fetch: (cursor) => conversationPage(BASE, schoolId, cursor, metaFor(role)),
     ready: !!schoolId, feature: 'acadConversations', canRead,
   })
 }
@@ -47,48 +64,196 @@ export function useConversations(schoolId: Id, { canRead }: Access = {}) {
 export function useSupervisedConversations(schoolId: Id, { canRead }: Access = {}) {
   return useKindPages({
     queryKey: messageKeys.supervised(schoolId),
-    fetch: (cursor) => conversationPage(`${BASE}/supervised`, schoolId, cursor),
+    fetch: (cursor) => conversationPage(`${BASE}/supervised`, schoolId, cursor, asStaff),
     ready: !!schoolId, feature: 'acadConversations', canRead,
   })
 }
 
 /** Messages, newest page first. `nextBefore` in the answer asks for the older page. */
-export function useConversationMessages(schoolId: Id, conversationId: Id, { before, supervised = false, canRead }: Access & { before?: number; supervised?: boolean } = {}) {
+export function useConversationMessages(schoolId: Id, conversationId: Id, { before, supervised = false, canRead, role }: Access & { before?: number; supervised?: boolean } = {}) {
   const path = `${BASE}/${supervised ? 'supervised/' : ''}${seg(conversationId ?? '')}/messages`
   return useKindRead({
-    queryKey: supervised ? messageKeys.supervisedMessages(schoolId, conversationId, before) : messageKeys.messages(schoolId, conversationId, before),
-    fetch: () => apiGet<ConversationMessagesDto>(path, { schoolId, ...(before ? { before } : {}) }, quiet),
+    queryKey: supervised ? messageKeys.supervisedMessages(schoolId, conversationId, before) : messageKeys.messages(schoolId, conversationId, before, role),
+    fetch: () => apiGet<ConversationPage>(path, { schoolId, ...(before ? { before } : {}) }, supervised ? asStaff : metaFor(role)),
     ready: !!schoolId && !!conversationId, feature: 'acadConversations', canRead, staleTime: 0,
   })
 }
 
-export function useStartConversation(schoolId: Id) {
-  return useKindWrite((body: Omit<StartConversationDto, 'schoolId'>) => apiPost<StartConversationResultDto>(BASE, { ...body, schoolId }, quiet), touched)
+/** Starts a conversation. The server refuses files on it until its next release. */
+export function useStartConversation(schoolId: Id, role?: RoleContext) {
+  return useKindWrite((body: Omit<StartConversationDto, 'schoolId'>) => apiPost<StartConversationResultDto>(BASE, { ...body, schoolId }, metaFor(role)), touched)
 }
 
-export function useSendMessage(schoolId: Id, conversationId: Id) {
+export function useSendMessage(schoolId: Id, conversationId: Id, role?: RoleContext) {
   return useKindWrite(
-    (body: Omit<SendConversationMessageDto, 'schoolId'>) => apiPost<ConversationMessageDto>(`${BASE}/${seg(conversationId ?? '')}/messages`, { ...body, schoolId }, quiet),
+    (body: Omit<SendConversationMessageDto, 'schoolId'>) => apiPost<ConversationMessageDto>(`${BASE}/${seg(conversationId ?? '')}/messages`, { ...body, schoolId }, metaFor(role)),
     touched,
   )
 }
 
 /** Marks everything up to message number `seq` as read. */
-export function useMarkConversationRead(schoolId: Id, conversationId: Id) {
-  return useKindWrite((seq: number) => apiPost<{ read: true }>(`${BASE}/${seg(conversationId ?? '')}/read`, { schoolId, seq }, quiet), touched)
+export function useMarkConversationRead(schoolId: Id, conversationId: Id, role?: RoleContext) {
+  return useKindWrite((seq: number) => apiPost<{ read: true }>(`${BASE}/${seg(conversationId ?? '')}/read`, { schoolId, seq }, metaFor(role)), touched)
+}
+
+/** Stops or starts alerts for this person alone. The office's shared conversations can't be muted. */
+export function useMuteConversation(schoolId: Id, role?: RoleContext) {
+  return useKindWrite(
+    ({ conversationId, muted }: { conversationId: string; muted: boolean }) => apiPost<Conversation>(`${BASE}/${seg(conversationId)}/mute`, { schoolId, muted }, metaFor(role)),
+    touched,
+  )
+}
+
+/** Leaves a group of colleagues, the only kind a person can leave. The others see that they left. */
+export function useLeaveConversation(schoolId: Id) {
+  return useKindWrite((conversationId: string) => apiPost<{ left: true; conversationId: string }>(`${BASE}/${seg(conversationId)}/leave`, { schoolId }, asStaff), touched)
+}
+
+/** Who the person may write to, by name. `q` matches the start of any part of a name. */
+export function useRecipients(schoolId: Id, { q = '', canRead, role }: Access & { q?: string } = {}) {
+  const asked = q.trim()
+  return useKindPages<Recipient>({
+    queryKey: messageKeys.recipients(schoolId, asked, role),
+    fetch: async (cursor) => {
+      const page = await apiGet<{ items: Recipient[]; cursor?: string; partial?: true }>(`${BASE}/recipients`, given({ schoolId, q: asked, cursor }), metaFor(role))
+      return { items: page.items, hasMore: !!page.cursor, lastEvaluatedKey: page.cursor, partial: page.partial }
+    },
+    ready: !!schoolId, feature: 'acadConversations', canRead, awaitsRelease: true,
+  })
+}
+
+// ── From the school ─────────────────────────────────────────────────────────
+
+/** What the school sent this person: alerts, reminders and notices, newest first. Nobody can answer one. */
+export function useSchoolMessages(schoolId: Id, { canRead, role }: Access = {}) {
+  return useKindPages<SchoolMessage>({
+    queryKey: messageKeys.fromSchool(schoolId, role),
+    fetch: async (cursor) => {
+      const page = await apiGet<{ items: SchoolMessage[]; cursor?: string }>('/messages/system/inbox', given({ schoolId, cursor }), metaFor(role))
+      return { items: page.items, hasMore: !!page.cursor, lastEvaluatedKey: page.cursor }
+    },
+    ready: !!schoolId, feature: 'acadSystemMessages', canRead,
+  })
+}
+
+/** Marks one message read. It is named by both `sendId` and `deliveredAt`, as the inbox gave them. */
+export function useMarkSchoolMessageRead(schoolId: Id, role?: RoleContext) {
+  return useKindWrite(
+    ({ sendId, deliveredAt }: Omit<MarkSystemMessageReadDto, 'schoolId'>) => apiPost<{ read: true }>('/messages/system/read', { schoolId, sendId, deliveredAt }, metaFor(role)),
+    [messageKeys.fromSchool(schoolId, role)],
+  )
+}
+
+// ── The office's inbox ──────────────────────────────────────────────────────
+
+/**
+ * Gives a family's conversation to someone in the office, or to the person
+ * themselves with no `staffId`. `version` is `office.version` as last read: when
+ * someone else was first, the server refuses with `CONVERSATION_VERSION_CONFLICT`.
+ * Offer this only on a conversation that has `office`.
+ */
+export function useAssignConversation(schoolId: Id) {
+  return useKindWrite(
+    ({ conversationId, ...body }: { conversationId: string; staffId?: string; version: number }) => apiPost<Conversation>(`${BASE}/${seg(conversationId)}/assign`, { ...body, schoolId }, asStaff),
+    touched,
+  )
+}
+
+/** Closes a family's conversation for the office. The family's next message opens it again. */
+export function useCloseConversation(schoolId: Id) {
+  return useKindWrite(
+    ({ conversationId, version }: { conversationId: string; version: number }) => apiPost<Conversation>(`${BASE}/${seg(conversationId)}/close`, { schoolId, version }, asStaff),
+    touched,
+  )
+}
+
+// ── Files ───────────────────────────────────────────────────────────────────
+
+const filesOf = (conversationId: Id) => (conversationId ? `${BASE}/${seg(conversationId)}/attachments` : `${BASE}/draft-attachments`)
+
+/**
+ * Uploads a PDF, JPEG or PNG of up to 5 MB and gives the id a message names it
+ * by. `conversationId` is null for the first message of a new conversation,
+ * which the server takes from its next release.
+ */
+export function useUploadMessageFile(schoolId: Id, conversationId: string | null, role?: RoleContext) {
+  return useKindWrite(async (file: File) => {
+    const { attachmentId, uploadUrl } = await apiPost<ConversationAttachmentUploadDto>(filesOf(conversationId), { schoolId, fileName: file.name, fileType: file.type, fileSize: file.size }, metaFor(role))
+    await store(uploadUrl, file)
+    return attachmentId
+  }, [])
+}
+
+/** A file and its safety check. `downloadUrl` is there once `scan` is clean, and lasts a few minutes. */
+export function useMessageFile(schoolId: Id, conversationId: string | null, attachmentId: Id, { canRead, role }: Access = {}) {
+  return useKindRead({
+    queryKey: messageKeys.file(schoolId, conversationId, attachmentId, 'file', role),
+    fetch: () => apiGet<ConversationAttachmentDownloadDto & MessageAttachmentDto>(`${filesOf(conversationId)}/${seg(attachmentId ?? '')}`, { schoolId }, metaFor(role)),
+    ready: !!schoolId && !!attachmentId, feature: ['acadConversations', 'acadMessageAttachments'], canRead, staleTime: 0, awaitsRelease: conversationId === null,
+  })
+}
+
+/** An image's small copy. Ask only for a file whose `thumbnail` is true. */
+export function useMessageThumbnail(schoolId: Id, conversationId: Id, attachmentId: Id, { canRead, role }: Access = {}) {
+  return useKindRead({
+    queryKey: messageKeys.file(schoolId, conversationId, attachmentId, 'thumbnail', role),
+    fetch: () => apiGet<ConversationAttachmentThumbnailDto>(`${filesOf(conversationId)}/${seg(attachmentId ?? '')}/thumbnail`, { schoolId }, metaFor(role)),
+    ready: !!schoolId && !!conversationId && !!attachmentId, feature: ['acadConversations', 'acadMessageAttachments'], canRead, staleTime: SLOW_MS, awaitsRelease: true,
+  })
 }
 
 // ── Absence notes ───────────────────────────────────────────────────────────
 
+/** The school's approved note. `missing` until someone writes and approves one. */
+export function useAbsenceNoteTemplate(schoolId: Id, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: messageKeys.absenceTemplate(schoolId),
+    fetch: () => apiGet<AbsenceTemplateDto>(`${ABSENCE}/template`, { schoolId }, asStaff),
+    ready: !!schoolId, feature: 'acadAbsenceTexts', canRead, staleTime: SLOW_MS,
+  })
+}
+
+/** Saves the note. Saving it is approving it. */
+export function useSaveAbsenceNoteTemplate(schoolId: Id) {
+  return useKindWrite((body: UpdateAbsenceTemplateDto) => apiPut<AbsenceTemplateDto>(withSchool(`${ABSENCE}/template`, schoolId ?? ''), body, asStaff), [messageKeys.absenceTemplate(schoolId)])
+}
+
+type AbsentStudents = Pick<SendAbsenceTextDto, 'date' | 'studentIds'>
+
+/**
+ * Asks who is still absent, without sending or keeping anything. Leave out a
+ * student whose reason is `not_absent` or, from the server's next release,
+ * `register_not_final`: their attendance for the day isn't finished. `status`
+ * and `counts` are about text messages, which EdForge doesn't send: never show them.
+ */
+export function useCheckAbsenceNotes(schoolId: Id) {
+  return useKindWrite((students: AbsentStudents) => apiPost<AbsenceTextSendDto>(ABSENCE, { ...students, schoolId, dryRun: true, whatsapp: true }, asStaff), [])
+}
+
+/** Puts the families of absent students on the queue. Sending the same `requestId` again queues nobody twice. */
+export function useQueueAbsenceNotes(schoolId: Id) {
+  return useKindWrite((students: AbsentStudents & { requestId: string }) => apiPost<AbsenceTextSendDto>(ABSENCE, { ...students, schoolId, whatsapp: true }, asStaff), [messageKeys.textQueue(schoolId)])
+}
+
+/** One round of absence notes. A teacher gets only their own students. */
+export function useAbsenceNotes(schoolId: Id, sendId: Id, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: messageKeys.absenceNotes(schoolId, sendId),
+    fetch: () => apiGet<AbsenceTextSendDto>(`${ABSENCE}/${seg(sendId ?? '')}`, { schoolId }, asStaff),
+    ready: !!schoolId && !!sendId, feature: 'acadAbsenceTexts', canRead,
+  })
+}
+
 /**
  * Absence note: the queue staff work through, one family at a time, each with
- * a message ready to send from their own phone. The server asks for the right
- * to edit students; opening it to office staff and teachers is edforge #2373.
+ * a message ready to send from their own phone. The office sends, leaders look,
+ * and a teacher sees their own students, from the server's next release; until
+ * then it asks for the right to edit students.
  */
 export function useAbsenceNoteQueue(schoolId: Id, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: messageKeys.textQueue(schoolId),
-    fetch: () => apiGet<WhatsappQueueDto>('/messages/whatsapp/queue', { schoolId }, quiet),
+    fetch: () => apiGet<WhatsappQueueDto>('/messages/whatsapp/queue', { schoolId }, asStaff),
     ready: !!schoolId, feature: 'acadWhatsappQueue', canRead,
   })
 }
@@ -96,7 +261,23 @@ export function useAbsenceNoteQueue(schoolId: Id, { canRead }: Access = {}) {
 /** What was done with one family: the chat was opened, or they were skipped. Never "delivered". */
 export function useMarkAbsenceNote(schoolId: Id) {
   return useKindWrite(
-    (body: Omit<MarkWhatsappDto, 'schoolId'>) => apiPost<{ status: 'opened' | 'skipped'; alreadyDone: boolean }>('/messages/whatsapp/queue/mark', { ...body, schoolId }, quiet),
+    (body: Omit<MarkWhatsappDto, 'schoolId'>) => apiPost<{ status: 'opened' | 'skipped'; alreadyDone: boolean }>('/messages/whatsapp/queue/mark', { ...body, schoolId }, asStaff),
     [messageKeys.textQueue(schoolId)],
+  )
+}
+
+/** Whether, and when, families hear of an absence without anyone sending it. Anyone who takes attendance may ask. */
+export function useAbsenceAutoNotice(schoolId: Id, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: messageKeys.absenceAuto(schoolId),
+    fetch: () => apiGet<AbsenceAutoNotice>('/messages/absence-notices/settings', { schoolId }, asStaff),
+    ready: !!schoolId, feature: 'acadSystemMessages', canRead, staleTime: SLOW_MS, awaitsRelease: true,
+  })
+}
+
+export function useSaveAbsenceAutoNotice(schoolId: Id) {
+  return useKindWrite(
+    (body: Pick<AbsenceAutoNotice, 'enabled' | 'sendAt'>) => apiPut<AbsenceAutoNotice>(withSchool('/messages/absence-notices/settings', schoolId ?? ''), body, asStaff),
+    [messageKeys.absenceAuto(schoolId)],
   )
 }

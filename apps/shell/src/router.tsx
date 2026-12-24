@@ -20,12 +20,15 @@ import {
 } from '@tanstack/react-router'
 import { legacyPaths, legacyTarget } from './router/legacy-redirects'
 import { Toaster } from 'sonner'
+import { MotionConfig } from 'framer-motion'
+import { defaultTransition } from '@edforge/ui/motion'
 import { ShellProvider, useShell } from './lib/shell-context'
 import { LoadingScreen } from './components/layout/LoadingScreen'
 import { ModuleLoading } from './components/layout/ModuleLoading'
 import { AppStartLoader, isAppStarting, settleAppStart } from './components/layout/AppStartLoader'
 import { NotFound } from './components/layout/NotFound'
 import { placePage } from './components/layout/PlacePage'
+import { todayRedirect, v2FrameOn, v2Role } from './config/nav-v2'
 import { RouteErrorBoundary } from './components/RouteErrorBoundary'
 import { RoutePending } from './components/RoutePending'
 import { AccessFallback } from './components/layout/AccessFallback'
@@ -102,7 +105,9 @@ const PaymentCallbackPage = lazyRouteComponent(() => loadNamespaces('payments').
 // so the page and its chunk never reach the bundle and no route is registered.
 const DesignSystemDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/design-system')) : null
 const StatesDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/states')) : null
-const TableDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/table')) : null
+// In the e2e build too, like the golden pages: table-sticky.spec drives its long list in the full suite.
+const TableDevPage =
+  import.meta.env.DEV || import.meta.env.VITE_COGNITO_DOMAIN === 'e2e.auth.local' ? lazyRouteComponent(() => import('./pages/dev/table')) : null
 const StreamKitDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/stream')) : null
 const FreshDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/fresh')) : null
 const AttendanceDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/attendance')) : null
@@ -184,14 +189,17 @@ function RootLayout() {
   // Sync <html lang> attribute and Devanagari font loading with i18n locale
   useLocaleEffect()
 
+  // M-4: one Reduce Motion switch for every Framer Motion animation in every module.
   return (
-    <ShellProvider>
-      <ThemeSync />
-      <ShellToaster />
-      <Suspense fallback={isAppStarting() ? <AppStartLoader /> : <LoadingScreen />}>
-        <Outlet />
-      </Suspense>
-    </ShellProvider>
+    <MotionConfig reducedMotion="user" transition={defaultTransition}>
+      <ShellProvider>
+        <ThemeSync />
+        <ShellToaster />
+        <Suspense fallback={isAppStarting() ? <AppStartLoader /> : <LoadingScreen />}>
+          <Outlet />
+        </Suspense>
+      </ShellProvider>
+    </MotionConfig>
   )
 }
 
@@ -495,10 +503,20 @@ const protectedRoute = createRoute({
 // HOME ROUTE
 // ============================================================================
 
+const TodayPlace = placePage('today', HomePage)
+
+// A parent's Today is another page on uat (config/nav-v2), so /home sends them there.
+function HomeRoute() {
+  const user = useAuthStore((s) => s.user)
+  const schoolId = useAppStore((s) => s.activeSchoolId)
+  const to = todayRedirect(v2FrameOn() ? v2Role(user, schoolId) : null)
+  return to ? <Navigate to={to} replace /> : <TodayPlace />
+}
+
 const homeRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/home',
-  component: placePage('today', HomePage),
+  component: Object.assign(HomeRoute, { preload: TodayPlace.preload }),
 })
 
 const schoolsRoute = createRoute({

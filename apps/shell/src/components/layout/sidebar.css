@@ -89,8 +89,8 @@
   text-overflow: ellipsis;
 }
 .ef-side .sh-chev {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   flex: none;
   color: rgb(var(--text-tertiary));
 }
@@ -238,6 +238,7 @@ html[lang='ne'] .ef-side .sb {
   width: 34px;
   height: 34px;
   flex: none;
+  font-size: var(--text-xs);
 }
 
 /* Folded to the rail: the same places as glyphs in 48px targets, counts kept. */
