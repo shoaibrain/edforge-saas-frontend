@@ -40,7 +40,7 @@ describe('dock rights by kind', () => {
     expect(readsOnly('student', 'owes', { personas: ['vice-principal'] })).toBe(false)
   })
   it('default is the job in any state; self comes first', () => {
-    expect(dockJob('payment', 'anything', { personas: ['admin'] })).toEqual({ actions: ['send-receipt'], quiet: true })
+    expect(dockJob('payment', 'anything', { personas: ['admin'] })).toEqual({ actions: ['share', 'print'] })
     expect(dockJob('staff', null, { personas: ['admin'], self: true })?.actions).toEqual(['ask-for-leave'])
     expect(dockJob('staff', null, { personas: ['parent'], self: true })).toBeNull()
     expect(dockJob('staff', 'no-login', { personas: ['admin'] })?.actions).toEqual(['give-login'])
@@ -50,8 +50,10 @@ describe('dock rights by kind', () => {
     expect(canCreate('payment', { personas: ['vice-principal'] })).toBe(false)
     expect(canCreate('payment', { personas: ['vice-principal', 'accountant'] })).toBe(true)
     expect(canCreate('message', { personas: ['teacher'], supervised: true })).toBe(false)
-    expect(canCreate('leave', { personas: ['nurse'] })).toBe(true)
-    expect(canCreate('leave', { personas: ['parent'] })).toBe(false)
+    expect(canCreate('message', { personas: ['nurse'] })).toBe(true)
+    expect(canCreate('leave', { personas: ['nurse'] })).toBe(false)
+    expect(canCreate('leave', { personas: ['principal'] })).toBe(true)
+    expect(dockJob('staff', null, { personas: ['nurse'], self: true })?.actions).toEqual(['ask-for-leave'])
     expect(canCreate('message', { personas: ['student'] })).toBe(false)
   })
   it('More is the union across personas, destructive last', () => {
@@ -82,8 +84,8 @@ describe('the money rule (R-9)', () => {
     for (const asker of ['admin', 'accountant'] as const) {
       expect(moreActions('invoice', { personas: [asker] })).toEqual(['print-invoice', 'propose-credit-note', 'ask-to-void'])
       expect(moreActions('invoice', { personas: [asker, 'principal'] })).toEqual(['print-invoice'])
-      expect(moreActions('payment', { personas: [asker] })).toEqual(['print-receipt', 'ask-to-refund'])
-      expect(moreActions('payment', { personas: [asker, 'principal'] })).toEqual(['print-receipt'])
+      expect(dockJob('payment', 'refund-asked', { personas: [asker] })?.actions).toEqual(['share', 'print'])
+      expect(dockJob('payment', 'refund-asked', { personas: ['principal'] })?.actions).toEqual(['approve', 'decline'])
     }
   })
   it('the principal alone approves', () => {
