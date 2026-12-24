@@ -12,6 +12,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { Plus } from 'lucide-react'
 import { useAcadFlag } from '@edforge/abac'
+import { useFramePage } from '@edforge/config/dock-place'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { formatSchoolDate, localDigits } from '@edforge/date-utils'
 import { csvCell } from '@edforge/ui/csv'
@@ -69,6 +70,7 @@ export function ClassesPage() {
   const adds = persona === 'lead' && c.adds && !loading && !empty && !data.error
   const action = adds ? { label: t('classes.addSection'), short: t('classes.addSectionShort'), kind: 'filled' as const, icon: Plus, onPress: addSection } : null
   usePageActions(!phone && action ? [action] : null)
+  useFramePage({ wide: true })
 
   const body = loading ? (
     <ClassesLoading phone={phone} />
@@ -96,7 +98,7 @@ export function ClassesPage() {
     )
   }
   return (
-    <div className="flex flex-col gap-4 p-6 pb-24">
+    <div className="flex flex-col gap-4 pb-24">
       <PageHero
         variant="page"
         title={title}
