@@ -19,6 +19,8 @@ import { LeaderToday, type LeaderTodayView, type TodayParts } from './LeaderToda
 import { COUNTER_TITLE, counterWords, type CounterPayment, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph } from './model/leader-page'
 import { leadFigures, leadSentence } from './model/words'
 import { useLeaderDay } from './useLeaderDay'
+import { useThisWeek, type ThisWeek } from './useThisWeek'
+import { WEEK_TITLE } from './model/this-week'
 import { useStaffAway, type StaffAway } from './useStaffAway'
 import { STAFF_AWAY_TITLE } from './model/staff-away'
 import { useQuery } from '@tanstack/react-query'
@@ -71,6 +73,20 @@ function staffBlock(away: StaffAway, href: PlaceHref): LeaderTodayView['blocks']
   }]
 }
 
+function weekBlock(week: ThisWeek, href: PlaceHref): LeaderTodayView['blocks'] {
+  if (week.state === 'failed') return [{ key: 'week', title: WEEK_TITLE, rows: [], failed: { what: 'this week’s events', retry: week.retry } }]
+  if (week.state !== 'ready' || !week.view) return []
+  const v = week.view
+  const day = href('calendar/day') ?? undefined
+  return [{
+    key: 'week',
+    title: WEEK_TITLE,
+    summary: v.summary,
+    rows: v.rows.map((r) => ({ key: r.key, date: { day: r.day, date: r.date }, title: r.title, sub: r.sub, href: day })),
+    foot: footOf(v.foot, href),
+  }]
+}
+
 const METHOD: Record<string, string> = { cash: 'Cash', cheque: 'Check', bank_transfer: 'Bank' }
 
 function latestOf(payments: readonly Payment[] | undefined, timeZone: string | undefined): CounterPayment[] {
@@ -116,6 +132,7 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
   })
   const late = useLateBills(schoolId, { canRead: canMoney && persona === 'admin' })
   const away = useStaffAway(schoolId, today, { canRead: canStaff && persona !== 'admin' })
+  const ahead = useThisWeek(schoolId, today, persona !== 'admin')
   const day = useLeaderDay(schoolId, today, now, { canStaff, yearId })
   // The year planner's read, so the cache is shared: "· Winter term" after the date.
   const terms = useQuery({ queryKey: ['grading-periods', schoolId, yearId], queryFn: () => tenantService.getGradingPeriods(schoolId, yearId!), enabled: !!yearId, staleTime: 5 * 60_000 })
@@ -150,9 +167,9 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
           }]
         : office && tillFailed
           ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], failed: { what: 'payments', retry: () => void refetchTill() } }]
-          : staffBlock(away, href),
+          : [...staffBlock(away, href), ...weekBlock(ahead, href)],
     }
-  }, [away, latest.data, oldest.data, settings.timezone, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, attendance.in, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href])
+  }, [away, ahead, latest.data, oldest.data, settings.timezone, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, attendance.in, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href])
 
   return (
     <>
