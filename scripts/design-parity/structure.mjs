@@ -193,6 +193,8 @@ export const landmarks = (arg) => {
     // The design draws a dock place as a button; it goes to a place, so it reads as the link the app uses.
     // Only the dock's places: every other button, in the dock too, stays a button.
     if (r?.matches('.dock button.tab')) return 'a'
+    // The kit's scrolled phone title is a span that opens the list's sheet on a tap; the app draws a button.
+    if (!r && el.closest('.pbar.pl-sub.glassy .inl')) return 'button'
     return r ? (r.getAttribute('role') ?? r.tagName.toLowerCase()) : 'text'
   }
   // A person's circle, photo or initials, is a face: whose it is and how it is dimmed is data.

@@ -137,3 +137,18 @@ describe('a control whose spoken name is not the design’s', () => {
     expect(failed(design, page('Find anything', 'Search for a name'))).toContain('fixed words')
   })
 })
+
+describe('the scrolled phone title that opens a sheet', () => {
+  const title = `<span class="pl-t">${sized(15, 'Students')}</span>`
+  const design = (bar: string) => `<main></main><div class="${bar}"><span class="inl">${title}</span></div>`
+
+  it('reads the same as the design span or the app button', () => {
+    expect(roles(design('pbar pl-sub glassy'))).toEqual({ 15: 'button' })
+    expect(roles(`<main></main><button>${title}</button>`)).toEqual({ 15: 'button' })
+  })
+
+  it('leaves a title nobody can tap as text', () => {
+    expect(roles(design('pbar pl-sub'))).toEqual({ 15: 'text' })
+    expect(roles(design('pbar glassy'))).toEqual({ 15: 'text' })
+  })
+})

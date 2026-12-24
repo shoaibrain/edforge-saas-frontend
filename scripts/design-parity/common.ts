@@ -219,7 +219,7 @@ export const hostNavigation = async ({ key, persona, device, theme, size }: { ke
  * place names are the kit's size (14px on iPad, 12px on a phone), but a page's own `.nm` (a row name,
  * 15px in Academics) reaches the kit's `.nm` label inside a dock tab.
  */
-const REFERENCE_FIXES = '.dock .cap .tab > .nm { font-size: inherit !important; }'
+const REFERENCE_FIXES = '.dock .cap .tab > .nm { font-size: inherit !important; line-height: inherit !important; }'
 
 /** sweep.js's settle: load, two frames, SETTLE ms (default 200), plus webfonts. With the capture, the screen
  * is shown as the prototype's walk-through shows it (hostNavigation). */
@@ -407,6 +407,8 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   await page.setViewportSize(viewport(d))
   // The kit's iPad is the tablet in the hand: touch, no hover, so the shell draws the dock, not the rail.
   if (d === 'ipad') await (await page.context().newCDPSession(page)).send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+  // The design prints a Mac's shortcuts (⌘K); the runner is Linux, where the app would print Ctrl. A phone has no keys.
+  if (d !== 'phone') await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'platform', { get: () => 'MacIntel', configurable: true }))
   trackRequests(page)
   if (s.persona === 'driver') {
     // Drive reads the bus's position; the sample school's bus stands at BUS_PLACE (test-utils/fixtures/sample-school/transport.ts).
