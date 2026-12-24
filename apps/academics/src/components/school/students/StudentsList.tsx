@@ -30,7 +30,7 @@ import {
 } from '@edforge/ui'
 import { csvCell } from '@edforge/ui/csv'
 import { ABACContext, usePermission, useResourcePermissions } from '@edforge/abac'
-import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
+import { useDockPlace, useFramePage, type DockFind } from '@edforge/config/dock-place'
 import { isRefusal, readApiError } from '@edforge/api-client/errors'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { downloadCsv } from '../../../lib/school/classrooms'
@@ -244,7 +244,18 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
       ]
     : null
   usePageActions(barActions)
-  useDockPlace(docked ? { shape: 'list', kind: 'Student', searchLabel: t('studentsList.search'), jobs: admit ? { [t('studentsList.admit')]: { onPress: toAdmit, icon: UserPlus } } : undefined } : null)
+  const chosenPreset = [...(sheet.presets?.choices ?? []), ...(sheet.presets?.alert ? [sheet.presets.alert] : [])].find((c) => c.value === preset)?.label
+  const find: DockFind | undefined =
+    denied || empty || failed
+      ? undefined
+      : {
+          placeholder: t('studentsList.search'),
+          value: url.query.q ?? '',
+          onChange: (value) => url.set({ q: value || undefined }),
+          matches: data.loading && total === 0 ? undefined : rows.length,
+          wider: chosenPreset && rows.length === 0 ? { label: chosenPreset, onPress: () => url.setPreset(undefined) } : undefined,
+        }
+  useDockPlace(docked ? { shape: 'list', kind: 'Student', searchLabel: t('studentsList.search'), find, jobs: admit ? { [t('studentsList.admit')]: { onPress: toAdmit, icon: UserPlus } } : undefined } : null)
   // Figure parity (S3-21): the school's enrolled students, read the same on every width.
   const subLine = sub && !teacher && enrolled !== null && !empty ? <Figure name="students" value={enrolled}>{sub}</Figure> : sub
   const time = data.updatedAt ? formatSchoolTime(new Date(data.updatedAt), { language: i18n.language }) : ''

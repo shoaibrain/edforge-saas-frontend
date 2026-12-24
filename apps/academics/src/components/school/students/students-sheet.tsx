@@ -151,6 +151,7 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
       face: (r) => face(r, !!r.pair && !r.pair.kept),
       title: (r) => r.name,
       sub,
+      href: (r) => `/academics/students/${r.id}`,
       value: (r) => (r.pair ? (r.pair.kept ? null : t('studentsList.dup.check')) : ctx.attendanceOn ? attendanceText(r, t, formatNumber) : null),
     },
     card: {

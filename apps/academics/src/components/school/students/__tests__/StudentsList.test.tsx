@@ -9,7 +9,7 @@
 import { getDockPlace, publishDockPlace } from '@edforge/config/dock-place'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initI18n } from '@edforge/i18n'
-import { render, screen } from '@testing-library/react'
+import { render, screen, act } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { StudentPair, StudentRow, StudentsList as Data } from '../useStudentsList'
 
@@ -214,6 +214,16 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     expect(screen.queryByRole('button', { name: 'Import students' })).toBeNull()
     expect(Object.keys(getDockPlace()?.jobs ?? {})).toEqual(['Admit a student'])
     expect(getDockPlace()?.searchLabel).toBe('Name, ID or parent')
+  })
+
+  it('on a phone or iPad the dock holds the list search, with the query from the address', async () => {
+    touch.value = true
+    search.value = { q: 'zzzz' }
+    await show()
+    expect(getDockPlace()?.find).toMatchObject({ placeholder: 'Name, ID or parent', value: 'zzzz', matches: 0 })
+    navigate.mockClear()
+    act(() => getDockPlace()!.find!.onChange('Ava'))
+    expect(navigate).toHaveBeenCalled()
   })
 
   it('a list that could not load says so with one Try again and no head buttons', async () => {
