@@ -21,11 +21,11 @@ test.describe('calendar scope by role — SET-B12a', () => {
 
   test('a teacher opens on Day with the classes lens', async ({ page }) => {
     await openAs(page, 'Teacher')
-    const views = page.getByRole('group', { name: 'View' })
-    await expect(views.getByRole('button', { name: 'Day' })).toHaveAttribute('aria-pressed', 'true')
+    const views = page.getByRole('radiogroup', { name: 'View' })
+    await expect(views.getByRole('radio', { name: 'Day' })).toHaveAttribute('aria-checked', 'true')
     await page.getByRole('button', { name: 'Calendars' }).click()
-    const lens = page.getByRole('dialog', { name: 'Month and calendars' }).getByRole('group', { name: 'Lens' })
-    await expect(lens.getByRole('button', { name: 'My classes' })).toHaveAttribute('aria-pressed', 'true')
+    const lens = page.getByRole('dialog', { name: 'Month and calendars' }).getByRole('radiogroup', { name: 'Lens' })
+    await expect(lens.getByRole('radio', { name: 'My classes' })).toHaveAttribute('aria-checked', 'true')
   })
 })
 
@@ -34,13 +34,13 @@ test.describe('calendar scope by role — principal', () => {
 
   test('a principal opens on Week and Term is one tap away', async ({ page }) => {
     await openAs(page, 'Principal')
-    const views = page.getByRole('group', { name: 'View' })
-    await expect(views.getByRole('button', { name: 'Week' })).toHaveAttribute('aria-pressed', 'true')
-    await views.getByRole('button', { name: 'Term' }).click()
-    await expect(views.getByRole('button', { name: 'Term' })).toHaveAttribute('aria-pressed', 'true')
+    const views = page.getByRole('radiogroup', { name: 'View' })
+    await expect(views.getByRole('radio', { name: 'Week' })).toHaveAttribute('aria-checked', 'true')
+    await views.getByRole('radio', { name: 'Term' }).click()
+    await expect(views.getByRole('radio', { name: 'Term' })).toHaveAttribute('aria-checked', 'true')
     await expect(page).toHaveURL(/view=schedule/)
     await page.getByRole('button', { name: 'Calendars' }).click()
-    const lens = page.getByRole('dialog', { name: 'Month and calendars' }).getByRole('group', { name: 'Lens' })
-    await expect(lens.getByRole('button', { name: 'Whole school' })).toHaveAttribute('aria-pressed', 'true')
+    const lens = page.getByRole('dialog', { name: 'Month and calendars' }).getByRole('radiogroup', { name: 'Lens' })
+    await expect(lens.getByRole('radio', { name: 'Whole school' })).toHaveAttribute('aria-checked', 'true')
   })
 })
