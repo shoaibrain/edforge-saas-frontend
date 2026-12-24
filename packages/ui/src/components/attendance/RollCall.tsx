@@ -6,7 +6,7 @@
  * mark changes the seat's ring and word, and the tray at the top keeps the
  * list of who is not here. The consumer owns the marks (`roll`) and gets each
  * change through `onMark`; saving, and any offline queue, stay with the
- * consumer (`pending` reads "Saved on this phone · sends when online").
+ * consumer (`pending` draws the offline banner: marks save on this phone).
  * Once saved (`saved`), the tray becomes "Add a reason" rows and the save
  * bar goes; a change afterwards is the consumer's to reopen.
  *
@@ -34,12 +34,17 @@ import {
   type ReactNode,
   type TouchEvent,
 } from 'react'
+import { createPortal } from 'react-dom'
 import { useReducedMotion } from 'framer-motion'
-import { Check, CircleCheck, PenLine } from 'lucide-react'
+import { Check, CircleAlert, CircleCheck, PenLine, WifiOff, X } from 'lucide-react'
 import { Trans, useTranslation } from '@edforge/i18n'
 import { cn } from '../../utils'
 import { Avatar } from '../Avatar'
+import { useIsPhone } from '../../hooks/useBreakpoint'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { usePaneLeft } from '../states/SaveBar'
 import { ConfirmSheet } from '../page-kit/ConfirmSheet'
+import { Segmented } from '../Segmented'
 import { Sheet } from '../Sheet'
 import {
   countRoll,
@@ -95,14 +100,33 @@ export interface RollCallProps {
   saved?: boolean
   /** One quiet line above the reasons once saved: "Saved at 10:41 AM. …". */
   savedNote?: ReactNode
+  /**
+   * Reopened after saving (T-4): the banner naming the save it changes, above the roll:
+   * "Changing the 10:12 AM save. …". Pass `saveLabel` "Save changes" with it.
+   */
+  changeNote?: ReactNode
   /** "Add reason" on each saved row; without it the rows only name the mark. */
   onAddReason?: (personId: string) => void
   /** Desktop: a plain Cancel beside Save in the flat bar (touch devices put Cancel in the page bar). */
   onCancel?: () => void
   /** Overrides for the words of each mark. */
   words?: Partial<AttendanceMarkWords>
+  /**
+   * Lines the teacher reads before marking, above the tray: "Absent yesterday: Naomi Thompson",
+   * "Note from Wyatt Campbell's family: …" (T-5). The seat itself carries the short `note`.
+   */
+  notes?: readonly ReactNode[]
   /** People on approved leave: not on the roll, named in one line under the grid. */
   onLeave?: readonly AttendanceOnLeave[]
+  /**
+   * The save failed (FR-4): one danger line in the save bar, "Couldn't save attendance. Your marks are
+   * kept.", above the full-width button on touch; the button says `retryLabel` and still calls onSave.
+   */
+  saveFail?: { title: ReactNode; detail?: ReactNode }
+  /** The button while `saveFail` is set. @default "Try again" */
+  retryLabel?: string
+  /** The leave line in the page's own words, in place of "On leave: …": "Sick leave asked until Friday: Zoe Morris". */
+  leaveLine?: ReactNode
   /** Keeps the Faces / List choice per person. */
   viewerId?: string
   /** Tenant locale for numbers and times. Default: the reader's language. */
@@ -158,10 +182,15 @@ export function RollCall({
   pending = false,
   saved = false,
   savedNote,
+  changeNote,
   onAddReason,
   onCancel,
   words: wordsProp,
+  notes,
   onLeave,
+  leaveLine: leaveLineProp,
+  saveFail,
+  retryLabel,
   viewerId,
   locale,
   timeZone,
@@ -291,7 +320,7 @@ export function RollCall({
         const at = entry.arrivalTime ? new Date(entry.arrivalTime) : undefined
         return at && !Number.isNaN(at.getTime()) ? t('attendanceRoll.lateAt', { late: words.late, time: time.format(at) }) : words.late
       }
-      return ''
+      return entry.note ?? ''
     },
     [t, time, words],
   )
@@ -303,7 +332,8 @@ export function RollCall({
       if (!hit) {
         const state = seatStateOf(entry)
         const word = wordFor(entry, state)
-        hit = { state, word, unsaid: word ? '' : state === 'uncounted' ? words.uncounted : words.here }
+        const unsaid = state === 'uncounted' ? words.uncounted : state === 'here' ? words.here : ''
+        hit = { state, word, unsaid: word && state !== 'here' ? '' : unsaid }
         cache.set(entry, hit)
       }
       return hit
@@ -337,15 +367,16 @@ export function RollCall({
 
   const leaveLine = useMemo(
     () =>
-      onLeave?.length
+      leaveLineProp ??
+      (onLeave?.length
         ? t('attendanceRoll.onLeave', {
             names: listFormat(
               lang,
               onLeave.map((p) => (p.until ? t('attendanceRoll.leaveUntil', { name: p.name, until: p.until }) : p.name)),
             ),
           })
-        : null,
-    [onLeave, lang, t],
+        : null),
+    [leaveLineProp, onLeave, lang, t],
   )
 
   const n = (v: number) => num.format(v)
@@ -358,11 +389,28 @@ export function RollCall({
         t={t}
         i18nKey="attendanceRoll.summary"
         values={{ here: num.format(count.here), absent: num.format(count.absent), late: num.format(count.late) }}
-        components={{ b: <b className="font-bold tabular-nums" /> }}
+        components={{ b: <b className="font-bold" /> }}
       />
     ),
     [t, num, count.here, count.absent, count.late],
   )
+
+  const failLine = saveFail && (
+    <span role="alert" className="flex items-start gap-1.5 text-[rgb(var(--state-danger-fg))]">
+      <CircleAlert aria-hidden="true" strokeWidth={1.75} className="mt-0.5 h-4.5 w-4.5 flex-none" />
+      <span>
+        <b>{saveFail.title}</b>
+        {saveFail.detail && <> {saveFail.detail}</>}
+      </span>
+    </span>
+  )
+  const phone = useIsPhone()
+  const coarse = useMediaQuery('(hover: none) and (pointer: coarse)')
+  const device = phone ? 'phone' : coarse ? 'ipad' : 'desktop'
+  const footBar = !safety && !saved
+  const barRef = useRef<HTMLDivElement>(null)
+  const paneLeft = usePaneLeft(barRef, footBar && device === 'desktop')
+  const buttonLabel = saveFail ? (retryLabel ?? t('attendanceRoll.tryAgain')) : saveLabel
 
   const summary = safety ? (
     count.absent > 0 && !blocked ? (
@@ -400,7 +448,6 @@ export function RollCall({
   ) : (
     <>
       <span className="block whitespace-nowrap">{everydayCount}</span>
-      {pending && <small className="block text-xs leading-4 text-[rgb(var(--text-secondary))]">{t('attendanceRoll.pending')}</small>}
     </>
   )
 
@@ -429,17 +476,28 @@ export function RollCall({
         <Reasons entries={notHere} wordFor={wordFor} note={savedNote} onAddReason={onAddReason} t={t} />
       ) : (
         <>
+          {pending && <Banner icon="offline">{t('attendanceRoll.offlineBanner')}</Banner>}
+          {changeNote && <Banner icon="change">{changeNote}</Banner>}
           <div className="mb-3.5 flex flex-wrap items-center gap-3">
             <span className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{hint ?? t('attendanceRoll.everydayHint')}</span>
             <span className="flex-1" />
             {viewSwitch && <ViewSwitch view={view} onChange={chooseView} t={t} />}
           </div>
-          <Tray entries={notHere} names={names} wordFor={wordFor} count={n(notHere.length)} flyFrom={flyFrom} onUndo={undo} onCameIn={cameIn} t={t} />
+          {notes && notes.length > 0 && (
+            <div className="flex flex-col gap-1 px-1 pb-3.5">
+              {notes.map((line, i) => (
+                <p key={i} className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">
+                  {line}
+                </p>
+              ))}
+            </div>
+          )}
+          <Tray inert={saving} entries={notHere} names={names} wordFor={wordFor} count={n(notHere.length)} flyFrom={flyFrom} onUndo={undo} onCameIn={cameIn} t={t} />
         </>
       )}
 
       {groups.map((group) => (
-        <section key={group.key} aria-label={group.heading}>
+        <section key={group.key} aria-label={group.heading} inert={saving || undefined} aria-busy={saving || undefined}>
           {group.heading && <h2 className="mb-1.5 mt-4 text-phone-subhead font-semibold text-[rgb(var(--text-secondary))]">{group.heading}</h2>}
           {view === 'faces' ? (
             <ul
@@ -466,7 +524,7 @@ export function RollCall({
         </section>
       ))}
 
-      {leaveLine && !saved && <p className="px-1 pt-3 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{leaveLine}</p>}
+      {leaveLine && !saved && <p className="px-1 pt-6.25 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{leaveLine}</p>}
 
       {safety ? (
         <>
@@ -478,7 +536,7 @@ export function RollCall({
             )}
           >
             <span aria-live="polite" className="min-w-0 flex-1 pl-2.5 text-sm leading-4.5 text-[rgb(var(--text-secondary))]">
-              {summary}
+              {failLine || summary}
             </span>
             <button
               type="button"
@@ -492,49 +550,63 @@ export function RollCall({
                 (blocked || saving) && 'cursor-not-allowed opacity-50 active:scale-100',
               )}
             >
-              {saveLabel}
+              {saving ? t('attendanceRoll.saving') : buttonLabel}
             </button>
           </div>
         </>
       ) : (
-        !saved && (
-          <div
-            className={cn(
-              'sticky bottom-0 z-20 mt-4 flex items-center gap-3',
-              'touch:-mx-[var(--attendance-bleed,1rem)] touch:px-[var(--attendance-bleed,1rem)] touch:pt-3 touch:pb-[max(30px,var(--content-safe-bottom,0px))]',
-              'md:touch:px-8 md:touch:pt-3.5 md:touch:pb-[max(22px,var(--content-safe-bottom,0px))]',
-              'touch:border-[0.5px] touch:shadow-[var(--glass-highlight),var(--shadow-float)] touch:backdrop-saturate-[1.8]',
-              '-mx-4 border-t-[0.5px] border-[var(--glass-edge)] bg-[var(--glass-bg)] px-4 py-3 backdrop-blur-[var(--glass-blur)]',
-            )}
-          >
-            <span aria-live="polite" className="min-w-0 flex-1 text-phone-footnote leading-4.5 text-[rgb(var(--text-primary))]">
-              {summary}
-            </span>
-            {onCancel && (
-              <button
-                type="button"
-                onClick={onCancel}
-                className="inline-flex min-h-10 flex-none items-center rounded-[12px] px-4 text-sm font-semibold text-[rgb(var(--tint))] hover:bg-[rgb(var(--tint-soft))] hover:text-[rgb(var(--tint-ink))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--tint))] touch:hidden"
+        footBar && (
+          <>
+            <div aria-hidden="true" className="ef-savebar-room" />
+            {onTouch(device, (
+              <div
+                ref={barRef}
+                className="ef-savebar"
+                data-device={device}
+                style={device === 'desktop' && paneLeft !== null ? { left: paneLeft } : undefined}
               >
-                {t('attendanceRoll.cancel')}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={save}
-              aria-busy={saving || undefined}
-              aria-disabled={saving || undefined}
-              className={cn(
-                'inline-flex min-h-10 flex-none items-center justify-center gap-2 whitespace-nowrap rounded-[12px] px-4 text-sm font-semibold',
-                'touch:min-h-11 touch:text-base',
-                FILLED,
-                saving && 'cursor-not-allowed opacity-50 active:scale-100',
-              )}
-            >
-              <Check aria-hidden="true" className="h-4.5 w-4.5 touch:hidden" />
-              {saveLabel}
-            </button>
-          </div>
+                {onCancel && device !== 'desktop' && (
+                  <button
+                    type="button"
+                    className="circ ef-glass-clear-control"
+                    onClick={saving ? undefined : onCancel}
+                    aria-disabled={saving || undefined}
+                    aria-label={device === 'phone' ? t('attendanceRoll.cancel') : undefined}
+                  >
+                    <X aria-hidden="true" />
+                    <span className="nm">{t('attendanceRoll.cancel')}</span>
+                  </button>
+                )}
+                <span
+                  aria-live="polite"
+                  className={cn(
+                    device === 'desktop' || (saveFail && device === 'phone')
+                      ? 'sum'
+                      : cn(saveFail ? 'text-sm' : 'text-phone-footnote', 'leading-4.5 text-[rgb(var(--text-primary))]'),
+                    saveFail && device !== 'ipad' && 'sum-bad',
+                    saveFail && device === 'phone' && 'ef-glass',
+                  )}
+                >
+                  {failLine || summary}
+                </span>
+                {onCancel && device === 'desktop' && (
+                  <button type="button" className="ef-btn plain" onClick={saving ? undefined : onCancel} aria-disabled={saving || undefined}>
+                    {t('attendanceRoll.cancel')}
+                  </button>
+                )}
+                <button type="button" className="ef-btn filled" onClick={save} aria-busy={saving || undefined} aria-disabled={saving || undefined}>
+                  {saving ? (
+                    t('attendanceRoll.saving')
+                  ) : (
+                    <>
+                      {!saveFail && device === 'desktop' && <Check aria-hidden="true" className="h-4.5 w-4.5" />}
+                      {buttonLabel}
+                    </>
+                  )}
+                </button>
+              </div>
+            ))}
+          </>
         )
       )}
 
@@ -683,24 +755,18 @@ type Translate = ReturnType<typeof useTranslation>['t']
 
 const ViewSwitch = memo(function ViewSwitch({ view, onChange, t }: { view: AttendanceView; onChange: (v: AttendanceView) => void; t: Translate }) {
   return (
-    <div role="group" aria-label={t('attendanceRoll.showAs')} className="inline-flex gap-0.5 rounded-[10px] bg-[rgb(var(--background-tertiary))] p-0.5">
-      {(['faces', 'list'] as const).map((v) => (
-        <button
-          key={v}
-          type="button"
-          aria-pressed={view === v}
-          onClick={() => onChange(v)}
-          className={cn(
-            'h-9 min-w-11 rounded-[var(--radius-sm)] px-2.5 text-sm font-semibold transition-colors duration-[var(--duration-fast)] motion-reduce:transition-none',
-            view === v
-              ? 'bg-[rgb(var(--background-elevated))] text-[rgb(var(--text-primary))] shadow-[var(--shadow-raised)]'
-              : 'text-[rgb(var(--text-secondary))]',
-          )}
-        >
-          {v === 'faces' ? t('attendanceRoll.faces') : t('attendanceRoll.list')}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      pressed
+      aria-label={t('attendanceRoll.showAs')}
+      options={[
+        { value: 'faces', label: t('attendanceRoll.faces') },
+        { value: 'list', label: t('attendanceRoll.list') },
+      ]}
+      value={view}
+      onChange={onChange}
+      // The roll's switch reads 14/22, as the frame draws it.
+      className="[&>button]:leading-5.5"
+    />
   )
 })
 
@@ -780,7 +846,7 @@ function useSeatEvents(personId: string, disabled: boolean, h: SeatHandlers) {
  * name and word stay silent beside it.
  */
 function spoken(name: string, word: string, unsaid: string): string {
-  return `${name}, ${word || unsaid}`
+  return [name, unsaid, word].filter(Boolean).join(', ')
 }
 
 const RING: Record<AttendanceSeatState, string> = {
@@ -916,20 +982,23 @@ interface TrayProps {
   flyFrom: React.MutableRefObject<Map<string, Element>>
   onUndo: (personId: string) => void
   onCameIn: (personId: string) => void
+  /** While saving, the tray stops taking taps like the seats (T-1). */
+  inert?: boolean
   t: Translate
 }
 
-function Tray({ entries, names, wordFor, count, flyFrom, onUndo, onCameIn, t }: TrayProps) {
+function Tray({ entries, names, wordFor, count, flyFrom, onUndo, onCameIn, inert, t }: TrayProps) {
+  const allLate = entries.length > 0 && entries.every((e) => seatStateOf(e) === 'late')
   return (
-    <section aria-labelledby="ef-att-tray" className="mb-3 border-b-[0.5px] border-[rgb(var(--separator))]">
+    <section aria-labelledby="ef-att-tray" inert={inert || undefined} className="mb-3 border-b-[0.5px] border-[rgb(var(--separator))]">
       <div className="flex items-baseline gap-2 px-1">
         <h2 id="ef-att-tray" className="ef-display m-0 text-lg font-semibold leading-6.5 text-[rgb(var(--text-primary))]">
-          {t('attendanceRoll.notHere')}
+          {allLate ? t('attendanceRoll.cameInLate') : t('attendanceRoll.notHere')}
         </h2>
-        <span className="text-phone-footnote text-[rgb(var(--text-secondary))]">{entries.length ? count : t('attendanceRoll.nobodyYet')}</span>
+        <span className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{entries.length ? count : t('attendanceRoll.nobodyYet')}</span>
       </div>
       <div className="flex min-h-11 flex-wrap items-start gap-x-4 gap-y-3 px-1 pb-3.5 pt-2">
-        {entries.length === 0 && <p className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">{t('attendanceRoll.trayHint')}</p>}
+        {entries.length === 0 && <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{t('attendanceRoll.trayHint')}</p>}
         {entries.map((entry) => {
           const state = seatStateOf(entry)
           return (
@@ -1039,6 +1108,17 @@ const TrayItem = memo(function TrayItem({
   )
 })
 
+/** The kit's quiet neutral banner: the saved note (R-13) and the change note (T-4). */
+function Banner({ icon, children }: { icon: 'saved' | 'change' | 'offline'; children: ReactNode }) {
+  const Icon = icon === 'saved' ? CircleCheck : icon === 'offline' ? WifiOff : PenLine
+  return (
+    <div className="mb-4 flex items-start gap-3 rounded-[12px] bg-[rgb(var(--background-tertiary))] px-3.5 py-3 text-sm leading-5 text-[rgb(var(--text-primary))]">
+      <Icon aria-hidden="true" className="mt-px h-4.5 w-4.5 flex-none" />
+      <span className="min-w-0 flex-1">{children}</span>
+    </div>
+  )
+}
+
 /** Saved (R-13): who is not here, each with "Add reason"; the quiet note above says what happens next. */
 function Reasons({
   entries,
@@ -1055,20 +1135,15 @@ function Reasons({
 }) {
   return (
     <>
-      {note && (
-        <p className="m-0 mb-4 flex items-start gap-3 rounded-[12px] bg-[rgb(var(--background-tertiary))] px-3.5 py-3 text-sm leading-5 text-[rgb(var(--text-primary))]">
-          <CircleCheck aria-hidden="true" className="mt-px h-4.5 w-4.5 flex-none" />
-          <span className="min-w-0 flex-1">{note}</span>
-        </p>
-      )}
+      {note && <Banner icon="saved">{note}</Banner>}
       {entries.length > 0 && (
         <section aria-labelledby="ef-att-reasons" className="mb-6 flex flex-col gap-2">
           <h2 id="ef-att-reasons" className="ef-display m-0 px-1 text-lg font-semibold leading-6.5 text-[rgb(var(--text-primary))]">
             {t('attendanceRoll.addReasonTitle')}
           </h2>
-          <ul role="list" className="m-0 flex list-none flex-col overflow-hidden rounded-[12px] bg-[rgb(var(--background-secondary))] p-0">
+          <div className="flex flex-col overflow-hidden rounded-[12px] bg-[rgb(var(--background-secondary))]">
             {entries.map((entry) => (
-              <li key={entry.personId} className="flex min-h-14 items-center gap-3 border-t-[0.5px] border-[rgb(var(--separator))] px-4 py-2 first:border-t-0">
+              <div key={entry.personId} className="flex min-h-14 items-center gap-3 border-t-[0.5px] border-[rgb(var(--separator))] px-4 py-2 first:border-t-0">
                 <Avatar
                   decorative
                   name={entry.name}
@@ -1078,32 +1153,39 @@ function Reasons({
                   schoolPhotoUrl={entry.schoolPhotoUrl}
                   className="h-10 w-10 text-sm"
                 />
-                <span className="min-w-0 flex-1">
+                <span id={`ef-att-reason-${entry.personId}`} className="min-w-0 flex-1">
                   <span className="block text-phone-subhead font-semibold leading-5 text-[rgb(var(--text-primary))]">{entry.name}</span>
-                  <span className="block text-phone-footnote leading-4.5 tabular-nums text-[rgb(var(--text-secondary))]">{wordFor(entry, seatStateOf(entry))}</span>
+                  <span className="block text-phone-footnote leading-4.5 tabular-nums text-[rgb(var(--text-secondary))]">
+                    {entry.reason ? `${wordFor(entry, seatStateOf(entry))} · ${entry.reason}` : wordFor(entry, seatStateOf(entry))}
+                  </span>
                 </span>
                 {onAddReason && (
                   <button
                     type="button"
                     onClick={() => onAddReason(entry.personId)}
-                    aria-label={t('attendanceRoll.addReasonFor', { name: entry.name })}
+                    aria-describedby={`ef-att-reason-${entry.personId}`}
                     className={cn(
-                      'inline-flex min-h-9 flex-none items-center gap-2 rounded-full bg-[rgb(var(--background-tertiary))] pl-3 pr-3.5 text-sm font-medium text-[rgb(var(--text-primary))]',
+                      'inline-flex min-h-9 flex-none items-center gap-2 rounded-full bg-[rgb(var(--background-tertiary))] pl-3 pr-3.5 text-sm font-medium leading-5.5 text-[rgb(var(--text-primary))]',
                       'transition-colors duration-[var(--duration-fast)] hover:bg-[rgb(var(--tint-soft))] hover:text-[rgb(var(--tint-ink))] motion-reduce:transition-none',
                       'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--tint))]',
                     )}
                   >
                     <PenLine aria-hidden="true" className="h-5 w-5" />
-                    {t('attendanceRoll.addReason')}
+                    {entry.reason ? t('attendanceRoll.changeReason') : t('attendanceRoll.addReason')}
                   </button>
                 )}
-              </li>
+              </div>
             ))}
-          </ul>
+          </div>
         </section>
       )}
     </>
   )
+}
+
+/** On touch the bar is the task dock, a sibling of the page rather than part of it. */
+function onTouch(device: string, bar: ReactNode): ReactNode {
+  return device === 'desktop' ? bar : createPortal(bar, document.body)
 }
 
 function MarkMenu({

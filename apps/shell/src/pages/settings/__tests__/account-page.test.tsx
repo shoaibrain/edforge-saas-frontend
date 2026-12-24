@@ -11,7 +11,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { i18n, initI18n } from '@edforge/i18n'
 import type { UserIdentity } from '@edforge/types'
-import { avatarUrl } from '@edforge/ui/avatar'
 import { PERSONAS, SCHOOLS, schoolRow } from '@/test/personas'
 import type { UserResponseDto } from '@/services/users.service'
 
@@ -319,12 +318,12 @@ describe('Your profile', () => {
     expect(screen.getByRole('heading', { name: 'Name' })).toBeInTheDocument()
   })
 
-  it('shows a student without a photo the generated picture of their student record, as others see them (R-63)', () => {
+  it('shows a student without a photo their initials, as others see them (I-7)', () => {
     const { container } = renderPage(PERSONAS.student)
     const avatar = container.querySelector('[data-avatar]')
-    expect(avatar).toHaveAttribute('data-avatar', 'generated')
-    expect(avatar?.querySelector('img')).toHaveAttribute('src', avatarUrl('student', STUDENT_ID))
-    expect(container.querySelector('[data-initials]')).toBeNull()
+    expect(avatar).toHaveAttribute('data-avatar', 'initials')
+    expect(avatar?.querySelector('img')).toBeNull()
+    expect(container.querySelector('[data-initials]')).not.toBeNull()
   })
 
   it('reads the 96px copy of a photo the person has (FS-10)', () => {

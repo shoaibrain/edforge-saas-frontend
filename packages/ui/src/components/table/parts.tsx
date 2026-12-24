@@ -57,7 +57,7 @@ export function Who({ face, name, sub, picked }: { face?: ReactNode; name: React
       {face}
       <span className="min-w-0">
         <b className={cn('block truncate text-sm font-medium leading-5', picked ? 'text-tint-ink' : 'text-text-primary')}>{name}</b>
-        {sub && <small className="block whitespace-nowrap text-phone-footnote leading-4.5 tabular-nums text-text-secondary">{sub}</small>}
+        {sub && <small className="block whitespace-nowrap text-phone-footnote leading-5 tabular-nums text-text-secondary">{sub}</small>}
       </span>
     </div>
   )
@@ -77,7 +77,7 @@ export function FilterPill({ filter, value, onChange }: { filter: SheetFilter; v
         <ListboxButton
           aria-label={`${filter.label}: ${shown}`}
           className={cn(
-            'inline-flex h-9 touch:h-11 items-center gap-1.5 whitespace-nowrap rounded-full pe-3 ps-3.5 text-sm font-medium transition-colors duration-150',
+            'inline-flex h-9 touch:h-11 items-center gap-1.5 whitespace-nowrap rounded-full pe-3 ps-3.5 text-sm font-medium leading-5.5 transition-colors duration-150',
             focusRing,
             chosen
               ? 'bg-tint-soft text-tint-ink'

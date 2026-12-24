@@ -217,6 +217,16 @@
   overflow-wrap: break-word;
 }
 
+/* Saving (M-11): where there is a leading icon the spinner takes its place,
+   so the label and the width stay. */
+button[aria-busy='true'] {
+  cursor: progress;
+}
+.ef-btn-spinner--slot + svg,
+.ef-btn-spinner--slot + .nav-ico {
+  display: none;
+}
+
 /* Bar and dock controls press to 0.92. Reduce Motion drops the scale. */
 .ef-press {
   transition: scale 280ms var(--ease-spring);
@@ -374,7 +384,7 @@ html[lang='ne'] .ef-dock-tab {
   gap: 8px;
   padding: 0 16px;
   font-size: 14px;
-  line-height: 18px;
+  line-height: 14px;
 }
 .ef-dock-tab[aria-current='page'] {
   color: rgb(var(--tint-ink));
@@ -392,11 +402,9 @@ html[lang='ne'] .ef-dock-tab {
   background: var(--glass-clear-on);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 0 0 0.5px rgba(255, 255, 255, 0.35);
   opacity: 0;
-  visibility: hidden;
   transform: scale(0.86);
   transition:
     opacity var(--duration-fast) var(--ease-out),
-    visibility var(--duration-fast),
     transform 280ms var(--ease-spring),
     inset var(--duration-slow) var(--ease-sheet);
 }
@@ -410,7 +418,6 @@ html[lang='ne'] .ef-dock-tab {
 }
 .ef-dock-tab[aria-current='page']::before {
   opacity: 1;
-  visibility: visible;
   transform: none;
 }
 .ef-dock-tab > .ef-dg,
@@ -813,6 +820,16 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
   max-height: none;
 }
 
+/* The soft keyboard is up: the sheet rides on it, so the commit button in its foot stays in sight
+   (S1 forms brief, step 4). --sheet-kb is the covered height, set by Sheet from visualViewport. */
+.ef-sheet[data-keyboard] {
+  bottom: var(--sheet-kb);
+  max-height: min(var(--sheet-max-h), calc(100dvh - var(--sheet-kb) - var(--safe-top) - var(--sheet-full-gap)));
+}
+.ef-sheet[data-keyboard][data-height='full'] {
+  height: calc(100dvh - var(--sheet-kb) - var(--safe-top) - var(--sheet-full-gap));
+}
+
 /* appearance="grouped" (phone spec 6.5, 6.6): the grouped page background under inset cards. */
 .ef-sheet[data-appearance='grouped'] {
   background: rgb(var(--background-primary));
@@ -858,6 +875,8 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
   line-height: 18px;
   color: rgb(var(--text-secondary));
 }
+/* A question sheet: 12px between the title and its text, as the drawn confirm sheets. */
+.ef-sheet--ask .ef-sheet-sub { margin-top: 12px; }
 .ef-sheet-close {
   position: relative;
   flex: none;
@@ -963,11 +982,62 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
   transform: translateY(0);
 }
 
+/* The desktop and iPad panel: the kit's K.panel (shell.css .panel, .panel-h, .xbtn, .panel-b, .panel-f).
+   It shares the sheet's head, body and foot, and slides in from the right over duration-slow with ease-sheet. */
+.ef-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 400px;
+  max-width: 100vw;
+  display: flex;
+  flex-direction: column;
+  background: rgb(var(--background-secondary));
+  box-shadow: var(--shadow-modal);
+  font-size: 14px;
+  line-height: 22px;
+}
+.ef-panel .ef-sheet-footer {
+  padding: 12px 20px 16px;
+}
+.ef-panel .ef-sheet-footer--inline {
+  bottom: -20px;
+  margin: 20px -20px -20px;
+}
+.ef-panel--left {
+  left: 0;
+  right: auto;
+}
+/* ModalFooter in a panel: the foot of the panel, under a body that fills it. */
+.ef-panel [data-modal-footer="panel"] {
+  margin-top: auto;
+}
+.ef-panel-slide-in {
+  transition: transform var(--duration-slow) var(--ease-sheet), opacity var(--duration-slow) var(--ease-sheet);
+}
+.ef-panel-slide-out {
+  transition: transform 220ms var(--ease-in), opacity 220ms var(--ease-in);
+}
+.ef-panel-slide-hidden {
+  transform: translateX(100%);
+}
+.ef-panel-left-hidden {
+  transform: translateX(-24px);
+  opacity: 0;
+}
+.ef-panel-slide-shown {
+  transform: translateX(0);
+  opacity: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ef-sheet-fade-in,
   .ef-sheet-fade-out,
   .ef-sheet-slide-in,
-  .ef-sheet-slide-out {
+  .ef-sheet-slide-out,
+  .ef-panel-slide-in,
+  .ef-panel-slide-out {
     transition-duration: 0.01ms;
   }
 }
@@ -1039,6 +1109,18 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
   --cal-clash: var(--state-danger-mark);
 }
 
+/* The summary line over the panel's button (kit .panel-f .sum). */
+.ef-sheet-footer .ef-foot-sum {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: rgb(var(--text-secondary));
+}
+.ef-sheet-footer .ef-foot-sum b {
+  font-weight: 600;
+  color: rgb(var(--text-primary));
+}
+
 @layer components {
   /* The kit's segmented control (kit bundle.css .ef-seg, shell.css .ef-seg.sm): a tertiary track 2px round its
      segments; the chosen one lifts onto the elevated ground. Radios (aria-checked), toggles (aria-pressed) or tabs. */
@@ -1055,5 +1137,9 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
   .ef-seg [data-tone="warning"][aria-checked="true"] { background: rgb(var(--state-warning-mark)); color: rgb(var(--on-state-warning-mark)); box-shadow: none; }
   .ef-seg.unmarked { box-shadow: inset 0 0 0 1px rgb(var(--separator)); }
   .ef-seg.sm button { height: 28px; min-width: 0; padding: 0 9px; font-size: 12px; }
-  @media (max-width: 1023px), (pointer: coarse) { .ef-seg.sm button { height: 34px; padding: 0 12px; font-size: 14px; } }
+  @media (max-width: 1023px), (pointer: coarse) {
+    .ef-seg.sm button { height: 34px; padding: 0 12px; font-size: 14px; }
+    /* The segment keeps the kit's height; the finger gets 44px. */
+    .ef-seg button::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+  }
 }

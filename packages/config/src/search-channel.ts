@@ -10,7 +10,8 @@
  * State lives on `globalThis`, so the shell and every remote share one copy.
  */
 
-type SearchHandler = () => void
+/** `query`: open over the whole school with this already typed (a list's "Search the whole school for …"). */
+type SearchHandler = (query?: string) => void
 
 interface Store {
   handlers: SearchHandler[]
@@ -43,11 +44,11 @@ export function registerSearch(handler: SearchHandler): () => void {
 }
 
 /** Opens search; false when no surface is registered. */
-export function openSearch(): boolean {
+export function openSearch(query?: string): boolean {
   const { handlers } = store()
   const handler = handlers[handlers.length - 1]
   if (!handler) return false
-  handler()
+  handler(query)
   return true
 }
 
