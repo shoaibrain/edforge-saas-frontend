@@ -10,7 +10,7 @@
  * (`useBoardLeave`). The students' leave is `StudentLeave`, the viewer's own
  * is `MyLeave`; `useWhoseLeave` says who is offered which.
  */
-import { useEffect, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
@@ -20,7 +20,6 @@ import { EmptyLine, ErrorState, InlineAlert, MobilePageFrame, NoAccess, OfflineL
 import { useActiveSchoolId } from '../stores/app.store'
 import { usePeopleRoster, useSchoolDays } from '../hooks/usePeopleData'
 import { useBoardLeave } from '../hooks/useBoardLeave'
-import { useRecordLeave } from '../hooks/useLeaveDecisions'
 import { useStaffRights } from '../hooks/useStaffRights'
 import { useWhoseLeave } from '../hooks/useWhoseLeave'
 import { MANY_WAITING, awayRows, calendarKindOf, departmentsOf, inDepartment, leaveEnd, leaveRows, leaveStart, leaveSummary, monthLabel, monthName, schoolMonthOf, waitingRows, type LeaveRow, type LeaveSearch } from '../lib/people'
@@ -30,8 +29,7 @@ import { LeaveGrid, LeaveMonth } from '../components/leave/LeaveMonth'
 import { useLeaveWords } from '../components/leave/leave-words'
 import { MyLeave } from '../components/leave/MyLeave'
 import { StudentLeave } from '../components/leave/StudentLeave'
-import { RecordLeave, type RecordLeaveInput } from '../components/leave/RecordLeave'
-import { PhoneRecordLeave } from './phone/PhoneRecordLeave'
+import { RecordLeave } from '../components/leave/RecordLeave'
 
 const QUIET_BUTTON = 'ef-btn bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))] touch:text-base touch:leading-5.5'
 
@@ -53,19 +51,11 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
   const schoolDays = useSchoolDays(schoolId)
   const read = useBoardLeave(schoolId, month, today, true)
   const roster = usePeopleRoster(schoolId, { leave: true })
-  const recorder = useRecordLeave()
-  const { forget } = recorder
   const recording = !!search.rec && canDecideLeave
-  useEffect(() => {
-    if (!recording) forget()
-  }, [recording, forget])
 
   const set = (patch: Partial<LeaveSearch>) => void navigate({ to: '/leave', search: (prev: Record<string, unknown>) => ({ ...prev, ...patch }), replace: true })
   const record = () => set({ rec: true, who: undefined, day: undefined })
   const closeRecord = () => set({ rec: undefined, who: undefined, day: undefined })
-  const save = async (input: RecordLeaveInput) => {
-    if (await recorder.submit(input, true)) closeRecord()
-  }
 
   const { leaves, closures } = read
   const rows = useMemo(() => leaveRows({ leaves, today, schoolDays, closures }), [leaves, today, schoolDays, closures])
@@ -86,9 +76,8 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
   const loading = !failed && !read.isSuccess
   // Nothing asked and nobody away from this month on: one line says so.
   const nothing = !failed && !loading && month.from === now.from && !rows.some((r) => r.state === 'wait' || leaveEnd(r.leave) >= now.from)
-  // The page asks for something else first (try again, or save the form), so recording steps down (P-2).
-  const asks = failed || recording
-  // Offline the form still opens; its save waits (RecordLeave).
+  // An error asks to try again first, so recording steps down (P-2). Offline the panel still opens; its button is off.
+  const asks = failed
   // On an iPad the dock carries Record leave, except under an error, where the header does.
   const offDock = device === 'ipad' && failed
   useDockPlace({ shape: 'list', kind: 'Leave', asks, jobs: canDecideLeave && !offDock ? { 'Record leave': { onPress: record, icon: Plus } } : {} })
@@ -122,7 +111,7 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
         {read.truncated && <InlineAlert variant="warning" className="mb-5">{t('leaveBoard.truncated')}</InlineAlert>}
       </>
     )
-    if (nothing && !recording) {
+    if (nothing) {
       return (
         <>
           {notes}
@@ -140,27 +129,23 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
     return (
       <>
         {notes}
-        <QueueSplit
-          list={list}
-          board={
-            recording ? (
-              <RecordLeave key={search.who ?? ''} people={roster.rows} busy={recorder.busy} defaultDay={search.day} defaultStaffId={search.who} onClose={closeRecord} onSave={(input) => void save(input)} />
-            ) : (
-              board
-            )
-          }
-        />
+        <QueueSplit list={list} board={board} />
       </>
     )
   }
 
-  const action = canDecideLeave && !phone && (device === 'desktop' || offDock) && !recording && (
+  const action = canDecideLeave && !phone && (device === 'desktop' || offDock) && (
     <button type="button" className={cn('mt-3', asks ? QUIET_BUTTON : 'ef-btn filled')} onClick={record}>
       <Plus aria-hidden="true" />
       {t('leaveBoard.record.open')}
     </button>
   )
-  return <LeaveFrame sub={sub} action={action} whose={whose}>{body()}</LeaveFrame>
+  return (
+    <LeaveFrame sub={sub} action={action} whose={whose}>
+      {body()}
+      {recording && schoolId && <RecordLeave key={search.who ?? ''} schoolId={schoolId} people={roster.rows} loading={!roster.ready} defaultDay={search.day} defaultStaffId={search.who} onClose={closeRecord} />}
+    </LeaveFrame>
+  )
 }
 
 export default function LeavePage() {
@@ -188,5 +173,5 @@ export default function LeavePage() {
   }
   if (value === 'mine') return <MyLeave schoolId={schoolId} whose={whose} />
   if (value === 'students') return <StudentLeave schoolId={schoolId} whose={whose} />
-  return phone && search.rec ? <PhoneRecordLeave /> : <StaffLeave whose={whose} />
+  return <StaffLeave whose={whose} />
 }

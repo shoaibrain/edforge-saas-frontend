@@ -31,20 +31,6 @@ export function leaveSeries(type: string): LeaveSeries {
   return SERIES[type as LeaveType] ?? 'other'
 }
 
-/**
- * The leave types an archetype offers, in the order its schools think of
- * them. PABSON never sees jury duty, military or FMLA. Branch on archetype,
- * never on country.
- */
-const OFFERED: Record<string, LeaveType[]> = {
-  PABSON: ['personal', 'sick', 'annual', 'maternity', 'paternity', 'bereavement', 'professional_development', 'unpaid'],
-}
-const GENERIC_OFFERED: LeaveType[] = ['annual', 'sick', 'personal', 'maternity', 'paternity', 'bereavement', 'professional_development', 'family_medical', 'sabbatical', 'unpaid', 'other']
-
-export function offeredLeaveTypes(archetype: string | null | undefined): LeaveType[] {
-  return (archetype && OFFERED[archetype]) || GENERIC_OFFERED
-}
-
 /** i18n key of a leave type's name (people.json `leaveTypes`); PABSON says Casual for `personal`, Mourning for `bereavement`, Training for PD. */
 export function leaveTypeKey(type: string, archetype: string | null | undefined): string {
   const pabson = archetype === 'PABSON' && ['personal', 'bereavement', 'professional_development'].includes(type)

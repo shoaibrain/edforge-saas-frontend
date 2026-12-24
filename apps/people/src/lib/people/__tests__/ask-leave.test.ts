@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
-import { alreadyAsked, askBody, askedDays, dayPresets, daysProblem } from '../ask-leave'
+import { alreadyAsked, askBody, askedDays, dayPresets, daysProblem, recordPresets } from '../ask-leave'
 
 const MON_FRI = [1, 2, 3, 4, 5]
 const SUN_FRI = [0, 1, 2, 3, 4, 5]
@@ -49,5 +49,19 @@ describe('what is counted and sent', () => {
     const row = { leaveId: 'a', status: 'pending', ...body } as LeaveRequestResponseDto
     expect(alreadyAsked([row], body)).toBe(row)
     for (const other of [{ status: 'cancelled' }, { leaveType: 'annual' }, { endDate: '2027-02-11' }, { durationType: 'half_day_am' }]) expect(alreadyAsked([{ ...row, ...other } as LeaveRequestResponseDto], body)).toBeUndefined()
+  })
+})
+
+describe('the days Record leave offers', () => {
+  it('today, tomorrow and the rest of the week', () => {
+    expect(recordPresets(WED, MON_FRI)).toEqual({ today: { from: WED, to: WED }, tomorrow: { from: '2027-02-11', to: '2027-02-11' }, week: { from: WED, to: '2027-02-12' } })
+  })
+  it('leave out a day the school never opens, and a week with one day left', () => {
+    expect(recordPresets('2027-02-12', MON_FRI)).toEqual({ today: { from: '2027-02-12', to: '2027-02-12' } })
+    expect(recordPresets('2027-02-13', MON_FRI)).toEqual({})
+  })
+  it('take a day already gone, up to a year back', () => {
+    expect(daysProblem({ from: '2027-02-08', to: '2027-02-08' }, WED, true)).toBeUndefined()
+    expect(daysProblem({ from: '2025-02-08', to: '2027-02-08' }, WED, true)).toBe('far')
   })
 })

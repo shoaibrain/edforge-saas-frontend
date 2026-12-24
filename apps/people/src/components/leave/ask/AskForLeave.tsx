@@ -3,47 +3,21 @@
  * days, how much of the day and why; the line over the button says who decides.
  * A day the school is closed is named and never counted.
  */
-import { useId, useMemo, useState, type ReactNode } from 'react'
-import { Calendar, TriangleAlert } from 'lucide-react'
+import { useId, useMemo, useState } from 'react'
+import { Calendar } from 'lucide-react'
 import type { LeaveType } from '@aibrains/shared-types'
 import { Trans, useTranslation } from '@edforge/i18n'
 import { useSchoolDate, weekdayName } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
-import { DateInput, Drawer, FootError, Segmented, useHigToast, useOnlineStatus } from '@edforge/ui'
-import { ChoiceChips, Field, Input, PlainTextarea } from '@edforge/ui/forms'
+import { Drawer, FootError, useHigToast, useOnlineStatus } from '@edforge/ui'
+import { ChoiceChips } from '@edforge/ui/forms'
 import { useAskLeave } from '../../../hooks/useAskLeave'
 import { useSchoolClosures, useSchoolDays } from '../../../hooks/usePeopleData'
-import { ASK_TYPES, addDays, askBody, askedDays, dayPresets, daysProblem, leaveTypeKey, weekdayOf, type AskLength, type Days } from '../../../lib/people'
+import { ASK_TYPES, addDays, askBody, askedDays, dayPresets, daysProblem, leaveTypeKey, weekdayOf, type LeaveLength, type Days } from '../../../lib/people'
+import { DayField, FIELD, HowMuch, Problem, Why } from '../fields'
 import { useLeaveWords } from '../leave-words'
 
 type Pick = 'tomorrow' | 'end' | 'week' | 'dates'
-const LENGTHS = [['full_day', 'full'], ['half_day_am', 'morning'], ['half_day_pm', 'afternoon']] as const
-const FIELD = 'mb-4 flex flex-col gap-1.5'
-
-function Problem({ children }: { children: ReactNode }) {
-  return (
-    <p role="alert" className="ef-ferr m-0">
-      <TriangleAlert aria-hidden="true" />
-      <span>{children}</span>
-    </p>
-  )
-}
-
-/** One day, in the school's calendar: the device's own date field, or the Bikram Sambat picker. */
-function DayField({ label, value, min, invalid, onChange }: { label: string; value: string; min: string; invalid: boolean; onChange: (day: string) => void }) {
-  const { calendar, today } = useSchoolDate()
-  const id = useId()
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <label htmlFor={id} className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{label}</label>
-      {calendar === 'bikram_sambat' ? (
-        <DateInput id={id} value={value} onChange={onChange} calendarSystem={calendar} today={today} />
-      ) : (
-        <Input id={id} type="date" value={value} min={min} invalid={invalid} onChange={(e) => onChange(e.target.value)} />
-      )}
-    </div>
-  )
-}
 
 export function AskForLeave({ open, onClose, onAsked, schoolId, staffId, principal }: {
   open: boolean
@@ -67,7 +41,7 @@ export function AskForLeave({ open, onClose, onAsked, schoolId, staffId, princip
   const [type, setType] = useState<LeaveType>()
   const [pick, setPick] = useState<Pick>()
   const [picked, setPicked] = useState<Days>({ from: '', to: '' })
-  const [length, setLength] = useState<AskLength>('full_day')
+  const [length, setLength] = useState<LeaveLength>('full_day')
   const [reason, setReason] = useState('')
   const [tried, setTried] = useState(false)
 
@@ -199,22 +173,8 @@ export function AskForLeave({ open, onClose, onAsked, schoolId, staffId, princip
         )}
         {tried && dayError ? <Problem>{t(`leaveBoard.ask.error.${dayError}`)}</Problem> : helpText && <span className="ef-fhelp m-0" aria-live="polite">{helpText}</span>}
       </div>
-      <div className={FIELD}>
-        <span className="ef-fld-label" aria-hidden="true">{t('leaveBoard.ask.how')}</span>
-        <Segmented aria-label={t('leaveBoard.ask.how')} className="flex w-full [&>button]:flex-1" value={length} onChange={setLength} options={LENGTHS.map(([value, word]) => ({ value, label: t(`leaveBoard.ask.${word}`) }))} />
-        {tried && halfError && <Problem>{t('leaveBoard.ask.error.half')}</Problem>}
-      </div>
-      <Field label={t('leaveBoard.ask.why')} optionalText={t('leaveBoard.ask.whyOptional')}>
-        <PlainTextarea
-          rows={1}
-          maxLength={500}
-          value={reason}
-          placeholder={t('leaveBoard.ask.whyPlaceholder')}
-          onChange={(e) => setReason(e.target.value)}
-          data-clarity-mask="true"
-          className="block field-sizing-content min-h-10 w-full rounded-[var(--radius-sm)] border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-3 py-2 text-sm leading-5.5 text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))] focus:border-transparent focus:outline-2 focus:outline-solid focus:outline-[rgb(var(--tint))] touch:min-h-11 phone:min-h-16.5 touch:py-2.5 touch:text-base touch:leading-5.5"
-        />
-      </Field>
+      <HowMuch value={length} onChange={setLength} problem={tried && halfError} />
+      <Why value={reason} onChange={setReason} seenBy={t('leaveBoard.ask.whyOptional')} placeholder={t('leaveBoard.ask.whyPlaceholder')} />
     </Drawer>
   )
 }

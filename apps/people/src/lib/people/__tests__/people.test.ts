@@ -6,7 +6,6 @@ import {
   defaultSchoolDays,
   leaveSeries,
   leaveTypeKey,
-  offeredLeaveTypes,
   personLeave,
   personRow,
   rosterCounts,
@@ -80,9 +79,7 @@ describe('leave helpers', () => {
     expect(leaveSeries('jury_duty')).toBe('other')
   })
 
-  it('offers PABSON its own types with its own words, and keeps FMLA away from it', () => {
-    expect(offeredLeaveTypes('PABSON')).not.toContain('family_medical')
-    expect(offeredLeaveTypes('PABSON')[0]).toBe('personal')
+  it('names PABSON’s leave in its own words', () => {
     expect(leaveTypeKey('personal', 'PABSON')).toBe('leaveTypes.pabson.personal')
     expect(leaveTypeKey('personal', 'GENERIC')).toBe('leaveTypes.personal')
     expect(leaveTypeKey('sick', 'PABSON')).toBe('leaveTypes.sick')

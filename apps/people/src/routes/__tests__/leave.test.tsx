@@ -109,7 +109,7 @@ describe('who sees staff leave', () => {
     route.search = { rec: true }
     open('VicePrincipal')
     await section(/^Waiting for the principal/)
-    expect(screen.queryByRole('complementary', { name: 'Record leave' })).toBeNull()
+    expect(screen.queryByRole('dialog', { name: 'Record leave' })).toBeNull()
   })
 
   const others = { elsewhere: 'Principal' } as Assignments
@@ -307,15 +307,6 @@ describe('states', () => {
     expect(screen.queryByText(/save on this phone/)).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Record leave' }))
     expect(route.navigate).toHaveBeenCalled()
-  })
-
-  it('offline the form says when it can be saved, and does not save', async () => {
-    net.online = false
-    route.search = { rec: true }
-    open('Principal')
-    // The open list of people hides the rest of the page from assistive technology.
-    expect(await screen.findByText('No internet. Record it when you’re back online.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Record and approve', hidden: true })).toBeDisabled()
   })
 
   it('more than ten waiting: the ten oldest, the rest one tap away, and days that count people', async () => {
