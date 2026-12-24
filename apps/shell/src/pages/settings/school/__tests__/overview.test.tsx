@@ -182,9 +182,9 @@ describe('School overview', () => {
     renderPage(PERSONAS.orgAdmin)
     fireEvent.click(await screen.findByRole('button', { name: 'Edit address and contact' }))
     const panel = await screen.findByRole('dialog')
-    fireEvent.change(within(panel).getByLabelText('Email'), { target: { value: 'office@scoggins.edu.np' } })
+    fireEvent.change(within(panel).getByLabelText('Email'), { target: { value: 'office@alderridge.example' } })
     fireEvent.click(within(panel).getByRole('button', { name: 'Save' }))
-    await vi.waitFor(() => expect(svc.updateSchool).toHaveBeenCalledWith('school-sm', { email: 'office@scoggins.edu.np' }))
+    await vi.waitFor(() => expect(svc.updateSchool).toHaveBeenCalledWith('school-sm', { email: 'office@alderridge.example' }))
     expect(svc.updateSchoolConfiguration).not.toHaveBeenCalled()
   })
 
