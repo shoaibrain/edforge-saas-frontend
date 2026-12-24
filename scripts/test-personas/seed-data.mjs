@@ -16,16 +16,6 @@ export function addDays(today, n) {
   return iso(d)
 }
 
-/** The school works Sunday to Friday. Newest last, `today` excluded. */
-export function schoolDaysBefore(today, count) {
-  const days = []
-  for (let n = -1; days.length < count; n--) {
-    const day = addDays(today, n)
-    if (new Date(`${day}T12:00:00Z`).getUTCDay() !== 6) days.unshift(day)
-  }
-  return days
-}
-
 const mail = (key) => `success+edf-seed-${key}@simulator.amazonses.com`
 const phone = (n) => `+1970555${String(100 + n).padStart(4, '0')}`
 

@@ -5,10 +5,10 @@
 import { list, openSeed, stableUuid } from './seed-context.mjs'
 import { PERSONAS, personaEmail } from './lib.mjs'
 import { FEE_NAME, NOTE, addDays, attendanceStatus } from './seed-data.mjs'
-import { GRADES, HISTORY_DAYS, SUBJECTS, events, paymentPlan, staff, termBill, wideStaffLeaves, wideStudentLeaves, wideStudents } from './seed-wide-data.mjs'
+import { GRADES, SUBJECTS, events, paymentPlan, staff, termBill, wideStaffLeaves, wideStudentLeaves, wideStudents } from './seed-wide-data.mjs'
 
 export async function seedWide({ call, bundle, today, apply = false, log = () => {} }) {
-  const { report, read, readAll, write, kept, home, sid, year, yid } = await openSeed({ call, apply, log })
+  const { report, read, readAll, write, kept, markAttendance, home, sid, year, yid } = await openSeed({ call, apply, log })
   const later = (what) => !apply && report.planned.push(what)
 
   // Staff records without logins.
@@ -80,23 +80,15 @@ export async function seedWide({ call, bundle, today, apply = false, log = () =>
     }
   }
 
-  // Months of attendance for each grade's first class, on the school's own days.
-  const from = [addDays(today, -HISTORY_DAYS), year.startDate].sort().at(-1)
-  const dates = list(await read(`/schools/${sid}/calendar-dates?startDate=${from}&endDate=${addDays(today, -1)}&limit=200`))
-    .filter((d) => d.isInstructionalDay)
-    .map((d) => d.date)
-    .sort()
+  // Attendance for each grade's first class.
   for (const grade of GRADES) {
     const section = sections[`${grade}M`]
-    const roster = wideStudents().filter((s) => s.grade === grade && ids[s.studentNumber])
-    if (!section || !roster.length) {
-      later(`attendance for grade ${grade}, ${dates.length} days`)
+    if (!section) {
+      later(`attendance for grade ${grade} from the seat date`)
       continue
     }
-    for (const date of dates) {
-      if (list(await read(`/academics/section-attendance?sectionId=${section.sectionId}&schoolId=${sid}&date=${date}`)).length) kept(`attendance ${section.sectionNumber} ${date}`)
-      else await write(`attendance ${section.sectionNumber} ${date}`, 'POST', '/academics/section-attendance/bulk', { schoolId: sid, sectionId: section.sectionId, academicYearId: yid, date, records: roster.map((s) => ({ studentId: ids[s.studentNumber], status: attendanceStatus(s.studentNumber, date, false) })) })
-    }
+    const numbers = wideStudents().filter((s) => s.grade === grade && ids[s.studentNumber]).map((s) => s.studentNumber)
+    await markAttendance(section, numbers, ids, (n, date) => attendanceStatus(n, date, false), today)
   }
 
   // Money: pay most enrollment bills over past weeks, then a newer term bill.

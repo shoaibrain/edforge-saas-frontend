@@ -5,14 +5,14 @@
  *
  * `call(persona, method, path, body)` returns `{ status, body }`.
  */
-import { BILLS, FEE_AMOUNT, FEE_NAME, NOTE, SECTION_MARK, addDays, attendanceStatus, schoolDaysBefore, staffLeaves, studentLeaves, students } from './seed-data.mjs'
+import { BILLS, FEE_AMOUNT, FEE_NAME, NOTE, SECTION_MARK, addDays, attendanceStatus, staffLeaves, studentLeaves, students } from './seed-data.mjs'
 import { PERSONAS, personaEmail } from './lib.mjs'
 import { list, openSeed, stableUuid } from './seed-context.mjs'
 
 const STAFF_ASSIGNMENT = { teacher: 'teacher', principal: 'principal', 'vice-principal': 'vice_principal', counselor: 'counselor', nurse: 'nurse', staff: 'admin_staff', accountant: 'admin_staff' }
 
 export async function seed({ call, bundle, today, apply = false, log = () => {} }) {
-  const { report, read, readAll, write, kept, home, sid, year, yid } = await openSeed({ call, apply, log })
+  const { report, read, readAll, write, kept, markAttendance, home, sid, year, yid } = await openSeed({ call, apply, log })
 
   // Persona accounts, their school roles and staff assignments.
   const users = {}
@@ -125,25 +125,10 @@ export async function seed({ call, bundle, today, apply = false, log = () => {} 
     }
   }
 
-  // Past attendance, one call per section and day.
-  const days = schoolDaysBefore(today, 15).filter((d) => d >= year.startDate)
+  // Attendance. The one marked "absent five days running" is absent every recorded day.
   for (const [key, section] of Object.entries(sections)) {
-    const roster = students().filter((s) => s.section === key && ids[s.studentNumber] && !s.leaves)
-    for (const [i, date] of days.entries()) {
-      if (!roster.length) continue
-      // A day already recorded is left as it is.
-      if (list(await read(`/academics/section-attendance?sectionId=${section.sectionId}&schoolId=${sid}&date=${date}`)).length) {
-        kept(`attendance ${section.sectionNumber} ${date}`)
-        continue
-      }
-      await write(`attendance ${section.sectionNumber} ${date}`, 'POST', '/academics/section-attendance/bulk', {
-        schoolId: sid,
-        sectionId: section.sectionId,
-        academicYearId: yid,
-        date,
-        records: roster.map((s) => ({ studentId: ids[s.studentNumber], status: attendanceStatus(s.studentNumber, date, i >= days.length - 5) })),
-      })
-    }
+    const numbers = students().filter((s) => s.section === key && ids[s.studentNumber] && !s.leaves).map((s) => s.studentNumber)
+    await markAttendance(section, numbers, ids, (n, date) => attendanceStatus(n, date, true), today)
   }
 
   // Student leave: waiting, approved, rejected.

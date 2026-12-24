@@ -1,5 +1,5 @@
 /**
- * The wider, lived-in school: made-up staff, families, classes, months of
+ * The wider, lived-in school: made-up staff, families, classes,
  * attendance, bills in a mix of states and requests waiting for a decision.
  * Deterministic; dates are relative to `today`.
  */
@@ -10,7 +10,6 @@ const LAST = ['Adams', 'Baker', 'Collins', 'Dixon', 'Ellis', 'Fisher', 'Grant', 
 export const GRADES = ['6', '7', '8', '9', '10']
 export const SUBJECTS = [['M', { 6: 'NCF-MATH-G68', 7: 'NCF-MATH-G68', 8: 'NCF-MATH-G68', 9: 'NCF-MATH-G910', 10: 'NCF-MATH-G910' }], ['E', { 6: 'NCF-ENG-G68', 7: 'NCF-ENG-G68', 8: 'NCF-ENG-G68', 9: 'NCF-ENG-G910', 10: 'NCF-ENG-G910' }]]
 const PER_GRADE = 12
-export const HISTORY_DAYS = 90
 
 const two = (n) => String(n).padStart(2, '0')
 const mail = (key) => `success+edf-seed-${key}@simulator.amazonses.com`

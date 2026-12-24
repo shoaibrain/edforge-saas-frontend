@@ -69,7 +69,7 @@ To add a persona later, add it to `PERSONAS` in `lib.mjs` and run
 `seed.mjs` adds the persona roles and a small set of made-up records at the test
 school `DPPSW`, beside what is already there: two sections, students for the
 edge cases (two children of one parent, a restricted guardian, a possible
-duplicate, one who left, late, part-paid and paid bills), past attendance and
+duplicate, one who left, late, part-paid and paid bills), attendance from the day each student is seated and
 leave in each state. It creates no account.
 The teacher's own leave requests are held by their staff record, which belongs
 to `QASARAS`, the same test tenant.
@@ -82,8 +82,9 @@ node scripts/test-personas/seed.mjs --apply   # writes; refuses unless both test
 Records are marked by the `EDFT-` student number and "Test seed" names, and
 every email goes to the SES simulator. A second run adds only what is missing
 and the newer attendance days.
+The API takes no mark from before a seat, so attendance history builds up as
+the seed is run on later school days.
 
 `--wide` is the second round, run after the first: ten staff records without
-logins, 60 students in grades 6 to 10 with two classes each, about three months
-of attendance, bills paid, part paid, due and late, waiting leave requests and
+logins, 60 students in grades 6 to 10 with two classes each, attendance, bills paid, part paid, due and late, waiting leave requests and
 calendar entries. The staff are `EDFT-S..`, the students `EDFT-1..`.

@@ -41,8 +41,9 @@ export async function openSeed({ call, apply, log }) {
       return undefined
     }
     const res = await call(as, method, path, body, headers)
-    // 409: a run before this one made it. A holiday takes no attendance.
-    if ((res.status === 409 && res.body?.code !== 'STAFF_EMPLOYMENT_ENDED') || res.body?.code === 'DATE_NOT_INSTRUCTIONAL') {
+    // Only a real duplicate counts as made before; any other refusal is a failure. A holiday takes no attendance.
+    const duplicate = res.status === 409 && /ALREADY|EXIST|DUPLICATE/i.test(`${res.body?.code ?? ''} ${res.body?.message ?? ''}`)
+    if (duplicate || res.body?.code === 'DATE_NOT_INSTRUCTIONAL') {
       report.kept.push(what)
       return undefined
     }
@@ -77,5 +78,29 @@ export async function openSeed({ call, apply, log }) {
   if (!school || !home) throw new Error(`The test tenant has no school ${SEED_SCHOOL} or ${HOME_SCHOOL}`)
   const year = list(await read(`/schools/${school.schoolId}/academic-years`)).find((y) => y.isCurrent)
   if (!year) throw new Error(`${SEED_SCHOOL} has no current year`)
-  return { report, read, readAll, write, kept, home, sid: school.schoolId, year, yid: year.yearId }
+  const sid = school.schoolId
+  const yid = year.yearId
+
+  /**
+   * Mark a classroom from each seat's own date through `today`. The API takes
+   * no mark from before a student was seated, and no seat can be back-dated,
+   * so history grows with each later run. A day already recorded is left alone.
+   */
+  const markAttendance = async (section, numbers, ids, statusFor, today) => {
+    const seats = (await read(`/academics/sections/${section.sectionId}/students?schoolId=${sid}&limit=200`)).students ?? []
+    const roster = numbers.map((n) => ({ n, id: ids[n], from: seats.find((r) => r.studentId === ids[n])?.enrolledAt?.slice(0, 10) })).filter((s) => s.from)
+    if (!roster.length) {
+      if (!apply) report.planned.push(`attendance ${section.sectionNumber} from the seat date`)
+      return
+    }
+    const first = roster.map((s) => s.from).sort()[0]
+    const calendar = list(await read(`/schools/${sid}/calendar-dates?startDate=${first}&endDate=${today}&limit=200`))
+    for (const date of calendar.filter((d) => d.isInstructionalDay && d.date >= first && d.date <= today).map((d) => d.date).sort()) {
+      const what = `attendance ${section.sectionNumber} ${date}`
+      if (list(await read(`/academics/section-attendance?sectionId=${section.sectionId}&schoolId=${sid}&date=${date}`)).length) kept(what)
+      else await write(what, 'POST', '/academics/section-attendance/bulk', { schoolId: sid, sectionId: section.sectionId, academicYearId: yid, date, records: roster.filter((s) => s.from <= date).map((s) => ({ studentId: s.id, status: statusFor(s.n, date) })) })
+    }
+  }
+
+  return { report, read, readAll, write, kept, markAttendance, home, sid, year, yid }
 }

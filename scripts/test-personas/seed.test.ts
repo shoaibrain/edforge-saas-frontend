@@ -6,7 +6,7 @@ import { seedWide } from './seed-wide-core.mjs'
 // @ts-expect-error plain ESM script without types
 import { paymentPlan, staff, wideStudents } from './seed-wide-data.mjs'
 // @ts-expect-error plain ESM script without types
-import { MARK, schoolDaysBefore, students } from './seed-data.mjs'
+import { MARK, students } from './seed-data.mjs'
 // @ts-expect-error plain ESM script without types
 import { PERSONAS, personaEmail } from './lib.mjs'
 
@@ -16,6 +16,7 @@ const today = '2026-12-24'
 function fakeApi({ sinks = 200 } = {}) {
   const writes: { persona: string; method: string; path: string; body: any; headers?: Record<string, string> }[] = []
   const emails = Object.keys(PERSONAS).map((p) => ({ userId: `u-${p}`, email: personaEmail(p, 'g1') }))
+  const seated = () => writes.flatMap((w, i) => (w.path === '/academics/students' ? [{ studentId: `s-${i + 1}`, enrolledAt: `${today}T08:00:00Z` }] : []))
   const call = async (persona: string, method: string, path: string, body?: any, headers?: Record<string, string>) => {
     if (method !== 'GET') {
       writes.push({ persona, method, path, body, headers })
@@ -30,6 +31,8 @@ function fakeApi({ sinks = 200 } = {}) {
     if (route === '/schools/seed/staff') return { status: 200, body: { items: [{ staffId: 't2', role: 'teacher', email: 'other@example.com' }] } }
     if (route === '/academics/courses') return { status: 200, body: { items: [{ courseId: 'a', gradeLevels: ['06'] }, { courseId: 'b', gradeLevels: ['9'] }] } }
     if (route.endsWith('/enrollment')) return { status: 404 }
+    if (route.endsWith('/calendar-dates')) return { status: 200, body: { items: ['2026-12-20', today].map((date) => ({ date, isInstructionalDay: true })) } }
+    if (route.startsWith('/academics/sections/') && route.endsWith('/students')) return { status: 200, body: { students: seated() } }
     if (route.startsWith('/academics/students/')) return { status: 200, body: { guardians: [] } }
     return { status: 200, body: { items: [] } }
   }
@@ -75,11 +78,30 @@ describe('test school seed', () => {
 
   it('counts a bulk save that kept no rows as a failure', async () => {
     const api = fakeApi()
-    const call = async (persona: string, method: string, path: string, body?: any, headers?: Record<string, string>) =>
+    const seated = () => writes.flatMap((w, i) => (w.path === '/academics/students' ? [{ studentId: `s-${i + 1}`, enrolledAt: `${today}T08:00:00Z` }] : []))
+  const call = async (persona: string, method: string, path: string, body?: any, headers?: Record<string, string>) =>
       path === '/academics/section-attendance/bulk' ? { status: 201, body: { created: 0, errors: [{ studentId: 's', error: 'ATTENDANCE_WRITE_FAILED' }] } } : api.call(persona, method, path, body, headers)
     const report = await seed({ call, bundle, today, apply: true })
     expect(report.failed[0]).toMatch(/^attendance .+: 1 rows not saved \(ATTENDANCE_WRITE_FAILED\)$/)
     expect(report.made.filter((w: string) => w.startsWith('attendance'))).toEqual([])
+  })
+
+  it('marks no day before a student was seated', async () => {
+    const api = fakeApi()
+    await seed({ call: api.call, bundle, today, apply: true })
+    const marks = api.writes.filter((w) => w.path === '/academics/section-attendance/bulk')
+    expect(marks.length).toBeGreaterThan(0)
+    expect(marks.every((w) => w.body.date === today)).toBe(true)
+  })
+
+  it('treats a refused mark as a failure, and only a duplicate as already made', async () => {
+    for (const [code, failed] of [['ATTENDANCE_STUDENT_NOT_ON_ROSTER', true], ['SECTION_STUDENT_ALREADY_ENROLLED', false]] as const) {
+      const api = fakeApi()
+      const call = async (persona: string, method: string, path: string, body?: any, headers?: Record<string, string>) =>
+        path === '/academics/section-attendance/bulk' ? { status: 409, body: { code } } : api.call(persona, method, path, body, headers)
+      const report = await seed({ call, bundle, today, apply: true })
+      expect(report.failed.some((w: string) => w.includes(code))).toBe(failed)
+    }
   })
 
   it('uses only reserved contact details', () => {
@@ -89,12 +111,6 @@ describe('test school seed', () => {
     }
   })
 
-  it('skips Saturdays and today', () => {
-    const days = schoolDaysBefore(today, 15)
-    expect(days).toHaveLength(15)
-    expect(days).not.toContain(today)
-    expect(days.some((d: string) => new Date(`${d}T12:00:00Z`).getUTCDay() === 6)).toBe(false)
-  })
 })
 
 describe('test school seed, wider round', () => {
