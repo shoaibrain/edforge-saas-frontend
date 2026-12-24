@@ -113,8 +113,13 @@ export const ON_UAT: Readonly<Record<string, string | null>> = {
   '/settings/leave-edforge': null,
 }
 
-/** A role's own pages on uat: a family's Today is the family overview, and its calendar isn't there yet (/calendar sends a parent to attendance). */
-const ROLE_ON_UAT: Partial<Record<V2Role, Readonly<Record<string, string | null>>>> = { parent: { today: '/parent-portal', calendar: null } }
+/**
+ * A role's own pages on uat: a family's Today is the family overview, and its
+ * calendar isn't there yet (/calendar sends a parent to attendance). /people/leave
+ * is the school's leave, which refuses office staff, and their own leave has no
+ * page of its own yet.
+ */
+const ROLE_ON_UAT: Partial<Record<V2Role, Readonly<Record<string, string | null>>>> = { parent: { today: '/parent-portal', calendar: null }, staff: { leave: null } }
 
 /** Routes on uat that no design place names, and the place that owns them until their pages go. */
 const OWNED_ON_UAT: Readonly<Record<string, string>> = {

@@ -22,9 +22,13 @@
  *
  * places.json is part of the private approved design: it comes from the folder that
  * scripts/design-lock/lock.mjs fetch writes (DESIGN_LOCKED_DIR, default /tmp/design-locked), or
- * --places. With no locked places every new route fails: nothing is approved yet.
+ * --places. The fast PR gate has no design checkout: it matches routes against `routes` in
+ * design.lock.json, the sha256 of each approved route, which v2.mjs builds from the pinned
+ * places.json and lock.mjs check holds to it wherever the design is there. With neither, every
+ * new route fails: nothing is approved yet.
  */
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -211,6 +215,17 @@ export function approvedRoutes(places) {
   return new Set((places.places ?? []).filter((p) => p.status === 'approved' && p.route).map((p) => shape(p.route)))
 }
 
+export const routeHash = (route) => createHash('sha256').update(shape(route)).digest('hex')
+
+/** What design.lock.json's `routes` holds for one places.json. */
+export const lockedRoutes = (places) => [...approvedRoutes(places)].map(routeHash).sort()
+
+/** approvedRoutes as the lock holds them, for a checkout with no places.json. */
+export function routesInLock(lock) {
+  const hashes = new Set(lock.routes ?? [])
+  return { size: hashes.size, has: (route) => hashes.has(routeHash(route)) }
+}
+
 /** The routes that are new or changed at HEAD and have no approved place. */
 export function unapproved(head, base, approved) {
   const before = new Set(base.map(shape))
@@ -242,7 +257,9 @@ function main() {
     }
   })
   const placesFile = opt('--places', join(process.env.DESIGN_LOCKED_DIR ?? '/tmp/design-locked', 'places/places.json'))
-  const approved = existsSync(placesFile) ? approvedRoutes(JSON.parse(readFileSync(placesFile, 'utf8'))) : new Set()
+  const lockFile = process.env.DESIGN_LOCK_FILE ?? join(ROOT, 'design.lock.json')
+  const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'))
+  const approved = existsSync(placesFile) ? approvedRoutes(readJson(placesFile)) : routesInLock(existsSync(lockFile) ? readJson(lockFile) : {})
   const bad = unapproved(headRoutes, baseRoutes, approved)
   const added = headRoutes.filter((r) => !new Set(baseRoutes.map(shape)).has(shape(r))).length
   const sources = Object.fromEntries(git('ls-files', '-co', '--exclude-standard', 'apps', 'packages').split('\n').filter((f) => f && existsSync(join(ROOT, f)) && /\.[cm]?[jt]sx?$/.test(f)).map((f) => [f, readFileSync(join(ROOT, f), 'utf8')]))

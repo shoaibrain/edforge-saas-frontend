@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -40,6 +41,8 @@ describe('design 2 lock and map (v2.mjs)', () => {
     expect(lock.design).toEqual({ repo: 'owner/design', commit: 'a'.repeat(40), name: 'v2.0.0', approvedProposals: [] })
     expect(Object.keys(lock.modules.shell.files)).toEqual(['modules/shell/manifest.json', 'modules/shell/today/today.html'])
     expect(lock.modules.foundation.files).toHaveProperty(['places/places.json'])
+    // The approved place's route alone, as the sha256 of its shape.
+    expect(lock.routes).toEqual([createHash('sha256').update('/home').digest('hex')])
     expect(JSON.stringify(lock)).not.toContain('<p>')
   })
 
