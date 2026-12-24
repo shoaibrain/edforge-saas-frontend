@@ -3,10 +3,10 @@
  * records: reads in, LeaderTodayView out, drawn by LeaderToday on the
  * Overview kit. What isn't read stays off; what can't be read says so.
  */
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useRef, type ReactNode } from 'react'
 import { Banknote, CalendarPlus, FileText, MessageSquare, UserPlus, Users } from 'lucide-react'
 import { usePermissionCheck } from '@edforge/abac'
-import { Avatar, OverviewPill, buttonVariants } from '@edforge/ui'
+import { Avatar, OfflineBanner, OverviewPill, buttonVariants, useOnlineStatus } from '@edforge/ui'
 import { useAttendanceToday, useStaffToday, useStudentsEnrolled, known } from '@edforge/api-client/hooks'
 import { schoolToday, weekDays } from '@edforge/date-utils'
 import { getSchoolPayments, getStudentAccounts, useLateBills, usePaymentsSummary } from '@edforge/finance-services'
@@ -17,11 +17,12 @@ import { useSettings } from '../../../lib/shell-context'
 import { useSchoolClock } from './useSchoolClock'
 import { useWholeMoney } from '../../../components/home/phone/hooks'
 import { LeaderToday, type LeaderTodayView, type TodayParts } from './LeaderToday'
-import { COUNTER_TITLE, counterWords, type CounterPayment, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph } from './model/leader-page'
-import { leadFigures, leadSentence } from './model/words'
+import { COUNTER_TITLE, counterWords, type CounterPayment, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph, type NeedWords } from './model/leader-page'
+import { useExamsToWrite } from './useExamsToWrite'
+import { allMarkedSentence, clock, leadFigures, leadSentence } from './model/words'
 import { useLeaderDay } from './useLeaderDay'
 import { useThisWeek, type ThisWeek } from './useThisWeek'
-import { WEEK_TITLE } from './model/this-week'
+import { WEEK_TITLE, calmWeek } from './model/this-week'
 import { useStaffAway, type StaffAway } from './useStaffAway'
 import { STAFF_AWAY_TITLE } from './model/staff-away'
 import { useTermName } from './useTermName'
@@ -38,6 +39,7 @@ const GLYPH: Record<JobGlyph, ReactNode> = {
 }
 
 const FINANCE_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-area-finance-soft text-area-finance-ink"><FileText aria-hidden="true" /></span>
+const ACADEMICS_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-area-academics-soft text-area-academics-ink"><FileText aria-hidden="true" /></span>
 
 /** Where a design link opens on uat (placeHref); null while nothing there opens it, and then the button stays off (TD-1). */
 export type PlaceHref = (to: string, params?: Readonly<Record<string, string>>) => string | null
@@ -47,9 +49,9 @@ function withHref<A extends { to: string }>(a: A | undefined, href: PlaceHref): 
   return a && to ? { ...a, to } : undefined
 }
 
-function pill(a: { label: string; to: string }, href: PlaceHref) {
-  const to = href(a.to)
-  return to ? <OverviewPill href={to}>{a.label}</OverviewPill> : undefined
+function pill(a: { label: string; to: string } | undefined, href: PlaceHref) {
+  const to = a && href(a.to)
+  return a && to ? <OverviewPill href={to}>{a.label}</OverviewPill> : undefined
 }
 
 function footOf(f: { text?: string; label: string; to: string; aria: string } | undefined, href: PlaceHref) {
@@ -73,10 +75,10 @@ function staffBlock(away: StaffAway, href: PlaceHref): LeaderTodayView['blocks']
   }]
 }
 
-function weekBlock(week: ThisWeek, href: PlaceHref): LeaderTodayView['blocks'] {
+function weekBlock(week: ThisWeek, href: PlaceHref, calm: boolean): LeaderTodayView['blocks'] {
   if (week.state === 'failed') return [{ key: 'week', title: WEEK_TITLE, rows: [], failed: { what: 'this week’s events', retry: week.retry } }]
   if (week.state !== 'ready' || !week.view) return []
-  const v = week.view
+  const v = calm ? calmWeek(week.view) : week.view
   const day = href('calendar/day') ?? undefined
   return [{
     key: 'week',
@@ -133,18 +135,26 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
   const late = useLateBills(schoolId, { canRead: canMoney && persona === 'admin' })
   const away = useStaffAway(schoolId, today, { canRead: canStaff && persona !== 'admin' })
   const ahead = useThisWeek(schoolId, today, persona !== 'admin')
+  const toWrite = useExamsToWrite(schoolId, today, { canRead: persona !== 'admin' })
   const day = useLeaderDay(schoolId, today, now, { canStaff, yearId })
   const term = useTermName(schoolId, today)
+  // The time the page's figures are from: the last moment the day was read while online.
+  const online = useOnlineStatus()
+  const readAt = useRef<string | null>(null)
+  if (online && day.state === 'ready') readAt.current = now
 
   const view = useMemo<LeaderTodayView>(() => {
     // A disabled read can still hold another page's cached answer: money shows only where this person sees it.
     const office = canMoney && persona === 'admin'
+    const exams = persona !== 'admin' && toWrite ? examsToWriteNeed(toWrite, today) : null
+    // Nothing on the day asks anything of the leader, and every exam paper is known to be written.
+    const calm = !!toWrite && !exams && day.state === 'ready' && day.rows.every((r) => r.items.every((it) => !it.action && it.tone !== 'warning'))
     const need = office ? lateBillsNeed(late.count, late.amount, money, oldest.data?.items?.[0]?.daysLate) : null
     const desk = office && till ? counterWords({ count: till.totalCount, total: till.netCollected, asOf: now, latest: office ? latestOf(latest.data?.items, settings.timezone ?? undefined) : [] }, money) : null
     return {
       loading: day.state === 'loading' || enrolled.state === 'loading',
       eyebrow: leaderEyebrow(now) ?? '',
-      sentence: leadSentence(attendance.in, enrolled) ?? '',
+      sentence: allMarkedSentence(attendance, enrolled) ?? leadSentence(attendance.in, enrolled) ?? '',
       figures: leadFigures({
         collectedWeek: office && collected.data ? money(collected.data.netCollected) : null,
         staffIn: [staff.in, staff.onStaff],
@@ -155,9 +165,8 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
         const to = href(j.to)
         return to ? [{ key: j.key, label: j.label, to, icon: GLYPH[j.glyph] }] : []
       }),
-      needs: [
-        ...(need ? [{ key: need.key, tile: FINANCE_TILE, title: need.title, sub: need.sub, subTone: need.subTone, action: pill(need.action, href) }] : []),
-      ],
+      needs: ([[exams, ACADEMICS_TILE], [need, FINANCE_TILE]] as const).flatMap(([n, tile]: readonly [NeedWords | null, ReactNode]) =>
+        n ? [{ key: n.key, tile, title: n.title, sub: n.sub, subTone: n.subTone, action: pill(n.action, href) }] : []),
       blocks: desk
         ? [{
             key: 'counter', title: desk.title, summary: desk.summary, foot: footOf(desk.foot, href),
@@ -165,13 +174,14 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
           }]
         : office && tillFailed
           ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], failed: { what: 'payments', retry: () => void refetchTill() } }]
-          : [...staffBlock(away, href), ...weekBlock(ahead, href)],
+          : [...staffBlock(away, href), ...weekBlock(ahead, href, calm)],
     }
-  }, [away, ahead, latest.data, oldest.data, settings.timezone, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, attendance.in, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href])
+  }, [toWrite, today, away, ahead, attendance, latest.data, oldest.data, settings.timezone, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href])
 
   return (
     <>
       <PageTitle title="Today" line={term ? `${longDay(today)} · ${term}` : longDay(today)} />
+      <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} className="mb-5" />
       <LeaderToday view={view} parts={PARTS} />
     </>
   )

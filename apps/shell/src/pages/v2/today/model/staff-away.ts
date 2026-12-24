@@ -4,6 +4,8 @@
  * in. A reason the design doesn't word (anything but training) stays private:
  * sick and personal leave show only their kind.
  */
+import { clock } from './words'
+
 export interface AwayLeave {
   staffId: string
   staffName: string
@@ -12,6 +14,8 @@ export interface AwayLeave {
   startDate: string
   endDate: string
   reason?: string
+  /** HH:mm when a half day ends; only where the school's switch for it is on (#2546). */
+  returnTime?: string
 }
 
 export interface StaffName {
@@ -44,7 +48,7 @@ const utc = (d: string) => new Date(`${d}T00:00:00Z`)
 const nextDay = (d: string) => new Date(utc(d).getTime() + 86_400_000).toISOString().slice(0, 10)
 
 function why(l: AwayLeave): string {
-  const part = l.durationType === 'half_day_pm' ? ', this afternoon' : ''
+  const part = l.durationType === 'half_day_pm' ? ', this afternoon' : l.durationType === 'half_day_am' ? ', this morning' : ''
   if (l.leaveType === 'sick') return `Off sick${part}`
   if (l.leaveType === 'professional_development') return l.reason?.trim() || 'Training'
   if (l.leaveType === 'personal') return `Personal${part}`
@@ -77,8 +81,8 @@ export function staffAwayView(o: {
   const away = o.away.filter((l) => l.startDate <= o.today && o.today <= l.endDate)
   if (away.length === 0 && o.notIn.length === 0) return null
   const rows: StaffAwayRow[] = away.map((l) => {
-    // The server keeps no return time for a half day, so a morning off says only that.
-    const back = l.durationType === 'half_day_am' && l.endDate === o.today ? 'away this morning' : backOn(l.endDate, o.today, o.schoolDays)
+    // A morning off says when the person is in only from the time the leave records.
+    const back = l.durationType === 'half_day_am' && l.endDate === o.today ? (l.returnTime ? `in at ${clock(l.returnTime)}` : null) : backOn(l.endDate, o.today, o.schoolDays)
     return { key: `away-${l.staffId}`, staffId: l.staffId, name: l.staffName, sub: back ? `${why(l)} · ${back}` : why(l), subject: subjectOf(o.staff.get(l.staffId)?.title) }
   })
   for (const p of o.notIn) rows.push({ key: `not-in-${p.staffId}`, staffId: p.staffId, name: p.name, sub: 'Not signed in yet', warning: true, subject: subjectOf(p.title) })

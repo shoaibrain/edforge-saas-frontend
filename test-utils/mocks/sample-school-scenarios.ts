@@ -9,7 +9,7 @@
 
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import { SAMPLE, studentNamed } from '../fixtures/sample-school'
-import { at } from '../fixtures/sample-school/day'
+import { at, attendanceOverview, sectionsSummary } from '../fixtures/sample-school/day'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { studentListItem } from '../fixtures/sample-school/students'
 import { childBus, tripAt } from '../fixtures/sample-school/transport'
@@ -25,6 +25,9 @@ const noNetwork = () => HttpResponse.error()
 const DRIVER = 'people-transport-driver-trip'
 const PARENT = 'people-transport-parent-bus'
 const EXAMS = 'academics-exams-list'
+const TODAY_PAGE = 'shell-today-today'
+const A = '/api/academics'
+const failed = (what: string) => () => HttpResponse.json({ message: `${what} could not be read` }, { status: 500 })
 const exams = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/exams', answer)
 
 /** The parent screens draw Ethan alone; only `two-children` shows both of Sarah Carter's children. */
@@ -34,7 +37,34 @@ const bus = (answer: Parameters<typeof http.get>[1]) => http.get(`${T}/students/
 /** The moment and the last place the lost-signal states draw. */
 export const SIGNAL_LOST = { driver: { now: at(TODAY, '08:20'), last: at(TODAY, '08:03') }, parent: { now: at(TODAY, '08:10'), last: at(TODAY, '08:03') } } as const
 
+/** A quiet morning: every class took attendance, no leave is waiting, every exam paper is written. */
+const QUIET_MORNING: readonly HttpHandler[] = [
+  http.get(`${A}/sections/summary`, () => {
+    const day = sectionsSummary()
+    return HttpResponse.json({ ...day, items: day.items.map((c) => ({ ...c, attendance: { recordedCount: c.studentCount, byStatus: { present: c.studentCount }, state: 'complete' as const } })) })
+  }),
+  http.get(`${A}/attendance/overview`, () => {
+    const o = attendanceOverview()
+    const sections = o.sectionCompletion.sections.map((x) => ({ ...x, recordedCount: x.studentCount }))
+    const recorded = sections.filter((x) => x.keepsDailyRegister).reduce((n, x) => n + x.studentCount, 0)
+    return HttpResponse.json({ ...o, todaySummary: { ...o.todaySummary, totalRecorded: recorded, present: recorded - o.todaySummary.absent }, sectionCompletion: { ...o.sectionCompletion, sections } })
+  }),
+  http.get('/api/schools/:schoolId/leave', ({ request }) => (new URL(request.url).searchParams.get('status') === 'pending' ? HttpResponse.json({ items: [], truncated: false }) : undefined)),
+  http.get(`${A}/sections`, ({ request }) => (new URL(request.url).searchParams.get('view') === 'attention' ? HttpResponse.json({ schoolId: SAMPLE.school.id, academicYearId: SAMPLE.year.id, checkedDates: [TODAY], unchecked: [], items: [] }) : undefined)),
+]
+
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  [`${TODAY_PAGE}:loading`]: [http.get(`${A}/sections`, ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? held() : undefined))],
+  [`${TODAY_PAGE}:empty`]: QUIET_MORNING,
+  // The office's Today can't read the payments; a leader's can't read the staff's marks.
+  [`${TODAY_PAGE}:error`]: [
+    http.get('/api/finance/schools/:schoolId/payments/summary', ({ request }) => {
+      const q = new URL(request.url).searchParams
+      return q.get('from') === q.get('to') ? failed('Payments')() : undefined
+    }),
+    http.get('/api/schools/:schoolId/staff-attendance', failed('Staff attendance')),
+  ],
+
   [`${DRIVER}:default`]: [],
   [`${DRIVER}:before`]: [],
   [`${DRIVER}:delay`]: [],

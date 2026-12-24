@@ -42,6 +42,7 @@ import {
   gradingPeriodDto,
   isSchoolDay,
   lessonList,
+  noticeReaders,
   periodsOn,
   rosterDto,
   sectionAttendance,
@@ -60,7 +61,7 @@ import { LESSONS, LEFT_ON, MONEY_TODAY } from '../fixtures/sample-school/drawn'
 import { LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY } from '../fixtures/sample-school/money'
 import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt } from '../fixtures/sample-school/transport'
 import { byName, duplicateCandidates, movementsBetween, secondRecords, studentListItem, studentsListed, studentsViewOf } from '../fixtures/sample-school/students'
-import { examsFor, readsExams } from '../fixtures/sample-school/exams'
+import { examsFor, readsExams, setupAttention } from '../fixtures/sample-school/exams'
 import { approvalsInbox, schoolSearch } from '../fixtures/sample-school/waiting'
 
 const A = '/api/academics'
@@ -124,10 +125,15 @@ const policy = (): AttendancePolicyResponseDto => ({ schoolId: SAMPLE.school.id,
  * The switches the approved screens take as on, each one whose data this school holds. A module's own
  * switches (residence, library) join with its data: on without it, its pages would only fail.
  */
-const SWITCHES_ON = { acadStudentLeave: true, acadApprovalsInbox: true, acadCalendarEventDetail: true, acadFamilyCount: true, acadLessonLog: true, acadPtm: true, acadRecordDocuments: true, acadTransport: true, acadBusTracking: true }
+const SWITCHES_ON = {
+  acadStudentLeave: true, acadApprovalsInbox: true, acadCalendarEventDetail: true, acadFamilyCount: true, acadLessonLog: true, acadPtm: true, acadRecordDocuments: true, acadTransport: true, acadBusTracking: true,
+  // Proposed for backend release 2 (edforge #2426, #2546, #2547, #2479): the approved screens draw them.
+  acadExamWriters: true, acadLeaveReturnTime: true, acadEventAgenda: true, acadNoticeReaders: true,
+}
 const conflict = (code: string) => HttpResponse.json({ code, message: 'Someone changed this first' }, { status: 409 })
 const refused = (code: string) => HttpResponse.json({ code, message: 'Permission denied' }, { status: 403 })
 /** Who the server lets read the school's money: no persona named is a test's own office reader. */
+const leads = (persona?: string) => !persona || ['admin', 'principal', 'vice-principal'].includes(persona)
 const readsMoney = (persona?: string) => !persona || ['admin', 'principal', 'vice-principal', 'accountant'].includes(persona)
 
 /** The money on Today, the late invoices and this morning's payments. Every other money read belongs to the Finance screens and is not answered here. */
@@ -206,8 +212,13 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get('/api/schools/:schoolId/calendar-dates/:date/events', ({ params }) => {
       if (family) return refused('CALENDAR_EVENTS_STAFF_ONLY')
       const date = String(params.date)
-      const items = eventsOn(date).map(({ event, detail }, i) => ({ eventKey: `${event.eventType}.${date.replaceAll('-', '')}${String(i).padStart(2, '0')}.0`, ...event, ...detail, changeStamp: `${date}-${i}`, seenByMe: true }))
+      const items = eventsOn(date).map(({ event, detail, proposed }, i) => ({ eventKey: `${event.eventType}.${date.replaceAll('-', '')}${String(i).padStart(2, '0')}.0`, ...event, ...detail, ...proposed, changeStamp: `${date}-${i}`, seenByMe: true }))
       return HttpResponse.json({ schoolId: params.schoolId, date, items })
+    }),
+    http.get(`${A}/notices/:noticeId/readers`, ({ params, request }) => {
+      if (family) return refused('NOTICE_READERS_STAFF_ONLY')
+      const readers = noticeReaders(String(params.noticeId))
+      return readers ? HttpResponse.json({ ...readers, requiresAck: false, read: [], notRead: [] }) : notFound(new URL(request.url).pathname)
     }),
     // Before tenants/:tenantId, which would read "my" as an id.
     http.get('/api/tenants/my/settings', ({ request }) => HttpResponse.json({ regional: workspaceSettingsDto().regional, ...(csv(new URL(request.url), 'include').includes('switches') && { featureSwitches: SWITCHES_ON }) })),
@@ -256,6 +267,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get(`${A}/sections`, ({ request }) => {
       const url = new URL(request.url)
       const q = url.searchParams
+      if (q.get('view') === 'attention') return leads(persona) ? HttpResponse.json(setupAttention()) : refused('SECTIONS_ATTENTION_LEADERS_ONLY')
       if (q.get('view') === 'timetable') {
         const from = q.get('from')
         if (from) {
