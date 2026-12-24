@@ -15,7 +15,7 @@ function fakeApi({ sinks = 200 } = {}) {
   const call = async (persona: string, method: string, path: string, body?: any, headers?: Record<string, string>) => {
     if (method !== 'GET') {
       writes.push({ persona, method, path, body, headers })
-      return { status: 201, body: { studentId: `s-${writes.length}`, sectionId: `c-${writes.length}`, leaveId: `l-${writes.length}`, status: 'pending', version: 1, id: `f-${writes.length}`, totalAmount: 5000 } }
+      return { status: 201, body: { studentId: `s-${writes.length}`, sectionId: `c-${writes.length}`, leaveId: `l-${writes.length}`, status: 'pending', version: 1, id: `f-${writes.length}`, grandTotal: 5000, amountDue: 5000 } }
     }
     const [route] = path.split('?')
     if (route.endsWith('/test-sink')) return { status: sinks, body: { items: [] } }
@@ -65,6 +65,7 @@ describe('test school seed', () => {
     for (const i of bills) expect(api.writes[i].headers?.['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/)
     const keys = api.writes.filter((w) => w.path.endsWith('/payments/manual')).map((w) => w.body.idempotencyKey)
     expect(keys).toHaveLength(2)
+    expect(api.writes.filter((w) => w.path.endsWith('/payments/manual')).map((w) => w.body.amount)).toEqual([5000, 2000])
     for (const key of keys) expect(key).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/)
   })
 

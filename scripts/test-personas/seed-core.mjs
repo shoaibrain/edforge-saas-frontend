@@ -284,7 +284,8 @@ export async function seed({ call, bundle, today, apply = false, log = () => {} 
       if (!apply) report.planned.push(what)
       continue
     }
-    let invoice = list(await read(`/finance/schools/${sid}/invoices?studentId=${id}&limit=50`)).find((i) => (i.lineItems ?? []).some((l) => l.feeStructureId === fee.id) || i.notes === NOTE)
+    const invoices = list(await read(`/finance/schools/${sid}/invoices?studentId=${id}&limit=50`))
+    let invoice = invoices.find((i) => i.notes === NOTE || (i.lineItems ?? []).some((l) => l.feeStructureId === fee.id))
     if (invoice) kept(what)
     else {
       const due = addDays(today, plan.dueIn)
@@ -299,14 +300,18 @@ export async function seed({ call, bundle, today, apply = false, log = () => {} 
       }, { headers: { 'Idempotency-Key': await stableUuid(`edf-seed-bill:${sid}:${s.studentNumber}:${fee.id}`) } })
       invoice = made?.data ?? made
     }
-    if (plan.pay && invoice?.id && !invoice.amountPaid) {
+    // The fully paid family also settles the bills enrollment raised by itself.
+    const owing = plan.pay === 1 ? [invoice, ...invoices.filter((i) => i.id !== invoice?.id)] : plan.pay && !invoice?.amountPaid ? [invoice] : []
+    for (const i of owing) {
+      const amount = Math.round((i?.amountDue ?? i?.grandTotal ?? 0) * plan.pay * 100) / 100
+      if (!i?.id || amount <= 0) continue
       await write(`${what}: payment`, 'POST', `/finance/schools/${sid}/payments/manual`, {
-        invoiceId: invoice.id,
+        invoiceId: i.id,
         gateway: 'cash',
-        amount: Math.round(invoice.totalAmount * plan.pay),
+        amount,
         currency: 'NPR',
         notes: NOTE,
-        idempotencyKey: await stableUuid(`edf-seed:${sid}:${s.studentNumber}`),
+        idempotencyKey: await stableUuid(`edf-seed:${sid}:${s.studentNumber}:${i.id}`),
       })
     }
   }
