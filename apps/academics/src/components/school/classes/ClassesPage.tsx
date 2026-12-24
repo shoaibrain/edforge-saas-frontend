@@ -10,7 +10,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
-import { Plus } from 'lucide-react'
+import { Plus, WifiOff } from 'lucide-react'
 import { useFeature } from '@edforge/api-client/features'
 import { useRemindAttendance } from '@edforge/api-client/hooks'
 import { readApiError } from '@edforge/api-client/errors'
@@ -104,7 +104,7 @@ export function ClassesPage() {
   if (phone) {
     return (
       <MobilePageFrame title={title} chrome="root" state="ready">
-        {sub && <p className="-mt-3 mb-0 text-phone-footnote leading-4.5 text-text-secondary">{sub}</p>}
+        {sub && <p className="-mt-3 mb-0 text-phone-subhead leading-5.5 text-text-secondary">{sub}</p>}
         {body}
       </MobilePageFrame>
     )
@@ -297,7 +297,11 @@ function ClassesTable({ c }: { c: Classes }) {
 
   return (
     <div className="flex flex-col gap-4">
-      {!online && <InlineAlert variant="info">{asOf ? t('classes.offline', { time: asOf }) : t('classes.offlineNoTime')}</InlineAlert>}
+      {!online && (
+        <InlineAlert variant="neutral" icon={<WifiOff aria-hidden="true" />}>
+          {asOf ? t('classes.offline', { time: asOf }) : t('classes.offlineNoTime')}
+        </InlineAlert>
+      )}
       <p className="m-0 text-sm leading-5.5 tabular-nums text-text-secondary">
         {n(gradeCount)} {t('classes.facts.grades', { count: gradeCount })} · {n(rows.length)} {t('classes.facts.classes', { count: rows.length })} · {n(students)}{' '}
         {t('classes.facts.students', { count: students })}
