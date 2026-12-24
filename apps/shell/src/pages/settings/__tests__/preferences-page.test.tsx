@@ -81,7 +81,7 @@ describe('Preferences', () => {
 
   it('saves the appearance on the device and the account', async () => {
     renderPage()
-    fireEvent.click(within(await row('Appearance')).getByRole('button', { name: 'Dark' }))
+    fireEvent.click(within(await row('Appearance')).getByRole('radio', { name: 'Dark' }))
     await waitFor(() => expect(updatePreferences).toHaveBeenCalledWith(PERSONAS.principalOfTwo.id, { theme: 'dark' }))
   })
 

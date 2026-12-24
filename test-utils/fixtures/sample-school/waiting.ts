@@ -9,7 +9,8 @@ import type { ApprovalInboxItemDto, ApprovalInboxKind, ApprovalInboxResponseDto 
 import { SAMPLE, name, relatedId, sampleClass, sampleFamily, sampleStudent, staffDto, studentNamed, type SampleStudent } from '.'
 import { SECTIONS, STAFF_LEAVE, STUDENT_LEAVE, at } from './day'
 import { MONEY_WAITING } from './drawn'
-import { LATE_INVOICES, PAYMENTS_TODAY } from './money'
+import { SAMPLE_EXAMS } from './exams'
+import { daysLate, LATE_INVOICES, PAYMENTS_TODAY } from './money'
 import { studentsListed, type StudentsView } from './students'
 
 const SCHOOL = SAMPLE.school.id
@@ -53,12 +54,20 @@ const money = (): ApprovalInboxItemDto[] =>
     }
   })
 
+const resultsToPublish = (): ApprovalInboxItemDto[] =>
+  SAMPLE_EXAMS.filter((e) => e.status === 'closed').map((e) => ({
+    kind: 'results_publish', id: e.examId, title: `Publish results: ${e.examName}`, since: e.updatedAt,
+    approve: { method: 'PATCH', path: `/academics/exams/${e.examId}/status?schoolId=${SCHOOL}`, body: { targetStatus: 'published' } },
+    results: { examName: e.examName, academicYearId: e.academicYearId, endDate: e.endDate },
+  }))
+
 /** Who the finance service lets read what waits (its FinanceStaffGuard). Everyone else is refused. */
 const FINANCE_STAFF: ReadonlySet<string | undefined> = new Set(['admin', 'principal', 'vice-principal', 'accountant'])
 
 /**
- * Leaders decide staff and student leave, a teacher their own students' leave, and only the principal
- * money. The approved panel also names one set of results; it joins with the school's exams.
+ * Leaders decide staff and student leave and publish results, a teacher decides their own students'
+ * leave, and only the principal money. The approved panel draws the moment after one leave is approved:
+ * its 11 (the principal) and 8 (the admin and vice principal) are one less than what waits here.
  *
  * `notForCaller` and `switchedOff` follow the server (edforge PR 2408 at 11719ed740daf9fde0c704ebc18bcb51f2811bd3).
  * The admin, the vice principal and the accountant may read finance's list and have nothing there to
@@ -66,12 +75,12 @@ const FINANCE_STAFF: ReadonlySet<string | undefined> = new Set(['admin', 'princi
  * not by the inbox. The school has family forms off, which the server says before it asks who decides them.
  */
 export function approvalsInbox(persona: string | undefined, view: StudentsView): ApprovalInboxResponseDto & { notForCaller: ApprovalInboxKind[]; switchedOff: ApprovalInboxKind[] } {
-  const items = [...(view === 'leader' ? staffLeave() : []), ...(view === 'office' ? [] : studentLeave(view)), ...(persona === 'principal' ? money() : [])]
+  const items = [...(view === 'leader' ? [...staffLeave(), ...resultsToPublish()] : []), ...(view === 'office' ? [] : studentLeave(view)), ...(persona === 'principal' ? money() : [])]
     .sort((a, b) => (a.since ?? '').localeCompare(b.since ?? '') || a.id.localeCompare(b.id))
   const of = (kind: ApprovalInboxKind) => items.filter((i) => i.kind === kind).length
   return {
     schoolId: SCHOOL, total: items.length, items, unavailable: [],
-    counts: { staff_leave: of('staff_leave'), results_publish: 0, student_leave: of('student_leave'), guardian_form: 0, finance: of('finance') },
+    counts: { staff_leave: of('staff_leave'), results_publish: of('results_publish'), student_leave: of('student_leave'), guardian_form: 0, finance: of('finance') },
     notForCaller: [
       ...(view === 'leader' ? [] : (['staff_leave', 'results_publish'] as const)),
       ...(view === 'office' ? (['student_leave'] as const) : []),
@@ -85,7 +94,7 @@ export function approvalsInbox(persona: string | undefined, view: StudentsView):
 
 type Kind = 'student' | 'staff' | 'contact' | 'section' | 'invoice' | 'receipt'
 interface Row { id: string; kind: Kind; schoolId: string; title: string; subtitle?: string; open: Record<string, string>; student?: Facts; invoice?: Facts }
-/** What a page writes its own second line from: edforge PR 2525 at c980c181771fe4380b8565a2f77f5f7c4d8cb67e, not published yet. */
+/** What a page writes its own second line from: edforge PR 2525 at 5d2f9734ee1dc50196b1fbf9b61443651ccde758, not published yet. */
 type Facts = Record<string, string | number | boolean>
 interface Entry { row: Row; /** What the words are matched against. */ text: string }
 
@@ -122,7 +131,7 @@ export const schoolSearch = {
     staff: found(SAMPLE.staff.map(staffDto).map((p) => entry('staff', p.staffId, `${p.firstName} ${p.lastSurname}`, [p.title, p.departmentName].filter(Boolean).join(' · '), { staffId: p.staffId })), q, limit),
   }),
   finance: (q: string, limit: number) => ({
-    invoices: found(LATE_INVOICES.map((i) => entry('invoice', i.id, i.invoiceNumber, `${i.studentName} · ${i.status}`, { invoiceId: i.id, studentId: i.studentId }, i.studentName, { invoice: { studentName: i.studentName ?? '', billingPeriod: i.billingPeriod ?? '', amountDue: i.amountDue, currency: i.currency, dueDate: i.dueDate, status: i.status, isOverdue: true } })), q, limit, false),
+    invoices: found(LATE_INVOICES.map((i) => entry('invoice', i.id, i.invoiceNumber, `${i.studentName} · ${i.status}`, { invoiceId: i.id, studentId: i.studentId }, i.studentName, { invoice: { studentName: i.studentName ?? '', billingPeriod: i.billingPeriod ?? '', amountDue: i.amountDue, currency: i.currency, dueDate: i.dueDate, status: i.status, isOverdue: true, daysLate: daysLate(i.dueDate) } })), q, limit, false),
     receipts: found(PAYMENTS_TODAY.map((p) => entry('receipt', p.id, p.receiptNumber ?? p.id, `${p.studentName} · ${p.status}`, { paymentId: p.id, studentId: p.studentId! })), q, limit, false),
   }),
 }

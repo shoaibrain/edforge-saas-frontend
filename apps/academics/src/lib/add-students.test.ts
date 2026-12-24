@@ -14,7 +14,7 @@ const here = {
 }
 const sections = [
   here,
-  { sectionId: 'ecd-b', courseId: 'c-ecd', academicYearId: 'y-2083', sectionNumber: 'UKG Section B', courseName: 'World Around Us', sectionName: 'UKG Section B', primaryTeacherId: 't2', primaryTeacherName: 'Sita Rai', classPeriodId: 'p4' },
+  { sectionId: 'ecd-b', courseId: 'c-ecd', academicYearId: 'y-2083', sectionNumber: 'UKG Section B', courseName: 'World Around Us', sectionName: 'UKG Section B', primaryTeacherId: 't2', primaryTeacherName: 'Sita Reed', classPeriodId: 'p4' },
   { sectionId: 'ecd-old', courseId: 'c-ecd', academicYearId: 'y-2082', sectionNumber: 'ECD A', primaryTeacherId: 't2', classPeriodId: 'p2' },
   { sectionId: 'ecd-closed', courseId: 'c-ecd', academicYearId: 'y-2083', sectionNumber: 'ECD C', primaryTeacherId: 't2', classPeriodId: 'p1', isActive: false },
 ]
@@ -33,14 +33,14 @@ describe('candidatesFrom', () => {
   const s = (id: string, over: Partial<SectionEligibleStudent> = {}): SectionEligibleStudent => ({
     studentId: id,
     studentName: `Student ${id}`,
-    studentNumber: `DPPSW-2026-${id}`,
+    studentNumber: `ARS-2026-${id}`,
     currentGradeLevel: 'ECD',
     enrollmentStatus: 'enrolled',
     eligible: true,
     ...over,
   })
   const places: Record<string, { label: string; teacherName?: string }> = {
-    'ecd-b': { label: 'UKG Section B', teacherName: 'Sita Rai' },
+    'ecd-b': { label: 'UKG Section B', teacherName: 'Sita Reed' },
     rhymes: { label: 'Rhymes and Play' },
   }
   const groups = candidatesFrom(
@@ -58,15 +58,15 @@ describe('candidatesFrom', () => {
   const byId = new Map(groups.map((g) => [g.studentId, g]))
 
   it('offers the students the server says can join', () => {
-    expect(byId.get('ready')).toMatchObject({ group: 'ready', name: 'Student ready', number: 'DPPSW-2026-ready', grade: 'ECD' })
-    expect(byId.get('nameless')).toMatchObject({ group: 'ready', name: 'DPPSW-2026-nameless' })
+    expect(byId.get('ready')).toMatchObject({ group: 'ready', name: 'Student ready', number: 'ARS-2026-ready', grade: 'ECD' })
+    expect(byId.get('nameless')).toMatchObject({ group: 'ready', name: 'ARS-2026-nameless' })
   })
 
   it('puts a student of the same course under Check first as a move, naming the other classroom', () => {
     expect(byId.get('move')).toMatchObject({
       group: 'check',
       reason: 'sameCourse',
-      place: { sectionId: 'ecd-b', label: 'UKG Section B', teacherName: 'Sita Rai' },
+      place: { sectionId: 'ecd-b', label: 'UKG Section B', teacherName: 'Sita Reed' },
     })
   })
 
@@ -82,9 +82,9 @@ describe('candidatesFrom', () => {
 
   it('sorts by name and searches by name or student ID', () => {
     expect(groups.map((g) => g.name)).toEqual([...groups.map((g) => g.name)].sort((a, b) => a.localeCompare(b)))
-    expect(matchesSearch({ name: 'Pratima Rai', number: 'DPPSW-2026-00301' }, '00301')).toBe(true)
-    expect(matchesSearch({ name: 'Pratima Rai', number: 'DPPSW-2026-00301' }, 'pratima')).toBe(true)
-    expect(matchesSearch({ name: 'Pratima Rai', number: 'DPPSW-2026-00301' }, 'sujal')).toBe(false)
+    expect(matchesSearch({ name: 'Paige Reed', number: 'ARS-2026-00186' }, '00186')).toBe(true)
+    expect(matchesSearch({ name: 'Paige Reed', number: 'ARS-2026-00186' }, 'paige')).toBe(true)
+    expect(matchesSearch({ name: 'Paige Reed', number: 'ARS-2026-00186' }, 'seth')).toBe(false)
   })
 })
 
