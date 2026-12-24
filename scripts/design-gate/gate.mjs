@@ -291,7 +291,10 @@ if (RUN_DESIGN) {
   // A unit switched off for a role the v2 page is shown to: open it as its capture says and prove the page doesn't draw it.
   const opensLines = []
   const off = lines.length ? [] : offUnits(JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8')))
-  if (off.length) {
+  // The proof opens each capture in the built app beside the locked design. A run asked for --static (CI's fast
+  // gates) has neither, so it leaves it to the design-gate job, which never passes the flag.
+  const left = argv.includes('--static')
+  if (off.length && !left) {
     const dir = join(OUT, 'off-units')
     spawnSync('node', [join(ROOT, 'scripts/design-parity/run.mjs'), 'off-units', dir], { cwd: ROOT, stdio: PUBLIC ? ['ignore', 'ignore', 'inherit'] : 'inherit', env: { ...process.env, DESIGN_OFF_UNITS: off.join(',') } })
     const file = join(dir, 'off-units.jsonl')
@@ -307,7 +310,8 @@ if (RUN_DESIGN) {
     }
   }
   if (lines.length) failures.push(`place roles: ${lines.length}`)
-  section(`2c. A v2 place page draws only units that are on and mapped${off.length ? ` (${off.length} switched-off captures proven not drawn)` : ''}`, lines)
+  const proof = left ? `${off.length} switched-off captures not opened by this static run: the design-gate job proves them` : `${off.length} switched-off captures proven not drawn`
+  section(`2c. A v2 place page draws only units that are on and mapped${off.length ? ` (${proof})` : ''}`, lines)
   if (opensLines.length) section('2d. Panels switched off: the page each button opens instead (the verifier checks it does the same job)', opensLines)
 }
 

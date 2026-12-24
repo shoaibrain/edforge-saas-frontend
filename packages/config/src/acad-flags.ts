@@ -53,6 +53,9 @@ export const ACAD_UI_FLAGS = {
   acadStudentLeaveQueue: 'sample',
   /** Asking for your own leave, and taking a request back: neither has a page yet. */
   acadLeaveAsk: 'sample',
+  // Drawn on the Staff page with nothing behind them yet: Cover a class (#2392) and a staff import.
+  peopleCover: 'sample',
+  peopleStaffImport: 'sample',
   // Today buttons the design draws with no page behind them yet.
   acadTodayFindCover: 'sample',
   acadTodayMessageParents: 'sample',

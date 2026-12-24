@@ -460,6 +460,9 @@
     "loading": "Loading",
     "tryAgain": "Try again",
     "back": "Back",
+    "route": {
+      "body": "Something went wrong on this page. Nothing you saved is lost. Try again, or go back."
+    },
     "error": {
       "title": "This page couldn't open",
       "body": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again."

@@ -169,6 +169,23 @@ export function useSchoolClosures(schoolId: string | null | undefined, from: str
   })
 }
 
+/** The days the school's calendar shuts between `from` and `to` (holidays, closures): one read of the range. */
+export function useSchoolClosedDays(schoolId: string | null | undefined, from: string, to: string, enabled = true): ReadonlySet<string> {
+  const query = useQuery<ReadonlySet<string>>({
+    queryKey: ['calendar-dates', schoolId ?? '', 'range', from, to],
+    enabled: enabled && !!schoolId && !!from && !!to,
+    staleTime: SCHOOL_READ_STALE_MS,
+    retry: false,
+    queryFn: async () => {
+      const page = await apiGet<{ items?: Array<{ date: string; isHoliday?: boolean; isInstructionalDay?: boolean }> }>(`/schools/${schoolId}/calendar-dates`, { startDate: from, endDate: to, limit: 100 })
+      return new Set((page.items ?? []).filter((d) => d.isHoliday || d.isInstructionalDay === false).map((d) => d.date.slice(0, 10)))
+    },
+  })
+  return query.data ?? NO_DAYS
+}
+
+const NO_DAYS: ReadonlySet<string> = new Set()
+
 export function useStaffAttendance(schoolId: string | null | undefined, from: string, to: string, enabled = true) {
   return useQuery<StaffAttendanceRangeResponseDto>({
     queryKey: peopleKeys.attendance(schoolId ?? '', from, to),
