@@ -8,7 +8,7 @@ import { Preview, type PreviewProps } from './Preview'
 
 export interface TileProps extends PreviewProps, DetailsProps {
   /** Opens the document. */
-  onOpen?(): void
+  onOpen?(e: React.MouseEvent<HTMLButtonElement>): void
   /** Adds one where there is nothing yet (the add mark shows on a blank tile). */
   onAdd?(): void
   /** The one that is open beside it. */
@@ -19,6 +19,8 @@ export interface TileProps extends PreviewProps, DetailsProps {
   stand?: number
   /** The tile's least width, so a short caption still has room. */
   min?: number
+  /** Left out by a find, as the kit hides a tile. */
+  hidden?: boolean
   /** Names the place for a drop (useDrop's places carry data-doc). */
   doc?: string
   /** Files held over the page will land here. */
@@ -28,7 +30,7 @@ export interface TileProps extends PreviewProps, DetailsProps {
 
 /** Preview, Details and Status standing on a shelf. The whole tile is the control. */
 export const Tile = forwardRef<HTMLButtonElement, TileProps>(function Tile(
-  { onOpen, onAdd, current, still, stand, min = 0, doc, aim, className, name, line, status, ...preview },
+  { onOpen, onAdd, current, still, stand, min = 0, hidden, doc, aim, className, name, line, status, ...preview },
   ref,
 ) {
   const { t } = useTranslation('common')
@@ -45,6 +47,7 @@ export const Tile = forwardRef<HTMLButtonElement, TileProps>(function Tile(
       style={{ width: Math.max(b.w, min) }}
       aria-current={current ? 'true' : undefined}
       disabled={still}
+      hidden={hidden}
       aria-label={blank ? t('papers.addLabel', { what: said }) : said}
       onClick={blank ? onAdd : onOpen}
     >
