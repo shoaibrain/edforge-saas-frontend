@@ -40,7 +40,7 @@ export async function personaTokens(bundle, persona, { fresh = false, env = proc
 }
 
 /** Call the API as a persona, the way the app does (ID token + X-Tenant-Id). */
-export async function apiCall(tokens, method, path, body, { origin = DEFAULT_ORIGIN } = {}) {
+export async function apiCall(tokens, method, path, body, { origin = DEFAULT_ORIGIN, headers = {} } = {}) {
   const claims = await assertTestTenant(tokens.IdToken)
   const res = await fetch(`${origin}/api${path.startsWith('/') ? path : `/${path}`}`, {
     method,
@@ -50,6 +50,7 @@ export async function apiCall(tokens, method, path, body, { origin = DEFAULT_ORI
       'Content-Type': 'application/json',
       'X-Correlation-Id': crypto.randomUUID(),
       ...previewHeaders(origin),
+      ...headers,
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   })

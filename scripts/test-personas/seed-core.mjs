@@ -42,13 +42,14 @@ export async function seed({ call, bundle, today, apply = false, log = () => {} 
   }
 
   /** One write. A dry run only records it; 409 means a run before this one made it. */
-  const write = async (what, method, path, body, { as = 'admin' } = {}) => {
+  const write = async (what, method, path, body, { as = 'admin', headers } = {}) => {
     if (!apply) {
       report.planned.push(what)
       return undefined
     }
-    const res = await call(as, method, path, body)
-    if (res.status === 409) {
+    const res = await call(as, method, path, body, headers)
+    // 409: a run before this one made it. A holiday takes no attendance.
+    if ((res.status === 409 && res.body?.code !== 'STAFF_EMPLOYMENT_ENDED') || res.body?.code === 'DATE_NOT_INSTRUCTIONAL') {
       report.kept.push(what)
       return undefined
     }
@@ -110,7 +111,7 @@ export async function seed({ call, bundle, today, apply = false, log = () => {} 
   const courses = await readAll(`/academics/courses?schoolId=${sid}`)
   const sectionsNow = await readAll(`/academics/sections?schoolId=${sid}&academicYearId=${yid}`)
   const teacher = staffOf('teacher')
-  const colleague = seedStaff.find((s) => s.role === 'teacher' && s.staffId !== teacher?.staffId && !String(s.email).includes('edf-agent'))
+  const colleague = seedStaff.find((s) => s.role === 'teacher' && s.staffId !== teacher?.staffId && !s.terminationDate && (s.employmentStatus ?? 'active') === 'active' && !String(s.email).includes('edf-agent'))
   const sections = {}
   for (const [key, grade, staff] of [['own', '6', teacher], ['other', '9', colleague]]) {
     const sectionNumber = `${SECTION_MARK}-${grade}`
@@ -251,7 +252,7 @@ export async function seed({ call, bundle, today, apply = false, log = () => {} 
   }
 
   // One opt-in fee (so no other student is ever billed by it) and four bills.
-  const fees = list(await read(`/finance/schools/${sid}/fee-structures?limit=100`))
+  const fees = await readAll(`/finance/schools/${sid}/fee-structures`, 100)
   let fee = fees.find((f) => f.name === FEE_NAME)
   if (fee) kept('fee structure')
   else {
@@ -295,7 +296,7 @@ export async function seed({ call, bundle, today, apply = false, log = () => {} 
         issuedDate: addDays(due, -30) < today ? addDays(due, -30) : today,
         autoIssue: true,
         notes: NOTE,
-      })
+      }, { headers: { 'Idempotency-Key': await stableUuid(`edf-seed-bill:${sid}:${s.studentNumber}:${fee.id}`) } })
       invoice = made?.data ?? made
     }
     if (plan.pay && invoice?.id && !invoice.amountPaid) {

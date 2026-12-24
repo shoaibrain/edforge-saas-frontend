@@ -10,11 +10,11 @@ const bundle = { generation: 'g1' }
 const today = '2026-12-24'
 
 function fakeApi({ sinks = 200 } = {}) {
-  const writes: { persona: string; method: string; path: string; body: any }[] = []
+  const writes: { persona: string; method: string; path: string; body: any; headers?: Record<string, string> }[] = []
   const emails = Object.keys(PERSONAS).map((p) => ({ userId: `u-${p}`, email: personaEmail(p, 'g1') }))
-  const call = async (persona: string, method: string, path: string, body?: any) => {
+  const call = async (persona: string, method: string, path: string, body?: any, headers?: Record<string, string>) => {
     if (method !== 'GET') {
-      writes.push({ persona, method, path, body })
+      writes.push({ persona, method, path, body, headers })
       return { status: 201, body: { studentId: `s-${writes.length}`, sectionId: `c-${writes.length}`, leaveId: `l-${writes.length}`, status: 'pending', version: 1, id: `f-${writes.length}`, totalAmount: 5000 } }
     }
     const [route] = path.split('?')
@@ -62,6 +62,7 @@ describe('test school seed', () => {
     const bills = api.writes.map((w, i) => (w.path === '/finance/schools/seed/invoices' ? i : -1)).filter((i) => i >= 0)
     expect(bills).toHaveLength(4)
     expect(bills.every((i) => i > assigned)).toBe(true)
+    for (const i of bills) expect(api.writes[i].headers?.['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/)
     const keys = api.writes.filter((w) => w.path.endsWith('/payments/manual')).map((w) => w.body.idempotencyKey)
     expect(keys).toHaveLength(2)
     for (const key of keys) expect(key).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/)

@@ -15,10 +15,10 @@ const PAUSE_MS = 500
 const bundle = loadBundle()
 const tokens = {}
 
-async function call(persona, method, path, body) {
+async function call(persona, method, path, body, headers) {
   tokens[persona] ??= await personaTokens(bundle, persona)
   await new Promise((r) => setTimeout(r, method === 'GET' ? 100 : PAUSE_MS))
-  return apiCall(tokens[persona], method, path, body)
+  return apiCall(tokens[persona], method, path, body, { headers })
 }
 
 try {
