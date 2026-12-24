@@ -12,6 +12,7 @@ import { schoolDayOf, schoolToday } from '@edforge/date-utils'
 import { ContentSection } from '@edforge/ui'
 import { Check, AlertTriangle } from 'lucide-react'
 import type { Invoice } from '@edforge/types'
+import { chargeOf, chargedInvoices } from './fee-totals'
 
 export interface YearProgressTrackProps {
   invoices?: Invoice[]
@@ -63,11 +64,11 @@ export function YearProgressTrack({
     if (!invoices || invoices.length === 0) return { nodes: [], totalAmount: 0 }
 
     const todayIso = schoolToday()
-    const sorted = [...invoices].sort((a, b) =>
+    const sorted = chargedInvoices(invoices).sort((a, b) =>
       (a.dueDate ?? '').localeCompare(b.dueDate ?? '')
     )
 
-    const total = sorted.reduce((s, i) => s + (i.grandTotal ?? 0), 0)
+    const total = sorted.reduce((s, i) => s + chargeOf(i), 0)
 
     const result: ProgressNode[] = sorted.map((inv, i) => {
       let status: NodeStatus = 'upcoming'
@@ -81,7 +82,7 @@ export function YearProgressTrack({
       return {
         id: inv.id,
         label: inv.billingPeriod ?? `#${i + 1}`,
-        amount: inv.grandTotal ?? 0,
+        amount: chargeOf(inv),
         status,
         dueDate: inv.dueDate,
       }

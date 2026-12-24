@@ -9,6 +9,7 @@ import { useTranslation } from '@edforge/i18n'
 import { schoolDayOf, schoolToday } from '@edforge/date-utils'
 import { StatStrip, type StatStripItem } from '@edforge/ui'
 import type { Invoice } from '@edforge/types'
+import { chargeOf, chargedInvoices } from './fee-totals'
 
 export interface FeeStatStripProps {
   invoices?: Invoice[]
@@ -34,8 +35,9 @@ export function FeeStatStrip({ invoices, loading, formatCurrency }: FeeStatStrip
       ]
     }
 
-    const total = invoices.length
-    const paid = invoices.filter((i) => i.status === 'paid').length
+    const charged = chargedInvoices(invoices)
+    const total = charged.length
+    const paid = charged.filter((i) => i.status === 'paid').length
     const outstanding = invoices.filter((i) =>
       i.status === 'issued' || i.status === 'partially_paid' || i.status === 'overdue'
     )
@@ -55,12 +57,12 @@ export function FeeStatStrip({ invoices, loading, formatCurrency }: FeeStatStrip
     }
 
     // Year progress: paid amount / total amount
-    const totalAmount = invoices.reduce((s, i) => s + (i.grandTotal ?? 0), 0)
-    const paidAmount = invoices.reduce((s, i) => s + (i.amountPaid ?? 0), 0)
+    const totalAmount = charged.reduce((s, i) => s + chargeOf(i), 0)
+    const paidAmount = charged.reduce((s, i) => s + (i.amountPaid ?? 0), 0)
     const progress = totalAmount > 0 ? Math.round((paidAmount / totalAmount) * 100) : 0
 
     // Discounts applied
-    const discounts = invoices.reduce((s, i) => s + (i.discountTotal ?? 0), 0)
+    const discounts = charged.reduce((s, i) => s + (i.discountTotal ?? 0), 0)
 
     const result: StatStripItem[] = [
       {
