@@ -107,6 +107,12 @@
   .ef-savebar:is([data-device="phone"], [data-device="ipad"]) > .ef-btn { flex: 1 1 0; width: auto; min-width: 0; height: var(--dkh); min-height: var(--dkh); padding: 0 14px; border-radius: 999px; font-size: 17px; white-space: normal; line-height: 20px; }
   .ef-savebar:is([data-device="phone"], [data-device="ipad"]) > .ef-btn.plain { flex: 0 1 auto; }
   .ef-savebar:is([data-device="phone"], [data-device="ipad"]) > .circ { flex: none; }
+  /* The way out as the task dock's lead (kit .dk-lead): a 54px circle on a phone, "✕ Cancel" as a pill on an iPad. */
+  .ef-savebar > .circ { width: var(--dkh, 54px); height: var(--dkh, 54px); display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; margin: 0; padding: 0; border-radius: 999px; color: rgb(var(--text-primary)); cursor: pointer; font: 600 16px/20px var(--font-sans); }
+  .ef-savebar > .circ > svg { width: 22px; height: 22px; stroke-width: 1.75; flex: none; }
+  .ef-savebar[data-device="phone"] > .circ .nm { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .ef-savebar[data-device="ipad"] > .circ { width: auto; max-width: 220px; padding: 0 20px 0 14px; }
+  .ef-savebar[data-device="ipad"] > .circ .nm { white-space: nowrap; }
   .ef-savebar[data-device="ipad"] { justify-content: center; padding: 12px 32px 28px; }
   .ef-savebar[data-device="ipad"] > .ef-btn.ef-btn.ef-btn { width: auto; flex: 0 1 auto; min-width: 280px; }
   .ef-savebar[data-device="ipad"] > .ef-btn.ef-btn.plain { min-width: 0; }
