@@ -27,7 +27,7 @@ import {
   EmptyState,
   LoadingState,
   Modal,
-  NoAccess,
+  NoAccess, ErrorState,
   PageHero,
   RollCall,
   cn,
@@ -39,7 +39,6 @@ import {
 } from '@edforge/ui'
 import { useSection } from '../../../hooks/useSections'
 import { ABSENT_REASONS, LATE_REASONS, ReasonSheet, type ReasonAnswer } from './ReasonSheet'
-import { LoadFail } from '../../../components/common/LoadFail'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { classroomTitle, publishClassroomCrumb } from '../../../lib/classroom-title'
@@ -76,7 +75,7 @@ export function TakeAttendancePage() {
         {readApiError(section.error).status === 403 ? (
           <NoAccess className="bg-transparent shadow-none" title={t('takeAttendance.denyWhat')} who={t('takeAttendance.denyWhoAny')} />
         ) : (
-          <LoadFail title={t('takeAttendance.error')} onRetry={() => void section.refetch()} />
+          <ErrorState title={t('takeAttendance.error')} description={t('common:states.error.body')} onRetry={() => void section.refetch()} />
         )}
       </Frame>
     )
@@ -361,7 +360,7 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
         {roll.forbidden ? (
           <NoAccess className="bg-transparent shadow-none" title={t('takeAttendance.denyWhat')} who={t('takeAttendance.denyWho', { name })} />
         ) : (
-          <LoadFail title={t('takeAttendance.errorOf', { name })} onRetry={roll.retry} />
+          <ErrorState title={t('takeAttendance.errorOf', { name })} description={t('common:states.error.body')} onRetry={roll.retry} />
         )}
       </Frame>
     )
