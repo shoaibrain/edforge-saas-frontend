@@ -123,7 +123,13 @@ export async function build(designDir, record, previousMap = { screens: {} }, pr
       views.push({ place, v })
     }
   }
+  const drawn = (key) => views.some(({ v }) => v.screen && (key === v.screen || (v.states ?? []).some((st) => key === `${v.screen}--${st}`)))
   for (const { place, v } of views) {
+    if (!v.screen) {
+      const of = v.fromState && `${v.fromState.screen}--${v.fromState.state}`
+      if (!of || !drawn(of)) throw new Error(`v2: ${place.id}/${v.id} has no screen id${of ? ` and its state ${of} is not drawn` : ' and names no fromState'}; places.json must key every view to a drawn screen`)
+      continue
+    }
     const [, area, flow, file] = v.path.split('/')
     if (!areaDir[area]) throw new Error(`v2: ${place.id}/${v.id} is in area ${area}, which scripts/lib.mjs does not list`)
     const src = `${areaDir[area]}/${flow}/${file}`
