@@ -132,7 +132,11 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
   it('a principal gets the term line, the presets with To fix last, Admit and Import, and the full phone', async () => {
     await show()
     expect(screen.getByText('5 students · Winter term')).toBeInTheDocument()
-    for (const p of [/^All\d/, /^Needs review\d/, /^New\d/, /^Left\d/, /^To fix\d/, /^Absent 5\+ days\d/]) expect(preset(p)).toBeInTheDocument()
+    // The quiet header (DT-6) leaves out a preset with nothing in it; To fix is the last ordinary preset.
+    const shown = screen.getAllByRole('button', { pressed: false }).concat(screen.getAllByRole('button', { pressed: true })).map((b) => b.textContent ?? '')
+    for (const p of [/^All\d/, /^To fix\d/]) expect(shown.some((n) => p.test(n))).toBe(true)
+    const order = screen.getAllByRole('button').filter((b) => b.hasAttribute('aria-pressed')).map((b) => b.textContent ?? '')
+    expect(order.findIndex((n) => /^To fix\d/.test(n))).toBe(order.findIndex((n) => /^Absent 5\+ days\d/.test(n)) === -1 ? order.length - 1 : order.length - 2)
     // A pair's other record is in no count: All counts each student once, To fix counts pairs.
     expect(preset(/^All5$/)).toBeInTheDocument()
     expect(preset(/^To fix1$/)).toBeInTheDocument()
