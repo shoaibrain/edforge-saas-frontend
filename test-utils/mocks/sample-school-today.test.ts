@@ -33,9 +33,10 @@ describe("the leaders' Today states", () => {
     expect((await ask(`/api/academics/sections?schoolId=${S}&view=timetable&date=${TODAY}`)).body.periods.length).toBeGreaterThan(0)
   })
 
-  it("error: today's payments and the staff's marks fail; the week's money still answers", async () => {
+  it("error: today's payments and the staff list fail; the week's money and the staff's marks still answer", async () => {
     const ask = world('error')
-    expect((await ask(`/api/schools/${S}/staff-attendance?from=${TODAY}&to=${TODAY}`)).status).toBe(500)
+    expect((await ask('/api/staff')).status).toBe(500)
+    expect((await ask(`/api/schools/${S}/staff-attendance?from=${TODAY}&to=${TODAY}`)).status).toBe(200)
     expect((await ask(`/api/finance/schools/${S}/payments/summary?from=${TODAY}&to=${TODAY}`)).status).toBe(500)
     expect((await ask(`/api/finance/schools/${S}/payments/summary?from=2027-02-07&to=${TODAY}`)).status).toBe(200)
   })
