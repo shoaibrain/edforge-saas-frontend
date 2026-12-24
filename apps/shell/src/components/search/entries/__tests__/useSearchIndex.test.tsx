@@ -114,6 +114,12 @@ describe('what a role can find', () => {
       for (const h of [...entries, ...(first ? [first] : [])]) for (const text of [h.title, h.detail, h.say, h.next?.label, ...(h.words ?? [])]) expect(text ?? 'x').not.toMatch(/^(search|sidebar|phoneTabs|settings)[.:]/)
     }
   })
+  it.each(['TenantAdmin', 'Principal', 'VicePrincipal', 'Teacher', 'Staff', 'Accountant', 'Nurse', 'Counselor', 'Parent', 'Student'])('offers %s the school’s Leave only if the server gives it', (role) => {
+    signIn(role)
+    const { entries, find } = index()
+    const leads = ['TenantAdmin', 'Principal', 'VicePrincipal']
+    for (const hits of [entries, find('leave').hits]) expect(hits.some((h) => h.href === '/people/leave')).toBe(leads.includes(role))
+  })
   it('has nothing for someone who is not signed in', () => {
     state.user = null
     expect(index()).toMatchObject({ entries: [], first: null, jobs: [] })
