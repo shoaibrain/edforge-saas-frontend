@@ -51,6 +51,8 @@ export function ClassCode({ row, size = 'md' }: { row: ClassRow; size?: 'md' | '
               'leading-5.5',
               // The frame's widths: 44px at least in the table, 68px in a phone row (100px for an early-years name).
               size === 'md' ? 'min-w-11' : row.pre ? 'w-25' : 'w-17',
+              // A class with no grade keeps its own name, which is too long for the code's slot: it wraps.
+              size === 'row' && !row.grade && 'line-clamp-2 w-25 whitespace-normal break-words text-phone-subhead',
             ),
       )}
     >
@@ -174,7 +176,13 @@ export function classesSheet(o: ClassesSheetOptions): TableSheet<ClassRow> {
         ],
     phone: {
       href: o.href,
-      face: (r) => <ClassCode row={r} size="row" />,
+      // The code is drawn for the eye; the row's link still says which class it is.
+      face: (r) => (
+        <>
+          <span className="sr-only">{r.name}</span>
+          <ClassCode row={r} size="row" />
+        </>
+      ),
       title: (r) => r.teacherName ?? <NoTeacher t={t} />,
       sub: counselor
         ? undefined
