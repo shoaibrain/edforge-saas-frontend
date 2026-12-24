@@ -18,6 +18,7 @@ import {
   schoolConfigResponseSchema,
   schoolLeaveListResponseSchema,
   lessonListSchema,
+  recordDocumentListSchema,
   sectionAttendanceResponseSchema,
   sectionGradeMismatchReportSchema,
   sectionResponseSchema,
@@ -40,6 +41,7 @@ import {
 import { getResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { SAMPLE, classByKey, sectionDto, staffNamed, studentNamed } from '../fixtures/sample-school'
+import { daysBetween } from '../fixtures/sample-school/day'
 import { MANY_EXAMS } from '../fixtures/sample-school/exams'
 import { sampleRoute } from '../../e2e/fixtures/sample-school'
 import { sampleSchoolHandlers } from './sample-school'
@@ -195,6 +197,17 @@ describe('Today', () => {
     }
     expect((await lessons('teacher')).map((l) => lessonListSchema.parse(l).items.map((x) => [x.title, x.plannedOn]))).toEqual([[], [], [['Chapter 6, ratios', TODAY]], [['Tests back', TODAY]], []])
     expect((await lessons('parent')).every((r) => r.status === 403)).toBe(true)
+  })
+  it('a teacher finds their own papers by their sign-in: the license runs out in 41 days', async () => {
+    const claire = SAMPLE.personas.find((p) => p.id === 'teacher')!
+    const { staffId } = await world('teacher')(`/api/users/${claire.userId}`)
+    const read = (persona: string) => world(persona)(`/api/academics/staff/${staffId}/documents?schoolId=${S}`)
+    const own = recordDocumentListSchema.parse(await read('teacher')).items
+    expect(own).toHaveLength(4)
+    expect(own.filter((d) => d.expiresOn).map((d) => [d.documentType, d.documentTitle, daysBetween(TODAY, d.expiresOn!).length - 1])).toEqual([['licence', 'Teaching license', 41]])
+    expect((await read('principal')).items).toHaveLength(4)
+    expect((await read('accountant')).items).toEqual([])
+    expect((await read('parent')).status).toBe(403)
   })
   it('the admin\u2019s money: this week, this morning and late bills', async () => {
     const get = world('admin')

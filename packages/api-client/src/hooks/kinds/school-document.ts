@@ -4,7 +4,8 @@
  */
 import type { AddRecordDocumentDto, AddRecordDocumentResponseDto, ExpiringDocumentsResponseDto, RecordDocumentListDto, RecordDocumentResponseDto } from '@aibrains/shared-types'
 import { apiDelete, apiGet, apiPost } from '../../index'
-import { asStaff, seg, SLOW_MS, useKindRead, useKindWrite, withSchool, type Access, type Id } from './read'
+import { asStaff, seg, SLOW_MS, useKindRead, useKindWrite, withSchool, type Access, type Id, type KindRead } from './read'
+import { useOwnAccount } from './staff'
 
 export const schoolDocumentKeys = {
   list: (schoolId: Id, staffId?: Id) => ['record-documents', schoolId, staffId ?? 'school'] as const,
@@ -14,13 +15,27 @@ export const schoolDocumentKeys = {
 const touched = (schoolId: Id) => [['record-documents', schoolId]]
 const base = (staffId?: Id) => (staffId ? `/academics/staff/${seg(staffId)}/documents` : '/academics/school-documents')
 
-/** The school's documents, or one staff member's when `staffId` is given. */
-export function useSchoolDocuments(schoolId: Id, { staffId, canRead }: Access & { staffId?: Id } = {}) {
+/** The school's documents, or one staff member's when `staffId` is given. A `staffId` not known yet waits: it never reads the school's. */
+export function useSchoolDocuments(schoolId: Id, options: Access & { staffId?: Id } = {}) {
+  const { staffId, canRead } = options
+  const waits = 'staffId' in options && !staffId
   return useKindRead({
-    queryKey: schoolDocumentKeys.list(schoolId, staffId),
+    queryKey: schoolDocumentKeys.list(schoolId, waits ? 'not-known' : staffId),
     fetch: () => apiGet<RecordDocumentListDto>(base(staffId), { schoolId }, asStaff),
-    ready: !!schoolId, feature: 'acadRecordDocuments', canRead,
+    ready: !!schoolId && !waits, feature: 'acadRecordDocuments', canRead,
   })
+}
+
+/**
+ * The signed-in person's own papers, each with the day it runs out. `missing` for someone who is not staff.
+ * The school adds and replaces papers; a teacher has no right to on the server.
+ */
+export function useOwnPapers(schoolId: Id, userId: Id, { canRead }: Access = {}): KindRead<RecordDocumentListDto> {
+  const own = useOwnAccount(userId, { canRead })
+  const papers = useSchoolDocuments(schoolId, { staffId: own.data?.staffId, canRead })
+  if (papers.state === 'off') return papers
+  if (own.state !== 'ready') return { ...own, data: undefined }
+  return own.data?.staffId ? papers : { ...own, state: 'missing', data: undefined }
 }
 
 /** School and staff documents past their date, or reaching it within `withinDays` (at most 120). */
