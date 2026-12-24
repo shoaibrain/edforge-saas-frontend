@@ -813,6 +813,16 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
   max-height: none;
 }
 
+/* The soft keyboard is up: the sheet rides on it, so the commit button in its foot stays in sight
+   (S1 forms brief, step 4). --sheet-kb is the covered height, set by Sheet from visualViewport. */
+.ef-sheet[data-keyboard] {
+  bottom: var(--sheet-kb);
+  max-height: min(var(--sheet-max-h), calc(100dvh - var(--sheet-kb) - var(--safe-top) - var(--sheet-full-gap)));
+}
+.ef-sheet[data-keyboard][data-height='full'] {
+  height: calc(100dvh - var(--sheet-kb) - var(--safe-top) - var(--sheet-full-gap));
+}
+
 /* appearance="grouped" (phone spec 6.5, 6.6): the grouped page background under inset cards. */
 .ef-sheet[data-appearance='grouped'] {
   background: rgb(var(--background-primary));
