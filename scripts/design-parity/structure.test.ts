@@ -224,3 +224,44 @@ it('still fails a dock label whose line height differs', () => {
   expect(compareStructure(read(dock(14)), read(dock(14)), calibration.structure).failed).toEqual([])
   expect(compareStructure(read(dock(14)), read(dock(20)), calibration.structure).failed.map((c: { name: string }) => c.name)).toContain('text styles')
 })
+
+describe('a breadcrumb', () => {
+  const nav = (inner: string) => `<main></main><nav aria-label="Breadcrumb">${inner}</nav>`
+  const design = nav('<a href="#">Classes</a><span aria-hidden="true">›</span><a href="#">Grade 8 B</a><span aria-hidden="true">›</span><b>Attendance</b>')
+  const list = (words: string[]) => nav(`<ol>${words.map((w) => `<li><a href="#">${w}</a></li>`).join('')}</ol>`)
+  const failed = (app: string) => compareStructure(read(design), read(app), calibration.structure).failed.map((c: { name: string }) => c.name)
+
+  it('counts the page you are on when it is written as bare words', () => {
+    expect(read(design).crumbs).toBe(3)
+    expect(failed(list(['Classes', 'Grade 8 B', 'Attendance']))).not.toContain('breadcrumb')
+  })
+
+  it('still fails a level short', () => {
+    expect(failed(list(['Classes', 'Attendance']))).toContain('breadcrumb')
+  })
+})
+
+describe('words drawn by CSS', () => {
+  const font = (family: string) => ({ content: 'attr(data-keys)', display: 'inline', visibility: 'visible', opacity: '1', width: 'auto', height: 'auto', fontFamily: family, fontSize: '11px', fontWeight: '600', color: 'rgb(9, 9, 9)', textTransform: 'none', letterSpacing: 'normal', fontStyle: 'normal', lineHeight: 'normal', backgroundColor: 'rgba(0, 0, 0, 0)', backgroundImage: 'none', boxShadow: 'none', borderTopWidth: '0px', borderRightWidth: '0px', borderBottomWidth: '0px', borderLeftWidth: '0px' })
+  const real = window.getComputedStyle
+  beforeAll(() => {
+    window.getComputedStyle = ((el: Element, pseudo?: string) => {
+      if (!pseudo) return real(el)
+      const family = pseudo === '::before' ? el.getAttribute('data-font') : null
+      return (family ? font(family) : { content: 'none' }) as unknown as CSSStyleDeclaration
+    }) as typeof window.getComputedStyle
+  })
+  afterAll(() => {
+    window.getComputedStyle = real
+  })
+  const types = (html: string) => (read(`<main>${html}</main>`).typeLooks as { family: string }[]).map((t) => t.family)
+
+  it('are read as text, in the style they are drawn in', () => {
+    expect(types('<kbd data-keys="⌘K" data-font="monospace"></kbd>')).toEqual(['monospace'])
+    expect(types('<kbd data-keys="⌘K" data-font="inter"></kbd>')).toEqual(['inter'])
+  })
+
+  it('a mark with no letters or figures is not text', () => {
+    expect(types('<span data-keys="›" data-font="monospace"></span>')).toEqual([])
+  })
+})

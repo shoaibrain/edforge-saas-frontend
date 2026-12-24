@@ -128,8 +128,17 @@ export const landmarks = (arg) => {
 
   const cell = rowEls[0] && [...rowEls[0].querySelectorAll('*')].find((el) => !el.children.length && el.textContent.trim() && visible(el))
   const crumbNav = all(document.body, '[aria-label*=readcrumb i]')[0]
-  const crumbs = crumbNav ? Math.max(1, [...crumbNav.querySelectorAll('li')].filter(visible).length || [...crumbNav.querySelectorAll('a, [aria-current]')].filter(visible).length) : 0
-  const crumbIds = crumbNav ? [...crumbNav.querySelectorAll('a, li, [aria-current]')].filter(visible).map((el) => el.textContent.trim()).filter((t) => /\b[0-9a-f]{8}-[0-9a-f]{4}-|\b[a-z]{2,5}[- _]0\d{1,}\b/i.test(t)) : []
+  // A level is a list item or, without a list, any element holding words: the design writes the page
+  // you are on as a bare <b> or <span> after the links.
+  const levels = (nav) => {
+    const items = [...nav.querySelectorAll('li')].filter(visible)
+    if (items.length) return items
+    const worded = [...nav.querySelectorAll('*')].filter((el) => visible(el) && !el.closest('[aria-hidden=true], svg') && [...el.childNodes].some((n) => n.nodeType === 3 && /[\p{L}\p{N}]/u.test(n.textContent)))
+    return [...new Set(worded.map((el) => el.closest('a, [aria-current]') ?? el))]
+  }
+  const crumbLevels = crumbNav ? levels(crumbNav) : []
+  const crumbs = crumbNav ? Math.max(1, crumbLevels.length) : 0
+  const crumbIds = crumbLevels.map((el) => el.textContent.trim()).filter((t) => /\b[0-9a-f]{8}-[0-9a-f]{4}-|\b[a-z]{2,5}[- _]0\d{1,}\b/i.test(t))
   const navLinks = all(document.body, 'nav a, aside a, nav button, aside button, [role=navigation] a, [role=tablist] [role=tab], .dock a, .dock button, [data-dock] a, [data-dock] button').filter((el) => !el.closest('[aria-label*=readcrumb i]') && !el.closest(MAIN))
   // Text nodes joined with spaces, so "All" + "12" in two spans reads as one would say it.
   const spoken = (el) => {
@@ -269,34 +278,43 @@ export const landmarks = (arg) => {
     iconLooks.set(JSON.stringify(look), look)
     tally('icon', look, el)
   }
+  const generated = (el, content) => {
+    const attr = /^attr\(([\w-]+)\)$/.exec(content)
+    if (attr) return el.getAttribute(attr[1]) ?? ''
+    return /^"(.*)"$/.exec(content)?.[1] ?? ''
+  }
   for (const el of document.body.querySelectorAll('*')) {
     if (el.closest(`script, style, template, svg, ${FACE}`) || !visible(el)) continue
     const cs = getComputedStyle(el)
     const running = el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running' && a.effect?.target === el).map((a) => a.effect.pseudoElement ?? null)
-    for (const pseudo of ['::before', '::after']) {
-      const ps = getComputedStyle(el, pseudo)
-      if (ps.content === 'none' || ps.display === 'none' || ps.visibility === 'hidden') continue
-      const look = surface(ps, parseFloat(ps.width) || 0, parseFloat(ps.height) || 0, running.includes(pseudo), Math.round(fade(el) * parseFloat(ps.opacity) * 20) / 20)
-      if (!look) continue
-      surfaceLooks.set(JSON.stringify(look), look)
-      tally('surface', look, el)
-    }
-    if ([...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) {
+    const type = (style, opacity) => {
       const t = {
         role: roleOf(el),
-        family: cs.fontFamily.split(',')[0].replace(/["']/g, '').trim().toLowerCase(),
-        size: Math.round(parseFloat(cs.fontSize) * 2) / 2,
-        weight: +cs.fontWeight,
-        color: rgba(cs.color),
-        transform: cs.textTransform,
-        spacing: cs.letterSpacing === 'normal' ? 0 : Math.round(parseFloat(cs.letterSpacing) * 10) / 10,
-        italic: cs.fontStyle !== 'normal',
-        leading: cs.lineHeight === 'normal' ? 'normal' : Math.round((parseFloat(cs.lineHeight) / parseFloat(cs.fontSize)) * 20) / 20,
-        opacity: fade(el),
+        family: style.fontFamily.split(',')[0].replace(/["']/g, '').trim().toLowerCase(),
+        size: Math.round(parseFloat(style.fontSize) * 2) / 2,
+        weight: +style.fontWeight,
+        color: rgba(style.color),
+        transform: style.textTransform,
+        spacing: style.letterSpacing === 'normal' ? 0 : Math.round(parseFloat(style.letterSpacing) * 10) / 10,
+        italic: style.fontStyle !== 'normal',
+        leading: style.lineHeight === 'normal' ? 'normal' : Math.round((parseFloat(style.lineHeight) / parseFloat(style.fontSize)) * 20) / 20,
+        opacity,
       }
       typeLooks.set(JSON.stringify(t), t)
       tally('text', t, el)
     }
+    for (const pseudo of ['::before', '::after']) {
+      const ps = getComputedStyle(el, pseudo)
+      if (ps.content === 'none' || ps.display === 'none' || ps.visibility === 'hidden') continue
+      const opacity = Math.round(fade(el) * parseFloat(ps.opacity) * 20) / 20
+      // Words drawn by CSS (a shortcut kept out of a button's text) are words on the screen.
+      if (/[\p{L}\p{N}]/u.test(generated(el, ps.content))) type(ps, opacity)
+      const look = surface(ps, parseFloat(ps.width) || 0, parseFloat(ps.height) || 0, running.includes(pseudo), opacity)
+      if (!look) continue
+      surfaceLooks.set(JSON.stringify(look), look)
+      tally('surface', look, el)
+    }
+    if ([...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) type(cs, fade(el))
     const r = el.getBoundingClientRect()
     const look = surface(cs, r.width, r.height, running.includes(null), fade(el))
     if (!look) continue
