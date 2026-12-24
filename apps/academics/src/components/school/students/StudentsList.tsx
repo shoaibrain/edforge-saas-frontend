@@ -302,7 +302,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
     body = (
       <>
         {(offline || data.stale) && total > 0 && (
-          <InlineAlert variant="neutral" icon={<WifiOff />} className="mb-4">
+          <InlineAlert variant="neutral" icon={<WifiOff />} className="offline-line mb-4">
             {t('studentsList.offlineLine', { time })}
           </InlineAlert>
         )}

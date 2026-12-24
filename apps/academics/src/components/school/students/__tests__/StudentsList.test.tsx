@@ -264,7 +264,8 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
   it('offline, the saved list stays with one neutral line about it', async () => {
     data.value = { ...list(ROWS), stale: true, error: new Error('network') }
     await show()
-    expect(screen.getByText(/You're offline\. Showing what was saved at/)).toBeInTheDocument()
+    // Marked as the page's own line, so the app frame doesn't add its banner above it.
+    expect(screen.getByText(/You're offline\. Showing what was saved at/).closest('.offline-line')).not.toBeNull()
     expect(screen.getByText('Ethan Carter')).toBeInTheDocument()
   })
 })
