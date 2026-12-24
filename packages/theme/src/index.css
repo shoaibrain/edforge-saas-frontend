@@ -48,6 +48,7 @@
 @import './states.css';
 @import './utilities.css';
 @import './school-paper.css';
+@import './papers.css';
 
 /* V2 animation classes (skeleton pulse, bar fill) */
 @import './v2-animations.css';

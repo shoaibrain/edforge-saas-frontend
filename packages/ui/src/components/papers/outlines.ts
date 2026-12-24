@@ -1,6 +1,6 @@
 /**
  * What each kind of document looks like before it is there: its outline, drawn in the leaf's own
- * ink (classes a, b, c, l and t in papers.css). Ported from the approved design kit (kit/docs/2-kinds.js)
+ * ink (classes a, b, c, l and t in theme papers.css). Ported from the approved design kit (kit/docs/2-kinds.js)
  * without change; a kind without a drawing borrows another kind's.
  */
 function r(x: number, y: number, w: number, h: number, c?: string, rx?: number): string { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (rx == null ? Math.min(h / 2, 2) : rx) + '" class="' + (c || 'b') + '"/>'; }
