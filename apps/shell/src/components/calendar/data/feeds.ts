@@ -10,13 +10,14 @@
 import type { CalendarDateListResponseDto, CalendarDateResponseDto, LeaveType, SchoolLeaveListResponse } from '@aibrains/shared-types'
 import { readApiError } from '@edforge/api-client'
 import { addIsoDays, schoolToday } from '@edforge/date-utils'
-import type { CalendarFeed, CalendarItem, CalendarRange, FeedResult } from '@edforge/ui'
+import type { CalendarFeed, CalendarItem, CalendarRange, CalendarViewer, FeedResult } from '@edforge/ui'
 import type { QueryClient } from '@tanstack/react-query'
 import { apiGet } from '../../../lib/api'
 import { closuresOf, isClosure, spanOf, type YearBlock } from './closures'
 import { dayEventItems } from './day-events'
 import { examsOf, examTermsOf, examWindowsOf, isExamBlock } from './exams'
 import { billItems, openBills } from './family-fees'
+import { ownGrades } from './own-grades'
 import { schoolYearOf, type SchoolYear } from './school-year'
 import { EXAMS, EXAMS_LAYER, FEES, GRADES_DUE, isFamily, isFor, isPaying, LEADERS, MEETINGS, REPORT_CARDS, SCHOOL_EVENTS } from './who-sees'
 
@@ -92,8 +93,9 @@ function gradeItems(periods: readonly GradingPeriod[], personas: readonly string
 /** The rest say only "on leave": the reason is for the leave's own page. */
 const LEAVE_WORDS: Partial<Record<LeaveType, string>> = { sick: 'sick leave', annual: 'vacation', professional_development: 'training', jury_duty: 'jury duty' }
 
+/** Whole days only: the approved Calendar draws no mark for a morning or an afternoon away; the lessons it leaves say who covers. */
 function leaveItems(leave: readonly SchoolLeaveListResponse['items'][number][]): CalendarItem[] {
-  return leave.map(({ leaveId, staffName, leaveType, startDate, endDate, substituteStaffName, substituteStaffId }) => ({
+  return leave.filter(({ durationType }) => !durationType?.startsWith('half_day')).map(({ leaveId, staffName, leaveType, startDate, endDate, substituteStaffName, substituteStaffId }) => ({
     id: `leave:${leaveId}`,
     kind: 'leave',
     title: `${staffName}, ${LEAVE_WORDS[leaveType] ?? 'on leave'}`,
@@ -134,30 +136,37 @@ export function calendarFeeds(client: QueryClient): CalendarFeed[] {
     if (found === null) return UNREAD
     return found === undefined ? HIDDEN : ready(items(found, year))
   }
+  /** What the school put on the days of a range that this person sees. */
+  const onDates = async (range: CalendarRange, { schoolId, personas }: Pick<CalendarViewer, 'schoolId' | 'personas'>): Promise<CalendarItem[]> => {
+    if (!(await schoolYearOf(client, schoolId))) return []
+    const months = monthsAround(range)
+    const [dates, grades] = await Promise.all([
+      client.fetchQuery({ queryKey: ['calendar', 'day-events', schoolId, months.from, months.to], queryFn: ({ signal }) => everyDate(schoolId, months, signal), staleTime: FIVE_MINUTES }),
+      ownGrades(client, schoolId, personas),
+    ])
+    return dayEventItems(dates, personas, grades)
+  }
   return [
     { id: 'school.closures', kinds: ['holiday'], read: (_range, { schoolId }) => fromYear(schoolId, (year) => year, closureItems) },
     { id: 'school.events', kinds: ['school', 'meeting'], read: (_range, { schoolId, personas }) => fromYear(schoolId, (year) => year.blocks ?? [], (blocks) => eventItems(blocks, personas)) },
-    {
-      id: 'school.day-events',
-      kinds: ['school', 'meeting', 'academic', 'exam', 'deadline'],
-      read: async (range, { schoolId, personas }) => {
-        if (!(await schoolYearOf(client, schoolId))) return ready([])
-        const months = monthsAround(range)
-        const dates = await client.fetchQuery({
-          queryKey: ['calendar', 'day-events', schoolId, months.from, months.to],
-          queryFn: ({ signal }) => everyDate(schoolId, months, signal),
-          staleTime: FIVE_MINUTES,
-        })
-        return ready(dayEventItems(dates, personas))
-      },
-    },
+    { id: 'school.day-events', kinds: ['school', 'academic'], read: async (range, viewer) => ready(await onDates(range, viewer)) },
+    // A family has no Staff layer: what it sees of these is under Events.
+    { id: 'school.meetings', kinds: ['meeting', 'deadline'], read: async (range, viewer) => (isFamily(viewer.personas) ? HIDDEN : ready(await onDates(range, viewer))) },
     {
       id: 'school.exam-dates',
       kinds: ['exam'],
-      read: async (_range, { schoolId, personas }) => {
+      read: async (range, viewer) => {
+        const { schoolId, personas } = viewer
         const dates = isFor(personas, EXAMS) ? examWindowsOf : examTermsOf
         const result = await fromYear(schoolId, (year) => (year.terms === null ? null : year), (year) => dates(year).map((each) => ({ ...each, kind: 'exam' })))
-        return result.state === 'ready' && !isFor(personas, EXAMS_LAYER) ? { ...result, unlisted: true } : result
+        if (result.state !== 'ready') return result
+        const timed = isFor(personas, EXAMS) ? (await onDates(range, viewer)).filter((item) => item.kind === 'exam') : []
+        // The run is the line over its first exam, not one more exam.
+        const runs = result.items.map((run) => {
+          const first = run.start >= range.from ? timed.find((exam) => exam.start === run.start) : undefined
+          return first ? { ...run, opens: first.id } : run
+        })
+        return { state: 'ready', items: [...runs, ...timed], ...(!isFor(personas, EXAMS_LAYER) && { unlisted: true }) }
       },
     },
     {

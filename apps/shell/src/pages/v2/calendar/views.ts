@@ -79,7 +79,6 @@ export function step(view: TimeView, from: string, by: 1 | -1, { dates, today, w
 export function examsBegin(items: readonly CalendarItem[], { from, to }: CalendarRange): readonly CalendarItem[] {
   return items.map((item) => {
     if (item.kind !== 'exam' || item.startMinute !== undefined || !item.end || item.start < from || item.start > to) return item
-    const first = items.find((each) => each.kind === 'exam' && each.start === item.start && each.startMinute !== undefined)
-    return { ...item, end: undefined, title: `${item.title} begin`, short: 'Exams begin', ...(first && { opens: first.id }) }
+    return { ...item, end: undefined, title: `${item.title} begin`, short: 'Exams begin' }
   })
 }

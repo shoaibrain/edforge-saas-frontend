@@ -8,7 +8,7 @@ import type { Persona } from '@edforge/abac'
 type Audience = readonly Persona[]
 
 export const LEADERS: Audience = ['admin', 'principal', 'vice-principal']
-const TEACHING: Audience = [...LEADERS, 'teacher']
+export const TEACHING: Audience = [...LEADERS, 'teacher']
 export const FAMILIES: Audience = ['parent', 'student']
 
 /** What the school puts on: an assembly, a program, graduation. */

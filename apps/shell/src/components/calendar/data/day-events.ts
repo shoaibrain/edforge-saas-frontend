@@ -6,7 +6,7 @@
 import type { CalendarDateResponseDto } from '@aibrains/shared-types'
 import { minutesOf } from '@edforge/date-utils'
 import type { CalendarItem } from '@edforge/ui'
-import { EXAMS, FAMILIES, GRADES_DUE, isFamily, isFor, LEADERS, MEETINGS, SCHOOL_EVENTS } from './who-sees'
+import { EXAMS, FAMILIES, GRADES_DUE, isFamily, isFor, LEADERS, MEETINGS, SCHOOL_EVENTS, TEACHING } from './who-sees'
 
 type DayEvent = CalendarDateResponseDto['calendarEvents'][number]
 
@@ -25,7 +25,8 @@ function isTheirs(event: DayEvent, personas: readonly string[]): boolean {
   if (event.category === 'administrative') return isFor(personas, LEADERS)
   switch (event.audience) {
     case 'faculty':
-      return staff
+      // One about some grades is for those who teach them.
+      return staff && (!event.gradeLevelScope?.length || isFor(personas, TEACHING))
     case 'students':
       return isFor(personas, ['student', 'parent']) || isFor(personas, SCHOOL_EVENTS)
     case 'parents':
@@ -42,17 +43,35 @@ function kindOf(event: DayEvent, personas: readonly string[]): string {
   return event.category === 'academic' ? 'academic' : 'school'
 }
 
-export function dayEventItems(dates: readonly CalendarDateResponseDto[], personas: readonly string[]): CalendarItem[] {
+/** About other grades than the person's. Staff meetings and staff work stay theirs whatever grade they are about. */
+function isOtherGrades(event: DayEvent, personas: readonly string[], grades: readonly string[] | null): boolean {
+  if (grades === null || !event.gradeLevelScope?.length || event.gradeLevelScope.some((grade) => grades.includes(grade))) return false
+  return isFamily(personas) || (!isMeeting(event) && event.audience !== 'faculty')
+}
+
+/** A month's cell has room for what it is, not for what it is about: "Clubs", "Exams, 9 to 12". */
+function shortOf(title: string): string | undefined {
+  const short = title
+    .split(': ')[0]!
+    .replace(/, Grades /, ', ')
+    .replace(/, Kindergarten to Grade /, ', K to ')
+  return short === title ? undefined : short
+}
+
+/** `grades` are the ones the person teaches, is in or has a child in; null for whoever sees them all. */
+export function dayEventItems(dates: readonly CalendarDateResponseDto[], personas: readonly string[], grades: readonly string[] | null): CalendarItem[] {
   return dates.flatMap(({ date, calendarEvents }) =>
     calendarEvents.flatMap((event, i): CalendarItem[] => {
       const { description, startTime, endTime } = event
       // An all-day one is the day's own name, which the year's blocks and closures give.
-      if (!ON.has(event.eventType) || event.isAllDay || !startTime || !description || !isTheirs(event, personas)) return []
+      if (!ON.has(event.eventType) || event.isAllDay || !startTime || !description || !isTheirs(event, personas) || isOtherGrades(event, personas, grades)) return []
+      const short = shortOf(description)
       return [
         {
           id: `day-event:${date}:${i}`,
           kind: kindOf(event, personas),
           title: description,
+          ...(short && { short }),
           start: date.slice(0, 10),
           startMinute: minutesOf(startTime),
           ...(endTime && { endMinute: minutesOf(endTime) }),

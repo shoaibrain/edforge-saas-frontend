@@ -72,7 +72,10 @@ export function MonthPane({ scene, weeks, school }: { scene: Scene; weeks: reado
   // A hidden layer, and what Find leaves out, take their marks with them.
   const shown = new Set(items.map((item) => item.id))
   const marks = { ...school, closures: school.closures.filter((shut) => shown.has(shut.id)), exams: filters.hidden.has('exams') ? [] : school.exams.filter((exam) => shown.has(exam.id)) }
-  const days = monthDays(weeks, items, { dates: marks, kinds, today, ...(lead && { lead }) }).map((day) => ({
+  // The rule under the days says when a term's exams run, so its item is no line in them.
+  const ruled = new Set(school.exams.map((exam) => exam.id))
+  const onDays = items.map((item) => (ruled.has(item.id) ? { ...item, opens: item.opens ?? item.id } : item))
+  const days = monthDays(weeks, onDays, { dates: marks, kinds, today, ...(lead && { lead }) }).map((day) => ({
     ...day,
     label: dates.weekday(day.date),
     name: dayName(day.date, today),

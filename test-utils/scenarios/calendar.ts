@@ -8,7 +8,7 @@
  */
 
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
-import { SAMPLE } from '../fixtures/sample-school'
+import { SAMPLE, sampleStudent, studentDto, workspaceSettingsDto } from '../fixtures/sample-school'
 import { calendarBlockDtos, calendarDateDtos, familyInvoices, gradingPeriodDtos, leaveDto, schoolCalendarDto, shiftProfileDto, timetableDto, timetableRangeDto } from '../fixtures/sample-school/calendar'
 
 const A = '/api/academics'
@@ -16,13 +16,19 @@ const S = '/api/schools/:schoolId'
 const all = <T,>(items: readonly T[]) => HttpResponse.json({ items, hasMore: false })
 const query = (request: Request) => new URL(request.url).searchParams
 
-export const CALENDAR_STATES = ['default', 'loading', 'empty', 'error', 'offline', 'find', 'layers', 'quicklook', 'year', 'big'] as const
+/** `month` adds the weeks around the sample week, which only the approved month draws. */
+export const CALENDAR_STATES = ['default', 'month', 'loading', 'empty', 'error', 'offline', 'find', 'layers', 'quicklook', 'year', 'big'] as const
 export type CalendarState = (typeof CALENDAR_STATES)[number]
 
 export function sampleCalendarHandlers(persona?: string, state: CalendarState = 'default'): HttpHandler[] {
   const empty = state === 'empty'
   const year = schoolCalendarDto()
+  // The approved Calendar draws its weeks from Sunday.
+  const settings = workspaceSettingsDto()
+  const regional = { ...settings.regional, defaultWeekStartsOn: 'sunday' as const }
   return [
+    http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional })),
+    http.get('/api/tenants/:tenantId/settings', () => HttpResponse.json({ ...settings, regional })),
     http.get(`${A}/attendance/school-calendar`, async () => {
       if (state === 'loading') await delay('infinite')
       if (empty) return HttpResponse.json({ ...year, blocks: [], terms: [], exams: [], fees: [], days: year.days.map((day) => ({ date: day.date, weekday: day.weekday, calendarDate: day.calendarDate, isInstructionalDay: day.weekday % 6 !== 0, source: 'week' as const, ...(day.weekday % 6 === 0 && { reason: 'weekend' as const }) })) })
@@ -32,7 +38,7 @@ export function sampleCalendarHandlers(persona?: string, state: CalendarState = 
     http.get('/api/calendar-blocks', () => all(empty ? [] : calendarBlockDtos())),
     http.get(`${S}/calendar-dates`, ({ request }) => {
       const q = query(request)
-      return all(empty ? [] : calendarDateDtos(q.get('from') ?? SAMPLE.year.startDate, q.get('to') ?? SAMPLE.year.endDate))
+      return all(empty ? [] : calendarDateDtos(q.get('from') ?? SAMPLE.year.startDate, q.get('to') ?? SAMPLE.year.endDate, state === 'month'))
     }),
     http.get(`${S}/academic-years/:yearId/grading-periods`, () => all(empty ? [] : gradingPeriodDtos())),
     http.get(`${S}/shift-profile`, ({ request }) => HttpResponse.json(shiftProfileDto(query(request).get('date') ?? SAMPLE.now.date))),
@@ -48,6 +54,12 @@ export function sampleCalendarHandlers(persona?: string, state: CalendarState = 
       if (from) return HttpResponse.json(timetableRangeDto(from, q.get('to') ?? from, persona))
       const day = timetableDto(q.get('date') ?? SAMPLE.now.date, q.get('scope') === 'school' ? 'school' : 'me', persona)
       return HttpResponse.json(state === 'error' ? { ...day, coverUnavailable: true, periods: day.periods.map((period) => ({ ...period, cover: null, coverNeeded: null })) } : day)
+    }),
+    // A parent is answered with their own children, a student with their own record.
+    http.get(`${A}/students`, () => {
+      const me = SAMPLE.personas.find((each) => each.id === persona)
+      const own = persona === 'student' ? [me!.studentId!] : persona === 'parent' ? SAMPLE.families.find((family) => family.guardians.some((guardian) => guardian.id === me!.guardianId))!.studentIds : undefined
+      return own ? all(own.map((studentId) => studentDto(sampleStudent(studentId)))) : undefined
     }),
     // Only a parent's sign-in is answered with a family's own bills.
     http.get('/api/finance/schools/:schoolId/invoices', () => (persona === 'parent' ? all(empty ? [] : familyInvoices()) : undefined)),
