@@ -49,6 +49,19 @@ export interface StaffSheetOptions {
   markIn?: (row: PersonRow) => ReactNode
 }
 
+/** One line where it fits; where it can't, it breaks before the @ and never inside a word. */
+function Email({ value }: { value: string | undefined }) {
+  if (!value) return <span>—</span>
+  const at = value.indexOf('@')
+  return (
+    <span data-clarity-mask="true" className="whitespace-normal">
+      {value.slice(0, at)}
+      <wbr />
+      {value.slice(at)}
+    </span>
+  )
+}
+
 const emailsOf = (rows: readonly PersonRow[]) => rows.map((r) => shownEmail(r.staff.email)).filter((e): e is string => !!e)
 
 export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
@@ -80,7 +93,7 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
   const goesTo: SheetColumn<PersonRow> = { id: 'goesTo', label: t('staffDir.col.goesTo'), cell: (r) => <CoverText cover={o.coverOf(r)} /> }
   const back: SheetColumn<PersonRow> = { id: 'back', label: t('staffDir.col.back'), cell: (r) => o.backWords(r), quiet: true }
   const lastSeen: SheetColumn<PersonRow> = { id: 'seen', label: t('staffDir.col.seen'), cell: (r) => seen(r) }
-  const email: SheetColumn<PersonRow> = { id: 'email', label: t('staffDir.col.email'), cell: (r) => <span data-clarity-mask="true" title={shownEmail(r.staff.email)} className="block max-w-[clamp(7rem,13vw,20rem)] truncate">{shownEmail(r.staff.email) ?? '—'}</span>, quiet: true }
+  const email: SheetColumn<PersonRow> = { id: 'email', label: t('staffDir.col.email'), cell: (r) => <Email value={shownEmail(r.staff.email)} />, quiet: true }
 
   const message = {
     id: 'message',
