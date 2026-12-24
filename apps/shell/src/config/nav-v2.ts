@@ -112,8 +112,8 @@ export const ON_UAT: Readonly<Record<string, string | null>> = {
   '/settings/leave-edforge': null,
 }
 
-/** A family's Today on uat is the family overview. */
-const TODAY_ON_UAT: Partial<Record<V2Role, string>> = { parent: '/parent-portal' }
+/** A role's own pages on uat: a family's Today is the family overview, and its calendar isn't there yet (/calendar sends a parent to attendance). */
+const ROLE_ON_UAT: Partial<Record<V2Role, Readonly<Record<string, string | null>>>> = { parent: { today: '/parent-portal', calendar: null } }
 
 /** Routes on uat that no design place names, and the place that owns them until their pages go. */
 const OWNED_ON_UAT: Readonly<Record<string, string>> = {
@@ -121,13 +121,15 @@ const OWNED_ON_UAT: Readonly<Record<string, string>> = {
   '/finance/agreements': 'accounts',
   '/finance/credit-notes': 'accounts',
   '/parent-portal': 'today',
+  '/student-portal': 'today',
 }
 
 /** A place's route on uat for a role, or null when it has no page there yet. */
 export function routeOnUat(placeId: string, role: V2Role): string | null {
   // A v2 page built for the role opens at the design's route (pages/v2/<place>), once the router shows it there.
   if (isPlaceWired(placeId) && hasV2Page(placeId, role)) return ROUTES[placeId] ?? null
-  if (placeId === 'today' && TODAY_ON_UAT[role]) return TODAY_ON_UAT[role]!
+  const own = ROLE_ON_UAT[role]
+  if (own && placeId in own) return own[placeId]
   const route = ROUTES[placeId]
   if (!route) return null
   return route in ON_UAT ? ON_UAT[route] : route

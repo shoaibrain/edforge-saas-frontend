@@ -255,7 +255,22 @@ describe('the v2 frame: the design 2.0.2 places (places/nav.json, app/host.js si
     expect(lit(side)).toEqual(['Academics'])
   })
 
-  it('a student keeps the portal places under Home', () => {
-    expect(places(v2('/home', at('Student')))).toEqual(['Home', 'Settings'])
+  it("parent: Today, Fees and Settings on every page, and no Calendar until the family's calendar is on uat", () => {
+    for (const path of ['/parent-portal', '/parent-portal/fees', '/settings/account']) {
+      const side = v2(path, at('Parent'))
+      expect(main(side)).toEqual(['Today', 'Fees'])
+      expect(under(side)).toEqual(['Settings'])
+    }
+    expect(lit(v2('/parent-portal/fees', at('Parent')))).toEqual(['Fees'])
+    expect(v2('/parent-portal', at('Parent')).querySelector('a[aria-current="page"]')).toHaveAttribute('href', '/parent-portal')
+  })
+
+  it('student: Today and Calendar, then Settings under the line, on every page', () => {
+    for (const path of ['/home', '/calendar', '/settings/preferences']) {
+      const side = v2(path, at('Student'))
+      expect(main(side)).toEqual(['Today', 'Calendar'])
+      expect(under(side)).toEqual(['Settings'])
+    }
+    expect(lit(v2('/calendar', at('Student')))).toEqual(['Calendar'])
   })
 })

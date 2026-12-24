@@ -58,12 +58,13 @@ describe('rolePlaces: each role dock, Calendar last (DK-15)', () => {
     ['staff', ['today', 'leave', 'calendar']],
     ['nurse', ['today', 'students', 'calendar']],
     ['counselor', ['today', 'students', 'calendar']],
-    ['parent', ['today', 'family-fees', 'calendar']],
+    // A family's calendar isn't on uat yet: /calendar sends a parent to attendance.
+    ['parent', ['today', 'family-fees']],
     ['student', ['today', 'calendar']],
   ])('%s', (role, dock) => {
     const places = rolePlaces(role)
     expect(ids(places.dock)).toEqual(dock)
-    expect(places.dock.at(-1)?.id).toBe('calendar')
+    if (role !== 'parent') expect(places.dock.at(-1)?.id).toBe('calendar')
   })
 
   it('a module place in the dock opens the page the design opens: People opens Staff', () => {
@@ -77,7 +78,7 @@ describe('rolePlaces: each role dock, Calendar last (DK-15)', () => {
   })
 
   it("a family's Today and Fees open the family pages on uat", () => {
-    expect(rolePlaces('parent').dock.map((p) => p.href)).toEqual(['/parent-portal', '/parent-portal/fees', '/calendar'])
+    expect(rolePlaces('parent').dock.map((p) => p.href)).toEqual(['/parent-portal', '/parent-portal/fees'])
   })
 
   it('more and the sidebar foot: Settings under the rule for everyone who has it, Messages once its page lands', () => {

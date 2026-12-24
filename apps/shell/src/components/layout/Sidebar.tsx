@@ -178,12 +178,11 @@ function useV2Side(): { side: V2Side; items: ReadonlyMap<string, NavItem> } | nu
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const role = v2FrameOn() ? v2Role(user, schoolId) : null
-  const staff = role && role !== 'parent' && role !== 'student' ? role : null
-  const groups = useSecureNavGroups(staff ? v2NavGroups(staff) : NONE)
+  const groups = useSecureNavGroups(role ? v2NavGroups(role) : NONE)
   return useMemo(() => {
-    if (!staff) return null
-    return { side: v2Side(pathname, staff), items: new Map(groups.flatMap((g) => g.items).map((item) => [item.id, item])) }
-  }, [staff, pathname, groups])
+    if (!role) return null
+    return { side: v2Side(pathname, role), items: new Map(groups.flatMap((g) => g.items).map((item) => [item.id, item])) }
+  }, [role, pathname, groups])
 }
 
 export function Sidebar({ folded = false }: SidebarProps) {
