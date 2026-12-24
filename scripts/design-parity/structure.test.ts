@@ -283,6 +283,11 @@ describe('a box filled with the colour behind it', () => {
     expect(failed(box(WHITE, 'rgba(0, 0, 0, 0)'), box(WHITE, WHITE))).not.toContain('surface styles')
   })
 
+  it('still differs on a tinted row', () => {
+    const tinted = (fill: string) => box(WHITE, fill).replace('<p>Body</p>', '<p>Body</p><div style="background-color: rgba(31, 79, 86, 0.1)">').replace('</span>', '</span></div>')
+    expect(failed(tinted('rgba(0, 0, 0, 0)'), tinted(WHITE))).toContain('surface styles')
+  })
+
   it('still differs where the fill shows', () => {
     const grey = 'rgb(230, 225, 216)'
     expect(failed(box(grey, 'rgba(0, 0, 0, 0)'), box(grey, WHITE))).toContain('surface styles')

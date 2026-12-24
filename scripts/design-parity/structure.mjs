@@ -247,6 +247,8 @@ export const landmarks = (arg) => {
     for (let up = el.parentElement; up; up = up.parentElement) {
       const c = rgba(getComputedStyle(up).backgroundColor)
       if (c[3] > 0.99) return c
+      // A tint in between changes what shows behind, so the fill is not the colour already there.
+      if (c[3] >= 0.05) return null
     }
     return null
   }
