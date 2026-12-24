@@ -20,3 +20,4 @@ export { YearView, type YearViewProps, type YearMonthInfo, type YearDayMarks } f
 export { KeyboardHelp, type KeyboardHelpProps } from './KeyboardHelp'
 export { useCalendarKeyboard, isTypingTarget, PEEK_DELAY, type CalendarKeyboardHandlers } from './useCalendarKeyboard'
 export * from './engine'
+export * from './views'

@@ -24,8 +24,7 @@ export interface SegmentedProps<V extends string> {
   className?: string
 }
 
-// guardrail-allow style/colour-literal: kit/bundle.css .ef-seg adds this exact 0 1px 2px lift over --shadow-raised, and no token carries it
-const CHOSEN = 'bg-background-elevated text-text-primary shadow-[var(--shadow-raised),0_1px_2px_rgba(0,0,0,.08)]'
+const CHOSEN = 'bg-background-elevated text-text-primary shadow-chosen'
 
 const MOVES: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 

@@ -9,6 +9,9 @@
  *   - totalGzipKB   all JS, gzipped
  *   - largestGzipKB the largest single chunk, gzipped
  *   - over150       chunks over 150 KB gzipped
+ *   - named         chunks named on purpose (webpackChunkName), each with its
+ *                   own cap and left out of largestGzipKB and over150
+ *                   (scripts/bundle-budget-check.mjs)
  *
  * Chunk file names are build ids, not stable across builds, so the budget
  * holds these aggregates rather than per-file sizes. A new chunk over 150 KB
@@ -25,9 +28,9 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
+import { LIMIT_KB, measure, overBudget } from './bundle-budget-check.mjs'
 
 const BUDGET_FILE = fileURLToPath(new URL('./bundle-budget.json', import.meta.url))
-const LIMIT_KB = 150
 const args = process.argv.slice(2)
 const dir = args.find((a) => !a.startsWith('--')) ?? 'output'
 
@@ -49,12 +52,8 @@ if (chunks.length === 0) {
   process.exit(1)
 }
 
-const measured = {
-  totalGzipKB: kb(chunks.reduce((n, c) => n + c.gzipKB * 1024, 0)),
-  largestGzipKB: chunks[0].gzipKB,
-  over150: chunks.filter((c) => c.gzipKB > LIMIT_KB).length,
-  chunks: chunks.length,
-}
+const stored = JSON.parse(readFileSync(BUDGET_FILE, 'utf8'))
+const measured = measure(chunks, stored.named)
 
 if (args.includes('--json')) {
   console.log(JSON.stringify({ ...measured, top: chunks.slice(0, 10) }, null, 2))
@@ -64,9 +63,10 @@ if (args.includes('--json')) {
 console.log(`Bundle (${dir}): ${measured.chunks} JS chunks, ${measured.totalGzipKB} KB gzipped`)
 console.log(`Largest: ${chunks.slice(0, 8).map((c) => `${c.file} ${c.gzipKB} KB`).join(', ')}`)
 console.log(`Over ${LIMIT_KB} KB gzipped: ${measured.over150}`)
+for (const [name, m] of Object.entries(measured.named)) console.log(`Named chunk ${name}: ${m.gzipKB} KB (cap ${stored.named[name].maxGzipKB} KB)`)
 
 if (args.includes('--write')) {
-  const { chunks: _n, ...budget } = measured
+  const { chunks: _n, named: _m, ...budget } = measured
   // Notes say why a number is what it is (a chunk over 150 KB needs one); they stay across writes.
   let previous
   try {
@@ -75,6 +75,7 @@ if (args.includes('--write')) {
     previous = undefined
   }
   const notes = previous?.notes
+  const namedRules = previous?.named
   // The budget only goes down: writing a higher number takes --force (R8).
   const raised = previous
     ? ['totalGzipKB', 'largestGzipKB', 'over150'].filter((key) => budget[key] > previous[key]).map((key) => `${key} ${previous[key]} → ${budget[key]}`)
@@ -83,18 +84,13 @@ if (args.includes('--write')) {
     console.error(`Not written: this build would raise the budget (it only goes down):\n  ${raised.join('\n  ')}\nPass --force to raise it, with the reason in "notes".`)
     process.exit(1)
   }
-  writeFileSync(BUDGET_FILE, `${JSON.stringify({ ...budget, ...(notes ? { notes } : {}) }, null, 2)}\n`)
+  writeFileSync(BUDGET_FILE, `${JSON.stringify({ ...budget, ...(namedRules ? { named: namedRules } : {}), ...(notes ? { notes } : {}) }, null, 2)}\n`)
   console.log(`Wrote ${relative(process.cwd(), BUDGET_FILE)}`)
   process.exit(0)
 }
 
-const budget = JSON.parse(readFileSync(BUDGET_FILE, 'utf8'))
-// A little headroom on the sizes, for minifier and hash noise between builds; none on the count.
-const over = [
-  measured.totalGzipKB > budget.totalGzipKB * 1.01 && `total ${measured.totalGzipKB} KB > ${budget.totalGzipKB} KB`,
-  measured.largestGzipKB > budget.largestGzipKB * 1.01 && `largest chunk ${measured.largestGzipKB} KB > ${budget.largestGzipKB} KB`,
-  measured.over150 > budget.over150 && `${measured.over150} chunks over ${LIMIT_KB} KB > ${budget.over150}`,
-].filter(Boolean)
+// A little headroom on the sizes, for minifier and hash noise between builds; none on the counts or the named caps.
+const over = overBudget(measured, stored)
 if (over.length) {
   console.error(`Over the bundle budget (scripts/bundle-budget.json only goes down):\n  ${over.join('\n  ')}`)
   process.exit(1)

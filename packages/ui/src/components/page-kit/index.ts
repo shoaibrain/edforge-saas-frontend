@@ -38,3 +38,4 @@ export { ChartFigure, ProgressBarChart, HorizontalBars, ColumnChart, type ChartF
 export { figureAttrs, type FigureName } from './figure-attrs'
 export * from './task'
 export * from './ledger'
+export * from './record'
