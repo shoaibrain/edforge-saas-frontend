@@ -10,7 +10,7 @@ import { cn } from '../../utils'
 import { useFieldContext } from './Field'
 
 export type PlainInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & {
-  type?: 'text' | 'search' | 'email' | 'tel' | 'url' | 'number' | 'password'
+  type?: 'text' | 'search' | 'email' | 'tel' | 'url' | 'number' | 'password' | 'date' | 'time'
 }
 
 export const PlainInput = forwardRef<HTMLInputElement, PlainInputProps>(function PlainInput(

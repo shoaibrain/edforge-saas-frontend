@@ -9,15 +9,18 @@
 
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import { SAMPLE, sampleStudent, studentDto, workspaceSettingsDto } from '../fixtures/sample-school'
-import { calendarBlockDtos, calendarDateDtos, calendarEventDtos, familyInvoices, gradingPeriodDtos, leaveDto, schoolCalendarDto, shiftProfileDto, timetableDto, timetableRangeDto } from '../fixtures/sample-school/calendar'
+import { calendarBlockDtos, calendarDateDtos, calendarEventDtos, familyInvoices, gradingPeriodDtos, holidaySeedDto, leaveDto, schoolCalendarDto, shiftProfileDto, timetableDto, timetableRangeDto } from '../fixtures/sample-school/calendar'
 
 const A = '/api/academics'
 const S = '/api/schools/:schoolId'
 const all = <T,>(items: readonly T[]) => HttpResponse.json({ items, hasMore: false })
 const query = (request: Request) => new URL(request.url).searchParams
 
-/** `month` adds the weeks around the sample week, which only the approved month draws. */
-export const CALENDAR_STATES = ['default', 'month', 'loading', 'empty', 'error', 'offline', 'find', 'layers', 'quicklook', 'year', 'big'] as const
+/**
+ * `month` adds the weeks around the sample week, which only the approved month draws.
+ * In `error` Finance doesn't answer; in `cover` the day can't say who is away.
+ */
+export const CALENDAR_STATES = ['default', 'month', 'loading', 'empty', 'error', 'cover', 'offline', 'find', 'layers', 'quicklook', 'year', 'big'] as const
 export type CalendarState = (typeof CALENDAR_STATES)[number]
 
 export function sampleCalendarHandlers(persona?: string, state: CalendarState = 'default'): HttpHandler[] {
@@ -31,7 +34,7 @@ export function sampleCalendarHandlers(persona?: string, state: CalendarState = 
     http.get('/api/tenants/:tenantId/settings', () => HttpResponse.json({ ...settings, regional })),
     http.get(`${A}/attendance/school-calendar`, async () => {
       if (state === 'loading') await delay('infinite')
-      if (empty) return HttpResponse.json({ ...year, blocks: [], terms: [], exams: [], fees: [], days: year.days.map((day) => ({ date: day.date, weekday: day.weekday, calendarDate: day.calendarDate, isInstructionalDay: day.weekday % 6 !== 0, source: 'week' as const, ...(day.weekday % 6 === 0 && { reason: 'weekend' as const }) })) })
+      if (empty) return HttpResponse.json({ ...year, blocks: [], exams: [], fees: [], days: year.days.map((day) => ({ date: day.date, weekday: day.weekday, calendarDate: day.calendarDate, isInstructionalDay: day.weekday % 6 !== 0, source: 'week' as const, ...(day.weekday % 6 === 0 && { reason: 'weekend' as const }) })) })
       // The fees come from Finance, and the year still answers when Finance doesn't.
       return HttpResponse.json(state === 'error' ? { ...year, fees: null } : year)
     }),
@@ -45,7 +48,8 @@ export function sampleCalendarHandlers(persona?: string, state: CalendarState = 
       const [from, to] = [q.get('from')!, q.get('to')!]
       return HttpResponse.json({ schoolId: SAMPLE.school.id, from, to, items: empty ? [] : calendarEventDtos(from, to, state === 'month') })
     }),
-    http.get(`${S}/academic-years/:yearId/grading-periods`, () => all(empty ? [] : gradingPeriodDtos())),
+    http.get('/api/holiday-seeds', () => HttpResponse.json(holidaySeedDto())),
+    http.get(`${S}/academic-years/:yearId/grading-periods`, () => all(gradingPeriodDtos())),
     http.get(`${S}/shift-profile`, ({ request }) => HttpResponse.json(shiftProfileDto(query(request).get('date') ?? SAMPLE.now.date))),
     http.get(`${S}/leave`, ({ request }) => {
       const q = query(request)
@@ -58,7 +62,7 @@ export function sampleCalendarHandlers(persona?: string, state: CalendarState = 
       const from = q.get('from')
       if (from) return HttpResponse.json(timetableRangeDto(from, q.get('to') ?? from, persona))
       const day = timetableDto(q.get('date') ?? SAMPLE.now.date, q.get('scope') === 'school' ? 'school' : 'me', persona)
-      return HttpResponse.json(state === 'error' ? { ...day, coverUnavailable: true, periods: day.periods.map((period) => ({ ...period, cover: null, coverNeeded: null })) } : day)
+      return HttpResponse.json(state === 'cover' ? { ...day, coverUnavailable: true, periods: day.periods.map((period) => ({ ...period, cover: null, coverNeeded: null })) } : day)
     }),
     // A parent is answered with their own children, a student with their own record.
     http.get(`${A}/students`, () => {

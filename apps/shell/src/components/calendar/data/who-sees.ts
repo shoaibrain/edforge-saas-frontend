@@ -21,6 +21,10 @@ export const EXAMS: Audience = [...TEACHING, 'counselor', ...FAMILIES]
 export const EXAMS_LAYER: Audience = [...EXAMS, 'accountant', 'nurse']
 export const GRADES_DUE: Audience = TEACHING
 export const REPORT_CARDS: Audience = [...TEACHING, ...FAMILIES]
+/** Screenings and checks: the health room, whoever runs the school, the teachers whose classes go, and the families of who goes. */
+export const HEALTH: Audience = [...TEACHING, 'nurse', ...FAMILIES]
+/** Who has the Health layer to show and hide. */
+export const HEALTH_LAYER: Audience = [...HEALTH, 'accountant']
 export const FEES: Audience = ['admin', 'accountant']
 /** The server answers these with every family's bills, not with their own children's. */
 const SCHOOL_BILLS: Audience = [...LEADERS, 'accountant']

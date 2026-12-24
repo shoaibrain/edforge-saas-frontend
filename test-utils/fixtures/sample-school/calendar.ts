@@ -9,6 +9,7 @@
 import type {
   CalendarBlockResponseDto,
   CalendarDateResponseDto,
+  HolidaySeedResponse,
   GradingPeriodResponseDto,
   SchoolCalendarResponseDto,
   SchoolLeaveListResponse,
@@ -158,41 +159,48 @@ export function gradingPeriodDtos(): GradingPeriodResponseDto[] {
   return year.terms.map((term, i) => ({ ...gradingPeriodDto(term, i), gradesDueDate: term.endDate, reportCardDate: term.endDate, examStartDate: EXAMS[i]![1], examEndDate: EXAMS[i]![2] }))
 }
 
-type Extra = Pick<Event, 'category' | 'audience' | 'gradeLevelScope'> & { type?: Event['eventType'] }
+/** `kind` is what New event adds one as; the server gives it with the events read alone. */
+type Extra = Pick<Event, 'category' | 'audience' | 'gradeLevelScope'> & { type?: Event['eventType']; kind?: string }
 const meeting: Extra = { category: 'professional_development', audience: 'faculty' }
 const lesson = (...gradeLevelScope: string[]): Extra => ({ category: 'academic', audience: 'students', ...(gradeLevelScope.length > 0 && { gradeLevelScope }) })
 const forSchool: Extra = { category: 'community', audience: 'all' }
+const health = (...gradeLevelScope: string[]): Extra => ({ kind: 'health', category: 'community', audience: 'students', gradeLevelScope })
+const fees: Extra = { kind: 'fees', category: 'administrative', audience: 'faculty' }
 
 /** What the school has put on its days, in the order it starts: who each is for. `drawn.ts` has where they are and who runs them. */
 const EVENTS: ReadonlyArray<readonly [date: string, start: string, end: string, title: string, extra: Extra]> = [
   ['2027-02-08', '10:00', '10:45', 'Assembly: Black History Month', forSchool],
   ['2027-02-08', '13:00', '14:00', 'Library week opens', lesson()],
   ['2027-02-08', '15:30', '16:15', 'Student council meets', { category: 'administrative', audience: 'faculty' }],
-  ['2027-02-09', '10:00', '10:30', 'Fire drill', forSchool],
+  ['2027-02-09', '09:00', '09:45', 'Vision screening, Grades 3 and 4', health('3', '4')],
+  ['2027-02-09', '10:00', '10:30', 'Fire drill', { ...forSchool, kind: 'drill' }],
   ['2027-02-09', '10:15', '11:00', 'Bike safety talk, Grades 6 and 7', { category: 'community', audience: 'students', gradeLevelScope: ['6', '7'] }],
+  ['2027-02-09', '11:30', '12:15', 'February tuition check', fees],
   ['2027-02-09', '13:00', '14:00', 'Grade 11 science project check', lesson('11')],
   ['2027-02-09', '15:15', '16:00', 'Grading review, Grade 10', { ...meeting, gradeLevelScope: ['10'] }],
+  ['2027-02-10', '', '', 'February tuition goes out', fees],
   ['2027-02-10', '09:00', '09:30', 'Morning briefing', meeting],
   ['2027-02-10', '11:00', '11:45', 'Library visit, Grade 3', lesson('3')],
   ['2027-02-10', '14:45', '15:00', 'Grade 4 back from the science museum', { category: 'community', audience: 'students', gradeLevelScope: ['4'] }],
   ['2027-02-10', '15:30', '16:10', 'Staff meeting', meeting],
-  ['2027-02-10', '16:00', '17:00', 'Soccer practice, under 14', { category: 'community', audience: 'students', gradeLevelScope: ['9', '10'] }],
+  ['2027-02-10', '16:00', '17:00', 'Soccer practice, under 14', { kind: 'club', category: 'community', audience: 'students', gradeLevelScope: ['9', '10'] }],
   ['2027-02-11', '09:00', '12:00', 'Science fair set-up', lesson('10')],
   ['2027-02-11', '09:30', '11:30', 'Mock interviews, Grade 12', lesson('12')],
+  ['2027-02-11', '12:15', '13:45', 'Hearing screening, Grade 9', health('9')],
   ['2027-02-11', '13:00', '16:00', 'Parent-teacher meetings, Grades 8 to 12', { type: 'conference_day', category: 'community', audience: 'parents', gradeLevelScope: ['8', '9', '10', '11', '12'] }],
   ['2027-02-11', '15:00', '15:45', 'Admissions visit, 2 families', { category: 'administrative', audience: 'faculty' }],
   ['2027-02-11', '16:00', '16:30', 'Exams due from teachers', { category: 'assessment', audience: 'faculty' }],
   ['2027-02-12', '09:15', '09:45', 'Proctors’ briefing', { ...meeting, gradeLevelScope: ['6', '7', '8', '9', '10', '11', '12'] }],
   ['2027-02-12', '10:00', '12:30', 'Exams, Grades 9 to 12', { type: 'exam_window', category: 'assessment', audience: 'all', gradeLevelScope: ['9', '10', '11', '12'] }],
   ['2027-02-12', '13:00', '15:30', 'Exams, Grades 6 to 8', { type: 'exam_window', category: 'assessment', audience: 'all', gradeLevelScope: ['6', '7', '8'] }],
-  ['2027-02-12', '15:30', '16:15', 'Clubs: art, chess and coding', forSchool],
+  ['2027-02-12', '15:30', '16:15', 'Clubs: art, chess and coding', { ...forSchool, kind: 'club' }],
   ['2027-02-24', '10:00', '16:00', 'Parent meetings, Kindergarten to Grade 7', { type: 'conference_day', category: 'community', audience: 'parents', gradeLevelScope: ['K', '1', '2', '3', '4', '5', '6', '7'] }],
 ]
 
 /** The one change the week's story has parents still to see. */
 const UNSEEN: Record<string, number> = { 'Grade 4 back from the science museum': 3 }
 
-const club: Extra = { category: 'community', audience: 'students' }
+const club: Extra = { kind: 'club', category: 'community', audience: 'students' }
 const classTests: Extra = { type: 'exam_window', category: 'assessment', audience: 'all', gradeLevelScope: ['8'] }
 
 /** What only the approved month draws, on the weeks around the one the other screens tell. */
@@ -203,15 +211,19 @@ const MONTH_EVENTS: typeof EVENTS = [
   ['2027-02-04', '09:00', '09:30', 'Teachers’ training', meeting],
   ['2027-02-04', '10:00', '11:00', 'Grade 10 debate', lesson('10')],
   ['2027-02-04', '13:00', '14:00', 'Class tests, Grade 8', classTests],
+  ['2027-02-05', '', '', 'Fee reminders go out', fees],
   ['2027-02-05', '16:00', '17:00', 'Board meeting', meeting],
   ['2027-02-16', '09:00', '10:00', 'Science quiz', lesson()],
   ['2027-02-16', '15:30', '16:30', 'Teachers’ training', meeting],
   ['2027-02-16', '16:00', '17:00', 'Grade 10 debate', lesson('10')],
+  ['2027-02-17', '', '', 'Fee reminders go out', fees],
   ['2027-02-17', '09:30', '10:00', 'Reading week', lesson()],
   ['2027-02-18', '13:00', '15:00', 'Soccer game at Fenwick Prep', club],
   ['2027-02-18', '15:00', '16:00', 'Parent visit day', forSchool],
+  ['2027-02-22', '', '', 'Fee reminders go out', fees],
   ['2027-02-22', '15:30', '16:30', 'Grade 10 debate', lesson('10')],
   ['2027-02-23', '13:00', '14:00', 'Spelling bee final', lesson()],
+  ['2027-02-25', '', '', 'Fee reminders go out', fees],
   ['2027-02-25', '16:00', '17:00', 'Board meeting', meeting],
   ['2027-02-26', '13:00', '14:00', 'Science quiz', lesson()],
   ['2027-03-01', '16:00', '17:00', 'Board meeting', meeting],
@@ -221,25 +233,40 @@ const MONTH_EVENTS: typeof EVENTS = [
   ['2027-03-05', '09:30', '10:30', 'Swimming, Grade 7', { ...club, gradeLevelScope: ['7'] }],
 ]
 
+interface OnDate {
+  date: string
+  event: Event
+  kind?: string
+}
+
+/** What is on each date, in the order it starts. */
+function onDate(date: string, wholeMonth: boolean): OnDate[] {
+  return (wholeMonth ? [...EVENTS, ...MONTH_EVENTS] : EVENTS)
+    .filter(([on]) => on === date)
+    .map(([, startTime, endTime, description, { type = 'school_program', kind, ...extra }]) => ({
+      date,
+      event: { eventType: type, description, isAllDay: !startTime, ...(startTime && { startTime, endTime }), ...extra },
+      ...(kind && { kind }),
+    }))
+}
+const inYear = (from: string, to: string) => daysBetween(from < year.startDate ? year.startDate : from, to > year.endDate ? year.endDate : to)
+const wholeDay = (date: string) => calendarDate(date).calendarEvents.filter((event) => event.isAllDay)
+
 export function calendarDateDtos(from: string, to: string, wholeMonth = false): CalendarDateResponseDto[] {
-  const all = wholeMonth ? [...EVENTS, ...MONTH_EVENTS] : EVENTS
-  return daysBetween(from < year.startDate ? year.startDate : from, to > year.endDate ? year.endDate : to).map((date) => {
-    const day = calendarDate(date)
-    const events = all.filter(([on]) => on === date).map(([, startTime, endTime, description, { type = 'school_program', ...extra }]): Event => ({ eventType: type, description, isAllDay: false, startTime, endTime, ...extra }))
-    return { ...day, calendarEvents: [...day.calendarEvents.filter((event) => event.isAllDay), ...events] }
-  })
+  return inYear(from, to).map((date) => ({ ...calendarDate(date), calendarEvents: [...wholeDay(date), ...onDate(date, wholeMonth).map(({ event }) => event)] }))
 }
 
 /** GET /schools/:id/calendar-events?from=&to=: the same events for staff, with what the server keeps beside each. */
 export function calendarEventDtos(from: string, to: string, wholeMonth = false) {
-  return calendarDateDtos(from, to, wholeMonth).flatMap(({ date, calendarEvents }) =>
-    calendarEvents.map((event, i) => {
+  return inYear(from, to).flatMap((date) =>
+    [...wholeDay(date).map((event): OnDate => ({ date, event })), ...onDate(date, wholeMonth)].map(({ event, kind }, i) => {
       const { where: location, expected, run } = WEEK_EVENTS.find(({ what, day }) => day === date && what === event.description) ?? {}
       const unseen = UNSEEN[event.description ?? '']
       return {
         ...event,
         date,
         eventKey: `${event.eventType}.${date.replaceAll('-', '')}${String(i).padStart(2, '0')}.0`,
+        ...(kind && { kind }),
         ...(location && { location }),
         ...(expected && { expectedHeadcount: expected }),
         ...(run && { responsibleStaffIds: run.map((who) => staffNamed(who).id), responsibleStaff: run.map((who) => ({ staffId: staffNamed(who).id, name: who })) }),
@@ -383,4 +410,33 @@ export function familyInvoices() {
       ...stamp,
     },
   ]
+}
+
+/** GET /holiday-seeds: the year's public holidays, as a new school is offered them. */
+export function holidaySeedDto(): HolidaySeedResponse {
+  const listed = { category: 'national' as const, source: 'federal list' }
+  const singleDay = [
+    ['2027-01-18', 'Martin Luther King Jr. Day'],
+    ['2027-02-15', 'Presidents’ Day'],
+    ['2027-05-31', 'Memorial Day'],
+  ].map(([date, title]) => ({ ...listed, date: date!, name: title!, eventType: 'holiday' as const }))
+  const blocks = [
+    ['2026-11-25', '2026-11-27', 'Thanksgiving break'],
+    ['2026-12-21', '2027-01-01', 'Winter break'],
+  ].map(([startDate, endDate, title]) => ({ ...listed, startDate: startDate!, endDate: endDate!, name: title!, eventType: 'break' as const }))
+  return {
+    appliedFallback: 'exact',
+    seed: {
+      archetype: tenant.archetype,
+      region: 'USA',
+      academicYearLabel: year.name,
+      bsYear: 2083,
+      source: { seedId: 'sample-school', version: '1', status: 'confirmed' },
+      generatedFrom: 'sample school',
+      notes: '',
+      totals: { blocks: blocks.length, singleDay: singleDay.length, blockDays: 15 },
+      blocks,
+      singleDay,
+    },
+  }
 }

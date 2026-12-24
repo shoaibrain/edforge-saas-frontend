@@ -4,6 +4,7 @@ import type { V2Role } from '../../../config/nav-v2'
 export const WORDS = {
   title: 'Calendar',
   view: 'View',
+  goTo: 'Go to a date',
   views: { day: 'Day', week: 'Week', month: 'Month', term: 'Term', year: 'Year' },
   addRoom: 'Add event',
   yours: 'Yours',
@@ -24,7 +25,8 @@ export const WORDS = {
   tryAgain: 'Try again',
   offline: (time: string) => `No internet. Showing what was here at ${time}. Changes wait on this device and send by themselves.`,
   holidays: (year: string) => `Check the ${year} holidays`,
-  publicList: 'the public holiday list',
+  publicList: 'the federal list',
+  restOfYear: (from: string, to: string) => `And the rest of the year, from ${from} to ${to}`,
   teacher: 'Teacher',
   noTeacher: 'No one yet',
   room: 'Room',

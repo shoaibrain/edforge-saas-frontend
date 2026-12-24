@@ -6,6 +6,7 @@
 import type { SectionTimetableResponseDto } from '@aibrains/shared-types'
 import { minutesOf } from '@edforge/date-utils'
 import type { ClassLesson, LessonMark, LessonMarkType, WallClass } from '@edforge/ui'
+import { edgeLabel } from './lessons'
 
 type Period = SectionTimetableResponseDto['periods'][number]
 
@@ -79,9 +80,6 @@ export function classesPerPeriod(lessons: readonly SchoolLesson[]): Record<strin
   for (const lesson of lessons) each.set(lesson.period, (each.get(lesson.period) ?? new Set()).add(lesson.class))
   return Object.fromEntries([...each].map(([period, classes]) => [period, classes.size]))
 }
-
-/** "6 A" for "Grade 6 A"; a grade with one class keeps its whole name. */
-const edgeLabel = (name: string) => (/^Grade \S+ \S/.test(name) ? name.slice('Grade '.length) : name === 'Kindergarten' ? 'K' : name)
 
 /**
  * The wall's rows in the school's own order of grades. A grade of several

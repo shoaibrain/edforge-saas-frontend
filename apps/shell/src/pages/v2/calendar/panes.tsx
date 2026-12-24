@@ -22,7 +22,7 @@ import {
 } from '@edforge/ui'
 import type { useOwnPeriods, useSchoolDates } from '../../../components/calendar'
 import { clockWords, dayName, phoneWeekDays, WEEKDAYS, weekdayOf, weekOrder, type ListDay } from './dates'
-import { itemLook } from './looks'
+import { itemLook, StepLink } from './looks'
 import type { Scene } from './scene'
 import { leadLayer } from './views'
 import { WORDS } from './words'
@@ -112,14 +112,10 @@ export function MonthPane({ scene, weeks, school }: { scene: Scene; weeks: reado
         look={
           open && (
             <QuickLookPopover
-              look={dayLookOf(open, { kinds, title: open.label, period: scene.term })}
+              look={dayLookOf(open, { kinds, title: dates.weekday(open.date), period: scene.term })}
               kinds={kinds}
               onClose={onClose}
-              actions={
-                <button type="button" className="ef-btn filled" onClick={() => place.open({ view: 'day', day: open.date })}>
-                  {WORDS.showDay}
-                </button>
-              }
+              actions={<StepLink href={place.hrefOf({ view: 'day', day: open.date })}>{WORDS.showDay}</StepLink>}
             />
           )
         }

@@ -36,8 +36,10 @@ export interface ScheduleListProps {
   className?: string
 }
 
-/** How far from the screen a day is drawn, and the next week asked for. */
+/** How far from the screen a day is drawn. */
 const REACH = 800
+/** How near the end of the list the next week is asked for. */
+const NEAR = 200
 
 export function ScheduleList({ days, items, kinds, today, bell = [], finding, selected, onSelect, hrefFor, onEarlier, onLater, formatTime, words = SCHEDULE_WORDS, className }: ScheduleListProps) {
   const list = useRef<HTMLDivElement>(null)
@@ -79,7 +81,7 @@ function useWeeks({ list, end, first, last, onEarlier, onLater }: WeeksInput) {
     if (!el || !more || typeof IntersectionObserver === 'undefined') return
     const watch = new IntersectionObserver((seen) => seen.some((entry) => entry.isIntersecting) && ask.current.onLater?.(), {
       root: scrollContainerOf(el),
-      rootMargin: `0px 0px ${REACH}px 0px`,
+      rootMargin: `0px 0px ${NEAR}px 0px`,
     })
     watch.observe(el)
     return () => watch.disconnect()

@@ -1,8 +1,8 @@
 /**
  * Calendar on the approved v2 design (shell/calendar): the head with the date
  * line and the time controls, the row of layers and Find, and one of six views.
- * The day and the view live in the address. Left inert until they are drawn: the
- * Showing menu, the date dialog, what "+N" opens and drag (ruling 20:38).
+ * The day and the view live in the address. Left out until they are drawn: the
+ * Showing menu, what "+N" opens and drag (ruling 20:38).
  */
 import { useMemo, useState } from 'react'
 import { CloudOff } from 'lucide-react'
@@ -19,7 +19,6 @@ import {
   LoadingState,
   Segmented,
   TimeActions,
-  TimeDateLine,
   useCalendarFilters,
   useIsPhone,
   useOnlineStatus,
@@ -33,6 +32,7 @@ import type { V2Role } from '../../../config/nav-v2'
 import { useParentChildren } from '../../../hooks/useParentChildren'
 import { useSettings } from '../../../lib/shell-context'
 import { clockWords, createDates, listDays, weekDays, weekLine, weekStartOf } from './dates'
+import { DateLine } from './DateLine'
 import { DaySkeleton, LeaderDay, OwnDayPane } from './DayPane'
 import { EmptyPane } from './EmptyPane'
 import { MonthPane, SchedulePane, TermPane, WeekPane, YearPane } from './panes'
@@ -203,7 +203,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
             {WORDS.title}
           </h1>
           <p className="mb-0 mt-1 text-sm leading-6 text-text-secondary">
-            <TimeDateLine period={when} place={where} />
+            <DateLine period={when} place={where} day={day} onDay={(next) => place.move({ day: next })} />
           </p>
         </div>
         <TimeActions

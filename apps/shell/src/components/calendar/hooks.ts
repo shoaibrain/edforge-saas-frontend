@@ -158,7 +158,7 @@ interface SchoolTermDates {
   end: string
 }
 
-/** What the Month, Term and Year draw their marks from; undefined with no current year. `isEmpty` is a school that hasn't put a single date on its calendar. */
+/** What the Month, Term and Year draw their marks from; undefined with no current year. `isEmpty` is a school with nothing on its calendar but its terms. */
 export function useSchoolDates(): Reading & { dates: SchoolYearDates | undefined; terms: SchoolTermDates[]; isEmpty: boolean } {
   const query = useSchoolYear()
   const everyExam = isFor(usePersonas(), EXAMS)
@@ -172,7 +172,7 @@ export function useSchoolDates(): Reading & { dates: SchoolYearDates | undefined
     [year, weekStart, everyExam],
   )
   const terms = useMemo(() => (year?.terms ?? []).map(({ termId, name, startDate, endDate }) => ({ id: termId, name, start: startDate.slice(0, 10), end: endDate.slice(0, 10) })).sort((a, b) => a.start.localeCompare(b.start)), [year])
-  const isEmpty = year === null || (!!year && !year.blocks?.length && !year.terms?.length && !year.exams?.length && closuresOf(year).length === 0)
+  const isEmpty = year === null || (!!year && !year.blocks?.length && !year.exams?.length && closuresOf(year).length === 0)
   return { dates, terms, isEmpty, ...reading(query) }
 }
 

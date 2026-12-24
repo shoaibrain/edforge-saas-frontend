@@ -27,6 +27,9 @@ export interface OwnLesson extends OwnPeriod {
   subject?: string
 }
 
+/** "6 A" for "Grade 6 A"; a grade with one class keeps its whole name. */
+export const edgeLabel = (name: string) => (/^Grade \S+ \S/.test(name) ? name.slice('Grade '.length) : name === 'Kindergarten' ? 'K' : name)
+
 export function ownLessons(meetings: readonly TimetableOccurrenceDto[], formatTime: (minute: number) => string): OwnLesson[] {
   return meetings.flatMap((meeting): OwnLesson[] => {
     const { date, startTime, endTime, classPeriodId, sectionId, sectionName, courseName, room } = meeting
@@ -42,7 +45,7 @@ export function ownLessons(meetings: readonly TimetableOccurrenceDto[], formatTi
         period: classPeriodId,
         start,
         end,
-        title: sectionName,
+        title: edgeLabel(sectionName),
         ...(subject && { subject }),
         where: room ?? '',
         label: [subject, sectionName, `${formatTime(start)} to ${formatTime(end)}`, room].filter(Boolean).join(', '),

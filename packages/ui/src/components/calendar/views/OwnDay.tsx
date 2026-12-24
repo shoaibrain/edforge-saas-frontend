@@ -38,13 +38,13 @@ export function OwnDay({ label, rows, comingUp, kinds, selected, onSelect, hrefF
   const heading = useId()
   return (
     <div className={cn('flex items-stretch text-sm leading-5.5 text-text-primary phone:block', className)}>
-      <div role="group" aria-label={label} className="min-w-0 flex-1">
+      <div role="group" aria-label={label} className={cn('min-w-0', rows.length > 0 && 'flex-1')}>
         {rows.map((row) => (
           <Row key={row.id} row={row} on={row.id === selected} onSelect={onSelect} hrefFor={hrefFor} action={actionFor?.(row)} formatTime={formatTime} />
         ))}
       </div>
       {comingUp && comingUp.items.length > 0 && (
-        <section aria-labelledby={heading} className="min-w-0">
+        <section aria-labelledby={heading} className={cn('min-w-0 overflow-hidden rounded-2xl border border-separator bg-background-secondary', rows.length === 0 && 'flex-1')}>
           <div id={heading}>
             <ListHeading name={comingUp.title} note={comingUp.note} />
           </div>

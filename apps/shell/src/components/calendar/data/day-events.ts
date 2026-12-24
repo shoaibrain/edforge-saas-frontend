@@ -6,7 +6,7 @@
 import type { CalendarDateResponseDto } from '@aibrains/shared-types'
 import { minutesOf } from '@edforge/date-utils'
 import type { CalendarItem } from '@edforge/ui'
-import { EXAMS, FAMILIES, GRADES_DUE, isFamily, isFor, LEADERS, MEETINGS, SCHOOL_EVENTS, TEACHING } from './who-sees'
+import { EXAMS, FAMILIES, FEES, GRADES_DUE, HEALTH, isFamily, isFor, LEADERS, MEETINGS, SCHOOL_EVENTS, TEACHING } from './who-sees'
 
 type DayEvent = CalendarDateResponseDto['calendarEvents'][number]
 
@@ -14,6 +14,10 @@ type DayEvent = CalendarDateResponseDto['calendarEvents'][number]
 export interface DatedEvent extends DayEvent {
   date: string
   eventKey?: string
+  /** What it was added as (New event's kinds). Older events have none, and their type and category say. */
+  kind?: string
+  /** For the staff it is for; a family is never sent it. */
+  notes?: string
   location?: string
   responsibleStaff?: { staffId: string; name?: string }[]
   expectedHeadcount?: number
@@ -36,15 +40,30 @@ export function withPlaces(events: readonly DatedEvent[], places: readonly Dated
 }
 
 const ON = new Set<DayEvent['eventType']>(['school_program', 'conference_day', 'graduation', 'exam_window', 'other'])
+/** The kinds an event can be added as. Exams and days off come from their own pages. */
+const ADDED = new Set(['school', 'academic', 'club', 'drill', 'transport', 'meeting', 'deadline', 'health', 'fees'])
+const addedAs = ({ kind }: DatedEvent) => (kind && ADDED.has(kind) ? kind : undefined)
 const isExam = (event: DayEvent) => event.eventType === 'exam_window'
 /** Work the staff hand in for an exam, not the exam. */
 const isDue = (event: DayEvent) => !isExam(event) && event.category === 'assessment' && event.audience === 'faculty'
 const isMeeting = (event: DayEvent) => event.eventType === 'conference_day' || event.category === 'professional_development'
 
-function isTheirs(event: DayEvent, personas: readonly string[]): boolean {
+const runs = ({ responsibleStaff }: DatedEvent, staffId: string | undefined) => Boolean(staffId && responsibleStaff?.some((each) => each.staffId === staffId))
+
+function isTheirs(event: DatedEvent, personas: readonly string[], staffId: string | undefined): boolean {
+  if (runs(event, staffId)) return true
   const family = isFor(personas, FAMILIES)
   const staff = !isFamily(personas)
   if (isExam(event)) return isFor(personas, EXAMS)
+  switch (addedAs(event)) {
+    case 'drill':
+      // Everyone on site leaves the building.
+      return true
+    case 'health':
+      return isFor(personas, HEALTH)
+    case 'fees':
+      return isFor(personas, FEES)
+  }
   if (isDue(event)) return isFor(personas, GRADES_DUE)
   // The office's own business, not the school's.
   if (event.category === 'administrative') return isFor(personas, LEADERS)
@@ -61,8 +80,11 @@ function isTheirs(event: DayEvent, personas: readonly string[]): boolean {
   }
 }
 
-function kindOf(event: DayEvent, personas: readonly string[]): string {
+function kindOf(event: DatedEvent, personas: readonly string[]): string {
   if (isExam(event)) return 'exam'
+  const added = addedAs(event)
+  // A family has no Staff layer to find a meeting under.
+  if (added && !(added === 'meeting' && isFamily(personas))) return added
   if (isDue(event)) return 'deadline'
   if (isMeeting(event) && !isFamily(personas)) return 'meeting'
   return event.category === 'academic' ? 'academic' : 'school'
@@ -80,6 +102,7 @@ function shortOf(title: string): string | undefined {
     .split(': ')[0]!
     .replace(/, Grades /, ', ')
     .replace(/, Kindergarten to Grade /, ', K to ')
+    .replace(/ due from .+/, ' due')
   return short === title ? undefined : short
 }
 
@@ -96,7 +119,7 @@ function whoOf({ audience, expectedHeadcount, responsibleStaff = [] }: DatedEven
 /** They run it, or it is for them: the whole staff's meeting, a teacher's own exams to hand in, their families' meetings. */
 function isMine(event: DatedEvent, personas: readonly string[], staffId: string | undefined): boolean {
   if (isFamily(personas)) return false
-  if (staffId && event.responsibleStaff?.some((each) => each.staffId === staffId)) return true
+  if (runs(event, staffId)) return true
   if (isDue(event) || event.eventType === 'conference_day') return personas.includes('teacher')
   return isMeeting(event) && event.audience === 'faculty' && !event.gradeLevelScope?.length
 }
@@ -110,9 +133,9 @@ export interface EventViewer {
 
 export function dayEventItems(events: readonly DatedEvent[], { personas, staffId, grades }: EventViewer): CalendarItem[] {
   return events.flatMap((event, i): CalendarItem[] => {
-    const { date, description, startTime, endTime, location, unseenCount } = event
-    // An all-day one is the day's own name, which the year's blocks and closures give.
-    if (!ON.has(event.eventType) || event.isAllDay || !startTime || !description || !isTheirs(event, personas) || isOtherGrades(event, personas, grades)) return []
+    const { date, description, startTime, endTime, location, notes, unseenCount } = event
+    // An all-day one with no kind is the day's own name, which the year's blocks and closures give.
+    if (!ON.has(event.eventType) || (event.isAllDay ? !addedAs(event) : !startTime) || !description || !isTheirs(event, personas, staffId) || isOtherGrades(event, personas, grades)) return []
     const short = shortOf(description)
     const who = whoOf(event)
     return [
@@ -122,10 +145,10 @@ export function dayEventItems(events: readonly DatedEvent[], { personas, staffId
         title: description,
         ...(short && { short }),
         start: date.slice(0, 10),
-        startMinute: minutesOf(startTime),
-        ...(endTime && { endMinute: minutesOf(endTime) }),
+        ...(!event.isAllDay && startTime && { startMinute: minutesOf(startTime), ...(endTime && { endMinute: minutesOf(endTime) }) }),
         ...(location && { where: location }),
         ...(who && { who }),
+        ...(notes && { say: notes }),
         ...(isMine(event, personas, staffId) && { mine: true }),
         // Only leaders and whoever runs it are told, so the word is for the person who can act.
         ...(unseenCount && { status: { word: unseenCount === 1 ? '1 hasn’t seen it' : `${unseenCount} haven’t seen it`, tone: 'warning' as const } }),

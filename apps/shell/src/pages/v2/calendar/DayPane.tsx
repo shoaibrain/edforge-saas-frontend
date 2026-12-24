@@ -61,8 +61,8 @@ export function LeaderDay({ scene }: { scene: Scene }) {
   const every = place.all || find !== ''
   const classes = useWallClasses(lessons, place.day, every)
   const day = useMemo(
-    () => schoolDay({ date: place.day, bell, classes: classesPerPeriod(lessons), marks: lessonMarks(lessons), items, kinds, now }),
-    [place.day, bell, lessons, items, kinds, now],
+    () => schoolDay({ date: place.day, bell, classes: classesPerPeriod(lessons), marks: lessonMarks(lessons), items, kinds, coverUnknown, now }),
+    [place.day, bell, lessons, items, kinds, coverUnknown, now],
   )
   const onNow = bell.find((period) => period.start <= now && now < period.end)?.id
   // Until a period is opened, the one that is on stands open.
@@ -183,7 +183,8 @@ export function OwnDayPane({ scene }: { scene: Scene }) {
 
   const isToday = place.day === today
   const at = isToday ? { now: clock.minute } : {}
-  const hours = dayRows(items, place.day, kinds).filter((item) => item.startMinute !== undefined).map((item) => hourRow(item, scene))
+  // Between a teacher's lessons stand only the things they go to.
+  const hours = dayRows(items, place.day, kinds).filter((item) => item.startMinute !== undefined && (role !== 'teacher' || item.mine)).map((item) => hourRow(item, scene))
   let rows: OwnDayRow[]
   if (role === 'teacher') {
     const taught = new Set<string>()

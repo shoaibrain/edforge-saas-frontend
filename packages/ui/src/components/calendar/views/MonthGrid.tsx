@@ -207,12 +207,7 @@ function Bar({ bar, kinds, thin }: { bar: MonthBar; kinds: KindRegistry; thin: b
         <span className="flex items-center gap-1.5">
           <KindMark kind="leave" kinds={kinds} />
           <span>{bar.title}</span>
-          {bar.status && (
-            <span>
-              <span className="mr-1.5 text-text-secondary">·</span>
-              {bar.status}
-            </span>
-          )}
+          {bar.status && <span className="before:mr-1.5 before:text-text-secondary before:content-['·']">{bar.status}</span>}
         </span>
       )}
     </span>
