@@ -50,8 +50,9 @@ export function useCoverWords() {
   const list = (items: string[]) => (items.length < 2 ? items[0] ?? '' : t('staffDir.cover.and', { a: items.slice(0, -1).join(', '), b: items[items.length - 1] }))
   /** Who has each class; undefined when nobody does. */
   const goesTo = (c: StaffCover): string | undefined => {
-    // "No classes" only for someone with no classroom at all; a free day is just today.
-    if (!c.teaches) return t(c.hasClassrooms === false ? 'staffDir.cover.noClasses' : 'staffDir.cover.noClassesToday')
+    // "No classes" only for someone with no classroom at all; a free day is just today. With the
+    // classrooms unread we don't know which, so nothing is said, as for a failed read.
+    if (!c.teaches) return c.hasClassrooms === undefined ? undefined : t(c.hasClassrooms ? 'staffDir.cover.noClassesToday' : 'staffDir.cover.noClasses')
     if (!c.covered.length) return undefined
     return coversBySubstitute(c.covered)
       .map((g, i) => {

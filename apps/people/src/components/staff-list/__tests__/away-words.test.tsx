@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { renderHook } from '@testing-library/react'
+import { render, renderHook } from '@testing-library/react'
 import { initI18n } from '@edforge/i18n'
 import type { StaffCover } from '../../../lib/people'
 import { useCoverWords } from '../away-words'
+import { CoverText } from '../staff-cells'
 
 const free = (hasClassrooms?: boolean): StaffCover => ({ covered: [], uncovered: [], teaches: false, hasClassrooms })
 const goesTo = (c: StaffCover) => renderHook(() => useCoverWords()).result.current.goesTo(c)
@@ -23,8 +24,9 @@ describe('useCoverWords: someone with nothing on today’s timetable', () => {
     expect(goesTo(free(false))).toBe('No classes')
   })
 
-  it('claims only today when the classrooms were not read', () => {
-    expect(goesTo(free(undefined))).toBe('No classes today')
+  it('says nothing when the classrooms were not read, as for a failed read', () => {
+    expect(goesTo(free(undefined))).toBeUndefined()
+    expect(render(<CoverText cover={free(undefined)} />).container).toBeEmptyDOMElement()
   })
 
   it('says both in Nepali', async () => {
