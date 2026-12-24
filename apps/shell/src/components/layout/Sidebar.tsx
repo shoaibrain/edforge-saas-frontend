@@ -13,14 +13,21 @@
  * Folded (⌘\, or a tablet with a pointer), the same places show as glyphs in
  * 48px targets with their names as tooltips; the counts stay. Students and
  * parents keep their portal's places under Home.
+ *
+ * In the v2 frame the places are the design's (places/nav.json, app/host.js
+ * `sidebar`): the role's dock and more in the Main list, Messages and Settings
+ * under the line, and the module of the role's dock whose page you are on open
+ * in place with its pages.
  */
-import { Fragment, type ComponentProps, type ReactNode } from 'react'
-import { useLinkProps } from '@tanstack/react-router'
+import { Fragment, useMemo, type ComponentProps, type ReactNode } from 'react'
+import { useLinkProps, useRouterState } from '@tanstack/react-router'
 import { Home } from 'lucide-react'
 import { Avatar, PlaceGlyph, Tooltip, hasPlaceGlyph } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { NavItem, NavItemGroup } from '../../config/sidebar-modules'
+import { v2FrameOn, v2NavGroups, v2Role, v2Side, type V2Side } from '../../config/nav-v2'
 import { useNavItemLabel, useShellNav } from '../../hooks/useShellNav'
+import { useSecureNavGroups } from '../../hooks/useSecureNavItems'
 import { useBadgeWords, useNavBadges } from '../../hooks/useNavBadges'
 import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore } from '../../stores/app.store'
@@ -163,8 +170,25 @@ export interface SidebarProps {
   folded?: boolean
 }
 
+const NONE: NavItemGroup[] = []
+
+/** The v2 frame's sidebar for the person, with its places already through the ABAC filter; null outside it. */
+function useV2Side(): { side: V2Side; items: ReadonlyMap<string, NavItem> } | null {
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const user = useAuthStore((s) => s.user)
+  const schoolId = useAppStore((s) => s.activeSchoolId)
+  const role = v2FrameOn() ? v2Role(user, schoolId) : null
+  const staff = role && role !== 'parent' && role !== 'student' ? role : null
+  const groups = useSecureNavGroups(staff ? v2NavGroups(staff) : NONE)
+  return useMemo(() => {
+    if (!staff) return null
+    return { side: v2Side(pathname, staff), items: new Map(groups.flatMap((g) => g.items).map((item) => [item.id, item])) }
+  }, [staff, pathname, groups])
+}
+
 export function Sidebar({ folded = false }: SidebarProps) {
   const nav = useShellNav()
+  const v2 = useV2Side()
   const placeBadges = useNavBadges({ kind: 'places', moduleId: 'home', persona: nav.persona, activeId: nav.kind === 'places' ? nav.activeId : null })
   const pageBadges = useNavBadges(nav)
   const portal = nav.persona === null
@@ -179,6 +203,38 @@ export function Sidebar({ folded = false }: SidebarProps) {
         <Place item={item} on={nav.placeId === item.id && (nav.kind === 'places' || folded)} open={open && !folded} badge={open ? undefined : placeBadges.get(item.id)} folded={folded} />
         {open && !folded && <Pages groups={nav.groups} activeId={nav.activeId} badges={pageBadges} />}
       </Fragment>
+    )
+  }
+
+  if (v2) {
+    const { side, items } = v2
+    const inModule = (id: string) => (side.module ? id.slice(side.module.length + 1) : id)
+    const pages: NavItemGroup[] = [{ id: 'v2-pages', items: side.pages.flatMap((id) => (items.has(id) ? [{ ...items.get(id)!, id: inModule(id) }] : [])) }]
+    // Settings keeps its sections under it until the settings layout draws its own list.
+    const settings = side.lit === 'settings' && nav.moduleId === 'settings'
+    const v2Row = (id: string) => {
+      const item = items.get(id)
+      if (!item) return null
+      const open = side.module === id
+      return (
+        <Fragment key={id}>
+          <Place item={item} on={side.lit === id || (folded && open)} open={open && !folded} badge={open ? undefined : placeBadges.get(id)} folded={folded} />
+          {open && !folded && <Pages groups={pages} activeId={side.lit && inModule(side.lit)} badges={pageBadges} />}
+          {id === 'settings' && settings && !folded && <Pages groups={nav.groups} activeId={nav.activeId} badges={pageBadges} />}
+        </Fragment>
+      )
+    }
+    return (
+      <aside className="ef-side" data-folded={folded || undefined} data-shell-sidebar="" aria-label="Navigation">
+        <SidebarSchoolHead />
+        <nav className="sbnav" aria-label="Main">
+          {side.above.map(v2Row)}
+        </nav>
+        <div className="sep" aria-hidden="true" />
+        {side.below.map(v2Row)}
+        <span className="grow" />
+        <You />
+      </aside>
     )
   }
 

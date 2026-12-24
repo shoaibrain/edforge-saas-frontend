@@ -10,7 +10,7 @@ import { render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { initI18n } from '@edforge/i18n'
 
-const state = vi.hoisted(() => ({ path: '/home', user: null as Record<string, unknown> | null, counts: {} as Record<string, number> }))
+const state = vi.hoisted(() => ({ path: '/home', user: null as Record<string, unknown> | null, counts: {} as Record<string, number>, v2: false }))
 
 vi.mock('@tanstack/react-router', () => ({
   // As the router does: any link to the current URL comes back marked as the page.
@@ -27,6 +27,7 @@ vi.mock('../../../hooks/useDockCounts', () => ({ useDockCounts: () => state.coun
 vi.mock('../../../stores/auth.store', () => ({ useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: state.user }) }))
 vi.mock('../../../stores/app.store', () => ({ useAppStore: (selector: (s: unknown) => unknown) => selector({ activeSchoolId: 'school-1' }) }))
 vi.mock('../../../hooks/useSecureNavItems', () => ({ useSecureNavGroups: (groups: unknown) => groups }))
+vi.mock('../../../config/nav-v2', async (actual) => ({ ...(await actual<object>()), v2FrameOn: () => state.v2 }))
 
 vi.mock('../SchoolSwitcher', () => ({ SidebarSchoolHead: () => <div data-school-head="" /> }))
 vi.mock('../AccountMenu', () => ({ AccountMenu: ({ label }: { label: string }) => <button type="button" aria-label={label} /> }))
@@ -37,8 +38,8 @@ import { Sidebar } from '../Sidebar'
 const ADMIN = { name: 'Asha Thapa', globalRole: 'TenantAdmin', assignments: {} }
 const at = (role: string) => ({ name: 'Ramesh Adhikari', globalRole: 'StandardUser', assignments: { 'school-1': role } })
 
-function sidebar(path: string, user: Record<string, unknown>, counts: Record<string, number> = {}, folded = false) {
-  Object.assign(state, { path, user, counts })
+function sidebar(path: string, user: Record<string, unknown>, counts: Record<string, number> = {}, folded = false, v2 = false) {
+  Object.assign(state, { path, user, counts, v2 })
   const { container } = render(<Sidebar folded={folded} />)
   return container.querySelector('aside') as HTMLElement
 }
@@ -178,5 +179,83 @@ describe('Needs you badges (S7-09)', () => {
 
   it('the Schools hub draws none', () => {
     expect(badges(sidebar('/schools', ADMIN, { classesNotMarked: 6 }))).toEqual([])
+  })
+})
+
+describe('the v2 frame: the design 2.0.2 places (places/nav.json, app/host.js sidebar)', () => {
+  const v2 = (path: string, user: Record<string, unknown>, folded = false) => sidebar(path, user, {}, folded, true)
+  const main = (side: HTMLElement) => Array.from(side.querySelectorAll('nav[aria-label="Main"] > a.sb')).map(name)
+  const under = (side: HTMLElement) => Array.from(side.querySelectorAll(':scope > a.sb')).map(name)
+
+  it("admin: the dock's places and Academics in the Main list, Settings under the line; Today lit", () => {
+    const side = v2('/home', ADMIN)
+    expect(main(side)).toEqual(['Today', 'People', 'Finance', 'Calendar', 'Academics'])
+    expect(under(side)).toEqual(['Settings'])
+    expect(lit(side)).toEqual(['Today'])
+    expect(side.querySelectorAll('.sep')).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Your account, Asha Thapa' })).toBeInTheDocument()
+  })
+
+  it('principal: Finance under its places; on Students, Academics opens with its pages and Students lit', () => {
+    const side = v2('/academics/students', at('Principal'))
+    expect(main(side)).toEqual(['Today', 'Academics', 'People', 'Calendar', 'Finance'])
+    expect(open(side)).toEqual(['Academics'])
+    expect(pages(side).slice(0, 4)).toEqual(['Overview', 'Students', 'Classes', 'Exams'])
+    expect(lit(side)).toEqual(['Students'])
+    expect(side.querySelector('a.sub2[aria-current="page"]')).toHaveAttribute('data-sidebar-item', 'students')
+  })
+
+  it("admin on Students: Academics isn't one of the dock's modules, so nothing opens and nothing is lit", () => {
+    const side = v2('/academics/students', ADMIN)
+    expect(open(side)).toEqual([])
+    expect(pages(side)).toEqual([])
+    expect(lit(side)).toEqual([])
+  })
+
+  it('vice principal: no Finance', () => {
+    expect(main(v2('/home', at('VicePrincipal')))).toEqual(['Today', 'Academics', 'People', 'Calendar'])
+  })
+
+  it("teacher: Today, Classes, Students, Calendar; a classroom lights Classes and opens no module", () => {
+    const side = v2('/academics/classrooms/sec-7a', at('Teacher'))
+    expect(main(side)).toEqual(['Today', 'Classes', 'Students', 'Calendar'])
+    expect(under(side)).toEqual(['Settings'])
+    expect(lit(side)).toEqual(['Classes'])
+    expect(pages(side)).toEqual([])
+  })
+
+  it("accountant: the dock's places, then Finance's other pages, in the Main list", () => {
+    const side = v2('/home', at('Accountant'))
+    expect(main(side)).toEqual(['Today', 'Counter', 'Accounts', 'Calendar', 'Payments', 'Bill students', 'Fee setup'])
+    expect(under(side)).toEqual(['Settings'])
+  })
+
+  it('nurse, counselor and staff each get Settings; a place with no page on uat yet is not drawn', () => {
+    expect([main(v2('/home', at('Nurse'))), under(v2('/home', at('Nurse')))]).toEqual([['Today', 'Students', 'Calendar'], ['Settings']])
+    expect([main(v2('/home', at('Counselor'))), under(v2('/home', at('Counselor')))]).toEqual([['Today', 'Students', 'Calendar'], ['Settings']])
+    expect([main(v2('/home', at('Staff'))), under(v2('/home', at('Staff')))]).toEqual([['Today', 'Leave', 'Calendar', 'People'], ['Settings']])
+  })
+
+  it('Calendar sits in the Main list with the places, lit on its page', () => {
+    const side = v2('/calendar', at('Principal'))
+    expect(lit(side)).toEqual(['Calendar'])
+    expect(side.querySelector('a[aria-current="page"]')!.parentElement).toHaveAttribute('aria-label', 'Main')
+  })
+
+  it("Settings is lit on its pages and keeps its sections under it", () => {
+    const side = v2('/settings/preferences', at('Teacher'))
+    expect(lit(side)).toEqual(['Settings', 'Preferences'])
+    expect(pages(side)).toContain('Preferences')
+  })
+
+  it('folded: the same places, no pages, the open module lit', () => {
+    const side = v2('/academics/students', at('Principal'), true)
+    expect(places(side)).toEqual(['Today', 'Academics', 'People', 'Calendar', 'Finance', 'Settings'])
+    expect(pages(side)).toEqual([])
+    expect(lit(side)).toEqual(['Academics'])
+  })
+
+  it('a student keeps the portal places under Home', () => {
+    expect(places(v2('/home', at('Student')))).toEqual(['Home', 'Settings'])
   })
 })

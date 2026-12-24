@@ -175,7 +175,8 @@ const META: Readonly<Record<string, PlaceMeta>> = {
   people: { labelKey: 'people', icon: UsersRound, permission: STAFF_VIEW },
   finance: { labelKey: 'finance', icon: Wallet, permission: BILLING_VIEW },
   calendar: { labelKey: 'calendar', icon: CalendarDays, permission: { action: 'view', resource: 'calendar' } },
-  settings: { labelKey: 'settings', icon: Settings, permission: { action: 'view', resource: 'settings' } },
+  // Settings opens Your profile, which every role has (pages/SettingsPage), so it asks for no permission.
+  settings: { labelKey: 'settings', icon: Settings },
   messages: { labelKey: 'messages', icon: MessageSquare, requiresActiveSchool: true },
   'academics-overview': { labelKey: 'overview', icon: LayoutGrid, permission: STUDENTS_VIEW },
   students: { labelKey: 'students', icon: GraduationCap, permission: STUDENTS_VIEW, requiresActiveSchool: true },
@@ -346,6 +347,36 @@ export function v2Lit(pathname: string, role: V2Role): V2Lit {
     }
   }
   return { place: null }
+}
+
+export interface V2Side {
+  /** Above the rule: the role's dock places, then its more. */
+  above: string[]
+  /** Under the rule: Messages and Settings (app/host.js `LAST`). */
+  below: string[]
+  /** The module that opens in place, when the lit page is one of a module in the role's dock. */
+  module?: V2Module
+  /** The open module's pages, as v2NavGroups names them (`<module>:<place>`). */
+  pages: string[]
+  /** The lit entry: a place of the role's own, or a page of the open module; null lights none. */
+  lit: string | null
+}
+
+/**
+ * What the desktop sidebar draws for a path (app/host.js `sidebar`): the role's dock and more above the
+ * rule, Messages and Settings under it, and the module whose page you are on open in place with its pages.
+ */
+export function v2Side(pathname: string, role: V2Role): V2Side {
+  const own = rolePlaces(role)
+  const { module, place } = v2Lit(pathname, role)
+  const m = module ? modulePlaces(module, role) : null
+  return {
+    above: [...own.dock, ...own.more].map((p) => p.id),
+    below: own.last.map((p) => p.id),
+    module,
+    pages: m ? [...m.dock, ...m.more].map((p) => `${module}:${p.id}`) : [],
+    lit: module && place ? `${module}:${place}` : place,
+  }
 }
 
 function toNavItem(place: V2Place): NavItem {
