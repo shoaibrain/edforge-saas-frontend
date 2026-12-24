@@ -24,6 +24,7 @@ import { peopleScenarios } from '../../test-utils/mocks/people/scenarios'
 import { createPeopleHandlers } from '../../test-utils/mocks/people/handlers'
 import { financeHandlers, financeScenarios } from '../../test-utils/scenarios/finance'
 import { familyTodayScenarios } from '../../test-utils/scenarios/family-today'
+import { askLeaveScenario } from '../../test-utils/scenarios/ask-leave'
 import { leaveScenarios } from '../../test-utils/scenarios/leave'
 import { reviewWorld } from '../../test-utils/fixtures/finance-review'
 import { REVIEW_NOW } from '../../test-utils/fixtures/review-school'
@@ -62,6 +63,7 @@ export function reviewScenario(name: string): RequestHandler[] | undefined {
   if (name.startsWith('finance-')) return financeScenarios[name]
   // Leave (2.0.2) is drawn on the US sample school: its states change a few reads in front of it.
   if (name.startsWith('people-leave-leave:')) return leaveScenarios[name]
+  if (name.startsWith('people-leave-ask-for-leave:')) return askLeaveScenario(name)
   if (name.startsWith('people-')) return peopleScenarios[name]
   if (name.startsWith('shell-today-parent')) return familyTodayScenarios[name]
   // The office Today reads the review school's defaults below; it has no handlers of its own yet.
