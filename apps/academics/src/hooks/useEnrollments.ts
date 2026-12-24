@@ -17,12 +17,11 @@ import {
   markNoShow,
   reEnrollStudent,
   getMovements,
-  // guardrail-allow edfi/local-dto: the enrollment summary read has no published shape in @aibrains/shared-types yet
-  type EnrollmentSummaryResponse,
   type EnrollmentFilterParams,
   type TransferStudentParams,
   type MarkNoShowBody,
 } from '../services/academics.service'
+import type { EnrollmentSummaryResponse } from '../services/academics.service'
 import type { EnrollmentResponseDto } from '@aibrains/shared-types'
 import type { MovementsResponse, ReEnrollStudentBody, StudentMovement } from '../types/wave1'
 
