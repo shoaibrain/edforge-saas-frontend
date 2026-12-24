@@ -83,11 +83,14 @@ export function PresenceLabelCell({
   presence,
   t,
   language,
+  wrap,
 }: {
   user: Pick<UserListItem, 'accountStatus' | 'lastLoginAt' | 'lastSeenAt' | 'lastInvitedAt' | 'createdAt'>
   presence?: { lastSeenAt?: string; band?: PresenceBand; coarse?: boolean }
   t: Translate
   language: string
+  /** A table column wraps the words to fit; a phone row cuts them with an ellipsis. */
+  wrap?: boolean
 }) {
   const now = usePresenceTick()
   const settings = useSchoolSettings()
@@ -121,7 +124,7 @@ export function PresenceLabelCell({
   return (
     <span title={tooltip} className={cn('inline-flex min-w-0 max-w-full items-center gap-1.5 text-sm', res.isOnline ? 'font-medium text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-secondary))]')}>
       {res.isOnline && <i className="block h-2 w-2 shrink-0 rounded-full bg-[rgb(var(--state-success-border))]" aria-hidden="true" />}
-      <span className="min-w-0">{text}</span>
+      <span className={cn('min-w-0', !wrap && 'truncate')}>{text}</span>
     </span>
   )
 }

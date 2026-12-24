@@ -9,7 +9,7 @@ const SCHOOL = { schoolId: '33333333-3333-4333-8333-333333333333', name: 'Sample
 
 const account = {
   userId: 'user-1',
-  email: 'sample.organization.administrator@school.example',
+  email: 'christopher.admin@school.example',
   firstName: 'Christopher',
   lastName: 'Administrator',
   globalRole: 'TenantUser',
@@ -38,4 +38,15 @@ test.describe('Users & access school roles', () => {
       })
     }
   }
+})
+
+test('the phone row ends a long last-seen line with an ellipsis', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await mockPeopleApi(page)
+  const never = { ...account, lastLoginAt: undefined, lastSeenAt: undefined }
+  await page.route('**/api/users?**', (r) => r.fulfill({ json: { items: [never], hasMore: false } }))
+  await page.goto('/settings/organization/access')
+  const line = page.getByText('Hasn\'t opened EdForge yet')
+  await expect(line).toBeVisible()
+  await expect(line).toHaveCSS('text-overflow', 'ellipsis')
 })
