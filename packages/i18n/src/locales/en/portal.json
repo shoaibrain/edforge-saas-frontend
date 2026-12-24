@@ -181,6 +181,7 @@
     "loading": "Loading today…"
   },
   "childBus": {
+    "offBus": "Off the bus",
     "title": "{{name}}’s bus",
     "titleNone": "Bus",
     "sub": "{{stop}} stop",

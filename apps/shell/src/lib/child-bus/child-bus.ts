@@ -11,8 +11,10 @@ export interface BusStopRow {
 }
 
 /** Morning before noon, afternoon after, unless a trip is running and says which. */
-export function directionOf(bus: Pick<StudentBusViewDto, 'trip'>, now: Date): Direction {
-  return bus.trip?.direction ?? (now.getHours() < 12 ? 'to_school' : 'from_school')
+export function directionOf(bus: Pick<StudentBusViewDto, 'trip'>, now: Date, timeZone?: string): Direction {
+  if (bus.trip) return bus.trip.direction
+  const hour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone }).format(now))
+  return hour < 12 ? 'to_school' : 'from_school'
 }
 
 /** The route in the order the bus runs it, on that trip's timetable; the child's own stop is marked. */

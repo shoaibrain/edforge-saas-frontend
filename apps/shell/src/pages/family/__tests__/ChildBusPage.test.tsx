@@ -20,6 +20,7 @@ const m = vi.hoisted(() => ({
   bus: {} as Record<string, unknown>,
   apiGet: vi.fn(),
 }))
+vi.mock('../../../lib/shell-context', async (orig) => ({ ...(await orig<object>()), useSettings: () => ({ timezone: 'UTC' }) }))
 vi.mock('@tanstack/react-router', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useParams: () => m.params, useNavigate: () => m.navigate }))
 vi.mock('../../../stores/app.store', () => ({ useAppStore: (select: (s: unknown) => unknown) => select({ activeSchoolId: SCHOOL }) }))
 vi.mock('../../../hooks/useParentChildren', () => ({ useParentChildren: () => m.family }))
@@ -87,6 +88,14 @@ describe('My child’s bus', () => {
     renderPage()
     expect(screen.getByText('Ethan got on at 8:12 AM.')).toBeInTheDocument()
     expect(screen.getByText('Got on at Mill Creek plaza')).toBeInTheDocument()
+  })
+
+  it('says the ride is over once the child got off, and drops the stop line', () => {
+    m.bus = ready(busView({ ride: { boardedAt: '2027-02-10T08:12:00', droppedAt: '2027-02-10T08:44:00' } }))
+    renderPage()
+    expect(screen.getByText('Off the bus')).toBeInTheDocument()
+    expect(screen.getByText('Ethan got off at 8:44 AM.')).toBeInTheDocument()
+    expect(screen.queryByText('Times are from the timetable.')).not.toBeInTheDocument()
   })
 
   it('greys the headline and offers the office when the position is stale', async () => {

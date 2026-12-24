@@ -38,6 +38,7 @@ import {
 } from '@edforge/ui'
 import { apiGet } from '../../lib/api'
 import { useAppStore } from '../../stores/app.store'
+import { useSettings } from '../../lib/shell-context'
 import { useParentChildren } from '../../hooks/useParentChildren'
 import { busPhase, busStops, directionOf } from '../../lib/child-bus/child-bus'
 import { schoolPhone, type SchoolPhones } from '../../lib/child-bus/school-phone'
@@ -76,8 +77,11 @@ export default function ChildBusPage() {
   })
   const call = schoolPhone(profile.data)
 
+  // Instants read on the school's clock; timetable times ("08:12") are already school wall times.
+  const timeZone = useSettings().timezone || undefined
   const clock = useMemo(() => new Intl.DateTimeFormat(i18n.language, { hour: 'numeric', minute: '2-digit' }), [i18n.language])
-  const at = (iso?: string) => (iso ? clock.format(new Date(iso)) : undefined)
+  const instant = useMemo(() => new Intl.DateTimeFormat(i18n.language, { hour: 'numeric', minute: '2-digit', timeZone }), [i18n.language, timeZone])
+  const at = (iso?: string) => (iso ? instant.format(new Date(iso)) : undefined)
   const atClock = (hhmm?: string) => {
     if (!hhmm) return undefined
     const [h, m] = hhmm.split(':').map(Number)
@@ -143,12 +147,14 @@ export default function ChildBusPage() {
   }
 
   const now = new Date()
-  const direction = directionOf(bus, now)
+  const direction = directionOf(bus, now, timeZone)
   const rows = busStops(bus, direction)
   const myStop = rows.find((r) => r.mine)
   const started = bus.trip ? Date.parse(bus.trip.startedAt) : NaN
   const phase = busPhase(bus, !Number.isNaN(started) && now.getTime() >= started)
   const running = phase.kind === 'running'
+  // The child's ride is over: the stop line has nothing left to say to the parent.
+  const off = running && !!phase.droppedAt
 
   const stopLine = myStop?.time
     ? t('childBus.atStop', { stop: myStop.name, time: atClock(myStop.time) })
@@ -179,8 +185,8 @@ export default function ChildBusPage() {
           options={others.map((c) => ({ key: c.studentId, face: { id: c.studentId, name: [c.firstName, c.lastName].filter(Boolean).join(' ') }, label: c.firstName }))}
         />
       )}
-      {!online && readAt && <OfflineLine offline asOf={clock.format(readAt)} className="mb-2" />}
-      <LiveHeadline big={running ? t('childBus.onTheWay') : t('childBus.idle')} line={line} fresh={fresh} stale={running && (phase.stale || !online)} />
+      {!online && readAt && <OfflineLine offline asOf={instant.format(readAt)} className="mb-2" />}
+      <LiveHeadline big={off ? t('childBus.offBus') : running ? t('childBus.onTheWay') : t('childBus.idle')} line={line} fresh={fresh} stale={running && (phase.stale || !online)} />
     </>
   )
 
@@ -217,16 +223,16 @@ export default function ChildBusPage() {
       <div className={pad}>
         {head}
         {top}
-        {stops}
-        {footnote}
+        {!off && stops}
+        {!off && footnote}
         {soFar && <div className="mt-4">{soFar}</div>}
         {links}
       </div>
     )
   }
-  const side = soFar || links ? (
+  const side = (!off && soFar) || links ? (
     <>
-      {soFar}
+      {!off && soFar}
       {links}
     </>
   ) : undefined
@@ -235,11 +241,18 @@ export default function ChildBusPage() {
       {head}
       <LiveSplit
         main={
-          <LiveCard>
-            {top}
-            {stops}
-            {footnote}
-          </LiveCard>
+          off ? (
+            <>
+              {top}
+              {soFar}
+            </>
+          ) : (
+            <LiveCard>
+              {top}
+              {stops}
+              {footnote}
+            </LiveCard>
+          )
         }
         side={side}
       />

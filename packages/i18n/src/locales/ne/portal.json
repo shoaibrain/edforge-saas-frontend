@@ -181,6 +181,7 @@
     "loading": "आज खुल्दै…"
   },
   "childBus": {
+    "offBus": "बसबाट ओर्ले",
     "title": "{{name}}को बस",
     "titleNone": "बस",
     "sub": "{{stop}} स्टप",
