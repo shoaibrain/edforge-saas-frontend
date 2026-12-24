@@ -83,9 +83,26 @@ export interface TodayRow {
   back?: Back
 }
 
-/** The card's rows: whoever isn't in yet comes first, then the people away, each in roster order. */
-export function todayRows(rows: readonly PersonRow[], placeOf: (row: PersonRow) => DayPlace, awayOf: (row: PersonRow) => { away: AwayKind; back?: Back }): TodayRow[] {
+/**
+ * The people away in the order their leave was asked for (the leave read's own order on a tie), then
+ * anyone away without leave in roster order.
+ */
+export function byLeaveAsked(rows: readonly PersonRow[], leaveOf: (row: PersonRow) => LeaveRequestResponseDto | undefined, leaveOrder: readonly LeaveRequestResponseDto[]): PersonRow[] {
+  const at = new Map(leaveOrder.map((l, i) => [l.leaveId, i]))
+  const key = (r: PersonRow) => {
+    const l = leaveOf(r)
+    return l ? [l.createdAt ?? '', at.get(l.leaveId) ?? Number.MAX_SAFE_INTEGER] as const : (['\uffff', Number.MAX_SAFE_INTEGER] as const)
+  }
+  return [...rows].sort((a, b) => {
+    const [ka, ia] = key(a)
+    const [kb, ib] = key(b)
+    return ka < kb ? -1 : ka > kb ? 1 : ia - ib
+  })
+}
+
+/** The card's rows: whoever isn't in yet comes first in roster order, then the people away in the order given. */
+export function todayRows(rows: readonly PersonRow[], placeOf: (row: PersonRow) => DayPlace, awayOf: (row: PersonRow) => { away: AwayKind; back?: Back }, awayOrder: (rows: PersonRow[]) => PersonRow[] = (r) => r): TodayRow[] {
   const notIn = rows.filter((r) => placeOf(r) === 'unmarked').map((row): TodayRow => ({ row, place: 'unmarked' }))
-  const away = rows.filter((r) => placeOf(r) === 'away').map((row): TodayRow => ({ row, place: 'away', ...awayOf(row) }))
+  const away = awayOrder(rows.filter((r) => placeOf(r) === 'away')).map((row): TodayRow => ({ row, place: 'away', ...awayOf(row) }))
   return [...notIn, ...away]
 }

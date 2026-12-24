@@ -57,6 +57,7 @@ import {
   awayKindOf,
   backOf,
   buildRegister,
+  byLeaveAsked,
   classLabelOf,
   dayCounts,
   dayPlaceOf,
@@ -366,7 +367,13 @@ export default function StaffPage() {
   const dept = url.filter('dept')
   const searched = useMemo(() => onStaff.filter((r) => matchesSearch(r, url.query.q, jobOf(r)) && (!dept || inDepartment(r, dept))), [onStaff, url.query.q, jobOf, dept])
   const counts = useMemo(() => presetCounts(searched, placeOf, filters), [searched, placeOf, filters])
-  const rows = useMemo(() => (preset && filters.includes(preset) ? searched.filter((r) => inPreset(r, placeOf(r), preset)) : searched), [searched, preset, filters, placeOf])
+  const awayOrder = useCallback((rs: PersonRow[]) => byLeaveAsked(rs, (r) => leaveToday(r, lines.get(r.id)), leaves ?? []), [lines, leaves])
+  const rows = useMemo(() => {
+    if (!preset || !filters.includes(preset)) return searched
+    const out = searched.filter((r) => inPreset(r, placeOf(r), preset))
+    // Away lists people as the Today card does: in the order their leave was asked for.
+    return preset === 'leave' ? awayOrder(out) : out
+  }, [searched, preset, filters, placeOf, awayOrder])
 
   const selection = useListSelection({ pageIds: rows.map((r) => r.id), allIds: rows.map((r) => r.id), enabled: leader, resetKey: JSON.stringify(listQueryKey(url.query)) })
   const [view, keepView] = useTableView('people.staff', raw.view)
@@ -434,7 +441,7 @@ export default function StaffPage() {
     leader && ready && !error && !empty && !preset ? (
       <TodayCard
         counts={dayCounts(onStaff, placeOf)}
-        rows={todayRows(onStaff, placeOf, awayOf)}
+        rows={todayRows(onStaff, placeOf, awayOf, awayOrder)}
         asOf={!connected && figuresAt ? formatSchoolTime(new Date(figuresAt), { timeZone, language: i18n.language }) : undefined}
         coverOf={coverOf}
         // A step of its own in history, so Back returns to All.
