@@ -109,6 +109,12 @@ export function pushedFor(pathname: string, persona: PhonePersona | null): strin
   return parent && !calendarPlace ? parent : null
 }
 
+/** The same in the v2 frame, where the design draws no Back on the calendar: it is never pushed. */
+export function pushedParentV2(pathname: string): string | null {
+  const path = normalise(pathname)
+  return owns(path, '/calendar') ? null : pushedParent(path)
+}
+
 /** The words of a pushed screen's way back: the name of the place it returns to, when the parent is a place. */
 export function placeAt(href: string, persona: PhonePersona | null): PlaceDef | null {
   const defs = [...(persona ? LEVEL_1[persona] : []), ...Object.values(MODULE_PLACES).flat()]
@@ -199,22 +205,23 @@ function v2DockPlaces(places: V2Place[], needs: ReadonlyMap<string, number> = NO
 export function deriveDockV2(pathname: string, search: Record<string, unknown>, role: V2Role, needs: ReadonlyMap<string, number> = NO_NEEDS, env: DockEnv = {}): DockModel {
   const path = normalise(pathname)
   if (isTaskScreen(path, search) || env.keyboardOpen || env.hideTabBar) return { level: 'hidden' }
-  // Every role has Calendar in its dock, so the calendar is never pushed.
-  const parent = owns(path, '/calendar') ? null : pushedParent(path)
+  const parent = pushedParentV2(path)
   if (parent) return { level: 'pushed', parent }
 
   const allowed = (id: string) => !env.allowed || env.allowed.has(id)
   const own = rolePlaces(role)
+  // Go to includes Calendar (DK-16), also for a role whose dock doesn't hold it.
+  const everywhere = [...own.dock, ...own.more, ...own.last.filter((p) => p.id === 'calendar')]
   const lit = v2Lit(path, role)
   if (lit.module) {
     const module = lit.module
     const places = modulePlaces(module, role).dock.filter((p) => allowed(`${module}:${p.id}`))
-    const switcher = [...own.dock, ...own.more].filter((p) => allowed(p.id))
+    const switcher = everywhere.filter((p) => allowed(p.id))
     // A module's places carry no badge in the design.
     return { level: 'module', module, places: v2DockPlaces(places), activeId: lit.place, switcher: v2DockPlaces(switcher) }
   }
   const places = own.dock.filter((p) => allowed(p.id))
   const activeId = lit.place && places.some((p) => p.id === lit.place) ? lit.place : null
-  const goTo = [...own.dock, ...own.more].filter((p) => allowed(p.id))
+  const goTo = everywhere.filter((p) => allowed(p.id))
   return { level: 'root', places: v2DockPlaces(places, needs), activeId, goTo: v2DockPlaces(goTo) }
 }

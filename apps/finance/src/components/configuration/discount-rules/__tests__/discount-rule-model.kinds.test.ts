@@ -15,6 +15,7 @@ import {
   toUpdate,
   validate,
 } from '../discount-rule-model'
+import type { DiscountRule } from '@edforge/types'
 import { rule } from './discount-rule-fixture'
 
 const base = () => ({ ...emptyDraft('year-1'), name: 'Scholarship 10%', valueText: '10', feeTypes: ['tuition' as const] })
@@ -110,5 +111,13 @@ describe('a long name (#1193)', () => {
     expect(errorKey('name', long.type, long)).toBe('nameLong')
     expect(validate({ ...long, name: 'x'.repeat(MAX_NAME_LENGTH) })).not.toContain('name')
     expect(errorKey('name', 'percentage', { name: '' })).toBe('name')
+  })
+})
+
+describe('a stored named rule with no students', () => {
+  it.each(['scholarship', 'staff_child'] as const)('reads a %s rule as naming nobody', (type) => {
+    const stored = rule({ condition: { type } as DiscountRule['condition'] })
+    expect(studentsOf(stored)).toEqual([])
+    expect(draftOf(stored).studentIds).toEqual([])
   })
 })

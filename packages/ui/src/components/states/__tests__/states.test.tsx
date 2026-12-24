@@ -101,6 +101,16 @@ describe('LoadingState (M-14)', () => {
 })
 
 describe('ErrorState and RouteError', () => {
+  it('blames the connection for a broken page only when the device is offline', () => {
+    const { unmount } = render(<RouteError />)
+    expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong on this page.')
+    unmount()
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    render(<RouteError />)
+    expect(screen.getByRole('alert')).toHaveTextContent('Check your connection and try again.')
+    online.mockRestore()
+  })
+
   it('says the page could not open, with Try again and Back', () => {
     const reset = vi.fn()
     const back = vi.fn()

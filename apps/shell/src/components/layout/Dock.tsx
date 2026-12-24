@@ -41,7 +41,7 @@ import { useBadgeWords } from '../../hooks/useNavBadges'
 import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
 import { preloadFor } from '../../hooks/useTabLayout'
 import { DOCK_HOLD_MS, dockTapAllowed } from '../../lib/tab-bar'
-import { deriveDock, deriveDockV2, dockDrawsStaffCount, dockNavGroups, placeAt, pushedFor, type DockModel, type DockPlace } from '../../lib/phone-dock'
+import { deriveDock, deriveDockV2, dockDrawsStaffCount, dockNavGroups, placeAt, pushedFor, pushedParentV2, type DockModel, type DockPlace } from '../../lib/phone-dock'
 import { routeOnUat, v2FrameOn, v2NavGroups, v2Role, type V2Role } from '../../config/nav-v2'
 import { contextDock, type ContextBase, type ContextDock } from '../../lib/phone-context-dock'
 import { phonePersona, portalPersona } from '../../lib/phone-persona'
@@ -451,7 +451,8 @@ export function usePushedBack(chrome: PhoneChrome | null): TopBarBack | undefine
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const persona = phonePersona(user, schoolId)
-  const parent = pushedFor(pathname, persona)
+  // The head must not offer a way back over a place the v2 dock already shows.
+  const parent = v2FrameOn() && v2Role(user, schoolId) ? pushedParentV2(pathname) : pushedFor(pathname, persona)
   const goBack = useGoBack(parent)
   const own = chrome?.chrome === 'pushed' || chrome?.taskDone ? chrome.pageBack : undefined
   if (own) return own
@@ -855,8 +856,9 @@ export function Dock({ device, onFinding }: {
     onFinding?.(finding)
     return () => onFinding?.(false)
   }, [finding, onFinding])
-  // Only a dock with a place to keep condenses; a pushed screen never does (§4.3).
-  const keeps = model.level === 'portal' || ((model.level === 'root' || model.level === 'module') && model.activeId !== null)
+  // A pushed screen never condenses (§4.3). In the v2 frame every places dock does, lit or not (DK-4; the
+  // kit pins only a page's own dock); the old frame keeps a dock with nothing lit at rest.
+  const keeps = model.level === 'portal' || ((model.level === 'root' || model.level === 'module') && (!!role || model.activeId !== null))
   // A list or record dock stays as it is while the page scrolls (kit: a dock the page made is pinned).
   const condensed = useShellScroll((s) => s.condensed) && keeps && !ctx
   const tapAllowed = useCallback(() => dockTapAllowed(performance.now(), shellScroll.lastScrollAt()), [])

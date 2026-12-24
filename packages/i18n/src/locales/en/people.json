@@ -634,8 +634,19 @@
       "failed_other": "Could not send to {{count, number}} people: {{names}}"
     },
     "row": {
-      "noClassroom": "No classroom"
-    }
+      "noPhone": "No phone number",
+      "stillSignsIn": "Left, still signs in",
+      "classrooms_one": "classroom",
+      "classrooms_other": "classrooms",
+      "students_one": "{{n}} student",
+      "students_other": "{{n}} students",
+      "none": "None",
+      "coveredAway": "covered while away",
+      "noClassroom": "No classroom",
+      "paused": "Paused",
+      "lastSeen": "last seen {{when}}"
+    },
+    "import": "Import"
   },
   "staffLook": {
     "label": "Staff quick look",
@@ -1789,6 +1800,20 @@
     "never": "Hasn't opened EdForge yet"
   },
   "staffDir": {
+    "offlineKept": "changes save on this phone",
+    "line": {
+      "in_one": "{{n}} of {{of}} in today",
+      "in_other": "{{n}} of {{of}} in today",
+      "away_one": "{{n}} of {{of}} away today",
+      "away_other": "{{n}} of {{of}} away today",
+      "unmarked_one": "{{n}} of {{of}} not marked yet.",
+      "unmarked_other": "{{n}} of {{of}} not marked yet.",
+      "cantSignIn_one": "{{n}} of {{of}} has no login yet",
+      "cantSignIn_other": "{{n}} of {{of}} have no login yet",
+      "notIn_one": "{{n}} of {{of}} not in today",
+      "notIn_other": "{{n}} of {{of}} not in today",
+      "showAll": "Show all"
+    },
     "people_one": "{{n}} person",
     "people_other": "{{n}} people",
     "noun": "staff",
@@ -1797,9 +1822,9 @@
     "all": "All",
     "preset": {
       "in": "In today",
-      "leave": "On leave",
       "unmarked": "Not marked",
-      "cantSignIn": "Can't sign in"
+      "cantSignIn": "Can't sign in",
+      "away": "Away"
     },
     "col": {
       "person": "Person",
@@ -1807,7 +1832,10 @@
       "today": "Today",
       "seen": "Last seen",
       "email": "Work email",
-      "active": "Active"
+      "active": "Active",
+      "away": "Away",
+      "back": "Back",
+      "goesTo": "Classes go to"
     },
     "none": "None",
     "day": {
@@ -1817,7 +1845,7 @@
       "half": "In from {{time}}",
       "halfNoTime": "Half day",
       "absent": "Absent",
-      "leave": "On leave",
+      "leave": "Away",
       "unmarked": "Not marked"
     },
     "seen": {
@@ -1834,19 +1862,6 @@
       "giveOne": "Give one",
       "giveOneName": "Give {{name}} a login",
       "wasOn": "On at {{time}}"
-    },
-    "strip": {
-      "label": "Who is on now",
-      "now_one": "{{n}} on EdForge right now",
-      "now_other": "{{n}} on EdForge right now",
-      "asOf_one": "As of {{time}}, {{n}} was on EdForge",
-      "asOf_other": "As of {{time}}, {{n}} were on EdForge",
-      "nobody": "No one is on EdForge right now",
-      "more": "and {{n}} more",
-      "nowColleagues_one": "{{n}} colleague on EdForge now",
-      "nowColleagues_other": "{{n}} colleagues on EdForge now",
-      "earlier_one": "{{n}} more was on earlier today",
-      "earlier_other": "{{n}} more were on earlier today"
     },
     "look": {
       "classes": "Classes",
@@ -1868,7 +1883,9 @@
       "open": "Open full page",
       "record": "Record leave",
       "message": "Message",
-      "active": "Active"
+      "active": "Active",
+      "away": "Away",
+      "goesTo": "Classes go to"
     },
     "bulk": {
       "giveLogins": "Give logins",
@@ -1878,7 +1895,8 @@
     },
     "empty": {
       "title": "No staff added yet",
-      "body": "Add people one at a time. Each person can be given a login later."
+      "body": "Add people one at a time. Each person can be given a login later.",
+      "import": "Import a spreadsheet"
     },
     "filtered": {
       "match": "No staff match “{{q}}”. Try a name, or ",
@@ -1892,6 +1910,64 @@
       "yesterday": "Yesterday",
       "notRecently": "Not recently",
       "notOn": "Not on EdForge"
+    },
+    "count": {
+      "notIn": "aren’t in today"
+    },
+    "card": {
+      "label": "Who is here today",
+      "allIn_one": "All {{n}} is in today.",
+      "allIn_other": "All {{n}} are in today.",
+      "lead": "{{in}} of {{total}} are in.",
+      "leadAsOf": "{{in}} of {{total}} were in at {{time}}.",
+      "away_one": "{{n}} is away",
+      "away_other": "{{n}} are away",
+      "notInName": "{{name}} isn’t in yet",
+      "notIn_one": "{{n}} isn’t in yet",
+      "notIn_other": "{{n}} aren’t in yet",
+      "both": "{{a}} and {{b}}.",
+      "one": "{{a}}.",
+      "notInYet": "Not in yet",
+      "seeAll": "See all {{n}}"
+    },
+    "kind": {
+      "leave": "{{type}} leave",
+      "training": "Training",
+      "morning": "Morning off",
+      "afternoon": "Afternoon off",
+      "absent": "Absent",
+      "away": "Away",
+      "backLine": "{{kind}} · back {{back}}"
+    },
+    "back": {
+      "today": "Today",
+      "todayInLine": "today",
+      "tomorrow": "Tomorrow, {{date}}",
+      "tomorrowInLine": "tomorrow, {{date}}",
+      "on": "{{weekday}}, {{date}}"
+    },
+    "markIn": "Mark in",
+    "markInName": "Mark {{name}} in",
+    "markedIn": "{{name}} marked in at {{time}}",
+    "markFailed": "Couldn’t mark {{name}} in.",
+    "markFailedRest": "Nothing was saved.",
+    "tryAgain": "Try again",
+    "undoFailed": "Couldn’t undo marking {{name}} in.",
+    "cover": {
+      "goes": "{{classes}} goes to {{name}}",
+      "go": "{{classes}} go to {{name}}",
+      "to": "{{classes}} to {{name}}",
+      "and": "{{a}} and {{b}}",
+      "withSubject": "{{label}} {{subject}}",
+      "noClasses": "No classes",
+      "needs": "{{what}} has no cover",
+      "needsRoom": "{{what}} in {{room}} has no cover",
+      "allBut": "Every class is covered except {{what}}.",
+      "still_one": "One class still needs a cover.",
+      "still_other": "{{n}} classes still need a cover.",
+      "inPeriod": "in {{period}}",
+      "find": "Find a cover",
+      "needsConnection": "Needs a connection"
     }
   },
   "drive": {
