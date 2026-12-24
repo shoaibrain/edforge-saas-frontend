@@ -72,6 +72,15 @@ describe('design 2 lock and map (v2.mjs)', () => {
     expect(ok.map.screens).toHaveProperty(['shell-today-idea'])
   })
 
+  it('leaves out a view the lock record holds back until its new drawing is approved', async () => {
+    const out = await build(design(), { ...record, notApprovedInThisVersion: { keys: ['today/today'] } })
+    expect(out.held).toEqual(['today/today'])
+    expect(out.lock.design.notApproved).toEqual(['today/today'])
+    expect(Object.keys(out.map.screens).some((k) => k.startsWith('shell-today-today'))).toBe(false)
+    expect(out.lock.modules.shell).toBeUndefined()
+    await expect(build(design(), { ...record, notApprovedInThisVersion: { keys: ['today/nope'] } })).rejects.toThrow(/today\/nope/)
+  })
+
   it('map check fails a capture removed, added or moved, and lets a builder map one', async () => {
     const { map } = await build(design(), record)
     const copy = () => JSON.parse(JSON.stringify(map))

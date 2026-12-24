@@ -39,6 +39,7 @@ export const ACTION_IDS = {
   'Propose a credit note': 'propose-credit-note', 'Ask to void this invoice': 'ask-to-void', 'Print receipt': 'print-receipt', 'Ask to refund': 'ask-to-refund',
   'Move a student': 'move-student', 'Print room list': 'print-room-list', 'Call family': 'call-family', 'Print note': 'print-note',
   'Tell the family': 'tell-family', Print: 'print', 'Retire bus': 'retire-bus', 'Edit stops': 'edit-stops', 'Print route sheet': 'print-route-sheet',
+  'New post': 'post-to-class', Message: 'message-teacher', 'Assign papers': 'assign-papers', 'Print schedule': 'print-schedule', Share: 'share',
   Mute: 'mute', 'Leave conversation': 'leave-conversation', 'Close inquiry': 'close-inquiry', Replace: 'replace', Remove: 'remove',
 }
 
@@ -50,6 +51,8 @@ const words = (label) =>
     .replace(/^Remind Sarah$/, 'Remind')
     .replace(/^Ethan | for Ethan$/, '')
     .replace(/^Give bed N$/, 'Give bed')
+    .replace(/^Message Claire Greene$/, 'Message')
+    .replace(/^Assign \d+ papers?$/, 'Assign papers')
 /** An unmapped label comes back as itself, so it can never match an id. */
 const actionId = (label) => ACTION_IDS[words(label)] ?? `no id for "${label}"`
 const state = (s) => s.replace(/ /g, '-')
