@@ -1553,7 +1553,6 @@
   },
   "leaveBoard": {
     "phone": {
-      "pickMonth": "Pick a month",
       "approve": "Approve leave",
       "turnDownNote": "Turning down asks for a reason to tell {{name}}.",
       "from": "From",
@@ -1592,26 +1591,11 @@
       "requested": "Request sent for {{name}}"
     },
     "title": "Leave",
-    "band": "Leave this month",
     "leadsOnly": "The school's leave is for its admins, principal and vice principal. Your own leave is on your profile.",
     "error": "Couldn't load leave",
     "truncated": "There is more leave in this range than one view holds; narrow it to a month.",
     "loading": "Loading leave…",
-    "prevMonth": "Previous month",
-    "nextMonth": "Next month",
-    "thisMonth": "This month",
     "awayToday": "Away today",
-    "thisMonthDays": "This month",
-    "search": "Search a name",
-    "clearDay": "Show every day",
-    "key": {
-      "sick": "Sick",
-      "casual": "Casual",
-      "annual": "Annual",
-      "long": "Long leave",
-      "training": "Training",
-      "hatched": "Hatched: asked, not answered"
-    },
     "weekday": {
       "sun": "Sunday",
       "mon": "Monday",
@@ -1621,32 +1605,9 @@
       "fri": "Friday",
       "sat": "Saturday"
     },
-    "strip": {
-      "label": "Days of the month",
-      "off": "{{day}}, {{weekday}}: school closed",
-      "day_one": "{{day}}, {{weekday}}: {{count, number}} away, {{waiting}} asked",
-      "day_other": "{{day}}, {{weekday}}: {{count, number}} away, {{waiting}} asked"
-    },
-    "chips": {
-      "wait": "Waiting",
-      "away": "Away now",
-      "ok": "Approved",
-      "no": "Turned down",
-      "all": "All"
-    },
     "table": {
-      "caption": "Leave requests",
-      "when": "When",
       "days_one": "{{n}} working day",
-      "days_other": "{{n}} working days",
-      "person": "Person",
-      "type": "Type",
-      "classes": "Classes",
-      "answer": "Answer",
-      "notTeacher": "not a teacher",
-      "rooms_one": "{{n}} classroom",
-      "rooms_other": "{{n}} classrooms",
-      "asked": "asked {{when}}"
+      "days_other": "{{n}} working days"
     },
     "state": {
       "wait": "Waiting",
@@ -1659,7 +1620,6 @@
     "do": {
       "approve": "Approve",
       "approveFor": "Approve {{name}}'s leave",
-      "review": "Review",
       "turnDown": "Turn down",
       "turnDownFor": "Turn down {{name}}'s leave",
       "cancel": "Cancel leave",
@@ -1672,28 +1632,10 @@
       "cancelled": "{{name}}'s leave cancelled",
       "recorded": "Leave recorded for {{name}}"
     },
-    "empty": {
-      "wait": "No requests are waiting.",
-      "filtered": "No leave matches."
-    },
     "look": {
       "label": "Leave request",
-      "decidedBy": "Approved by",
-      "turnedDown": "Turned down because",
-      "alsoAway": "Also away then",
-      "nobodyElse": "Nobody else is away on these days.",
-      "allDays": "all of these days",
-      "note": "Note to them",
       "reason": "Why it's turned down",
-      "cancelReason": "Why it's cancelled",
-      "waitingAsked": "Waiting · asked {{when}}",
-      "back": "back {{date}}",
-      "onDays": "On those days",
-      "classes": "Classes",
-      "yearT": "Leave this year",
-      "noneYear": "No leave taken this year yet.",
-      "noteTo": "Note to {{name}}",
-      "notePh": "e.g. Approved if Dipak covers 8 A"
+      "cancelReason": "Why it's cancelled"
     },
     "record": {
       "open": "Record leave",
@@ -1711,46 +1653,55 @@
       "order": "Ends before it starts",
       "why": "Why",
       "whyPh": "Phoned in with a fever",
-      "note": "Recorded by the office",
-      "short": "Record"
+      "note": "Recorded by the office"
     },
-    "showingA": "Showing",
-    "showingB": "who is away in {{month}}",
-    "daysOff": "days off",
-    "dayOffKey": "{{days}}: day off",
-    "awayUnit_one": "person · {{date}}",
-    "awayUnit_other": "people · {{date}}",
-    "monthUnit_one": "working days off, by {{n}} person",
-    "monthUnit_other": "working days off, by {{n}} people",
-    "mostly": "Most of it is {{name}}'s {{type}} leave",
-    "toAnswerT": "To answer",
-    "flag": {
-      "wait": "waiting for you",
-      "back": "back next week"
+    "noAccess": "You can't open Leave",
+    "range": "{{from}} to {{to}}",
+    "morning": "{{type}} · morning",
+    "afternoon": "{{type}} · afternoon",
+    "asked": {
+      "today": "Asked today",
+      "yesterday": "Asked yesterday",
+      "days_one": "Asked {{n}} day ago",
+      "days_other": "Asked {{n}} days ago"
     },
-    "pickOne": "Pick one to show those requests",
-    "allAnswered": "Nothing is waiting",
-    "search2": "Name or reason",
-    "type": "Type",
-    "anyType": "Any",
-    "role": "Role",
-    "anyRole": "Any role",
-    "sort": "Sort",
-    "sortSoon": "Starts soonest",
-    "sortAsked": "Asked first",
-    "sortName": "Name",
-    "showingWhat": {
-      "wait": "Showing requests waiting for you",
-      "away": "Showing who is away now",
-      "ok": "Showing approved leave",
-      "no": "Showing turned-down requests",
-      "all": "Showing every request",
-      "back": "Showing who is back next week",
-      "match": "Showing matches",
-      "day": "Showing leave on {{date}}"
+    "sub": {
+      "waiting": "{{n}} waiting",
+      "away": "{{n}} away today",
+      "month": "{{n}} this month"
     },
-    "datesNote": "dates in BS, AD beneath",
-    "noAccess": "You can't open Leave"
+    "whose": "Whose leave",
+    "staff": "Staff",
+    "waitingYou": "Waiting for you",
+    "waitingPrincipal": "Waiting for the principal",
+    "principalDecides": "The principal decides leave. You can read each request.",
+    "days_one": "{{n}} day",
+    "days_other": "{{n}} days",
+    "more": "{{n}} more",
+    "many": "<b>{{waiting}}</b> waiting · <b>{{away}}</b> away today · showing the 3 oldest first",
+    "noneWaiting": "No leave waiting for you.",
+    "noneWaitingReads": "No leave is waiting.",
+    "nothing": "No leave waiting for you, and no one is away in {{month}}.",
+    "nothingReads": "No leave is waiting, and no one is away in {{month}}.",
+    "noneInMonth": "No one is away in {{month}}.",
+    "group": {
+      "week": "This week",
+      "next": "Next week",
+      "later": "Later in {{month}}",
+      "earlier": "Earlier in {{month}}",
+      "month": "{{month}}"
+    },
+    "asks": "{{name}} · asks",
+    "closed": "Closed",
+    "closedNamed": "{{name}} · closed",
+    "key": "Outlined names are asking and not yet decided. Weekends and holidays are closed.",
+    "keyNoHolidays": "Outlined names are asking and not yet decided. The school's holidays couldn't be loaded.",
+    "today": "Today",
+    "everyone": "Everyone",
+    "whoShown": "Showing: {{who}}",
+    "view": "Month or list",
+    "viewMonth": "Month",
+    "viewList": "List"
   },
   "attendance": {
     "desktop": {
@@ -1877,22 +1828,8 @@
     "invalid": "Check this value"
   },
   "phoneLists": {
-    "staff": {
-      "list": "staff",
-      "signIn": "Sign-in",
-      "cantSignIn": "Can’t sign in yet",
-      "signedIn": "Signed in",
-      "role": "Role",
-      "teachers": "Teachers",
-      "office": "Office",
-      "needs": "Needs"
-    },
     "leave": {
-      "list": "leave",
-      "when": "When",
-      "awayToday": "Away today",
-      "comingUp": "Coming up",
-      "type": "Type"
+      "comingUp": "Coming up"
     },
     "attendance": {
       "list": "staff attendance",

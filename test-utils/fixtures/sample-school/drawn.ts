@@ -157,9 +157,15 @@ export const NOT_IN_YET = person('Paige Lawson', 'Teacher · Art', 'Lower School
 /** Late today: the time they were marked in. */
 export const STAFF_LATE: Record<string, string> = { 'Dominic Cooper': '09:20' }
 /** The kind of each absence in the data file's words. The reason a person writes is never on the list. */
-export const LEAVE_KIND: Record<string, 'sick' | 'professional_development' | 'personal' | 'annual'> = {
-  Sick: 'sick', 'Training in Ridgeton': 'professional_development', 'Personal, morning': 'personal', Personal: 'personal', Annual: 'annual',
+export const LEAVE_KIND: Record<string, 'sick' | 'professional_development' | 'personal' | 'annual' | 'maternity'> = {
+  Sick: 'sick', 'Training in Ridgeton': 'professional_development', 'Personal, morning': 'personal', Personal: 'personal', Annual: 'annual', Training: 'professional_development', Maternity: 'maternity',
 }
+/** Approved leave later in the month, as the Leave place's month draws it. */
+export const STAFF_LEAVE_AHEAD = [
+  { name: 'Paige Young', type: 'Personal', from: '2027-02-16', to: '2027-02-17' },
+  { name: 'Grace Holloway', type: 'Training', from: '2027-02-25', to: '2027-02-26' },
+  { name: 'Priscilla Nguyen', type: 'Maternity', from: '2027-02-22', to: '2027-02-26' },
+] as const
 
 /** Today for the organization admin: money in this week, this morning's counter and the late invoices. The week's number of payments is not drawn. */
 export const MONEY_TODAY = { week: { total: 273_200, payments: 96 }, morning: { total: 38_400, payments: 14 }, late: { count: 24, amount: 143_280 } } as const

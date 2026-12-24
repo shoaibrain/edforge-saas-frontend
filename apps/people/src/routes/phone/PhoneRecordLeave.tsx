@@ -55,13 +55,13 @@ export function PhoneRecordLeave() {
   const closed = valid ? [...new Set(daysBetween(from, end).map(weekdayOf).filter((w) => !schoolDays.includes(w)))] : []
   const rooms = person?.teaching.classrooms.length ?? 0
 
-  const close = (patch: Partial<LeaveSearch> = {}) =>
-    void navigate({ to: '/leave', search: (prev: Record<string, unknown>) => ({ ...prev, rec: undefined, who: undefined, day: undefined, ...patch }), replace: true })
+  const close = () =>
+    void navigate({ to: '/leave', search: (prev: Record<string, unknown>) => ({ ...prev, rec: undefined, who: undefined, day: undefined }), replace: true })
 
   const save = async () => {
     if (!valid || !person || days <= 0) return
     const made = await recorder.submit({ staffId: person.id, leaveType: type, startDate: from, endDate: end, durationType: when as LeaveDurationType, reason }, mode === 'record')
-    if (made) close({ sel: made.leaveId, f: mode === 'record' ? 'all' : undefined })
+    if (made) close()
   }
 
   const frame = (children: React.ReactNode, bottomBar?: React.ReactNode) => (

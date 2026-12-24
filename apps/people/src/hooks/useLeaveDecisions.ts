@@ -2,8 +2,8 @@
  * Leave writes, one way on the phone and the desktop board (W2-E3, S3-18).
  *
  * `useLeaveDecisions` approves (with an optional note), turns down or cancels
- * a request with a toast either way and says whether the write went through;
- * `busy` holds the leave being decided. `approveAll` is the board's bulk Approve.
+ * a request with a toast either way; `busy` holds the leave being decided and
+ * `after` runs only once the write went through.
  *
  * `useRecordLeave` records leave (creates the request and approves it) or
  * only requests it. When the approval of a recorded request fails, a retry of
@@ -25,15 +25,14 @@ export function useLeaveDecisions() {
   const reject = useRejectLeave()
   const cancel = useCancelLeave()
   const [busy, setBusy] = useState<string>()
-  const run = async (row: LeaveRow, go: () => Promise<unknown>, done: string): Promise<boolean> => {
+  const run = async (row: LeaveRow, go: () => Promise<unknown>, done: string, after?: () => void) => {
     setBusy(row.leave.leaveId)
     try {
       await go()
       toast.success(done)
-      return true
+      after?.()
     } catch (err) {
       showErrorToast(parseApiError(err).message, err)
-      return false
     } finally {
       setBusy(undefined)
     }
@@ -41,29 +40,12 @@ export function useLeaveDecisions() {
   const ids = (row: LeaveRow) => ({ staffId: row.leave.staffId, leaveId: row.leave.leaveId })
   return {
     busy,
-    approve: (row: LeaveRow, note = '') =>
-      run(row, () => approve.mutateAsync({ ...ids(row), data: note ? { approvalNotes: note } : {} }), t('leaveBoard.done.approved', { name: row.leave.staffName })),
-    turnDown: (row: LeaveRow, reason: string) =>
-      run(row, () => reject.mutateAsync({ ...ids(row), data: { rejectionReason: reason } }), t('leaveBoard.done.turnedDown', { name: row.leave.staffName })),
-    cancel: (row: LeaveRow, reason: string) =>
-      run(row, () => cancel.mutateAsync({ ...ids(row), data: { cancellationReason: reason } }), t('leaveBoard.done.cancelled', { name: row.leave.staffName })),
-    /** Bulk Approve: one request after another, then one toast for what went through and one naming what did not. */
-    approveAll: async (rows: readonly LeaveRow[]): Promise<void> => {
-      const failed: string[] = []
-      let done = 0
-      for (const row of rows) {
-        setBusy(row.leave.leaveId)
-        try {
-          await approve.mutateAsync({ ...ids(row), data: {} })
-          done += 1
-        } catch {
-          failed.push(row.leave.staffName)
-        }
-      }
-      setBusy(undefined)
-      if (done) toast.success(t('leaveBoard.done.approvedMany', { count: done }))
-      if (failed.length) toast.error(t('leaveBoard.done.approveFailed', { count: failed.length, names: failed.join(', ') }))
-    },
+    approve: (row: LeaveRow, after?: () => void, note = '') =>
+      void run(row, () => approve.mutateAsync({ ...ids(row), data: note ? { approvalNotes: note } : {} }), t('leaveBoard.done.approved', { name: row.leave.staffName }), after),
+    turnDown: (row: LeaveRow, reason: string, after?: () => void) =>
+      void run(row, () => reject.mutateAsync({ ...ids(row), data: { rejectionReason: reason } }), t('leaveBoard.done.turnedDown', { name: row.leave.staffName }), after),
+    cancel: (row: LeaveRow, reason: string, after?: () => void) =>
+      void run(row, () => cancel.mutateAsync({ ...ids(row), data: { cancellationReason: reason } }), t('leaveBoard.done.cancelled', { name: row.leave.staffName }), after),
   }
 }
 
