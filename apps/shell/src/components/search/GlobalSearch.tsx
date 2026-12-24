@@ -25,8 +25,8 @@ const SearchPanel = lazy(() => loadPanel().then((m) => ({ default: m.SearchPanel
 function useSearchChannel() {
   useEffect(() => {
     const untrack = trackPresses()
-    const unregister = registerSearch(() => {
-      if (!useSearchStore.getState().open) showSearch()
+    const unregister = registerSearch((query) => {
+      if (!useSearchStore.getState().open) showSearch(query)
     })
     return () => {
       unregister()

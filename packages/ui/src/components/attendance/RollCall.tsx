@@ -34,6 +34,7 @@ import {
   type ReactNode,
   type TouchEvent,
 } from 'react'
+import { createPortal } from 'react-dom'
 import { useReducedMotion } from 'framer-motion'
 import { Check, CircleAlert, CircleCheck, PenLine, WifiOff, X } from 'lucide-react'
 import { Trans, useTranslation } from '@edforge/i18n'
@@ -557,52 +558,54 @@ export function RollCall({
         footBar && (
           <>
             <div aria-hidden="true" className="ef-savebar-room" />
-            <div
-              ref={barRef}
-              className="ef-savebar"
-              data-device={device}
-              style={device === 'desktop' && paneLeft !== null ? { left: paneLeft } : undefined}
-            >
-              {onCancel && device !== 'desktop' && (
-                <button
-                  type="button"
-                  className="circ ef-glass-clear"
-                  onClick={saving ? undefined : onCancel}
-                  aria-disabled={saving || undefined}
-                  aria-label={device === 'phone' ? t('attendanceRoll.cancel') : undefined}
-                >
-                  <X aria-hidden="true" />
-                  <span className="nm">{t('attendanceRoll.cancel')}</span>
-                </button>
-              )}
-              <span
-                aria-live="polite"
-                className={cn(
-                  device === 'desktop' || (saveFail && device === 'phone')
-                    ? 'sum'
-                    : cn(saveFail ? 'text-sm' : 'text-phone-footnote', 'leading-4.5 text-[rgb(var(--text-primary))]'),
-                  saveFail && device !== 'ipad' && 'sum-bad',
-                  saveFail && device === 'phone' && 'ef-glass',
-                )}
+            {onTouch(device, (
+              <div
+                ref={barRef}
+                className="ef-savebar"
+                data-device={device}
+                style={device === 'desktop' && paneLeft !== null ? { left: paneLeft } : undefined}
               >
-                {failLine || summary}
-              </span>
-              {onCancel && device === 'desktop' && (
-                <button type="button" className="ef-btn plain" onClick={saving ? undefined : onCancel} aria-disabled={saving || undefined}>
-                  {t('attendanceRoll.cancel')}
-                </button>
-              )}
-              <button type="button" className="ef-btn filled" onClick={save} aria-busy={saving || undefined} aria-disabled={saving || undefined}>
-                {saving ? (
-                  t('attendanceRoll.saving')
-                ) : (
-                  <>
-                    {!saveFail && device === 'desktop' && <Check aria-hidden="true" className="h-4.5 w-4.5" />}
-                    {buttonLabel}
-                  </>
+                {onCancel && device !== 'desktop' && (
+                  <button
+                    type="button"
+                    className="circ ef-glass-clear-control"
+                    onClick={saving ? undefined : onCancel}
+                    aria-disabled={saving || undefined}
+                    aria-label={device === 'phone' ? t('attendanceRoll.cancel') : undefined}
+                  >
+                    <X aria-hidden="true" />
+                    <span className="nm">{t('attendanceRoll.cancel')}</span>
+                  </button>
                 )}
-              </button>
-            </div>
+                <span
+                  aria-live="polite"
+                  className={cn(
+                    device === 'desktop' || (saveFail && device === 'phone')
+                      ? 'sum'
+                      : cn(saveFail ? 'text-sm' : 'text-phone-footnote', 'leading-4.5 text-[rgb(var(--text-primary))]'),
+                    saveFail && device !== 'ipad' && 'sum-bad',
+                    saveFail && device === 'phone' && 'ef-glass',
+                  )}
+                >
+                  {failLine || summary}
+                </span>
+                {onCancel && device === 'desktop' && (
+                  <button type="button" className="ef-btn plain" onClick={saving ? undefined : onCancel} aria-disabled={saving || undefined}>
+                    {t('attendanceRoll.cancel')}
+                  </button>
+                )}
+                <button type="button" className="ef-btn filled" onClick={save} aria-busy={saving || undefined} aria-disabled={saving || undefined}>
+                  {saving ? (
+                    t('attendanceRoll.saving')
+                  ) : (
+                    <>
+                      {!saveFail && device === 'desktop' && <Check aria-hidden="true" className="h-4.5 w-4.5" />}
+                      {buttonLabel}
+                    </>
+                  )}
+                </button>
+              </div>
+            ))}
           </>
         )
       )}
@@ -995,7 +998,7 @@ function Tray({ entries, names, wordFor, count, flyFrom, onUndo, onCameIn, inert
         <span className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{entries.length ? count : t('attendanceRoll.nobodyYet')}</span>
       </div>
       <div className="flex min-h-11 flex-wrap items-start gap-x-4 gap-y-3 px-1 pb-3.5 pt-2">
-        {entries.length === 0 && <p className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">{t('attendanceRoll.trayHint')}</p>}
+        {entries.length === 0 && <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{t('attendanceRoll.trayHint')}</p>}
         {entries.map((entry) => {
           const state = seatStateOf(entry)
           return (
@@ -1109,10 +1112,10 @@ const TrayItem = memo(function TrayItem({
 function Banner({ icon, children }: { icon: 'saved' | 'change' | 'offline'; children: ReactNode }) {
   const Icon = icon === 'saved' ? CircleCheck : icon === 'offline' ? WifiOff : PenLine
   return (
-    <p className="m-0 mb-4 flex items-start gap-3 rounded-[12px] bg-[rgb(var(--background-tertiary))] px-3.5 py-3 text-sm leading-5 text-[rgb(var(--text-primary))]">
+    <div className="mb-4 flex items-start gap-3 rounded-[12px] bg-[rgb(var(--background-tertiary))] px-3.5 py-3 text-sm leading-5 text-[rgb(var(--text-primary))]">
       <Icon aria-hidden="true" className="mt-px h-4.5 w-4.5 flex-none" />
       <span className="min-w-0 flex-1">{children}</span>
-    </p>
+    </div>
   )
 }
 
@@ -1138,9 +1141,9 @@ function Reasons({
           <h2 id="ef-att-reasons" className="ef-display m-0 px-1 text-lg font-semibold leading-6.5 text-[rgb(var(--text-primary))]">
             {t('attendanceRoll.addReasonTitle')}
           </h2>
-          <ul role="list" className="m-0 flex list-none flex-col overflow-hidden rounded-[12px] bg-[rgb(var(--background-secondary))] p-0">
+          <div className="flex flex-col overflow-hidden rounded-[12px] bg-[rgb(var(--background-secondary))]">
             {entries.map((entry) => (
-              <li key={entry.personId} className="flex min-h-14 items-center gap-3 border-t-[0.5px] border-[rgb(var(--separator))] px-4 py-2 first:border-t-0">
+              <div key={entry.personId} className="flex min-h-14 items-center gap-3 border-t-[0.5px] border-[rgb(var(--separator))] px-4 py-2 first:border-t-0">
                 <Avatar
                   decorative
                   name={entry.name}
@@ -1150,7 +1153,7 @@ function Reasons({
                   schoolPhotoUrl={entry.schoolPhotoUrl}
                   className="h-10 w-10 text-sm"
                 />
-                <span className="min-w-0 flex-1">
+                <span id={`ef-att-reason-${entry.personId}`} className="min-w-0 flex-1">
                   <span className="block text-phone-subhead font-semibold leading-5 text-[rgb(var(--text-primary))]">{entry.name}</span>
                   <span className="block text-phone-footnote leading-4.5 tabular-nums text-[rgb(var(--text-secondary))]">
                     {entry.reason ? `${wordFor(entry, seatStateOf(entry))} · ${entry.reason}` : wordFor(entry, seatStateOf(entry))}
@@ -1160,7 +1163,7 @@ function Reasons({
                   <button
                     type="button"
                     onClick={() => onAddReason(entry.personId)}
-                    aria-label={entry.reason ? t('attendanceRoll.changeReasonFor', { name: entry.name }) : t('attendanceRoll.addReasonFor', { name: entry.name })}
+                    aria-describedby={`ef-att-reason-${entry.personId}`}
                     className={cn(
                       'inline-flex min-h-9 flex-none items-center gap-2 rounded-full bg-[rgb(var(--background-tertiary))] pl-3 pr-3.5 text-sm font-medium leading-5.5 text-[rgb(var(--text-primary))]',
                       'transition-colors duration-[var(--duration-fast)] hover:bg-[rgb(var(--tint-soft))] hover:text-[rgb(var(--tint-ink))] motion-reduce:transition-none',
@@ -1171,13 +1174,18 @@ function Reasons({
                     {entry.reason ? t('attendanceRoll.changeReason') : t('attendanceRoll.addReason')}
                   </button>
                 )}
-              </li>
+              </div>
             ))}
-          </ul>
+          </div>
         </section>
       )}
     </>
   )
+}
+
+/** On touch the bar is the task dock, a sibling of the page rather than part of it. */
+function onTouch(device: string, bar: ReactNode): ReactNode {
+  return device === 'desktop' ? bar : createPortal(bar, document.body)
 }
 
 function MarkMenu({

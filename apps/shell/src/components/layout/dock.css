@@ -475,3 +475,119 @@ body:has(.ef-savebar, .ef-commit) [data-dock-edge] {
     animation: none;
   }
 }
+
+/* A list's search in the dock (DK-13; kit shell.css "finder"). The field takes
+   the dock's place; the dock stays behind it, unseen, to take the focus back. */
+.ef-dock[data-under] {
+  visibility: hidden;
+}
+.ef-dk-field {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 54px;
+  padding: 0 18px;
+  border-radius: 999px;
+  color: rgb(var(--text-primary));
+}
+.ef-dock[data-device='ipad'] .ef-dk-field {
+  flex: none;
+  width: 440px;
+  height: 64px;
+}
+.ef-dk-field > label {
+  display: flex;
+  flex: none;
+}
+.ef-dk-field > label > svg {
+  width: 20px;
+  height: 20px;
+}
+/* The forms Input inside the pill: the pill is the field, so its own box is flat. */
+.ef-dk-field > div,
+.ef-dk-field > div:focus-within {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  outline: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.ef-dk-field input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  background: transparent;
+  color: inherit;
+  font: 400 17px/22px var(--font-sans);
+}
+/* A phone's search field reads at 16px, so iOS doesn't zoom to it (kit bundle.css). */
+.ef-dock[data-device='phone'] .ef-dk-field input {
+  font-size: 16px;
+}
+.ef-dk-field:focus-within {
+  box-shadow: inset 0 0 0 2px rgb(var(--tint));
+}
+.ef-dk-field input::placeholder {
+  color: rgb(var(--text-secondary));
+  opacity: 1;
+}
+.ef-dk-found {
+  position: absolute;
+  z-index: 41;
+  left: max(10px, var(--safe-left, 0px));
+  right: max(10px, var(--safe-right, 0px));
+  bottom: calc(max(24px, var(--safe-bottom, 0px)) + 66px);
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 22px;
+  background: rgb(var(--background-secondary));
+  box-shadow: var(--shadow-modal);
+}
+.ef-dk-found:empty {
+  display: none;
+}
+.ef-dk-found[data-device='ipad'] {
+  left: 50%;
+  right: auto;
+  bottom: calc(max(28px, var(--safe-bottom, 0px)) + 76px);
+  width: 512px;
+  transform: translateX(-50%);
+}
+.ef-dk-found p {
+  margin: 0;
+  padding: 10px 12px 8px;
+  color: rgb(var(--text-secondary));
+  font-size: 15px;
+  line-height: 20px;
+}
+.ef-dk-r {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: rgb(var(--text-primary));
+  font: 500 16px/21px var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.ef-dk-r > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.ef-dk-r:hover,
+.ef-dk-r:focus-visible {
+  background: rgb(var(--background-tertiary));
+}

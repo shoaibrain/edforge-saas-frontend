@@ -26,26 +26,28 @@ test.describe('Exams wave 4 — TenantAdmin', () => {
     await expectNoConsoleErrors(errors.filter((e) => !e.includes('Failed to load resource')))
   })
 
-  test('create: a draft with one paper posts the exam, then its paper', async ({ page }) => {
+  test('create: a draft with one paper posts the exam, then its papers', async ({ page }) => {
     await mockAcademicsApi(page)
     const state = await mockExamsApi(page)
     await page.goto('/academics/exams/new')
-    await page.getByLabel(/^Exam name/).fill('Third Terminal Exam')
+    // A new exam is one step at a time (#1207): kind and term, grades, name and dates, papers.
+    const next = page.getByRole('button', { name: 'Next', exact: true })
+    await next.click()
     const secondary = page.getByRole('group', { name: 'Secondary' })
     await secondary.getByRole('button', { name: /Grade 9/ }).click()
     await secondary.getByRole('button', { name: /Grade 10/ }).click()
-    await page.getByRole('button', { name: /Add a course/ }).click()
-    // #1743: a course taught in only some of the exam's grades is a paper for those grades.
+    await next.click()
+    await page.getByLabel(/^Exam name/).fill('Third Terminal Exam')
+    await next.click()
+    // Eligible courses start ticked. #1743: a course taught in only some of the exam's grades is a paper for those grades.
     await expect(page.getByText(/Sat by (Grade )?10/).first()).toBeVisible()
-    await page.getByRole('button', { name: /^Mathematics/ }).click()
-    await page.getByRole('button', { name: /^Opt\. Mathematics/ }).click()
     const day = page.getByLabel('Mathematics exam day', { exact: true })
     const firstDay = await day.locator('option').nth(1).getAttribute('value')
     await day.selectOption(firstDay!)
     await page.getByLabel('Mathematics start time', { exact: true }).fill('06:00')
     await page.getByLabel('Mathematics end time', { exact: true }).fill('09:00')
     await page.getByRole('button', { name: 'Save draft' }).click()
-    await expect.poll(() => state.writes.filter((w) => w.method === 'POST').length).toBe(3)
+    await expect.poll(() => state.writes.filter((w) => w.method === 'POST').length).toBe(5)
     const papers = state.writes.filter((w) => w.method === 'POST' && /\/courses$/.test(w.path)).map((w) => w.body as Record<string, unknown>)
     expect(papers.find((b) => b.courseId === '33333333-3333-4333-8333-000000000001')).toMatchObject({ sittingDate: firstDay, startTime: '06:00', endTime: '09:00' })
     expect(papers.find((b) => b.courseId === '33333333-3333-4333-8333-000000000004')).not.toHaveProperty('sittingDate')

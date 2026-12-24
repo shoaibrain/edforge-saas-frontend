@@ -9,9 +9,9 @@ vi.mock('@tanstack/react-router', () => ({ useRouterState: ({ select }: { select
 vi.mock('../../stores/app.store', () => ({ useAppStore: (selector: (s: unknown) => unknown) => selector({ activeSchoolId: 'school-1' }) }))
 vi.mock('../useAttendanceMode', () => ({ useAttendanceMode: () => 'daily_presence' }))
 vi.mock('@edforge/api-client/hooks', () => ({
-  useApprovalsWaiting: (_school: string, access: { canRead: boolean }) => {
+  useApprovalsHeld: (_school: string, access: { canRead: boolean }) => {
     reads.approvals(access.canRead)
-    return { groups: access.canRead && state.leave !== undefined ? { staffLeave: { state: 'known', value: state.leave } } : {} }
+    return access.canRead && state.leave !== undefined ? { groups: { staffLeave: { state: 'known', value: state.leave } } } : undefined
   },
 }))
 vi.mock('../useHomeData', () => ({
@@ -51,6 +51,12 @@ describe('useV2Needs', () => {
   it('a leader who may not open People reads nothing', () => {
     expect(needs('principal', false)).toEqual({})
     expect(reads.approvals).toHaveBeenLastCalledWith(false)
+  })
+
+  it('no figure until a page has read what it counts', () => {
+    Object.assign(state, { leave: undefined, notMarked: undefined })
+    expect(needs('principal')).toEqual({})
+    expect(needs('teacher')).toEqual({})
   })
 
   it('none on the Schools hub, and none for a count of nothing', () => {

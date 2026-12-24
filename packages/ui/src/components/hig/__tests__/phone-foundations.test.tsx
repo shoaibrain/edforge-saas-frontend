@@ -107,6 +107,21 @@ describe('MobilePageFrame, upright (#756 §5)', () => {
     expect(title.parentElement?.parentElement).toHaveClass('px-4', 'pb-2')
   })
 
+  it('offers a place for the school line right under the large title, before its line, only when asked', () => {
+    const view = (schoolLine: boolean) => (
+      <MobilePageFrame title="Students" subtitle="272 active" schoolLine={schoolLine}>
+        <p>list</p>
+      </MobilePageFrame>
+    )
+    const { container, rerender } = render(view(false))
+    expect(container.querySelector('[data-page-school-line]')).toBeNull()
+    rerender(view(true))
+    const title = screen.getByRole('heading', { level: 1, name: 'Students' })
+    const place = title.nextElementSibling
+    expect(place).toHaveAttribute('data-page-school-line')
+    expect(place?.nextElementSibling).toHaveTextContent('272 active')
+  })
+
   it('keeps the top bar clear at rest, raises its scroll edge over 28 and shows the title once the large title is under it (D3, R-45)', () => {
     const { scrollTo } = scroller()
     const { container } = render(

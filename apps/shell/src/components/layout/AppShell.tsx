@@ -5,11 +5,13 @@ import { useDockPlaceValue, useFramePageValue } from '@edforge/config/dock-place
 import { useRouter, useRouterState } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { OfflineBanner, TaskBar, useBreakpoint, useKeyboardOpen, useMediaQuery, useOnlineStatus, useShellScrollOwner } from '@edforge/ui'
+import { usePagePart } from '../../hooks/usePagePart'
 import { Sidebar } from './Sidebar'
 import { IconRail } from './IconRail'
 import { TopBar } from './TopBar'
 import { TaskTitleBar } from './TaskTitleBar'
 import { Dock } from './Dock'
+import { PageSchoolLines } from './PageSchoolLines'
 import { SkipLink } from './SkipLink'
 import { SchoolTransitionOverlay } from './SchoolTransitionOverlay'
 import { SignOutGuard } from './SignOutGuard'
@@ -71,24 +73,6 @@ export function usePageHeading(enabled: boolean): string {
 }
 
 /**
- * Whether the page on screen draws this part itself, so the shell leaves its own out (design 2.0.2: one head, one
- * offline line a page). Read once the page has rendered and again whenever it changes.
- */
-function usePagePart(selector: string, enabled: boolean): boolean {
-  const [found, setFound] = useState(false)
-  useLayoutEffect(() => {
-    const pane = document.getElementById('main-content')
-    if (!enabled || !pane) return
-    const read = () => setFound(!!pane.querySelector(selector))
-    read()
-    const observer = new MutationObserver(read)
-    observer.observe(pane, { childList: true, subtree: true })
-    return () => observer.disconnect()
-  }, [selector, enabled])
-  return enabled && found
-}
-
-/**
  * A task screen on a phone or a tablet in the hand (FS-8): Cancel, the task's
  * name and, on a phone without a save bar, the one filled button; no dock.
  * The page names the task through its frame; Cancel goes back by default.
@@ -135,6 +119,8 @@ export function AppShell({ children }: AppShellProps) {
   const onTaskScreen = (taskRoute || v2Task) && !chrome?.taskDone && !pushedPage
   const typing = useTextEntryFocused()
   const keyboardOpen = useKeyboardOpen()
+  // A list's search field lives in the dock, so the dock stays up over its keyboard (DK-13).
+  const [finding, setFinding] = useState(false)
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const wideScreen = useMediaQuery(`(min-width: ${WIDE_DESKTOP_PX}px)`)
   const choice = useSidebarCollapseStore((s) => s.collapsed)
@@ -181,7 +167,7 @@ export function AppShell({ children }: AppShellProps) {
   useEffect(endAppStart, [])
 
   // Task screens, a page that asks, and the soft keyboard hide the tabs (#717 §10.3, §10.5, plan §1.3).
-  const showTabs = !onTaskScreen && !chrome?.hideTabBar && !typing && !keyboardOpen
+  const showTabs = !onTaskScreen && !chrome?.hideTabBar && (finding || (!typing && !keyboardOpen))
   // A phone held either way has the dock and the phone's bar: one phone experience.
   const dockDevice = isPhone ? 'phone' : touchWide ? 'ipad' : null
   const showDock = dockDevice !== null && showTabs
@@ -262,7 +248,8 @@ export function AppShell({ children }: AppShellProps) {
         <div className={!wide ? 'h-full' : 'flex-1 min-h-0'}>{main}</div>
       </div>
       {isPhone && !onTaskScreen && <PhoneInstallBanner dockVisible={showDock} />}
-      {showDock && <Dock device={dockDevice} />}
+      {showDock && <Dock device={dockDevice} onFinding={setFinding} />}
+      <PageSchoolLines />
       <GlobalSearch />
     </div>
   )

@@ -1,11 +1,14 @@
 /**
  * What needs someone and has no hour (rulebook 5.1, TD-2): a titled card of
  * rows, each a 36px area tile, a line, a sub line and one tonal action. Beside
- * the day it wraps the action under the line; on a phone it stays on the row.
+ * the day it wraps the action under the line; on a phone the whole row is the
+ * link, with a chevron and no button (today.js `need`).
  * Nothing in it means it is not drawn (TD-3).
  */
 import { useId, type ReactNode } from 'react'
-import { cn } from '../../../utils'
+import { ChevronRight } from 'lucide-react'
+import { useIsPhone } from '../../../hooks/useBreakpoint'
+import { cn, focusRing } from '../../../utils'
 
 export interface NeedRow {
   key: string
@@ -15,6 +18,8 @@ export interface NeedRow {
   sub?: ReactNode
   subTone?: 'warning'
   action?: ReactNode
+  /** Where the action goes, and its words: on a phone the row is this link. */
+  open?: { href: string; label: string }
 }
 
 export interface OverviewNeedsProps {
@@ -29,6 +34,7 @@ export interface OverviewNeedsProps {
 
 export function OverviewNeeds({ title, rows, error, beside = false, className }: OverviewNeedsProps) {
   const id = useId()
+  const phone = useIsPhone()
   if (!error && rows.length === 0) return null
   return (
     <section aria-labelledby={id} className={cn('mb-5.5 flex min-w-0 flex-col gap-2', className)}>
@@ -37,27 +43,36 @@ export function OverviewNeeds({ title, rows, error, beside = false, className }:
       </div>
       {error ?? (
         <div className="overflow-hidden rounded-2xl border-[0.5px] border-separator bg-background-secondary">
-          {rows.map((r, i) => (
-            <div
-              key={r.key}
-              className={cn(
-                'flex items-center gap-3.5 px-4 py-3',
-                beside && 'flex-wrap phone:flex-nowrap',
-                i > 0 && 'border-t-[0.5px] border-separator',
-              )}
-            >
-              <span aria-hidden="true" className="grid h-9 w-9 flex-none place-items-center rounded-[10px] [&_svg]:h-5 [&_svg]:w-5">
-                {r.tile}
-              </span>
-              <span className={cn('min-w-0 flex-1', beside && 'basis-[calc(100%-64px)] phone:basis-auto')}>
-                <b className="block text-phone-subhead font-semibold leading-5">{r.title}</b>
-                {r.sub && (
-                  <span className={cn('block text-phone-footnote leading-4.5', r.subTone === 'warning' ? 'text-state-warning-fg' : 'text-text-secondary')}>{r.sub}</span>
+          {rows.map((r, i) => {
+            const link = phone ? r.open : undefined
+            const Row = link ? 'a' : 'div'
+            return (
+              <Row
+                key={r.key}
+                href={link?.href}
+                aria-label={link?.label}
+                className={cn(
+                  'flex items-center gap-3.5 px-4 py-3',
+                  beside && 'flex-wrap phone:flex-nowrap',
+                  i > 0 && 'border-t-[0.5px] border-separator',
+                  link && cn('text-inherit no-underline', focusRing),
                 )}
-              </span>
-              {r.action && <span className={cn('flex-none', beside && 'ml-12.5 phone:ml-0')}>{r.action}</span>}
-            </div>
-          ))}
+              >
+                <span aria-hidden="true" className="grid h-9 w-9 flex-none place-items-center rounded-[10px] [&_svg]:h-5 [&_svg]:w-5">
+                  {r.tile}
+                </span>
+                <span className={cn('min-w-0 flex-1', beside && 'basis-[calc(100%-64px)] phone:basis-auto')}>
+                  <b className="block text-phone-subhead font-semibold leading-5">{r.title}</b>
+                  {r.sub && (
+                    <span className={cn('block text-phone-footnote leading-4.5', r.subTone === 'warning' ? 'text-state-warning-fg' : 'text-text-secondary')}>{r.sub}</span>
+                  )}
+                </span>
+                {link
+                  ? <ChevronRight aria-hidden="true" strokeWidth={1.75} className="h-4.5 w-4.5 flex-none text-text-tertiary" />
+                  : r.action && <span className={cn('flex-none', beside && 'ml-12.5 phone:ml-0')}>{r.action}</span>}
+              </Row>
+            )
+          })}
         </div>
       )}
     </section>
