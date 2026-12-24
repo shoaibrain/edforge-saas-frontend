@@ -6,7 +6,7 @@
  * mark changes the seat's ring and word, and the tray at the top keeps the
  * list of who is not here. The consumer owns the marks (`roll`) and gets each
  * change through `onMark`; saving, and any offline queue, stay with the
- * consumer (`pending` reads "Saved on this phone · sends when online").
+ * consumer (`pending` draws the offline banner: marks save on this phone).
  * Once saved (`saved`), the tray becomes "Add a reason" rows and the save
  * bar goes; a change afterwards is the consumer's to reopen.
  *
@@ -35,7 +35,7 @@ import {
   type TouchEvent,
 } from 'react'
 import { useReducedMotion } from 'framer-motion'
-import { Check, CircleAlert, CircleCheck, PenLine, X } from 'lucide-react'
+import { Check, CircleAlert, CircleCheck, PenLine, WifiOff, X } from 'lucide-react'
 import { Trans, useTranslation } from '@edforge/i18n'
 import { cn } from '../../utils'
 import { Avatar } from '../Avatar'
@@ -446,7 +446,6 @@ export function RollCall({
   ) : (
     <>
       <span className="block whitespace-nowrap">{everydayCount}</span>
-      {pending && <small className="block text-xs leading-4 text-[rgb(var(--text-secondary))]">{t('attendanceRoll.pending')}</small>}
     </>
   )
 
@@ -475,6 +474,7 @@ export function RollCall({
         <Reasons entries={notHere} wordFor={wordFor} note={savedNote} onAddReason={onAddReason} t={t} />
       ) : (
         <>
+          {pending && <Banner icon="offline">{t('attendanceRoll.offlineBanner')}</Banner>}
           {changeNote && <Banner icon="change">{changeNote}</Banner>}
           <div className="mb-3.5 flex flex-wrap items-center gap-3">
             <span className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{hint ?? t('attendanceRoll.everydayHint')}</span>
@@ -522,7 +522,7 @@ export function RollCall({
         </section>
       ))}
 
-      {leaveLine && !saved && <p className="px-1 pt-3 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{leaveLine}</p>}
+      {leaveLine && !saved && <p className="px-1 pt-6.25 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{leaveLine}</p>}
 
       {safety ? (
         <>
@@ -759,7 +759,7 @@ const ViewSwitch = memo(function ViewSwitch({ view, onChange, t }: { view: Atten
           aria-pressed={view === v}
           onClick={() => onChange(v)}
           className={cn(
-            'h-9 min-w-11 rounded-[var(--radius-sm)] px-2.5 text-sm font-semibold transition-colors duration-[var(--duration-fast)] motion-reduce:transition-none',
+            'h-9 min-w-11 rounded-[var(--radius-sm)] px-2.5 text-sm font-semibold leading-5.5 transition-colors duration-[var(--duration-fast)] motion-reduce:transition-none',
             view === v
               ? 'bg-[rgb(var(--background-elevated))] text-[rgb(var(--text-primary))] shadow-[var(--shadow-raised)]'
               : 'text-[rgb(var(--text-secondary))]',
@@ -997,7 +997,7 @@ function Tray({ entries, names, wordFor, count, flyFrom, onUndo, onCameIn, inert
         <h2 id="ef-att-tray" className="ef-display m-0 text-lg font-semibold leading-6.5 text-[rgb(var(--text-primary))]">
           {allLate ? t('attendanceRoll.cameInLate') : t('attendanceRoll.notHere')}
         </h2>
-        <span className="text-phone-footnote text-[rgb(var(--text-secondary))]">{entries.length ? count : t('attendanceRoll.nobodyYet')}</span>
+        <span className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{entries.length ? count : t('attendanceRoll.nobodyYet')}</span>
       </div>
       <div className="flex min-h-11 flex-wrap items-start gap-x-4 gap-y-3 px-1 pb-3.5 pt-2">
         {entries.length === 0 && <p className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">{t('attendanceRoll.trayHint')}</p>}
@@ -1111,8 +1111,8 @@ const TrayItem = memo(function TrayItem({
 })
 
 /** The kit's quiet neutral banner: the saved note (R-13) and the change note (T-4). */
-function Banner({ icon, children }: { icon: 'saved' | 'change'; children: ReactNode }) {
-  const Icon = icon === 'saved' ? CircleCheck : PenLine
+function Banner({ icon, children }: { icon: 'saved' | 'change' | 'offline'; children: ReactNode }) {
+  const Icon = icon === 'saved' ? CircleCheck : icon === 'offline' ? WifiOff : PenLine
   return (
     <p className="m-0 mb-4 flex items-start gap-3 rounded-[12px] bg-[rgb(var(--background-tertiary))] px-3.5 py-3 text-sm leading-5 text-[rgb(var(--text-primary))]">
       <Icon aria-hidden="true" className="mt-px h-4.5 w-4.5 flex-none" />
@@ -1167,7 +1167,7 @@ function Reasons({
                     onClick={() => onAddReason(entry.personId)}
                     aria-label={entry.reason ? t('attendanceRoll.changeReasonFor', { name: entry.name }) : t('attendanceRoll.addReasonFor', { name: entry.name })}
                     className={cn(
-                      'inline-flex min-h-9 flex-none items-center gap-2 rounded-full bg-[rgb(var(--background-tertiary))] pl-3 pr-3.5 text-sm font-medium text-[rgb(var(--text-primary))]',
+                      'inline-flex min-h-9 flex-none items-center gap-2 rounded-full bg-[rgb(var(--background-tertiary))] pl-3 pr-3.5 text-sm font-medium leading-5.5 text-[rgb(var(--text-primary))]',
                       'transition-colors duration-[var(--duration-fast)] hover:bg-[rgb(var(--tint-soft))] hover:text-[rgb(var(--tint-ink))] motion-reduce:transition-none',
                       'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--tint))]',
                     )}
