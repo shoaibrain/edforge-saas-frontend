@@ -8,15 +8,12 @@
  * dropped).
  *
  * The form controls are @edforge/ui primitives (Select/Input/Checkbox/Textarea),
- * so the dropdowns are Headless UI listboxes — assert via the open-and-pick
- * pattern (`getByRole('button')` → click → `findByRole('option')`), not native
- * `<select>` DOM. Only Modal/ModalFooter/Button are stubbed; the form controls
+ * so the dropdowns are native `<select>` elements (role `combobox`). Only Modal/ModalFooter/Button are stubbed; the form controls
  * are the real primitives.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react'
 import type * as EdforgeUi from '@edforge/ui'
 import { getDisplayName, listDescriptorUris } from '@aibrains/shared-types'
 
@@ -56,19 +53,18 @@ describe('EditDemographicsModal', () => {
   })
 
   it('populates the sex dropdown from listDescriptorUris("SexDescriptor")', async () => {
-    const user = userEvent.setup()
     render(<EditDemographicsModal student={makeStudent()} onClose={() => {}} />)
 
-    // Open the Sex listbox (the trigger is labelled "Sex" via the Field label).
-    await user.click(screen.getByRole('button', { name: 'Sex' }))
+    // The Sex select is labelled "Sex" via the Field label.
+    const sex = within(screen.getByRole('combobox', { name: 'Sex' }))
 
     // The "not specified" placeholder leads, followed by each SexDescriptor URI
     // rendered through getDisplayName.
-    expect(await screen.findByRole('option', { name: '— Not specified —' })).toBeInTheDocument()
+    expect(sex.getByRole('option', { name: '— Not specified —' })).toBeInTheDocument()
     const expectedLabels = listDescriptorUris('SexDescriptor').map((uri) => getDisplayName(uri, 'en'))
     expect(expectedLabels.length).toBeGreaterThanOrEqual(1)
     for (const label of expectedLabels) {
-      expect(screen.getByRole('option', { name: label })).toBeInTheDocument()
+      expect(sex.getByRole('option', { name: label })).toBeInTheDocument()
     }
   })
 
@@ -119,7 +115,7 @@ describe('EditDemographicsModal', () => {
 
     // Sex select trigger reflects the hydrated descriptor's display name.
     const sexLabel = getDisplayName('uri://ed-fi.org/SexDescriptor#Male', 'en')
-    expect(screen.getByRole('button', { name: 'Sex' })).toHaveTextContent(sexLabel)
+    expect(screen.getByRole('combobox', { name: 'Sex' })).toHaveDisplayValue(sexLabel)
 
     // Ethnicity + scholarship inputs hydrate from the student.
     expect(screen.getByDisplayValue('uri://ed-fi.org/EthnicityDescriptor#Dalit')).toBeInTheDocument()

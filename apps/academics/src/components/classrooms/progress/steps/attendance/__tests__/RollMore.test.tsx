@@ -109,7 +109,7 @@ describe('Roll call: P, A, L on the row; Excused, Remote and a note behind ⋯ (
       expect(more('Aafrin Khatun')).toHaveTextContent('E')
       expect(screen.getByText('3 present · 0 absent · 0 late · 1 excused')).toBeInTheDocument()
       // Excused asks a reason, like an absence.
-      expect(screen.getByRole('button', { name: 'Reason for Aafrin Khatun' })).toBeInTheDocument()
+      expect(screen.getByRole('combobox', { name: 'Reason for Aafrin Khatun' })).toBeInTheDocument()
     })
 
     it('Remote shows R and counts as present, told apart', async () => {

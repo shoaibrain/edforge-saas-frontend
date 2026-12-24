@@ -79,7 +79,7 @@ export function EnrollExistingStudentModal({
   student,
 }: EnrollExistingStudentModalProps) {
   const schoolId = useActiveSchoolId() || ''
-  const firstFieldRef = useRef<HTMLButtonElement>(null)
+  const firstFieldRef = useRef<HTMLSelectElement>(null)
   const enrollMutation = useCreateEnrollment()
   const { options: filteredGradeOptions } = useSchoolEnabledGradeOptions(schoolId || null)
 

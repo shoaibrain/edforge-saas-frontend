@@ -43,8 +43,9 @@ async function openDialog() {
 }
 
 async function pick(user: User, scope: HTMLElement, label: RegExp, option: string) {
-  await user.click(within(scope).getByRole('button', { name: label }))
-  await user.click(await screen.findByRole('option', { name: option }))
+  const select = within(scope).getByRole('combobox', { name: label })
+  await within(select).findByRole('option', { name: option })
+  await user.selectOptions(select, option)
 }
 
 async function setDate(user: User, scope: HTMLElement, label: RegExp, value: string) {
@@ -76,7 +77,7 @@ describe('Assign to School', () => {
   it('submits with Department, End Date and Position Title left empty, omitting them from the body', async () => {
     const user = userEvent.setup()
     const dialog = await open()
-    await waitFor(() => expect(within(dialog).getByRole('button', { name: /^School/ })).toBeEnabled())
+    await waitFor(() => expect(within(dialog).getByRole('combobox', { name: /^School/ })).toBeEnabled())
 
     await pick(user, dialog, /^School/, 'Hillside School')
     await pick(user, dialog, /^Role/, 'Teacher')
@@ -104,7 +105,7 @@ describe('Assign to School', () => {
   it('catches an end date before the begin date', async () => {
     const user = userEvent.setup()
     const dialog = await open()
-    await waitFor(() => expect(within(dialog).getByRole('button', { name: /^School/ })).toBeEnabled())
+    await waitFor(() => expect(within(dialog).getByRole('combobox', { name: /^School/ })).toBeEnabled())
     await pick(user, dialog, /^School/, 'Hillside School')
     await pick(user, dialog, /^Role/, 'Teacher')
     await setDate(user, dialog, /^Begin Date/, '2026-04-14')

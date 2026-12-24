@@ -371,16 +371,14 @@ describe('CoursesTab list', () => {
 
 describe('CoursesTab archive (acadCourseArchive)', () => {
   const pickStatus = async (label: string) => {
-    await userEvent.click(screen.getByRole('button', { name: /^Status/ }))
-    await userEvent.click(await screen.findByRole('option', { name: label }))
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /^Status/ }), label)
   }
 
   it('offers no Archived filter and no Archive while the flag is off', async () => {
     search = { view: 'list', sel: 'alg1' }
     renderTab()
-    await userEvent.click(screen.getByRole('button', { name: /^Status/ }))
-    expect(screen.queryByRole('option', { name: 'Archived' })).not.toBeInTheDocument()
-    await userEvent.keyboard('{Escape}')
+    const status = screen.getByRole('combobox', { name: /^Status/ })
+    expect(within(status).queryByRole('option', { name: 'Archived' })).not.toBeInTheDocument()
     const ql = screen.getByRole('complementary', { name: 'Algebra I' })
     await userEvent.click(within(ql).getByRole('button', { name: 'More for Algebra I' }))
     expect(screen.queryByRole('menuitem', { name: 'Archive course' })).not.toBeInTheDocument()

@@ -98,15 +98,14 @@ describe('CloseClassroomPage', () => {
   it('offers classrooms of the course with enough seats, the first by default', async () => {
     const user = userEvent.setup()
     renderClose()
-    const select = screen.getByRole('button', { name: /Move them to/ })
-    expect(select).toHaveTextContent('UKG Section B · Sita Rai')
+    const select = screen.getByRole('combobox', { name: /Move them to/ })
+    expect(select).toHaveDisplayValue(/UKG Section B · Sita Rai/)
     expect(screen.queryByText(/optional/)).toBeNull()
-    await user.click(select)
     expect(screen.getByRole('option', { name: /UKG Section B · Sita Rai/ })).toHaveTextContent('18 seats free')
-    expect(screen.getByRole('option', { name: /UKG Section D/ })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('option', { name: /UKG Section D/ })).toBeDisabled()
     expect(screen.getByRole('option', { name: /UKG Section D/ })).toHaveTextContent('Not enough seats (1 free)')
-    await user.click(screen.getByRole('option', { name: "Don't move: end their place here" }))
-    expect(screen.getByRole('button', { name: /Move them to/ })).toHaveTextContent("Don't move: end their place here")
+    await user.selectOptions(select, "Don't move: end their place here")
+    expect(select).toHaveDisplayValue("Don't move: end their place here")
   })
 
   it('names the group by the grades its students are in, and skips the choice with nowhere to move', () => {
@@ -114,7 +113,7 @@ describe('CloseClassroomPage', () => {
     otherClassrooms = false
     renderClose()
     expect(screen.getByText('2 ECD students')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Move them to/ })).toBeNull()
+    expect(screen.queryByRole('combobox', { name: /Move them to/ })).toBeNull()
     expect(screen.getByText('There is no other classroom of this course this year, so their place here ends.')).toBeInTheDocument()
   })
 
@@ -141,8 +140,7 @@ describe('CloseClassroomPage', () => {
     apiPost.mockResolvedValue({ section, moved: 0, ended: 4 })
     const user = userEvent.setup()
     const { onCancel, onClosed } = renderClose()
-    await user.click(screen.getByRole('button', { name: /Move them to/ }))
-    await user.click(screen.getByRole('option', { name: "Don't move: end their place here" }))
+    await user.selectOptions(screen.getByRole('combobox', { name: /Move them to/ }), "Don't move: end their place here")
     await user.click(screen.getByRole('radio', { name: 'Made by mistake' }))
     await user.click(screen.getByRole('button', { name: 'Close classroom today' }))
     await waitFor(() => expect(onClosed).toHaveBeenCalled())

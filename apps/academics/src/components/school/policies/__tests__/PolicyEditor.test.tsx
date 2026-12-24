@@ -55,8 +55,7 @@ const renderEditor = (policy: GradingPolicyResponse = standard, policies: Gradin
   )
 
 async function makeDivisionPolicy(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole('button', { name: 'GPA scale' }))
-  await user.click(await screen.findByRole('option', { name: '5.0' }))
+  await user.selectOptions(screen.getByRole('combobox', { name: 'GPA scale' }), '5.0')
   await user.click(screen.getByRole('checkbox', { name: /Use NG/ }))
   await user.click(screen.getByRole('radio', { name: /^Division/ }))
   await user.click(screen.getByRole('button', { name: 'Add a division' }))

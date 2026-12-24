@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { YearEndFlow } from '../YearEndFlow'
@@ -68,8 +68,7 @@ const wrap = (canPromote = true, years: { id: string; name: string; status: stri
   )
 
 async function chooseNextYear() {
-  await userEvent.click(await screen.findByRole('button', { name: /Students move up into/ }))
-  await userEvent.click(screen.getByRole('option', { name: '2084' }))
+  await userEvent.selectOptions(await screen.findByRole('combobox', { name: /Students move up into/ }), '2084')
 }
 
 beforeEach(() => {
@@ -105,8 +104,7 @@ describe('YearEndFlow — promote students', () => {
     wrap()
     await chooseNextYear()
     await screen.findByText('Bikash Thapa')
-    await userEvent.click(screen.getByRole('button', { name: 'Decision for Bikash Thapa' }))
-    await userEvent.click(screen.getByRole('option', { name: 'Move up to Grade 6' }))
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Decision for Bikash Thapa' }), 'Move up to Grade 6')
     expect(screen.getByText('Changed from the suggestion')).toBeInTheDocument()
     const apply = screen.getByRole('button', { name: 'Apply for Grade 5' })
     expect(apply).toBeDisabled()
@@ -158,8 +156,9 @@ describe('YearEndFlow — promote students', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Grade 6' }))
     expect(await screen.findByText('Dipa Gurung')).toBeInTheDocument()
     expect(screen.getByText('1 graduates and leaves the school today')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Decision for Dipa Gurung' }))
-    expect(screen.queryByRole('option', { name: /Move up/ })).not.toBeInTheDocument()
+    const decision = screen.getByRole('combobox', { name: 'Decision for Dipa Gurung' })
+    expect(within(decision).getByRole('option', { name: /Graduate/ })).toBeInTheDocument()
+    expect(within(decision).queryByRole('option', { name: /Move up/ })).not.toBeInTheDocument()
   })
 
   it('shows suggestions but no apply for a role that cannot commit', async () => {
@@ -194,8 +193,9 @@ describe('YearEndFlow — target year', () => {
 
   it('lists only years starting after this one ends, by start date, with their dates', async () => {
     wrap(true, [LATER, DATED_FROM, OVERLAP, SOONER], DATED_FROM)
-    await userEvent.click(await screen.findByRole('button', { name: /Students move up into/ }))
-    const names = screen.getAllByRole('option').map((o) => o.textContent)
+    const target = await screen.findByRole('combobox', { name: /Students move up into/ })
+    // The first option is the placeholder.
+    const names = within(target).getAllByRole('option').slice(1).map((o) => o.textContent)
     expect(names).toHaveLength(2)
     expect(names[0]).toMatch(/^2084 · .*2027/)
     expect(names[1]).toMatch(/^2085 · .*2028/)
@@ -205,8 +205,8 @@ describe('YearEndFlow — target year', () => {
   it('falls back to years that overlap, with a note, when none starts after the end', async () => {
     wrap(true, [DATED_FROM, OVERLAP], DATED_FROM)
     expect(await screen.findByText('No year starts after 2083 ends, so years that overlap it are listed. Check the dates before choosing.')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: /Students move up into/ }))
-    expect(screen.getByRole('option', { name: /^Overlap · / })).toBeInTheDocument()
+    const target = screen.getByRole('combobox', { name: /Students move up into/ })
+    expect(within(target).getByRole('option', { name: /^Overlap · / })).toBeInTheDocument()
   })
 })
 

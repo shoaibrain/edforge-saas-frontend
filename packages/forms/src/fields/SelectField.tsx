@@ -93,7 +93,7 @@ export const SelectField = forwardRef<HTMLSelectElement, SelectFieldProps>(
         rules={rules}
         render={({ field }) => (
           <Select
-            ref={ref as Ref<HTMLButtonElement>}
+            ref={ref as Ref<HTMLSelectElement>}
             className={className}
             buttonClassName={selectClassName}
             leadingIcon={Icon ? <Icon className="h-4 w-4" /> : undefined}

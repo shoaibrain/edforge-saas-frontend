@@ -40,57 +40,40 @@ function ComboboxHarness() {
 }
 
 describe('Select', () => {
-  it('opens with keyboard/mouse and selects an enabled option', async () => {
+  it('is the browser\'s own select, so its own picker opens on every device (ruling 00:26)', async () => {
     const user = userEvent.setup()
     render(<SelectHarness />)
 
-    const trigger = screen.getByRole('button', { name: /School type/ })
-    await user.click(trigger)
-    await user.click(await screen.findByRole('option', { name: /High School/ }))
-
-    expect(trigger.textContent).toContain('High School')
+    const select = screen.getByRole('combobox', { name: /School type/ }) as HTMLSelectElement
+    expect(select.tagName).toBe('SELECT')
+    expect(select).toHaveDisplayValue('Choose a school type')
+    await user.selectOptions(select, 'High School, Grades 9–12')
+    expect(select).toHaveDisplayValue('High School, Grades 9–12')
+    expect(select.value).toBe('high')
   })
 
-  it('closes the moment an option is chosen, so no list is left over the next field', async () => {
-    const user = userEvent.setup()
-    render(<SelectHarness />)
-
-    await user.click(screen.getByRole('button', { name: /School type/ }))
-    await user.click(screen.getByRole('option', { name: /Elementary/ }))
-
-    expect(screen.queryByRole('listbox')).toBeNull()
-    expect(screen.queryByRole('option')).toBeNull()
+  it('keeps disabled options and the placeholder out of reach unless it can be cleared', () => {
+    const { rerender } = render(<Select label="School type" value="elementary" onChange={() => {}} options={schoolOptions} placeholder="None" />)
+    const options = screen.getAllByRole('option') as HTMLOptionElement[]
+    expect(options.map((o) => [o.textContent, o.disabled])).toEqual([
+      ['None', true],
+      ['Elementary', false],
+      ['Middle', true],
+      ['High School, Grades 9–12', false],
+    ])
+    rerender(<Select label="School type" value="elementary" onChange={() => {}} options={schoolOptions} placeholder="None" clearable />)
+    expect((screen.getAllByRole('option')[0] as HTMLOptionElement).disabled).toBe(false)
   })
 
-  it('draws the open list on an opaque surface above the fields after it', async () => {
+  it('answers null when the cleared placeholder is chosen', async () => {
     const user = userEvent.setup()
-    render(<SelectHarness />)
-
-    await user.click(screen.getByRole('button', { name: /School type/ }))
-    const classes = screen.getByRole('listbox').className.split(/\s+/)
-    expect(classes).toContain('bg-[rgb(var(--background-elevated))]')
-    expect(classes).toContain('z-50')
-  })
-
-  it('sizes the dropdown panel to its content, not the trigger width', async () => {
-    // Guards the narrow-trigger truncation bug: a fit-content trigger (e.g. the
-    // wizard "Address Type" select) must not clip option labels. The panel grows
-    // to fit content (w-max) while staying at least as wide as the trigger
-    // (min-w-[var(--button-width)], the Headless UI v2 anchor var) — never a
-    // plain w-full that locks to a narrow trigger.
-    const user = userEvent.setup()
-    render(<SelectHarness />)
-
-    await user.click(screen.getByRole('button', { name: /School type/ }))
-    const panel = screen.getByRole('listbox')
-    expect(panel.className).toContain('w-max')
-    expect(panel.className).toContain('min-w-[var(--button-width)]')
-    expect(panel.className.split(/\s+/)).not.toContain('w-full')
+    const onChange = vi.fn()
+    render(<Select label="School type" value="elementary" onChange={onChange} options={schoolOptions} placeholder="None" clearable />)
+    await user.selectOptions(screen.getByRole('combobox', { name: /School type/ }), 'None')
+    expect(onChange).toHaveBeenCalledWith(null)
   })
 
   it('applies className to the control wrapper even without a label', () => {
-    // Label-less Selects (aria-labelled filters/action menus) must still honor
-    // className for sizing — the no-label branch previously dropped it.
     render(
       <Select
         aria-label="Filter"
@@ -100,8 +83,8 @@ describe('Select', () => {
         options={schoolOptions}
       />
     )
-    const trigger = screen.getByRole('button', { name: /Filter/ })
-    expect(trigger.parentElement?.className).toContain('w-44')
+    const select = screen.getByRole('combobox', { name: /Filter/ })
+    expect(select.parentElement?.className).toContain('w-44')
   })
 
   it('renders invalid field state and error message', () => {
@@ -115,8 +98,8 @@ describe('Select', () => {
       />
     )
 
-    const trigger = screen.getByRole('button', { name: /Calendar system/ })
-    expect(trigger.getAttribute('aria-invalid')).toBe('true')
+    const select = screen.getByRole('combobox', { name: /Calendar system/ })
+    expect(select.getAttribute('aria-invalid')).toBe('true')
     expect(screen.getByRole('alert').textContent).toBe('Calendar system is required')
   })
 })

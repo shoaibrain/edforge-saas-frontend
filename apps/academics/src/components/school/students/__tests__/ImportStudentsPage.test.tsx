@@ -242,10 +242,8 @@ describe('ImportStudentsPage', () => {
     expect(screen.getByRole('button', { name: 'Check the rows' })).toBeDisabled()
     expect(screen.getByLabelText('Remember these matches for the next file')).toBeChecked()
 
-    await user.click(screen.getByRole('button', { name: 'Column for Full name' }))
-    await user.click(await screen.findByRole('option', { name: 'Student' }))
-    await user.click(screen.getByRole('button', { name: 'Column for Birthday' }))
-    await user.click(await screen.findByRole('option', { name: 'Born on' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Column for Full name' }), 'Student')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Column for Birthday' }), 'Born on')
     await user.click(screen.getByRole('button', { name: 'Check the rows' }))
     expect(apiPut).toHaveBeenCalledWith('/academics/schools/school-1/import-mappings/other', { columns: { fullName: 'Student', dateOfBirth: 'Born on', gender: 'Sex', gradeLevel: 'Class' } })
     expect(await screen.findByRole('group', { name: 'Rows by what will happen' })).toBeInTheDocument()
