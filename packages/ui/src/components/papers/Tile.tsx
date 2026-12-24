@@ -21,11 +21,16 @@ export interface TileProps extends PreviewProps, DetailsProps {
   min?: number
   /** Left out by a find, as the kit hides a tile. */
   hidden?: boolean
+  /** Names the place for a drop (useDrop's places carry data-doc). */
+  doc?: string
+  /** Files held over the page will land here. */
+  aim?: boolean
+  className?: string
 }
 
 /** Preview, Details and Status standing on a shelf. The whole tile is the control. */
 export const Tile = forwardRef<HTMLButtonElement, TileProps>(function Tile(
-  { onOpen, onAdd, current, still, stand, min = 0, hidden, name, line, status, ...preview },
+  { onOpen, onAdd, current, still, stand, min = 0, hidden, doc, aim, className, name, line, status, ...preview },
   ref,
 ) {
   const { t } = useTranslation('common')
@@ -36,8 +41,9 @@ export const Tile = forwardRef<HTMLButtonElement, TileProps>(function Tile(
     <button
       ref={ref}
       type="button"
-      className={`ed-doc${blank ? ' is-blank' : ''}`}
+      className={`ed-doc${blank ? ' is-blank' : ''}${aim ? ' ed-aim' : ''}${className ? ` ${className}` : ''}`}
       data-kind={preview.kind}
+      data-doc={doc}
       style={{ width: Math.max(b.w, min) }}
       aria-current={current ? 'true' : undefined}
       disabled={still}

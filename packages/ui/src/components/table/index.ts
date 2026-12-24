@@ -42,3 +42,5 @@ export {
   type BulkScope,
 } from './sheet'
 export { RoleTable, sheetFor, type RoleSheets, type RoleTableProps } from './roles'
+
+export { publishBarLine, useBarLine, type BarLine } from './bar-line'

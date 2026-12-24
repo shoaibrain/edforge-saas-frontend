@@ -237,6 +237,7 @@
     "allSchoolsCount": "All schools · {{n}}"
   },
   "phoneTabs": {
+    "curriculum": "Curriculum",
     "calendar": "Calendar",
     "today": "Today",
     "classes": "Classes",
