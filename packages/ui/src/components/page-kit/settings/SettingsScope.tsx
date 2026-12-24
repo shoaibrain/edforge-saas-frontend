@@ -43,7 +43,7 @@ export function SettingsScope(props: SettingsScopeProps) {
         <Link
           aria-hidden="true"
           strokeWidth={1.75}
-          className="h-4 w-4 flex-none text-[rgb(var(--text-tertiary))]"
+          className="h-4.5 w-4.5 flex-none text-[rgb(var(--text-tertiary))]"
         />
         {t("settingsKit.setByOrganization", {
           schools: count,
@@ -61,7 +61,7 @@ export function SettingsScope(props: SettingsScopeProps) {
       <Pencil
         aria-hidden="true"
         strokeWidth={1.75}
-        className="h-4 w-4 flex-none text-[rgb(var(--tint-ink))]"
+        className="h-4.5 w-4.5 flex-none text-[rgb(var(--tint-ink))]"
       />
       {t("settingsKit.changedBySchool", {
         defaultValue: "Changed by this school",
@@ -69,7 +69,7 @@ export function SettingsScope(props: SettingsScopeProps) {
       {props.what ? <> · {props.what}</> : null}{" "}
       <button
         type="button"
-        className="ef-tlink"
+        className="ef-tlink -my-1! mx-0! px-0! py-1!"
         onClick={props.onUseOrganization}
       >
         {t("settingsKit.useOrganization", {

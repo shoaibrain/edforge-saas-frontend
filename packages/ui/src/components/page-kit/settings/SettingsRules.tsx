@@ -70,7 +70,7 @@ export function SettingValue({
   describedBy,
   onPress,
 }: SettingValueProps) {
-  if (readOnly) return <b className="font-semibold">{children}</b>;
+  if (readOnly) return <b className="font-bold">{children}</b>;
   return (
     <button
       type="button"

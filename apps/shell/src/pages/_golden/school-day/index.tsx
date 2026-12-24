@@ -56,7 +56,7 @@ type State = (typeof STATES)[number];
 const SCHOOLS = { one: 1, few: 3, many: 300 } as const;
 type Size = keyof typeof SCHOOLS;
 
-const SUMMARY = "A student is late after 9:45 AM";
+const SUMMARY = "A student is late after 9:45 AM";
 const DETAIL = "Teachers see it from tomorrow morning";
 const CHANGE_ID = "school-day-change";
 
@@ -77,13 +77,13 @@ const TARGETS: Record<"few" | "many", Target[]> = {
     },
     {
       name: "Quarry Hill School",
-      line: "Uses the organization’s time, 9:40 AM",
+      line: "Uses the organization’s time, 9:40 AM",
       schools: 1,
       checked: false,
     },
     {
       name: "Fenwick Prep",
-      line: "Changed it to 9:35 AM itself · left as it is",
+      line: "Changed it to 9:35 AM itself · left as it is",
       schools: 1,
       checked: false,
     },
@@ -97,7 +97,7 @@ const TARGETS: Record<"few" | "many", Target[]> = {
     },
     {
       name: "Schools that use the organization’s time",
-      line: "212 schools · they keep 9:40 AM unless you include them",
+      line: "212 schools · they keep 9:40 AM unless you include them",
       schools: 212,
       checked: false,
     },
@@ -162,7 +162,7 @@ export default function SchoolDayGolden() {
   const changed =
     !readOnly &&
     (state === "changed" || state === "apply" || state === "saved");
-  const late = changed ? "9:45 AM" : "9:40 AM";
+  const late = changed ? "9:45 AM" : "9:40 AM";
 
   const v = (text: ReactNode, on?: boolean) => (
     <SettingValue readOnly={readOnly} changed={on} describedBy={CHANGE_ID}>
@@ -193,14 +193,14 @@ export default function SchoolDayGolden() {
       >
         <SettingsRules>
           <SettingsRule icon={Sunrise}>
-            School runs {v("Monday to Friday")}, from {v("9:30 AM")} to{" "}
-            {v("4:00 PM")}
+            School runs {v("Monday to Friday")}, from {v("9:30 AM")} to{" "}
+            {v("4:00 PM")}
           </SettingsRule>
           <SettingsRule icon={Clock}>
             The day has {v("8 periods")} of {v("45 minutes")}, back to back
           </SettingsRule>
           <SettingsRule icon={Utensils}>
-            Lunch is {v("11:45 AM to 12:15 PM")}, after Period 3
+            Lunch is {v("11:45 AM to 12:15 PM")}, after Period 3
           </SettingsRule>
         </SettingsRules>
       </SettingsSection>
@@ -224,10 +224,10 @@ export default function SchoolDayGolden() {
       >
         <SettingsRules>
           <SettingsRule icon={Sun}>
-            Before-school care opens at {v("7:15 AM")}
+            Before-school care opens at {v("7:15 AM")}
           </SettingsRule>
           <SettingsRule icon={Moon}>
-            After-school care runs until {v("6:00 PM")}, for families who signed
+            After-school care runs until {v("6:00 PM")}, for families who signed
             up
           </SettingsRule>
         </SettingsRules>
@@ -286,14 +286,14 @@ export default function SchoolDayGolden() {
         busy={state === "loading"}
         banner={
           state === "offline" ? (
-            <OfflineBanner offline since="10:40 AM" />
+            <OfflineBanner offline since="10:40 AM" />
           ) : undefined
         }
       >
         {body}
         {changed && state !== "saved" ? <SaveBarRoom /> : null}
       </SettingsPage>
-      {(state === "changed" || state === "apply") && !readOnly ? (
+      {state === "changed" && !readOnly ? (
         <SaveBar
           state="changed"
           summary={<span id={CHANGE_ID}>{SUMMARY}</span>}
