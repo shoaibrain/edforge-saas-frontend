@@ -114,7 +114,14 @@ export default function DrivePage() {
   }
 
   // The afternoon trip runs the route backwards, from school, on the drop times.
-  const ordered = runDirection === 'to_school' ? (route.stopList ?? []) : [...(route.stopList ?? [])].reverse()
+  const stopList = route.stopList ?? []
+  // The afternoon runs its own order: by drop time when every stop has one.
+  const ordered =
+    runDirection === 'to_school'
+      ? stopList
+      : stopList.every((s) => s.dropTime)
+        ? [...stopList].sort((a, b) => a.dropTime!.localeCompare(b.dropTime!))
+        : [...stopList].reverse()
   const timeAt = (stop: (typeof ordered)[number]) => atClock(runDirection === 'to_school' ? stop.pickupTime : stop.dropTime)
   // The stop line writes times bare ("8:12"), as the frame does.
   const bare = (time?: string) => time && clock.formatToParts(new Date(`2000-01-01T${time}`)).filter((p) => p.type !== 'dayPeriod').map((p) => p.value).join('').trim()
