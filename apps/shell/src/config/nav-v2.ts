@@ -378,3 +378,57 @@ export function v2NavGroups(role: V2Role): NavItemGroup[] {
   }
   return groups
 }
+
+interface V2PlaceRoute {
+  /** The design route (`$params` kept). */
+  route: string
+  /** i18n key under `nav:phoneTabs`, when the frame draws the place. */
+  labelKey?: string
+  /** The design's word for the place. */
+  word: string
+}
+
+const PLACE_ROUTES = new Map<V2Role, V2PlaceRoute[]>()
+
+/**
+ * Every place the role reaches from its sidebar, dock or a module's places, at its design route. The frame draws no
+ * trail on these pages, and a crumb at one of them reads the place's word ("Classes", not the old "Classrooms").
+ */
+function rolePlaceRoutes(role: V2Role): readonly V2PlaceRoute[] {
+  let list = PLACE_ROUTES.get(role)
+  if (!list) {
+    const found = new Map<string, V2PlaceRoute>()
+    const add = (leaf: NavLeaf) => {
+      const route = leaf.place ? ROUTES[leaf.place] : undefined
+      if (!route || !leaf.place || found.has(route)) return
+      found.set(route, { route, labelKey: META[leaf.place]?.labelKey, word: leaf.word ?? leaf.place })
+    }
+    const visit = (entry: NavEntry) => {
+      for (const leaf of entry.choice ?? [entry]) {
+        const module = leaf.module as V2Module | undefined
+        if (module && MODULES[module]) for (const e of [...MODULES[module].dock, ...MODULES[module].more]) visit(e)
+        else add(leaf)
+      }
+    }
+    for (const entry of [...PERSONAS[role].dock, ...PERSONAS[role].more]) visit(entry)
+    list = [...found.values()]
+    PLACE_ROUTES.set(role, list)
+  }
+  return list
+}
+
+/** The role's place whose design route is exactly this path ($params match any one segment), or null. */
+export function placeRouteAt(pathname: string, role: V2Role): V2PlaceRoute | null {
+  const segs = pathname.replace(/\/+$/, '').split('/').filter(Boolean)
+  return (
+    rolePlaceRoutes(role).find((p) => {
+      const parts = p.route.split('/').filter(Boolean)
+      return parts.length === segs.length && parts.every((part, i) => part.startsWith('$') || part === segs[i])
+    }) ?? null
+  )
+}
+
+/** Whether the path is a place's own page for any role (a driver's Drive, a helper's Trip): the frame draws no trail there. */
+export function isPlacePage(pathname: string): boolean {
+  return (Object.keys(PERSONAS) as V2Role[]).some((role) => placeRouteAt(pathname, role) !== null)
+}
