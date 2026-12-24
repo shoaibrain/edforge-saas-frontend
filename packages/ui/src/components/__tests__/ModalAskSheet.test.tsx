@@ -12,13 +12,11 @@ const sheet = (props: Partial<Parameters<typeof Modal>[0]>) => {
 }
 
 describe('Modal question sheet spacing', () => {
-  it('marks a sheet that only asks', () => {
-    expect(sheet({ showCloseButton: false }).classList).toContain('ef-sheet--ask')
+  it('marks a sheet that says it is a question', () => {
+    expect(sheet({ question: true, showCloseButton: false }).classList).toContain('ef-sheet--ask')
   })
 
-  it('leaves a sheet with a close button or a pinned footer alone', () => {
-    expect(sheet({}).classList).not.toContain('ef-sheet--ask')
-    document.body.innerHTML = ''
-    expect(sheet({ showCloseButton: false, footer: <button type="button">Save</button> }).classList).not.toContain('ef-sheet--ask')
+  it('leaves a busy form sheet alone when its close button hides', () => {
+    expect(sheet({ showCloseButton: false }).classList).not.toContain('ef-sheet--ask')
   })
 })

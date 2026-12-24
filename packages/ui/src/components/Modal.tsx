@@ -110,6 +110,12 @@ export interface ModalProps {
    * @default true
    */
   showCloseButton?: boolean
+  /**
+   * The sheet only asks (words and buttons, no fields): its text sits 12px
+   * under the title, as the drawn confirm sheets. No effect off the sheet.
+   * @default false
+   */
+  question?: boolean
   /** Additional className for the dialog panel (dialog presentation only) */
   className?: string
   /**
@@ -174,14 +180,13 @@ export function Modal({
   closeDisabled = false,
   presentation = 'dialog',
   sheetHeight,
+  question = false,
 }: ModalProps) {
   const isPhone = useIsPhone()
   const handleClose = closeDisabled ? () => undefined : onClose
   const asSheet = presentation === 'sheet' || ((presentation === 'auto' || presentation === 'panel') && isPhone)
 
   if (asSheet) {
-    // A sheet that only asks (words and buttons, no close button) sets its text further under the title.
-    const asks = !showCloseButton && !!description && !footer
     return (
       <Sheet
         open={open}
@@ -194,7 +199,7 @@ export function Modal({
         height={sheetHeight ?? (FULL_HEIGHT_SIZES.has(size) ? 'full' : 'auto')}
         showCloseButton={showCloseButton}
         closeLabel="Close modal"
-        className={asks ? 'ef-sheet--ask' : undefined}
+        className={question ? 'ef-sheet--ask' : undefined}
       >
         {children}
       </Sheet>
