@@ -372,4 +372,13 @@ describe('<RollCall> past days (not marked, clear, read only)', () => {
     expect(spy).not.toHaveBeenCalled()
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
   })
+
+  it('save blocked: the button is off and nothing is saved', () => {
+    const onSave = vi.fn()
+    render(<Harness initial={day} showNotMarked saveBlocked onSave={onSave} />)
+    const button = screen.getAllByRole('button', { name: 'Save attendance' })[0]
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(button)
+    expect(onSave).not.toHaveBeenCalled()
+  })
 })

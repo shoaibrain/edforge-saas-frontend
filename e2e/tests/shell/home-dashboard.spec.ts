@@ -29,8 +29,9 @@ test.describe('Role-flavored home — Student', () => {
 
   test('Student lands on the student portal home', async ({ page }) => {
     await page.goto('/home')
-    const nav = page.getByRole('complementary', { name: 'Navigation', exact: true })
-    await expect(nav.getByRole('link', { name: 'My Grades' })).toBeVisible()
+    // The approved student sidebar holds Today, Calendar and Settings; no school places.
+    const links = page.getByRole('complementary', { name: 'Navigation', exact: true }).getByRole('link')
+    await expect(links).toHaveText(['Today', 'Calendar', 'Settings'])
   })
 })
 
@@ -39,7 +40,8 @@ test.describe('Role-flavored home — Parent', () => {
 
   test('Parent lands on the family portal home', async ({ page }) => {
     await page.goto('/home')
-    const nav = page.getByRole('complementary', { name: 'Navigation', exact: true })
-    await expect(nav.getByRole('link', { name: 'Fee Payments' })).toBeVisible()
+    await expect(page).toHaveURL(/\/parent-portal$/)
+    const links = page.getByRole('complementary', { name: 'Navigation', exact: true }).getByRole('link')
+    await expect(links).toHaveText(['Today', 'Fees', 'Settings'])
   })
 })
