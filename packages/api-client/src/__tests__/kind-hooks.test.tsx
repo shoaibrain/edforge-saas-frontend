@@ -92,6 +92,7 @@ const contact = [
 
 const staff = [
   read('useStaffList', () => kinds.useStaffList(S, { search: 'ro' }), '/staff', { schoolId: S, search: 'ro' }),
+  read('useStaffActivity', () => kinds.useStaffActivity(['u2', 'u1', 'u2']), '/users/summary', { view: 'presence', userIds: 'u1,u2' }),
   read('useStaffSummary', () => kinds.useStaffSummary(S), '/staff/summary', { schoolId: S }),
   read('useStaffRecord', () => kinds.useStaffRecord('t1'), '/staff/t1'),
   read('useStaffAssignments', () => kinds.useStaffAssignments('t1'), '/staff/t1/assignments'),
@@ -204,6 +205,7 @@ const transport = [
   write('useCreateRoute', () => kinds.useCreateRoute(S), { name: 'North' }, 'POST', `${T}/routes`, { schoolId: S, name: 'North' }),
   write('useUpdateRoute', () => kinds.useUpdateRoute(S, 'o1'), { name: 'North' }, 'PATCH', `${T}/routes/o1?schoolId=s1`, { name: 'North' }),
   read('useStudentRoute', () => kinds.useStudentRoute(S, 'st1'), `${T}/assignments/st1`, { schoolId: S }),
+  read('useRouteRiders', () => kinds.useRouteRiders(S, 'o1', { direction: 'to_school', date: DAY }), `${T}/routes/o1/riders`, { schoolId: S, direction: 'to_school', date: DAY }),
   write('usePutOnRoute', () => kinds.usePutOnRoute(S), { studentId: 'st1', routeId: 'o1' }, 'PUT', `${T}/assignments/st1`, { schoolId: S, routeId: 'o1' }),
   write('useTakeOffRoute', () => kinds.useTakeOffRoute(S), 'st1', 'DELETE', `${T}/assignments/st1?schoolId=s1`),
   read('useLiveTrips', () => kinds.useLiveTrips(S), `${T}/live`, { schoolId: S }),
@@ -397,6 +399,17 @@ describe('what comes with the next release', () => {
     expect(mount(() => kinds.useSchoolDocuments(S, { vehicleId: undefined })).result.current.state).toBe('loading')
     expect(mount(() => kinds.useSchoolDocuments(S, { staffId: undefined })).result.current.state).toBe('loading')
     expect(calls).toHaveLength(0)
+  })
+
+  it('riders of one way are off for a school that does not keep ways and days, while all its riders still show', async () => {
+    const index = await import('../index')
+    const riders = vi.spyOn(index, 'apiGet').mockImplementation(async (_url, params) => {
+      if (params && 'direction' in params) throw Object.assign(new Error('off'), { isAxiosError: true, response: { status: 409, data: { code: 'TRANSPORT_RIDER_DAYS_DISABLED' } } })
+      return { items: [] }
+    })
+    const { result } = mount(() => [kinds.useRouteRiders(S, 'o1', { direction: 'to_school' }), kinds.useRouteRiders(S, 'o1')])
+    await waitFor(() => expect(result.current.map((r) => r.state)).toEqual(['off', 'ready']))
+    riders.mockRestore()
   })
 
   it('a hostel fee the server could not work out is a failure, never a figure', async () => {

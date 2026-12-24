@@ -19,7 +19,8 @@ import type {
 } from '@aibrains/shared-types'
 import { apiGet, apiPatch, apiPost, apiPut } from '../../index'
 import { countKeys } from '../useCounts'
-import { given, metaFor, seg, useKindPages, useKindRead, useKindWrite, type Access, type Id } from './read'
+import { FRESH_MS, given, metaFor, seg, useKindPages, useKindRead, useKindWrite, type Access, type Id } from './read'
+import type { StaffActivity } from './unpublished'
 
 const quiet = metaFor()
 
@@ -35,6 +36,7 @@ export const staffKindKeys = {
   list: (schoolId: Id, query: StaffListQuery) => ['staff', 'pages', schoolId, query] as const,
   summary: countKeys.staffSummary,
   record: (staffId: Id, part: 'staff' | 'assignments') => ['staff', 'record', staffId, part] as const,
+  activity: (userIds: readonly string[]) => ['users', 'presence', userIds] as const,
   attendance: (schoolId: Id, from: string, to: string) => ['staff', 'attendance', schoolId, from, to] as const,
 }
 
@@ -54,6 +56,16 @@ export function useStaffSummary(schoolId: Id, { canRead }: Access = {}) {
     queryKey: staffKindKeys.summary(schoolId),
     fetch: () => apiGet<StaffSummaryDto>('/staff/summary', { schoolId }, quiet),
     ready: !!schoolId, canRead,
+  })
+}
+
+/** When these people (at most 200) were last on EdForge. Someone the caller may not see is left out. */
+export function useStaffActivity(userIds: readonly string[], { canRead }: Access = {}) {
+  const ids = [...new Set(userIds)].sort()
+  return useKindRead({
+    queryKey: staffKindKeys.activity(ids),
+    fetch: () => apiGet<{ items: StaffActivity[] }>('/users/summary', { view: 'presence', userIds: ids.join(',') }, quiet),
+    ready: ids.length > 0, canRead, staleTime: FRESH_MS,
   })
 }
 
