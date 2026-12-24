@@ -46,9 +46,9 @@ export const ACAD_UI_FLAGS = {
   acadExamReads: 'internal',
   acadPhoneReads: 'internal',
   acadSectionsSetup: 'internal',
-  // Drawn on the Staff page, not built yet: Cover a class (#2392) and a staff import.
-  peopleCover: 'off',
-  peopleStaffImport: 'off',
+  // Drawn on the Staff page with nothing behind them yet: Cover a class (#2392) and a staff import.
+  peopleCover: 'sample',
+  peopleStaffImport: 'sample',
 } as const satisfies Record<string, AcadFlagState>
 
 export type AcadFlag = keyof typeof ACAD_UI_FLAGS
