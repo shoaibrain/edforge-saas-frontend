@@ -132,7 +132,7 @@ export function MyLeave({ schoolId, whose }: { schoolId: string; whose: WhoseCho
   const action = asks && !nothing
   const offDock = device === 'desktop' || isError
   // Asking has no page yet, so the button opens nothing and only the captures draw it (acadLeaveAsk).
-  useDockPlace({ shape: 'list', kind: 'Leave', asks: isError || nothing, jobs: action && !offDock ? { 'Ask for leave': { onPress: () => undefined, icon: Plus } } : {} })
+  useDockPlace({ shape: 'list', kind: 'Leave', self: true, asks: isError || nothing, jobs: action && !offDock ? { 'Ask for leave': { onPress: () => undefined, icon: Plus } } : {} })
 
   const askButton = (className: string) => (
     <button type="button" className={cn('ef-btn', className)}>
