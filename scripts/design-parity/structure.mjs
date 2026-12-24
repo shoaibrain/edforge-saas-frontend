@@ -56,6 +56,8 @@ export const landmarks = (ignore) => {
     if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.right < 0 || r.left > innerWidth) return false
     const cs = getComputedStyle(el)
     if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return false
+    // Text for screen readers only (a 1px clipped span, as the design's .sr) is not what the eye reads.
+    if ((r.width <= 1 && r.height <= 1) || /^rect\(0(px)?[ ,]/.test(cs.clip) || cs.clipPath === 'inset(50%)') return false
     return !skip.some((s) => s === el || s.contains(el))
   }
   const box = (el) => {
@@ -141,7 +143,8 @@ export const landmarks = (ignore) => {
 
   const edges = [h1, search, table, ...heads].filter(Boolean).map(box)
   const ground = groundOf()
-  const boxes = page('div, section, article, ul').filter((el) => {
+  // A card can be a link (the design's teacher cards are <a>); an inline link never passes the size test.
+  const boxes = page('div, section, article, ul, a').filter((el) => {
     const cs = getComputedStyle(el)
     const r = el.getBoundingClientRect()
     // By size, not area: an area cut-off counted a card in or out as its text wrapped.
