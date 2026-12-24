@@ -9,24 +9,33 @@ import { Facts, Question, Reader, Tile, type Face, type ReaderDoc } from '..'
 const page = (n: number) => ({ small: `/files/p${n}-small.webp`, large: `/files/p${n}.webp` })
 const one: Face = { is: 'ready', pages: [page(1)] }
 let phone = false
+let coarse = false
 
 beforeAll(async () => {
   await initI18n().changeLanguage('en')
 })
 beforeEach(() => {
   phone = false
-  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width: 767px') ? phone : q.includes('min-width: 1024px') ? !phone : false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }))
+  coarse = false
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width: 767px') ? phone : q.includes('min-width: 1024px') ? !phone : q.includes('pointer: coarse') ? coarse : false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }))
 })
 afterEach(() => vi.unstubAllGlobals())
 // jsdom lays nothing out; the reader keeps Tab among what is shown, as the kit does with offsetParent.
 Object.defineProperty(HTMLElement.prototype, 'offsetParent', { configurable: true, get(this: HTMLElement) { return this.closest('[hidden]') ? null : this.parentElement } })
 
-function Harness({ docs, onMove, onDownload }: { docs: ReaderDoc[]; onMove?(n: number): void; onDownload?(d: ReaderDoc): void }) {
+function touch(type: string, touches: { clientX: number; clientY: number }[], timeStamp: number) {
+  const e = new Event(type, { cancelable: true })
+  Object.defineProperty(e, 'touches', { value: touches })
+  Object.defineProperty(e, 'timeStamp', { value: timeStamp })
+  return e
+}
+
+function Harness({ docs, onMove, onDownload, onPrint, onShare }: { docs: ReaderDoc[]; onMove?(n: number): void; onDownload?(d: ReaderDoc): void; onPrint?(d: ReaderDoc): void; onShare?(d: ReaderDoc): void }) {
   const [open, setOpen] = useState(false)
   return (
     <div id="home">
       <Tile kind={docs[0].kind} face={docs[0].face} size={{ h: 140 }} name={docs[0].title} onOpen={() => setOpen(true)} />
-      {open ? <Reader docs={docs} from={() => document.querySelector<HTMLElement>('#home .ed-doc')} onClose={() => setOpen(false)} onMove={onMove} onDownload={onDownload} /> : null}
+      {open ? <Reader docs={docs} from={() => document.querySelector<HTMLElement>('#home .ed-doc')} onClose={() => setOpen(false)} onMove={onMove} onDownload={onDownload} onPrint={onPrint} onShare={onShare} /> : null}
     </div>
   )
 }
@@ -104,6 +113,113 @@ describe('Reader', () => {
     await u.click(screen.getByRole('button', { name: 'Whole page' }))
     expect(dialog).not.toHaveClass('near')
     expect(screen.getByText('Larimer County').closest('.row')).not.toBeNull()
+  })
+
+  it('on a computer: Print before Download in the header; Share only where it is allowed, and only on iPad there', async () => {
+    const u = userEvent.setup()
+    const onPrint = vi.fn()
+    const onShare = vi.fn()
+    const docs = [{ kind: 'issued', face: one, title: 'Fall report card' }]
+    const { unmount } = render(<Harness docs={docs} onPrint={onPrint} onShare={onShare} />)
+    await u.click(screen.getByRole('button', { name: 'Fall report card' }))
+    const names = () => [...screen.getByRole('dialog').querySelectorAll('header button')].map((b) => b.getAttribute('aria-label') ?? b.textContent)
+    expect(names()).toEqual(['Whole page', 'Print', 'Download', 'Close'])
+    await u.click(screen.getByRole('button', { name: 'Print' }))
+    expect(onPrint).toHaveBeenCalledWith(docs[0])
+    unmount()
+    coarse = true
+    render(<Harness docs={docs} onShare={onShare} />)
+    await u.click(screen.getByRole('button', { name: 'Fall report card' }))
+    expect(screen.getByRole('dialog')).toHaveClass('ipad')
+    expect(names()).toEqual(['Whole page', 'Print', 'Share', 'Download', 'Close'])
+    await u.click(screen.getByRole('button', { name: 'Share' }))
+    expect(onShare).toHaveBeenCalledWith(docs[0])
+  })
+
+  it('prints with the browser when the page gives no printer of its own', async () => {
+    const u = userEvent.setup()
+    const print = vi.fn()
+    vi.stubGlobal('print', print)
+    render(<Harness docs={[{ kind: 'issued', face: one, title: 'Fall report card' }]} />)
+    await u.click(screen.getByRole('button', { name: 'Fall report card' }))
+    await u.click(screen.getByRole('button', { name: 'Print' }))
+    expect(print).toHaveBeenCalledTimes(1)
+  })
+
+  it('on a phone: Print and Share under the facts, with Download there too when the header steps through a set', async () => {
+    phone = true
+    const u = userEvent.setup()
+    const side = <Facts facts={[['Name', 'Ethan Carter']]} />
+    const { unmount } = render(<Harness onShare={() => {}} docs={[{ kind: 'issued', face: one, title: 'Fall report card', side }]} />)
+    await u.click(screen.getByRole('button', { name: 'Fall report card' }))
+    const foot = () => [...(screen.getByRole('dialog').querySelector('.ed-side .ed-acts')?.querySelectorAll('button') ?? [])].map((b) => b.textContent)
+    expect(foot()).toEqual(['Print', 'Share'])
+    expect(screen.getByRole('dialog').querySelector('header [aria-label="Download"]')).not.toBeNull()
+    unmount()
+    const docs = ['Ethan Carter', 'Maya Brooks'].map((n) => ({ kind: 'issued', face: one, title: 'Fall report card', meta: n, side }))
+    render(<Harness docs={docs} />)
+    await u.click(screen.getByRole('button', { name: 'Fall report card' }))
+    expect(foot()).toEqual(['Download', 'Print'])
+  })
+
+  it('leaves Print off a paper that is still being read', async () => {
+    phone = true
+    const u = userEvent.setup()
+    render(<Harness docs={[{ kind: 'birth', face: { is: 'reading', progress: 40 }, title: 'Birth certificate' }]} />)
+    await u.click(screen.getByRole('button', { name: 'Birth certificate' }))
+    expect(screen.getByRole('dialog').querySelector('.ed-acts')).toBeNull()
+  })
+
+  it('a finger across a set steps to the next; at the last one it gives and comes back', async () => {
+    phone = true
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width: 767px') || q.includes('prefers-reduced-motion'), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }))
+    const u = userEvent.setup()
+    const onMove = vi.fn()
+    const docs = ['Ethan Carter', 'Maya Brooks'].map((n) => ({ kind: 'issued', face: one, title: 'Fall report card', meta: n }))
+    render(<Harness docs={docs} onMove={onMove} />)
+    await u.click(screen.getByRole('button', { name: 'Fall report card' }))
+    const view = screen.getByLabelText('The document')
+    const at = (x: number) => [{ clientX: x, clientY: 300 }]
+    const swipe = (from: number, to: number, ms = 400) => {
+      const t0 = 1000
+      view.dispatchEvent(touch('touchstart', at(from), t0))
+      const m = touch('touchmove', at(to), t0 + ms / 2)
+      view.dispatchEvent(m)
+      view.dispatchEvent(touch('touchmove', at(to), t0 + ms))
+      act(() => {
+        view.dispatchEvent(touch('touchend', [], t0 + ms))
+      })
+      return m.defaultPrevented
+    }
+    expect(swipe(300, 100)).toBe(true)
+    expect(onMove).toHaveBeenCalledWith(1)
+    expect(swipe(300, 100)).toBe(true)
+    expect(onMove).toHaveBeenCalledTimes(1)
+    expect((view.firstElementChild as HTMLElement).style.transform).toBe('')
+    swipe(10, 300)
+    expect(onMove).toHaveBeenCalledTimes(1)
+  })
+
+  it('two taps come close where they land, two more go back to the whole page', async () => {
+    phone = true
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width: 767px') || q.includes('prefers-reduced-motion'), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }))
+    const u = userEvent.setup()
+    render(<Harness docs={[{ kind: 'birth', face: one, title: 'Birth certificate' }]} />)
+    await u.click(screen.getByRole('button', { name: 'Birth certificate' }))
+    const view = screen.getByLabelText('The document')
+    const dialog = screen.getByRole('dialog')
+    const tap = (ts: number) =>
+      act(() => {
+        view.dispatchEvent(touch('touchstart', [{ clientX: 150, clientY: 200 }], ts))
+        view.dispatchEvent(touch('touchend', [], ts + 60))
+      })
+    tap(1000)
+    expect(dialog).not.toHaveClass('near')
+    tap(1200)
+    expect(dialog).toHaveClass('near')
+    tap(3000)
+    tap(3200)
+    expect(dialog).not.toHaveClass('near')
   })
 
   it('offers the photo as it was taken when a page was straightened', async () => {

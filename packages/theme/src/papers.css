@@ -143,7 +143,11 @@
 /* PlainInput sets outline: none for kits that draw their own field; the answer field keeps the kit's focus ring (bundle.css). */
 .ed-ask input:focus-visible { outline: 2px solid rgb(var(--tint)); outline-offset: 2px; }
 .ed-asis { margin: 12px -12px 0; } .ed-whole { display: none; flex: none; min-height: 44px; } .ed-read.near .ed-whole { display: inline-flex; }
-.ed-read.near .ed-view { place-items: start; padding: 0; }
+.ed-read.near .ed-view { place-items: safe center; padding: 0; }
+.ed-view { touch-action: pan-x pan-y; }
+.ed-acts { display: flex; flex-wrap: wrap; gap: 4px; margin: 12px -12px 0; }
+/* The reader is portalled into body, so print hides body's other children rather than the kit's #app. */
+@media print { body:has(> .ed-read) > :not(.ed-read), .ed-read > header, .ed-side, .ed-rail { display: none !important; } .ed-read { position: static; display: block; } .ed-view { overflow: visible; padding: 0; display: block; } .ed-view .ed-leaf { box-shadow: none; break-after: page; margin: 0 auto; } }
 @media (prefers-reduced-motion: reduce) { .ed-leaf.arrive, .ed-leaf.read.run .ed-veil { animation: none; } .ed-stand .ed-leaf, .ed-stand .ed-pile { transition: none; } }
 @media (prefers-contrast: more) { .ed-leaf.blank { box-shadow: inset 0 0 0 1px rgb(var(--border-primary)); } }
 .ed-read .ef-btn { min-height: 44px; }

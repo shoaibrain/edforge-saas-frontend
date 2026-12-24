@@ -1,6 +1,6 @@
-import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
-import { ChevronLeft, ChevronRight, Download, X } from 'lucide-react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal, flushSync } from 'react-dom'
+import { ChevronLeft, ChevronRight, Download, Printer, Share, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { PlainInput } from '../forms/Plain'
 import { kindOf, ratioOf } from './kinds'
@@ -40,6 +40,11 @@ export interface ReaderProps {
   onClose(): void
   onMove?(at: number): void
   onDownload?(doc: ReaderDoc): void
+  /** Prints the pages shown; without it the browser prints them, the reader alone (theme papers.css print rules). */
+  onPrint?(doc: ReaderDoc): void
+  /** Share beside Print: only for a paper the school issued, opened by the person it is about or their family.
+      It hands the file itself to the device's share sheet, never a link. */
+  onShare?(doc: ReaderDoc): void
 }
 
 
@@ -51,7 +56,7 @@ function pagesOf(face: Face): Face[] {
 }
 
 /** The document full size, with a side for Facts, a Question or actions. Pages turn; a set steps. */
-export function Reader({ docs, at: start = 0, from, onClose, onMove, onDownload }: ReaderProps) {
+export function Reader({ docs, at: start = 0, from, onClose, onMove, onDownload, onPrint, onShare }: ReaderProps) {
   const { t } = useTranslation('common')
   const device = useDevice()
   const ph = device === 'phone'
@@ -136,6 +141,37 @@ export function Reader({ docs, at: start = 0, from, onClose, onMove, onDownload 
     [cur, fit],
   )
 
+  /* Coming closer resizes the pages in place, so what is under the finger stays under it. */
+  const scale = (z: number, x: number, y: number) => {
+    const v = view.current
+    if (!v) return
+    const leaves = [...v.children] as HTMLElement[]
+    const l = leaves.find((q) => {
+      const a = q.getBoundingClientRect()
+      return y >= a.top && y <= a.bottom
+    }) ?? leaves[0]
+    if (!l) return
+    let a = l.getBoundingClientRect()
+    const fx = (x - a.left) / a.width
+    const fy = (y - a.top) / a.height
+    flushSync(() => setNear(z > 1.02 ? Math.round(fit * z) : 0))
+    a = l.getBoundingClientRect()
+    v.scrollLeft += a.left + fx * a.width - x
+    v.scrollTop += a.top + fy * a.height - y
+  }
+  const glide = (z: number, x: number, y: number) => {
+    const from = (near || fit) / fit
+    if (calm()) return scale(z, x, y)
+    let t0 = 0
+    const f = (t: number) => {
+      t0 = t0 || t
+      const p = Math.min(1, (t - t0) / 220)
+      scale(from + (z - from) * (1 - Math.pow(1 - p, 3)), x, y)
+      if (p < 1) requestAnimationFrame(f)
+    }
+    requestAnimationFrame(f)
+  }
+
   const turnTo = (n: number) => {
     if (!set || !docs[n]) return
     stepDir.current = n > at ? 1 : -1
@@ -188,6 +224,103 @@ export function Reader({ docs, at: start = 0, from, onClose, onMove, onDownload 
     pg.animate([{ opacity: 0, transform: `translateX(${d * 36}px)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: EASE })
   }, [at])
 
+  /* Fingers. One across a set steps to the next, following the finger; at the ends it gives a little and comes back.
+     A page that is close up pans instead. The outer 24px stay the browser's own back swipe. Two fingers come closer, up to four times. */
+  const live = useRef({ near, fit, at, scale, glide, turnTo })
+  live.current = { near, fit, at, scale, glide, turnTo }
+  useEffect(() => {
+    const v = view.current
+    if (!v) return
+    type Touching = { pinch?: number; z?: number; x: number; y: number; at: number; dx: number; swipe: boolean; moved?: boolean; on?: boolean }
+    let g: Touching | null = null
+    let tap: { x: number; y: number; at: number } | null = null
+    const gap = (e: TouchEvent) => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY)
+    const page = () => v.firstElementChild as HTMLElement | null
+    const start = (e: TouchEvent) => {
+      const L = live.current
+      if (e.touches.length === 2) {
+        if (g?.dx) page()?.style.removeProperty('transform')
+        g = { pinch: gap(e), z: (L.near || L.fit) / L.fit, x: 0, y: 0, at: e.timeStamp, dx: 0, swipe: false }
+        tap = null
+        return
+      }
+      const p = e.touches[0]
+      g = { x: p.clientX, y: p.clientY, at: e.timeStamp, dx: 0, swipe: set && !L.near && p.clientX > 24 && p.clientX < innerWidth - 24 }
+    }
+    const move = (e: TouchEvent) => {
+      if (!g) return
+      if (g.pinch) {
+        if (e.touches.length < 2) return
+        e.preventDefault()
+        return live.current.scale(Math.max(1, Math.min(4, (g.z ?? 1) * gap(e) / g.pinch)), (e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2)
+      }
+      const p = e.touches[0]
+      const dx = p.clientX - g.x
+      const dy = p.clientY - g.y
+      if (Math.abs(dx) + Math.abs(dy) > 8) g.moved = true
+      if (!g.on && g.swipe && g.moved) {
+        g.on = Math.abs(dx) > Math.abs(dy) * 1.2
+        g.swipe = g.on
+      }
+      if (g.on) {
+        e.preventDefault()
+        g.dx = docs[live.current.at + (dx < 0 ? 1 : -1)] ? dx : dx * 0.25
+        const pg = page()
+        if (pg) pg.style.transform = `translateX(${g.dx}px)`
+      }
+    }
+    const end = (e: TouchEvent) => {
+      const h = g
+      if (!h || e.touches.length) return
+      g = null
+      if (h.pinch) return
+      const L = live.current
+      if (h.on) {
+        const d = h.dx < 0 ? 1 : -1
+        const pg = page()
+        const go = !!docs[L.at + d] && (Math.abs(h.dx) > Math.min(120, v.clientWidth * 0.25) || Math.abs(h.dx) / (e.timeStamp - h.at) > 0.5)
+        if (!pg || calm() || !canAnimate(pg)) {
+          pg?.style.removeProperty('transform')
+          if (go) L.turnTo(L.at + d)
+          return
+        }
+        const a = pg.animate(
+          [{ transform: `translateX(${h.dx}px)`, opacity: 1 }, go ? { transform: `translateX(${-d * v.clientWidth * 0.6}px)`, opacity: 0 } : { transform: 'none', opacity: 1 }],
+          { duration: go ? 140 : 220, easing: go ? 'cubic-bezier(.4,0,1,1)' : EASE },
+        )
+        pg.style.removeProperty('transform')
+        a.onfinish = () => {
+          if (go) live.current.turnTo(live.current.at + d)
+        }
+        return
+      }
+      if (h.moved || e.timeStamp - h.at > 300) {
+        tap = null
+        return
+      }
+      if (tap && e.timeStamp - tap.at < 320 && Math.hypot(h.x - tap.x, h.y - tap.y) < 30) {
+        tap = null
+        e.preventDefault()
+        return L.glide(L.near ? 1 : 2.1, h.x, h.y)
+      }
+      tap = { x: h.x, y: h.y, at: e.timeStamp }
+    }
+    const cancel = () => {
+      if (g?.on) page()?.style.removeProperty('transform')
+      g = null
+    }
+    v.addEventListener('touchstart', start, { passive: true })
+    v.addEventListener('touchmove', move, { passive: false })
+    v.addEventListener('touchend', end)
+    v.addEventListener('touchcancel', cancel)
+    return () => {
+      v.removeEventListener('touchstart', start)
+      v.removeEventListener('touchmove', move)
+      v.removeEventListener('touchend', end)
+      v.removeEventListener('touchcancel', cancel)
+    }
+  }, [docs, set])
+
   const turn = (i: number) => {
     const v = view.current
     const leaf = v?.children[i] as HTMLElement | undefined
@@ -225,6 +358,24 @@ export function Reader({ docs, at: start = 0, from, onClose, onMove, onDownload 
       </button>
     </>
   ) : null
+  const print = () => (onPrint ? onPrint(cur) : window.print())
+  const act = (k: 'dl' | 'print' | 'share') => {
+    const [Icon, words, run] = k === 'dl' ? [Download, t('papers.download'), () => onDownload?.(cur)] : k === 'print' ? [Printer, t('papers.print'), print] : [Share, t('papers.share'), () => onShare?.(cur)]
+    return (
+      <button key={k} type="button" className="ef-btn plain" onClick={run}>
+        <Icon className="ef-ico" strokeWidth={1.75} aria-hidden="true" />
+        {words}
+      </button>
+    )
+  }
+  /* On a phone Print and Share stand under the facts, with Download when the header is stepping through a set. */
+  const foot = ph && cur.face.is === 'ready' ? (
+    <div className="ed-acts">
+      {step ? act('dl') : null}
+      {act('print')}
+      {onShare ? act('share') : null}
+    </div>
+  ) : null
   const meta = set ? `${t('papers.nOf', { n: at + 1, total: docs.length })}${ph ? '' : ` · ${cur.meta ?? ''}`}` : (cur.meta ?? '')
 
   return createPortal(
@@ -249,11 +400,11 @@ export function Reader({ docs, at: start = 0, from, onClose, onMove, onDownload 
           <b>{cur.title}</b>
           <small>{meta}</small>
         </div>
+        <button type="button" className="ef-btn plain ed-whole" onClick={() => closer()}>
+          {t('papers.wholePage')}
+        </button>
         {ph ? (
           <>
-            <button type="button" className="ef-btn plain ed-whole" onClick={() => closer()}>
-              {t('papers.wholePage')}
-            </button>
             {step ?? (
               <button type="button" className="ed-x" aria-label={t('papers.download')} onClick={() => onDownload?.(cur)}>
                 <Download className="ef-ico" strokeWidth={1.75} aria-hidden="true" />
@@ -262,10 +413,9 @@ export function Reader({ docs, at: start = 0, from, onClose, onMove, onDownload 
           </>
         ) : (
           <>
-            <button type="button" className="ef-btn plain" onClick={() => onDownload?.(cur)}>
-              <Download className="ef-ico" strokeWidth={1.75} aria-hidden="true" />
-              {t('papers.download')}
-            </button>
+            {act('print')}
+            {onShare && device === 'ipad' ? act('share') : null}
+            {act('dl')}
             {step}
           </>
         )}
@@ -303,6 +453,7 @@ export function Reader({ docs, at: start = 0, from, onClose, onMove, onDownload 
             {raw ? t('papers.straightened') : t('papers.asTaken')}
           </button>
         ) : null}
+        {foot}
       </aside>
     </div>,
     document.body,
