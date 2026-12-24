@@ -3,13 +3,14 @@ import { describe, expect, it, vi } from 'vitest'
 
 import type * as Hooks from '@edforge/api-client/hooks'
 // Alder Ridge School at 10:48 AM, Wednesday February 10 2027: the admin's Today (admin23 dump).
+const attendance = vi.hoisted(() => ({ notMarked: 26, quiet: false }))
 vi.mock('@edforge/abac', () => ({ usePermissionCheck: () => () => true }))
 vi.mock('@edforge/api-client/hooks', async (orig) => {
   const real = await orig<typeof Hooks>()
   return {
     ...real,
     useStudentsEnrolled: () => real.known(438),
-    useAttendanceToday: () => ({ in: real.known(412) }),
+    useAttendanceToday: () => ({ in: real.known(attendance.notMarked ? 412 : 414), absent: real.known(24), notMarked: real.known(attendance.notMarked) }),
     useStaffToday: () => ({ in: real.known(44), onStaff: real.known(48) }),
   }
 })
@@ -32,7 +33,7 @@ vi.mock('../../../../components/home/phone/hooks', () => ({ useWholeMoney: () =>
 vi.mock('../useLeaderDay', () => ({
   useLeaderDay: () => ({
     state: 'ready', offClock: [], inSession: 26,
-    rows: [{ key: 'p1', time: '9:30 AM', name: 'Period 1', st: 'past', items: [{ key: 'nm', title: 'Grade 9 B and Grade 7 A didn’t take attendance', sub: 'Period 1 ended at 10:15 AM. Their teachers are Richard Brennan and Bella Rivera.', tone: 'warning', action: { label: 'See the 2 classes', look: 'tonal', to: 'classes/list#not-marked' } }] }],
+    rows: attendance.quiet ? [{ key: 'p1', time: '9:30 AM', name: 'Period 1', st: 'past', quiet: 'Every class took attendance by 10:15 AM.', items: [] }] : [{ key: 'p1', time: '9:30 AM', name: 'Period 1', st: 'past', items: [{ key: 'nm', title: 'Grade 9 B and Grade 7 A didn’t take attendance', sub: 'Period 1 ended at 10:15 AM. Their teachers are Richard Brennan and Bella Rivera.', tone: 'warning', action: { label: 'See the 2 classes', look: 'tonal', to: 'classes/list#not-marked' } }] }],
   }),
 }))
 
@@ -48,7 +49,7 @@ vi.mock('../useThisWeek', () => ({
   },
 }))
 vi.mock('../useExamsToWrite', () => ({
-  useExamsToWrite: (_s: string, _d: string, { canRead }: { canRead: boolean }) => (canRead ? [{ examName: 'Winter term exams', startDate: '2027-02-12', papersNotWritten: 4, papersWithoutWriter: 4 }] : []),
+  useExamsToWrite: (_s: string, _d: string, { canRead }: { canRead: boolean }) => (!canRead ? null : attendance.quiet ? [] : [{ examName: 'Winter term exams', startDate: '2027-02-12', papersNotWritten: 4, papersWithoutWriter: 4 }]),
 }))
 vi.mock('../useStaffAway', () => ({
   useStaffAway: (_s: string, _d: string, { canRead }: { canRead: boolean }) => !canRead ? { state: 'off' } : awayRead.failed ? { state: 'failed', retry: awayRead.retry } : {
@@ -133,6 +134,26 @@ describe('LeaderPage (principal)', () => {
     expect(screen.getByText('4 exams aren’t written yet')).toBeInTheDocument()
     expect(screen.getByText('Winter term exams begin Friday, Feb 12')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Assign 4 teachers' })).toHaveAttribute('href', '/exam')
+  })
+
+  it('says a quiet morning as drawn: every student marked, nothing else needs you', () => {
+    attendance.notMarked = 0
+    attendance.quiet = true
+    render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByRole('heading', { name: 'All 438 students are marked' })).toBeInTheDocument()
+    expect(screen.getByText('Every class took attendance by 10:15 AM.')).toBeInTheDocument()
+    expect(screen.getByText('Nothing else needs you today. Exams begin Friday.')).toBeInTheDocument()
+    expect(screen.queryByText('Not on the clock')).toBeNull()
+    attendance.notMarked = 26
+    attendance.quiet = false
+  })
+
+  it('says it is offline under the title and keeps the day', () => {
+    const line = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByRole('status', { name: '' }).textContent).toBe('No internet. Changes wait on this device and send by themselves.')
+    expect(screen.getByText('Grade 9 B and Grade 7 A didn’t take attendance')).toBeInTheDocument()
+    line.mockRestore()
   })
 
   it('gives the admin no Staff away and no This week', () => {

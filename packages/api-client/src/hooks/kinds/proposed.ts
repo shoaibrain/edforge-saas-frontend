@@ -21,7 +21,7 @@ export interface LeaveReturnTime {
 export interface DayEventProposed {
   /** At most 80 characters, on staff and faculty events only. Families never see it. */
   agenda?: string
-  /** The notice that told families about this event. */
+  /** The notice that told families about this event (edforge #2549). */
   noticeId?: string
 }
 

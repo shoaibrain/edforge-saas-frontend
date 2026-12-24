@@ -18,7 +18,7 @@ import { useExamsToWrite } from '../useExamsToWrite'
 
 describe('useExamsToWrite (edforge #2426)', () => {
   it('reads and says nothing while acadExamWriters is off', () => {
-    expect(renderHook(() => useExamsToWrite('s', '2027-02-10', { canRead: true })).result.current).toEqual([])
+    expect(renderHook(() => useExamsToWrite('s', '2027-02-10', { canRead: true })).result.current).toBeNull()
     expect(asked).toHaveBeenLastCalledWith(false)
   })
 

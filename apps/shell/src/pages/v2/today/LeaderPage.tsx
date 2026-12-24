@@ -3,10 +3,10 @@
  * records: reads in, LeaderTodayView out, drawn by LeaderToday on the
  * Overview kit. What isn't read stays off; what can't be read says so.
  */
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useRef, type ReactNode } from 'react'
 import { Banknote, CalendarPlus, FileText, MessageSquare, UserPlus, Users } from 'lucide-react'
 import { usePermissionCheck } from '@edforge/abac'
-import { Avatar, OverviewPill, buttonVariants } from '@edforge/ui'
+import { Avatar, OfflineBanner, OverviewPill, buttonVariants, useOnlineStatus } from '@edforge/ui'
 import { useAttendanceToday, useStaffToday, useStudentsEnrolled, known } from '@edforge/api-client/hooks'
 import { schoolToday, weekDays } from '@edforge/date-utils'
 import { getSchoolPayments, getStudentAccounts, useLateBills, usePaymentsSummary } from '@edforge/finance-services'
@@ -18,10 +18,10 @@ import { useWholeMoney } from '../../../components/home/phone/hooks'
 import { LeaderToday, type LeaderTodayView, type TodayParts } from './LeaderToday'
 import { COUNTER_TITLE, counterWords, type CounterPayment, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph, type NeedWords } from './model/leader-page'
 import { useExamsToWrite } from './useExamsToWrite'
-import { leadFigures, leadSentence } from './model/words'
+import { allMarkedSentence, clock, leadFigures, leadSentence } from './model/words'
 import { useLeaderDay } from './useLeaderDay'
 import { useThisWeek, type ThisWeek } from './useThisWeek'
-import { WEEK_TITLE } from './model/this-week'
+import { WEEK_TITLE, calmWeek } from './model/this-week'
 import { useStaffAway, type StaffAway } from './useStaffAway'
 import { STAFF_AWAY_TITLE } from './model/staff-away'
 import { useQuery } from '@tanstack/react-query'
@@ -75,10 +75,10 @@ function staffBlock(away: StaffAway, href: PlaceHref): LeaderTodayView['blocks']
   }]
 }
 
-function weekBlock(week: ThisWeek, href: PlaceHref): LeaderTodayView['blocks'] {
+function weekBlock(week: ThisWeek, href: PlaceHref, calm: boolean): LeaderTodayView['blocks'] {
   if (week.state === 'failed') return [{ key: 'week', title: WEEK_TITLE, rows: [], failed: { what: 'this week’s events', retry: week.retry } }]
   if (week.state !== 'ready' || !week.view) return []
-  const v = week.view
+  const v = calm ? calmWeek(week.view) : week.view
   const day = href('calendar/day') ?? undefined
   return [{
     key: 'week',
@@ -139,18 +139,24 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
   const day = useLeaderDay(schoolId, today, now, { canStaff, yearId })
   // The year planner's read, so the cache is shared: "· Winter term" after the date.
   const terms = useQuery({ queryKey: ['grading-periods', schoolId, yearId], queryFn: () => tenantService.getGradingPeriods(schoolId, yearId!), enabled: !!yearId, staleTime: 5 * 60_000 })
+  // The time the page's figures are from: the last moment the day was read while online.
+  const online = useOnlineStatus()
+  const readAt = useRef<string | null>(null)
+  if (online && day.state === 'ready') readAt.current = now
   const term = terms.data?.find((t) => t.startDate <= today && today <= t.endDate)?.name
 
   const view = useMemo<LeaderTodayView>(() => {
     // A disabled read can still hold another page's cached answer: money shows only where this person sees it.
     const office = canMoney && persona === 'admin'
-    const exams = persona !== 'admin' ? examsToWriteNeed(toWrite, today) : null
+    const exams = persona !== 'admin' && toWrite ? examsToWriteNeed(toWrite, today) : null
+    // Nothing on the day asks anything of the leader, and every exam paper is known to be written.
+    const calm = !!toWrite && !exams && day.state === 'ready' && day.rows.every((r) => r.items.every((it) => !it.action && it.tone !== 'warning'))
     const need = office ? lateBillsNeed(late.count, late.amount, money, oldest.data?.items?.[0]?.daysLate) : null
     const desk = office && till ? counterWords({ count: till.totalCount, total: till.netCollected, asOf: now, latest: office ? latestOf(latest.data?.items, settings.timezone ?? undefined) : [] }, money) : null
     return {
       loading: day.state === 'loading' || enrolled.state === 'loading',
       eyebrow: leaderEyebrow(now) ?? '',
-      sentence: leadSentence(attendance.in, enrolled) ?? '',
+      sentence: allMarkedSentence(attendance, enrolled) ?? leadSentence(attendance.in, enrolled) ?? '',
       figures: leadFigures({
         collectedWeek: office && collected.data ? money(collected.data.netCollected) : null,
         staffIn: [staff.in, staff.onStaff],
@@ -170,13 +176,14 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
           }]
         : office && tillFailed
           ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], failed: { what: 'payments', retry: () => void refetchTill() } }]
-          : [...staffBlock(away, href), ...weekBlock(ahead, href)],
+          : [...staffBlock(away, href), ...weekBlock(ahead, href, calm)],
     }
-  }, [toWrite, today, away, ahead, latest.data, oldest.data, settings.timezone, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, attendance.in, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href])
+  }, [toWrite, today, away, ahead, attendance, latest.data, oldest.data, settings.timezone, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href])
 
   return (
     <>
       <PageTitle title="Today" line={term ? `${longDay(today)} · ${term}` : longDay(today)} />
+      <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} className="mb-5" />
       <LeaderToday view={view} parts={PARTS} />
     </>
   )

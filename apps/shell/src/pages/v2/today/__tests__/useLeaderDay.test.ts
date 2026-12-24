@@ -59,6 +59,14 @@ describe('useLeaderDay', () => {
     reads.register = undefined
   })
 
+  it('says what each quiet row found, only from the reads behind it (2.0.2 Today, empty)', () => {
+    reads.classes = { state: 'ready', data: { items: (reads.classes.data as { items: object[] }).items.map((c) => ({ ...c, attendance: { state: 'recorded' } })) } }
+    const quiet = () => renderHook(() => useLeaderDay('s', '2027-02-10', '10:48')).result.current.rows.map((r) => [r.name, r.quiet])
+    expect(quiet()).toEqual([['Period 1', 'Every class took attendance by 10:15 AM.'], ['Period 2', undefined], ['Dismissal', 'Nothing is waiting for you before dismissal.']])
+    reads.waiting = { state: 'failed' }
+    expect(quiet().at(-1)).toEqual(['Dismissal', undefined])
+  })
+
   it('says the day failed, never that nothing needs you, when the timetable can’t be read', () => {
     reads.timetable = { state: 'failed' }
     expect(renderHook(() => useLeaderDay('s', '2027-02-10', '10:48')).result.current).toMatchObject({ state: 'failed', rows: [] })

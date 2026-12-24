@@ -165,3 +165,13 @@ function placeWords(where: string): string {
 function sameHalf(a: string, b: string): boolean {
   return Number(a.slice(0, 2)) < 12 === Number(b.slice(0, 2)) < 12
 }
+
+/**
+ * The summary on a day when nothing needs the leader and every exam paper is
+ * written: "Nothing else needs you today. Exams begin Friday." The papers'
+ * deadline is left out, since nothing is left to hand in.
+ */
+export function calmWeek(v: WeekView): WeekView {
+  const begins = v.summary?.match(/^Exams begin \w+\./)?.[0]
+  return { ...v, summary: ['Nothing else needs you today.', begins].filter(Boolean).join(' ') }
+}
