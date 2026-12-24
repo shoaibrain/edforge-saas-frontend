@@ -109,6 +109,12 @@ export function pushedFor(pathname: string, persona: PhonePersona | null): strin
   return parent && !calendarPlace ? parent : null
 }
 
+/** The same in the v2 frame, where every role's dock holds Calendar (DK-15): the calendar is never pushed. */
+export function pushedParentV2(pathname: string): string | null {
+  const path = normalise(pathname)
+  return owns(path, '/calendar') ? null : pushedParent(path)
+}
+
 /** The words of a pushed screen's way back: the name of the place it returns to, when the parent is a place. */
 export function placeAt(href: string, persona: PhonePersona | null): PlaceDef | null {
   const defs = [...(persona ? LEVEL_1[persona] : []), ...Object.values(MODULE_PLACES).flat()]
@@ -199,8 +205,7 @@ function v2DockPlaces(places: V2Place[], needs: ReadonlyMap<string, number> = NO
 export function deriveDockV2(pathname: string, search: Record<string, unknown>, role: V2Role, needs: ReadonlyMap<string, number> = NO_NEEDS, env: DockEnv = {}): DockModel {
   const path = normalise(pathname)
   if (isTaskScreen(path, search) || env.keyboardOpen || env.hideTabBar) return { level: 'hidden' }
-  // Every role has Calendar in its dock, so the calendar is never pushed.
-  const parent = owns(path, '/calendar') ? null : pushedParent(path)
+  const parent = pushedParentV2(path)
   if (parent) return { level: 'pushed', parent }
 
   const allowed = (id: string) => !env.allowed || env.allowed.has(id)
