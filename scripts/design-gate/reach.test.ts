@@ -2,7 +2,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { offUnits, placeContract, reached, roleProblems, runtimeRole } from './reach.mjs'
+import { offUnits, placeContract, reached, roleProblems, runtimeRole, unfollowed } from './reach.mjs'
 
 /** A map with two built captures and one not built yet, on real routes, so the test doesn't follow map.json's build progress. */
 const map = {
@@ -82,6 +82,45 @@ describe('screens a change reaches (G-7)', { timeout: 30_000 }, () => {
   it('a kit change does not hold a page that is not built yet', () => {
     expect((reached(['packages/ui/src/components/table/DataTable.tsx'], map) as Hit[]).some((r) => r.unbuilt)).toBe(false)
   })
+
+  // Two pages whose route files share a folder, and load one file of it between them.
+  const neighbours = {
+    screens: {
+      account: { status: 'not built yet', route: '/settings/account' },
+      security: { status: 'not built yet', route: '/settings/security' },
+    },
+  }
+  const held = (file: string) => (reached([`apps/shell/src/pages/settings/${file}`], neighbours) as Hit[]).map((r) => r.id).sort()
+
+  it('a neighbour’s own file, in the same folder, holds only the neighbour', () => {
+    expect(held('security.tsx')).toEqual(['security'])
+  })
+
+  it('a file of the folder that both load holds both', () => {
+    expect(held('phone/shared.tsx')).toEqual(['account', 'security'])
+  })
+
+  it.each([
+    "import.meta.webpackContext!('./tabs')",
+    "import.meta.webpackContext('./tabs', { recursive: true })",
+    "import.meta.glob('./tabs/*.tsx')",
+    "require.context('./tabs')",
+    "require('./tabs/' + name)",
+    "import('./tabs/' + name)",
+    'import(`./tabs/${name}`)',
+    'import(path)',
+    "new URL('./worker.ts', import.meta.url)",
+  ])('a folder that loads by %s counts whole', (load) => {
+    expect(unfollowed('page.tsx', `export const x = (name: string, path: string) => ${load}`)).toBe(true)
+  })
+
+  it('literal imports are followed by the graph', () => {
+    expect(unfollowed('page.tsx', "import a from './a'\nexport const b = () => import(/* webpackChunkName: \"x\" */ './b')\nexport const c = [a, import(`./c`)]")).toBe(false)
+  })
+
+  it('a file gone from the folder holds both: who loaded it is no longer known', () => {
+    expect(held('gone.tsx')).toEqual(['account', 'security'])
+  })
 })
 
 describe('a place page built role by role (pages/v2/<place>/roles.ts)', { timeout: 30_000 }, () => {
@@ -149,6 +188,19 @@ describe('a place page built role by role (pages/v2/<place>/roles.ts)', { timeou
 
   it('a unit switched off for a role the page is shown to is proven not drawn', () => {
     expect(offUnits(today, leaders)).toEqual(['shell-today-approvals'])
+  })
+
+  it('a role switched on is judged in every page state, through "as" with its own status', () => {
+    const states = (as?: Record<string, string>) => ({
+      ...today,
+      screens: { ...today.screens, 'shell-today-today--offline': { status: 'mapped', route: '/home', persona: 'admin', state: 'offline', ...(as ? { as } : {}) }, 'shell-today-today--big': { status: 'mapped', route: '/home', persona: 'admin', state: 'big' } },
+    })
+    expect(roleProblems(states(), leaders)).toEqual([expect.stringMatching(/^shell-today-today: on for principal in pages\/v2\/today\/roles\.ts, but not judged as them in offline\. Add "principal" to "as" on shell-today-today--offline$/)])
+    expect(roleProblems(states({ principal: 'mapped' }), leaders)).toEqual([])
+    expect(roleProblems(states({ principal: 'not built yet' }), leaders)).toEqual([expect.stringMatching(/^shell-today-today--offline@principal: shell-today-today is on for principal/)])
+    const adminOnly = () => ({ roles: ['admin', 'principal'], units: { 'shell-today-today': ['admin'], 'shell-today-approvals': [] }, problems: [] })
+    expect(roleProblems(states({ principal: 'mapped' }), adminOnly)).toContainEqual(expect.stringMatching(/^shell-today-today--offline@principal: mapped, but shell-today-today is not on for principal/))
+    expect(offUnits(states({ principal: 'not built yet' }), adminOnly)).toContain('shell-today-today--offline@principal')
   })
 
   it('a unit roles.ts names must be a screen of map.json', () => {

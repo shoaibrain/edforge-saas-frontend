@@ -88,7 +88,7 @@ function Item({ it, st }: { it: SpineItem; st: SpineState }) {
       )}
     >
       <div className="min-w-0 flex-1">
-        {it.at && <span className="float-right ml-3 text-phone-footnote leading-5.25 tabular-nums text-text-secondary">{it.at}</span>}
+        {it.at && <span className="float-right ml-3 text-phone-footnote leading-4.5 tabular-nums text-text-secondary">{it.at}</span>}
         <b className={cn('block text-phone-subhead leading-5.25', flat ? 'font-medium' : 'font-semibold', it.tone === 'warning' && 'text-state-warning-fg')}>{it.title}</b>
         {it.sub && <span className={cn('mt-px block text-phone-footnote leading-4.5', it.tone === 'warning' ? 'text-state-warning-fg' : 'text-text-secondary')}>{it.sub}</span>}
       </div>
@@ -139,7 +139,7 @@ export function DaySpine({ label, rows, nowWord, className }: DaySpineProps) {
                     first && 'top-5',
                     last && 'bottom-[calc(100%-22px)]',
                     r.st === 'past' && 'bg-[color-mix(in_srgb,rgb(var(--text-tertiary))_60%,transparent)]',
-                    r.st === 'now' && 'bg-[linear-gradient(rgb(var(--tint))_var(--p),rgb(var(--separator))_var(--p))]',
+                    r.st === 'now' && 'bg-transparent bg-[linear-gradient(rgb(var(--tint))_var(--p),rgb(var(--separator))_var(--p))]',
                   )}
                 />
                 {r.st === 'now' ? <NowDot /> : <i className={cn('absolute left-1/2 rounded-full', DOT[r.st])} />}
@@ -147,7 +147,7 @@ export function DaySpine({ label, rows, nowWord, className }: DaySpineProps) {
               </div>
               <div className={cn('flex min-w-0 flex-col gap-2 pb-3.5 pt-2.5 phone:col-start-2 phone:row-start-2 phone:pt-2', r.st === 'now' && 'pb-5.5')}>
                 {r.quiet && (
-                  <p className={cn('mb-0 mt-1 text-phone-subhead leading-5.5 text-text-secondary', r.st !== 'now' && r.st !== 'next' && 'text-sm')}>{r.quiet}</p>
+                  <p className={cn('mb-0 mt-1 text-phone-subhead text-text-secondary', r.st !== 'now' && r.st !== 'next' && 'text-sm', 'leading-5.5')}>{r.quiet}</p>
                 )}
                 {r.items.map((it) => (
                   <Item key={it.key} it={it} st={r.st} />

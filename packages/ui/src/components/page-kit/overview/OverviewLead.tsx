@@ -3,7 +3,7 @@
  * the figures as one line of text. Never tiles. The eyebrow says when the
  * sentence is true ("This morning, so far").
  */
-import { useId, type ReactNode } from 'react'
+import { Fragment, useId, type ReactNode } from 'react'
 import { cn } from '../../../utils'
 import { Skeleton } from '../../Skeleton'
 
@@ -38,10 +38,10 @@ export function OverviewLead({ eyebrow, sentence, figures, children, className }
       {figures && figures.length > 0 && (
         <p className="mb-0 mt-2 text-phone-subhead leading-5.5 text-text-secondary">
           {figures.map((f, i) => (
-            <span key={i}>
+            <Fragment key={i}>
               {i > 0 && ' · '}
               <b className="font-semibold tabular-nums text-text-primary">{f.value}</b> {f.label}
-            </span>
+            </Fragment>
           ))}
         </p>
       )}
