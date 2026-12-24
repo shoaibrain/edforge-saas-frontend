@@ -357,6 +357,18 @@ describe('DataTable: cards and phone', () => {
     expect(onOpen).toHaveBeenCalledWith(PUPILS[0])
   })
 
+  it('a phone row with an address is a link: a tap opens it in the app, a new-tab click is left to the browser', () => {
+    setPhone()
+    const onOpen = vi.fn()
+    render(<Pupils sheet={{ ...pupilSheet, phone: { ...pupilSheet.phone, href: (p) => `/pupils/${p.id}` } }} onOpen={onOpen} />)
+    const row = screen.getByRole('link', { name: /Bina Gurung/ })
+    expect(row.getAttribute('href')).toMatch(/^\/pupils\//)
+    expect(fireEvent.click(row)).toBe(false)
+    expect(onOpen).toHaveBeenCalledTimes(1)
+    expect(fireEvent.click(row, { metaKey: true })).toBe(true)
+    expect(onOpen).toHaveBeenCalledTimes(1)
+  })
+
   it('a phone shows one Show button that says what the list shows, and its search', () => {
     setPhone()
     render(<Pupils counts={{ '': 5, in: 3, absent: 2 }} />)

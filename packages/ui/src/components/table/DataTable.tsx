@@ -1425,20 +1425,20 @@ function PhoneRows<Row>({
           <span className="min-w-0" data-clarity-mask="true">
             <span
               className={cn(
-                "block truncate text-base font-medium leading-5.5",
+                "block break-words text-base font-medium leading-5.5",
                 on ? "text-tint-ink" : "text-text-primary",
               )}
             >
               {p.title(row)}
             </span>
             {p.sub && (
-              <span className="block truncate text-phone-footnote leading-4.5 text-text-secondary">
+              <span className="block break-words text-phone-footnote leading-4.5 text-text-secondary">
                 {p.sub(row)}
               </span>
             )}
           </span>
           {p.value && (
-            <span className="flex min-w-0 justify-end text-end text-phone-footnote leading-4.5 text-text-secondary [&>*]:min-w-0 [&>*]:truncate">
+            <span className="flex min-w-0 justify-end text-end text-phone-footnote leading-4.5 text-text-secondary [&>*]:min-w-0 [&>*]:truncate [&>[data-tone]]:leading-5.5">
               {p.value(row)}
             </span>
           )}
@@ -1468,6 +1468,12 @@ function PhoneRows<Row>({
       if (picking) live.current.onPick(id);
       else live.current.onOpen?.(row);
     };
+    const rowClass = cn(
+      cls,
+      "select-none [-webkit-touch-callout:none] active:bg-background-tertiary",
+      focusRingInset,
+    );
+    const href = onOpen ? p.href?.(row) : undefined;
     return (
       <Item key={id} data-row-id={id} {...item}>
         {picking ? (
@@ -1481,17 +1487,23 @@ function PhoneRows<Row>({
           >
             {inner}
           </button>
-        ) : onOpen || canPick ? (
-          <button
-            type="button"
-            onClick={tap}
+        ) : href ? (
+          <a
+            href={href}
+            draggable={false}
+            onClick={(e) => {
+              // A new tab or window is the browser's; the tap that ends a hold opens nothing.
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              tap();
+            }}
             {...pressable}
-            className={cn(
-              cls,
-              "select-none [-webkit-touch-callout:none] active:bg-background-tertiary",
-              focusRingInset,
-            )}
+            className={cn(rowClass, "no-underline")}
           >
+            {inner}
+          </a>
+        ) : onOpen || canPick ? (
+          <button type="button" onClick={tap} {...pressable} className={rowClass}>
             {inner}
           </button>
         ) : (
