@@ -77,7 +77,6 @@ export function validateProfileSearch(raw: Raw): ProfileSearch {
   return { tab: oneOf(raw.tab, PROFILE_TABS) ?? (legacy ? LEGACY_TABS[legacy] : undefined) }
 }
 
-/** Leave board filters, one at a time; absent = Waiting. */
 export interface LeaveSearch {
   /** The month shown: any day in it, YYYY-MM-DD; absent = this month. */
   month?: string

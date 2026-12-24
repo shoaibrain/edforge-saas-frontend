@@ -1677,7 +1677,6 @@
     "principalDecides": "The principal decides leave. You can read each request.",
     "days_one": "{{n}} day",
     "days_other": "{{n}} days",
-    "more": "{{n}} more",
     "many": "<b>{{waiting}}</b> waiting · <b>{{away}}</b> away today · showing the 3 oldest first",
     "noneWaiting": "No leave waiting for you.",
     "noneWaitingReads": "No leave is waiting.",
@@ -1698,7 +1697,6 @@
     "keyNoHolidays": "Outlined names are asking and not yet decided. The school's holidays couldn't be loaded.",
     "today": "Today",
     "everyone": "Everyone",
-    "whoShown": "Showing: {{who}}",
     "view": "Month or list",
     "viewMonth": "Month",
     "viewList": "List"

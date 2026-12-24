@@ -29,7 +29,7 @@ import { useLeaveWords } from '../components/leave/leave-words'
 import { RecordLeave, type RecordLeaveInput } from '../components/leave/RecordLeave'
 import { PhoneRecordLeave } from './phone/PhoneRecordLeave'
 
-const QUIET_BUTTON = 'ef-btn bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]'
+const QUIET_BUTTON = 'ef-btn bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))] touch:text-base touch:leading-5.5'
 
 function LeavePlace() {
   const { t, i18n } = useTranslation('people')
@@ -84,7 +84,9 @@ function LeavePlace() {
   const nothing = !failed && !loading && month.from === now.from && !rows.some((r) => r.state === 'wait' || leaveEnd(r.leave) >= now.from)
   // The page asks for something else first (try again, or save the form), so recording steps down (P-2).
   const asks = failed || recording
-  useDockPlace({ shape: 'list', kind: 'Leave', asks, jobs: canDecideLeave ? { 'Record leave': { onPress: record, icon: Plus } } : {} })
+  // On an iPad the dock carries Record leave, except under an error, where the header does.
+  const offDock = device === 'ipad' && failed
+  useDockPlace({ shape: 'list', kind: 'Leave', asks, jobs: canDecideLeave && !offDock ? { 'Record leave': { onPress: record, icon: Plus } } : {} })
 
   const sub =
     failed || loading || nothing
@@ -111,7 +113,7 @@ function LeavePlace() {
     }
     const notes = (
       <>
-        {!online && read.asOf && <OfflineLine offline asOf={formatSchoolTime(new Date(read.asOf), { language: i18n.language })} />}
+        {!online && read.asOf && <OfflineLine offline className="mb-3" asOf={formatSchoolTime(new Date(read.asOf), { language: i18n.language })} />}
         {read.truncated && <InlineAlert variant="warning" className="mb-5">{t('leaveBoard.truncated')}</InlineAlert>}
       </>
     )
@@ -120,7 +122,7 @@ function LeavePlace() {
         <>
           {notes}
           <EmptyLine>{t(canDecideLeave ? 'leaveBoard.nothing' : 'leaveBoard.nothingReads', { month: monthName(now, locale) })}</EmptyLine>
-          {!phone && <div className="mt-5"><LeaveGrid {...monthProps} /></div>}
+          {!phone && <div className="mt-5"><LeaveGrid {...monthProps} keyed={false} /></div>}
         </>
       )
     }
@@ -167,11 +169,10 @@ function LeavePlace() {
     <div className="px-8 pt-2 pb-8 touch:px-6">
       <header className="mb-5 flex items-start gap-4">
         <div className="min-w-0 flex-1">
-          <h1 className="m-0 touch:text-2xl">{t('leaveBoard.title')}</h1>
+          <h1 className="m-0 touch:text-2xl touch:leading-7.5">{t('leaveBoard.title')}</h1>
           <p className="m-0 mt-1 text-sm leading-5">{sub}</p>
         </div>
-        {/* On an iPad the dock carries it. */}
-        {canDecideLeave && device === 'desktop' && !recording && (
+        {canDecideLeave && (device === 'desktop' || offDock) && !recording && (
           <button type="button" className={cn('mt-3', asks ? QUIET_BUTTON : 'ef-btn filled')} onClick={record}>
             <Plus aria-hidden="true" />
             {t('leaveBoard.record.open')}

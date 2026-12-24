@@ -3,7 +3,7 @@ import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headless
 import { Check, ChevronDown } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate, weekdayName } from '@edforge/date-utils'
-import { EmptyLine, QueueMonth, QueueMonthNav, Segmented, cn, focusRing, focusRingInset } from '@edforge/ui'
+import { EmptyLine, QueueMonth, QueueMonthNav, Segmented, cn, focusRingInset, queuePill } from '@edforge/ui'
 import { covers, dayOrder, leaveGroups, monthLabel, monthName, monthWeeks, schoolMonthOf, shiftMonth, weekdayOf, type Closures, type LeaveRow, type LeaveSearch, type SchoolMonth } from '../../lib/people'
 import { LeaveByWeek } from './LeaveLists'
 
@@ -20,7 +20,10 @@ export interface LeaveMonthProps {
 }
 
 /** The month as a grid, with the line under it that says how to read it. */
-export function LeaveGrid({ month, today, rows, schoolDays, closures, closuresKnown }: LeaveMonthProps) {
+export function LeaveGrid({ month, today, rows, schoolDays, closures, closuresKnown, keyed = true }: LeaveMonthProps & {
+  /** The line under the grid that says how to read the names; left out when it has none. */
+  keyed?: boolean
+}) {
   const { t, i18n } = useTranslation('people')
   const { format } = useSchoolDate()
   const language = i18n.language
@@ -46,7 +49,7 @@ export function LeaveGrid({ month, today, rows, schoolDays, closures, closuresKn
               return { id: r.leave.leaveId, asking: r.state === 'wait', label: r.state === 'wait' ? t('leaveBoard.asks', { name: first }) : first }
             }),
         }))}
-      footnote={t(closuresKnown ? 'leaveBoard.key' : 'leaveBoard.keyNoHolidays')}
+      footnote={closuresKnown ? keyed && t('leaveBoard.key') : t('leaveBoard.keyNoHolidays')}
     />
   )
 }
@@ -58,8 +61,7 @@ function Departments({ choices, value, onChange }: { choices: ReadonlyArray<{ va
   return (
     <Listbox value={shown.value} onChange={onChange}>
       <ListboxButton
-        aria-label={t('leaveBoard.whoShown', { who: shown.label })}
-        className={cn('inline-flex min-h-9 items-center gap-1 rounded-full border-0 bg-[rgb(var(--background-secondary))] px-3.5 text-sm font-medium text-[rgb(var(--text-primary))]', focusRing)}
+        className={queuePill}
       >
         <span className="max-w-36 truncate">{shown.label}</span>
         <ChevronDown aria-hidden="true" className="h-4 w-4" />

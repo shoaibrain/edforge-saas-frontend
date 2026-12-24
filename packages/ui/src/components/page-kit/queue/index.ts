@@ -5,6 +5,7 @@ export {
   QueueRow,
   QueueMonth,
   QueueMonthNav,
+  queuePill,
   DecidePanel,
   DecideWho,
   DecideHeading,

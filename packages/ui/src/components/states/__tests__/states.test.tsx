@@ -63,7 +63,7 @@ describe('EmptyLine (R-19)', () => {
   it('says it in one line with no circle and clears the filter', () => {
     const clear = vi.fn()
     render(<EmptyLine action={{ label: 'Clear filters', onClick: clear }}>No students match Grade 9 and Late.</EmptyLine>)
-    const line = screen.getByRole('status')
+    const line = screen.getByText('No students match', { exact: false })
     expect(line).toHaveTextContent('No students match Grade 9 and Late. Clear filters')
     expect(line.className).not.toMatch(/state-|rounded-full/)
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))

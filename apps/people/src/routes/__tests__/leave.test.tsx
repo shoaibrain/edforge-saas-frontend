@@ -228,7 +228,7 @@ describe('the month’s controls', () => {
     route.search = { dept: angelina.departmentId }
     open('Principal')
     expect(people(await section(/^Waiting for you/))).toHaveLength(3)
-    await waitFor(() => expect(screen.getByRole('button', { name: `Showing: ${angelina.departmentName}` })).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('button', { name: angelina.departmentName! })).toBeInTheDocument())
     expect(cell('Friday, Feb 12')).toContain('Angelina · asks')
     const shown = new Set(SAMPLE.staff.map(staffDto).filter((p) => p.departmentId === angelina.departmentId).map((p) => p.firstName))
     for (const name of ['Ryan', 'Allison', 'Jasmine']) expect(cell('Wednesday, Feb 10')!.includes(name)).toBe(shown.has(name))
@@ -283,7 +283,7 @@ describe('states', () => {
     expect(screen.getByText(/^As of .* · offline/)).toBeInTheDocument()
   })
 
-  it('many waiting: the oldest three, with the rest one press away', async () => {
+  it('many waiting: the oldest three, and a line that says how many there are', async () => {
     const first = STAFF_LEAVE.find((l) => l.status === 'pending')!
     leaves = [...STAFF_LEAVE, ...Array.from({ length: 11 }, (_, i) => ({ ...first, leaveId: relatedId(first.leaveId, `1eaf00${String(i).padStart(2, '0')}`), staffName: `Asker ${i}`, createdAt: '2027-02-10T15:00:00.000Z' }))]
     open('Principal')
@@ -291,8 +291,6 @@ describe('states', () => {
     expect(people(waiting)).toHaveLength(3)
     expect(people(waiting)[0]).toContain('Angelina Turner')
     expect(screen.getByText(/showing the 3 oldest first/)).toHaveTextContent('14 waiting · 3 away today')
-    await userEvent.click(within(waiting).getByRole('button', { name: '11 more' }))
-    expect(people(await section(/^Waiting for you/))).toHaveLength(14)
   })
 })
 
@@ -315,5 +313,18 @@ describe('on a phone and an iPad', () => {
     expect(screen.getByRole('grid', { name: 'February 2027' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Record leave' })).toBeNull()
     expect(getDockPlace()).toMatchObject({ shape: 'list', kind: 'Leave' })
+  })
+
+  it('an iPad that could not read leave keeps Record leave in the header, not the dock', async () => {
+    setTablet()
+    const read = api.apiGet.getMockImplementation()!
+    api.apiGet.mockImplementation(async (url: string, p: Record<string, string>) => {
+      if (url.endsWith('/leave')) throw Object.assign(new Error('no'), { status: 500 })
+      return read(url, p)
+    })
+    open('Principal')
+    await screen.findByRole('alert')
+    expect(screen.getByRole('button', { name: 'Record leave' })).not.toHaveClass('filled')
+    expect(getDockPlace()?.jobs).toEqual({})
   })
 })

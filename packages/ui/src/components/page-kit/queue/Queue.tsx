@@ -12,7 +12,7 @@
  * panel comes with a scrim. Phone: the list alone (the page passes its list
  * view), and the request opens in the shared Sheet.
  */
-import { useEffect, useId, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { Children, useEffect, useId, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Dialog, DialogPanel, DialogTitle } from '@headlessui/react'
 import { AlertCircle, ChevronLeft, ChevronRight, WifiOff, X } from 'lucide-react'
 import { getPhoneChrome, publishPhoneChrome } from '@edforge/config/phone-chrome'
@@ -108,9 +108,9 @@ export function QueueSection({ title, count, heading = 'lead', footnote, more, c
   return (
     <section aria-labelledby={id} className={cn('mb-6', className)}>
       {heading === 'lead' ? (
-        <h2 id={id} className="ef-display m-0 mx-1 mb-2 flex items-baseline gap-1.5 text-lg leading-6.5 font-semibold">
+        <h2 id={id} className="ef-display m-0 mx-1 mb-2 text-lg leading-6.5 font-semibold">
           {title}
-          {count !== undefined && <span className="font-normal">{count}</span>}
+          {count !== undefined && <span className="font-normal"> {count}</span>}
         </h2>
       ) : (
         <h2 id={id} className={cn('m-0 mx-4 mb-1.5 text-phone-footnote leading-4.5 font-semibold', secondary)}>
@@ -118,22 +118,24 @@ export function QueueSection({ title, count, heading = 'lead', footnote, more, c
           {count !== undefined && <span className="ms-1.5 font-normal">{count}</span>}
         </h2>
       )}
-      <div className={group}>
-        {children}
+      <ul role="list" className={cn('m-0 list-none p-0', group)}>
+        {Children.map(children, (row) => row && <li>{row}</li>)}
         {more && (
-          <button
-            type="button"
-            onClick={more.onPress}
-            className={cn(
-              'flex min-h-11 w-full items-center justify-between gap-3 border-0 bg-transparent px-4 py-2 text-left text-sm text-[rgb(var(--tint-ink))] hover:bg-[rgb(var(--background-tertiary)/0.5)]',
-              focusRingInset,
-            )}
-          >
-            {more.label}
-            <ChevronRight aria-hidden="true" className="h-4.5 w-4.5" />
-          </button>
+          <li>
+            <button
+              type="button"
+              onClick={more.onPress}
+              className={cn(
+                'flex min-h-11 w-full items-center justify-between gap-3 border-0 bg-transparent px-4 py-2 text-left text-sm text-[rgb(var(--tint-ink))] hover:bg-[rgb(var(--background-tertiary)/0.5)]',
+                focusRingInset,
+              )}
+            >
+              {more.label}
+              <ChevronRight aria-hidden="true" className="h-4.5 w-4.5" />
+            </button>
+          </li>
         )}
-      </div>
+      </ul>
       {footnote && <p className="m-0 mx-4 mt-1.5 text-xs leading-4 text-[rgb(var(--text-tertiary))]">{footnote}</p>}
     </section>
   )
@@ -197,14 +199,13 @@ export function QueueRow({
           {tag && <span className={cn('ms-1.5 text-sm font-normal', secondary)}>{tag}</span>}
         </span>
         {sub && <span className={cn('block text-phone-footnote leading-4.5', secondary)}>{sub}</span>}
-        {asked && <span className={cn('block text-phone-footnote leading-4.5', secondary)}>{asked}</span>}
+        {asked && <span className="block text-phone-footnote leading-5.5 text-[rgb(var(--text-primary))]">{asked}</span>}
       </span>
       {end}
     </>
   )
   const classes = cn(
-    'flex w-full items-center gap-3 px-4 py-2.5 text-left text-inherit no-underline',
-    small ? 'min-h-14' : 'min-h-12',
+    'flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left text-inherit no-underline',
     selected
       ? tint
         ? 'bg-[rgb(var(--tint-soft))]'
@@ -296,53 +297,56 @@ export function QueueMonth({ label, weekdays, days, footnote, compact = false, c
             </div>
           ))}
         </div>
-        {weeks.map((week) => (
-          <div key={week[0].key} role="row" className="grid grid-cols-7">
-            {week.map((d) => (
-              <div
-                key={d.key}
-                role="gridcell"
-                aria-label={d.outside ? undefined : d.label}
-                aria-hidden={d.outside ? true : undefined}
-                className={cn(
-                  'flex min-w-0 flex-col gap-0.75 border-t border-l border-[rgb(var(--separator))] px-1.25 pt-1.5 pb-2 [&:nth-child(7n+1)]:border-l-0',
-                  tall,
-                  d.closed && !d.outside && 'bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_45%,rgb(var(--background-secondary)))]',
-                  d.outside && 'opacity-45',
-                )}
-              >
-                <span className={cn('px-0.5 text-phone-footnote font-semibold', d.closed && secondary)}>
-                  <span
-                    className={cn(
-                      d.today && 'rounded-full bg-[rgb(var(--text-primary))] px-1.75 text-[rgb(var(--background-secondary))]',
-                    )}
-                  >
-                    {d.day}
-                  </span>
-                </span>
-                {!d.outside && d.closed && <span className={cn('px-0.5 text-xs', secondary)}>{d.closed}</span>}
-                {!d.outside &&
-                  !d.closed &&
-                  d.items?.map((item) => (
+        {/* One seven-column grid for the whole month, as the frame draws it; the rows are for assistive technology. */}
+        <div role="rowgroup" className="grid grid-cols-7">
+          {weeks.map((week) => (
+            <div key={week[0].key} role="row" className="contents">
+              {week.map((d) => (
+                <div
+                  key={d.key}
+                  role="gridcell"
+                  aria-label={d.outside ? undefined : d.label}
+                  aria-hidden={d.outside ? true : undefined}
+                  className={cn(
+                    'flex min-w-0 flex-col gap-0.75 border-t border-l border-[rgb(var(--separator))] px-1.25 pt-1.5 pb-2 [&:nth-child(7n+1)]:border-l-0',
+                    tall,
+                    d.closed && !d.outside && 'bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_45%,rgb(var(--background-secondary)))]',
+                    d.outside && 'opacity-45',
+                  )}
+                >
+                  <span className={cn('px-0.5 text-phone-footnote font-semibold', d.closed && secondary)}>
                     <span
-                      key={item.id}
-                      data-clarity-mask="true"
                       className={cn(
-                        'truncate rounded-[6px] px-1.5 py-0.75 text-xs leading-4',
-                        item.selected
-                          ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]'
-                          : item.asking
-                            ? 'bg-transparent text-[rgb(var(--text-secondary))] shadow-[inset_0_0_0_1px_rgb(var(--border-primary))]'
-                            : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]',
+                        d.today && 'rounded-full bg-[rgb(var(--text-primary))] px-1.75 text-[rgb(var(--background-secondary))]',
                       )}
                     >
-                      {item.label}
+                      {d.day}
                     </span>
-                  ))}
-              </div>
-            ))}
-          </div>
-        ))}
+                  </span>
+                  {!d.outside && d.closed && <span className={cn('px-0.5 text-xs leading-5.5', secondary)}>{d.closed}</span>}
+                  {!d.outside &&
+                    !d.closed &&
+                    d.items?.map((item) => (
+                      <span
+                        key={item.id}
+                        data-clarity-mask="true"
+                        className={cn(
+                          'truncate rounded-[6px] px-1.5 py-0.75 text-xs leading-4',
+                          item.selected
+                            ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]'
+                            : item.asking
+                              ? 'bg-transparent text-[rgb(var(--text-secondary))] shadow-[inset_0_0_0_1px_rgb(var(--border-primary))]'
+                              : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]',
+                        )}
+                      >
+                        {item.label}
+                      </span>
+                    ))}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
       {footnote && <p className="m-0 mx-4 mt-1.5 text-xs leading-4 text-[rgb(var(--text-tertiary))]">{footnote}</p>}
     </div>
@@ -364,8 +368,9 @@ const circle = cn(
   'ef-glass-clear-control ef-press grid h-9 w-9 flex-none place-items-center rounded-full border-0 text-[rgb(var(--text-primary))]',
   focusRing,
 )
-const pill = cn(
-  'inline-flex min-h-9 items-center gap-1 rounded-full border-0 bg-[rgb(var(--background-secondary))] px-3.5 text-sm font-medium text-[rgb(var(--text-primary))]',
+/** A pill in the month bar (kit `.ef-pill.on-page`): Today, and the page's own filter. */
+export const queuePill = cn(
+  'inline-flex h-9 flex-none items-center gap-1.5 rounded-full border-0 bg-[rgb(var(--background-secondary))] ps-3.5 pe-3 text-sm leading-5.5 font-medium text-[rgb(var(--text-primary))] shadow-[inset_0_0_0_.5px_rgb(var(--separator))] touch:h-11',
   focusRing,
 )
 
@@ -375,12 +380,12 @@ export function QueueMonthNav({ title, previous, next, today, end, className }: 
       <button type="button" className={circle} aria-label={previous.label} onClick={previous.onPress}>
         <ChevronLeft aria-hidden="true" className="h-5 w-5" />
       </button>
-      <b className="min-w-30 text-center text-phone-body font-semibold">{title}</b>
+      <b className="min-w-30 text-center text-phone-body font-bold">{title}</b>
       <button type="button" className={circle} aria-label={next.label} onClick={next.onPress}>
         <ChevronRight aria-hidden="true" className="h-5 w-5" />
       </button>
       {today && (
-        <button type="button" className={pill} onClick={today.onPress}>
+        <button type="button" className={queuePill} onClick={today.onPress}>
           {today.label}
         </button>
       )}

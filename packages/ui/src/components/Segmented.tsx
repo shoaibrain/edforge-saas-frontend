@@ -68,7 +68,7 @@ export function Segmented<V extends string>({ options, value, onChange, 'aria-la
             aria-keyshortcuts={o.key}
             onClick={() => onChange(o.value)}
             className={cn(
-              'relative h-9 cursor-pointer rounded-[var(--radius-sm)] border-0 bg-transparent text-sm font-semibold text-text-secondary',
+              'relative h-9 cursor-pointer rounded-[var(--radius-sm)] border-0 bg-transparent text-sm leading-5.5 font-semibold text-text-secondary',
               fit ? 'px-3' : 'min-w-11 px-2.5',
               /* allow-arbitrary-spacing: kit/bundle.css .ef-seg button eases colour, ground and lift together over duration-fast */
               '[transition:color_var(--duration-fast)_var(--ease-out),background-color_var(--duration-fast)_var(--ease-out),box-shadow_var(--duration-fast)]',

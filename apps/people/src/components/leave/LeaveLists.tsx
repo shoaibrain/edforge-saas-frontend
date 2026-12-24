@@ -1,5 +1,4 @@
 /** The Leave place's lists: what waits for an answer, who is away today, and a month's leave by week. */
-import { useState } from 'react'
 import { Hourglass } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { EmptyLine, QueueSection, StatusWord } from '@edforge/ui'
@@ -12,7 +11,7 @@ const OLDEST = 3
 type PhotoOf = (staffId: string) => string | null | undefined
 
 export function WaitingList({ rows, decides, daysKnown, photoOf }: {
-  /** Oldest ask first. */
+  /** Oldest ask first; a long queue shows its oldest, and the next come up as those are answered. */
   rows: readonly LeaveRow[]
   /** The principal or an organization admin answers; a vice principal reads. */
   decides: boolean
@@ -22,16 +21,13 @@ export function WaitingList({ rows, decides, daysKnown, photoOf }: {
 }) {
   const { t } = useTranslation('people')
   const { n, range, type, asked } = useLeaveWords()
-  const [all, setAll] = useState(false)
   if (rows.length === 0) return <EmptyLine className="mb-6">{t(decides ? 'leaveBoard.noneWaiting' : 'leaveBoard.noneWaitingReads')}</EmptyLine>
-  const shown = rows.length > MANY_WAITING && !all ? rows.slice(0, OLDEST) : rows
-  const rest = rows.length - shown.length
+  const shown = rows.length > MANY_WAITING ? rows.slice(0, OLDEST) : rows
   return (
     <QueueSection
       title={t(decides ? 'leaveBoard.waitingYou' : 'leaveBoard.waitingPrincipal')}
       count={shown.length}
       footnote={decides ? undefined : t('leaveBoard.principalDecides')}
-      more={rest > 0 ? { label: t('leaveBoard.more', { n: n(rest) }), onPress: () => setAll(true) } : undefined}
     >
       {shown.map((r) => (
         <StaffLeaveRow
@@ -77,7 +73,7 @@ export function LeaveByWeek({ groups, month, photoOf }: {
               row={r}
               photoUrl={photoOf(r.leave.staffId)}
               sub={`${range(r)} · ${type(r)}`}
-              end={r.state === 'wait' ? <StatusWord tone="warning" label={t('leaveBoard.state.wait')} glyph={<Hourglass aria-hidden="true" />} /> : undefined}
+              end={r.state === 'wait' ? <StatusWord className="leading-5.5" tone="warning" label={t('leaveBoard.state.wait')} glyph={<Hourglass aria-hidden="true" />} /> : undefined}
             />
           ))}
         </QueueSection>

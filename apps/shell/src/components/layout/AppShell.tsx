@@ -228,11 +228,12 @@ export function AppShell({ children }: AppShellProps) {
         className={
           !wide
             ? 'min-h-0 flex-1'
-            : `flex flex-col h-dvh ${rail ? 'ml-[var(--shell-sidebar-w-collapsed)]' : 'ml-[var(--shell-sidebar-w)]'}`
+            : `group/page flex flex-col h-dvh ${rail ? 'ml-[var(--shell-sidebar-w-collapsed)]' : 'ml-[var(--shell-sidebar-w)]'}`
         }
       >
-        {/* One offline notice for every tablet and desktop page, in the shell (S13-09, audit X9); phone screens keep theirs. */}
-        {!isPhone && <OfflineBanner message={t('hig.offlineWide')} className="mx-[var(--shell-cp-gap)] my-2 rounded-xl" />}
+        {/* One offline notice for every tablet and desktop page, in the shell (S13-09, audit X9); phone screens keep theirs,
+            and so does a page that says it in its own line (OfflineLine). */}
+        {!isPhone && <OfflineBanner message={t('hig.offlineWide')} className="mx-[var(--shell-cp-gap)] my-2 rounded-xl group-has-[.offline-line]/page:hidden" />}
         <div className={!wide ? 'h-full' : 'flex-1 min-h-0'}>{main}</div>
       </div>
       {isPhone && !onTaskScreen && <PhoneInstallBanner dockVisible={showDock} />}
