@@ -203,7 +203,8 @@ export function AppShell({ children }: AppShellProps) {
       tabIndex={-1}
       aria-busy={isSchoolTransitioning || undefined}
       className={cn(
-        'h-full overflow-y-auto overflow-x-hidden overscroll-contain outline-none bg-[rgb(var(--background-primary))]',
+        // No fill of its own: the root draws the page ground once, as the design does.
+        'h-full overflow-y-auto overflow-x-hidden overscroll-contain outline-none',
         isPhone && 'pl-[var(--safe-left)] pr-[var(--safe-right)]',
         // Room under the last row for the floating dock (#756 §4.1); a v2 page's margins carry it (kit .page).
         showDock && !framePage && (dockDevice === 'phone' ? 'pb-32' : 'pb-30'),

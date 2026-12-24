@@ -5,7 +5,8 @@
  * commit live in the task kit's foot; there is no dock. The bar is in the
  * flow, so the task's first step starts under it. A page that draws its own
  * head passes no title: the phone keeps only the safe area above the page, the
- * iPad keeps the row its head sits under.
+ * iPad keeps the row its head sits under. The design draws the name as bar
+ * text, not a heading, so the level-1 heading is for screen readers and focus.
  */
 import { useRef } from 'react'
 import { cn, useShellScrollPart } from '@edforge/ui'
@@ -22,14 +23,18 @@ export function TaskTitleBar({ variant, title }: { variant: 'phone' | 'tablet'; 
       className={cn('ef-bar sticky top-0 z-30 flex flex-none items-center', !phone ? 'h-14' : title === null ? 'h-[var(--safe-top,0px)]' : 'h-13 pt-[var(--safe-top,0px)]')}
     >
       {title !== null && (
-        <h1
-          className={cn(
-            'pointer-events-none absolute inset-x-0 truncate text-center font-sans font-semibold tracking-normal [font-variation-settings:normal] text-[rgb(var(--text-primary))]',
-            phone ? 'px-21 text-phone-body leading-5.5' : 'px-40 text-base leading-5',
-          )}
-        >
-          {title}
-        </h1>
+        <>
+          <h1 className="sr-only">{title}</h1>
+          <span
+            aria-hidden="true"
+            className={cn(
+              'pointer-events-none absolute inset-x-0 truncate text-center font-semibold text-[rgb(var(--text-primary))]',
+              phone ? 'px-21 text-phone-body leading-5.5' : 'px-40 text-base leading-5',
+            )}
+          >
+            {title}
+          </span>
+        </>
       )}
     </header>
   )
