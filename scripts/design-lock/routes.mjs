@@ -8,7 +8,7 @@
  * Reads every route the four routers declare (apps/<app>/src/router.tsx: each createRoute's
  * path joined through getParentRoute, under the module router's basepath) at HEAD and at the
  * merge-base with --base. A route that is new or changed since then must be an approved place:
- * a place "approved" or "decided" in the locked places.json whose route matches (path params
+ * a place with status "approved" in the locked places.json whose route matches (path params
  * match any name). Anything else fails with "no approved screen: send to design". /dev/ pages
  * are dev-only and exempt. In-page tabs, sheets and steps can't be read reliably from code, so
  * the structural parity check catches those instead.
@@ -211,11 +211,8 @@ function readRouter(file, src) {
 /** Path params match whatever they are called: /staff/$staffId and /staff/$id are one route. */
 export const shape = (route) => route.replace(/\$[A-Za-z_]\w*/g, '$').replace(/(.)\/$/, '$1')
 
-/** `approved` by the owner, or `decided`: settled by the team and built like it (design 2.0.6). */
-const BUILDABLE = new Set(['approved', 'decided'])
-
 export function approvedRoutes(places) {
-  return new Set((places.places ?? []).filter((p) => BUILDABLE.has(p.status) && p.route).map((p) => shape(p.route)))
+  return new Set((places.places ?? []).filter((p) => p.status === 'approved' && p.route).map((p) => shape(p.route)))
 }
 
 export const routeHash = (route) => createHash('sha256').update(shape(route)).digest('hex')
