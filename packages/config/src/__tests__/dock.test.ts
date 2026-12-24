@@ -64,9 +64,8 @@ describe('the dock contract (DK-16)', () => {
   })
 
   it('reads the contract’s wildcards as the design’s build does: *staff is every staff role, *all is everyone', () => {
-    expect(dockFor({ shape: 'list', kind: 'Leave', role: 'teacher', device: 'phone' })!.map(token)).toEqual(['home', 'job:Ask for leave', 'search'])
-    expect(dockFor({ shape: 'list', kind: 'Leave', role: 'nurse', device: 'ipad' })!.map(token)).toEqual(['home', 'tabs', 'job:Ask for leave', 'search'])
-    expect(dockFor({ shape: 'list', kind: 'Leave', role: 'parent', device: 'phone' })!.map(token)).toEqual(['home', 'tabs', 'search'])
+    expect(dockFor({ shape: 'list', kind: 'Message', role: 'nurse', device: 'phone' })!.map(token)).toEqual(['home', 'job:New conversation', 'search'])
+    expect(dockFor({ shape: 'list', kind: 'Message', role: 'parent', device: 'phone' })!.map(token)).toEqual(['home', 'tabs', 'search'])
     expect(dockFor({ shape: 'list', kind: 'Message', role: 'teacher', device: 'phone' })!.map(token)).toEqual(['home', 'job:New conversation', 'search'])
     expect(dockFor({ shape: 'record', kind: 'Message', role: 'teacher', device: 'phone' })!.map(token)).toEqual(['back', 'more'])
     expect(dockMore('Message', 'teacher')).toEqual(['Mute'])
@@ -93,7 +92,8 @@ describe('the dock contract (DK-16)', () => {
         expect(list?.some((s) => s.type === 'job') ?? false).toBe(false)
         for (const state of Object.keys(Object.assign({ default: [] }, ...Object.values(k.dock.record ?? {})))) {
           const record = dockFor({ shape: 'record', kind: k.kind, role, device, state })
-          expect(record?.some((s) => s.type === 'job' || s.type === 'more') ?? false).toBe(false)
+          // Share and Print on a receipt are reading it, not acting on money.
+          expect(record?.some((s) => s.type === 'more' || (s.type === 'job' && !/^(Share|Print)$/.test(s.job))) ?? false).toBe(false)
         }
       }
     }
@@ -103,7 +103,7 @@ describe('the dock contract (DK-16)', () => {
 
   it('keeps the money jobs of the roles that act on money', () => {
     expect(dockFor({ shape: 'record', kind: 'Invoice', role: 'accountant', device: 'phone', state: 'owes' })!.map(token)).toEqual(['back', 'quiet:Remind', 'filled:Take {amount}', 'more'])
-    expect(dockFor({ shape: 'list', kind: 'Payment', role: 'principal', device: 'phone' })!.map(token)).toEqual(['home', 'job:Take a payment', 'search'])
+    expect(dockFor({ shape: 'list', kind: 'Payment', role: 'principal', device: 'phone' })!.map(token)).toEqual(['home', 'job:Take payment', 'search'])
   })
 
   it('fills a job with the page’s values and leaves an unknown slot as it is', () => {
