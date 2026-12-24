@@ -173,7 +173,7 @@ export function usePaperDelivery(schoolId: Id, kind: MoneyPaper, ids: readonly s
     fetch: async () => {
       const batches = Array.from({ length: Math.ceil(ids.length / PAPERS) }, (_, i) => ids.slice(i * PAPERS, (i + 1) * PAPERS))
       const pages = await Promise.all(batches.map((batch) => apiGet<{ items: PaperDelivery[] }>(`${base(schoolId)}/billing-messages`, { kind, ids: batch.join(',') }, quiet)))
-      return pages.flatMap((page) => page.items)
+      return pages.flatMap((page) => page.items ?? [])
     },
     ready: !!schoolId && ids.length > 0, canRead, awaitsRelease: true,
   })

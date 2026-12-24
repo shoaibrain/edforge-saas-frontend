@@ -22,6 +22,7 @@
     }
   },
   "include": ["src/**/*"],
-  "exclude": ["node_modules", "dist"]
+  // Signs in against the whole sample school (test-utils/mocks), which no app type-checks: vitest runs it.
+  "exclude": ["node_modules", "dist", "src/routes/__tests__/staff-list.sample-school.test.tsx"]
 }
 
