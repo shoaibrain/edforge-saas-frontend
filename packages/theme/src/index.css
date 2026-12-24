@@ -11,6 +11,17 @@
    .dark, a dark [data-theme] or an .ef-look-dark subtree. */
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *, [data-theme="dark-more-contrast"], [data-theme="dark-more-contrast"] *, .ef-look-dark, .ef-look-dark *));
 
+/* `touch:` — touch-sized targets (HQ QA P1-8): below 1024 px (phone and
+   tablet, the same edge as the list kit's TABLET_HIDDEN) or on a coarse
+   pointer at any width. Controls take a 44 px hit area here; a desktop with a
+   mouse keeps its density. Declared before `phone:` so it is emitted first:
+   on a phone, a phone: class wins over a touch: class for the same property. */
+@custom-variant touch {
+  @media (max-width: 1023px), (pointer: coarse) {
+    @slot;
+  }
+}
+
 /* `phone:` — the canonical phone breakpoint (portrait < 768px, or a landscape
    phone), the same query as useBreakpoint() in @edforge/ui. */
 @custom-variant phone {
@@ -23,16 +34,6 @@
    tightens, e.g. Today's cards); the chrome is the phone's either way. */
 @custom-variant phone-landscape {
   @media (max-height: 500px) and (max-width: 1023px) and (orientation: landscape) {
-    @slot;
-  }
-}
-
-/* `touch:` — touch-sized targets (HQ QA P1-8): below 1024 px (phone and
-   tablet, the same edge as the list kit's TABLET_HIDDEN) or on a coarse
-   pointer at any width. Controls take a 44 px hit area here; a desktop with a
-   mouse keeps its density. */
-@custom-variant touch {
-  @media (max-width: 1023px), (pointer: coarse) {
     @slot;
   }
 }
