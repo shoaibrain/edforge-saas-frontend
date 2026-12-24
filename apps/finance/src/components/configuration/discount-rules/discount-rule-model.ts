@@ -18,6 +18,7 @@ import { parseAmountInput } from '../../../utils/amount'
 
 export type RuleKind = 'sibling' | 'scholarship' | 'staff_child'
 export const MAX_NAMED_STUDENTS = 500
+export const SUPPORTED_KINDS: readonly RuleKind[] = ['sibling', 'scholarship', 'staff_child']
 export const SIBLING_CHOICES = [2, 3, 4, 5] as const
 const PRIORITY_MAX = 999
 const DEFAULT_MIN_SIBLINGS = 2
@@ -36,7 +37,8 @@ export function kindOf(rule: Pick<DiscountRule, 'condition'>): RuleKind {
 /** The students a named rule applies to (a sibling rule names none). */
 export function studentsOf(rule: Pick<DiscountRule, 'condition'>): string[] {
   const c = rule.condition
-  return c.type === 'scholarship' || c.type === 'staff_child' ? [...c.studentIds] : []
+  // A stored scholarship or staff-child rule can come back with no list at all.
+  return c.type === 'scholarship' || c.type === 'staff_child' ? [...(c.studentIds ?? [])] : []
 }
 
 export interface RuleYearGroup {

@@ -78,14 +78,14 @@ function useRootTitle(chrome: PhoneChrome | null): string | null {
  * The heading the wide bars carry: the page's first h1. The bar holds it faded at rest and shows it once the
  * heading scrolls under (kit `ipadHead`), so it is read as soon as the page draws one.
  */
-function usePageTitle(titled: boolean): string {
+function usePageTitle(titled: boolean): { title: string; atRest: boolean } {
   const pathname = usePathname()
-  const [title, setTitle] = useState('')
+  const [{ title, atRest }, setHead] = useState({ title: '', atRest: false })
   useLayoutEffect(() => {
     const main = document.getElementById('main-content')
     const read = () => {
       const h1 = main?.querySelector('h1')
-      setTitle(h1?.getAttribute('aria-label') || h1?.textContent?.trim() || '')
+      setHead({ title: h1?.getAttribute('aria-label') || h1?.textContent?.trim() || '', atRest: !!h1?.hasAttribute('data-head-at-rest') })
       return !!h1
     }
     if (read() || !main) return
@@ -95,7 +95,7 @@ function usePageTitle(titled: boolean): string {
     watch.observe(main, { childList: true, subtree: true })
     return () => watch.disconnect()
   }, [titled, pathname])
-  return title
+  return { title, atRest }
 }
 
 // ============================================================================
@@ -275,9 +275,10 @@ function TabletHead({ chrome }: { chrome: PhoneChrome | null }) {
   const [controls, controlsPlace] = useHeadControlsPlace()
   const look = useShellScroll((s) => s.barLook)
   const frost = useShellScroll((s) => s.barFrost)
-  const title = usePageTitle(titled)
+  const { title, atRest: titleAtRest } = usePageTitle(titled)
   const { schools, activeSchool } = useSchoolChoices()
-  const school = schools.length >= 2 ? activeSchool?.name : undefined
+  // A title the head holds from the start stands alone, as the drawn record head does.
+  const school = schools.length >= 2 && !titleAtRest ? activeSchool?.name : undefined
   const fit = useTitleFit(ref, `${title}|${school ?? ''}|${back?.label ?? ''}|${controls}|${published?.actions.map((a) => a.label).join() ?? ''}`)
   return (
     <header
@@ -294,7 +295,9 @@ function TabletHead({ chrome }: { chrome: PhoneChrome | null }) {
     >
       {back && <BackPill back={back} className="relative z-[1] max-w-[30%]" />}
       <span
-        aria-hidden="true"
+        aria-hidden={titleAtRest ? undefined : true}
+        role={titleAtRest ? 'heading' : undefined}
+        aria-level={titleAtRest ? 1 : undefined}
         data-head-title={fit?.at ?? 'middle'}
         style={fit && { left: fit.left, right: fit.right }}
         className={cn(
@@ -302,7 +305,7 @@ function TabletHead({ chrome }: { chrome: PhoneChrome | null }) {
           fit?.at === 'lead' ? 'items-start text-start' : 'items-center text-center',
           fit?.at === 'none' && 'invisible',
           'transition-[opacity,translate] duration-[var(--duration-base)] ease-[var(--ease-out)] motion-reduce:transition-none',
-          titled && title ? 'translate-y-0 opacity-100' : 'translate-y-1.5 opacity-0 motion-reduce:translate-y-0',
+          (titled || titleAtRest) && title ? 'translate-y-0 opacity-100' : 'translate-y-1.5 opacity-0 motion-reduce:translate-y-0',
         )}
       >
         <b className="max-w-full truncate text-base font-semibold leading-5 text-[rgb(var(--text-primary))]">{title}</b>
@@ -382,7 +385,7 @@ function WideBar({ sidebar }: { sidebar?: { collapsed: boolean; onToggle: () => 
   const titled = useShellScroll((s) => s.titled)
   const look = useShellScroll((s) => s.barLook)
   const frost = useShellScroll((s) => s.barFrost)
-  const title = usePageTitle(titled)
+  const { title } = usePageTitle(titled)
   // A task page that draws its own way back above its title has no trail here (kit topbar, Bill students). One that
   // draws none keeps it, as Take attendance does.
   const task = useDockPlaceValue()?.shape === 'task'

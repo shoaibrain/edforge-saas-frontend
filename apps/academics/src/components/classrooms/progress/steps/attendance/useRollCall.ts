@@ -181,7 +181,8 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [records.data, loaded, pending, kept])
 
-  const defaulting = defaultPresent && loaded !== null && server.size === 0 && !readOnly
+  // From the first frame the answer is in: an unsaved day must not flash as not marked.
+  const defaulting = defaultPresent && !!records.data && server.size === 0 && !readOnly
   // An untouched row shows the server's mark: after this device's own save the present default ends, and the rows it filled are on the server.
   const base = useCallback(
     (id: string): RollEntry => (defaulting ? PRESENT : entryFromServer(server.get(id))),
@@ -316,7 +317,7 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
 
   /** Clears the confirmed marks one by one, then saves the rest of the roll. */
   const clearAndSave = useCallback(
-    async (studentIds: string[]) => {
+    async (studentIds: string[]): Promise<number> => {
       setClearBusy(true)
       const failed: Array<{ name: string; text: string }> = []
       let cleared = 0
@@ -338,13 +339,14 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
       }
       setClearBusy(false)
       setClearing(null)
-      if (cleared > 0) toast.success(t('classrooms.progress.roll.cleared', { count: cleared }))
-      if (failed.length > 0) {
+      if (!quiet && cleared > 0) toast.success(t('classrooms.progress.roll.cleared', { count: cleared }))
+      if (!quiet && failed.length > 0) {
         toast.error(t('classrooms.progress.roll.clearFailed', { count: failed.length, names: failed.map((f) => f.name).join(', ') }), { description: failed[0].text })
       }
       saveMarks()
+      return failed.length
     },
-    [clear, versioned, server, day, sectionId, schoolId, t, nameOf, saveMarks],
+    [clear, versioned, server, day, sectionId, schoolId, t, nameOf, saveMarks, quiet],
   )
 
   return {

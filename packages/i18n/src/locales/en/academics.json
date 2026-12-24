@@ -6563,7 +6563,7 @@
     "errorBody": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again.",
     "offlineTitle": "You're offline",
     "offlineBody": "This list hasn't been saved on this device yet. It shows once the connection is back.",
-    "offlineLine": "You're offline. Showing what was saved at {{time}}. Changes you make now will send when you're back.",
+    "offlineLine": "No internet. Showing what was here at {{time}}. Changes wait on this device and send by themselves.",
     "tryAgain": "Try again",
     "deny": {
       "title": "Students is for school staff",
@@ -6621,7 +6621,7 @@
     "errorOf": "{{name}}'s list couldn't load",
     "loading": "Loading attendance",
     "offline": "You're offline. Attendance saves on this phone and sends when you're back.",
-    "savedNote": "Saved at {{time}}. You can change attendance until the day closes.",
+    "savedNote": "Saved at {{time}}. You can change it later too.",
     "saveChanges": "Save changes",
     "changing": "Changing the {{time}} save.",
     "absentYesterday": "Absent yesterday",
@@ -6677,6 +6677,30 @@
       "absentMark": "Absent",
       "lateMark": "Late · {{time}}"
     },
-    "savedNoteNoTime": "You can change attendance until the day closes."
+    "savedNoteNoTime": "You can change it later too.",
+    "savedBy": "{{name}} saved this day at {{time}}.",
+    "savedDay": "This day was saved at {{time}}.",
+    "changingDay": "Changing the attendance saved for {{day}}. Families aren't sent a new message about a past day.",
+    "hintBlank": "Nobody is marked for this day. Tap a student to mark them.",
+    "hintClearTouch": "Tap a face to change it. Touch and hold a face to clear its saved mark.",
+    "hintClearDesktop": "Tap a face to change it. Right-click a face to clear its saved mark.",
+    "closedOn": "This classroom closed on {{day}}. You can read its attendance, but not change it.",
+    "closed": "This classroom is closed. You can read its attendance, but not change it.",
+    "noSchool": "No school this day.",
+    "notHere": "Not here",
+    "clearTitle": "Clear {{name}}'s mark?",
+    "clearBody": "For {{day}} they will show as not marked, neither here nor absent. The school keeps a record of the change.",
+    "clearBodyPast": "For {{day}} they will show as not marked, neither here nor absent. Families aren't sent a new message. The school keeps a record of the change.",
+    "clearGo": "Clear mark",
+    "clearKeep": "Keep mark",
+    "day": {
+      "button": "Day: {{day}}. Choose another day",
+      "choose": "Choose a day",
+      "upToToday": "Only school days up to today.",
+      "upToClosed": "School days up to {{day}}, the day this class closed.",
+      "noSchool": "no school",
+      "ahead": "not yet",
+      "closed": "class closed"
+    }
   }
 }

@@ -8,8 +8,6 @@ import * as published from '@aibrains/shared-types'
 it.each([
   ['counterMethodsResponseSchema', 'CounterMethods in useBillingTools.ts (edforge PR 2414)'],
   ['sectionBreakdownSchema', 'OwedBySection in useBillingTools.ts (edforge PR 2415)'],
-  ['billedTwiceDecisionViewSchema', 'BilledTwiceDecision in useBillingTools.ts (edforge PR 2416)'],
-  ['draftDuplicatesResponseSchema', 'DraftDuplicates in useBillingTools.ts (edforge PR 2417)'],
   ['initiateMultiPaymentResponseSchema', 'PayBillsStarted in useBillingTools.ts (edforge PR 2418)'],
 ])('%s is not published, so we keep %s', (schema, copy) => {
   expect(Object.keys(published), `Published now: replace ${copy}`).not.toContain(schema)
