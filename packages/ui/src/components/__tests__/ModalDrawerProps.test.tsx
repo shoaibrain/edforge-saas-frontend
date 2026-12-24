@@ -128,15 +128,35 @@ describe.each(PRESENTATIONS)('Drawer extensions — $name', ({ width }) => {
   })
 })
 
-describe('Drawer size 2xl', () => {
-  it('maps to max-w-2xl on desktop', () => {
+describe('Drawer on desktop', () => {
+  it('is the kit\'s one 400px panel, opening from the right unless asked for the left', () => {
     installMatchMedia(1280)
-    render(
-      <Drawer presentation="auto" open onClose={() => {}} title="Staff" size="2xl">
+    const { rerender } = render(
+      <Drawer presentation="auto" open onClose={() => {}} title="Staff">
         <p>body</p>
       </Drawer>,
     )
-    expect(document.querySelector('.max-w-2xl')).not.toBeNull()
+    const panel = screen.getByRole('dialog').querySelector('.ef-panel') ?? screen.getByText('Staff').closest('.ef-panel')
+    expect(panel).not.toBeNull()
+    expect(panel).not.toHaveClass('ef-panel--left')
+    rerender(
+      <Drawer presentation="auto" open onClose={() => {}} title="Staff" side="left">
+        <p>body</p>
+      </Drawer>,
+    )
+    expect(screen.getByText('Staff').closest('.ef-panel')).toHaveClass('ef-panel--left')
+  })
+
+  it('heads with the kit\'s title, sub and round close', () => {
+    installMatchMedia(1280)
+    render(
+      <Drawer presentation="auto" open onClose={() => {}} title="Apply to schools" description="Lunch 12:00 PM">
+        <p>body</p>
+      </Drawer>,
+    )
+    expect(screen.getByRole('heading', { name: 'Apply to schools' })).toHaveClass('ef-sheet-title')
+    expect(screen.getByText('Lunch 12:00 PM')).toHaveClass('ef-sheet-sub')
+    expect(screen.getByRole('button', { name: 'Close drawer' })).toHaveClass('ef-sheet-close')
   })
 })
 

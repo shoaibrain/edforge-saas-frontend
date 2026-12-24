@@ -47,13 +47,15 @@ export interface CalendarItem {
   /** The quick look's next step. */
   next?: { label: string; href: string }
   /** A word for whoever acts on it ("4 of 31 still missing"); a word, never a fill (CL-8). */
-  status?: { word: string; tone?: StatusTone }
+  status?: { word: string; tone?: StatusTone; /** What has been done about it so far ("Parents were told at 8:10 AM."). */ note?: string }
   /** The viewer is in it: bold title and the layer's dot. */
   mine?: boolean
   /** For a viewer who holds more than one child: whose item it is ("Ethan", "Whole school"). */
   whose?: string
   /** The word under "All day" in a list, where the kind's own word is not the one ("Due"). */
   dayWord?: string
+  /** This all-day line stands for another item ("Exams begin"): a tap opens that one, and the layer counts it once. */
+  opens?: string
   /** Items of one day with the same `key` read as one row in a list ("Winter term exams begin", "31 exams across 17 classes"). */
   fold?: ItemFold
   /** Set by the organization (many schools): it changes only through Apply to schools. */
@@ -70,7 +72,8 @@ export interface ItemFold {
 }
 
 export type FeedResult =
-  | { state: 'ready'; items: readonly CalendarItem[] }
+  /** `unlisted`: the items show, but the viewer gets no layer to hide them with. */
+  | { state: 'ready'; items: readonly CalendarItem[]; unlisted?: boolean }
   /** The viewer may not see this feed: its layer is left out, never drawn empty. */
   | { state: 'hidden' }
   /** It could not be read: its layer is named unavailable, never drawn empty. */
@@ -86,10 +89,10 @@ export interface CalendarFeed {
 
 export interface LayerState {
   id: LayerId
-  /** Items in the range after find, before the layer is hidden, so a hidden chip keeps its count. */
+  /** Items in the range before find and before the layer is hidden, so a chip's count never moves under the person. */
   count: number
   hidden: boolean
-  /** No feed for this layer answered for the viewer. */
+  /** No feed offers the viewer this layer. */
   absent: boolean
   /** A feed for this layer could not be read, even if another answered: `count` is then only part of the layer. */
   unavailable: boolean
@@ -125,7 +128,7 @@ export function matchesFind(item: CalendarItem, find: string): boolean {
   return fold([item.title, item.short, item.where, item.who].filter(Boolean).join(' ')).includes(q)
 }
 
-/** All-day first, then by start day, start time and title, so every view orders the same. */
+/** By day, all-day items first in each, then by time and title, so every view orders the same. */
 export function compareItems(a: CalendarItem, b: CalendarItem): number {
   return (
     a.start.localeCompare(b.start) ||
@@ -171,6 +174,7 @@ export function createCalendarEngine(kinds: KindRegistry): CalendarEngine {
       const found: CalendarItem[] = []
       const answered = new Set<LayerId>()
       const broken = new Set<LayerId>()
+      const count = new Map<LayerId, number>()
       const failed: CalendarRead['failed'] = []
       list.forEach((feed, i) => {
         const result = results[i]!
@@ -181,19 +185,18 @@ export function createCalendarEngine(kinds: KindRegistry): CalendarEngine {
           failed.push({ feed: feed.id, ...(result.reason && { reason: result.reason }) })
           return
         }
-        for (const l of layers) answered.add(l)
+        if (!result.unlisted) for (const l of layers) answered.add(l)
         for (const item of result.items) {
           if (!feed.kinds.includes(item.kind)) continue
-          if (seen.has(item.id) || !inRange(item, range) || !matchesFind(item, find)) continue
+          if (seen.has(item.id) || !inRange(item, range)) continue
           seen.add(item.id)
-          found.push(item)
+          if (item.opens === undefined) {
+            const layer = kinds.layerOf(item.kind)!
+            count.set(layer, (count.get(layer) ?? 0) + 1)
+          }
+          if (matchesFind(item, find)) found.push(item)
         }
       })
-      const count = new Map<LayerId, number>()
-      for (const item of found) {
-        const l = kinds.layerOf(item.kind)!
-        count.set(l, (count.get(l) ?? 0) + 1)
-      }
       return {
         items: found.filter((item) => !hidden.has(kinds.layerOf(item.kind)!)).sort(compareItems),
         layers: LAYERS.map((l) => ({

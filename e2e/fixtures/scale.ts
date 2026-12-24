@@ -345,6 +345,11 @@ export async function mockSchoolAtScale(
     const withMembers = new URL(r.request().url()).searchParams.get('includeMembers') === 'true'
     return paged(r, withMembers ? data.families.map((f) => ({ ...f, memberStudentIds: f.studentIds })) : data.families, 100)
   }))
+  // Who joined and left in a range (Students list New and Left presets): none at scale.
+  await page.route(api('/academics/schools/*/movements'), get((r) => {
+    const params = new URL(r.request().url()).searchParams
+    return r.fulfill(json({ schoolId: SCHOOL_ID, from: params.get('from'), to: params.get('to'), items: [], hasMore: false, counts: { entries: 0, exits: 0 } }))
+  }))
   // The family's students (Students list guardian column, sibling discounts): `{ items }` of members.
   await page.route(api('/academics/schools/*/families/*/members'), get((r) => {
     const familyId = new URL(r.request().url()).pathname.split('/').at(-2)

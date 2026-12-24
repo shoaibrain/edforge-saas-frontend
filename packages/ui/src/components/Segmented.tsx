@@ -2,6 +2,8 @@
  * The segmented control (`.ef-seg`, kit/bundle.css): one choice among a few,
  * as radios. The chosen segment lifts onto the elevated ground. The arrows
  * move the choice (WAI-ARIA radio group), so page-wide arrow keys leave it alone.
+ * `pressed` draws it as toggle buttons instead, where a frame does (the roll's
+ * Faces and List): a group, each button Tab-reachable and `aria-pressed`.
  */
 import { useRef, type KeyboardEvent } from 'react'
 import { cn, focusRingInset } from '../utils'
@@ -21,6 +23,8 @@ export interface SegmentedProps<V extends string> {
   'aria-label': string
   /** Segments size to their words (the calendar's views) instead of a 44px floor. */
   fit?: boolean
+  /** Toggle buttons in a group, not radios: only where the screen's frame draws `aria-pressed`. */
+  pressed?: boolean
   className?: string
 }
 
@@ -28,7 +32,7 @@ const CHOSEN = 'bg-background-elevated text-text-primary shadow-chosen'
 
 const MOVES: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 
-export function Segmented<V extends string>({ options, value, onChange, 'aria-label': label, fit, className }: SegmentedProps<V>) {
+export function Segmented<V extends string>({ options, value, onChange, 'aria-label': label, fit, pressed, className }: SegmentedProps<V>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([])
   const chosen = options.findIndex((o) => o.value === value)
   const current = Math.max(0, chosen)
@@ -42,10 +46,10 @@ export function Segmented<V extends string>({ options, value, onChange, 'aria-la
   }
   return (
     <div
-      role="radiogroup"
+      role={pressed ? 'group' : 'radiogroup'}
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={cn('relative inline-flex gap-0.5 rounded-[10px] bg-background-tertiary p-0.5', className)}
+      className={cn('ef-seg relative inline-flex gap-0.5 rounded-[10px] bg-background-tertiary p-0.5', className)}
     >
       {options.map((o, i) => {
         const on = i === chosen
@@ -56,9 +60,10 @@ export function Segmented<V extends string>({ options, value, onChange, 'aria-la
               refs.current[i] = el
             }}
             type="button"
-            role="radio"
-            aria-checked={on}
-            tabIndex={i === current ? 0 : -1}
+            role={pressed ? undefined : 'radio'}
+            aria-checked={pressed ? undefined : on}
+            aria-pressed={pressed ? on : undefined}
+            tabIndex={pressed || i === current ? 0 : -1}
             title={o.key ? `${o.label} · ${o.key}` : undefined}
             aria-keyshortcuts={o.key}
             onClick={() => onChange(o.value)}

@@ -4,222 +4,13 @@
  * `unpublished-types.test.ts` says @aibrains/shared-types has them.
  */
 import type {
-  ApprovalNudgeRequestDto,
-  BoardingScansDto,
-  BusTripDirection,
   CalendarEventDto,
-  ClassworkAttachmentDto,
-  ClassworkItemType,
-  DuplicateCandidateGroupDto,
-  ExpiringDocumentDto,
-  InquiryActivityResponseDto,
-  InquiryResponseDto,
-  LessonResponseDto,
-  RouteStop,
-  TripViewDto,
+  ConversationMessagesDto,
+  ConversationPartyDto,
+  ConversationSummaryDto,
+  NoticeRemindResultDto,
+  SystemInboxItemDto,
 } from '@aibrains/shared-types'
-
-/** One hostel fee for one billing period. PR 2446 at 237dc0e433415a4f3736b53f43d0e5948a8d5134. */
-export interface HostelFeeLine {
-  feeStructureId: string
-  feeName: string
-  frequency: string
-  /** Both days included. */
-  period: { start: string; end: string }
-  periodDays: number
-  coveredDays: number
-  /** The days a stay covers, cut to the period. */
-  stays: { from: string; to: string }[]
-  feeAmount: number
-  /** What the invoice bills: `feeAmount - discount`. */
-  amount: number
-  discount: number
-  /** The invoice that already bills this fee for the period. */
-  billedOn: { invoiceId: string; invoiceNumber: string } | null
-}
-
-export interface HostelFeePreview {
-  studentId: string
-  academicYear: string
-  billingPeriod: string
-  currency: string
-  /** Empty when no stay touches the period. */
-  items: HostelFeeLine[]
-  total: number
-}
-
-/** A bus the signed-in person drives or rides as its helper. PR 2413 at f55f19e9047ea99b9a5874f228056faa2f3804ee. */
-export interface MyTrip {
-  routeId: string
-  routeName: string
-  vehicle: { vehicleId: string; label: string } | null
-  crewRole: 'driver' | 'aide'
-  stops: RouteStop[]
-  riders: {
-    studentId: string
-    /** The full name for the driver; the first name only for the helper. */
-    name: string
-    gradeLevel?: string
-    /** Absent when there is no photo. */
-    photoVersion?: string
-    pickupStopId: string
-    dropStopId: string
-  }[]
-  /** The trip being driven, or null. */
-  trip: TripViewDto | null
-  /** On and off, for the running trip only. */
-  rides: { tripId: string; direction: BusTripDirection; studentId: string; boardedAt?: string; droppedAt?: string }[]
-}
-
-type Scan = BoardingScansDto['scans'][number]
-/** A card scanned, or a tap on the student. PR 2413, same commit. */
-export type RiderScan = Scan | (Omit<Scan, 'code'> & { studentId: string })
-
-/** Who is class teacher of what. PR 2410 at 972415f3f7e20e2ca6669be14f4beb6078c26c93. */
-export interface ClassTeachers {
-  /** Null when no year was asked for and the school has no current one. */
-  academicYearId: string | null
-  items: { staffId: string; sections: { sectionId: string; sectionName: string; gradeLevel?: string; sectionLetter?: string }[] }[]
-}
-
-/** Offering a grade's courses again in another term. PR 2411 at f831d51684bbb05bfb537739e108c6caf7239d77. */
-export interface CopyOfferings {
-  fromSessionId: string
-  toSessionId: string
-  gradeLevel: string
-}
-
-export interface CopiedOfferings extends CopyOfferings {
-  dryRun: boolean
-  created: {
-    sourceCourseOfferingId: string
-    /** Absent on a dry run. */
-    courseOfferingId?: string
-    courseId: string
-    courseCode?: string
-    courseName?: string
-    localCourseCode?: string
-    localCourseTitle?: string
-  }[]
-  skipped: {
-    sourceCourseOfferingId: string
-    courseId: string
-    courseCode?: string
-    reason: 'ALREADY_OFFERED' | 'COURSE_NOT_FOUND' | 'COURSE_INACTIVE' | 'COURSE_ARCHIVED' | 'COURSE_OTHER_YEAR'
-  }[]
-}
-
-type DuplicateStudent = DuplicateCandidateGroupDto['students'][number]
-/** A pair that may be one student, with the class each is in. PR 2450 at 5db1242483b21e104d39098cf07d46faa635d733. */
-export type DuplicateGroup = Omit<DuplicateCandidateGroupDto, 'students'> & { students: (DuplicateStudent & { sectionName?: string; gradeLevel?: string })[] }
-
-/** PR 2451 at 1f76398ccc54314861383412721f3c5afbefac1a, with the three below. */
-export type LostReason = 'chose_other_school' | 'fees' | 'distance' | 'no_seat' | 'no_response' | 'moved_away' | 'other'
-export type InquiryRecord = InquiryResponseDto & { lostReasonCode?: LostReason }
-/** A call, visit or note, with who wrote it. Older entries and those from the public form have no name. */
-export type InquiryEntry = InquiryActivityResponseDto & { createdByName?: string }
-/** True when the guardian came from the inquiry: pickup starts off, and the office confirms who may collect the student. */
-export interface PickupToConfirm {
-  guardianPickupToConfirm: boolean
-}
-
-/** Kinds of school and bus paper. PR 2453 at 65ed684db155ec5ae988f3778e3a43c556d83a73. */
-export type NewPaperKind =
-  | 'operating_licence'
-  | 'affiliation'
-  | 'fire_safety'
-  | 'building_permit'
-  | 'vehicle_registration'
-  | 'vehicle_inspection'
-  | 'vehicle_insurance'
-  | 'vehicle_permit'
-  | 'vehicle_other'
-
-/** When a paper runs out. PR 2454 at 6246c727bd0ed78c89da1d8831a3e94e132c3b64. */
-export type ExpiringPaper = Omit<ExpiringDocumentDto, 'ownerType'> & {
-  ownerType: ExpiringDocumentDto['ownerType'] | 'vehicle'
-  /** The staff member, or the school. Absent when the server couldn't look it up. */
-  ownerName?: string
-  warnStage?: 'expired' | '30' | '60' | 'later'
-}
-
-/** A class's lessons as an ordered plan. PR 2447 at da30c0652338eb2c6096f66caf7df16cb0a6e416. */
-export interface LessonCounts {
-  planned: number
-  taught: number
-  slipped: number
-  lastTaughtOn?: string
-}
-
-export interface LessonPlan {
-  sectionId: string
-  courseId?: string
-  courseName?: string
-  /** Sent back to reorder. */
-  version: number
-  /** The school's day `slipped` is judged on. */
-  today: string
-  nextLessonId?: string
-  topics: (LessonResponseDto & {
-    state: 'taught' | 'next' | 'slipped' | 'planned'
-    /** Late and not taught, which the `next` one can be too. */
-    slipped: boolean
-  })[]
-  summary: LessonCounts
-}
-
-export interface LessonCoverageRow extends LessonCounts {
-  sectionId: string
-  sectionNumber?: string
-  sectionName?: string
-  gradeLevel?: string
-  courseId?: string
-  courseName?: string
-  /** The class holds more lessons than the server reads, so its counts are at least these. */
-  truncated?: boolean
-}
-/** A page of classes, as sent. */
-export interface LessonCoverage {
-  sections: LessonCoverageRow[]
-  nextCursor?: string
-}
-
-/** The class page's posts and their comments. PR 2448 at 56baa6cdf790e391f022ccccd30202fbf51ff3c5. */
-export type PostKind = 'classwork' | 'notice' | 'diary'
-export interface ClassPost {
-  kind: PostKind
-  /** The classwork's id, the notice's id, or the diary note's date. */
-  postId: string
-  postedAt: string
-  authorId: string
-  title?: string
-  text?: string
-  classwork?: { type: ClassworkItemType; dueDate?: string; possiblePoints?: number; topicName?: string; attachments?: ClassworkAttachmentDto[] }
-  notice?: { requiresAck: boolean }
-  diary?: { date: string; homework?: string }
-  commentsOpen: boolean
-  canComment: boolean
-  commentCount: number
-}
-
-export interface PostComment {
-  commentId: string
-  text: string
-  authorId: string
-  authorName?: string
-  authorRole?: string
-  createdAt: string
-  /** The person reading wrote it, so they may delete it. */
-  mine: boolean
-  /** Sent to school leaders only. */
-  hidden?: boolean
-}
-
-/** PR 2460 at 629197284d92b3440d12117ffda9355f912d2975. */
-export type AttendanceReminder = Pick<ApprovalNudgeRequestDto, 'sectionIds'> & { date: string }
-export type ReminderOutcome =
-  | { sectionId: string; status: 'queued' | 'duplicate' | 'disabled'; date?: string; teacherId?: string; marksLeft?: number }
-  | { sectionId: string; status: 'skipped'; why: 'no_marks_left' | 'no_teacher' | 'not_found' | 'not_due' | 'already_taken' }
 
 /** PR 2465 at 828599b9c004ff72a7ccb86d5a3757125bf89b24. */
 export interface DayEventDetail {
@@ -247,4 +38,76 @@ export interface DayEvents {
   schoolId: string
   date: string
   items: DayEvent[]
+}
+
+/** `nobody`: everyone has read it. `disabled`: messages from the school are off. */
+export type NoticeReminded = NoticeRemindResultDto & {
+  /** Reminded just now, and left out because today's reminder already reached them. PR 2495, below. */
+  sent?: number
+  skipped?: number
+}
+
+/** A form's reminder, counted in guardians. PR 2495 at 571dbfb6160104fd94541e8ecca7be71f2df6432. */
+export interface FormReminded {
+  /** `nobody`: there is no guardian to remind. */
+  status: NoticeReminded['status']
+  date: string
+  /** Students with no answer yet. */
+  missingTotal: number
+  sent: number
+  skipped: number
+  /** Students with no answer and no guardian who signs in: someone has to call them. */
+  unreachable: number
+}
+
+export type Conversation = ConversationSummaryDto & {
+  /** No alerts for this person; new messages still count as unread. PR 2496 at 9cf7864b519d82da83ef6194a5419fa0d6ff678e. */
+  muted?: boolean
+}
+
+/** Someone the person may write to. PR 2502 at 94988f028de6f0013a2a9cb3d0fec999b1d9f843. */
+export interface Recipient {
+  party: ConversationPartyDto
+  kind: ConversationPartyDto['kind']
+  name: string
+  /** A staff member's role. */
+  role?: string
+  /** The child it would be about: send `about.studentId` as `studentId`. */
+  about?: { studentId: string; name: string }
+  photoUrl?: string
+}
+
+/** A message from the school itself. PR 2497 at 989dc4ec623f48607b72afe7b3c00f3aa6156857 adds the student it is about. */
+export type SchoolMessage = SystemInboxItemDto & { studentId?: string; studentFirstName?: string }
+
+/** Whether families are told of an absence without anyone sending it. PR 2506 at 83b75af72a787655978c40166ed4fcf10f2a4216. */
+export interface AbsenceAutoNotice {
+  schoolId: string
+  /** False: the school can't turn it on yet. */
+  available: boolean
+  /** Say when parents hear only while this is true. */
+  enabled: boolean
+  /** The school's own time, HH:MM on a 24-hour clock. */
+  sendAt: string
+  updatedAt?: string
+  updatedBy?: string
+}
+
+export type ConversationPage = Omit<ConversationMessagesDto, 'items'> & {
+  /** `event` marks a line EdForge wrote, such as someone leaving the group (PR 2496). */
+  items: (ConversationMessagesDto['items'][number] & { event?: 'left' })[]
+}
+
+/** When someone was last on EdForge, in a word. PR 2430 at 15a7e59e7be9c926ff973c0e6c0f8d80c520ea6e. */
+export interface StaffActivity {
+  userId: string
+  /** The exact time, for leaders and for the person themselves only. */
+  lastSeenAt?: string
+  /** By the school's calendar day; `earlier` also when they never signed in. Left out until the school uses it, so say nothing. */
+  activityBand?: 'now' | 'today' | 'yesterday' | 'earlier'
+}
+
+/** Asked of the backend for release 3: on `GET /staff/summary`, the school's staff leave requests still pending. Left out when they couldn't be read. */
+export interface WaitingLeave {
+  leaveWaiting?: number
 }

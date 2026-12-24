@@ -4,15 +4,13 @@
   "overview": {
     "actions": {
       "branding": "Branding",
-      "feeStructures": "Fee Structures",
-      "paymentGateways": "Payment Gateways"
+      "feeStructures": "Fee Structures"
     },
     "fallbackName": "Your Name"
   },
   "account": {
     "title": "Account",
     "description": "Manage your profile information",
-    "personalInfo": "Personal Information",
     "firstName": "First Name",
     "lastName": "Last Name",
     "middleName": "Middle Name",
@@ -27,47 +25,18 @@
     "postalCode": "Postal Code",
     "country": "Country",
     "avatar": "Profile Photo",
-    "changeAvatar": "Change Photo",
-    "removeAvatar": "Remove Photo",
-    "uploadAvatar": "Upload Photo",
-    "avatarHint": "JPG, PNG or GIF. Max 5MB.",
     "saved": "Account updated successfully",
-    "saveFailed": "Failed to update account",
     "profileUpdated": "Profile updated successfully",
-    "profileUpdateFailed": "Failed to update profile",
-    "fallbackUser": "User",
-    "accountDetails": "Account Details",
-    "sections": {
-      "personalDescription": "Your name and identity",
-      "contactTitle": "Contact Information",
-      "contactDescription": "Email and phone details",
-      "addressDescription": "Your mailing address"
-    },
     "details": {
       "userId": "User ID",
       "created": "Created",
-      "lastLogin": "Last login",
       "mfa": "Two-step sign-in"
     },
     "mfa": {
-      "enabled": "Enabled",
-      "notEnabled": "Not enabled"
+      "enabled": "Enabled"
     },
     "form": {
-      "firstNamePlaceholder": "Enter first name",
-      "lastNamePlaceholder": "Enter last name",
-      "displayNamePlaceholder": "How you want to be called",
-      "displayNameHelp": "This is how your name appears to others",
-      "emailPlaceholder": "email@example.com",
-      "emailHelp": "Contact support to change your email",
-      "phonePlaceholder": "+1 555-123-4567",
-      "phoneHelp": "Include country code",
-      "streetPlaceholder": "123 Main Street",
-      "street2Placeholder": "Apt 4B (optional)",
-      "cityPlaceholder": "San Francisco",
-      "postalCodePlaceholder": "94102",
-      "selectCountry": "Select country",
-      "selectState": "Select state"
+      "selectCountry": "Select country"
     },
     "error": {
       "loadTitle": "Failed to Load Profile",
@@ -164,7 +133,6 @@
     "currentPassword": "Current Password",
     "newPassword": "New Password",
     "confirmPassword": "Confirm New Password",
-    "passwordChanged": "Password changed successfully",
     "passwordChangeFailed": "Failed to change password",
     "twoStep": {
       "title": "Two-step sign-in",
@@ -180,7 +148,6 @@
       "turnOffFailed": "We couldn't turn it off. Try again.",
       "offConfirmTitle": "Turn off two-step sign-in?",
       "offConfirmBody": "Signing in will ask only for your password. You can turn it on again at any time.",
-      "recommendation": "Turn on two-step sign-in so a stolen password is not enough to sign in.",
       "setup": {
         "title": "Turn on two-step sign-in",
         "scanDescription": "Scan this code with an authenticator app on your phone.",
@@ -209,9 +176,6 @@
     },
     "sessions": "Active Sessions",
     "revokeSession": "Revoke",
-    "revokeAllSessions": "Revoke All Other Sessions",
-    "securityScore": "Security Score",
-    "recommendations": "Recommendations",
     "password": "Password",
     "changePasswordDescription": "Enter your current password and choose a new one.",
     "currentPasswordPlaceholder": "Enter current password",
@@ -222,7 +186,6 @@
     "noSessions": "No active sessions.",
     "sessionsError": "Couldn't load your sessions.",
     "retry": "Retry",
-    "sessionRevoked": "Session signed out.",
     "signOutSessionConfirmTitle": "Sign out this device?",
     "signOutConfirm": "Sign out",
     "noLoginHistory": "No login history yet.",
@@ -357,7 +320,6 @@
     "emailNotifications": "Email Notifications",
     "smsNotifications": "SMS Notifications",
     "saved": "Preferences updated successfully",
-    "saveFailed": "Failed to update preferences",
     "page": {
       "lead": "How EdForge looks and reads for you. Changes save as you make them.",
       "cardLabel": "Your preferences",
@@ -388,9 +350,6 @@
         "title": "Show when I'm online",
         "description": "Let colleagues see when you're active in EdForge.",
         "hidden": "Your online status is hidden from colleagues."
-      },
-      "todayPresence": {
-        "welcomeTitle": "Welcome to EdForge"
       },
       "notifications": {
         "title": "Notifications",
@@ -427,10 +386,8 @@
     "title": "Workspace",
     "description": "Manage workspace settings",
     "saved": "Workspace settings saved",
-    "saveFailed": "Failed to save settings",
     "error": {
-      "loadTitle": "Failed to Load Settings",
-      "loadDescription": "Unable to load workspace settings. Please try again."
+      "loadTitle": "Failed to Load Settings"
     },
     "page": {
       "title": "Workspace",
@@ -537,13 +494,11 @@
     "close": "Close",
     "update": "Update",
     "tryAgain": "Try Again",
-    "saveChanges": "Save Changes",
     "optional": "optional",
     "refused": "Your role can't make this change."
   },
   "gradeLevels": {
-    "intro": "Pick the grade levels this school actually runs. The arrow shows how each code is reported. Codes are globally curated and cannot be added per-school — if you need a new one, contact platform support.",
-    "reportedAs": "Reported as {{name}}"
+    "intro": "Pick the grade levels this school actually runs. The arrow shows how each code is reported. Codes are globally curated and cannot be added per-school — if you need a new one, contact platform support."
   },
   "organization": {
     "phone": {
@@ -569,8 +524,7 @@
       "localEducationAgency": "Local Education Agency",
       "educationServiceCenter": "Education Service Center",
       "district": "District",
-      "serviceCenter": "Service Center",
-      "serviceCenters": "Education Service Centers"
+      "serviceCenter": "Service Center"
     },
     "typeBadges": {
       "sea": "SEA",
@@ -593,11 +547,7 @@
       "cancel": "Cancel",
       "delete": "Delete",
       "edit": "Edit",
-      "setUpSea": "Set Up SEA",
-      "editSea": "Edit SEA",
-      "setUpStateAgency": "Set Up State Agency",
       "assignments": "Assignments",
-      "assignSchools": "Assign Schools",
       "addCategory": "Add Category",
       "addAddress": "Add Address",
       "addPhone": "Add Phone",
@@ -618,11 +568,7 @@
     "delete": {
       "title": "Delete {{entity}}",
       "description": "Are you sure you want to delete \"{{name}}\"?",
-      "irreversible": "This action cannot be undone.",
-      "schoolsBecomeUnassigned": "This district has {{count}} school that will become unassigned.",
-      "schoolsBecomeUnassigned_other": "This district has {{count}} schools that will become unassigned.",
-      "typeToConfirm": "Type {{name}} to confirm:",
-      "confirmAction": "Delete {{entity}}"
+      "irreversible": "This action cannot be undone."
     },
     "forms": {
       "sea": {
@@ -753,12 +699,9 @@
     "networks": {
       "title": "Organization Networks",
       "actions": {
-        "create": "Create Network",
-        "editAria": "Edit {{name}}",
-        "deleteAria": "Delete {{name}}"
+        "create": "Create Network"
       },
       "table": {
-        "networkName": "Network Name",
         "purpose": "Purpose"
       },
       "empty": {
@@ -777,10 +720,7 @@
         "cancelAddAria": "Cancel adding member",
         "empty": "No members yet. Add organizations to this network.",
         "since": "Since {{date}}",
-        "removeAria": "Remove {{name}} from network",
-        "collapseAria": "Collapse members",
-        "expandAria": "Expand members",
-        "membersOf": "Members of {{name}}"
+        "removeAria": "Remove {{name}} from network"
       },
       "delete": {
         "title": "Delete Network",
@@ -939,8 +879,6 @@
       "label": "Accounts at a glance",
       "people": "People",
       "peopleSub": "with an account",
-      "invited": "Invited",
-      "expired": "Invite expired",
       "capped": "This workspace has more than {{cap}} people, so the totals are left out.",
       "notCounted": "Not counted",
       "unavailable": "Couldn't count right now.",
@@ -954,7 +892,6 @@
       "onlinePeople_other": "{{count}} people",
       "noneOnline": "No one else is here right now.",
       "needsAttention": "Needs attention",
-      "check": "To check",
       "checkNone": "Nothing to check.",
       "expiredFlag_one": "invitation expired",
       "expiredFlag_other": "invitations expired",
@@ -1365,8 +1302,7 @@
     }
   },
   "quickActions": {
-    "title": "Quick Actions",
-    "changePassword": "Change Password"
+    "title": "Quick Actions"
   },
   "searchPlaceholder": "Search settings...",
   "listFilters": {
@@ -1496,14 +1432,9 @@
         "delete": "{{entity}} deleted"
       },
       "entity": {
-        "SCHOOL": "School",
-        "CONFIG": "Configuration",
-        "ACADEMIC_YEAR": "Academic year",
-        "FEE_STRUCTURE": "Fee structure",
-        "CALENDAR": "Calendar"
+        "FEE_STRUCTURE": "Fee structure"
       },
       "export": "Export",
-      "important": "Marked as an important change",
       "forbidden": "Only an organization admin can read this school's audit log.",
       "empty": "No changes recorded for this school yet."
     },
@@ -1850,7 +1781,6 @@
     },
     "title": "Settings",
     "back": "Settings",
-    "backLabel": "Back to Settings",
     "theme": {
       "light": "Light",
       "dark": "Dark",
@@ -2322,7 +2252,6 @@
       "code": "Code {{code}}",
       "ward": "Ward {{n}}",
       "nameSheet": {
-        "full": "Full name",
         "fullFoot": "As registered. Shows on report cards, receipts, certificates and government reports.",
         "short": "Short name · optional",
         "shortFoot": "Used where space is tight: the school switcher, Today and phone titles. Left empty, the full name wraps instead."

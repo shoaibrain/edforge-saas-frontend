@@ -12,6 +12,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import type { BulkSectionAttendanceResponseDto } from '@aibrains/shared-types'
 import { showErrorToast } from '../lib/requestIdToast'
 import { i18n } from '@edforge/i18n'
 import { isCode, isTransientError } from '@edforge/api-client/errors'
@@ -25,7 +26,6 @@ import {
   type CreateSectionAttendanceParams,
   type BulkSectionAttendanceParams,
   type SectionAttendanceRecord,
-  type BulkSectionAttendanceResponse,
   type AttendanceStatus,
 } from '../services/academics.service'
 import { attendanceKeys } from './useAttendance'
@@ -111,10 +111,11 @@ export function useRecordSectionAttendance() {
 // RECORD BULK SECTION ATTENDANCE
 // ============================================================================
 
-export function useRecordBulkSectionAttendance() {
+/** `quiet` is for a page that says the outcome itself (Take attendance): no saved toast, none for a save it can retry. */
+export function useRecordBulkSectionAttendance({ quiet = false }: { quiet?: boolean } = {}) {
   const queryClient = useQueryClient()
 
-  return useMutation<BulkSectionAttendanceResponse, Error, BulkSectionAttendanceParams>({
+  return useMutation<BulkSectionAttendanceResponseDto, Error, BulkSectionAttendanceParams>({
     mutationFn: (data) => recordBulkSectionAttendance(data),
     onSuccess: (result, variables) => {
       // Invalidate this section's records
@@ -140,14 +141,14 @@ export function useRecordBulkSectionAttendance() {
       if (notSaved > 0 && result.outcomes) return
       if (notSaved > 0) {
         toast.warning(String(i18n.t('academics:classrooms.toasts.attendancePartly', { ...counts, errors: result.errors.length })))
-      } else {
+      } else if (!quiet) {
         toast.success(String(i18n.t('academics:classrooms.toasts.attendanceSaved', { ...counts, count: result.totalProcessed, n: result.totalProcessed })))
       }
     },
     onError: (error, variables) => {
       // A refusal is worded by its kind, never with the server's own message; a dropped connection keeps the save.
       const refused = isTransientError(error) ? parseApiError(error).message : rollRefusalText(error, (key, options) => String(i18n.t(`academics:${key}`, options)))
-      showErrorToast(closedText(error) ?? refused, error)
+      if (!quiet || !isTransientError(error)) showErrorToast(closedText(error) ?? refused, error)
       // Revert UI by refetching server state
       queryClient.invalidateQueries({
         queryKey: sectionAttendanceKeys.records(variables.sectionId, variables.schoolId, variables.date),

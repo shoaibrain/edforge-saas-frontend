@@ -2,20 +2,24 @@
  * The v2 frame's places are the approved design's (places/nav.json, as the
  * prototype app draws them, app/host.js), less any place whose page is not
  * on uat yet. Each expectation below was read from the prototype app on a
- * phone and an iPad, role by role (design 2.0.2, ea1a77c).
+ * phone and an iPad, role by role (design 2.0.4, 7d706eb8; the admin's from 2.0.5).
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import enNav from '../../../../../packages/i18n/src/locales/en/nav.json'
 import neNav from '../../../../../packages/i18n/src/locales/ne/nav.json'
 import NAV from '../nav-v2.json'
-import { NAV_DESIGN, ON_UAT, modulePlaces, placeAtPath, rolePlaces, routeOnUat, v2Lit, v2NavGroups, v2Role, type V2Module, type V2Role } from '../nav-v2'
+import { NAV_DESIGN, ON_UAT, modulePlaces, placeAtPath, rolePlaces, routeOnUat, todayRedirect, v2Lit, v2NavGroups, v2Role, type V2Module, type V2Role } from '../nav-v2'
 
 const ids = (places: { id: string }[]) => places.map((p) => p.id)
 const tabs = enNav.phoneTabs as Record<string, string>
 
+const capture = vi.hoisted(() => ({ on: false }))
+vi.mock('@edforge/abac', async (actual) => ({ ...(await actual<object>()), isSampleCapture: () => capture.on }))
+
 describe('nav-v2.json', () => {
-  it('is the locked design 2.0.1 copy', () => {
-    expect(NAV_DESIGN).toBe('ea1a77c711e9c5499c021783e396cf2d70fd3ffe')
+  it('is the copy from the locked design', () => {
+    // 2.0.5 (the admin's dock); the design pin moves with its own change.
+    expect(NAV_DESIGN).toBe('4eb96078f2c3145f0cb435cab67c8b0bec6db268')
   })
 
   it('every route the uat table moves or hides is one the design names', () => {
@@ -47,23 +51,25 @@ describe('v2Role', () => {
   })
 })
 
-describe('rolePlaces: each role dock, Calendar last (DK-15)', () => {
+describe('rolePlaces: each role dock as the design lists it, Calendar last where docked (DK-15)', () => {
   it.each<[V2Role, string[]]>([
-    ['admin', ['today', 'people', 'finance', 'calendar']],
+    ['admin', ['today', 'academics', 'people', 'finance']],
     ['principal', ['today', 'academics', 'people', 'calendar']],
     ['vice-principal', ['today', 'academics', 'people', 'calendar']],
     ['teacher', ['today', 'classes', 'students', 'calendar']],
     ['accountant', ['today', 'counter', 'accounts', 'calendar']],
-    // Messages and the Health room have no page on uat yet, so they are not drawn.
-    ['staff', ['today', 'leave', 'calendar']],
+    // Messages, the Health room and a staff member's own leave have no page on uat yet, so they are not drawn.
+    ['staff', ['today', 'calendar']],
     ['nurse', ['today', 'students', 'calendar']],
     ['counselor', ['today', 'students', 'calendar']],
-    ['parent', ['today', 'family-fees', 'calendar']],
+    // A family's calendar isn't on uat yet: /calendar sends a parent to attendance.
+    ['parent', ['today', 'family-fees']],
     ['student', ['today', 'calendar']],
   ])('%s', (role, dock) => {
     const places = rolePlaces(role)
     expect(ids(places.dock)).toEqual(dock)
-    expect(places.dock.at(-1)?.id).toBe('calendar')
+    if (role === 'admin') expect(ids(places.last)).toContain('calendar')
+    else if (role !== 'parent') expect(places.dock.at(-1)?.id).toBe('calendar')
   })
 
   it('a module place in the dock opens the page the design opens: People opens Staff', () => {
@@ -77,12 +83,18 @@ describe('rolePlaces: each role dock, Calendar last (DK-15)', () => {
   })
 
   it("a family's Today and Fees open the family pages on uat", () => {
-    expect(rolePlaces('parent').dock.map((p) => p.href)).toEqual(['/parent-portal', '/parent-portal/fees', '/calendar'])
+    expect(rolePlaces('parent').dock.map((p) => p.href)).toEqual(['/parent-portal', '/parent-portal/fees'])
+  })
+
+  it('sign-in lands on /home, so only a role whose Today is another page is sent on', () => {
+    expect(todayRedirect('parent')).toBe('/parent-portal')
+    for (const role of ['admin', 'principal', 'teacher', 'accountant', 'student'] as const) expect(todayRedirect(role)).toBeNull()
+    expect(todayRedirect(null)).toBeNull()
   })
 
   it('more and the sidebar foot: Settings under the rule for everyone who has it, Messages once its page lands', () => {
-    expect(ids(rolePlaces('admin').more)).toEqual(['academics'])
-    expect(ids(rolePlaces('admin').last)).toEqual(['settings'])
+    expect(ids(rolePlaces('admin').more)).toEqual([])
+    expect(ids(rolePlaces('admin').last)).toEqual(['calendar', 'settings'])
     expect(ids(rolePlaces('student').last)).toEqual(['settings'])
     expect(ids(rolePlaces('accountant').more)).toEqual(['payments', 'bill-students', 'fee-setup'])
     expect(ids(rolePlaces('accountant').last)).toEqual(['settings'])
@@ -125,6 +137,41 @@ describe('modulePlaces', () => {
   })
 })
 
+describe("the capture build's sample school: every approved place is drawn", () => {
+  const ROLES: V2Role[] = ['admin', 'principal', 'vice-principal', 'teacher', 'staff', 'accountant', 'nurse', 'counselor', 'parent', 'student']
+  type Entry = { word?: string; place?: string; module?: string; choice?: Entry[] }
+  const design = (entries: Entry[]) => entries.map((e) => e.choice?.[0] ?? e).map((e) => `${e.module ?? e.place}:${e.word}`).sort()
+  const app = (places: { id: string; labelKey: string }[]) => places.map((p) => `${p.id}:${tabs[p.labelKey]}`).sort()
+
+  it('every place of every role and module, under the design\'s word, in English and Nepali', () => {
+    capture.on = true
+    try {
+      const ne = neNav.phoneTabs as Record<string, string>
+      for (const role of ROLES) {
+        const { dock, more, last } = rolePlaces(role)
+        expect(app([...dock, ...more, ...last]), role).toEqual(design([...NAV.personas[role].dock, ...NAV.personas[role].more] as Entry[]))
+        for (const module of ['academics', 'people', 'finance'] as const) {
+          const places = modulePlaces(module, role)
+          for (const place of [...dock, ...more, ...last, ...places.dock, ...places.more]) expect(ne[place.labelKey], `${role} ${place.id}`).toBeTruthy()
+        }
+      }
+      expect(ids(modulePlaces('academics', 'admin').more)).toEqual(expect.arrayContaining(['timetable', 'inquiries', 'meeting-day', 'print']))
+      expect(ids(rolePlaces('teacher').last)).toContain('messages')
+    } finally {
+      capture.on = false
+    }
+  })
+
+  it('outside it, a place with no page on uat is never drawn, in any role, module or nav group', () => {
+    const hidden = (href: string) => Object.entries(ON_UAT).some(([route, to]) => to === null && route === href)
+    for (const role of ROLES) {
+      const groups = v2NavGroups(role).flatMap((g) => g.items)
+      expect(groups.filter((i) => hidden(i.href)).map((i) => i.id), role).toEqual([])
+    }
+    expect(ids(rolePlaces('teacher').last)).not.toContain('messages')
+  })
+})
+
 describe('v2Lit: which dock a page draws, and what it lights (app/host.js litFor)', () => {
   it.each<[V2Role, string, ReturnType<typeof v2Lit>]>([
     ['admin', '/home', { place: 'today' }],
@@ -136,8 +183,7 @@ describe('v2Lit: which dock a page draws, and what it lights (app/host.js litFor
     ['admin', '/finance', { module: 'finance', place: 'finance-overview' }],
     ['admin', '/finance/payments', { module: 'finance', place: 'payments' }],
     ['admin', '/finance/invoices/inv-1', { module: 'finance', place: 'accounts' }],
-    // Academics is under the admin's rule, not in the dock: the admin's own dock, nothing lit.
-    ['admin', '/academics/students', { place: null }],
+    ['admin', '/academics/students', { module: 'academics', place: 'students' }],
     ['principal', '/academics', { module: 'academics', place: 'academics-overview' }],
     ['principal', '/academics/students/stu-1', { module: 'academics', place: 'students' }],
     ['principal', '/academics/exams/plan', { module: 'academics', place: 'exams' }],
@@ -153,7 +199,8 @@ describe('v2Lit: which dock a page draws, and what it lights (app/host.js litFor
     ['parent', '/parent-portal', { place: 'today' }],
     ['parent', '/parent-portal/grades', { place: 'today' }],
     ['parent', '/parent-portal/fees', { place: 'family-fees' }],
-    ['staff', '/people/leave', { place: 'leave' }],
+    // The school's leave refuses office staff, so nothing of theirs is lit there.
+    ['staff', '/people/leave', { place: null }],
   ])('%s on %s', (role, path, lit) => {
     expect(v2Lit(path, role)).toEqual(lit)
   })

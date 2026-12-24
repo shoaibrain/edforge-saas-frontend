@@ -3,6 +3,7 @@
  * the signed-in role (pages/v2/<place>), else the page it had before. The
  * router's own pending boundary covers the lazy load, as for any route.
  */
+import { useEffect } from 'react'
 import type { RouteComponent } from '@tanstack/react-router'
 import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore } from '../../stores/app.store'
@@ -16,6 +17,14 @@ export function placePage(place: string, Before: RouteComponent, source?: V2Page
     const schoolId = useAppStore((s) => s.activeSchoolId)
     const role = v2FrameOn() ? v2Role(user, schoolId) : null
     const Page = role ? v2PageFor(place, role, source) : null
+    // The design gate proves a switched-off unit is drawn by the old page from this mark.
+    useEffect(() => {
+      if (!Page) return
+      document.documentElement.dataset.v2Place = place
+      return () => {
+        delete document.documentElement.dataset.v2Place
+      }
+    }, [Page])
     return Page ? <Page /> : <Before />
   }
   PlacePage.displayName = `PlacePage(${place})`

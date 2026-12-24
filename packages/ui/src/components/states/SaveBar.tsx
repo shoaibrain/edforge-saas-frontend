@@ -62,7 +62,7 @@ function useKeyboardLift(): number {
 }
 
 /** The bar spans the content pane only, never the sidebar. */
-function usePaneLeft(bar: React.RefObject<HTMLElement | null>, shown: boolean): number | null {
+export function usePaneLeft(bar: React.RefObject<HTMLElement | null>, shown: boolean): number | null {
   const [left, setLeft] = useState<number | null>(null)
   useLayoutEffect(() => {
     if (!shown) return

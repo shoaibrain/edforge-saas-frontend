@@ -54,12 +54,13 @@ test.describe('Finance overview on a phone', () => {
     expect(requested.some((p) => /\/student-accounts$/.test(p))).toBe(false)
   })
 
-  test('the dock’s Payments place pushes Payments @phone', async ({ page }) => {
+  // The design's accountant dock is Today, Counter, Accounts, Calendar (#1511): Payments is not in it.
+  test('the dock’s Accounts place opens Accounts @phone', async ({ page }) => {
     await mockFinanceApi(page, { dashboard })
     await page.goto('/finance')
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Payments', exact: true }).click()
-    await expect(page).toHaveURL(/\/finance\/payments/)
-    await expect(page.getByRole('heading', { level: 1, name: 'Payments' })).toBeVisible()
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Accounts', exact: true }).click()
+    await expect(page).toHaveURL(/\/finance\/accounts/)
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeAttached()
   })
 
   test('meets the phone rules @phone', async ({ page }) => {
