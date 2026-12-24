@@ -30,7 +30,7 @@ export interface LeaderDay {
 const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
 const ok = (s: ReadState) => s === 'ready'
 
-export function useLeaderDay(schoolId: string, today: string, now: string, { canStaff = true, yearId }: { canStaff?: boolean; yearId?: string } = {}): LeaderDay {
+export function useLeaderDay(schoolId: string, today: string, now: string, { canStaff = true, yearId, decidesLeave = true }: { canStaff?: boolean; yearId?: string; decidesLeave?: boolean } = {}): LeaderDay {
   const timetable = useSchoolTimetable(schoolId, today)
   const bell = useClassPeriods(schoolId)
   const classes = useSectionsSummary(schoolId, { date: today })
@@ -38,7 +38,7 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
   const register = useSchoolDay(schoolId, yearId, today, { canRead: !!yearId })
   const marks = useStaffAttendance(schoolId, { from: today, to: today }, { canRead: canStaff })
   const away = useStaffLeave(schoolId, { from: today, to: today, status: 'approved' }, { canRead: canStaff })
-  const waiting = useStaffLeave(schoolId, { from: today, to: addDays(today, 90), status: 'pending' }, { canRead: canStaff })
+  const waiting = useStaffLeave(schoolId, { from: today, to: addDays(today, 90), status: 'pending' }, { canRead: canStaff && decidesLeave })
   const events = useDayEvents(schoolId, today)
   const aideGaps = useBusAideGaps(schoolId, today, { canRead: canStaff })
   const staffList = useStaffList(schoolId, {}, { canRead: canStaff })
@@ -56,7 +56,7 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
     const spine = daySpine(withDatedTimes(bell.data?.items ?? [], timetable.data.periods), now)
     const items: LeaderItem[] = []
     // What a row with nothing on it may say, only where the read behind it was read.
-    const known = { marked: false, taught: false, waiting: ok(waiting.state) && !!waiting.data }
+    const known = { marked: false, taught: false, waiting: decidesLeave && ok(waiting.state) && !!waiting.data }
     if (ok(classes.state) && classes.data) {
       const list = classes.data.items
       const sections = ok(register.state) ? register.data?.sectionCompletion?.sections : undefined
@@ -71,7 +71,7 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
       }
     }
     if (ok(away.state) && away.data) items.push(...coverItems(periods, away.data.items, today, now))
-    if (ok(waiting.state) && waiting.data) {
+    if (decidesLeave && ok(waiting.state) && waiting.data) {
       const pending = waiting.data.items.map((l) => ({ ...l, requestedOn: l.createdAt?.slice(0, 10) }))
       const it = leaveItem(pending, today)
       if (it) items.push(it)
@@ -103,5 +103,5 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
       else if (known.waiting && r.st === 'end') quiet[r.key] = quietWords.dismissal
     }
     return { state: 'ready', rows: leaderRows(hung, now, breakLines, quiet), offClock: hung.offClock, inSession }
-  }, [register.state, register.data, timetable.state, timetable.data, bell.isLoading, bell.data, classes.state, classes.data, marks.state, marks.data, away.state, away.data, waiting.state, waiting.data, events.state, events.data, dayItems, agendas, notSeen, aideGaps, staffList.rows, today, now])
+  }, [register.state, register.data, timetable.state, timetable.data, bell.isLoading, bell.data, classes.state, classes.data, marks.state, marks.data, away.state, away.data, waiting.state, waiting.data, events.state, events.data, dayItems, agendas, notSeen, aideGaps, staffList.rows, today, now, decidesLeave])
 }

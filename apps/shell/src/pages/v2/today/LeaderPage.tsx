@@ -152,7 +152,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   const late = useLateBills(schoolId, { canRead: canMoney && persona === 'admin' })
   const away = useStaffAway(schoolId, today, { canRead: canStaff && persona !== 'admin' })
   const toWrite = useExamsToWrite(schoolId, today, { canRead: persona !== 'admin' })
-  const day = useLeaderDay(schoolId, today, now, { canStaff, yearId })
+  const day = useLeaderDay(schoolId, today, now, { canStaff, yearId, decidesLeave: persona !== 'vice-principal' })
   // An admin's morning is quiet once everyone is marked: nothing is chased, and the side column looks ahead.
   const quiet = persona === 'admin' && allMarkedSentence(attendance, enrolled) !== null
   // On a phone or iPad it always does: This week is the visible way to the calendar, which the dock no longer carries (design 2.0.5).
