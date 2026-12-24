@@ -21,6 +21,8 @@ import { compareStructure, flattenFaces, landmarks } from './structure.mjs'
 import { CALIBRATION, MASK_COLOR, OUT, designUrl, gapMasks, openDesign, openReact, screens, slug, themesFor, viewport } from './common'
 
 mkdirSync(OUT, { recursive: true })
+/** A golden capture (`<locked id>@golden-<name>`) is compared on main only: a golden page draws its kit, not the frame. */
+const GOLDEN = /@golden-[a-z0-9-]+$/
 
 for (const s of screens()) {
   for (const theme of themesFor(s, ['light', 'dark'])) {
@@ -32,9 +34,9 @@ for (const s of screens()) {
           const design = await context.newPage()
           await design.setViewportSize(viewport(d))
           const url = designUrl(s, d, theme, s.lang ?? 'en')
-          await openDesign(design, url)
+          await openDesign(design, url, s)
           const designMasks = await gapMasks(design, s.gaps, 'design')
-          const designMarks = await design.evaluate(landmarks, (s.gaps ?? []).map((g) => g.design).filter(Boolean))
+          const designMarks = await design.evaluate(landmarks, { ignore: (s.gaps ?? []).map((g) => g.design).filter(Boolean), kit: GOLDEN.test(s.id) })
           await design.evaluate(flattenFaces)
           const designPng = await design.screenshot({ animations: 'disabled', mask: designMasks.map((m) => m.locator), maskColor: MASK_COLOR })
           await design.close()
@@ -51,7 +53,7 @@ for (const s of screens()) {
             throw e
           }
           const reactMasks = await gapMasks(page, s.gaps, 'react')
-          const reactMarks = await page.evaluate(landmarks, (s.gaps ?? []).map((g) => g.react).filter(Boolean))
+          const reactMarks = await page.evaluate(landmarks, { ignore: (s.gaps ?? []).map((g) => g.react).filter(Boolean), kit: GOLDEN.test(s.id) })
           const structure = compareStructure(designMarks, reactMarks, CALIBRATION.structure)
           await page.evaluate(flattenFaces)
           const reactPng = await page.screenshot({ animations: 'disabled', mask: reactMasks.map((m) => m.locator), maskColor: MASK_COLOR })

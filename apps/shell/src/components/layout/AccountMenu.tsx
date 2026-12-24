@@ -21,8 +21,6 @@ export interface AccountMenuProps {
   className?: string
   /** Touch sizes, for an iPad with a pointer. */
   touch?: boolean
-  /** The trigger shows your name: its words name it, not `label` (axe label-content-name-mismatch). */
-  namedByContent?: boolean
 }
 
 function Panel({ close, touch }: { close: () => void; touch: boolean }) {
@@ -43,11 +41,11 @@ function Panel({ close, touch }: { close: () => void; touch: boolean }) {
   )
 }
 
-export function AccountMenu({ label, children, anchor = 'top start', className, touch = false, namedByContent = false }: AccountMenuProps) {
+export function AccountMenu({ label, children, anchor = 'top start', className, touch = false }: AccountMenuProps) {
   return (
     <Popover className="relative">
       {/* A row that shows your name is named by what it shows, so a spoken command finds it (WCAG 2.5.3). */}
-      <PopoverButton aria-label={namedByContent ? undefined : label} aria-haspopup="dialog" className={className} data-account-trigger="">
+      <PopoverButton aria-label={label} aria-haspopup="dialog" className={className} data-account-trigger="">
         {children}
       </PopoverButton>
       {/* `focus`: opening from the keyboard moves focus to the menu's first row, and Tab stays inside it. */}
