@@ -7,15 +7,11 @@ import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react
 import { Banknote, CircleCheck, FileText, Lock, Receipt, Search, Undo2 } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
 import { useFinanceFlag, usePermissionCheck } from '@edforge/abac'
-import {
-  Avatar, buttonVariants, ConfirmSheet, ErrorState, OfflineBanner, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection,
-  OverviewTask, Skeleton, SkeletonRow, useOnlineStatus, type NeedRow,
-} from '@edforge/ui'
+import { Avatar, ConfirmSheet, ErrorState, OfflineBanner, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, OverviewTask, Skeleton, SkeletonRow, buttonVariants, cn, type NeedRow, useOnlineStatus } from '@edforge/ui'
 import { Input } from '@edforge/ui/forms'
 import { useFramePage } from '@edforge/config/dock-place'
 import { localDigits, schoolToday, weekdayName } from '@edforge/date-utils'
 import { Trans, useTranslation } from '@edforge/i18n'
-import { cn } from '@/lib/utils'
 import { useWholeMoney } from '../../../components/home/phone/hooks'
 import { useSettings } from '../../../lib/shell-context'
 import { useAuthStore } from '../../../stores/auth.store'
@@ -197,7 +193,7 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
                 <p
                   className={
                     /* allow-arbitrary-spacing: the drawer's figure, kit/shell.css .dr-fig (28px) */
-                    'm-0 mt-1.5 text-[28px] font-semibold leading-8 tracking-[-0.02em] tabular-nums'
+                    'ef-display m-0 mt-1.5 text-[28px] font-[650] leading-8 tracking-[-0.02em] tabular-nums'
                   }
                 >{money(till.netCollected)}</p>
                 <p className="m-0 mb-1.5 mt-0.5 text-phone-footnote leading-4.5 text-text-secondary">
