@@ -378,7 +378,8 @@ describe('deriveDockV2: the design app\'s docks (app/host.js on 2.0.1)', () => {
     ['vice-principal', '/home', ['today', 'academics', 'people', 'calendar'], 'today'],
     ['teacher', '/home', ['today', 'classes', 'students', 'calendar'], 'today'],
     ['accountant', '/home', ['today', 'counter', 'accounts', 'calendar'], 'today'],
-    ['staff', '/home', ['today', 'leave', 'calendar'], 'today'],
+    // A staff member's own leave has no page yet, and the school's leave refuses them.
+    ['staff', '/home', ['today', 'calendar'], 'today'],
     ['nurse', '/home', ['today', 'students', 'calendar'], 'today'],
     ['counselor', '/home', ['today', 'students', 'calendar'], 'today'],
     ['student', '/home', ['today', 'calendar'], 'today'],

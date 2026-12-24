@@ -247,7 +247,7 @@ describe('the v2 frame: the design 2.0.2 places (places/nav.json, app/host.js si
   it('nurse, counselor and staff each get Settings; a place with no page on uat yet is not drawn', () => {
     expect([main(v2('/home', at('Nurse'))), under(v2('/home', at('Nurse')))]).toEqual([['Today', 'Students', 'Calendar'], ['Settings']])
     expect([main(v2('/home', at('Counselor'))), under(v2('/home', at('Counselor')))]).toEqual([['Today', 'Students', 'Calendar'], ['Settings']])
-    expect([main(v2('/home', at('Staff'))), under(v2('/home', at('Staff')))]).toEqual([['Today', 'Leave', 'Calendar', 'People'], ['Settings']])
+    expect([main(v2('/home', at('Staff'))), under(v2('/home', at('Staff')))]).toEqual([['Today', 'Calendar', 'People'], ['Settings']])
   })
 
   it('Calendar sits in the Main list with the places, lit on its page', () => {

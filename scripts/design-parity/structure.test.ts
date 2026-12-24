@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { compareStructure, landmarks, motionDone, peopleFigure, peopleGap } from './structure.mjs'
+import { compareStructure, landmarks, motionDone, excusedFigure, figureGap, placeFigure } from './structure.mjs'
 import calibration from './calibration.json'
 
 // jsdom lays nothing out: every element gets a visible box, so what is under test is which element is read.
@@ -153,41 +153,49 @@ describe('the scrolled phone title that opens a sheet', () => {
   })
 })
 
-describe('the leave figure on a leader’s People (edforge#2555)', () => {
+describe('the figures the frame has no count for yet (edforge#2555)', () => {
   const place = (word: string, figure?: number) =>
     `<a href="#"${figure ? ` aria-label="${word}, ${figure} need you"` : ''}><span>${word}</span>${figure ? `<span class="sbcount">${figure}</span>` : ''}</a>`
   // jsdom gives no computed type, and two looks of NaN never match.
   const TYPE = '<style>a, span { font-family: Inter; font-size: 14px; font-weight: 400; font-style: normal; line-height: 18px; letter-spacing: 0px; color: rgb(0, 0, 0) }</style>'
   const page = (people?: number, classes?: number) => `${TYPE}<main></main><aside>${place('People', people)}${place('Classes', classes)}</aside>`
-  const marks = (html: string) => {
+  const marks = (html: string, place = 'People') => {
     const full = read(html)
-    return { ...full, peopleFigure: peopleFigure() }
+    return { ...full, figure: placeFigure({ place }) }
   }
-  const bare = (html: string) => {
+  const bare = (html: string, place: string) => {
     read(html)
-    peopleFigure('hide')
+    placeFigure({ place, mode: 'hide' })
     const out = landmarks([])
-    peopleFigure('restore')
+    placeFigure({ place, mode: 'restore' })
     return out
   }
   const failed = (design: object, app: object) => compareStructure(design, app, calibration.structure).failed.map((c: { name: string }) => c.name)
   /** What parity.spec does. */
   const judge = (persona: string, designPage: string, appPage: string) => {
-    const app = marks(appPage)
-    const full = marks(designPage)
-    return failed(peopleGap(persona, full.peopleFigure, app.peopleFigure) ? bare(designPage) : full, app)
+    const place = figureGap(persona)?.place ?? 'People'
+    const app = marks(appPage, place)
+    const full = marks(designPage, place)
+    return failed(excusedFigure(persona, full.figure, app.figure) ? bare(designPage, place) : full, app)
   }
 
-  it('is excused when a leader’s app page has none', () => {
+  it('is excused when a leader’s app page has none on People', () => {
     for (const persona of ['admin', 'principal', 'vp']) expect(judge(persona, page(3), page())).toEqual([])
   })
 
+  it('is excused when a teacher’s app page has none on Classes', () => {
+    expect(judge('teacher', page(undefined, 1), page())).toEqual([])
+  })
+
   it('still fails when the figure is wrong', () => {
-    expect(judge('admin', page(3), page(2))).toEqual(['People figure'])
+    expect(judge('admin', page(3), page(2))).toEqual(['place figure'])
+    expect(judge('teacher', page(undefined, 1), page(undefined, 2))).toEqual(['place figure'])
   })
 
   it('excuses no one else and no other figure', () => {
+    expect(judge('nurse', page(3), page())).toContain('navigation names')
     expect(judge('teacher', page(3), page())).toContain('navigation names')
+    expect(judge('admin', page(undefined, 1), page())).toContain('navigation names')
     expect(judge('admin', page(3, 1), page())).toContain('navigation names')
     expect(judge('admin', page(), page(3))).toContain('navigation names')
   })
@@ -195,9 +203,9 @@ describe('the leave figure on a leader’s People (edforge#2555)', () => {
   it('leaves the design page as it was', () => {
     read(page(3))
     const before = document.body.innerHTML
-    peopleFigure('hide')
-    expect(peopleFigure()).toBeNull()
-    peopleFigure('restore')
+    placeFigure({ place: 'People', mode: 'hide' })
+    expect(placeFigure({ place: 'People' })).toBeNull()
+    placeFigure({ place: 'People', mode: 'restore' })
     expect(document.body.innerHTML).toBe(before)
   })
 })
@@ -223,4 +231,103 @@ it('still fails a dock label whose line height differs', () => {
   const dock = (leading: number) => `<style>a span { font-family: Inter; font-size: 14px; font-weight: 600; font-style: normal; line-height: ${leading}px; letter-spacing: 0px; color: rgb(0, 0, 0) }</style><main></main><nav class="dock"><a href="#"><span>Today</span></a></nav>`
   expect(compareStructure(read(dock(14)), read(dock(14)), calibration.structure).failed).toEqual([])
   expect(compareStructure(read(dock(14)), read(dock(20)), calibration.structure).failed.map((c: { name: string }) => c.name)).toContain('text styles')
+})
+
+describe('a breadcrumb', () => {
+  const nav = (inner: string) => `<main></main><nav aria-label="Breadcrumb">${inner}</nav>`
+  const design = nav('<a href="#">Classes</a><span aria-hidden="true">›</span><a href="#">Grade 8 B</a><span aria-hidden="true">›</span><b>Attendance</b>')
+  const list = (words: string[]) => nav(`<ol>${words.map((w) => `<li><a href="#">${w}</a></li>`).join('')}</ol>`)
+  const failed = (app: string) => compareStructure(read(design), read(app), calibration.structure).failed.map((c: { name: string }) => c.name)
+
+  it('counts the page you are on when it is written as bare words', () => {
+    expect(read(design).crumbs).toBe(3)
+    expect(failed(list(['Classes', 'Grade 8 B', 'Attendance']))).not.toContain('breadcrumb')
+  })
+
+  it('still fails a level short', () => {
+    expect(failed(list(['Classes', 'Attendance']))).toContain('breadcrumb')
+  })
+})
+
+describe('words drawn by CSS', () => {
+  const font = (family: string) => ({ content: 'attr(data-keys)', display: 'inline', visibility: 'visible', opacity: '1', width: 'auto', height: 'auto', fontFamily: family, fontSize: '11px', fontWeight: '600', color: 'rgb(9, 9, 9)', textTransform: 'none', letterSpacing: 'normal', fontStyle: 'normal', lineHeight: 'normal', backgroundColor: 'rgba(0, 0, 0, 0)', backgroundImage: 'none', boxShadow: 'none', borderTopWidth: '0px', borderRightWidth: '0px', borderBottomWidth: '0px', borderLeftWidth: '0px' })
+  const real = window.getComputedStyle
+  beforeAll(() => {
+    window.getComputedStyle = ((el: Element, pseudo?: string) => {
+      if (!pseudo) return real(el)
+      const family = pseudo === '::before' ? el.getAttribute('data-font') : null
+      return (family ? font(family) : { content: 'none' }) as unknown as CSSStyleDeclaration
+    }) as typeof window.getComputedStyle
+  })
+  afterAll(() => {
+    window.getComputedStyle = real
+  })
+  const types = (html: string) => (read(`<main>${html}</main>`).typeLooks as { family: string }[]).map((t) => t.family)
+
+  it('are read as text, in the style they are drawn in', () => {
+    expect(types('<kbd data-keys="⌘K" data-font="monospace"></kbd>')).toEqual(['monospace'])
+    expect(types('<kbd data-keys="⌘K" data-font="inter"></kbd>')).toEqual(['inter'])
+  })
+
+  it('a mark with no letters or figures is not text', () => {
+    expect(types('<span data-keys="›" data-font="monospace"></span>')).toEqual([])
+  })
+})
+
+describe('a box filled with the colour behind it', () => {
+  // jsdom answers a pseudo-element with the element's own style: here no box has one.
+  const real = window.getComputedStyle
+  beforeAll(() => {
+    window.getComputedStyle = ((el: Element, pseudo?: string) => (pseudo ? ({ content: 'none' } as CSSStyleDeclaration) : real(el))) as typeof window.getComputedStyle
+  })
+  afterAll(() => {
+    window.getComputedStyle = real
+  })
+  const box = (ground: string, fill: string) => `<main><div style="background-color: ${ground}"><p>Body</p><span style="background-color: ${fill}; border: 1px solid rgb(9, 9, 9); border-radius: 6px"></span></div></main>`
+  const failed = (design: string, app: string) => compareStructure(read(design), read(app), calibration.structure).failed.map((c: { name: string }) => c.name)
+  const WHITE = 'rgb(255, 255, 255)'
+
+  it('is the same box as one with no fill', () => {
+    expect(failed(box(WHITE, 'rgba(0, 0, 0, 0)'), box(WHITE, WHITE))).not.toContain('surface styles')
+  })
+
+  it('still differs on a tinted row', () => {
+    const tinted = (fill: string) => box(WHITE, fill).replace('<p>Body</p>', '<p>Body</p><div style="background-color: rgba(31, 79, 86, 0.1)">').replace('</span>', '</span></div>')
+    expect(failed(tinted('rgba(0, 0, 0, 0)'), tinted(WHITE))).toContain('surface styles')
+  })
+
+  it('still differs where the fill shows', () => {
+    const grey = 'rgb(230, 225, 216)'
+    expect(failed(box(grey, 'rgba(0, 0, 0, 0)'), box(grey, WHITE))).toContain('surface styles')
+  })
+})
+
+describe('a link drawn as a button', () => {
+  const page = (control: string) => `<main><h1>Staff</h1>${control}</main>`
+  const button = page('<button style="background-color: rgb(230, 225, 216)">Open full page</button>')
+  const link = (fill: string) => page(`<a href="/p" style="background-color: ${fill}">Open full page</a>`)
+
+  it('has the words the design’s button has', () => {
+    expect(read(link('rgb(230, 225, 216)')).words).toContain('open full page')
+  })
+
+  it('is still not a button when nothing is drawn around it', () => {
+    expect(read(link('rgba(0, 0, 0, 0)')).words).not.toContain('open full page')
+    expect(read(button).words).toContain('open full page')
+  })
+})
+
+describe('a linked phone row', () => {
+  const white = 'background-color: rgb(255, 255, 255)'
+  const rows = {
+    design: `<div class="ef-group"><a class="ef-rowitem" href="#" style="${white}">Ethan Carter</a></div>`,
+    'app list': `<ul><li data-row-id="1"><a href="/s/1" style="${white}">Ethan Carter</a></li></ul>`,
+    'app virtual list': `<div role="list"><div role="listitem"><a href="/s/1" style="${white}">Ethan Carter</a></div></div>`,
+  }
+
+  it.each(Object.entries(rows))('is a row, not a button: %s', (_side, html) => {
+    const marks = read(`<main><h1>Students</h1>${html}</main>`)
+    expect(marks.words).toEqual(['students'])
+    expect((marks.typeLooks as { role: string }[]).map((t) => t.role)).not.toContain('button')
+  })
 })

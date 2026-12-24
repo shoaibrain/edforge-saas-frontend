@@ -209,6 +209,7 @@
     "label": "तपाईंको खाता, {{name}}",
     "labelWithRole": "तपाईंको खाता, {{name}}, {{role}}",
     "roleAt": "{{role}} · {{school}}",
+    "schoolNurse": "विद्यालय नर्स",
     "languageSaveFailed": "तपाईंको भाषा यो उपकरणमा राखियो, तर खातामा सुरक्षित गर्न सकिएन।"
   },
   "schoolSwitcher": {

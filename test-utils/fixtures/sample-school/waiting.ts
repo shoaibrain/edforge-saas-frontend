@@ -29,7 +29,7 @@ const staffLeave = (): ApprovalInboxItemDto[] =>
 
 const studentLeave = (view: StudentsView): ApprovalInboxItemDto[] => {
   const mine = new Set(studentsListed(view).map((s) => s.id))
-  return STUDENT_LEAVE.filter((l) => mine.has(l.studentId)).map((l) => {
+  return STUDENT_LEAVE.filter((l) => l.status === 'pending' && mine.has(l.studentId)).map((l) => {
     const path = `/academics/students/${l.studentId}/leave-requests/${l.leaveId}?schoolId=${SCHOOL}`
     const studentName = name(sampleStudent(l.studentId))
     return {
