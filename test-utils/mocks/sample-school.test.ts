@@ -1,14 +1,18 @@
 // The sample school's answers are the approved design's figures, in the published shapes.
 import {
+  approvalInboxResponseSchema,
   attendanceOverviewResponseSchema,
   attendancePolicyResponseSchema,
+  billingAccountResponseSchema,
   calendarDateListResponseSchema,
   classPeriodListResponseSchema,
   courseListResponseSchema,
   departmentListResponseSchema,
   duplicateCandidatesResponseSchema,
   gradingPeriodListResponseSchema,
+  invoiceResponseSchema,
   movementsResponseSchema,
+  paymentResponseSchema,
   schoolConfigResponseSchema,
   schoolLeaveListResponseSchema,
   sectionAttendanceResponseSchema,
@@ -23,6 +27,9 @@ import {
   staffSummarySchema,
   studentLeaveListSchema,
   studentListResponseSchema,
+  type CalendarDateResponseDto,
+  type Invoice,
+  type Payment,
   type SectionAttendanceResponseDto,
   type SectionResponseDto,
   type StudentListItemDto,
@@ -159,6 +166,145 @@ describe('Today', () => {
     const sum = async (from: string) => (await get(`/api/finance/schools/${S}/payments/summary?from=${from}&to=${TODAY}`)).netCollected
     expect([await sum('2027-02-08'), await sum(TODAY)]).toEqual([273200, 38400])
     expect(await get(`/api/finance/schools/${S}/dashboard/summary`)).toMatchObject({ overdue: 143280, invoicesByStatus: { overdue: 24 } })
+  })
+})
+
+describe('what waits for a decision', () => {
+  const inbox = async (persona: string) => approvalInboxResponseSchema.parse(await world(persona)('/api/academics/approvals/inbox'))
+  it.each([
+    ['admin', { staff_leave: 3, student_leave: 5, finance: 0 }, 8],
+    ['vice-principal', { staff_leave: 3, student_leave: 5, finance: 0 }, 8],
+    ['principal', { staff_leave: 3, student_leave: 5, finance: 3 }, 11],
+    ['accountant', { staff_leave: 0, student_leave: 0, finance: 0 }, 0],
+  ])('%s', async (persona, counts, total) => {
+    const got = await inbox(persona)
+    expect(got.counts).toMatchObject(counts)
+    expect([got.total, got.items.length]).toEqual([total, total])
+  })
+  it('a teacher decides only their own students\u2019 leave', async () => {
+    const { items } = await inbox('teacher')
+    expect(items.map((i) => i.studentLeave?.studentName)).toEqual(['Olivia Gordon', 'Zoe Morris'])
+  })
+  it.each([
+    ['admin', []],
+    ['principal', []],
+    ['vice-principal', []],
+    ['accountant', ['staff_leave', 'results_publish', 'student_leave']],
+    ['teacher', ['staff_leave', 'results_publish', 'finance']],
+    ['nurse', ['staff_leave', 'results_publish', 'student_leave', 'finance']],
+  ])('%s: a kind they never decide is named, not sent as a bare 0', async (persona, never) => {
+    const got = await world(persona)('/api/academics/approvals/inbox')
+    expect([got.notForCaller, got.switchedOff, got.unavailable]).toEqual([never, ['guardian_form'], []])
+    expect(never.map((kind) => got.counts[kind])).toEqual(never.map(() => 0))
+  })
+  it('the vice principal reads leave to decide and no money: nothing of finance is theirs to approve', async () => {
+    const { items } = await inbox('vice-principal')
+    expect([...new Set(items.map((i) => i.kind))].sort()).toEqual(['staff_leave', 'student_leave'])
+  })
+  it('the decisions go to the routes the server has', async () => {
+    const { items } = await inbox('principal')
+    const routes = [...new Set(items.flatMap((i) => [i.approve, i.reject]).map((a) => `${a?.method} ${a?.path.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, ':id').split('?')[0]}`))].sort()
+    expect(routes).toEqual([
+      'PATCH /academics/students/:id/leave-requests/:id',
+      'PATCH /staff/:id/leave/:id/approve', 'PATCH /staff/:id/leave/:id/reject',
+      'POST /finance/schools/:id/agreements/:id/activate', 'POST /finance/schools/:id/agreements/:id/cancel',
+      'POST /finance/schools/:id/refunds/:id/approve', 'POST /finance/schools/:id/refunds/:id/reject',
+    ])
+  })
+  it.each(['parent', 'student'])('%s is refused', async (persona) => {
+    expect((await world(persona)('/api/academics/approvals/inbox')).status).toBe(403)
+  })
+  it('the switches the drawn lines need are on, sent only when asked for', async () => {
+    expect((await leader('/api/tenants/my/settings?include=switches')).featureSwitches).toMatchObject({ acadStudentLeave: true, acadApprovalsInbox: true })
+    expect(await leader('/api/tenants/my/settings')).not.toHaveProperty('featureSwitches')
+  })
+})
+
+describe('Search', () => {
+  type Rows = { items: Array<{ title: string; subtitle?: string }>; hasMore: boolean }
+  const find = async (persona: string, service: string, q: string, limit = 4) => {
+    const got = await world(persona)(`/api/${service}schools/${S}/search?q=${encodeURIComponent(q)}&limit=${limit}`)
+    return { status: got.status, groups: (got.groups ?? {}) as Record<string, Rows> }
+  }
+  const titles = (r?: Rows) => r?.items.map((x) => x.title)
+  it('"eth" finds the drawn students first, one of the staff and Ethan\u2019s invoice', async () => {
+    const { students, contacts, sections } = (await find('admin', 'academics/', 'eth')).groups
+    expect(students.items.slice(0, 3).map((x) => [x.title, x.subtitle])).toEqual([['Ethan Carter', 'Grade 8 B'], ['Ethan Sullivan', 'Grade 11 B'], ['Bethany Cooper', 'Grade 8 A']])
+    expect(students.items).toHaveLength(4)
+    expect((await find('admin', 'academics/', 'eth', 3)).groups.students.hasMore).toBe(true)
+    expect([contacts.items, sections.items]).toEqual([[], []])
+    expect(titles((await find('admin', '', 'eth')).groups.staff)).toEqual(['Bethany Shaw'])
+    expect((await find('admin', 'finance/', 'eth')).groups.invoices.items).toMatchObject([{ title: 'INV-2026-0412', open: { studentId: studentNamed('Ethan Carter').id } }])
+  })
+  it('rows carry the facts a page writes its second line from', async () => {
+    expect((await find('admin', 'academics/', 'eth')).groups.students.items[0]).toMatchObject({ student: { gradeLevel: '8', classSection: 'B', studentNumber: studentNamed('Ethan Carter').studentNumber } })
+    expect((await find('admin', 'finance/', 'eth')).groups.invoices.items[0]).toMatchObject({ invoice: { studentName: 'Ethan Carter', billingPeriod: 'January 2027', amountDue: 4500, currency: 'USD', status: 'overdue', isOverdue: true } })
+    expect((await find('admin', '', 'eth')).groups.staff.items[0].subtitle).toBe('Kindergarten teacher')
+  })
+  it('an invoice by its number, a class by its name, a parent by theirs, and nothing for a word nobody has', async () => {
+    expect(titles((await find('accountant', 'finance/', 'INV-2026-0388')).groups.invoices)).toEqual(['INV-2026-0388'])
+    expect(titles((await find('principal', 'academics/', 'Grade 8 B')).groups.sections)).toContain('Grade 8 B')
+    expect((await find('principal', 'academics/', 'Sarah Carter')).groups.contacts.items[0].subtitle).toBe('Guardian of Ethan Carter, Anna Carter')
+    for (const service of ['academics/', '', 'finance/']) for (const g of Object.values((await find('admin', service, 'zzzq')).groups)) expect(g).toEqual({ items: [], hasMore: false })
+  })
+  it('a teacher finds no money and only their own students, and a family is refused', async () => {
+    expect((await find('teacher', 'finance/', 'eth')).status).toBe(403)
+    expect(titles((await find('teacher', 'academics/', 'eth')).groups.students)).toEqual(['Ethan Carter', 'Bethany Cooper'])
+    for (const service of ['academics/', '', 'finance/']) expect((await find('parent', service, 'eth')).status).toBe(403)
+  })
+})
+
+describe('the events of the day', () => {
+  const day = (d: string) => `/api/schools/${S}/calendar-dates/${d}`
+  it('Today\u2019s drawn events, with place, who runs it and how many are expected', async () => {
+    const { items } = await leader(`${day(TODAY)}/events`)
+    const at = (time: string) => items.find((e: { startTime: string }) => e.startTime === time)
+    expect(at('11:00')).toMatchObject({ description: 'Library visit, Grade 3', location: 'Library', responsibleStaffIds: [staffNamed('Monica Jenkins').id], expectedHeadcount: 31 })
+    expect(at('11:45')).toMatchObject({ description: 'Lunch duty', responsibleStaffIds: [staffNamed('Paul Rivera').id] })
+    expect(at('14:45')).toMatchObject({ description: 'Grade 4 back from the science museum', location: 'Gate 2', expectedHeadcount: 32 })
+    expect(at('15:30')).toMatchObject({ description: 'Staff meeting', location: 'Staff room', expectedHeadcount: 48 })
+    expect(new Set(items.map((e: { eventKey: string }) => e.eventKey)).size).toBe(items.length)
+  })
+  it('the calendar holds the week\u2019s events; a family never sees the staff ones', async () => {
+    const week = async (persona: string) => {
+      const days = calendarDateListResponseSchema.parse(await world(persona)(`/api/schools/${S}/calendar-dates?startDate=2027-02-08&endDate=2027-02-14`)).items as CalendarDateResponseDto[]
+      return days.flatMap((d) => d.calendarEvents).filter((e) => e.description)
+    }
+    expect(await week('principal')).toHaveLength(25)
+    const parents = await week('parent')
+    expect(parents.map((e) => e.description)).toContain('Parent-teacher meetings, Grades 8 to 12')
+    expect(parents.filter((e) => e.audience === 'faculty')).toEqual([])
+    expect((await world('parent')(`${day(TODAY)}/events`)).status).toBe(403)
+  })
+})
+
+describe('money', () => {
+  const F = `/api/finance/schools/${S}`
+  const office = world('accountant')
+  it('24 late invoices of 14 students, $143,280, the oldest 72 days late', async () => {
+    const { items } = await office(`${F}/invoices?status=overdue&limit=100`)
+    for (const i of items) invoiceResponseSchema.parse(i)
+    expect(items).toHaveLength(24)
+    expect(items.reduce((n: number, i: Invoice) => n + i.amountDue, 0)).toBe(143280)
+    expect(new Set(items.map((i: Invoice) => i.invoiceNumber)).size).toBe(24)
+    expect(items[0].dueDate).toBe('2026-11-30')
+    const accounts = (await office(`${F}/student-accounts?sort=daysLate&limit=100`)).items.map((a: unknown) => billingAccountResponseSchema.parse(a))
+    expect([accounts.length, accounts[0].daysLate, accounts[0].studentName]).toEqual([14, 72, 'Alexandra Kowalski-Brennan'])
+  })
+  it('Ethan owes $4,500 for January, 11 days late', async () => {
+    const [mine] = (await office(`${F}/invoices?status=overdue&studentId=${studentNamed('Ethan Carter').id}`)).items
+    expect(await office(`${F}/invoices/${mine.id}`)).toMatchObject({ invoiceNumber: 'INV-2026-0412', amountDue: 4500, dueDate: '2027-01-30' })
+  })
+  it('this morning\u2019s 14 payments come to $38,400, $6,250 of it cash, Blake Bennett\u2019s the latest', async () => {
+    const { items } = await office(`${F}/payments?limit=50`)
+    for (const p of items) paymentResponseSchema.parse(p)
+    const sum = (rows: Payment[]) => rows.reduce((n, p) => n + p.amount, 0)
+    expect([items.length, sum(items), sum(items.filter((p: Payment) => p.gateway === 'cash'))]).toEqual([14, 38400, 6250])
+    expect(items.slice(0, 2)).toMatchObject([{ studentName: 'Blake Bennett', amount: 5100, receiptNumber: 'R-1214' }, { studentName: 'Amelia Adams', amount: 7950 }])
+    expect(items.every((p: Payment) => Date.parse(p.paidAt!) <= Date.parse(SAMPLE.now.iso))).toBe(true)
+  })
+  it('is not a teacher\u2019s to read', async () => {
+    for (const path of ['invoices?status=overdue', 'payments', 'student-accounts?sort=daysLate']) expect((await world('teacher')(`${F}/${path}`)).status).toBe(403)
   })
 })
 
