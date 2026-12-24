@@ -366,11 +366,12 @@ describe('People › Staff directory', () => {
     it('a leader’s row: name, job and classes with last seen, Today trailing; a tap pushes the profile', async () => {
       renderPage()
       await screen.findByText('sita Rai')
-      await vi.waitFor(() => expect(screen.getByText('sita Rai').closest('button')!.textContent).toContain('Teacher · Mathematics · 9 A, 10 B'))
-      const sita = screen.getByText('sita Rai').closest('button')!
+      await vi.waitFor(() => expect(screen.getByText('sita Rai').closest('a')!.textContent).toContain('Teacher · Mathematics · 9 A, 10 B'))
+      const sita = screen.getByText('sita Rai').closest('a')!
       expect(sita.textContent).toContain('On now')
       expect(sita.textContent).toContain('In')
       expect(screen.queryByRole('table')).toBeNull()
+      expect(sita).toHaveAttribute('href', '/people/staff/sita')
       fireEvent.click(sita)
       expect(navigate).toHaveBeenLastCalledWith({ to: '/staff/$staffId', params: { staffId: 'sita' }, search: {} })
     })
@@ -379,8 +380,8 @@ describe('People › Staff directory', () => {
       Object.assign(roles, { admin: false, lead: false, adds: false, decides: false })
       renderPage()
       await screen.findByText('sita Rai')
-      await vi.waitFor(() => expect(screen.getByText('sita Rai').closest('button')!.textContent).toContain('Teacher · Mathematics · 9 A, 10 B'))
-      const sita = screen.getByText('sita Rai').closest('button')!
+      await vi.waitFor(() => expect(screen.getByText('sita Rai').closest('a')!.textContent).toContain('Teacher · Mathematics · 9 A, 10 B'))
+      const sita = screen.getByText('sita Rai').closest('a')!
       expect(sita.textContent).toContain('On now')
       expect(sita.textContent).not.toContain('In ')
       expect(sita.textContent).not.toMatch(/ago|since/)

@@ -529,7 +529,7 @@ describe('on a phone', () => {
   it('a row pushes the profile', async () => {
     renderAs('principal')
     await ready()
-    const paige = (await screen.findAllByText('Paige Lawson')).map((el) => el.closest('button')).find(Boolean)!
+    const paige = (await screen.findAllByText('Paige Lawson')).map((el) => el.closest('a')).find(Boolean)!
     fireEvent.click(paige)
     const id = SAMPLE.staff.find((p) => p.firstName === 'Paige' && p.lastName === 'Lawson')!.id
     expect(navigate).toHaveBeenLastCalledWith({ to: '/staff/$staffId', params: { staffId: id }, search: {} })
