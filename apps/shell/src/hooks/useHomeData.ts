@@ -661,14 +661,18 @@ export function useSectionAttendanceItems(
  * no classroom as one, as Today's own figure is; `mine`: only the teacher's
  * own, as the teacher's Today keeps them. `inferred` is the school's mode
  * as the shell infers it; the overview's own `effectiveMode` wins when sent.
+ * With `fetch` the hook reads them itself: the v2 frame badges a teacher's
+ * Classes on every page, as the design draws it.
  */
-export function useClassesNotMarkedCount(schoolId: string | null, whose: 'school' | 'mine' | null, inferred: AttendancePolicy): number | undefined {
+export function useClassesNotMarkedCount(schoolId: string | null, whose: 'school' | 'mine' | null, inferred: AttendancePolicy, { fetch = false }: { fetch?: boolean } = {}): number | undefined {
   const today = schoolToday(useSettings().timezone)
-  const year = useQuery({ ...currentYearQuery(schoolId), enabled: false }).data
+  const ask = fetch && !!whose && !!schoolId
+  const year = useQuery({ ...currentYearQuery(schoolId), enabled: ask }).data
   const yearId = year?.yearId
-  const overview = useQuery({ ...attendanceOverviewQuery(schoolId, yearId, today), enabled: false })
-  const classrooms = useQuery({ ...yearClassroomsQuery(schoolId, yearId), enabled: false })
-  const mine = useQuery({ ...teacherSectionsQuery(schoolId, yearId), enabled: false }).data
+  const inYear = ask && !!yearId
+  const overview = useQuery({ ...attendanceOverviewQuery(schoolId, yearId, today), enabled: inYear })
+  const classrooms = useQuery({ ...yearClassroomsQuery(schoolId, yearId), enabled: inYear })
+  const mine = useQuery({ ...teacherSectionsQuery(schoolId, yearId), enabled: inYear }).data
   return useMemo(() => {
     if (!schoolId || !whose) return undefined
     const due = classroomsDueToday(overview.data, classrooms.data, classrooms.isError)

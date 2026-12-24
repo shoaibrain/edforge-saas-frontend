@@ -2,9 +2,9 @@
  * The v2 frame's Needs you figures, by place id (app/host.js `NEEDS`): leave
  * waiting on a leader's People, classes not marked on a teacher's Classes, and
  * nothing anywhere else. A leader's figure is one small read of the approvals
- * inbox, which Today shares. The teacher's is what Today already loaded, with
- * no request of its own. The design also badges a parent's Fees, which has no
- * read yet, so it draws none.
+ * inbox; a teacher's is today's attendance and classes. Both are the reads
+ * Today makes, so on Today they cost nothing more. The design also badges a
+ * parent's Fees, which has no read yet, so it draws none.
  */
 import { useMemo } from 'react'
 import { useRouterState } from '@tanstack/react-router'
@@ -24,7 +24,7 @@ export function useV2Needs(role: V2Role | null, peopleOpen: boolean): ReadonlyMa
   const hub = useRouterState({ select: (s) => isSchoolsHub(s.location.pathname) })
   const leader = !!role && LEADERS.has(role)
   const approvals = useApprovalsWaiting(schoolId, { money: false, canRead: leader && peopleOpen && !hub })
-  const notMarked = useClassesNotMarkedCount(schoolId, role === 'teacher' ? 'mine' : null, useAttendanceMode())
+  const notMarked = useClassesNotMarkedCount(schoolId, role === 'teacher' && !hub ? 'mine' : null, useAttendanceMode(), { fetch: true })
   const leave = approvals.groups.staffLeave
   const waiting = leave?.state === 'known' ? leave.value : 0
   return useMemo(() => {
