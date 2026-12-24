@@ -597,6 +597,17 @@ export const placeFigure = ({ place, mode }) => {
 }
 
 /**
+ * Has the design page read its surroundings again before it is captured. Its dock picks its look
+ * only on load, scroll and resize, so content drawn after load (an error over the paper) can leave
+ * it on the look for what was there before. Never run on the app: a stale look there must fail.
+ * Self-contained (it is serialized).
+ */
+export const readAgain = () => new Promise((done) => {
+  window.dispatchEvent(new Event('resize'))
+  requestAnimationFrame(() => requestAnimationFrame(() => done()))
+})
+
+/**
  * Wait out the motion on screen before anything is read: a backdrop read while it
  * fades in has the wrong alpha, and a sheet still sliding the wrong place.
  * Infinite motion (a live dot's pulse) is left running; what outlasts `waitMs` is
