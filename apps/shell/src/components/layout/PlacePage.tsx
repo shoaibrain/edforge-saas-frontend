@@ -15,8 +15,7 @@ export function placePage(place: string, Before: RouteComponent, source?: V2Page
   function PlacePage() {
     const user = useAuthStore((s) => s.user)
     const schoolId = useAppStore((s) => s.activeSchoolId)
-    // A tenant admin has a role before a school is chosen or exists; a v2 page is one school's.
-    const role = v2FrameOn() && schoolId ? v2Role(user, schoolId) : null
+    const role = v2FrameOn() ? v2Role(user, schoolId) : null
     const Page = role ? v2PageFor(place, role, source) : null
     // The design gate proves a switched-off unit is drawn by the old page from this mark.
     useEffect(() => {

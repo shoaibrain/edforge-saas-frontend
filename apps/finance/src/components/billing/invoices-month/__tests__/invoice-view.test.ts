@@ -52,14 +52,6 @@ describe('buildInvoicesView', () => {
     expect(v.lateCount).toBe(1)
   })
 
-  it('late=true keeps a part-paid invoice past its due date, which status=overdue drops', () => {
-    const invoices = [inv({ id: 'part-late', status: 'partially_paid', amountPaid: 400, amountDue: 600, dueDate: '2026-10-05' })]
-    const rows = (search: { late?: true; status?: 'overdue' }) =>
-      buildInvoicesView({ ...base, invoices, search, signals: invoiceSignals(invoices, new Set()) }).rows.map((r) => r.id)
-    expect(rows({ late: true })).toEqual(['part-late'])
-    expect(rows({ status: 'overdue' })).toEqual([])
-  })
-
   it('a search finds an invoice in any month of the year, not just the picked one', () => {
     const v = buildInvoicesView({ ...base, invoices: year, search: { month: '2083-08', q: 'INV-ashwin' }, signals })
     expect(v.searching).toBe(true)

@@ -7,18 +7,6 @@ import type { V2Role } from './nav-v2'
 
 type Loader = () => Promise<{ default: ComponentType }>
 
-/** What a place's roles.ts exports. `uatOnly`: the page is on trial, so only the builds bundler/uat-build.ts marks show it. */
-export interface PlaceContract {
-  roles?: readonly V2Role[]
-  uatOnly?: boolean
-}
-
-/** The roles this build shows the place's page to. */
-export function builtRoles(contract: PlaceContract, onTrial = import.meta.env.PUBLIC_UAT_PAGES === 'on'): readonly V2Role[] | null {
-  if (!Array.isArray(contract.roles) || (contract.uatOnly && !onTrial)) return null
-  return contract.roles
-}
-
 export interface V2PageSource {
   /** Place id -> the roles its page is built for. */
   roles: Readonly<Record<string, readonly V2Role[]>>
@@ -42,8 +30,8 @@ function bundlerPages(): V2PageSource {
   }
   for (const key of roles.keys()) {
     const place = placeOf(key)
-    const listed = builtRoles(roles(key) as PlaceContract)
-    if (place && source.loaders[place] && listed) source.roles[place] = listed
+    const listed = (roles(key) as { roles?: readonly V2Role[] }).roles
+    if (place && source.loaders[place] && Array.isArray(listed)) source.roles[place] = listed
   }
   return source
 }

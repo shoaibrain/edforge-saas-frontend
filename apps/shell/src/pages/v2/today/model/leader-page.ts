@@ -110,7 +110,7 @@ export function counterWords(o: { count: number; total: number; asOf: string; la
   return {
     title: COUNTER_TITLE,
     summary: `${plural(o.count, 'payment')}, ${money(o.total)}, as of ${clock(o.asOf)}.`,
-    rows: latest.map((p) => ({ key: p.paymentId, title: p.who, sub: p.method ? `${p.method} · ${clock(p.at)}` : clock(p.at), value: money(p.amount), to: 'receipt', initials: initials(p.who) })),
+    rows: latest.map((p) => ({ key: p.paymentId, title: p.who, sub: p.method ? `${p.method} · ${clock(p.at)}` : clock(p.at), value: money(p.amount), to: `receipt/${p.paymentId}`, initials: initials(p.who) })),
     foot: o.count > latest.length ? { text: `Latest ${latest.length} of ${o.count}`, label: 'See all', to: 'payments', aria: 'See all payments this morning, in Finance' } : undefined,
   }
 }
