@@ -43,6 +43,12 @@ export interface MapEntry {
   /** After `open`: more clicks, or typing into a field found by its label, in order. */
   steps?: Step[]
   /**
+   * Other personas this state is also judged as (not locked): the lock gives a screen's states for its
+   * default persona only, and a role whose unit is on is judged in every state (scripts/design-gate/reach.mjs).
+   * Each persona has its own status and runs as `<id>@<persona>`, the design drawn for that persona.
+   */
+  as?: Record<string, 'mapped' | 'partial' | 'not built yet'>
+  /**
    * Elements the frame draws that the backend cannot supply yet. Each selector must match exactly one
    * element on its side; both captures paint it out in the same grey, the rest is still scored, and the
    * gate prints every mask for the verifier. `reason` names the backend ask (#2200 Qnn or its row).
@@ -81,6 +87,17 @@ export interface MapEntry {
 export type Step =
   | { click: { role: 'button' | 'link' | 'tab' | 'option' | 'menuitem'; name: string } | { selector: string } }
   | { fill: ({ label: string } | { selector: string }) & { text: string } }
+  /** The signal goes, after what came before: the page keeps what it read and hears the browser's offline event. */
+  | { offline: true }
+
+/** Takes the browser offline the way a lost signal does: requests fail, navigator.onLine is false, `offline` fires. */
+export async function goOffline(page: Page): Promise<void> {
+  await page.context().setOffline(true)
+  await page.evaluate(() => {
+    if (navigator.onLine === false) window.dispatchEvent(new Event('offline'))
+  })
+  await page.waitForTimeout(400)
+}
 
 export interface Gap {
   design: string
@@ -152,13 +169,16 @@ export function screens(opts: { design?: boolean } = {}): Screen[] {
   const devs = list(process.env.DESIGN_PARITY_DEVICES)
   const out: Screen[] = []
   for (const [id, e] of Object.entries(MAP.screens)) {
-    if (!opts.design && (e.status === 'not built yet' || !e.route || !e.persona)) continue
+    if (!e.route || !e.persona) continue
     if (rx && !rx.test(id)) continue
     const devices = devs.length ? e.devices.filter((d) => devs.includes(d)) : e.devices
     if (!devices.length) continue
     const personas = list(process.env.DESIGN_PARITY_PERSONAS)
-    for (const persona of personas.length ? personas : [e.persona]) {
-      out.push({ ...e, id: personas.length ? `${id}@${persona}` : id, devices, route: e.route ?? '/', persona: persona ?? 'admin', role: MAP.personas[persona ?? 'admin'] ?? 'TenantAdmin' })
+    const built = (status: string) => opts.design || status !== 'not built yet'
+    const judged = personas.length ? (built(e.status) ? personas : []) : [...(built(e.status) ? [e.persona] : []), ...Object.entries(e.as ?? {}).filter(([, st]) => built(st)).map(([p]) => p)]
+    for (const persona of judged) {
+      const own = !personas.length && persona === e.persona
+      out.push({ ...e, id: own ? id : `${id}@${persona}`, devices, route: e.route ?? '/', persona: persona ?? 'admin', role: MAP.personas[persona ?? 'admin'] ?? 'TenantAdmin' })
     }
   }
   return out
@@ -441,17 +461,16 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   await page.waitForTimeout(600)
   await settle(page, s.expect)
   // The offline states are drawn on what the page had read before the signal went.
-  if (s.state === 'offline' && s.school === 'review') {
-    await page.context().setOffline(true)
-    await page.waitForTimeout(400)
-  }
+  if (s.state === 'offline' && s.school === 'review' && !s.steps?.some((step) => 'offline' in step)) await goOffline(page)
   const steps: Step[] = [...(s.open ? [{ click: s.open }] : []), ...(s.steps ?? [])]
   for (const [i, step] of steps.entries()) {
     try {
-      if ('click' in step) await ('selector' in step.click ? page.locator(step.click.selector) : page.getByRole(step.click.role, { name: new RegExp(step.click.name) })).first().click({ timeout: 5_000 })
+      if ('offline' in step) await goOffline(page)
+      else if ('click' in step) await ('selector' in step.click ? page.locator(step.click.selector) : page.getByRole(step.click.role, { name: new RegExp(step.click.name) })).first().click({ timeout: 5_000 })
       else await ('selector' in step.fill ? page.locator(step.fill.selector) : page.getByLabel(new RegExp(step.fill.label))).first().fill(step.fill.text, { timeout: 5_000 })
       await page.waitForTimeout(400)
     } catch {
+      if ('offline' in step) return 'could not take the page offline'
       return 'click' in step
         ? `could not open: ${'selector' in step.click ? step.click.selector : `${step.click.role} /${step.click.name}/`}`
         : `could not type into ${'selector' in step.fill ? step.fill.selector : `/${step.fill.label}/`}`
