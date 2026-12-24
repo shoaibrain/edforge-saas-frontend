@@ -177,6 +177,23 @@ describe('Staff on the sample school, by role', () => {
     await waitFor(() => expect(getDockPlace()?.find).toMatchObject({ value: 'Paige Lawson', matches: 1 }))
   })
 
+  it('keeps the Today card up while a desktop search is typed, and drops it in the hand', async () => {
+    search.value = { q: 'Paige Lawson' }
+    renderAs('admin')
+    await ready()
+    expect(card()).not.toBeNull()
+    cleanup()
+    const desktop = window.matchMedia
+    window.matchMedia = (query: string) => ({ ...desktop(query), matches: query.includes('pointer: coarse') })
+    try {
+      renderAs('admin')
+      await waitFor(() => expect(getDockPlace()?.find?.matches).toBe(1))
+      expect(card()).toBeNull()
+    } finally {
+      window.matchMedia = desktop
+    }
+  })
+
   it('gives a way back to Today to everyone whose places do not include Staff', async () => {
     renderAs('teacher')
     await waitFor(() => expect(getDockPlace()).toMatchObject({ shape: 'list', back: { href: '/home' } }))

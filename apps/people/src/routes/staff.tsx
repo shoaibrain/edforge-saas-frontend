@@ -419,6 +419,10 @@ export default function StaffPage() {
     back: leader ? undefined : { label: tNav('phoneTabs.today'), href: '/home', onPress: () => navigateApp('/home') },
     jobs: canAddStaff ? { [t('staffList.add')]: { onPress: addStaff, icon: UserPlus } } : {},
   })
+  const typed = inDock ? url.query.q : undefined
+  useEffect(() => {
+    if (typed) document.querySelector('[data-table-beside]')?.scrollIntoView?.({ block: 'start' })
+  }, [typed])
   usePageActions(
     !inDock && canAddStaff && leader
       ? [
@@ -479,8 +483,11 @@ export default function StaffPage() {
     ) : undefined
 
   const figuresAt = attendance.dataUpdatedAt || asOf
+  // A state the design does not draw: in the hand a typed search hides the Today card, so the matches
+  // sit at the top, above the dock's search panel and the keyboard.
+  const searching = !!typed
   const card =
-    leader && ready && !error && !empty && !preset ? (
+    leader && ready && !error && !empty && !preset && !searching ? (
       <TodayCard
         counts={dayCounts(onStaff, placeOf)}
         rows={todayRows(onStaff, placeOf, awayOf, awayOrder)}
@@ -502,6 +509,7 @@ export default function StaffPage() {
   const table = (
     <TableBeside
       kind="quick"
+      className="scroll-mt-14"
       side={
         open && !phone ? (
           <StaffQuickLook
