@@ -26,6 +26,7 @@ import { ModuleLoading } from './components/layout/ModuleLoading'
 import { AppStartLoader, isAppStarting, settleAppStart } from './components/layout/AppStartLoader'
 import { NotFound } from './components/layout/NotFound'
 import { placePage } from './components/layout/PlacePage'
+import { todayRedirect, v2FrameOn, v2Role } from './config/nav-v2'
 import { RouteErrorBoundary } from './components/RouteErrorBoundary'
 import { RoutePending } from './components/RoutePending'
 import { AccessFallback } from './components/layout/AccessFallback'
@@ -495,10 +496,20 @@ const protectedRoute = createRoute({
 // HOME ROUTE
 // ============================================================================
 
+const TodayPlace = placePage('today', HomePage)
+
+// A parent's Today is another page on uat (config/nav-v2), so /home sends them there.
+function HomeRoute() {
+  const user = useAuthStore((s) => s.user)
+  const schoolId = useAppStore((s) => s.activeSchoolId)
+  const to = todayRedirect(v2FrameOn() ? v2Role(user, schoolId) : null)
+  return to ? <Navigate to={to} replace /> : <TodayPlace />
+}
+
 const homeRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/home',
-  component: placePage('today', HomePage),
+  component: Object.assign(HomeRoute, { preload: TodayPlace.preload }),
 })
 
 const schoolsRoute = createRoute({

@@ -70,6 +70,8 @@ export interface UseRollCallOptions {
   defaultPresent?: boolean
   /** When each late student came in ("09:36", school time), sent with their mark. */
   checkInTimes?: Readonly<Record<string, string>>
+  /** The page says a save's outcome itself: no saved toast, none for a failure it offers to retry. */
+  quiet?: boolean
   t: Translate
 }
 
@@ -81,7 +83,7 @@ function expectedVersionOf(record: RollServerRecord | undefined): number | undef
   return typeof record.version === 'number' ? record.version : undefined
 }
 
-export function useRollCall({ section, schoolId, day, today, canTake, closed, defaultPresent = false, checkInTimes, t }: UseRollCallOptions) {
+export function useRollCall({ section, schoolId, day, today, canTake, closed, defaultPresent = false, checkInTimes, quiet, t }: UseRollCallOptions) {
   const sectionId = section.sectionId
   const roster = useSectionRoster({ sectionId, schoolId, date: day, enabled: !!schoolId })
   const records = useSectionAttendanceRecords({ sectionId, schoolId, date: day, enabled: !!schoolId })
@@ -89,7 +91,7 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
   const policy = useAttendancePolicy(schoolId)
   const daily = policy.data?.effectiveMode === 'daily_presence'
   const locksQuery = usePresenceLocks(daily ? schoolId : undefined, daily ? day : undefined)
-  const bulk = useRecordBulkSectionAttendance()
+  const bulk = useRecordBulkSectionAttendance({ quiet })
   const clear = useClearSectionAttendance()
   const versioned = useAcadFlag('acadSectionAttendanceVersioning')
 

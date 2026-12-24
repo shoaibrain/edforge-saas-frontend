@@ -6523,7 +6523,7 @@
     "error": "यो कक्षा खुल्न सकेन",
     "errorOf": "{{name}} को सूची खुल्न सकेन",
     "loading": "हाजिरी खुल्दै",
-    "offline": "तपाईं अफलाइन हुनुहुन्छ। हाजिरी यही उपकरणमा बस्छ र जडान फर्केपछि पठाइन्छ।",
+    "offline": "तपाईं अफलाइन हुनुहुन्छ। हाजिरी यो फोनमा सेभ हुन्छ र जडान फर्केपछि पठाइन्छ।",
     "savedNote": "{{time}} मा सुरक्षित भयो। दिन बन्द नहुँदासम्म हाजिरी बदल्न सकिन्छ।",
     "save": "हाजिरी सुरक्षित गर्नुहोस्",
     "cancelTitle": "सुरक्षित नगरी निस्कने?",
@@ -6555,7 +6555,32 @@
       "teacher": "Attendance opens once the office adds students to this class. Nothing to do here today.",
       "move": "Move students in"
     },
-    "denyWhoAny": "तपाईंको विद्यालय प्रशासकले तपाईंलाई यो कक्षामा थप्न सक्नुहुन्छ।"
+    "denyWhoAny": "तपाईंको विद्यालय प्रशासकले तपाईंलाई यो कक्षामा थप्न सक्नुहुन्छ।",
+    "saveChanges": "परिवर्तन सुरक्षित गर्नुहोस्",
+    "changing": "{{time}} को सेभ परिवर्तन गर्दै।",
+    "absentYesterday": "हिजो अनुपस्थित",
+    "absentYesterdayLine": "हिजो अनुपस्थित: {{names}}",
+    "reason": {
+      "label": "कारण",
+      "whyAbsent": "{{name}} किन अनुपस्थित छन्?",
+      "whyLate": "{{name}} किन ढिलो आए?",
+      "parentsSee": "{{mark}} · अभिभावकले चिन्हसँगै कारण देख्छन्",
+      "countsAs": "गणना",
+      "excused": "माफ",
+      "notExcused": "माफ होइन",
+      "excusedWord": "माफ",
+      "notExcusedWord": "माफ होइन",
+      "note": "टिप्पणी (ऐच्छिक)",
+      "save": "कारण सुरक्षित गर्नुहोस्",
+      "sick": "बिरामी",
+      "appointment": "भेटघाट",
+      "family": "परिवार",
+      "other": "अन्य",
+      "bus": "बस",
+      "absentMark": "अनुपस्थित",
+      "lateMark": "ढिलो · {{time}}"
+    },
+    "savedNoteNoTime": "दिन बन्द नहुँदासम्म हाजिरी बदल्न सकिन्छ।"
   },
   "classes": {
     "title": "कक्षाहरू",

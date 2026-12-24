@@ -198,7 +198,7 @@
   "attendanceRoll": {
     "faces": "Faces",
     "list": "List",
-    "showAs": "Show attendance as",
+    "showAs": "Show the class as",
     "everydayHint": "Everyone starts here. Tap whoever is missing.",
     "notHere": "Not here",
     "nobodyYet": "Nobody yet",
@@ -507,6 +507,55 @@
     "send": "Send"
   },
   "papers": {
-    "addLabel": "Add: {{what}}"
+    "addLabel": "Add: {{what}}",
+    "count_one": "{{count}} paper",
+    "count_other": "{{count}} papers",
+    "send": {
+      "sending": "Sending, {{pct}}%",
+      "sendingLead": "A new paper is on its way.",
+      "sendingText": "You can go to another page. Keep EdForge open until it has gone.",
+      "stop": "Stop sending",
+      "waiting": "Waiting for the internet",
+      "waitingLead": "The new paper is waiting for the internet.",
+      "waitingText": "It goes by itself when the connection is back. Keep EdForge open until then.",
+      "dontSend": "Don’t send it",
+      "checking": "Checking the file",
+      "checkingLead": "A new paper is being checked.",
+      "checkingText": "Usually about 20 seconds. You can leave this page.",
+      "slow": "Still checking",
+      "slowLead": "The new paper is taking longer to check.",
+      "slowText": "It joins {{who}} by itself when it’s done. Nothing is needed from you, and you can close EdForge.",
+      "failed": "Not sent",
+      "failedLead": "The new paper wasn’t sent.",
+      "failedTitle": "Not sent.",
+      "failedText": "The file didn’t go through. It’s still on this {{at}}, so nothing is lost.",
+      "again": "Try again",
+      "at": {
+        "computer": "computer",
+        "phone": "phone",
+        "ipad": "iPad"
+      },
+      "refusedType": "Not added. EdForge takes PDF, JPG and PNG files.",
+      "refusedSize": "Not added. It’s {{mb}} MB, and the most is {{most}} MB.",
+      "dropToAdd": "Drop to add",
+      "files_one": "1 file",
+      "files_other": "{{count}} files"
+    },
+    "previous": "Previous",
+    "next": "Next",
+    "nOf": "{{n}} of {{total}}",
+    "wholePage": "Whole page",
+    "download": "Download",
+    "print": "Print",
+    "share": "Share",
+    "close": "Close",
+    "pages": "Pages",
+    "page": "Page {{n}}",
+    "theDocument": "The document",
+    "asTaken": "See the photo as it was taken",
+    "straightened": "See it straightened",
+    "save": "Save",
+    "findByName": "Find by name",
+    "noOneByThatName": "No one by that name here."
   }
 }

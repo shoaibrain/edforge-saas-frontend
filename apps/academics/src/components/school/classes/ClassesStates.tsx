@@ -5,8 +5,7 @@
  */
 import type { ReactNode } from 'react'
 import { Plus, Presentation } from 'lucide-react'
-import { Button, EmptyState, NoAccess, Skeleton, SkeletonRows, SkeletonStatus, useHigLabels } from '@edforge/ui'
-import { LoadFail } from '../../common/LoadFail'
+import { Button, EmptyState, ErrorState, NoAccess, Skeleton, SkeletonRows, SkeletonStatus, useHigLabels } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 
 /** The frame's loading shape: a faint line where the facts go, then the list's rows (A.sk + A.skRows), still. */
@@ -24,7 +23,7 @@ export function ClassesLoading({ phone }: { phone: boolean }) {
 
 export function ClassesError({ onRetry }: { onRetry: () => void }) {
   const { t } = useAcademicsI18n()
-  return <LoadFail title={t('classes.error')} onRetry={onRetry} />
+  return <ErrorState title={t('classes.error')} description={t('common:states.error.body')} onRetry={onRetry} />
 }
 
 /** The server refused the read: who sees classes, and where to find a student instead. */

@@ -310,7 +310,7 @@ export const STAFF_LEAVE: readonly LeaveRequestResponseDto[] = [
   ...SAMPLE.staffAway.map((a) => {
     const morning = a.reason.endsWith('morning')
     return leaveDto(leaveIdOf(a.staffId), a.staffId, a.reason, {
-      startDate: a.from, endDate: a.to, totalDays: morning ? 0.5 : daysBetween(a.from, a.to).filter(isSchoolDay).length, status: 'approved', approvedByName: SAMPLE.school.principal, createdAt: STAMP,
+      reason: a.reason, startDate: a.from, endDate: a.to, totalDays: morning ? 0.5 : daysBetween(a.from, a.to).filter(isSchoolDay).length, status: 'approved', approvedByName: SAMPLE.school.principal, createdAt: STAMP,
       ...(morning && { durationType: 'half_day_am' }),
     })
   }),

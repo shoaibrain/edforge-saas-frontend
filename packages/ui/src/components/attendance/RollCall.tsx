@@ -753,6 +753,7 @@ type Translate = ReturnType<typeof useTranslation>['t']
 const ViewSwitch = memo(function ViewSwitch({ view, onChange, t }: { view: AttendanceView; onChange: (v: AttendanceView) => void; t: Translate }) {
   return (
     <Segmented
+      pressed
       aria-label={t('attendanceRoll.showAs')}
       options={[
         { value: 'faces', label: t('attendanceRoll.faces') },

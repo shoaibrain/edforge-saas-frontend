@@ -237,6 +237,7 @@
     "allSchoolsCount": "सबै विद्यालय · {{n}}"
   },
   "phoneTabs": {
+    "curriculum": "पाठ्यक्रम",
     "calendar": "पात्रो",
     "today": "आज",
     "classes": "कक्षाहरू",
@@ -263,7 +264,18 @@
     "counter": "काउन्टर",
     "billStudents": "विद्यार्थी बिलिङ",
     "settings": "प्रणाली प्रशासन",
-    "messages": "सन्देशहरू"
+    "messages": "सन्देशहरू",
+    "collections": "संकलन",
+    "healthRoom": "स्वास्थ्य कक्ष",
+    "care": "हेरचाह",
+    "rooms": "कोठाहरू",
+    "timetable": "समय तालिका",
+    "inquiries": "सोधपुछ",
+    "meetingDay": "भेटघाट दिन",
+    "print": "प्रिन्ट",
+    "trips": "यात्राहरू",
+    "buses": "बसहरू",
+    "documents": "कागजातहरू"
   },
   "dock": {
     "needYou_one": "{{label}} {{n}}, तपाईंले हेर्नुपर्ने",
