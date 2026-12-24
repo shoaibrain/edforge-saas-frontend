@@ -2,10 +2,11 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
+import type * as I18n from '@edforge/i18n'
 import { OwedItemLine } from '../OwedItemLine'
 
 vi.mock('@edforge/i18n', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@edforge/i18n')>()),
+  ...(await importOriginal<typeof I18n>()),
   useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k}:${JSON.stringify(o)}` : k), i18n: { language: 'en' } }),
 }))
 vi.mock('@tanstack/react-router', () => ({ Link: ({ children }: { children: React.ReactNode }) => <a href="#x">{children}</a> }))
