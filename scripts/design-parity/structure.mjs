@@ -42,6 +42,10 @@ export const landmarks = (arg) => {
       // A Playwright-only selector: the mask still paints it out of the picture.
     }
   }
+  // The page's content: its <main>. A design page drawn without one (Finance) marks it #main-content instead.
+  const mainEl = document.querySelector('main')
+  const main = mainEl ?? document.querySelector('#main-content') ?? document.body
+  const MAIN = mainEl ? 'main' : '#main-content'
   const paints = new Map()
   /** Any computed colour as [r, g, b, a]: rgb() as it is, the rest (color(srgb …), oklab …) through a canvas. */
   const rgb = (c) => {
@@ -63,7 +67,7 @@ export const landmarks = (arg) => {
     if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return false
     // Text for screen readers only (a 1px clipped span, as the design's .sr) is not what the eye reads.
     if ((r.width <= 1 && r.height <= 1) || /^rect\(0(px)?[ ,]/.test(cs.clip) || cs.clipPath === 'inset(50%)') return false
-    if (kit && !el.closest('main') && el.closest(FRAME)) return false
+    if (kit && !el.closest(MAIN) && el.closest(FRAME)) return false
     return !skip.some((s) => s === el || s.contains(el))
   }
   const box = (el) => {
@@ -75,12 +79,14 @@ export const landmarks = (arg) => {
     return { family: cs.fontFamily.split(',')[0].replace(/["']/g, '').trim().toLowerCase(), size: parseFloat(cs.fontSize), weight: +cs.fontWeight, color: rgb(cs.color).slice(0, 3) }
   }
   const chrome = (el) => !!el.closest('nav, aside, .dock, [data-dock], [role=navigation], header, [role=banner], [role=dialog]')
-  const main = document.querySelector('main') ?? document.body
   const all = (root, sel) => [...root.querySelectorAll(sel)].filter(visible)
-  const page = (sel) => all(main, sel).filter((el) => !chrome(el) || el.closest('main header'))
+  const page = (sel) => all(main, sel).filter((el) => !chrome(el) || el.closest(`${MAIN} header`))
 
   const groundOf = () => {
-    for (const el of [main, document.body, document.documentElement]) {
+    // Without a <main>, the ground is whatever paints under the content: the frame around it, not the stage behind it.
+    const under = [main, document.body, document.documentElement]
+    if (!mainEl) for (let up = main.parentElement, i = 1; up && up !== document.body; up = up.parentElement) under.splice(i++, 0, up)
+    for (const el of under) {
       const c = rgb(getComputedStyle(el).backgroundColor)
       if (c.length >= 3 && (c[3] ?? 1) > 0.5) return c.slice(0, 3)
     }
@@ -122,7 +128,7 @@ export const landmarks = (arg) => {
   const crumbNav = all(document.body, '[aria-label*=readcrumb i]')[0]
   const crumbs = crumbNav ? Math.max(1, [...crumbNav.querySelectorAll('li')].filter(visible).length || [...crumbNav.querySelectorAll('a, [aria-current]')].filter(visible).length) : 0
   const crumbIds = crumbNav ? [...crumbNav.querySelectorAll('a, li, [aria-current]')].filter(visible).map((el) => el.textContent.trim()).filter((t) => /\b[0-9a-f]{8}-[0-9a-f]{4}-|\b[a-z]{2,5}[- _]0\d{1,}\b/i.test(t)) : []
-  const navLinks = all(document.body, 'nav a, aside a, nav button, aside button, [role=navigation] a, [role=tablist] [role=tab], .dock a, .dock button, [data-dock] a, [data-dock] button').filter((el) => !el.closest('[aria-label*=readcrumb i]') && !el.closest('main'))
+  const navLinks = all(document.body, 'nav a, aside a, nav button, aside button, [role=navigation] a, [role=tablist] [role=tab], .dock a, .dock button, [data-dock] a, [data-dock] button').filter((el) => !el.closest('[aria-label*=readcrumb i]') && !el.closest(MAIN))
   // Text nodes joined with spaces, so "All" + "12" in two spans reads as one would say it.
   const spoken = (el) => {
     const parts = []
