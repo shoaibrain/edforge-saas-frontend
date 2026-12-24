@@ -152,3 +152,26 @@ describe('the scrolled phone title that opens a sheet', () => {
     expect(roles(design('pbar glassy'))).toEqual({ 15: 'text' })
   })
 })
+
+describe('the phone bar’s title', () => {
+  // jsdom gives no computed type, and two looks of NaN never match.
+  const TYPE = '<style>span, p { font-family: Inter; font-size: 14px; font-weight: 400; font-style: normal; line-height: 18px; letter-spacing: 0px; color: rgb(0, 0, 0) }</style>'
+  const page = (bar: string) => `${TYPE}<main><p>Body</p>${bar}</main>`
+  const title = (opacity: number) => `<div style="opacity: ${opacity}"><span style="font-size: 17px">Students</span></div>`
+  const failed = (design: string, app: string) => compareStructure(read(design), read(app), calibration.structure).failed.map((c: { name: string }) => c.name)
+
+  it('is not counted while nobody can see it', () => {
+    expect(failed(page(''), page(title(0)))).toEqual([])
+    expect(failed(page(title(0)), page(''))).toEqual([])
+  })
+
+  it('counts once it is on screen', () => {
+    expect(failed(page(''), page(title(1)))).toContain('text styles')
+  })
+})
+
+it('still fails a dock label whose line height differs', () => {
+  const dock = (leading: number) => `<style>a span { font-family: Inter; font-size: 14px; font-weight: 600; font-style: normal; line-height: ${leading}px; letter-spacing: 0px; color: rgb(0, 0, 0) }</style><main></main><nav class="dock"><a href="#"><span>Today</span></a></nav>`
+  expect(compareStructure(read(dock(14)), read(dock(14)), calibration.structure).failed).toEqual([])
+  expect(compareStructure(read(dock(14)), read(dock(20)), calibration.structure).failed.map((c: { name: string }) => c.name)).toContain('text styles')
+})
