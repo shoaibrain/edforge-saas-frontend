@@ -34,7 +34,7 @@ export interface ClassesSheetOptions {
   onExport: (rows: readonly ClassRow[]) => void
 }
 
-export function ClassCode({ row, size = 'md' }: { row: ClassRow; size?: 'md' | 'xl' }) {
+export function ClassCode({ row, size = 'md' }: { row: ClassRow; size?: 'md' | 'row' | 'xl' }) {
   return (
     <span
       aria-hidden="true"
@@ -42,7 +42,14 @@ export function ClassCode({ row, size = 'md' }: { row: ClassRow; size?: 'md' | '
         'flex-none whitespace-nowrap tabular-nums text-text-primary',
         size === 'xl'
           ? 'font-display text-3xl font-semibold leading-8.5'
-          : cn('inline-block w-13 font-bold leading-5.5 tracking-[-0.01em]', row.pre ? 'text-phone-subhead tracking-normal' : 'text-lg'),
+          : cn(
+              'inline-block font-bold',
+              row.pre ? 'text-phone-subhead' : 'text-lg tracking-[-0.01em]',
+              // After the size: tailwind-merge drops a leading that comes before it.
+              'leading-5.5',
+              // The frame's widths: 44px at least in the table, 68px in a phone row (100px for an early-years name).
+              size === 'md' ? 'min-w-11' : row.pre ? 'w-25' : 'w-17',
+            ),
       )}
     >
       {row.code}
@@ -164,7 +171,7 @@ export function classesSheet(o: ClassesSheetOptions): TableSheet<ClassRow> {
           { id: 'today', label: t('classes.col.today'), cell: todayCell },
         ],
     phone: {
-      face: (r) => <ClassCode row={r} />,
+      face: (r) => <ClassCode row={r} size="row" />,
       title: (r) => r.teacherName ?? <NoTeacher t={t} />,
       sub: counselor ? undefined : (r) => <TodayText row={r} t={t} num={num} />,
       value: (r) => <span className="tabular-nums text-text-secondary">{num(r.students)}</span>,

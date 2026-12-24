@@ -14,7 +14,7 @@ import { Plus } from 'lucide-react'
 import { useFeature } from '@edforge/api-client/features'
 import { useRemindAttendance } from '@edforge/api-client/hooks'
 import { readApiError } from '@edforge/api-client/errors'
-import { useFramePage } from '@edforge/config/dock-place'
+import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { formatSchoolDate, localDigits } from '@edforge/date-utils'
 import { csvCell } from '@edforge/ui/csv'
@@ -29,6 +29,7 @@ import {
   focusRing,
   listQueryKey,
   useIsPhone,
+  useMediaQuery,
   useListSelection,
   useOnlineStatus,
   usePageActions,
@@ -70,7 +71,16 @@ export function ClassesPage() {
   // The approved frame draws Add a section for the admin and the principal once the list is in: not while loading, on the error card or when empty.
   const adds = persona === 'lead' && c.adds && !loading && !empty && !data.error
   const action = adds ? { label: t('classes.addSection'), short: t('classes.addSectionShort'), kind: 'filled' as const, icon: Plus, onPress: addSection } : null
-  usePageActions(!phone && action ? [action] : null)
+  // In the hand, Add a section is the dock's job (DK-16); a desktop keeps it in the head.
+  const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
+  const inDock = phone || touch
+  useDockPlace({
+    shape: 'list',
+    kind: 'Section (class)',
+    searchLabel: t('classes.search'),
+    jobs: adds ? { [t('classes.addSection')]: { onPress: addSection, icon: Plus } } : {},
+  })
+  usePageActions(!inDock && action ? [action] : null)
 
   const body = loading ? (
     <ClassesLoading phone={phone} />
@@ -93,8 +103,8 @@ export function ClassesPage() {
 
   if (phone) {
     return (
-      <MobilePageFrame title={title} chrome="root" barActions={action ? [action] : undefined} state="ready">
-        {sub && <p className="m-0 text-phone-footnote leading-4.5 text-text-secondary">{sub}</p>}
+      <MobilePageFrame title={title} chrome="root" state="ready">
+        {sub && <p className="-mt-3 mb-0 text-phone-footnote leading-4.5 text-text-secondary">{sub}</p>}
         {body}
       </MobilePageFrame>
     )
@@ -108,7 +118,7 @@ export function ClassesPage() {
         description={sub}
         descriptionBelow
         menu={
-          action && (
+          !inDock && action && (
             <Button onClick={addSection}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               {action.label}
