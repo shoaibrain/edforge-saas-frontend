@@ -263,6 +263,9 @@ class ShellScrollStore {
       ;({ band, flat, top, dock: dockLook, bar: barLook } = p)
       if (band && !band.isConnected) band = null
     }
+    // The band's edge spans the pane exactly, measured here so no write comes before the read.
+    const bandLeft = band ? Math.round(band.getBoundingClientRect().left - paneRect.left) : 0
+    const paneW = pane.clientWidth
     const condensed = nextDockCondensed(this.state.condensed, y, y - this.last)
     this.last = y
 
@@ -279,6 +282,8 @@ class ShellScrollStore {
       band.setAttribute('data-ef-band', '')
       band.toggleAttribute('data-ef-band-flat', flat)
       band.style.setProperty('--band-top', `${top}px`)
+      band.style.setProperty('--band-left', `${bandLeft}px`)
+      band.style.setProperty('--band-w', `${paneW}px`)
       band.style.setProperty('--edge', edge)
     }
     pane.toggleAttribute('data-banded', !!band)
@@ -292,6 +297,8 @@ class ShellScrollStore {
     this.band.removeAttribute('data-ef-band-flat')
     this.band.style.removeProperty('--edge')
     this.band.style.removeProperty('--band-top')
+    this.band.style.removeProperty('--band-left')
+    this.band.style.removeProperty('--band-w')
     this.band = null
   }
 
