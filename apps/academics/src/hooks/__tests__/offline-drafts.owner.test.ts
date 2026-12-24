@@ -59,6 +59,16 @@ describe('sendStoredRollCalls', () => {
     expect(unsentRollCallKeys()).toEqual([])
   })
 
+  it.each(['conflict', 'refused'] as const)('keeps a row the server answers %s, so sign-out asks before it goes', async (result) => {
+    localStorage.setItem(ROLL, roll(who))
+    bulk.mockResolvedValue({ errors: [], outcomes: [{ studentId: 's1', result: 'created' }, { studentId: 's2', result }] })
+
+    await sendStoredRollCalls()
+
+    expect(unsentRollCallKeys()).toEqual([ROLL])
+    expect(JSON.parse(localStorage.getItem(ROLL) ?? '{}').entries.map((e: { studentId: string }) => e.studentId)).toContain('s2')
+  })
+
   it('keeps what the server refused, and what could not go at all', async () => {
     localStorage.setItem(ROLL, roll(who))
     bulk.mockResolvedValueOnce({ errors: [{ studentId: 's2', error: 'locked' }] })
