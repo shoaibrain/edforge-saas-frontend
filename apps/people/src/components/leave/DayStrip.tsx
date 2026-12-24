@@ -57,7 +57,7 @@ export function DayStrip({ days, selected, onPick, weekdayName, total, legend }:
               <span className={cn('text-xs tabular-nums', d.today ? 'font-bold text-[rgb(var(--area-people-ink))]' : 'text-[rgb(var(--text-secondary))]')}>
                 {localDigits(d.num, i18n.language)}
               </span>
-              <span className={cn('text-[0.625rem] font-semibold uppercase', d.today ? 'text-[rgb(var(--area-people-ink))] underline decoration-2 underline-offset-4' : 'text-[rgb(var(--text-tertiary))]')} aria-hidden="true">
+              <span className={cn('text-[0.625rem] font-semibold', d.today ? 'text-[rgb(var(--area-people-ink))] underline decoration-2 underline-offset-4' : 'text-[rgb(var(--text-tertiary))]')} aria-hidden="true">
                 {weekdayName(d.weekday).slice(0, 2)}
               </span>
             </>
