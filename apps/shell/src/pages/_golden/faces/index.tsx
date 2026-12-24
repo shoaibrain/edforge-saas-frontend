@@ -23,7 +23,7 @@ function SavedChrome() {
     const handle = publishPhoneChrome({
       chrome: 'pushed',
       title: 'Grade 8 B attendance',
-      hideTabBar: true,
+      hideTabBar: false,
       pageBack: { label: 'Grade 8 B', onPress: () => window.history.back() },
       secondaryAction: { label: 'Change attendance', icon: PenLine, onPress: () => undefined },
     })
