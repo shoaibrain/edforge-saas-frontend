@@ -13,7 +13,7 @@ describe('take attendance', () => {
     expect(descriptorOf('late')).toBe('Tardy')
     expect(descriptorOf('absent')).toBe('Unexcused Absence')
     expect(descriptorOf('excused')).toBe('Excused Absence')
-    expect(descriptorOf(null)).toBe('In Attendance')
+    expect(descriptorOf(null)).toBeNull()
     expect(statusOf('Tardy')).toBe('late')
     expect(statusOf('Unexcused Absence')).toBe('absent')
     expect(statusOf('In Attendance')).toBe('present')
@@ -23,7 +23,8 @@ describe('take attendance', () => {
     const rows = rollEntries(S, { a: { status: 'late', reason: '', note: '' } }, { a: '2027-02-10T15:12:00.000Z' }, new Set(['c']))
     expect(rows.map((r) => r.name)).toEqual(['Owen Wright', 'Simon Myers'])
     expect(rows[0]).toMatchObject({ firstName: 'Owen', attendanceEventCategoryDescriptor: 'Tardy', arrivalTime: '2027-02-10T15:12:00.000Z', rollNumber: '6' })
-    expect(rows[1].attendanceEventCategoryDescriptor).toBe('In Attendance')
+    // No mark is no mark, never here by assumption.
+    expect(rows[1].attendanceEventCategoryDescriptor).toBeNull()
   })
 
   it('names only the marks Cancel would lose: on a day with nothing saved, here loses nothing', () => {
@@ -41,6 +42,8 @@ describe('take attendance', () => {
     expect(classCode('Kindergarten', 'Grade')).toBe('Kindergarten')
     expect(parseTakeAttendanceSearch({ saved: '1' })).toEqual({ saved: 1 })
     expect(parseTakeAttendanceSearch({ saved: 'x' })).toEqual({})
+    expect(parseTakeAttendanceSearch({ day: '2027-02-09' })).toEqual({ day: '2027-02-09' })
+    expect(parseTakeAttendanceSearch({ day: 'yesterday' })).toEqual({})
   })
 })
 
@@ -85,5 +88,12 @@ describe('leave on the day', () => {
       { asked: true, category: 'sick', toDate: '2027-02-12', ids: ['zoe', 'owen'] },
       { asked: false, category: 'sick', toDate: '2027-02-12', ids: ['ann'] },
     ])
+  })
+})
+
+describe('the day in the address', () => {
+  it('keeps a real day and drops one that is not', () => {
+    expect(parseTakeAttendanceSearch({ day: '2027-02-09' }).day).toBe('2027-02-09')
+    for (const day of ['2027-00-00', '2027-02-30', '2027-13-01', 'yesterday']) expect(parseTakeAttendanceSearch({ day }).day).toBeUndefined()
   })
 })
