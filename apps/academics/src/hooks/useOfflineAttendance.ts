@@ -181,7 +181,24 @@ function cleanupOldEntries() {
  * record the server refuses stays kept; the rest are marked sent.
  */
 export async function sendStoredRollCalls(): Promise<void> {
+  await sendKept(false)
+}
+
+/** Roll calls an open page is looking after: it sends those itself. */
+const openRolls = new Map<string, number>()
+
+/**
+ * Back online after a save made with no signal, on a page since left: the marks
+ * go out now, not at the next visit. A row changed elsewhere or refused stays
+ * queued, so the roll says so when it is next opened.
+ */
+function sendOnReconnect(): void {
+  void sendKept(true)
+}
+
+async function sendKept(reconnect: boolean): Promise<void> {
   for (const key of unsentRollCallKeys()) {
+    if (reconnect && openRolls.has(key)) continue
     const [schoolId, sectionId, date] = key.slice(STORAGE_PREFIX.length).split(':')
     const state = loadFromStorage(key)
     // A parked save waits for the teacher; sign-out counts it and asks, it never sends it again.
@@ -192,7 +209,9 @@ export async function sendStoredRollCalls(): Promise<void> {
     const records = state.mutationId && state.sent?.length ? state.sent : open
     try {
       const result = await recordBulkSectionAttendance({ schoolId, sectionId, date, records, mutationId })
-      const retry = new Set(sortOutcomes(open.map((r) => r.studentId), result).retry)
+      const sorted = sortOutcomes(open.map((r) => r.studentId), result)
+      if (reconnect && hasProblems(sorted)) continue
+      const retry = new Set(sorted.retry)
       saveToStorage(key, retry.size > 0
         ? { entries: state.entries.filter((e) => retry.has(e.studentId)), lastSavedAt: Date.now(), dirty: true, mutationId, sent: records, label: state.label }
         : { entries: state.entries, lastSavedAt: Date.now(), dirty: false, label: state.label })
@@ -204,6 +223,7 @@ export async function sendStoredRollCalls(): Promise<void> {
 }
 
 registerDraftSender(sendStoredRollCalls)
+if (typeof window !== 'undefined') window.addEventListener('online', sendOnReconnect)
 
 function toRecords(entries: AttendanceEntry[]): OfflineRecord[] {
   return entries
@@ -266,6 +286,15 @@ export function useOfflineAttendance({
   const draftKey = rollDraftKey(storageKey)
   // A save is queued (kept here, not on the server yet): the only time the timer runs.
   const queued = pending !== null && pending.length > 0 && parked === null
+
+  useEffect(() => {
+    openRolls.set(storageKey, (openRolls.get(storageKey) ?? 0) + 1)
+    return () => {
+      const others = (openRolls.get(storageKey) ?? 1) - 1
+      if (others > 0) openRolls.set(storageKey, others)
+      else openRolls.delete(storageKey)
+    }
+  }, [storageKey])
 
   // Flush to server
   const flushToServer = useCallback(async () => {

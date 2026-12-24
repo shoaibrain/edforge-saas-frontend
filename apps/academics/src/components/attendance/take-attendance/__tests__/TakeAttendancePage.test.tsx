@@ -129,6 +129,34 @@ describe('Take attendance', () => {
     expect(navigate).not.toHaveBeenCalled()
   })
 
+  it('a failed save keeps the marks and says so; when the retry gets through, the page is saved', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const page = () => (
+      <QueryClientProvider client={client}>
+        <TakeAttendancePage />
+      </QueryClientProvider>
+    )
+    const view = render(page())
+    await userEvent.click(screen.getAllByRole('button', { name: /^Simon Myers/ })[0])
+    save.mockImplementationOnce(() => {
+      saveStatus.value = 'error'
+      return Promise.resolve()
+    })
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save attendance' })[0])
+    view.rerender(page())
+    expect(screen.getByText("Couldn't save attendance.")).toBeInTheDocument()
+    expect(navigate).not.toHaveBeenCalled()
+
+    saveStatus.value = 'saved'
+    records.value = [
+      { studentId: 's1', status: 'present', version: 1 },
+      { studentId: 's2', status: 'absent', version: 1 },
+    ]
+    view.rerender(page())
+    expect(screen.queryByText("Couldn't save attendance.")).toBeNull()
+    expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '.', replace: true }))
+  })
+
   it('Add reason on the saved page saves the reason with the mark, an excused absence as excused', async () => {
     records.value = [{ studentId: 's2', status: 'absent', version: 1 }]
     search.value = { saved: 1 }

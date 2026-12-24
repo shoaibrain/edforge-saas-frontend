@@ -337,6 +337,12 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
       setFailed(status === 'error')
     }
   }, [saving, status, roll.dirty, setSaved])
+  // A failed save that the retry then got through is not failed any more.
+  useEffect(() => {
+    if (!failed || status !== 'saved' || roll.dirty) return
+    setFailed(false)
+    setSaved(true)
+  }, [failed, status, roll.dirty, setSaved])
   const save = useCallback(() => {
     if (!roll.complete || !roll.rulesReady || roll.readOnly) return
     if (roll.changedIds.length === 0) {
