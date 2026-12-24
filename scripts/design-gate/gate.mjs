@@ -423,7 +423,7 @@ if (!STATIC) {
             const st = r.structure
             const why = (st?.failed ?? []).map((c) => `${c.critical ? 'hard: ' : ''}${c.name}${PUBLIC ? '' : ` (design ${c.design}, React ${c.react})`}`).join('; ')
             if (!st) lines.push(`${k} ${d} ${t}: no structure recorded`)
-            else if (st.score < calibration.structure.pass || st.critical > 0) lines.push(`${k} ${d} ${t}: structure ${st.score} (${st.total - st.failed.length} of ${st.total} checks): ${why}`)
+            else if (st.score < calibration.structure.pass || st.critical > 0) lines.push(`${k} ${d} ${t}: structure ${st.score} (${st.total - st.failed.length} of ${st.total} checks): ${why}${r.dock ? `; our dock: ${r.dock}` : ''}`)
             else if (st.failed.length) noteLines.push(`${k} ${d} ${t}: structure ${st.score}, passes; still differs: ${why}`)
             if (r.score < calibration.floor) lines.push(`${k} ${d} ${t}: pixel score ${r.score.toFixed(2)} < ${calibration.floor}: a broken capture (blank, a skeleton or the wrong page)`)
             pixelLines.push(`${k} ${d} ${t}: ${r.score.toFixed(2)} (pixels ${r.pixels}, regions ${r.regions}, worst ${r.worst})`)

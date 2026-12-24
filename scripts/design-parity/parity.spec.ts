@@ -24,6 +24,30 @@ mkdirSync(OUT, { recursive: true })
 /** A golden capture (`<locked id>@golden-<name>`) is compared on main only: a golden page draws its kit, not the frame. */
 const GOLDEN = /@golden-[a-z0-9-]+$/
 
+/**
+ * What our dock chose and what is under it, in the app's own page (never the design's): a dock picks
+ * its look from the four points across its middle (useShellScroll lookOf), so a surface edge there
+ * decides it. Printed beside a failing capture, to tell a stale choice from a moved surface.
+ */
+function dockReading(): string | undefined {
+  const dock = document.querySelector('.ef-dock')
+  if (!dock) return undefined
+  const r = dock.getBoundingClientRect()
+  const mid = r.top + r.height / 2
+  const under = (x: number, y: number) => {
+    let el: Element | null = document.elementsFromPoint(x, y).find((e) => !dock.contains(e)) ?? null
+    while (el && !el.getAttribute('data-surface') && /rgba\(.*, 0\)|transparent/.test(getComputedStyle(el).backgroundColor)) el = el.parentElement
+    return el
+  }
+  const points = [0.2, 0.5, 0.8, 0.95].map((f) => {
+    const el = under(r.left + r.width * f, mid)
+    if (!el) return 'nothing'
+    return `${el.getAttribute('data-surface') ?? getComputedStyle(el).backgroundColor} from y=${Math.round(el.getBoundingClientRect().top * 10) / 10}`
+  })
+  const look = /ef-look-(\w+)/.exec(dock.className)?.[1] ?? 'theme'
+  return `look ${look}, middle y=${Math.round(mid * 10) / 10}, fonts ${document.fonts.status}, under: ${points.join(' | ')}`
+}
+
 for (const s of screens()) {
   for (const theme of themesFor(s, ['light', 'dark'])) {
     test.describe(`${s.id} ${theme}`, () => {
@@ -71,6 +95,7 @@ for (const s of screens()) {
           const appFigure = await page.evaluate(placeFigure, { place })
           const excused = bareMarks && excusedFigure(s.persona, designFigure, appFigure)
           const structure = compareStructure(excused ? bareMarks : designMarks, { ...reactMarks, figure: appFigure }, CALIBRATION.structure)
+          const dock = await page.evaluate(dockReading)
           await page.evaluate(flattenFaces)
           const reactPng = await page.screenshot({ animations: 'disabled', mask: reactMasks.map((m) => m.locator), maskColor: MASK_COLOR })
           const masks = [...designMasks.map((m) => ({ side: 'design', ...m })), ...reactMasks.map((m) => ({ side: 'react', ...m }))].map(({ side, selector, count, share, reason }) => ({ side, selector, count, share: Math.round(share * 1000) / 1000, reason }))
@@ -99,6 +124,7 @@ for (const s of screens()) {
             ...(masks.length ? { masks } : {}),
             flags,
             ...(excused && gap ? { known: [gap.known] } : {}),
+            ...(dock ? { dock } : {}),
             note: [s.note, openNote].filter(Boolean).join(' '),
           }
           appendFileSync(join(OUT, 'results.jsonl'), JSON.stringify(row) + '\n')
