@@ -65,6 +65,8 @@ export const landmarks = (arg) => {
     if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.right < 0 || r.left > innerWidth) return false
     const cs = getComputedStyle(el)
     if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return false
+    // A clear parent hides its words too (the phone bar's title until the large one scrolls under it).
+    for (let n = el.parentElement; n; n = n.parentElement) if (+getComputedStyle(n).opacity === 0) return false
     // Text for screen readers only (a 1px clipped span, as the design's .sr) is not what the eye reads.
     if ((r.width <= 1 && r.height <= 1) || /^rect\(0(px)?[ ,]/.test(cs.clip) || cs.clipPath === 'inset(50%)') return false
     if (kit && !el.closest(MAIN) && el.closest(FRAME)) return false
