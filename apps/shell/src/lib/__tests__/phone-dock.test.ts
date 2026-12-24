@@ -182,6 +182,16 @@ describe('deriveDock rules', () => {
     expect(pushedParent('/academics/classrooms/sec-1')).toBe('/academics/classrooms')
   })
 
+  it('a saved roll is pushed from its class; while being taken it is a task with no dock', () => {
+    const roll = '/academics/classrooms/sec-1/attendance'
+    expect(pushedParent(roll)).toBe('/academics/classrooms/sec-1')
+    for (const role of ['admin', 'teacher'] as const) {
+      expect(deriveDockV2(roll, { saved: 1 }, role)).toEqual({ level: 'pushed', parent: '/academics/classrooms/sec-1' })
+      expect(deriveDockV2(roll, {}, role)).toEqual({ level: 'hidden' })
+    }
+    expect(dock(roll, 'teacher', { saved: 1 })).toEqual({ level: 'pushed', parent: '/academics/classrooms/sec-1' })
+  })
+
   it('a trailing slash changes nothing', () => {
     expect(dock('/academics/students/', 'admin')).toEqual(dock('/academics/students', 'admin'))
     expect(dock('', 'admin')).toEqual(dock('/home', 'admin'))
