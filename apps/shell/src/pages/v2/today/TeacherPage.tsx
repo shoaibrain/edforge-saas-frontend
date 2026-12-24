@@ -18,6 +18,8 @@ import { PageTitle } from '../PageTitle'
 import { longDay } from '../long-day'
 import { useAuthStore } from '../../../stores/auth.store'
 import { PAPERS_TITLE, yourPapers } from './model/your-papers'
+import { COMING_UP_TITLE } from './model/coming-up'
+import { useComingUp } from './useComingUp'
 
 const DAY_TITLE = 'Your day'
 
@@ -38,6 +40,8 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
   const ownPapers = useOwnPapers(schoolId, userId ?? '')
   // The server lets only the school add a paper, so a teacher gets no "Add your new license" (TD-1).
   const papers = useMemo(() => yourPapers(ownPapers.data?.items, today), [ownPapers.data, today])
+  const up = useComingUp(schoolId, today, now, userId ?? '', read.state === 'ready' ? read.context : undefined)
+  const seeWeek = href('calendar/week')
 
   const body = useMemo(() => {
     if (read.state === 'loading') {
@@ -114,6 +118,17 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
       {body}
       {read.state !== 'loading' && (
         <OverviewNeeds title={PAPERS_TITLE} rows={papers.map((p) => ({ key: p.key, tile: PEOPLE_TILE, title: p.title, sub: p.sub }))} />
+      )}
+      {up.state === 'failed' && (
+        <OverviewSection title={COMING_UP_TITLE} rows={[]} error={<ErrorState size="inline" title="Couldn't load what's coming up. The rest of Today is up to date." onRetry={up.retry} />} />
+      )}
+      {up.state === 'ready' && up.view && (
+        <OverviewSection
+          title={COMING_UP_TITLE}
+          summary={up.view.summary}
+          rows={up.view.rows.map((r) => ({ key: r.key, date: { day: r.time, date: r.per }, title: r.title, sub: r.sub, href: href('calendar/day') ?? undefined }))}
+          foot={seeWeek ? { text: `${up.view.count} events in the next 7 days`, label: 'See the calendar', href: seeWeek } : undefined}
+        />
       )}
     </>
   )

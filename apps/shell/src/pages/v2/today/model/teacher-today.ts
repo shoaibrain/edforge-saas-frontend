@@ -79,6 +79,12 @@ function shownOf(mine: readonly DayClassPeriod[], at: number): DayClassPeriod[] 
   return [current, ...mine.filter((p) => t(p.startTime) > at)].filter((p): p is DayClassPeriod => !!p).slice(0, 3)
 }
 
+/** The bell's period (not a pause) holding a time of day, "Period 8". */
+export function periodAt(bell: readonly BellSlot[], hhmm: string): string | undefined {
+  const at = minutesOf(hhmm)
+  return bell.find((s) => !s.pause && minutesOf(s.startTime) <= at && at < minutesOf(s.endTime))?.name
+}
+
 /** The classes "Your day" lists at `now` (the one on now and the next two), for reading their lessons. */
 export function shownSections(periods: readonly DayClassPeriod[], now: string): string[] {
   return shownOf(ordered(periods), minutesOf(now)).map((p) => p.sectionId)

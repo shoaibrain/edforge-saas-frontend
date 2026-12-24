@@ -6,12 +6,19 @@ import { useMemo } from 'react'
 import { useLessonsOn, useSectionDay, useSectionRoster, useSectionsSummary, useStudentLeaveQueue, useTimetable } from '@edforge/api-client/hooks'
 import { useClassPeriods } from '../../../hooks/useClassPeriods'
 import { withDatedTimes } from '../../../lib/teacher-day'
-import { shownSections, teacherToday, type ClassAttendance, type TeacherTodayView } from './model/teacher-today'
+import { periodAt, shownSections, teacherToday, type ClassAttendance, type TeacherTodayView } from './model/teacher-today'
 import { yourClass, type YourClassView } from './model/your-class'
 
 const PAUSES = new Set(['lunch', 'recess', 'break', 'assembly'])
 
-export type TeacherToday = { state: 'loading' } | { state: 'failed'; retry: () => void } | { state: 'no-school' } | { state: 'ready'; view: TeacherTodayView; homeroom: { sectionId: string; view: YourClassView } | null }
+/** What "Coming up" needs from the day: the grades taught, the homeroom and the bell. */
+export interface TeacherContext {
+  grades: ReadonlySet<string>
+  homeroom?: { name: string; studentCount: number; studentIds: readonly string[] }
+  periodAt: (hhmm: string) => string | undefined
+}
+
+export type TeacherToday = { state: 'loading' } | { state: 'failed'; retry: () => void } | { state: 'no-school' } | { state: 'ready'; view: TeacherTodayView; homeroom: { sectionId: string; view: YourClassView } | null; context: TeacherContext }
 
 function hhmm(iso: string, timeZone: string | undefined): string {
   return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(new Date(iso))
@@ -60,6 +67,13 @@ export function useTeacherToday(schoolId: string, today: string, now: string, ti
           timeOf: (iso) => hhmm(iso, timeZone),
         })
       : null
-    return { state: 'ready', view: teacherToday({ periods, bell: slots, attendance, now, lessons }), homeroom: home && view ? { sectionId: home.sectionId, view } : null }
+    const context: TeacherContext = {
+      grades: new Set(classes.state === 'ready' ? (classes.data?.items ?? []).flatMap((c) => (c.gradeLevel ? [c.gradeLevel] : [])) : []),
+      homeroom: home?.sectionName && roster.state === 'ready' && roster.data
+        ? { name: home.sectionName, studentCount: home.studentCount, studentIds: roster.data.students.map((st) => st.studentId) }
+        : undefined,
+      periodAt: (at) => periodAt(slots, at),
+    }
+    return { state: 'ready', view: teacherToday({ periods, bell: slots, attendance, now, lessons }), homeroom: home && view ? { sectionId: home.sectionId, view } : null, context }
   }, [own, bellLoading, bellData, refetchBell, classes.state, classes.data, home, marks.state, marks.data, roster.state, roster.data, leave.state, leave.data, today, timeZone, now, lessons])
 }
