@@ -16,6 +16,9 @@ import { expected } from './v2.mjs'
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 export const LOCKED_FIELDS = ['design', 'place', 'kind', 'route', 'persona', 'state', 'devices', 'themes', 'lang', 'school']
 
+/** `<screen>` or `<screen>--<state or persona>`: lower-case words and hyphens, never "null" or "undefined". */
+const SCREEN_ID = /^(?!(null|undefined)(--|$))[a-z0-9]+(-[a-z0-9]+)*(--[a-z0-9]+(-[a-z0-9]+)*)?$/
+
 export function compareMap(want, have) {
   const problems = []
   const show = (v) => (v === undefined ? 'none' : JSON.stringify(v))
@@ -28,7 +31,10 @@ export function compareMap(want, have) {
     }
     for (const f of LOCKED_FIELDS) if (JSON.stringify(w[f]) !== JSON.stringify(h[f])) problems.push(`${id}: ${f} is ${show(h[f])}, the lock gives ${show(w[f])}`)
   }
-  for (const id of Object.keys(have.screens ?? {})) if (!want.screens[id]) problems.push(`${id}: not a capture of the locked design`)
+  for (const id of Object.keys(have.screens ?? {})) {
+    if (!SCREEN_ID.test(id)) problems.push(`${JSON.stringify(id)}: not a screen id (a capture is keyed by its design screen id, e.g. academics-students-list--empty)`)
+    else if (!want.screens[id]) problems.push(`${id}: not a capture of the locked design`)
+  }
   return problems
 }
 
