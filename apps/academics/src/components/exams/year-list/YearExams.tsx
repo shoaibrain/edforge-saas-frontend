@@ -1,0 +1,167 @@
+/**
+ * Exams (place `exams`, design v2 screens/academics/exams/list): every exam
+ * this year in one group, newest first, each on the five stages (Draft,
+ * Scheduled, Scoring, Results, Published), with Show presets per stage.
+ * Leaders plan an exam from the page head.
+ */
+import { useNavigate } from '@tanstack/react-router'
+import { Award, Plus } from 'lucide-react'
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  MobilePageFrame,
+  NoAccess,
+  PageHero,
+  PresetRow,
+  RecordGroup,
+  RecordRow,
+  SkeletonRows,
+  cn,
+  useIsPhone,
+  usePageActions,
+  type BarAction,
+} from '@edforge/ui'
+import { useAcademicsI18n } from '../../../lib/i18n'
+import { STAGE_KEYS, type ExamRow, type ExamStageIndex } from '../../../lib/exams/exams-list'
+import { useExamsList } from './useExamsList'
+
+/** The date block: the exam layer's fill for exams ahead or being scored, an outline once they are past. */
+function DateLead({ row }: { row: ExamRow }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'flex min-h-12 w-16 flex-none flex-col items-center justify-center rounded-xl leading-[1.15]',
+        row.filled
+          ? 'bg-[color-mix(in_srgb,rgb(var(--area-academics-mark))_30%,rgb(var(--background-secondary)))] text-[rgb(var(--area-academics-ink))]'
+          : 'text-text-secondary shadow-[inset_0_0_0_1px_rgb(var(--separator))]',
+      )}
+    >
+      {row.day && <b className={cn('text-lg font-bold leading-5.5 tabular-nums', !row.filled && 'text-text-primary')}>{row.day}</b>}
+      <span className="text-2xs">{row.month}</span>
+    </span>
+  )
+}
+
+/** Where the exam is on its five stages: one short bar per stage, filled up to this one. */
+function StageMini({ stage, label, wide }: { stage: ExamStageIndex; label: string; wide: boolean }) {
+  return (
+    <span className={cn('flex flex-col gap-1', wide ? 'w-full' : 'w-42.5')}>
+      <span className="flex gap-0.75" aria-hidden="true">
+        {STAGE_KEYS.map((key, i) => (
+          <i key={key} className={cn('h-1.5 w-5.5 rounded-full', i <= stage ? 'bg-text-secondary' : 'bg-[rgb(var(--track))]')} />
+        ))}
+      </span>
+      <span className="text-xs text-text-secondary">{label}</span>
+    </span>
+  )
+}
+
+export function YearExams() {
+  const { t, i18n } = useAcademicsI18n()
+  const navigate = useNavigate()
+  const phone = useIsPhone()
+  const list = useExamsList()
+  const num = (n: number) => new Intl.NumberFormat(i18n.language).format(n)
+  const stageLabel = (stage: ExamStageIndex) => t(`examsList.stages.${STAGE_KEYS[stage]}`)
+
+  const plan = () => void navigate({ to: '/exams/plan' })
+  const canPlan = list.canPlan && list.state === 'ready'
+  const barActions: BarAction[] | null = canPlan
+    ? [{ label: t('examsList.plan'), short: t('examsList.planShort'), kind: 'filled', icon: Plus, onPress: plan }]
+    : null
+  usePageActions(!phone ? barActions : null)
+
+  const sub =
+    list.state === 'ready'
+      ? t('examsList.sub', { year: list.yearLabel, count: list.total, n: num(list.total) })
+      : list.yearLabel
+        ? t('examsList.subEmpty', { year: list.yearLabel })
+        : undefined
+
+  let body
+  if (list.state === 'denied') body = <NoAccess level={2} title={t('examsList.deny.what')} who={t('examsList.deny.who')} />
+  else if (list.state === 'error') body = <ErrorState title={t('examsList.error')} onRetry={list.retry} />
+  else if (list.state === 'loading') body = <SkeletonRows rows={6} />
+  else if (list.state === 'empty')
+    body = (
+      <EmptyState
+        size="page"
+        icon={<Award aria-hidden="true" />}
+        title={t('examsList.empty.title')}
+        description={t('examsList.empty.body')}
+        action={
+          list.canPlan ? (
+            <Button onClick={plan}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t('examsList.plan')}
+            </Button>
+          ) : undefined
+        }
+      />
+    )
+  else
+    body = (
+      <>
+        <PresetRow
+          label={t('examsList.presets')}
+          items={list.presets.map((p) => ({ value: p.key, label: p.key === 'all' ? t('examsList.all') : t(`examsList.stages.${p.key}`), count: p.count }))}
+          value={list.preset}
+          onChange={(v) => list.setPreset(v as typeof list.preset)}
+          className="mb-3"
+        />
+        <RecordGroup aria-label={t('examsList.title')}>
+          {list.rows.map((row) => (
+            <RecordRow
+              key={row.id}
+              href={`/academics/exams/${encodeURIComponent(row.id)}`}
+              lead={<DateLead row={row} />}
+              title={row.name}
+              sub={row.sub}
+              after={
+                <>
+                  {row.note && (
+                    <span className={cn('block text-phone-footnote leading-4.5', row.note.tone === 'warn' ? 'text-state-warning-fg' : 'text-text-secondary')}>
+                      {row.note.text}
+                    </span>
+                  )}
+                  {phone && <StageMini stage={row.stage} label={stageLabel(row.stage)} wide />}
+                </>
+              }
+              value={phone ? undefined : <StageMini stage={row.stage} label={stageLabel(row.stage)} wide={false} />}
+              className="min-h-18"
+            />
+          ))}
+        </RecordGroup>
+      </>
+    )
+
+  if (phone)
+    return (
+      <MobilePageFrame chrome="root" title={t('examsList.title')} barActions={barActions ?? undefined} state="ready">
+        {sub && <p className="m-0 text-phone-footnote leading-4.5 text-text-secondary">{sub}</p>}
+        {body}
+      </MobilePageFrame>
+    )
+
+  return (
+    <div className="flex flex-col gap-4 p-6 pb-24">
+      <PageHero
+        variant="page"
+        title={t('examsList.title')}
+        description={sub}
+        descriptionBelow
+        menu={
+          canPlan && (
+            <Button onClick={plan}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t('examsList.plan')}
+            </Button>
+          )
+        }
+      />
+      <div>{body}</div>
+    </div>
+  )
+}

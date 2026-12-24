@@ -5,6 +5,7 @@
  */
 import { useMemo, useState } from 'react'
 import { useIsSchoolLead } from '@edforge/abac'
+import { isRefusal } from '@edforge/api-client/errors'
 import { bsOf, formatSchoolDate, getBsMonthNames, localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useCurrentAcademicYear } from '../../../hooks/useSchool'
@@ -17,7 +18,7 @@ import { examRow, inPreset, nextExam, sortExams, stagePresets, type ExamDates, t
 
 const AD_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
-export function examDatesFor(calendar: string, language: string): ExamDates {
+function examDatesFor(calendar: string, language: string): ExamDates {
   const ne = language.startsWith('ne')
   const digits = (s: string) => localDigits(s, language)
   if (calendar === 'bikram_sambat') {
@@ -85,7 +86,7 @@ export function useExamsList(): ExamsList {
     return e && row ? { row, days: daysFrom(today, e.startDate) } : null
   }, [sorted, all, today])
 
-  const state: ExamsList['state'] = !perms.view
+  const state: ExamsList['state'] = !perms.view || isRefusal(yearQuery.error) || isRefusal(exams.error)
     ? 'denied'
     : yearQuery.isError || exams.isError
       ? 'error'

@@ -35,5 +35,3 @@ export function groupByStage<E extends Pick<ExamResponseDto, 'status'>>(rows: re
   return EXAM_STAGES.map((stage) => ({ stage, rows: rows.filter((e) => stage.statuses.includes(e.status)) })).filter((g) => g.rows.length > 0)
 }
 
-/** Group rows show from a full page up (the list board drops them under 25 rows). */
-export const STAGE_ROWS_FROM = 25

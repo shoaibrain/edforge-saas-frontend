@@ -18,7 +18,7 @@ type Translate = (key: string, options?: Record<string, unknown>) => string
 export type ExamStageIndex = 0 | 1 | 2 | 3 | 4
 
 export const STAGE_KEYS = ['draft', 'scheduled', 'scoring', 'results', 'published'] as const
-export type ExamStageKey = (typeof STAGE_KEYS)[number]
+type ExamStageKey = (typeof STAGE_KEYS)[number]
 
 export function stageIndex(status: ExamStatus): ExamStageIndex {
   return Math.min(4, Math.max(0, stepOf(status) - 1)) as ExamStageIndex
@@ -72,7 +72,7 @@ function join(parts: ReadonlyArray<string | null | undefined>): string {
 }
 
 /** "Feb 12 to 22", "Feb 26 to Mar 3", "Feb 12". */
-export function dateRange(dates: ExamDates, t: Translate, start: string, end: string): string {
+function dateRange(dates: ExamDates, t: Translate, start: string, end: string): string {
   if (!end || end === start) return dates.monthDay(start)
   return t('examsList.range', { from: dates.monthDay(start), to: dates.sameMonth(start, end) ? dates.day(end) : dates.monthDay(end) })
 }
