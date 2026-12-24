@@ -502,6 +502,8 @@
   },
   "papers": {
     "addLabel": "Add: {{what}}",
+    "count_one": "{{count}} paper",
+    "count_other": "{{count}} papers",
     "send": {
       "sending": "Sending, {{pct}}%",
       "sendingLead": "A new paper is on its way.",
