@@ -1,37 +1,16 @@
 {
   "phone": {
     "today": {
-      "titleLabel": "Today, {{school}}",
-      "chooseSchool": "{{school}}. Choose a school",
-      "openSchool": "{{school}}. Open your school",
       "chooseTitle": "Choose a school",
-      "nowAttendance": "Now · attendance",
       "today": "Today",
-      "nowExams": "Now · exams",
-      "openTitle": "{{taken}} of {{total}} classes marked",
       "present": "{{rate}}% present",
-      "presentUsually": "{{rate}}% present · usually {{usual}}%",
-      "ringLabel": "{{taken}} of {{total}} classes marked",
       "seeClasses_one": "See the {{n}} class",
       "seeClasses_other": "See the {{n}} classes",
-      "doneTitle": "{{rate}}% present today",
-      "doneAllMarked": "All {{n}} classes marked",
       "usually": "Usually {{usual}}%",
       "seeBoard": "See today's attendance",
-      "marksTitle": "{{exam}} marks: {{entered}} of {{total}} entered",
-      "quietTitle": "Nothing needs you right now",
       "quietSub": "No class is due to mark attendance today.",
-      "trendLabel": "Attendance over the last 30 days, usually {{rate}}%",
-      "alsoNowLoading": "Checking what else needs you",
-      "alsoNow": "Also now",
-      "yearSoFar": "This year so far",
-      "feesCollected": "Fees collected",
-      "feesOfBilled": "{{collected}} of {{billed}} billed",
       "overdue": "{{amount}} late",
-      "students": "Students",
-      "inClassrooms_one": "in {{n}} classroom",
-      "inClassrooms_other": "in {{n}} classrooms",
-      "attendance30": "{{rate}}% attendance, 30 days"
+      "students": "Students"
     },
     "live": {
       "label": "Attendance",
@@ -40,9 +19,7 @@
       "open": "Attendance is open",
       "classes": "{{taken}} of {{total}} classes",
       "soFar": "{{rate}}% present so far",
-      "notMarked": "Not marked yet",
-      "openClasses_one": "Open the {{n}} class",
-      "openClasses_other": "Open the {{n}} classes"
+      "notMarked": "Not marked yet"
     },
     "schools": {
       "search": "Find a school",
@@ -97,7 +74,6 @@
         "colFees": "Fees paid this year",
         "colNeeds": "Needs you",
         "week": "Last 7 days",
-        "ring": "Classrooms",
         "footnote": "Needs you first, then by name. Fees paid is by value, this school year.",
         "organization": "Organization",
         "inSettings": "{{schools}} · in Settings",
@@ -140,9 +116,6 @@
   },
   "quickAction": {
     "grades": "Grades",
-    "viewPerformance": "View performance",
-    "schedule": "Schedule",
-    "upcomingClasses": "Upcoming classes",
     "children": "Children",
     "viewProgress": "View progress",
     "academicReports": "Academic reports",
@@ -151,13 +124,11 @@
   },
   "phoneToday": {
     "loading": "Loading today",
-    "noSchool": "No school today",
     "noSchoolSub": "Today is not a school day in the calendar.",
     "attendanceUnavailable": "Today's attendance could not be loaded.",
     "unavailable": "Not available",
     "teacher": {
       "takeAttendance": "Take attendance",
-      "allMarked": "All your classes are marked",
       "allMarkedSub": "Attendance is in for today.",
       "noClasses": "No classrooms yet",
       "noClassesSub": "Your classrooms show here once a principal assigns them to you."
@@ -316,20 +287,7 @@
     }
   },
   "homeV2": {
-    "selectSchoolTeacher": "Select a school from the sidebar to view your dashboard.",
-    "student": {
-      "welcomeTitle": "Welcome to your portal",
-      "welcomeDescription": "Track your academic progress, view assignments, and stay up to date.",
-      "grades": "Grades",
-      "gradesDesc": "View your academic performance",
-      "attendanceLink": "Attendance",
-      "attendanceDesc": "Check your attendance record",
-      "schedule": "Schedule",
-      "scheduleDesc": "View your class schedule"
-    },
-    "errors": {
-      "unableToLoadDashboard": "Unable to load dashboard"
-    }
+    "selectSchoolTeacher": "Select a school from the sidebar to view your dashboard."
   },
   "todayWide": {
     "periodsLabel": "Your periods today",

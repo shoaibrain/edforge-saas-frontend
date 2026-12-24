@@ -1,0 +1,43 @@
+[
+  {
+    "pr": 1672,
+    "head": "8ecb175104ba3017b0e845ce0c3928ef217f5a9f",
+    "verdict": "PR-1672-8ecb175.md",
+    "pages": [
+      "pending-devices-punches",
+      "pending-student-leave-queue",
+      "people-attendance-attendance-month",
+      "people-attendance-staff-attendance-day",
+      "people-leave-ask-for-leave",
+      "people-leave-decide-leave",
+      "people-leave-leave",
+      "people-leave-record-leave"
+    ]
+  },
+  {
+    "pr": 1667,
+    "head": "4bd76df745289bd239cefc1fe93e91b1ce2a3956",
+    "verdict": "PR-1667-4bd76df.md",
+    "pages": [
+      "finance-payments-payments",
+      "finance-payments-refund",
+      "pending-cheques-cheques"
+    ]
+  },
+  {
+    "pr": 1462,
+    "head": "ac0f11e0e10ca6c87ed2ab2bf70bd3df69ff40f4",
+    "verdict": "PR-1462-ac0f11e.md",
+    "pages": [
+      "academics-classes-rollcall"
+    ]
+  },
+  {
+    "pr": 1729,
+    "head": "22114fa49f1459ed1aed6d5d003783338d49acbb",
+    "verdict": "PR-1729-22114fa.md",
+    "pages": [
+      "academics-classes-rollcall"
+    ]
+  }
+]

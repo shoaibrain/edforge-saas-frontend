@@ -10,3 +10,38 @@
   .ef-ferr { margin: 6px 0 0; display: flex; gap: 6px; align-items: center; font-size: 13px; line-height: 22px; color: rgb(var(--state-danger-fg)); }
   .ef-ferr svg { flex: none; width: 16px; height: 16px; }
 }
+
+/* Choice chips (shell kit.css .chips / .chip): a field answered by one tap, e.g. "Which days". The chosen one
+   is tint-soft with tint-ink; 36px high, 44px on touch. */
+@layer components {
+  .ef-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ef-chip {
+    appearance: none; border: 0; font: inherit; font-size: 14px; line-height: 22px; font-weight: 500; min-height: 36px; padding: 6px 14px;
+    border-radius: 999px; background: rgb(var(--background-tertiary)); color: rgb(var(--text-primary)); cursor: pointer;
+    display: inline-flex; gap: 6px; align-items: center;
+  }
+  .ef-chip[aria-checked="true"] { background: rgb(var(--tint-soft)); color: rgb(var(--tint-ink)); }
+  .ef-chip small { font-size: 12px; color: inherit; opacity: .8; font-weight: 400; }
+  .ef-chip svg { width: 20px; height: 20px; flex: none; stroke-width: 1.75; }
+  .ef-chip:focus-visible { outline: 2px solid rgb(var(--tint)); outline-offset: 2px; }
+  .ef-chip:disabled { opacity: .45; cursor: not-allowed; }
+  @media (max-width: 1023px), (pointer: coarse) { .ef-chip { min-height: 44px; } }
+}
+
+/* The switch (shell kit.css .ae-sw; onboarding .obsw draws the same): a 51 × 31 track on --track, tint when on,
+   a 27px white thumb on shadow-raised that slides 20px over duration-base. On touch the hit area is 44px tall. */
+@layer components {
+  .ef-switch {
+    appearance: none; border: 0; padding: 0; flex: none; width: 51px; height: 31px; border-radius: 16px;
+    background: rgb(var(--track)); position: relative; cursor: pointer;
+  }
+  .ef-switch[aria-checked="true"] { background: rgb(var(--tint)); }
+  .ef-switch > i {
+    position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff;
+    box-shadow: var(--shadow-raised); transition: transform var(--duration-base) var(--ease-out); pointer-events: none;
+  }
+  .ef-switch[aria-checked="true"] > i { transform: translateX(20px); }
+  .ef-switch:focus-visible { outline: 2px solid rgb(var(--tint)); outline-offset: 2px; }
+  .ef-switch:disabled { opacity: .45; cursor: not-allowed; }
+  @media (max-width: 1023px), (pointer: coarse) { .ef-switch::after { content: ""; position: absolute; inset: -7px 0; } }
+}

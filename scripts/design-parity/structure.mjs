@@ -28,7 +28,12 @@
  * runs in node on the two results.
  */
 
-export const landmarks = (ignore) => {
+export const landmarks = (arg) => {
+  // A golden capture (`kit`) draws a kit without the app's frame: the frame's own parts outside main (the
+  // sidebar, the top bar, the dock) are left out on both sides. Everything else, a kit's save bar or a sheet
+  // outside main included, is compared. The frame is scored on the pages that draw it.
+  const { ignore, kit } = Array.isArray(arg) || !arg ? { ignore: arg, kit: false } : arg
+  const FRAME = 'aside, nav, header, [role=banner], [role=navigation], [role=complementary], .dock, [data-dock]'
   const skip = []
   for (const sel of ignore ?? []) {
     try {
@@ -37,6 +42,10 @@ export const landmarks = (ignore) => {
       // A Playwright-only selector: the mask still paints it out of the picture.
     }
   }
+  // The page's content: its <main>. A design page drawn without one (Finance) marks it #main-content instead.
+  const mainEl = document.querySelector('main')
+  const main = mainEl ?? document.querySelector('#main-content') ?? document.body
+  const MAIN = mainEl ? 'main' : '#main-content'
   const paints = new Map()
   /** Any computed colour as [r, g, b, a]: rgb() as it is, the rest (color(srgb …), oklab …) through a canvas. */
   const rgb = (c) => {
@@ -56,8 +65,11 @@ export const landmarks = (ignore) => {
     if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.right < 0 || r.left > innerWidth) return false
     const cs = getComputedStyle(el)
     if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return false
+    // A clear parent hides its words too (the phone bar's title until the large one scrolls under it).
+    for (let n = el.parentElement; n; n = n.parentElement) if (+getComputedStyle(n).opacity === 0) return false
     // Text for screen readers only (a 1px clipped span, as the design's .sr) is not what the eye reads.
     if ((r.width <= 1 && r.height <= 1) || /^rect\(0(px)?[ ,]/.test(cs.clip) || cs.clipPath === 'inset(50%)') return false
+    if (kit && !el.closest(MAIN) && el.closest(FRAME)) return false
     return !skip.some((s) => s === el || s.contains(el))
   }
   const box = (el) => {
@@ -68,13 +80,15 @@ export const landmarks = (ignore) => {
     const cs = getComputedStyle(el)
     return { family: cs.fontFamily.split(',')[0].replace(/["']/g, '').trim().toLowerCase(), size: parseFloat(cs.fontSize), weight: +cs.fontWeight, color: rgb(cs.color).slice(0, 3) }
   }
-  const chrome = (el) => !!el.closest('nav, aside, .dock, [role=navigation], header, [role=banner], [role=dialog]')
-  const main = document.querySelector('main') ?? document.body
+  const chrome = (el) => !!el.closest('nav, aside, .dock, [data-dock], [role=navigation], header, [role=banner], [role=dialog]')
   const all = (root, sel) => [...root.querySelectorAll(sel)].filter(visible)
-  const page = (sel) => all(main, sel).filter((el) => !chrome(el) || el.closest('main header'))
+  const page = (sel) => all(main, sel).filter((el) => !chrome(el) || el.closest(`${MAIN} header`))
 
   const groundOf = () => {
-    for (const el of [main, document.body, document.documentElement]) {
+    // Without a <main>, the ground is whatever paints under the content: the frame around it, not the stage behind it.
+    const under = [main, document.body, document.documentElement]
+    if (!mainEl) for (let up = main.parentElement, i = 1; up && up !== document.body; up = up.parentElement) under.splice(i++, 0, up)
+    for (const el of under) {
       const c = rgb(getComputedStyle(el).backgroundColor)
       if (c.length >= 3 && (c[3] ?? 1) > 0.5) return c.slice(0, 3)
     }
@@ -86,7 +100,7 @@ export const landmarks = (ignore) => {
     return { s: mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * l - 1)), l }
   }
   const filled = all(document.body, 'button, a, [role=button]').filter((el) => {
-    if (el.closest('nav, aside, .dock, [role=navigation]')) return false
+    if (el.closest('nav, aside, .dock, [data-dock], [role=navigation]')) return false
     const c = rgb(getComputedStyle(el).backgroundColor)
     if (c.length < 3 || (c[3] ?? 1) < 0.9) return false
     const { s, l } = hsl(c)
@@ -97,7 +111,10 @@ export const landmarks = (ignore) => {
   const search = page('input[type=search], input:not([type]), input[type=text]')
     .map((el) => el.closest('label, [role=search]') ?? el)
     .find((el) => el.getBoundingClientRect().height >= 28)
-  const presets = page('[aria-pressed]').filter((el) => !el.closest('[role=radiogroup]'))
+  // A segmented control is one thing in both forms: the design's `.ef-seg` of pressed buttons and the
+  // build's radiogroup. Its choices are segments, never presets.
+  const SEG = '.ef-seg, [role=radiogroup]'
+  const presets = page('[aria-pressed]').filter((el) => !el.closest(SEG))
   const heads = page('h2')
   const ths = page('th, [role=columnheader]').filter((el) => el.textContent.trim())
   const table = ths[0]?.closest('table, [role=table], [role=grid]')
@@ -111,9 +128,18 @@ export const landmarks = (ignore) => {
 
   const cell = rowEls[0] && [...rowEls[0].querySelectorAll('*')].find((el) => !el.children.length && el.textContent.trim() && visible(el))
   const crumbNav = all(document.body, '[aria-label*=readcrumb i]')[0]
-  const crumbs = crumbNav ? Math.max(1, [...crumbNav.querySelectorAll('li')].filter(visible).length || [...crumbNav.querySelectorAll('a, [aria-current]')].filter(visible).length) : 0
-  const crumbIds = crumbNav ? [...crumbNav.querySelectorAll('a, li, [aria-current]')].filter(visible).map((el) => el.textContent.trim()).filter((t) => /\b[0-9a-f]{8}-[0-9a-f]{4}-|\b[a-z]{2,5}[- _]0\d{1,}\b/i.test(t)) : []
-  const navLinks = all(document.body, 'nav a, aside a, nav button, aside button, [role=navigation] a, [role=tablist] [role=tab], .dock a, .dock button').filter((el) => !el.closest('[aria-label*=readcrumb i]') && !el.closest('main'))
+  // A level is a list item or, without a list, any element holding words: the design writes the page
+  // you are on as a bare <b> or <span> after the links.
+  const levels = (nav) => {
+    const items = [...nav.querySelectorAll('li')].filter(visible)
+    if (items.length) return items
+    const worded = [...nav.querySelectorAll('*')].filter((el) => visible(el) && !el.closest('[aria-hidden=true], svg') && [...el.childNodes].some((n) => n.nodeType === 3 && /[\p{L}\p{N}]/u.test(n.textContent)))
+    return [...new Set(worded.map((el) => el.closest('a, [aria-current]') ?? el))]
+  }
+  const crumbLevels = crumbNav ? levels(crumbNav) : []
+  const crumbs = crumbNav ? Math.max(1, crumbLevels.length) : 0
+  const crumbIds = crumbLevels.map((el) => el.textContent.trim()).filter((t) => /\b[0-9a-f]{8}-[0-9a-f]{4}-|\b[a-z]{2,5}[- _]0\d{1,}\b/i.test(t))
+  const navLinks = all(document.body, 'nav a, aside a, nav button, aside button, [role=navigation] a, [role=tablist] [role=tab], .dock a, .dock button, [data-dock] a, [data-dock] button').filter((el) => !el.closest('[aria-label*=readcrumb i]') && !el.closest(MAIN))
   // Text nodes joined with spaces, so "All" + "12" in two spans reads as one would say it.
   const spoken = (el) => {
     const parts = []
@@ -121,14 +147,43 @@ export const landmarks = (ignore) => {
     for (let n = walker.nextNode(); n; n = walker.nextNode()) if (n.textContent.trim()) parts.push(n.textContent.trim())
     return parts.join(' ')
   }
-  const word = (el) => (el.getAttribute('aria-label') || spoken(el)).toLowerCase().replace(/\d+([.,:]\d+)*/g, '#').replace(/[:,.;!?·•()]/g, ' ').replace(/\s+/g, ' ').trim()
+  const plain = (text) => text.toLowerCase().replace(/\d+([.,:]\d+)*/g, '#').replace(/[:,.;!?·•()]/g, ' ').replace(/\s+/g, ' ').trim()
+  // What the eye reads in a control: no key cap, face or screen-reader-only text.
+  const shown = (el) => {
+    const parts = []
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const at = n.parentElement
+      if (n.textContent.trim() && !at.closest('kbd, svg, [data-avatar="initials"], .ef-av') && (at === el || visible(at))) parts.push(n.textContent.trim())
+    }
+    return plain(parts.join(' '))
+  }
+  // A control's spoken name; where it has a name of its own and shows words too, both, as `name\n words`.
+  const word = (el) => {
+    const label = el.getAttribute('aria-label')
+    if (!label) return plain(spoken(el))
+    const seen = shown(el)
+    return seen ? `${plain(label)}\n${seen}` : plain(label)
+  }
   const tabs = page('[role=tab]').filter((el) => !el.closest('[role=dialog]'))
-  const segments = page('[role=radiogroup] [role=radio], [role=radiogroup] [aria-checked]').filter((el) => !el.closest('[role=dialog]') && !el.closest('form, fieldset'))
+  const segments = page('[role=radiogroup] [role=radio], [role=radiogroup] [aria-checked], .ef-seg [aria-pressed]').filter((el) => !el.closest('[role=dialog]') && !el.closest('form, fieldset'))
   const sheets = all(document.body, '[role=dialog], [role=alertdialog], dialog[open]')
-  const inRow = (el) => !!el.closest('tbody tr, [role=row], [data-row-id], [role=listitem], li') && !el.closest('th, [role=columnheader]')
+  // A calendar item is a row of school data too (G-10): the build marks every one [data-item]; the
+  // design names them by view (month cell, event, Schedule row, own day, all-day chip, Day items, class wall).
+  const inRow = (el) => !!el.closest('tbody tr, [role=row], [data-row-id], [role=listitem], li, [data-item], .cal-mc, .cal-ev, .cal-ag, .cal-orow, .cal-chip, .bd-ev, .bd-ad, .cal-exr, .cal-cc') && !el.closest('th, [role=columnheader]')
   const wordRoots = [main, ...sheets]
-  const fixed = wordRoots.flatMap((root) => all(root, 'h1, h2, h3, button, [role=button], [role=tab], [aria-pressed], th, [role=columnheader], [role=status], [role=alert]'))
-    .filter((el, i, a) => a.indexOf(el) === i && !inRow(el) && !el.closest('nav, .dock, [role=navigation]'))
+  // A link filled like a button ("Open full page") reads as the button the design draws: it goes to a
+  // page, so the app writes it as a link.
+  const buttonLink = (el) => {
+    if (!el.matches('a[href]') || el.closest('nav, .dock, [data-dock], [role=navigation]') || el.querySelector('h1, h2, h3, p, div')) return false
+    // A list row that opens its record is a row, however it is filled: the design lists it in a group, the app in a list.
+    if (inRow(el) || el.matches('.ef-group > a, .ef-rowitem')) return false
+    const c = rgb(getComputedStyle(el).backgroundColor)
+    const { height } = el.getBoundingClientRect()
+    return c.length >= 3 && (c[3] ?? 1) > 0.05 && height >= 28 && height <= 56
+  }
+  const fixed = wordRoots.flatMap((root) => all(root, 'h1, h2, h3, a, button, [role=button], [role=tab], [aria-pressed], th, [role=columnheader], [role=status], [role=alert]').filter((el) => !el.matches('a:not([role], [aria-pressed])') || buttonLink(el)))
+    .filter((el, i, a) => a.indexOf(el) === i && !inRow(el) && !el.closest('nav, .dock, [data-dock], [role=navigation]'))
     .map(word)
     .filter((w) => w && w !== '#')
 
@@ -156,8 +211,17 @@ export const landmarks = (ignore) => {
 
   const roleOf = (el) => {
     const r = el.closest('h1, h2, h3, h4, h5, h6, button, [role=button], [role=tab], a, th, [role=columnheader], label, input, select, textarea')
+    // The design draws a dock place as a button; it goes to a place, so it reads as the link the app uses.
+    // Only the dock's places: every other button, in the dock too, stays a button.
+    if (r?.matches('.dock button.tab')) return 'a'
+    // The kit's scrolled phone title is a span that opens the list's sheet on a tap; the app draws a button.
+    if (!r && el.closest('.pbar.pl-sub.glassy .inl')) return 'button'
+    if (r && buttonLink(r)) return 'button'
     return r ? (r.getAttribute('role') ?? r.tagName.toLowerCase()) : 'text'
   }
+  // A person's circle, photo or initials, is a face: whose it is and how it is dimmed is data.
+  // The design reuses .ef-av for loading circles (.ef-skel) and icon discs (an svg inside); those are not faces.
+  const FACE = '[data-parity-face], [data-avatar="initials"], .ef-av:not(.ef-skel):not(:has(> svg))'
   const rgba = (c) => {
     const v = rgb(c)
     return v.length >= 3 ? [v[0], v[1], v[2], v[3] ?? 1] : [0, 0, 0, 0]
@@ -175,19 +239,39 @@ export const landmarks = (ignore) => {
   // How often each look appears outside rows and navigation: a look the design draws twice there may not appear three times.
   const counted = new Map()
   const tally = (kind, look, el) => {
-    if (inRow(el) || el.closest('nav, .dock, [role=navigation]')) return
+    if (inRow(el) || el.closest('nav, .dock, [data-dock], [role=navigation]')) return
     const key = `${kind} ${JSON.stringify(look)}`
     counted.set(key, { kind, look, n: (counted.get(key)?.n ?? 0) + 1 })
   }
   const SIDES = ['Top', 'Right', 'Bottom', 'Left']
-  const surface = (cs, w, h, animated, opacity) => {
-    const bg = rgba(cs.backgroundColor)
+  // The opaque colour an element is painted on.
+  const behind = (el) => {
+    for (let up = el.parentElement; up; up = up.parentElement) {
+      const c = rgba(getComputedStyle(up).backgroundColor)
+      if (c[3] > 0.99) return c
+      // A tint in between changes what shows behind, so the fill is not the colour already there.
+      if (c[3] >= 0.05) return null
+    }
+    return null
+  }
+  const surface = (cs, w, h, animated, opacity, on) => {
+    let bg = rgba(cs.backgroundColor)
     // A gradient by its stops, so one gradient swapped for another is a new look; a picture is not a look.
     const image = /gradient/.test(cs.backgroundImage) ? cs.backgroundImage.replace(/url\([^)]*\)/g, 'url').replace(/\s+/g, ' ') : null
     // A running animation (a live dot's pulse) moves its shadow from frame to frame.
-    const shadow = cs.boxShadow === 'none' || animated ? null : cs.boxShadow
+    // Layers that draw nothing (a clear colour, or all four lengths 0) are left out: a Tailwind ring or
+    // shadow class computes to several such layers in front of the one that shows.
+    const COLOR = /rgba?\([^)]*\)|color\([^)]*\)|ok\w+\([^)]*\)/g
+    const layers = cs.boxShadow === 'none' || animated ? [] : cs.boxShadow.split(/,(?![^(]*\))/).filter((l) => {
+      const c = l.match(COLOR)?.[0]
+      const lengths = (l.replace(COLOR, '').match(/-?[\d.]+px/g) ?? []).map(parseFloat)
+      return !(c && rgba(c)[3] < 0.01) && lengths.some((v) => v !== 0)
+    })
+    const shadow = layers.length ? layers.join(',') : null
     const sides = SIDES.map((s) => (cs[`border${s}Style`] === 'none' ? 0 : px(cs[`border${s}Width`])))
     if (bg[3] < 0.05 && !image && !shadow && !sides.some(Boolean)) return null
+    // A boxed control filled with the colour already behind it looks as one with no fill does.
+    if (on && sides.some(Boolean) && String(bg) === String(on())) bg = [0, 0, 0, 0]
     const radius = parseFloat(cs.borderTopLeftRadius) || 0
     return {
       fill: bg[3] < 0.05 ? null : bg,
@@ -217,36 +301,45 @@ export const landmarks = (ignore) => {
     iconLooks.set(JSON.stringify(look), look)
     tally('icon', look, el)
   }
+  const generated = (el, content) => {
+    const attr = /^attr\(([\w-]+)\)$/.exec(content)
+    if (attr) return el.getAttribute(attr[1]) ?? ''
+    return /^"(.*)"$/.exec(content)?.[1] ?? ''
+  }
   for (const el of document.body.querySelectorAll('*')) {
-    if (el.closest('script, style, template, svg, [data-parity-face]') || !visible(el)) continue
+    if (el.closest(`script, style, template, svg, ${FACE}`) || !visible(el)) continue
     const cs = getComputedStyle(el)
     const running = el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running' && a.effect?.target === el).map((a) => a.effect.pseudoElement ?? null)
-    for (const pseudo of ['::before', '::after']) {
-      const ps = getComputedStyle(el, pseudo)
-      if (ps.content === 'none' || ps.display === 'none' || ps.visibility === 'hidden') continue
-      const look = surface(ps, parseFloat(ps.width) || 0, parseFloat(ps.height) || 0, running.includes(pseudo), Math.round(fade(el) * parseFloat(ps.opacity) * 20) / 20)
-      if (!look) continue
-      surfaceLooks.set(JSON.stringify(look), look)
-      tally('surface', look, el)
-    }
-    if ([...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) {
+    const type = (style, opacity) => {
       const t = {
         role: roleOf(el),
-        family: cs.fontFamily.split(',')[0].replace(/["']/g, '').trim().toLowerCase(),
-        size: Math.round(parseFloat(cs.fontSize) * 2) / 2,
-        weight: +cs.fontWeight,
-        color: rgba(cs.color),
-        transform: cs.textTransform,
-        spacing: cs.letterSpacing === 'normal' ? 0 : Math.round(parseFloat(cs.letterSpacing) * 10) / 10,
-        italic: cs.fontStyle !== 'normal',
-        leading: cs.lineHeight === 'normal' ? 'normal' : Math.round((parseFloat(cs.lineHeight) / parseFloat(cs.fontSize)) * 20) / 20,
-        opacity: fade(el),
+        family: style.fontFamily.split(',')[0].replace(/["']/g, '').trim().toLowerCase(),
+        size: Math.round(parseFloat(style.fontSize) * 2) / 2,
+        weight: +style.fontWeight,
+        color: rgba(style.color),
+        transform: style.textTransform,
+        spacing: style.letterSpacing === 'normal' ? 0 : Math.round(parseFloat(style.letterSpacing) * 10) / 10,
+        italic: style.fontStyle !== 'normal',
+        leading: style.lineHeight === 'normal' ? 'normal' : Math.round((parseFloat(style.lineHeight) / parseFloat(style.fontSize)) * 20) / 20,
+        opacity,
       }
       typeLooks.set(JSON.stringify(t), t)
       tally('text', t, el)
     }
+    for (const pseudo of ['::before', '::after']) {
+      const ps = getComputedStyle(el, pseudo)
+      if (ps.content === 'none' || ps.display === 'none' || ps.visibility === 'hidden') continue
+      const opacity = Math.round(fade(el) * parseFloat(ps.opacity) * 20) / 20
+      // Words drawn by CSS (a shortcut kept out of a button's text) are words on the screen.
+      if (/[\p{L}\p{N}]/u.test(generated(el, ps.content))) type(ps, opacity)
+      const look = surface(ps, parseFloat(ps.width) || 0, parseFloat(ps.height) || 0, running.includes(pseudo), opacity)
+      if (!look) continue
+      surfaceLooks.set(JSON.stringify(look), look)
+      tally('surface', look, el)
+    }
+    if ([...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) type(cs, fade(el))
     const r = el.getBoundingClientRect()
-    const look = surface(cs, r.width, r.height, running.includes(null), fade(el))
+    const look = surface(cs, r.width, r.height, running.includes(null), fade(el), () => behind(el))
     if (!look) continue
     surfaceLooks.set(JSON.stringify(look), look)
     tally('surface', look, el)
@@ -294,22 +387,32 @@ const CRITICAL = new Set([
   'title font', 'section heading font', 'column header font', 'row text font', 'page ground',
   'filled buttons', 'filled button names', 'breadcrumb', 'breadcrumb shows an id', 'navigation entries', 'navigation names',
   'columns', 'presets', 'tabs in the page', 'segments', 'sheets', 'cards on the page', 'section headings', 'fixed words',
-  'text styles', 'surface styles', 'icon styles', 'looks outside rows', 'row pitch',
+  'text styles', 'surface styles', 'icon styles', 'looks outside rows', 'row pitch', 'place figure',
 ])
 
 /** What one multiset has that the other lacks, both ways, for a readable finding. */
 const delta = (a, b) => {
   const left = [...a], right = [...b]
-  for (const w of a) {
-    const i = right.indexOf(w)
-    if (i >= 0) {
-      right.splice(i, 1)
-      left.splice(left.indexOf(w), 1)
+  const take = (same) => {
+    for (const w of [...left]) {
+      const i = right.findIndex((o) => same(w, o))
+      if (i >= 0) {
+        right.splice(i, 1)
+        left.splice(left.indexOf(w), 1)
+      }
     }
   }
+  const name = (w) => w.split('\n')[0]
+  take((design, app) => name(design) === name(app))
+  // A spoken name may differ from the design's when it says the words on the control, and those are the design's.
+  take((design, app) => {
+    const [, seen] = design.split('\n')
+    const [spokenName, appSeen] = app.split('\n')
+    return !!seen && seen === appSeen && ` ${spokenName} `.includes(` ${appSeen} `)
+  })
   return { missing: left, extra: right }
 }
-const say = (list) => (list.length ? list.slice(0, 8).map((w) => `"${w}"`).join(', ') + (list.length > 8 ? ` and ${list.length - 8} more` : '') : 'none')
+const say = (list) => (list.length ? list.slice(0, 8).map((w) => `"${w.replace('\n', '" showing "')}"`).join(', ') + (list.length > 8 ? ` and ${list.length - 8} more` : '') : 'none')
 
 const near = (a, b, tol) => Math.abs(a - b) <= tol
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
@@ -349,6 +452,8 @@ export function compareStructure(d, r, opt) {
   if (r.crumbIds.length) check('breadcrumb shows an id', false, 'names', say(r.crumbIds))
   check('navigation entries', d.nav === r.nav, d.nav, r.nav)
   counted('navigation names', d.navLabels, r.navLabels)
+  // Numbers in names are data, so the one figure a role acts on is compared by itself.
+  if (d.figure != null && r.figure != null) check('place figure', d.figure === r.figure, d.figure, r.figure)
   check('filled buttons', d.filled === r.filled, d.filled, r.filled)
   if (d.filled === r.filled) counted('filled button names', d.filledLabels, r.filledLabels)
   if (d.tabs.length || r.tabs.length) counted('tabs in the page', d.tabs, r.tabs)
@@ -441,3 +546,88 @@ export const flattenFaces = () => {
     document.body.appendChild(disc)
   }
 }
+/**
+ * The known gaps the judge excuses: the figure on a leader's People (leave
+ * waiting) and on a teacher's Classes (not yet marked). The app draws each only
+ * from what a page has already read, until the frame can get it from a combined
+ * count (edforge#2555), so a page opened directly has none. Excused only when it
+ * is absent; a figure that differs, and every other missing one, still fails.
+ */
+export const FIGURE_GAPS = 'figures the frame has no count for yet (edforge#2555)'
+const LEADERS = ['admin', 'principal', 'vice-principal', 'vp']
+export const figureGap = (persona) => {
+  if (persona === 'teacher') return { place: 'Classes', known: "the not-marked figure on a teacher's Classes (edforge#2555)" }
+  return LEADERS.includes(persona) ? { place: 'People', known: "the leave figure on a leader's People (edforge#2555)" } : null
+}
+export const excusedFigure = (persona, design, app) => !!figureGap(persona) && design != null && app == null
+
+/**
+ * The figure on a place, or null. `hide` takes it and the name that says it off
+ * the page so the rest can be compared without it; `restore` puts both back.
+ * Self-contained (it is serialized).
+ */
+export const placeFigure = ({ place, mode }) => {
+  if (mode === 'restore') {
+    for (const undo of window.__figureGap ?? []) undo()
+    window.__figureGap = []
+    return null
+  }
+  const BADGE = '.sbcount, .dbadge, [data-sidebar-badge], [data-dock-badge]'
+  const found = [...document.querySelectorAll(BADGE)].flatMap((badge) => {
+    const entry = badge.closest('a, button')
+    const rest = entry?.cloneNode(true)
+    rest?.querySelectorAll(BADGE).forEach((b) => b.remove())
+    return rest?.textContent.trim() === place && badge.getBoundingClientRect().width > 0 ? [{ entry, badge }] : []
+  })
+  const figure = found[0]?.badge.textContent.trim() ?? null
+  if (mode === 'hide') {
+    window.__figureGap = found.map(({ entry, badge }) => {
+      const name = entry.getAttribute('aria-label')
+      const next = badge.nextSibling
+      const parent = badge.parentNode
+      entry.removeAttribute('aria-label')
+      badge.remove()
+      return () => {
+        parent.insertBefore(badge, next)
+        if (name !== null) entry.setAttribute('aria-label', name)
+      }
+    })
+  }
+  return figure
+}
+
+/**
+ * Has the design page read its surroundings again before it is captured. Its dock picks its look
+ * only on load, scroll and resize, so content drawn after load (an error over the paper) can leave
+ * it on the look for what was there before. Never run on the app: a stale look there must fail.
+ * Self-contained (it is serialized).
+ */
+export const readAgain = () => new Promise((done) => {
+  window.dispatchEvent(new Event('resize'))
+  requestAnimationFrame(() => requestAnimationFrame(() => done()))
+})
+
+/**
+ * Wait out the motion on screen before anything is read: a backdrop read while it
+ * fades in has the wrong alpha, and a sheet still sliding the wrong place.
+ * Infinite motion (a live dot's pulse) is left running; what outlasts `waitMs` is
+ * jumped to its end. The page's clock is pinned for captures, so the limit is a
+ * timer, not Date. Self-contained (it is serialized).
+ */
+export const motionDone = async ({ waitMs = 3000 } = {}) => {
+  const running = () => document.getAnimations().filter((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime))
+  // Two frames: a transition only exists once the style that starts it has been computed.
+  const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+  let late = false
+  const limit = new Promise((done) => setTimeout(() => { late = true; done() }, waitMs))
+  await frames()
+  let left = running()
+  while (left.length && !late) {
+    // One motion may start the next; look again once these have ended (a cancelled one rejects).
+    await Promise.race([Promise.allSettled(left.map((a) => a.finished)), limit])
+    await frames()
+    left = running()
+  }
+  for (const a of left) a.finish()
+}
+

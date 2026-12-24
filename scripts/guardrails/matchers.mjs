@@ -83,6 +83,12 @@ export function findGradientClasses(classString) {
   return classTokens(classString).filter((t) => /^-?bg-(?:gradient-|linear-|radial(?:-|$)|conic(?:-|$))/.test(t))
 }
 
+/** Loading loops (M-14, M-16): skeletons hold still. `animate-pulse` is
+ * already a no-op app-wide; the class only misleads the next reader. */
+export function findLoopingSkeletonClasses(classString) {
+  return classTokens(classString).filter((t) => /^(?:[\w-]+:)*(?:animate-pulse|animate-shimmer|v2-skeleton-pulse)$/.test(t))
+}
+
 /** Splits `hover:md:bg-x` into its variant prefix (`hover:md:`) and utility, ignoring colons inside `[...]`. */
 function splitVariant(token) {
   let depth = 0
@@ -140,6 +146,14 @@ export function countCssMicroLabels(css) {
 /** Status chips drawn with the old StatusBadge / StatusPill instead of StatusWord (SK-1). One hit per JSX tag. */
 export function findLegacyStatusChips(src) {
   return [...src.matchAll(/<(StatusBadge|StatusPill)\b/g)].map((m) => m[1])
+}
+
+/**
+ * The listbox `<Select>` (and `<SelectField>`, which wraps it). Ruling 00:26: pickers are the browser's own,
+ * so design 2 pages use `<NativeSelect>`; the count only falls, and the listbox goes when it reaches 0.
+ */
+export function findLegacySelects(src) {
+  return [...src.matchAll(/<(Select|SelectField)\b(?![.\w])/g)].map((m) => m[1])
 }
 
 const COUNTRY_BRANCH =

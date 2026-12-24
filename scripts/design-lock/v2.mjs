@@ -29,6 +29,8 @@ import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { LOCKED_FIELDS, goldenKey } from './map-check.mjs'
+import { lockedRoutes } from './routes.mjs'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const LOCK_FILE = join(ROOT, 'design.lock.json')
@@ -164,18 +166,27 @@ export async function build(designDir, record, previousMap = { screens: {} }, pr
     return undefined
   }
   const current = { modules }
+  const golden = {}
   for (const [key, entry] of Object.entries(previousMap.screens ?? {})) {
-    const now = screens[key]
+    const g = goldenKey(key)
+    const now = screens[g ? g.base : key]
+    // A wait for a role (reach.mjs waitProblem) is kept on the unbuilt capture it marks.
+    if (entry.waitsForRole && now && entry.design === now.design && entry.place === now.place) now.waitsForRole = entry.waitsForRole
     if (!now || entry.status === 'not built yet' || entry.design !== now.design || entry.place !== now.place) continue
     const before = hashOf(previousLock, entry.design)
-    if (before && before === hashOf(current, now.design)) screens[key] = entry
+    if (!before || before !== hashOf(current, now.design)) continue
+    // A golden capture keeps its page's route; every other locked field follows its frame.
+    if (g) golden[key] = { ...entry, ...Object.fromEntries(LOCKED_FIELDS.filter((f) => f !== 'route').map((f) => [f, now[f]])) }
+    else screens[key] = entry
   }
+  Object.assign(screens, golden)
 
   const lock = {
     $comment:
-      'The approved design the checks compare against (G-1), written by scripts/design-lock/v2.mjs from the foundation\'s lock record. design: the private design repository and the commit CI checks out; approvedProposals: the proposal views the record approves (any other proposal is left out); notApproved: views this version changed that are not approved yet, left out like an unapproved proposal. modules: per lane, the sha256 of each file the gate reads. Only these hashes live in this public repository; the files never do.',
+      'The approved design the checks compare against (G-1), written by scripts/design-lock/v2.mjs from the foundation\'s lock record. design: the private design repository and the commit CI checks out; approvedProposals: the proposal views the record approves (any other proposal is left out); notApproved: views this version changed that are not approved yet, left out like an unapproved proposal. modules: per lane, the sha256 of each file the gate reads. routes: the sha256 of each approved place\'s route in places.json, for the route check where the design is not checked out. Only these hashes live in this public repository; the files never do.',
     version: 2,
     design: { repo: record.repository, commit: record.commit, name: record.name, approvedProposals: approvedProposals.sort(), ...(held.length ? { notApproved: held.sort() } : {}) },
+    routes: lockedRoutes(places),
     modules: Object.fromEntries(Object.entries(modules).map(([k, m]) => [k, { tag: m.tag, files: Object.fromEntries(Object.entries(m.files).sort()) }])),
   }
   const map = {

@@ -8,6 +8,7 @@ import type {
   ApprovalInboxKind,
   ApprovalInboxResponseDto,
   AttendanceOverviewResponseDto,
+  DashboardOverviewFamilyCount,
   DashboardSummary,
   EnrollmentSummaryDto,
   ResidenceResponseDto,
@@ -22,11 +23,10 @@ import { known, NOT_TAKEN, OFF, UNAVAILABLE, type Figure } from './figure'
 export const studentsEnrolled = (summary: Pick<EnrollmentSummaryDto, 'totalEnrolled'>): Figure => known(summary.totalEnrolled)
 
 /**
- * Families with a child enrolled, siblings in one household counted once
- * (`familyCount`, edforge PR 2407 at 79cf99e0eb3b1cdaea1ec0919ec2f076cadf2726).
+ * Families with a child enrolled, siblings in one household counted once.
  * The server leaves the count out when it could not read it.
  */
-export const familiesEnrolled = ({ familyCount }: { familyCount?: number }): Figure => (familyCount === undefined ? UNAVAILABLE : known(familyCount))
+export const familiesEnrolled = ({ familyCount }: DashboardOverviewFamilyCount): Figure => (familyCount === undefined ? UNAVAILABLE : known(familyCount))
 
 /** Staff whose employment has not ended, teaching or not, each once. */
 export function staffOnStaff(summary: Pick<StaffSummaryDto, 'byRole'>): Figure {
@@ -149,13 +149,7 @@ export interface ApprovalsWaiting {
   formsToClose: Figure
 }
 
-/** Local copy of what the inbox gains, from edforge PR 2408 at 11719ed740daf9fde0c704ebc18bcb51f2811bd3. See `unpublished-types.test.ts`. */
-type InboxCounts = Pick<ApprovalInboxResponseDto, 'counts' | 'unavailable'> & {
-  /** Kinds this person never decides at this school. */
-  notForCaller?: ApprovalInboxKind[]
-  /** Kinds the school doesn't use. */
-  switchedOff?: ApprovalInboxKind[]
-}
+type InboxCounts = Pick<ApprovalInboxResponseDto, 'counts' | 'unavailable' | 'notForCaller' | 'switchedOff'>
 
 /**
  * What waits for a decision, from the one inbox read. That read already holds

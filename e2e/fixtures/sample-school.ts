@@ -15,8 +15,9 @@
  */
 
 import type { Page } from '@playwright/test'
-import { SAMPLE, classByKey, schoolDto, sessionPermissions, sessionPersona, sessionProfile, staffNamed, studentNamed } from '../../test-utils/fixtures/sample-school'
+import { FEW_SCHOOLS, SAMPLE, classByKey, schoolDto, sessionPermissions, sessionPersona, sessionProfile, staffNamed, studentNamed } from '../../test-utils/fixtures/sample-school'
 import { lessonSectionDto, lessonsOf } from '../../test-utils/fixtures/sample-school/day'
+import { PAID_RECEIPT, WAITING_RECEIPT } from '../../test-utils/fixtures/sample-school/receipts'
 import { PERIOD_ROLL } from '../../test-utils/fixtures/sample-school/drawn'
 import { sampleSchoolHandlers } from '../../test-utils/mocks/sample-school'
 import { serveHandlers } from './msw-route'
@@ -32,6 +33,8 @@ const lessonId = (classKey: string, subject: string) => lessonSectionDto(lessons
 
 /** The record each approved screen is drawn on, by screen id or its start; the rest open on the first of each kind below. */
 const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<string, string>]> = [
+  ['finance-payments-receipt--waiting', () => ({ paymentId: WAITING_RECEIPT.payment.id })],
+  ['finance-payments-receipt', () => ({ paymentId: PAID_RECEIPT.payment.id })],
   ['academics-classes-rollcall--period', () => ({ sectionId: lessonId(PERIOD_ROLL.classKey, PERIOD_ROLL.subject) })],
   ['academics-classes-marks', () => ({ sectionId: lessonId('10A', 'Science') })],
   // Drawn on Preston Sullivan, whom the design's data file does not have: left unfilled until it does.
@@ -58,7 +61,7 @@ export async function mockSampleSchool(page: Page, opts: { persona: string; /** 
   const school = SAMPLE.school
 
   await page.clock.setFixedTime(new Date(opts.now ?? SAMPLE.now.iso))
-  await serveHandlers(page, sampleSchoolHandlers({ persona: opts.persona, drawn: true }), { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/[^/]+$|schools$)/.test(url.pathname) })
+  await serveHandlers(page, sampleSchoolHandlers({ persona: opts.persona, drawn: true, now: opts.now }), { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/[^/]+$|schools$)/.test(url.pathname) })
 
   if (opts.persona === 'visitor') {
     // Signed out: the seeded session is taken away before the app reads it.
@@ -94,13 +97,13 @@ export async function mockSampleSchool(page: Page, opts: { persona: string; /** 
     country: 'USA',
     tier: 'BASIC',
     createdAt: `${SAMPLE.year.startDate}T08:00:00.000Z`,
-    schools: [school.id, ...SAMPLE.otherSchools.map((o) => o.id)],
+    schools: FEW_SCHOOLS.map((o) => o.id),
     activeSchoolYear: SAMPLE.year.id,
   }))
   await gets(page, '**/api/schools?**', () => ({
     items: [
       schoolDto(),
-      ...SAMPLE.otherSchools.map((o) => ({ ...schoolDto(), schoolId: o.id, schoolCode: o.mark, name: o.name, shortName: o.name, address: { street1: o.town, city: o.town, state: school.address.state, zipCode: school.address.zipCode, country: 'USA' }, studentCount: undefined, staffCount: undefined, teacherCount: undefined })),
+      ...SAMPLE.otherSchools.slice(0, FEW_SCHOOLS.length - 1).map((o) => ({ ...schoolDto(), schoolId: o.id, schoolCode: o.mark, name: o.name, shortName: o.name, address: { street1: o.town, city: o.town, state: school.address.state, zipCode: school.address.zipCode, country: 'USA' }, studentCount: undefined, staffCount: undefined, teacherCount: undefined })),
     ],
     hasMore: false,
   }))

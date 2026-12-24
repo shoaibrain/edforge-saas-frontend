@@ -25,13 +25,14 @@
  * ```
  */
 
-import { createContext, Fragment, useContext, useMemo, useRef, type ReactNode } from 'react'
+import { createContext, Fragment, useContext, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 import { Dialog, DialogPanel, DialogTitle, Transition, TransitionChild } from '@headlessui/react'
 import { X } from 'lucide-react'
 import { cn, focusRingInset } from '../utils'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useSheetSwipe } from '../hooks/useSheetSwipe'
 import { useSheetHistory } from '../hooks/useSheetHistory'
+import { useKeyboardInset } from '../hooks/useKeyboardInset'
 
 // ============================================================================
 // CONTEXT — lets ModalFooter / DrawerFooter switch to the sticky sheet footer
@@ -185,6 +186,7 @@ export function Sheet({
     }),
     [holdsEntry, leaveForNavigation, onClose],
   )
+  const keyboard = useKeyboardInset(open)
   const swipe = useSheetSwipe(panelRef, {
     enabled: !closeDisabled && !reducedMotion,
     onDismiss: onClose,
@@ -227,6 +229,8 @@ export function Sheet({
             data-height={height}
             data-appearance={appearance === 'grouped' ? 'grouped' : undefined}
             className={cn('ef-sheet', className)}
+            style={keyboard ? ({ '--sheet-kb': `${keyboard}px` } as CSSProperties) : undefined}
+            data-keyboard={keyboard ? '' : undefined}
           >
             {/* Grab zone: handle + header start a swipe-to-dismiss. */}
             <div className="ef-sheet-grab" data-sheet-grab="" {...swipe}>

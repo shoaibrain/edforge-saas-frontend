@@ -73,6 +73,19 @@ export const ENROLLED_IN_ANOTHER_GRADE = { student: 'Abigail Snyder', classKey: 
 
 /** Take attendance: Grade 8 B as its teacher saved it at 9:41 AM. Zoe Morris has no mark: her mother asked for sick leave. */
 export const HOMEROOM_ROLL = { classKey: '8B', late: { 'Owen Wright': '09:36' }, absent: ['Simon Myers'], noMark: ['Zoe Morris'], savedAt: '09:41' } as const
+/**
+ * Claire Greene's two periods marked by 10:48 AM. Grade 8 B's is Today's "2 are absent and 1 came in late";
+ * Grade 10 A's is Today's "17 of 18 in", saved at a time no screen draws.
+ */
+export const PERIOD_MARKS = [
+  { classKey: '8B', subject: 'Math', savedAt: '09:41', late: { 'Owen Wright': '09:36' } as Record<string, string>, absent: ['Simon Myers', 'Zoe Morris'] },
+  { classKey: '10A', subject: 'Math', savedAt: '10:20', late: {} as Record<string, string>, absent: ['Isaac Lawson'] },
+]
+/** What a teacher planned for today's periods, where Today draws it. */
+export const PLANNED_TODAY = [
+  { classKey: '9B', subject: 'Math', title: 'Chapter 6, ratios' },
+  { classKey: '11A', subject: 'Math', title: 'Tests back' },
+]
 /** The section attendance opens on for a period: Math in 9 B, Period 3. */
 export const PERIOD_ROLL = { classKey: '9B', subject: 'Math' } as const
 
@@ -144,9 +157,15 @@ export const NOT_IN_YET = person('Paige Lawson', 'Teacher · Art', 'Lower School
 /** Late today: the time they were marked in. */
 export const STAFF_LATE: Record<string, string> = { 'Dominic Cooper': '09:20' }
 /** The kind of each absence in the data file's words. The reason a person writes is never on the list. */
-export const LEAVE_KIND: Record<string, 'sick' | 'professional_development' | 'personal' | 'annual'> = {
-  Sick: 'sick', 'Training in Ridgeton': 'professional_development', 'Personal, morning': 'personal', Personal: 'personal', Annual: 'annual',
+export const LEAVE_KIND: Record<string, 'sick' | 'professional_development' | 'personal' | 'annual' | 'maternity'> = {
+  Sick: 'sick', 'Training in Ridgeton': 'professional_development', 'Personal, morning': 'personal', Personal: 'personal', Annual: 'annual', Training: 'professional_development', Maternity: 'maternity',
 }
+/** Approved leave later in the month, as the Leave place's month draws it. */
+export const STAFF_LEAVE_AHEAD = [
+  { name: 'Paige Young', type: 'Personal', from: '2027-02-16', to: '2027-02-17' },
+  { name: 'Grace Holloway', type: 'Training', from: '2027-02-25', to: '2027-02-26' },
+  { name: 'Priscilla Nguyen', type: 'Maternity', from: '2027-02-22', to: '2027-02-26' },
+] as const
 
 /** Today for the organization admin: money in this week, this morning's counter and the late invoices. The week's number of payments is not drawn. */
 export const MONEY_TODAY = { week: { total: 273_200, payments: 96 }, morning: { total: 38_400, payments: 14 }, late: { count: 24, amount: 143_280 } } as const
@@ -158,6 +177,18 @@ export const MONEY_WAITING = [
   { kind: 'agreement', student: 'Dylan Brooks', amount: 15_300, summary: '3 parts of $5,100 from Feb 26' },
   { kind: 'refund', student: 'Blake Bennett', amount: 1_140, summary: 'Bus fee paid twice' },
 ] as const
+/** The reasons the approved queue draws, in the parent's words. The server gives them only to someone who may decide. */
+export const STUDENT_LEAVE_REASON: Record<string, string> = {
+  'Zoe Morris': 'Fever since last night. The doctor at the Mill Creek clinic says three days of rest.',
+  'Olivia Gordon': 'Her aunt’s wedding in Denver. We leave on Monday evening and return on Wednesday.',
+}
+/** Student leave already approved, as the queue draws it under "Approved, coming up". */
+export const STUDENT_LEAVE_APPROVED = [
+  { name: 'Susanna Lindgren', type: 'Sick', from: '2027-02-10', to: '2027-02-11' },
+  { name: 'Owen Wright', type: 'Travel', from: '2027-02-25', to: '2027-02-26' },
+] as const
+/** Whose leave Claire Greene's queue draws: her homeroom, which she decides, and a class she teaches. */
+export const TEACHER_LEAVE_CLASSES = { decides: '8B', reads: '11A' } as const
 export const STUDENT_LEAVE_KIND: Record<string, 'sick' | 'family' | 'travel'> = { Sick: 'sick', Family: 'family', Travel: 'travel' }
 
 /**
@@ -207,9 +238,10 @@ export const LATEST_RECEIPT = 1214
 
 /**
  * The calendar's week, February 8 to 12, less the counselor's own appointments and staff leave. `staff`
- * marks what only staff see. How many parents have seen a message about an event is not on an event.
+ * marks what only staff see. `agenda` (edforge #2547) and `notSeen`, the parents told in the app who
+ * haven't seen it (#2479), are proposed and answered only behind their switches.
  */
-interface DrawnEvent { day: string; from: string; to: string; what: string; where: string; type?: 'school_program' | 'exam_window' | 'conference_day'; category?: 'academic' | 'assessment' | 'administrative' | 'community'; staff?: true; grades?: readonly string[]; expected?: number; run?: readonly string[] }
+interface DrawnEvent { day: string; from: string; to: string; what: string; where: string; type?: 'school_program' | 'exam_window' | 'conference_day'; category?: 'academic' | 'assessment' | 'administrative' | 'community'; staff?: true; grades?: readonly string[]; expected?: number; run?: readonly string[]; agenda?: string; notSeen?: number }
 export const WEEK_EVENTS: readonly DrawnEvent[] = [
   { day: '2027-02-08', from: '10:00', to: '10:45', what: 'Assembly: Black History Month', where: 'Auditorium', type: 'school_program', expected: 438, run: ['Margaret Whitfield'] },
   { day: '2027-02-08', from: '13:00', to: '14:00', what: 'Library week opens', where: 'Library', category: 'academic', run: ['Sabrina Morales'] },
@@ -223,8 +255,8 @@ export const WEEK_EVENTS: readonly DrawnEvent[] = [
   { day: '2027-02-10', from: '09:00', to: '09:30', what: 'Morning briefing', where: 'Staff room', staff: true, expected: 48, category: 'administrative' },
   { day: '2027-02-10', from: '11:00', to: '11:45', what: 'Library visit, Grade 3', where: 'Library', grades: ['3'], expected: 31, category: 'academic', run: ['Monica Jenkins'] },
   { day: '2027-02-10', from: '11:45', to: '12:15', what: 'Lunch duty', where: 'Dining hall', staff: true, category: 'administrative', run: ['Paul Rivera'] },
-  { day: '2027-02-10', from: '14:45', to: '15:00', what: 'Grade 4 back from the science museum', where: 'Gate 2', type: 'school_program', grades: ['4'], expected: 32 },
-  { day: '2027-02-10', from: '15:30', to: '16:10', what: 'Staff meeting', where: 'Staff room', staff: true, expected: 48, category: 'administrative' },
+  { day: '2027-02-10', from: '14:45', to: '15:00', what: 'Grade 4 back from the science museum', where: 'Gate 2', type: 'school_program', grades: ['4'], expected: 32, notSeen: 3 },
+  { day: '2027-02-10', from: '15:30', to: '16:10', what: 'Staff meeting', where: 'Staff room', staff: true, expected: 48, category: 'administrative', agenda: 'exams and cover' },
   { day: '2027-02-10', from: '16:00', to: '17:00', what: 'Soccer practice, under 14', where: 'Gym', type: 'school_program', expected: 22, run: ['Paul Rivera'] },
   { day: '2027-02-11', from: '09:00', to: '12:00', what: 'Science fair set-up', where: 'Lab and gym', grades: ['10'], category: 'academic', run: ['Walter Lawson'] },
   { day: '2027-02-11', from: '09:30', to: '11:30', what: 'Mock interviews, Grade 12', where: 'Rooms 303 and 304', grades: ['12'], expected: 34, category: 'academic' },
