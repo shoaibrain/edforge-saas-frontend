@@ -433,6 +433,10 @@ if (!STATIC) {
   section('4. Sweep (machine checks on the built screens)', [...sweepFails, ...inFrame.map((l) => `${l} (in the approved frame too, not failed)`)])
 }
 
+// Drawn and scored, but on only in the mocked build: what a score of 90 includes that isn't live yet.
+const sample = ['acad-flags', 'finance-flags'].flatMap((f) => [...readFileSync(join(APP, `packages/config/src/${f}.ts`), 'utf8').matchAll(/^\s+(\w+): 'sample',/gm)].map((m) => m[1]))
+section('Not live yet (\'sample\' parts, on only in the capture build)', sample.length ? sample.map((f) => `- ${f}`) : ['none'])
+
 const verdict = failures.length ? `FAIL (${failures.join('; ')})` : PART !== 'all' ? `PASS (${PART} checks)` : STATIC ? 'PASS (static checks only)' : 'PASS'
 report.unshift(`# Design gate: ${verdict}`, '', `Screens: ${[...ids, ...GOLDEN].join(', ') || 'none (--static)'}. Base: ${BASE} at ${mergeBase.slice(0, 9)}. HEAD: ${git('rev-parse', '--short=9', 'HEAD').trim()}.`, '')
 writeFileSync(join(OUT, 'gate.md'), report.join('\n') + '\n')

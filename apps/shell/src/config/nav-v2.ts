@@ -10,7 +10,7 @@
  * uat yet is not drawn: there is no dead button.
  */
 import type { LucideIcon } from 'lucide-react'
-import { CalendarDays, ClipboardCheck, Clock, Coins, CalendarX, CreditCard, FileText, GraduationCap, Home, LayoutGrid, MessageSquare, Presentation, Receipt, Settings, Store, UserCheck, UsersRound, Wallet } from 'lucide-react'
+import { BookOpen, CalendarDays, ClipboardCheck, Clock, Coins, CalendarX, CreditCard, FileText, GraduationCap, Home, LayoutGrid, MessageSquare, Presentation, Receipt, Settings, Store, UserCheck, UsersRound, Wallet } from 'lucide-react'
 import type { PlaceGlyphId } from '@edforge/ui'
 import { hasV2Page, isPlaceWired } from './nav-v2-pages'
 import type { UserIdentity } from '@edforge/types'
@@ -112,8 +112,8 @@ export const ON_UAT: Readonly<Record<string, string | null>> = {
   '/settings/leave-edforge': null,
 }
 
-/** A family's Today on uat is the family overview. */
-const TODAY_ON_UAT: Partial<Record<V2Role, string>> = { parent: '/parent-portal' }
+/** A role's own pages on uat: a family's Today is the family overview, and its calendar isn't there yet (/calendar sends a parent to attendance). */
+const ROLE_ON_UAT: Partial<Record<V2Role, Readonly<Record<string, string | null>>>> = { parent: { today: '/parent-portal', calendar: null } }
 
 /** Routes on uat that no design place names, and the place that owns them until their pages go. */
 const OWNED_ON_UAT: Readonly<Record<string, string>> = {
@@ -121,16 +121,24 @@ const OWNED_ON_UAT: Readonly<Record<string, string>> = {
   '/finance/agreements': 'accounts',
   '/finance/credit-notes': 'accounts',
   '/parent-portal': 'today',
+  '/student-portal': 'today',
 }
 
 /** A place's route on uat for a role, or null when it has no page there yet. */
 export function routeOnUat(placeId: string, role: V2Role): string | null {
   // A v2 page built for the role opens at the design's route (pages/v2/<place>), once the router shows it there.
   if (isPlaceWired(placeId) && hasV2Page(placeId, role)) return ROUTES[placeId] ?? null
-  if (placeId === 'today' && TODAY_ON_UAT[role]) return TODAY_ON_UAT[role]!
+  const own = ROLE_ON_UAT[role]
+  if (own && placeId in own) return own[placeId]
   const route = ROUTES[placeId]
   if (!route) return null
   return route in ON_UAT ? ON_UAT[route] : route
+}
+
+/** Sign-in lands on /home: where a role's Today is another page on uat (a parent's family overview), that page, so Today is lit. */
+export function todayRedirect(role: V2Role | null): string | null {
+  const today = role ? routeOnUat('today', role) : null
+  return today && today !== '/home' ? today : null
 }
 
 /**
@@ -175,12 +183,14 @@ const META: Readonly<Record<string, PlaceMeta>> = {
   people: { labelKey: 'people', icon: UsersRound, permission: STAFF_VIEW },
   finance: { labelKey: 'finance', icon: Wallet, permission: BILLING_VIEW },
   calendar: { labelKey: 'calendar', icon: CalendarDays, permission: { action: 'view', resource: 'calendar' } },
-  settings: { labelKey: 'settings', icon: Settings, permission: { action: 'view', resource: 'settings' } },
+  // Settings opens Your profile, which every role has (pages/SettingsPage), so it asks for no permission.
+  settings: { labelKey: 'settings', icon: Settings },
   messages: { labelKey: 'messages', icon: MessageSquare, requiresActiveSchool: true },
   'academics-overview': { labelKey: 'overview', icon: LayoutGrid, permission: STUDENTS_VIEW },
   students: { labelKey: 'students', icon: GraduationCap, permission: STUDENTS_VIEW, requiresActiveSchool: true },
   classes: { labelKey: 'classes', icon: Presentation, permission: { action: 'view', resource: 'classes' }, requiresActiveSchool: true },
   exams: { labelKey: 'exams', icon: ClipboardCheck, permission: { action: 'view', resource: 'assessments' }, requiresActiveSchool: true },
+  curriculum: { labelKey: 'curriculum', icon: BookOpen, permission: { action: 'view', resource: 'courses' }, requiresActiveSchool: true },
   staff: { labelKey: 'staff', icon: UserCheck, permission: STAFF_VIEW, requiresActiveSchool: true },
   leave: { labelKey: 'leave', icon: CalendarX, permission: STAFF_VIEW, requiresActiveSchool: true },
   'staff-attendance': { labelKey: 'attendance', icon: Clock, permission: STAFF_VIEW, requiresActiveSchool: true, requiresSchoolFeature: 'staffAttendance' },
@@ -348,6 +358,36 @@ export function v2Lit(pathname: string, role: V2Role): V2Lit {
   return { place: null }
 }
 
+export interface V2Side {
+  /** Above the rule: the role's dock places, then its more. */
+  above: string[]
+  /** Under the rule: Messages and Settings (app/host.js `LAST`). */
+  below: string[]
+  /** The module that opens in place, when the lit page is one of a module in the role's dock. */
+  module?: V2Module
+  /** The open module's pages, as v2NavGroups names them (`<module>:<place>`). */
+  pages: string[]
+  /** The lit entry: a place of the role's own, or a page of the open module; null lights none. */
+  lit: string | null
+}
+
+/**
+ * What the desktop sidebar draws for a path (app/host.js `sidebar`): the role's dock and more above the
+ * rule, Messages and Settings under it, and the module whose page you are on open in place with its pages.
+ */
+export function v2Side(pathname: string, role: V2Role): V2Side {
+  const own = rolePlaces(role)
+  const { module, place } = v2Lit(pathname, role)
+  const m = module ? modulePlaces(module, role) : null
+  return {
+    above: [...own.dock, ...own.more].map((p) => p.id),
+    below: own.last.map((p) => p.id),
+    module,
+    pages: m ? [...m.dock, ...m.more].map((p) => `${module}:${p.id}`) : [],
+    lit: module && place ? `${module}:${place}` : place,
+  }
+}
+
 function toNavItem(place: V2Place): NavItem {
   return {
     id: place.id,
@@ -377,4 +417,58 @@ export function v2NavGroups(role: V2Role): NavItemGroup[] {
     GROUPS.set(role, groups)
   }
   return groups
+}
+
+interface V2PlaceRoute {
+  /** The design route (`$params` kept). */
+  route: string
+  /** i18n key under `nav:phoneTabs`, when the frame draws the place. */
+  labelKey?: string
+  /** The design's word for the place. */
+  word: string
+}
+
+const PLACE_ROUTES = new Map<V2Role, V2PlaceRoute[]>()
+
+/**
+ * Every place the role reaches from its sidebar, dock or a module's places, at its design route. The frame draws no
+ * trail on these pages, and a crumb at one of them reads the place's word ("Classes", not the old "Classrooms").
+ */
+function rolePlaceRoutes(role: V2Role): readonly V2PlaceRoute[] {
+  let list = PLACE_ROUTES.get(role)
+  if (!list) {
+    const found = new Map<string, V2PlaceRoute>()
+    const add = (leaf: NavLeaf) => {
+      const route = leaf.place ? ROUTES[leaf.place] : undefined
+      if (!route || !leaf.place || found.has(route)) return
+      found.set(route, { route, labelKey: META[leaf.place]?.labelKey, word: leaf.word ?? leaf.place })
+    }
+    const visit = (entry: NavEntry) => {
+      for (const leaf of entry.choice ?? [entry]) {
+        const module = leaf.module as V2Module | undefined
+        if (module && MODULES[module]) for (const e of [...MODULES[module].dock, ...MODULES[module].more]) visit(e)
+        else add(leaf)
+      }
+    }
+    for (const entry of [...PERSONAS[role].dock, ...PERSONAS[role].more]) visit(entry)
+    list = [...found.values()]
+    PLACE_ROUTES.set(role, list)
+  }
+  return list
+}
+
+/** The role's place whose design route is exactly this path ($params match any one segment), or null. */
+export function placeRouteAt(pathname: string, role: V2Role): V2PlaceRoute | null {
+  const segs = pathname.replace(/\/+$/, '').split('/').filter(Boolean)
+  return (
+    rolePlaceRoutes(role).find((p) => {
+      const parts = p.route.split('/').filter(Boolean)
+      return parts.length === segs.length && parts.every((part, i) => part.startsWith('$') || part === segs[i])
+    }) ?? null
+  )
+}
+
+/** Whether the path is a place's own page for any role (a driver's Drive, a helper's Trip): the frame draws no trail there. */
+export function isPlacePage(pathname: string): boolean {
+  return (Object.keys(PERSONAS) as V2Role[]).some((role) => placeRouteAt(pathname, role) !== null)
 }
