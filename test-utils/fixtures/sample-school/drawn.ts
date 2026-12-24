@@ -73,6 +73,19 @@ export const ENROLLED_IN_ANOTHER_GRADE = { student: 'Abigail Snyder', classKey: 
 
 /** Take attendance: Grade 8 B as its teacher saved it at 9:41 AM. Zoe Morris has no mark: her mother asked for sick leave. */
 export const HOMEROOM_ROLL = { classKey: '8B', late: { 'Owen Wright': '09:36' }, absent: ['Simon Myers'], noMark: ['Zoe Morris'], savedAt: '09:41' } as const
+/**
+ * Claire Greene's two periods marked by 10:48 AM. Grade 8 B's is Today's "2 are absent and 1 came in late";
+ * Grade 10 A's is Today's "17 of 18 in", saved at a time no screen draws.
+ */
+export const PERIOD_MARKS = [
+  { classKey: '8B', subject: 'Math', savedAt: '09:41', late: { 'Owen Wright': '09:36' } as Record<string, string>, absent: ['Simon Myers', 'Zoe Morris'] },
+  { classKey: '10A', subject: 'Math', savedAt: '10:20', late: {} as Record<string, string>, absent: ['Isaac Lawson'] },
+]
+/** What a teacher planned for today's periods, where Today draws it. */
+export const PLANNED_TODAY = [
+  { classKey: '9B', subject: 'Math', title: 'Chapter 6, ratios' },
+  { classKey: '11A', subject: 'Math', title: 'Tests back' },
+]
 /** The section attendance opens on for a period: Math in 9 B, Period 3. */
 export const PERIOD_ROLL = { classKey: '9B', subject: 'Math' } as const
 
