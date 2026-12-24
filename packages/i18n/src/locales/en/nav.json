@@ -431,6 +431,7 @@
     "saved": "Saved on this device.",
     "back": "Account",
     "backAria": "Back to your account",
+    "backToDisplay": "Back to Display",
     "close": "Close",
     "searchLanguages": "Search languages",
     "results": "Results",
@@ -438,6 +439,22 @@
     "hereLanguages": "On this device and at your school",
     "allLanguages": "All languages",
     "partial": "Some screens in English",
-    "languageFoot": "Dates, numbers and money follow the language you choose."
+    "languageFoot": "Dates, numbers and money follow the language you choose.",
+    "display": {
+      "withLanguage": "Display and language",
+      "title": "Display",
+      "followsLight": "Follows this device. Light now.",
+      "followsDark": "Follows this device. Dark now.",
+      "glass": "Glass",
+      "clear": "Clear",
+      "tinted": "Tinted",
+      "solid": "Solid",
+      "glassNote": "How much of the page shows through the dock and the bars.",
+      "glassReduced": "This device asks for less transparency, so bars and the dock stay solid.",
+      "glassMoreContrast": "More contrast keeps bars and the dock solid.",
+      "moreContrast": "more contrast",
+      "tintedGlass": "tinted glass",
+      "solidGlass": "solid glass"
+    }
   }
 }
