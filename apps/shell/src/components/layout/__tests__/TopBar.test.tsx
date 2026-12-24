@@ -219,7 +219,10 @@ describe('the wide bar (Round 4 C-01, C-10, FS-7)', () => {
     expect(screen.queryByRole('button', { name: /sidebar/i })).not.toBeInTheDocument()
   })
 
-  it('a task page draws no trail: the sidebar toggle and search only, its title once it scrolls under (kit topbar)', () => {
+  it('a task page that draws its own way back has no trail: the sidebar toggle and search only (kit topbar, Bill students)', async () => {
+    const main = document.body.appendChild(document.createElement('main'))
+    main.id = 'main-content'
+    main.innerHTML = '<div data-page-head=""><button type="button">Accounts</button><h1>Bill students</h1></div>'
     const task = publishDockPlace({ shape: 'task', kind: 'bill-students' })
     const unregister = registerSearch(vi.fn())
     const { rerender } = render(<TopBar kind="wide" chrome={null} sidebar={{ collapsed: false, onToggle: vi.fn() }} />)
@@ -231,6 +234,18 @@ describe('the wide bar (Round 4 C-01, C-10, FS-7)', () => {
     rerender(<TopBar kind="wide" chrome={null} sidebar={{ collapsed: false, onToggle: vi.fn() }} />)
     expect(screen.getByRole('navigation', { name: 'Breadcrumb navigation' })).toBeInTheDocument()
     unregister()
+    main.remove()
+  })
+
+  it('a task page with no way back of its own keeps its trail (Take attendance)', () => {
+    const main = document.body.appendChild(document.createElement('main'))
+    main.id = 'main-content'
+    main.innerHTML = '<div data-page-head=""><div><h1>Grade 8 B attendance</h1></div></div>'
+    const task = publishDockPlace({ shape: 'task', kind: 'Section' })
+    render(<TopBar kind="wide" chrome={null} />)
+    expect(screen.getByRole('navigation', { name: 'Breadcrumb navigation' })).toBeInTheDocument()
+    task.release()
+    main.remove()
   })
 
   it('a list or record page keeps its trail', () => {

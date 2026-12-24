@@ -37,6 +37,7 @@ import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
 import { shortcutLabel } from '../../lib/sidebar-collapse'
 import { usePushedBack, useSearchAvailable } from './Dock'
 import { Breadcrumbs } from './Breadcrumbs'
+import { usePagePart } from '../../hooks/usePagePart'
 import { SchoolLine } from './SchoolLine'
 
 /** The room the kit keeps between the title and a control. */
@@ -382,8 +383,10 @@ function WideBar({ sidebar }: { sidebar?: { collapsed: boolean; onToggle: () => 
   const look = useShellScroll((s) => s.barLook)
   const frost = useShellScroll((s) => s.barFrost)
   const title = usePageTitle(titled)
-  // A task page's way back is its own link above the title, so the bar draws no trail (kit topbar, Bill students).
+  // A task page that draws its own way back above its title has no trail here (kit topbar, Bill students). One that
+  // draws none keeps it, as Take attendance does.
   const task = useDockPlaceValue()?.shape === 'task'
+  const ownBack = usePagePart('[data-page-head] > :is(a, button)', task)
   return (
     <header
       ref={ref}
@@ -393,7 +396,7 @@ function WideBar({ sidebar }: { sidebar?: { collapsed: boolean; onToggle: () => 
       className={cn('ef-bar sticky top-0 z-30 flex h-14 flex-none items-center gap-3 px-8', look && `ef-look-${look}`, frost && 'ef-frost')}
     >
       {sidebar && <SidebarToggle collapsed={sidebar.collapsed} onToggle={sidebar.onToggle} />}
-      {!task && (
+      {!ownBack && (
         <div data-crumb="" className="flex min-w-0 items-center empty:hidden">
           <Breadcrumbs />
         </div>
