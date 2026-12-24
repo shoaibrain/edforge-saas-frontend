@@ -265,3 +265,18 @@ describe('words drawn by CSS', () => {
     expect(types('<span data-keys="›" data-font="monospace"></span>')).toEqual([])
   })
 })
+
+describe('a box filled with the colour behind it', () => {
+  const box = (ground: string, fill: string) => `<main><div style="background-color: ${ground}"><p>Body</p><span style="background-color: ${fill}; border: 1px solid rgb(9, 9, 9); border-radius: 6px"></span></div></main>`
+  const failed = (design: string, app: string) => compareStructure(read(design), read(app), calibration.structure).failed.map((c: { name: string }) => c.name)
+  const WHITE = 'rgb(255, 255, 255)'
+
+  it('is the same box as one with no fill', () => {
+    expect(failed(box(WHITE, 'rgba(0, 0, 0, 0)'), box(WHITE, WHITE))).not.toContain('surface styles')
+  })
+
+  it('still differs where the fill shows', () => {
+    const grey = 'rgb(230, 225, 216)'
+    expect(failed(box(grey, 'rgba(0, 0, 0, 0)'), box(grey, WHITE))).toContain('surface styles')
+  })
+})

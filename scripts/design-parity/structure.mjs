@@ -233,8 +233,16 @@ export const landmarks = (arg) => {
     counted.set(key, { kind, look, n: (counted.get(key)?.n ?? 0) + 1 })
   }
   const SIDES = ['Top', 'Right', 'Bottom', 'Left']
-  const surface = (cs, w, h, animated, opacity) => {
-    const bg = rgba(cs.backgroundColor)
+  // The opaque colour an element is painted on.
+  const behind = (el) => {
+    for (let up = el.parentElement; up; up = up.parentElement) {
+      const c = rgba(getComputedStyle(up).backgroundColor)
+      if (c[3] > 0.99) return c
+    }
+    return null
+  }
+  const surface = (cs, w, h, animated, opacity, on) => {
+    let bg = rgba(cs.backgroundColor)
     // A gradient by its stops, so one gradient swapped for another is a new look; a picture is not a look.
     const image = /gradient/.test(cs.backgroundImage) ? cs.backgroundImage.replace(/url\([^)]*\)/g, 'url').replace(/\s+/g, ' ') : null
     // A running animation (a live dot's pulse) moves its shadow from frame to frame.
@@ -249,6 +257,8 @@ export const landmarks = (arg) => {
     const shadow = layers.length ? layers.join(',') : null
     const sides = SIDES.map((s) => (cs[`border${s}Style`] === 'none' ? 0 : px(cs[`border${s}Width`])))
     if (bg[3] < 0.05 && !image && !shadow && !sides.some(Boolean)) return null
+    // A boxed control filled with the colour already behind it looks as one with no fill does.
+    if (on && sides.some(Boolean) && String(bg) === String(on())) bg = [0, 0, 0, 0]
     const radius = parseFloat(cs.borderTopLeftRadius) || 0
     return {
       fill: bg[3] < 0.05 ? null : bg,
@@ -316,7 +326,7 @@ export const landmarks = (arg) => {
     }
     if ([...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) type(cs, fade(el))
     const r = el.getBoundingClientRect()
-    const look = surface(cs, r.width, r.height, running.includes(null), fade(el))
+    const look = surface(cs, r.width, r.height, running.includes(null), fade(el), () => behind(el))
     if (!look) continue
     surfaceLooks.set(JSON.stringify(look), look)
     tally('surface', look, el)
