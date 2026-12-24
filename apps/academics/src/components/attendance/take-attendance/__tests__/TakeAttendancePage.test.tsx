@@ -15,12 +15,13 @@ const navigate = vi.hoisted(() => vi.fn())
 const persistLocally = vi.hoisted(() => vi.fn())
 const save = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 const saveStatus = vi.hoisted(() => ({ value: 'idle' }))
+const search = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
 const records = vi.hoisted(() => ({ value: [] as Array<Record<string, unknown>> }))
 const leave = vi.hoisted(() => ({ on: false, items: [] as Array<Record<string, unknown>> }))
 const section = { sectionId: 'sec-8b', schoolId: 'school-1', sectionName: 'Grade 8 B' }
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), warning: vi.fn() }) }))
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => ({}), useParams: () => ({ sectionId: 'sec-8b' }) }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search.value, useParams: () => ({ sectionId: 'sec-8b' }) }))
 vi.mock('@edforge/date-utils', async (orig) => ({
   ...(await orig<object>()),
   useSchoolToday: () => '2027-02-10',
@@ -31,9 +32,9 @@ vi.mock('@edforge/api-client/school-life', async (orig) => ({
   ...(await orig<object>()),
   listLeaveQueue: () => Promise.resolve({ items: leave.items }),
 }))
-vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
+vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('@edforge/abac', () => ({ usePermission: () => allowed.value, useAcadFlag: () => false }))
-vi.mock('../../../hooks/useSections', () => ({
+vi.mock('../../../../hooks/useSections', () => ({
   useSection: () => ({ data: section, isError: false, refetch: vi.fn() }),
   useSectionRoster: () => ({
     isLoading: false,
@@ -46,21 +47,21 @@ vi.mock('../../../hooks/useSections', () => ({
     refetch: vi.fn(),
   }),
 }))
-vi.mock('../../../hooks/useSectionAttendance', () => ({
+vi.mock('../../../../hooks/useSectionAttendance', () => ({
   useSectionAttendanceRecords: () => ({ isLoading: false, isError: false, data: records.value, refetch: vi.fn() }),
   useRecordBulkSectionAttendance: () => ({ mutateAsync: vi.fn() }),
   useClearSectionAttendance: () => ({ mutateAsync: vi.fn() }),
 }))
-vi.mock('../../../hooks/useAttendance', () => ({
+vi.mock('../../../../hooks/useAttendance', () => ({
   useCalendarDate: () => ({ data: { isInstructionalDay: true } }),
   useAttendancePolicy: () => ({ data: { effectiveMode: 'section' } }),
   usePresenceLocks: () => ({ data: { locks: [] } }),
 }))
-vi.mock('../../../hooks/useOfflineAttendance', () => ({
+vi.mock('../../../../hooks/useOfflineAttendance', () => ({
   useOfflineAttendance: () => ({ saveStatus: saveStatus.value, isOnline: true, persistLocally, save, keepDraft: vi.fn(), dropDraft: vi.fn(), clearSaved: vi.fn(), draft: null, refusal: null }),
 }))
 
-import { TakeAttendancePage } from '../$sectionId.attendance'
+import { TakeAttendancePage } from '../TakeAttendancePage'
 
 function show() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -77,6 +78,7 @@ describe('Take attendance', () => {
   })
   beforeEach(() => {
     vi.clearAllMocks()
+    search.value = {}
     allowed.value = true
     records.value = []
     saveStatus.value = 'idle'
@@ -125,6 +127,18 @@ describe('Take attendance', () => {
     expect(screen.getByText("You marked Simon Myers absent. Nothing is saved yet, and parents aren't told.")).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Keep marking' }))
     expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('Add reason on the saved page saves the reason with the mark, an excused absence as excused', async () => {
+    records.value = [{ studentId: 's2', status: 'absent', version: 1 }]
+    search.value = { saved: 1 }
+    show()
+    await userEvent.click(await screen.findByRole('button', { name: /Add reason for Simon Myers/ }))
+    expect(screen.getByText('Why is Simon Myers absent?')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('radio', { name: 'Sick' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'Excused' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save reason' }))
+    expect(persistLocally).toHaveBeenCalledWith([expect.objectContaining({ studentId: 's2', status: 'excused', excuseReason: 'sick' })])
   })
 
   it('a late mark saved earlier shows the time the student came in, and sends it again with the next Save', async () => {

@@ -38,11 +38,12 @@ import {
   useTaskFrame,
   type AttendanceMarkChange,
 } from '@edforge/ui'
-import { useSection } from '../../hooks/useSections'
-import { LoadFail } from '../../components/common/LoadFail'
-import { useActiveSchoolId } from '../../stores/app.store'
-import { useAcademicsI18n } from '../../lib/i18n'
-import { classroomTitle, publishClassroomCrumb } from '../../lib/classroom-title'
+import { useSection } from '../../../hooks/useSections'
+import { ABSENT_REASONS, LATE_REASONS, ReasonSheet, type ReasonAnswer } from './ReasonSheet'
+import { LoadFail } from '../../../components/common/LoadFail'
+import { useActiveSchoolId } from '../../../stores/app.store'
+import { useAcademicsI18n } from '../../../lib/i18n'
+import { classroomTitle, publishClassroomCrumb } from '../../../lib/classroom-title'
 import {
   checkInClock,
   checkInInstant,
@@ -54,8 +55,8 @@ import {
   statusOf,
   untilWords,
   type TakeAttendanceSearch,
-} from '../../lib/take-attendance'
-import { useRollCall } from '../../components/classrooms/progress/steps/attendance/useRollCall'
+} from '../../../lib/take-attendance'
+import { useRollCall } from '../../../components/classrooms/progress/steps/attendance/useRollCall'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 
 export function TakeAttendancePage() {
@@ -208,7 +209,51 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
   const canMoveIn = usePermission('create', 'students', schoolId)
   const reopen = useCallback(() => setSaved(false), [setSaved])
 
-  const entries = useMemo(() => rollEntries(roll.students, roll.entries, arrivals, leaveIds), [roll.students, roll.entries, arrivals, leaveIds])
+  // Once saved, a row carries its reason: "Sick · excused" (T-3).
+  const reasonLine = useCallback(
+    (id: string): string | undefined => {
+      const e = roll.entries[id]
+      if (!e?.reason) return undefined
+      const word = t(`takeAttendance.reason.${e.reason}`, { defaultValue: e.reason })
+      if (e.status === 'excused') return `${word} · ${t('takeAttendance.reason.excusedWord')}`
+      if (e.status === 'absent') return `${word} · ${t('takeAttendance.reason.notExcusedWord')}`
+      return word
+    },
+    [roll.entries, t],
+  )
+  const entries = useMemo(
+    () => rollEntries(roll.students, roll.entries, arrivals, leaveIds).map((e) => ({ ...e, reason: reasonLine(e.personId) })),
+    [roll.students, roll.entries, arrivals, leaveIds, reasonLine],
+  )
+
+  // Add reason: the answer goes on the student's mark and saves at once, the saved page stays.
+  const [why, setWhy] = useState<string | null>(null)
+  const [reasonSave, setReasonSave] = useState(false)
+  useEffect(() => {
+    if (!reasonSave || roll.changedIds.length === 0) return
+    setReasonSave(false)
+    roll.saveMarks()
+  }, [reasonSave, roll])
+  const whyEntry = why ? roll.entries[why] : undefined
+  const whyLate = whyEntry?.status === 'late'
+  const whyInitial = useMemo<ReasonAnswer>(
+    // The sheet opens on its first reason and Excused, as drawn; a mark with a reason opens on its own.
+    () => ({
+      reason: whyEntry?.reason || (whyLate ? LATE_REASONS : ABSENT_REASONS)[0],
+      excused: whyEntry?.reason ? whyEntry.status === 'excused' : true,
+      note: whyEntry?.note ?? '',
+    }),
+    [whyEntry, whyLate],
+  )
+  const saveReason = useCallback(
+    (a: ReasonAnswer) => {
+      if (!why) return
+      roll.update(why, (e) => ({ ...e, reason: a.reason, note: a.note, status: e.status === 'late' ? e.status : a.excused ? 'excused' : 'absent' }))
+      setReasonSave(true)
+      setWhy(null)
+    },
+    [why, roll],
+  )
 
   const mark = useCallback(
     (change: AttendanceMarkChange) => {
@@ -290,11 +335,22 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
         pending={!!roll.offline.pending?.length && !roll.offline.isOnline}
         saved={saved}
         savedNote={savedNote}
+        onAddReason={saved ? setWhy : undefined}
         onCancel={saving ? undefined : cancel}
         viewerId={schoolId}
         timeZone={timeZone}
         leaveLine={leaveLines.length ? leaveLines.join(' · ') : undefined}
         saveFail={failed ? { title: t('takeAttendance.saveFail'), detail: t('takeAttendance.saveFailKept') } : undefined}
+      />
+      <ReasonSheet
+        open={!!why}
+        name={roll.students.find((x) => x.studentId === why)?.name ?? ''}
+        late={whyLate}
+        mark={whyLate ? t('takeAttendance.reason.lateMark', { time: why && arrivals[why] ? new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone }).format(new Date(arrivals[why])) : '' }) : t('takeAttendance.reason.absentMark')}
+        initial={whyInitial}
+        sheet={!desktop}
+        onSave={saveReason}
+        onClose={() => setWhy(null)}
       />
       <Modal
         open={asking}

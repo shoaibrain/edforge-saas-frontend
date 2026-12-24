@@ -6554,6 +6554,26 @@
       "teacher": "Attendance opens once the office adds students to this class. Nothing to do here today.",
       "move": "Move students in"
     },
-    "denyWhoAny": "Your school admin can add you to this class."
+    "denyWhoAny": "Your school admin can add you to this class.",
+    "reason": {
+      "label": "Reason",
+      "whyAbsent": "Why is {{name}} absent?",
+      "whyLate": "Why was {{name}} late?",
+      "parentsSee": "{{mark}} · their parents see the reason with the mark",
+      "countsAs": "Counts as",
+      "excused": "Excused",
+      "notExcused": "Not excused",
+      "excusedWord": "excused",
+      "notExcusedWord": "not excused",
+      "note": "Note (optional)",
+      "save": "Save reason",
+      "sick": "Sick",
+      "appointment": "Appointment",
+      "family": "Family",
+      "other": "Other",
+      "bus": "Bus",
+      "absentMark": "Absent",
+      "lateMark": "Late · {{time}}"
+    }
   }
 }
