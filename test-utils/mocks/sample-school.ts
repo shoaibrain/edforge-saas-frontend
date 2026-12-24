@@ -33,6 +33,7 @@ import {
   SECTIONS,
   STAFF_LEAVE,
   STUDENT_LEAVE,
+  studentLeaveQueue,
   attendanceOverview,
   calendarDate,
   classPeriodDto,
@@ -63,7 +64,7 @@ import { coverHandlers } from './sample-school-cover'
 import { LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY } from '../fixtures/sample-school/money'
 import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
 import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt } from '../fixtures/sample-school/transport'
-import { byName, duplicateCandidates, movementsBetween, secondRecords, studentListItem, studentsListed, studentsViewOf } from '../fixtures/sample-school/students'
+import { byName, duplicateCandidates, movementsBetween, secondRecords, studentListItem, studentsListed, studentsViewOf, studentsWithClass } from '../fixtures/sample-school/students'
 import { examsFor, ownProctorDuties, readsExams, setupAttention } from '../fixtures/sample-school/exams'
 import { GRADING_POLICY, SCIENCE_PAPER, SCIENCE_SCORES } from '../fixtures/sample-school/scores'
 import { approvalsInbox, schoolSearch } from '../fixtures/sample-school/waiting'
@@ -198,7 +199,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
   const studentRows = (url: URL) => {
     const include = new Set(csv(url, 'include'))
     // The second records come last: the approved list draws none of them among its rows, only behind To fix.
-    const rows = [...studentsListed(view).filter((s) => !ownChildren || ownChildren.has(s.id)).map((s) => studentListItem(s, view, include)), ...(view === 'leader' ? secondRecords(include) : [])]
+    const rows = [...(include.has('classSection') ? studentsWithClass(view) : studentsListed(view)).filter((s) => !ownChildren || ownChildren.has(s.id)).map((s) => studentListItem(s, view, include)), ...(view === 'leader' ? secondRecords(include) : [])]
     return drawn ? rows : url.searchParams.get('sort') === 'name' ? rows.sort(byName) : rows
   }
   const classOf = new Map(students.map((s) => [s.id, s.classId]))
@@ -283,8 +284,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     }),
 
     http.get(`${A}/leave-requests`, ({ request }) => {
-      const status = new URL(request.url).searchParams.get('status')
-      return HttpResponse.json({ items: STUDENT_LEAVE.filter((l) => (!status || l.status === status) && studentsListed(view).some((s) => s.id === l.studentId)) })
+      const q = new URL(request.url).searchParams
+      return HttpResponse.json({ items: studentLeaveQueue(view, { status: q.get('status'), from: q.get('from'), to: q.get('to') }) })
     }),
     http.get(`${A}/students/:studentId/leave-requests`, ({ params }) => HttpResponse.json({ items: STUDENT_LEAVE.filter((l) => l.studentId === params.studentId) })),
 
@@ -325,7 +326,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
         const date = q.get('date') ?? TODAY
         return HttpResponse.json({ date, schoolId: SAMPLE.school.id, isSchoolDay: isSchoolDay(date), bell: { bellScheduleId: null, name: null, dayType: null, source: 'class_periods' }, periods: timetable(url, date) })
       }
-      const teacherId = q.get('teacherId')
+      // The server gives a teacher only their own classes (listSections' data scope), asked or not.
+      const teacherId = q.get('teacherId') ?? (persona === 'teacher' ? me?.staffId : null)
       return HttpResponse.json(page(SECTIONS.map((s) => s.dto).filter((s) => !teacherId || s.primaryTeacherId === teacherId), url, 200))
     }),
     // Before sections/:sectionId, which would read these words as an id.

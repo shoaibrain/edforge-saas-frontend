@@ -31,6 +31,8 @@ const state = vi.hoisted(() => ({
   persona: 'principal' as string,
   titled: false,
   canGoBack: false,
+  v2: false,
+  globalRole: undefined as string | undefined,
 }))
 const historyBack = vi.hoisted(() => vi.fn())
 
@@ -68,8 +70,9 @@ vi.mock('../../../hooks/useSchoolChoices', () => ({
   }),
 }))
 vi.mock('../../../stores/auth.store', () => ({
-  useAuthStore: (select: (s: unknown) => unknown) => select({ user: { name: 'Ada Park', displayName: 'Ada Park' } }),
+  useAuthStore: (select: (s: unknown) => unknown) => select({ user: { name: 'Ada Park', displayName: 'Ada Park', globalRole: state.globalRole, assignments: {} } }),
 }))
+vi.mock('../../../config/nav-v2', async (actual) => ({ ...(await actual<object>()), v2FrameOn: () => state.v2 }))
 vi.mock('../../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserAvatar: () => undefined }))
 vi.mock('../../../lib/phone-persona', async (importOriginal) => ({
   ...(await importOriginal<typeof PhonePersonaModule>()),
@@ -319,6 +322,23 @@ describe('the iPad head (FS-7)', () => {
     afterEach(() => {
       state.pathname = '/home'
       state.canGoBack = false
+      state.v2 = false
+      state.globalRole = undefined
+    })
+
+    it('draws no "‹ Today" over the calendar in the v2 frame, where the dock holds it as a place', () => {
+      state.pathname = '/calendar'
+      state.v2 = true
+      state.globalRole = 'TenantAdmin'
+      const { container } = render(<TopBar kind="ipad" chrome={null} />)
+      expect(container.querySelector('[data-back-pill]')).toBeNull()
+      expect(container.querySelector('[data-top-bar="ipad"]')).toHaveClass('-mb-10', 'pointer-events-none')
+    })
+
+    it('keeps "‹ Today" over the calendar in the older frame, whose dock has no calendar for a principal', () => {
+      state.pathname = '/calendar'
+      const { container } = render(<TopBar kind="ipad" chrome={null} />)
+      expect(within(container.querySelector('[data-top-bar="ipad"]') as HTMLElement).getByRole('button', { name: 'Today' })).toBeInTheDocument()
     })
 
     it('holds the glass "‹ Settings" pill at rest, named for the place it returns to; with no history it goes there', () => {

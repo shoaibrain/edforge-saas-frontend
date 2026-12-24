@@ -10,7 +10,7 @@
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import type { SectionAttendanceResponseDto, SendStaffMessageDto, StaffMessageSendDto } from '@aibrains/shared-types'
 import { SAMPLE, name, relatedId, studentNamed, studentsOf } from '../fixtures/sample-school'
-import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary } from '../fixtures/sample-school/day'
+import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay } from '../fixtures/sample-school/day'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
@@ -55,6 +55,21 @@ const savedThenOffline = students(({ request }) => {
   const include = new Set((url.searchParams.get('include') ?? '').split(',').filter(Boolean))
   const rows = [...studentsListed('leader').map((s) => studentListItem(s, 'leader', include)), ...secondRecords(include)]
   return HttpResponse.json({ items: rows, hasMore: true, lastEvaluatedKey: String(rows.length), total: rows.length })
+})
+/** The design's "big": 2,412 students, the school's own read over again under new names. */
+export const BIG_SCHOOL = 2412
+const bigSchool = students(({ request }) => {
+  const include = new Set((new URL(request.url).searchParams.get('include') ?? '').split(',').filter(Boolean))
+  const own = studentsListed('leader').map((s) => studentListItem(s, 'leader', include))
+  const rows = Array.from({ length: BIG_SCHOOL }, (_, i) => {
+    const copy = Math.floor(i / own.length)
+    const row = own[i % own.length]
+    if (!copy) return row
+    // Another student's last name, so no two copies stand side by side in the list as one person.
+    const { lastName } = own[(i + copy * 37) % own.length]
+    return { ...row, studentId: relatedId(row.studentId, `b${String(copy).padStart(7, '0')}`), lastName, fullName: `${row.firstName} ${lastName}` }
+  })
+  return HttpResponse.json({ items: rows, hasMore: false, total: rows.length })
 })
 const ROLL = 'academics-classes-rollcall'
 const CLASSES = 'academics-classes-list'
@@ -144,7 +159,25 @@ const QUIET_MORNING: readonly HttpHandler[] = [
   }),
 ]
 
+const STAFF = 'people-staff-staff'
+/** Everyone in: the day marks all 48 present and nobody has leave today. */
+function staffAllIn(): HttpHandler[] {
+  const day = staffAttendanceDay()
+  return [
+    http.get('/api/schools/:schoolId/staff-attendance', () => HttpResponse.json({ enabled: true, days: [{ ...day, entries: SAMPLE.staff.map((p) => ({ staffId: p.id, status: 'present', checkIn: '08:30' })) }] })),
+    http.get('/api/schools/:schoolId/leave', () => HttpResponse.json({ items: [], truncated: false })),
+    http.get('/api/staff/:staffId/leave', () => HttpResponse.json({ items: [], hasMore: false })),
+  ]
+}
+const staffList = (answer: Parameters<typeof http.get>[1]) => http.get('/api/staff', answer)
+
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  // A state the person reaches by pressing a preset or typing reads the school as it is.
+  ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
+  [`${STAFF}:all-in`]: staffAllIn(),
+  [`${STAFF}:empty`]: [staffList(() => HttpResponse.json({ items: [], hasMore: false, total: 0 }))],
+  [`${STAFF}:loading`]: [staffList(held)],
+  [`${STAFF}:error`]: [staffList(failed('The staff list'))],
   [`${TODAY_PAGE}:loading`]: [http.get(`${A}/sections`, ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? held() : undefined))],
   [`${TODAY_PAGE}:empty`]: QUIET_MORNING,
   // The office's Today can't read the payments; a leader's Staff away can't read the staff summary, and the day keeps the names and marks.
@@ -189,6 +222,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${STUDENTS}:default`]: [],
   [`${STUDENTS}:to-fix`]: [],
   [`${STUDENTS}:enrollments`]: [],
+  [`${STUDENTS}:big`]: [bigSchool],
   [`${STUDENTS}:empty`]: [students(() => HttpResponse.json({ items: [], hasMore: false, total: 0 }))],
   [`${STUDENTS}:error`]: [students(() => HttpResponse.json({ message: 'Students could not be read' }, { status: 500 }))],
   [`${STUDENTS}:no-access`]: [students(() => HttpResponse.json({ message: 'Forbidden' }, { status: 403 }))],

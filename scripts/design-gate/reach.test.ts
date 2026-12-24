@@ -2,7 +2,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { offUnits, placeContract, reached, roleProblems, runtimeRole, unfollowed } from './reach.mjs'
+import { offUnits, placeContract, reached, roleProblems, runtimeRole, unfollowed, waitingCaptures, waitProblem } from './reach.mjs'
 
 /** A map with two built captures and one not built yet, on real routes, so the test doesn't follow map.json's build progress. */
 const map = {
@@ -284,5 +284,39 @@ describe('a sheet built on another view\'s route (map.json search)', { timeout: 
     const hits = reached(['apps/shell/src/pages/v2/timetable/cover/CoverTask.tsx'], shared) as Hit[]
     expect(hits.map((h) => h.id)).toEqual(['academics-timetable-cover'])
     expect(hits.some((h) => h.unbuilt)).toBe(false)
+  })
+})
+
+describe('a capture that waits for a role', { timeout: 30_000 }, () => {
+  const personas = { admin: 'TenantAdmin', librarian: 'Staff', staff: 'Staff', teacher: 'Teacher' }
+  const capture = (persona: string, more: object = {}) => ({ status: 'not built yet', route: '/home', persona, waitsForRole: persona, devices: ['phone'], themes: ['light'], ...more })
+  const map = (waiting: object) => ({ personas, screens: { 'shell-today-today': { status: 'mapped', route: '/home', persona: 'admin' }, 'shell-today-today--as-staff': { status: 'mapped', route: '/home', persona: 'staff' }, waiting } })
+  const on = (place?: string) => (place !== 'today' ? { roles: [] as string[], units: null, problems: [] } : { roles: ['admin', 'staff'], units: null, problems: [] })
+
+  it('is listed as unbuilt and neither fails nor holds the page', () => {
+    const m = map(capture('librarian'))
+    expect(roleProblems(m, on)).toEqual([])
+    expect(waitingCaptures(m)).toEqual(['waiting: waits for a librarian role (phone; light). Not built, not scored'])
+    expect((reached(['apps/shell/src/pages/HomePage.tsx'], m, on) as Hit[]).map((r) => r.id)).not.toContain('waiting')
+  })
+
+  it('is refused for a role the app does have', () => {
+    for (const persona of ['teacher', 'staff', 'admin']) {
+      expect(waitProblem(capture(persona), personas)).toBe(`the app has the ${persona} role: build the capture and remove "waitsForRole"`)
+    }
+    expect(waitingCaptures(map(capture('teacher')))).toEqual([])
+    expect(roleProblems(map(capture('staff')), on)).toContain('waiting: the app has the staff role: build the capture and remove "waitsForRole"')
+  })
+
+  it('stops counting once the app gains the role', () => {
+    const gained = (persona: string) => persona
+    expect(waitProblem(capture('librarian'), personas, gained)).toBe('the app has the librarian role: build the capture and remove "waitsForRole"')
+    expect(waitingCaptures(map(capture('librarian')), gained)).toEqual([])
+    expect(roleProblems(map(capture('librarian')), on, (p: string) => (p === 'librarian' ? p : runtimeRole(p, personas)))).toContain('waiting: the app has the librarian role: build the capture and remove "waitsForRole"')
+  })
+
+  it('cannot sit on a mapped capture or name another persona', () => {
+    expect(waitProblem(capture('librarian', { status: 'mapped' }), personas)).toMatch(/only for a capture that is "not built yet"/)
+    expect(waitProblem(capture('librarian', { waitsForRole: 'driver' }), personas)).toMatch(/must name the capture's own persona/)
   })
 })

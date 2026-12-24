@@ -73,6 +73,11 @@ export interface MapEntry {
    * placeholders (a loading state) instead of settled; the report shows it beside the design.
    */
   score?: false
+  /**
+   * A saving or sending state: the scenario holds the write, so the page never settles after the last
+   * step. It is captured, and scored, while that request is still in flight; if none is, it fails.
+   */
+  held?: true
   /** coverage.mjs: "built", or the manifest states this entry's screen has built. */
   coverage?: 'built' | string[]
 }
@@ -81,11 +86,15 @@ export interface MapEntry {
  * A step after `open`. `selector` (CSS) finds the element whatever the language; `name` and
  * `label` are matched as written, so a screen captured in Nepali needs `selector`.
  */
-export type Step =
+export type Step = (
   | { click: { role: 'button' | 'link' | 'tab' | 'option' | 'menuitem'; name: string } | { selector: string } }
   | { fill: ({ label: string } | { selector: string }) & { text: string } }
   /** The signal goes, after what came before: the page keeps what it read and hears the browser's offline event. */
   | { offline: true }
+) & {
+  /** Only on these devices: a step the frame draws on some widths (a quick look beside the list, never on a phone). */
+  devices?: Device[]
+}
 
 /** Takes the browser offline the way a lost signal does: requests fail, navigator.onLine is false, `offline` fires. */
 export async function goOffline(page: Page): Promise<void> {
@@ -238,11 +247,11 @@ export const hostNavigation = async ({ key, persona, device, theme, size }: { ke
 }
 
 /**
- * One property of the reference corrected where the prototype leaks a page style into the kit: the dock's
- * place names are the kit's size (14px on iPad, 12px on a phone), but a page's own `.nm` (a row name,
- * 15px in Academics) reaches the kit's `.nm` label inside a dock tab.
+ * The reference corrected where the prototype leaks a page style into the kit: the dock's place names take
+ * their tab's size and colour (14px on iPad, 12px on a phone; the current place in tint ink, DK-3), but a
+ * page's own `.nm` (a row name, 15px primary ink in Academics) reaches the kit's `.nm` label inside a tab.
  */
-const REFERENCE_FIXES = '.dock .cap .tab > .nm { font-size: inherit !important; line-height: inherit !important; }'
+const REFERENCE_FIXES = '.dock .cap .tab > .nm { font-size: inherit !important; line-height: inherit !important; color: inherit !important; }'
 
 /** sweep.js's settle: load, two frames, SETTLE ms (default 200), plus webfonts. With the capture, the screen
  * is shown as the prototype's walk-through shows it (hostNavigation). */
@@ -460,7 +469,8 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   // The offline states are drawn on what the page had read before the signal went.
   if (s.state === 'offline' && s.school === 'review' && !s.steps?.some((step) => 'offline' in step)) await goOffline(page)
   const steps: Step[] = [...(s.open ? [{ click: s.open }] : []), ...(s.steps ?? [])]
-  for (const step of steps) {
+  for (const [i, step] of steps.entries()) {
+    if (step.devices && !step.devices.includes(d)) continue
     try {
       if ('offline' in step) await goOffline(page)
       else if ('click' in step) await ('selector' in step.click ? page.locator(step.click.selector) : page.getByRole(step.click.role, { name: new RegExp(step.click.name) })).first().click({ timeout: 5_000 })
@@ -472,10 +482,19 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
         ? `could not open: ${'selector' in step.click ? step.click.selector : `${step.click.role} /${step.click.name}/`}`
         : `could not type into ${'selector' in step.fill ? step.fill.selector : `/${step.fill.label}/`}`
     }
-    await settle(page)
-    await page.waitForTimeout(300)
+    if (s.held && i === steps.length - 1) await stillHeld(page)
+    else {
+      await settle(page)
+      await page.waitForTimeout(300)
+    }
   }
   return undefined
+}
+
+/** Passes while the page is still waiting for a request it sent (see Screen.held). */
+export async function stillHeld(page: Page): Promise<void> {
+  await page.waitForTimeout(CALIBRATION.settle.stableMs)
+  if (!inflight.get(page)?.size) throw new Error('FAILED (load): "held" is set but no request is in flight after the last step')
 }
 
 /** The gap masks for one side: each selector's locator and how many elements it matched (it must be 1). */

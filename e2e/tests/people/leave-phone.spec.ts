@@ -38,7 +38,7 @@ test.describe('Leave on a phone (P5, P6)', () => {
     await page.route('**/api/staff/*/leave/*/approve', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }))
     await mockPeopleApi(page)
     await page.goto('/people/leave?rec=true&who=staff-anita')
-    await page.getByRole('button', { name: 'Morning' }).click()
+    await page.getByRole('radio', { name: 'Morning' }).click()
     await expectFieldFontSize(page)
     await page.getByRole('button', { name: /^Record .* of leave$/ }).click()
     await expect.poll(() => creates[0]?.durationType).toBe('half_day_am')

@@ -2,7 +2,7 @@
  * The v2 frame's places are the approved design's (places/nav.json, as the
  * prototype app draws them, app/host.js), less any place whose page is not
  * on uat yet. Each expectation below was read from the prototype app on a
- * phone and an iPad, role by role (design 2.0.2, 740b894).
+ * phone and an iPad, role by role (design 2.0.4, 7d706eb8).
  */
 import { describe, expect, it, vi } from 'vitest'
 import enNav from '../../../../../packages/i18n/src/locales/en/nav.json'
@@ -17,8 +17,8 @@ const capture = vi.hoisted(() => ({ on: false }))
 vi.mock('@edforge/abac', async (actual) => ({ ...(await actual<object>()), isSampleCapture: () => capture.on }))
 
 describe('nav-v2.json', () => {
-  it('is the locked design 2.0.1 copy', () => {
-    expect(NAV_DESIGN).toBe('740b894d4b16fa1e542c82aee8165e1bbe3fb021')
+  it('is the copy from the locked design', () => {
+    expect(NAV_DESIGN).toBe('7d706eb8d1846578ba25a245853e16787c950581')
   })
 
   it('every route the uat table moves or hides is one the design names', () => {
@@ -57,8 +57,8 @@ describe('rolePlaces: each role dock, Calendar last (DK-15)', () => {
     ['vice-principal', ['today', 'academics', 'people', 'calendar']],
     ['teacher', ['today', 'classes', 'students', 'calendar']],
     ['accountant', ['today', 'counter', 'accounts', 'calendar']],
-    // Messages and the Health room have no page on uat yet, so they are not drawn.
-    ['staff', ['today', 'leave', 'calendar']],
+    // Messages, the Health room and a staff member's own leave have no page on uat yet, so they are not drawn.
+    ['staff', ['today', 'calendar']],
     ['nurse', ['today', 'students', 'calendar']],
     ['counselor', ['today', 'students', 'calendar']],
     // A family's calendar isn't on uat yet: /calendar sends a parent to attendance.
@@ -198,7 +198,8 @@ describe('v2Lit: which dock a page draws, and what it lights (app/host.js litFor
     ['parent', '/parent-portal', { place: 'today' }],
     ['parent', '/parent-portal/grades', { place: 'today' }],
     ['parent', '/parent-portal/fees', { place: 'family-fees' }],
-    ['staff', '/people/leave', { place: 'leave' }],
+    // The school's leave refuses office staff, so nothing of theirs is lit there.
+    ['staff', '/people/leave', { place: null }],
   ])('%s on %s', (role, path, lit) => {
     expect(v2Lit(path, role)).toEqual(lit)
   })
