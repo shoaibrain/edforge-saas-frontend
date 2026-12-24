@@ -7,6 +7,10 @@ import * as published from '@aibrains/shared-types'
 
 const names = Object.keys(published)
 
+it('StaffActivity is not published, so we keep ours in kinds/unpublished.ts (edforge PR 2430)', () => {
+  expect(names.filter((known) => /activityBand|presenceSummary|presenceItem/i.test(known)), 'Published now: replace StaffActivity').toEqual([])
+})
+
 it.each([
   ['hostelFeePreviewResponseSchema', 'HostelFeePreview'],
   ['myTripSchema', 'MyTrip'],
@@ -21,6 +25,8 @@ it.each([
   ['leaveConversationResultSchema', 'Conversation.muted and event on ConversationPage'],
   ['conversationRecipientsSchema', 'Recipient'],
   ['absenceAutoNoticeSchema', 'AbsenceAutoNotice'],
+  ['RESIDENCE_ROOM_RULES', 'RoomFacts and Stay'],
+  ['transportRidersQuerySchema', 'RiderPlan and BusRoute'],
   ['attendanceNudgeRequestSchema', 'AttendanceReminder and ReminderOutcome'],
 ])('%s is not published, so we keep %s in kinds/unpublished.ts', (name, copy) => {
   expect(names, `Published now: replace ${copy}`).not.toContain(name)

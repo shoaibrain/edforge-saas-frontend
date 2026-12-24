@@ -194,11 +194,19 @@ body:has(.ef-savebar, .ef-commit) [data-dock-edge] {
   flex: none;
   min-width: 240px;
 }
-/* The design's glass carries its .5px edge as a border, which a browser lays out as up to 1px; ours draws
-   the edge as a rim, so the pieces that size to their words keep a clear border of the same width. */
-.ef-dock[data-dock='context'][data-device='ipad'] .ef-dk-lead,
+/* Back and the page's group of buttons keep the glass's own .5px edge, as the design draws it. */
+.ef-dock[data-dock='context'] .ef-dk-lead,
 .ef-dock[data-dock='context'][data-device='ipad'] .ef-dock-act {
-  border: 0.5px solid transparent;
+  border: 0.5px solid var(--glass-edge);
+}
+
+/* A page's group of buttons is words alone on a phone, with a small glyph beside them on an iPad (kit `.dock-act .ef-ico`). */
+.ef-dock[data-dock='context'][data-device='phone'] .ef-dock-act .ef-dock-btn > svg {
+  display: none;
+}
+.ef-dock[data-dock='context'][data-device='ipad'] .ef-dock-act .ef-dock-btn > svg {
+  width: 18px;
+  height: 18px;
 }
 .ef-dock[data-dock='context'] .ef-dock-act .ef-dock-btn {
   height: 100%;
