@@ -6,6 +6,10 @@
  * DESIGN_SOURCE_DIR, and fails on any capture missing from map.json, any capture the design does not
  * give, and any change to a locked field. A builder may change status, scenario(s) and gaps, and add
  * how React reaches the state (open, steps, interactions, expect, note, score, coverage, size).
+ * A golden capture, keyed `<locked id>@golden-<name>`, scores a kit's golden page against the frame
+ * it was built from: the same locked fields as that capture except the route, which is
+ * /dev/golden/<name> (in the app frame) or /dev/door/<name> (a public door, outside it), status
+ * mapped, and apps/shell/src/pages/_golden/<name>/index.tsx in the app.
  * With no design checkout (the fast PR gate) it says so and passes; design-gate.yml has one.
  */
 import { existsSync, readFileSync } from 'node:fs'
@@ -14,12 +18,36 @@ import { fileURLToPath } from 'node:url'
 import { expected } from './v2.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
+const APP = resolve(process.env.DESIGN_GATE_APP ?? ROOT)
 export const LOCKED_FIELDS = ['design', 'place', 'kind', 'route', 'persona', 'state', 'devices', 'themes', 'lang', 'school']
 
 /** `<screen>` or `<screen>--<state or persona>`: lower-case words and hyphens, never "null" or "undefined". */
 const SCREEN_ID = /^(?!(null|undefined)(--|$))[a-z0-9]+(-[a-z0-9]+)*(--[a-z0-9]+(-[a-z0-9]+)*)?$/
 
-export function compareMap(want, have) {
+const GOLDEN = /^(.+)@golden-([a-z0-9]+(?:-[a-z0-9]+)*)$/
+
+/** `<locked id>@golden-<name>` -> { base, name }, or null for any other key. */
+export function goldenKey(id) {
+  const m = GOLDEN.exec(id)
+  return m ? { base: m[1], name: m[2] } : null
+}
+
+/** The golden page file a golden capture names, relative to the app. */
+export const goldenFile = (name) => `apps/shell/src/pages/_golden/${name}/index.tsx`
+
+function goldenProblems(id, { base, name }, h, want, exists) {
+  const w = want.screens[base]
+  if (!SCREEN_ID.test(base) || !w) return [`${id}: ${base} is not a capture of the locked design, so no golden page can stand for it`]
+  const problems = []
+  const show = (v) => (v === undefined ? 'none' : JSON.stringify(v))
+  for (const f of LOCKED_FIELDS) if (f !== 'route' && JSON.stringify(w[f]) !== JSON.stringify(h[f])) problems.push(`${id}: ${f} is ${show(h[f])}, ${base} gives ${show(w[f])}`)
+  if (h.route !== `/dev/golden/${name}` && h.route !== `/dev/door/${name}`) problems.push(`${id}: route is ${show(h.route)}; a golden capture is drawn at /dev/golden/${name} or /dev/door/${name}`)
+  if (h.status !== 'mapped') problems.push(`${id}: status is ${show(h.status)}; a golden capture is only listed to be scored (mapped)`)
+  if (!exists(goldenFile(name))) problems.push(`${id}: ${goldenFile(name)} does not exist`)
+  return problems
+}
+
+export function compareMap(want, have, exists = (f) => existsSync(join(APP, f))) {
   const problems = []
   const show = (v) => (v === undefined ? 'none' : JSON.stringify(v))
   for (const k of ['devices', 'personas']) if (JSON.stringify(want[k]) !== JSON.stringify(have[k])) problems.push(`${k}: ${show(have[k])}, the lock gives ${show(want[k])}`)
@@ -32,7 +60,9 @@ export function compareMap(want, have) {
     for (const f of LOCKED_FIELDS) if (JSON.stringify(w[f]) !== JSON.stringify(h[f])) problems.push(`${id}: ${f} is ${show(h[f])}, the lock gives ${show(w[f])}`)
   }
   for (const id of Object.keys(have.screens ?? {})) {
-    if (!SCREEN_ID.test(id)) problems.push(`${JSON.stringify(id)}: not a screen id (a capture is keyed by its design screen id, e.g. academics-students-list--empty)`)
+    const g = goldenKey(id)
+    if (g) problems.push(...goldenProblems(id, g, have.screens[id], want, exists))
+    else if (!SCREEN_ID.test(id)) problems.push(`${JSON.stringify(id)}: not a screen id (a capture is keyed by its design screen id, e.g. academics-students-list--empty)`)
     else if (!want.screens[id]) problems.push(`${id}: not a capture of the locked design`)
   }
   return problems

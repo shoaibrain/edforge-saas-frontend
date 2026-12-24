@@ -150,6 +150,14 @@ describe('PhoneWeek', () => {
     expect(screen.getByRole('button', { name: 'Nothing on Friday See Friday' })).toBeInTheDocument()
   })
 
+  it('names the first thing on the next day before who is away', () => {
+    const away = { id: 'away', kind: 'leave', title: 'Ryan Doyle, sick leave', start: '2027-02-11' }
+    const { rerender } = render(<Week items={[away, ...items]} />)
+    expect(screen.getByRole('button', { name: 'Tomorrow: 2 items, Science fair first See Thursday' })).toBeInTheDocument()
+    rerender(<Week items={[away]} />)
+    expect(screen.getByRole('button', { name: 'Tomorrow: 1 item, Ryan Doyle, sick leave See Thursday' })).toBeInTheDocument()
+  })
+
   it('leaves the next-day line out on a weekend', () => {
     render(<Week items={items} />)
     for (const day of ['Friday, February 12', 'Saturday, February 13', 'Sunday, February 7']) {
