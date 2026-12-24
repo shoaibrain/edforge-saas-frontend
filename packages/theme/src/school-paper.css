@@ -70,3 +70,12 @@
   .sp-card { zoom: var(--sp-print-zoom, 1); box-shadow: none; outline: .2mm solid var(--sp-rule-soft); break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .sp-hint { display: none; }
 }
+
+/* The check code on a printed paper (CheckCode): ink on white in both themes, the line under it in the paper's grey. */
+.sp-check { display: flex; flex-direction: column; gap: 2px; width: 70px; }
+.sp-qr { width: 100%; display: block; }
+.sp-qr rect { fill: #ffffff; }
+.sp-qr path { fill: #1c1a17; }
+.sp-check span { font-size: 11px; line-height: 13px; color: #5b564e; }
+.ef-qr rect { fill: #ffffff; }
+.ef-qr path { fill: #000000; } /* the authenticator setup code (TwoStepSetupModal), black on white in both themes */
