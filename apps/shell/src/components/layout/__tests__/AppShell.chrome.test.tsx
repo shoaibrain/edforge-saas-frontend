@@ -56,7 +56,6 @@ vi.mock('../Breadcrumbs', () => ({ Breadcrumbs: () => null }))
 vi.mock('../Dock', () => ({
   Dock: ({ device }: { device: string }) => <nav aria-label="Main" data-device={device} />,
   useSearchAvailable: () => false,
-  useGoBack: () => () => undefined,
   usePushedBack: () => undefined,
 }))
 vi.mock('../SchoolSwitcher', () => ({ SchoolSwitcher: () => null, SchoolChoiceList: () => null }))
