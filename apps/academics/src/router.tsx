@@ -55,6 +55,7 @@ const ExamEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "acade
 const CourseDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-curriculum" */ './routes/curriculum/$courseId'), 'CourseDetailPage')
 const CourseCreatePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-curriculum" */ './routes/curriculum/create'), 'CourseCreatePage')
 const CourseEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-curriculum" */ './routes/curriculum/$courseId.edit'), 'CourseEditPage')
+const EnterScoresPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms/$sectionId.marks'), 'EnterScoresPage')
 const ClassroomsModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms'), 'ClassroomsModule')
 const ClassroomDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms/$sectionId'), 'ClassroomDetailPage')
 const SectionCreatePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms/create'), 'SectionCreatePage')
@@ -189,6 +190,15 @@ const classroomEditRoute = createRoute({
     validateSearch: parseClassroomGuide,
 })
 
+// Enter scores: /classrooms/$sectionId/marks?exam=. A sibling of the detail route, as the edit page is.
+const classroomMarksRoute = createRoute({
+    getParentRoute: () => classroomsLayoutRoute,
+    path: '/$sectionId/marks',
+    component: EnterScoresPage,
+    validateSearch: (search: Record<string, unknown>): { exam?: string } =>
+        typeof search.exam === 'string' && search.exam.trim() ? { exam: search.exam.trim() } : {},
+})
+
 // Old academics URLs (scheduling, gradebooks, courses…) are answered by the
 // shell's legacy table (apps/shell/src/router/legacy-redirects.ts, S2-02).
 
@@ -280,6 +290,7 @@ const routeTree = rootRoute.addChildren([
         classroomsIndexRoute,
         classroomsCreateRoute,
         classroomEditRoute,
+        classroomMarksRoute,
         classroomDetailRoute,
     ]),
     examsRoute,
