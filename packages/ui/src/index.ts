@@ -10,6 +10,7 @@ export { cn, focusRing, focusRingInset } from './utils'
 
 // Components
 export { Button, buttonVariants, type ButtonProps } from './components/Button'
+export { JobChip, type JobChipProps } from './components/JobChip'
 export { Segmented, type SegmentedProps, type SegmentedOption } from './components/Segmented'
 export { IconButton, type IconButtonProps } from './components/IconButton'
 export {
@@ -499,6 +500,7 @@ export * from './components/import-kit'
 export * from './components/page-kit'
 export * from './components/page-kit/conversation'
 export * from './components/page-kit/live'
+export * from './components/page-kit/queue'
 export * from './components/page-kit/time'
 export * from './components/scheduling'
 export * from './components/school-paper'
