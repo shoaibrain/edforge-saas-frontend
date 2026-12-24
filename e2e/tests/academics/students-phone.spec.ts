@@ -17,7 +17,8 @@ test.describe('Students on a phone', () => {
     const dock = page.getByRole('navigation', { name: 'Main' })
     await expect(dock.getByRole('button', { name: 'Name, ID or parent' })).toBeVisible()
     await expect(dock.getByRole('button', { name: 'Admit a student' })).toBeVisible()
-    const aarav = page.getByRole('list', { name: 'Students' }).getByRole('button', { name: /Aarav Sharma/ })
+    // A phone row opens the student's record, so it is a link.
+    const aarav = page.getByRole('list', { name: 'Students' }).getByRole('link', { name: /Aarav Sharma/ })
     await expect(aarav).toBeVisible()
     expect(asked.some((u) => u.includes('limit=500'))).toBe(true)
     await expectNoTable(page)
