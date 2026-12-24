@@ -49,7 +49,7 @@ export function Segmented<V extends string>({ options, value, onChange, 'aria-la
       role={pressed ? 'group' : 'radiogroup'}
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={cn('relative inline-flex gap-0.5 rounded-[10px] bg-background-tertiary p-0.5', className)}
+      className={cn('ef-seg relative inline-flex gap-0.5 rounded-[10px] bg-background-tertiary p-0.5', className)}
     >
       {options.map((o, i) => {
         const on = i === chosen
