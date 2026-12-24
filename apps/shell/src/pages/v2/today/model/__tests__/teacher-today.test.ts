@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DayClassPeriod } from '../leader-items'
-import { teacherToday, type BellSlot, type ClassAttendance } from '../teacher-today'
+import { shownSections, teacherToday, type BellSlot, type ClassAttendance } from '../teacher-today'
 
 const BELL: BellSlot[] = [
   ['p1', 'Period 1', '09:30', '10:15'], ['p2', 'Period 2', '10:15', '11:00'], ['p3', 'Period 3', '11:00', '11:45'], ['lunch', 'Lunch', '11:45', '12:15'],
@@ -38,9 +38,16 @@ describe('teacherToday at 10:48 AM', () => {
     expect(v.day!.rows.map((r) => [r.time, r.per, r.title, r.sub])).toEqual([
       ['10:15 AM', 'Now', 'Grade 10 A, Math', 'Marked · 17 of 18 in · Room 208'],
       ['11:00 AM', 'Period 3', 'Grade 9 B, Math', 'Room 206 · 17 students'],
-      ['1:00 PM', 'Period 5', 'Grade 11 A, Math', 'Room 302 · 19 students'],
+      ['1:00 PM', 'Period 5', 'Grade 11 A, Math', 'Room 302'],
     ])
     expect(v.day!.more).toBe(1)
+  })
+
+  it('adds each later class’s lesson as the design writes it, never to a marked one', () => {
+    const lessons = new Map(MINE.map((p) => [p.sectionId, p.room === 'Room 206' ? 'Chapter 6, ratios' : p.room === 'Room 302' ? 'Tests back' : 'Fractions']))
+    const w = teacherToday({ periods: MINE, bell: BELL, attendance: ATT, now: '10:48', lessons })
+    expect(w.day!.rows.map((r) => r.sub)).toEqual(['Marked · 17 of 18 in · Room 208', 'Room 206 · 17 students · chapter 6, ratios', 'Room 302 · tests back'])
+    expect(shownSections(MINE, '10:48')).toEqual(w.day!.rows.map((r) => r.sectionId))
   })
 })
 

@@ -3,10 +3,10 @@
  * school's bell (with today's own times) and their classes' attendance.
  */
 import { useMemo } from 'react'
-import { useSectionDay, useSectionRoster, useSectionsSummary, useStudentLeaveQueue, useTimetable } from '@edforge/api-client/hooks'
+import { useLessonsOn, useSectionDay, useSectionRoster, useSectionsSummary, useStudentLeaveQueue, useTimetable } from '@edforge/api-client/hooks'
 import { useClassPeriods } from '../../../hooks/useClassPeriods'
 import { withDatedTimes } from '../../../lib/teacher-day'
-import { teacherToday, type ClassAttendance, type TeacherTodayView } from './model/teacher-today'
+import { shownSections, teacherToday, type ClassAttendance, type TeacherTodayView } from './model/teacher-today'
 import { yourClass, type YourClassView } from './model/your-class'
 
 const PAUSES = new Set(['lunch', 'recess', 'break', 'assembly'])
@@ -26,6 +26,17 @@ export function useTeacherToday(schoolId: string, today: string, now: string, ti
   const marks = useSectionDay(schoolId, home?.sectionId, today, { canRead: !!home })
   const roster = useSectionRoster(schoolId, home?.sectionId, { date: today, canRead: !!home })
   const leave = useStudentLeaveQueue(schoolId, { from: today, to: today }, { canRead: !!home })
+  // "Your day" lists three classes at most, so three fixed reads; an empty id reads nothing.
+  const [s0 = '', s1 = '', s2 = ''] = own.state === 'ready' && own.data ? shownSections(own.data.periods, now) : []
+  const l0 = useLessonsOn(schoolId, s0, today), l1 = useLessonsOn(schoolId, s1, today), l2 = useLessonsOn(schoolId, s2, today)
+  const lessons = useMemo(() => {
+    const m = new Map<string, string>()
+    for (const [id, read] of [[s0, l0], [s1, l1], [s2, l2]] as const) {
+      const title = read.state === 'ready' ? read.data?.[0]?.title : undefined
+      if (id && title) m.set(id, title)
+    }
+    return m
+  }, [s0, s1, s2, l0, l1, l2])
 
   return useMemo<TeacherToday>(() => {
     if (own.state === 'loading' || bellLoading) return { state: 'loading' }
@@ -37,7 +48,7 @@ export function useTeacherToday(schoolId: string, today: string, now: string, ti
       classes.state === 'ready' && classes.data
         ? classes.data.items.map((c) => {
             const by = c.attendance.byStatus as Record<string, number | undefined>
-            return [c.sectionId, { studentCount: c.studentCount, state: c.attendance.state, inCount: c.attendance.state === 'complete' ? (by.present ?? 0) + (by.late ?? 0) : undefined }]
+            return [c.sectionId, { studentCount: c.studentCount, state: c.attendance.state, inCount: c.attendance.state === 'complete' ? (c.attendance.recordedCount ?? c.studentCount) - (by.absent ?? 0) - (by.excused ?? 0) : undefined }]
           })
         : [],
     )
@@ -49,6 +60,6 @@ export function useTeacherToday(schoolId: string, today: string, now: string, ti
           timeOf: (iso) => hhmm(iso, timeZone),
         })
       : null
-    return { state: 'ready', view: teacherToday({ periods, bell: slots, attendance, now }), homeroom: home && view ? { sectionId: home.sectionId, view } : null }
-  }, [own, bellLoading, bellData, refetchBell, classes.state, classes.data, home, marks.state, marks.data, roster.state, roster.data, leave.state, leave.data, today, timeZone, now])
+    return { state: 'ready', view: teacherToday({ periods, bell: slots, attendance, now, lessons }), homeroom: home && view ? { sectionId: home.sectionId, view } : null }
+  }, [own, bellLoading, bellData, refetchBell, classes.state, classes.data, home, marks.state, marks.data, roster.state, roster.data, leave.state, leave.data, today, timeZone, now, lessons])
 }

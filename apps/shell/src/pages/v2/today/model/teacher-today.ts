@@ -59,15 +59,41 @@ function inWords(mins: number): string {
   return `in ${plural(h, 'hour')}`
 }
 
-function subOf(p: DayClassPeriod, a: ClassAttendance | undefined, isNow: boolean): string {
-  const room = p.room ?? undefined
-  if (isNow && a?.state === 'complete' && a.inCount !== undefined) return ['Marked', `${a.inCount} of ${a.studentCount} in`, room].filter(Boolean).join(' · ')
-  return [room, a && plural(a.studentCount, 'student')].filter(Boolean).join(' · ')
+function lowerFirst(s: string): string {
+  return s.charAt(0).toLowerCase() + s.slice(1)
 }
 
-export function teacherToday(o: { periods: readonly DayClassPeriod[]; bell: readonly BellSlot[]; attendance: ReadonlyMap<string, ClassAttendance>; now: string }): TeacherTodayView {
+// The design gives the next class its size and each later one only its room and lesson.
+function subOf(p: DayClassPeriod, a: ClassAttendance | undefined, isNow: boolean, isNext: boolean, lesson: string | undefined): string {
+  const room = p.room ?? undefined
+  if (isNow && a?.state === 'complete' && a.inCount !== undefined) return ['Marked', `${a.inCount} of ${a.studentCount} in`, room].filter(Boolean).join(' · ')
+  return [room, isNext && a && plural(a.studentCount, 'student'), lesson && lowerFirst(lesson)].filter(Boolean).join(' · ')
+}
+
+function ordered(periods: readonly DayClassPeriod[]): DayClassPeriod[] {
+  return [...periods].filter((p) => !Number.isNaN(t(p.startTime)) && !Number.isNaN(t(p.endTime))).sort((a, b) => t(a.startTime) - t(b.startTime))
+}
+
+function shownOf(mine: readonly DayClassPeriod[], at: number): DayClassPeriod[] {
+  const current = mine.find((p) => t(p.startTime) <= at && at < t(p.endTime))
+  return [current, ...mine.filter((p) => t(p.startTime) > at)].filter((p): p is DayClassPeriod => !!p).slice(0, 3)
+}
+
+/** The classes "Your day" lists at `now` (the one on now and the next two), for reading their lessons. */
+export function shownSections(periods: readonly DayClassPeriod[], now: string): string[] {
+  return shownOf(ordered(periods), minutesOf(now)).map((p) => p.sectionId)
+}
+
+export function teacherToday(o: {
+  periods: readonly DayClassPeriod[]
+  bell: readonly BellSlot[]
+  attendance: ReadonlyMap<string, ClassAttendance>
+  now: string
+  /** The day's lesson title by class, where the teacher planned one. */
+  lessons?: ReadonlyMap<string, string>
+}): TeacherTodayView {
   const at = minutesOf(o.now)
-  const mine = [...o.periods].filter((p) => !Number.isNaN(t(p.startTime)) && !Number.isNaN(t(p.endTime))).sort((a, b) => t(a.startTime) - t(b.startTime))
+  const mine = ordered(o.periods)
   const ownPeriods = new Set(mine.map((p) => p.classPeriodId))
   const slots = [...o.bell].sort((a, b) => minutesOf(a.startTime) - minutesOf(b.startTime))
 
@@ -104,13 +130,13 @@ export function teacherToday(o: { periods: readonly DayClassPeriod[]; bell: read
       }
     : null
 
-  const shown = [current, ...upcoming].filter((p): p is DayClassPeriod => !!p).slice(0, 3)
+  const shown = shownOf(mine, at)
   const day = mine.length
     ? {
         summary: `${plural(mine.length, 'class', 'classes')} today, ${done} done.`,
         rows: shown.map((p) => {
           const isNow = p === current
-          return { key: `${p.sectionId}-${p.classPeriodId}`, time: clock(p.startTime!), per: isNow ? 'Now' : p.periodName ?? '', now: isNow || undefined, title: titleOf(p), sub: subOf(p, o.attendance.get(p.sectionId), isNow), sectionId: p.sectionId }
+          return { key: `${p.sectionId}-${p.classPeriodId}`, time: clock(p.startTime!), per: isNow ? 'Now' : p.periodName ?? '', now: isNow || undefined, title: titleOf(p), sub: subOf(p, o.attendance.get(p.sectionId), isNow, p === next, o.lessons?.get(p.sectionId)), sectionId: p.sectionId }
         }),
         more: Math.max(mine.length - done - shown.length, 0),
       }
