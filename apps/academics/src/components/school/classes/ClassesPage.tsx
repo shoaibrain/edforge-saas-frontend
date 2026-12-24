@@ -80,7 +80,8 @@ export function ClassesPage() {
   useDockPlace({
     shape: 'list',
     kind: 'Section (class)',
-    searchLabel: t('classes.search'),
+    // A teacher's cards are not a searched list: the dock's button is plain Search there.
+    searchLabel: persona === 'teacher' ? t('common:search') : t('classes.search'),
     find,
     jobs: adds ? { [t('classes.addSection')]: { onPress: addSection, icon: Plus } } : {},
   })
@@ -170,9 +171,8 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
               for (const r of [...sent, ...already]) if (!next.has(r.sectionId)) next.set(r.sectionId, time)
               return next
             })
-            const one = sent.length === 1 ? targets.find((r) => r.id === sent[0].sectionId) : undefined
-            if (one) toast.success(t('school.classrooms.remind.sentTo', { name: one.teacherName ?? '', class: one.name }))
-            else if (sent.length > 0) toast.success(t('school.classrooms.remind.sent', { count: sent.length }))
+            // One class says it in its own row; several at once are also counted.
+            if (sent.length > 1) toast.success(t('school.classrooms.remind.sent', { count: sent.length }))
             if (already.length > 0) toast.info(t('school.classrooms.remind.limited', { count: already.length }))
             if (failed > 0) toast.error(t('school.classrooms.remind.failed', { count: failed }))
           },
@@ -318,7 +318,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
   const n = (count: number) => <b className="font-semibold text-text-primary">{num(count)}</b>
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={phone ? 'flex flex-col gap-3' : 'flex flex-col gap-4'}>
       {!online && (
         <InlineAlert variant="neutral" icon={<WifiOff aria-hidden="true" />}>
           {asOf ? t('classes.offline', { time: asOf }) : t('classes.offlineNoTime')}

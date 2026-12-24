@@ -176,7 +176,17 @@ export function classesSheet(o: ClassesSheetOptions): TableSheet<ClassRow> {
       href: o.href,
       face: (r) => <ClassCode row={r} size="row" />,
       title: (r) => r.teacherName ?? <NoTeacher t={t} />,
-      sub: counselor ? undefined : (r) => <TodayText row={r} t={t} num={num} />,
+      sub: counselor
+        ? undefined
+        : (r) => {
+            const at = o.remindedAt(r)
+            return (
+              <>
+                <TodayText row={r} t={t} num={num} />
+                {at && <span className="text-text-secondary"> · {t('classes.reminded', { time: at })}</span>}
+              </>
+            )
+          },
       value: (r) => <span className="tabular-nums text-text-secondary">{num(r.students)}</span>,
     },
     card: {

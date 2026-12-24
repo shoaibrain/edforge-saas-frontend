@@ -3916,8 +3916,7 @@
         "limited_other": "{{count}} classes already got a reminder today.",
         "leaderOnly": "Only school leaders can send reminders.",
         "failed_one": "Couldn't send {{count}} reminder. Try again.",
-        "failed_other": "Couldn't send {{count}} reminders. Try again.",
-        "sentTo": "{{name}} was reminded to take {{class}}'s attendance"
+        "failed_other": "Couldn't send {{count}} reminders. Try again."
       },
       "messageTeachers": "Message their teachers",
       "emptyTitle": "No classrooms in {{year}} yet",
