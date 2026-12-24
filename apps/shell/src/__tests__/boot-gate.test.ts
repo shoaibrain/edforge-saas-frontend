@@ -62,6 +62,15 @@ describe('boot-gate.js — the stored appearance before first paint', () => {
     expect(boot('light', true, { contrast: 'standard', systemMore: true }).dataset.theme).toBe('light')
   })
 
+  it('applies the stored glass as its root class; Clear adds none', () => {
+    localStorage.setItem('edforge-theme', JSON.stringify({ state: { theme: 'light', contrast: 'standard', glass: 'tinted' }, version: 2 }))
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: false, media: q }))
+    new Function(SCRIPT)()
+    expect(document.documentElement).toHaveClass('ef-glass-tinted')
+    document.documentElement.className = ''
+    expect(boot('light', false, { contrast: 'standard' }).className).not.toMatch(/ef-glass/)
+  })
+
   it('Automatic contrast (and nothing stored) follows prefers-contrast', () => {
     expect(boot('light', false, { contrast: 'system', systemMore: true }).dataset.theme).toBe('light-more-contrast')
     localStorage.clear()

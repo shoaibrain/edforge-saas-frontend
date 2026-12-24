@@ -13,7 +13,7 @@
 
 import { http, HttpResponse, type HttpHandler } from 'msw'
 import { BUS_LOCATION_CONSENT_VERSION, PLATFORM_ATTENDANCE_COUNTING_POLICY } from '@aibrains/shared-types'
-import type { AttendancePolicyResponseDto, DashboardSummary, SchoolConfigResponseDto, StaffAttendanceDayDto, StaffAttendanceEntryDto, TripViewDto } from '@aibrains/shared-types'
+import type { AttendancePolicyResponseDto, DashboardSummary, ExamScoreResponseDto, SchoolConfigResponseDto, StaffAttendanceDayDto, StaffAttendanceEntryDto, TripViewDto } from '@aibrains/shared-types'
 import {
   SAMPLE,
   academicYearDto,
@@ -62,6 +62,7 @@ import { LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY } from '../fixtures/sample
 import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt } from '../fixtures/sample-school/transport'
 import { byName, duplicateCandidates, movementsBetween, secondRecords, studentListItem, studentsListed, studentsViewOf } from '../fixtures/sample-school/students'
 import { examsFor, ownProctorDuties, readsExams, setupAttention } from '../fixtures/sample-school/exams'
+import { GRADING_POLICY, SCIENCE_PAPER, SCIENCE_SCORES } from '../fixtures/sample-school/scores'
 import { approvalsInbox, schoolSearch } from '../fixtures/sample-school/waiting'
 
 const A = '/api/academics'
@@ -82,6 +83,11 @@ function page<T>(rows: readonly T[], url: URL, fallbackLimit = 50) {
   const end = start + Math.max(1, limit)
   const hasMore = end < rows.length
   return { items: rows.slice(start, end), hasMore, ...(hasMore ? { lastEvaluatedKey: String(end) } : {}), total: rows.length }
+}
+/** One paper's or one student's scores, as the page asks for them. */
+export function scoresAsked(all: readonly ExamScoreResponseDto[], url: URL) {
+  const is = (key: string, value: string) => !url.searchParams.get(key) || url.searchParams.get(key) === value
+  return page(all.filter((x) => is('examCourseId', x.examCourseId) && is('enrollmentId', x.enrollmentId)), url, 100)
 }
 const csv = (url: URL, key: string) => (url.searchParams.get(key) ?? '').split(',').filter(Boolean)
 /** Another day's attendance is not in the sample school: 404, never today's figures under another date. */
@@ -125,7 +131,7 @@ const policy = (): AttendancePolicyResponseDto => ({ schoolId: SAMPLE.school.id,
  * The switches the approved screens take as on, each one whose data this school holds. A module's own
  * switches (residence, library) join with its data: on without it, its pages would only fail.
  */
-const SWITCHES_ON = {
+export const SWITCHES_ON = {
   acadStudentLeave: true, acadApprovalsInbox: true, acadCalendarEventDetail: true, acadFamilyCount: true, acadLessonLog: true, acadPtm: true, acadRecordDocuments: true, acadTransport: true, acadBusTracking: true,
   // Proposed for backend release 2 (edforge #2426, #2534, #2546, #2547, #2479): the approved screens draw them.
   acadExamWriters: true, acadLeaveReturnTime: true, acadEventAgenda: true, acadNoticeReaders: true, acadProctorDuties: true,
@@ -251,7 +257,14 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
 
     http.get(`${A}/exam-duties/mine`, ({ request }) => HttpResponse.json(ownProctorDuties(persona, new URL(request.url).searchParams.get('date')))),
     http.get(`${A}/exams`, ({ request }) => (readsExams(persona) ? HttpResponse.json(page(examsFor(persona, new URL(request.url)), new URL(request.url))) : refused('FORBIDDEN'))),
-    // The exam itself. Its papers, timetable and progress (`view`) belong to the exam's own screens and are not answered here.
+    // One paper is held, with its scores: any other exam's are not answered.
+    http.get(`${A}/exams/:examId/courses`, ({ params }) => (!readsExams(persona) ? refused('FORBIDDEN') : params.examId === SCIENCE_PAPER.examId ? HttpResponse.json({ items: [SCIENCE_PAPER], hasMore: false }) : undefined)),
+    http.get(`${A}/exams/:examId/scores`, ({ params, request }) => {
+      if (!readsExams(persona)) return refused('FORBIDDEN')
+      return params.examId === SCIENCE_PAPER.examId ? HttpResponse.json(scoresAsked(SCIENCE_SCORES, new URL(request.url))) : undefined
+    }),
+    http.get(`${A}/grading-policies`, () => (readsExams(persona) || family ? HttpResponse.json([GRADING_POLICY]) : refused('FORBIDDEN'))),
+    // The exam itself. Its timetable and progress (`view`) belong to the exam's own screens and are not answered here.
     http.get(`${A}/exams/:examId`, ({ params, request }) => {
       if (!readsExams(persona)) return refused('FORBIDDEN')
       const url = new URL(request.url)
@@ -351,7 +364,11 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     ),
     // The screens count all 438 as enrolled, the three who left included; `byStatus` tells them apart.
     http.get(`${A}/schools/:schoolId/years/:yearId/enrollments/summary`, () => HttpResponse.json({ totalEnrolled: students.length, byGradeLevel: byGrade(), byStatus: { active: students.length - exits, withdrawn: exits } })),
-    http.get(`${A}/schools/:schoolId/years/:yearId/enrollments`, ({ request }) => HttpResponse.json(page(students.map(enrollmentDto), new URL(request.url), 200))),
+    http.get(`${A}/schools/:schoolId/years/:yearId/enrollments`, ({ request }) => {
+      const url = new URL(request.url)
+      const is = (key: string, value: string) => !url.searchParams.get(key) || url.searchParams.get(key) === value
+      return HttpResponse.json(page(students.map(enrollmentDto).filter((e) => is('gradeLevel', e.gradeLevel) && is('status', e.status)), url, 200))
+    }),
     http.get(`${A}/schools/:schoolId/movements`, ({ params, request }) => {
       const url = new URL(request.url)
       const from = url.searchParams.get('from') ?? SAMPLE.year.startDate

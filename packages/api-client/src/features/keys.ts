@@ -100,6 +100,11 @@ export const FEATURE_KEYS = [
   'acadPaperExpiryWarnings',
   'acadAttendanceNudge',
   'acadCalendarEventDetail',
+  'acadOfficeAssign',
+  'acadFirstMessageFiles',
+  'acadImageThumbnails',
+  'acadAbsenceQueueRoles',
+  'acadFeeReminders',
   // Proposed for backend release 2, not built yet: the UI follows the proposed schema in
   // hooks/kinds/proposed.ts and stays dark until the server answers them.
   'acadExamWriters',

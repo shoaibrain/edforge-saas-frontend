@@ -62,7 +62,7 @@ interface ReadOptions<T> {
   feature?: FeatureKey | readonly FeatureKey[]
   canRead?: boolean
   staleTime?: number
-  /** The server has this route only from its next release, so a 404 means not yet. Never for one record by id. */
+  /** The server has this route only from its next release, so a 404 means not yet: a record that is really gone reads `off` too. */
   awaitsRelease?: boolean
 }
 
@@ -103,6 +103,7 @@ export interface ListPage<Row> {
   hasMore: boolean
   lastEvaluatedKey?: string
   total?: number
+  partial?: boolean
 }
 
 export interface KindPages<Row> {
@@ -110,6 +111,8 @@ export interface KindPages<Row> {
   rows: Row[]
   /** How many there are in all. Undefined when the route doesn't say; never a count of `rows`. */
   total: number | undefined
+  /** The server couldn't read some of them just now, so rows are missing. */
+  partial: boolean
   hasMore: boolean
   loadMore: () => void
   loadingMore: boolean
@@ -143,6 +146,7 @@ export function useKindPages<Row>({ queryKey, fetch, ready, feature, canRead = t
       state,
       rows: pages.flatMap((page) => page.items),
       total: pages[0]?.total,
+      partial: pages.some((page) => page.partial),
       hasMore: state === 'ready' && hasNextPage,
       loadMore: () => {
         if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
