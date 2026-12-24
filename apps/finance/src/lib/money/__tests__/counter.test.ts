@@ -215,8 +215,13 @@ describe('extraChoicesFor', () => {
   })
 
   it('follows the money rule for a refund', () => {
-    expect(extraChoicesFor(['accountant'], 'card', 4500)).toEqual(['credit', 'ask-refund'])
+    expect(extraChoicesFor(['accountant'], 'card', 4500, true)).toEqual(['credit', 'ask-refund'])
+    expect(extraChoicesFor(['principal'], 'card', 4500, true)).toEqual(['credit', 'refund'])
+    expect(extraChoicesFor(['vice-principal'], 'card', 4500, true)).toEqual([])
+  })
+
+  it('offers no ask for a refund until the server holds requests', () => {
+    expect(extraChoicesFor(['accountant'], 'card', 4500)).toEqual(['credit'])
     expect(extraChoicesFor(['principal'], 'card', 4500)).toEqual(['credit', 'refund'])
-    expect(extraChoicesFor(['vice-principal'], 'card', 4500)).toEqual([])
   })
 })
