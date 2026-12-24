@@ -274,12 +274,13 @@ describe('<RollCall> keys and menu (RC-8)', () => {
 
   it('shows the same roll as name rows and remembers the choice per person', () => {
     const { unmount } = render(<Harness initial={CLASS} viewerId="u1" />)
-    fireEvent.click(screen.getByRole('button', { name: 'List' }))
-    expect(screen.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('radiogroup', { name: 'Show attendance as' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: 'List' }))
+    expect(screen.getByRole('radio', { name: 'List' })).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByRole('button', { name: 'Bibek Thapa, here' })).toHaveTextContent('Bibek Thapa')
     unmount()
     render(<Harness initial={CLASS} viewerId="u1" />)
-    expect(screen.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('radio', { name: 'List' })).toHaveAttribute('aria-checked', 'true')
     fireEvent.click(screen.getByRole('button', { name: 'Bibek Thapa, here' }))
     expect(screen.getByRole('button', { name: 'Bibek Thapa, Absent' })).toBeInTheDocument()
   })

@@ -43,6 +43,7 @@ import { useIsPhone } from '../../hooks/useBreakpoint'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { usePaneLeft } from '../states/SaveBar'
 import { ConfirmSheet } from '../page-kit/ConfirmSheet'
+import { Segmented } from '../Segmented'
 import { Sheet } from '../Sheet'
 import {
   countRoll,
@@ -751,24 +752,17 @@ type Translate = ReturnType<typeof useTranslation>['t']
 
 const ViewSwitch = memo(function ViewSwitch({ view, onChange, t }: { view: AttendanceView; onChange: (v: AttendanceView) => void; t: Translate }) {
   return (
-    <div role="group" aria-label={t('attendanceRoll.showAs')} className="inline-flex gap-0.5 rounded-[10px] bg-[rgb(var(--background-tertiary))] p-0.5">
-      {(['faces', 'list'] as const).map((v) => (
-        <button
-          key={v}
-          type="button"
-          aria-pressed={view === v}
-          onClick={() => onChange(v)}
-          className={cn(
-            'h-9 min-w-11 rounded-[var(--radius-sm)] px-2.5 text-sm font-semibold leading-5.5 transition-colors duration-[var(--duration-fast)] motion-reduce:transition-none',
-            view === v
-              ? 'bg-[rgb(var(--background-elevated))] text-[rgb(var(--text-primary))] shadow-[var(--shadow-raised)]'
-              : 'text-[rgb(var(--text-secondary))]',
-          )}
-        >
-          {v === 'faces' ? t('attendanceRoll.faces') : t('attendanceRoll.list')}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      aria-label={t('attendanceRoll.showAs')}
+      options={[
+        { value: 'faces', label: t('attendanceRoll.faces') },
+        { value: 'list', label: t('attendanceRoll.list') },
+      ]}
+      value={view}
+      onChange={onChange}
+      // The roll's switch reads 14/22, as the frame draws it.
+      className="[&>button]:leading-5.5"
+    />
   )
 })
 
