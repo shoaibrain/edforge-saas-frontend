@@ -4,10 +4,11 @@
  * The design gate calibrates the Faces layout on this page. `?state=` picks the frame:
  * default, saved, empty, offline, and from Academics hand-in 23 notes, saving, changing and save-error.
  */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouterState } from '@tanstack/react-router'
 import { PenLine, UserCheck, X } from 'lucide-react'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
+import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { cn, EmptyState, RollCall, useIsPhone, useMediaQuery, useShellTaskBarShown, useTaskFrame, type AttendanceMarkChange } from '@edforge/ui'
 import { FACES_STATES, TIME_ZONE, at, facesRoll, type FacesState } from './roll'
 
@@ -17,13 +18,17 @@ function readState(search: Record<string, unknown>): FacesState {
 }
 
 function SavedChrome() {
-  // The saved page is pushed (2.0.2): the dock is the way back to the class and the Change attendance job.
-  useDockPlace({
-    shape: 'record',
-    kind: 'Attendance',
-    back: { label: 'Grade 8 B', onPress: () => window.history.back() },
-    jobs: { 'Change attendance': { onPress: () => undefined, icon: PenLine } },
-  })
+  // The saved page is pushed (2.0.2): the dock is Back to the class and the Change attendance pill.
+  useEffect(() => {
+    const handle = publishPhoneChrome({
+      chrome: 'pushed',
+      title: 'Grade 8 B attendance',
+      hideTabBar: true,
+      pageBack: { label: 'Grade 8 B', onPress: () => window.history.back() },
+      secondaryAction: { label: 'Change attendance', icon: PenLine, onPress: () => undefined },
+    })
+    return () => handle.release()
+  }, [])
   return null
 }
 
