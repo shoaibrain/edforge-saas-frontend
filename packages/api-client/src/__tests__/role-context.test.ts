@@ -33,9 +33,9 @@ describe('X-Role-Context', () => {
     }
   })
 
-  it('is sent on a messages request, which the academics service also serves', async () => {
-    const headers = await sentHeaders('/messages/system/inbox', { meta: { roleContext: 'Student' } })
-    expect(headers.get('X-Role-Context')).toBe('Student')
+  it('is sent on messages, so a parent who also teaches writes as the parent on the family pages', async () => {
+    const headers = await sentHeaders('/messages/conversations', { meta: { roleContext: 'Parent' } })
+    expect(headers.get('X-Role-Context')).toBe('Parent')
   })
 
   it('is not sent without a role context, so staff pages act as the most senior role', async () => {
@@ -44,7 +44,7 @@ describe('X-Role-Context', () => {
   })
 
   it('is not sent to the other services', async () => {
-    for (const url of ['/users/me/permissions', '/finance/schools/x/invoices', '/schools/x/bell-schedules', '/academicsx', '/messagesx']) {
+    for (const url of ['/users/me/permissions', '/finance/schools/x/invoices', '/schools/x/bell-schedules', '/academicsx']) {
       const headers = await sentHeaders(url, { meta: { roleContext: 'Parent' } })
       expect(headers.has('X-Role-Context')).toBe(false)
     }

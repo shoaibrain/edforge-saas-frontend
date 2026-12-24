@@ -61,7 +61,7 @@ describe('StudentActionDialog transfer certificate', () => {
     apiPost.mockResolvedValue(undefined)
     const dialog = open('transfer_out')
     expect(within(dialog).getByText('Transfer certificate (optional)')).toBeInTheDocument()
-    await userEvent.type(within(dialog).getByPlaceholderText('School name and town'), 'Bal Batika, Janakpur')
+    await userEvent.type(within(dialog).getByPlaceholderText('School name and town'), 'Cedar Hill, Ridgeton')
     await userEvent.type(within(dialog).getByRole('textbox', { name: 'Certificate number' }), ' TC-2083-014 ')
     const issued = within(dialog).getByRole('textbox', { name: 'Issued on' })
     await userEvent.clear(issued)

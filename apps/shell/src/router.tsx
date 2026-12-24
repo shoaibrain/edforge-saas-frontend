@@ -25,6 +25,7 @@ import { LoadingScreen } from './components/layout/LoadingScreen'
 import { ModuleLoading } from './components/layout/ModuleLoading'
 import { AppStartLoader, isAppStarting, settleAppStart } from './components/layout/AppStartLoader'
 import { NotFound } from './components/layout/NotFound'
+import { placePage } from './components/layout/PlacePage'
 import { RouteErrorBoundary } from './components/RouteErrorBoundary'
 import { RoutePending } from './components/RoutePending'
 import { AccessFallback } from './components/layout/AccessFallback'
@@ -109,6 +110,11 @@ const TwoPersonRequestDevPage = import.meta.env.DEV ? lazyRouteComponent(() => i
 const ImportKitDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/import')) : null
 const SchoolPaperDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/paper')) : null
 const StatusWordDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/status-word')) : null
+// S1 golden pages: pages/_golden/<name>/index.tsx, found by GoldenPage itself. Also in the e2e build
+// (its sign-in is the fake e2e pool, so no real user ever reaches them), where the design gate scores
+// a kit's golden capture against its frame.
+const GoldenDevPage =
+  import.meta.env.DEV || import.meta.env.VITE_COGNITO_DOMAIN === 'e2e.auth.local' ? lazyRouteComponent(() => import('./pages/_golden/GoldenPage')) : null
 
 async function loadModuleWithRetry(name: AppModuleName, maxRetries = 1): Promise<{ default: React.ComponentType }> {
   let lastError: unknown
@@ -147,10 +153,9 @@ const PeopleModule = React.lazy(() =>
 // ============================================================================
 
 function ThemeSync() {
-  const { theme, setTheme } = useThemeStore()
-
   useEffect(() => {
-    // Re-apply theme on mount to ensure it's synced
+    // Re-apply the stored theme once on mount so the document matches it.
+    const { theme, setTheme } = useThemeStore.getState()
     setTheme(theme)
   }, [])
 
@@ -493,7 +498,7 @@ const protectedRoute = createRoute({
 const homeRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/home',
-  component: HomePage,
+  component: placePage('today', HomePage),
 })
 
 const schoolsRoute = createRoute({
@@ -506,6 +511,7 @@ const devRoutes = [
   ...(AttendanceDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/attendance', component: AttendanceDevPage })] : []),
   ...(DesignSystemDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/design-system', component: DesignSystemDevPage })] : []),
   ...(FreshDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/fresh', component: FreshDevPage })] : []),
+  ...(GoldenDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/golden/$name', component: GoldenDevPage })] : []),
   ...(ImportKitDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/import', component: ImportKitDevPage })] : []),
   ...(SchoolPaperDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/paper', component: SchoolPaperDevPage })] : []),
   ...(StatesDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/states', component: StatesDevPage })] : []),
@@ -708,7 +714,7 @@ const academicsRoute = createRoute({
 const calendarRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/calendar',
-  component: CalendarRoute,
+  component: placePage('calendar', CalendarRoute),
   validateSearch: validateCalendarSearch,
 })
 

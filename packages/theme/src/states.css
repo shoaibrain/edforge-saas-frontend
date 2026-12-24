@@ -1,0 +1,144 @@
+/*
+ * The page states, drawn once (S1): the state card, the block that failed, the
+ * offline banner and line, the one-line empty, the read-only line and the save
+ * bar. Transcribed from the locked design kit (modules/shell kit.css "States",
+ * "Banners", kit shell.css "The bottom of the screen" BB-1..BB-3, bundle.css
+ * .ef-btn). Components in packages/ui/src/components/states use these classes.
+ * Devices: [data-device="phone" | "ipad" | "desktop"] stands for the kit's
+ * .d-phone, .d-ipad and .d-desktop.
+ */
+@layer components {
+  /* The kit's button (.ef-btn) as the states draw it. */
+  .ef-btn {
+    appearance: none; border: 0; cursor: pointer; font: inherit; font-weight: 600; font-size: 14px;
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+    min-height: 40px; padding: 0 var(--space-4); border-radius: var(--radius-md);
+    transition: background-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-spring), color var(--duration-fast);
+    text-decoration: none; white-space: nowrap;
+  }
+  .ef-btn svg { width: 20px; height: 20px; flex: none; stroke-width: 1.75; }
+  .ef-btn.filled { background: rgb(var(--tint)); color: rgb(var(--on-tint)); }
+  .ef-btn.filled:hover { background: rgb(var(--tint-pressed)); }
+  .ef-btn:active { transform: scale(.96); }
+  .ef-btn.plain { background: transparent; color: rgb(var(--tint)); }
+  .ef-btn.plain:hover { background: rgb(var(--tint-soft)); color: rgb(var(--tint-ink)); }
+  .ef-btn[disabled], .ef-btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; transform: none; }
+  .ef-btn.touch { min-height: var(--tap-min); font-size: 16px; }
+  @media (max-width: 1023px), (pointer: coarse) { :is(.ef-state, .ef-blockerr, .ef-savebar) .ef-btn { min-height: var(--tap-min); font-size: 16px; } }
+  .ef-spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: ef-spin .8s linear infinite; }
+  @keyframes ef-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .ef-btn { transition: background-color var(--duration-fast) var(--ease-out); }
+    .ef-btn:active { transform: none; }
+    .ef-spin { animation: none; border-right-color: currentColor; opacity: .6; }
+  }
+
+  /* The confirmation (kit .toast, EdShell.toast): a glass pill with a check, the sentence, and Undo with the line
+     that drains while it can still be undone. Bottom centre over the page on a desktop; above the dock on an iPad
+     and a phone, where it spans the screen less 12px each side. */
+  .ef-toast {
+    position: fixed; z-index: 60; left: 50%; bottom: 112px; transform: translateX(-50%);
+    min-height: 48px; padding: 6px 6px 6px 16px; border-radius: 999px; display: flex; align-items: center; gap: 12px;
+    font-size: 14px; line-height: 22px; color: rgb(var(--text-primary)); white-space: nowrap;
+    animation: ef-toast-in var(--duration-base) var(--ease-out);
+  }
+  .ef-toast > svg { width: 20px; height: 20px; flex: none; stroke-width: 1.75; }
+  .ef-toast .ef-btn { min-height: 36px; border-radius: 999px; }
+  .ef-toast[data-device="desktop"] { bottom: 28px; }
+  .ef-toast[data-device="phone"] { left: 12px; right: 12px; transform: none; white-space: normal; border-radius: 22px; animation-name: ef-toast-in-phone; }
+  .ef-toast[data-device="phone"] > span:first-of-type { flex: 1; min-width: 0; line-height: 20px; }
+  .ef-toast[data-device="phone"] .ef-btn { flex: none; }
+  .ef-toast:is([data-device="phone"], [data-device="ipad"]) .ef-btn { position: relative; }
+  .ef-toast:is([data-device="phone"], [data-device="ipad"]) .ef-btn::after { content: ""; position: absolute; inset: -4px 0; }
+  .ef-toast-drain { position: absolute; left: 16px; right: 16px; bottom: 4px; height: 2px; border-radius: 2px; background: rgb(var(--track)); overflow: hidden; }
+  .ef-toast-drain > i { display: block; height: 100%; background: rgb(var(--text-secondary)); transform-origin: left; animation: ef-toast-drain 6s linear forwards; }
+  .ef-toast[data-paused] .ef-toast-drain > i { animation-play-state: paused; }
+  @keyframes ef-toast-in { from { opacity: 0; transform: translate(-50%, 12px); } }
+  @keyframes ef-toast-in-phone { from { opacity: 0; transform: translateY(12px); } }
+  @keyframes ef-toast-drain { to { transform: scaleX(0); } }
+  @media (prefers-reduced-motion: reduce) {
+    .ef-toast, .ef-toast-drain > i { animation: none; }
+  }
+
+  /* The state card (.errcard): empty, error and no access. */
+  .ef-state {
+    background: rgb(var(--background-secondary)); border-radius: var(--radius-lg); padding: var(--space-8) var(--space-6);
+    display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
+  }
+  .ef-state-circle {
+    width: 72px; height: 72px; border-radius: 999px; background: rgb(var(--background-tertiary)); color: rgb(var(--text-secondary));
+    display: grid; place-items: center; margin-bottom: 8px; flex: none;
+  }
+  .ef-state-circle svg { width: 36px; height: 36px; stroke-width: 1.75; }
+  .ef-state :is(h1, h2, h3) { margin: 0; letter-spacing: normal; font-family: var(--font-display); font-variation-settings: "wdth" 88; font-feature-settings: normal; font-size: 18px; line-height: 26px; font-weight: 600; color: rgb(var(--text-primary)); }
+  .ef-state p { margin: 0 0 8px; color: rgb(var(--text-secondary)); max-width: 420px; font-size: 14px; line-height: 22px; }
+
+  /* One block of a page that failed while the rest loaded (.card.blockerr). */
+  .ef-blockerr {
+    display: flex; align-items: center; gap: 10px; padding: 14px 10px 14px 16px; font-size: 14px; line-height: 20px; color: rgb(var(--text-primary));
+    border: .5px solid rgb(var(--separator)); border-radius: 16px; background: rgb(var(--background-secondary)); overflow: hidden;
+  }
+  .ef-blockerr > svg { width: 20px; height: 20px; stroke-width: 1.75; color: rgb(var(--text-secondary)); flex: none; }
+  .ef-blockerr > span { flex: 1; }
+
+  /* The one-line empty (.oneline, R-19). */
+  .ef-oneline { font-size: 14px; color: rgb(var(--text-secondary)); padding: 14px 16px; background: rgb(var(--background-secondary)); border-radius: var(--radius-md); margin: 0; }
+
+  /* A text link inside a line (.tlink); on touch its tap area grows to 44px without moving the words. */
+  .ef-tlink { appearance: none; border: 0; background: transparent; padding: 0; cursor: pointer; font: inherit; font-size: 14px; color: rgb(var(--tint)); text-decoration: none; font-weight: 500; }
+  @media (max-width: 1023px), (pointer: coarse) {
+    .ef-tlink { display: inline-block; padding: 11px 4px; margin: -11px -4px; }
+  }
+
+  /* The whole page is offline (.banner). */
+  .ef-banner {
+    display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: var(--radius-md);
+    background: rgb(var(--background-tertiary)); color: rgb(var(--text-primary)); font-size: 14px; line-height: 20px; margin: 0 0 var(--space-4);
+  }
+  .ef-banner > svg { width: 20px; height: 20px; stroke-width: 1.75; flex: none; color: rgb(var(--text-secondary)); }
+
+  /* How fresh the page is, quietly (.ef-fresh, .offline-line, FR-1). */
+  .ef-fresh { font-size: 13px; line-height: 18px; color: rgb(var(--text-secondary)); font-variant-numeric: tabular-nums; margin: 0; }
+  .ef-fresh.offline-line { display: flex; align-items: center; gap: 6px; }
+  .ef-fresh > svg { width: 18px; height: 18px; stroke-width: 1.75; flex: none; }
+
+  /* Read only: why it can't be changed, under the values (.gf.set-ro). */
+  .ef-readonly { font-size: 12px; line-height: 16px; color: rgb(var(--text-tertiary)); margin: 6px var(--space-4) 0; display: flex; align-items: center; gap: 6px; }
+  .ef-readonly > svg { width: 18px; height: 18px; stroke-width: 1.75; flex: none; }
+
+  /* The save bar (BB-2): flat on the foot of the screen, on its own scroll edge, the outcome beside one filled button. */
+  .ef-savebar, .ef-state, .ef-blockerr, .ef-skrows { font-size: 14px; line-height: 22px; }
+  .ef-savebar { position: fixed; z-index: 9; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 12px; padding: 10px 16px 30px; }
+  .ef-savebar::before {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; top: -20px; z-index: -1; pointer-events: none;
+    background: linear-gradient(var(--scroll-edge-bg), var(--scroll-edge-bg)), var(--scroll-edge-bg);
+    -webkit-backdrop-filter: var(--scroll-edge-filter); backdrop-filter: var(--scroll-edge-filter);
+    -webkit-mask-image: linear-gradient(to top, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(to top, #000 calc(100% - 24px), transparent);
+  }
+  .ef-savebar .sum { flex: 1; min-width: 0; font-size: 14px; line-height: 18px; color: rgb(var(--text-secondary)); font-variant-numeric: tabular-nums; margin: 0; }
+  .ef-savebar .sum b { color: rgb(var(--text-primary)); }
+  .ef-savebar .sum small { display: block; font-size: 12px; font-weight: 400; color: rgb(var(--text-secondary)); }
+  /* A save that failed, said beside its button (FR-4, kit EdShell.saveFail). */
+  .ef-savebar .sum.sum-bad, .ef-savebar .sum.sum-bad b { color: rgb(var(--state-danger-fg)); }
+  .ef-savebar .sum.sum-bad { display: flex; align-items: flex-start; gap: 6px; }
+  .ef-savebar .sum.sum-bad > svg { flex: none; width: 18px; height: 18px; stroke-width: 1.75; margin-top: 2px; }
+  .ef-savebar .ef-btn { min-height: 50px; padding: 0 22px; border-radius: 14px; font-size: 16px; }
+  .ef-savebar > .ef-btn.filled:only-child { width: 100%; }
+  .ef-savebar[data-device="desktop"] { left: var(--sidebar); padding: 14px var(--space-8) 20px; }
+  .ef-savebar[data-device="desktop"] .ef-btn { min-height: 44px; padding: 0 18px; border-radius: var(--radius-md); font-size: 15px; }
+  /* On a phone and an iPad the bar is the task dock (DK-16, kit .savebar.dk-task): the sentence on its own row above,
+     the way out (lead) as the dock's circle, the buttons as 54px pills. With the keyboard up only the filled button stays. */
+  .ef-savebar:is([data-device="phone"], [data-device="ipad"]) { --dkh: 54px; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 10px 24px; }
+  .ef-savebar:is([data-device="phone"], [data-device="ipad"]) > :not(.ef-btn):not(.circ) { order: -1; flex: 1 0 100%; padding: 0 10px; text-align: center; }
+  .ef-savebar:is([data-device="phone"], [data-device="ipad"]) > .sum.sum-bad { flex: 1 1 100%; box-sizing: border-box; padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); text-align: left; }
+  .ef-savebar:is([data-device="phone"], [data-device="ipad"]) > .ef-btn { flex: 1 1 0; width: auto; min-width: 0; height: var(--dkh); min-height: var(--dkh); padding: 0 14px; border-radius: 999px; font-size: 17px; white-space: normal; line-height: 20px; }
+  .ef-savebar:is([data-device="phone"], [data-device="ipad"]) > .ef-btn.plain { flex: 0 1 auto; }
+  .ef-savebar:is([data-device="phone"], [data-device="ipad"]) > .circ { flex: none; }
+  .ef-savebar[data-device="ipad"] { justify-content: center; padding: 12px 32px 28px; }
+  .ef-savebar[data-device="ipad"] > .ef-btn.ef-btn.ef-btn { width: auto; flex: 0 1 auto; min-width: 280px; }
+  .ef-savebar[data-device="ipad"] > .ef-btn.ef-btn.plain { min-width: 0; }
+  .ef-savebar[data-kb] { padding-bottom: 8px; }
+  .ef-savebar[data-kb] > :not(.ef-btn.filled) { display: none; }
+  /* The page keeps room for the bar, so the last row is never covered. */
+  .ef-savebar-room { height: 132px; flex: none; }
+}

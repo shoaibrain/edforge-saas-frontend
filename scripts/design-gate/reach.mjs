@@ -23,6 +23,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { ROUTERS, routeEntries, shape } from '../design-lock/routes.mjs'
+import { goldenKey } from '../design-lock/map-check.mjs'
 
 /** The tree under test: this repository, or the one gate.mjs --app names (read as data). */
 const ROOT = resolve(process.env.DESIGN_GATE_APP ?? fileURLToPath(new URL('../..', import.meta.url)))
@@ -160,12 +161,29 @@ export function pageFiles() {
     }
     findLayouts(sf)
     const layoutFiles = [...layouts].map((n) => resolveImport(file, importOf.get(n))).filter(Boolean)
-    for (const { route, component } of routeEntries(router, src)) {
+    for (const { route, component, place, wrapper } of routeEntries(router, src)) {
       const spec = component ? importOf.get(component) : null
       const own = spec ? resolveImport(file, spec) : null
-      pages.set(shape(route), { router, files: [own, ...layoutFiles].filter(Boolean) })
+      // A placePage route also draws its place's v2 page, which the bundler finds by folder name, and
+      // the wrapper itself (it picks the page by role), counted like a layout.
+      const v2 = place ? join(dirname(file), 'pages/v2', place, 'index.tsx') : null
+      const wrap = wrapper && importOf.has(wrapper) ? resolveImport(file, importOf.get(wrapper)) : null
+      pages.set(shape(route), { router, files: [own, ...(v2 && existsSync(v2) ? [v2] : []), wrap, ...layoutFiles].filter(Boolean) })
     }
     layoutsOf.set(router, layoutFiles)
+  }
+  // Golden pages: GoldenPage finds pages/_golden/<name>/index.tsx by folder name, so each name's
+  // /dev/golden/<name> and /dev/door/<name> draw that file as well as the generic route's.
+  const goldenDir = join(ROOT, 'apps/shell/src/pages/_golden')
+  if (existsSync(goldenDir)) {
+    for (const name of readdirSync(goldenDir)) {
+      const own = join(goldenDir, name, 'index.tsx')
+      if (!existsSync(own)) continue
+      for (const prefix of ['/dev/golden', '/dev/door']) {
+        const generic = pages.get(shape(`${prefix}/$name`))
+        if (generic) pages.set(shape(`${prefix}/${name}`), { ...generic, files: [own, ...generic.files] })
+      }
+    }
   }
   return pages
 }
@@ -183,12 +201,42 @@ export function inputs(changed) {
   }
 }
 
+const closures = new Map()
+/** Every file `start` imports, directly or not. */
+function closure(start) {
+  if (!closures.has(start)) {
+    const seen = new Set([start])
+    const queue = [start]
+    while (queue.length) {
+      for (const n of importsOf(queue.shift())) {
+        if (seen.has(n)) continue
+        seen.add(n)
+        queue.push(n)
+      }
+    }
+    closures.set(start, seen)
+  }
+  return closures.get(start)
+}
+
+let reachCount = null
+/** App files (apps/, not shared packages/) in `component`'s import closure that no other route component or layout reaches. */
+function privateFiles(component, pages) {
+  if (!component) return new Set()
+  if (!reachCount) {
+    reachCount = new Map()
+    const roots = new Set([...pages.values()].flatMap((p) => p.files))
+    for (const r of roots) for (const f of closure(r)) reachCount.set(f, (reachCount.get(f) ?? 0) + 1)
+  }
+  return new Set([...closure(component)].filter((f) => reachCount.get(f) === 1 && /^apps\//.test(rel(f))))
+}
+
 /** map.json capture ids reached by `changed` (repo-relative paths), each with its chain. */
 export function reached(changed, map) {
   const { code, everywhere } = inputs(changed)
   if (everywhere.length) {
     return Object.entries(map.screens)
-      .filter(([, e]) => e.route && e.status !== 'not built yet' && !e.route.startsWith('/dev/'))
+      .filter(([id, e]) => e.route && e.status !== 'not built yet' && (!e.route.startsWith('/dev/') || goldenKey(id)))
       .map(([id]) => ({ id, chain: [everywhere[0], 'a build input: reaches every capture'] }))
   }
   const targets = new Set(code.map((c) => join(ROOT, c)))
@@ -197,10 +245,20 @@ export function reached(changed, map) {
   const chrome = [...entry.filter((f) => f.endsWith('.css')), ...(layoutsOf.get('apps/shell/src/router.tsx') ?? [])]
   const out = []
   for (const [id, e] of Object.entries(map.screens)) {
-    if (!e.route || e.status === 'not built yet' || e.route.startsWith('/dev/')) continue
+    if (!e.route || (e.route.startsWith('/dev/') && !goldenKey(id))) continue
     const route = shape(e.route.split('?')[0])
     const page = pages.get(route) ?? [...pages.entries()].find(([r]) => new RegExp(`^${r.split('$').map((part) => part.replace(/[.*+?^{}()|[\]\\]/g, '\\$&')).join('[^/]+')}$`).test(route))?.[1]
     if (!page) continue
+    if (e.status === 'not built yet') {
+      // Not built to its frame yet: only a change to the page's own files counts (the route's component,
+      // its folder under pages/, routes/ or features/, and any app file only this page imports), so a
+      // kit change doesn't hold every unbuilt page, but reshaping one through its components does.
+      const own = page.files.filter((f) => /\/src\/(pages|routes|features)\//.test(f)).flatMap((f) => [f, ...(/\/src\/(pages|routes|features)\/[^/]+\//.test(f) ? [dirname(f) + '/'] : [])])
+      const priv = privateFiles(page.files[0], pages)
+      const hit = [...targets].find((t) => priv.has(t) || own.some((o) => (o.endsWith('/') ? t.startsWith(o) : t === o)))
+      if (hit) out.push({ id, unbuilt: true, chain: [relative(ROOT, hit), `the page of ${e.route}, not built to its design 2 frame yet`] })
+      continue
+    }
     const starts = [...new Set([...page.files, ...chrome])]
     for (const s of starts) {
       const c = chain(s, targets)
@@ -222,6 +280,11 @@ function main() {
   const changed = [...new Set([...git('diff', '--name-only', '--diff-filter=ACMRD', mergeBase).split('\n'), ...git('ls-files', '--others', '--exclude-standard').split('\n')])].filter(Boolean)
   const { code, everywhere } = inputs(changed)
   const map = JSON.parse(readFileSync(join(ROOT, 'scripts/design-parity/map.json'), 'utf8'))
+  const unnamed = Object.keys(map.screens ?? {}).filter((id) => !id || /^(null|undefined)(--|$)/.test(id))
+  if (unnamed.length) {
+    console.error(`reach: map.json has ${unnamed.length} capture(s) with no screen id (${unnamed.map((id) => JSON.stringify(id)).join(', ')}); key each capture by its design screen id`)
+    return 1
+  }
   const hits = reached(changed, map)
   const why = opt('--why')
   if (why) {
@@ -229,8 +292,8 @@ function main() {
     console.log(h ? h.chain.join('\n  -> ') : `${why} is not reached by this branch`)
     return 0
   }
-  for (const h of hits) console.log(h.id)
-  console.error(`reach: ${code.length + everywhere.length} changed app files${everywhere.length ? ` (${everywhere.length} build inputs)` : ''} reach ${hits.length} of ${Object.values(map.screens).filter((e) => e.route && e.status !== 'not built yet' && !e.route.startsWith('/dev/')).length} captures`)
+  for (const h of hits) console.log(h.unbuilt ? `!${h.id}` : h.id)
+  console.error(`reach: ${code.length + everywhere.length} changed app files${everywhere.length ? ` (${everywhere.length} build inputs)` : ''} reach ${hits.filter((h) => !h.unbuilt).length} of ${Object.entries(map.screens).filter(([id, e]) => e.route && e.status !== 'not built yet' && (!e.route.startsWith('/dev/') || goldenKey(id))).length} captures${hits.some((h) => h.unbuilt) ? `, and the own pages of ${hits.filter((h) => h.unbuilt).length} captures not built yet` : ''}`)
   return 0
 }
 

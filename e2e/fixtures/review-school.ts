@@ -19,6 +19,7 @@
 import type { Page } from '@playwright/test'
 import type { RequestHandler } from 'msw'
 import { academicsScenario, scenarioNames as academicsNames } from '../../test-utils/mocks/academics-scenarios'
+import { sampleScenarios } from '../../test-utils/mocks/sample-school-scenarios'
 import { peopleScenarios } from '../../test-utils/mocks/people/scenarios'
 import { createPeopleHandlers } from '../../test-utils/mocks/people/handlers'
 import { financeHandlers, financeScenarios } from '../../test-utils/scenarios/finance'
@@ -54,10 +55,14 @@ export function reviewSchoolName(scenario?: string): string {
 
 /** The handlers for a `<screen id>:<state>` scenario; undefined when no module defines it. */
 export function reviewScenario(name: string): RequestHandler[] | undefined {
+  // A screen drawn on the US sample school has its states there; the lists below are the first design's schools.
+  if (sampleScenarios[name]) return [...sampleScenarios[name]]
   if (name.startsWith('academics-')) return academicsNames.includes(name) ? academicsScenario(name) : undefined
   if (name.startsWith('finance-')) return financeScenarios[name]
   if (name.startsWith('people-')) return peopleScenarios[name]
   if (name.startsWith('shell-today-parent')) return familyTodayScenarios[name]
+  // The office Today reads the review school's defaults below; it has no handlers of its own yet.
+  if (name === 'shell-today-today:default') return []
   return undefined
 }
 

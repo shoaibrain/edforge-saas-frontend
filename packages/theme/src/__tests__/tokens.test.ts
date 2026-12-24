@@ -107,6 +107,14 @@ describe('hand-kept dark values follow every way a dark theme is applied', () =>
     for (const selector of DARK_SELECTORS) expect(parts).toEqual(expect.arrayContaining([selector, `${selector} *`]))
   })
 
+  it('touch: is declared before phone:, so on a phone the phone: class wins for the same property', () => {
+    const css = readFileSync(join(SRC, 'index.css'), 'utf8')
+    const touch = css.indexOf('@custom-variant touch ')
+    const phone = css.indexOf('@custom-variant phone ')
+    expect(touch).toBeGreaterThan(-1)
+    expect(touch).toBeLessThan(phone)
+  })
+
   it('a dark-more-contrast theme set by [data-theme] alone gets the hand-kept dark values', () => {
     const base = parseBlocks(readFileSync(PATHS.base, 'utf8')) as { selectors: string[]; vars: Record<string, string> }[]
     const onlyAttr = Object.assign({}, ...base.filter((b) => b.selectors.some((s) => s === ':root' || s === '[data-theme="dark-more-contrast"]')).map((b) => b.vars))

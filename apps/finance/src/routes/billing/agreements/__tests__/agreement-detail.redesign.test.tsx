@@ -8,9 +8,9 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 
 const STUDENTS = [
-  { studentId: 'stu-a', name: 'Aadesh Chaudhary', studentNumber: 'DPPSW-2026-00008', gradeLevel: '3', resolved: true, atSchool: true,
+  { studentId: 'stu-a', name: 'Aadesh Chaudhary', studentNumber: 'ARS-2026-00008', gradeLevel: '3', resolved: true, atSchool: true,
     progress: { allocation: 12000, billed: 12000, paid: 12000, outstanding: 0, notYetBilled: 0, invoiceCount: 1 } },
-  { studentId: 'stu-b', name: 'Aashik Chaudhary', studentNumber: 'DPPSW-2026-00065', gradeLevel: '2', resolved: true, atSchool: true,
+  { studentId: 'stu-b', name: 'Aashik Chaudhary', studentNumber: 'ARS-2026-00065', gradeLevel: '2', resolved: true, atSchool: true,
     progress: { allocation: 8000, billed: 8000, paid: 5000, outstanding: 3000, notYetBilled: 0, invoiceCount: 1 } },
 ]
 

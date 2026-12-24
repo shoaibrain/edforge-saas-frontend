@@ -1,12 +1,14 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { setShellTaskBar } from '@edforge/config/phone-chrome'
+import { useDockPlaceValue, useFramePageValue } from '@edforge/config/dock-place'
 import { useRouter, useRouterState } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { OfflineBanner, TaskBar, useBreakpoint, useKeyboardOpen, useMediaQuery, useShellScrollOwner } from '@edforge/ui'
 import { Sidebar } from './Sidebar'
 import { IconRail } from './IconRail'
 import { TopBar } from './TopBar'
+import { TaskTitleBar } from './TaskTitleBar'
 import { Dock } from './Dock'
 import { SkipLink } from './SkipLink'
 import { SchoolTransitionOverlay } from './SchoolTransitionOverlay'
@@ -73,18 +75,21 @@ export function usePageHeading(enabled: boolean): string {
  * name and, on a phone without a save bar, the one filled button; no dock.
  * The page names the task through its frame; Cancel goes back by default.
  */
-function ShellTaskBar({ variant, chrome }: { variant: 'phone' | 'tablet'; chrome: ReturnType<typeof usePhoneChrome> }) {
+function ShellTaskBar({ variant, chrome, v2 }: { variant: 'phone' | 'tablet'; chrome: ReturnType<typeof usePhoneChrome>; v2: boolean }) {
   const router = useRouter()
   useLayoutEffect(() => {
     setShellTaskBar(true)
     return () => setShellTaskBar(false)
   }, [])
   const pageTitle = usePageHeading(!chrome?.task?.title && !chrome?.title)
+  const title = chrome?.task?.title || chrome?.title || pageTitle
+  // A v2 task (the page said so through the dock place): the title alone; its foot carries Cancel.
+  if (v2) return <TaskTitleBar variant={variant} title={title} />
   const done = chrome?.task?.done
   return (
     <TaskBar
       variant={variant}
-      title={chrome?.task?.title || chrome?.title || pageTitle}
+      title={title}
       onCancel={chrome?.task?.onCancel ?? (() => router.history.back())}
       done={done && { label: done.label, onPress: done.onPress, enabled: done.enabled }}
     />
@@ -102,7 +107,10 @@ export function AppShell({ children }: AppShellProps) {
   const taskRoute = useRouterState({
     select: (s) => isTaskScreen(s.location.pathname, s.location.search as Record<string, unknown>),
   })
-  const onTaskScreen = taskRoute && !chrome?.taskDone
+  // A v2 page says it is a task (DK-16), whatever its route.
+  const v2Task = useDockPlaceValue()?.shape === 'task'
+  const framePage = useFramePageValue()
+  const onTaskScreen = (taskRoute || v2Task) && !chrome?.taskDone
   const typing = useTextEntryFocused()
   const keyboardOpen = useKeyboardOpen()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
@@ -155,6 +163,15 @@ export function AppShell({ children }: AppShellProps) {
   // The tablet with a pointer always has the rail; a desktop has it when the sidebar is folded.
   const rail = !touchWide && (layout === 'tablet' || collapsed)
   const wide = !isPhone && !touchWide
+  // Where the main area starts, for a foot fixed to it (the task kit's commit bar on desktop).
+  const mainLeft = !wide ? '0px' : rail ? 'var(--shell-sidebar-w-collapsed)' : 'var(--shell-sidebar-w)'
+  useLayoutEffect(() => {
+    const root = document.documentElement.style
+    root.setProperty('--shell-main-left', mainLeft)
+    return () => {
+      root.removeProperty('--shell-main-left')
+    }
+  }, [mainLeft])
 
   const main = (
     <main
@@ -164,14 +181,14 @@ export function AppShell({ children }: AppShellProps) {
       className={cn(
         'h-full overflow-y-auto overflow-x-hidden overscroll-contain outline-none bg-[rgb(var(--background-primary))]',
         isPhone && 'pl-[var(--safe-left)] pr-[var(--safe-right)]',
-        // Room under the last row for the floating dock (#756 §4.1).
-        showDock && (dockDevice === 'phone' ? 'pb-32' : 'pb-30'),
+        // Room under the last row for the floating dock (#756 §4.1); a v2 page's margins carry it (kit .page).
+        showDock && !framePage && (dockDevice === 'phone' ? 'pb-32' : 'pb-30'),
       )}
       style={MAIN_STYLE}
       aria-label="Main content"
     >
       {(isPhone || touchWide) && onTaskScreen ? (
-        <ShellTaskBar variant={isPhone ? 'phone' : 'tablet'} chrome={chrome} />
+        <ShellTaskBar variant={isPhone ? 'phone' : 'tablet'} chrome={chrome} v2={v2Task} />
       ) : (
         <>
           {isPhone && <TopBar kind="phone" chrome={chrome} />}
@@ -179,7 +196,20 @@ export function AppShell({ children }: AppShellProps) {
         </>
       )}
       {wide && <TopBar kind="wide" chrome={chrome} sidebar={desktop ? { collapsed, onToggle: toggleSidebar } : undefined} />}
-      {children}
+      {framePage ? (
+        <div
+          data-frame-page={framePage.wide ? 'wide' : ''}
+          className={cn(
+            'mx-auto',
+            !framePage.wide && 'max-w-[var(--content-max)]',
+            isPhone ? cn('px-4', showDock ? 'pb-30' : 'pb-27.5') : touchWide ? 'px-6 pb-30' : 'px-8 pb-12',
+          )}
+        >
+          {children}
+        </div>
+      ) : (
+        children
+      )}
       <SchoolTransitionOverlay />
       <SignOutGuard />
     </main>
