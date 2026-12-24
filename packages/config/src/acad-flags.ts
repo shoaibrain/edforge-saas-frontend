@@ -50,6 +50,9 @@ export const ACAD_UI_FLAGS = {
   acadPhoneReads: 'internal',
   acadScoreSheets: 'internal',
   acadSectionsSetup: 'internal',
+  // Drawn on the Staff page with nothing behind them yet: Cover a class (#2392) and a staff import.
+  peopleCover: 'sample',
+  peopleStaffImport: 'sample',
   // Today buttons the design draws with no page behind them yet.
   acadTodayFindCover: 'sample',
   acadTodayMessageParents: 'sample',

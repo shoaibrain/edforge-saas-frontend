@@ -290,3 +290,52 @@ export function isHeadingLike(tag, classString) {
   if (/^h[1-6]$/.test(tag) || /^(?:Title|Heading|PageTitle|SectionTitle|CardTitle)$/.test(tag)) return true
   return restingClasses(classString).some((u) => /^text-(?:lg|xl|2xl|3xl|phone-(?:title\d|large-title))$|^title-\d$/.test(u))
 }
+
+/**
+ * privacy/person-data: test data, fixtures, seeds and docs hold only invented people. The rule
+ * is patterns only (the repository is public), so it never lists a real name or code:
+ *   - a run of 12–19 digits (a student or national id),
+ *   - a phone number: a mobile-style 10-digit number starting 96–98 (with or without +977),
+ *     or a (123) 456-7890 style number,
+ *   - an email whose domain is not reserved for examples or tests (example, .test, .invalid,
+ *     .localhost, .local), not EdForge's own, and not a provider's documented test mailbox.
+ * A number counts as invented when it carries an obvious filler pattern: 0000, one digit four
+ * times, two runs of a digit three times, an ascending run of four, or the 555 exchange.
+ */
+const LONG_ID = /(?<![\w.])(?<![0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3})(\d{12,19})(?![\w.-])/g
+const MOBILE = /(?<![\w.#-])(?:\+?977[\s-]?)?(9[678]\d{8})(?!\d)/g
+const NANP = /(?<![\w.%+-])\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}(?!\d)/g
+const EMAIL = /[A-Za-z0-9._%+-]+@((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?:--[a-z0-9]+)?)(?![\w.-]*[A-Za-z0-9])/g
+const RESERVED_DOMAIN = /(?:^|\.)(?:example|test|invalid|localhost|local)(?:\.[a-z]{2,})*$|^example\.[a-z0-9-]{2,}$|(?:^|\.)edforge\.(?:app|dev|local)$|^simulator\.amazonses\.com$|(?:^|\.)users\.noreply\.github\.com$|^anthropic\.com$/
+
+export function isFillerNumber(digits) {
+  return /0000|(\d)\1{3}|0123|1234|2345|3456|4567|5678|6789|555/.test(digits) || ((digits.match(/(\d)\1\1/g) ?? []).length >= 2)
+}
+
+export function isReservedEmailDomain(domain) {
+  return RESERVED_DOMAIN.test(domain.toLowerCase())
+}
+
+export function findPersonData(line) {
+  const hits = []
+  for (const m of line.matchAll(LONG_ID)) if (!isFillerNumber(m[1])) hits.push(`id-like number ${m[1]}`)
+  for (const m of line.matchAll(MOBILE)) if (!isFillerNumber(m[1])) hits.push(`phone number ${m[1]}`)
+  for (const m of line.matchAll(NANP)) if (!isFillerNumber(m[0].replace(/\D/g, ''))) hits.push(`phone number ${m[0]}`)
+  for (const m of line.matchAll(EMAIL)) if (!isReservedEmailDomain(m[1])) hits.push(`email ${m[0]}`)
+  return hits
+}
+
+/**
+ * Tests, fixtures, seeds, mocks, test and golden pages, dev pages, e2e and docs: where invented
+ * people live. Accepted limits: short codes (ARS-style, 9 digits or fewer) pass, and any number
+ * holding a filler run (0000, 1234-style, 555, repeats) counts as filler.
+ */
+export function isPersonDataScope(path) {
+  if (/(?:^|\/)node_modules\/|pnpm-lock\.yaml$|\.(?:png|jpe?g|webp|gif|ico|svg|woff2?|ttf|pdf|xlsx|lock)$/i.test(path)) return false
+  return (
+    /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(path) ||
+    /(?:^|\/)(?:__tests__|__mocks__|fixtures?|seeds?|test-utils|e2e|docs|test|_golden|dev)\//.test(path) ||
+    /(?:^|\/)(?:seed|fixture|mock|sample)[^/]*\.[cm]?[jt]sx?$/.test(path) ||
+    /\.md$/.test(path)
+  )
+}

@@ -305,3 +305,23 @@ describe('a capture that waits for a role', { timeout: 30_000 }, () => {
     expect(waitProblem(capture('librarian', { waitsForRole: 'driver' }), personas)).toMatch(/must name the capture's own persona/)
   })
 })
+
+describe('a surface the frame draws over a page', { timeout: 30_000 }, () => {
+  const off = () => ({ roles: [] as string[], units: null, problems: [] as string[] })
+  const on = (place?: string) => (place !== 'today' ? off() : { roles: ['admin'], units: { 'shell-today-today': ['admin'] }, problems: [] as string[] })
+  const capture = (place: string, more: object = {}) => ({ status: 'mapped', route: '/home', persona: 'admin', place, ...more })
+  const map = (screens: object) => ({ personas: { admin: 'TenantAdmin' }, screens: { 'shell-today-today': capture('today/today'), ...screens } })
+  const open = { open: { role: 'button', name: '^Search' } }
+
+  it('is not held to the page under it', () => {
+    expect(roleProblems(map({ 'shell-search-search': capture('search/search', open) }), on)).toEqual([])
+    expect(offUnits(map({ 'shell-search-search': capture('search/search', { ...open, status: 'not built yet' }) }), on)).toEqual([])
+  })
+
+  it('still holds a unit of the page itself, opened or not, and a surface capture that opens nothing', () => {
+    for (const [id, c] of [['shell-today-approvals', capture('today/approvals', open)], ['shell-today-counts', capture('today/counts')], ['shell-search-search', capture('search/search')]] as const) {
+      expect(roleProblems(map({ [id]: c }), on)).toContain(`${id}: mapped, but ${id} is not on for admin in pages/v2/today/roles.ts, so /home doesn't draw it from the v2 page`)
+    }
+    expect(offUnits(map({ 'shell-today-approvals': capture('today/approvals', { ...open, status: 'not built yet' }) }), on)).toEqual(['shell-today-approvals'])
+  })
+})
