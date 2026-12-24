@@ -207,7 +207,7 @@ describe('LeaderPage (principal)', () => {
 
   it('opens the late invoices on the Invoices list while the by-bill view is not built', () => {
     render(<LeaderPage persona="admin" schoolId="s" href={(to) => (to === 'accounts/by-bill#late' ? null : `/${to}`)} />)
-    expect(screen.getByRole('link', { name: 'See 24 late invoices' })).toHaveAttribute('href', '/finance/invoices?status=overdue')
+    expect(screen.getByRole('link', { name: 'See 24 late invoices' })).toHaveAttribute('href', '/finance/invoices?late=true')
   })
 
   it('says staff attendance couldn’t load in its own place', () => {
