@@ -131,6 +131,8 @@
   --shadow-card: var(--shadow-raised);
   --shadow-overlay: var(--shadow-popover);
   --shadow-hover: var(--shadow-popover);
+  /* The chosen segment of a segmented control (kit/bundle.css .ef-seg): raised plus a 1px lift. */
+  --shadow-chosen: var(--shadow-raised), 0 1px 2px rgba(0,0,0,.08);
   /* Crayon (retired), area and sky (retired) utilities, theme-aware through the aliases in :root. */
   --color-crayon-teal-soft: rgb(var(--crayon-teal-soft));
   --color-crayon-teal: rgb(var(--crayon-teal));

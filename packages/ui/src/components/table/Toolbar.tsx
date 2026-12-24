@@ -1,8 +1,8 @@
 /**
  * The table's toolbar (DT-1, DT-2, D-17): one search field, the dropdown
  * filter pills, the status presets (plain until chosen), the List/Cards
- * switch and ⋯ More (export). On a phone the search has its own row and the
- * pills join the presets in one row that scrolls sideways. Once rows are
+ * switch and ⋯ More (export). A phone gets the thin line instead (PhoneLine):
+ * search and one Show button that opens the Show sheet. Once rows are
  * ticked the bulk bar takes the toolbar's place, same footprint (DT-4).
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -10,7 +10,9 @@ import { LayoutGrid, List, Search, X } from 'lucide-react'
 import { cn, focusRing } from '../../utils'
 import { MoreMenu, type MoreMenuItem } from '../page-kit/MoreMenu'
 import type { TableLabels } from './labels'
+import { useDockOwnsSearch } from '@edforge/config/dock-place'
 import { PlainInput } from '../forms/Plain'
+import { LineSearch, PhoneLine } from './PhoneLine'
 import { FilterPill } from './parts'
 import type { SheetBulkAction, SheetChoice, TableSheet } from './sheet'
 import type { TableUrlState } from './url-state'
@@ -53,9 +55,14 @@ export interface ToolbarProps<Row> {
   onView?: (view: TableView) => void
   more?: readonly MoreMenuItem[]
   debounceMs: number
+  /** Rows matching the search and filters, when the server counts them. */
+  matching?: number
+  /** Rows on hand that match. */
+  shown: number
 }
 
-export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onView, more, debounceMs }: ToolbarProps<Row>) {
+export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onView, more, debounceMs, matching, shown }: ToolbarProps<Row>) {
+  const dockSearch = useDockOwnsSearch()
   const committed = url.query.q ?? ''
   const [text, setText] = useState(committed)
   const last = useRef(committed)
@@ -74,16 +81,9 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
     return () => clearTimeout(timer)
   }, [text, debounceMs, url])
 
-  const search =
+  const field =
     sheet.search === false ? null : (
-      <label
-        className={cn(
-          'flex h-10 touch:h-11 min-w-0 items-center gap-2 rounded-xl bg-background-tertiary px-3 text-text-secondary',
-          'focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))]',
-          phone ? 'flex-[1_1_100%]' : 'w-60 flex-none',
-        )}
-      >
-        <Search className="h-4 w-4 flex-none" aria-hidden="true" />
+      <>
         <PlainInput
           type="search"
           value={text}
@@ -91,13 +91,24 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
           placeholder={sheet.search.placeholder}
           aria-label={sheet.search.label ?? labels.search(sheet.label)}
           maxLength={sheet.search.maxLength ?? 200}
-          className="min-w-0 flex-1 border-0 bg-transparent text-phone-subhead text-text-primary outline-none placeholder:text-text-tertiary touch:text-base [&::-webkit-search-cancel-button]:hidden"
+          className={cn(
+            'min-w-0 flex-1 border-0 bg-transparent text-text-primary outline-none placeholder:text-text-tertiary [&::-webkit-search-cancel-button]:hidden',
+            phone ? 'text-phone-subhead' : 'text-phone-subhead touch:text-base',
+          )}
         />
-        {text && (
-          <button type="button" onClick={() => setText('')} aria-label={labels.clearSearch} className={cn('grid h-6 w-6 place-items-center rounded-full', focusRing)}>
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+      </>
+    )
+  // One search (DK-13): while the dock's search circle is on screen it is the list's search, so the list draws none.
+  const search =
+    !field || dockSearch ? null : (
+      <label
+        className={cn(
+          'flex h-10 touch:h-11 w-60 min-w-0 flex-none items-center gap-2 rounded-xl bg-background-tertiary px-3 text-text-secondary',
+          'focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))]',
         )}
+      >
+        <Search className="h-4 w-4 flex-none" aria-hidden="true" />
+        {field}
       </label>
     )
 
@@ -144,16 +155,15 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
 
   if (phone) {
     return (
-      <>
-        {search}
-        {(pills.length > 0 || presets || menu) && (
-          <div role="group" aria-label={labels.show} className={cn('-mx-4 flex flex-[1_1_100%] items-center gap-1 overflow-x-auto px-4', fade)}>
-            {pills}
-            {presets}
-            {menu}
-          </div>
-        )}
-      </>
+      <PhoneLine
+        sheet={sheet}
+        url={url}
+        labels={labels}
+        counts={counts}
+        matching={matching}
+        shown={shown}
+        search={field && !dockSearch ? <LineSearch>{field}</LineSearch> : null}
+      />
     )
   }
   return (

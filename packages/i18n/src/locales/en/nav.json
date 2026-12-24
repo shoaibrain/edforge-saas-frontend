@@ -347,10 +347,12 @@
       "invoice": "invoices"
     },
     "next": {
-      "takePayment": "Take payment"
+      "takePayment": "Take payment",
+      "openSetting": "Open the setting"
     },
     "say": {
-      "payForm": "Opens the payment form with {{name}} filled in."
+      "payForm": "Opens the payment form with {{name}} filled in.",
+      "twoStep": "Ask for a code from the phone as well as the password. On for admins."
     },
     "group": {
       "recent": "Recently opened",
@@ -398,7 +400,17 @@
       "settings": "Settings",
       "home-student": "Portal",
       "home-parent": "Portal"
-    }
+    },
+    "about": {
+      "academics": "Students, classes and exams",
+      "finance": "Payments, invoices and accounts"
+    },
+    "words": {
+      "twoStep": "2FA, MFA, code, authenticator, password",
+      "access": "users, roles, permissions, invite",
+      "appearance": "dark, light, theme"
+    },
+    "settingUnder": "Settings › {{page}}"
   },
   "account": {
     "title": "Your account",
