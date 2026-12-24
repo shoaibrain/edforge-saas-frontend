@@ -198,12 +198,17 @@ test.describe('Persona sidebar — a teacher stays on their places inside Academ
 test.describe('Portal home — Student', () => {
   test.use({ role: 'Student' })
 
-  test('Student home is the student portal', async ({ page }) => {
-    await page.goto('/home')
-    const nav = sidebar(page)
-    for (const label of ['Home', 'Settings']) {
-      await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible()
+  // Design 2.0.2 (places/nav.json): Today, Messages (no page on uat yet) and Calendar, then Settings, on every page.
+  test('a student gets Today, Calendar and Settings on every page', async ({ page }) => {
+    for (const path of ['/home', '/calendar']) {
+      await page.goto(path)
+      const nav = sidebar(page)
+      for (const label of ['Today', 'Calendar', 'Settings']) {
+        await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible()
+      }
+      await expect(nav.getByRole('link', { name: 'Home', exact: true })).toHaveCount(0)
     }
+    const nav = sidebar(page)
     for (const label of ['Academics', 'People', 'Finance']) {
       await expect(nav.getByRole('link', { name: label, exact: true })).toHaveCount(0)
     }
@@ -213,12 +218,18 @@ test.describe('Portal home — Student', () => {
 test.describe('Portal home — Parent', () => {
   test.use({ role: 'Parent' })
 
-  test('Parent home is the family portal', async ({ page }) => {
-    await page.goto('/home')
-    const nav = sidebar(page)
-    for (const label of ['Today', 'Fees', 'Calendar', 'Settings']) {
-      await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible()
+  // Design 2.0.2: Today, Fees, Messages and Calendar, then Settings. Messages and the family's calendar have no page
+  // on uat yet (/calendar sends a parent to attendance), so neither is drawn.
+  test('a parent gets Today, Fees and Settings, on Settings pages too', async ({ page }) => {
+    for (const path of ['/home', '/settings/account']) {
+      await page.goto(path)
+      const nav = sidebar(page)
+      for (const label of ['Today', 'Fees', 'Settings']) {
+        await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible()
+      }
+      await expect(nav.getByRole('link', { name: 'Calendar', exact: true })).toHaveCount(0)
     }
+    const nav = sidebar(page)
     for (const label of ['Academics', 'People', 'Finance']) {
       await expect(nav.getByRole('link', { name: label, exact: true })).toHaveCount(0)
     }
