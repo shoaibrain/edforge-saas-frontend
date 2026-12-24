@@ -137,7 +137,7 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
         ? (r) => (
             <>
               <span className="block">{sub(r)}</span>
-              <span className="block text-sm leading-4.5 text-text-primary">{seen(r, true)}</span>
+              <span className="block text-sm leading-4.5 text-text-primary [&_[data-tone]]:leading-5.5">{seen(r, true)}</span>
             </>
           )
         : (r) => (

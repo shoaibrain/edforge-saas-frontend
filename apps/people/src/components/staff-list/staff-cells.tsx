@@ -54,7 +54,7 @@ export function DayWordCell({ row, word }: { row: PersonRow; word: DayWord }) {
     case 'leave':
       return <StatusWord tone="neutral" glyph={<PlaneTakeoff />} label={t('staffDir.day.leave')} />
     case 'unmarked':
-      return <span className="text-sm text-[rgb(var(--text-tertiary))]">{t('staffDir.day.unmarked')}</span>
+      return <span className="text-sm text-[rgb(var(--text-tertiary))] phone:leading-4.5">{t('staffDir.day.unmarked')}</span>
   }
 }
 
@@ -111,7 +111,7 @@ export function LastSeenText({ seen, name, onGive, short }: { seen: LastSeen; na
               type="button"
               onClick={onGive}
               aria-label={t('staffDir.seen.giveOneName', { name })}
-              className={cn('inline-flex min-h-6 items-center rounded text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline', focusRing)}
+              className={cn('inline-flex min-h-6 items-center rounded text-sm font-semibold leading-5.5 text-[rgb(var(--tint-ink))] hover:underline', focusRing)}
             >
               {t('staffDir.seen.giveOne')}
             </button>
@@ -144,7 +144,7 @@ export function ClassesText({ row, known = true }: { row: PersonRow; known?: boo
   return <span className="whitespace-normal text-[rgb(var(--text-secondary))]">{list.length ? localDigits(list.join(', '), i18n.language) : known ? t('staffDir.none') : null}</span>
 }
 
-const MARK = cn('inline-flex min-h-6 items-center rounded text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline', focusRing)
+const MARK = cn('inline-flex min-h-6 items-center rounded text-sm font-semibold leading-5.5 text-[rgb(var(--tint-ink))] hover:underline', focusRing)
 
 /**
  * Mark in on a Not marked row: one tap records In at the current time. A mark kept on this device

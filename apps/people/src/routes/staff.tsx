@@ -402,6 +402,8 @@ export default function StaffPage() {
   // In the hand, Add staff and the search are the dock's job (DK-16); a desktop keeps Add staff in the head.
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
   const inDock = phone || touch
+  const presetName = (value: StaffPreset) =>
+    value === NOT_IN_PRESET ? t('staffDir.count.notIn') : t(`staffDir.preset.${value === 'leave' ? 'away' : value === CANT_SIGN_IN_PRESET ? 'cantSignIn' : value}`)
   useDockPlace({
     shape: 'list',
     kind: 'Staff',
@@ -413,7 +415,8 @@ export default function StaffPage() {
       value: url.query.q ?? '',
       onChange: (value) => url.set({ q: value || undefined }),
       matches: ready ? rows.length : undefined,
-      wider: preset ? { label: t('staffDir.all'), onPress: () => url.setPreset(undefined) } : undefined,
+      // Offered when the chosen preset hides every match, named by that preset.
+      wider: preset ? { label: presetName(preset), onPress: () => url.setPreset(undefined) } : undefined,
     },
     // Only the school's leads have Staff among their places; anyone else came from Today.
     back: leader ? undefined : { label: tNav('phoneTabs.today'), href: '/home', onPress: () => navigateApp('/home') },
