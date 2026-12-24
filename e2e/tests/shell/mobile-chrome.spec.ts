@@ -146,15 +146,15 @@ test.describe('Phone chrome — parent', () => {
 })
 
 // Tablet with a pointer, 768–1023 px (P-4, S7-02): the sidebar folded to the
-// 68 px icon rail with the persona's places, Calendar and Settings, and you at
-// its foot; never the dock. Every rail target is at least 44 px. A tablet held
-// in the hand (touch, no hover) gets the dock instead; see the section below.
-const RAIL_PLACES: Array<[role: 'TenantAdmin' | 'Principal' | 'Teacher' | 'Accountant', places: Array<string | RegExp>]> = [
-  ['TenantAdmin', ['Today', 'Academics', 'People', 'Finance', 'Calendar', 'Settings']],
-  ['Principal', ['Today', 'Academics', 'People', 'Calendar', 'Settings']],
-  // The teacher's Classes become Classrooms (S7-10).
-  ['Teacher', ['Today', /^Class(es|rooms)$/, 'Students', 'Calendar', 'Settings']],
-  ['Accountant', ['Today', 'Payments', 'Invoices', 'Student accounts', 'Agreements', 'Fee structures', 'Calendar', 'Settings']],
+// 68 px icon rail with the role's places (design 2.0.2, places/nav.json), Settings
+// under the line, and you at its foot; never the dock. Every rail target is at
+// least 44 px. A tablet held in the hand (touch, no hover) gets the dock instead;
+// see the section below.
+const RAIL_PLACES: Array<[role: 'TenantAdmin' | 'Principal' | 'Teacher' | 'Accountant', places: string[]]> = [
+  ['TenantAdmin', ['Today', 'People', 'Finance', 'Calendar', 'Academics', 'Settings']],
+  ['Principal', ['Today', 'Academics', 'People', 'Calendar', 'Finance', 'Settings']],
+  ['Teacher', ['Today', 'Classes', 'Students', 'Calendar', 'Settings']],
+  ['Accountant', ['Today', 'Counter', 'Accounts', 'Calendar', 'Payments', 'Bill students', 'Fee setup', 'Settings']],
 ]
 
 const rail = (page: Page) => page.locator('aside[data-shell-sidebar][data-folded]')
@@ -173,7 +173,7 @@ for (const width of [820, 1023]) {
         await expect(rail(page).getByRole('link')).toHaveCount(places.length)
         // A folded place is named by its aria-label, which may carry its badge: "Academics 6, need you".
         const names = await rail(page).getByRole('link').evaluateAll((els) => els.map((e) => (e.getAttribute('aria-label') ?? '').replace(/ [^ ]+, .*$/, '')))
-        places.forEach((place, i) => (typeof place === 'string' ? expect(names[i]).toBe(place) : expect(names[i]).toMatch(place)))
+        expect(names).toEqual(places)
         await expect(rail(page).getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
         for (const box of await rail(page).getByRole('link').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))) {
           expect(box.height).toBeGreaterThanOrEqual(44)
@@ -190,7 +190,8 @@ for (const width of [820, 1023]) {
 }
 
 test.describe('Tablet chrome — inside a module', () => {
-  test.use({ role: 'TenantAdmin', viewport: { width: 820, height: 1180 } })
+  // Academics is one of the principal's dock places, so its pages light it (app/host.js litFor).
+  test.use({ role: 'Principal', viewport: { width: 820, height: 1180 } })
 
   test('inside Academics the rail keeps the places and lights Academics', async ({ page }) => {
     await page.goto('/academics')
