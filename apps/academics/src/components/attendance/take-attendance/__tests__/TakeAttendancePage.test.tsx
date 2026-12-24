@@ -136,7 +136,7 @@ describe('Take attendance', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Add reason for Simon Myers/ }))
     expect(screen.getByText('Why is Simon Myers absent?')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('radio', { name: 'Sick' }))
-    await userEvent.click(screen.getByRole('radio', { name: 'Excused' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Excused' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save reason' }))
     expect(persistLocally).toHaveBeenCalledWith([expect.objectContaining({ studentId: 's2', status: 'excused', excuseReason: 'sick' })])
   })

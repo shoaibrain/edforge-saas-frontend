@@ -59,7 +59,7 @@ export function ReasonSheet({
       <div className="flex flex-col gap-3">
         <ChoiceChips aria-label={t('takeAttendance.reason.label')} options={options} value={answer.reason} onChange={(reason) => setAnswer((a) => ({ ...a, reason }))} />
         {!late && (
-          <Segmented
+          <Segmented pressed
             aria-label={t('takeAttendance.reason.countsAs')}
             options={[
               { value: 'yes', label: t('takeAttendance.reason.excused') },
