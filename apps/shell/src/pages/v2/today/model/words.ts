@@ -107,3 +107,21 @@ function numberWord(n: number): string {
 
 /** The quiet line on a folded run of periods. */
 export const QUIET_FOLD = 'Nothing out of the ordinary: every class has its teacher.'
+
+/** The quiet lines a row says when the reads behind it found nothing (2.0.2 Today, empty). */
+export const quietWords = {
+  marked: (endedAt: string) => `Every class took attendance by ${clock(endedAt)}.`,
+  taught: (classes: number) => `All ${classes} classes have their teacher.`,
+  dismissal: 'Nothing is waiting for you before dismissal.',
+}
+
+/** "All 438 students are marked": once every enrolled student has a mark, in or absent. */
+export function allMarkedSentence(a: { in: Figure; absent: Figure; notMarked: Figure }, enrolled: Figure): string | null {
+  const n = figureValue(enrolled), marked = (figureValue(a.in) ?? Number.NaN) + (figureValue(a.absent) ?? Number.NaN)
+  return figureValue(a.notMarked) === 0 && n !== undefined && n > 0 && marked === n ? `All ${n.toLocaleString('en-US')} students are marked` : null
+}
+
+export function busAideWords(o: { bus: string; provider?: string; coveredBy?: string }) {
+  const off = o.provider ? `Its aide from ${o.provider} is off today` : 'Its aide is off today'
+  return { title: `${o.bus} has no bus aide this afternoon`, sub: o.coveredBy ? `${off} · ${o.coveredBy} rode it this morning` : off }
+}

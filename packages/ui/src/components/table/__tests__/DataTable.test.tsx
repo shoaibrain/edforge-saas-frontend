@@ -4,6 +4,10 @@
  * the cards. The address round trip is in url-state.test.tsx.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useListSelection } from '../../data-table/list-selection'
+import { DataTable } from '../DataTable'
+import { useTableUrlState } from '../url-state'
+import { useState } from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { initI18n } from '@edforge/i18n'
 import { resetViewport, setDesktop, setPhone, setTablet } from '../../../../../../test-utils/phone'
@@ -265,6 +269,19 @@ describe('DataTable: toolbar, count line, states', () => {
     expect(within(screen.getByRole('group', { name: 'Show' })).getByRole('button', { name: /Absent\s*0/ })).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it.each([
+    [6, ['Student', 'Class', 'Today', 'Call']],
+    [20, ['Student', 'Call']],
+  ])('beside a pane, a grid %ipx too wide keeps or folds its columns', (over, heads) => {
+    const scroll = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(600 + over)
+    const client = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(600)
+    render(<Pupils beside />)
+    const shown = within(within(grid()).getAllByRole('row')[0]!).getAllByRole('columnheader')
+    expect(shown.map((h) => h.textContent).filter(Boolean)).toEqual(heads)
+    scroll.mockRestore()
+    client.mockRestore()
+  })
+
   it('the besideHidden column steps out while a pane sits beside the grid', () => {
     render(<Pupils beside />)
     expect(screen.queryByRole('columnheader', { name: 'Guardian' })).not.toBeInTheDocument()
@@ -355,6 +372,39 @@ describe('DataTable: cards and phone', () => {
     expect(first).not.toHaveTextContent('Ramesh Sharma')
     fireEvent.click(first)
     expect(onOpen).toHaveBeenCalledWith(PUPILS[0])
+  })
+
+  it('a phone row with an address is a link: a tap opens it in the app, a new-tab click is left to the browser', () => {
+    setPhone()
+    const onOpen = vi.fn()
+    render(<Pupils sheet={{ ...pupilSheet, phone: { ...pupilSheet.phone, href: (p) => `/pupils/${p.id}` } }} onOpen={onOpen} />)
+    const row = screen.getByRole('link', { name: /Bina Gurung/ })
+    expect(row.getAttribute('href')).toMatch(/^\/pupils\//)
+    expect(fireEvent.click(row)).toBe(false)
+    expect(onOpen).toHaveBeenCalledTimes(1)
+    expect(fireEvent.click(row, { metaKey: true })).toBe(true)
+    expect(onOpen).toHaveBeenCalledTimes(1)
+  })
+
+  it('the tap after a press and hold is not swallowed', () => {
+    setPhone()
+    vi.useFakeTimers()
+    function Held() {
+      const [selecting, setSelecting] = useState(false)
+      const url = useTableUrlState({}, () => {}, pupilSheet)
+      const selection = useListSelection({ pageIds: PUPILS.map((p) => p.id), resetKey: '', phone: true })
+      return <DataTable sheet={pupilSheet} rows={PUPILS} url={url} total={PUPILS.length} selection={selection} selecting={selecting} onSelecting={setSelecting} searchDebounceMs={0} />
+    }
+    render(<Held />)
+    // The hold ticks its row; no click follows, as when the row has redrawn under the finger.
+    fireEvent.pointerDown(screen.getByRole('button', { name: /Bina Gurung/ }))
+    act(() => vi.advanceTimersByTime(500))
+    expect(screen.getByRole('checkbox', { name: /Bina Gurung/ })).toHaveAttribute('aria-checked', 'true')
+    const other = screen.getByRole('checkbox', { name: /Chiran Thapa/ })
+    fireEvent.pointerDown(other)
+    fireEvent.click(other)
+    expect(other).toHaveAttribute('aria-checked', 'true')
+    vi.useRealTimers()
   })
 
   it('a phone shows one Show button that says what the list shows, and its search', () => {

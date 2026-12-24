@@ -39,7 +39,8 @@ export function runName(from: string, through: string): string {
   return a && b ? `Periods ${a[1]} to ${b[1]}` : `${from} to ${through}`
 }
 
-export function leaderRows(day: HungDay<LeaderItem>, now: string, breakLines: Readonly<Record<string, string>> = {}): LeaderRowView[] {
+/** `quiet`: by row key, what a row with nothing on it says instead (its reads found nothing). */
+export function leaderRows(day: HungDay<LeaderItem>, now: string, breakLines: Readonly<Record<string, string>> = {}, quiet: Readonly<Record<string, string>> = {}): LeaderRowView[] {
   return day.rows.map((r) => {
     const isNow = r.st === 'now'
     const timedItems = r.items.map((it) => {
@@ -54,7 +55,7 @@ export function leaderRows(day: HungDay<LeaderItem>, now: string, breakLines: Re
       st: r.st,
       p: r.p,
       now: isNow && r.bellIn != null ? { time: clock(now), bell: `Bell in ${r.bellIn} min` } : undefined,
-      quiet: r.items.length ? undefined : r.isBreak ? breakLines[r.name] : r.through ? QUIET_FOLD : undefined,
+      quiet: r.items.length ? undefined : r.isBreak ? breakLines[r.name] : r.through ? QUIET_FOLD : quiet[r.key],
       items: timedItems,
     }
   })

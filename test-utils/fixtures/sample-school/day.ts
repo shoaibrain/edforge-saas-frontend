@@ -58,7 +58,17 @@ export function eventsOn(day: string, forStaff = true) {
       ...(e.category && { category: e.category }), ...(e.grades && { gradeLevelScope: [...e.grades] }),
     } satisfies CalendarDateResponseDto['calendarEvents'][number],
     detail: { location: e.where, ...(e.run && { responsibleStaffIds: e.run.map((who) => staffNamed(who).id) }), ...(e.expected && { expectedHeadcount: e.expected }) },
+    proposed: { ...(e.agenda && { agenda: e.agenda }), ...(e.notSeen !== undefined && { noticeId: noticeIdOf(e) }) },
   }))
+}
+
+const noticeIdOf = (e: (typeof WEEK_EVENTS)[number]) => relatedId(SCHOOL, `ad${WEEK_EVENTS.indexOf(e).toString(16).padStart(6, '0')}`)
+/** The notices that told families about an event, as edforge #2479's readers answer counts them. */
+export function noticeReaders(noticeId: string) {
+  const e = WEEK_EVENTS.find((x) => x.notSeen !== undefined && noticeIdOf(x) === noticeId)
+  if (!e) return undefined
+  const told = e.expected ?? 0
+  return { noticeId, audience: 'families', audienceCount: told, readCount: told - e.notSeen!, notReadCount: e.notSeen!, acknowledgedCount: 0, otherReadCount: 0 }
 }
 
 /** `forStaff` false leaves out what only staff see, for a parent or student. */
@@ -311,7 +321,8 @@ export const STAFF_LEAVE: readonly LeaveRequestResponseDto[] = [
     const morning = a.reason.endsWith('morning')
     return leaveDto(leaveIdOf(a.staffId), a.staffId, a.reason, {
       reason: a.reason, startDate: a.from, endDate: a.to, totalDays: morning ? 0.5 : daysBetween(a.from, a.to).filter(isSchoolDay).length, status: 'approved', approvedByName: SAMPLE.school.principal, createdAt: STAMP,
-      ...(morning && { durationType: 'half_day_am' }),
+      // returnTime is proposed (edforge #2546): the morning off ends when Period 5 begins.
+      ...(morning && { durationType: 'half_day_am', returnTime: '13:00' }),
     })
   }),
   ...SAMPLE.staffLeaveWaiting.map((l) => leaveDto(l.id, l.staffId, l.type, { startDate: l.from, endDate: l.to, totalDays: l.schoolDays, status: 'pending', createdAt: at(l.askedOn, '08:00') })),

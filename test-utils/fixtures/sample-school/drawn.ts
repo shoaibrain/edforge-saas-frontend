@@ -238,9 +238,10 @@ export const LATEST_RECEIPT = 1214
 
 /**
  * The calendar's week, February 8 to 12, less the counselor's own appointments and staff leave. `staff`
- * marks what only staff see. How many parents have seen a message about an event is not on an event.
+ * marks what only staff see. `agenda` (edforge #2547) and `notSeen`, the parents told in the app who
+ * haven't seen it (#2479), are proposed and answered only behind their switches.
  */
-interface DrawnEvent { day: string; from: string; to: string; what: string; where: string; type?: 'school_program' | 'exam_window' | 'conference_day'; category?: 'academic' | 'assessment' | 'administrative' | 'community'; staff?: true; grades?: readonly string[]; expected?: number; run?: readonly string[] }
+interface DrawnEvent { day: string; from: string; to: string; what: string; where: string; type?: 'school_program' | 'exam_window' | 'conference_day'; category?: 'academic' | 'assessment' | 'administrative' | 'community'; staff?: true; grades?: readonly string[]; expected?: number; run?: readonly string[]; agenda?: string; notSeen?: number }
 export const WEEK_EVENTS: readonly DrawnEvent[] = [
   { day: '2027-02-08', from: '10:00', to: '10:45', what: 'Assembly: Black History Month', where: 'Auditorium', type: 'school_program', expected: 438, run: ['Margaret Whitfield'] },
   { day: '2027-02-08', from: '13:00', to: '14:00', what: 'Library week opens', where: 'Library', category: 'academic', run: ['Sabrina Morales'] },
@@ -254,8 +255,8 @@ export const WEEK_EVENTS: readonly DrawnEvent[] = [
   { day: '2027-02-10', from: '09:00', to: '09:30', what: 'Morning briefing', where: 'Staff room', staff: true, expected: 48, category: 'administrative' },
   { day: '2027-02-10', from: '11:00', to: '11:45', what: 'Library visit, Grade 3', where: 'Library', grades: ['3'], expected: 31, category: 'academic', run: ['Monica Jenkins'] },
   { day: '2027-02-10', from: '11:45', to: '12:15', what: 'Lunch duty', where: 'Dining hall', staff: true, category: 'administrative', run: ['Paul Rivera'] },
-  { day: '2027-02-10', from: '14:45', to: '15:00', what: 'Grade 4 back from the science museum', where: 'Gate 2', type: 'school_program', grades: ['4'], expected: 32 },
-  { day: '2027-02-10', from: '15:30', to: '16:10', what: 'Staff meeting', where: 'Staff room', staff: true, expected: 48, category: 'administrative' },
+  { day: '2027-02-10', from: '14:45', to: '15:00', what: 'Grade 4 back from the science museum', where: 'Gate 2', type: 'school_program', grades: ['4'], expected: 32, notSeen: 3 },
+  { day: '2027-02-10', from: '15:30', to: '16:10', what: 'Staff meeting', where: 'Staff room', staff: true, expected: 48, category: 'administrative', agenda: 'exams and cover' },
   { day: '2027-02-10', from: '16:00', to: '17:00', what: 'Soccer practice, under 14', where: 'Gym', type: 'school_program', expected: 22, run: ['Paul Rivera'] },
   { day: '2027-02-11', from: '09:00', to: '12:00', what: 'Science fair set-up', where: 'Lab and gym', grades: ['10'], category: 'academic', run: ['Walter Lawson'] },
   { day: '2027-02-11', from: '09:30', to: '11:30', what: 'Mock interviews, Grade 12', where: 'Rooms 303 and 304', grades: ['12'], expected: 34, category: 'academic' },

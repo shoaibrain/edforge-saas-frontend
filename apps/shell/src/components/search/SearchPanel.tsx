@@ -103,6 +103,11 @@ export function SearchPanel() {
   const [centerX, setCenterX] = useState<number | undefined>()
   useEffect(() => {
     if (open) {
+      const { seed } = useSearchStore.getState()
+      if (seed) {
+        setQuery(seed)
+        setEverywhere(true)
+      }
       setRecent(staff ? readRecent(schoolId) : [])
       const main = document.getElementById('main-content')?.getBoundingClientRect()
       setCenterX(main && main.width > 0 ? main.left + main.width / 2 : undefined)
