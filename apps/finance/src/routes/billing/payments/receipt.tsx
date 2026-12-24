@@ -44,7 +44,7 @@ import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { calendarKind, dayLabel } from '../../../lib/finance'
-import { moneyRight, decides, type FinancePersona, type MoneyAction } from '../../../lib/money/rights'
+import { moneyRight, decides, type MoneyAction, isFinancePersona, reversalRight } from '../../../lib/money/rights'
 import { useShareReceipt } from '../../../lib/share-receipt'
 import { amountInWords, dollarsInWords } from '../../../utils/amount-in-words'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
@@ -64,7 +64,6 @@ const DOCK_GLYPH = { width: 20, height: 20 }
 const PrintGlyph = (props: LucideProps) => <Printer {...props} style={DOCK_GLYPH} />
 const ShareGlyph = (props: LucideProps) => <Share {...props} style={DOCK_GLYPH} />
 
-const FINANCE: readonly string[] = ['admin', 'principal', 'vice-principal', 'accountant', 'parent']
 
 export default function FinanceReceiptPage() {
   const { paymentId } = useParams({ strict: false }) as { paymentId: string }
@@ -133,7 +132,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
   const money = (n: number) => (Number.isInteger(n) ? formatWhole(n) : format(n))
   const today = useSchoolToday()
 
-  const personas = usePersonas(undefined, schoolId).filter((p): p is FinancePersona => FINANCE.includes(p))
+  const personas = usePersonas(undefined, schoolId).filter(isFinancePersona)
   const right = (action: MoneyAction) => moneyRight(personas, action)
   const flag = useFinanceFlag('finMoneyApprovals')
   const moneyRequests = useMoneyRequests(flag ? schoolId : undefined)
@@ -256,10 +255,10 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
 
   // Same day: the person who takes money may void it. After the day closes the principal does, and the office asks.
   const sameDay = receipt.paidDate.slice(0, 10) === today
-  const voidRight = right(sameDay ? 'void-payment-same-day' : 'void-payment-after-close')
+  const voidRight = reversalRight(personas, sameDay ? 'void-payment-same-day' : 'void-payment-after-close', flag)
   const voidMode = status !== 'completed' || waiting ? null : voidRight === 'do' || decides(voidRight) ? 'do' : voidRight === 'ask' && askLive ? 'ask' : null
-  const refundRight = right('refund')
-  const refundMode = !canRefund(payment) || waiting ? null : decides(refundRight) ? 'do' : refundRight === 'ask' && askLive ? 'ask' : null
+  const refundRight = reversalRight(personas, 'refund', flag)
+  const refundMode = !canRefund(payment) || waiting ? null : refundRight === 'do' || decides(refundRight) ? 'do' : refundRight === 'ask' && askLive ? 'ask' : null
 
   const paper = (
     <ReceiptPaper
