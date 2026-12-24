@@ -365,3 +365,18 @@ describe('what a verifier planted and the judge let through', () => {
     }
   })
 })
+
+describe('a linked phone row', () => {
+  const white = 'background-color: rgb(255, 255, 255)'
+  const rows = {
+    design: `<div class="ef-group"><a class="ef-rowitem" href="#" style="${white}">Ethan Carter</a></div>`,
+    'app list': `<ul><li data-row-id="1"><a href="/s/1" style="${white}">Ethan Carter</a></li></ul>`,
+    'app virtual list': `<div role="list"><div role="listitem"><a href="/s/1" style="${white}">Ethan Carter</a></div></div>`,
+  }
+
+  it.each(Object.entries(rows))('is a row, not a button: %s', (_side, html) => {
+    const marks = read(`<main><h1>Students</h1>${html}</main>`)
+    expect(marks.words).toEqual(['students'])
+    expect((marks.typeLooks as { role: string }[]).map((t) => t.role)).not.toContain('button')
+  })
+})
