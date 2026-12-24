@@ -251,3 +251,18 @@ describe('<Avatar> photo first (R-63)', () => {
     expect(container.querySelector('img')).toHaveAttribute('src', PHOTO)
   })
 })
+
+describe('Avatar sizes follow the frame', () => {
+  it.each([
+    ['sm', 'w-7', 'h-7', 'text-2xs'],
+    ['stack', 'w-8', 'h-8', 'text-2xs'],
+    ['md', 'w-10', 'h-10', 'text-sm'],
+    ['xl', 'w-16', 'h-16', 'text-phone-title3'],
+  ] as const)('%s', (size, w, h, text) => {
+    const { container } = render(<Avatar name="Ryan Bennett" size={size} />)
+    const el = container.firstElementChild as HTMLElement
+    expect(el.className).toContain(w)
+    expect(el.className).toContain(h)
+    expect(el.className).toContain(text)
+  })
+})
