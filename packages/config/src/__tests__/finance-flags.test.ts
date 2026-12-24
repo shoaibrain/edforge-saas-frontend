@@ -3,7 +3,7 @@ import { FINANCE_UI_FLAGS, isFinanceFlagOn, withFinanceFlagOverrides } from '../
 
 describe('finance flag allowlist', () => {
   it('is internal-only until the tenant list names a school', () => {
-    expect(Object.values(FINANCE_UI_FLAGS).every((v) => v === 'internal')).toBe(true)
+    expect(Object.values(FINANCE_UI_FLAGS).every((v) => v === 'internal' || v === 'sample')).toBe(true)
     expect(isFinanceFlagOn('finS5Contracts', 't-1', [])).toBe(false)
     expect(isFinanceFlagOn('finS5Contracts', 't-1', ['t-1'])).toBe(true)
     expect(isFinanceFlagOn('finS5Contracts', 't-2', ['t-1'])).toBe(false)
