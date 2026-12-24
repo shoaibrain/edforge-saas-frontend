@@ -67,7 +67,7 @@ export function useCorrectScore(schoolId: Id, examId: Id) {
 }
 
 /** An exam's sheets, with each one's progress, state and history; one paper's with `examCourseId`. */
-export function useScoreSheets(schoolId: Id, examId: Id, { examCourseId, canRead }: Access & { examCourseId?: string } = {}) {
+export function useExamScoreSheets(schoolId: Id, examId: Id, { examCourseId, canRead }: Access & { examCourseId?: string } = {}) {
   return useKindRead({
     queryKey: scoreKindKeys.sheets(schoolId, examId, examCourseId),
     fetch: () => apiGet<ScoreSheetListResponseDto>(examPath(examId, 'score-sheets'), given({ schoolId, examCourseId }), asStaff),

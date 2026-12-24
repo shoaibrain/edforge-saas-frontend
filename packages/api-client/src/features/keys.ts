@@ -15,6 +15,7 @@ export const FEATURE_KEYS = [
   'acadEnrollGradeCheck',
   'acadEnrollRosterChecks',
   'acadExamScoreEnrollment',
+  'acadScoreSheets',
   'acadStandardIds',
   'acadExitReasonCatalog',
   'acadImportRepeatedRows',
@@ -110,7 +111,6 @@ export const FEATURE_KEYS = [
   'acadAbsenceQueueRoles',
   'acadFeeReminders',
   // Backend release 2 (edforge 4491d229).
-  'acadScoreSheets',
   'acadCalendarAddEvent',
   'acadCoverOffers',
   // Proposed for backend release 2, not built yet: the UI follows the proposed schema in
