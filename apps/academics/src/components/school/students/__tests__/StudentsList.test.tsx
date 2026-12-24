@@ -233,6 +233,14 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     expect(navigate).toHaveBeenCalled()
   })
 
+  it('with no list to search, the dock keeps its own Search name', async () => {
+    touch.value = true
+    data.value = { ...list([], []), total: 0 }
+    await show()
+    expect(getDockPlace()?.find).toBeUndefined()
+    expect(getDockPlace()?.searchLabel).toBeUndefined()
+  })
+
   it('a list that could not load says so with one Try again and no head buttons', async () => {
     const retry = vi.fn()
     data.value = { ...list([], []), total: 0, error: Object.assign(new Error('boom'), { status: 500, response: { status: 500 } }), retry }

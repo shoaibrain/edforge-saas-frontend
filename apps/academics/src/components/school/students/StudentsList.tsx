@@ -258,7 +258,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
           matches: data.loading && total === 0 ? undefined : rows.length,
           wider: chosenPreset && rows.length === 0 ? { label: chosenPreset, onPress: () => url.setPreset(undefined) } : undefined,
         }
-  useDockPlace(docked ? { shape: 'list', kind: 'Student', searchLabel: t('studentsList.search'), find, jobs: admit ? { [t('studentsList.admit')]: { onPress: toAdmit, icon: UserPlus } } : undefined } : null)
+  useDockPlace(docked ? { shape: 'list', kind: 'Student', searchLabel: find && t('studentsList.search'), find, jobs: admit ? { [t('studentsList.admit')]: { onPress: toAdmit, icon: UserPlus } } : undefined } : null)
   // Figure parity (S3-21): the school's enrolled students, read the same on every width.
   const subLine = sub && !teacher && enrolled !== null && !empty ? <Figure name="students" value={enrolled}>{sub}</Figure> : sub
   const time = data.updatedAt ? formatSchoolTime(new Date(data.updatedAt), { language: i18n.language }) : ''
