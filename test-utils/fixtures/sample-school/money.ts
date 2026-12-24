@@ -1,0 +1,71 @@
+/**
+ * The sample school's late invoices and this morning's payments (figures in `drawn.ts`), in the
+ * published shapes. Every other invoice and payment of the year is not held here.
+ *
+ * Test only: never import this from application code.
+ */
+
+import type { BillingAccount, Invoice, Payment } from '@aibrains/shared-types'
+import { SAMPLE, name, relatedId, sampleFamily, sampleStudent, staffNamed, studentNamed } from '.'
+import { at } from './day'
+import { COUNTER_TODAY, LATEST_RECEIPT, LATE_BILLS } from './drawn'
+
+const SCHOOL = SAMPLE.school.id
+const TODAY = SAMPLE.now.date
+const currency = SAMPLE.school.currency as Invoice['currency']
+const MONTHS = {
+  Nov: { name: 'November', issued: '2026-11-10', due: '2026-11-30', id: 'b1100000' },
+  Dec: { name: 'December', issued: '2026-12-10', due: '2026-12-30', id: 'b1200000' },
+  Jan: { name: 'January', issued: '2027-01-10', due: '2027-01-30', id: 'b0100000' },
+} as const
+/** Tuition is billed each month from August, so six bills have gone out before February's. */
+const BILLS_SENT = 6
+const accountId = (studentId: string) => relatedId(studentId, 'ac000000')
+export const daysLate = (due: string) => Math.max(0, Math.round((Date.parse(TODAY) - Date.parse(due)) / 86_400_000))
+
+let undrawn = 500
+/** The 24 late invoices, the oldest first. */
+export const LATE_INVOICES: readonly Invoice[] = LATE_BILLS.flatMap(({ student, lines, months, drawn }) => {
+  const s = studentNamed(student)
+  return months.map((m): Invoice => {
+    const month = MONTHS[m]
+    const id = relatedId(s.id, month.id)
+    const lineItems = Object.entries(lines).map(([what, amount], i) => ({
+      id: relatedId(id, `b2${String(i).padStart(6, '0')}`), feeStructureId: relatedId(SCHOOL, `fe${String(i).padStart(6, '0')}`),
+      description: what === 'Tuition' ? `${month.name} tuition` : what, amount, quantity: 1, discount: 0, taxRate: 0, taxAmount: 0, total: amount,
+      feeType: what === 'Tuition' ? 'tuition' : what === 'Residence' ? 'hostel' : 'transport',
+    }))
+    const total = lineItems.reduce((n, l) => n + l.total, 0)
+    return {
+      id, invoiceNumber: `INV-2026-${drawn?.[m] ?? String(++undrawn).padStart(4, '0')}`, studentAccountId: accountId(s.id), studentId: s.id, studentName: name(s), schoolId: SCHOOL, schoolName: SAMPLE.school.name,
+      academicYear: SAMPLE.year.name, billingPeriod: `${month.name} ${month.due.slice(0, 4)}`, gradeLevel: s.gradeLevel, lineItems, subtotal: total, taxTotal: 0, discountTotal: 0, grandTotal: total, amountPaid: 0, amountDue: total,
+      currency, dueDate: month.due, issuedDate: month.issued, status: 'overdue', createdAt: at(month.issued, '09:00'), updatedAt: at(month.due, '23:59'),
+    }
+  })
+}).sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+
+/** The 14 accounts with something late, the longest late first. */
+export const LATE_ACCOUNTS: readonly BillingAccount[] = LATE_BILLS.map(({ student, months }): BillingAccount => {
+  const s = studentNamed(student)
+  const mine = LATE_INVOICES.filter((i) => i.studentId === s.id)
+  const owed = mine.reduce((n, i) => n + i.amountDue, 0)
+  return {
+    id: accountId(s.id), studentId: s.id, schoolId: SCHOOL, studentName: name(s), studentFullName: name(s), studentNumber: s.studentNumber, gradeLevel: s.gradeLevel, studentStatus: 'active',
+    balance: owed, totalPaid: (BILLS_SENT - months.length) * mine[0].grandTotal, lastPaymentDate: { Nov: '2026-10-28', Dec: '2026-11-30', Jan: '2026-12-30' }[months[0]],
+    overdueAmount: owed, openInvoiceCount: mine.length, oldestDueDate: mine[0].dueDate, daysLate: daysLate(mine[0].dueDate),
+    createdAt: at(SAMPLE.year.startDate, '08:00'), updatedAt: at(TODAY, '08:00'),
+  }
+}).sort((a, b) => b.daysLate! - a.daysLate! || b.overdueAmount! - a.overdueAmount!)
+
+const GATEWAY = { card: 'stripe', apple_pay: 'stripe', cash: 'cash', check: 'cheque', bank: 'bank_transfer' } as const
+/** This morning's 14 payments, the latest first. */
+export const PAYMENTS_TODAY: readonly Payment[] = COUNTER_TODAY.map((p, i): Payment => {
+  const s = studentNamed(p.student)
+  const taken = at(TODAY, p.at)
+  const by = SAMPLE.personas.find((x) => x.staffId === staffNamed('Kevin Doyle').id)!
+  return {
+    id: relatedId(s.id, 'c0000000'), invoiceId: relatedId(s.id, 'b3000000'), studentAccountId: accountId(s.id), schoolId: SCHOOL, amount: p.amount, currency, gateway: GATEWAY[p.by], status: 'completed',
+    paidAt: taken, paidBy: by.userId, createdByName: name(by), payerName: name(sampleFamily(sampleStudent(s.id).familyId).guardians[0]), receiptNumber: `R-${LATEST_RECEIPT - i}`, metadata: {}, refunds: [],
+    studentId: s.id, studentName: name(s), gradeLevel: s.gradeLevel, createdAt: taken, updatedAt: taken,
+  }
+})
