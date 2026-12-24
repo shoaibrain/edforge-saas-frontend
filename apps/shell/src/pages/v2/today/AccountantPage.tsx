@@ -194,7 +194,12 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
             {till && (
               <section aria-labelledby="drawer" className="flex flex-col items-start gap-0.5 rounded-2xl border-[0.5px] border-separator bg-background-secondary px-4.5 pb-3 pt-4">
                 <h2 id="drawer" className="ef-display m-0 text-lg font-semibold leading-6.5 tracking-[-0.01em]">{t('accountantToday.drawer')}</h2>
-                <p className="m-0 mt-1.5 text-[28px] font-semibold leading-8 tracking-[-0.02em] tabular-nums">{money(till.netCollected)}</p>
+                <p
+                  className={
+                    /* allow-arbitrary-spacing: the drawer's figure, kit/shell.css .dr-fig (28px) */
+                    'm-0 mt-1.5 text-[28px] font-semibold leading-8 tracking-[-0.02em] tabular-nums'
+                  }
+                >{money(till.netCollected)}</p>
                 <p className="m-0 mb-1.5 mt-0.5 text-phone-footnote leading-4.5 text-text-secondary">
                   {[
                     t('accountantToday.inPayments', { count: till.totalCount, n: n(till.totalCount) }),
