@@ -6,7 +6,7 @@
  */
 import { useMemo, useState } from 'react'
 import { CloudOff, Plus } from 'lucide-react'
-import { useFramePage } from '@edforge/config/dock-place'
+import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { addIsoDays, useSchoolToday } from '@edforge/date-utils'
 import {
   CALENDAR_ERROR_WORDS,
@@ -16,20 +16,22 @@ import {
   CalendarSkeleton,
   cn,
   ErrorState,
+  HeadControls,
   InlineAlert,
   LoadingState,
   Segmented,
   TimeActions,
   useCalendarFilters,
   useIsPhone,
+  useMediaQuery,
   useOnlineStatus,
   useTimeKeys,
   VIEW_KEYS,
   type CalendarRange,
   type TimePeriod,
 } from '@edforge/ui'
-import { useDockPlace } from '@edforge/config/dock-place'
 import { isTermDate, useCalendarRead, useOwnPeriods, useSchoolBell, useSchoolDates, useSchoolTerm, useSchoolWeek } from '../../../components/calendar'
+import { SchoolLine } from '../../../components/layout/SchoolLine'
 import type { V2Role } from '../../../config/nav-v2'
 import { useParentChildren } from '../../../hooks/useParentChildren'
 import { useSettings } from '../../../lib/shell-context'
@@ -56,6 +58,8 @@ export function CalendarPage({ role }: { role: V2Role }) {
   const today = useSchoolToday()
   const clock = useSchoolClock()
   const phone = useIsPhone()
+  // The dock carries Add on a phone and an iPad.
+  const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
   const online = useOnlineStatus()
   const { children } = useParentChildren()
   const dates = useMemo(() => createDates(settings?.calendarSystem), [settings?.calendarSystem])
@@ -206,6 +210,13 @@ export function CalendarPage({ role }: { role: V2Role }) {
     }
   }
 
+  const time = {
+    view,
+    ...keys,
+    views: <Segmented fit aria-label={WORDS.view} options={SEGMENTS} value={view === 'schedule' ? null : view} onChange={show} />,
+    onSchedule: () => place.move({ view: view === 'schedule' ? period : 'schedule' }),
+  }
+
   return (
     <div className="flex flex-col">
       <div className="flex flex-wrap items-end gap-3 pb-5 pt-2 phone:pb-3.5 phone:pt-0">
@@ -220,18 +231,16 @@ export function CalendarPage({ role }: { role: V2Role }) {
               {WORDS.title}
             </h1>
           )}
+          {!phone && <SchoolLine />}
           <p className="mb-0 mt-1 text-sm leading-6 text-text-secondary phone:mt-0">
             <DateLine period={when} place={where} day={day} onDay={(next) => place.move({ day: next })} />
           </p>
         </div>
         <TimeActions
+          {...time}
           className="phone:hidden"
-          view={view}
-          {...keys}
-          views={<Segmented fit aria-label={WORDS.view} options={SEGMENTS} value={view === 'schedule' ? null : view} onChange={show} />}
-          onSchedule={() => place.move({ view: view === 'schedule' ? period : 'schedule' })}
-          add={
-            event.allowed ? (
+          {...(!touch && {
+            add: event.allowed ? (
               <a
                 href={online ? place.hrefOf({ all: place.all, add: true }) : undefined}
                 role={online ? undefined : 'link'}
@@ -241,20 +250,23 @@ export function CalendarPage({ role }: { role: V2Role }) {
                   press.preventDefault()
                   if (online) event.start()
                 }}
-                className={cn('ef-btn touch:hidden', quiet ? 'gray' : 'filled')}
+                className={cn('ef-btn', quiet ? 'gray' : 'filled')}
               >
                 <Plus aria-hidden="true" />
                 {ADD_WORDS.add}
               </a>
-            ) : undefined
-          }
-          addRoom={
-            <span className="ef-btn">
-              <Plus />
-              {WORDS.addRoom}
-            </span>
-          }
+            ) : undefined,
+            addRoom: (
+              <span className="ef-btn">
+                <Plus />
+                {WORDS.addRoom}
+              </span>
+            ),
+          })}
         />
+        <HeadControls>
+          <TimeActions {...time} />
+        </HeadControls>
       </div>
       <div className="flex flex-col gap-3.5">
         {!online && (
