@@ -1,0 +1,92 @@
+/**
+ * The parts of the leader's Today beside the day: the eyebrow, the usual jobs,
+ * the late-bills need and the counter this morning, in the approved words
+ * (design 2.0.1 + Shell 23, admin and principal). Pure strings and places;
+ * the page adds the glyphs. Anything not read is left off, never said as zero.
+ */
+import { figureValue, type Figure } from '@edforge/api-client/hooks'
+import { clock, plural } from './words'
+
+/** Only the morning's eyebrow is drawn; after noon the lead goes without one (gap filed). */
+export function leaderEyebrow(now: string): string | null {
+  return Number(now.slice(0, 2)) < 12 ? 'This morning, so far' : null
+}
+
+export type JobGlyph = 'payment' | 'admit' | 'message' | 'cover' | 'event'
+
+export interface LeaderJob {
+  key: string
+  label: string
+  to: string
+  glyph: JobGlyph
+}
+
+const JOB: Record<JobGlyph, Omit<LeaderJob, 'glyph'>> = {
+  payment: { key: 'payment', label: 'Take a payment', to: 'counter' },
+  admit: { key: 'admit', label: 'Admit a student', to: 'admit' },
+  message: { key: 'message', label: 'Message parents', to: 'send-to-families/notice' },
+  cover: { key: 'cover', label: 'Find a cover', to: 'timetable/cover' },
+  event: { key: 'event', label: 'Add an event', to: 'calendar/day' },
+}
+
+/** The admin runs the office; the principal and vice principal run the day (no money job). */
+export function leaderJobs(persona: 'admin' | 'principal' | 'vice-principal', { takesPayments }: { takesPayments: boolean }): LeaderJob[] {
+  const glyphs: JobGlyph[] = persona === 'admin' ? [...(takesPayments ? (['payment'] as const) : []), 'admit', 'message'] : ['cover', 'message', 'event']
+  return glyphs.map((g) => ({ ...JOB[g], glyph: g }))
+}
+
+export interface NeedWords {
+  key: string
+  title: string
+  sub?: string
+  subTone?: 'warning'
+  action: { label: string; to: string }
+}
+
+/** "24 invoices are late · $143,280". Only when both the count and what is owed were read. */
+/** `upTo`: the most days any of them is late, from the account ranked first by lateness. */
+export function lateBillsNeed(count: Figure, amount: Figure, money: (n: number) => string, upTo?: number): NeedWords | null {
+  const n = figureValue(count), owed = figureValue(amount)
+  if (n === undefined || owed === undefined || n === 0) return null
+  return {
+    key: 'late-bills',
+    title: n === 1 ? '1 invoice is late' : `${n.toLocaleString('en-US')} invoices are late`,
+    sub: upTo && upTo > 0 ? `${money(owed)} · up to ${plural(upTo, 'day')} late` : money(owed),
+    subTone: 'warning',
+    action: { label: n === 1 ? 'See the late invoice' : `See ${n} late invoices`, to: 'accounts/by-bill#late' },
+  }
+}
+
+export interface CounterPayment {
+  paymentId: string
+  /** "Blake Bennett, 10 A" */
+  who: string
+  /** "Card", "Apple Pay" */
+  method: string
+  /** "HH:MM" at the school. */
+  at: string
+  amount: number
+}
+
+export interface CounterWords {
+  title: string
+  summary: string
+  rows: Array<{ key: string; title: string; sub: string; value: string; to: string; initials: string }>
+  foot?: { text: string; label: string; to: string; aria: string }
+}
+
+const initials = (who: string) => who.split(',')[0].split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
+
+export const COUNTER_TITLE = 'The counter this morning'
+
+/** "The counter this morning": the count and total so far, the latest two. */
+export function counterWords(o: { count: number; total: number; asOf: string; latest: readonly CounterPayment[] }, money: (n: number) => string): CounterWords | null {
+  if (o.count === 0) return null
+  const latest = o.latest.slice(0, 2)
+  return {
+    title: COUNTER_TITLE,
+    summary: `${plural(o.count, 'payment')}, ${money(o.total)}, as of ${clock(o.asOf)}.`,
+    rows: latest.map((p) => ({ key: p.paymentId, title: p.who, sub: p.method ? `${p.method} · ${clock(p.at)}` : clock(p.at), value: money(p.amount), to: `receipt/${p.paymentId}`, initials: initials(p.who) })),
+    foot: o.count > latest.length ? { text: `Latest ${latest.length} of ${o.count}`, label: 'See all', to: 'payments', aria: 'See all payments this morning, in Finance' } : undefined,
+  }
+}

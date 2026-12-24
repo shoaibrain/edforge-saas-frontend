@@ -927,6 +927,32 @@ describe('Design 2.0.2: hold Today or Back, and a pushed screen in the v2 frame'
     expect(take).toHaveBeenCalledOnce()
   })
 
+  for (const device of ['phone', 'ipad'] as const) {
+    it(`${device}: a page that says it is pushed, with its way back, gets the pushed dock on any route`, () => {
+      const change = vi.fn()
+      const back = vi.fn()
+      v2('/academics/students', PRINCIPAL)
+      chrome = publishPhoneChrome({ chrome: 'pushed', title: 'Attendance', hideTabBar: false, pageBack: { label: 'Grade 8 B', onPress: back }, secondaryAction: { label: 'Change attendance', onPress: change } })
+      renderDock(device)
+      expect(row()).toHaveAttribute('data-dock', 'context')
+      expect(screen.queryByRole('group', { name: 'Academics' })).toBeNull()
+      expect(parts()).toEqual(['Back to Grade 8 B', 'Change attendance'])
+      expect(dockOwnsBack()).toBe(true)
+      fireEvent.click(screen.getByRole('button', { name: 'Change attendance' }))
+      expect(change).toHaveBeenCalledOnce()
+      fireEvent.click(screen.getByRole('button', { name: 'Back to Grade 8 B' }))
+      expect(back).toHaveBeenCalledOnce()
+    })
+  }
+
+  it('a pushed frame without its way back keeps the route\'s dock', () => {
+    v2('/academics/students', PRINCIPAL)
+    chrome = publishPhoneChrome({ chrome: 'pushed', title: 'Students', hideTabBar: false })
+    renderDock()
+    expect(screen.getByRole('group', { name: 'Academics' })).toBeInTheDocument()
+    expect(dockOwnsBack()).toBe(false)
+  })
+
   it('holding Back opens Go back to: Today, the pages you came through, the page Back opens last', () => {
     vi.useFakeTimers()
     for (const [href, label] of [['/home', 'Today'], ['/people/staff', 'Staff'], ['/academics/students', 'Students']]) {

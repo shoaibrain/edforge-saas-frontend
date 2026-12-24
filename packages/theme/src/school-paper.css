@@ -71,6 +71,8 @@
   .sp-hint { display: none; }
 }
 
+/* A person with no photo on a paper: the initials on the paper's own light ground, in every theme (kit photoOf). */
+.sp-initials { background: #e6e9ea; color: #55606a; }
 /* The check code on a printed paper (CheckCode): ink on white in both themes, the line under it in the paper's grey. */
 .sp-check { display: flex; flex-direction: column; gap: 2px; width: 70px; }
 .sp-qr { width: 100%; display: block; }

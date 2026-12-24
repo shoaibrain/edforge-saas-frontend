@@ -51,6 +51,30 @@ describe('WhoField families', () => {
   })
 })
 
+describe('WhoField closing', () => {
+  it('leaves no timer behind when the field goes away before the list closes', () => {
+    vi.useFakeTimers()
+    const { box } = setup()
+    fireEvent.focus(box)
+    const before = vi.getTimerCount()
+    fireEvent.blur(box)
+    expect(vi.getTimerCount()).toBe(before + 1)
+    cleanup()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('keeps the list open when the field is focused again before it closes', () => {
+    vi.useFakeTimers()
+    const { box } = setup()
+    fireEvent.focus(box)
+    fireEvent.change(box, { target: { value: 'chaudhary' } })
+    fireEvent.blur(box)
+    fireEvent.focus(box)
+    act(() => vi.advanceTimersByTime(200))
+    expect(screen.getByRole('listbox')).toBeInTheDocument()
+  })
+})
+
 describe('WhoField Enter', () => {
   it('adds the first match, the family before its children', () => {
     const { onChange, box } = setup()
