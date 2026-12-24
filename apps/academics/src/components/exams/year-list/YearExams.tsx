@@ -23,6 +23,7 @@ import {
   usePageActions,
   type BarAction,
 } from '@edforge/ui'
+import { useFramePage } from '@edforge/config/dock-place'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { STAGE_KEYS, type ExamRow, type ExamStageIndex } from '../../../lib/exams/exams-list'
 import { useExamsList } from './useExamsList'
@@ -111,6 +112,7 @@ export function YearExams() {
   const navigate = useNavigate()
   const phone = useIsPhone()
   const list = useExamsList()
+  useFramePage()
   const num = (n: number) => new Intl.NumberFormat(i18n.language).format(n)
   const stageLabel = (stage: ExamStageIndex) => t(`examsList.stages.${STAGE_KEYS[stage]}`)
 
@@ -215,7 +217,7 @@ export function YearExams() {
     )
 
   return (
-    <div className="flex flex-col gap-4 p-6 pb-24">
+    <div className="flex flex-col gap-4">
       <PageHero
         variant="page"
         title={t('examsList.title')}
