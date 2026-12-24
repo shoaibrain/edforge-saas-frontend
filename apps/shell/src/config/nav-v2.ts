@@ -135,6 +135,12 @@ export function routeOnUat(placeId: string, role: V2Role): string | null {
   return route in ON_UAT ? ON_UAT[route] : route
 }
 
+/** Sign-in lands on /home: where a role's Today is another page on uat (a parent's family overview), that page, so Today is lit. */
+export function todayRedirect(role: V2Role | null): string | null {
+  const today = role ? routeOnUat('today', role) : null
+  return today && today !== '/home' ? today : null
+}
+
 /**
  * A design link (`place`, `place/view`, either with `#anchor`, as Today's
  * buttons name them in the design's places/links.json) as a URL on uat, or

@@ -221,6 +221,11 @@ test.describe('Portal home — Parent', () => {
   // Design 2.0.2: Today, Fees, Messages and Calendar, then Settings. Messages and the family's calendar have no page
   // on uat yet (/calendar sends a parent to attendance), so neither is drawn.
   test('a parent gets Today, Fees and Settings, on Settings pages too', async ({ page }) => {
+    // Sign-in lands on /home; a parent's Today is the family overview, and it is lit there.
+    await page.goto('/home')
+    await expect(page).toHaveURL(/\/parent-portal$/)
+    await expect(sidebar(page).getByRole('link', { name: 'Today', exact: true })).toHaveAttribute('aria-current', 'page')
+
     for (const path of ['/home', '/settings/account']) {
       await page.goto(path)
       const nav = sidebar(page)

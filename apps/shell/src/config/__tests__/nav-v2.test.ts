@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import enNav from '../../../../../packages/i18n/src/locales/en/nav.json'
 import neNav from '../../../../../packages/i18n/src/locales/ne/nav.json'
 import NAV from '../nav-v2.json'
-import { NAV_DESIGN, ON_UAT, modulePlaces, placeAtPath, rolePlaces, routeOnUat, v2Lit, v2NavGroups, v2Role, type V2Module, type V2Role } from '../nav-v2'
+import { NAV_DESIGN, ON_UAT, modulePlaces, placeAtPath, rolePlaces, routeOnUat, todayRedirect, v2Lit, v2NavGroups, v2Role, type V2Module, type V2Role } from '../nav-v2'
 
 const ids = (places: { id: string }[]) => places.map((p) => p.id)
 const tabs = enNav.phoneTabs as Record<string, string>
@@ -79,6 +79,12 @@ describe('rolePlaces: each role dock, Calendar last (DK-15)', () => {
 
   it("a family's Today and Fees open the family pages on uat", () => {
     expect(rolePlaces('parent').dock.map((p) => p.href)).toEqual(['/parent-portal', '/parent-portal/fees'])
+  })
+
+  it('sign-in lands on /home, so only a role whose Today is another page is sent on', () => {
+    expect(todayRedirect('parent')).toBe('/parent-portal')
+    for (const role of ['admin', 'principal', 'teacher', 'accountant', 'student'] as const) expect(todayRedirect(role)).toBeNull()
+    expect(todayRedirect(null)).toBeNull()
   })
 
   it('more and the sidebar foot: Settings under the rule for everyone who has it, Messages once its page lands', () => {
