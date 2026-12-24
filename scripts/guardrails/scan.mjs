@@ -10,6 +10,7 @@ import {
   findGradientClasses,
   findHonorifics,
   findLegacyStatusChips,
+  findLegacySelects,
   findRollWording,
   findSlopTags,
   findTertiaryOnTertiary,
@@ -56,6 +57,7 @@ export const SOURCE_RULES = [
   'deps/no-react-spring',
   'boundaries/country-branch',
   'ui/legacy-status-chip',
+  'ui/legacy-select',
   'edfi/local-dto',
 ]
 
@@ -121,6 +123,7 @@ export function scanSource(path, src) {
   src.split('\n').forEach((text, i) => {
     if (isCountryBranch(text)) add('boundaries/country-branch', i + 1, text.trim())
     for (const tag of findLegacyStatusChips(text)) add('ui/legacy-status-chip', i + 1, `<${tag}> — use StatusWord`)
+    for (const tag of findLegacySelects(text)) add('ui/legacy-select', i + 1, `<${tag}> — use NativeSelect (ruling 00:26)`)
     const dto = text.match(LOCAL_DTO)
     if (dto) add('edfi/local-dto', i + 1, `${dto[1]} — import the shape from @aibrains/shared-types`)
   })
