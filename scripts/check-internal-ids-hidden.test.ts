@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { listedIds, scan } from './check-internal-ids-hidden.mjs'
+import { buildList, listedIds, scan } from './check-internal-ids-hidden.mjs'
 
 const dirs: string[] = []
 const built = (files: Record<string, string>) => {
@@ -42,5 +42,12 @@ describe('no listed tenant id is in the build output', () => {
     expect(pass.code).toBe(0)
     expect(pass.out).toMatch(/pass/)
     expect(pass.out).not.toMatch(/tenant-test-1/)
+  })
+
+  it('reads the list from the shell .env files as well as the environment, as the bundler does', async () => {
+    const shell = built({ '.env.local': 'VITE_INTERNAL_TENANT_IDS=file-id-1, file-id-2\n', '.env.development': 'VITE_INTERNAL_TENANT_IDS=dev-id-1\n' })
+    expect((await buildList(shell, {})).sort()).toEqual(['dev-id-1', 'file-id-1', 'file-id-2'])
+    expect((await buildList(shell, { VITE_INTERNAL_TENANT_IDS: 'env-id-1' })).sort()).toEqual(['dev-id-1', 'env-id-1', 'file-id-1', 'file-id-2'])
+    expect(await buildList(built({ 'a.txt': '' }), {})).toEqual([])
   })
 })
