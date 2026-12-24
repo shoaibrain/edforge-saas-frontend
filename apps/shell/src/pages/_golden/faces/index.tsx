@@ -2,7 +2,7 @@
  * Faces golden page (S1-layouts): the Faces kit (RollCall, RC-1..RC-8) as the locked
  * `academics-classes-rollcall` frame draws it, Grade 8 B at Alder Ridge School on Wed Feb 10, 2027.
  * The design gate calibrates the Faces layout on this page. `?state=` picks the frame:
- * default, saved, empty, offline, and from Academics hand-in 23 notes, saving and changing.
+ * default, saved, empty, offline, and from Academics hand-in 23 notes, saving, changing and save-error.
  */
 import { useMemo, useState } from 'react'
 import { useRouterState } from '@tanstack/react-router'
@@ -48,6 +48,7 @@ export default function FacesGolden() {
         saveLabel={state === 'changing' ? 'Save changes' : 'Save attendance'}
         onSave={() => undefined}
         saving={state === 'saving'}
+        saveFail={state === 'save-error' ? { title: "Couldn't save attendance.", detail: 'Your marks are kept.' } : undefined}
         pending={state === 'offline'}
         saved={saved}
         changeNote={

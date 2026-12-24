@@ -1,7 +1,7 @@
 /** The Faces golden page's class: Grade 8 B as the locked `academics-classes-rollcall` frame draws it. */
 import type { AttendanceRollEntry } from '@edforge/ui'
 
-export const FACES_STATES = ['default', 'saved', 'empty', 'offline', 'notes', 'saving', 'changing'] as const
+export const FACES_STATES = ['default', 'saved', 'empty', 'offline', 'notes', 'saving', 'changing', 'save-error'] as const
 export type FacesState = (typeof FACES_STATES)[number]
 
 const CLASS = [
