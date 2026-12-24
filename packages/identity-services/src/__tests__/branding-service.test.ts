@@ -55,7 +55,7 @@ describe('getBranding (M2.2)', () => {
   it('returns the BrandingResponse payload from apiGet verbatim', async () => {
     const payload: BrandingResponse = {
       branding: {
-        formalName: 'Saraswati Higher Secondary School',
+        formalName: 'Alder Ridge School',
         colorPalette: { primary: '#1D9E75', accent: '#378ADD' },
         brandingVersionId: 'v-1',
       },
@@ -90,7 +90,7 @@ describe('updateBranding (M3.1)', () => {
   })
 
   it('calls PATCH /schools/:schoolId/branding with the partial body', async () => {
-    const body: UpdateBrandingRequest = { formalName: 'Saraswati Higher Secondary School' }
+    const body: UpdateBrandingRequest = { formalName: 'Alder Ridge School' }
     apiPatchMock.mockResolvedValueOnce({ branding: null })
     await updateBranding('school-1', body)
     expect(apiPatchMock).toHaveBeenCalledTimes(1)
