@@ -12,6 +12,7 @@ import { useAcademicsI18n } from '../../../lib/i18n'
 import { useGradingPeriods } from '../../../hooks/useSchool'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useSectionGradeMismatches } from '../../../hooks/useSectionRules'
+import { useSectionsSummary } from '../../../hooks/useSections'
 import { pickTerm, periodId, sortPeriods, type ProgressPeriod } from '../../../lib/progress'
 import { usePhoneClasses, type PhoneClasses } from '../classrooms/usePhoneClasses'
 import { classNames, earlyGrades, sortClasses, type ClassRow } from './classes-model'
@@ -35,6 +36,8 @@ export interface Classes {
   adds: boolean
   termName: string | null
   mismatches: GradeMismatch[]
+  /** Classes where no classroom has had any classwork this term (leaders only). */
+  noWork: ReadonlySet<string>
   /** A number in the UI language's digits. */
   num: (n: number) => string
   digits: (s: string) => string
@@ -111,5 +114,12 @@ export function useClasses(): Classes {
     return out
   }, [report.data, rows])
 
-  return { data, rows, persona, adds, termName, mismatches, num, digits }
+  // A class counts only when the server says so for each of its classrooms: an unknown one is not "none".
+  const summary = useSectionsSummary({ schoolId: data.schoolId, academicYearId: data.yearId, include: 'classwork' }, persona === 'lead' && !!data.yearId)
+  const noWork = useMemo(() => {
+    const has = new Map((summary.data?.items ?? []).map((i) => [i.sectionId, i.classwork?.hasAnyThisTerm]))
+    return new Set(rows.filter((r) => r.classroomIds.length > 0 && r.classroomIds.every((id) => has.get(id) === false)).map((r) => r.id))
+  }, [summary.data, rows])
+
+  return { data, rows, persona, adds, termName, mismatches, noWork, num, digits }
 }

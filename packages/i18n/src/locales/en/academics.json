@@ -6746,7 +6746,8 @@
       "all": "All",
       "marked": "Attendance in",
       "notMarked": "Not marked",
-      "toFix": "To fix"
+      "toFix": "To fix",
+      "noClasswork": "No classwork yet"
     },
     "group": {
       "range": "{{from}} to {{to}}",

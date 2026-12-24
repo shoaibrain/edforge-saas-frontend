@@ -23,6 +23,8 @@ export interface ClassesSheetOptions {
   grades: readonly { value: string; label: string }[]
   /** The day is a school day with its overview read: the attendance presets mean something. */
   dayKnown: boolean
+  /** How many classes have no classwork this term; the preset is offered only above zero. */
+  noWork?: number
   /** Remind is on for this school and this person (`acadAttendanceNudge`). */
   canRemind: boolean
   /** The time a class's teacher was reminded today, once Remind has gone. */
@@ -237,6 +239,7 @@ export function classesSheet(o: ClassesSheetOptions): TableSheet<ClassRow> {
               : []),
             { value: 'tofix', label: t('classes.presets.toFix') },
           ],
+          ...(o.noWork ? { alert: { value: 'nowork', label: t('classes.presets.noClasswork') } } : {}),
         },
     filters: [{ key: 'grade', label: t('classes.grade.label'), all: t('classes.grade.all'), choices: o.grades }],
     bulk,

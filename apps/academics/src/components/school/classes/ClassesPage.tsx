@@ -155,7 +155,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
   const phone = useIsPhone()
   const online = useOnlineStatus()
   const raw = useSearch({ strict: false }) as Record<string, unknown>
-  const { data, rows, persona, num, digits, mismatches } = c
+  const { data, rows, persona, num, digits, mismatches, noWork } = c
   const counselor = persona === 'counselor'
   // edforge #2465 (PR 1611): one nudge per class, each answering for itself.
   const remindOn = useFeature('acadAttendanceNudge') && persona === 'lead'
@@ -243,6 +243,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
         counselor,
         grades,
         dayKnown,
+        noWork: noWork.size,
         canRemind: remindOn,
         href: (r: ClassRow) => router.buildLocation({ to: '/classrooms/$sectionId', params: { sectionId: r.id } } as never).publicHref,
         remindedAt: (r: ClassRow) => remindedAt.get(r.id),
@@ -254,17 +255,17 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
         onPrint: (r) => void print(r),
         onExport: exportRows,
       }),
-    [t, num, counselor, grades, dayKnown, remindOn, remindedAt, mismatchOf, digits, remind, print, exportRows, router],
+    [t, num, counselor, grades, dayKnown, noWork, remindOn, remindedAt, mismatchOf, digits, remind, print, exportRows, router],
   )
 
   const url = useTableUrlState(raw, go, sheet)
   const grade = url.filter('grade')
   const narrowed = useMemo(() => rows.filter((r) => (!grade || r.grade === grade) && matchesSearch(r, url.query.q, r.grade ? gradeWord(r.grade, t, digits) : '')), [rows, grade, url.query.q, t, digits])
-  const shown = useMemo(() => narrowed.filter((r) => matchesPreset(r, url.preset, mismatched)), [narrowed, url.preset, mismatched])
+  const shown = useMemo(() => narrowed.filter((r) => matchesPreset(r, url.preset, mismatched, noWork)), [narrowed, url.preset, mismatched, noWork])
   // Counts don't change while searching (C-3): they count the whole list.
   const counts = useMemo(
-    () => ({ '': rows.length, marked: rows.filter((r) => matchesPreset(r, 'marked', mismatched)).length, not: rows.filter((r) => matchesPreset(r, 'not', mismatched)).length, tofix: rows.filter((r) => matchesPreset(r, 'tofix', mismatched)).length }),
-    [rows, mismatched],
+    () => ({ '': rows.length, marked: rows.filter((r) => matchesPreset(r, 'marked', mismatched)).length, not: rows.filter((r) => matchesPreset(r, 'not', mismatched)).length, tofix: rows.filter((r) => matchesPreset(r, 'tofix', mismatched)).length, nowork: noWork.size }),
+    [rows, mismatched, noWork],
   )
   const groups = useMemo(() => classGroups(shown, rows, t, num, digits, !counselor), [shown, rows, t, num, digits, counselor])
 
