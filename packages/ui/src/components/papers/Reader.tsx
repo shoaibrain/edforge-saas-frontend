@@ -548,7 +548,7 @@ export function Question({ title, text, answers, other, field, save, onAnswer }:
         >
           <label>
             {field}
-            <PlainInput ref={input} name="v" autoComplete="off" />
+            <PlainInput ref={input} className="ed-in" name="v" autoComplete="off" />
           </label>
           <button type="submit">{save ?? t('papers.save')}</button>
         </form>
