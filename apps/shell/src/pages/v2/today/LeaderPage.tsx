@@ -6,7 +6,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { Banknote, CalendarPlus, FileText, MessageSquare, UserPlus, Users } from 'lucide-react'
 import { usePermissionCheck } from '@edforge/abac'
-import { Avatar, OverviewPill } from '@edforge/ui'
+import { Avatar, OverviewPill, buttonVariants } from '@edforge/ui'
 import { useAttendanceToday, useStaffToday, useStudentsEnrolled, known } from '@edforge/api-client/hooks'
 import { schoolToday, weekDays } from '@edforge/date-utils'
 import { useLateBills, usePaymentsSummary } from '@edforge/finance-services'
@@ -71,7 +71,7 @@ function staffBlock(away: StaffAway, href: PlaceHref): LeaderTodayView['blocks']
 }
 
 const PARTS: TodayParts = {
-  Filled: ({ to, children }) => <a className="ef-sbtn filled" href={to}>{children}</a>,
+  Filled: ({ to, children }) => <a className={buttonVariants({ variant: 'filled' })} href={to}>{children}</a>,
 }
 
 export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'principal' | 'vice-principal'; schoolId: string; href: PlaceHref }) {
