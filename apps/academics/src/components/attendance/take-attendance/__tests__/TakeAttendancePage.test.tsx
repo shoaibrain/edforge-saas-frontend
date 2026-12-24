@@ -13,27 +13,32 @@ import userEvent from '@testing-library/user-event'
 const allowed = vi.hoisted(() => ({ value: true }))
 const navigate = vi.hoisted(() => vi.fn())
 const persistLocally = vi.hoisted(() => vi.fn())
+const switchedOn = vi.hoisted(() => ({ value: true }))
+const online = vi.hoisted(() => ({ value: true }))
+const waiting = vi.hoisted(() => ({ value: null as null | unknown[] }))
 const save = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 const saveStatus = vi.hoisted(() => ({ value: 'idle' }))
 const search = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
 const records = vi.hoisted(() => ({ value: [] as Array<Record<string, unknown>> }))
 const leave = vi.hoisted(() => ({ on: false, items: [] as Array<Record<string, unknown>> }))
-const section = { sectionId: 'sec-8b', schoolId: 'school-1', sectionName: 'Grade 8 B' }
+const section: Record<string, unknown> = { sectionId: 'sec-8b', schoolId: 'school-1', sectionName: 'Grade 8 B' }
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), warning: vi.fn() }) }))
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search.value, useParams: () => ({ sectionId: 'sec-8b' }) }))
+vi.mock('@tanstack/react-router', () => ({ Navigate: (props: { search: object }) => <output data-testid="to">{JSON.stringify(props.search)}</output>, useNavigate: () => navigate, useSearch: () => search.value, useParams: () => ({ sectionId: 'sec-8b' }) }))
 vi.mock('@edforge/date-utils', async (orig) => ({
   ...(await orig<object>()),
   useSchoolToday: () => '2027-02-10',
   useSchoolSettings: () => ({ timezone: 'America/Denver' }),
 }))
+const periods = vi.hoisted(() => ({ value: [] as object[] }))
+vi.mock('@edforge/api-client/hooks', async (orig) => ({ ...(await orig<object>()), useTimetable: () => ({ data: { periods: periods.value } }) }))
 vi.mock('@edforge/api-client/features', () => ({ useFeature: () => leave.on }))
 vi.mock('@edforge/api-client/school-life', async (orig) => ({
   ...(await orig<object>()),
   listLeaveQueue: () => Promise.resolve({ items: leave.items }),
 }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
-vi.mock('@edforge/abac', () => ({ usePermission: () => allowed.value, useAcadFlag: () => false }))
+vi.mock('@edforge/abac', () => ({ usePermission: () => allowed.value, useAcadFlag: (flag: string) => flag === 'acadTakeAttendancePage' && switchedOn.value }))
 vi.mock('../../../../hooks/useSections', () => ({
   useSection: () => ({ data: section, isError: false, refetch: vi.fn() }),
   useSectionRoster: () => ({
@@ -58,7 +63,7 @@ vi.mock('../../../../hooks/useAttendance', () => ({
   usePresenceLocks: () => ({ data: { locks: [] } }),
 }))
 vi.mock('../../../../hooks/useOfflineAttendance', () => ({
-  useOfflineAttendance: () => ({ saveStatus: saveStatus.value, isOnline: true, persistLocally, save, keepDraft: vi.fn(), dropDraft: vi.fn(), clearSaved: vi.fn(), draft: null, refusal: null }),
+  useOfflineAttendance: () => ({ saveStatus: saveStatus.value, isOnline: online.value, pending: waiting.value, persistLocally, save, keepDraft: vi.fn(), dropDraft: vi.fn(), clearSaved: vi.fn(), draft: null, refusal: null }),
 }))
 
 import { TakeAttendancePage } from '../TakeAttendancePage'
@@ -82,6 +87,9 @@ describe('Take attendance', () => {
     allowed.value = true
     records.value = []
     saveStatus.value = 'idle'
+    online.value = true
+    switchedOn.value = true
+    waiting.value = null
     leave.on = false
     leave.items = []
   })
@@ -103,6 +111,15 @@ describe('Take attendance', () => {
       expect.objectContaining({ studentId: 's2', status: 'present' }),
     ])
     expect(save).toHaveBeenCalledTimes(1)
+  })
+
+  it("a subject class's roll names the period and room in place of the day", () => {
+    Object.assign(section, { courseName: 'Math', keepsDailyRegister: false, roomNumber: '206' })
+    periods.value = [{ sectionId: 'sec-8b', periodName: 'Period 3', startTime: '11:00' }]
+    show()
+    expect(screen.getByText(/^Math · Period 3 · 11:00 AM · Room 206 · \d+ students$/)).toBeInTheDocument()
+    Object.assign(section, { courseName: undefined, keepsDailyRegister: undefined, roomNumber: undefined })
+    periods.value = []
   })
 
   it('a tap marks a student absent, and Save sends that mark', async () => {
@@ -200,5 +217,40 @@ describe('Take attendance', () => {
     await userEvent.click(screen.getAllByRole('button', { name: 'Try again' })[0])
     expect(save).toHaveBeenCalledTimes(2)
     expect(persistLocally).toHaveBeenLastCalledWith(expect.arrayContaining([expect.objectContaining({ studentId: 's2', status: 'absent' })]))
+  })
+
+  it('a save with no signal says so once, and shows the saved page when it goes out', async () => {
+    const view = show()
+    const again = () =>
+      view.rerender(
+        <QueryClientProvider client={new QueryClient()}>
+          <TakeAttendancePage />
+        </QueryClientProvider>,
+      )
+    await userEvent.click(screen.getAllByRole('button', { name: /^Simon Myers/ })[0])
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save attendance' })[0])
+    online.value = false
+    saveStatus.value = 'offline'
+    waiting.value = [{ studentId: 's2', status: 'absent', notes: '' }]
+    again()
+    expect(screen.getAllByText(/You're offline/)).toHaveLength(1)
+    expect(navigate).not.toHaveBeenCalled()
+    online.value = true
+    saveStatus.value = 'saved'
+    waiting.value = null
+    records.value = [
+      { studentId: 's1', status: 'present' },
+      { studentId: 's2', status: 'absent' },
+    ]
+    again()
+    const last = navigate.mock.calls.at(-1)?.[0] as { search: (prev: object) => object }
+    expect(last.search({})).toEqual({ saved: 1 })
+  })
+
+  it('switched off, the address goes to the attendance step everyone has today', () => {
+    switchedOn.value = false
+    show()
+    expect(screen.getByTestId('to')).toHaveTextContent('{"tab":"progress","mode":"attendance"}')
+    expect(screen.queryByRole('button', { name: 'Save attendance' })).toBeNull()
   })
 })

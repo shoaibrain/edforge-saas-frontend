@@ -12,16 +12,17 @@
  * writes the register section's day.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
+import { Navigate, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useFeature } from '@edforge/api-client/features'
+import { useTimetable } from '@edforge/api-client/hooks'
 import { listLeaveQueue, studentLeaveKeys } from '@edforge/api-client/school-life'
-import { usePermission } from '@edforge/abac'
+import { usePermission, useAcadFlag } from '@edforge/abac'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { PenLine, UserCheck, Users, WifiOff, X } from 'lucide-react'
 import { readApiError } from '@edforge/api-client/errors'
-import { formatSchoolDate, useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
+import { formatSchoolDate, periodClockLabel, useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
 import {
   Button,
   EmptyState,
@@ -64,9 +65,14 @@ export function TakeAttendancePage() {
   const schoolId = useActiveSchoolId() ?? ''
   const canTake = usePermission('create', 'attendance')
   const { t } = useAcademicsI18n()
-  const section = useSection({ sectionId, schoolId, enabled: canTake })
+  const on = useAcadFlag('acadTakeAttendancePage')
+  const section = useSection({ sectionId, schoolId, enabled: on && canTake })
   const title = section.data ? t('takeAttendance.title', { name: classroomTitle(section.data as SectionResponseDto) }) : t('takeAttendance.titleLoading')
 
+  // Switched off, the address answers with the attendance page everyone has today.
+  if (!on) {
+    return <Navigate to="/classrooms/$sectionId" params={{ sectionId }} search={{ tab: 'progress', mode: 'attendance' } as never} replace />
+  }
   if (!canTake) {
     return <NoAccess page={title} title={t('takeAttendance.denyWhat')} who={t('takeAttendance.denyWhoAny')} />
   }
@@ -153,7 +159,7 @@ function TaskChrome({ title, onCancel }: { title: string; onCancel: () => void }
 function SavedChrome({ title, name, onBack, onChange, label }: { title: string; name: string; onBack: () => void; onChange: () => void; label: string }) {
   useEffect(() => {
     // A pushed page with its way back: the shell draws Back and the action in the dock.
-    const handle = publishPhoneChrome({ chrome: 'pushed', title, hideTabBar: false, pageBack: { label: name, onPress: onBack }, secondaryAction: { label, onPress: onChange } })
+    const handle = publishPhoneChrome({ chrome: 'pushed', title, hideTabBar: false, pageBack: { label: name, onPress: onBack }, secondaryAction: { label, icon: PenLine, onPress: onChange } })
     return () => handle.release()
   }, [title, name, onBack, onChange, label])
   return null
@@ -227,9 +233,21 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
   }, [leave, roll.students, locale, today, t])
   const code = classCode(name, t('takeAttendance.gradeWord'))
   const title = t('takeAttendance.title', { name })
-  const sub = roll.students.length
-    ? t('takeAttendance.sub', { day: formatSchoolDate(today, 'weekday', { calendar: 'gregorian' }), count: roll.students.length })
-    : formatSchoolDate(today, 'weekday', { calendar: 'gregorian' })
+  // A subject class's roll is for one period: name it, not the day.
+  const timetable = useTimetable(schoolId, { sectionId: section.sectionId }, section.keepsDailyRegister === false ? today : '')
+  const period = timetable.data?.periods.find((p) => p.sectionId === section.sectionId)
+  const room = section.locationRoomNumber || section.roomNumber || period?.room
+  const sub = period && roll.students.length
+    ? [
+        section.courseName,
+        period.periodName,
+        period.startTime && periodClockLabel(period.startTime, locale),
+        room && (/^\D/.test(room) ? room : t('takeAttendance.room', { room })),
+        t('takeAttendance.students', { count: roll.students.length }),
+      ].filter(Boolean).join(' · ')
+    : roll.students.length
+      ? t('takeAttendance.sub', { day: formatSchoolDate(today, 'weekday', { calendar: 'gregorian' }), count: roll.students.length })
+      : formatSchoolDate(today, 'weekday', { calendar: 'gregorian' })
 
   const back = useCallback(
     () => void navigate({ to: '/classrooms/$sectionId', params: { sectionId: section.sectionId } }),
@@ -247,7 +265,12 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
     const list = new Intl.ListFormat(locale, { type: 'conjunction' })
     return list.format(lost.map((m) => t(`takeAttendance.marked.${m.status === 'late' ? 'late' : m.status === 'present' ? 'here' : 'absent'}`, { name: m.name })))
   }, [lost, locale, t])
-  const cancel = useCallback(() => (lost.length > 0 ? setAsking(true) : back()), [lost.length, back])
+  // While the roll is saving there is nothing to leave: Cancel waits, on the page and in the task bar.
+  const cancel = useCallback(() => {
+    if (saving) return
+    if (lost.length > 0) setAsking(true)
+    else back()
+  }, [saving, lost.length, back])
   useFramePage()
   const phone = useIsPhone()
   const coarse = useMediaQuery('(hover: none) and (pointer: coarse)')
@@ -331,18 +354,26 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
     if (!saving) return
     if (status === 'saved' && !roll.dirty) {
       setSaving(false)
+      setHeld(false)
       setSaved(true)
     } else if (status === 'offline' || status === 'error') {
       setSaving(false)
       setFailed(status === 'error')
     }
   }, [saving, status, roll.dirty, setSaved])
-  // A failed save that the retry then got through is not failed any more.
+  // A save kept on this device (no signal, a reload, a refusal) that has now gone out shows the saved
+  // page too, so nobody has to guess whether the marks arrived.
+  const [held, setHeld] = useState(false)
+  const kept = !!roll.offline.pending?.length
   useEffect(() => {
-    if (!failed || status !== 'saved' || roll.dirty) return
+    if (!saving && (kept || failed)) setHeld(true)
+  }, [saving, kept, failed])
+  useEffect(() => {
+    if (!held || kept || status !== 'saved' || roll.dirty) return
+    setHeld(false)
     setFailed(false)
     setSaved(true)
-  }, [failed, status, roll.dirty, setSaved])
+  }, [held, kept, status, roll.dirty, setSaved])
   const save = useCallback(() => {
     if (!roll.complete || !roll.rulesReady || roll.readOnly) return
     if (roll.changedIds.length === 0) {
@@ -393,7 +424,7 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
     />
   ) : (
     <>
-      {!roll.offline.isOnline && !saved && <Notice icon={<WifiOff />} className="offline-line">{t('takeAttendance.offline')}</Notice>}
+      {!roll.offline.isOnline && !saved && !kept && <Notice icon={<WifiOff />} className="offline-line">{t('takeAttendance.offline')}</Notice>}
       <RollCall
         kind="everyday"
         roll={entries}
@@ -408,7 +439,7 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
         saved={saved}
         savedNote={savedNote}
         onAddReason={saved ? setWhy : undefined}
-        onCancel={saving ? undefined : cancel}
+        onCancel={cancel}
         viewerId={schoolId}
         timeZone={timeZone}
         leaveLine={leaveLines.length ? leaveLines.join(' · ') : undefined}
@@ -432,8 +463,9 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
         presentation={desktop ? 'dialog' : 'sheet'}
         size="md"
         showCloseButton={false}
-      // The frame draws no rule under the title.
-      className="[&_.border-b]:border-b-0"
+        question
+        // The frame draws no rule under the title.
+        className="[&_.border-b]:border-b-0"
       >
         <div className="mt-1 flex justify-end gap-2">
           <Button
