@@ -6,6 +6,7 @@
  */
 import { useMemo, useState } from 'react'
 import { useRouterState } from '@tanstack/react-router'
+import { useDockPlace } from '@edforge/config/dock-place'
 import { MobilePageFrame, RollCall, useIsPhone, useShellTaskBarShown, useTaskFrame, type AttendanceMarkChange } from '@edforge/ui'
 import { FACES_STATES, TIME_ZONE, at, facesRoll, type FacesState } from './roll'
 
@@ -15,6 +16,8 @@ function readState(search: Record<string, unknown>): FacesState {
 }
 
 function TaskChrome() {
+  // A v2 task (DK-16): the title bar shows the title alone, the roll's foot carries Cancel.
+  useDockPlace({ shape: 'task', kind: 'Section' })
   useTaskFrame({ title: 'Attendance · 8 B', onCancel: () => window.history.back() })
   return null
 }
