@@ -238,6 +238,7 @@ html[lang='ne'] .ef-side .sb {
   width: 34px;
   height: 34px;
   flex: none;
+  font-size: 12px;
 }
 
 /* Folded to the rail: the same places as glyphs in 48px targets, counts kept. */

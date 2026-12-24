@@ -541,6 +541,7 @@ html[lang='ne'] .ef-dock-tab {
 .ef-dock[data-device='ipad'][data-condensed] .ef-dock-av {
   width: 44px;
   height: 44px;
+  font-size: 14px;
 }
 .ef-dock[data-device='ipad'][data-condensed] .ef-dock-tab::before {
   inset: 4px 0;
