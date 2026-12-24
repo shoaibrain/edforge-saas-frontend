@@ -5,7 +5,8 @@
  */
 import type { ReactNode } from 'react'
 import { Plus, Presentation } from 'lucide-react'
-import { Button, EmptyState, ErrorState, Skeleton, SkeletonRows, SkeletonStatus, useHigLabels } from '@edforge/ui'
+import { Button, EmptyState, NoAccess, Skeleton, SkeletonRows, SkeletonStatus, useHigLabels } from '@edforge/ui'
+import { LoadFail } from '../../common/LoadFail'
 import { useAcademicsI18n } from '../../../lib/i18n'
 
 /** The frame's loading shape: a faint line where the facts go, then the list's rows (A.sk + A.skRows), still. */
@@ -23,7 +24,13 @@ export function ClassesLoading({ phone }: { phone: boolean }) {
 
 export function ClassesError({ onRetry }: { onRetry: () => void }) {
   const { t } = useAcademicsI18n()
-  return <ErrorState title={t('classes.error')} description={t('classes.errorBody')} onRetry={onRetry} />
+  return <LoadFail title={t('classes.error')} onRetry={onRetry} />
+}
+
+/** The server refused the read: who sees classes, and where to find a student instead. */
+export function ClassesNoAccess() {
+  const { t } = useAcademicsI18n()
+  return <NoAccess title={t('classes.deny.what')} who={t('classes.deny.who')} />
 }
 
 export function ClassesEmpty({ columns, rows, onAdd, phone }: { columns: readonly string[]; rows: readonly string[]; onAdd?: () => void; phone?: boolean }) {

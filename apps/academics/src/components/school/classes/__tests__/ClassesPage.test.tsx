@@ -127,6 +127,7 @@ const data: PhoneClasses = {
   staffLoading: false,
   loading: false,
   error: false,
+  forbidden: false,
   retry: () => undefined,
   yearsLoading: false,
   hasYear: true,

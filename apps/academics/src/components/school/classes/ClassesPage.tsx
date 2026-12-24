@@ -46,7 +46,7 @@ import { downloadCsv } from '../../../lib/school/classrooms'
 import { classGroups, gradeRank, gradeWord, matchesPreset, matchesSearch, type ClassRow } from './classes-model'
 import { classesSheet } from './classes-sheet'
 import { ClassQuickLook } from './ClassQuickLook'
-import { ClassesEmpty, ClassesError, ClassesLoading } from './ClassesStates'
+import { ClassesEmpty, ClassesError, ClassesLoading, ClassesNoAccess } from './ClassesStates'
 import { TeacherClasses, teacherCards, teacherSubtitle } from './TeacherClasses'
 import { useClasses, type Classes } from './useClasses'
 
@@ -74,6 +74,8 @@ export function ClassesPage() {
 
   const body = loading ? (
     <ClassesLoading phone={phone} />
+  ) : data.forbidden ? (
+    <ClassesNoAccess />
   ) : data.error ? (
     <ClassesError onRetry={data.retry} />
   ) : persona === 'teacher' ? (

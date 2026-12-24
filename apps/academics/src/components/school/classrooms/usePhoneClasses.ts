@@ -18,6 +18,7 @@
  */
 import { useContext, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { readApiError } from '@edforge/api-client/errors'
 import { ABACContext } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { schoolToday } from '@edforge/date-utils'
@@ -78,6 +79,8 @@ export interface PhoneClasses {
   loading: boolean
   /** The year, its classrooms or the courses could not be read: no count stands in for them. */
   error: boolean
+  /** The server refused the classes read (403): the person isn't one who sees classes. */
+  forbidden: boolean
   /** Reads again whichever of the three failed. */
   retry: () => void
   yearsLoading: boolean
@@ -182,6 +185,7 @@ export function usePhoneClasses(): PhoneClasses {
     staffLoading: own.isLoading,
     loading: years.isLoading || classrooms.isLoading || courses.isLoading,
     error: years.isError || classrooms.isError || courses.isError,
+    forbidden: [years.error, classrooms.error].some((e) => readApiError(e).status === 403),
     retry: () => {
       if (years.isError) void years.refetch()
       if (classrooms.isError) classrooms.retry()

@@ -6696,7 +6696,6 @@
       "action": "Add grades and sections"
     },
     "error": "Classes couldn't load",
-    "errorBody": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again.",
     "deny": {
       "what": "Classes are for teaching staff",
       "who": "You can find any student in Students. Your school admin can give you more access."
