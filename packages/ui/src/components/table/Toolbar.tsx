@@ -36,6 +36,7 @@ function Preset({ choice, count, on, quiet, onPress, fmt }: { choice: SheetChoic
       onClick={onPress}
       className={cn(PRESET, focusRing, on ? 'bg-tint-soft text-tint-ink' : 'text-text-secondary hover:bg-background-tertiary')}
     >
+      {'dot' in choice && choice.dot && <i aria-hidden="true" data-preset-dot="" className="h-1.75 w-1.75 flex-none rounded-full bg-state-warning-mark" />}
       {choice.label}
       {count !== undefined && (
         <b className={cn('tabular-nums', on ? 'font-semibold text-tint-ink' : quiet ? 'font-medium text-current' : count === 0 ? 'font-semibold text-text-tertiary' : 'font-semibold text-text-primary')}>{fmt(count)}</b>
@@ -173,7 +174,7 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
               aria-checked={view === v}
               aria-label={v === 'list' ? labels.list : labels.cards}
               onClick={() => onView(v)}
-              className={cn('relative grid h-9 w-11 place-items-center rounded-lg text-text-secondary after:absolute after:inset-x-0 after:-inset-y-1', view === v && 'bg-background-elevated text-text-primary shadow-chosen', focusRing)}
+              className={cn("grid h-9 w-11 place-items-center rounded-lg text-text-secondary touch:relative touch:after:absolute touch:after:inset-x-0 touch:after:-inset-y-1 touch:after:content-['']", view === v && 'bg-background-elevated text-text-primary shadow-chosen', focusRing)}
             >
               <Icon className="h-5 w-5" aria-hidden="true" />
             </button>

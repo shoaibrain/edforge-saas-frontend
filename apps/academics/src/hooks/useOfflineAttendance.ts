@@ -177,8 +177,8 @@ function cleanupOldEntries() {
 
 /**
  * Sign-out sends what is kept here first (S1-10): every roll call this user
- * took and did not send, by the school, classroom and day in its key. A
- * record the server refuses stays kept; the rest are marked sent.
+ * took and did not send, by the school, classroom and day in its key. It is
+ * marked sent only when no row was changed elsewhere or refused.
  */
 export async function sendStoredRollCalls(): Promise<void> {
   await sendKept(false)
@@ -210,7 +210,9 @@ async function sendKept(reconnect: boolean): Promise<void> {
     try {
       const result = await recordBulkSectionAttendance({ schoolId, sectionId, date, records, mutationId })
       const sorted = sortOutcomes(open.map((r) => r.studentId), result)
-      if (reconnect && hasProblems(sorted)) continue
+      // A row changed elsewhere or refused is never marked sent from here, where nobody is told: the roll call
+      // stays queued, so sign-out asks, and opening the roll names the students.
+      if (sorted.conflict.length + sorted.refused.length > 0 || (reconnect && hasProblems(sorted))) continue
       const retry = new Set(sorted.retry)
       saveToStorage(key, retry.size > 0
         ? { entries: state.entries.filter((e) => retry.has(e.studentId)), lastSavedAt: Date.now(), dirty: true, mutationId, sent: records, label: state.label }
