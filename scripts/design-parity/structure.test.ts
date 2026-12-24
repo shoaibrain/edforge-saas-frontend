@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { compareStructure, landmarks, motionDone, peopleFigure, peopleGap } from './structure.mjs'
+import { compareStructure, landmarks, motionDone, readAgain, excusedFigure, figureGap, placeFigure } from './structure.mjs'
 import calibration from './calibration.json'
 
 // jsdom lays nothing out: every element gets a visible box, so what is under test is which element is read.
@@ -120,6 +120,26 @@ describe('a backdrop that is still fading in', () => {
   })
 })
 
+describe('a design dock that read its look too early', () => {
+  const look = (el: Element) => (el.classList.contains('ef-look-light') ? 'light' : 'theme')
+
+  it('reads again before the capture, once, so it takes the look of what is under it now', async () => {
+    document.body.innerHTML = '<nav class="dock"></nav>'
+    const dock = document.querySelector('.dock')!
+    let paper = false
+    let reads = 0
+    const read = () => { reads += 1; dock.classList.toggle('ef-look-light', paper) }
+    window.addEventListener('resize', read)
+    read()
+    paper = true // drawn after the dock first read
+    expect(look(dock)).toBe('theme')
+    await readAgain()
+    window.removeEventListener('resize', read)
+    expect(look(dock)).toBe('light')
+    expect(reads).toBe(2)
+  })
+})
+
 describe('a control whose spoken name is not the design’s', () => {
   const page = (name: string, words: string) => `<main><button aria-label="${name}">${words}<kbd>K</kbd></button></main>`
   const failed = (design: string, app: string) => compareStructure(read(design), read(app), calibration.structure).failed.map((c: { name: string }) => c.name)
@@ -153,41 +173,49 @@ describe('the scrolled phone title that opens a sheet', () => {
   })
 })
 
-describe('the leave figure on a leader’s People (edforge#2555)', () => {
+describe('the figures the frame has no count for yet (edforge#2555)', () => {
   const place = (word: string, figure?: number) =>
     `<a href="#"${figure ? ` aria-label="${word}, ${figure} need you"` : ''}><span>${word}</span>${figure ? `<span class="sbcount">${figure}</span>` : ''}</a>`
   // jsdom gives no computed type, and two looks of NaN never match.
   const TYPE = '<style>a, span { font-family: Inter; font-size: 14px; font-weight: 400; font-style: normal; line-height: 18px; letter-spacing: 0px; color: rgb(0, 0, 0) }</style>'
   const page = (people?: number, classes?: number) => `${TYPE}<main></main><aside>${place('People', people)}${place('Classes', classes)}</aside>`
-  const marks = (html: string) => {
+  const marks = (html: string, place = 'People') => {
     const full = read(html)
-    return { ...full, peopleFigure: peopleFigure() }
+    return { ...full, figure: placeFigure({ place }) }
   }
-  const bare = (html: string) => {
+  const bare = (html: string, place: string) => {
     read(html)
-    peopleFigure('hide')
+    placeFigure({ place, mode: 'hide' })
     const out = landmarks([])
-    peopleFigure('restore')
+    placeFigure({ place, mode: 'restore' })
     return out
   }
   const failed = (design: object, app: object) => compareStructure(design, app, calibration.structure).failed.map((c: { name: string }) => c.name)
   /** What parity.spec does. */
   const judge = (persona: string, designPage: string, appPage: string) => {
-    const app = marks(appPage)
-    const full = marks(designPage)
-    return failed(peopleGap(persona, full.peopleFigure, app.peopleFigure) ? bare(designPage) : full, app)
+    const place = figureGap(persona)?.place ?? 'People'
+    const app = marks(appPage, place)
+    const full = marks(designPage, place)
+    return failed(excusedFigure(persona, full.figure, app.figure) ? bare(designPage, place) : full, app)
   }
 
-  it('is excused when a leader’s app page has none', () => {
+  it('is excused when a leader’s app page has none on People', () => {
     for (const persona of ['admin', 'principal', 'vp']) expect(judge(persona, page(3), page())).toEqual([])
   })
 
+  it('is excused when a teacher’s app page has none on Classes', () => {
+    expect(judge('teacher', page(undefined, 1), page())).toEqual([])
+  })
+
   it('still fails when the figure is wrong', () => {
-    expect(judge('admin', page(3), page(2))).toEqual(['People figure'])
+    expect(judge('admin', page(3), page(2))).toEqual(['place figure'])
+    expect(judge('teacher', page(undefined, 1), page(undefined, 2))).toEqual(['place figure'])
   })
 
   it('excuses no one else and no other figure', () => {
+    expect(judge('nurse', page(3), page())).toContain('navigation names')
     expect(judge('teacher', page(3), page())).toContain('navigation names')
+    expect(judge('admin', page(undefined, 1), page())).toContain('navigation names')
     expect(judge('admin', page(3, 1), page())).toContain('navigation names')
     expect(judge('admin', page(), page(3))).toContain('navigation names')
   })
@@ -195,9 +223,9 @@ describe('the leave figure on a leader’s People (edforge#2555)', () => {
   it('leaves the design page as it was', () => {
     read(page(3))
     const before = document.body.innerHTML
-    peopleFigure('hide')
-    expect(peopleFigure()).toBeNull()
-    peopleFigure('restore')
+    placeFigure({ place: 'People', mode: 'hide' })
+    expect(placeFigure({ place: 'People' })).toBeNull()
+    placeFigure({ place: 'People', mode: 'restore' })
     expect(document.body.innerHTML).toBe(before)
   })
 })
