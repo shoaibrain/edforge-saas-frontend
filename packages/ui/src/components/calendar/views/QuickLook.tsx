@@ -40,7 +40,7 @@ function KindWord({ look, kinds, words }: { look: QuickLookModel; kinds: KindReg
   )
 }
 
-function Heading({ look, kinds, onClose, words, titleId }: Omit<QuickLookProps, 'actions'> & { words: LookWords; titleId: string }) {
+function Heading({ look, kinds, onClose, words, titleId, inline }: Omit<QuickLookProps, 'actions'> & { words: LookWords; titleId: string; inline?: boolean }) {
   return (
     <>
       <div className="flex items-center gap-2.5">
@@ -57,14 +57,14 @@ function Heading({ look, kinds, onClose, words, titleId }: Omit<QuickLookProps, 
           <X aria-hidden="true" className="h-4 w-4" strokeWidth={2.25} />
         </button>
       </div>
-      <h2 id={titleId} className="m-0 font-display text-lg font-semibold leading-6 tracking-normal [font-feature-settings:normal] [font-variation-settings:'wdth'_88]">
+      <h2 id={titleId} className={cn("m-0 font-display tracking-normal [font-feature-settings:normal] [font-variation-settings:'wdth'_88]", inline ? 'mb-0.5 text-phone-body font-[650] leading-5.5' : 'text-lg font-semibold leading-6')}>
         {look.title}
       </h2>
     </>
   )
 }
 
-function Body({ look, actions }: Pick<QuickLookProps, 'look' | 'actions'>) {
+function Body({ look, kinds, actions }: Pick<QuickLookProps, 'look' | 'kinds' | 'actions'>) {
   return (
     <>
       <p className="m-0 text-sm leading-5 text-text-primary">
@@ -73,8 +73,11 @@ function Body({ look, actions }: Pick<QuickLookProps, 'look' | 'actions'>) {
       </p>
       <dl className="m-0">
         {look.facts.map((fact) => (
-          <div key={fact.label} className="flex justify-between gap-3 border-t-[0.5px] border-separator py-2 text-phone-footnote leading-4.5">
-            <dt className="flex-none text-text-secondary">{fact.label}</dt>
+          <div key={fact.id ?? fact.label} className="flex justify-between gap-3 border-t-[0.5px] border-separator py-2 text-phone-footnote leading-4.5">
+            <dt className="flex-none text-text-secondary">
+              {fact.kind && <KindMark kind={fact.kind} kinds={kinds} className="mr-1.5" />}
+              {fact.label}
+            </dt>
             <dd className={cn('m-0 text-right font-semibold', fact.tone && TONE[fact.tone])}>{fact.value}</dd>
           </div>
         ))}
@@ -137,7 +140,7 @@ export function QuickLookPopover({ look, kinds, onClose, actions, words = LOOK_W
       className="flex w-84 flex-col gap-2.5 rounded-[18px] bg-background-elevated p-4 text-text-primary shadow-[var(--shadow-popover)] outline-none transition-[opacity,scale] duration-[var(--duration-base)] ease-[var(--ease-out)] starting:scale-98 starting:opacity-0 motion-reduce:transition-none"
     >
       <Heading look={look} kinds={kinds} onClose={close} words={words} titleId={titleId} />
-      <Body look={look} actions={actions} />
+      <Body kinds={kinds} look={look} actions={actions} />
     </div>
   )
 }
@@ -151,9 +154,22 @@ export function QuickLookColumn({ look, kinds, onClose, actions, words = LOOK_WO
     <aside ref={ref} aria-label={words.quickLook} className="w-90 flex-none border-l-[0.5px] border-separator touch:w-80">
       <div className="sticky top-[calc(var(--ef-bar-h,0px)+var(--ef-cal-bar-h,0px))] flex flex-col gap-3 p-5">
         <Heading look={look} kinds={kinds} onClose={close} words={words} titleId={titleId} />
-        <Body look={look} actions={actions} />
+        <Body kinds={kinds} look={look} actions={actions} />
       </div>
     </aside>
+  )
+}
+
+/** In the day's own column, among what needs someone. The item keeps the focus, as in the schedule. */
+export function QuickLookInline({ look, kinds, onClose, actions, words = LOOK_WORDS }: QuickLookProps) {
+  const ref = useRef<HTMLElement>(null)
+  const titleId = useId()
+  const close = useClose(ref, look.id, onClose, false)
+  return (
+    <section ref={ref} aria-labelledby={titleId} className="flex flex-col gap-3">
+      <Heading inline look={look} kinds={kinds} onClose={close} words={words} titleId={titleId} />
+      <Body kinds={kinds} look={look} actions={actions} />
+    </section>
   )
 }
 
@@ -179,7 +195,7 @@ export function QuickLookSheet({ look, kinds, onClose, actions, words = LOOK_WOR
       }
     >
       <div className="flex flex-col gap-3 pb-2">
-        <Body look={shown} actions={actions} />
+        <Body kinds={kinds} look={shown} actions={actions} />
       </div>
     </Sheet>
   )
