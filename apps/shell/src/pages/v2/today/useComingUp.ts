@@ -4,7 +4,7 @@
  * staff by it), and their homeroom's parent meetings with the times they hold.
  */
 import { useMemo } from 'react'
-import { studentsBooked, useDayEvents, useExamList, useMeetingDays, useMeetingTimes, useOwnAccount } from '@edforge/api-client/hooks'
+import { studentsBooked, useDayEvents, useExamList, useMeetingDays, useMeetingTimes, useOwnAccount, useOwnProctorDuties } from '@edforge/api-client/hooks'
 import { comingUp, upDays, type ComingUpView, type UpEvent } from './model/coming-up'
 import type { TeacherContext } from './useTeacherToday'
 
@@ -22,6 +22,8 @@ export function useComingUp(schoolId: string, today: string, now: string, userId
   const meetings = useMeetingDays(schoolId, today, { canRead: canRead && !!context?.homeroom })
   const day = meetings.state === 'ready' ? meetings.data?.items.find((m) => m.status !== 'draft' && days.includes(m.date)) : undefined
   const times = useMeetingTimes(schoolId, day?.ptmId ?? '', { teacherUserId: userId, canRead: !!day })
+  const examDays = useMemo(() => [...new Set((exams.rows ?? []).flatMap((x) => (x.startDate && days.includes(x.startDate) ? [x.startDate] : [])))], [exams.rows, days])
+  const duties = useOwnProctorDuties(schoolId, examDays, { canRead })
 
   return useMemo<ComingUp>(() => {
     const reads = [d0, d1, d2, d3, d4, d5, d6]
@@ -37,7 +39,7 @@ export function useComingUp(schoolId: string, today: string, now: string, userId
       : undefined
     return {
       state: 'ready',
-      view: comingUp({ today, now, events, exams: list, staffId: own.state === 'ready' ? own.data?.staffId : undefined, grades: context.grades, homeroom: context.homeroom, meeting, periodAt: context.periodAt }),
+      view: comingUp({ today, now, events, exams: list, staffId: own.state === 'ready' ? own.data?.staffId : undefined, grades: context.grades, homeroom: context.homeroom, meeting, duties, periodAt: context.periodAt }),
     }
-  }, [context, today, now, days, d0, d1, d2, d3, d4, d5, d6, exams, own, meetings.state, day, times])
+  }, [context, today, now, days, d0, d1, d2, d3, d4, d5, d6, exams, own, meetings.state, day, times, duties])
 }

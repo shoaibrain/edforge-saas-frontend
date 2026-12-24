@@ -356,6 +356,7 @@ describe('every hook asks for exactly one thing', () => {
     tested.add('useAddSchoolDocument')
     // Reads several notices at once: its own test below.
     tested.add('useNoticesNotRead')
+    tested.add('useOwnProctorDuties')
     expect(Object.keys(kinds).filter((name) => /^use(?!Kind)/.test(name) && !tested.has(name))).toEqual([])
   })
 })
@@ -436,6 +437,21 @@ describe('what comes with the next release', () => {
     const { result } = mount(() => kinds.useNoticesNotRead(S, ids))
     await waitFor(() => expect(result.current.get('n1')).toBe(3))
     expect(get.mock.calls.at(-1)?.slice(0, 2)).toEqual(['/academics/notices/n1/readers', { schoolId: S }])
+  })
+
+  it('reads the teacher’s own exam duties by day only while acadProctorDuties is on (#2534)', async () => {
+    const index = await import('../index')
+    const get = vi.spyOn(index, 'apiGet')
+    const before = get.mock.calls.length
+    const days = ['2027-02-12']
+    const off = mount(() => kinds.useOwnProctorDuties(S, days), { ...switches(true), acadProctorDuties: false })
+    expect(off.result.current.size).toBe(0)
+    expect(get.mock.calls.length).toBe(before)
+    const duty = { sittingId: 's1', examId: 'x', date: '2027-02-12', startTime: '10:00', endTime: '12:30', room: 'Room 208', gradeLevel: '10', subject: 'English', role: 'proctor' }
+    get.mockResolvedValueOnce({ items: [duty] })
+    const { result } = mount(() => kinds.useOwnProctorDuties(S, days))
+    await waitFor(() => expect(result.current.get('2027-02-12')).toEqual([duty]))
+    expect(get.mock.calls.at(-1)?.slice(0, 2)).toEqual(['/academics/exam-duties/mine', { schoolId: S, date: '2027-02-12' }])
   })
 
   it('reads the next page of classes and how far each is through its lessons', async () => {

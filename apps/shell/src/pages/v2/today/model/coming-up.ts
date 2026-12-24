@@ -4,7 +4,8 @@
  * First what names the teacher, their homeroom or their classes (an event
  * they run, their homeroom's parent meetings, an exam period for a grade
  * they teach), then staff events nobody is named for. Families booked shows
- * only where the meeting read answers; who proctors waits on edforge #2534.
+ * only where the meeting read answers; the exam row says where the teacher
+ * proctors only where their own duties read answers (edforge #2534).
  */
 import { clock, plural } from './words'
 
@@ -30,6 +31,15 @@ export interface UpExam {
   startDate: string
   endDate: string
   gradeLevels?: readonly string[]
+}
+
+/** One of the teacher's own exam duties. */
+export interface UpDuty {
+  examId: string
+  startTime: string
+  room: string
+  gradeLevel: string
+  subject: string
 }
 
 export interface UpMeeting {
@@ -77,6 +87,8 @@ export function comingUp(o: {
   grades: ReadonlySet<string>
   homeroom?: { name: string; studentCount: number }
   meeting?: UpMeeting
+  /** The teacher's own exam duties by day; a day with no answer says nothing. */
+  duties?: ReadonlyMap<string, readonly UpDuty[]>
   /** The bell's period holding a time today, "Period 8". */
   periodAt: (hhmm: string) => string | undefined
 }): ComingUpView | null {
@@ -119,7 +131,9 @@ export function comingUp(o: {
       .sort((a, b) => a.e.startTime!.localeCompare(b.e.startTime!))[0]
     const at = first ? hhmm(first.e.startTime!) : undefined
     if (at && !ahead(x.startDate, at)) continue
-    picks.push({ tier: 0, day: x.startDate, at: at ?? '00:00', row: { key: `exam-${x.examId}`, time: at ? clock(at) : weekday(x.startDate), per: at ? (x.startDate === o.today ? o.periodAt(at) ?? 'Today' : weekday(x.startDate)) : '', title: `${x.examName} begin` } })
+    const duty = [...(o.duties?.get(x.startDate) ?? [])].filter((d) => d.examId === x.examId).sort((a, b) => a.startTime.localeCompare(b.startTime))[0]
+    const sub = duty ? `You proctor ${duty.room} · Grade ${duty.gradeLevel} ${duty.subject}` : undefined
+    picks.push({ tier: 0, day: x.startDate, at: at ?? '00:00', row: { key: `exam-${x.examId}`, time: at ? clock(at) : weekday(x.startDate), per: at ? (x.startDate === o.today ? o.periodAt(at) ?? 'Today' : weekday(x.startDate)) : '', title: `${x.examName} begin`, ...(sub && { sub }) } })
   }
 
   const rows = picks

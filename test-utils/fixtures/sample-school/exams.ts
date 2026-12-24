@@ -91,3 +91,15 @@ export function setupAttention() {
     items: [{ kind: 'exam_not_ready', severity: 'check', examId: winter.examId, examName: winter.examName, startDate: winter.startDate, status: winter.status, papers: winter.papersTotal ?? 0, sections: [], papersNotWritten: 4, papersWithoutWriter: 4 }],
   }
 }
+
+/**
+ * The signed-in teacher's own exam duties on a day (proposed, edforge #2534, behind `acadProctorDuties`):
+ * Claire Greene proctors Grade 10 English in Room 208 when the winter term exams begin.
+ */
+export function ownProctorDuties(persona: string | undefined, date: string | null) {
+  const winter = SAMPLE_EXAMS[0]
+  const items = persona === 'teacher' && date === winter.startDate
+    ? [{ sittingId: relatedId(winter.examId, 'd0000001'), examId: winter.examId, date, startTime: '10:00', endTime: '12:30', room: 'Room 208', gradeLevel: '10', subject: 'English', role: 'proctor' as const }]
+    : []
+  return { items }
+}

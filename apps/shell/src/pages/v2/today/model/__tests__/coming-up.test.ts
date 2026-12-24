@@ -51,4 +51,15 @@ describe('comingUp', () => {
     const v = comingUp({ ...BASE, events, exams: [] })!
     expect(v.rows.map((r) => r.title)).toEqual(['Staff meeting', 'Exams due from teachers', 'Science club'])
   })
+
+  it('says where the teacher proctors when their own duties read answers for the exam day (#2534)', () => {
+    const duties = new Map([['2027-02-12', [
+      { examId: 'x', startTime: '13:00', room: 'Room 203', gradeLevel: '8', subject: 'English' },
+      { examId: 'x', startTime: '10:00', room: 'Room 208', gradeLevel: '10', subject: 'English' },
+      { examId: 'other', startTime: '09:00', room: 'Hall', gradeLevel: '12', subject: 'Art' },
+    ]]])
+    const v = comingUp({ ...BASE, meeting: MEETING, duties })!
+    expect(v.rows[2]).toMatchObject({ title: 'Winter term exams begin', sub: 'You proctor Room 208 · Grade 10 English' })
+    expect(comingUp({ ...BASE, meeting: MEETING, duties: new Map() })!.rows[2].sub).toBeUndefined()
+  })
 })

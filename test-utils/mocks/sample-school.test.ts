@@ -390,6 +390,12 @@ describe('the events of the day', () => {
     const attention = await leader(`/api/academics/sections?schoolId=${S}&view=attention`)
     expect(attention.items).toEqual([expect.objectContaining({ kind: 'exam_not_ready', examName: 'Winter term exams', papersNotWritten: 4, papersWithoutWriter: 4 })])
   })
+  it('the teacher proctors Grade 10 English in Room 208 when the exams begin, and nobody else is told it (#2534)', async () => {
+    const duties = (persona: string, date: string) => world(persona)(`/api/academics/exam-duties/mine?schoolId=${S}&date=${date}`)
+    expect((await duties('teacher', '2027-02-12')).items).toEqual([expect.objectContaining({ room: 'Room 208', gradeLevel: '10', subject: 'English', startTime: '10:00', role: 'proctor' })])
+    expect((await duties('teacher', TODAY)).items).toEqual([])
+    expect((await duties('principal', '2027-02-12')).items).toEqual([])
+  })
   it('the calendar holds the week\u2019s events; a family never sees the staff ones', async () => {
     const week = async (persona: string) => {
       const days = calendarDateListResponseSchema.parse(await world(persona)(`/api/schools/${S}/calendar-dates?startDate=2027-02-08&endDate=2027-02-14`)).items as CalendarDateResponseDto[]
