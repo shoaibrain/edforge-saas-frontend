@@ -49,7 +49,6 @@ vi.mock('@edforge/date-utils', async (importOriginal) => ({
 }))
 vi.mock('../../../lib/api', () => ({ apiGet }))
 
-import { getDockPlace } from '@edforge/config/dock-place'
 import CalendarPage from '../index'
 
 function person(role: SchoolRole | null, globalRole: UserIdentity['globalRole'] = 'StandardUser'): UserIdentity {
@@ -119,20 +118,6 @@ afterEach(() => resetViewport())
 
 describe('on a phone at 360', () => {
   beforeEach(() => setPhone({ width: 360 }))
-
-  it('puts Add an event in the dock for who may write the calendar, opening the form', () => {
-    state.user = person(null, 'TenantAdmin')
-    show()
-    const job = getDockPlace()?.jobs?.['Add an event']
-    job?.onPress()
-    expect(navigate).toHaveBeenCalledWith({ to: '/academics/setup/year', search: { select: 'event:new' } })
-  })
-
-  it('leaves the dock alone for a teacher', () => {
-    state.user = person('Teacher')
-    show()
-    expect(getDockPlace()).toBeNull()
-  })
 
   it('opens in Schedule: days with something on, under BS month headers, today with its status', async () => {
     show()

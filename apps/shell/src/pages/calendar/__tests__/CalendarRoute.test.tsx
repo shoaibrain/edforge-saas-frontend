@@ -29,7 +29,7 @@ vi.mock('@edforge/abac', async (importOriginal) => {
     usePermissionCheck: () => (ctx: Parameters<typeof real.can>[1]) => real.can(state.user as UserIdentity, ctx),
   }
 })
-vi.mock('../index', () => ({ default: () => <p>calendar page</p> }))
+vi.mock('../CalendarScreen', () => ({ default: () => <p>calendar page</p> }))
 
 import { CalendarRoute } from '../CalendarRoute'
 import { useSecureNavGroups } from '../../../hooks/useSecureNavItems'

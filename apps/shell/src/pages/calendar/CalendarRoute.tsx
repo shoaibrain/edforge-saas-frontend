@@ -11,7 +11,7 @@ import { useAppStore } from '../../stores/app.store'
 import { LoadingScreen } from '../../components/layout/LoadingScreen'
 import { portalCalendarPath } from '../../lib/calendar/access'
 
-const CalendarPage = lazy(() => loadNamespaces('calendar').then(() => import('./index')))
+const CalendarScreen = lazy(() => loadNamespaces('calendar').then(() => import('./CalendarScreen')))
 
 export function CalendarRoute() {
   const user = useAuthStore((s) => s.user)
@@ -20,7 +20,7 @@ export function CalendarRoute() {
   if (portal) return <Navigate to={portal} replace />
   return (
     <Suspense fallback={<LoadingScreen />}>
-      <CalendarPage />
+      <CalendarScreen />
     </Suspense>
   )
 }
