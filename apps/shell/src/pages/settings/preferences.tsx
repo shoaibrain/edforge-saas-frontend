@@ -18,7 +18,7 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { showErrorToast } from '@/components/RequestIdRef'
 import { normalizePlatformLanguage, useTranslation } from '@edforge/i18n'
-import { Button, SegmentedControl, Select, Switch, useBreakpoint } from '@edforge/ui'
+import { Button, NativeSelect, SegmentedControl, Switch, useBreakpoint } from '@edforge/ui'
 import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
 import { useAuthStore } from '@/stores/auth.store'
 import { useShell, useSettings } from '@/lib/shell-context'
@@ -169,7 +169,7 @@ function DesktopPreferences() {
             title={t('preferences.page.startIn')}
             description={t('preferences.page.startInSub')}
             action={
-              <Select
+              <NativeSelect
                 aria-label={t('preferences.page.startIn')}
                 className="min-w-60"
                 // No "none" choice: the server's way to clear it isn't known, and an empty body would only look saved.
