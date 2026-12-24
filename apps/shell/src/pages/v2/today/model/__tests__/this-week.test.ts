@@ -27,8 +27,8 @@ describe('thisWeek', () => {
     const w = thisWeek({ today: '2027-02-10', exams: EXAMS, events: EVENTS, gradeSize: SIZE })!
     expect(w.summary).toBe('Exams begin Friday. Teachers hand them in Thursday by 4 PM.')
     expect(w.rows.map((r) => [r.day, r.date, r.title, r.sub])).toEqual([
-      ['Thursday', 'Feb 11', 'Hearing screening, Grade 9', 'Health room, 12:15 PM · 52 students'],
       ['Thursday', 'Feb 11', 'Parent-teacher meetings, Grades 8 to 12', '1:00 to 4:00 PM in the teachers’ rooms · 46 families'],
+      ['Thursday', 'Feb 11', 'Hearing screening, Grade 9', 'Health room, 12:15 PM · 52 students'],
       ['Friday', 'Feb 12', 'Winter term exams begin', 'Grades 6 to 12 · until Feb 22'],
     ])
     expect(w.foot.text).toBe('7 events in the next 7 days')
@@ -37,7 +37,7 @@ describe('thisWeek', () => {
   it('has no summary without an exam period; whole grades rank by students, part of a grade never shows', () => {
     const w = thisWeek({ today: '2027-02-10', exams: [], events: EVENTS, gradeSize: SIZE })!
     expect(w.summary).toBeUndefined()
-    expect(w.rows.map((r) => r.title)).toEqual(['Mock interviews, Grade 12', 'Hearing screening, Grade 9', 'Parent-teacher meetings, Grades 8 to 12'])
+    expect(w.rows.map((r) => r.title)).toEqual(['Parent-teacher meetings, Grades 8 to 12', 'Hearing screening, Grade 9', 'Mock interviews, Grade 12'])
     const part = new Map([['2027-02-11', [ev('Mock interviews, Grade 12', { startTime: '09:30', gradeLevelScope: ['12'], expectedHeadcount: 20 })]]])
     expect(thisWeek({ today: '2027-02-10', exams: [], events: part, gradeSize: SIZE })).toBeNull()
   })

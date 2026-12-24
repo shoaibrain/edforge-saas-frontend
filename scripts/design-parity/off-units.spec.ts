@@ -21,9 +21,12 @@ const ids = (process.env.DESIGN_OFF_UNITS ?? '').split(',').filter(Boolean)
 mkdirSync(OUT, { recursive: true })
 
 for (const id of ids) {
-  const e = MAP.screens[id]
+  // `<id>@<persona>`: a state judged as another persona (map.json `as`).
+  const [base, as] = id.split('@')
+  const e = MAP.screens[base]
   if (!e) continue
-  const s: Screen = { ...e, id, persona: e.persona, role: MAP.personas[e.persona] ?? 'TenantAdmin' }
+  const persona = as ?? e.persona
+  const s: Screen = { ...e, id, persona, role: MAP.personas[persona] ?? 'TenantAdmin' }
   test.describe(id, () => {
     test.use({ role: s.role, theme: 'light', colorScheme: 'light', language: 'en', deviceScaleFactor: 1 })
     for (const d of e.devices as Device[]) test(`${id} ${d} off`, async ({ page }) => {
@@ -32,7 +35,7 @@ for (const id of ids) {
       if (panel) await openReact(page, panel, d)
       const before = new URL(page.url()).pathname
       const note = await openReact(page, s, d)
-      const unit = id.split('--')[0]
+      const unit = base.split('--')[0]
       const drawn = await page.locator(`[data-unit="${unit}"]`).count()
       const v2 = await page.evaluate(() => document.documentElement.dataset.v2Place ?? null)
       const after = new URL(page.url()).pathname

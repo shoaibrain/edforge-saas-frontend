@@ -20,14 +20,10 @@
   "appearance": "Appearance",
   "contrast": "Contrast",
   "language": "Language",
-  "themeLight": "Light",
-  "themeDark": "Dark",
   "globalHeader": "Global header",
   "security": "Security",
   "organization": "Organization",
   "workspace": "Workspace",
-  "studentPortal": "Student Portal",
-  "parentPortal": "Parent Portal",
   "grades": "Grades",
   "schedule": "Schedule",
   "assignments": "Assignments",
@@ -49,8 +45,7 @@
     "cancel": "Stay signed in"
   },
   "tabBar": {
-    "label": "Main",
-    "more": "More"
+    "label": "Main"
   },
   "sections": {
     "open": "{{module}} sections, now {{section}}"
@@ -443,12 +438,10 @@
     "school": "School",
     "contrast": "Contrast",
     "automatic": "Automatic",
-    "followsDevice": "Follows this device",
     "light": "Light",
     "dark": "Dark",
     "standard": "Standard",
     "more": "More",
-    "moreSub": "Stronger lines and solid bars",
     "saved": "Saved on this device.",
     "back": "Account",
     "backAria": "Back to your account",
