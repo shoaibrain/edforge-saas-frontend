@@ -36,7 +36,8 @@ export function kindOf(rule: Pick<DiscountRule, 'condition'>): RuleKind {
 /** The students a named rule applies to (a sibling rule names none). */
 export function studentsOf(rule: Pick<DiscountRule, 'condition'>): string[] {
   const c = rule.condition
-  return c.type === 'scholarship' || c.type === 'staff_child' ? [...c.studentIds] : []
+  // A stored scholarship or staff-child rule can come back with no list at all.
+  return c.type === 'scholarship' || c.type === 'staff_child' ? [...(c.studentIds ?? [])] : []
 }
 
 export interface RuleYearGroup {
