@@ -19,8 +19,14 @@ const GRACE = staffNamed('Grace Holloway')
 /** The pages that are the sample school as it is; the capture only needs the page's own address. */
 const AS_IS = ['default', 'office', 'driver', 'teaches', 'leave', 'contact', 'details']
 
+/** The profile's own people keep their drawn year on their own page too, where My leave draws another list. */
+const drawnLeave = http.get('/api/staff/:staffId/leave', ({ params }) =>
+  HttpResponse.json({ items: [...STAFF_LEAVE, ...STAFF_LEAVE_HISTORY].filter((l) => l.staffId === params.staffId), hasMore: false }),
+)
+
 export const sampleProfileScenarios: Record<string, HttpHandler[]> = {
   'people-staff-staff-profile:left': [
+    drawnLeave,
     http.get(staffRead, ({ params }) =>
       params.staffId === CLAIRE.id
         ? HttpResponse.json({ ...staffDto(CLAIRE), employmentStatus: 'resigned', status: 'inactive', accessStatus: 'disabled', terminationDate: CLAIRE_LEFT_ON })
@@ -35,8 +41,8 @@ export const sampleProfileScenarios: Record<string, HttpHandler[]> = {
   ],
   'people-staff-staff-profile:error': [http.get(staffRead, () => HttpResponse.json({ statusCode: 500, message: 'Internal server error' }, { status: 500 }))],
   // The page is the default one; the test or capture takes the browser offline once it has opened.
-  'people-staff-staff-profile:offline': [],
-  ...Object.fromEntries(AS_IS.map((state) => [`people-staff-staff-profile:${state}`, []])),
+  'people-staff-staff-profile:offline': [drawnLeave],
+  ...Object.fromEntries(AS_IS.map((state) => [`people-staff-staff-profile:${state}`, [drawnLeave]])),
   // The nurse's page is drawn with no leave ahead, while the Leave month draws their Feb 25 training.
   'people-staff-staff-profile:nurse': [
     http.get('/api/staff/:staffId/leave', ({ params }) =>

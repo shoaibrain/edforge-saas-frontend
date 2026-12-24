@@ -3622,7 +3622,6 @@
     "hero": {
       "band": "This year's billing and what is owed",
       "billed": "Billed this year",
-      "definition": "owed = this year's open invoices = not due + late",
       "loading": "Loading this year's figures",
       "owedBracket": "Owed {{amount}}",
       "late": {
@@ -4529,6 +4528,7 @@
     "paidBy": "paid by {{name}}",
     "paid": "What it paid",
     "nowPaid": "now paid",
+    "asOf": "as of {{date}}",
     "previousDues": "Previous dues",
     "print": "Print",
     "share": "Share",

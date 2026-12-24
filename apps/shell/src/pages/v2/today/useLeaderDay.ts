@@ -6,7 +6,7 @@
  * off the page; it never turns into "nothing needs you".
  */
 import { useMemo } from 'react'
-import { useBusAideGaps, useDayEvents, useNoticesNotRead, useSchoolDay, useSchoolTimetable, useSectionsSummary, useStaffAttendance, useStaffLeave, useStaffList, type DayEvent, type DayEventProposed, type ReadState } from '@edforge/api-client/hooks'
+import { useBusAideGaps, useDayEvents, useNoticesNotRead, useSchoolDay, useSchoolTimetable, useSectionsSummary, useStaffAttendance, useStaffLeave, useStaffList, waitingLeaveRange, type DayEvent, type DayEventProposed, type ReadState } from '@edforge/api-client/hooks'
 import { useFeature } from '@edforge/api-client/features'
 import { useClassPeriods } from '../../../hooks/useClassPeriods'
 import { withDatedTimes } from '../../../lib/teacher-day'
@@ -27,7 +27,6 @@ export interface LeaderDay {
   inSession?: number
 }
 
-const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
 const ok = (s: ReadState) => s === 'ready'
 
 export function useLeaderDay(schoolId: string, today: string, now: string, { canStaff = true, yearId }: { canStaff?: boolean; yearId?: string } = {}): LeaderDay {
@@ -38,7 +37,7 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
   const register = useSchoolDay(schoolId, yearId, today, { canRead: !!yearId })
   const marks = useStaffAttendance(schoolId, { from: today, to: today }, { canRead: canStaff })
   const away = useStaffLeave(schoolId, { from: today, to: today, status: 'approved' }, { canRead: canStaff })
-  const waiting = useStaffLeave(schoolId, { from: today, to: addDays(today, 90), status: 'pending' }, { canRead: canStaff })
+  const waiting = useStaffLeave(schoolId, waitingLeaveRange(today), { canRead: canStaff })
   const events = useDayEvents(schoolId, today)
   const aideGaps = useBusAideGaps(schoolId, today, { canRead: canStaff })
   const staffList = useStaffList(schoolId, {}, { canRead: canStaff })

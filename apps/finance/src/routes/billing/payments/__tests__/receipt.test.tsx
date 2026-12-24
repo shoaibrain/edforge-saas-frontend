@@ -89,11 +89,26 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('receipt money rules', () => {
-  it.each(['accountant', 'admin'])('gives the %s no refund and no void after the day closes while requests are off', (persona) => {
-    h.personas = [persona]
+  it('gives the accountant no refund and no void after the day closes while requests are off', () => {
     render(<FinanceReceiptPage />)
     expect(has(/receiptPage\.(refund|askRefund)/)).toBe(false)
     expect(has(/receiptPage\.(void|askVoid)/)).toBe(false)
+  })
+
+  it('lets the admin refund and void on any day while the school has no money rule', () => {
+    h.personas = ['admin']
+    render(<FinanceReceiptPage />)
+    expect(has(/^receiptPage\.refund/)).toBe(true)
+    expect(has(/^receiptPage\.void/)).toBe(true)
+  })
+
+  it('has the admin ask, as the server does, once the school has the money rule', () => {
+    h.personas = ['admin']
+    h.askFlag = true
+    render(<FinanceReceiptPage />)
+    expect(has(/receiptPage\.askRefund/)).toBe(true)
+    expect(has(/receiptPage\.askVoid/)).toBe(true)
+    expect(has(/^receiptPage\.(refund|void)/)).toBe(false)
   })
 
   it('lets the accountant void on the day the money was taken, and still not refund', () => {
@@ -150,7 +165,7 @@ describe('receipt money facts', () => {
   })
 
   it('says what a partly refunded payment gave back, and lists the refund', () => {
-    h.payment = { ...paid, status: 'partially_refunded', refunds: [{ id: 'f1', amount: 1425, reason: 'Nights away', status: 'completed', createdAt: '2027-02-10T16:00:00Z' }] }
+    h.payment = { ...paid, status: 'partially_refunded', refunds: [{ id: 'f1', amount: 1425, reason: 'Refund request 0f8fad5b-d9cb-469f-a165-70867728950e: Nights away', status: 'completed', createdAt: '2027-02-10T16:00:00Z' }] }
     render(<FinanceReceiptPage />)
     expect(screen.getByText('receiptPage.partlyRefunded')).toBeTruthy()
     expect(screen.getByText('−1,425'.replace(',', ''))).toBeTruthy()

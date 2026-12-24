@@ -69,7 +69,8 @@ function abacFor(persona: string): ABACContextValue {
 }
 
 function openAs(persona: string, opts: { who?: string; state?: string; scenario?: string } = {}) {
-  world.handlers = [...(opts.scenario ? sampleProfileScenarios[opts.scenario] : []), ...sampleSchoolHandlers({ persona: PERSONA[persona] ?? persona, drawn: true })]
+  // The capture's handlers for the state, so a person's own page reads the year the design draws.
+  world.handlers = [...sampleProfileScenarios[opts.scenario ?? 'people-staff-staff-profile:default'], ...sampleSchoolHandlers({ persona: PERSONA[persona] ?? persona, drawn: true })]
   route.params = { staffId: (opts.who ? staffNamed(opts.who) : CLAIRE).id }
   route.search = opts.state ? { state: opts.state } : {}
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
