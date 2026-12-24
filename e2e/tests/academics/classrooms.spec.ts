@@ -36,7 +36,7 @@ test.describe('Academics classrooms', () => {
     test(`the table's first row is above the fold, and the list never scrolls sideways, at ${viewport.width}×${viewport.height} (S8-06)`, async ({ page }) => {
       await page.setViewportSize(viewport)
       await page.goto('/academics/classrooms')
-      const table = page.getByRole('table').first()
+      const table = page.getByRole('grid').first()
       // Rows: the column heads, then grade heads and classes.
       const first = table.getByRole('row').nth(1)
       await expect(first).toBeVisible()
