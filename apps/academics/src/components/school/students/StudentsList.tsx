@@ -14,7 +14,6 @@ import {
   NoAccess,
   PageHero,
   TableBeside,
-  buttonVariants,
   listQueryKey,
   useIsPhone,
   useListSelection,
@@ -31,7 +30,6 @@ import {
 } from '@edforge/ui'
 import { csvCell } from '@edforge/ui/csv'
 import { ABACContext, usePermission, useResourcePermissions } from '@edforge/abac'
-import { appLinkClick } from '@edforge/config/school-context-channel'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { isRefusal, readApiError } from '@edforge/api-client/errors'
 import { useAcademicsI18n } from '../../../lib/i18n'
@@ -61,8 +59,6 @@ function pairHeading(p: StudentPair, anotherClass: boolean, t: (key: string) => 
 const PRESETS: readonly StudentsPreset[] = ['review', 'new', 'left', 'absent', 'tofix']
 
 const numeric = (g: string) => /^\d+$/.test(g)
-const IMPORT_HREF = '/academics/students/import'
-const ADMIT_HREF = '/academics/students/new'
 
 export function StudentsList({ schoolId }: { schoolId: string }) {
   const { t, formatNumber, formatDate, i18n } = useAcademicsI18n()
@@ -134,10 +130,12 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
         grades,
         classes,
         canMove,
+        // Read from the address: the sheet is built before the table's URL state reads it.
+        toFixView: raw.show === 'tofix',
         onMove: (rows) => setMoving(rows),
         onExport: exportRows,
       }),
-    [persona, t, formatNumber, formatDay, classOf, classNameOf, phone, wide, data.attendanceOn, toFix, grades, classes, canMove, exportRows],
+    [persona, t, formatNumber, formatDay, classOf, classNameOf, phone, wide, data.attendanceOn, toFix, grades, classes, canMove, raw.show, exportRows],
   )
 
   const go = useCallback((next: ListSearch) => void navigate({ to: '/students', search: ((prev: Record<string, unknown>) => ({ ...prev, ...next })) as never, replace: true }), [navigate])
@@ -271,14 +269,15 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
           description={t('studentsList.emptyBody')}
           action={
             perms.create ? (
-              <span className="flex flex-wrap items-center justify-center gap-2">
-                <a href={IMPORT_HREF} onClick={appLinkClick(IMPORT_HREF)} className={buttonVariants({ variant: 'filled' })}>
+              // The frame keeps both on one line at 390px, past the card's padding.
+              <span className="flex flex-wrap items-center justify-center gap-2 max-sm:-mx-3">
+                <Button variant="filled" onClick={toImport}>
                   <Upload className="h-4 w-4" aria-hidden="true" />
                   {t('studentsList.importSheet')}
-                </a>
-                <a href={ADMIT_HREF} onClick={appLinkClick(ADMIT_HREF)} className={buttonVariants({ variant: 'plain' })}>
+                </Button>
+                <Button variant="plain" onClick={toAdmit}>
                   {t('studentsList.admitOne')}
-                </a>
+                </Button>
               </span>
             ) : undefined
           }
@@ -349,7 +348,8 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   if (phone)
     return (
       <MobilePageFrame chrome="root" title={t('studentsList.title')} state="ready">
-        {sub && <p className="m-0 text-phone-footnote leading-4.5 text-text-secondary">{subLine}</p>}
+        {/* The line sits right under the school's name, as the frame's (kit `.lsub`). */}
+        {sub && <p className="-mb-1.25 -mt-3 text-phone-subhead leading-5.5 text-text-secondary">{subLine}</p>}
         {body}
         {dialogs}
       </MobilePageFrame>

@@ -23,6 +23,7 @@ const row: StudentRow = {
   leftThisYear: false,
   duplicateOf: null,
   joined: null,
+  added: null,
   pair: null,
 } as StudentRow
 
@@ -38,6 +39,7 @@ const ctx: StudentsSheetContext = {
   grades: [],
   classes: [],
   canMove: true,
+  toFixView: false,
   onMove: () => undefined,
   onExport: () => undefined,
 }

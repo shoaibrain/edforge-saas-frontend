@@ -19,8 +19,9 @@ const search = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
 const actions = vi.hoisted(() => ({ value: null as unknown }))
 const data = vi.hoisted(() => ({ value: null as unknown }))
 const touch = vi.hoisted(() => ({ value: false }))
+const navigate = vi.hoisted(() => vi.fn())
 
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch: () => search.value }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search.value }))
 vi.mock('@edforge/abac', async () => {
   const { createContext } = await import('react')
   return {
@@ -67,6 +68,7 @@ const row = (id: string, first: string, last: string, grade: string, letter: str
   leftThisYear: false,
   duplicateOf: null,
   joined: null,
+  added: null,
   pair: null,
   ...o,
 })
@@ -75,8 +77,8 @@ const ROWS: StudentRow[] = [
   row('0413', 'Maya', 'Thomas', '8', 'A', { joined: '2026-08-24' }),
   row('0414', 'Leo', 'Brooks', '8', 'B', { attendance: { rate: 72, missed: 7 } }),
   row('0415', 'Ava', 'Price', '10', 'A', { review: ['no_phone'] }),
-  row('0449', 'Penelope', 'Cooper', '8', 'B', { pair: { key: 'p1', kept: true }, review: ['duplicate'] }),
-  row('0031', 'Penelope', 'Cooper', '8', 'B', { pair: { key: 'p1', kept: false }, review: ['duplicate'] }),
+  row('0449', 'Penelope', 'Cooper', '8', 'B', { joined: '2026-09-08', pair: { key: 'p1', kept: true }, review: ['duplicate'] }),
+  row('0031', 'Penelope', 'Cooper', '8', 'B', { added: '2027-02-03', pair: { key: 'p1', kept: false }, review: ['duplicate'] }),
 ]
 const PAIR: StudentPair = {
   key: 'p1',
@@ -199,6 +201,9 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     expect(screen.getByText('Is this the same student?')).toBeInTheDocument()
     expect(screen.getAllByText('May 14, 2013')).toHaveLength(2)
     expect(screen.getByRole('button', { name: 'Merge into ID 2022-0449' })).toBeInTheDocument()
+    // The second record says when it was made; beside it the kept one is its id alone.
+    expect(screen.getByText('Added Feb 3')).toBeInTheDocument()
+    expect(screen.queryByText(/Joined Sep 8/)).toBeNull()
   })
 
   it('on an iPad in the hand Admit a student is the dock\'s job, with no head buttons', async () => {
@@ -225,8 +230,10 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     data.value = list([], [])
     await show()
     expect(screen.getByRole('heading', { name: 'No students yet' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Import a spreadsheet/ })).toHaveAttribute('href', '/academics/students/import')
-    expect(screen.getByRole('link', { name: 'Admit one student' })).toHaveAttribute('href', '/academics/students/new')
+    screen.getByRole('button', { name: /Import a spreadsheet/ }).click()
+    expect(navigate).toHaveBeenLastCalledWith({ to: '/students/import' })
+    screen.getByRole('button', { name: 'Admit one student' }).click()
+    expect(navigate).toHaveBeenLastCalledWith({ to: '/students/new', search: {} })
   })
 
   it('offline, the saved list stays with one neutral line about it', async () => {

@@ -26,6 +26,8 @@ export interface StudentsSheetContext {
   /** A teacher's classes, as presets ("8 B" → its section id). */
   classes: readonly SheetChoice[]
   canMove: boolean
+  /** The To fix preset is showing: its pairs are read by their ids. */
+  toFixView: boolean
   onMove: (rows: readonly StudentRow[]) => void
   onExport: (rows: readonly StudentRow[]) => void
 }
@@ -35,17 +37,19 @@ const LIST_LOW = 80
 
 const face = (r: StudentRow, quiet = false) => <Avatar name={r.name} personId={r.id} personKind={quiet ? undefined : 'student'} size="md" decorative className="flex-none" />
 
-function note(r: StudentRow, t: Translate, formatDay: (day: string) => string): ReactNode {
-  if (r.pair && !r.pair.kept) return <span>{t('studentsList.dup.newRecord')}</span>
+function note(r: StudentRow, { t, formatDay, toFixView }: StudentsSheetContext): ReactNode {
+  if (r.pair && !r.pair.kept) return <span>{r.added ? t('studentsList.dup.added', { day: formatDay(r.added) }) : t('studentsList.dup.newRecord')}</span>
+  // Beside its second record, the kept one is read by its id alone.
+  if (r.pair && toFixView) return null
   if (r.joined) return <span>{t('studentsList.joined', { day: formatDay(r.joined) })}</span>
   if (statusGroup(r.student.status) === 'left') return <span>{t('studentsList.left')}</span>
   if (r.review.some((x) => x !== 'duplicate')) return <span className="text-state-warning-fg">{t('studentsList.needsReview')}</span>
   return null
 }
 
-function idLine(r: StudentRow, t: Translate, formatDay: (day: string) => string): ReactNode {
+function idLine(r: StudentRow, ctx: StudentsSheetContext): ReactNode {
   const id = r.student.studentNumber
-  const n = note(r, t, formatDay)
+  const n = note(r, ctx)
   if (!id) return n
   return (
     <>
@@ -77,14 +81,14 @@ function parentText(r: StudentRow, t: Translate): ReactNode {
 }
 
 export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContext): TableSheet<StudentRow> {
-  const { t, formatNumber, formatDay, classOf, classNameOf } = ctx
+  const { t, formatNumber, classOf, classNameOf, toFixView } = ctx
   const sees = personaSees(persona)
   const teacher = persona === 'teacher'
   const lead = {
     id: 'student',
     label: t('studentsList.col.student'),
     name: (r: StudentRow) => r.name,
-    cell: (r: StudentRow) => <Who face={face(r, !!r.pair && !r.pair.kept)} name={r.name} sub={idLine(r, t, formatDay)} />,
+    cell: (r: StudentRow) => <Who face={face(r, !!r.pair && !r.pair.kept)} name={r.name} sub={idLine(r, ctx)} />,
   }
   const cls: SheetColumn<StudentRow> = { id: 'class', label: t('studentsList.col.class'), cell: (r) => <span className="whitespace-nowrap">{classOf(r)}</span> }
   const attendance: SheetColumn<StudentRow> = {
@@ -122,7 +126,7 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
     return (
       <>
         {classNameOf(r)}
-        {r.pair && r.student.studentNumber && <> · {r.student.studentNumber}</>}
+        {toFixView && r.pair && r.student.studentNumber && <> · {r.student.studentNumber}</>}
         {n && <> · <span className={statusGroup(r.student.status) !== 'left' ? 'text-state-warning-fg' : undefined}>{n}</span></>}
       </>
     )

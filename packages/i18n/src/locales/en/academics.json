@@ -6624,6 +6624,7 @@
       "kept": "Kept record",
       "new": "New record",
       "newRecord": "New record",
+      "added": "Added {{day}}",
       "noneYet": "None yet",
       "check": "Check",
       "name": "Name",

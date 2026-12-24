@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { usePermission, useResourcePermissions } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
-import { schoolToday } from '@edforge/date-utils'
+import { schoolDayOf, schoolToday } from '@edforge/date-utils'
 import { useIsPhone } from '@edforge/ui'
 import type { StudentListInclude, StudentListItemDto, StudentResponseDto } from '@aibrains/shared-types'
 import { useDuplicateCandidates } from '../../../hooks/useStudents'
@@ -37,6 +37,8 @@ export interface StudentRow {
   duplicateOf: string | null
   /** The day a student admitted this year started ("2026-08-24"); null for anyone here before the year began. */
   joined: string | null
+  /** The day this record was made, in the school's calendar: what a second record is told apart by. */
+  added: string | null
   /** In the To fix preset: the pair this record belongs to, and whether it is the record kept. */
   pair: { key: string; kept: boolean } | null
 }
@@ -71,7 +73,8 @@ function studentDisplayName(s: Pick<StudentResponseDto, 'firstName' | 'lastName'
 }
 
 export function useStudentsList(schoolId: string): StudentsList {
-  const today = schoolToday(getSchoolContext().resolvedSettings?.timezone)
+  const timezone = getSchoolContext().resolvedSettings?.timezone
+  const today = schoolToday(timezone)
   const year = useCurrentAcademicYear(schoolId)
   const yearId = year.data?.yearId ?? null
   const periods = useGradingPeriods(schoolId, yearId ?? '', !!yearId)
@@ -143,10 +146,11 @@ export function useStudentsList(schoolId: string): StudentsList {
         leftThisYear: exits ? exits.has(s.studentId) : null,
         duplicateOf: dup?.otherIds.at(0) ?? null,
         joined: yearStart && s.enrollmentDate && s.enrollmentDate.slice(0, 10) >= yearStart ? s.enrollmentDate.slice(0, 10) : null,
+        added: schoolDayOf(s.createdAt, timezone),
         pair: pairOf.get(s.studentId) ?? null,
       }
     })
-  }, [roster.students, sections, duplicates, pairOf, attendanceOn, schedulingOn, yearId, yearStart, exits])
+  }, [roster.students, sections, duplicates, pairOf, attendanceOn, schedulingOn, yearId, yearStart, exits, timezone])
 
   return {
     rows,
