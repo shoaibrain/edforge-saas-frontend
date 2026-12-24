@@ -227,7 +227,8 @@ export function DataTable<Row>({
   useLayoutEffect(() => {
     const t = grid.current;
     if (!beside || !t?.parentElement || columns.length < 2) return;
-    if (t.scrollWidth > t.parentElement.clientWidth + 1) setFold((f) => f + 1);
+    if (t.scrollWidth > t.parentElement.clientWidth + FOLD_SLACK)
+      setFold((f) => f + 1);
   }, [beside, room, fold, columns.length]);
   const sort = url.query.sort;
 
@@ -1333,6 +1334,9 @@ function Rows({ wrap, children }: { wrap: boolean; children: ReactNode }) {
 }
 
 const HOLD_MS = 500;
+
+// The drawn grid runs a few px into the 16px gap beside it before a column is given up (Staff: 734 in 728).
+const FOLD_SLACK = 8;
 
 function PhoneRows<Row>({
   sheet,

@@ -265,6 +265,19 @@ describe('DataTable: toolbar, count line, states', () => {
     expect(within(screen.getByRole('group', { name: 'Show' })).getByRole('button', { name: /Absent\s*0/ })).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it.each([
+    [6, ['Student', 'Class', 'Today', 'Call']],
+    [20, ['Student', 'Call']],
+  ])('beside a pane, a grid %ipx too wide keeps or folds its columns', (over, heads) => {
+    const scroll = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(600 + over)
+    const client = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(600)
+    render(<Pupils beside />)
+    const shown = within(within(grid()).getAllByRole('row')[0]!).getAllByRole('columnheader')
+    expect(shown.map((h) => h.textContent).filter(Boolean)).toEqual(heads)
+    scroll.mockRestore()
+    client.mockRestore()
+  })
+
   it('the besideHidden column steps out while a pane sits beside the grid', () => {
     render(<Pupils beside />)
     expect(screen.queryByRole('columnheader', { name: 'Guardian' })).not.toBeInTheDocument()
