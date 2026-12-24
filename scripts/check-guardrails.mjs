@@ -35,6 +35,9 @@
  *   edfi/local-dto              an API shape (`*Response`, `*Dto`) declared in the frontend instead
  *                               of imported from @aibrains/shared-types
  *   ui/legacy-status-chip       a `<StatusBadge>` / `<StatusPill>` tag: draw status words with StatusWord (SK-1)
+ *   privacy/person-data         in tests, fixtures, seeds, e2e and docs: an id-like run of 12+ digits, a
+ *                               phone number or an email that is not an obvious invented value or on a
+ *                               domain reserved for examples (patterns only; see matchers.mjs)
  *   dead-code/<issue type>      knip findings (report only; `pnpm check:dead` lists them)
  *
  * "UI copy" = English locale JSON (packages/i18n/src/locales/en) plus, in
@@ -56,7 +59,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { countCssDisplayInRows, countCssMicroLabels, isReactSpringSpecifier, lockfileVersions } from './guardrails/matchers.mjs'
+import { countCssDisplayInRows, countCssMicroLabels, findPersonData, isPersonDataScope, isReactSpringSpecifier, lockfileVersions } from './guardrails/matchers.mjs'
 import { allowedLines, extractSpecifiers, parse, walk } from './guardrails/extract.mjs'
 import { SOURCE_RULES, scanLocale, scanSource } from './guardrails/scan.mjs'
 import { compare, formatReport, lowerBaseline } from './guardrails/ratchet.mjs'
@@ -161,6 +164,23 @@ for (const dir of srcRoots) {
     const d = countCssDisplayInRows(css)
     for (let i = 0; i < d; i++) add('type/display-in-rows', rel(file), 'font-family: var(--font-display) on a row, cell, field or button')
   }
+}
+
+// ---- invented people only, in every tracked test, fixture, seed and doc ----
+ensure('privacy/person-data')
+const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(isPersonDataScope)
+for (const path of tracked) {
+  let text
+  try {
+    text = readFileSync(join(ROOT, path), 'utf8')
+  } catch {
+    continue
+  }
+  const allowed = allowedLines(text, 'privacy/person-data')
+  text.split('\n').forEach((line, i) => {
+    if (allowed.has(i + 1)) return
+    for (const detail of findPersonData(line)) add('privacy/person-data', `${path}:${i + 1}`, detail)
+  })
 }
 
 // ---- dependencies ----
