@@ -207,7 +207,7 @@ function CloseButton({ label, onPress }: { label: string; onPress: () => void })
 /** The way to the whole record: a gray button in the quick look ("Open profile"). */
 function RecordLink({ label, href, onOpen }: { label: string; href?: string; onOpen?: () => void }) {
   const cls = cn(
-    'inline-flex min-h-10 touch:min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-background-tertiary px-4 text-sm font-semibold leading-5.5 text-text-primary no-underline hover:brightness-[.97] active:scale-[.96]',
+    'inline-flex min-h-10 touch:min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-background-tertiary px-4 text-sm touch:text-base font-semibold leading-5.5 text-text-primary no-underline hover:brightness-[.97] active:scale-[.96]',
     focusRing,
   )
   if (href)
@@ -244,8 +244,8 @@ export function SideAction({ icon, children, onPress, href, tone = 'plain' }: { 
       : tone === 'job'
         ? 'h-9 touch:h-11 gap-2 rounded-full bg-background-tertiary pe-3.5 ps-3 font-medium text-text-primary hover:brightness-[.97] active:scale-[.96] [&_svg]:h-4 [&_svg]:w-4'
         : tone === 'gray'
-          ? 'min-h-10 touch:min-h-11 gap-2 rounded-xl bg-background-tertiary px-4 text-text-primary hover:brightness-[.97] active:scale-[.96]'
-          : 'min-h-10 touch:min-h-11 rounded-xl px-4 text-tint hover:bg-tint-soft hover:text-tint-ink',
+          ? 'min-h-10 touch:min-h-11 gap-2 rounded-xl bg-background-tertiary px-4 text-text-primary touch:text-base hover:brightness-[.97] active:scale-[.96]'
+          : 'min-h-10 touch:min-h-11 rounded-xl px-4 text-tint hover:bg-tint-soft hover:text-tint-ink touch:text-base',
     focusRing,
   )
   const inner = (
