@@ -4508,6 +4508,39 @@
       "cancelled": "Cancelled"
     }
   },
+  "invoicePage": {
+    "badge": {
+      "void": "Void",
+      "paid": "Paid",
+      "late": "{{count}} days late",
+      "late_one": "{{count}} day late",
+      "late_other": "{{count}} days late",
+      "part": "Part paid",
+      "due": "Due"
+    },
+    "take": "Take {{amount}}",
+    "remind": "Send reminder",
+    "print": "Print",
+    "theInvoice": "The invoice",
+    "asReceived": "As the family received it",
+    "invoice": "Invoice",
+    "issued": "Issued",
+    "billedFor": "Billed for",
+    "discounted": "{{item}}, {{amount}} off",
+    "toPay": "To pay",
+    "dueOn": "Due {{date}}",
+    "wasDue": "Was due {{date}}",
+    "payNote": "Pay at the school office or online, with invoice number {{number}}.",
+    "nothingToPay": "Voided. Nothing to pay.",
+    "leftOf": "Left to pay of {{amount}}",
+    "paidInFull": "Paid in full, {{amount}}",
+    "offline": "No internet.",
+    "offlineDetail": "Changes wait until you are back.",
+    "undelivered": "The invoice email didn’t arrive.",
+    "student": "Student",
+    "account": "Open the account",
+    "happened": "What happened"
+  },
   "receiptPage": {
     "payments": "Payments",
     "title": "Receipt {{number}}",

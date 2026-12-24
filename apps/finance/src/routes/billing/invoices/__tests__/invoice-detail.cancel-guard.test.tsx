@@ -30,8 +30,17 @@ vi.mock('@edforge/finance-services', () => ({
   useCancelInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useAdjustInvoiceCharge: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useApplyCreditNote: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  usePaperDelivery: () => ({ data: undefined }),
+  useDownloadInvoicePdf: () => ({ mutate: vi.fn() }),
+  useUserDisplayNames: () => ({}),
 }))
-vi.mock('@edforge/abac', () => ({ usePermission: () => true, useIsConcessionApprover: () => false }))
+vi.mock('../../../../components/billing/audit/AuditTrailCard', () => ({ AuditTrailCard: () => null }))
+vi.mock('../../../../components/billing/invoice-page/InvoiceRecord', () => ({
+  InvoiceRecord: ({ jobs }: { jobs: Array<{ danger?: boolean; onClick: () => void }> }) => (
+    <button type="button" onClick={jobs.find((job) => job.danger)?.onClick}>open cancel</button>
+  ),
+}))
+vi.mock('@edforge/abac', () => ({ usePermission: () => true, useIsConcessionApprover: () => false, usePersonas: () => ['admin'] }))
 vi.mock('../../../../components/billing/invoice-detail', async (importOriginal) => {
   const actual = await importOriginal<typeof InvoiceDetail>()
   const Stub = () => null

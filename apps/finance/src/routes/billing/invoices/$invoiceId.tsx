@@ -44,13 +44,18 @@ import {
   RecordPaymentDrawer,
   paymentsHeldOn,
 } from '../../../components/billing/invoice-detail'
+import { InvoiceRecord } from '../../../components/billing/invoice-page/InvoiceRecord'
+import { isPayable } from '../../../components/billing/invoice-detail/invoice-detail-utils'
+import { AuditTrailCard } from '../../../components/billing/audit/AuditTrailCard'
+import type { ActionsMenuItem } from '../../../components/shared'
+import { isFinancePersona, moneyRight, type MoneyAction } from '../../../lib/money/rights'
 import { GeneratedBanner } from '../../../components/billing/generate-invoice'
 import { AgreementCoversDraftDialog } from '../../../components/billing/AgreementCoversDraftDialog'
 import { parseAgreementCoversDraft, type AgreementCoversDraftError } from '../../../lib/agreement-errors'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { extractApiErrorCode } from '../../../lib/api-validation-errors'
 import { useChargeAdjustmentsEnabled } from '../../../lib/charge-adjustments'
-import { useIsConcessionApprover, usePermission } from '@edforge/abac'
+import { useIsConcessionApprover, usePermission, usePersonas } from '@edforge/abac'
 import { ApplyCreditNoteDialog } from '../../../components/billing/credit-notes/ApplyCreditNoteDialog'
 import { schoolDateOptions } from '../../../utils/format-date'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
@@ -80,6 +85,8 @@ export default function InvoiceDetailPage() {
   const approver = useIsConcessionApprover(schoolId)
   const canManage = usePermission('manage', 'billing', schoolId ?? undefined)
   const applyCredit = useApplyCreditNote(schoolId ?? '')
+  const personas = usePersonas(undefined, schoolId ?? undefined).filter(isFinancePersona)
+  const right = (action: MoneyAction) => moneyRight(personas, action)
 
   const [showCancelDialog, setShowCancelDialog] = useState(false)
   const [coversDraft, setCoversDraft] = useState<AgreementCoversDraftError | null>(null)
@@ -166,6 +173,17 @@ export default function InvoiceDetailPage() {
     ? payments
     : ((payments as { items?: Payment[] } | undefined)?.items ?? [])
 
+  const recorded = invoice.status !== 'draft' && invoice.status !== 'written_off'
+  const payable = isPayable(invoice.status)
+  const remind = () =>
+    backendPending(t('invoices.sendReminder'), ['POST send to guardians · invoice, receipt, statement (B10)'], { everyClick: true })
+  const jobs: ActionsMenuItem[] = []
+  if (payable && adjustmentsOn && (invoice.amountDue ?? 0) > 0) {
+    if (approver) jobs.push({ label: t('invoiceDetail.actions.adjustCharge'), onClick: () => setAdjustOpen(true) })
+    if (canManage) jobs.push({ label: t('invoiceDetail.actions.applyCreditNote'), onClick: () => setApplyOpen(true) })
+  }
+  if (payable && right('void-invoice') !== 'none') jobs.push({ label: t('invoices.cancelInvoice'), danger: true, onClick: () => setShowCancelDialog(true) })
+
   return (
     <MobilePageFrame
       title={invoice.invoiceNumber || t('invoiceDetail.backToInvoices')}
@@ -183,6 +201,32 @@ export default function InvoiceDetailPage() {
           />
         )}
 
+        {recorded ? (
+          <InvoiceRecord
+            schoolId={schoolId ?? ''}
+            invoice={invoice}
+            payments={paymentsList}
+            settings={settings}
+            onTake={right('take-payment-from-family-record') === 'do' ? () => setRecordPaymentOpen(true) : undefined}
+            onRemind={right('remind-from-accounts') === 'do' ? remind : undefined}
+            jobs={jobs}
+          >
+            <InvoiceBroughtForwardCard invoice={invoice} settings={settings} format={format} />
+            <InvoiceProvenanceCard schoolId={schoolId ?? ''} invoice={invoice} format={format} />
+            {schoolId && (
+              <AuditTrailCard
+                schoolId={schoolId}
+                entityType="INVOICE"
+                entityId={invoice.id}
+                settings={settings}
+                format={format}
+                knownStudents={invoice.studentId && invoice.studentName ? { [invoice.studentId]: invoice.studentName } : undefined}
+              />
+            )}
+            {invoice.notes && <p className="m-0 text-sm text-text-secondary">{invoice.notes}</p>}
+          </InvoiceRecord>
+        ) : (
+          <>
         <InvoiceStateBanner invoice={invoice} settings={settings} />
 
         <InvoiceDetailHeader
@@ -198,9 +242,7 @@ export default function InvoiceDetailPage() {
             adjustmentsOn && canManage && (invoice.amountDue ?? 0) > 0 ? () => setApplyOpen(true) : undefined
           }
           onRecordPayment={() => setRecordPaymentOpen(true)}
-          onSendReminder={() =>
-            backendPending(t('invoices.sendReminder'), ['POST send to guardians · invoice, receipt, statement (B10)'], { everyClick: true })
-          }
+          onSendReminder={remind}
         />
 
         <InvoiceSummaryBand
@@ -237,6 +279,8 @@ export default function InvoiceDetailPage() {
             format={format}
           />
         </div>
+          </>
+        )}
 
         {/* Cancel Invoice Dialog */}
         <AnimatePresence>
