@@ -27,7 +27,7 @@ export function SkipLink({
       href={`#${targetId}`}
       className={cn(
         // Off screen until focused (not clipped in place: nothing of it is drawn on the page), then at the top.
-        'fixed -left-[10000px] top-0 z-[100] whitespace-nowrap',
+        'fixed -left-full top-0 z-[100] whitespace-nowrap',
         'focus:left-4 focus:top-4',
         'focus:px-4 focus:py-2',
         'focus:bg-[rgb(var(--action-primary-bg))] dark:focus:bg-[rgb(var(--action-primary-bg))]',
