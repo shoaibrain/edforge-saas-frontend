@@ -12,7 +12,7 @@ const fixed = (total: number, ids: string[]) => ({ agreementType: 'fixed_total',
 const h = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn(), items: [] as unknown[], manages: true }))
 const ITEMS = [
   { id: 'a1', title: 'Chaudhary siblings', status: 'active', studentIds: ['s1', 's2'], coveredFeeTypes: ['transport'], payer: { name: 'Santosh Chaudhary', phone: '9800000000' }, effectiveFrom: '2026-09-01', effectiveTo: '2027-06-30', createdAt: '2026-09-01', terms: fixed(20000, ['s1', 's2']), studentNames: [{ studentId: 's1', name: 'Aadesh Chaudhary' }, { studentId: 's2', name: 'Aashik Chaudhary' }], figures: { billed: 20000, collected: 17000, outstanding: 3000, lateInvoiceCount: 1 } },
-  { id: 'a2', title: 'Ansari family', status: 'cancelled', studentIds: ['s3'], coveredFeeTypes: ['exam'], payer: { name: 'Salim Ansari' }, effectiveFrom: '2026-07-01', effectiveTo: '2027-06-30', createdAt: '2026-07-01', terms: fixed(30000, ['s3']), studentNames: [{ studentId: 's3', name: 'Aahil Ansari' }], figures: { billed: 30000, collected: 30000, outstanding: 0, lateInvoiceCount: 0 } },
+  { id: 'a2', title: 'Ansel family', status: 'cancelled', studentIds: ['s3'], coveredFeeTypes: ['exam'], payer: { name: 'Salim Ansel' }, effectiveFrom: '2026-07-01', effectiveTo: '2027-06-30', createdAt: '2026-07-01', terms: fixed(30000, ['s3']), studentNames: [{ studentId: 's3', name: 'Aahil Ansel' }], figures: { billed: 30000, collected: 30000, outstanding: 0, lateInvoiceCount: 0 } },
   { id: 'a3', title: 'WAVE smoke (test)', status: 'draft', studentIds: ['s6'], coveredFeeTypes: ['transport'], payer: { name: 'QA Test Payer' }, effectiveFrom: '2026-11-08', effectiveTo: '2027-04-14', createdAt: '2026-11-08', terms: fixed(1000, ['s6']), studentNames: [{ studentId: 's6', name: 'Zz' }] },
 ]
 
@@ -79,7 +79,7 @@ describe('Agreements page', () => {
   it('opens on agreements in force, with chips that count every standing', () => {
     renderPage()
     expect(screen.getByText('Chaudhary siblings')).toBeTruthy()
-    expect(screen.queryByText('Ansari family')).toBeNull()
+    expect(screen.queryByText('Ansel family')).toBeNull()
     const chips = screen.getByRole('group', { name: 'agreementsList.chips.label' })
     expect(within(chips).getByRole('button', { name: /chips.in_force/ }).textContent).toContain('1')
     expect(within(chips).getByRole('button', { name: /chips.ended/ }).textContent).toContain('1')
@@ -89,7 +89,7 @@ describe('Agreements page', () => {
   it('a search reaches ended agreements, and a test record says so', () => {
     h.search = { q: 'salim' }
     renderPage()
-    expect(screen.getByText('Ansari family')).toBeTruthy()
+    expect(screen.getByText('Ansel family')).toBeTruthy()
     h.search = { chip: 'all' }
     renderPage()
     expect(screen.getAllByText('agreementsList.table.test').length).toBe(1)
