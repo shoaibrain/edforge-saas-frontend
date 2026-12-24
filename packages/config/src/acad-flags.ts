@@ -49,6 +49,10 @@ export const ACAD_UI_FLAGS = {
   acadExamReads: 'internal',
   acadPhoneReads: 'internal',
   acadSectionsSetup: 'internal',
+  // Today buttons the design draws with no page behind them yet.
+  acadTodayFindCover: 'sample',
+  acadTodayMessageParents: 'sample',
+  acadTodayAssignWriters: 'sample',
 } as const satisfies Record<string, AcadFlagState>
 
 export type AcadFlag = keyof typeof ACAD_UI_FLAGS

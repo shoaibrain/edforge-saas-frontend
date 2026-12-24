@@ -378,7 +378,7 @@ describe('every hook asks for exactly one thing', () => {
     // Their several steps have their own tests below.
     tested.add('useAddSchoolDocument').add('useUploadMessageFile')
     // Reads several notices at once: its own test below.
-    tested.add('useNoticesNotRead')
+    tested.add('useNoticesNotRead').add('useBusAideGaps')
     tested.add('useOwnProctorDuties')
     expect(Object.keys(kinds).filter((name) => /^use(?!Kind)/.test(name) && !tested.has(name))).toEqual([])
   })
@@ -492,6 +492,19 @@ describe('what comes with the next release', () => {
     const { result } = mount(() => kinds.useOwnProctorDuties(S, days))
     await waitFor(() => expect(result.current.get('2027-02-12')).toEqual([duty]))
     expect(get.mock.calls.at(-1)?.slice(0, 2)).toEqual(['/academics/exam-duties/mine', { schoolId: S, date: '2027-02-12' }])
+  })
+
+  it('reads the buses with no aide only with the switch on', async () => {
+    const index = await import('../index')
+    const get = vi.spyOn(index, 'apiGet')
+    const before = get.mock.calls.length
+    const off = mount(() => kinds.useBusAideGaps(S, '2027-02-10'), { ...switches(true), acadBusAideGaps: false })
+    expect(off.result.current).toEqual([])
+    expect(get.mock.calls.length).toBe(before)
+    get.mockResolvedValueOnce({ items: [{ routeId: 'r3', busLabel: 'Bus 3' }] })
+    const { result } = mount(() => kinds.useBusAideGaps(S, '2027-02-10'))
+    await waitFor(() => expect(result.current).toEqual([{ routeId: 'r3', busLabel: 'Bus 3' }]))
+    expect(get.mock.calls.at(-1)?.slice(0, 2)).toEqual(['/academics/transport/aide-gaps', { schoolId: S, date: '2027-02-10' }])
   })
 
   it('says when some of the people to write to could not be read, on any page', async () => {

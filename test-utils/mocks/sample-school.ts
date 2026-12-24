@@ -24,6 +24,7 @@ import {
   relatedId,
   schoolDto,
   sessionPersona,
+  SAMPLE_PHOTO,
   staffDto,
   studentDto,
   workspaceSettingsDto,
@@ -155,8 +156,13 @@ export const SWITCHES_ON = {
   acadTransferCertificate: true,
   acadStudentDocuments: true,
   acadStaffMessages: true,
-  // Proposed for backend release 2 (edforge #2426, #2534, #2546, #2547, #2479): the approved screens draw them.
-  acadExamWriters: true, acadLeaveReturnTime: true, acadEventAgenda: true, acadNoticeReaders: true, acadProctorDuties: true,
+  // Proposed for backend release 2 (edforge #2426, #2546, #2547, #2479, #2534, #2403): the approved screens draw them.
+  acadExamWriters: true,
+  acadLeaveReturnTime: true,
+  acadEventAgenda: true,
+  acadNoticeReaders: true,
+  acadBusAideGaps: true,
+  acadProctorDuties: true,
 }
 const conflict = (code: string) => HttpResponse.json({ code, message: 'Someone changed this first' }, { status: 409 })
 const refused = (code: string) => HttpResponse.json({ code, message: 'Permission denied' }, { status: 403 })
@@ -243,6 +249,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const items = eventsOn(date).map(({ event, detail, proposed }, i) => ({ eventKey: `${event.eventType}.${date.replaceAll('-', '')}${String(i).padStart(2, '0')}.0`, ...event, ...detail, ...proposed, changeStamp: `${date}-${i}`, seenByMe: true }))
       return HttpResponse.json({ schoolId: params.schoolId, date, items })
     }),
+    // edforge #2403 (proposed): Bus 3's aide is off, as the approved Today draws it.
+    http.get(`${A}/transport/aide-gaps`, () => HttpResponse.json({ items: [{ routeId: 'bus-3', busLabel: 'Bus 3', provider: 'Pine Valley Coaches', coveredThisMorningBy: 'Nathan Lawson' }] })),
     http.get(`${A}/notices/:noticeId/readers`, ({ params, request }) => {
       if (family) return refused('NOTICE_READERS_STAFF_ONLY')
       const readers = noticeReaders(String(params.noticeId))
@@ -440,7 +448,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return new HttpResponse(null, { status: 204 })
     }),
 
-    http.get('/api/staff', ({ request }) => HttpResponse.json(page((drawn ? staffInOrder : SAMPLE.staff).map(staffDto), new URL(request.url), 100))),
+    http.get('/api/staff', ({ request }) => HttpResponse.json(page((drawn ? staffInOrder : SAMPLE.staff).map((p) => ({ ...staffDto(p), photoUrl: SAMPLE_PHOTO })), new URL(request.url), 100))),
     // Before staff/:staffId, which would read "summary" as an id.
     http.get('/api/staff/summary', () => HttpResponse.json(staffSummary())),
     http.get('/api/staff/:staffId/leave', ({ params }) => HttpResponse.json({ items: STAFF_LEAVE.filter((l) => l.staffId === params.staffId), hasMore: false })),

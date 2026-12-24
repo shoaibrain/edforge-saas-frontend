@@ -3,9 +3,9 @@
  * records: reads in, LeaderTodayView out, drawn by LeaderToday on the
  * Overview kit. What isn't read stays off; what can't be read says so.
  */
-import { useMemo, useRef, type ReactNode } from 'react'
+import { useCallback, useMemo, useRef, type ReactNode } from 'react'
 import { Banknote, CalendarPlus, FileText, MessageSquare, UserPlus, Users } from 'lucide-react'
-import { usePermissionCheck } from '@edforge/abac'
+import { useAcadFlag, usePermissionCheck } from '@edforge/abac'
 import { Avatar, OfflineBanner, OverviewPill, buttonVariants, useOnlineStatus } from '@edforge/ui'
 import { useAttendanceToday, useStaffToday, useStudentsEnrolled, known } from '@edforge/api-client/hooks'
 import { schoolToday, weekDays } from '@edforge/date-utils'
@@ -54,6 +54,11 @@ function pill(a: { label: string; to: string } | undefined, href: PlaceHref) {
   return a && to ? <OverviewPill href={to}>{a.label}</OverviewPill> : undefined
 }
 
+function openOf(a: { label: string; to: string } | undefined, href: PlaceHref) {
+  const to = a && href(a.to)
+  return a && to ? { href: to, label: a.label } : undefined
+}
+
 function footOf(f: { text?: string; label: string; to: string; aria: string } | undefined, href: PlaceHref) {
   const to = f && href(f.to)
   return f && to ? { text: f.text, label: f.label, to, aria: f.aria } : undefined
@@ -68,7 +73,7 @@ function staffBlock(away: StaffAway, href: PlaceHref): LeaderTodayView['blocks']
     title: STAFF_AWAY_TITLE,
     summary: v.summary,
     rows: v.rows.map((r) => ({
-      key: r.key, round: true, lead: <Avatar name={r.name} personKind="staff" />, title: r.name, sub: r.sub, subTone: r.warning ? 'warning' as const : undefined, value: r.subject,
+      key: r.key, round: true, lead: <Avatar name={r.name} photoUrl={r.photoUrl} personKind="staff" />, title: r.name, sub: r.sub, subTone: r.warning ? 'warning' as const : undefined, value: r.subject,
       href: href('staff-profile', { staffId: r.staffId }) ?? undefined,
     })),
     foot: footOf(v.foot, href),
@@ -97,10 +102,18 @@ function latestOf(payments: readonly Payment[] | undefined, timeZone: string | u
 }
 
 const PARTS: TodayParts = {
-  Filled: ({ to, children }) => <a className={buttonVariants({ variant: 'filled' })} href={to}>{children}</a>,
+  Filled: ({ to, children }) => <a className={buttonVariants({ variant: 'filled', className: 'touch:text-base phone:text-base' })} href={to}>{children}</a>,
 }
 
-export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'principal' | 'vice-principal'; schoolId: string; href: PlaceHref }) {
+export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admin' | 'principal' | 'vice-principal'; schoolId: string; href: PlaceHref }) {
+  const findCover = useAcadFlag('acadTodayFindCover')
+  const messageParents = useAcadFlag('acadTodayMessageParents')
+  const assignWriters = useAcadFlag('acadTodayAssignWriters')
+  // A part with no page behind it is drawn only where its flag is on (the capture build), and leads nowhere there.
+  const href = useCallback<PlaceHref>((to, params) => {
+    const drawn = (to === 'timetable/cover' && findCover) || (to === 'send-to-families/notice' && messageParents) || (to === 'exam' && assignWriters)
+    return placed(to, params) ?? (drawn ? '#' : null)
+  }, [placed, findCover, messageParents, assignWriters])
   const check = usePermissionCheck()
   const settings = useSettings()
   const today = schoolToday(settings.timezone)
@@ -166,7 +179,7 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
         return to ? [{ key: j.key, label: j.label, to, icon: GLYPH[j.glyph] }] : []
       }),
       needs: ([[exams, ACADEMICS_TILE], [need, FINANCE_TILE]] as const).flatMap(([n, tile]: readonly [NeedWords | null, ReactNode]) =>
-        n ? [{ key: n.key, tile, title: n.title, sub: n.sub, subTone: n.subTone, action: pill(n.action, href) }] : []),
+        n ? [{ key: n.key, tile, title: n.title, sub: n.sub, subTone: n.subTone, action: pill(n.action, href), open: openOf(n.action, href) }] : []),
       blocks: desk
         ? [{
             key: 'counter', title: desk.title, summary: desk.summary, foot: footOf(desk.foot, href),
@@ -180,8 +193,11 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
 
   return (
     <>
-      <PageTitle title="Today" line={term ? `${longDay(today)} · ${term}` : longDay(today)} />
-      <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} className="mb-5" />
+      <PageTitle title="Today" line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
+      {/* The page draws its own offline line, so the shell draws none (AppShell `data-page-offline`). */}
+      <div data-page-offline="" className="contents">
+        <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} className="mb-5" />
+      </div>
       <LeaderToday view={view} parts={PARTS} />
     </>
   )

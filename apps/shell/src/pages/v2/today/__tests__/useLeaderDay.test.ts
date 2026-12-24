@@ -11,6 +11,7 @@ vi.mock('@edforge/api-client/hooks', () => ({
   useStaffLeave: (_s: string, r: { status?: string }) => (r.status === 'pending' ? reads.waiting : reads.away),
   useDayEvents: () => reads.events ?? { state: 'off' },
   useStaffList: () => ({ rows: [] }),
+  useBusAideGaps: () => (switches.has('acadBusAideGaps') ? [{ routeId: 'r3', busLabel: 'Bus 3', provider: 'Pine Valley Coaches', coveredThisMorningBy: 'Nathan Lawson' }] : []),
   useNoticesNotRead: () => (switches.has('acadNoticeReaders') ? new Map([['n1', 3]]) : new Map()),
 }))
 const switches = new Set<string>()
@@ -94,5 +95,19 @@ describe('useLeaderDay', () => {
     expect(subs()).toEqual(['Gate 2 · 32 children · parents told in the app, 3 haven’t seen it', 'Staff room · 48 staff · exams and cover'])
     switches.clear()
     reads.events = undefined
+  })
+})
+
+describe('a bus with no aide (edforge #2403)', () => {
+  const lines = () => {
+    const { result } = renderHook(() => useLeaderDay('s', '2027-02-10', '10:48'))
+    return JSON.stringify(result.current)
+  }
+  it('says it at home time only with the switch on', () => {
+    expect(lines()).not.toContain('bus aide')
+    switches.add('acadBusAideGaps')
+    expect(lines()).toContain('Bus 3 has no bus aide this afternoon')
+    expect(lines()).toContain('Its aide from Pine Valley Coaches is off today · Nathan Lawson rode it this morning')
+    switches.delete('acadBusAideGaps')
   })
 })

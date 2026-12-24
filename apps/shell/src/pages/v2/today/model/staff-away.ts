@@ -23,12 +23,14 @@ export interface StaffName {
   name: string
   /** "Teacher · Spanish": the part after the dot is what they teach. */
   title?: string
+  photoUrl?: string
 }
 
 interface StaffAwayRow {
   key: string
   staffId: string
   name: string
+  photoUrl?: string
   sub: string
   warning?: boolean
   subject?: string
@@ -83,9 +85,9 @@ export function staffAwayView(o: {
   const rows: StaffAwayRow[] = away.map((l) => {
     // A morning off says when the person is in only from the time the leave records.
     const back = l.durationType === 'half_day_am' && l.endDate === o.today ? (l.returnTime ? `in at ${clock(l.returnTime)}` : null) : backOn(l.endDate, o.today, o.schoolDays)
-    return { key: `away-${l.staffId}`, staffId: l.staffId, name: l.staffName, sub: back ? `${why(l)} · ${back}` : why(l), subject: subjectOf(o.staff.get(l.staffId)?.title) }
+    return { key: `away-${l.staffId}`, staffId: l.staffId, name: l.staffName, photoUrl: o.staff.get(l.staffId)?.photoUrl, sub: back ? `${why(l)} · ${back}` : why(l), subject: subjectOf(o.staff.get(l.staffId)?.title) }
   })
-  for (const p of o.notIn) rows.push({ key: `not-in-${p.staffId}`, staffId: p.staffId, name: p.name, sub: 'Not signed in yet', warning: true, subject: subjectOf(p.title) })
+  for (const p of o.notIn) rows.push({ key: `not-in-${p.staffId}`, staffId: p.staffId, name: p.name, photoUrl: p.photoUrl, sub: 'Not signed in yet', warning: true, subject: subjectOf(p.title) })
   const said = [
     away.length > 0 && `${plural(away.length, 'is', 'are')} away`,
     o.notIn.length > 0 && `${plural(o.notIn.length, 'isn’t', 'aren’t')} in yet`,
