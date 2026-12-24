@@ -16,7 +16,7 @@ import type { Page } from '@playwright/test'
 import { expect } from '../../e2e/fixtures/test'
 import { mockSchoolAtScale } from '../../e2e/fixtures/scale'
 import { reviewScenario } from '../../e2e/fixtures/review-school'
-import { mockSampleSchool } from '../../e2e/fixtures/sample-school'
+import { mockSampleSchool, sampleRoute } from '../../e2e/fixtures/sample-school'
 import { serveHandlers } from '../../e2e/fixtures/msw-route'
 import { freezeSchoolDay, SCHOOL_DAY } from '../../e2e/fixtures/core-routes'
 import type { E2ERole } from '../../e2e/fixtures/role-data.mjs'
@@ -298,7 +298,7 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   // The kit's iPad is the tablet in the hand: touch, no hover, so the shell draws the dock, not the rail.
   if (d === 'ipad') await (await page.context().newCDPSession(page)).send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
   trackRequests(page)
-  await page.goto(s.route)
+  await page.goto(s.school === 'review' ? sampleRoute(s.id, s.route) : s.route)
   if (s.score === false) {
     await expect(page, `${s.route} bounced to sign-in: the mocked session did not hold`).not.toHaveURL(/\/login/)
     await expect(page.locator('main').first()).toBeVisible({ timeout: 60_000 }).catch(() => undefined)

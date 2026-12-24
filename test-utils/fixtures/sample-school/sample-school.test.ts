@@ -109,6 +109,11 @@ describe('nothing in it is real', () => {
     for (const p of SAMPLE.personas) expect(sessionProfile(p.id).email, p.id).toMatch(/@(alderridge\.example|example\.com)$/)
     expect(schoolDto().email).toBe('office@alderridge.example')
   })
+  it('every host it names is a reserved name', () => {
+    expect(SAMPLE.school.website).toBe('alderridge.example')
+    expect(TEXT).not.toMatch(/edforge\.app|alderridge\.org/i)
+    for (const [host] of TEXT.matchAll(/\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b/gi)) if (!/\.(ts|js|json|mjs|md)$/i.test(host) && /\.(app|org|com|net|io|edu)$/i.test(host)) expect(host, host).toMatch(/(^|\.)example\.com$/i)
+  })
   it('no Nepal values and no live tenant names', () => {
     expect(TEXT).not.toMatch(/NPR|Kathmandu|bikram|ne-NP|PABSON|NPL|Scoggins|Janata|Poush|[\u0900-\u097F]/i)
   })
