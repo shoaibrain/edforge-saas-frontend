@@ -57,7 +57,7 @@ export function Who({ face, name, sub, picked }: { face?: ReactNode; name: React
       {face}
       <span className="min-w-0">
         <b className={cn('block truncate text-sm font-medium leading-5', picked ? 'text-tint-ink' : 'text-text-primary')}>{name}</b>
-        {sub && <small className="block whitespace-nowrap text-phone-footnote leading-4.5 tabular-nums text-text-secondary">{sub}</small>}
+        {sub && <small className="block whitespace-nowrap text-phone-footnote leading-5 tabular-nums text-text-secondary">{sub}</small>}
       </span>
     </div>
   )

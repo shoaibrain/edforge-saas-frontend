@@ -7,7 +7,7 @@
     "boundaries/package-internals": 0,
     "copy/no-ai": 0,
     "copy/slop-tags": 0,
-    "copy/welcome-banner": 23,
+    "copy/welcome-banner": 19,
     "dead-code/binaries": 0,
     "dead-code/catalog": 0,
     "dead-code/catalogReferences": 0,

@@ -24,10 +24,16 @@ describe('staffAwayView', () => {
     expect(v.rows.map((r) => [r.name, r.sub, r.subject, !!r.warning])).toEqual([
       ['Allison Porter', 'Off sick · back tomorrow', 'Spanish', false],
       ['Ryan Doyle', 'Training in Ridgeton · back Tuesday, Feb 16', 'Science', false],
-      ['Jasmine Garcia', 'Personal · away this morning', 'Spanish', false],
+      ['Jasmine Garcia', 'Personal, this morning', 'Spanish', false],
       ['Paige Lawson', 'Not signed in yet', 'Art', true],
     ])
     expect(v.foot).toEqual({ text: '44 of 48 in today', label: 'See all', to: 'staff', aria: 'See all staff, in People' })
+  })
+
+  it('says when a morning off ends only from the time the leave records (#2546)', () => {
+    const at = (returnTime?: string) => staffAwayView({ today: TODAY, away: [{ ...AWAY[2], returnTime }], notIn: [], staff: STAFF })!.rows[0].sub
+    expect(at('13:00')).toBe('Personal, this morning · in at 1:00 PM')
+    expect(at(undefined)).toBe('Personal, this morning')
   })
 
   it('keeps a sick or personal reason private', () => {

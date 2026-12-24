@@ -10,10 +10,10 @@
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import type { SectionAttendanceResponseDto, SendStaffMessageDto, StaffMessageSendDto } from '@aibrains/shared-types'
 import { SAMPLE, name, relatedId, studentNamed, studentsOf } from '../fixtures/sample-school'
-import { addDays, at, rosterDto, sectionById } from '../fixtures/sample-school/day'
+import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary } from '../fixtures/sample-school/day'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
-import { studentListItem } from '../fixtures/sample-school/students'
+import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
 import { childBus, tripAt } from '../fixtures/sample-school/transport'
 import { PAID_RECEIPT, refundedPayment, voidedPayment } from '../fixtures/sample-school/receipts'
 import { scoresAsked } from './sample-school'
@@ -37,7 +37,22 @@ const bounced = http.get('/api/finance/schools/:schoolId/billing-messages', () =
 const DRIVER = 'people-transport-driver-trip'
 const PARENT = 'people-transport-parent-bus'
 const EXAMS = 'academics-exams-list'
+const TODAY_PAGE = 'shell-today-today'
+const A = '/api/academics'
 const SCORES = 'academics-classes-marks'
+const STUDENTS = 'academics-students-list'
+const students = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/students', answer)
+/**
+ * The admin's list as it was saved before the connection went: the first read answers with every
+ * student and says there is more, and the read of the rest finds no network.
+ */
+const savedThenOffline = students(({ request }) => {
+  const url = new URL(request.url)
+  if (url.searchParams.get('cursor')) return HttpResponse.error()
+  const include = new Set((url.searchParams.get('include') ?? '').split(',').filter(Boolean))
+  const rows = [...studentsListed('leader').map((s) => studentListItem(s, 'leader', include)), ...secondRecords(include)]
+  return HttpResponse.json({ items: rows, hasMore: true, lastEvaluatedKey: String(rows.length), total: rows.length })
+})
 const ROLL = 'academics-classes-rollcall'
 const CLASSES = 'academics-classes-list'
 const scores = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/exams/:examId/scores', answer)
@@ -97,7 +112,47 @@ const bus = (answer: Parameters<typeof http.get>[1]) => http.get(`${T}/students/
 /** The moment and the last place the lost-signal states draw. */
 export const SIGNAL_LOST = { driver: { now: at(TODAY, '08:20'), last: at(TODAY, '08:03') }, parent: { now: at(TODAY, '08:10'), last: at(TODAY, '08:03') } } as const
 
+/** A quiet morning: every class took attendance, no leave is waiting, every exam paper is written. */
+const QUIET_MORNING: readonly HttpHandler[] = [
+  http.get(`${A}/sections/summary`, () => {
+    const day = sectionsSummary()
+    // A class that meets only later today hasn't taken its attendance yet.
+    const periods = periodsOn(TODAY)
+    const begun = new Set(periods.filter((p) => p.startTime <= '10:48').map((p) => p.sectionId))
+    const later = new Set(periods.map((p) => p.sectionId).filter((id) => !begun.has(id)))
+    return HttpResponse.json({ ...day, items: day.items.map((c) => (later.has(c.sectionId) ? c : { ...c, attendance: { recordedCount: c.studentCount, byStatus: { present: c.studentCount }, state: 'complete' as const } })) })
+  }),
+  http.get(`${A}/attendance/overview`, () => {
+    const o = attendanceOverview()
+    const sections = o.sectionCompletion.sections.map((x) => ({ ...x, recordedCount: x.studentCount }))
+    const recorded = sections.filter((x) => x.keepsDailyRegister).reduce((n, x) => n + x.studentCount, 0)
+    return HttpResponse.json({ ...o, todaySummary: { ...o.todaySummary, totalRecorded: recorded, present: recorded - o.todaySummary.absent }, sectionCompletion: { ...o.sectionCompletion, sections } })
+  }),
+  http.get('/api/schools/:schoolId/leave', ({ request }) => (new URL(request.url).searchParams.get('status') === 'pending' ? HttpResponse.json({ items: [], truncated: false }) : undefined)),
+  http.get(`${A}/sections`, ({ request }) => (new URL(request.url).searchParams.get('view') === 'attention' ? HttpResponse.json({ schoolId: SAMPLE.school.id, academicYearId: SAMPLE.year.id, checkedDates: [TODAY], unchecked: [], items: [] }) : undefined)),
+  http.get(`${A}/transport/aide-gaps`, () => HttpResponse.json({ items: [] })),
+  // Every class has its teacher and no cover is worth a line: the frame still lists who is away.
+  http.get(`${A}/sections`, ({ request }) => {
+    const q = new URL(request.url).searchParams
+    // Only the whole school's day: one teacher's or one class's is left as it is.
+    if (q.get('view') !== 'timetable' || ['from', 'teacher', 'staffId', 'studentId', 'sectionId'].some((k) => q.get(k))) return
+    const periods = periodsOn(TODAY).map((p) => ({ ...p, cover: { substituteStaffId: p.cover?.substituteStaffId ?? p.staff[0]?.staffId ?? '' }, coverNeeded: false }))
+    return HttpResponse.json({ date: TODAY, schoolId: SAMPLE.school.id, isSchoolDay: true, bell: { bellScheduleId: null, name: null, dayType: null, source: 'class_periods' }, periods })
+  }),
+]
+
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  [`${TODAY_PAGE}:loading`]: [http.get(`${A}/sections`, ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? held() : undefined))],
+  [`${TODAY_PAGE}:empty`]: QUIET_MORNING,
+  // The office's Today can't read the payments; a leader's Staff away can't read the staff summary, and the day keeps the names and marks.
+  [`${TODAY_PAGE}:error`]: [
+    http.get('/api/finance/schools/:schoolId/payments/summary', ({ request }) => {
+      const q = new URL(request.url).searchParams
+      return q.get('from') === q.get('to') ? failed('Payments')() : undefined
+    }),
+    http.get('/api/staff/summary', failed('Staff')),
+  ],
+
   [`${DRIVER}:default`]: [],
   [`${DRIVER}:before`]: [],
   [`${DRIVER}:delay`]: [],
@@ -127,6 +182,15 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${EXAMS}:empty`]: [exams(() => HttpResponse.json({ items: [], hasMore: false }))],
   [`${EXAMS}:error`]: [exams(() => HttpResponse.json({ message: 'Exams could not be read' }, { status: 500 }))],
   [`${EXAMS}:loading`]: [exams(held)],
+
+  [`${STUDENTS}:default`]: [],
+  [`${STUDENTS}:to-fix`]: [],
+  [`${STUDENTS}:enrollments`]: [],
+  [`${STUDENTS}:empty`]: [students(() => HttpResponse.json({ items: [], hasMore: false, total: 0 }))],
+  [`${STUDENTS}:error`]: [students(() => HttpResponse.json({ message: 'Students could not be read' }, { status: 500 }))],
+  [`${STUDENTS}:no-access`]: [students(() => HttpResponse.json({ message: 'Forbidden' }, { status: 403 }))],
+  [`${STUDENTS}:loading`]: [students(held)],
+  [`${STUDENTS}:offline`]: [savedThenOffline],
 
   [`${SCORES}:default`]: [],
   [`${SCORES}:empty`]: [scores(() => HttpResponse.json({ items: [], hasMore: false }))],

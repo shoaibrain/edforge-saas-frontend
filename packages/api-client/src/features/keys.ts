@@ -109,6 +109,13 @@ export const FEATURE_KEYS = [
   'acadImageThumbnails',
   'acadAbsenceQueueRoles',
   'acadFeeReminders',
+  // Proposed for backend release 2, not built yet: the UI follows the proposed schema in
+  // hooks/kinds/proposed.ts and stays dark until the server answers them.
+  'acadBusAideGaps',
+  'acadExamWriters',
+  'acadLeaveReturnTime',
+  'acadEventAgenda',
+  'acadProctorDuties',
   // The v2 frame (dock, top bar, task bar) while old and new pages coexist on uat. Not a server
   // switch: on by default, off only in a local build (PUBLIC_FEATURE_SWITCHES=-v2Frame). It comes
   // out before the final uat to main pull request.

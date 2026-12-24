@@ -165,7 +165,6 @@
   "lineItems": {
     "description": "Description",
     "amount": "Amount",
-    "quantity": "Qty",
     "discount": "Discount",
     "tax": "Tax",
     "total": "Total"
@@ -220,16 +219,12 @@
     "title": "Payment Receipt",
     "receiptNumber": "Receipt #",
     "transactionId": "Transaction ID",
-    "paymentMethod": "Payment Method",
     "paidBy": "Recorded By",
     "studentName": "Student",
     "studentNumber": "Student No.",
     "emisStudentId": "EMIS ID",
-    "schoolName": "School",
     "panNumber": "PAN",
     "vatNumber": "VAT Reg.",
-    "taxableAmount": "Taxable Amount",
-    "taxAmount": "Tax Amount",
     "thankYou": "Thank you for your payment!"
   },
   "status": {
@@ -268,7 +263,6 @@
     "keepAgreement": "Keep agreement",
     "coveredFeeTypes": "Covered fee types",
     "activate": "Activate",
-    "activating": "Activating…",
     "cancel": "Cancel agreement",
     "cancelling": "Cancelling…",
     "create": "New agreement",
@@ -304,33 +298,23 @@
     "list": {
       "type": "Type",
       "students": "Students",
-      "studentCount": "{{count}} student",
-      "studentCount_other": "{{count}} students",
       "searchPlaceholder": "Search agreements…",
-      "emptyDescription": "Create your first family-billing agreement to bundle billing across siblings.",
       "agreement": "Agreement",
       "term": "Term",
       "more": "+{{count}}",
-      "termDraft": "Not in force yet",
-      "termEnded": "Ended",
       "neverBilled": "Never billed",
       "late": "{{amount}} late",
       "owed": "{{amount}} owed",
-      "lead": "Negotiated fees that replace the standard rates for a family or a student, for one term.",
-      "notBilledYet": "Not billed yet"
+      "lead": "Negotiated fees that replace the standard rates for a family or a student, for one term."
     },
     "presets": {
       "all": "All",
       "draft": "Draft",
       "cancelled": "Cancelled",
-      "expired": "Expired",
-      "inForce": "In force"
+      "expired": "Expired"
     },
     "stats": {
       "label": "Agreement figures",
-      "inForce": "In force today",
-      "covering": "covering {{count}} student",
-      "covering_other": "covering {{count}} students",
       "stillOwed": "Still owed",
       "none": "None",
       "draftsSub": "for a tenant admin to activate"
@@ -360,7 +344,6 @@
       "invoice": "Invoice",
       "issued": "Issued",
       "auditTrail": "Audit trail",
-      "termsHash": "Terms hash {{hash}}",
       "auditAction": {
         "created": "Created",
         "updated": "Updated",
@@ -654,7 +637,6 @@
       "infoNote": "A receipt is generated automatically and the student account balance updates immediately.",
       "recording": "Recording…",
       "recordAmount": "Record {{amount}}",
-      "view": "View",
       "done": "Done",
       "viewReceipt": "View receipt",
       "doneVia": "Payment recorded via {{method}} · {{date}}",
@@ -1145,13 +1127,11 @@
     }
   },
   "currency": {
-    "npr": "NPR",
     "symbol": "रू"
   },
   "actions": {
     "payNow": "Pay Now",
     "viewReceipt": "View Receipt",
-    "viewInvoice": "View Invoice",
     "cancel": "Cancel",
     "confirm": "Confirm",
     "save": "Save",

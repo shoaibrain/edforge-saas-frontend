@@ -136,7 +136,7 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
           'focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))]',
         )}
       >
-        <Search className="h-4 w-4 flex-none" aria-hidden="true" />
+        <Search className="h-4.5 w-4.5 flex-none" aria-hidden="true" />
         {field}
       </label>
     )
@@ -161,7 +161,7 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
   const fade = '[mask-image:linear-gradient(to_right,rgb(var(--text-primary))_calc(100%-24px),transparent)] [scrollbar-width:none]'
   const viewSwitch =
     view && onView && !phone ? (
-      <span role="radiogroup" aria-label={labels.view} className="ms-auto inline-flex flex-none rounded-full bg-background-tertiary p-0.5">
+      <span role="radiogroup" aria-label={labels.view} className="ms-auto inline-flex flex-none gap-0.5 rounded-[10px] bg-background-tertiary p-0.5">
         {(['list', 'cards'] as const).map((v) => {
           const Icon = v === 'list' ? List : LayoutGrid
           return (
@@ -172,9 +172,9 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
               aria-checked={view === v}
               aria-label={v === 'list' ? labels.list : labels.cards}
               onClick={() => onView(v)}
-              className={cn('grid h-8 w-9 touch:h-10 place-items-center rounded-full text-text-secondary', view === v && 'bg-background-secondary text-text-primary shadow-raised', focusRing)}
+              className={cn('grid h-9 w-11 place-items-center rounded-lg text-text-secondary', view === v && 'bg-background-elevated text-text-primary shadow-chosen', focusRing)}
             >
-              <Icon className="h-4 w-4" aria-hidden="true" />
+              <Icon className="h-5 w-5" aria-hidden="true" />
             </button>
           )
         })}
@@ -242,7 +242,7 @@ export function BulkBar<Row>({ actions, rows, count, allExcept, offerAll, onSele
         {allExcept ? labels.selectedAllExcept(allExcept.total, allExcept.except) : labels.selected(count)}
       </b>
       {offerAll !== undefined && (
-        <button type="button" onClick={onSelectAll} className={cn('whitespace-nowrap rounded-md text-sm font-medium text-tint-ink', focusRing)}>
+        <button type="button" onClick={onSelectAll} className={cn('whitespace-nowrap rounded-md text-sm font-medium leading-5.5 text-tint-ink', focusRing)}>
           {labels.selectAll(offerAll)}
         </button>
       )}
@@ -258,7 +258,7 @@ export function BulkBar<Row>({ actions, rows, count, allExcept, offerAll, onSele
             title={reason}
             onClick={() => onRun(a)}
             className={cn(
-              'inline-flex h-9 touch:h-11 flex-none items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40',
+              'inline-flex h-9 touch:h-11 flex-none items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold leading-5.5 transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40',
               focusRing,
               a.primary ? 'bg-tint text-on-tint hover:bg-tint-pressed' : a.danger ? 'text-state-danger-fg hover:bg-state-danger-bg' : 'text-tint-ink hover:bg-tint-soft',
             )}

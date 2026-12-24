@@ -36,14 +36,7 @@
   },
   "pages": {
     "home": "गृहपृष्ठ",
-    "myGrades": "मेरो ग्रेडहरू",
-    "myAttendance": "मेरो उपस्थिति",
-    "mySchedule": "मेरो तालिका",
-    "childGrades": "{{name}}को प्रगति",
-    "childAttendance": "{{name}}को उपस्थिति",
-    "childSchedule": "{{name}}को तालिका",
-    "childFees": "{{name}}को शुल्क",
-    "familyOverview": "परिवार अवलोकन"
+    "childGrades": "{{name}}को प्रगति"
   },
   "stats": {
     "gpa": "जीपीए",
@@ -54,7 +47,6 @@
     "invoicesPaid": "भुक्तानी बिल",
     "nextDue": "अर्को तिर्ने मिति",
     "yearProgress": "वार्षिक प्रगति",
-    "totalDays": "कुल दिनहरू",
     "presentDays": "उपस्थित",
     "absentDays": "अनुपस्थित",
     "lateDays": "ढिलो",
@@ -75,17 +67,11 @@
     "notGraded": "अझै ग्रेड गरिएको छैन"
   },
   "grades": {
-    "cumulativeGpa": "संचयी जीपीए",
     "termGpa": "त्रैमासिक जीपीए",
     "credits": "क्रेडिटहरू",
     "courses": "पाठ्यक्रमहरू",
-    "gradedItems": "ग्रेड गरिएका",
     "allTerms": "सबै त्रैमासिक",
-    "courseByourse": "पाठ्यक्रम अनुसार",
-    "gradedAssignments": "ग्रेड गरिएका कार्यहरू",
-    "nothingToWorry": "अहिलेसम्म चिन्ता लिनुपर्ने छैन",
-    "noGradesYet": "अझै ग्रेड रेकर्ड गरिएको छैन। शिक्षकले ग्रेड दिएपछि यहाँ देखिनेछ।",
-    "categoryWeights": "श्रेणी भार"
+    "noGradesYet": "अझै ग्रेड रेकर्ड गरिएको छैन। शिक्षकले ग्रेड दिएपछि यहाँ देखिनेछ।"
   },
   "attendance": {
     "yearToDate": "वर्षभरिको",
@@ -101,15 +87,9 @@
   "schedule": {
     "today": "आज",
     "thisWeek": "यो हप्ता",
-    "dayView": "दिन",
-    "weekView": "हप्ता",
-    "coursesAndTeachers": "पाठ्यक्रम र शिक्षकहरू",
-    "quickReference": "द्रुत सन्दर्भ",
-    "dropOff": "छाड्ने",
     "lunch": "खाजा",
     "pickup": "लिन आउने",
     "noClassesToday": "आज कक्षा छैन।",
-    "noSections": "कुनै कक्षा तालिकाबद्ध छैन।",
     "free": "खाली अवधि",
     "now": "अहिले",
     "done": "सकियो",
@@ -137,7 +117,6 @@
   },
   "home": {
     "greeting": "नमस्ते, {{name}}।",
-    "todayFor": "आज {{name}}को लागि",
     "thisWeekAssignments": "यो हप्ताको कार्यहरू",
     "viewAll": "सबै हेर्नुहोस्",
     "noAssignmentsThisWeek": "यो हप्ता कुनै कार्य छैन।"
@@ -167,8 +146,6 @@
     "dueOn": "{{what}} · {{day}} सम्म",
     "fees": "शुल्क",
     "pay": "शुल्क हेर्नुहोस्",
-    "dayError": "{{name}}को दिन खुल्न सकेन। फेरि प्रयास गर्नुहोस्।",
-    "tryAgain": "फेरि प्रयास गर्नुहोस्",
     "comingUp": "आउँदै",
     "forKids": "{{names}}का लागि।",
     "and": " र ",
@@ -177,7 +154,6 @@
     "inWeek_one": "अर्को ७ दिनमा {{n}} कार्यक्रम",
     "inWeek_other": "अर्को ७ दिनमा {{n}} कार्यक्रम",
     "seeCalendar": "पात्रो हेर्नुहोस्",
-    "calendarError": "पात्रो अहिले खुल्न सकेन।",
-    "loading": "आज खुल्दै…"
+    "calendarError": "पात्रो अहिले खुल्न सकेन।"
   }
 }
