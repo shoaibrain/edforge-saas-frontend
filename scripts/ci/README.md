@@ -8,7 +8,7 @@ One Cloud Build file (`cloudbuild.yaml`) serves every trigger. The tier decides 
 | static | typecheck, lint, icons, test collection, tokens, quarantine list, zod pin (`pins.mjs`), env-script self-test, design ratchet (no knip), **design lint on changed lines** (`gate:design --static`) | same, ratchet with dead code (knip) | same as uat |
 | must-never-break | money, grading, roles and privacy, Ed-Fi, dates (`must-never-break.json`) | same | same |
 | vitest | tests the change can affect (`vitest-affected.mjs`) | every file, minus quarantine (quarantine runs, not blocking) | same as uat |
-| e2e | - | build, bundle budget, Playwright smoke + role sidebars | same |
+| e2e | - | bundle budget on a production-like build, mocked build, Playwright smoke + role sidebars | same |
 | constitution | - | - | shared-types pin on npm, no mocks in the bundle, compliance (`compliance.mjs`), release notes, quarantine dates, landing-page parity (`landing-parity.mjs`) |
 
 Steps run in order `static` + `must-never-break`, then `vitest`, then `e2e`, then `constitution`

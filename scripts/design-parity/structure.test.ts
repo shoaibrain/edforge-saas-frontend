@@ -224,3 +224,102 @@ it('still fails a dock label whose line height differs', () => {
   expect(compareStructure(read(dock(14)), read(dock(14)), calibration.structure).failed).toEqual([])
   expect(compareStructure(read(dock(14)), read(dock(20)), calibration.structure).failed.map((c: { name: string }) => c.name)).toContain('text styles')
 })
+
+describe('a breadcrumb', () => {
+  const nav = (inner: string) => `<main></main><nav aria-label="Breadcrumb">${inner}</nav>`
+  const design = nav('<a href="#">Classes</a><span aria-hidden="true">›</span><a href="#">Grade 8 B</a><span aria-hidden="true">›</span><b>Attendance</b>')
+  const list = (words: string[]) => nav(`<ol>${words.map((w) => `<li><a href="#">${w}</a></li>`).join('')}</ol>`)
+  const failed = (app: string) => compareStructure(read(design), read(app), calibration.structure).failed.map((c: { name: string }) => c.name)
+
+  it('counts the page you are on when it is written as bare words', () => {
+    expect(read(design).crumbs).toBe(3)
+    expect(failed(list(['Classes', 'Grade 8 B', 'Attendance']))).not.toContain('breadcrumb')
+  })
+
+  it('still fails a level short', () => {
+    expect(failed(list(['Classes', 'Attendance']))).toContain('breadcrumb')
+  })
+})
+
+describe('words drawn by CSS', () => {
+  const font = (family: string) => ({ content: 'attr(data-keys)', display: 'inline', visibility: 'visible', opacity: '1', width: 'auto', height: 'auto', fontFamily: family, fontSize: '11px', fontWeight: '600', color: 'rgb(9, 9, 9)', textTransform: 'none', letterSpacing: 'normal', fontStyle: 'normal', lineHeight: 'normal', backgroundColor: 'rgba(0, 0, 0, 0)', backgroundImage: 'none', boxShadow: 'none', borderTopWidth: '0px', borderRightWidth: '0px', borderBottomWidth: '0px', borderLeftWidth: '0px' })
+  const real = window.getComputedStyle
+  beforeAll(() => {
+    window.getComputedStyle = ((el: Element, pseudo?: string) => {
+      if (!pseudo) return real(el)
+      const family = pseudo === '::before' ? el.getAttribute('data-font') : null
+      return (family ? font(family) : { content: 'none' }) as unknown as CSSStyleDeclaration
+    }) as typeof window.getComputedStyle
+  })
+  afterAll(() => {
+    window.getComputedStyle = real
+  })
+  const types = (html: string) => (read(`<main>${html}</main>`).typeLooks as { family: string }[]).map((t) => t.family)
+
+  it('are read as text, in the style they are drawn in', () => {
+    expect(types('<kbd data-keys="⌘K" data-font="monospace"></kbd>')).toEqual(['monospace'])
+    expect(types('<kbd data-keys="⌘K" data-font="inter"></kbd>')).toEqual(['inter'])
+  })
+
+  it('a mark with no letters or figures is not text', () => {
+    expect(types('<span data-keys="›" data-font="monospace"></span>')).toEqual([])
+  })
+})
+
+describe('a box filled with the colour behind it', () => {
+  // jsdom answers a pseudo-element with the element's own style: here no box has one.
+  const real = window.getComputedStyle
+  beforeAll(() => {
+    window.getComputedStyle = ((el: Element, pseudo?: string) => (pseudo ? ({ content: 'none' } as CSSStyleDeclaration) : real(el))) as typeof window.getComputedStyle
+  })
+  afterAll(() => {
+    window.getComputedStyle = real
+  })
+  const box = (ground: string, fill: string) => `<main><div style="background-color: ${ground}"><p>Body</p><span style="background-color: ${fill}; border: 1px solid rgb(9, 9, 9); border-radius: 6px"></span></div></main>`
+  const failed = (design: string, app: string) => compareStructure(read(design), read(app), calibration.structure).failed.map((c: { name: string }) => c.name)
+  const WHITE = 'rgb(255, 255, 255)'
+
+  it('is the same box as one with no fill', () => {
+    expect(failed(box(WHITE, 'rgba(0, 0, 0, 0)'), box(WHITE, WHITE))).not.toContain('surface styles')
+  })
+
+  it('still differs on a tinted row', () => {
+    const tinted = (fill: string) => box(WHITE, fill).replace('<p>Body</p>', '<p>Body</p><div style="background-color: rgba(31, 79, 86, 0.1)">').replace('</span>', '</span></div>')
+    expect(failed(tinted('rgba(0, 0, 0, 0)'), tinted(WHITE))).toContain('surface styles')
+  })
+
+  it('still differs where the fill shows', () => {
+    const grey = 'rgb(230, 225, 216)'
+    expect(failed(box(grey, 'rgba(0, 0, 0, 0)'), box(grey, WHITE))).toContain('surface styles')
+  })
+})
+
+describe('a link drawn as a button', () => {
+  const page = (control: string) => `<main><h1>Staff</h1>${control}</main>`
+  const button = page('<button style="background-color: rgb(230, 225, 216)">Open full page</button>')
+  const link = (fill: string) => page(`<a href="/p" style="background-color: ${fill}">Open full page</a>`)
+
+  it('has the words the design’s button has', () => {
+    expect(read(link('rgb(230, 225, 216)')).words).toContain('open full page')
+  })
+
+  it('is still not a button when nothing is drawn around it', () => {
+    expect(read(link('rgba(0, 0, 0, 0)')).words).not.toContain('open full page')
+    expect(read(button).words).toContain('open full page')
+  })
+})
+
+describe('a linked phone row', () => {
+  const white = 'background-color: rgb(255, 255, 255)'
+  const rows = {
+    design: `<div class="ef-group"><a class="ef-rowitem" href="#" style="${white}">Ethan Carter</a></div>`,
+    'app list': `<ul><li data-row-id="1"><a href="/s/1" style="${white}">Ethan Carter</a></li></ul>`,
+    'app virtual list': `<div role="list"><div role="listitem"><a href="/s/1" style="${white}">Ethan Carter</a></div></div>`,
+  }
+
+  it.each(Object.entries(rows))('is a row, not a button: %s', (_side, html) => {
+    const marks = read(`<main><h1>Students</h1>${html}</main>`)
+    expect(marks.words).toEqual(['students'])
+    expect((marks.typeLooks as { role: string }[]).map((t) => t.role)).not.toContain('button')
+  })
+})
