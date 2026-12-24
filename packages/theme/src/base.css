@@ -131,6 +131,8 @@
   --shadow-card: var(--shadow-raised);
   --shadow-overlay: var(--shadow-popover);
   --shadow-hover: var(--shadow-popover);
+  /* The chosen segment of a segmented control (kit/bundle.css .ef-seg): raised plus a 1px lift. */
+  --shadow-chosen: var(--shadow-raised), 0 1px 2px rgba(0,0,0,.08);
   /* Crayon (retired), area and sky (retired) utilities, theme-aware through the aliases in :root. */
   --color-crayon-teal-soft: rgb(var(--crayon-teal-soft));
   --color-crayon-teal: rgb(var(--crayon-teal));
@@ -389,13 +391,22 @@
   body {
     background-color: rgb(var(--background-primary));
     color: rgb(var(--text-primary));
-    /* The design's body (kit bundle.css): Inter's single-storey a and open digits. Display titles reset it. */
+    /* The design's body (kit bundle.css): 14 / 22 text, Inter's single-storey a and open digits. Display titles reset it.
+       Text that sets no size or leading of its own reads at this, as the design's does. */
+    font-size: 14px;
+    line-height: 22px;
     font-feature-settings: "cv11", "ss01";
     min-height: 100vh;
     min-height: 100dvh;
     transition:
       background-color 0.3s ease,
       color 0.3s ease;
+  }
+
+  /* The design's icon line (kit `.ef-ico`): 1.75 wherever a glyph draws lucide's 2. In the base layer, so any class
+     that sets a stroke wins: the kit's own exceptions (Back 2, where you are 2.1) say so in their component's rule. */
+  svg.lucide[stroke-width='2'] {
+    stroke-width: 1.75;
   }
 
   /* Pointer cursor for all interactive elements */
@@ -440,6 +451,12 @@
   p {
     color: rgb(var(--text-secondary));
     line-height: 1.625;
+  }
+
+  /* Reduced motion, as the kit sets it for every screen (kit bundle.css): nothing moves for longer than 1ms and
+     nothing repeats, so a part's own reduced-motion rule is only needed where it should look different. */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
   }
 }
 

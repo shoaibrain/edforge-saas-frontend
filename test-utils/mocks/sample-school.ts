@@ -1,26 +1,77 @@
 /**
  * MSW handlers that serve the US sample school (test-utils/fixtures/sample-school): the reads the
- * shell, Students, the staff directory and Today open with. Module worlds (accounts, residence,
- * buses, marks) join here as each module's screens are built against the approved design.
+ * shell, Students, Classes, Take attendance, the staff directory and Today open with, holding the
+ * figures those approved screens draw (fixtures/sample-school/drawn.ts). Module worlds (accounts,
+ * residence, marks) join here as each module's screens are built against the approved design.
+ *
+ *   sampleSchoolHandlers()                                     the school, for a unit test
+ *   sampleSchoolHandlers({ persona: 'teacher', drawn: true })  as one persona sees it, lists in the
+ *                                                              order the screens draw them
  *
  * Test only: never import this from application code.
  */
 
 import { http, HttpResponse, type HttpHandler } from 'msw'
+import { BUS_LOCATION_CONSENT_VERSION, PLATFORM_ATTENDANCE_COUNTING_POLICY } from '@aibrains/shared-types'
+import type { AttendancePolicyResponseDto, DashboardSummary, ExamScoreResponseDto, SchoolConfigResponseDto, StaffAttendanceDayDto, StaffAttendanceEntryDto, TripViewDto } from '@aibrains/shared-types'
 import {
   SAMPLE,
   academicYearDto,
+  departmentDtos,
   enrollmentDto,
   familyListItem,
+  name,
+  relatedId,
   schoolDto,
-  sectionDto,
+  sessionPersona,
   staffDto,
   studentDto,
-  studentsOf,
   workspaceSettingsDto,
 } from '../fixtures/sample-school'
+import {
+  SECTIONS,
+  STAFF_LEAVE,
+  STUDENT_LEAVE,
+  attendanceOverview,
+  calendarDate,
+  classPeriodDto,
+  courseDto,
+  daysBetween,
+  eventsOn,
+  gradeMismatches,
+  gradingPeriodDto,
+  isSchoolDay,
+  periodsOn,
+  rosterDto,
+  sectionAttendance,
+  sectionById,
+  sectionsSummary,
+  staffAttendanceDay,
+  staffInOrder,
+  staffLastSeen,
+  staffLeaveBetween,
+  staffSummary,
+  todaySummary,
+} from '../fixtures/sample-school/day'
+import { LESSONS, LEFT_ON, MONEY_TODAY } from '../fixtures/sample-school/drawn'
+import { LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY } from '../fixtures/sample-school/money'
+import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt } from '../fixtures/sample-school/transport'
+import { byName, duplicateCandidates, movementsBetween, secondRecords, studentListItem, studentsListed, studentsViewOf } from '../fixtures/sample-school/students'
+import { examsFor, readsExams } from '../fixtures/sample-school/exams'
+import { GRADING_POLICY, SCIENCE_PAPER, SCIENCE_SCORES } from '../fixtures/sample-school/scores'
+import { approvalsInbox, schoolSearch } from '../fixtures/sample-school/waiting'
 
 const A = '/api/academics'
+const TODAY = SAMPLE.now.date
+
+export interface SampleSchoolOptions {
+  /** Who is signed in: a teacher reads the students of their own classes, leaders also read possible second records. */
+  persona?: string
+  /** Lists come in the order the approved screens draw them, whatever sort the page asks for: for captures only. */
+  drawn?: boolean
+  /** The moment the page is read (ISO), when it isn't the school's own `now`: it decides which bus trip is running. */
+  now?: string
+}
 
 function page<T>(rows: readonly T[], url: URL, fallbackLimit = 50) {
   const limit = Number(url.searchParams.get('limit') ?? fallbackLimit) || fallbackLimit
@@ -29,7 +80,17 @@ function page<T>(rows: readonly T[], url: URL, fallbackLimit = 50) {
   const hasMore = end < rows.length
   return { items: rows.slice(start, end), hasMore, ...(hasMore ? { lastEvaluatedKey: String(end) } : {}), total: rows.length }
 }
+/** One paper's or one student's scores, as the page asks for them. */
+export function scoresAsked(all: readonly ExamScoreResponseDto[], url: URL) {
+  const is = (key: string, value: string) => !url.searchParams.get(key) || url.searchParams.get(key) === value
+  return page(all.filter((x) => is('examCourseId', x.examCourseId) && is('enrollmentId', x.enrollmentId)), url, 100)
+}
 const csv = (url: URL, key: string) => (url.searchParams.get(key) ?? '').split(',').filter(Boolean)
+/** Another day's attendance is not in the sample school: 404, never today's figures under another date. */
+const onlyToday = (request: Request, answer: () => Parameters<typeof HttpResponse.json>[0]) => {
+  const url = new URL(request.url)
+  return (url.searchParams.get('date') ?? TODAY) === TODAY ? HttpResponse.json(answer()) : notFound(url.pathname)
+}
 const notFound = (path: string) => HttpResponse.json({ message: `${path} is not in the sample school` }, { status: 404 })
 
 function byGrade(): Record<string, number> {
@@ -38,76 +99,336 @@ function byGrade(): Record<string, number> {
   return out
 }
 
-function todaySummary() {
-  const a = SAMPLE.attendanceToday
-  const recorded = a.in + a.late + a.absent
-  return { date: SAMPLE.now.date, totalStudents: SAMPLE.students.length, totalRecorded: recorded, present: a.in, late: a.late, absent: a.absent, excused: 0, notMarked: a.notMarked, attendanceRate: Math.round(((a.in + a.late) / recorded) * 1000) / 10 }
+function configuration(): SchoolConfigResponseDto {
+  const stamp = `${SAMPLE.year.startDate}T08:00:00.000Z`
+  return {
+    schoolId: SAMPLE.school.id,
+    calendarSystem: 'gregorian',
+    academicCalendarType: 'trimester',
+    gradingScale: { type: 'letter', passingGrade: 60, scale: [{ letter: 'A', minScore: 90, maxScore: 100 }, { letter: 'B', minScore: 80, maxScore: 89 }, { letter: 'C', minScore: 70, maxScore: 79 }, { letter: 'D', minScore: 60, maxScore: 69 }, { letter: 'F', minScore: 0, maxScore: 59 }] },
+    attendanceRequired: true,
+    attendancePolicy: 'daily_presence',
+    schoolDays: [1, 2, 3, 4, 5],
+    startTime: SAMPLE.bell[0].startTime,
+    endTime: SAMPLE.bell[SAMPLE.bell.length - 1].endTime,
+    periodDuration: 45,
+    notificationsEnabled: true,
+    emailNotifications: true,
+    smsNotifications: false,
+    features: { attendance: true, grades: true, enrollment: true, curriculum: true, scheduling: true, parentPortal: true, studentPortal: true, staffAttendance: true },
+    createdAt: stamp,
+    updatedAt: stamp,
+  }
 }
 
-export function sampleSchoolHandlers(): HttpHandler[] {
+const policy = (): AttendancePolicyResponseDto => ({ schoolId: SAMPLE.school.id, effectiveMode: 'daily_presence', modeSource: 'school', countingPolicy: PLATFORM_ATTENDANCE_COUNTING_POLICY, countingSource: 'platform', archetype: SAMPLE.tenant.archetype })
+
+/**
+ * The switches the approved screens take as on, each one whose data this school holds. A module's own
+ * switches (residence, library) join with its data: on without it, its pages would only fail.
+ */
+const SWITCHES_ON = { acadStudentLeave: true, acadApprovalsInbox: true, acadCalendarEventDetail: true, acadFamilyCount: true, acadTransport: true, acadBusTracking: true }
+const refused = (code: string) => HttpResponse.json({ code, message: 'Permission denied' }, { status: 403 })
+/** Who the server lets read the school's money: no persona named is a test's own office reader. */
+const readsMoney = (persona?: string) => !persona || ['admin', 'principal', 'vice-principal', 'accountant'].includes(persona)
+
+/** The money on Today, the late invoices and this morning's payments. Every other money read belongs to the Finance screens and is not answered here. */
+function paymentsSummary(from: string, to: string) {
+  const { total, payments } = from === to ? MONEY_TODAY.morning : MONEY_TODAY.week
+  const none = { count: 0, amount: 0 }
+  return {
+    schoolId: SAMPLE.school.id, from, to, completed: { count: payments, amount: total }, partiallyRefunded: { ...none, refundedAmount: 0, netAmount: 0 }, refunded: none, voided: none, pending: none, failed: none,
+    netCollected: total, totalRefunded: 0, totalCount: payments, truncated: false, generatedAt: SAMPLE.now.iso,
+  }
+}
+const lateBills = (): Pick<DashboardSummary, 'invoicesByStatus' | 'overdue' | 'truncated'> => ({ invoicesByStatus: { overdue: MONEY_TODAY.late.count }, overdue: MONEY_TODAY.late.amount, truncated: false })
+
+export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.iso }: SampleSchoolOptions = {}): HttpHandler[] {
   const students = SAMPLE.students
+  const view = studentsViewOf(persona)
+  const me = persona && persona !== 'visitor' ? sessionPersona(persona).persona : undefined
+  const exits = Object.keys(LEFT_ON).length
+  const family = persona === 'parent' || persona === 'student'
+  let day = staffAttendanceDay()
+  let trip = tripAt(now)
+  let consent = me?.staffId && SAMPLE_ROUTES.some((r) => r.driverStaffId === me.staffId) ? consentOf(me.staffId) : null
+  const ownChildren = persona === 'parent' ? new Set(SAMPLE.families.find((f) => f.guardians.some((g) => g.id === me?.guardianId))?.studentIds) : null
+
+  const studentRows = (url: URL) => {
+    const include = new Set(csv(url, 'include'))
+    // The second records come last: the approved list draws none of them among its rows, only behind To fix.
+    const rows = [...studentsListed(view).filter((s) => !ownChildren || ownChildren.has(s.id)).map((s) => studentListItem(s, view, include)), ...(view === 'leader' ? secondRecords(include) : [])]
+    return drawn ? rows : url.searchParams.get('sort') === 'name' ? rows.sort(byName) : rows
+  }
+  const classOf = new Map(students.map((s) => [s.id, s.classId]))
+
+  /** One person's, student's or class's day; the whole school's with scope=school. */
+  const timetable = (url: URL, date: string) => {
+    const q = url.searchParams
+    const staffId = q.get('teacher') === 'me' ? me?.staffId ?? '' : q.get('staffId')
+    const classId = q.get('studentId') ? classOf.get(q.get('studentId')!) ?? '' : null
+    const section = q.get('sectionId')
+    const key = classId ? SAMPLE.classes.find((c) => c.id === classId)?.name : undefined
+    return periodsOn(date).filter(
+      (p) =>
+        (staffId === null || p.staff.some((t) => t.staffId === staffId) || p.cover?.substituteStaffId === staffId) &&
+        (classId === null || p.sectionName === key) &&
+        (!section || p.sectionId === section) &&
+        (q.get('cover') !== 'needed' || !!p.coverNeeded),
+    )
+  }
+
+  const search = (find: (q: string, limit: number) => object) => ({ params, request }: { params: Record<string, unknown>; request: Request }) => {
+    if (family) return refused('SEARCH_STAFF_ONLY')
+    const url = new URL(request.url)
+    const q = (url.searchParams.get('q') ?? '').trim()
+    if (q.length < 2) return HttpResponse.json({ code: 'SEARCH_QUERY_INVALID', message: 'q must be 2 to 100 characters' }, { status: 400 })
+    return HttpResponse.json({ schoolId: params.schoolId, q, groups: find(q, Number(url.searchParams.get('limit') ?? 5)) })
+  }
+
+  const tripEnded = () => HttpResponse.json({ code: 'TRANSPORT_TRIP_ENDED', message: 'This trip has ended; stop sending its location' }, { status: 409 })
+  const running = (tripId: unknown) => trip?.tripId === tripId
+
   return [
     http.get('/api/schools/:schoolId', ({ params, request }) => (params.schoolId === SAMPLE.school.id ? HttpResponse.json(schoolDto()) : notFound(new URL(request.url).pathname))),
+    http.get('/api/schools/:schoolId/academic-years', () => HttpResponse.json({ items: [academicYearDto()], hasMore: false })),
     http.get('/api/schools/:schoolId/academic-years/current', () => HttpResponse.json(academicYearDto())),
+    http.get('/api/schools/:schoolId/academic-years/:yearId/grading-periods', () => HttpResponse.json({ items: SAMPLE.year.terms.map(gradingPeriodDto), hasMore: false })),
+    http.get('/api/schools/:schoolId/class-periods', () => HttpResponse.json({ items: SAMPLE.bell.map(classPeriodDto), hasMore: false })),
+    http.get('/api/schools/:schoolId/departments', () => HttpResponse.json({ items: departmentDtos(), hasMore: false })),
+    http.get('/api/schools/:schoolId/configuration', () => HttpResponse.json(configuration())),
+    http.get('/api/schools/:schoolId/calendar-dates', ({ request }) => {
+      const url = new URL(request.url)
+      const from = url.searchParams.get('startDate') ?? SAMPLE.year.startDate
+      return HttpResponse.json(page(daysBetween(from, url.searchParams.get('endDate') ?? SAMPLE.year.endDate).map((d) => calendarDate(d, !family)), url, 100))
+    }),
+    http.get('/api/schools/:schoolId/calendar-dates/:date', ({ params }) => HttpResponse.json(calendarDate(String(params.date), !family))),
+    // edforge PR 2465. How many parents have not seen a message about an event is not in it.
+    http.get('/api/schools/:schoolId/calendar-dates/:date/events', ({ params }) => {
+      if (family) return refused('CALENDAR_EVENTS_STAFF_ONLY')
+      const date = String(params.date)
+      const items = eventsOn(date).map(({ event, detail }, i) => ({ eventKey: `${event.eventType}.${date.replaceAll('-', '')}${String(i).padStart(2, '0')}.0`, ...event, ...detail, changeStamp: `${date}-${i}`, seenByMe: true }))
+      return HttpResponse.json({ schoolId: params.schoolId, date, items })
+    }),
+    // Before tenants/:tenantId, which would read "my" as an id.
+    http.get('/api/tenants/my/settings', ({ request }) => HttpResponse.json({ regional: workspaceSettingsDto().regional, ...(csv(new URL(request.url), 'include').includes('switches') && { featureSwitches: SWITCHES_ON }) })),
     http.get('/api/tenants/:tenantId/settings', () => HttpResponse.json(workspaceSettingsDto())),
-    http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional })),
 
     http.get(`${A}/students`, ({ request }) => {
       const url = new URL(request.url)
       const sectionIds = csv(url, 'sectionId')
+      const classIds = new Set(sectionIds.map((id) => sectionById(id)?.class.id))
       const grade = url.searchParams.get('gradeLevel')
+      const status = url.searchParams.get('status')
       const q = (url.searchParams.get('search') ?? '').trim().toLowerCase()
-      let rows = students.filter(
-        (s) => (!sectionIds.length || sectionIds.includes(s.classId)) && (!grade || s.gradeLevel === grade) && (!q || `${s.firstName} ${s.lastName}`.toLowerCase().includes(q) || s.studentNumber.toLowerCase().includes(q)),
+      const rows = studentRows(url).filter(
+        (s) => (!sectionIds.length || classIds.has(classOf.get(s.studentId))) && (!grade || s.currentGradeLevel === grade) && (!status || s.status === status) && (!q || s.fullName.toLowerCase().includes(q) || !!s.studentNumber?.toLowerCase().includes(q)),
       )
-      if (url.searchParams.get('sort') === 'name') rows = [...rows].sort((a, b) => `${a.lastName} ${a.firstName}`.localeCompare(`${b.lastName} ${b.firstName}`))
-      return HttpResponse.json(page(rows.map(studentDto), url))
+      return HttpResponse.json(page(rows, url))
     }),
     // Before students/:studentId, which would read "duplicate-candidates" as an id.
-    http.get(`${A}/students/duplicate-candidates`, () => HttpResponse.json({ items: [], hasMore: false })),
+    http.get(`${A}/students/duplicate-candidates`, () => HttpResponse.json(view === 'leader' ? duplicateCandidates() : { items: [], hasMore: false, total: 0 })),
     http.get(`${A}/students/:studentId`, ({ params, request }) => {
       const s = students.find((x) => x.id === params.studentId)
       return s ? HttpResponse.json(studentDto(s)) : notFound(new URL(request.url).pathname)
     }),
+
+    http.get(`${A}/leave-requests`, ({ request }) => {
+      const status = new URL(request.url).searchParams.get('status')
+      return HttpResponse.json({ items: STUDENT_LEAVE.filter((l) => (!status || l.status === status) && studentsListed(view).some((s) => s.id === l.studentId)) })
+    }),
+    http.get(`${A}/students/:studentId/leave-requests`, ({ params }) => HttpResponse.json({ items: STUDENT_LEAVE.filter((l) => l.studentId === params.studentId) })),
+
+    http.get(`${A}/exams`, ({ request }) => (readsExams(persona) ? HttpResponse.json(page(examsFor(persona, new URL(request.url)), new URL(request.url))) : refused('FORBIDDEN'))),
+    // One paper is held, with its scores: any other exam's are not answered.
+    http.get(`${A}/exams/:examId/courses`, ({ params }) => (!readsExams(persona) ? refused('FORBIDDEN') : params.examId === SCIENCE_PAPER.examId ? HttpResponse.json({ items: [SCIENCE_PAPER], hasMore: false }) : undefined)),
+    http.get(`${A}/exams/:examId/scores`, ({ params, request }) => {
+      if (!readsExams(persona)) return refused('FORBIDDEN')
+      return params.examId === SCIENCE_PAPER.examId ? HttpResponse.json(scoresAsked(SCIENCE_SCORES, new URL(request.url))) : undefined
+    }),
+    http.get(`${A}/grading-policies`, () => (readsExams(persona) || family ? HttpResponse.json([GRADING_POLICY]) : refused('FORBIDDEN'))),
+    // The exam itself. Its timetable and progress (`view`) belong to the exam's own screens and are not answered here.
+    http.get(`${A}/exams/:examId`, ({ params, request }) => {
+      if (!readsExams(persona)) return refused('FORBIDDEN')
+      const url = new URL(request.url)
+      const exam = !url.searchParams.has('view') && examsFor(persona, new URL(url.pathname, url)).find((e) => e.examId === params.examId)
+      return exam ? HttpResponse.json(exam) : notFound(url.pathname)
+    }),
+
+    http.get(`${A}/approvals/inbox`, () => (family ? refused('FORBIDDEN') : HttpResponse.json(approvalsInbox(persona, view)))),
+    http.get(`${A}/schools/:schoolId/search`, search((q, limit) => schoolSearch.academics(q, limit, view))),
+    http.get('/api/schools/:schoolId/search', search(schoolSearch.identity)),
+    http.get('/api/finance/schools/:schoolId/search', (info) => (readsMoney(persona) ? search(schoolSearch.finance)(info) : refused('SEARCH_NOT_PERMITTED'))),
+
+    http.get(`${A}/courses`, ({ request }) => HttpResponse.json(page(LESSONS.map(courseDto), new URL(request.url), 200))),
     http.get(`${A}/sections`, ({ request }) => {
       const url = new URL(request.url)
-      const teacherId = url.searchParams.get('teacherId')
-      const rows = SAMPLE.classes.filter((c) => !teacherId || c.homeroomStaffId === teacherId).map(sectionDto)
-      return HttpResponse.json(page(rows, url, 200))
+      const q = url.searchParams
+      if (q.get('view') === 'timetable') {
+        const from = q.get('from')
+        if (from) {
+          const to = q.get('to') ?? from
+          const days = daysBetween(from, to)
+          return HttpResponse.json({ schoolId: SAMPLE.school.id, from, to, scope: q.get('scope') ?? 'me', items: days.flatMap((date) => timetable(url, date).map((p) => ({ ...p, date }))), nonSchoolDates: days.filter((d) => !isSchoolDay(d)) })
+        }
+        const date = q.get('date') ?? TODAY
+        return HttpResponse.json({ date, schoolId: SAMPLE.school.id, isSchoolDay: isSchoolDay(date), bell: { bellScheduleId: null, name: null, dayType: null, source: 'class_periods' }, periods: timetable(url, date) })
+      }
+      const teacherId = q.get('teacherId')
+      return HttpResponse.json(page(SECTIONS.map((s) => s.dto).filter((s) => !teacherId || s.primaryTeacherId === teacherId), url, 200))
     }),
+    // Before sections/:sectionId, which would read these words as an id.
+    http.get(`${A}/sections/summary`, ({ request }) => onlyToday(request, () => sectionsSummary(new URL(request.url).searchParams.get('teacher') === 'me' ? me?.staffId ?? '-' : undefined))),
+    http.get(`${A}/sections/grade-mismatches`, () => HttpResponse.json(gradeMismatches())),
     http.get(`${A}/sections/:sectionId/students`, ({ params, request }) => {
-      const c = SAMPLE.classes.find((x) => x.id === params.sectionId)
-      return c ? HttpResponse.json({ items: studentsOf(c).map(studentDto), hasMore: false }) : notFound(new URL(request.url).pathname)
+      const s = sectionById(params.sectionId)
+      return s ? HttpResponse.json(rosterDto(s)) : notFound(new URL(request.url).pathname)
     }),
     http.get(`${A}/sections/:sectionId`, ({ params, request }) => {
-      const c = SAMPLE.classes.find((x) => x.id === params.sectionId)
-      return c ? HttpResponse.json(sectionDto(c)) : notFound(new URL(request.url).pathname)
+      const s = sectionById(params.sectionId)
+      return s ? HttpResponse.json(s.dto) : notFound(new URL(request.url).pathname)
     }),
-    http.get(`${A}/attendance/summary`, () => HttpResponse.json(todaySummary())),
+
+    http.get(`${A}/section-attendance`, ({ request }) => {
+      const url = new URL(request.url)
+      const s = sectionById(url.searchParams.get('sectionId'))
+      return HttpResponse.json({ items: s ? sectionAttendance(s, url.searchParams.get('date') ?? TODAY) : [], hasMore: false })
+    }),
+    http.get(`${A}/attendance/policy`, () => HttpResponse.json(policy())),
+    http.get(`${A}/attendance/presence-locks`, ({ request }) => HttpResponse.json({ schoolId: SAMPLE.school.id, date: new URL(request.url).searchParams.get('date') ?? TODAY, locks: [] })),
+    http.get(`${A}/attendance/overview`, ({ request }) => onlyToday(request, attendanceOverview)),
+    // `view=backlog` is another answer, which this school does not hold.
+    http.get(`${A}/attendance/summary`, ({ request }) => (new URL(request.url).searchParams.has('view') ? undefined : HttpResponse.json(todaySummary()))),
     http.get(`${A}/dashboard/overview`, () =>
       HttpResponse.json({
         schoolId: SAMPLE.school.id,
         academicYearId: SAMPLE.year.id,
-        date: SAMPLE.now.date,
+        date: TODAY,
         enrollment: { totalEnrolled: students.length, byGradeLevel: byGrade(), byStatus: { active: students.length }, recentEnrollments: 0, recentWithdrawals: 0 },
         activeSectionsCount: SAMPLE.classes.length,
+        familyCount: SAMPLE.families.length,
         attendance: { ...todaySummary(), remote: 0 },
         _cached: false,
       }),
     ),
-    http.get(`${A}/schools/:schoolId/years/:yearId/enrollments/summary`, () => HttpResponse.json({ totalEnrolled: students.length, byGradeLevel: byGrade(), byStatus: { active: students.length } })),
-    http.get(`${A}/schools/:schoolId/years/:yearId/enrollments`, ({ request }) => HttpResponse.json(page(students.map(enrollmentDto), new URL(request.url), 200))),
-    // The design's data file has no exits or joins yet: the read answers, with none.
+    // The screens count all 438 as enrolled, the three who left included; `byStatus` tells them apart.
+    http.get(`${A}/schools/:schoolId/years/:yearId/enrollments/summary`, () => HttpResponse.json({ totalEnrolled: students.length, byGradeLevel: byGrade(), byStatus: { active: students.length - exits, withdrawn: exits } })),
+    http.get(`${A}/schools/:schoolId/years/:yearId/enrollments`, ({ request }) => {
+      const url = new URL(request.url)
+      const is = (key: string, value: string) => !url.searchParams.get(key) || url.searchParams.get(key) === value
+      return HttpResponse.json(page(students.map(enrollmentDto).filter((e) => is('gradeLevel', e.gradeLevel) && is('status', e.status)), url, 200))
+    }),
     http.get(`${A}/schools/:schoolId/movements`, ({ params, request }) => {
-      const q = new URL(request.url).searchParams
-      return HttpResponse.json({ schoolId: params.schoolId, from: q.get('from') ?? SAMPLE.year.startDate, to: q.get('to') ?? SAMPLE.now.date, items: [], hasMore: false, total: 0, counts: { entries: 0, exits: 0 } })
+      const url = new URL(request.url)
+      const from = url.searchParams.get('from') ?? SAMPLE.year.startDate
+      const to = url.searchParams.get('to') ?? TODAY
+      const rows = movementsBetween(from, to)
+      const left = rows.filter((m) => m.kind === 'exit').length
+      return HttpResponse.json({ schoolId: params.schoolId, from, to, counts: { entries: rows.length - left, exits: left }, ...page(rows, url, 100) })
     }),
     http.get(`${A}/schools/:schoolId/families`, ({ request }) => HttpResponse.json(page(SAMPLE.families.map(familyListItem), new URL(request.url)))),
 
-    http.get('/api/staff', ({ request }) => HttpResponse.json(page(SAMPLE.staff.map(staffDto), new URL(request.url), 100))),
+    http.get(`${A}/transport/vehicles`, () => (family ? refused('PERMISSION_DENIED') : HttpResponse.json({ items: SAMPLE_BUSES }))),
+    http.get(`${A}/transport/routes`, () => (family ? refused('PERMISSION_DENIED') : HttpResponse.json({ items: SAMPLE_ROUTES }))),
+    http.get(`${A}/transport/routes/:routeId`, ({ params, request }) => {
+      if (family) return refused('PERMISSION_DENIED')
+      const route = SAMPLE_ROUTES.find((r) => r.routeId === params.routeId)
+      return route ? HttpResponse.json(route) : notFound(new URL(request.url).pathname)
+    }),
+    // Bus 2's trip only: Bus 1's and Bus 3's are not held, so a leader's list of the morning's trips is not whole yet.
+    http.get(`${A}/transport/live`, () => (family ? refused('TRANSPORT_LIVE_SCHOOL_ONLY') : HttpResponse.json({ items: trip ? [trip] : [] }))),
+    http.get(`${A}/transport/students/:studentId/bus`, ({ params, request }) => {
+      const id = String(params.studentId)
+      if (ownChildren && !ownChildren.has(id)) return HttpResponse.json({ code: 'STUDENT_NOT_FOUND', message: 'No such student at this school' }, { status: 404 })
+      const bus = childBus(id, now, trip)
+      return bus ? HttpResponse.json({ bus }) : notFound(new URL(request.url).pathname)
+    }),
+    http.get(`${A}/transport/location-consent`, () => (me?.staffId ? HttpResponse.json({ consentVersion: BUS_LOCATION_CONSENT_VERSION, consent }) : refused('TRANSPORT_NOT_STAFF'))),
+    http.put(`${A}/transport/location-consent`, () => {
+      if (!me?.staffId) return refused('TRANSPORT_NOT_STAFF')
+      consent = consentOf(me.staffId, now)
+      return HttpResponse.json(consent)
+    }),
+    http.post(`${A}/transport/routes/:routeId/trips`, async ({ params, request }) => {
+      const route = SAMPLE_ROUTES.find((r) => r.routeId === params.routeId)
+      if (!route) return HttpResponse.json({ code: 'TRANSPORT_ROUTE_NOT_FOUND', message: 'No such route at this school' }, { status: 404 })
+      if (!me?.staffId || route.driverStaffId !== me.staffId) return refused('TRANSPORT_NOT_ROUTE_DRIVER')
+      if (!consent) return HttpResponse.json({ code: 'TRANSPORT_CONSENT_NEEDED', message: 'Agree to share your location before starting a trip' }, { status: 409 })
+      if (trip) return HttpResponse.json({ code: 'TRANSPORT_TRIP_RUNNING', message: 'A trip is already running on this route; end it first' }, { status: 409 })
+      const { direction } = (await request.json()) as Pick<TripViewDto, 'direction'>
+      trip = { routeId: route.routeId, tripId: relatedId(route.routeId, 'b7000009'), direction, startedAt: now, vehicleId: route.vehicleId, stale: true }
+      return HttpResponse.json(trip, { status: 201 })
+    }),
+    http.post(`${A}/transport/routes/:routeId/trips/:tripId/locations`, ({ params }) => (running(params.tripId) ? HttpResponse.json({ kept: true }) : tripEnded())),
+    http.delete(`${A}/transport/routes/:routeId/trips/:tripId`, ({ params }) => {
+      if (!running(params.tripId)) return tripEnded()
+      if (persona !== 'admin' && me?.staffId !== BUS_2_ROUTE.driverStaffId) return refused('TRANSPORT_NOT_TRIP_DRIVER')
+      trip = null
+      return new HttpResponse(null, { status: 204 })
+    }),
+
+    http.get('/api/staff', ({ request }) => HttpResponse.json(page((drawn ? staffInOrder : SAMPLE.staff).map(staffDto), new URL(request.url), 100))),
+    // Before staff/:staffId, which would read "summary" as an id.
+    http.get('/api/staff/summary', () => HttpResponse.json(staffSummary())),
+    http.get('/api/staff/:staffId/leave', ({ params }) => HttpResponse.json({ items: STAFF_LEAVE.filter((l) => l.staffId === params.staffId), hasMore: false })),
     http.get('/api/staff/:staffId', ({ params, request }) => {
       const p = SAMPLE.staff.find((x) => x.id === params.staffId)
       return p ? HttpResponse.json(staffDto(p)) : notFound(new URL(request.url).pathname)
+    }),
+    http.get('/api/schools/:schoolId/leave', ({ request }) => {
+      const q = new URL(request.url).searchParams
+      const items = staffLeaveBetween(q.get('from') ?? SAMPLE.year.startDate, q.get('to') ?? SAMPLE.year.endDate, q.get('status'))
+      return HttpResponse.json({ items: q.get('involving') === 'me' ? items.filter((l) => l.staffId === me?.staffId) : items, truncated: false })
+    }),
+    http.get('/api/schools/:schoolId/staff-attendance', ({ request }) => {
+      const q = new URL(request.url).searchParams
+      const from = q.get('from') ?? TODAY
+      return HttpResponse.json({ enabled: true, days: day.date >= from && day.date <= (q.get('to') ?? from) ? [day] : [] })
+    }),
+    // A save replaces the day, so Mark in can be followed; one made from an older copy is refused, as on the server.
+    http.put('/api/schools/:schoolId/staff-attendance/:date', async ({ request }) => {
+      const body = (await request.json()) as { entries: StaffAttendanceEntryDto[]; expectedVersion?: number }
+      if (body.expectedVersion !== undefined && body.expectedVersion !== day.version) return HttpResponse.json({ message: 'Someone saved this day first', code: 'STAFF_ATTENDANCE_VERSION_CONFLICT' }, { status: 409 })
+      day = { ...day, entries: body.entries, version: day.version + 1, markedAt: SAMPLE.now.iso } satisfies StaffAttendanceDayDto
+      return HttpResponse.json(day)
+    }),
+    http.get('/api/users/summary', () => HttpResponse.json({ items: staffLastSeen() })),
+    http.get('/api/users/:userId', ({ params }) => {
+      const p = SAMPLE.personas.find((x) => x.userId === params.userId)
+      return p ? HttpResponse.json({ userId: p.userId, firstName: p.firstName, lastName: p.lastName, displayName: name(p), ...(p.staffId && { staffId: p.staffId }) }) : undefined
+    }),
+
+    http.get('/api/finance/schools/:schoolId/payments/summary', ({ request }) => {
+      const q = new URL(request.url).searchParams
+      return HttpResponse.json(paymentsSummary(q.get('from') ?? TODAY, q.get('to') ?? TODAY))
+    }),
+    http.get('/api/finance/schools/:schoolId/dashboard/summary', () => HttpResponse.json(lateBills())),
+    // The latest payments: this morning's 14. The earlier ones are not held, so a question about one student, family or word is not answered.
+    http.get('/api/finance/schools/:schoolId/payments', ({ request }) => {
+      if (!readsMoney(persona)) return refused('FORBIDDEN')
+      const url = new URL(request.url)
+      return ['studentId', 'familyId', 'search'].some((k) => url.searchParams.has(k)) ? undefined : HttpResponse.json(page(PAYMENTS_TODAY, url))
+    }),
+    // The late ones, asked for as late. The year's other invoices are not held, so any other question is not answered.
+    http.get('/api/finance/schools/:schoolId/invoices', ({ request }) => {
+      if (!readsMoney(persona)) return refused('FORBIDDEN')
+      const url = new URL(request.url)
+      const student = url.searchParams.get('studentId')
+      if (url.searchParams.get('status') !== 'overdue') return undefined
+      return HttpResponse.json(page(LATE_INVOICES.filter((i) => !student || i.studentId === student), url))
+    }),
+    http.get('/api/finance/schools/:schoolId/invoices/:invoiceId', ({ params }) => {
+      const invoice = LATE_INVOICES.find((i) => i.id === params.invoiceId)
+      return !readsMoney(persona) ? refused('FORBIDDEN') : invoice && HttpResponse.json(invoice)
+    }),
+    // Ranked by lateness only: the accounts with nothing late are left out, as on the server.
+    http.get('/api/finance/schools/:schoolId/student-accounts', ({ request }) => {
+      if (!readsMoney(persona)) return refused('FORBIDDEN')
+      const url = new URL(request.url)
+      const sort = url.searchParams.get('sort')
+      if (sort !== 'daysLate' && sort !== 'overdueAmount') return undefined
+      const rows = sort === 'daysLate' ? LATE_ACCOUNTS : [...LATE_ACCOUNTS].sort((a, b) => b.overdueAmount! - a.overdueAmount!)
+      return HttpResponse.json({ items: rows.slice(0, Number(url.searchParams.get('limit') ?? 20)), hasMore: false })
     }),
   ]
 }

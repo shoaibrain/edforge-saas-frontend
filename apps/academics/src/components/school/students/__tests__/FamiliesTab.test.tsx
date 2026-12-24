@@ -49,8 +49,8 @@ const father = (last: string) => [{ firstName: 'Anil', lastName: last, relations
 const students = [
   { studentId: 'a', firstName: 'Aastha', lastName: 'Gupta', currentGradeLevel: '7', status: 'active', studentNumber: 'S-1', guardians: father('Gupta') },
   { studentId: 'b', firstName: 'Aman', lastName: 'Gupta', currentGradeLevel: '5', status: 'active', studentNumber: 'S-2', guardians: father('Gupta') },
-  { studentId: 'c', firstName: 'Abdul', lastName: 'Ansari', currentGradeLevel: '2', status: 'active', studentNumber: 'S-3', guardians: [{ firstName: 'Ojir', lastName: 'Ansari', relationship: 'father' }] },
-  { studentId: 'd', firstName: 'Ramesh', lastName: 'Ansari', currentGradeLevel: '4', status: 'active', studentNumber: 'S-4', guardians: [{ firstName: 'Ojir', lastName: 'Ansari', relationship: 'father' }] },
+  { studentId: 'c', firstName: 'Abdul', lastName: 'Ansel', currentGradeLevel: '2', status: 'active', studentNumber: 'S-3', guardians: [{ firstName: 'Ojir', lastName: 'Ansel', relationship: 'father' }] },
+  { studentId: 'd', firstName: 'Ramesh', lastName: 'Ansel', currentGradeLevel: '4', status: 'active', studentNumber: 'S-4', guardians: [{ firstName: 'Ojir', lastName: 'Ansel', relationship: 'father' }] },
   { studentId: 'e', firstName: 'Ram', lastName: 'Thapa', currentGradeLevel: '3', status: 'active', studentNumber: 'S-5', guardians: [] },
 ]
 let data: Record<string, unknown>
@@ -106,11 +106,11 @@ describe('FamiliesTab', () => {
     const user = userEvent.setup()
     render(tab())
     const sug = await screen.findByRole('region', { name: 'May be the same family' })
-    expect(sug).toHaveTextContent('Abdul Ansari (Grade 2) and Ramesh Ansari (Grade 4) have the same parents, Ojir Ansari.')
+    expect(sug).toHaveTextContent('Abdul Ansel (Grade 2) and Ramesh Ansel (Grade 4) have the same parents, Ojir Ansel.')
     expect(createFamily).not.toHaveBeenCalled()
     await user.click(within(sug).getByRole('button', { name: 'Review' }))
     await user.click(within(sug).getByRole('button', { name: 'Link as one family' }))
-    expect(createFamily).toHaveBeenCalledWith({ schoolId: 'school-1', name: 'Ansari family', primaryContact: { name: 'Ojir Ansari', phone: undefined } })
+    expect(createFamily).toHaveBeenCalledWith({ schoolId: 'school-1', name: 'Ansel family', primaryContact: { name: 'Ojir Ansel', phone: undefined } })
     await waitFor(() => expect(addMember).toHaveBeenCalledTimes(2))
     expect(addMember).toHaveBeenCalledWith({ familyId: 'fam-new', data: { studentId: 'c' } })
     expect(addMember).toHaveBeenCalledWith({ familyId: 'fam-new', data: { studentId: 'd' } })
