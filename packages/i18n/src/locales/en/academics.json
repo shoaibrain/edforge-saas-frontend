@@ -6574,6 +6574,7 @@
       "bus": "Bus",
       "absentMark": "Absent",
       "lateMark": "Late · {{time}}"
-    }
+    },
+    "savedNoteNoTime": "You can change attendance until the day closes."
   }
 }

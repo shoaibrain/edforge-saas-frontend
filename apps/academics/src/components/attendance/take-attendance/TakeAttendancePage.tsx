@@ -312,7 +312,11 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
   }
 
   // edforge#2200 Q90: the time families are told comes from the school; until the contract names it, the note leaves it out.
-  const savedNote = t('takeAttendance.savedNote', { time: roll.offline.savedAt ? new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(roll.offline.savedAt) : '' })
+  // This device's own save, else the latest time a mark was written on the server.
+  const savedAt = roll.offline.savedAt ?? Math.max(0, ...Array.from(roll.server.values(), (r) => Date.parse((r as { updatedAt?: string }).updatedAt ?? '') || 0))
+  const savedNote = savedAt
+    ? t('takeAttendance.savedNote', { time: new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone }).format(savedAt) })
+    : t('takeAttendance.savedNoteNoTime')
   const empty = roll.students.length === 0
   const body = empty ? (
     <EmptyState
