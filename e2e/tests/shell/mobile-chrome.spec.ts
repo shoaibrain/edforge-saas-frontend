@@ -26,8 +26,8 @@ test.describe('Phone chrome — organization admin', () => {
     await expect(nav).toBeVisible()
     await expect(page.getByRole('complementary', { name: 'Navigation', exact: true })).toHaveCount(0)
 
-    // The design 2.0.2 dock (places/nav.json): three places then Calendar; a place's text may carry its badge count.
-    await expect(nav.getByRole('link')).toHaveText([/Today/, /People/, /Finance/, /Calendar/])
+    // The design 2.0.5 dock (places/nav.json); a place's text may carry its badge count.
+    await expect(nav.getByRole('link')).toHaveText([/Today/, /Academics/, /People/, /Finance/])
     await expect(nav.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
     for (const box of await nav.getByRole('link').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))) {
       expect(box.height).toBeGreaterThanOrEqual(44)

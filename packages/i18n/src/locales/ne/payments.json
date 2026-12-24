@@ -3113,9 +3113,9 @@
       "year": "यो वर्ष, {{year}}",
       "yearNone": "यो वर्ष",
       "paidOf": "{{billed}} बिलमध्ये तिरेको",
-      "yearCaption_one": "{{count}} बिल · {{owed}} बाँकी",
-      "yearCaption_other": "{{count}} बिल · {{owed}} बाँकी",
-      "yearBar": "तिरेको {{paid}}, बाँकी {{owed}}",
+      "yearCaption_one": "{{count}} बिल",
+      "yearCaption_other": "{{count}} बिल",
+      "yearBar": "{{billed}} को बिलमध्ये {{paid}} तिरेको",
       "check": "पहिले जाँच्नुहोस्",
       "checkNone": "जाँच्नुपर्ने केही छैन।",
       "checks": {

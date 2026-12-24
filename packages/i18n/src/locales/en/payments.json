@@ -3113,9 +3113,9 @@
       "year": "This year, {{year}}",
       "yearNone": "This year",
       "paidOf": "paid of {{billed}} billed",
-      "yearCaption_one": "{{count}} invoice · {{owed}} still owed",
-      "yearCaption_other": "{{count}} invoices · {{owed}} still owed",
-      "yearBar": "Paid {{paid}}, still owed {{owed}}",
+      "yearCaption_one": "{{count}} invoice",
+      "yearCaption_other": "{{count}} invoices",
+      "yearBar": "Paid {{paid}} of {{billed}} billed",
       "check": "Check first",
       "checkNone": "Nothing to check.",
       "checks": {

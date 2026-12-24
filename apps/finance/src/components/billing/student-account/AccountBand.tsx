@@ -53,9 +53,9 @@ export function AccountBand({ account, figures, money, short, yearName, todayLab
         label={yearName ? k('year', { year: yearName }) : k('yearNone')}
         value={y ? money(y.paid) : '—'}
         unit={y ? k('paidOf', { billed: money(y.billed) }) : undefined}
-        caption={y ? k('yearCaption', { count: y.invoices, owed: money(y.owed) }) : undefined}
+        caption={y ? k('yearCaption', { count: y.invoices }) : undefined}
       >
-        {y && <StackBar label={k('yearBar', { paid: money(y.paid), owed: money(y.owed) })} parts={[{ value: y.paid, tone: 'done' }, { value: y.owed, tone: 'red' }]} />}
+        {y && <StackBar label={k('yearBar', { paid: money(y.paid), billed: money(y.billed) })} parts={[{ value: y.paid, tone: 'done' }, { value: Math.max(0, y.billed - y.paid), tone: 'red' }]} />}
       </PulseSection>
       <PulseSection tone="orange" label={k('check')} caption={figures && figures.checks.length === 0 ? k('checkNone') : undefined}>
         <span className="flex flex-wrap gap-2" role="group" aria-label={k('check')}>

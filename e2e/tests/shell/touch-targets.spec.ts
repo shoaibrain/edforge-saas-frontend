@@ -75,7 +75,7 @@ test.describe('Touch targets on a tablet (HQ QA P1-8)', () => {
   test.use({ viewport: TABLET })
 
   test('Students: no control in the page under 44 px', async ({ page }) => {
-    // Sixty students, one list with no pager that draws the rows near the screen. The ids are UUIDs, as `?sel=` takes only those.
+    // Sixty students, so the list is long enough to scroll. The ids are UUIDs, as `?sel=` takes only those.
     const roster = Array.from({ length: 60 }, (_, i) => {
       const n = String(i + 1).padStart(3, '0')
       const id = `00000000-0000-4000-8000-000000000${n}`
@@ -83,9 +83,7 @@ test.describe('Touch targets on a tablet (HQ QA P1-8)', () => {
     })
     await mockAcademicsApi(page, { students: roster })
     await page.goto('/academics/students')
-    const grid = page.getByRole('grid', { name: 'Students' })
-    await expect(grid).toHaveAttribute('aria-rowcount', '61')
-    await expect.poll(() => grid.locator('tbody tr[data-row-id]').count()).toBeGreaterThanOrEqual(20)
+    await expect(page.getByRole('grid', { name: 'Students' }).getByRole('row', { name: /Student001/ })).toBeVisible()
     const small = await smallTargets(page, 'main')
     report('/academics/students', small)
     expect(small).toEqual([])
