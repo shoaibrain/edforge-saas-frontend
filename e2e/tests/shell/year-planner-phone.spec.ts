@@ -167,10 +167,16 @@ test.describe('Old school year links (QA-01)', () => {
     await expect(page).toHaveURL(/\/academics\/setup\/day$/)
   })
 
-  test('Academics › Setup lists the one School setup entry', async ({ page }) => {
+  // Design 2.0 moves School setup into Settings (places/decisions.json `setup-in-settings`): the
+  // Academics sidebar no longer carries it, and the steps are the page's own navigation.
+  test('School setup is not in the Academics sidebar; the page lists its four steps', async ({ page }) => {
     await mockYear(page)
     await page.goto('/academics/setup/year')
     const nav = page.getByRole('complementary', { name: 'Navigation', exact: true })
-    await expect(nav.getByRole('link', { name: 'School setup' })).toHaveAttribute('href', '/academics/setup')
+    await expect(nav.getByRole('link', { name: 'Exams' })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'School setup' })).toHaveCount(0)
+    const steps = page.getByRole('navigation', { name: 'Setup steps' }).getByRole('link')
+    await expect(steps).toHaveCount(4)
+    await expect(steps.nth(0)).toHaveAttribute('href', '/academics/setup/year')
   })
 })
