@@ -236,8 +236,8 @@ describe('Classes', () => {
     renderPage()
     expect(screen.getByRole('heading', { name: 'Your classes' })).toBeInTheDocument()
     expect(screen.getByText('Homeroom teacher of 8 B · 2 classes')).toBeInTheDocument()
-    const take = screen.getByRole('link', { name: /Take attendance/ })
-    expect(take).toHaveAttribute('href', '/classrooms/9b-math/attendance')
+    fireEvent.click(screen.getByRole('button', { name: /Take attendance/ }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/classrooms/$sectionId/attendance', params: { sectionId: '9b-math' } })
     const own = screen.getByRole('link', { name: /Your class/ }).closest('article')!
     expect(within(own).getByText('22 of 24 present today')).toBeInTheDocument()
   })

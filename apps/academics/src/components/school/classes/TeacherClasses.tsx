@@ -7,7 +7,7 @@
  * by when they teach there next.
  */
 import { useMemo } from 'react'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { MapPin, UserCheck } from 'lucide-react'
 import { usePermission } from '@edforge/abac'
 import { minutesOf, periodClockLabel } from '@edforge/date-utils'
@@ -118,6 +118,7 @@ const subjectKey = (card: TeacherCard) => [...card.subjects].sort((x, y) => x.lo
 export function TeacherClasses({ c, schoolDays }: { c: Classes; schoolDays: readonly number[] }) {
   const { t, i18n } = useAcademicsI18n()
   const { data, num } = c
+  const navigate = useNavigate()
   const canTake = usePermission('create', 'attendance')
   const cards = useMemo(() => teacherCards(c), [c])
   const periods = useSchoolClassPeriods(data.schoolId, cards.length > 0)
@@ -147,53 +148,52 @@ export function TeacherClasses({ c, schoolDays }: { c: Classes; schoolDays: read
         const room = next?.classroom.room ?? row.room
         return (
           <article key={row.id} className="relative flex flex-col gap-3 rounded-2xl bg-background-secondary p-5 shadow-raised dark:shadow-none dark:ring-[0.5px] dark:ring-separator">
-            <Link
-              to="/classrooms/$sectionId"
-              params={{ sectionId: row.id }}
-              aria-label={`${row.name} · ${title}`}
-              className={cn('flex items-center gap-3 rounded-lg text-inherit no-underline', focusRing)}
-            >
-              <ClassCode row={row} size="xl" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-display text-lg font-semibold leading-6.5 text-text-primary">{title}</span>
-                <span className="block text-phone-footnote leading-4.5 tabular-nums text-text-secondary">{sub}</span>
+            {/* The card's words are the link, as the frame's card is one; the button sits beside it. */}
+            <Link to="/classrooms/$sectionId" params={{ sectionId: row.id }} className={cn('flex flex-col gap-3 rounded-lg text-inherit no-underline', focusRing)}>
+              <span className="flex items-center gap-3">
+                <ClassCode row={row} size="xl" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-display text-lg font-semibold leading-6.5 text-text-primary">{title}</span>
+                  <span className="block text-phone-footnote leading-4.5 tabular-nums text-text-secondary">{sub}</span>
+                </span>
               </span>
+              {(words || room) && (
+                <span className="flex flex-wrap items-center justify-between gap-3 text-phone-footnote leading-4.5 text-text-primary">
+                  {words ? (
+                    <span>
+                      <b className="font-bold">
+                        {t('classes.teacher.next')} {words.what}
+                      </b>
+                      {words.time && <span className="text-text-secondary"> · {words.time}</span>}
+                    </span>
+                  ) : (
+                    <span />
+                  )}
+                  {room && (
+                    <span className="inline-flex items-center gap-1.5 text-text-secondary">
+                      <MapPin className="h-4.5 w-4.5" aria-hidden="true" />
+                      {room}
+                    </span>
+                  )}
+                </span>
+              )}
+              {!due && row.today === 'taken' && row.present !== undefined && (
+                <span className="text-phone-footnote leading-4.5 tabular-nums text-text-secondary">{t('classes.teacher.presentToday', { present: num(row.present), total: num(row.students) })}</span>
+              )}
             </Link>
-            {(words || room) && (
-              <div className="flex flex-wrap items-center justify-between gap-3 text-phone-footnote leading-4.5">
-                {words ? (
-                  <span>
-                    <b className="font-bold text-text-primary">
-                      {t('classes.teacher.next')} {words.what}
-                    </b>
-                    {words.time && <span className="text-text-secondary"> · {words.time}</span>}
-                  </span>
-                ) : (
-                  <span />
-                )}
-                {room && (
-                  <span className="inline-flex items-center gap-1.5 text-text-secondary">
-                    <MapPin className="h-4.5 w-4.5" aria-hidden="true" />
-                    {room}
-                  </span>
-                )}
-              </div>
-            )}
-            {due ? (
-              <Link
-                to="/classrooms/$sectionId/attendance"
-                params={{ sectionId: rollId }}
+            {due && (
+              <button
+                type="button"
+                onClick={() => void navigate({ to: '/classrooms/$sectionId/attendance', params: { sectionId: rollId } })}
                 className={cn(
-                  'inline-flex min-h-10 items-center justify-center gap-2 self-stretch rounded-xl bg-tint px-4 text-sm font-semibold leading-5.5 text-on-tint no-underline touch:min-h-11 phone:text-base',
+                  'inline-flex min-h-10 items-center justify-center gap-2 self-stretch rounded-xl bg-tint px-4 text-sm font-semibold leading-5.5 text-on-tint touch:min-h-11 phone:text-base',
                   focusRing,
                 )}
               >
                 <UserCheck className="h-4.5 w-4.5" aria-hidden="true" />
                 {t('classes.teacher.take')}
-              </Link>
-            ) : row.today === 'taken' && row.present !== undefined ? (
-              <span className="text-phone-footnote leading-4.5 tabular-nums text-text-secondary">{t('classes.teacher.presentToday', { present: num(row.present), total: num(row.students) })}</span>
-            ) : null}
+              </button>
+            )}
             {/* Scores due here ("Unit test 2 scores: 12 of 18, close 4:00 PM" + Enter scores) wait on the scoring states read, edforge #2380. */}
           </article>
         )
