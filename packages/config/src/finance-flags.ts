@@ -12,6 +12,10 @@
  * - `finCheques`: edforge#1505 (cheque clearance: POST payments/:id/clearance,
  *   `clearance` on a cheque payment, `chequesNotCleared` on the dashboard).
  *   The backend's own finCheques switch answers 404 FEATURE_DISABLED while off.
+ * - `finMoneyApprovals`: edforge#2357 (only the principal approves money, and
+ *   the office asks). 'sample' until the server enforces it.
+ * - `finDeliveryReason`: why a receipt's message failed ("the address bounced
+ *   it"). No field on the server's delivery record yet.
  *
  * Each flag is 'off', 'internal' (tenants in VITE_INTERNAL_TENANT_IDS, shipped as hashes), 'sample' (mocked capture build
  * only) or 'all'. An 'internal' flag with a server switch also waits for the server to say it is on.
@@ -27,6 +31,8 @@ export const FINANCE_UI_FLAGS = {
   finS5Contracts: 'internal',
   finS6Contracts: 'internal',
   finCheques: 'internal',
+  finMoneyApprovals: 'sample',
+  finDeliveryReason: 'sample',
 } as const satisfies Record<string, FinanceFlagState>
 
 export type FinanceFlag = keyof typeof FINANCE_UI_FLAGS
