@@ -132,14 +132,16 @@ function You() {
   const avatarSrc = useCurrentUserAvatar()
   if (!user) return null
   const name = user.displayName || user.name
-  const label = t('userMenu.label', { name })
+  const role = roleLineOf(user, schoolId, undefined, t)
+  // The row shows your name and role, so its accessible name carries both (WCAG 2.5.3).
+  const label = role ? t('userMenu.labelWithRole', { name, role }) : t('userMenu.label', { name })
   return (
     <div className="acct-wrap">
       <AccountMenu label={label} className="sb acct">
         <Avatar decorative name={user.name} src={avatarSrc} className="ef-side-av" />
         <span className="acct-tx">
-          <b>{name}</b>
-          <small>{roleLineOf(user, schoolId, undefined, t)}</small>
+          <b>{name}</b>{' '}
+          <small>{role}</small>
         </span>
       </AccountMenu>
     </div>
