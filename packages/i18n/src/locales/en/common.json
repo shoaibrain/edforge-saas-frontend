@@ -501,6 +501,8 @@
     "send": "Send"
   },
   "papers": {
-    "addLabel": "Add: {{what}}"
+    "addLabel": "Add: {{what}}",
+    "count_one": "{{count}} paper",
+    "count_other": "{{count}} papers"
   }
 }
