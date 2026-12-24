@@ -74,8 +74,7 @@ export function TaskPreview({
       {phone ? (
         <div
           data-task-preview-mini=""
-          // guardrail-allow style/decorative-gradient: the fade says the paper goes on below the window, as Bill students draws it on a phone
-          className="relative h-75 overflow-hidden rounded-[var(--radius-md)] after:absolute after:inset-x-0 after:bottom-0 after:h-15 after:bg-gradient-to-b after:from-transparent after:to-[rgb(var(--background-primary))] after:content-['']"
+          className="relative h-75 overflow-hidden rounded-[var(--radius-md)]"
         >
           <div className="-ml-[14%] w-[128%] origin-top scale-[0.78]">
             {children}

@@ -194,11 +194,15 @@ export default function TaskGolden() {
               ) : undefined
             }
             wayOut={{ label: "Cancel", onPress: () => undefined }}
-            quiet={{
-              label: "Keep as draft",
-              shortLabel: "Draft",
-              onPress: () => undefined,
-            }}
+            quiet={
+              phone
+                ? {
+                    label: "Keep as draft",
+                    shortLabel: "Draft",
+                    onPress: () => undefined,
+                  }
+                : undefined
+            }
             commit={
               phone
                 ? {

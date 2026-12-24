@@ -4,7 +4,6 @@
  * beside it, in the Task layout's columns.
  */
 import type { ComponentType, ReactNode } from "react";
-import { Check } from "lucide-react";
 import { cn } from "../../../utils";
 import { TaskAction } from "./TaskAction";
 import { useBreakpoint } from "../../../hooks/useBreakpoint";
@@ -51,16 +50,6 @@ export function TaskOutcome({
         side && "md:m-0 md:text-left",
       )}
     >
-      {/* guardrail-allow style/icon-in-tile-head: the done mark the approved Bill students outcome draws above its heading */}
-      <span
-        aria-hidden="true"
-        className={cn(
-          "mx-auto mb-3.5 grid h-18 w-18 place-items-center rounded-full bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]",
-          side && "md:mx-0",
-        )}
-      >
-        <Check className="h-10 w-10" strokeWidth={2} />
-      </span>
       <h2 className="m-0 font-display text-2xl leading-7.5 font-[650] [font-variation-settings:'wdth'_88] text-[rgb(var(--text-primary))]">
         {title}
       </h2>
