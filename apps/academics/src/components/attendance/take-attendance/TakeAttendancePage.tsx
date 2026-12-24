@@ -450,8 +450,9 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
         presentation={desktop ? 'dialog' : 'sheet'}
         size="md"
         showCloseButton={false}
-      // The frame draws no rule under the title.
-      className="[&_.border-b]:border-b-0"
+        question
+        // The frame draws no rule under the title.
+        className="[&_.border-b]:border-b-0"
       >
         <div className="mt-1 flex justify-end gap-2">
           <Button
