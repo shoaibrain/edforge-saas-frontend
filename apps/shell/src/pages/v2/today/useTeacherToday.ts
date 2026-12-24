@@ -82,6 +82,6 @@ export function useTeacherToday(schoolId: string, today: string, now: string, ti
     }
     const around = { homeroom: home && view ? { sectionId: home.sectionId, view } : null, context }
     if (!timetable) return { state: 'failed', retry: () => { own.refetch(); void refetchBell() }, ...around }
-    return { state: 'ready', view: teacherToday({ periods, bell: slots, attendance, now, lessons }), ...around }
+    return { state: 'ready', view: teacherToday({ periods, bell: slots, attendance, now, lessons, coverUnavailable: timetable.coverUnavailable }), ...around }
   }, [own, bellLoading, bellData, refetchBell, classes.state, classes.data, home, marks.state, marks.data, roster.state, roster.data, leave.state, leave.data, today, timeZone, now, lessons])
 }

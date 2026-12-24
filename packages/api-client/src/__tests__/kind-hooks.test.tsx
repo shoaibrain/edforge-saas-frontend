@@ -160,6 +160,7 @@ const attendance = [
 ]
 
 const leave = [
+  read('useLeaveForToday', () => kinds.useLeaveForToday(S, DAY), '/schools/s1/leave', { from: DAY, to: '2027-05-11' }),
   read('useStaffLeave', () => kinds.useStaffLeave(S, { ...week, status: 'pending' }), `/schools/${S}/leave`, { ...week, status: 'pending' }),
   read('useLeaveInvolvingMe', () => kinds.useLeaveInvolvingMe(S, week), `/schools/${S}/leave`, { ...week, involving: 'me' }),
   read('useStaffMemberLeave', () => kinds.useStaffMemberLeave('t1'), '/staff/t1/leave'),
