@@ -31,8 +31,9 @@ const TO_STATUS: Record<AttendanceEventCategoryDescriptor, RollStatus> = {
   'Excused Absence': 'excused',
 }
 
-export function descriptorOf(status: RollStatus | null): AttendanceEventCategoryDescriptor {
-  return status ? TO_DESCRIPTOR[status] : 'In Attendance'
+/** No status is no mark: the seat reads "Not marked", never present or absent. */
+export function descriptorOf(status: RollStatus | null): AttendanceEventCategoryDescriptor | null {
+  return status ? TO_DESCRIPTOR[status] : null
 }
 
 export function statusOf(descriptor: AttendanceEventCategoryDescriptor | null): RollStatus {
@@ -68,11 +69,35 @@ export function classCode(title: string, gradeWord: string): string {
 
 export interface TakeAttendanceSearch {
   saved?: 1
+  /** An earlier school day ("2027-02-09"); today when left out. */
+  day?: string
 }
 
 /** `?saved=1` is the saved page: the shell counts the unsaved roll as a task screen. */
 export function parseTakeAttendanceSearch(search: Record<string, unknown>): TakeAttendanceSearch {
-  return search.saved === 1 || search.saved === '1' ? { saved: 1 } : {}
+  return {
+    ...(search.saved === 1 || search.saved === '1' ? { saved: 1 as const } : {}),
+    ...(typeof search.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(search.day) ? { day: search.day } : {}),
+  }
+}
+
+/** A month ("2027-02") as the day picker draws it, the week from Monday. */
+export function monthDays(month: string): { lead: number; first: string; last: string; dates: string[] } {
+  const [y, m] = month.split('-').map(Number)
+  const count = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  const dates = Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`)
+  return { lead: (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7, first: dates[0], last: dates[count - 1], dates }
+}
+
+export function shiftMonth(month: string, by: number): string {
+  const [y, m] = month.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1 + by, 1)).toISOString().slice(0, 7)
+}
+
+export function weekdayNames(locale: string): string[] {
+  const format = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' })
+  // 2027-02-01 is a Monday.
+  return Array.from({ length: 7 }, (_, i) => format.format(new Date(Date.UTC(2027, 1, 1 + i))).slice(0, 2))
 }
 
 export interface LostMark {
