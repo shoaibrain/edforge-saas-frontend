@@ -24,6 +24,7 @@ describe('placePage: a place route renders its v2 page for the roles it is built
     render(<Page />)
     expect(await screen.findByText('the v2 Today')).toBeInTheDocument()
     expect(screen.queryByText("today's page")).not.toBeInTheDocument()
+    expect(document.documentElement.dataset.v2Place).toBe('today')
   })
 
   it("today's page for a role the page doesn't list, a place with no page, or v2Frame off", () => {
@@ -31,6 +32,7 @@ describe('placePage: a place route renders its v2 page for the roles it is built
     const Today = placePage('today', Before, SOURCE)
     const { unmount } = render(<Today />)
     expect(screen.getByText("today's page")).toBeInTheDocument()
+    expect(document.documentElement.dataset.v2Place).toBeUndefined()
     unmount()
     Object.assign(state, { user: TEACHER, v2: true })
     const Calendar = placePage('calendar', Before, SOURCE)

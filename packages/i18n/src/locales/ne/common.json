@@ -198,7 +198,7 @@
   "attendanceRoll": {
     "faces": "अनुहार",
     "list": "सूची",
-    "showAs": "हाजिरी देखाउने तरिका",
+    "showAs": "कक्षा देखाउने तरिका",
     "everydayHint": "सबै उपस्थितबाट सुरु। नआएकालाई ट्याप गर्नुहोस्।",
     "notHere": "उपस्थित छैनन्",
     "nobodyYet": "कोही छैन",
@@ -229,12 +229,18 @@
     "allCounted": "सबै गनियो",
     "readyToSave": "सेभ गर्न तयार",
     "pending": "यही फोनमा सेभ भयो · इन्टरनेट आएपछि जान्छ",
+    "offlineBanner": "तपाईं अफलाइन हुनुहुन्छ। हाजिरी यो फोनमा बस्छ र फेरि जोडिँदा पठाइन्छ।",
     "confirmMissingTitle": "{{n}} जना हराएको अवस्थामा सेभ गर्ने?",
     "confirmMissingBody": "हराएका: {{names}}। सेभ गरेपछि विद्यालयलाई खबर जान्छ।",
     "cancel": "रद्द",
     "addReasonTitle": "कारण थप्नुहोस् (ऐच्छिक)",
     "addReason": "कारण थप्नुहोस्",
-    "addReasonFor": "{{name}} को कारण थप्नुहोस्"
+    "addReasonFor": "{{name}} को कारण थप्नुहोस्",
+    "cameInLate": "ढिला आइपुगे",
+    "saving": "सेभ हुँदैछ…",
+    "changeReason": "बदल्नुहोस्",
+    "changeReasonFor": "{{name}} को कारण बदल्नुहोस्",
+    "tryAgain": "फेरि प्रयास गर्नुहोस्"
   },
   "calendar": {
     "today": "आज",
@@ -499,5 +505,10 @@
     "stopReplying": "जवाफ रोक्नुहोस्",
     "messageTo": "{{to}} लाई सन्देश",
     "send": "पठाउनुहोस्"
+  },
+  "papers": {
+    "addLabel": "थप्नुहोस्: {{what}}",
+    "count_one": "{{count}} कागज",
+    "count_other": "{{count}} कागजहरू"
   }
 }

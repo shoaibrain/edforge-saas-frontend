@@ -1,14 +1,11 @@
 /** Bus and route: the school's buses, its routes and riders, and the trip being driven. */
 import { useMemo } from 'react'
 import type {
-  AssignTransportDto,
+  BusTripDirection,
   CreateRouteDto,
   CreateVehicleDto,
   StartTripDto,
   StudentBusViewDto,
-  TransportAssignmentResponseDto,
-  TransportRiderDto,
-  TransportRouteResponseDto,
   TransportVehicleResponseDto,
   TripViewDto,
   UpdateRouteDto,
@@ -16,8 +13,8 @@ import type {
 } from '@aibrains/shared-types'
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '../../index'
 import { countKeys } from '../useCounts'
-import { asStaff, metaFor, seg, SLOW_MS, useKindRead, useKindWrite, withSchool, type Access, type Id, type KindRead } from './read'
-import type { MyTrip, RiderScan } from './unpublished'
+import { asStaff, given, metaFor, seg, SLOW_MS, useKindRead, useKindWrite, withSchool, type Access, type Id, type KindRead } from './read'
+import type { BusRoute, MyTrip, PutOnRoute, RiderScan, RouteRider, StudentRoute } from './unpublished'
 
 const BASE = '/academics/transport'
 type Items<T> = { items: T[] }
@@ -32,11 +29,17 @@ export interface BoardingScanResult {
   code?: string
 }
 
+export interface RidersOn {
+  direction?: BusTripDirection
+  /** The riders of this date's weekday. */
+  date?: string
+}
+
 export const transportKeys = {
   buses: (schoolId: Id) => ['transport-vehicles', schoolId] as const,
   routes: countKeys.transportRoutes,
   route: (schoolId: Id, routeId: Id) => ['transport-routes', schoolId, routeId] as const,
-  riders: (schoolId: Id, routeId: Id) => ['transport-routes', schoolId, routeId, 'riders'] as const,
+  riders: (schoolId: Id, routeId: Id, on: RidersOn = {}) => ['transport-routes', schoolId, routeId, 'riders', on] as const,
   live: (schoolId: Id) => ['transport-live', schoolId] as const,
   mine: (schoolId: Id) => ['transport-live', schoolId, 'mine'] as const,
   assignment: (schoolId: Id, studentId: Id) => ['transport-assignment', schoolId, studentId] as const,
@@ -81,7 +84,7 @@ export function useUpdateBus(schoolId: Id, vehicleId: Id) {
 export function useRoutes(schoolId: Id, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: transportKeys.routes(schoolId),
-    fetch: () => apiGet<Items<TransportRouteResponseDto>>(`${BASE}/routes`, { schoolId }, asStaff),
+    fetch: () => apiGet<Items<BusRoute>>(`${BASE}/routes`, { schoolId }, asStaff),
     ready: !!schoolId, feature: 'acadTransport', canRead, staleTime: SLOW_MS,
   })
 }
@@ -89,26 +92,27 @@ export function useRoutes(schoolId: Id, { canRead }: Access = {}) {
 export function useRoute(schoolId: Id, routeId: Id, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: transportKeys.route(schoolId, routeId),
-    fetch: () => apiGet<TransportRouteResponseDto>(`${BASE}/routes/${seg(routeId ?? '')}`, { schoolId }, asStaff),
+    fetch: () => apiGet<BusRoute>(`${BASE}/routes/${seg(routeId ?? '')}`, { schoolId }, asStaff),
     ready: !!schoolId && !!routeId, feature: 'acadTransport', canRead,
   })
 }
 
-export function useRouteRiders(schoolId: Id, routeId: Id, { canRead }: Access = {}) {
+/** Who rides a route. Asking for one way or one date needs `acadTransportRiderDays`, and reads `off` without it. */
+export function useRouteRiders(schoolId: Id, routeId: Id, { canRead, direction, date }: Access & RidersOn = {}) {
   return useKindRead({
-    queryKey: transportKeys.riders(schoolId, routeId),
-    fetch: () => apiGet<Items<TransportRiderDto> & { route: TransportRouteResponseDto }>(`${BASE}/routes/${seg(routeId ?? '')}/riders`, { schoolId }, asStaff),
+    queryKey: transportKeys.riders(schoolId, routeId, { direction, date }),
+    fetch: () => apiGet<Items<RouteRider> & { route: BusRoute }>(`${BASE}/routes/${seg(routeId ?? '')}/riders`, given({ schoolId, direction, date }), asStaff),
     ready: !!schoolId && !!routeId, feature: 'acadTransport', canRead,
   })
 }
 
 export function useCreateRoute(schoolId: Id) {
-  return useKindWrite((body: WithoutSchool<CreateRouteDto>) => apiPost<TransportRouteResponseDto>(`${BASE}/routes`, { ...body, schoolId }, asStaff), setup(schoolId))
+  return useKindWrite((body: WithoutSchool<CreateRouteDto>) => apiPost<BusRoute>(`${BASE}/routes`, { ...body, schoolId }, asStaff), setup(schoolId))
 }
 
 export function useUpdateRoute(schoolId: Id, routeId: Id) {
   return useKindWrite(
-    (body: UpdateRouteDto) => apiPatch<TransportRouteResponseDto>(withSchool(`${BASE}/routes/${seg(routeId ?? '')}`, schoolId ?? ''), body, asStaff),
+    (body: UpdateRouteDto) => apiPatch<BusRoute>(withSchool(`${BASE}/routes/${seg(routeId ?? '')}`, schoolId ?? ''), body, asStaff),
     [...setup(schoolId), ...trip(schoolId)],
   )
 }
@@ -117,17 +121,18 @@ export function useUpdateRoute(schoolId: Id, routeId: Id) {
 export function useStudentRoute(schoolId: Id, studentId: Id, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: transportKeys.assignment(schoolId, studentId),
-    fetch: () => apiGet<{ assignment: TransportAssignmentResponseDto | null }>(`${BASE}/assignments/${seg(studentId ?? '')}`, { schoolId }, asStaff),
+    fetch: () => apiGet<{ assignment: StudentRoute | null }>(`${BASE}/assignments/${seg(studentId ?? '')}`, { schoolId }, asStaff),
     ready: !!schoolId && !!studentId, feature: 'acadTransport', canRead,
   })
 }
 
 const riding = (schoolId: Id) => [...setup(schoolId), ['transport-assignment', schoolId], ...trip(schoolId)]
 
+/** Send directions and days only while the school has `acadTransportRiderDays`: without it the server refuses the save. */
 export function usePutOnRoute(schoolId: Id) {
   return useKindWrite(
-    ({ studentId, ...body }: WithoutSchool<AssignTransportDto> & { studentId: string }) =>
-      apiPut<TransportAssignmentResponseDto>(`${BASE}/assignments/${seg(studentId)}`, { ...body, schoolId }, asStaff),
+    ({ studentId, ...body }: WithoutSchool<PutOnRoute> & { studentId: string }) =>
+      apiPut<StudentRoute>(`${BASE}/assignments/${seg(studentId)}`, { ...body, schoolId }, asStaff),
     riding(schoolId),
   )
 }
