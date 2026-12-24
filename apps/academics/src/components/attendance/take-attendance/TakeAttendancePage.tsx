@@ -128,10 +128,10 @@ function Frame({ title, sub, code, sectionId, children }: { title: string; sub?:
 /** A quiet line above the roll, as the frame draws its neutral banner. */
 function Notice({ icon, children, className = '' }: { icon: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <p role="status" className={`${className} m-0 mb-4 flex items-start gap-3 rounded-[var(--radius-lg)] bg-[rgb(var(--background-tertiary))] px-3.5 py-3 text-sm leading-5 text-[rgb(var(--text-primary))] [&>svg]:mt-px [&>svg]:h-4.5 [&>svg]:w-4.5 [&>svg]:flex-none`}>
+    <div role="status" className={`${className} m-0 mb-4 flex items-start gap-3 rounded-[var(--radius-md)] bg-[rgb(var(--background-tertiary))] px-3.5 py-3 text-sm leading-5 text-[rgb(var(--text-primary))] [&>svg]:mt-px [&>svg]:h-4.5 [&>svg]:w-4.5 [&>svg]:flex-none`}>
       {icon}
       <span className="min-w-0 flex-1">{children}</span>
-    </p>
+    </div>
   )
 }
 
