@@ -114,8 +114,6 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
       label: t('staffDir.col.person'),
       name: (r) => r.name,
       cell: (r) => <Who face={face(r)} name={r.name} sub={o.jobOf(r)} />,
-      sortKey: 'name',
-      sortValue: (r) => r.name,
     },
     columns: leader ? (away ? [awayCol, goesTo, back] : [classes, today, lastSeen]) : [classes, active, email],
     phone: {
@@ -139,7 +137,7 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
         ? (r) => (
             <>
               <span className="block">{sub(r)}</span>
-              <span className="block">{seen(r, true)}</span>
+              <span className="block text-sm leading-4.5">{seen(r, true)}</span>
             </>
           )
         : (r) => (

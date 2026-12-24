@@ -544,7 +544,7 @@ export default function StaffPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4 p-6 pb-24">
+    <div className="flex flex-col gap-4 p-6 pb-24 lg:px-8">
       <PageHero
         variant="page"
         title={t('staffList.title')}
