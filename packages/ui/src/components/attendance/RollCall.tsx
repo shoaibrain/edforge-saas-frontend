@@ -387,7 +387,7 @@ export function RollCall({
         t={t}
         i18nKey="attendanceRoll.summary"
         values={{ here: num.format(count.here), absent: num.format(count.absent), late: num.format(count.late) }}
-        components={{ b: <b className="font-bold tabular-nums" /> }}
+        components={{ b: <b className="font-bold" /> }}
       />
     ),
     [t, num, count.here, count.absent, count.late],
@@ -395,7 +395,7 @@ export function RollCall({
 
   const failLine = saveFail && (
     <span role="alert" className="flex items-start gap-1.5 text-[rgb(var(--state-danger-fg))]">
-      <CircleAlert aria-hidden="true" className="mt-0.5 h-4.5 w-4.5 flex-none" />
+      <CircleAlert aria-hidden="true" strokeWidth={1.75} className="mt-0.5 h-4.5 w-4.5 flex-none" />
       <span>
         <b>{saveFail.title}</b>
         {saveFail.detail && <> {saveFail.detail}</>}
@@ -577,7 +577,9 @@ export function RollCall({
               <span
                 aria-live="polite"
                 className={cn(
-                  device === 'desktop' || (saveFail && device === 'phone') ? 'sum' : 'text-phone-footnote leading-4.5 text-[rgb(var(--text-primary))]',
+                  device === 'desktop' || (saveFail && device === 'phone')
+                    ? 'sum'
+                    : cn(saveFail ? 'text-sm' : 'text-phone-footnote', 'leading-4.5 text-[rgb(var(--text-primary))]'),
                   saveFail && device !== 'ipad' && 'sum-bad',
                   saveFail && device === 'phone' && 'ef-glass',
                 )}
