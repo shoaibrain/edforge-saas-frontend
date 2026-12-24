@@ -28,7 +28,12 @@
  * runs in node on the two results.
  */
 
-export const landmarks = (ignore) => {
+export const landmarks = (arg) => {
+  // A golden capture (`kit`) draws a kit without the app's frame: the frame's own parts outside main (the
+  // sidebar, the top bar, the dock) are left out on both sides. Everything else, a kit's save bar or a sheet
+  // outside main included, is compared. The frame is scored on the pages that draw it.
+  const { ignore, kit } = Array.isArray(arg) || !arg ? { ignore: arg, kit: false } : arg
+  const FRAME = 'aside, nav, header, [role=banner], [role=navigation], [role=complementary], .dock, [data-dock]'
   const skip = []
   for (const sel of ignore ?? []) {
     try {
@@ -58,6 +63,7 @@ export const landmarks = (ignore) => {
     if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return false
     // Text for screen readers only (a 1px clipped span, as the design's .sr) is not what the eye reads.
     if ((r.width <= 1 && r.height <= 1) || /^rect\(0(px)?[ ,]/.test(cs.clip) || cs.clipPath === 'inset(50%)') return false
+    if (kit && !el.closest('main') && el.closest(FRAME)) return false
     return !skip.some((s) => s === el || s.contains(el))
   }
   const box = (el) => {
@@ -68,7 +74,7 @@ export const landmarks = (ignore) => {
     const cs = getComputedStyle(el)
     return { family: cs.fontFamily.split(',')[0].replace(/["']/g, '').trim().toLowerCase(), size: parseFloat(cs.fontSize), weight: +cs.fontWeight, color: rgb(cs.color).slice(0, 3) }
   }
-  const chrome = (el) => !!el.closest('nav, aside, .dock, [role=navigation], header, [role=banner], [role=dialog]')
+  const chrome = (el) => !!el.closest('nav, aside, .dock, [data-dock], [role=navigation], header, [role=banner], [role=dialog]')
   const main = document.querySelector('main') ?? document.body
   const all = (root, sel) => [...root.querySelectorAll(sel)].filter(visible)
   const page = (sel) => all(main, sel).filter((el) => !chrome(el) || el.closest('main header'))
@@ -86,7 +92,7 @@ export const landmarks = (ignore) => {
     return { s: mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * l - 1)), l }
   }
   const filled = all(document.body, 'button, a, [role=button]').filter((el) => {
-    if (el.closest('nav, aside, .dock, [role=navigation]')) return false
+    if (el.closest('nav, aside, .dock, [data-dock], [role=navigation]')) return false
     const c = rgb(getComputedStyle(el).backgroundColor)
     if (c.length < 3 || (c[3] ?? 1) < 0.9) return false
     const { s, l } = hsl(c)
@@ -113,7 +119,7 @@ export const landmarks = (ignore) => {
   const crumbNav = all(document.body, '[aria-label*=readcrumb i]')[0]
   const crumbs = crumbNav ? Math.max(1, [...crumbNav.querySelectorAll('li')].filter(visible).length || [...crumbNav.querySelectorAll('a, [aria-current]')].filter(visible).length) : 0
   const crumbIds = crumbNav ? [...crumbNav.querySelectorAll('a, li, [aria-current]')].filter(visible).map((el) => el.textContent.trim()).filter((t) => /\b[0-9a-f]{8}-[0-9a-f]{4}-|\b[a-z]{2,5}[- _]0\d{1,}\b/i.test(t)) : []
-  const navLinks = all(document.body, 'nav a, aside a, nav button, aside button, [role=navigation] a, [role=tablist] [role=tab], .dock a, .dock button').filter((el) => !el.closest('[aria-label*=readcrumb i]') && !el.closest('main'))
+  const navLinks = all(document.body, 'nav a, aside a, nav button, aside button, [role=navigation] a, [role=tablist] [role=tab], .dock a, .dock button, [data-dock] a, [data-dock] button').filter((el) => !el.closest('[aria-label*=readcrumb i]') && !el.closest('main'))
   // Text nodes joined with spaces, so "All" + "12" in two spans reads as one would say it.
   const spoken = (el) => {
     const parts = []
@@ -125,10 +131,12 @@ export const landmarks = (ignore) => {
   const tabs = page('[role=tab]').filter((el) => !el.closest('[role=dialog]'))
   const segments = page('[role=radiogroup] [role=radio], [role=radiogroup] [aria-checked]').filter((el) => !el.closest('[role=dialog]') && !el.closest('form, fieldset'))
   const sheets = all(document.body, '[role=dialog], [role=alertdialog], dialog[open]')
-  const inRow = (el) => !!el.closest('tbody tr, [role=row], [data-row-id], [role=listitem], li') && !el.closest('th, [role=columnheader]')
+  // A calendar item is a row of school data too (G-10): the build marks every one [data-item]; the
+  // design names them by view (month cell, event, Schedule row, own day, all-day chip, Day items, class wall).
+  const inRow = (el) => !!el.closest('tbody tr, [role=row], [data-row-id], [role=listitem], li, [data-item], .cal-mc, .cal-ev, .cal-ag, .cal-orow, .cal-chip, .bd-ev, .bd-ad, .cal-exr, .cal-cc') && !el.closest('th, [role=columnheader]')
   const wordRoots = [main, ...sheets]
   const fixed = wordRoots.flatMap((root) => all(root, 'h1, h2, h3, button, [role=button], [role=tab], [aria-pressed], th, [role=columnheader], [role=status], [role=alert]'))
-    .filter((el, i, a) => a.indexOf(el) === i && !inRow(el) && !el.closest('nav, .dock, [role=navigation]'))
+    .filter((el, i, a) => a.indexOf(el) === i && !inRow(el) && !el.closest('nav, .dock, [data-dock], [role=navigation]'))
     .map(word)
     .filter((w) => w && w !== '#')
 
@@ -175,7 +183,7 @@ export const landmarks = (ignore) => {
   // How often each look appears outside rows and navigation: a look the design draws twice there may not appear three times.
   const counted = new Map()
   const tally = (kind, look, el) => {
-    if (inRow(el) || el.closest('nav, .dock, [role=navigation]')) return
+    if (inRow(el) || el.closest('nav, .dock, [data-dock], [role=navigation]')) return
     const key = `${kind} ${JSON.stringify(look)}`
     counted.set(key, { kind, look, n: (counted.get(key)?.n ?? 0) + 1 })
   }
@@ -185,7 +193,15 @@ export const landmarks = (ignore) => {
     // A gradient by its stops, so one gradient swapped for another is a new look; a picture is not a look.
     const image = /gradient/.test(cs.backgroundImage) ? cs.backgroundImage.replace(/url\([^)]*\)/g, 'url').replace(/\s+/g, ' ') : null
     // A running animation (a live dot's pulse) moves its shadow from frame to frame.
-    const shadow = cs.boxShadow === 'none' || animated ? null : cs.boxShadow
+    // Layers that draw nothing (a clear colour, or all four lengths 0) are left out: a Tailwind ring or
+    // shadow class computes to several such layers in front of the one that shows.
+    const COLOR = /rgba?\([^)]*\)|color\([^)]*\)|ok\w+\([^)]*\)/g
+    const layers = cs.boxShadow === 'none' || animated ? [] : cs.boxShadow.split(/,(?![^(]*\))/).filter((l) => {
+      const c = l.match(COLOR)?.[0]
+      const lengths = (l.replace(COLOR, '').match(/-?[\d.]+px/g) ?? []).map(parseFloat)
+      return !(c && rgba(c)[3] < 0.01) && lengths.some((v) => v !== 0)
+    })
+    const shadow = layers.length ? layers.join(',') : null
     const sides = SIDES.map((s) => (cs[`border${s}Style`] === 'none' ? 0 : px(cs[`border${s}Width`])))
     if (bg[3] < 0.05 && !image && !shadow && !sides.some(Boolean)) return null
     const radius = parseFloat(cs.borderTopLeftRadius) || 0

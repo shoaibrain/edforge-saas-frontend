@@ -28,7 +28,9 @@ const avatarVariants = cva(
     variants: {
       size: {
         xs: 'w-6 h-6 text-3xs',
-        sm: 'w-8 h-8 text-2xs',
+        // The frame's .ef-av sizes: sm 28/11, md 40/14, xl 64/22. `stack` is the frame's 32/11 face in a stack (.faces).
+        sm: 'w-7 h-7 text-2xs',
+        stack: 'w-8 h-8 text-2xs',
         md: 'w-10 h-10 text-sm',
         lg: 'w-12 h-12 text-base',
         xl: 'w-16 h-16 text-phone-title3',
