@@ -20,6 +20,7 @@ const state = vi.hoisted(() => ({
   search: {} as Record<string, unknown>,
   hidden: [] as string[],
   counts: {} as Record<string, number | undefined>,
+  needs: new Map<string, number>(),
   canGoBack: false,
   v2: false,
 }))
@@ -57,6 +58,7 @@ vi.mock('../../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserAvatar: ()
 // The v1 dock's tests run with the v2 frame off; the v2 frame's own block turns it on.
 vi.mock('../../../config/nav-v2', async (actual) => ({ ...(await actual<object>()), v2FrameOn: () => state.v2 }))
 vi.mock('../../../hooks/useDockCounts', () => ({ useDockCounts: () => state.counts }))
+vi.mock('../../../hooks/useV2Needs', () => ({ useV2Needs: () => state.needs }))
 vi.mock('../../../hooks/useSidebarModule', () => ({ usePathname: () => state.path }))
 vi.mock('../../../lib/app-modules', () => ({ preloadAppModule: router.preload }))
 vi.mock('../AccountSheet', () => ({
@@ -76,7 +78,7 @@ const STUDENT = { userId: 'u-3', name: 'Sita Student', displayName: 'Sita Studen
 let chrome: PhoneChromeHandle | null = null
 
 function at(path: string, user: Record<string, unknown> = ADMIN, extra: Partial<typeof state> = {}) {
-  Object.assign(state, { path, user, search: {}, hidden: [], counts: {}, canGoBack: false, v2: false }, extra)
+  Object.assign(state, { path, user, search: {}, hidden: [], counts: {}, needs: new Map(), canGoBack: false, v2: false }, extra)
 }
 
 function renderDock(device: DockDevice = 'phone') {
@@ -650,7 +652,7 @@ describe('The v2 frame (v2Frame): every role\'s places from the design, Calendar
   })
 
   it('a teacher: Today, Classes, Students, Calendar, with the classes not marked on Classes', () => {
-    v2('/home', TEACHER, { counts: { classesNotMarked: 2 } })
+    v2('/home', TEACHER, { needs: new Map([['classes', 2]]) })
     renderDock()
     const dock = screen.getByRole('navigation', { name: 'Main' })
     expect(linkNames(dock)).toEqual(['Today', 'Classes 2, need you', 'Students', 'Calendar'])

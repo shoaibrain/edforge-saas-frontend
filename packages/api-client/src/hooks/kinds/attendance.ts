@@ -4,6 +4,7 @@
  * there is no connection; what is here reads, corrects and clears.
  */
 import type {
+  AttendanceFollowUpsResponse,
   AttendanceBacklogResponseDto,
   AttendanceOverviewResponseDto,
   SectionAttendanceListResponseDto,
@@ -69,31 +70,6 @@ export function useSchoolDay(schoolId: Id, academicYearId: Id, date: string, { c
   })
 }
 
-/** Local copy from edforge PR 2412 at 3966095af5d0cd7ce3776c5d63cda0ace345b304. See `unpublished-types.test.ts`. */
-export interface AttendanceFollowUps {
-  schoolId: string
-  date: string
-  /** The school days that were looked at. */
-  schoolDays: string[]
-  items: {
-    studentId: string
-    studentName: string
-    gradeLevel?: string
-    reason: 'absent_no_note'
-    absentDates: string[]
-    /** Null when the student's latest marked day is not an absence without a note. */
-    since: string | null
-    absentToday: boolean
-  }[]
-  total: number
-  hasMore: boolean
-  lastEvaluatedKey?: string
-  /** A day could not be read, so there may be more. */
-  partial?: true
-  /** What the list is made from. EdForge keeps no referrals or a student's own requests yet, so never say there are none. */
-  sources: { absences: 'available'; referrals: 'not_recorded'; selfRequests: 'not_recorded' }
-}
-
 /**
  * Students absent in the last `days` school days (1 to 10, or the server's 5)
  * with no note. The server answers a counselor and the principal only.
@@ -101,7 +77,7 @@ export interface AttendanceFollowUps {
 export function useAttendanceFollowUps(schoolId: Id, { days, canRead }: Access & { days?: number } = {}) {
   return useKindRead({
     queryKey: attendanceKindKeys.followUps(schoolId, days),
-    fetch: () => apiGet<AttendanceFollowUps>('/academics/attendance/follow-ups', given({ schoolId, days }), asStaff),
+    fetch: () => apiGet<AttendanceFollowUpsResponse>('/academics/attendance/follow-ups', given({ schoolId, days }), asStaff),
     ready: !!schoolId, canRead, awaitsRelease: true,
   })
 }

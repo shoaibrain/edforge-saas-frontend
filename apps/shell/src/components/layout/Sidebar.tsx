@@ -29,6 +29,7 @@ import { v2FrameOn, v2NavGroups, v2Role, v2Side, type V2Side } from '../../confi
 import { useNavItemLabel, useShellNav } from '../../hooks/useShellNav'
 import { useSecureNavGroups } from '../../hooks/useSecureNavItems'
 import { useBadgeWords, useNavBadges } from '../../hooks/useNavBadges'
+import { useV2Needs } from '../../hooks/useV2Needs'
 import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore } from '../../stores/app.store'
 import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
@@ -131,14 +132,16 @@ function You() {
   const avatarSrc = useCurrentUserAvatar()
   if (!user) return null
   const name = user.displayName || user.name
-  const label = t('userMenu.label', { name })
+  const role = roleLineOf(user, schoolId, undefined, t)
+  // The row shows your name and role, so its accessible name carries both (WCAG 2.5.3).
+  const label = role ? t('userMenu.labelWithRole', { name, role }) : t('userMenu.label', { name })
   return (
     <div className="acct-wrap">
       <AccountMenu label={label} className="sb acct">
         <Avatar decorative name={user.name} src={avatarSrc} className="ef-side-av" />
         <span className="acct-tx">
-          <b>{name}</b>
-          <small>{roleLineOf(user, schoolId, undefined, t)}</small>
+          <b>{name}</b>{' '}
+          <small>{role}</small>
         </span>
       </AccountMenu>
     </div>
@@ -172,24 +175,27 @@ export interface SidebarProps {
 
 const NONE: NavItemGroup[] = []
 
+const NO_BADGES: ReadonlyMap<string, number> = new Map()
+
 /** The v2 frame's sidebar for the person, with its places already through the ABAC filter; null outside it. */
-function useV2Side(): { side: V2Side; items: ReadonlyMap<string, NavItem> } | null {
+function useV2Side(): { side: V2Side; items: ReadonlyMap<string, NavItem>; needs: ReadonlyMap<string, number> } | null {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const role = v2FrameOn() ? v2Role(user, schoolId) : null
   const groups = useSecureNavGroups(role ? v2NavGroups(role) : NONE)
-  return useMemo(() => {
-    if (!role) return null
-    return { side: v2Side(pathname, role), items: new Map(groups.flatMap((g) => g.items).map((item) => [item.id, item])) }
-  }, [role, pathname, groups])
+  const items = useMemo(() => new Map(groups.flatMap((g) => g.items).map((item) => [item.id, item])), [groups])
+  const needs = useV2Needs(role, items.has('people'))
+  return useMemo(() => (role ? { side: v2Side(pathname, role), items, needs } : null), [role, pathname, items, needs])
 }
 
 export function Sidebar({ folded = false }: SidebarProps) {
   const nav = useShellNav()
   const v2 = useV2Side()
-  const placeBadges = useNavBadges({ kind: 'places', moduleId: 'home', persona: nav.persona, activeId: nav.kind === 'places' ? nav.activeId : null })
-  const pageBadges = useNavBadges(nav)
+  // The v2 frame draws its own figures (useV2Needs), so the old places' badges are asked for no one.
+  const oldPersona = v2 ? null : nav.persona
+  const placeBadges = useNavBadges({ kind: 'places', moduleId: 'home', persona: oldPersona, activeId: nav.kind === 'places' ? nav.activeId : null })
+  const pageBadges = useNavBadges({ ...nav, persona: oldPersona })
   const portal = nav.persona === null
   // Places above the line, then Calendar and Settings below it.
   const above = nav.places.filter((g) => !g.separated)
@@ -206,7 +212,7 @@ export function Sidebar({ folded = false }: SidebarProps) {
   }
 
   if (v2) {
-    const { side, items } = v2
+    const { side, items, needs } = v2
     const inModule = (id: string) => (side.module ? id.slice(side.module.length + 1) : id)
     const pages: NavItemGroup[] = [{ id: 'v2-pages', items: side.pages.flatMap((id) => (items.has(id) ? [{ ...items.get(id)!, id: inModule(id) }] : [])) }]
     // Settings keeps its sections under it until the settings layout draws its own list.
@@ -217,9 +223,10 @@ export function Sidebar({ folded = false }: SidebarProps) {
       const open = side.module === id
       return (
         <Fragment key={id}>
-          <Place item={item} on={side.lit === id || (folded && open)} open={open && !folded} badge={open ? undefined : placeBadges.get(id)} folded={folded} />
-          {open && !folded && <Pages groups={pages} activeId={side.lit && inModule(side.lit)} badges={pageBadges} />}
-          {id === 'settings' && settings && !folded && <Pages groups={nav.groups} activeId={nav.activeId} badges={pageBadges} />}
+          <Place item={item} on={side.lit === id || (folded && open)} open={open && !folded} badge={needs.get(id)} folded={folded} />
+          {/* A module's places carry no badge in the design. */}
+          {open && !folded && <Pages groups={pages} activeId={side.lit && inModule(side.lit)} badges={NO_BADGES} />}
+          {id === 'settings' && settings && !folded && <Pages groups={nav.groups} activeId={nav.activeId} badges={NO_BADGES} />}
         </Fragment>
       )
     }
