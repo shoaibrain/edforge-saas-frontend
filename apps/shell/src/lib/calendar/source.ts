@@ -29,6 +29,9 @@ export interface TermSpan {
 
 export interface LayeredEvent extends CalendarEvent {
   layer: LayerId
+  /** Kept on an event added one at a time (`/calendar-events`). */
+  location?: string
+  notes?: string
 }
 
 /** One read's answer; every field is optional because each read fills only its own. */

@@ -1,5 +1,34 @@
 {
-  "newEvent": {"title": "New event", "close": "Close", "name": "Title", "noSchool": "No school", "starts": "Starts", "ends": "Ends", "soFar": "{{day}} so far", "shows": "It shows on the school calendar.", "add": "Add to calendar", "noYear": "Start a school year to add events."},
+  "newEvent": {
+    "allDay": "All day",
+    "startTime": "From",
+    "endTime": "Until",
+    "timesRequired": "Add a start and an end time.",
+    "timesOrder": "It ends before it starts.",
+    "for": "For",
+    "wholeSchool": "Whole school",
+    "staff": "Staff",
+    "where": "Where",
+    "notes": "Notes for staff",
+    "kinds": {
+      "school": "School event",
+      "club": "Club",
+      "drill": "Drill",
+      "deadline": "Deadline",
+      "staff_meeting": "Staff meeting",
+      "fees": "Fee date"
+    },
+    "title": "New event",
+    "close": "Close",
+    "name": "Title",
+    "noSchool": "No school",
+    "starts": "Starts",
+    "ends": "Ends",
+    "soFar": "{{day}} so far",
+    "shows": "It shows on the school calendar.",
+    "add": "Add to calendar",
+    "noYear": "Start a school year to add events."
+  },
   "dockAdd": "Add an event",
   "title": "Calendar",
   "create": "Create",
@@ -641,7 +670,9 @@
   "event": {
     "close": "Close",
     "what": "What",
-    "when": "When"
+    "when": "When",
+    "where": "Where",
+    "notes": "Notes"
   },
   "error": {
     "title": "Some calendars could not load.",

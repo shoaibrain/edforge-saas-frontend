@@ -37,6 +37,7 @@ import {
 import { useTranslation } from '@edforge/i18n'
 import { PlainInput } from '@edforge/ui/forms'
 import { useTouchWide } from '../../hooks/useTouchWide'
+import { useFeature } from '@edforge/api-client/features'
 import { usePermissionCheck } from '@edforge/abac'
 import { academicYearLabel, addIsoDays, bsOf, bsRange, bsToAD, getDaysInBSMonth, useSchoolToday, weekDays, type CalendarCell } from '@edforge/date-utils'
 import { useAuthStore } from '../../stores/auth.store'
@@ -100,8 +101,16 @@ function EventSheet({ event, onClose }: { event: LayeredEvent | null; onClose: (
           </div>
           <div>
             <dt className="text-sm text-[rgb(var(--text-secondary))]">{t('event.when')}</dt>
-            <dd className="m-0 text-[rgb(var(--text-primary))]">{text.bsSpan(event.start, event.end)}</dd>
+            <dd className="m-0 text-[rgb(var(--text-primary))]">{[text.bsSpan(event.start, event.end), event.time].filter(Boolean).join(' · ')}</dd>
           </div>
+          {([['where', event.location], ['notes', event.notes]] as const).map(([key, value]) =>
+            value ? (
+              <div key={key}>
+                <dt className="text-sm text-[rgb(var(--text-secondary))]">{t(`event.${key}`)}</dt>
+                <dd className="m-0 text-[rgb(var(--text-primary))]">{value}</dd>
+              </div>
+            ) : null,
+          )}
         </dl>
       )}
     </Sheet>
@@ -156,7 +165,9 @@ export default function CalendarPage({ onAddEvent }: { onAddEvent?: () => void }
   const shown = useMemo(() => visibleLayers(parseLayers(search.layers), stored, inLens), [search.layers, stored, inLens])
 
   const queryClient = useQueryClient()
-  const source = useMemo(() => createV1Source(text.words, text.lang, queryClient), [text, queryClient])
+  // Events added one at a time are read where the school has them.
+  const added = useFeature('acadCalendarEventDetail')
+  const source = useMemo(() => createV1Source(text.words, text.lang, queryClient, added), [text, queryClient, added])
   const weekKey = `${weekFirst?.year}-${weekFirst?.month}|${weekLast?.year}-${weekLast?.month}`
   const months = useMemo(
     () => {

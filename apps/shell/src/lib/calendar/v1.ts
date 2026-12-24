@@ -173,7 +173,32 @@ async function orEmpty<T>(read: Promise<T>, empty: T): Promise<T> {
 const any = (layers: readonly LayerId[], ...ids: LayerId[]) => ids.some((id) => layers.includes(id))
 
 /** `lang` keys the reads whose items carry words ("Marks due · Term 3"). */
-export function createV1Source(words: SourceWords, lang = 'en', client?: QueryClient): CalendarSource {
+/** An event added one at a time; the other rows of the range are the blocks' own days. */
+interface AddedEvent {
+  date: string
+  eventKey: string
+  kind?: string
+  description?: string
+  startTime?: string
+  location?: string
+  notes?: string
+}
+
+function addedEvent(e: AddedEvent): LayeredEvent {
+  const layer = e.kind === 'staff_meeting' ? 'staff' : e.kind === 'fees' ? 'fees' : 'events'
+  return {
+    id: `added:${e.date}:${e.eventKey}`,
+    title: e.description ?? '',
+    start: e.date,
+    layer,
+    role: layer === 'events' ? 'event' : layer === 'staff' ? 'staff' : 'fee',
+    ...(e.startTime && { time: e.startTime }),
+    ...(e.location && { location: e.location }),
+    ...(e.notes && { notes: e.notes }),
+  }
+}
+
+export function createV1Source(words: SourceWords, lang = 'en', client?: QueryClient, added = false): CalendarSource {
   const source: CalendarSource = {
     version: 'v1',
     ledger(schoolId, range) {
@@ -209,6 +234,17 @@ export function createV1Source(words: SourceWords, lang = 'en', client?: QueryCl
           layers: ['events', 'staff', 'terms'],
           staleTime: FIVE_MINUTES,
           fetch: async (signal) => ({ events: (await readBlocks(schoolId, range, signal)).map(blockEvent) }),
+        })
+      }
+      if (added && any(layers, 'events', 'staff', 'fees')) {
+        reads.push({
+          key: ['calendar', 'v1', 'added', schoolId, key],
+          layers: ['events', 'staff', 'fees'],
+          staleTime: FIVE_MINUTES,
+          fetch: async (signal) => {
+            const res = await apiGet<{ items?: AddedEvent[] }>(`/schools/${schoolId}/calendar-events`, { from: range.start, to: range.end }, { signal })
+            return { events: (res.items ?? []).filter((e) => e.kind).map(addedEvent) }
+          },
         })
       }
       if (layers.includes('terms')) {

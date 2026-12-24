@@ -100,6 +100,7 @@ export const FEATURE_KEYS = [
   'acadPaperExpiryWarnings',
   'acadAttendanceNudge',
   'acadCalendarEventDetail',
+  'acadCalendarAddEvent',
   'acadCoarseActivity',
   'acadResidenceRoomRules',
   'acadTransportRiderDays',
