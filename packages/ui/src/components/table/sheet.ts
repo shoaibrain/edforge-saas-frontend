@@ -133,6 +133,8 @@ export interface SheetAction<Row> {
   /** The column's name for screen readers; the head shows nothing. */
   label: string
   cell: (row: Row) => ReactNode
+  /** The phone row ends with it too, beside the row's link, where the screen draws it there. */
+  onPhone?: boolean
 }
 
 /** What a row tap does: open the quick look, push the record, or nothing. */

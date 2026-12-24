@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 import type { StudentListItemDto, StudentResponseDto } from '@aibrains/shared-types'
-import { ArrowRightLeft, Download } from 'lucide-react'
-import { Avatar, Who, type SheetBulkAction, type SheetChoice, type SheetColumn, type SheetColumns, type SheetPresets, type TableSheet } from '@edforge/ui'
+import { ArrowRightLeft, Download, Phone } from 'lucide-react'
+import { Avatar, JobChip, Who, type SheetBulkAction, type SheetChoice, type SheetColumn, type SheetColumns, type SheetPresets, type TableSheet } from '@edforge/ui'
+import { noWord, telHref, type Absence } from '../../../lib/school/absent-today'
 import { statusGroup } from '../../../lib/school/students'
-import { maskPhone, personaSees, type StudentsPersona } from '../../../lib/school/students-list'
+import { callsAbsent, maskPhone, personaSees, type StudentsPersona } from '../../../lib/school/students-list'
 import type { StudentRow } from './useStudentsList'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
@@ -29,6 +30,8 @@ export interface StudentsSheetContext {
   canMove: boolean
   /** The To fix preset is showing: its pairs are read by their ids. */
   toFixView: boolean
+  /** The Absent today preset is showing: each absent student's word from home and guardian. */
+  absent?: ReadonlyMap<string, Absence> | null
   onMove: (rows: readonly StudentRow[]) => void
   onExport: (rows: readonly StudentRow[]) => void
 }
@@ -83,6 +86,21 @@ function parentText(r: StudentRow, t: Translate): ReactNode {
   )
 }
 
+/** The guardian to call: the day's own contact, else the list row's. */
+function toCall(r: StudentRow, a: Absence | undefined) {
+  const g = r.student.guardians?.find((x) => x.isPrimary) ?? r.student.guardians?.[0]
+  const row = r.student as StudentResponseDto & Pick<StudentListItemDto, 'guardianPhone' | 'guardianPhoneMasked'>
+  const name = a?.guardian?.name ?? (g ? [g.firstName, g.lastName].filter(Boolean).join(' ') : null)
+  const phone = a?.guardian?.phone ?? (row.guardianPhoneMasked ? null : (row.guardianPhone ?? null))
+  return { name, phone, tel: telHref(phone) }
+}
+
+function wordText(a: Absence | undefined, t: Translate): ReactNode {
+  if (!a) return null
+  if (noWord(a)) return <span className="text-state-warning-fg">{t('studentsList.out.none')}</span>
+  return <span data-clarity-mask="true">{a.word ?? t('studentsList.out.excused')}</span>
+}
+
 export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContext): TableSheet<StudentRow> {
   const { t, formatNumber, classOf, classNameOf, toFixView } = ctx
   const sees = personaSees(persona)
@@ -118,6 +136,7 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
       { value: 'review', label: t('studentsList.preset.review') },
       { value: 'new', label: t('studentsList.preset.new') },
       { value: 'left', label: t('studentsList.preset.left') },
+      ...(callsAbsent(persona) && ctx.attendanceOn ? [{ value: 'today', label: t('studentsList.preset.today') }] : []),
       ...(sees.bulk && ctx.toFix > 0 ? [{ value: 'tofix', label: t('studentsList.preset.tofix') }] : []),
     ],
     ...(ctx.attendanceOn && { alert: { value: 'absent', label: t('studentsList.preset.absent') } }),
@@ -126,6 +145,15 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
   const gradeFilter = { key: 'grade', label: t('studentsList.grade'), all: t('studentsList.preset.all'), choices: ctx.grades }
   const sub = (r: StudentRow) => {
     const n = r.pair ? null : statusGroup(r.student.status) === 'left' ? t('studentsList.left') : r.review.some((x) => x !== 'duplicate') ? t('studentsList.needsReview') : null
+    if (out) {
+      const who = toCall(r, out.get(r.id))
+      return (
+        <>
+          <span className="block">{classNameOf(r)}{who.name && <> · {who.name}</>}</span>
+          <span className="block">{wordText(out.get(r.id), t)}</span>
+        </>
+      )
+    }
     return (
       <>
         {classNameOf(r)}
@@ -135,7 +163,33 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
     )
   }
 
-  const columns: SheetColumns<StudentRow> = [cls, ...(ctx.wide ? [parent] : []), ...(ctx.attendanceOn ? [attendance] : [])] as unknown as SheetColumns<StudentRow>
+  const out = ctx.absent
+  const guardian: SheetColumn<StudentRow> = {
+    id: 'parent',
+    label: t('studentsList.col.parent'),
+    quiet: true,
+    cell: (r) => {
+      const who = toCall(r, out?.get(r.id))
+      if (!who.name) return <span className="text-text-tertiary">{t('studentsList.noGuardian')}</span>
+      return (
+        <span data-clarity-mask="true">
+          {who.name}
+          {ctx.wide && who.phone && <span className="tabular-nums"> · {who.phone}</span>}
+        </span>
+      )
+    },
+  }
+  const word: SheetColumn<StudentRow> = { id: 'today', label: t('studentsList.col.today'), cell: (r) => wordText(out?.get(r.id), t) }
+  const call = (r: StudentRow) => {
+    const who = toCall(r, out?.get(r.id))
+    if (!who.tel) return null
+    return (
+      <JobChip href={who.tel} label={t('studentsList.out.callName', { name: who.name })} icon={<Phone aria-hidden="true" />}>
+        {t('studentsList.out.call')}
+      </JobChip>
+    )
+  }
+  const columns: SheetColumns<StudentRow> = (out ? [cls, guardian, word] : [cls, ...(ctx.wide ? [parent] : []), ...(ctx.attendanceOn ? [attendance] : [])]) as unknown as SheetColumns<StudentRow>
   const bulk: SheetBulkAction<StudentRow>[] = sees.bulk ? [...(ctx.canMove ? [moveAction] : []), exportAction] : []
 
   return {
@@ -157,6 +211,7 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
       href: (r) => `/academics/students/${r.id}`,
       // The second record of a pair says "Check"; beside it, in To fix, the kept one says nothing.
       value: (r) => {
+        if (out) return null
         if (r.pair && !r.pair.kept) return t('studentsList.dup.check')
         if (r.pair && toFixView) return null
         return ctx.attendanceOn ? attendanceText(r, t, formatNumber) : null
@@ -175,6 +230,7 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
     presets,
     filters: teacher ? [] : [gradeFilter],
     bulk,
+    ...(out && { action: { id: 'call', label: t('studentsList.out.call'), cell: call, onPhone: true } }),
     rowTap: 'quick',
   }
 }
