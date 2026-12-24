@@ -32,6 +32,10 @@ it.each([
   expect(names, `Published now: replace ${copy}`).not.toContain(name)
 })
 
+it('the staff summary has no leaveWaiting, so we keep WaitingLeave in kinds/unpublished.ts', () => {
+  expect(Object.keys(published.staffSummarySchema.shape), 'Published now: replace WaitingLeave').not.toContain('leaveWaiting')
+})
+
 it('the absence note queue has no readOnly, so we keep AbsenceNoteQueue and AbsenceNotesSent in kinds/unpublished.ts (edforge PR 2484)', () => {
   expect(Object.keys(published.whatsappQueueSchema.shape), 'Published now: replace both').not.toContain('readOnly')
 })

@@ -14,14 +14,17 @@ import type {
   RejectLeaveDto,
   SchoolLeaveInvolvingMeResponse,
   SchoolLeaveListResponse,
+  StaffSummaryDto,
   UpdateStudentLeaveDto,
 } from '@aibrains/shared-types'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
 import type { RoleContext } from '../../index'
 import { apiGet, apiPatch, apiPost } from '../../index'
 import { askStudentLeave, decideStudentLeave, listLeaveQueue, listStudentLeave, studentLeaveKeys, type StudentLeaveQueueQuery } from '../../school-life/student-leave'
 import { metaFor, seg, useKindRead, useKindWrite, type Access, type Id } from './read'
 import { timetableKeys } from './timetable'
+import type { WaitingLeave } from './unpublished'
+import { countKeys } from '../useCounts'
 
 const quiet = metaFor()
 export interface LeaveRange {
@@ -59,23 +62,25 @@ export const waitingLeaveRange = (today: string): LeaveRange => ({
   status: 'pending',
 })
 
+/** A read some page already made, asked again only once a write makes it stale. */
+function useHeld<T>(queryKey: QueryKey, queryFn: () => Promise<T>, canRead: boolean): T | undefined {
+  const client = useQueryClient()
+  const { data } = useQuery({ queryKey, queryFn, enabled: canRead && client.getQueryData(queryKey) !== undefined, staleTime: Infinity, gcTime: Infinity })
+  return canRead ? data : undefined
+}
+
 /**
  * How many of those wait, for a figure in the frame. It costs no request of its
- * own: undefined until a page has made the read. From then on a decision makes
- * the read stale and it is asked again, on whichever page the decision is made.
+ * own: it comes from the staff summary a leader's Today reads, or from the list
+ * above where a page has read that. Undefined until then. A decision makes both
+ * stale, so the figure follows it from whichever page it is made on.
  */
 export function useStaffLeaveWaitingHeld(schoolId: Id, today: string, { canRead = true }: Access = {}): number | undefined {
-  const client = useQueryClient()
   const range = waitingLeaveRange(today)
-  const queryKey = leaveKeys.school(schoolId, range)
-  const { data } = useQuery({
-    queryKey,
-    queryFn: () => readSchoolLeave(schoolId, range),
-    enabled: canRead && !!schoolId && client.getQueryData(queryKey) !== undefined,
-    staleTime: Infinity,
-    gcTime: Infinity,
-  })
-  return canRead ? data?.items.filter((leave) => leave.status === 'pending').length : undefined
+  const may = canRead && !!schoolId
+  const summary = useHeld(countKeys.staffSummary(schoolId), () => apiGet<StaffSummaryDto & WaitingLeave>('/staff/summary', { schoolId }, quiet), may)
+  const list = useHeld(leaveKeys.school(schoolId, range), () => readSchoolLeave(schoolId, range), may)
+  return summary?.leaveWaiting ?? list?.items.filter((leave) => leave.status === 'pending').length
 }
 
 /** Leave the signed-in person takes or covers. No reasons, for any staff member. */
