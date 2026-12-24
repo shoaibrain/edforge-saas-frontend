@@ -11,7 +11,7 @@ it('the search types are not published, so we keep ours in useSchoolSearch.ts (e
   expect(names, 'Published now: replace them').not.toContain('globalSearchResponseSchema')
 })
 
-// Edforge keeps these two in its own service for now, so any name that looks like theirs counts.
+// The backend's schemas for these: attendanceFollowUpsResponseSchema and dashboardOverviewFamilyCountSchema.
 it.each([
   [/followUps/i, 'AttendanceFollowUps in kinds/attendance.ts (edforge PR 2412)'],
   [/dashboardOverview/i, 'familyCount in counts.ts (edforge PR 2407)'],

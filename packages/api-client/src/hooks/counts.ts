@@ -113,10 +113,9 @@ export interface LateBills {
 }
 
 /** Bills past their due date and not paid in full, from every year: last year's unpaid bill is still late. */
-export function lateBills(summary: Pick<DashboardSummary, 'invoicesByStatus' | 'overdue' | 'truncated'>): LateBills {
-  const partial = summary.truncated === true
-  const { overdue } = summary.invoicesByStatus
-  return { count: overdue === undefined ? UNAVAILABLE : known(overdue, partial), amount: known(summary.overdue, partial) }
+export function lateBills(summary: Partial<Pick<DashboardSummary, 'invoicesByStatus' | 'overdue' | 'truncated'>>): LateBills {
+  const figure = (value: number | undefined) => (value === undefined ? UNAVAILABLE : known(value, summary.truncated === true))
+  return { count: figure(summary.invoicesByStatus?.overdue), amount: figure(summary.overdue) }
 }
 
 // ── Residence and transport ─────────────────────────────────────────────────

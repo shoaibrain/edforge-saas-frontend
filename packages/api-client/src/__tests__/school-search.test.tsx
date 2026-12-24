@@ -56,6 +56,12 @@ it('a service that fails costs only its own groups, and a refused one has none',
   }))
 })
 
+it('an answer with no groups is unavailable, never a crash', async () => {
+  answer({}, {}, { groups: { invoices: group(), receipts: group() } })
+  const result = search('maya', ['students', 'staff', 'invoices'])
+  await waitFor(() => expect(result.current.groups).toEqual({ students: { state: 'unavailable' }, staff: { state: 'unavailable' }, invoices: { state: 'ready', rows: [], hasMore: false } }))
+})
+
 it('a search that is switched off, or not on the server yet, says off and not that nothing was found', async () => {
   answer(refusal(404), refusal(404), refusal(404))
   const result = search('maya')

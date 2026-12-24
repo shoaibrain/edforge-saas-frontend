@@ -15,7 +15,7 @@ import type {
   StaffSummaryDto,
   TransportRouteResponseDto,
 } from '@aibrains/shared-types'
-import { readDomainCode, retryTransient } from '../errors'
+import { readApiError, readDomainCode, retryTransient } from '../errors'
 import { useFeatureSwitches, type FeatureKey } from '../features'
 import { apiGet } from '../index'
 import {
@@ -77,8 +77,8 @@ export function useStudentsEnrolled(schoolId: Id, academicYearId: Id, { canRead 
 }
 
 /**
- * The server answers staff who see the whole school, so not a teacher. One that
- * doesn't have the count yet refuses `include=families`, which is off, not a failure.
+ * The server answers the leaders and the accountant only, so a 403 is off, as `canRead`
+ * false is. So is a server that doesn't have the count yet and refuses `include=families`.
  */
 export function useFamiliesEnrolled(schoolId: Id, academicYearId: Id, { canRead = true }: Access = {}): Figure {
   const { data, error } = useQuery({
@@ -88,8 +88,8 @@ export function useFamiliesEnrolled(schoolId: Id, academicYearId: Id, { canRead 
     staleTime: SLOW_MS,
     retry,
   })
-  const notYet = readDomainCode(error) === 'DASHBOARD_INCLUDE_INVALID'
-  return useMemo(() => read({ data, error }, canRead && !notYet, familiesEnrolled), [data, error, canRead, notYet])
+  const refused = !!error && (readApiError(error).status === 403 || readDomainCode(error) === 'DASHBOARD_INCLUDE_INVALID')
+  return useMemo(() => read({ data, error }, canRead && !refused, familiesEnrolled), [data, error, canRead, refused])
 }
 
 export interface StaffToday {
