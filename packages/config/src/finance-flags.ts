@@ -13,9 +13,11 @@
  *   `clearance` on a cheque payment, `chequesNotCleared` on the dashboard).
  *   The backend's own finCheques switch answers 404 FEATURE_DISABLED while off.
  *
- * Each flag is 'off', 'internal' (tenants in VITE_INTERNAL_TENANT_IDS) or 'all'.
+ * Each flag is 'off', 'internal' (tenants in VITE_INTERNAL_TENANT_IDS, shipped as hashes) or 'all'.
  * Non-production builds may override with VITE_FINANCE_UI_FLAG_OVERRIDES, a JSON map of flag → state.
  */
+
+import { isInternalTenant } from './tenant-hash'
 
 export type FinanceFlagState = 'off' | 'internal' | 'all'
 
@@ -52,11 +54,11 @@ export function withFinanceFlagOverrides(
 export function isFinanceFlagOn(
   flag: FinanceFlag,
   tenantId: string | undefined,
-  internalIds: readonly string[],
+  internalHashes: readonly string[],
   flags: Readonly<Record<FinanceFlag, FinanceFlagState>> = FINANCE_UI_FLAGS,
 ): boolean {
   const state = flags[flag]
   if (state === 'all') return true
-  if (state === 'internal') return !!tenantId && internalIds.includes(tenantId)
+  if (state === 'internal') return isInternalTenant(tenantId, internalHashes)
   return false
 }

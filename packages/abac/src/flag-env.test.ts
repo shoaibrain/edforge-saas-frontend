@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { tenantHash } from '@edforge/config/tenant-hash'
 
 async function flagOn(): Promise<boolean> {
   vi.resetModules()
@@ -28,9 +29,15 @@ describe('the flag overrides come from the build environment', () => {
     expect(await flagOn()).toBe(false)
   })
 
-  it('turns a flag on for a tenant named in VITE_INTERNAL_TENANT_IDS', async () => {
-    vi.stubEnv('VITE_INTERNAL_TENANT_IDS', 'someone-else')
+  it('turns a flag on for a tenant whose hash the build lists', async () => {
+    vi.stubEnv('PUBLIC_INTERNAL_TENANT_HASHES', tenantHash('someone-else'))
     expect(await flagOn()).toBe(true)
+  })
+
+  it('never reads the raw list: a tenant id as written turns nothing on', async () => {
+    vi.stubEnv('VITE_INTERNAL_TENANT_IDS', 'someone-else')
+    vi.stubEnv('PUBLIC_INTERNAL_TENANT_HASHES', 'someone-else')
+    expect(await flagOn()).toBe(false)
   })
 })
 

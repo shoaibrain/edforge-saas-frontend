@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { execFileSync } from 'node:child_process'
-import { MOCKED_API, NOTE, check, internalIds, sampleTenantId, shellQuote } from './capture-flags.mjs'
+import { MOCKED_API, NOTE, check, internalIds, sampleTenantId, shellQuote, tenantHash } from './capture-flags.mjs'
+import { tenantHash as appHash } from '../packages/config/src/tenant-hash'
 
 const SAMPLE = sampleTenantId()
 const REAL = { VITE_API_URL: 'https://api.example.test' }
@@ -31,9 +32,11 @@ describe('the sample school is internal only in the mocked build', () => {
     expect(internalIds({ ...REAL, VITE_INTERNAL_TENANT_IDS: 'a' })).toEqual(['a'])
   })
 
-  it('fails a real-API build that names it, carries its id or the capture note', () => {
+  it('fails a real-API build that names it, carries its id, its hash or the capture note', () => {
     expect(check(built({ 'index.html': '<html></html>', 'static/js/a.js': 'x("a")' }), REAL)).toEqual([])
-    expect(check(built({ 'static/js/async/1.js': `x("${SAMPLE}")` }), REAL)).toEqual(["static/js/async/1.js carries the sample school's tenant id"])
+    expect(check(built({ 'static/js/async/1.js': `x("${SAMPLE}")` }), REAL)).toEqual(['static/js/async/1.js carries the sample school'])
+    expect(check(built({ 'static/js/async/2.js': `x("${appHash(SAMPLE)}")` }), REAL)).toEqual(['static/js/async/2.js carries the sample school'])
+    expect(tenantHash(SAMPLE)).toBe(appHash(SAMPLE))
     expect(check(built({ [NOTE]: '{}' }), REAL)).toEqual([`${NOTE} is in a build for a real API`])
     expect(check(built({}), { ...REAL, VITE_INTERNAL_TENANT_IDS: SAMPLE })).toEqual(['VITE_INTERNAL_TENANT_IDS names the sample school in a build for a real API'])
   })

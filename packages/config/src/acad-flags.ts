@@ -4,13 +4,15 @@
  * flags, so a control that would be wrong while a flag is off is gated here.
  *
  * Each flag is 'off', 'internal' (tenants listed in VITE_INTERNAL_TENANT_IDS, so no ids live
- * in the repo) or 'all'. Every flag starts 'off'; each flip is a one-line PR after the backend
+ * in the repo; the build ships them only as one-way hashes, ./tenant-hash) or 'all'. Every flag starts 'off'; each flip is a one-line PR after the backend
  * has flipped it.
  *
  * The wave-4 frontend-only rollout flags (acadCourseDetail, acadOverviewToday) are retired
  * (S2-10): their pages are the only pages. Non-production builds (dev, e2e) may override any flag with VITE_ACAD_UI_FLAG_OVERRIDES, a JSON
  * map of flag → state; production builds ignore it.
  */
+
+import { isInternalTenant } from './tenant-hash'
 
 export type AcadFlagState = 'off' | 'internal' | 'all'
 
@@ -49,9 +51,6 @@ export const ACAD_UI_FLAGS = {
 
 export type AcadFlag = keyof typeof ACAD_UI_FLAGS
 
-export function internalTenantIds(raw: string | undefined): string[] {
-  return (raw ?? '').split(',').map((id) => id.trim()).filter(Boolean)
-}
 
 const STATES: readonly AcadFlagState[] = ['off', 'internal', 'all']
 
@@ -82,11 +81,11 @@ export function withFlagOverrides(
 export function isAcadFlagOn(
   flag: AcadFlag,
   tenantId: string | undefined,
-  internalIds: readonly string[],
+  internalHashes: readonly string[],
   flags: Readonly<Record<AcadFlag, AcadFlagState>> = ACAD_UI_FLAGS,
 ): boolean {
   const state = flags[flag]
   if (state === 'all') return true
-  if (state === 'internal') return !!tenantId && internalIds.includes(tenantId)
+  if (state === 'internal') return isInternalTenant(tenantId, internalHashes)
   return false
 }
