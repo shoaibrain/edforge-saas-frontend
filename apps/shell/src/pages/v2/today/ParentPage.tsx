@@ -24,7 +24,7 @@ import { useStudentSections } from '../../../hooks/useStudentSections'
 import { PortalAccessError } from '../../portal-shared/PortalAccessError'
 import { PageTitle } from '../PageTitle'
 import { comingUpFor, dueSoonOf, examDayOf, markOf, owedOf, type Booking, type UpRow } from './model/parent-today'
-import { useFamilyDays, useMyChildren, useParentMeeting, type ChildAccess, type ChildOfMine } from './useParentToday'
+import { useFamilyDays, useMyChildren, useParentMeeting, type ChildOfMine } from './useParentToday'
 import { useSchoolClock } from './useSchoolClock'
 import { useTermName } from './useTermName'
 
@@ -225,16 +225,11 @@ function ComingUp({ schoolId, kids, days, term, href }: { schoolId: string; kids
   )
 }
 
-function Cards({ schoolId, list, days, term, href }: { schoolId: string; list: ChildAccess[]; days: FamilyDays; term?: string; href: Href }) {
-  const { t } = useTranslation('portal')
+function Cards({ schoolId, list, days, term, href }: { schoolId: string; list: ChildOfMine[]; days: FamilyDays; term?: string; href: Href }) {
   const feesHref = href('family-fees')
   return (
     <div className="mb-5.5 grid gap-4.5 [grid-template-columns:repeat(auto-fill,minmax(320px,1fr))] phone:grid-cols-1">
-      {list.map((c, i) => (
-        c.state === 'checking' ? <CardSkeleton key={c.child.studentId} />
-          : c.state === 'failed' ? <ErrorState key={c.child.studentId} size="inline" title={t('parentToday.childFailed', { name: c.child.firstName })} onRetry={c.retry} />
-            : <ChildCard key={c.child.studentId} schoolId={schoolId} child={c.child} days={days} term={term} feesHref={feesHref} primary={i === 0} />
-      ))}
+      {list.map((child, i) => <ChildCard key={child.studentId} schoolId={schoolId} child={child} days={days} term={term} feesHref={feesHref} primary={i === 0} />)}
     </div>
   )
 }
@@ -263,8 +258,6 @@ function Parent({ schoolId, href }: Props) {
   const term = useTermName(schoolId, w.today)
   const family = useMyChildren(schoolId)
   const days = useFamilyDays(schoolId, w.today)
-  const checked = family.children.every((c) => c.state !== 'checking')
-  const seen = family.children.filter((c) => c.state === 'ok').map((c) => c.child)
 
   return (
     <>
@@ -281,8 +274,7 @@ function Parent({ schoolId, href }: Props) {
       ) : (
         <>
           <Cards schoolId={schoolId} list={family.children} days={days} term={term} href={href} />
-          {/* Waits for every child to be checked, so no name the parent may not see is ever drawn. */}
-          {checked && seen.length > 0 && <ComingUp schoolId={schoolId} kids={seen} days={days} term={term} href={href} />}
+          <ComingUp schoolId={schoolId} kids={family.children} days={days} term={term} href={href} />
         </>
       )}
     </>

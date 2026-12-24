@@ -4,24 +4,6 @@
  * values, the page puts them in words.
  */
 
-export interface GuardianFacts {
-  contactRestricted?: boolean
-  email?: string
-  phone?: string
-  alternatePhone?: string
-  address?: unknown
-}
-
-/**
- * Whether the reader is a guardian the school marked "contact restricted" on
- * this student. A family read hides every other restricted guardian's contact
- * details and leaves the reader's own, so a restricted entry that still has
- * them is the reader's.
- */
-export function readerRestricted(guardians: readonly GuardianFacts[] | undefined): boolean {
-  return !!guardians?.some((g) => g.contactRestricted && !!(g.email || g.phone || g.alternatePhone || g.address))
-}
-
 export interface MarkRecord {
   date: string
   status: 'present' | 'absent' | 'late' | 'excused'

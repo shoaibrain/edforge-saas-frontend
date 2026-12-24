@@ -1,16 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { comingUpFor, dueSoonOf, examDayOf, markOf, owedOf, readerRestricted } from '../model/parent-today'
+import { comingUpFor, dueSoonOf, examDayOf, markOf, owedOf } from '../model/parent-today'
 
 const TODAY = '2027-02-10'
 const exam = (date: string, gradeLevelScope: string[] = []) => ({ date, events: [{ eventType: 'exam_window', description: 'Winter term exams', gradeLevelScope }] })
-
-describe('readerRestricted', () => {
-  it('is true only when the reader’s own restricted entry comes back unmasked', () => {
-    expect(readerRestricted([{ contactRestricted: true, phone: '555-0100' }])).toBe(true)
-    // Another restricted guardian is masked in a family read.
-    expect(readerRestricted([{ contactRestricted: true }, { contactRestricted: false, phone: '555-0101' }])).toBe(false)
-  })
-})
 
 describe('markOf', () => {
   const record = (status: string, date = TODAY) => ({ date, status, checkInTime: '10:05' })

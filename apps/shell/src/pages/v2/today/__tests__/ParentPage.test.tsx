@@ -1,13 +1,12 @@
 // The design's parent at Alder Ridge School, 10:48 AM on Wednesday February 10 2027: two children.
 import { render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { http, HttpResponse } from 'msw'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initI18n } from '@edforge/i18n'
 import { server } from '../../../../../../../test-utils/mocks/server'
 import { sampleSchoolHandlers } from '../../../../../../../test-utils/mocks/sample-school'
 import { sampleScenarios } from '../../../../../../../test-utils/mocks/sample-school-scenarios'
-import { SAMPLE, studentNamed } from '../../../../../../../test-utils/fixtures/sample-school'
+import { SAMPLE } from '../../../../../../../test-utils/fixtures/sample-school'
 
 vi.mock('../../../../lib/shell-context', () => ({
   useSettings: () => ({ timezone: 'America/Denver', currency: 'USD', locale: 'en-US', dateFormat: 'MMM D, YYYY' }),
@@ -20,7 +19,6 @@ vi.mock('@edforge/date-utils', async (orig) => ({ ...(await orig<object>()), sch
 
 import { ParentPage } from '../ParentPage'
 
-const ANNA = studentNamed('Anna Carter').id
 const hrefs: Record<string, string> = { 'family-fees': '/parent-portal/fees' }
 
 function show() {
@@ -64,24 +62,6 @@ describe('a parent’s Today', () => {
     expect(screen.getByText('Parent-teacher meeting, Grade 8 B')).toBeInTheDocument()
     expect(await screen.findByText(/you haven’t booked a time yet/)).toBeInTheDocument()
     expect(screen.getByText('Winter term exams begin')).toBeInTheDocument()
-  })
-
-  it('shows nothing of a child the school restricts them from, nor asks for it', async () => {
-    const asked: string[] = []
-    server.use(
-      http.get('/api/academics/students/:studentId', ({ params }) => {
-        const restricted = params.studentId === ANNA
-        return HttpResponse.json({ studentId: params.studentId, guardians: [{ guardianId: 'g', contactRestricted: restricted, phone: '555-0100' }] })
-      }),
-      http.get(`/api/academics/students/${ANNA}/attendance`, () => {
-        asked.push('attendance')
-        return HttpResponse.json({ items: [] })
-      }),
-    )
-    show()
-    expect(await screen.findByText('For Ethan.', undefined, { timeout: 5000 })).toBeInTheDocument()
-    expect(screen.queryByText(/Anna/)).not.toBeInTheDocument()
-    expect(asked).toEqual([])
   })
 
   it('says whose day could not be read, and still draws the other', async () => {

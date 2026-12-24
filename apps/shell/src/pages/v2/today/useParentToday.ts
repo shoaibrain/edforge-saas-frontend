@@ -1,28 +1,23 @@
 /**
  * The reads behind a parent's Today that are not one child's card: the
- * children (and whether the parent may see each one), the school's days around
- * today, and the parent meeting day with what is booked.
+ * children, the school's days around today, and the parent meeting day with
+ * what is booked.
  */
 import { useMemo } from 'react'
-import { useQueries, useQuery } from '@tanstack/react-query'
-import type { StudentListResponseDto, StudentResponseDto } from '@aibrains/shared-types'
+import { useQuery } from '@tanstack/react-query'
+import type { StudentListResponseDto } from '@aibrains/shared-types'
 import { readApiError } from '@edforge/api-client'
 import { useMeetingDays, useMeetingTimes } from '@edforge/api-client/hooks'
 import { addIsoDays } from '@edforge/date-utils'
 import { apiGet } from '../../../lib/api'
 import { retryUnlessRoleRefused, roleRequest } from '../../../lib/portal-role'
 import { getCalendarDates } from '../../../services/calendar.service'
-import { datesBetween, readerRestricted, type Booking, type FamilyDay, type Kid } from './model/parent-today'
+import { datesBetween, type Booking, type FamilyDay, type Kid } from './model/parent-today'
 
 export interface ChildOfMine extends Kid {
   lastName: string
   section?: string
 }
-
-/** `checking`: not yet known whether the parent may see this child. `failed`: it couldn't be checked, so nothing of theirs is shown. */
-export type ChildAccess =
-  | { state: 'checking' | 'ok'; child: ChildOfMine }
-  | { state: 'failed'; child: ChildOfMine; retry: () => void }
 
 type Row = StudentListResponseDto['items'][number]
 
@@ -38,7 +33,7 @@ async function readChildren(schoolId: string): Promise<Row[]> {
   }
 }
 
-/** The parent's own children, less any the school restricts them from. */
+/** The parent's own children. */
 export function useMyChildren(schoolId: string) {
   const list = useQuery({
     queryKey: ['parent-today', 'children', schoolId],
@@ -46,23 +41,7 @@ export function useMyChildren(schoolId: string) {
     staleTime: 10 * 60_000,
     retry: retryUnlessRoleRefused,
   })
-  const rows = list.data ?? []
-  const records = useQueries({
-    queries: rows.map((s) => ({
-      queryKey: ['parent-today', 'child', schoolId, s.studentId],
-      queryFn: () => apiGet<StudentResponseDto>(`/academics/students/${s.studentId}`, { schoolId }, roleRequest('Parent')),
-      staleTime: 10 * 60_000,
-      retry: retryUnlessRoleRefused,
-    })),
-  })
-
-  const children: ChildAccess[] = rows.flatMap((s, i): ChildAccess[] => {
-    const record = records[i]
-    const child: ChildOfMine = { studentId: s.studentId, firstName: s.firstName, lastName: s.lastName, gradeLevel: s.currentGradeLevel, section: s.classSection }
-    if (record?.data) return readerRestricted(record.data.guardians) ? [] : [{ state: 'ok', child }]
-    if (record?.isError) return [{ state: 'failed', child, retry: () => void record.refetch() }]
-    return [{ state: 'checking', child }]
-  })
+  const children: ChildOfMine[] = (list.data ?? []).map((s) => ({ studentId: s.studentId, firstName: s.firstName, lastName: s.lastName, gradeLevel: s.currentGradeLevel, section: s.classSection }))
 
   return {
     children,
