@@ -212,6 +212,7 @@
   },
   "userMenu": {
     "label": "Your account, {{name}}",
+    "labelWithRole": "Your account, {{name}}, {{role}}",
     "roleAt": "{{role}} · {{school}}",
     "languageSaveFailed": "Your language is set on this device, but we couldn't save it to your account."
   },
@@ -318,7 +319,7 @@
   },
   "search": {
     "label": "Search for a name",
-    "trigger": "Search for a student, parent, teacher, class or invoice",
+    "trigger": "Search for a name: student, parent, teacher, class or invoice",
     "hint": "Search for a name",
     "title": "Search",
     "try": "Try {{example}}",

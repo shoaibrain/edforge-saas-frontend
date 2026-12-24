@@ -44,3 +44,38 @@ it('keeps a <main> page on <main>: a painted wrapper is not its ground, and #mai
   expect(read(`<div style="background-color: ${GROUND}"><main>${content}</main></div>`).ground).toEqual([230, 225, 216])
   expect(read(`<div id="main-content"><h1>Frame</h1><main></main></div>`).title).toBeFalsy()
 })
+
+const roles = (html: string) => Object.fromEntries((read(html).typeLooks as { role: string; size: number }[]).map((t) => [t.size, t.role]))
+const sized = (size: number, word: string) => `<span style="font-size: ${size}px">${word}</span>`
+
+describe('a place in the dock', () => {
+  const design = `<main></main><nav class="dock"><div class="cap"><button class="tab">${sized(11, 'Today')}</button></div></nav>`
+  const app = `<main></main><nav class="ef-dock"><a href="/today">${sized(11, 'Today')}</a></nav>`
+
+  it('reads the same as the design button or the app link', () => {
+    expect(roles(design)).toEqual({ 11: 'a' })
+    expect(roles(app)).toEqual({ 11: 'a' })
+  })
+
+  it('keeps a button that does something a button, in the dock and outside it', () => {
+    expect(roles(`<main><button class="tab">${sized(12, 'All')}</button></main><nav class="dock"><button class="circ">${sized(13, 'Search')}</button></nav>`)).toEqual({ 12: 'button', 13: 'button' })
+  })
+})
+
+describe('a face', () => {
+  const dim = 'opacity: 0.5; background-color: rgb(9, 9, 9)'
+  const looks = (html: string) => (read(`<main>${html}</main>`).surfaceLooks as { fill: number[] | null }[]).filter((l) => l.fill?.[0] === 9)
+
+  it('is no surface of its own, as initials in the app or the design', () => {
+    expect(looks(`<span data-avatar="initials" style="${dim}">AB</span><span class="ef-av" style="${dim}">AB</span>`)).toEqual([])
+  })
+
+  it('still reads a loading circle and an icon disc that borrow the face class', () => {
+    expect(looks(`<span class="ef-av ef-skel" style="${dim}"></span>`)).not.toEqual([])
+    expect(looks(`<span class="ef-av" style="${dim}"><svg></svg></span>`)).not.toEqual([])
+  })
+
+  it('leaves any other dimmed circle a surface', () => {
+    expect(looks(`<span style="${dim}">AB</span>`)).not.toEqual([])
+  })
+})
