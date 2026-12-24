@@ -110,8 +110,11 @@ const TwoPersonRequestDevPage = import.meta.env.DEV ? lazyRouteComponent(() => i
 const ImportKitDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/import')) : null
 const SchoolPaperDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/paper')) : null
 const StatusWordDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/status-word')) : null
-// S1 golden pages: pages/_golden/<name>/index.tsx, found by GoldenPage itself.
-const GoldenDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/_golden/GoldenPage')) : null
+// S1 golden pages: pages/_golden/<name>/index.tsx, found by GoldenPage itself. Also in the e2e build
+// (its sign-in is the fake e2e pool, so no real user ever reaches them), where the design gate scores
+// a kit's golden capture against its frame.
+const GoldenDevPage =
+  import.meta.env.DEV || import.meta.env.VITE_COGNITO_DOMAIN === 'e2e.auth.local' ? lazyRouteComponent(() => import('./pages/_golden/GoldenPage')) : null
 
 async function loadModuleWithRetry(name: AppModuleName, maxRetries = 1): Promise<{ default: React.ComponentType }> {
   let lastError: unknown
