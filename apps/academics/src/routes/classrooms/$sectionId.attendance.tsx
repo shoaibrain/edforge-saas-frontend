@@ -17,7 +17,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useFeature } from '@edforge/api-client/features'
 import { listLeaveQueue, studentLeaveKeys } from '@edforge/api-client/school-life'
 import { usePermission } from '@edforge/abac'
-import { useFramePage } from '@edforge/config/dock-place'
+import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { formatSchoolDate, useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
 import {
   ConfirmSheet,
@@ -178,6 +178,8 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
   }, [lost, locale, t])
   const cancel = useCallback(() => (lost.length > 0 ? setAsking(true) : back()), [lost.length, back])
   const taskBar = useTaskFrame({ title: t('takeAttendance.short', { code }), onCancel: cancel })
+  // On touch the roll call's foot carries Cancel as the dock's lead, so the title bar draws the title only.
+  useDockPlace({ shape: 'task', kind: 'Section' })
 
   const entries = useMemo(() => rollEntries(roll.students, roll.entries, arrivals, leaveIds), [roll.students, roll.entries, arrivals, leaveIds])
 
@@ -250,7 +252,7 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
         pending={!!roll.offline.pending?.length && !roll.offline.isOnline}
         saved={saved}
         savedNote={savedNote}
-        onCancel={isPhone || saving ? undefined : cancel}
+        onCancel={saving ? undefined : cancel}
         viewerId={schoolId}
         timeZone={timeZone}
         leaveLine={leaveLines.length ? leaveLines.join(' · ') : undefined}
