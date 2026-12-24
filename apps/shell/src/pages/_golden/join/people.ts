@@ -4,6 +4,8 @@
  * parents and students come in with the code on the school's letter; staff
  * with a link.
  */
+import school from "./school.json";
+
 export type Persona =
   | "teacher"
   | "parent"
@@ -107,11 +109,4 @@ export const JOINERS: Record<Persona, Joiner> = {
   },
 };
 
-export const SCHOOL = {
-  name: "Alder Ridge School",
-  short: "Alder Ridge",
-  // guardrail-allow style/colour-literal: the school's own brand colour is data (school.json), drawn on its crest
-  color: "#1d3a6e",
-  monogram: "AR",
-  office: "(970) 555-0145",
-} as const;
+export const SCHOOL = school;
