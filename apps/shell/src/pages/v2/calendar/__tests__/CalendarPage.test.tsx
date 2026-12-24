@@ -176,14 +176,14 @@ describe('adding an event', () => {
   it.each<V2Role>(['teacher', 'nurse', 'counselor', 'staff', 'student', 'parent'])('is not offered to %s', async (role) => {
     open(role, '?view=week')
     await ready()
-    expect(screen.queryByRole('button', { name: 'Add an event' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Add an event' })).toBeNull()
   })
 
   it('is not offered while the server doesn’t take it', async () => {
     open('admin', '?view=week')
     server.use(http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: {}, featureSwitches: { acadCalendarEventDetail: true } })))
     await ready()
-    expect(screen.queryByRole('button', { name: 'Add an event' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Add an event' })).toBeNull()
   })
 
   it('writes, warns about the same place, sends once and offers Undo', async () => {
@@ -201,7 +201,7 @@ describe('adding an event', () => {
       }),
     )
     await ready()
-    fireEvent.click(await screen.findByRole('button', { name: 'Add an event' }))
+    fireEvent.click(await screen.findByRole('link', { name: 'Add an event' }))
     await sheet()
     expect(at().get('add')).toBe('1')
     const add = () => screen.getByRole('button', { name: 'Add to calendar' })

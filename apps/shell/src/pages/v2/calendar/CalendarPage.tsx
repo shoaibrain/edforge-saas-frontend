@@ -227,10 +227,20 @@ export function CalendarPage({ role }: { role: V2Role }) {
           onSchedule={() => place.move({ view: view === 'schedule' ? period : 'schedule' })}
           add={
             event.allowed ? (
-              <button type="button" aria-disabled={!online || undefined} onClick={() => online && event.start()} className={cn('ef-btn', quiet ? 'gray' : 'filled')}>
+              <a
+                href={online ? place.hrefOf({ all: place.all, add: true }) : undefined}
+                role={online ? undefined : 'link'}
+                aria-disabled={!online || undefined}
+                onClick={(press) => {
+                  if (press.metaKey || press.ctrlKey || press.shiftKey) return
+                  press.preventDefault()
+                  if (online) event.start()
+                }}
+                className={cn('ef-btn', quiet ? 'gray' : 'filled')}
+              >
                 <Plus aria-hidden="true" />
                 {ADD_WORDS.add}
-              </button>
+              </a>
             ) : undefined
           }
           addRoom={
