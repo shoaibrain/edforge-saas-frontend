@@ -124,7 +124,6 @@ export default function StaffProfilePage() {
         title={t('staffProfile.error.title')}
         description={t('staffProfile.error.description')}
         onRetry={() => void p.detail.refetch()}
-        className="max-w-160"
       />
     )
   }
@@ -246,28 +245,23 @@ export default function StaffProfilePage() {
     },
     details: () => {
       const department = staff.departmentName
+      // The ID card and its back (emergency contact) wait for design 2.0.3's staff card (ruling 23:16).
       return (
-        <RecordColumns
-          start={
-            <RecordGroup heading={t('staffProfile.details.work')}>
-              <RecordRow title={t('staffProfile.details.role')} sub={staff.title ?? job} />
-              {department && <RecordRow title={t('staffProfile.details.department')} sub={department} />}
-              {yearsLabel && since !== undefined && (
-                <RecordRow
-                  title={t('staffProfile.details.since')}
-                  sub={
-                    leftLabel && endedOn
-                      ? t('staffProfile.details.sinceLeft', { years: leftLabel, date: date.format(endedOn, 'medium') })
-                      : t('staffProfile.details.sinceLine', { year: yearsLabel, count: schoolYearOf(date.today, startMonth) - since + 1, n: n(schoolYearOf(date.today, startMonth) - since + 1) })
-                  }
-                />
-              )}
-              {code && <RecordRow title={t('staffProfile.details.staffNo')} sub={code} />}
-            </RecordGroup>
-          }
-          // The ID card and its back (emergency contact) wait for design 2.0.3's staff card (ruling 23:16).
-          end={null}
-        />
+        <RecordGroup heading={t('staffProfile.details.work')}>
+          <RecordRow title={t('staffProfile.details.role')} sub={staff.title ?? job} />
+          {department && <RecordRow title={t('staffProfile.details.department')} sub={department} />}
+          {yearsLabel && since !== undefined && (
+            <RecordRow
+              title={t('staffProfile.details.since')}
+              sub={
+                leftLabel && endedOn
+                  ? t('staffProfile.details.sinceLeft', { years: leftLabel, date: date.format(endedOn, 'medium') })
+                  : t('staffProfile.details.sinceLine', { year: yearsLabel, count: schoolYearOf(date.today, startMonth) - since + 1, n: n(schoolYearOf(date.today, startMonth) - since + 1) })
+              }
+            />
+          )}
+          {code && <RecordRow title={t('staffProfile.details.staffNo')} sub={code} />}
+        </RecordGroup>
       )
     },
   }
@@ -406,8 +400,8 @@ export default function StaffProfilePage() {
           )
         }
       />
-      <RecordColumns
-        start={
+      {(() => {
+        const start = (attention.length > 0 || work.length > 0) && (
           <>
             {attention.length > 0 && (
               <RecordGroup heading={t('staffProfile.groups.attention')} tone="now">
@@ -416,8 +410,8 @@ export default function StaffProfilePage() {
             )}
             {work.length > 0 && <RecordGroup heading={t('staffProfile.groups.work')}>{work}</RecordGroup>}
           </>
-        }
-        end={
+        )
+        const end = (
           <>
             {reach && <RecordGroup heading={t('staffProfile.groups.contact')}>{reach}</RecordGroup>}
             {record.length > 0 && (
@@ -426,8 +420,10 @@ export default function StaffProfilePage() {
               </RecordGroup>
             )}
           </>
-        }
-      />
+        )
+        // Nothing for the first column (a person who left: whom the classes went to has no read) leaves no empty half.
+        return start ? <RecordColumns start={start} end={end} /> : end
+      })()}
     </>
   )
 
