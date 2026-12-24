@@ -1,7 +1,7 @@
 /**
  * "This week" on a leader's Today (coordinator's rule, 24 Dec): from tomorrow
  * through the next 7 days, at most three rows, shown in date order. They are
- * picked by importance: an exam period first, then an event that takes whole
+ * picked by importance (and on one day, the more important first): an exam period first, then an event that takes whole
  * grades out of class (the most students first, then the earliest), then a
  * whole-school event, the earliest first. An event for part of a grade doesn't show. The summary appears only
  * when an exam period starts in the window: the day it begins, and the day
@@ -130,7 +130,7 @@ export function thisWeek(o: {
   const rows = picks
     .sort((a, b) => a.tier - b.tier || (b.students ?? 0) - (a.students ?? 0) || a.day.localeCompare(b.day) || a.at.localeCompare(b.at))
     .slice(0, MAX_ROWS)
-    .sort((a, b) => a.day.localeCompare(b.day) || a.tier - b.tier || a.at.localeCompare(b.at))
+    .sort((a, b) => a.day.localeCompare(b.day) || a.tier - b.tier || (b.students ?? 0) - (a.students ?? 0) || a.at.localeCompare(b.at))
     .map((p) => p.row)
   if (rows.length === 0) return null
 
