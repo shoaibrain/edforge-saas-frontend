@@ -322,7 +322,7 @@ describe('Search', () => {
   })
   it('rows carry the facts a page writes its second line from', async () => {
     expect((await find('admin', 'academics/', 'eth')).groups.students.items[0]).toMatchObject({ student: { gradeLevel: '8', classSection: 'B', studentNumber: studentNamed('Ethan Carter').studentNumber } })
-    expect((await find('admin', 'finance/', 'eth')).groups.invoices.items[0]).toMatchObject({ invoice: { studentName: 'Ethan Carter', billingPeriod: 'January 2027', amountDue: 4500, currency: 'USD', status: 'overdue', isOverdue: true } })
+    expect((await find('admin', 'finance/', 'eth')).groups.invoices.items[0]).toMatchObject({ invoice: { studentName: 'Ethan Carter', billingPeriod: 'January 2027', amountDue: 4500, currency: 'USD', status: 'overdue', isOverdue: true, daysLate: 11 } })
     expect((await find('admin', '', 'eth')).groups.staff.items[0].subtitle).toBe('Kindergarten teacher')
   })
   it('an invoice by its number, a class by its name, a parent by theirs, and nothing for a word nobody has', async () => {
