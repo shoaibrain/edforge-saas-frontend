@@ -185,6 +185,15 @@ describe('the sample day adds up', () => {
     expect(c.querySelector('p')!.textContent).toBe('44 of 48 are in. 3 are away and Paige Lawson isn\u2019t in yet.')
     const counts = ['All', 'In today', 'Away', 'Not marked'].map((label) => Number(preset(new RegExp(`^${label}\\s*\\d+$`))!.textContent!.replace(/\D/g, '')))
     expect(counts).toEqual([48, 44, 3, 1])
+  })
+
+  it('a search nobody matches keeps the day’s figures on the presets', async () => {
+    search.value = { q: 'Residency' }
+    renderAs('principal')
+    await vi.waitFor(() => expect(document.body.textContent).toContain('No staff match'), { timeout: 5000 })
+    await vi.waitFor(() => expect(preset(/^In today\s*44$/)).toBeTruthy(), { timeout: 5000 })
+    const counts = ['All', 'In today', 'Away', 'Not marked'].map((label) => Number(preset(new RegExp(`^${label}\\s*\\d+$`))!.textContent!.replace(/\D/g, '')))
+    expect(counts).toEqual([48, 44, 3, 1])
     expect(counts[0]).toBe(counts[1] + counts[2] + counts[3])
   })
 

@@ -366,7 +366,8 @@ export default function StaffPage() {
   const preset = url.preset as StaffPreset | undefined
   const dept = url.filter('dept')
   const searched = useMemo(() => onStaff.filter((r) => matchesSearch(r, url.query.q, jobOf(r)) && (!dept || inDepartment(r, dept))), [onStaff, url.query.q, jobOf, dept])
-  const counts = useMemo(() => presetCounts(searched, placeOf, filters), [searched, placeOf, filters])
+  // A search narrows the rows, never the presets' counts: the design keeps the day's figures while it types.
+  const counts = useMemo(() => presetCounts(dept ? onStaff.filter((r) => inDepartment(r, dept)) : onStaff, placeOf, filters), [onStaff, dept, placeOf, filters])
   const awayOrder = useCallback((rs: PersonRow[]) => byLeaveAsked(rs, (r) => leaveToday(r, lines.get(r.id)), leaves ?? []), [lines, leaves])
   const rows = useMemo(() => {
     if (!preset || !filters.includes(preset)) return searched
@@ -433,7 +434,7 @@ export default function StaffPage() {
     state === 'error' ? (
       <ErrorState title={t('staffList.error')} onRetry={refetch} />
     ) : state === 'filtered' ? (
-      <p role="status" className="m-0 px-1 py-4 text-sm text-[rgb(var(--text-secondary))]">
+      <p role="status" className="m-0 rounded-xl bg-[rgb(var(--background-secondary))] px-4 py-3.5 text-sm text-[rgb(var(--text-secondary))]">
         {q ? (
           <>
             {t('staffDir.filtered.match', { q })}
