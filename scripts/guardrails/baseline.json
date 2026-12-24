@@ -31,6 +31,7 @@
     "style/decorative-gradient": 15,
     "style/equal-tile-grid": 3,
     "style/icon-in-tile-head": 22,
+    "style/looping-skeleton": 100,
     "style/row-icon-tile": 3,
     "style/second-filled-button": 18,
     "style/stat-tiles": 8,

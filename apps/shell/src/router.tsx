@@ -20,6 +20,8 @@ import {
 } from '@tanstack/react-router'
 import { legacyPaths, legacyTarget } from './router/legacy-redirects'
 import { Toaster } from 'sonner'
+import { MotionConfig } from 'framer-motion'
+import { defaultTransition } from '@edforge/ui/motion'
 import { ShellProvider, useShell } from './lib/shell-context'
 import { LoadingScreen } from './components/layout/LoadingScreen'
 import { ModuleLoading } from './components/layout/ModuleLoading'
@@ -184,14 +186,17 @@ function RootLayout() {
   // Sync <html lang> attribute and Devanagari font loading with i18n locale
   useLocaleEffect()
 
+  // M-4: one Reduce Motion switch for every Framer Motion animation in every module.
   return (
-    <ShellProvider>
-      <ThemeSync />
-      <ShellToaster />
-      <Suspense fallback={isAppStarting() ? <AppStartLoader /> : <LoadingScreen />}>
-        <Outlet />
-      </Suspense>
-    </ShellProvider>
+    <MotionConfig reducedMotion="user" transition={defaultTransition}>
+      <ShellProvider>
+        <ThemeSync />
+        <ShellToaster />
+        <Suspense fallback={isAppStarting() ? <AppStartLoader /> : <LoadingScreen />}>
+          <Outlet />
+        </Suspense>
+      </ShellProvider>
+    </MotionConfig>
   )
 }
 
