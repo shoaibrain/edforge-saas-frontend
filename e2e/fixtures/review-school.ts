@@ -20,6 +20,7 @@ import type { Page } from '@playwright/test'
 import type { RequestHandler } from 'msw'
 import { academicsScenario, scenarioNames as academicsNames } from '../../test-utils/mocks/academics-scenarios'
 import { peopleScenarios } from '../../test-utils/mocks/people/scenarios'
+import { sampleProfileScenarios } from '../../test-utils/mocks/people/sample-profile'
 import { createPeopleHandlers } from '../../test-utils/mocks/people/handlers'
 import { financeHandlers, financeScenarios } from '../../test-utils/scenarios/finance'
 import { familyTodayScenarios } from '../../test-utils/scenarios/family-today'
@@ -54,6 +55,8 @@ export function reviewSchoolName(scenario?: string): string {
 
 /** The handlers for a `<screen id>:<state>` scenario; undefined when no module defines it. */
 export function reviewScenario(name: string): RequestHandler[] | undefined {
+  // Screens built on the US sample school: their states answer in front of it, not the Nepal review school.
+  if (name in sampleProfileScenarios) return sampleProfileScenarios[name]
   if (name.startsWith('academics-')) return academicsNames.includes(name) ? academicsScenario(name) : undefined
   if (name.startsWith('finance-')) return financeScenarios[name]
   if (name.startsWith('people-')) return peopleScenarios[name]

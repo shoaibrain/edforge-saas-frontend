@@ -141,6 +141,41 @@ export const STAFF_LIST: readonly DrawnStaff[] = [
 export const NOT_IN_YET = person('Paige Lawson', 'Teacher · Art', 'Lower School', 2022, { yesterday: '16:10' })
 /** Late today: the time they were marked in. */
 export const STAFF_LATE: Record<string, string> = { 'Dominic Cooper': '09:20' }
+
+interface DrawnProfile {
+  gender: 'female' | 'male'
+  /** The mobile's last four, where the Staff list draws none. */
+  phone?: string
+  home: string
+  emergency: { name: string; relationship: string; phone: string }
+  /** Marked in today at. */
+  checkIn: string
+  /** The papers kept as credentials: name, kind, issued, runs out. */
+  papers?: Array<[string, 'license' | 'degree', string, string?]>
+  /** Leave this school year, approved: the kind, from, to, school days. */
+  leave: Array<[string, string, string, number]>
+}
+/** The four people the Staff profile opens (people-staff-staff-profile, 2.0.2), as it draws them. */
+export const PROFILES: Record<string, DrawnProfile> = {
+  'Claire Greene': {
+    gender: 'female', home: '18 Meadow Lane, Ridgeton', emergency: { name: 'Christian Anderson', relationship: 'Husband', phone: '(970) 555-0130' }, checkIn: '08:35',
+    papers: [['Teaching license', 'license', '2022-03-23', '2027-03-23'], ['Bachelor’s degree', 'degree', '2014-05-17']],
+    leave: [['Annual', '2026-12-14', '2026-12-17', 4], ['Personal', '2027-02-02', '2027-02-04', 3], ['Annual', '2027-03-23', '2027-03-25', 3]],
+  },
+  'Nathan Lawson': {
+    gender: 'male', phone: '0144', home: '4 Elm Court, Ridgeton', emergency: { name: 'Linda Lawson', relationship: 'Mother', phone: '(970) 555-0149' }, checkIn: '08:38',
+    leave: [['Personal', '2027-01-19', '2027-01-19', 1]],
+  },
+  'Grace Holloway': {
+    gender: 'female', phone: '0162', home: '9 Pine Hollow Road, Ridgeton', emergency: { name: 'Mark Holloway', relationship: 'Husband', phone: '(970) 555-0167' }, checkIn: '07:50',
+    leave: [['Annual', '2026-12-21', '2026-12-23', 3]],
+  },
+  'Robert Turner': {
+    gender: 'male', phone: '0175', home: '22 Quarry Road, Ridgeton', emergency: { name: 'Helen Turner', relationship: 'Wife', phone: '(970) 555-0171' }, checkIn: '08:56',
+    papers: [['Driver’s license', 'license', '2023-02-23', '2027-02-23'], ['High school diploma', 'degree', '2004-06-04']],
+    leave: [['Sick', '2027-01-26', '2027-01-26', 1]],
+  },
+}
 /** The kind of each absence in the data file's words. The reason a person writes is never on the list. */
 export const LEAVE_KIND: Record<string, 'sick' | 'professional_development' | 'personal' | 'annual'> = {
   Sick: 'sick', 'Training in Ridgeton': 'professional_development', 'Personal, morning': 'personal', Personal: 'personal', Annual: 'annual',

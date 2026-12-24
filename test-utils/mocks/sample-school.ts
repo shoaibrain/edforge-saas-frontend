@@ -17,12 +17,15 @@ import type { AttendancePolicyResponseDto, DashboardSummary, SchoolConfigRespons
 import {
   SAMPLE,
   academicYearDto,
+  credentialDtos,
   departmentDtos,
   enrollmentDto,
   familyListItem,
   name,
+  routeDtos,
   schoolDto,
   sessionPersona,
+  staffDirectoryDto,
   staffDto,
   studentDto,
   workspaceSettingsDto,
@@ -119,6 +122,8 @@ function paymentsSummary(from: string, to: string) {
   }
 }
 const lateBills = (): Pick<DashboardSummary, 'invoicesByStatus' | 'overdue' | 'truncated'> => ({ invoicesByStatus: { overdue: MONEY_TODAY.late.count }, overdue: MONEY_TODAY.late.amount, truncated: false })
+
+const LEADER_PERSONAS = new Set(['admin', 'principal', 'vice-principal'])
 
 export function sampleSchoolHandlers({ persona, drawn = false }: SampleSchoolOptions = {}): HttpHandler[] {
   const students = SAMPLE.students
@@ -261,10 +266,18 @@ export function sampleSchoolHandlers({ persona, drawn = false }: SampleSchoolOpt
     // Before staff/:staffId, which would read "summary" as an id.
     http.get('/api/staff/summary', () => HttpResponse.json(staffSummary())),
     http.get('/api/staff/:staffId/leave', ({ params }) => HttpResponse.json({ items: STAFF_LEAVE.filter((l) => l.staffId === params.staffId), hasMore: false })),
+    http.get('/api/staff/:staffId/credentials', ({ params }) => {
+      const p = SAMPLE.staff.find((x) => x.id === params.staffId)
+      return HttpResponse.json({ items: p ? credentialDtos(p) : [] })
+    }),
     http.get('/api/staff/:staffId', ({ params, request }) => {
       const p = SAMPLE.staff.find((x) => x.id === params.staffId)
-      return p ? HttpResponse.json(staffDto(p)) : notFound(new URL(request.url).pathname)
+      if (!p) return notFound(new URL(request.url).pathname)
+      // A colleague reads the directory projection: leaders, the organization admin and the person get the record (#2375).
+      const full = !persona || LEADER_PERSONAS.has(persona) || me?.staffId === p.id
+      return HttpResponse.json(full ? staffDto(p) : staffDirectoryDto(p))
     }),
+    http.get(`${A}/transport/routes`, () => HttpResponse.json({ items: routeDtos() })),
     http.get('/api/schools/:schoolId/leave', ({ request }) => {
       const q = new URL(request.url).searchParams
       const items = staffLeaveBetween(q.get('from') ?? SAMPLE.year.startDate, q.get('to') ?? SAMPLE.year.endDate, q.get('status'))
