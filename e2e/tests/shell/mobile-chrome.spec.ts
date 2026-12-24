@@ -139,7 +139,7 @@ test.describe('Phone chrome — parent', () => {
   // Kit `PLACES.parent`: a family's places fit the dock, so Fees is one tap and there is no More.
   test('Fees is a place in the dock, with no More, upright and on its side @phone', async ({ page }) => {
     await page.goto('/home')
-    await expect(page).toHaveURL(/\/parent-portal$/)
+    await expect(page).toHaveURL(/\/home$/)
     await expect(tabBar(page).getByRole('link', { name: /^Today/ })).toHaveAttribute('aria-current', 'page')
     const fees = tabBar(page).getByRole('link', { name: /^Fees/ })
     await expect(fees).toBeVisible()
