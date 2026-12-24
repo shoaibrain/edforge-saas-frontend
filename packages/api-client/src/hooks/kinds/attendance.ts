@@ -69,7 +69,7 @@ export function useSchoolDay(schoolId: Id, academicYearId: Id, date: string, { c
   })
 }
 
-/** Local copy from edforge PR 2412 at ba30e62b7728eabaae4526397c76c63979da87fb. See `unpublished-types.test.ts`. */
+/** Local copy from edforge PR 2412 at 3966095af5d0cd7ce3776c5d63cda0ace345b304. See `unpublished-types.test.ts`. */
 export interface AttendanceFollowUps {
   schoolId: string
   date: string
