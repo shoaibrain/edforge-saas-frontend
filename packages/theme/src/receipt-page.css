@@ -29,11 +29,11 @@
 .rcp .rcp-card h3 { margin: 0 0 12px; font-size: 18px; line-height: 26px; font-weight: 600; letter-spacing: normal; }
 .rcp-card p { margin: 0 0 4px; font-size: 15px; line-height: 22px; color: rgb(var(--text-primary)); }
 
-.rcp-note { display: flex; gap: 12px; align-items: flex-start; margin-top: 14px; padding: 10px 12px 10px 14px; border-radius: var(--radius-md); background: rgb(var(--background-secondary)); box-shadow: inset 0 0 0 0.5px rgb(var(--separator)); font-size: 14px; line-height: 22px; color: rgb(var(--text-secondary)); }
+.rcp-note { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; padding: 10px 12px 10px 14px; border-radius: var(--radius-md); background: rgb(var(--background-secondary)); box-shadow: inset 0 0 0 0.5px rgb(var(--separator)); font-size: 14px; line-height: 22px; color: rgb(var(--text-secondary)); }
 .rcp-note b { font-weight: 600; color: rgb(var(--text-primary)); }
-.rcp-note > svg { flex: none; margin-top: 2px; }
-.rcp-note[data-tone="error"] { background: rgb(var(--state-danger-bg)); box-shadow: none; color: rgb(var(--text-primary)); }
-.rcp-note[data-tone="error"] > svg { color: rgb(var(--state-danger-fg)); }
+.rcp-note > svg { flex: none; }
+.rcp-note[data-tone="error"] { gap: 12px; align-items: flex-start; padding-block: 12px; background: rgb(var(--state-danger-bg)); box-shadow: none; color: rgb(var(--text-primary)); }
+.rcp-note[data-tone="error"] > svg { margin-top: 1px; color: rgb(var(--state-danger-fg)); }
 .rcp-note[data-tone="error"] b { display: block; }
 .rcp-note[data-tone="error"] p { margin: 2px 0 0; font-size: 14px; line-height: 1.55; color: rgb(var(--text-secondary)); }
 

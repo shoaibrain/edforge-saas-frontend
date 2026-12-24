@@ -175,8 +175,15 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
   const [refunding, setRefunding] = useState<'do' | 'ask' | null>(null)
   const [declining, setDeclining] = useState(false)
 
-  // The paper arrives, and moves as later reads land, after the shell has read what lies under its dock: have it read again.
-  useEffect(() => shellScroll.reset(), [undelivered, waiting, invoice, principal, askLive])
+  // The shell reads what lies under its dock before the paper has settled, and keeps that answer until a
+  // scroll: have it read again whenever the page changes height.
+  const [page, setPage] = useState<HTMLDivElement | null>(null)
+  useEffect(() => {
+    if (!page || typeof ResizeObserver === 'undefined') return
+    const watch = new ResizeObserver(() => shellScroll.reset())
+    watch.observe(page)
+    return () => watch.disconnect()
+  }, [page])
 
   const fail = (err: unknown, fallback: string) => showErrorToast(financeErrorMessage(err, t) ?? fallback, err)
   const print = () => download.mutate({ schoolId, paymentId: payment.id, receiptNumber: receipt.receiptNumber })
@@ -426,7 +433,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
   )
 
   return (
-    <div className="rcp">
+    <div className="rcp" ref={setPage}>
       {!isPhone && (
         <div className="touch:hidden">
           <div className="rcp-head">
