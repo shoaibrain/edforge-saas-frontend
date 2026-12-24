@@ -16,10 +16,11 @@ import type {
   StaffResponseDto,
   StaffSummaryDto,
   UpdateStaffDto,
+  UserResponseDto,
 } from '@aibrains/shared-types'
 import { apiGet, apiPatch, apiPost, apiPut } from '../../index'
 import { countKeys } from '../useCounts'
-import { given, metaFor, seg, useKindPages, useKindRead, useKindWrite, type Access, type Id } from './read'
+import { given, metaFor, seg, SLOW_MS, useKindPages, useKindRead, useKindWrite, type Access, type Id } from './read'
 
 const quiet = metaFor()
 
@@ -35,6 +36,7 @@ export const staffKindKeys = {
   list: (schoolId: Id, query: StaffListQuery) => ['staff', 'pages', schoolId, query] as const,
   summary: countKeys.staffSummary,
   record: (staffId: Id, part: 'staff' | 'assignments') => ['staff', 'record', staffId, part] as const,
+  own: (userId: Id) => ['staff', 'own', userId] as const,
   attendance: (schoolId: Id, from: string, to: string) => ['staff', 'attendance', schoolId, from, to] as const,
 }
 
@@ -63,6 +65,15 @@ export function useStaffRecord(staffId: Id, { canRead }: Access = {}) {
     queryKey: staffKindKeys.record(staffId, 'staff'),
     fetch: () => apiGet<StaffResponseDto | StaffDirectoryItemDto>(`/staff/${seg(staffId ?? '')}`, undefined, quiet),
     ready: !!staffId, canRead,
+  })
+}
+
+/** The signed-in person's account, read for the `staffId` the session does not carry. Someone who is not staff has none. */
+export function useOwnAccount(userId: Id, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: staffKindKeys.own(userId),
+    fetch: () => apiGet<UserResponseDto>(`/users/${seg(userId ?? '')}`, undefined, quiet),
+    ready: !!userId, canRead, staleTime: SLOW_MS,
   })
 }
 
