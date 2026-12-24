@@ -32,11 +32,11 @@ describe('WidgetCard', () => {
     expect(screen.getByText('Chart body')).toBeTruthy()
   })
 
-  it('renders a shimmer skeleton (not the body) when loading', () => {
+  it('renders a still skeleton (not the body) when loading', () => {
     const { container } = render(
       <WidgetCard title="A" state="loading">Hidden body</WidgetCard>,
     )
-    expect(container.querySelector('.animate-pulse')).toBeTruthy()
+    expect(container.querySelector('[data-skeleton]')).toBeTruthy()
     expect(screen.queryByText('Hidden body')).toBeNull()
   })
 

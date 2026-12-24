@@ -12,6 +12,7 @@
  *   copy/welcome-banner         "Good morning", "Welcome back", "Welcome, {{name}}" (and Nepali forms)
  *   style/uppercase-microlabel  `uppercase` with `tracking-*` or tiny text (CSS: uppercase + letter-spacing)
  *   style/decorative-gradient   `bg-gradient-*` (and v4 `bg-linear-*` / radial / conic)
+ *   style/looping-skeleton      `animate-pulse` / `animate-shimmer` / `v2-skeleton-pulse`: skeletons hold still (M-14, M-16)
  *   style/colour-literal        palette / white / black classes, `[#hex]`, `[rgb(1 2 3)]` and bare colour
  *                               strings outside packages/theme: colours come from theme tokens
  *   style/stat-tiles            StatCard/StatBand/StatStrip, or figure cards side by side / mapped

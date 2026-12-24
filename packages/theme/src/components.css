@@ -217,6 +217,16 @@
   overflow-wrap: break-word;
 }
 
+/* Saving (M-11): where there is a leading icon the spinner takes its place,
+   so the label and the width stay. */
+button[aria-busy='true'] {
+  cursor: progress;
+}
+.ef-btn-spinner--slot + svg,
+.ef-btn-spinner--slot + .nav-ico {
+  display: none;
+}
+
 /* Bar and dock controls press to 0.92. Reduce Motion drops the scale. */
 .ef-press {
   transition: scale 280ms var(--ease-spring);
@@ -811,6 +821,16 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
 .ef-sheet[data-height='full'] {
   height: calc(100dvh - var(--safe-top) - var(--sheet-full-gap));
   max-height: none;
+}
+
+/* The soft keyboard is up: the sheet rides on it, so the commit button in its foot stays in sight
+   (S1 forms brief, step 4). --sheet-kb is the covered height, set by Sheet from visualViewport. */
+.ef-sheet[data-keyboard] {
+  bottom: var(--sheet-kb);
+  max-height: min(var(--sheet-max-h), calc(100dvh - var(--sheet-kb) - var(--safe-top) - var(--sheet-full-gap)));
+}
+.ef-sheet[data-keyboard][data-height='full'] {
+  height: calc(100dvh - var(--sheet-kb) - var(--safe-top) - var(--sheet-full-gap));
 }
 
 /* appearance="grouped" (phone spec 6.5, 6.6): the grouped page background under inset cards. */
