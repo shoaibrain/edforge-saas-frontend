@@ -172,8 +172,13 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
   if (rootTitle !== null) {
     return (
       <>
-        <PhoneBar title={rootTitle} titled={titled} trailing={trailing} line={line} />
-        <header className="flex flex-col px-[max(1rem,var(--safe-left))] pb-4">
+        <PhoneBar title={rootTitle} titled={titled} trailing={trailing} line={line} overlay={!trailing} />
+        <header
+          className={cn(
+            'flex flex-col px-[max(1rem,var(--safe-left))]',
+            trailing ? 'pb-4' : 'pb-1 pt-[calc(var(--safe-top)+4px)] [&>button]:mt-3.75',
+          )}
+        >
           <LargeTitle title={rootTitle} />
           <SchoolLine />
         </header>

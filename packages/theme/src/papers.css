@@ -138,8 +138,16 @@
 /* A page with no documents yet: a sentence, and the places they will stand in. */
 .ed-empty > h2 { margin: 0 0 4px; font: 600 18px/26px var(--font-sans); } .ed-empty > p { margin: 0 0 20px; max-width: 560px; font-size: 15px; line-height: 22px; color: rgb(var(--text-secondary)); text-wrap: pretty; } .ed-empty > .ed-shelf + .ef-btn { margin-top: 24px; }
 .ed-ask form { display: flex; gap: 8px; align-items: flex-end; margin-top: 12px; } .ed-ask form[hidden], .ed-ask button[hidden] { display: none; } .ed-ask label { flex: 1; font-size: 13px; line-height: 18px; } .ed-ask .ed-in { display: block; box-sizing: border-box; width: 100%; min-height: 44px; margin-top: 4px; padding: 0 12px; border: 1px solid rgb(var(--border-primary)); border-radius: 12px; background: rgb(var(--background-elevated)); color: rgb(var(--text-primary)); font: 16px/22px var(--font-sans); }
+/* The find field's hidden label (kit bundle.css .ef-sr); the theme has no shared copy yet. */
+:where(.ed-read) .ef-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* PlainInput sets outline: none for kits that draw their own field; the answer field keeps the kit's focus ring (bundle.css). */
+.ed-ask .ed-in:focus-visible { outline: 2px solid rgb(var(--tint)); outline-offset: 2px; }
 .ed-asis { margin: 12px -12px 0; } .ed-whole { display: none; flex: none; min-height: 44px; } .ed-read.near .ed-whole { display: inline-flex; }
-.ed-read.near .ed-view { place-items: start; padding: 0; }
+.ed-read.near .ed-view { place-items: safe center; padding: 0; }
+.ed-view { touch-action: pan-x pan-y; }
+.ed-acts { display: flex; flex-wrap: wrap; gap: 4px; margin: 12px -12px 0; }
+/* The reader is portalled into body, so print hides body's other children rather than the kit's #app. */
+@media print { body:has(> .ed-read) > :not(.ed-read), .ed-read > header, .ed-side, .ed-rail { display: none !important; } .ed-read { position: static; display: block; } .ed-view { overflow: visible; padding: 0; display: block; } .ed-view .ed-leaf { box-shadow: none; break-after: page; margin: 0 auto; } }
 /* Files held over the page: the place they will take. */
 .ed-aim .ed-leaf { box-shadow: 0 0 0 2px rgb(var(--tint)) !important; } .ed-spot b, .ed-aim .ed-cap b { color: rgb(var(--tint-ink)); }
 @media (prefers-reduced-motion: reduce) { .ed-leaf.arrive, .ed-leaf.read.run .ed-veil { animation: none; } .ed-stand .ed-leaf, .ed-stand .ed-pile { transition: none; } }

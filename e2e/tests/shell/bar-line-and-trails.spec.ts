@@ -119,3 +119,30 @@ test.describe('trails on desktop', () => {
     })
   })
 })
+
+const titleBox = (page: Page) =>
+  page.evaluate(() => {
+    const h = [...document.querySelectorAll('h1')].find((e) => (e as HTMLElement).offsetParent)
+    const r = h?.getBoundingClientRect()
+    return r && [Math.round(r.top), Math.round(r.bottom)]
+  })
+
+test.describe('phone root title with nothing in the bar', () => {
+  test.use({ role: 'TenantAdmin', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('build', async ({ page }) => {
+    await mockSampleSchool(page, { persona: 'admin' })
+    await page.goto('/academics/classrooms')
+    await expect(page.getByRole('heading', { level: 1, name: 'Classrooms' })).toBeVisible({ timeout: 30_000 })
+    expect(await titleBox(page)).toEqual([8, 44])
+  })
+
+  test('prototype', async ({ browser }) => {
+    test.skip(!PROTOTYPE, 'DESIGN_PROTOTYPE_URL is not set')
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+    await page.goto(`${PROTOTYPE}/screens/academics/classes/list.html?device=phone&theme=light&persona=admin&state=default`)
+    await expect(page.locator('h1').first()).toBeVisible()
+    expect(await titleBox(page)).toEqual([8, 44])
+    await page.close()
+  })
+})
