@@ -198,7 +198,7 @@
   "attendanceRoll": {
     "faces": "Faces",
     "list": "List",
-    "showAs": "Show attendance as",
+    "showAs": "Show the class as",
     "everydayHint": "Everyone starts here. Tap whoever is missing.",
     "notHere": "Not here",
     "nobodyYet": "Nobody yet",
@@ -505,5 +505,10 @@
     "stopReplying": "Stop replying",
     "messageTo": "Message {{to}}",
     "send": "Send"
+  },
+  "papers": {
+    "addLabel": "Add: {{what}}",
+    "count_one": "{{count}} paper",
+    "count_other": "{{count}} papers"
   }
 }

@@ -55,6 +55,7 @@ import { scanLocale, scanSource } from '../guardrails/scan.mjs'
 import { allowedKeys as drawsAllowed, readList as readDrawsList, tripProblems as drawsTrips } from './design-draws.mjs'
 import { countCssDisplayInRows, countCssMicroLabels } from '../guardrails/matchers.mjs'
 import { goldenKey } from '../design-lock/map-check.mjs'
+import { offUnits, roleProblems } from './reach.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const argv = process.argv.slice(2)
@@ -261,6 +262,32 @@ if (RUN_SOURCE) {
   section('2b. No page edited until it is built to its design 2 frame', lines)
 }
 
+// ── 2c. A place page is shown to exactly the roles it is built for ──────────
+if (RUN_DESIGN) {
+  const lines = roleProblems(JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8')))
+  // A unit switched off for a role the v2 page is shown to: open it as its capture says and prove the page doesn't draw it.
+  const opensLines = []
+  const off = lines.length ? [] : offUnits(JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8')))
+  if (off.length) {
+    const dir = join(OUT, 'off-units')
+    spawnSync('node', [join(ROOT, 'scripts/design-parity/run.mjs'), 'off-units', dir], { cwd: ROOT, stdio: PUBLIC ? ['ignore', 'ignore', 'inherit'] : 'inherit', env: { ...process.env, DESIGN_OFF_UNITS: off.join(',') } })
+    const file = join(dir, 'off-units.jsonl')
+    const map = JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8'))
+    const rows = new Map((existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []).map((r) => [`${r.id}|${r.device}`, r]))
+    for (const id of off) {
+      for (const d of map.screens[id]?.devices ?? []) {
+        const r = rows.get(`${id}|${d}`)
+        if (!r) lines.push(`${id} ${d}: switched off, and its proof didn't run (see the run above)`)
+        else if (r.problem) lines.push(`${id} ${d}: switched off for ${r.persona}, but ${r.problem}`)
+        else if (r.opens) opensLines.push(`${id} ${d}: switched off for ${r.persona}; its button opens ${r.opens}`)
+      }
+    }
+  }
+  if (lines.length) failures.push(`place roles: ${lines.length}`)
+  section(`2c. A v2 place page draws only units that are on and mapped${off.length ? ` (${off.length} switched-off captures proven not drawn)` : ''}`, lines)
+  if (opensLines.length) section('2d. Panels switched off: the page each button opens instead (the verifier checks it does the same job)', opensLines)
+}
+
 /** Each approved screen of the locked places.json: its states, personas (as the screen names them) and devices. */
 function lockedScreens() {
   const file = [process.env.DESIGN_LOCKED_DIR, process.env.DESIGN_SOURCE_DIR].filter(Boolean).map((d) => join(d, 'places/places.json')).find((f) => existsSync(f))
@@ -405,6 +432,10 @@ if (!STATIC) {
   if (sweepFails.length) failures.push(`sweep: ${sweepFails.length}`)
   section('4. Sweep (machine checks on the built screens)', [...sweepFails, ...inFrame.map((l) => `${l} (in the approved frame too, not failed)`)])
 }
+
+// Drawn and scored, but on only in the mocked build: what a score of 90 includes that isn't live yet.
+const sample = ['acad-flags', 'finance-flags'].flatMap((f) => [...readFileSync(join(APP, `packages/config/src/${f}.ts`), 'utf8').matchAll(/^\s+(\w+): 'sample',/gm)].map((m) => m[1]))
+section('Not live yet (\'sample\' parts, on only in the capture build)', sample.length ? sample.map((f) => `- ${f}`) : ['none'])
 
 const verdict = failures.length ? `FAIL (${failures.join('; ')})` : PART !== 'all' ? `PASS (${PART} checks)` : STATIC ? 'PASS (static checks only)' : 'PASS'
 report.unshift(`# Design gate: ${verdict}`, '', `Screens: ${[...ids, ...GOLDEN].join(', ') || 'none (--static)'}. Base: ${BASE} at ${mergeBase.slice(0, 9)}. HEAD: ${git('rev-parse', '--short=9', 'HEAD').trim()}.`, '')
