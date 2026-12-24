@@ -18,7 +18,7 @@ export function directionOf(bus: Pick<StudentBusViewDto, 'trip'>, now: Date): Di
 /** The route in the order the bus runs it, on that trip's timetable; the child's own stop is marked. */
 export function busStops(bus: Pick<StudentBusViewDto, 'stops' | 'pickupStopId' | 'dropStopId'>, direction: Direction): BusStopRow[] {
   const morning = direction === 'to_school'
-  const ordered = morning ? bus.stops : [...bus.stops].reverse()
+  const ordered = morning ? bus.stops : afternoonOrder(bus.stops)
   const mine = morning ? bus.pickupStopId : bus.dropStopId
   return ordered.map((stop) => ({
     stopId: stop.stopId,
@@ -44,4 +44,9 @@ export function busPhase(bus: Pick<StudentBusViewDto, 'trip' | 'ride'>, mayFollo
     boardedAt: bus.ride?.boardedAt,
     droppedAt: bus.ride?.droppedAt,
   }
+}
+
+/** The afternoon runs its own order: by drop time when every stop has one, else the morning order reversed. */
+function afternoonOrder<T extends { dropTime?: string }>(stops: readonly T[]): T[] {
+  return stops.every((s) => s.dropTime) ? [...stops].sort((a, b) => a.dropTime!.localeCompare(b.dropTime!)) : [...stops].reverse()
 }

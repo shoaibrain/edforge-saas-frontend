@@ -26,6 +26,17 @@ describe('child bus model', () => {
     ])
   })
 
+  it('keeps the afternoon’s own order when it differs from the morning reversed', () => {
+    const own = [
+      { stopId: 'ce', name: 'Cedar', pickupTime: '07:50', dropTime: '16:35' },
+      { stopId: 'mp', name: 'Mill Creek plaza', pickupTime: '08:12', dropTime: '16:22' },
+      { stopId: 'sc', name: 'School', pickupTime: '08:44', dropTime: '16:10' },
+    ]
+    expect(busStops({ ...BUS, stops: own }, 'from_school').map((s) => s.name)).toEqual(['School', 'Mill Creek plaza', 'Cedar'])
+    const swapped = [own[1], own[0], own[2]]
+    expect(busStops({ ...BUS, stops: swapped }, 'from_school').map((s) => s.name)).toEqual(['School', 'Mill Creek plaza', 'Cedar'])
+  })
+
   it('takes the direction from the running trip, else the time of day', () => {
     expect(directionOf({ trip: { ...TRIP, direction: 'from_school' } }, new Date('2027-02-10T08:00:00'))).toBe('from_school')
     expect(directionOf({ trip: null }, new Date('2027-02-10T08:00:00'))).toBe('to_school')
