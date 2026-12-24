@@ -23,6 +23,7 @@ import type {
 import { apiGet, apiPatch, apiPost, apiPut } from '../../index'
 import { countKeys } from '../useCounts'
 import { asStaff, FRESH_MS, seg, SLOW_MS, useKindRead, useKindWrite, type Access, type Id } from './read'
+import type { HostelFeePreview } from './unpublished'
 
 const base = (schoolId: Id) => `/academics/schools/${seg(schoolId ?? '')}`
 
@@ -30,6 +31,7 @@ export const roomKeys = {
   residences: countKeys.residences,
   occupancy: (schoolId: Id, residenceId: Id) => ['residences', schoolId, residenceId, 'occupancy'] as const,
   residencies: (schoolId: Id, filter: ResidencyFilter) => ['residencies', schoolId, filter] as const,
+  feePreview: (schoolId: Id, studentId: Id, period: FeePeriod) => ['residencies', schoolId, 'fee-preview', studentId, period] as const,
   passes: (schoolId: Id, filter: PassFilter) => ['residential-leaves', schoolId, filter] as const,
   rollCall: (schoolId: Id, residenceId: Id, key: Partial<RollCallKeyDto>) => ['roll-calls', schoolId, residenceId, key.date, key.session] as const,
   rollCallAlerts: (schoolId: Id, date: string, session: string) => ['roll-calls', schoolId, 'alerts', date, session] as const,
@@ -68,6 +70,22 @@ export function useResidencies(schoolId: Id, filter: ResidencyFilter = {}, { can
     queryKey: roomKeys.residencies(schoolId, filter),
     fetch: () => apiGet<ResidencyResponseDto[]>(`${base(schoolId)}/residencies`, { ...filter }, asStaff),
     ready: !!schoolId, feature: 'acadResidential', canRead,
+  })
+}
+
+export interface FeePeriod {
+  /** The year's name or id. */
+  academicYear: string
+  /** As an invoice names it: `2027-01`, `January 2027` or a term. */
+  billingPeriod: string
+}
+
+/** What a student's hostel fee will be for one period, worked out as the invoice does. When it can't be, this fails; it never shows the full fee instead. */
+export function useHostelFeePreview(schoolId: Id, studentId: Id, period: FeePeriod, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: roomKeys.feePreview(schoolId, studentId, period),
+    fetch: () => apiGet<HostelFeePreview>(`${base(schoolId)}/residential/students/${seg(studentId ?? '')}/hostel-fee-preview`, { ...period }, asStaff),
+    ready: !!schoolId && !!studentId && !!period.academicYear && !!period.billingPeriod, feature: ['acadResidential', 'acadHostelFees'], canRead, staleTime: 0, awaitsRelease: true,
   })
 }
 
