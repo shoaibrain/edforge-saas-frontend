@@ -114,6 +114,7 @@
   .ef-savebar[data-device="phone"] > .circ .nm { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .ef-savebar[data-device="ipad"] > .circ { width: auto; max-width: 220px; padding: 0 20px 0 14px; }
   .ef-savebar[data-device="ipad"] > .circ .nm { white-space: nowrap; }
+  .ef-savebar[data-device="phone"] > .sum.sum-bad { flex-basis: calc(100% - 20px); margin: 0 10px; }
   .ef-savebar[data-device="ipad"] { justify-content: center; padding: 12px 32px 28px; }
   .ef-savebar[data-device="ipad"] > .ef-btn.ef-btn.ef-btn { width: auto; flex: 0 1 auto; min-width: 280px; }
   .ef-savebar[data-device="ipad"] > .ef-btn.ef-btn.plain { min-width: 0; }
@@ -122,3 +123,7 @@
   /* The page keeps room for the bar, so the last row is never covered. */
   .ef-savebar-room { height: 132px; flex: none; }
 }
+
+/* The dock lead is clear glass without the glass edge (rollcall 2.0.2). Outside
+   the layer, because .ef-glass-clear is unlayered. */
+.ef-savebar > .circ.ef-glass-clear { border: 0; }
