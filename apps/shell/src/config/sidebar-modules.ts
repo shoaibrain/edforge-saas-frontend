@@ -43,7 +43,7 @@ import {
   FileSignature,
 } from 'lucide-react'
 import type { PlaceGlyphId } from '@edforge/ui'
-import type { Action, Resource } from '@edforge/abac'
+import { isSchoolLead, type Action, type Resource } from '@edforge/abac'
 import type { GlobalRole, SchoolRole, UserIdentity } from '@edforge/types'
 import { schoolsWithRole } from '../lib/school-roles'
 
@@ -540,6 +540,8 @@ const peopleModule: ModuleConfig = {
           icon: Calendar,
           href: '/people/leave',
           permission: { action: 'view', resource: 'staff' },
+          // The server gives a school's leave to its leaders only.
+          visibleTo: isSchoolLead,
           requiresActiveSchool: true,
         },
         // HR Admin nav intentionally omitted — HR administration (payroll,
