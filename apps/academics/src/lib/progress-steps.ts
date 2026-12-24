@@ -25,6 +25,7 @@ export interface RollServerRecord {
   notes?: string
   updatedAt?: string
   version?: number
+  checkInTime?: string
 }
 
 export interface RollStudent {
