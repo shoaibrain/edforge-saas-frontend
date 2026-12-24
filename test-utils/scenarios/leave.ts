@@ -38,6 +38,7 @@ const listed = (items: readonly LeaveRequestResponseDto[]) =>
 
 export const leaveScenarios: Record<string, RequestHandler[]> = {
   'people-leave-leave:default': [],
+  'people-leave-leave:students': [],
   'people-leave-leave:offline': [],
   'people-leave-leave:empty': [listed([])],
   'people-leave-leave:loading': [

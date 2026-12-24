@@ -177,6 +177,18 @@ export const MONEY_WAITING = [
   { kind: 'agreement', student: 'Dylan Brooks', amount: 15_300, summary: '3 parts of $5,100 from Feb 26' },
   { kind: 'refund', student: 'Blake Bennett', amount: 1_140, summary: 'Bus fee paid twice' },
 ] as const
+/** The reasons the approved queue draws, in the parent's words. The server gives them only to someone who may decide. */
+export const STUDENT_LEAVE_REASON: Record<string, string> = {
+  'Zoe Morris': 'Fever since last night. The doctor at the Mill Creek clinic says three days of rest.',
+  'Olivia Gordon': 'Her aunt’s wedding in Denver. We leave on Monday evening and return on Wednesday.',
+}
+/** Student leave already approved, as the queue draws it under "Approved, coming up". */
+export const STUDENT_LEAVE_APPROVED = [
+  { name: 'Susanna Lindgren', type: 'Sick', from: '2027-02-10', to: '2027-02-11' },
+  { name: 'Owen Wright', type: 'Travel', from: '2027-02-25', to: '2027-02-26' },
+] as const
+/** Whose leave Claire Greene's queue draws: her homeroom, which she decides, and a class she teaches. */
+export const TEACHER_LEAVE_CLASSES = { decides: '8B', reads: '11A' } as const
 export const STUDENT_LEAVE_KIND: Record<string, 'sick' | 'family' | 'travel'> = { Sick: 'sick', Family: 'family', Travel: 'travel' }
 
 /**

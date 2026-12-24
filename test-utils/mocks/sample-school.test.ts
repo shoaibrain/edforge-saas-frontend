@@ -138,6 +138,21 @@ describe('Take attendance', () => {
     expect(items).toHaveLength(5)
     expect(items.find((l) => l.studentId === studentNamed('Zoe Morris').id)).toMatchObject({ category: 'sick', toDate: '2027-02-12' })
   })
+  it('two more are approved, a teacher reads her homeroom and 11 A, and the reason only on the ones she decides', async () => {
+    const all = studentLeaveListSchema.parse(await leader('/api/academics/leave-requests')).items
+    expect(all.filter((l) => l.status === 'approved').map((l) => [l.studentId, l.fromDate, l.days])).toEqual([[studentNamed('Susanna Lindgren').id, TODAY, 2], [studentNamed('Owen Wright').id, '2027-02-25', 2]])
+    const hers = studentLeaveListSchema.parse(await world('teacher')('/api/academics/leave-requests')).items
+    const reasons = (people: string[]) => people.map((n) => hers.find((l) => l.studentId === studentNamed(n).id)?.reason !== undefined)
+    expect(hers).toHaveLength(4)
+    expect(reasons(['Zoe Morris', 'Olivia Gordon', 'Andre King'])).toEqual([true, true, false])
+  })
+  it('later in February three more staff are away, and Claire Greene asks for the 18th alone', async () => {
+    const { items } = await leader(`/api/schools/${S}/leave?from=2027-02-01&to=2027-02-28`)
+    const days = (n: string) => items.filter((l: { staffName: string }) => l.staffName === n).map((l: { startDate: string; endDate: string }) => [l.startDate, l.endDate])
+    expect([days('Paige Young'), days('Grace Holloway'), days('Priscilla Nguyen'), days('Claire Greene')]).toEqual([
+      [['2027-02-16', '2027-02-17']], [['2027-02-25', '2027-02-26']], [['2027-02-22', '2027-02-26']], [['2027-02-18', '2027-02-18']],
+    ])
+  })
   it('a teacher\u2019s periods are marked one class at a time: two so far, 15 of 17 in and 17 of 18 in', async () => {
     const claire = world('teacher')
     const mine = sectionsSummaryResponseSchema.parse(await claire('/api/academics/sections/summary?teacher=me')).items.filter((s) => s.courseName)
