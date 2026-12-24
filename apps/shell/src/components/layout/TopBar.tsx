@@ -261,12 +261,14 @@ function TabletHead({ chrome }: { chrome: PhoneChrome | null }) {
   const jobs = useDockPlaceValue()?.jobs
   const kept = page && jobs ? page.actions.filter((a) => !(a.label in jobs)) : page?.actions
   const published = page && kept?.length ? { ...page, actions: kept } : null
-  // A pushed screen's "‹ Students" holds the head at rest (kit `ipadHead()`: not .empty with a back),
-  // unless the dock leads with Back: then the head is empty at rest (design 2.0.2).
+  // A pushed screen's "‹ Students" holds the head at rest (kit `ipadHead()`: not .empty with a back).
   const pushedBack = usePushedBack(chrome)
-  const back = useDockOwnsBack() ? undefined : pushedBack
+  const dockBack = useDockOwnsBack()
+  const back = dockBack ? undefined : pushedBack
   const atRest = !!published?.ipadAtRest || !!back
   const live = titled || atRest
+  // With Back in the dock the head draws no pill but keeps its room: the kit's is still not `.empty` (h1 at 64).
+  const room = atRest || dockBack
   const [controls, controlsPlace] = useHeadControlsPlace()
   const look = useShellScroll((s) => s.barLook)
   const frost = useShellScroll((s) => s.barFrost)
@@ -281,7 +283,7 @@ function TabletHead({ chrome }: { chrome: PhoneChrome | null }) {
       data-titled={titled ? 'true' : 'false'}
       className={cn(
         'ef-bar sticky top-0 z-30 flex h-14 flex-none items-center px-6',
-        !atRest && '-mb-10',
+        !room && '-mb-10',
         !live && 'pointer-events-none',
         look && `ef-look-${look}`,
         frost && 'ef-frost',

@@ -159,7 +159,8 @@
     "supportStaff": "सहयोगी कर्मचारी",
     "itStaff": "IT कर्मचारी",
     "substitute": "स्थानापन्न",
-    "contractor": "ठेकेदार"
+    "contractor": "ठेकेदार",
+    "transportCrew": "यातायात कर्मचारी"
   },
   "choices": {
     "gender": {

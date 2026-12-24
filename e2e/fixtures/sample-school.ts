@@ -15,7 +15,7 @@
  */
 
 import type { Page } from '@playwright/test'
-import { SAMPLE, classByKey, schoolDto, sessionPermissions, sessionPersona, sessionProfile, staffNamed, studentNamed } from '../../test-utils/fixtures/sample-school'
+import { FEW_SCHOOLS, SAMPLE, classByKey, schoolDto, sessionPermissions, sessionPersona, sessionProfile, staffNamed, studentNamed } from '../../test-utils/fixtures/sample-school'
 import { lessonSectionDto, lessonsOf } from '../../test-utils/fixtures/sample-school/day'
 import { PERIOD_ROLL } from '../../test-utils/fixtures/sample-school/drawn'
 import { sampleSchoolHandlers } from '../../test-utils/mocks/sample-school'
@@ -94,13 +94,13 @@ export async function mockSampleSchool(page: Page, opts: { persona: string; /** 
     country: 'USA',
     tier: 'BASIC',
     createdAt: `${SAMPLE.year.startDate}T08:00:00.000Z`,
-    schools: [school.id, ...SAMPLE.otherSchools.map((o) => o.id)],
+    schools: FEW_SCHOOLS.map((o) => o.id),
     activeSchoolYear: SAMPLE.year.id,
   }))
   await gets(page, '**/api/schools?**', () => ({
     items: [
       schoolDto(),
-      ...SAMPLE.otherSchools.map((o) => ({ ...schoolDto(), schoolId: o.id, schoolCode: o.mark, name: o.name, shortName: o.name, address: { street1: o.town, city: o.town, state: school.address.state, zipCode: school.address.zipCode, country: 'USA' }, studentCount: undefined, staffCount: undefined, teacherCount: undefined })),
+      ...SAMPLE.otherSchools.slice(0, FEW_SCHOOLS.length - 1).map((o) => ({ ...schoolDto(), schoolId: o.id, schoolCode: o.mark, name: o.name, shortName: o.name, address: { street1: o.town, city: o.town, state: school.address.state, zipCode: school.address.zipCode, country: 'USA' }, studentCount: undefined, staffCount: undefined, teacherCount: undefined })),
     ],
     hasMore: false,
   }))

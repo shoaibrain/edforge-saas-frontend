@@ -264,7 +264,18 @@
     "counter": "Counter",
     "billStudents": "Bill students",
     "settings": "Settings",
-    "messages": "Messages"
+    "messages": "Messages",
+    "collections": "Collections",
+    "healthRoom": "Health room",
+    "care": "Care",
+    "rooms": "Rooms",
+    "timetable": "Timetable",
+    "inquiries": "Inquiries",
+    "meetingDay": "Meeting day",
+    "print": "Print",
+    "trips": "Trips",
+    "buses": "Buses",
+    "documents": "Documents"
   },
   "dock": {
     "needYou_one": "{{label}} {{n}}, needs you",

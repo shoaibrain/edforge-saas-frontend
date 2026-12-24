@@ -4,7 +4,7 @@
  * on uat yet. Each expectation below was read from the prototype app on a
  * phone and an iPad, role by role (design 2.0.2, 740b894).
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import enNav from '../../../../../packages/i18n/src/locales/en/nav.json'
 import neNav from '../../../../../packages/i18n/src/locales/ne/nav.json'
 import NAV from '../nav-v2.json'
@@ -12,6 +12,9 @@ import { NAV_DESIGN, ON_UAT, modulePlaces, placeAtPath, rolePlaces, routeOnUat, 
 
 const ids = (places: { id: string }[]) => places.map((p) => p.id)
 const tabs = enNav.phoneTabs as Record<string, string>
+
+const capture = vi.hoisted(() => ({ on: false }))
+vi.mock('@edforge/abac', async (actual) => ({ ...(await actual<object>()), isSampleCapture: () => capture.on }))
 
 describe('nav-v2.json', () => {
   it('is the locked design 2.0.1 copy', () => {
@@ -129,6 +132,41 @@ describe('modulePlaces', () => {
       const entries = NAV.modules[module].dock.flatMap((e) => ('choice' in e && e.choice ? e.choice : [e])) as { word?: string; place?: string }[]
       for (const place of modulePlaces(module, 'admin').dock) expect(tabs[place.labelKey], `${module} ${place.id}`).toBe(entries.find((e) => e.place === place.id)?.word)
     }
+  })
+})
+
+describe("the capture build's sample school: every approved place is drawn", () => {
+  const ROLES: V2Role[] = ['admin', 'principal', 'vice-principal', 'teacher', 'staff', 'accountant', 'nurse', 'counselor', 'parent', 'student']
+  type Entry = { word?: string; place?: string; module?: string; choice?: Entry[] }
+  const design = (entries: Entry[]) => entries.map((e) => e.choice?.[0] ?? e).map((e) => `${e.module ?? e.place}:${e.word}`).sort()
+  const app = (places: { id: string; labelKey: string }[]) => places.map((p) => `${p.id}:${tabs[p.labelKey]}`).sort()
+
+  it('every place of every role and module, under the design\'s word, in English and Nepali', () => {
+    capture.on = true
+    try {
+      const ne = neNav.phoneTabs as Record<string, string>
+      for (const role of ROLES) {
+        const { dock, more, last } = rolePlaces(role)
+        expect(app([...dock, ...more, ...last]), role).toEqual(design([...NAV.personas[role].dock, ...NAV.personas[role].more] as Entry[]))
+        for (const module of ['academics', 'people', 'finance'] as const) {
+          const places = modulePlaces(module, role)
+          for (const place of [...dock, ...more, ...last, ...places.dock, ...places.more]) expect(ne[place.labelKey], `${role} ${place.id}`).toBeTruthy()
+        }
+      }
+      expect(ids(modulePlaces('academics', 'admin').more)).toEqual(expect.arrayContaining(['timetable', 'inquiries', 'meeting-day', 'print']))
+      expect(ids(rolePlaces('teacher').last)).toContain('messages')
+    } finally {
+      capture.on = false
+    }
+  })
+
+  it('outside it, a place with no page on uat is never drawn, in any role, module or nav group', () => {
+    const hidden = (href: string) => Object.entries(ON_UAT).some(([route, to]) => to === null && route === href)
+    for (const role of ROLES) {
+      const groups = v2NavGroups(role).flatMap((g) => g.items)
+      expect(groups.filter((i) => hidden(i.href)).map((i) => i.id), role).toEqual([])
+    }
+    expect(ids(rolePlaces('teacher').last)).not.toContain('messages')
   })
 })
 
