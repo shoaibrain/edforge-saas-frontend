@@ -8,7 +8,7 @@
  * the open quick look (`sel`) live in the address. A phone row opens the class.
  */
 import { useCallback, useMemo, useState } from 'react'
-import { useNavigate, useSearch } from '@tanstack/react-router'
+import { useNavigate, useRouter, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { Plus, WifiOff } from 'lucide-react'
 import { useFeature } from '@edforge/api-client/features'
@@ -143,6 +143,7 @@ function ClassesTable({ c }: { c: Classes }) {
   // edforge #2465 (PR 1611): one nudge per class, each answering for itself.
   const remindOn = useFeature('acadAttendanceNudge') && persona === 'lead'
   const reminders = useRemindAttendance(data.schoolId)
+  const router = useRouter()
   const [remindedAt, setRemindedAt] = useState<ReadonlyMap<string, string>>(new Map())
   const rosterPdf = useDownloadRosterPdf()
 
@@ -227,6 +228,7 @@ function ClassesTable({ c }: { c: Classes }) {
         grades,
         dayKnown,
         canRemind: remindOn,
+        href: (r: ClassRow) => router.buildLocation({ to: '/classrooms/$sectionId', params: { sectionId: r.id } } as never).publicHref,
         remindedAt: (r: ClassRow) => remindedAt.get(r.id),
         mismatchLine: (r) => {
           const m = mismatchOf(r)
@@ -236,7 +238,7 @@ function ClassesTable({ c }: { c: Classes }) {
         onPrint: (r) => void print(r),
         onExport: exportRows,
       }),
-    [t, num, counselor, grades, dayKnown, remindOn, remindedAt, mismatchOf, digits, remind, print, exportRows],
+    [t, num, counselor, grades, dayKnown, remindOn, remindedAt, mismatchOf, digits, remind, print, exportRows, router],
   )
 
   const url = useTableUrlState(raw, go, sheet)

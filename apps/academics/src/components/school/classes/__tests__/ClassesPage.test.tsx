@@ -25,6 +25,7 @@ const remindMutate = vi.fn()
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn() }) }))
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
+  useRouter: () => ({ buildLocation: ({ params }: { params: { sectionId: string } }) => ({ publicHref: `/academics/classrooms/${params.sectionId}` }) }),
   useSearch: () => search.value,
   Link: ({ children, to, params, className }: { children: ReactNode; to: string; params?: Record<string, string>; className?: string }) => (
     <a className={className} href={Object.entries(params ?? {}).reduce((p, [k, v]) => p.replace(`$${k}`, v), to)}>

@@ -32,6 +32,8 @@ export interface ClassesSheetOptions {
   onRemind: (rows: readonly ClassRow[]) => void
   onPrint: (rows: readonly ClassRow[]) => void
   onExport: (rows: readonly ClassRow[]) => void
+  /** The class's address, so a phone row is a link. */
+  href: (row: ClassRow) => string
 }
 
 export function ClassCode({ row, size = 'md' }: { row: ClassRow; size?: 'md' | 'row' | 'xl' }) {
@@ -41,7 +43,7 @@ export function ClassCode({ row, size = 'md' }: { row: ClassRow; size?: 'md' | '
       className={cn(
         'flex-none whitespace-nowrap tabular-nums text-text-primary',
         size === 'xl'
-          ? 'font-display text-3xl font-semibold leading-8.5'
+          ? 'font-display text-3xl font-[650] leading-[1.15] tracking-[-0.01em]'
           : cn(
               'inline-block font-bold',
               row.pre ? 'text-phone-subhead' : 'text-lg tracking-[-0.01em]',
@@ -171,6 +173,7 @@ export function classesSheet(o: ClassesSheetOptions): TableSheet<ClassRow> {
           { id: 'today', label: t('classes.col.today'), cell: todayCell },
         ],
     phone: {
+      href: o.href,
       face: (r) => <ClassCode row={r} size="row" />,
       title: (r) => r.teacherName ?? <NoTeacher t={t} />,
       sub: counselor ? undefined : (r) => <TodayText row={r} t={t} num={num} />,

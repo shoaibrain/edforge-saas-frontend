@@ -155,7 +155,7 @@ export function TeacherClasses({ c, schoolDays }: { c: Classes; schoolDays: read
             >
               <ClassCode row={row} size="xl" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-display text-lg font-semibold leading-6 text-text-primary">{title}</span>
+                <span className="block truncate font-display text-lg font-semibold leading-6.5 text-text-primary">{title}</span>
                 <span className="block text-phone-footnote leading-4.5 tabular-nums text-text-secondary">{sub}</span>
               </span>
             </Link>
@@ -163,7 +163,7 @@ export function TeacherClasses({ c, schoolDays }: { c: Classes; schoolDays: read
               <div className="flex flex-wrap items-center justify-between gap-3 text-phone-footnote leading-4.5">
                 {words ? (
                   <span>
-                    <b className="font-semibold text-text-primary">
+                    <b className="font-bold text-text-primary">
                       {t('classes.teacher.next')} {words.what}
                     </b>
                     {words.time && <span className="text-text-secondary"> · {words.time}</span>}
@@ -173,7 +173,7 @@ export function TeacherClasses({ c, schoolDays }: { c: Classes; schoolDays: read
                 )}
                 {room && (
                   <span className="inline-flex items-center gap-1.5 text-text-secondary">
-                    <MapPin className="h-4 w-4" aria-hidden="true" />
+                    <MapPin className="h-4.5 w-4.5" aria-hidden="true" />
                     {room}
                   </span>
                 )}
@@ -184,11 +184,11 @@ export function TeacherClasses({ c, schoolDays }: { c: Classes; schoolDays: read
                 to="/classrooms/$sectionId/attendance"
                 params={{ sectionId: rollId }}
                 className={cn(
-                  'inline-flex min-h-10 items-center justify-center gap-2 self-stretch rounded-xl bg-tint px-4 text-sm font-semibold text-on-tint no-underline touch:min-h-11',
+                  'inline-flex min-h-10 items-center justify-center gap-2 self-stretch rounded-xl bg-tint px-4 text-sm font-semibold leading-5.5 text-on-tint no-underline touch:min-h-11 phone:text-base',
                   focusRing,
                 )}
               >
-                <UserCheck className="h-4 w-4" aria-hidden="true" />
+                <UserCheck className="h-4.5 w-4.5" aria-hidden="true" />
                 {t('classes.teacher.take')}
               </Link>
             ) : row.today === 'taken' && row.present !== undefined ? (
