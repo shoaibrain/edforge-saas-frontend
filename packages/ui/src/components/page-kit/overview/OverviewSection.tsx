@@ -87,9 +87,9 @@ export function OverviewSection({ title, link, summary, rows, foot, error, child
                     </span>
                   )}
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-phone-subhead font-semibold leading-5">{r.title}</span>
+                    <span className="block break-words text-phone-subhead font-semibold leading-5">{r.title}</span>
                     {r.sub && (
-                      <span className={cn('block truncate text-phone-footnote leading-4.5 phone:whitespace-normal', r.subTone === 'warning' ? 'text-state-warning-fg' : 'text-text-secondary')}>{r.sub}</span>
+                      <span className={cn('block break-words text-phone-footnote leading-4.5', r.subTone === 'warning' ? 'text-state-warning-fg' : 'text-text-secondary')}>{r.sub}</span>
                     )}
                   </span>
                   {r.value != null && (
