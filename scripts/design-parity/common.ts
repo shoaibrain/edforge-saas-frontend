@@ -245,11 +245,11 @@ export const hostNavigation = async ({ key, persona, device, theme, size }: { ke
 }
 
 /**
- * One property of the reference corrected where the prototype leaks a page style into the kit: the dock's
- * place names are the kit's size (14px on iPad, 12px on a phone), but a page's own `.nm` (a row name,
- * 15px in Academics) reaches the kit's `.nm` label inside a dock tab.
+ * The reference corrected where the prototype leaks a page style into the kit: the dock's place names take
+ * their tab's size and colour (14px on iPad, 12px on a phone; the current place in tint ink, DK-3), but a
+ * page's own `.nm` (a row name, 15px primary ink in Academics) reaches the kit's `.nm` label inside a tab.
  */
-const REFERENCE_FIXES = '.dock .cap .tab > .nm { font-size: inherit !important; line-height: inherit !important; }'
+const REFERENCE_FIXES = '.dock .cap .tab > .nm { font-size: inherit !important; line-height: inherit !important; color: inherit !important; }'
 
 /** sweep.js's settle: load, two frames, SETTLE ms (default 200), plus webfonts. With the capture, the screen
  * is shown as the prototype's walk-through shows it (hostNavigation). */

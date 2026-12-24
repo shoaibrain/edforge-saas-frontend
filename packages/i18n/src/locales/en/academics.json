@@ -6463,5 +6463,79 @@
     "examsWho": "Ask the principal or the exam coordinator.",
     "exam": "This exam is for teaching staff",
     "examWho": "Your school admin can give you access."
+  },
+  "takeAttendance": {
+    "title": "{{name}} attendance",
+    "titleLoading": "Attendance",
+    "short": "Attendance · {{code}}",
+    "gradeWord": "Grade",
+    "room": "Room {{room}}",
+    "students_one": "{{count}} student",
+    "students_other": "{{count}} students",
+    "sub_one": "{{day}} · {{count}} student",
+    "sub_other": "{{day}} · {{count}} students",
+    "denyWhat": "Attendance is for the class's teachers",
+    "denyWho": "Your school admin can add you to {{name}}.",
+    "error": "This class couldn't load",
+    "errorOf": "{{name}}'s list couldn't load",
+    "loading": "Loading attendance",
+    "offline": "You're offline. Attendance saves on this phone and sends when you're back.",
+    "savedNote": "Saved at {{time}}. You can change attendance until the day closes.",
+    "saveChanges": "Save changes",
+    "changing": "Changing the {{time}} save.",
+    "absentYesterday": "Absent yesterday",
+    "absentYesterdayLine": "Absent yesterday: {{names}}",
+    "save": "Save attendance",
+    "cancelTitle": "Leave without saving?",
+    "cancelBody": "You marked {{marks}}. Nothing is saved yet, and parents aren't told.",
+    "cancelGo": "Leave without saving",
+    "cancelKeep": "Keep marking",
+    "marked": {
+      "late": "{{name}} late",
+      "absent": "{{name}} absent",
+      "here": "{{name}} here"
+    },
+    "leave": {
+      "asked": "{{kind}} leave asked until {{until}}: {{names}}",
+      "granted": "{{kind}} leave until {{until}}: {{names}}",
+      "kind": {
+        "sick": "Sick",
+        "family": "Family",
+        "travel": "Travel",
+        "other": "Other"
+      }
+    },
+    "saveFail": "Couldn't save attendance.",
+    "saveFailKept": "Your marks are kept.",
+    "change": "Change attendance",
+    "cancel": "Cancel",
+    "empty": {
+      "title": "No students in {{name}} yet",
+      "lead": "Attendance opens once the class has students. Move them in from Students, or admit new ones straight into {{code}}.",
+      "teacher": "Attendance opens once the office adds students to this class. Nothing to do here today.",
+      "move": "Move students in"
+    },
+    "denyWhoAny": "Your school admin can add you to this class.",
+    "reason": {
+      "label": "Reason",
+      "whyAbsent": "Why is {{name}} absent?",
+      "whyLate": "Why was {{name}} late?",
+      "parentsSee": "{{mark}} · their parents see the reason with the mark",
+      "countsAs": "Counts as",
+      "excused": "Excused",
+      "notExcused": "Not excused",
+      "excusedWord": "excused",
+      "notExcusedWord": "not excused",
+      "note": "Note (optional)",
+      "save": "Save reason",
+      "sick": "Sick",
+      "appointment": "Appointment",
+      "family": "Family",
+      "other": "Other",
+      "bus": "Bus",
+      "absentMark": "Absent",
+      "lateMark": "Late · {{time}}"
+    },
+    "savedNoteNoTime": "You can change attendance until the day closes."
   }
 }
