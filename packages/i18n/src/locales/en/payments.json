@@ -4528,6 +4528,7 @@
     "paidBy": "paid by {{name}}",
     "paid": "What it paid",
     "nowPaid": "now paid",
+    "asOf": "as of {{date}}",
     "previousDues": "Previous dues",
     "print": "Print",
     "share": "Share",
