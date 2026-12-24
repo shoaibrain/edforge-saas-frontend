@@ -13,6 +13,7 @@ import type {
   CourseResponseDto,
   GradingPeriodResponseDto,
   LeaveRequestResponseDto,
+  LessonListDto,
   SectionAttendanceResponseDto,
   SectionGradeMismatchReportDto,
   SectionResponseDto,
@@ -23,8 +24,8 @@ import type {
   StudentLeaveResponseDto,
   TimetablePeriodDto,
 } from '@aibrains/shared-types'
-import { SAMPLE, classByKey, name, relatedId, sampleStaff, sectionDto, staffDto, staffNamed, studentNamed, studentsOf, userIdOf, type SampleClass, type SampleStaff } from '.'
-import { COVERS, ENROLLED_IN_ANOTHER_GRADE, HOMEROOM_ROLL, LEAVE_KIND, STUDENT_LEAVE_KIND, LESSONS, NOT_IN_YET, PRESENT_TODAY, STAFF_LATE, STAFF_LIST, seatsIn } from './drawn'
+import { SAMPLE, classByKey, name, relatedId, sampleStaff, sampleStudent, sectionDto, staffDto, staffNamed, studentNamed, studentsOf, userIdOf, type SampleClass, type SampleStaff } from '.'
+import { COVERS, ENROLLED_IN_ANOTHER_GRADE, HOMEROOM_ROLL, LEAVE_KIND, STUDENT_LEAVE_ASKED, STUDENT_LEAVE_KIND, LESSONS, NOT_IN_YET, PERIOD_MARKS, PLANNED_TODAY, PRESENT_TODAY, STAFF_LATE, STAFF_LIST, WEEK_EVENTS, seatsIn } from './drawn'
 
 const SCHOOL = SAMPLE.school.id
 const TENANT = SAMPLE.tenant.id
@@ -33,7 +34,7 @@ const STAMP = `${SAMPLE.year.startDate}T08:00:00.000Z`
 const stamp = { createdAt: STAMP, updatedAt: STAMP }
 
 /** Mountain Standard Time all winter, UTC-7: a clock time at the school as an instant. */
-const at = (day: string, time: string) => new Date(`${day}T${time}:00.000-07:00`).toISOString()
+export const at = (day: string, time: string) => new Date(`${day}T${time}:00.000-07:00`).toISOString()
 export const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
 const weekdayOf = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay()
 export const daysBetween = (from: string, to: string): string[] => {
@@ -49,7 +50,19 @@ const isWeekend = (day: string) => weekdayOf(day) % 6 === 0
 export const isSchoolDay = (day: string) => !isWeekend(day) && !closedOn(day) && day >= SAMPLE.year.startDate && day <= SAMPLE.year.endDate
 
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const
-export function calendarDate(day: string): CalendarDateResponseDto {
+/** The day's events and what the server keeps beside each: the place, who runs it and how many are expected. */
+export function eventsOn(day: string, forStaff = true) {
+  return WEEK_EVENTS.filter((e) => e.day === day && (forStaff || !e.staff)).map((e) => ({
+    event: {
+      eventType: e.type ?? 'other', description: e.what, isAllDay: false, startTime: e.from, endTime: e.to, audience: e.staff ? 'faculty' : 'all',
+      ...(e.category && { category: e.category }), ...(e.grades && { gradeLevelScope: [...e.grades] }),
+    } satisfies CalendarDateResponseDto['calendarEvents'][number],
+    detail: { location: e.where, ...(e.run && { responsibleStaffIds: e.run.map((who) => staffNamed(who).id) }), ...(e.expected && { expectedHeadcount: e.expected }) },
+  }))
+}
+
+/** `forStaff` false leaves out what only staff see, for a parent or student. */
+export function calendarDate(day: string, forStaff = true): CalendarDateResponseDto {
   const closed = closedOn(day)
   return {
     calendarDateId: relatedId(SAMPLE.year.id, day.replaceAll('-', '')),
@@ -59,7 +72,7 @@ export function calendarDate(day: string): CalendarDateResponseDto {
     date: day,
     calendarEvents: closed
       ? [{ eventType: closed.staffWork ? 'teacher_only' : closed.from === closed.to ? 'holiday' : 'break', description: closed.name, isAllDay: true }]
-      : [{ eventType: isWeekend(day) ? 'non_instructional_day' : 'instructional_day', isAllDay: true }],
+      : [{ eventType: isWeekend(day) ? 'non_instructional_day' : 'instructional_day', isAllDay: true }, ...eventsOn(day, forStaff).map(({ event }) => event)],
     isInstructionalDay: isSchoolDay(day),
     isHoliday: !!closed && !closed.staffWork,
     isWeekend: isWeekend(day),
@@ -143,6 +156,7 @@ const leaveIdOf = (staffId: string) => relatedId(staffId, 'f0000000')
 /** Every class in every period of a school day: its subject and teacher where a screen names them, else the class alone. */
 export function periodsOn(day: string): TimetablePeriodDto[] {
   if (!isSchoolDay(day)) return []
+  const taken = takenOn(day)
   return teachingPeriods.flatMap((p, i) =>
     SAMPLE.classes.map((c): TimetablePeriodDto => {
       const cover = day === TODAY ? COVERS.find((x) => x.classKey === c.key && x.period === i + 1) : undefined
@@ -161,15 +175,41 @@ export function periodsOn(day: string): TimetablePeriodDto[] {
         room: c.room,
         staff: teacher ? [staffRef(teacher)] : [],
         cover: by && teacher ? { substituteStaffId: by.id, substituteName: name(by), leaveId: leaveIdOf(teacher.id), absentStaffId: teacher.id } : null,
-        attendanceTaken: null,
+        attendanceTaken: taken && taken.has(lesson ? lessonId(lesson) : c.id),
       }
     }),
   )
 }
 
+/** The classes marked on a day, a class with two periods once. Past days are not held, so not known. */
+const takenOn = (day: string): Set<string> | null =>
+  day < TODAY ? null : new Set(day === TODAY ? SECTIONS.filter((s) => (s.lesson ? marksOf(s.lesson) : presentIn(s.class) !== null)).map((s) => s.dto.sectionId) : [])
+
+/** A subject class's lesson plan: only what a screen names for today. */
+export function lessonList(s: SampleSection): LessonListDto {
+  const items = PLANNED_TODAY.filter((l) => l.classKey === s.class.key && l.subject === s.lesson?.subject).map((l) => ({
+    lessonId: relatedId(s.dto.sectionId, 'd0000000'), sectionId: s.dto.sectionId, title: l.title, plannedOn: TODAY, updatedAt: at(addDays(TODAY, -2), '16:00'), version: 1,
+  }))
+  return { items, coverage: { total: items.length, covered: 0, overdue: 0 } }
+}
+
 // ── Attendance ──────────────────────────────────────────────────────────────
 
 const presentIn = (c: SampleClass) => PRESENT_TODAY[c.key]
+/** A subject class's marks today. The server keeps one mark for each student, class and day, whichever period it was taken in. */
+const marksOf = (l?: Lesson) => PERIOD_MARKS.find((m) => m.classKey === l?.classKey && m.subject === l.subject)
+/** One class's day: how many are in, and when it was saved. Undefined when nobody has marked it. */
+function dayOf({ class: c, lesson }: SampleSection) {
+  if (lesson) {
+    const marks = marksOf(lesson)
+    if (!marks) return undefined
+    const late = Object.keys(marks.late).length
+    return { in: c.size - marks.absent.length, savedAt: marks.savedAt, byStatus: { present: c.size - marks.absent.length - late, absent: marks.absent.length, ...(late && { late }) } as Record<string, number> }
+  }
+  const present = presentIn(c)
+  if (present === null) return undefined
+  return { in: present, savedAt: c.key === HOMEROOM_ROLL.classKey ? HOMEROOM_ROLL.savedAt : '09:40', byStatus: { present, absent: c.size - present } as Record<string, number> }
+}
 
 export function todaySummary() {
   const a = SAMPLE.attendanceToday
@@ -192,13 +232,13 @@ export function attendanceOverview(): AttendanceOverviewResponseDto {
       return [g, { total, present, absent: recordedCount - present, recordedCount, rate: recordedCount ? Math.round((present / recordedCount) * 1000) / 10 : 0 }]
     }),
   )
-  const sections = SECTIONS.map(({ dto, class: c, lesson }) => {
-    const present = lesson ? null : presentIn(c)
-    const taken = present !== null
+  const sections = SECTIONS.map((s) => {
+    const { dto, class: c, lesson } = s
+    const marked = dayOf(s)
     return {
-      sectionId: dto.sectionId, sectionNumber: dto.sectionNumber, courseName: dto.courseName ?? '', studentCount: c.size, recordedCount: taken ? c.size : 0,
-      ...(taken && { presentCount: present, takenAt: at(TODAY, c.key === HOMEROOM_ROLL.classKey ? HOMEROOM_ROLL.savedAt : '09:40') }),
-      isComplete: taken, meetsToday: !lesson || lesson.meets.some(([d]) => d === weekdayOf(TODAY)), keepsDailyRegister: !lesson, expected: !lesson,
+      sectionId: dto.sectionId, sectionNumber: dto.sectionNumber, courseName: dto.courseName ?? '', studentCount: c.size, recordedCount: marked ? c.size : 0,
+      ...(marked && { presentCount: marked.in, takenAt: at(TODAY, marked.savedAt) }),
+      isComplete: !!marked, meetsToday: !lesson || lesson.meets.some(([d]) => d === weekdayOf(TODAY)), keepsDailyRegister: !lesson, expected: !lesson,
     }
   })
   return {
@@ -222,30 +262,35 @@ export function sectionsSummary(teacherId?: string): SectionsSummaryResponseDto 
     date: TODAY,
     termId: SAMPLE.year.terms.find((t) => TODAY >= t.startDate && TODAY <= t.endDate)?.id ?? null,
     isSchoolDay: true,
-    items: SECTIONS.filter(({ dto }) => !teacherId || dto.primaryTeacherId === teacherId).map(({ dto, class: c, lesson }) => {
-      const present = lesson ? null : presentIn(c)
+    items: SECTIONS.filter(({ dto }) => !teacherId || dto.primaryTeacherId === teacherId).map((s) => {
+      const { dto, class: c } = s
+      const marked = dayOf(s)
       return {
         sectionId: dto.sectionId, sectionName: c.name, sectionNumber: dto.sectionNumber, gradeLevel: c.gradeLevel,
         ...(dto.courseId && { courseId: dto.courseId, courseName: dto.courseName, courseCode: dto.courseCode }),
         ...(dto.primaryTeacherId && { primaryTeacherId: dto.primaryTeacherId, primaryTeacherName: dto.primaryTeacherName }),
         studentCount: c.size,
-        attendance: present === null ? { recordedCount: 0, byStatus: {} as Record<string, number>, state: 'not_started' as const } : { recordedCount: c.size, byStatus: { present, absent: c.size - present } as Record<string, number>, state: 'complete' as const },
+        attendance: marked ? { recordedCount: c.size, byStatus: marked.byStatus, state: 'complete' as const } : { recordedCount: 0, byStatus: {} as Record<string, number>, state: 'not_started' as const },
         gradebook: null,
       }
     }),
   }
 }
 
-/** A class's saved marks today. Only Grade 8 B's are drawn student by student; no other class's are served. */
+/** A class's saved marks today: Grade 8 B's homeroom and the two subject classes marked so far. No other class's are drawn student by student. */
 export function sectionAttendance(s: SampleSection, day: string): SectionAttendanceResponseDto[] {
-  if (day !== TODAY || s.lesson || s.class.key !== HOMEROOM_ROLL.classKey) return []
-  const late: Record<string, string> = HOMEROOM_ROLL.late
-  const saved = at(day, HOMEROOM_ROLL.savedAt)
+  const roll = s.lesson ? marksOf(s.lesson) : s.class.key === HOMEROOM_ROLL.classKey ? HOMEROOM_ROLL : undefined
+  if (day !== TODAY || !roll) return []
+  const late: Record<string, string> = roll.late
+  const absent: readonly string[] = roll.absent
+  const noMark: readonly string[] = 'noMark' in roll ? roll.noMark : []
+  const saved = at(day, roll.savedAt)
   return studentsOf(s.class)
-    .filter((x) => !(HOMEROOM_ROLL.noMark as readonly string[]).includes(name(x)))
+    .filter((x) => !noMark.includes(name(x)))
     .map((x) => ({
-      sectionAttendanceId: relatedId(x.id, 'ab000000'), studentId: x.id, studentName: name(x), schoolId: SCHOOL, sectionId: s.dto.sectionId, academicYearId: SAMPLE.year.id, date: day,
-      status: late[name(x)] ? ('late' as const) : (HOMEROOM_ROLL.absent as readonly string[]).includes(name(x)) ? ('absent' as const) : ('present' as const),
+      sectionAttendanceId: relatedId(x.id, s.lesson ? `ac${s.dto.sectionId.slice(2, 8)}` : 'ab000000'), studentId: x.id, studentName: name(x), schoolId: SCHOOL, sectionId: s.dto.sectionId,
+      ...(s.lesson && { courseName: s.lesson.subject }), academicYearId: SAMPLE.year.id, date: day,
+      status: late[name(x)] ? ('late' as const) : absent.includes(name(x)) ? ('absent' as const) : ('present' as const),
       ...(late[name(x)] && { checkInTime: late[name(x)] }),
       parentNotified: false, createdAt: saved, updatedAt: saved, version: 1,
     }))
@@ -278,7 +323,7 @@ export const STUDENT_LEAVE: readonly StudentLeaveResponseDto[] = SAMPLE.studentL
   const family = SAMPLE.families.find((f) => f.studentIds.includes(l.studentId))!
   return {
     leaveId: l.id, schoolId: SCHOOL, studentId: l.studentId, fromDate: l.from, toDate: l.to, days: l.schoolDays, category: STUDENT_LEAVE_KIND[l.type], status: 'pending',
-    requestedVia: 'guardian', requestedBy: family.guardians[0].id, requestedAt: at(l.askedOn, '07:30'), version: 1,
+    requestedVia: 'guardian', requestedBy: family.guardians[0].id, requestedAt: at(l.askedOn, STUDENT_LEAVE_ASKED[name(sampleStudent(l.studentId))] ?? '07:30'), version: 1,
   }
 })
 

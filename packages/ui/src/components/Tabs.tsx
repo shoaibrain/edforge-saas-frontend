@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react'
 import { motion } from 'framer-motion'
-import { cn, focusRing, focusRingInset } from '../utils'
+import { cn, focusRing } from '../utils'
 
 export interface TabItem {
   id: string
@@ -37,25 +37,21 @@ type TabsMode = 'tabs' | 'segmented'
 const ARROW_KEYS = ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End']
 
 function tabItemClasses(variant: 'line' | 'segmented', selected: boolean) {
+  if (variant === 'segmented') {
+    // The kit's segment (.ef-seg button, theme components.css): 36px, 14/600, the chosen one lifts.
+    return cn(
+      'inline-flex items-center justify-center disabled:pointer-events-none disabled:opacity-50',
+      'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--tint))]'
+    )
+  }
   return cn(
     'relative inline-flex items-center justify-center gap-2 text-sm font-medium transition-colors duration-fast ease-standard',
     'disabled:pointer-events-none disabled:opacity-50',
-    variant === 'segmented'
-      ? cn(
-          // 44px segments on phones (#717 F0b).
-          'rounded-lg px-3 py-1.5 phone:min-h-11',
-          selected
-            ? 'bg-[rgb(var(--segment-selected))] text-[rgb(var(--text-primary))] shadow-sm'
-            : 'text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))]',
-          focusRingInset
-        )
-      : cn(
-          'px-4 py-3',
-          selected
-            ? 'text-[rgb(var(--text-primary))]'
-            : 'text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))]',
-          focusRing
-        )
+    'px-4 py-3',
+    selected
+      ? 'text-[rgb(var(--text-primary))]'
+      : 'text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))]',
+    focusRing
   )
 }
 
@@ -70,11 +66,10 @@ const TabsImpl = forwardRef<HTMLDivElement, TabsProps & { mode: TabsMode }>(
     // never bleeds between two tab bars rendered on the same page.
     const underlineId = useId()
 
-    // WAI-ARIA tabs: roving tabindex + arrow/Home/End move selection between
-    // enabled tabs. Segmented controls are a group of independent toggle
-    // buttons, so they keep native Tab order and no roving behavior.
+    // WAI-ARIA tabs and radio groups (the kit's segmented control is a radiogroup):
+    // roving tabindex, and arrow/Home/End move the choice between enabled items.
     const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-      if (!isTablist || !ARROW_KEYS.includes(event.key)) return
+      if (!ARROW_KEYS.includes(event.key)) return
       const enabled = tabs.map((tab, index) => (tab.disabled ? -1 : index)).filter((index) => index >= 0)
       if (enabled.length === 0) return
       event.preventDefault()
@@ -107,13 +102,11 @@ const TabsImpl = forwardRef<HTMLDivElement, TabsProps & { mode: TabsMode }>(
     return (
       <div
         ref={ref}
-        role={isTablist ? 'tablist' : 'group'}
+        role={isTablist ? 'tablist' : 'radiogroup'}
         aria-label={ariaLabel}
         onKeyDown={handleKeyDown}
         className={cn(
-          variant === 'segmented'
-            ? 'inline-flex rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--segment-track))] p-1'
-            : 'flex border-b border-[rgb(var(--border-secondary))]',
+          variant === 'segmented' ? 'ef-seg' : 'flex border-b border-[rgb(var(--border-secondary))]',
           className
         )}
         {...props}
@@ -128,13 +121,13 @@ const TabsImpl = forwardRef<HTMLDivElement, TabsProps & { mode: TabsMode }>(
                 buttonRefs.current[index] = node
               }}
               type="button"
-              role={isTablist ? 'tab' : undefined}
+              role={isTablist ? 'tab' : 'radio'}
               id={isTablist && tab.panelId ? `${tab.panelId}-tab` : undefined}
               aria-controls={isTablist ? tab.panelId : undefined}
               aria-selected={isTablist ? selected : undefined}
-              aria-pressed={isTablist ? undefined : selected}
+              aria-checked={isTablist ? undefined : selected}
               aria-label={tab.ariaLabel}
-              tabIndex={isTablist ? (selected ? 0 : -1) : undefined}
+              tabIndex={selected || (!tabs.some((t) => t.id === value) && index === 0) ? 0 : -1}
               disabled={tab.disabled}
               onClick={() => !tab.disabled && onChange(tab.id)}
               className={tabItemClasses(variant, selected)}

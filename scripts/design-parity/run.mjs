@@ -38,8 +38,8 @@ const MAP = JSON.parse(readFileSync(new URL('./map.json', import.meta.url), 'utf
 // ── Arguments ────────────────────────────────────────────────────────────────
 const argv = process.argv.slice(2)
 const mode = argv.shift()
-if (mode !== 'parity' && mode !== 'sweep' && mode !== 'calibrate') {
-  console.error('usage: run.mjs parity|sweep|calibrate [outDir] [--screens re] [--devices a,b] [--themes a,b] [--langs en,ne] [--target design]')
+if (!['parity', 'sweep', 'calibrate', 'off-units'].includes(mode)) {
+  console.error('usage: run.mjs parity|sweep|calibrate|off-units [outDir] [--screens re] [--devices a,b] [--themes a,b] [--langs en,ne] [--target design]')
   process.exit(2)
 }
 const opts = {}
@@ -59,6 +59,7 @@ const OWN = {
   parity: /(--(design|react|diff|side)\.png|^results\.jsonl|^index\.html)$/,
   sweep: /^((sweep|wide|glass|voice)\.jsonl|index\.html|sweep\.md)$/,
   calibrate: /(--side\.png|^calibration\.(jsonl|md)|^sweep)$/,
+  'off-units': /^off-units\.jsonl$/,
 }[mode]
 for (const f of readdirSync(OUT)) if (OWN.test(f)) rmSync(join(OUT, f), { recursive: true })
 
@@ -101,10 +102,11 @@ const designServer = createServer(async (req, res) => {
     const path = normalize(decodeURIComponent((req.url || '/').split('?')[0])).replace(/^(\.\.[/\\])+/, '')
     const file = join(ROOT, path)
     if (!file.startsWith(resolve(ROOT)) || !(await stat(file)).isFile()) throw new Error('not a file')
-    res.writeHead(200, { 'content-type': MIME[extname(file)] || 'application/octet-stream' })
+    // The app page under test runs pull request code: same-origin keeps it from loading design files.
+    res.writeHead(200, { 'content-type': MIME[extname(file)] || 'application/octet-stream', 'cross-origin-resource-policy': 'same-origin' })
     res.end(await readFile(file))
   } catch {
-    res.writeHead(404); res.end('not found')
+    res.writeHead(404, { 'cross-origin-resource-policy': 'same-origin' }); res.end('not found')
   }
 })
 const designPort = Number(process.env.DESIGN_PARITY_DESIGN_PORT) || await freePort()
@@ -173,7 +175,7 @@ if (mode === 'calibrate') {
     DESIGN_PARITY_THEMES: sw.themes.join(','), DESIGN_SWEEP_LANGS: sw.langs.join(','),
   })
   code = a || b
-} else code = await playwright(mode === 'parity' ? 'design-parity' : 'design-sweep')
+} else code = await playwright({ parity: 'design-parity', sweep: 'design-sweep', 'off-units': 'design-off-units' }[mode])
 stop()
 
 // ── Report ──────────────────────────────────────────────────────────────────

@@ -1,0 +1,169 @@
+/**
+ * The states the approved screens draw on the US sample school, beyond the school as it is:
+ * `<screen id>:<state>` -> the handlers that answer before sampleSchoolHandlers does. What only
+ * depends on the time of day (a trip running, a child on board) needs no handler here: the capture's
+ * moment decides it (SAMPLE_DAYS in scripts/design-parity/common.ts).
+ *
+ * Test only: never import this from application code.
+ */
+
+import { delay, http, HttpResponse, type HttpHandler } from 'msw'
+import type { SectionAttendanceResponseDto, SendStaffMessageDto, StaffMessageSendDto } from '@aibrains/shared-types'
+import { SAMPLE, name, relatedId, studentNamed, studentsOf } from '../fixtures/sample-school'
+import { addDays, at, rosterDto, sectionById } from '../fixtures/sample-school/day'
+import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
+import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
+import { studentListItem } from '../fixtures/sample-school/students'
+import { childBus, tripAt } from '../fixtures/sample-school/transport'
+import { scoresAsked } from './sample-school'
+
+const T = '/api/academics/transport'
+const TODAY = SAMPLE.now.date
+const held = async () => {
+  await delay('infinite')
+  return HttpResponse.json({})
+}
+const noNetwork = () => HttpResponse.error()
+
+const DRIVER = 'people-transport-driver-trip'
+const PARENT = 'people-transport-parent-bus'
+const EXAMS = 'academics-exams-list'
+const SCORES = 'academics-classes-marks'
+const ROLL = 'academics-classes-rollcall'
+const CLASSES = 'academics-classes-list'
+const scores = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/exams/:examId/scores', answer)
+const exams = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/exams', answer)
+
+const failed = (what: string) => () => HttpResponse.json({ message: `${what} could not be read` }, { status: 500 })
+const forbidden = () => HttpResponse.json({ code: 'FORBIDDEN', message: 'Permission denied' }, { status: 403 })
+
+/** One class's students and its marks. The class itself is still served in every state: each draws its name. */
+const roster = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/sections/:sectionId/students', answer)
+const marks = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/section-attendance', answer)
+const saveMarks = (answer: Parameters<typeof http.post>[1]) => http.post('/api/academics/section-attendance/bulk', answer)
+/** Nothing saved yet: the moments between the first tap and the 9:41 AM save. */
+const unmarked = marks(() => HttpResponse.json({ items: [], hasMore: false }))
+const YESTERDAY = addDays(TODAY, -1)
+/** Yesterday's marks for 8 B: everyone was in but Naomi Thompson. Today's are the school's own. */
+const yesterday = marks(({ request }) => {
+  const q = new URL(request.url).searchParams
+  const s = sectionById(q.get('sectionId'))
+  if (!s || q.get('date') !== YESTERDAY) return undefined
+  const saved = at(YESTERDAY, '09:41')
+  const items = studentsOf(s.class).map((x): SectionAttendanceResponseDto => ({
+    sectionAttendanceId: relatedId(x.id, 'a9000000'), studentId: x.id, studentName: name(x), schoolId: SAMPLE.school.id, sectionId: s.dto.sectionId, academicYearId: SAMPLE.year.id, date: YESTERDAY,
+    status: name(x) === 'Naomi Thompson' ? 'absent' : 'present', parentNotified: false, createdAt: saved, updatedAt: saved, version: 1,
+  }))
+  return HttpResponse.json({ items, hasMore: false })
+})
+
+const classes = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/sections', answer)
+/** Every read the Classes page opens with, refused. */
+const noClasses = ['/api/academics/sections', '/api/academics/sections/summary', '/api/academics/sections/grade-mismatches', '/api/academics/courses', '/api/academics/attendance/overview'].map((path) => http.get(path, forbidden))
+/** Remind, both ways the server takes it: a staff message to a class's teachers, and the attendance reminder of its next release (edforge PR 2460). */
+const reminders = [
+  http.post('/api/messages/staff', async ({ request }) => {
+    const asked = (await request.json()) as SendStaffMessageDto
+    const recipients = asked.sectionIds.flatMap((sectionId): StaffMessageSendDto['recipients'] => {
+      const staffId = sectionById(sectionId)?.dto.primaryTeacherId
+      return staffId ? [{ staffId, sections: [{ sectionId, classroomPosition: 'TeacherOfRecord' }], channel: 'in_app', status: 'delivered' }] : []
+    })
+    const reached = new Set(recipients.flatMap((r) => r.sections.map((x) => x.sectionId)))
+    const sent: StaffMessageSendDto = {
+      sendId: relatedId(asked.sectionIds[0], 'aa000000'), schoolId: asked.schoolId, subject: asked.subject, body: asked.body, sectionIds: asked.sectionIds, sectionsWithoutStaff: asked.sectionIds.filter((id) => !reached.has(id)),
+      channels: ['in_app'], recipients, counts: { delivered: recipients.length, suppressed: 0, notSent: 0 }, dryRun: false, sentAt: SAMPLE.now.iso,
+    }
+    return HttpResponse.json(sent, { status: 201 })
+  }),
+  http.post('/api/academics/approvals/nudges', async ({ request }) => {
+    const { sectionIds, date } = (await request.json()) as { sectionIds: string[]; date: string }
+    return HttpResponse.json({ results: sectionIds.map((sectionId) => ({ sectionId, status: 'queued', date, teacherId: sectionById(sectionId)?.dto.primaryTeacherId })) })
+  }),
+]
+
+/** The parent screens draw Ethan alone; only `two-children` shows both of Sarah Carter's children. */
+const onlyEthan = http.get('/api/academics/students', () => HttpResponse.json({ items: [studentListItem(studentNamed('Ethan Carter'), 'office', new Set())], hasMore: false, total: 1 }))
+const bus = (answer: Parameters<typeof http.get>[1]) => http.get(`${T}/students/:studentId/bus`, answer)
+
+/** The moment and the last place the lost-signal states draw. */
+export const SIGNAL_LOST = { driver: { now: at(TODAY, '08:20'), last: at(TODAY, '08:03') }, parent: { now: at(TODAY, '08:10'), last: at(TODAY, '08:03') } } as const
+
+export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  [`${DRIVER}:default`]: [],
+  [`${DRIVER}:before`]: [],
+  [`${DRIVER}:delay`]: [],
+  [`${DRIVER}:done`]: [],
+  [`${DRIVER}:stand-in`]: [],
+  [`${DRIVER}:stopped`]: [],
+  // "Location isn't sending from either phone": the server's last place is 17 minutes old.
+  [`${DRIVER}:error`]: [http.get(`${T}/live`, () => HttpResponse.json({ items: [tripAt(SIGNAL_LOST.driver.now, SIGNAL_LOST.driver.last)] }))],
+  // The trip was read before the signal went; the places sent since don't arrive.
+  [`${DRIVER}:offline`]: [http.post(`${T}/routes/:routeId/trips/:tripId/locations`, noNetwork)],
+  [`${DRIVER}:loading`]: [http.get(`${T}/*`, held)],
+
+  [`${PARENT}:default`]: [onlyEthan],
+  [`${PARENT}:afternoon`]: [onlyEthan],
+  [`${PARENT}:late`]: [onlyEthan],
+  [`${PARENT}:not-riding`]: [onlyEthan],
+  [`${PARENT}:offline`]: [onlyEthan],
+  [`${PARENT}:on-board`]: [onlyEthan],
+  [`${PARENT}:two-children`]: [],
+  // "Last update at Maple Avenue, 8:03 AM."
+  [`${PARENT}:error`]: [onlyEthan, bus(({ params }) => HttpResponse.json({ bus: childBus(String(params.studentId), SIGNAL_LOST.parent.now, tripAt(SIGNAL_LOST.parent.now, SIGNAL_LOST.parent.last)) }))],
+  [`${PARENT}:no-bus`]: [onlyEthan, bus(() => HttpResponse.json({ bus: null }))],
+  [`${PARENT}:loading`]: [onlyEthan, bus(held)],
+
+  [`${EXAMS}:default`]: [],
+  [`${EXAMS}:big`]: [exams(({ request }) => HttpResponse.json({ items: examsFor('admin', new URL(request.url), MANY_EXAMS), hasMore: false }))],
+  [`${EXAMS}:empty`]: [exams(() => HttpResponse.json({ items: [], hasMore: false }))],
+  [`${EXAMS}:error`]: [exams(() => HttpResponse.json({ message: 'Exams could not be read' }, { status: 500 }))],
+  [`${EXAMS}:loading`]: [exams(held)],
+
+  [`${SCORES}:default`]: [],
+  [`${SCORES}:empty`]: [scores(() => HttpResponse.json({ items: [], hasMore: false }))],
+  [`${SCORES}:done`]: [scores(({ request }) => HttpResponse.json(scoresAsked(SCIENCE_SCORES_ALL, new URL(request.url))))],
+  [`${SCORES}:error`]: [scores(() => HttpResponse.json({ message: 'Scores could not be read' }, { status: 500 }))],
+  [`${SCORES}:loading`]: [scores(held)],
+
+  // Grade 8 B at 9:41 AM or later: the school's own marks are the saved roll (Owen Wright late at 9:36 AM, Simon Myers absent).
+  [`${ROLL}:default`]: [],
+  [`${ROLL}:saved`]: [],
+  [`${ROLL}:reason`]: [],
+  [`${ROLL}:changing`]: [],
+  // Math in 9 B, which nobody has marked yet.
+  [`${ROLL}:period`]: [],
+  // The capture cuts the network once the roll is read.
+  [`${ROLL}:offline`]: [],
+  [`${ROLL}:notes`]: [yesterday],
+  [`${ROLL}:cancel-ask`]: [unmarked],
+  [`${ROLL}:saving`]: [unmarked, saveMarks(held)],
+  [`${ROLL}:save-error`]: [unmarked, saveMarks(failed('Attendance'))],
+  [`${ROLL}:empty`]: [
+    unmarked,
+    roster(({ params }) => {
+      const s = sectionById(params.sectionId)
+      return s && HttpResponse.json({ ...rosterDto(s), students: [], totalCount: 0 })
+    }),
+  ],
+  [`${ROLL}:error`]: [roster(failed('The class list'))],
+  [`${ROLL}:no-access`]: [roster(forbidden), marks(forbidden)],
+  [`${ROLL}:loading`]: [roster(held)],
+
+  [`${CLASSES}:default`]: [],
+  [`${CLASSES}:not-marked`]: [],
+  // The approved screen draws `big` with the same 26 classes.
+  [`${CLASSES}:big`]: [],
+  [`${CLASSES}:to-fix`]: [],
+  [`${CLASSES}:fix-confirm`]: [],
+  [`${CLASSES}:fix-move`]: [],
+  [`${CLASSES}:searched`]: [],
+  [`${CLASSES}:no-match`]: [],
+  [`${CLASSES}:grade-menu`]: [],
+  [`${CLASSES}:grade-picked`]: [],
+  [`${CLASSES}:offline`]: [],
+  [`${CLASSES}:reminded`]: reminders,
+  [`${CLASSES}:empty`]: [classes(() => HttpResponse.json({ items: [], hasMore: false, total: 0 })), http.get('/api/academics/courses', () => HttpResponse.json({ items: [], hasMore: false, total: 0 }))],
+  [`${CLASSES}:error`]: [classes(failed('Classes'))],
+  [`${CLASSES}:no-access`]: noClasses,
+  [`${CLASSES}:loading`]: [classes(held)],
+}
