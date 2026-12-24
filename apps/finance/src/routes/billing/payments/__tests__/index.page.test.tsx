@@ -26,7 +26,7 @@ const state = vi.hoisted(() => ({
 }))
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
-vi.mock('@edforge/abac', () => ({ useFinanceFlag: () => false, useIsConcessionApprover: () => true, usePermission: () => state.canReverse }))
+vi.mock('@edforge/abac', () => ({ usePersonas: () => ['accountant'], useFinanceFlag: () => false, useIsConcessionApprover: () => true, usePermission: () => state.canReverse }))
 vi.mock('@edforge/finance-services', async (importOriginal) => {
   const actual = await importOriginal<typeof FinanceServices>()
   return {

@@ -14,7 +14,7 @@ import { state, reset, invoice, serverList } from './invoices-page-harness'
 const h = vi.hoisted(() => ({ fees: [] as unknown[] }))
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
-vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => true, usePermission: () => true }))
+vi.mock('@edforge/abac', () => ({ usePersonas: () => ['accountant'], useIsConcessionApprover: () => true, usePermission: () => true }))
 
 vi.mock('@edforge/finance-services', async (importOriginal) => {
   const actual = await importOriginal<typeof FinanceServices>()

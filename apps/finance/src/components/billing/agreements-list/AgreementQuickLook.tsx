@@ -20,8 +20,8 @@ export interface AgreementQuickLookProps {
   onClose: () => void
   returnFocus?: () => void
   onOpen: () => void
-  onPay: () => void
-  onBill: () => void
+  onPay?: () => void
+  onBill?: () => void
 }
 
 export function AgreementQuickLook({ row, calendar, lang, money, approverName, onClose, returnFocus, onOpen, onPay, onBill }: AgreementQuickLookProps) {
@@ -71,8 +71,8 @@ export function AgreementQuickLook({ row, calendar, lang, money, approverName, o
       actions={
         <div className="flex flex-wrap gap-2">
           <Button onClick={onOpen} className="flex-1">{k('quick.open')}</Button>
-          {live && row.outstanding > 0 && <Button variant="secondary" onClick={onPay}>{k('quick.pay')}</Button>}
-          {s.notBilledYet && <Button variant="secondary" onClick={onBill}>{k('quick.bill')}</Button>}
+          {onPay && live && row.outstanding > 0 && <Button variant="secondary" onClick={onPay}>{k('quick.pay')}</Button>}
+          {onBill && s.notBilledYet && <Button variant="secondary" onClick={onBill}>{k('quick.bill')}</Button>}
         </div>
       }
     >

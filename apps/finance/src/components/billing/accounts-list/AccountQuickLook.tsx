@@ -22,7 +22,8 @@ export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, 
   gradeLabel: (g: string) => string
   onClose: () => void
   returnFocus: () => void
-  onPay: () => void
+  /** Absent when the person takes no payments. */
+  onPay?: () => void
   onOpen: () => void
 }) {
   const { t } = useTranslation('payments')
@@ -61,7 +62,7 @@ export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, 
       }
       actions={
         <div className="flex flex-wrap gap-2">
-          {row.owed > 0 && <Button onClick={onPay} className="flex-1">{k('quick.pay')}</Button>}
+          {onPay && row.owed > 0 && <Button onClick={onPay} className="flex-1">{k('quick.pay')}</Button>}
           <Button variant="secondary" onClick={onOpen}>{k('quick.open')}</Button>
         </div>
       }
