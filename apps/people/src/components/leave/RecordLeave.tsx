@@ -203,7 +203,7 @@ export function RecordLeave({ schoolId, people, loading, defaultStaffId, default
               : (checking || open.length > 0) && !problem && <span className="ef-fhelp m-0" aria-live="polite">{help()}</span>}
           </div>
           <HowMuch value={length} onChange={setLength} problem={tooLong} />
-          <Why value={reason} onChange={setReason} seenBy={t('leaveBoard.record.whySeen', { name: person.staff.firstName })} placeholder={t('leaveBoard.record.whyPh')} />
+          <Why tall value={reason} onChange={setReason} seenBy={t('leaveBoard.record.whySeen', { name: person.staff.firstName })} placeholder={t('leaveBoard.record.whyPh')} />
         </>
       )}
     </DecidePanel>

@@ -3,7 +3,7 @@ import { useId, type ReactNode } from 'react'
 import { TriangleAlert } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useSchoolDate } from '@edforge/date-utils'
-import { DateInput, Segmented } from '@edforge/ui'
+import { DateInput, Segmented, cn } from '@edforge/ui'
 import { Field, Input, PlainTextarea } from '@edforge/ui/forms'
 import type { LeaveLength } from '../../lib/people'
 
@@ -46,7 +46,7 @@ export function HowMuch({ value, onChange, problem }: { value: LeaveLength; onCh
   )
 }
 
-export function Why({ value, onChange, seenBy, placeholder }: { value: string; onChange: (reason: string) => void; seenBy: string; placeholder: string }) {
+export function Why({ value, onChange, seenBy, placeholder, tall = false }: { value: string; onChange: (reason: string) => void; seenBy: string; placeholder: string; tall?: boolean }) {
   const { t } = useTranslation('people')
   return (
     <Field label={t('leaveBoard.ask.why')} optionalText={seenBy}>
@@ -57,7 +57,7 @@ export function Why({ value, onChange, seenBy, placeholder }: { value: string; o
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
         data-clarity-mask="true"
-        className="block field-sizing-content min-h-10 w-full rounded-[var(--radius-sm)] border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-3 py-2 text-sm leading-5.5 text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))] focus:border-transparent focus:outline-2 focus:outline-solid focus:outline-[rgb(var(--tint))] touch:min-h-11 phone:min-h-16.5 touch:py-2.5 touch:text-base touch:leading-5.5"
+        className={cn('block field-sizing-content w-full rounded-[var(--radius-sm)] border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-3 py-2 text-sm leading-5.5 text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))] focus:border-transparent focus:outline-2 focus:outline-solid focus:outline-[rgb(var(--tint))] touch:py-2.5 touch:text-base touch:leading-5.5', tall ? 'min-h-18' : 'min-h-10 touch:min-h-11 phone:min-h-16.5')}
       />
     </Field>
   )
