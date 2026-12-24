@@ -19,6 +19,7 @@ export {
   type CalendarRead,
   type CalendarViewer,
   type FeedResult,
+  type ItemFold,
   type LayerState,
   type ReadOptions,
   type StatusTone,
@@ -35,4 +36,5 @@ export {
   type DayEntry,
   type DayRun,
 } from './week-layout'
+export { dayRows, periodAt, scheduleGroups, type ScheduleDay, type ScheduleGroup } from './schedule'
 export { keepTogether } from './words'
