@@ -164,7 +164,7 @@ export async function seedWide({ call, bundle, today, apply = false, log = () =>
     // The list covers at most 42 days, so ask for the entry's own day.
     const found = await read(`/schools/${sid}/calendar-events?from=${event.date}&to=${event.date}`)
     if (list(found.events ?? found).some((e) => e.title === event.title)) kept(what)
-    else await write(what, 'POST', `/schools/${sid}/calendar-events`, event, { headers: { 'Idempotency-Key': await stableUuid(`edf-seed-event:${sid}:${event.title}:${event.date}`) } })
+    else await write(what, 'POST', `/schools/${sid}/calendar-events`, event, { ...(event.kind === 'fees' && { as: 'accountant' }), headers: { 'Idempotency-Key': await stableUuid(`edf-seed-event:${sid}:${event.title}:${event.date}`) } })
   }
 
   return report
