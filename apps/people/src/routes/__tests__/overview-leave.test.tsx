@@ -28,7 +28,7 @@ vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
 const viewer = vi.hoisted(() => ({ decides: true }))
 vi.mock('@edforge/abac', async () => {
   const { createContext } = await import('react')
-  return { ABACContext: createContext(null), useIsTenantAdmin: () => viewer.decides, useIsSchoolLead: () => true, usePermission: (action: string) => action === 'view' || viewer.decides }
+  return { ABACContext: createContext(null), useAcadFlag: () => false, useIsTenantAdmin: () => viewer.decides, useIsSchoolLead: () => true, usePermission: (action: string) => action === 'view' || viewer.decides }
 })
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'PABSON' }) }))
 vi.mock('@edforge/date-utils', async (orig) => ({

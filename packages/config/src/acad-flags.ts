@@ -46,6 +46,8 @@ export const ACAD_UI_FLAGS = {
   acadExamReads: 'internal',
   acadPhoneReads: 'internal',
   acadSectionsSetup: 'internal',
+  /** Students on the Leave page: a request has no page to be answered on yet. */
+  acadStudentLeaveQueue: 'sample',
 } as const satisfies Record<string, AcadFlagState>
 
 export type AcadFlag = keyof typeof ACAD_UI_FLAGS

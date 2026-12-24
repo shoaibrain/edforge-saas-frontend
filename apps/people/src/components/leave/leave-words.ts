@@ -12,9 +12,7 @@ export function useLeaveWords() {
   const n = (v: number) => localDigits(v, i18n.language)
 
   /** "Feb 12", "Feb 12 to 16", "Feb 26 to Mar 2"; a Bikram Sambat range names its month last, "12 to 16 Falgun". */
-  const range = ({ leave }: Pick<LeaveRow, 'leave'>) => {
-    const from = leaveStart(leave)
-    const to = leaveEnd(leave)
+  const dates = (from: string, to: string) => {
     if (from === to) return format(from, 'monthDay')
     const oneMonth = schoolMonthOf(from, kind).from === schoolMonthOf(to, kind).from
     return t('leaveBoard.range', {
@@ -22,6 +20,8 @@ export function useLeaveWords() {
       to: oneMonth && kind === 'ad' ? n(dayNumber(to, kind)) : format(to, 'monthDay'),
     })
   }
+
+  const range = ({ leave }: Pick<LeaveRow, 'leave'>) => dates(leaveStart(leave), leaveEnd(leave))
 
   /** "Personal", and for half a day "Personal · morning". */
   const type = ({ leave }: Pick<LeaveRow, 'leave'>) => {
@@ -32,12 +32,12 @@ export function useLeaveWords() {
   }
 
   /** "Asked 2 days ago". */
-  const asked = ({ leave }: Pick<LeaveRow, 'leave'>) => {
-    const day = schoolDayOf(leave.createdAt)
+  const asked = (at: string | undefined) => {
+    const day = schoolDayOf(at)
     if (!day) return undefined
     const ago = Math.max(0, daysBetween(day, today).length - 1)
     return ago < 2 ? t(`leaveBoard.asked.${ago ? 'yesterday' : 'today'}`) : t('leaveBoard.asked.days', { count: ago, n: n(ago) })
   }
 
-  return { n, range, type, asked }
+  return { n, dates, range, type, asked }
 }

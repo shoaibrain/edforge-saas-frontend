@@ -92,23 +92,26 @@ export interface QueueSectionProps {
   count?: number
   /**
    * `lead` (default): the section heading in the display face ("Waiting for
-   * you 3"). `group`: the quiet group heading ("Away today").
+   * you 3"). `quiet`: the same size in the secondary colour, as the student
+   * queue draws all its headings. `group`: the small group heading ("Away today").
    */
-  heading?: 'lead' | 'group'
+  heading?: 'lead' | 'quiet' | 'group'
   /** The quiet line under the rows ("The principal decides leave. You can read each request."). */
   footnote?: ReactNode
   /** The last row of a long group: "8 more". */
   more?: { label: string; onPress: () => void }
+  /** What follows the rows with no gap: how fresh they are. */
+  after?: ReactNode
   children: ReactNode
   className?: string
 }
 
-export function QueueSection({ title, count, heading = 'lead', footnote, more, children, className }: QueueSectionProps) {
+export function QueueSection({ title, count, heading = 'lead', footnote, more, after, children, className }: QueueSectionProps) {
   const id = useId()
   return (
     <section aria-labelledby={id} className={cn('mb-6', className)}>
-      {heading === 'lead' ? (
-        <h2 id={id} className="ef-display m-0 mx-1 mb-2 text-lg leading-6.5 font-semibold">
+      {heading !== 'group' ? (
+        <h2 id={id} className={cn('ef-display m-0 mx-1 mb-2 text-lg leading-6.5 font-semibold', heading === 'quiet' && cn('flex items-baseline gap-1.5', secondary))}>
           {title}
           {count !== undefined && <span className="font-normal"> {count}</span>}
         </h2>
@@ -137,6 +140,7 @@ export function QueueSection({ title, count, heading = 'lead', footnote, more, c
         )}
       </ul>
       {footnote && <p className="m-0 mx-4 mt-1.5 text-xs leading-4 text-[rgb(var(--text-tertiary))]">{footnote}</p>}
+      {after}
     </section>
   )
 }
@@ -196,7 +200,7 @@ export function QueueRow({
           )}
         >
           {title}
-          {tag && <span className={cn('ms-1.5 text-sm font-normal', secondary)}>{tag}</span>}
+          {tag && <> <span className={cn('text-sm leading-5.5 font-normal', secondary)}>{tag}</span></>}
         </span>
         {sub && <span className={cn('block text-phone-footnote leading-4.5', secondary)}>{sub}</span>}
         {asked && <span className="block text-phone-footnote leading-5.5 text-[rgb(var(--text-primary))]">{asked}</span>}
@@ -361,6 +365,8 @@ export interface QueueMonthNavProps {
   today?: { label: string; onPress: () => void }
   /** Pills at the end of the bar (Everyone, Month · List). */
   end?: ReactNode
+  /** The student queue's bar: 44px high, its month a little lighter. */
+  compact?: boolean
   className?: string
 }
 
@@ -374,13 +380,13 @@ export const queuePill = cn(
   focusRing,
 )
 
-export function QueueMonthNav({ title, previous, next, today, end, className }: QueueMonthNavProps) {
+export function QueueMonthNav({ title, previous, next, today, end, compact = false, className }: QueueMonthNavProps) {
   return (
-    <div className={cn('mb-3 flex items-center gap-2 py-2.5', className)}>
+    <div className={cn('mb-3 flex items-center', compact ? 'min-h-11 gap-2.5' : 'gap-2 py-2.5', className)}>
       <button type="button" className={circle} aria-label={previous.label} onClick={previous.onPress}>
         <ChevronLeft aria-hidden="true" className="h-5 w-5" />
       </button>
-      <b className="min-w-30 text-center text-phone-body font-bold">{title}</b>
+      <b className={cn('min-w-30 text-center text-phone-body', compact ? 'font-semibold' : 'font-bold')}>{title}</b>
       <button type="button" className={circle} aria-label={next.label} onClick={next.onPress}>
         <ChevronRight aria-hidden="true" className="h-5 w-5" />
       </button>

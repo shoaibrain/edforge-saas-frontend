@@ -1664,7 +1664,8 @@
       "today": "Asked today",
       "yesterday": "Asked yesterday",
       "days_one": "Asked {{n}} day ago",
-      "days_other": "Asked {{n}} days ago"
+      "days_other": "Asked {{n}} days ago",
+      "todayAt": "Asked today {{time}}"
     },
     "sub": {
       "waiting": "{{n}} waiting",
@@ -1700,7 +1701,34 @@
     "everyone": "Everyone",
     "view": "Month or list",
     "viewMonth": "Month",
-    "viewList": "List"
+    "viewList": "List",
+    "students": "Students",
+    "student": {
+      "error": "Couldn't load student leave",
+      "loading": "Loading student leave…",
+      "waitingForYou": "{{n}} waiting for you",
+      "classes": "{{first}} and {{rest}}",
+      "started": "{{name}}’s leave started today and is still waiting.",
+      "startedYou": "{{name}}’s leave started today and is still waiting for you.",
+      "next": "{{name}}’s leave is the next to start, on {{day}}.",
+      "last": "{{name}}’s leave is the one left for you, for {{day}}.",
+      "approved": "Approved, coming up",
+      "inClass": "In {{class}}",
+      "homeroom": "Waiting for {{class}}’s homeroom teacher",
+      "onDay": "{{name}} · {{class}}",
+      "unnamed": "Student",
+      "days_one": "{{n}} school day",
+      "days_other": "{{n}} school days",
+      "emptyTitle": "No student leave waiting",
+      "empty": "When a family asks for leave, it arrives here. You can also record leave a family asked for in person.",
+      "recordFor": "Record leave for a student",
+      "category": {
+        "sick": "Sick",
+        "family": "Family",
+        "travel": "Travel",
+        "other": "Other"
+      }
+    }
   },
   "attendance": {
     "desktop": {

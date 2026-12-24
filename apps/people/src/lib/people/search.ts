@@ -78,6 +78,8 @@ export function validateProfileSearch(raw: Raw): ProfileSearch {
 }
 
 export interface LeaveSearch {
+  /** Whose leave; absent = the first the viewer may see. */
+  whose?: 'students'
   /** The month shown: any day in it, YYYY-MM-DD; absent = this month. */
   month?: string
   /** The month as a list; absent = the board. */
@@ -94,6 +96,7 @@ export interface LeaveSearch {
 
 export function validateLeaveSearch(raw: Raw): LeaveSearch {
   return {
+    whose: oneOf(raw.whose, ['students'] as const),
     month: isoDay(raw.month),
     view: oneOf(raw.view, ['list'] as const),
     dept: str(raw.dept),

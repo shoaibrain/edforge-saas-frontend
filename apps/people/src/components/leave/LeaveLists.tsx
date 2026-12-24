@@ -35,7 +35,7 @@ export function WaitingList({ rows, decides, daysKnown, photoOf }: {
           row={r}
           photoUrl={photoOf(r.leave.staffId)}
           sub={[type(r), range(r), r.days >= 1 && daysKnown(r) && t('leaveBoard.days', { count: r.days, n: n(r.days) })].filter(Boolean).join(' · ')}
-          asked={asked(r)}
+          asked={asked(r.leave.createdAt)}
         />
       ))}
     </QueueSection>

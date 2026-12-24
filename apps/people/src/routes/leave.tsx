@@ -1,5 +1,5 @@
 /**
- * People › Leave (/people/leave?month&view&dept&rec&who&day): who is away,
+ * People › Leave (/people/leave?whose&month&view&dept&rec&who&day): who is away,
  * when, and what is still asked.
  *
  * What waits for an answer and who is away today, beside the month (a phone
@@ -7,31 +7,34 @@
  * admin decide and record leave; a vice principal reads. A row opens the
  * person's own leave, where a request is answered. Everyone else has no staff
  * leave to see here. The school's leave is read once around today, and once
- * more for a month outside that (`useBoardLeave`).
+ * more for a month outside that (`useBoardLeave`). The students' leave is
+ * `StudentLeave`; `useWhoseLeave` says who is offered which.
  */
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { Trans, useTranslation } from '@edforge/i18n'
 import { formatSchoolTime, localDigits, useSchoolDate } from '@edforge/date-utils'
-import { useIsSchoolLead } from '@edforge/abac'
 import { useDockPlace } from '@edforge/config/dock-place'
-import { EmptyLine, ErrorState, InlineAlert, MobilePageFrame, NoAccess, OfflineLine, QueueListSkeleton, QueueMonthSkeleton, QueueSplit, Segmented, cn, useIsPhone, useOnlineStatus, useQueueDevice } from '@edforge/ui'
+import { EmptyLine, ErrorState, InlineAlert, MobilePageFrame, NoAccess, OfflineLine, QueueListSkeleton, QueueMonthSkeleton, QueueSplit, cn, useIsPhone, useOnlineStatus, useQueueDevice } from '@edforge/ui'
 import { useActiveSchoolId } from '../stores/app.store'
 import { usePeopleRoster, useSchoolDays } from '../hooks/usePeopleData'
 import { useBoardLeave } from '../hooks/useBoardLeave'
 import { useRecordLeave } from '../hooks/useLeaveDecisions'
 import { useStaffRights } from '../hooks/useStaffRights'
+import { useWhoseLeave } from '../hooks/useWhoseLeave'
 import { MANY_WAITING, awayRows, calendarKindOf, departmentsOf, inDepartment, leaveEnd, leaveGroups, leaveRows, leaveStart, leaveSummary, monthLabel, monthName, schoolMonthOf, waitingRows, type LeaveRow, type LeaveSearch } from '../lib/people'
+import { LeaveFrame, type WhoseChoice } from '../components/leave/LeaveFrame'
 import { AwayToday, LeaveByWeek, WaitingList } from '../components/leave/LeaveLists'
 import { LeaveGrid, LeaveMonth } from '../components/leave/LeaveMonth'
 import { useLeaveWords } from '../components/leave/leave-words'
+import { StudentLeave } from '../components/leave/StudentLeave'
 import { RecordLeave, type RecordLeaveInput } from '../components/leave/RecordLeave'
 import { PhoneRecordLeave } from './phone/PhoneRecordLeave'
 
 const QUIET_BUTTON = 'ef-btn bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))] touch:text-base touch:leading-5.5'
 
-function LeavePlace() {
+function StaffLeave({ whose }: { whose: WhoseChoice }) {
   const { t, i18n } = useTranslation('people')
   const locale = i18n.language?.startsWith('ne') ? 'ne' : 'en'
   const navigate = useNavigate()
@@ -96,9 +99,6 @@ function LeavePlace() {
           t('leaveBoard.sub.away', { n: n(sums.awayToday) }),
           t('leaveBoard.sub.month', { n: n(sums.month) }),
         ].join(' · ')
-  const whose = (
-    <Segmented aria-label={t('leaveBoard.whose')} value="staff" onChange={() => undefined} options={[{ value: 'staff', label: t('leaveBoard.staff') }]} className="mb-5" />
-  )
   const monthProps = { month, today, rows: rows.filter(inDept), schoolDays, closures, closuresKnown: read.closuresKnown(month.from, month.to) }
 
   const body = () => {
@@ -113,7 +113,7 @@ function LeavePlace() {
     }
     const notes = (
       <>
-        {!online && read.asOf && <OfflineLine offline className="mb-3" asOf={formatSchoolTime(new Date(read.asOf), { language: i18n.language })} />}
+        {!online && read.asOf && <OfflineLine offline savesHere={false} className="mb-3" asOf={formatSchoolTime(new Date(read.asOf), { language: i18n.language })} />}
         {read.truncated && <InlineAlert variant="warning" className="mb-5">{t('leaveBoard.truncated')}</InlineAlert>}
       </>
     )
@@ -154,47 +154,38 @@ function LeavePlace() {
     )
   }
 
-  if (phone) {
-    return (
-      <MobilePageFrame chrome="root" title={t('leaveBoard.title')}>
-        <div className="-mt-3">
-          <p className="m-0 mb-3.5 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{sub}</p>
-          {whose}
-          {body()}
-        </div>
-      </MobilePageFrame>
-    )
-  }
-  return (
-    <div className="px-8 pt-2 pb-8 touch:px-6">
-      <header className="mb-5 flex items-start gap-4">
-        <div className="min-w-0 flex-1">
-          <h1 className="m-0 touch:text-2xl touch:leading-7.5">{t('leaveBoard.title')}</h1>
-          <p className="m-0 mt-1 text-sm leading-5">{sub}</p>
-        </div>
-        {canDecideLeave && (device === 'desktop' || offDock) && !recording && (
-          <button type="button" className={cn('mt-3', asks ? QUIET_BUTTON : 'ef-btn filled')} onClick={record}>
-            <Plus aria-hidden="true" />
-            {t('leaveBoard.record.open')}
-          </button>
-        )}
-      </header>
-      {whose}
-      {body()}
-    </div>
+  const action = canDecideLeave && !phone && (device === 'desktop' || offDock) && !recording && (
+    <button type="button" className={cn('mt-3', asks ? QUIET_BUTTON : 'ef-btn filled')} onClick={record}>
+      <Plus aria-hidden="true" />
+      {t('leaveBoard.record.open')}
+    </button>
   )
+  return <LeaveFrame sub={sub} action={action} whose={whose}>{body()}</LeaveFrame>
 }
 
 export default function LeavePage() {
   const { t } = useTranslation('people')
   const phone = useIsPhone()
+  const navigate = useNavigate()
   const schoolId = useActiveSchoolId()
-  const isLead = useIsSchoolLead(schoolId)
-  const rec = (useSearch({ strict: false }) as LeaveSearch).rec
+  const options = useWhoseLeave(schoolId)
+  const search = useSearch({ strict: false }) as LeaveSearch
+  const picked = useRef(false)
   if (!schoolId) return null
-  if (!isLead) {
+  if (options.length === 0) {
     const refused = <NoAccess page={t('leaveBoard.title')} title={t('leaveBoard.noAccess')} who={t('leaveBoard.leadsOnly')} />
     return phone ? <MobilePageFrame chrome="root" title={t('leaveBoard.title')}>{refused}</MobilePageFrame> : refused
   }
-  return phone && rec ? <PhoneRecordLeave /> : <LeavePlace />
+  const value = options.find((o) => o === search.whose) ?? options[0]!
+  const whose: WhoseChoice = {
+    options,
+    value,
+    picked,
+    onChange: (next) => {
+      picked.current = true
+      void navigate({ to: '/leave', search: { whose: next === 'students' ? next : undefined, month: search.month }, replace: true })
+    },
+  }
+  if (value === 'students') return <StudentLeave schoolId={schoolId} whose={whose} />
+  return phone && search.rec ? <PhoneRecordLeave /> : <StaffLeave whose={whose} />
 }

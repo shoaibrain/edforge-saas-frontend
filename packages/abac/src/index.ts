@@ -13,6 +13,7 @@ export { patternGrants } from './server-permissions'
 export {
   can,
   canAccess,
+  rolesAtSchool,
   getPermissions,
   getSchoolsWithPermission,
   canAccessEntity,

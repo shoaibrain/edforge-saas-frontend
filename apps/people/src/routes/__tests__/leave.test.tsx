@@ -152,8 +152,7 @@ describe('what it says', () => {
     ])
     expect(people(await section('Away today'))).toEqual(['Ryan DoyleTraining', 'Allison PorterSick', 'Jasmine GarciaPersonal · morning'])
     expect(screen.getByText('3 waiting · 3 away today · 9 this month')).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: 'Staff' })).toBeChecked()
-    expect(screen.queryByRole('radio', { name: 'Students' })).toBeNull()
+    expect(screen.queryByRole('radiogroup', { name: 'Whose leave' })).toBeNull()
   })
 
   it('a row opens the person’s own leave', async () => {
@@ -280,7 +279,8 @@ describe('states', () => {
     net.online = false
     open('Principal')
     await section(/^Waiting for you/)
-    expect(screen.getByText(/^As of .* · offline/)).toBeInTheDocument()
+    expect(screen.getByText(/^As of .* · offline$/)).toBeInTheDocument()
+    expect(screen.queryByText(/save on this phone/)).toBeNull()
   })
 
   it('many waiting: the oldest three, and a line that says how many there are', async () => {
