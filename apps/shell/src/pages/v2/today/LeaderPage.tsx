@@ -165,7 +165,8 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     const need = office ? lateBillsNeed(late.count, late.amount, money, oldest.data?.items?.[0]?.daysLate) : null
     const desk = office && till ? counterWords({ count: till.totalCount, total: till.netCollected, asOf: now, latest: office ? latestOf(latest.data?.items, settings.timezone ?? undefined) : [] }, money) : null
     return {
-      loading: day.state === 'loading' || enrolled.state === 'loading',
+      // With no current year (404) the year's reads are never asked, so they are not waited for.
+      loading: day.state === 'loading' || year.isLoading || (!!yearId && enrolled.state === 'loading'),
       eyebrow: leaderEyebrow(now) ?? '',
       sentence: allMarkedSentence(attendance, enrolled) ?? leadSentence(attendance.in, enrolled) ?? '',
       figures: leadFigures({
@@ -189,7 +190,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
           ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], failed: { what: 'payments', retry: () => void refetchTill() } }]
           : [...staffBlock(away, href), ...weekBlock(ahead, href, calm)],
     }
-  }, [toWrite, today, away, ahead, attendance, latest.data, oldest.data, settings.timezone, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href])
+  }, [year.isLoading, yearId, toWrite, today, away, ahead, attendance, latest.data, oldest.data, settings.timezone, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href])
 
   return (
     <>
