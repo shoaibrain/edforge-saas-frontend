@@ -21,7 +21,7 @@ import type {
   WorkspaceSettingsResponseDto,
 } from '@aibrains/shared-types'
 import data from './sample-school.json' with { type: 'json' }
-import { JOINED_ON, LEFT_ON, NOT_IN_YET, NO_HOMEROOM_TEACHER, STAFF_LIST, seatsIn } from './drawn'
+import { DRAWN_TITLE, JOINED_ON, LEFT_ON, NOT_IN_YET, NO_HOMEROOM_TEACHER, STAFF_LIST, seatsIn } from './drawn'
 
 export interface SampleClass { id: string; key: string; name: string; short: string; gradeLevel: string; section: string; size: number; homeroomStaffId: string; room: string }
 export interface SampleStaff {
@@ -184,7 +184,7 @@ export function staffDto(p: SampleStaff): StaffResponseDto {
     primarySchoolId: SAMPLE.school.id,
     primarySchoolName: SAMPLE.school.name,
     role: p.role,
-    title: drawn?.job ?? p.job.replace(', ', ' · '),
+    title: drawn?.job ?? DRAWN_TITLE[name(p)] ?? p.job.replace(', ', ' · '),
     ...(drawn && { departmentId: departmentId(drawn.department), departmentName: drawn.department }),
     ...(drawn?.phone && { phone: drawn.phone }),
     ...(signsIn && { userId: userIdOf(p) }),
