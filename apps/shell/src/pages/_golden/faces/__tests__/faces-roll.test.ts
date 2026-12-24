@@ -9,9 +9,9 @@ describe('Faces golden roll (locked academics-classes-rollcall, Grade 8 B)', () 
     expect(roll[0].name).toBe('Ethan Carter')
   })
 
-  it('draws Owen Wright late at 10:12 AM and Simon Myers absent, as the default frame', () => {
+  it('draws Owen Wright late at 9:36 AM and Simon Myers absent, as the default frame', () => {
     const roll = facesRoll('default')
-    expect(roll.find((e) => e.name === 'Owen Wright')).toMatchObject({ attendanceEventCategoryDescriptor: 'Tardy', arrivalTime: '2027-02-10T10:12:00-07:00' })
+    expect(roll.find((e) => e.name === 'Owen Wright')).toMatchObject({ attendanceEventCategoryDescriptor: 'Tardy', arrivalTime: '2027-02-10T09:36:00-07:00' })
     expect(roll.find((e) => e.name === 'Simon Myers')?.attendanceEventCategoryDescriptor).toBe('Unexcused Absence')
   })
 

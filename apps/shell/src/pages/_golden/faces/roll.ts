@@ -23,7 +23,7 @@ export function facesRoll(state: FacesState): AttendanceRollEntry[] {
   return CLASS.flatMap((name, i): AttendanceRollEntry[] => {
     if (i === ON_LEAVE) return []
     const e: AttendanceRollEntry = { personId: uuid(i), name, firstName: name.split(' ')[0], rollNumber: i + 1, photoUrl: null, attendanceEventCategoryDescriptor: 'In Attendance' }
-    if (i === OWEN) return [{ ...e, attendanceEventCategoryDescriptor: 'Tardy', arrivalTime: at('10:12') }]
+    if (i === OWEN) return [{ ...e, attendanceEventCategoryDescriptor: 'Tardy', arrivalTime: at('09:36') }]
     if (i === SIMON) return [state === 'changing' ? { ...e, attendanceEventCategoryDescriptor: 'Tardy', arrivalTime: at('10:46') } : { ...e, attendanceEventCategoryDescriptor: 'Unexcused Absence' }]
     if (state === 'notes' && i === NAOMI) return [{ ...e, note: 'Absent yesterday' }]
     if (state === 'notes' && i === WYATT) return [{ ...e, note: 'Family note' }]

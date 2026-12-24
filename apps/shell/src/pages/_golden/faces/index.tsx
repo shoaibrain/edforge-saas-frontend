@@ -6,8 +6,9 @@
  */
 import { useMemo, useState } from 'react'
 import { useRouterState } from '@tanstack/react-router'
-import { useDockPlace } from '@edforge/config/dock-place'
-import { MobilePageFrame, RollCall, useIsPhone, useShellTaskBarShown, useTaskFrame, type AttendanceMarkChange } from '@edforge/ui'
+import { UserCheck } from 'lucide-react'
+import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
+import { cn, EmptyState, RollCall, useIsPhone, useShellTaskBarShown, useTaskFrame, type AttendanceMarkChange } from '@edforge/ui'
 import { FACES_STATES, TIME_ZONE, at, facesRoll, type FacesState } from './roll'
 
 function readState(search: Record<string, unknown>): FacesState {
@@ -23,6 +24,7 @@ function TaskChrome() {
 }
 
 export default function FacesGolden() {
+  useFramePage()
   const state = useRouterState({ select: (s) => readState(s.location.search as Record<string, unknown>) })
   const [roll, setRoll] = useState(() => facesRoll(state))
   const mark = (c: AttendanceMarkChange) =>
@@ -34,13 +36,31 @@ export default function FacesGolden() {
   const empty = state === 'empty'
   const sub = useMemo(
     () => (
-      <p className={taskBar ? 'mb-4 mt-2 text-phone-footnote text-[rgb(var(--text-secondary))]' : 'mb-4 mt-1 text-phone-subhead text-[rgb(var(--text-secondary))]'}>
-        {empty ? 'Wednesday, February 10, 2027 · no students yet' : 'Wednesday, February 10, 2027 · 17 students'}
+      <p
+        className={
+          taskBar
+            ? 'mb-4 mt-2 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]'
+            : phone
+              ? 'mb-4 mt-3.5 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]'
+              : 'mb-4 mt-1 text-sm leading-5 text-[rgb(var(--text-secondary))]'
+        }
+      >
+        {empty ? 'Wednesday, February 10, 2027' : 'Wednesday, February 10, 2027 · 17 students'}
       </p>
     ),
-    [taskBar, empty],
+    [taskBar, empty, phone],
   )
-  const body = (
+  const body = empty ? (
+    <>
+      {sub}
+      <EmptyState
+        size="page"
+        icon={<UserCheck />}
+        title="No students in Grade 8 B yet"
+        description="Attendance opens once the office adds students to this class. Nothing to do here today."
+      />
+    </>
+  ) : (
     <>
       {sub}
       <RollCall
@@ -55,12 +75,12 @@ export default function FacesGolden() {
         pending={state === 'offline'}
         saved={saved}
         changeNote={
-          state === 'changing' ? 'Changing the 10:12 AM save. Simon Myers came in at 10:46 AM, so his parents’ 11:00 AM message says he’s late, not absent.' : undefined
+          state === 'changing' ? 'Changing the 9:41 AM save. Simon Myers came in at 10:46 AM, so his parents’ 11:00 AM message says he’s late, not absent.' : undefined
         }
-        savedNote="Saved at 10:41 AM. Parents of absent students get a message at 11:00 AM. You can change attendance until the day closes."
+        savedNote="Saved at 9:41 AM. Parents of absent students get a message at 11:00 AM. You can change attendance until the day closes."
         onAddReason={() => undefined}
         onCancel={() => window.history.back()}
-        notes={state === 'notes' ? ['Absent yesterday: Naomi Thompson', 'Note from Wyatt Campbell’s family: leaves at 1:00 PM for the dentist.'] : undefined}
+        notes={state === 'notes' ? ['Absent yesterday: Naomi Thompson', "Note from Wyatt Campbell's family: leaves at 1:00 PM for the dentist."] : undefined}
         leaveLine={empty ? undefined : 'Sick leave asked until Friday: Zoe Morris'}
         viewerId="golden"
         locale="en-US"
@@ -69,17 +89,20 @@ export default function FacesGolden() {
       />
     </>
   )
-  if (saved && phone) {
-    return (
-      <MobilePageFrame chrome="pushed" title={title} hideTabBar back={{ label: 'Grade 8 B', onPress: () => window.history.back() }}>
-        <div>{body}</div>
-      </MobilePageFrame>
-    )
-  }
+  // The task column is 760 wide on touch screens (the frame's ipadMax); a desktop task runs the pane's width.
   return (
-    <div className="mx-auto w-full max-w-190 px-4 pt-6 md:px-8 md:[--attendance-bleed:2rem] lg:max-w-none">
+    <div className={cn('mx-auto w-full md:[--attendance-bleed:2rem] touch:max-w-190', !taskBar && 'pt-2')}>
       {!saved && <TaskChrome />}
-      {!taskBar && <h1 className="ef-display text-phone-title1 font-[650] leading-8.5 text-[rgb(var(--text-primary))]">{title}</h1>}
+      {!taskBar && (
+        <div className="flex items-start gap-4">
+          <h1 className="ef-display m-0 flex-1 text-3xl font-[650] leading-9 text-[rgb(var(--text-primary))]">{title}</h1>
+          {saved && !phone && (
+            <button type="button" className="mt-1.5 text-sm font-semibold leading-5.5 text-[rgb(var(--tint))]" onClick={() => undefined}>
+              Change attendance
+            </button>
+          )}
+        </div>
+      )}
       {body}
     </div>
   )
