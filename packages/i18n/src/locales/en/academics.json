@@ -6558,6 +6558,8 @@
       "title": "Earlier years",
       "year": "Academic year {{year}}",
       "sub": "{{count}} exams · all published"
-    }
+    },
+    "stage": "Stage",
+    "stepOf": "step {{n}} of {{total}}"
   }
 }
