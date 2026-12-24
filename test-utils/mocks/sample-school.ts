@@ -2,7 +2,7 @@
  * MSW handlers that serve the US sample school (test-utils/fixtures/sample-school): the reads the
  * shell, Students, Classes, Take attendance, the staff directory and Today open with, holding the
  * figures those approved screens draw (fixtures/sample-school/drawn.ts). Module worlds (accounts,
- * residence, buses, marks) join here as each module's screens are built against the approved design.
+ * residence, marks) join here as each module's screens are built against the approved design.
  *
  *   sampleSchoolHandlers()                                     the school, for a unit test
  *   sampleSchoolHandlers({ persona: 'teacher', drawn: true })  as one persona sees it, lists in the
@@ -12,8 +12,8 @@
  */
 
 import { http, HttpResponse, type HttpHandler } from 'msw'
-import { PLATFORM_ATTENDANCE_COUNTING_POLICY } from '@aibrains/shared-types'
-import type { AttendancePolicyResponseDto, DashboardSummary, SchoolConfigResponseDto, StaffAttendanceDayDto, StaffAttendanceEntryDto } from '@aibrains/shared-types'
+import { BUS_LOCATION_CONSENT_VERSION, PLATFORM_ATTENDANCE_COUNTING_POLICY } from '@aibrains/shared-types'
+import type { AttendancePolicyResponseDto, DashboardSummary, ExamScoreResponseDto, SchoolConfigResponseDto, StaffAttendanceDayDto, StaffAttendanceEntryDto, TripViewDto } from '@aibrains/shared-types'
 import {
   SAMPLE,
   academicYearDto,
@@ -21,6 +21,7 @@ import {
   enrollmentDto,
   familyListItem,
   name,
+  relatedId,
   schoolDto,
   sessionPersona,
   staffDto,
@@ -54,7 +55,10 @@ import {
 } from '../fixtures/sample-school/day'
 import { LESSONS, LEFT_ON, MONEY_TODAY } from '../fixtures/sample-school/drawn'
 import { LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY } from '../fixtures/sample-school/money'
+import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt } from '../fixtures/sample-school/transport'
 import { byName, duplicateCandidates, movementsBetween, secondRecords, studentListItem, studentsListed, studentsViewOf } from '../fixtures/sample-school/students'
+import { examsFor, readsExams } from '../fixtures/sample-school/exams'
+import { GRADING_POLICY, SCIENCE_PAPER, SCIENCE_SCORES } from '../fixtures/sample-school/scores'
 import { approvalsInbox, schoolSearch } from '../fixtures/sample-school/waiting'
 
 const A = '/api/academics'
@@ -65,6 +69,8 @@ export interface SampleSchoolOptions {
   persona?: string
   /** Lists come in the order the approved screens draw them, whatever sort the page asks for: for captures only. */
   drawn?: boolean
+  /** The moment the page is read (ISO), when it isn't the school's own `now`: it decides which bus trip is running. */
+  now?: string
 }
 
 function page<T>(rows: readonly T[], url: URL, fallbackLimit = 50) {
@@ -73,6 +79,11 @@ function page<T>(rows: readonly T[], url: URL, fallbackLimit = 50) {
   const end = start + Math.max(1, limit)
   const hasMore = end < rows.length
   return { items: rows.slice(start, end), hasMore, ...(hasMore ? { lastEvaluatedKey: String(end) } : {}), total: rows.length }
+}
+/** One paper's or one student's scores, as the page asks for them. */
+export function scoresAsked(all: readonly ExamScoreResponseDto[], url: URL) {
+  const is = (key: string, value: string) => !url.searchParams.get(key) || url.searchParams.get(key) === value
+  return page(all.filter((x) => is('examCourseId', x.examCourseId) && is('enrollmentId', x.enrollmentId)), url, 100)
 }
 const csv = (url: URL, key: string) => (url.searchParams.get(key) ?? '').split(',').filter(Boolean)
 /** Another day's attendance is not in the sample school: 404, never today's figures under another date. */
@@ -114,9 +125,9 @@ const policy = (): AttendancePolicyResponseDto => ({ schoolId: SAMPLE.school.id,
 
 /**
  * The switches the approved screens take as on, each one whose data this school holds. A module's own
- * switches (buses, residence, library) join with its data: on without it, its pages would only fail.
+ * switches (residence, library) join with its data: on without it, its pages would only fail.
  */
-const SWITCHES_ON = { acadStudentLeave: true, acadApprovalsInbox: true, acadCalendarEventDetail: true, acadFamilyCount: true }
+const SWITCHES_ON = { acadStudentLeave: true, acadApprovalsInbox: true, acadCalendarEventDetail: true, acadFamilyCount: true, acadTransport: true, acadBusTracking: true }
 const refused = (code: string) => HttpResponse.json({ code, message: 'Permission denied' }, { status: 403 })
 /** Who the server lets read the school's money: no persona named is a test's own office reader. */
 const readsMoney = (persona?: string) => !persona || ['admin', 'principal', 'vice-principal', 'accountant'].includes(persona)
@@ -132,18 +143,21 @@ function paymentsSummary(from: string, to: string) {
 }
 const lateBills = (): Pick<DashboardSummary, 'invoicesByStatus' | 'overdue' | 'truncated'> => ({ invoicesByStatus: { overdue: MONEY_TODAY.late.count }, overdue: MONEY_TODAY.late.amount, truncated: false })
 
-export function sampleSchoolHandlers({ persona, drawn = false }: SampleSchoolOptions = {}): HttpHandler[] {
+export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.iso }: SampleSchoolOptions = {}): HttpHandler[] {
   const students = SAMPLE.students
   const view = studentsViewOf(persona)
   const me = persona && persona !== 'visitor' ? sessionPersona(persona).persona : undefined
   const exits = Object.keys(LEFT_ON).length
   const family = persona === 'parent' || persona === 'student'
   let day = staffAttendanceDay()
+  let trip = tripAt(now)
+  let consent = me?.staffId && SAMPLE_ROUTES.some((r) => r.driverStaffId === me.staffId) ? consentOf(me.staffId) : null
+  const ownChildren = persona === 'parent' ? new Set(SAMPLE.families.find((f) => f.guardians.some((g) => g.id === me?.guardianId))?.studentIds) : null
 
   const studentRows = (url: URL) => {
     const include = new Set(csv(url, 'include'))
     // The second records come last: the approved list draws none of them among its rows, only behind To fix.
-    const rows = [...studentsListed(view).map((s) => studentListItem(s, view, include)), ...(view === 'leader' ? secondRecords(include) : [])]
+    const rows = [...studentsListed(view).filter((s) => !ownChildren || ownChildren.has(s.id)).map((s) => studentListItem(s, view, include)), ...(view === 'leader' ? secondRecords(include) : [])]
     return drawn ? rows : url.searchParams.get('sort') === 'name' ? rows.sort(byName) : rows
   }
   const classOf = new Map(students.map((s) => [s.id, s.classId]))
@@ -171,6 +185,9 @@ export function sampleSchoolHandlers({ persona, drawn = false }: SampleSchoolOpt
     if (q.length < 2) return HttpResponse.json({ code: 'SEARCH_QUERY_INVALID', message: 'q must be 2 to 100 characters' }, { status: 400 })
     return HttpResponse.json({ schoolId: params.schoolId, q, groups: find(q, Number(url.searchParams.get('limit') ?? 5)) })
   }
+
+  const tripEnded = () => HttpResponse.json({ code: 'TRANSPORT_TRIP_ENDED', message: 'This trip has ended; stop sending its location' }, { status: 409 })
+  const running = (tripId: unknown) => trip?.tripId === tripId
 
   return [
     http.get('/api/schools/:schoolId', ({ params, request }) => (params.schoolId === SAMPLE.school.id ? HttpResponse.json(schoolDto()) : notFound(new URL(request.url).pathname))),
@@ -221,6 +238,22 @@ export function sampleSchoolHandlers({ persona, drawn = false }: SampleSchoolOpt
       return HttpResponse.json({ items: STUDENT_LEAVE.filter((l) => (!status || l.status === status) && studentsListed(view).some((s) => s.id === l.studentId)) })
     }),
     http.get(`${A}/students/:studentId/leave-requests`, ({ params }) => HttpResponse.json({ items: STUDENT_LEAVE.filter((l) => l.studentId === params.studentId) })),
+
+    http.get(`${A}/exams`, ({ request }) => (readsExams(persona) ? HttpResponse.json(page(examsFor(persona, new URL(request.url)), new URL(request.url))) : refused('FORBIDDEN'))),
+    // One paper is held, with its scores: any other exam's are not answered.
+    http.get(`${A}/exams/:examId/courses`, ({ params }) => (!readsExams(persona) ? refused('FORBIDDEN') : params.examId === SCIENCE_PAPER.examId ? HttpResponse.json({ items: [SCIENCE_PAPER], hasMore: false }) : undefined)),
+    http.get(`${A}/exams/:examId/scores`, ({ params, request }) => {
+      if (!readsExams(persona)) return refused('FORBIDDEN')
+      return params.examId === SCIENCE_PAPER.examId ? HttpResponse.json(scoresAsked(SCIENCE_SCORES, new URL(request.url))) : undefined
+    }),
+    http.get(`${A}/grading-policies`, () => (readsExams(persona) || family ? HttpResponse.json([GRADING_POLICY]) : refused('FORBIDDEN'))),
+    // The exam itself. Its timetable and progress (`view`) belong to the exam's own screens and are not answered here.
+    http.get(`${A}/exams/:examId`, ({ params, request }) => {
+      if (!readsExams(persona)) return refused('FORBIDDEN')
+      const url = new URL(request.url)
+      const exam = !url.searchParams.has('view') && examsFor(persona, new URL(url.pathname, url)).find((e) => e.examId === params.examId)
+      return exam ? HttpResponse.json(exam) : notFound(url.pathname)
+    }),
 
     http.get(`${A}/approvals/inbox`, () => (family ? refused('FORBIDDEN') : HttpResponse.json(approvalsInbox(persona, view)))),
     http.get(`${A}/schools/:schoolId/search`, search((q, limit) => schoolSearch.academics(q, limit, view))),
@@ -280,7 +313,11 @@ export function sampleSchoolHandlers({ persona, drawn = false }: SampleSchoolOpt
     ),
     // The screens count all 438 as enrolled, the three who left included; `byStatus` tells them apart.
     http.get(`${A}/schools/:schoolId/years/:yearId/enrollments/summary`, () => HttpResponse.json({ totalEnrolled: students.length, byGradeLevel: byGrade(), byStatus: { active: students.length - exits, withdrawn: exits } })),
-    http.get(`${A}/schools/:schoolId/years/:yearId/enrollments`, ({ request }) => HttpResponse.json(page(students.map(enrollmentDto), new URL(request.url), 200))),
+    http.get(`${A}/schools/:schoolId/years/:yearId/enrollments`, ({ request }) => {
+      const url = new URL(request.url)
+      const is = (key: string, value: string) => !url.searchParams.get(key) || url.searchParams.get(key) === value
+      return HttpResponse.json(page(students.map(enrollmentDto).filter((e) => is('gradeLevel', e.gradeLevel) && is('status', e.status)), url, 200))
+    }),
     http.get(`${A}/schools/:schoolId/movements`, ({ params, request }) => {
       const url = new URL(request.url)
       const from = url.searchParams.get('from') ?? SAMPLE.year.startDate
@@ -290,6 +327,45 @@ export function sampleSchoolHandlers({ persona, drawn = false }: SampleSchoolOpt
       return HttpResponse.json({ schoolId: params.schoolId, from, to, counts: { entries: rows.length - left, exits: left }, ...page(rows, url, 100) })
     }),
     http.get(`${A}/schools/:schoolId/families`, ({ request }) => HttpResponse.json(page(SAMPLE.families.map(familyListItem), new URL(request.url)))),
+
+    http.get(`${A}/transport/vehicles`, () => (family ? refused('PERMISSION_DENIED') : HttpResponse.json({ items: SAMPLE_BUSES }))),
+    http.get(`${A}/transport/routes`, () => (family ? refused('PERMISSION_DENIED') : HttpResponse.json({ items: SAMPLE_ROUTES }))),
+    http.get(`${A}/transport/routes/:routeId`, ({ params, request }) => {
+      if (family) return refused('PERMISSION_DENIED')
+      const route = SAMPLE_ROUTES.find((r) => r.routeId === params.routeId)
+      return route ? HttpResponse.json(route) : notFound(new URL(request.url).pathname)
+    }),
+    // Bus 2's trip only: Bus 1's and Bus 3's are not held, so a leader's list of the morning's trips is not whole yet.
+    http.get(`${A}/transport/live`, () => (family ? refused('TRANSPORT_LIVE_SCHOOL_ONLY') : HttpResponse.json({ items: trip ? [trip] : [] }))),
+    http.get(`${A}/transport/students/:studentId/bus`, ({ params, request }) => {
+      const id = String(params.studentId)
+      if (ownChildren && !ownChildren.has(id)) return HttpResponse.json({ code: 'STUDENT_NOT_FOUND', message: 'No such student at this school' }, { status: 404 })
+      const bus = childBus(id, now, trip)
+      return bus ? HttpResponse.json({ bus }) : notFound(new URL(request.url).pathname)
+    }),
+    http.get(`${A}/transport/location-consent`, () => (me?.staffId ? HttpResponse.json({ consentVersion: BUS_LOCATION_CONSENT_VERSION, consent }) : refused('TRANSPORT_NOT_STAFF'))),
+    http.put(`${A}/transport/location-consent`, () => {
+      if (!me?.staffId) return refused('TRANSPORT_NOT_STAFF')
+      consent = consentOf(me.staffId, now)
+      return HttpResponse.json(consent)
+    }),
+    http.post(`${A}/transport/routes/:routeId/trips`, async ({ params, request }) => {
+      const route = SAMPLE_ROUTES.find((r) => r.routeId === params.routeId)
+      if (!route) return HttpResponse.json({ code: 'TRANSPORT_ROUTE_NOT_FOUND', message: 'No such route at this school' }, { status: 404 })
+      if (!me?.staffId || route.driverStaffId !== me.staffId) return refused('TRANSPORT_NOT_ROUTE_DRIVER')
+      if (!consent) return HttpResponse.json({ code: 'TRANSPORT_CONSENT_NEEDED', message: 'Agree to share your location before starting a trip' }, { status: 409 })
+      if (trip) return HttpResponse.json({ code: 'TRANSPORT_TRIP_RUNNING', message: 'A trip is already running on this route; end it first' }, { status: 409 })
+      const { direction } = (await request.json()) as Pick<TripViewDto, 'direction'>
+      trip = { routeId: route.routeId, tripId: relatedId(route.routeId, 'b7000009'), direction, startedAt: now, vehicleId: route.vehicleId, stale: true }
+      return HttpResponse.json(trip, { status: 201 })
+    }),
+    http.post(`${A}/transport/routes/:routeId/trips/:tripId/locations`, ({ params }) => (running(params.tripId) ? HttpResponse.json({ kept: true }) : tripEnded())),
+    http.delete(`${A}/transport/routes/:routeId/trips/:tripId`, ({ params }) => {
+      if (!running(params.tripId)) return tripEnded()
+      if (persona !== 'admin' && me?.staffId !== BUS_2_ROUTE.driverStaffId) return refused('TRANSPORT_NOT_TRIP_DRIVER')
+      trip = null
+      return new HttpResponse(null, { status: 204 })
+    }),
 
     http.get('/api/staff', ({ request }) => HttpResponse.json(page((drawn ? staffInOrder : SAMPLE.staff).map(staffDto), new URL(request.url), 100))),
     // Before staff/:staffId, which would read "summary" as an id.

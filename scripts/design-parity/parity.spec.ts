@@ -32,7 +32,7 @@ for (const s of screens()) {
           const design = await context.newPage()
           await design.setViewportSize(viewport(d))
           const url = designUrl(s, d, theme, s.lang ?? 'en')
-          await openDesign(design, url)
+          await openDesign(design, url, s)
           const designMasks = await gapMasks(design, s.gaps, 'design')
           const designMarks = await design.evaluate(landmarks, (s.gaps ?? []).map((g) => g.design).filter(Boolean))
           await design.evaluate(flattenFaces)
