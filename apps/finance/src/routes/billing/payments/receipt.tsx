@@ -66,6 +66,9 @@ const ShareGlyph = (props: LucideProps) => <Share {...props} style={DOCK_GLYPH} 
 
 const FINANCE: readonly string[] = ['admin', 'principal', 'vice-principal', 'accountant', 'parent']
 
+/** The server puts the request's id in front of an approved refund's reason; a person reads only the reason. */
+const refundReason = (reason?: string) => reason?.replace(/^Refund request [0-9a-f]{8}-[0-9a-f-]{27}:\s*/i, '')
+
 export default function FinanceReceiptPage() {
   const { paymentId } = useParams({ strict: false }) as { paymentId: string }
   const schoolId = useAppStore((s) => s.activeSchoolId)
@@ -307,7 +310,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
       </div>
       <div className="rcp-sub mt-2.5">
         {status === 'refunded' && lastRefund
-          ? [k('refundedBy', { method, date: shortDate(lastRefund.refundedAt ?? lastRefund.createdAt) }), lastRefund.reason].filter(Boolean).join(' · ')
+          ? [k('refundedBy', { method, date: shortDate(lastRefund.refundedAt ?? lastRefund.createdAt) }), refundReason(lastRefund.reason)].filter(Boolean).join(' · ')
           : status === 'cancelled'
             ? receipt.voidReason
               ? k('voidedWhy', { reason: receipt.voidReason })
@@ -396,7 +399,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
             <Fact
               key={r.id}
               title={shortDate(r.refundedAt ?? r.createdAt)}
-              sub={[r.reason, r.status === 'completed' ? null : refundWord(r.status, t).label].filter(Boolean).join(' · ')}
+              sub={[refundReason(r.reason), r.status === 'completed' ? null : refundWord(r.status, t).label].filter(Boolean).join(' · ')}
               value={plain(-r.amount)}
             />
           ))}
@@ -435,7 +438,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
   return (
     <div className="rcp" ref={setPage}>
       {!isPhone && (
-        <div className="touch:hidden">
+        <div className="pointer-coarse:hidden">
           <div className="rcp-head">
           <div className="min-w-0 flex-1">
             <h1 className="rcp-title" data-head-at-rest="">{k('title', { number })}</h1>
