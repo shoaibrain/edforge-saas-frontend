@@ -9,7 +9,7 @@ import type { ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type * as FinanceServices from '@edforge/finance-services'
-import { state, reset, invoice, serverList } from './invoices-page-harness'
+import { state, reset, invoice, serverList, serverTotals } from './invoices-page-harness'
 
 const h = vi.hoisted(() => ({ fees: [] as unknown[] }))
 
@@ -22,6 +22,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     ...actual,
     useAcademicYears: () => ({ data: [{ yearId: 'y-2083', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }], isLoading: false }),
     useInvoicesInfinite: (...a: Parameters<typeof serverList>) => serverList(...a),
+    useInvoiceTotals: (...a: Parameters<typeof serverTotals>) => serverTotals(...a),
     useDashboardSummary: () => ({ data: state.summary, isLoading: false }),
     useGradingPeriods: () => ({ data: [] }),
     useFeeStructures: () => ({ data: h.fees }),
