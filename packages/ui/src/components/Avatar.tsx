@@ -1,23 +1,25 @@
 /**
  * One Avatar for every person in EdForge (R-63, A-1 photo first).
  *
- * What it shows, in order: the person's own photo, else the school's photo of
- * them, else today's generated picture (`avatarUrl`, seeded by their UUID),
- * else their initials on `background-tertiary`, about a third of the circle
- * high (40px circle, 14px letters, as the review's `.ef-av`). A photo loads
- * lazily and fades in over `--duration-fast` once it arrives (instantly under
- * Reduce Motion) on top of the generated picture or the initials, which hold
- * its place until then and stay beneath it, so the fade never dips to an
- * empty circle. Every real photo is masked from session replay
+ * What it shows, in order (I-7): the person's own photo, else the school's
+ * photo of them, else their initials on `background-tertiary`, about a third
+ * of the circle high (40px circle, 14px letters, as the kit's `.ef-av`). Never
+ * a drawn face: a generated `/avatar/v1/` picture passed as `src` shows the
+ * initials instead. A photo loads lazily and fades in over `--duration-fast`
+ * once it arrives (instantly under Reduce Motion) on top of the initials,
+ * which hold its place until then and stay beneath it, so the fade never dips
+ * to an empty circle. Every real photo is masked from session replay
  * (`data-clarity-mask`, D-14).
  *
- * `official` is for school papers (ID and admit cards, exam hall sheets): the
- * real photo or an empty photo box, never a generated picture or initials.
+ * `official` is for school papers (ID cards, driver licenses, exam hall
+ * sheets): the school photo, else the initials on the paper's own light
+ * ground, the same in every theme because a paper isn't themed (kit photoOf).
+ * Never a silhouette or a drawn face.
  */
 import { useState, type ImgHTMLAttributes } from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '../utils'
-import { PHOTO_PRIVACY_ATTRIBUTES, avatarUrl, isGeneratedAvatar, type AvatarKind } from '../avatar'
+import { PHOTO_PRIVACY_ATTRIBUTES, isGeneratedAvatar, type AvatarKind } from '../avatar'
 import { Monogram, personInitialsOf } from './Monogram'
 
 const avatarVariants = cva(
@@ -57,16 +59,13 @@ export interface AvatarProps
   photoUrl?: string | null
   /** The school's photo of the person, used when they have none of their own. */
   schoolPhotoUrl?: string | null
-  /** The person's UUID (studentId, staffId, userId): seeds the generated picture. */
+  /** @deprecated Seeded the generated picture, which I-7 retired; kept so callers don't spread it onto the img. */
   personId?: string | null
-  /** Picks the generated style: adventurer for students, lorelei for staff and users. @default 'user' */
+  /** @deprecated As `personId`. */
   personKind?: AvatarKind
-  /**
-   * A ready URL, as `personPicture()` builds it: a photo, or a generated
-   * `/avatar/v1/` picture. Prefer `photoUrl` + `personId`.
-   */
+  /** A ready URL, as `personPicture()` builds it. Only a real photo shows; a generated `/avatar/v1/` one gives the initials. */
   src?: string
-  /** On a school paper: the real photo or an empty photo box, nothing else. */
+  /** On a school paper: the school photo, else the initials on the paper's own light ground. */
   official?: boolean
   /**
    * The person's name is already written beside the avatar (a row, a header):
@@ -85,8 +84,8 @@ export function Avatar({
   name,
   photoUrl,
   schoolPhotoUrl,
-  personId,
-  personKind = 'user',
+  personId: _personId,
+  personKind: _personKind,
   src,
   official = false,
   size,
@@ -103,8 +102,6 @@ export function Avatar({
   const given = clean(src)
   const photos = [clean(photoUrl), clean(schoolPhotoUrl), given && !isGeneratedAvatar(given) ? given : undefined]
   const photo = photos.find((url): url is string => !!url && !failed.has(url))
-  const generatedCandidate = official ? undefined : (given && isGeneratedAvatar(given) ? given : avatarUrl(personKind, personId))
-  const generated = generatedCandidate && !failed.has(generatedCandidate) ? generatedCandidate : undefined
   const photoShown = !!photo && loaded === photo
 
   const silent = decorative || alt === '' || imgProps['aria-hidden'] === true || imgProps['aria-hidden'] === 'true'
@@ -113,24 +110,11 @@ export function Avatar({
 
   return (
     <span
-      className={cn(avatarVariants({ size, shape }), className)}
-      data-avatar={photo ? 'photo' : generated ? 'generated' : official ? 'empty' : 'initials'}
+      className={cn(avatarVariants({ size, shape }), official && 'sp-initials', className)}
+      data-avatar={photo ? 'photo' : 'initials'}
       {...(silent ? { 'aria-hidden': true } : label ? { role: 'img', 'aria-label': label } : {})}
     >
-      {generated && (
-        <img
-          src={generated}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          draggable={false}
-          onError={() => fail(generated)}
-          className="h-full w-full object-cover"
-        />
-      )}
-      {!generated && !official && (
-        <Monogram text={initials} className="font-semibold text-[rgb(var(--text-secondary))]" />
-      )}
+      <Monogram text={initials} className={cn('font-semibold', !official && 'text-[rgb(var(--text-secondary))]')} />
       {photo && (
         <img
           key={photo}

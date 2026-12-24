@@ -246,7 +246,7 @@ export function Modal({
           leaveTo="opacity-0"
         >
           <div
-            className="fixed inset-0 bg-[rgb(var(--background-overlay)/0.50)] backdrop-blur-sm"
+            className="ef-sheet-scrim"
             aria-hidden="true"
           />
         </TransitionChild>

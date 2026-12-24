@@ -10,7 +10,7 @@
  * uat yet is not drawn: there is no dead button.
  */
 import type { LucideIcon } from 'lucide-react'
-import { CalendarDays, ClipboardCheck, Clock, Coins, CalendarX, CreditCard, FileText, GraduationCap, Home, LayoutGrid, MessageSquare, Presentation, Receipt, Settings, Store, UserCheck, UsersRound, Wallet } from 'lucide-react'
+import { BookOpen, CalendarDays, ClipboardCheck, Clock, Coins, CalendarX, CreditCard, FileText, GraduationCap, Home, LayoutGrid, MessageSquare, Presentation, Receipt, Settings, Store, UserCheck, UsersRound, Wallet } from 'lucide-react'
 import type { PlaceGlyphId } from '@edforge/ui'
 import { hasV2Page, isPlaceWired } from './nav-v2-pages'
 import type { UserIdentity } from '@edforge/types'
@@ -112,8 +112,8 @@ export const ON_UAT: Readonly<Record<string, string | null>> = {
   '/settings/leave-edforge': null,
 }
 
-/** A family's Today on uat is the family overview. */
-const TODAY_ON_UAT: Partial<Record<V2Role, string>> = { parent: '/parent-portal' }
+/** A role's own pages on uat: a family's Today is the family overview, and its calendar isn't there yet (/calendar sends a parent to attendance). */
+const ROLE_ON_UAT: Partial<Record<V2Role, Readonly<Record<string, string | null>>>> = { parent: { today: '/parent-portal', calendar: null } }
 
 /** Routes on uat that no design place names, and the place that owns them until their pages go. */
 const OWNED_ON_UAT: Readonly<Record<string, string>> = {
@@ -121,16 +121,24 @@ const OWNED_ON_UAT: Readonly<Record<string, string>> = {
   '/finance/agreements': 'accounts',
   '/finance/credit-notes': 'accounts',
   '/parent-portal': 'today',
+  '/student-portal': 'today',
 }
 
 /** A place's route on uat for a role, or null when it has no page there yet. */
 export function routeOnUat(placeId: string, role: V2Role): string | null {
   // A v2 page built for the role opens at the design's route (pages/v2/<place>), once the router shows it there.
   if (isPlaceWired(placeId) && hasV2Page(placeId, role)) return ROUTES[placeId] ?? null
-  if (placeId === 'today' && TODAY_ON_UAT[role]) return TODAY_ON_UAT[role]!
+  const own = ROLE_ON_UAT[role]
+  if (own && placeId in own) return own[placeId]
   const route = ROUTES[placeId]
   if (!route) return null
   return route in ON_UAT ? ON_UAT[route] : route
+}
+
+/** Sign-in lands on /home: where a role's Today is another page on uat (a parent's family overview), that page, so Today is lit. */
+export function todayRedirect(role: V2Role | null): string | null {
+  const today = role ? routeOnUat('today', role) : null
+  return today && today !== '/home' ? today : null
 }
 
 /**
@@ -175,12 +183,14 @@ const META: Readonly<Record<string, PlaceMeta>> = {
   people: { labelKey: 'people', icon: UsersRound, permission: STAFF_VIEW },
   finance: { labelKey: 'finance', icon: Wallet, permission: BILLING_VIEW },
   calendar: { labelKey: 'calendar', icon: CalendarDays, permission: { action: 'view', resource: 'calendar' } },
-  settings: { labelKey: 'settings', icon: Settings, permission: { action: 'view', resource: 'settings' } },
+  // Settings opens Your profile, which every role has (pages/SettingsPage), so it asks for no permission.
+  settings: { labelKey: 'settings', icon: Settings },
   messages: { labelKey: 'messages', icon: MessageSquare, requiresActiveSchool: true },
   'academics-overview': { labelKey: 'overview', icon: LayoutGrid, permission: STUDENTS_VIEW },
   students: { labelKey: 'students', icon: GraduationCap, permission: STUDENTS_VIEW, requiresActiveSchool: true },
   classes: { labelKey: 'classes', icon: Presentation, permission: { action: 'view', resource: 'classes' }, requiresActiveSchool: true },
   exams: { labelKey: 'exams', icon: ClipboardCheck, permission: { action: 'view', resource: 'assessments' }, requiresActiveSchool: true },
+  curriculum: { labelKey: 'curriculum', icon: BookOpen, permission: { action: 'view', resource: 'courses' }, requiresActiveSchool: true },
   staff: { labelKey: 'staff', icon: UserCheck, permission: STAFF_VIEW, requiresActiveSchool: true },
   leave: { labelKey: 'leave', icon: CalendarX, permission: STAFF_VIEW, requiresActiveSchool: true },
   'staff-attendance': { labelKey: 'attendance', icon: Clock, permission: STAFF_VIEW, requiresActiveSchool: true, requiresSchoolFeature: 'staffAttendance' },
@@ -346,6 +356,36 @@ export function v2Lit(pathname: string, role: V2Role): V2Lit {
     }
   }
   return { place: null }
+}
+
+export interface V2Side {
+  /** Above the rule: the role's dock places, then its more. */
+  above: string[]
+  /** Under the rule: Messages and Settings (app/host.js `LAST`). */
+  below: string[]
+  /** The module that opens in place, when the lit page is one of a module in the role's dock. */
+  module?: V2Module
+  /** The open module's pages, as v2NavGroups names them (`<module>:<place>`). */
+  pages: string[]
+  /** The lit entry: a place of the role's own, or a page of the open module; null lights none. */
+  lit: string | null
+}
+
+/**
+ * What the desktop sidebar draws for a path (app/host.js `sidebar`): the role's dock and more above the
+ * rule, Messages and Settings under it, and the module whose page you are on open in place with its pages.
+ */
+export function v2Side(pathname: string, role: V2Role): V2Side {
+  const own = rolePlaces(role)
+  const { module, place } = v2Lit(pathname, role)
+  const m = module ? modulePlaces(module, role) : null
+  return {
+    above: [...own.dock, ...own.more].map((p) => p.id),
+    below: own.last.map((p) => p.id),
+    module,
+    pages: m ? [...m.dock, ...m.more].map((p) => `${module}:${p.id}`) : [],
+    lit: module && place ? `${module}:${place}` : place,
+  }
 }
 
 function toNavItem(place: V2Place): NavItem {
