@@ -25,8 +25,8 @@ import {
   schoolDto,
   sessionPersona,
   staffDto,
-  studentDto,
   workspaceSettingsDto,
+  type SampleStudent,
 } from '../fixtures/sample-school'
 import {
   SECTIONS,
@@ -55,7 +55,8 @@ import {
   todaySummary,
 } from '../fixtures/sample-school/day'
 import { LESSONS, LEFT_ON, MONEY_TODAY } from '../fixtures/sample-school/drawn'
-import { LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY } from '../fixtures/sample-school/money'
+import { LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY, invoicesFor } from '../fixtures/sample-school/money'
+import { FALL_CARD, attendanceSummaryOf, classesOf, daysOf, enrollmentsOf, familyView, gradesOf, papersOf, profileOf, readsPart, studentRecord, type RECORD_READERS } from '../fixtures/sample-school/record'
 import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt } from '../fixtures/sample-school/transport'
 import { byName, duplicateCandidates, movementsBetween, secondRecords, studentListItem, studentsListed, studentsViewOf } from '../fixtures/sample-school/students'
 import { examsFor, readsExams } from '../fixtures/sample-school/exams'
@@ -128,7 +129,7 @@ const policy = (): AttendancePolicyResponseDto => ({ schoolId: SAMPLE.school.id,
  * The switches the approved screens take as on, each one whose data this school holds. A module's own
  * switches (residence, library) join with its data: on without it, its pages would only fail.
  */
-const SWITCHES_ON = { acadStudentLeave: true, acadApprovalsInbox: true, acadCalendarEventDetail: true, acadFamilyCount: true, acadLessonLog: true, acadTransport: true, acadBusTracking: true }
+const SWITCHES_ON = { acadStudentLeave: true, acadApprovalsInbox: true, acadCalendarEventDetail: true, acadFamilyCount: true, acadLessonLog: true, acadStudentDocuments: true, acadTransport: true, acadBusTracking: true }
 const refused = (code: string) => HttpResponse.json({ code, message: 'Permission denied' }, { status: 403 })
 /** Who the server lets read the school's money: no persona named is a test's own office reader. */
 const readsMoney = (persona?: string) => !persona || ['admin', 'principal', 'vice-principal', 'accountant'].includes(persona)
@@ -187,6 +188,16 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     return HttpResponse.json({ schoolId: params.schoolId, q, groups: find(q, Number(url.searchParams.get('limit') ?? 5)) })
   }
 
+  /** One part of one student's record: refused to a role that may not read it, a 404 for someone else's child, and unanswered where the school holds nothing for that student. */
+  const record = (part: keyof typeof RECORD_READERS | undefined, answer: (s: SampleStudent, url: URL) => object | undefined) => ({ params, request }: { params: Record<string, unknown>; request: Request }) => {
+    if (persona === 'visitor' || (part && !readsPart(part, persona))) return refused('FORBIDDEN')
+    const url = new URL(request.url)
+    const s = students.find((x) => x.id === params.studentId && (!ownChildren || ownChildren.has(x.id)) && (persona !== 'student' || x.id === me?.studentId))
+    if (!s) return notFound(url.pathname)
+    const body = answer(s, url)
+    return body && HttpResponse.json(body)
+  }
+
   const tripEnded = () => HttpResponse.json({ code: 'TRANSPORT_TRIP_ENDED', message: 'This trip has ended; stop sending its location' }, { status: 409 })
   const running = (tripId: unknown) => trip?.tripId === tripId
 
@@ -229,10 +240,29 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     }),
     // Before students/:studentId, which would read "duplicate-candidates" as an id.
     http.get(`${A}/students/duplicate-candidates`, () => HttpResponse.json(view === 'leader' ? duplicateCandidates() : { items: [], hasMore: false, total: 0 })),
-    http.get(`${A}/students/:studentId`, ({ params, request }) => {
-      const s = students.find((x) => x.id === params.studentId)
-      return s ? HttpResponse.json(studentDto(s)) : notFound(new URL(request.url).pathname)
+    http.get(`${A}/students/:studentId`, record(undefined, studentRecord)),
+    http.get(`${A}/students/:studentId/profile`, record(undefined, profileOf)),
+    http.get(`${A}/students/:studentId/sections`, record('classwork:view', classesOf)),
+    http.get(`${A}/students/:studentId/enrollment`, record('enrollment:view', enrollmentsOf)),
+    http.get(`${A}/students/:studentId/attendance/summary`, record('attendance:view', attendanceSummaryOf)),
+    http.get(`${A}/students/:studentId/grades`, record('grades:view', gradesOf)),
+    http.get(`${A}/students/:studentId/family`, (info) => (persona === 'student' ? refused('FAMILIES_STAFF_ONLY') : record(undefined, (s) => familyView(s, ownChildren))(info))),
+    http.get(`${A}/students/:studentId/documents`, record(undefined, (s) => {
+      const items = papersOf(s, persona)
+      return items && { items }
+    })),
+    http.get(`${A}/section-attendance/student/:studentId`, record('attendance:view', (s, url) => {
+      const q = url.searchParams
+      return daysOf(s, { sectionId: q.get('sectionId'), from: q.get('startDate') ?? undefined, to: q.get('endDate') ?? undefined })
+    })),
+    // One student's cards. An exam's whole set is not held.
+    http.get(`${A}/result-cards`, ({ request }) => {
+      if (!readsPart('result-cards:view', persona)) return refused('FORBIDDEN')
+      const q = new URL(request.url).searchParams
+      if (q.get('enrollmentId') !== FALL_CARD.enrollmentId || q.has('examId')) return undefined
+      return HttpResponse.json({ items: q.get('status') === 'draft' ? [] : [FALL_CARD], hasMore: false })
     }),
+    http.get(`${A}/result-cards/:cardId`, ({ params }) => (!readsPart('result-cards:view', persona) ? refused('FORBIDDEN') : params.cardId === FALL_CARD.cardId ? HttpResponse.json(FALL_CARD) : undefined)),
 
     http.get(`${A}/leave-requests`, ({ request }) => {
       const status = new URL(request.url).searchParams.get('status')
@@ -414,16 +444,18 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const url = new URL(request.url)
       return ['studentId', 'familyId', 'search'].some((k) => url.searchParams.has(k)) ? undefined : HttpResponse.json(page(PAYMENTS_TODAY, url))
     }),
-    // The late ones, asked for as late. The year's other invoices are not held, so any other question is not answered.
+    // The late ones, asked for as late, and the year's for the student whose record is drawn. The other invoices are not held, so any other question is not answered.
     http.get('/api/finance/schools/:schoolId/invoices', ({ request }) => {
       if (!readsMoney(persona)) return refused('FORBIDDEN')
       const url = new URL(request.url)
       const student = url.searchParams.get('studentId')
+      const year = student && !url.searchParams.has('status') ? invoicesFor(student) : undefined
+      if (year) return HttpResponse.json(page(year, url))
       if (url.searchParams.get('status') !== 'overdue') return undefined
       return HttpResponse.json(page(LATE_INVOICES.filter((i) => !student || i.studentId === student), url))
     }),
     http.get('/api/finance/schools/:schoolId/invoices/:invoiceId', ({ params }) => {
-      const invoice = LATE_INVOICES.find((i) => i.id === params.invoiceId)
+      const invoice = [...LATE_INVOICES, ...(invoicesFor(FALL_CARD.studentId) ?? [])].find((i) => i.id === params.invoiceId)
       return !readsMoney(persona) ? refused('FORBIDDEN') : invoice && HttpResponse.json(invoice)
     }),
     // Ranked by lateness only: the accounts with nothing late are left out, as on the server.

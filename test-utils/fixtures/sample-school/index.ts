@@ -21,7 +21,7 @@ import type {
   WorkspaceSettingsResponseDto,
 } from '@aibrains/shared-types'
 import data from './sample-school.json' with { type: 'json' }
-import { DRAWN_TITLE, JOINED_ON, LEFT_ON, NOT_IN_YET, NO_HOMEROOM_TEACHER, STAFF_LIST, seatsIn } from './drawn'
+import { DRAWN_TITLE, JOINED_ON, LEFT_ON, NOT_IN_YET, NO_HOMEROOM_TEACHER, RECORD, STAFF_LIST, seatsIn } from './drawn'
 
 export interface SampleClass { id: string; key: string; name: string; short: string; gradeLevel: string; section: string; size: number; homeroomStaffId: string; room: string }
 export interface SampleStaff {
@@ -131,8 +131,9 @@ function fail(kind: string, id: string): never {
   throw new Error(`The sample school has no ${kind} ${id}`)
 }
 
-/** The day the student joined: the Students screen's own date where it draws one. */
-export const joinedOn = (s: SampleStudent): string => (s.enrollmentDate >= SAMPLE.year.startDate && JOINED_ON[name(s)]) || s.enrollmentDate
+const hasRecord = (s: SampleStudent) => name(s) === RECORD.student
+/** The day the student joined: the Students screen's or the record's own date where one draws it. */
+export const joinedOn = (s: SampleStudent): string => hasRecord(s) ? RECORD.years[0].entered : (s.enrollmentDate >= SAMPLE.year.startDate && JOINED_ON[name(s)]) || s.enrollmentDate
 
 export function studentDto(s: SampleStudent): StudentResponseDto {
   const f = sampleFamily(s.familyId)
@@ -143,7 +144,7 @@ export function studentDto(s: SampleStudent): StudentResponseDto {
     firstName: s.firstName,
     lastName: s.lastName,
     fullName: name(s),
-    dateOfBirth: s.dateOfBirth,
+    dateOfBirth: hasRecord(s) ? RECORD.born : s.dateOfBirth,
     gender: s.gender,
     studentNumber: s.studentNumber,
     currentGradeLevel: s.gradeLevel,

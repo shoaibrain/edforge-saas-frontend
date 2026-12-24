@@ -250,3 +250,46 @@ export const WEEK_EVENTS: readonly DrawnEvent[] = [
   { day: '2027-02-12', from: '13:00', to: '15:30', what: 'Exams, Grades 6 to 8', where: 'Their own classrooms', type: 'exam_window', grades: ['6', '7', '8'], expected: 119 },
   { day: '2027-02-12', from: '15:30', to: '16:15', what: 'Clubs: art, chess and coding', where: 'Rooms 3, 5 and the lab', type: 'school_program', expected: 96 },
 ]
+
+/**
+ * The student record and a student's papers: both are drawn for Ethan Carter only. The fixture's own
+ * birthday and first day are made up by the generator, so the screens' are followed. The screens
+ * close school from November 23; the data file, which every calendar follows, from November 25.
+ */
+export const RECORD = {
+  student: 'Ethan Carter',
+  born: '2013-03-14',
+  stateId: '7302 4418 19',
+  address: 'Briar Hill 3',
+  health: { condition: 'Asthma, mild', notes: 'Inhaler in the nurse\'s room. Let him rest during PE if he asks.' },
+  /** The years before this one, the first year first. */
+  years: [{ year: 2024, entered: '2024-08-26', gradeLevel: '6' }, { year: 2025, gradeLevel: '7', classKey: '7B' }],
+  attendance: {
+    /** The screens draw no day before this one. */
+    from: '2026-11-02',
+    absent: { '2027-01-20': undefined, '2027-01-28': 'Sick, his mother told Claire Greene' } as Record<string, string | undefined>,
+    late: { '2027-01-12': '09:42' } as Record<string, string>,
+  },
+  /** Fall term exams, out of 100. The letters are the screen's, which are not the ones the grading policy gives (84 is a B there). */
+  fall: {
+    published: '2026-12-04',
+    subjects: [
+      { subject: 'English', area: 'english_language_arts', score: 78, letter: 'B+', classAverage: 71 },
+      { subject: 'Spanish', area: 'world_languages', score: 84, letter: 'A', classAverage: 76 },
+      { subject: 'Math', area: 'mathematics', score: 91, letter: 'A+', classAverage: 64 },
+      { subject: 'Science', area: 'science', score: 88, letter: 'A', classAverage: 70 },
+      { subject: 'History', area: 'social_studies', score: 72, letter: 'B+', classAverage: 74 },
+      { subject: 'Health and PE', area: 'physical_education', score: 95, letter: 'A+', classAverage: 86 },
+      { subject: 'Computer', area: 'technology', score: 81, letter: 'A', classAverage: 79 },
+    ],
+  },
+  /** "August to December: five bills, all paid", $22,500. */
+  paidMonths: ['Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  /** "The school keeps 4 papers for Ethan." The school records have an older copy, which this one replaced. */
+  papers: [
+    { type: 'transfer_certificate', title: 'School records', file: 'school-records.pdf', added: '2027-02-08', by: 'Nathan Lawson', replaced: true },
+    { type: 'birth_certificate', title: 'Birth certificate', file: 'birth-certificate.pdf', added: '2024-06-24', by: 'Daniel Okafor' },
+    { type: 'photo', title: 'Photo', file: 'photo.jpg', added: '2026-06-12', by: 'Nathan Lawson' },
+    { type: 'other', title: 'Grade 5 report card', file: 'grade-5-report-card.pdf', added: '2024-06-24', by: 'Daniel Okafor' },
+  ],
+} as const

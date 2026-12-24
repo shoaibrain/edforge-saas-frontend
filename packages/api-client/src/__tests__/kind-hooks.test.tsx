@@ -20,7 +20,7 @@ vi.mock('../index', () => {
     const status = refuse?.(url)
     if (status) return Promise.reject(Object.assign(new Error('Refused'), { response: { status, data: {} } }))
     if (url.startsWith('/academics/section-attendance/student/')) return Promise.resolve(days)
-    return Promise.resolve({ items: [], hasMore: false, ...(url.endsWith('/overview') ? OVERVIEW : {}) })
+    return Promise.resolve({ items: [], grades: [], hasMore: false, ...(url.endsWith('/overview') ? OVERVIEW : {}) })
   }
   const sends = (method: string) => (url: string, body: unknown, config?: Config) => record(method, url, { body }, config)
   return {
@@ -54,6 +54,7 @@ interface Row {
 const read = (hook: keyof typeof kinds, use: () => unknown, url: string, params?: object): Row => ({ hook, use, call: ['GET', url, params] })
 const write = (hook: keyof typeof kinds, use: () => unknown, input: unknown, ...call: Call): Row => ({ hook, use, input: input ?? null, call })
 
+const P = '/academics/students/st1'
 const student = [
   read('useStudentList', () => kinds.useStudentList(S, { search: 'eth', gradeLevel: '7', include: ['sections', 'attendanceRate'] }), '/academics/students', { schoolId: S, search: 'eth', gradeLevel: '7', include: 'sections,attendanceRate', total: true }),
   read('useStudentRecord', () => kinds.useStudentRecord(S, 'st1'), '/academics/students/st1', { schoolId: S }),
@@ -61,6 +62,14 @@ const student = [
   read('useStudentFamilyView', () => kinds.useStudentFamilyView(S, 'st1'), '/academics/students/st1/family', { schoolId: S }),
   read('useStudentClasses', () => kinds.useStudentClasses(S, 'st1', Y), '/academics/students/st1/sections', { schoolId: S, academicYearId: Y }),
   read('useStudentAttendanceSummary', () => kinds.useStudentAttendanceSummary(S, 'st1', Y), '/academics/students/st1/attendance/summary', { schoolId: S, academicYearId: Y }),
+  read('useStudentGrades', () => kinds.useStudentGrades(S, 'st1', { academicYearId: Y, termId: 'm1' }), '/academics/students/st1/grades', { schoolId: S, academicYearId: Y, termId: 'm1' }),
+  read('useStudentDocuments', () => kinds.useStudentDocuments(S, 'st1'), `${P}/documents`, { schoolId: S }),
+  write('useRemoveStudentDocument', () => kinds.useRemoveStudentDocument(S, 'st1'), 'd1', 'DELETE', `${P}/documents/d1?schoolId=s1`),
+  read('useIssuedDocuments', () => kinds.useIssuedDocuments(S, 'st1'), `${P}/issued-documents`, { schoolId: S }),
+  write('useIssueDocument', () => kinds.useIssueDocument(S, 'st1'), { documentType: 'bonafide' }, 'POST', `${P}/issued-documents?schoolId=s1`, { documentType: 'bonafide' }),
+  write('useReissueDocument', () => kinds.useReissueDocument(S, 'st1'), { issuedDocumentId: 'c1', reason: 'Lost' }, 'POST', `${P}/issued-documents/c1/reissue?schoolId=s1`, { reason: 'Lost' }),
+  write('useRevokeDocument', () => kinds.useRevokeDocument(S, 'st1'), { issuedDocumentId: 'c1', reason: 'Wrong name' }, 'POST', `${P}/issued-documents/c1/revoke?schoolId=s1`, { reason: 'Wrong name' }),
+  write('useOpenIssuedDocument', () => kinds.useOpenIssuedDocument(S, 'st1'), 'c1', 'GET', `${P}/issued-documents/c1/download`, { schoolId: S }),
   read('useDuplicateStudents', () => kinds.useDuplicateStudents(S), '/academics/students/duplicate-candidates', { schoolId: S }),
   write('useSaveStudent', () => kinds.useSaveStudent(S), { studentId: 'st1', firstName: 'Ethan' }, 'PATCH', '/academics/students/st1?schoolId=s1', { firstName: 'Ethan' }),
   write('useSaveStudentDescriptors', () => kinds.useSaveStudentDescriptors(S), { studentId: 'st1', sex: 'Male' }, 'PATCH', '/academics/students/st1/descriptors?schoolId=s1', { sex: 'Male' }),
@@ -130,6 +139,16 @@ const course = [
   write('useCreateCourse', () => kinds.useCreateCourse(), { courseName: 'Algebra' }, 'POST', '/academics/courses', { courseName: 'Algebra' }),
   write('useSaveCourse', () => kinds.useSaveCourse(S), { courseId: 'k1', courseName: 'Algebra 1' }, 'PATCH', '/academics/courses/k1?schoolId=s1', { courseName: 'Algebra 1' }),
   write('useRetireCourse', () => kinds.useRetireCourse(S), { courseId: 'k1' }, 'DELETE', '/academics/courses/k1?schoolId=s1'),
+]
+
+const R = '/academics/result-cards'
+const card = { cardId: 'c1', enrollmentId: 'n1' }
+const resultCard = [
+  read('useResultCards', () => kinds.useResultCards(S, { enrollmentId: 'n1', status: 'published' }), R, { schoolId: S, enrollmentId: 'n1', status: 'published' }),
+  read('useResultCard', () => kinds.useResultCard(S, card), `${R}/c1`, { schoolId: S, enrollmentId: 'n1' }),
+  write('useSaveConduct', () => kinds.useSaveConduct(S), { ...card, conductGrade: 'A' }, 'PATCH', `${R}/c1/conduct?schoolId=s1&enrollmentId=n1`, { conductGrade: 'A' }),
+  write('useSaveRemark', () => kinds.useSaveRemark(S), { ...card, remark: 'Good term' }, 'PATCH', `${R}/c1/remark?schoolId=s1&enrollmentId=n1`, { remark: 'Good term' }),
+  write('usePublishResults', () => kinds.usePublishResults(S), { examId: 'e1' }, 'POST', `${R}?schoolId=s1&action=publish`, { schoolId: S, examId: 'e1' }),
 ]
 
 const exam = [
@@ -336,7 +355,7 @@ const NEXT_RELEASE: Row[] = [
   write('useDismissDuplicate', () => kinds.useDismissDuplicate(S), ['st1', 'st2'], 'POST', '/academics/students/duplicate-candidates/dismiss', { schoolId: S, studentIds: ['st1', 'st2'] }),
 ]
 
-const ROWS: Row[] = [timetable, approval, student, enrollment, contact, staff, section, course, exam, attendance, leave, room, transport, loan, notice, message, inquiry, document].flat()
+const ROWS: Row[] = [timetable, approval, student, enrollment, contact, staff, section, course, exam, resultCard, attendance, leave, room, transport, loan, notice, message, inquiry, document].flat()
 
 const switches = (on: boolean) => Object.fromEntries(FEATURE_KEYS.map((key) => [key, on]))
 function mount<T>(use: () => T, on: Record<string, boolean> = switches(true)) {
@@ -363,7 +382,7 @@ describe('every hook asks for exactly one thing', () => {
   it('covers every hook the kinds export', () => {
     const tested = new Set([...ROWS, ...NEXT_RELEASE].map((row) => row.hook))
     // Their several steps have their own tests below.
-    tested.add('useAddSchoolDocument').add('useUploadMessageFile')
+    tested.add('useAddSchoolDocument').add('useAddStudentDocument').add('useUploadMessageFile')
     expect(Object.keys(kinds).filter((name) => /^use(?!Kind)/.test(name) && !tested.has(name))).toEqual([])
   })
 })
@@ -473,6 +492,23 @@ describe('what a hook will not ask', () => {
   })
 })
 
+describe('results', () => {
+  it('a family gets the final grades alone, and staff the ones still being worked on too', async () => {
+    const index = await import('../index')
+    const answer = { studentId: 'st1', academicYearId: Y, gpa: 3.1, grades: [{ gradeId: 'g1', isFinal: true }, { gradeId: 'g2', isFinal: false }] }
+    const get = vi.spyOn(index, 'apiGet').mockResolvedValue(answer)
+    const { result } = mount(() => (['Staff', 'Parent', 'Student'] as const).map((role) => kinds.useStudentGrades(S, 'st1', { academicYearId: Y }, { role })))
+    await waitFor(() => expect(result.current.map((r) => r.state)).toEqual(['ready', 'ready', 'ready']))
+    expect(result.current.map((r) => [r.data?.grades.map((g) => g.gradeId), r.data?.gpa])).toEqual([[['g1', 'g2'], 3.1], [['g1'], null], [['g1'], null]])
+    get.mockRestore()
+  })
+
+  it('cards wait for an exam or a student', () => {
+    expect(mount(() => kinds.useResultCards(S, {})).result.current.state).toBe('loading')
+    expect(calls).toHaveLength(0)
+  })
+})
+
 describe('a school that does not take attendance here', () => {
   it.each([
     [{ features: { attendance: false } }, false],
@@ -494,6 +530,8 @@ const familyReads: [string, (role: Role) => unknown][] = [
   ['a family', (role) => kinds.useStudentFamilyView(S, 'st1', { role })],
   ['classes', (role) => kinds.useStudentClasses(S, 'st1', Y, { role })],
   ['an attendance summary', (role) => kinds.useStudentAttendanceSummary(S, 'st1', Y, { role })],
+  ['term grades', (role) => kinds.useStudentGrades(S, 'st1', { academicYearId: Y }, { role })],
+  ["a student's papers", (role) => kinds.useStudentDocuments(S, 'st1', { role })],
   ['days in a class', (role) => kinds.useStudentDays(S, 'x1', 'st1', week, { role })],
   ['enrollments', (role) => kinds.useStudentEnrollments(S, 'st1', { role })],
   ['leave', (role) => kinds.useStudentLeave(S, 'st1', { role })],
@@ -629,7 +667,10 @@ it('a page and its count share one request, and a save refreshes both', async ()
   await waitFor(() => expect(calls.map((c) => c.method)).toEqual(['GET', 'PATCH', 'GET']))
 })
 
-describe('adding a school document', () => {
+describe.each([
+  ['a school document', D, () => kinds.useAddSchoolDocument(S)],
+  ["a student's paper", `${P}/documents`, () => kinds.useAddStudentDocument(S, 'st1')],
+] as const)('adding %s', (_what, path, use) => {
   afterEach(() => vi.unstubAllGlobals())
   const file = new File(['x'], 'permit.pdf', { type: 'application/pdf' })
 
@@ -640,21 +681,21 @@ describe('adding a school document', () => {
       return { document: { documentId: 'd1' }, uploadUrl: 'https://storage.test/put' }
     })
     vi.stubGlobal('fetch', vi.fn(stored))
-    const { result } = mount(() => kinds.useAddSchoolDocument(S))
+    const { result } = mount<Loose>(use)
     let error: unknown
-    await act(() => result.current.mutateAsync({ file, details: { documentType: 'permit' } as never }).catch((e: unknown) => (error = e)))
+    await act(() => result.current.mutateAsync({ file, details: { documentType: 'permit' } } as never).catch((e: unknown) => (error = e)))
     return error
   }
 
   it('announces it, stores the file, then confirms it', async () => {
     expect(await add(async () => ({ ok: true }))).toBeUndefined()
-    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([`POST ${D}?schoolId=s1`, `POST ${D}/d1/complete?schoolId=s1`])
+    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([`POST ${path}?schoolId=s1`, `POST ${path}/d1/complete?schoolId=s1`])
   })
 
   it('takes the record back when the file does not get through', async () => {
     const error = await add(async () => ({ ok: false, status: 403 }))
     expect(error).toBeInstanceOf(kinds.DocumentUploadError)
-    expect(calls.at(-1)).toMatchObject({ method: 'DELETE', url: `${D}/d1?schoolId=s1` })
+    expect(calls.at(-1)).toMatchObject({ method: 'DELETE', url: `${path}/d1?schoolId=s1` })
   })
 })
 

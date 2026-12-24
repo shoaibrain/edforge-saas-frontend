@@ -8,6 +8,7 @@ import type {
   StudentAttendanceSummaryDto,
   StudentDescriptorPatchDto,
   StudentFamilyViewDto,
+  StudentGradesResponseDto,
   StudentListInclude,
   StudentListResponseDto,
   StudentListSort,
@@ -92,6 +93,22 @@ export function useStudentAttendanceSummary(schoolId: Id, studentId: Id, academi
     queryKey: studentKindKeys.record(schoolId, studentId, `attendance:${academicYearId ?? ''}`, access.role),
     fetch: () => apiGet<StudentAttendanceSummaryDto>(`${BASE}/${seg(studentId ?? '')}/attendance/summary`, { schoolId, academicYearId }, metaFor(access.role)),
     ready: !!schoolId && !!studentId && !!academicYearId, canRead: access.canRead,
+  })
+}
+
+/**
+ * One student's term grades, subject by subject. The server sends a family the
+ * grades still being worked on too, so for a family only the final ones are kept.
+ */
+export function useStudentGrades(schoolId: Id, studentId: Id, { academicYearId, termId }: { academicYearId: Id; termId?: string }, { canRead, role }: Access = {}) {
+  return useKindRead({
+    queryKey: studentKindKeys.record(schoolId, studentId, `grades:${academicYearId ?? ''}:${termId ?? ''}`, role),
+    fetch: async () => {
+      const answer = await apiGet<StudentGradesResponseDto>(`${BASE}/${seg(studentId ?? '')}/grades`, given({ schoolId, academicYearId, termId }), metaFor(role))
+      const family = role === 'Parent' || role === 'Student'
+      return family ? { ...answer, grades: answer.grades.filter((grade) => grade.isFinal), gpa: null } : answer
+    },
+    ready: !!schoolId && !!studentId && !!academicYearId, canRead,
   })
 }
 
