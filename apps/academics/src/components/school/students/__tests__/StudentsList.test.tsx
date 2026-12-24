@@ -208,6 +208,7 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     expect(screen.queryByRole('button', { name: 'Admit a student' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Import students' })).toBeNull()
     expect(Object.keys(getDockPlace()?.jobs ?? {})).toEqual(['Admit a student'])
+    expect(getDockPlace()?.searchLabel).toBe('Name, ID or parent')
   })
 
   it('a list that could not load says so with one Try again and no head buttons', async () => {

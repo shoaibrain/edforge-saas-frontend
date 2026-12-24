@@ -246,7 +246,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
       ]
     : null
   usePageActions(barActions)
-  useDockPlace(docked ? { shape: 'list', kind: 'Student', jobs: admit ? { [t('studentsList.admit')]: { onPress: toAdmit, icon: UserPlus } } : undefined } : null)
+  useDockPlace(docked ? { shape: 'list', kind: 'Student', searchLabel: t('studentsList.search'), jobs: admit ? { [t('studentsList.admit')]: { onPress: toAdmit, icon: UserPlus } } : undefined } : null)
   // Figure parity (S3-21): the school's enrolled students, read the same on every width.
   const subLine = sub && !teacher && enrolled !== null && !empty ? <Figure name="students" value={enrolled}>{sub}</Figure> : sub
   const time = data.updatedAt ? formatSchoolTime(new Date(data.updatedAt), { language: i18n.language }) : ''

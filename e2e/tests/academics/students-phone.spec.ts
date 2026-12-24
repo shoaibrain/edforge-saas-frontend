@@ -15,7 +15,7 @@ test.describe('Students on a phone', () => {
     await page.goto('/academics/students')
     // The dock owns search on a phone, and carries the list's one job.
     const dock = page.getByRole('navigation', { name: 'Main' })
-    await expect(dock.getByRole('button', { name: 'Search', exact: true })).toBeVisible()
+    await expect(dock.getByRole('button', { name: 'Name, ID or parent' })).toBeVisible()
     await expect(dock.getByRole('button', { name: 'Admit a student' })).toBeVisible()
     const aarav = page.getByRole('list', { name: 'Students' }).getByRole('button', { name: /Aarav Sharma/ })
     await expect(aarav).toBeVisible()
