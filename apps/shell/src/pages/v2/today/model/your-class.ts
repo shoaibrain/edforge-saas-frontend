@@ -24,7 +24,7 @@ export interface FamilyLeave {
   requestedAt?: string
 }
 
-export interface YourClassRow {
+interface YourClassRow {
   key: string
   studentId: string
   name: string

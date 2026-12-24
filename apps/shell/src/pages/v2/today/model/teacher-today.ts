@@ -25,7 +25,7 @@ export interface ClassAttendance {
   inCount?: number
 }
 
-export interface TeacherCard {
+interface TeacherCard {
   eyebrow: string
   title: string
   line: string
@@ -34,7 +34,7 @@ export interface TeacherCard {
   takeAttendance: boolean
 }
 
-export interface TeacherDayRow {
+interface TeacherDayRow {
   key: string
   time: string
   per: string
