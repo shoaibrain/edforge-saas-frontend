@@ -183,7 +183,7 @@
   "childBus": {
     "title": "{{name}}को बस",
     "titleNone": "बस",
-    "sub": "{{route}} · {{stop}} स्टप",
+    "sub": "{{stop}} स्टप",
     "onTheWay": "बाटोमा",
     "asOf": "{{time}} सम्मको",
     "lastUpdate": "अन्तिम जानकारी {{time}} मा। यहाँ बसको सिग्नल नहुन सक्छ।",

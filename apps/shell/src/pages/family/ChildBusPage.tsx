@@ -211,7 +211,7 @@ export default function ChildBusPage() {
     <LiveLinks links={[{ key: 'call', icon: <Phone aria-hidden="true" />, title: t('childBus.call'), sub: t('childBus.callSub'), href: `tel:${call}` }]} />
   )
 
-  const head = <Head title={title} sub={t('childBus.sub', { route: bus.routeName, stop: (direction === 'to_school' ? pickup : drop) || bus.routeName })} />
+  const head = <Head title={title} sub={(direction === 'to_school' ? pickup : drop) ? t('childBus.sub', { stop: direction === 'to_school' ? pickup : drop }) : undefined} />
   if (phone) {
     return (
       <div className={pad}>

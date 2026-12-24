@@ -183,7 +183,7 @@
   "childBus": {
     "title": "{{name}}’s bus",
     "titleNone": "Bus",
-    "sub": "{{route}} · {{stop}} stop",
+    "sub": "{{stop}} stop",
     "onTheWay": "On the way",
     "asOf": "As of {{time}}",
     "lastUpdate": "Last update at {{time}}. The bus may be out of signal here.",
