@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -79,6 +79,30 @@ describe('design 2 lock and map (v2.mjs)', () => {
     expect(Object.keys(out.map.screens).some((k) => k.startsWith('shell-today-today'))).toBe(false)
     expect(out.lock.modules.shell).toBeUndefined()
     await expect(build(design(), { ...record, notApprovedInThisVersion: { keys: ['today/nope'] } })).rejects.toThrow(/today\/nope/)
+  })
+
+  it('gives a view drawn as another screen\'s state no capture of its own, and refuses one that names no drawn state', async () => {
+    const dir = design()
+    const places = JSON.parse(readFileSync(join(dir, 'places/places.json'), 'utf8'))
+    const asState = (state: string) => ({ id: 'empty-day', screen: null, status: 'approved', kind: 'preset', path: 'screens/shell/today/today.html', devices: ['phone'], states: [state], personas: ['admin', 'principal'], fromState: { screen: 'shell-today-today', state } })
+    places.places[0].views.push(asState('empty'))
+    writeFileSync(join(dir, 'places/places.json'), JSON.stringify(places))
+    const { map } = await build(dir, record)
+    expect(Object.keys(map.screens).filter((k) => !/^shell-today-today(--|$)/.test(k))).toEqual([])
+    places.places[0].views[3] = asState('gone')
+    writeFileSync(join(dir, 'places/places.json'), JSON.stringify(places))
+    await expect(build(dir, record)).rejects.toThrow(/today\/empty-day has no screen id and its state shell-today-today--gone is not drawn/)
+  })
+
+  it('map check refuses a capture keyed by no screen id', async () => {
+    const { map } = await build(design(), record)
+    const bad = JSON.parse(JSON.stringify(map))
+    bad.screens['null--as-teacher'] = { ...map.screens['shell-today-today'] }
+    bad.screens['null'] = { ...map.screens['shell-today-today'] }
+    expect(compareMap(map, bad)).toEqual([
+      '"null--as-teacher": not a screen id (a capture is keyed by its design screen id, e.g. academics-students-list--empty)',
+      '"null": not a screen id (a capture is keyed by its design screen id, e.g. academics-students-list--empty)',
+    ])
   })
 
   it('map check fails a capture removed, added or moved, and lets a builder map one', async () => {
