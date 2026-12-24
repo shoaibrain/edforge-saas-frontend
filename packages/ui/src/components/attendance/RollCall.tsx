@@ -908,7 +908,7 @@ const Seat = memo(function Seat({ entry: given, shownName, compact, ...handlers 
             photoUrl={entry.photoUrl}
             schoolPhotoUrl={entry.schoolPhotoUrl}
             className={cn(
-              compact ? 'h-15 w-15 text-xl md:h-18 md:w-18 md:text-phone-title3' : 'h-16 w-16 text-phone-title3 md:h-18 md:w-18',
+              compact ? 'h-15 w-15 text-xl md:h-18 md:w-18 md:text-phone-title2' : 'h-16 w-16 text-phone-title3 md:h-18 md:w-18 md:text-phone-title2',
               'scale-100 transition-[opacity,filter,scale] duration-[var(--duration-fast)] ease-[var(--ease-spring)] group-active:scale-[0.96] motion-reduce:transition-none',
               FACE[state],
             )}
