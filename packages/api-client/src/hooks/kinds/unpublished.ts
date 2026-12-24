@@ -24,6 +24,7 @@ import type {
   NoticeResponseDto,
   RouteStop,
   StartConversationDto,
+  SystemInboxItemDto,
   TripViewDto,
   WhatsappQueueDto,
 } from '@aibrains/shared-types'
@@ -258,7 +259,7 @@ export interface DayEvents {
   items: DayEvent[]
 }
 
-/** Someone a notice was meant for. PR 2479 at af21d671dc2451d319722d0e98eda862859e4291, with the two below. */
+/** Someone a notice was meant for. PR 2479 at a83690ff95af3ed419bf0ff16dc65aa60c935aa0, with the two below. */
 export interface NoticePerson {
   party: string
   kind: 'guardian' | 'student' | 'staff'
@@ -292,11 +293,27 @@ export interface NoticeReminded {
   status: 'sent' | 'already_sent' | 'nobody' | 'disabled'
   date: string
   count: number
+  /** Reminded just now, and left out because today's reminder already reached them. PR 2495, below. */
+  sent?: number
+  skipped?: number
+}
+
+/** A form's reminder, counted in guardians. PR 2495 at 571dbfb6160104fd94541e8ecca7be71f2df6432. */
+export interface FormReminded {
+  /** `nobody`: there is no guardian to remind. */
+  status: NoticeReminded['status']
+  date: string
+  /** Students with no answer yet. */
+  missingTotal: number
+  sent: number
+  skipped: number
+  /** Students with no answer and no guardian who signs in: someone has to call them. */
+  unreachable: number
 }
 
 /**
  * Who in the office has a family's conversation, and whether it is closed. Only office staff get it.
- * PR 2477 at 1dd51c82e47290864f9b5eb02672bc071e1f5734.
+ * PR 2477 at b9b66cab6de9837ef6724c88bef18786ab9c84a6.
  */
 export interface OfficeDesk {
   state: 'open' | 'closed'
@@ -307,9 +324,41 @@ export interface OfficeDesk {
   closedBy?: ConversationPartyDto
   version: number
 }
-export type Conversation = ConversationSummaryDto & { office?: OfficeDesk }
+export type Conversation = ConversationSummaryDto & {
+  office?: OfficeDesk
+  /** No alerts for this person; new messages still count as unread. PR 2496 at 9cf7864b519d82da83ef6194a5419fa0d6ff678e. */
+  muted?: boolean
+}
 
-/** A file on a message. PR 2482 at 24251301f38272392116d7ec27a94c199807daa5, with the two below. */
+/** Someone the person may write to. PR 2502 at 94988f028de6f0013a2a9cb3d0fec999b1d9f843. */
+export interface Recipient {
+  party: ConversationPartyDto
+  kind: ConversationPartyDto['kind']
+  name: string
+  /** A staff member's role. */
+  role?: string
+  /** The child it would be about: send `about.studentId` as `studentId`. */
+  about?: { studentId: string; name: string }
+  photoUrl?: string
+}
+
+/** A message from the school itself. PR 2497 at 989dc4ec623f48607b72afe7b3c00f3aa6156857 adds the student it is about. */
+export type SchoolMessage = SystemInboxItemDto & { studentId?: string; studentFirstName?: string }
+
+/** Whether families are told of an absence without anyone sending it. PR 2506 at 83b75af72a787655978c40166ed4fcf10f2a4216. */
+export interface AbsenceAutoNotice {
+  schoolId: string
+  /** False: the school can't turn it on yet. */
+  available: boolean
+  /** Say when parents hear only while this is true. */
+  enabled: boolean
+  /** The school's own time, HH:MM on a 24-hour clock. */
+  sendAt: string
+  updatedAt?: string
+  updatedBy?: string
+}
+
+/** A file on a message. PR 2482 at c9a6e1ed6e86ba9c54b408f5a4523b4e0c9d5e13, with the two below. */
 export type MessageFile = MessageAttachmentDto & {
   /** The server makes a small copy once the file is found safe. */
   thumbnail?: boolean
@@ -323,9 +372,13 @@ export interface MessageThumbnail {
 export type FirstMessage = Omit<StartConversationDto, 'schoolId'> & { attachmentIds?: string[] }
 
 type MessageRow = ConversationMessagesDto['items'][number]
-export type ConversationPage = Omit<ConversationMessagesDto, 'items'> & { items: (Omit<MessageRow, 'attachments'> & { attachments?: MessageFile[] })[]; office?: OfficeDesk }
+export type ConversationPage = Omit<ConversationMessagesDto, 'items'> & {
+  /** `event` marks a line EdForge wrote, such as someone leaving the group (PR 2496). */
+  items: (Omit<MessageRow, 'attachments'> & { attachments?: MessageFile[]; event?: 'left' })[]
+  office?: OfficeDesk
+}
 
-/** The queue. `readOnly` for someone who may look and not send: no family has a `link`. PR 2484 at 363ac84c7f23b39aa1ba4bea1a67783a8ff8315d. */
+/** The queue. `readOnly` for someone who may look and not send: no family has a `link`. PR 2484 at c87426ea00ac02f13b62e2b7158fdbf5a6492a0c. */
 export type AbsenceNoteQueue = WhatsappQueueDto & { readOnly?: boolean }
 
 type AbsenceOutcome = AbsenceTextSendDto['recipients'][number]

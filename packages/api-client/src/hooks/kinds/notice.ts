@@ -20,7 +20,7 @@ import type {
 import type { RoleContext } from '../../index'
 import { apiGet, apiPatch, apiPost, apiPut } from '../../index'
 import { asStaff, given, metaFor, seg, useKindPages, useKindRead, useKindWrite, withSchool, type Access, type Id } from './read'
-import type { NoticeReaders, NoticeReminded } from './unpublished'
+import type { FormReminded, NoticeReaders, NoticeReminded } from './unpublished'
 
 const NOTICES = '/academics/notices'
 const FORMS = '/academics/forms'
@@ -170,4 +170,9 @@ export function useSendForm(schoolId: Id, formId: Id, studentId: Id, role?: Role
       apiPut<GuardianFormStudentResponseDto>(withSchool(`${FORMS}/${seg(formId ?? '')}/responses/${seg(studentId ?? '')}`, schoolId ?? ''), body, metaFor(role)),
     formsOf(schoolId),
   )
+}
+
+/** Reminds the families who haven't answered an open form, each once a school day at most. */
+export function useRemindForm(schoolId: Id) {
+  return useKindWrite((formId: string) => apiPost<FormReminded>(withSchool(`${FORMS}/${seg(formId)}/remind`, schoolId ?? ''), undefined, asStaff), formsOf(schoolId))
 }

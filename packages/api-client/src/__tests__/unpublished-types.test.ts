@@ -39,6 +39,10 @@ it.each([
   ['noticeReadersSchema', 'NoticeReaders, NoticePerson and NoticeReminded'],
   ['conversationOfficeSchema', 'OfficeDesk, Conversation and ConversationPage.office'],
   ['conversationAttachmentThumbnailSchema', 'MessageFile, MessageThumbnail and FirstMessage'],
+  ['guardianFormRemindResultSchema', 'FormReminded, and sent and skipped on NoticeReminded'],
+  ['leaveConversationResultSchema', 'Conversation.muted and event on ConversationPage'],
+  ['conversationRecipientsSchema', 'Recipient'],
+  ['absenceAutoNoticeSchema', 'AbsenceAutoNotice'],
   ['attendanceNudgeRequestSchema', 'AttendanceReminder and ReminderOutcome'],
 ])('%s is not published, so we keep %s in kinds/unpublished.ts', (name, copy) => {
   expect(names, `Published now: replace ${copy}`).not.toContain(name)
@@ -46,4 +50,8 @@ it.each([
 
 it('the absence note queue has no readOnly, so we keep AbsenceNoteQueue and AbsenceNotesSent in kinds/unpublished.ts (edforge PR 2484)', () => {
   expect(Object.keys(published.whatsappQueueSchema.shape), 'Published now: replace both').not.toContain('readOnly')
+})
+
+it('messages from the school do not name the student, so we keep SchoolMessage in kinds/unpublished.ts (edforge PR 2497)', () => {
+  expect(Object.keys(published.systemInboxItemSchema.shape), 'Published now: replace SchoolMessage').not.toContain('studentId')
 })
