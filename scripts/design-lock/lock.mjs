@@ -2,6 +2,7 @@
 /**
  * The design lock (G-1): which approved design files the checks compare against, by sha256.
  *
+ *   node scripts/design-lock/lock.mjs on-main                 refuse a pin move to a commit not on the design's main
  *   node scripts/design-lock/lock.mjs fetch [--out <dir>]     get every locked file from the private
  *                                                              design source into <dir> (default
  *                                                              /tmp/design-locked) and check its hash
@@ -114,7 +115,9 @@ export function onMain(dir, commit) {
     try {
       execFileSync('git', ['merge-base', '--is-ancestor', commit, ref], { cwd: dir, stdio: 'ignore' })
       return true
-    } catch {}
+    } catch {
+      // not an ancestor of this ref, or the ref is missing
+    }
   }
   return false
 }
@@ -137,6 +140,17 @@ async function versionProblems(lock, dir) {
 }
 
 async function run() {
+  if (cmd === 'on-main') {
+    // Before anything in the design checkout runs: a pin move must name a commit on the design's main.
+    const lock = readLock()
+    const dir = process.env.DESIGN_SOURCE_DIR
+    if (movedFrom(lock) && !(dir && onMain(dir, lock.design.commit))) {
+      console.error(`design lock: the pin moves to ${lock.design.commit}, which is not on the design repository's main (or the checkout has no main history to show it); nothing from that commit runs`)
+      return 1
+    }
+    console.log('design lock: the pinned commit may be built')
+    return 0
+  }
   if (cmd === 'fetch' || cmd === 'check') {
     const lock = readLock()
     const files = lockedFiles(lock)
