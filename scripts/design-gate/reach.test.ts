@@ -1,6 +1,7 @@
 // @vitest-environment node
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { offUnits, placeContract, reached, roleProblems, runtimeRole } from './reach.mjs'
 
 /** A map with two built captures and one not built yet, on real routes, so the test doesn't follow map.json's build progress. */
@@ -196,5 +197,21 @@ describe('a capture is held to the role the app shows its persona', () => {
     expect(runtimeRole('vice-principal', personas)).toBe('vice-principal')
     expect(runtimeRole('librarian', personas)).toBe('staff')
     expect(runtimeRole('visitor', personas)).toBeNull()
+  })
+
+  it('reads the same role as the real v2Role for every persona in map.json', async () => {
+    vi.doMock('../../apps/shell/src/config/nav-v2-pages', () => ({ hasV2Page: () => false, isPlaceWired: () => false }))
+    const { v2Role } = await import('../../apps/shell/src/config/nav-v2')
+    const map = JSON.parse(readFileSync(join(process.cwd(), 'scripts/design-parity/map.json'), 'utf8'))
+    const backend = Object.values(map.personas as Record<string, string>)
+    for (const role of [...new Set([...backend, 'Principal', 'VicePrincipal', 'Teacher', 'Staff', 'Accountant', 'Nurse', 'Counselor', 'Parent', 'Student', 'TenantAdmin', 'SignedOut'])]) {
+      const user = role === 'TenantAdmin' ? { globalRole: 'TenantAdmin', assignments: {} } : { globalRole: 'User', assignments: { s1: role } }
+      expect(runtimeRole('p', { p: role }), role).toBe(v2Role(user as never, 's1'))
+    }
+    for (const persona of Object.keys(map.personas)) {
+      const role = map.personas[persona]
+      const user = role === 'TenantAdmin' ? { globalRole: 'TenantAdmin', assignments: {} } : { globalRole: 'User', assignments: { s1: role } }
+      expect(runtimeRole(persona, map.personas), persona).toBe(v2Role(user as never, 's1'))
+    }
   })
 })
