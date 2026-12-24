@@ -13,6 +13,8 @@ import userEvent from '@testing-library/user-event'
 const allowed = vi.hoisted(() => ({ value: true }))
 const navigate = vi.hoisted(() => vi.fn())
 const persistLocally = vi.hoisted(() => vi.fn())
+const online = vi.hoisted(() => ({ value: true }))
+const waiting = vi.hoisted(() => ({ value: null as null | unknown[] }))
 const save = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 const saveStatus = vi.hoisted(() => ({ value: 'idle' }))
 const search = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
@@ -60,7 +62,7 @@ vi.mock('../../../../hooks/useAttendance', () => ({
   usePresenceLocks: () => ({ data: { locks: [] } }),
 }))
 vi.mock('../../../../hooks/useOfflineAttendance', () => ({
-  useOfflineAttendance: () => ({ saveStatus: saveStatus.value, isOnline: true, persistLocally, save, keepDraft: vi.fn(), dropDraft: vi.fn(), clearSaved: vi.fn(), draft: null, refusal: null }),
+  useOfflineAttendance: () => ({ saveStatus: saveStatus.value, isOnline: online.value, pending: waiting.value, persistLocally, save, keepDraft: vi.fn(), dropDraft: vi.fn(), clearSaved: vi.fn(), draft: null, refusal: null }),
 }))
 
 import { TakeAttendancePage } from '../TakeAttendancePage'
@@ -84,6 +86,8 @@ describe('Take attendance', () => {
     allowed.value = true
     records.value = []
     saveStatus.value = 'idle'
+    online.value = true
+    waiting.value = null
     leave.on = false
     leave.items = []
   })
@@ -211,5 +215,33 @@ describe('Take attendance', () => {
     await userEvent.click(screen.getAllByRole('button', { name: 'Try again' })[0])
     expect(save).toHaveBeenCalledTimes(2)
     expect(persistLocally).toHaveBeenLastCalledWith(expect.arrayContaining([expect.objectContaining({ studentId: 's2', status: 'absent' })]))
+  })
+
+  it('a save with no signal says so once, and shows the saved page when it goes out', async () => {
+    const view = show()
+    const again = () =>
+      view.rerender(
+        <QueryClientProvider client={new QueryClient()}>
+          <TakeAttendancePage />
+        </QueryClientProvider>,
+      )
+    await userEvent.click(screen.getAllByRole('button', { name: /^Simon Myers/ })[0])
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save attendance' })[0])
+    online.value = false
+    saveStatus.value = 'offline'
+    waiting.value = [{ studentId: 's2', status: 'absent', notes: '' }]
+    again()
+    expect(screen.getAllByText(/You're offline/)).toHaveLength(1)
+    expect(navigate).not.toHaveBeenCalled()
+    online.value = true
+    saveStatus.value = 'saved'
+    waiting.value = null
+    records.value = [
+      { studentId: 's1', status: 'present' },
+      { studentId: 's2', status: 'absent' },
+    ]
+    again()
+    const last = navigate.mock.calls.at(-1)?.[0] as { search: (prev: object) => object }
+    expect(last.search({})).toEqual({ saved: 1 })
   })
 })

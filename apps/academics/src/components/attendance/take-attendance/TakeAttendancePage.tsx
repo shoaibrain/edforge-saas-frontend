@@ -349,18 +349,26 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
     if (!saving) return
     if (status === 'saved' && !roll.dirty) {
       setSaving(false)
+      setHeld(false)
       setSaved(true)
     } else if (status === 'offline' || status === 'error') {
       setSaving(false)
       setFailed(status === 'error')
     }
   }, [saving, status, roll.dirty, setSaved])
-  // A failed save that the retry then got through is not failed any more.
+  // A save kept on this device (no signal, a reload, a refusal) that has now gone out shows the saved
+  // page too, so nobody has to guess whether the marks arrived.
+  const [held, setHeld] = useState(false)
+  const kept = !!roll.offline.pending?.length
   useEffect(() => {
-    if (!failed || status !== 'saved' || roll.dirty) return
+    if (!saving && (kept || failed)) setHeld(true)
+  }, [saving, kept, failed])
+  useEffect(() => {
+    if (!held || kept || status !== 'saved' || roll.dirty) return
+    setHeld(false)
     setFailed(false)
     setSaved(true)
-  }, [failed, status, roll.dirty, setSaved])
+  }, [held, kept, status, roll.dirty, setSaved])
   const save = useCallback(() => {
     if (!roll.complete || !roll.rulesReady || roll.readOnly) return
     if (roll.changedIds.length === 0) {
@@ -411,7 +419,7 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
     />
   ) : (
     <>
-      {!roll.offline.isOnline && !saved && <Notice icon={<WifiOff />} className="offline-line">{t('takeAttendance.offline')}</Notice>}
+      {!roll.offline.isOnline && !saved && !kept && <Notice icon={<WifiOff />} className="offline-line">{t('takeAttendance.offline')}</Notice>}
       <RollCall
         kind="everyday"
         roll={entries}
