@@ -198,7 +198,7 @@
   "attendanceRoll": {
     "faces": "अनुहार",
     "list": "सूची",
-    "showAs": "हाजिरी देखाउने तरिका",
+    "showAs": "कक्षा देखाउने तरिका",
     "everydayHint": "सबै उपस्थितबाट सुरु। नआएकालाई ट्याप गर्नुहोस्।",
     "notHere": "उपस्थित छैनन्",
     "nobodyYet": "कोही छैन",
@@ -505,5 +505,10 @@
     "stopReplying": "जवाफ रोक्नुहोस्",
     "messageTo": "{{to}} लाई सन्देश",
     "send": "पठाउनुहोस्"
+  },
+  "papers": {
+    "addLabel": "थप्नुहोस्: {{what}}",
+    "count_one": "{{count}} कागज",
+    "count_other": "{{count}} कागजहरू"
   }
 }

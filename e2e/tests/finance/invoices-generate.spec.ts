@@ -119,7 +119,7 @@ test.describe('Bill students on a 375 px phone', () => {
 
     const month = await page.getByRole('button', { name: /^April/ }).first().boundingBox()
     expect(month?.width ?? 0, 'a month is a whole tap target, not a sliver of twelve').toBeGreaterThanOrEqual(44)
-    await expect(page.getByRole('navigation', { name: /sections$/ })).toHaveCount(0)
+    await expect(page.getByRole('group', { name: 'Finance', exact: true })).toHaveCount(0)
 
     const dockBox = await dock.boundingBox()
     expect((dockBox?.height ?? 812) / 812, 'the pinned dock covers under a quarter of the screen').toBeLessThan(0.25)
