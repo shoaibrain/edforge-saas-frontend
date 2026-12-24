@@ -67,8 +67,8 @@ describe('words', () => {
   it('a mobile, masked', () => {
     expect(maskedPhone('(970) 555-0118')).toBe('(970) •••-0118')
     expect(maskedPhone('+1 970 555 0118')).toBe('(970) •••-0118')
-    expect(maskedPhone('9851020470')).toBe('••• 0470')
-    expect(maskedPhone('+977 9851020470')).toBe('••• 0470')
+    expect(maskedPhone('2079460958')).toBe('••• 0958')
+    expect(maskedPhone('+44 20 7946 0958')).toBe('••• 0958')
     expect(maskedPhone('123')).toBeUndefined()
   })
 })

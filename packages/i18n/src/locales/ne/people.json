@@ -634,8 +634,19 @@
       "failed_other": "{{count, number}} जनालाई पठाउन सकिएन: {{names}}"
     },
     "row": {
-      "noClassroom": "कक्षा छैन"
-    }
+      "noPhone": "फोन नम्बर छैन",
+      "stillSignsIn": "छाडिसके, अझै साइन इन हुन्छ",
+      "classrooms_one": "कक्षा",
+      "classrooms_other": "कक्षा",
+      "students_one": "{{n}} विद्यार्थी",
+      "students_other": "{{n}} विद्यार्थी",
+      "none": "छैन",
+      "coveredAway": "बिदामा हुँदा अरूले हेर्ने",
+      "noClassroom": "कक्षा छैन",
+      "paused": "रोकिएको",
+      "lastSeen": "अन्तिम पटक {{when}}"
+    },
+    "import": "आयात"
   },
   "staffLook": {
     "label": "कर्मचारी छोटो विवरण",
@@ -1789,6 +1800,20 @@
     "never": "अहिलेसम्म EdForge खोल्नुभएको छैन"
   },
   "staffDir": {
+    "offlineKept": "परिवर्तनहरू यो फोनमा सुरक्षित हुन्छन्",
+    "line": {
+      "in_one": "{{of}} मध्ये {{n}} जना आज भित्र",
+      "in_other": "{{of}} मध्ये {{n}} जना आज भित्र",
+      "away_one": "{{of}} मध्ये {{n}} जना आज बाहिर",
+      "away_other": "{{of}} मध्ये {{n}} जना आज बाहिर",
+      "unmarked_one": "{{of}} मध्ये {{n}} जना अझै चिनो नलागेका।",
+      "unmarked_other": "{{of}} मध्ये {{n}} जना अझै चिनो नलागेका।",
+      "cantSignIn_one": "{{of}} मध्ये {{n}} जनाको लगइन छैन",
+      "cantSignIn_other": "{{of}} मध्ये {{n}} जनाको लगइन छैन",
+      "notIn_one": "{{of}} मध्ये {{n}} जना आज आएका छैनन्",
+      "notIn_other": "{{of}} मध्ये {{n}} जना आज आएका छैनन्",
+      "showAll": "सबैलाई देखाउनुहोस्"
+    },
     "people_one": "{{n}} जना",
     "people_other": "{{n}} जना",
     "noun": "कर्मचारी",
@@ -1797,9 +1822,9 @@
     "all": "सबै",
     "preset": {
       "in": "आज उपस्थित",
-      "leave": "बिदामा",
       "unmarked": "बाँकी",
-      "cantSignIn": "लगइन छैन"
+      "cantSignIn": "लगइन छैन",
+      "away": "बाहिर"
     },
     "col": {
       "person": "व्यक्ति",
@@ -1807,7 +1832,10 @@
       "today": "आज",
       "seen": "अन्तिम पटक",
       "email": "इमेल",
-      "active": "सक्रिय"
+      "active": "सक्रिय",
+      "away": "बाहिर",
+      "back": "फर्कने",
+      "goesTo": "कक्षा कोसँग"
     },
     "none": "छैन",
     "day": {
@@ -1817,7 +1845,7 @@
       "half": "{{time}}देखि",
       "halfNoTime": "आधा दिन",
       "absent": "अनुपस्थित",
-      "leave": "बिदामा",
+      "leave": "बाहिर",
       "unmarked": "बाँकी"
     },
     "seen": {
@@ -1834,19 +1862,6 @@
       "giveOne": "दिनुहोस्",
       "giveOneName": "{{name}}लाई लगइन दिनुहोस्",
       "wasOn": "{{time}} मा अनलाइन"
-    },
-    "strip": {
-      "label": "अहिले को अनलाइन",
-      "now_one": "अहिले {{n}} जना अनलाइन",
-      "now_other": "अहिले {{n}} जना अनलाइन",
-      "asOf_one": "{{time}} सम्म {{n}} जना अनलाइन थिए",
-      "asOf_other": "{{time}} सम्म {{n}} जना अनलाइन थिए",
-      "nobody": "अहिले कोही अनलाइन छैन",
-      "more": "र थप {{n}} जना",
-      "nowColleagues_one": "अहिले {{n}} जना सहकर्मी अनलाइन",
-      "nowColleagues_other": "अहिले {{n}} जना सहकर्मी अनलाइन",
-      "earlier_one": "आज अघि थप {{n}} जना",
-      "earlier_other": "आज अघि थप {{n}} जना"
     },
     "look": {
       "classes": "कक्षा",
@@ -1868,7 +1883,9 @@
       "open": "पूरा पेज",
       "record": "बिदा राख्नुहोस्",
       "message": "सन्देश",
-      "active": "सक्रिय"
+      "active": "सक्रिय",
+      "away": "बाहिर",
+      "goesTo": "कक्षा कोसँग"
     },
     "bulk": {
       "giveLogins": "लगइन दिनुहोस्",
@@ -1878,7 +1895,8 @@
     },
     "empty": {
       "title": "अहिलेसम्म कोही थपिएको छैन",
-      "body": "एक एक गरी थप्नुहोस्। लगइन पछि दिन सकिन्छ।"
+      "body": "एक एक गरी थप्नुहोस्। लगइन पछि दिन सकिन्छ।",
+      "import": "स्प्रेडसिट आयात गर्नुहोस्"
     },
     "filtered": {
       "match": "“{{q}}” सँग मिल्ने कोही छैन। ",
@@ -1892,6 +1910,64 @@
       "yesterday": "हिजो",
       "notRecently": "केही दिनदेखि छैन",
       "notOn": "EdForge मा छैन"
+    },
+    "count": {
+      "notIn": "आज आएका छैनन्"
+    },
+    "card": {
+      "label": "आज को यहाँ छ",
+      "allIn_one": "सबै {{n}} जना आज भित्र छन्।",
+      "allIn_other": "सबै {{n}} जना आज भित्र छन्।",
+      "lead": "{{total}} मध्ये {{in}} जना भित्र छन्।",
+      "leadAsOf": "{{time}} मा {{total}} मध्ये {{in}} जना भित्र थिए।",
+      "away_one": "{{n}} जना बाहिर छन्",
+      "away_other": "{{n}} जना बाहिर छन्",
+      "notInName": "{{name}} अझै आउनुभएको छैन",
+      "notIn_one": "{{n}} जना अझै आएका छैनन्",
+      "notIn_other": "{{n}} जना अझै आएका छैनन्",
+      "both": "{{a}} र {{b}}।",
+      "one": "{{a}}।",
+      "notInYet": "अझै आएको छैन",
+      "seeAll": "सबै {{n}} हेर्नुहोस्"
+    },
+    "kind": {
+      "leave": "{{type}} बिदा",
+      "training": "तालिम",
+      "morning": "बिहान बिदा",
+      "afternoon": "दिउँसो बिदा",
+      "absent": "अनुपस्थित",
+      "away": "बाहिर",
+      "backLine": "{{kind}} · {{back}} फर्कने"
+    },
+    "back": {
+      "today": "आज",
+      "todayInLine": "आज",
+      "tomorrow": "भोलि, {{date}}",
+      "tomorrowInLine": "भोलि, {{date}}",
+      "on": "{{weekday}}, {{date}}"
+    },
+    "markIn": "भित्र चिनो लगाउनुहोस्",
+    "markInName": "{{name}} लाई भित्र चिनो लगाउनुहोस्",
+    "markedIn": "{{name}} {{time}} मा भित्र",
+    "markFailed": "{{name}} लाई भित्र चिनो लगाउन सकिएन।",
+    "markFailedRest": "केही पनि सुरक्षित भएन।",
+    "tryAgain": "फेरि प्रयास गर्नुहोस्",
+    "undoFailed": "{{name}} को चिनो फिर्ता गर्न सकिएन।",
+    "cover": {
+      "goes": "{{classes}} {{name}} सँग",
+      "go": "{{classes}} {{name}} सँग",
+      "to": "{{classes}} {{name}} सँग",
+      "and": "{{a}} र {{b}}",
+      "withSubject": "{{label}} {{subject}}",
+      "noClasses": "कक्षा छैन",
+      "needs": "{{what}} मा कसैले पढाउँदैन",
+      "needsRoom": "{{room}} को {{what}} मा कसैले पढाउँदैन",
+      "allBut": "{{what}} बाहेक सबै कक्षामा कोही छ।",
+      "still_one": "एउटा कक्षामा अझै कोही चाहिन्छ।",
+      "still_other": "{{n}} कक्षामा अझै कोही चाहिन्छ।",
+      "inPeriod": "{{period}} मा",
+      "find": "कोही खोज्नुहोस्",
+      "needsConnection": "इन्टरनेट चाहिन्छ"
     }
   },
   "staffProfile": {
