@@ -5,7 +5,7 @@
  */
 import { useMemo } from 'react'
 import { BookOpen, Presentation } from 'lucide-react'
-import { buttonVariants, ErrorState, JobChip, OverviewBell, OverviewPair, OverviewSection, OverviewTask, Skeleton, SkeletonRow } from '@edforge/ui'
+import { Avatar, buttonVariants, ErrorState, JobChip, OverviewBell, OverviewPair, OverviewSection, OverviewTask, Skeleton, SkeletonRow } from '@edforge/ui'
 import { schoolToday } from '@edforge/date-utils'
 import { useFramePage } from '@edforge/config/dock-place'
 import { useSettings } from '../../../lib/shell-context'
@@ -23,7 +23,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
   const today = schoolToday(settings.timezone)
   useFramePage()
   const now = useSchoolClock(settings.timezone)
-  const read = useTeacherToday(schoolId, today, now)
+  const read = useTeacherToday(schoolId, today, now, settings.timezone ?? undefined)
   const term = useTermName(schoolId, today)
 
   const body = useMemo(() => {
@@ -45,6 +45,8 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
     }
     if (read.state === 'no-school') return null
     const { card, bell, day } = read.view
+    const home = read.homeroom
+    const openClass = home && href('classroom/stream', { sectionId: home.sectionId })
     const roll = card?.takeAttendance ? href('take-attendance/roll#period', { sectionId: card.sectionId }) : null
     const homework = card && href('classroom/stream', { sectionId: card.sectionId })
     const seeDay = href('calendar/day')
@@ -76,6 +78,17 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
               }))}
               foot={day.more > 0 && seeDay ? { text: `${day.more} more today`, label: 'See the day', href: seeDay } : undefined}
             />
+            {home && (
+              <OverviewSection
+                title={home.view.title}
+                summary={home.view.summary}
+                rows={home.view.rows.map((r) => ({
+                  key: r.key, round: true, lead: <Avatar name={r.name} personKind="student" />, title: r.name, sub: r.sub, subTone: r.warning ? 'warning' as const : undefined,
+                  href: href('student-record', { studentId: r.studentId }) ?? undefined,
+                }))}
+                foot={openClass ? { text: home.view.foot, label: `Open ${home.view.title.replace('Your class, ', '')}`, href: openClass } : undefined}
+              />
+            )}
           </OverviewPair>
         )}
       </>
