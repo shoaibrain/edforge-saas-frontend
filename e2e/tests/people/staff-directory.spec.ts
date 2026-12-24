@@ -46,7 +46,9 @@ test.describe('People › Staff', () => {
     await page.getByRole('row', { name: /Anita Gurung/ }).click()
     await expect(page).toHaveURL(/sel=staff-anita/)
     const look = page.getByRole('complementary', { name: 'Staff quick look' })
-    await expect(look.getByText('Leave this year')).toBeVisible()
+    await expect(look.getByText('Last seen')).toBeVisible()
+    // Anita has no leave taken or ahead, so the line is left out, as the frame draws it.
+    await expect(look.getByText('Leave this year')).toHaveCount(0)
     await expect(look.getByText('985•• ••• 021')).toBeVisible()
     await expect(look.getByRole('link', { name: 'Open full page' })).toHaveAttribute('href', '/people/staff/staff-anita')
     await expect(look.getByRole('button', { name: 'Record leave' })).toBeVisible()
