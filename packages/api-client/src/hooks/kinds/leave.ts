@@ -16,6 +16,7 @@ import type {
   SchoolLeaveListResponse,
   UpdateStudentLeaveDto,
 } from '@aibrains/shared-types'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { RoleContext } from '../../index'
 import { apiGet, apiPatch, apiPost } from '../../index'
 import { askStudentLeave, decideStudentLeave, listLeaveQueue, listStudentLeave, studentLeaveKeys, type StudentLeaveQueueQuery } from '../../school-life/student-leave'
@@ -39,13 +40,42 @@ export const leaveKeys = {
 const staffTouched = [['staff', 'school-leave'], ['staff', 'leave'], ['staff', 'summary'], ['approvals-inbox'], timetableKeys.all]
 const studentTouched = [studentLeaveKeys.all, ['approvals-inbox']]
 
+const readSchoolLeave = (schoolId: Id, { from, to, status }: LeaveRange) =>
+  apiGet<SchoolLeaveListResponse>(`/schools/${seg(schoolId ?? '')}/leave`, { from, to, ...(status ? { status } : {}) }, quiet)
+
 /** Staff leave across the school between two days. `truncated` means there is more than the server returned. */
 export function useStaffLeave(schoolId: Id, range: LeaveRange, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: leaveKeys.school(schoolId, range),
-    fetch: () => apiGet<SchoolLeaveListResponse>(`/schools/${seg(schoolId ?? '')}/leave`, { from: range.from, to: range.to, ...(range.status ? { status: range.status } : {}) }, quiet),
+    fetch: () => readSchoolLeave(schoolId, range),
     ready: !!schoolId, canRead,
   })
+}
+
+/** The requests a leader's Today lists as waiting: pending, from today on. */
+export const waitingLeaveRange = (today: string): LeaveRange => ({
+  from: today,
+  to: new Date(Date.parse(`${today}T00:00:00Z`) + 90 * 86_400_000).toISOString().slice(0, 10),
+  status: 'pending',
+})
+
+/**
+ * How many of those wait, for a figure in the frame. It costs no request of its
+ * own: undefined until a page has made the read. From then on a decision makes
+ * the read stale and it is asked again, on whichever page the decision is made.
+ */
+export function useStaffLeaveWaitingHeld(schoolId: Id, today: string, { canRead = true }: Access = {}): number | undefined {
+  const client = useQueryClient()
+  const range = waitingLeaveRange(today)
+  const queryKey = leaveKeys.school(schoolId, range)
+  const { data } = useQuery({
+    queryKey,
+    queryFn: () => readSchoolLeave(schoolId, range),
+    enabled: canRead && !!schoolId && client.getQueryData(queryKey) !== undefined,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  })
+  return canRead ? data?.items.filter((leave) => leave.status === 'pending').length : undefined
 }
 
 /** Leave the signed-in person takes or covers. No reasons, for any staff member. */
