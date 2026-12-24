@@ -474,6 +474,22 @@ describe('what a hook will not ask', () => {
     expect(calls).toHaveLength(0)
   })
 
+  it('about more than 200 people at once: the rest go in a second request, and all are answered', async () => {
+    const index = await import('../index')
+    const asked: string[][] = []
+    const get = vi.spyOn(index, 'apiGet').mockImplementation(async (_url, params) => {
+      const ids = String(params?.userIds).split(',')
+      asked.push(ids)
+      return { items: ids.map((userId) => ({ userId })) }
+    })
+    const people = Array.from({ length: 201 }, (_, i) => `u${i}`)
+    const { result } = mount(() => kinds.useStaffActivity(people))
+    await waitFor(() => expect(result.current.state).toBe('ready'))
+    get.mockRestore()
+    expect(asked.map((ids) => ids.length)).toEqual([200, 1])
+    expect(result.current.data?.items.map((person) => person.userId).sort()).toEqual([...people].sort())
+  })
+
   it('nothing until it knows which school, record or paper', () => {
     expect(mount(() => kinds.useStudentList(undefined)).result.current.state).toBe('loading')
     expect(mount(() => kinds.useScores(S, 'e1', {})).result.current.state).toBe('loading')

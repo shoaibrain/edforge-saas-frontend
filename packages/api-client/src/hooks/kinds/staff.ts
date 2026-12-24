@@ -59,12 +59,21 @@ export function useStaffSummary(schoolId: Id, { canRead }: Access = {}) {
   })
 }
 
-/** When these people (at most 200) were last on EdForge. Someone the caller may not see is left out. */
+/** The most people the server answers for in one request. */
+const ACTIVITY_LIMIT = 200
+
+async function readActivity(ids: string[]) {
+  const groups = Array.from({ length: Math.ceil(ids.length / ACTIVITY_LIMIT) }, (_, i) => ids.slice(i * ACTIVITY_LIMIT, (i + 1) * ACTIVITY_LIMIT))
+  const answers = await Promise.all(groups.map((group) => apiGet<{ items: StaffActivity[] }>('/users/summary', { view: 'presence', userIds: group.join(',') }, quiet)))
+  return { items: answers.flatMap((answer) => answer.items) }
+}
+
+/** When these people were last on EdForge. Someone the caller may not see is left out. */
 export function useStaffActivity(userIds: readonly string[], { canRead }: Access = {}) {
   const ids = [...new Set(userIds)].sort()
   return useKindRead({
     queryKey: staffKindKeys.activity(ids),
-    fetch: () => apiGet<{ items: StaffActivity[] }>('/users/summary', { view: 'presence', userIds: ids.join(',') }, quiet),
+    fetch: () => readActivity(ids),
     ready: ids.length > 0, canRead, staleTime: FRESH_MS,
   })
 }

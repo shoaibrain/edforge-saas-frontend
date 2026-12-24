@@ -18,6 +18,7 @@ import type {
   ConversationSummaryDto,
   DuplicateCandidateGroupDto,
   ExpiringDocumentDto,
+  Gender,
   InquiryActivityResponseDto,
   InquiryResponseDto,
   LessonResponseDto,
@@ -399,7 +400,7 @@ export interface RoomFacts {
   /** Its place along the corridor: which side, and the order from the stairs or entrance. */
   position?: { side?: 'left' | 'right'; order: number }
   /** Grade levels are the school's own codes. A bed given to someone else is a warning, never a refusal. */
-  suits?: { gender?: NonNullable<ResidenceOccupancyResponseDto['residence']['restrictedTo']>; gradeLevels?: string[] }
+  suits?: { gender?: Gender; gradeLevels?: string[] }
   /** `until` is only shown: the room takes beds again when it is saved as available, never by itself. */
   outOfUse?: { reason: string; until?: string }
 }
