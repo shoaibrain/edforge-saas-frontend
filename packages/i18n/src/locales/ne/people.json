@@ -2082,5 +2082,134 @@
       "notRecently": "केही दिनदेखि छैन",
       "notOn": "EdForge मा छैन"
     }
+  },
+  "staffProfile": {
+    "back": "कर्मचारी",
+    "loading": "प्रोफाइल खोल्दै…",
+    "range": "{{from}} देखि {{to}} सम्म",
+    "and": " र ",
+    "days_one": "{{n}} दिन",
+    "days_other": "{{n}} दिन",
+    "schoolDays_one": "{{n}} विद्यालय दिन",
+    "schoolDays_other": "{{n}} विद्यालय दिन",
+    "asked": {
+      "today": "आज",
+      "yesterday": "हिजो",
+      "on": "{{date}}"
+    },
+    "pages": {
+      "teaches": "पढाउने कक्षा",
+      "leave": "बिदा",
+      "contact": "सम्पर्क",
+      "details": "विवरण"
+    },
+    "error": {
+      "title": "यो प्रोफाइल खुलेन",
+      "description": "जडान जाँच गरेर फेरि प्रयास गर्नुहोस्। सुरक्षित गरेको केही हराउँदैन।"
+    },
+    "head": {
+      "inToday": "आज आइपुगे, {{time}}",
+      "inTodayNoTime": "आज आइपुगे",
+      "left": "विद्यालय छाडेको",
+      "contact": "{{name}} लाई सम्पर्क",
+      "call": "फोन",
+      "message": "सन्देश",
+      "email": "इमेल"
+    },
+    "job": {
+      "ask": "बिदा माग्नुहोस्"
+    },
+    "more": {
+      "label": "थप",
+      "edit": "विवरण सम्पादन",
+      "record": "बिदा दर्ता",
+      "login": "लगइन दिनुहोस्",
+      "card": "परिचयपत्र छाप्नुहोस्"
+    },
+    "groups": {
+      "attention": "ध्यान दिनुपर्ने",
+      "work": "काम",
+      "contact": "सम्पर्क",
+      "record": "अभिलेख"
+    },
+    "attention": {
+      "asked": "{{first}} ले {{when}} बिदा मागेका छन्",
+      "askedSub": "{{kind}} · {{days}} · {{on}} मागेको",
+      "mine": "तपाईंको {{when}} को बिदा पर्खाइमा छ",
+      "mineSub": "{{kind}} · {{who}} ले निर्णय गर्नुहुन्छ",
+      "paper": "{{first}} को {{paper}} {{date}} मा सकिन्छ",
+      "paper_female": "उनको {{paper}} {{date}} मा सकिन्छ",
+      "paper_male": "उनको {{paper}} {{date}} मा सकिन्छ",
+      "paperMine": "तपाईंको {{paper}} {{date}} मा सकिन्छ",
+      "paperDays_one": "{{n}} दिनमा · नवीकरण गरेको कार्यालयमा ल्याउनुहोस्",
+      "paperDays_other": "{{n}} दिनमा · नवीकरण गरेको कार्यालयमा ल्याउनुहोस्",
+      "paperWeeks_one": "आजदेखि {{n}} हप्तामा",
+      "paperWeeks_other": "आजदेखि {{n}} हप्तामा"
+    },
+    "work": {
+      "teaches": "पढाउने कक्षा",
+      "classes_one": "{{n}} कक्षा",
+      "classes_other": "{{n}} कक्षा",
+      "leave": "बिदा",
+      "leaveSub": "{{taken}} लिइसकेको · अर्को {{next}}",
+      "leaveNone": "{{taken}} लिइसकेको · आउँदो छैन"
+    },
+    "reach": {
+      "phoneHome": "फोन र घर"
+    },
+    "record": {
+      "details": "विवरण",
+      "since": "{{year}} देखि यहाँ",
+      "staffNo": "कर्मचारी नं. {{no}}",
+      "papers": "कागजात",
+      "papersSub_one": "{{first}} र थप {{n}}",
+      "papersSub_other": "{{first}} र थप {{n}}",
+      "papersSub_zero": "{{first}}",
+      "signIn": "लगइन",
+      "hasLogin": "लगइन छ · {{email}}",
+      "noLogin": "अहिलेसम्म लगइन छैन",
+      "closed": "{{date}} मा बन्द",
+      "closedNoDate": "बन्द"
+    },
+    "teaches": {
+      "grade": "कक्षा {{cls}}",
+      "line_one": "{{subjects}} · {{n}} विद्यार्थी",
+      "line_other": "{{subjects}} · {{n}} विद्यार्थी",
+      "footer": "प्रत्येकले शैक्षिकमा कक्षा खोल्छ।"
+    },
+    "leave": {
+      "waiting": "पर्खाइमा",
+      "coming": "आउँदो",
+      "taken": "यो वर्ष लिएको",
+      "waitingTitle": "{{kind}} बिदा, {{when}}",
+      "waitingSub": "{{days}} · {{on}} मागेको",
+      "decideFooter": "तपाईं आज वा बिदा पृष्ठबाट निर्णय गर्नुहुन्छ।",
+      "whoDecides": "{{who}} ले निर्णय गर्नुहुन्छ।",
+      "comingTitle": "{{kind}} बिदा",
+      "comingSub": "{{when}} · स्वीकृत",
+      "nothing": "पर्खाइमा वा आउँदो केही छैन।",
+      "askFooter": "आफ्नो बिदा पृष्ठबाट बिदा माग्नुहोस्।",
+      "left": "कुनै बिदा खुला छैन। {{first}} को बिदाको अभिलेख यहीँ रहन्छ।",
+      "left_female": "कुनै बिदा खुला छैन। उनको बिदाको अभिलेख यहीँ रहन्छ।",
+      "left_male": "कुनै बिदा खुला छैन। उनको बिदाको अभिलेख यहीँ रहन्छ।"
+    },
+    "contact": {
+      "contact": "सम्पर्क",
+      "emergency": "आपत्कालमा",
+      "workEmail": "कामको इमेल",
+      "mobile": "मोबाइल",
+      "home": "घर",
+      "footer": "विद्यालयका नेतृत्व, संस्थाका प्रशासक र {{first}} ले मात्र यो पृष्ठ देख्छन्।"
+    },
+    "details": {
+      "work": "काम",
+      "role": "भूमिका",
+      "department": "विभाग",
+      "since": "यहाँ देखि",
+      "sinceLine_one": "{{year}} · {{n}} वर्ष",
+      "sinceLine_other": "{{year}} · {{n}} वर्ष",
+      "sinceLeft": "{{years}} · {{date}} मा छाडेको",
+      "staffNo": "कर्मचारी नम्बर"
+    }
   }
 }

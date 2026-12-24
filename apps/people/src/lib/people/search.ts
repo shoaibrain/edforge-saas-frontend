@@ -3,6 +3,8 @@
  * filters, the same open person and the same tab. Unknown values are dropped
  * rather than trusted; numbers may arrive as strings.
  */
+import { PROFILE_PAGES, type ProfilePage } from './staff-profile'
+
 type Raw = Record<string, unknown>
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim() : typeof v === 'number' ? String(v) : undefined)
@@ -69,6 +71,8 @@ export const PRIVATE_TABS: readonly DesktopTab[] = ['records', 'access']
 
 export interface ProfileSearch {
   tab?: ProfileTab
+  /** The profile's page one level down (design 2.0.2). */
+  state?: ProfilePage
 }
 
 /** Edit staff (`/staff/$staffId/edit?from=`): the profile tab Edit was opened from. */
@@ -85,7 +89,7 @@ const LEGACY_TABS: Record<string, ProfileTab> = { profile: 'overview', assignmen
 
 export function validateProfileSearch(raw: Raw): ProfileSearch {
   const legacy = str(raw.tab)
-  return { tab: oneOf(raw.tab, PROFILE_TABS) ?? (legacy ? LEGACY_TABS[legacy] : undefined) }
+  return { tab: oneOf(raw.tab, PROFILE_TABS) ?? (legacy ? LEGACY_TABS[legacy] : undefined), state: oneOf(raw.state, PROFILE_PAGES) }
 }
 
 /** Leave board filters, one at a time; absent = Waiting. */

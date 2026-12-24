@@ -2082,5 +2082,134 @@
       "notRecently": "Not recently",
       "notOn": "Not on EdForge"
     }
+  },
+  "staffProfile": {
+    "back": "Staff",
+    "loading": "Opening the profile…",
+    "range": "{{from}} to {{to}}",
+    "and": " and ",
+    "days_one": "{{n}} day",
+    "days_other": "{{n}} days",
+    "schoolDays_one": "{{n}} school day",
+    "schoolDays_other": "{{n}} school days",
+    "asked": {
+      "today": "today",
+      "yesterday": "yesterday",
+      "on": "{{date}}"
+    },
+    "pages": {
+      "teaches": "Teaches",
+      "leave": "Leave",
+      "contact": "Contact",
+      "details": "Details"
+    },
+    "error": {
+      "title": "Couldn't load this profile",
+      "description": "Check your connection and try again. Nothing you saved is lost."
+    },
+    "head": {
+      "inToday": "In today, {{time}}",
+      "inTodayNoTime": "In today",
+      "left": "Left the school",
+      "contact": "Contact {{name}}",
+      "call": "Call",
+      "message": "Message",
+      "email": "Email"
+    },
+    "job": {
+      "ask": "Ask for leave"
+    },
+    "more": {
+      "label": "More",
+      "edit": "Edit details",
+      "record": "Record leave",
+      "login": "Give a login",
+      "card": "Print ID card"
+    },
+    "groups": {
+      "attention": "Needs attention",
+      "work": "Work",
+      "contact": "Contact",
+      "record": "Record"
+    },
+    "attention": {
+      "asked": "{{first}} asked for {{when}} off",
+      "askedSub": "{{kind}} · {{days}} · asked {{on}}",
+      "mine": "Your {{when}} leave is waiting",
+      "mineSub": "{{kind}} · {{who}} decides it",
+      "paper": "{{first}}’s {{paper}} runs out {{date}}",
+      "paper_female": "Her {{paper}} runs out {{date}}",
+      "paper_male": "His {{paper}} runs out {{date}}",
+      "paperMine": "Your {{paper}} runs out {{date}}",
+      "paperDays_one": "In {{n}} day · bring the renewed one to the office",
+      "paperDays_other": "In {{n}} days · bring the renewed one to the office",
+      "paperWeeks_one": "{{n}} week from today",
+      "paperWeeks_other": "{{n}} weeks from today"
+    },
+    "work": {
+      "teaches": "Teaches",
+      "classes_one": "{{n}} class",
+      "classes_other": "{{n}} classes",
+      "leave": "Leave",
+      "leaveSub": "{{taken}} taken · {{next}} next",
+      "leaveNone": "{{taken}} taken · nothing coming up"
+    },
+    "reach": {
+      "phoneHome": "Phone and home"
+    },
+    "record": {
+      "details": "Details",
+      "since": "Here since {{year}}",
+      "staffNo": "staff no. {{no}}",
+      "papers": "Papers",
+      "papersSub_one": "{{first}} and {{n}} more",
+      "papersSub_other": "{{first}} and {{n}} more",
+      "papersSub_zero": "{{first}}",
+      "signIn": "Sign-in",
+      "hasLogin": "Has a login · {{email}}",
+      "noLogin": "No login yet",
+      "closed": "Closed on {{date}}",
+      "closedNoDate": "Closed"
+    },
+    "teaches": {
+      "grade": "Grade {{cls}}",
+      "line_one": "{{subjects}} · {{n}} student",
+      "line_other": "{{subjects}} · {{n}} students",
+      "footer": "Each opens the class in Academics."
+    },
+    "leave": {
+      "waiting": "Waiting",
+      "coming": "Coming up",
+      "taken": "Taken this year",
+      "waitingTitle": "{{kind}} leave, {{when}}",
+      "waitingSub": "{{days}} · asked {{on}}",
+      "decideFooter": "You decide it from Today or Leave.",
+      "whoDecides": "{{who}} decides it.",
+      "comingTitle": "{{kind}} leave",
+      "comingSub": "{{when}} · approved",
+      "nothing": "Nothing is waiting or coming up.",
+      "askFooter": "Ask for leave from your Leave page.",
+      "left": "No leave is open. {{first}}’s record of leave stays here.",
+      "left_female": "No leave is open. Her record of leave stays here.",
+      "left_male": "No leave is open. His record of leave stays here."
+    },
+    "contact": {
+      "contact": "Contact",
+      "emergency": "In an emergency",
+      "workEmail": "Work email",
+      "mobile": "Mobile",
+      "home": "Home",
+      "footer": "Only the school's leaders, an organization admin and {{first}} see this page."
+    },
+    "details": {
+      "work": "Work",
+      "role": "Role",
+      "department": "Department",
+      "since": "Here since",
+      "sinceLine_one": "{{year}} · {{n}} year",
+      "sinceLine_other": "{{year}} · {{n}} years",
+      "sinceLeft": "{{years}} · left on {{date}}",
+      "staffNo": "Staff number"
+    }
   }
 }
