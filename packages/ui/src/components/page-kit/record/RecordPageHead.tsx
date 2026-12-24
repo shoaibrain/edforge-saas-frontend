@@ -53,7 +53,7 @@ export function RecordPageHead({ name, photoUrl, personId, personKind = 'user', 
           <h1 className="m-0 font-[family-name:var(--font-display)] text-3xl font-bold leading-9 tracking-[-0.02em] text-text-primary phone:text-phone-title1 phone:leading-8.5">
             {name}
           </h1>
-          {context && <div className="mt-0.5 text-phone-subhead leading-5 text-text-secondary">{context}</div>}
+          {context && <div className="mt-0.5 text-phone-subhead leading-5 text-text-primary">{context}</div>}
           {status && <div className="mt-2">{status}</div>}
           <div className="phone:hidden">
             <Reach line={line} contact={contact} contactLabel={contactLabel} />
@@ -76,7 +76,7 @@ function Reach({ line, contact, contactLabel }: Pick<RecordPageHeadProps, 'line'
         <div
           role="group"
           aria-label={contactLabel}
-          className={cn('mb-0 flex gap-2 touch:mb-6 phone:justify-center', !line && 'mt-4')}
+          className={cn('mb-0 flex gap-2 phone:mb-6 phone:justify-center', !line && 'mt-4')}
         >
           {contact.map((c) => (
             <ContactTile key={c.label} contact={c} />

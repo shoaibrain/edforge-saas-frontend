@@ -58,7 +58,7 @@ import {
   type ProfilePage,
 } from '../../lib/people'
 
-const H1 = 'mb-4 mt-0 font-[family-name:var(--font-display)] text-3xl font-[650] leading-9 tracking-[-0.005em] text-text-primary touch:text-2xl touch:leading-7.5 phone:mt-1 phone:text-3xl phone:leading-9'
+const H1 = 'mb-4 mt-0 font-[family-name:var(--font-display)] text-3xl font-[650] leading-9 tracking-[-0.005em] text-text-primary touch:text-2xl touch:leading-7.5 phone:mt-2 phone:text-3xl phone:leading-9'
 const ONE_LINE = 'mx-4 mb-6 mt-0 text-sm leading-5 text-text-secondary'
 const FOOT = 'mx-4 mb-6 mt-0 text-xs leading-4 text-text-tertiary'
 
@@ -415,7 +415,7 @@ export default function StaffProfilePage() {
   const body = page ? (
     <>
       <h1 className={H1}>{t(`staffProfile.pages.${page}`)}</h1>
-      <PageSchoolLine className="phone:[&>button]:-mt-3 phone:[&>button]:mb-3.5" />
+      <PageSchoolLine className="phone:[&>button]:-mt-px phone:[&>button]:mb-3.5" />
       {pages[page]()}
     </>
   ) : (
@@ -472,6 +472,8 @@ export default function StaffProfilePage() {
 
   return (
     <>
+      {/* A record's first page starts 24px down on a phone, where no bar stands over it (kit `.pbar.pt-own`). */}
+      {!page && <div aria-hidden="true" className="hidden h-6 phone:block" />}
       {!online && <OfflineLine offline asOf={formatSchoolTime(new Date(p.detail.dataUpdatedAt), { language: i18n.language })} />}
       {body}
       {givingLogin && !isDirectory(staff) && <GiveLoginDialog staff={staff} onClose={() => setGivingLogin(false)} />}
