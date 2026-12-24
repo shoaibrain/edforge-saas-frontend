@@ -14,7 +14,7 @@ import { daySpine } from './model/day-spine'
 import { hangDay } from './model/hang'
 import { eventItems } from './model/day-events'
 import { eventSpan } from './model/coming-up'
-import { busAideItems, coverItems, leaveItem, noTeacherItems, notMarkedItems, type StaffMark } from './model/leader-items'
+import { busAideItems, coverItems, coverUnreadItems, leaveItem, noTeacherItems, notMarkedItems, type StaffMark } from './model/leader-items'
 import { leaderRows, type LeaderItem, type LeaderRowView } from './model/leader-view'
 import { quietWords } from './model/words'
 
@@ -70,10 +70,14 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
       known.marked = true
       if (ok(marks.state) && marks.data?.enabled) {
         const day: StaffMark[] = marks.data.days.find((d) => d.date === today)?.entries ?? []
-        items.push(...noTeacherItems(periods, day, list, now))
-        known.taught = (day.length > 0)
+        // With the covers unread, nobody is known to be without a teacher.
+        if (!timetable.data.coverUnavailable) {
+          items.push(...noTeacherItems(periods, day, list, now))
+          known.taught = (day.length > 0)
+        }
       }
     }
+    if (timetable.data.coverUnavailable) items.push(...coverUnreadItems(periods, now))
     if (ok(away.state) && away.data) items.push(...coverItems(periods, away.data.items, today, now))
     if (ok(waiting.state) && waiting.data) {
       const pending = waiting.data.items.map((l) => ({ ...l, requestedOn: l.createdAt?.slice(0, 10) }))

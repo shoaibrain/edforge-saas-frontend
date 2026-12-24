@@ -155,21 +155,24 @@ test.describe('request budget at real scale', () => {
  * can be drawn. The day's timetable is held, so the page stays on its
  * skeleton and whatever has been asked by then is what it waits for.
  */
-test.describe('request budget: Today before its first screen', () => {
-  for (const size of Object.keys(VIEWPORTS) as Size[]) {
-    test(`/home asks at most 19 before the day is drawn (${size})`, async ({ page }) => {
-      await freezeSchoolDay(page)
-      await mockSchoolAtScale(page, 'TenantAdmin', { today: SCHOOL_DAY })
-      let held = 0
-      await page.route((u) => u.pathname === '/api/academics/sections' && u.searchParams.get('view') === 'timetable', () => { held++ })
-      await page.setViewportSize(VIEWPORTS[size])
-      const { count, paths } = await countRequests(page, '/home')
-      expect(held, 'The timetable was asked and held').toBeGreaterThan(0)
-      await expect(page.getByText('Loading today…')).toBeAttached()
-      expect(count, paths.join('\n  ')).toBeLessThanOrEqual(19)
-    })
-  }
-})
+for (const role of ['TenantAdmin', 'PrincipalTeacher'] as const) {
+  test.describe(`request budget: Today before its first screen (${role})`, () => {
+    test.use({ role })
+    for (const size of Object.keys(VIEWPORTS) as Size[]) {
+      test(`/home asks at most 19 before the day is drawn (${size})`, async ({ page }) => {
+        await freezeSchoolDay(page)
+        await mockSchoolAtScale(page, role, { today: SCHOOL_DAY })
+        let held = 0
+        await page.route((u) => u.pathname === '/api/academics/sections' && u.searchParams.get('view') === 'timetable', () => { held++ })
+        await page.setViewportSize(VIEWPORTS[size])
+        const { count, paths } = await countRequests(page, '/home')
+        expect(held, 'The timetable was asked and held').toBeGreaterThan(0)
+        await expect(page.getByText('Loading today…')).toBeAttached()
+        expect(count, paths.join('\n  ')).toBeLessThanOrEqual(19)
+      })
+    }
+  })
+}
 
 /**
  * Today for a person with two jobs (Round 4 C-01): a principal who also

@@ -18,7 +18,7 @@ interface LeaderBlock {
   key: string
   title: string
   link?: { label: string; to: string }
-  summary?: string
+  summary?: ReactNode
   rows: OverviewRow[]
   foot?: { text?: string; label: string; to: string; aria?: string }
   /** The block couldn't be read: its line in its own place, the rest of Today stays. */

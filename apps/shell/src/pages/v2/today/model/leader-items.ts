@@ -130,6 +130,13 @@ function awayWhy(leave: LeaveToday, today: string): string | null {
   return days > 0 && days < 7 ? `is at training until ${WEEKDAY[end.getUTCDay()]}` : null
 }
 
+/** The server couldn't read the covers: said on the period that is on, or the next one, so it never looks like a clear day. */
+export function coverUnreadItems(periods: readonly DayClassPeriod[], now: string): LeaderItem[] {
+  const at = minutesOf(now)
+  const p = [...periods].filter((x) => time(x.endTime) > at).sort((a, b) => time(a.startTime) - time(b.startTime))[0]
+  return p ? [{ key: 'cover-unavailable', periodId: p.classPeriodId, tone: 'warning', title: 'Cover unavailable', sub: 'Who is covering couldn’t be read, so classes with no teacher aren’t listed.' }] : []
+}
+
 /** Covers already arranged, on the period they cover, until it ends. Said only when the absence's reason is one the design words. */
 export function coverItems(periods: readonly DayClassPeriod[], leave: readonly LeaveToday[], today: string, now: string): LeaderItem[] {
   const byId = new Map(leave.map((l) => [l.leaveId, l]))
