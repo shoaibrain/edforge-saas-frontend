@@ -36,6 +36,7 @@ import {
   classPeriodDto,
   courseDto,
   daysBetween,
+  eventsOn,
   gradeMismatches,
   gradingPeriodDto,
   isSchoolDay,
@@ -52,7 +53,9 @@ import {
   todaySummary,
 } from '../fixtures/sample-school/day'
 import { LESSONS, LEFT_ON, MONEY_TODAY } from '../fixtures/sample-school/drawn'
+import { LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY } from '../fixtures/sample-school/money'
 import { byName, duplicateCandidates, movementsBetween, secondRecords, studentListItem, studentsListed, studentsViewOf } from '../fixtures/sample-school/students'
+import { approvalsInbox, schoolSearch } from '../fixtures/sample-school/waiting'
 
 const A = '/api/academics'
 const TODAY = SAMPLE.now.date
@@ -109,7 +112,16 @@ function configuration(): SchoolConfigResponseDto {
 
 const policy = (): AttendancePolicyResponseDto => ({ schoolId: SAMPLE.school.id, effectiveMode: 'daily_presence', modeSource: 'school', countingPolicy: PLATFORM_ATTENDANCE_COUNTING_POLICY, countingSource: 'platform', archetype: SAMPLE.tenant.archetype })
 
-/** The admin's money on Today. Every other money read belongs to the Finance screens and is not answered here. */
+/**
+ * The switches the approved screens take as on, each one whose data this school holds. A module's own
+ * switches (buses, residence, library) join with its data: on without it, its pages would only fail.
+ */
+const SWITCHES_ON = { acadStudentLeave: true, acadApprovalsInbox: true, acadCalendarEventDetail: true, acadFamilyCount: true }
+const refused = (code: string) => HttpResponse.json({ code, message: 'Permission denied' }, { status: 403 })
+/** Who the server lets read the school's money: no persona named is a test's own office reader. */
+const readsMoney = (persona?: string) => !persona || ['admin', 'principal', 'vice-principal', 'accountant'].includes(persona)
+
+/** The money on Today, the late invoices and this morning's payments. Every other money read belongs to the Finance screens and is not answered here. */
 function paymentsSummary(from: string, to: string) {
   const { total, payments } = from === to ? MONEY_TODAY.morning : MONEY_TODAY.week
   const none = { count: 0, amount: 0 }
@@ -125,6 +137,7 @@ export function sampleSchoolHandlers({ persona, drawn = false }: SampleSchoolOpt
   const view = studentsViewOf(persona)
   const me = persona && persona !== 'visitor' ? sessionPersona(persona).persona : undefined
   const exits = Object.keys(LEFT_ON).length
+  const family = persona === 'parent' || persona === 'student'
   let day = staffAttendanceDay()
 
   const studentRows = (url: URL) => {
@@ -151,6 +164,14 @@ export function sampleSchoolHandlers({ persona, drawn = false }: SampleSchoolOpt
     )
   }
 
+  const search = (find: (q: string, limit: number) => object) => ({ params, request }: { params: Record<string, unknown>; request: Request }) => {
+    if (family) return refused('SEARCH_STAFF_ONLY')
+    const url = new URL(request.url)
+    const q = (url.searchParams.get('q') ?? '').trim()
+    if (q.length < 2) return HttpResponse.json({ code: 'SEARCH_QUERY_INVALID', message: 'q must be 2 to 100 characters' }, { status: 400 })
+    return HttpResponse.json({ schoolId: params.schoolId, q, groups: find(q, Number(url.searchParams.get('limit') ?? 5)) })
+  }
+
   return [
     http.get('/api/schools/:schoolId', ({ params, request }) => (params.schoolId === SAMPLE.school.id ? HttpResponse.json(schoolDto()) : notFound(new URL(request.url).pathname))),
     http.get('/api/schools/:schoolId/academic-years', () => HttpResponse.json({ items: [academicYearDto()], hasMore: false })),
@@ -162,11 +183,19 @@ export function sampleSchoolHandlers({ persona, drawn = false }: SampleSchoolOpt
     http.get('/api/schools/:schoolId/calendar-dates', ({ request }) => {
       const url = new URL(request.url)
       const from = url.searchParams.get('startDate') ?? SAMPLE.year.startDate
-      return HttpResponse.json(page(daysBetween(from, url.searchParams.get('endDate') ?? SAMPLE.year.endDate).map(calendarDate), url, 100))
+      return HttpResponse.json(page(daysBetween(from, url.searchParams.get('endDate') ?? SAMPLE.year.endDate).map((d) => calendarDate(d, !family)), url, 100))
     }),
-    http.get('/api/schools/:schoolId/calendar-dates/:date', ({ params }) => HttpResponse.json(calendarDate(String(params.date)))),
+    http.get('/api/schools/:schoolId/calendar-dates/:date', ({ params }) => HttpResponse.json(calendarDate(String(params.date), !family))),
+    // edforge PR 2465. How many parents have not seen a message about an event is not in it.
+    http.get('/api/schools/:schoolId/calendar-dates/:date/events', ({ params }) => {
+      if (family) return refused('CALENDAR_EVENTS_STAFF_ONLY')
+      const date = String(params.date)
+      const items = eventsOn(date).map(({ event, detail }, i) => ({ eventKey: `${event.eventType}.${date.replaceAll('-', '')}${String(i).padStart(2, '0')}.0`, ...event, ...detail, changeStamp: `${date}-${i}`, seenByMe: true }))
+      return HttpResponse.json({ schoolId: params.schoolId, date, items })
+    }),
+    // Before tenants/:tenantId, which would read "my" as an id.
+    http.get('/api/tenants/my/settings', ({ request }) => HttpResponse.json({ regional: workspaceSettingsDto().regional, ...(csv(new URL(request.url), 'include').includes('switches') && { featureSwitches: SWITCHES_ON }) })),
     http.get('/api/tenants/:tenantId/settings', () => HttpResponse.json(workspaceSettingsDto())),
-    http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional })),
 
     http.get(`${A}/students`, ({ request }) => {
       const url = new URL(request.url)
@@ -192,6 +221,11 @@ export function sampleSchoolHandlers({ persona, drawn = false }: SampleSchoolOpt
       return HttpResponse.json({ items: STUDENT_LEAVE.filter((l) => (!status || l.status === status) && studentsListed(view).some((s) => s.id === l.studentId)) })
     }),
     http.get(`${A}/students/:studentId/leave-requests`, ({ params }) => HttpResponse.json({ items: STUDENT_LEAVE.filter((l) => l.studentId === params.studentId) })),
+
+    http.get(`${A}/approvals/inbox`, () => HttpResponse.json(approvalsInbox(persona, view))),
+    http.get(`${A}/schools/:schoolId/search`, search((q, limit) => schoolSearch.academics(q, limit, view))),
+    http.get('/api/schools/:schoolId/search', search(schoolSearch.identity)),
+    http.get('/api/finance/schools/:schoolId/search', (info) => (readsMoney(persona) ? search(schoolSearch.finance)(info) : refused('SEARCH_NOT_PERMITTED'))),
 
     http.get(`${A}/courses`, ({ request }) => HttpResponse.json(page(LESSONS.map(courseDto), new URL(request.url), 200))),
     http.get(`${A}/sections`, ({ request }) => {
@@ -293,5 +327,32 @@ export function sampleSchoolHandlers({ persona, drawn = false }: SampleSchoolOpt
       return HttpResponse.json(paymentsSummary(q.get('from') ?? TODAY, q.get('to') ?? TODAY))
     }),
     http.get('/api/finance/schools/:schoolId/dashboard/summary', () => HttpResponse.json(lateBills())),
+    // The latest payments: this morning's 14. The earlier ones are not held, so a question about one student, family or word is not answered.
+    http.get('/api/finance/schools/:schoolId/payments', ({ request }) => {
+      if (!readsMoney(persona)) return refused('FORBIDDEN')
+      const url = new URL(request.url)
+      return ['studentId', 'familyId', 'search'].some((k) => url.searchParams.has(k)) ? undefined : HttpResponse.json(page(PAYMENTS_TODAY, url))
+    }),
+    // The late ones, asked for as late. The year's other invoices are not held, so any other question is not answered.
+    http.get('/api/finance/schools/:schoolId/invoices', ({ request }) => {
+      if (!readsMoney(persona)) return refused('FORBIDDEN')
+      const url = new URL(request.url)
+      const student = url.searchParams.get('studentId')
+      if (url.searchParams.get('status') !== 'overdue') return undefined
+      return HttpResponse.json(page(LATE_INVOICES.filter((i) => !student || i.studentId === student), url))
+    }),
+    http.get('/api/finance/schools/:schoolId/invoices/:invoiceId', ({ params }) => {
+      const invoice = LATE_INVOICES.find((i) => i.id === params.invoiceId)
+      return !readsMoney(persona) ? refused('FORBIDDEN') : invoice && HttpResponse.json(invoice)
+    }),
+    // Ranked by lateness only: the accounts with nothing late are left out, as on the server.
+    http.get('/api/finance/schools/:schoolId/student-accounts', ({ request }) => {
+      if (!readsMoney(persona)) return refused('FORBIDDEN')
+      const url = new URL(request.url)
+      const sort = url.searchParams.get('sort')
+      if (sort !== 'daysLate' && sort !== 'overdueAmount') return undefined
+      const rows = sort === 'daysLate' ? LATE_ACCOUNTS : [...LATE_ACCOUNTS].sort((a, b) => b.overdueAmount! - a.overdueAmount!)
+      return HttpResponse.json({ items: rows.slice(0, Number(url.searchParams.get('limit') ?? 20)), hasMore: false })
+    }),
   ]
 }
