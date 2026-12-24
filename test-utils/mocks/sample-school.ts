@@ -324,7 +324,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
         const date = q.get('date') ?? TODAY
         return HttpResponse.json({ date, schoolId: SAMPLE.school.id, isSchoolDay: isSchoolDay(date), bell: { bellScheduleId: null, name: null, dayType: null, source: 'class_periods' }, periods: timetable(url, date) })
       }
-      const teacherId = q.get('teacherId')
+      // The server gives a teacher only their own classes (listSections' data scope), asked or not.
+      const teacherId = q.get('teacherId') ?? (persona === 'teacher' ? me?.staffId : null)
       return HttpResponse.json(page(SECTIONS.map((s) => s.dto).filter((s) => !teacherId || s.primaryTeacherId === teacherId), url, 200))
     }),
     // Before sections/:sectionId, which would read these words as an id.

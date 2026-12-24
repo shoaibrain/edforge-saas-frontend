@@ -3,7 +3,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { Loader2 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, Field, InlineAlert, Input, Select, cn } from '@edforge/ui'
+import { Button, Field, InlineAlert, Input, NativeSelect, cn } from '@edforge/ui'
 import { usePermission } from '@edforge/abac'
 import { readApiError } from '@edforge/api-client/errors'
 import { useAcademicYears, useCreateDiscountRule, useDiscountRules, useUpdateDiscountRule } from '@edforge/finance-services'
@@ -30,6 +30,7 @@ import {
   validate,
   type RuleDraft,
   type RuleField,
+  SUPPORTED_KINDS,
   type RuleKind,
 } from './discount-rule-model'
 import { RuleOverlaps } from './RuleOverlaps'
@@ -42,7 +43,6 @@ const SEG_OFF =
   'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--border-primary)/0.8)]'
 const SEG_ON = 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]'
 
-const SUPPORTED_KINDS: readonly RuleKind[] = ['sibling', 'scholarship', 'staff_child']
 const KIND_OPTIONS: readonly { kind: RuleKind; key: string }[] = [
   { kind: 'sibling', key: 'form.kindSibling' },
   { kind: 'scholarship', key: 'form.kindScholarship' },
@@ -294,7 +294,7 @@ export function DiscountRuleFormPage({ rule }: { rule?: DiscountRule }) {
 
           <Section title={k('yearPriority')}>
             <div className="grid gap-4 md:grid-cols-2">
-              <Select
+              <NativeSelect
                 controlId="discount-rule-year"
                 label={k('year')}
                 options={years.map((y) => ({ value: y.yearId, label: yearLabel(y) }))}
@@ -325,7 +325,7 @@ export function DiscountRuleFormPage({ rule }: { rule?: DiscountRule }) {
               <p className="text-sm text-[rgb(var(--text-primary))]">{d.feeTypes.length > 0 ? w.fees(d.feeTypes) : k('noFees')}</p>
               <p className="text-sm text-[rgb(var(--text-secondary))]">{whoLine}</p>
               <div className="flex flex-col gap-1.5 border-t border-[rgb(var(--border-secondary))] pt-3">
-                <p className="text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{k('withOthers')}</p>
+                <p className="text-xs font-semibold text-[rgb(var(--text-tertiary))]">{k('withOthers')}</p>
                 <RuleOverlaps overlaps={overlaps} />
               </div>
             </div>
