@@ -16,7 +16,7 @@ test.describe('People on a phone (S10-03)', () => {
     await expect(page.getByText(/Coming soon|Teaching load|Not set up yet/)).toHaveCount(0)
     // The People places are in the dock, upright or on its side: no place rows on the page.
     await expect(page.getByRole('region', { name: 'Sections' })).toHaveCount(0)
-    const places = page.getByRole('navigation', { name: 'People sections' })
+    const places = page.getByRole('group', { name: 'People', exact: true })
     await expect(places.getByRole('link', { name: /^Staff/ })).toHaveAttribute('href', '/people/staff')
     await expectTapTargets(places.getByRole('link'))
     await expectNoTable(page)
