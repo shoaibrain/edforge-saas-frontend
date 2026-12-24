@@ -390,7 +390,7 @@ describe('Drawer presentation', () => {
     expect(onClose).not.toHaveBeenCalled()
   })
 
-  it('auto: unchanged side drawer off phones; DrawerFooter keeps its desktop styling', () => {
+  it('auto: the side panel off phones; DrawerFooter is the panel\'s own foot', () => {
     installMatchMedia(DESKTOP)
     render(
       <Drawer open onClose={() => {}} title="Record payment" presentation="auto">
@@ -404,6 +404,6 @@ describe('Drawer presentation', () => {
       screen
         .getByRole('button', { name: 'Post' })
         .parentElement!.classList.contains('ef-sheet-footer'),
-    ).toBe(false)
+    ).toBe(true)
   })
 })
