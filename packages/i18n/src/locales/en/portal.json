@@ -179,7 +179,8 @@
     "booked": "you booked {{time}}",
     "notBooked": "you haven’t booked a time yet",
     "until": "until {{time}}",
-    "childFailed": "Couldn’t load {{name}}’s day",
-    "loading": "Loading today…"
+    "childFailed": "Couldn't load {{name}}’s day. The rest of Today is up to date.",
+    "loading": "Loading today…",
+    "payAmount": "Pay {{amount}}"
   }
 }

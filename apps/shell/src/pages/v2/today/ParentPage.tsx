@@ -6,16 +6,17 @@
  */
 import { useId, type ReactNode } from 'react'
 import { BookOpen, CircleCheck, CircleX, Clock, FileText, Wallet, type LucideIcon } from 'lucide-react'
-import { Avatar, ErrorState, OfflineBanner, OverviewSection, Skeleton, SkeletonRow, buttonVariants } from '@edforge/ui'
+import { isSampleCapture, useFinanceFlag } from '@edforge/abac'
+import { Avatar, ErrorState, OfflineBanner, OverviewSection, Skeleton, SkeletonRow, buttonVariants, cn } from '@edforge/ui'
 import { useFramePage } from '@edforge/config/dock-place'
 import { useStudentBus } from '@edforge/api-client/hooks'
 import { formatSchoolDate, localDigits, schoolToday, weekdayName } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { useCurrency } from '@edforge/types/use-currency'
 import { formatGradeLabel } from '@edforge/types'
-import { cn } from '@/lib/utils'
 import { PortalRoleProvider } from '../../../lib/portal-role'
 import { useSettings, useShell } from '../../../lib/shell-context'
+import { useAuthStore } from '../../../stores/auth.store'
 import { useAllStudentInvoices } from '../../../hooks/useAllStudentInvoices'
 import { useHomeGreeting } from '../../../hooks/useHomeGreeting'
 import { usePortalStudentAttendance } from '../../../hooks/usePortalStudentAttendance'
@@ -79,7 +80,7 @@ function Line({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode 
   )
 }
 
-const CARD = 'box-border flex min-w-0 flex-col gap-3.5 rounded-2xl border-[0.5px] border-separator bg-background-secondary p-5'
+const CARD = 'box-border flex min-w-0 flex-col gap-3.5 rounded-2xl bg-background-secondary p-5 shadow-raised dark:border-[0.5px] dark:border-separator dark:shadow-none'
 
 function CardSkeleton() {
   return (
@@ -102,6 +103,7 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
   const sections = useStudentSections(child.studentId, schoolId, { academicYearId: activeSchoolYear?.id })
   const classwork = useStudentClasswork(sections.data?.map((s) => s.sectionId) ?? [], schoolId)
   const invoices = useAllStudentInvoices(schoolId, child.studentId)
+  const payHere = useFinanceFlag('finFamilyPay')
 
   if (attendance.isError || invoices.error || invoices.isPartialError) {
     return <ErrorState size="inline" title={t('parentToday.childFailed', { name: child.firstName })} onRetry={() => { void attendance.refetch(); void invoices.refetch?.() }} />
@@ -120,8 +122,8 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
       <div className="flex items-center gap-3.5">
         <Avatar name={`${child.firstName} ${child.lastName}`} personId={child.studentId} personKind="student" size="lg" decorative className="h-14 w-14 text-lg" />
         <div className="min-w-0">
-          <h2 id={id} className="ef-display m-0 text-phone-title3 font-semibold leading-7" data-clarity-mask="true">{child.firstName}</h2>
-          {child.gradeLevel && <p className="m-0 text-sm text-text-secondary">{w.classOf(child)}</p>}
+          <h2 id={id} className="ef-display m-0 text-phone-title3 font-[650] leading-7" data-clarity-mask="true">{child.firstName}</h2>
+          {child.gradeLevel && <p className="m-0 text-sm leading-5.5 text-text-secondary">{w.classOf(child)}</p>}
         </div>
       </div>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -156,9 +158,10 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
                 : t('familyToday.dueOn', { what: owed.what ?? t('familyToday.fees'), day: formatSchoolDate(owed.dueDate, 'monthDay', { language: w.language }) })}
             </span>
           </div>
-          {feesHref && (
-            <a href={feesHref} className={cn(buttonVariants({ variant: primary ? 'filled' : 'gray', size: 'md' }), 'no-underline phone:h-12 phone:w-full phone:text-base')}>
-              {t('familyToday.pay')}
+          {(payHere || feesHref) && (
+            // The drawn Pay has no sheet yet: it is on in the capture build alone, and the live button opens Fees.
+            <a href={payHere ? '#' : feesHref!} className={cn(buttonVariants({ variant: primary ? 'filled' : 'gray', size: 'md' }), 'no-underline touch:text-base phone:h-12 phone:w-full phone:text-base')}>
+              {payHere ? t('parentToday.payAmount', { amount: money(owed.amount) }) : t('familyToday.pay')}
             </a>
           )}
         </div>
@@ -207,7 +210,9 @@ function ComingUp({ schoolId, kids, days, term, href }: { schoolId: string; kids
   const now = useSchoolClock(w.timeZone)
   const meeting = useParentMeeting(schoolId, w.today, days.until, kids.map((k) => k.studentId))
   const names = w.names(kids.map((k) => k.firstName))
-  const calendar = href('calendar')
+  const tenantId = useAuthStore((s) => s.user?.tenantId)
+  // A parent's calendar isn't on uat: the capture build draws its links, as it draws its dock place.
+  const calendar = href('calendar') ?? (isSampleCapture(() => tenantId) ? '#' : null)
 
   if (days.isLoading) return null
   if (days.isError) {
@@ -219,7 +224,7 @@ function ComingUp({ schoolId, kids, days, term, href }: { schoolId: string; kids
     <OverviewSection
       title={t('familyToday.comingUp')}
       summary={<span data-clarity-mask="true">{rows.length ? t('familyToday.forKids', { names }) : t('familyToday.nothingSoon')}</span>}
-      rows={rowsOf(rows, w, term)}
+      rows={rowsOf(rows, w, term).map((row) => ({ ...row, href: calendar ?? undefined }))}
       foot={calendar ? { text: t('familyToday.inWeek', { count: inWeek, n: w.n(inWeek) }), label: t('familyToday.seeCalendar'), href: calendar } : undefined}
     />
   )
