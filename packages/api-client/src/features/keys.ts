@@ -109,6 +109,10 @@ export const FEATURE_KEYS = [
   'acadImageThumbnails',
   'acadAbsenceQueueRoles',
   'acadFeeReminders',
+  // Backend release 2 (edforge 4491d229).
+  'acadScoreSheets',
+  'acadCalendarAddEvent',
+  'acadCoverOffers',
   // Proposed for backend release 2, not built yet: the UI follows the proposed schema in
   // hooks/kinds/proposed.ts and stays dark until the server answers them.
   'acadBusAideGaps',
