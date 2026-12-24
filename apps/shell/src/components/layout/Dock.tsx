@@ -41,7 +41,7 @@ import { useBadgeWords } from '../../hooks/useNavBadges'
 import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
 import { preloadFor } from '../../hooks/useTabLayout'
 import { DOCK_HOLD_MS, dockTapAllowed } from '../../lib/tab-bar'
-import { deriveDock, deriveDockV2, dockDrawsStaffCount, dockNavGroups, placeAt, pushedFor, type DockModel, type DockPlace } from '../../lib/phone-dock'
+import { deriveDock, deriveDockV2, dockDrawsStaffCount, dockNavGroups, placeAt, pushedFor, pushedParentV2, type DockModel, type DockPlace } from '../../lib/phone-dock'
 import { routeOnUat, v2FrameOn, v2NavGroups, v2Role, type V2Role } from '../../config/nav-v2'
 import { contextDock, type ContextBase, type ContextDock } from '../../lib/phone-context-dock'
 import { phonePersona, portalPersona } from '../../lib/phone-persona'
@@ -451,7 +451,8 @@ export function usePushedBack(chrome: PhoneChrome | null): TopBarBack | undefine
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const persona = phonePersona(user, schoolId)
-  const parent = pushedFor(pathname, persona)
+  // The head must not offer a way back over a place the v2 dock already shows.
+  const parent = v2FrameOn() && v2Role(user, schoolId) ? pushedParentV2(pathname) : pushedFor(pathname, persona)
   const goBack = useGoBack(parent)
   const own = chrome?.chrome === 'pushed' || chrome?.taskDone ? chrome.pageBack : undefined
   if (own) return own
