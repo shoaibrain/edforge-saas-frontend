@@ -37,6 +37,16 @@ vi.mock('../useLeaderDay', () => ({
 }))
 
 const awayRead = vi.hoisted(() => ({ failed: false, retry: vi.fn() }))
+vi.mock('../useThisWeek', () => ({
+  useThisWeek: (_s: string, _d: string, on: boolean) => !on ? { state: 'off' } : {
+    state: 'ready',
+    view: {
+      summary: 'Exams begin Friday. Teachers hand them in Thursday by 4 PM.',
+      rows: [{ key: 'x', day: 'Friday', date: 'Feb 12', title: 'Winter term exams begin', sub: 'Grades 6 to 12 · until Feb 22' }],
+      foot: { text: '21 events in the next 7 days', label: 'See the calendar', to: 'calendar/week', aria: 'See the calendar at this week' },
+    },
+  },
+}))
 vi.mock('../useStaffAway', () => ({
   useStaffAway: (_s: string, _d: string, { canRead }: { canRead: boolean }) => !canRead ? { state: 'off' } : awayRead.failed ? { state: 'failed', retry: awayRead.retry } : {
     state: 'ready',
@@ -107,9 +117,18 @@ describe('LeaderPage (principal)', () => {
     expect(screen.queryByText(/payments, \$/)).toBeNull()
   })
 
-  it('gives the admin no Staff away', () => {
+  it('draws This week after Staff away, its rows opening the day', () => {
+    render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByRole('heading', { name: 'This week' })).toBeInTheDocument()
+    expect(screen.getByText('Exams begin Friday. Teachers hand them in Thursday by 4 PM.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Winter term exams begin/ })).toHaveAttribute('href', '/calendar/day')
+    expect(screen.getByRole('link', { name: /21 events in the next 7 days/ })).toHaveAttribute('href', '/calendar/week')
+  })
+
+  it('gives the admin no Staff away and no This week', () => {
     render(<LeaderPage persona="admin" schoolId="s" href={(to) => `/${to}`} />)
     expect(screen.queryByRole('heading', { name: 'Staff away' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'This week' })).toBeNull()
   })
 
   it('says staff attendance couldn’t load in its own place', () => {

@@ -21,7 +21,7 @@ export interface StaffName {
   title?: string
 }
 
-export interface StaffAwayRow {
+interface StaffAwayRow {
   key: string
   staffId: string
   name: string
