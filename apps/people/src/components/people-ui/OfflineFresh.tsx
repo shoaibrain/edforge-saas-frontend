@@ -6,9 +6,10 @@
 import { FreshLine, useOnlineStatus, type FreshTime } from '@edforge/ui'
 import { useWaitingSaveCounts } from '@edforge/config/waiting-saves'
 
-export function OfflineFresh({ asOf, className }: { asOf: FreshTime; className?: string }) {
+/** `note`: what the page keeps while offline, where it does keep it ("changes save on this phone"). */
+export function OfflineFresh({ asOf, note, className }: { asOf: FreshTime; note?: string; className?: string }) {
   const online = useOnlineStatus()
   const { waiting } = useWaitingSaveCounts()
   if (online && waiting === 0) return null
-  return <FreshLine asOf={asOf} offline={!online} className={className} />
+  return <FreshLine asOf={asOf} offline={!online} note={online ? undefined : note} className={className} />
 }

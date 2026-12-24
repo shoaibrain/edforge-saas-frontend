@@ -9,7 +9,7 @@
  * Messages page yet, so the button is drawn and does nothing.
  */
 import { shownEmail } from '@edforge/types'
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { CalendarPlus, MessageSquare } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { bsOf, localDigits, useSchoolDate } from '@edforge/date-utils'
@@ -28,6 +28,8 @@ export interface StaffLeaderFacts {
   away?: string
   /** Beside Away: who has their classes today. */
   cover?: StaffCover
+  /** Mark in, while nobody has marked them today. */
+  markIn?: ReactNode
 }
 
 export function StaffQuickLook({
@@ -73,7 +75,7 @@ export function StaffQuickLook({
   const mobile = maskMobile(row.staff.phone)
 
   const facts = [
-    { term: t('staffDir.look.classes'), value: <ClassesText row={row} known={classesKnown} /> },
+    { term: t('staffDir.look.classes'), value: <ClassesText row={row} known={classesKnown} className="text-text-primary" /> },
     ...(email ? [{ term: t('staffDir.look.email'), value: <span className="break-all">{email}</span> }] : []),
     ...(hiredYear
       ? [{ term: t('staffDir.look.since'), value: `${n(hiredYear)} ${years > 0 ? t('staffDir.look.years', { count: years, n: n(years) }) : t('staffDir.look.thisYear')}` }]
@@ -86,7 +88,17 @@ export function StaffQuickLook({
                 { term: t('staffDir.look.away'), value: leader.away },
                 ...(leader.cover ? [{ term: t('staffDir.look.goesTo'), value: <CoverText cover={leader.cover} /> }] : []),
               ]
-            : [{ term: t('staffDir.look.today'), value: <DayWordCell row={row} word={leader.word} /> }]),
+            : [
+                {
+                  term: t('staffDir.look.today'),
+                  value: (
+                    <span className="inline-flex flex-wrap items-center gap-2">
+                      <DayWordCell row={row} word={leader.word} />
+                      {leader.markIn}
+                    </span>
+                  ),
+                },
+              ]),
           { term: t('staffDir.look.seen'), value: <LastSeenText seen={leader.seen} name={row.name} /> },
           {
             term: t('staffDir.look.leave'),
@@ -95,7 +107,7 @@ export function StaffQuickLook({
             ) : !leave ? (
               <Quiet>…</Quiet>
             ) : leave.taken === 0 && leave.ahead === 0 ? (
-              <Quiet>{t('staffDir.look.noLeave')}</Quiet>
+              t('staffDir.look.noLeave')
             ) : (
               <>
                 {[leave.taken > 0 && t('staffDir.look.taken', { count: leave.taken, n: n(leave.taken) }), leave.ahead > 0 && t('staffDir.look.ahead', { count: leave.ahead, n: n(leave.ahead) })]

@@ -1800,6 +1800,20 @@
     "never": "Hasn't opened EdForge yet"
   },
   "staffDir": {
+    "offlineKept": "changes save on this phone",
+    "line": {
+      "in_one": "{{n}} of {{of}} in today",
+      "in_other": "{{n}} of {{of}} in today",
+      "away_one": "{{n}} of {{of}} away today",
+      "away_other": "{{n}} of {{of}} away today",
+      "unmarked_one": "{{n}} of {{of}} not marked yet.",
+      "unmarked_other": "{{n}} of {{of}} not marked yet.",
+      "cantSignIn_one": "{{n}} of {{of}} has no login yet",
+      "cantSignIn_other": "{{n}} of {{of}} have no login yet",
+      "notIn_one": "{{n}} of {{of}} not in today",
+      "notIn_other": "{{n}} of {{of}} not in today",
+      "showAll": "Show all"
+    },
     "people_one": "{{n}} person",
     "people_other": "{{n}} people",
     "noun": "staff",

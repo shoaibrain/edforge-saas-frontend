@@ -36,6 +36,7 @@ function Preset({ choice, count, on, quiet, onPress, fmt }: { choice: SheetChoic
       onClick={onPress}
       className={cn(PRESET, focusRing, on ? 'bg-tint-soft text-tint-ink' : 'text-text-secondary hover:bg-background-tertiary')}
     >
+      {'dot' in choice && choice.dot && <i aria-hidden="true" data-preset-dot="" className="h-1.75 w-1.75 flex-none rounded-full bg-state-warning-mark" />}
       {choice.label}
       {count !== undefined && (
         <b className={cn('tabular-nums', on ? 'font-semibold text-tint-ink' : quiet ? 'font-medium text-current' : count === 0 ? 'font-semibold text-text-tertiary' : 'font-semibold text-text-primary')}>{fmt(count)}</b>

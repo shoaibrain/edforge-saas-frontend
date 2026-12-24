@@ -31,6 +31,11 @@ export function StaffFace({ row, on, size = 'md', className }: { row: PersonRow;
   )
 }
 
+/** The frame's `.pulse`: a dot whose ring breathes out, still under Reduce Motion. */
+function LiveDot() {
+  return <i aria-hidden="true" data-live-ring="" className="block h-2 w-2 flex-none rounded-full bg-[rgb(var(--state-success-mark))] motion-safe:animate-[ef-breathe_2.4s_var(--ease-out)_infinite]" />
+}
+
 export function DayWordCell({ row, word }: { row: PersonRow; word: DayWord }) {
   const { t, i18n } = useTranslation('people')
   const clock = (at?: string) => (at ? periodClockLabel(at, i18n.language) : undefined)
@@ -75,8 +80,7 @@ export function LastSeenText({ seen, name, onGive, short }: { seen: LastSeen; na
     case 'now':
       return (
         <span className="inline-flex items-center gap-1.5 font-semibold text-[rgb(var(--state-success-fg))]">
-          {/* guardrail-allow style/looping-skeleton: the approved frame's live dot (.pulse) breathes, and stops under Reduce Motion */}
-        {!short && <i aria-hidden="true" className="block h-2 w-2 rounded-full bg-[rgb(var(--state-success-mark))] motion-safe:animate-pulse" />}
+        {!short && <LiveDot />}
           {t('staffDir.seen.now')}
         </span>
       )
@@ -128,8 +132,7 @@ export function ActiveText({ word, short }: { word: ActiveWord | undefined; shor
   if (word === 'now') {
     return (
       <span className="inline-flex items-center gap-1.5 font-semibold text-[rgb(var(--state-success-fg))]">
-        {/* guardrail-allow style/looping-skeleton: the approved frame's live dot (.pulse) breathes, and stops under Reduce Motion */}
-        {!short && <i aria-hidden="true" className="block h-2 w-2 rounded-full bg-[rgb(var(--state-success-mark))] motion-safe:animate-pulse" />}
+        {!short && <LiveDot />}
         {t('staffDir.active.now')}
       </span>
     )
@@ -137,11 +140,11 @@ export function ActiveText({ word, short }: { word: ActiveWord | undefined; shor
   return <span className={word === 'earlier' ? undefined : FAINT}>{t(`staffDir.active.${word}`)}</span>
 }
 
-export function ClassesText({ row, known = true }: { row: PersonRow; known?: boolean }) {
+export function ClassesText({ row, known = true, className = 'text-[rgb(var(--text-secondary))]' }: { row: PersonRow; known?: boolean; className?: string }) {
   const { t, i18n } = useTranslation('people')
   const list = classesOf(row)
   // The table keeps quiet cells on one line; a teacher with many classes wraps instead of widening the grid past its column.
-  return <span className="whitespace-normal text-[rgb(var(--text-secondary))]">{list.length ? localDigits(list.join(', '), i18n.language) : known ? t('staffDir.none') : null}</span>
+  return <span className={cn('whitespace-normal', className)}>{list.length ? localDigits(list.join(', '), i18n.language) : known ? t('staffDir.none') : null}</span>
 }
 
 const MARK = cn('inline-flex min-h-6 items-center rounded text-sm font-semibold leading-5.5 text-[rgb(var(--tint-ink))] hover:underline', focusRing)

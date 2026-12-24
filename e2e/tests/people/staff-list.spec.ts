@@ -77,7 +77,7 @@ test.describe('People › Staff on the sample school — a leader on a desktop',
     const mark = paige.getByRole('button', { name: 'Mark Paige Lawson in' })
     await expect(mark).toBeVisible({ timeout: 15_000 })
     await context.setOffline(true)
-    await expect(page.getByText(/· offline$/)).toBeVisible()
+    await expect(page.getByText(/· offline · changes save on this phone$/)).toBeVisible()
     await mark.click()
     await expect(paige.getByText('Saved on this phone · sends when online')).toBeVisible()
     await expect(page.getByRole('button', { name: /^Not marked\s*1$/ })).toBeVisible()
@@ -136,8 +136,10 @@ test.describe('People › Staff on the sample school — a phone', () => {
   test('the Department sheet and search narrow the list @phone', async ({ page }) => {
     await open(page, 'principal')
     // The phone keeps presets and Department in one Show sheet (the table kit).
+    // The bar title says the same thing once a filter is picked, so take the list's own button.
+    const show = page.getByRole('button', { name: /^Show: .*Change$/ }).and(page.locator(':not([data-bar-title])'))
     const department = (choice: string) => page.getByRole('dialog').getByRole('radiogroup', { name: 'Department' }).getByRole('radio', { name: choice })
-    await page.getByRole('button', { name: /^Show: .*Change$/ }).click()
+    await show.click()
     await department('Transport').click()
     await expect(page).toHaveURL(/dept=/)
     await page.keyboard.press('Escape')
@@ -145,9 +147,11 @@ test.describe('People › Staff on the sample school — a phone', () => {
     await expect(list.getByText('Robert Turner')).toBeVisible()
     await expect(list.getByText('Margaret Whitfield')).toHaveCount(0)
 
-    await page.getByRole('button', { name: /^Show: .*Change$/ }).click()
+    await show.click()
     await department('All').click()
     await page.keyboard.press('Escape')
+    // A phone searches from the dock (DK-13).
+    await page.locator('[data-dock-search]').click()
     await page.getByRole('searchbox').fill('Lawson')
     await expect(list.getByText('Paige Lawson')).toBeVisible()
     await expect(list.getByText('Margaret Whitfield')).toHaveCount(0)

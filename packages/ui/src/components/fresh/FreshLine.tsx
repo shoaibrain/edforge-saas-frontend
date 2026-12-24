@@ -27,10 +27,12 @@ export interface FreshLineProps {
   offline?: boolean
   /** Saves waiting to send; the shared waiting-saves count by default. */
   waiting?: number
+  /** Said last: what the page keeps while the signal is gone. */
+  note?: string
   className?: string
 }
 
-export function FreshLine({ asOf, newest, timeZone, offline, waiting, className }: FreshLineProps) {
+export function FreshLine({ asOf, newest, timeZone, offline, waiting, note, className }: FreshLineProps) {
   const { t, i18n } = useTranslation('common')
   const online = useOnlineStatus()
   const counts = useWaitingSaveCounts()
@@ -54,8 +56,9 @@ export function FreshLine({ asOf, newest, timeZone, offline, waiting, className 
     const parts = [justNow ? t('fresh.justNow', { defaultValue: 'Just now' }) : t('fresh.asOf', { time: formatSchoolTime(new Date(at), { timeZone, language: i18n.language }), defaultValue: 'As of {{time}}' })]
     if (isOffline) parts.push(t('fresh.offline', { defaultValue: 'offline' }))
     if (count > 0) parts.push(t('fresh.waiting', { count, n: localDigits(count, i18n.language), defaultValue: '{{n}} waiting to send' }))
+    if (note) parts.push(note)
     return parts.join(' · ')
-  }, [at, justNow, isOffline, count, t, timeZone, i18n.language])
+  }, [at, justNow, isOffline, count, note, t, timeZone, i18n.language])
 
   if (text === null || at === null) return null
   return (

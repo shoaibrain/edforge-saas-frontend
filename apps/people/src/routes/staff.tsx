@@ -503,12 +503,24 @@ export default function StaffPage() {
     ) : null
   const top = (
     <>
-      <OfflineFresh asOf={asOf} className={phone ? 'm-0' : undefined} />
+      <OfflineFresh asOf={asOf} note={t('staffDir.offlineKept')} className={phone ? 'm-0' : undefined} />
       {card}
       {leaveMissing && leader && !error && <InlineAlert variant="info">{t('staffList.leaveMissing')}</InlineAlert>}
       {truncated && <InlineAlert variant="warning">{t('staffList.truncated')}</InlineAlert>}
     </>
   )
+  // The frame says what a chosen preset is showing, with the way back to everyone.
+  const lineKey = preset === 'in' ? 'in' : preset === 'leave' ? 'away' : preset === 'unmarked' ? 'unmarked' : preset === CANT_SIGN_IN_PRESET ? 'cantSignIn' : preset === NOT_IN_PRESET ? 'notIn' : null
+  const line =
+    lineKey && !state ? (
+      <>
+        {t(`staffDir.line.${lineKey}`, { count: rows.length, n: n(rows.length), of: n(counts[''] ?? onStaff.length) })}
+        {' · '}
+        <button type="button" className={LINK} onClick={() => url.setPreset(undefined)}>
+          {t('staffDir.line.showAll')}
+        </button>
+      </>
+    ) : undefined
   const table = (
     <TableBeside
       kind="quick"
@@ -519,7 +531,7 @@ export default function StaffPage() {
             key={open.id}
             row={open}
             today={today}
-            leader={leader ? { word: wordOf(open), seen: seenOf(open), ...(preset === 'leave' && placeOf(open) === 'away' && { away: words.line(awayOf(open).away, awayOf(open).back), cover: coverOf(open) }) } : undefined}
+            leader={leader ? { word: wordOf(open), seen: seenOf(open), markIn: canMark ? markInCell(open) : undefined, ...(preset === 'leave' && placeOf(open) === 'away' && { away: words.line(awayOf(open).away, awayOf(open).back), cover: coverOf(open) }) } : undefined}
             active={leader ? undefined : activeOf(open)}
             classesKnown={classroomsReady}
             onClose={closeOpen}
@@ -546,6 +558,7 @@ export default function StaffPage() {
         onRetry={() => void refetch()}
         state={state}
         stateView={stateView}
+        note={line}
       />
     </TableBeside>
   )

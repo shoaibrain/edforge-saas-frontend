@@ -356,7 +356,7 @@ describe('Mark in', () => {
     renderAs('principal')
     const btn = await screen.findByRole('button', { name: 'Mark Paige Lawson in' }, { timeout: 5000 })
     setOnline(false)
-    await screen.findByText(/· offline$/)
+    await screen.findByText(/· offline · changes save on this phone$/)
     expect(btn.getAttribute('aria-disabled')).toBeNull()
     fireEvent.click(btn)
     await vi.waitFor(() => expect(within(row(/Paige Lawson/)!).getByText('Saved on this phone · sends when online')).toBeTruthy())
@@ -384,7 +384,7 @@ describe('Mark in', () => {
     renderAs('principal')
     const btn = await screen.findByRole('button', { name: 'Mark Paige Lawson in' }, { timeout: 5000 })
     setOnline(false)
-    await screen.findByText(/· offline$/)
+    await screen.findByText(/· offline · changes save on this phone$/)
     fireEvent.click(btn)
     await vi.waitFor(() => expect(screen.getByText('Saved on this phone · sends when online')).toBeTruthy())
     setOnline(true)
@@ -458,8 +458,8 @@ describe('See all on the Today card (rule 5b)', () => {
     expect(card()).toBeNull()
     for (const name of [...AWAY, 'Paige Lawson', 'Claire Greene', 'Paul Rivera']) expect(row(new RegExp(name))).toBeTruthy()
     expect(row(/Margaret Whitfield/)).toBeUndefined()
-    const count = document.querySelector('[data-table-count]')!
-    expect(count.textContent).toBe('6 of 48 aren’t in today')
+    const count = document.querySelector('[data-table-note]')!
+    expect(count.textContent).toBe('6 of 48 not in today · Show all')
     for (const label of ['In today', 'Away', 'Not marked']) expect(preset(new RegExp(`^${label}`))!.getAttribute('aria-pressed')).toBe('false')
     fireEvent.click(preset(/^All/)!)
     const cleared = navigate.mock.calls.at(-1)![0] as { search: (prev: Record<string, unknown>) => Record<string, unknown> }

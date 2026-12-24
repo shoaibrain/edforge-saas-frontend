@@ -111,6 +111,8 @@ export interface DataTableProps<Row> {
   sortOnDevice?: boolean;
   /** Words under the list. */
   foot?: ReactNode;
+  /** A line under the toolbar, where the screen draws one; it takes the place of the spoken count. */
+  note?: ReactNode;
   /** A list the server pages: called as the end of the drawn rows comes near, to load the next page (FS-15). */
   onEndReached?: () => void;
   /** Words while the next page loads ("Loading more students…"); leave out when nothing is loading. */
@@ -167,6 +169,7 @@ export function DataTable<Row>({
   bulkNote,
   sortOnDevice = true,
   foot,
+  note,
   onEndReached,
   loadingMoreLabel,
   searchDebounceMs = 300,
@@ -509,8 +512,11 @@ export function DataTable<Row>({
   // The count while a preset, a filter or a search narrows the list (DT-3) is spoken, not drawn: the locked
   // lists draw no count line (RULINGS 22:22), and the pressed preset, filter or search text is the way back.
   const shown = matching ?? rows.length;
-  const countLine =
-    url.narrowed && total !== undefined && !state ? (
+  const countLine = note ? (
+    <p className="mx-1 -mt-1 mb-2 text-phone-footnote leading-4.5 text-text-secondary" aria-live="polite" data-table-note="">
+      {note}
+    </p>
+  ) : url.narrowed && total !== undefined && !state ? (
       <p className="sr-only" aria-live="polite" data-table-count="">
         {labels.countLine(shown, total, sheet.noun)}
       </p>
