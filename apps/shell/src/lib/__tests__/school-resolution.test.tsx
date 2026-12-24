@@ -43,6 +43,7 @@ import { useContext } from 'react'
 import { ABACContext, usePermission } from '@edforge/abac'
 import { ShellProvider, useShell } from '../shell-context'
 import { tenantService } from '../../services/tenant.service'
+import { useOnboardingRequired } from '../../hooks/useOnboardingRequired'
 import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore, setSchoolSessionOwner, getSchoolSessionOwner } from '../../stores/app.store'
 
@@ -101,6 +102,7 @@ function Probe() {
       <span data-testid="school">{activeSchoolId ?? 'none'}</span>
       <span data-testid="bootstrapping">{String(isBootstrapping)}</span>
       <span data-testid="currency">{resolvedSettings.currency}</span>
+      <span data-testid="onboarding-loading">{String(useOnboardingRequired().isLoading)}</span>
     </div>
   )
 }
@@ -137,6 +139,7 @@ describe('the gate after bootstrap', () => {
   // that takes every page off the screen, with whatever it was holding.
   it.each(['getCurrentUser', 'getMyPermissions', 'getTenant', 'getWorkspaceSettings'] as const)('stays open while a failed %s is tried again', async (read) => {
     mockServices()
+    vi.mocked(tenantService.getWorkspaceSettings).mockResolvedValue({ regional: { defaultCurrency: 'USD' } } as never)
     vi.mocked(tenantService[read]).mockRejectedValue(new Error('down'))
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     renderShell(client)
@@ -147,6 +150,8 @@ describe('the gate after bootstrap', () => {
     })
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
     expect(screen.getByTestId('bootstrapping').textContent).toBe('false')
+    // The layout also holds its loader on this one.
+    expect(screen.getByTestId('onboarding-loading').textContent).toBe('false')
   })
 })
 

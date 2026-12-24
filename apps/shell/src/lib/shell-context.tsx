@@ -274,7 +274,6 @@ export function ShellProvider({ children }: ShellProviderProps) {
   const {
     data: workspaceSettingsData,
     isFetched: isWorkspaceSettingsFetched,
-    isError: isWorkspaceSettingsError,
     isSuccess: isWorkspaceSettingsSuccess,
   } = useQuery({
     queryKey: ['workspaceSettings', user?.tenantId],
@@ -326,6 +325,8 @@ export function ShellProvider({ children }: ShellProviderProps) {
   const effectiveSchoolYear = schoolYear ?? null
   const effectiveWorkspaceSettings = workspaceSettingsData?.regional ?? myRegionalSettingsData?.regional ?? null
   const effectiveSchoolConfiguration = (schoolConfigurationData as SchoolConfiguration) ?? null
+  // Stays true while a failed read is tried again, so onboarding doesn't put the loader back.
+  const workspaceSettingsFailed = isWorkspaceSettingsFetched && !workspaceSettingsData
   const effectiveLockHolders = useMemo(() => workspaceSettingsData?.lockHolders ?? [], [workspaceSettingsData?.lockHolders])
 
   // Filter schools user has access to based on assignments
@@ -528,7 +529,11 @@ export function ShellProvider({ children }: ShellProviderProps) {
   // LOADING STATE
   // ============================================================================
 
-  const isLoading = isAuthLoading || (isAuthenticated && (isUserProfileLoading || isTenantLoading || isSchoolsLoading))
+  // First loads only, as for the gate below.
+  const isLoading =
+    isAuthLoading ||
+    (isAuthenticated &&
+      ((isUserProfileLoading && !isUserProfileFetched) || (isTenantLoading && !isTenantFetched) || (isSchoolsLoading && !isSchoolsFetched)))
 
   // Bootstrap readiness — see ShellContextValue.isBootstrapping.
   // profileSettled: assignments merged into the auth store (or the profile
@@ -588,7 +593,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
       schoolsLoadFailed: isSchoolsError,
       activeSchoolYear: effectiveSchoolYear,
       workspaceSettings: effectiveWorkspaceSettings,
-      workspaceSettingsError: isWorkspaceSettingsError,
+      workspaceSettingsError: workspaceSettingsFailed,
       workspaceIsLocked: workspaceSettingsData?.isLocked ?? false,
       workspaceLockKnown: isTenantAdmin && isWorkspaceSettingsSuccess,
       workspaceLockReason: workspaceSettingsData?.lockReason ?? null,
@@ -621,7 +626,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
       isSchoolsError,
       effectiveSchoolYear,
       effectiveWorkspaceSettings,
-      isWorkspaceSettingsError,
+      workspaceSettingsFailed,
       workspaceSettingsData?.isLocked,
       isTenantAdmin,
       isWorkspaceSettingsSuccess,
