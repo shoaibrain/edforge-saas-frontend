@@ -180,6 +180,8 @@ export function Modal({
   const asSheet = presentation === 'sheet' || ((presentation === 'auto' || presentation === 'panel') && isPhone)
 
   if (asSheet) {
+    // A sheet that only asks (words and buttons, no close button) sets its text further under the title.
+    const asks = !showCloseButton && !!description && !footer
     return (
       <Sheet
         open={open}
@@ -192,6 +194,7 @@ export function Modal({
         height={sheetHeight ?? (FULL_HEIGHT_SIZES.has(size) ? 'full' : 'auto')}
         showCloseButton={showCloseButton}
         closeLabel="Close modal"
+        className={asks ? 'ef-sheet--ask' : undefined}
       >
         {children}
       </Sheet>
