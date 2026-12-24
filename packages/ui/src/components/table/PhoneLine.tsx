@@ -196,7 +196,7 @@ export function PhoneLine<Row>({
             aria-label={labels.showSay(say)}
             onClick={() => setOpen(true)}
             className={cn(
-              "relative inline-flex h-9 min-w-0 items-center gap-1.5 whitespace-nowrap border-0 bg-transparent ps-2.5 font-sans text-sm font-medium text-current after:absolute after:inset-x-0 after:-inset-y-1.5 active:scale-[.96] motion-reduce:active:scale-100",
+              "relative inline-flex h-9 min-w-0 items-center gap-1.5 whitespace-nowrap border-0 bg-transparent ps-2.5 font-sans text-sm font-normal leading-5.5 text-current after:absolute after:inset-x-0 after:-inset-y-1.5 active:scale-[.96] motion-reduce:active:scale-100",
               r.filtered ? "pe-1" : "pe-3",
               focusRing,
             )}

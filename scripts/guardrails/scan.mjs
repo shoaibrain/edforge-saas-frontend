@@ -8,6 +8,7 @@ import {
   findColourLiteralClasses,
   findFirstPerson,
   findGradientClasses,
+  findLoopingSkeletonClasses,
   findHonorifics,
   findLegacyStatusChips,
   findLegacySelects,
@@ -45,6 +46,7 @@ export const SOURCE_RULES = [
   ...COPY_CHECKS.map(([id]) => id),
   'style/uppercase-microlabel',
   'style/decorative-gradient',
+  'style/looping-skeleton',
   'style/colour-literal',
   'style/stat-tiles',
   'style/boxed-card',
@@ -92,6 +94,7 @@ export function scanSource(path, src) {
   for (const { line, text } of extractClassGroups(sf)) {
     if (isUppercaseMicroLabel(text)) add('style/uppercase-microlabel', line, text.replace(/\s+/g, ' ').trim().slice(0, 100))
     for (const cls of findGradientClasses(text)) add('style/decorative-gradient', line, cls)
+    for (const cls of findLoopingSkeletonClasses(text)) add('style/looping-skeleton', line, cls)
     if (!colourHome) for (const cls of findColourLiteralClasses(text)) add('style/colour-literal', line, `${cls} — use a theme token`)
   }
 
