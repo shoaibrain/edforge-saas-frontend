@@ -39,6 +39,9 @@ import { Check, CircleAlert, CircleCheck, PenLine } from 'lucide-react'
 import { Trans, useTranslation } from '@edforge/i18n'
 import { cn } from '../../utils'
 import { Avatar } from '../Avatar'
+import { useIsPhone } from '../../hooks/useBreakpoint'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { usePaneLeft } from '../states/SaveBar'
 import { ConfirmSheet } from '../page-kit/ConfirmSheet'
 import { Sheet } from '../Sheet'
 import {
@@ -399,6 +402,11 @@ export function RollCall({
       </span>
     </span>
   )
+  const phone = useIsPhone()
+  const coarse = useMediaQuery('(hover: none) and (pointer: coarse)')
+  const desktopBar = !safety && !saved && !phone && !coarse
+  const barRef = useRef<HTMLDivElement>(null)
+  const paneLeft = usePaneLeft(barRef, desktopBar)
   const buttonLabel = saveFail ? (retryLabel ?? t('attendanceRoll.tryAgain')) : saveLabel
 
   const summary = safety ? (
@@ -540,6 +548,30 @@ export function RollCall({
               )}
             >
               {saving ? t('attendanceRoll.saving') : buttonLabel}
+            </button>
+          </div>
+        </>
+      ) : desktopBar ? (
+        <>
+          <div aria-hidden="true" className="ef-savebar-room" />
+          <div ref={barRef} className="ef-savebar" data-device="desktop" style={paneLeft === null ? undefined : { left: paneLeft }}>
+            <span aria-live="polite" className={cn('sum', saveFail && 'sum-bad')}>
+              {failLine || summary}
+            </span>
+            {onCancel && (
+              <button type="button" className="ef-btn plain" onClick={saving ? undefined : onCancel} aria-disabled={saving || undefined}>
+                {t('attendanceRoll.cancel')}
+              </button>
+            )}
+            <button type="button" className="ef-btn filled" onClick={save} aria-busy={saving || undefined} aria-disabled={saving || undefined}>
+              {saving ? (
+                t('attendanceRoll.saving')
+              ) : (
+                <>
+                  {!saveFail && <Check aria-hidden="true" className="h-4.5 w-4.5" />}
+                  {buttonLabel}
+                </>
+              )}
             </button>
           </div>
         </>
