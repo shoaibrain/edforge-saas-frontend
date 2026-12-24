@@ -6631,6 +6631,11 @@
       "born": "Born",
       "body": "Merging keeps {{id}} and moves anything on the new record into it. It can be undone for 30 days.",
       "merge": "Merge into {{id}}",
+      "group": {
+        "sameParent": "Same name, birthday and parent",
+        "anotherClass": "Same name and birthday, another class",
+        "spelled": "Same birthday and parent, name spelled another way"
+      },
       "reason": {
         "name_dob_exact": "Same name and birthday",
         "name_dob_similar": "Same birthday, name spelled another way",

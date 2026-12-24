@@ -48,6 +48,15 @@ import { useStudentsList, type StudentPair, type StudentRow } from './useStudent
 
 const presetRow = (r: StudentRow): PresetRow => ({ status: r.student.status, review: r.review, leftThisYear: r.leftThisYear, attendance: r.attendance, joined: r.joined, duplicate: !!r.pair, second: isSecond(r) })
 const isSecond = (r: StudentRow) => !!r.pair && !r.pair.kept
+
+/** A To fix pair's head in the approved screen's words; reasons it draws no sentence for are listed. */
+function pairHeading(p: StudentPair, anotherClass: boolean, t: (key: string) => string): string {
+  const has = (x: (typeof p.reasons)[number]) => p.reasons.includes(x)
+  if (has('name_dob_exact') && has('guardian_phone')) return t('studentsList.dup.group.sameParent')
+  if (has('name_dob_exact') && anotherClass) return t('studentsList.dup.group.anotherClass')
+  if (has('name_dob_similar') && has('guardian_phone')) return t('studentsList.dup.group.spelled')
+  return p.reasons.map((x) => t(`studentsList.dup.reason.${x}`)).join(' · ')
+}
 const PRESETS: readonly StudentsPreset[] = ['review', 'new', 'left', 'absent', 'tofix']
 
 const numeric = (g: string) => /^\d+$/.test(g)
@@ -165,7 +174,8 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
     rows.forEach((r, at) => {
       if (at > 0 && rows[at - 1]!.pair?.key === r.pair?.key) return
       const p = r.pair ? pairByKey.get(r.pair.key) : undefined
-      out.push({ at, label: p ? p.reasons.map((x) => t(`studentsList.dup.reason.${x}`)).join(' · ') : '' })
+      const other = rows[at + 1]?.section?.sectionId
+      out.push({ at, label: p ? pairHeading(p, !!r.section && !!other && r.section.sectionId !== other, t) : '' })
     })
     return out
   }, [preset, rows, pairByKey, t])
@@ -308,7 +318,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
             rows={rows}
             url={url}
             counts={state === 'loading' ? undefined : counts}
-            total={total}
+            total={data.rows.filter((r) => !isSecond(r)).length}
             matching={rows.length}
             selection={selection}
             groups={groups}

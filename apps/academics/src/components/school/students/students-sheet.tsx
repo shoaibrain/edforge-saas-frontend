@@ -147,7 +147,7 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
       face: (r) => face(r, !!r.pair && !r.pair.kept),
       title: (r) => r.name,
       sub,
-      value: (r) => (r.pair ? (r.pair.kept ? null : <span className="text-state-warning-fg">{t('studentsList.dup.check')}</span>) : ctx.attendanceOn ? attendanceText(r, t, formatNumber) : null),
+      value: (r) => (r.pair ? (r.pair.kept ? null : t('studentsList.dup.check')) : ctx.attendanceOn ? attendanceText(r, t, formatNumber) : null),
     },
     card: {
       who: (r) => <Who face={face(r)} name={r.name} sub={r.student.studentNumber} />,
