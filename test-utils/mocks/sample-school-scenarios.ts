@@ -117,13 +117,13 @@ const QUIET_MORNING: readonly HttpHandler[] = [
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
   [`${TODAY_PAGE}:loading`]: [http.get(`${A}/sections`, ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? held() : undefined))],
   [`${TODAY_PAGE}:empty`]: QUIET_MORNING,
-  // The office's Today can't read the payments; a leader's Staff away can't read the staff list, and the day keeps the marks.
+  // The office's Today can't read the payments; a leader's Staff away can't read the staff summary, and the day keeps the names and marks.
   [`${TODAY_PAGE}:error`]: [
     http.get('/api/finance/schools/:schoolId/payments/summary', ({ request }) => {
       const q = new URL(request.url).searchParams
       return q.get('from') === q.get('to') ? failed('Payments')() : undefined
     }),
-    http.get('/api/staff', failed('Staff')),
+    http.get('/api/staff/summary', failed('Staff')),
   ],
 
   [`${DRIVER}:default`]: [],
