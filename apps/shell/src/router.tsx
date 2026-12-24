@@ -715,6 +715,13 @@ const calendarRoute = createRoute({
   validateSearch: validateCalendarSearch,
 })
 
+// Write a notice (design place send-to-families, view notice): a v2 page only.
+const sendToFamiliesRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/messages/send',
+  component: placePage('send-to-families', NotFound),
+})
+
 // Finance is staff-only (FIN-1.11): the sidebar already hides it from other
 // roles, and this stops a typed /finance URL from loading the module for them.
 // On a phone an accountant's Finance overview is their Today (#765).
@@ -935,6 +942,7 @@ const routeTree = rootRoute.addChildren([
     academicsYearRoute,
     academicsRoute,
     calendarRoute,
+    sendToFamiliesRoute,
     financeRoute,
     ...shellLegacyRoutes,
     peopleRoute,
