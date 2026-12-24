@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { StudentListItemDto, StudentResponseDto } from '@aibrains/shared-types'
 import { ArrowRightLeft, Download } from 'lucide-react'
 import { Avatar, Who, type SheetBulkAction, type SheetChoice, type SheetColumn, type SheetColumns, type SheetPresets, type TableSheet } from '@edforge/ui'
 import { statusGroup } from '../../../lib/school/students'
@@ -41,9 +42,9 @@ function note(r: StudentRow, { t, formatDay, toFixView }: StudentsSheetContext):
   if (r.pair && !r.pair.kept) return <span>{r.added ? t('studentsList.dup.added', { day: formatDay(r.added) }) : t('studentsList.dup.newRecord')}</span>
   // Beside its second record, the kept one is read by its id alone.
   if (r.pair && toFixView) return null
-  if (r.joined) return <span>{t('studentsList.joined', { day: formatDay(r.joined) })}</span>
   if (statusGroup(r.student.status) === 'left') return <span>{t('studentsList.left')}</span>
   if (r.review.some((x) => x !== 'duplicate')) return <span className="text-state-warning-fg">{t('studentsList.needsReview')}</span>
+  if (r.joined) return <span>{t('studentsList.joined', { day: formatDay(r.joined) })}</span>
   return null
 }
 
@@ -71,11 +72,13 @@ function parentText(r: StudentRow, t: Translate): ReactNode {
   const g = r.student.guardians?.find((x) => x.isPrimary) ?? r.student.guardians?.[0]
   if (!g) return <span className="text-text-tertiary">{t('studentsList.noGuardian')}</span>
   const name = [g.firstName, g.lastName].filter(Boolean).join(' ')
-  const phone = r.pair ? undefined : g.phone
+  // A list row carries the number beside the guardians, never on them, and already masked for some readers (flag acadStudentListPhone).
+  const row = r.student as StudentResponseDto & Pick<StudentListItemDto, 'guardianPhone' | 'guardianPhoneMasked'>
+  const phone = r.pair ? undefined : row.guardianPhone
   return (
     <>
       {name}
-      {phone && <span className="tabular-nums"> · {maskPhone(phone)}</span>}
+      {phone && <span className="tabular-nums"> · {row.guardianPhoneMasked ? `•••-${phone.replace(/\D/g, '')}` : maskPhone(phone)}</span>}
     </>
   )
 }
@@ -152,7 +155,12 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
       title: (r) => r.name,
       sub,
       href: (r) => `/academics/students/${r.id}`,
-      value: (r) => (r.pair ? (r.pair.kept ? null : t('studentsList.dup.check')) : ctx.attendanceOn ? attendanceText(r, t, formatNumber) : null),
+      // The second record of a pair says "Check"; beside it, in To fix, the kept one says nothing.
+      value: (r) => {
+        if (r.pair && !r.pair.kept) return t('studentsList.dup.check')
+        if (r.pair && toFixView) return null
+        return ctx.attendanceOn ? attendanceText(r, t, formatNumber) : null
+      },
     },
     card: {
       who: (r) => <Who face={face(r)} name={r.name} sub={r.student.studentNumber} />,
