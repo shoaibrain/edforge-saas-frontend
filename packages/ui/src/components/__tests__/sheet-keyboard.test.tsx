@@ -41,4 +41,27 @@ describe('Sheet above the keyboard', () => {
     })
     expect(sheet).not.toHaveAttribute('data-keyboard')
   })
+
+  it('moves nothing for a covered strip of 120px or less, as the kit rules (a URL or accessory bar)', () => {
+    const vv = new FakeViewport()
+    install(vv)
+    render(
+      <Sheet open onClose={() => {}} title="Ask for leave" footer={<button type="button">Send</button>}>
+        <input aria-label="Reason" />
+      </Sheet>,
+    )
+    const sheet = document.querySelector('[data-sheet]')!
+    for (const covered of [60, 120]) {
+      act(() => {
+        vv.height = 844 - covered
+        vv.dispatchEvent(new Event('resize'))
+      })
+      expect(sheet).not.toHaveAttribute('data-keyboard')
+    }
+    act(() => {
+      vv.height = 844 - 121
+      vv.dispatchEvent(new Event('resize'))
+    })
+    expect(sheet).toHaveAttribute('data-keyboard')
+  })
 })
