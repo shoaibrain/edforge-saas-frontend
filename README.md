@@ -94,3 +94,7 @@ repository root.
 | `pnpm lint`           | Lint workspace projects                                    |
 | `pnpm test`           | Run the Vitest suite                                       |
 | `pnpm clean`          | Remove dependencies, the lockfile, build output and caches |
+
+## License
+
+Proprietary - EdForge Inc.
