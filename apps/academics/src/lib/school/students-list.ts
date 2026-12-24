@@ -118,6 +118,18 @@ export function reviewReasons(s: StudentLike, ctx: { hasClass: boolean | null; d
   return out
 }
 
+/**
+ * The one entry date most of a school's records share, or null. It is the day the roll was entered (an import
+ * or a year's rollover), not anyone's joining day: the list read can't tell those from an admission.
+ */
+export function rollEntryDay(days: readonly (string | undefined)[]): string | null {
+  if (days.length < 20) return null
+  const counts = new Map<string, number>()
+  for (const day of days) if (day) counts.set(day, (counts.get(day) ?? 0) + 1)
+  for (const [day, n] of counts) if (n * 2 > days.length) return day
+  return null
+}
+
 export type StudentsPreset = 'review' | 'new' | 'left' | 'absent' | 'tofix'
 
 /** Leaders: the admin, the principal and the vice principal. They select, move, export and fix. */

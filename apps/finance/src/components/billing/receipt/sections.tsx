@@ -49,8 +49,8 @@ export function Fact({ title, sub, value }: { title: string; sub?: string; value
   return (
     <div className="rcp-row">
       <span className="rcp-row-main">
-        <span className="rcp-row-title">{title}</span>
-        {sub && <span className="rcp-sub">{sub}</span>}
+        <div className="rcp-row-title">{title}</div>
+        {sub && <div className="rcp-sub">{sub}</div>}
       </span>
       <span className="rcp-row-val">{value}</span>
     </div>
