@@ -103,7 +103,7 @@ export function AccountOwedCard({
             )}
             <span className="flex-1" />
             <span className="text-sm text-[rgb(var(--text-secondary))]">{t('studentAccount.owed.total')}</span>
-            <span className="text-base font-bold tabular-nums text-[rgb(var(--text-primary))]">{format(total)}</span>
+            <span className="text-base font-bold tabular-nums text-[rgb(var(--text-primary))]">{format(balance !== null && balance >= 0 ? balance : total)}</span>
           </div>
           {differs && balance !== null && (
             <p className="border-t border-[rgb(var(--border-primary))] px-4 py-2.5 text-xs text-[rgb(var(--text-tertiary))]">
