@@ -13,11 +13,11 @@
  *   `clearance` on a cheque payment, `chequesNotCleared` on the dashboard).
  *   The backend's own finCheques switch answers 404 FEATURE_DISABLED while off.
  *
- * Each flag is 'off', 'internal' (tenants in VITE_INTERNAL_TENANT_IDS) or 'all'.
+ * Each flag is 'off', 'internal' (tenants in VITE_INTERNAL_TENANT_IDS), 'sample' (mocked capture build only) or 'all'.
  * Non-production builds may override with VITE_FINANCE_UI_FLAG_OVERRIDES, a JSON map of flag → state.
  */
 
-export type FinanceFlagState = 'off' | 'internal' | 'all'
+export type FinanceFlagState = 'off' | 'internal' | 'sample' | 'all'
 
 export const FINANCE_UI_FLAGS = {
   finS5Contracts: 'internal',
@@ -27,7 +27,7 @@ export const FINANCE_UI_FLAGS = {
 
 export type FinanceFlag = keyof typeof FINANCE_UI_FLAGS
 
-const STATES: readonly FinanceFlagState[] = ['off', 'internal', 'all']
+const STATES: readonly FinanceFlagState[] = ['off', 'internal', 'sample', 'all']
 
 export function withFinanceFlagOverrides(
   raw: string | undefined,
@@ -54,9 +54,12 @@ export function isFinanceFlagOn(
   tenantId: string | undefined,
   internalIds: readonly string[],
   flags: Readonly<Record<FinanceFlag, FinanceFlagState>> = FINANCE_UI_FLAGS,
+  sampleBuild = false,
 ): boolean {
   const state = flags[flag]
   if (state === 'all') return true
   if (state === 'internal') return !!tenantId && internalIds.includes(tenantId)
+  // A drawn part with no backend or page behind it: only the mocked capture build, for its sample school.
+  if (state === 'sample') return sampleBuild && !!tenantId && internalIds.includes(tenantId)
   return false
 }

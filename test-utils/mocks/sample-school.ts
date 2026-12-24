@@ -41,6 +41,7 @@ import {
   gradeMismatches,
   gradingPeriodDto,
   isSchoolDay,
+  lessonList,
   periodsOn,
   rosterDto,
   sectionAttendance,
@@ -53,6 +54,7 @@ import {
   staffSummary,
   todaySummary,
 } from '../fixtures/sample-school/day'
+import { staffPapers } from '../fixtures/sample-school/papers'
 import { LESSONS, LEFT_ON, MONEY_TODAY } from '../fixtures/sample-school/drawn'
 import { LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY } from '../fixtures/sample-school/money'
 import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt } from '../fixtures/sample-school/transport'
@@ -127,7 +129,17 @@ const policy = (): AttendancePolicyResponseDto => ({ schoolId: SAMPLE.school.id,
  * The switches the approved screens take as on, each one whose data this school holds. A module's own
  * switches (residence, library) join with its data: on without it, its pages would only fail.
  */
-const SWITCHES_ON = { acadStudentLeave: true, acadApprovalsInbox: true, acadCalendarEventDetail: true, acadFamilyCount: true, acadTransport: true, acadBusTracking: true }
+export const SWITCHES_ON = {
+  acadStudentLeave: true,
+  acadApprovalsInbox: true,
+  acadCalendarEventDetail: true,
+  acadFamilyCount: true,
+  acadAttendanceNudge: true,
+  acadLessonLog: true,
+  acadRecordDocuments: true,
+  acadTransport: true,
+  acadBusTracking: true,
+}
 const refused = (code: string) => HttpResponse.json({ code, message: 'Permission denied' }, { status: 403 })
 /** Who the server lets read the school's money: no persona named is a test's own office reader. */
 const readsMoney = (persona?: string) => !persona || ['admin', 'principal', 'vice-principal', 'accountant'].includes(persona)
@@ -284,11 +296,19 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const s = sectionById(params.sectionId)
       return s ? HttpResponse.json(rosterDto(s)) : notFound(new URL(request.url).pathname)
     }),
+    http.get(`${A}/sections/:sectionId/lessons`, ({ params }) => {
+      const s = sectionById(params.sectionId)
+      return s && !family ? HttpResponse.json(lessonList(s)) : refused('FORBIDDEN')
+    }),
     http.get(`${A}/sections/:sectionId`, ({ params, request }) => {
       const s = sectionById(params.sectionId)
       return s ? HttpResponse.json(s.dto) : notFound(new URL(request.url).pathname)
     }),
 
+    http.get(`${A}/staff/:staffId/documents`, ({ params }) => {
+      const papers = staffPapers(String(params.staffId), persona)
+      return papers ? HttpResponse.json(papers) : refused('DOCUMENT_TYPE_NOT_ALLOWED')
+    }),
     http.get(`${A}/section-attendance`, ({ request }) => {
       const url = new URL(request.url)
       const s = sectionById(url.searchParams.get('sectionId'))

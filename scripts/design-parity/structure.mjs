@@ -28,7 +28,12 @@
  * runs in node on the two results.
  */
 
-export const landmarks = (ignore) => {
+export const landmarks = (arg) => {
+  // A golden capture (`kit`) draws a kit without the app's frame: the frame's own parts outside main (the
+  // sidebar, the top bar, the dock) are left out on both sides. Everything else, a kit's save bar or a sheet
+  // outside main included, is compared. The frame is scored on the pages that draw it.
+  const { ignore, kit } = Array.isArray(arg) || !arg ? { ignore: arg, kit: false } : arg
+  const FRAME = 'aside, nav, header, [role=banner], [role=navigation], [role=complementary], .dock, [data-dock]'
   const skip = []
   for (const sel of ignore ?? []) {
     try {
@@ -58,6 +63,7 @@ export const landmarks = (ignore) => {
     if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return false
     // Text for screen readers only (a 1px clipped span, as the design's .sr) is not what the eye reads.
     if ((r.width <= 1 && r.height <= 1) || /^rect\(0(px)?[ ,]/.test(cs.clip) || cs.clipPath === 'inset(50%)') return false
+    if (kit && !el.closest('main') && el.closest(FRAME)) return false
     return !skip.some((s) => s === el || s.contains(el))
   }
   const box = (el) => {
@@ -97,7 +103,10 @@ export const landmarks = (ignore) => {
   const search = page('input[type=search], input:not([type]), input[type=text]')
     .map((el) => el.closest('label, [role=search]') ?? el)
     .find((el) => el.getBoundingClientRect().height >= 28)
-  const presets = page('[aria-pressed]').filter((el) => !el.closest('[role=radiogroup]'))
+  // A segmented control is one thing in both forms: the design's `.ef-seg` of pressed buttons and the
+  // build's radiogroup. Its choices are segments, never presets.
+  const SEG = '.ef-seg, [role=radiogroup]'
+  const presets = page('[aria-pressed]').filter((el) => !el.closest(SEG))
   const heads = page('h2')
   const ths = page('th, [role=columnheader]').filter((el) => el.textContent.trim())
   const table = ths[0]?.closest('table, [role=table], [role=grid]')
@@ -123,7 +132,7 @@ export const landmarks = (ignore) => {
   }
   const word = (el) => (el.getAttribute('aria-label') || spoken(el)).toLowerCase().replace(/\d+([.,:]\d+)*/g, '#').replace(/[:,.;!?·•()]/g, ' ').replace(/\s+/g, ' ').trim()
   const tabs = page('[role=tab]').filter((el) => !el.closest('[role=dialog]'))
-  const segments = page('[role=radiogroup] [role=radio], [role=radiogroup] [aria-checked]').filter((el) => !el.closest('[role=dialog]') && !el.closest('form, fieldset'))
+  const segments = page('[role=radiogroup] [role=radio], [role=radiogroup] [aria-checked], .ef-seg [aria-pressed]').filter((el) => !el.closest('[role=dialog]') && !el.closest('form, fieldset'))
   const sheets = all(document.body, '[role=dialog], [role=alertdialog], dialog[open]')
   // A calendar item is a row of school data too (G-10): the build marks every one [data-item]; the
   // design names them by view (month cell, event, Schedule row, own day, all-day chip, Day items, class wall).

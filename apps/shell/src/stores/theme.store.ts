@@ -5,6 +5,8 @@ import { persist } from 'zustand/middleware'
 export type Theme = 'light' | 'dark' | 'system'
 /** Contrast (A-2, R-47): Automatic ('system') follows the device's Increase Contrast setting. */
 export type Contrast = 'standard' | 'more' | 'system'
+/** Glass (A-15): how much of the page shows through the dock and the bars. Clear is where everyone starts. */
+export type Glass = 'clear' | 'tinted' | 'solid'
 type ResolvedTheme = 'light' | 'dark'
 /** The four themes tokens.css draws, on <html data-theme>. */
 export type DataTheme = 'light' | 'dark' | 'light-more-contrast' | 'dark-more-contrast'
@@ -15,10 +17,12 @@ export const THEME_STORAGE_KEY = 'edforge-theme'
 interface ThemeState {
   theme: Theme
   contrast: Contrast
+  glass: Glass
   resolvedTheme: ResolvedTheme
   dataTheme: DataTheme
   setTheme: (theme: Theme) => void
   setContrast: (contrast: Contrast) => void
+  setGlass: (glass: Glass) => void
 }
 
 export interface DevicePreferences {
@@ -51,6 +55,13 @@ function applyTheme(dataTheme: DataTheme) {
   root.style.colorScheme = dark ? 'dark' : 'light'
 }
 
+/** The root class tokens.css reads for a glass level; Clear has none. */
+function applyGlass(glass: Glass) {
+  const root = document.documentElement
+  root.classList.toggle('ef-glass-tinted', glass === 'tinted')
+  root.classList.toggle('ef-glass-solid', glass === 'solid')
+}
+
 function resolveAndApply(theme: Theme, contrast: Contrast): Pick<ThemeState, 'resolvedTheme' | 'dataTheme'> {
   const dataTheme = resolveDataTheme(theme, contrast, devicePreferences())
   if (typeof document !== 'undefined') applyTheme(dataTheme)
@@ -62,23 +73,30 @@ export const useThemeStore = create<ThemeState>()(
     (set, get) => ({
       theme: 'system',
       contrast: 'system',
+      glass: 'clear',
       resolvedTheme: 'light',
       dataTheme: 'light',
 
       setTheme: (theme: Theme) => set({ theme, ...resolveAndApply(theme, get().contrast) }),
       setContrast: (contrast: Contrast) => set({ contrast, ...resolveAndApply(get().theme, contrast) }),
+      setGlass: (glass: Glass) => {
+        if (typeof document !== 'undefined') applyGlass(glass)
+        set({ glass })
+      },
     }),
     {
       name: THEME_STORAGE_KEY,
-      // Version 0 held the appearance alone; contrast starts on Automatic.
-      version: 1,
-      partialize: (state) => ({ theme: state.theme, contrast: state.contrast }),
+      // Version 0 held the appearance alone; contrast starts on Automatic. Version 2 adds glass, starting Clear.
+      version: 2,
+      partialize: (state) => ({ theme: state.theme, contrast: state.contrast, glass: state.glass }),
       migrate: (persisted, version) => {
-        const old = (persisted ?? {}) as Partial<Pick<ThemeState, 'theme' | 'contrast'>>
-        return { theme: old.theme ?? 'system', contrast: version < 1 ? 'system' : (old.contrast ?? 'system') }
+        const old = (persisted ?? {}) as Partial<Pick<ThemeState, 'theme' | 'contrast' | 'glass'>>
+        return { theme: old.theme ?? 'system', contrast: version < 1 ? 'system' : (old.contrast ?? 'system'), glass: old.glass ?? 'clear' }
       },
       onRehydrateStorage: () => (state) => {
-        if (state) Object.assign(state, resolveAndApply(state.theme, state.contrast))
+        if (!state) return
+        Object.assign(state, resolveAndApply(state.theme, state.contrast))
+        if (typeof document !== 'undefined') applyGlass(state.glass)
       },
     },
   ),
