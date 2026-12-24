@@ -41,7 +41,7 @@ export const Tick = forwardRef<HTMLInputElement, TickProps>(function Tick({ chec
         className={cn(
           'pointer-events-none grid h-5 w-5 place-items-center rounded-md border-[1.5px] transition-colors duration-150 ease-out',
           'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tint',
-          checked || mixed ? 'border-tint bg-tint text-on-tint' : 'border-text-tertiary bg-background-secondary',
+          checked || mixed ? 'border-tint bg-tint text-on-tint' : 'border-text-tertiary bg-transparent',
         )}
       >
         {mixed ? <Minus className="h-3.5 w-3.5" strokeWidth={3} /> : checked ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : null}
@@ -57,7 +57,7 @@ export function Who({ face, name, sub, picked }: { face?: ReactNode; name: React
       {face}
       <span className="min-w-0">
         <b className={cn('block truncate text-sm font-medium leading-5', picked ? 'text-tint-ink' : 'text-text-primary')}>{name}</b>
-        {sub && <small className="block whitespace-nowrap text-phone-footnote leading-4.5 tabular-nums text-text-secondary">{sub}</small>}
+        {sub && <small className="block whitespace-nowrap text-phone-footnote leading-5 tabular-nums text-text-secondary">{sub}</small>}
       </span>
     </div>
   )

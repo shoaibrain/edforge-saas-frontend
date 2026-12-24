@@ -30,7 +30,9 @@ describe('StatusWord', () => {
     expect(chip.className).toContain(`bg-[rgb(var(--${bg}))]`)
     expect(chip.className).toMatch(/\bh-6\b/)
     expect(chip.className).toContain('rounded-[var(--radius-xs)]')
-    expect(chip.className).toMatch(/\btext-xs\b/)
+    // 12px with the line height of where it sits (.ef-badge sets the size only).
+    /* allow-arbitrary-spacing: a size with no line height of its own, as .ef-badge draws it */
+    expect(chip.className).toContain('text-[12px]')
     expect(chip.className).toMatch(/\bfont-semibold\b/)
   })
 
