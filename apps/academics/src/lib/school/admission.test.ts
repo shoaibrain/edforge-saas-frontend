@@ -86,7 +86,7 @@ describe('checks', () => {
 })
 
 function st(id: string, first: string, last: string, grade: string, extra: Partial<StudentLike> = {}): StudentLike {
-  return { studentId: id, firstName: first, lastName: last, currentGradeLevel: grade, status: 'active', studentNumber: `DPPSW-${id}`, guardians: [{ firstName: 'Ram', lastName: last, relationship: 'father', isPrimary: true }], ...extra }
+  return { studentId: id, firstName: first, lastName: last, currentGradeLevel: grade, status: 'active', studentNumber: `ARS-${id}`, guardians: [{ firstName: 'Ram', lastName: last, relationship: 'father', isPrimary: true }], ...extra }
 }
 
 describe('family search', () => {
@@ -118,8 +118,8 @@ describe('payloads', () => {
     expect(studentPayload({ draft: draft({ reportingId: '123' }), schoolId: 'sch' }).emisStudentId).toBeUndefined()
   })
   it('builds the enrollment body with how they joined', () => {
-    expect(enrollmentPayload(draft({ joinedAs: 'transfer_in', previousSchool: 'Bal Batika', lastGradePassed: '5' }), 'stu', 'sch', 'y83', 'Sixth grade')).toMatchObject({
-      studentId: 'stu', academicYearId: 'y83', gradeLevel: '6', enrollmentType: 'transfer', enrollmentDate: TODAY, previousSchoolName: 'Bal Batika', notes: 'Last grade passed: 5', entryGradeLevelDescriptor: 'Sixth grade',
+    expect(enrollmentPayload(draft({ joinedAs: 'transfer_in', previousSchool: 'Cedar Hill', lastGradePassed: '5' }), 'stu', 'sch', 'y83', 'Sixth grade')).toMatchObject({
+      studentId: 'stu', academicYearId: 'y83', gradeLevel: '6', enrollmentType: 'transfer', enrollmentDate: TODAY, previousSchoolName: 'Cedar Hill', notes: 'Last grade passed: 5', entryGradeLevelDescriptor: 'Sixth grade',
     })
   })
 })
@@ -146,10 +146,10 @@ describe('admission body', () => {
 describe('carried family', () => {
   it('asks for a phone for guardians carried over without one, and reads the parents from them', () => {
     const carried = guardiansFromSibling([
-      { firstName: 'Aliman', lastName: 'Ansari', relationship: 'father', isPrimary: true },
-      { firstName: 'Aasna', lastName: 'Khatun', relationship: 'mother', phone: '9841000000' },
+      { firstName: 'Aliman', lastName: 'Ansel', relationship: 'father', isPrimary: true },
+      { firstName: 'Aasna', lastName: 'Kent', relationship: 'mother', phone: '9841000000' },
     ])
     expect(carried.map((g) => [g.firstName, g.askPhone, g.isPrimary])).toEqual([['Aliman', true, true], ['Aasna', false, false]])
-    expect(parentsFromGuardians(carried)).toEqual({ fatherName: 'Aliman Ansari', motherName: 'Aasna Khatun' })
+    expect(parentsFromGuardians(carried)).toEqual({ fatherName: 'Aliman Ansel', motherName: 'Aasna Kent' })
   })
 })
