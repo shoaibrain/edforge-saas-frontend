@@ -8,8 +8,7 @@ import { useMemo } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { schoolDayOf, schoolToday } from '@edforge/date-utils'
 import { StatStrip, type StatStripItem } from '@edforge/ui'
-import type { Invoice } from '@edforge/types'
-import { chargeOf, chargedInvoices } from './fee-totals'
+import { billedChargeOf, isBilled, type Invoice } from '@edforge/types'
 
 export interface FeeStatStripProps {
   invoices?: Invoice[]
@@ -35,9 +34,9 @@ export function FeeStatStrip({ invoices, loading, formatCurrency }: FeeStatStrip
       ]
     }
 
-    const charged = chargedInvoices(invoices)
+    const charged = invoices.filter(isBilled)
     const total = charged.length
-    const paid = charged.filter((i) => i.status === 'paid').length
+    const paid = charged.filter((i) => i.status === 'paid' || i.status === 'written_off').length
     const outstanding = invoices.filter((i) =>
       i.status === 'issued' || i.status === 'partially_paid' || i.status === 'overdue'
     )
@@ -57,7 +56,7 @@ export function FeeStatStrip({ invoices, loading, formatCurrency }: FeeStatStrip
     }
 
     // Year progress: paid amount / total amount
-    const totalAmount = charged.reduce((s, i) => s + chargeOf(i), 0)
+    const totalAmount = charged.reduce((s, i) => s + billedChargeOf(i), 0)
     const paidAmount = charged.reduce((s, i) => s + (i.amountPaid ?? 0), 0)
     const progress = totalAmount > 0 ? Math.round((paidAmount / totalAmount) * 100) : 0
 

@@ -4,9 +4,10 @@
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
-import type { Invoice } from '@edforge/types'
+import { billedChargeOf, isBilled, type Invoice } from '@edforge/types'
 import { FeeStatStrip } from '../FeeStatStrip'
 import { YearProgressTrack } from '../YearProgressTrack'
+import { CategoryBreakdown } from '../CategoryBreakdown'
 
 vi.mock('@edforge/i18n', () => ({
   useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en' } }),
@@ -37,5 +38,62 @@ describe('parent fee totals', () => {
     expect(screen.getByText('Jan')).toBeInTheDocument()
     expect(screen.queryByText('Feb')).not.toBeInTheDocument()
     expect(screen.queryByText('Mar')).not.toBeInTheDocument()
+  })
+})
+
+describe('what each bill state charges', () => {
+  it.each([
+    ['draft', 0, 0, false],
+    ['issued', 0, 90, true],
+    ['partially_paid', 40, 90, true],
+    ['paid', 90, 90, true],
+    ['overdue', 0, 90, true],
+    ['cancelled', 0, 0, false],
+    ['written_off', 40, 40, true],
+    ['written_off', 0, 0, false],
+  ] as const)('%s with %i paid charges %i', (status, amountPaid, charge, billed) => {
+    const bill = { status, amountPaid, grandTotal: 100, amountCredited: 10 }
+    expect(billedChargeOf(bill)).toBe(charge)
+    expect(isBilled(bill)).toBe(billed)
+  })
+})
+
+describe('written-off bills on the parent page', () => {
+  const written = [
+    invoice('paid', { status: 'paid', grandTotal: 100, amountPaid: 100, billingPeriod: 'Jan' }),
+    invoice('part', { status: 'written_off', grandTotal: 100, amountPaid: 40, dueDate: '2000-01-01', billingPeriod: 'Feb' }),
+    invoice('none', { status: 'written_off', grandTotal: 100, dueDate: '2000-01-01', billingPeriod: 'Mar' }),
+  ]
+
+  it('counts only what was paid, as settled', () => {
+    render(<FeeStatStrip invoices={written} formatCurrency={String} />)
+    expect(screen.getByLabelText('stats.invoicesPaid: 2 / 2')).toBeInTheDocument()
+    expect(screen.getByLabelText('stats.yearProgress: 100%')).toBeInTheDocument()
+  })
+
+  it('draws no step for one with nothing paid and never calls one overdue', () => {
+    const { container } = render(<YearProgressTrack invoices={written} formatCurrency={String} />)
+    expect(screen.getByText('140 total')).toBeInTheDocument()
+    expect(screen.queryByText('Mar')).not.toBeInTheDocument()
+    expect(container.querySelector('.lucide-triangle-alert, .lucide-alert-triangle')).toBeNull()
+  })
+})
+
+describe('parent fee categories', () => {
+  it('leaves out bills that charge nothing', () => {
+    const line = (description: string) => [{ description, amount: 100, quantity: 1 }] as Invoice['lineItems']
+    render(
+      <CategoryBreakdown
+        formatCurrency={String}
+        invoices={[
+          invoice('a', { lineItems: line('Tuition') }),
+          invoice('b', { status: 'cancelled', lineItems: line('Trip') }),
+          invoice('c', { status: 'draft', lineItems: line('Lab') }),
+          invoice('d', { status: 'written_off', lineItems: line('Bus') }),
+        ]}
+      />,
+    )
+    expect(screen.getByText('Tuition')).toBeInTheDocument()
+    for (const name of ['Trip', 'Lab', 'Bus']) expect(screen.queryByText(name)).not.toBeInTheDocument()
   })
 })
