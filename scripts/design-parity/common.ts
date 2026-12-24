@@ -17,6 +17,9 @@ import { expect } from '../../e2e/fixtures/test'
 import { mockSchoolAtScale } from '../../e2e/fixtures/scale'
 import { reviewScenario } from '../../e2e/fixtures/review-school'
 import { SIGNAL_LOST } from '../../test-utils/mocks/sample-school-scenarios'
+import { SWITCHES_ON } from '../../test-utils/mocks/sample-school'
+import { ACAD_UI_FLAGS } from '../../packages/config/src/acad-flags'
+import { FINANCE_UI_FLAGS } from '../../packages/config/src/finance-flags'
 import { mockSampleSchool, sampleRoute } from '../../e2e/fixtures/sample-school'
 import { serveHandlers } from '../../e2e/fixtures/msw-route'
 import { freezeSchoolDay, SCHOOL_DAY } from '../../e2e/fixtures/core-routes'
@@ -78,6 +81,20 @@ export interface Gap {
   design: string
   react: string
   reason: string
+}
+
+/**
+ * The flags a capture ran with. The mocked build turns the sample school's "internal" flags on
+ * (scripts/capture-flags.mjs writes capture-flags.json beside it); any other build leaves them off.
+ */
+let BUILD_FLAGS: Promise<boolean> | undefined
+export async function captureFlags(page: Page, s: Pick<Screen, 'school'>): Promise<{ internal: 'on' | 'off'; flags: string[]; switches: string[] }> {
+  BUILD_FLAGS ??= page.request.get(new URL('/capture-flags.json', page.url()).href).then(async (r) => r.ok() && (await r.json().catch(() => ({}))).sampleSchoolInternal === true).catch(() => false)
+  const internal = s.school === 'review' && (await BUILD_FLAGS)
+  const all = { ...ACAD_UI_FLAGS, ...FINANCE_UI_FLAGS } as Record<string, string>
+  const flags = Object.keys(all).filter((k) => all[k] === 'all' || (internal && all[k] === 'internal')).sort()
+  const switches = s.school === 'review' ? Object.keys(SWITCHES_ON).sort() : []
+  return { internal: internal ? 'on' : 'off', flags, switches }
 }
 
 export const MASK_COLOR = '#808080'

@@ -21,9 +21,9 @@
  *   (or the title once scrolled, when there is no trail), then the search
  *   field (FS-17). It carries no page actions: those stay in the page head.
  */
-import { useLayoutEffect, useRef, useState } from 'react'
-import { ChevronDown, PanelLeft, Search } from 'lucide-react'
-import { Avatar, BackPill, BarActionButtons, Sheet, TopBar as PhoneBar, Tooltip, cn, usePublishedPageActions, useShellScroll, useShellScrollPart, useBarLine } from '@edforge/ui'
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { PanelLeft, Search } from 'lucide-react'
+import { Avatar, BackPill, BarActionButtons, TopBar as PhoneBar, Tooltip, cn, useBarLine, useHeadControlsPlace, usePublishedPageActions, useShellScroll, useShellScrollPart } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { type PhoneChrome } from '@edforge/config/phone-chrome'
 import { openAccountSheet } from '@edforge/config/account-sheet'
@@ -37,7 +37,10 @@ import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
 import { shortcutLabel } from '../../lib/sidebar-collapse'
 import { usePushedBack, useSearchAvailable } from './Dock'
 import { Breadcrumbs } from './Breadcrumbs'
-import { SchoolChoiceList } from './SchoolSwitcher'
+import { SchoolLine } from './SchoolLine'
+
+/** The room the kit keeps between the title and a control. */
+const TITLE_GAP = 12
 
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--border-focus))]'
 
@@ -119,32 +122,6 @@ function YouButton() {
   )
 }
 
-/** With several schools, the school's name under the large title opens the school list (kit `schoolLine`). */
-function SchoolLine() {
-  const { t } = useTranslation('dashboard')
-  const { schools, activeSchool } = useSchoolChoices()
-  const [open, setOpen] = useState(false)
-  if (schools.length < 2 || !activeSchool) return null
-  // The school's own name, as the line reads it (kit `schoolLine`): what it opens is said by the list it opens.
-  const shown = activeSchool.name
-  return (
-    <>
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
-        className={cn('-mt-0.5 inline-flex min-h-8 items-center gap-1 self-start border-0 bg-transparent p-0 text-phone-subhead leading-5 text-[rgb(var(--text-secondary))]', FOCUS)}
-      >
-        <span className="min-w-0 truncate">{shown}</span>
-        <ChevronDown aria-hidden="true" className="h-4.5 w-4.5 flex-none" />
-      </button>
-      <Sheet open={open} onClose={() => setOpen(false)} title={t('phone.today.chooseTitle')} padded={false} closeOnBack>
-        <SchoolChoiceList asMenu={false} onDone={() => setOpen(false)} />
-      </Sheet>
-    </>
-  )
-}
-
 /** A root screen's large title: it scrolls under the bar, which then carries it. */
 function LargeTitle({ title }: { title: string }) {
   const ref = useRef<HTMLHeadingElement>(null)
@@ -218,9 +195,57 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
   )
 }
 
+interface TitleFit {
+  at: 'middle' | 'lead' | 'none'
+  left: number
+  right: number
+}
+
 /**
- * iPad: no room at rest; once the title is under it, the title (and the school, with several) in its middle and
- * the screen's actions on the right. With `ipadAtRest` the head holds the actions from the first frame.
+ * Where the iPad head's title goes (kit `fit()`): the middle when it fits between the controls, the leading edge
+ * when only that fits, and nowhere when neither does. It is measured, and again when the head or its controls resize.
+ */
+function useTitleFit(head: RefObject<HTMLElement | null>, says: string): TitleFit | undefined {
+  const [fit, setFit] = useState<TitleFit>()
+  useLayoutEffect(() => {
+    const bar = head.current
+    const words = bar?.querySelector<HTMLElement>('[data-head-title]')
+    if (!bar || !words) return
+    const measure = () => {
+      const box = bar.getBoundingClientRect()
+      if (!box.width) return
+      const pad = parseFloat(getComputedStyle(bar).paddingLeft) || 0
+      const back = words.previousElementSibling?.getBoundingClientRect()
+      const acts = words.nextElementSibling?.getBoundingClientRect()
+      const from = back?.width ? back.right : box.left + pad
+      const to = acts?.width ? acts.left : box.right - pad
+      const range = document.createRange()
+      const width = Math.max(
+        ...[...words.children].map((line) => {
+          range.selectNodeContents(line)
+          return range.getBoundingClientRect().width
+        }),
+      )
+      const middle = (box.left + box.right) / 2
+      const half = Math.min(middle - from, to - middle) - TITLE_GAP
+      const next: TitleFit =
+        width / 2 <= half
+          ? { at: 'middle', left: box.width / 2 - half, right: box.width / 2 - half }
+          : { at: to - from - 2 * TITLE_GAP >= Math.min(width, 96) ? 'lead' : 'none', left: from + TITLE_GAP - box.left, right: box.right - to + TITLE_GAP }
+      setFit((now) => (now && now.at === next.at && now.left === next.left && now.right === next.right ? now : next))
+    }
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(bar)
+    if (words.nextElementSibling) watch.observe(words.nextElementSibling)
+    return () => watch.disconnect()
+  }, [head, says])
+  return fit
+}
+
+/**
+ * iPad: no room at rest; once the title is under it, the title (and the school, with several) and the
+ * screen's actions, or the page's own controls (`HeadControls`), on the right. With `ipadAtRest` the head holds the actions from the first frame.
  */
 function TabletHead({ chrome }: { chrome: PhoneChrome | null }) {
   const ref = useRef<HTMLElement>(null)
@@ -237,15 +262,13 @@ function TabletHead({ chrome }: { chrome: PhoneChrome | null }) {
   const back = useDockOwnsBack() ? undefined : pushedBack
   const atRest = !!published?.ipadAtRest || !!back
   const live = titled || atRest
-  // The title stays centred, clear of the actions on its right: both sides give way by the actions' width (kit `fit()`).
-  const acts = useRef<HTMLSpanElement>(null)
-  const [actsWidth, setActsWidth] = useState(0)
-  useLayoutEffect(() => setActsWidth(acts.current?.offsetWidth ?? 0), [page, kept?.length])
+  const [controls, controlsPlace] = useHeadControlsPlace()
   const look = useShellScroll((s) => s.barLook)
   const frost = useShellScroll((s) => s.barFrost)
   const title = usePageTitle(titled)
   const { schools, activeSchool } = useSchoolChoices()
   const school = schools.length >= 2 ? activeSchool?.name : undefined
+  const fit = useTitleFit(ref, `${title}|${school ?? ''}|${back?.label ?? ''}|${controls}|${published?.actions.map((a) => a.label).join() ?? ''}`)
   return (
     <header
       ref={ref}
@@ -262,9 +285,12 @@ function TabletHead({ chrome }: { chrome: PhoneChrome | null }) {
       {back && <BackPill back={back} className="relative z-[1] max-w-[30%]" />}
       <span
         aria-hidden="true"
-        style={actsWidth ? { insetInline: `max(10rem, ${actsWidth + 36}px)` } : undefined}
+        data-head-title={fit?.at ?? 'middle'}
+        style={fit && { left: fit.left, right: fit.right }}
         className={cn(
-          'pointer-events-none absolute inset-x-40 flex flex-col items-center text-center',
+          'pointer-events-none absolute inset-x-40 flex flex-col',
+          fit?.at === 'lead' ? 'items-start text-start' : 'items-center text-center',
+          fit?.at === 'none' && 'invisible',
           'transition-[opacity,translate] duration-[var(--duration-base)] ease-[var(--ease-out)] motion-reduce:transition-none',
           titled && title ? 'translate-y-0 opacity-100' : 'translate-y-1.5 opacity-0 motion-reduce:translate-y-0',
         )}
@@ -272,9 +298,8 @@ function TabletHead({ chrome }: { chrome: PhoneChrome | null }) {
         <b className="max-w-full truncate text-base font-semibold leading-5 text-[rgb(var(--text-primary))]">{title}</b>
         {school && <i className="max-w-full truncate text-xs not-italic leading-4 text-[rgb(var(--text-secondary))]">{school}</i>}
       </span>
-      {published && (
+      {(published || controls) && (
         <span
-          ref={acts}
           data-head-actions={atRest ? 'rest' : 'titled'}
           inert={!live}
           className={cn(
@@ -283,7 +308,8 @@ function TabletHead({ chrome }: { chrome: PhoneChrome | null }) {
             live ? 'translate-y-0 opacity-100' : 'translate-y-1.5 opacity-0 motion-reduce:translate-y-0',
           )}
         >
-          <BarActionButtons actions={published.actions} variant="ipad" />
+          {controls && <span ref={controlsPlace} className="flex" />}
+          {published && <BarActionButtons actions={published.actions} variant="ipad" />}
         </span>
       )}
     </header>
