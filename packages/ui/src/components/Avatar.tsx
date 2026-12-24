@@ -7,8 +7,9 @@
  * a drawn face: a generated `/avatar/v1/` picture passed as `src` shows the
  * initials instead. A photo loads lazily and fades in over `--duration-fast`
  * once it arrives (instantly under Reduce Motion) on top of the initials,
- * which hold its place until then and stay beneath it, so the fade never dips
- * to an empty circle. Every real photo is masked from session replay
+ * which hold its place until then; the initials and their ground leave after
+ * the fade, so it never dips to an empty circle and a loaded photo stands
+ * alone, as the frame draws it. Every real photo is masked from session replay
  * (`data-clarity-mask`, D-14).
  *
  * `official` is for school papers (ID cards, driver licenses, exam hall
@@ -75,6 +76,9 @@ export interface AvatarProps
   decorative?: boolean
 }
 
+/** Takes what the photo covers away once the photo has faded in. */
+const AFTER_FADE = 'transition-[background-color,visibility] delay-[var(--duration-fast)] duration-0 motion-reduce:delay-0'
+
 function clean(url: string | null | undefined): string | undefined {
   const trimmed = typeof url === 'string' ? url.trim() : ''
   return trimmed || undefined
@@ -110,11 +114,11 @@ export function Avatar({
 
   return (
     <span
-      className={cn(avatarVariants({ size, shape }), official && 'sp-initials', className)}
+      className={cn(avatarVariants({ size, shape }), official && 'sp-initials', className, photoShown && cn(AFTER_FADE, 'bg-transparent'))}
       data-avatar={photo ? 'photo' : 'initials'}
       {...(silent ? { 'aria-hidden': true } : label ? { role: 'img', 'aria-label': label } : {})}
     >
-      <Monogram text={initials} className={cn('font-semibold', !official && 'text-[rgb(var(--text-secondary))]')} />
+      <Monogram text={initials} className={cn('font-semibold', !official && 'text-[rgb(var(--text-secondary))]', photoShown && cn(AFTER_FADE, 'invisible'))} />
       {photo && (
         <img
           key={photo}

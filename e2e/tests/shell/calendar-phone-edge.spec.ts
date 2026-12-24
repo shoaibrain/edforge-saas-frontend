@@ -11,7 +11,7 @@ test.describe('Calendar Schedule on a phone: the way back', () => {
   test('no Back circle floats over the rows; the bar holds "‹ Today" @phone', async ({ page }) => {
     await page.goto('/calendar')
     await expect(page.getByRole('heading', { level: 1, name: 'Calendar' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Term' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('radio', { name: 'Term' })).toHaveAttribute('aria-checked', 'true')
     await expect(page.locator('[data-dock] button[aria-label="Back"]')).toHaveCount(0)
     const back = page.locator('[data-back-pill]')
     await expect(back).toHaveText(/Today/)
