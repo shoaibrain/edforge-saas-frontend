@@ -3977,6 +3977,7 @@
     },
     "tags": {
       "notApplied": "{{kind}} · not applied",
+      "namesNobody": "Names no students",
       "neverUsed": "Never used",
       "tie": "Same priority as another"
     },
@@ -3998,6 +3999,7 @@
       "label": "Discount rule quick look",
       "close": "Close",
       "notApplied": "Invoices never apply a {{kind}} rule. Edit it into a sibling discount, or delete it.",
+      "namesNobody": "Names no students, so invoices give this discount to nobody. Edit it and choose them, or delete it.",
       "neverUsed": "Never used: on every fee it covers, another rule fits the same families and wins.",
       "fees": "Fees",
       "feesHow": "Agreement prices and one-off lines on an invoice never take it.",

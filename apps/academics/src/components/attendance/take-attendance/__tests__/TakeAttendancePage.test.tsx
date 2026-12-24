@@ -19,6 +19,7 @@ const waiting = vi.hoisted(() => ({ value: null as null | unknown[] }))
 const save = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 const saveStatus = vi.hoisted(() => ({ value: 'idle' }))
 const search = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
+const clearMark = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 const records = vi.hoisted(() => ({ value: [] as Array<Record<string, unknown>> }))
 const leave = vi.hoisted(() => ({ on: false, items: [] as Array<Record<string, unknown>> }))
 const section: Record<string, unknown> = { sectionId: 'sec-8b', schoolId: 'school-1', sectionName: 'Grade 8 B' }
@@ -55,7 +56,7 @@ vi.mock('../../../../hooks/useSections', () => ({
 vi.mock('../../../../hooks/useSectionAttendance', () => ({
   useSectionAttendanceRecords: () => ({ isLoading: false, isError: false, data: records.value, refetch: vi.fn() }),
   useRecordBulkSectionAttendance: () => ({ mutateAsync: vi.fn() }),
-  useClearSectionAttendance: () => ({ mutateAsync: vi.fn() }),
+  useClearSectionAttendance: () => ({ mutateAsync: clearMark }),
 }))
 vi.mock('../../../../hooks/useAttendance', () => ({
   useCalendarDate: () => ({ data: { isInstructionalDay: true } }),
@@ -65,6 +66,9 @@ vi.mock('../../../../hooks/useAttendance', () => ({
 vi.mock('../../../../hooks/useOfflineAttendance', () => ({
   useOfflineAttendance: () => ({ saveStatus: saveStatus.value, isOnline: online.value, pending: waiting.value, persistLocally, save, keepDraft: vi.fn(), dropDraft: vi.fn(), clearSaved: vi.fn(), draft: null, refusal: null }),
 }))
+
+vi.mock('../../../../hooks/useStaff', () => ({ useStaffNames: () => () => 'Claire Greene' }))
+vi.mock('../../../../hooks/useDayStatus', () => ({ useSchoolCalendarRange: () => ({ isLoading: false, data: new Map([['2027-02-08', { date: '2027-02-08', isInstructionalDay: false }]]) }) }))
 
 import { TakeAttendancePage } from '../TakeAttendancePage'
 
@@ -92,6 +96,122 @@ describe('Take attendance', () => {
     waiting.value = null
     leave.on = false
     leave.items = []
+    delete section.status
+    delete section.endDate
+  })
+
+  const savedDay = [
+    { studentId: 's1', status: 'present', version: 1, updatedAt: '2027-02-09T16:44:00Z', updatedBy: 'u1' },
+    { studentId: 's2', status: 'absent', version: 1, updatedAt: '2027-02-09T16:44:00Z', updatedBy: 'u1' },
+  ]
+
+  it('a past day opens as the saved page, saying who saved it', () => {
+    search.value = { day: '2027-02-09', saved: 1 }
+    records.value = savedDay
+    show()
+    expect(screen.getByText('Claire Greene saved this day at 9:44 AM.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Day: Tuesday, February 9. Choose another day' })).toBeInTheDocument()
+    expect(screen.getByText(/Tuesday, February 9, 2027/)).toBeInTheDocument()
+  })
+
+  it('a past day with nothing saved opens not marked, and opening and leaving it writes nothing', async () => {
+    search.value = { day: '2027-02-09' }
+    records.value = []
+    const view = show()
+    expect(screen.getByRole('button', { name: 'Ethan Carter, Not marked' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Simon Myers, Not marked' })).toBeInTheDocument()
+    expect(screen.queryByText(/Everyone starts here/)).toBeNull()
+    expect(screen.queryByText(/anyone who is missing/)).toBeNull()
+    const button = screen.getAllByRole('button', { name: 'Save attendance' })[0]
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(button)
+    await userEvent.click(screen.getAllByRole('button', { name: 'Cancel' })[0])
+    expect(screen.queryByRole('dialog')).toBeNull()
+    view.unmount()
+    expect(persistLocally).not.toHaveBeenCalled()
+    expect(save).not.toHaveBeenCalled()
+    expect(clearMark).not.toHaveBeenCalled()
+  })
+
+  it('a past day with nothing saved saves only the marks that were set', async () => {
+    search.value = { day: '2027-02-09' }
+    records.value = []
+    show()
+    await userEvent.click(screen.getByRole('button', { name: 'Ethan Carter, Not marked' }))
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save attendance' })[0])
+    expect(persistLocally).toHaveBeenCalledWith([expect.objectContaining({ studentId: 's1', status: 'present' })])
+  })
+
+  it('a day in the address that is no real day opens today', () => {
+    for (const day of ['2027-00-00', '2027-01-99']) {
+      search.value = { day }
+      const view = show()
+      expect(screen.getByText(/February 10, 2027/)).toBeInTheDocument()
+      view.unmount()
+    }
+  })
+
+  it('Escape closes the month', async () => {
+    search.value = { saved: 1 }
+    records.value = savedDay
+    show()
+    await userEvent.click(screen.getByRole('button', { name: /Choose another day/ }))
+    expect(screen.getByRole('dialog', { name: 'Choose a day' })).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Choose a day' })).toBeNull()
+  })
+
+  it('the picker offers school days up to today and opens the one chosen', async () => {
+    search.value = { saved: 1 }
+    records.value = savedDay
+    show()
+    await userEvent.click(screen.getByRole('button', { name: /Choose another day/ }))
+    expect(screen.getByRole('button', { name: 'Monday, February 8, no school' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Thursday, February 11, not yet' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Tuesday, February 9' }))
+    expect(navigate.mock.calls.at(-1)?.[0].search({})).toEqual({ day: '2027-02-09', saved: 1 })
+  })
+
+  it('a cleared mark is asked once, then deleted on Save, and nothing is written as present or absent', async () => {
+    search.value = { day: '2027-02-09' }
+    records.value = savedDay
+    show()
+    expect(screen.getByText("Changing the attendance saved for Tuesday, February 9, 2027. Families aren't sent a new message about a past day.")).toBeInTheDocument()
+    await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByRole('button', { name: /^Simon Myers, Absent/ }) })
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Clear saved mark' }))
+    expect(screen.getByText(/they will show as not marked/)).toHaveTextContent('For Tuesday, February 9')
+    await userEvent.click(screen.getByRole('button', { name: 'Clear mark' }))
+    expect(screen.getByRole('button', { name: 'Simon Myers, Not marked' })).toBeInTheDocument()
+    expect(clearMark).not.toHaveBeenCalled()
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save changes' })[0])
+    expect(clearMark).toHaveBeenCalledWith(expect.objectContaining({ date: '2027-02-09', studentId: 's2' }))
+    expect(persistLocally).not.toHaveBeenCalled()
+  })
+
+  it('a clear is not queued offline: the save is refused and the mark kept', async () => {
+    online.value = false
+    search.value = { day: '2027-02-09' }
+    records.value = savedDay
+    show()
+    await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByRole('button', { name: /^Simon Myers, Absent/ }) })
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Clear saved mark' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Clear mark' }))
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save changes' })[0])
+    expect(clearMark).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't save attendance.")
+  })
+
+  it('a closed classroom is read only and says when it closed', async () => {
+    section.status = 'closed'
+    section.endDate = '2026-11-24'
+    records.value = savedDay
+    show()
+    expect(screen.getByText('This classroom closed on November 24, 2026. You can read its attendance, but not change it.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Not here' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Change attendance' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Add reason' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: /^Ethan Carter/ }))
+    expect(screen.getByRole('button', { name: 'Ethan Carter, here' })).toBeInTheDocument()
   })
 
   it("refuses a role that can't take attendance, in the locked screen's words", () => {
@@ -190,7 +310,9 @@ describe('Take attendance', () => {
     records.value = [{ studentId: 's1', status: 'late', checkInTime: '09:36', version: 2 }]
     show()
     expect(await screen.findAllByText(/9:36/)).not.toHaveLength(0)
-    await userEvent.click(screen.getAllByRole('button', { name: /^Simon Myers/ })[0])
+    // s2 has no mark on this saved day: one tap is here, a second absent.
+    await userEvent.click(screen.getByRole('button', { name: 'Simon Myers, Not marked' }))
+    await userEvent.click(screen.getByRole('button', { name: /^Simon Myers, here/ }))
     await userEvent.click(screen.getAllByRole('button', { name: 'Save attendance' })[0])
     expect(persistLocally).toHaveBeenCalledWith([expect.objectContaining({ studentId: 's2', status: 'absent' })])
   })

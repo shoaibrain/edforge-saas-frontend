@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { compareStructure, landmarks, motionDone, excusedFigure, figureGap, placeFigure } from './structure.mjs'
+import { compareStructure, landmarks, motionDone, readAgain, excusedFigure, figureGap, placeFigure } from './structure.mjs'
 import calibration from './calibration.json'
 
 // jsdom lays nothing out: every element gets a visible box, so what is under test is which element is read.
@@ -117,6 +117,26 @@ describe('a backdrop that is still fading in', () => {
     const { animation } = fading(Infinity)
     await motionDone()
     expect(animation.playState).toBe('running')
+  })
+})
+
+describe('a design dock that read its look too early', () => {
+  const look = (el: Element) => (el.classList.contains('ef-look-light') ? 'light' : 'theme')
+
+  it('reads again before the capture, once, so it takes the look of what is under it now', async () => {
+    document.body.innerHTML = '<nav class="dock"></nav>'
+    const dock = document.querySelector('.dock')!
+    let paper = false
+    let reads = 0
+    const read = () => { reads += 1; dock.classList.toggle('ef-look-light', paper) }
+    window.addEventListener('resize', read)
+    read()
+    paper = true // drawn after the dock first read
+    expect(look(dock)).toBe('theme')
+    await readAgain()
+    window.removeEventListener('resize', read)
+    expect(look(dock)).toBe('light')
+    expect(reads).toBe(2)
   })
 })
 

@@ -39,13 +39,13 @@ export function AccessFallback({ area }: { area: GatedArea }) {
   }
 
   const screen = area === 'academics' ? academicsScreen(pathname) : null
-  if (!screen) return <NoAccess title={t(`accessDenied.${area}`)} who={t('accessDenied.who')} />
+  if (!screen) return <NoAccess level={1} title={t(`accessDenied.${area}`)} who={t('accessDenied.who')} />
   const title = t(`accessDenied.screens.${screen}.title`)
   const who = t(`accessDenied.screens.${screen}.who`)
   if (SCREEN_TITLES.has(screen)) return <NoAccess page={t(`accessDenied.screens.${screen}.page`)} title={title} who={who} />
   return (
     <div className="flex flex-col p-6 max-sm:px-4">
-      <NoAccess title={title} who={who} />
+      <NoAccess level={1} title={title} who={who} />
     </div>
   )
 }
