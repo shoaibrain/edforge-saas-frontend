@@ -38,8 +38,8 @@ const MAP = JSON.parse(readFileSync(new URL('./map.json', import.meta.url), 'utf
 // ── Arguments ────────────────────────────────────────────────────────────────
 const argv = process.argv.slice(2)
 const mode = argv.shift()
-if (mode !== 'parity' && mode !== 'sweep' && mode !== 'calibrate') {
-  console.error('usage: run.mjs parity|sweep|calibrate [outDir] [--screens re] [--devices a,b] [--themes a,b] [--langs en,ne] [--target design]')
+if (!['parity', 'sweep', 'calibrate', 'off-units'].includes(mode)) {
+  console.error('usage: run.mjs parity|sweep|calibrate|off-units [outDir] [--screens re] [--devices a,b] [--themes a,b] [--langs en,ne] [--target design]')
   process.exit(2)
 }
 const opts = {}
@@ -59,6 +59,7 @@ const OWN = {
   parity: /(--(design|react|diff|side)\.png|^results\.jsonl|^index\.html)$/,
   sweep: /^((sweep|wide|glass|voice)\.jsonl|index\.html|sweep\.md)$/,
   calibrate: /(--side\.png|^calibration\.(jsonl|md)|^sweep)$/,
+  'off-units': /^off-units\.jsonl$/,
 }[mode]
 for (const f of readdirSync(OUT)) if (OWN.test(f)) rmSync(join(OUT, f), { recursive: true })
 
@@ -174,7 +175,7 @@ if (mode === 'calibrate') {
     DESIGN_PARITY_THEMES: sw.themes.join(','), DESIGN_SWEEP_LANGS: sw.langs.join(','),
   })
   code = a || b
-} else code = await playwright(mode === 'parity' ? 'design-parity' : 'design-sweep')
+} else code = await playwright({ parity: 'design-parity', sweep: 'design-sweep', 'off-units': 'design-off-units' }[mode])
 stop()
 
 // ── Report ──────────────────────────────────────────────────────────────────

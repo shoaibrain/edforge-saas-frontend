@@ -17,10 +17,10 @@ let locksLoading = false
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() }) }))
 const FOUR = [
-  { studentId: 's3', studentName: 'Chandan Gurung', studentNumber: 'S-207', rollNumber: '3' },
-  { studentId: 's1', studentName: 'Aafrin Khatun', studentNumber: 'S-019', rollNumber: '1' },
-  { studentId: 's2', studentName: 'Bikash Gurung', studentNumber: 'S-226', rollNumber: '2' },
-  { studentId: 's4', studentName: 'Dipa Rai', studentNumber: 'S-301', rollNumber: '4' },
+  { studentId: 's3', studentName: 'Cole Garner', studentNumber: 'S-169', rollNumber: '3' },
+  { studentId: 's1', studentName: 'Abby Kent', studentNumber: 'S-141', rollNumber: '1' },
+  { studentId: 's2', studentName: 'Ben Garner', studentNumber: 'S-174', rollNumber: '2' },
+  { studentId: 's4', studentName: 'Dipa Reed', studentNumber: 'S-186', rollNumber: '4' },
 ]
 let roster = FOUR
 const group = (n: number) => Array.from({ length: n }, (_, i) => ({ studentId: `g${i + 1}`, studentName: `Student ${String(i + 1).padStart(2, '0')}`, studentNumber: `G-${i + 1}`, rollNumber: String(i + 1) }))

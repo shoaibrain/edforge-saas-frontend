@@ -65,17 +65,19 @@ test.describe('Phone chrome — organization admin', () => {
     await page.getByRole('button', { name: /^Your account/ }).click()
     const sheet = page.getByRole('dialog', { name: /^Your account/ })
     await expect(sheet.getByRole('heading', { name: 'Your account', exact: true })).toBeVisible()
-    await expect(sheet.getByRole('button', { name: /^Language/ })).toBeVisible()
-    // Appearance is a pick of Automatic, Light and Dark (#760).
-    await expect(sheet.getByRole('button', { name: /^Appearance/ })).toBeVisible()
+    // Display and language opens the Display view, which ends with Language (A-15, LG-1).
+    await expect(sheet.getByRole('button', { name: /^Display and language/ })).toBeVisible()
     await expect(sheet.getByRole('link', { name: 'Settings', exact: true })).toBeVisible()
     await expect(sheet.getByRole('button', { name: 'Sign out' })).toBeVisible()
 
     // The mocked organization has one school: the sheet has no school row and no Switch.
     await expect(sheet.locator('[data-account-row="school"]')).toHaveCount(0)
     await expect(sheet.getByRole('button', { name: /Switch school/ })).toHaveCount(0)
+    await sheet.getByRole('button', { name: /^Display and language/ }).click()
+    await expect(sheet.getByRole('radiogroup', { name: 'Appearance' })).toBeVisible()
     await sheet.getByRole('button', { name: /^Language/ }).click()
     await expect(sheet.getByRole('menu', { name: 'Language' })).toBeVisible()
+    await sheet.getByRole('button', { name: 'Back to Display' }).click()
     await sheet.getByRole('button', { name: 'Back to your account' }).click()
     await expect(sheet.getByRole('button', { name: 'Sign out' })).toBeVisible()
     await page.keyboard.press('Escape')

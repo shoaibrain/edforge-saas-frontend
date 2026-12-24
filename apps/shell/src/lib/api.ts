@@ -23,8 +23,6 @@ import {
 } from '@edforge/api-client'
 import type {
   ApiRequestMeta,
-  ApiResponse,
-  PaginatedResponse,
   ApiError,
   ExtraConfig,
   AxiosError,
@@ -138,8 +136,6 @@ export {
 
 export type {
   ApiRequestMeta,
-  ApiResponse,
-  PaginatedResponse,
   ApiError,
   ExtraConfig,
 }
