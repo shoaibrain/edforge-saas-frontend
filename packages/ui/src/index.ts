@@ -404,7 +404,6 @@ export {
 export { StatCard, type StatCardProps } from './components/StatCard'
 export { AnimatedProgressBar, type AnimatedProgressBarProps } from './components/AnimatedProgressBar'
 export { WidgetErrorBoundaryV2 } from './components/SectionErrorBoundary'
-export { V2AlertItem, type V2AlertItemProps } from './components/V2AlertItem'
 
 // Dashboard recipes (⑤ WidgetCard — ④ AlertLane retired in favor of the
 // Header Zone AttentionCorner; DashboardLayout deleted with it)
@@ -418,7 +417,6 @@ export {
 
 // V2 Hooks
 export { useCountUp, parseFormattedValue, formatAnimatedValue } from './hooks/useCountUp'
-export { useV2ChartColors } from './hooks/useV2ChartColors'
 export { useMediaQuery } from './hooks/useMediaQuery'
 export { useBreakpoint, useIsPhone, type Breakpoint } from './hooks/useBreakpoint'
 export {
