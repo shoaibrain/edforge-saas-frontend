@@ -267,6 +267,14 @@ describe('words drawn by CSS', () => {
 })
 
 describe('a box filled with the colour behind it', () => {
+  // jsdom answers a pseudo-element with the element's own style: here no box has one.
+  const real = window.getComputedStyle
+  beforeAll(() => {
+    window.getComputedStyle = ((el: Element, pseudo?: string) => (pseudo ? ({ content: 'none' } as CSSStyleDeclaration) : real(el))) as typeof window.getComputedStyle
+  })
+  afterAll(() => {
+    window.getComputedStyle = real
+  })
   const box = (ground: string, fill: string) => `<main><div style="background-color: ${ground}"><p>Body</p><span style="background-color: ${fill}; border: 1px solid rgb(9, 9, 9); border-radius: 6px"></span></div></main>`
   const failed = (design: string, app: string) => compareStructure(read(design), read(app), calibration.structure).failed.map((c: { name: string }) => c.name)
   const WHITE = 'rgb(255, 255, 255)'
