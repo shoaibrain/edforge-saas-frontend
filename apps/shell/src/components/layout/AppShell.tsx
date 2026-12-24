@@ -5,6 +5,7 @@ import { useDockPlaceValue, useFramePageValue } from '@edforge/config/dock-place
 import { useRouter, useRouterState } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { OfflineBanner, TaskBar, useBreakpoint, useKeyboardOpen, useMediaQuery, useOnlineStatus, useShellScrollOwner } from '@edforge/ui'
+import { usePagePart } from '../../hooks/usePagePart'
 import { Sidebar } from './Sidebar'
 import { IconRail } from './IconRail'
 import { TopBar } from './TopBar'
@@ -69,24 +70,6 @@ export function usePageHeading(enabled: boolean): string {
     return () => observer.disconnect()
   }, [enabled])
   return enabled ? heading : ''
-}
-
-/**
- * Whether the page on screen draws this part itself, so the shell leaves its own out (design 2.0.2: one head, one
- * offline line a page). Read once the page has rendered and again whenever it changes.
- */
-function usePagePart(selector: string, enabled: boolean): boolean {
-  const [found, setFound] = useState(false)
-  useLayoutEffect(() => {
-    const pane = document.getElementById('main-content')
-    if (!enabled || !pane) return
-    const read = () => setFound(!!pane.querySelector(selector))
-    read()
-    const observer = new MutationObserver(read)
-    observer.observe(pane, { childList: true, subtree: true })
-    return () => observer.disconnect()
-  }, [selector, enabled])
-  return enabled && found
 }
 
 /**

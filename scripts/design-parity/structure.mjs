@@ -65,6 +65,8 @@ export const landmarks = (arg) => {
     if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.right < 0 || r.left > innerWidth) return false
     const cs = getComputedStyle(el)
     if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return false
+    // A clear parent hides its words too (the phone bar's title until the large one scrolls under it).
+    for (let n = el.parentElement; n; n = n.parentElement) if (+getComputedStyle(n).opacity === 0) return false
     // Text for screen readers only (a 1px clipped span, as the design's .sr) is not what the eye reads.
     if ((r.width <= 1 && r.height <= 1) || /^rect\(0(px)?[ ,]/.test(cs.clip) || cs.clipPath === 'inset(50%)') return false
     if (kit && !el.closest(MAIN) && el.closest(FRAME)) return false
@@ -193,6 +195,8 @@ export const landmarks = (arg) => {
     // The design draws a dock place as a button; it goes to a place, so it reads as the link the app uses.
     // Only the dock's places: every other button, in the dock too, stays a button.
     if (r?.matches('.dock button.tab')) return 'a'
+    // The kit's scrolled phone title is a span that opens the list's sheet on a tap; the app draws a button.
+    if (!r && el.closest('.pbar.pl-sub.glassy .inl')) return 'button'
     return r ? (r.getAttribute('role') ?? r.tagName.toLowerCase()) : 'text'
   }
   // A person's circle, photo or initials, is a face: whose it is and how it is dimmed is data.
@@ -342,7 +346,7 @@ const CRITICAL = new Set([
   'title font', 'section heading font', 'column header font', 'row text font', 'page ground',
   'filled buttons', 'filled button names', 'breadcrumb', 'breadcrumb shows an id', 'navigation entries', 'navigation names',
   'columns', 'presets', 'tabs in the page', 'segments', 'sheets', 'cards on the page', 'section headings', 'fixed words',
-  'text styles', 'surface styles', 'icon styles', 'looks outside rows', 'row pitch',
+  'text styles', 'surface styles', 'icon styles', 'looks outside rows', 'row pitch', 'People figure',
 ])
 
 /** What one multiset has that the other lacks, both ways, for a readable finding. */
@@ -407,6 +411,8 @@ export function compareStructure(d, r, opt) {
   if (r.crumbIds.length) check('breadcrumb shows an id', false, 'names', say(r.crumbIds))
   check('navigation entries', d.nav === r.nav, d.nav, r.nav)
   counted('navigation names', d.navLabels, r.navLabels)
+  // Numbers in names are data, so the one figure a leader acts on is compared by itself.
+  if (d.peopleFigure != null && r.peopleFigure != null) check('People figure', d.peopleFigure === r.peopleFigure, d.peopleFigure, r.peopleFigure)
   check('filled buttons', d.filled === r.filled, d.filled, r.filled)
   if (d.filled === r.filled) counted('filled button names', d.filledLabels, r.filledLabels)
   if (d.tabs.length || r.tabs.length) counted('tabs in the page', d.tabs, r.tabs)
@@ -499,3 +505,72 @@ export const flattenFaces = () => {
     document.body.appendChild(disc)
   }
 }
+/**
+ * The one known gap the judge excuses: the leave figure on a leader's People.
+ * The app draws it only once the frame can get it from a combined count
+ * (edforge#2555), so a page opened directly has none. Excused only when it is
+ * absent; a figure that differs, and every other missing one, still fails.
+ */
+export const PEOPLE_GAP = "the leave figure on a leader's People (edforge#2555)"
+const LEADERS = ['admin', 'principal', 'vice-principal', 'vp']
+export const peopleGap = (persona, design, app) => LEADERS.includes(persona) && design != null && app == null
+
+/**
+ * The figure on the People place, or null. `hide` takes it and the name that says
+ * it off the page so the rest can be compared without it; `restore` puts both
+ * back. Self-contained (it is serialized).
+ */
+export const peopleFigure = (mode) => {
+  if (mode === 'restore') {
+    for (const undo of window.__peopleGap ?? []) undo()
+    window.__peopleGap = []
+    return null
+  }
+  const BADGE = '.sbcount, .dbadge, [data-sidebar-badge], [data-dock-badge]'
+  const found = [...document.querySelectorAll(BADGE)].flatMap((badge) => {
+    const entry = badge.closest('a, button')
+    const rest = entry?.cloneNode(true)
+    rest?.querySelectorAll(BADGE).forEach((b) => b.remove())
+    return rest?.textContent.trim() === 'People' && badge.getBoundingClientRect().width > 0 ? [{ entry, badge }] : []
+  })
+  const figure = found[0]?.badge.textContent.trim() ?? null
+  if (mode === 'hide') {
+    window.__peopleGap = found.map(({ entry, badge }) => {
+      const name = entry.getAttribute('aria-label')
+      const next = badge.nextSibling
+      const parent = badge.parentNode
+      entry.removeAttribute('aria-label')
+      badge.remove()
+      return () => {
+        parent.insertBefore(badge, next)
+        if (name !== null) entry.setAttribute('aria-label', name)
+      }
+    })
+  }
+  return figure
+}
+
+/**
+ * Wait out the motion on screen before anything is read: a backdrop read while it
+ * fades in has the wrong alpha, and a sheet still sliding the wrong place.
+ * Infinite motion (a live dot's pulse) is left running; what outlasts `waitMs` is
+ * jumped to its end. The page's clock is pinned for captures, so the limit is a
+ * timer, not Date. Self-contained (it is serialized).
+ */
+export const motionDone = async ({ waitMs = 3000 } = {}) => {
+  const running = () => document.getAnimations().filter((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime))
+  // Two frames: a transition only exists once the style that starts it has been computed.
+  const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+  let late = false
+  const limit = new Promise((done) => setTimeout(() => { late = true; done() }, waitMs))
+  await frames()
+  let left = running()
+  while (left.length && !late) {
+    // One motion may start the next; look again once these have ended (a cancelled one rejects).
+    await Promise.race([Promise.allSettled(left.map((a) => a.finished)), limit])
+    await frames()
+    left = running()
+  }
+  for (const a of left) a.finish()
+}
+
