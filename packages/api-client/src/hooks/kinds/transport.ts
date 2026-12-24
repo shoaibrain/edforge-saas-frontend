@@ -2,7 +2,6 @@
 import { useMemo } from 'react'
 import type {
   AssignTransportDto,
-  BoardingScansDto,
   CreateRouteDto,
   CreateVehicleDto,
   StartTripDto,
@@ -18,6 +17,7 @@ import type {
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '../../index'
 import { countKeys } from '../useCounts'
 import { asStaff, metaFor, seg, SLOW_MS, useKindRead, useKindWrite, withSchool, type Access, type Id, type KindRead } from './read'
+import type { MyTrip, RiderScan } from './unpublished'
 
 const BASE = '/academics/transport'
 type Items<T> = { items: T[] }
@@ -38,6 +38,7 @@ export const transportKeys = {
   route: (schoolId: Id, routeId: Id) => ['transport-routes', schoolId, routeId] as const,
   riders: (schoolId: Id, routeId: Id) => ['transport-routes', schoolId, routeId, 'riders'] as const,
   live: (schoolId: Id) => ['transport-live', schoolId] as const,
+  mine: (schoolId: Id) => ['transport-live', schoolId, 'mine'] as const,
   assignment: (schoolId: Id, studentId: Id) => ['transport-assignment', schoolId, studentId] as const,
   studentBus: (schoolId: Id, studentId: Id, role?: string) => ['messages', 'student-bus', schoolId, studentId, role ?? null] as const,
 }
@@ -144,6 +145,15 @@ export function useLiveTrips(schoolId: Id, { canRead }: Access = {}) {
   })
 }
 
+/** The buses the signed-in person drives or rides as its helper, with who gets on where. */
+export function useMyTrips(schoolId: Id, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: transportKeys.mine(schoolId),
+    fetch: () => apiGet<Items<MyTrip>>(`${BASE}/my-trips`, { schoolId }, asStaff),
+    ready: !!schoolId, feature: TRACKING, canRead, staleTime: 15 * 1000, awaitsRelease: true,
+  })
+}
+
 /** The driver starts the trip. Their agreement to share the bus's place comes first, or the server refuses. */
 export function useStartTrip(schoolId: Id, routeId: Id) {
   return useKindWrite(
@@ -156,10 +166,10 @@ export function useEndTrip(schoolId: Id, routeId: Id) {
   return useKindWrite((tripId: string) => apiDelete<void>(withSchool(`${BASE}/routes/${seg(routeId ?? '')}/trips/${seg(tripId)}`, schoolId ?? ''), asStaff), trip(schoolId))
 }
 
-/** Students on and off the bus. Each scan carries its own `mutationId`, so sending one again changes nothing. */
+/** Students on and off the bus. Each scan carries its own `mutationId`, so sending one again changes nothing. A tap on a student, not a card, needs `useMyTrips` to be ready. */
 export function useBoardStudents(schoolId: Id, routeId: Id, tripId: Id) {
   return useKindWrite(
-    (scans: BoardingScansDto['scans']) =>
+    (scans: RiderScan[]) =>
       apiPost<{ results: BoardingScanResult[] }>(`${BASE}/routes/${seg(routeId ?? '')}/trips/${seg(tripId ?? '')}/scans`, { schoolId, scans }, asStaff),
     trip(schoolId),
   )

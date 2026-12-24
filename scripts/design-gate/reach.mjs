@@ -23,6 +23,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { ROUTERS, routeEntries, shape } from '../design-lock/routes.mjs'
+import { goldenKey } from '../design-lock/map-check.mjs'
 
 /** The tree under test: this repository, or the one gate.mjs --app names (read as data). */
 const ROOT = resolve(process.env.DESIGN_GATE_APP ?? fileURLToPath(new URL('../..', import.meta.url)))
@@ -171,6 +172,19 @@ export function pageFiles() {
     }
     layoutsOf.set(router, layoutFiles)
   }
+  // Golden pages: GoldenPage finds pages/_golden/<name>/index.tsx by folder name, so each name's
+  // /dev/golden/<name> and /dev/door/<name> draw that file as well as the generic route's.
+  const goldenDir = join(ROOT, 'apps/shell/src/pages/_golden')
+  if (existsSync(goldenDir)) {
+    for (const name of readdirSync(goldenDir)) {
+      const own = join(goldenDir, name, 'index.tsx')
+      if (!existsSync(own)) continue
+      for (const prefix of ['/dev/golden', '/dev/door']) {
+        const generic = pages.get(shape(`${prefix}/$name`))
+        if (generic) pages.set(shape(`${prefix}/${name}`), { ...generic, files: [own, ...generic.files] })
+      }
+    }
+  }
   return pages
 }
 
@@ -222,7 +236,7 @@ export function reached(changed, map) {
   const { code, everywhere } = inputs(changed)
   if (everywhere.length) {
     return Object.entries(map.screens)
-      .filter(([, e]) => e.route && e.status !== 'not built yet' && !e.route.startsWith('/dev/'))
+      .filter(([id, e]) => e.route && e.status !== 'not built yet' && (!e.route.startsWith('/dev/') || goldenKey(id)))
       .map(([id]) => ({ id, chain: [everywhere[0], 'a build input: reaches every capture'] }))
   }
   const targets = new Set(code.map((c) => join(ROOT, c)))
@@ -231,7 +245,7 @@ export function reached(changed, map) {
   const chrome = [...entry.filter((f) => f.endsWith('.css')), ...(layoutsOf.get('apps/shell/src/router.tsx') ?? [])]
   const out = []
   for (const [id, e] of Object.entries(map.screens)) {
-    if (!e.route || e.route.startsWith('/dev/')) continue
+    if (!e.route || (e.route.startsWith('/dev/') && !goldenKey(id))) continue
     const route = shape(e.route.split('?')[0])
     const page = pages.get(route) ?? [...pages.entries()].find(([r]) => new RegExp(`^${r.split('$').map((part) => part.replace(/[.*+?^{}()|[\]\\]/g, '\\$&')).join('[^/]+')}$`).test(route))?.[1]
     if (!page) continue
@@ -279,7 +293,7 @@ function main() {
     return 0
   }
   for (const h of hits) console.log(h.unbuilt ? `!${h.id}` : h.id)
-  console.error(`reach: ${code.length + everywhere.length} changed app files${everywhere.length ? ` (${everywhere.length} build inputs)` : ''} reach ${hits.filter((h) => !h.unbuilt).length} of ${Object.values(map.screens).filter((e) => e.route && e.status !== 'not built yet' && !e.route.startsWith('/dev/')).length} captures${hits.some((h) => h.unbuilt) ? `, and the own pages of ${hits.filter((h) => h.unbuilt).length} captures not built yet` : ''}`)
+  console.error(`reach: ${code.length + everywhere.length} changed app files${everywhere.length ? ` (${everywhere.length} build inputs)` : ''} reach ${hits.filter((h) => !h.unbuilt).length} of ${Object.entries(map.screens).filter(([id, e]) => e.route && e.status !== 'not built yet' && (!e.route.startsWith('/dev/') || goldenKey(id))).length} captures${hits.some((h) => h.unbuilt) ? `, and the own pages of ${hits.filter((h) => h.unbuilt).length} captures not built yet` : ''}`)
   return 0
 }
 
