@@ -101,10 +101,11 @@ const designServer = createServer(async (req, res) => {
     const path = normalize(decodeURIComponent((req.url || '/').split('?')[0])).replace(/^(\.\.[/\\])+/, '')
     const file = join(ROOT, path)
     if (!file.startsWith(resolve(ROOT)) || !(await stat(file)).isFile()) throw new Error('not a file')
-    res.writeHead(200, { 'content-type': MIME[extname(file)] || 'application/octet-stream' })
+    // The app page under test runs pull request code: same-origin keeps it from loading design files.
+    res.writeHead(200, { 'content-type': MIME[extname(file)] || 'application/octet-stream', 'cross-origin-resource-policy': 'same-origin' })
     res.end(await readFile(file))
   } catch {
-    res.writeHead(404); res.end('not found')
+    res.writeHead(404, { 'cross-origin-resource-policy': 'same-origin' }); res.end('not found')
   }
 })
 const designPort = Number(process.env.DESIGN_PARITY_DESIGN_PORT) || await freePort()
