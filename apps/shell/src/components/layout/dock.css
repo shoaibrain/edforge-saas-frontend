@@ -22,8 +22,8 @@ body:has(.ef-savebar, .ef-commit) [data-dock-edge] {
   background: var(--scroll-edge-bg);
   -webkit-backdrop-filter: var(--scroll-edge-filter);
   backdrop-filter: var(--scroll-edge-filter);
-  -webkit-mask-image: linear-gradient(to top, #000 45%, transparent);
-  mask-image: linear-gradient(to top, #000 45%, transparent);
+  -webkit-mask-image: linear-gradient(to top, black 45%, transparent);
+  mask-image: linear-gradient(to top, black 45%, transparent);
 }
 [data-dock-edge][data-condensed] {
   height: 104px;
@@ -259,7 +259,7 @@ body:has(.ef-savebar, .ef-commit) [data-dock-edge] {
   -webkit-backdrop-filter: blur(24px) saturate(170%);
   backdrop-filter: blur(24px) saturate(170%);
   box-shadow:
-    0 12px 40px rgb(0 0 0 / 0.18),
+    0 12px 40px color-mix(in srgb, black 18%, transparent),
     0 0 0 0.5px var(--glass-edge);
   transform-origin: bottom right;
   animation: ef-dk-pop var(--duration-base) var(--ease-out);
