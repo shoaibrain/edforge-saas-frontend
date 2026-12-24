@@ -42,11 +42,10 @@ export function dayWordOf(line: RegisterLine | undefined, attendanceOn: boolean)
   }
 }
 
-const STAFF_PRESETS = ['in', 'leave', 'unmarked'] as const
 export const CANT_SIGN_IN_PRESET = 'cantSignIn'
 /** Everyone who isn't in (away and not in yet): the Today card's See all, with no preset button of its own. */
 export const NOT_IN_PRESET = 'notIn'
-export type StaffPreset = (typeof STAFF_PRESETS)[number] | typeof CANT_SIGN_IN_PRESET | typeof NOT_IN_PRESET
+export type StaffPreset = 'in' | 'leave' | 'unmarked' | typeof CANT_SIGN_IN_PRESET | typeof NOT_IN_PRESET
 
 /** Whether a row is in a preset. The day presets read the one day place (staff-day.ts), so they add up to All. */
 export function inPreset(row: PersonRow, place: DayPlace, preset: StaffPreset): boolean {

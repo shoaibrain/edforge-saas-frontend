@@ -8,8 +8,7 @@
  */
 import type { LeaveRequestResponseDto, LeaveStatus, LeaveType } from '@aibrains/shared-types'
 
-const LEAVE_SERIES = ['sick', 'casual', 'annual', 'long', 'training'] as const
-export type LeaveSeries = (typeof LEAVE_SERIES)[number] | 'other'
+export type LeaveSeries = 'sick' | 'casual' | 'annual' | 'long' | 'training' | 'other'
 
 const SERIES: Record<LeaveType, LeaveSeries> = {
   sick: 'sick',
