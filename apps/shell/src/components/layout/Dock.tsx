@@ -413,7 +413,7 @@ function ActionIcon({ action }: { action: PhoneChromeAction }) {
  * circle here.
  */
 /** A pushed screen's way back: on the account sheet's trip the opener with the sheet again (issue 760), else back, else its parent. */
-export function useGoBack(parent: string | null): () => void {
+function useGoBack(parent: string | null): () => void {
   const router = useRouter()
   const navigate = useNavigate()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
