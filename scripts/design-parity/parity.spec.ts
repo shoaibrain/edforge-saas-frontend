@@ -13,6 +13,7 @@
  * never fails on a diff.
  */
 
+import type { Page } from '@playwright/test'
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from '../../e2e/fixtures/test'
@@ -48,6 +49,25 @@ function dockReading(): string | undefined {
   return `look ${look}, middle y=${Math.round(mid * 10) / 10}, fonts ${document.fonts.status}, under: ${points.join(' | ')}`
 }
 
+/**
+ * The look the design page's dock is on, and the look it takes when told to read again (its own
+ * resize listener). Read after the design has been captured, so it changes no score. A dock reads
+ * only on load, scroll and resize, so content drawn later can leave it on a stale look.
+ */
+async function designDockReading(design: Page): Promise<string | undefined> {
+  const look = () => design.evaluate(() => {
+    const dock = document.querySelector('.dock')
+    return dock ? /ef-look-(\w+)/.exec(dock.className)?.[1] ?? 'theme' : undefined
+  })
+  const before = await look()
+  if (!before) return undefined
+  await design.evaluate(() => new Promise<void>((done) => {
+    window.dispatchEvent(new Event('resize'))
+    requestAnimationFrame(() => requestAnimationFrame(() => done()))
+  }))
+  return `look ${before}, after reading again ${await look()}`
+}
+
 for (const s of screens()) {
   for (const theme of themesFor(s, ['light', 'dark'])) {
     test.describe(`${s.id} ${theme}`, () => {
@@ -75,6 +95,7 @@ for (const s of screens()) {
           }
           await design.evaluate(flattenFaces)
           const designPng = await design.screenshot({ animations: 'disabled', mask: designMasks.map((m) => m.locator), maskColor: MASK_COLOR })
+          const designDock = await designDockReading(design)
           await design.close()
 
           let openNote: string | undefined
@@ -125,6 +146,7 @@ for (const s of screens()) {
             flags,
             ...(excused && gap ? { known: [gap.known] } : {}),
             ...(dock ? { dock } : {}),
+            ...(designDock ? { designDock } : {}),
             note: [s.note, openNote].filter(Boolean).join(' '),
           }
           appendFileSync(join(OUT, 'results.jsonl'), JSON.stringify(row) + '\n')
