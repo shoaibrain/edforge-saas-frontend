@@ -10,6 +10,7 @@
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import { SAMPLE, studentNamed } from '../fixtures/sample-school'
 import { at } from '../fixtures/sample-school/day'
+import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { studentListItem } from '../fixtures/sample-school/students'
 import { childBus, tripAt } from '../fixtures/sample-school/transport'
 
@@ -23,6 +24,8 @@ const noNetwork = () => HttpResponse.error()
 
 const DRIVER = 'people-transport-driver-trip'
 const PARENT = 'people-transport-parent-bus'
+const EXAMS = 'academics-exams-list'
+const exams = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/exams', answer)
 
 /** The parent screens draw Ethan alone; only `two-children` shows both of Sarah Carter's children. */
 const onlyEthan = http.get('/api/academics/students', () => HttpResponse.json({ items: [studentListItem(studentNamed('Ethan Carter'), 'office', new Set())], hasMore: false, total: 1 }))
@@ -55,4 +58,10 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${PARENT}:error`]: [onlyEthan, bus(({ params }) => HttpResponse.json({ bus: childBus(String(params.studentId), SIGNAL_LOST.parent.now, tripAt(SIGNAL_LOST.parent.now, SIGNAL_LOST.parent.last)) }))],
   [`${PARENT}:no-bus`]: [onlyEthan, bus(() => HttpResponse.json({ bus: null }))],
   [`${PARENT}:loading`]: [onlyEthan, bus(held)],
+
+  [`${EXAMS}:default`]: [],
+  [`${EXAMS}:big`]: [exams(({ request }) => HttpResponse.json({ items: examsFor('admin', new URL(request.url), MANY_EXAMS), hasMore: false }))],
+  [`${EXAMS}:empty`]: [exams(() => HttpResponse.json({ items: [], hasMore: false }))],
+  [`${EXAMS}:error`]: [exams(() => HttpResponse.json({ message: 'Exams could not be read' }, { status: 500 }))],
+  [`${EXAMS}:loading`]: [exams(held)],
 }
