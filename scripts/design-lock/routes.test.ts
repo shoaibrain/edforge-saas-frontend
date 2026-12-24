@@ -1,6 +1,10 @@
 // @vitest-environment node
+import { execFileSync, spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { approvedRoutes, routeEntries, routesOf, strayRoutes, unapproved, unreadable } from './routes.mjs'
+import { approvedRoutes, lockedRoutes, routeEntries, routesOf, strayRoutes, unapproved, unreadable } from './routes.mjs'
 
 const people = `
 const rootRoute = createRootRoute({ component: Layout })
@@ -49,6 +53,36 @@ const otherRoute = createRoute({ getParentRoute: () => rootRoute, path: '/other'
 
   it('fails every new route while nothing is locked', () => {
     expect(unapproved(['/people/staff/new'], [], new Set())).toEqual(['/people/staff/new'])
+  })
+
+  it('holds a new route to the locked hashes where the design is not checked out', () => {
+    const app = mkdtempSync(join(tmpdir(), 'routes-'))
+    const put = (file: string, text: string) => {
+      mkdirSync(dirname(join(app, file)), { recursive: true })
+      writeFileSync(join(app, file), text)
+    }
+    const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd: app, stdio: 'pipe' })
+    const router = (path: string) => `const rootRoute = createRootRoute({})\nconst r = createRoute({ getParentRoute: () => rootRoute, path: '${path}', component: Page })\n`
+    const run = () => spawnSync('node', ['scripts/design-lock/routes.mjs', '--base', 'base'], { env: { ...process.env, DESIGN_GATE_APP: app, DESIGN_LOCKED_DIR: join(app, 'none') }, encoding: 'utf8' })
+    try {
+      put('apps/people/src/router.tsx', router('/staff'))
+      put('design.lock.json', JSON.stringify({ routes: lockedRoutes({ places: [{ route: '/staff/$staffId', status: 'approved' }, { route: '/drive', status: 'proposal' }] }) }))
+      git('init', '-q')
+      git('add', '.')
+      git('commit', '-qm', 'base')
+      git('branch', 'base')
+      put('apps/people/src/router.tsx', router('/staff/$id'))
+      expect(run().status).toBe(0)
+      for (const path of ['/drive', '/invented']) {
+        put('apps/people/src/router.tsx', router(path))
+        const res = run()
+        expect(res.status).toBe(1)
+        expect(res.stderr).toContain(`${path}  no approved screen`)
+        expect(res.stderr).not.toContain('no places are locked yet')
+      }
+    } finally {
+      rmSync(app, { recursive: true, force: true })
+    }
   })
 
   it('reads a path a const names, so /drive through a const still fails', () => {
