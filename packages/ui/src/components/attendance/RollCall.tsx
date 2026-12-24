@@ -565,7 +565,7 @@ export function RollCall({
               {onCancel && device !== 'desktop' && (
                 <button
                   type="button"
-                  className="circ ef-glass"
+                  className="circ ef-glass-clear"
                   onClick={saving ? undefined : onCancel}
                   aria-disabled={saving || undefined}
                   aria-label={device === 'phone' ? t('attendanceRoll.cancel') : undefined}
@@ -574,7 +574,14 @@ export function RollCall({
                   <span className="nm">{t('attendanceRoll.cancel')}</span>
                 </button>
               )}
-              <span aria-live="polite" className={cn('sum', saveFail && 'sum-bad', saveFail && device === 'phone' && 'ef-glass')}>
+              <span
+                aria-live="polite"
+                className={cn(
+                  device === 'desktop' || (saveFail && device === 'phone') ? 'sum' : 'text-phone-footnote leading-4.5 text-[rgb(var(--text-primary))]',
+                  saveFail && device !== 'ipad' && 'sum-bad',
+                  saveFail && device === 'phone' && 'ef-glass',
+                )}
+              >
                 {failLine || summary}
               </span>
               {onCancel && device === 'desktop' && (
