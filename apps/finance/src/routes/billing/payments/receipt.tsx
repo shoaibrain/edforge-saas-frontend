@@ -377,7 +377,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
             <Row
               key={share.invoiceId ?? `previous-${share.studentId}`}
               title={share.kind === 'previous' ? k('previousDues') : (single && invoice?.invoiceNumber) || share.invoiceNumber || receipt.invoiceNumber}
-              sub={single ? [billedFor(receipt.lineItems.map((l) => l.description), lang), settled ? k('nowPaid') : null].filter(Boolean).join(' · ') : share.studentName}
+              sub={single ? [billedFor(receipt.lineItems.map((l) => l.description), lang), settled ? k('nowPaid') : null].filter(Boolean).join(' · ') : [share.studentName, share.asOf ? k('asOf', { date: calendar === 'bs' ? shortDate(share.asOf) : `${shortDate(share.asOf)}, ${share.asOf.slice(0, 4)}` }) : null].filter(Boolean).join(' · ')}
               value={plain(share.amount)}
               href={share.invoiceId ? `/finance/invoices/${share.invoiceId}` : `/finance/accounts/${share.studentId}`}
               onPress={() =>
