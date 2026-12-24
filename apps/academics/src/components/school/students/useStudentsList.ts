@@ -15,6 +15,7 @@ import { defaultKeep, duplicatePairs, type DuplicatePair } from '../../../lib/sc
 import {
   classSections,
   registerSectionOf,
+  rollEntryDay,
   reviewReasons,
   sectionsPerGrade,
   termAttendance,
@@ -35,7 +36,7 @@ export interface StudentRow {
   /** Null while the year's exits are unknown. */
   leftThisYear: boolean | null
   duplicateOf: string | null
-  /** The day a student admitted this year started ("2026-08-24"); null for anyone here before the year began. */
+  /** The day a student admitted this year started ("2026-08-24"); null for anyone here before the year began, or entered with the school's roll. */
   joined: string | null
   /** The day this record was made, in the school's calendar: what a second record is told apart by. */
   added: string | null
@@ -130,7 +131,9 @@ export function useStudentsList(schoolId: string): StudentsList {
 
   const rows = useMemo<StudentRow[]>(() => {
     const items = roster.students as unknown as StudentListItemDto[]
+    const rollDay = rollEntryDay(items.map((i) => (i as unknown as StudentResponseDto).enrollmentDate?.slice(0, 10)))
     return items.map((item) => {
+      const entered = (item as unknown as StudentResponseDto).enrollmentDate?.slice(0, 10)
       const s = item as unknown as StudentResponseDto
       const sectionIds = item.sections?.map((x) => x.sectionId) ?? []
       const section = registerSectionOf(sectionIds, s.currentGradeLevel, sections)
@@ -145,7 +148,7 @@ export function useStudentsList(schoolId: string): StudentsList {
         review: reviewReasons(s, { hasClass: schedulingOn && yearId && item.sections ? sectionIds.length > 0 : null, duplicate: !!dup }),
         leftThisYear: exits ? exits.has(s.studentId) : null,
         duplicateOf: dup?.otherIds.at(0) ?? null,
-        joined: yearStart && s.enrollmentDate && s.enrollmentDate.slice(0, 10) >= yearStart ? s.enrollmentDate.slice(0, 10) : null,
+        joined: yearStart && entered && entered >= yearStart && entered !== rollDay ? entered : null,
         added: schoolDayOf(s.createdAt, timezone),
         pair: pairOf.get(s.studentId) ?? null,
       }

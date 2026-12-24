@@ -177,6 +177,13 @@ export const STAFF_LEAVE_AHEAD = [
   { name: 'Grace Holloway', type: 'Training', from: '2027-02-25', to: '2027-02-26' },
   { name: 'Priscilla Nguyen', type: 'Maternity', from: '2027-02-22', to: '2027-02-26' },
 ] as const
+/** A person's own leave this year, as My leave draws it for every persona. The one asked today waits for the principal. */
+export const OWN_LEAVE = [
+  { type: 'Annual', from: '2026-12-14', to: '2026-12-17', asked: '2026-12-01', approved: '2026-12-02' },
+  { type: 'Personal', from: '2027-02-02', to: '2027-02-04', asked: '2027-01-27', approved: '2027-01-28' },
+  { type: 'Personal', from: '2027-02-18', to: '2027-02-18', asked: '2027-02-10' },
+  { type: 'Annual', from: '2027-03-23', to: '2027-03-25', asked: '2027-01-25', approved: '2027-01-26' },
+] as const
 
 /** Today for the organization admin: money in this week, this morning's counter and the late invoices. The week's number of payments is not drawn. */
 export const MONEY_TODAY = { week: { total: 273_200, payments: 96 }, morning: { total: 38_400, payments: 14 }, late: { count: 24, amount: 143_280 } } as const
