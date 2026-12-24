@@ -10,7 +10,7 @@
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import type { SectionAttendanceResponseDto, SendStaffMessageDto, StaffMessageSendDto } from '@aibrains/shared-types'
 import { SAMPLE, name, relatedId, studentNamed, studentsOf } from '../fixtures/sample-school'
-import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary } from '../fixtures/sample-school/day'
+import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay } from '../fixtures/sample-school/day'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
@@ -156,7 +156,25 @@ const QUIET_MORNING: readonly HttpHandler[] = [
   }),
 ]
 
+const STAFF = 'people-staff-staff'
+/** Everyone in: the day marks all 48 present and nobody has leave today. */
+function staffAllIn(): HttpHandler[] {
+  const day = staffAttendanceDay()
+  return [
+    http.get('/api/schools/:schoolId/staff-attendance', () => HttpResponse.json({ enabled: true, days: [{ ...day, entries: SAMPLE.staff.map((p) => ({ staffId: p.id, status: 'present', checkIn: '08:30' })) }] })),
+    http.get('/api/schools/:schoolId/leave', () => HttpResponse.json({ items: [], truncated: false })),
+    http.get('/api/staff/:staffId/leave', () => HttpResponse.json({ items: [], hasMore: false })),
+  ]
+}
+const staffList = (answer: Parameters<typeof http.get>[1]) => http.get('/api/staff', answer)
+
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  // A state the person reaches by pressing a preset or typing reads the school as it is.
+  ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
+  [`${STAFF}:all-in`]: staffAllIn(),
+  [`${STAFF}:empty`]: [staffList(() => HttpResponse.json({ items: [], hasMore: false, total: 0 }))],
+  [`${STAFF}:loading`]: [staffList(held)],
+  [`${STAFF}:error`]: [staffList(failed('The staff list'))],
   [`${TODAY_PAGE}:loading`]: [http.get(`${A}/sections`, ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? held() : undefined))],
   [`${TODAY_PAGE}:empty`]: QUIET_MORNING,
   // The office's Today can't read the payments; a leader's Staff away can't read the staff summary, and the day keeps the names and marks.
