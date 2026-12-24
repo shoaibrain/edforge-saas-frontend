@@ -4,7 +4,8 @@
  * carry no phone number or email address.
  *
  * The types are the local copy of edforge PR 2422 at
- * 03ac06af1b2d690da5017564845f0e05126625af. `unpublished-types.test.ts` fails
+ * 03ac06af1b2d690da5017564845f0e05126625af, with the row facts of PR 2525 at
+ * c980c181771fe4380b8565a2f77f5f7c4d8cb67e. `unpublished-types.test.ts` fails
  * when @aibrains/shared-types has them: import those and delete these.
  */
 import { useQueries, type UseQueryResult } from '@tanstack/react-query'
@@ -23,6 +24,10 @@ export interface SearchRow {
   subtitle?: string
   /** The ids that open the record. A contact opens on a child's record. */
   open: Partial<Record<'studentId' | 'staffId' | 'guardianId' | 'sectionId' | 'invoiceId' | 'paymentId', string>>
+  /** A student row's facts; `classSection` only where class sections are on. */
+  student?: { gradeLevel?: string; classSection?: string; studentNumber?: string }
+  /** An invoice row's facts, so the page writes "$4,500 · 11 days late". */
+  invoice?: { studentName?: string; billingPeriod?: string; amountDue: number; currency: string; dueDate: string; status: string; isOverdue?: boolean }
 }
 
 interface Answer {

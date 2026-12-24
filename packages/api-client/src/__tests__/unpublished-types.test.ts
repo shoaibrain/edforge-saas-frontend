@@ -11,6 +11,10 @@ it('the search types are not published, so we keep ours in useSchoolSearch.ts (e
   expect(names, 'Published now: replace them').not.toContain('globalSearchResponseSchema')
 })
 
+it('the search row facts are not published, so we keep ours in useSchoolSearch.ts (edforge PR 2525)', () => {
+  expect(names, 'Published now: replace SearchRow.student and SearchRow.invoice').not.toContain('globalSearchInvoiceFactsSchema')
+})
+
 // Edforge keeps these two in its own service for now, so any name that looks like theirs counts.
 it.each([
   [/followUps/i, 'AttendanceFollowUps in kinds/attendance.ts (edforge PR 2412)'],

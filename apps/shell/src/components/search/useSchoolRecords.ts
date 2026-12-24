@@ -6,12 +6,16 @@
  * matched and it asks again, `loose` reads once more, never twice.
  */
 import { useMemo } from 'react'
+import { useTranslation } from '@edforge/i18n'
+import { schoolToday } from '@edforge/date-utils'
 import { useSchoolSearch, type SearchGroupKey, type SearchRow } from '@edforge/api-client/hooks'
 import type { NavItem } from '../../config/sidebar-modules'
 import { useSecureNavItems } from '../../hooks/useSecureNavItems'
 import { worksAt } from '../../lib/shell-people'
+import { useSettings } from '../../lib/shell-context'
 import { useAppStore } from '../../stores/app.store'
 import { useAuthStore } from '../../stores/auth.store'
+import { useWholeMoney } from '../home/phone/hooks'
 import type { Understood } from './entries/understand'
 import type { RecordKind, SearchHit } from './entries/types'
 
@@ -36,12 +40,32 @@ function hrefOf(row: SearchRow): string | null {
   return null
 }
 
-function hitOf(row: SearchRow): SearchHit | null {
+interface Words {
+  money: (amount: number) => string
+  late: (days: number) => string
+  today: string
+}
+
+const daysFrom = (day: string, today: string) => Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${day.slice(0, 10)}T00:00:00Z`)) / 86_400_000)
+
+/** An invoice reads as its student and period, then what is owed, how late, and its number; without facts, as the server wrote it. */
+function invoiceWords(row: SearchRow, w: Words): Pick<SearchHit, 'title' | 'detail' | 'tone'> | null {
+  const f = row.invoice
+  if (!f?.studentName) return null
+  const late = f.isOverdue ? daysFrom(f.dueDate, w.today) : 0
+  return {
+    title: f.billingPeriod ? `${f.studentName}, ${f.billingPeriod}` : f.studentName,
+    detail: [w.money(f.amountDue), ...(late > 0 ? [w.late(late)] : []), row.title].join(' · '),
+    ...(f.isOverdue ? { tone: 'warning' as const } : {}),
+  }
+}
+
+function hitOf(row: SearchRow, w: Words): SearchHit | null {
   const kind = KIND[row.kind]
   const href = hrefOf(row)
   if (!kind || !href) return null
   const personal = kind === 'student' || kind === 'contact' || kind === 'staff'
-  return { key: `${kind}:${row.id}`, kind, title: row.title, detail: row.subtitle, href, ...(personal ? { person: {} } : {}) }
+  return { key: `${kind}:${row.id}`, kind, title: row.title, detail: row.subtitle, ...(kind === 'invoice' ? invoiceWords(row, w) : null), href, ...(personal ? { person: {} } : {}) }
 }
 
 export interface SchoolRecords {
@@ -77,12 +101,15 @@ export function useSchoolRecords(about: Understood, enabled: boolean, again: str
   }, [gated, staffHere, enabled, about.kind])
   const search = useSchoolSearch(schoolId, about.term, { groups: searched, limit: 4 })
   const wider = useSchoolSearch(schoolId, again ?? '', { groups: again ? searched : [], limit: 20 })
+  const { t } = useTranslation('nav')
+  const money = useWholeMoney()
+  const today = schoolToday(useSettings().timezone)
 
   return useMemo(() => {
     const rows = (s: typeof search) => searched.flatMap((g) => {
       const group = s.groups[g]
       return group?.state === 'ready' ? group.rows : []
-    }).flatMap((r) => hitOf(r) ?? [])
+    }).flatMap((r) => hitOf(r, { money, today, late: (count) => t('search.daysLate', { count }) }) ?? [])
     const groups = searched.map((g) => search.groups[g]).filter((g) => g !== undefined)
     const more = new Set(searched.flatMap((g) => {
       const group = search.groups[g]
@@ -98,5 +125,5 @@ export function useSchoolRecords(about: Understood, enabled: boolean, again: str
       failed: search.asked && groups.some((g) => g.state === 'unavailable'),
       retry: search.refetch,
     }
-  }, [searched, search, wider, again])
+  }, [searched, search, wider, again, money, today, t])
 }
