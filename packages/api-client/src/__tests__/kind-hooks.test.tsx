@@ -344,6 +344,7 @@ const NEXT_RELEASE: Row[] = [
   write('useHideComment', () => kinds.useHideComment(S, 'x1', post), { commentId: 'c1', hidden: true }, 'PUT', `${X}/stream/classwork/w1/comments/c1/visibility?schoolId=s1`, { hidden: true }),
   write('useCopyOfferings', () => kinds.useCopyOfferings(S), { fromSessionId: 'a', toSessionId: 'b', gradeLevel: '7', dryRun: true }, 'POST', '/academics/course-offerings/copy', { schoolId: S, fromSessionId: 'a', toSessionId: 'b', gradeLevel: '7', dryRun: true }),
   read('useDayEvents', () => kinds.useDayEvents(S, DAY), EV),
+  read('useRangeEvents', () => kinds.useRangeEvents(S, DAY, DAY), '/schools/s1/calendar-events', { from: DAY, to: DAY }),
   write('useSaveDayEventDetail', () => kinds.useSaveDayEventDetail(S, DAY), { eventKey: 'exam.0a1b2c3d4e.0', location: 'Gym', expectedHeadcount: 40 }, 'PUT', `${EV}/exam.0a1b2c3d4e.0/detail`, { location: 'Gym', expectedHeadcount: 40 }),
   write('useMarkDayEventSeen', () => kinds.useMarkDayEventSeen(S, DAY), 'exam.0a1b2c3d4e.0', 'POST', `${EV}/exam.0a1b2c3d4e.0/seen`),
   write('useDismissDuplicate', () => kinds.useDismissDuplicate(S), ['st1', 'st2'], 'POST', '/academics/students/duplicate-candidates/dismiss', { schoolId: S, studentIds: ['st1', 'st2'] }),

@@ -250,6 +250,9 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
   const tripEnded = () => HttpResponse.json({ code: 'TRANSPORT_TRIP_ENDED', message: 'This trip has ended; stop sending its location' }, { status: 409 })
   const running = (tripId: unknown) => trip?.tripId === tripId
 
+  const dayEvents = (date: string) =>
+    eventsOn(date).map(({ event, detail, proposed }, i) => ({ eventKey: `${event.eventType}.${date.replaceAll('-', '')}${String(i).padStart(2, '0')}.0`, ...event, ...detail, ...proposed, changeStamp: `${date}-${i}`, seenByMe: true }))
+
   return [
     http.get('/api/schools/:schoolId', ({ params, request }) => (params.schoolId === SAMPLE.school.id ? HttpResponse.json(schoolDto()) : notFound(new URL(request.url).pathname))),
     http.get('/api/schools/:schoolId/academic-years', () => HttpResponse.json({ items: [academicYearDto()], hasMore: false })),
@@ -268,8 +271,19 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get('/api/schools/:schoolId/calendar-dates/:date/events', ({ params }) => {
       if (family) return refused('CALENDAR_EVENTS_STAFF_ONLY')
       const date = String(params.date)
-      const items = eventsOn(date).map(({ event, detail, proposed }, i) => ({ eventKey: `${event.eventType}.${date.replaceAll('-', '')}${String(i).padStart(2, '0')}.0`, ...event, ...detail, ...proposed, changeStamp: `${date}-${i}`, seenByMe: true }))
-      return HttpResponse.json({ schoolId: params.schoolId, date, items })
+      return HttpResponse.json({ schoolId: params.schoolId, date, items: dayEvents(date) })
+    }),
+    // The same days in one read.
+    http.get('/api/schools/:schoolId/calendar-events', ({ params, request }) => {
+      if (family) return refused('CALENDAR_EVENTS_STAFF_ONLY')
+      const query = new URL(request.url).searchParams
+      const [from, to] = [String(query.get('from')), String(query.get('to'))]
+      const items = []
+      for (let at = Date.parse(`${from}T00:00:00Z`); at <= Date.parse(`${to}T00:00:00Z`); at += 86_400_000) {
+        const date = new Date(at).toISOString().slice(0, 10)
+        items.push(...dayEvents(date).map((e) => ({ date, ...e })))
+      }
+      return HttpResponse.json({ schoolId: params.schoolId, from, to, items })
     }),
     // edforge #2403 (proposed): Bus 3's aide is off, as the approved Today draws it.
     http.get(`${A}/transport/aide-gaps`, () => HttpResponse.json({ items: [{ routeId: 'bus-3', busLabel: 'Bus 3', provider: 'Pine Valley Coaches', coveredThisMorningBy: 'Nathan Lawson' }] })),

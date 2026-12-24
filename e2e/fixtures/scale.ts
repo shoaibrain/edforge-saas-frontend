@@ -549,6 +549,7 @@ export async function mockSchoolAtScale(
     if (/\/calendar-dates\/\d{4}-\d{2}-\d{2}$/.test(path)) return r.fulfill(json({ message: 'Not found' }, 404))
     return r.fulfill(json({ items: [], hasMore: false }))
   }))
+  await page.route(api('/schools/*/calendar-events'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
   // /calendar's blocks and the year planner's holidays and breaks (#976 QA P1-4).
   await page.route(api('/calendar-blocks'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
 
