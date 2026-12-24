@@ -176,6 +176,8 @@ export const landmarks = (arg) => {
   // page, so the app writes it as a link.
   const buttonLink = (el) => {
     if (!el.matches('a[href]') || el.closest('nav, .dock, [data-dock], [role=navigation]') || el.querySelector('h1, h2, h3, p, div')) return false
+    // A list row that opens its record is a row, however it is filled: the design lists it in a group, the app in a list.
+    if (inRow(el) || el.matches('.ef-group > a, .ef-rowitem')) return false
     const c = rgb(getComputedStyle(el).backgroundColor)
     const { height } = el.getBoundingClientRect()
     return c.length >= 3 && (c[3] ?? 1) > 0.05 && height >= 28 && height <= 56
