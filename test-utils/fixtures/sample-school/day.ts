@@ -23,8 +23,8 @@ import type {
   StudentLeaveResponseDto,
   TimetablePeriodDto,
 } from '@aibrains/shared-types'
-import { SAMPLE, classByKey, name, relatedId, sampleStaff, sectionDto, staffDto, staffNamed, studentNamed, studentsOf, userIdOf, type SampleClass, type SampleStaff } from '.'
-import { COVERS, ENROLLED_IN_ANOTHER_GRADE, HOMEROOM_ROLL, LEAVE_KIND, STUDENT_LEAVE_KIND, LESSONS, NOT_IN_YET, PRESENT_TODAY, STAFF_LATE, STAFF_LIST, seatsIn } from './drawn'
+import { SAMPLE, classByKey, name, relatedId, sampleStaff, sampleStudent, sectionDto, staffDto, staffNamed, studentNamed, studentsOf, userIdOf, type SampleClass, type SampleStaff } from '.'
+import { COVERS, ENROLLED_IN_ANOTHER_GRADE, HOMEROOM_ROLL, LEAVE_KIND, STUDENT_LEAVE_ASKED, STUDENT_LEAVE_KIND, LESSONS, NOT_IN_YET, PRESENT_TODAY, STAFF_LATE, STAFF_LIST, WEEK_EVENTS, seatsIn } from './drawn'
 
 const SCHOOL = SAMPLE.school.id
 const TENANT = SAMPLE.tenant.id
@@ -33,7 +33,7 @@ const STAMP = `${SAMPLE.year.startDate}T08:00:00.000Z`
 const stamp = { createdAt: STAMP, updatedAt: STAMP }
 
 /** Mountain Standard Time all winter, UTC-7: a clock time at the school as an instant. */
-const at = (day: string, time: string) => new Date(`${day}T${time}:00.000-07:00`).toISOString()
+export const at = (day: string, time: string) => new Date(`${day}T${time}:00.000-07:00`).toISOString()
 export const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
 const weekdayOf = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay()
 export const daysBetween = (from: string, to: string): string[] => {
@@ -49,7 +49,19 @@ const isWeekend = (day: string) => weekdayOf(day) % 6 === 0
 export const isSchoolDay = (day: string) => !isWeekend(day) && !closedOn(day) && day >= SAMPLE.year.startDate && day <= SAMPLE.year.endDate
 
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const
-export function calendarDate(day: string): CalendarDateResponseDto {
+/** The day's events and what the server keeps beside each: the place, who runs it and how many are expected. */
+export function eventsOn(day: string, forStaff = true) {
+  return WEEK_EVENTS.filter((e) => e.day === day && (forStaff || !e.staff)).map((e) => ({
+    event: {
+      eventType: e.type ?? 'other', description: e.what, isAllDay: false, startTime: e.from, endTime: e.to, audience: e.staff ? 'faculty' : 'all',
+      ...(e.category && { category: e.category }), ...(e.grades && { gradeLevelScope: [...e.grades] }),
+    } satisfies CalendarDateResponseDto['calendarEvents'][number],
+    detail: { location: e.where, ...(e.run && { responsibleStaffIds: e.run.map((who) => staffNamed(who).id) }), ...(e.expected && { expectedHeadcount: e.expected }) },
+  }))
+}
+
+/** `forStaff` false leaves out what only staff see, for a parent or student. */
+export function calendarDate(day: string, forStaff = true): CalendarDateResponseDto {
   const closed = closedOn(day)
   return {
     calendarDateId: relatedId(SAMPLE.year.id, day.replaceAll('-', '')),
@@ -59,7 +71,7 @@ export function calendarDate(day: string): CalendarDateResponseDto {
     date: day,
     calendarEvents: closed
       ? [{ eventType: closed.staffWork ? 'teacher_only' : closed.from === closed.to ? 'holiday' : 'break', description: closed.name, isAllDay: true }]
-      : [{ eventType: isWeekend(day) ? 'non_instructional_day' : 'instructional_day', isAllDay: true }],
+      : [{ eventType: isWeekend(day) ? 'non_instructional_day' : 'instructional_day', isAllDay: true }, ...eventsOn(day, forStaff).map(({ event }) => event)],
     isInstructionalDay: isSchoolDay(day),
     isHoliday: !!closed && !closed.staffWork,
     isWeekend: isWeekend(day),
@@ -278,7 +290,7 @@ export const STUDENT_LEAVE: readonly StudentLeaveResponseDto[] = SAMPLE.studentL
   const family = SAMPLE.families.find((f) => f.studentIds.includes(l.studentId))!
   return {
     leaveId: l.id, schoolId: SCHOOL, studentId: l.studentId, fromDate: l.from, toDate: l.to, days: l.schoolDays, category: STUDENT_LEAVE_KIND[l.type], status: 'pending',
-    requestedVia: 'guardian', requestedBy: family.guardians[0].id, requestedAt: at(l.askedOn, '07:30'), version: 1,
+    requestedVia: 'guardian', requestedBy: family.guardians[0].id, requestedAt: at(l.askedOn, STUDENT_LEAVE_ASKED[name(sampleStudent(l.studentId))] ?? '07:30'), version: 1,
   }
 })
 

@@ -26,7 +26,7 @@ export interface SearchRow {
 }
 
 interface Answer {
-  groups: Partial<Record<SearchGroupKey, { items: SearchRow[]; hasMore: boolean; unavailable?: true }>>
+  groups?: Partial<Record<SearchGroupKey, { items: SearchRow[]; hasMore: boolean; unavailable?: true }>>
 }
 
 const SERVICES: readonly { path: (schoolId: string) => string; groups: readonly SearchGroupKey[] }[] = [
@@ -51,6 +51,7 @@ function groupOf(key: SearchGroupKey, { data, error }: Pick<UseQueryResult<Answe
   if (status === 403) return undefined
   if (status === 404) return { state: 'off' }
   if (!data) return { state: error ? 'unavailable' : 'loading' }
+  if (!data.groups) return { state: 'unavailable' }
   const group = data.groups[key]
   if (!group) return undefined
   return group.unavailable ? { state: 'unavailable' } : { state: 'ready', rows: group.items, hasMore: group.hasMore }

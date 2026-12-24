@@ -44,6 +44,13 @@ test.describe('as the organization admin', () => {
     await expect(page.getByText(SAMPLE.school.name).first()).toBeVisible({ timeout: 30_000 })
     await expect(page.locator('body')).not.toContainText(/Scoggins|Janata|Kathmandu/)
   })
+
+  test('the school\u2019s own switches reach the page, not the shell mock\u2019s settings', async ({ page }) => {
+    await page.goto('/home')
+    const settings = await page.evaluate(async () => (await fetch('/api/tenants/my/settings?include=switches')).json())
+    expect(settings.featureSwitches).toMatchObject({ acadStudentLeave: true })
+    expect(settings.regional.defaultCurrency).toBe('USD')
+  })
 })
 
 /** The role line under the name at the foot of the sidebar (roleLineOf): the admin's global role, else the school role. */
