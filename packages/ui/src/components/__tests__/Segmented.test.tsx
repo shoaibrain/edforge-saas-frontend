@@ -38,4 +38,16 @@ describe('Segmented', () => {
     expect(screen.getAllByRole('radio').map((r) => r.getAttribute('aria-checked'))).toEqual(['false', 'false', 'false'])
     expect(screen.getAllByRole('radio')[0]!.getAttribute('tabindex')).toBe('0')
   })
+
+  it('draws toggle buttons in a group when asked: pressed on the choice, each a tab stop, arrows still move', () => {
+    const onChange = vi.fn()
+    render(<Segmented pressed aria-label="View" options={VIEWS} value="week" onChange={onChange} />)
+    expect(screen.getByRole('group', { name: 'View' })).toBeTruthy()
+    expect(screen.queryByRole('radio')).toBeNull()
+    const buttons = screen.getAllByRole('button')
+    expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false'])
+    expect(buttons.map((b) => b.getAttribute('tabindex'))).toEqual(['0', '0', '0'])
+    fireEvent.keyDown(buttons[1]!, { key: 'ArrowRight' })
+    expect(onChange).toHaveBeenCalledWith('term')
+  })
 })

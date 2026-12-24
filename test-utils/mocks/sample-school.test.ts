@@ -209,7 +209,7 @@ describe('Today', () => {
     expect(own.filter((d) => d.expiresOn).map((d) => [d.documentType, d.documentTitle, daysBetween(TODAY, d.expiresOn!).length - 1])).toEqual([['licence', 'Teaching license', 41]])
     expect((await read('principal')).items).toHaveLength(4)
     expect((await read('accountant')).items).toEqual([])
-    expect((await read('parent')).status).toBe(403)
+    for (const persona of ['parent', 'visitor']) expect((await read(persona)).status, persona).toBe(403)
   })
   it('14 of 8 B\u2019s 17 families have booked with their homeroom teacher; a parent books, once', async () => {
     const claire = SAMPLE.personas.find((p) => p.id === 'teacher')!

@@ -32,7 +32,8 @@ const papersOf = (staffId: string): RecordDocumentResponseDto[] => {
 
 /** What `persona` may read of a staff member's papers: a leader's kinds, or their own. Undefined when the role reads none at all. */
 export function staffPapers(staffId: string, persona?: string): RecordDocumentListDto | undefined {
-  const session = persona && persona !== 'visitor' ? sessionPersona(persona) : undefined
+  if (persona === 'visitor') return undefined
+  const session = persona ? sessionPersona(persona) : undefined
   const role = session && !session.isAdmin ? session.schoolRole : 'TenantAdmin'
   if (!role || role === 'Parent' || role === 'Student') return undefined
   const relation = session?.persona.staffId === staffId ? 'self' : 'none'

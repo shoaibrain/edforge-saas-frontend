@@ -133,6 +133,7 @@ const policy = (): AttendancePolicyResponseDto => ({ schoolId: SAMPLE.school.id,
  */
 export const SWITCHES_ON = {
   acadStudentLeave: true, acadApprovalsInbox: true, acadCalendarEventDetail: true, acadFamilyCount: true, acadLessonLog: true, acadPtm: true, acadRecordDocuments: true, acadTransport: true, acadBusTracking: true,
+  acadAttendanceNudge: true,
   // Proposed for backend release 2 (edforge #2426, #2534, #2546, #2547, #2479): the approved screens draw them.
   acadExamWriters: true, acadLeaveReturnTime: true, acadEventAgenda: true, acadNoticeReaders: true, acadProctorDuties: true,
 }
