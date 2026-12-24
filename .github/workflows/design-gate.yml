@@ -45,6 +45,7 @@ jobs:
       - name: Checkout the gate tooling (uat)
         uses: actions/checkout@v4
         with:
+          ref: uat
           path: tools
           fetch-depth: 0
           persist-credentials: false
@@ -158,6 +159,7 @@ jobs:
           ref: ${{ steps.pin.outputs.commit }}
           ssh-key: ${{ secrets.DESIGN_REPO_DEPLOY_KEY }}
           path: design
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Build the approved design and fetch the locked files
