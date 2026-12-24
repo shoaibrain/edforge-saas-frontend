@@ -95,6 +95,7 @@ const staff = [
   read('useStaffActivity', () => kinds.useStaffActivity(['u2', 'u1', 'u2']), '/users/summary', { view: 'presence', userIds: 'u1,u2' }),
   read('useStaffSummary', () => kinds.useStaffSummary(S), '/staff/summary', { schoolId: S }),
   read('useStaffRecord', () => kinds.useStaffRecord('t1'), '/staff/t1'),
+  read('useOwnAccount', () => kinds.useOwnAccount('u1'), '/users/u1'),
   read('useStaffAssignments', () => kinds.useStaffAssignments('t1'), '/staff/t1/assignments'),
   read('useStaffAttendance', () => kinds.useStaffAttendance(S, week), `/schools/${S}/staff-attendance`, week),
   write('useAddStaff', () => kinds.useAddStaff(), { firstName: 'Maya' }, 'POST', '/staff', { firstName: 'Maya' }),
@@ -282,6 +283,7 @@ const inquiry = [
 const D = '/academics/school-documents'
 const document = [
   read('useSchoolDocuments', () => kinds.useSchoolDocuments(S), D, { schoolId: S }),
+  read('useOwnPapers', () => kinds.useOwnPapers(S, 'u1'), '/users/u1'),
   read('useSchoolDocuments', () => kinds.useSchoolDocuments(S, { staffId: 't1' }), '/academics/staff/t1/documents', { schoolId: S }),
   read('useExpiringDocuments', () => kinds.useExpiringDocuments(S, 60), `${D}/expiring`, { schoolId: S, withinDays: 60 }),
   write('useRemoveSchoolDocument', () => kinds.useRemoveSchoolDocument(S), 'd1', 'DELETE', `${D}/d1?schoolId=s1`),
@@ -411,6 +413,12 @@ describe('what comes with the next release', () => {
     const { result } = mount(() => [kinds.useRouteRiders(S, 'o1', { direction: 'to_school' }), kinds.useRouteRiders(S, 'o1')])
     await waitFor(() => expect(result.current.map((r) => r.state)).toEqual(['off', 'ready']))
     riders.mockRestore()
+  })
+
+  it("a staff member not known yet shows nothing, even once the school's own papers are read", async () => {
+    const { result } = mount(() => ({ school: kinds.useSchoolDocuments(S), staff: kinds.useSchoolDocuments(S, { staffId: undefined }) }))
+    await waitFor(() => expect(result.current.school.state).toBe('ready'))
+    expect(result.current.staff.data).toBeUndefined()
   })
 
   it('a hostel fee the server could not work out is a failure, never a figure', async () => {
@@ -610,6 +618,31 @@ describe('night attendance someone else saved first', () => {
     await waitFor(() => expect(calls.filter((c) => c.method === 'GET')).toHaveLength(2))
     expect(result.current.save.error).toBe(changed)
     put.mockRestore()
+  })
+})
+
+describe('a staff member\'s own papers', () => {
+  const account = async (body: object) => {
+    const index = await import('../index')
+    return vi.spyOn(index, 'apiGet').mockImplementation(async (url, params) => {
+      calls.push({ method: 'GET', url, params })
+      return url === '/users/u1' ? body : { items: [{ documentType: 'licence' }] }
+    })
+  }
+
+  it('finds their staff id first, and never reads the school\'s papers', async () => {
+    const spy = await account({ userId: 'u1', staffId: 't1' })
+    const { result } = mount(() => kinds.useOwnPapers(S, 'u1'))
+    await waitFor(() => expect(result.current).toMatchObject({ state: 'ready', data: { items: [{ documentType: 'licence' }] } }))
+    expect(calls.map((c) => c.url)).toEqual(['/users/u1', '/academics/staff/t1/documents'])
+    spy.mockRestore()
+  })
+  it('is missing for someone who is not staff', async () => {
+    const spy = await account({ userId: 'u1' })
+    const { result } = mount(() => kinds.useOwnPapers(S, 'u1'))
+    await waitFor(() => expect(result.current.state).toBe('missing'))
+    expect(calls.map((c) => c.url)).toEqual(['/users/u1'])
+    spy.mockRestore()
   })
 })
 
