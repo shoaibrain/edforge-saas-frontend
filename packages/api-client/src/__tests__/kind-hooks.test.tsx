@@ -394,6 +394,16 @@ describe('what comes with the next release', () => {
     expect(get.mock.calls.at(-1)).toMatchObject([`${X}/stream`, { schoolId: S, cursor: 'c2' }, { meta: { roleContext: 'Parent' } }])
   })
 
+  it("says which staff could not be checked, apart from those who have not seen the event", async () => {
+    const index = await import('../index')
+    const event = { eventKey: 'e1', seenByMe: true, unseenCount: 1, unseenStaffIds: ['t1'], unknownCount: 2, unknownStaffIds: ['t2', 't3'] }
+    vi.spyOn(index, 'apiGet').mockResolvedValueOnce({ schoolId: S, date: DAY, items: [event] })
+    const { result } = mount(() => kinds.useDayEvents(S, DAY))
+    await waitFor(() => expect(result.current.state).toBe('ready'))
+    const [read] = result.current.data?.items ?? []
+    expect([read?.unseenCount, read?.unseenStaffIds, read?.unknownCount, read?.unknownStaffIds]).toEqual([1, ['t1'], 2, ['t2', 't3']])
+  })
+
   it('reads the next page of classes and how far each is through its lessons', async () => {
     const index = await import('../index')
     const get = vi.spyOn(index, 'apiGet').mockResolvedValueOnce({ sections: [{ sectionId: 'x1' }], nextCursor: 'c2' }).mockResolvedValueOnce({ sections: [{ sectionId: 'x2' }] })

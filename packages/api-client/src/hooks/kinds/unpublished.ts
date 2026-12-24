@@ -239,6 +239,9 @@ export interface DayEvent extends DayEventDetail, Pick<CalendarEventDto, 'descri
   /** Sent only to leaders and the staff who run the event. Absent is not zero. */
   unseenCount?: number
   unseenStaffIds?: string[]
+  /** Staff whose record couldn't be read just now: neither seen nor unseen. */
+  unknownCount?: number
+  unknownStaffIds?: string[]
 }
 export interface DayEvents {
   schoolId: string
