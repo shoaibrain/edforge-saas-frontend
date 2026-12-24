@@ -181,6 +181,10 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   ...Object.fromEntries(['big', 'offline', 'panel', 'returned'].map((s) => [`${TODAY_PAGE}:${s}`, []])),
   // The office's Today can't read the payments; a leader's Staff away can't read the staff summary, and the day keeps the names and marks.
   [`${TODAY_PAGE}:error`]: [
+    http.get(`${A}/sections`, ({ request }) => {
+      const q = new URL(request.url).searchParams
+      return q.get('view') === 'timetable' && q.get('teacher') === 'me' ? failed('Timetable')() : undefined
+    }),
     http.get('/api/finance/schools/:schoolId/payments/summary', ({ request }) => {
       const q = new URL(request.url).searchParams
       return q.get('from') === q.get('to') ? failed('Payments')() : undefined

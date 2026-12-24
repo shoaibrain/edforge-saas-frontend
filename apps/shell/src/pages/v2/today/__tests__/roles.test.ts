@@ -16,9 +16,9 @@ function served(env: Record<string, string>): V2Role[] {
 }
 
 describe('who gets the new Today', () => {
-  it('the admin and the principal on uat, and no other role', () => {
+  it('the admin, the principal and the teacher on uat, and no other role', () => {
     expect(EVERY_ROLE.length).toBeGreaterThan(10)
-    expect(served({ VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'uat' }).sort()).toEqual(['admin', 'principal'])
+    expect(served({ VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'uat' }).sort()).toEqual(['admin', 'principal', 'teacher'])
   })
 
   it('nobody in production, even built from the same code', () => {
