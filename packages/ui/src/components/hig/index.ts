@@ -78,3 +78,4 @@ export {
   type BarAction,
   type BarActionButtonsProps,
 } from './BarActions'
+export { dismissHigToast, HigToaster } from './toast'

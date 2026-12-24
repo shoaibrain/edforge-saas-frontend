@@ -159,6 +159,7 @@ jobs:
           ref: ${{ steps.pin.outputs.commit }}
           ssh-key: ${{ secrets.DESIGN_REPO_DEPLOY_KEY }}
           path: design
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Build the approved design and fetch the locked files

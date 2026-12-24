@@ -10,6 +10,7 @@
 import type {
   AcademicYearResponseDto,
   CurrentUserProfileDto,
+  DepartmentResponseDto,
   EnrollmentResponseDto,
   FamilyListItemDto,
   SchoolResponseDto,
@@ -20,6 +21,7 @@ import type {
   WorkspaceSettingsResponseDto,
 } from '@aibrains/shared-types'
 import data from './sample-school.json' with { type: 'json' }
+import { DRAWN_TITLE, JOINED_ON, LEFT_ON, NOT_IN_YET, NO_HOMEROOM_TEACHER, STAFF_LIST, seatsIn } from './drawn'
 
 export interface SampleClass { id: string; key: string; name: string; short: string; gradeLevel: string; section: string; size: number; homeroomStaffId: string; room: string }
 export interface SampleStaff {
@@ -81,6 +83,12 @@ export interface SampleSchool {
   now: { date: string; time: string; iso: string; term: string }
   year: { id: string; name: string; startDate: string; endDate: string; terms: Array<{ id: string; name: string; startDate: string; endDate: string }> }
   counts: Record<'students' | 'families' | 'classes' | 'staff' | 'inToday' | 'absent' | 'notMarked' | 'staffIn' | 'boarders' | 'riders', number>
+  bell: Array<{ id: string; name: string; startTime: string; endTime: string; kind: 'instructional' | 'lunch' }>
+  closedDays: Array<{ name: string; from: string; to: string; staffWork: boolean }>
+  staffAway: Array<{ staffId: string; reason: string; from: string; to: string }>
+  staffNotIn: string[]
+  staffLeaveWaiting: Array<{ id: string; staffId: string; type: string; from: string; to: string; schoolDays: number; askedOn: string }>
+  studentLeaveWaiting: Array<{ id: string; studentId: string; type: string; from: string; to: string; schoolDays: number; askedOn: string }>
   attendanceToday: { in: number; late: number; absent: number; notMarked: number }
   personas: SamplePersona[]
   classes: SampleClass[]
@@ -106,11 +114,25 @@ export const sampleFamily = (id: string): SampleFamily => familyById.get(id) ?? 
 export const sampleStudent = (id: string): SampleStudent => studentById.get(id) ?? fail('student', id)
 export const samplePersona = (id: string): SamplePersona => SAMPLE.personas.find((p) => p.id === id) ?? fail('persona', id)
 export const studentsOf = (c: SampleClass): SampleStudent[] => SAMPLE.students.filter((s) => s.classId === c.id)
-const name = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`
+export const name = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`
+export const classByKey = (key: string): SampleClass => SAMPLE.classes.find((c) => c.key === key) ?? fail('class', key)
+/** One person by the name the design writes; a name two people share, or nobody has, stops the test. */
+export function staffNamed(full: string): SampleStaff {
+  const found = SAMPLE.staff.filter((p) => name(p) === full)
+  return found.length === 1 ? found[0] : fail('one staff member', full)
+}
+export const studentNamed = (full: string): SampleStudent => SAMPLE.students.find((s) => name(s) === full) ?? fail('student', full)
+/** Another record's id from this one's, so it stays the same from run to run. */
+export const relatedId = (id: string, prefix: string): string => id.replace(/^.{8}/, prefix)
+/** A staff member's sign-in: the persona's own, a made-up one for the rest. */
+export const userIdOf = (p: SampleStaff): string => SAMPLE.personas.find((x) => x.staffId === p.id)?.userId ?? relatedId(p.id, 'a0000000')
 
 function fail(kind: string, id: string): never {
   throw new Error(`The sample school has no ${kind} ${id}`)
 }
+
+/** The day the student joined: the Students screen's own date where it draws one. */
+export const joinedOn = (s: SampleStudent): string => (s.enrollmentDate >= SAMPLE.year.startDate && JOINED_ON[name(s)]) || s.enrollmentDate
 
 export function studentDto(s: SampleStudent): StudentResponseDto {
   const f = sampleFamily(s.familyId)
@@ -125,8 +147,8 @@ export function studentDto(s: SampleStudent): StudentResponseDto {
     gender: s.gender,
     studentNumber: s.studentNumber,
     currentGradeLevel: s.gradeLevel,
-    status: 'active',
-    enrollmentDate: s.enrollmentDate,
+    status: LEFT_ON[name(s)] ? 'withdrawn' : 'active',
+    enrollmentDate: joinedOn(s),
     guardians: f.guardians.map((g, i) => ({
       guardianId: g.id,
       relationship: g.relation,
@@ -143,7 +165,15 @@ export function studentDto(s: SampleStudent): StudentResponseDto {
   }
 }
 
+const drawnStaff = new Map([...STAFF_LIST, NOT_IN_YET].map((d) => [d.name, d]))
+const DEPARTMENTS = [...new Set([...drawnStaff.values()].map((d) => d.department))]
+const departmentId = (department: string) => relatedId(SAMPLE.school.id, `d${String(DEPARTMENTS.indexOf(department)).padStart(7, '0')}`)
+export const departmentDtos = (): DepartmentResponseDto[] =>
+  DEPARTMENTS.map((d) => ({ departmentId: departmentId(d), schoolId: SAMPLE.school.id, code: d.split(' ').map((w) => w.slice(0, 3)).join('-').toUpperCase(), name: d, isActive: true, ...stamp }))
+
 export function staffDto(p: SampleStaff): StaffResponseDto {
+  const drawn = drawnStaff.get(name(p))
+  const signsIn = drawn?.seen !== 'never'
   return {
     staffId: p.id,
     staffUniqueId: p.staffUniqueId,
@@ -154,32 +184,35 @@ export function staffDto(p: SampleStaff): StaffResponseDto {
     primarySchoolId: SAMPLE.school.id,
     primarySchoolName: SAMPLE.school.name,
     role: p.role,
-    title: p.job,
+    title: drawn?.job ?? DRAWN_TITLE[name(p)] ?? p.job.replace(', ', ' · '),
+    ...(drawn && { departmentId: departmentId(drawn.department), departmentName: drawn.department }),
+    ...(drawn?.phone && { phone: drawn.phone }),
+    ...(signsIn && { userId: userIdOf(p) }),
+    accessStatus: signsIn ? 'active' : 'none',
     employmentType: 'full_time',
     employmentStatus: 'active',
-    hireDate: p.hireDate,
+    hireDate: drawn ? `${drawn.since}${p.hireDate.slice(4)}` : p.hireDate,
     status: 'active',
     ...stamp,
   }
 }
 
 export function sectionDto(c: SampleClass): SectionResponseDto {
-  const teacher = sampleStaff(c.homeroomStaffId)
+  const teacher = c.key === NO_HOMEROOM_TEACHER ? null : sampleStaff(c.homeroomStaffId)
   return {
     sectionId: c.id,
     tenantId: SAMPLE.tenant.id,
     schoolId: SAMPLE.school.id,
     academicYearId: SAMPLE.year.id,
-    sectionNumber: c.section || c.gradeLevel,
+    sectionNumber: c.section || 'A',
     sectionName: c.name,
     gradeLevel: c.gradeLevel,
-    primaryTeacherId: teacher.id,
-    primaryTeacherName: name(teacher),
+    ...(teacher && { primaryTeacherId: teacher.id, primaryTeacherName: name(teacher) }),
     roomNumber: c.room,
     meetings: [],
-    staff: [{ staffId: teacher.id, classroomPosition: 'TeacherOfRecord', beginDate: SAMPLE.year.startDate }],
+    staff: teacher ? [{ staffId: teacher.id, classroomPosition: 'TeacherOfRecord', beginDate: SAMPLE.year.startDate }] : [],
     keepsDailyRegister: true,
-    maxEnrollment: 20,
+    maxEnrollment: seatsIn(c.gradeLevel),
     currentEnrollment: c.size,
     isActive: true,
     status: 'open',
@@ -189,7 +222,7 @@ export function sectionDto(c: SampleClass): SectionResponseDto {
 
 export function enrollmentDto(s: SampleStudent): EnrollmentResponseDto {
   return {
-    enrollmentId: s.id.replace(/^.{8}/, 'e0000000'),
+    enrollmentId: relatedId(s.id, 'e0000000'),
     studentId: s.id,
     studentName: name(s),
     schoolId: SAMPLE.school.id,
@@ -199,9 +232,9 @@ export function enrollmentDto(s: SampleStudent): EnrollmentResponseDto {
     academicYearName: SAMPLE.year.name,
     gradeLevel: s.gradeLevel,
     sectionId: s.classId,
-    enrollmentType: s.enrollmentDate === SAMPLE.year.startDate ? 'new' : 'returning',
-    status: 'enrolled',
-    enrollmentDate: s.enrollmentDate,
+    enrollmentType: s.enrollmentDate >= SAMPLE.year.startDate ? 'new' : 'returning',
+    status: LEFT_ON[name(s)] ? 'withdrawn' : 'enrolled',
+    enrollmentDate: joinedOn(s),
     ...stamp,
   }
 }
@@ -216,7 +249,7 @@ export function familyListItem(f: SampleFamily): FamilyListItemDto {
     createdBy: samplePersona('admin').userId,
     children: f.studentIds.map((id) => {
       const s = sampleStudent(id)
-      return { studentId: s.id, firstName: s.firstName, lastName: s.lastName, studentNumber: s.studentNumber, gradeLevel: s.gradeLevel, status: 'active' }
+      return { studentId: s.id, firstName: s.firstName, lastName: s.lastName, studentNumber: s.studentNumber, gradeLevel: s.gradeLevel, status: LEFT_ON[name(s)] ? 'withdrawn' : 'active' }
     }),
     memberStudentIds: f.studentIds,
     ...stamp,
