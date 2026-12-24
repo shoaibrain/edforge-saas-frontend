@@ -70,7 +70,7 @@ import { X } from 'lucide-react'
 import { cn, focusRingInset } from '../utils'
 import { useIsPhone } from '../hooks/useBreakpoint'
 import { Sheet, useInSheet, type SheetHeight } from './Sheet'
-import { Drawer, type DrawerProps } from './Drawer'
+import { Drawer } from './Drawer'
 
 // ============================================================================
 // TYPES
@@ -153,16 +153,6 @@ const sizeClasses: Record<NonNullable<ModalProps['size']>, string> = {
 
 const FULL_HEIGHT_SIZES: ReadonlySet<NonNullable<ModalProps['size']>> = new Set(['xl', '2xl', 'full'])
 
-/** The side panel's width for a dialog size: a panel is never narrower than 28 rem. */
-const PANEL_SIZE: Record<NonNullable<ModalProps['size']>, NonNullable<DrawerProps['size']>> = {
-  sm: 'md',
-  md: 'md',
-  lg: 'lg',
-  xl: 'xl',
-  '2xl': '2xl',
-  full: '2xl',
-}
-
 /** True inside a Modal shown as a side panel: ModalFooter pins itself to the panel's foot. */
 const InModalPanel = createContext(false)
 
@@ -218,7 +208,6 @@ export function Modal({
         icon={icon}
         footer={footer}
         closeDisabled={closeDisabled}
-        size={PANEL_SIZE[size]}
         showCloseButton={showCloseButton}
         className={className}
         presentation="drawer"
@@ -350,18 +339,11 @@ export function ModalFooter({ children, className }: ModalFooterProps) {
   const inSheet = useInSheet()
   const inPanel = useContext(InModalPanel)
   if (inPanel) {
-    // The panel body pads 24 / 20 px and scrolls: the footer sits flush at its foot and stays there.
-    // Sticky offsets count from inside that padding, so -bottom-5 lets no content show below the footer.
+    // The panel's own foot (kit .panel-f), pinned under the scrolling body.
     return (
       <div
         data-modal-footer="panel"
-        className={cn(
-          'sticky -bottom-5 z-10 flex items-center justify-end gap-3 max-lg:[&_button]:min-h-11',
-          'px-6 py-4 -mx-6 -mb-5 mt-auto',
-          'border-t border-[rgb(var(--border-secondary)/0.4)]',
-          'bg-surface-primary',
-          className
-        )}
+        className={cn('ef-sheet-footer ef-sheet-footer--inline', className)}
       >
         {children}
       </div>
