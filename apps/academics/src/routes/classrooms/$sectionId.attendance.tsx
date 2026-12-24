@@ -177,9 +177,9 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
     return list.format(lost.map((m) => t(`takeAttendance.marked.${m.status === 'late' ? 'late' : m.status === 'present' ? 'here' : 'absent'}`, { name: m.name })))
   }, [lost, locale, t])
   const cancel = useCallback(() => (lost.length > 0 ? setAsking(true) : back()), [lost.length, back])
-  const taskBar = useTaskFrame({ title: t('takeAttendance.short', { code }), onCancel: cancel })
   // On touch the roll call's foot carries Cancel as the dock's lead, so the title bar draws the title only.
   useDockPlace({ shape: 'task', kind: 'Section' })
+  const taskBar = useTaskFrame({ title: t('takeAttendance.short', { code }), onCancel: cancel })
 
   const entries = useMemo(() => rollEntries(roll.students, roll.entries, arrivals, leaveIds), [roll.students, roll.entries, arrivals, leaveIds])
 
