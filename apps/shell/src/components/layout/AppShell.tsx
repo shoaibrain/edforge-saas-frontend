@@ -136,6 +136,8 @@ export function AppShell({ children }: AppShellProps) {
   const onTaskScreen = (taskRoute || v2Task) && !chrome?.taskDone && !pushedPage
   const typing = useTextEntryFocused()
   const keyboardOpen = useKeyboardOpen()
+  // A list's search field lives in the dock, so the dock stays up over its keyboard (DK-13).
+  const [finding, setFinding] = useState(false)
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const wideScreen = useMediaQuery(`(min-width: ${WIDE_DESKTOP_PX}px)`)
   const choice = useSidebarCollapseStore((s) => s.collapsed)
@@ -182,7 +184,7 @@ export function AppShell({ children }: AppShellProps) {
   useEffect(endAppStart, [])
 
   // Task screens, a page that asks, and the soft keyboard hide the tabs (#717 §10.3, §10.5, plan §1.3).
-  const showTabs = !onTaskScreen && !chrome?.hideTabBar && !typing && !keyboardOpen
+  const showTabs = !onTaskScreen && !chrome?.hideTabBar && (finding || (!typing && !keyboardOpen))
   // A phone held either way has the dock and the phone's bar: one phone experience.
   const dockDevice = isPhone ? 'phone' : touchWide ? 'ipad' : null
   const showDock = dockDevice !== null && showTabs
@@ -263,7 +265,7 @@ export function AppShell({ children }: AppShellProps) {
         <div className={!wide ? 'h-full' : 'flex-1 min-h-0'}>{main}</div>
       </div>
       {isPhone && !onTaskScreen && <PhoneInstallBanner dockVisible={showDock} />}
-      {showDock && <Dock device={dockDevice} />}
+      {showDock && <Dock device={dockDevice} onFinding={setFinding} />}
       <PageSchoolLines />
       <GlobalSearch />
     </div>
