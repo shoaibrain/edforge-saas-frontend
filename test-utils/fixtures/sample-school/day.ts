@@ -25,7 +25,7 @@ import type {
   TimetablePeriodDto,
 } from '@aibrains/shared-types'
 import { SAMPLE, classByKey, name, relatedId, sampleStaff, sampleStudent, sectionDto, staffDto, staffNamed, studentNamed, studentsOf, userIdOf, type SampleClass, type SampleStaff } from '.'
-import { COVERS, ENROLLED_IN_ANOTHER_GRADE, HOMEROOM_ROLL, LEAVE_KIND, STAFF_LEAVE_AHEAD, STUDENT_LEAVE_APPROVED, STUDENT_LEAVE_ASKED, STUDENT_LEAVE_KIND, STUDENT_LEAVE_REASON, TEACHER_LEAVE_CLASSES, LESSONS, NOT_IN_YET, PERIOD_MARKS, PLANNED_TODAY, PRESENT_TODAY, STAFF_LATE, STAFF_LIST, WEEK_EVENTS, seatsIn } from './drawn'
+import { COVERS, ENROLLED_IN_ANOTHER_GRADE, HOMEROOM_ROLL, LEAVE_KIND, STAFF_LEAVE_AHEAD, STUDENT_LEAVE_APPROVED, STUDENT_LEAVE_ASKED, STUDENT_LEAVE_KIND, STUDENT_LEAVE_REASON, TEACHER_LEAVE_CLASSES, LESSONS, OWN_LEAVE, NOT_IN_YET, PERIOD_MARKS, PLANNED_TODAY, PRESENT_TODAY, STAFF_LATE, STAFF_LIST, WEEK_EVENTS, seatsIn } from './drawn'
 
 const SCHOOL = SAMPLE.school.id
 const TENANT = SAMPLE.tenant.id
@@ -331,6 +331,15 @@ export const STAFF_LEAVE: readonly LeaveRequestResponseDto[] = [
     return leaveDto(leaveIdOf(id), id, l.type, { startDate: l.from, endDate: l.to, totalDays: daysBetween(l.from, l.to).filter(isSchoolDay).length, status: 'approved', approvedByName: SAMPLE.school.principal, createdAt: STAMP })
   }),
 ]
+/** One person's own leave this year, as the server lists it: the latest ask first. */
+export const ownLeave = (staffId: string): LeaveRequestResponseDto[] =>
+  OWN_LEAVE.map((l, i) => {
+    const approvedAt = 'approved' in l ? at(l.approved, '09:00') : undefined
+    return leaveDto(relatedId(staffId, `0a1eaf0${i}`), staffId, l.type, {
+      startDate: l.from, endDate: l.to, totalDays: daysBetween(l.from, l.to).filter(isSchoolDay).length, createdAt: at(l.asked, '08:00'),
+      ...(approvedAt ? { status: 'approved', approvedByName: SAMPLE.school.principal, approvedAt, updatedAt: approvedAt } : { status: 'pending' }),
+    })
+  }).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 export const staffLeaveBetween = (from: string, to: string, status?: string | null) => STAFF_LEAVE.filter((l) => l.startDate <= to && l.endDate >= from && (!status || l.status === status))
 
 function studentLeaveDto(l: { id: string; studentId: string; type: string; from: string; to: string; days: number; askedAt: string }): StudentLeaveResponseDto {

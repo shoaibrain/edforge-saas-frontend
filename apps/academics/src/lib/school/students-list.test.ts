@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classCode, classSections, inPreset, maskPhone, personaSees, registerSectionOf, reviewReasons, sectionsPerGrade, studentsPersona, termAttendance } from './students-list'
+import { classCode, classSections, inPreset, maskPhone, personaSees, registerSectionOf, reviewReasons, rollEntryDay, sectionsPerGrade, studentsPersona, termAttendance } from './students-list'
 
 const words = { gradeName: (g: string) => (/^\d+$/.test(g) ? `Grade ${g}` : g), short: (g: string) => g, section: (g: string, l: string) => `${g} ${l}` }
 
@@ -64,5 +64,19 @@ describe('students list rules', () => {
     expect(personaSees('vice-principal')).toEqual({ fullPhone: true, bulk: true })
     expect(personaSees('staff')).toEqual({ fullPhone: true, bulk: false })
     expect(personaSees('teacher')).toEqual({ fullPhone: false, bulk: false })
+  })
+})
+
+describe('the day the roll was entered', () => {
+  const days = (shared: number, others: number) => [...Array(shared).fill('2026-05-08'), ...Array.from({ length: others }, (_, i) => `2026-06-${String(i + 1).padStart(2, '0')}`)]
+
+  it('is the date most of the school shares, so nobody entered with it reads as new', () => {
+    expect(rollEntryDay(days(271, 2))).toBe('2026-05-08')
+  })
+
+  it('is no date when joining days are spread, or the list is too short to tell', () => {
+    expect(rollEntryDay(days(9, 20))).toBeNull()
+    expect(rollEntryDay(days(19, 0))).toBeNull()
+    expect(rollEntryDay(Array(40).fill(undefined))).toBeNull()
   })
 })

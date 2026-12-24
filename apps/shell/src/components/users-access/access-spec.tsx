@@ -35,6 +35,8 @@ export interface AccessSheetContext {
   bulk: readonly SheetBulkAction<UserListItem>[]
 }
 
+// A long address is cut short, or it holds the column wide and pushes the last columns off a narrow screen.
+const email = (u: UserListItem) => (u.email ? <span className="block max-w-60 truncate" title={u.email}>{u.email}</span> : undefined)
 const face = (u: UserListItem) => <Avatar name={personName(u)} src={personPicture('user', u.userId, u.avatarUrl)} size="md" className="flex-none" aria-hidden />
 
 export function accessSheet({ t, language, schoolName, schools, presenceMap, schoolRoleOn, invite, bulk }: AccessSheetContext): TableSheet<UserListItem> {
@@ -54,7 +56,7 @@ export function accessSheet({ t, language, schoolName, schools, presenceMap, sch
       id: 'person',
       label: t('usersAccess.col.person'),
       name: personName,
-      cell: (u) => <Who face={face(u)} name={personName(u)} sub={u.email} />,
+      cell: (u) => <Who face={face(u)} name={personName(u)} sub={email(u)} />,
     },
     columns: [
       { id: 'schoolRoles', label: t('usersAccess.col.schoolRoles'), cell: (u) => <SchoolRoleChips user={u} t={t} schoolName={schoolName} />, besideHidden: true },
@@ -68,7 +70,7 @@ export function accessSheet({ t, language, schoolName, schools, presenceMap, sch
       value: lastSeen,
     },
     card: {
-      who: (u) => <Who face={face(u)} name={personName(u)} sub={u.email} />,
+      who: (u) => <Who face={face(u)} name={personName(u)} sub={email(u)} />,
       foot: (u) => (
         <>
           <AccountBadge user={u} t={t} language={language} />

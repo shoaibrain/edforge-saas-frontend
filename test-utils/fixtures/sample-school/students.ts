@@ -48,13 +48,23 @@ type Include = ReadonlySet<string>
 const sectionsOf = (classId: string): StudentListItemDto['sections'] =>
   [sectionDto(sampleClass(classId)), ...lessonsOf(sampleClass(classId).key).map(lessonSectionDto)].map((x) => ({ sectionId: x.sectionId, sectionName: x.sectionName ?? '', sectionNumber: x.sectionNumber, ...(x.courseId && { courseId: x.courseId }) }))
 
+function listPhone(s: StudentResponseDto, view: StudentsView) {
+  const phone = (s.guardians?.find((g) => g.isPrimary) ?? s.guardians?.[0])?.phone
+  if (!phone) return {}
+  if (view !== 'teacher') return { guardianPhone: phone }
+  const digits = phone.replace(/\D/g, '')
+  return { guardianPhone: `${'*'.repeat(digits.length - 3)}${digits.slice(-3)}`, guardianPhoneMasked: true as const }
+}
+
 export function studentListItem(s: SampleStudent, view: StudentsView = 'office', include: Include = new Set()): StudentListItemDto {
   const base = studentDto(s)
   const rate = termRate(s, view)
   return {
     ...base,
     ...(view === 'teacher' && { status: 'active' as const }),
-    guardians: base.guardians?.map(({ phone, phoneType, ...g }) => (toReview(s, view) ? { ...g, hasPhone: false } : { ...g, phone, phoneType, hasPhone: true })),
+    // As the server sends a list row: no number on a guardian; the primary one beside them, masked for a teacher (`acadStudentListPhone`).
+    guardians: base.guardians?.map(({ phone: _phone, phoneType: _phoneType, email: _email, ...g }) => ({ ...g, hasPhone: !toReview(s, view) })),
+    ...(!toReview(s, view) && listPhone(base, view)),
     ...(include.has('sections') && { sections: sectionsOf(s.classId) }),
     ...(include.has('classSection') && sampleClass(s.classId).section && { classSection: sampleClass(s.classId).section }),
     ...(include.has('attendanceRate') && { attendanceRate: { studentId: s.id, rate, ...DAYS_FOR_RATE[rate] } }),
