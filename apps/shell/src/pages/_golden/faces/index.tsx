@@ -9,7 +9,7 @@ import { useRouterState } from '@tanstack/react-router'
 import { PenLine, UserCheck, X } from 'lucide-react'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
-import { cn, EmptyState, RollCall, useIsPhone, useMediaQuery, useShellTaskBarShown, useTaskFrame, type AttendanceMarkChange } from '@edforge/ui'
+import { Button, cn, EmptyState, RollCall, useIsPhone, useMediaQuery, useShellTaskBarShown, useTaskFrame, type AttendanceMarkChange } from '@edforge/ui'
 import { FACES_STATES, TIME_ZONE, at, facesRoll, type FacesState } from './roll'
 
 function readState(search: Record<string, unknown>): FacesState {
@@ -123,14 +123,14 @@ export default function FacesGolden() {
             {sub}
           </div>
           {saved && desktop && (
-            <button type="button" className="inline-flex h-11 flex-none items-center gap-1.5 px-4 text-sm font-semibold leading-5.5 text-[rgb(var(--tint))]" onClick={() => undefined}>
-              <PenLine aria-hidden="true" className="h-4.5 w-4.5" />
+            <Button variant="plain" className="flex-none" onClick={() => undefined}>
+              <PenLine aria-hidden="true" />
               Change attendance
-            </button>
+            </Button>
           )}
         </div>
       )}
-      {body}
+      {saved && ipad ? <div className="mx-auto max-w-190">{body}</div> : body}
       {empty && !desktop && (
         // The task's way out stays on an empty roll (the frame keeps the foot's Cancel lead).
         <>
