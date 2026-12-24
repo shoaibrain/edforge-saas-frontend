@@ -51,7 +51,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
   // The server lets only the school add a paper, so a teacher gets no "Add your new license" (TD-1).
   const papers = useMemo(() => yourPapers(ownPapers.data?.items, today), [ownPapers.data, today])
   const up = useComingUp(schoolId, today, now, userId ?? '', read.state === 'ready' ? read.context : undefined)
-  const seeWeek = href('calendar/week')
+  const seeWeek = href('calendar/week') ?? href('calendar/day')
 
   const body = useMemo(() => {
     if (read.state === 'loading') {
