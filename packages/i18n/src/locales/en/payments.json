@@ -4506,5 +4506,12 @@
       "replaced": "Replaced",
       "cancelled": "Cancelled"
     }
+  },
+  "receiptPage": {
+    "askRefund": "Ask to refund",
+    "askRefundNote": "Nothing goes back until the principal approves.",
+    "send": "Send to {{name}}",
+    "askVoidTitle": "Ask {{name}} to void this receipt?",
+    "askVoidBody": "Nothing changes until {{name}} approves. Say why."
   }
 }
