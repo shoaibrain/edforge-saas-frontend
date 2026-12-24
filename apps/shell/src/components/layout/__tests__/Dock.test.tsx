@@ -973,6 +973,14 @@ describe('A v2 list or record lays its own pieces in the dock (DK-16, kit contex
       expect(row()).not.toHaveAttribute('inert')
     })
 
+    it('a list with no job names the places dock\'s circle for what it finds', () => {
+      v2('/academics/classes', PRINCIPAL)
+      says({ shape: 'list', kind: 'Section', searchLabel: 'Class or teacher' })
+      renderDock()
+      expect(row()).toHaveAttribute('data-dock', 'module')
+      expect(screen.getByRole('button', { name: 'Class or teacher' })).toHaveAttribute('aria-haspopup', 'dialog')
+    })
+
     it('a list with no job, on the places dock, has it too', () => {
       v2('/academics/classes', PRINCIPAL)
       says(students({}, { jobs: {} }))

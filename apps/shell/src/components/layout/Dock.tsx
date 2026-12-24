@@ -939,7 +939,7 @@ export function Dock({ device, onFinding }: {
         {!ctx && model.level === 'root' && (
           <>
             <Capsule label={t('tabBar.label')} tabs={views(model.places)} activeId={model.activeId} tapAllowed={tapAllowed} onHoldToday={go ? holdToday : undefined} />
-            <SearchCircle />
+            <SearchCircle label={place?.searchLabel} />
             <MeCircle open={account.open} onOpen={account.onOpen} />
           </>
         )}
@@ -947,7 +947,7 @@ export function Dock({ device, onFinding }: {
           <>
             <TodayCircle switcher={model.switcher} go={go} device={device} />
             <Capsule label={t(`phoneTabs.${model.module}`)} tabs={views(model.places)} activeId={model.activeId} tapAllowed={tapAllowed} />
-            <SearchCircle />
+            <SearchCircle label={place?.searchLabel} />
             {device === 'ipad' && <MeCircle open={account.open} onOpen={account.onOpen} />}
           </>
         )}
