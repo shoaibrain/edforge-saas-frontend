@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { compareStructure, landmarks } from './structure.mjs'
+import { compareStructure, landmarks, motionDone } from './structure.mjs'
 import calibration from './calibration.json'
 
 // jsdom lays nothing out: every element gets a visible box, so what is under test is which element is read.
@@ -78,6 +78,45 @@ describe('a face', () => {
 
   it('leaves any other dimmed circle a surface', () => {
     expect(looks(`<span style="${dim}">AB</span>`)).not.toEqual([])
+  })
+})
+
+describe('a backdrop that is still fading in', () => {
+  /** A .32 backdrop read 100ms into its fade: the alpha is .10 until the animation ends. */
+  function fading(iterations = 1) {
+    document.body.innerHTML = '<main></main><div id="scrim" style="opacity: 0.31; background-color: rgba(0, 0, 0, 0.32)"></div>'
+    const scrim = document.getElementById('scrim')!
+    let over = () => {}
+    const finished = new Promise<void>((done) => { over = done })
+    const animation = {
+      playState: 'running',
+      effect: { getComputedTiming: () => ({ endTime: 320 * iterations }) },
+      finished,
+      finish() { this.playState = 'finished'; scrim.style.opacity = '1'; over() },
+    }
+    Document.prototype.getAnimations = () => [animation] as unknown as Animation[]
+    return { animation, scrim, alpha: () => 0.32 * Number(getComputedStyle(scrim).opacity) }
+  }
+  afterAll(() => { delete (Document.prototype as { getAnimations?: unknown }).getAnimations })
+
+  it('is read at its settled alpha, not mid-fade', async () => {
+    const { animation, alpha } = fading()
+    expect(alpha()).toBeCloseTo(0.1, 2)
+    setTimeout(() => animation.finish(), 40)
+    await motionDone()
+    expect(alpha()).toBeCloseTo(0.32, 2)
+  })
+
+  it('is jumped to its end when it outlasts the limit', async () => {
+    const { alpha } = fading()
+    await motionDone({ waitMs: 20 })
+    expect(alpha()).toBeCloseTo(0.32, 2)
+  })
+
+  it('does not wait for motion that never ends', async () => {
+    const { animation } = fading(Infinity)
+    await motionDone()
+    expect(animation.playState).toBe('running')
   })
 })
 
