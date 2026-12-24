@@ -3,11 +3,20 @@
  * pays it back. Who may ask and who may decide is `usePersonas` in
  * @edforge/abac; the server checks again.
  */
-import type { ApproveRefundDto, CreateRefundRequestDto, RefundRequest, RefundStatus, RejectRefundDto } from '@aibrains/shared-types'
+import { useState } from 'react'
+import type { ApproveRefundDto, CreateRefundRequestDto, RefundBill, RefundRequest, RefundReturnMethod, RefundStatus, RejectRefundDto } from '@aibrains/shared-types'
 import { apiGet, apiPost } from '@edforge/api-client'
 import { given, metaFor, seg, useKindPages, useKindRead, useKindWrite, type Access, type Id, type ListPage } from '@edforge/api-client/hooks'
+import { IdempotencyKeys } from '@edforge/api-client/idempotency'
 import { ledgerAuditKeys } from './useLedgerAudit'
 import { paymentKeys } from './usePayments'
+
+export type { RefundBill }
+/** How the money goes back to the family. */
+export type ReturnMethod = RefundReturnMethod
+export type RefundRecord = RefundRequest
+/** One bill, or up to 20 with how the money goes back. The server takes several only while `useMoneyRequests` is ready. */
+export type RefundAsk = CreateRefundRequestDto
 
 export const refundRequestKeys = {
   list: (schoolId: Id, status?: RefundStatus) => ['refund-requests', schoolId, 'pages', status ?? null] as const,
@@ -16,12 +25,12 @@ export const refundRequestKeys = {
 
 const quiet = metaFor()
 const base = (schoolId: Id) => `/finance/schools/${seg(schoolId ?? '')}/refunds`
-const touched = [['refund-requests'], ['approvals-inbox'], paymentKeys.all, ledgerAuditKeys.all]
+const touched = [['refund-requests'], ['approvals-inbox'], ['finance-approvals'], paymentKeys.all, ledgerAuditKeys.all]
 
 export function useRefundRequests(schoolId: Id, { status, canRead }: Access & { status?: RefundStatus } = {}) {
   return useKindPages({
     queryKey: refundRequestKeys.list(schoolId, status),
-    fetch: (cursor) => apiGet<ListPage<RefundRequest>>(base(schoolId), given({ status, cursor }), quiet),
+    fetch: (cursor) => apiGet<ListPage<RefundRecord>>(base(schoolId), given({ status, cursor }), quiet),
     ready: !!schoolId, canRead,
   })
 }
@@ -29,22 +38,40 @@ export function useRefundRequests(schoolId: Id, { status, canRead }: Access & { 
 export function useRefundRequest(schoolId: Id, refundId: Id, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: refundRequestKeys.record(schoolId, refundId),
-    fetch: () => apiGet<RefundRequest>(`${base(schoolId)}/${seg(refundId ?? '')}`, undefined, quiet),
+    fetch: () => apiGet<RefundRecord>(`${base(schoolId)}/${seg(refundId ?? '')}`, undefined, quiet),
     ready: !!schoolId && !!refundId, canRead,
   })
 }
 
-/** Asks for money to go back to a family. Nothing moves until the principal says yes. */
+/**
+ * Asks for money to go back to a family. Nothing moves until the principal says
+ * yes. From the next release the same ask sent again returns the first request.
+ * Until then the server ignores the key, so after a lost answer look for the
+ * request among the waiting ones before asking again.
+ */
 export function useAskForRefund(schoolId: Id) {
-  return useKindWrite((body: CreateRefundRequestDto) => apiPost<RefundRequest>(base(schoolId), body, quiet), touched)
+  const [keys] = useState(() => new IdempotencyKeys())
+  return useKindWrite(async (ask: RefundAsk) => {
+    const sent = [schoolId, ask]
+    try {
+      const request = await apiPost<RefundRecord>(base(schoolId), { ...ask, idempotencyKey: keys.keyFor(sent) }, quiet)
+      keys.settle(sent)
+      return request
+    } catch (error) {
+      keys.settle(sent, error)
+      throw error
+    }
+  }, touched)
 }
 
-function useStep<Body extends object>(schoolId: Id, step: 'approve' | 'reject' | 'process' | 'complete') {
-  return useKindWrite(({ refundId, ...body }: Body & { refundId: string }) => apiPost<RefundRequest>(`${base(schoolId)}/${seg(refundId)}/${step}`, body, quiet), touched)
+function useStep<Body extends object>(schoolId: Id, step: 'approve' | 'reject' | 'withdraw' | 'process' | 'complete') {
+  return useKindWrite(({ refundId, ...body }: Body & { refundId: string }) => apiPost<RefundRecord>(`${base(schoolId)}/${seg(refundId)}/${step}`, body, quiet), touched)
 }
 
 export const useApproveRefund = (schoolId: Id) => useStep<ApproveRefundDto>(schoolId, 'approve')
 export const useDeclineRefund = (schoolId: Id) => useStep<RejectRefundDto>(schoolId, 'reject')
+/** For the person who asked, while it waits. On the server from its next release: offer it only when the approval's `canWithdraw` is true. */
+export const useWithdrawRefund = (schoolId: Id) => useStep<object>(schoolId, 'withdraw')
 /** The office starts to pay an approved refund back. */
 export const useStartRefund = (schoolId: Id) => useStep<object>(schoolId, 'process')
 /** The money has gone back. */

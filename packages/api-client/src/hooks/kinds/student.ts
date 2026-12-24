@@ -3,6 +3,7 @@
  * their enrollment are two records; the server joins them on these reads.
  */
 import type {
+  DuplicateCandidateGroupWithSectionDto,
   CreateStudentLoginDto,
   HistoricalStudentDto,
   StudentAttendanceSummaryDto,
@@ -18,7 +19,7 @@ import type {
   UpdateStudentDto,
 } from '@aibrains/shared-types'
 import { apiGet, apiPatch, apiPost } from '../../index'
-import { given, metaFor, seg, useKindPages, useKindRead, useKindWrite, withSchool, type Access, type Id } from './read'
+import { asStaff, given, metaFor, seg, useKindPages, useKindRead, useKindWrite, withSchool, type Access, type Id, type ListPage } from './read'
 
 const BASE = '/academics/students'
 
@@ -41,6 +42,7 @@ export interface StudentListQuery {
 }
 
 export const studentKindKeys = {
+  duplicates: (schoolId: Id) => ['students', 'duplicates', schoolId] as const,
   list: (schoolId: Id, query: StudentListQuery, role?: string) => ['students', 'pages', schoolId, query, role ?? null] as const,
   record: (schoolId: Id, studentId: Id, part: string, role?: string) => ['students', 'record', schoolId, studentId, part, role ?? null] as const,
 }
@@ -107,4 +109,18 @@ export function useSaveStudentDescriptors(schoolId: Id) {
 
 export function useGiveStudentLogin(schoolId: Id) {
   return useKindWrite(({ studentId, ...body }: CreateStudentLoginDto & StudentRef) => apiPost<StudentLoginResultDto>(recordPath(schoolId, { studentId }, '/account'), body, metaFor()), touched)
+}
+
+/** Pairs on the roster that may be the same student. */
+export function useDuplicateStudents(schoolId: Id, { canRead }: Access = {}) {
+  return useKindPages({
+    queryKey: studentKindKeys.duplicates(schoolId),
+    fetch: (cursor) => apiGet<ListPage<DuplicateCandidateGroupWithSectionDto>>(`${BASE}/duplicate-candidates`, given({ schoolId, cursor }), asStaff),
+    ready: !!schoolId, canRead,
+  })
+}
+
+/** "Not the same student": the pair is not suggested again. For school leaders. */
+export function useDismissDuplicate(schoolId: Id) {
+  return useKindWrite((studentIds: [string, string]) => apiPost<{ dismissedAt: string }>(`${BASE}/duplicate-candidates/dismiss`, { schoolId, studentIds }, asStaff), [studentKindKeys.duplicates(schoolId)])
 }

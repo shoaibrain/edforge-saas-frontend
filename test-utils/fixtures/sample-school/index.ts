@@ -19,12 +19,11 @@ import type {
   StaffDirectoryItemDto,
   StaffResponseDto,
   StudentResponseDto,
-  TransportRouteResponseDto,
   UserPermissionsResponseDto,
   WorkspaceSettingsResponseDto,
 } from '@aibrains/shared-types'
 import data from './sample-school.json' with { type: 'json' }
-import { JOINED_ON, LEFT_ON, NOT_IN_YET, NO_HOMEROOM_TEACHER, PROFILES, STAFF_LIST, seatsIn } from './drawn'
+import { JOINED_ON, LEFT_ON, NOT_IN_YET, NO_HOMEROOM_TEACHER, PROFILES, STAFF_LIST, seatsIn, DRAWN_TITLE } from './drawn'
 
 export interface SampleClass { id: string; key: string; name: string; short: string; gradeLevel: string; section: string; size: number; homeroomStaffId: string; room: string }
 export interface SampleStaff {
@@ -174,6 +173,9 @@ const departmentId = (department: string) => relatedId(SAMPLE.school.id, `d${Str
 export const departmentDtos = (): DepartmentResponseDto[] =>
   DEPARTMENTS.map((d) => ({ departmentId: departmentId(d), schoolId: SAMPLE.school.id, code: d.split(' ').map((w) => w.slice(0, 3)).join('-').toUpperCase(), name: d, isActive: true, ...stamp }))
 
+// The design shows school photos; a flat tile stands in, as the captures mask every photo.
+export const SAMPLE_PHOTO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72"><rect width="72" height="72" fill="#9a958f"/></svg>')}`
+
 export function staffDto(p: SampleStaff): StaffResponseDto {
   const drawn = drawnStaff.get(name(p))
   const profile = PROFILES[name(p)]
@@ -190,7 +192,7 @@ export function staffDto(p: SampleStaff): StaffResponseDto {
     primarySchoolId: SAMPLE.school.id,
     primarySchoolName: SAMPLE.school.name,
     role: p.role,
-    title: drawn?.job ?? p.job.replace(', ', ' · '),
+    title: drawn?.job ?? DRAWN_TITLE[name(p)] ?? p.job.replace(', ', ' · '),
     ...(drawn && { departmentId: departmentId(drawn.department), departmentName: drawn.department }),
     ...(phone && { phone }),
     ...(profile && {
@@ -236,26 +238,6 @@ export function credentialDtos(p: SampleStaff): CredentialResponseDto[] {
       isExpired: left !== undefined && left < 0,
       ...(left !== undefined && { daysUntilExpiration: left }),
       isExpiringSoon: left !== undefined && left >= 0 && left <= 60,
-      ...stamp,
-    }
-  })
-}
-
-/** One route per bus a drawn driver drives ("Driver · Bus 2"), for GET /academics/transport/routes. */
-export function routeDtos(): TransportRouteResponseDto[] {
-  return STAFF_LIST.filter((d) => d.job.startsWith('Driver · ')).map((d, i) => {
-    const driver = staffNamed(d.name)
-    return {
-      routeId: relatedId(driver.id, 'b0000000'),
-      schoolId: SAMPLE.school.id,
-      name: d.job.slice('Driver · '.length),
-      stops: [],
-      driverStaffId: driver.id,
-      riderCount: 0,
-      isActive: true,
-      version: i + 1,
-      createdBy: samplePersona('admin').userId,
-      updatedBy: samplePersona('admin').userId,
       ...stamp,
     }
   })
@@ -411,10 +393,18 @@ function personaEmail(p: SamplePersona): string {
   return `${p.firstName}.${p.lastName}@example.com`.toLowerCase()
 }
 
+/**
+ * The schools the captures' organization has: the design is scored at its "few" size, three schools
+ * (kit/shell.js FEW). Staff work at all three, so the sidebar head is the switcher and a page names its
+ * school, as drawn; a family sees one.
+ */
+export const FEW_SCHOOLS = [SAMPLE.school, ...SAMPLE.otherSchools.slice(0, 2)]
+
 /** GET /users/me for the persona, in the published shape (currentUserProfileSchema). */
 export function sessionProfile(id: string): CurrentUserProfileDto {
   const { persona: p, schoolRole } = sessionPersona(id)
   const school = SAMPLE.school
+  const worksAt = schoolRole === 'Parent' || schoolRole === 'Student' ? [school] : FEW_SCHOOLS
   return {
     userId: p.userId,
     email: personaEmail(p),
@@ -426,7 +416,7 @@ export function sessionProfile(id: string): CurrentUserProfileDto {
     tenantId: SAMPLE.tenant.id,
     tenantName: SAMPLE.tenant.name,
     archetype: SAMPLE.tenant.archetype,
-    assignments: schoolRole ? [{ schoolId: school.id, schoolName: school.name, role: schoolRole, roles: [schoolRole], schoolStatus: 'active' }] : [],
+    assignments: schoolRole ? worksAt.map((at) => ({ schoolId: at.id, schoolName: at.name, role: schoolRole, roles: [schoolRole], schoolStatus: 'active' })) : [],
     defaultSchoolId: school.id,
     ...stamp,
   }

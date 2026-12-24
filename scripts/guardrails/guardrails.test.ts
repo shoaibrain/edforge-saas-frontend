@@ -8,8 +8,10 @@ import {
   findColourLiteralClasses,
   findFirstPerson,
   findGradientClasses,
+  findLoopingSkeletonClasses,
   findHonorifics,
   findLegacyStatusChips,
+  findLegacySelects,
   findRollWording,
   findSlopTags,
   findTertiaryOnTertiary,
@@ -126,6 +128,13 @@ describe('style matchers', () => {
     expect(findGradientClasses('bg-surface')).toEqual([])
   })
 
+  it('finds looping skeletons', () => {
+    expect(findLoopingSkeletonClasses('h-4 animate-pulse rounded')).toHaveLength(1)
+    expect(findLoopingSkeletonClasses('v2-skeleton-pulse h-3')).toEqual(['v2-skeleton-pulse'])
+    expect(findLoopingSkeletonClasses('animate-shimmer')).toEqual(['animate-shimmer'])
+    expect(findLoopingSkeletonClasses('animate-spin bg-tertiary')).toEqual([])
+  })
+
   it('finds text-tertiary on an opaque background-tertiary in the same state', () => {
     expect(findTertiaryOnTertiary('rounded bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]')).toEqual([''])
     expect(findTertiaryOnTertiary('bg-background-tertiary text-text-tertiary')).toEqual([''])
@@ -157,6 +166,11 @@ describe('ui matchers', () => {
     expect(findLegacyStatusChips('<StatusBadge tone="success">Paid</StatusBadge> <StatusPill variant="paid" />')).toEqual(['StatusBadge', 'StatusPill'])
     expect(findLegacyStatusChips('<StatusWord tone="success" label="Paid" /> import { StatusBadge } from "@edforge/ui"')).toEqual([])
     expect(findLegacyStatusChips('<StatusBadgeRow />')).toEqual([])
+  })
+
+  it('counts the listbox Select and SelectField, not NativeSelect or Select.Option-style members', () => {
+    expect(findLegacySelects('<Select label="Grade" /> <SelectField name="g" />')).toEqual(['Select', 'SelectField'])
+    expect(findLegacySelects('<NativeSelect label="Grade" /> <SelectControl /> <Select.Item /> import { Select } from "@edforge/ui"')).toEqual([])
   })
 })
 

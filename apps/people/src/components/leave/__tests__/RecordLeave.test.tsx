@@ -57,7 +57,7 @@ describe('RecordLeave', () => {
   it('marks Why as optional (F-08)', () => {
     h.offered = null
     open()
-    expect(screen.getByText('Why').closest('label')).toHaveTextContent('(optional)')
+    expect(screen.getByText('Why').closest('label')).toHaveTextContent('Why optional')
   })
 
   it('puts focus on Who when it opens, or on the picked type when Who is already set', () => {

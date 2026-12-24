@@ -162,7 +162,7 @@ export default function StaffProfilePage() {
   const phone = !isDirectory(staff) ? staff.phone : undefined
   const home = homeAddress(staff)
   const job = jobName(staff.title) ?? (staff.role ? t(`roles.${staff.role}`, { defaultValue: staff.role }) : '')
-  const place = p.routes[0]?.name ?? staff.departmentName
+  const place = p.buses[0]?.name ?? staff.departmentName
   const students = (c: (typeof classes)[number]) => t('staffProfile.teaches.line', { count: c.students, n: n(c.students), subjects: listWords(c.subjects, t('staffProfile.and')) })
   const openClass = (sectionId: string) => {
     const path = `/academics/classrooms/${sectionId}`
@@ -310,7 +310,7 @@ export default function StaffProfilePage() {
   }
   // A driver's bus: still, since no page opens a route yet. Its runs ("Morning and afternoon runs") have no read.
   // Office duties (#2393), bus aides (#2403) and the health room's hours (#2384) are not reads yet either.
-  for (const r of p.routes) work.push(<RecordRow key={r.routeId} title={r.name} />)
+  for (const b of p.buses) work.push(<RecordRow key={b.id} title={b.name} />)
   if (full && !left && leave) {
     const next = leave.coming[0]
     const taken = days(leave.daysTaken)

@@ -8,8 +8,10 @@ import {
   findColourLiteralClasses,
   findFirstPerson,
   findGradientClasses,
+  findLoopingSkeletonClasses,
   findHonorifics,
   findLegacyStatusChips,
+  findLegacySelects,
   findRollWording,
   findSlopTags,
   findTertiaryOnTertiary,
@@ -44,6 +46,7 @@ export const SOURCE_RULES = [
   ...COPY_CHECKS.map(([id]) => id),
   'style/uppercase-microlabel',
   'style/decorative-gradient',
+  'style/looping-skeleton',
   'style/colour-literal',
   'style/stat-tiles',
   'style/boxed-card',
@@ -56,6 +59,7 @@ export const SOURCE_RULES = [
   'deps/no-react-spring',
   'boundaries/country-branch',
   'ui/legacy-status-chip',
+  'ui/legacy-select',
   'edfi/local-dto',
 ]
 
@@ -90,6 +94,7 @@ export function scanSource(path, src) {
   for (const { line, text } of extractClassGroups(sf)) {
     if (isUppercaseMicroLabel(text)) add('style/uppercase-microlabel', line, text.replace(/\s+/g, ' ').trim().slice(0, 100))
     for (const cls of findGradientClasses(text)) add('style/decorative-gradient', line, cls)
+    for (const cls of findLoopingSkeletonClasses(text)) add('style/looping-skeleton', line, cls)
     if (!colourHome) for (const cls of findColourLiteralClasses(text)) add('style/colour-literal', line, `${cls} — use a theme token`)
   }
 
@@ -121,6 +126,7 @@ export function scanSource(path, src) {
   src.split('\n').forEach((text, i) => {
     if (isCountryBranch(text)) add('boundaries/country-branch', i + 1, text.trim())
     for (const tag of findLegacyStatusChips(text)) add('ui/legacy-status-chip', i + 1, `<${tag}> — use StatusWord`)
+    for (const tag of findLegacySelects(text)) add('ui/legacy-select', i + 1, `<${tag}> — use NativeSelect (ruling 00:26)`)
     const dto = text.match(LOCAL_DTO)
     if (dto) add('edfi/local-dto', i + 1, `${dto[1]} — import the shape from @aibrains/shared-types`)
   })

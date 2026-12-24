@@ -9,7 +9,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { LayoutGrid, List, Search, X } from 'lucide-react'
 import { cn, focusRing } from '../../utils'
 import { MoreMenu, type MoreMenuItem } from '../page-kit/MoreMenu'
-import type { TableLabels } from './labels'
+import { useTableLabels, type TableLabels } from './labels'
+import { useBreakpoint } from '../../hooks/useBreakpoint'
 import { useDockOwnsSearch } from '@edforge/config/dock-place'
 import { PlainInput } from '../forms/Plain'
 import { LineSearch, PhoneLine } from './PhoneLine'
@@ -20,13 +21,13 @@ import type { TableUrlState } from './url-state'
 export type TableView = 'list' | 'cards'
 
 const PRESET =
-  'inline-flex h-8 touch:h-11 flex-none items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-medium transition-colors duration-150'
+  'inline-flex h-8 touch:h-11 flex-none items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-medium leading-5.5 transition-colors duration-150'
 
 /**
  * A preset. On iPad and desktop the header is quiet (DT-6): presets not chosen read as plain words with their count in the
  * same weight and colour, and one with nothing in it steps out. A phone keeps the counts in `text-primary`.
  */
-function Preset({ choice, count, on, alert, quiet, onPress, fmt }: { choice: SheetChoice | { value: undefined; label: string }; count?: number; on: boolean; alert?: boolean; quiet: boolean; onPress: () => void; fmt: (n: number) => string }) {
+function Preset({ choice, count, on, quiet, onPress, fmt }: { choice: SheetChoice | { value: undefined; label: string }; count?: number; on: boolean; quiet: boolean; onPress: () => void; fmt: (n: number) => string }) {
   if (quiet && !on && count === 0) return null
   return (
     <button
@@ -35,12 +36,40 @@ function Preset({ choice, count, on, alert, quiet, onPress, fmt }: { choice: She
       onClick={onPress}
       className={cn(PRESET, focusRing, on ? 'bg-tint-soft text-tint-ink' : 'text-text-secondary hover:bg-background-tertiary')}
     >
-      {alert && <span aria-hidden="true" className="h-2 w-2 rounded-full bg-state-warning-mark" />}
       {choice.label}
       {count !== undefined && (
         <b className={cn('tabular-nums', on ? 'font-semibold text-tint-ink' : quiet ? 'font-medium text-current' : count === 0 ? 'font-semibold text-text-tertiary' : 'font-semibold text-text-primary')}>{fmt(count)}</b>
       )}
     </button>
+  )
+}
+
+export interface PresetRowProps {
+  /** Names the group ("Show"). */
+  label: string
+  /** The presets in order; `count` is drawn after the words. */
+  items: readonly { value: string; label: string; count?: number }[]
+  /** The pressed preset. */
+  value: string
+  onChange: (value: string) => void
+  className?: string
+}
+
+/**
+ * The table toolbar's presets on their own, for a list that is not a table (Exams): the same sizes (32px, 44px on
+ * touch), the quiet header on iPad and desktop (DT-6), and on a phone one row that scrolls sideways.
+ */
+export function PresetRow({ label, items, value, onChange, className }: PresetRowProps) {
+  const labels = useTableLabels()
+  const quiet = useBreakpoint() !== 'phone'
+  // The frame's row: it wraps on iPad and desktop; on phone it runs to the screen edges and scrolls, with no fade.
+  const layout = quiet ? 'flex-wrap' : '-mx-4 overflow-x-auto px-4 [scrollbar-width:none]'
+  return (
+    <div role="group" aria-label={label} className={cn('flex min-w-0 items-center gap-1', layout, className)}>
+      {items.map((c) => (
+        <Preset key={c.value} choice={c} count={c.count} on={value === c.value} onPress={() => onChange(c.value)} quiet={quiet} fmt={labels.formatNumber} />
+      ))}
+    </div>
   )
 }
 
@@ -107,7 +136,7 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
           'focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))]',
         )}
       >
-        <Search className="h-4 w-4 flex-none" aria-hidden="true" />
+        <Search className="h-4.5 w-4.5 flex-none" aria-hidden="true" />
         {field}
       </label>
     )
@@ -123,7 +152,7 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
       ))}
       {p.allAt === 'last' && all}
       {(p.alert || (p.after?.length ?? 0) > 0) && <span aria-hidden="true" className="mx-1 h-5 w-px flex-none bg-separator" />}
-      {p.alert && <Preset choice={p.alert} count={counts?.[p.alert.value]} alert on={url.preset === p.alert.value} onPress={() => url.setPreset(p.alert!.value)} quiet={!phone} fmt={labels.formatNumber} />}
+      {p.alert && <Preset choice={p.alert} count={counts?.[p.alert.value]} on={url.preset === p.alert.value} onPress={() => url.setPreset(p.alert!.value)} quiet={!phone} fmt={labels.formatNumber} />}
       {p.after?.map((c) => (
         <Preset key={c.value} choice={c} count={counts?.[c.value]} on={url.preset === c.value} onPress={() => url.setPreset(c.value)} quiet={!phone} fmt={labels.formatNumber} />
       ))}
@@ -132,7 +161,7 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
   const fade = '[mask-image:linear-gradient(to_right,rgb(var(--text-primary))_calc(100%-24px),transparent)] [scrollbar-width:none]'
   const viewSwitch =
     view && onView && !phone ? (
-      <span role="radiogroup" aria-label={labels.view} className="ms-auto inline-flex flex-none rounded-full bg-background-tertiary p-0.5">
+      <span role="radiogroup" aria-label={labels.view} className="ms-auto inline-flex flex-none gap-0.5 rounded-[10px] bg-background-tertiary p-0.5">
         {(['list', 'cards'] as const).map((v) => {
           const Icon = v === 'list' ? List : LayoutGrid
           return (
@@ -143,9 +172,9 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
               aria-checked={view === v}
               aria-label={v === 'list' ? labels.list : labels.cards}
               onClick={() => onView(v)}
-              className={cn('grid h-8 w-9 touch:h-10 place-items-center rounded-full text-text-secondary', view === v && 'bg-background-secondary text-text-primary shadow-raised', focusRing)}
+              className={cn('grid h-9 w-11 place-items-center rounded-lg text-text-secondary', view === v && 'bg-background-elevated text-text-primary shadow-chosen', focusRing)}
             >
-              <Icon className="h-4 w-4" aria-hidden="true" />
+              <Icon className="h-5 w-5" aria-hidden="true" />
             </button>
           )
         })}
@@ -213,7 +242,7 @@ export function BulkBar<Row>({ actions, rows, count, allExcept, offerAll, onSele
         {allExcept ? labels.selectedAllExcept(allExcept.total, allExcept.except) : labels.selected(count)}
       </b>
       {offerAll !== undefined && (
-        <button type="button" onClick={onSelectAll} className={cn('whitespace-nowrap rounded-md text-sm font-medium text-tint-ink', focusRing)}>
+        <button type="button" onClick={onSelectAll} className={cn('whitespace-nowrap rounded-md text-sm font-medium leading-5.5 text-tint-ink', focusRing)}>
           {labels.selectAll(offerAll)}
         </button>
       )}
@@ -229,7 +258,7 @@ export function BulkBar<Row>({ actions, rows, count, allExcept, offerAll, onSele
             title={reason}
             onClick={() => onRun(a)}
             className={cn(
-              'inline-flex h-9 touch:h-11 flex-none items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40',
+              'inline-flex h-9 touch:h-11 flex-none items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold leading-5.5 transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40',
               focusRing,
               a.primary ? 'bg-tint text-on-tint hover:bg-tint-pressed' : a.danger ? 'text-state-danger-fg hover:bg-state-danger-bg' : 'text-tint-ink hover:bg-tint-soft',
             )}

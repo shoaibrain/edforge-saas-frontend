@@ -7,7 +7,7 @@
  */
 import { useContext } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import type { StaffAttendanceEntryDto, TransportRouteResponseDto } from '@aibrains/shared-types'
+import type { StaffAttendanceEntryDto, TransportRouteResponseDto, TransportVehicleResponseDto } from '@aibrains/shared-types'
 import { ABACContext, useIsSchoolLead, useIsTenantAdmin, usePermission } from '@edforge/abac'
 import { schoolProfileKey, SCHOOL_READ_STALE_MS } from '@edforge/api-client/school-reads'
 import { apiGet } from '../lib/api'
@@ -37,14 +37,23 @@ function useTaughtSections(staffId: string | undefined) {
   })
 }
 
-/** The routes a driver drives. A school without buses answers none, or refuses: either way no Bus row. */
-function useDrivenRoutes(staffId: string | undefined, enabled: boolean) {
-  return useQuery<TransportRouteResponseDto[]>({
-    queryKey: ['transport', 'routes', 'driver', staffId],
-    enabled: enabled && !!staffId,
+/** The buses a driver drives, as the school names the vehicle ("Bus 2"), else the route. A school without buses answers none, or refuses: either way no Bus row. */
+function useDrivenBuses(staffId: string | undefined, schoolId: string | null, enabled: boolean) {
+  return useQuery<{ id: string; name: string }[]>({
+    queryKey: ['transport', 'driven', schoolId, staffId],
+    enabled: enabled && !!staffId && !!schoolId,
     staleTime: 60_000,
     retry: false,
-    queryFn: async () => (await apiGet<{ items?: TransportRouteResponseDto[] }>('/academics/transport/routes')).items?.filter((r) => r.driverStaffId === staffId && r.isActive !== false) ?? [],
+    queryFn: async () => {
+      const q = `schoolId=${encodeURIComponent(schoolId!)}`
+      const [routes, vehicles] = await Promise.all([
+        apiGet<{ items?: TransportRouteResponseDto[] }>(`/academics/transport/routes?${q}`),
+        apiGet<{ items?: TransportVehicleResponseDto[] }>(`/academics/transport/vehicles?${q}`),
+      ])
+      return (routes.items ?? [])
+        .filter((r) => r.driverStaffId === staffId && r.isActive !== false)
+        .map((r) => ({ id: r.routeId, name: vehicles.items?.find((v) => v.vehicleId === r.vehicleId)?.label ?? r.name }))
+    },
   })
 }
 
@@ -64,7 +73,7 @@ export function useStaffProfile(staffId: string, schoolId: string | null, today:
   const viewer: ProfileViewer = { self, full, edit, decide, login: admin }
 
   const sections = useTaughtSections(staff ? staffId : undefined)
-  const routes = useDrivenRoutes(staffId, !!staff && staff.role !== 'teacher')
+  const buses = useDrivenBuses(staffId, schoolId, !!staff && staff.role !== 'teacher')
   const leave = useStaffLeaveRequests(full ? staffId : undefined)
   const papers = useStaffCredentials(full ? staffId : undefined)
   const attendance = useStaffAttendance(schoolId, today, today, full)
@@ -85,7 +94,7 @@ export function useStaffProfile(staffId: string, schoolId: string | null, today:
     staff,
     viewer,
     sections: sections.data ?? [],
-    routes: routes.data ?? [],
+    buses: buses.data ?? [],
     leave: leave.data,
     leaveFailed: leave.isError,
     retryLeave: () => void leave.refetch(),

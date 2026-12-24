@@ -13,7 +13,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import { getResponse, type HttpHandler } from 'msw'
 import type { ReactNode } from 'react'
-import { credentialResponseSchema, leaveRequestResponseSchema, staffDirectoryItemSchema, staffResponseSchema, transportRouteResponseSchema } from '@aibrains/shared-types'
+import { credentialResponseSchema, leaveRequestResponseSchema, staffDirectoryItemSchema, staffResponseSchema, transportRouteResponseSchema, transportVehicleResponseSchema } from '@aibrains/shared-types'
 import { initI18n } from '@edforge/i18n'
 import { ABACContext, type ABACContextValue } from '@edforge/abac'
 import { getDockPlace } from '@edforge/config/dock-place'
@@ -127,7 +127,9 @@ describe('the sample school answers in the published shapes', () => {
     expect(papers.map((p: unknown) => credentialResponseSchema.parse(p).name)).toEqual(['Teaching license', 'Bachelor’s degree'])
     for (const l of (await get('admin', `/staff/${CLAIRE.id}/leave`)).items) leaveRequestResponseSchema.parse(l)
     const routes = (await get('admin', '/academics/transport/routes')).items.map((r: unknown) => transportRouteResponseSchema.parse(r))
-    expect(routes.find((r: { driverStaffId?: string }) => r.driverStaffId === staffNamed('Robert Turner').id)?.name).toBe('Bus 2')
+    const driven = routes.find((r: { driverStaffId?: string }) => r.driverStaffId === staffNamed('Robert Turner').id)
+    const vehicles = (await get('admin', '/academics/transport/vehicles')).items.map((v: unknown) => transportVehicleResponseSchema.parse(v))
+    expect(vehicles.find((v: { vehicleId: string }) => v.vehicleId === driven?.vehicleId)?.label).toBe('Bus 2')
   })
 })
 
@@ -224,7 +226,7 @@ describe('the other three people, and their own pages', () => {
     await settled()
     expect(screen.getByText('School nurse · Student care')).toBeInTheDocument()
     expect(screen.getByText('In today, 7:50 AM')).toBeInTheDocument()
-    expect(rowTexts('Work')).toEqual(['Leave', '3 days taken · nothing coming up'])
+    expect(rowTexts('Work')).toEqual(['Leave', '3 days taken · Feb 25 to 26 next'])
     expect(rowTexts('Contact')).toEqual(['Phone and home', '(970) •••-0162 · 9 Pine Hollow Road, Ridgeton'])
   })
 

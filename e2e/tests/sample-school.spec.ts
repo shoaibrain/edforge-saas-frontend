@@ -44,6 +44,13 @@ test.describe('as the organization admin', () => {
     await expect(page.getByText(SAMPLE.school.name).first()).toBeVisible({ timeout: 30_000 })
     await expect(page.locator('body')).not.toContainText(/Scoggins|Janata|Kathmandu/)
   })
+
+  test('the school\u2019s own switches reach the page, not the shell mock\u2019s settings', async ({ page }) => {
+    await page.goto('/home')
+    const settings = await page.evaluate(async () => (await fetch('/api/tenants/my/settings?include=switches')).json())
+    expect(settings.featureSwitches).toMatchObject({ acadStudentLeave: true })
+    expect(settings.regional.defaultCurrency).toBe('USD')
+  })
 })
 
 /** The role line under the name at the foot of the sidebar (roleLineOf): the admin's global role, else the school role. */
@@ -60,13 +67,17 @@ for (const p of SAMPLE.personas) {
       await page.goto('/home')
       const profile = currentUserProfileSchema.strict().parse(await (await me).json())
       expect(profile.userId).toBe(p.userId)
-      expect(profile.assignments.map((a) => a.role)).toEqual(p.sessionRole === 'TenantAdmin' ? [] : [p.sessionRole])
+      // Staff work at the design's three schools; a family sees one.
+      const family = p.sessionRole === 'Parent' || p.sessionRole === 'Student'
+      expect(profile.assignments.map((a) => a.role)).toEqual(p.sessionRole === 'TenantAdmin' ? [] : Array.from({ length: family ? 1 : 3 }, () => p.sessionRole))
 
       await expect(page).toHaveURL(/\/home$/)
       const you = page.locator('.acct-tx').first()
       await expect(you.locator('b')).toHaveText(`${p.firstName} ${p.lastName}`, { timeout: 30_000 })
       await expect(you.locator('small')).toHaveText(roleLine(p.sessionRole))
       await expect(page.getByText(SAMPLE.school.name).first()).toBeVisible()
+      // The sidebar head is the school switcher for everyone who works at more than one school (SC-2).
+      if (!family) await expect(page.getByRole('button', { name: `${SAMPLE.school.name}, switch school` })).toBeVisible()
       await expect(page.locator('body')).not.toContainText(/Scoggins|Janata|Kathmandu/)
     })
   })

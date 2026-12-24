@@ -25,8 +25,10 @@ export interface ListStateProps {
   /** What the list holds, plural and already translated ("students"). */
   list?: string
   layout?: ListLayout
-  /** `loading`: skeleton rows; 8 by default. */
+  /** `loading`: skeleton rows; 8 by default (9 with `page`). */
   rows?: number
+  /** `loading`: the whole list is still coming, so its toolbar is drawn too and the rows sit in their card (the locked student list). */
+  page?: boolean
   /** `empty`: the ListSpec's empty line and action. */
   empty?: ListSpec<unknown>['empty']
   /** `filtered`: the search typed. */
@@ -54,6 +56,19 @@ const BUTTON = cn(
 const PLAIN = 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary)/0.7)]'
 const TINT = 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))] hover:bg-[rgb(var(--tint-soft)/0.8)]'
 
+/** Line widths (%) of the skeleton rows, as the locked list draws them, so the column never reads as one block. */
+const LOADING_LINES = [
+  [50, 30],
+  [63, 37],
+  [76, 44],
+  [54, 51],
+  [67, 33],
+  [80, 40],
+  [58, 47],
+  [71, 54],
+  [84, 36],
+] as const
+
 function Actions({ children }: { children: ReactNode }) {
   return <div className="mt-3 flex flex-wrap items-center justify-center gap-2">{children}</div>
 }
@@ -62,7 +77,7 @@ export function ListState({
   state,
   list,
   layout = 'desktop',
-  rows = 8,
+  rows: rowsAsked,
   empty,
   search,
   cause,
@@ -70,12 +85,39 @@ export function ListState({
   onShowAll,
   onRetry,
   grantedBy,
+  page = false,
   className,
 }: ListStateProps) {
   const { t } = useTranslation('common')
   const things = list ?? t('listState.rows', { defaultValue: 'rows' })
   const phone = layout === 'phone'
   const q = search?.trim() || undefined
+  const rows = rowsAsked ?? (page ? 9 : 8)
+
+  if (state === 'loading' && page) {
+    return (
+      <div role="status" aria-live="polite" aria-busy="true" data-list-state="loading" className={className}>
+        <span className="sr-only">{t('hig.loading', { defaultValue: 'Loading' })}</span>
+        <div aria-hidden="true" className="mb-3 flex flex-wrap items-center gap-2 py-2.5 phone:py-2">
+          <Skeleton className="h-10 w-60 rounded-xl phone:w-full" />
+          <Skeleton className="h-9 w-27.5 rounded-full phone:hidden" />
+          <Skeleton className="h-8 w-90 max-w-full rounded-full phone:h-9 phone:w-[70%]" />
+        </div>
+        <div aria-hidden="true" className="overflow-hidden rounded-xl bg-[rgb(var(--background-secondary))]">
+          {LOADING_LINES.slice(0, rows).map(([a, b], i) => (
+            <div key={i} className="flex min-h-14 items-center gap-3 px-4 py-2 [&+&]:border-t [&+&]:border-solid [&+&]:border-[rgb(var(--separator))]">
+              <Skeleton className="h-10 w-10 flex-none rounded-full" />
+              <span className="flex min-w-0 flex-1 flex-col gap-2">
+                <Skeleton style={{ width: `${a}%` }} />
+                <Skeleton className="h-3" style={{ width: `${b}%` }} />
+              </span>
+              <Skeleton className="w-16 flex-none phone:hidden" />
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
 
   if (state === 'loading') {
     return (
