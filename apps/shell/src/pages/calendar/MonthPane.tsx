@@ -44,7 +44,7 @@ const covers = (e: CalendarEvent, day: string) => e.start <= day && (e.end && e.
 export default function MonthPane({ month, data, today, selected, daysOff, phone, loading, onSelectDay, onSelectEvent, onMonthChange, onOpenYear }: MonthPaneProps) {
   const text = usePageText()
   const { i18n } = useTranslation('calendar')
-  const events = data?.events ?? []
+  const events = useMemo(() => data?.events ?? [], [data?.events])
   const [folded, setFolded] = useState(false)
   const matrix = useMemo(() => bsMonthMatrix(month.year, month.month, 0), [month.year, month.month])
   const gridDays = useMemo(() => {

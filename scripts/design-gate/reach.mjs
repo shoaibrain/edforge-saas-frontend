@@ -160,10 +160,14 @@ export function pageFiles() {
     }
     findLayouts(sf)
     const layoutFiles = [...layouts].map((n) => resolveImport(file, importOf.get(n))).filter(Boolean)
-    for (const { route, component } of routeEntries(router, src)) {
+    for (const { route, component, place, wrapper } of routeEntries(router, src)) {
       const spec = component ? importOf.get(component) : null
       const own = spec ? resolveImport(file, spec) : null
-      pages.set(shape(route), { router, files: [own, ...layoutFiles].filter(Boolean) })
+      // A placePage route also draws its place's v2 page, which the bundler finds by folder name, and
+      // the wrapper itself (it picks the page by role), counted like a layout.
+      const v2 = place ? join(dirname(file), 'pages/v2', place, 'index.tsx') : null
+      const wrap = wrapper && importOf.has(wrapper) ? resolveImport(file, importOf.get(wrapper)) : null
+      pages.set(shape(route), { router, files: [own, ...(v2 && existsSync(v2) ? [v2] : []), wrap, ...layoutFiles].filter(Boolean) })
     }
     layoutsOf.set(router, layoutFiles)
   }
@@ -262,6 +266,11 @@ function main() {
   const changed = [...new Set([...git('diff', '--name-only', '--diff-filter=ACMRD', mergeBase).split('\n'), ...git('ls-files', '--others', '--exclude-standard').split('\n')])].filter(Boolean)
   const { code, everywhere } = inputs(changed)
   const map = JSON.parse(readFileSync(join(ROOT, 'scripts/design-parity/map.json'), 'utf8'))
+  const unnamed = Object.keys(map.screens ?? {}).filter((id) => !id || /^(null|undefined)(--|$)/.test(id))
+  if (unnamed.length) {
+    console.error(`reach: map.json has ${unnamed.length} capture(s) with no screen id (${unnamed.map((id) => JSON.stringify(id)).join(', ')}); key each capture by its design screen id`)
+    return 1
+  }
   const hits = reached(changed, map)
   const why = opt('--why')
   if (why) {
