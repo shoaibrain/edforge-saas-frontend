@@ -1,8 +1,7 @@
 /** Course: what the school teaches, and the offering of it in a term. */
-import type { CourseFilterDto, CourseListResponseDto, CourseOfferingListResponseDto, CourseResponseDto, CourseUsageResponseDto, CreateCourseDto, UpdateCourseDto } from '@aibrains/shared-types'
+import type { CourseFilterDto, CourseOfferingCopyRequest, CourseOfferingCopyResponse, CourseListResponseDto, CourseOfferingListResponseDto, CourseResponseDto, CourseUsageResponseDto, CreateCourseDto, UpdateCourseDto } from '@aibrains/shared-types'
 import { apiDelete, apiGet, apiPatch, apiPost } from '../../index'
 import { asStaff, given, seg, useKindPages, useKindRead, useKindWrite, withSchool, type Access, type Id } from './read'
-import type { CopiedOfferings, CopyOfferings } from './unpublished'
 
 const BASE = '/academics/courses'
 
@@ -70,5 +69,5 @@ export function useRetireCourse(schoolId: Id) {
 
 /** Offers a grade's courses again in another term. `dryRun: true` changes nothing and says what would be copied and what skipped. */
 export function useCopyOfferings(schoolId: Id) {
-  return useKindWrite((body: CopyOfferings & { dryRun: boolean }) => apiPost<CopiedOfferings>('/academics/course-offerings/copy', { ...body, schoolId }, asStaff), touched)
+  return useKindWrite((body: Required<Omit<CourseOfferingCopyRequest, 'schoolId'>>) => apiPost<CourseOfferingCopyResponse>('/academics/course-offerings/copy', { ...body, schoolId }, asStaff), touched)
 }
