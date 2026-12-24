@@ -30,6 +30,8 @@ vi.mock('@edforge/finance-services', async () => {
 vi.mock('@tanstack/react-query', async (orig) => ({ ...(await orig<object>()), useQuery: () => ({ data: [{ name: 'Fall term', startDate: '2026-08-24', endDate: '2026-11-24' }, { name: 'Winter term', startDate: '2026-11-30', endDate: '2027-02-26' }] }) }))
 vi.mock('../../../../hooks/useHomeData', () => ({ useHomeAcademicYear: () => ({ data: school.noYear ? null : { yearId: 'y' }, isLoading: false }) }))
 vi.mock('../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'America/Denver', weekStartsOn: 'sunday' }) }))
+const screenIs = vi.hoisted(() => ({ phone: false }))
+vi.mock('@edforge/ui', async (orig) => ({ ...(await orig<object>()), useIsPhone: () => screenIs.phone }))
 vi.mock('../useSchoolClock', () => ({ useSchoolClock: () => '10:48' }))
 vi.mock('../../../../components/home/phone/hooks', () => ({ useWholeMoney: () => (n: number) => `$${n.toLocaleString('en-US')}` }))
 vi.mock('../useLeaderDay', () => ({
@@ -149,6 +151,13 @@ describe('LeaderPage (principal)', () => {
     expect(screen.getByText('Exams begin Friday. Teachers hand them in Thursday by 4 PM.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Winter term exams begin/ })).toHaveAttribute('href', '/calendar/day')
     expect(screen.getByRole('link', { name: /21 events in the next 7 days/ })).toHaveAttribute('href', '/calendar/week')
+  })
+
+  it('gives the admin This week on a phone, See the calendar opening the calendar where no week view is', () => {
+    screenIs.phone = true
+    render(<LeaderPage persona="admin" schoolId="s" href={(to) => (to === 'calendar/week' ? null : `/${to}`)} />)
+    expect(screen.getByRole('link', { name: /See the calendar/ })).toHaveAttribute('href', '/calendar/day')
+    screenIs.phone = false
   })
 
   it('puts the exams with no writer under Not on the clock, for leaders only', () => {

@@ -91,7 +91,8 @@ function weekBlock(week: ThisWeek, href: PlaceHref, calm: boolean): LeaderTodayV
     title: WEEK_TITLE,
     summary: v.summary,
     rows: v.rows.map((r) => ({ key: r.key, date: { day: r.day, date: r.date }, title: r.title, sub: r.sub, href: day })),
-    foot: footOf(v.foot, href),
+    // Until the calendar opens at a week, "See the calendar" opens the calendar.
+    foot: footOf(v.foot && { ...v.foot, to: href(v.foot.to) ? v.foot.to : 'calendar/day' }, href),
   }]
 }
 
@@ -195,7 +196,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
             rows: desk.rows.map((r) => ({ key: r.key, round: true, lead: <Avatar name={r.title} personKind="student" />, title: r.title, sub: r.sub, value: r.value, strong: true, href: href('receipt', { paymentId: r.key }) ?? undefined })),
           }, ...(quiet || onDock ? weekBlock(ahead, href, quiet) : [])]
         : office && tillFailed
-          ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], failed: { what: 'payments', retry: () => void refetchTill() } }]
+          ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], failed: { what: 'payments', retry: () => void refetchTill() } }, ...(onDock ? weekBlock(ahead, href, false) : [])]
           : [...staffBlock(away, href), ...weekBlock(ahead, href, calm)],
     }
   }, [year.isLoading, yearId, toWrite, today, away, ahead, attendance, latest.data, oldest.data, settings.timezone, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href, quiet, onDock])
