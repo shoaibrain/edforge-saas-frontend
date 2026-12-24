@@ -14,3 +14,4 @@ export {
   type SchoolBrandSource,
   type SchoolPaperBrand,
 } from './brand'
+export { SchoolCrest, type SchoolCrestProps, type PaperCrest } from './Crest'
