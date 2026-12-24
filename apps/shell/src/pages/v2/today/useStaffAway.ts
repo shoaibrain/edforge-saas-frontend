@@ -6,7 +6,8 @@
  */
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useStaffAttendance, useStaffLeave, useStaffList, useStaffSummary } from '@edforge/api-client/hooks'
+import { useStaffAttendance, useStaffLeave, useStaffList, useStaffSummary, type LeaveReturnTime } from '@edforge/api-client/hooks'
+import { useFeature } from '@edforge/api-client/features'
 import { getCalendarDates } from '@/services/calendar.service'
 import { staffAwayView, type StaffAwayView, type StaffName } from './model/staff-away'
 
@@ -19,6 +20,7 @@ export function useStaffAway(schoolId: string, today: string, { canRead }: { can
   const marks = useStaffAttendance(schoolId, { from: today, to: today }, { canRead })
   const staff = useStaffList(schoolId, {}, { canRead })
   const summary = useStaffSummary(schoolId, { canRead })
+  const returnTimes = useFeature('acadLeaveReturnTime')
   const last = away.data?.items.reduce((m, l) => (l.endDate > m ? l.endDate : m), today) ?? today
   const until = addDays(last, 31)
   const days = useQuery({
@@ -44,12 +46,13 @@ export function useStaffAway(schoolId: string, today: string, { canRead }: { can
     const s = summary.data
     const view = staffAwayView({
       today,
-      away: away.data?.items ?? [],
+      // The return time is read only where the school's switch for it is on.
+      away: (away.data?.items ?? []).map((l: (typeof away.data & {})['items'][number] & LeaveReturnTime) => ({ ...l, returnTime: returnTimes ? l.returnTime : undefined })),
       notIn,
       staff: names,
       schoolDays,
       inToday: s && s.notSignedInToday !== undefined ? { in: s.total - s.notSignedInToday, of: s.total } : undefined,
     })
     return { state: 'ready', view }
-  }, [canRead, away, marks, staff, summary, days.data, today])
+  }, [canRead, away, marks, staff, summary, days.data, today, returnTimes])
 }

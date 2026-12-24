@@ -9,9 +9,12 @@ vi.mock('@edforge/api-client/hooks', () => ({
   useSchoolDay: () => reads.register ?? { state: 'loading' },
   useStaffAttendance: () => reads.marks,
   useStaffLeave: (_s: string, r: { status?: string }) => (r.status === 'pending' ? reads.waiting : reads.away),
-  useDayEvents: () => ({ state: 'off' }),
+  useDayEvents: () => reads.events ?? { state: 'off' },
   useStaffList: () => ({ rows: [] }),
+  useNoticesNotRead: () => (switches.has('acadNoticeReaders') ? new Map([['n1', 3]]) : new Map()),
 }))
+const switches = new Set<string>()
+vi.mock('@edforge/api-client/features', () => ({ useFeature: (key: string) => switches.has(key) }))
 vi.mock('../../../../hooks/useClassPeriods', () => ({ useClassPeriods: () => reads.bell }))
 
 import { useLeaderDay } from '../useLeaderDay'
@@ -66,5 +69,22 @@ describe('useLeaderDay', () => {
     const { result } = renderHook(() => useLeaderDay('s', '2027-02-10', '10:48'))
     expect(result.current.state).toBe('ready')
     expect(result.current.rows.flatMap((r) => r.items)).toEqual([])
+  })
+
+  it('says a meeting’s agenda and the parents who haven’t seen a notice only with their switches on', () => {
+    reads.bell = { isLoading: false, data: { items: [
+      { periodId: 'p7', classPeriodName: 'Period 7', startTime: '14:30', endTime: '15:15', periodType: 'instructional' },
+      { periodId: 'p8', classPeriodName: 'Period 8', startTime: '15:15', endTime: '16:00', periodType: 'instructional' },
+    ] } } as never
+    reads.events = { state: 'ready', data: { items: [
+      { eventKey: 'trip', eventType: 'school_program', description: 'Grade 4 back from the science museum', startTime: '14:45', endTime: '15:00', audience: 'all', location: 'Gate 2', expectedHeadcount: 32, noticeId: 'n1' },
+      { eventKey: 'meet', eventType: 'other', description: 'Staff meeting', startTime: '15:30', endTime: '16:10', audience: 'faculty', location: 'Staff room', expectedHeadcount: 48, agenda: 'exams and cover' },
+    ] } }
+    const subs = () => renderHook(() => useLeaderDay('s', '2027-02-10', '10:48')).result.current.rows.flatMap((r) => r.items).filter((i) => i.key.startsWith('event-')).map((i) => i.sub)
+    expect(subs()).toEqual(['Gate 2 · 32 children', 'Staff room · 48 staff'])
+    switches.add('acadEventAgenda').add('acadNoticeReaders')
+    expect(subs()).toEqual(['Gate 2 · 32 children · parents told in the app, 3 haven’t seen it', 'Staff room · 48 staff · exams and cover'])
+    switches.clear()
+    reads.events = undefined
   })
 })

@@ -6,7 +6,8 @@
  * off the page; it never turns into "nothing needs you".
  */
 import { useMemo } from 'react'
-import { useDayEvents, useSchoolDay, useSchoolTimetable, useSectionsSummary, useStaffAttendance, useStaffLeave, useStaffList, type ReadState } from '@edforge/api-client/hooks'
+import { useDayEvents, useNoticesNotRead, useSchoolDay, useSchoolTimetable, useSectionsSummary, useStaffAttendance, useStaffLeave, useStaffList, type DayEvent, type DayEventProposed, type ReadState } from '@edforge/api-client/hooks'
+import { useFeature } from '@edforge/api-client/features'
 import { useClassPeriods } from '../../../hooks/useClassPeriods'
 import { withDatedTimes } from '../../../lib/teacher-day'
 import { daySpine } from './model/day-spine'
@@ -39,6 +40,10 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
   const waiting = useStaffLeave(schoolId, { from: today, to: addDays(today, 90), status: 'pending' }, { canRead: canStaff })
   const events = useDayEvents(schoolId, today)
   const staffList = useStaffList(schoolId, {}, { canRead: canStaff })
+  const agendas = useFeature('acadEventAgenda')
+  const dayItems = events.data?.items as (DayEvent & DayEventProposed)[] | undefined
+  const noticeIds = useMemo(() => (dayItems ?? []).flatMap((e) => (e.noticeId ? [e.noticeId] : [])), [dayItems])
+  const notSeen = useNoticesNotRead(schoolId, noticeIds, { canRead: canStaff })
 
   return useMemo(() => {
     if (timetable.state === 'loading' || bell.isLoading) return { state: 'loading', rows: [], offClock: [] }
@@ -69,7 +74,12 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
     let breakLines: Record<string, string> = {}
     if (ok(events.state) && events.data) {
       const names = new Map(staffList.rows.map((p) => [p.staffId, `${p.firstName} ${p.lastSurname}`]))
-      const day = eventItems({ events: events.data.items, spine, now, names })
+      const told = (dayItems ?? []).map((e) => ({
+        ...e,
+        agenda: agendas ? e.agenda : undefined,
+        parentsNotSeen: e.noticeId ? notSeen.get(e.noticeId) : undefined,
+      }))
+      const day = eventItems({ events: told, spine, now, names })
       items.push(...day.items)
       breakLines = day.breakLines
     }
@@ -78,5 +88,5 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
     const mins = (t: string | null) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : Number.NaN)
     const inSession = new Set(periods.filter((p) => mins(p.startTime) <= at && at < mins(p.endTime)).map((p) => p.sectionId)).size
     return { state: 'ready', rows: leaderRows(hung, now, breakLines), offClock: hung.offClock, inSession }
-  }, [register.state, register.data, timetable.state, timetable.data, bell.isLoading, bell.data, classes.state, classes.data, marks.state, marks.data, away.state, away.data, waiting.state, waiting.data, events.state, events.data, staffList.rows, today, now])
+  }, [register.state, register.data, timetable.state, timetable.data, bell.isLoading, bell.data, classes.state, classes.data, marks.state, marks.data, away.state, away.data, waiting.state, waiting.data, events.state, events.data, dayItems, agendas, notSeen, staffList.rows, today, now])
 }

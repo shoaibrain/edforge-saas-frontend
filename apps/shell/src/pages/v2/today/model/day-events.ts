@@ -2,8 +2,9 @@
  * Today's school events on a leader's day (2.0.2 Today): each one still to
  * come before dismissal hangs off its hour, "Library · Monica Jenkins · 31
  * children". A staff duty in a break is said on the break's own line:
- * "30 minutes. Paul Rivera is on lunch duty." What the server doesn't keep
- * (a meeting's agenda, which parents have seen a notice) stays off.
+ * "30 minutes. Paul Rivera is on lunch duty." A meeting's agenda (#2547) and
+ * how many parents haven't seen the notice about an event (#2479) come only
+ * where the school's switch for each is on; otherwise they stay off.
  */
 import { minutesOf } from '../../../../lib/teacher-day'
 import type { SpineRow } from './day-spine'
@@ -21,6 +22,10 @@ export interface TodayEvent {
   location?: string
   responsibleStaffIds?: readonly string[]
   expectedHeadcount?: number
+  /** Only where its switch is on. */
+  agenda?: string
+  /** Parents told in the app who haven't seen it yet; only where its switch is on. */
+  parentsNotSeen?: number
 }
 
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
@@ -50,7 +55,8 @@ export function eventItems(o: {
     }
     const n = e.expectedHeadcount
     const count = n ? (e.audience === 'faculty' ? `${n} staff` : plural(n, 'child', 'children')) : undefined
-    items.push({ key: `event-${e.eventKey}`, at: e.startTime.slice(0, 5), title: e.description, sub: [e.location, andList(who), count].filter(Boolean).join(' · ') || undefined })
+    const told = e.parentsNotSeen === undefined ? undefined : e.parentsNotSeen > 0 ? `parents told in the app, ${e.parentsNotSeen} haven’t seen it` : 'parents told in the app'
+    items.push({ key: `event-${e.eventKey}`, at: e.startTime.slice(0, 5), title: e.description, sub: [e.location, andList(who), count, told, e.agenda?.trim()].filter(Boolean).join(' · ') || undefined })
   }
   return { items, breakLines }
 }

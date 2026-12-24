@@ -16,7 +16,8 @@ import { useSettings } from '../../../lib/shell-context'
 import { useSchoolClock } from './useSchoolClock'
 import { useWholeMoney } from '../../../components/home/phone/hooks'
 import { LeaderToday, type LeaderTodayView, type TodayParts } from './LeaderToday'
-import { COUNTER_TITLE, counterWords, type CounterPayment, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph } from './model/leader-page'
+import { COUNTER_TITLE, counterWords, type CounterPayment, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph, type NeedWords } from './model/leader-page'
+import { useExamsToWrite } from './useExamsToWrite'
 import { leadFigures, leadSentence } from './model/words'
 import { useLeaderDay } from './useLeaderDay'
 import { useThisWeek, type ThisWeek } from './useThisWeek'
@@ -38,6 +39,7 @@ const GLYPH: Record<JobGlyph, ReactNode> = {
 }
 
 const FINANCE_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-area-finance-soft text-area-finance-ink"><FileText aria-hidden="true" /></span>
+const ACADEMICS_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-area-academics-soft text-area-academics-ink"><FileText aria-hidden="true" /></span>
 
 /** Where a design link opens on uat (placeHref); null while nothing there opens it, and then the button stays off (TD-1). */
 export type PlaceHref = (to: string, params?: Readonly<Record<string, string>>) => string | null
@@ -47,9 +49,9 @@ function withHref<A extends { to: string }>(a: A | undefined, href: PlaceHref): 
   return a && to ? { ...a, to } : undefined
 }
 
-function pill(a: { label: string; to: string }, href: PlaceHref) {
-  const to = href(a.to)
-  return to ? <OverviewPill href={to}>{a.label}</OverviewPill> : undefined
+function pill(a: { label: string; to: string } | undefined, href: PlaceHref) {
+  const to = a && href(a.to)
+  return a && to ? <OverviewPill href={to}>{a.label}</OverviewPill> : undefined
 }
 
 function footOf(f: { text?: string; label: string; to: string; aria: string } | undefined, href: PlaceHref) {
@@ -133,6 +135,7 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
   const late = useLateBills(schoolId, { canRead: canMoney && persona === 'admin' })
   const away = useStaffAway(schoolId, today, { canRead: canStaff && persona !== 'admin' })
   const ahead = useThisWeek(schoolId, today, persona !== 'admin')
+  const toWrite = useExamsToWrite(schoolId, today, { canRead: persona !== 'admin' })
   const day = useLeaderDay(schoolId, today, now, { canStaff, yearId })
   // The year planner's read, so the cache is shared: "· Winter term" after the date.
   const terms = useQuery({ queryKey: ['grading-periods', schoolId, yearId], queryFn: () => tenantService.getGradingPeriods(schoolId, yearId!), enabled: !!yearId, staleTime: 5 * 60_000 })
@@ -141,6 +144,7 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
   const view = useMemo<LeaderTodayView>(() => {
     // A disabled read can still hold another page's cached answer: money shows only where this person sees it.
     const office = canMoney && persona === 'admin'
+    const exams = persona !== 'admin' ? examsToWriteNeed(toWrite, today) : null
     const need = office ? lateBillsNeed(late.count, late.amount, money, oldest.data?.items?.[0]?.daysLate) : null
     const desk = office && till ? counterWords({ count: till.totalCount, total: till.netCollected, asOf: now, latest: office ? latestOf(latest.data?.items, settings.timezone ?? undefined) : [] }, money) : null
     return {
@@ -157,9 +161,8 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
         const to = href(j.to)
         return to ? [{ key: j.key, label: j.label, to, icon: GLYPH[j.glyph] }] : []
       }),
-      needs: [
-        ...(need ? [{ key: need.key, tile: FINANCE_TILE, title: need.title, sub: need.sub, subTone: need.subTone, action: pill(need.action, href) }] : []),
-      ],
+      needs: ([[exams, ACADEMICS_TILE], [need, FINANCE_TILE]] as const).flatMap(([n, tile]: readonly [NeedWords | null, ReactNode]) =>
+        n ? [{ key: n.key, tile, title: n.title, sub: n.sub, subTone: n.subTone, action: pill(n.action, href) }] : []),
       blocks: desk
         ? [{
             key: 'counter', title: desk.title, summary: desk.summary, foot: footOf(desk.foot, href),
@@ -169,7 +172,7 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
           ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], failed: { what: 'payments', retry: () => void refetchTill() } }]
           : [...staffBlock(away, href), ...weekBlock(ahead, href)],
     }
-  }, [away, ahead, latest.data, oldest.data, settings.timezone, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, attendance.in, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href])
+  }, [toWrite, today, away, ahead, latest.data, oldest.data, settings.timezone, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, attendance.in, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href])
 
   return (
     <>

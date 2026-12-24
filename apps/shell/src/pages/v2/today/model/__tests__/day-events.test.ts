@@ -30,4 +30,11 @@ describe('eventItems', () => {
     ])
     expect(breakLines).toEqual({ Lunch: '30 minutes. Paul Rivera is on lunch duty.' })
   })
+
+  it('adds the agenda and the parents who haven’t seen it only when they are read (#2547, #2479)', () => {
+    const one = (o: object) => eventItems({ spine: SPINE, now: '10:48', names: NAMES, events: [ev('E', { startTime: '15:30', endTime: '16:10', location: 'Staff room', ...o })] }).items[0].sub
+    expect(one({ audience: 'faculty', expectedHeadcount: 48, agenda: 'exams and cover' })).toBe('Staff room · 48 staff · exams and cover')
+    expect(one({ expectedHeadcount: 32, parentsNotSeen: 3 })).toBe('Staff room · 32 children · parents told in the app, 3 haven’t seen it')
+    expect(one({ expectedHeadcount: 32 })).toBe('Staff room · 32 children')
+  })
 })

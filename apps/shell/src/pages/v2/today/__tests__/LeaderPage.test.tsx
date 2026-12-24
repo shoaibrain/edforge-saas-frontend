@@ -47,6 +47,9 @@ vi.mock('../useThisWeek', () => ({
     },
   },
 }))
+vi.mock('../useExamsToWrite', () => ({
+  useExamsToWrite: (_s: string, _d: string, { canRead }: { canRead: boolean }) => (canRead ? [{ examName: 'Winter term exams', startDate: '2027-02-12', papersNotWritten: 4, papersWithoutWriter: 4 }] : []),
+}))
 vi.mock('../useStaffAway', () => ({
   useStaffAway: (_s: string, _d: string, { canRead }: { canRead: boolean }) => !canRead ? { state: 'off' } : awayRead.failed ? { state: 'failed', retry: awayRead.retry } : {
     state: 'ready',
@@ -125,10 +128,18 @@ describe('LeaderPage (principal)', () => {
     expect(screen.getByRole('link', { name: /21 events in the next 7 days/ })).toHaveAttribute('href', '/calendar/week')
   })
 
+  it('puts the exams with no writer under Not on the clock, for leaders only', () => {
+    render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByText('4 exams aren’t written yet')).toBeInTheDocument()
+    expect(screen.getByText('Winter term exams begin Friday, Feb 12')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Assign 4 teachers' })).toHaveAttribute('href', '/exam')
+  })
+
   it('gives the admin no Staff away and no This week', () => {
     render(<LeaderPage persona="admin" schoolId="s" href={(to) => `/${to}`} />)
     expect(screen.queryByRole('heading', { name: 'Staff away' })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'This week' })).toBeNull()
+    expect(screen.queryByText('4 exams aren’t written yet')).toBeNull()
   })
 
   it('says staff attendance couldn’t load in its own place', () => {
