@@ -7,6 +7,9 @@
  *   own place   your places, the job as a round button, Search
  *   record      Back, the job or the page's group of buttons, More
  *
+ * A page with Back never keeps the places (design 2.0.2): with no job and no
+ * More, Back and Search stand at the two ends with nothing between them.
+ *
  * Phone and iPad only; the desktop has no dock. A list that says nothing the
  * kit would move (no Back, no job, no More) keeps the places dock as it is,
  * so this returns null.
@@ -40,8 +43,6 @@ export type ContextPiece =
   | { kind: 'round'; job: string; tint: boolean; glyph: 'plus' | 'pencil' }
   | { kind: 'more' }
   | { kind: 'search' }
-  /** Nothing else to offer: a quiet Today in the middle. */
-  | { kind: 'today-pill' }
   /** You. `roomy`: on an iPad held upright it gives way (kit `dk-meroom`). */
   | { kind: 'me'; roomy: boolean }
 
@@ -107,15 +108,14 @@ export function contextDock(device: ContextDevice, base: ContextBase, place: Pla
   }
 
   const lead: ContextPiece | null = hasBack ? { kind: 'back', back, close: CLOSE.test(back?.label ?? '') } : home ? { kind: 'today' } : null
-  let middle: ContextPiece | null = held.length > 0 ? { kind: 'group', jobs: held } : job ? null : tabs ? { kind: 'tabs' } : null
+  let middle: ContextPiece | null = held.length > 0 ? { kind: 'group', jobs: held } : job || hasBack ? null : tabs ? { kind: 'tabs' } : null
   let end: ContextPiece | null = more ? { kind: 'more' } : null
   let besideTabs = false
   if (job && held.length === 0) {
     middle = { kind: 'pill', job, quiet: asks }
-    if (device === 'ipad' && tabs) besideTabs = true
+    if (device === 'ipad' && tabs && !hasBack) besideTabs = true
   }
   if (!end && aside) end = { kind: 'round', job: aside, tint: false, glyph: 'pencil' }
-  if (!middle && !end && !(hasBack && back?.label === 'Today')) middle = { kind: 'today-pill' }
   if (!end && held.length === 0) end = { kind: 'search' }
 
   const pieces: ContextPiece[] = []

@@ -23,11 +23,11 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { Link, useNavigate, useRouter, useRouterState } from '@tanstack/react-router'
 import { ChevronLeft, Pencil, Plus, Search, X, type LucideIcon } from 'lucide-react'
 import './dock.css'
-import { Avatar, PlaceGlyph, cn, shellScroll, useShellScroll, useShellScrollPart, type PlaceGlyphId } from '@edforge/ui'
+import { Avatar, PlaceGlyph, cn, shellScroll, useShellScroll, useShellScrollPart, type PlaceGlyphId, type TopBarBack } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import type { PhoneChromeAction } from '@edforge/config/phone-chrome'
+import type { PhoneChrome, PhoneChromeAction } from '@edforge/config/phone-chrome'
 import { returnToAccount } from '@edforge/config/account-sheet'
-import { setDockOwnsSearch, useDockPlaceValue, type DockBack, type DockJobAction, type DockPlace as PagePlace } from '@edforge/config/dock-place'
+import { setDockOwnsBack, setDockOwnsSearch, useDockPlaceValue, type DockBack, type DockJobAction, type DockPlace as PagePlace } from '@edforge/config/dock-place'
 import { dockFor, fillJob } from '@edforge/config/dock'
 import { isSearchAvailable, openSearch, subscribeSearch } from '@edforge/config/search-channel'
 import { useAuthStore } from '../../stores/auth.store'
@@ -39,7 +39,7 @@ import { useBadgeWords } from '../../hooks/useNavBadges'
 import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
 import { preloadFor } from '../../hooks/useTabLayout'
 import { DOCK_HOLD_MS, dockTapAllowed } from '../../lib/tab-bar'
-import { deriveDock, deriveDockV2, dockDrawsStaffCount, dockNavGroups, type DockModel, type DockPlace } from '../../lib/phone-dock'
+import { deriveDock, deriveDockV2, dockDrawsStaffCount, dockNavGroups, placeAt, pushedFor, type DockModel, type DockPlace } from '../../lib/phone-dock'
 import { routeOnUat, v2FrameOn, v2NavGroups, v2Role, type V2Role } from '../../config/nav-v2'
 import { contextDock, type ContextBase, type ContextDock } from '../../lib/phone-context-dock'
 import { phonePersona, portalPersona } from '../../lib/phone-persona'
@@ -195,12 +195,12 @@ function Capsule({ label, tabs, activeId, tapAllowed, children }: {
     if (!tapAllowed()) e.preventDefault()
   }
   return (
-    <nav aria-label={label} data-dock-part="" className="ef-dock-cap ef-glass-clear">
+    <div role="group" aria-label={label} data-dock-part="" className="ef-dock-cap ef-glass-clear">
       {tabs.map((tab) => (
         <DockTab key={tab.id} tab={tab} active={tab.id === activeId} onPress={press} />
       ))}
       {children}
-    </nav>
+    </div>
   )
 }
 
@@ -369,6 +369,25 @@ export function useGoBack(parent: string | null): () => void {
   }, [router, navigate, pathname, parent])
 }
 
+/**
+ * A pushed screen's way back: the page's own words when its frame names them,
+ * else the place the route returns to (the dock's pushed level), in that place's name.
+ */
+export function usePushedBack(chrome: PhoneChrome | null): TopBarBack | undefined {
+  const { t } = useTranslation('nav')
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const user = useAuthStore((s) => s.user)
+  const schoolId = useAppStore((s) => s.activeSchoolId)
+  const persona = phonePersona(user, schoolId)
+  const parent = pushedFor(pathname, persona)
+  const goBack = useGoBack(parent)
+  const own = chrome?.chrome === 'pushed' || chrome?.taskDone ? chrome.pageBack : undefined
+  if (own) return own
+  if (!parent) return undefined
+  const place = placeAt(parent, persona)
+  return { label: place ? t(`phoneTabs.${place.labelKey}`) : parent === '/settings' ? t('settings') : t('dock.back'), onPress: goBack }
+}
+
 function PushedDock({ parent, device }: { parent: string; device: DockDevice }) {
   const { t } = useTranslation('nav')
   const chrome = usePhoneChrome()
@@ -477,6 +496,65 @@ function BackLead({ back, close }: { back: DockBack | null; close: boolean }) {
   )
 }
 
+/**
+ * Today without a long press: VoiceOver, Switch Control and the keyboard find it right after Back;
+ * nothing shows until it has focus (kit `skipToday`, `.dk-skip`).
+ */
+function GoToToday({ to }: { to: string }) {
+  const { t } = useTranslation('nav')
+  const navigate = useNavigate()
+  return (
+    <button type="button" data-dock-skip="" onClick={() => void navigate({ to })} className="ef-dk-skip">
+      {t('dock.goToday')}
+    </button>
+  )
+}
+
+/** Back says where it goes; Go to Today follows it unless Back already goes there or the role has no Today. */
+function BackThenToday({ back, close, today }: { back: DockBack | null; close: boolean; today: string | null }) {
+  return (
+    <>
+      <BackLead back={back} close={close} />
+      {today && !close && back?.label !== 'Today' && <GoToToday to={today} />}
+    </>
+  )
+}
+
+/**
+ * The v2 frame's pushed screen (design 2.0.2): Back leads, then the screen's own buttons, or Search when it
+ * has none, on a phone and an iPad alike. (A list choosing rows keeps the old pushed dock: Done and its action.)
+ */
+function V2PushedDock({ today }: { today: string | null }) {
+  const chrome = usePhoneChrome()
+  const back = usePushedBack(chrome)
+  const framed = chrome?.chrome === 'pushed'
+  const primary = framed ? chrome.primaryAction : undefined
+  const secondary = framed ? chrome.secondaryAction : undefined
+  return (
+    <>
+      <BackThenToday back={back ? { label: back.label, href: back.href, onPress: back.onPress } : null} close={false} today={today} />
+      {primary || secondary ? (
+        <div data-dock-part="" data-dock-group="" data-one={!(primary && secondary) || undefined} className="ef-dock-act ef-glass-clear">
+          {secondary && (
+            <button type="button" disabled={secondary.enabled === false} onClick={secondary.onPress} data-dock-secondary="" className={cn('ef-dock-btn', FOCUS)}>
+              <ActionIcon action={secondary} />
+              <span>{secondary.label}</span>
+            </button>
+          )}
+          {primary && (
+            <button type="button" disabled={primary.enabled === false} onClick={primary.onPress} data-dock-primary="" data-filled="" className={cn('ef-dock-btn', FOCUS)}>
+              <ActionIcon action={primary} />
+              <span>{primary.label}</span>
+            </button>
+          )}
+        </div>
+      ) : (
+        <SearchCircle />
+      )}
+    </>
+  )
+}
+
 function JobGlyph({ action, device }: { action: DockJobAction; device: DockDevice }) {
   const Icon = action.icon
   // The phone shows the words alone; the iPad puts the job's glyph beside them.
@@ -484,7 +562,7 @@ function JobGlyph({ action, device }: { action: DockJobAction; device: DockDevic
 }
 
 /** The pieces a list or a record lays in the dock (lib/phone-context-dock), drawn in order. */
-function ContextPieces({ dock, place, model, device, tapAllowed, account, today }: {
+function ContextPieces({ dock, place, model, device, tapAllowed, account, today, skipTo }: {
   dock: ContextDock
   place: PagePlace
   model: DockModel
@@ -492,9 +570,10 @@ function ContextPieces({ dock, place, model, device, tapAllowed, account, today 
   tapAllowed: () => boolean
   account: AccountControl
   today: string
+  /** The role's Today, for Go to Today after Back; null when the role has none. */
+  skipTo: string | null
 }) {
   const { t } = useTranslation('nav')
-  const navigate = useNavigate()
   const words = (job: string) => fillJob(job, place.values)
   const places = model.level === 'root' || model.level === 'module' ? model : null
   return (
@@ -504,7 +583,7 @@ function ContextPieces({ dock, place, model, device, tapAllowed, account, today 
           case 'today':
             return <TodayCircle key="today" switcher={model.level === 'module' ? model.switcher : []} to={today} />
           case 'back':
-            return <BackLead key="back" back={piece.back} close={piece.close} />
+            return <BackThenToday key="back" back={piece.back} close={piece.close} today={skipTo} />
           case 'tabs':
             return places ? (
               <Capsule
@@ -566,15 +645,6 @@ function ContextPieces({ dock, place, model, device, tapAllowed, account, today 
             return <DockMore key="more" items={place.more ?? []} look={place.moreLook} />
           case 'search':
             return <SearchCircle key="search" label={place.searchLabel} />
-          case 'today-pill':
-            return (
-              <div key="today-pill" data-dock-part="" data-quiet="" className="ef-dk-pill ef-glass-clear">
-                <button type="button" data-dock-today="" onClick={() => void navigate({ to: today })} className={cn('ef-dk-job', FOCUS)}>
-                  <PlaceGlyph id="today" />
-                  <span>{t('phoneTabs.today')}</span>
-                </button>
-              </div>
-            )
           case 'me':
             return <MeCircle key="me" open={account.open} onOpen={account.onOpen} roomy={piece.roomy} />
         }
@@ -636,6 +706,14 @@ export function Dock({ device }: { device: DockDevice }) {
   const ownsSearch = searchAvailable && (idle ? idle.pieces.some((p) => p.kind === 'search') : derived.level === 'root' || derived.level === 'module' || derived.level === 'portal')
   useLayoutEffect(() => setDockOwnsSearch(ownsSearch), [ownsSearch])
   useLayoutEffect(() => () => setDockOwnsSearch(false), [])
+  // In the v2 frame a page with Back carries it in the dock, so no bar draws one too (design 2.0.2).
+  // The v2 frame's pushed screen is the kit's context dock too: Back, then its buttons or Search.
+  const pushedCtx = !!role && !ctx && model.level === 'pushed' && !selecting
+  const pushedJobs = chrome?.chrome === 'pushed' && !!(chrome.primaryAction || chrome.secondaryAction)
+  const ownsBack = !!role && (ctx ? ctx.pieces.some((p) => p.kind === 'back') : pushedCtx)
+  useLayoutEffect(() => setDockOwnsBack(ownsBack), [ownsBack])
+  useLayoutEffect(() => () => setDockOwnsBack(false), [])
+  const todayRoute = role ? routeOnUat('today', role) : null
   const placesKey = `${model.level === 'root' || model.level === 'module' ? model.places.map((p) => p.id).join() : ''}|${ctx ? ctx.pieces.map((p) => p.kind).join() : ''}`
   const fit = useDockFit(row, device, `${model.level}|${placesKey}|${i18n.language}|${searchAvailable}`)
   // One account sheet on every level, hidden dock included: a module's set-up row and a setup
@@ -657,14 +735,16 @@ export function Dock({ device }: { device: DockDevice }) {
       {role && <div aria-hidden="true" data-dock-edge="" data-condensed={condensed || undefined} />}
       <div
         ref={row}
-        data-dock={ctx ? 'context' : model.level}
+        role="navigation"
+        aria-label={t('dock.main')}
+        data-dock={ctx || pushedCtx ? 'context' : model.level}
         data-device={device}
         data-condensed={condensed || undefined}
-        data-ends={ctx?.ends || undefined}
+        data-ends={ctx?.ends || (pushedCtx && !pushedJobs) || undefined}
         className={cn('ef-dock', fit && `dk-${fit}`, look && `ef-look-${look}`, frost && 'ef-frost')}
       >
         {ctx && place && (
-          <ContextPieces dock={ctx} place={place} model={model} device={device} tapAllowed={tapAllowed} account={account} today={(role && routeOnUat('today', role)) || '/home'} />
+          <ContextPieces dock={ctx} place={place} model={model} device={device} tapAllowed={tapAllowed} account={account} today={todayRoute || '/home'} skipTo={todayRoute} />
         )}
         {!ctx && model.level === 'root' && (
           <>
@@ -681,7 +761,8 @@ export function Dock({ device }: { device: DockDevice }) {
             {device === 'ipad' && <MeCircle open={account.open} onOpen={account.onOpen} />}
           </>
         )}
-        {!ctx && model.level === 'pushed' && <PushedDock parent={model.parent} device={device} />}
+        {pushedCtx && <V2PushedDock today={todayRoute} />}
+        {!ctx && !pushedCtx && model.level === 'pushed' && <PushedDock parent={model.parent} device={device} />}
         {!ctx && model.level === 'portal' && <PortalDock pathname={pathname} tapAllowed={tapAllowed} account={account} />}
         {sheet}
       </div>

@@ -12,7 +12,7 @@ import { Check, Mail } from 'lucide-react'
 import { initI18n } from '@edforge/i18n'
 import { publishPhoneChrome, type PhoneChromeHandle } from '@edforge/config/phone-chrome'
 import { registerSearch } from '@edforge/config/search-channel'
-import { dockOwnsSearch, publishDockPlace, type DockPlace as PagePlace, type DockPlaceHandle } from '@edforge/config/dock-place'
+import { dockOwnsBack, dockOwnsSearch, publishDockPlace, type DockPlace as PagePlace, type DockPlaceHandle } from '@edforge/config/dock-place'
 
 const state = vi.hoisted(() => ({
   user: null as Record<string, unknown> | null,
@@ -116,7 +116,9 @@ describe('Level 1', () => {
   it('an admin on Today: Today, Academics, People, Finance in the capsule, then you', () => {
     at('/home')
     renderDock()
-    const dock = screen.getByRole('navigation', { name: 'Main' })
+    // The whole dock is the main navigation; the places are a group in it (kit 2.0.2).
+    expect(screen.getByRole('navigation', { name: 'Main' })).toBe(row())
+    const dock = screen.getByRole('group', { name: 'Main' })
     expect(dock).toHaveClass('ef-dock-cap', 'ef-glass-clear')
     expect(linkNames(dock)).toEqual(['Today', 'Academics', 'People', 'Finance'])
     expect(within(dock).getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
@@ -260,7 +262,7 @@ describe('Level 2', () => {
   it('an admin in Academics on a phone: the Today circle, then Overview, Students, Classes, Exams; you are in the top bar', () => {
     at('/academics/students/stu-1', ADMIN, { counts: { classesNotMarked: 3 } })
     renderDock()
-    const dock = screen.getByRole('navigation', { name: 'Academics sections' })
+    const dock = screen.getByRole('group', { name: 'Academics sections' })
     expect(linkNames(dock)).toEqual(['Overview', 'Students', 'Classes 3, need you', 'Exams'])
     expect(within(dock).getByRole('link', { name: 'Students' })).toHaveAttribute('aria-current', 'page')
     // Only the active place is current: the router's own match must not also mark Overview.
@@ -476,7 +478,7 @@ describe('Pushed', () => {
       secondaryAction: { label: 'Message', icon: Mail, onPress: message },
     })
     renderDock()
-    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    expect(screen.queryByRole('group')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument()
     const primary = screen.getByRole('button', { name: 'Take attendance' })
     expect(primary).toHaveAttribute('data-filled')
@@ -520,7 +522,7 @@ describe('Pushed', () => {
       primaryAction: { label: 'Message 3 guardians', onPress: message },
     })
     renderDock()
-    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    expect(screen.queryByRole('group')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Message 3 guardians' }))
     expect(message).toHaveBeenCalledTimes(1)
@@ -641,7 +643,7 @@ describe('The v2 frame (v2Frame): every role\'s places from the design, Calendar
     v2('/academics/exams', PRINCIPAL)
     renderDock()
     expect(row()).toHaveAttribute('data-dock', 'module')
-    const dock = screen.getByRole('navigation', { name: 'Academics sections' })
+    const dock = screen.getByRole('group', { name: 'Academics sections' })
     expect(linkNames(dock)).toEqual(['Overview', 'Students', 'Classes', 'Exams'])
     expect(within(dock).getByRole('link', { name: 'Exams' })).toHaveAttribute('aria-current', 'page')
   })
@@ -804,14 +806,41 @@ describe('A v2 list or record lays its own pieces in the dock (DK-16, kit contex
     expect(screen.queryByRole('menu')).toBeNull()
   })
 
-  it('a record with nothing to offer: Back, a quiet Today, Search; the shell\'s Back when the page names none', () => {
+  it("a record with nothing to offer: Back and Search, ends apart; the shell's Back when the page names none (2.0.2)", () => {
     v2('/academics/students/s-1', PRINCIPAL)
     state.canGoBack = true
     says({ shape: 'record', kind: 'Student' })
     renderDock()
-    expect(names()).toEqual(['Back', 'Today', 'Search'])
+    expect(names()).toEqual(['Back', 'Search'])
+    expect(row()).toHaveAttribute('data-ends')
+    expect(dockOwnsBack()).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     expect(router.back).toHaveBeenCalledOnce()
+  })
+
+  it('Go to Today stands right after Back for VoiceOver and the keyboard, and opens Today (kit skipToday)', () => {
+    v2('/academics/students/s-1', PRINCIPAL)
+    says({ shape: 'record', kind: 'Student', back: { label: 'Students', href: '/academics/students' } })
+    renderDock()
+    const skip = screen.getByRole('button', { name: 'Go to Today' })
+    expect(skip.previousElementSibling).toBe(screen.getByRole('button', { name: 'Back to Students' }))
+    expect(skip).toHaveClass('ef-dk-skip')
+    expect(skip).not.toHaveAttribute('data-dock-part')
+    fireEvent.click(skip)
+    expect(router.navigate).toHaveBeenCalledWith({ to: '/home' })
+  })
+
+  it('no Go to Today when Back already goes there, or when it closes', () => {
+    v2('/academics/students/s-1', PRINCIPAL)
+    says({ shape: 'record', kind: 'Student', back: { label: 'Today', href: '/home' } })
+    renderDock()
+    expect(screen.queryByRole('button', { name: 'Go to Today' })).toBeNull()
+    cleanup()
+    place?.release()
+    v2('/academics/students/s-1', PRINCIPAL)
+    says({ shape: 'record', kind: 'Student', back: { label: 'Close' } })
+    renderDock()
+    expect(screen.queryByRole('button', { name: 'Go to Today' })).toBeNull()
   })
 
   it('R-9: the vice principal never gets a money job, whatever the page publishes', () => {

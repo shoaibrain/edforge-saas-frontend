@@ -269,6 +269,8 @@
     "needYou_one": "{{label}} {{n}}, needs you",
     "needYou_other": "{{label}} {{n}}, need you",
     "back": "Back",
+    "main": "Main",
+    "goToday": "Go to Today",
     "backTo": "Back to {{place}}",
     "more": "More",
     "switcher": "Go to",

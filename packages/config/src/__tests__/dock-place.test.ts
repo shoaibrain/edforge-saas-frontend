@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import { getDockPlace, publishDockPlace, setDockOwnsSearch, subscribeDock, useDockOwnsSearch, useDockPlace, useDockPlaceValue, useFramePage, useFramePageValue, type DockPlace } from '../dock-place'
+import { getDockPlace, publishDockPlace, setDockOwnsBack, setDockOwnsSearch, subscribeDock, useDockOwnsBack, useDockOwnsSearch, useDockPlace, useDockPlaceValue, useFramePage, useFramePageValue, type DockPlace } from '../dock-place'
 
 const list: DockPlace = { shape: 'list', kind: 'Student' }
 
 afterEach(() => {
   setDockOwnsSearch(false)
+  setDockOwnsBack(false)
 })
 
 describe('publishDockPlace', () => {
@@ -67,6 +68,15 @@ describe('useDockOwnsSearch', () => {
     const { result } = renderHook(() => useDockOwnsSearch())
     expect(result.current).toBe(false)
     act(() => setDockOwnsSearch(true))
+    expect(result.current).toBe(true)
+  })
+})
+
+describe('useDockOwnsBack', () => {
+  it('follows the shell', () => {
+    const { result } = renderHook(() => useDockOwnsBack())
+    expect(result.current).toBe(false)
+    act(() => setDockOwnsBack(true))
     expect(result.current).toBe(true)
   })
 })

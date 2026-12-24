@@ -1,7 +1,8 @@
 /**
- * The context dock against the locked prototype (design 2.0.1, fde87b8): each
- * case is a screen whose dock kit contextDock drew, read from the prototype
- * on a phone and an iPad.
+ * The context dock against the prototype (design 2.0.2, ea1a77c): each case
+ * is a screen whose dock kit contextDock drew, read from the prototype on a
+ * phone and an iPad. 2.0.2: a page with Back never keeps the places, and with
+ * no job and no More it shows Back and Search alone.
  */
 import { describe, expect, it } from 'vitest'
 import { contextDock, type ContextBase, type ContextPiece } from '../phone-context-dock'
@@ -149,12 +150,12 @@ describe('a record', () => {
     expect(dock?.pieces).toHaveLength(2)
   })
 
-  it("nothing to offer: Back, a quiet Today, Search; the shell's Back when the page names none", () => {
-    expect(contextDock('phone', none, { shape: 'record' })?.pieces).toEqual([
-      { kind: 'back', back: null, close: false },
-      { kind: 'today-pill' },
-      { kind: 'search' },
-    ])
+  it("nothing to offer: Back and Search, nothing between them; the shell's Back when the page names none", () => {
+    for (const device of ['phone', 'ipad'] as const) {
+      const dock = contextDock(device, none, { shape: 'record' })
+      expect(dock?.pieces).toEqual([{ kind: 'back', back: null, close: false }, { kind: 'search' }])
+      expect(dock?.ends).toBe(true)
+    }
   })
 
   it('Back to Today with nothing else: Back and Search, no second Today', () => {
@@ -176,7 +177,7 @@ describe('a record', () => {
     })
   })
 
-  it("a record that keeps its places (a route on a driver's dock) lays the places between Back and Search", () => {
+  it("a page with Back never keeps its places, even when it asks to (a route on a driver's dock)", () => {
     // Back to Today beside Today goes, which leaves the places dock as it is.
     expect(
       contextDock('phone', root('route'), {
@@ -193,7 +194,20 @@ describe('a record', () => {
           places: true,
         })?.pieces,
       ),
-    ).toEqual(['back', 'tabs', 'search'])
+    ).toEqual(['back', 'search'])
+  })
+
+  it('iPad: a list reached by Back with a job lays no places beside its pill', () => {
+    expect(
+      kinds(
+        contextDock('ipad', module('students'), {
+          shape: 'list',
+          back: { label: 'Overview' },
+          places: true,
+          jobs: { 'Admit a student': { onPress: go } },
+        })?.pieces,
+      ),
+    ).toEqual(['back', 'pill', 'search'])
   })
 })
 

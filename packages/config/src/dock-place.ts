@@ -92,6 +92,7 @@ export interface DockPlaceHandle {
 interface DockStore {
   stack: { value: DockPlace }[]
   ownsSearch: boolean
+  ownsBack: boolean
   listeners: Set<() => void>
 }
 
@@ -99,7 +100,7 @@ const DOCK_KEY = '__edforgeDockPlace'
 
 function dockStore(): DockStore {
   const holder = globalThis as typeof globalThis & { [DOCK_KEY]?: DockStore }
-  holder[DOCK_KEY] ??= { stack: [], ownsSearch: false, listeners: new Set() }
+  holder[DOCK_KEY] ??= { stack: [], ownsSearch: false, ownsBack: false, listeners: new Set() }
   return holder[DOCK_KEY]
 }
 
@@ -226,6 +227,22 @@ export function dockOwnsSearch(): boolean {
 /** True while the dock's search circle is the page's search, so a list draws no search field of its own (DK-13). */
 export function useDockOwnsSearch(): boolean {
   return useSyncExternalStore(subscribeDock, dockOwnsSearch, dockOwnsSearch)
+}
+
+/** The shell says while the dock leads with Back (phone and iPad): a page with Back carries it there, never in its bar too. */
+export function setDockOwnsBack(on: boolean): void {
+  if (dockStore().ownsBack === on) return
+  dockStore().ownsBack = on
+  notifyDock()
+}
+
+export function dockOwnsBack(): boolean {
+  return dockStore().ownsBack
+}
+
+/** True while the dock's Back is the page's way back, so no bar draws a "‹ Students" of its own (design 2.0.2, DK-16). */
+export function useDockOwnsBack(): boolean {
+  return useSyncExternalStore(subscribeDock, dockOwnsBack, dockOwnsBack)
 }
 
 /** A v2 page's ask of the frame: the kit's page margins around it (kit `.page`); `wide` drops the max width (`.page.wide`). */
