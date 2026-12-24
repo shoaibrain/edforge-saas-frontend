@@ -99,6 +99,7 @@ export {
   FormField,
   Checkbox,
   CheckboxField,
+  ChoiceChips,
   Combobox,
   GradeRangeField,
   Input,
@@ -118,6 +119,8 @@ export {
   useFieldContext,
   type CheckboxFieldProps,
   type CheckboxProps,
+  type ChoiceChip,
+  type ChoiceChipsProps,
   type ComboboxProps,
   type FieldContextValue,
   type FieldProps,
@@ -501,6 +504,7 @@ export * from './components/page-kit'
 export * from './components/page-kit/conversation'
 export * from './components/page-kit/live'
 export * from './components/page-kit/queue'
+export * from './components/page-kit/search'
 export * from './components/page-kit/time'
 export * from './components/scheduling'
 export * from './components/school-paper'
