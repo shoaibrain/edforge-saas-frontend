@@ -24,6 +24,8 @@ import { discardSave, queuedSaves } from '@edforge/api-client/save-queue'
 const navigate = vi.hoisted(() => vi.fn())
 const search = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
 const higToast = vi.hoisted(() => vi.fn())
+/** The sample school draws the parts that aren't built yet; a test clears the set to see the live app. */
+const drawn = vi.hoisted(() => new Set<string>())
 const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() }))
 
 vi.mock('@tanstack/react-router', () => ({
@@ -38,6 +40,7 @@ vi.mock('@edforge/config/school-context-channel', async (importOriginal) => {
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'GENERIC' }) }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => SAMPLE.school.id }))
 vi.mock('../../components/staff', () => ({ GiveLoginDialog: () => <div role="dialog">give-login</div> }))
+vi.mock('@edforge/abac', async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()), useAcadFlag: (flag: string) => drawn.has(flag) }))
 vi.mock('sonner', () => ({ toast: toasts }))
 vi.mock('@edforge/ui', async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()), useHigToast: () => higToast }))
 
@@ -106,6 +109,8 @@ beforeEach(() => {
   navigate.mockReset()
   for (const f of Object.values(toasts)) f.mockReset()
   higToast.mockReset()
+  drawn.clear()
+  drawn.add('peopleCover').add('peopleStaffImport')
   puts = []
   server.use(
     http.put('/api/schools/:schoolId/staff-attendance/:date', async ({ request }) => {
@@ -158,13 +163,13 @@ describe('Staff on the sample school, by role', () => {
     })
   }
 
-  it('Add staff only for the admin and the principal, and no Import or More', async () => {
+  it('Add staff and Import only for the admin and the principal, and no More', async () => {
     for (const id of ['admin', 'principal', 'vice-principal', 'teacher']) {
       renderAs(id)
       await ready()
       const adds = screen.queryAllByRole('button', { name: /Add staff/ }).length > 0
       expect(adds).toBe(id === 'admin' || id === 'principal')
-      expect(screen.queryByRole('button', { name: /^Import/ })).toBeNull()
+      expect(screen.queryAllByRole('button', { name: /^Import/ }).length > 0).toBe(adds)
       expect(screen.queryByRole('button', { name: /^More/ })).toBeNull()
       cleanup()
     }
@@ -424,6 +429,17 @@ describe('Can’t sign in', () => {
     renderAs('principal')
     await ready()
     expect(preset(/Can't sign in/)).toBeNull()
+  })
+})
+
+describe('parts that are drawn and not built yet', () => {
+  it('the live app has no Import and no Find a cover, and still says which class has no cover', async () => {
+    drawn.clear()
+    renderAs('principal')
+    await dayRead()
+    await vi.waitFor(() => expect(card()!.textContent).toContain('has no cover'), { timeout: 5000 })
+    expect(screen.queryByRole('button', { name: 'Find a cover' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Import/ })).toBeNull()
   })
 })
 

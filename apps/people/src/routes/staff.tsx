@@ -14,13 +14,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import type { StaffAttendanceEntryDto } from '@aibrains/shared-types'
-import { Plus, UserPlus, Users } from 'lucide-react'
+import { Plus, Upload, UserPlus, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { retrySave, useWaitingSaves, type WaitingSave } from '@edforge/api-client/save-queue'
 import { useSchoolTimetable } from '@edforge/api-client/hooks'
 import { useTranslation } from '@edforge/i18n'
 import { addIsoDays, formatSchoolTime, localDigits, periodClockLabel, useSchoolSettings } from '@edforge/date-utils'
-import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
+import { useAcadFlag, useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import {
   Button,
   DataTable,
@@ -391,12 +391,21 @@ export default function StaffPage() {
   const state: ListStateKind | null = error ? 'error' : !ready ? 'loading' : empty ? 'empty' : rows.length === 0 ? 'filtered' : null
   // One filled button at a time: while the page asks for something (Try again, the empty state's Add staff), Add staff on top is quiet.
   const addKind = state === 'error' || state === 'empty' ? 'plain' : 'filled'
-  usePageActions(!phone && canAddStaff && leader ? [{ label: t('staffList.add'), short: t('staffList.phone.add'), kind: addKind, icon: UserPlus, onPress: addStaff }] : null)
+  const coverOn = useAcadFlag('peopleCover')
+  // There is no staff import yet, so where the flag is on Import is drawn and does nothing.
+  const importOn = useAcadFlag('peopleStaffImport') && canAddStaff
+  usePageActions(
+    !phone && canAddStaff && leader
+      ? [
+          ...(importOn ? [{ label: t('staffList.import'), short: t('staffList.import'), kind: 'plain' as const, icon: Upload, onPress: () => {} }] : []),
+          { label: t('staffList.add'), short: t('staffList.phone.add'), kind: addKind, icon: UserPlus, onPress: addStaff },
+        ]
+      : null,
+  )
 
   if (!schoolId) return null
 
   const q = url.query.q
-  // Import (plain, beside Add staff) and the empty state's "Import a spreadsheet" wait on a staff import endpoint, which the server doesn't have.
   const emptyCard = (
     <EmptyState
       icon={<Users />}
@@ -404,10 +413,18 @@ export default function StaffPage() {
       description={t('staffDir.empty.body')}
       action={
         canAddStaff ? (
-          <Button onClick={addStaff}>
-            <UserPlus className="h-4 w-4" aria-hidden="true" />
-            {t('staffList.add')}
-          </Button>
+          <span className="flex flex-wrap justify-center gap-2">
+            <Button onClick={addStaff}>
+              <UserPlus className="h-4 w-4" aria-hidden="true" />
+              {t('staffList.add')}
+            </Button>
+            {importOn && (
+              <Button variant="secondary">
+                <Upload className="h-4 w-4" aria-hidden="true" />
+                {t('staffDir.empty.import')}
+              </Button>
+            )}
+          </span>
         ) : undefined
       }
     />
@@ -444,6 +461,7 @@ export default function StaffPage() {
         rows={todayRows(onStaff, placeOf, awayOf, awayOrder)}
         asOf={!connected && figuresAt ? formatSchoolTime(new Date(figuresAt), { timeZone, language: i18n.language }) : undefined}
         coverOf={coverOf}
+        findCover={coverOn}
         // A step of its own in history, so Back returns to All.
         onSeeAll={() => void navigate({ to: '/staff', search: ((prev: Record<string, unknown>) => ({ ...prev, show: NOT_IN_PRESET })) as never })}
       />
@@ -533,7 +551,14 @@ export default function StaffPage() {
         descriptionBelow
         menu={
           canAddStaff && (
-            <PageActions primary={<TileButton solid={addKind === 'filled'} icon={<UserPlus />} onClick={addStaff}>{t('staffList.add')}</TileButton>} />
+            <PageActions
+              primary={
+                <>
+                  {importOn && <TileButton icon={<Upload />}>{t('staffList.import')}</TileButton>}
+                  <TileButton solid={addKind === 'filled'} icon={<UserPlus />} onClick={addStaff}>{t('staffList.add')}</TileButton>
+                </>
+              }
+            />
           )
         }
       />

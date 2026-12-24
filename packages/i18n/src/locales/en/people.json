@@ -786,7 +786,8 @@
       "noClassroom": "No classroom",
       "paused": "Paused",
       "lastSeen": "last seen {{when}}"
-    }
+    },
+    "import": "Import"
   },
   "staffLook": {
     "label": "Staff quick look",
@@ -2059,7 +2060,8 @@
     },
     "empty": {
       "title": "No staff added yet",
-      "body": "Add people one at a time. Each person can be given a login later."
+      "body": "Add people one at a time. Each person can be given a login later.",
+      "import": "Import a spreadsheet"
     },
     "filtered": {
       "match": "No staff match “{{q}}”. Try a name, or ",

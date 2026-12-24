@@ -42,6 +42,7 @@ vi.mock('@edforge/abac', async () => {
   const { createContext } = await import('react')
   return {
     ABACContext: createContext(null),
+    useAcadFlag: () => false,
     useIsTenantAdmin: () => roles.admin,
     useIsSchoolLead: () => roles.lead,
     usePermission: (action: string) => (action === 'view' ? true : action === 'manage' ? roles.decides : roles.adds),

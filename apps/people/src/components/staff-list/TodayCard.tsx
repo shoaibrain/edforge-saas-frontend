@@ -53,6 +53,7 @@ export function TodayCard({
   rows,
   asOf,
   coverOf,
+  findCover,
   onSeeAll,
 }: {
   counts: DayCounts
@@ -60,6 +61,8 @@ export function TodayCard({
   asOf?: string
   /** Who has each class of a person today; undefined while the timetable is unknown. */
   coverOf: (row: TodayRow['row']) => StaffCover | undefined
+  /** Whether Find a cover is shown (its page isn't built). */
+  findCover?: boolean
   onSeeAll: () => void
 }) {
   const { t, i18n } = useTranslation('people')
@@ -115,7 +118,7 @@ export function TodayCard({
                   </small>
                 ) : null}
               </span>
-              {gap && <FindCover offline={!!asOf} describedBy={needId} />}
+              {gap && findCover && <FindCover offline={!!asOf} describedBy={needId} />}
             </li>
           )
         })}
