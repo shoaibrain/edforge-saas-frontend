@@ -23,7 +23,7 @@
  */
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ChevronDown, PanelLeft, Search } from 'lucide-react'
-import { Avatar, BackPill, BarActionButtons, Sheet, TopBar as PhoneBar, Tooltip, cn, type TopBarBack, usePublishedPageActions, useShellScroll, useShellScrollPart } from '@edforge/ui'
+import { Avatar, BackPill, BarActionButtons, Sheet, TopBar as PhoneBar, Tooltip, cn, type TopBarBack, usePublishedPageActions, useShellScroll, useShellScrollPart, useBarLine } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { type PhoneChrome } from '@edforge/config/phone-chrome'
 import { openAccountSheet } from '@edforge/config/account-sheet'
@@ -177,6 +177,7 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
   const sections = useSections()
   const rootTitle = useRootTitle(chrome)
   const published = usePublishedPageActions()
+  const line = useBarLine()
   const actions = published && <BarActionButtons actions={published.actions} variant="phone" />
   const trailing =
     actions ? <span className="flex items-center gap-2">{actions}</span> : undefined
@@ -197,7 +198,7 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
   if (rootTitle !== null) {
     return (
       <>
-        <PhoneBar title={rootTitle} titled={titled} trailing={trailing} />
+        <PhoneBar title={rootTitle} titled={titled} trailing={trailing} line={line} />
         <header className="flex flex-col px-[max(1rem,var(--safe-left))] pb-4">
           <LargeTitle title={rootTitle} />
           <SchoolLine />

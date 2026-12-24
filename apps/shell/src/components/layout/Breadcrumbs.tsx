@@ -30,6 +30,7 @@ import { useAppStore } from '../../stores/app.store'
 import { phonePersona } from '../../lib/phone-persona'
 import { LEVEL_1, MODULE_PLACES, PORTAL_PLACES, hasModuleLevel, wideNavGroups } from '../../lib/persona-places'
 import type { PhonePersona } from '../../lib/phone-persona'
+import { isPlacePage, placeRouteAt, v2FrameOn, v2Role, type V2Role } from '../../config/nav-v2'
 
 // ============================================================================
 // ROUTE LABEL FALLBACKS
@@ -256,6 +257,21 @@ function personaTrail(trail: BreadcrumbItem[], persona: PhonePersona | null, t: 
     })
 }
 
+/**
+ * The v2 frame's trail: none on a page the role reaches as a place (Drive, Buses), no module crumb, and a crumb at a
+ * place reads the place's word ("Classes › Grade 9 A", design 2.0.2).
+ */
+function v2Trail(trail: BreadcrumbItem[], pathname: string, role: V2Role, t: (key: string, opts?: { defaultValue?: string }) => string): BreadcrumbItem[] {
+  if (isPlacePage(pathname)) return []
+  return trail
+    .filter((crumb) => crumb.isCurrentPage || !MODULE_ROOTS.has(crumb.path))
+    .map((crumb) => {
+      const place = crumb.isDynamic ? null : placeRouteAt(crumb.path, role)
+      if (!place) return crumb
+      return { ...crumb, label: place.labelKey ? t(`phoneTabs.${place.labelKey}`, { defaultValue: place.word }) : place.word }
+    })
+}
+
 export function Breadcrumbs() {
   const matches = useMatches()
   const { t: tNav } = useTranslation('nav')
@@ -386,7 +402,12 @@ export function Breadcrumbs() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [matches, tNav, named])
 
-  const breadcrumbs = useMemo(() => personaTrail(trail, persona, tNav), [trail, persona, tNav])
+  const role = v2FrameOn() ? v2Role(user, activeSchoolId) : null
+  const pathname = matches[matches.length - 1]?.pathname ?? '/'
+  const breadcrumbs = useMemo(
+    () => (role ? v2Trail(trail, pathname, role, tNav) : personaTrail(trail, persona, tNav)),
+    [trail, pathname, role, persona, tNav],
+  )
 
   // A trail of the page alone says nothing the title does not.
   if (breadcrumbs.length < 2) {
