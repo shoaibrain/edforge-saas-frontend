@@ -387,6 +387,11 @@ describe('privacy/person-data', () => {
     expect(findPersonData(`phone: '+977-${mobile}'`)).toEqual([`phone number ${mobile}`])
     expect(findPersonData(`call ${nanp}`)).toEqual([`phone number ${nanp}`])
     expect(findPersonData(`email: '${mail}'`)).toEqual([`email ${mail}`])
+    expect(findPersonData(`number: 'S-${id}'`)).toEqual([`id-like number ${id}`])
+  })
+
+  it('leaves the last part of a UUID alone', () => {
+    expect(findPersonData(`'7d4a1f9e-2b3c-4d5e-8f60-${'3246' + '92236306'}'`)).toEqual([])
   })
 
   it('passes invented filler numbers and reserved or own domains', () => {
@@ -397,8 +402,8 @@ describe('privacy/person-data', () => {
     expect(findPersonData(`lucide-react@0.468.0(react@19.2.5)`)).toEqual([])
   })
 
-  it('reads tests, fixtures, seeds, e2e and docs, and not shipped source', () => {
-    for (const p of ['apps/x/src/a.test.tsx', 'apps/x/src/__tests__/a.ts', 'test-utils/fixtures/s.ts', 'e2e/tests/a.spec.ts', 'docs/a.md', 'scripts/seed-school.mjs', 'README.md'])
+  it('reads tests, fixtures, seeds, mocks, test, golden and dev pages, e2e and docs, and not shipped source', () => {
+    for (const p of ['apps/x/src/a.test.tsx', 'apps/x/src/__tests__/a.ts', 'test-utils/fixtures/s.ts', 'e2e/tests/a.spec.ts', 'docs/a.md', 'scripts/seed-school.mjs', 'README.md', 'apps/shell/src/test/personas.ts', 'apps/shell/src/pages/_golden/staff.tsx', 'apps/shell/src/pages/dev/import/fixture.ts', 'apps/x/src/lib/mock-data.ts', 'apps/x/src/sampleRoster.tsx'])
       expect(isPersonDataScope(p)).toBe(true)
     for (const p of ['apps/x/src/page.tsx', 'packages/ui/src/index.ts', 'pnpm-lock.yaml', 'docs/shot.png'])
       expect(isPersonDataScope(p)).toBe(false)

@@ -288,7 +288,7 @@ export function isHeadingLike(tag, classString) {
  * A number counts as invented when it carries an obvious filler pattern: 0000, one digit four
  * times, two runs of a digit three times, an ascending run of four, or the 555 exchange.
  */
-const LONG_ID = /(?<![\w.#-])(\d{12,19})(?![\w.-])/g
+const LONG_ID = /(?<![\w.])(?<![0-9a-fA-F]{4}-)(\d{12,19})(?![\w.-])/g
 const MOBILE = /(?<![\w.#-])(?:\+?977[\s-]?)?(9[678]\d{8})(?!\d)/g
 const NANP = /(?<![\w.%+-])\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}(?!\d)/g
 const EMAIL = /[A-Za-z0-9._%+-]+@((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?:--[a-z0-9]+)?)(?![\w.-]*[A-Za-z0-9])/g
@@ -311,13 +311,17 @@ export function findPersonData(line) {
   return hits
 }
 
-/** Tests, fixtures, seeds, mocks, e2e and docs: where invented people live. */
+/**
+ * Tests, fixtures, seeds, mocks, test and golden pages, dev pages, e2e and docs: where invented
+ * people live. Accepted limits: short codes (ARS-style, 9 digits or fewer) pass, and any number
+ * holding a filler run (0000, 1234-style, 555, repeats) counts as filler.
+ */
 export function isPersonDataScope(path) {
   if (/(?:^|\/)node_modules\/|pnpm-lock\.yaml$|\.(?:png|jpe?g|webp|gif|ico|svg|woff2?|ttf|pdf|xlsx|lock)$/i.test(path)) return false
   return (
     /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(path) ||
-    /(?:^|\/)(?:__tests__|__mocks__|fixtures?|seeds?|test-utils|e2e|docs)\//.test(path) ||
-    /(?:^|\/)seed[^/]*\.[cm]?[jt]s$/.test(path) ||
+    /(?:^|\/)(?:__tests__|__mocks__|fixtures?|seeds?|test-utils|e2e|docs|test|_golden|dev)\//.test(path) ||
+    /(?:^|\/)(?:seed|fixture|mock|sample)[^/]*\.[cm]?[jt]sx?$/.test(path) ||
     /\.md$/.test(path)
   )
 }
