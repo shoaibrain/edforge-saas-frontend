@@ -38,6 +38,8 @@ export {
 
 export { useAcadFlag } from './acad-flag'
 export { useFinanceFlag } from './finance-flag'
+export { isListedSchool } from './listed-school'
+export { isSampleCapture } from './sample-capture'
 
 // Concessions (lowering what a family owes): Principal at the school or TenantAdmin
 export { isConcessionApprover, useIsConcessionApprover, useIsTenantAdmin } from './concession-approver'

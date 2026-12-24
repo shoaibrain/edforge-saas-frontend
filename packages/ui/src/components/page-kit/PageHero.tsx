@@ -23,6 +23,8 @@
 import { useId, type ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { cn, focusRing } from '../../utils'
+import { useIsPhone } from '../../hooks/useBreakpoint'
+import { PageSchoolLine } from '../hig/PageSchoolLine'
 import { Heading } from '../typography/Heading'
 import { BandAction } from './BandAction'
 
@@ -163,6 +165,8 @@ function DetailHero({ back, title, subtitle, state, steps, primary, secondary, m
 
 function PageHead({ variant, back, eyebrow, title, description, descriptionBelow, summary, primary, secondary, secondaryMenu, menu, className }: PageHeroProps) {
   const overview = variant === 'overview'
+  // A phone's title and school are the shell's bar or the phone frame; wider, this head draws them.
+  const phone = useIsPhone()
   const reasonId = useId()
   const reason = primary?.disabled && primary.reason ? reasonId : undefined
   const action = (round: boolean) =>
@@ -218,6 +222,7 @@ function PageHead({ variant, back, eyebrow, title, description, descriptionBelow
           </div>
         )}
       </div>
+      {!overview && !phone && <PageSchoolLine />}
       {description && descriptionBelow && <p className="m-0 mt-0.5 hidden text-sm tabular-nums text-[rgb(var(--text-secondary))] md:block">{description}</p>}
       {reason && (
         <span id={reasonId} className="mt-1 self-end text-right text-xs text-[rgb(var(--text-secondary))]">
