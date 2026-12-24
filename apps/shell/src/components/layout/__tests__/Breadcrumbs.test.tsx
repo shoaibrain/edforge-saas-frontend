@@ -119,6 +119,16 @@ describe('Breadcrumbs', () => {
       expect(words()).toEqual(['Classes', 'Grade 7 A'])
     })
 
+    it("weights the last crumb on every page but a record's", () => {
+      who.user = { globalRole: 'TenantAdmin', assignments: {} }
+      pathname = `/academics/classrooms/${INVOICE_ID}`
+      render(<Breadcrumbs />)
+      nameClassroom()
+      expect(screen.getByText('Grade 7 A')).toHaveClass('font-semibold')
+      act(() => void window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: INVOICE_ID, label: 'Grade 7 A', page: 'Details', record: true } })))
+      expect(screen.getByText('Details')).not.toHaveClass('font-semibold')
+    })
+
     it('a teacher reads the same trail; the class list takes the place word', () => {
       who.user = at('Teacher')
       pathname = `/academics/classrooms/${INVOICE_ID}`

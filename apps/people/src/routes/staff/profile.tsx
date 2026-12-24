@@ -123,7 +123,7 @@ export default function StaffProfilePage() {
   // The frame's trail names the person, and the page one level down.
   const crumbPage = page ? t(`staffProfile.pages.${page}`) : undefined
   useEffect(() => {
-    if (name) window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: staffId, label: name, page: crumbPage } }))
+    if (name) window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: staffId, label: name, page: crumbPage, record: true } }))
   }, [staffId, name, crumbPage])
 
   if (p.detail.isPending) {

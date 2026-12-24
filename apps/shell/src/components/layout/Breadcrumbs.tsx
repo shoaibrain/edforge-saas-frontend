@@ -204,6 +204,7 @@ interface BreadcrumbItem {
   isDynamic: boolean
   isNonNavigable: boolean
   routeId?: string
+  record?: boolean
 }
 
 // ============================================================================
@@ -213,21 +214,23 @@ interface BreadcrumbItem {
 /**
  * A remote names one URL segment (a person, a classroom) with `edforge:crumb`
  * { segment, label, page? }. `page` names what is open under that record without
- * an address of its own (`?state=`), as the last crumb.
+ * an address of its own (`?state=`), as the last crumb. `record`: the design
+ * draws the last crumb of a record's page at the weight of the rest.
  */
 const CRUMB_EVENT = 'edforge:crumb'
 
 interface CrumbName {
   label: string
   page?: string
+  record?: boolean
 }
 
 function useCrumbLabels(): Record<string, CrumbName> {
   const [labels, setLabels] = useState<Record<string, CrumbName>>({})
   useEffect(() => {
     const onCrumb = (e: Event) => {
-      const { segment, label, page } = (e as CustomEvent<{ segment?: string } & Partial<CrumbName>>).detail ?? {}
-      if (segment && label) setLabels((prev) => (prev[segment]?.label === label && prev[segment]?.page === page ? prev : { ...prev, [segment]: { label, page } }))
+      const { segment, label, page, record } = (e as CustomEvent<{ segment?: string } & Partial<CrumbName>>).detail ?? {}
+      if (segment && label) setLabels((prev) => (prev[segment]?.label === label && prev[segment]?.page === page ? prev : { ...prev, [segment]: { label, page, record } }))
     }
     window.addEventListener(CRUMB_EVENT, onCrumb)
     return () => window.removeEventListener(CRUMB_EVENT, onCrumb)
@@ -372,6 +375,7 @@ export function Breadcrumbs() {
         isDynamic,
         isNonNavigable,
         routeId: matchingRoute?.routeId,
+        record: named[segment]?.record,
       }
       const page = isCurrentPage ? named[segment]?.page : undefined
       if (!page) return [crumb]
@@ -438,7 +442,7 @@ export function Breadcrumbs() {
               {index > 0 && <span aria-hidden="true">›</span>}
               {crumb.isCurrentPage || crumb.isNonNavigable ? (
                 <span
-                  className="max-w-52 truncate"
+                  className={cn('max-w-52 truncate', crumb.isCurrentPage && !crumb.record && 'font-semibold text-[rgb(var(--text-primary))]')}
                   aria-current={crumb.isCurrentPage ? 'page' : undefined}
                   title={crumb.label}
                 >
