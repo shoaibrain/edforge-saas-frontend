@@ -267,7 +267,7 @@ export function MonthView({
                       <span
                         aria-hidden="true"
                         className={cn(
-                          'whitespace-nowrap px-1 tabular-nums',
+                          'whitespace-nowrap px-1 leading-4 tabular-nums',
                           small,
                           c.inMonth ? 'text-[rgb(var(--text-secondary))]' : 'text-[rgb(var(--cal-outside-text))]',
                         )}
@@ -327,7 +327,7 @@ export function MonthView({
               })}
             </div>
             {row && row.segments.length > 0 && (
-              <div className="pointer-events-none absolute inset-x-0 top-10 grid grid-cols-7 gap-y-1 px-1.5">
+              <div className="pointer-events-none absolute inset-x-0 top-14 grid grid-cols-7 gap-y-1 px-1.5">
                 {row.segments.map((s) => (
                   <div
                     key={`${s.item.id}-${w}`}

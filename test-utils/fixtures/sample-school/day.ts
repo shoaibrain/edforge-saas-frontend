@@ -25,7 +25,7 @@ import type {
   TimetablePeriodDto,
 } from '@aibrains/shared-types'
 import { SAMPLE, classByKey, name, relatedId, sampleStaff, sampleStudent, sectionDto, staffDto, staffNamed, studentNamed, studentsOf, userIdOf, type SampleClass, type SampleStaff } from '.'
-import { COVERS, ENROLLED_IN_ANOTHER_GRADE, HOMEROOM_ROLL, LEAVE_KIND, STUDENT_LEAVE_ASKED, STUDENT_LEAVE_KIND, LESSONS, NOT_IN_YET, PERIOD_MARKS, PLANNED_TODAY, PRESENT_TODAY, STAFF_LATE, STAFF_LIST, WEEK_EVENTS, seatsIn } from './drawn'
+import { COVERS, ENROLLED_IN_ANOTHER_GRADE, HOMEROOM_ROLL, LEAVE_KIND, STAFF_LEAVE_AHEAD, STUDENT_LEAVE_APPROVED, STUDENT_LEAVE_ASKED, STUDENT_LEAVE_KIND, STUDENT_LEAVE_REASON, TEACHER_LEAVE_CLASSES, LESSONS, NOT_IN_YET, PERIOD_MARKS, PLANNED_TODAY, PRESENT_TODAY, STAFF_LATE, STAFF_LIST, WEEK_EVENTS, seatsIn } from './drawn'
 
 const SCHOOL = SAMPLE.school.id
 const TENANT = SAMPLE.tenant.id
@@ -315,7 +315,7 @@ export const staffInOrder: readonly SampleStaff[] = [...listed, ...SAMPLE.staff.
 function leaveDto(id: string, staffId: string, words: string, over: Partial<LeaveRequestResponseDto> & Pick<LeaveRequestResponseDto, 'startDate' | 'endDate' | 'totalDays' | 'status' | 'createdAt'>): LeaveRequestResponseDto {
   return { leaveId: id, staffId, staffName: name(sampleStaff(staffId)), tenantId: TENANT, schoolId: SCHOOL, leaveType: LEAVE_KIND[words], durationType: 'full_day', updatedAt: over.createdAt, ...over }
 }
-/** The three away today, approved, and the three requests waiting. */
+/** The three away today, approved, the three requests waiting, and the three approved later in February. */
 export const STAFF_LEAVE: readonly LeaveRequestResponseDto[] = [
   ...SAMPLE.staffAway.map((a) => {
     const morning = a.reason.endsWith('morning')
@@ -326,17 +326,43 @@ export const STAFF_LEAVE: readonly LeaveRequestResponseDto[] = [
     })
   }),
   ...SAMPLE.staffLeaveWaiting.map((l) => leaveDto(l.id, l.staffId, l.type, { startDate: l.from, endDate: l.to, totalDays: l.schoolDays, status: 'pending', createdAt: at(l.askedOn, '08:00') })),
+  ...STAFF_LEAVE_AHEAD.map((l) => {
+    const { id } = staffNamed(l.name)
+    return leaveDto(leaveIdOf(id), id, l.type, { startDate: l.from, endDate: l.to, totalDays: daysBetween(l.from, l.to).filter(isSchoolDay).length, status: 'approved', approvedByName: SAMPLE.school.principal, createdAt: STAMP })
+  }),
 ]
 export const staffLeaveBetween = (from: string, to: string, status?: string | null) => STAFF_LEAVE.filter((l) => l.startDate <= to && l.endDate >= from && (!status || l.status === status))
 
-/** The five student leave requests waiting. */
-export const STUDENT_LEAVE: readonly StudentLeaveResponseDto[] = SAMPLE.studentLeaveWaiting.map((l) => {
+function studentLeaveDto(l: { id: string; studentId: string; type: string; from: string; to: string; days: number; askedAt: string }): StudentLeaveResponseDto {
   const family = SAMPLE.families.find((f) => f.studentIds.includes(l.studentId))!
+  const reason = STUDENT_LEAVE_REASON[name(sampleStudent(l.studentId))]
   return {
-    leaveId: l.id, schoolId: SCHOOL, studentId: l.studentId, fromDate: l.from, toDate: l.to, days: l.schoolDays, category: STUDENT_LEAVE_KIND[l.type], status: 'pending',
-    requestedVia: 'guardian', requestedBy: family.guardians[0].id, requestedAt: at(l.askedOn, STUDENT_LEAVE_ASKED[name(sampleStudent(l.studentId))] ?? '07:30'), version: 1,
+    leaveId: l.id, schoolId: SCHOOL, studentId: l.studentId, fromDate: l.from, toDate: l.to, days: l.days, category: STUDENT_LEAVE_KIND[l.type], ...(reason && { reason }), status: 'pending',
+    requestedVia: 'guardian', requestedBy: family.guardians[0].id, requestedAt: l.askedAt, version: 1,
   }
-})
+}
+/** The five student leave requests waiting, and the two approved. */
+export const STUDENT_LEAVE: readonly StudentLeaveResponseDto[] = [
+  ...SAMPLE.studentLeaveWaiting.map((l) => studentLeaveDto({ ...l, days: l.schoolDays, askedAt: at(l.askedOn, STUDENT_LEAVE_ASKED[name(sampleStudent(l.studentId))] ?? '07:30') })),
+  ...STUDENT_LEAVE_APPROVED.map((l): StudentLeaveResponseDto => {
+    const { id } = studentNamed(l.name)
+    const asked = studentLeaveDto({ ...l, id: relatedId(id, '1eaf0000'), studentId: id, days: daysBetween(l.from, l.to).filter(isSchoolDay).length, askedAt: STAMP })
+    return { ...asked, status: 'approved', decidedBy: SAMPLE.personas.find((p) => p.id === 'principal')!.userId, decidedAt: STAMP, version: 2 }
+  }),
+]
+
+/**
+ * The leave queue as the server answers it: a leader reads the school, a teacher only their own students,
+ * with the reason only on the ones they decide.
+ */
+export function studentLeaveQueue(view: 'leader' | 'teacher' | 'office', q: { status?: string | null; from?: string | null; to?: string | null } = {}): StudentLeaveResponseDto[] {
+  const classOf = (l: StudentLeaveResponseDto) => SAMPLE.classes.find((c) => c.id === sampleStudent(l.studentId).classId)!.key
+  const { decides, reads } = TEACHER_LEAVE_CLASSES
+  return STUDENT_LEAVE.filter((l) => (!q.status || l.status === q.status) && l.fromDate <= (q.to ?? '9999') && l.toDate >= (q.from ?? ''))
+    .filter((l) => view !== 'teacher' || classOf(l) === decides || classOf(l) === reads)
+    .map((l) => (view === 'leader' || (view === 'teacher' && classOf(l) === decides) ? l : { ...l, reason: undefined }))
+    .sort((a, b) => a.fromDate.localeCompare(b.fromDate) || a.leaveId.localeCompare(b.leaveId))
+}
 
 export function staffAttendanceDay(): StaffAttendanceDayDto {
   const out = new Set([...SAMPLE.staffAway.map((a) => a.staffId), ...SAMPLE.staffNotIn])
