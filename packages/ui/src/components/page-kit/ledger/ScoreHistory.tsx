@@ -24,7 +24,7 @@ export function ScoreHistory({ entries }: { entries: readonly ScoreHistoryEntry[
             {e.value}
           </span>
           <span className="flex flex-col gap-1">
-            <span className="text-sm leading-5">{e.what}</span>
+            <span className="text-phone-footnote leading-4.5">{e.what}</span>
             <span className="text-xs leading-4 text-[rgb(var(--text-tertiary))]">
               {e.when}
             </span>
