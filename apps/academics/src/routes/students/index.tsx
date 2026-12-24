@@ -70,7 +70,8 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
   const pending = useStudentTotal(schoolId, { status: 'pending' })
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as StudentsModuleSearch
-  const families = useFamilies(schoolId, { limit: 200 }, { enabled: !!schoolId })
+  // The same params as the list's own read (useStudentsData), so the tab count costs no second request.
+  const families = useFamilies(schoolId, { limit: 200, includeMembers: true }, { enabled: !!schoolId })
   const active = search.tab ?? 'students'
   const { format } = useSchoolDate()
   const today = schoolToday(getSchoolContext().resolvedSettings?.timezone)
