@@ -421,7 +421,7 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
         saved={saved}
         savedNote={savedNote}
         onAddReason={saved ? setWhy : undefined}
-        onCancel={saving ? undefined : cancel}
+        onCancel={cancel}
         viewerId={schoolId}
         timeZone={timeZone}
         leaveLine={leaveLines.length ? leaveLines.join(' · ') : undefined}
