@@ -42,7 +42,7 @@ export function dayWordOf(line: RegisterLine | undefined, attendanceOn: boolean)
   }
 }
 
-export const STAFF_PRESETS = ['in', 'leave', 'unmarked'] as const
+const STAFF_PRESETS = ['in', 'leave', 'unmarked'] as const
 export const CANT_SIGN_IN_PRESET = 'cantSignIn'
 /** Everyone who isn't in (away and not in yet): the Today card's See all, with no preset button of its own. */
 export const NOT_IN_PRESET = 'notIn'

@@ -46,7 +46,7 @@ export function validateStaffSearch(raw: Raw): StaffSearch {
   }
 }
 
-export const PROFILE_TABS = ['overview', 'work', 'leave', 'records', 'access', 'history'] as const
+const PROFILE_TABS = ['overview', 'work', 'leave', 'records', 'access', 'history'] as const
 export type ProfileTab = (typeof PROFILE_TABS)[number]
 
 /** The person's page on a desktop shows four tabs: leave joins records, and history joins access. The URL keeps all six values so links and the phone pages still work. */

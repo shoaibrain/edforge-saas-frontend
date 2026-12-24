@@ -13,7 +13,7 @@ export interface Days {
 }
 
 /** A day up to a year away can be picked; past it a mistyped year would count thousands of days. */
-export const ASK_AHEAD_DAYS = 400
+const ASK_AHEAD_DAYS = 400
 
 /** Tomorrow, the last two school days of next week, and all of next week. One that falls on no school day is left out. */
 export function dayPresets(today: string, schoolDays: readonly number[]): { tomorrow?: Days; end?: Days; week?: Days } {
