@@ -39,6 +39,19 @@ describe('screens a change reaches (G-7)', { timeout: 30_000 }, () => {
     }
   })
 
+  it('a golden capture is reached through its golden page, and other /dev routes are still not captures', () => {
+    const golden = {
+      screens: {
+        'shell-table-students@golden-table': { status: 'mapped', route: '/dev/golden/table' },
+        'shell-today-today@golden-time': { status: 'mapped', route: '/dev/golden/time' },
+        'kit-table-default': { status: 'mapped', route: '/dev/table' },
+      },
+    }
+    expect((reached(['apps/shell/src/pages/_golden/table/index.tsx'], golden) as Hit[]).map((r) => r.id)).toEqual(['shell-table-students@golden-table'])
+    expect((reached(['apps/shell/src/pages/_golden/GoldenPage.tsx'], golden) as Hit[]).map((r) => r.id).sort()).toEqual(['shell-table-students@golden-table', 'shell-today-today@golden-time'])
+    expect((reached(['package.json'], golden) as Hit[]).map((r) => r.id).sort()).toEqual(['shell-table-students@golden-table', 'shell-today-today@golden-time'])
+  })
+
   it('a test-only or unrelated file reaches nothing', () => {
     expect(reached(['scripts/ci/gate.sh', 'docs/README.md', 'apps/people/src/routes/staff.test.tsx', 'apps/people/README.md'], map)).toEqual([])
   })
