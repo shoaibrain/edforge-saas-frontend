@@ -139,6 +139,8 @@ export const landmarks = (arg) => {
   const crumbLevels = crumbNav ? levels(crumbNav) : []
   const crumbs = crumbNav ? Math.max(1, crumbLevels.length) : 0
   const crumbIds = crumbLevels.map((el) => el.textContent.trim()).filter((t) => /\b[0-9a-f]{8}-[0-9a-f]{4}-|\b[a-z]{2,5}[- _]0\d{1,}\b/i.test(t))
+  // The words of each level, numbers kept: "8 B" is another class than "5 A".
+  const crumbWords = crumbLevels.map((el) => el.textContent.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()).filter(Boolean).join(' > ')
   const navLinks = all(document.body, 'nav a, aside a, nav button, aside button, [role=navigation] a, [role=tablist] [role=tab], .dock a, .dock button, [data-dock] a, [data-dock] button').filter((el) => !el.closest('[aria-label*=readcrumb i]') && !el.closest(MAIN))
   // Text nodes joined with spaces, so "All" + "12" in two spans reads as one would say it.
   const spoken = (el) => {
@@ -304,6 +306,51 @@ export const landmarks = (arg) => {
     if (attr) return el.getAttribute(attr[1]) ?? ''
     return /^"(.*)"$/.exec(content)?.[1] ?? ''
   }
+  // A shortcut is drawn as a key cap, or starts with a modifier key; either may be written by CSS.
+  const SHORTCUT = /^([⌘⌃⌥⇧]+|(ctrl|cmd|alt)\+?)[^\s]{1,6}$/
+  const keys = []
+  const key = (el, text) => {
+    const k = text.replace(/\s+/g, '').toLowerCase()
+    if (k && (el.matches('kbd') || SHORTCUT.test(k))) keys.push(k)
+  }
+  // A face's circle and the letters in it, or the letters it would draw where it holds a picture
+  // instead: the sample school may show either. Whose face it is stays data.
+  // Initials drawn in a 100-unit square: paths of a 1000-unit font at `scale`.
+  const initialsPicture = (img) => {
+    const src = img.getAttribute?.('src') ?? ''
+    if (!src.startsWith('data:image/svg+xml')) return 0
+    const svg = decodeURIComponent(src.split('#')[0])
+    return svg.includes('viewBox="0 0 100 100"') && svg.includes('<path') ? +(/scale\(([\d.]+)\)/.exec(svg)?.[1] ?? 0) * 10 : 0
+  }
+  const faces = new Map()
+  const pictures = new Map()
+  const faceLook = (into, face, el) => {
+    const cs = getComputedStyle(el)
+    const look = { disc: Math.round(face.getBoundingClientRect().width), size: Math.round(parseFloat(cs.fontSize) * 2) / 2, weight: +cs.fontWeight }
+    into.set(JSON.stringify(look), look)
+  }
+  for (const face of all(document.body, FACE)) {
+    if (face.matches('[data-parity-face]')) continue
+    let lettered = false
+    for (const el of [face, ...face.querySelectorAll('*')]) {
+      const drawn = ['::before', '::after'].map((p) => getComputedStyle(el, p).content).map((c) => (c === 'none' ? '' : generated(el, c))).join('')
+      const written = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('')
+      if (!/\p{L}/u.test(written + drawn) || !visible(el)) continue
+      lettered = true
+      faceLook(faces, face, el)
+    }
+    if (!lettered && face.matches('img') && !initialsPicture(face) && visible(face)) faceLook(pictures, face, face)
+  }
+  // The design draws most initials into a picture, so its letters are read from the drawing.
+  for (const img of all(document.body, 'img')) {
+    const scale = initialsPicture(img)
+    if (!scale) continue
+    const disc = Math.round(img.getBoundingClientRect().width)
+    const look = { disc, size: Math.round(disc * scale * 2) / 2, weight: 600 }
+    faces.set(JSON.stringify(look), look)
+  }
+  // A heading over a group of rows: its whole row in a table, else the heading itself.
+  const groupHeights = page('[scope=rowgroup], h3').map((el) => Math.round((el.closest('tr') ?? el).getBoundingClientRect().height))
   for (const el of document.body.querySelectorAll('*')) {
     if (el.closest(`script, style, template, svg, ${FACE}`) || !visible(el)) continue
     const cs = getComputedStyle(el)
@@ -329,13 +376,18 @@ export const landmarks = (arg) => {
       if (ps.content === 'none' || ps.display === 'none' || ps.visibility === 'hidden') continue
       const opacity = Math.round(fade(el) * parseFloat(ps.opacity) * 20) / 20
       // Words drawn by CSS (a shortcut kept out of a button's text) are words on the screen.
-      if (/[\p{L}\p{N}]/u.test(generated(el, ps.content))) type(ps, opacity)
+      if (/[\p{L}\p{N}]/u.test(generated(el, ps.content))) {
+        type(ps, opacity)
+        if (!el.matches('kbd')) key(el, generated(el, ps.content))
+      }
       const look = surface(ps, parseFloat(ps.width) || 0, parseFloat(ps.height) || 0, running.includes(pseudo), opacity)
       if (!look) continue
       surfaceLooks.set(JSON.stringify(look), look)
       tally('surface', look, el)
     }
     if ([...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) type(cs, fade(el))
+    if (el.matches('kbd')) key(el, el.textContent.trim() || ['::before', '::after'].map((p) => generated(el, getComputedStyle(el, p).content)).join(''))
+    else if (!el.closest('kbd')) key(el, [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(''))
     const r = el.getBoundingClientRect()
     const look = surface(cs, r.width, r.height, running.includes(null), fade(el), () => behind(el))
     if (!look) continue
@@ -348,6 +400,11 @@ export const landmarks = (arg) => {
     ground,
     title: h1 ? { ...box(h1), ...font(h1) } : null,
     crumbs,
+    crumbWords,
+    keys: keys.sort(),
+    faces: [...faces.values()],
+    pictureFaces: [...pictures.values()],
+    groupHeights,
     crumbIds: [...new Set(crumbIds)],
     nav: navLinks.length,
     navLabels: navLinks.map(word).sort(),
@@ -383,7 +440,7 @@ export const landmarks = (arg) => {
  */
 const CRITICAL = new Set([
   'title font', 'section heading font', 'column header font', 'row text font', 'page ground',
-  'filled buttons', 'filled button names', 'breadcrumb', 'breadcrumb shows an id', 'navigation entries', 'navigation names',
+  'filled buttons', 'filled button names', 'breadcrumb', 'breadcrumb words', 'breadcrumb shows an id', 'key hints', 'face initials', 'group headings', 'navigation entries', 'navigation names',
   'columns', 'presets', 'tabs in the page', 'segments', 'sheets', 'cards on the page', 'section headings', 'fixed words',
   'text styles', 'surface styles', 'icon styles', 'looks outside rows', 'row pitch', 'People figure',
 ])
@@ -447,6 +504,19 @@ export function compareStructure(d, r, opt) {
     check(name, !missing.length && !extra.length, missing.length || extra.length ? `has ${say(missing)}` : a.length, missing.length || extra.length ? `has ${say(extra)}` : b.length)
   }
   check('breadcrumb', d.crumbs === r.crumbs, d.crumbs ? `${d.crumbs} levels` : 'none', r.crumbs ? `${r.crumbs} levels` : 'none')
+  if (d.crumbs === r.crumbs) check('breadcrumb words', d.crumbWords === r.crumbWords, d.crumbWords, r.crumbWords)
+  if (d.keys?.length || r.keys?.length) counted('key hints', d.keys ?? [], r.keys ?? [])
+  const DF = d.faces ?? [], RF = r.faces ?? []
+  if (DF.length || RF.length) {
+    const sameFace = (a, b) => near(a.disc, b.disc, 1) && near(a.size, b.size, T.fontSize) && a.weight === b.weight
+    const only = (xs, ys) => xs.filter((x) => !ys.some((y) => sameFace(x, y))).map((f) => `${f.size}/${f.weight} in a ${f.disc}px circle`)
+    const missing = only(DF, [...RF, ...(r.pictureFaces ?? [])]), extra = only(RF, [...DF, ...(d.pictureFaces ?? [])])
+    check('face initials', !missing.length && !extra.length, missing.length ? say(missing) : `${DF.length} sizes`, extra.length ? say(extra) : `${RF.length} sizes`)
+  }
+  if (d.groupHeights?.length || r.groupHeights?.length) {
+    const a = d.groupHeights ?? [], b = r.groupHeights ?? []
+    check('group headings', a.length === b.length && a.every((h, i) => near(h, b[i], T.height)), a.join(' '), b.join(' '))
+  }
   if (r.crumbIds.length) check('breadcrumb shows an id', false, 'names', say(r.crumbIds))
   check('navigation entries', d.nav === r.nav, d.nav, r.nav)
   counted('navigation names', d.navLabels, r.navLabels)

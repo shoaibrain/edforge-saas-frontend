@@ -308,3 +308,55 @@ describe('a link drawn as a button', () => {
     expect(read(button).words).toContain('open full page')
   })
 })
+
+describe('what a verifier planted and the judge let through', () => {
+  const failed = (design: string, app: string) =>
+    compareStructure(read(`<main>${design}</main>`), read(`<main>${app}</main>`), calibration.structure).failed.filter((c) => c.critical).map((c) => c.name)
+
+  const crumbs = (here: string) => `<nav aria-label="Breadcrumb"><a href="#">Classes</a><span>${here}</span></nav>`
+
+  it('wrong words in the breadcrumb, a number or a letter alike', () => {
+    expect(failed(crumbs('8 B'), crumbs('8 B'))).not.toContain('breadcrumb words')
+    expect(failed(crumbs('8 B'), crumbs('5 A'))).toContain('breadcrumb words')
+    expect(failed(crumbs('8 B'), crumbs('5 B'))).toContain('breadcrumb words')
+    expect(failed(crumbs('8 B'), '<nav aria-label="Breadcrumb"><ol><li><a href="#">Classes</a></li><li>/ 8 B</li></ol></nav>')).not.toContain('breadcrumb words')
+  })
+
+  it('a key hint that is missing or wrong', () => {
+    const design = '<button>Search<kbd>⌘K</kbd></button>'
+    expect(failed(design, '<button>Search<kbd><span>⌘</span><span>K</span></kbd></button>')).not.toContain('key hints')
+    expect(failed(design, '<button>Search</button>')).toContain('key hints')
+    expect(failed(design, '<button>Search<kbd>⌘J</kbd></button>')).toContain('key hints')
+    expect(failed(design, '<button>Search<span>Ctrl K</span></button>')).toContain('key hints')
+  })
+
+  it('face initials of another size', () => {
+    const face = (size: number, tag = 'class="ef-av"') => `<span ${tag} style="font-size: ${size}px; font-weight: 600">AB</span>`
+    expect(failed(face(14), face(14, 'data-avatar="initials"'))).not.toContain('face initials')
+    expect(failed(face(14), face(12, 'data-avatar="initials"'))).toContain('face initials')
+    expect(failed(face(11), face(9))).toContain('face initials')
+    const picture = '<img class="ef-av" style="font-size: 12px; font-weight: 600">'
+    expect(failed(picture, face(12))).not.toContain('face initials')
+    expect(failed(picture, face(14))).toContain('face initials')
+    // The stubbed disc is 200px wide: letters at .36 of it are 72px.
+    const drawn = `<img alt="" src="data:image/svg+xml,${encodeURIComponent('<svg viewBox="0 0 100 100"><g transform="scale(.036)"><path d="M0 0"/></g></svg>')}">`
+    expect(failed(drawn, face(72))).not.toContain('face initials')
+    expect(failed(drawn, face(61))).toContain('face initials')
+    expect(failed(drawn, '')).toContain('face initials')
+  })
+
+  it('a heading over a group of rows of another height', () => {
+    const table = (tall: number) => `<table><tbody><tr><th scope="rowgroup">Grade 3</th></tr><tr><th scope="rowgroup" data-h="${tall}">Grade 4</th></tr></tbody></table>`
+    const measure = Element.prototype.getBoundingClientRect
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      const h = this.matches('tr') ? this.querySelector('[data-h]')?.getAttribute('data-h') : null
+      return h ? ({ ...measure.call(this), height: +h } as DOMRect) : measure.call(this)
+    }
+    try {
+      expect(failed(table(41), table(41))).not.toContain('group headings')
+      expect(failed(table(41), table(35))).toContain('group headings')
+    } finally {
+      Element.prototype.getBoundingClientRect = measure
+    }
+  })
+})
