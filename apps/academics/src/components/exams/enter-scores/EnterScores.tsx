@@ -441,7 +441,11 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
   const examName = s.exam?.examName ?? ''
   const head =
     dev === 'desktop' ? (
-      <PageHead title={title} sub={examName} />
+      <PageHead
+        title={title}
+        sub={examName}
+        actions={canEdit ? <Button variant="gray" onClick={() => void navigate({ to: '/classrooms/$sectionId/marks/bring', params: { sectionId }, search: s.exam ? { exam: s.exam.examId } : {} })}>{k('bring')}</Button> : undefined}
+      />
     ) : (
       <p className="m-0 mb-4 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{(dev === 'phone' ? `${title} · ` : '') + examName}</p>
     )

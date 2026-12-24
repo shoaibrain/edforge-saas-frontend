@@ -57,6 +57,7 @@ const CourseDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "a
 const CourseCreatePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-curriculum" */ './routes/curriculum/create'), 'CourseCreatePage')
 const CourseEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-curriculum" */ './routes/curriculum/$courseId.edit'), 'CourseEditPage')
 const EnterScoresPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms/$sectionId.marks'), 'EnterScoresPage')
+const BringScoresPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms/$sectionId.marks.bring'), 'BringScoresPage')
 const ClassroomsModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms'), 'ClassroomsModule')
 const ClassroomDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms/$sectionId'), 'ClassroomDetailPage')
 const SectionCreatePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms/create'), 'SectionCreatePage')
@@ -209,6 +210,15 @@ const takeAttendanceRoute = createRoute({
     validateSearch: parseTakeAttendanceSearch,
 })
 
+// Bring scores in: /classrooms/$sectionId/marks/bring?exam=
+const classroomBringRoute = createRoute({
+    getParentRoute: () => classroomsLayoutRoute,
+    path: '/$sectionId/marks/bring',
+    component: BringScoresPage,
+    validateSearch: (search: Record<string, unknown>): { exam?: string } =>
+        typeof search.exam === 'string' && search.exam.trim() ? { exam: search.exam.trim() } : {},
+})
+
 // Old academics URLs (scheduling, gradebooks, courses…) are answered by the
 // shell's legacy table (apps/shell/src/router/legacy-redirects.ts, S2-02).
 
@@ -302,6 +312,7 @@ const routeTree = rootRoute.addChildren([
         classroomEditRoute,
         classroomMarksRoute,
         takeAttendanceRoute,
+        classroomBringRoute,
         classroomDetailRoute,
     ]),
     examsRoute,
