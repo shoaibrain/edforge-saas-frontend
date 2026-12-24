@@ -177,3 +177,25 @@ export function formatRelativeDate(
   });
   return withTime(monthDay);
 }
+
+/**
+ * What a bill charges, as the server counts it: net of what was taken off. A
+ * written-off bill charges only what was paid on it; a cancelled or draft bill
+ * charges nothing.
+ */
+export function billedChargeOf(bill: {
+  status: string
+  grandTotal?: number
+  amountPaid?: number
+  amountCredited?: number
+}): number {
+  if (bill.status === 'cancelled' || bill.status === 'draft') return 0
+  if (bill.status === 'written_off') return bill.amountPaid ?? 0
+  return Math.round(((bill.grandTotal ?? 0) - (bill.amountCredited ?? 0)) * 100) / 100
+}
+
+/** Whether a bill counts among a family's bills: issued and charging something, a written-off one only if something was paid. */
+export function isBilled(bill: { status: string; amountPaid?: number }): boolean {
+  if (bill.status === 'cancelled' || bill.status === 'draft') return false
+  return bill.status !== 'written_off' || (bill.amountPaid ?? 0) > 0
+}

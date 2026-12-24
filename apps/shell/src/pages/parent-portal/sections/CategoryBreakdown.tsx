@@ -9,7 +9,7 @@
 import { useMemo } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { ContentSection, AnimatedProgressBar } from '@edforge/ui'
-import type { Invoice } from '@edforge/types'
+import { isBilled, type Invoice } from '@edforge/types'
 
 export interface CategoryBreakdownProps {
   invoices?: Invoice[]
@@ -37,7 +37,7 @@ export function CategoryBreakdown({
 
     // Aggregate line items by description (fee type name)
     const map = new Map<string, number>()
-    for (const inv of invoices) {
+    for (const inv of invoices.filter(isBilled)) {
       if (!inv.lineItems) continue
       for (const item of inv.lineItems) {
         const name = item.description || 'Other'
