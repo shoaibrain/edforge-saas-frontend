@@ -249,7 +249,7 @@ export function placeContract(place) {
   const literalList = (n, what) => {
     const v = unwrap(n)
     if (v && ts.isArrayLiteralExpression(v) && v.elements.every((e) => ts.isStringLiteralLike(e))) return v.elements.map((e) => e.text)
-    problems.push(`${where}: ${what} must be a literal array of names ([\'admin\', ...]), so the gate reads exactly what the app imports`)
+    problems.push(`${where}: ${what} must be a literal array of names (['admin', ...]), so the gate reads exactly what the app imports`)
     return []
   }
   let roles = null
