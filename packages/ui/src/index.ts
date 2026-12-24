@@ -10,6 +10,7 @@ export { cn, focusRing, focusRingInset } from './utils'
 
 // Components
 export { Button, buttonVariants, type ButtonProps } from './components/Button'
+export { Segmented, type SegmentedProps, type SegmentedOption } from './components/Segmented'
 export { IconButton, type IconButtonProps } from './components/IconButton'
 export {
   FileMark,
@@ -20,8 +21,6 @@ export {
   type FileMarkState,
   type PdfActionProps,
 } from './components/PdfAction'
-export * from './components/import-kit'
-export * from './components/stream-kit'
 export {
   Card,
   CardHeader,
@@ -165,9 +164,6 @@ export {
   type SaveBarState,
 } from './components/states'
 export { Tabs, SegmentedControl, type TabItem, type TabsProps } from './components/Tabs'
-
-// The table kit (FS-13, R-48): one DataTable for every list, filled by a table sheet (DT-6)
-export * from './components/table'
 
 // Lists: the URL, the ListSpec, selection and states the table kit and the hand-drawn lists share
 export {
@@ -334,9 +330,6 @@ export {
   type HeatState,
 } from './components/calendar'
 
-// Scheduling: the bell ribbon (SET-A6)
-export * from './components/scheduling'
-
 // Portal Primitives
 export { ContentSection, type ContentSectionProps } from './components/ContentSection'
 export { DashedDivider, type DashedDividerProps } from './components/DashedDivider'
@@ -472,19 +465,7 @@ export {
   type SelectionAction,
 } from './components/header-zone'
 
-// Page kit: hero band, month strip, pill filters, quick look, backend-pending
-export * from './components/page-kit'
-
-// Apple HIG phone primitives (#717 PR-A): page frame, grouped lists, card rows,
-// search and filter sheets, forms and save bar, status choice, Today card.
-export * from './components/hig'
-
-// FR-1..FR-3 (FS-12): how fresh a block's figures are, and a save waiting in place.
-export * from './components/fresh'
 export type { StatusTone as HigStatusTone } from './components/hig/tones'
-
-// Attendance by faces (RollCall RC-1..RC-8)
-export * from './components/attendance'
 
 // Hooks
 export { useFocusTrap } from './hooks/useFocusTrap'
@@ -507,12 +488,20 @@ export {
   type PresenceSummaryItem,
 } from './components/PresenceDot'
 
-// Two-person request (owner's decision, 17 Dec): one proposes, another decides
-export * from './components/two-person-request'
-// School paper (SP-1..SP-6): what a school hands out, in the school's brand
-export * from './components/school-paper'
-
-// The calendar engine (S1): kinds and layers (CL-8) and the feed contract modules register into.
+// Kits exported whole, sorted by path. Add a kit's line in its sorted place, never at the end.
+export * from './components/attendance'
 export * from './components/calendar/engine'
-// Papers and files: the document parts (S1-parts)
+export * from './components/calendar/views'
+export * from './components/fresh'
+export * from './components/hig'
+export * from './components/icons'
+export * from './components/import-kit'
+export * from './components/page-kit'
+export * from './components/page-kit/conversation'
+export * from './components/page-kit/time'
 export * from './components/papers'
+export * from './components/scheduling'
+export * from './components/school-paper'
+export * from './components/stream-kit'
+export * from './components/table'
+export * from './components/two-person-request'

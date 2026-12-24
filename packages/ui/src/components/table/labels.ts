@@ -24,6 +24,15 @@ export interface TableLabels {
   select: string
   done: string
   deselectAll: string
+  showSay: (say: string) => string
+  showAllOf: (count: number | undefined, noun: string) => string
+  ofTotal: (count: number) => string
+  showWhich: (noun: string) => string
+  showN: (count: number, noun: string) => string
+  showThese: (noun: string) => string
+  nothingMatches: string
+  waiting: (list: string, count: number) => string
+  offlineCounts: string
 }
 
 /** The kit's words, `common.table` in en and ne (no inline English: the namespace is always loaded). */
@@ -58,6 +67,15 @@ export function useTableLabels(): TableLabels {
       select: t('table.select'),
       done: t('table.done'),
       deselectAll: t('table.deselectAll'),
+      showSay: (say) => t('table.showSay', { say }),
+      showAllOf: (count, noun) => (count === undefined ? t('table.showAllOf', { n: '', noun }).replace('  ', ' ') : t('table.showAllOf', { n: n(count), noun })),
+      ofTotal: (count) => t('table.ofTotal', { n: n(count) }),
+      showWhich: (noun) => t('table.showWhich', { noun }),
+      showN: (count, noun) => t('table.showN', { n: n(count), noun }),
+      showThese: (noun) => t('table.showThese', { noun }),
+      nothingMatches: t('table.nothingMatches'),
+      waiting: (list, count) => t('table.waiting', { list, count }),
+      offlineCounts: t('table.offlineCounts'),
     }
   }, [t, lang])
 }
