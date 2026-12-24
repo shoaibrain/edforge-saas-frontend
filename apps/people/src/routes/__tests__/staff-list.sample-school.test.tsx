@@ -8,7 +8,7 @@
  * with coarse Active words and never a time, attendance or a login state (D-19, R-64).
  */
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
-import { render, screen, cleanup, within, fireEvent } from '@testing-library/react'
+import { waitFor, render, screen, cleanup, within, fireEvent } from '@testing-library/react'
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import { initI18n } from '@edforge/i18n'
 import { http, HttpResponse } from 'msw'
@@ -18,6 +18,7 @@ import type { StaffAttendanceEntryDto } from '@aibrains/shared-types'
 import { SAMPLE, samplePersona } from '../../../../../test-utils/fixtures/sample-school'
 import { staffAttendanceDay } from '../../../../../test-utils/fixtures/sample-school/day'
 import { resetViewport, setDesktop, setPhone } from '../../../../../test-utils/phone'
+import { getDockPlace } from '@edforge/config/dock-place'
 import { AsPersona, type Persona } from '../../__tests__/as-persona'
 import { discardSave, queuedSaves } from '@edforge/api-client/save-queue'
 
@@ -162,6 +163,17 @@ describe('Staff on the sample school, by role', () => {
       expect(screen.queryByRole('button', { name: /Add staff/ })).toBeNull()
     })
   }
+
+  it('gives a way back to Today to everyone whose places do not include Staff', async () => {
+    renderAs('teacher')
+    await waitFor(() => expect(getDockPlace()).toMatchObject({ shape: 'list', back: { href: '/home' } }))
+  })
+
+  it('keeps the places for the vice principal', async () => {
+    renderAs('vice-principal')
+    await waitFor(() => expect(getDockPlace()?.kind).toBe('Staff'))
+    expect(getDockPlace()?.back).toBeUndefined()
+  })
 
   it('Add staff and Import only for the admin and the principal, and no More', async () => {
     for (const id of ['admin', 'principal', 'vice-principal', 'teacher']) {
