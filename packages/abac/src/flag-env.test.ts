@@ -11,7 +11,7 @@ async function flagOn(): Promise<boolean> {
   const { useFinanceFlag } = await import('./finance-flag')
   const value = { user: { tenantId: 'someone-else' } } as never
   const wrapper = ({ children }: { children: React.ReactNode }) => createElement(ABACContext.Provider, { value }, children)
-  return renderHook(() => useFinanceFlag('finCheques'), { wrapper }).result.current
+  return renderHook(() => useFinanceFlag('finS5Contracts'), { wrapper }).result.current
 }
 
 afterEach(() => {
@@ -21,7 +21,7 @@ afterEach(() => {
 
 describe('the flag overrides come from the build environment', () => {
   it('turns a finance flag on from VITE_FINANCE_UI_FLAG_OVERRIDES', async () => {
-    vi.stubEnv('VITE_FINANCE_UI_FLAG_OVERRIDES', '{"finCheques":"all"}')
+    vi.stubEnv('VITE_FINANCE_UI_FLAG_OVERRIDES', '{"finS5Contracts":"all"}')
     expect(await flagOn()).toBe(true)
   })
 

@@ -18,6 +18,8 @@ import { fileURLToPath } from 'node:url'
 const REPO = fileURLToPath(new URL('..', import.meta.url))
 export const MOCKED_API = 'http://localhost:9999'
 export const NOTE = 'capture-flags.json'
+/** The mark the mocked build writes into the app (apps/shell/bundler/sample-build.ts): 'sample' flags are on where it is. */
+export const SAMPLE_MARK = 'edforge-sample-parts'
 export const TURBO_FLAGS = '--env-mode=loose --cache=local:,remote:'
 
 export function sampleTenantId(repo = REPO) {
@@ -56,6 +58,7 @@ export function check(dir, env, sample = sampleTenantId()) {
   for (const f of files(dir)) {
     const text = readFileSync(f, 'utf8')
     if (text.includes(sample) || text.includes(hash)) out.push(`${f.slice(dir.length + 1)} carries the sample school`)
+    if (text.includes(SAMPLE_MARK)) out.push(`${f.slice(dir.length + 1)} carries the sample-parts mark: 'sample' flags would be on`)
   }
   return out
 }
@@ -70,7 +73,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     for (const p of problems) console.error(`  FATAL: ${p}`)
     if (problems.length) process.exit(1)
   } else if (mode === 'note') {
-    if (isMockedBuild(process.env)) writeFileSync(join(dir, NOTE), JSON.stringify({ sampleSchoolInternal: internalIds(process.env).includes(sampleTenantId()) }) + '\n')
+    if (isMockedBuild(process.env)) writeFileSync(join(dir, NOTE), JSON.stringify({ sampleSchoolInternal: internalIds(process.env).includes(sampleTenantId()), sampleParts: true }) + '\n')
   } else {
     console.error('usage: capture-flags.mjs env | check <dir> | note <dir>')
     process.exit(2)

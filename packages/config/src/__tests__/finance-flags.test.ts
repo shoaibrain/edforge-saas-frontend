@@ -8,7 +8,8 @@ describe('finance flag allowlist', () => {
     expect(isFinanceFlagOn('finS5Contracts', 't-1', [])).toBe(false)
     expect(isFinanceFlagOn('finS5Contracts', 't-1', [tenantHash('t-1')])).toBe(true)
     expect(isFinanceFlagOn('finS5Contracts', 't-2', [tenantHash('t-1')])).toBe(false)
-    expect(isFinanceFlagOn('finCheques', 't-1', [tenantHash('t-1')])).toBe(true)
+    expect(isFinanceFlagOn('finCheques', 't-1', [tenantHash('t-1')])).toBe(false) // the server answers no cheques switch yet
+    expect(isFinanceFlagOn('finCheques', 't-1', [tenantHash('t-1')], FINANCE_UI_FLAGS, false, { finCheques: true })).toBe(true)
     expect(isFinanceFlagOn('finCheques', 't-2', [tenantHash('t-1')])).toBe(false)
   })
 
