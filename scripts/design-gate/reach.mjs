@@ -239,22 +239,71 @@ function privateFiles(component, pages) {
  */
 export function placeContract(place) {
   const file = join(ROOT, 'apps/shell/src/pages/v2', place, 'roles.ts')
-  if (!existsSync(file)) return { roles: [], units: null }
-  const src = readFileSync(file, 'utf8')
-  const list = (text) => [...(text ?? '').matchAll(/['"]([a-z0-9-]+)['"]/g)].map((m) => m[1])
-  const roles = list(/\broles\b[^=]*=\s*\[([^\]]*)\]/.exec(src)?.[1])
-  const body = /\bunits\b[^=]*=\s*\{([\s\S]*?)\}\s*(?:as\s+const\s*)?(?:;|$)/m.exec(src)?.[1]
-  if (body === undefined) return { roles, units: null }
-  const units = {}
-  for (const m of body.matchAll(/['"]?([a-z0-9-]+)['"]?\s*:\s*\[([^\]]*)\]/g)) units[m[1]] = list(m[2])
-  return { roles, units }
+  if (!existsSync(file)) return { roles: [], units: null, problems: [] }
+  const where = `pages/v2/${place}/roles.ts`
+  const sf = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
+  const problems = []
+  const unwrap = (n) => (n && (ts.isAsExpression(n) || ts.isSatisfiesExpression(n) || ts.isParenthesizedExpression(n)) ? unwrap(n.expression) : n)
+  // The gate reads the contract without running the app, so it must be written out: a literal array of role
+  // names, and an object literal of screen id -> literal array. Anything computed is refused, never guessed.
+  const literalList = (n, what) => {
+    const v = unwrap(n)
+    if (v && ts.isArrayLiteralExpression(v) && v.elements.every((e) => ts.isStringLiteralLike(e))) return v.elements.map((e) => e.text)
+    problems.push(`${where}: ${what} must be a literal array of names ([\'admin\', ...]), so the gate reads exactly what the app imports`)
+    return []
+  }
+  let roles = null
+  let units = null
+  for (const st of sf.statements) {
+    if (!ts.isVariableStatement(st) || !st.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) continue
+    for (const d of st.declarationList.declarations) {
+      if (!ts.isIdentifier(d.name)) continue
+      if (d.name.text === 'roles') roles = literalList(d.initializer, '`roles`')
+      if (d.name.text === 'units') {
+        const o = unwrap(d.initializer)
+        if (!o || !ts.isObjectLiteralExpression(o)) {
+          problems.push(`${where}: \`units\` must be an object literal of screen id -> literal array of roles`)
+          units = {}
+          continue
+        }
+        units = {}
+        for (const prop of o.properties) {
+          if (!ts.isPropertyAssignment(prop) || !(ts.isStringLiteralLike(prop.name) || ts.isIdentifier(prop.name))) {
+            problems.push(`${where}: each unit is \`'<screen id>': [roles]\`, nothing computed or spread`)
+            continue
+          }
+          units[prop.name.text] = literalList(prop.initializer, `unit ${prop.name.text}`)
+        }
+      }
+    }
+  }
+  const named = /\bexport\b[^;]*\b(roles|units)\b/.test(sf.text)
+  if (roles === null && named) problems.push(`${where}: export \`roles\` as \`export const roles = [...]\``)
+  return { roles: roles ?? [], units, problems }
 }
 
-/** Whether the capture's unit (its screen, for its role) is switched on in the place's v2 page. */
-function unitOn(contract, id, persona) {
-  if (!contract.roles.includes(persona)) return false
+/**
+ * The v2 role the app shows a map persona (config/nav-v2.ts v2Role): the persona's backend role through
+ * map.json `personas`, then the role switch. A librarian or a driver signs in as Staff, so the app shows
+ * them the staff page; null (a visitor) never sees a v2 page.
+ */
+let ROLE_OF = null
+export function runtimeRole(persona, personas) {
+  if (!ROLE_OF) {
+    const src = readFileSync(join(ROOT, 'apps/shell/src/config/nav-v2.ts'), 'utf8')
+    const body = /export function v2Role[\s\S]*?\n}/.exec(src)?.[0] ?? ''
+    ROLE_OF = new Map([...body.matchAll(/case '([A-Za-z]+)':\s*return '([a-z-]+)'/g)].map((m) => [m[1], m[2]]))
+    const admin = /globalRole === '([A-Za-z]+)'\) return '([a-z-]+)'/.exec(body)
+    if (admin) ROLE_OF.set(admin[1], admin[2])
+  }
+  return ROLE_OF.get(personas?.[persona] ?? '') ?? null
+}
+
+/** Whether the capture's unit (its screen, for the role the app shows it) is switched on in the place's v2 page. */
+function unitOn(contract, id, role) {
+  if (!role || !contract.roles.includes(role)) return false
   if (!contract.units) return true
-  return (contract.units[id.split('--')[0]] ?? []).includes(persona)
+  return (contract.units[id.split('--')[0]] ?? []).includes(role)
 }
 
 function pageOf(pages, route) {
@@ -269,17 +318,28 @@ function pageOf(pages, route) {
 export function roleProblems(map, contractOf = placeContract) {
   const pages = pageFiles()
   const out = []
+  const places = new Map()
   for (const [id, e] of Object.entries(map.screens)) {
     if (!e.route || !e.persona || e.route.startsWith('/dev/') || goldenKey(id)) continue
     const page = pageOf(pages, shape(e.route.split('?')[0]))
     if (!page?.place) continue
     const c = contractOf(page.place)
-    const on = unitOn(c, id, e.persona)
+    const role = runtimeRole(e.persona, map.personas)
+    const on = unitOn(c, id, role)
     const built = e.status !== 'not built yet'
     const where = `pages/v2/${page.place}/roles.ts`
-    if (on && !built) out.push(`${id}: ${id.split('--')[0]} is on for ${e.persona} in ${where}, but this capture is "not built yet". Map every state and device of the unit, or switch it off`)
-    if (built && !on) out.push(`${id}: mapped, but ${id.split('--')[0]} is not on for ${e.persona} in ${where}, so ${e.route} doesn't draw it from the v2 page`)
+    const who = role && role !== e.persona ? `${e.persona} (the app shows ${role})` : e.persona
+    if (!places.has(page.place)) places.set(page.place, { c, where, mapped: new Set() })
+    if (built && on) places.get(page.place).mapped.add(role)
+    if (on && !built) out.push(`${id}: ${id.split('--')[0]} is on for ${who} in ${where}, but this capture is "not built yet". Map every state and device of the unit, or switch it off`)
+    if (built && !on) out.push(`${id}: mapped, but ${id.split('--')[0]} is not on for ${who} in ${where}, so ${e.route} doesn't draw it from the v2 page`)
+  }
+  const v2 = join(ROOT, 'apps/shell/src/pages/v2')
+  if (existsSync(v2)) for (const place of readdirSync(v2)) if (!places.has(place) && existsSync(join(v2, place, 'roles.ts'))) places.set(place, { c: contractOf(place), where: `pages/v2/${place}/roles.ts`, mapped: new Set() })
+  for (const [, { c, where, mapped }] of places) {
+    out.push(...(c.problems ?? []))
     if (c.units) for (const unit of Object.keys(c.units)) if (!Object.keys(map.screens).some((k) => k.split('--')[0] === unit)) out.push(`${where}: unit ${unit} is no screen id in map.json`)
+    for (const role of c.roles) if (!mapped.has(role)) out.push(`${where}: ${role} is shown the v2 page, but no capture of it there is mapped, so nothing it sees is scored`)
   }
   return [...new Set(out)]
 }
@@ -293,7 +353,8 @@ export function offUnits(map, contractOf = placeContract) {
       const page = pageOf(pages, shape(e.route.split('?')[0]))
       if (!page?.place) return false
       const c = contractOf(page.place)
-      return c.roles.includes(e.persona) && !unitOn(c, id, e.persona)
+      const role = runtimeRole(e.persona, map.personas)
+      return !!role && c.roles.includes(role) && !unitOn(c, id, role)
     })
     .map(([id]) => id)
 }
@@ -322,7 +383,7 @@ export function reached(changed, map, contractOf = placeContract) {
       // kit change doesn't hold every unbuilt page, but reshaping one through its components does.
       // A unit switched off is drawn by the old page, or not at all (roleProblems and offUnits hold roles.ts
       // to that), so the v2 folder is not its own: the page being built for other units doesn't hold it.
-      const v2dir = page.place && !unitOn(contractOf(page.place), id, e.persona) ? join(ROOT, 'apps/shell/src/pages/v2', page.place) + '/' : null
+      const v2dir = page.place && !unitOn(contractOf(page.place), id, runtimeRole(e.persona, map.personas)) ? join(ROOT, 'apps/shell/src/pages/v2', page.place) + '/' : null
       const own = page.files.filter((f) => /\/src\/(pages|routes|features)\//.test(f) && !(v2dir && f.startsWith(v2dir))).flatMap((f) => [f, ...(/\/src\/(pages|routes|features)\/[^/]+\//.test(f) ? [dirname(f) + '/'] : [])])
       const priv = privateFiles(page.files[0], pages)
       const hit = [...targets].find((t) => priv.has(t) || own.some((o) => (o.endsWith('/') ? t.startsWith(o) : t === o)))

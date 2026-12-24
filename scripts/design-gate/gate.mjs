@@ -272,12 +272,15 @@ if (RUN_DESIGN) {
     const dir = join(OUT, 'off-units')
     spawnSync('node', [join(ROOT, 'scripts/design-parity/run.mjs'), 'off-units', dir], { cwd: ROOT, stdio: PUBLIC ? ['ignore', 'ignore', 'inherit'] : 'inherit', env: { ...process.env, DESIGN_OFF_UNITS: off.join(',') } })
     const file = join(dir, 'off-units.jsonl')
-    const rows = new Map((existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []).map((r) => [r.id, r]))
+    const map = JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8'))
+    const rows = new Map((existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []).map((r) => [`${r.id}|${r.device}`, r]))
     for (const id of off) {
-      const r = rows.get(id)
-      if (!r) lines.push(`${id}: switched off, and its proof didn't run (see the run above)`)
-      else if (r.problem) lines.push(`${id}: switched off for ${r.persona}, but ${r.problem}`)
-      else if (r.opens) opensLines.push(`${id}: switched off for ${r.persona}; its button opens ${r.opens}`)
+      for (const d of map.screens[id]?.devices ?? []) {
+        const r = rows.get(`${id}|${d}`)
+        if (!r) lines.push(`${id} ${d}: switched off, and its proof didn't run (see the run above)`)
+        else if (r.problem) lines.push(`${id} ${d}: switched off for ${r.persona}, but ${r.problem}`)
+        else if (r.opens) opensLines.push(`${id} ${d}: switched off for ${r.persona}; its button opens ${r.opens}`)
+      }
     }
   }
   if (lines.length) failures.push(`place roles: ${lines.length}`)
