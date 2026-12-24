@@ -65,6 +65,8 @@ export const landmarks = (arg) => {
     if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.right < 0 || r.left > innerWidth) return false
     const cs = getComputedStyle(el)
     if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return false
+    // A clear parent hides its words too (the phone bar's title until the large one scrolls under it).
+    for (let n = el.parentElement; n; n = n.parentElement) if (+getComputedStyle(n).opacity === 0) return false
     // Text for screen readers only (a 1px clipped span, as the design's .sr) is not what the eye reads.
     if ((r.width <= 1 && r.height <= 1) || /^rect\(0(px)?[ ,]/.test(cs.clip) || cs.clipPath === 'inset(50%)') return false
     if (kit && !el.closest(MAIN) && el.closest(FRAME)) return false
@@ -193,6 +195,8 @@ export const landmarks = (arg) => {
     // The design draws a dock place as a button; it goes to a place, so it reads as the link the app uses.
     // Only the dock's places: every other button, in the dock too, stays a button.
     if (r?.matches('.dock button.tab')) return 'a'
+    // The kit's scrolled phone title is a span that opens the list's sheet on a tap; the app draws a button.
+    if (!r && el.closest('.pbar.pl-sub.glassy .inl')) return 'button'
     return r ? (r.getAttribute('role') ?? r.tagName.toLowerCase()) : 'text'
   }
   // A person's circle, photo or initials, is a face: whose it is and how it is dimmed is data.
