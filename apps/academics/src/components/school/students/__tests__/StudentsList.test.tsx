@@ -154,6 +154,13 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     expect(screen.getAllByRole('checkbox').length).toBeGreaterThan(0)
   })
 
+  it('says "enrolled" when All holds someone who left, so the two figures do not read as one', async () => {
+    data.value = list([...ROWS, row('0511', 'Jack', 'Adams', '8', 'A', { leftThisYear: true }, { status: 'withdrawn' })])
+    await show()
+    expect(screen.getByText('5 students enrolled · Winter term')).toBeInTheDocument()
+    expect(preset(/^All6$/)).toBeInTheDocument()
+  })
+
   it('the quick look calls the parent for a leader and masks the phone for anyone else', async () => {
     search.value = { sel: '0412' }
     const { unmount } = await show()

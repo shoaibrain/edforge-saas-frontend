@@ -216,8 +216,11 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   const myClasses = teacherSections.length
   const count = Math.max(total, data.total ?? 0)
   // The school's figure is its enrolled students (the approved screen, L-15): a student who left is not counted, so it waits for every page.
+  // All counts everyone listed, so when the two differ the line says which one this is.
   const complete = data.total === null || total >= data.total
-  const enrolled = complete ? data.rows.filter((r) => !isSecond(r) && statusGroup(r.student.status) === 'active').length : null
+  const listed = data.rows.filter((r) => !isSecond(r))
+  const enrolled = complete ? listed.filter((r) => statusGroup(r.student.status) === 'active').length : null
+  const allEnrolled = enrolled === listed.length
   // A list that couldn't load has no count: "0 students" would claim the school has none.
   const failed = err != null && total === 0
   const sub = empty || failed
@@ -229,8 +232,8 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
         : enrolled === null
           ? data.termName ?? undefined
           : data.termName
-            ? t('studentsList.sub', { count: enrolled, n: formatNumber(enrolled), term: data.termName })
-            : t('studentsList.subNoTerm', { count: enrolled, n: formatNumber(enrolled) })
+            ? t(allEnrolled ? 'studentsList.sub' : 'studentsList.subEnrolled', { count: enrolled, n: formatNumber(enrolled), term: data.termName })
+            : t(allEnrolled ? 'studentsList.subNoTerm' : 'studentsList.subEnrolledNoTerm', { count: enrolled, n: formatNumber(enrolled) })
 
   // The approved frame's error card stands alone: no head actions while the list couldn't load.
   // Admit a student is the admin's and the principal's; Import students sits beside it on a desktop.
@@ -329,7 +332,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
             rows={rows}
             url={url}
             counts={state === 'loading' ? undefined : counts}
-            total={data.rows.filter((r) => !isSecond(r)).length}
+            total={listed.length}
             matching={rows.length}
             selection={selection}
             groups={groups}
