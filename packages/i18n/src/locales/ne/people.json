@@ -1998,7 +1998,8 @@
       "email": "इमेल",
       "active": "सक्रिय",
       "away": "बाहिर",
-      "back": "फर्कने"
+      "back": "फर्कने",
+      "goesTo": "कक्षा कोसँग"
     },
     "none": "छैन",
     "day": {
@@ -2047,7 +2048,8 @@
       "record": "बिदा राख्नुहोस्",
       "message": "सन्देश",
       "active": "सक्रिय",
-      "away": "बाहिर"
+      "away": "बाहिर",
+      "goesTo": "कक्षा कोसँग"
     },
     "bulk": {
       "giveLogins": "लगइन दिनुहोस्",
@@ -2117,6 +2119,22 @@
     "markFailed": "{{name}} लाई भित्र चिनो लगाउन सकिएन।",
     "markFailedRest": "केही पनि सुरक्षित भएन।",
     "tryAgain": "फेरि प्रयास गर्नुहोस्",
-    "undoFailed": "{{name}} को चिनो फिर्ता गर्न सकिएन।"
+    "undoFailed": "{{name}} को चिनो फिर्ता गर्न सकिएन।",
+    "cover": {
+      "goes": "{{classes}} {{name}} सँग",
+      "go": "{{classes}} {{name}} सँग",
+      "to": "{{classes}} {{name}} सँग",
+      "and": "{{a}} र {{b}}",
+      "withSubject": "{{label}} {{subject}}",
+      "noClasses": "कक्षा छैन",
+      "needs": "{{what}} मा कसैले पढाउँदैन",
+      "needsRoom": "{{room}} को {{what}} मा कसैले पढाउँदैन",
+      "allBut": "{{what}} बाहेक सबै कक्षामा कोही छ।",
+      "still_one": "एउटा कक्षामा अझै कोही चाहिन्छ।",
+      "still_other": "{{n}} कक्षामा अझै कोही चाहिन्छ।",
+      "inPeriod": "{{period}} मा",
+      "find": "कोही खोज्नुहोस्",
+      "needsConnection": "इन्टरनेट चाहिन्छ"
+    }
   }
 }

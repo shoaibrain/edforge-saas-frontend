@@ -17,6 +17,7 @@ import type { StaffAttendanceEntryDto } from '@aibrains/shared-types'
 import { Plus, UserPlus, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { retrySave, useWaitingSaves, type WaitingSave } from '@edforge/api-client/save-queue'
+import { useSchoolTimetable } from '@edforge/api-client/hooks'
 import { useTranslation } from '@edforge/i18n'
 import { addIsoDays, formatSchoolTime, localDigits, periodClockLabel, useSchoolSettings } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
@@ -56,6 +57,7 @@ import {
   awayKindOf,
   backOf,
   buildRegister,
+  classLabelOf,
   dayCounts,
   dayPlaceOf,
   dayWordOf,
@@ -68,6 +70,7 @@ import {
   leaveToday,
   matchesSearch,
   presetCounts,
+  staffCoverOf,
   todayRows,
   type DayPlace,
   type DayWord,
@@ -195,6 +198,26 @@ export default function StaffPage() {
       return jobWords(role, r.staff.title)
     },
     [t],
+  )
+  // Who has each class of the people who aren't in, from the whole school's timetable today.
+  const timetable = useSchoolTimetable(schoolId, today, { canRead: leader })
+  const byId = useMemo(() => new Map(onStaff.map((r) => [r.id, r])), [onStaff])
+  const labels = useMemo(() => new Map(onStaff.flatMap((r) => r.teaching.classrooms.map((c) => [c.sectionId, classLabelOf(c)] as const))), [onStaff])
+  const clock = clockNow(timeZone)
+  const coverOf = useCallback(
+    (r: PersonRow) =>
+      placeOf(r) === 'in'
+        ? undefined
+        : staffCoverOf(timetable.data, r.id, {
+            labelOf: (p) => labels.get(p.sectionId) || p.sectionName,
+            now: clock,
+            isOut: (id) => {
+              const x = byId.get(id)
+              return !!x && placeOf(x) !== 'in'
+            },
+            nameOf: (id) => byId.get(id)?.name,
+          }),
+    [placeOf, timetable.data, labels, clock, byId],
   )
   const departments = useMemo(() => departmentsOf(onStaff), [onStaff])
   const loginable = useCallback((rows: readonly PersonRow[]) => rows.filter((r) => r.login === 'none' && canGiveLogin(r.staff)), [])
@@ -330,11 +353,12 @@ export default function StaffPage() {
           const b = awayOf(r).back
           return b ? words.back(b) : ''
         },
+        coverOf,
         markIn: canMark ? markInCell : undefined,
       }),
     // giveLogins reads the selection through its ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, leader, admin, attendanceOn, departments, jobOf, wordOf, seenOf, activeOf, classroomsReady, loginable, pressed, awayOf, words, canMark, markInCell],
+    [t, leader, admin, attendanceOn, departments, jobOf, wordOf, seenOf, activeOf, classroomsReady, loginable, pressed, awayOf, words, coverOf, canMark, markInCell],
   )
 
   const url = useTableUrlState(raw as Record<string, unknown>, go, sheet)
@@ -365,7 +389,7 @@ export default function StaffPage() {
   if (!schoolId) return null
 
   const q = url.query.q
-  // Import (plain, beside Add staff) and the empty state's "Import a spreadsheet" wait on a staff import desk and endpoint, which don't exist yet.
+  // Import (plain, beside Add staff) and the empty state's "Import a spreadsheet" wait on a staff import endpoint, which the server doesn't have.
   const emptyCard = (
     <EmptyState
       icon={<Users />}
@@ -412,6 +436,7 @@ export default function StaffPage() {
         counts={dayCounts(onStaff, placeOf)}
         rows={todayRows(onStaff, placeOf, awayOf)}
         asOf={!connected && figuresAt ? formatSchoolTime(new Date(figuresAt), { timeZone, language: i18n.language }) : undefined}
+        coverOf={coverOf}
         // A step of its own in history, so Back returns to All.
         onSeeAll={() => void navigate({ to: '/staff', search: ((prev: Record<string, unknown>) => ({ ...prev, show: NOT_IN_PRESET })) as never })}
       />
@@ -433,7 +458,7 @@ export default function StaffPage() {
             key={open.id}
             row={open}
             today={today}
-            leader={leader ? { word: wordOf(open), seen: seenOf(open), away: preset === 'leave' && placeOf(open) === 'away' ? words.line(awayOf(open).away, awayOf(open).back) : undefined } : undefined}
+            leader={leader ? { word: wordOf(open), seen: seenOf(open), ...(preset === 'leave' && placeOf(open) === 'away' && { away: words.line(awayOf(open).away, awayOf(open).back), cover: coverOf(open) }) } : undefined}
             active={leader ? undefined : activeOf(open)}
             classesKnown={classroomsReady}
             onClose={closeOpen}

@@ -1,6 +1,7 @@
 /**
  * People › Staff (design 2.0.1, people-staff-staff) on the US sample school, Alder Ridge, on its
- * sample day (Wednesday, February 10, 2027 at 10:48 AM): 48 staff, 44 in, 3 away, 1 not marked.
+ * sample day (Wednesday, February 10, 2027 at 10:48 AM): 48 staff, 44 in, 3 away, 1 not marked,
+ * each class of the people who aren't in covered but Paige Lawson's Art, 6 A, in Period 2.
  * Each of the ten personas signs in through the real ABAC context, and the page reads the sample
  * school over MSW. Leaders (admin, principal, vice principal) get the Today card, the day's
  * presets and exact times; the admin alone gets Can't sign in; everyone else gets the directory
@@ -13,8 +14,9 @@ import { initI18n } from '@edforge/i18n'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../../../../test-utils/mocks/server'
 import { sampleSchoolHandlers } from '../../../../../test-utils/mocks/sample-school'
+import type { StaffAttendanceEntryDto } from '@aibrains/shared-types'
 import { SAMPLE, samplePersona } from '../../../../../test-utils/fixtures/sample-school'
-import { SAMPLE_DAY, SAMPLE_LEAVE, sampleDay, type SampleDay } from '../../../../../test-utils/mocks/people/sample-day'
+import { staffAttendanceDay } from '../../../../../test-utils/fixtures/sample-school/day'
 import { resetViewport, setDesktop, setPhone } from '../../../../../test-utils/phone'
 import { AsPersona, type Persona } from '../../__tests__/as-persona'
 import { discardSave, queuedSaves } from '@edforge/api-client/save-queue'
@@ -56,7 +58,12 @@ const LEADERS = ['admin', 'principal', 'vice-principal']
 
 vi.setConfig({ testTimeout: 20_000 })
 
-let day: SampleDay
+/** The sample day as the design draws it: three away, Paige Lawson not in, two with no login yet. */
+const AWAY = ['Allison Porter', 'Ryan Doyle', 'Jasmine Garcia']
+const NO_LOGIN = ['Rebecca Sanders', 'Walter Dawson']
+
+/** Every PUT of the day the page sent, in order; the sample school answers them. */
+let puts: Array<{ entries: StaffAttendanceEntryDto[]; expectedVersion?: number }>
 
 function renderAs(id: string) {
   const p = PERSONAS.find((x) => x.id === id)!
@@ -96,8 +103,13 @@ beforeEach(() => {
   search.value = {}
   navigate.mockReset()
   for (const f of Object.values(toasts)) f.mockReset()
-  day = sampleDay()
-  server.use(...day.handlers, ...sampleSchoolHandlers())
+  puts = []
+  server.use(
+    http.put('/api/schools/:schoolId/staff-attendance/:date', async ({ request }) => {
+      puts.push((await request.clone().json()) as (typeof puts)[number])
+    }),
+    ...sampleSchoolHandlers(),
+  )
 })
 
 afterEach(() => {
@@ -168,44 +180,72 @@ describe('the sample day adds up', () => {
     expect(counts[0]).toBe(counts[1] + counts[2] + counts[3])
   })
 
-  it('the card puts Paige Lawson first, then each away row by kind and back date, never a reason or a cover claim', async () => {
+  it('the card puts Paige Lawson first with her class that has no cover, then who has each away person’s classes', async () => {
     renderAs('principal')
     await ready()
     await dayRead()
+    await vi.waitFor(() => expect(within(card()!).getAllByRole('listitem')[0].textContent).toContain('has no cover'), { timeout: 5000 })
     const rows = within(card()!).getAllByRole('listitem').map((li) => li.textContent)
-    expect(rows[0]).toBe('Paige LawsonNot in yet')
-    expect(rows.slice(1).sort()).toEqual(['Allison PorterSick leave · back tomorrow, Feb 11', 'Jasmine GarciaMorning off · back today', 'Ryan DoyleTraining · back Tuesday, Feb 16'])
-    const text = document.body.textContent ?? ''
-    for (const reason of SAMPLE_DAY.reasons) expect(text).not.toContain(reason)
-    expect(text).not.toMatch(/Every class is covered|covered except|Find a cover/)
+    expect(rows[0]).toBe('Paige LawsonNot in yetArt, 6 A, Period 2 in Room 107 has no coverFind a cover')
+    expect(rows.slice(1).sort()).toEqual([
+      'Allison PorterSick leave · back tomorrow, Feb 115 A goes to Kyle Lindgren',
+      'Jasmine GarciaMorning off · back today11 B goes to Angelina Turner',
+      'Ryan DoyleTraining · back Tuesday, Feb 1610 A goes to Paige Young, 11 B Science to Walter Lawson',
+    ])
+    expect(card()!.querySelectorAll('p')[1].textContent).toBe('Every class is covered except Art, 6 A, in Period 2.')
+    const find = within(card()!).getByRole('button', { name: 'Find a cover' })
+    expect(find.getAttribute('aria-disabled')).toBeNull()
+    expect(document.getElementById(find.getAttribute('aria-describedby')!)!.textContent).toBe('Art, 6 A, Period 2 in Room 107 has no cover')
+    fireEvent.click(find)
+    expect(navigate).not.toHaveBeenCalled()
   })
 
-  it('a preset hides the card; Away turns the columns into Person · Away · Back', async () => {
+  it('a preset hides the card; Away turns the columns into Person · Away · Classes go to · Back', async () => {
     search.value = { show: 'leave' }
     renderAs('principal')
     await vi.waitFor(() => expect(row(/Allison Porter/)).toBeTruthy(), { timeout: 5000 })
     expect(card()).toBeNull()
-    expect(heads()).toEqual(['Person', 'Away', 'Back'])
+    expect(heads()).toEqual(['Person', 'Away', 'Classes go to', 'Back'])
+    await vi.waitFor(() => expect(within(row(/Allison Porter/)!).getByText('5 A goes to Kyle Lindgren')).toBeTruthy(), { timeout: 5000 })
+    expect(within(row(/Ryan Doyle/)!).getByText('10 A goes to Paige Young, 11 B Science to Walter Lawson')).toBeTruthy()
     expect(within(row(/Allison Porter/)!).getByText('Sick leave')).toBeTruthy()
     expect(within(row(/Allison Porter/)!).getByText('Tomorrow, Feb 11')).toBeTruthy()
     expect(within(row(/Ryan Doyle/)!).getByText('Tuesday, Feb 16')).toBeTruthy()
     expect(screen.getAllByRole('row')).toHaveLength(4)
     expect(screen.getByText(/3 of 48 away today/)).toBeTruthy()
-    for (const l of SAMPLE_LEAVE) expect(document.body.textContent).not.toContain(l.reason!)
+  })
+
+  it('on Away the quick look says who has the classes; Record leave opens Record leave for them, Message is drawn and does nothing yet', async () => {
+    const allison = SAMPLE.staff.find((p) => p.firstName === 'Allison' && p.lastName === 'Porter')!
+    search.value = { show: 'leave', sel: allison.id }
+    renderAs('principal')
+    const look = await screen.findByRole('complementary', { name: 'Staff quick look' }, { timeout: 5000 })
+    await vi.waitFor(() => expect(within(look).getByText('5 A goes to Kyle Lindgren')).toBeTruthy(), { timeout: 5000 })
+    expect(within(look).getByText('Classes go to')).toBeTruthy()
+    expect(within(look).getByText('Sick leave · back tomorrow, Feb 11')).toBeTruthy()
+    fireEvent.click(within(look).getByRole('button', { name: 'Record leave' }))
+    expect(navigate).toHaveBeenLastCalledWith({ to: '/leave', search: { rec: true, who: allison.id } })
+    const message = within(look).getByRole('button', { name: 'Message' })
+    navigate.mockReset()
+    fireEvent.click(message)
+    expect(navigate).not.toHaveBeenCalled()
+    expect(within(look).queryByRole('link', { name: 'Message' })).toBeNull()
   })
 
   it('when everyone is in, the card is one quiet line', async () => {
     server.use(
       http.get('/api/schools/:schoolId/leave', () => HttpResponse.json({ items: [], truncated: false })),
       http.get('/api/schools/:schoolId/staff-attendance', () =>
-        HttpResponse.json({ enabled: true, days: [{ ...day.day(), entries: SAMPLE.staff.map((p) => ({ staffId: p.id, status: 'present', checkIn: '08:30' })) }] }),
+        HttpResponse.json({ enabled: true, days: [{ ...staffAttendanceDay(), entries: SAMPLE.staff.map((p) => ({ staffId: p.id, status: 'present', checkIn: '08:30' })) }] }),
       ),
     )
     renderAs('admin')
     await ready()
     await vi.waitFor(() => expect(card()?.textContent).toBe('All 48 are in today.'), { timeout: 5000 })
-    expect(preset(/^Away\s*0$/)).toBeTruthy()
-    expect(preset(/^Not marked\s*0$/)).toBeTruthy()
+    expect(preset(/^In today\s*48$/)).toBeTruthy()
+    // An empty preset steps out of the quiet desktop header (the table kit, DT-6).
+    expect(preset(/^Away/)).toBeNull()
+    expect(preset(/^Not marked/)).toBeNull()
   })
 })
 
@@ -219,19 +259,19 @@ describe('Mark in', () => {
       fireEvent.click(btn)
       await vi.waitFor(() => expect(preset(/^In today\s*45$/)).toBeTruthy())
       expect(preset(/^Not marked\s*0$/)).toBeTruthy()
-      await vi.waitFor(() => expect(day.puts).toHaveLength(1))
+      await vi.waitFor(() => expect(puts).toHaveLength(1))
       const paige = SAMPLE.staff.find((p) => p.firstName === 'Paige' && p.lastName === 'Lawson')!
-      expect(day.puts[0].entries).toHaveLength(45)
-      expect(day.puts[0].entries.find((e) => e.staffId === paige.id)).toEqual({ staffId: paige.id, status: 'present', checkIn: '10:48' })
-      expect(day.puts[0].expectedVersion).toBe(3)
+      expect(puts[0].entries).toHaveLength(48)
+      expect(puts[0].entries.find((e) => e.staffId === paige.id)).toEqual({ staffId: paige.id, status: 'present', checkIn: '10:48' })
+      expect(puts[0].expectedVersion).toBe(3)
       await vi.waitFor(() => expect(toasts.success).toHaveBeenCalled())
       const [message, opts] = toasts.success.mock.calls[0] as [string, { action: { label: string; onClick: () => void } }]
       expect(message).toBe('Paige Lawson marked in at 10:48 AM')
       expect(opts.action.label).toBe('Undo')
       opts.action.onClick()
-      await vi.waitFor(() => expect(day.puts).toHaveLength(2))
-      expect(day.puts[1].entries).toHaveLength(44)
-      expect(day.puts[1].expectedVersion).toBe(4)
+      await vi.waitFor(() => expect(puts).toHaveLength(2))
+      expect(puts[1].entries).toHaveLength(47)
+      expect(puts[1].expectedVersion).toBe(4)
       await vi.waitFor(() => expect(preset(/^Not marked\s*1$/)).toBeTruthy())
     })
   }
@@ -250,7 +290,7 @@ describe('Mark in', () => {
     search.value = { show: 'unmarked' }
     renderAs('admin')
     await screen.findByRole('button', { name: 'Mark Paige Lawson in' }, { timeout: 5000 })
-    for (const name of SAMPLE_DAY.away) expect(screen.queryByRole('button', { name: `Mark ${name} in` })).toBeNull()
+    for (const name of AWAY) expect(screen.queryByRole('button', { name: `Mark ${name} in` })).toBeNull()
   })
 
   it('offline it is kept on the device as pending, never as saved, and sends when back online', async () => {
@@ -266,15 +306,15 @@ describe('Mark in', () => {
     expect(preset(/^Not marked\s*1$/)).toBeTruthy()
     expect(preset(/^In today\s*44$/)).toBeTruthy()
     expect(toasts.success).not.toHaveBeenCalled()
-    expect(day.puts).toHaveLength(0)
+    expect(puts).toHaveLength(0)
     expect(queuedSaves()).toHaveLength(1)
 
     setOnline(true)
-    await vi.waitFor(() => expect(day.puts).toHaveLength(1), { timeout: 5000 })
+    await vi.waitFor(() => expect(puts).toHaveLength(1), { timeout: 5000 })
     const paige = SAMPLE.staff.find((p) => p.firstName === 'Paige' && p.lastName === 'Lawson')!
-    expect(day.puts[0].entries).toHaveLength(45)
-    expect(day.puts[0].entries.find((e) => e.staffId === paige.id)).toEqual({ staffId: paige.id, status: 'present', checkIn: '10:48' })
-    expect(day.puts[0].expectedVersion).toBe(3)
+    expect(puts[0].entries).toHaveLength(48)
+    expect(puts[0].entries.find((e) => e.staffId === paige.id)).toEqual({ staffId: paige.id, status: 'present', checkIn: '10:48' })
+    expect(puts[0].expectedVersion).toBe(3)
     await vi.waitFor(() => expect(preset(/^In today\s*45$/)).toBeTruthy(), { timeout: 5000 })
     expect(preset(/^Not marked\s*0$/)).toBeTruthy()
     expect(queuedSaves()).toHaveLength(0)
@@ -297,7 +337,7 @@ describe('Mark in', () => {
     const retry = within(row(/Paige Lawson/)!).getByRole('button', { name: 'Try again' })
     expect(retry.getAttribute('aria-describedby')).toBe(alert.id)
     fireEvent.click(retry)
-    await vi.waitFor(() => expect(day.puts).toHaveLength(1), { timeout: 5000 })
+    await vi.waitFor(() => expect(puts).toHaveLength(1), { timeout: 5000 })
     await vi.waitFor(() => expect(preset(/^In today\s*45$/)).toBeTruthy(), { timeout: 5000 })
     expect(screen.queryByRole('alert')).toBeNull()
   })
@@ -312,19 +352,21 @@ describe('Mark in', () => {
     expect(toasts.error).not.toHaveBeenCalled()
     expect(preset(/^Not marked\s*1$/)).toBeTruthy()
     fireEvent.click(within(row(/Paige Lawson/)!).getByRole('button', { name: 'Try again' }))
-    await vi.waitFor(() => expect(day.puts).toHaveLength(1), { timeout: 5000 })
+    await vi.waitFor(() => expect(puts).toHaveLength(1), { timeout: 5000 })
     await vi.waitFor(() => expect(toasts.success).toHaveBeenCalled())
     expect(preset(/^In today\s*45$/)).toBeTruthy()
   })
 
-  it('offline the card says when its figures are from, and Find a cover is not drawn (a gap, #2392)', async () => {
+  it('offline the card says when its figures are from, and Find a cover is dimmed with Needs a connection', async () => {
     renderAs('principal')
     await ready()
     await dayRead()
     expect(card()?.querySelector('p')?.textContent).toMatch(/^44 of 48 are in\./)
+    await within(card()!).findByRole('button', { name: 'Find a cover' }, { timeout: 5000 })
     setOnline(false)
     await vi.waitFor(() => expect(card()?.querySelector('p')?.textContent).toMatch(/^44 of 48 were in at \d{1,2}:\d{2}\s?[AP]M\.$/), { timeout: 5000 })
-    expect(document.body.textContent).not.toMatch(/Find a cover/)
+    expect(within(card()!).getByRole('button', { name: 'Find a cover' }).getAttribute('aria-disabled')).toBe('true')
+    expect(within(card()!).getByText('Needs a connection')).toBeTruthy()
   })
 })
 
@@ -333,7 +375,7 @@ describe('See all on the Today card (rule 5b)', () => {
   function busierDay() {
     const late = ['Claire Greene', 'Paul Rivera'].map((n) => SAMPLE.staff.find((p) => `${p.firstName} ${p.lastName}` === n)!.id)
     server.use(
-      http.get('/api/schools/:schoolId/staff-attendance', () => HttpResponse.json({ enabled: true, days: [{ ...day.day(), entries: day.day().entries.filter((e) => !late.includes(e.staffId)) }] })),
+      http.get('/api/schools/:schoolId/staff-attendance', () => HttpResponse.json({ enabled: true, days: [{ ...staffAttendanceDay(), entries: staffAttendanceDay().entries.filter((e) => !late.includes(e.staffId)) }] })),
     )
   }
 
@@ -356,7 +398,7 @@ describe('See all on the Today card (rule 5b)', () => {
     renderAs('principal')
     await vi.waitFor(() => expect(screen.getAllByRole('row')).toHaveLength(7), { timeout: 5000 })
     expect(card()).toBeNull()
-    for (const name of [...SAMPLE_DAY.away, SAMPLE_DAY.notIn, 'Claire Greene', 'Paul Rivera']) expect(row(new RegExp(name))).toBeTruthy()
+    for (const name of [...AWAY, 'Paige Lawson', 'Claire Greene', 'Paul Rivera']) expect(row(new RegExp(name))).toBeTruthy()
     expect(row(/Margaret Whitfield/)).toBeUndefined()
     const count = document.querySelector('[data-table-count]')!
     expect(count.textContent).toBe('6 of 48 aren’t in today · Show all')
@@ -371,9 +413,9 @@ describe('Can’t sign in', () => {
   it('is the admin’s alone: the two with no login yet', async () => {
     search.value = { show: 'cantSignIn' }
     renderAs('admin')
-    await vi.waitFor(() => expect(row(/Elena Cooper/)).toBeTruthy(), { timeout: 5000 })
+    await vi.waitFor(() => expect(row(/Rebecca Sanders/)).toBeTruthy(), { timeout: 5000 })
     expect(screen.getAllByRole('row')).toHaveLength(3)
-    expect(row(/Gary Park/)).toBeTruthy()
+    for (const name of NO_LOGIN) expect(row(new RegExp(name))).toBeTruthy()
     expect(card()).toBeNull()
     expect(screen.getByText(/2 of 48 have no login yet/)).toBeTruthy()
     cleanup()

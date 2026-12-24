@@ -5,6 +5,8 @@
  * today, last seen, the leave taken this year (days by type, never an
  * allowance: the school keeps no leave policy) and the masked mobile (D-19).
  * The foot: Open full page, Record leave for whoever decides leave, Message.
+ * Message opens Messages on the Colleagues segment (interactions, "Settled by the kit"); there is no
+ * Messages page yet, so the button is drawn and does nothing.
  */
 import { shownEmail } from '@edforge/types'
 import { useMemo } from 'react'
@@ -13,17 +15,19 @@ import { useTranslation } from '@edforge/i18n'
 import { bsOf, localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { QuickLookCard, QuickLookFacts, Quiet, SideAction } from '@edforge/ui'
-import { jobKey, jobWords, knownHireDate, leaveThisYear, leaveTypeKey, maskMobile, type ActiveWord, type DayWord, type LastSeen, type PersonRow } from '../../lib/people'
+import { jobKey, jobWords, knownHireDate, leaveThisYear, leaveTypeKey, maskMobile, type ActiveWord, type DayWord, type LastSeen, type PersonRow, type StaffCover } from '../../lib/people'
 import { useStaffLeaveRequests } from '../../hooks/useStaff'
 import { useSchoolDays } from '../../hooks/usePeopleData'
 import { useCurrentAcademicYear } from '../../hooks/useAcademicYear'
-import { ActiveText, ClassesText, DayWordCell, LastSeenText, StaffFace } from './staff-cells'
+import { ActiveText, ClassesText, CoverText, DayWordCell, LastSeenText, StaffFace } from './staff-cells'
 
 export interface StaffLeaderFacts {
   word: DayWord
   seen: LastSeen
   /** On the Away preset: the kind of absence and when they are back, in place of Today. */
   away?: string
+  /** Beside Away: who has their classes today. */
+  cover?: StaffCover
 }
 
 export function StaffQuickLook({
@@ -77,8 +81,12 @@ export function StaffQuickLook({
     ...(!leader && active ? [{ term: t('staffDir.look.active'), value: <ActiveText word={active} /> }] : []),
     ...(leader
       ? [
-          // "Classes go to" beside Away waits on today's cover from the timetable (edforge #2392).
-          leader.away ? { term: t('staffDir.look.away'), value: leader.away } : { term: t('staffDir.look.today'), value: <DayWordCell row={row} word={leader.word} /> },
+          ...(leader.away
+            ? [
+                { term: t('staffDir.look.away'), value: leader.away },
+                ...(leader.cover ? [{ term: t('staffDir.look.goesTo'), value: <CoverText cover={leader.cover} /> }] : []),
+              ]
+            : [{ term: t('staffDir.look.today'), value: <DayWordCell row={row} word={leader.word} /> }]),
           { term: t('staffDir.look.seen'), value: <LastSeenText seen={leader.seen} name={row.name} /> },
           {
             term: t('staffDir.look.leave'),
@@ -124,11 +132,7 @@ export function StaffQuickLook({
               {t('staffDir.look.record')}
             </SideAction>
           )}
-          {email && (
-            <SideAction icon={<MessageSquare className="h-4 w-4" aria-hidden="true" />} href={`mailto:${email}`}>
-              {t('staffDir.look.message')}
-            </SideAction>
-          )}
+          <SideAction icon={<MessageSquare className="h-4 w-4" aria-hidden="true" />}>{t('staffDir.look.message')}</SideAction>
         </>
       }
     >

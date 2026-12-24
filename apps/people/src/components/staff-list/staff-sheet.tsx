@@ -2,7 +2,8 @@
  * The Staff list's table sheet (design 2.0.1, people-staff-staff). A leader
  * (Principal, VicePrincipal, TenantAdmin) reads Person · Classes · Today ·
  * Last seen with the day's presets (All, In today, Away, Not marked), ticks
- * rows and messages them; Away turns the columns into Person · Away · Back.
+ * rows and messages them; Away turns the columns into Person · Away ·
+ * Classes go to · Back.
  * Whoever gives logins (TenantAdmin) also gets Can't sign in and Give logins.
  * A colleague reads Person · Classes · Active · Work email, no presets, no
  * ticks, never today, leave, mobile or a clock time (D-19, R-64).
@@ -11,8 +12,8 @@ import type { ReactNode } from 'react'
 import { shownEmail } from '@edforge/types'
 import { MessageSquare, Send } from 'lucide-react'
 import { Who, type SheetColumn, type TableSheet } from '@edforge/ui'
-import { CANT_SIGN_IN_PRESET, NOT_IN_PRESET, classesOf, type ActiveWord, type DayWord, type LastSeen, type PersonRow, type StaffPreset } from '../../lib/people'
-import { ActiveText, ClassesText, DayWordCell, LastSeenText, StaffFace } from './staff-cells'
+import { CANT_SIGN_IN_PRESET, NOT_IN_PRESET, classesOf, type ActiveWord, type DayWord, type LastSeen, type PersonRow, type StaffCover, type StaffPreset } from '../../lib/people'
+import { ActiveText, ClassesText, CoverText, DayWordCell, LastSeenText, StaffFace } from './staff-cells'
 
 type T = (key: string, options?: Record<string, unknown>) => string
 
@@ -42,6 +43,8 @@ export interface StaffSheetOptions {
   awayLine: (row: PersonRow) => string
   awayKind: (row: PersonRow) => string
   backWords: (row: PersonRow) => string
+  /** Who has an away person's classes today, from the school's timetable. */
+  coverOf: (row: PersonRow) => StaffCover | undefined
   /** Mark in on a Not marked row, for whoever takes staff attendance; nothing on other rows. */
   markIn?: (row: PersonRow) => ReactNode
 }
@@ -74,7 +77,7 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
       ),
   }
   const awayCol: SheetColumn<PersonRow> = { id: 'away', label: t('staffDir.col.away'), cell: (r) => o.awayKind(r), quiet: true }
-  // "Classes go to" waits on today's cover from the timetable, which the backend doesn't have yet (edforge #2392).
+  const goesTo: SheetColumn<PersonRow> = { id: 'goesTo', label: t('staffDir.col.goesTo'), cell: (r) => <CoverText cover={o.coverOf(r)} /> }
   const back: SheetColumn<PersonRow> = { id: 'back', label: t('staffDir.col.back'), cell: (r) => o.backWords(r), quiet: true }
   const lastSeen: SheetColumn<PersonRow> = { id: 'seen', label: t('staffDir.col.seen'), cell: (r) => seen(r) }
   const email: SheetColumn<PersonRow> = { id: 'email', label: t('staffDir.col.email'), cell: (r) => <span data-clarity-mask="true" className="block max-w-48 whitespace-normal break-all">{shownEmail(r.staff.email) ?? '—'}</span>, quiet: true }
@@ -114,12 +117,17 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
       sortKey: 'name',
       sortValue: (r) => r.name,
     },
-    columns: leader ? (away ? [awayCol, back] : [classes, today, lastSeen]) : [classes, active, email],
+    columns: leader ? (away ? [awayCol, goesTo, back] : [classes, today, lastSeen]) : [classes, active, email],
     phone: {
       face,
       title: (r) => r.name,
       sub: away
-        ? (r) => <span className="block">{o.awayLine(r)}</span>
+        ? (r) => (
+            <>
+              <span className="block">{o.awayLine(r)}</span>
+              <CoverText cover={o.coverOf(r)} />
+            </>
+          )
         : unmarked && o.markIn
           ? (r) => (
               <>
@@ -177,6 +185,6 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
     filters: o.departments.length ? [{ key: 'dept', label: t('staffDir.department'), all: t('staffDir.all'), choices: o.departments }] : [],
     bulk: leader ? (o.admin ? [giveLogins, message] : [message]) : undefined,
     rowTap: 'quick',
-    quickLook: leader ? ['Classes', 'Work email', 'Here since', away ? 'Away' : 'Today', 'Last seen', 'Leave this year', 'Mobile'] : ['Classes', 'Work email', 'Here since', 'Active'],
+    quickLook: leader ? ['Classes', 'Work email', 'Here since', ...(away ? ['Away', 'Classes go to'] : ['Today']), 'Last seen', 'Leave this year', 'Mobile'] : ['Classes', 'Work email', 'Here since', 'Active'],
   }
 }

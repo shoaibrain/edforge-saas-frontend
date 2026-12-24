@@ -83,7 +83,8 @@ export function departmentsOf(rows: readonly PersonRow[]): Array<{ value: string
 
 export const inDepartment = (row: PersonRow, value: string): boolean => (row.staff.departmentId ?? row.staff.departmentName?.trim()) === value
 
-const classOf = (c: SectionLite): string => [c.gradeLevel, c.sectionIdentifier ?? c.sectionNumber].filter(Boolean).join(' ') || c.courseName || ''
+/** A class as people say it: "9 A", else its course. */
+export const classLabelOf = (c: SectionLite): string => [c.gradeLevel, c.sectionIdentifier ?? c.sectionNumber].filter(Boolean).join(' ') || c.courseName || ''
 
 /** The job in the school's words: the role, then the title unless the title already starts with it ("Teacher · Mathematics"). */
 export function jobWords(role: string, title: string | undefined): string {
@@ -93,7 +94,7 @@ export function jobWords(role: string, title: string | undefined): string {
 
 /** "9 A, 10 B": each class once, in the order taught. */
 export function classesOf(row: Pick<PersonRow, 'teaching'>): string[] {
-  return [...new Set(row.teaching.classrooms.map(classOf).filter(Boolean))]
+  return [...new Set(row.teaching.classrooms.map(classLabelOf).filter(Boolean))]
 }
 
 /** Name, job (the school's word and the title) or class. */

@@ -1998,7 +1998,8 @@
       "email": "Work email",
       "active": "Active",
       "away": "Away",
-      "back": "Back"
+      "back": "Back",
+      "goesTo": "Classes go to"
     },
     "none": "None",
     "day": {
@@ -2047,7 +2048,8 @@
       "record": "Record leave",
       "message": "Message",
       "active": "Active",
-      "away": "Away"
+      "away": "Away",
+      "goesTo": "Classes go to"
     },
     "bulk": {
       "giveLogins": "Give logins",
@@ -2117,6 +2119,22 @@
     "markFailed": "Couldn’t mark {{name}} in.",
     "markFailedRest": "Nothing was saved.",
     "tryAgain": "Try again",
-    "undoFailed": "Couldn’t undo marking {{name}} in."
+    "undoFailed": "Couldn’t undo marking {{name}} in.",
+    "cover": {
+      "goes": "{{classes}} goes to {{name}}",
+      "go": "{{classes}} go to {{name}}",
+      "to": "{{classes}} to {{name}}",
+      "and": "{{a}} and {{b}}",
+      "withSubject": "{{label}} {{subject}}",
+      "noClasses": "No classes",
+      "needs": "{{what}} has no cover",
+      "needsRoom": "{{what}} in {{room}} has no cover",
+      "allBut": "Every class is covered except {{what}}.",
+      "still_one": "One class still needs a cover.",
+      "still_other": "{{n}} classes still need a cover.",
+      "inPeriod": "in {{period}}",
+      "find": "Find a cover",
+      "needsConnection": "Needs a connection"
+    }
   }
 }
