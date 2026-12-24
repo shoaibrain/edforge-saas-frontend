@@ -23,6 +23,9 @@ export function sampleTenantId(repo = REPO) {
   return JSON.parse(readFileSync(join(repo, 'test-utils/fixtures/sample-school/sample-school.json'), 'utf8')).tenant.id
 }
 
+/** One shell word, single-quoted, since build-deploy.sh evals what `env` prints. */
+export const shellQuote = (v) => `'${String(v).replaceAll("'", `'\\''`)}'`
+
 export const isMockedBuild = (env) => env.VITE_API_URL === MOCKED_API
 
 /** The internal tenant list for this build: the sample school is added only to the mocked build. */
@@ -53,7 +56,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const [mode, dir] = process.argv.slice(2)
   if (mode === 'env') {
     // turbo's strict env drops VITE_INTERNAL_TENANT_IDS, so the mocked build runs loose and neither reads nor writes the cache.
-    if (isMockedBuild(process.env)) console.log(`export VITE_INTERNAL_TENANT_IDS=${internalIds(process.env).join(',')}\nexport CAPTURE_TURBO_FLAGS="${TURBO_FLAGS}"`)
+    if (isMockedBuild(process.env)) console.log(`export VITE_INTERNAL_TENANT_IDS=${shellQuote(internalIds(process.env).join(','))}\nexport CAPTURE_TURBO_FLAGS=${shellQuote(TURBO_FLAGS)}`)
   } else if (mode === 'check') {
     const problems = check(dir, process.env)
     for (const p of problems) console.error(`  FATAL: ${p}`)
