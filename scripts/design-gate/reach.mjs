@@ -355,6 +355,11 @@ export function waitingCaptures(map, shown) {
     .map(([id, e]) => `${id}: waits for a ${e.waitsForRole} role (${(e.devices ?? []).join(', ')}; ${(e.themes ?? []).join(', ')}). Not built, not scored`)
 }
 
+/** Design places the app frame draws over whichever page is open. */
+const SURFACES = new Set(['search/search'])
+/** Such a place opened over a page's route (`open` or `steps`) is no unit of that page, so roles.ts doesn't hold it. It is still scored. */
+const overPage = (e) => SURFACES.has(e.place) && !!(e.open || e.steps?.length)
+
 const PAGE_STATES = ['empty', 'error', 'loading', 'offline']
 
 /** map.json's captures with each `as` persona as its own capture, `<id>@<persona>` with its own status (the parity run's ids). */
@@ -389,7 +394,7 @@ export function roleProblems(map, contractOf = placeContract, shown = runtimeRol
       if (!why) continue
       out.push(`${id}: ${why}`)
     }
-    if (!e.route || !e.persona || e.route.startsWith('/dev/') || goldenKey(id)) continue
+    if (!e.route || !e.persona || e.route.startsWith('/dev/') || goldenKey(id) || overPage(e)) continue
     const page = pageOf(pages, shape(e.route.split('?')[0]))
     if (!page?.place) continue
     const c = contractOf(page.place)
@@ -434,7 +439,7 @@ export function roleProblems(map, contractOf = placeContract, shown = runtimeRol
 export function offUnits(map, contractOf = placeContract) {
   const pages = pageFiles()
   return capturesWithAs(map)
-    .filter(([id, e]) => e.route && e.persona && !goldenKey(id) && e.status === 'not built yet')
+    .filter(([id, e]) => e.route && e.persona && !goldenKey(id) && !overPage(e) && e.status === 'not built yet')
     .filter(([id, e]) => {
       const page = pageOf(pages, shape(e.route.split('?')[0]))
       if (!page?.place) return false
