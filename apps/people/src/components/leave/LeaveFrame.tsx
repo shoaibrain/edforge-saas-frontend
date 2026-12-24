@@ -1,7 +1,7 @@
 /** The Leave page around whichever leave it shows: the title, the line under it, whose leave, and the page's one job. */
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { MobilePageFrame, Segmented, useIsPhone } from '@edforge/ui'
+import { MobilePageFrame, PageSchoolLine, Segmented, useIsPhone } from '@edforge/ui'
 import type { WhoseLeave } from '../../hooks/useWhoseLeave'
 
 export interface WhoseChoice {
@@ -55,6 +55,7 @@ export function LeaveFrame({ sub, action, whose, children }: {
       <header className="mb-5 flex items-start gap-4">
         <div className="min-w-0 flex-1">
           <h1 className="m-0 touch:text-2xl touch:leading-7.5">{t('leaveBoard.title')}</h1>
+          <PageSchoolLine />
           {sub && <p className="m-0 mt-1 text-sm leading-5">{sub}</p>}
         </div>
         {action}
