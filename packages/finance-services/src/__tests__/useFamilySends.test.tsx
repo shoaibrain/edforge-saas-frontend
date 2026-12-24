@@ -74,6 +74,13 @@ it('reads whether many receipts arrived, 50 to a request, in the order asked', a
   ])
 })
 
+it('reads an answer without a list as nothing known, so the receipt still opens', async () => {
+  get.mockResolvedValue({})
+  const { result } = mount(() => usePaperDelivery('s1', 'receipt', ['p1']))
+  await waitFor(() => expect(result.current.state).toBe('ready'))
+  expect(result.current.data).toEqual([])
+})
+
 it('asks nothing when there is no paper to ask about', () => {
   expect(mount(() => usePaperDelivery('s1', 'invoice', [])).result.current.state).toBe('loading')
   expect(get).not.toHaveBeenCalled()
