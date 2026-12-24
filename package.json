@@ -12,6 +12,7 @@
     "lint:scripts": "eslint scripts/",
     "lint:shared-types-pin": "node scripts/check-shared-types-published.mjs",
     "lint:test-collection": "node scripts/check-uncollected-tests.mjs",
+    "check:path-case": "node scripts/check-path-case.mjs",
     "clean": "rm -rf node_modules **/*/node_modules **/*/.turbo **/*/dist **/*/.cache .turbo dist .cache pnpm-lock.yaml **/*/tsconfig.tsbuildinfo",
     "format": "prettier --write \"**/*.{ts,tsx,md,json}\"",
     "dev:shell": "turbo dev --filter=@edforge/shell",
@@ -58,7 +59,7 @@
     "gate:landing-parity": "node scripts/ci/landing-parity.mjs"
   },
   "devDependencies": {
-    "@aibrains/shared-types": "~0.127.0",
+    "@aibrains/shared-types": "~0.129.0",
     "@mswjs/http-middleware": "0.10.3",
     "@playwright/mcp": "0.0.74",
     "@playwright/test": "^1.60.0",

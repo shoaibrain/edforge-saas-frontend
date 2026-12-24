@@ -70,25 +70,24 @@ describe('personPicture', () => {
 })
 
 describe('<Avatar>', () => {
-  it('renders the picture lazily, and initials without a src', () => {
+  it('never draws a generated picture: a generated src gives the initials (I-7)', () => {
     const { container, rerender } = render(<Avatar name="Sita Rai" src={avatarUrl('staff', STAFF)} />)
-    const img = container.querySelector('img')!
-    expect(img.getAttribute('src')).toMatch(/^\/avatar\/v1\/lorelei\//)
-    expect(img.getAttribute('loading')).toBe('lazy')
-    expect(img.getAttribute('decoding')).toBe('async')
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('[data-initials="SR"]')).not.toBeNull()
+    expect(container.firstElementChild).toHaveAttribute('data-avatar', 'initials')
 
-    rerender(<Avatar name="Sita Rai" src={avatarUrl('staff', 'Sita Rai')} />)
+    rerender(<Avatar name="Sita Rai" personKind="student" personId={STUDENT} />)
     expect(container.querySelector('img')).toBeNull()
     expect(container.querySelector('[data-initials="SR"]')).not.toBeNull()
   })
 
-  it('falls back to initials on a load error, and retries for a new src', () => {
-    const { container, rerender } = render(<Avatar name="Sita Rai" src={avatarUrl('staff', STAFF)} />)
+  it('falls back to initials on a photo load error, and retries for a new src', () => {
+    const { container, rerender } = render(<Avatar name="Sita Rai" src="https://photos.test/a.jpg" />)
     fireEvent.error(container.querySelector('img')!)
     expect(container.querySelector('img')).toBeNull()
     expect(container.querySelector('[data-initials="SR"]')).not.toBeNull()
 
-    rerender(<Avatar name="Sita Rai" src={avatarUrl('student', STUDENT)} />)
+    rerender(<Avatar name="Sita Rai" src="https://photos.test/b.jpg" />)
     expect(container.querySelector('img')).not.toBeNull()
   })
 
@@ -150,42 +149,46 @@ describe('<Avatar> names (R1)', () => {
     }
   })
 
-  it('RowInitials renders an image when src is given and falls back to Monogram on error', () => {
-    const { container, rerender } = render(<RowInitials name="Asha Rai" src="/avatar/v1/staff/abc" />)
+  it('RowInitials renders a photo when src is one, initials for a generated src, and falls back to initials on error', () => {
+    const { container, rerender } = render(<RowInitials name="Asha Rai" src="https://photos.test/asha.jpg" />)
     const img = container.querySelector('img')
-    expect(img).not.toBeNull()
-    expect(img).toHaveAttribute('src', '/avatar/v1/staff/abc')
+    expect(img).toHaveAttribute('src', 'https://photos.test/asha.jpg')
     fireEvent.error(img!)
     expect(container.querySelector('img')).toBeNull()
     expect(container.querySelector('[data-initials="AR"]')).not.toBeNull()
 
-    rerender(<RowInitials name="Bikram Thapa" />)
+    rerender(<RowInitials name="Bikram Thapa" src="/avatar/v1/staff/abc" />)
     expect(container.querySelector('img')).toBeNull()
     expect(container.querySelector('[data-initials="BT"]')).not.toBeNull()
   })
+
 })
 
 describe('<Avatar> photo first (R-63)', () => {
   const PHOTO = 'https://photos.test/own.jpg'
   const SCHOOL = 'https://photos.test/school.jpg'
 
-  it('shows the generated picture until the photo loads, then fades the photo in', () => {
+  it('shows the initials until the photo loads, then fades the photo in over them', () => {
     const { container } = render(<Avatar name="Sita Rai" personKind="student" personId={STUDENT} photoUrl={PHOTO} />)
     const imgs = container.querySelectorAll('img')
-    expect(imgs).toHaveLength(2)
-    expect(imgs[0].getAttribute('src')).toBe(avatarUrl('student', STUDENT))
-    const photo = imgs[1]
+    expect(imgs).toHaveLength(1)
+    const photo = imgs[0]
     expect(photo).toHaveAttribute('src', PHOTO)
     expect(photo).toHaveAttribute('loading', 'lazy')
     expect(photo).toHaveAttribute('data-clarity-mask', 'true')
     expect(photo.className).toContain('opacity-0')
     expect(photo.className).toContain('duration-[var(--duration-fast)]')
     expect(photo.className).toContain('motion-reduce:transition-none')
+    expect(container.querySelector('[data-initials="SR"]')).not.toBeNull()
+    expect(container.firstElementChild!.className).not.toContain('bg-transparent')
     fireEvent.load(photo)
-    // The generated picture stays beneath, so the fade never dips to an empty circle.
-    expect(container.querySelectorAll('img')).toHaveLength(2)
-    expect(container.querySelector('img[data-clarity-mask]')!.className).toContain('opacity-100')
-    expect(container.querySelector('img[data-clarity-mask]')!.className).toContain('absolute')
+    // The initials and their ground leave only after the fade, so it never dips to an empty circle.
+    const covered = [container.firstElementChild!, container.querySelector('[data-initials="SR"]')!]
+    expect(covered[0].className).toContain('bg-transparent')
+    expect(covered[1].className).toContain('invisible')
+    for (const el of covered) expect(el.className).toContain('delay-[var(--duration-fast)]')
+    expect(photo.className).toContain('opacity-100')
+    expect(photo.className).toContain('absolute')
   })
 
   it('keeps the initials beneath a loading photo when there is no generated picture', () => {
@@ -209,7 +212,7 @@ describe('<Avatar> photo first (R-63)', () => {
     expect(noPhoto.querySelector('[data-clarity-mask]')).toBeNull()
   })
 
-  it('falls from the own photo to the school photo to the generated picture to initials', () => {
+  it('falls from the own photo to the school photo to initials', () => {
     const { container } = render(
       <Avatar name="Sita Rai" personKind="staff" personId={STAFF} photoUrl={PHOTO} schoolPhotoUrl={SCHOOL} />,
     )
@@ -218,11 +221,6 @@ describe('<Avatar> photo first (R-63)', () => {
     fireEvent.error(photoImg()!)
     expect(photoImg()).toHaveAttribute('src', SCHOOL)
     fireEvent.error(photoImg()!)
-    expect(photoImg()).toBeNull()
-    const generated = container.querySelector('img')!
-    expect(generated.getAttribute('src')).toMatch(/^\/avatar\/v1\/lorelei\//)
-    expect(generated).not.toHaveAttribute('data-clarity-mask')
-    fireEvent.error(generated)
     expect(container.querySelector('img')).toBeNull()
     expect(container.querySelector('[data-initials="SR"]')).not.toBeNull()
   })
@@ -234,18 +232,20 @@ describe('<Avatar> photo first (R-63)', () => {
     expect(container.firstElementChild).toHaveAttribute('data-avatar', 'initials')
   })
 
-  it('treats a legacy src as a photo unless it is a generated picture', () => {
+  it('treats a legacy src as a photo unless it is a generated picture, which shows nothing but initials', () => {
     const { container, rerender } = render(<Avatar name="Sita Rai" src={PHOTO} />)
     expect(container.querySelector('img')).toHaveAttribute('data-clarity-mask', 'true')
     rerender(<Avatar name="Sita Rai" src={avatarUrl('student', STUDENT)} />)
-    expect(container.querySelector('img')).not.toHaveAttribute('data-clarity-mask')
+    expect(container.querySelector('img')).toBeNull()
   })
 
-  it('on an official paper shows the real photo or an empty photo box, never a picture or initials', () => {
+  it('on an official paper shows the photo, else the initials on the paper ground in every theme', () => {
     const { container, rerender } = render(<Avatar official name="Sita Rai" personKind="student" personId={STUDENT} />)
     expect(container.querySelector('img')).toBeNull()
-    expect(container.querySelector('[data-initials]')).toBeNull()
-    expect(container.firstElementChild).toHaveAttribute('data-avatar', 'empty')
+    expect(container.querySelector('[data-initials]')).toHaveAttribute('data-initials', 'SR')
+    expect(container.firstElementChild).toHaveAttribute('data-avatar', 'initials')
+    expect(container.firstElementChild).toHaveClass('sp-initials')
+    expect(container.querySelector('[data-initials]')).not.toHaveClass('text-[rgb(var(--text-secondary))]')
     rerender(<Avatar official name="Sita Rai" personKind="student" personId={STUDENT} photoUrl={PHOTO} />)
     expect(container.querySelectorAll('img')).toHaveLength(1)
     expect(container.querySelector('img')).toHaveAttribute('src', PHOTO)

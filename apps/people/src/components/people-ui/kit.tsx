@@ -23,8 +23,8 @@ export function TileButton({ icon, children, onClick, solid = false, href, disab
   disabled?: boolean
 }) {
   const cls = cn(
-    'ef-press inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold disabled:opacity-50 max-lg:h-11 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:flex-none',
-    solid ? 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))]' : 'ef-glass-clear-control text-[rgb(var(--tint-ink))]',
+    'ef-press inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 text-sm font-semibold leading-5.5 disabled:opacity-50 max-lg:h-11 touch:rounded-full [&_svg]:h-5 [&_svg]:w-5 [&_svg]:flex-none',
+    solid ? 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))]' : 'touch:text-base text-[rgb(var(--tint))] hover:bg-[rgb(var(--tint-soft))] hover:text-[rgb(var(--tint-ink))]',
     FOCUS,
   )
   const glyph = <span className="contents" aria-hidden="true">{icon}</span>
@@ -97,7 +97,7 @@ export type EffectKind = 'keep' | 'take' | 'warn'
 export function WhatHappens({ title, lines }: { title: ReactNode; lines: ReadonlyArray<{ kind: EffectKind; text: ReactNode; id?: string }> }) {
   return (
     <div className="flex flex-col gap-2 rounded-xl bg-[rgb(var(--background-primary))] px-3.5 py-3">
-      <span className="text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{title}</span>
+      <span className="text-sm font-semibold text-[rgb(var(--text-secondary))]">{title}</span>
       <ul className="flex flex-col gap-2" aria-label={typeof title === 'string' ? title : undefined}>
         {lines.map((l, i) => (
           <li key={l.id ?? i} data-kind={l.kind} className="grid grid-cols-[1.5rem_minmax(0,1fr)] items-start gap-2 text-sm leading-5 text-[rgb(var(--text-primary))]">

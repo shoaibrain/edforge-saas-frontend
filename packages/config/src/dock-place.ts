@@ -16,6 +16,14 @@ export interface DockJobAction {
   icon?: Glyph
   /** @default true */
   enabled?: boolean
+  /**
+   * How the page's html draws it (kit contextDock). `create`: the list's one
+   * job, a pill (a round button on one of your own places). `filled` and
+   * `quiet`: the buttons a page hands the dock as a group (kit
+   * `dockActions`), the quiet one first. Default: `create` on a list,
+   * `filled` on a record.
+   */
+  style?: 'create' | 'filled' | 'quiet'
 }
 
 /** One row of the record's More menu: Edit first, the rare ones next, the destructive one last. */
@@ -24,6 +32,8 @@ export interface DockMoreItem {
   onPress: () => void
   icon?: Glyph
   destructive?: boolean
+  /** A thin line above this row, where the html draws one (kit `more(['-'])`). */
+  divided?: boolean
 }
 
 export interface DockBack {
@@ -34,6 +44,24 @@ export interface DockBack {
 }
 
 export type DockShape = 'list' | 'record' | 'task'
+
+/**
+ * A list's search from the dock (DK-13, kit `finder`): the dock's Search opens
+ * a field in the dock that narrows this list as you type, with the rest of the
+ * school offered above it. The page draws no field of its own on a phone or an
+ * iPad (`useDockOwnsSearch`).
+ */
+export interface DockFind {
+  /** The field's words, and the search button's name: "Class or teacher". */
+  placeholder: string
+  /** The list's query now. */
+  value: string
+  onChange: (value: string) => void
+  /** How many of this list's rows match `value`; left out while the list is loading. */
+  matches?: number
+  /** A preset narrows the list too: with no match, offer the whole list. */
+  wider?: { label: string; onPress: () => void }
+}
 
 export interface DockPlace {
   shape: DockShape
@@ -51,6 +79,29 @@ export interface DockPlace {
   back?: DockBack
   /** The signed-in staff member's own record (the contract's `self`). */
   self?: boolean
+  /**
+   * The page itself shows the one filled button right now (Try again, Find a
+   * cover), so the dock's job steps down to quiet (P-2).
+   */
+  asks?: boolean
+  /**
+   * The dock keeps the area's places beside the job. Default: a list without
+   * a Back does; a page reached by Back, a record, or a page that hands the
+   * dock a group of buttons trades them (kit `pushed`).
+   */
+  places?: boolean
+  /**
+   * A list's search circle is named for what it finds, the list's search
+   * placeholder ("Name, ID or parent"). Default: "Search".
+   */
+  searchLabel?: string
+  /** A list's own search, opened in the dock. */
+  find?: DockFind
+  /**
+   * A page built on the record kit keeps that kit's More look in the dock
+   * (kit `am-pop`); other pages take the dock's own menu (kit `pt-menu`).
+   */
+  moreLook?: 'record'
 }
 
 export interface DockPlaceHandle {
@@ -61,6 +112,7 @@ export interface DockPlaceHandle {
 interface DockStore {
   stack: { value: DockPlace }[]
   ownsSearch: boolean
+  ownsBack: boolean
   listeners: Set<() => void>
 }
 
@@ -68,7 +120,7 @@ const DOCK_KEY = '__edforgeDockPlace'
 
 function dockStore(): DockStore {
   const holder = globalThis as typeof globalThis & { [DOCK_KEY]?: DockStore }
-  holder[DOCK_KEY] ??= { stack: [], ownsSearch: false, listeners: new Set() }
+  holder[DOCK_KEY] ??= { stack: [], ownsSearch: false, ownsBack: false, listeners: new Set() }
   return holder[DOCK_KEY]
 }
 
@@ -78,19 +130,25 @@ function notifyDock(): void {
 
 function sameJobs(a: DockPlace['jobs'] = {}, b: DockPlace['jobs'] = {}): boolean {
   const ka = Object.keys(a)
+  const kb = Object.keys(b)
+  // The order is the order the html draws them in, so it is part of the frame.
   return (
-    ka.length === Object.keys(b).length &&
-    ka.every((k) => b[k] !== undefined && a[k].icon === b[k].icon && (a[k].enabled ?? true) === (b[k].enabled ?? true))
+    ka.length === kb.length &&
+    ka.every((k, i) => kb[i] === k && a[k].icon === b[k].icon && a[k].style === b[k].style && (a[k].enabled ?? true) === (b[k].enabled ?? true))
   )
 }
 
 function sameMore(a: DockPlace['more'] = [], b: DockPlace['more'] = []): boolean {
-  return a.length === b.length && a.every((m, i) => m.label === b[i].label && m.icon === b[i].icon && !!m.destructive === !!b[i].destructive)
+  return a.length === b.length && a.every((m, i) => m.label === b[i].label && m.icon === b[i].icon && !!m.destructive === !!b[i].destructive && !!m.divided === !!b[i].divided)
 }
 
 function sameValues(a: DockPlace['values'] = {}, b: DockPlace['values'] = {}): boolean {
   const ka = Object.keys(a)
   return ka.length === Object.keys(b).length && ka.every((k) => a[k] === b[k])
+}
+
+function sameFind(a: DockPlace['find'], b: DockPlace['find']): boolean {
+  return a?.placeholder === b?.placeholder && a?.value === b?.value && a?.matches === b?.matches && a?.wider?.label === b?.wider?.label
 }
 
 /** True when the two draw the same frame; only handlers differ. */
@@ -100,6 +158,11 @@ export function samePlace(a: DockPlace, b: DockPlace): boolean {
     a.kind === b.kind &&
     a.state === b.state &&
     !!a.self === !!b.self &&
+    !!a.asks === !!b.asks &&
+    a.places === b.places &&
+    a.searchLabel === b.searchLabel &&
+    sameFind(a.find, b.find) &&
+    a.moreLook === b.moreLook &&
     sameValues(a.values, b.values) &&
     sameJobs(a.jobs, b.jobs) &&
     sameMore(a.more, b.more) &&
@@ -189,6 +252,22 @@ export function dockOwnsSearch(): boolean {
 /** True while the dock's search circle is the page's search, so a list draws no search field of its own (DK-13). */
 export function useDockOwnsSearch(): boolean {
   return useSyncExternalStore(subscribeDock, dockOwnsSearch, dockOwnsSearch)
+}
+
+/** The shell says while the dock leads with Back (phone and iPad): a page with Back carries it there, never in its bar too. */
+export function setDockOwnsBack(on: boolean): void {
+  if (dockStore().ownsBack === on) return
+  dockStore().ownsBack = on
+  notifyDock()
+}
+
+export function dockOwnsBack(): boolean {
+  return dockStore().ownsBack
+}
+
+/** True while the dock's Back is the page's way back, so no bar draws a "‹ Students" of its own (design 2.0.2, DK-16). */
+export function useDockOwnsBack(): boolean {
+  return useSyncExternalStore(subscribeDock, dockOwnsBack, dockOwnsBack)
 }
 
 /** A v2 page's ask of the frame: the kit's page margins around it (kit `.page`); `wide` drops the max width (`.page.wide`). */

@@ -54,6 +54,23 @@ describe('PageHero variant="page"', () => {
     await expectAccessible(container)
   })
 
+  it('with its line below, stacks the words and sets the actions level with their foot (kit .ph)', () => {
+    const { container } = render(<PageHero variant="page" title="Classes" description="Winter term" descriptionBelow menu={<button type="button">Add a section</button>} />)
+    const words = screen.getByRole('heading', { level: 1 }).parentElement as HTMLElement
+    expect(words).toContainElement(screen.getByText('Winter term'))
+    expect(words.parentElement).toHaveClass('md:items-end')
+    expect(words.parentElement).toContainElement(screen.getByRole('button', { name: 'Add a section' }))
+    expect(screen.getByText('Winter term')).toHaveClass('mt-1')
+    expect(container.querySelector('header')).toHaveClass('md:pt-2', 'md:pb-1')
+  })
+
+  it('lets a page that has no gap under its head ask for the whole space below', () => {
+    const { container } = render(<PageHero variant="page" title="Students" description="438 enrolled" descriptionBelow className="md:pb-5" />)
+    const head = container.querySelector('header')
+    expect(head).toHaveClass('md:pt-2', 'md:pb-5')
+    expect(head).not.toHaveClass('md:pb-1')
+  })
+
   it('shows the primary as a 44 px circle on a phone and a pill from 768 px, both named and both acting', () => {
     const onAdd = vi.fn()
     render(<StudentsHead onAdd={onAdd} />)

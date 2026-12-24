@@ -52,16 +52,6 @@ export const SERIES_FILL: Record<LeaveSeries, string> = {
   other: 'bg-[rgb(var(--border-tertiary))]',
 }
 
-/** The same series as a CSS colour, for hatching. */
-export const SERIES_COLOR: Record<LeaveSeries, string> = {
-  sick: 'rgb(var(--chart-cat-1))',
-  casual: 'rgb(var(--chart-cat-2))',
-  annual: 'rgb(var(--chart-cat-4))',
-  long: 'rgb(var(--chart-cat-3))',
-  training: 'rgb(var(--chart-cat-6))',
-  other: 'rgb(var(--text-tertiary))',
-}
-
 /** Job families on the staff share bar. */
 export const FAMILY_FILL: Record<JobFamily, string> = {
   teaching: 'bg-[rgb(var(--chart-cat-3))]',

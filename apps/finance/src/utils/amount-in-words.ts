@@ -135,3 +135,23 @@ export function amountInWords(amount: number, locale: AmountWordsLocale = 'en'):
   const sentence = words.join(' ')
   return totalPaisa > 0 && amount < 0 ? `${l.minus} ${sentence}` : sentence
 }
+
+const SCALES = ['', 'thousand', 'million', 'billion']
+
+/** A dollar amount in words, thousands and millions, as a US receipt prints it: "Seven thousand nine hundred fifty dollars". */
+export function dollarsInWords(amount: number): string {
+  const paisa = Math.round(Math.abs(amount) * 100)
+  const whole = Math.floor(paisa / 100)
+  const cents = paisa % 100
+  const groups: string[] = []
+  for (let n = whole, i = 0; n > 0; n = Math.floor(n / 1000), i++) {
+    const g = n % 1000
+    if (!g) continue
+    const hundreds = g >= 100 ? `${ONES[Math.floor(g / 100)]} hundred` : ''
+    const rest = g % 100 ? EN.below100(g % 100) : ''
+    groups.unshift([hundreds, rest, SCALES[i]].filter(Boolean).join(' '))
+  }
+  const words = (groups.join(' ') || 'zero').toLowerCase().replace(/^./, (c) => c.toUpperCase())
+  const tail = cents ? ` and ${EN.below100(cents).toLowerCase()} ${cents === 1 ? 'cent' : 'cents'}` : ''
+  return `${amount < 0 ? 'Minus ' : ''}${words} ${whole === 1 ? 'dollar' : 'dollars'}${tail}`
+}

@@ -35,7 +35,7 @@ function g(first: string, last: string, rel = 'father', extra: Partial<GuardianL
 }
 
 function s(id: string, first: string, last: string, grade: string, extra: Partial<StudentLike> = {}): StudentLike {
-  return { studentId: id, firstName: first, lastName: last, currentGradeLevel: grade, status: 'active', studentNumber: `DPPSW-2026-${id}`, dateOfBirth: '2015-08-28', ...extra }
+  return { studentId: id, firstName: first, lastName: last, currentGradeLevel: grade, status: 'active', studentNumber: `ARS-2026-${id}`, dateOfBirth: '2015-08-28', ...extra }
 }
 
 describe('status', () => {
@@ -111,14 +111,14 @@ describe('duplicates and test records', () => {
   it('spots test records by words and the live import patterns', () => {
     expect(looksLikeTest(s('1', 'Zz Costredesign', 'Acceptance', '1'))).toBe(true)
     expect(looksLikeTest(s('2', 'Liam', 'Import_49159', '6'))).toBe(true)
-    expect(looksLikeTest(s('3', 'Contessa', 'Rai', '6'))).toBe(false)
+    expect(looksLikeTest(s('3', 'Contessa', 'Reed', '6'))).toBe(false)
   })
 })
 
 describe('checks and filters', () => {
   const list = [
-    s('a', 'Chandan', 'Gurung', '6', { guardians: [g('Hari', 'Gurung')] }),
-    s('b', 'Aahil', 'Ansari', '3', { guardians: [g('Aliman', 'Ansari', 'father', { phone: '9801112223' })] }),
+    s('a', 'Cole', 'Garner', '6', { guardians: [g('Hari', 'Garner')] }),
+    s('b', 'Aahil', 'Ansel', '3', { guardians: [g('Aliman', 'Ansel', 'father', { phone: '9801112223' })] }),
     s('c', 'Liam', 'Import_49159', '6', { status: 'pending', guardians: [] }),
     s('d', 'Old', 'Record', '6', { status: 'withdrawn' }),
   ]
@@ -145,9 +145,9 @@ describe('checks and filters', () => {
     expect(filterStudents(list, { query: '9841', queryMatches: new Set(['a']) }, checksOf, 'query')).toHaveLength(2)
   })
   it('finds a student by guardian name or phone digits', () => {
-    expect(matchesQuery(list[0], 'hari gur')).toBe(true)
+    expect(matchesQuery(list[0], 'hari gar')).toBe(true)
     expect(matchesQuery(list[1], '980-111')).toBe(true)
-    expect(matchesQuery(list[1], 'DPPSW-2026-b')).toBe(true)
+    expect(matchesQuery(list[1], 'ARS-2026-b')).toBe(true)
     expect(matchesQuery(list[0], '980')).toBe(false)
   })
 })
@@ -156,7 +156,7 @@ describe('grouping', () => {
   const list = [
     s('1', 'Aastha', 'Gupta', '7'),
     s('2', 'Aman', 'Gupta', '5'),
-    s('3', 'Aatif', 'Ansari', 'ECD'),
+    s('3', 'Andy', 'Ansel', 'ECD'),
     s('4', 'Bindu', 'Adhikari', '7'),
   ]
   it('groups by grade in school order, keeping the order the server sent inside each', () => {
@@ -180,11 +180,11 @@ describe('sibling suggestions', () => {
       s('1', 'Aman', 'Gupta', '5', { guardians: [g('Anil', 'Gupta', 'father', { phone: '9800000007' })] }),
       s('2', 'Aman Kumar', 'Gupta', '9', { guardians: [g('A.', 'Gupta', 'father', { phone: '980-000-0007' })] }),
       s('3', 'Rojina', 'Shrestha', '3', { guardians: [g('Ram', 'Shrestha')] }),
-      s('4', 'Sujal', 'Shrestha', '6', { guardians: [g('Ram', 'Shrestha')] }),
+      s('4', 'Seth', 'Shrestha', '6', { guardians: [g('Ram', 'Shrestha')] }),
       s('5', 'Priya', 'Adhikari', '6', { guardians: [g('Mohan', 'Adhikari')] }),
       s('6', 'Bindu', 'Adhikari', '7', { guardians: [g('Sita', 'Adhikari', 'mother')] }),
-      s('7', 'Bikash', 'Gurung', '7', { guardians: [g('Hari', 'Gurung'), g('Gita', 'Gurung', 'mother')] }),
-      s('8', 'Laxmi', 'Gurung', '7', { guardians: [g('Shiva', 'Gurung'), g('Gita', 'Gurung', 'mother')] }),
+      s('7', 'Ben', 'Garner', '7', { guardians: [g('Hari', 'Garner'), g('Gita', 'Garner', 'mother')] }),
+      s('8', 'Laxmi', 'Garner', '7', { guardians: [g('Shiva', 'Garner'), g('Gita', 'Garner', 'mother')] }),
     ]
     const out = siblingSuggestions(list, new Map(), new Map())
     expect(out).toEqual([
@@ -204,7 +204,7 @@ describe('csv', () => {
       grade: (c) => `Grade ${c}`,
       relationship: (r) => (r === 'father' ? 'Father' : r),
     })
-    expect(csv.split('\n')[1]).toBe('"Aastha Gupta, Jr",DPPSW-2026-1,Grade 7,Active,Anil Gupta,Father,92%')
+    expect(csv.split('\n')[1]).toBe('"Aastha Gupta, Jr",ARS-2026-1,Grade 7,Active,Anil Gupta,Father,92%')
   })
 
   it('neutralises a name a spreadsheet would run as a formula', () => {
@@ -214,7 +214,7 @@ describe('csv', () => {
       grade: (c) => `Grade ${c}`,
       relationship: (r) => r,
     })
-    expect(csv.split('\n')[1]).toBe(`"'=HYPERLINK(""http://x"") Gupta",DPPSW-2026-1,Grade 7,Active,,,`)
+    expect(csv.split('\n')[1]).toBe(`"'=HYPERLINK(""http://x"") Gupta",ARS-2026-1,Grade 7,Active,,,`)
   })
 })
 
