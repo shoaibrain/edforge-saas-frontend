@@ -1,7 +1,6 @@
 {
   "emisStudentId": "EMIS Student ID",
   "studentNumber": "Student Number",
-  "stateStudentId": "State Student ID",
   "receiptNumber": "Receipt Number",
   "invoiceNumber": "Invoice Number",
   "invoiceId": "Invoice ID",

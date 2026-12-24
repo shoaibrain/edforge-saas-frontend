@@ -12,8 +12,8 @@
  *   (MobilePageFrame), "‹ Previous screen" from the first frame. The
  *   screen's own actions (`usePageActions`: Admit, Select) sit at the bar's
  *   end, before you (kit `.pact`).
- * - Tablet in the hand (iPad): the head takes no room at rest; once the title
- *   is under it, it carries the title (and the school's name with several
+ * - Tablet in the hand (iPad): the head takes no room at rest, except on
+ *   Back and on Academics; once the title is under it, it carries the title (and the school's name with several
  *   schools) in its middle and the screen's actions on the right, inert
  *   until then (kit `.ih-act`). A screen that leaves its actions to the head
  *   (`ipadAtRest`, kit `ipadAction`) gets a head that holds them at rest.
@@ -37,6 +37,7 @@ import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
 import { shortcutLabel } from '../../lib/sidebar-collapse'
 import { usePushedBack, useSearchAvailable } from './Dock'
 import { Breadcrumbs } from './Breadcrumbs'
+import { usePagePart } from '../../hooks/usePagePart'
 import { SchoolLine } from './SchoolLine'
 
 /** The room the kit keeps between the title and a control. */
@@ -249,7 +250,7 @@ function useTitleFit(head: RefObject<HTMLElement | null>, says: string): TitleFi
 }
 
 /**
- * iPad: no room at rest; once the title is under it, the title (and the school, with several) and the
+ * iPad: no room at rest outside Academics; once the title is under it, the title (and the school, with several) and the
  * screen's actions, or the page's own controls (`HeadControls`), on the right. With `ipadAtRest` the head holds the actions from the first frame.
  */
 function TabletHead({ chrome }: { chrome: PhoneChrome | null }) {
@@ -268,7 +269,9 @@ function TabletHead({ chrome }: { chrome: PhoneChrome | null }) {
   const atRest = !!published?.ipadAtRest || !!back
   const live = titled || atRest
   // With Back in the dock the head draws no pill but keeps its room: the kit's is still not `.empty` (h1 at 64).
-  const room = atRest || dockBack
+  // Academics' approved iPad frames keep it too, for every persona and state, so the frame goes by the module.
+  const academics = useSidebarModule().moduleId === 'academics'
+  const room = atRest || dockBack || academics
   const [controls, controlsPlace] = useHeadControlsPlace()
   const look = useShellScroll((s) => s.barLook)
   const frost = useShellScroll((s) => s.barFrost)
@@ -380,8 +383,10 @@ function WideBar({ sidebar }: { sidebar?: { collapsed: boolean; onToggle: () => 
   const look = useShellScroll((s) => s.barLook)
   const frost = useShellScroll((s) => s.barFrost)
   const title = usePageTitle(titled)
-  // A task page's way back is its own link above the title, so the bar draws no trail (kit topbar, Bill students).
+  // A task page that draws its own way back above its title has no trail here (kit topbar, Bill students). One that
+  // draws none keeps it, as Take attendance does.
   const task = useDockPlaceValue()?.shape === 'task'
+  const ownBack = usePagePart('[data-page-head] > :is(a, button)', task)
   return (
     <header
       ref={ref}
@@ -391,7 +396,7 @@ function WideBar({ sidebar }: { sidebar?: { collapsed: boolean; onToggle: () => 
       className={cn('ef-bar sticky top-0 z-30 flex h-14 flex-none items-center gap-3 px-8', look && `ef-look-${look}`, frost && 'ef-frost')}
     >
       {sidebar && <SidebarToggle collapsed={sidebar.collapsed} onToggle={sidebar.onToggle} />}
-      {!task && (
+      {!ownBack && (
         <div data-crumb="" className="flex min-w-0 items-center empty:hidden">
           <Breadcrumbs />
         </div>

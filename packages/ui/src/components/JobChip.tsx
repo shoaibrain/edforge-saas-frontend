@@ -15,8 +15,8 @@ export interface JobChipProps {
 }
 
 const JOB = cn(
-  'relative inline-flex h-9 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border-0 bg-background-tertiary pl-3 pr-3.5 text-sm font-medium text-text-primary no-underline',
-  'touch:h-11 touch:pl-3.5 touch:pr-4 touch:text-phone-subhead',
+  'relative inline-flex h-9 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border-0 bg-background-tertiary pl-3 pr-3.5 text-sm font-medium leading-5.5 text-text-primary no-underline',
+  'touch:h-11 touch:pl-3.5 touch:pr-4 touch:text-phone-subhead touch:leading-5.5',
   /* allow-arbitrary-spacing: kit/bundle.css .ef-job eases colour out and the press on the spring, so each property names its own curve */
   '[transition:background-color_var(--duration-fast)_var(--ease-out),color_var(--duration-fast)_var(--ease-out),transform_var(--duration-fast)_var(--ease-spring)]',
   'hover:bg-tint-soft hover:text-tint-ink active:scale-[0.96]',
