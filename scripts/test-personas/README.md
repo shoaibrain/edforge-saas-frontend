@@ -83,7 +83,9 @@ Records are marked by the `EDFT-` student number and "Test seed" names, and
 every email goes to the SES simulator. A second run adds only what is missing
 and the newer attendance days.
 The API takes no mark from before a seat, so attendance history builds up as
-the seed is run on later school days.
+the seed is run on later school days. Once the backend can correct a begin date,
+`--history` moves each seeded seat back three months (two students join a month
+back) and marks the days since.
 
 `--wide` is the second round, run after the first: ten staff records without
 logins, 60 students in grades 6 to 10 with two classes each, attendance, bills paid, part paid, due and late, waiting leave requests and

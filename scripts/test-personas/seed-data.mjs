@@ -4,6 +4,8 @@
  * newer days. Test data is marked by the `EDFT-` student number and the
  * "Test seed" names.
  */
+/** These two join part way through the history, for late-joiner cases. */
+export const LATE_JOINERS = new Set(['EDFT-14', 'EDFT-112'])
 export const MARK = 'EDFT'
 export const SECTION_MARK = 'SEED'
 export const FEE_NAME = 'Test seed · Tuition'

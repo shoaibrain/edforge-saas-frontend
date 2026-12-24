@@ -11,7 +11,7 @@ import { list, openSeed, stableUuid } from './seed-context.mjs'
 
 const STAFF_ASSIGNMENT = { teacher: 'teacher', principal: 'principal', 'vice-principal': 'vice_principal', counselor: 'counselor', nurse: 'nurse', staff: 'admin_staff', accountant: 'admin_staff' }
 
-export async function seed({ call, bundle, today, apply = false, log = () => {} }) {
+export async function seed({ call, bundle, today, apply = false, history = false, log = () => {} }) {
   const { report, read, readAll, write, kept, markAttendance, home, sid, year, yid } = await openSeed({ call, apply, log })
 
   // Persona accounts, their school roles and staff assignments.
@@ -128,7 +128,7 @@ export async function seed({ call, bundle, today, apply = false, log = () => {} 
   // Attendance. The one marked "absent five days running" is absent every recorded day.
   for (const [key, section] of Object.entries(sections)) {
     const numbers = students().filter((s) => s.section === key && ids[s.studentNumber] && !s.leaves).map((s) => s.studentNumber)
-    await markAttendance(section, numbers, ids, (n, date) => attendanceStatus(n, date, true), today)
+    await markAttendance(section, numbers, ids, (n, date) => attendanceStatus(n, date, date > addDays(today, -7)), today, history)
   }
 
   // Student leave: waiting, approved, rejected.

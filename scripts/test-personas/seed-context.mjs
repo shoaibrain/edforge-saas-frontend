@@ -2,6 +2,8 @@
  * Reads, writes and the refusals shared by the two seed rounds.
  * `call(persona, method, path, body, headers)` returns `{ status, body }`.
  */
+import { LATE_JOINERS, addDays } from './seed-data.mjs'
+
 export const SEED_SCHOOL = 'DPPSW'
 export const HOME_SCHOOL = 'QASARAS'
 const SINK_PATHS = ['/users/test-sink', '/messages/test-sink']
@@ -81,17 +83,39 @@ export async function openSeed({ call, apply, log }) {
   const sid = school.schoolId
   const yid = year.yearId
 
+  /** Where a back-filled history starts for one student: three months ago, or one for the two who join late. */
+  const historyStart = (studentNumber, today) => {
+    const start = addDays(today, -(LATE_JOINERS.has(studentNumber) ? 30 : 90))
+    return start > year.startDate.slice(0, 10) ? start : year.startDate.slice(0, 10)
+  }
+
   /**
    * Mark a classroom from each seat's own date through `today`. The API takes
    * no mark from before a student was seated, and no seat can be back-dated,
    * so history grows with each later run. A day already recorded is left alone.
    */
-  const markAttendance = async (section, numbers, ids, statusFor, today) => {
+  const markAttendance = async (section, numbers, ids, statusFor, today, history = false) => {
     const seats = (await read(`/academics/sections/${section.sectionId}/students?schoolId=${sid}&limit=200`)).students ?? []
     const roster = numbers.map((n) => ({ n, id: ids[n], from: seats.find((r) => r.studentId === ids[n])?.enrolledAt?.slice(0, 10) })).filter((s) => s.from)
     if (!roster.length) {
       if (!apply) report.planned.push(`attendance ${section.sectionNumber} from the seat date`)
       return
+    }
+    // A seat starts the day it is added. With `history`, correct that first (school leaders only).
+    if (history) {
+      const onDay = {}
+      for (const student of roster) {
+        const start = historyStart(student.n, today)
+        onDay[start] ??= (await read(`/academics/sections/${section.sectionId}/students?schoolId=${sid}&date=${start}&limit=200`)).students ?? []
+        const covered = onDay[start]
+        const what = `begin date ${section.sectionNumber} ${student.n}`
+        if (covered.some((r) => r.studentId === student.id)) {
+          kept(what)
+          student.from = start
+        } else if ((await write(what, 'PATCH', `/academics/sections/${section.sectionId}/students/${student.id}/begin-date?schoolId=${sid}`, { beginDate: start })) || !apply) {
+          student.from = start
+        }
+      }
     }
     const first = roster.map((s) => s.from).sort()[0]
     const calendar = list(await read(`/schools/${sid}/calendar-dates?startDate=${first}&endDate=${today}&limit=200`))

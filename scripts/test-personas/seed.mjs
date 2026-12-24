@@ -7,6 +7,10 @@
  *   node scripts/test-personas/seed.mjs
  *   node scripts/test-personas/seed.mjs --apply
  *   node scripts/test-personas/seed.mjs --wide [--apply]   # second round
+ *
+ * `--history` (with either round) first moves each seeded seat's begin date back
+ * three months, then marks attendance from there. It needs the backend's
+ * begin-date correction to be live.
  */
 import { apiCall, loadBundle, parseFlags, personaTokens } from './node.mjs'
 import { seed } from './seed-core.mjs'
@@ -26,7 +30,7 @@ async function call(persona, method, path, body, headers) {
 try {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kathmandu' }).format(new Date())
   const apply = Boolean(flags.apply)
-  const report = await (flags.wide ? seedWide : seed)({ call, bundle, today, apply, log: (line) => console.log(line) })
+  const report = await (flags.wide ? seedWide : seed)({ call, bundle, today, apply, history: Boolean(flags.history), log: (line) => console.log(line) })
   for (const [name, rows] of Object.entries(report)) {
     console.log(`\n${name}: ${rows.length}`)
     if (name !== 'made') for (const row of rows) console.log(`  ${row}`)

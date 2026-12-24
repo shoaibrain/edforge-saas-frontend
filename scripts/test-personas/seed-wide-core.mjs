@@ -7,7 +7,7 @@ import { personaEmail } from './lib.mjs'
 import { FEE_NAME, NOTE, addDays, attendanceStatus } from './seed-data.mjs'
 import { GRADES, SUBJECTS, events, paymentPlan, staff, termBill, wideStaffLeaves, wideStudentLeaves, wideStudents } from './seed-wide-data.mjs'
 
-export async function seedWide({ call, bundle, today, apply = false, log = () => {} }) {
+export async function seedWide({ call, bundle, today, apply = false, history = false, log = () => {} }) {
   const { report, read, readAll, write, kept, markAttendance, home, sid, year, yid } = await openSeed({ call, apply, log })
   const later = (what) => !apply && report.planned.push(what)
 
@@ -88,7 +88,7 @@ export async function seedWide({ call, bundle, today, apply = false, log = () =>
       continue
     }
     const numbers = wideStudents().filter((s) => s.grade === grade && ids[s.studentNumber]).map((s) => s.studentNumber)
-    await markAttendance(section, numbers, ids, (n, date) => attendanceStatus(n, date, false), today)
+    await markAttendance(section, numbers, ids, (n, date) => attendanceStatus(n, date, false), today, history)
   }
 
   // Money: pay most enrollment bills over past weeks, then a newer term bill.

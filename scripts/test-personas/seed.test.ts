@@ -32,7 +32,7 @@ function fakeApi({ sinks = 200 } = {}) {
     if (route === '/academics/courses') return { status: 200, body: { items: [{ courseId: 'a', gradeLevels: ['06'] }, { courseId: 'b', gradeLevels: ['9'] }] } }
     if (route.endsWith('/enrollment')) return { status: 404 }
     if (route.endsWith('/calendar-dates')) return { status: 200, body: { items: ['2026-12-20', today].map((date) => ({ date, isInstructionalDay: true })) } }
-    if (route.startsWith('/academics/sections/') && route.endsWith('/students')) return { status: 200, body: { students: seated() } }
+    if (route.startsWith('/academics/sections/') && route.endsWith('/students')) return { status: 200, body: { students: path.includes('date=') ? [] : seated() } }
     if (route.startsWith('/academics/students/')) return { status: 200, body: { guardians: [] } }
     return { status: 200, body: { items: [] } }
   }
@@ -83,6 +83,18 @@ describe('test school seed', () => {
     const report = await seed({ call, bundle, today, apply: true })
     expect(report.failed[0]).toMatch(/^attendance .+: 1 rows not saved \(ATTENDANCE_WRITE_FAILED\)$/)
     expect(report.made.filter((w: string) => w.startsWith('attendance'))).toEqual([])
+  })
+
+  it('with history, corrects each begin date before marking past days, and leaves a failed one at its seat date', async () => {
+    for (const status of [200, 404]) {
+      const api = fakeApi()
+      const call = async (persona: string, method: string, path: string, body?: any, headers?: Record<string, string>) =>
+        method === 'PATCH' && status !== 200 ? { status, body: {} } : api.call(persona, method, path, body, headers)
+      const report = await seed({ call, bundle, today, apply: true, history: true })
+      const marks = api.writes.filter((w) => w.path === '/academics/section-attendance/bulk')
+      expect(marks.some((w) => w.body.date < today)).toBe(status === 200)
+      expect(report.failed.some((line: string) => line.startsWith('begin date'))).toBe(status !== 200)
+    }
   })
 
   it('marks no day before a student was seated', async () => {
