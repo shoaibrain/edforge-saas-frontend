@@ -143,27 +143,33 @@ describe('SegmentedControl', () => {
       />
     )
 
-    expect(screen.getByRole('group', { name: 'Density' })).toBeTruthy()
-    const selected = screen.getByRole('button', { name: 'Comfortable' })
-    expect(selected.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('radiogroup', { name: 'Density' })).toBeTruthy()
+    const selected = screen.getByRole('radio', { name: 'Comfortable' })
+    expect(selected.getAttribute('aria-checked')).toBe('true')
+    expect(selected.tabIndex).toBe(0)
+    expect(screen.getByRole('radio', { name: 'Compact' }).tabIndex).toBe(-1)
     expect(selected.getAttribute('role')).not.toBe('tab')
   })
 
-  it('draws the selected segment and the track from the segment tokens, lighter selected in both themes (L-13)', () => {
+  it('is the kit segmented control (.ef-seg): a radiogroup whose arrows move the choice', () => {
+    const onChange = vi.fn()
     render(
       <SegmentedControl
         aria-label="Appearance"
         value="dark"
-        onChange={() => {}}
+        onChange={onChange}
         tabs={[
           { id: 'light', label: 'Light' },
           { id: 'dark', label: 'Dark' },
         ]}
       />
     )
-    expect(screen.getByRole('group', { name: 'Appearance' }).className).toContain('bg-[rgb(var(--segment-track))]')
-    expect(screen.getByRole('button', { name: 'Dark' }).className).toContain('bg-[rgb(var(--segment-selected))]')
-    expect(screen.getByRole('button', { name: 'Light' }).className).not.toContain('--segment-selected')
+    const group = screen.getByRole('radiogroup', { name: 'Appearance' })
+    expect(group).toHaveClass('ef-seg')
+    expect(screen.getByRole('radio', { name: 'Dark' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: 'Light' })).toHaveAttribute('aria-checked', 'false')
+    fireEvent.keyDown(group, { key: 'ArrowLeft' })
+    expect(onChange).toHaveBeenCalledWith('light')
   })
 })
 
