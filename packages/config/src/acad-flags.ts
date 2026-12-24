@@ -4,14 +4,17 @@
  * flags, so a control that would be wrong while a flag is off is gated here.
  *
  * Each flag is 'off', 'internal' (tenants listed in VITE_INTERNAL_TENANT_IDS, so no ids live
- * in the repo), 'sample' (drawn but with no backend or page behind it: on only in the mocked-API capture build, so no
- * real school ever sees it) or 'all'. Every flag starts 'off'; each flip is a one-line PR after the backend
+ * in the repo; the build ships them only as one-way hashes, ./tenant-hash), 'sample' (drawn but with no backend or page
+ * behind it: on only in the mocked-API capture build, so no real school ever sees it) or 'all'. An 'internal' flag with a
+ * server switch also waits for the server to say that switch is on for the school. Every flag starts 'off'; each flip is a one-line PR after the backend
  * has flipped it.
  *
  * The wave-4 frontend-only rollout flags (acadCourseDetail, acadOverviewToday) are retired
  * (S2-10): their pages are the only pages. Non-production builds (dev, e2e) may override any flag with VITE_ACAD_UI_FLAG_OVERRIDES, a JSON
  * map of flag → state; production builds ignore it.
  */
+
+import { isInternalTenant } from './tenant-hash'
 
 export type AcadFlagState = 'off' | 'internal' | 'sample' | 'all'
 
@@ -52,9 +55,6 @@ export const ACAD_UI_FLAGS = {
 
 export type AcadFlag = keyof typeof ACAD_UI_FLAGS
 
-export function internalTenantIds(raw: string | undefined): string[] {
-  return (raw ?? '').split(',').map((id) => id.trim()).filter(Boolean)
-}
 
 const STATES: readonly AcadFlagState[] = ['off', 'internal', 'sample', 'all']
 
@@ -82,17 +82,44 @@ export function withFlagOverrides(
   return out as Record<AcadFlag, AcadFlagState>
 }
 
+/** 'internal' flags the backend has no switch for: the deployed code is all they need. */
+export const NO_SERVER_SWITCH: readonly AcadFlag[] = [
+  'acadSectionAttendanceVersioning',
+  'acadAttendanceConflictResolve',
+  'acadPortalTimetable',
+  'acadDayRoutines',
+  'acadExamReads',
+  'acadPhoneReads',
+  'acadSectionsSetup',
+  'acadCalendarBlockPatch',
+]
+
+/** Flags whose part sends through another switch's feature. Every other flag's switch has the flag's own name. */
+const SWITCH_NAMED: Partial<Record<AcadFlag, string>> = { acadStaffReminders: 'acadStaffMessages' }
+
+/** The server switch an 'internal' flag waits for, or null where the backend has none. A new flag waits for one. */
+export function serverSwitchFor(flag: AcadFlag): string | null {
+  return NO_SERVER_SWITCH.includes(flag) ? null : (SWITCH_NAMED[flag] ?? flag)
+}
+
+/** The server's answer for this school's switches; undefined while it loads and when it fails, which reads as off. */
+export type ServerSwitches = Readonly<Record<string, boolean | undefined>> | undefined
+
 export function isAcadFlagOn(
   flag: AcadFlag,
   tenantId: string | undefined,
-  internalIds: readonly string[],
+  internalHashes: readonly string[],
   flags: Readonly<Record<AcadFlag, AcadFlagState>> = ACAD_UI_FLAGS,
   sampleBuild = false,
+  switches?: ServerSwitches,
 ): boolean {
   const state = flags[flag]
   if (state === 'all') return true
-  if (state === 'internal') return !!tenantId && internalIds.includes(tenantId)
+  if (state === 'internal') {
+    const needs = serverSwitchFor(flag)
+    return isInternalTenant(tenantId, internalHashes) && (needs === null || switches?.[needs] === true)
+  }
   // A drawn part with no backend or page behind it: only the mocked capture build, for its sample school.
-  if (state === 'sample') return sampleBuild && !!tenantId && internalIds.includes(tenantId)
+  if (state === 'sample') return sampleBuild && isInternalTenant(tenantId, internalHashes)
   return false
 }
