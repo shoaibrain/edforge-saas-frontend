@@ -2,6 +2,7 @@
  * Section, shown as "class": a course taught to a group of students in a term.
  * Its roster is its own list of links, so a class and its students are two reads.
  */
+import { useMemo } from 'react'
 import type {
   BatchEnrollStudentsInSectionDto,
   CloseSectionDto,
@@ -99,6 +100,16 @@ export function useLessons(schoolId: Id, sectionId: Id, { canRead, role }: Acces
     fetch: () => apiGet<LessonListDto>(sectionPath(sectionId, '/lessons'), { schoolId }, metaFor(role)),
     ready: !!schoolId && !!sectionId, feature: 'acadLessonLog', canRead,
   })
+}
+
+/**
+ * A class's lessons on one day, for staff. A lesson counts on the day it was marked taught, or the day it is
+ * planned for until then. Empty when the teacher planned nothing. The server keeps a lesson by day and not by
+ * period, so a class that meets twice has the same answer for both.
+ */
+export function useLessonsOn(schoolId: Id, sectionId: Id, day: string, access: Access = {}) {
+  const { data, ...read } = useLessons(schoolId, sectionId, access)
+  return { ...read, data: useMemo(() => data?.items.filter((l) => (l.coveredOn ?? l.plannedOn) === day), [data, day]) }
 }
 
 /** The class diary between two days. */
