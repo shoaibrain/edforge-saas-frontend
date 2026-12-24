@@ -388,6 +388,8 @@ describe('privacy/person-data', () => {
     expect(findPersonData(`call ${nanp}`)).toEqual([`phone number ${nanp}`])
     expect(findPersonData(`email: '${mail}'`)).toEqual([`email ${mail}`])
     expect(findPersonData(`number: 'S-${id}'`)).toEqual([`id-like number ${id}`])
+    expect(findPersonData(`number: 'ARS-2026-${id}'`)).toEqual([`id-like number ${id}`])
+    expect(findPersonData(`number: '2026-${id}'`)).toEqual([`id-like number ${id}`])
   })
 
   it('leaves the last part of a UUID alone', () => {
