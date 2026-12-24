@@ -63,3 +63,22 @@ students' count). The writer now keeps every row it does not measure; no other r
 teacher Today gets its own row at 16/18/18 or lower when it lands (coordinator ruling, 23 Dec).
 
 Flaky but passing on retry (not quarantined; CI retries twice): rbac-sidebar "VicePrincipal sees…" and "Counselor sees…" at 820 px.
+
+Changed 24 Dec with the approved Today going on uat for admin, principal, teacher and student (every
+other role keeps the earlier page). None is quarantined or skipped.
+- home-dashboard "opens on the Today band with the attendance column" and "renders without console
+  errors": the approved page has no band of figure cards. They now hold the title and the usual jobs.
+- mobile-chrome "Home is titled Today": the same, for "Today at a glance". The page has no switcher
+  and no greeting, as before; it does carry the date under the title, as drawn.
+- today-follow-up: the approved admin and principal Today draws no "Students to follow up" list. The
+  test now signs in as the vice principal, who still gets the earlier page. Admins and principals have
+  no other school-wide list of today's absentees with a guardian to call until one is drawn.
+- today-teacher "names an unreadable cover list": the new page dropped this, which was a fault. It
+  says "Cover unavailable" where the room would be again; the test follows the new "Your day".
+- figure-parity: "exams ready to publish" and "classrooms expected today" left the compared list. The
+  approved Today has neither and no other surface shows them to an admin. Today's late money and
+  today's payments are now marked on the page, so they are still compared with Finance.
+- request budgets: /home rows rose under a dated exception (e2e/request-budgets.json, ends 31 January
+  2027). A new test holds at most 19 requests before the first screen for admin and principal-teacher.
+- e2e fixtures: several answered {} or left out fields the server always sends, which the new page
+  reads. They now have the server's shapes.
