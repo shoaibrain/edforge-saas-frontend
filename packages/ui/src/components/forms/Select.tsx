@@ -1,7 +1,8 @@
 import { forwardRef, type ReactNode } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react'
+import { Check, ChevronDown, X } from 'lucide-react'
 import { cva, type VariantProps } from 'class-variance-authority'
-import { cn, focusRing } from '../../utils'
+import { cn, focusRing, focusRingInset } from '../../utils'
 import { Field, useFieldContext, type FieldProps } from './Field'
 
 export interface SelectOption {
@@ -60,8 +61,8 @@ export interface SelectProps
   emptyMessage?: string
   emptyAction?: SelectEmptyAction
   leadingIcon?: ReactNode
-  /** Class for the select itself (width, height). */
   buttonClassName?: string
+  optionsClassName?: string
   'aria-label'?: string
 }
 
@@ -78,6 +79,7 @@ interface SelectControlProps
       | 'emptyAction'
       | 'leadingIcon'
       | 'buttonClassName'
+      | 'optionsClassName'
       | 'aria-label'
     >,
     VariantProps<typeof selectButtonVariants> {
@@ -87,7 +89,7 @@ interface SelectControlProps
   className?: string
 }
 
-const SelectControl = forwardRef<HTMLSelectElement, SelectControlProps>(
+const SelectControl = forwardRef<HTMLButtonElement, SelectControlProps>(
   (
     {
       options,
@@ -103,6 +105,7 @@ const SelectControl = forwardRef<HTMLSelectElement, SelectControlProps>(
       size,
       leadingIcon,
       buttonClassName,
+      optionsClassName,
       className,
       'aria-label': ariaLabel,
     },
@@ -113,76 +116,129 @@ const SelectControl = forwardRef<HTMLSelectElement, SelectControlProps>(
     const resolvedDisabled = disabled ?? field?.disabled ?? false
     const resolvedInvalid = invalid ?? field?.invalid ?? false
     const resolvedSize = size ?? (field?.density === 'compact' ? 'sm' : 'md')
-    const icon = selectedOption?.icon ?? leadingIcon
-    const empty = !loading && options.length === 0
 
     return (
-      <div className={cn('relative', className)}>
-        {icon ? (
-          <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[rgb(var(--text-tertiary))]" aria-hidden="true">
-            {icon}
-          </span>
-        ) : null}
-        <select
-          // allow-native-form-control: the forms package's own Select; the browser's picker opens on every device (ruling 00:26)
-          ref={ref}
-          id={field?.controlId}
-          aria-label={ariaLabel}
-          aria-labelledby={ariaLabel ? undefined : field?.labelId}
-          aria-invalid={resolvedInvalid ? true : undefined}
-          aria-describedby={field?.describedBy}
-          aria-busy={loading || undefined}
-          disabled={resolvedDisabled || loading || empty}
-          value={selectedOption ? selectedOption.value : ''}
-          onChange={(event) => onChange(event.target.value === '' ? null : event.target.value)}
-          className={cn(
-            selectButtonVariants({ size: resolvedSize, invalid: resolvedInvalid }),
-            'appearance-none pr-9',
-            icon && 'pl-9',
-            !selectedOption && 'text-[rgb(var(--text-tertiary))]',
-            '[&>option]:text-[rgb(var(--text-primary))]',
-            buttonClassName
-          )}
-        >
-          {loading ? (
-            <option value="">Loading…</option>
-          ) : empty ? (
-            <option value="">{emptyMessage}</option>
-          ) : (
-            <option value="" disabled={!clearable}>
-              {placeholder}
-            </option>
-          )}
-          {options.map((option) => (
-            <option key={option.value} value={option.value} disabled={option.disabled}>
-              {option.description ? `${option.label}, ${option.description}` : option.label}
-            </option>
-          ))}
-        </select>
-        <ChevronDown
-          className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[rgb(var(--text-secondary))]"
-          aria-hidden="true"
-        />
-        {emptyAction && empty ? (
-          <button
-            type="button"
-            onClick={emptyAction.onSelect}
+      <Listbox value={value ?? null} onChange={onChange} disabled={resolvedDisabled}>
+        <div className={cn('relative', className)}>
+          <ListboxButton
+            ref={ref}
+            id={field?.controlId}
+            aria-label={ariaLabel}
+            aria-labelledby={ariaLabel ? undefined : field?.labelId}
+            aria-invalid={resolvedInvalid ? true : undefined}
+            aria-describedby={field?.describedBy}
             className={cn(
-              'mt-1.5 rounded text-sm font-semibold text-[rgb(var(--action-secondary-fg))] hover:underline',
-              focusRing
+              selectButtonVariants({
+                size: resolvedSize,
+                invalid: resolvedInvalid,
+              }),
+              buttonClassName
             )}
           >
-            {emptyAction.label}
-          </button>
-        ) : null}
-      </div>
+            <span className="flex min-w-0 flex-1 items-center gap-2">
+              {selectedOption?.icon ? (
+                <span className="shrink-0 text-[rgb(var(--text-tertiary))]">{selectedOption.icon}</span>
+              ) : leadingIcon ? (
+                <span className="shrink-0 text-[rgb(var(--text-tertiary))]">{leadingIcon}</span>
+              ) : null}
+              <span
+                className={cn(
+                  'truncate',
+                  selectedOption ? 'text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-tertiary))]'
+                )}
+              >
+                {loading ? 'Loading…' : selectedOption?.label ?? placeholder}
+              </span>
+            </span>
+            <span className="ml-2 flex shrink-0 items-center gap-1 text-[rgb(var(--text-tertiary))]">
+              {clearable && selectedOption && !resolvedDisabled ? (
+                <span
+                  role="button"
+                  tabIndex={-1}
+                  aria-label="Clear selection"
+                  onClick={(event) => {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    onChange(null)
+                  }}
+                  className="rounded p-0.5 hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </span>
+              ) : null}
+              <ChevronDown className="h-4 w-4 text-[rgb(var(--text-secondary))]" aria-hidden="true" />
+            </span>
+          </ListboxButton>
+
+          {/* No leave transition: a closing list stays clickable until it unmounts, and a
+              click on it picks another option. It unmounts the moment an option is chosen. */}
+          <ListboxOptions
+            anchor="bottom start"
+            className={cn(
+              'z-50 [--anchor-gap:4px] max-h-64 min-w-[var(--button-width)] w-max max-w-sm overflow-auto rounded-xl border border-[rgb(var(--border-primary))]',
+              'bg-[rgb(var(--background-elevated))] p-1 shadow-popover focus:outline-none',
+              'animate-fade-in motion-reduce:animate-none',
+              optionsClassName
+            )}
+          >
+            {loading ? (
+              <div className="px-3 py-2 text-sm text-[rgb(var(--text-tertiary))]">Loading options…</div>
+            ) : options.length === 0 ? (
+              <div className="px-3 py-2 text-sm text-[rgb(var(--text-tertiary))]">{emptyMessage}</div>
+            ) : (
+              options.map((option) => (
+                <ListboxOption
+                  key={option.value}
+                  value={option.value}
+                  disabled={option.disabled}
+                  className={cn(
+                    'group flex cursor-pointer items-start gap-2 rounded-lg px-3 py-2 text-sm',
+                    'text-[rgb(var(--text-primary))] data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50',
+                    'data-[focus]:bg-[rgb(var(--background-tertiary))]',
+                    'data-[selected]:text-[rgb(var(--action-secondary-fg))]',
+                    focusRingInset
+                  )}
+                >
+                  {option.icon ? (
+                    <span className="mt-0.5 shrink-0 text-[rgb(var(--text-tertiary))]">{option.icon}</span>
+                  ) : null}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{option.label}</span>
+                    {option.description ? (
+                      <span className="mt-0.5 block text-xs text-[rgb(var(--text-secondary))]">
+                        {option.description}
+                      </span>
+                    ) : null}
+                  </span>
+                  <Check
+                    className="mt-0.5 h-4 w-4 shrink-0 opacity-0 group-data-[selected]:opacity-100"
+                    aria-hidden="true"
+                  />
+                </ListboxOption>
+              ))
+            )}
+          </ListboxOptions>
+          {emptyAction && !loading && options.length === 0 ? (
+            <button
+              type="button"
+              onClick={emptyAction.onSelect}
+              className={cn(
+                'mt-1.5 rounded text-sm font-semibold text-[rgb(var(--action-secondary-fg))] hover:underline',
+                focusRing
+              )}
+            >
+              {emptyAction.label}
+            </button>
+          ) : null}
+        </div>
+      </Listbox>
     )
   }
 )
 
 SelectControl.displayName = 'SelectControl'
 
-export const Select = forwardRef<HTMLSelectElement, SelectProps>(
+export const Select = forwardRef<HTMLButtonElement, SelectProps>(
   (
     {
       label,

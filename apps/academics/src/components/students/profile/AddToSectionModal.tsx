@@ -46,7 +46,7 @@ export function AddToSectionModal({
   const yearLabel = useYearLabel()
   const queryClient = useQueryClient()
   const schoolId = useActiveSchoolId() || ''
-  const selectRef = useRef<HTMLSelectElement>(null)
+  const selectRef = useRef<HTMLButtonElement>(null)
   const enrollStudentMutation = useEnrollStudent()
 
   const [selectedSectionId, setSelectedSectionId] = useState('')

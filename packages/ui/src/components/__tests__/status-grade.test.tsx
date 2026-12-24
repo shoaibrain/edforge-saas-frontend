@@ -52,16 +52,17 @@ describe('GradeRangeField', () => {
     render(<GradeRangeHarness />)
 
     expect(screen.getByRole('group', { name: 'Grade range' })).toBeTruthy()
-    expect(screen.getByRole('combobox', { name: 'From grade' })).toBeTruthy()
-    expect(screen.getByRole('combobox', { name: 'To grade' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'From grade' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'To grade' })).toBeTruthy()
   })
 
-  it('updates the from value in the browser\'s own select', async () => {
+  it('updates the from value via the listbox', async () => {
     const user = userEvent.setup()
     render(<GradeRangeHarness />)
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'From grade' }), 'PK')
-    expect(screen.getByRole('combobox', { name: 'From grade' })).toHaveDisplayValue('PK')
+    await user.click(screen.getByRole('button', { name: 'From grade' }))
+    await user.click(await screen.findByRole('option', { name: 'PK' }))
+    expect(screen.getByRole('button', { name: 'From grade' }).textContent).toContain('PK')
   })
 
   it('renders a shared error region as an alert', () => {

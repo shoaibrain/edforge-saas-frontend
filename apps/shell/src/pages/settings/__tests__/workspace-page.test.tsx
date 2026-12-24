@@ -126,8 +126,8 @@ describe('Workspace', () => {
     svc.getWorkspaceSettings.mockResolvedValue(SETTINGS(false))
     renderPage()
     expect(await screen.findByText('Check these before the first school year opens.')).toBeInTheDocument()
-    const currency = screen.getByRole('combobox', { name: /Currency/ })
-    expect(within(currency).getAllByRole('option').map((o) => o.textContent)).toContain('Nepalese rupee (NPR)')
+    fireEvent.click(screen.getByRole('button', { name: /Currency/ }))
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toContain('Nepalese rupee (NPR)')
   })
 
   it('keeps the organization name read-only, with no logo or colour editor, and never says schools can override', async () => {

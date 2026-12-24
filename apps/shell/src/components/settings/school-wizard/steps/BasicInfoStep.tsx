@@ -65,7 +65,7 @@ interface AnimatedSelectProps extends React.SelectHTMLAttributes<HTMLSelectEleme
   options: readonly { value: string; label: string }[]
 }
 
-const AnimatedSelect = React.forwardRef<HTMLSelectElement, AnimatedSelectProps>(
+const AnimatedSelect = React.forwardRef<HTMLButtonElement, AnimatedSelectProps>(
   ({ label, error, required, helpText, placeholder, options, id, className, ...props }, ref) => {
     const value = typeof props.value === 'string' ? props.value : undefined
     const handleChange = (nextValue: string | null) => {

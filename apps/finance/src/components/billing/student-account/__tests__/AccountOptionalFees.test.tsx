@@ -60,9 +60,8 @@ describe('AccountOptionalFees', () => {
   it('changes to another route: ends the current one, then assigns the new one from today', async () => {
     render1()
     fireEvent.click(screen.getByRole('button', { name: 'studentAccount.aside.optionalFees.change' }))
-    const changeTo = screen.getByRole('combobox', { name: /studentAccount\.aside\.optionalFees\.changeTo/ })
-    fireEvent.change(changeTo, { target: { value: 'bus-b' } })
-    expect(changeTo).toHaveDisplayValue(/Bus · Route B/)
+    fireEvent.click(screen.getByRole('button', { name: /studentAccount\.aside\.optionalFees\.changeTo/ }))
+    fireEvent.click(await screen.findByRole('option', { name: /Bus · Route B/ }))
     fireEvent.click(screen.getByRole('button', { name: 'studentAccount.aside.optionalFees.changeYes' }))
     await vi.waitFor(() => expect(h.bulk).toHaveBeenCalled())
     expect(h.end).toHaveBeenCalledWith({ feeStructureId: 'bus-a', studentId: 'stu-1' })

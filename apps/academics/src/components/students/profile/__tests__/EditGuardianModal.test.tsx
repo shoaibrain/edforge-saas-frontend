@@ -155,7 +155,7 @@ describe('EditGuardianModal', () => {
     render(
       <EditGuardianModal open onClose={() => {}} student={makeStudent()} guardianId="g-2" />,
     )
-    expect(screen.getByRole('combobox', { name: /relationship/i })).toHaveDisplayValue('Uncle')
+    expect(screen.getByRole('button', { name: /relationship/i })).toHaveTextContent('Uncle')
   })
 
   it('asks in the app before closing with unsaved changes, never with window.confirm (#470)', async () => {

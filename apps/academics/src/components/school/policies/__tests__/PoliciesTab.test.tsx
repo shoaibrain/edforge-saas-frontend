@@ -124,7 +124,8 @@ describe('PolicyEditor', () => {
     update.mockResolvedValue({})
     search = { mode: 'edit', policy: 'p1' }
     wrap(<PoliciesTab />)
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'GPA scale' }), '5.0')
+    await userEvent.click(screen.getByRole('button', { name: 'GPA scale' }))
+    await userEvent.click(await screen.findByRole('option', { name: '5.0' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save policy' }))
     expect(update.mock.calls[0][0]).toMatchObject({
       policyId: 'p1',

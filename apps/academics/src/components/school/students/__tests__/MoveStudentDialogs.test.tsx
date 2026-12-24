@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { NoShowDialog, TransferSchoolDialog } from '../MoveStudentDialogs'
@@ -37,8 +37,8 @@ beforeEach(() => {
 })
 
 async function pickDestination() {
-  const select = await screen.findByRole('combobox', { name: /Moves to/ })
-  await userEvent.selectOptions(select, await within(select).findByRole('option', { name: 'Bal Batika' }))
+  await userEvent.click(await screen.findByRole('button', { name: /Moves to/ }))
+  await userEvent.click(await screen.findByRole('option', { name: 'Bal Batika' }))
 }
 
 describe('TransferSchoolDialog', () => {

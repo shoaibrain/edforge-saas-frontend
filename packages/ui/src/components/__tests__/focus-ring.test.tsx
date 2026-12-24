@@ -93,7 +93,7 @@ const checks: FocusCheck[] = [
   {
     primitive: 'Select',
     file: 'packages/ui/src/components/forms/Select.tsx',
-    interactiveEvidence: /<select/,
+    interactiveEvidence: /ListboxButton/,
     focusEvidence: /focus-visible:ring|focus:ring|focusRing/,
     semanticEvidence: /--border-focus|focusRing/,
   },

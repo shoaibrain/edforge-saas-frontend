@@ -65,9 +65,8 @@ describe('AuditExportDialog', () => {
   it('sends the picked activity as the event type, and says when the days hold nothing', async () => {
     h.apiGet.mockResolvedValue({ items: [], hasMore: false })
     renderDialog()
-    const kind = screen.getByRole('combobox', { name: 'overviewPage.audit.kind' })
-    fireEvent.change(kind, { target: { value: 'agreementBypassed' } })
-    expect(kind).toHaveDisplayValue(/overviewPage\.audit\.kinds\.agreementBypassed/)
+    fireEvent.click(screen.getByRole('button', { name: 'overviewPage.audit.kind' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'overviewPage.audit.kinds.agreementBypassed' }))
     fireEvent.click(screen.getByRole('button', { name: 'overviewPage.audit.download' }))
 
     expect(await screen.findByText('overviewPage.audit.none')).toBeInTheDocument()

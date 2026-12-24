@@ -128,8 +128,8 @@ const envelope = (status: number, data: Record<string, unknown>) =>
   new AxiosError('Refused', 'ERR_BAD_REQUEST', undefined, undefined, { status, data: { statusCode: status, ...data } } as AxiosResponse)
 
 async function choose(user: User, field: RegExp, option: RegExp | string) {
-  const select = screen.getByRole('combobox', { name: field })
-  await user.selectOptions(select, await within(select).findByRole('option', { name: option }))
+  await user.click(screen.getByRole('button', { name: field }))
+  await user.click(await screen.findByRole('option', { name: option }))
 }
 
 async function startScience(user: User) {
@@ -155,7 +155,7 @@ describe('ClassroomFormPage', () => {
   it('opened on a grade, offers its courses and chooses the only one; Show every course widens the list (#1038)', async () => {
     const user = userEvent.setup()
     render(<ClassroomFormPage mode="create" grade="8" />)
-    expect(await screen.findByRole('combobox', { name: /Course/ })).toHaveDisplayValue(/English/)
+    expect(await screen.findByRole('button', { name: /Course/ })).toHaveTextContent('English')
     await user.click(screen.getByRole('button', { name: 'Show every course' }))
     expect(screen.queryByRole('button', { name: 'Show every course' })).toBeNull()
   })
@@ -178,7 +178,7 @@ describe('ClassroomFormPage', () => {
   it('starts in the current year and checks the draft on the server once a course is chosen', async () => {
     const user = userEvent.setup()
     render(<ClassroomFormPage mode="create" />)
-    expect(screen.getByRole('combobox', { name: /Academic year/ })).toHaveDisplayValue('2083 (current)')
+    expect(screen.getByRole('button', { name: /Academic year/ })).toHaveTextContent('2083 (current)')
     expect(document.body).not.toHaveTextContent('academic-year')
     expect(within(checks()).getByText('The year takes new classrooms')).toBeInTheDocument()
     expect(within(checks()).getByText('The school-wide check runs once a course is chosen')).toBeInTheDocument()
@@ -314,7 +314,7 @@ describe('ClassroomFormPage', () => {
     await startScience(user)
 
     expect(screen.getByText('Classrooms of Science 7 this year: 1')).toBeInTheDocument()
-    expect(screen.getByText('Bikash Thapa', { ignore: 'option' })).toBeInTheDocument()
+    expect(screen.getByText('Bikash Thapa')).toBeInTheDocument()
     expect(screen.getByText('Only students in Grades 7 can join this classroom.')).toBeInTheDocument()
     expect(within(checks()).getByText('Science 7 A is free for this course this year')).toBeInTheDocument()
   })
@@ -576,7 +576,7 @@ describe('ClassroomFormPage, edit', () => {
     expect(screen.getByRole('textbox', { name: 'Course' })).toHaveTextContent('Science 7 · NCF-SCI-G7')
     expect(screen.getByRole('textbox', { name: 'Academic year' })).toHaveTextContent('2083')
     expect(screen.getByRole('textbox', { name: 'Runs for' })).toHaveTextContent('Full year')
-    expect(screen.queryByRole('combobox', { name: /^Course/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Course/ })).toBeNull()
     expect(screen.getByText(/Attendance and marks for its 20 students belong to Science 7 in 2083\./)).toBeInTheDocument()
     expect(document.body).not.toHaveTextContent('academic-year')
     expect(screen.getByLabelText(/Classroom identifier/)).toHaveValue('7A')
@@ -624,9 +624,9 @@ describe('ClassroomFormPage, edit', () => {
     expect(screen.getByRole('button', { name: /^Mon Period 1/ })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: /^Wed Period 3/ })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: /^Sun Period 2/ })).toHaveAttribute('aria-pressed', 'false')
-    expect(screen.getByRole('combobox', { name: /^Role/ })).toHaveDisplayValue('Support teacher')
-    expect(screen.getByRole('combobox', { name: /^Learning environment/ })).toHaveDisplayValue('Laboratory')
-    expect(screen.getByRole('combobox', { name: /^Teaching language/ })).toHaveDisplayValue('Nepali')
+    expect(screen.getByRole('button', { name: /^Role/ })).toHaveTextContent('Support teacher')
+    expect(screen.getByRole('button', { name: /^Learning environment/ })).toHaveTextContent('Laboratory')
+    expect(screen.getByRole('button', { name: /^Teaching language/ })).toHaveTextContent('Nepali')
     expect(screen.getByText('Nothing changed yet.')).toBeInTheDocument()
   })
 
@@ -801,12 +801,13 @@ describe('ClassroomFormPage, edit', () => {
       { staffId: 't-resigned', firstName: 'Ram', lastSurname: 'Karki', employmentStatus: 'resigned' },
       { staffId: 't-terminated', firstName: 'Hari', lastSurname: 'Poudel', employmentStatus: 'terminated' },
     ]
+    const user = userEvent.setup()
     render(<ClassroomFormPage mode="create" />)
-    const teacher = within(screen.getByRole('combobox', { name: /^Teacher of record/ }))
-    expect(teacher.getByRole('option', { name: 'Sita Sharma' })).toBeInTheDocument()
-    expect(teacher.getByRole('option', { name: 'Maya Lama' })).toBeInTheDocument()
-    expect(teacher.queryByRole('option', { name: /Ram Karki/ })).toBeNull()
-    expect(teacher.queryByRole('option', { name: /Hari Poudel/ })).toBeNull()
+    await user.click(screen.getByRole('button', { name: /^Teacher of record/ }))
+    expect(screen.getByRole('option', { name: 'Sita Sharma' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Maya Lama' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /Ram Karki/ })).toBeNull()
+    expect(screen.queryByRole('option', { name: /Hari Poudel/ })).toBeNull()
   })
 
   it('edit mode keeps resigned current teacher as Left <name> and saves other fields (#1130)', async () => {
@@ -816,7 +817,7 @@ describe('ClassroomFormPage, edit', () => {
     ]
     const user = userEvent.setup()
     render(<ClassroomFormPage mode="edit" section={stored} />)
-    expect(screen.getByRole('combobox', { name: /^Teacher of record/ })).toHaveDisplayValue('Left Bikash Thapa')
+    expect(screen.getByRole('button', { name: /^Teacher of record/ })).toHaveTextContent('Left Bikash Thapa')
     const name = screen.getByLabelText(/Display name/)
     await user.clear(name)
     await user.type(name, 'Science lab')
