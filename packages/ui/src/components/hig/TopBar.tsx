@@ -57,7 +57,7 @@ export function BackPill({ back, className }: { back: TopBarBack; className?: st
   const cls = cn(BACK, !chevron && 'ps-3', className)
   const content = (
     <>
-      {chevron && <ChevronLeft aria-hidden="true" strokeWidth={2} className="h-6 w-6 flex-none text-[rgb(var(--tint))]" />}
+      {chevron && <ChevronLeft aria-hidden="true" strokeWidth={2} className="h-6 w-6 flex-none stroke-2 text-[rgb(var(--tint))]" />}
       <span className="truncate">{back.label}</span>
     </>
   )
