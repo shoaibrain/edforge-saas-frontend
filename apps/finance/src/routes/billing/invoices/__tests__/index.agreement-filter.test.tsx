@@ -50,7 +50,7 @@ beforeEach(() => reset())
 describe('Invoices page agreement filter', () => {
   it('lists the invoices the agreement priced, from the server filter, and names it', () => {
     state.search = { agreementChainId: 'chain-1', agreementTitle: 'Ansel 2083' }
-    state.agreementItems = [invoice({ id: 'a1', invoiceNumber: 'INV-AG-1', studentName: 'Aatif Ansel' })]
+    state.agreementItems = [invoice({ id: 'a1', invoiceNumber: 'INV-AG-1', studentName: 'Andy Ansel' })]
     state.invoices = [invoice({ id: 'other', invoiceNumber: 'INV-OTHER', dueDate: '2026-11-18' })]
     renderPage()
     expect(state.agreementFilters).toEqual({ agreementChainId: 'chain-1' })

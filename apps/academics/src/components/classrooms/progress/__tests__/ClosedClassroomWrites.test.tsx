@@ -57,8 +57,8 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 const roster = [
-  { studentId: 's1', studentName: 'Aafrin Kent', studentNumber: 'S-019' },
-  { studentId: 's2', studentName: 'Bikash Gurung', studentNumber: 'S-226' },
+  { studentId: 's1', studentName: 'Abby Kent', studentNumber: 'S-141' },
+  { studentId: 's2', studentName: 'Ben Garner', studentNumber: 'S-174' },
 ]
 const grades: ProgressGrade[] = [
   { studentId: 's1', numericGrade: 90, letterGrade: 'A+', isFinal: false, updatedAt: '2026-11-01', assignments: [{ assignmentId: 'q1', assignmentName: 'Unit 3 Quiz', categoryId: 'homework', possiblePoints: 20, earnedPoints: 18, dueDate: '2026-11-18' }] },
@@ -151,7 +151,7 @@ describe('SECTION_CLOSED on marks writes', () => {
     post.mockRejectedValue(sectionClosed())
     const user = userEvent.setup()
     render(<Marks />, { wrapper })
-    await user.type(screen.getByRole('textbox', { name: /^Mark for Bikash Gurung/ }), '12')
+    await user.type(screen.getByRole('textbox', { name: /^Mark for Ben Garner/ }), '12')
     await user.click(screen.getByRole('button', { name: 'Save marks' }))
     await waitFor(() => expect(post).toHaveBeenCalledWith('/academics/grades/record/bulk', expect.objectContaining({ sectionId: 'sec-1' })))
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(`Couldn't save the marks: ${CLOSED}`))
@@ -162,9 +162,9 @@ describe('SECTION_CLOSED on marks writes', () => {
     const user = userEvent.setup()
     render(<Lens />, { wrapper })
     const table = screen.getByRole('table', { name: /Marks for each student/ })
-    await user.click(within(table).getByRole('button', { name: /^Bikash Gurung, Unit 3 Quiz/ }))
-    await user.type(within(table).getByRole('textbox', { name: /^Mark for Bikash Gurung, Unit 3 Quiz/ }), '12{Enter}')
+    await user.click(within(table).getByRole('button', { name: /^Ben Garner, Unit 3 Quiz/ }))
+    await user.type(within(table).getByRole('textbox', { name: /^Mark for Ben Garner, Unit 3 Quiz/ }), '12{Enter}')
     await waitFor(() => expect(post).toHaveBeenCalledWith('/academics/grades/record', expect.objectContaining({ studentId: 's2', sectionId: 'sec-1' })))
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(`Couldn't save the mark for Bikash Gurung: ${CLOSED}`))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(`Couldn't save the mark for Ben Garner: ${CLOSED}`))
   })
 })

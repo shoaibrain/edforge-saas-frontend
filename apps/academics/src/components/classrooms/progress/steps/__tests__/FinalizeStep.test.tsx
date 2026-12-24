@@ -17,9 +17,9 @@ vi.mock('../../../../../services/academics.service', async () => ({
 
 const row = (id: string, name: string, over: Partial<MarkRow>): MarkRow => ({ studentId: id, name, number: '', cells: {}, term: { percent: 80, letter: 'A' }, belowPass: false, blanks: 0, isFinal: false, left: false, ...over })
 const rows = [
-  row('s1', 'Aafrin Kent', {}),
+  row('s1', 'Abby Kent', {}),
   row('s2', 'Aaisha Kent', { term: { percent: 30, letter: 'E' }, belowPass: true, blanks: 1 }),
-  row('s3', 'Bikash Gurung', { term: null }),
+  row('s3', 'Ben Garner', { term: null }),
 ]
 
 function Harness({ today = '2026-12-30', canRecord = true }: { today?: string; canRecord?: boolean }) {

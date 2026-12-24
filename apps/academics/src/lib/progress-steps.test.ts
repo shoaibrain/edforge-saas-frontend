@@ -28,9 +28,9 @@ import {
 } from './progress-steps'
 
 const students = [
-  { studentId: 'a', name: 'Aafrin Kent', number: 'S-019' },
-  { studentId: 'b', name: 'Bikash Gurung', number: 'S-226' },
-  { studentId: 'c', name: 'Chandan Gurung', number: 'S-207' },
+  { studentId: 'a', name: 'Abby Kent', number: 'S-041' },
+  { studentId: 'b', name: 'Ben Garner', number: 'S-174' },
+  { studentId: 'c', name: 'Cole Garner', number: 'S-169' },
 ]
 const e = (status: RollEntry['status'], reason = '', note = ''): RollEntry => ({ status, reason, note })
 
@@ -43,7 +43,7 @@ describe('roll call', () => {
     expect(needsReason(e('excused', 'medical'))).toBe(false)
     expect(filterRoll(students, entries, { chip: 'unmarked' }).map((s) => s.studentId)).toEqual(['c'])
     expect(filterRoll(students, entries, { chip: 'absentTardy' }).map((s) => s.studentId)).toEqual(['b'])
-    expect(filterRoll(students, entries, { search: 's-2' }).map((s) => s.studentId)).toEqual(['b', 'c'])
+    expect(filterRoll(students, entries, { search: 's-1' }).map((s) => s.studentId)).toEqual(['b', 'c'])
     expect(sortRoll(students, entries, 'unmarked')[0].studentId).toBe('c')
   })
 
@@ -81,10 +81,10 @@ describe('roll call', () => {
 
 describe('one roll search and sort on both layouts (S3-06, W2-C2)', () => {
   const roll = [
-    { studentId: 'a', name: 'Sita Rai', number: 'S-10', roll: '10' },
+    { studentId: 'a', name: 'Sita Reed', number: 'S-10', roll: '10' },
     { studentId: 'b', name: 'Hari KC', number: 'S-2', roll: '2' },
     { studentId: 'c', name: 'Asha Lama', number: 'S-1', roll: null },
-    { studentId: 'd', name: 'Bina Thapa', number: 'S-21' },
+    { studentId: 'd', name: 'Bina Tate', number: 'S-21' },
   ]
   const none = {}
 
@@ -120,9 +120,9 @@ describe('marks draft', () => {
   })
 
   it('previews a paste by student ID, then exact name', () => {
-    const p = parsePaste('Student\tMark\nS-019\t18\nBikash Gurung, 25\nNobody\t5\n\n', students, 20)
-    expect(p.matched).toEqual([{ studentId: 'a', name: 'Aafrin Kent', value: 18 }])
-    expect(p.over).toEqual([{ name: 'Bikash Gurung', value: 25 }])
+    const p = parsePaste('Student\tMark\nS-041\t18\nBen Garner, 25\nNobody\t5\n\n', students, 20)
+    expect(p.matched).toEqual([{ studentId: 'a', name: 'Abby Kent', value: 18 }])
+    expect(p.over).toEqual([{ name: 'Ben Garner', value: 25 }])
     expect(p.unmatched).toEqual(['Nobody'])
   })
 
@@ -130,8 +130,8 @@ describe('marks draft', () => {
     const original = { a: { kind: 'mark' as const, earned: 18, possible: 20, below: false }, b: undefined, c: undefined }
     const drafts = { a: typeMark(''), b: { value: '', status: 'missing' as const }, c: typeMark('') }
     expect(bulkLines(students, drafts, original, false)).toEqual([
-      { studentId: 'a', studentName: 'Aafrin Kent' },
-      { studentId: 'b', studentName: 'Bikash Gurung', isMissing: true },
+      { studentId: 'a', studentName: 'Abby Kent' },
+      { studentId: 'b', studentName: 'Ben Garner', isMissing: true },
     ])
     const none = { a: typeMark(''), b: typeMark(''), c: typeMark('') }
     expect(bulkLines(students, none, { a: undefined, b: undefined, c: undefined }, true)).toHaveLength(3)

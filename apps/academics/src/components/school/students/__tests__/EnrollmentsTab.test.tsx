@@ -33,7 +33,7 @@ const enrollments = [
   { enrollmentId: 'e2', studentId: 'b', studentName: 'Bindu Adhikari', gradeLevel: '7', status: 'enrolled', enrollmentType: 'new', entryDate: '2026-09-22' },
   { enrollmentId: 'e3', studentId: 'c', studentName: 'Aahil Ansel', gradeLevel: '2', status: 'active', enrollmentType: 're_enrollment', entryDate: '2026-05-07' },
   { enrollmentId: 'e4', studentId: 'd', studentName: 'Priya Adhikari', gradeLevel: '6', status: 'withdrawn', exitWithdrawDate: '2026-08-01', exitWithdrawTypeDescriptor: 'uri://ed-fi.org/ExitWithdrawTypeDescriptor#Migrated', transferCertificateNumber: 'TC-2083-014', transferCertificateIssueDate: '2026-08-02' },
-  { enrollmentId: 'e5', studentId: 'e', studentName: 'Ram Thapa', gradeLevel: '5', status: 'withdrawn', exitWithdrawDate: '2026-06-01', exitWithdrawTypeDescriptor: 'No show' },
+  { enrollmentId: 'e5', studentId: 'e', studentName: 'Ram Tate', gradeLevel: '5', status: 'withdrawn', exitWithdrawDate: '2026-06-01', exitWithdrawTypeDescriptor: 'No show' },
 ]
 const summary = vi.fn()
 vi.mock('../../../../hooks/useEnrollments', () => ({
@@ -44,7 +44,7 @@ vi.mock('../../../../hooks/useEnrollments', () => ({
 vi.mock('../useStudentsData', () => ({
   useStudentsData: () => ({
     students: [
-      { studentId: 'p1', firstName: 'Manisha', lastName: 'Chaudhary', fullName: 'Manisha Chaudhary', currentGradeLevel: '4', status: 'pending', studentNumber: 'ARS-265', createdAt: '2026-10-19' },
+      { studentId: 'p1', firstName: 'Mia', lastName: 'Carver', fullName: 'Mia Carver', currentGradeLevel: '4', status: 'pending', studentNumber: 'ARS-265', createdAt: '2026-10-19' },
       { studentId: 'p2', firstName: 'Liam', lastName: 'Import_49159', fullName: 'Liam Import_49159', currentGradeLevel: '6', status: 'pending', studentNumber: 'ARS-297', createdAt: '2026-11-09' },
       { studentId: 'a', firstName: 'Aarav', lastName: 'Purbe', currentGradeLevel: '10', status: 'active', studentNumber: 'ARS-001' },
       { studentId: 'c', firstName: 'Aahil', lastName: 'Ansel', currentGradeLevel: '2', status: 'active', studentNumber: 'ARS-016' },
@@ -76,7 +76,7 @@ describe('EnrollmentsTab', () => {
     expect(stages[2]).toContain('Left1')
     expect(stages[4]).toContain('No-show1')
     expect(screen.getByRole('button', { name: /Pending/ })).toHaveAttribute('aria-pressed', 'true')
-    expect(nameCells()).toEqual(['Manisha Chaudhary', 'Liam Import_49159'])
+    expect(nameCells()).toEqual(['Mia Carver', 'Liam Import_49159'])
   })
 
   it("Enrolled is the server's count for the selected year, not the rows counted in the browser", () => {
@@ -95,9 +95,9 @@ describe('EnrollmentsTab', () => {
 
   it('pending rows offer Finish admission, and Remove record for test records', async () => {
     render(<EnrollmentsTab />)
-    const manisha = screen.getAllByRole('row').find((r) => r.textContent?.includes('Manisha')) as HTMLElement
-    expect(within(manisha).getByRole('link', { name: 'Finish admission' })).toHaveAttribute('href', '/students/new?finish=p1')
-    expect(within(manisha).queryByRole('button', { name: 'Remove record' })).not.toBeInTheDocument()
+    const mia = screen.getAllByRole('row').find((r) => r.textContent?.includes('Mia')) as HTMLElement
+    expect(within(mia).getByRole('link', { name: 'Finish admission' })).toHaveAttribute('href', '/students/new?finish=p1')
+    expect(within(mia).queryByRole('button', { name: 'Remove record' })).not.toBeInTheDocument()
     const liam = screen.getAllByRole('row').find((r) => r.textContent?.includes('Liam')) as HTMLElement
     await userEvent.click(within(liam).getByRole('button', { name: 'Remove record' }))
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove student' }))

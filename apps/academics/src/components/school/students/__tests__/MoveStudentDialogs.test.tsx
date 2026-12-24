@@ -7,7 +7,7 @@ import { NoShowDialog, TransferSchoolDialog } from '../MoveStudentDialogs'
 
 const HERE = '11111111-1111-1111-1111-111111111111'
 const THERE = '22222222-2222-2222-2222-222222222222'
-const STUDENT = { studentId: '33333333-3333-3333-3333-333333333333', name: 'Chandan Gurung', currentGradeLevel: '6' }
+const STUDENT = { studentId: '33333333-3333-3333-3333-333333333333', name: 'Cole Garner', currentGradeLevel: '6' }
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { calendarSystem: 'gregorian' } }) }))

@@ -88,15 +88,15 @@ function st(id: string, first: string, last: string, grade: string, extra: Parti
 const students = [
   st('267', 'Priya', 'Adhikari', '6', { guardians: [{ firstName: 'Mohan', lastName: 'Adhikari', relationship: 'father' }] }),
   st('257', 'Priya', 'Adhikari', '6', { status: 'inactive', guardians: [{ firstName: 'Mohan', lastName: 'Adhikari', relationship: 'father' }] }),
-  st('207', 'Chandan', 'Gurung', '6'),
+  st('213', 'Cole', 'Garner', '6'),
   st('016', 'Aahil', 'Ansel', '3'),
-  st('098', 'Aatif', 'Ansel', 'ECD'),
+  st('093', 'Andy', 'Ansel', 'ECD'),
   st('297', 'Liam', 'Import_49159', '6', { status: 'pending', guardians: [] }),
   st('081', 'Aastha', 'Gupta', '7'),
   st('102', 'Aayush', 'Gupta', '8'),
 ]
-const rates = new Map([['267', 100], ['207', 67], ['016', 100], ['098', 100], ['081', 95], ['102', 85]])
-const classrooms = new Map([['267', 4], ['207', 4], ['098', 1], ['081', 5], ['102', 5]])
+const rates = new Map([['267', 100], ['213', 67], ['016', 100], ['093', 100], ['081', 95], ['102', 85]])
+const classrooms = new Map([['267', 4], ['213', 4], ['093', 1], ['081', 5], ['102', 5]])
 const groups: DuplicateCandidateGroup[] = [
   {
     confidence: 'high',
@@ -280,13 +280,13 @@ describe('StudentsTab list', () => {
 
   it('a row is a real link to its quick look, and the open row links back to the list (S8-02)', async () => {
     const view = render(<StudentsTab />)
-    const link = screen.getByRole('link', { name: 'Quick look at Chandan Gurung' })
-    expect(link).toHaveAttribute('href', '/?sel=207')
+    const link = screen.getByRole('link', { name: 'Quick look at Cole Garner' })
+    expect(link).toHaveAttribute('href', '/?sel=213')
     expect(link).toHaveAttribute('aria-expanded', 'false')
     await userEvent.click(link)
-    expect(search.sel).toBe('207')
+    expect(search.sel).toBe('213')
     view.rerender(<StudentsTab />)
-    expect(screen.getByRole('link', { name: 'Quick look at Chandan Gurung' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('link', { name: 'Quick look at Cole Garner' })).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('groups by linked family, unlinked students last', () => {
@@ -347,7 +347,7 @@ describe('StudentsTab list', () => {
 describe('StudentsTab selection and quick look', () => {
   it('selection offers message, put in a classroom and export', async () => {
     render(<StudentsTab />)
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Chandan Gurung' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Cole Garner' }))
     // The checkbox selects without opening Quick look; the dark bar carries the bulk actions.
     expect(search.sel).toBeUndefined()
     const bar = screen.getByRole('toolbar', { name: 'Selected students' })
@@ -378,9 +378,9 @@ describe('StudentsTab selection and quick look', () => {
   })
 
   it('withdraw takes a reason and calls the per-year route with an exit type', async () => {
-    search = { sel: '207' }
+    search = { sel: '213' }
     render(<StudentsTab />)
-    await userEvent.click(screen.getByRole('button', { name: 'More for Chandan Gurung' }))
+    await userEvent.click(screen.getByRole('button', { name: 'More for Cole Garner' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Withdraw' }))
     const dialog = await screen.findByRole('dialog')
     const confirm = within(dialog).getByRole('button', { name: 'Withdraw' })
@@ -388,7 +388,7 @@ describe('StudentsTab selection and quick look', () => {
     await userEvent.click(within(dialog).getByRole('radio', { name: 'Moved away' }))
     await userEvent.click(confirm)
     expect(withdraw).toHaveBeenCalledWith({
-      schoolId: 'school-1', yearId: 'y83', studentId: '207',
+      schoolId: 'school-1', yearId: 'y83', studentId: '213',
       data: { withdrawalDate: '2026-11-18', reason: 'Moved away', notes: undefined, exitWithdrawTypeDescriptor: 'uri://ed-fi.org/ExitWithdrawTypeDescriptor#Migrated' },
     }, expect.anything())
   })
@@ -405,9 +405,9 @@ describe('StudentsTab selection and quick look', () => {
         },
       } as AxiosResponse)),
     )
-    search = { sel: '207' }
+    search = { sel: '213' }
     render(<StudentsTab />)
-    await userEvent.click(screen.getByRole('button', { name: 'More for Chandan Gurung' }))
+    await userEvent.click(screen.getByRole('button', { name: 'More for Cole Garner' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Withdraw' }))
     const dialog = await screen.findByRole('dialog')
     await userEvent.click(within(dialog).getByRole('radio', { name: 'Stopped coming' }))
@@ -417,16 +417,16 @@ describe('StudentsTab selection and quick look', () => {
   })
 
   it('transfer out needs the new school; change grade moves the enrollment', async () => {
-    search = { sel: '207' }
+    search = { sel: '213' }
     const view = render(<StudentsTab />)
-    await userEvent.click(screen.getByRole('button', { name: 'More for Chandan Gurung' }))
+    await userEvent.click(screen.getByRole('button', { name: 'More for Cole Garner' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Transfer out' }))
     let dialog = await screen.findByRole('dialog')
     await userEvent.type(within(dialog).getByPlaceholderText('School name and town'), 'Cedar Hill, Ridgeton')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Transfer out' }))
     expect(withdraw.mock.calls[0][0].data).toMatchObject({ reason: 'Transferred to Cedar Hill, Ridgeton', exitWithdrawTypeDescriptor: 'uri://ed-fi.org/ExitWithdrawTypeDescriptor#TransferredToOtherSchool' })
     view.rerender(<StudentsTab />)
-    await userEvent.click(screen.getByRole('button', { name: 'More for Chandan Gurung' }))
+    await userEvent.click(screen.getByRole('button', { name: 'More for Cole Garner' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Change grade' }))
     dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('button', { name: 'Change grade' })).toBeDisabled()
@@ -443,21 +443,21 @@ describe('StudentsTab selection and quick look', () => {
   })
 
   it('offers moving to another school and no-show for a current student, each opening its dialog', async () => {
-    search = { sel: '207' }
+    search = { sel: '213' }
     render(<StudentsTab />)
-    await userEvent.click(screen.getByRole('button', { name: 'More for Chandan Gurung' }))
+    await userEvent.click(screen.getByRole('button', { name: 'More for Cole Garner' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Move to another school' }))
-    expect(screen.getByRole('dialog', { name: 'Move school' })).toHaveTextContent('207 Chandan Gurung')
-    await userEvent.click(screen.getByRole('button', { name: 'More for Chandan Gurung' }))
+    expect(screen.getByRole('dialog', { name: 'Move school' })).toHaveTextContent('213 Cole Garner')
+    await userEvent.click(screen.getByRole('button', { name: 'More for Cole Garner' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Mark no-show' }))
-    expect(screen.getByRole('dialog', { name: 'No-show' })).toHaveTextContent('207 Chandan Gurung')
+    expect(screen.getByRole('dialog', { name: 'No-show' })).toHaveTextContent('213 Cole Garner')
   })
 
   it('hides the actions without edit permission', () => {
     perms.edit = false
-    search = { sel: '207' }
+    search = { sel: '213' }
     render(<StudentsTab />)
-    expect(screen.queryByRole('button', { name: 'More for Chandan Gurung' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'More for Cole Garner' })).not.toBeInTheDocument()
   })
 
   it('a student who left reads Left and offers Re-enroll, which opens the re-enroll dialog', async () => {
@@ -470,9 +470,9 @@ describe('StudentsTab selection and quick look', () => {
   })
 
   it('offers no Re-enroll to a current student, or without edit permission', () => {
-    search = { sel: '207' }
+    search = { sel: '213' }
     const view = render(<StudentsTab />)
-    expect(within(screen.getByRole('complementary', { name: 'Chandan Gurung' })).queryByRole('button', { name: 'Re-enroll…' })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('complementary', { name: 'Cole Garner' })).queryByRole('button', { name: 'Re-enroll…' })).not.toBeInTheDocument()
     view.unmount()
     perms.edit = false
     search = { status: 'left', sel: '257' }
@@ -542,31 +542,31 @@ describe('StudentsTab duplicates and logins', () => {
   })
 
   it('a search with digits also shows the students the server matched by a guardian phone', async () => {
-    phoneMatches = new Set(['207'])
+    phoneMatches = new Set(['213'])
     render(<StudentsTab />)
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search students' }), '9841')
     await waitFor(() => expect(searchTerms.at(-1)).toBe('9841'))
-    expect(screen.getByRole('link', { name: 'Quick look at Chandan Gurung' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Quick look at Cole Garner' })).toBeInTheDocument()
     expect(screen.getByText('Showing 1 of 6 active')).toBeInTheDocument()
   })
 })
 
 describe('StudentsTab test records', () => {
   it('keeps the test-record control hidden while acadTestRecords is off', async () => {
-    search = { sel: '207' }
+    search = { sel: '213' }
     render(<StudentsTab />)
-    await userEvent.click(screen.getByRole('button', { name: 'More for Chandan Gurung' }))
+    await userEvent.click(screen.getByRole('button', { name: 'More for Cole Garner' }))
     expect(await screen.findByRole('menuitem', { name: 'Withdraw' })).toBeInTheDocument()
     expect(screen.queryByRole('menuitem', { name: 'Mark as a test record' })).not.toBeInTheDocument()
   })
 
   it('with acadTestRecords on, marks a record from the quick look', async () => {
     flags.add('acadTestRecords')
-    search = { sel: '207' }
+    search = { sel: '213' }
     render(<StudentsTab />)
-    await userEvent.click(screen.getByRole('button', { name: 'More for Chandan Gurung' }))
+    await userEvent.click(screen.getByRole('button', { name: 'More for Cole Garner' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Mark as a test record' }))
-    expect(screen.getByRole('dialog', { name: 'Test record' })).toHaveTextContent('207 Chandan Gurung counts')
+    expect(screen.getByRole('dialog', { name: 'Test record' })).toHaveTextContent('213 Cole Garner counts')
   })
 
   it('a test record shows so, and offers to count it again', async () => {
@@ -583,9 +583,9 @@ describe('StudentsTab test records', () => {
   it('needs the permission to remove student records', async () => {
     flags.add('acadTestRecords')
     perms.delete = false
-    search = { sel: '207' }
+    search = { sel: '213' }
     render(<StudentsTab />)
-    await userEvent.click(screen.getByRole('button', { name: 'More for Chandan Gurung' }))
+    await userEvent.click(screen.getByRole('button', { name: 'More for Cole Garner' }))
     expect(await screen.findByRole('menuitem', { name: 'Withdraw' })).toBeInTheDocument()
     expect(screen.queryByRole('menuitem', { name: 'Mark as a test record' })).not.toBeInTheDocument()
   })
@@ -614,11 +614,11 @@ describe('StudentsTab unrecorded attendance (S1-04)', () => {
   // The hook leaves a student with no recorded day (rate null) out of `rates`; 0 is a real rate.
   const swap = () => {
     rates.set('016', 0)
-    rates.delete('098')
+    rates.delete('093')
   }
   const restore = () => {
     rates.set('016', 100)
-    rates.set('098', 100)
+    rates.set('093', 100)
   }
 
   it('reads "—" for an unrecorded rate and "0%" for a real zero, and flags only the zero', () => {
@@ -627,12 +627,12 @@ describe('StudentsTab unrecorded attendance (S1-04)', () => {
       render(<StudentsTab />)
       const row = (name: string) => screen.getByRole('link', { name: `Quick look at ${name}` }).closest('tr') as HTMLElement
       expect(within(row('Aahil Ansel')).getByText('0%')).toBeInTheDocument()
-      expect(within(row('Aatif Ansel')).getByText('—')).toBeInTheDocument()
-      expect(within(row('Aatif Ansel')).queryByText('0%')).not.toBeInTheDocument()
-      expect(row('Aatif Ansel').querySelector('.rounded-full.h-1\\.5')).toBeNull()
+      expect(within(row('Andy Ansel')).getByText('—')).toBeInTheDocument()
+      expect(within(row('Andy Ansel')).queryByText('0%')).not.toBeInTheDocument()
+      expect(row('Andy Ansel').querySelector('.rounded-full.h-1\\.5')).toBeNull()
       expect(row('Aahil Ansel').querySelector('.rounded-full.h-1\\.5')).not.toBeNull()
-      expect(within(row('Chandan Gurung')).getByText('67%')).toBeInTheDocument()
-      // 207 (67 %), 102 (85 %) and 016 (0 %); Aatif, unrecorded, is not counted.
+      expect(within(row('Cole Garner')).getByText('67%')).toBeInTheDocument()
+      // 213 (67 %), 102 (85 %) and 016 (0 %); Andy, unrecorded, is not counted.
       expect(screen.getByRole('button', { name: '3 Below 90%' })).toBeInTheDocument()
     } finally {
       restore()
@@ -641,7 +641,7 @@ describe('StudentsTab unrecorded attendance (S1-04)', () => {
 
   it('says "—" in the Quick look for an unrecorded rate, with no band', () => {
     swap()
-    search = { sel: '098' }
+    search = { sel: '093' }
     try {
       render(<StudentsTab />)
       const look = document.getElementById('student-quick-look') as HTMLElement
@@ -665,7 +665,7 @@ describe('StudentsTab on the list board (S8-02)', () => {
   })
 
   it('with Quick look open the table keeps Student, Guardian and Status, beside a 384 px card', () => {
-    search = { sel: '207' }
+    search = { sel: '213' }
     const { container } = render(<StudentsTab />)
     expect(heads()).toEqual(['Student', 'Primary guardian', 'Status', 'Open'])
     expect(container.querySelector('[data-quick-look="open"]')).toHaveClass('xl:grid-cols-[minmax(0,1fr)_24rem]')

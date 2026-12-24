@@ -81,10 +81,10 @@ describe('SelectionContextBar', () => {
         selectedCount={1}
         onClear={vi.fn()}
         actions={[]}
-        peek={<span>Aafrin Kent · 78% attendance</span>}
+        peek={<span>Abby Kent · 78% attendance</span>}
       />,
     )
-    expect(getByText('Aafrin Kent · 78% attendance')).toBeTruthy()
+    expect(getByText('Abby Kent · 78% attendance')).toBeTruthy()
     // The visible count label is replaced by the peek (sr-only live region remains).
     expect(queryByText('1 selected')?.className).toContain('sr-only')
   })

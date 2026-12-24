@@ -16,10 +16,10 @@ import {
 } from './people-insights'
 
 const roster: PeopleRosterEntry[] = [
-  { studentId: 'a', studentName: 'Aafrin Kent', studentNumber: 'ARS-2026-00019', currentGradeLevel: '1', enrolledAt: '2026-05-17T01:23:12Z' },
-  { studentId: 'b', studentName: 'Aashiya Kent', studentNumber: 'ARS-2026-00088', currentGradeLevel: 'ECD', enrolledAt: '2026-05-12T16:04:08Z' },
-  { studentId: 'c', studentName: 'Bikash Gurung', studentNumber: 'ARS-2026-00226', currentGradeLevel: '7', enrolledAt: '2026-05-17T01:23:23Z' },
-  { studentId: 'd', studentName: 'Chandan Gurung', studentNumber: 'ARS-2026-00207', currentGradeLevel: '7', enrolledAt: '2026-06-01T00:00:00Z' },
+  { studentId: 'a', studentName: 'Abby Kent', studentNumber: 'ARS-2026-00141', currentGradeLevel: '1', enrolledAt: '2026-05-17T01:23:12Z' },
+  { studentId: 'b', studentName: 'Alice Kent', studentNumber: 'ARS-2026-00152', currentGradeLevel: 'ECD', enrolledAt: '2026-05-12T16:04:08Z' },
+  { studentId: 'c', studentName: 'Ben Garner', studentNumber: 'ARS-2026-00174', currentGradeLevel: '7', enrolledAt: '2026-05-17T01:23:23Z' },
+  { studentId: 'd', studentName: 'Cole Garner', studentNumber: 'ARS-2026-00169', currentGradeLevel: '7', enrolledAt: '2026-06-01T00:00:00Z' },
 ]
 const thresholds = { atRiskPct: 90, passMark: 40, minDays: 5 }
 
@@ -50,7 +50,7 @@ const build = (over: Partial<Parameters<typeof buildPeopleRows>[0]> = {}) =>
 describe('buildPeopleRows', () => {
   it('merges roster, trends, today and the latest grade per student', () => {
     const [a, b, c, d] = build()
-    expect(a).toMatchObject({ name: 'Aafrin Kent', number: 'ARS-2026-00019', grade: '1', today: 'present', mark: { percent: 74, letter: 'B+' } })
+    expect(a).toMatchObject({ name: 'Abby Kent', number: 'ARS-2026-00141', grade: '1', today: 'present', mark: { percent: 74, letter: 'B+' } })
     expect(b.mark).toEqual({ percent: 35, letter: 'D' })
     expect(b.attendance?.series).toEqual([90, 80, 85])
     expect(c.today).toBe('partial')
@@ -96,8 +96,8 @@ describe('filterPeople and sortPeople', () => {
     expect(filterPeople(rows, { focus: 'marks' }).map((r) => r.studentId)).toEqual(['b'])
     expect(filterPeople(rows, { focus: 'grade' }).map((r) => r.studentId)).toEqual(['a', 'b'])
     expect(filterPeople(rows, { grade: '7' }).map((r) => r.studentId)).toEqual(['c', 'd'])
-    expect(filterPeople(rows, { search: '00207' }).map((r) => r.studentId)).toEqual(['d'])
-    expect(filterPeople(rows, { search: 'gurung' })).toHaveLength(2)
+    expect(filterPeople(rows, { search: '00169' }).map((r) => r.studentId)).toEqual(['d'])
+    expect(filterPeople(rows, { search: 'garner' })).toHaveLength(2)
   })
 
   it('sorts needs first, then by name, attendance, marks or newest', () => {
@@ -160,7 +160,7 @@ describe('student panel helpers', () => {
     expect(primaryGuardian([{ id: 1 }, { id: 2, isPrimary: true }])).toEqual({ id: 2, isPrimary: true })
     expect(primaryGuardian([{ id: 1, isPrimary: false }, { id: 2, isPrimary: false }])).toEqual({ id: 1, isPrimary: false })
     expect(primaryGuardian(undefined)).toBeNull()
-    expect(firstName('Aashiya Kent')).toBe('Aashiya')
+    expect(firstName('Alice Kent')).toBe('Alice')
   })
 })
 

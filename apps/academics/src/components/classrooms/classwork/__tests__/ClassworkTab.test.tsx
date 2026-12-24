@@ -85,7 +85,7 @@ vi.mock('../useClassworkData', () => ({
     topics: empty ? [] : [{ topicId: 't1', name: 'Unit 1', sortOrder: 0 }, { topicId: 't2', name: 'Unit 2', sortOrder: 1 }],
     progress: new Map(items.map((i) => [i.itemId, markProgress(i.itemId, grades, roster)])),
     rosterIds: roster,
-    roster: [{ studentId: 's1', studentName: 'Aafrin Kent' }, { studentId: 's2', studentName: 'Bikash Gurung' }],
+    roster: [{ studentId: 's1', studentName: 'Abby Kent' }, { studentId: 's2', studentName: 'Ben Garner' }],
     categories: [{ id: 'homework', name: 'Homework', weight: 20, purpose: 'formative' }],
     termId: 't3',
     termName: 'Term 3',

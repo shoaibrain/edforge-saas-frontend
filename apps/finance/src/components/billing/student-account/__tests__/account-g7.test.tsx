@@ -52,13 +52,13 @@ describe('AccountFamily', () => {
     const summary: FamilySummaryResponse = {
       familyId: 'f', familyName: 'Kent', totals: { balance: 62188.87, openAmountDue: 62188.87 },
       members: [
-        { studentId: 'aafrin', studentName: 'Aafrin Kent', balance: 4800, totalPaid: 0, lastPaymentDate: null, openInvoiceCount: 1, openAmountDue: 4800 },
+        { studentId: 'abby', studentName: 'Abby Kent', balance: 4800, totalPaid: 0, lastPaymentDate: null, openInvoiceCount: 1, openAmountDue: 4800 },
         { studentId: 'aaisha', studentName: 'Aaisha Kent', balance: 57388.87, totalPaid: 4000, lastPaymentDate: null, openInvoiceCount: 2, openAmountDue: 57388.87 },
       ],
     }
-    render(<AccountFamily summary={summary} studentId="aafrin" money={money} />)
+    render(<AccountFamily summary={summary} studentId="abby" money={money} />)
     expect(screen.getByRole('link', { name: 'Aaisha Kent' })).toHaveAttribute('href', '/accounts/aaisha')
-    expect(screen.queryByRole('link', { name: 'Aafrin Kent' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Abby Kent' })).not.toBeInTheDocument()
   })
 })
 
