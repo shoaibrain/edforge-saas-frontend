@@ -60,7 +60,7 @@ function screen(id: string): Screen {
 async function shootDesign(page: Page, s: Screen, d: Device, theme: string): Promise<Buffer> {
   await page.setViewportSize(viewport(d))
   await page.emulateMedia({ colorScheme: theme === 'dark' ? 'dark' : 'light' })
-  await openDesign(page, designUrl(s, d, theme, s.lang ?? 'en'))
+  await openDesign(page, designUrl(s, d, theme, s.lang ?? 'en'), s)
   return page.screenshot({ animations: 'disabled' })
 }
 
@@ -148,11 +148,12 @@ const paintPrint = (): string => {
       if (r.width < 1 || r.height < 1 || cs.visibility === 'hidden' || cs.display === 'none') return ''
       const sides = ['Top', 'Right', 'Bottom', 'Left'].map((s) => (['none', 'hidden'].includes(cs.getPropertyValue(`border-${s.toLowerCase()}-style`)) ? '' : `${cs.getPropertyValue(`border-${s.toLowerCase()}-width`)} ${cs.getPropertyValue(`border-${s.toLowerCase()}-color`)}`))
       const drawn = cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || sides.some(Boolean) || cs.boxShadow !== 'none'
-      const text = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim())
+      const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent?.trim()).join(' ').trim()
+      const text = own !== ''
       return [
         el.tagName, Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height), cs.backgroundColor, cs.backgroundImage, sides.join('|'), cs.boxShadow,
         drawn ? cs.borderTopLeftRadius : '',
-        text ? [cs.color, cs.fontFamily, cs.fontSize, cs.fontWeight, cs.fontStyle, cs.textTransform, cs.letterSpacing].join(' ') : '',
+        text ? [own, cs.color, cs.fontFamily, cs.fontSize, cs.fontWeight, cs.fontStyle, cs.textTransform, cs.letterSpacing].join(' ') : '',
         el instanceof SVGElement ? [cs.fill, cs.stroke, cs.strokeWidth].join(' ') : '',
       ].join(';')
     })
@@ -206,9 +207,18 @@ async function applyFault(page: Page, fault: string, shift: number): Promise<voi
     })
   } else if (fault === 'wrong-dock') {
     await page.evaluate(() => {
-      const entry = [...document.querySelectorAll('nav a, aside a, nav button, aside button, [role=navigation] a, [role=tablist] [role=tab], .dock a, .dock button')]
-        .find((el) => !el.closest('main') && !el.closest('[aria-label*=readcrumb i]') && el.getBoundingClientRect().width > 0 && el.textContent?.trim())
-      if (!entry) throw new Error('wrong-dock: the screen draws no navigation entry')
+      const entry = [...document.querySelectorAll('nav a, aside a, nav button, aside button, [role=navigation] a, [role=tablist] [role=tab], .dock a, .dock button, [data-dock] a, [data-dock] button')]
+        .find((el) => {
+          if (el.closest('main') || el.closest('[aria-label*=readcrumb i]') || !el.textContent?.trim()) return false
+          const r = el.getBoundingClientRect()
+          if (r.width < 1 || r.height < 1 || r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) return false
+          for (let x: Element | null = el; x; x = x.parentElement) {
+            const c = getComputedStyle(x)
+            if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity === 0) return false
+          }
+          return true
+        })
+      if (!entry) throw new Error('wrong-dock: the screen draws no navigation entry on screen')
       const leaf = [...entry.querySelectorAll('*')].reverse().find((n) => !n.children.length && n.textContent?.trim()) ?? entry
       leaf.textContent = 'Reports'
       entry.setAttribute('aria-label', 'Reports')

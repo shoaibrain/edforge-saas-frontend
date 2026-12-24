@@ -52,7 +52,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { scanLocale, scanSource } from '../guardrails/scan.mjs'
+import { allowedKeys as drawsAllowed, readList as readDrawsList, tripProblems as drawsTrips } from './design-draws.mjs'
 import { countCssDisplayInRows, countCssMicroLabels } from '../guardrails/matchers.mjs'
+import { goldenKey } from '../design-lock/map-check.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const argv = process.argv.slice(2)
@@ -71,7 +73,10 @@ const OUT = resolve(opt('--out', '/tmp/design-gate'))
 const CHANGED = argv.includes('--changed')
 /** CI on a public repository: name checks, never the approved design's words or values. */
 const PUBLIC = argv.includes('--public-log')
-const ids = argv.filter((a, i) => !a.startsWith('--') && !['--base', '--out', '--allow', '--sample-over', '--part', '--app'].includes(argv[i - 1]))
+const named = argv.filter((a, i) => !a.startsWith('--') && !['--base', '--out', '--allow', '--sample-over', '--part', '--app'].includes(argv[i - 1]))
+const ids = named.filter((a) => !goldenKey(a))
+/** Golden captures (`<locked id>@golden-<name>`): a kit's golden page scored against its frame, one capture each. */
+const GOLDEN = named.filter((a) => goldenKey(a))
 /** Screens not built to their design 2 frame yet whose own page files this branch changes. */
 const UNBUILT = []
 if (CHANGED && RUN_DESIGN) {
@@ -81,16 +86,17 @@ if (CHANGED && RUN_DESIGN) {
     process.exit(2)
   }
   const out = res.stdout.split('\n').filter(Boolean)
-  for (const id of new Set(out.filter((c) => !c.startsWith('!')).map((c) => c.split('--')[0]))) if (!ids.includes(id)) ids.push(id)
+  for (const c of out.filter((c) => !c.startsWith('!') && goldenKey(c))) if (!GOLDEN.includes(c)) GOLDEN.push(c)
+  for (const id of new Set(out.filter((c) => !c.startsWith('!') && !goldenKey(c)).map((c) => c.split('--')[0]))) if (!ids.includes(id)) ids.push(id)
   for (const id of new Set(out.filter((c) => c.startsWith('!')).map((c) => c.slice(1).split('--')[0]))) if (!UNBUILT.includes(id)) UNBUILT.push(id)
-  console.log(`gate: ${res.stderr.trim()}; ${ids.length} screen(s) to check`)
+  console.log(`gate: ${res.stderr.trim()}; ${ids.length} screen(s) to check${GOLDEN.length ? `, ${GOLDEN.length} golden capture(s)` : ''}`)
 }
-const STATIC = argv.includes('--static') || !RUN_DESIGN || (CHANGED && !ids.length)
+const STATIC = argv.includes('--static') || !RUN_DESIGN || (CHANGED && !ids.length && !GOLDEN.length)
 /** Each screen's default capture on phone and desktop in light only: a kit change that reaches many screens. */
 const SAMPLE = argv.includes('--sample') || ids.length > Number(opt('--sample-over', Infinity))
 if (SAMPLE && !STATIC) console.log(`gate: sampling one capture per screen (phone and desktop, light)`)
 
-if (!STATIC && !ids.length) {
+if (!STATIC && !ids.length && !GOLDEN.length) {
   console.error('usage: pnpm gate:design <screen id> [...] | --changed [--base origin/uat]   (or --static when no screen changed)')
   process.exit(2)
 }
@@ -150,7 +156,7 @@ console.log(`gate: ${touched.length} touched files since ${BASE} (${mergeBase.sl
 // ── 0. The approved design: the lock holds, and no route is built without a place ──
 if (RUN_DESIGN) {
   const lines = []
-  for (const [script, args] of [['scripts/design-lock/lock.mjs', ['check']], ['scripts/design-lock/map-check.mjs', []], ['scripts/design-gate/contracts.mjs', ['--app', APP]], ['scripts/design-lock/routes.mjs', ['--base', BASE]]]) {
+  for (const [script, args] of [['scripts/design-lock/lock.mjs', ['check']], ['scripts/design-lock/map-check.mjs', []], ['scripts/design-gate/contracts.mjs', ['--app', APP]], ['scripts/design-gate/design-draws.mjs', ['--app', APP]], ['scripts/design-lock/routes.mjs', ['--base', BASE]]]) {
     const res = spawnSync('node', [join(ROOT, script), ...args], { cwd: ROOT, encoding: 'utf8' })
     const said = `${res.stdout}${res.stderr}`.trim()
     if (res.status !== 0) lines.push(...said.split('\n'))
@@ -199,6 +205,16 @@ if (RUN_SOURCE) {
 if (RUN_SOURCE) {
   const lines = []
   const approved = new Set((opt('--allow', process.env.DESIGN_GATE_ALLOWS ?? '') || '').split(',').map((a) => a.trim()).filter(Boolean))
+  const draws = readDrawsList(APP)
+  for (const key of drawsAllowed(draws)) approved.add(key)
+  lines.push(
+    ...drawsTrips(Array.isArray(draws) ? draws : [], (rule, file) => {
+      const path = join(APP, file ?? '')
+      const src = file && existsSync(path) ? readFileSync(path, 'utf8') : null
+      const bare = src?.replace(/guardrail-allow(?=\s+[\w/,-]*)/g, (m, at) => (src.slice(at, src.indexOf('\n', at) >>> 0).includes(rule) ? 'guardrail-note' : m))
+      return src ? scanSource(file, bare).filter((f) => f.id === rule).length : 0
+    }),
+  )
   for (const file of sources) {
     const src = readFileSync(join(APP, file), 'utf8')
     for (const f of scanSource(file, src)) lines.push(`${file}:${f.line}  ${f.id}  ${f.detail}`)
@@ -280,7 +296,7 @@ if (!STATIC) {
       lines.push(`${id}: no approved view of the locked places.json draws this screen`)
       continue
     }
-    const keys = Object.keys(map.screens).filter((k) => k === id || k.startsWith(`${id}--`))
+    const keys = Object.keys(map.screens).filter((k) => (k === id || k.startsWith(`${id}--`)) && !goldenKey(k))
     const built = keys.filter((k) => map.screens[k].status !== 'not built yet')
     const first = [`${id}--default`, id].find((k) => built.includes(k)) ?? built.find((k) => (map.screens[k].state ?? 'default') === 'default') ?? built[0]
     const own = SAMPLE ? [first].filter(Boolean) : built
@@ -309,6 +325,13 @@ if (!STATIC) {
       const devices = e.devices ?? []
       for (const d of ['phone', 'ipad', 'desktop']) if (!devices.includes(d) && (screen.devices ?? []).includes(d)) lines.push(`${e.key}: device ${d} is in the manifest but not mapped`)
     }
+  }
+
+  for (const k of GOLDEN) {
+    const e = map.screens[k]
+    // map-check holds its locked fields to its frame's; here it only has to be there to score.
+    if (!e || e.status !== 'mapped') lines.push(`${k}: not a mapped golden capture in map.json`)
+    else captures.push(k)
   }
 
   const THEMES = SAMPLE ? ['light'] : ['light', 'dark']
@@ -384,7 +407,7 @@ if (!STATIC) {
 }
 
 const verdict = failures.length ? `FAIL (${failures.join('; ')})` : PART !== 'all' ? `PASS (${PART} checks)` : STATIC ? 'PASS (static checks only)' : 'PASS'
-report.unshift(`# Design gate: ${verdict}`, '', `Screens: ${ids.join(', ') || 'none (--static)'}. Base: ${BASE} at ${mergeBase.slice(0, 9)}. HEAD: ${git('rev-parse', '--short=9', 'HEAD').trim()}.`, '')
+report.unshift(`# Design gate: ${verdict}`, '', `Screens: ${[...ids, ...GOLDEN].join(', ') || 'none (--static)'}. Base: ${BASE} at ${mergeBase.slice(0, 9)}. HEAD: ${git('rev-parse', '--short=9', 'HEAD').trim()}.`, '')
 writeFileSync(join(OUT, 'gate.md'), report.join('\n') + '\n')
 console.log(`\nDesign gate: ${verdict}\nReport: ${join(OUT, 'gate.md')}${STATIC ? '' : `\nCapture pairs: ${join(OUT, 'parity')}`}`)
 process.exit(failures.length ? 1 : 0)

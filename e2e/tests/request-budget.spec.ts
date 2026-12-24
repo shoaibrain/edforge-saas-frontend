@@ -119,7 +119,8 @@ test.describe('request budget @smoke', () => {
           keepMax ? (Object.fromEntries(Object.keys(VIEWPORTS).map((s) => [s, Math.max(results[r][s as Size], budgets[r]?.[s as Size] ?? 0)])) as Record<Size, number>) : results[r],
         ]),
       )
-      writeFileSync(BUDGET_FILE, `${JSON.stringify(next, null, 2)}\n`)
+      // Rows this loop doesn't measure (`/home#principal-teacher`) stay as they are.
+      writeFileSync(BUDGET_FILE, `${JSON.stringify({ ...budgets, ...next }, null, 2)}\n`)
     }
   })
 })

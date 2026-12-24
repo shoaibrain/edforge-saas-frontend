@@ -19,8 +19,8 @@ vi.mock('../../../../../services/academics.service', async () => ({
 }))
 
 const roster = [
-  { studentId: 's1', studentName: 'Aafrin Khatun', studentNumber: 'S-019' },
-  { studentId: 's2', studentName: 'Bikash Gurung', studentNumber: 'S-226' },
+  { studentId: 's1', studentName: 'Abby Kent', studentNumber: 'S-141' },
+  { studentId: 's2', studentName: 'Ben Garner', studentNumber: 'S-174' },
 ]
 const grades: ProgressGrade[] = [
   { studentId: 's1', numericGrade: 90, letterGrade: 'A+', isFinal: false, updatedAt: '2026-11-01', assignments: [{ assignmentId: 'q1', assignmentName: 'Unit 3 Quiz', categoryId: 'homework', possiblePoints: 20, earnedPoints: 18, dueDate: '2026-11-18' }] },
@@ -69,7 +69,7 @@ describe('RecordMarksStep', () => {
 
   it('opens an existing assessment with its marks and fixed name and points', () => {
     renderStep('q1')
-    expect(markBox('Aafrin Khatun')).toHaveValue('18')
+    expect(markBox('Abby Kent')).toHaveValue('18')
     expect(screen.getByText('Unit 3 Quiz')).toBeInTheDocument()
     expect(screen.getByText(/To rename it or change its points, use ⋯ on its column/)).toBeInTheDocument()
     expect(screen.getByText('90%')).toBeInTheDocument()
@@ -78,17 +78,17 @@ describe('RecordMarksStep', () => {
   it('refuses a mark above the maximum and jumps to it on save', async () => {
     const user = userEvent.setup()
     renderStep('q1')
-    await user.type(markBox('Bikash Gurung'), '25')
+    await user.type(markBox('Ben Garner'), '25')
     expect(screen.getByText('Higher than 20')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Save marks' }))
     expect(recordBulkGrades).not.toHaveBeenCalled()
-    await waitFor(() => expect(markBox('Bikash Gurung')).toHaveFocus())
+    await waitFor(() => expect(markBox('Ben Garner')).toHaveFocus())
   })
 
   it('saves only the changed rows, by the assessment id', async () => {
     const user = userEvent.setup()
     renderStep('q1')
-    await user.type(markBox('Bikash Gurung'), '6')
+    await user.type(markBox('Ben Garner'), '6')
     expect(screen.getByText('30%')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Save marks' }))
     await waitFor(() => expect(recordBulkGrades).toHaveBeenCalledTimes(1))
@@ -96,7 +96,7 @@ describe('RecordMarksStep', () => {
       termId: 't3',
       academicYearId: 'y1',
       assignment: { assignmentId: 'q1', assignmentName: 'Unit 3 Quiz', possiblePoints: 20 },
-      grades: [{ studentId: 's2', studentName: 'Bikash Gurung', earnedPoints: 6 }],
+      grades: [{ studentId: 's2', studentName: 'Ben Garner', earnedPoints: 6 }],
     })
     // Saved (S11-06): the time and the class average stay, with Done.
     expect(await screen.findByRole('status')).toHaveTextContent(/^Saved at .+ · average [\d.]+ from \d+ totals?$/)
@@ -116,7 +116,7 @@ describe('RecordMarksStep', () => {
     const user = userEvent.setup()
     renderStep('cw:cw-9')
     expect(screen.getByText('Reading Response')).toBeInTheDocument()
-    await user.type(markBox('Aafrin Khatun'), '9')
+    await user.type(markBox('Abby Kent'), '9')
     await user.click(screen.getByRole('button', { name: 'Save marks' }))
     await waitFor(() => expect(recordBulkGrades).toHaveBeenCalled())
     expect(recordBulkGrades.mock.calls[0][0].assignment).toMatchObject({ assignmentId: 'cw-9', possiblePoints: 10, dueDate: '2026-11-10', assessmentCategory: 'formative', categoryId: 'homework' })
@@ -136,10 +136,10 @@ describe('RecordMarksStep', () => {
     renderStep('q1')
     await user.click(screen.getByRole('button', { name: 'Paste from a spreadsheet' }))
     await user.click(screen.getByRole('textbox', { name: /Paste two columns/ }))
-    await user.paste('S-226\t12\nNobody\t3')
+    await user.paste('S-174\t12\nNobody\t3')
     expect(screen.getByText('1 row matches a student')).toBeInTheDocument()
     expect(screen.getByText('1 not matched: Nobody')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Fill 1 mark' }))
-    expect(markBox('Bikash Gurung')).toHaveValue('12')
+    expect(markBox('Ben Garner')).toHaveValue('12')
   })
 })
