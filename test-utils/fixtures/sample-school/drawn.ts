@@ -107,6 +107,8 @@ export const COVERS = [
 type Seen = 'now' | 'never' | 'noTime' | { minutes: number } | { today: string } | { yesterday: string }
 interface DrawnStaff { name: string; job: string; department: string; since: number; seen: Seen; /** Drawn for three people only. */ phone?: string }
 const person = (name: string, job: string, department: string, since: number, seen: Seen, phone?: string): DrawnStaff => ({ name, job, department, since, seen, ...(phone && { phone: `(970) 555-${phone}` }) })
+/** A title only Search draws, on a person the staff list has no row for. */
+export const DRAWN_TITLE: Record<string, string> = { 'Bethany Shaw': 'Kindergarten teacher' }
 /** Staff: the list in its drawn order. 'never' has no login yet (Can't sign in 2); 'noTime' has one and has not used it. */
 export const STAFF_LIST: readonly DrawnStaff[] = [
   person('Margaret Whitfield', 'Principal', 'Leadership', 2014, 'now', '0114'),
