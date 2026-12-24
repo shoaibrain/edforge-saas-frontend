@@ -9,12 +9,16 @@ import {
   courseListResponseSchema,
   departmentListResponseSchema,
   duplicateCandidatesResponseSchema,
+  examListResponseSchema,
+  examResponseSchema,
   gradingPeriodListResponseSchema,
   invoiceResponseSchema,
   movementsResponseSchema,
   paymentResponseSchema,
   schoolConfigResponseSchema,
   schoolLeaveListResponseSchema,
+  lessonListSchema,
+  recordDocumentListSchema,
   sectionAttendanceResponseSchema,
   sectionGradeMismatchReportSchema,
   sectionResponseSchema,
@@ -37,6 +41,8 @@ import {
 import { getResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { SAMPLE, classByKey, sectionDto, staffNamed, studentNamed } from '../fixtures/sample-school'
+import { daysBetween } from '../fixtures/sample-school/day'
+import { MANY_EXAMS } from '../fixtures/sample-school/exams'
 import { sampleRoute } from '../../e2e/fixtures/sample-school'
 import { sampleSchoolHandlers } from './sample-school'
 
@@ -99,7 +105,8 @@ describe('Classes', () => {
     expect(homerooms).toHaveLength(26)
     expect(homerooms.filter((s: SectionResponseDto) => !s.primaryTeacherId).map((s: SectionResponseDto) => s.sectionId)).toEqual([classByKey('12B').id])
     const summary = sectionsSummaryResponseSchema.parse(await leader('/api/academics/sections/summary'))
-    const marked = summary.items.filter((s) => s.attendance.state === 'complete')
+    const kept = new Set(homerooms.map((s: SectionResponseDto) => s.sectionId))
+    const marked = summary.items.filter((s) => s.attendance.state === 'complete' && kept.has(s.sectionId))
     expect(marked).toHaveLength(24)
     expect(marked.reduce((n, s) => n + s.attendance.byStatus.present, 0)).toBe(390)
     expect(sectionGradeMismatchReportSchema.parse(await leader('/api/academics/sections/grade-mismatches')).mismatchCount).toBe(1)
@@ -131,6 +138,27 @@ describe('Take attendance', () => {
     expect(items).toHaveLength(5)
     expect(items.find((l) => l.studentId === studentNamed('Zoe Morris').id)).toMatchObject({ category: 'sick', toDate: '2027-02-12' })
   })
+  it('a teacher\u2019s periods are marked one class at a time: two so far, 15 of 17 in and 17 of 18 in', async () => {
+    const claire = world('teacher')
+    const mine = sectionsSummaryResponseSchema.parse(await claire('/api/academics/sections/summary?teacher=me')).items.filter((s) => s.courseName)
+    const inNow = (s: (typeof mine)[number]) => [s.sectionName, s.courseName, s.attendance.recordedCount - (s.attendance.byStatus.absent ?? 0), s.studentCount]
+    const marked = mine.filter((s) => s.attendance.state === 'complete')
+    expect(marked.map(inNow)).toEqual([['Grade 8 B', 'Math', 15, 17], ['Grade 10 A', 'Math', 17, 18]])
+    for (const s of marked) {
+      const items: SectionAttendanceResponseDto[] = (await claire(`/api/academics/section-attendance?sectionId=${s.sectionId}&schoolId=${S}&date=${TODAY}`)).items
+      for (const r of items) expect(sectionAttendanceResponseSchema.parse(r).sectionId).toBe(s.sectionId)
+      const count = (status: string) => items.filter((r) => r.status === status).length
+      expect([items.length, count('present'), count('late'), count('absent')]).toEqual([s.studentCount, s.attendance.byStatus.present, s.attendance.byStatus.late ?? 0, s.attendance.byStatus.absent])
+    }
+    const day = async (date: string) => sectionTimetableResponseSchema.parse(await claire(`/api/academics/sections?view=timetable&teacher=me&date=${date}`)).periods.map((p) => p.attendanceTaken)
+    expect(await day(TODAY)).toEqual([true, true, false, false, false])
+    expect(new Set([...(await day('2027-02-11')), ...(await day('2027-02-09'))])).toEqual(new Set([false, null]))
+  })
+  it('no two marks share an id', async () => {
+    const ids: string[] = []
+    for (const s of (await leader('/api/academics/sections?limit=500')).items) ids.push(...(await leader(`/api/academics/section-attendance?sectionId=${s.sectionId}&date=${TODAY}`)).items.map((r: SectionAttendanceResponseDto) => r.sectionAttendanceId))
+    expect(new Set(ids).size).toBe(ids.length)
+  })
   it('a class not marked has no records, and the policy is once a day', async () => {
     expect((await leader(`/api/academics/section-attendance?sectionId=${classByKey('7A').id}&date=${TODAY}`)).items).toEqual([])
     expect(attendancePolicyResponseSchema.parse(await leader('/api/academics/attendance/policy')).effectiveMode).toBe('daily_presence')
@@ -161,6 +189,26 @@ describe('Today', () => {
     expect(week.items).toHaveLength(40)
     expect(week.nonSchoolDates).toEqual(['2027-02-13', '2027-02-14'])
   })
+  it('the next periods\u2019 lessons, for staff only', async () => {
+    const lessons = async (persona: string) => {
+      const get = world(persona)
+      const periods = sectionTimetableResponseSchema.parse(await world('teacher')(`/api/academics/sections?view=timetable&teacher=me&date=${TODAY}`)).periods
+      return Promise.all(periods.map((p) => get(`/api/academics/sections/${p.sectionId}/lessons?schoolId=${S}`)))
+    }
+    expect((await lessons('teacher')).map((l) => lessonListSchema.parse(l).items.map((x) => [x.title, x.plannedOn]))).toEqual([[], [], [['Chapter 6, ratios', TODAY]], [['Tests back', TODAY]], []])
+    expect((await lessons('parent')).every((r) => r.status === 403)).toBe(true)
+  })
+  it('a teacher finds their own papers by their sign-in: the license runs out in 41 days', async () => {
+    const claire = SAMPLE.personas.find((p) => p.id === 'teacher')!
+    const { staffId } = await world('teacher')(`/api/users/${claire.userId}`)
+    const read = (persona: string) => world(persona)(`/api/academics/staff/${staffId}/documents?schoolId=${S}`)
+    const own = recordDocumentListSchema.parse(await read('teacher')).items
+    expect(own).toHaveLength(4)
+    expect(own.filter((d) => d.expiresOn).map((d) => [d.documentType, d.documentTitle, daysBetween(TODAY, d.expiresOn!).length - 1])).toEqual([['licence', 'Teaching license', 41]])
+    expect((await read('principal')).items).toHaveLength(4)
+    expect((await read('accountant')).items).toEqual([])
+    expect((await read('parent')).status).toBe(403)
+  })
   it('the admin\u2019s money: this week, this morning and late bills', async () => {
     const get = world('admin')
     const sum = async (from: string) => (await get(`/api/finance/schools/${S}/payments/summary?from=${from}&to=${TODAY}`)).netCollected
@@ -172,10 +220,10 @@ describe('Today', () => {
 describe('what waits for a decision', () => {
   const inbox = async (persona: string) => approvalInboxResponseSchema.parse(await world(persona)('/api/academics/approvals/inbox'))
   it.each([
-    ['admin', { staff_leave: 3, student_leave: 5, finance: 0 }, 8],
-    ['vice-principal', { staff_leave: 3, student_leave: 5, finance: 0 }, 8],
-    ['principal', { staff_leave: 3, student_leave: 5, finance: 3 }, 11],
-    ['accountant', { staff_leave: 0, student_leave: 0, finance: 0 }, 0],
+    ['admin', { staff_leave: 3, results_publish: 1, student_leave: 5, finance: 0 }, 9],
+    ['vice-principal', { staff_leave: 3, results_publish: 1, student_leave: 5, finance: 0 }, 9],
+    ['principal', { staff_leave: 3, results_publish: 1, student_leave: 5, finance: 3 }, 12],
+    ['accountant', { staff_leave: 0, results_publish: 0, student_leave: 0, finance: 0 }, 0],
   ])('%s', async (persona, counts, total) => {
     const got = await inbox(persona)
     expect(got.counts).toMatchObject(counts)
@@ -197,14 +245,15 @@ describe('what waits for a decision', () => {
     expect([got.notForCaller, got.switchedOff, got.unavailable]).toEqual([never, ['guardian_form'], []])
     expect(never.map((kind) => got.counts[kind])).toEqual(never.map(() => 0))
   })
-  it('the vice principal reads leave to decide and no money: nothing of finance is theirs to approve', async () => {
+  it('the vice principal reads leave and results to decide and no money: nothing of finance is theirs to approve', async () => {
     const { items } = await inbox('vice-principal')
-    expect([...new Set(items.map((i) => i.kind))].sort()).toEqual(['staff_leave', 'student_leave'])
+    expect([...new Set(items.map((i) => i.kind))].sort()).toEqual(['results_publish', 'staff_leave', 'student_leave'])
   })
   it('the decisions go to the routes the server has', async () => {
     const { items } = await inbox('principal')
-    const routes = [...new Set(items.flatMap((i) => [i.approve, i.reject]).map((a) => `${a?.method} ${a?.path.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, ':id').split('?')[0]}`))].sort()
+    const routes = [...new Set(items.flatMap((i) => [i.approve, i.reject ?? []].flat()).map((a) => `${a.method} ${a.path.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, ':id').split('?')[0]}`))].sort()
     expect(routes).toEqual([
+      'PATCH /academics/exams/:id/status',
       'PATCH /academics/students/:id/leave-requests/:id',
       'PATCH /staff/:id/leave/:id/approve', 'PATCH /staff/:id/leave/:id/reject',
       'POST /finance/schools/:id/agreements/:id/activate', 'POST /finance/schools/:id/agreements/:id/cancel',
@@ -217,6 +266,41 @@ describe('what waits for a decision', () => {
   it('the switches the drawn lines need are on, sent only when asked for', async () => {
     expect((await leader('/api/tenants/my/settings?include=switches')).featureSwitches).toMatchObject({ acadStudentLeave: true, acadApprovalsInbox: true })
     expect(await leader('/api/tenants/my/settings')).not.toHaveProperty('featureSwitches')
+  })
+})
+
+describe('exams', () => {
+  const list = async (persona: string, query = '&progress=true') => world(persona)(`/api/academics/exams?schoolId=${S}&academicYearId=${SAMPLE.year.id}${query}`)
+  it('the six drawn, with the scores in only when asked for', async () => {
+    const { items } = examListResponseSchema.parse(await list('admin'))
+    expect(items.map((e) => [e.examName, e.status, e.startDate, e.papersTotal, e.papersMarked])).toEqual([
+      ['Winter term exams', 'scheduled', '2027-02-12', 31, 0],
+      ['Unit test 2', 'in_progress', '2027-01-28', 54, 47],
+      ['Unit test 2', 'closed', '2027-01-28', 22, 22],
+      ['Fall term exams', 'published', '2026-11-16', undefined, undefined],
+      ['Unit test 1', 'published', '2026-10-01', undefined, undefined],
+      ['Finals', 'draft', '2027-06-01', undefined, undefined],
+    ])
+    expect(items[3]).toMatchObject({ gradeLevels: ['6', '7', '8', '9', '10', '11', '12'], resultCardsPublishedCount: 293, publishedAt: '2026-12-04T22:00:00.000Z' })
+    expect((await list('admin', '')).items.every((e: object) => !('papersMarked' in e))).toBe(true)
+    expect((await list('admin', '&status=published')).items).toHaveLength(2)
+  })
+  it('a teacher sees no draft and no school-wide progress; who has no right to exams is refused', async () => {
+    const { items } = await list('teacher')
+    expect(items.map((e: { status: string }) => e.status)).toEqual(['scheduled', 'in_progress', 'closed', 'published', 'published'])
+    expect(items.every((e: object) => !('papersMarked' in e))).toBe(true)
+    for (const persona of ['counselor', 'accountant', 'nurse', 'parent', 'student']) expect((await list(persona)).status).toBe(403)
+  })
+  it('one exam by id; a draft is not found for a teacher', async () => {
+    const [draft] = (await list('admin', '&status=draft')).items
+    expect(examResponseSchema.parse(await world('admin')(`/api/academics/exams/${draft.examId}?schoolId=${S}`)).examName).toBe('Finals')
+    expect((await world('teacher')(`/api/academics/exams/${draft.examId}?schoolId=${S}`)).status).toBe(404)
+  })
+  it('the large list: 17 exams, each valid', () => {
+    const { items } = examListResponseSchema.parse({ items: MANY_EXAMS, hasMore: false })
+    const by = (status: string) => items.filter((e) => e.status === status).length
+    expect([items.length, by('draft'), by('scheduled'), by('in_progress'), by('closed'), by('published')]).toEqual([17, 5, 2, 2, 3, 5])
+    expect(new Set(items.map((e) => e.examId)).size).toBe(17)
   })
 })
 
