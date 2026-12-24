@@ -27,9 +27,13 @@ test.describe('People › Leave', () => {
     await expect(page.getByRole('grid')).toHaveCount(0)
   })
 
-  test('a request opens the person\'s own leave, where it is answered', async ({ page }) => {
+  test('a request opens beside the month, and turning it down goes to the person\'s own leave', async ({ page }) => {
     await page.goto('/people/leave')
     await page.getByRole('region', { name: /^Waiting for you/ }).getByRole('link', { name: /Dipak Basnet/ }).click()
+    const panel = page.getByRole('dialog', { name: 'Leave request from Dipak Basnet' })
+    await expect(panel).toContainText('Casual leave')
+    await expect(panel).toContainText("Sister's wedding")
+    await panel.getByRole('button', { name: 'Turn down' }).click()
     await expect(page).toHaveURL(/\/people\/staff\/staff-dipak\?tab=leave/)
   })
 })
@@ -66,5 +70,25 @@ test.describe('Record leave, on the sample school', () => {
     await expect.poll(() => approvals).toEqual([`/api/staff/${paul.id}/leave/lv-new/approve`])
     await expect(panel).toHaveCount(0)
     await expect(page.getByText('Paul Rivera is off today.')).toBeVisible()
+  })
+})
+
+test.describe('A leave request, on the sample school', () => {
+  test.use({ role: 'TenantAdmin' })
+
+  test('is approved from the page, and stops waiting', async ({ page }) => {
+    await mockSampleSchool(page, { persona: 'admin' })
+    const approvals: string[] = []
+    await page.route('**/api/staff/*/leave/*/approve', (r) => {
+      approvals.push(new URL(r.request().url()).pathname)
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'approved' }) })
+    })
+    await page.goto('/people/leave')
+    await page.getByRole('region', { name: /^Waiting for you/ }).getByRole('link', { name: /Angelina Turner/ }).click()
+    const panel = page.getByRole('dialog', { name: 'Leave request from Angelina Turner' })
+    await expect(panel).toContainText('Friday, Feb 12 and Tuesday, Feb 16')
+    await panel.getByRole('button', { name: 'Approve 2 days' }).click()
+    await expect.poll(() => approvals).toEqual([expect.stringContaining(`/api/staff/${staffNamed('Angelina Turner').id}/leave/`)])
+    await expect(panel).toHaveCount(0)
   })
 })

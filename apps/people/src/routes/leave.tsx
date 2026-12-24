@@ -1,11 +1,11 @@
 /**
- * People › Leave (/people/leave?whose&month&view&dept&rec&who&day): who is away,
+ * People › Leave (/people/leave?whose&month&view&dept&rec&who&day&req): who is away,
  * when, and what is still asked.
  *
  * Staff: what waits for an answer and who is away today, beside the month (a
  * phone reads the month by week, under the list). The principal and an
- * organization admin decide and record leave; a vice principal reads. A row
- * opens the person's own leave, where a request is answered. The school's
+ * organization admin decide and record leave; a vice principal reads. A request
+ * that waits opens beside the board; any other row opens the person's own leave. The school's
  * leave is read once around today, and once more for a month outside that
  * (`useBoardLeave`). The students' leave is `StudentLeave`, the viewer's own
  * is `MyLeave`; `useWhoseLeave` says who is offered which.
@@ -24,6 +24,7 @@ import { useStaffRights } from '../hooks/useStaffRights'
 import { useWhoseLeave } from '../hooks/useWhoseLeave'
 import { MANY_WAITING, awayRows, calendarKindOf, departmentsOf, inDepartment, leaveEnd, leaveRows, leaveStart, leaveSummary, monthLabel, monthName, schoolMonthOf, waitingRows, type LeaveRow, type LeaveSearch } from '../lib/people'
 import { LeaveFrame, type WhoseChoice } from '../components/leave/LeaveFrame'
+import { DecideLeave } from '../components/leave/DecideLeave'
 import { AwayToday, WaitingList } from '../components/leave/LeaveLists'
 import { LeaveGrid, LeaveMonth } from '../components/leave/LeaveMonth'
 import { useLeaveWords } from '../components/leave/leave-words'
@@ -54,13 +55,15 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
   const recording = !!search.rec && canDecideLeave
 
   const set = (patch: Partial<LeaveSearch>) => void navigate({ to: '/leave', search: (prev: Record<string, unknown>) => ({ ...prev, ...patch }), replace: true })
-  const record = () => set({ rec: true, who: undefined, day: undefined })
+  const record = () => set({ rec: true, who: undefined, day: undefined, req: undefined })
   const closeRecord = () => set({ rec: undefined, who: undefined, day: undefined })
 
   const { leaves, closures } = read
   const rows = useMemo(() => leaveRows({ leaves, today, schoolDays, closures }), [leaves, today, schoolDays, closures])
   const waiting = waitingRows(rows)
   const away = awayRows(rows)
+  const request = recording ? undefined : waiting.find((r) => r.leave.leaveId === search.req)
+  const daysKnown = (r: LeaveRow) => read.closuresKnown(leaveStart(r.leave), leaveEnd(r.leave))
   const sums = leaveSummary(rows, month)
   const many = waiting.length > MANY_WAITING
   const people = useMemo(() => new Map(roster.rows.map((r) => [r.id, r])), [roster.rows])
@@ -92,7 +95,7 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
         ]
           .filter(Boolean)
           .join(' · ')
-  const monthProps = { month, today, rows: rows.filter(inDept), schoolDays, closures, closuresKnown: read.closuresKnown(month.from, month.to), counted: many }
+  const monthProps = { month, today, rows: rows.filter(inDept), schoolDays, closures, closuresKnown: read.closuresKnown(month.from, month.to), counted: many, open: request?.leave.leaveId }
   const board = <LeaveMonth {...monthProps} departments={departments} dept={dept} view={search.view} set={set} photoOf={photoOf} />
 
   const body = () => {
@@ -122,7 +125,7 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
     }
     const list = (
       <>
-        <WaitingList rows={waiting} decides={canDecideLeave} daysKnown={(r) => read.closuresKnown(leaveStart(r.leave), leaveEnd(r.leave))} photoOf={photoOf} />
+        <WaitingList rows={waiting} decides={canDecideLeave} daysKnown={daysKnown} photoOf={photoOf} />
         {phone ? board : <AwayToday rows={away} photoOf={photoOf} />}
       </>
     )
@@ -135,7 +138,7 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
   }
 
   const action = canDecideLeave && !phone && (device === 'desktop' || offDock) && (
-    <button type="button" className={cn('mt-3', asks ? QUIET_BUTTON : 'ef-btn filled')} onClick={record}>
+    <button type="button" className={cn('mt-3', asks ? QUIET_BUTTON : request ? 'ef-btn plain' : 'ef-btn filled')} onClick={record}>
       <Plus aria-hidden="true" />
       {t('leaveBoard.record.open')}
     </button>
@@ -144,6 +147,20 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
     <LeaveFrame sub={sub} action={action} whose={whose}>
       {body()}
       {recording && schoolId && <RecordLeave key={search.who ?? ''} schoolId={schoolId} people={roster.rows} loading={!roster.ready} defaultDay={search.day} defaultStaffId={search.who} onClose={closeRecord} />}
+      {request && schoolId && (
+        <DecideLeave
+          key={request.leave.leaveId}
+          schoolId={schoolId}
+          row={request}
+          rows={rows}
+          people={people}
+          schoolDays={schoolDays}
+          closures={closures}
+          daysKnown={daysKnown(request)}
+          decides={canDecideLeave}
+          onClose={() => set({ req: undefined })}
+        />
+      )}
     </LeaveFrame>
   )
 }

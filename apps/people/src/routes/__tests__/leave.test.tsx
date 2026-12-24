@@ -27,7 +27,7 @@ vi.mock('../../lib/api', () => api)
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => route.navigate,
   useSearch: () => route.search,
-  useRouter: () => ({ buildLocation: (o: { params: { staffId: string }; search: { tab: string } }) => ({ publicHref: `/people/staff/${o.params.staffId}?tab=${o.search.tab}` }) }),
+  useRouter: () => ({ buildLocation: (o: { params?: { staffId: string }; search: { tab?: string; req?: string } }) => ({ publicHref: o.params ? `/people/staff/${o.params.staffId}?tab=${o.search.tab}` : `/people/leave?req=${o.search.req}` }) }),
 }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'GENERIC' }) }))
@@ -160,12 +160,17 @@ describe('what it says', () => {
     expect(screen.getByText('3 waiting · 3 away today · 1 in March')).toBeInTheDocument()
   })
 
-  it('a row opens the person’s own leave', async () => {
+  it('a request that waits opens on the page, and any other row the person’s own leave', async () => {
     open('Principal')
-    const row = within(await section(/^Waiting for you/)).getAllByRole('link')[0]!
-    expect(row).toHaveAttribute('href', `/people/staff/${STAFF_LEAVE.find((l) => l.staffName === 'Angelina Turner')!.staffId}?tab=leave`)
-    await userEvent.click(row)
-    expect(route.navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/staff/$staffId', search: { tab: 'leave' } }))
+    const asks = within(await section(/^Waiting for you/)).getAllByRole('link')[0]!
+    const { leaveId } = STAFF_LEAVE.find((l) => l.staffName === 'Angelina Turner')!
+    expect(asks).toHaveAttribute('href', `/people/leave?req=${leaveId}`)
+    await userEvent.click(asks)
+    expect(route.navigate).toHaveBeenLastCalledWith({ to: '/leave', search: { req: leaveId } })
+    const away = within(screen.getByRole('region', { name: 'Away today' })).getAllByRole('link')[0]!
+    expect(away).toHaveAttribute('href', `/people/staff/${STAFF_LEAVE.find((l) => l.staffName === 'Ryan Doyle')!.staffId}?tab=leave`)
+    await userEvent.click(away)
+    expect(route.navigate).toHaveBeenLastCalledWith(expect.objectContaining({ to: '/staff/$staffId', search: { tab: 'leave' } }))
   })
 
   it('the month marks who is away, who is asking, and the closed days', async () => {

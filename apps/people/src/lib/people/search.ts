@@ -96,6 +96,8 @@ export interface LeaveSearch {
   who?: string
   /** The day Record leave opens on, YYYY-MM-DD. */
   day?: string
+  /** The waiting request that is open, by its leave ID. */
+  req?: string
 }
 
 export function validateLeaveSearch(raw: Raw): LeaveSearch {
@@ -107,6 +109,7 @@ export function validateLeaveSearch(raw: Raw): LeaveSearch {
     rec: raw.rec === true || raw.rec === 'true' || raw.rec === '1' ? true : undefined,
     who: str(raw.who),
     day: isoDay(raw.day),
+    req: str(raw.req),
   }
 }
 

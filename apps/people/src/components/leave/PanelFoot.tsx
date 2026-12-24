@@ -5,7 +5,7 @@ import { FootError, cn, useQueueDevice } from '@edforge/ui'
 
 export function PanelFoot({ sum, failed, offline, children }: {
   /** What will happen; bold words with <b>. */
-  sum: ReactNode
+  sum?: ReactNode
   /** The save that failed, in place of `sum`. */
   failed?: { what: string; rest: string }
   offline?: string
@@ -17,7 +17,7 @@ export function PanelFoot({ sum, failed, offline, children }: {
     <div className={cn('flex flex-col gap-2.5', !phone && 'border-t-[.5px] border-[rgb(var(--separator))] bg-[rgb(var(--background-secondary))] px-5 pt-3 pb-4')}>
       {failed && !offline ? (
         <FootError {...failed} />
-      ) : (
+      ) : (sum || offline) && (
         <p className="m-0 text-sm leading-5 text-[rgb(var(--text-secondary))] [&_b]:font-semibold [&_b]:text-[rgb(var(--text-primary))]">
           {offline && (
             <span role="status" className="flex items-center gap-1.5">
@@ -25,7 +25,7 @@ export function PanelFoot({ sum, failed, offline, children }: {
               {offline}
             </span>
           )}
-          <span data-clarity-mask="true">{sum}</span>
+          {sum && <span data-clarity-mask="true">{sum}</span>}
         </p>
       )}
       {children}
