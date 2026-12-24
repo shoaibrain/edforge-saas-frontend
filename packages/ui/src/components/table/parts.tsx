@@ -41,7 +41,7 @@ export const Tick = forwardRef<HTMLInputElement, TickProps>(function Tick({ chec
         className={cn(
           'pointer-events-none grid h-5 w-5 place-items-center rounded-md border-[1.5px] transition-colors duration-150 ease-out',
           'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tint',
-          checked || mixed ? 'border-tint bg-tint text-on-tint' : 'border-text-tertiary bg-transparent',
+          checked || mixed ? 'border-tint bg-tint text-on-tint' : 'border-text-tertiary bg-background-secondary',
         )}
       >
         {mixed ? <Minus className="h-3.5 w-3.5" strokeWidth={3} /> : checked ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : null}

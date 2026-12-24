@@ -1414,7 +1414,7 @@ function PhoneRows<Row>({
               "grid h-5 w-5 flex-none place-items-center rounded-md border-[1.5px] transition-colors duration-150 ease-out",
               on
                 ? "border-tint bg-tint text-on-tint"
-                : "border-text-tertiary bg-transparent",
+                : "border-text-tertiary bg-background-secondary",
             )}
           >
             {on && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
