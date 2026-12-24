@@ -6,7 +6,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { Banknote, CalendarPlus, FileText, MessageSquare, UserPlus, Users } from 'lucide-react'
 import { usePermissionCheck } from '@edforge/abac'
-import { OverviewPill } from '@edforge/ui'
+import { Avatar, OverviewPill } from '@edforge/ui'
 import { useAttendanceToday, useStaffToday, useStudentsEnrolled, known } from '@edforge/api-client/hooks'
 import { schoolToday, weekDays } from '@edforge/date-utils'
 import { useLateBills, usePaymentsSummary } from '@edforge/finance-services'
@@ -18,6 +18,8 @@ import { LeaderToday, type LeaderTodayView, type TodayParts } from './LeaderToda
 import { COUNTER_TITLE, counterWords, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph } from './model/leader-page'
 import { leadFigures, leadSentence } from './model/words'
 import { useLeaderDay } from './useLeaderDay'
+import { useStaffAway, type StaffAway } from './useStaffAway'
+import { STAFF_AWAY_TITLE } from './model/staff-away'
 import { useQuery } from '@tanstack/react-query'
 import { tenantService } from '@/services/tenant.service'
 import { PageTitle } from '../PageTitle'
@@ -35,7 +37,7 @@ const GLYPH: Record<JobGlyph, ReactNode> = {
 const FINANCE_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-area-finance-soft text-area-finance-ink"><FileText aria-hidden="true" /></span>
 
 /** Where a design link opens on uat (placeHref); null while nothing there opens it, and then the button stays off (TD-1). */
-export type PlaceHref = (to: string) => string | null
+export type PlaceHref = (to: string, params?: Readonly<Record<string, string>>) => string | null
 
 function withHref<A extends { to: string }>(a: A | undefined, href: PlaceHref): A | undefined {
   const to = a && href(a.to)
@@ -47,9 +49,25 @@ function pill(a: { label: string; to: string }, href: PlaceHref) {
   return to ? <OverviewPill href={to}>{a.label}</OverviewPill> : undefined
 }
 
-function footOf(f: { label: string; to: string; aria: string } | undefined, href: PlaceHref) {
+function footOf(f: { text?: string; label: string; to: string; aria: string } | undefined, href: PlaceHref) {
   const to = f && href(f.to)
-  return f && to ? { label: f.label, to, aria: f.aria } : undefined
+  return f && to ? { text: f.text, label: f.label, to, aria: f.aria } : undefined
+}
+
+function staffBlock(away: StaffAway, href: PlaceHref): LeaderTodayView['blocks'] {
+  if (away.state === 'failed') return [{ key: 'staff', title: STAFF_AWAY_TITLE, rows: [], failed: { what: 'staff attendance', retry: away.retry } }]
+  if (away.state !== 'ready' || !away.view) return []
+  const v = away.view
+  return [{
+    key: 'staff',
+    title: STAFF_AWAY_TITLE,
+    summary: v.summary,
+    rows: v.rows.map((r) => ({
+      key: r.key, round: true, lead: <Avatar name={r.name} personKind="staff" />, title: r.name, sub: r.sub, subTone: r.warning ? 'warning' as const : undefined, value: r.subject,
+      href: href('staff-profile', { staffId: r.staffId }) ?? undefined,
+    })),
+    foot: footOf(v.foot, href),
+  }]
 }
 
 const PARTS: TodayParts = {
@@ -75,6 +93,7 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
   const collected = usePaymentsSummary(schoolId, { from: week[0], to: today }, { enabled: canMoney && persona === 'admin' })
   const { data: till, isError: tillFailed, refetch: refetchTill } = usePaymentsSummary(schoolId, { from: today, to: today }, { enabled: canMoney && persona === 'admin' })
   const late = useLateBills(schoolId, { canRead: canMoney && persona === 'admin' })
+  const away = useStaffAway(schoolId, today, { canRead: canStaff && persona !== 'admin' })
   const day = useLeaderDay(schoolId, today, now, { canStaff, yearId })
   // The year planner's read, so the cache is shared: "· Winter term" after the date.
   const terms = useQuery({ queryKey: ['grading-periods', schoolId, yearId], queryFn: () => tenantService.getGradingPeriods(schoolId, yearId!), enabled: !!yearId, staleTime: 5 * 60_000 })
@@ -106,9 +125,9 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
         ? [{ key: 'counter', title: desk.title, summary: desk.summary, rows: [], foot: footOf(desk.foot, href) }]
         : office && tillFailed
           ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], failed: { what: 'payments', retry: () => void refetchTill() } }]
-          : [],
+          : staffBlock(away, href),
     }
-  }, [persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, attendance.in, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href])
+  }, [away, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, attendance.in, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href])
 
   return (
     <>

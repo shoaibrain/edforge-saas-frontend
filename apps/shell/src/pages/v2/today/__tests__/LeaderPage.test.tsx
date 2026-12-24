@@ -36,6 +36,21 @@ vi.mock('../useLeaderDay', () => ({
   }),
 }))
 
+const awayRead = vi.hoisted(() => ({ failed: false, retry: vi.fn() }))
+vi.mock('../useStaffAway', () => ({
+  useStaffAway: (_s: string, _d: string, { canRead }: { canRead: boolean }) => !canRead ? { state: 'off' } : awayRead.failed ? { state: 'failed', retry: awayRead.retry } : {
+    state: 'ready',
+    view: {
+      summary: '3 are away, 1 isn’t in yet.',
+      rows: [
+        { key: 'a', staffId: 'ap', name: 'Allison Porter', sub: 'Off sick · back tomorrow', subject: 'Spanish' },
+        { key: 'b', staffId: 'pl', name: 'Paige Lawson', sub: 'Not signed in yet', warning: true, subject: 'Art' },
+      ],
+      foot: { text: '44 of 48 in today', label: 'See all', to: 'staff', aria: 'See all staff, in People' },
+    },
+  },
+}))
+
 import { LeaderPage } from '../LeaderPage'
 
 describe('LeaderPage (admin)', () => {
@@ -78,5 +93,32 @@ describe('LeaderPage (admin)', () => {
     expect(counterRead.refetch).toHaveBeenCalled()
     expect(screen.getByText('24 invoices are late')).toBeInTheDocument()
     counterRead.failed = false
+  })
+})
+
+describe('LeaderPage (principal)', () => {
+  it('draws Staff away in place of the counter, each row opening the person', () => {
+    render(<LeaderPage persona="principal" schoolId="s" href={(to, p) => `/${to}${p?.staffId ? `/${p.staffId}` : ''}`} />)
+    expect(screen.getByRole('heading', { name: 'Staff away' })).toBeInTheDocument()
+    expect(screen.getByText('3 are away, 1 isn’t in yet.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Allison Porter/ })).toHaveAttribute('href', '/staff-profile/ap')
+    expect(screen.getByText('Not signed in yet')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /44 of 48 in today/ })).toHaveAttribute('href', '/staff')
+    expect(screen.queryByText(/payments, \$/)).toBeNull()
+  })
+
+  it('gives the admin no Staff away', () => {
+    render(<LeaderPage persona="admin" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.queryByRole('heading', { name: 'Staff away' })).toBeNull()
+  })
+
+  it('says staff attendance couldn’t load in its own place', () => {
+    awayRead.failed = true
+    render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByRole('heading', { name: 'Staff away' })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Couldn\'t load staff attendance. The rest of Today is up to date.')
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(awayRead.retry).toHaveBeenCalled()
+    awayRead.failed = false
   })
 })

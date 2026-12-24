@@ -14,7 +14,7 @@ export default function TodayV2() {
   const role = v2Role(user, schoolId)
   if (!schoolId || !role) return null
   if (role === 'admin' || role === 'principal' || role === 'vice-principal') {
-    return <LeaderPage persona={role} schoolId={schoolId} href={(to) => placeHref(to, role)} />
+    return <LeaderPage persona={role} schoolId={schoolId} href={(to, params) => placeHref(to, role, params)} />
   }
   return null
 }
