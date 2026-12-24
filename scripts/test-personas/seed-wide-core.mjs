@@ -3,7 +3,6 @@
  * created. Looks before every write, edits and deletes nothing.
  */
 import { list, openSeed, stableUuid } from './seed-context.mjs'
-import { PERSONAS, personaEmail } from './lib.mjs'
 import { FEE_NAME, NOTE, addDays, attendanceStatus } from './seed-data.mjs'
 import { GRADES, SUBJECTS, events, paymentPlan, staff, termBill, wideStaffLeaves, wideStudentLeaves, wideStudents } from './seed-wide-data.mjs'
 

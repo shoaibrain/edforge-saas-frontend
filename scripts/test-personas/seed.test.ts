@@ -16,7 +16,6 @@ const today = '2026-12-24'
 function fakeApi({ sinks = 200 } = {}) {
   const writes: { persona: string; method: string; path: string; body: any; headers?: Record<string, string> }[] = []
   const emails = Object.keys(PERSONAS).map((p) => ({ userId: `u-${p}`, email: personaEmail(p, 'g1') }))
-  const seated = () => writes.flatMap((w, i) => (w.path === '/academics/students' ? [{ studentId: `s-${i + 1}`, enrolledAt: `${today}T08:00:00Z` }] : []))
   const call = async (persona: string, method: string, path: string, body?: any, headers?: Record<string, string>) => {
     if (method !== 'GET') {
       writes.push({ persona, method, path, body, headers })
