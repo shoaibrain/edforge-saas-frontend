@@ -87,10 +87,10 @@ test.describe('Phone chrome — organization admin', () => {
     await tabBar(page).getByRole('link', { name: /^Finance/ }).click()
     await expect(page).toHaveURL(/\/finance/)
     // The module's own places take the dock, behind the lead circle back to Today; the title opens nothing (SH-4).
-    const sections = page.getByRole('navigation', { name: 'Finance sections' })
+    const sections = page.getByRole('group', { name: 'Finance', exact: true })
     await expect(sections.getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
     await expect(page.locator('[data-dock="module"]').getByRole('button', { name: 'Today', exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: /^Finance sections/ })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Finance', exact: true })).toHaveCount(0)
   })
 
   test('a task screen hides the tabs @phone', async ({ page }) => {
