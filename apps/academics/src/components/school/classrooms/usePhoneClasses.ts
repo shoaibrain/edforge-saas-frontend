@@ -24,7 +24,7 @@ import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { schoolToday } from '@edforge/date-utils'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { sortGradeCodes } from '../../../schemas/course.form'
-import { useAcademicYears } from '../../../hooks/useSchool'
+import { useCurrentAcademicYear } from '../../../hooks/useSchool'
 import { useYearLabel } from '../../../hooks/useYearLabel'
 import { useAllSchoolSections } from '../../../hooks/useSections'
 import { useAllSchoolCourses } from '../../../hooks/useCourses'
@@ -87,21 +87,22 @@ export interface PhoneClasses {
   hasYear: boolean
 }
 
-export function usePhoneClasses(): PhoneClasses {
+/** `ownClasses`: false skips the person's own staff record, which only the teacher's view reads. */
+export function usePhoneClasses({ ownClasses = true }: { ownClasses?: boolean } = {}): PhoneClasses {
   const { t, i18n } = useAcademicsI18n()
   const schoolId = useActiveSchoolId() || ''
   const timeZone = getSchoolContext().resolvedSettings?.timezone
   const today = schoolToday(timeZone)
   const userId = useContext(ABACContext)?.user?.id
 
-  const years = useAcademicYears(schoolId)
-  const currentYear = (years.data ?? []).find((y) => y.isCurrent)
+  const years = useCurrentAcademicYear(schoolId)
+  const currentYear = years.data ?? undefined
   const yearId = currentYear?.yearId ?? ''
   const yearLabel = useYearLabel()(currentYear)
   const classrooms = useAllSchoolSections(schoolId, yearId || undefined)
   const courses = useAllSchoolCourses(schoolId)
   const overview = useAttendanceOverview({ schoolId, academicYearId: yearId, date: today, enabled: !!yearId })
-  const own = useQuery({ queryKey: staffKeys.own(userId ?? ''), queryFn: () => getOwnStaffId(userId!), enabled: !!userId, staleTime: Infinity, retry: false })
+  const own = useQuery({ queryKey: staffKeys.own(userId ?? ''), queryFn: () => getOwnStaffId(userId!), enabled: ownClasses && !!userId, staleTime: Infinity, retry: false })
   const staffId = own.data ?? null
 
   const weekday = new Date(`${today}T00:00:00Z`).getUTCDay()

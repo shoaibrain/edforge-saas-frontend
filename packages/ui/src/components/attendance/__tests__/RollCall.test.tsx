@@ -321,3 +321,64 @@ describe('<RollCall> safety (RC-4)', () => {
     expect(onSave).toHaveBeenCalledOnce()
   })
 })
+
+describe('<RollCall> past days (not marked, clear, read only)', () => {
+  const day = [entry(1, 'Aarav Sharma'), entry(2, 'Anu Sharma', 'Unexcused Absence'), entry(3, 'Bibek Thapa', null)]
+  const menuOn = (name: RegExp) => fireEvent.contextMenu(screen.getByRole('button', { name }))
+
+  it('an unmarked seat reads Not marked, in its own tray group and in the count', () => {
+    render(<Harness initial={day} showNotMarked />)
+    expect(screen.getByRole('button', { name: 'Bibek Thapa, Not marked' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Not marked' })).toBeInTheDocument()
+    expect(screen.getByText((_, el) => el?.textContent === '1 here · 1 absent · 0 late · 1 not marked' && el.classList.contains('whitespace-nowrap'))).toBeInTheDocument()
+  })
+
+  it('without showNotMarked the roll is as it was', () => {
+    render(<Harness initial={day} />)
+    expect(screen.queryByRole('heading', { name: 'Not marked' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Bibek Thapa, not counted yet' })).toBeInTheDocument()
+    menuOn(/Anu Sharma, Absent/)
+    expect(screen.queryByRole('menuitem', { name: 'Clear saved mark' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menuitemradio')).not.toBeInTheDocument()
+  })
+
+  it('the menu ticks the mark and offers Clear saved mark only where one is saved', () => {
+    const onClear = vi.fn()
+    render(<Harness initial={day} showNotMarked onClear={onClear} clearable={new Set([id(2)])} />)
+    menuOn(/Anu Sharma, Absent/)
+    expect(screen.getByRole('menuitemradio', { name: 'Absent' })).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Clear saved mark' }))
+    expect(onClear).toHaveBeenCalledWith(id(2))
+    menuOn(/Aarav Sharma, here/)
+    expect(screen.queryByRole('menuitem', { name: 'Clear saved mark' })).not.toBeInTheDocument()
+  })
+
+  it('can leave out Came in', () => {
+    render(<Harness initial={day} cameInAction={false} />)
+    expect(screen.queryByRole('button', { name: 'Came in' })).not.toBeInTheDocument()
+  })
+
+  it('saved: its own heading, unmarked listed with no reason to give', () => {
+    render(<Harness initial={day} showNotMarked saved savedTitle="Not here" onAddReason={() => {}} />)
+    expect(screen.getByRole('heading', { name: 'Not here' })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Add reason' })).toHaveLength(1)
+  })
+
+  it('read only: a tap and the menu change nothing', () => {
+    const spy = vi.fn()
+    render(<Harness initial={day} saved readOnly spy={spy} />)
+    fireEvent.click(screen.getByRole('button', { name: /Aarav Sharma/ }))
+    menuOn(/Aarav Sharma/)
+    expect(spy).not.toHaveBeenCalled()
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
+  it('save blocked: the button is off and nothing is saved', () => {
+    const onSave = vi.fn()
+    render(<Harness initial={day} showNotMarked saveBlocked onSave={onSave} />)
+    const button = screen.getAllByRole('button', { name: 'Save attendance' })[0]
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(button)
+    expect(onSave).not.toHaveBeenCalled()
+  })
+})

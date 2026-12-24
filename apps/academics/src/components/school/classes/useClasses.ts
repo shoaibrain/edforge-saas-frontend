@@ -10,6 +10,7 @@ import { ABACContext, useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { localDigits } from '@edforge/date-utils'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { useGradingPeriods } from '../../../hooks/useSchool'
+import { useActiveSchoolId } from '../../../stores/app.store'
 import { useSectionGradeMismatches } from '../../../hooks/useSectionRules'
 import { pickTerm, periodId, sortPeriods, type ProgressPeriod } from '../../../lib/progress'
 import { usePhoneClasses, type PhoneClasses } from '../classrooms/usePhoneClasses'
@@ -42,13 +43,14 @@ export interface Classes {
 export function useClasses(): Classes {
   const { t, i18n, formatNumber } = useAcademicsI18n()
   const language = i18n.language
-  const data = usePhoneClasses()
-  const lead = useIsSchoolLead(data.schoolId)
+  const schoolId = useActiveSchoolId() || ''
+  const lead = useIsSchoolLead(schoolId)
   const admin = useIsTenantAdmin()
   const user = useContext(ABACContext)?.user
-  const roles = [...(user?.schoolRoles?.[data.schoolId] ?? []), user?.assignments?.[data.schoolId]]
+  const roles = [...(user?.schoolRoles?.[schoolId] ?? []), user?.assignments?.[schoolId]]
   const persona: ClassesPersona = lead || admin ? 'lead' : roles.includes('Counselor') ? 'counselor' : 'teacher'
   const adds = admin || roles.includes('Principal')
+  const data = usePhoneClasses({ ownClasses: persona === 'teacher' })
 
   const digits = useMemo(() => (s: string) => localDigits(s, language), [language])
   const num = useMemo(() => (n: number) => localDigits(formatNumber(n), language), [formatNumber, language])
