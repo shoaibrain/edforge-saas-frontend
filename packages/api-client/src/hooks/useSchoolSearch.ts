@@ -3,8 +3,8 @@
  * their own kinds, so a slow or failed one costs only its own groups. Rows
  * carry no phone number or email address.
  *
- * The types are the local copy of edforge PR 2422 at
- * 03ac06af1b2d690da5017564845f0e05126625af. `unpublished-types.test.ts` fails
+ * The types are the local copy of edforge PR 2525 at
+ * 5d2f9734ee1dc50196b1fbf9b61443651ccde758. `unpublished-types.test.ts` fails
  * when @aibrains/shared-types has them: import those and delete these.
  */
 import { useQueries, type UseQueryResult } from '@tanstack/react-query'
@@ -23,6 +23,20 @@ export interface SearchRow {
   subtitle?: string
   /** The ids that open the record. A contact opens on a child's record. */
   open: Partial<Record<'studentId' | 'staffId' | 'guardianId' | 'sectionId' | 'invoiceId' | 'paymentId', string>>
+  /** On a student. Write the second line from this, in the reader's language; `subtitle` is English. */
+  student?: { gradeLevel?: string; classSection?: string; studentNumber?: string }
+  /** On an invoice. */
+  invoice?: {
+    studentName?: string
+    billingPeriod?: string
+    amountDue: number
+    currency: string
+    dueDate: string
+    status: string
+    isOverdue?: boolean
+    /** By the school's own day, and only while it is late. Never count days on the device. */
+    daysLate?: number
+  }
 }
 
 interface Answer {
