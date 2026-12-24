@@ -263,7 +263,7 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
                 >
                   <Avatar name={s.name ?? ''} personId={s.staffId} personKind="staff" size="md" />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] leading-5 font-semibold text-text-primary">{s.name}</span>
+                    <span className="block text-phone-subhead leading-5 font-semibold text-text-primary">{s.name}</span>
                     <span className="block text-phone-footnote leading-4.5 text-text-secondary">{freeLine(s, asked ? atClock(asked, tz) : undefined)}</span>
                   </span>
                   <Check aria-hidden="true" className={cn('h-5.5 w-5.5 flex-none text-tint', !on && 'invisible')} />
@@ -302,7 +302,7 @@ function Row({ lead, title, sub }: { lead: ReactNode; title: string; sub?: strin
     <div className="flex items-start gap-3 px-4 py-2 [&>:first-child]:mt-0.5">
       {lead}
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] leading-5 font-semibold text-text-primary">{title}</span>
+        <span className="block text-phone-subhead leading-5 font-semibold text-text-primary">{title}</span>
         {sub ? <span className="block text-phone-footnote leading-4.5 text-text-secondary">{sub}</span> : null}
       </span>
     </div>

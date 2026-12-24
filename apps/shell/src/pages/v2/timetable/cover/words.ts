@@ -24,7 +24,7 @@ const minutes = (hhmm: string) => {
 }
 
 /** "Grade 6 A" -> "6 A", for the short title on a phone. */
-export const shortClass = (sectionName: string) => sectionName.replace(/^Grade\s+/, '')
+const shortClass = (sectionName: string) => sectionName.replace(/^Grade\s+/, '')
 
 export const firstName = (name: string) => name.split(' ')[0]
 

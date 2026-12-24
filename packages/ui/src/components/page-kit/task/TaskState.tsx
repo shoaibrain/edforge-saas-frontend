@@ -9,6 +9,7 @@ import { ChevronLeft, CircleAlert, Lock, RefreshCw } from "lucide-react";
 import { appLinkClick } from "@edforge/config/school-context-channel";
 import { cn } from "../../../utils";
 import { Button } from "../../Button";
+import { StateCircle } from "../../states/EmptyState";
 
 export interface TaskLoadErrorProps {
   /** What didn't load, as a sentence ("Who is free this period couldn't load"). */
@@ -61,14 +62,14 @@ export function TaskNoAccess({ title, who, back, className }: TaskNoAccessProps)
   const href = back?.href ?? "/home";
   const follow = appLinkClick(href);
   return (
-    <section className={cn("flex flex-col items-center gap-2.5 px-6 pt-18 pb-12 text-center", className)}>
-      <span className="grid size-18 place-items-center rounded-full bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]">
-        <Lock aria-hidden="true" className="size-10 stroke-[1.5]" />
-      </span>
+    <section className={cn("flex flex-col items-center gap-2.5 px-6 pt-18 pb-12 text-center [&_.ef-state-circle_svg]:size-10! [&_.ef-state-circle_svg]:stroke-[1.5]!", className)}>
+      <StateCircle>
+        <Lock aria-hidden="true" />
+      </StateCircle>
       <div role="heading" aria-level={2} className="title-2 tracking-normal text-[rgb(var(--text-primary))]">
         {title}
       </div>
-      <p className="m-0 text-[15px] leading-5.5 text-[rgb(var(--text-secondary))]">{who}</p>
+      <p className="m-0 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{who}</p>
       <a href={href} onClick={follow} className="ef-btn plain">
         <ChevronLeft aria-hidden="true" className="size-4.5!" />
         {back?.label ?? "Back to Today"}
