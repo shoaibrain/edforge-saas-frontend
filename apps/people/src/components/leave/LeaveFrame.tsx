@@ -2,7 +2,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { MobilePageFrame, PageSchoolLine, Segmented, useIsPhone } from '@edforge/ui'
-import type { WhoseLeave } from '../../hooks/useWhoseLeave'
+import type { WhoseLeave } from '../../lib/people'
 
 export interface WhoseChoice {
   options: readonly WhoseLeave[]

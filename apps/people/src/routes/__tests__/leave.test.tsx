@@ -114,15 +114,12 @@ describe('who sees staff leave', () => {
 
   const others = { elsewhere: 'Principal' } as Assignments
   it.each<[string, Assignments | SchoolRole | null]>([
-    ['Teacher', 'Teacher'],
-    ['Accountant', 'Accountant'],
-    ['Counselor', 'Counselor'],
-    ['Nurse', 'Nurse'],
-    ['Staff', 'Staff'],
+    ['Parent', 'Parent'],
+    ['Student', 'Student'],
+    ['an empty role here', { [SCHOOL]: '' as SchoolRole }],
     ['no role at any school', {}],
     ['no one signed in', null],
     ['a principal of another school', others],
-    ['a teacher here who is principal of another school', { ...others, [SCHOOL]: 'Teacher' }],
   ])('%s gets no page and no read', async (_, who) => {
     for (const device of [() => setDesktop({ width: 1440, height: 900 }), () => setPhone()]) {
       device()
@@ -153,6 +150,14 @@ describe('what it says', () => {
     expect(people(await section('Away today'))).toEqual(['Ryan DoyleTraining', 'Allison PorterSick', 'Jasmine GarciaPersonal · morning'])
     expect(screen.getByText('3 waiting · 3 away today · 9 this month')).toBeInTheDocument()
     expect(screen.queryByRole('radiogroup', { name: 'Whose leave' })).toBeNull()
+  })
+
+  it('another month is named in the line and read by week in the list', async () => {
+    route.search = { month: '2027-03-01', view: 'list' }
+    leaves = [...STAFF_LEAVE, { ...STAFF_LEAVE.find((l) => l.status === 'approved')!, leaveId: relatedId(STAFF_LEAVE[0]!.leaveId, '1eaf0100'), startDate: '2027-03-09', endDate: '2027-03-10' }]
+    open('Principal')
+    expect(people(await section('Week of Mar 8'))).toHaveLength(1)
+    expect(screen.getByText('3 waiting · 3 away today · 1 in March')).toBeInTheDocument()
   })
 
   it('a row opens the person’s own leave', async () => {
@@ -198,8 +203,8 @@ describe('the month’s controls', () => {
     open('Principal')
     await userEvent.click(await screen.findByRole('button', { name: 'February' }))
     expect(search()).toEqual({ month: undefined })
-    // Another month never changes who is away today or the line under the title.
-    expect(screen.getByText('3 waiting · 3 away today · 9 this month')).toBeInTheDocument()
+    // Another month never changes who waits or who is away today.
+    expect(screen.getByText('3 waiting · 3 away today · 0 in March')).toBeInTheDocument()
   })
 
   it('reads an old month on its own, never one range over 400 days', async () => {
@@ -232,6 +237,24 @@ describe('the month’s controls', () => {
     const shown = new Set(SAMPLE.staff.map(staffDto).filter((p) => p.departmentId === angelina.departmentId).map((p) => p.firstName))
     for (const name of ['Ryan', 'Allison', 'Jasmine']) expect(cell('Wednesday, Feb 10')!.includes(name)).toBe(shown.has(name))
   })
+
+  it('the pill opens a menu of departments that the keyboard can walk', async () => {
+    const user = userEvent.setup()
+    open('Principal')
+    const pill = await screen.findByRole('button', { name: 'Everyone' })
+    await user.click(pill)
+    const menu = screen.getByRole('menu', { name: 'Whose leave to show' })
+    const items = within(menu).getAllByRole('menuitemradio')
+    expect(items[0]).toHaveAttribute('aria-checked', 'true')
+    expect(items[0]).toHaveFocus()
+    await user.keyboard('{ArrowDown}{Enter}')
+    expect(search()).toEqual({ dept: expect.any(String) })
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(pill).toHaveFocus()
+    await user.click(pill)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('menu')).toBeNull()
+  })
 })
 
 describe('states', () => {
@@ -247,8 +270,9 @@ describe('states', () => {
   it('nothing waiting while people are away keeps the page, and says so', async () => {
     leaves = STAFF_LEAVE.filter((l) => l.status === 'approved')
     open('Principal')
-    expect(await screen.findByText('No leave waiting for you.')).toBeInTheDocument()
+    expect(await section(/^Waiting for you ?0/)).toHaveTextContent('Nothing is waiting for you')
     expect(await section('Away today')).toBeInTheDocument()
+    expect(screen.getByText('3 away today · 6 this month')).toBeInTheDocument()
   })
 
   it('error: says what didn’t load and tries again; recording steps down', async () => {
@@ -279,19 +303,29 @@ describe('states', () => {
     net.online = false
     open('Principal')
     await section(/^Waiting for you/)
-    expect(screen.getByText(/^As of .* · offline · leave can’t be changed until you’re back$/)).toBeInTheDocument()
+    expect(screen.getByText(/^No internet · as of .* · leave can’t be changed until you’re back$/)).toBeInTheDocument()
     expect(screen.queryByText(/save on this phone/)).toBeNull()
     for (const b of screen.queryAllByRole('button', { name: 'Record leave' })) expect(b).toHaveAttribute('aria-disabled', 'true')
   })
 
-  it('many waiting: the oldest three, and a line that says how many there are', async () => {
+  it('more than ten waiting: the ten oldest, the rest one tap away, and days that count people', async () => {
     const first = STAFF_LEAVE.find((l) => l.status === 'pending')!
-    leaves = [...STAFF_LEAVE, ...Array.from({ length: 11 }, (_, i) => ({ ...first, leaveId: relatedId(first.leaveId, `1eaf00${String(i).padStart(2, '0')}`), staffName: `Asker ${i}`, createdAt: '2027-02-10T15:00:00.000Z' }))]
+    const away = STAFF_LEAVE.find((l) => l.status === 'approved' && l.startDate <= TODAY && l.endDate >= TODAY)!
+    const more = (from: LeaveRequestResponseDto, count: number, name: string, id: string) =>
+      Array.from({ length: count }, (_, i) => ({ ...from, leaveId: relatedId(from.leaveId, `${id}${String(i).padStart(2, '0')}`), staffId: relatedId(from.staffId, `${id}${String(i).padStart(2, '0')}`), staffName: `${name} ${i}`, createdAt: '2027-02-10T15:00:00.000Z' }))
+    leaves = [...STAFF_LEAVE, ...more(first, 11, 'Asker', '1eaf00'), ...more(away, 4, 'Away', '1eaf02')]
     open('Principal')
-    const waiting = await section(/^Waiting for you/)
-    expect(people(waiting)).toHaveLength(3)
+    const waiting = await section(/^Waiting for you ?14/)
+    expect(people(waiting)).toHaveLength(10)
     expect(people(waiting)[0]).toContain('Angelina Turner')
-    expect(screen.getByText(/showing the 3 oldest first/)).toHaveTextContent('14 waiting · 3 away today')
+    expect(screen.getByText('14 waiting · 7 away today')).toBeInTheDocument()
+    expect(people(screen.getByRole('region', { name: 'Away today' }))).toHaveLength(3)
+    expect(cell('Friday, Feb 12')).toMatch(/^12\d away12 asking$/)
+    expect(screen.getByText(/^Counts are staff away and still asking that day/)).toBeInTheDocument()
+    await userEvent.click(within(waiting).getByRole('button', { name: '4 more' }))
+    expect(people(waiting)).toHaveLength(14)
+    expect(within(waiting).getAllByRole('link')[10]).toHaveFocus()
+    expect(within(waiting).queryByRole('button')).toBeNull()
   })
 })
 
@@ -305,6 +339,18 @@ describe('on a phone and an iPad', () => {
     expect(screen.queryByRole('button', { name: 'Record leave' })).toBeNull()
     getDockPlace()!.jobs!['Record leave']!.onPress()
     expect(search()).toMatchObject({ rec: true })
+  })
+
+  it('a phone turns the month, comes back to today and narrows to a department', async () => {
+    setPhone()
+    route.search = { month: '2027-03-01' }
+    open('Principal')
+    await userEvent.click(await screen.findByRole('button', { name: 'April' }))
+    expect(search()).toEqual({ month: '2027-04-01' })
+    await userEvent.click(screen.getByRole('button', { name: 'Today' }))
+    expect(search()).toEqual({ month: undefined })
+    expect(await screen.findByRole('button', { name: 'Everyone' })).toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup', { name: 'Month or list' })).toBeNull()
   })
 
   it('an iPad records from the dock, beside the month', async () => {

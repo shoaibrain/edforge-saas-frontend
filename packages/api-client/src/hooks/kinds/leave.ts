@@ -57,11 +57,20 @@ export function useLeaveInvolvingMe(schoolId: Id, range: LeaveRange, { canRead }
   })
 }
 
-/** One staff member's requests, newest page first. */
+/** One staff member's requests, every page. A person reads their own; the school's leaders read anyone's. */
 export function useStaffMemberLeave(staffId: Id, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: leaveKeys.person(staffId),
-    fetch: () => apiGet<LeaveListResponseDto>(`/staff/${seg(staffId ?? '')}/leave`, undefined, quiet),
+    fetch: async () => {
+      const items: LeaveRequestResponseDto[] = []
+      let cursor: string | undefined
+      do {
+        const page = await apiGet<LeaveListResponseDto>(`/staff/${seg(staffId ?? '')}/leave`, { limit: 100, ...(cursor ? { cursor } : {}) }, quiet)
+        items.push(...(page.items ?? []))
+        cursor = page.hasMore ? page.lastEvaluatedKey : undefined
+      } while (cursor)
+      return items
+    },
     ready: !!staffId, canRead,
   })
 }

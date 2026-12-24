@@ -77,9 +77,13 @@ export function validateProfileSearch(raw: Raw): ProfileSearch {
   return { tab: oneOf(raw.tab, PROFILE_TABS) ?? (legacy ? LEGACY_TABS[legacy] : undefined) }
 }
 
+/** Whose leave the Leave page can show, in the order it offers them. */
+export const WHOSE_LEAVE = ['staff', 'students', 'mine'] as const
+export type WhoseLeave = (typeof WHOSE_LEAVE)[number]
+
 export interface LeaveSearch {
   /** Whose leave; absent = the first the viewer may see. */
-  whose?: 'students'
+  whose?: WhoseLeave
   /** The month shown: any day in it, YYYY-MM-DD; absent = this month. */
   month?: string
   /** The month as a list; absent = the board. */
@@ -96,7 +100,7 @@ export interface LeaveSearch {
 
 export function validateLeaveSearch(raw: Raw): LeaveSearch {
   return {
-    whose: oneOf(raw.whose, ['students'] as const),
+    whose: oneOf(raw.whose, WHOSE_LEAVE),
     month: isoDay(raw.month),
     view: oneOf(raw.view, ['list'] as const),
     dept: str(raw.dept),

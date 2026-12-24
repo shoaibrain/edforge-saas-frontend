@@ -105,7 +105,7 @@ describe('OfflineLine', () => {
 
   it('offline on a page that cannot save: says what waits until the person is back', () => {
     render(<OfflineLine asOf="9:40 AM" offline savesHere={false} note="leave can’t be changed until you’re back" />)
-    expect(screen.getByRole('status')).toHaveTextContent('As of 9:40 AM · offline · leave can’t be changed until you’re back')
+    expect(screen.getByRole('status')).toHaveTextContent('No internet · as of 9:40 AM · leave can’t be changed until you’re back')
   })
 })
 

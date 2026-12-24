@@ -30,4 +30,5 @@ export {
   type DecideFootProps,
   type QueueDevice,
 } from './Queue'
+export { QueuePicker, type QueuePickerProps } from './QueuePicker'
 export { useQueueDevice } from './device'

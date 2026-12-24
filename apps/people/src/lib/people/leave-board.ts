@@ -16,7 +16,7 @@ export interface LeaveRow {
   days: number
 }
 
-/** More than this many waiting, and the list opens on the oldest three. */
+/** The most requests the waiting list opens on; past it the month counts people instead of naming them. */
 export const MANY_WAITING = 10
 
 /** The days the school is shut besides its weekly days off, with the calendar's name for each. */
@@ -25,11 +25,15 @@ export type Closures = ReadonlyMap<string, string | undefined>
 export const leaveStart = (l: LeaveRequestResponseDto) => l.startDate.slice(0, 10)
 export const leaveEnd = (l: LeaveRequestResponseDto) => l.endDate.slice(0, 10)
 
+/** The days of a leave the school is open. */
+export const openDays = (l: LeaveRequestResponseDto, schoolDays: readonly number[], closures: Closures): string[] =>
+  daysBetween(leaveStart(l), leaveEnd(l)).filter((d) => schoolDays.includes(weekdayOf(d)) && !closures.has(d))
+
 /** The requests still asking and the leave approved, each with its state today and the school days it takes. */
 export function leaveRows(input: { leaves: readonly LeaveRequestResponseDto[]; today: string; schoolDays: readonly number[]; closures: Closures }): LeaveRow[] {
   const { today, schoolDays, closures } = input
   const days = (l: LeaveRequestResponseDto) => {
-    const open = daysBetween(leaveStart(l), leaveEnd(l)).filter((d) => schoolDays.includes(weekdayOf(d)) && !closures.has(d)).length
+    const open = openDays(l, schoolDays, closures).length
     return isHalfDay(l.durationType) ? Math.min(open, 1) * 0.5 : open
   }
   const state = (l: LeaveRequestResponseDto): LeaveState => (isWaiting(l.status) ? 'wait' : covers(l, today) ? 'away' : leaveEnd(l) < today ? 'taken' : 'ok')
@@ -63,27 +67,41 @@ export function leaveSummary(rows: readonly LeaveRow[], month: Pick<SchoolMonth,
   return { waiting: waitingRows(rows).length, awayToday: people(awayRows(rows)), month: people(rows.filter((r) => inSpan(r, month))) }
 }
 
-/** `month` holds a month that isn't the current one, whole. */
-export type LeaveGroup = 'week' | 'next' | 'later' | 'earlier' | 'month'
+/** `weekOf`: a week of a month that isn't the current one. */
+export type LeaveGroupName = 'week' | 'next' | 'later' | 'earlier' | 'weekOf'
+
+export interface LeaveGroup {
+  group: LeaveGroupName
+  /** The first school day of a `weekOf` week. */
+  from?: string
+  rows: LeaveRow[]
+}
 
 /**
  * A month's leave as a list. The current month reads from today: this week
  * (to Saturday), next week, even where it runs into the month after, later in
- * the month, and last what is over.
+ * the month, and last what is over. Any other month reads week by week.
  */
-export function leaveGroups(rows: readonly LeaveRow[], month: Pick<SchoolMonth, 'from' | 'to'>, today: string): Array<{ group: LeaveGroup; rows: LeaveRow[] }> {
-  const current = month.from <= today && today <= month.to
+export function leaveGroups(rows: readonly LeaveRow[], month: Pick<SchoolMonth, 'from' | 'to'>, today: string, schoolDays: readonly number[]): LeaveGroup[] {
+  if (today < month.from || today > month.to) {
+    const weeks = new Map<string, LeaveRow[]>()
+    for (const r of rows.filter((x) => inSpan(x, month)).sort(byStart)) {
+      const first = leaveStart(r.leave) > month.from ? leaveStart(r.leave) : month.from
+      const sunday = addDays(first, -weekdayOf(first))
+      weeks.set(sunday, [...(weeks.get(sunday) ?? []), r])
+    }
+    return [...weeks].map(([sunday, own]) => ({ group: 'weekOf', from: addDays(sunday, schoolDays[0] ?? 0), rows: own }))
+  }
   const saturday = addDays(today, 6 - weekdayOf(today))
   const nextSaturday = addDays(saturday, 7)
-  const to = current && nextSaturday > month.to ? nextSaturday : month.to
-  const groupOf = (r: LeaveRow): LeaveGroup => {
-    if (!current) return 'month'
+  const to = nextSaturday > month.to ? nextSaturday : month.to
+  const groupOf = (r: LeaveRow): LeaveGroupName => {
     if (leaveEnd(r.leave) < today) return 'earlier'
     if (leaveStart(r.leave) <= saturday) return 'week'
     return leaveStart(r.leave) <= nextSaturday ? 'next' : 'later'
   }
   const shown = rows.filter((r) => inSpan(r, { from: month.from, to })).sort(byStart)
-  return (['week', 'next', 'later', 'earlier', 'month'] as const).map((group) => ({ group, rows: shown.filter((r) => groupOf(r) === group) })).filter((g) => g.rows.length > 0)
+  return (['week', 'next', 'later', 'earlier'] as const).map((group) => ({ group, rows: shown.filter((r) => groupOf(r) === group) })).filter((g) => g.rows.length > 0)
 }
 
 export interface MonthDay {

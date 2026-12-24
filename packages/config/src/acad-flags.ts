@@ -51,6 +51,8 @@ export const ACAD_UI_FLAGS = {
   acadSectionsSetup: 'internal',
   /** Students on the Leave page: a request has no page to be answered on yet. */
   acadStudentLeaveQueue: 'sample',
+  /** Asking for your own leave, and taking a request back: neither has a page yet. */
+  acadLeaveAsk: 'sample',
   // Today buttons the design draws with no page behind them yet.
   acadTodayFindCover: 'sample',
   acadTodayMessageParents: 'sample',

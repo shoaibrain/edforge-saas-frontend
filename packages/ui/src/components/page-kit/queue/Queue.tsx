@@ -14,7 +14,7 @@
  */
 import { Children, useEffect, useId, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Dialog, DialogPanel, DialogTitle } from '@headlessui/react'
-import { AlertCircle, ChevronLeft, ChevronRight, WifiOff, X } from 'lucide-react'
+import { AlertCircle, ChevronDown, ChevronLeft, ChevronRight, WifiOff, X } from 'lucide-react'
 import { getPhoneChrome, publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { cn, focusRing, focusRingInset } from '../../../utils'
 import { Avatar } from '../../Avatar'
@@ -98,8 +98,8 @@ export interface QueueSectionProps {
   heading?: 'lead' | 'quiet' | 'group'
   /** The quiet line under the rows ("The principal decides leave. You can read each request."). */
   footnote?: ReactNode
-  /** The last row of a long group: "8 more". */
-  more?: { label: string; onPress: () => void }
+  /** The last row of a long group: "8 more". `opens` when the rest unfold in place, and the first of them takes the focus. */
+  more?: { label: string; onPress: () => void; opens?: boolean }
   /** What follows the rows with no gap: how fresh they are. */
   after?: ReactNode
   children: ReactNode
@@ -108,6 +108,18 @@ export interface QueueSectionProps {
 
 export function QueueSection({ title, count, heading = 'lead', footnote, more, after, children, className }: QueueSectionProps) {
   const id = useId()
+  const rows = useRef<HTMLUListElement>(null)
+  const openedAt = useRef<number | null>(null)
+  useEffect(() => {
+    if (openedAt.current === null || more) return
+    rows.current?.children[openedAt.current]?.querySelector<HTMLElement>('a, button')?.focus()
+    openedAt.current = null
+  }, [more])
+  const onMore = () => {
+    if (more?.opens) openedAt.current = Children.toArray(children).length
+    more?.onPress()
+  }
+  const MoreGlyph = more?.opens ? ChevronDown : ChevronRight
   return (
     <section aria-labelledby={id} className={cn('mb-6', className)}>
       {heading !== 'group' ? (
@@ -121,20 +133,20 @@ export function QueueSection({ title, count, heading = 'lead', footnote, more, a
           {count !== undefined && <span className="ms-1.5 font-normal">{count}</span>}
         </h2>
       )}
-      <ul role="list" className={cn('m-0 list-none p-0', group)}>
+      <ul ref={rows} role="list" className={cn('m-0 list-none p-0', group)}>
         {Children.map(children, (row) => row && <li>{row}</li>)}
         {more && (
           <li>
             <button
               type="button"
-              onClick={more.onPress}
+              onClick={onMore}
               className={cn(
                 'flex min-h-11 w-full items-center justify-between gap-3 border-0 bg-transparent px-4 py-2 text-left text-sm text-[rgb(var(--tint-ink))] hover:bg-[rgb(var(--background-tertiary)/0.5)]',
                 focusRingInset,
               )}
             >
               {more.label}
-              <ChevronRight aria-hidden="true" className="h-4.5 w-4.5" />
+              <MoreGlyph aria-hidden="true" className="h-4.5 w-4.5" />
             </button>
           </li>
         )}
@@ -363,7 +375,7 @@ export interface QueueMonthNavProps {
   previous: { label: string; onPress: () => void }
   next: { label: string; onPress: () => void }
   today?: { label: string; onPress: () => void }
-  /** Pills at the end of the bar (Everyone, Month · List). */
+  /** Pills at the end of the bar (Everyone, Month · List). On a phone they stand under the month, with Today at the other end. */
   end?: ReactNode
   /** The student queue's bar: 44px high, its month a little lighter. */
   compact?: boolean
@@ -381,20 +393,38 @@ export const queuePill = cn(
 )
 
 export function QueueMonthNav({ title, previous, next, today, end, compact = false, className }: QueueMonthNavProps) {
-  return (
-    <div className={cn('mb-3 flex items-center', compact ? 'min-h-11 gap-2.5' : 'gap-2 py-2.5', className)}>
+  const phone = useQueueDevice() === 'phone'
+  const todayPill = today && (
+    <button type="button" className={queuePill} onClick={today.onPress}>
+      {today.label}
+    </button>
+  )
+  const steps = (
+    <>
       <button type="button" className={circle} aria-label={previous.label} onClick={previous.onPress}>
         <ChevronLeft aria-hidden="true" className="h-5 w-5" />
       </button>
-      <b className={cn('min-w-30 text-center text-phone-body', compact ? 'font-semibold' : 'font-bold')}>{title}</b>
+      <b className={cn('text-center text-phone-body', phone ? 'flex-1' : 'min-w-30', compact ? 'font-semibold' : 'font-bold')}>{title}</b>
       <button type="button" className={circle} aria-label={next.label} onClick={next.onPress}>
         <ChevronRight aria-hidden="true" className="h-5 w-5" />
       </button>
-      {today && (
-        <button type="button" className={queuePill} onClick={today.onPress}>
-          {today.label}
-        </button>
-      )}
+    </>
+  )
+  if (phone) {
+    return (
+      <div className={className}>
+        <div className="mt-1 mb-2 flex items-center gap-2">{steps}</div>
+        <div className="mb-3 flex gap-2">
+          {end}
+          {todayPill && <span className="ms-auto flex">{todayPill}</span>}
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div className={cn('mb-3 flex items-center', compact ? 'min-h-11 gap-2.5' : 'gap-2 py-2.5', className)}>
+      {steps}
+      {todayPill}
       {end && <span className="ms-auto flex items-center gap-2">{end}</span>}
     </div>
   )

@@ -1,17 +1,31 @@
-/** The Leave place's lists: what waits for an answer, who is away today, and a month's leave by week. */
+/** The Leave page's lists: what waits for an answer, who is away today, and a month's leave by week. */
+import { useState } from 'react'
 import { Hourglass } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { EmptyLine, QueueSection, StatusWord } from '@edforge/ui'
+import { useSchoolDate } from '@edforge/date-utils'
+import { QueueSection, StatusWord } from '@edforge/ui'
 import { MANY_WAITING, type LeaveGroup, type LeaveRow } from '../../lib/people'
 import { useLeaveWords } from './leave-words'
 import { StaffLeaveRow } from './StaffLeaveRow'
 
-const OLDEST = 3
+const AWAY_SHOWN = 3
 
 type PhotoOf = (staffId: string) => string | null | undefined
 
+/** The first rows of a long list, and the row that unfolds the rest. */
+function useFirst(rows: readonly LeaveRow[], first: number) {
+  const { t } = useTranslation('people')
+  const { n } = useLeaveWords()
+  const [open, setOpen] = useState(false)
+  const rest = open ? 0 : Math.max(0, rows.length - first)
+  return {
+    shown: rest ? rows.slice(0, first) : rows,
+    more: rest ? { label: t('leaveBoard.more', { n: n(rest) }), onPress: () => setOpen(true), opens: true } : undefined,
+  }
+}
+
 export function WaitingList({ rows, decides, daysKnown, photoOf }: {
-  /** Oldest ask first; a long queue shows its oldest, and the next come up as those are answered. */
+  /** Oldest ask first. */
   rows: readonly LeaveRow[]
   /** The principal or an organization admin answers; a vice principal reads. */
   decides: boolean
@@ -21,14 +35,17 @@ export function WaitingList({ rows, decides, daysKnown, photoOf }: {
 }) {
   const { t } = useTranslation('people')
   const { n, range, type, asked } = useLeaveWords()
-  if (rows.length === 0) return <EmptyLine className="mb-6">{t(decides ? 'leaveBoard.noneWaiting' : 'leaveBoard.noneWaitingReads')}</EmptyLine>
-  const shown = rows.length > MANY_WAITING ? rows.slice(0, OLDEST) : rows
+  const { shown, more } = useFirst(rows, MANY_WAITING)
   return (
     <QueueSection
       title={t(decides ? 'leaveBoard.waitingYou' : 'leaveBoard.waitingPrincipal')}
-      count={shown.length}
+      count={rows.length}
+      more={more}
       footnote={decides ? undefined : t('leaveBoard.principalDecides')}
     >
+      {rows.length === 0 && (
+        <div className="flex min-h-12 items-center px-4 py-2 text-phone-subhead leading-5.5 font-medium">{t(decides ? 'leaveBoard.nothingWaiting' : 'leaveBoard.noneWaitingReads')}</div>
+      )}
       {shown.map((r) => (
         <StaffLeaveRow
           key={r.leave.leaveId}
@@ -45,10 +62,11 @@ export function WaitingList({ rows, decides, daysKnown, photoOf }: {
 export function AwayToday({ rows, photoOf }: { rows: readonly LeaveRow[]; photoOf: PhotoOf }) {
   const { t } = useTranslation('people')
   const { type } = useLeaveWords()
+  const { shown, more } = useFirst(rows, AWAY_SHOWN)
   if (rows.length === 0) return null
   return (
-    <QueueSection heading="group" title={t('leaveBoard.awayToday')}>
-      {rows.map((r) => (
+    <QueueSection heading="group" title={t('leaveBoard.awayToday')} more={more}>
+      {shown.map((r) => (
         <StaffLeaveRow key={r.leave.leaveId} small row={r} photoUrl={photoOf(r.leave.staffId)} sub={type(r)} />
       ))}
     </QueueSection>
@@ -56,17 +74,18 @@ export function AwayToday({ rows, photoOf }: { rows: readonly LeaveRow[]; photoO
 }
 
 export function LeaveByWeek({ groups, month, photoOf }: {
-  groups: ReadonlyArray<{ group: LeaveGroup; rows: readonly LeaveRow[] }>
+  groups: readonly LeaveGroup[]
   /** The month's name. */
   month: string
   photoOf: PhotoOf
 }) {
   const { t } = useTranslation('people')
+  const { format } = useSchoolDate()
   const { range, type } = useLeaveWords()
   return (
     <>
       {groups.map((g) => (
-        <QueueSection key={g.group} heading="group" title={t(`leaveBoard.group.${g.group}`, { month })}>
+        <QueueSection key={g.from ?? g.group} heading="group" title={t(`leaveBoard.group.${g.group}`, { month, date: g.from && format(g.from, 'monthDay') })}>
           {g.rows.map((r) => (
             <StaffLeaveRow
               key={r.leave.leaveId}

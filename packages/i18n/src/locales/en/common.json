@@ -469,7 +469,8 @@
     "emptyRegion": "Nothing here yet",
     "fresh": {
       "asOf": "As of {{asOf}}",
-      "offline": "As of {{asOf}} · offline · changes save on this phone"
+      "offline": "As of {{asOf}} · offline · changes save on this phone",
+      "noInternet": "No internet · as of {{asOf}} · {{note}}"
     },
     "load": {
       "title": "Couldn't load this page",

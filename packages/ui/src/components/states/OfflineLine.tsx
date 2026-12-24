@@ -15,7 +15,7 @@ export interface OfflineLineProps {
   offline?: boolean
   /** False on a page that can't save offline: the line stops at "offline". */
   savesHere?: boolean
-  /** On a page that can't save offline: what it can't do until the person is back, said after "offline". */
+  /** On a page that can't save offline: what it can't do until the person is back. The line then opens with "No internet". */
   note?: string
   className?: string
 }
@@ -23,13 +23,14 @@ export interface OfflineLineProps {
 export function OfflineLine({ asOf, offline = false, savesHere = true, note, className }: OfflineLineProps) {
   const { t } = useTranslation('common')
   const fresh = t('states.fresh.asOf', { asOf, defaultValue: 'As of {{asOf}}' })
+  const cannot = note && t('states.fresh.noInternet', { asOf, note, defaultValue: 'No internet · as of {{asOf}} · {{note}}' })
   if (!offline) return <p className={cn('ef-fresh', className)}>{fresh}</p>
   return (
     <p role="status" className={cn('ef-fresh offline-line', className)}>
       <WifiOff aria-hidden="true" />
       {savesHere
         ? t('states.fresh.offline', { asOf, defaultValue: 'As of {{asOf}} · offline · changes save on this phone' })
-        : `${fresh} · ${t('fresh.offline', { defaultValue: 'offline' })}${note ? ` · ${note}` : ''}`}
+        : cannot || `${fresh} · ${t('fresh.offline', { defaultValue: 'offline' })}`}
     </p>
   )
 }

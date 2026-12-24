@@ -2,18 +2,18 @@
  * People › Leave (/people/leave?whose&month&view&dept&rec&who&day): who is away,
  * when, and what is still asked.
  *
- * What waits for an answer and who is away today, beside the month (a phone
- * reads the month by week, under the list). The principal and an organization
- * admin decide and record leave; a vice principal reads. A row opens the
- * person's own leave, where a request is answered. Everyone else has no staff
- * leave to see here. The school's leave is read once around today, and once
- * more for a month outside that (`useBoardLeave`). The students' leave is
- * `StudentLeave`; `useWhoseLeave` says who is offered which.
+ * Staff: what waits for an answer and who is away today, beside the month (a
+ * phone reads the month by week, under the list). The principal and an
+ * organization admin decide and record leave; a vice principal reads. A row
+ * opens the person's own leave, where a request is answered. The school's
+ * leave is read once around today, and once more for a month outside that
+ * (`useBoardLeave`). The students' leave is `StudentLeave`, the viewer's own
+ * is `MyLeave`; `useWhoseLeave` says who is offered which.
  */
 import { useEffect, useMemo, useRef } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
-import { Trans, useTranslation } from '@edforge/i18n'
+import { useTranslation } from '@edforge/i18n'
 import { formatSchoolTime, localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useDockPlace } from '@edforge/config/dock-place'
 import { EmptyLine, ErrorState, InlineAlert, MobilePageFrame, NoAccess, OfflineLine, QueueListSkeleton, QueueMonthSkeleton, QueueSplit, cn, useIsPhone, useOnlineStatus, useQueueDevice } from '@edforge/ui'
@@ -23,11 +23,12 @@ import { useBoardLeave } from '../hooks/useBoardLeave'
 import { useRecordLeave } from '../hooks/useLeaveDecisions'
 import { useStaffRights } from '../hooks/useStaffRights'
 import { useWhoseLeave } from '../hooks/useWhoseLeave'
-import { MANY_WAITING, awayRows, calendarKindOf, departmentsOf, inDepartment, leaveEnd, leaveGroups, leaveRows, leaveStart, leaveSummary, monthLabel, monthName, schoolMonthOf, waitingRows, type LeaveRow, type LeaveSearch } from '../lib/people'
+import { MANY_WAITING, awayRows, calendarKindOf, departmentsOf, inDepartment, leaveEnd, leaveRows, leaveStart, leaveSummary, monthLabel, monthName, schoolMonthOf, waitingRows, type LeaveRow, type LeaveSearch } from '../lib/people'
 import { LeaveFrame, type WhoseChoice } from '../components/leave/LeaveFrame'
-import { AwayToday, LeaveByWeek, WaitingList } from '../components/leave/LeaveLists'
+import { AwayToday, WaitingList } from '../components/leave/LeaveLists'
 import { LeaveGrid, LeaveMonth } from '../components/leave/LeaveMonth'
 import { useLeaveWords } from '../components/leave/leave-words'
+import { MyLeave } from '../components/leave/MyLeave'
 import { StudentLeave } from '../components/leave/StudentLeave'
 import { RecordLeave, type RecordLeaveInput } from '../components/leave/RecordLeave'
 import { PhoneRecordLeave } from './phone/PhoneRecordLeave'
@@ -48,8 +49,7 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
   const { n } = useLeaveWords()
   const kind = calendarKindOf(calendar)
   const now = useMemo(() => schoolMonthOf(today, kind), [today, kind])
-  // A phone reads this month alone: its frame has no way to another.
-  const month = useMemo(() => (phone || !search.month ? now : schoolMonthOf(search.month, kind)), [phone, search.month, now, kind])
+  const month = useMemo(() => (search.month ? schoolMonthOf(search.month, kind) : now), [search.month, now, kind])
   const schoolDays = useSchoolDays(schoolId)
   const read = useBoardLeave(schoolId, month, today, true)
   const roster = usePeopleRoster(schoolId, { leave: true })
@@ -71,7 +71,8 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
   const rows = useMemo(() => leaveRows({ leaves, today, schoolDays, closures }), [leaves, today, schoolDays, closures])
   const waiting = waitingRows(rows)
   const away = awayRows(rows)
-  const sums = leaveSummary(rows, now)
+  const sums = leaveSummary(rows, month)
+  const many = waiting.length > MANY_WAITING
   const people = useMemo(() => new Map(roster.rows.map((r) => [r.id, r])), [roster.rows])
   const photoOf = (staffId: string) => people.get(staffId)?.staff.photoUrl
   const departments = departmentsOf(roster.rows)
@@ -95,11 +96,14 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
     failed || loading || nothing
       ? localDigits(monthLabel(now, locale), i18n.language)
       : [
-          t('leaveBoard.sub.waiting', { n: n(sums.waiting) }),
+          sums.waiting > 0 && t('leaveBoard.sub.waiting', { n: n(sums.waiting) }),
           t('leaveBoard.sub.away', { n: n(sums.awayToday) }),
-          t('leaveBoard.sub.month', { n: n(sums.month) }),
-        ].join(' · ')
-  const monthProps = { month, today, rows: rows.filter(inDept), schoolDays, closures, closuresKnown: read.closuresKnown(month.from, month.to) }
+          !many && t(month.from === now.from ? 'leaveBoard.sub.month' : 'leaveBoard.sub.monthNamed', { n: n(sums.month), month: monthName(month, locale) }),
+        ]
+          .filter(Boolean)
+          .join(' · ')
+  const monthProps = { month, today, rows: rows.filter(inDept), schoolDays, closures, closuresKnown: read.closuresKnown(month.from, month.to), counted: many }
+  const board = <LeaveMonth {...monthProps} departments={departments} dept={dept} view={search.view} set={set} photoOf={photoOf} />
 
   const body = () => {
     if (failed) return <ErrorState title={t('leaveBoard.error')} onRetry={read.refetch} />
@@ -129,24 +133,19 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
     const list = (
       <>
         <WaitingList rows={waiting} decides={canDecideLeave} daysKnown={(r) => read.closuresKnown(leaveStart(r.leave), leaveEnd(r.leave))} photoOf={photoOf} />
-        {phone ? <LeaveByWeek groups={leaveGroups(rows, now, today)} month={monthName(now, locale)} photoOf={photoOf} /> : <AwayToday rows={away} photoOf={photoOf} />}
+        {phone ? board : <AwayToday rows={away} photoOf={photoOf} />}
       </>
     )
     return (
       <>
         {notes}
-        {waiting.length > MANY_WAITING && (
-          <p className="m-0 mb-5 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))] [&_b]:font-semibold [&_b]:tabular-nums [&_b]:text-[rgb(var(--text-primary))]">
-            <Trans t={t} i18nKey="leaveBoard.many" values={{ waiting: n(sums.waiting), away: n(sums.awayToday) }} components={{ b: <b /> }} />
-          </p>
-        )}
         <QueueSplit
           list={list}
           board={
             recording ? (
               <RecordLeave key={search.who ?? ''} people={roster.rows} busy={recorder.busy} defaultDay={search.day} defaultStaffId={search.who} onClose={closeRecord} onSave={(input) => void save(input)} />
             ) : (
-              <LeaveMonth {...monthProps} departments={departments} dept={dept} view={search.view} set={set} photoOf={photoOf} />
+              board
             )
           }
         />
@@ -173,7 +172,7 @@ export default function LeavePage() {
   const picked = useRef(false)
   if (!schoolId) return null
   if (options.length === 0) {
-    const refused = <NoAccess page={t('leaveBoard.title')} title={t('leaveBoard.noAccess')} who={t('leaveBoard.leadsOnly')} />
+    const refused = <NoAccess page={t('leaveBoard.title')} title={t('leaveBoard.noAccess')} who={t('leaveBoard.staffOnly')} />
     return phone ? <MobilePageFrame chrome="root" title={t('leaveBoard.title')}>{refused}</MobilePageFrame> : refused
   }
   const value = options.find((o) => o === search.whose) ?? options[0]!
@@ -183,9 +182,10 @@ export default function LeavePage() {
     picked,
     onChange: (next) => {
       picked.current = true
-      void navigate({ to: '/leave', search: { whose: next === 'students' ? next : undefined, month: search.month }, replace: true })
+      void navigate({ to: '/leave', search: { whose: next === options[0] ? undefined : next, month: search.month }, replace: true })
     },
   }
+  if (value === 'mine') return <MyLeave schoolId={schoolId} whose={whose} />
   if (value === 'students') return <StudentLeave schoolId={schoolId} whose={whose} />
   return phone && search.rec ? <PhoneRecordLeave /> : <StaffLeave whose={whose} />
 }

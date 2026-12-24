@@ -50,7 +50,7 @@ describe('the Leave place’s rows', () => {
 
 describe('a month as a list', () => {
   it('reads this week, next week into the next month, then what is over', () => {
-    expect(leaveGroups(rows, month, TODAY).map((g) => [g.group, ids(g.rows)])).toEqual([
+    expect(leaveGroups(rows, month, TODAY, SUN_FRI).map((g) => [g.group, ids(g.rows)])).toEqual([
       ['week', ['a', 'b']],
       ['next', ['h', 'c', 'g']],
       ['earlier', ['e']],
@@ -60,15 +60,19 @@ describe('a month as a list', () => {
   it('leaves the rest of the month under later', () => {
     const first = '2026-11-01'
     const early = leaveRows({ leaves, today: first, schoolDays: SUN_FRI, closures: new Map() })
-    expect(leaveGroups(early, month, first).map((g) => [g.group, ids(g.rows)])).toEqual([
+    expect(leaveGroups(early, month, first, SUN_FRI).map((g) => [g.group, ids(g.rows)])).toEqual([
       ['week', ['e']],
       ['later', ['a', 'b', 'h', 'c']],
     ])
   })
 
-  it('another month is one group, and an empty one has none', () => {
-    expect(leaveGroups(rows, schoolMonthOf('2027-01-01', 'ad'), TODAY).map((g) => [g.group, ids(g.rows)])).toEqual([['month', ['f']]])
-    expect(leaveGroups(rows, schoolMonthOf('2027-03-01', 'ad'), TODAY)).toEqual([])
+  it('another month reads week by week, each named for its first school day', () => {
+    const monFri = [1, 2, 3, 4, 5]
+    const december = schoolMonthOf('2026-12-01', 'ad')
+    // b began in November: it stands in the month's first week.
+    expect(leaveGroups(rows, december, TODAY, SUN_FRI).map((g) => [g.group, g.from, ids(g.rows)])).toEqual([['weekOf', '2026-11-29', ['b', 'g']]])
+    expect(leaveGroups(rows, schoolMonthOf('2027-01-01', 'ad'), TODAY, monFri).map((g) => [g.group, g.from, ids(g.rows)])).toEqual([['weekOf', '2027-01-11', ['f']]])
+    expect(leaveGroups(rows, schoolMonthOf('2027-03-01', 'ad'), TODAY, SUN_FRI)).toEqual([])
   })
 })
 

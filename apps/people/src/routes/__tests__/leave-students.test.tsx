@@ -84,14 +84,18 @@ afterEach(async () => {
 })
 
 describe('whose leave each role is offered', () => {
-  it.each(['TenantAdmin', 'Principal', 'VicePrincipal'] as const)('%s: Staff and Students', async (who) => {
+  it.each([
+    ['TenantAdmin', ['Staff', 'Students']],
+    ['Principal', ['Staff', 'Students']],
+    ['VicePrincipal', ['Staff', 'Students', 'My leave']],
+  ] as const)('%s: %j', async (who, offered) => {
     open(who)
     expect(people(await section(/^Waiting for you/))).toHaveLength(5)
-    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Staff', 'Students'])
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(offered)
     expect(screen.getByRole('radio', { name: 'Students' })).toBeChecked()
   })
 
-  it('a teacher: the students of their classes alone, with no control and no staff leave', async () => {
+  it('a teacher: opens on the students of their classes, with their own leave beside it and no staff leave', async () => {
     server.use(...sampleSchoolHandlers({ persona: 'teacher' }))
     route.search = {}
     open('Teacher')
@@ -99,29 +103,22 @@ describe('whose leave each role is offered', () => {
     expect(people(await section('In 11 A'))).toEqual(['Andre King 11 AFamily · Feb 16 to 17 · 2 school daysWaiting for 11 A’s homeroom teacher'])
     expect(screen.getByText('8 B and 11 A · 2 waiting for you')).toBeInTheDocument()
     expect(screen.getByText('Zoe’s leave started today and is still waiting for you.')).toBeInTheDocument()
-    expect(screen.queryByRole('radio')).toBeNull()
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Students', 'My leave'])
+    expect(screen.getByRole('radio', { name: 'Students' })).toBeChecked()
     expect(screen.queryByText('Angelina Turner')).toBeNull()
   })
 
-  it.each(['Accountant', 'Counselor', 'Nurse', 'Staff'] as const)('%s: refused, and no request is read', async (who) => {
+  it('with the flag off a leader has no control, and no request is read', async () => {
     const asked = vi.fn()
     queue(() => {
       asked()
       return HttpResponse.json({ items: [] })
     })
-    open(who)
-    expect(await screen.findByText("You can't open Leave")).toBeInTheDocument()
-    expect(asked).not.toHaveBeenCalled()
-  })
-
-  it('with the flag off a leader has no control and a teacher no page', async () => {
     flag.on = false
     open('Principal')
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Leave' })).toBeInTheDocument())
     expect(screen.queryByRole('radio', { name: 'Students' })).toBeNull()
-    cleanup()
-    open('Teacher')
-    expect(await screen.findByText("You can't open Leave")).toBeInTheDocument()
+    expect(asked).not.toHaveBeenCalled()
   })
 })
 
@@ -219,7 +216,7 @@ describe('states', () => {
     net.online = false
     open('Principal')
     await section(/^Waiting for you/)
-    expect(screen.getByText(/^As of .* · offline · leave can’t be changed until you’re back$/)).toBeInTheDocument()
+    expect(screen.getByText(/^No internet · as of .* · leave can’t be changed until you’re back$/)).toBeInTheDocument()
     expect(screen.queryByText(/save/)).toBeNull()
   })
 

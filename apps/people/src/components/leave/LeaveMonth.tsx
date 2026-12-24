@@ -1,12 +1,11 @@
-/** The Leave place's month: who is away or asking on each day, or the same leave as a list, for everyone or one department. */
+/** The Leave page's month: who is away or asking on each day, or the same leave as a list, for everyone or one department. */
 import type { ReactNode } from 'react'
-import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react'
-import { Check, ChevronDown } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate, weekdayName } from '@edforge/date-utils'
-import { EmptyLine, QueueMonth, QueueMonthNav, Segmented, cn, focusRingInset, queuePill, type QueueMonthItem } from '@edforge/ui'
+import { EmptyLine, QueueMonth, QueueMonthNav, QueuePicker, Segmented, useIsPhone, type QueueMonthItem } from '@edforge/ui'
 import { covers, dayOrder, leaveGroups, monthLabel, monthName, monthWeeks, schoolMonthOf, shiftMonth, weekdayOf, type Closures, type LeaveRow, type LeaveSearch, type SchoolMonth } from '../../lib/people'
 import { LeaveByWeek } from './LeaveLists'
+import { useLeaveWords } from './leave-words'
 
 const EVERYONE = ''
 
@@ -18,6 +17,8 @@ export interface LeaveMonthProps {
   closures: Closures
   /** False when the school's holidays could not be read. */
   closuresKnown: boolean
+  /** So many are asking that a day says how many are away and asking, not who. */
+  counted?: boolean
 }
 
 /** A month as a grid in the school's calendar: the closed days, today, and what falls on each day. */
@@ -51,24 +52,34 @@ export function MonthBoard({ month, today, schoolDays, closures, itemsOn, footno
 }
 
 /** The staff's month, with the line under it that says how to read it. */
-export function LeaveGrid({ rows, closuresKnown, keyed = true, ...board }: LeaveMonthProps & {
+export function LeaveGrid({ rows, closuresKnown, counted, keyed = true, ...board }: LeaveMonthProps & {
   /** The line under the grid that says how to read the names; left out when it has none. */
   keyed?: boolean
 }) {
   const { t } = useTranslation('people')
+  const { n } = useLeaveWords()
   const ordered = dayOrder(rows)
+  const itemsOn = (day: string): QueueMonthItem[] => {
+    const on = ordered.filter((r) => covers(r.leave, day))
+    if (counted) {
+      const asking = on.filter((r) => r.state === 'wait').length
+      const away = on.length - asking
+      return [
+        ...(away ? [{ id: 'away', label: t('leaveBoard.awayCount', { n: n(away) }) }] : []),
+        ...(asking ? [{ id: 'asking', asking: true, label: t('leaveBoard.askingCount', { n: n(asking) }) }] : []),
+      ]
+    }
+    return on.map((r) => {
+      const first = r.leave.staffName.split(' ')[0]!
+      return { id: r.leave.leaveId, asking: r.state === 'wait', label: r.state === 'wait' ? t('leaveBoard.asks', { name: first }) : first }
+    })
+  }
+  const key = counted ? 'leaveBoard.keyCounts' : 'leaveBoard.key'
   return (
     <MonthBoard
       {...board}
-      itemsOn={(day) =>
-        ordered
-          .filter((r) => covers(r.leave, day))
-          .map((r) => {
-            const first = r.leave.staffName.split(' ')[0]!
-            return { id: r.leave.leaveId, asking: r.state === 'wait', label: r.state === 'wait' ? t('leaveBoard.asks', { name: first }) : first }
-          })
-      }
-      footnote={closuresKnown ? keyed && t('leaveBoard.key') : t('leaveBoard.keyNoHolidays')}
+      itemsOn={itemsOn}
+      footnote={closuresKnown ? keyed && t(key) : t(`${key}NoHolidays`)}
     />
   )
 }
@@ -101,34 +112,6 @@ export function MonthNav({ month, today, onMonth, end, compact }: {
   )
 }
 
-function Departments({ choices, value, onChange }: { choices: ReadonlyArray<{ value: string; label: string }>; value: string; onChange: (value: string) => void }) {
-  const { t } = useTranslation('people')
-  const options = [{ value: EVERYONE, label: t('leaveBoard.everyone') }, ...choices]
-  const shown = options.find((o) => o.value === value) ?? options[0]!
-  return (
-    <Listbox value={shown.value} onChange={onChange}>
-      <ListboxButton
-        className={queuePill}
-      >
-        <span className="max-w-36 truncate">{shown.label}</span>
-        <ChevronDown aria-hidden="true" className="h-4 w-4" />
-      </ListboxButton>
-      <ListboxOptions anchor="bottom end" className="z-50 max-h-72 w-max min-w-[var(--button-width)] overflow-auto rounded-2xl bg-background-elevated p-1.5 shadow-popover [--anchor-gap:4px] focus:outline-none">
-        {options.map((o) => (
-          <ListboxOption key={o.value || '_all'} value={o.value} className={cn('flex cursor-pointer items-center gap-2 rounded-[10px] py-2 pe-3 ps-1.5 text-sm text-text-primary data-[focus]:bg-background-tertiary', focusRingInset)}>
-            {({ selected }) => (
-              <>
-                <Check className={cn('h-4 w-4', selected ? 'text-tint-ink' : 'invisible')} aria-hidden="true" />
-                <span className="flex-1">{o.label}</span>
-              </>
-            )}
-          </ListboxOption>
-        ))}
-      </ListboxOptions>
-    </Listbox>
-  )
-}
-
 export function LeaveMonth({ departments, dept, view, set, photoOf, ...props }: LeaveMonthProps & {
   departments: ReadonlyArray<{ value: string; label: string }>
   dept: string | undefined
@@ -139,7 +122,9 @@ export function LeaveMonth({ departments, dept, view, set, photoOf, ...props }: 
   const { t, i18n } = useTranslation('people')
   const { month, today, rows } = props
   const locale = i18n.language?.startsWith('ne') ? 'ne' : 'en'
-  const groups = view === 'list' ? leaveGroups(rows, month, today) : []
+  const phone = useIsPhone()
+  const listed = phone || view === 'list'
+  const groups = listed ? leaveGroups(rows, month, today, props.schoolDays) : []
   return (
     <>
       <MonthNav
@@ -148,21 +133,27 @@ export function LeaveMonth({ departments, dept, view, set, photoOf, ...props }: 
         onMonth={(day) => set({ month: day })}
         end={
           <>
-            {departments.length > 0 && <Departments choices={departments} value={dept ?? EVERYONE} onChange={(v) => set({ dept: v || undefined })} />}
-            <Segmented
-              fit
-              aria-label={t('leaveBoard.view')}
-              value={view ?? 'month'}
-              onChange={(v) => set({ view: v === 'list' ? 'list' : undefined })}
-              options={[{ value: 'month', label: t('leaveBoard.viewMonth') }, { value: 'list', label: t('leaveBoard.viewList') }]}
-            />
+            {departments.length > 0 && (
+              <QueuePicker label={t('leaveBoard.department')} options={[{ value: EVERYONE, label: t('leaveBoard.everyone') }, ...departments]} value={dept ?? EVERYONE} onChange={(v) => set({ dept: v || undefined })} />
+            )}
+            {!phone && (
+              <Segmented
+                fit
+                aria-label={t('leaveBoard.view')}
+                value={view ?? 'month'}
+                onChange={(v) => set({ view: v === 'list' ? 'list' : undefined })}
+                options={[{ value: 'month', label: t('leaveBoard.viewMonth') }, { value: 'list', label: t('leaveBoard.viewList') }]}
+              />
+            )}
           </>
         }
       />
-      {view !== 'list' ? (
+      {!listed ? (
         <LeaveGrid {...props} />
       ) : groups.length > 0 ? (
-        <LeaveByWeek groups={groups} month={monthName(month, locale)} photoOf={photoOf} />
+        <div className="max-w-160">
+          <LeaveByWeek groups={groups} month={monthName(month, locale)} photoOf={photoOf} />
+        </div>
       ) : (
         <EmptyLine>{t('leaveBoard.noneInMonth', { month: monthName(month, locale) })}</EmptyLine>
       )}

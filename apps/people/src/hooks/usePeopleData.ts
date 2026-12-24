@@ -6,10 +6,10 @@
  */
 import { useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { CalendarDateResponseDto, LeaveRequestResponseDto, MarkStaffAttendanceDto, PeopleAuditEventDto, SchoolLeaveListResponse, StaffAttendanceDayDto, StaffAttendanceRangeResponseDto, StaffListResponseDto, StaffResponseDto } from '@aibrains/shared-types'
+import type { CalendarDateResponseDto, LeaveRequestResponseDto, MarkStaffAttendanceDto, PeopleAuditEventDto, SchoolLeaveListResponse, SchoolResponseDto, StaffAttendanceDayDto, StaffAttendanceRangeResponseDto, StaffListResponseDto, StaffResponseDto } from '@aibrains/shared-types'
 import { useSchoolToday } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
-import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-client/school-reads'
+import { SCHOOL_READ_STALE_MS, schoolConfigurationKey, schoolProfileKey } from '@edforge/api-client/school-reads'
 import { apiGet, apiPut } from '../lib/api'
 import { addDays, buildRoster, defaultSchoolDays, isSchoolClosed, normalizeSchoolDays, rosterCounts } from '../lib/people'
 import type { AccountInfo, SchoolConfigLite, SectionLite } from '../lib/people'
@@ -100,6 +100,17 @@ export function useSchoolConfig(schoolId: string | null | undefined) {
     staleTime: SCHOOL_READ_STALE_MS,
     queryFn: () => apiGet<SchoolConfigLite>(`/schools/${schoolId}/configuration`),
   })
+}
+
+/** The principal's name as the school's record has it: who a staff member's request goes to. */
+export function usePrincipalName(schoolId: string | null | undefined): string | undefined {
+  return useQuery({
+    queryKey: schoolProfileKey(schoolId ?? ''),
+    enabled: !!schoolId,
+    staleTime: SCHOOL_READ_STALE_MS,
+    queryFn: () => apiGet<SchoolResponseDto>(`/schools/${schoolId}`),
+    select: (school) => school.principalName?.trim() || undefined,
+  }).data
 }
 
 /** The days the school is open (0 = Sunday), from its configuration or the archetype's default. */
