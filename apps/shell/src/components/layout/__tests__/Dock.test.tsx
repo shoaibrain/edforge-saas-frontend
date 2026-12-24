@@ -629,15 +629,15 @@ describe('The v2 frame (v2Frame): every role\'s places from the design, Calendar
   const PRINCIPAL = { userId: 'u-5', name: 'Grace Principal', displayName: 'Grace Principal', globalRole: 'StandardUser', assignments: { 'school-1': 'Principal' } }
   const v2 = (path: string, user: Record<string, unknown>, extra: Partial<typeof state> = {}) => at(path, user, { v2: true, ...extra })
 
-  it('an admin on Today: Today, People, Finance, Calendar, then search and you', () => {
+  it('an admin on Today: Today, Academics, People, Finance, then search and you', () => {
     v2('/home', ADMIN)
     renderDock()
     const dock = screen.getByRole('navigation', { name: 'Main' })
-    expect(linkNames(dock)).toEqual(['Today', 'People', 'Finance', 'Calendar'])
+    expect(linkNames(dock)).toEqual(['Today', 'Academics', 'People', 'Finance'])
     expect(within(dock).getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
+    expect(within(dock).getByRole('link', { name: 'Academics' })).toHaveAttribute('href', '/academics')
     expect(within(dock).getByRole('link', { name: 'People' })).toHaveAttribute('href', '/people/staff')
     expect(within(dock).getByRole('link', { name: 'Finance' })).toHaveAttribute('href', '/finance')
-    expect(within(dock).getByRole('link', { name: 'Calendar' })).toHaveAttribute('href', '/calendar')
     expect(screen.getByRole('button', { name: 'Your account, Asha Admin' })).toBeInTheDocument()
     expect(row()).toHaveAttribute('data-dock', 'root')
   })
@@ -1151,8 +1151,8 @@ describe('Design 2.0.2: hold Today or Back, and a pushed screen in the v2 frame'
     const card = screen.getByRole('dialog', { name: 'Go to' })
     expect(within(card).queryByRole('heading', { name: 'Everywhere' })).toBeNull()
     const rows = within(card).getAllByRole('button').map((b) => b.textContent)
-    // The design's host lists the role's dock and more places (places/nav.json), never Settings or Messages.
-    expect(rows).toEqual(['Today', 'People', 'Finance', 'Calendar', 'Academics'])
+    // The role's dock and more places (places/nav.json) and Calendar (DK-16), never Settings or Messages.
+    expect(rows).toEqual(['Today', 'Academics', 'People', 'Finance', 'Calendar'])
     expect(within(card).getByRole('button', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
     fireEvent.click(card.parentElement!.querySelector('[data-go-scrim]')!)
     expect(screen.queryByRole('dialog')).toBeNull()

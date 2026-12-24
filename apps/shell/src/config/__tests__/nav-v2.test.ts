@@ -50,9 +50,9 @@ describe('v2Role', () => {
   })
 })
 
-describe('rolePlaces: each role dock, Calendar last (DK-15)', () => {
+describe('rolePlaces: each role dock as the design lists it, Calendar last where docked (DK-15)', () => {
   it.each<[V2Role, string[]]>([
-    ['admin', ['today', 'people', 'finance', 'calendar']],
+    ['admin', ['today', 'academics', 'people', 'finance']],
     ['principal', ['today', 'academics', 'people', 'calendar']],
     ['vice-principal', ['today', 'academics', 'people', 'calendar']],
     ['teacher', ['today', 'classes', 'students', 'calendar']],
@@ -67,7 +67,8 @@ describe('rolePlaces: each role dock, Calendar last (DK-15)', () => {
   ])('%s', (role, dock) => {
     const places = rolePlaces(role)
     expect(ids(places.dock)).toEqual(dock)
-    if (role !== 'parent') expect(places.dock.at(-1)?.id).toBe('calendar')
+    if (role === 'admin') expect(ids(places.last)).toContain('calendar')
+    else if (role !== 'parent') expect(places.dock.at(-1)?.id).toBe('calendar')
   })
 
   it('a module place in the dock opens the page the design opens: People opens Staff', () => {
@@ -91,8 +92,8 @@ describe('rolePlaces: each role dock, Calendar last (DK-15)', () => {
   })
 
   it('more and the sidebar foot: Settings under the rule for everyone who has it, Messages once its page lands', () => {
-    expect(ids(rolePlaces('admin').more)).toEqual(['academics'])
-    expect(ids(rolePlaces('admin').last)).toEqual(['settings'])
+    expect(ids(rolePlaces('admin').more)).toEqual([])
+    expect(ids(rolePlaces('admin').last)).toEqual(['calendar', 'settings'])
     expect(ids(rolePlaces('student').last)).toEqual(['settings'])
     expect(ids(rolePlaces('accountant').more)).toEqual(['payments', 'bill-students', 'fee-setup'])
     expect(ids(rolePlaces('accountant').last)).toEqual(['settings'])
@@ -181,8 +182,7 @@ describe('v2Lit: which dock a page draws, and what it lights (app/host.js litFor
     ['admin', '/finance', { module: 'finance', place: 'finance-overview' }],
     ['admin', '/finance/payments', { module: 'finance', place: 'payments' }],
     ['admin', '/finance/invoices/inv-1', { module: 'finance', place: 'accounts' }],
-    // Academics is under the admin's rule, not in the dock: the admin's own dock, nothing lit.
-    ['admin', '/academics/students', { place: null }],
+    ['admin', '/academics/students', { module: 'academics', place: 'students' }],
     ['principal', '/academics', { module: 'academics', place: 'academics-overview' }],
     ['principal', '/academics/students/stu-1', { module: 'academics', place: 'students' }],
     ['principal', '/academics/exams/plan', { module: 'academics', place: 'exams' }],
