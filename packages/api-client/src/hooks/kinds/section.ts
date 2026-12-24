@@ -4,6 +4,7 @@
  */
 import { useMemo } from 'react'
 import type {
+  ClassTeachersResponse,
   BatchEnrollStudentsInSectionDto,
   CloseSectionDto,
   CloseSectionResponseDto,
@@ -28,7 +29,7 @@ import type {
 } from '@aibrains/shared-types'
 import { apiGet, apiPatch, apiPost, apiPut } from '../../index'
 import { asStaff, given, metaFor, seg, SLOW_MS, useKindPages, useKindRead, useKindWrite, withSchool, type Access, type Id } from './read'
-import type { ClassTeachers, LessonCoverage, LessonPlan } from './unpublished'
+import type { LessonCoverage, LessonPlan } from './unpublished'
 
 const BASE = '/academics/sections'
 const quiet = metaFor()
@@ -146,7 +147,7 @@ export function useLessonCoverage(schoolId: Id, academicYearId: Id, { canRead }:
 export function useClassTeachers(schoolId: Id, query: ClassTeacherQuery = {}, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: sectionKindKeys.classTeachers(schoolId, query),
-    fetch: () => apiGet<ClassTeachers>(`${BASE}/class-teachers`, given({ schoolId, ...query }), asStaff),
+    fetch: () => apiGet<ClassTeachersResponse>(`${BASE}/class-teachers`, given({ schoolId, ...query }), asStaff),
     ready: !!schoolId, canRead, staleTime: SLOW_MS, awaitsRelease: true,
   })
 }

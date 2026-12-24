@@ -376,7 +376,7 @@ export function staffSummary(): StaffSummaryDto {
     byAccessStatusScope: 'on_staff',
     byRole: {
       principal: byRole('principal'), vice_principal: byRole('vice_principal'), teacher: byRole('teacher'), counselor: byRole('counselor'), librarian: byRole('librarian'), nurse: byRole('nurse'),
-      admin_staff: byRole('admin_staff'), support_staff: byRole('support_staff'), it_staff: byRole('it_staff'), substitute: byRole('substitute'), contractor: byRole('contractor'),
+      admin_staff: byRole('admin_staff'), support_staff: byRole('support_staff'), it_staff: byRole('it_staff'), substitute: byRole('substitute'), contractor: byRole('contractor'), transport_crew: byRole('transport_crew'),
     },
     awayToday: SAMPLE.staffAway.length,
     // As the server counts it: everyone without a present or late mark, the ones away included.

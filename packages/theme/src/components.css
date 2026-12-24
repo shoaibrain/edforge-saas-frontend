@@ -217,6 +217,16 @@
   overflow-wrap: break-word;
 }
 
+/* Saving (M-11): where there is a leading icon the spinner takes its place,
+   so the label and the width stay. */
+button[aria-busy='true'] {
+  cursor: progress;
+}
+.ef-btn-spinner--slot + svg,
+.ef-btn-spinner--slot + .nav-ico {
+  display: none;
+}
+
 /* Bar and dock controls press to 0.92. Reduce Motion drops the scale. */
 .ef-press {
   transition: scale 280ms var(--ease-spring);
