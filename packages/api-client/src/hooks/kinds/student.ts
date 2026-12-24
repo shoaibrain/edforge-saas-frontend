@@ -3,6 +3,7 @@
  * their enrollment are two records; the server joins them on these reads.
  */
 import type {
+  DuplicateCandidateGroupWithSectionDto,
   CreateStudentLoginDto,
   HistoricalStudentDto,
   StudentAttendanceSummaryDto,
@@ -19,7 +20,6 @@ import type {
 } from '@aibrains/shared-types'
 import { apiGet, apiPatch, apiPost } from '../../index'
 import { asStaff, given, metaFor, seg, useKindPages, useKindRead, useKindWrite, withSchool, type Access, type Id, type ListPage } from './read'
-import type { DuplicateGroup } from './unpublished'
 
 const BASE = '/academics/students'
 
@@ -115,7 +115,7 @@ export function useGiveStudentLogin(schoolId: Id) {
 export function useDuplicateStudents(schoolId: Id, { canRead }: Access = {}) {
   return useKindPages({
     queryKey: studentKindKeys.duplicates(schoolId),
-    fetch: (cursor) => apiGet<ListPage<DuplicateGroup>>(`${BASE}/duplicate-candidates`, given({ schoolId, cursor }), asStaff),
+    fetch: (cursor) => apiGet<ListPage<DuplicateCandidateGroupWithSectionDto>>(`${BASE}/duplicate-candidates`, given({ schoolId, cursor }), asStaff),
     ready: !!schoolId, canRead,
   })
 }

@@ -14,6 +14,7 @@
  */
 import { useRef, type MouseEvent, type ReactNode } from 'react'
 import { ChevronLeft } from 'lucide-react'
+import { useDockOwnsBack } from '@edforge/config/dock-place'
 import { cn, focusRing } from '../../utils'
 import { useShellScroll, useShellScrollPart } from '../../hooks/useShellScroll'
 
@@ -36,6 +37,11 @@ export interface TopBarProps {
   overlay?: boolean
   /** At most one control at the trailing edge: a round glass button, or you (the 36px avatar) inside a module. */
   trailing?: ReactNode
+  /**
+   * A list's line under the title once titled (kit `.pbar.pl-sub`): 15 / 600 over 12 / 500, the line in the tint when
+   * narrowed; pressing it opens the list's Show sheet.
+   */
+  line?: { text: string; filtered: boolean; say: string; open: () => void } | null
   className?: string
 }
 
@@ -81,11 +87,14 @@ export function BackPill({ back, className }: { back: TopBarBack; className?: st
   )
 }
 
-export function TopBar({ title, titled, back, overlay = false, trailing, className }: TopBarProps) {
+export function TopBar({ title, titled, back, overlay = false, trailing, line, className }: TopBarProps) {
   const ref = useRef<HTMLDivElement>(null)
   useShellScrollPart('bar', ref)
   const look = useShellScroll((s) => s.barLook)
   const frost = useShellScroll((s) => s.barFrost)
+  // While the dock leads with Back, the bar draws none of its own (design 2.0.2: Back moves into the dock).
+  const dockBack = useDockOwnsBack()
+  const shown = dockBack ? undefined : back
   return (
     <div
       ref={ref}
@@ -100,19 +109,41 @@ export function TopBar({ title, titled, back, overlay = false, trailing, classNa
       )}
     >
       <div className="absolute inset-x-0 bottom-0 grid h-13 grid-cols-[minmax(max-content,1fr)_minmax(0,max-content)_minmax(max-content,1fr)] items-center gap-2 ps-[max(0.5rem,var(--safe-left))] pe-[max(0.75rem,var(--safe-right))]">
-        {back ? <BackPill back={back} className={titled ? 'max-w-[40vw]' : 'max-w-[60vw]'} /> : <span />}
-        <span
-          aria-hidden="true"
-          data-bar-title=""
-          className={cn(
-            'min-w-0 truncate px-1 text-center text-phone-body font-semibold leading-5.5 text-[rgb(var(--text-primary))]',
-            'transition-[opacity,translate] duration-[var(--duration-base)] ease-[var(--ease-out)] motion-reduce:transition-none',
-            titled ? 'translate-y-0 opacity-100' : 'translate-y-1.5 opacity-0 motion-reduce:translate-y-0',
-          )}
-        >
-          {title}
-        </span>
-        {trailing ? <span className="pointer-events-auto flex items-center justify-self-end">{trailing}</span> : <span />}
+        {shown ? <BackPill back={shown} className={cn('z-10', titled ? 'max-w-[40vw]' : 'max-w-[60vw]')} /> : <span />}
+        {line ? <span /> : null}
+        {line ? (
+          <button
+            type="button"
+            data-bar-title=""
+            aria-haspopup="dialog"
+            aria-label={line.say}
+            tabIndex={titled ? 0 : -1}
+            aria-hidden={titled ? undefined : true}
+            onClick={line.open}
+            className={cn(
+              'absolute inset-0 flex min-w-0 flex-col items-center justify-center border-0 bg-transparent px-30 text-center',
+              'transition-[opacity,translate] duration-[var(--duration-base)] ease-[var(--ease-out)] motion-reduce:transition-none',
+              titled ? 'pointer-events-auto translate-y-0 opacity-100' : 'translate-y-1.5 opacity-0 motion-reduce:translate-y-0',
+              focusRing,
+            )}
+          >
+            <span className="max-w-full truncate text-phone-subhead font-semibold leading-4.5 text-[rgb(var(--text-primary))]">{title}</span>
+            <span className={cn('max-w-full truncate text-xs font-medium leading-3.75 tabular-nums', line.filtered ? 'text-tint-ink' : 'text-[rgb(var(--text-secondary))]')}>{line.text}</span>
+          </button>
+        ) : (
+          <span
+            aria-hidden="true"
+            data-bar-title=""
+            className={cn(
+              'min-w-0 truncate px-1 text-center text-phone-body font-semibold leading-5.5 text-[rgb(var(--text-primary))]',
+              'transition-[opacity,translate] duration-[var(--duration-base)] ease-[var(--ease-out)] motion-reduce:transition-none',
+              titled ? 'translate-y-0 opacity-100' : 'translate-y-1.5 opacity-0 motion-reduce:translate-y-0',
+            )}
+          >
+            {title}
+          </span>
+        )}
+        {trailing ? <span className="pointer-events-auto relative z-10 col-start-3 flex items-center justify-self-end">{trailing}</span> : <span />}
       </div>
     </div>
   )

@@ -25,6 +25,12 @@ describe('HIG theme contract', () => {
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.ef-dock, \.ef-dock \*, \.ef-dock-tab::before \{ transition: none !important; \}/)
   })
 
+  it('hides the other tabs’ lens by opacity alone, as the design does', () => {
+    const lens = CSS.slice(CSS.indexOf('.ef-dock-tab::before {'), CSS.indexOf('.ef-dock-tab > .ef-dg'))
+    expect(lens).toContain('opacity: 0;')
+    expect(lens).not.toContain('visibility')
+  })
+
   it('frosted glass (sheets, menus) is the kit’s material, and the near-solid fallback without backdrop-filter or under reduced transparency (R-45)', () => {
     const css = squash(CSS)
     expect(css).toMatch(/\.ef-glass \{ background-color: var\(--glass-fallback\); box-shadow: var\(--glass-highlight\), var\(--shadow-float\); border: 0\.5px solid var\(--glass-edge\); \}/)

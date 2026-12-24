@@ -19,7 +19,7 @@ async function openCalendar(page: Page, query = '') {
 }
 
 const pressed = (page: Page, name: string) =>
-  expect(page.getByRole('group', { name: 'View' }).getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true')
+  expect(page.getByRole('radiogroup', { name: 'View' }).getByRole('radio', { name })).toHaveAttribute('aria-checked', 'true')
 
 test.describe('Calendar keyboard — principal', () => {
   test.use({ role: 'Principal' })
@@ -91,7 +91,7 @@ test.describe('Calendar by width (§10.4) — teacher', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await openCalendar(page, '?date=2083-08-16')
     await pressed(page, 'Day')
-    await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Week' }).click()
+    await page.getByRole('radiogroup', { name: 'View' }).getByRole('radio', { name: 'Week' }).click()
     await pressed(page, 'Week')
     await expect(page.getByRole('group', { name: 'All day' })).toBeVisible()
     await page.setViewportSize({ width: 900, height: 900 })
