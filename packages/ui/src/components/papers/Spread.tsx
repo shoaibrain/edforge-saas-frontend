@@ -136,6 +136,7 @@ export function Spread({ title, meta, actions, groups, find, from, onOpen, onClo
             <span className="ef-sr">{t('papers.findByName')}</span>
             <PlainInput
               type="search"
+              className="ed-in"
               placeholder={find ?? t('papers.findByName')}
               autoComplete="off"
               onInput={(e) => {
