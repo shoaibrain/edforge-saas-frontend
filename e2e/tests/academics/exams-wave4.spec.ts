@@ -98,10 +98,10 @@ test.describe('Exams wave 4 — TenantAdmin', () => {
     await mockExamsApi(page)
     await page.goto('/academics')
     await expect(page.getByRole('heading', { level: 1, name: 'Academics' })).toBeVisible()
-    await expect(page.getByTestId('figure-readyToPublish')).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Academics today' }).getByText('ready to publish', { exact: true })).toBeVisible()
-    // The exams pipeline under the band names the same ready exams.
-    await expect(page.getByRole('region', { name: 'Exams this year' })).toContainText('ready to publish')
+    // The approved landing counts them in "Exams this year", and the row opens them.
+    const exams = page.getByRole('region', { name: 'Exams this year' })
+    await exams.getByRole('link', { name: /Results ready\s*1/ }).or(exams.getByRole('button', { name: /Results ready\s*1/ })).click()
+    await expect(page).toHaveURL(/\/academics\/exams/)
   })
 })
 
@@ -113,7 +113,7 @@ test.describe('Exams wave 4 — Principal before B1', () => {
     // Before B1 the server refuses school roles on exams (403); the role's own grants do not.
     await mockExamsApi(page, { refuse: true })
     await page.goto('/academics/exams')
-    await expect(page.getByText('Exams are not turned on for your role yet')).toBeVisible()
+    await expect(page.getByText('Exams are run by teaching staff')).toBeVisible()
     await expect(page.getByText('Create exam')).toHaveCount(0)
   })
 })
