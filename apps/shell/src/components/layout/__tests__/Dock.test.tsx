@@ -23,7 +23,7 @@ const state = vi.hoisted(() => ({
   canGoBack: false,
   v2: false,
 }))
-const router = vi.hoisted(() => ({ go: vi.fn(), navigate: vi.fn(), back: vi.fn(), preload: vi.fn() }))
+const router = vi.hoisted(() => ({ go: vi.fn(), navigate: vi.fn(), back: vi.fn(), push: vi.fn(), preload: vi.fn() }))
 const trip = vi.hoisted(() => ({ returnToAccount: vi.fn((_path: string) => false) }))
 
 vi.mock('@tanstack/react-router', () => ({
@@ -44,8 +44,8 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
   useNavigate: () => router.navigate,
-  useRouter: () => ({ history: { canGoBack: () => state.canGoBack, back: router.back } }),
-  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: state.path, search: state.search } }),
+  useRouter: () => ({ history: { canGoBack: () => state.canGoBack, back: router.back, push: router.push } }),
+  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: state.path, href: state.path, search: state.search } }),
 }))
 vi.mock('../../../stores/auth.store', () => ({ useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: state.user }) }))
 vi.mock('../../../stores/app.store', () => ({ useAppStore: (selector: (s: unknown) => unknown) => selector({ activeSchoolId: 'school-1' }) }))
@@ -65,6 +65,7 @@ vi.mock('../AccountSheet', () => ({
 vi.mock('@edforge/config/account-sheet', async (actual) => ({ ...(await actual<object>()), returnToAccount: trip.returnToAccount }))
 
 import { Dock, type DockDevice } from '../Dock'
+import { namePage, resetPageTrail, visitPage } from '../../../lib/page-trail'
 import { shellScroll } from '@edforge/ui'
 
 const ADMIN = { userId: 'u-1', name: 'Asha Admin', displayName: 'Asha Admin', globalRole: 'TenantAdmin', assignments: {} }
@@ -867,5 +868,147 @@ describe('A v2 list or record lays its own pieces in the dock (DK-16, kit contex
     v2('/home', PRINCIPAL)
     renderDock()
     expect(document.querySelector('[data-dock-edge]')).toHaveAttribute('aria-hidden', 'true')
+  })
+})
+
+describe('Design 2.0.2: hold Today or Back, and a pushed screen in the v2 frame', () => {
+  const PRINCIPAL = { userId: 'u-5', name: 'Grace Principal', displayName: 'Grace Principal', globalRole: 'StandardUser', assignments: { 'school-1': 'Principal' } }
+  let unregister: (() => void) | undefined
+  let place: DockPlaceHandle | null = null
+  const v2 = (path: string, user: Record<string, unknown>) => at(path, user, { v2: true })
+  const says = (value: PagePlace) => {
+    place = publishDockPlace(value)
+  }
+  const parts = () => [...row().querySelectorAll<HTMLElement>(':scope > [data-dock-part]')].map((e) => e.getAttribute('aria-label') ?? e.textContent?.trim())
+  const holdFor = (el: HTMLElement) => {
+    fireEvent.pointerDown(el)
+    act(() => {
+      vi.advanceTimersByTime(420)
+    })
+    fireEvent.pointerUp(el)
+    fireEvent.click(el)
+  }
+
+  beforeEach(() => {
+    unregister = registerSearch(() => {})
+    resetPageTrail()
+  })
+  afterEach(() => {
+    place?.release()
+    place = null
+    unregister?.()
+    resetPageTrail()
+  })
+
+  for (const device of ['phone', 'ipad'] as const) {
+    it(`${device}: a pushed screen with nothing to offer is Back and Search, ends apart, and no bar draws a Back too`, () => {
+      v2('/academics/classrooms/cls-1', PRINCIPAL)
+      renderDock(device)
+      expect(row()).toHaveAttribute('data-dock', 'context')
+      expect(row()).toHaveAttribute('data-ends')
+      const names = parts()
+      expect(names).toHaveLength(2)
+      expect(names[0]).toMatch(/^Back to /)
+      expect(names[1]).toBe('Search')
+      expect(screen.queryByRole('group')).toBeNull()
+      expect(dockOwnsBack()).toBe(true)
+      expect(screen.getByRole('button', { name: 'Go to Today' })).toBeInTheDocument()
+    })
+  }
+
+  it("a pushed screen's own buttons follow Back, and Search gives way", () => {
+    const take = vi.fn()
+    v2('/academics/classrooms/cls-1', PRINCIPAL)
+    chrome = publishPhoneChrome({ chrome: 'pushed', title: '5 A', hideTabBar: false, pageBack: { label: 'Classes', onPress: () => {} }, primaryAction: { label: 'Take attendance', onPress: take } })
+    renderDock()
+    expect(parts()).toEqual(['Back to Classes', 'Take attendance'])
+    expect(row()).not.toHaveAttribute('data-ends')
+    fireEvent.click(screen.getByRole('button', { name: 'Take attendance' }))
+    expect(take).toHaveBeenCalledOnce()
+  })
+
+  it('holding Back opens Go back to: Today, the pages you came through, the page Back opens last', () => {
+    vi.useFakeTimers()
+    for (const [href, label] of [['/home', 'Today'], ['/people/staff', 'Staff'], ['/academics/students', 'Students']]) {
+      visitPage(href, '/home')
+      namePage(href, label)
+    }
+    v2('/academics/students/s-1', PRINCIPAL)
+    says({ shape: 'record', kind: 'Student', back: { label: 'Students', href: '/academics/students' } })
+    renderDock()
+    const back = screen.getByRole('button', { name: 'Back to Students' })
+    expect(back).toHaveAccessibleDescription('Press and hold, or press the up arrow, for the pages you came through')
+    holdFor(back)
+    expect(router.navigate).not.toHaveBeenCalled()
+    const card = screen.getByRole('dialog', { name: 'Go back to' })
+    expect(within(card).getByRole('heading', { name: 'Go back to' })).toBeInTheDocument()
+    expect(within(card).getAllByRole('button').map((b) => b.textContent)).toEqual(['Today', 'Staff', 'Students'])
+    expect(within(card).getByRole('button', { name: 'Today' })).toHaveFocus()
+    fireEvent.click(within(card).getByRole('button', { name: 'Staff' }))
+    expect(router.push).toHaveBeenCalledWith('/people/staff')
+    expect(screen.queryByRole('dialog', { name: 'Go back to' })).toBeNull()
+
+    holdFor(back)
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Go back to' })).getByRole('button', { name: 'Students' }))
+    expect(router.navigate).toHaveBeenCalledWith({ to: '/academics/students' })
+  })
+
+  it('the up arrow on Back opens Go back to; Escape closes it and hands focus back to Back', () => {
+    v2('/academics/students/s-1', PRINCIPAL)
+    says({ shape: 'record', kind: 'Student', back: { label: 'Students', href: '/academics/students' } })
+    renderDock()
+    const back = screen.getByRole('button', { name: 'Back to Students' })
+    fireEvent.keyDown(back, { key: 'ArrowUp' })
+    const card = screen.getByRole('dialog', { name: 'Go back to' })
+    expect(within(card).getAllByRole('button').map((b) => b.textContent)).toEqual(['Today', 'Students'])
+    fireEvent.keyDown(card, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(back).toHaveFocus()
+  })
+
+  it('a Close lead has no Go back to', () => {
+    v2('/academics/students/s-1', PRINCIPAL)
+    says({ shape: 'record', kind: 'Student', back: { label: 'Close' } })
+    renderDock()
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Close' }), { key: 'ArrowUp' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it("holding the Today circle opens Go to: the area's places, then Everywhere", () => {
+    vi.useFakeTimers()
+    v2('/academics/students', PRINCIPAL)
+    renderDock()
+    const today = screen.getByRole('button', { name: 'Today' })
+    expect(today).toHaveAttribute('aria-haspopup', 'dialog')
+    holdFor(today)
+    expect(router.navigate).not.toHaveBeenCalled()
+    const card = screen.getByRole('dialog', { name: 'Go to' })
+    expect(within(card).getByRole('heading', { name: 'Everywhere' })).toBeInTheDocument()
+    const students = within(card).getByRole('button', { name: 'Students' })
+    expect(students).toHaveAttribute('aria-current', 'page')
+    expect(within(card).getAllByRole('button', { current: 'page' })).toHaveLength(1)
+    expect(within(card).getAllByRole('button', { name: 'Calendar' })).toHaveLength(1)
+    fireEvent.click(within(card).getByRole('button', { name: 'Calendar' }))
+    expect(router.navigate).toHaveBeenCalledWith({ to: expect.stringContaining('calendar') })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('holding Today in your own dock opens one Go to list, where you are ticked', () => {
+    vi.useFakeTimers()
+    v2('/home', ADMIN)
+    renderDock()
+    const today = within(screen.getByRole('group', { name: 'Main' })).getByRole('link', { name: 'Today' })
+    expect(today).toHaveAccessibleDescription('Press and hold to go to any area')
+    holdFor(today)
+    expect(router.go).not.toHaveBeenCalled()
+    const card = screen.getByRole('dialog', { name: 'Go to' })
+    expect(within(card).queryByRole('heading', { name: 'Everywhere' })).toBeNull()
+    const rows = within(card).getAllByRole('button').map((b) => b.textContent)
+    expect(rows.slice(0, 4)).toEqual(['Today', 'People', 'Finance', 'Calendar'])
+    expect(rows).toContain('Settings')
+    expect(within(card).getByRole('button', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
+    fireEvent.click(card.parentElement!.querySelector('[data-go-scrim]')!)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(today).toHaveFocus()
   })
 })

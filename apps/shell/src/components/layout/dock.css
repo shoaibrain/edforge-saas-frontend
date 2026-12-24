@@ -19,7 +19,7 @@ body:has(.ef-savebar, .ef-commit) [data-dock-edge] {
   bottom: 0;
   height: 116px;
   pointer-events: none;
-  background: var(--scroll-edge-bg);
+  background: linear-gradient(var(--scroll-edge-bg), var(--scroll-edge-bg)), var(--scroll-edge-bg);
   -webkit-backdrop-filter: var(--scroll-edge-filter);
   backdrop-filter: var(--scroll-edge-filter);
   -webkit-mask-image: linear-gradient(to top, black 45%, transparent);
@@ -67,6 +67,7 @@ body:has(.ef-savebar, .ef-commit) [data-dock-edge] {
 }
 .ef-dk-lead > svg {
   color: rgb(var(--tint));
+  stroke-width: 2;
 }
 .ef-dock[data-device='phone'] .ef-dk-nm {
   position: absolute;
@@ -368,5 +369,101 @@ body:has(.ef-savebar, .ef-commit) [data-dock-edge] {
   }
   .ef-dk-job:active {
     transform: none;
+  }
+}
+
+/* Go to and Go back to (kit shell.css `.dk-go`, `.dk-card`, `.dk-g`): a card from the foot of the screen
+   over a scrim; on an iPad it stands 400px wide above the dock. */
+.ef-dk-go {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+.ef-dk-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(var(--background-overlay));
+  opacity: 0.32;
+  animation: ef-dk-fade var(--duration-slow) var(--ease-out);
+}
+.dark .ef-dk-scrim,
+[data-theme^='dark'] .ef-dk-scrim {
+  opacity: 0.56;
+}
+.ef-dk-card {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: max(8px, var(--safe-bottom, 0px));
+  box-sizing: border-box;
+  max-height: calc(92% - 8px);
+  overflow-y: auto;
+  padding: 18px 16px 20px;
+  border-radius: var(--radius-sheet);
+  background: rgb(var(--background-secondary));
+  box-shadow: var(--shadow-modal);
+  animation: ef-dk-rise var(--duration-slow) var(--ease-sheet);
+}
+.ef-dk-go[data-device='ipad'] .ef-dk-card {
+  left: calc(50% - 200px);
+  right: auto;
+  width: 400px;
+  bottom: 104px;
+}
+.ef-dk-card h2 {
+  margin: 0 4px 12px;
+  font: 600 20px/26px var(--font-sans);
+  color: rgb(var(--text-primary));
+}
+.ef-dk-card h3 {
+  margin: 18px 4px 8px;
+  font: 600 13px/18px var(--font-sans);
+  color: rgb(var(--text-secondary));
+}
+.ef-dk-group {
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: rgb(var(--background-secondary));
+}
+.ef-dk-g {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 50px;
+  padding: 0 16px;
+  border: 0;
+  background: transparent;
+  color: rgb(var(--text-primary));
+  font: 400 17px/22px var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.ef-dk-g + .ef-dk-g {
+  border-top: 0.5px solid rgb(var(--separator));
+}
+.ef-dk-g-on {
+  font-weight: 600;
+  color: rgb(var(--tint-ink));
+}
+.ef-dk-g:hover,
+.ef-dk-g:focus-visible {
+  background: rgb(var(--background-tertiary));
+  outline: none;
+}
+@keyframes ef-dk-rise {
+  from {
+    transform: translateY(105%);
+  }
+}
+@keyframes ef-dk-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ef-dk-card,
+  .ef-dk-scrim {
+    animation: none;
   }
 }

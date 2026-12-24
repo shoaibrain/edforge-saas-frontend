@@ -45,8 +45,10 @@ import { contextDock, type ContextBase, type ContextDock } from '../../lib/phone
 import { phonePersona, portalPersona } from '../../lib/phone-persona'
 import { PORTAL_PLACES, placeOwning, portalNavGroups } from '../../lib/persona-places'
 import type { NavItemGroup } from '../../config/sidebar-modules'
+import { goBackRows, pageTrail, usePageTrail } from '../../lib/page-trail'
 import { AccountSheet } from './AccountSheet'
 import { DockMore } from './DockMore'
+import { GoCard, type GoRow, type GoSection } from './DockGo'
 
 const NO_GROUPS: NavItemGroup[] = []
 
@@ -88,6 +90,8 @@ function useHold(onHold: () => void) {
 function noMenu(e: MouseEvent) {
   e.preventDefault()
 }
+
+function noop() {}
 
 type DockFit = '' | 'tight' | 'fold'
 
@@ -150,10 +154,20 @@ function PlaceMark({ glyph, icon: Icon, on }: { glyph?: PlaceGlyphId; icon: Luci
   return glyph ? <PlaceGlyph id={glyph} on={on} /> : <Icon aria-hidden="true" strokeWidth={on ? 2.1 : 1.75} />
 }
 
-function DockTab({ tab, active, onPress }: { tab: TabView; active: boolean; onPress: (e: MouseEvent<HTMLAnchorElement>) => void }) {
+function DockTab({ tab, active, onPress, onHold }: {
+  tab: TabView
+  active: boolean
+  onPress: (e: MouseEvent<HTMLAnchorElement>) => void
+  /** Today in the role's own dock: hold it, or press the up arrow, to go anywhere (kit `openGo`). */
+  onHold?: () => void
+}) {
+  const { t } = useTranslation('nav')
   const words = useBadgeWords()
   const label = tab.badge > 0 ? words.label(tab.label, tab.badge) : undefined
+  const hold = useHold(onHold ?? noop)
+  const hintId = useId()
   return (
+    <>
     <Link
       to={tab.href}
       // The dock picks the active place itself; exact keeps the router from also marking Overview on every module page.
@@ -162,10 +176,32 @@ function DockTab({ tab, active, onPress }: { tab: TabView; active: boolean; onPr
       aria-current={active ? 'page' : undefined}
       draggable={false}
       data-dock-tab={tab.id}
-      onPointerDown={() => preloadFor(tab.href)}
-      onContextMenu={noMenu}
+      aria-describedby={onHold ? hintId : undefined}
+      onPointerDown={() => {
+        preloadFor(tab.href)
+        if (onHold) hold.start()
+      }}
+      onPointerUp={onHold ? hold.end : undefined}
+      onPointerLeave={onHold ? hold.end : undefined}
+      onPointerCancel={onHold ? hold.end : undefined}
+      onContextMenu={(e) => {
+        noMenu(e)
+        onHold?.()
+      }}
+      onKeyDown={(e) => {
+        if (onHold && e.key === 'ArrowUp') {
+          e.preventDefault()
+          onHold()
+        }
+      }}
       onFocus={() => preloadFor(tab.href)}
-      onClick={onPress}
+      onClick={(e) => {
+        if (onHold && hold.swallow()) {
+          e.preventDefault()
+          return
+        }
+        onPress(e)
+      }}
       className={cn('ef-dock-tab', FOCUS)}
     >
       <PlaceMark glyph={tab.glyph} icon={tab.icon} on={active} />
@@ -180,15 +216,23 @@ function DockTab({ tab, active, onPress }: { tab: TabView; active: boolean; onPr
         </span>
       )}
     </Link>
+    {onHold && (
+      <span id={hintId} hidden>
+        {t('dock.todayHint')}
+      </span>
+    )}
+    </>
   )
 }
 
 /** The capsule of places: the persona's (Level 1) or a module's four (Level 2). */
-function Capsule({ label, tabs, activeId, tapAllowed, children }: {
+function Capsule({ label, tabs, activeId, tapAllowed, onHoldToday, children }: {
   label: string
   tabs: TabView[]
   activeId: string | null
   tapAllowed: () => boolean
+  /** The role's own dock in the v2 frame: holding its Today opens Go to. */
+  onHoldToday?: () => void
   children?: ReactNode
 }) {
   const press = (e: MouseEvent<HTMLAnchorElement>) => {
@@ -197,7 +241,7 @@ function Capsule({ label, tabs, activeId, tapAllowed, children }: {
   return (
     <div role="group" aria-label={label} data-dock-part="" className="ef-dock-cap ef-glass-clear">
       {tabs.map((tab) => (
-        <DockTab key={tab.id} tab={tab} active={tab.id === activeId} onPress={press} />
+        <DockTab key={tab.id} tab={tab} active={tab.id === activeId} onPress={press} onHold={tab.id === 'today' ? onHoldToday : undefined} />
       ))}
       {children}
     </div>
@@ -283,7 +327,13 @@ function Switcher({ places, onClose, label }: { places: DockPlace[]; onClose: ()
 }
 
 /** Level 2's Today circle: the school house, back to Today; hold it (or press ↑) for the area switch. */
-function TodayCircle({ switcher, to = '/home' }: { switcher: DockPlace[]; to?: string }) {
+function TodayCircle({ switcher, to = '/home', go, device = 'phone' }: {
+  switcher: DockPlace[]
+  to?: string
+  /** The v2 frame: holding Today opens the Go to card (kit `openGo`) instead of the old area switch. */
+  go?: GoSection[] | null
+  device?: DockDevice
+}) {
   const { t } = useTranslation('nav')
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
@@ -298,13 +348,14 @@ function TodayCircle({ switcher, to = '/home' }: { switcher: DockPlace[]; to?: s
   }, [])
 
   useEffect(() => {
-    if (!open) return
+    // The Go to card has its own scrim; only the old area switch closes on a press outside it.
+    if (!open || go) return
     const outside = (e: PointerEvent) => {
       if (!box.current?.contains(e.target as Node)) setOpen(false)
     }
     document.addEventListener('pointerdown', outside)
     return () => document.removeEventListener('pointerdown', outside)
-  }, [open])
+  }, [open, go])
 
   return (
     <div ref={box} data-dock-part="" className="relative flex-none">
@@ -314,14 +365,17 @@ function TodayCircle({ switcher, to = '/home' }: { switcher: DockPlace[]; to?: s
         data-dock-home=""
         aria-label={t('phoneTabs.today')}
         aria-describedby={hintId}
-        aria-haspopup="menu"
+        aria-haspopup={go ? 'dialog' : 'menu'}
         aria-expanded={open}
         aria-keyshortcuts="ArrowUp"
         onPointerDown={hold.start}
         onPointerUp={hold.end}
         onPointerLeave={hold.end}
         onPointerCancel={hold.end}
-        onContextMenu={noMenu}
+        onContextMenu={(e) => {
+          noMenu(e)
+          if (go) setOpen(true)
+        }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowUp') {
             e.preventDefault()
@@ -341,7 +395,8 @@ function TodayCircle({ switcher, to = '/home' }: { switcher: DockPlace[]; to?: s
       <span id={hintId} hidden>
         {t('dock.leadHint')}
       </span>
-      {open && switcher.length > 0 && <Switcher places={switcher} label={t('dock.switcher')} onClose={() => close(true)} />}
+      {open && go && go.some((section) => section.rows.length > 0) && <GoCard title={t('dock.switcher')} sections={go} device={device} onClose={close} />}
+      {open && !go && switcher.length > 0 && <Switcher places={switcher} label={t('dock.switcher')} onClose={() => close(true)} />}
     </div>
   )
 }
@@ -473,10 +528,14 @@ function contextBase(model: DockModel): ContextBase {
 }
 
 /** Back, named with where it goes ("Back to Students"); on an iPad its words show beside the chevron. Cancel, Close and Leave for now draw an ✕. */
-function BackLead({ back, close }: { back: DockBack | null; close: boolean }) {
+function BackLead({ back, close, today, device }: { back: DockBack | null; close: boolean; today: string | null; device: DockDevice }) {
   const { t } = useTranslation('nav')
   const navigate = useNavigate()
+  const router = useRouter()
   const goBack = useGoBack(null)
+  const button = useRef<HTMLButtonElement>(null)
+  const hintId = useId()
+  const [card, setCard] = useState<GoRow[] | null>(null)
   const words = back?.label
   const name = close && words ? words : words ? t('dock.backTo', { place: words }) : t('dock.back')
   const onClick = () => {
@@ -484,15 +543,78 @@ function BackLead({ back, close }: { back: DockBack | null; close: boolean }) {
     else if (back?.href) void navigate({ to: back.href })
     else goBack()
   }
+  // Hold Back (or press the up arrow): Go back to, Today first and the page Back opens last (kit `openTrail`).
+  const openTrail = () => {
+    const todayWord = t('phoneTabs.today')
+    const rows = goBackRows(pageTrail(), words ?? t('dock.back'), todayWord, !!today)
+    setCard(
+      rows.map((row, i) => ({
+        key: `${i}-${row.label}`,
+        label: row.label,
+        onSelect: () => {
+          if (row.back) onClick()
+          else if (row.today && today) void navigate({ to: today })
+          else if (row.href) router.history.push(row.href)
+        },
+      })),
+    )
+  }
+  const hold = useHold(close ? noop : openTrail)
   return (
-    <button type="button" data-dock-part="" data-dock-back="" data-close={close || undefined} aria-label={name} onClick={onClick} className={cn(CIRCLE, 'ef-dk-lead')}>
-      {close ? <X aria-hidden="true" strokeWidth={2} /> : <ChevronLeft aria-hidden="true" strokeWidth={2} />}
-      {words && (
-        <span aria-hidden="true" className="ef-dk-nm">
-          {words}
-        </span>
+    <>
+      <button
+        ref={button}
+        type="button"
+        data-dock-part=""
+        data-dock-back=""
+        data-close={close || undefined}
+        aria-label={name}
+        aria-describedby={close ? undefined : hintId}
+        aria-keyshortcuts={close ? undefined : 'ArrowUp'}
+        onPointerDown={close ? undefined : hold.start}
+        onPointerUp={close ? undefined : hold.end}
+        onPointerLeave={close ? undefined : hold.end}
+        onPointerCancel={close ? undefined : hold.end}
+        onContextMenu={(e) => {
+          noMenu(e)
+          if (!close) openTrail()
+        }}
+        onKeyDown={(e) => {
+          if (!close && e.key === 'ArrowUp') {
+            e.preventDefault()
+            openTrail()
+          }
+        }}
+        onClick={() => {
+          if (hold.swallow()) return
+          onClick()
+        }}
+        className={cn(CIRCLE, 'ef-dk-lead')}
+      >
+        {close ? <X aria-hidden="true" strokeWidth={2} /> : <ChevronLeft aria-hidden="true" strokeWidth={2} />}
+        {words && (
+          <span aria-hidden="true" className="ef-dk-nm">
+            {words}
+          </span>
+        )}
+        {!close && (
+          <span id={hintId} hidden>
+            {t('dock.backHint')}
+          </span>
+        )}
+      </button>
+      {card && (
+        <GoCard
+          title={t('dock.goBackTo')}
+          sections={[{ rows: card }]}
+          device={device}
+          onClose={(refocus) => {
+            setCard(null)
+            if (refocus) button.current?.focus()
+          }}
+        />
       )}
-    </button>
+    </>
   )
 }
 
@@ -511,10 +633,10 @@ function GoToToday({ to }: { to: string }) {
 }
 
 /** Back says where it goes; Go to Today follows it unless Back already goes there or the role has no Today. */
-function BackThenToday({ back, close, today }: { back: DockBack | null; close: boolean; today: string | null }) {
+function BackThenToday({ back, close, today, device }: { back: DockBack | null; close: boolean; today: string | null; device: DockDevice }) {
   return (
     <>
-      <BackLead back={back} close={close} />
+      <BackLead back={back} close={close} today={today} device={device} />
       {today && !close && back?.label !== 'Today' && <GoToToday to={today} />}
     </>
   )
@@ -524,7 +646,7 @@ function BackThenToday({ back, close, today }: { back: DockBack | null; close: b
  * The v2 frame's pushed screen (design 2.0.2): Back leads, then the screen's own buttons, or Search when it
  * has none, on a phone and an iPad alike. (A list choosing rows keeps the old pushed dock: Done and its action.)
  */
-function V2PushedDock({ today }: { today: string | null }) {
+function V2PushedDock({ today, device }: { today: string | null; device: DockDevice }) {
   const chrome = usePhoneChrome()
   const back = usePushedBack(chrome)
   const framed = chrome?.chrome === 'pushed'
@@ -532,7 +654,7 @@ function V2PushedDock({ today }: { today: string | null }) {
   const secondary = framed ? chrome.secondaryAction : undefined
   return (
     <>
-      <BackThenToday back={back ? { label: back.label, href: back.href, onPress: back.onPress } : null} close={false} today={today} />
+      <BackThenToday back={back ? { label: back.label, href: back.href, onPress: back.onPress } : null} close={false} today={today} device={device} />
       {primary || secondary ? (
         <div data-dock-part="" data-dock-group="" data-one={!(primary && secondary) || undefined} className="ef-dock-act ef-glass-clear">
           {secondary && (
@@ -562,7 +684,7 @@ function JobGlyph({ action, device }: { action: DockJobAction; device: DockDevic
 }
 
 /** The pieces a list or a record lays in the dock (lib/phone-context-dock), drawn in order. */
-function ContextPieces({ dock, place, model, device, tapAllowed, account, today, skipTo }: {
+function ContextPieces({ dock, place, model, device, tapAllowed, account, today, skipTo, go, onHoldToday }: {
   dock: ContextDock
   place: PagePlace
   model: DockModel
@@ -572,6 +694,10 @@ function ContextPieces({ dock, place, model, device, tapAllowed, account, today,
   today: string
   /** The role's Today, for Go to Today after Back; null when the role has none. */
   skipTo: string | null
+  /** What holding Today lists (kit `openGo`). */
+  go: GoSection[] | null
+  /** Your own places' Today tab: hold it for Go to. */
+  onHoldToday?: () => void
 }) {
   const { t } = useTranslation('nav')
   const words = (job: string) => fillJob(job, place.values)
@@ -581,9 +707,9 @@ function ContextPieces({ dock, place, model, device, tapAllowed, account, today,
       {dock.pieces.map((piece) => {
         switch (piece.kind) {
           case 'today':
-            return <TodayCircle key="today" switcher={model.level === 'module' ? model.switcher : []} to={today} />
+            return <TodayCircle key="today" switcher={model.level === 'module' ? model.switcher : []} to={today} go={go} device={device} />
           case 'back':
-            return <BackThenToday key="back" back={piece.back} close={piece.close} today={skipTo} />
+            return <BackThenToday key="back" back={piece.back} close={piece.close} today={skipTo} device={device} />
           case 'tabs':
             return places ? (
               <Capsule
@@ -592,6 +718,7 @@ function ContextPieces({ dock, place, model, device, tapAllowed, account, today,
                 tabs={places.places.map((p) => ({ id: p.id, href: p.href, icon: p.icon, glyph: p.glyph, label: t(`phoneTabs.${p.labelKey}`), badge: p.badge }))}
                 activeId={places.activeId}
                 tapAllowed={tapAllowed}
+                onHoldToday={places.level === 'root' ? onHoldToday : undefined}
               />
             ) : null
           case 'pill': {
@@ -655,6 +782,8 @@ function ContextPieces({ dock, place, model, device, tapAllowed, account, today,
 
 export function Dock({ device }: { device: DockDevice }) {
   const { t, i18n } = useTranslation('nav')
+  const navigate = useNavigate()
+  const [goOpen, setGoOpen] = useState(false)
   const location = useRouterState({ select: (s) => s.location })
   const pathname = location.pathname
   const user = useAuthStore((s) => s.user)
@@ -714,6 +843,21 @@ export function Dock({ device }: { device: DockDevice }) {
   useLayoutEffect(() => setDockOwnsBack(ownsBack), [ownsBack])
   useLayoutEffect(() => () => setDockOwnsBack(false), [])
   const todayRoute = role ? routeOnUat('today', role) : null
+  // The pages you came through, for holding Back (design 2.0.2).
+  usePageTrail(location.href, todayRoute)
+  // Hold Today (kit `openGo`): the area's places, then every place; on your own dock, one list with where you are ticked.
+  const go = useMemo<GoSection[] | null>(() => {
+    if (!role) return null
+    const row = (p: DockPlace, on: boolean): GoRow => ({ key: p.id, label: t(`phoneTabs.${p.labelKey}`), on, onSelect: () => void navigate({ to: p.href }) })
+    if (derived.level === 'module')
+      return [
+        { rows: derived.places.map((p) => row(p, p.id === derived.activeId)) },
+        { heading: t('dock.everywhere'), rows: derived.switcher.map((p) => row(p, false)) },
+      ]
+    if (derived.level === 'root') return [{ rows: (derived.goTo ?? []).map((p) => row(p, p.id === derived.activeId)) }]
+    return null
+  }, [role, derived, t, navigate])
+  const holdToday = useCallback(() => setGoOpen(true), [])
   const placesKey = `${model.level === 'root' || model.level === 'module' ? model.places.map((p) => p.id).join() : ''}|${ctx ? ctx.pieces.map((p) => p.kind).join() : ''}`
   const fit = useDockFit(row, device, `${model.level}|${placesKey}|${i18n.language}|${searchAvailable}`)
   // One account sheet on every level, hidden dock included: a module's set-up row and a setup
@@ -744,27 +888,38 @@ export function Dock({ device }: { device: DockDevice }) {
         className={cn('ef-dock', fit && `dk-${fit}`, look && `ef-look-${look}`, frost && 'ef-frost')}
       >
         {ctx && place && (
-          <ContextPieces dock={ctx} place={place} model={model} device={device} tapAllowed={tapAllowed} account={account} today={todayRoute || '/home'} skipTo={todayRoute} />
+          <ContextPieces dock={ctx} place={place} model={model} device={device} tapAllowed={tapAllowed} account={account} today={todayRoute || '/home'} skipTo={todayRoute} go={go} onHoldToday={go ? holdToday : undefined} />
         )}
         {!ctx && model.level === 'root' && (
           <>
-            <Capsule label={t('tabBar.label')} tabs={views(model.places)} activeId={model.activeId} tapAllowed={tapAllowed} />
+            <Capsule label={t('tabBar.label')} tabs={views(model.places)} activeId={model.activeId} tapAllowed={tapAllowed} onHoldToday={go ? holdToday : undefined} />
             <SearchCircle />
             <MeCircle open={account.open} onOpen={account.onOpen} />
           </>
         )}
         {!ctx && model.level === 'module' && (
           <>
-            <TodayCircle switcher={model.switcher} />
+            <TodayCircle switcher={model.switcher} go={go} device={device} />
             <Capsule label={t('dock.sections', { module: t(`phoneTabs.${model.module}`) })} tabs={views(model.places)} activeId={model.activeId} tapAllowed={tapAllowed} />
             <SearchCircle />
             {device === 'ipad' && <MeCircle open={account.open} onOpen={account.onOpen} />}
           </>
         )}
-        {pushedCtx && <V2PushedDock today={todayRoute} />}
+        {pushedCtx && <V2PushedDock today={todayRoute} device={device} />}
         {!ctx && !pushedCtx && model.level === 'pushed' && <PushedDock parent={model.parent} device={device} />}
         {!ctx && model.level === 'portal' && <PortalDock pathname={pathname} tapAllowed={tapAllowed} account={account} />}
         {sheet}
+        {goOpen && go && (
+          <GoCard
+            title={t('dock.switcher')}
+            sections={go}
+            device={device}
+            onClose={(refocus) => {
+              setGoOpen(false)
+              if (refocus) row.current?.querySelector<HTMLElement>('[data-dock-tab="today"]')?.focus()
+            }}
+          />
+        )}
       </div>
     </>
   )
