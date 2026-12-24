@@ -1,6 +1,6 @@
 /* Display (A-15): the Display view of the account menu and sheet, ported from the kit's shell.css. Appearance,
    Contrast and Glass are each a row of named previews drawn in the real colours; one tap changes the app. */
-.am-dview { display: flex; flex-direction: column; gap: 14px; padding: 4px 2px 2px; }
+.am-dview { display: flex; flex-direction: column; gap: 14px; padding: 4px 2px 2px; font-size: 14px; line-height: 22px; }
 .am-set .am-gh { margin: 0 4px 6px; }
 .am-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .am-tile { appearance: none; border: 0; background: transparent; font: inherit; color: rgb(var(--text-secondary)); padding: 4px 4px 2px; border-radius: 14px; display: flex; flex-direction: column; align-items: stretch; gap: 6px; cursor: pointer; min-width: 0; }
@@ -12,7 +12,8 @@
 .am-tile[aria-disabled="true"]:hover .pv { box-shadow: 0 0 0 .5px var(--glass-edge); }
 .am-tn { font-size: 13px; line-height: 18px; text-align: center; overflow-wrap: anywhere; }
 .ef-touch .am-tn { font-size: 15px; line-height: 20px; }
-.am-dview .am-note { margin: 6px 4px 0; }
+.am-dview .am-note { margin: 6px 4px 0; font-size: 12px; line-height: 16px; color: rgb(var(--text-secondary)); }
+.ef-touch .am-dview .am-note { font-size: 13px; line-height: 18px; }
 .am-saved { margin: 0 4px 4px; font-size: 12px; line-height: 16px; color: rgb(var(--text-secondary)); }
 .ef-touch .am-saved { font-size: 13px; line-height: 18px; }
 /* Previews: a small page in the real colours. */
