@@ -106,3 +106,8 @@ export interface StaffActivity {
   /** By the school's calendar day; `earlier` also when they never signed in. Left out until the school uses it, so say nothing. */
   activityBand?: 'now' | 'today' | 'yesterday' | 'earlier'
 }
+
+/** Asked of the backend for release 3: on `GET /staff/summary`, the school's staff leave requests still pending. Left out when they couldn't be read. */
+export interface WaitingLeave {
+  leaveWaiting?: number
+}
