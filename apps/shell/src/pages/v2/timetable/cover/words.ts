@@ -1,5 +1,5 @@
 /**
- * Cover a class in words (design 2.0.2 academics-timetable-cover). A person is
+ * Cover a class in words (design 2.0.4 academics-timetable-cover). A person is
  * named, never given a pronoun (RULINGS-build 01:57), and the reason for an
  * absence never shows, only that the class needs cover (D-19).
  */
@@ -80,7 +80,7 @@ export function freeLine(s: CoverFreeStaff, askedAt?: string): string {
 export const FREE_TITLE = 'Free this period'
 export const FREE_FOOT = 'Ordered by who knows the class. Teachers with a lesson this period are left out.'
 export const noneFree = (periodName: string | null) => (periodName ? `No teacher is free in ${periodName}.` : 'No teacher is free this period.')
-export const OFFLINE = 'You’re offline. Ask and assign send when you’re back.'
+export const OFFLINE = 'No internet. Ask and assign send when you’re back.'
 export const LOAD_FAILED = 'Who is free this period couldn’t load'
 export const DENY = { title: 'Covers are set by the school’s leaders', who: 'Ask your principal to find a cover.' }
 export const NEXT_TITLE = 'What happens next'

@@ -385,6 +385,10 @@ export interface CoverOffer extends CoverPeriod {
   /** Asked: the last time the ask went out again. */
   remindedAt?: string | null
   version: number
+  /** The accepted cover that was cancelled (edforge PR 2582, release 4); the offer then reads `withdrawn`. */
+  released?: { staffId: string; name: string | null; acceptedAt: string; releasedAt: string } | null
+  /** `release` only: whether the message to the substitute was queued. */
+  substituteNotified?: boolean
 }
 
 export interface CoverOffers {
@@ -403,8 +407,8 @@ export interface CreateCoverOffer {
   assign?: string
 }
 
-/** `accept` and `withdraw` are in PR 2461; `assign`, `release` and `remind` are asked. */
-export type CoverOfferAction = { action: 'accept' | 'withdraw' | 'release' | 'remind' } | { action: 'assign'; staffId: string }
+/** `accept` and `withdraw` are in PR 2461, `release` in PR 2582; `assign` and `remind` are asked. */
+export type CoverOfferAction = { action: 'accept' | 'withdraw' | 'remind' } | { action: 'release'; version?: number } | { action: 'assign'; staffId: string }
 
 /** Where a room sits, who it suits and why it is out of use. PR 2474 at efa59d9765a400fb9ee301296e2ba9c02747632b, with the four below. */
 export interface RoomFacts {

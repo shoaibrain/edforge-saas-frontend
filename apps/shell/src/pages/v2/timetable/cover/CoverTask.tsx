@@ -13,6 +13,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { Check, CircleCheck, WifiOff } from 'lucide-react'
 import {
   Avatar,
+  Button,
   EmptyLine,
   InlineAlert,
   PageHead,
@@ -81,7 +82,7 @@ const atClock = (iso: string, timeZone: string | undefined) => clock(hhmmIn(time
 type Act = 'ask' | 'assign' | 'release'
 
 /** `waitingFor`: not a failed save; one ask already waits on someone else, so this one can't go. */
-type Failed = { act: Act; who: string; staffId?: string; reminder?: boolean; waitingFor?: string }
+type Failed = { act: Act; who: string; staffId?: string; reminder?: boolean; waitingFor?: string; final?: boolean }
 
 export interface CoverTaskProps {
   schoolId: string
@@ -139,7 +140,7 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
   // and nothing but a failed release is ever retried as a release.
   const landed = lastFailed?.act === 'ask' && !lastFailed.reminder && !!lastFailed.staffId && !!askedOf(lastFailed.staffId)
   const failed = lastFailed && !landed && (lastFailed.act === 'release') === !!taken ? lastFailed : null
-  const retry = failed && !failed.waitingFor ? failed.act : null
+  const retry = failed && !failed.waitingFor && !failed.final ? failed.act : null
   const waitingNames = () => open?.offeredTo.map((t) => t.name).filter(Boolean).join(' and ') || 'someone else'
 
   const title = head ? coverTitle(head) : 'Cover a class'
@@ -186,19 +187,20 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
   const fail = (tried: Failed) => (error: unknown) => {
     const { code } = readApiError(error)
     // Someone else got there first: the offers read says who, so the sheet shows it.
-    if (code === 'COVER_OFFER_TAKEN' || code === 'COVER_ALREADY_COVERED' || code === 'COVER_OFFER_EXISTS' || code === 'COVER_OFFER_WITHDRAWN') {
+    if (code === 'COVER_OFFER_TAKEN' || code === 'COVER_ALREADY_COVERED' || code === 'COVER_OFFER_EXISTS' || code === 'COVER_OFFER_WITHDRAWN' || code === 'COVER_OFFER_CHANGED') {
       offers.refetch()
       free.refetch()
       if (code === 'COVER_OFFER_EXISTS') setFailed({ ...tried, waitingFor: waitingNames() })
       return
     }
-    setFailed(tried)
+    // Only the arranger or an admin may cancel, and only until the period ends: trying again can't help.
+    setFailed(code === 'COVER_RELEASE_NOT_ARRANGER' || code === 'COVER_PERIOD_ENDED' ? { ...tried, final: true } : tried)
   }
 
   const run = (what: Act) => {
     setFailed(null)
     if (what === 'release') {
-      if (taken) act.mutate({ offerId: taken.offerId, action: 'release' }, { onError: fail({ act: 'release', who: taken.substitute?.name ?? '' }) })
+      if (taken) act.mutate({ offerId: taken.offerId, action: 'release', version: taken.version }, { onError: fail({ act: 'release', who: taken.substitute?.name ?? '' }) })
       return
     }
     if (!pick) return
@@ -212,13 +214,15 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
       return
     }
     const onSuccess = (o: CoverOffer) =>
-      showHigToast({ message: `${name} is covering ${head ? coverTitle(head, true).replace(/^Cover /, '') : 'the class'}`, onUndo: () => act.mutate({ offerId: o.offerId, action: 'release' }) })
+      showHigToast({ message: `${name} is covering ${head ? coverTitle(head, true).replace(/^Cover /, '') : 'the class'}`, onUndo: () => act.mutate({ offerId: o.offerId, action: 'release', version: o.version }) })
     if (open) act.mutate({ offerId: open.offerId, action: 'assign', staffId: pick.staffId }, { onSuccess, onError: fail(tried) })
     else offer.mutate({ sectionId, classPeriodId, staffIds: [pick.staffId], assign: pick.staffId }, { onSuccess, onError: fail(tried) })
   }
   const busy = offer.isPending || act.isPending
   // Nothing failed to save, so the commit keeps its own word: the reason sits on the foot's line.
-  const notSent = failed?.waitingFor ? <span role="status">{`Couldn’t ask. Still waiting for ${failed.waitingFor}.`}</span> : undefined
+  const waitingLine = failed?.waitingFor ? <span role="status">{`Couldn’t ask. Still waiting for ${failed.waitingFor}.`}</span> : undefined
+  // Trying again can't help, so the commit keeps its own word and the line only says what happened.
+  const notSent = failed?.final ? <span role="status"><b>Couldn’t undo it.</b> The cover stays.</span> : waitingLine
   const failLine = failed && !notSent ? (
     <>
       <b>{failed.act === 'assign' ? 'Couldn’t assign it.' : failed.act === 'ask' ? 'Couldn’t ask.' : 'Couldn’t undo it.'}</b>{' '}
@@ -238,7 +242,14 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
       <>
         {offline}
         <InlineAlert variant="neutral" icon={<CircleCheck aria-hidden="true" className="h-4.5 w-4.5" />} className="mb-5">
-          {head ? coveredBanner(sub, head) : `${sub} is covering the class.`}
+          <span className="flex items-center gap-3">
+            <span className="min-w-0 flex-1">{head ? coveredBanner(sub, head) : `${sub} is covering the class.`}</span>
+            {head?.endTime && now >= head.endTime ? null : (
+              <Button variant="plain" size="sm" className="-my-1.5 flex-none" disabled={busy} onClick={() => run('release')}>
+                Undo
+              </Button>
+            )}
+          </span>
         </InlineAlert>
         <Group title={NEXT_TITLE} lined>
           <Row lead={<Avatar name={sub} personId={taken.substitute.staffId} personKind="staff" size="md" />} title={sub} sub={head ? theirNext(sub, head) : undefined} />
@@ -246,9 +257,8 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
         </Group>
       </>,
       <TaskCommit
-        outcome={`Covered at ${atClock(taken.substitute.acceptedAt, tz)}`}
-        failed={failLine}
-        quiet={{ label: 'Undo', onPress: () => run('release') }}
+        outcome={notSent ?? `Covered at ${atClock(taken.substitute.acceptedAt, tz)}`}
+        failed={notSent ? undefined : failLine}
         commit={{ label: retry ? 'Try again' : 'Done', onPress: retry ? () => run('release') : leave }}
         busy={busy ? 'Saving…' : undefined}
       />,

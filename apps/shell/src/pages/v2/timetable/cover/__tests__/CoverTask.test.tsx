@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import type { CoverOffer, CoverOfferAction } from '@edforge/api-client/hooks'
 import { coverFree, drawnOffer } from '../../../../../../../../test-utils/mocks/sample-school-cover'
@@ -36,7 +36,12 @@ const task = () => <CoverTask schoolId="s" sectionId={period.sectionId} classPer
 const press = (name: RegExp | string) => fireEvent.click(screen.getByRole('button', { name }))
 const pick = (name: string | null) => fireEvent.click(screen.getByRole('radio', { name: new RegExp(name ?? '') }))
 
-beforeEach(() => Object.assign(server, { offers: [], toasts: [], posted: [], patched: [], fail: null }))
+beforeEach(() => {
+  // The sheet's own morning: the period still runs, so an accepted cover can be cancelled.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-02-10T10:48:00-07:00') })
+  Object.assign(server, { offers: [], toasts: [], posted: [], patched: [], fail: null })
+})
+afterEach(() => vi.useRealTimers())
 
 describe('Cover a class: what a failed or repeated save leaves behind', () => {
   it('a failed Assign that did land shows the cover, with Done and no retry that would undo it', () => {
@@ -71,5 +76,28 @@ describe('Cover a class: what a failed or repeated save leaves behind', () => {
     press('Ask again')
     expect(server.patched).toEqual([{ offerId: 'cover-0', action: 'remind' }])
     expect(server.toasts).toEqual([{ message: `Asked ${free[0].name} again` }])
+  })
+
+  it('Undo in the banner cancels an accepted cover at the version on screen', () => {
+    server.offers = [drawnOffer('covered')]
+    render(task())
+    press('Undo')
+    expect(server.patched).toEqual([{ offerId: server.offers[0].offerId, action: 'release', version: server.offers[0].version }])
+  })
+
+  it.each(['COVER_RELEASE_NOT_ARRANGER', 'COVER_PERIOD_ENDED'])('%s keeps the cover and offers no retry', (code) => {
+    server.offers = [drawnOffer('covered')]
+    server.fail = code
+    render(task())
+    press('Undo')
+    expect(screen.getByText('Couldn’t undo it.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+  })
+
+  it('has no Undo once the period has ended', () => {
+    vi.setSystemTime(new Date('2027-02-10T11:00:00-07:00'))
+    server.offers = [drawnOffer('covered')]
+    render(task())
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
   })
 })
