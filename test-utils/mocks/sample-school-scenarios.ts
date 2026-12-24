@@ -53,6 +53,21 @@ const savedThenOffline = students(({ request }) => {
   const rows = [...studentsListed('leader').map((s) => studentListItem(s, 'leader', include)), ...secondRecords(include)]
   return HttpResponse.json({ items: rows, hasMore: true, lastEvaluatedKey: String(rows.length), total: rows.length })
 })
+/** The design's "big": 2,412 students, the school's own read over again under new names. */
+export const BIG_SCHOOL = 2412
+const bigSchool = students(({ request }) => {
+  const include = new Set((new URL(request.url).searchParams.get('include') ?? '').split(',').filter(Boolean))
+  const own = studentsListed('leader').map((s) => studentListItem(s, 'leader', include))
+  const rows = Array.from({ length: BIG_SCHOOL }, (_, i) => {
+    const copy = Math.floor(i / own.length)
+    const row = own[i % own.length]
+    if (!copy) return row
+    // Another student's last name, so no two copies stand side by side in the list as one person.
+    const { lastName } = own[(i + copy * 37) % own.length]
+    return { ...row, studentId: relatedId(row.studentId, `b${String(copy).padStart(7, '0')}`), lastName, fullName: `${row.firstName} ${lastName}` }
+  })
+  return HttpResponse.json({ items: rows, hasMore: false, total: rows.length })
+})
 const ROLL = 'academics-classes-rollcall'
 const CLASSES = 'academics-classes-list'
 const scores = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/exams/:examId/scores', answer)
@@ -186,6 +201,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${STUDENTS}:default`]: [],
   [`${STUDENTS}:to-fix`]: [],
   [`${STUDENTS}:enrollments`]: [],
+  [`${STUDENTS}:big`]: [bigSchool],
   [`${STUDENTS}:empty`]: [students(() => HttpResponse.json({ items: [], hasMore: false, total: 0 }))],
   [`${STUDENTS}:error`]: [students(() => HttpResponse.json({ message: 'Students could not be read' }, { status: 500 }))],
   [`${STUDENTS}:no-access`]: [students(() => HttpResponse.json({ message: 'Forbidden' }, { status: 403 }))],
