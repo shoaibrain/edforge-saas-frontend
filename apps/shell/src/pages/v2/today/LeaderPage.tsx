@@ -54,6 +54,11 @@ function pill(a: { label: string; to: string } | undefined, href: PlaceHref) {
   return a && to ? <OverviewPill href={to}>{a.label}</OverviewPill> : undefined
 }
 
+function openOf(a: { label: string; to: string } | undefined, href: PlaceHref) {
+  const to = a && href(a.to)
+  return a && to ? { href: to, label: a.label } : undefined
+}
+
 function footOf(f: { text?: string; label: string; to: string; aria: string } | undefined, href: PlaceHref) {
   const to = f && href(f.to)
   return f && to ? { text: f.text, label: f.label, to, aria: f.aria } : undefined
@@ -176,7 +181,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
         return to ? [{ key: j.key, label: j.label, to, icon: GLYPH[j.glyph] }] : []
       }),
       needs: ([[exams, ACADEMICS_TILE], [need, FINANCE_TILE]] as const).flatMap(([n, tile]: readonly [NeedWords | null, ReactNode]) =>
-        n ? [{ key: n.key, tile, title: n.title, sub: n.sub, subTone: n.subTone, action: pill(n.action, href) }] : []),
+        n ? [{ key: n.key, tile, title: n.title, sub: n.sub, subTone: n.subTone, action: pill(n.action, href), open: openOf(n.action, href) }] : []),
       blocks: desk
         ? [{
             key: 'counter', title: desk.title, summary: desk.summary, foot: footOf(desk.foot, href),

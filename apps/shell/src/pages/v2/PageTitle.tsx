@@ -11,7 +11,7 @@ import { useTouchWide } from '@/hooks/useTouchWide'
 export function PageTitle({ title, line }: { title: ReactNode; line?: ReactNode }) {
   const phone = useIsPhone()
   const tablet = useTouchWide()
-  if (phone) return line ? <p className="mb-5 mt-0 text-phone-subhead leading-5.5 text-text-secondary">{line}</p> : null
+  if (phone) return line ? <p className="mb-3 mt-0 text-phone-subhead leading-5.5 text-text-secondary">{line}</p> : null
   return (
     <div className="pb-5 pt-2">
       <h1

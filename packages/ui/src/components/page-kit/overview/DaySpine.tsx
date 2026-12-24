@@ -147,7 +147,7 @@ export function DaySpine({ label, rows, nowWord, className }: DaySpineProps) {
               </div>
               <div className={cn('flex min-w-0 flex-col gap-2 pb-3.5 pt-2.5 phone:col-start-2 phone:row-start-2 phone:pt-2', r.st === 'now' && 'pb-5.5')}>
                 {r.quiet && (
-                  <p className={cn('mb-0 mt-1 text-phone-subhead leading-5.5 text-text-secondary', r.st !== 'now' && r.st !== 'next' && 'text-sm')}>{r.quiet}</p>
+                  <p className={cn('mb-0 mt-1 text-phone-subhead text-text-secondary', r.st !== 'now' && r.st !== 'next' && 'text-sm', 'leading-5.5')}>{r.quiet}</p>
                 )}
                 {r.items.map((it) => (
                   <Item key={it.key} it={it} st={r.st} />
