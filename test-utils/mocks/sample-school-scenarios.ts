@@ -185,6 +185,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${STUDENT_TODAY}:empty`]: [http.get(`${A}/classwork`, () => HttpResponse.json({ topics: [], items: [] }))],
   [`${STUDENT_TODAY}:loading`]: [http.get(`${A}/sections`, held)],
   [`${STUDENT_TODAY}:error`]: [http.get(`${A}/sections`, ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? failed('Timetable')() : undefined))],
+  // Reached by opening a panel, coming back or going offline; the sample school has no larger twin for `big`.
+  ...Object.fromEntries(['big', 'offline', 'panel', 'returned'].map((s) => [`${TODAY_PAGE}:${s}`, []])),
   // The office's Today can't read the payments; a leader's Staff away can't read the staff summary, and the day keeps the names and marks.
   [`${TODAY_PAGE}:error`]: [
     http.get(`${A}/sections`, ({ request }) => {
