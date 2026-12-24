@@ -1,7 +1,7 @@
 /**
  * The account on a phone (N-3, D-17): one account design in a sheet from the
- * account circle. You, the school only with more than one, Appearance and
- * Contrast as one-line rows opening a solid pop-up, Language as its own page,
+ * account circle. You, the school only with more than one, Display and
+ * language (the Display view, ending with Language as its own page),
  * Settings, Sign out. A real router on the window's history, because a row
  * that leaves replaces the sheet's entry (SH-01) and its page's "‹ Account"
  * goes back to the page the sheet was opened over, with the sheet showing
@@ -134,12 +134,12 @@ beforeEach(async () => {
 })
 
 describe('AccountSheet: the rows', () => {
-  it('you, Appearance, Language, Settings and Sign out; no school row at one school', async () => {
+  it('you, Display and language, Settings and Sign out; no school row at one school', async () => {
     const sheet = await openSheet(PERSONAS.principal)
     expect(within(sheet).getByRole('heading', { level: 2, name: 'Your account' })).toBeInTheDocument()
     expect(within(sheet).getByRole('link', { name: /Prem|Principal/ })).toHaveAttribute('href', '/settings/account')
-    expect(within(sheet).getByRole('button', { name: /^Appearance/ })).toHaveTextContent('Light')
-    expect(within(sheet).getByRole('button', { name: /^Language/ })).toHaveTextContent('English')
+    expect(within(sheet).getByRole('button', { name: /^Display and language/ })).toHaveTextContent('Light')
+    expect(within(sheet).queryByRole('button', { name: /^Language/ })).not.toBeInTheDocument()
     expect(within(sheet).getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings')
     expect(within(sheet).getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
     expect(within(sheet).queryByRole('button', { name: /^School/ })).not.toBeInTheDocument()
@@ -193,103 +193,58 @@ describe('AccountMenu: the desktop menu', () => {
   })
 })
 
-describe('AccountSheet: Contrast pop-up', () => {
-  it('Contrast sits under Appearance as the same pop-up with a check, saved on this device (FS-4)', async () => {
+describe('AccountSheet: Display (A-15)', () => {
+  afterEach(() => {
+    useThemeStore.getState().setContrast('standard')
+    useThemeStore.getState().setGlass('clear')
+  })
+
+  it('opens the Display view: Appearance, Contrast and Glass, each one tap, saved on this device', async () => {
     useThemeStore.getState().setContrast('system')
-    try {
-      const sheet = await openSheet(PERSONAS.teacher)
-      const appearance = within(sheet).getByRole('button', { name: /^Appearance/ })
-      const row = within(sheet).getByRole('button', { name: /^Contrast/ })
-      expect(appearance.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-      expect(row).toHaveAttribute('aria-haspopup', 'menu')
-      expect(row).toHaveTextContent('Automatic')
-      fireEvent.click(row)
-      const menu = within(sheet).getByRole('menu', { name: 'Contrast' })
-      expect(within(menu).getAllByRole('menuitemradio').map((o) => o.textContent)).toEqual([
-        'AutomaticFollows this device',
-        'Standard',
-        'MoreStronger lines and solid bars',
-      ])
-      expect(within(menu).getByRole('menuitemradio', { name: /^Automatic/ })).toHaveAttribute('aria-checked', 'true')
-      expect(within(menu).getByText('Saved on this device.')).toBeInTheDocument()
-      fireEvent.click(within(menu).getByRole('menuitemradio', { name: /^More/ }))
-      expect(useThemeStore.getState().contrast).toBe('more')
-      expect(document.documentElement.dataset.theme).toMatch(/-more-contrast$/)
-      expect(JSON.parse(localStorage.getItem('edforge-theme')!).state.contrast).toBe('more')
-      expect(row).toHaveTextContent('More')
-    } finally {
-      useThemeStore.getState().setContrast('standard')
-    }
-  })
-})
-
-describe('AccountSheet: a pop-up stays inside the sheet (A-3)', () => {
-  const rowAt = (top: number, bottom: number) => {
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      return (this.classList.contains('am-pw') ? { top, bottom, left: 0, right: 0, width: 0, height: bottom - top } : { top: 0, bottom: 800, left: 0, right: 0, width: 0, height: 800 }) as DOMRect
-    })
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
-      return this.classList.contains('am-pop') ? 190 : 0
-    })
-  }
-  afterEach(() => vi.restoreAllMocks())
-
-  it('opens above its row when there is room', async () => {
-    rowAt(500, 548)
     const sheet = await openSheet(PERSONAS.teacher)
-    fireEvent.click(within(sheet).getByRole('button', { name: /^Contrast/ }))
-    const menu = within(sheet).getByRole('menu', { name: 'Contrast' })
-    expect(menu.parentElement).toHaveClass('up')
-    expect(menu.style.top).toBe('')
-  })
-
-  it('opens below its row when the sheet is too short above it, so the checked choice is never cut off', async () => {
-    rowAt(120, 168)
-    const sheet = await openSheet(PERSONAS.teacher)
-    fireEvent.click(within(sheet).getByRole('button', { name: /^Contrast/ }))
-    const menu = within(sheet).getByRole('menu', { name: 'Contrast' })
-    expect(menu.parentElement).not.toHaveClass('up')
-    expect(within(menu).getByRole('menuitemradio', { name: /^Standard/ })).toHaveAttribute('aria-checked', 'true')
-  })
-
-  it('pins to the sheet’s top edge when it fits neither above nor below', async () => {
-    rowAt(150, 700)
-    const sheet = await openSheet(PERSONAS.teacher)
-    fireEvent.click(within(sheet).getByRole('button', { name: /^Contrast/ }))
-    const menu = within(sheet).getByRole('menu', { name: 'Contrast' })
-    expect(menu.style.top).toBe('-142px')
-    expect(menu.style.bottom).toBe('auto')
-  })
-})
-
-describe('AccountSheet: Appearance pop-up', () => {
-  it('opens a menu with a check on the current choice and "Saved on this device."', async () => {
-    const sheet = await openSheet(PERSONAS.teacher)
-    const row = within(sheet).getByRole('button', { name: /^Appearance/ })
-    expect(row).toHaveAttribute('aria-haspopup', 'menu')
+    const row = within(sheet).getByRole('button', { name: /^Display/ })
+    expect(row).toHaveTextContent('Light')
     fireEvent.click(row)
-    const menu = within(sheet).getByRole('menu', { name: 'Appearance' })
-    expect(within(menu).getAllByRole('menuitemradio').map((o) => o.textContent)).toEqual(['AutomaticFollows this device', 'Light', 'Dark'])
-    expect(within(menu).getByRole('menuitemradio', { name: 'Light' })).toHaveAttribute('aria-checked', 'true')
-    expect(within(menu).getByText('Saved on this device.')).toBeInTheDocument()
-    fireEvent.click(within(menu).getByRole('menuitemradio', { name: 'Dark' }))
+    expect(within(sheet).getByRole('heading', { level: 2, name: 'Display' })).toBeInTheDocument()
+    const appearance = within(sheet).getByRole('radiogroup', { name: 'Appearance' })
+    expect(within(appearance).getAllByRole('radio').map((o) => o.textContent)).toEqual(['Automatic', 'Light', 'Dark'])
+    expect(within(appearance).getByRole('radio', { name: 'Light' })).toHaveAttribute('aria-checked', 'true')
+    const contrast = within(sheet).getByRole('radiogroup', { name: 'Contrast' })
+    expect(within(contrast).getByRole('radio', { name: 'Automatic' })).toHaveAttribute('aria-checked', 'true')
+    const glass = within(sheet).getByRole('radiogroup', { name: 'Glass' })
+    expect(within(glass).getAllByRole('radio').map((o) => o.textContent)).toEqual(['Clear', 'Tinted', 'Solid'])
+    expect(within(sheet).getByText('How much of the page shows through the dock and the bars.')).toBeInTheDocument()
+    expect(within(sheet).getByText('Saved on this device.')).toBeInTheDocument()
+
+    fireEvent.click(within(appearance).getByRole('radio', { name: 'Dark' }))
     expect(useThemeStore.getState().theme).toBe('dark')
-    expect(within(sheet).queryByRole('menu', { name: 'Appearance' })).not.toBeInTheDocument()
-    expect(row).toHaveTextContent('Dark')
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    fireEvent.click(within(glass).getByRole('radio', { name: 'Tinted' }))
+    expect(document.documentElement).toHaveClass('ef-glass-tinted')
+    expect(within(glass).getByRole('radio', { name: 'Tinted' })).toHaveAttribute('aria-checked', 'true')
+    expect(JSON.parse(localStorage.getItem('edforge-theme')!).state).toMatchObject({ theme: 'dark', glass: 'tinted' })
   })
 
-  it('Escape closes the pop-up and keeps the sheet', async () => {
+  it('more contrast keeps the glass solid and says so', async () => {
+    useThemeStore.getState().setGlass('tinted')
     const sheet = await openSheet(PERSONAS.teacher)
-    fireEvent.click(within(sheet).getByRole('button', { name: /^Appearance/ }))
-    fireEvent.keyDown(within(sheet).getByRole('menu', { name: 'Appearance' }), { key: 'Escape' })
-    expect(within(sheet).queryByRole('menu', { name: 'Appearance' })).not.toBeInTheDocument()
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Display/ }))
+    fireEvent.click(within(within(sheet).getByRole('radiogroup', { name: 'Contrast' })).getByRole('radio', { name: 'More' }))
+    const glass = within(sheet).getByRole('radiogroup', { name: 'Glass' })
+    expect(within(glass).getByRole('radio', { name: 'Solid' })).toHaveAttribute('aria-checked', 'true')
+    expect(within(glass).getByRole('radio', { name: 'Clear' })).toHaveAttribute('aria-disabled', 'true')
+    expect(within(glass).getByRole('radio', { name: 'Tinted' })).toHaveAttribute('aria-checked', 'false')
+    expect(within(sheet).getByText('More contrast keeps bars and the dock solid.')).toBeInTheDocument()
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Back to your account' }))
+    expect(within(sheet).getByRole('button', { name: /^Display/ })).toHaveTextContent('Light, more contrast')
   })
 })
 
 describe('AccountSheet: the language page (LG-1)', () => {
   it('pushes a page of languages by their own names, and choosing one saves it to the account', async () => {
     const sheet = await openSheet(PERSONAS.teacher)
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Display/ }))
+    expect(within(sheet).getByRole('button', { name: /^Language/ })).toHaveTextContent('English')
     fireEvent.click(within(sheet).getByRole('button', { name: /^Language/ }))
     expect(within(sheet).getByRole('heading', { level: 2, name: 'Language' })).toBeInTheDocument()
     expect(within(sheet).getByRole('searchbox', { name: 'Search languages' })).toBeInTheDocument()
@@ -299,14 +254,18 @@ describe('AccountSheet: the language page (LG-1)', () => {
     await waitFor(() => expect(updatePreferences).toHaveBeenCalledWith(PERSONAS.teacher.id, { language: 'ne' }))
   })
 
-  it('search narrows the list and says when nothing matches; back returns to the account', async () => {
+  it('search narrows the list and says when nothing matches; back returns to Display, then the account', async () => {
     const sheet = await openSheet(PERSONAS.teacher)
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Display/ }))
+    expect(within(sheet).getByRole('button', { name: /^Language/ })).toHaveTextContent('English')
     fireEvent.click(within(sheet).getByRole('button', { name: /^Language/ }))
     const search = within(sheet).getByRole('searchbox', { name: 'Search languages' })
     fireEvent.change(search, { target: { value: 'nep' } })
     expect(within(sheet).getAllByRole('menuitemradio')).toHaveLength(1)
     fireEvent.change(search, { target: { value: 'zzz' } })
     expect(within(sheet).getByText('No language matches “zzz”.')).toBeInTheDocument()
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Back to Display' }))
+    expect(within(sheet).getByRole('heading', { level: 2, name: 'Display' })).toBeInTheDocument()
     fireEvent.click(within(sheet).getByRole('button', { name: 'Back to your account' }))
     expect(within(sheet).getByRole('heading', { level: 2, name: 'Your account' })).toBeInTheDocument()
   })
