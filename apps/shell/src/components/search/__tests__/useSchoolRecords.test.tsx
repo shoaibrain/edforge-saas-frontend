@@ -8,16 +8,16 @@ vi.mock('@edforge/api-client/hooks', () => ({
   useSchoolSearch: (_school: string, text: string) => ({
     asked: !!text,
     refetch: vi.fn(),
-    groups: text ? { invoices: { state: 'ready', rows, hasMore: false } } : {},
+    groups: text
+      ? Object.fromEntries(['students', 'contacts', 'invoices'].map((group) => [group, { state: 'ready', hasMore: false, rows: rows.filter((r) => `${r.kind}s` === group) }]))
+      : {},
   }),
 }))
 vi.mock('../../../hooks/useSecureNavItems', () => ({ useSecureNavItems: (items: unknown[]) => items }))
 vi.mock('../../../lib/shell-people', () => ({ worksAt: () => true }))
-vi.mock('../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'America/Denver' }) }))
 vi.mock('../../home/phone/hooks', () => ({ useWholeMoney: () => (n: number) => `$${n.toLocaleString('en-US')}` }))
 vi.mock('../../../stores/app.store', () => ({ useAppStore: (selector: (s: unknown) => unknown) => selector({ activeSchoolId: 'school-1' }) }))
 vi.mock('../../../stores/auth.store', () => ({ useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: {} }) }))
-vi.mock('@edforge/date-utils', () => ({ schoolToday: () => '2027-02-10' }))
 
 import { useSchoolRecords } from '../useSchoolRecords'
 
@@ -29,7 +29,7 @@ beforeAll(async () => {
 
 describe('invoice rows', () => {
   it('read as the student and period, then what is owed, how late and the number', () => {
-    rows.splice(0, rows.length, row({ invoice: { studentName: 'Ethan Carter', billingPeriod: 'January 2027', amountDue: 4500, currency: 'USD', dueDate: '2027-01-30', status: 'overdue', isOverdue: true } }))
+    rows.splice(0, rows.length, row({ invoice: { studentName: 'Ethan Carter', billingPeriod: 'January 2027', amountDue: 4500, currency: 'USD', dueDate: '2027-01-30', status: 'overdue', isOverdue: true, daysLate: 11 } }))
     const { result } = renderHook(() => useSchoolRecords({ kind: 'name', term: 'eth' } as never, true))
     expect(result.current.matched[0]).toMatchObject({ title: 'Ethan Carter, January 2027', detail: '$4,500 · 11 days late · INV-2026-0412', tone: 'warning' })
   })
@@ -39,5 +39,21 @@ describe('invoice rows', () => {
     const { result } = renderHook(() => useSchoolRecords({ kind: 'name', term: 'eth' } as never, true))
     expect(result.current.matched[0]).toMatchObject({ title: 'INV-2026-0412', detail: 'Ethan Carter · overdue' })
     expect(result.current.matched[0].tone).toBeUndefined()
+  })
+})
+
+describe('why a student matched', () => {
+  const student = (id: string, title: string): SearchRow => row({ id, kind: 'student', title, subtitle: '8 B', open: { studentId: id } })
+  const parent: SearchRow = row({ id: 'g1', kind: 'contact', title: 'Maya Carter', subtitle: 'Guardian of Ethan Carter, Anna Carter', open: { studentId: 's1' } })
+  const search = () => renderHook(() => useSchoolRecords({ kind: 'name', term: 'maya' } as never, true)).result.current.matched
+
+  it('names the parent on each of their children whose own name does not hold the words', () => {
+    rows.splice(0, rows.length, student('s1', 'Ethan Carter'), student('s2', 'Anna Rose Carter'), student('s3', 'Maya Brooks'), parent)
+    expect(search().filter((h) => h.kind === 'student').map((h) => h.detail)).toEqual(['8 B · Parent: Maya Carter', '8 B · Parent: Maya Carter', '8 B'])
+  })
+
+  it('names nobody when this search returned no parent for the student', () => {
+    rows.splice(0, rows.length, student('s9', 'Ethan Carter'))
+    expect(search()[0].detail).toBe('8 B')
   })
 })

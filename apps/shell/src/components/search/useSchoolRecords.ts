@@ -7,12 +7,10 @@
  */
 import { useMemo } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { schoolToday } from '@edforge/date-utils'
 import { useSchoolSearch, type SearchGroupKey, type SearchRow } from '@edforge/api-client/hooks'
 import type { NavItem } from '../../config/sidebar-modules'
 import { useSecureNavItems } from '../../hooks/useSecureNavItems'
 import { worksAt } from '../../lib/shell-people'
-import { useSettings } from '../../lib/shell-context'
 import { useAppStore } from '../../stores/app.store'
 import { useAuthStore } from '../../stores/auth.store'
 import { useWholeMoney } from '../home/phone/hooks'
@@ -43,21 +41,44 @@ function hrefOf(row: SearchRow): string | null {
 interface Words {
   money: (amount: number) => string
   late: (days: number) => string
-  today: string
 }
-
-const daysFrom = (day: string, today: string) => Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${day.slice(0, 10)}T00:00:00Z`)) / 86_400_000)
 
 /** An invoice reads as its student and period, then what is owed, how late, and its number; without facts, as the server wrote it. */
 function invoiceWords(row: SearchRow, w: Words): Pick<SearchHit, 'title' | 'detail' | 'tone'> | null {
   const f = row.invoice
   if (!f?.studentName) return null
-  const late = f.isOverdue ? daysFrom(f.dueDate, w.today) : 0
+  const late = f.daysLate ?? 0
   return {
     title: f.billingPeriod ? `${f.studentName}, ${f.billingPeriod}` : f.studentName,
     detail: [w.money(f.amountDue), ...(late > 0 ? [w.late(late)] : []), row.title].join(' · '),
     ...(f.isOverdue ? { tone: 'warning' as const } : {}),
   }
+}
+
+const plain = (text: string) => text.trim().toLowerCase().replace(/\s+/g, ' ')
+
+/** The student's own name or number holds the typed words, as the server compares them. */
+function matchesItself(row: SearchRow, term: string): boolean {
+  const parts = row.title.split(/\s+/)
+  return [row.title, `${parts[0]} ${parts[parts.length - 1]}`, row.student?.studentNumber ?? ''].some((text) => plain(text).includes(term))
+}
+
+/** A parent's row names their children ("Guardian of A B, C D and 2 more") and opens on the first. */
+function names(contact: SearchRow, student: SearchRow): boolean {
+  if (contact.open.studentId === student.open.studentId) return true
+  const parts = student.title.split(/\s+/)
+  const children = (contact.subtitle ?? '').replace(/^Guardian of /, '').replace(/ and \d+ more$/, '').split(', ')
+  return children.includes(`${parts[0]} ${parts[parts.length - 1]}`)
+}
+
+/**
+ * The parent a student row was found through, when the student's own name and
+ * number don't hold the words. Read only from the parents this person's search
+ * returned, so no one is named who couldn't be seen.
+ */
+function foundThrough(row: SearchRow, contacts: readonly SearchRow[], term: string): string | null {
+  if (row.kind !== 'student' || matchesItself(row, term)) return null
+  return contacts.find((c) => names(c, row))?.title ?? null
 }
 
 function hitOf(row: SearchRow, w: Words): SearchHit | null {
@@ -103,13 +124,21 @@ export function useSchoolRecords(about: Understood, enabled: boolean, again: str
   const wider = useSchoolSearch(schoolId, again ?? '', { groups: again ? searched : [], limit: 20 })
   const { t } = useTranslation('nav')
   const money = useWholeMoney()
-  const today = schoolToday(useSettings().timezone)
 
   return useMemo(() => {
-    const rows = (s: typeof search) => searched.flatMap((g) => {
-      const group = s.groups[g]
-      return group?.state === 'ready' ? group.rows : []
-    }).flatMap((r) => hitOf(r, { money, today, late: (count) => t('search.daysLate', { count }) }) ?? [])
+    const rows = (s: typeof search, asked: string) => {
+      const found = searched.flatMap((g) => {
+        const group = s.groups[g]
+        return group?.state === 'ready' ? group.rows : []
+      })
+      const contacts = found.filter((r) => r.kind === 'contact')
+      return found.flatMap((r) => {
+        const hit = hitOf(r, { money, late: (count) => t('search.daysLate', { count }) })
+        if (!hit) return []
+        const parent = foundThrough(r, contacts, plain(asked))
+        return parent ? { ...hit, detail: [hit.detail, t('search.viaParent', { name: parent })].filter(Boolean).join(' · ') } : hit
+      })
+    }
     const groups = searched.map((g) => search.groups[g]).filter((g) => g !== undefined)
     const more = new Set(searched.flatMap((g) => {
       const group = search.groups[g]
@@ -118,12 +147,12 @@ export function useSchoolRecords(about: Understood, enabled: boolean, again: str
     }))
     return {
       searched,
-      matched: rows(search),
-      loose: again ? rows(wider) : [],
+      matched: rows(search, about.term),
+      loose: again ? rows(wider, again) : [],
       more,
       loading: search.asked && groups.some((g) => g.state === 'loading'),
       failed: search.asked && groups.some((g) => g.state === 'unavailable'),
       retry: search.refetch,
     }
-  }, [searched, search, wider, again, money, today, t])
+  }, [searched, search, wider, again, about.term, money, t])
 }

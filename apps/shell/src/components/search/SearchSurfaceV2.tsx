@@ -104,8 +104,15 @@ export function SearchSurfaceV2() {
   const [picked, setPicked] = useState<string | null>(null)
   const [asked, setAsked] = useState<{ query: string; text: string } | null>(null)
   useEffect(() => {
-    if (open) window.requestAnimationFrame(releaseKeyboardPrimer)
-    else {
+    if (open) {
+      // A list's "Search the whole school" opens with its words.
+      const { seed } = useSearchStore.getState()
+      if (seed) {
+        setQuery(seed)
+        setEverywhere(true)
+      }
+      window.requestAnimationFrame(releaseKeyboardPrimer)
+    } else {
       setQuery('')
       setEverywhere(false)
       setPicked(null)
