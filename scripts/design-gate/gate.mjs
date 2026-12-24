@@ -266,6 +266,7 @@ if (RUN_SOURCE) {
 if (RUN_DESIGN) {
   const lines = roleProblems(JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8')))
   // A unit switched off for a role the v2 page is shown to: open it as its capture says and prove the page doesn't draw it.
+  const opensLines = []
   const off = lines.length ? [] : offUnits(JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8')))
   if (off.length) {
     const dir = join(OUT, 'off-units')
@@ -276,10 +277,12 @@ if (RUN_DESIGN) {
       const r = rows.get(id)
       if (!r) lines.push(`${id}: switched off, and its proof didn't run (see the run above)`)
       else if (r.problem) lines.push(`${id}: switched off for ${r.persona}, but ${r.problem}`)
+      else if (r.opens) opensLines.push(`${id}: switched off for ${r.persona}; its button opens ${r.opens}`)
     }
   }
   if (lines.length) failures.push(`place roles: ${lines.length}`)
   section(`2c. A v2 place page draws only units that are on and mapped${off.length ? ` (${off.length} switched-off captures proven not drawn)` : ''}`, lines)
+  if (opensLines.length) section('2d. Panels switched off: the page each button opens instead (the verifier checks it does the same job)', opensLines)
 }
 
 /** Each approved screen of the locked places.json: its states, personas (as the screen names them) and devices. */

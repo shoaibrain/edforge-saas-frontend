@@ -2,8 +2,12 @@
  * The proof that a unit switched off in a place's roles.ts is not drawn by its v2 page (gate part 2c).
  * A unit is one screen for one role. For each capture DESIGN_OFF_UNITS names (reach.mjs offUnits: a role
  * the v2 page is shown to, a screen not on for it), the capture is opened as map.json says, on desktop in
- * light, and no element of the page may carry data-unit="<screen id>". When the screen is the page's own
- * view (no open, no steps), the old page must draw it: PlacePage marks the v2 page on <html data-v2-place>.
+ * light, and no element of the page may carry data-unit="<screen id>".
+ * - The page's own view (no open, no steps): the old page must draw it. PlacePage marks a v2 page on
+ *   <html data-v2-place>.
+ * - A panel (opened by open/steps): no button may lead nowhere. Its button must open another existing page
+ *   (another path, not the not-found page), which the verifier checks does the same job. A button missing
+ *   or opening nothing means the panel must be on before the role.
  * Writes one JSON line per capture to DESIGN_PARITY_OUT/off-units.jsonl; it never scores.
  */
 
@@ -23,13 +27,26 @@ for (const id of ids) {
   test.describe(id, () => {
     test.use({ role: s.role, theme: 'light', colorScheme: 'light', language: 'en', deviceScaleFactor: 1 })
     test(`${id} off`, async ({ page }) => {
+      const ownView = !s.open && !(s.steps ?? []).length
+      const panel = ownView ? undefined : { ...s, open: undefined, steps: [] }
+      if (panel) await openReact(page, panel, 'desktop')
+      const before = new URL(page.url()).pathname
       const note = await openReact(page, s, 'desktop')
       const unit = id.split('--')[0]
       const drawn = await page.locator(`[data-unit="${unit}"]`).count()
-      const ownView = !s.open && !(s.steps ?? []).length
       const v2 = await page.evaluate(() => document.documentElement.dataset.v2Place ?? null)
-      const problem = drawn ? `the v2 page draws ${unit} (data-unit)` : ownView && v2 ? `the v2 page (${v2}) draws this view, not the old page` : null
-      appendFileSync(join(OUT, 'off-units.jsonl'), JSON.stringify({ id, persona: s.persona, opened: !note, note, problem }) + '\n')
+      const after = new URL(page.url()).pathname
+      const lost = await page.getByText(/page not found|doesn.t exist/i).count()
+      const problem = drawn
+        ? `the v2 page draws ${unit} (data-unit)`
+        : ownView
+          ? v2 ? `the v2 page (${v2}) draws this view, not the old page` : null
+          : note
+            ? `its button leads nowhere (${note}): switch this panel on before the role, or make the button open the existing page that does its job`
+            : after === before || lost
+              ? `its button opens nothing on another page (still ${after}${lost ? ', not found' : ''}): switch this panel on before the role`
+              : null
+      appendFileSync(join(OUT, 'off-units.jsonl'), JSON.stringify({ id, persona: s.persona, opens: ownView ? null : after, note, problem }) + '\n')
     })
   })
 }
