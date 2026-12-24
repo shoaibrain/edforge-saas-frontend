@@ -71,6 +71,11 @@ export interface MapEntry {
    * placeholders (a loading state) instead of settled; the report shows it beside the design.
    */
   score?: false
+  /**
+   * A saving or sending state: the scenario holds the write, so the page never settles after the last
+   * step. It is captured, and scored, while that request is still in flight; if none is, it fails.
+   */
+  held?: true
   /** coverage.mjs: "built", or the manifest states this entry's screen has built. */
   coverage?: 'built' | string[]
 }
@@ -458,7 +463,7 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   // The offline states are drawn on what the page had read before the signal went.
   if (s.state === 'offline' && s.school === 'review' && !s.steps?.some((step) => 'offline' in step)) await goOffline(page)
   const steps: Step[] = [...(s.open ? [{ click: s.open }] : []), ...(s.steps ?? [])]
-  for (const step of steps) {
+  for (const [i, step] of steps.entries()) {
     try {
       if ('offline' in step) await goOffline(page)
       else if ('click' in step) await ('selector' in step.click ? page.locator(step.click.selector) : page.getByRole(step.click.role, { name: new RegExp(step.click.name) })).first().click({ timeout: 5_000 })
@@ -470,10 +475,19 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
         ? `could not open: ${'selector' in step.click ? step.click.selector : `${step.click.role} /${step.click.name}/`}`
         : `could not type into ${'selector' in step.fill ? step.fill.selector : `/${step.fill.label}/`}`
     }
-    await settle(page)
-    await page.waitForTimeout(300)
+    if (s.held && i === steps.length - 1) await stillHeld(page)
+    else {
+      await settle(page)
+      await page.waitForTimeout(300)
+    }
   }
   return undefined
+}
+
+/** Passes while the page is still waiting for a request it sent (see Screen.held). */
+export async function stillHeld(page: Page): Promise<void> {
+  await page.waitForTimeout(CALIBRATION.settle.stableMs)
+  if (!inflight.get(page)?.size) throw new Error('FAILED (load): "held" is set but no request is in flight after the last step')
 }
 
 /** The gap masks for one side: each selector's locator and how many elements it matched (it must be 1). */
