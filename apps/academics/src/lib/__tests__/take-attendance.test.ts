@@ -90,3 +90,10 @@ describe('leave on the day', () => {
     ])
   })
 })
+
+describe('the day in the address', () => {
+  it('keeps a real day and drops one that is not', () => {
+    expect(parseTakeAttendanceSearch({ day: '2027-02-09' }).day).toBe('2027-02-09')
+    for (const day of ['2027-00-00', '2027-02-30', '2027-13-01', 'yesterday']) expect(parseTakeAttendanceSearch({ day }).day).toBeUndefined()
+  })
+})

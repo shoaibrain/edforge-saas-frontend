@@ -51,7 +51,6 @@ export function DayPicker({ schoolId, day, today, last, note, onChoose }: DayPic
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'Escape') return close()
     const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key]
     const from = (e.target as HTMLElement).dataset.date
     if (!by || !from) return
@@ -115,7 +114,8 @@ export function DayPicker({ schoolId, day, today, last, note, onChoose }: DayPic
   )
 
   return (
-    <div ref={root} className="relative mb-3.5 self-start">
+    // Escape is heard here: focus stays on the date button until it moves into the month.
+    <div ref={root} className="relative mb-3.5 self-start" onKeyDown={(e) => e.key === 'Escape' && open && close()}>
       <button
         ref={button}
         type="button"

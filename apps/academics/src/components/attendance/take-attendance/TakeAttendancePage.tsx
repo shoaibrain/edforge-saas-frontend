@@ -206,7 +206,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
     }
     return out
   }, [arrivals, timeZone])
-  const roll = useRollCall({ section, schoolId, day, today, canTake: true, closed, defaultPresent: true, checkInTimes, quiet: true, t })
+  const roll = useRollCall({ section, schoolId, day, today, canTake: true, closed, defaultPresent: !past, checkInTimes, quiet: true, t })
   // A closed classroom, or a day with no school, is only read: it is always the saved page.
   const readOnly = roll.readOnly
   const saved = search.saved === 1 || readOnly
@@ -300,13 +300,15 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
   }, [roll.loading, roll.failed, roll.server, roll.offline.pending, readOnly, search.saved, setSaved])
   // Changing what is saved: a mark can be cleared, and the page says which save it changes.
   const changing = !saved && roll.server.size > 0 && (reopened || past)
+  // A day that has passed with nothing saved: nobody is taken to have been here, and Save waits for a mark.
+  const blank = past && roll.server.size === 0
   const clearable = useMemo(
     () => new Set(canEdit ? [...roll.server.keys()].filter((id) => roll.entries[id]?.status) : []),
     [canEdit, roll.server, roll.entries],
   )
   const [clearAsk, setClearAsk] = useState<string | null>(null)
   // Cancel asks only when marks would be lost, and names them (Academics 22, T-2).
-  const lost = useMemo(() => lostMarks(roll.students, roll.changedIds, roll.entries, roll.server.size === 0), [roll.students, roll.changedIds, roll.entries, roll.server])
+  const lost = useMemo(() => lostMarks(roll.students, roll.changedIds, roll.entries, !past && roll.server.size === 0), [roll.students, roll.changedIds, roll.entries, roll.server, past])
   const lostLine = useMemo(() => {
     const list = new Intl.ListFormat(locale, { type: 'conjunction' })
     return list.format(lost.map((m) => t(`takeAttendance.marked.${m.status === 'late' ? 'late' : m.status === 'present' ? 'here' : 'absent'}`, { name: m.name })))
@@ -555,7 +557,8 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
         saveLabel={t(changing ? 'takeAttendance.saveChanges' : 'takeAttendance.save')}
         changeNote={changeNote}
         notes={!past && absentLine ? [absentLine] : undefined}
-        hint={changing && canEdit ? t(desktop ? 'takeAttendance.hintClearDesktop' : 'takeAttendance.hintClearTouch') : undefined}
+        hint={blank ? t('takeAttendance.hintBlank') : changing && canEdit ? t(desktop ? 'takeAttendance.hintClearDesktop' : 'takeAttendance.hintClearTouch') : undefined}
+        saveBlocked={blank && roll.changedIds.length === 0}
         showNotMarked
         readOnly={readOnly}
         onClear={changing && canEdit ? setClearAsk : undefined}

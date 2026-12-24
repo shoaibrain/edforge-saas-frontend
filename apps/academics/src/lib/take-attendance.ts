@@ -73,11 +73,17 @@ export interface TakeAttendanceSearch {
   day?: string
 }
 
+/** A real calendar day written YYYY-MM-DD: "2027-02-30" is not one. */
+function isDay(value: string): boolean {
+  const at = new Date(`${value}T00:00:00Z`)
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(at.getTime()) && at.toISOString().startsWith(value)
+}
+
 /** `?saved=1` is the saved page: the shell counts the unsaved roll as a task screen. */
 export function parseTakeAttendanceSearch(search: Record<string, unknown>): TakeAttendanceSearch {
   return {
     ...(search.saved === 1 || search.saved === '1' ? { saved: 1 as const } : {}),
-    ...(typeof search.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(search.day) ? { day: search.day } : {}),
+    ...(typeof search.day === 'string' && isDay(search.day) ? { day: search.day } : {}),
   }
 }
 

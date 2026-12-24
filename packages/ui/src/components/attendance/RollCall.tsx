@@ -148,6 +148,8 @@ export interface RollCallProps {
    * the others, and a saved row with no reason to give (a reason would mark them absent).
    */
   showNotMarked?: boolean
+  /** Nothing to save yet: the everyday Save is drawn off and does nothing. */
+  saveBlocked?: boolean
   /** Adds "Clear saved mark" to the menu of the seats in `clearable`; the menu then names the person and ticks their mark. */
   onClear?: (personId: string) => void
   clearable?: ReadonlySet<string>
@@ -214,6 +216,7 @@ export function RollCall({
   viewSwitch = true,
   readOnly = false,
   showNotMarked = false,
+  saveBlocked = false,
   onClear,
   clearable,
   cameInAction = true,
@@ -381,7 +384,7 @@ export function RollCall({
   const reasonId = useRef(`ef-att-reason-${Math.random().toString(36).slice(2)}`).current
 
   const save = () => {
-    if (blocked || saving) return
+    if (blocked || saving || saveBlocked) return
     if (safety && count.absent > 0) return setConfirmMissing(true)
     onSave()
   }
@@ -624,7 +627,7 @@ export function RollCall({
                     {t('attendanceRoll.cancel')}
                   </button>
                 )}
-                <button type="button" className="ef-btn filled" onClick={save} aria-busy={saving || undefined} aria-disabled={saving || undefined}>
+                <button type="button" className={cn('ef-btn filled', saveBlocked && 'cursor-not-allowed opacity-50')} onClick={save} aria-busy={saving || undefined} aria-disabled={saving || saveBlocked || undefined}>
                   {saving ? (
                     t('attendanceRoll.saving')
                   ) : (

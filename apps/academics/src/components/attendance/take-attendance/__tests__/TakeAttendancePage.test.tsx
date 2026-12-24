@@ -114,6 +114,43 @@ describe('Take attendance', () => {
     expect(screen.getByText(/Tuesday, February 9, 2027/)).toBeInTheDocument()
   })
 
+  it('a past day with nothing saved opens not marked, and opening and leaving it writes nothing', async () => {
+    search.value = { day: '2027-02-09' }
+    records.value = []
+    const view = show()
+    expect(screen.getByRole('button', { name: 'Ethan Carter, Not marked' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Simon Myers, Not marked' })).toBeInTheDocument()
+    expect(screen.queryByText(/Everyone starts here/)).toBeNull()
+    const button = screen.getAllByRole('button', { name: 'Save attendance' })[0]
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(button)
+    await userEvent.click(screen.getAllByRole('button', { name: 'Cancel' })[0])
+    expect(screen.queryByRole('dialog')).toBeNull()
+    view.unmount()
+    expect(persistLocally).not.toHaveBeenCalled()
+    expect(save).not.toHaveBeenCalled()
+    expect(clearMark).not.toHaveBeenCalled()
+  })
+
+  it('a past day with nothing saved saves only the marks that were set', async () => {
+    search.value = { day: '2027-02-09' }
+    records.value = []
+    show()
+    await userEvent.click(screen.getByRole('button', { name: 'Ethan Carter, Not marked' }))
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save attendance' })[0])
+    expect(persistLocally).toHaveBeenCalledWith([expect.objectContaining({ studentId: 's1', status: 'present' })])
+  })
+
+  it('Escape closes the month', async () => {
+    search.value = { saved: 1 }
+    records.value = savedDay
+    show()
+    await userEvent.click(screen.getByRole('button', { name: /Choose another day/ }))
+    expect(screen.getByRole('dialog', { name: 'Choose a day' })).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Choose a day' })).toBeNull()
+  })
+
   it('the picker offers school days up to today and opens the one chosen', async () => {
     search.value = { saved: 1 }
     records.value = savedDay
