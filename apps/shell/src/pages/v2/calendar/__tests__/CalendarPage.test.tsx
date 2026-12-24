@@ -159,12 +159,13 @@ describe('when something is missing', () => {
   })
 
   it('offers the year’s public holidays to who may add them, and only a line to anyone else', async () => {
-    open('admin', '?view=week', 'empty')
-    expect(await screen.findByRole('link', { name: 'Check the 2027 holidays' }, { timeout: 5000 })).toHaveAttribute('href', '/academics/setup/year')
+    // February holds the term's own report cards and grades due: a calendar with only those is still empty.
+    open('admin', '?view=month', 'empty')
+    expect(await screen.findByRole('link', { name: 'Check the 2026–27 holidays' }, { timeout: 5000 })).toHaveAttribute('href', '/academics/setup/year')
     cleanup()
     open('staff', '?view=month', 'empty')
     await waitFor(() => expect(document.body.textContent).toMatch(/hasn’t added its dates yet/), { timeout: 5000 })
-    expect(screen.queryByRole('link', { name: 'Check the 2027 holidays' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Check the 2026–27 holidays' })).toBeNull()
   })
 })
 

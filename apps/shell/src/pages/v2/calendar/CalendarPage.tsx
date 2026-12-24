@@ -23,13 +23,13 @@ import {
   useCalendarFilters,
   useIsPhone,
   useOnlineStatus,
-  usePageActions,
   useTimeKeys,
   VIEW_KEYS,
   type CalendarRange,
   type TimePeriod,
 } from '@edforge/ui'
-import { useCalendarRead, useOwnPeriods, useSchoolBell, useSchoolDates, useSchoolTerm, useSchoolWeek } from '../../../components/calendar'
+import { useDockPlace } from '@edforge/config/dock-place'
+import { isTermDate, useCalendarRead, useOwnPeriods, useSchoolBell, useSchoolDates, useSchoolTerm, useSchoolWeek } from '../../../components/calendar'
 import type { V2Role } from '../../../config/nav-v2'
 import { useParentChildren } from '../../../hooks/useParentChildren'
 import { useSettings } from '../../../lib/shell-context'
@@ -43,6 +43,7 @@ import { useNewEvent } from './new-event/useNewEvent'
 import { MonthPane, SchedulePane, TermPane, WeekPane, YearPane } from './panes'
 import type { Scene } from './scene'
 import { usePlaceInTime } from './usePlaceInTime'
+import { usePhoneTitle } from './usePhoneTitle'
 import { useSchoolClock } from './useSchoolClock'
 import { comingUpTo, examsBegin, leads, opensOn, PERIODS, step, termFor } from './views'
 import { showing, WORDS } from './words'
@@ -123,9 +124,11 @@ export function CalendarPage({ role }: { role: V2Role }) {
     hrefFor: (id) => place.hrefOf({ all: place.all, item: id }),
   }
 
+  const isEmpty = school.isEmpty && items.every(isTermDate)
   // One filled button per screen: Add steps back while a quick look or an empty calendar asks for something else.
-  const quiet = !!selected || event.open || (school.isEmpty && items.length === 0)
-  usePageActions(event.allowed ? [{ label: ADD_WORDS.add, short: ADD_WORDS.addShort, icon: Plus, kind: quiet ? 'plain' : 'filled', onPress: event.start }] : null)
+  const quiet = !!selected || event.open || isEmpty
+  useDockPlace({ shape: 'list', kind: 'CalendarEvent', asks: quiet, ...(event.allowed && { jobs: { [ADD_WORDS.add]: { icon: Plus, onPress: event.start } } }) })
+  usePhoneTitle(WORDS.title, phone)
 
   const show = (next: TimePeriod) => {
     setPeriod(next)
@@ -177,7 +180,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
     if (loading) {
       return <LoadingState key={view}>{view === 'day' && leads(role) ? <DaySkeleton phone={phone} /> : <CalendarPane><CalendarSkeleton rows={view === 'month' ? 8 : 9} /></CalendarPane>}</LoadingState>
     }
-    if (school.isEmpty && scene.items.length === 0 && !filters.find && filters.hidden.size === 0) return <EmptyPane scene={scene} />
+    if (isEmpty && !filters.find && filters.hidden.size === 0) return <EmptyPane scene={scene} />
     switch (view) {
       case 'day':
         return leads(role) ? <LeaderDay scene={scene} /> : <OwnDayPane scene={scene} />
@@ -205,17 +208,19 @@ export function CalendarPage({ role }: { role: V2Role }) {
 
   return (
     <div className="flex flex-col">
-      <div className="flex flex-wrap items-end gap-3 pb-5 pt-2 phone:pb-3">
+      <div className="flex flex-wrap items-end gap-3 pb-5 pt-2 phone:pb-3.5 phone:pt-0">
         <div className="min-w-60 flex-1">
-          <h1
-            className={
-              /* allow-arbitrary-spacing: the page title until the frame's top bar draws it, kit/shell.css .ph h1 (30px; 24px on iPad) */
-              'ef-display m-0 text-[30px] leading-9 touch:text-2xl touch:leading-7.5'
-            }
-          >
-            {WORDS.title}
-          </h1>
-          <p className="mb-0 mt-1 text-sm leading-6 text-text-secondary">
+          {!phone && (
+            <h1
+              className={
+                /* allow-arbitrary-spacing: the page title until the frame's top bar draws it, kit/shell.css .ph h1 (30px; 24px on iPad) */
+                'ef-display m-0 text-[30px] leading-9 touch:text-2xl touch:leading-7.5'
+              }
+            >
+              {WORDS.title}
+            </h1>
+          )}
+          <p className="mb-0 mt-1 text-sm leading-6 text-text-secondary phone:mt-0">
             <DateLine period={when} place={where} day={day} onDay={(next) => place.move({ day: next })} />
           </p>
         </div>
@@ -236,7 +241,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
                   press.preventDefault()
                   if (online) event.start()
                 }}
-                className={cn('ef-btn', quiet ? 'gray' : 'filled')}
+                className={cn('ef-btn touch:hidden', quiet ? 'gray' : 'filled')}
               >
                 <Plus aria-hidden="true" />
                 {ADD_WORDS.add}

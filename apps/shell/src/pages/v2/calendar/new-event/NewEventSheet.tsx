@@ -106,10 +106,11 @@ export function NewEventSheet({ draft, open, onDraft, onClose, kindsToAdd, kinds
       title={ADD_WORDS.title}
       closeLabel={ADD_WORDS.close}
       presentation="auto"
+      side="left"
       sheetHeight="auto"
       closeDisabled={adding.saving}
       footer={
-        <div className="flex w-full flex-col gap-2.5">
+        <>
           {adding.failed ? (
             <p role="alert" className="m-0 flex items-start gap-1.5 text-sm leading-5 text-state-danger-fg">
               <CircleAlert aria-hidden="true" className="mt-px h-4.5 w-4.5 flex-none" strokeWidth={1.75} />
@@ -118,19 +119,19 @@ export function NewEventSheet({ draft, open, onDraft, onClose, kindsToAdd, kinds
               </span>
             </p>
           ) : (
-            summary && <p className="m-0 text-sm leading-5 text-text-secondary">{summary}</p>
+            summary && <p className="ef-foot-sum">{summary}</p>
           )}
           <button
             type="button"
             aria-disabled={!ready || undefined}
             aria-busy={adding.saving || undefined}
             onClick={() => ready && !adding.saving && void adding.add(newEventOf(draft), named)}
-            className={cn('ef-btn min-h-12 w-full text-base', closes ? 'bg-action-danger-bg text-on-tint' : 'filled')}
+            className={cn('ef-btn', closes ? 'bg-action-danger-bg text-on-tint' : 'filled')}
           >
             {adding.saving && <Loader2 aria-hidden="true" className="animate-spin" />}
             {label}
           </button>
-        </div>
+        </>
       }
     >
       <div className="flex flex-col gap-3 text-text-primary">

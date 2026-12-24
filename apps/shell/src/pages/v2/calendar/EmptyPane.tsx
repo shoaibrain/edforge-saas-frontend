@@ -25,7 +25,7 @@ export function EmptyPane({ scene: { role, today, dates, weekend } }: { scene: P
   const { data } = useHolidaySeedList(archetype ?? 'GENERIC', bsOf(today)?.year ?? null, leads(role))
   const holidays = data?.seed ? seedHolidays(data.seed) : []
   const school = useSchoolDates()
-  const year = dates.year(today)
+  const year = school.dates ? dates.schoolYear(school.dates.start, school.dates.end) : dates.year(today)
   return (
     <CalendarPane>
       <CalendarEmpty

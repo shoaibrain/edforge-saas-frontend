@@ -80,6 +80,11 @@ interface GradingPeriod {
   isActive?: boolean
 }
 
+/** A date that comes with the terms, so a calendar holding only these is still empty. */
+export function isTermDate(item: Pick<CalendarItem, 'id'>): boolean {
+  return /^(grades-due|report-cards):/.test(item.id)
+}
+
 function gradeItems(periods: readonly GradingPeriod[], personas: readonly string[]): CalendarItem[] {
   return periods.flatMap(({ termId, name, gradesDueDate, reportCardDate, isActive }): CalendarItem[] => {
     if (isActive === false) return []

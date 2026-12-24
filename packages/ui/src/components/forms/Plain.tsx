@@ -77,8 +77,8 @@ export const PlainSelect = forwardRef<HTMLSelectElement, PlainSelectProps>(funct
   const field = useFieldContext()
   const describedBy = [ariaDescribedBy, field?.describedBy].filter(Boolean).join(' ') || undefined
   return (
-    // allow-native-form-control: this is the forms package's own bare select; the kit that uses it draws the field
     <select
+      // allow-native-form-control: this is the forms package's own bare select; the kit that uses it draws the field
       ref={ref}
       id={id ?? field?.controlId}
       disabled={disabled ?? field?.disabled}
