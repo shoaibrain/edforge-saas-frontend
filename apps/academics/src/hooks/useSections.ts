@@ -36,25 +36,27 @@ import {
   closeSection,
   reopenSection,
   parseApiError,
-  type SectionFilterDto,
-  type SectionResponseDto,
-  type SectionListResponseDto,
-  type SectionRosterResponseDto,
-  type StudentSectionResponseDto,
 } from '../services/academics.service'
-import {
-  SECTION_BATCH_ENROLL_MAX,
-  type CloseSectionBody,
-  type CloseSectionResponse,
-  type CreateSectionBody,
-  type MoveSectionStudentBody,
-  type RollNumberItem,
-  type RosterStudentWave1,
-  type SectionBatchEnrollResponse,
-  type SectionMoveResponse,
-  type SectionRosterPdfQuery,
-  type SectionWave1,
-  type UpdateSectionBody,
+import type {
+  SectionFilterDto,
+  SectionListResponseDto,
+  SectionResponseDto,
+  SectionRosterResponseDto,
+  StudentSectionResponseDto,
+} from '@aibrains/shared-types'
+import { SECTION_BATCH_ENROLL_MAX } from '../types/wave1'
+import type {
+  CloseSectionBody,
+  CloseSectionResponse,
+  CreateSectionBody,
+  MoveSectionStudentBody,
+  RollNumberItem,
+  RosterStudentWave1,
+  SectionBatchEnrollResponse,
+  SectionMoveResponse,
+  SectionRosterPdfQuery,
+  SectionWave1,
+  UpdateSectionBody,
 } from '../types/wave1'
 import { saveFile } from '../lib/download'
 import { perClassroomGate } from '@edforge/api-client/request-gate'
