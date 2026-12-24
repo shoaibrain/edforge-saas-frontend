@@ -42,11 +42,11 @@ function useRequestedOpen(): [boolean, () => void] {
 
 function Head({ view, back, close }: { view: AccountView; back: () => void; close: () => void }) {
   const { t } = useTranslation('nav')
-  const title = view === 'language' ? t('language') : view === 'schools' ? t('account.school') : t('account.title')
+  const title = view === 'language' ? t('language') : view === 'schools' ? t('account.school') : view === 'display' ? t('account.display.title') : t('account.title')
   return (
-    <div className="am-sh">
+    <div className={view === 'display' || view === 'language' ? 'am-sh am-disp' : 'am-sh'}>
       {view !== 'account' && (
-        <button type="button" className="am-back sh" aria-label={t('account.backAria')} onClick={back}>
+        <button type="button" className="am-back sh" aria-label={view === 'language' ? t('account.backToDisplay') : t('account.backAria')} onClick={back}>
           <ChevronLeft aria-hidden="true" />
         </button>
       )}
@@ -133,7 +133,7 @@ export function AccountSheet({ open, onClose, label, placement = 'phone' }: Acco
   }
   const content = (
     <>
-      <Head view={view} back={() => setView('account')} close={close} />
+      <Head view={view} back={() => setView(view === 'language' ? 'display' : 'account')} close={close} />
       <Body view={view} setView={setView} close={close} />
     </>
   )

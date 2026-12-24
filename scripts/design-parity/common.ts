@@ -17,6 +17,9 @@ import { expect } from '../../e2e/fixtures/test'
 import { mockSchoolAtScale } from '../../e2e/fixtures/scale'
 import { reviewScenario } from '../../e2e/fixtures/review-school'
 import { SIGNAL_LOST } from '../../test-utils/mocks/sample-school-scenarios'
+import { SWITCHES_ON } from '../../test-utils/mocks/sample-school'
+import { ACAD_UI_FLAGS } from '../../packages/config/src/acad-flags'
+import { FINANCE_UI_FLAGS } from '../../packages/config/src/finance-flags'
 import { mockSampleSchool, sampleRoute } from '../../e2e/fixtures/sample-school'
 import { serveHandlers } from '../../e2e/fixtures/msw-route'
 import { freezeSchoolDay, SCHOOL_DAY } from '../../e2e/fixtures/core-routes'
@@ -78,6 +81,20 @@ export interface Gap {
   design: string
   react: string
   reason: string
+}
+
+/**
+ * The flags a capture ran with. The mocked build turns the sample school's "internal" flags on
+ * (scripts/capture-flags.mjs writes capture-flags.json beside it); any other build leaves them off.
+ */
+let BUILD_FLAGS: Promise<boolean> | undefined
+export async function captureFlags(page: Page, s: Pick<Screen, 'school'>): Promise<{ internal: 'on' | 'off'; flags: string[]; switches: string[] }> {
+  BUILD_FLAGS ??= page.request.get(new URL('/capture-flags.json', page.url()).href).then(async (r) => r.ok() && (await r.json().catch(() => ({}))).sampleSchoolInternal === true).catch(() => false)
+  const internal = s.school === 'review' && (await BUILD_FLAGS)
+  const all = { ...ACAD_UI_FLAGS, ...FINANCE_UI_FLAGS } as Record<string, string>
+  const flags = Object.keys(all).filter((k) => all[k] === 'all' || (internal && all[k] === 'internal')).sort()
+  const switches = s.school === 'review' ? Object.keys(SWITCHES_ON).sort() : []
+  return { internal: internal ? 'on' : 'off', flags, switches }
 }
 
 export const MASK_COLOR = '#808080'
@@ -325,6 +342,14 @@ const SAMPLE_PERSONA: Record<string, string> = { vp: 'vice-principal' }
  * school's countdown, reading, questions, first morning and first week). Keyed `<screen>:<state>`.
  */
 export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
+  // Classes is drawn as of 10:20 AM, and at 10:48 AM only once the late classes are asked for (not-marked, reminded). A teacher's cards count to 11:00 AM from 10:48.
+  ...Object.fromEntries(['default', 'big', 'empty', 'error', 'loading', 'offline', 'no-access', 'to-fix', 'fix-confirm', 'fix-move', 'searched', 'no-match', 'grade-menu', 'grade-picked'].map((state) => [`academics-classes-list:${state}`, '2027-02-10T17:20:00.000Z'])),
+  'academics-classes-list:default:teacher': '2027-02-10T17:48:00.000Z',
+  // Grade 8 B's roll before its 9:41 AM save, as Owen Wright comes in late; then Simon Myers coming in at 10:46 AM.
+  'academics-classes-rollcall:cancel-ask': '2027-02-10T16:36:00.000Z',
+  'academics-classes-rollcall:saving': '2027-02-10T16:36:00.000Z',
+  'academics-classes-rollcall:save-error': '2027-02-10T16:36:00.000Z',
+  'academics-classes-rollcall:changing': '2027-02-10T17:46:00.000Z',
   'shell-today-new-school:default': '2026-08-21T17:20:00.000Z',
   'shell-today-new-school:loading': '2026-08-21T17:20:00.000Z',
   'shell-today-new-school:error': '2026-08-21T17:20:00.000Z',
@@ -355,19 +380,22 @@ export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
   'people-transport-parent-bus:afternoon': '2027-02-10T23:42:00.000Z',
 }
 
-/** The pinned moment for a capture (ISO, UTC); undefined is the sample school's own `now`. */
-export function sampleDay(screen: string, state?: string): string | undefined {
-  return SAMPLE_DAYS[`${screen}:${state ?? 'default'}`] ?? (screen === 'shell-today-new-school' ? SAMPLE_DAYS['shell-today-new-school:default'] : undefined)
+/** The pinned moment for a capture (ISO, UTC), for one persona where the design draws theirs at another time; undefined is the sample school's own `now`. */
+export function sampleDay(screen: string, state?: string, persona?: string): string | undefined {
+  const drawn = `${screen}:${state ?? 'default'}`
+  return SAMPLE_DAYS[`${drawn}:${persona}`] ?? SAMPLE_DAYS[drawn] ?? (screen === 'shell-today-new-school' ? SAMPLE_DAYS['shell-today-new-school:default'] : undefined)
 }
 
 const APP_ORIGIN = new URL(process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3000').origin
 
 export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?: boolean } = {}): Promise<string | undefined> {
+  // The sweep opens one page many times: an offline state before this one must not leave it offline.
+  await page.context().setOffline(false)
   // On the context, so a popup the page opens is held to it too; service workers are blocked in playwright.config.ts.
   await page.context().route((url) => url.origin !== APP_ORIGIN, (route) => route.abort('blockedbyclient'))
   if (opts.mock !== false && s.school === 'review') {
     const screen = s.id.replace(/@.*$/, '').replace(/--.*$/, '')
-    await mockSampleSchool(page, { persona: SAMPLE_PERSONA[s.persona] ?? s.persona, now: sampleDay(screen, s.state) })
+    await mockSampleSchool(page, { persona: SAMPLE_PERSONA[s.persona] ?? s.persona, now: sampleDay(screen, s.state, s.persona) })
     // A state's own handlers (an error, a hold, an empty list) answer first; the school answers the rest.
     const own = (s.state ?? 'default') === 'default' && !s.scenario ? [] : (reviewScenario(s.scenario ?? `${screen}:${s.state}`) ?? [])
     if (own.length) await serveHandlers(page, own, { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/[^/]+$|schools$)/.test(url.pathname) })
@@ -404,6 +432,11 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   // then check again: a later stage (a lazy chunk, a dependent query) may have started loading.
   await page.waitForTimeout(600)
   await settle(page, s.expect)
+  // The offline states are drawn on what the page had read before the signal went.
+  if (s.state === 'offline' && s.school === 'review') {
+    await page.context().setOffline(true)
+    await page.waitForTimeout(400)
+  }
   const steps: Step[] = [...(s.open ? [{ click: s.open }] : []), ...(s.steps ?? [])]
   for (const step of steps) {
     try {

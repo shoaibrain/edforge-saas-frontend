@@ -374,7 +374,7 @@ html[lang='ne'] .ef-dock-tab {
   gap: 8px;
   padding: 0 16px;
   font-size: 14px;
-  line-height: 18px;
+  line-height: 14px;
 }
 .ef-dock-tab[aria-current='page'] {
   color: rgb(var(--tint-ink));
