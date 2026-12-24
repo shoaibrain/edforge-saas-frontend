@@ -42,16 +42,18 @@ export interface CoverOptions {
   nameOf?: (staffId: string) => string | undefined
 }
 
-const absentOf = (p: TimetablePeriodDto) => p.cover?.absentStaffId ?? p.coverNeeded?.absentStaffId ?? p.staff[0]?.staffId
+const staffOf = (p: TimetablePeriodDto) => p.staff ?? []
+const absentOf = (p: TimetablePeriodDto) => p.cover?.absentStaffId ?? p.coverNeeded?.absentStaffId ?? staffOf(p)[0]?.staffId
 
 /** One person's classes today. Undefined while the timetable is unknown, or when the server could not read leave. */
 export function staffCoverOf(day: SectionTimetableResponseDto | undefined, staffId: string, o: CoverOptions): StaffCover | undefined {
-  if (!day || day.coverUnavailable) return undefined
+  // A read that isn't the timetable (no periods) says nothing about cover.
+  if (!day || day.coverUnavailable || !Array.isArray(day.periods)) return undefined
   const covered: CoveredClass[] = []
   const uncovered: UncoveredClass[] = []
   let teaches = false
   for (const p of day.periods) {
-    const theirs = p.staff.some((s) => s.staffId === staffId) || absentOf(p) === staffId
+    const theirs = staffOf(p).some((s) => s.staffId === staffId) || absentOf(p) === staffId
     if (!theirs) continue
     teaches = true
     if (p.cover) {
@@ -60,7 +62,7 @@ export function staffCoverOf(day: SectionTimetableResponseDto | undefined, staff
       if (by && !covered.some((c) => c.sectionId === p.sectionId && c.by === by)) covered.push({ sectionId: p.sectionId, label: o.labelOf(p), subject: p.courseName, by })
       continue
     }
-    const nobody = p.coverNeeded ? p.coverNeeded.absentStaffId === staffId : p.staff.length > 0 && p.staff.every((s) => o.isOut(s.staffId)) && absentOf(p) === staffId
+    const nobody = p.coverNeeded ? p.coverNeeded.absentStaffId === staffId : staffOf(p).length > 0 && staffOf(p).every((s) => o.isOut(s.staffId)) && absentOf(p) === staffId
     if (nobody && (!p.endTime || p.endTime > o.now)) {
       uncovered.push({ sectionId: p.sectionId, classPeriodId: p.classPeriodId, label: o.labelOf(p), subject: p.courseName, period: p.periodName, room: p.room })
     }

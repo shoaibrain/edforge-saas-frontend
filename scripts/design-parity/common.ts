@@ -67,9 +67,13 @@ export interface MapEntry {
  * A step after `open`. `selector` (CSS) finds the element whatever the language; `name` and
  * `label` are matched as written, so a screen captured in Nepali needs `selector`.
  */
-export type Step =
+export type Step = (
   | { click: { role: 'button' | 'link' | 'tab' | 'option' | 'menuitem'; name: string } | { selector: string } }
   | { fill: ({ label: string } | { selector: string }) & { text: string } }
+) & {
+  /** Only on these devices: a step the frame draws on some widths (a quick look beside the list, never on a phone). */
+  devices?: Device[]
+}
 
 export interface Gap {
   design: string
@@ -319,6 +323,7 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   await settle(page, s.expect)
   const steps: Step[] = [...(s.open ? [{ click: s.open }] : []), ...(s.steps ?? [])]
   for (const step of steps) {
+    if (step.devices && !step.devices.includes(d)) continue
     try {
       if ('click' in step) await ('selector' in step.click ? page.locator(step.click.selector) : page.getByRole(step.click.role, { name: new RegExp(step.click.name) })).first().click({ timeout: 5_000 })
       else await ('selector' in step.fill ? page.locator(step.fill.selector) : page.getByLabel(new RegExp(step.fill.label))).first().fill(step.fill.text, { timeout: 5_000 })
