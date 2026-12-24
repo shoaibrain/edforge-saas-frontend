@@ -13,7 +13,7 @@ import { useState, useMemo } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolDate, schoolDayOf, schoolToday } from '@edforge/date-utils'
 import { ContentSection, FilterTabs, StatusWord, DashedDivider, type FilterTab, type StatusWordTone } from '@edforge/ui'
-import type { Invoice } from '@edforge/types'
+import { billedChargeOf, type Invoice } from '@edforge/types'
 
 export interface InvoiceLedgerProps {
   invoices: Invoice[]
@@ -31,7 +31,7 @@ const PAYABLE_STATUSES = new Set<string>(['issued', 'partially_paid', 'overdue']
 
 function isInvoiceOverdue(inv: Invoice, todayIso: string): boolean {
   const s = inv.status as string
-  if (s === 'paid' || s === 'void' || s === 'cancelled') return false
+  if (!PAYABLE_STATUSES.has(s)) return false
   if (s === 'overdue') return true
   const dueDay = schoolDayOf(inv.dueDate)
   return dueDay != null && dueDay < todayIso
@@ -45,8 +45,9 @@ function invoiceStatusTone(inv: Invoice, todayIso: string): StatusWordTone {
   return 'neutral'
 }
 
-function invoiceStatusLabel(inv: Invoice, todayIso: string): string {
+function invoiceStatusLabel(inv: Invoice, todayIso: string, t: (key: string) => string): string {
   const s = inv.status as string
+  if (s === 'cancelled' || s === 'written_off') return t(`status.${s}`)
   if (s === 'paid') return 'Paid'
   if (isInvoiceOverdue(inv, todayIso)) return 'Overdue'
   if (s === 'partially_paid') return 'Partial'
@@ -59,7 +60,7 @@ function formatDate(dateStr?: string): string {
 }
 
 export function InvoiceLedger({
-  invoices,
+  invoices: all,
   loading,
   formatCurrency,
   onSelectInvoice,
@@ -67,6 +68,9 @@ export function InvoiceLedger({
   staggerIndex = 3,
 }: InvoiceLedgerProps) {
   const { t } = useTranslation('portal')
+  const { t: tMoney } = useTranslation('payments')
+  // A draft is not a bill yet: the family never sees it.
+  const invoices = useMemo(() => all.filter((i) => i.status !== 'draft'), [all])
   const [activeTab, setActiveTab] = useState<TabKey>('all')
 
   const todayIso = schoolToday()
@@ -170,13 +174,13 @@ export function InvoiceLedger({
                   className="text-sm font-semibold font-mono tabular-nums shrink-0"
                   style={{ color: 'rgb(var(--text-primary))' }}
                 >
-                  {formatCurrency(inv.grandTotal ?? 0)}
+                  {formatCurrency(billedChargeOf(inv))}
                 </span>
 
                 {/* Status pill */}
                 <StatusWord
                   tone={invoiceStatusTone(inv, todayIso)}
-                  label={invoiceStatusLabel(inv, todayIso)}
+                  label={invoiceStatusLabel(inv, todayIso, tMoney)}
                 />
 
                 {/* Pay button: only where a payment can be taken online */}
