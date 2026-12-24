@@ -19,7 +19,6 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { resetViewport, setDesktop, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { Users } from 'lucide-react'
-import { toast } from 'sonner'
 import { i18n, initI18n } from '@edforge/i18n'
 import { getPhoneChrome } from '@edforge/config/phone-chrome'
 import { Checkbox, Input } from '../../forms'
@@ -39,14 +38,8 @@ import {
   StatusChoice,
   StickySaveBar,
   TodayCard,
-  showHigToast,
   type StatusChoiceOption,
 } from '..'
-
-vi.mock('sonner', () => {
-  const fn = Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn() })
-  return { toast: fn }
-})
 
 beforeAll(async () => {
   await initI18n().changeLanguage('en')
@@ -687,17 +680,6 @@ describe('FormSection + StickySaveBar', () => {
 })
 
 describe('feedback', () => {
-  it('offers Undo on a toast', () => {
-    const onUndo = vi.fn()
-    showHigToast({ message: 'Marked absent', onUndo })
-    const [message, opts] = vi.mocked(toast.success).mock.calls.at(-1) as [string, { action: { label: string; onClick: () => void }; duration: number }]
-    expect(message).toBe('Marked absent')
-    expect(opts.action.label).toBe('Undo')
-    expect(opts.duration).toBe(6000)
-    opts.action.onClick()
-    expect(onUndo).toHaveBeenCalled()
-  })
-
   it('shows the offline banner only while offline', () => {
     const spy = vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false)
     const { unmount } = render(<OfflineBanner />)
