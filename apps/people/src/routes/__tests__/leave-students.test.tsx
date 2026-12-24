@@ -219,7 +219,7 @@ describe('states', () => {
     net.online = false
     open('Principal')
     await section(/^Waiting for you/)
-    expect(screen.getByText(/^As of .* · offline$/)).toBeInTheDocument()
+    expect(screen.getByText(/^As of .* · offline · leave can’t be changed until you’re back$/)).toBeInTheDocument()
     expect(screen.queryByText(/save/)).toBeNull()
   })
 
