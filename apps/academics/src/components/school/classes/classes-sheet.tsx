@@ -40,7 +40,7 @@ export function ClassCode({ row, size = 'md' }: { row: ClassRow; size?: 'md' | '
         'flex-none whitespace-nowrap tabular-nums text-text-primary',
         size === 'xl'
           ? 'font-display text-3xl font-semibold leading-8.5'
-          : cn('min-w-11 font-bold leading-5.5 tracking-[-0.01em]', row.pre ? 'text-phone-subhead tracking-normal' : 'text-lg'),
+          : cn('inline-block w-13 font-bold leading-5.5 tracking-[-0.01em]', row.pre ? 'text-phone-subhead tracking-normal' : 'text-lg'),
       )}
     >
       {row.code}
