@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest'
+import type { DayClassPeriod } from '../leader-items'
+import { teacherToday, type BellSlot, type ClassAttendance } from '../teacher-today'
+
+const BELL: BellSlot[] = [
+  ['p1', 'Period 1', '09:30', '10:15'], ['p2', 'Period 2', '10:15', '11:00'], ['p3', 'Period 3', '11:00', '11:45'], ['lunch', 'Lunch', '11:45', '12:15'],
+  ['p4', 'Period 4', '12:15', '13:00'], ['p5', 'Period 5', '13:00', '13:45'], ['p6', 'Period 6', '13:45', '14:30'], ['p7', 'Period 7', '14:30', '15:15'], ['p8', 'Period 8', '15:15', '16:00'],
+].map(([periodId, name, startTime, endTime]) => ({ periodId, name, startTime, endTime, pause: periodId === 'lunch' }))
+const at = (id: string) => BELL.find((b) => b.periodId === id)!
+const cls = (id: string, sectionId: string, sectionName: string, courseName: string, room: string): DayClassPeriod => ({
+  classPeriodId: id, periodName: at(id).name, startTime: at(id).startTime, endTime: at(id).endTime, sectionId, sectionName, courseName, room, staff: [], cover: null,
+})
+const MINE = [
+  cls('p1', '8b', 'Grade 8 B', 'Math', 'Room 203'), cls('p2', '10a', 'Grade 10 A', 'Math', 'Room 208'), cls('p3', '9b', 'Grade 9 B', 'Math', 'Room 206'),
+  cls('p5', '11a', 'Grade 11 A', 'Math', 'Room 302'), cls('p7', '8a', 'Grade 8 A', 'Science', 'Room 202'),
+]
+const ATT = new Map<string, ClassAttendance>([
+  ['8b', { studentCount: 15, state: 'complete', inCount: 13 }], ['10a', { studentCount: 18, state: 'complete', inCount: 17 }],
+  ['9b', { studentCount: 17, state: 'not_started' }], ['11a', { studentCount: 19, state: 'not_started' }], ['8a', { studentCount: 17, state: 'not_started' }],
+])
+
+describe('teacherToday at 10:48 AM', () => {
+  const v = teacherToday({ periods: MINE, bell: BELL, attendance: ATT, now: '10:48' })
+
+  it('makes the next class the card', () => {
+    expect(v.card).toEqual({ eyebrow: 'Next · in 12 minutes', title: 'Grade 9 B, Math', line: '11:00 AM · Period 3 · Room 206 · 17 students', sectionId: '9b', takeAttendance: true })
+  })
+
+  it('hollows the periods that aren’t hers and counts what follows the one on now', () => {
+    expect(v.bell!.periods.filter((p) => !p.pause && !p.own).map((p) => p.start)).toEqual([12 * 60 + 15, 13 * 60 + 45, 15 * 60 + 15])
+    expect(v.bell!.current).toBe('Period 2')
+    expect(v.bell!.next).toBe('3 more classes after this one')
+    expect(v.bell!.end).toBe('Dismissal 4:00 PM')
+  })
+
+  it('lists the class on now and the next two, with one more after', () => {
+    expect(v.day!.summary).toBe('5 classes today, 1 done.')
+    expect(v.day!.rows.map((r) => [r.time, r.per, r.title, r.sub])).toEqual([
+      ['10:15 AM', 'Now', 'Grade 10 A, Math', 'Marked · 17 of 18 in · Room 208'],
+      ['11:00 AM', 'Period 3', 'Grade 9 B, Math', 'Room 206 · 17 students'],
+      ['1:00 PM', 'Period 5', 'Grade 11 A, Math', 'Room 302 · 19 students'],
+    ])
+    expect(v.day!.more).toBe(1)
+  })
+})
+
+it('has no card once the last class has begun', () => {
+  const v = teacherToday({ periods: MINE, bell: BELL, attendance: ATT, now: '14:40' })
+  expect(v.card).toBeNull()
+  expect(v.day!.summary).toBe('5 classes today, 4 done.')
+})

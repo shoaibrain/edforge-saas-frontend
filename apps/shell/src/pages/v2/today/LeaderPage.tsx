@@ -20,8 +20,7 @@ import { leadFigures, leadSentence } from './model/words'
 import { useLeaderDay } from './useLeaderDay'
 import { useStaffAway, type StaffAway } from './useStaffAway'
 import { STAFF_AWAY_TITLE } from './model/staff-away'
-import { useQuery } from '@tanstack/react-query'
-import { tenantService } from '@/services/tenant.service'
+import { useTermName } from './useTermName'
 import { PageTitle } from '../PageTitle'
 import { longDay } from '../long-day'
 import { useFramePage } from '@edforge/config/dock-place'
@@ -95,9 +94,7 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
   const late = useLateBills(schoolId, { canRead: canMoney && persona === 'admin' })
   const away = useStaffAway(schoolId, today, { canRead: canStaff && persona !== 'admin' })
   const day = useLeaderDay(schoolId, today, now, { canStaff, yearId })
-  // The year planner's read, so the cache is shared: "· Winter term" after the date.
-  const terms = useQuery({ queryKey: ['grading-periods', schoolId, yearId], queryFn: () => tenantService.getGradingPeriods(schoolId, yearId!), enabled: !!yearId, staleTime: 5 * 60_000 })
-  const term = terms.data?.find((t) => t.startDate <= today && today <= t.endDate)?.name
+  const term = useTermName(schoolId, today)
 
   const view = useMemo<LeaderTodayView>(() => {
     // A disabled read can still hold another page's cached answer: money shows only where this person sees it.

@@ -1,0 +1,91 @@
+/**
+ * A teacher's Today (lens "teacher", TD-3): the next class as the card with
+ * the bell under it, the usual jobs, and "Your day". What isn't read yet
+ * stays off; a button shows only where its page exists on uat (TD-1).
+ */
+import { useMemo } from 'react'
+import { BookOpen, Presentation } from 'lucide-react'
+import { ErrorState, JobChip, OverviewBell, OverviewPair, OverviewSection, OverviewTask, Skeleton, SkeletonRow } from '@edforge/ui'
+import { schoolToday } from '@edforge/date-utils'
+import { useFramePage } from '@edforge/config/dock-place'
+import { useSettings } from '../../../lib/shell-context'
+import { useSchoolClock } from './useSchoolClock'
+import { useTeacherToday } from './useTeacherToday'
+import { useTermName } from './useTermName'
+import type { PlaceHref } from './LeaderPage'
+import { PageTitle } from '../PageTitle'
+import { longDay } from '../long-day'
+
+const DAY_TITLE = 'Your day'
+
+export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceHref }) {
+  const settings = useSettings()
+  const today = schoolToday(settings.timezone)
+  useFramePage()
+  const now = useSchoolClock(settings.timezone)
+  const read = useTeacherToday(schoolId, today, now)
+  const term = useTermName(schoolId, today)
+
+  const body = useMemo(() => {
+    if (read.state === 'loading') {
+      return (
+        <div aria-busy="true">
+          <p className="sr-only" role="status">Loading today…</p>
+          <Skeleton className="mb-4.5 h-36 rounded-2xl" />
+          <div className="overflow-hidden rounded-2xl border-[0.5px] border-separator bg-background-secondary">
+            {[0, 1, 2].map((i) => <SkeletonRow key={i} index={i} kind="today" lead="tile" />)}
+          </div>
+        </div>
+      )
+    }
+    if (read.state === 'failed') {
+      return (
+        <OverviewSection title={DAY_TITLE} rows={[]} error={<ErrorState size="inline" title="Couldn't load your timetable. The rest of Today is up to date." onRetry={read.retry} />} />
+      )
+    }
+    if (read.state === 'no-school') return null
+    const { card, bell, day } = read.view
+    const roll = card?.takeAttendance ? href('take-attendance/roll#period', { sectionId: card.sectionId }) : null
+    const homework = card && href('classroom/stream', { sectionId: card.sectionId })
+    const seeDay = href('calendar/day')
+    return (
+      <>
+        {card && (
+          <OverviewTask
+            eyebrow={<><span aria-hidden="true" className="grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-soft text-area-academics-ink [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2"><Presentation /></span>{card.eyebrow}</>}
+            title={card.title}
+            figure
+            line={card.line}
+            extra={bell && <OverviewBell mine {...bell} />}
+            action={roll && <a className="ef-sbtn filled" href={roll}>Take attendance</a>}
+          />
+        )}
+        {homework && (
+          <nav aria-label="Your usual jobs" className="mb-4.5 flex flex-wrap gap-2">
+            <JobChip href={homework} icon={<BookOpen aria-hidden="true" />}>Give homework</JobChip>
+          </nav>
+        )}
+        {day && (
+          <OverviewPair>
+            <OverviewSection
+              title={DAY_TITLE}
+              summary={day.summary}
+              rows={day.rows.map((r) => ({
+                key: r.key, date: { day: r.time, date: r.per, now: r.now }, title: r.title, sub: r.sub,
+                href: href('classroom/stream', { sectionId: r.sectionId }) ?? undefined,
+              }))}
+              foot={day.more > 0 && seeDay ? { text: `${day.more} more today`, label: 'See the day', href: seeDay } : undefined}
+            />
+          </OverviewPair>
+        )}
+      </>
+    )
+  }, [read, href])
+
+  return (
+    <>
+      <PageTitle title="Today" line={term ? `${longDay(today)} · ${term}` : longDay(today)} />
+      {body}
+    </>
+  )
+}
