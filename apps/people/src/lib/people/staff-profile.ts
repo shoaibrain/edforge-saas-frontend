@@ -128,9 +128,16 @@ export function daysFrom(today: string, day: string): number {
   return Math.round((Date.parse(`${day.slice(0, 10)}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY_MS)
 }
 
+/** One paper the school keeps about a person, from their credentials or the school's copies. */
+export interface Paper {
+  name?: CredentialResponseDto['name']
+  expirationDate?: CredentialResponseDto['expirationDate']
+  renewalReminderDays?: CredentialResponseDto['renewalReminderDays']
+}
+
 /** The paper that runs out next within its reminder window (60 days unless the paper says), not yet run out. */
-export function paperRunningOut(papers: readonly CredentialResponseDto[], today: string): (CredentialResponseDto & { daysLeft: number }) | null {
-  let next: (CredentialResponseDto & { daysLeft: number }) | null = null
+export function paperRunningOut(papers: readonly Paper[], today: string): (Paper & { daysLeft: number }) | null {
+  let next: (Paper & { daysLeft: number }) | null = null
   for (const p of papers) {
     if (!p.expirationDate) continue
     const daysLeft = daysFrom(today, p.expirationDate)
@@ -141,7 +148,7 @@ export function paperRunningOut(papers: readonly CredentialResponseDto[], today:
 }
 
 /** "Teaching license", then the rest of the papers in the order kept. */
-export function papersInOrder(papers: readonly CredentialResponseDto[]): CredentialResponseDto[] {
+export function papersInOrder<T extends Paper>(papers: readonly T[]): T[] {
   return [...papers].sort((a, b) => (a.expirationDate ? 0 : 1) - (b.expirationDate ? 0 : 1))
 }
 

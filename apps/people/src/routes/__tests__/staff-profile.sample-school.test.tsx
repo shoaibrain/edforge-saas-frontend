@@ -27,9 +27,9 @@ const SCHOOL = SAMPLE.school.id
 const route = vi.hoisted(() => ({ params: {} as Record<string, string>, search: {} as Record<string, unknown>, navigate: vi.fn() }))
 const world = vi.hoisted(() => ({ handlers: [] as unknown[] }))
 
-vi.mock('../../lib/api', async () => {
+/** A read answered by the sample school, for the app's reads and the kind hooks' alike. */
+const sampleGet = vi.hoisted(() => async (url: string, params?: Record<string, unknown>) => {
   const { getResponse: answer } = await import('msw')
-  const get = async (url: string, params?: Record<string, unknown>) => {
     const q = new URLSearchParams()
     for (const [k, v] of Object.entries(params ?? {})) if (v !== undefined && v !== null) q.set(k, String(v))
     const res = await answer(world.handlers as HttpHandler[], new Request(`http://localhost/api${url}${q.size ? `?${q}` : ''}`), { baseUrl: 'http://localhost' })
@@ -37,9 +37,11 @@ vi.mock('../../lib/api', async () => {
     const body = await res.json()
     if (!res.ok) throw Object.assign(new Error(body?.message ?? 'failed'), { status: res.status })
     return body
-  }
+})
+vi.mock('@edforge/api-client', async (orig) => ({ ...(await orig<object>()), apiGet: sampleGet }))
+vi.mock('../../lib/api', () => {
   const write = vi.fn(async () => ({}))
-  return { apiGet: get, apiPost: write, apiPatch: write, apiPut: write, apiDelete: write }
+  return { apiGet: sampleGet, apiPost: write, apiPatch: write, apiPut: write, apiDelete: write }
 })
 vi.mock('@tanstack/react-router', () => ({
   useParams: () => route.params,
@@ -141,11 +143,11 @@ describe('Claire Greene, as each persona opens her page', () => {
     expect(screen.getByText('Teacher · Upper School')).toBeInTheDocument()
     expect(screen.getByText('In today, 8:35 AM')).toBeInTheDocument()
     expect(within(contactTiles()!).getAllByRole('link').map((l) => l.textContent)).toEqual(['Call', 'Email'])
-    expect(within(contactTiles()!).getByRole('button', { name: 'Message' })).toBeInTheDocument()
-    expect(rowTexts('Needs attention')).toEqual(['Claire asked for Thursday, Feb 18 off', 'Personal · 1 school day · asked today', 'Her teaching license runs out Mar 23', '6 weeks from today'])
-    expect(rowTexts('Work')).toEqual(['Teaches', '5 classes', 'Leave', '7 days taken · Mar 23 to 25 next'])
+    expect(within(contactTiles()!).getByText('Message')).toBeInTheDocument()
+    expect(rowTexts('Needs attention')).toEqual(['Claire asked for Thursday, Feb 18 off', 'Personal · 1 school day · asked today', 'Her teaching license runs out Mar 23', 'Six weeks from today'])
+    expect(rowTexts('Work')).toEqual(['Teaches', '5 classes · homeroom teacher of 8 B', 'Leave', '7 days taken · Mar 23 to 25 next'])
     expect(rowTexts('Contact')).toEqual(['Phone and home', '(970) •••-0118 · 18 Meadow Lane, Ridgeton'])
-    expect(rowTexts('Record')).toEqual(['Details', 'Here since 2019–20 · staff no. AR-0030', 'Papers', 'Teaching license and 1 more', 'Sign-in', 'Has a login · claire.greene@alderridge.example'])
+    expect(rowTexts('Record')).toEqual(['Details', 'Here since 2019–20 · staff no. AR-0030', 'Papers', 'Teaching license and 3 more', 'Sign-in', 'Has a login · claire.greene@alderridge.example'])
     await userEvent.click(screen.getByRole('button', { name: 'More' }))
     // Claire has a login, so Give a login is not offered (the server refuses a second one).
     expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Edit details', 'Record leave', 'Print ID card'])
@@ -159,7 +161,7 @@ describe('Claire Greene, as each persona opens her page', () => {
     openAs('principal')
     await settled()
     expect(rowTexts('Needs attention')[0]).toBe('Claire asked for Thursday, Feb 18 off')
-    expect(rowTexts('Record')).toEqual(['Details', 'Here since 2019–20 · staff no. AR-0030', 'Papers', 'Teaching license and 1 more'])
+    expect(rowTexts('Record')).toEqual(['Details', 'Here since 2019–20 · staff no. AR-0030', 'Papers', 'Teaching license and 3 more'])
     await userEvent.click(screen.getByRole('button', { name: 'More' }))
     expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Edit details', 'Record leave', 'Print ID card'])
     await userEvent.click(screen.getByRole('menuitem', { name: 'Edit details' }))
@@ -169,7 +171,7 @@ describe('Claire Greene, as each persona opens her page', () => {
   it('vice principal: reads everything, decides nothing, no More', async () => {
     openAs('vp')
     await settled()
-    expect(rowTexts('Needs attention')).toEqual(['Her teaching license runs out Mar 23', '6 weeks from today'])
+    expect(rowTexts('Needs attention')).toEqual(['Her teaching license runs out Mar 23', 'Six weeks from today'])
     expect(within(contactTiles()!).getByRole('link', { name: 'Call' })).toHaveAttribute('href', 'tel:9705550118')
     expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument()
     expect(rowTexts('Record')).not.toContain('Sign-in')
@@ -180,10 +182,10 @@ describe('Claire Greene, as each persona opens her page', () => {
     await settled()
     expect(contactTiles()).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Ask for leave' })).toBeInTheDocument()
-    expect(rowTexts('Needs attention')).toEqual(['Your Feb 18 leave is waiting', 'Personal · Margaret Whitfield decides it', 'Your teaching license runs out Mar 23', '6 weeks from today'])
+    expect(rowTexts('Needs attention')).toEqual(['Your Feb 18 leave is waiting', 'Personal · Margaret Whitfield decides it', 'Your teaching license runs out Mar 23', 'Six weeks from today'])
     expect(screen.getByRole('link', { name: /Your Feb 18 leave is waiting/ })).toHaveAttribute('href', `/people/staff/${CLAIRE.id}?state=leave`)
     expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument()
-    expect(rowTexts('Record')).toEqual(['Details', 'Here since 2019–20 · staff no. AR-0030', 'Papers', 'Teaching license and 1 more'])
+    expect(rowTexts('Record')).toEqual(['Details', 'Here since 2019–20 · staff no. AR-0030', 'Papers', 'Teaching license and 3 more'])
     expect(getDockPlace()).toMatchObject({ shape: 'record', kind: 'Staff', self: true, more: [] })
     expect(Object.keys(getDockPlace()!.jobs ?? {})).toEqual(['Ask for leave'])
   })
@@ -195,7 +197,7 @@ describe('Claire Greene, as each persona opens her page', () => {
     expect(within(contactTiles()!).queryByRole('link', { name: 'Call' })).not.toBeInTheDocument()
     expect(within(contactTiles()!).getByRole('link', { name: 'Email' })).toHaveAttribute('href', 'mailto:claire.greene@alderridge.example')
     expect(screen.queryByRole('region', { name: 'Needs attention' })).not.toBeInTheDocument()
-    expect(rowTexts('Work')).toEqual(['Teaches', '5 classes'])
+    expect(rowTexts('Work')).toEqual(['Teaches', '5 classes · homeroom teacher of 8 B'])
     expect(rowTexts('Contact')).toEqual(['Work email', 'claire.greene@alderridge.example'])
     expect(screen.queryByRole('region', { name: 'Record' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument()
@@ -211,14 +213,14 @@ describe('Claire Greene, as each persona opens her page', () => {
 })
 
 describe('the other three people, and their own pages', () => {
-  it('office (Nathan Lawson, as admin): his job and leave, no Teaches, no Papers', async () => {
+  it('office (Nathan Lawson, as admin): his job, leave and papers, no Teaches', async () => {
     openAs('admin', { who: 'Nathan Lawson' })
     await settled()
     expect(screen.getByText('Office assistant · Office')).toBeInTheDocument()
     expect(screen.getByText('In today, 8:38 AM')).toBeInTheDocument()
     expect(rowTexts('Work')).toEqual(['Leave', '1 day taken · nothing coming up'])
     expect(rowTexts('Contact')).toEqual(['Phone and home', '(970) •••-0144 · 4 Elm Court, Ridgeton'])
-    expect(rowTexts('Record')).toEqual(['Details', 'Here since 2024–25 · staff no. AR-0008', 'Sign-in', 'Has a login · nathan.lawson@alderridge.example'])
+    expect(rowTexts('Record')).toEqual(['Details', 'Here since 2024–25 · staff no. AR-0008', 'Papers', 'Appointment letter and 2 more', 'Sign-in', 'Has a login · nathan.lawson@alderridge.example'])
   })
 
   it('nurse (Grace Holloway, as admin)', async () => {
@@ -236,7 +238,7 @@ describe('the other three people, and their own pages', () => {
     expect(screen.getByText('Driver · Bus 2')).toBeInTheDocument()
     expect(rowTexts('Needs attention')).toEqual(['His driver’s license runs out Feb 23', 'In 13 days · bring the renewed one to the office'])
     expect(rowTexts('Work')).toEqual(['Bus 2', 'Leave', '1 day taken · nothing coming up'])
-    expect(rowTexts('Record')).toContain('Driver’s license and 1 more')
+    expect(rowTexts('Record')).toContain('Driver’s license and 4 more')
   })
 
   it.each([
@@ -261,7 +263,7 @@ describe('one level down (?state=)', () => {
     await settled()
     expect(screen.getByRole('heading', { level: 1, name: 'Teaches' })).toBeInTheDocument()
     const rows = within(screen.getByRole('region', { name: 'Teaches' })).getAllByRole('link')
-    expect(rows.map((r) => r.textContent)).toEqual(['Grade 8 AScience · 17 students', 'Grade 8 BMath · 17 students', 'Grade 9 BMath · 17 students', 'Grade 10 AMath and Science · 18 students', 'Grade 11 AMath · 18 students'])
+    expect(rows.map((r) => r.textContent)).toEqual(['Grade 8 AScience · 17 students', 'Grade 8 BMath · homeroom · 17 students', 'Grade 9 BMath · 17 students', 'Grade 10 AMath and Science · 18 students', 'Grade 11 AMath · 18 students'])
     expect(rows[0]).toHaveAttribute('href', expect.stringMatching(/^\/academics\/classrooms\//))
     expect(screen.getByText('Each opens the class in Academics.')).toBeInTheDocument()
     expect(getDockPlace()?.back?.label).toBe('Claire Greene')
@@ -317,7 +319,7 @@ describe('the page states', () => {
     expect(contactTiles()).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Needs attention' })).not.toBeInTheDocument()
-    expect(rowTexts('Record')).toEqual(['Details', '2019–20 to 2026–27 · staff no. AR-0030', 'Papers', 'Teaching license and 1 more', 'Sign-in', 'Closed on Jan 1'])
+    expect(rowTexts('Record')).toEqual(['Details', '2019–20 to 2026–27 · staff no. AR-0030', 'Papers', 'Teaching license and 3 more', 'Sign-in', 'Closed on Jan 1'])
     expect(within(group('Record')).queryAllByRole('link')).toHaveLength(0)
     expect(within(group('Record')).queryAllByRole('button')).toHaveLength(0)
   })

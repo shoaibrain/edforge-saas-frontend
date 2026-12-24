@@ -207,15 +207,24 @@ interface BreadcrumbItem {
 // BREADCRUMBS COMPONENT
 // ============================================================================
 
-/** A remote names one URL segment (a person, a classroom) with `edforge:crumb` { segment, label }. */
+/**
+ * A remote names one URL segment (a person, a classroom) with `edforge:crumb`
+ * { segment, label, page? }. `page` names what is open under that record without
+ * an address of its own (`?state=`), as the last crumb.
+ */
 const CRUMB_EVENT = 'edforge:crumb'
 
-function useCrumbLabels(): Record<string, string> {
-  const [labels, setLabels] = useState<Record<string, string>>({})
+interface CrumbName {
+  label: string
+  page?: string
+}
+
+function useCrumbLabels(): Record<string, CrumbName> {
+  const [labels, setLabels] = useState<Record<string, CrumbName>>({})
   useEffect(() => {
     const onCrumb = (e: Event) => {
-      const { segment, label } = (e as CustomEvent<{ segment?: string; label?: string }>).detail ?? {}
-      if (segment && label) setLabels((prev) => (prev[segment] === label ? prev : { ...prev, [segment]: label }))
+      const { segment, label, page } = (e as CustomEvent<{ segment?: string } & Partial<CrumbName>>).detail ?? {}
+      if (segment && label) setLabels((prev) => (prev[segment]?.label === label && prev[segment]?.page === page ? prev : { ...prev, [segment]: { label, page } }))
     }
     window.addEventListener(CRUMB_EVENT, onCrumb)
     return () => window.removeEventListener(CRUMB_EVENT, onCrumb)
@@ -345,14 +354,14 @@ export function Breadcrumbs() {
 
       let label: string
       if (named[segment]) {
-        label = named[segment]
+        label = named[segment].label
       } else if (isDynamic) {
         label = paramKey ? getParamLabel(paramKey) : tNav('breadcrumb.details', { defaultValue: 'Details' })
       } else {
         label = getSegmentLabel(segment)
       }
 
-      return [{
+      const crumb: BreadcrumbItem = {
         id: `crumb-${path}`,
         label,
         path,
@@ -360,7 +369,10 @@ export function Breadcrumbs() {
         isDynamic,
         isNonNavigable,
         routeId: matchingRoute?.routeId,
-      }]
+      }
+      const page = isCurrentPage ? named[segment]?.page : undefined
+      if (!page) return [crumb]
+      return [{ ...crumb, isCurrentPage: false }, { ...crumb, id: `crumb-${path}?page`, label: page, isDynamic: false, isNonNavigable: true }]
     })
 
     // "This school" pages read Settings › School profile › {page} (P-4, S7-11; was the
@@ -423,7 +435,7 @@ export function Breadcrumbs() {
               {index > 0 && <span aria-hidden="true">›</span>}
               {crumb.isCurrentPage || crumb.isNonNavigable ? (
                 <span
-                  className={cn('max-w-52 truncate', crumb.isCurrentPage && 'font-semibold text-[rgb(var(--text-primary))]')}
+                  className="max-w-52 truncate"
                   aria-current={crumb.isCurrentPage ? 'page' : undefined}
                   title={crumb.label}
                 >

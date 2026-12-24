@@ -2,6 +2,7 @@ export { IdCard, type IdCardProps, type IdCardField, type IdCardSide, type IdCar
 export { SchoolPaperPreview, type SchoolPaperPreviewProps } from './SchoolPaperPreview'
 export {
   brandFromSchool,
+  DEFAULT_BRAND_COLOR,
   contrastRatio,
   inkOnFill,
   inkOnPaper,

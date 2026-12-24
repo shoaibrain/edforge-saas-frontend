@@ -1963,7 +1963,8 @@
       "classes_other": "{{n}} classes",
       "leave": "Leave",
       "leaveSub": "{{taken}} taken · {{next}} next",
-      "leaveNone": "{{taken}} taken · nothing coming up"
+      "leaveNone": "{{taken}} taken · nothing coming up",
+      "homeroom": "{{classes}} · homeroom teacher of {{cls}}"
     },
     "reach": {
       "phoneHome": "Phone and home"
@@ -1986,7 +1987,9 @@
       "grade": "Grade {{cls}}",
       "line_one": "{{subjects}} · {{n}} student",
       "line_other": "{{subjects}} · {{n}} students",
-      "footer": "Each opens the class in Academics."
+      "footer": "Each opens the class in Academics.",
+      "homeroomLine_one": "{{subjects}} · homeroom · {{n}} student",
+      "homeroomLine_other": "{{subjects}} · homeroom · {{n}} students"
     },
     "leave": {
       "waiting": "Waiting",
@@ -2021,6 +2024,32 @@
       "sinceLine_other": "{{year}} · {{n}} years",
       "sinceLeft": "{{years}} · left on {{date}}",
       "staffNo": "Staff number"
+    },
+    "numberWords": {
+      "1": "One",
+      "2": "Two",
+      "3": "Three",
+      "4": "Four",
+      "5": "Five",
+      "6": "Six",
+      "7": "Seven",
+      "8": "Eight",
+      "9": "Nine"
+    },
+    "paperKinds": {
+      "appointment_letter": "Appointment letter",
+      "staff_id_copy": "ID copy",
+      "qualification": "Qualification",
+      "licence": "License",
+      "staff_photo": "Photo",
+      "other": "Other paper"
+    },
+    "card": {
+      "heading": "ID card",
+      "staffNo": "Staff no.",
+      "footer": "The back carries {{first}}’s emergency contact.",
+      "footer_female": "The back carries her emergency contact.",
+      "footer_male": "The back carries his emergency contact."
     }
   }
 }

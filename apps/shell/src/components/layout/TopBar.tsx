@@ -153,6 +153,7 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
   const rootTitle = useRootTitle(chrome)
   const published = usePublishedPageActions()
   const line = useBarLine()
+  const onRecord = useDockPlaceValue()?.shape === 'record'
   const actions = published && <BarActionButtons actions={published.actions} variant="phone" />
   const trailing =
     actions ? <span className="flex items-center gap-2">{actions}</span> : undefined
@@ -190,7 +191,8 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
   if (moduleId === 'settings' && pathname !== '/settings') {
     return <PhoneBar title={sections?.section ?? ''} titled back={backToSettings(t('root.back'))} trailing={trailing} />
   }
-  if (!sections && !trailing) return null
+  // A record page names itself and the dock goes back, so nothing sits over it.
+  if (!trailing && (!sections || onRecord)) return null
   // A page that declares nothing draws its own bar; the shell names the section above it, as words, not a menu:
   // the dock carries the module's places (SH-4).
   return (

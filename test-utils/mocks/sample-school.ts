@@ -30,6 +30,7 @@ import {
   staffDto,
   studentDto,
   workspaceSettingsDto,
+  sectionDto,
 } from '../fixtures/sample-school'
 import {
   SECTIONS,
@@ -342,6 +343,20 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get(`${A}/sections/:sectionId/lessons`, ({ params }) => {
       const s = sectionById(params.sectionId)
       return s && !family ? HttpResponse.json(lessonList(s)) : refused('FORBIDDEN')
+    }),
+    http.get(`${A}/sections/class-teachers`, ({ request }) => {
+      const staffId = new URL(request.url).searchParams.get('staffId')
+      const kept = SAMPLE.classes.filter((c) => sectionDto(c).primaryTeacherId && (!staffId || c.homeroomStaffId === staffId))
+      const ids = [...new Set(kept.map((c) => c.homeroomStaffId))]
+      return family
+        ? refused('FORBIDDEN')
+        : HttpResponse.json({
+            academicYearId: SAMPLE.year.id,
+            items: ids.map((id) => ({
+              staffId: id,
+              sections: kept.filter((c) => c.homeroomStaffId === id).map((c) => ({ sectionId: c.id, sectionName: c.name, gradeLevel: c.gradeLevel, sectionLetter: c.section || 'A' })),
+            })),
+          })
     }),
     http.get(`${A}/sections/:sectionId`, ({ params, request }) => {
       const s = sectionById(params.sectionId)

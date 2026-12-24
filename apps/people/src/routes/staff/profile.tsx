@@ -6,7 +6,7 @@
  * hidden. The page itself saves nothing: Edit details, Record leave and Give
  * a login open the pages and sheets that save, each with its own FR-4 line.
  */
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useParams, useRouter, useSearch } from '@tanstack/react-router'
 import { CalendarDays, Mail, MessageCircle, Pencil, Phone, Printer, Smartphone } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
@@ -22,6 +22,7 @@ import {
   RecordGroup,
   RecordLoading,
   RecordMore,
+  PageSchoolLine,
   RecordPageHead,
   RecordRow,
   StatusWord,
@@ -32,6 +33,7 @@ import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useStaffProfile } from '../../hooks/useStaffProfile'
 import { GiveLoginDialog } from '../../components/staff/GiveLoginDialog'
+import { StaffCard } from '../../components/staff/StaffCard'
 import { canGiveLogin } from '../../lib/staff-lifecycle'
 import {
   classesTaught,
@@ -52,10 +54,11 @@ import {
   daysFrom,
   staffCode,
   type MoreId,
+  type Paper,
   type ProfilePage,
 } from '../../lib/people'
 
-const H1 = 'mb-4 mt-0 font-[family-name:var(--font-display)] text-3xl font-bold leading-9 tracking-[-0.02em] text-text-primary phone:text-phone-title1 phone:leading-8.5'
+const H1 = 'mb-4 mt-0 font-[family-name:var(--font-display)] text-3xl font-[650] leading-9 tracking-[-0.005em] text-text-primary phone:mt-1'
 const ONE_LINE = 'mx-4 mb-6 mt-0 text-sm leading-5 text-text-secondary'
 const FOOT = 'mx-4 mb-6 mt-0 text-xs leading-4 text-text-tertiary'
 
@@ -112,8 +115,16 @@ export default function StaffProfilePage() {
           more: more.map((id): DockMoreItem => ({ label: moreLabel(id), onPress: onMore[id], icon: MORE_ICON[id] })),
           back: page ? { label: name, onPress: () => void navigate(to() as never) } : { label: t('staffProfile.back'), href: '/people/staff' },
         }
-      : null,
+      : p.detail.isPending || p.detail.isError
+        ? { shape: 'record', kind: 'Staff', back: { label: t('staffProfile.back'), href: '/people/staff' } }
+        : null,
   )
+
+  // The frame's trail names the person, and the page one level down.
+  const crumbPage = page ? t(`staffProfile.pages.${page}`) : undefined
+  useEffect(() => {
+    if (name) window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: staffId, label: name, page: crumbPage } }))
+  }, [staffId, name, crumbPage])
 
   if (p.detail.isPending) {
     return <RecordLoading name={name} label={t('staffProfile.loading')} />
@@ -148,9 +159,17 @@ export default function StaffProfilePage() {
   const pronoun = { context: gender, first }
 
   const full = viewer.full
+  const principalName = p.school?.principalName
   const leave = full && p.leave ? leaveBuckets(p.leave, date.today, p.yearStart ?? addIsoDays(date.today, -365)) : null
-  const papers = papersInOrder(p.papers)
-  const runningOut = full && !left ? paperRunningOut(papers, date.today) : null
+  const documents: Paper[] = p.documents.map((d) => ({
+    // `staff_other` is filed under `other`: a key ending in `_other` reads as a plural form.
+    name: d.documentTitle ?? t(`staffProfile.paperKinds.${d.documentType === 'staff_other' ? 'other' : d.documentType}`, { defaultValue: t('staffProfile.paperKinds.other') }),
+    expirationDate: d.expiresOn,
+  }))
+  // Where the school keeps copies they are the papers; the credentials still warn of a date the copy lacks.
+  const papers = papersInOrder(documents.length > 0 ? documents : p.credentials)
+  const runningOut = full && !left ? paperRunningOut([...p.credentials, ...documents], date.today) : null
+  const homerooms = p.homeroom.map((h) => [h.gradeLevel, h.sectionLetter].filter(Boolean).join(' ') || h.sectionName)
   const waiting = !left && (viewer.decide || viewer.self) ? leave?.waiting[0] : undefined
   const startMonth = Number((p.yearStart ?? `${date.today.slice(0, 4)}-08`).slice(5, 7))
   const hired = !isDirectory(staff) ? staff.hireDate?.slice(0, 10) : undefined
@@ -163,11 +182,17 @@ export default function StaffProfilePage() {
   const home = homeAddress(staff)
   const job = jobName(staff.title) ?? (staff.role ? t(`roles.${staff.role}`, { defaultValue: staff.role }) : '')
   const place = p.buses[0]?.name ?? staff.departmentName
-  const students = (c: (typeof classes)[number]) => t('staffProfile.teaches.line', { count: c.students, n: n(c.students), subjects: listWords(c.subjects, t('staffProfile.and')) })
+  const students = (c: (typeof classes)[number]) =>
+    t(homerooms.includes(c.label) ? 'staffProfile.teaches.homeroomLine' : 'staffProfile.teaches.line', { count: c.students, n: n(c.students), subjects: listWords(c.subjects, t('staffProfile.and')) })
+  // "Six weeks from today": a number under ten is written as a word.
+  const counted = (v: number) => (v > 0 && v < 10 ? t(`staffProfile.numberWords.${v}`) : n(v))
   const openClass = (sectionId: string) => {
     const path = `/academics/classrooms/${sectionId}`
     return { href: path, onPress: () => navigateApp(path) }
   }
+
+  // Not in staffResponseSchema (0.127.0) though the record carries it; read as ProfileSummary does.
+  const emergencyContact = () => (staff as { emergencyContacts?: Array<{ name: string; relationship?: string; phone?: string }> }).emergencyContacts?.[0]
 
   // ── Pages one level down ─────────────────────────────────────────────────
   const pages: Record<ProfilePage, () => ReactNode> = {
@@ -183,7 +208,7 @@ export default function StaffProfilePage() {
       if (p.leaveFailed) return <ErrorState size="inline" onRetry={p.retryLeave} />
       if (!leave) return null
       const nothing = leave.waiting.length === 0 && leave.coming.length === 0
-      const decides = p.principalName ? t('staffProfile.leave.whoDecides', { who: p.principalName }) : undefined
+      const decides = principalName ? t('staffProfile.leave.whoDecides', { who: principalName }) : undefined
       const asks = (
         <>
           {leave.waiting.length > 0 && (
@@ -219,8 +244,7 @@ export default function StaffProfilePage() {
     },
     contact: () => {
       if (isDirectory(staff)) return null
-      // Not in staffResponseSchema (0.127.0) though the record carries it; read as ProfileSummary does.
-      const sos = (staff as { emergencyContacts?: Array<{ name: string; relationship?: string; phone?: string }> }).emergencyContacts?.[0]
+      const sos = emergencyContact()
       return (
         <>
           <RecordColumns
@@ -245,8 +269,8 @@ export default function StaffProfilePage() {
     },
     details: () => {
       const department = staff.departmentName
-      // The ID card and its back (emergency contact) wait for design 2.0.3's staff card (ruling 23:16).
-      return (
+      const sos = emergencyContact()
+      const work = (
         <RecordGroup heading={t('staffProfile.details.work')}>
           <RecordRow title={t('staffProfile.details.role')} sub={staff.title ?? job} />
           {department && <RecordRow title={t('staffProfile.details.department')} sub={department} />}
@@ -263,6 +287,23 @@ export default function StaffProfilePage() {
           {code && <RecordRow title={t('staffProfile.details.staffNo')} sub={code} />}
         </RecordGroup>
       )
+      if (left || !p.school) return work
+      // The card is as wide as it prints, so it takes its own width and the rows take the rest.
+      return (
+        <div className="grid items-start gap-x-6 [grid-template-columns:minmax(0,1fr)_auto] phone:block">
+          <div className="min-w-0">{work}</div>
+          <StaffCard
+            school={p.school}
+            name={name}
+            photoUrl={photo}
+            role={job}
+            department={department}
+            staffNo={code}
+            emergency={sos && [sos.name, maskedPhone(sos.phone)].filter(Boolean).join(' · ')}
+            footer={t('staffProfile.card.footer', pronoun)}
+          />
+        </div>
+      )
     },
   }
 
@@ -275,8 +316,8 @@ export default function StaffProfilePage() {
         title={viewer.self ? t('staffProfile.attention.mine', { when: range(waiting.startDate, waiting.endDate) }) : t('staffProfile.attention.asked', { first, when: when(waiting) })}
         sub={
           viewer.self
-            ? p.principalName
-              ? t('staffProfile.attention.mineSub', { kind: kind(waiting), who: p.principalName })
+            ? principalName
+              ? t('staffProfile.attention.mineSub', { kind: kind(waiting), who: principalName })
               : kind(waiting)
             : t('staffProfile.attention.askedSub', { kind: kind(waiting), days: schoolDays(waiting.totalDays ?? 0), on: asked(waiting) })
         }
@@ -295,7 +336,7 @@ export default function StaffProfilePage() {
         sub={
           runningOut.daysLeft <= 14
             ? t('staffProfile.attention.paperDays', { count: runningOut.daysLeft, n: n(runningOut.daysLeft) })
-            : t('staffProfile.attention.paperWeeks', { count: Math.round(runningOut.daysLeft / 7), n: n(Math.round(runningOut.daysLeft / 7)) })
+            : t('staffProfile.attention.paperWeeks', { count: Math.round(runningOut.daysLeft / 7), n: counted(Math.round(runningOut.daysLeft / 7)) })
         }
         subTone="warn"
       />,
@@ -305,8 +346,9 @@ export default function StaffProfilePage() {
   const work: ReactNode[] = []
   // Left: whom their classes went to is no read yet (no handover), so the row is left out.
   if (classes.length > 0 && !left) {
-    // "Homeroom teacher of 8 B" needs the class-teacher read (#2376/#2410); the line counts classes only.
-    work.push(<RecordRow key="teaches" title={t('staffProfile.work.teaches')} sub={t('staffProfile.work.classes', { count: classes.length, n: n(classes.length) })} {...go('teaches')} />)
+    const counts = t('staffProfile.work.classes', { count: classes.length, n: n(classes.length) })
+    const sub = homerooms.length > 0 ? t('staffProfile.work.homeroom', { classes: counts, cls: listWords(homerooms, t('staffProfile.and')) }) : counts
+    work.push(<RecordRow key="teaches" title={t('staffProfile.work.teaches')} sub={sub} {...go('teaches')} />)
   }
   // A driver's bus: still, since no page opens a route yet. Its runs ("Morning and afternoon runs") have no read.
   // Office duties (#2393), bus aides (#2403) and the health room's hours (#2384) are not reads yet either.
@@ -336,7 +378,7 @@ export default function StaffProfilePage() {
     record.push(<RecordRow key="details" title={t('staffProfile.record.details')} sub={[sub, code && t('staffProfile.record.staffNo', { no: code })].filter(Boolean).join(' · ')} {...(left ? {} : go('details'))} />)
     // Still: the Staff papers page is not built yet (People story 8). Papers count the credentials; documents join later.
     if (papers.length > 0) {
-      record.push(<RecordRow key="papers" title={t('staffProfile.record.papers')} sub={t('staffProfile.record.papersSub', { count: papers.length - 1, n: n(papers.length - 1), first: papers[0].name })} />)
+      record.push(<RecordRow key="papers" className="[li+li>&]:border-t [li+li>&]:border-solid [li+li>&]:border-separator" title={t('staffProfile.record.papers')} sub={t('staffProfile.record.papersSub', { count: papers.length - 1, n: n(papers.length - 1), first: papers[0].name })} />)
     }
   }
   if (viewer.login && !isDirectory(staff)) {
@@ -373,6 +415,7 @@ export default function StaffProfilePage() {
   const body = page ? (
     <>
       <h1 className={H1}>{t(`staffProfile.pages.${page}`)}</h1>
+      <PageSchoolLine className="phone:[&>button]:-mt-3 phone:[&>button]:mb-3.5" />
       {pages[page]()}
     </>
   ) : (

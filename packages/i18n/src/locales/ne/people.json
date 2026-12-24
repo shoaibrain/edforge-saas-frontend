@@ -1963,7 +1963,8 @@
       "classes_other": "{{n}} कक्षा",
       "leave": "बिदा",
       "leaveSub": "{{taken}} लिइसकेको · अर्को {{next}}",
-      "leaveNone": "{{taken}} लिइसकेको · आउँदो छैन"
+      "leaveNone": "{{taken}} लिइसकेको · आउँदो छैन",
+      "homeroom": "{{classes}} · {{cls}} को कक्षा शिक्षक"
     },
     "reach": {
       "phoneHome": "फोन र घर"
@@ -1986,7 +1987,9 @@
       "grade": "कक्षा {{cls}}",
       "line_one": "{{subjects}} · {{n}} विद्यार्थी",
       "line_other": "{{subjects}} · {{n}} विद्यार्थी",
-      "footer": "प्रत्येकले शैक्षिकमा कक्षा खोल्छ।"
+      "footer": "प्रत्येकले शैक्षिकमा कक्षा खोल्छ।",
+      "homeroomLine_one": "{{subjects}} · कक्षा शिक्षक · {{n}} विद्यार्थी",
+      "homeroomLine_other": "{{subjects}} · कक्षा शिक्षक · {{n}} विद्यार्थी"
     },
     "leave": {
       "waiting": "पर्खाइमा",
@@ -2021,6 +2024,32 @@
       "sinceLine_other": "{{year}} · {{n}} वर्ष",
       "sinceLeft": "{{years}} · {{date}} मा छाडेको",
       "staffNo": "कर्मचारी नम्बर"
+    },
+    "numberWords": {
+      "1": "एक",
+      "2": "दुई",
+      "3": "तीन",
+      "4": "चार",
+      "5": "पाँच",
+      "6": "छ",
+      "7": "सात",
+      "8": "आठ",
+      "9": "नौ"
+    },
+    "paperKinds": {
+      "appointment_letter": "नियुक्ति पत्र",
+      "staff_id_copy": "परिचयपत्रको प्रतिलिपि",
+      "qualification": "योग्यताको प्रमाणपत्र",
+      "licence": "अनुमतिपत्र",
+      "staff_photo": "फोटो",
+      "other": "अन्य कागज"
+    },
+    "card": {
+      "heading": "परिचयपत्र",
+      "staffNo": "कर्मचारी नं.",
+      "footer": "पछाडिपट्टि {{first}} को आपतकालीन सम्पर्क छ।",
+      "footer_female": "पछाडिपट्टि उहाँको आपतकालीन सम्पर्क छ।",
+      "footer_male": "पछाडिपट्टि उहाँको आपतकालीन सम्पर्क छ।"
     }
   }
 }

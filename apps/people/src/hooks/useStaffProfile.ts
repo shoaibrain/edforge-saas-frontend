@@ -1,20 +1,25 @@
 /**
  * The reads the Staff profile draws from. The record for everyone (the
  * server gives a colleague the directory projection, #2375); the classes they
- * teach and the bus they drive for everyone; leave, papers and today's
- * check-in only for those who see the confidential rows, so a colleague's
- * page asks for nothing it may not show.
+ * teach or look after and the bus they drive for everyone; leave, papers, the
+ * school's card details and today's check-in only for those who see the
+ * confidential rows, so a colleague's page asks for nothing it may not show.
  */
 import { useContext } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import type { StaffAttendanceEntryDto, TransportRouteResponseDto, TransportVehicleResponseDto } from '@aibrains/shared-types'
+import type { RecordDocumentResponseDto, SchoolResponseDto, StaffAttendanceEntryDto, TransportRouteResponseDto, TransportVehicleResponseDto } from '@aibrains/shared-types'
 import { ABACContext, useIsSchoolLead, useIsTenantAdmin, usePermission } from '@edforge/abac'
+import { useClassTeachers, useSchoolDocuments } from '@edforge/api-client/hooks'
 import { schoolProfileKey, SCHOOL_READ_STALE_MS } from '@edforge/api-client/school-reads'
 import { apiGet } from '../lib/api'
 import { isDirectory, type ProfileStaff, type ProfileViewer, type SectionLite } from '../lib/people'
 import { useStaffCredentials, useStaffDetail, useStaffLeaveRequests } from './useStaff'
 import { useStaffAttendance } from './usePeopleData'
 import { useCurrentAcademicYear } from './useAcademicYear'
+
+export type SchoolCard = Pick<SchoolResponseDto, 'name' | 'principalName' | 'phone' | 'address' | 'branding' | 'logoUrl'>
+
+const NO_DOCUMENTS: RecordDocumentResponseDto[] = []
 
 /** Every class the person is on, every page. */
 function useTaughtSections(staffId: string | undefined) {
@@ -75,14 +80,17 @@ export function useStaffProfile(staffId: string, schoolId: string | null, today:
   const sections = useTaughtSections(staff ? staffId : undefined)
   const buses = useDrivenBuses(staffId, schoolId, !!staff && staff.role !== 'teacher')
   const leave = useStaffLeaveRequests(full ? staffId : undefined)
-  const papers = useStaffCredentials(full ? staffId : undefined)
+  const credentials = useStaffCredentials(full ? staffId : undefined)
+  // The school's copies of their papers; off where the school does not keep them.
+  const documents = useSchoolDocuments(schoolId, { staffId, canRead: full })
+  const homeroom = useClassTeachers(schoolId, { staffId }, { canRead: !!staff })
   const attendance = useStaffAttendance(schoolId, today, today, full)
   const year = useCurrentAcademicYear(school)
-  const principal = useQuery<string | null>({
-    queryKey: [...schoolProfileKey(schoolId), 'principal'],
+  const card = useQuery<SchoolCard>({
+    queryKey: [...schoolProfileKey(schoolId), 'staff-card'],
     enabled: full && !!schoolId,
     staleTime: SCHOOL_READ_STALE_MS,
-    queryFn: async () => (await apiGet<{ principalName?: string }>(`/schools/${schoolId}`)).principalName ?? null,
+    queryFn: () => apiGet<SchoolCard>(`/schools/${schoolId}`),
   })
 
   const checkIn: StaffAttendanceEntryDto | undefined = attendance.data?.days
@@ -98,9 +106,11 @@ export function useStaffProfile(staffId: string, schoolId: string | null, today:
     leave: leave.data,
     leaveFailed: leave.isError,
     retryLeave: () => void leave.refetch(),
-    papers: papers.data ?? [],
+    credentials: credentials.data ?? [],
+    documents: documents.data?.items ?? NO_DOCUMENTS,
+    homeroom: homeroom.data?.items.find((i) => i.staffId === staffId)?.sections ?? [],
     checkIn,
     yearStart: year.data?.startDate,
-    principalName: principal.data ?? undefined,
+    school: card.data,
   }
 }
