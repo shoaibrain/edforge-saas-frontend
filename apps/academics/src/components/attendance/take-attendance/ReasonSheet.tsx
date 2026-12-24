@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react'
+import { Check } from 'lucide-react'
 import { Button, ChoiceChips, Field, Modal, Segmented, Textarea } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 
@@ -43,7 +44,16 @@ export function ReasonSheet({
   useEffect(() => {
     if (open) setAnswer(initial)
   }, [open, initial])
-  const options = (late ? LATE_REASONS : ABSENT_REASONS).map((value) => ({ value, label: t(`takeAttendance.reason.${value}`) }))
+  // The chosen chip carries a check, as the frame draws it.
+  const options = (late ? LATE_REASONS : ABSENT_REASONS).map((value) => ({
+    value,
+    label: (
+      <>
+        {answer.reason === value && <Check aria-hidden="true" className="h-4 w-4" />}
+        {t(`takeAttendance.reason.${value}`)}
+      </>
+    ),
+  }))
   return (
     <Modal
       open={open}
@@ -57,9 +67,11 @@ export function ReasonSheet({
       className="[&_.border-b]:border-b-0"
     >
       <div className="flex flex-col gap-3">
-        <ChoiceChips aria-label={t('takeAttendance.reason.label')} options={options} value={answer.reason} onChange={(reason) => setAnswer((a) => ({ ...a, reason }))} />
+        <ChoiceChips aria-label={t('takeAttendance.reason.label')} options={options} className="gap-1.5" value={answer.reason} onChange={(reason) => setAnswer((a) => ({ ...a, reason }))} />
         {!late && (
-          <Segmented pressed
+          <Segmented
+            pressed
+            className="flex w-full *:flex-1"
             aria-label={t('takeAttendance.reason.countsAs')}
             options={[
               { value: 'yes', label: t('takeAttendance.reason.excused') },
@@ -70,7 +82,7 @@ export function ReasonSheet({
           />
         )}
         <Field label={t('takeAttendance.reason.note')} controlId={noteId} optionalText="">
-          <Textarea id={noteId} rows={2} value={answer.note} onChange={(e) => setAnswer((a) => ({ ...a, note: e.target.value }))} />
+          <Textarea id={noteId} rows={2} className="min-h-0 resize-none" value={answer.note} onChange={(e) => setAnswer((a) => ({ ...a, note: e.target.value }))} />
         </Field>
       </div>
       <div className="mt-1 flex justify-end gap-2">

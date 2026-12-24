@@ -108,12 +108,12 @@ function TaskChrome({ title, onCancel }: { title: string; onCancel: () => void }
 }
 
 /** The saved page is pushed (2.0.2): on phone and iPad the dock is Back to the class and the Change attendance pill. */
-function SavedChrome({ title, name, onBack, onChange, label }: { title: string; name: string; onBack: () => void; onChange: () => void; label: string }) {
+function SavedChrome({ title, name, backWord, onBack, onChange, label }: { title: string; name: string; backWord: string; onBack: () => void; onChange: () => void; label: string }) {
   useEffect(() => {
     // The shell doesn't yet know `?saved=1` is a pushed page; `back` draws its pushed dock here (Back, then the pill).
-    const handle = publishPhoneChrome({ chrome: 'pushed', title, hideTabBar: false, back: { label: name, onPress: onBack }, pageBack: { label: name, onPress: onBack }, secondaryAction: { label, icon: PenLine, onPress: onChange } })
+    const handle = publishPhoneChrome({ chrome: 'pushed', title, hideTabBar: false, back: { label: backWord, onPress: onBack }, pageBack: { label: name, onPress: onBack }, secondaryAction: { label, onPress: onChange } })
     return () => handle.release()
-  }, [title, name, onBack, onChange, label])
+  }, [title, name, backWord, onBack, onChange, label])
   return null
 }
 
@@ -402,7 +402,7 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
   return (
     <div className={cn('mx-auto w-full md:[--attendance-bleed:2rem]', !(saved && ipad) && 'touch:max-w-190', !taskBar && (saved && ipad ? 'pt-12' : 'pt-2'))}>
       {saved ? (
-        <SavedChrome title={title} name={name} onBack={back} onChange={reopen} label={t('takeAttendance.change')} />
+        <SavedChrome title={title} name={name} backWord={t('takeAttendance.back')} onBack={back} onChange={reopen} label={t('takeAttendance.change')} />
       ) : (
         <TaskChrome title={t('takeAttendance.short', { code })} onCancel={cancel} />
       )}
