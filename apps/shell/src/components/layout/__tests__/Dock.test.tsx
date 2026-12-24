@@ -908,6 +908,19 @@ describe('A v2 list or record lays its own pieces in the dock (DK-16, kit contex
       expect(onFinding).toHaveBeenLastCalledWith(false)
     })
 
+    it('a search already in the address opens the field with its words, unfocused; Cancel clears it', () => {
+      const onChange = vi.fn()
+      v2('/academics/students', PRINCIPAL)
+      says(students({ value: 'Sull', matches: 2, onChange }))
+      renderDock()
+      expect(field()).toHaveValue('Sull')
+      expect(field()).not.toHaveFocus()
+      expect(card()).toHaveTextContent('2 matches in this list')
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel search' }))
+      expect(onChange).toHaveBeenLastCalledWith('')
+      expect(field()).not.toBeInTheDocument()
+    })
+
     it('says how many match, and offers the whole school with the words typed', () => {
       const handler = vi.fn()
       unregister?.()

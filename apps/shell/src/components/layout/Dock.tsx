@@ -848,9 +848,10 @@ export function Dock({ device, onFinding }: {
   // A list's own search (DK-13): the circle opens its field in the dock. A list choosing rows has no circle.
   const find = selecting ? undefined : place?.find
   const hasFind = !!find
-  const [asked, setAsked] = useState(false)
-  const finding = asked && hasFind
-  useLayoutEffect(() => setAsked(false), [pathname, hasFind])
+  // A search already in the address (a reload, a shared link) opens its field, so the narrowed list says why.
+  const [asked, setAsked] = useState<false | 'tap' | 'address'>(false)
+  const finding = !!asked && hasFind
+  useLayoutEffect(() => setAsked(getDockPlace()?.find?.value ? 'address' : false), [pathname, hasFind])
   useLayoutEffect(() => {
     onFinding?.(finding)
     return () => onFinding?.(false)
@@ -907,7 +908,7 @@ export function Dock({ device, onFinding }: {
   if (model.level === 'hidden') return sheet
 
   // The page's handlers are read when used: a place that draws the same is swapped in without a redraw.
-  const listSearch = find ? { placeholder: find.placeholder, open: () => flushSync(() => setAsked(true)) } : null
+  const listSearch = find ? { placeholder: find.placeholder, open: () => flushSync(() => setAsked('tap')) } : null
   const stopFinding = () => {
     getDockPlace()?.find?.onChange('')
     flushSync(() => setAsked(false))
@@ -970,6 +971,7 @@ export function Dock({ device, onFinding }: {
       {finding && find && (
         <DockFind
           device={device}
+          focus={asked === 'tap'}
           onStop={stopFinding}
           find={{
             ...find,
