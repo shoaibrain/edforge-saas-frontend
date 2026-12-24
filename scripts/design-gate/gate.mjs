@@ -57,7 +57,7 @@ import { allowedKeys as drawsAllowed, readList as readDrawsList, tripProblems as
 import { countCssDisplayInRows, countCssMicroLabels } from '../guardrails/matchers.mjs'
 import { goldenKey } from '../design-lock/map-check.mjs'
 import { offUnits, roleProblems } from './reach.mjs'
-import { PEOPLE_GAP } from '../design-parity/structure.mjs'
+import { FIGURE_GAPS } from '../design-parity/structure.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const argv = process.argv.slice(2)
@@ -404,7 +404,7 @@ if (!STATIC) {
       for (const d of (e.devices ?? []).filter((x) => !SAMPLE || x === 'phone' || x === 'desktop')) {
         for (const t of THEMES) {
           const r = last.get(`${k}|${d}|${t}`)
-          if (r?.known) excused.push(`- ${k} ${d} ${t}`)
+          if (r?.known) excused.push(`- ${k} ${d} ${t}: ${r.known.join(', ')}`)
           const hidden = r?.masks ?? []
           for (const side of ['design', 'react']) {
             const total = hidden.filter((m) => m.side === side).reduce((a, m) => a + (m.share ?? 0), 0)
@@ -461,7 +461,7 @@ if (!STATIC) {
 }
 
 // What the judge excuses, named on every run so it is not forgotten.
-section(`Known gap: ${PEOPLE_GAP}, excused only when the app draws none`, excused.length ? excused : ['not needed by any capture in this run'])
+section(`Known gap: ${FIGURE_GAPS}, excused only when the app draws none`, excused.length ? excused : ['not needed by any capture in this run'])
 
 // Drawn and scored, but on only in the mocked build: what a score of 90 includes that isn't live yet.
 const sample = ['acad-flags', 'finance-flags'].flatMap((f) => [...readFileSync(join(APP, `packages/config/src/${f}.ts`), 'utf8').matchAll(/^\s+(\w+): 'sample',/gm)].map((m) => m[1]))

@@ -209,6 +209,7 @@
     "label": "Your account, {{name}}",
     "labelWithRole": "Your account, {{name}}, {{role}}",
     "roleAt": "{{role}} · {{school}}",
+    "schoolNurse": "School nurse",
     "languageSaveFailed": "Your language is set on this device, but we couldn't save it to your account."
   },
   "schoolSwitcher": {

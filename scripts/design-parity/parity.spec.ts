@@ -17,7 +17,7 @@ import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from '../../e2e/fixtures/test'
 import { composeDiff } from './probes.mjs'
-import { compareStructure, flattenFaces, landmarks, motionDone, peopleFigure, peopleGap, PEOPLE_GAP } from './structure.mjs'
+import { compareStructure, flattenFaces, landmarks, motionDone, excusedFigure, figureGap, placeFigure } from './structure.mjs'
 import { CALIBRATION, MASK_COLOR, OUT, captureFlags, designUrl, gapMasks, openDesign, openReact, screens, slug, themesFor, viewport } from './common'
 
 mkdirSync(OUT, { recursive: true })
@@ -62,14 +62,16 @@ for (const s of screens()) {
           await design.evaluate(motionDone)
           const designMasks = await gapMasks(design, s.gaps, 'design')
           const read = { ignore: (s.gaps ?? []).map((g) => g.design).filter(Boolean), kit: GOLDEN.test(s.id) }
-          const designFigure = await design.evaluate(peopleFigure)
-          const designMarks = { ...(await design.evaluate(landmarks, read)), peopleFigure: designFigure }
-          // Read once more without the figure, for a leader's page that turns out to draw none.
+          const gap = figureGap(s.persona)
+          const place = gap?.place ?? 'People'
+          const designFigure = await design.evaluate(placeFigure, { place })
+          const designMarks = { ...(await design.evaluate(landmarks, read)), figure: designFigure }
+          // Read once more without the figure, for a page that turns out to draw none.
           let bareMarks = null
-          if (peopleGap(s.persona, designFigure, null)) {
-            await design.evaluate(peopleFigure, 'hide')
+          if (excusedFigure(s.persona, designFigure, null)) {
+            await design.evaluate(placeFigure, { place, mode: 'hide' })
             bareMarks = await design.evaluate(landmarks, read)
-            await design.evaluate(peopleFigure, 'restore')
+            await design.evaluate(placeFigure, { place, mode: 'restore' })
           }
           await design.evaluate(flattenFaces)
           const designPng = await design.screenshot({ animations: 'disabled', mask: designMasks.map((m) => m.locator), maskColor: MASK_COLOR })
@@ -90,9 +92,9 @@ for (const s of screens()) {
           const flags = await captureFlags(page, s)
           const reactMasks = await gapMasks(page, s.gaps, 'react')
           const reactMarks = await page.evaluate(landmarks, { ignore: (s.gaps ?? []).map((g) => g.react).filter(Boolean), kit: GOLDEN.test(s.id) })
-          const appFigure = await page.evaluate(peopleFigure)
-          const excused = bareMarks && peopleGap(s.persona, designFigure, appFigure)
-          const structure = compareStructure(excused ? bareMarks : designMarks, { ...reactMarks, peopleFigure: appFigure }, CALIBRATION.structure)
+          const appFigure = await page.evaluate(placeFigure, { place })
+          const excused = bareMarks && excusedFigure(s.persona, designFigure, appFigure)
+          const structure = compareStructure(excused ? bareMarks : designMarks, { ...reactMarks, figure: appFigure }, CALIBRATION.structure)
           const dock = await page.evaluate(dockReading)
           await page.evaluate(flattenFaces)
           const reactPng = await page.screenshot({ animations: 'disabled', mask: reactMasks.map((m) => m.locator), maskColor: MASK_COLOR })
@@ -121,7 +123,7 @@ for (const s of screens()) {
             files: { design: `${name}--design.png`, react: `${name}--react.png`, diff: `${name}--diff.png`, side: `${name}--side.png` },
             ...(masks.length ? { masks } : {}),
             flags,
-            ...(excused ? { known: [PEOPLE_GAP] } : {}),
+            ...(excused && gap ? { known: [gap.known] } : {}),
             ...(dock ? { dock } : {}),
             note: [s.note, openNote].filter(Boolean).join(' '),
           }
