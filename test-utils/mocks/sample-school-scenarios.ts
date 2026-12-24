@@ -178,6 +178,11 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${STAFF}:error`]: [staffList(failed('The staff list'))],
   [`${TODAY_PAGE}:loading`]: [http.get(`${A}/sections`, ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? held() : undefined))],
   [`${TODAY_PAGE}:empty`]: QUIET_MORNING,
+  ['shell-today-counselor:default']: [],
+  ['shell-today-counselor:offline']: [],
+  ['shell-today-counselor:empty']: [http.get(`${A}/attendance/follow-ups`, () => HttpResponse.json({ schoolId: 's', date: '2027-02-10', schoolDays: [], items: [], total: 0, hasMore: false, sources: { absences: 'available', referrals: 'not_recorded', selfRequests: 'not_recorded' } }))],
+  ['shell-today-counselor:loading']: [http.get(`${A}/attendance/follow-ups`, held)],
+  ['shell-today-counselor:error']: [http.get(`${A}/attendance/follow-ups`, failed('Follow-ups'))],
   [`${STUDENT_TODAY}:default`]: [],
   // A boarder reads the school as it is: the evening routine has no read yet.
   [`${STUDENT_TODAY}:boarder`]: [],

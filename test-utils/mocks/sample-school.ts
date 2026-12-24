@@ -411,6 +411,18 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get(`${A}/attendance/presence-locks`, ({ request }) => HttpResponse.json({ schoolId: SAMPLE.school.id, date: new URL(request.url).searchParams.get('date') ?? TODAY, locks: [] })),
     http.get(`${A}/attendance/overview`, ({ request }) => onlyToday(request, attendanceOverview)),
     // `view=backlog` is another answer, which this school does not hold.
+    // The counselor's follow-ups: only the absences are recorded; referrals and self requests are not.
+    http.get(`${A}/attendance/follow-ups`, () =>
+      HttpResponse.json({
+        schoolId: SAMPLE.school.id,
+        date: TODAY,
+        schoolDays: ['2027-02-08', '2027-02-09', TODAY],
+        items: [{ studentId: studentNamed('Isaac Lawson').id, studentName: 'Isaac Lawson', gradeLevel: '10', reason: 'absent_no_note', absentDates: ['2027-02-08', '2027-02-09', TODAY], since: '2027-02-08', absentToday: true }],
+        total: 1,
+        hasMore: false,
+        sources: { absences: 'available', referrals: 'not_recorded', selfRequests: 'not_recorded' },
+      }),
+    ),
     http.get(`${A}/attendance/summary`, ({ request }) => (new URL(request.url).searchParams.has('view') ? undefined : HttpResponse.json(todaySummary()))),
     http.get(`${A}/dashboard/overview`, () =>
       HttpResponse.json({
