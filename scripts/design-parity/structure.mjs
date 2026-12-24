@@ -179,7 +179,8 @@ export const landmarks = (arg) => {
     return r ? (r.getAttribute('role') ?? r.tagName.toLowerCase()) : 'text'
   }
   // A person's circle, photo or initials, is a face: whose it is and how it is dimmed is data.
-  const FACE = '[data-parity-face], [data-avatar="initials"], .ef-av'
+  // The design reuses .ef-av for loading circles (.ef-skel) and icon discs (an svg inside); those are not faces.
+  const FACE = '[data-parity-face], [data-avatar="initials"], .ef-av:not(.ef-skel):not(:has(> svg))'
   const rgba = (c) => {
     const v = rgb(c)
     return v.length >= 3 ? [v[0], v[1], v[2], v[3] ?? 1] : [0, 0, 0, 0]

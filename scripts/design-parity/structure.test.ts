@@ -70,6 +70,11 @@ describe('a face', () => {
     expect(looks(`<span data-avatar="initials" style="${dim}">AB</span><span class="ef-av" style="${dim}">AB</span>`)).toEqual([])
   })
 
+  it('still reads a loading circle and an icon disc that borrow the face class', () => {
+    expect(looks(`<span class="ef-av ef-skel" style="${dim}"></span>`)).not.toEqual([])
+    expect(looks(`<span class="ef-av" style="${dim}"><svg></svg></span>`)).not.toEqual([])
+  })
+
   it('leaves any other dimmed circle a surface', () => {
     expect(looks(`<span style="${dim}">AB</span>`)).not.toEqual([])
   })
