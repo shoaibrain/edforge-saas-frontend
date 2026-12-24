@@ -88,7 +88,7 @@ function Item({ it, st }: { it: SpineItem; st: SpineState }) {
       )}
     >
       <div className="min-w-0 flex-1">
-        {it.at && <span className="float-right ml-3 text-phone-footnote leading-5.25 tabular-nums text-text-secondary">{it.at}</span>}
+        {it.at && <span className="float-right ml-3 text-phone-footnote leading-4.5 tabular-nums text-text-secondary">{it.at}</span>}
         <b className={cn('block text-phone-subhead leading-5.25', flat ? 'font-medium' : 'font-semibold', it.tone === 'warning' && 'text-state-warning-fg')}>{it.title}</b>
         {it.sub && <span className={cn('mt-px block text-phone-footnote leading-4.5', it.tone === 'warning' ? 'text-state-warning-fg' : 'text-text-secondary')}>{it.sub}</span>}
       </div>
