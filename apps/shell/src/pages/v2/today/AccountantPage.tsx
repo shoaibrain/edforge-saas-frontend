@@ -55,7 +55,7 @@ function Counter({ counter, accounts }: { counter: string; accounts: string | nu
       extra={accounts && (
         <form role="search" onSubmit={find} className="mt-3 max-w-105">
           <label className="flex h-10 items-center gap-2 rounded-[var(--radius-md)] bg-background-tertiary px-3 text-text-secondary focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-tint">
-            <Search aria-hidden="true" className="h-4 w-4 flex-none" />
+            <Search aria-hidden="true" className="h-4.5 w-4.5 flex-none" />
             <PlainInput type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('accountantToday.findHint')} aria-label={t('accountantToday.find')} className="h-full min-w-0 flex-1 p-0 text-phone-subhead text-text-primary outline-none" />
           </label>
         </form>
@@ -92,6 +92,7 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
   const canMoney = check({ action: 'view', resource: 'billing', schoolId })
   const userId = useAuthStore((s) => s.user?.id)
   const drawerCloses = useFinanceFlag('finS6Contracts')
+  const navigate = useNavigate()
   const read = useAccountantToday(schoolId, today, dayOf, canMoney)
   const [asking, setAsking] = useState(false)
   const online = useOnlineStatus()
@@ -115,7 +116,7 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
       key: 'receipts', tile: tile(<Receipt />), title: t('accountantToday.needReceipt', { count, n: n(count) }),
       sub: t('accountantToday.needReceiptSub', { names: names(read.unsent.names.slice(0, 2)), amount: money(read.unsent.total) }),
       action: <OverviewPill onSelect={() => setAsking(true)}>{label}</OverviewPill>,
-      open: { onSelect: () => setAsking(true), label },
+      open: to.payments ? { href: to.payments, label, onSelect: () => setAsking(true) } : undefined,
     })
   }
   if (lateCount && lateAmount !== null) {
@@ -196,7 +197,7 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
                 <p
                   className={
                     /* allow-arbitrary-spacing: the drawer's figure, kit/shell.css .dr-fig (28px) */
-                    'ef-display m-0 mt-1.5 text-[28px] font-[650] leading-8 tracking-[-0.02em] tabular-nums'
+                    'ef-display m-0 mt-1.5 text-[28px] font-[650] leading-8 tracking-[-0.02em] tabular-nums text-text-primary'
                   }
                 >{money(till.netCollected)}</p>
                 <p className="m-0 mb-1.5 mt-0.5 text-phone-footnote leading-4.5 text-text-secondary">
@@ -207,10 +208,10 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
                   ].filter(Boolean).join(' · ')}
                 </p>
                 {drawerCloses && to.payments && (
-                  <a className={cn(buttonVariants({ variant: 'plain' }), '-ml-3 gap-2 no-underline')} href={to.payments}>
-                    <Lock aria-hidden="true" className="h-4.5 w-4.5" />
+                  <button type="button" className={cn(buttonVariants({ variant: 'plain' }), '-ml-3 gap-2 touch:text-base phone:text-base [&_svg]:h-5 [&_svg]:w-5')} onClick={() => void navigate({ to: to.payments! })}>
+                    <Lock aria-hidden="true" className="h-5 w-5" />
                     {t('accountantToday.closeDrawer')}
-                  </a>
+                  </button>
                 )}
               </section>
             )}

@@ -5,7 +5,7 @@
  * link, with a chevron and no button (today.js `need`).
  * Nothing in it means it is not drawn (TD-3).
  */
-import { useId, type ElementType, type ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { useIsPhone } from '../../../hooks/useBreakpoint'
 import { cn, focusRing } from '../../../utils'
@@ -18,8 +18,8 @@ export interface NeedRow {
   sub?: ReactNode
   subTone?: 'warning'
   action?: ReactNode
-  /** Where the action goes, and its words: on a phone the row is this link, or a button where it opens a sheet. */
-  open?: { href: string; label: string } | { onSelect: () => void; label: string }
+  /** Where the action goes, and its words: on a phone the row is this link. `onSelect` opens it in place instead. */
+  open?: { href: string; label: string; onSelect?: () => void }
 }
 
 export interface OverviewNeedsProps {
@@ -45,23 +45,18 @@ export function OverviewNeeds({ title, rows, error, beside = false, className }:
         <div className="overflow-hidden rounded-2xl border-[0.5px] border-separator bg-background-secondary">
           {rows.map((r, i) => {
             const link = phone ? r.open : undefined
-            const href = link && 'href' in link ? link.href : undefined
-            const select = link && 'onSelect' in link ? link.onSelect : undefined
-            const Row: ElementType = href ? 'a' : select ? 'button' : 'div'
+            const Row = link ? 'a' : 'div'
             return (
               <Row
                 key={r.key}
-                href={href}
-                type={select ? 'button' : undefined}
-                onClick={select}
+                href={link?.href}
+                onClick={link?.onSelect && ((e) => { e.preventDefault(); link.onSelect?.() })}
                 aria-label={link?.label}
                 className={cn(
                   'flex items-center gap-3.5 px-4 py-3',
                   beside && 'flex-wrap phone:flex-nowrap',
                   i > 0 && 'border-t-[0.5px] border-separator',
                   link && cn('text-inherit no-underline', focusRing),
-                  select && 'w-full cursor-pointer border-x-0 border-b-0 bg-transparent text-left font-[inherit]',
-                  select && i === 0 && 'border-t-0',
                 )}
               >
                 <span aria-hidden="true" className="grid h-9 w-9 flex-none place-items-center rounded-[10px] [&_svg]:h-5 [&_svg]:w-5">
