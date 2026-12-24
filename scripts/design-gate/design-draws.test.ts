@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { allowedKeys, shapeProblems, tripProblems, vagueElement } from './design-draws.mjs'
+import { allowedKeys, closureProblems, shapeProblems, tripProblems, vagueElement } from './design-draws.mjs'
 
 const map = { devices: { phone: [390, 844] }, screens: { 'bill--issued': { design: 'screens/b.html', persona: 'admin', devices: ['phone'] } } }
 const entry = { rule: 'style/decorative-gradient', file: 'packages/ui/a.tsx', capture: 'bill--issued', device: 'phone', element: '.fade', reason: 'the fade the frame draws' }
@@ -35,5 +35,19 @@ describe('design draws list', () => {
     expect(tripProblems([entry, { ...entry, element: '.fade2' }], () => 2)).toEqual([])
     expect(tripProblems([{ ...entry, count: 3 }], () => 3)).toEqual([])
     expect(tripProblems([entry], () => 0).join()).toMatch(/no longer needed/)
+  })
+
+  it('a golden capture vouches only for files its own golden page draws', { timeout: 30_000 }, async () => {
+    const map = {
+      screens: {
+        'x-y@golden-table': { route: '/dev/golden/table' },
+        'x-y@golden-time': { route: '/dev/golden/time' },
+      },
+    }
+    const entry = (capture: string) => ({ rule: 'style/decorative-gradient', file: 'apps/shell/src/pages/_golden/table/index.tsx', capture, device: 'phone', element: '.x', reason: 'r' })
+    expect(await closureProblems([entry('x-y@golden-table')], map, '.')).toEqual([])
+    expect(await closureProblems([entry('x-y@golden-time')], map, '.')).toEqual([
+      'style/decorative-gradient in apps/shell/src/pages/_golden/table/index.tsx (x-y@golden-time): /dev/golden/time never draws this file, so its frame can\'t vouch for it',
+    ])
   })
 })

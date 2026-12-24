@@ -216,7 +216,7 @@
     "languageSaveFailed": "Your language is set on this device, but we couldn't save it to your account."
   },
   "schoolSwitcher": {
-    "label": "School: {{school}}. Switch school",
+    "label": "{{school}}, switch school",
     "switch": "Switch school",
     "find": "Find a school",
     "allSchools": "All schools",
@@ -299,6 +299,7 @@
   },
   "search": {
     "label": "Search for a name",
+    "trigger": "Search for a student, parent, teacher, class or invoice",
     "hint": "Search for a name",
     "title": "Search",
     "try": "Try {{example}}",
