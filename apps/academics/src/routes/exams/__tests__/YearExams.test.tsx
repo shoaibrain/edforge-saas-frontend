@@ -74,6 +74,12 @@ describe('Exams list (design v2)', () => {
     expect(rowNames()).toHaveLength(4)
   })
 
+  it('keeps the earlier table one press away on wide screens, not on a phone', async () => {
+    renderAs(userAs('Principal', 'TenantAdmin'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Export, bulk changes and filters' }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/exams', search: { view: 'table' } })
+  })
+
   it('gives Plan an exam to leaders only', async () => {
     renderAs(userAs('Principal', 'TenantAdmin'))
     await screen.findByText('Final Exam')

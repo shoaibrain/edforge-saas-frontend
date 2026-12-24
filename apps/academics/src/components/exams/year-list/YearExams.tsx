@@ -214,6 +214,11 @@ export function YearExams() {
             />
           ))}
         </RecordGroup>
+        {!phone && (
+          <Button variant="plain" className="mt-3 self-start" onClick={() => void navigate({ to: '/exams', search: { view: 'table' } as never })}>
+            {t('examsList.oldTable')}
+          </Button>
+        )}
       </>
     )
 
@@ -244,7 +249,7 @@ export function YearExams() {
           )
         }
       />
-      <div>{body}</div>
+      <div className="flex flex-col">{body}</div>
     </div>
   )
 }

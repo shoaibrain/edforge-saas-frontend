@@ -6704,6 +6704,7 @@
     }
   },
   "examsList": {
+    "oldTable": "Export, bulk changes and filters",
     "title": "Exams",
     "sub": "Academic year {{year}} · {{count}} exams",
     "subEmpty": "Academic year {{year}}",
