@@ -54,7 +54,7 @@ vi.mock('@edforge/ui', async (importOriginal) => {
   }
 })
 vi.mock('../../../hooks/useSidebarModule', () => ({
-  useSidebarModule: () => ({ moduleId: 'home', isSubModule: false, config: { title: 'Home', groups: [] } }),
+  useSidebarModule: () => ({ moduleId: state.pathname.startsWith('/academics') ? 'academics' : 'home', isSubModule: false, config: { title: 'Home', groups: [] } }),
   useActiveNavItem: () => null,
   usePathname: () => state.pathname,
 }))
@@ -286,6 +286,18 @@ describe('the iPad head (FS-7)', () => {
     const head = container.querySelector('[data-top-bar="ipad"]')
     expect(head).toHaveAttribute('data-titled', 'false')
     expect(head).toHaveClass('pointer-events-none', '-mb-10')
+  })
+
+  it('on Academics it keeps its room at rest, so the title sits where the approved frames have it', () => {
+    state.pathname = '/academics/classrooms'
+    try {
+      const { container } = render(<TopBar kind="ipad" chrome={null} />)
+      const head = container.querySelector('[data-top-bar="ipad"]')
+      expect(head).toHaveClass('pointer-events-none')
+      expect(head).not.toHaveClass('-mb-10')
+    } finally {
+      state.pathname = '/home'
+    }
   })
 
   describe('a pushed screen (kit ipadHead() .pback)', () => {
