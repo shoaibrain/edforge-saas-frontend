@@ -17,6 +17,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useFeature } from '@edforge/api-client/features'
 import { listLeaveQueue, studentLeaveKeys } from '@edforge/api-client/school-life'
 import { usePermission } from '@edforge/abac'
+import { useFramePage } from '@edforge/config/dock-place'
 import { formatSchoolDate, useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
 import {
   ConfirmSheet,
@@ -79,12 +80,18 @@ export function TakeAttendancePage() {
 }
 
 function Frame({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
+  useFramePage({ wide: true })
   return (
-    <div className="mx-auto w-full max-w-190 px-4 pt-6 md:px-8 md:[--attendance-bleed:2rem] lg:max-w-none">
+    <div className="w-full md:[--attendance-bleed:2rem]">
       <PageHero variant="page" title={title} description={sub} descriptionBelow />
       <div className="mt-4">{children}</div>
     </div>
   )
+}
+
+function TaskPage({ children }: { children: React.ReactNode }) {
+  useFramePage({ wide: true })
+  return <div className="w-full pt-2 md:[--attendance-bleed:2rem]">{children}</div>
 }
 
 function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: string }) {
@@ -277,10 +284,10 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
     )
   }
   return taskBar ? (
-    <div className="mx-auto w-full max-w-190 px-4 pt-2 md:px-8 md:[--attendance-bleed:2rem] lg:max-w-none">
+    <TaskPage>
       <p className="mb-4 mt-2 text-phone-footnote text-[rgb(var(--text-secondary))]">{sub}</p>
       {body}
-    </div>
+    </TaskPage>
   ) : (
     <Frame title={title} sub={sub}>
       {body}
