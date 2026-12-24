@@ -96,3 +96,4 @@
 .sp-receipt .sp-total { border: 0; padding-top: 12px; font-size: 16px; font-weight: 700; }
 .sp-receipt .sp-stamp { display: inline-block; border: 1.5px solid currentColor; border-radius: 6px; padding: 1px 8px; font-size: 12px; font-weight: 700; }
 .sp-receipt .sp-time { font-size: 12px; }
+[data-theme^="dark"] .sp-receipt { filter: var(--paper-night, brightness(.82) sepia(.14)); }

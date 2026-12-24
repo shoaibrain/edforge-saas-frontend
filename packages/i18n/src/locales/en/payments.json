@@ -4600,9 +4600,21 @@
       "completed": "Paid",
       "refunded": "Refunded",
       "partially_refunded": "Partly refunded",
-      "cancelled": "Void",
+      "cancelled": "Voided",
       "pending": "Pending",
       "failed": "Failed"
-    }
+    },
+    "refunds": "Refunds",
+    "partlyRefunded": "{{refunded}} refunded. {{held}} still held.",
+    "voidedWhy": "Voided: {{reason}}. It no longer counts.",
+    "discounts": "Discounts at the counter",
+    "notReceived": "Not money received",
+    "discountReversed": "Reversed with the void",
+    "discounted": "{{item}}, after {{amount}} off",
+    "invoiceTotal": "Invoice total",
+    "balance": "Balance {{amount}}",
+    "owedNow": "Owed now {{amount}}",
+    "includesTax": "includes {{amount}} tax",
+    "stampVoid": "Void"
   }
 }

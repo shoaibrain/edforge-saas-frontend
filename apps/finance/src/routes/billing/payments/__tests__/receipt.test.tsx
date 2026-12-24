@@ -4,7 +4,7 @@
  * principal only reads.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { Payment, Receipt } from '@edforge/types'
 
 const h = vi.hoisted(() => ({
@@ -13,10 +13,12 @@ const h = vi.hoisted(() => ({
   today: '2027-02-10',
   payment: {} as unknown,
   waiting: [] as unknown[],
+  online: true,
 }))
 
 const idle = { mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }
 
+vi.mock('@edforge/ui', async (load) => ({ ...(await load<Record<string, unknown>>()), useOnlineStatus: () => h.online }))
 vi.mock('@edforge/abac', () => ({ usePersonas: () => h.personas, useFinanceFlag: () => h.askFlag }))
 vi.mock('@edforge/api-client', () => ({ apiGet: vi.fn() }))
 vi.mock('@tanstack/react-query', () => ({ useQuery: () => ({ data: { principalName: 'Margaret Whitfield' } }) }))
@@ -82,7 +84,7 @@ const paid = { id: 'p1', invoiceId: 'i1', studentId: 'st1', status: 'completed',
 const has = (name: RegExp) => screen.queryByRole('button', { name }) !== null
 
 beforeEach(() => {
-  Object.assign(h, { personas: ['accountant'], askFlag: false, today: '2027-02-10', payment: paid, waiting: [] })
+  Object.assign(h, { personas: ['accountant'], askFlag: false, today: '2027-02-10', payment: paid, waiting: [], online: true })
 })
 afterEach(cleanup)
 
@@ -131,5 +133,34 @@ describe('receipt money rules', () => {
     expect(has(/receiptPage\.approveAmount/)).toBe(true)
     expect(has(/receiptPage\.decline/)).toBe(true)
     expect(has(/receiptPage\.(refund|askRefund|void|askVoid)/)).toBe(false)
+  })
+})
+
+describe('receipt money facts', () => {
+  it('names no receiver when the payment names none, never the reader', () => {
+    render(<FinanceReceiptPage />)
+    expect(screen.queryByText('receiptPage.receivedBy')).toBeNull()
+  })
+
+  it('keeps the minus on a line that takes money off', () => {
+    receipt.lineItems.push({ description: 'Sibling credit', amount: -50, taxAmount: 0, total: -50 })
+    render(<FinanceReceiptPage />)
+    expect(screen.getByText('−50')).toBeTruthy()
+    receipt.lineItems.pop()
+  })
+
+  it('says what a partly refunded payment gave back, and lists the refund', () => {
+    h.payment = { ...paid, status: 'partially_refunded', refunds: [{ id: 'f1', amount: 1425, reason: 'Nights away', status: 'completed', createdAt: '2027-02-10T16:00:00Z' }] }
+    render(<FinanceReceiptPage />)
+    expect(screen.getByText('receiptPage.partlyRefunded')).toBeTruthy()
+    expect(screen.getByText('−1,425'.replace(',', ''))).toBeTruthy()
+    expect(screen.getByText('Nights away')).toBeTruthy()
+  })
+
+  it('holds the principal’s decision while offline', () => {
+    Object.assign(h, { askFlag: true, personas: ['principal'], online: false, waiting: [{ id: 'r1', paymentId: 'p1', amount: 1140, reason: 'Paid twice', requestedBy: 'cashier', createdAt: '2027-02-09T22:20:00Z' }] })
+    render(<FinanceReceiptPage />)
+    fireEvent.click(screen.getByRole('button', { name: /receiptPage\.approveAmount/ }))
+    expect(idle.mutateAsync).not.toHaveBeenCalled()
   })
 })

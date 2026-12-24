@@ -4603,6 +4603,18 @@
       "cancelled": "रद्द",
       "pending": "बाँकी",
       "failed": "असफल"
-    }
+    },
+    "refunds": "फिर्ता",
+    "partlyRefunded": "{{refunded}} फिर्ता भयो। {{held}} अझै राखिएको छ।",
+    "voidedWhy": "रद्द: {{reason}}। अब गनिँदैन।",
+    "discounts": "काउन्टर छुट",
+    "notReceived": "प्राप्त रकम होइन",
+    "discountReversed": "रद्दसँगै उल्टाइयो",
+    "discounted": "{{item}}, {{amount}} छुटपछि",
+    "invoiceTotal": "बिल जम्मा",
+    "balance": "बाँकी {{amount}}",
+    "owedNow": "हाल बाँकी {{amount}}",
+    "includesTax": "{{amount}} कर समावेश",
+    "stampVoid": "रद्द"
   }
 }

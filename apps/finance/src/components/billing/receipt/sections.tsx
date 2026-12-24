@@ -43,3 +43,16 @@ export function DangerRow({ title, sub, onPress }: { title: string; sub: string;
     </button>
   )
 }
+
+/** A line that states something and opens nothing. */
+export function Fact({ title, sub, value }: { title: string; sub?: string; value: string }) {
+  return (
+    <div className="rcp-row">
+      <span className="rcp-row-main">
+        <span className="rcp-row-title">{title}</span>
+        {sub && <span className="rcp-sub">{sub}</span>}
+      </span>
+      <span className="rcp-row-val">{value}</span>
+    </div>
+  )
+}
