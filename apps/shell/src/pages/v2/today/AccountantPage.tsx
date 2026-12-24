@@ -218,7 +218,7 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
           </OverviewPair>
           <OverviewSection
             title={t('accountantToday.payments')}
-            summary={!failed && till ? t('accountantToday.latest', { count: rows.length, n: n(rows.length), total: n(till.totalCount), time: clock(now) }) : undefined}
+            summary={!failed && till && rows.length ? t('accountantToday.latest', { count: rows.length, n: n(rows.length), total: n(till.totalCount), time: clock(now) }) : undefined}
             rows={failed ? [] : rows}
             error={failed ? <ErrorState size="inline" title={t('accountantToday.paymentsFailed')} onRetry={retry} /> : undefined}
             foot={!failed && till && to.payments ? { text: t('accountantToday.morning', { count: till.totalCount, n: n(till.totalCount), amount: money(till.netCollected) }), label: t('accountantToday.seeAll'), href: to.payments } : undefined}
