@@ -154,7 +154,7 @@ function TaskChrome({ title, onCancel }: { title: string; onCancel: () => void }
 function SavedChrome({ title, name, onBack, onChange, label }: { title: string; name: string; onBack: () => void; onChange: () => void; label: string }) {
   useEffect(() => {
     // A pushed page with its way back: the shell draws Back and the action in the dock.
-    const handle = publishPhoneChrome({ chrome: 'pushed', title, hideTabBar: false, pageBack: { label: name, onPress: onBack }, secondaryAction: { label, onPress: onChange } })
+    const handle = publishPhoneChrome({ chrome: 'pushed', title, hideTabBar: false, pageBack: { label: name, onPress: onBack }, secondaryAction: { label, icon: PenLine, onPress: onChange } })
     return () => handle.release()
   }, [title, name, onBack, onChange, label])
   return null
