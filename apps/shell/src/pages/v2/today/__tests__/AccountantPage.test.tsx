@@ -48,7 +48,7 @@ describe('an accountant’s Today', () => {
     expect(await screen.findByText('1 refund waits for the principal', undefined, wait)).toBeInTheDocument()
     const drawer = within(screen.getByRole('heading', { name: 'Your drawer' }).closest('section')!)
     expect(drawer.getByText('$38,400')).toBeInTheDocument()
-    expect(drawer.getByText(/In 14 payments · \d+ in cash, \d+ by card or Apple Pay, \d+ by check, \d+ by bank · since 8:01 AM/)).toBeInTheDocument()
+    expect(drawer.getByText(/In 14 payments · \d+ in cash, \d+ by card or Apple Pay, \d+ by check, \d+ by bank · since 8:12 AM/)).toBeInTheDocument()
     expect(screen.getByText('Latest 3 of 14, as of 10:48 AM.')).toBeInTheDocument()
     expect(screen.getAllByText(/receipt not sent/)).toHaveLength(2)
   })
@@ -78,7 +78,7 @@ describe('an accountant’s Today', () => {
   it('says the payments couldn’t be read, and keeps the takings', async () => {
     server.use(...sampleScenarios['shell-today-today:error'])
     show()
-    expect(await screen.findByText('Couldn’t load payments', undefined, wait)).toBeInTheDocument()
+    expect(await screen.findByText("Couldn't load payments. The rest of Today is up to date.", undefined, wait)).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Your drawer' })).toBeInTheDocument()
   })
 })

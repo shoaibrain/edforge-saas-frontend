@@ -13,10 +13,11 @@ export interface PaymentFacts {
   studentName?: string
 }
 
-export type Method = 'cash' | 'cheque' | 'bank' | 'online'
+export type Method = 'cash' | 'card' | 'online' | 'cheque' | 'bank'
 
-export const methodOf = (gateway: string | undefined): Method =>
-  gateway === 'cash' ? 'cash' : gateway === 'cheque' ? 'cheque' : gateway === 'bank_transfer' ? 'bank' : 'online'
+const METHODS: Readonly<Record<string, Method>> = { cash: 'cash', cheque: 'cheque', bank_transfer: 'bank', stripe: 'card' }
+
+export const methodOf = (gateway: string | undefined): Method => METHODS[gateway ?? ''] ?? 'online'
 
 const TAKEN = new Set(['completed', 'partially_refunded'])
 
@@ -34,7 +35,7 @@ export interface Drawer {
   since?: string
 }
 
-const ORDER: readonly Method[] = ['cash', 'online', 'cheque', 'bank']
+const ORDER: readonly Method[] = ['cash', 'card', 'online', 'cheque', 'bank']
 
 export function drawerOf(taken: readonly PaymentFacts[]): Drawer {
   return {

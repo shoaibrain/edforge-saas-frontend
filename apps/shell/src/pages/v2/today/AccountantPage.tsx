@@ -8,7 +8,7 @@ import { Banknote, CircleCheck, FileText, Lock, Receipt, Search, Undo2 } from 'l
 import { useNavigate } from '@tanstack/react-router'
 import { useFinanceFlag, usePermissionCheck } from '@edforge/abac'
 import { Avatar, ConfirmSheet, ErrorState, OfflineBanner, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, OverviewTask, Skeleton, SkeletonRow, buttonVariants, cn, type NeedRow, useOnlineStatus } from '@edforge/ui'
-import { Input } from '@edforge/ui/forms'
+import { PlainInput } from '@edforge/ui/forms'
 import { useFramePage } from '@edforge/config/dock-place'
 import { localDigits, schoolToday, weekdayName } from '@edforge/date-utils'
 import { Trans, useTranslation } from '@edforge/i18n'
@@ -53,9 +53,11 @@ function Counter({ counter, accounts }: { counter: string; accounts: string | nu
       eyebrow={<><span aria-hidden="true" className="grid h-6 w-6 place-items-center rounded-[7px] bg-area-finance-tile text-on-badge [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2"><Banknote /></span>{t('accountantToday.counter')}</>}
       title={t('accountantToday.find')}
       extra={accounts && (
-        <form role="search" onSubmit={find} className="relative mt-3 max-w-105">
-          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-text-tertiary" />
-          <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('accountantToday.findHint')} aria-label={t('accountantToday.find')} className="pl-9.5" />
+        <form role="search" onSubmit={find} className="mt-3 max-w-105">
+          <label className="flex h-10 items-center gap-2 rounded-[var(--radius-md)] bg-background-tertiary px-3 text-text-secondary focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-tint">
+            <Search aria-hidden="true" className="h-4 w-4 flex-none" />
+            <PlainInput type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('accountantToday.findHint')} aria-label={t('accountantToday.find')} className="h-full min-w-0 flex-1 p-0 text-phone-subhead text-text-primary outline-none" />
+          </label>
         </form>
       )}
       action={<a className={cn(buttonVariants({ variant: 'filled' }), 'no-underline touch:text-base phone:text-base')} href={counter}>{t('accountantToday.takePayment')}</a>}
@@ -113,6 +115,7 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
       key: 'receipts', tile: tile(<Receipt />), title: t('accountantToday.needReceipt', { count, n: n(count) }),
       sub: t('accountantToday.needReceiptSub', { names: names(read.unsent.names.slice(0, 2)), amount: money(read.unsent.total) }),
       action: <OverviewPill onSelect={() => setAsking(true)}>{label}</OverviewPill>,
+      open: { onSelect: () => setAsking(true), label },
     })
   }
   if (lateCount && lateAmount !== null) {
@@ -146,7 +149,7 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
     const unsent = read.unsent?.ids.includes(p.id)
     return {
       key: p.id, round: true, lead: <Avatar name={p.studentName?.split(',')[0] ?? ''} personKind="student" />, title: p.studentName ?? '',
-      sub: [method === 'online' ? undefined : t(`accountantToday.method.${method}`), p.paidAt ? timeOf(p.paidAt) : undefined, unsent ? t('accountantToday.notSent') : undefined].filter(Boolean).join(' · '),
+      sub: [t(`accountantToday.method.${method}`), p.paidAt ? timeOf(p.paidAt) : undefined, unsent ? t('accountantToday.notSent') : undefined].filter(Boolean).join(' · '),
       subTone: unsent ? ('warning' as const) : undefined,
       value: money(p.amount), strong: true,
       href: href('receipt', { paymentId: p.id }) ?? undefined,

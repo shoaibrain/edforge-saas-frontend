@@ -216,12 +216,15 @@
     "inPayments_other": "{{n}} भुक्तानीमा",
     "by": {
       "cash": "{{n}} नगद",
-      "online": "{{n}} कार्ड वा Apple Pay",
+      "card": "{{n}} कार्ड वा Apple Pay",
+      "online": "{{n}} अनलाइन",
       "cheque": "{{n}} चेक",
       "bank": "{{n}} बैंक"
     },
     "method": {
       "cash": "नगद",
+      "card": "कार्ड",
+      "online": "अनलाइन",
       "cheque": "चेक",
       "bank": "बैंक"
     },
@@ -234,7 +237,7 @@
     "morning_one": "आज बिहान {{n}} भुक्तानी · {{amount}}",
     "morning_other": "आज बिहान {{n}} भुक्तानी · {{amount}}",
     "seeAll": "सबै हेर्नुहोस्",
-    "paymentsFailed": "भुक्तानी लोड हुन सकेन",
+    "paymentsFailed": "भुक्तानी लोड हुन सकेन। आजको बाँकी अद्यावधिक छ।",
     "loading": "आजको विवरण लोड हुँदै…"
   }
 }
