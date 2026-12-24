@@ -157,7 +157,7 @@ describe('desktop (DeskRooms)', () => {
   it('filters rooms free in the morning', async () => {
     renderPage()
     await screen.findByRole('button', { name: 'Room 101, Classroom' })
-    fireEvent.click(screen.getByRole('button', { name: 'Free in the morning' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Free in the morning' }))
     expect(screen.queryByRole('button', { name: 'Room 101, Classroom' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Room 102, Classroom' })).toBeInTheDocument()
   })

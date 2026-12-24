@@ -16,6 +16,7 @@ import type { Page } from '@playwright/test'
 import { expect } from '../../e2e/fixtures/test'
 import { mockSchoolAtScale } from '../../e2e/fixtures/scale'
 import { reviewScenario } from '../../e2e/fixtures/review-school'
+import { SIGNAL_LOST } from '../../test-utils/mocks/sample-school-scenarios'
 import { mockSampleSchool, sampleRoute } from '../../e2e/fixtures/sample-school'
 import { serveHandlers } from '../../e2e/fixtures/msw-route'
 import { freezeSchoolDay, SCHOOL_DAY } from '../../e2e/fixtures/core-routes'
@@ -271,6 +272,26 @@ export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
   'shell-today-new-school:questions': '2026-08-12T17:10:00.000Z',
   'shell-today-new-school:first-morning': '2026-08-24T16:18:00.000Z',
   'shell-today-new-school:first-week': '2026-08-27T16:48:00.000Z',
+  // Bus 2's morning (modules/people/_source/screens/transport__driver-trip.js): on the way to Mill Creek plaza, at it, before leaving, at school.
+  'people-transport-driver-trip:default': '2027-02-10T15:20:00.000Z',
+  'people-transport-driver-trip:delay': '2027-02-10T15:20:00.000Z',
+  'people-transport-driver-trip:stand-in': '2027-02-10T15:20:00.000Z',
+  'people-transport-driver-trip:offline': '2027-02-10T15:20:00.000Z',
+  'people-transport-driver-trip:error': SIGNAL_LOST.driver.now,
+  'people-transport-driver-trip:loading': '2027-02-10T15:20:00.000Z',
+  'people-transport-driver-trip:stopped': '2027-02-10T15:24:00.000Z',
+  'people-transport-driver-trip:before': '2027-02-10T14:42:00.000Z',
+  'people-transport-driver-trip:done': '2027-02-10T15:56:00.000Z',
+  // The same morning as Ethan's mother reads it (transport__parent-bus.js), and 4:42 PM.
+  'people-transport-parent-bus:default': '2027-02-10T15:04:00.000Z',
+  'people-transport-parent-bus:late': '2027-02-10T15:04:00.000Z',
+  'people-transport-parent-bus:not-riding': '2027-02-10T15:04:00.000Z',
+  'people-transport-parent-bus:two-children': '2027-02-10T15:04:00.000Z',
+  'people-transport-parent-bus:offline': '2027-02-10T15:04:00.000Z',
+  'people-transport-parent-bus:loading': '2027-02-10T15:04:00.000Z',
+  'people-transport-parent-bus:error': SIGNAL_LOST.parent.now,
+  'people-transport-parent-bus:on-board': '2027-02-10T15:13:00.000Z',
+  'people-transport-parent-bus:afternoon': '2027-02-10T23:42:00.000Z',
 }
 
 /** The pinned moment for a capture (ISO, UTC); undefined is the sample school's own `now`. */

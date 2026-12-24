@@ -195,7 +195,7 @@ describe('Leave on a phone (P5, P6)', () => {
     const user = userEvent.setup()
     h.search = { rec: true, who: 'anita' }
     render(<LeavePage />)
-    await user.click(screen.getByRole('button', { name: 'Morning' }))
+    await user.click(screen.getByRole('radio', { name: 'Morning' }))
     await user.click(screen.getByRole('button', { name: /Record .* of leave/ }))
     expect(h.create).toHaveBeenCalledWith({ staffId: 'anita', data: expect.objectContaining({ durationType: 'half_day_am', startDate: '2026-12-01', endDate: '2026-12-01' }) })
     expect(h.approve).toHaveBeenCalledWith(expect.objectContaining({ staffId: 'anita', leaveId: 'new-1' }))

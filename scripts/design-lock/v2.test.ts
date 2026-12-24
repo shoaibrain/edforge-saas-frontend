@@ -105,6 +105,41 @@ describe('design 2 lock and map (v2.mjs)', () => {
     ])
   })
 
+  it('map check takes a golden capture only as its frame at a golden route, mapped, with its page', async () => {
+    const { map } = await build(design(), record)
+    const base = map.screens['shell-today-today']
+    const golden = (patch: Record<string, unknown> = {}, key = 'shell-today-today@golden-time') => {
+      const m = JSON.parse(JSON.stringify(map))
+      m.screens[key] = { ...base, route: '/dev/golden/time', status: 'mapped', ...patch }
+      return m
+    }
+    const pages = new Set(['apps/shell/src/pages/_golden/time/index.tsx'])
+    const has = (f: string) => pages.has(f)
+    expect(compareMap(map, golden(), has)).toEqual([])
+    expect(compareMap(map, golden({ route: '/dev/door/time' }), has)).toEqual([])
+    expect(compareMap(map, golden({ route: '/dev/golden/table' }), has)).toEqual(['shell-today-today@golden-time: route is "/dev/golden/table"; a golden capture is drawn at /dev/golden/time or /dev/door/time'])
+    expect(compareMap(map, golden({ route: '/home' }), has)[0]).toContain('route is "/home"')
+    expect(compareMap(map, golden({ persona: 'teacher' }), has)).toEqual(['shell-today-today@golden-time: persona is "teacher", shell-today-today gives "admin"'])
+    expect(compareMap(map, golden({ devices: ['phone'] }), has)[0]).toContain('devices is ["phone"]')
+    expect(compareMap(map, golden({ status: 'not built yet' }), has)[0]).toContain('status is "not built yet"')
+    expect(compareMap(map, golden(), () => false)).toEqual(['shell-today-today@golden-time: apps/shell/src/pages/_golden/time/index.tsx does not exist'])
+    expect(compareMap(map, golden({}, 'made-up@golden-time'), has)).toEqual(['made-up@golden-time: made-up is not a capture of the locked design, so no golden page can stand for it'])
+    expect(compareMap(map, golden({}, 'null@golden-time'), has)[0]).toContain('null is not a capture')
+    expect(compareMap(map, golden({}, 'shell-today-today@golden-Time'), has)[0]).toContain('not a screen id')
+  })
+
+  it('a pin move keeps a golden capture while its frame is unchanged, with its frame\'s fields', async () => {
+    const dir = design()
+    const first = await build(dir, record)
+    const previous = JSON.parse(JSON.stringify(first.map))
+    previous.screens['shell-today-today@golden-time'] = { ...previous.screens['shell-today-today'], route: '/dev/golden/time', status: 'mapped', note: 'golden' }
+    const again = await build(dir, record, previous, first.lock)
+    expect(again.map.screens['shell-today-today@golden-time']).toMatchObject({ route: '/dev/golden/time', status: 'mapped', note: 'golden', design: first.map.screens['shell-today-today'].design })
+    const gone = JSON.parse(JSON.stringify(previous))
+    gone.screens['made-up@golden-time'] = gone.screens['shell-today-today@golden-time']
+    expect((await build(dir, record, gone, first.lock)).map.screens['made-up@golden-time']).toBeUndefined()
+  })
+
   it('map check fails a capture removed, added or moved, and lets a builder map one', async () => {
     const { map } = await build(design(), record)
     const copy = () => JSON.parse(JSON.stringify(map))

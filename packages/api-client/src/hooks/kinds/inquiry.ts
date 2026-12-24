@@ -4,19 +4,21 @@ import type {
   AdmitInquiryDto,
   AdmitInquiryResponseDto,
   CreateInquiryDto,
-  InquiryActivityListResponseDto,
   InquiryActivityResponseDto,
   InquiryListQueryDto,
   InquiryListResponseDto,
   InquiryResponseDto,
+  InquirySource,
   InquirySummaryResponseDto,
   UpdateInquiryDto,
 } from '@aibrains/shared-types'
 import { apiGet, apiPatch, apiPost } from '../../index'
 import { asStaff, seg, useKindRead, useKindWrite, withSchool, type Access, type Id } from './read'
+import type { InquiryEntry, InquiryRecord, LostReason, PickupToConfirm } from './unpublished'
 
 const BASE = '/academics/inquiries'
-export type InquiryFilter = Omit<InquiryListQueryDto, 'schoolId'>
+/** The server refuses `source` until its next release, so offer that filter only then. */
+export type InquiryFilter = Omit<InquiryListQueryDto, 'schoolId'> & { source?: InquirySource }
 
 export const inquiryKeys = {
   list: (schoolId: Id, filter: InquiryFilter) => ['inquiries', schoolId, 'list', filter] as const,
@@ -27,7 +29,6 @@ export const inquiryKeys = {
 
 const touched = (schoolId: Id) => [['inquiries', schoolId]]
 
-/** Filtering by source waits on edforge #2385. */
 export function useInquiries(schoolId: Id, filter: InquiryFilter = {}, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: inquiryKeys.list(schoolId, filter),
@@ -47,7 +48,7 @@ export function useInquirySummary(schoolId: Id, { canRead }: Access = {}) {
 export function useInquiry(schoolId: Id, inquiryId: Id, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: inquiryKeys.record(schoolId, inquiryId),
-    fetch: () => apiGet<InquiryResponseDto>(`${BASE}/${seg(inquiryId ?? '')}`, { schoolId }, asStaff),
+    fetch: () => apiGet<InquiryRecord>(`${BASE}/${seg(inquiryId ?? '')}`, { schoolId }, asStaff),
     ready: !!schoolId && !!inquiryId, feature: 'acadInquiries', canRead,
   })
 }
@@ -56,7 +57,7 @@ export function useInquiry(schoolId: Id, inquiryId: Id, { canRead }: Access = {}
 export function useInquiryActivities(schoolId: Id, inquiryId: Id, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: inquiryKeys.activities(schoolId, inquiryId),
-    fetch: () => apiGet<InquiryActivityListResponseDto>(`${BASE}/${seg(inquiryId ?? '')}/activities`, { schoolId }, asStaff),
+    fetch: () => apiGet<{ items: InquiryEntry[] }>(`${BASE}/${seg(inquiryId ?? '')}/activities`, { schoolId }, asStaff),
     ready: !!schoolId && !!inquiryId, feature: 'acadInquiries', canRead,
   })
 }
@@ -65,9 +66,12 @@ export function useCreateInquiry(schoolId: Id) {
   return useKindWrite((body: Omit<CreateInquiryDto, 'schoolId'>) => apiPost<InquiryResponseDto>(BASE, { ...body, schoolId }, asStaff), touched(schoolId))
 }
 
-/** Changes the stage or the details. Closing one is stage `lost` with a reason. */
+/**
+ * Changes the stage or the details. Closing one is stage `lost` with a picked reason, a note or both; with neither,
+ * the server's error names `lostReasonCode`. It refuses `lostReasonCode` until its next release.
+ */
 export function useUpdateInquiry(schoolId: Id, inquiryId: Id) {
-  return useKindWrite((body: UpdateInquiryDto) => apiPatch<InquiryResponseDto>(withSchool(`${BASE}/${seg(inquiryId ?? '')}`, schoolId ?? ''), body, asStaff), touched(schoolId))
+  return useKindWrite((body: UpdateInquiryDto & { lostReasonCode?: LostReason }) => apiPatch<InquiryRecord>(withSchool(`${BASE}/${seg(inquiryId ?? '')}`, schoolId ?? ''), body, asStaff), touched(schoolId))
 }
 
 export function useAddInquiryActivity(schoolId: Id, inquiryId: Id) {
@@ -80,7 +84,7 @@ export function useAddInquiryActivity(schoolId: Id, inquiryId: Id) {
 /** Admits the child: the inquiry closes and the student and enrollment are made in one step. */
 export function useAdmitInquiry(schoolId: Id, inquiryId: Id) {
   return useKindWrite(
-    (body: AdmitInquiryDto) => apiPost<AdmitInquiryResponseDto>(withSchool(`${BASE}/${seg(inquiryId ?? '')}/admit`, schoolId ?? ''), body, asStaff),
+    (body: AdmitInquiryDto) => apiPost<AdmitInquiryResponseDto & PickupToConfirm>(withSchool(`${BASE}/${seg(inquiryId ?? '')}/admit`, schoolId ?? ''), body, asStaff),
     [...touched(schoolId), ['students'], ['enrollments'], ['home', 'enrollment-fallback', schoolId]],
   )
 }
