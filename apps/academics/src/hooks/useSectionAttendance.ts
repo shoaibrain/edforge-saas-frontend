@@ -12,6 +12,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import type { BulkSectionAttendanceResponseDto } from '@aibrains/shared-types'
 import { showErrorToast } from '../lib/requestIdToast'
 import { i18n } from '@edforge/i18n'
 import { isCode, isTransientError } from '@edforge/api-client/errors'
@@ -25,7 +26,6 @@ import {
   type CreateSectionAttendanceParams,
   type BulkSectionAttendanceParams,
   type SectionAttendanceRecord,
-  type BulkSectionAttendanceResponse,
   type AttendanceStatus,
 } from '../services/academics.service'
 import { attendanceKeys } from './useAttendance'
@@ -115,7 +115,7 @@ export function useRecordSectionAttendance() {
 export function useRecordBulkSectionAttendance({ quiet = false }: { quiet?: boolean } = {}) {
   const queryClient = useQueryClient()
 
-  return useMutation<BulkSectionAttendanceResponse, Error, BulkSectionAttendanceParams>({
+  return useMutation<BulkSectionAttendanceResponseDto, Error, BulkSectionAttendanceParams>({
     mutationFn: (data) => recordBulkSectionAttendance(data),
     onSuccess: (result, variables) => {
       // Invalidate this section's records
