@@ -73,7 +73,7 @@ export function TodayCard({
 
   if (counts.away === 0 && counts.unmarked === 0) {
     return (
-      <section aria-label={label} data-today-card="all-in" className="mb-4 rounded-2xl bg-[rgb(var(--background-secondary))] px-4.5 py-3">
+      <section aria-label={label} data-today-card="all-in" className="rounded-2xl md:-mt-2 bg-[rgb(var(--background-secondary))] px-4.5 py-3">
         <p className="m-0 text-phone-subhead font-medium leading-5 text-[rgb(var(--text-secondary))]">{t('staffDir.card.allIn', { count: counts.all, n: n(counts.all) })}</p>
       </section>
     )
@@ -93,7 +93,7 @@ export function TodayCard({
   const sub = cover.summary(uncoveredToday([...covers.values()]))
 
   return (
-    <section aria-label={label} data-today-card="" className="mb-4 rounded-2xl bg-[rgb(var(--background-secondary))] px-4.5 py-4">
+    <section aria-label={label} data-today-card="" className="rounded-2xl md:-mt-2 bg-[rgb(var(--background-secondary))] px-4.5 py-4">
       <p className="ef-display m-0 text-lg font-semibold leading-6 text-[rgb(var(--text-primary))]">{head}</p>
       {sub && <p className={cn(SMALL, 'm-0 mt-0.5 text-[rgb(var(--text-secondary))]')}>{sub}</p>}
       <div className="mt-3 grid gap-x-6 md:grid-cols-2">

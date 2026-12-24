@@ -539,7 +539,7 @@ export default function StaffPage() {
         title={t('staffList.title')}
         chrome="root"
       >
-        {people && <p className="m-0 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{people}</p>}
+        {people && <p className="-mt-3 -mb-1 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{people}</p>}
         {empty ? emptyCard : (
           <>
             {top}
