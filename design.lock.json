@@ -3,8 +3,8 @@
   "version": 2,
   "design": {
     "repo": "shoaibrain/edforge-design-v2",
-    "commit": "7d706eb8d1846578ba25a245853e16787c950581",
-    "name": "v2.0.4",
+    "commit": "4eb96078f2c3145f0cb435cab67c8b0bec6db268",
+    "name": "v2.0.5",
     "approvedProposals": [
       "absence-notes/notes",
       "absence-notes/queue",
@@ -99,7 +99,7 @@
   ],
   "modules": {
     "foundation": {
-      "tag": "v2.0.4",
+      "tag": "v2.0.5",
       "files": {
         "kit/bundle.css": "b4fed33ae88e14266c867b50dda6faa367575419cf8b6974371329e0e1134949",
         "kit/bundle.js": "7ad7c8faa125b20505425db965ce05a42da278217d8756085e35766599409db0",
@@ -648,9 +648,9 @@
         "kit/faces/z9lx4m.svg": "5ed2206f8170dbdf975240c1d919587966b322fb491055fce45f585eadcd8e05",
         "kit/faces/zpjjcw.svg": "9958e7a29e61cd20ec2c2338514eafdd45df4e41123061131f2732b98e521970",
         "kit/shell.css": "916b90bcf3913106d2d625bb5e755e571f39bb186d60e1b8b7c452360f3ab213",
-        "kit/shell.js": "bcd9740c4fca0b24f79a659c146df441e1de25da2e29598dff07cc660bf03a59",
+        "kit/shell.js": "3a944243caea82180fac157f3f99721114e99d1f8c7d83c499722cc080d344eb",
         "places/links.json": "d57723790507ead8fb889a1dc47b4a662855cdd3abe70f39432011deb88a6661",
-        "places/nav.json": "637a6fbc85c39ede7f9d24f3e29181d7bb08e781244b5ad141e79ef33f895ed6",
+        "places/nav.json": "a4b9c8d2b72ce55a9faa9c6a9e69e51f46b9292bc28faffa8b1a27c0e42ab081",
         "places/places.json": "9b57009d53d04e4b4d6b1ac3d796a3993ba526bd73e66b22492b716ee163004a",
         "sample-school/school.json": "7dba95a172a723037193c9dcd966e41920839a69c5003d317373d3295a741451",
         "scripts/build-site.mjs": "3ec017fa7cbe054d2faba47174b0d60304ab22c9640dd39d0c2304a07b15e986",
@@ -660,7 +660,7 @@
       }
     },
     "shell": {
-      "tag": "v2.0.4",
+      "tag": "v2.0.5",
       "files": {
         "modules/onboarding/leaving/close.html": "0258e7bf50aaa5c5c346b10ff0db35d03ef693e795cbe597921db33385775fd1",
         "modules/onboarding/leaving/data-copy.html": "036aa61e4d5b5a5bcd3a0d373d4aa41759c9865011f2b5995dc93e30b08be379",
@@ -675,37 +675,37 @@
         "modules/people/manifest.json": "ebf485429b4fd19e1248a6709ef87856d453a64f587a7602e89a5988fa46976e",
         "modules/people/residence/student-room.html": "1612b3d51fb7a33c9ea13995dd4e64f4a847042c827ee498a141829f43c85daf",
         "modules/people/transport/transport-rules.html": "0b57c1e9eb7cd80928b055e89e5fa46ef7e931839c2cba483df2b917091d9470",
-        "modules/shell/calendar/day.html": "680d0bf6d171b5320945b1ad96d72e82205eee4b0b0edac569a3e843dfdd578a",
-        "modules/shell/calendar/month.html": "27003e2b4d3f4d4fbf987a5c0bbd4c8c267ea89a1605f695d0bafd71b7b94f1c",
-        "modules/shell/calendar/new-event.html": "391b0fe72ab1c9fbdabb17377b12264bc03ce4501e04d3cb510cb5d0b62463b6",
-        "modules/shell/calendar/schedule.html": "9a9c006252f86b82c23b5d07525506b26cc32ee0d3cc904769c2905dfc104725",
-        "modules/shell/calendar/term.html": "920f5e0839740c9e158ef755613215a7ee42c48dcb57199ce1ae1e9807c4b826",
-        "modules/shell/calendar/week.html": "376a0a5855dd764802f4bbde88e747a35161fda7f6477c3e0fec1526a2b8817b",
+        "modules/shell/calendar/day.html": "4d73204819b28df878e1082943942e8d9904de9658c73eaee9543e799c84114b",
+        "modules/shell/calendar/month.html": "3a45caf1e4fc473040f2f9a082e0f1183ad98c06c5b4b55b8402075e79e6950b",
+        "modules/shell/calendar/new-event.html": "32964887cfa48bcfb121e6bf0ae95f57a2a9be9524d1f336e9483c809902469d",
+        "modules/shell/calendar/schedule.html": "8acad596d01c8c65850e8042c318180af2e84f3337484845c0d4eab68c199f60",
+        "modules/shell/calendar/term.html": "818d3d69618ba868f978d7e1866eb61922058fd8917b276cdc5909c9e1c386f5",
+        "modules/shell/calendar/week.html": "a46a2cd7e7002e867785321626afc2cc2cc2dd32bf9cd25b6879292754166630",
         "modules/shell/manifest.json": "6788a83f634bacf1898877e9ba672feaa59d27cd48d3448655bec1131b848102",
-        "modules/shell/navigation/account.html": "d69464e053ec3974c90fbe01d286ae574f80b5ac4b9c219b63037eea7ec6921d",
-        "modules/shell/navigation/dock.html": "acdfa428662f8ae2c0d0650956cb13695dc6ddec79ad414565a34069e29d046f",
-        "modules/shell/navigation/install.html": "6af67f714f4e07da261bbc2f23898acb4ca2d7ca90a7c5900236f0fa6b79d214",
-        "modules/shell/navigation/sidebar.html": "8b0b3e3a47e917ab52f52e495e96805cb14fd7cf3c0db909eee18d99e34c8b57",
-        "modules/shell/schools/all-schools.html": "036a2bfd4d2d024afee286dedd8de56d464c7f4a22682c80bd4991560f388d93",
-        "modules/shell/schools/switcher.html": "fe4b60f838498c60364c7664dbb24b3da99fe44defdefe2af82da02f7786b82e",
-        "modules/shell/search/search.html": "ec6c6d10f2421d9364947e1aff916be1ddbfaab9334a414a5b26ba14953f05c8",
-        "modules/shell/settings/grades-classes.html": "5a8a8dcc65a1260f39c206696ccb34e71fd8ba00971a0ae72aad73548580dd06",
-        "modules/shell/settings/grading.html": "8a98fc3dec4f42baf98232683ab5eb195f8aa60dd9b25d68af318ab1c78cd70b",
-        "modules/shell/settings/rooms.html": "0ce3edad7cb39643c414b07ce313c4ed8cd47974f30a8840da4dde57724e562a",
-        "modules/shell/settings/school-day.html": "cdee849cbdc2082f85aefce5d66dccd9663f73b1f19cd8d9fad13f016475e74d",
-        "modules/shell/settings/school-year.html": "8cca0869982dd434c8b9dc7ad762cbdc49b8ce15a24227f4e409abd242608456",
-        "modules/shell/table/students.html": "62a282b93e60b88fb33fecac46f1ae075535c986cd6bc3bf4389bd826c122116",
-        "modules/shell/today/approvals.html": "361af018183ea489e2a5a63f4f769b83c81d55881bb1d8e8567911b0e4882074",
-        "modules/shell/today/counselor.html": "e5c90d7d7be716621e3274f12ff4057e19dff6ab80a26bfd1cc3eaee59097001",
-        "modules/shell/today/counts.html": "638fa8b6de65557e422f04b50cf11fb549f80843618b9bfae513551f4888c02f",
-        "modules/shell/today/driver.html": "19a137ea425bfb4c43b0d3808c3bc43d4c5dd52d48629f6a13d946ae10d1dd18",
-        "modules/shell/today/helper.html": "8dab17bb6ee09d2873bea27153c25122127b43c6f8d8b527e10ce5fa36972e34",
-        "modules/shell/today/librarian.html": "05572388a0ea79efc50ddac13ed91683cfb1ce2d761b255a3d1175463a28d2f9",
-        "modules/shell/today/new-school.html": "4e0418eb5edc4b1e5e410dac4bda239bc9344e9ba63e5c519f9f394e623daad6",
-        "modules/shell/today/staff.html": "b3363dcd4f6baa9b90e24af53d7d18dc1c0ea9b8c0c84d62fe1991dd78743e9b",
-        "modules/shell/today/student.html": "4731fafacaf25c8fab738ab8f7a35c0019e662e3a91a290a0cb82c508975a0b3",
-        "modules/shell/today/today.html": "e24246df051cd09ddbf9f8fec246e0d7d3f3228c2cd84bf5c4151e410f7dbce1",
-        "modules/shell/today/warden.html": "491a7381e8032a05731c751764bf50c49fd5de8d059d4e2c360e3e09885d1773",
+        "modules/shell/navigation/account.html": "cd36714b0a5cfab1d38202c021d13ffbd183dfcc4e67d0a051db82529e4230b3",
+        "modules/shell/navigation/dock.html": "481e228d87a5274ee33bc39b111c07a76760ce3978ddf3ab4ac3326fef2b6a87",
+        "modules/shell/navigation/install.html": "7e5f57b135ee049f4c26dcc4552aeb407fd509fadd8bf7235f74bb42500765bb",
+        "modules/shell/navigation/sidebar.html": "6223044249cdda180ffeb70c1a071eb2d0e11ab7b7daf554c91c51363a2c2647",
+        "modules/shell/schools/all-schools.html": "6e6bfd75d26b6f2d6f0065076929bf2c2a314fd122edbfcb83808776c7b17298",
+        "modules/shell/schools/switcher.html": "67fe3fb8fee08fe11de206d9a8cf0f7d793a837f2c8360cd85c6f36dac978185",
+        "modules/shell/search/search.html": "c2f165a6315d817a6dbb8a54bf47df2a5e7bf2692b39292f40d33b1609b9724a",
+        "modules/shell/settings/grades-classes.html": "44e79331d463fbe3addefe003020d0bbe13fd774b1e27ba0542f537e95be79a2",
+        "modules/shell/settings/grading.html": "104e4cde8747a6f2af039f43df03f377096f85e23596144c2c35d63f97c70fc1",
+        "modules/shell/settings/rooms.html": "b3053a1703557351895c5da31da2bba3abbf7590eeaf1a5685cc4883f03e986e",
+        "modules/shell/settings/school-day.html": "4aba48b8fdddd702ec6ce03ae82c6e68ee72c6056f8dec64fd11d8b08bac1bdb",
+        "modules/shell/settings/school-year.html": "15df257f7006fbfda1b4917322bc3a297c2c95ae106449d2e7dfe6e9978fe3fa",
+        "modules/shell/table/students.html": "d88468d5cc0a5e2c457ed18ecefa849dfe49b5c7bdf25a7fe1b3380c3f8b5361",
+        "modules/shell/today/approvals.html": "6b2421466dc9e3b31511bd8749aab277f38a87d2f18a7680bd0881aa027bb88b",
+        "modules/shell/today/counselor.html": "a41c3b54b9aa1e69342b9c040e9b8769ca438ebc1835ab0e38763403bb585754",
+        "modules/shell/today/counts.html": "b9289a3d020e72c212ba5a38b82fb0b57314edb2568458e29555320f783a9968",
+        "modules/shell/today/driver.html": "d28eab71e5d2e6b6ded6bd6ace3055a072222e2c5eb03b8cd65a13accd582a57",
+        "modules/shell/today/helper.html": "30600c28295fd264b766200db78bd4e3e01662404012c626f71b2b06bfb038f8",
+        "modules/shell/today/librarian.html": "bdae01797d8849ba5a94997d941e6162ee3c0a37fd4328867b49e074572cf8f1",
+        "modules/shell/today/new-school.html": "350448aa32a8e59e0a34c2a176d1f0e3e94ba19796af74eef0f012f1da68c186",
+        "modules/shell/today/staff.html": "9dbe896176bf5385f9e07b5b639c35fd4bad846b1c411858d143789cea9cef2c",
+        "modules/shell/today/student.html": "4c4203060a62e0f77429466a2b204595ee32c4f400f33969e8aea3cc643b4a2c",
+        "modules/shell/today/today.html": "98309ea1c3c0450c140d23d53c6e145d81ae8afa4976e0290e03adfa57d88606",
+        "modules/shell/today/warden.html": "ed36561c4117fb7322cf9887b17c01dce69e8c0a29049679d438b2f5b6ed142b",
         "proposals/final/inquiries/public-form.html": "d0f75e965b99d77f33d0bb2a620bc965e682c969e1ad13dbad05953fc1821140",
         "proposals/final/manifest.json": "0e6427e5367d933899f5a41a80b7ea5908d343607ec52579554bedd9cd53f576",
         "proposals/final/papers/school-paper.html": "e73f0e8decb9028c785ab5e9fcf0758bf7eb43c40960613fb3f13711e6b3603b",
@@ -715,7 +715,7 @@
       }
     },
     "families": {
-      "tag": "v2.0.4",
+      "tag": "v2.0.5",
       "files": {
         "modules/pending/conversations/conversations.html": "25f358d3e8b87ab06222437949874aba5e379e31b14b55689237e2b29798ffa4",
         "modules/pending/forms/answer.html": "1ef59c6a326f9fdc2ecf06883eb8ef5ea235387001066c54f015512868af9829",
@@ -737,7 +737,7 @@
       }
     },
     "onboarding": {
-      "tag": "v2.0.4",
+      "tag": "v2.0.5",
       "files": {
         "modules/onboarding/join/invited.html": "e1a097e335f39d9fd7b59d34f55e382c83fe09a0aeabf1adcfba3b9d7e94a4a7",
         "modules/onboarding/manifest.json": "dd7f443ba263af294285b14961b96f0882f50a9a439f3074908c45b98c0ef66e",
@@ -756,7 +756,7 @@
       }
     },
     "academics": {
-      "tag": "v2.0.4",
+      "tag": "v2.0.5",
       "files": {
         "modules/academics/classes/add-section.html": "42026499ba8970b04d0943367fa3961d4f6865903768d642755b6eae4bc6174d",
         "modules/academics/classes/classroom-stream.html": "2a4aa40b4afa25b2d87b6ec42b1b276e1dbc60ba2cc2b6a5df33b53e547da763",
@@ -779,7 +779,7 @@
         "modules/academics/overview/overview.html": "b253685211651c3526ab01927931e418b89c0e9898c0f9946c2bee20afc857c2",
         "modules/academics/students/admit.html": "0eeeaac86e23ed714d1b3b4e7751f5a8ea58ea225dc6facdb38f4c38166bbe4f",
         "modules/academics/students/import.html": "42883d764f532dc97c796276a2384fed1ff9241b01054e42f60a704d4c1fe83c",
-        "modules/academics/students/list.html": "b48327526c130b8c6dcd262508aa5b57afb21d395db1c3e41352adca55570a79",
+        "modules/academics/students/list.html": "eb37ed2d0c5c06457e03983abecd058bba32af5779104daafa8c3123f0a2c103",
         "modules/academics/students/record.html": "dcc4c2b3f5db7595e403a1f757ec7d8eb7bb00f2ae1b6a37de8c7b4ad20dbb50",
         "modules/academics/timetable/cover.html": "53d7a39860144ea01a33107b6f33b259a29faad21ab8d410501aacd99de8cfb2",
         "modules/academics/timetable/whole-school.html": "65ddfbd53426fd349ad0f37c7609a0eaa19fc169534af259f27ab7cdf36b47e4",
@@ -799,7 +799,7 @@
       }
     },
     "people": {
-      "tag": "v2.0.4",
+      "tag": "v2.0.5",
       "files": {
         "modules/pending/devices/punches.html": "6346dc98a66d52543e3ca9799a40be035b9527b49a7fae53fd5bbb83d0592943",
         "modules/pending/manifest.json": "36df254d2490852fb42abbcc0380be0fc915b9800ffd26d05d6659c60e266a23",
@@ -821,7 +821,7 @@
       }
     },
     "residence-transport": {
-      "tag": "v2.0.4",
+      "tag": "v2.0.5",
       "files": {
         "modules/pending/manifest.json": "36df254d2490852fb42abbcc0380be0fc915b9800ffd26d05d6659c60e266a23",
         "modules/pending/transport/boarding.html": "02b8ad79557c1f56556f849daa00d1c78712ee257697d92dafab36345405e7cf",
@@ -849,7 +849,7 @@
       }
     },
     "finance": {
-      "tag": "v2.0.4",
+      "tag": "v2.0.5",
       "files": {
         "modules/finance/accounts/accounts.html": "c578aacaf48c168f6db51678b52a88b1a3fce0ad3432be5abcd39ecdd001efd8",
         "modules/finance/accounts/credit-note.html": "a91300d870b2e060f8c9c01a138d321fceb46923440e4d1233d995a83feb1570",

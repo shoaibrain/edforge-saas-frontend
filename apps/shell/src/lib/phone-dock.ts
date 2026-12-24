@@ -220,6 +220,6 @@ export function deriveDockV2(pathname: string, search: Record<string, unknown>, 
   }
   const places = own.dock.filter((p) => allowed(p.id))
   const activeId = lit.place && places.some((p) => p.id === lit.place) ? lit.place : null
-  const goTo = [...own.dock, ...own.more].filter((p) => allowed(p.id))
+  const goTo = [...own.dock, ...own.more, ...own.last.filter((p) => p.id === 'calendar')].filter((p) => allowed(p.id))
   return { level: 'root', places: v2DockPlaces(places, needs), activeId, goTo: v2DockPlaces(goTo) }
 }

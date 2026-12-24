@@ -373,7 +373,7 @@ describe('deriveDockV2: the design app\'s docks (app/host.js on 2.0.1)', () => {
   const lit = (model: DockModel) => ('activeId' in model ? model.activeId : undefined)
 
   it.each([
-    ['admin', '/home', ['today', 'people', 'finance', 'calendar'], 'today'],
+    ['admin', '/home', ['today', 'academics', 'people', 'finance'], 'today'],
     ['principal', '/home', ['today', 'academics', 'people', 'calendar'], 'today'],
     ['vice-principal', '/home', ['today', 'academics', 'people', 'calendar'], 'today'],
     ['teacher', '/home', ['today', 'classes', 'students', 'calendar'], 'today'],
@@ -392,8 +392,8 @@ describe('deriveDockV2: the design app\'s docks (app/host.js on 2.0.1)', () => {
     expect(lit(model)).toBe(active)
   })
 
-  it('every role keeps Calendar in its dock and lights it on the calendar, never a pushed dock', () => {
-    for (const role of ['admin', 'principal', 'vice-principal', 'teacher', 'accountant', 'staff', 'nurse', 'counselor', 'student'] as const) {
+  it('every role but the admin keeps Calendar in its dock and lights it on the calendar, never a pushed dock', () => {
+    for (const role of ['principal', 'vice-principal', 'teacher', 'accountant', 'staff', 'nurse', 'counselor', 'student'] as const) {
       const model = v2('/calendar', role)
       expect(model.level, role).toBe('root')
       expect(ids(model).at(-1), role).toBe('calendar')
@@ -417,10 +417,18 @@ describe('deriveDockV2: the design app\'s docks (app/host.js on 2.0.1)', () => {
     expect(exams.activeId).toBe('exams')
   })
 
-  it('a module the role reaches only from More keeps the root dock with nothing lit (admin on Academics)', () => {
-    const model = v2('/academics/students', 'admin')
+  it('the admin\'s calendar keeps the four places with none lit (design 2.0.5)', () => {
+    const model = v2('/calendar', 'admin')
     expect(model.level).toBe('root')
-    expect(ids(model)).toEqual(['today', 'people', 'finance', 'calendar'])
+    expect(ids(model)).toEqual(['today', 'academics', 'people', 'finance'])
+    expect(ids(model)).not.toContain((model as Level<'root'>).activeId)
+    expect((model as Level<'root'>).goTo?.map((p) => p.id)).toContain('calendar')
+  })
+
+  it('a module the role reaches only from More keeps the root dock with nothing lit (principal on Finance)', () => {
+    const model = v2('/finance/payments', 'principal')
+    expect(model.level).toBe('root')
+    expect(ids(model)).toEqual(['today', 'academics', 'people', 'calendar'])
     expect(lit(model)).toBeNull()
   })
 
@@ -446,7 +454,7 @@ describe('deriveDockV2: the design app\'s docks (app/host.js on 2.0.1)', () => {
 
   it('a place the sidebar\'s rights filter takes away leaves the dock too', () => {
     const allowed = new Set(['today', 'people', 'calendar'])
-    expect(ids(v2('/home', 'admin', undefined, { allowed }))).toEqual(['today', 'people', 'calendar'])
+    expect(ids(v2('/home', 'admin', undefined, { allowed }))).toEqual(['today', 'people'])
     const module = v2('/people/leave', 'admin', undefined, { allowed: new Set(['people', 'people:staff', 'people:leave']) })
     expect(ids(module)).toEqual(['staff', 'leave'])
   })

@@ -284,11 +284,11 @@ const drawn = (entries: NavEntry[], role: V2Role, every: boolean) => entries.map
 const LAST = new Set(['calendar', 'messages', 'settings'])
 
 export interface V2RolePlaces {
-  /** The dock: at most three places, then Calendar (DK-15). */
+  /** The dock: at most three places, then Calendar (DK-15), or four places where Calendar is under the rule. */
   dock: V2Place[]
   /** Under the dock's places in the sidebar, in press and hold, in search. */
   more: V2Place[]
-  /** The sidebar's places under the rule: Messages and Settings. */
+  /** The sidebar's places under the rule: Messages, Settings and, where the dock has none, Calendar. */
   last: V2Place[]
 }
 
@@ -302,7 +302,8 @@ export function rolePlaces(role: V2Role): V2RolePlaces {
     const nav = PERSONAS[role]
     const all = drawn(nav.dock, role, every)
     const calendar = all.find((p) => p.id === 'calendar')
-    const dock = [...all.filter((p) => p.id !== 'calendar').slice(0, 3), ...(calendar ? [calendar] : [])]
+    // The admin's four places have no Calendar among them (design 2.0.5); it is drawn under the rule.
+    const dock = calendar ? [...all.filter((p) => p !== calendar).slice(0, 3), calendar] : all.slice(0, 4)
     const more = drawn(nav.more, role, every)
     places = { dock, more: more.filter((p) => !LAST.has(p.id)), last: more.filter((p) => LAST.has(p.id)) }
     ROLE_PLACES.set(key, places)
