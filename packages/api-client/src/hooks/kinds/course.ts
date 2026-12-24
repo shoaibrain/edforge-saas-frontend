@@ -2,6 +2,7 @@
 import type { CourseFilterDto, CourseListResponseDto, CourseOfferingListResponseDto, CourseResponseDto, CourseUsageResponseDto, CreateCourseDto, UpdateCourseDto } from '@aibrains/shared-types'
 import { apiDelete, apiGet, apiPatch, apiPost } from '../../index'
 import { asStaff, given, seg, useKindPages, useKindRead, useKindWrite, withSchool, type Access, type Id } from './read'
+import type { CopiedOfferings, CopyOfferings } from './unpublished'
 
 const BASE = '/academics/courses'
 
@@ -65,4 +66,9 @@ export function useSaveCourse(schoolId: Id) {
 /** Retires a course. Its past classes and grades stay. */
 export function useRetireCourse(schoolId: Id) {
   return useKindWrite(({ courseId }: { courseId: string }) => apiDelete<void>(withSchool(`${BASE}/${seg(courseId)}`, schoolId ?? ''), asStaff), touched)
+}
+
+/** Offers a grade's courses again in another term. `dryRun: true` changes nothing and says what would be copied and what skipped. */
+export function useCopyOfferings(schoolId: Id) {
+  return useKindWrite((body: CopyOfferings & { dryRun: boolean }) => apiPost<CopiedOfferings>('/academics/course-offerings/copy', { ...body, schoolId }, asStaff), touched)
 }

@@ -121,6 +121,14 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], deviceScaleFactor: 1, serviceWorkers: 'block' },
     },
     {
+      name: 'design-off-units',
+      testDir: './scripts/design-parity',
+      testMatch: /off-units\.spec\.ts$/,
+      timeout: 120_000,
+      retries: 1,
+      use: { ...devices['Desktop Chrome'], deviceScaleFactor: 1, serviceWorkers: 'block' },
+    },
+    {
       name: 'design-sweep',
       testDir: './scripts/design-parity',
       testMatch: /sweep\.spec\.ts$/,

@@ -54,6 +54,8 @@ import { fileURLToPath } from 'node:url'
 import { scanLocale, scanSource } from '../guardrails/scan.mjs'
 import { allowedKeys as drawsAllowed, readList as readDrawsList, tripProblems as drawsTrips } from './design-draws.mjs'
 import { countCssDisplayInRows, countCssMicroLabels } from '../guardrails/matchers.mjs'
+import { goldenKey } from '../design-lock/map-check.mjs'
+import { offUnits, roleProblems } from './reach.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const argv = process.argv.slice(2)
@@ -72,7 +74,10 @@ const OUT = resolve(opt('--out', '/tmp/design-gate'))
 const CHANGED = argv.includes('--changed')
 /** CI on a public repository: name checks, never the approved design's words or values. */
 const PUBLIC = argv.includes('--public-log')
-const ids = argv.filter((a, i) => !a.startsWith('--') && !['--base', '--out', '--allow', '--sample-over', '--part', '--app'].includes(argv[i - 1]))
+const named = argv.filter((a, i) => !a.startsWith('--') && !['--base', '--out', '--allow', '--sample-over', '--part', '--app'].includes(argv[i - 1]))
+const ids = named.filter((a) => !goldenKey(a))
+/** Golden captures (`<locked id>@golden-<name>`): a kit's golden page scored against its frame, one capture each. */
+const GOLDEN = named.filter((a) => goldenKey(a))
 /** Screens not built to their design 2 frame yet whose own page files this branch changes. */
 const UNBUILT = []
 if (CHANGED && RUN_DESIGN) {
@@ -82,16 +87,17 @@ if (CHANGED && RUN_DESIGN) {
     process.exit(2)
   }
   const out = res.stdout.split('\n').filter(Boolean)
-  for (const id of new Set(out.filter((c) => !c.startsWith('!')).map((c) => c.split('--')[0]))) if (!ids.includes(id)) ids.push(id)
+  for (const c of out.filter((c) => !c.startsWith('!') && goldenKey(c))) if (!GOLDEN.includes(c)) GOLDEN.push(c)
+  for (const id of new Set(out.filter((c) => !c.startsWith('!') && !goldenKey(c)).map((c) => c.split('--')[0]))) if (!ids.includes(id)) ids.push(id)
   for (const id of new Set(out.filter((c) => c.startsWith('!')).map((c) => c.slice(1).split('--')[0]))) if (!UNBUILT.includes(id)) UNBUILT.push(id)
-  console.log(`gate: ${res.stderr.trim()}; ${ids.length} screen(s) to check`)
+  console.log(`gate: ${res.stderr.trim()}; ${ids.length} screen(s) to check${GOLDEN.length ? `, ${GOLDEN.length} golden capture(s)` : ''}`)
 }
-const STATIC = argv.includes('--static') || !RUN_DESIGN || (CHANGED && !ids.length)
+const STATIC = argv.includes('--static') || !RUN_DESIGN || (CHANGED && !ids.length && !GOLDEN.length)
 /** Each screen's default capture on phone and desktop in light only: a kit change that reaches many screens. */
 const SAMPLE = argv.includes('--sample') || ids.length > Number(opt('--sample-over', Infinity))
 if (SAMPLE && !STATIC) console.log(`gate: sampling one capture per screen (phone and desktop, light)`)
 
-if (!STATIC && !ids.length) {
+if (!STATIC && !ids.length && !GOLDEN.length) {
   console.error('usage: pnpm gate:design <screen id> [...] | --changed [--base origin/uat]   (or --static when no screen changed)')
   process.exit(2)
 }
@@ -256,6 +262,32 @@ if (RUN_SOURCE) {
   section('2b. No page edited until it is built to its design 2 frame', lines)
 }
 
+// ── 2c. A place page is shown to exactly the roles it is built for ──────────
+if (RUN_DESIGN) {
+  const lines = roleProblems(JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8')))
+  // A unit switched off for a role the v2 page is shown to: open it as its capture says and prove the page doesn't draw it.
+  const opensLines = []
+  const off = lines.length ? [] : offUnits(JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8')))
+  if (off.length) {
+    const dir = join(OUT, 'off-units')
+    spawnSync('node', [join(ROOT, 'scripts/design-parity/run.mjs'), 'off-units', dir], { cwd: ROOT, stdio: PUBLIC ? ['ignore', 'ignore', 'inherit'] : 'inherit', env: { ...process.env, DESIGN_OFF_UNITS: off.join(',') } })
+    const file = join(dir, 'off-units.jsonl')
+    const map = JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8'))
+    const rows = new Map((existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []).map((r) => [`${r.id}|${r.device}`, r]))
+    for (const id of off) {
+      for (const d of map.screens[id]?.devices ?? []) {
+        const r = rows.get(`${id}|${d}`)
+        if (!r) lines.push(`${id} ${d}: switched off, and its proof didn't run (see the run above)`)
+        else if (r.problem) lines.push(`${id} ${d}: switched off for ${r.persona}, but ${r.problem}`)
+        else if (r.opens) opensLines.push(`${id} ${d}: switched off for ${r.persona}; its button opens ${r.opens}`)
+      }
+    }
+  }
+  if (lines.length) failures.push(`place roles: ${lines.length}`)
+  section(`2c. A v2 place page draws only units that are on and mapped${off.length ? ` (${off.length} switched-off captures proven not drawn)` : ''}`, lines)
+  if (opensLines.length) section('2d. Panels switched off: the page each button opens instead (the verifier checks it does the same job)', opensLines)
+}
+
 /** Each approved screen of the locked places.json: its states, personas (as the screen names them) and devices. */
 function lockedScreens() {
   const file = [process.env.DESIGN_LOCKED_DIR, process.env.DESIGN_SOURCE_DIR].filter(Boolean).map((d) => join(d, 'places/places.json')).find((f) => existsSync(f))
@@ -291,7 +323,7 @@ if (!STATIC) {
       lines.push(`${id}: no approved view of the locked places.json draws this screen`)
       continue
     }
-    const keys = Object.keys(map.screens).filter((k) => k === id || k.startsWith(`${id}--`))
+    const keys = Object.keys(map.screens).filter((k) => (k === id || k.startsWith(`${id}--`)) && !goldenKey(k))
     const built = keys.filter((k) => map.screens[k].status !== 'not built yet')
     const first = [`${id}--default`, id].find((k) => built.includes(k)) ?? built.find((k) => (map.screens[k].state ?? 'default') === 'default') ?? built[0]
     const own = SAMPLE ? [first].filter(Boolean) : built
@@ -320,6 +352,13 @@ if (!STATIC) {
       const devices = e.devices ?? []
       for (const d of ['phone', 'ipad', 'desktop']) if (!devices.includes(d) && (screen.devices ?? []).includes(d)) lines.push(`${e.key}: device ${d} is in the manifest but not mapped`)
     }
+  }
+
+  for (const k of GOLDEN) {
+    const e = map.screens[k]
+    // map-check holds its locked fields to its frame's; here it only has to be there to score.
+    if (!e || e.status !== 'mapped') lines.push(`${k}: not a mapped golden capture in map.json`)
+    else captures.push(k)
   }
 
   const THEMES = SAMPLE ? ['light'] : ['light', 'dark']
@@ -395,7 +434,7 @@ if (!STATIC) {
 }
 
 const verdict = failures.length ? `FAIL (${failures.join('; ')})` : PART !== 'all' ? `PASS (${PART} checks)` : STATIC ? 'PASS (static checks only)' : 'PASS'
-report.unshift(`# Design gate: ${verdict}`, '', `Screens: ${ids.join(', ') || 'none (--static)'}. Base: ${BASE} at ${mergeBase.slice(0, 9)}. HEAD: ${git('rev-parse', '--short=9', 'HEAD').trim()}.`, '')
+report.unshift(`# Design gate: ${verdict}`, '', `Screens: ${[...ids, ...GOLDEN].join(', ') || 'none (--static)'}. Base: ${BASE} at ${mergeBase.slice(0, 9)}. HEAD: ${git('rev-parse', '--short=9', 'HEAD').trim()}.`, '')
 writeFileSync(join(OUT, 'gate.md'), report.join('\n') + '\n')
 console.log(`\nDesign gate: ${verdict}\nReport: ${join(OUT, 'gate.md')}${STATIC ? '' : `\nCapture pairs: ${join(OUT, 'parity')}`}`)
 process.exit(failures.length ? 1 : 0)

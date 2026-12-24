@@ -1,0 +1,47 @@
+/* Display (A-15): the Display view of the account menu and sheet, ported from the kit's shell.css. Appearance,
+   Contrast and Glass are each a row of named previews drawn in the real colours; one tap changes the app. */
+.am-dview { display: flex; flex-direction: column; gap: 14px; padding: 4px 2px 2px; font-size: 14px; line-height: 22px; }
+.am-set .am-gh { margin: 0 4px 6px; }
+.am-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.am-tile { appearance: none; border: 0; background: transparent; font: inherit; color: rgb(var(--text-secondary)); padding: 4px 4px 2px; border-radius: 14px; display: flex; flex-direction: column; align-items: stretch; gap: 6px; cursor: pointer; min-width: 0; }
+.am-tile:hover .pv { box-shadow: 0 0 0 .5px var(--glass-edge), 0 0 0 3px color-mix(in srgb, rgb(var(--text-primary)) 10%, transparent); }
+.am-tile:focus-visible { outline: 2px solid rgb(var(--tint)); outline-offset: 0; }
+.am-tile.on { color: rgb(var(--text-primary)); }
+.am-tile.on .am-tn { font-weight: 600; }
+.am-tile[aria-disabled="true"] { cursor: default; opacity: .4; }
+.am-tile[aria-disabled="true"]:hover .pv { box-shadow: 0 0 0 .5px var(--glass-edge); }
+.am-tn { font-size: 13px; line-height: 18px; text-align: center; overflow-wrap: anywhere; }
+.ef-touch .am-tn { font-size: 15px; line-height: 20px; }
+.am-dview .am-note { margin: 6px 4px 0; font-size: 12px; line-height: 16px; color: rgb(var(--text-secondary)); }
+.ef-touch .am-dview .am-note { font-size: 13px; line-height: 18px; }
+.am-saved { margin: 0 4px 4px; font-size: 12px; line-height: 16px; color: rgb(var(--text-secondary)); }
+.ef-touch .am-saved { font-size: 13px; line-height: 18px; }
+/* Previews: a small page in the real colours. */
+.pv { position: relative; display: block; width: 100%; height: 52px; border-radius: 10px; overflow: hidden; background: rgb(var(--background-primary)); box-shadow: 0 0 0 .5px var(--glass-edge); }
+.ef-touch .pv { height: 64px; border-radius: 12px; }
+.am-tile.on .pv { box-shadow: 0 0 0 2px rgb(var(--background-elevated)), 0 0 0 4px rgb(var(--tint-ink)); }
+.pv > i, .pv-split > span > i { position: absolute; left: 10px; top: 12px; width: 34%; height: 5px; border-radius: 3px; background: rgb(var(--text-primary)); box-shadow: 0 10px 0 -1px rgb(var(--text-tertiary)); }
+.pv-split > span { position: absolute; inset: 0; background: rgb(var(--background-primary)); }
+.pv-split > span:last-child { clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.pv-c { display: grid; place-items: center; font: 600 18px/1 var(--font-sans); }
+.ef-touch .pv-c { font-size: 20px; }
+.pv-c .lo { color: rgb(var(--text-tertiary)); font-weight: 500; } .pv-c .hi { color: rgb(var(--text-primary)); font-weight: 800; }
+.pv-c.pv-split > span { display: grid; place-items: center; }
+.pv-c.pv-split > span:first-child { clip-path: polygon(0 0, 100% 0, 0 100%); }
+.pv-c.pv-split > span:last-child { box-shadow: inset 0 0 0 2px rgb(var(--text-primary)); border-radius: inherit; }
+.pv-more { box-shadow: inset 0 0 0 2px rgb(var(--text-primary)), 0 0 0 .5px var(--glass-edge); }
+/* Glass: a page's lines under a pane that is clear, tinted or solid. */
+.pv-g .ln { position: absolute; left: 10px; right: 10px; top: 12px; height: 6px; border-radius: 3px; background: rgb(var(--tint)); }
+.pv-g .ln.b { top: 26px; right: 30%; background: rgb(var(--text-secondary)); }
+.pv-g .pane { position: absolute; left: 38%; right: -4px; top: 6px; bottom: -4px; border-radius: 10px 0 0 0; box-shadow: inset 1px 1px 0 var(--glass-edge), inset 0 0 0 .5px var(--glass-edge); }
+.pv-clear .pane { background: color-mix(in srgb, rgb(var(--background-primary)) 22%, transparent); }
+.pv-tinted .pane { background: color-mix(in srgb, rgb(var(--background-secondary)) 72%, transparent); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+.pv-solid .pane { background: rgb(var(--background-elevated)); }
+
+/* The sheet's title sits a little further from the back circle in this view, and its scrim is lighter so a change shows live behind it. */
+.am-sh.am-disp { gap: 10px; }
+html:has(.am-dview) { --sheet-scrim-bg: rgb(var(--background-overlay) / .12); }
+html:is(.dark, [data-theme^="dark"]):has(.am-dview) { --sheet-scrim-bg: rgb(var(--background-overlay) / .24); }
+html:has(.am-dview) [data-account-scrim] { opacity: .12; }
+html:is(.dark, [data-theme^="dark"]):has(.am-dview) [data-account-scrim] { opacity: .24; }
+.am-dview .am-rows { margin-top: 2px; }
