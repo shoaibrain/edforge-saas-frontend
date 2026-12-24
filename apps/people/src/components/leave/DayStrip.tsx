@@ -8,8 +8,18 @@ import type { ReactNode } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
 import { cn } from '@edforge/ui'
-import type { StripDay } from '../../lib/people'
-import { SERIES_COLOR, SERIES_FILL } from '../people-ui/tones'
+import type { LeaveSeries, StripDay } from '../../lib/people'
+import { SERIES_FILL } from '../people-ui/tones'
+
+/** A leave type's colour as CSS, for hatching a waiting request; the fills are in `tones.ts`. */
+const SERIES_COLOR: Record<LeaveSeries, string> = {
+  sick: 'rgb(var(--chart-cat-1))',
+  casual: 'rgb(var(--chart-cat-2))',
+  annual: 'rgb(var(--chart-cat-4))',
+  long: 'rgb(var(--chart-cat-3))',
+  training: 'rgb(var(--chart-cat-6))',
+  other: 'rgb(var(--text-tertiary))',
+}
 
 export function DayStrip({ days, selected, onPick, weekdayName, total, legend }: {
   days: readonly StripDay[]
@@ -47,7 +57,7 @@ export function DayStrip({ days, selected, onPick, weekdayName, total, legend }:
               <span className={cn('text-xs tabular-nums', d.today ? 'font-bold text-[rgb(var(--area-people-ink))]' : 'text-[rgb(var(--text-secondary))]')}>
                 {localDigits(d.num, i18n.language)}
               </span>
-              <span className={cn('text-[0.625rem] font-semibold uppercase', d.today ? 'text-[rgb(var(--area-people-ink))] underline decoration-2 underline-offset-4' : 'text-[rgb(var(--text-tertiary))]')} aria-hidden="true">
+              <span className={cn('text-[0.625rem] font-semibold', d.today ? 'text-[rgb(var(--area-people-ink))] underline decoration-2 underline-offset-4' : 'text-[rgb(var(--text-tertiary))]')} aria-hidden="true">
                 {weekdayName(d.weekday).slice(0, 2)}
               </span>
             </>
