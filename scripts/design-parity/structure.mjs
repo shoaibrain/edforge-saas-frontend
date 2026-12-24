@@ -173,8 +173,14 @@ export const landmarks = (arg) => {
 
   const roleOf = (el) => {
     const r = el.closest('h1, h2, h3, h4, h5, h6, button, [role=button], [role=tab], a, th, [role=columnheader], label, input, select, textarea')
+    // The design draws a dock place as a button; it goes to a place, so it reads as the link the app uses.
+    // Only the dock's places: every other button, in the dock too, stays a button.
+    if (r?.matches('.dock button.tab')) return 'a'
     return r ? (r.getAttribute('role') ?? r.tagName.toLowerCase()) : 'text'
   }
+  // A person's circle, photo or initials, is a face: whose it is and how it is dimmed is data.
+  // The design reuses .ef-av for loading circles (.ef-skel) and icon discs (an svg inside); those are not faces.
+  const FACE = '[data-parity-face], [data-avatar="initials"], .ef-av:not(.ef-skel):not(:has(> svg))'
   const rgba = (c) => {
     const v = rgb(c)
     return v.length >= 3 ? [v[0], v[1], v[2], v[3] ?? 1] : [0, 0, 0, 0]
@@ -243,7 +249,7 @@ export const landmarks = (arg) => {
     tally('icon', look, el)
   }
   for (const el of document.body.querySelectorAll('*')) {
-    if (el.closest('script, style, template, svg, [data-parity-face]') || !visible(el)) continue
+    if (el.closest(`script, style, template, svg, ${FACE}`) || !visible(el)) continue
     const cs = getComputedStyle(el)
     const running = el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running' && a.effect?.target === el).map((a) => a.effect.pseudoElement ?? null)
     for (const pseudo of ['::before', '::after']) {
