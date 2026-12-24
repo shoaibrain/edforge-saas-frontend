@@ -39,7 +39,8 @@ if (!design) {
 /** The sample school's values in job words, and the slot each becomes. */
 const SLOTS = [
   [/\$[\d,]+(\.\d+)?/g, '{amount}'],
-  [/\b(Sarah|Ethan)\b/g, '{name}'],
+  [/\b(Sarah|Ethan|Claire Greene)\b/g, '{name}'],
+  [/\bAssign \d+ papers\b/g, 'Assign {count} papers'],
   [/\b\d+ families\b/g, '{count} families'],
   [/\bbed N\b/g, 'bed {bed}'],
 ]
