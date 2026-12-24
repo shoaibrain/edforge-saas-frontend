@@ -58,7 +58,7 @@ import {
   type ProfilePage,
 } from '../../lib/people'
 
-const H1 = 'mb-4 mt-0 font-[family-name:var(--font-display)] text-3xl font-[650] leading-9 tracking-[-0.005em] text-text-primary phone:mt-1'
+const H1 = 'mb-4 mt-0 font-[family-name:var(--font-display)] text-3xl font-[650] leading-9 tracking-[-0.005em] text-text-primary touch:text-2xl touch:leading-7.5 phone:mt-1 phone:text-3xl phone:leading-9'
 const ONE_LINE = 'mx-4 mb-6 mt-0 text-sm leading-5 text-text-secondary'
 const FOOT = 'mx-4 mb-6 mt-0 text-xs leading-4 text-text-tertiary'
 
