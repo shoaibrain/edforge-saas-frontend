@@ -185,10 +185,10 @@ export function MobileCardList<T>({
       {state === 'loading'
         ? Array.from({ length: SKELETON_ROWS }, (_, i) => (
             <li key={i} aria-hidden="true" className="flex min-h-15 items-center gap-3 px-4 py-2.5">
-              <span className="h-10 w-10 flex-none animate-pulse rounded-full bg-[rgb(var(--background-tertiary))]" />
+              <span className="h-10 w-10 flex-none rounded-full bg-[rgb(var(--background-tertiary))]" />
               <span className="flex flex-1 flex-col gap-2">
-                <span className="h-3.5 w-2/3 animate-pulse rounded bg-[rgb(var(--background-tertiary))]" />
-                <span className="h-3 w-1/3 animate-pulse rounded bg-[rgb(var(--background-tertiary))]" />
+                <span className="h-3.5 w-2/3 rounded bg-[rgb(var(--background-tertiary))]" />
+                <span className="h-3 w-1/3 rounded bg-[rgb(var(--background-tertiary))]" />
               </span>
             </li>
           ))

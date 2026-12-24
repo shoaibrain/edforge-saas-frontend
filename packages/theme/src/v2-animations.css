@@ -5,17 +5,13 @@
  * Available globally via the theme package.
  */
 
-@keyframes v2-skeleton-pulse {
-  0% { opacity: 0.4; }
-  100% { opacity: 0.7; }
-}
-
 @keyframes v2-bar-fill {
   from { width: 0%; }
 }
 
+/* Skeletons hold still (M-14, M-16): the old pulse's midpoint, no loop. */
 .v2-skeleton-pulse {
-  animation: v2-skeleton-pulse 1.5s ease-in-out infinite alternate;
+  opacity: 0.55;
 }
 
 .v2-bar-fill {
@@ -58,11 +54,6 @@
 
 /* Respect reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  .v2-skeleton-pulse {
-    animation: none;
-    opacity: 0.5;
-  }
-
   /* Static full-width low-opacity fill — reads as "active", never as a
      frozen 40% of determinate progress. */
   .v2-indeterminate-sweep {

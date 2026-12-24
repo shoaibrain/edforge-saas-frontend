@@ -58,7 +58,7 @@
     "gate:landing-parity": "node scripts/ci/landing-parity.mjs"
   },
   "devDependencies": {
-    "@aibrains/shared-types": "~0.127.0",
+    "@aibrains/shared-types": "~0.128.0",
     "@mswjs/http-middleware": "0.10.3",
     "@playwright/mcp": "0.0.74",
     "@playwright/test": "^1.60.0",
