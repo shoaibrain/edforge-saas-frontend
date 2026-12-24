@@ -54,6 +54,7 @@ import {
   checkInClock,
   checkInInstant,
   classCode,
+  isDay,
   leaveGroups,
   lostMarks,
   onLeaveToday,
@@ -107,7 +108,8 @@ export function TakeAttendancePage() {
   const data = section.data as SectionWave1
   const closedOn = data.status === 'closed' ? (data.endDate ?? data.closedAt)?.slice(0, 10) : undefined
   const last = closedOn && closedOn < today ? closedOn : today
-  const day = search.day && search.day < last ? search.day : last
+  // The router keeps the address's own words beside the parsed ones: a made-up day is refused here too.
+  const day = search.day && isDay(search.day) && search.day < last ? search.day : last
   return <Roll key={day} section={data} schoolId={schoolId} day={day} today={today} last={last} closedOn={closedOn} />
 }
 
@@ -559,6 +561,8 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
         notes={!past && absentLine ? [absentLine] : undefined}
         hint={blank ? t('takeAttendance.hintBlank') : changing && canEdit ? t(desktop ? 'takeAttendance.hintClearDesktop' : 'takeAttendance.hintClearTouch') : undefined}
         saveBlocked={blank && roll.changedIds.length === 0}
+        // A first tap here records Here, so the tray does not ask for the missing.
+        trayHint={!blank}
         showNotMarked
         readOnly={readOnly}
         onClear={changing && canEdit ? setClearAsk : undefined}
