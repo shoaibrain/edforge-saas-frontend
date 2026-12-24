@@ -337,15 +337,13 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
           {asOf ? t('classes.offline', { time: asOf }) : t('classes.offlineNoTime')}
         </InlineAlert>
       )}
-      <p className="m-0 text-sm leading-5.5 tabular-nums text-text-secondary">
+      <p {...(!counselor && dayKnown && figureAttrs('classroomsTaken', `${taken}/${taken + notMarked}`))} className="m-0 text-sm leading-5.5 tabular-nums text-text-secondary">
         {n(gradeCount)} {t('classes.facts.grades', { count: gradeCount })} · {n(rows.length)} {t('classes.facts.classes', { count: rows.length })} · {n(students)}{' '}
         {t('classes.facts.students', { count: students })}
         {!counselor && dayKnown && (
           <>
             {' · '}
-            <span {...figureAttrs('classroomsTaken', `${taken}/${taken + notMarked}`)}>
-              {n(notMarked)} {t('classes.facts.notMarked')}
-            </span>
+            {n(notMarked)} {t('classes.facts.notMarked')}
             {asOf && <span className="text-phone-footnote leading-4.5"> · {t('classes.facts.asOf', { time: asOf })}</span>}
           </>
         )}
