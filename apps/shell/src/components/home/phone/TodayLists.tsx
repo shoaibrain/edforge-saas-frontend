@@ -68,7 +68,8 @@ export function useNeedView(): (row: NeedRow) => NeedView | null {
           text: t(row.mine ? 'phoneToday.needs.noClassworkMine' : 'phoneToday.needs.noClasswork', { count: row.count, n: num(row.count) }),
           icon: BookOpen,
           tone: 'blue',
-          href: '/academics/classrooms',
+          // The school's line opens the classes it counts (Classes, No classwork yet).
+          href: row.mine ? '/academics/classrooms' : '/academics/classrooms?today=nowork',
         }
       case 'draftInvoices':
         return { key: 'draftInvoices', text: t('phoneToday.needs.draftInvoices', { count: row.count, n: num(row.count) }), icon: FileText, tone: 'blue', href: DRAFT_INVOICES_HREF }

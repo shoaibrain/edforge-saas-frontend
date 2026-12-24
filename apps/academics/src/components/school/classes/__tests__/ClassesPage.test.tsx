@@ -156,7 +156,7 @@ const classwork: Record<string, boolean> = {}
 vi.mock('../../../../hooks/useSections', () => ({
   useDownloadRosterPdf: () => ({ mutateAsync: vi.fn() }),
   useSectionsSummary: (_q: unknown, enabled: boolean) => ({
-    data: enabled ? { items: Object.entries(classwork).map(([sectionId, hasAnyThisTerm]) => ({ sectionId, classwork: { hasAnyThisTerm } })) } : undefined,
+    data: enabled ? { items: Object.entries(classwork).map(([sectionId, hasAnyThisTerm]) => ({ sectionId, courseName: sectionId.endsWith('-math') ? 'Math' : 'Art', classwork: { hasAnyThisTerm } })) } : undefined,
   }),
 }))
 
@@ -216,14 +216,16 @@ describe('Classes', () => {
     expect(actions.value).toBeNull()
   })
 
-  it('offers No classwork yet to leaders, only for classes where every classroom has none', () => {
-    Object.assign(classwork, { k: false, g1: true, '9b': false, '9b-math': true })
+  it('lists every class holding a classroom with no classwork, and says both numbers', () => {
+    Object.assign(classwork, { k: false, g1: true, '9b': true, '9b-math': false })
     search.value = { today: 'nowork' }
     renderPage()
-    expect(screen.getAllByRole('button', { name: /No classwork yet\s*1/ }).length).toBeGreaterThan(0)
-    // Kindergarten A only: 9 B has classwork in Math, and the rest are unknown.
+    expect(screen.getAllByRole('button', { name: /No classwork yet\s*2/ }).length).toBeGreaterThan(0)
+    expect(screen.getByText('2 classrooms have no classwork this term · in 2 classes')).toBeInTheDocument()
+    expect(screen.getByText('Classwork this term')).toBeInTheDocument()
+    expect(screen.getByText('None in Math')).toBeInTheDocument()
     expect(screen.getByText('Ana Ruiz')).toBeInTheDocument()
-    expect(screen.queryByText('Bella Rivera')).not.toBeInTheDocument()
+    expect(screen.getByText('Bella Rivera')).toBeInTheDocument()
     expect(screen.queryByText('Ben Lee')).not.toBeInTheDocument()
   })
 

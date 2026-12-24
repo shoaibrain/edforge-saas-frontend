@@ -65,7 +65,9 @@ export function ClassesPage() {
   const schoolDays = useSchoolDays(data.schoolId, persona === 'teacher')
   const dayNumbers = useMemo(() => schoolDays.days.map((d) => DAY_IDS.indexOf(d)), [schoolDays.days])
 
-  const loading = data.loading || (persona === 'teacher' && data.staffLoading)
+  // A link straight to No classwork yet waits for the classwork read, so it never says "none" first.
+  const awaitsClasswork = (useSearch({ strict: false }) as Record<string, unknown>).today === 'nowork' && persona === 'lead' && c.noWorkPending
+  const loading = data.loading || (persona === 'teacher' && data.staffLoading) || awaitsClasswork
   const empty = !loading && !data.error && rows.length === 0 && persona !== 'teacher'
   const addSection = () => void navigate({ to: '/classrooms/create' })
   const title = persona === 'teacher' ? t('classes.teacherTitle') : t('classes.title')
@@ -155,7 +157,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
   const phone = useIsPhone()
   const online = useOnlineStatus()
   const raw = useSearch({ strict: false }) as Record<string, unknown>
-  const { data, rows, persona, num, digits, mismatches, noWork } = c
+  const { data, rows, persona, num, digits, mismatches, noWork, noWorkRooms } = c
   const counselor = persona === 'counselor'
   // edforge #2465 (PR 1611): one nudge per class, each answering for itself.
   const remindOn = useFeature('acadAttendanceNudge') && persona === 'lead'
@@ -235,6 +237,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
   const go = useCallback((next: ListSearch) => void navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...next })) as never, replace: true }), [navigate])
   const preset = typeof raw.today === 'string' ? raw.today : undefined
   const mismatchOf = useCallback((r: ClassRow) => (preset === 'tofix' ? mismatches.find((m) => m.classId === r.id) : undefined), [preset, mismatches])
+  const viewingNoWork = preset === 'nowork' && persona === 'lead' && !c.noWorkFailed
   const sheet = useMemo(
     () =>
       classesSheet({
@@ -244,6 +247,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
         grades,
         dayKnown,
         noWork: noWork.size,
+        noWorkIn: viewingNoWork ? (r: ClassRow) => noWork.get(r.id) ?? [] : undefined,
         canRemind: remindOn,
         href: (r: ClassRow) => router.buildLocation({ to: '/classrooms/$sectionId', params: { sectionId: r.id } } as never).publicHref,
         remindedAt: (r: ClassRow) => remindedAt.get(r.id),
@@ -255,13 +259,15 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
         onPrint: (r) => void print(r),
         onExport: exportRows,
       }),
-    [t, num, counselor, grades, dayKnown, noWork, remindOn, remindedAt, mismatchOf, digits, remind, print, exportRows, router],
+    [t, num, counselor, grades, dayKnown, noWork, viewingNoWork, remindOn, remindedAt, mismatchOf, digits, remind, print, exportRows, router],
   )
 
   const url = useTableUrlState(raw, go, sheet)
   const grade = url.filter('grade')
   const narrowed = useMemo(() => rows.filter((r) => (!grade || r.grade === grade) && matchesSearch(r, url.query.q, r.grade ? gradeWord(r.grade, t, digits) : '')), [rows, grade, url.query.q, t, digits])
-  const shown = useMemo(() => narrowed.filter((r) => matchesPreset(r, url.preset, mismatched, noWork)), [narrowed, url.preset, mismatched, noWork])
+  // A link to No classwork yet shows every class to a role without the preset, or when its read failed.
+  const applied = url.preset === 'nowork' && (persona !== 'lead' || c.noWorkFailed) ? undefined : url.preset
+  const shown = useMemo(() => narrowed.filter((r) => matchesPreset(r, applied, mismatched, noWork)), [narrowed, applied, mismatched, noWork])
   // Counts don't change while searching (C-3): they count the whole list.
   const counts = useMemo(
     () => ({ '': rows.length, marked: rows.filter((r) => matchesPreset(r, 'marked', mismatched)).length, not: rows.filter((r) => matchesPreset(r, 'not', mismatched)).length, tofix: rows.filter((r) => matchesPreset(r, 'tofix', mismatched)).length, nowork: noWork.size }),
@@ -349,6 +355,11 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
           </>
         )}
       </p>
+      {applied === 'nowork' && noWorkRooms > 0 && (
+        <p className="m-0 text-sm font-semibold leading-5.5 tabular-nums text-text-primary">
+          {t('classes.noWork.classrooms', { count: noWorkRooms, value: num(noWorkRooms) })} · {t('classes.noWork.classes', { count: noWork.size, value: num(noWork.size) })}
+        </p>
+      )}
       <TableBeside
         kind="quick"
         side={

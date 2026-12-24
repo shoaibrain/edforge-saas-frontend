@@ -157,7 +157,7 @@ export function classGroups(
 }
 
 /** What each preset keeps. `mismatch` is the classes with a student whose enrolled grade isn't the class's grade. */
-export function matchesPreset(row: ClassRow, preset: string | undefined, mismatch: ReadonlySet<string>, noWork: ReadonlySet<string> = new Set()): boolean {
+export function matchesPreset(row: ClassRow, preset: string | undefined, mismatch: ReadonlySet<string>, noWork: Pick<ReadonlySet<string>, 'has'> = new Set()): boolean {
   if (preset === 'nowork') return noWork.has(row.id)
   if (preset === 'marked') return row.today === 'taken'
   if (preset === 'not') return row.today === 'notTaken'

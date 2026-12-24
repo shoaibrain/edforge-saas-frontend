@@ -6725,7 +6725,8 @@
       "class": "Class",
       "teacher": "Homeroom teacher",
       "students": "Students",
-      "today": "Attendance today"
+      "today": "Attendance today",
+      "classwork": "Classwork this term"
     },
     "grade": {
       "label": "Grade",
@@ -6849,6 +6850,14 @@
     },
     "offline": "You're offline. Showing what was saved at {{time}}.",
     "offlineNoTime": "You're offline. Showing what was saved last.",
-    "reminded": "Reminded {{time}}"
+    "reminded": "Reminded {{time}}",
+    "noWork": {
+      "classrooms_one": "{{value}} classroom has no classwork this term",
+      "classrooms_other": "{{value}} classrooms have no classwork this term",
+      "classes_one": "in {{value}} class",
+      "classes_other": "in {{value}} classes",
+      "none": "None in {{subjects}}",
+      "in": "No classwork in {{subjects}}"
+    }
   }
 }

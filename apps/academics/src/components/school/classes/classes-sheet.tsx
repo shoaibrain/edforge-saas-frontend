@@ -25,6 +25,8 @@ export interface ClassesSheetOptions {
   dayKnown: boolean
   /** How many classes have no classwork this term; the preset is offered only above zero. */
   noWork?: number
+  /** While No classwork yet is the preset: the class's subjects with none. It takes the attendance column's place. */
+  noWorkIn?: (row: ClassRow) => readonly string[]
   /** Remind is on for this school and this person (`acadAttendanceNudge`). */
   canRemind: boolean
   /** The time a class's teacher was reminded today, once Remind has gone. */
@@ -156,6 +158,8 @@ export function classesSheet(o: ClassesSheetOptions): TableSheet<ClassRow> {
       </span>
     )
   }
+  const noWorkIn = o.noWorkIn
+  const noWorkText = (r: ClassRow, key: 'none' | 'in') => <span className="text-state-warning-fg">{t(`classes.noWork.${key}`, { subjects: noWorkIn!(r).join(', ') })}</span>
   return {
     id: counselor ? 'academics.classes.counselor' : 'academics.classes.lead',
     job: counselor
@@ -174,7 +178,9 @@ export function classesSheet(o: ClassesSheetOptions): TableSheet<ClassRow> {
       : [
           { id: 'teacher', label: t('classes.col.teacher'), cell: teacherCell },
           { id: 'students', label: t('classes.col.students'), cell: (r) => <SizeText row={r} t={t} num={num} /> },
-          { id: 'today', label: t('classes.col.today'), cell: todayCell },
+          noWorkIn
+            ? { id: 'classwork', label: t('classes.col.classwork'), cell: (r) => noWorkText(r, 'none') }
+            : { id: 'today', label: t('classes.col.today'), cell: todayCell },
         ],
     phone: {
       href: o.href,
@@ -189,6 +195,7 @@ export function classesSheet(o: ClassesSheetOptions): TableSheet<ClassRow> {
       sub: counselor
         ? undefined
         : (r) => {
+            if (noWorkIn) return noWorkText(r, 'in')
             const at = o.remindedAt(r)
             return (
               <>
@@ -214,6 +221,7 @@ export function classesSheet(o: ClassesSheetOptions): TableSheet<ClassRow> {
       foot: counselor
         ? undefined
         : (r) => {
+            if (noWorkIn) return noWorkText(r, 'in')
             const at = o.remindedAt(r)
             return (
               <>
