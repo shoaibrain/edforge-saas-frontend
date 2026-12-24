@@ -522,7 +522,7 @@ export function RollCall({
         </section>
       ))}
 
-      {leaveLine && !saved && <p className="px-1 pt-3 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{leaveLine}</p>}
+      {leaveLine && !saved && <p className="px-1 pt-6.25 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{leaveLine}</p>}
 
       {safety ? (
         <>
