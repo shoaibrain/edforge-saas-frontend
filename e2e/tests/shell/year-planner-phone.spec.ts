@@ -173,7 +173,7 @@ test.describe('Old school year links (QA-01)', () => {
     await mockYear(page)
     await page.goto('/academics/setup/year')
     const nav = page.getByRole('complementary', { name: 'Navigation', exact: true })
-    await expect(nav.getByRole('link', { name: 'Exams' })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'Academics' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'School setup' })).toHaveCount(0)
     const steps = page.getByRole('navigation', { name: 'Setup steps' }).getByRole('link')
     await expect(steps).toHaveCount(4)
