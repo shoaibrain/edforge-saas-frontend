@@ -4,7 +4,7 @@
  * English and Nepali.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { i18n, initI18n } from '@edforge/i18n'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../test-utils/phone'
@@ -148,6 +148,22 @@ describe('MonthView', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
     await waitFor(() => expect(screen.getByRole('grid', { name: 'Magh 2083' })).toBeInTheDocument())
     await waitFor(() => expect(document.activeElement?.tagName).toBe('BUTTON'))
+  })
+
+  it('hands focus to the new month in the same commit, so it never rests on the page', () => {
+    const seen: unknown[] = []
+    const Controlled = () => {
+      const [m, setM] = useState({ year: 2083, month: 8 })
+      // Runs after MonthView's own layout effects and before the browser can paint or take a key.
+      useLayoutEffect(() => void seen.push(document.activeElement?.getAttribute('data-bs')), [m])
+      return <MonthView year={m.year} month={m.month} today={TODAY} events={MANGSIR} onMonthChange={setM} />
+    }
+    render(<Controlled />)
+    const today = screen.getByRole('button', { name: /15 Mangsir 2083/ })
+    today.focus()
+    fireEvent.keyDown(today, { key: 'PageDown' })
+    fireEvent.keyDown(document.activeElement!, { key: 'PageUp' })
+    expect(seen).toEqual([null, '2083-9-15', '2083-8-15'])
   })
 
   it('speaks Nepali: Devanagari digits and the one name table', async () => {

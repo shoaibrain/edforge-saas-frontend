@@ -4,7 +4,7 @@ import { ACAD_UI_FLAGS, internalTenantIds, isAcadFlagOn, withFlagOverrides, type
 describe('acad flag allowlist', () => {
   it('is internal-only until the tenant list names a school (four held flags stay off)', () => {
     const held = ['acadTestRecords', 'acadStudentMerge', 'acadRederiveLetters', 'acadCourseArchive']
-    expect(Object.entries(ACAD_UI_FLAGS).filter(([k]) => !held.includes(k)).every(([, v]) => v === 'internal')).toBe(true)
+    expect(Object.entries(ACAD_UI_FLAGS).filter(([k]) => !held.includes(k)).every(([, v]) => ['internal', 'sample'].includes(v))).toBe(true)
     expect(held.every((k) => ACAD_UI_FLAGS[k as AcadFlag] === 'off')).toBe(true)
     expect(isAcadFlagOn('acadRollNumbers', 't-1', [])).toBe(false)
     expect(isAcadFlagOn('acadRollNumbers', 't-1', ['t-1'])).toBe(true)
@@ -40,5 +40,16 @@ describe('acad flag allowlist', () => {
     expect(withFlagOverrides(raw, true)).toBe(ACAD_UI_FLAGS)
     expect(withFlagOverrides('{not json', false)).toBe(ACAD_UI_FLAGS)
     expect(withFlagOverrides(undefined, false)).toBe(ACAD_UI_FLAGS)
+  })
+})
+
+describe("a 'sample' flag", () => {
+  const flags = { ...ACAD_UI_FLAGS, acadRollNumbers: 'sample' } as Record<AcadFlag, AcadFlagState>
+
+  it('is on only in the capture build, for its sample school', () => {
+    expect(isAcadFlagOn('acadRollNumbers', 't-1', ['t-1'], flags, true)).toBe(true)
+    expect(isAcadFlagOn('acadRollNumbers', 't-2', ['t-1'], flags, true)).toBe(false)
+    expect(isAcadFlagOn('acadRollNumbers', 't-1', ['t-1'], flags)).toBe(false)
+    expect(isAcadFlagOn('acadRollNumbers', 't-1', ['t-1'], flags, false)).toBe(false)
   })
 })

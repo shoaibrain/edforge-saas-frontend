@@ -17,6 +17,8 @@ import {
   paymentResponseSchema,
   schoolConfigResponseSchema,
   schoolLeaveListResponseSchema,
+  lessonListSchema,
+  recordDocumentListSchema,
   sectionAttendanceResponseSchema,
   sectionGradeMismatchReportSchema,
   sectionResponseSchema,
@@ -39,6 +41,7 @@ import {
 import { getResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { SAMPLE, classByKey, sectionDto, staffNamed, studentNamed } from '../fixtures/sample-school'
+import { daysBetween } from '../fixtures/sample-school/day'
 import { MANY_EXAMS } from '../fixtures/sample-school/exams'
 import { sampleRoute } from '../../e2e/fixtures/sample-school'
 import { sampleSchoolHandlers } from './sample-school'
@@ -102,7 +105,8 @@ describe('Classes', () => {
     expect(homerooms).toHaveLength(26)
     expect(homerooms.filter((s: SectionResponseDto) => !s.primaryTeacherId).map((s: SectionResponseDto) => s.sectionId)).toEqual([classByKey('12B').id])
     const summary = sectionsSummaryResponseSchema.parse(await leader('/api/academics/sections/summary'))
-    const marked = summary.items.filter((s) => s.attendance.state === 'complete')
+    const kept = new Set(homerooms.map((s: SectionResponseDto) => s.sectionId))
+    const marked = summary.items.filter((s) => s.attendance.state === 'complete' && kept.has(s.sectionId))
     expect(marked).toHaveLength(24)
     expect(marked.reduce((n, s) => n + s.attendance.byStatus.present, 0)).toBe(390)
     expect(sectionGradeMismatchReportSchema.parse(await leader('/api/academics/sections/grade-mismatches')).mismatchCount).toBe(1)
@@ -134,6 +138,27 @@ describe('Take attendance', () => {
     expect(items).toHaveLength(5)
     expect(items.find((l) => l.studentId === studentNamed('Zoe Morris').id)).toMatchObject({ category: 'sick', toDate: '2027-02-12' })
   })
+  it('a teacher\u2019s periods are marked one class at a time: two so far, 15 of 17 in and 17 of 18 in', async () => {
+    const claire = world('teacher')
+    const mine = sectionsSummaryResponseSchema.parse(await claire('/api/academics/sections/summary?teacher=me')).items.filter((s) => s.courseName)
+    const inNow = (s: (typeof mine)[number]) => [s.sectionName, s.courseName, s.attendance.recordedCount - (s.attendance.byStatus.absent ?? 0), s.studentCount]
+    const marked = mine.filter((s) => s.attendance.state === 'complete')
+    expect(marked.map(inNow)).toEqual([['Grade 8 B', 'Math', 15, 17], ['Grade 10 A', 'Math', 17, 18]])
+    for (const s of marked) {
+      const items: SectionAttendanceResponseDto[] = (await claire(`/api/academics/section-attendance?sectionId=${s.sectionId}&schoolId=${S}&date=${TODAY}`)).items
+      for (const r of items) expect(sectionAttendanceResponseSchema.parse(r).sectionId).toBe(s.sectionId)
+      const count = (status: string) => items.filter((r) => r.status === status).length
+      expect([items.length, count('present'), count('late'), count('absent')]).toEqual([s.studentCount, s.attendance.byStatus.present, s.attendance.byStatus.late ?? 0, s.attendance.byStatus.absent])
+    }
+    const day = async (date: string) => sectionTimetableResponseSchema.parse(await claire(`/api/academics/sections?view=timetable&teacher=me&date=${date}`)).periods.map((p) => p.attendanceTaken)
+    expect(await day(TODAY)).toEqual([true, true, false, false, false])
+    expect(new Set([...(await day('2027-02-11')), ...(await day('2027-02-09'))])).toEqual(new Set([false, null]))
+  })
+  it('no two marks share an id', async () => {
+    const ids: string[] = []
+    for (const s of (await leader('/api/academics/sections?limit=500')).items) ids.push(...(await leader(`/api/academics/section-attendance?sectionId=${s.sectionId}&date=${TODAY}`)).items.map((r: SectionAttendanceResponseDto) => r.sectionAttendanceId))
+    expect(new Set(ids).size).toBe(ids.length)
+  })
   it('a class not marked has no records, and the policy is once a day', async () => {
     expect((await leader(`/api/academics/section-attendance?sectionId=${classByKey('7A').id}&date=${TODAY}`)).items).toEqual([])
     expect(attendancePolicyResponseSchema.parse(await leader('/api/academics/attendance/policy')).effectiveMode).toBe('daily_presence')
@@ -163,6 +188,26 @@ describe('Today', () => {
     const week = sectionTimetableRangeResponseSchema.parse(await leader(`/api/academics/sections?view=timetable&studentId=${ethan.id}&from=2027-02-08&to=2027-02-14`))
     expect(week.items).toHaveLength(40)
     expect(week.nonSchoolDates).toEqual(['2027-02-13', '2027-02-14'])
+  })
+  it('the next periods\u2019 lessons, for staff only', async () => {
+    const lessons = async (persona: string) => {
+      const get = world(persona)
+      const periods = sectionTimetableResponseSchema.parse(await world('teacher')(`/api/academics/sections?view=timetable&teacher=me&date=${TODAY}`)).periods
+      return Promise.all(periods.map((p) => get(`/api/academics/sections/${p.sectionId}/lessons?schoolId=${S}`)))
+    }
+    expect((await lessons('teacher')).map((l) => lessonListSchema.parse(l).items.map((x) => [x.title, x.plannedOn]))).toEqual([[], [], [['Chapter 6, ratios', TODAY]], [['Tests back', TODAY]], []])
+    expect((await lessons('parent')).every((r) => r.status === 403)).toBe(true)
+  })
+  it('a teacher finds their own papers by their sign-in: the license runs out in 41 days', async () => {
+    const claire = SAMPLE.personas.find((p) => p.id === 'teacher')!
+    const { staffId } = await world('teacher')(`/api/users/${claire.userId}`)
+    const read = (persona: string) => world(persona)(`/api/academics/staff/${staffId}/documents?schoolId=${S}`)
+    const own = recordDocumentListSchema.parse(await read('teacher')).items
+    expect(own).toHaveLength(4)
+    expect(own.filter((d) => d.expiresOn).map((d) => [d.documentType, d.documentTitle, daysBetween(TODAY, d.expiresOn!).length - 1])).toEqual([['licence', 'Teaching license', 41]])
+    expect((await read('principal')).items).toHaveLength(4)
+    expect((await read('accountant')).items).toEqual([])
+    for (const persona of ['parent', 'visitor']) expect((await read(persona)).status, persona).toBe(403)
   })
   it('the admin\u2019s money: this week, this morning and late bills', async () => {
     const get = world('admin')

@@ -4,6 +4,7 @@ import { defineConfig, loadEnv } from '@rsbuild/core'
 import { pluginReact } from '@rsbuild/plugin-react'
 import { createRequire } from 'module'
 import { writeSharedTypesEsm } from './bundler/shared-types-esm'
+import { sampleBuildDefines } from './bundler/sample-build'
 
 // Load environment variables from .env files
 const { publicVars } = loadEnv({ prefixes: ['VITE_'] })
@@ -59,7 +60,7 @@ export default defineConfig({
     },
   },
   source: {
-    define: { ...publicVars, 'import.meta.env.PUBLIC_BUILD_ID': JSON.stringify(BUILD_ID) },
+    define: { ...publicVars, ...sampleBuildDefines(API_URL), 'import.meta.env.PUBLIC_BUILD_ID': JSON.stringify(BUILD_ID) },
   },
   // Two builds into one dist: the app, and /sw.js (S1-17) with the build id baked in.
   environments: {
