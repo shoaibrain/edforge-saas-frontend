@@ -38,15 +38,17 @@ import {
   getExamMarksSummary,
   getTeacherSections,
   getYearClassrooms,
-  type AcademicsOverviewResponse,
-  type EnrollmentSummaryResponse,
-  type AttendanceOverviewResponse,
-  type DailyAttendanceSummary,
-  type SectionCompletionItem,
-  type TeacherSectionItem,
-  type YearClassroom,
   classroomsWithoutClasswork,
   classroomName,
+} from '../services/home.service'
+import type {
+  AcademicsOverviewResponse,
+  EnrollmentSummaryResponse,
+  AttendanceOverviewResponse,
+  DailyAttendanceSummary,
+  SectionCompletionItem,
+  TeacherSectionItem,
+  YearClassroom,
 } from '../services/home.service'
 import { classesToday, effectiveAttendanceMode, examResultsReady, type CalendarAhead } from '../lib/today-cards'
 import type { AttendancePolicy, StaffSummaryDto } from '@aibrains/shared-types'
