@@ -24,6 +24,7 @@ import { peopleScenarios } from '../../test-utils/mocks/people/scenarios'
 import { createPeopleHandlers } from '../../test-utils/mocks/people/handlers'
 import { financeHandlers, financeScenarios } from '../../test-utils/scenarios/finance'
 import { familyTodayScenarios } from '../../test-utils/scenarios/family-today'
+import { staffScenarios } from '../../test-utils/scenarios/staff'
 import { leaveScenarios } from '../../test-utils/scenarios/leave'
 import { reviewWorld } from '../../test-utils/fixtures/finance-review'
 import { REVIEW_NOW } from '../../test-utils/fixtures/review-school'
@@ -60,6 +61,8 @@ export function reviewScenario(name: string): RequestHandler[] | undefined {
   if (sampleScenarios[name]) return [...sampleScenarios[name]]
   if (name.startsWith('academics-')) return academicsNames.includes(name) ? academicsScenario(name) : undefined
   if (name.startsWith('finance-')) return financeScenarios[name]
+  // Staff (2.0.2) is drawn on the US sample school: its states change a few reads in front of it.
+  if (name.startsWith('people-staff-staff:')) return staffScenarios[name]
   // Leave (2.0.2) is drawn on the US sample school: its states change a few reads in front of it.
   if (name.startsWith('people-leave-leave:')) return leaveScenarios[name]
   if (name.startsWith('people-')) return peopleScenarios[name]

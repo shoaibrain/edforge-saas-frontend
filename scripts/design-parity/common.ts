@@ -84,11 +84,15 @@ export interface MapEntry {
  * A step after `open`. `selector` (CSS) finds the element whatever the language; `name` and
  * `label` are matched as written, so a screen captured in Nepali needs `selector`.
  */
-export type Step =
+export type Step = (
   | { click: { role: 'button' | 'link' | 'tab' | 'option' | 'menuitem'; name: string } | { selector: string } }
   | { fill: ({ label: string } | { selector: string }) & { text: string } }
   /** The signal goes, after what came before: the page keeps what it read and hears the browser's offline event. */
   | { offline: true }
+) & {
+  /** Only on these devices: a step the frame draws on some widths (a quick look beside the list, never on a phone). */
+  devices?: Device[]
+}
 
 /** Takes the browser offline the way a lost signal does: requests fail, navigator.onLine is false, `offline` fires. */
 export async function goOffline(page: Page): Promise<void> {
@@ -464,6 +468,7 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   if (s.state === 'offline' && s.school === 'review' && !s.steps?.some((step) => 'offline' in step)) await goOffline(page)
   const steps: Step[] = [...(s.open ? [{ click: s.open }] : []), ...(s.steps ?? [])]
   for (const [i, step] of steps.entries()) {
+    if (step.devices && !step.devices.includes(d)) continue
     try {
       if ('offline' in step) await goOffline(page)
       else if ('click' in step) await ('selector' in step.click ? page.locator(step.click.selector) : page.getByRole(step.click.role, { name: new RegExp(step.click.name) })).first().click({ timeout: 5_000 })
