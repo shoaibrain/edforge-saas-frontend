@@ -11,8 +11,10 @@ import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import { SAMPLE, studentNamed } from '../fixtures/sample-school'
 import { at } from '../fixtures/sample-school/day'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
+import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { studentListItem } from '../fixtures/sample-school/students'
 import { childBus, tripAt } from '../fixtures/sample-school/transport'
+import { scoresAsked } from './sample-school'
 
 const T = '/api/academics/transport'
 const TODAY = SAMPLE.now.date
@@ -25,6 +27,8 @@ const noNetwork = () => HttpResponse.error()
 const DRIVER = 'people-transport-driver-trip'
 const PARENT = 'people-transport-parent-bus'
 const EXAMS = 'academics-exams-list'
+const SCORES = 'academics-classes-marks'
+const scores = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/exams/:examId/scores', answer)
 const exams = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/exams', answer)
 
 /** The parent screens draw Ethan alone; only `two-children` shows both of Sarah Carter's children. */
@@ -64,4 +68,10 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${EXAMS}:empty`]: [exams(() => HttpResponse.json({ items: [], hasMore: false }))],
   [`${EXAMS}:error`]: [exams(() => HttpResponse.json({ message: 'Exams could not be read' }, { status: 500 }))],
   [`${EXAMS}:loading`]: [exams(held)],
+
+  [`${SCORES}:default`]: [],
+  [`${SCORES}:empty`]: [scores(() => HttpResponse.json({ items: [], hasMore: false }))],
+  [`${SCORES}:done`]: [scores(({ request }) => HttpResponse.json(scoresAsked(SCIENCE_SCORES_ALL, new URL(request.url))))],
+  [`${SCORES}:error`]: [scores(() => HttpResponse.json({ message: 'Scores could not be read' }, { status: 500 }))],
+  [`${SCORES}:loading`]: [scores(held)],
 }

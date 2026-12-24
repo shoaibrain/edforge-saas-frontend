@@ -14,8 +14,8 @@ import { paritySummary } from '../../../../../../../test-utils/fixtures/parity-s
 /** The parity school's year summary: owed 2.00 crore = not due 1.686 crore + late 31.4 lakh. */
 const PARITY_SUMMARY = () => paritySummary() as Record<string, unknown>
 const ACCOUNTS = [
-  { id: 'a2', studentId: 'aaisha', schoolId: 's', studentName: 'Aaisha Khatun', gradeLevel: '2', balance: 57388.87, overdueAmount: 0, totalPaid: 4000, lastPaymentDate: '2026-11-13', createdAt: '', updatedAt: '' },
-  { id: 'a1', studentId: 'aahil', schoolId: 's', studentName: 'Aahil Ansari', gradeLevel: '3', balance: 93200, overdueAmount: 93200, totalPaid: 47500, lastPaymentDate: '2026-11-20', createdAt: '', updatedAt: '' },
+  { id: 'a2', studentId: 'aaisha', schoolId: 's', studentName: 'Aaisha Kent', gradeLevel: '2', balance: 57388.87, overdueAmount: 0, totalPaid: 4000, lastPaymentDate: '2026-11-13', createdAt: '', updatedAt: '' },
+  { id: 'a1', studentId: 'aahil', schoolId: 's', studentName: 'Aahil Ansel', gradeLevel: '3', balance: 93200, overdueAmount: 93200, totalPaid: 47500, lastPaymentDate: '2026-11-20', createdAt: '', updatedAt: '' },
   { id: 'a4', studentId: 'rita', schoolId: 's', studentName: 'Rita Gurung', gradeLevel: '4', balance: 9000, openingBalanceRemaining: 9000, totalPaid: 0, lastPaymentDate: null, createdAt: '', updatedAt: '' },
 ]
 const h = vi.hoisted(() => ({
@@ -44,7 +44,7 @@ vi.mock('@edforge/finance-services', async () => ({
     h.payablesArgs.push(args)
     return { isSuccess: true, data: { openInvoices: [{ id: 'i1', invoiceNumber: 'INV-0004', studentId: 'aahil', status: 'overdue', dueDate: '2026-05-15', amountDue: 93200 }], previousBalanceRemaining: 0, billedFees: [], account: null } }
   },
-  useStudentFamily: () => ({ data: { family: { id: 'f', name: 'Ansari' }, siblings: [] } }),
+  useStudentFamily: () => ({ data: { family: { id: 'f', name: 'Ansel' }, siblings: [] } }),
 }))
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's' }) }))
 vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-21' }))
@@ -84,7 +84,7 @@ describe('Student accounts', () => {
     render(<Page />)
     expect(h.listArgs[0]).toEqual(['s', { hasOutstandingBalance: true, enrollment: 'active' }])
     expect(rows()).toHaveLength(3)
-    expect(rows()[0]).toContain('Aahil Ansari')
+    expect(rows()[0]).toContain('Aahil Ansel')
     expect(screen.getAllByText(/57,388\.87/).length).toBeGreaterThan(0)
   })
 
