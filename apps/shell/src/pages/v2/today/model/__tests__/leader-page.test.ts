@@ -23,6 +23,7 @@ describe('leader Today side parts', () => {
       action: { label: 'See 24 late invoices', to: 'accounts/by-bill#late' },
     })
     expect(lateBillsNeed(UNAVAILABLE, known(143280), usd)).toBeNull()
+    expect(lateBillsNeed(known(24), known(143280), usd, 72)!.sub).toBe('$143,280 · up to 72 days late')
   })
 
   it('says the counter in the approved words', () => {
@@ -32,6 +33,7 @@ describe('leader Today side parts', () => {
     ] }, usd)!
     expect(c.summary).toBe('14 payments, $38,400, as of 10:48 AM.')
     expect(c.rows.map((r) => [r.title, r.sub, r.value, r.initials])).toEqual([['Blake Bennett, 10 A', 'Card · 10:41 AM', '$5,100', 'BB'], ['Amelia Adams, 9 C', 'Apple Pay · 10:22 AM', '$7,950', 'AA']])
+    expect(counterWords({ count: 1, total: 5100, asOf: '10:48', latest: [{ paymentId: 'p1', who: 'Blake Bennett', method: '', at: '10:41', amount: 5100 }] }, usd)!.rows[0].sub).toBe('10:41 AM')
     expect(c.foot).toEqual({ text: 'Latest 2 of 14', label: 'See all', to: 'payments', aria: 'See all payments this morning, in Finance' })
   })
 })
