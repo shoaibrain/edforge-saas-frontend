@@ -46,7 +46,12 @@ test.describe('phone list bar', () => {
     await scrollList(page)
     await expect(page.locator('[data-top-bar]')).toHaveAttribute('data-titled', 'true')
     expect(await lineOf(page, '[data-top-bar] [data-bar-title]')).toEqual(STAFF_LINE)
-    await page.locator('[data-top-bar] button[data-bar-title]').click()
+    const bar = await page.locator('[data-top-bar]').boundingBox()
+    const press = await page.locator('[data-top-bar] button[data-bar-title]').boundingBox()
+    expect(press && bar && [Math.round(press.width), Math.round(press.height)]).toEqual([390, 52])
+    const title = await page.locator('[data-top-bar] [data-bar-title] span').first().boundingBox()
+    expect(title && Math.round(title.x + title.width / 2)).toBe(195)
+    await page.mouse.click(100, (press?.y ?? 0) + 26)
     await expect(page.getByRole('dialog', { name: 'Show' })).toBeVisible()
   })
 
@@ -78,7 +83,12 @@ test.describe('trails on desktop', () => {
         await page.goto(`/academics/classrooms/${GRADE_9A}`)
         const trail = page.getByRole('navigation', { name: 'Breadcrumb navigation' })
         await expect(trail).toContainText('Grade 9 A', { timeout: 30_000 })
-        expect(await trail.locator('li').allTextContents()).toEqual(['Classes', 'Grade 9 A'])
+        expect(await trail.locator('li').allTextContents()).toEqual(['Classes', '›Grade 9 A'])
+        await expect(trail.locator('[aria-current]')).toHaveText('Grade 9 A')
+        expect(await trail.evaluate((nav) => {
+          const look = (el: Element | null) => { const c = el ? getComputedStyle(el) : null; return c && [c.fontSize, c.fontWeight, c.color] }
+          return { link: look(nav.querySelector('a')), here: look(nav.querySelector('li:last-child > span:last-child')), gap: getComputedStyle(nav.querySelector('li:nth-child(2)')!).columnGap }
+        })).toEqual({ link: ['13px', '500', 'rgb(31, 79, 86)'], here: ['13px', '600', 'rgb(36, 33, 29)'], gap: '4px' })
       })
       test('prototype', async ({ browser }) => {
         test.skip(!PROTOTYPE, 'DESIGN_PROTOTYPE_URL is not set')

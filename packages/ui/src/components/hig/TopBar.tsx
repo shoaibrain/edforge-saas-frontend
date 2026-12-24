@@ -105,7 +105,8 @@ export function TopBar({ title, titled, back, overlay = false, trailing, line, c
       )}
     >
       <div className="absolute inset-x-0 bottom-0 grid h-13 grid-cols-[minmax(max-content,1fr)_minmax(0,max-content)_minmax(max-content,1fr)] items-center gap-2 ps-[max(0.5rem,var(--safe-left))] pe-[max(0.75rem,var(--safe-right))]">
-        {back ? <BackPill back={back} className={titled ? 'max-w-[40vw]' : 'max-w-[60vw]'} /> : <span />}
+        {back ? <BackPill back={back} className={cn('z-10', titled ? 'max-w-[40vw]' : 'max-w-[60vw]')} /> : <span />}
+        {line ? <span /> : null}
         {line ? (
           <button
             type="button"
@@ -116,7 +117,7 @@ export function TopBar({ title, titled, back, overlay = false, trailing, line, c
             aria-hidden={titled ? undefined : true}
             onClick={line.open}
             className={cn(
-              'flex min-w-0 flex-col items-center border-0 bg-transparent px-1 text-center',
+              'absolute inset-0 flex min-w-0 flex-col items-center justify-center border-0 bg-transparent px-30 text-center',
               'transition-[opacity,translate] duration-[var(--duration-base)] ease-[var(--ease-out)] motion-reduce:transition-none',
               titled ? 'pointer-events-auto translate-y-0 opacity-100' : 'translate-y-1.5 opacity-0 motion-reduce:translate-y-0',
               focusRing,
@@ -138,7 +139,7 @@ export function TopBar({ title, titled, back, overlay = false, trailing, line, c
             {title}
           </span>
         )}
-        {trailing ? <span className="pointer-events-auto flex items-center justify-self-end">{trailing}</span> : <span />}
+        {trailing ? <span className="pointer-events-auto relative z-10 col-start-3 flex items-center justify-self-end">{trailing}</span> : <span />}
       </div>
     </div>
   )

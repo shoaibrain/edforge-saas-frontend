@@ -98,7 +98,7 @@ describe('Breadcrumbs', () => {
   describe('staff trails follow the persona (P-4, S7-07), never from Today', () => {
     const at = (role: string) => ({ globalRole: 'StandardUser', assignments: { 'school-1': role } })
     const crumbs = () => screen.getByRole('navigation', { name: 'Breadcrumb navigation' }).querySelectorAll('li')
-    const words = () => Array.from(crumbs()).map((li) => li.textContent)
+    const words = () => Array.from(crumbs()).map((li) => li.textContent?.replace('›', ''))
     // The classroom page names its segment, as academics' classroom-title does.
     const nameClassroom = () => act(() => void window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: INVOICE_ID, label: 'Grade 7 A' } })))
 

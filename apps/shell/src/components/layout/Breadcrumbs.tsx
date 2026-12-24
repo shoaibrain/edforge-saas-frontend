@@ -414,6 +414,38 @@ export function Breadcrumbs() {
     return null
   }
 
+  if (role) {
+    return (
+      <nav aria-label="Breadcrumb navigation" className="min-w-0 text-[0.8125rem] leading-5.5 text-[rgb(var(--text-secondary))]">
+        <ol className="m-0 flex min-w-0 list-none items-center gap-1 p-0">
+          {breadcrumbs.map((crumb, index) => (
+            <li key={crumb.id} className="flex min-w-0 items-center gap-1">
+              {index > 0 && <span aria-hidden="true">›</span>}
+              {crumb.isCurrentPage || crumb.isNonNavigable ? (
+                <span
+                  className={cn('max-w-52 truncate', crumb.isCurrentPage && 'font-semibold text-[rgb(var(--text-primary))]')}
+                  aria-current={crumb.isCurrentPage ? 'page' : undefined}
+                  title={crumb.label}
+                >
+                  {crumb.label}
+                </span>
+              ) : (
+                <Link
+                  to={crumb.path}
+                  activeOptions={{ exact: true }}
+                  className="max-w-36 truncate rounded-sm font-medium text-tint-ink no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tint"
+                  title={crumb.label}
+                >
+                  {crumb.label}
+                </Link>
+              )}
+            </li>
+          ))}
+        </ol>
+      </nav>
+    )
+  }
+
   return (
     <nav
       aria-label="Breadcrumb navigation"
