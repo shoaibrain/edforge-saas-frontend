@@ -1,5 +1,5 @@
 /**
- * Leave (people/leave/leave.html, design 2.0.2) on the US sample school: the states the approved
+ * Leave (people/leave/leave.html, design 2.0.4) on the US sample school: the states the approved
  * screen draws, each as the few reads it changes in front of the sample school
  * (test-utils/mocks/sample-school.ts), which answers everything else.
  *
@@ -7,31 +7,73 @@
  */
 import { delay, http, HttpResponse, type RequestHandler } from 'msw'
 import type { LeaveRequestResponseDto, SchoolLeaveListResponse } from '@aibrains/shared-types'
-import { SAMPLE, name, relatedId } from '../fixtures/sample-school'
-import { STAFF_LEAVE, at } from '../fixtures/sample-school/day'
+import { name, relatedId, staffNamed } from '../fixtures/sample-school'
+import { STAFF_LEAVE, at, daysBetween, isSchoolDay } from '../fixtures/sample-school/day'
 
-const TODAY = SAMPLE.now.date
 const leave = (answer: Parameters<typeof http.get>[1]) => http.get('/api/schools/:schoolId/leave', answer)
 
-/** Fourteen requests waiting, the frame's three the oldest, and seven people away today. */
-function bigLeave(): LeaveRequestResponseDto[] {
-  const busy = new Set(STAFF_LEAVE.map((l) => l.staffId))
-  const free = SAMPLE.staff.filter((p) => !busy.has(p.id))
-  const extra = (i: number, over: Partial<LeaveRequestResponseDto>): LeaveRequestResponseDto => {
-    const p = free[i]!
-    const createdAt = at(TODAY, '09:00')
-    return { ...STAFF_LEAVE[0]!, leaveId: relatedId(p.id, '1eaf0000'), staffId: p.id, staffName: name(p), leaveType: 'personal', durationType: 'full_day', totalDays: 1, createdAt, updatedAt: createdAt, ...over }
+type Type = LeaveRequestResponseDto['leaveType']
+/** One person's leave in 2027, "02-12" to "02-16"; waiting when it says when they asked. */
+function request(who: string, leaveType: Type, from: string, to: string, askedAt?: string): LeaveRequestResponseDto {
+  const p = staffNamed(who)
+  const [startDate, endDate] = [`2027-${from}`, `2027-${to}`]
+  const createdAt = askedAt ?? at('2027-01-25', '08:00')
+  return {
+    ...STAFF_LEAVE[0]!, leaveId: relatedId(p.id, `1e${from.replace('-', '')}${askedAt ? 'a0' : 'b0'}`), staffId: p.id, staffName: name(p), leaveType, durationType: 'full_day', reason: undefined,
+    startDate, endDate, totalDays: daysBetween(startDate, endDate).filter(isSchoolDay).length, createdAt, updatedAt: createdAt,
+    ...(askedAt ? { status: 'pending', approvedByName: undefined } : { status: 'approved' }),
   }
-  return [
-    ...STAFF_LEAVE,
-    ...Array.from({ length: 4 }, (_, i) => extra(i, { leaveType: 'sick', startDate: TODAY, endDate: TODAY, status: 'approved' })),
-    ...Array.from({ length: 11 }, (_, i) => extra(4 + i, { startDate: '2027-03-09', endDate: '2027-03-09', status: 'pending', approvedByName: undefined })),
-  ]
 }
 
+/** Approved leave in March, as the next month draws it. */
+const MARCH = [
+  request('Laura Brooks', 'annual', '03-01', '03-02'),
+  request('Walter Dawson', 'professional_development', '03-08', '03-09'),
+  request('Grace Rivera', 'annual', '03-23', '03-25'),
+  request('Claire Greene', 'annual', '03-23', '03-25'),
+]
+
+/** Fourteen waiting, as the frame lists them (the oldest ask first), and the day of February each asked. */
+const ASKING: ReadonlyArray<readonly [string, Type, string, string, string]> = [
+  ['Angelina Turner', 'personal', '02-12', '02-16', '04'],
+  ['Stanley Chavez', 'annual', '02-17', '02-18', '05'],
+  ['Paul Rivera', 'personal', '02-22', '02-23', '05'],
+  ['Kyle Lindgren', 'annual', '02-25', '02-26', '06'],
+  ['Kevin Doyle', 'personal', '02-16', '02-16', '06'],
+  ['Richard Brennan', 'annual', '02-17', '02-18', '07'],
+  ['Dominic Cooper', 'sick', '02-22', '02-22', '07'],
+  ['Mary Bennett', 'personal', '02-25', '02-25', '08'],
+  ['Diane Sherman', 'personal', '02-23', '02-23', '08'],
+  ['Laura Brooks', 'annual', '02-26', '02-26', '09'],
+  ['Sabrina Morales', 'personal', '02-18', '02-18', '09'],
+  ['Karen Turner', 'annual', '02-25', '02-26', '09'],
+  ['Allison Porter', 'personal', '02-17', '02-17', '10'],
+  ['Claire Greene', 'personal', '02-18', '02-18', '10'],
+]
+
+/**
+ * Those fourteen, seven away today, and enough approved leave to make each day's drawn count. The frame's
+ * last four away today are behind "4 more": they are people whose names come after the three it shows.
+ */
+const BIG: readonly LeaveRequestResponseDto[] = [
+  ...STAFF_LEAVE.filter((l) => l.status === 'approved'),
+  ...ASKING.map(([who, type, from, to, day], i) => request(who, type, from, to, at(`2027-02-${day}`, `07:${10 + i}`))),
+  request('Rebecca Sanders', 'annual', '02-10', '02-10'),
+  request('Nathan Lawson', 'sick', '02-10', '02-10'),
+  request('Laura Brooks', 'family_medical', '02-10', '02-10'),
+  request('Stanley Chavez', 'professional_development', '02-10', '02-10'),
+  request('Robert Turner', 'personal', '02-11', '02-12'),
+  request('Gary Patterson', 'personal', '02-12', '02-12'),
+  request('Nicole Doyle', 'personal', '02-16', '02-18'),
+  request('Dale Turner', 'annual', '02-17', '02-18'),
+  request('Bella Rivera', 'annual', '02-22', '02-23'),
+  request('Mark Bishop', 'sick', '02-22', '02-22'),
+  request('George Kim', 'personal', '02-25', '02-25'),
+]
+
 const listed = (items: readonly LeaveRequestResponseDto[]) =>
-  leave(({ request }) => {
-    const q = new URL(request.url).searchParams
+  leave(({ request: asked }) => {
+    const q = new URL(asked.url).searchParams
     const [from, to, status] = [q.get('from') ?? '', q.get('to') ?? '9999', q.get('status')]
     return HttpResponse.json({ items: items.filter((l) => l.startDate <= to && l.endDate >= from && (!status || l.status === status)), truncated: false } as SchoolLeaveListResponse)
   })
@@ -39,6 +81,11 @@ const listed = (items: readonly LeaveRequestResponseDto[]) =>
 export const leaveScenarios: Record<string, RequestHandler[]> = {
   'people-leave-leave:default': [],
   'people-leave-leave:students': [],
+  'people-leave-leave:mine': [],
+  'people-leave-leave:everyone': [],
+  'people-leave-leave:list': [],
+  'people-leave-leave:march': [listed([...STAFF_LEAVE, ...MARCH])],
+  'people-leave-leave:none-waiting': [listed(STAFF_LEAVE.filter((l) => l.status === 'approved'))],
   'people-leave-leave:offline': [],
   'people-leave-leave:empty': [listed([])],
   'people-leave-leave:loading': [
@@ -48,5 +95,5 @@ export const leaveScenarios: Record<string, RequestHandler[]> = {
     }),
   ],
   'people-leave-leave:error': [leave(() => HttpResponse.json({ statusCode: 500, message: 'Internal server error' }, { status: 500 }))],
-  'people-leave-leave:big': [listed(bigLeave())],
+  'people-leave-leave:big': [listed(BIG)],
 }

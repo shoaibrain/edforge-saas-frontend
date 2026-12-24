@@ -5,7 +5,7 @@ import type { PaymentStatus } from '@edforge/types'
  * (`cancelled`) or refunded, whose receipt shows that state (Sprint 11
  * Phase 2). Pending and failed payments never had one.
  */
-export function hasReceiptStatus(status: PaymentStatus | string): boolean {
+function hasReceiptStatus(status: PaymentStatus | string): boolean {
   return status === 'completed' || status === 'cancelled' || status === 'refunded' || status === 'partially_refunded'
 }
 

@@ -5,7 +5,7 @@
 // /schools and stays there: phone, tablet (820) and desktop (1280), light and
 // dark. The band counts the districts from the schools, the Association row
 // comes from the tenant archetype, each row's fees are the year's summary
-// served for that school, no module carries a badge, and the top bar's
+// served for that school, no module carries a badge, and the sidebar's
 // switcher opens the hub from "All schools".
 
 import type { Page } from '@playwright/test'
@@ -22,14 +22,25 @@ const WIDTHS = [
 
 const [secondary, basic] = TWO_SCHOOLS
 
+/** One staff leave waiting in the approvals inbox, with the switch that reads it on. */
+async function mockLeaveWaiting(page: Page) {
+  await page.route('**/api/tenants/my/settings?include=switches', (route) =>
+    route.fulfill({ json: { featureSwitches: { acadApprovalsInbox: true } } }),
+  )
+  await page.route('**/api/academics/approvals/inbox**', (route) =>
+    route.fulfill({ json: { items: [], total: 1, counts: { staff_leave: 1 }, unavailable: [], notForCaller: [], switchedOff: [] } }),
+  )
+}
+
 const badges = (page: Page) => page.locator('[data-sidebar-badge], [data-rail-badge], [data-dock-badge]')
 
 /** The wide hub's rows: a table on desktop, card rows on a tablet. */
 const rows = (page: Page) =>
   page.viewportSize()!.width >= 1024 ? page.getByRole('table', { name: 'Schools' }) : page.getByRole('region', { name: 'Schools' }).getByRole('list')
 
-// Compact, the trigger is named "School: X. Switch school"; with words it is named by what it shows (WCAG 2.5.3, S14-02).
-const switcher = (page: Page) => page.getByRole('banner').getByRole('button', { name: /Switch school$/ })
+// It is named by the school it shows, then what it does (WCAG 2.5.3, S14-02).
+// Since the design 2 frame (#1637) it heads the sidebar, not the top bar.
+const switcher = (page: Page) => page.getByRole('button', { name: /switch school$/i })
 
 for (const size of WIDTHS) {
   for (const theme of ['light', 'dark'] as const) {
@@ -46,11 +57,17 @@ for (const size of WIDTHS) {
 
       test('/schools stays the hub with both schools, no sideways scroll and no badge', async ({ page }, info) => {
         test.slow() // the first visit may wait on the dev server's first build
-        // Off the hub the active school's open classrooms carry a badge (S12-05 hides it on /schools only).
+        // An admin's one figure is People's leave waiting, drawn only from an inbox a page has already read:
+        // the frame never asks for it itself, and the hub shows none (S12-05).
+        const inboxReads: string[] = []
+        page.on('request', (r) => {
+          if (r.url().includes('/academics/approvals/inbox')) inboxReads.push(r.url())
+        })
         if (size.width >= 768) {
+          await mockLeaveWaiting(page)
           await page.goto('/home')
           await expect(switcher(page)).toBeVisible({ timeout: 45_000 })
-          await expect(badges(page).first()).toBeVisible({ timeout: 20_000 })
+          await expect(badges(page)).toHaveCount(0)
         }
         await page.goto('/schools')
         await expect(page.getByRole('heading', { level: 1, name: 'Schools' })).toBeVisible({ timeout: 45_000 })
@@ -59,6 +76,7 @@ for (const size of WIDTHS) {
         await expect(page).not.toHaveURL(/\/settings/)
         await expectNoHorizontalOverflow(page)
         await expect(badges(page)).toHaveCount(0)
+        expect(inboxReads).toEqual([])
         if (theme === 'dark') await expect(page.locator('html')).toHaveClass(/\bdark\b/)
         else await expect(page.locator('html')).not.toHaveClass(/\bdark\b/)
         await page.screenshot({ path: info.outputPath(`schools-${size.width}-${theme}.png`), fullPage: true })
@@ -102,7 +120,7 @@ for (const size of WIDTHS) {
         await menu.getByRole('menuitem', { name: /^All schools/ }).click()
         await expect(page).toHaveURL(/\/schools$/)
         await expect(page.getByRole('heading', { level: 1, name: 'Schools' })).toBeVisible()
-        await expect(switcher(page)).toHaveAccessibleName(/All schools.*Switch school$/)
+        await expect(switcher(page)).toHaveAccessibleName(/All schools.*switch school$/i)
 
         // On the hub, All schools is the current entry and no school is; picking one opens it.
         await switcher(page).click()
@@ -112,7 +130,7 @@ for (const size of WIDTHS) {
         const other = TWO_SCHOOLS.find((s) => !before.includes(s.name)) ?? basic
         await menu.getByRole('menuitem', { name: new RegExp(`^${other.name}`) }).click()
         await expect(page).toHaveURL(/\/academics/)
-        await expect(switcher(page)).toHaveAccessibleName(new RegExp(`${other.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}.*Switch school$`))
+        await expect(switcher(page)).toHaveAccessibleName(new RegExp(`${other.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}.*switch school$`, 'i'))
       })
     })
   }

@@ -110,3 +110,18 @@ describe('Classes', () => {
     expect(results).toEqual([{ sectionId: late.id, status: 'queued', date: TODAY, teacherId: late.homeroomStaffId }])
   })
 })
+
+describe('the class list a teacher is served', () => {
+  const list = async (persona: string) => {
+    const req = new Request(`http://localhost${A}/sections?schoolId=${S}`)
+    const res = await getResponse(sampleSchoolHandlers({ persona }), req, { baseUrl: 'http://localhost' })
+    return ((await res!.json()) as { items: { primaryTeacherId?: string }[] }).items
+  }
+
+  it('is their own classes only, as the server gives it; a leader gets every class', async () => {
+    const [mine, all] = [await list('teacher'), await list('principal')]
+    expect(mine.length).toBeGreaterThan(0)
+    expect(mine.length).toBeLessThan(all.length)
+    expect(new Set(mine.map((s) => s.primaryTeacherId)).size).toBe(1)
+  })
+})

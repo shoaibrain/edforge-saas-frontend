@@ -8,6 +8,7 @@ vi.mock('@edforge/api-client/hooks', () => ({
   useSectionsSummary: () => reads.classes,
   useSchoolDay: () => reads.register ?? { state: 'loading' },
   useStaffAttendance: () => reads.marks,
+  waitingLeaveRange: (today: string) => ({ from: today, to: today, status: 'pending' }),
   useStaffLeave: (_s: string, r: { status?: string }) => (r.status === 'pending' ? reads.waiting : reads.away),
   useDayEvents: () => reads.events ?? { state: 'off' },
   useStaffList: () => ({ rows: [] }),
