@@ -122,6 +122,7 @@ describe('Take attendance', () => {
     expect(screen.getByRole('button', { name: 'Ethan Carter, Not marked' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Simon Myers, Not marked' })).toBeInTheDocument()
     expect(screen.queryByText(/Everyone starts here/)).toBeNull()
+    expect(screen.queryByText(/anyone who is missing/)).toBeNull()
     const button = screen.getAllByRole('button', { name: 'Save attendance' })[0]
     expect(button).toHaveAttribute('aria-disabled', 'true')
     await userEvent.click(button)
@@ -140,6 +141,15 @@ describe('Take attendance', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ethan Carter, Not marked' }))
     await userEvent.click(screen.getAllByRole('button', { name: 'Save attendance' })[0])
     expect(persistLocally).toHaveBeenCalledWith([expect.objectContaining({ studentId: 's1', status: 'present' })])
+  })
+
+  it('a day in the address that is no real day opens today', () => {
+    for (const day of ['2027-00-00', '2027-01-99']) {
+      search.value = { day }
+      const view = show()
+      expect(screen.getByText(/February 10, 2027/)).toBeInTheDocument()
+      view.unmount()
+    }
   })
 
   it('Escape closes the month', async () => {

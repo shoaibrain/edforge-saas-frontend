@@ -75,7 +75,7 @@ export interface TakeAttendanceSearch {
 }
 
 /** A real calendar day written YYYY-MM-DD: "2027-02-30" is not one. */
-function isDay(value: string): boolean {
+export function isDay(value: string): boolean {
   const at = new Date(`${value}T00:00:00Z`)
   return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(at.getTime()) && at.toISOString().startsWith(value)
 }
