@@ -79,10 +79,11 @@ describe('Preferences', () => {
     expect(updatePreferences).not.toHaveBeenCalled()
   })
 
-  it('saves the appearance on the device and the account', async () => {
+  it('has no appearance or contrast controls: those are the account menu’s Display view (A-15)', async () => {
     renderPage()
-    fireEvent.click(within(await row('Appearance')).getByRole('radio', { name: 'Dark' }))
-    await waitFor(() => expect(updatePreferences).toHaveBeenCalledWith(PERSONAS.principalOfTwo.id, { theme: 'dark' }))
+    await row('Language')
+    expect(screen.queryByRole('group', { name: 'Appearance' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Contrast' })).not.toBeInTheDocument()
   })
 
   it('switches the language live and saves it', async () => {

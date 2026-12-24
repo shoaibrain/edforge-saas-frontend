@@ -93,7 +93,7 @@ test.describe('Settings A1 screens on phones (#717)', () => {
 
   test('Preferences: segmented controls are 44px and Tell me about pushes the topics @phone', async ({ page }) => {
     await page.goto('/settings/preferences')
-    await expectTapTargets(page.getByRole('group', { name: 'Appearance' }))
+    await expectTapTargets(page.getByRole('group', { name: 'Language' }))
     const topics = page.getByRole('link', { name: /Tell me about/ })
     if (await topics.count()) {
       await topics.click()

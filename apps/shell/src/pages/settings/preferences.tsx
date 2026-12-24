@@ -1,6 +1,7 @@
 /**
- * Preferences (/settings/preferences): Appearance, Language, Date order,
- * Clock and Start in. Each row saves as it changes.
+ * Preferences (/settings/preferences): Language, Date order, Clock and Start in.
+ * Each row saves as it changes. Appearance, Contrast and Glass are not here:
+ * they are the account menu's Display view (A-15).
  *
  * Date order and clock: the server pre-fills MM/DD/YYYY and 12h on first
  * read, so a saved value can't be told from a default (BA13). The rows save
@@ -20,7 +21,6 @@ import { normalizePlatformLanguage, useTranslation } from '@edforge/i18n'
 import { Button, SegmentedControl, Select, Switch, useBreakpoint } from '@edforge/ui'
 import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
 import { useAuthStore } from '@/stores/auth.store'
-import { useThemeStore, type Contrast, type Theme } from '@/stores/theme.store'
 import { useShell, useSettings } from '@/lib/shell-context'
 import { usePreferencesQuery, useSaveLanguage } from '@/hooks/useLanguagePreference'
 import { preferencesKey } from '@/lib/settings/language'
@@ -102,7 +102,6 @@ function DesktopPreferences() {
   const { t, i18n } = useTranslation('settings')
   const user = useAuthStore((s) => s.user)
   const queryClient = useQueryClient()
-  const { theme, setTheme, contrast, setContrast } = useThemeStore()
   const { availableSchools } = useShell()
   const settings = useSettings()
   const saveLanguage = useSaveLanguage()
@@ -144,41 +143,6 @@ function DesktopPreferences() {
     <SettingsFrame title={t('preferences.title')} lead={t('preferences.page.lead')} width="narrow">
       <SettingsCard label={t('preferences.page.cardLabel')} footer={saved ? t('preferences.page.saved') : t('preferences.page.savesAsYouGo')}>
         <div>
-          <SettingsRow
-            title={t('preferences.appearance')}
-            description={t(`preferences.page.appearance.${theme}`)}
-            action={
-              <SegmentedControl
-                aria-label={t('preferences.appearance')}
-                value={theme}
-                onChange={(next) => {
-                  setTheme(next as Theme)
-                  write({ theme: next as Theme })
-                }}
-                tabs={[
-                  { id: 'light', label: t('preferences.themeLight') },
-                  { id: 'dark', label: t('preferences.themeDark') },
-                  { id: 'system', label: t('preferences.page.thisDevice') },
-                ]}
-              />
-            }
-          />
-          <SettingsRow
-            title={t('preferences.contrast')}
-            description={`${t(`preferences.page.contrast.${contrast}`)} ${t('preferences.page.savedOnDevice')}`}
-            action={
-              <SegmentedControl
-                aria-label={t('preferences.contrast')}
-                value={contrast}
-                onChange={(next) => setContrast(next as Contrast)}
-                tabs={[
-                  { id: 'standard', label: t('preferences.contrastStandard') },
-                  { id: 'more', label: t('preferences.contrastMore') },
-                  { id: 'system', label: t('preferences.page.thisDevice') },
-                ]}
-              />
-            }
-          />
           <SettingsRow
             title={t('preferences.language')}
             description={<span lang={language}>{t('preferences.page.languageSub')}</span>}
