@@ -12,7 +12,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient, useIsFetching } from '@tanstack/react-query'
-import { ABACContext, type ABACContextValue } from '@edforge/abac'
+import { ABACContext, isListedSchool, type ABACContextValue } from '@edforge/abac'
+import { featureSwitchesQuery } from '@edforge/api-client/features'
 import type { UserIdentity, Tenant, School, SchoolRole, SchoolYear, WorkspaceSettings, SchoolConfiguration } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { useAuthStore, type AuthStore } from '../stores/auth.store'
@@ -640,14 +641,19 @@ export function ShellProvider({ children }: ShellProviderProps) {
     () => (myPermissions ? Object.fromEntries(myPermissions.schools.map((s) => [s.schoolId, s.permissions])) : null),
     [myPermissions]
   )
+  // What the server says is on for this school. 'internal' UI flags wait for it: nothing while it loads or if it fails.
+  // A school the build doesn't list has no such flag, so it isn't asked.
+  const switches = useQuery({ ...featureSwitchesQuery(), enabled: isListedSchool(user?.tenantId) })
+  const serverSwitches = switches.isSuccess ? switches.data : undefined
   const abacValue: ABACContextValue = useMemo(
     () => ({
       user,
       activeSchoolId,
       isFullAccess: myPermissions?.isFullAccess ?? false,
       permissionsBySchool,
+      serverSwitches,
     }),
-    [user, activeSchoolId, myPermissions?.isFullAccess, permissionsBySchool]
+    [user, activeSchoolId, myPermissions?.isFullAccess, permissionsBySchool, serverSwitches]
   )
 
   return (

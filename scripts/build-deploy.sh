@@ -47,6 +47,7 @@ if [ "${SW_KILL:-}" = "1" ]; then
   echo "  SW_KILL=1: sw.js is the self-unregistering worker"
 fi
 
+node "$REPO_ROOT/scripts/check-internal-ids-hidden.mjs" "$OUTPUT_DIR"
 node "$REPO_ROOT/scripts/capture-flags.mjs" check "$OUTPUT_DIR"
 node "$REPO_ROOT/scripts/capture-flags.mjs" note "$OUTPUT_DIR"
 
