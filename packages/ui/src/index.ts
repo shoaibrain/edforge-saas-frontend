@@ -168,6 +168,8 @@ export {
   type ReadOnlyLineProps,
   type SaveBarProps,
   type SaveBarState,
+  FootError,
+  type FootErrorProps,
 } from './components/states'
 export { Tabs, SegmentedControl, type TabItem, type TabsProps } from './components/Tabs'
 
