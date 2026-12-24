@@ -10,6 +10,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor, cleanup } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
+await vi.hoisted(async () => {
+  const { tenantHash } = await import('@edforge/config/tenant-hash')
+  vi.stubEnv('PUBLIC_INTERNAL_TENANT_HASHES', tenantHash('tenant-1'))
+})
 const serverAnswer = vi.hoisted(() => vi.fn<() => Promise<Record<string, boolean>>>())
 vi.mock('@edforge/api-client/features', async (original) => ({
   ...(await original<object>()),
@@ -391,6 +395,23 @@ describe("the server's switches reach the flag hooks", () => {
     await waitFor(() => expect(serverAnswer).toHaveBeenCalled())
   }
   const shown = () => screen.getByTestId('switches').textContent
+
+  it('never asks for a school the build does not list', async () => {
+    mockServices()
+    const unlisted = await vi.mocked(tenantService.getCurrentUser)()
+    vi.mocked(tenantService.getCurrentUser).mockResolvedValue({ ...unlisted, tenantId: 'tenant-2' })
+    useAuthStore.setState({ user: { ...useAuthStore.getState().user!, tenantId: 'tenant-2' } })
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ShellProvider>
+          <Switches />
+        </ShellProvider>
+      </QueryClientProvider>
+    )
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(serverAnswer).not.toHaveBeenCalled()
+    expect(shown()).toBe('unknown')
+  })
 
   it.each([true, false])('passes the answer on: %s', async (on) => {
     serverAnswer.mockResolvedValue({ acadRollNumbers: on })
