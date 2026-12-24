@@ -157,7 +157,7 @@ function LeavePlace() {
   if (phone) {
     return (
       <MobilePageFrame chrome="root" title={t('leaveBoard.title')}>
-        <div>
+        <div className="-mt-3">
           <p className="m-0 mb-3.5 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{sub}</p>
           {whose}
           {body()}
