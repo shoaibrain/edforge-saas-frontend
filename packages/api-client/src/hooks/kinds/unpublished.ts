@@ -6,6 +6,7 @@
 import type {
   AbsenceTextSendDto,
   ApprovalNudgeRequestDto,
+  AssignTransportDto,
   BoardingScansDto,
   BusTripDirection,
   CalendarEventDto,
@@ -17,14 +18,22 @@ import type {
   ConversationSummaryDto,
   DuplicateCandidateGroupDto,
   ExpiringDocumentDto,
+  Gender,
   InquiryActivityResponseDto,
   InquiryResponseDto,
   LessonResponseDto,
   MessageAttachmentDto,
   NoticeResponseDto,
+  ResidenceOccupancyResponseDto,
+  ResidenceRoomResponseDto,
+  ResidencyResponseDto,
   RouteStop,
+  SaveResidenceRoomDto,
   StartConversationDto,
   SystemInboxItemDto,
+  TransportAssignmentResponseDto,
+  TransportRiderDto,
+  TransportRouteResponseDto,
   TripViewDto,
   WhatsappQueueDto,
 } from '@aibrains/shared-types'
@@ -384,3 +393,42 @@ export type AbsenceNoteQueue = WhatsappQueueDto & { readOnly?: boolean }
 type AbsenceOutcome = AbsenceTextSendDto['recipients'][number]
 /** One round of notes, with a reason added in PR 2484: the day's attendance for that student isn't finished. */
 export type AbsenceNotesSent = Omit<AbsenceTextSendDto, 'recipients'> & { recipients: (Omit<AbsenceOutcome, 'reason'> & { reason?: AbsenceOutcome['reason'] | 'register_not_final' })[] }
+
+/** Where a room sits, who it suits and why it is out of use. PR 2474 at efa59d9765a400fb9ee301296e2ba9c02747632b, with the four below. */
+export interface RoomFacts {
+  floor?: string
+  /** Its place along the corridor: which side, and the order from the stairs or entrance. */
+  position?: { side?: 'left' | 'right'; order: number }
+  /** Grade levels are the school's own codes. A bed given to someone else is a warning, never a refusal. */
+  suits?: { gender?: Gender; gradeLevels?: string[] }
+  /** `until` is only shown: the room takes beds again when it is saved as available, never by itself. */
+  outOfUse?: { reason: string; until?: string }
+}
+export type ResidenceRoom = ResidenceRoomResponseDto & RoomFacts
+export type ResidenceRooms = Omit<ResidenceOccupancyResponseDto, 'rooms'> & { rooms: ResidenceRoom[] }
+/** Null clears a fact, and one left out keeps what the room has. */
+export type RoomToSave = SaveResidenceRoomDto & { [Fact in keyof RoomFacts]?: RoomFacts[Fact] | null }
+/** A bed given although the student doesn't meet the room's rule, or their gender or grade couldn't be read to judge it. */
+export type Stay = ResidencyResponseDto & { warnings?: { code: 'ROOM_RULE_MISMATCH' | 'ROOM_RULE_UNKNOWN'; meta: { rule: 'gender' | 'gradeLevel' } }[] }
+
+/** The ways and weekdays a student rides. PR 2475 at 60b2546d4b1ac4e7b7b07d6419e883b114f9efc5, with the four below. */
+export interface RiderPlan {
+  /** Left out means both ways. */
+  directions?: BusTripDirection[]
+  /** 0 Sunday to 6 Saturday. Left out means every day. */
+  days?: number[]
+}
+export type PutOnRoute = AssignTransportDto & RiderPlan
+export type StudentRoute = TransportAssignmentResponseDto & RiderPlan
+export type RouteRider = TransportRiderDto & RiderPlan
+/** Everyone assigned, by way and by weekday (Sunday first). Free seats on a day are the bus's seats less that day's count. */
+export type BusRoute = TransportRouteResponseDto & { ridersByDirection?: Record<BusTripDirection, number>; ridersByDay?: Record<BusTripDirection, number[]> }
+
+/** When someone was last on EdForge, in a word. PR 2430 at 15a7e59e7be9c926ff973c0e6c0f8d80c520ea6e. */
+export interface StaffActivity {
+  userId: string
+  /** The exact time, for leaders and for the person themselves only. */
+  lastSeenAt?: string
+  /** By the school's calendar day; `earlier` also when they never signed in. Left out until the school uses it, so say nothing. */
+  activityBand?: 'now' | 'today' | 'yesterday' | 'earlier'
+}

@@ -48,7 +48,8 @@ export interface DockPlace {
 
 export type DockModel =
   | { level: 'hidden' }
-  | { level: 'root'; places: DockPlace[]; activeId: string | null }
+  /** `goTo`: in the v2 frame, every place of the role, for holding Today (kit `openGo`, places/nav.json dock and more). */
+  | { level: 'root'; places: DockPlace[]; activeId: string | null; goTo?: DockPlace[] }
   | { level: 'module'; module: DockModule; places: DockPlace[]; activeId: string | null; switcher: DockPlace[] }
   | { level: 'pushed'; parent: string }
   /** Students and parents: their portal tabs, outside this model (P10). */
@@ -91,6 +92,9 @@ export function pushedParent(pathname: string): string | null {
   // A classroom's own screen (D7); `create` is a sibling of the list.
   const classroom = /^\/academics\/classrooms\/([^/]+)$/.exec(path)
   if (classroom && classroom[1] !== 'create') return '/academics/classrooms'
+  // Its saved roll (`?saved=1`) is pushed from the class; while being taken it is a task, which is read first.
+  const roll = /^(\/academics\/classrooms\/[^/]+)\/attendance$/.exec(path)
+  if (roll) return roll[1]
   // The calendar opens pushed from Today and the Academics overview (§6.7, D5).
   if (owns(path, '/calendar') || owns(path, '/academics/calendar')) return '/home'
   return SETUP.find(([re]) => re.test(path))?.[1] ?? null
@@ -212,5 +216,6 @@ export function deriveDockV2(pathname: string, search: Record<string, unknown>, 
   // Only the teacher's count has a feed; the other two draw nothing rather than another number.
   // The Schools hub spans every school, and a badge counts one school's work: none there (P-6, S12-05).
   const badgeOf = isSchoolsHub(path) ? () => 0 : (p: V2Place) => (p.id === 'classes' && role === 'teacher' ? counts.classesNotMarked ?? 0 : 0)
-  return { level: 'root', places: v2DockPlaces(places, activeId, badgeOf), activeId }
+  const goTo = [...own.dock, ...own.more].filter((p) => allowed(p.id))
+  return { level: 'root', places: v2DockPlaces(places, activeId, badgeOf), activeId, goTo: v2DockPlaces(goTo, null, () => 0) }
 }

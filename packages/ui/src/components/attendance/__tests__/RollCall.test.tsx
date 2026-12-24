@@ -103,10 +103,11 @@ describe('<RollCall> everyday (RC-2, RC-3, RC-5, RC-6)', () => {
     expect(screen.queryByRole('button', { name: 'Came in' })).toBeNull()
   })
 
-  it('names who is on leave in one line under the grid, and reads a waiting save', () => {
+  it('names who is on leave in one line under the grid, and says it is offline in a banner, not the foot', () => {
     render(<Harness initial={CLASS} onLeave={[{ name: 'Sita Thapa', until: 'Friday' }]} pending />)
     expect(screen.getByText('On leave: Sita Thapa until Friday')).toBeInTheDocument()
-    expect(screen.getByText('Saved on this phone · sends when online')).toBeInTheDocument()
+    expect(screen.getByText("You're offline. Attendance saves on this phone and sends when you're back.")).toBeInTheDocument()
+    expect(screen.queryByText('Saved on this phone · sends when online')).toBeNull()
   })
 
   it('has one filled button naming the result', () => {
@@ -135,6 +136,97 @@ describe('<RollCall> everyday (RC-2, RC-3, RC-5, RC-6)', () => {
     expect(screen.queryByRole('button', { name: 'Save attendance' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Add reason for Anu Sharma' }))
     expect(onAddReason).toHaveBeenCalledWith(id(2))
+  })
+})
+
+describe('<RollCall> Take attendance rulings (Academics hand-in 23: T-1, T-3, T-5, tray heading)', () => {
+  const ROOM: AttendanceRollEntry[] = [
+    entry(1, 'Naomi Thompson', 'In Attendance', { note: 'Absent yesterday' }),
+    entry(2, 'Wyatt Campbell', 'In Attendance', { note: 'Family note' }),
+    entry(3, 'Owen Wright'),
+    entry(4, 'Simon Myers'),
+  ]
+
+  it('names the tray "Came in late" only while everyone in it is late', () => {
+    render(<Harness initial={ROOM} />)
+    expect(screen.getByRole('region', { name: 'Not here' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Owen Wright, here' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Came in' }))
+    expect(screen.getByRole('region', { name: 'Came in late' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Simon Myers, here' }))
+    expect(screen.getByRole('region', { name: 'Not here' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Came in late' })).toBeNull()
+  })
+
+  it('reads yesterday\'s absence and family notes above the tray, and marks the seat while here', () => {
+    render(
+      <Harness
+        initial={ROOM}
+        notes={['Absent yesterday: Naomi Thompson', "Note from Wyatt Campbell's family: leaves at 1:00 PM for the dentist."]}
+      />,
+    )
+    const line = screen.getByText('Absent yesterday: Naomi Thompson')
+    const tray = screen.getByRole('region', { name: 'Not here' })
+    expect(line.compareDocumentPosition(tray) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const seat = screen.getByRole('button', { name: 'Naomi Thompson, here, Absent yesterday' })
+    expect(seat).toHaveAttribute('data-mark', 'here')
+    expect(within(seat).getByText('Absent yesterday')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Wyatt Campbell, here, Family note' })).toBeInTheDocument()
+    fireEvent.click(seat)
+    expect(screen.getByRole('button', { name: 'Naomi Thompson, Absent' })).toBeInTheDocument()
+  })
+
+  it('while saving: the button reads Saving…, the seats, tray and Cancel stop taking taps', () => {
+    const spy = vi.fn()
+    const onSave = vi.fn()
+    const onCancel = vi.fn()
+    const roll = [entry(3, 'Owen Wright', 'Unexcused Absence'), entry(4, 'Simon Myers')]
+    render(<Harness initial={roll} spy={spy} onSave={onSave} onCancel={onCancel} saving />)
+    expect(screen.queryByRole('button', { name: 'Save attendance' })).toBeNull()
+    const busy = screen.getByRole('button', { name: 'Saving…' })
+    expect(busy).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(busy)
+    expect(onSave).not.toHaveBeenCalled()
+    const cancel = screen.getByRole('button', { name: 'Cancel' })
+    expect(cancel).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(cancel)
+    expect(onCancel).not.toHaveBeenCalled()
+    const grid = screen.getByRole('list', { name: 'Grade 7 B' })
+    expect(grid.closest('section')).toHaveAttribute('inert')
+    expect(screen.getByText('Not here').closest('section')).toHaveAttribute('inert')
+  })
+
+  it('takes the leave line in the page\'s own words', () => {
+    render(<Harness initial={ROOM} onLeave={[{ name: 'Zoe Morris', until: 'Friday' }]} leaveLine="Sick leave asked until Friday: Zoe Morris" />)
+    expect(screen.getByText('Sick leave asked until Friday: Zoe Morris')).toBeInTheDocument()
+    expect(screen.queryByText(/^On leave:/)).toBeNull()
+  })
+
+  it('a failed save keeps the marks, says so beside the button and tries again (FR-4)', () => {
+    const onSave = vi.fn()
+    render(<Harness initial={ROOM} onSave={onSave} saveFail={{ title: 'Couldn’t save attendance.', detail: 'Your marks are kept.' }} />)
+    expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t save attendance. Your marks are kept.')
+    expect(screen.queryByRole('button', { name: 'Save attendance' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(onSave).toHaveBeenCalled()
+  })
+
+  it('reopened after saving, names the save it changes above the roll and reads Save changes (T-4)', () => {
+    render(<Harness initial={ROOM} saveLabel="Save changes" changeNote="Changing the 10:12 AM save." />)
+    const banner = screen.getByText('Changing the 10:12 AM save.')
+    expect(banner.compareDocumentPosition(screen.getByRole('list', { name: 'Grade 7 B' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument()
+  })
+
+  it('once saved, a row with a reason reads it after the mark and its button becomes Change', () => {
+    const onAddReason = vi.fn()
+    const roll = [entry(4, 'Simon Myers', 'Excused Absence', { reason: 'Sick · excused' }), entry(3, 'Owen Wright', 'Unexcused Absence')]
+    render(<Harness initial={roll} saved onAddReason={onAddReason} />)
+    const reasons = screen.getByRole('region', { name: 'Add a reason (optional)' })
+    expect(within(reasons).getByText('Absent · Sick · excused')).toBeInTheDocument()
+    fireEvent.click(within(reasons).getByRole('button', { name: 'Change the reason for Simon Myers' }))
+    expect(onAddReason).toHaveBeenCalledWith(id(4))
+    expect(within(reasons).getByRole('button', { name: 'Add reason for Owen Wright' })).toBeInTheDocument()
   })
 })
 
@@ -182,6 +274,7 @@ describe('<RollCall> keys and menu (RC-8)', () => {
 
   it('shows the same roll as name rows and remembers the choice per person', () => {
     const { unmount } = render(<Harness initial={CLASS} viewerId="u1" />)
+    expect(screen.getByRole('group', { name: 'Show the class as' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'List' }))
     expect(screen.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'Bibek Thapa, here' })).toHaveTextContent('Bibek Thapa')
