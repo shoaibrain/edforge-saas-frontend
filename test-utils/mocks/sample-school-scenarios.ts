@@ -103,7 +103,11 @@ export const SIGNAL_LOST = { driver: { now: at(TODAY, '08:20'), last: at(TODAY, 
 const QUIET_MORNING: readonly HttpHandler[] = [
   http.get(`${A}/sections/summary`, () => {
     const day = sectionsSummary()
-    return HttpResponse.json({ ...day, items: day.items.map((c) => ({ ...c, attendance: { recordedCount: c.studentCount, byStatus: { present: c.studentCount }, state: 'complete' as const } })) })
+    // A class that meets only later today hasn't taken its attendance yet.
+    const periods = periodsOn(TODAY)
+    const begun = new Set(periods.filter((p) => p.startTime <= '10:48').map((p) => p.sectionId))
+    const later = new Set(periods.map((p) => p.sectionId).filter((id) => !begun.has(id)))
+    return HttpResponse.json({ ...day, items: day.items.map((c) => (later.has(c.sectionId) ? c : { ...c, attendance: { recordedCount: c.studentCount, byStatus: { present: c.studentCount }, state: 'complete' as const } })) })
   }),
   http.get(`${A}/attendance/overview`, () => {
     const o = attendanceOverview()
