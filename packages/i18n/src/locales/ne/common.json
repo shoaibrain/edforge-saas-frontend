@@ -181,6 +181,9 @@
     "clearFilters": "फिल्टर हटाउनुहोस्"
   },
   "attendanceRoll": {
+    "notMarked": "चिन्ह लगाइएको छैन",
+    "notMarkedCount": "<b>{{n}}</b> को चिन्ह छैन",
+    "clearMark": "सुरक्षित चिन्ह हटाउनुहोस्",
     "faces": "अनुहार",
     "list": "सूची",
     "showAs": "कक्षा देखाउने तरिका",

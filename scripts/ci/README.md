@@ -92,6 +92,6 @@ The PR workflows are gone; Cloud Build runs everything they did:
 - signed-in screens and the visual check (it never had baselines): landing-page parity in the
   production gate and `pnpm gate:design` before a PR.
 
-`e2e-nightly.yml` stays, manual only (it starts on no push or PR): the full and phone Playwright
-projects and the live run on a deployed preview run in no Cloud Build gate yet (hardening list H-6).
-It goes once they do.
+`e2e-nightly.yml` stays, on every push to `uat` and on demand (it starts on no PR): the full and phone
+Playwright projects and the live run on a deployed preview run in no Cloud Build gate yet (hardening
+list H-6). It goes once they do.
