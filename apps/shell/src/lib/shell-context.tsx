@@ -224,7 +224,8 @@ export function ShellProvider({ children }: ShellProviderProps) {
 
       setUser(mergedUser, userProfile.assignments)
     }
-  }, [userProfile, setUser]) // Intentionally exclude 'user' to prevent infinite loop
+    // The two sync refs stop a re-run on the user this effect just wrote.
+  }, [userProfile, user, setUser])
 
   // Fetch tenant data
   const { data: tenant, isLoading: isTenantLoading } = useQuery({
@@ -320,11 +321,11 @@ export function ShellProvider({ children }: ShellProviderProps) {
   // ============================================================================
 
   const effectiveTenant = tenant ?? null
-  const effectiveSchools = schools ?? []
+  const effectiveSchools = useMemo(() => schools ?? [], [schools])
   const effectiveSchoolYear = schoolYear ?? null
   const effectiveWorkspaceSettings = workspaceSettingsData?.regional ?? myRegionalSettingsData?.regional ?? null
   const effectiveSchoolConfiguration = (schoolConfigurationData as SchoolConfiguration) ?? null
-  const effectiveLockHolders = workspaceSettingsData?.lockHolders ?? []
+  const effectiveLockHolders = useMemo(() => workspaceSettingsData?.lockHolders ?? [], [workspaceSettingsData?.lockHolders])
 
   // Filter schools user has access to based on assignments
   const availableSchools = useMemo(() => {

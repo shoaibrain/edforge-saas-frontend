@@ -25,6 +25,7 @@ import { LoadingScreen } from './components/layout/LoadingScreen'
 import { ModuleLoading } from './components/layout/ModuleLoading'
 import { AppStartLoader, isAppStarting, settleAppStart } from './components/layout/AppStartLoader'
 import { NotFound } from './components/layout/NotFound'
+import { placePage } from './components/layout/PlacePage'
 import { RouteErrorBoundary } from './components/RouteErrorBoundary'
 import { RoutePending } from './components/RoutePending'
 import { AccessFallback } from './components/layout/AccessFallback'
@@ -149,10 +150,9 @@ const PeopleModule = React.lazy(() =>
 // ============================================================================
 
 function ThemeSync() {
-  const { theme, setTheme } = useThemeStore()
-
   useEffect(() => {
-    // Re-apply theme on mount to ensure it's synced
+    // Re-apply the stored theme once on mount so the document matches it.
+    const { theme, setTheme } = useThemeStore.getState()
     setTheme(theme)
   }, [])
 
@@ -495,7 +495,7 @@ const protectedRoute = createRoute({
 const homeRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/home',
-  component: HomePage,
+  component: placePage('today', HomePage),
 })
 
 const schoolsRoute = createRoute({
@@ -711,7 +711,7 @@ const academicsRoute = createRoute({
 const calendarRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/calendar',
-  component: CalendarRoute,
+  component: placePage('calendar', CalendarRoute),
   validateSearch: validateCalendarSearch,
 })
 

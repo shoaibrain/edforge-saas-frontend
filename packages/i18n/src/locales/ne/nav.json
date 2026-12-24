@@ -262,7 +262,8 @@
     "feeSetup": "शुल्क सेटअप",
     "counter": "काउन्टर",
     "billStudents": "विद्यार्थी बिलिङ",
-    "settings": "प्रणाली प्रशासन"
+    "settings": "प्रणाली प्रशासन",
+    "messages": "सन्देशहरू"
   },
   "dock": {
     "needYou_one": "{{label}} {{n}}, तपाईंले हेर्नुपर्ने",
@@ -378,10 +379,12 @@
       "invoice": "बिल"
     },
     "next": {
-      "takePayment": "भुक्तानी लिनुहोस्"
+      "takePayment": "भुक्तानी लिनुहोस्",
+      "openSetting": "सेटिङ खोल्नुहोस्"
     },
     "say": {
-      "payForm": "{{name}} भरिएको भुक्तानी फारम खुल्छ।"
+      "payForm": "{{name}} भरिएको भुक्तानी फारम खुल्छ।",
+      "twoStep": "पासवर्डसँगै फोनको कोड पनि माग्छ। एडमिनका लागि सधैं खुला।"
     },
     "needs": {
       "classesNotMarked_one": "{{n}} कक्षाको हाजिरी बाँकी",
@@ -394,7 +397,17 @@
       "accountsOverdue30_other": "{{n}} खाता ३० दिनभन्दा ढिला",
       "invoicesToIssue_one": "{{n}} बिल पठाउन बाँकी",
       "invoicesToIssue_other": "{{n}} बिल पठाउन बाँकी"
-    }
+    },
+    "about": {
+      "academics": "विद्यार्थी, कक्षा र परीक्षा",
+      "finance": "भुक्तानी, बिल र खाता"
+    },
+    "words": {
+      "twoStep": "MFA, कोड, पासवर्ड, प्रमाणीकरण",
+      "access": "प्रयोगकर्ता, भूमिका, अनुमति",
+      "appearance": "गाढा, उज्यालो, थिम"
+    },
+    "settingUnder": "सेटिङ › {{page}}"
   },
   "account": {
     "title": "तपाईंको खाता",

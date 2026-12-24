@@ -39,3 +39,4 @@ export { figureAttrs, type FigureName } from './figure-attrs'
 // The Paper layout (S1-parts): Print views, a sheet as it comes out of the printer beside what prints
 export * from './paper'
 export * from './public-door'
+export * from './record'
