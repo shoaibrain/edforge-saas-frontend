@@ -57,7 +57,7 @@ import { allowedKeys as drawsAllowed, readList as readDrawsList, tripProblems as
 import { countCssDisplayInRows, countCssMicroLabels } from '../guardrails/matchers.mjs'
 import { goldenKey } from '../design-lock/map-check.mjs'
 import { offUnits, roleProblems } from './reach.mjs'
-import { PEOPLE_GAP } from '../design-parity/structure.mjs'
+import { FIGURE_GAPS } from '../design-parity/structure.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const argv = process.argv.slice(2)
@@ -404,7 +404,7 @@ if (!STATIC) {
       for (const d of (e.devices ?? []).filter((x) => !SAMPLE || x === 'phone' || x === 'desktop')) {
         for (const t of THEMES) {
           const r = last.get(`${k}|${d}|${t}`)
-          if (r?.known) excused.push(`- ${k} ${d} ${t}`)
+          if (r?.known) excused.push(`- ${k} ${d} ${t}: ${r.known.join(', ')}`)
           const hidden = r?.masks ?? []
           for (const side of ['design', 'react']) {
             const total = hidden.filter((m) => m.side === side).reduce((a, m) => a + (m.share ?? 0), 0)
@@ -423,7 +423,7 @@ if (!STATIC) {
             const st = r.structure
             const why = (st?.failed ?? []).map((c) => `${c.critical ? 'hard: ' : ''}${c.name}${PUBLIC ? '' : ` (design ${c.design}, React ${c.react})`}`).join('; ')
             if (!st) lines.push(`${k} ${d} ${t}: no structure recorded`)
-            else if (st.score < calibration.structure.pass || st.critical > 0) lines.push(`${k} ${d} ${t}: structure ${st.score} (${st.total - st.failed.length} of ${st.total} checks): ${why}`)
+            else if (st.score < calibration.structure.pass || st.critical > 0) lines.push(`${k} ${d} ${t}: structure ${st.score} (${st.total - st.failed.length} of ${st.total} checks): ${why}${r.dock ? `; our dock: ${r.dock}` : ''}${r.designDock ? `; design dock: ${r.designDock}` : ''}`)
             else if (st.failed.length) noteLines.push(`${k} ${d} ${t}: structure ${st.score}, passes; still differs: ${why}`)
             if (r.score < calibration.floor) lines.push(`${k} ${d} ${t}: pixel score ${r.score.toFixed(2)} < ${calibration.floor}: a broken capture (blank, a skeleton or the wrong page)`)
             pixelLines.push(`${k} ${d} ${t}: ${r.score.toFixed(2)} (pixels ${r.pixels}, regions ${r.regions}, worst ${r.worst})`)
@@ -461,7 +461,7 @@ if (!STATIC) {
 }
 
 // What the judge excuses, named on every run so it is not forgotten.
-section(`Known gap: ${PEOPLE_GAP}, excused only when the app draws none`, excused.length ? excused : ['not needed by any capture in this run'])
+section(`Known gap: ${FIGURE_GAPS}, excused only when the app draws none`, excused.length ? excused : ['not needed by any capture in this run'])
 
 // Drawn and scored, but on only in the mocked build: what a score of 90 includes that isn't live yet.
 const sample = ['acad-flags', 'finance-flags'].flatMap((f) => [...readFileSync(join(APP, `packages/config/src/${f}.ts`), 'utf8').matchAll(/^\s+(\w+): 'sample',/gm)].map((m) => m[1]))
