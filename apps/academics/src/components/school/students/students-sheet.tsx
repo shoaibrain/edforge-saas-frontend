@@ -130,7 +130,7 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
       <>
         {classNameOf(r)}
         {toFixView && r.pair && r.student.studentNumber && <> · {r.student.studentNumber}</>}
-        {n && <> · <span className={statusGroup(r.student.status) !== 'left' ? 'text-state-warning-fg' : undefined}>{n}</span></>}
+        {n && <> · {n}</>}
       </>
     )
   }
