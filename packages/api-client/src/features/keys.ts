@@ -100,6 +100,12 @@ export const FEATURE_KEYS = [
   'acadPaperExpiryWarnings',
   'acadAttendanceNudge',
   'acadCalendarEventDetail',
+  'acadNoticeReaders',
+  'acadOfficeAssign',
+  'acadFirstMessageFiles',
+  'acadImageThumbnails',
+  'acadAbsenceQueueRoles',
+  'acadFeeReminders',
   // From open shoaibrain/edforge PR 2461 (#2392, backend release 2); dark until the server answers it.
   'acadCoverOffers',
   // The v2 frame (dock, top bar, task bar) while old and new pages coexist on uat. Not a server

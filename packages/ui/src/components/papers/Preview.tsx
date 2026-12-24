@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Lock } from 'lucide-react'
 import { boxOf, edgesFor, kindOf, outlineOf, SHAPE_VIEWBOX, type PreviewSize } from './kinds'
 import type { Face } from './types'
@@ -19,6 +19,53 @@ export interface PreviewProps {
   /** While it is being read, the veil moves down the page once, over t seconds. */
   run?: boolean
   t?: number
+  /** Counts the papers that came into this set. Each rise slides one in behind the top paper; a set that
+   *  stops being loose at the same time squares up only once it has landed. */
+  landed?: number
+}
+
+const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/* A paper comes in: it slides down behind the top one (kit land(), 360 ms), and the pile squares up if that was the last. */
+function useLanding(landed: number | undefined, loose: boolean, stacked: boolean) {
+  const [arriving, setArriving] = useState<number | null>(null)
+  const [looseShown, setLooseShown] = useState(loose)
+  const last = useRef(landed)
+  const piece = useRef<HTMLSpanElement>(null)
+  const flying = useRef(false)
+  useLayoutEffect(() => {
+    const before = last.current
+    last.current = landed
+    if (landed == null || before == null || landed <= before || !stacked) return
+    if (calm() || typeof Element === 'undefined' || !('animate' in Element.prototype)) return
+    flying.current = true
+    setArriving(landed)
+  }, [landed, stacked])
+  useEffect(() => {
+    if (!flying.current) setLooseShown(loose)
+  }, [loose, arriving])
+  useLayoutEffect(() => {
+    const el = piece.current
+    if (arriving == null || !el) return
+    const a = el.animate(
+      [
+        { opacity: 0, transform: 'translate(26px,-34px) rotate(5deg)' },
+        { opacity: 1, offset: 0.35 },
+        { opacity: 1, transform: 'translate(7px,-7px) rotate(1deg)' },
+      ],
+      { duration: 360, easing: 'cubic-bezier(.2,.8,.2,1)' },
+    )
+    a.onfinish = () => {
+      flying.current = false
+      setArriving(null)
+    }
+    return () => {
+      a.onfinish = null
+      a.cancel()
+      flying.current = false
+    }
+  }, [arriving])
+  return { arriving, looseShown: arriving == null && !flying.current ? loose : looseShown, piece }
 }
 
 function faceClass(face: Face): string {
@@ -42,7 +89,7 @@ function imageOf(face: Face, asTaken: boolean): string | undefined {
 }
 
 /** Draws the document at any size, in one state. Never text, never a click. */
-export function Preview({ kind, face, size, count = 1, loose, asTaken = false, arrive, run, t }: PreviewProps) {
+export function Preview({ kind, face, size, count = 1, loose = false, asTaken = false, arrive, landed, run, t }: PreviewProps) {
   const k = kindOf(kind)
   const b = boxOf(kind, size)
   const card = k.shape === 'card' ? ' card' : ''
@@ -71,13 +118,16 @@ export function Preview({ kind, face, size, count = 1, loose, asTaken = false, a
     )
   }
   const n = edgesFor(count)
+  const { arriving, looseShown, piece } = useLanding(landed, loose, n > 0)
   if (!n) return leaf
   /* An unfinished set leans the same amount to the eye at any size: more on a small stack, less on a large one. */
   const lean = Math.max(1.8, Math.min(4.4, 380 / b.w)).toFixed(1)
   const backs = []
-  for (let i = n; i > 0; i--) backs.push(<span key={i} className={`ed-back${face.is === 'blank' ? ' blank' : ''}${card}`} style={{ '--i': i } as CSSProperties} />)
+  const backClass = `ed-back${face.is === 'blank' ? ' blank' : ''}${card}`
+  if (arriving != null) backs.push(<span key={`in${arriving}`} ref={piece} className={backClass} style={{ '--i': n } as CSSProperties} />)
+  for (let i = n; i > 0; i--) backs.push(<span key={i} className={backClass} style={{ '--i': i } as CSSProperties} />)
   return (
-    <span className={`ed-pile${loose ? ' loose' : ''}`} style={{ '--lean': `${lean}deg` } as CSSProperties}>
+    <span className={`ed-pile${looseShown ? ' loose' : ''}`} style={{ '--lean': `${lean}deg` } as CSSProperties}>
       {backs}
       {leaf}
     </span>

@@ -1,7 +1,7 @@
 // Shows the app-start loader in index.html only for a signed-in visit to an app
 // page. Public pages (sign-in, legal pages) paint their own content. A file,
 // not an inline script, because the CSP allows only same-origin scripts.
-// It first applies the stored appearance and contrast (theme.store.ts,
+// It first applies the stored appearance, contrast and glass (theme.store.ts,
 // 'edforge-theme'), so a reload paints the loader and the page in the right one
 // of the four themes from the first frame (L-12, FS-4). Automatic follows the
 // device: prefers-color-scheme and prefers-contrast.
@@ -17,6 +17,7 @@
     root.setAttribute('data-theme', (dark ? 'dark' : 'light') + (more ? '-more-contrast' : ''))
     root.classList.toggle('dark', dark)
     root.style.colorScheme = dark ? 'dark' : 'light'
+    if (state.glass === 'tinted' || state.glass === 'solid') root.classList.add('ef-glass-' + state.glass)
   } catch {
     // storage unavailable: the theme store applies it once the app loads
   }

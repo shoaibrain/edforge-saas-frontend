@@ -8,8 +8,9 @@
  */
 
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
-import { SAMPLE, studentNamed } from '../fixtures/sample-school'
-import { at } from '../fixtures/sample-school/day'
+import type { SectionAttendanceResponseDto, SendStaffMessageDto, StaffMessageSendDto } from '@aibrains/shared-types'
+import { SAMPLE, name, relatedId, studentNamed, studentsOf } from '../fixtures/sample-school'
+import { addDays, at, rosterDto, sectionById } from '../fixtures/sample-school/day'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { studentListItem } from '../fixtures/sample-school/students'
@@ -31,8 +32,57 @@ const EXAMS = 'academics-exams-list'
 const SCORES = 'academics-classes-marks'
 const COVER = 'academics-timetable-cover'
 const coverFails = (status = 500) => HttpResponse.json({ message: 'The cover could not be saved' }, { status })
+const ROLL = 'academics-classes-rollcall'
+const CLASSES = 'academics-classes-list'
 const scores = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/exams/:examId/scores', answer)
 const exams = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/exams', answer)
+
+const failed = (what: string) => () => HttpResponse.json({ message: `${what} could not be read` }, { status: 500 })
+const forbidden = () => HttpResponse.json({ code: 'FORBIDDEN', message: 'Permission denied' }, { status: 403 })
+
+/** One class's students and its marks. The class itself is still served in every state: each draws its name. */
+const roster = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/sections/:sectionId/students', answer)
+const marks = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/section-attendance', answer)
+const saveMarks = (answer: Parameters<typeof http.post>[1]) => http.post('/api/academics/section-attendance/bulk', answer)
+/** Nothing saved yet: the moments between the first tap and the 9:41 AM save. */
+const unmarked = marks(() => HttpResponse.json({ items: [], hasMore: false }))
+const YESTERDAY = addDays(TODAY, -1)
+/** Yesterday's marks for 8 B: everyone was in but Naomi Thompson. Today's are the school's own. */
+const yesterday = marks(({ request }) => {
+  const q = new URL(request.url).searchParams
+  const s = sectionById(q.get('sectionId'))
+  if (!s || q.get('date') !== YESTERDAY) return undefined
+  const saved = at(YESTERDAY, '09:41')
+  const items = studentsOf(s.class).map((x): SectionAttendanceResponseDto => ({
+    sectionAttendanceId: relatedId(x.id, 'a9000000'), studentId: x.id, studentName: name(x), schoolId: SAMPLE.school.id, sectionId: s.dto.sectionId, academicYearId: SAMPLE.year.id, date: YESTERDAY,
+    status: name(x) === 'Naomi Thompson' ? 'absent' : 'present', parentNotified: false, createdAt: saved, updatedAt: saved, version: 1,
+  }))
+  return HttpResponse.json({ items, hasMore: false })
+})
+
+const classes = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/sections', answer)
+/** Every read the Classes page opens with, refused. */
+const noClasses = ['/api/academics/sections', '/api/academics/sections/summary', '/api/academics/sections/grade-mismatches', '/api/academics/courses', '/api/academics/attendance/overview'].map((path) => http.get(path, forbidden))
+/** Remind, both ways the server takes it: a staff message to a class's teachers, and the attendance reminder of its next release (edforge PR 2460). */
+const reminders = [
+  http.post('/api/messages/staff', async ({ request }) => {
+    const asked = (await request.json()) as SendStaffMessageDto
+    const recipients = asked.sectionIds.flatMap((sectionId): StaffMessageSendDto['recipients'] => {
+      const staffId = sectionById(sectionId)?.dto.primaryTeacherId
+      return staffId ? [{ staffId, sections: [{ sectionId, classroomPosition: 'TeacherOfRecord' }], channel: 'in_app', status: 'delivered' }] : []
+    })
+    const reached = new Set(recipients.flatMap((r) => r.sections.map((x) => x.sectionId)))
+    const sent: StaffMessageSendDto = {
+      sendId: relatedId(asked.sectionIds[0], 'aa000000'), schoolId: asked.schoolId, subject: asked.subject, body: asked.body, sectionIds: asked.sectionIds, sectionsWithoutStaff: asked.sectionIds.filter((id) => !reached.has(id)),
+      channels: ['in_app'], recipients, counts: { delivered: recipients.length, suppressed: 0, notSent: 0 }, dryRun: false, sentAt: SAMPLE.now.iso,
+    }
+    return HttpResponse.json(sent, { status: 201 })
+  }),
+  http.post('/api/academics/approvals/nudges', async ({ request }) => {
+    const { sectionIds, date } = (await request.json()) as { sectionIds: string[]; date: string }
+    return HttpResponse.json({ results: sectionIds.map((sectionId) => ({ sectionId, status: 'queued', date, teacherId: sectionById(sectionId)?.dto.primaryTeacherId })) })
+  }),
+]
 
 /** The parent screens draw Ethan alone; only `two-children` shows both of Sarah Carter's children. */
 const onlyEthan = http.get('/api/academics/students', () => HttpResponse.json({ items: [studentListItem(studentNamed('Ethan Carter'), 'office', new Set())], hasMore: false, total: 1 }))
@@ -90,4 +140,45 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${COVER}:error`]: [http.get('/api/academics/cover-offers', ({ request }) => (new URL(request.url).searchParams.get('view') === 'free' ? coverFails() : undefined))],
   [`${COVER}:loading`]: [http.get('/api/academics/cover-offers', held)],
   [`${COVER}:no-access`]: [http.get('/api/academics/cover-offers', () => HttpResponse.json({ code: 'COVER_LEADERS_ONLY', message: 'Only leaders can arrange cover' }, { status: 403 }))],
+  // Grade 8 B at 9:41 AM or later: the school's own marks are the saved roll (Owen Wright late at 9:36 AM, Simon Myers absent).
+  [`${ROLL}:default`]: [],
+  [`${ROLL}:saved`]: [],
+  [`${ROLL}:reason`]: [],
+  [`${ROLL}:changing`]: [],
+  // Math in 9 B, which nobody has marked yet.
+  [`${ROLL}:period`]: [],
+  // The capture cuts the network once the roll is read.
+  [`${ROLL}:offline`]: [],
+  [`${ROLL}:notes`]: [yesterday],
+  [`${ROLL}:cancel-ask`]: [unmarked],
+  [`${ROLL}:saving`]: [unmarked, saveMarks(held)],
+  [`${ROLL}:save-error`]: [unmarked, saveMarks(failed('Attendance'))],
+  [`${ROLL}:empty`]: [
+    unmarked,
+    roster(({ params }) => {
+      const s = sectionById(params.sectionId)
+      return s && HttpResponse.json({ ...rosterDto(s), students: [], totalCount: 0 })
+    }),
+  ],
+  [`${ROLL}:error`]: [roster(failed('The class list'))],
+  [`${ROLL}:no-access`]: [roster(forbidden), marks(forbidden)],
+  [`${ROLL}:loading`]: [roster(held)],
+
+  [`${CLASSES}:default`]: [],
+  [`${CLASSES}:not-marked`]: [],
+  // The approved screen draws `big` with the same 26 classes.
+  [`${CLASSES}:big`]: [],
+  [`${CLASSES}:to-fix`]: [],
+  [`${CLASSES}:fix-confirm`]: [],
+  [`${CLASSES}:fix-move`]: [],
+  [`${CLASSES}:searched`]: [],
+  [`${CLASSES}:no-match`]: [],
+  [`${CLASSES}:grade-menu`]: [],
+  [`${CLASSES}:grade-picked`]: [],
+  [`${CLASSES}:offline`]: [],
+  [`${CLASSES}:reminded`]: reminders,
+  [`${CLASSES}:empty`]: [classes(() => HttpResponse.json({ items: [], hasMore: false, total: 0 })), http.get('/api/academics/courses', () => HttpResponse.json({ items: [], hasMore: false, total: 0 }))],
+  [`${CLASSES}:error`]: [classes(failed('Classes'))],
+  [`${CLASSES}:no-access`]: noClasses,
+  [`${CLASSES}:loading`]: [classes(held)],
 }
