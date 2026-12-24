@@ -48,4 +48,18 @@ the Who field could offer families to search. The families are now read the firs
 is used (e2e/tests/finance/who-families-lazy.spec.ts holds it). Both pass at real scale; budgets
 unchanged.
 
+Fixed 23 Dec (nightly only): year-planner "Academics › Setup lists the one School setup entry" waited
+for a School setup link in the Academics sidebar. The approved design 2.0 moves School setup into
+Settings (decision `setup-in-settings`), and the new frame's Academics sidebar is Overview, Students,
+Classes and Exams, as drawn. The test was out of date: it now holds that the sidebar carries no School
+setup link and that the page lists its four steps.
+
+Restored 23 Dec: the `/home#principal-teacher` request budget row. It was phone 16, tablet 18, desktop
+18 until 18 Dec, when an `E2E_BUDGET_WRITE` rewrite (cb88ea3) dropped it: the writer kept only the
+BUDGET_ROUTES rows. With no row, "/home stays within /home#principal-teacher" failed every nightly
+("budget none"). The row is back at the measured number, phone 21, tablet 22, desktop 22 (parity and
+large alike; the teacher lens has since added the bell schedule, the teacher's own timetable and their
+students' count). The writer now keeps every row it does not measure; no other row was lost. The new
+teacher Today gets its own row at 16/18/18 or lower when it lands (coordinator ruling, 23 Dec).
+
 Flaky but passing on retry (not quarantined; CI retries twice): rbac-sidebar "VicePrincipal sees…" and "Counselor sees…" at 820 px.
