@@ -52,6 +52,18 @@ describe('why a student matched', () => {
     expect(search().filter((h) => h.kind === 'student').map((h) => h.detail)).toEqual(['8 B · Parent: Maya Carter', '8 B · Parent: Maya Carter', '8 B'])
   })
 
+  it('gives two students of one name only their own parent', () => {
+    rows.splice(0, rows.length, student('sA', 'Sam Lee'), student('sB', 'Sam Lee'),
+      row({ id: 'g1', kind: 'contact', title: 'Maya Diaz', subtitle: 'Guardian of Sam Lee', open: { studentId: 'sB' } }))
+    expect(search().filter((h) => h.kind === 'student').map((h) => h.detail)).toEqual(['8 B', '8 B · Parent: Maya Diaz'])
+  })
+
+  it('names only a parent whose own name holds the words', () => {
+    rows.splice(0, rows.length, student('s1', 'Ethan Carter'),
+      row({ id: 'g2', kind: 'contact', title: 'John Smith', subtitle: 'Guardian of Ethan Carter, Maya Smith', open: { studentId: 's1' } }), parent)
+    expect(search()[0].detail).toBe('8 B · Parent: Maya Carter')
+  })
+
   it('names nobody when this search returned no parent for the student', () => {
     rows.splice(0, rows.length, student('s9', 'Ethan Carter'))
     expect(search()[0].detail).toBe('8 B')

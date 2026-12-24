@@ -63,22 +63,29 @@ function matchesItself(row: SearchRow, term: string): boolean {
   return [row.title, `${parts[0]} ${parts[parts.length - 1]}`, row.student?.studentNumber ?? ''].some((text) => plain(text).includes(term))
 }
 
-/** A parent's row names their children ("Guardian of A B, C D and 2 more") and opens on the first. */
-function names(contact: SearchRow, student: SearchRow): boolean {
-  if (contact.open.studentId === student.open.studentId) return true
-  const parts = student.title.split(/\s+/)
-  const children = (contact.subtitle ?? '').replace(/^Guardian of /, '').replace(/ and \d+ more$/, '').split(', ')
-  return children.includes(`${parts[0]} ${parts[parts.length - 1]}`)
+const firstAndLast = (title: string) => {
+  const parts = title.split(/\s+/)
+  return `${parts[0]} ${parts[parts.length - 1]}`
 }
+
+/** A parent's row names their children: "Guardian of A B, C D and 2 more". */
+const childrenOf = (contact: SearchRow) => (contact.subtitle ?? '').replace(/^Guardian of /, '').replace(/ and \d+ more$/, '').split(', ')
 
 /**
  * The parent a student row was found through, when the student's own name and
  * number don't hold the words. Read only from the parents this person's search
- * returned, so no one is named who couldn't be seen.
+ * returned, and only one whose own name holds the words. The row's id decides;
+ * a name does only when every student of that name is this one row.
  */
-function foundThrough(row: SearchRow, contacts: readonly SearchRow[], term: string): string | null {
+function foundThrough(row: SearchRow, contacts: readonly SearchRow[], students: readonly SearchRow[], allStudents: boolean, term: string): string | null {
   if (row.kind !== 'student' || matchesItself(row, term)) return null
-  return contacts.find((c) => names(c, row))?.title ?? null
+  const words = term.split(' ')
+  const held = contacts.filter((c) => words.every((word) => plain(c.title).includes(word)))
+  const byId = held.find((c) => c.open.studentId === row.open.studentId)
+  if (byId) return byId.title
+  const name = firstAndLast(row.title)
+  if (!allStudents || students.filter((s) => firstAndLast(s.title) === name).length !== 1) return null
+  return held.find((c) => childrenOf(c).includes(name))?.title ?? null
 }
 
 function hitOf(row: SearchRow, w: Words): SearchHit | null {
@@ -132,10 +139,13 @@ export function useSchoolRecords(about: Understood, enabled: boolean, again: str
         return group?.state === 'ready' ? group.rows : []
       })
       const contacts = found.filter((r) => r.kind === 'contact')
+      const students = found.filter((r) => r.kind === 'student')
+      const group = s.groups.students
+      const allStudents = group?.state === 'ready' && !group.hasMore
       return found.flatMap((r) => {
         const hit = hitOf(r, { money, late: (count) => t('search.daysLate', { count }) })
         if (!hit) return []
-        const parent = foundThrough(r, contacts, plain(asked))
+        const parent = foundThrough(r, contacts, students, allStudents, plain(asked))
         return parent ? { ...hit, detail: [hit.detail, t('search.viaParent', { name: parent })].filter(Boolean).join(' · ') } : hit
       })
     }
