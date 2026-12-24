@@ -125,8 +125,9 @@ export const landmarks = (ignore) => {
   const tabs = page('[role=tab]').filter((el) => !el.closest('[role=dialog]'))
   const segments = page('[role=radiogroup] [role=radio], [role=radiogroup] [aria-checked]').filter((el) => !el.closest('[role=dialog]') && !el.closest('form, fieldset'))
   const sheets = all(document.body, '[role=dialog], [role=alertdialog], dialog[open]')
-  // A calendar event is a row of school data too (G-10): the design's .cal-ev / .cal-mc, the build's [data-item].
-  const inRow = (el) => !!el.closest('tbody tr, [role=row], [data-row-id], [role=listitem], li, .cal-ev, .cal-mc, [data-item]') && !el.closest('th, [role=columnheader]')
+  // A calendar item is a row of school data too (G-10): the build marks every one [data-item]; the
+  // design names them by view (month cell, event, Schedule row, own day, all-day chip, Day items, class wall).
+  const inRow = (el) => !!el.closest('tbody tr, [role=row], [data-row-id], [role=listitem], li, [data-item], .cal-mc, .cal-ev, .cal-ag, .cal-orow, .cal-chip, .bd-ev, .bd-ad, .cal-exr, .cal-cc') && !el.closest('th, [role=columnheader]')
   const wordRoots = [main, ...sheets]
   const fixed = wordRoots.flatMap((root) => all(root, 'h1, h2, h3, button, [role=button], [role=tab], [aria-pressed], th, [role=columnheader], [role=status], [role=alert]'))
     .filter((el, i, a) => a.indexOf(el) === i && !inRow(el) && !el.closest('nav, .dock, [data-dock], [role=navigation]'))
