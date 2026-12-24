@@ -141,7 +141,9 @@ describe('MonthView', () => {
     const today = screen.getByRole('button', { name: /15 Mangsir 2083/ })
     today.focus()
     fireEvent.keyDown(today, { key: 'PageDown' })
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: /15 Poush 2083/ })))
+    // A role query on a month takes long enough on a busy runner to spend waitFor's whole second, so poll without one.
+    await waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toMatch(/15 Poush 2083/))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /15 Poush 2083/ }))
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
