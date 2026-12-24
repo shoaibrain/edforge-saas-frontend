@@ -520,3 +520,4 @@ export * from './components/calendar/views'
 
 // Icons the approved design draws differently from the installed lucide: import these three from here.
 export * from './components/icons'
+export { ChoiceChips, type ChoiceChip, type ChoiceChipsProps } from './components/forms'
