@@ -124,7 +124,7 @@ export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'pr
   const view = useMemo<LeaderTodayView>(() => {
     // A disabled read can still hold another page's cached answer: money shows only where this person sees it.
     const office = canMoney && persona === 'admin'
-    const need = office ? lateBillsNeed(late.count, late.amount, money, oldest.data?.items[0]?.daysLate) : null
+    const need = office ? lateBillsNeed(late.count, late.amount, money, oldest.data?.items?.[0]?.daysLate) : null
     const desk = office && till ? counterWords({ count: till.totalCount, total: till.netCollected, asOf: now, latest: office ? latestOf(latest.data?.items, settings.timezone ?? undefined) : [] }, money) : null
     return {
       loading: day.state === 'loading' || enrolled.state === 'loading',
