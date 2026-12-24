@@ -15,7 +15,7 @@
  */
 
 import type { Page } from '@playwright/test'
-import { SAMPLE, classByKey, schoolDto, sessionPermissions, sessionPersona, sessionProfile, staffNamed, studentNamed, workspaceSettingsDto } from '../../test-utils/fixtures/sample-school'
+import { SAMPLE, classByKey, schoolDto, sessionPermissions, sessionPersona, sessionProfile, staffNamed, studentNamed } from '../../test-utils/fixtures/sample-school'
 import { lessonSectionDto, lessonsOf } from '../../test-utils/fixtures/sample-school/day'
 import { PERIOD_ROLL } from '../../test-utils/fixtures/sample-school/drawn'
 import { sampleSchoolHandlers } from '../../test-utils/mocks/sample-school'
@@ -97,7 +97,6 @@ export async function mockSampleSchool(page: Page, opts: { persona: string; /** 
     schools: [school.id, ...SAMPLE.otherSchools.map((o) => o.id)],
     activeSchoolYear: SAMPLE.year.id,
   }))
-  await gets(page, '**/api/tenants/*/settings**', workspaceSettingsDto)
   await gets(page, '**/api/schools?**', () => ({
     items: [
       schoolDto(),
