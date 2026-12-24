@@ -1517,7 +1517,12 @@ function PhoneRows<Row>({
                 data-index={k}
                 ref={measure}
               >
-                <h3 className="mx-1 mb-1.5 mt-3.5 text-phone-footnote font-semibold leading-4.5 text-text-primary">
+                <h3
+                  className={cn(
+                    "mx-1 mb-1.5 text-phone-footnote font-semibold leading-4.5 text-text-primary",
+                    k === 0 ? "mt-1.5" : "mt-3.5",
+                  )}
+                >
                   <GroupLabel g={e.g} />
                 </h3>
               </div>
@@ -1574,7 +1579,13 @@ function PhoneRows<Row>({
             className="mb-3"
           >
             {g.label && (
-              <h3 className="mx-1 mb-1.5 mt-3.5 text-phone-footnote font-semibold leading-4.5 text-text-primary">
+              <h3
+                className={cn(
+                  "mx-1 mb-1.5 text-phone-footnote font-semibold leading-4.5 text-text-primary",
+                  // The frame's 14px top margin collapses with the line's 8px; here they add, so the first label takes 6.
+                  k === 0 ? "mt-1.5" : "mt-3.5",
+                )}
+              >
                 <GroupLabel g={g} />
               </h3>
             )}
