@@ -15,13 +15,14 @@ import type {
   StaffSummaryDto,
   TransportRouteResponseDto,
 } from '@aibrains/shared-types'
-import { readDomainCode, retryTransient } from '../errors'
+import { readApiError, readDomainCode, retryTransient } from '../errors'
 import { useFeatureSwitches, type FeatureKey } from '../features'
 import { apiGet } from '../index'
 import {
   approvalsWaiting,
   attendanceToday,
   boarders,
+  familiesEnrolled,
   homeroomClasses,
   riders,
   staffAway,
@@ -41,6 +42,7 @@ interface Access {
 
 export const countKeys = {
   enrollment: (schoolId: Id, yearId: Id) => ['home', 'enrollment-fallback', schoolId, yearId] as const,
+  families: (schoolId: Id, yearId: Id) => ['home', 'families', schoolId, yearId] as const,
   staffSummary: (schoolId: Id) => ['staff', 'summary', schoolId] as const,
   attendanceOverview: (schoolId: Id, yearId: Id, date: string) => ['home', 'attendance-overview', schoolId, yearId, date] as const,
   approvalsInbox: (schoolId: Id) => ['approvals-inbox', schoolId] as const,
@@ -72,6 +74,22 @@ export function useStudentsEnrolled(schoolId: Id, academicYearId: Id, { canRead 
     retry,
   })
   return useMemo(() => read({ data, error }, canRead, studentsEnrolled), [data, error, canRead])
+}
+
+/**
+ * The server answers the leaders and the accountant only, so a 403 is off, as `canRead`
+ * false is. So is a server that doesn't have the count yet and refuses `include=families`.
+ */
+export function useFamiliesEnrolled(schoolId: Id, academicYearId: Id, { canRead = true }: Access = {}): Figure {
+  const { data, error } = useQuery({
+    queryKey: countKeys.families(schoolId, academicYearId),
+    queryFn: () => apiGet<{ familyCount?: number }>('/academics/dashboard/overview', { schoolId, academicYearId, include: 'families' }, quiet),
+    enabled: canRead && !!schoolId && !!academicYearId,
+    staleTime: SLOW_MS,
+    retry,
+  })
+  const refused = !!error && (readApiError(error).status === 403 || readDomainCode(error) === 'DASHBOARD_INCLUDE_INVALID')
+  return useMemo(() => read({ data, error }, canRead && !refused, familiesEnrolled), [data, error, canRead, refused])
 }
 
 export interface StaffToday {
