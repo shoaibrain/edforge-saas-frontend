@@ -4,8 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type * as Hooks from '@edforge/api-client/hooks'
 // Alder Ridge School at 10:48 AM, Wednesday February 10 2027: the admin's Today (admin23 dump).
 const attendance = vi.hoisted(() => ({ notMarked: 26, quiet: false }))
-const flags = vi.hoisted(() => ({ sample: false }))
-vi.mock('@edforge/abac', () => ({ usePermissionCheck: () => () => true, useAcadFlag: () => flags.sample }))
+vi.mock('@edforge/abac', () => ({ usePermissionCheck: () => () => true }))
 vi.mock('@edforge/api-client/hooks', async (orig) => {
   const real = await orig<typeof Hooks>()
   return {
@@ -112,18 +111,6 @@ describe('LeaderPage (admin)', () => {
 })
 
 describe('LeaderPage (principal)', () => {
-  it('draws the buttons with no page behind them only where their flags are on', () => {
-    const nowhere = (to: string) => (to.startsWith('timetable') || to.startsWith('send-to') || to === 'exam' ? null : `/${to}`)
-    const names = ['Find a cover', 'Message parents', 'Assign 4 teachers']
-    const { unmount } = render(<LeaderPage persona="principal" schoolId="s" href={nowhere} />)
-    for (const name of names) expect(screen.queryByRole('link', { name })).not.toBeInTheDocument()
-    unmount()
-    flags.sample = true
-    render(<LeaderPage persona="principal" schoolId="s" href={nowhere} />)
-    for (const name of names) expect(screen.getByRole('link', { name })).toHaveAttribute('href', '#')
-    flags.sample = false
-  })
-
   it('draws Staff away in place of the counter, each row opening the person', () => {
     render(<LeaderPage persona="principal" schoolId="s" href={(to, p) => `/${to}${p?.staffId ? `/${p.staffId}` : ''}`} />)
     expect(screen.getByRole('heading', { name: 'Staff away' })).toBeInTheDocument()

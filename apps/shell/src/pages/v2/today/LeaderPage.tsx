@@ -3,9 +3,9 @@
  * records: reads in, LeaderTodayView out, drawn by LeaderToday on the
  * Overview kit. What isn't read stays off; what can't be read says so.
  */
-import { useCallback, useMemo, useRef, type ReactNode } from 'react'
+import { useMemo, useRef, type ReactNode } from 'react'
 import { Banknote, CalendarPlus, FileText, MessageSquare, UserPlus, Users } from 'lucide-react'
-import { useAcadFlag, usePermissionCheck } from '@edforge/abac'
+import { usePermissionCheck } from '@edforge/abac'
 import { Avatar, OfflineBanner, OverviewPill, buttonVariants, useOnlineStatus } from '@edforge/ui'
 import { useAttendanceToday, useStaffToday, useStudentsEnrolled, known } from '@edforge/api-client/hooks'
 import { schoolToday, weekDays } from '@edforge/date-utils'
@@ -100,15 +100,7 @@ const PARTS: TodayParts = {
   Filled: ({ to, children }) => <a className={buttonVariants({ variant: 'filled', className: 'touch:text-base phone:text-base' })} href={to}>{children}</a>,
 }
 
-export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admin' | 'principal' | 'vice-principal'; schoolId: string; href: PlaceHref }) {
-  const findCover = useAcadFlag('acadTodayFindCover')
-  const messageParents = useAcadFlag('acadTodayMessageParents')
-  const assignWriters = useAcadFlag('acadTodayAssignWriters')
-  // A part with no page behind it is drawn only where its flag is on (the capture build), and leads nowhere there.
-  const href = useCallback<PlaceHref>((to, params) => {
-    const drawn = (to === 'timetable/cover' && findCover) || (to === 'send-to-families/notice' && messageParents) || (to === 'exam' && assignWriters)
-    return placed(to, params) ?? (drawn ? '#' : null)
-  }, [placed, findCover, messageParents, assignWriters])
+export function LeaderPage({ persona, schoolId, href }: { persona: 'admin' | 'principal' | 'vice-principal'; schoolId: string; href: PlaceHref }) {
   const check = usePermissionCheck()
   const settings = useSettings()
   const today = schoolToday(settings.timezone)
