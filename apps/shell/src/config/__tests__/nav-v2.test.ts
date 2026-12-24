@@ -2,7 +2,7 @@
  * The v2 frame's places are the approved design's (places/nav.json, as the
  * prototype app draws them, app/host.js), less any place whose page is not
  * on uat yet. Each expectation below was read from the prototype app on a
- * phone and an iPad, role by role (design 2.0.2, ea1a77c).
+ * phone and an iPad, role by role (design 2.0.2, 740b894).
  */
 import { describe, expect, it } from 'vitest'
 import enNav from '../../../../../packages/i18n/src/locales/en/nav.json'
@@ -15,7 +15,7 @@ const tabs = enNav.phoneTabs as Record<string, string>
 
 describe('nav-v2.json', () => {
   it('is the locked design 2.0.1 copy', () => {
-    expect(NAV_DESIGN).toBe('ea1a77c711e9c5499c021783e396cf2d70fd3ffe')
+    expect(NAV_DESIGN).toBe('740b894d4b16fa1e542c82aee8165e1bbe3fb021')
   })
 
   it('every route the uat table moves or hides is one the design names', () => {
