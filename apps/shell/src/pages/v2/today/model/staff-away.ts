@@ -4,8 +4,6 @@
  * in. A reason the design doesn't word (anything but training) stays private:
  * sick and personal leave show only their kind.
  */
-import { clock } from './words'
-
 export interface AwayLeave {
   staffId: string
   staffName: string
@@ -44,10 +42,9 @@ const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday
 const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const utc = (d: string) => new Date(`${d}T00:00:00Z`)
 const nextDay = (d: string) => new Date(utc(d).getTime() + 86_400_000).toISOString().slice(0, 10)
-const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5))
 
 function why(l: AwayLeave): string {
-  const part = l.durationType === 'half_day_am' ? ', this morning' : l.durationType === 'half_day_pm' ? ', this afternoon' : ''
+  const part = l.durationType === 'half_day_pm' ? ', this afternoon' : ''
   if (l.leaveType === 'sick') return `Off sick${part}`
   if (l.leaveType === 'professional_development') return l.reason?.trim() || 'Training'
   if (l.leaveType === 'personal') return `Personal${part}`
@@ -65,14 +62,6 @@ function backOn(endDate: string, today: string, schoolDays: ReadonlySet<string> 
   return `back ${WEEKDAY[day.getUTCDay()]}, ${MONTH[day.getUTCMonth()]} ${day.getUTCDate()}`
 }
 
-/** Morning leave ends at the first period from the middle of the school day. */
-function inAt(bell: readonly { startTime: string; endTime: string }[]): string | null {
-  if (bell.length === 0) return null
-  const mid = (minutes(bell[0].startTime) + minutes(bell[bell.length - 1].endTime)) / 2
-  const first = bell.find((p) => minutes(p.startTime) >= mid)
-  return first ? `in at ${clock(first.startTime)}` : null
-}
-
 const subjectOf = (title?: string) => title?.split(' · ')[1]?.trim() || undefined
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
@@ -83,13 +72,13 @@ export function staffAwayView(o: {
   notIn: readonly StaffName[]
   staff: ReadonlyMap<string, StaffName>
   schoolDays?: ReadonlySet<string>
-  bell: readonly { startTime: string; endTime: string }[]
   inToday?: { in: number; of: number }
 }): StaffAwayView | null {
   const away = o.away.filter((l) => l.startDate <= o.today && o.today <= l.endDate)
   if (away.length === 0 && o.notIn.length === 0) return null
   const rows: StaffAwayRow[] = away.map((l) => {
-    const back = l.durationType === 'half_day_am' && l.endDate === o.today ? inAt(o.bell) : backOn(l.endDate, o.today, o.schoolDays)
+    // The server keeps no return time for a half day, so a morning off says only that.
+    const back = l.durationType === 'half_day_am' && l.endDate === o.today ? 'away this morning' : backOn(l.endDate, o.today, o.schoolDays)
     return { key: `away-${l.staffId}`, staffId: l.staffId, name: l.staffName, sub: back ? `${why(l)} · ${back}` : why(l), subject: subjectOf(o.staff.get(l.staffId)?.title) }
   })
   for (const p of o.notIn) rows.push({ key: `not-in-${p.staffId}`, staffId: p.staffId, name: p.name, sub: 'Not signed in yet', warning: true, subject: subjectOf(p.title) })

@@ -8,7 +8,6 @@ import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useStaffAttendance, useStaffLeave, useStaffList, useStaffSummary } from '@edforge/api-client/hooks'
 import { getCalendarDates } from '@/services/calendar.service'
-import { useClassPeriods } from '../../../hooks/useClassPeriods'
 import { staffAwayView, type StaffAwayView, type StaffName } from './model/staff-away'
 
 const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
@@ -20,7 +19,6 @@ export function useStaffAway(schoolId: string, today: string, { canRead }: { can
   const marks = useStaffAttendance(schoolId, { from: today, to: today }, { canRead })
   const staff = useStaffList(schoolId, {}, { canRead })
   const summary = useStaffSummary(schoolId, { canRead })
-  const bell = useClassPeriods(schoolId, canRead)
   const last = away.data?.items.reduce((m, l) => (l.endDate > m ? l.endDate : m), today) ?? today
   const until = addDays(last, 31)
   const days = useQuery({
@@ -50,9 +48,8 @@ export function useStaffAway(schoolId: string, today: string, { canRead }: { can
       notIn,
       staff: names,
       schoolDays,
-      bell: [...(bell.data?.items ?? [])].sort((a, b) => a.startTime.localeCompare(b.startTime)),
       inToday: s && s.notSignedInToday !== undefined ? { in: s.total - s.notSignedInToday, of: s.total } : undefined,
     })
     return { state: 'ready', view }
-  }, [canRead, away, marks, staff, summary, days.data, bell.data, today])
+  }, [canRead, away, marks, staff, summary, days.data, today])
 }
