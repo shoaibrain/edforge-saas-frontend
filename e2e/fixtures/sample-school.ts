@@ -58,7 +58,7 @@ export async function mockSampleSchool(page: Page, opts: { persona: string; /** 
   const school = SAMPLE.school
 
   await page.clock.setFixedTime(new Date(opts.now ?? SAMPLE.now.iso))
-  await serveHandlers(page, sampleSchoolHandlers({ persona: opts.persona, drawn: true }), { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/[^/]+$|schools$)/.test(url.pathname) })
+  await serveHandlers(page, sampleSchoolHandlers({ persona: opts.persona, drawn: true, now: opts.now }), { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/[^/]+$|schools$)/.test(url.pathname) })
 
   if (opts.persona === 'visitor') {
     // Signed out: the seeded session is taken away before the app reads it.
