@@ -13,7 +13,7 @@ import { SAMPLE, name, relatedId, studentNamed, studentsOf } from '../fixtures/s
 import { addDays, at, rosterDto, sectionById } from '../fixtures/sample-school/day'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
-import { studentListItem } from '../fixtures/sample-school/students'
+import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
 import { childBus, tripAt } from '../fixtures/sample-school/transport'
 import { PAID_RECEIPT, refundedPayment, voidedPayment } from '../fixtures/sample-school/receipts'
 import { scoresAsked } from './sample-school'
@@ -38,6 +38,19 @@ const DRIVER = 'people-transport-driver-trip'
 const PARENT = 'people-transport-parent-bus'
 const EXAMS = 'academics-exams-list'
 const SCORES = 'academics-classes-marks'
+const STUDENTS = 'academics-students-list'
+const students = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/students', answer)
+/**
+ * The admin's list as it was saved before the connection went: the first read answers with every
+ * student and says there is more, and the read of the rest finds no network.
+ */
+const savedThenOffline = students(({ request }) => {
+  const url = new URL(request.url)
+  if (url.searchParams.get('cursor')) return HttpResponse.error()
+  const include = new Set((url.searchParams.get('include') ?? '').split(',').filter(Boolean))
+  const rows = [...studentsListed('leader').map((s) => studentListItem(s, 'leader', include)), ...secondRecords(include)]
+  return HttpResponse.json({ items: rows, hasMore: true, lastEvaluatedKey: String(rows.length), total: rows.length })
+})
 const ROLL = 'academics-classes-rollcall'
 const CLASSES = 'academics-classes-list'
 const scores = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/exams/:examId/scores', answer)
@@ -127,6 +140,15 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${EXAMS}:empty`]: [exams(() => HttpResponse.json({ items: [], hasMore: false }))],
   [`${EXAMS}:error`]: [exams(() => HttpResponse.json({ message: 'Exams could not be read' }, { status: 500 }))],
   [`${EXAMS}:loading`]: [exams(held)],
+
+  [`${STUDENTS}:default`]: [],
+  [`${STUDENTS}:to-fix`]: [],
+  [`${STUDENTS}:enrollments`]: [],
+  [`${STUDENTS}:empty`]: [students(() => HttpResponse.json({ items: [], hasMore: false, total: 0 }))],
+  [`${STUDENTS}:error`]: [students(() => HttpResponse.json({ message: 'Students could not be read' }, { status: 500 }))],
+  [`${STUDENTS}:no-access`]: [students(() => HttpResponse.json({ message: 'Forbidden' }, { status: 403 }))],
+  [`${STUDENTS}:loading`]: [students(held)],
+  [`${STUDENTS}:offline`]: [savedThenOffline],
 
   [`${SCORES}:default`]: [],
   [`${SCORES}:empty`]: [scores(() => HttpResponse.json({ items: [], hasMore: false }))],
