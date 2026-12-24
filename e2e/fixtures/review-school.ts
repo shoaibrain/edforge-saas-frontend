@@ -22,6 +22,7 @@ import { academicsScenario, scenarioNames as academicsNames } from '../../test-u
 import { peopleScenarios } from '../../test-utils/mocks/people/scenarios'
 import { createPeopleHandlers } from '../../test-utils/mocks/people/handlers'
 import { financeHandlers, financeScenarios } from '../../test-utils/scenarios/finance'
+import { calendarScenario } from '../../test-utils/scenarios/calendar'
 import { familyTodayScenarios } from '../../test-utils/scenarios/family-today'
 import { reviewWorld } from '../../test-utils/fixtures/finance-review'
 import { REVIEW_NOW } from '../../test-utils/fixtures/review-school'
@@ -58,6 +59,7 @@ export function reviewScenario(name: string): RequestHandler[] | undefined {
   if (name.startsWith('finance-')) return financeScenarios[name]
   if (name.startsWith('people-')) return peopleScenarios[name]
   if (name.startsWith('shell-today-parent')) return familyTodayScenarios[name]
+  if (name.startsWith('shell-calendar:')) return calendarScenario(name)
   // The office Today reads the review school's defaults below; it has no handlers of its own yet.
   if (name === 'shell-today-today:default') return []
   return undefined

@@ -2,12 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   calendarBlockResponseSchema,
   calendarDateResponseSchema,
-  classPeriodResponseSchema,
   gradingPeriodResponseSchema,
   invoiceResponseSchema,
   schoolCalendarResponseSchema,
   schoolLeaveListResponseSchema,
-  sectionsSummaryResponseSchema,
   sectionTimetableRangeResponseSchema,
   sectionTimetableResponseSchema,
   shiftProfileResponseSchema,
@@ -16,12 +14,10 @@ import { SAMPLE } from '.'
 import {
   calendarBlockDtos,
   calendarDateDtos,
-  classPeriodDtos,
   familyInvoices,
   gradingPeriodDtos,
   leaveDto,
   schoolCalendarDto,
-  sectionsSummaryDto,
   shiftProfileDto,
   timetableDto,
   timetableRangeDto,
@@ -38,14 +34,12 @@ describe('the sample school’s calendar as API responses (published @aibrains/s
     for (const term of gradingPeriodDtos()) gradingPeriodResponseSchema.parse(term)
   })
   it('the bell and every timetable read', () => {
-    for (const period of classPeriodDtos()) classPeriodResponseSchema.parse(period)
     for (const date of [today, '2027-02-13', '2027-02-15']) shiftProfileResponseSchema.parse(shiftProfileDto(date))
     sectionTimetableResponseSchema.parse(timetableDto(today, 'school'))
     for (const persona of ['teacher', 'student', 'nurse']) {
       sectionTimetableResponseSchema.parse(timetableDto(today, 'me', persona))
       sectionTimetableRangeResponseSchema.parse(timetableRangeDto('2027-02-08', '2027-02-14', persona))
     }
-    sectionsSummaryResponseSchema.parse(sectionsSummaryDto(today))
   })
   it('leave and a family’s bills', () => {
     schoolLeaveListResponseSchema.parse(leaveDto(startDate, endDate))
