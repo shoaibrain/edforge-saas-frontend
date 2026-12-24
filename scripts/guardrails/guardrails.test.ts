@@ -8,6 +8,7 @@ import {
   findColourLiteralClasses,
   findFirstPerson,
   findGradientClasses,
+  findLoopingSkeletonClasses,
   findHonorifics,
   findLegacyStatusChips,
   findLegacySelects,
@@ -125,6 +126,13 @@ describe('style matchers', () => {
     expect(findGradientClasses('rounded bg-gradient-to-br from-a to-b')).toEqual(['bg-gradient-to-br'])
     expect(findGradientClasses('hover:bg-linear-to-t')).toEqual(['bg-linear-to-t'])
     expect(findGradientClasses('bg-surface')).toEqual([])
+  })
+
+  it('finds looping skeletons', () => {
+    expect(findLoopingSkeletonClasses('h-4 animate-pulse rounded')).toHaveLength(1)
+    expect(findLoopingSkeletonClasses('v2-skeleton-pulse h-3')).toEqual(['v2-skeleton-pulse'])
+    expect(findLoopingSkeletonClasses('animate-shimmer')).toEqual(['animate-shimmer'])
+    expect(findLoopingSkeletonClasses('animate-spin bg-tertiary')).toEqual([])
   })
 
   it('finds text-tertiary on an opaque background-tertiary in the same state', () => {
