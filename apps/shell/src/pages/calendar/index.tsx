@@ -16,12 +16,13 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarPlus, Layers } from 'lucide-react'
+import { CalendarPlus, Layers, Plus } from 'lucide-react'
 import {
   CalendarShell,
   CalendarToolbar,
   EmptyState,
   IconButton,
+  Button,
   KeyboardHelp,
   LayerList,
   MiniMonth,
@@ -34,6 +35,8 @@ import {
   type CalendarLayer,
 } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
+import { PlainInput } from '@edforge/ui/forms'
+import { useTouchWide } from '../../hooks/useTouchWide'
 import { usePermissionCheck } from '@edforge/abac'
 import { academicYearLabel, addIsoDays, bsOf, bsRange, bsToAD, getDaysInBSMonth, useSchoolToday, weekDays, type CalendarCell } from '@edforge/date-utils'
 import { useAuthStore } from '../../stores/auth.store'
@@ -105,9 +108,11 @@ function EventSheet({ event, onClose }: { event: LayeredEvent | null; onClose: (
   )
 }
 
-export default function CalendarPage() {
+export default function CalendarPage({ onAddEvent }: { onAddEvent?: () => void }) {
   const search = useSearch({ strict: false }) as CalendarSearch
   const navigate = useNavigate()
+  // On an iPad the dock carries Add an event.
+  const touchWide = useTouchWide()
   const text = usePageText()
   const { t } = useTranslation('calendar')
   const { t: tNav } = useTranslation('nav')
@@ -489,7 +494,7 @@ export default function CalendarPage() {
   }
 
   const searchField = (
-    <input
+    <PlainInput
       ref={searchRef}
       type="search"
       value={query}
@@ -539,7 +544,17 @@ export default function CalendarPage() {
             view={view}
             views={['day', 'week', 'month', 'schedule', 'year']}
             onViewChange={(v) => go({ view: v as CalendarPageView })}
-            search={searchField}
+            search={
+              <div className="flex flex-wrap items-center gap-2">
+                {searchField}
+                {onAddEvent && !touchWide && (
+                  <Button variant="secondary" onClick={onAddEvent}>
+                    <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                    {t('dockAdd')}
+                  </Button>
+                )}
+              </div>
+            }
           />
         }
       >

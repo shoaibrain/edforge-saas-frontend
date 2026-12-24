@@ -31,7 +31,7 @@ export default function CalendarScreen() {
   )
   return (
     <>
-      <CalendarPage />
+      <CalendarPage onAddEvent={writesHere ? () => setAdding(true) : undefined} />
       {adding && writesHere && <NewEventSheet schoolId={activeSchoolId} onClose={() => setAdding(false)} />}
     </>
   )
