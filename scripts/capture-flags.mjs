@@ -10,6 +10,7 @@
  *
  * The sample school's tenant id is a fixed id of the test data (sample-school.json), not a live tenant.
  */
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -24,6 +25,9 @@ export const TURBO_FLAGS = '--env-mode=loose --cache=local:,remote:'
 export function sampleTenantId(repo = REPO) {
   return JSON.parse(readFileSync(join(repo, 'test-utils/fixtures/sample-school/sample-school.json'), 'utf8')).tenant.id
 }
+
+/** The hash the app is given for a tenant (packages/config/src/tenant-hash.ts tenantHash). */
+export const tenantHash = (id) => createHash('sha256').update(`edforge-internal-tenant:${id}`, 'utf8').digest('hex')
 
 /** One shell word, single-quoted, since build-deploy.sh evals what `env` prints. */
 export const shellQuote = (v) => `'${String(v).replaceAll("'", `'\\''`)}'`
@@ -44,15 +48,16 @@ function* files(dir) {
   }
 }
 
-/** Problems with a built output: a real-API build must carry neither the sample school's id nor the note. */
+/** Problems with a built output: a real-API build must carry neither the sample school (its id or its hash) nor the note. */
 export function check(dir, env, sample = sampleTenantId()) {
   if (isMockedBuild(env)) return []
   const out = []
   if ((env.VITE_INTERNAL_TENANT_IDS ?? '').includes(sample)) out.push('VITE_INTERNAL_TENANT_IDS names the sample school in a build for a real API')
   if (existsSync(join(dir, NOTE))) out.push(`${NOTE} is in a build for a real API`)
+  const hash = tenantHash(sample)
   for (const f of files(dir)) {
     const text = readFileSync(f, 'utf8')
-    if (text.includes(sample)) out.push(`${f.slice(dir.length + 1)} carries the sample school's tenant id`)
+    if (text.includes(sample) || text.includes(hash)) out.push(`${f.slice(dir.length + 1)} carries the sample school`)
     if (text.includes(SAMPLE_MARK)) out.push(`${f.slice(dir.length + 1)} carries the sample-parts mark: 'sample' flags would be on`)
   }
   return out

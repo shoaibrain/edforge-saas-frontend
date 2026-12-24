@@ -168,6 +168,8 @@ export {
   type ReadOnlyLineProps,
   type SaveBarProps,
   type SaveBarState,
+  FootError,
+  type FootErrorProps,
 } from './components/states'
 export { Tabs, SegmentedControl, type TabItem, type TabsProps } from './components/Tabs'
 
@@ -418,6 +420,7 @@ export {
 // V2 Hooks
 export { useCountUp, parseFormattedValue, formatAnimatedValue } from './hooks/useCountUp'
 export { useMediaQuery } from './hooks/useMediaQuery'
+export { useKeyboardInset } from './hooks/useKeyboardInset'
 export { useBreakpoint, useIsPhone, type Breakpoint } from './hooks/useBreakpoint'
 export {
   useShellScroll,

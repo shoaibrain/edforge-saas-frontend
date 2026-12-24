@@ -7,7 +7,8 @@
  * One route on `**​/api/**`: the first handler that matches answers; a request
  * no handler matches falls back to the routes registered before this one (the
  * shell mocks), and so does any request `skip` names. A handler that delays
- * forever holds the request, as a loading state needs.
+ * forever holds the request, as a loading state needs; `HttpResponse.error()` fails it as a lost
+ * connection does.
  */
 
 import type { Page } from '@playwright/test'
@@ -24,6 +25,7 @@ export async function serveHandlers(page: Page, handlers: readonly RequestHandle
     const request = new Request(asked, { method: req.method(), headers: await req.allHeaders(), body })
     const res = await getResponse(list, request, { baseUrl: url.origin })
     if (!res) return route.fallback()
+    if (res.type === 'error') return route.abort('internetdisconnected')
     const headers: Record<string, string> = {}
     res.headers.forEach((v, k) => (headers[k] = v))
     await route.fulfill({ status: res.status, headers, body: Buffer.from(await res.arrayBuffer()) }).catch(() => undefined)

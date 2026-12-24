@@ -1,3 +1,4 @@
+import { tenantHash } from '@edforge/config/tenant-hash'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 async function load() {
@@ -12,7 +13,7 @@ afterEach(() => {
 
 describe('isSampleCapture: the mocked capture build, signed in to its sample school', () => {
   it('a real build never is, not even for a school on the internal list, and never reads who is signed in', async () => {
-    vi.stubEnv('VITE_INTERNAL_TENANT_IDS', 'sample-school')
+    vi.stubEnv('PUBLIC_INTERNAL_TENANT_HASHES', tenantHash('sample-school'))
     const isSampleCapture = await load()
     const signedInTo = vi.fn(() => 'sample-school')
     expect(isSampleCapture(signedInTo)).toBe(false)
@@ -21,7 +22,7 @@ describe('isSampleCapture: the mocked capture build, signed in to its sample sch
 
   it('the capture build is for its sample school only', async () => {
     vi.stubEnv('PUBLIC_SAMPLE_PARTS', 'edforge-sample-parts')
-    vi.stubEnv('VITE_INTERNAL_TENANT_IDS', 'sample-school')
+    vi.stubEnv('PUBLIC_INTERNAL_TENANT_HASHES', tenantHash('sample-school'))
     const isSampleCapture = await load()
     expect(isSampleCapture(() => 'sample-school')).toBe(true)
     expect(isSampleCapture(() => 'another-school')).toBe(false)

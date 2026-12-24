@@ -13,9 +13,13 @@
  *   `clearance` on a cheque payment, `chequesNotCleared` on the dashboard).
  *   The backend's own finCheques switch answers 404 FEATURE_DISABLED while off.
  *
- * Each flag is 'off', 'internal' (tenants in VITE_INTERNAL_TENANT_IDS), 'sample' (mocked capture build only) or 'all'.
+ * Each flag is 'off', 'internal' (tenants in VITE_INTERNAL_TENANT_IDS, shipped as hashes), 'sample' (mocked capture build
+ * only) or 'all'. An 'internal' flag with a server switch also waits for the server to say it is on.
  * Non-production builds may override with VITE_FINANCE_UI_FLAG_OVERRIDES, a JSON map of flag → state.
  */
+
+import type { ServerSwitches } from './acad-flags'
+import { isInternalTenant } from './tenant-hash'
 
 export type FinanceFlagState = 'off' | 'internal' | 'sample' | 'all'
 
@@ -49,17 +53,21 @@ export function withFinanceFlagOverrides(
   return out as Record<FinanceFlag, FinanceFlagState>
 }
 
+/** 'internal' flags the backend has no switch for. Any other waits for a switch of its own name (finCheques: the server answers none yet). */
+export const FINANCE_NO_SERVER_SWITCH: readonly FinanceFlag[] = ['finS5Contracts', 'finS6Contracts']
+
 export function isFinanceFlagOn(
   flag: FinanceFlag,
   tenantId: string | undefined,
-  internalIds: readonly string[],
+  internalHashes: readonly string[],
   flags: Readonly<Record<FinanceFlag, FinanceFlagState>> = FINANCE_UI_FLAGS,
   sampleBuild = false,
+  switches?: ServerSwitches,
 ): boolean {
   const state = flags[flag]
   if (state === 'all') return true
-  if (state === 'internal') return !!tenantId && internalIds.includes(tenantId)
+  if (state === 'internal') return isInternalTenant(tenantId, internalHashes) && (FINANCE_NO_SERVER_SWITCH.includes(flag) || switches?.[flag] === true)
   // A drawn part with no backend or page behind it: only the mocked capture build, for its sample school.
-  if (state === 'sample') return sampleBuild && !!tenantId && internalIds.includes(tenantId)
+  if (state === 'sample') return sampleBuild && isInternalTenant(tenantId, internalHashes)
   return false
 }

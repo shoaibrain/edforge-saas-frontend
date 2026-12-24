@@ -89,7 +89,8 @@ export const StatusWord = forwardRef<HTMLSpanElement, StatusWordProps>(
         ref={ref}
         data-tone={drawn}
         className={cn(
-          'inline-flex h-6 flex-none items-center gap-1 whitespace-nowrap rounded-[var(--radius-xs)] pl-1.5 pr-2 text-xs font-semibold [&_svg]:size-3.5 [&_svg]:flex-none [&_svg]:[stroke-width:2.25]',
+          /* allow-arbitrary-spacing: kit/bundle.css .ef-badge sets the size only; the line height is the row's */
+          'inline-flex h-6 flex-none items-center gap-1 whitespace-nowrap rounded-[var(--radius-xs)] pl-1.5 pr-2 text-[12px] font-semibold [&_svg]:size-3.5 [&_svg]:flex-none [&_svg]:[stroke-width:2.25]',
           CHIP[drawn],
           className,
         )}

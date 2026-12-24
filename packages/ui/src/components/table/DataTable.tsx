@@ -227,7 +227,8 @@ export function DataTable<Row>({
   useLayoutEffect(() => {
     const t = grid.current;
     if (!beside || !t?.parentElement || columns.length < 2) return;
-    if (t.scrollWidth > t.parentElement.clientWidth + 1) setFold((f) => f + 1);
+    if (t.scrollWidth > t.parentElement.clientWidth + FOLD_SLACK)
+      setFold((f) => f + 1);
   }, [beside, room, fold, columns.length]);
   const sort = url.query.sort;
 
@@ -1063,7 +1064,10 @@ export function DataTable<Row>({
                         <th
                           colSpan={ncol}
                           scope="rowgroup"
-                          className="sticky top-[calc(var(--ef-table-top,var(--ef-bar-h,0px))+var(--ef-table-bar-h,60px)+39px)] z-[1] border-b border-separator bg-background-secondary px-3 pb-1.5 pt-2.5 text-start text-phone-footnote font-semibold leading-4.5 text-text-primary"
+                          className={cn(
+                            "sticky top-[calc(var(--ef-table-top,var(--ef-bar-h,0px))+var(--ef-table-bar-h,60px)+39px)] z-[1] border-b border-separator bg-background-secondary px-3 pb-1.5 text-start text-phone-footnote font-semibold leading-4.5 text-text-primary",
+                            e.g.at === 0 ? "pt-2.5" : "pt-4",
+                          )}
                         >
                           <GroupLabel g={e.g} />
                         </th>
@@ -1334,6 +1338,9 @@ function Rows({ wrap, children }: { wrap: boolean; children: ReactNode }) {
 
 const HOLD_MS = 500;
 
+// The drawn grid runs a few px into the 16px gap beside it before a column is given up (Staff: 734 in 728).
+const FOLD_SLACK = 8;
+
 function PhoneRows<Row>({
   sheet,
   rows,
@@ -1384,6 +1391,8 @@ function PhoneRows<Row>({
   const live = useRef({ onPick, onOpen });
   live.current = { onPick, onOpen };
   const press = (id: string) => {
+    // A new press forgets the last hold: its own click may never have landed (the row redrew as a checkbox).
+    hold.current = null;
     if (!canPick || picking) return;
     const h = {
       fired: false,
@@ -1425,20 +1434,20 @@ function PhoneRows<Row>({
           <span className="min-w-0" data-clarity-mask="true">
             <span
               className={cn(
-                "block truncate text-base font-medium leading-5.5",
+                "block break-words text-base font-medium leading-5.5",
                 on ? "text-tint-ink" : "text-text-primary",
               )}
             >
               {p.title(row)}
             </span>
             {p.sub && (
-              <span className="block truncate text-phone-footnote leading-4.5 text-text-secondary">
+              <span className="block break-words text-phone-footnote leading-4.5 text-text-secondary">
                 {p.sub(row)}
               </span>
             )}
           </span>
           {p.value && (
-            <span className="flex min-w-0 justify-end text-end text-phone-footnote leading-4.5 text-text-secondary [&>*]:min-w-0 [&>*]:truncate">
+            <span className="flex min-w-0 justify-end text-end text-phone-footnote leading-4.5 text-text-secondary [&>*]:min-w-0 [&>*]:truncate [&>[data-tone]]:leading-5.5">
               {p.value(row)}
             </span>
           )}
@@ -1468,6 +1477,12 @@ function PhoneRows<Row>({
       if (picking) live.current.onPick(id);
       else live.current.onOpen?.(row);
     };
+    const rowClass = cn(
+      cls,
+      "select-none [-webkit-touch-callout:none] active:bg-background-tertiary",
+      focusRingInset,
+    );
+    const href = onOpen ? p.href?.(row) : undefined;
     return (
       <Item key={id} data-row-id={id} {...item}>
         {picking ? (
@@ -1476,22 +1491,29 @@ function PhoneRows<Row>({
             role="checkbox"
             aria-checked={on}
             aria-label={selectLabel(sheet.lead.name(row))}
+            onPointerDown={() => press(id)}
             onClick={tap}
             className={cn(cls, "select-none", focusRingInset)}
           >
             {inner}
           </button>
-        ) : onOpen || canPick ? (
-          <button
-            type="button"
-            onClick={tap}
+        ) : href ? (
+          <a
+            href={href}
+            draggable={false}
+            onClick={(e) => {
+              // A new tab or window is the browser's; the tap that ends a hold opens nothing.
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              tap();
+            }}
             {...pressable}
-            className={cn(
-              cls,
-              "select-none [-webkit-touch-callout:none] active:bg-background-tertiary",
-              focusRingInset,
-            )}
+            className={cn(rowClass, "no-underline")}
           >
+            {inner}
+          </a>
+        ) : onOpen || canPick ? (
+          <button type="button" onClick={tap} {...pressable} className={rowClass}>
             {inner}
           </button>
         ) : (

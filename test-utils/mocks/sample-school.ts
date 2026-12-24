@@ -24,6 +24,7 @@ import {
   relatedId,
   schoolDto,
   sessionPersona,
+  SAMPLE_PHOTO,
   staffDto,
   studentDto,
   workspaceSettingsDto,
@@ -32,6 +33,7 @@ import {
   SECTIONS,
   STAFF_LEAVE,
   STUDENT_LEAVE,
+  studentLeaveQueue,
   attendanceOverview,
   calendarDate,
   classPeriodDto,
@@ -42,6 +44,7 @@ import {
   gradingPeriodDto,
   isSchoolDay,
   lessonList,
+  noticeReaders,
   periodsOn,
   rosterDto,
   sectionAttendance,
@@ -54,13 +57,14 @@ import {
   staffSummary,
   todaySummary,
 } from '../fixtures/sample-school/day'
+import { MEETING_DAY, mayBook, mayCancel, meetingDays, meetingTimes, timeFor } from '../fixtures/sample-school/meetings'
 import { staffPapers } from '../fixtures/sample-school/papers'
 import { LESSONS, LEFT_ON, MONEY_TODAY } from '../fixtures/sample-school/drawn'
 import { LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY } from '../fixtures/sample-school/money'
 import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
 import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt } from '../fixtures/sample-school/transport'
-import { byName, duplicateCandidates, movementsBetween, secondRecords, studentListItem, studentsListed, studentsViewOf } from '../fixtures/sample-school/students'
-import { examsFor, readsExams } from '../fixtures/sample-school/exams'
+import { byName, duplicateCandidates, movementsBetween, secondRecords, studentListItem, studentsListed, studentsViewOf, studentsWithClass } from '../fixtures/sample-school/students'
+import { examsFor, ownProctorDuties, readsExams, setupAttention } from '../fixtures/sample-school/exams'
 import { GRADING_POLICY, SCIENCE_PAPER, SCIENCE_SCORES } from '../fixtures/sample-school/scores'
 import { approvalsInbox, schoolSearch } from '../fixtures/sample-school/waiting'
 
@@ -137,12 +141,34 @@ export const SWITCHES_ON = {
   acadFamilyCount: true,
   acadAttendanceNudge: true,
   acadLessonLog: true,
+  acadPtm: true,
   acadRecordDocuments: true,
   acadTransport: true,
   acadBusTracking: true,
+  // Behind 'internal' UI flags, which also wait for the server's switch (packages/config acad-flags).
+  acadSectionClosedLock: true,
+  acadRegisterSections: true,
+  acadSectionStaffWrite: true,
+  acadRollNumbers: true,
+  acadSharedContacts: true,
+  acadStandards: true,
+  acadClassworkSchedule: true,
+  acadClassworkAttachments: true,
+  acadTransferCertificate: true,
+  acadStudentDocuments: true,
+  acadStaffMessages: true,
+  // Proposed for backend release 2 (edforge #2426, #2546, #2547, #2479, #2534, #2403): the approved screens draw them.
+  acadExamWriters: true,
+  acadLeaveReturnTime: true,
+  acadEventAgenda: true,
+  acadNoticeReaders: true,
+  acadBusAideGaps: true,
+  acadProctorDuties: true,
 }
+const conflict = (code: string) => HttpResponse.json({ code, message: 'Someone changed this first' }, { status: 409 })
 const refused = (code: string) => HttpResponse.json({ code, message: 'Permission denied' }, { status: 403 })
 /** Who the server lets read the school's money: no persona named is a test's own office reader. */
+const leads = (persona?: string) => !persona || ['admin', 'principal', 'vice-principal'].includes(persona)
 const readsMoney = (persona?: string) => !persona || ['admin', 'principal', 'vice-principal', 'accountant'].includes(persona)
 
 /** The money on Today, the late invoices and this morning's payments. Every other money read belongs to the Finance screens and is not answered here. */
@@ -164,13 +190,14 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
   const family = persona === 'parent' || persona === 'student'
   let day = staffAttendanceDay()
   let trip = tripAt(now)
+  let times = meetingTimes()
   let consent = me?.staffId && SAMPLE_ROUTES.some((r) => r.driverStaffId === me.staffId) ? consentOf(me.staffId) : null
   const ownChildren = persona === 'parent' ? new Set(SAMPLE.families.find((f) => f.guardians.some((g) => g.id === me?.guardianId))?.studentIds) : null
 
   const studentRows = (url: URL) => {
     const include = new Set(csv(url, 'include'))
     // The second records come last: the approved list draws none of them among its rows, only behind To fix.
-    const rows = [...studentsListed(view).filter((s) => !ownChildren || ownChildren.has(s.id)).map((s) => studentListItem(s, view, include)), ...(view === 'leader' ? secondRecords(include) : [])]
+    const rows = [...(include.has('classSection') ? studentsWithClass(view) : studentsListed(view)).filter((s) => !ownChildren || ownChildren.has(s.id)).map((s) => studentListItem(s, view, include)), ...(view === 'leader' ? secondRecords(include) : [])]
     return drawn ? rows : url.searchParams.get('sort') === 'name' ? rows.sort(byName) : rows
   }
   const classOf = new Map(students.map((s) => [s.id, s.classId]))
@@ -220,8 +247,15 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get('/api/schools/:schoolId/calendar-dates/:date/events', ({ params }) => {
       if (family) return refused('CALENDAR_EVENTS_STAFF_ONLY')
       const date = String(params.date)
-      const items = eventsOn(date).map(({ event, detail }, i) => ({ eventKey: `${event.eventType}.${date.replaceAll('-', '')}${String(i).padStart(2, '0')}.0`, ...event, ...detail, changeStamp: `${date}-${i}`, seenByMe: true }))
+      const items = eventsOn(date).map(({ event, detail, proposed }, i) => ({ eventKey: `${event.eventType}.${date.replaceAll('-', '')}${String(i).padStart(2, '0')}.0`, ...event, ...detail, ...proposed, changeStamp: `${date}-${i}`, seenByMe: true }))
       return HttpResponse.json({ schoolId: params.schoolId, date, items })
+    }),
+    // edforge #2403 (proposed): Bus 3's aide is off, as the approved Today draws it.
+    http.get(`${A}/transport/aide-gaps`, () => HttpResponse.json({ items: [{ routeId: 'bus-3', busLabel: 'Bus 3', provider: 'Pine Valley Coaches', coveredThisMorningBy: 'Nathan Lawson' }] })),
+    http.get(`${A}/notices/:noticeId/readers`, ({ params, request }) => {
+      if (family) return refused('NOTICE_READERS_STAFF_ONLY')
+      const readers = noticeReaders(String(params.noticeId))
+      return readers ? HttpResponse.json({ ...readers, requiresAck: false, read: [], notRead: [] }) : notFound(new URL(request.url).pathname)
     }),
     // Before tenants/:tenantId, which would read "my" as an id.
     http.get('/api/tenants/my/settings', ({ request }) => HttpResponse.json({ regional: workspaceSettingsDto().regional, ...(csv(new URL(request.url), 'include').includes('switches') && { featureSwitches: SWITCHES_ON }) })),
@@ -247,11 +281,12 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     }),
 
     http.get(`${A}/leave-requests`, ({ request }) => {
-      const status = new URL(request.url).searchParams.get('status')
-      return HttpResponse.json({ items: STUDENT_LEAVE.filter((l) => (!status || l.status === status) && studentsListed(view).some((s) => s.id === l.studentId)) })
+      const q = new URL(request.url).searchParams
+      return HttpResponse.json({ items: studentLeaveQueue(view, { status: q.get('status'), from: q.get('from'), to: q.get('to') }) })
     }),
     http.get(`${A}/students/:studentId/leave-requests`, ({ params }) => HttpResponse.json({ items: STUDENT_LEAVE.filter((l) => l.studentId === params.studentId) })),
 
+    http.get(`${A}/exam-duties/mine`, ({ request }) => HttpResponse.json(ownProctorDuties(persona, new URL(request.url).searchParams.get('date')))),
     http.get(`${A}/exams`, ({ request }) => (readsExams(persona) ? HttpResponse.json(page(examsFor(persona, new URL(request.url)), new URL(request.url))) : refused('FORBIDDEN'))),
     // One paper is held, with its scores: any other exam's are not answered.
     http.get(`${A}/exams/:examId/courses`, ({ params }) => (!readsExams(persona) ? refused('FORBIDDEN') : params.examId === SCIENCE_PAPER.examId ? HttpResponse.json({ items: [SCIENCE_PAPER], hasMore: false }) : undefined)),
@@ -277,6 +312,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get(`${A}/sections`, ({ request }) => {
       const url = new URL(request.url)
       const q = url.searchParams
+      if (q.get('view') === 'attention') return leads(persona) ? HttpResponse.json(setupAttention()) : refused('SECTIONS_ATTENTION_LEADERS_ONLY')
       if (q.get('view') === 'timetable') {
         const from = q.get('from')
         if (from) {
@@ -309,6 +345,31 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get(`${A}/staff/:staffId/documents`, ({ params }) => {
       const papers = staffPapers(String(params.staffId), persona)
       return papers ? HttpResponse.json(papers) : refused('DOCUMENT_TYPE_NOT_ALLOWED')
+    }),
+    http.get(`${A}/ptm`, ({ request }) => HttpResponse.json(meetingDays(persona, new URL(request.url).searchParams.get('from') ?? '2026-11-12'))),
+    http.get(`${A}/ptm/:ptmId/slots`, ({ params, request }) => {
+      const url = new URL(request.url)
+      const teacher = url.searchParams.get('teacherUserId')
+      const visible = params.ptmId === MEETING_DAY.ptmId && meetingDays(persona, MEETING_DAY.date).items.length > 0
+      return visible ? HttpResponse.json({ items: times.filter((t) => !teacher || t.teacherUserId === teacher).map((t) => timeFor(t, persona)) }) : notFound(url.pathname)
+    }),
+    http.post(`${A}/ptm/:ptmId/slots/:slotId/:step`, async ({ params, request }) => {
+      const time = times.find((t) => t.ptmId === params.ptmId && t.slotId === params.slotId)
+      if (!time || (params.step !== 'book' && params.step !== 'cancel')) return notFound(new URL(request.url).pathname)
+      const keep = (next: typeof time) => {
+        times = times.map((t) => (t === time ? next : t))
+        return HttpResponse.json(timeFor(next, persona))
+      }
+      const { bookedStudentId, bookedAt: _bookedAt, ...open } = time
+      if (params.step === 'cancel') {
+        if (!mayCancel(persona, time)) return refused('PTM_CANCEL_NOT_ALLOWED')
+        return bookedStudentId ? keep({ ...open, booked: false, version: time.version + 1 }) : conflict('PTM_SLOT_NOT_BOOKED')
+      }
+      const { studentId } = (await request.json()) as { studentId: string }
+      if (!mayBook(persona, studentId)) return refused('PTM_BOOK_NOT_ALLOWED')
+      if (bookedStudentId) return conflict('PTM_SLOT_TAKEN')
+      if (times.some((t) => t.teacherUserId === time.teacherUserId && t.bookedStudentId === studentId)) return conflict('PTM_ALREADY_BOOKED')
+      return keep({ ...time, booked: true, bookedStudentId: studentId, bookedAt: now, version: time.version + 1 })
     }),
     http.get(`${A}/section-attendance`, ({ request }) => {
       const url = new URL(request.url)
@@ -388,7 +449,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return new HttpResponse(null, { status: 204 })
     }),
 
-    http.get('/api/staff', ({ request }) => HttpResponse.json(page((drawn ? staffInOrder : SAMPLE.staff).map(staffDto), new URL(request.url), 100))),
+    http.get('/api/staff', ({ request }) => HttpResponse.json(page((drawn ? staffInOrder : SAMPLE.staff).map((p) => ({ ...staffDto(p), photoUrl: SAMPLE_PHOTO })), new URL(request.url), 100))),
     // Before staff/:staffId, which would read "summary" as an id.
     http.get('/api/staff/summary', () => HttpResponse.json(staffSummary())),
     http.get('/api/staff/:staffId/leave', ({ params }) => HttpResponse.json({ items: STAFF_LEAVE.filter((l) => l.staffId === params.staffId), hasMore: false })),

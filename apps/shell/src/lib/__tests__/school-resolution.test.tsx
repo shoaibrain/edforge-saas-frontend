@@ -10,6 +10,15 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor, cleanup } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
+await vi.hoisted(async () => {
+  const { tenantHash } = await import('@edforge/config/tenant-hash')
+  vi.stubEnv('PUBLIC_INTERNAL_TENANT_HASHES', tenantHash('tenant-1'))
+})
+const serverAnswer = vi.hoisted(() => vi.fn<() => Promise<Record<string, boolean>>>())
+vi.mock('@edforge/api-client/features', async (original) => ({
+  ...(await original<object>()),
+  featureSwitchesQuery: () => ({ queryKey: ['featureSwitches'], queryFn: serverAnswer, retry: false }),
+}))
 vi.mock('../../services/tenant.service', () => ({
   tenantService: {
     getCurrentUser: vi.fn(),
@@ -30,7 +39,8 @@ vi.mock('../query-client', () => ({
   armSchoolTransitionErrorToast: vi.fn(),
 }))
 
-import { usePermission } from '@edforge/abac'
+import { useContext } from 'react'
+import { ABACContext, usePermission } from '@edforge/abac'
 import { ShellProvider, useShell } from '../shell-context'
 import { tenantService } from '../../services/tenant.service'
 import { useAuthStore } from '../../stores/auth.store'
@@ -115,6 +125,7 @@ async function waitForResolution() {
 beforeEach(() => {
   cleanup()
   vi.clearAllMocks()
+  serverAnswer.mockResolvedValue({})
   document.cookie = 'edforge-app=; path=/; max-age=0'
   sessionStorage.clear()
   localStorage.clear()
@@ -364,5 +375,60 @@ describe('server permissions in the ABAC context', () => {
     screen.getByText('switch').click()
     await waitFor(() => expect(tenantService.getMyPermissions).toHaveBeenCalledTimes(2))
     expect(screen.getByTestId('students').textContent).toBe('false')
+  })
+})
+
+describe("the server's switches reach the flag hooks", () => {
+  function Switches() {
+    const switches = useContext(ABACContext)?.serverSwitches
+    return <span data-testid="switches">{switches ? JSON.stringify(switches) : 'unknown'}</span>
+  }
+  async function renderSwitches() {
+    mockServices()
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ShellProvider>
+          <Switches />
+        </ShellProvider>
+      </QueryClientProvider>
+    )
+    await waitFor(() => expect(serverAnswer).toHaveBeenCalled())
+  }
+  const shown = () => screen.getByTestId('switches').textContent
+
+  it('never asks for a school the build does not list', async () => {
+    mockServices()
+    const unlisted = await vi.mocked(tenantService.getCurrentUser)()
+    vi.mocked(tenantService.getCurrentUser).mockResolvedValue({ ...unlisted, tenantId: 'tenant-2' })
+    useAuthStore.setState({ user: { ...useAuthStore.getState().user!, tenantId: 'tenant-2' } })
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ShellProvider>
+          <Switches />
+        </ShellProvider>
+      </QueryClientProvider>
+    )
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(serverAnswer).not.toHaveBeenCalled()
+    expect(shown()).toBe('unknown')
+  })
+
+  it.each([true, false])('passes the answer on: %s', async (on) => {
+    serverAnswer.mockResolvedValue({ acadRollNumbers: on })
+    await renderSwitches()
+    await waitFor(() => expect(shown()).toBe(JSON.stringify({ acadRollNumbers: on })))
+  })
+
+  it('knows nothing while the answer is loading', async () => {
+    serverAnswer.mockReturnValue(new Promise(() => {}))
+    await renderSwitches()
+    expect(shown()).toBe('unknown')
+  })
+
+  it('knows nothing when the request fails', async () => {
+    serverAnswer.mockRejectedValue(new Error('down'))
+    await renderSwitches()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(shown()).toBe('unknown')
   })
 })
