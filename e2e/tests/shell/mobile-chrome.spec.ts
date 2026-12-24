@@ -26,8 +26,8 @@ test.describe('Phone chrome — organization admin', () => {
     await expect(nav).toBeVisible()
     await expect(page.getByRole('complementary', { name: 'Navigation', exact: true })).toHaveCount(0)
 
-    // A dock place's text may carry its badge count.
-    await expect(nav.getByRole('link')).toHaveText([/Today/, /Academics/, /People/, /Finance/])
+    // The design 2.0.2 dock (places/nav.json): three places then Calendar; a place's text may carry its badge count.
+    await expect(nav.getByRole('link')).toHaveText([/Today/, /People/, /Finance/, /Calendar/])
     await expect(nav.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
     for (const box of await nav.getByRole('link').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))) {
       expect(box.height).toBeGreaterThanOrEqual(44)
@@ -107,9 +107,9 @@ test.describe('Phone chrome — organization admin', () => {
 test.describe('Phone chrome — principal', () => {
   test.use({ role: 'Principal' })
 
-  test('a principal gets Today, Academics and People, and no Finance place (P-4) @phone', async ({ page }) => {
+  test('a principal gets Today, Academics, People and Calendar, and no Finance place (P-4) @phone', async ({ page }) => {
     await page.goto('/home')
-    await expect(tabBar(page).getByRole('link')).toHaveText([/Today/, /Academics/, /People/])
+    await expect(tabBar(page).getByRole('link')).toHaveText([/Today/, /Academics/, /People/, /Calendar/])
   })
 })
 
@@ -128,7 +128,7 @@ test.describe('Phone chrome — accountant', () => {
   // Since Today is built from the person's jobs (5f845ad), both orientations lead with the same card.
   test('the accountant’s Home opens on taking a payment @phone', async ({ page }) => {
     await page.goto('/home')
-    await expect(tabBar(page).getByRole('link')).toHaveText([/Today/, /Payments/, /Invoices/, /Accounts/])
+    await expect(tabBar(page).getByRole('link')).toHaveText([/Today/, /Counter/, /Accounts/, /Calendar/])
     await expect(page.getByRole('link', { name: 'Find a student' })).toHaveAttribute('href', /^\/finance\/accounts(\?|$)/)
   })
 })
@@ -205,13 +205,13 @@ test.describe('Tablet chrome — inside a module', () => {
 })
 
 // A tablet held in the hand (touch, no hover; D-16) gets the dock and no rail,
-// whatever its width.
+// whatever its width: the role's design 2.0.2 dock, three places then Calendar (places/nav.json, DK-15).
 for (const width of [820, 1023]) {
   for (const [role, tabs] of [
-    ['TenantAdmin', [/Today/, /Academics/, /People/, /Finance/]],
-    ['Principal', [/Today/, /Academics/, /People/]],
+    ['TenantAdmin', [/Today/, /People/, /Finance/, /Calendar/]],
+    ['Principal', [/Today/, /Academics/, /People/, /Calendar/]],
     ['Teacher', [/Today/, /Classes/, /Students/, /Calendar/]],
-    ['Accountant', [/Today/, /Payments/, /Invoices/, /Accounts/]],
+    ['Accountant', [/Today/, /Counter/, /Accounts/, /Calendar/]],
   ] as const) {
     test.describe(`Touch tablet ${width} — ${role}`, () => {
       test.use({ role, viewport: { width, height: 1180 }, hasTouch: true, isMobile: true })
