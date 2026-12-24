@@ -23,7 +23,7 @@
  */
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { PanelLeft, Search } from 'lucide-react'
-import { Avatar, BackPill, BarActionButtons, TopBar as PhoneBar, Tooltip, cn, type TopBarBack, useBarLine, useHeadControlsPlace, usePublishedPageActions, useShellScroll, useShellScrollPart } from '@edforge/ui'
+import { Avatar, BackPill, BarActionButtons, TopBar as PhoneBar, Tooltip, cn, useBarLine, useHeadControlsPlace, usePublishedPageActions, useShellScroll, useShellScrollPart } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { type PhoneChrome } from '@edforge/config/phone-chrome'
 import { openAccountSheet } from '@edforge/config/account-sheet'
