@@ -507,6 +507,8 @@
     "nOf": "{{n}} of {{total}}",
     "wholePage": "Whole page",
     "download": "Download",
+    "print": "Print",
+    "share": "Share",
     "close": "Close",
     "pages": "Pages",
     "page": "Page {{n}}",
