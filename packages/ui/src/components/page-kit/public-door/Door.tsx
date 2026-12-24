@@ -191,7 +191,7 @@ export function DoorField({
         readOnly={readOnly}
         inputMode={inputMode}
         aria-describedby={hint ? `${id}-hint` : undefined}
-        className="min-h-11 w-full rounded-[var(--radius-sm)] border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-3 py-2.5 text-phone-body leading-5.5 text-[rgb(var(--text-primary))] outline-none placeholder:text-[rgb(var(--text-secondary))] focus:outline-2 focus:-outline-offset-1 focus:outline-[rgb(var(--tint))]"
+        className="min-h-11 w-full rounded-[var(--radius-sm)] border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-3 py-2.5 text-phone-body leading-5.5 text-[rgb(var(--text-primary))] outline-none placeholder:text-[rgb(var(--text-secondary))] focus:outline-2 focus:outline-solid focus:-outline-offset-1 focus:outline-[rgb(var(--tint))]"
       />
       {hint ? (
         <span

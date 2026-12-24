@@ -110,13 +110,13 @@ export function Made({ persona }: { persona: Persona }) {
   const ref = useArrival();
   const device = useDayDevice();
   const phone = device === "phone";
-  const hoursPhone = "phone:[&_.ed-hours_li]:py-2";
+  const hoursPhone = "phone:[&_.ed-hours_li]:py-2!";
 
   if (persona === "driver") {
     return (
       <div
         ref={ref}
-        className={`grid w-full max-w-105 grid-cols-1 items-start ${hoursPhone}`}
+        className={`grid w-full max-w-160 grid-cols-[minmax(0,26.25rem)] items-start md:touch:max-w-85 ${hoursPhone}`}
       >
         <div>
           <section className="ed-hours">
