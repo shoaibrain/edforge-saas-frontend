@@ -172,7 +172,7 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
               aria-checked={view === v}
               aria-label={v === 'list' ? labels.list : labels.cards}
               onClick={() => onView(v)}
-              className={cn('grid h-9 w-11 place-items-center rounded-lg text-text-secondary', view === v && 'bg-background-elevated text-text-primary shadow-chosen', focusRing)}
+              className={cn('grid h-9 w-11 touch:h-11 place-items-center rounded-lg text-text-secondary', view === v && 'bg-background-elevated text-text-primary shadow-chosen', focusRing)}
             >
               <Icon className="h-5 w-5" aria-hidden="true" />
             </button>
