@@ -70,3 +70,6 @@
   .sp-card { zoom: var(--sp-print-zoom, 1); box-shadow: none; outline: .2mm solid var(--sp-rule-soft); break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .sp-hint { display: none; }
 }
+
+/* A person with no photo on a paper: the initials on the paper's own light ground, in every theme (kit photoOf). */
+.sp-initials { background: #e6e9ea; color: #55606a; }

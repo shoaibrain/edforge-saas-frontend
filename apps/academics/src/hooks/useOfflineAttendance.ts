@@ -53,6 +53,8 @@ interface AttendanceEntry {
   excuseReason?: string
   /** The version of the mark loaded with the roll (0 = none shown), kept for every retry. */
   expectedVersion?: number
+  /** When a late student came in ("09:36", school time). */
+  checkInTime?: string
 }
 
 /** One row as sent to the bulk save. */
@@ -62,6 +64,7 @@ export interface OfflineRecord {
   notes?: string
   excuseReason?: string
   expectedVersion?: number
+  checkInTime?: string
 }
 
 interface OfflineAttendanceState {
@@ -211,6 +214,7 @@ function toRecords(entries: AttendanceEntry[]): OfflineRecord[] {
       notes: e.notes || undefined,
       excuseReason: e.excuseReason || undefined,
       expectedVersion: e.expectedVersion,
+      ...(e.checkInTime ? { checkInTime: e.checkInTime } : {}),
     }))
 }
 
