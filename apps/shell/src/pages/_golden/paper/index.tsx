@@ -8,7 +8,7 @@
  * picker and the staff cards (state staff, the same layout on People data).
  */
 import { useState } from 'react'
-import { useDockPlace, type DockPlace } from '@edforge/config/dock-place'
+import { useDockPlace, useFramePage, type DockPlace } from '@edforge/config/dock-place'
 import { Camera, FlipHorizontal2, Printer } from 'lucide-react'
 import {
   Avatar,
@@ -185,6 +185,7 @@ export default function PaperGolden() {
   const [sheet, setSheet] = useState(0)
 
   useDockPlace(PLACE)
+  useFramePage()
   const head = <Head device={device} />
   if (initial === 'denied' || initial === 'off') {
     return (
