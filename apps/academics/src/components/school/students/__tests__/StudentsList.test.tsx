@@ -6,6 +6,7 @@
  * anyone else reads the list with no checkboxes and a masked phone. To fix
  * lists each possible duplicate as a pair and opens it side by side.
  */
+import { getDockPlace, publishDockPlace } from '@edforge/config/dock-place'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initI18n } from '@edforge/i18n'
 import { render, screen } from '@testing-library/react'
@@ -17,6 +18,7 @@ const who = vi.hoisted(() => ({ role: 'Principal', admin: false }))
 const search = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
 const actions = vi.hoisted(() => ({ value: null as unknown }))
 const data = vi.hoisted(() => ({ value: null as unknown }))
+const touch = vi.hoisted(() => ({ value: false }))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch: () => search.value }))
 vi.mock('@edforge/abac', async () => {
@@ -34,7 +36,7 @@ vi.mock('@edforge/abac', async () => {
 })
 vi.mock('@edforge/ui', async (orig) => ({
   ...(await orig<object>()),
-  useMediaQuery: () => true,
+  useMediaQuery: (q: string) => (/pointer: coarse/.test(q) ? touch.value : true),
   usePageActions: (a: unknown) => {
     actions.value = a
   },
@@ -116,6 +118,9 @@ async function show() {
   )
 }
 const preset = (name: RegExp) => screen.queryByRole('button', { name })
+const release = () => {
+  for (let p = getDockPlace(); p; p = getDockPlace()) publishDockPlace(p).release()
+}
 
 beforeAll(async () => {
   await initI18n().changeLanguage('en')
@@ -125,7 +130,9 @@ beforeEach(() => {
   who.admin = false
   search.value = {}
   actions.value = null
+  touch.value = false
   data.value = list(ROWS)
+  release()
 })
 
 describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
@@ -192,5 +199,39 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     expect(screen.getByText('Is this the same student?')).toBeInTheDocument()
     expect(screen.getAllByText('May 14, 2013')).toHaveLength(2)
     expect(screen.getByRole('button', { name: 'Merge into ID 2022-0449' })).toBeInTheDocument()
+  })
+
+  it('on an iPad in the hand Admit a student is the dock\'s job, with no head buttons', async () => {
+    touch.value = true
+    await show()
+    expect(actions.value).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Admit a student' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Import students' })).toBeNull()
+    expect(Object.keys(getDockPlace()?.jobs ?? {})).toEqual(['Admit a student'])
+  })
+
+  it('a list that could not load says so with one Try again and no head buttons', async () => {
+    const retry = vi.fn()
+    data.value = { ...list([], []), total: 0, error: Object.assign(new Error('boom'), { status: 500, response: { status: 500 } }), retry }
+    await show()
+    expect(screen.getByRole('alert')).toHaveTextContent("Students couldn't load")
+    screen.getByRole('button', { name: /Try again/ }).click()
+    expect(retry).toHaveBeenCalled()
+    expect(actions.value).toBeNull()
+  })
+
+  it('a school with no students shows the list shape with Import a spreadsheet and Admit one student', async () => {
+    data.value = list([], [])
+    await show()
+    expect(screen.getByRole('heading', { name: 'No students yet' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Import a spreadsheet/ })).toHaveAttribute('href', '/academics/students/import')
+    expect(screen.getByRole('link', { name: 'Admit one student' })).toHaveAttribute('href', '/academics/students/new')
+  })
+
+  it('offline, the saved list stays with one neutral line about it', async () => {
+    data.value = { ...list(ROWS), stale: true, error: new Error('network') }
+    await show()
+    expect(screen.getByText(/You're offline\. Showing what was saved at/)).toBeInTheDocument()
+    expect(screen.getByText('Ethan Carter')).toBeInTheDocument()
   })
 })

@@ -85,16 +85,12 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
     label: t('studentsList.col.student'),
     name: (r: StudentRow) => r.name,
     cell: (r: StudentRow) => <Who face={face(r, !!r.pair && !r.pair.kept)} name={r.name} sub={idLine(r, t, formatDay)} />,
-    sortKey: 'name',
-    sortValue: (r: StudentRow) => r.name,
   }
-  const cls: SheetColumn<StudentRow> = { id: 'class', label: t('studentsList.col.class'), cell: (r) => <span className="whitespace-nowrap">{classOf(r)}</span>, sortKey: 'class', sortValue: classOf }
+  const cls: SheetColumn<StudentRow> = { id: 'class', label: t('studentsList.col.class'), cell: (r) => <span className="whitespace-nowrap">{classOf(r)}</span> }
   const attendance: SheetColumn<StudentRow> = {
     id: 'attendance',
     label: t('studentsList.col.attendance'),
     cell: (r) => attendanceText(r, t, formatNumber),
-    sortKey: 'attendance',
-    sortValue: (r) => r.attendance?.rate ?? 101,
   }
   const parent: SheetColumn<StudentRow> = { id: 'parent', label: t('studentsList.col.parent'), quiet: true, besideHidden: true, cell: (r) => parentText(r, t) }
 

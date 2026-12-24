@@ -1,14 +1,19 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Upload, UserPlus } from 'lucide-react'
+import { Upload, UserPlus, Users, WifiOff } from 'lucide-react'
 import {
   Button,
   DataTable,
+  EmptyListShape,
+  EmptyState,
+  ErrorState,
   Figure,
+  InlineAlert,
   MobilePageFrame,
   NoAccess,
   PageHero,
   TableBeside,
+  buttonVariants,
   listQueryKey,
   useIsPhone,
   useListSelection,
@@ -25,17 +30,19 @@ import {
 } from '@edforge/ui'
 import { csvCell } from '@edforge/ui/csv'
 import { ABACContext, usePermission, useResourcePermissions } from '@edforge/abac'
+import { appLinkClick } from '@edforge/config/school-context-channel'
+import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { isRefusal, readApiError } from '@edforge/api-client/errors'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { downloadCsv } from '../../../lib/school/classrooms'
 import { normalizeName, statusGroup } from '../../../lib/school/students'
 import { classCode, inPreset, isLeader, studentsPersona, type ClassSection, type PresetRow, type StudentsPreset } from '../../../lib/school/students-list'
+import type { StudentsModuleSearch } from '../../../lib/school/students-search'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { gradeName } from '../curriculum/labels'
 import { MergePreviewDialog, type MergeStudent } from './MergePreviewDialog'
 import { MoveClassDialog } from './MoveClassDialog'
 import { DuplicateQuickLook, StudentQuickLook } from './StudentQuickLook'
-import { OfflineLine, StudentsEmpty, StudentsError } from './StudentsStates'
 import { studentsSheet } from './students-sheet'
 import { useStudentsList, type StudentPair, type StudentRow } from './useStudentsList'
 
@@ -44,14 +51,20 @@ const isSecond = (r: StudentRow) => !!r.pair && !r.pair.kept
 const PRESETS: readonly StudentsPreset[] = ['review', 'new', 'left', 'absent', 'tofix']
 
 const numeric = (g: string) => /^\d+$/.test(g)
+const IMPORT_HREF = '/academics/students/import'
+const ADMIT_HREF = '/academics/students/new'
 
 export function StudentsList({ schoolId }: { schoolId: string }) {
   const { t, formatNumber, formatDate } = useAcademicsI18n()
   const navigate = useNavigate()
   const phone = useIsPhone()
   const wide = useMediaQuery('(min-width: 1280px)')
+  // A tablet in the hand has the dock, as a phone does: the job is the dock's pill, never a head button (kit contextDock).
+  const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
+  const docked = phone || touch
   const online = useOnlineStatus()
-  const raw = useSearch({ strict: false }) as Record<string, unknown>
+  const search = useSearch({ strict: false }) as StudentsModuleSearch
+  const raw = search as Record<string, unknown>
   const user = useContext(ABACContext)?.user
   const persona = studentsPersona(user, schoolId)
   const perms = useResourcePermissions('students')
@@ -168,10 +181,10 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
     return out
   }, [searched, teacher, teacherSections])
 
-  const selecting = phone && raw.selecting === '1'
+  const selecting = phone && search.selecting === '1'
   const setSelecting = (on: boolean) => go({ selecting: on ? '1' : undefined } as ListSearch)
   const selection = useListSelection({ pageIds: useMemo(() => rows.map((r) => r.id), [rows]), allIds: useMemo(() => rows.map((r) => r.id), [rows]), phone: selecting, resetKey: JSON.stringify(listQueryKey(url.query)) })
-  const [view, keepView] = useTableView('academics.students', raw.view === 'cards' ? 'cards' : raw.view === 'list' ? 'list' : undefined)
+  const [view, keepView] = useTableView('academics.students', search.view)
 
   const openId = url.query.sel
   const openRow = openId ? data.rows.find((r) => r.id === openId) : undefined
@@ -215,13 +228,14 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   const admit = perms.create && (persona === 'admin' || persona === 'principal') && !empty && !denied && !failed
   const toImport = () => void navigate({ to: '/students/import' })
   const toAdmit = () => void navigate({ to: '/students/new', search: {} as never })
-  const barActions: BarAction[] | null = admit
+  const barActions: BarAction[] | null = admit && !docked
     ? [
-        ...(phone ? [] : [{ label: t('studentsList.import'), icon: Upload, onPress: toImport }]),
-        { label: t('studentsList.admit'), short: t('studentsList.admitShort'), kind: 'filled', icon: UserPlus, onPress: toAdmit },
+        { label: t('studentsList.import'), icon: Upload, onPress: toImport },
+        { label: t('studentsList.admit'), kind: 'filled', icon: UserPlus, onPress: toAdmit },
       ]
     : null
-  usePageActions(!phone ? barActions : null)
+  usePageActions(barActions)
+  useDockPlace(docked ? { shape: 'list', kind: 'Student', jobs: admit ? { [t('studentsList.admit')]: { onPress: toAdmit, icon: UserPlus } } : undefined } : null)
   // Figure parity (S3-21): the school's enrolled students, read the same on every width.
   const subLine = sub && !teacher && enrolled !== null && !empty ? <Figure name="students" value={enrolled}>{sub}</Figure> : sub
   const time = data.updatedAt ? new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(data.updatedAt) : ''
@@ -229,27 +243,45 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   if (denied) body = <NoAccess level={2} title={t('studentsList.deny.title')} who={t('studentsList.deny.body')} />
   else if (err != null && total === 0)
     body = (
-      <StudentsError
-        offline={offline}
+      <ErrorState
         title={offline ? t('studentsList.offlineTitle') : t('studentsList.errorTitle')}
-        body={offline ? t('studentsList.offlineBody') : t('studentsList.errorBody')}
+        description={offline ? t('studentsList.offlineBody') : t('studentsList.errorBody')}
         retryLabel={t('studentsList.tryAgain')}
         onRetry={data.retry}
       />
     )
   else if (empty)
     body = (
-      <StudentsEmpty
-        columns={[t('studentsList.col.student'), t('studentsList.col.class'), t('studentsList.col.attendance'), t('studentsList.col.parent')]}
-        title={t('studentsList.emptyTitle')}
-        body={t('studentsList.emptyBody')}
-        actions={perms.create ? { importLabel: t('studentsList.importSheet'), importHref: '/academics/students/import', admitLabel: t('studentsList.admitOne'), admitHref: '/academics/students/new' } : undefined}
-      />
+      <EmptyListShape columns={[t('studentsList.col.student'), t('studentsList.col.class'), t('studentsList.col.attendance'), t('studentsList.col.parent')]} label={t('studentsList.emptyTitle')}>
+        <EmptyState
+          size="inline"
+          icon={<Users />}
+          title={t('studentsList.emptyTitle')}
+          description={t('studentsList.emptyBody')}
+          action={
+            perms.create ? (
+              <span className="flex flex-wrap items-center justify-center gap-2">
+                <a href={IMPORT_HREF} onClick={appLinkClick(IMPORT_HREF)} className={buttonVariants({ variant: 'filled' })}>
+                  <Upload className="h-4 w-4" aria-hidden="true" />
+                  {t('studentsList.importSheet')}
+                </a>
+                <a href={ADMIT_HREF} onClick={appLinkClick(ADMIT_HREF)} className={buttonVariants({ variant: 'plain' })}>
+                  {t('studentsList.admitOne')}
+                </a>
+              </span>
+            ) : undefined
+          }
+        />
+      </EmptyListShape>
     )
   else
     body = (
       <>
-        {(offline || data.stale) && total > 0 && <OfflineLine>{t('studentsList.offlineLine', { time })}</OfflineLine>}
+        {(offline || data.stale) && total > 0 && (
+          <InlineAlert variant="neutral" icon={<WifiOff />} className="mb-4">
+            {t('studentsList.offlineLine', { time })}
+          </InlineAlert>
+        )}
         <TableBeside
           kind="quick"
           side={
@@ -291,7 +323,6 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
             }}
             state={state}
             onRetry={data.retry}
-            sortOnDevice
           />
         </TableBeside>
       </>
@@ -306,7 +337,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
 
   if (phone)
     return (
-      <MobilePageFrame chrome="root" title={t('studentsList.title')} barActions={barActions ?? undefined} state="ready">
+      <MobilePageFrame chrome="root" title={t('studentsList.title')} state="ready">
         {sub && <p className="m-0 text-phone-footnote leading-4.5 text-text-secondary">{subLine}</p>}
         {body}
         {dialogs}
@@ -314,20 +345,22 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
     )
 
   return (
-    <div className="flex flex-col gap-4 p-6 pb-24">
+    <div className="flex flex-col">
+      <FrameMargins />
       <PageHero
         variant="page"
+        className="md:pb-5"
         title={t('studentsList.title')}
         description={subLine}
         descriptionBelow
         menu={
-          admit && (
+          admit && !docked && (
             <span className="flex items-center gap-2">
-              <Button variant="ghost" onClick={toImport}>
+              <Button variant="plain" onClick={toImport}>
                 <Upload className="h-4 w-4" aria-hidden="true" />
                 {t('studentsList.import')}
               </Button>
-              <Button onClick={toAdmit}>
+              <Button variant="filled" onClick={toAdmit}>
                 <UserPlus className="h-4 w-4" aria-hidden="true" />
                 {t('studentsList.admit')}
               </Button>
@@ -339,4 +372,10 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
       {dialogs}
     </div>
   )
+}
+
+/** The frame draws the kit's page margins around the list (kit `.page`) on a desktop and an iPad. */
+function FrameMargins() {
+  useFramePage()
+  return null
 }
