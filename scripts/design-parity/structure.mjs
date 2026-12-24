@@ -28,7 +28,10 @@
  * runs in node on the two results.
  */
 
-export const landmarks = (ignore) => {
+export const landmarks = (arg) => {
+  // A golden capture (`kit`) draws a kit without the app's frame: only main and what it opens (a sheet,
+  // a dialog) are compared, on both sides. The frame is scored on the pages that draw it.
+  const { ignore, kit } = Array.isArray(arg) || !arg ? { ignore: arg, kit: false } : arg
   const skip = []
   for (const sel of ignore ?? []) {
     try {
@@ -58,6 +61,7 @@ export const landmarks = (ignore) => {
     if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return false
     // Text for screen readers only (a 1px clipped span, as the design's .sr) is not what the eye reads.
     if ((r.width <= 1 && r.height <= 1) || /^rect\(0(px)?[ ,]/.test(cs.clip) || cs.clipPath === 'inset(50%)') return false
+    if (kit && !el.closest('main, [role=dialog], [role=alertdialog], dialog')) return false
     return !skip.some((s) => s === el || s.contains(el))
   }
   const box = (el) => {
