@@ -2,7 +2,7 @@
  * The v2 frame's places are the approved design's (places/nav.json, as the
  * prototype app draws them, app/host.js), less any place whose page is not
  * on uat yet. Each expectation below was read from the prototype app on a
- * phone and an iPad, role by role (design 2.0.4, 7d706eb8).
+ * phone and an iPad, role by role (design 2.0.4, 7d706eb8; the admin's from 2.0.5).
  */
 import { describe, expect, it, vi } from 'vitest'
 import enNav from '../../../../../packages/i18n/src/locales/en/nav.json'
@@ -18,7 +18,8 @@ vi.mock('@edforge/abac', async (actual) => ({ ...(await actual<object>()), isSam
 
 describe('nav-v2.json', () => {
   it('is the copy from the locked design', () => {
-    expect(NAV_DESIGN).toBe('7d706eb8d1846578ba25a245853e16787c950581')
+    // 2.0.5 as handed over (the admin's dock); the design pin follows once it is published.
+    expect(NAV_DESIGN).toBe('f4f35b4a614ffb28f9672f1990030c3605be16a1')
   })
 
   it('every route the uat table moves or hides is one the design names', () => {
