@@ -29,6 +29,7 @@ import { useOfflineAttendance } from '../../../../../hooks/useOfflineAttendance'
 import { clearMarkRefusal } from '../../../../../lib/grade-refusals'
 import { classroomTitle } from '../../../../../lib/classroom-title'
 import { useAcadFlag } from '@edforge/abac'
+import { readApiError } from '@edforge/api-client/errors'
 import { hasProblems, newMutationId, outcomeLines, ownedElsewhere, sortOutcomes } from '../../../../../lib/attendance-outcomes'
 import {
   LOCK_ALLOWED,
@@ -67,6 +68,10 @@ export interface UseRollCallOptions {
   canTake: boolean
   closed: boolean
   defaultPresent?: boolean
+  /** When each late student came in ("09:36", school time), sent with their mark. */
+  checkInTimes?: Readonly<Record<string, string>>
+  /** The page says a save's outcome itself: no saved toast, none for a failure it offers to retry. */
+  quiet?: boolean
   t: Translate
 }
 
@@ -78,7 +83,7 @@ function expectedVersionOf(record: RollServerRecord | undefined): number | undef
   return typeof record.version === 'number' ? record.version : undefined
 }
 
-export function useRollCall({ section, schoolId, day, today, canTake, closed, defaultPresent = false, t }: UseRollCallOptions) {
+export function useRollCall({ section, schoolId, day, today, canTake, closed, defaultPresent = false, checkInTimes, quiet, t }: UseRollCallOptions) {
   const sectionId = section.sectionId
   const roster = useSectionRoster({ sectionId, schoolId, date: day, enabled: !!schoolId })
   const records = useSectionAttendanceRecords({ sectionId, schoolId, date: day, enabled: !!schoolId })
@@ -86,7 +91,7 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
   const policy = useAttendancePolicy(schoolId)
   const daily = policy.data?.effectiveMode === 'daily_presence'
   const locksQuery = usePresenceLocks(daily ? schoolId : undefined, daily ? day : undefined)
-  const bulk = useRecordBulkSectionAttendance()
+  const bulk = useRecordBulkSectionAttendance({ quiet })
   const clear = useClearSectionAttendance()
   const versioned = useAcadFlag('acadSectionAttendanceVersioning')
 
@@ -277,8 +282,9 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
         excuseReason: r.excuseReason,
         // A row shown as changed elsewhere: Save means "keep mine" over the mark now on the server.
         expectedVersion: expectedVersionOf(conflictSet.has(r.studentId) ? server.get(r.studentId) : loaded?.get(r.studentId)),
+        ...(r.status === 'late' && checkInTimes?.[r.studentId] ? { checkInTime: checkInTimes[r.studentId] } : {}),
       })),
-    [ids, entries, server, loaded, conflictSet],
+    [ids, entries, server, loaded, conflictSet, checkInTimes],
   )
 
   const saveMarks = useCallback(() => {
@@ -345,6 +351,8 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
     loading: readLoading,
     /** A read failed or came back without an answer: nothing on screen may be saved. */
     failed: !readLoading && !complete,
+    /** The server refused a read (403): the person may open the class but not its roll. */
+    forbidden: readApiError(roster.error).status === 403 || readApiError(records.error).status === 403,
     complete,
     retry: () => {
       void roster.refetch?.()

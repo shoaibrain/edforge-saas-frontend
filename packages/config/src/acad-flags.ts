@@ -57,6 +57,9 @@ export const ACAD_UI_FLAGS = {
   acadTodayAssignWriters: 'sample',
   acadTodayEnterScores: 'sample',
   acadTodayAddPaper: 'sample',
+  // The v2 Take attendance page: drawn only for the captures until design 2.0.4 is pinned and its
+  // waiting states pass; the classroom's attendance step stays for everyone until then.
+  acadTakeAttendancePage: 'sample',
 } as const satisfies Record<string, AcadFlagState>
 
 export type AcadFlag = keyof typeof ACAD_UI_FLAGS
