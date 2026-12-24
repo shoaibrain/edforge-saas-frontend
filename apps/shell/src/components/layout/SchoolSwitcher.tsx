@@ -230,6 +230,29 @@ export function SchoolChoiceList({ asMenu, onDone }: { asMenu: boolean; onDone?:
   )
 }
 
+/** The menu a school's name opens (tablet and desktop): the schools, then add and manage for an organization admin. */
+export function SchoolMenuPanel({ label }: { label: string }) {
+  return (
+    <Transition
+      as={Fragment}
+      enter="transition ease-out duration-150"
+      enterFrom="opacity-0 scale-95"
+      enterTo="opacity-100 scale-100"
+      leave="transition ease-in duration-100"
+      leaveFrom="opacity-100 scale-100"
+      leaveTo="opacity-0 scale-95"
+    >
+      <MenuItems
+        anchor="bottom start"
+        aria-label={label}
+        className="z-50 w-90 overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-elevated))] shadow-popover [--anchor-gap:8px] focus:outline-none"
+      >
+        <SchoolChoiceList asMenu />
+      </MenuItems>
+    </Transition>
+  )
+}
+
 /** The header menu (tablet and desktop). `compact` shows only the monogram, for the tablet rail. */
 export function SchoolSwitcher({ compact = false }: { compact?: boolean }) {
   const { t, i18n } = useTranslation('nav')
@@ -325,23 +348,7 @@ export function SchoolSwitcher({ compact = false }: { compact?: boolean }) {
         <ChevronsUpDown className="h-4 w-4 flex-none text-[color:var(--shell-school-code)]" aria-hidden="true" />
       </MenuButton>
 
-      <Transition
-        as={Fragment}
-        enter="transition ease-out duration-150"
-        enterFrom="opacity-0 scale-95"
-        enterTo="opacity-100 scale-100"
-        leave="transition ease-in duration-100"
-        leaveFrom="opacity-100 scale-100"
-        leaveTo="opacity-0 scale-95"
-      >
-        <MenuItems
-          anchor="bottom start"
-          aria-label={triggerLabel}
-          className="z-50 w-90 overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-elevated))] shadow-popover [--anchor-gap:8px] focus:outline-none"
-        >
-          <SchoolChoiceList asMenu />
-        </MenuItems>
-      </Transition>
+      <SchoolMenuPanel label={triggerLabel} />
     </Menu>
   )
 }
