@@ -2,6 +2,7 @@ export { given, metaFor, seg, useKindPages, useKindRead, useKindWrite, type Acce
 export * from './approval'
 export * from './attendance'
 export * from './calendar-event'
+export * from './collector'
 export * from './contact'
 export * from './course'
 export * from './enrollment'

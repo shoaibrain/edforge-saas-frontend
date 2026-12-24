@@ -214,12 +214,12 @@ export async function apiDelete<T>(
   return unwrapResponse<T>(response.data)
 }
 
-const API_IMAGE_PATH = /^\/(?:(?:users|staff)\/[A-Za-z0-9_-]+\/photo|schools\/[A-Za-z0-9_-]+\/logo)(?:\?[^#\\]*)?$/
+const API_IMAGE_PATH = /^\/(?:(?:users|staff)\/[A-Za-z0-9_-]+\/photo|schools\/[A-Za-z0-9_-]+\/logo|academics\/students\/[A-Za-z0-9_-]+\/collectors\/[A-Za-z0-9_-]+\/photo)(?:\?[^#\\]*)?$/
 
 /**
  * The paths the API serves images at, as its responses carry them:
  * `/users/{id}/photo`, `/staff/{staffId}/photo`, `/schools/{schoolId}/logo`,
- * with an optional query (`?v=…&size=96`). The id is one plain segment, so
+ * `/academics/students/{id}/collectors/{id}/photo`, with an optional query (`?v=…&size=96`). The id is one plain segment, so
  * `..`, `%2e%2e`, an encoded slash or a backslash never matches.
  */
 export function isApiImagePath(path: unknown): path is string {

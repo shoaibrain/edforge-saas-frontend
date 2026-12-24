@@ -64,6 +64,14 @@ export function useExamPapers(schoolId: Id, examId: Id, { canRead, role }: Acces
   })
 }
 
+/** The exam schedule as a PDF on the school's letterhead. Show its button only while the school has `acadExamRoutinePdf`. */
+export function usePrintExamSchedule(schoolId: Id) {
+  return useKindWrite(
+    (examId: string) => apiGet<Blob>(examPath(examId, '/routine.pdf'), { schoolId }, { ...quiet, responseType: 'blob', headers: { Accept: 'application/pdf' } }),
+    [],
+  )
+}
+
 type ExamRef = { examId: string }
 
 export function useCreateExam() {

@@ -46,6 +46,8 @@ it.each([
   ['absenceAutoNoticeSchema', 'AbsenceAutoNotice'],
   ['RESIDENCE_ROOM_RULES', 'RoomFacts and Stay'],
   ['transportRidersQuerySchema', 'RiderPlan and BusRoute'],
+  ['stopTimesResponseSchema', 'Trip, StudentBus, StopEvent, StopEventOutcome, UsualStopTime and RidersLeftOn'],
+  ['studentCollectorsResponseSchema', 'Collector and the types after it, and GateRider in kinds/collector.ts'],
   ['attendanceNudgeRequestSchema', 'AttendanceReminder and ReminderOutcome'],
 ])('%s is not published, so we keep %s in kinds/unpublished.ts', (name, copy) => {
   expect(names, `Published now: replace ${copy}`).not.toContain(name)

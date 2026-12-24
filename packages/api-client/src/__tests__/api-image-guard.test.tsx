@@ -63,6 +63,8 @@ const UNSAFE = [
   ['a backslash', '/staff\\..\\evil.test/photo'],
   ['an encoded backslash id', `/staff/${STAFF}%5c..%5c/photo`],
   ['another API path', '/tenants/me'],
+  ["a traversal id in a collector's photo", '/academics/students/../collectors/c1/photo'],
+  ["another path under a student's collectors", '/academics/students/s1/collectors/c1/accept'],
   ['a fragment', `/staff/${STAFF}/photo#x`],
 ] as const
 
@@ -71,6 +73,11 @@ describe('apiGetImage', () => {
     await expect(apiGetImage(path)).rejects.toThrow('Not an API image path')
     await settle()
     expect(seen).toEqual([])
+  })
+
+  it("reads a collector's photo", async () => {
+    await apiGetImage(`/academics/students/${USER}/collectors/${STAFF}/photo?schoolId=s1&size=96&v=2`)
+    expect(seen.map((s) => new URL(s.url).pathname)).toEqual([`/api/academics/students/${USER}/collectors/${STAFF}/photo`])
   })
 
   it('reads a staff photo with the token and tenant', async () => {

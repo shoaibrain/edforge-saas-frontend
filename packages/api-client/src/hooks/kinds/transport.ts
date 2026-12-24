@@ -5,16 +5,14 @@ import type {
   CreateRouteDto,
   CreateVehicleDto,
   StartTripDto,
-  StudentBusViewDto,
   TransportVehicleResponseDto,
-  TripViewDto,
   UpdateRouteDto,
   UpdateVehicleDto,
 } from '@aibrains/shared-types'
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '../../index'
 import { countKeys } from '../useCounts'
 import { asStaff, given, metaFor, seg, SLOW_MS, useKindRead, useKindWrite, withSchool, type Access, type Id, type KindRead } from './read'
-import type { BusRoute, MyTrip, PutOnRoute, RiderScan, RouteRider, StudentRoute } from './unpublished'
+import type { BusRoute, MyTrip, PutOnRoute, RiderScan, RidersLeftOn, RouteRider, StopEvent, StopEventOutcome, StudentBus, StudentRoute, Trip, UsualStopTime } from './unpublished'
 
 const BASE = '/academics/transport'
 type Items<T> = { items: T[] }
@@ -42,12 +40,15 @@ export const transportKeys = {
   riders: (schoolId: Id, routeId: Id, on: RidersOn = {}) => ['transport-routes', schoolId, routeId, 'riders', on] as const,
   live: (schoolId: Id) => ['transport-live', schoolId] as const,
   mine: (schoolId: Id) => ['transport-live', schoolId, 'mine'] as const,
+  stopTimes: (schoolId: Id, routeId: Id, direction: BusTripDirection) => ['transport-stop-times', schoolId, routeId, direction] as const,
+  leftOn: (schoolId: Id, routeId: Id, tripId: Id) => ['transport-live', schoolId, 'left-on', routeId, tripId] as const,
   assignment: (schoolId: Id, studentId: Id) => ['transport-assignment', schoolId, studentId] as const,
   studentBus: (schoolId: Id, studentId: Id, role?: string) => ['messages', 'student-bus', schoolId, studentId, role ?? null] as const,
 }
 
 /** The server refuses live buses unless both are on. */
 const TRACKING = ['acadTransport', 'acadBusTracking'] as const
+const STOP_TIMES = [...TRACKING, 'acadTransportStopTimes'] as const
 
 const setup = (schoolId: Id) => [transportKeys.buses(schoolId), transportKeys.routes(schoolId)]
 const trip = (schoolId: Id) => [transportKeys.live(schoolId), ['messages', 'student-bus', schoolId]]
@@ -145,7 +146,7 @@ export function useTakeOffRoute(schoolId: Id) {
 export function useLiveTrips(schoolId: Id, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: transportKeys.live(schoolId),
-    fetch: () => apiGet<Items<TripViewDto>>(`${BASE}/live`, { schoolId }, asStaff),
+    fetch: () => apiGet<Items<Trip>>(`${BASE}/live`, { schoolId }, asStaff),
     ready: !!schoolId, feature: TRACKING, canRead, staleTime: 15 * 1000,
   })
 }
@@ -162,7 +163,7 @@ export function useMyTrips(schoolId: Id, { canRead }: Access = {}) {
 /** The driver starts the trip. Their agreement to share the bus's place comes first, or the server refuses. */
 export function useStartTrip(schoolId: Id, routeId: Id) {
   return useKindWrite(
-    (body: WithoutSchool<StartTripDto>) => apiPost<TripViewDto>(`${BASE}/routes/${seg(routeId ?? '')}/trips`, { ...body, schoolId }, asStaff),
+    (body: WithoutSchool<StartTripDto>) => apiPost<Trip>(`${BASE}/routes/${seg(routeId ?? '')}/trips`, { ...body, schoolId }, asStaff),
     trip(schoolId),
   )
 }
@@ -180,11 +181,38 @@ export function useBoardStudents(schoolId: Id, routeId: Id, tripId: Id) {
   )
 }
 
+/** The driver's phone says when the bus reached or left a stop, up to 60 at a time. The server takes them from the trip's own driver only. */
+export function useReachStops(schoolId: Id, routeId: Id, tripId: Id) {
+  return useKindWrite(
+    (events: StopEvent[]) =>
+      apiPost<{ results: StopEventOutcome[] }>(`${BASE}/routes/${seg(routeId ?? '')}/trips/${seg(tripId ?? '')}/stops`, { schoolId, events }, asStaff),
+    trip(schoolId),
+  )
+}
+
+/** When the bus usually reaches each stop, learned from its last trips that way. */
+export function useUsualStopTimes(schoolId: Id, routeId: Id, direction: BusTripDirection, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: transportKeys.stopTimes(schoolId, routeId, direction),
+    fetch: () => apiGet<Items<UsualStopTime>>(`${BASE}/routes/${seg(routeId ?? '')}/stop-times`, { schoolId, direction }, asStaff),
+    ready: !!schoolId && !!routeId, feature: STOP_TIMES, canRead, staleTime: SLOW_MS, awaitsRelease: true,
+  })
+}
+
+/** Riders who got on a trip and were never marked off, a trip the server closed included. */
+export function useRidersLeftOn(schoolId: Id, routeId: Id, tripId: Id, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: transportKeys.leftOn(schoolId, routeId, tripId),
+    fetch: () => apiGet<RidersLeftOn>(`${BASE}/routes/${seg(routeId ?? '')}/trips/${seg(tripId ?? '')}/unaccounted`, { schoolId }, asStaff),
+    ready: !!schoolId && !!routeId && !!tripId, feature: STOP_TIMES, canRead, staleTime: 15 * 1000, awaitsRelease: true,
+  })
+}
+
 /** A student's bus today, for their family: stops, the trip, and when they got on and off. */
 export function useStudentBus(schoolId: Id, studentId: Id, { canRead, role }: Access = {}) {
   return useKindRead({
     queryKey: transportKeys.studentBus(schoolId, studentId, role),
-    fetch: () => apiGet<{ bus: StudentBusViewDto | null }>(`${BASE}/students/${seg(studentId ?? '')}/bus`, { schoolId }, metaFor(role)),
+    fetch: () => apiGet<{ bus: StudentBus | null }>(`${BASE}/students/${seg(studentId ?? '')}/bus`, { schoolId }, metaFor(role)),
     ready: !!schoolId && !!studentId, feature: TRACKING, canRead, staleTime: 15 * 1000,
   })
 }

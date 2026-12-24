@@ -338,6 +338,23 @@ const NEXT_RELEASE: Row[] = [
   write('useDismissDuplicate', () => kinds.useDismissDuplicate(S), ['st1', 'st2'], 'POST', '/academics/students/duplicate-candidates/dismiss', { schoolId: S, studentIds: ['st1', 'st2'] }),
 ]
 
+const ST = '/academics/students/st1'
+const added = { name: 'Dana Reed', relationship: 'Aunt', kind: 'dated', validOn: [DAY], idempotencyKey: 'key-0001' }
+NEXT_RELEASE.push(
+  read('useStudentCollectors', () => kinds.useStudentCollectors(S, 'st1'), `${ST}/collectors`, { schoolId: S }),
+  read('useClassmatesToCollect', () => kinds.useClassmatesToCollect(S, 'st1'), `${ST}/collectors/friend-candidates`, { schoolId: S }),
+  read('useCollectorRequests', () => kinds.useCollectorRequests(S, 'st1'), `${ST}/collector-requests`, { schoolId: S }),
+  read('useGateCollectors', () => kinds.useGateCollectors(S, DAY), `${T}/collectors`, { schoolId: S, date: DAY }),
+  write('useAddCollector', () => kinds.useAddCollector(S, 'st1'), added, 'POST', `${ST}/collectors?schoolId=s1`, added),
+  write('useRemoveCollector', () => kinds.useRemoveCollector(S, 'st1'), 'p1', 'DELETE', `${ST}/collectors/p1?schoolId=s1`),
+  write('useAcceptCollectorRequest', () => kinds.useAcceptCollectorRequest(S), { studentId: 'st2', collectorId: 'p1' }, 'POST', '/academics/students/st2/collectors/p1/accept?schoolId=s1'),
+  write('useAddNeverHandTo', () => kinds.useAddNeverHandTo(S, 'st1'), { name: 'Sam Cole' }, 'POST', `${ST}/never-hand-to?schoolId=s1`, { name: 'Sam Cole' }),
+  write('useRemoveNeverHandTo', () => kinds.useRemoveNeverHandTo(S, 'st1'), 'h1', 'DELETE', `${ST}/never-hand-to/h1?schoolId=s1`),
+  write('useReachStops', () => kinds.useReachStops(S, 'o1', 'w1'), [], 'POST', `${T}/routes/o1/trips/w1/stops`, { schoolId: S, events: [] }),
+  read('useUsualStopTimes', () => kinds.useUsualStopTimes(S, 'o1', 'to_school'), `${T}/routes/o1/stop-times`, { schoolId: S, direction: 'to_school' }),
+  read('useRidersLeftOn', () => kinds.useRidersLeftOn(S, 'o1', 'w1'), `${T}/routes/o1/trips/w1/unaccounted`, { schoolId: S }),
+)
+
 const ROWS: Row[] = [timetable, approval, student, enrollment, contact, staff, section, course, exam, attendance, leave, room, transport, loan, notice, message, inquiry, document].flat()
 
 const switches = (on: boolean) => Object.fromEntries(FEATURE_KEYS.map((key) => [key, on]))
@@ -365,7 +382,7 @@ describe('every hook asks for exactly one thing', () => {
   it('covers every hook the kinds export', () => {
     const tested = new Set([...ROWS, ...NEXT_RELEASE].map((row) => row.hook))
     // Their several steps have their own tests below.
-    tested.add('useAddSchoolDocument').add('useUploadMessageFile')
+    for (const hook of ['useAddSchoolDocument', 'useUploadMessageFile', 'useUploadCollectorPhoto', 'usePrintExamSchedule']) tested.add(hook)
     expect(Object.keys(kinds).filter((name) => /^use(?!Kind)/.test(name) && !tested.has(name))).toEqual([])
   })
 })
@@ -467,6 +484,14 @@ describe('what a hook will not ask', () => {
     expect(calls).toHaveLength(0)
   })
 
+  it('live buses still show for a school that keeps no stop times', async () => {
+    const on = { ...switches(true), acadTransportStopTimes: false }
+    expect(mount(() => kinds.useUsualStopTimes(S, 'o1', 'to_school'), on).result.current.state).toBe('off')
+    expect(mount(() => kinds.useRidersLeftOn(S, 'o1', 'w1'), on).result.current.state).toBe('off')
+    const { result } = mount(() => kinds.useLiveTrips(S), on)
+    await waitFor(() => expect(result.current.state).toBe('ready'))
+  })
+
   it.each(['acadTransport', 'acadBusTracking'])('no live bus while %s is off', (key) => {
     const on = { ...switches(true), [key]: false }
     expect(mount(() => kinds.useLiveTrips(S), on).result.current.state).toBe('off')
@@ -532,6 +557,9 @@ const familyReads: [string, (role: Role) => unknown][] = [
   ['a file on a message', (role) => kinds.useMessageFile(S, 'v1', 'a1', { role })],
   ['who to write to', (role) => kinds.useRecipients(S, { role })],
   ['messages from the school', (role) => kinds.useSchoolMessages(S, { role })],
+  ['who may collect a student', (role) => kinds.useStudentCollectors(S, 'st1', { role })],
+  ['classmates to collect with', (role) => kinds.useClassmatesToCollect(S, 'st1', { role })],
+  ['requests to collect', (role) => kinds.useCollectorRequests(S, 'st1', { role })],
   ['a diary', (role) => kinds.useDiary(S, 'x1', week, { role })],
 ]
 
@@ -669,6 +697,68 @@ describe('adding a school document', () => {
     expect(error).toBeInstanceOf(kinds.DocumentUploadError)
     expect(calls.at(-1)).toMatchObject({ method: 'DELETE', url: `${D}/d1?schoolId=s1` })
   })
+})
+
+describe('adding someone who may collect a student', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+  const refusal = (code: string) => Object.assign(new Error(code), { isAxiosError: true, response: { status: 409, data: { code } } })
+
+  it('stores the photo and gives the id the new person names it by', async () => {
+    const index = await import('../index')
+    const post = vi.spyOn(index, 'apiPost').mockResolvedValueOnce({ photoUploadId: 'f1', uploadUrl: 'https://files.test/f1' })
+    const put = vi.fn(async () => ({ ok: true }))
+    vi.stubGlobal('fetch', put)
+    const photo = new File(['x'], 'dana.png', { type: 'image/png' })
+    const { result } = mount(() => kinds.useUploadCollectorPhoto(S, 'st1', 'Parent'))
+    await act(async () => expect(await result.current.mutateAsync(photo)).toBe('f1'))
+    expect(post).toHaveBeenLastCalledWith(`${ST}/collectors/photo-uploads?schoolId=s1`, { fileType: 'image/png', fileSize: 1 }, { meta: expect.objectContaining({ roleContext: 'Parent' }) })
+    expect(put).toHaveBeenCalledWith('https://files.test/f1', expect.objectContaining({ method: 'PUT', body: photo }))
+  })
+
+  it('sends the same request again while the photo is being checked', async () => {
+    vi.useFakeTimers()
+    const index = await import('../index')
+    const done = { collector: { collectorId: 'p1' }, alreadyChosen: [] }
+    const post = vi.spyOn(index, 'apiPost')
+    post.mockClear()
+    post.mockRejectedValueOnce(refusal('COLLECTOR_PHOTO_SCANNING')).mockRejectedValueOnce(refusal('COLLECTOR_PHOTO_SCANNING')).mockResolvedValueOnce(done)
+    const { result } = mount(() => kinds.useAddCollector(S, 'st1', 'Parent'))
+    const answer = result.current.mutateAsync(added as never)
+    await act(() => vi.advanceTimersByTimeAsync(5000))
+    expect(await answer).toBe(done)
+    expect(post.mock.calls.map(([, body]) => body)).toEqual([added, added, added])
+  })
+
+  it('stops asking when the check never ends, and at once on any other refusal', async () => {
+    vi.useFakeTimers()
+    const index = await import('../index')
+    const post = vi.spyOn(index, 'apiPost')
+    const { result } = mount(() => kinds.useAddCollector(S, 'st1'))
+    for (const [code, times] of [['COLLECTOR_PHOTO_SCANNING', 10], ['COLLECTOR_PHOTO_REFUSED', 1]] as const) {
+      post.mockClear()
+      for (let i = 0; i < times; i++) post.mockRejectedValueOnce(refusal(code))
+      const failed = expect(result.current.mutateAsync(added as never)).rejects.toThrow(code)
+      await act(() => vi.advanceTimersByTimeAsync(60_000))
+      await failed
+      expect(post).toHaveBeenCalledTimes(times)
+    }
+  })
+
+  it('reads a small photo only for someone who has one', () => {
+    expect(kinds.collectorPhotoPath(S, 'st1', { collectorId: 'p1' })).toBeUndefined()
+    expect(kinds.collectorPhotoPath(S, 'st1', { collectorId: 'p1', photoVersion: '3' })).toBe(`${ST}/collectors/p1/photo?schoolId=s1&size=96&v=3`)
+  })
+})
+
+it('asks for the exam schedule as a PDF, or the gateway sends it as text', async () => {
+  const index = await import('../index')
+  const get = vi.spyOn(index, 'apiGet')
+  const { result } = mount(() => kinds.usePrintExamSchedule(S))
+  await act(() => result.current.mutateAsync('e1'))
+  expect(get).toHaveBeenLastCalledWith('/academics/exams/e1/routine.pdf', { schoolId: S }, expect.objectContaining({ responseType: 'blob', headers: { Accept: 'application/pdf' } }))
 })
 
 describe('sending a file with a message', () => {

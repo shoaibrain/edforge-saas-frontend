@@ -29,6 +29,7 @@ import type {
   RouteStop,
   SaveResidenceRoomDto,
   StartConversationDto,
+  StudentBusViewDto,
   SystemInboxItemDto,
   TransportAssignmentResponseDto,
   TransportRiderDto,
@@ -84,9 +85,108 @@ export interface MyTrip {
     dropStopId: string
   }[]
   /** The trip being driven, or null. */
-  trip: TripViewDto | null
+  trip: Trip | null
   /** On and off, for the running trip only. */
   rides: { tripId: string; direction: BusTripDirection; studentId: string; boardedAt?: string; droppedAt?: string }[]
+}
+
+/** A trip, with its place along the route. PR 2490 at f49d9f9f72d63ca0f7982fe5c3e2cee6bc5afce9, with the five below. Every added fact is left out until the school keeps stop times. */
+export type Trip = TripViewDto & {
+  /** Every stop, in the order this trip passes them. `expectedAt` is null until the route has three trips to learn from. */
+  stops?: { stopId: string; reachedAt?: string; leftAt?: string; expectedAt: string | null }[]
+  /** Null once every stop is passed. */
+  nextStopId?: string | null
+  /** Against the bus's usual pace since it set off, so a late start is not counted. Below zero when early. */
+  lateMinutes?: number
+  /** Metres in a straight line. */
+  distanceToNextM?: number
+}
+export type StudentBus = Omit<StudentBusViewDto, 'trip'> & { trip: Trip | null }
+
+export interface StopEvent {
+  stopId: string
+  kind: 'reached' | 'left'
+  at: string
+  /** One for each event, the same each time it is sent again. */
+  mutationId: string
+}
+export interface StopEventOutcome {
+  mutationId: string
+  stopId: string
+  /** `kept`: an earlier arrival, or a later departure, was already there. */
+  result: 'recorded' | 'kept' | 'refused'
+  code?: string
+}
+/** What the route's last 20 trips say about one stop. */
+export interface UsualStopTime {
+  stopId: string
+  medianMinutesFromStart: number
+  spreadMinutes: number
+  trips: number
+}
+/** Riders who got on and were never marked off. */
+export interface RidersLeftOn {
+  tripId: string
+  running: boolean
+  items: { studentId: string; boardedAt: string }[]
+}
+
+/** Someone who may collect a student. PR 2487 at fc4171cd26c4580f7470760a75cf1bf9949e0f6f, with the five below. */
+export interface Collector {
+  /** An entry's id, or the guardian's for one taken from the student's record. */
+  collectorId: string
+  name: string
+  relationship: string
+  /** Absent when there is no photo. */
+  photoVersion?: string
+  kind: 'standing' | 'dated'
+  source: 'guardian' | 'added'
+  /** The dates a dated entry counts for. */
+  validOn?: string[]
+  /** `needsOfficeCheck`: the office must confirm this person first. The server gives no reason, so give none. */
+  status: 'active' | 'awaitingAcceptance' | 'needsOfficeCheck'
+  acceptedAt?: string
+  addedBy: { name: string; relation: string }
+  addedAt: string
+}
+export interface StudentCollectors {
+  studentId: string
+  items: Collector[]
+  /** Only for school administration and wardens, and a warden gets no note. Never there for a family, so never speak of it to one. */
+  neverHandTo?: NeverHandTo[]
+}
+export interface NeverHandTo {
+  entryId: string
+  name: string
+  contactId?: string
+  photoVersion?: string
+  note?: string
+}
+export interface NewCollector {
+  name: string
+  relationship: string
+  /** A guardian may add only `dated`. */
+  kind: 'standing' | 'dated'
+  /** 1 to 7 dates, from today up to 14 days ahead. */
+  validOn?: string[]
+  /** A classmate's parent, from `useClassmatesToCollect`: that family accepts first. */
+  friendCandidateToken?: string
+  /** The same by student id, for school administration only. */
+  otherFamilyStudentId?: string
+  photoUploadId?: string
+  /** One for each person added, the same each time the request is sent again. */
+  idempotencyKey: string
+}
+/** `alreadyChosen`: who another adult already picked for any of the same dates. */
+export interface CollectorAdded {
+  collector: Collector
+  alreadyChosen: Collector[]
+}
+/** Another family's request that this family collect their child. */
+export interface CollectorRequest {
+  studentId: string
+  studentFirstName: string
+  collector: Collector
 }
 
 type Scan = BoardingScansDto['scans'][number]
