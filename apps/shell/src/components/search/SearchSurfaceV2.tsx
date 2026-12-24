@@ -10,7 +10,7 @@
  * things to do through the sidebar's ABAC rule) plus the school's records
  * (useSchoolRecords: only lists this person may open, only for staff here).
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { FileText, Presentation } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
@@ -128,7 +128,7 @@ export function SearchSurfaceV2() {
 
   const needs = useNeedsYou(role, open && !recordScope)
   const q = query.trim()
-  const num = (n: number) => new Intl.NumberFormat(i18n.language === 'ne' ? 'ne-NP' : 'en-US').format(n)
+  const num = useCallback((n: number) => new Intl.NumberFormat(i18n.language === 'ne' ? 'ne-NP' : 'en-US').format(n), [i18n.language])
 
   const groups = useMemo<Group[]>(() => {
     if (!q) {
@@ -155,14 +155,21 @@ export function SearchSurfaceV2() {
             : about.kind === 'class' && kind === 'student' ? t('search.studentsIn', { name: about.term })
               : t(`search.group.${kind}`)
       const page = LIST_PAGE[kind as RecordKind]
-      const more = records.more.has(kind as RecordKind) && page
-        ? { label: t('search.showAll', { what: t(`search.source.${kind}`) }), href: `${page}?q=${encodeURIComponent(about.term)}` }
+      const read = records.matched.filter((h) => h.kind === kind).length
+      const open = records.more.has(kind as RecordKind)
+      const more = page && (open || read > hits.length)
+        ? {
+            label: open
+              ? t('search.showAll', { what: t(`search.source.${kind}`) })
+              : t('search.showAllCount', { n: num(read), what: t(`search.source.${kind}`) }),
+            href: `${page}?q=${encodeURIComponent(about.term)}`,
+          }
         : undefined
       out.push({ id: kind, title, hits, more })
     }
     if (found.recent.length && !listScope) out.push({ id: 'recent', title: t('search.group.recent'), hits: found.recent })
     return out
-  }, [q, recordScope, index.first, needs, listScope, found, about, records.more, t])
+  }, [q, recordScope, index.first, needs, listScope, found, about, records.more, records.matched, num, t])
 
   const rows = useMemo(() => groups.flatMap((g) => g.hits), [groups])
   const go = (hit: SearchHit, href = hit.href) => {

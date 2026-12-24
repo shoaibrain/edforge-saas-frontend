@@ -120,6 +120,15 @@ describe('typed', () => {
     expect(screen.getByRole('status').textContent).toContain('4 results')
     expect(screen.getByRole('link', { name: 'Show all students' }).getAttribute('href')).toBe('/academics/students?q=eth')
   })
+  it('says how many there are when the read found more than the group shows', async () => {
+    const cooper: SearchHit = { ...SULLIVAN, key: 'student:bc', title: 'Bethany Cooper', detail: 'Grade 8 A' }
+    const chavez: SearchHit = { ...SULLIVAN, key: 'student:sc', title: 'Seth Chavez', detail: 'Grade 10 A' }
+    state.records = records({ matched: [ETHAN, SULLIVAN, cooper, chavez] })
+    mount()
+    await type('eth')
+    expect(screen.queryByText('Seth Chavez')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Show all 4 students' }).getAttribute('href')).toBe('/academics/students?q=eth')
+  })
   it('a row without a sentence opens its record and is remembered', async () => {
     state.records = records({ matched: [SHAW] })
     mount()
