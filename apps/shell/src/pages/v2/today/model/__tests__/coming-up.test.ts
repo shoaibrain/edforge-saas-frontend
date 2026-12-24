@@ -22,7 +22,7 @@ const EVENTS = new Map<string, UpEvent[]>([
 const BASE = {
   today: '2027-02-10', now: '10:48', events: EVENTS, staffId: 'claire', grades: new Set(['8', '9', '10', '11']),
   exams: [{ examId: 'x', examName: 'Winter term exams', startDate: '2027-02-12', endDate: '2027-02-22', gradeLevels: ['6', '7', '8', '9', '10', '11', '12'] }],
-  homeroom: { name: '8 B', studentCount: 17 },
+  homeroom: { name: 'Grade 8 B', studentCount: 17 },
   periodAt: (t: string) => (t === '15:30' ? 'Period 8' : undefined),
 }
 const MEETING = { date: '2027-02-11', times: [{ startTime: '13:00', endTime: '13:10', location: 'Room 203' }, { startTime: '15:50', endTime: '16:00', location: 'Room 203' }], booked: 14 }

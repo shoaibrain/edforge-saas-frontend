@@ -105,7 +105,7 @@ export function comingUp(o: {
     if (ahead(meeting.date, first.startTime)) {
       const place = [first.location, `until ${clock(hhmm(last.endTime))}`].filter(Boolean).join(', ')
       const booked = meeting.booked !== undefined ? `${meeting.booked} of ${plural(o.homeroom.studentCount, 'family', 'families')} booked` : undefined
-      picks.push({ tier: 0, day: meeting.date, at: hhmm(first.startTime), row: { key: `meeting-${meeting.date}`, ...tile(meeting.date, hhmm(first.startTime)), title: `Parent-teacher meetings, Grade ${o.homeroom.name}`, sub: [place, booked].filter(Boolean).join(' · ') } })
+      picks.push({ tier: 0, day: meeting.date, at: hhmm(first.startTime), row: { key: `meeting-${meeting.date}`, ...tile(meeting.date, hhmm(first.startTime)), title: `Parent-teacher meetings, Grade ${o.homeroom.name.replace(/^Grade\s+/, '')}`, sub: [place, booked].filter(Boolean).join(' · ') } })
     }
   }
 
