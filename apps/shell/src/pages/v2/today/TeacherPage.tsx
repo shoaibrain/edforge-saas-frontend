@@ -3,10 +3,10 @@
  * the bell under it, the usual jobs, and "Your day". What isn't read yet
  * stays off; a button shows only where its page exists on uat (TD-1).
  */
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { BookOpen, FileText, Presentation } from 'lucide-react'
 import { useOwnPapers } from '@edforge/api-client/hooks'
-import { Avatar, buttonVariants, ErrorState, JobChip, OverviewBell, OverviewNeeds, OverviewPair, OverviewSection, OverviewTask, Skeleton, SkeletonRow } from '@edforge/ui'
+import { Avatar, buttonVariants, ErrorState, JobChip, OfflineBanner, OverviewBell, OverviewNeeds, OverviewPair, OverviewSection, OverviewTask, Skeleton, SkeletonRow, useOnlineStatus } from '@edforge/ui'
 import { schoolToday } from '@edforge/date-utils'
 import { useFramePage } from '@edforge/config/dock-place'
 import { useSettings } from '../../../lib/shell-context'
@@ -20,6 +20,7 @@ import { useAuthStore } from '../../../stores/auth.store'
 import { PAPERS_TITLE, yourPapers } from './model/your-papers'
 import { COMING_UP_TITLE } from './model/coming-up'
 import { useComingUp } from './useComingUp'
+import { clock } from './model/words'
 
 const DAY_TITLE = 'Your day'
 
@@ -35,6 +36,10 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
   useFramePage()
   const now = useSchoolClock(settings.timezone)
   const read = useTeacherToday(schoolId, today, now, settings.timezone ?? undefined)
+  // The time the page's figures are from: the last moment the day was read while online.
+  const online = useOnlineStatus()
+  const readAt = useRef<string | null>(null)
+  if (online && read.state === 'ready') readAt.current = now
   const term = useTermName(schoolId, today)
   const userId = useAuthStore((s) => s.user?.id)
   const ownPapers = useOwnPapers(schoolId, userId ?? '')
@@ -114,7 +119,11 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
 
   return (
     <>
-      <PageTitle title="Today" line={term ? `${longDay(today)} · ${term}` : longDay(today)} />
+      <PageTitle title="Today" line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
+      {/* The page draws its own offline line, so the shell draws none (AppShell `data-page-offline`). */}
+      <div data-page-offline="" className="contents">
+        <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} className="mb-5" />
+      </div>
       {body}
       {read.state !== 'loading' && (
         <OverviewNeeds title={PAPERS_TITLE} rows={papers.map((p) => ({ key: p.key, tile: PEOPLE_TILE, title: p.title, sub: p.sub }))} />
