@@ -362,7 +362,7 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
         title={t('takeAttendance.cancelTitle')}
         description={t('takeAttendance.cancelBody', { marks: lostLine })}
         presentation={desktop ? 'dialog' : 'sheet'}
-        size="sm"
+        size="md"
         showCloseButton={false}
       // The frame draws no rule under the title.
       className="[&_.border-b]:border-b-0"

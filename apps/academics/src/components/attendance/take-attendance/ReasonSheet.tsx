@@ -61,7 +61,7 @@ export function ReasonSheet({
       title={t(late ? 'takeAttendance.reason.whyLate' : 'takeAttendance.reason.whyAbsent', { name })}
       description={t('takeAttendance.reason.parentsSee', { mark })}
       presentation={sheet ? 'sheet' : 'dialog'}
-      size="sm"
+      size="md"
       showCloseButton={false}
       // The frame draws no rule under the title.
       className="[&_.border-b]:border-b-0"
