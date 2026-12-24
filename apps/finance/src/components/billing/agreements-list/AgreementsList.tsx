@@ -173,7 +173,7 @@ export function AgreementsList(p: AgreementsListProps) {
                     <span className="flex min-w-0 items-center gap-2.5">
                       <span className="flex flex-none -space-x-2">
                         {r.kids.slice(0, 3).map((kid) => (
-                          <Avatar key={kid.studentId} name={kid.name || '?'} src={personPicture('student', kid.studentId)} size="stack" className="ring-2 ring-[rgb(var(--background-secondary))]" />
+                          <Avatar key={kid.studentId} name={kid.name || '?'} src={personPicture('student', kid.studentId)} size="sm" className="ring-2 ring-[rgb(var(--background-secondary))]" />
                         ))}
                       </span>
                       <span className="min-w-0">
