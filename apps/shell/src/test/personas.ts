@@ -9,7 +9,7 @@ import type { School } from '@edforge/types'
 const TEST_TENANT_ID = 'tenant-test'
 
 export const SCHOOLS = {
-  scoggins: { id: 'school-sm', name: 'Scoggins Middle School', code: 'DPPSW' },
+  scoggins: { id: 'school-sm', name: 'Scoggins Middle School', code: 'ARS' },
   goldenGate: { id: 'school-gg', name: 'Golden Gate School', code: 'PC6330' },
   himalayan: { id: 'school-hm', name: 'Himalayan Model School', code: 'HMS01' },
   westfield: { id: 'school-wh', name: 'Westfield High School', code: 'WHS26' },

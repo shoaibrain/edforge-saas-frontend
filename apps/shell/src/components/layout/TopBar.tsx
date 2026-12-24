@@ -23,24 +23,19 @@
  */
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ChevronDown, PanelLeft, Search } from 'lucide-react'
-import { Avatar, BackPill, BarActionButtons, Sheet, TopBar as PhoneBar, Tooltip, cn, type TopBarBack, usePublishedPageActions, useShellScroll, useShellScrollPart } from '@edforge/ui'
+import { Avatar, BackPill, BarActionButtons, Sheet, TopBar as PhoneBar, Tooltip, cn, usePublishedPageActions, useShellScroll, useShellScrollPart } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { type PhoneChrome } from '@edforge/config/phone-chrome'
 import { openAccountSheet } from '@edforge/config/account-sheet'
 import { openSearch } from '@edforge/config/search-channel'
-import { useDockPlaceValue } from '@edforge/config/dock-place'
+import { useDockOwnsBack, useDockPlaceValue } from '@edforge/config/dock-place'
 import { useAuthStore } from '../../stores/auth.store'
-import { useAppStore } from '../../stores/app.store'
 import { useSidebarModule, useActiveNavItem, usePathname } from '../../hooks/useSidebarModule'
 import { useSecureNavGroups } from '../../hooks/useSecureNavItems'
 import { useSchoolChoices } from '../../hooks/useSchoolChoices'
 import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
-import { phonePersona } from '../../lib/phone-persona'
-import { hasModuleLevel, moduleOfPath } from '../../lib/persona-places'
-import { placeAt, pushedFor } from '../../lib/phone-dock'
 import { shortcutLabel } from '../../lib/sidebar-collapse'
-import type { SchoolRecord } from '../../services/tenant.service'
-import { useGoBack, useSearchAvailable } from './Dock'
+import { usePushedBack, useSearchAvailable } from './Dock'
 import { Breadcrumbs } from './Breadcrumbs'
 import { SchoolChoiceList } from './SchoolSwitcher'
 
@@ -74,24 +69,29 @@ function useRootTitle(chrome: PhoneChrome | null): string | null {
 }
 
 /** Inside a module, at its module level (admin, principal), you end the phone's top bar (DK-10). */
-function useYouInBar(): boolean {
-  const user = useAuthStore((s) => s.user)
-  const schoolId = useAppStore((s) => s.activeSchoolId)
-  const persona = phonePersona(user, schoolId)
-  const pathname = usePathname()
-  return hasModuleLevel(persona) && moduleOfPath(pathname) !== null
-}
 
-/** The heading the wide bars carry once it is under them: the page's first h1, read when it scrolls under. */
+/**
+ * The heading the wide bars carry: the page's first h1. The bar holds it faded at rest and shows it once the
+ * heading scrolls under (kit `ipadHead`), so it is read as soon as the page draws one.
+ */
 function usePageTitle(titled: boolean): string {
   const pathname = usePathname()
   const [title, setTitle] = useState('')
   useLayoutEffect(() => {
-    if (!titled) return
-    const h1 = document.getElementById('main-content')?.querySelector('h1')
-    setTitle(h1?.getAttribute('aria-label') || h1?.textContent?.trim() || '')
+    const main = document.getElementById('main-content')
+    const read = () => {
+      const h1 = main?.querySelector('h1')
+      setTitle(h1?.getAttribute('aria-label') || h1?.textContent?.trim() || '')
+      return !!h1
+    }
+    if (read() || !main) return
+    const watch = new MutationObserver(() => {
+      if (read()) watch.disconnect()
+    })
+    watch.observe(main, { childList: true, subtree: true })
+    return () => watch.disconnect()
   }, [titled, pathname])
-  return titled ? title : ''
+  return title
 }
 
 // ============================================================================
@@ -125,18 +125,18 @@ function SchoolLine() {
   const { schools, activeSchool } = useSchoolChoices()
   const [open, setOpen] = useState(false)
   if (schools.length < 2 || !activeSchool) return null
-  const shown = (activeSchool as SchoolRecord).shortName?.trim() || activeSchool.name
+  // The school's own name, as the line reads it (kit `schoolLine`): what it opens is said by the list it opens.
+  const shown = activeSchool.name
   return (
     <>
       <button
         type="button"
         aria-haspopup="dialog"
-        aria-label={t('phone.today.chooseSchool', { school: shown })}
         onClick={() => setOpen(true)}
         className={cn('-mt-0.5 inline-flex min-h-8 items-center gap-1 self-start border-0 bg-transparent p-0 text-phone-subhead leading-5 text-[rgb(var(--text-secondary))]', FOCUS)}
       >
         <span className="min-w-0 truncate">{shown}</span>
-        <ChevronDown aria-hidden="true" className="h-4 w-4 flex-none" />
+        <ChevronDown aria-hidden="true" className="h-4.5 w-4.5 flex-none" />
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title={t('phone.today.chooseTitle')} padded={false} closeOnBack>
         <SchoolChoiceList asMenu={false} onDone={() => setOpen(false)} />
@@ -173,16 +173,10 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
   const titled = useShellScroll((s) => s.titled)
   const sections = useSections()
   const rootTitle = useRootTitle(chrome)
-  const you = useYouInBar()
   const published = usePublishedPageActions()
   const actions = published && <BarActionButtons actions={published.actions} variant="phone" />
   const trailing =
-    actions || you ? (
-      <span className="flex items-center gap-2">
-        {actions}
-        {you && <YouButton />}
-      </span>
-    ) : undefined
+    actions ? <span className="flex items-center gap-2">{actions}</span> : undefined
   if (chrome?.chrome === 'pushed') return null
 
   // A task's done step is a pushed screen the shell draws: "‹ Students", you, and the task's name.
@@ -224,25 +218,6 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
 }
 
 /**
- * A pushed screen's way back on a tablet in the hand: the page's own words when its frame names them,
- * else the place the route returns to (the dock's pushed level), in that place's name.
- */
-function usePushedBack(chrome: PhoneChrome | null): TopBarBack | undefined {
-  const { t } = useTranslation('nav')
-  const pathname = usePathname()
-  const user = useAuthStore((s) => s.user)
-  const schoolId = useAppStore((s) => s.activeSchoolId)
-  const persona = phonePersona(user, schoolId)
-  const parent = pushedFor(pathname, persona)
-  const goBack = useGoBack(parent)
-  const own = chrome?.chrome === 'pushed' || chrome?.taskDone ? chrome.pageBack : undefined
-  if (own) return own
-  if (!parent) return undefined
-  const place = placeAt(parent, persona)
-  return { label: place ? t(`phoneTabs.${place.labelKey}`) : parent === '/settings' ? t('settings') : t('dock.back'), onPress: goBack }
-}
-
-/**
  * iPad: no room at rest; once the title is under it, the title (and the school, with several) in its middle and
  * the screen's actions on the right. With `ipadAtRest` the head holds the actions from the first frame.
  */
@@ -250,15 +225,21 @@ function TabletHead({ chrome }: { chrome: PhoneChrome | null }) {
   const ref = useRef<HTMLElement>(null)
   useShellScrollPart('bar', ref)
   const titled = useShellScroll((s) => s.titled)
-  const published = usePublishedPageActions()
-  // A pushed screen's "‹ Students" holds the head at rest (kit `ipadHead()`: not .empty with a back).
-  const back = usePushedBack(chrome)
+  const page = usePublishedPageActions()
+  // The page's job lives in the dock, so the head doesn't repeat it once the page scrolls (kit contextDock, `.ih-act`).
+  const jobs = useDockPlaceValue()?.jobs
+  const kept = page && jobs ? page.actions.filter((a) => !(a.label in jobs)) : page?.actions
+  const published = page && kept?.length ? { ...page, actions: kept } : null
+  // A pushed screen's "‹ Students" holds the head at rest (kit `ipadHead()`: not .empty with a back),
+  // unless the dock leads with Back: then the head is empty at rest (design 2.0.2).
+  const pushedBack = usePushedBack(chrome)
+  const back = useDockOwnsBack() ? undefined : pushedBack
   const atRest = !!published?.ipadAtRest || !!back
   const live = titled || atRest
   // The title stays centred, clear of the actions on its right: both sides give way by the actions' width (kit `fit()`).
   const acts = useRef<HTMLSpanElement>(null)
   const [actsWidth, setActsWidth] = useState(0)
-  useLayoutEffect(() => setActsWidth(acts.current?.offsetWidth ?? 0), [published])
+  useLayoutEffect(() => setActsWidth(acts.current?.offsetWidth ?? 0), [page, kept?.length])
   const look = useShellScroll((s) => s.barLook)
   const frost = useShellScroll((s) => s.barFrost)
   const title = usePageTitle(titled)
@@ -318,17 +299,17 @@ function SearchField() {
     <button
       type="button"
       data-bar-search=""
-      aria-label={t('search.label')}
+      aria-label={t('search.trigger')}
       aria-haspopup="dialog"
       aria-keyshortcuts="Meta+K Control+K /"
       onClick={() => openSearch()}
       className={cn('ef-glass-clear-control ef-press flex h-9 w-70 flex-none items-center gap-2 rounded-full pe-2 ps-3 text-start text-sm text-[rgb(var(--text-secondary))]', FOCUS)}
     >
-      <Search aria-hidden="true" className="h-4 w-4 flex-none" />
+      <Search aria-hidden="true" className="h-4.5 w-4.5 flex-none" />
       <span aria-hidden="true" className="min-w-0 flex-1 truncate">
         {t('search.hint')}
       </span>
-      <kbd aria-hidden="true" className="flex-none rounded-md bg-[rgb(var(--background-tertiary))] px-1.5 font-sans text-xs leading-5 text-[rgb(var(--text-secondary))]">
+      <kbd aria-hidden="true" className="ef-kbd flex-none">
         {mac ? '⌘K' : 'Ctrl K'}
       </kbd>
     </button>

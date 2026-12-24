@@ -93,7 +93,7 @@ describe('Workspace', () => {
   it('sends only what changed, and saves for all N schools', async () => {
     renderPage()
     const dates = (await screen.findAllByRole('group', { name: 'Date order' }))[0]
-    fireEvent.click(within(dates).getByRole('button', { name: 'YYYY-MM-DD' }))
+    fireEvent.click(within(dates).getByRole('radio', { name: 'YYYY-MM-DD' }))
     const bar = screen.getByRole('region', { name: 'Unsaved changes' })
     expect(within(bar).getByText('1 change for all 3 schools.')).toBeInTheDocument()
     fireEvent.click(within(bar).getByRole('button', { name: 'Save for all 3 schools' }))
@@ -115,7 +115,7 @@ describe('Workspace', () => {
     })
     renderPage()
     const dates = (await screen.findAllByRole('group', { name: 'Date order' }))[0]
-    fireEvent.click(within(dates).getByRole('button', { name: 'MM/DD/YYYY' }))
+    fireEvent.click(within(dates).getByRole('radio', { name: 'MM/DD/YYYY' }))
     fireEvent.click(within(screen.getByRole('region', { name: 'Unsaved changes' })).getByRole('button', { name: /Save for all/ }))
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Date order: locked once a school year opens. Only EdForge support can change it.'))
     expect(toast.error).not.toHaveBeenCalledWith(expect.stringContaining('raw English reason'))

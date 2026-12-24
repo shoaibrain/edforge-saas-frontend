@@ -7,7 +7,7 @@ import { NoShowDialog, TransferSchoolDialog } from '../MoveStudentDialogs'
 
 const HERE = '11111111-1111-1111-1111-111111111111'
 const THERE = '22222222-2222-2222-2222-222222222222'
-const STUDENT = { studentId: '33333333-3333-3333-3333-333333333333', name: 'Chandan Gurung', currentGradeLevel: '6' }
+const STUDENT = { studentId: '33333333-3333-3333-3333-333333333333', name: 'Cole Garner', currentGradeLevel: '6' }
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { calendarSystem: 'gregorian' } }) }))
@@ -33,12 +33,12 @@ const wrap = (ui: React.ReactNode) => render(<QueryClientProvider client={new Qu
 beforeEach(() => {
   apiGet.mockReset()
   apiPost.mockReset()
-  apiGet.mockResolvedValue({ items: [{ schoolId: HERE, name: 'Alder Ridge' }, { schoolId: THERE, name: 'Bal Batika' }] })
+  apiGet.mockResolvedValue({ items: [{ schoolId: HERE, name: 'Alder Ridge' }, { schoolId: THERE, name: 'Cedar Hill' }] })
 })
 
 async function pickDestination() {
   await userEvent.click(await screen.findByRole('button', { name: /Moves to/ }))
-  await userEvent.click(await screen.findByRole('option', { name: 'Bal Batika' }))
+  await userEvent.click(await screen.findByRole('option', { name: 'Cedar Hill' }))
 }
 
 describe('TransferSchoolDialog', () => {
@@ -47,7 +47,7 @@ describe('TransferSchoolDialog', () => {
     const onClose = vi.fn()
     wrap(<TransferSchoolDialog student={STUDENT} schoolId={HERE} onClose={onClose} />)
     await pickDestination()
-    expect(screen.getByText('Enrolled at Bal Batika in Grade 6 for 2083.')).toBeInTheDocument()
+    expect(screen.getByText('Enrolled at Cedar Hill in Grade 6 for 2083.')).toBeInTheDocument()
     expect(screen.getByText('Their record and history at Alder Ridge stay.')).toBeInTheDocument()
     await userEvent.type(screen.getByRole('textbox', { name: /Reason/ }), 'Family moved')
     const submit = screen.getByRole('button', { name: 'Move student' })
