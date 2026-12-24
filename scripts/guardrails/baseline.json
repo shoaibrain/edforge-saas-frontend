@@ -42,6 +42,7 @@
     "ui/legacy-status-chip": 16,
     "voice/first-person": 90,
     "voice/honorifics": 4,
-    "voice/roll": 0
+    "voice/roll": 0,
+    "privacy/person-data": 0
   }
 }

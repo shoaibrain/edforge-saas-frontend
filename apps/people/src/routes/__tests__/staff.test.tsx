@@ -64,7 +64,7 @@ const person = (id: string, over: Record<string, unknown> = {}) => ({
   staffUniqueId: id.toUpperCase(),
   firstName: id,
   lastSurname: 'Rai',
-  email: `${id}@school.np`,
+  email: `${id}@school.example`,
   phone: '98610 20118',
   birthDate: '1990-01-01',
   role: 'teacher',
@@ -236,7 +236,7 @@ describe('People › Staff directory', () => {
       renderPage()
       const look = await screen.findByRole('complementary', { name: 'Staff quick look' })
       expect(await within(look).findByText('9 A, 10 B')).toBeTruthy()
-      expect(within(look).getByText('sita@school.np')).toBeTruthy()
+      expect(within(look).getByText('sita@school.example')).toBeTruthy()
       expect(within(look).getByText('Today')).toBeTruthy()
       expect(within(look).getByText('Last seen')).toBeTruthy()
       expect(within(look).getByText('Leave this year')).toBeTruthy()
@@ -267,7 +267,7 @@ describe('People › Staff directory', () => {
       renderPage()
       await screen.findByText('sita Rai')
       expect(heads()).toEqual(['Person', 'Classes', 'Active', 'Work email'])
-      expect(screen.getByText('sita@school.np')).toBeTruthy()
+      expect(screen.getByText('sita@school.example')).toBeTruthy()
       expect(screen.getAllByText('On now').length).toBeGreaterThan(0)
       expect(screen.getByText('Earlier today')).toBeTruthy()
       expect(screen.queryByRole('region', { name: 'Who is here today' })).toBeNull()
