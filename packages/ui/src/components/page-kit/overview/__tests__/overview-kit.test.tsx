@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { DaySpine, DaySpineSkeleton, OverviewLeadSkeleton, OverviewColumns, OverviewLead, OverviewNeeds, OverviewPill, OverviewSection, type SpineRowView } from '..'
+import { DaySpine, DaySpineSkeleton, OverviewLeadSkeleton, OverviewColumns, OverviewLead, OverviewNeeds, OverviewPill, OverviewSection, OverviewTask, type SpineRowView } from '..'
 
 const rows: SpineRowView[] = [
   { key: 'p1', time: '9:30 AM', name: 'Period 1', st: 'past', items: [{ key: 'nm', title: 'Grade 9 B and Grade 7 A didn’t take attendance', tone: 'warning', sub: 'Period 1 ended at 10:15 AM.' }] },
@@ -115,5 +115,15 @@ describe('Overview skeletons', () => {
   it('draws the lead as three bars', () => {
     const { container } = render(<OverviewLeadSkeleton />)
     expect(container.querySelectorAll('[data-skeleton]')).toHaveLength(3)
+  })
+})
+
+describe('OverviewTask', () => {
+  it('names the card by its heading and keeps one button', () => {
+    render(<OverviewTask eyebrow="Next exam" title="Winter term exams start in 2 days" line="4 papers have no setter." extra={<ol aria-label="Stage" />} action={<a className="ef-btn filled" href="#assign">Assign 4 papers</a>} />)
+    const card = screen.getByRole('region', { name: 'Winter term exams start in 2 days' })
+    expect(within(card).getByText('Next exam')).toBeInTheDocument()
+    expect(within(card).getByRole('list', { name: 'Stage' })).toBeInTheDocument()
+    expect(within(card).getAllByRole('link')).toHaveLength(1)
   })
 })
