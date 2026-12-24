@@ -714,7 +714,7 @@ function ContextPieces({ dock, place, model, device, tapAllowed, account, today,
             return places ? (
               <Capsule
                 key="tabs"
-                label={places.level === 'module' ? t('dock.sections', { module: t(`phoneTabs.${places.module}`) }) : t('tabBar.label')}
+                label={places.level === 'module' ? t(`phoneTabs.${places.module}`) : t('tabBar.label')}
                 tabs={places.places.map((p) => ({ id: p.id, href: p.href, icon: p.icon, glyph: p.glyph, label: t(`phoneTabs.${p.labelKey}`), badge: p.badge }))}
                 activeId={places.activeId}
                 tapAllowed={tapAllowed}
@@ -900,7 +900,7 @@ export function Dock({ device }: { device: DockDevice }) {
         {!ctx && model.level === 'module' && (
           <>
             <TodayCircle switcher={model.switcher} go={go} device={device} />
-            <Capsule label={t('dock.sections', { module: t(`phoneTabs.${model.module}`) })} tabs={views(model.places)} activeId={model.activeId} tapAllowed={tapAllowed} />
+            <Capsule label={t(`phoneTabs.${model.module}`)} tabs={views(model.places)} activeId={model.activeId} tapAllowed={tapAllowed} />
             <SearchCircle />
             {device === 'ipad' && <MeCircle open={account.open} onOpen={account.onOpen} />}
           </>

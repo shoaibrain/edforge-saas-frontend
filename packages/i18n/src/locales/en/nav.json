@@ -278,7 +278,6 @@
     "backTo": "Back to {{place}}",
     "more": "More",
     "switcher": "Go to",
-    "sections": "{{module}} sections",
     "search": "Search",
     "you": "Your account, {{name}}",
     "leadHint": "Press and hold, or press the up arrow, to go to another area"
