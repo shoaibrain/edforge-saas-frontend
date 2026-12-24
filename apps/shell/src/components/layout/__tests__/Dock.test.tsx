@@ -871,6 +871,117 @@ describe('A v2 list or record lays its own pieces in the dock (DK-16, kit contex
     renderDock()
     expect(document.querySelector('[data-dock-edge]')).toHaveAttribute('aria-hidden', 'true')
   })
+
+  describe('a list\'s own search (DK-13, kit finder)', () => {
+    const students = (find: Partial<NonNullable<PagePlace['find']>> = {}, place: Partial<PagePlace> = {}): PagePlace => ({
+      shape: 'list',
+      kind: 'Student',
+      jobs: { 'Admit a student': { onPress: () => {} } },
+      find: { placeholder: 'Name, ID or parent', value: '', onChange: () => {}, ...find },
+      ...place,
+    })
+    const open = () => fireEvent.click(screen.getByRole('button', { name: 'Name, ID or parent' }))
+    const field = () => screen.queryByRole('searchbox', { name: 'Name, ID or parent' })
+    const card = () => screen.getByRole('status')
+
+    it('the circle opens a field in the dock\'s place, focused; Cancel clears the query and gives the dock back', () => {
+      const onChange = vi.fn()
+      const onFinding = vi.fn()
+      v2('/academics/students', PRINCIPAL)
+      says(students({ onChange }))
+      render(<Dock device="phone" onFinding={onFinding} />)
+      expect(field()).not.toBeInTheDocument()
+      open()
+      expect(field()).toHaveFocus()
+      expect(field()).toHaveAttribute('placeholder', 'Name, ID or parent')
+      expect(field()?.closest('[data-search-surface]')).not.toBeNull()
+      expect(row()).toHaveAttribute('inert')
+      expect(onFinding).toHaveBeenLastCalledWith(true)
+      expect(card()).toBeEmptyDOMElement()
+      fireEvent.change(field()!, { target: { value: 'Sull' } })
+      expect(onChange).toHaveBeenLastCalledWith('Sull')
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel search' }))
+      expect(onChange).toHaveBeenLastCalledWith('')
+      expect(field()).not.toBeInTheDocument()
+      expect(row()).not.toHaveAttribute('inert')
+      expect(screen.getByRole('button', { name: 'Name, ID or parent' })).toHaveFocus()
+      expect(onFinding).toHaveBeenLastCalledWith(false)
+    })
+
+    it('says how many match, and offers the whole school with the words typed', () => {
+      const handler = vi.fn()
+      unregister?.()
+      unregister = registerSearch(handler)
+      v2('/academics/students', PRINCIPAL)
+      says(students({ value: 'Sull', matches: 2 }))
+      renderDock()
+      open()
+      expect(field()).toHaveValue('Sull')
+      expect(card()).toHaveTextContent('2 matches in this list')
+      act(() => place?.update(students({ value: 'Sull', matches: 1 })))
+      expect(card()).toHaveTextContent('1 match in this list')
+      fireEvent.click(screen.getByRole('button', { name: 'Search the whole school for “Sull”' }))
+      expect(handler).toHaveBeenCalledExactlyOnceWith('Sull')
+    })
+
+    it('with no match under a preset, offers the whole list', () => {
+      const onPress = vi.fn()
+      v2('/academics/students', PRINCIPAL)
+      says(students({ value: 'Hendricks', matches: 0, wider: { label: 'Not marked', onPress } }))
+      renderDock()
+      open()
+      expect(card()).toHaveTextContent('Nothing in this list matches “Hendricks”')
+      fireEvent.click(screen.getByRole('button', { name: 'Look in the whole list, not only “Not marked”' }))
+      expect(onPress).toHaveBeenCalledOnce()
+    })
+
+    it('keeps what is typed while the page\'s query catches up, and takes a change from the page', () => {
+      v2('/academics/students', PRINCIPAL)
+      says(students())
+      renderDock()
+      open()
+      fireEvent.change(field()!, { target: { value: 'S' } })
+      fireEvent.change(field()!, { target: { value: 'Su' } })
+      act(() => place?.update(students({ value: 'S' })))
+      expect(field()).toHaveValue('Su')
+      act(() => place?.update(students({ value: 'Su' })))
+      act(() => place?.update(students({ value: '' })))
+      expect(field()).toHaveValue('')
+    })
+
+    it('Escape closes it, a slash stays in the field, and leaving the page closes it', () => {
+      const onSlash = vi.fn()
+      v2('/academics/students', PRINCIPAL)
+      says(students())
+      const { rerender } = renderDock()
+      open()
+      window.addEventListener('keydown', onSlash)
+      fireEvent.keyDown(field()!, { key: '/' })
+      window.removeEventListener('keydown', onSlash)
+      expect(onSlash).not.toHaveBeenCalled()
+      fireEvent.keyDown(field()!, { key: 'Escape' })
+      expect(field()).not.toBeInTheDocument()
+      open()
+      state.path = '/academics/classes'
+      rerender(
+        <>
+          <main id="main-content" />
+          <Dock device="phone" />
+        </>,
+      )
+      expect(field()).not.toBeInTheDocument()
+      expect(row()).not.toHaveAttribute('inert')
+    })
+
+    it('a list with no job, on the places dock, has it too', () => {
+      v2('/academics/classes', PRINCIPAL)
+      says(students({}, { jobs: {} }))
+      renderDock()
+      expect(row()).toHaveAttribute('data-dock', 'module')
+      open()
+      expect(field()).toHaveFocus()
+    })
+  })
 })
 
 describe('Design 2.0.2: hold Today or Back, and a pushed screen in the v2 frame', () => {

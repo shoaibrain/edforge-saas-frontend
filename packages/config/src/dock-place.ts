@@ -45,6 +45,24 @@ export interface DockBack {
 
 export type DockShape = 'list' | 'record' | 'task'
 
+/**
+ * A list's search from the dock (DK-13, kit `finder`): the dock's Search opens
+ * a field in the dock that narrows this list as you type, with the rest of the
+ * school offered above it. The page draws no field of its own on a phone or an
+ * iPad (`useDockOwnsSearch`).
+ */
+export interface DockFind {
+  /** The field's words, and the search button's name: "Class or teacher". */
+  placeholder: string
+  /** The list's query now. */
+  value: string
+  onChange: (value: string) => void
+  /** How many of this list's rows match `value`; left out while the list is loading. */
+  matches?: number
+  /** A preset narrows the list too: with no match, offer the whole list. */
+  wider?: { label: string; onPress: () => void }
+}
+
 export interface DockPlace {
   shape: DockShape
   /** The contract's Ed-Fi kind ("Student", "Invoice"). */
@@ -77,6 +95,8 @@ export interface DockPlace {
    * placeholder ("Name, ID or parent"). Default: "Search".
    */
   searchLabel?: string
+  /** A list's own search, opened in the dock. */
+  find?: DockFind
   /**
    * A page built on the record kit keeps that kit's More look in the dock
    * (kit `am-pop`); other pages take the dock's own menu (kit `pt-menu`).
@@ -127,6 +147,10 @@ function sameValues(a: DockPlace['values'] = {}, b: DockPlace['values'] = {}): b
   return ka.length === Object.keys(b).length && ka.every((k) => a[k] === b[k])
 }
 
+function sameFind(a: DockPlace['find'], b: DockPlace['find']): boolean {
+  return a?.placeholder === b?.placeholder && a?.value === b?.value && a?.matches === b?.matches && a?.wider?.label === b?.wider?.label
+}
+
 /** True when the two draw the same frame; only handlers differ. */
 export function samePlace(a: DockPlace, b: DockPlace): boolean {
   return (
@@ -137,6 +161,7 @@ export function samePlace(a: DockPlace, b: DockPlace): boolean {
     !!a.asks === !!b.asks &&
     a.places === b.places &&
     a.searchLabel === b.searchLabel &&
+    sameFind(a.find, b.find) &&
     a.moreLook === b.moreLook &&
     sameValues(a.values, b.values) &&
     sameJobs(a.jobs, b.jobs) &&
