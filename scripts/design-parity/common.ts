@@ -37,6 +37,8 @@ export interface MapEntry {
   state?: string
   size?: string
   open?: { role: 'button' | 'link' | 'tab'; name: string }
+  /** A sheet that opens on another view's route: the query the capture adds, `$params` filled like the route's (map-check: sheets only). */
+  search?: string
   /** After `open`: more clicks, or typing into a field found by its label, in order. */
   steps?: Step[]
   /**
@@ -73,6 +75,8 @@ export interface MapEntry {
 export type Step =
   | { click: { role: 'button' | 'link' | 'tab' | 'option' | 'menuitem'; name: string } | { selector: string } }
   | { fill: ({ label: string } | { selector: string }) & { text: string } }
+  /** The browser goes offline from here on (an offline state drawn over what was read). */
+  | { offline: true }
 
 export interface Gap {
   design: string
@@ -385,7 +389,7 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
     await page.context().grantPermissions(['geolocation'])
     await page.context().setGeolocation({ latitude: 39.74, longitude: -104.99 })
   }
-  await page.goto(s.school === 'review' ? sampleRoute(s.id, s.route) : s.route)
+  await page.goto(s.school === 'review' ? sampleRoute(s.id, s.route, s.search) : s.route)
   if (s.score === false) {
     await expect(page, `${s.route} bounced to sign-in: the mocked session did not hold`).not.toHaveURL(/\/login/)
     await expect(page.locator('main').first()).toBeVisible({ timeout: 60_000 }).catch(() => undefined)
@@ -407,11 +411,14 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   const steps: Step[] = [...(s.open ? [{ click: s.open }] : []), ...(s.steps ?? [])]
   for (const step of steps) {
     try {
-      if ('click' in step) await ('selector' in step.click ? page.locator(step.click.selector) : page.getByRole(step.click.role, { name: new RegExp(step.click.name) })).first().click({ timeout: 5_000 })
+      if ('offline' in step) await page.context().setOffline(true)
+      else if ('click' in step) await ('selector' in step.click ? page.locator(step.click.selector) : page.getByRole(step.click.role, { name: new RegExp(step.click.name) })).first().click({ timeout: 5_000 })
       else await ('selector' in step.fill ? page.locator(step.fill.selector) : page.getByLabel(new RegExp(step.fill.label))).first().fill(step.fill.text, { timeout: 5_000 })
       await page.waitForTimeout(400)
     } catch {
-      return 'click' in step
+      return 'offline' in step
+        ? 'could not take the browser offline'
+        : 'click' in step
         ? `could not open: ${'selector' in step.click ? step.click.selector : `${step.click.role} /${step.click.name}/`}`
         : `could not type into ${'selector' in step.fill ? step.fill.selector : `/${step.fill.label}/`}`
     }

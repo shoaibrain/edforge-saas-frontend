@@ -384,3 +384,87 @@ export type AbsenceNoteQueue = WhatsappQueueDto & { readOnly?: boolean }
 type AbsenceOutcome = AbsenceTextSendDto['recipients'][number]
 /** One round of notes, with a reason added in PR 2484: the day's attendance for that student isn't finished. */
 export type AbsenceNotesSent = Omit<AbsenceTextSendDto, 'recipients'> & { recipients: (Omit<AbsenceOutcome, 'reason'> & { reason?: AbsenceOutcome['reason'] | 'register_not_final' })[] }
+
+/**
+ * Cover a class (#2392): edforge PR 2461 at 3f0e2226480a20c5417048dc94aaca177bf97949,
+ * packages/shared-types/src/schemas/academics/cover-offer.schema.ts. The fields marked
+ * "asked" are the frontend's asks on #2392 for the drawn sheet (release 2); the page reads
+ * each only when the server sends it.
+ */
+export type CoverSignInSource = 'read' | 'not_kept' | 'not_marked' | 'unavailable'
+
+export interface CoverFreeStaff {
+  staffId: string
+  name: string | null
+  /** The day's staff attendance; null when sign-in was not checked. */
+  attendance: 'present' | 'late' | 'half_day' | null
+  periodsToday: number
+  /** Asked: the end of the person's free run that day (HH:mm). */
+  freeUntil?: string | null
+  /** Asked: how the person knows the class: teaches this class, or this grade. */
+  knows?: 'section' | 'grade' | null
+  /** Asked: what they teach that makes them know it ("Grade 6 A Science", "Grade 6 Music"). */
+  teaches?: string | null
+  /** Asked: their main subject, for everyone else ("History"). */
+  subject?: string | null
+}
+
+export interface CoverPeriod {
+  sectionId: string
+  sectionName: string
+  classPeriodId: string
+  periodName: string | null
+  startTime: string | null
+  endTime: string | null
+}
+
+export interface CoverFree {
+  schoolId: string
+  date: string
+  period: CoverPeriod & {
+    /** Asked: the class's teacher that day, and (leaders who assign cover only) whether they have signed in. */
+    teacher?: { staffId: string; name: string | null } | null
+    teacherSignedIn?: boolean | null
+    /** Asked: the period whose attendance was last taken for the class today, or null. */
+    attendanceTakenIn?: string | null
+  }
+  signIn: CoverSignInSource
+  /** In the server's order: who knows the class first (asked). */
+  free: CoverFreeStaff[]
+}
+
+export type CoverOfferStatus = 'open' | 'taken' | 'withdrawn'
+
+export interface CoverOffer extends CoverPeriod {
+  offerId: string
+  schoolId: string
+  date: string
+  absentStaffId: string | null
+  offeredTo: { staffId: string; name: string | null }[]
+  status: CoverOfferStatus
+  substitute: { staffId: string; name: string | null; acceptedAt: string } | null
+  offeredAt: string
+  withdrawnAt: string | null
+  /** Asked: the last time the ask went out again. */
+  remindedAt?: string | null
+  version: number
+}
+
+export interface CoverOffers {
+  schoolId: string
+  date: string
+  items: CoverOffer[]
+}
+
+export interface CreateCoverOffer {
+  schoolId: string
+  date?: string
+  sectionId: string
+  classPeriodId: string
+  staffIds: string[]
+  /** Asked: a leader gives the period to this person at once (the offer is created taken). */
+  assign?: string
+}
+
+/** `accept` and `withdraw` are in PR 2461; `assign`, `release` and `remind` are asked. */
+export type CoverOfferAction = { action: 'accept' | 'withdraw' | 'release' | 'remind' } | { action: 'assign'; staffId: string }

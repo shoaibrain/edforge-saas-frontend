@@ -244,12 +244,17 @@ export function reached(changed, map) {
   const entry = ['apps/shell/src/main.tsx', 'apps/shell/src/bootstrap.tsx', 'apps/shell/src/index.css'].map((f) => join(ROOT, f)).filter(existsSync)
   const chrome = [...entry.filter((f) => f.endsWith('.css')), ...(layoutsOf.get('apps/shell/src/router.tsx') ?? [])]
   const out = []
+  // A route one of whose units is built (a sheet opened there by `search`, a panel of the page): its
+  // page is being built, so its other units' captures don't hold it. Gate 2c proves each unit that
+  // is off isn't drawn there.
+  const builtRoutes = new Set(Object.entries(map.screens).filter(([id, e]) => e.route && e.status !== 'not built yet' && !goldenKey(id)).map(([, e]) => shape(e.route.split('?')[0])))
   for (const [id, e] of Object.entries(map.screens)) {
     if (!e.route || (e.route.startsWith('/dev/') && !goldenKey(id))) continue
     const route = shape(e.route.split('?')[0])
     const page = pages.get(route) ?? [...pages.entries()].find(([r]) => new RegExp(`^${r.split('$').map((part) => part.replace(/[.*+?^{}()|[\]\\]/g, '\\$&')).join('[^/]+')}$`).test(route))?.[1]
     if (!page) continue
     if (e.status === 'not built yet') {
+      if (builtRoutes.has(route)) continue
       // Not built to its frame yet: only a change to the page's own files counts (the route's component,
       // its folder under pages/, routes/ or features/, and any app file only this page imports), so a
       // kit change doesn't hold every unbuilt page, but reshaping one through its components does.

@@ -427,4 +427,20 @@ describe('AppShell offline notice (S13-09)', () => {
     expect(screen.getByRole('status')).toHaveTextContent('No internet. Changes are saved once you are back online.')
     online.mockRestore()
   })
+
+  it('a task says it itself, in its own frame words, so the shell stays quiet', () => {
+    layout.current = 'desktop'
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    function Task() {
+      useDockPlace({ shape: 'task', kind: 'Invoice' })
+      return <p>task</p>
+    }
+    render(
+      <AppShell>
+        <Task />
+      </AppShell>,
+    )
+    expect(screen.queryByText(/No internet/)).not.toBeInTheDocument()
+    online.mockRestore()
+  })
 })

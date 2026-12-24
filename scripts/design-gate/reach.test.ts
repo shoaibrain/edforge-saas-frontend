@@ -80,4 +80,16 @@ describe('screens a change reaches (G-7)', { timeout: 30_000 }, () => {
   it('a kit change does not hold a page that is not built yet', () => {
     expect((reached(['packages/ui/src/components/table/DataTable.tsx'], map) as Hit[]).some((r) => r.unbuilt)).toBe(false)
   })
+
+  it('a sheet built on another view\'s route (map.json search) counts as that sheet only; the view stays not built and doesn\'t hold it', () => {
+    const shared = {
+      screens: {
+        'academics-timetable-cover': { status: 'mapped', kind: 'sheet', route: '/academics/timetable', search: 'view=cover&section=$coverSectionId&period=$coverPeriodId' },
+        'academics-timetable-whole-school': { status: 'not built yet', kind: 'view', route: '/academics/timetable' },
+      },
+    }
+    const hits = reached(['apps/shell/src/pages/v2/timetable/cover/CoverTask.tsx'], shared) as Hit[]
+    expect(hits.map((h) => h.id)).toEqual(['academics-timetable-cover'])
+    expect(hits.some((h) => h.unbuilt)).toBe(false)
+  })
 })

@@ -15,7 +15,7 @@
  *   no foot, the outcome's own buttons carry on.
  */
 import { useEffect, useState, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { CircleAlert, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn, focusRingInset } from "../../../utils";
 import { useBreakpoint } from "../../../hooks/useBreakpoint";
@@ -53,6 +53,8 @@ export interface TaskCommitProps {
 const TOUCH = "(hover: none) and (pointer: coarse)";
 
 /** The scroll edge behind the bar: content fades under it as it scrolls (BB-1). */
+const FAILED = "flex items-start gap-1.5 [&_b]:font-bold [&_b]:text-inherit";
+
 const EDGE =
   "before:pointer-events-none before:absolute before:inset-x-0 before:-top-5 before:bottom-0 before:-z-10 before:bg-[var(--scroll-edge-bg)] before:[-webkit-backdrop-filter:var(--scroll-edge-filter)] before:[backdrop-filter:var(--scroll-edge-filter)] before:[mask-image:linear-gradient(to_top,black_calc(100%-24px),transparent)] before:content-['']";
 
@@ -101,6 +103,13 @@ export function TaskCommit({
     : blocked
       ? "task-commit-blocked"
       : undefined;
+  // A failed save (FR-4, kit .sum.sum-bad): the alert icon, then what didn't happen in bold, all in the danger ink.
+  const failedLine = failed ? (
+    <>
+      <CircleAlert aria-hidden="true" className="mt-0.5 size-4.5 flex-none stroke-[1.75]" />
+      <span>{failed}</span>
+    </>
+  ) : null;
   const lineTone = failed
     ? "text-[rgb(var(--state-danger-fg))]"
     : "text-[rgb(var(--text-secondary))]";
@@ -188,11 +197,14 @@ export function TaskCommit({
             id={lineId}
             role={failed ? "alert" : undefined}
             className={cn(
-              "order-first basis-full px-2.5 text-center text-sm leading-4.5 tabular-nums [&_b]:text-[rgb(var(--text-primary))]",
+              "order-first basis-full text-sm leading-4.5 tabular-nums",
+              failed
+                ? cn(FAILED, "px-4 py-3 text-left", phone && "ef-glass rounded-2xl")
+                : "px-2.5 text-center [&_b]:text-[rgb(var(--text-primary))]",
               lineTone,
             )}
           >
-            {line}
+            {failed ? failedLine : line}
           </div>
         ) : null}
         {keyboard ? null : lead}
@@ -217,11 +229,12 @@ export function TaskCommit({
         id={lineId}
         role={failed ? "alert" : undefined}
         className={cn(
-          "min-w-0 flex-1 text-sm leading-4.5 tabular-nums [&_b]:text-[rgb(var(--text-primary))]",
+          "min-w-0 flex-1 text-sm leading-4.5 tabular-nums",
+          failed ? FAILED : "[&_b]:text-[rgb(var(--text-primary))]",
           lineTone,
         )}
       >
-        {line}
+        {failed ? failedLine : line}
       </span>
       {quiet && !finished ? (
         <button
