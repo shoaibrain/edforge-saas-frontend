@@ -6,7 +6,7 @@ import { SchoolDayView, type SchoolDayViewProps } from '..'
 const kinds = createKindRegistry()
 const marks: LessonMark[] = [
   { type: 'notMarked', className: 'Grade 7 A', period: 'p1' },
-  { type: 'covered', className: 'Grade 10 B', period: 'p2', subject: 'Science', who: 'Walter Lawson' },
+  { type: 'covered', className: 'Grade 11 B', period: 'p2', subject: 'Science', who: 'Walter Lawson' },
 ]
 const day = (found: LessonMark[]) =>
   schoolDay({
@@ -48,7 +48,7 @@ describe('SchoolDayView', () => {
     const card = screen.getByRole('region', { name: /Needs someone/ })
     expect(within(card).getByText('1 thing')).toBeInTheDocument()
     expect(within(card).getByRole('button', { name: 'Remind the teacher' })).toBeInTheDocument()
-    expect(within(card).getByText('Grade 10 B Science is covered by Walter Lawson in Period 2')).toBeInTheDocument()
+    expect(within(card).getByText('Grade 11 B Science is covered by Walter Lawson in Period 2')).toBeInTheDocument()
     fireEvent.click(within(card).getByRole('button', { name: /See all 26 classes, period by period/ }))
     expect(onShowAll).toHaveBeenCalledOnce()
   })
