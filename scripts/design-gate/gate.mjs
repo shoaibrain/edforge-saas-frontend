@@ -56,7 +56,7 @@ import { LIST as REVIEWED, readReviewed, reviewedPages } from './reviewed.mjs'
 import { allowedKeys as drawsAllowed, readList as readDrawsList, tripProblems as drawsTrips } from './design-draws.mjs'
 import { countCssDisplayInRows, countCssMicroLabels } from '../guardrails/matchers.mjs'
 import { goldenKey } from '../design-lock/map-check.mjs'
-import { offUnits, roleProblems } from './reach.mjs'
+import { offUnits, roleProblems, waitingCaptures, waitProblem } from './reach.mjs'
 import { FIGURE_GAPS } from '../design-parity/structure.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
@@ -361,7 +361,9 @@ if (!STATIC) {
       if (!entries.some((e) => e.persona === persona)) lines.push(`${id}: persona ${persona} is not mapped (add ${id}--as-${persona} to map.json)`)
     }
     for (const e of entries) {
-      if (e.status === 'not built yet' || !e.route || !e.persona) lines.push(`${e.key}: not captured (needs a route, a persona and a status other than "not built yet")`)
+      if (e.waitsForRole !== undefined && !waitProblem(e, map.personas)) {
+        // Listed in its own section of every report; its devices are still checked below.
+      } else if (e.status === 'not built yet' || !e.route || !e.persona) lines.push(`${e.key}: not captured (needs a route, a persona and a status other than "not built yet")`)
       else if (e.route.startsWith('/dev/')) lines.push(`${e.key}: route ${e.route} is a dev fixture, not the screen`)
       for (const [p, st] of Object.entries(e.as ?? {})) if (st === 'not built yet') lines.push(`${e.key}@${p}: not captured (its "as" status for ${p} is "not built yet")`)
       if (e.score === false && e.state !== 'loading') lines.push(`${e.key}: "score": false is only for a loading state; this capture draws ${e.state ?? 'default'} and must be scored`)
@@ -461,6 +463,11 @@ if (!STATIC) {
 }
 
 // What the judge excuses, named on every run so it is not forgotten.
+{
+  const waiting = waitingCaptures(JSON.parse(readFileSync(join(ROOT, 'scripts/design-parity/map.json'), 'utf8')))
+  for (const line of waiting) console.log(line)
+  section('Waiting for a role (unbuilt: not scored, not passed)', waiting.length ? waiting : ['none'])
+}
 section(`Known gap: ${FIGURE_GAPS}, excused only when the app draws none`, excused.length ? excused : ['not needed by any capture in this run'])
 
 // Drawn and scored, but on only in the mocked build: what a score of 90 includes that isn't live yet.
