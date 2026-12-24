@@ -96,7 +96,7 @@ export async function captureFlags(page: Page, s: Pick<Screen, 'school'>): Promi
   BUILD_FLAGS ??= page.request.get(new URL('/capture-flags.json', page.url()).href).then(async (r) => r.ok() && (await r.json().catch(() => ({}))).sampleSchoolInternal === true).catch(() => false)
   const internal = s.school === 'review' && (await BUILD_FLAGS)
   const all = { ...ACAD_UI_FLAGS, ...FINANCE_UI_FLAGS } as Record<string, string>
-  const flags = Object.keys(all).filter((k) => all[k] === 'all' || (internal && all[k] === 'internal')).sort()
+  const flags = Object.keys(all).filter((k) => all[k] === 'all' || (internal && (all[k] === 'internal' || all[k] === 'sample'))).sort()
   const switches = s.school === 'review' ? Object.keys(SWITCHES_ON).sort() : []
   return { internal: internal ? 'on' : 'off', flags, switches }
 }

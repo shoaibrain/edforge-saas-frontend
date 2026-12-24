@@ -6,7 +6,7 @@
  * last token. Quick add offers the whole school, the picked child's grade and
  * family.
  */
-import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Search, X } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { cn } from '@edforge/ui'
@@ -50,7 +50,11 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
   const [open, setOpen] = useState(false)
   const loadFamilies = useLoadSchoolFamilies()
   const used = useRef(false)
+  const closing = useRef<number | undefined>(undefined)
+  const stopClosing = () => window.clearTimeout(closing.current)
+  useEffect(() => stopClosing, [])
   const openList = () => {
+    stopClosing()
     setOpen(true)
     if (used.current) return
     used.current = true
@@ -157,7 +161,10 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
               openList()
             }}
             onFocus={openList}
-            onBlur={() => window.setTimeout(() => setOpen(false), 120)}
+            onBlur={() => {
+              stopClosing()
+              closing.current = window.setTimeout(() => setOpen(false), 120)
+            }}
             onKeyDown={onKeyDown}
             className={cn(
               'h-9 flex-1 appearance-none border-0 bg-transparent p-0 text-[rgb(var(--text-primary))] shadow-none outline-none ring-0 placeholder:text-[rgb(var(--text-tertiary))] focus:border-0 focus:shadow-none focus:outline-none focus:ring-0',

@@ -87,7 +87,7 @@ export const FEATURE_KEYS = [
   // From open shoaibrain/edforge PRs 2407 and 2412; dark until the server answers them.
   'acadFamilyCount',
   'acadCounselorFollowUps',
-  // From open shoaibrain/edforge draft PRs for backend release 1 (2409 to 2465); dark until the server answers them.
+  // From open shoaibrain/edforge draft PRs for backend release 1 (2409 to 2475); dark until the server answers them.
   'acadStaffSelfLeave',
   'acadClassTeacherRead',
   'acadRolloverOfferings',
@@ -100,6 +100,9 @@ export const FEATURE_KEYS = [
   'acadPaperExpiryWarnings',
   'acadAttendanceNudge',
   'acadCalendarEventDetail',
+  'acadCoarseActivity',
+  'acadResidenceRoomRules',
+  'acadTransportRiderDays',
   'acadNoticeReaders',
   'acadOfficeAssign',
   'acadFirstMessageFiles',

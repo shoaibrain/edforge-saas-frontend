@@ -4,7 +4,8 @@
  * flags, so a control that would be wrong while a flag is off is gated here.
  *
  * Each flag is 'off', 'internal' (tenants listed in VITE_INTERNAL_TENANT_IDS, so no ids live
- * in the repo) or 'all'. Every flag starts 'off'; each flip is a one-line PR after the backend
+ * in the repo), 'sample' (drawn but with no backend or page behind it: on only in the mocked-API capture build, so no
+ * real school ever sees it) or 'all'. Every flag starts 'off'; each flip is a one-line PR after the backend
  * has flipped it.
  *
  * The wave-4 frontend-only rollout flags (acadCourseDetail, acadOverviewToday) are retired
@@ -12,7 +13,7 @@
  * map of flag → state; production builds ignore it.
  */
 
-export type AcadFlagState = 'off' | 'internal' | 'all'
+export type AcadFlagState = 'off' | 'internal' | 'sample' | 'all'
 
 export const ACAD_UI_FLAGS = {
   acadPrePrimaryUnjudged: 'internal',
@@ -53,7 +54,7 @@ export function internalTenantIds(raw: string | undefined): string[] {
   return (raw ?? '').split(',').map((id) => id.trim()).filter(Boolean)
 }
 
-const STATES: readonly AcadFlagState[] = ['off', 'internal', 'all']
+const STATES: readonly AcadFlagState[] = ['off', 'internal', 'sample', 'all']
 
 /**
  * The flag map with dev/e2e overrides applied. `raw` is the JSON of VITE_ACAD_UI_FLAG_OVERRIDES;
@@ -84,9 +85,12 @@ export function isAcadFlagOn(
   tenantId: string | undefined,
   internalIds: readonly string[],
   flags: Readonly<Record<AcadFlag, AcadFlagState>> = ACAD_UI_FLAGS,
+  sampleBuild = false,
 ): boolean {
   const state = flags[flag]
   if (state === 'all') return true
   if (state === 'internal') return !!tenantId && internalIds.includes(tenantId)
+  // A drawn part with no backend or page behind it: only the mocked capture build, for its sample school.
+  if (state === 'sample') return sampleBuild && !!tenantId && internalIds.includes(tenantId)
   return false
 }

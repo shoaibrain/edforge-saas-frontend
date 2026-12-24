@@ -89,3 +89,17 @@ describe('Modal presentation="panel"', () => {
     expect(dialog.parentElement).toHaveClass('justify-center')
   })
 })
+
+describe('the scrim (frame 2.0.2 .scrim: the overlay at .32 light and .56 dark, no blur)', () => {
+  it('a centred dialog dims with the sheet scrim, never a blur', () => {
+    setDesktop()
+    render(
+      <Modal open onClose={vi.fn()} title="Cancel today's roll?">
+        <p>body</p>
+      </Modal>,
+    )
+    const scrim = document.querySelector('.ef-sheet-scrim')
+    expect(scrim).not.toBeNull()
+    expect(document.querySelector('[class*="backdrop-blur"]')).toBeNull()
+  })
+})
