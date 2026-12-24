@@ -10,6 +10,7 @@ import { test, expect, type E2ERole } from '../../fixtures/test'
 import { mockSampleSchool } from '../../fixtures/sample-school'
 import { expectNoHorizontalOverflow } from '../../fixtures/hig'
 import { staffNamed } from '../../../test-utils/fixtures/sample-school'
+import { STAFF_LEAVE, STAFF_LEAVE_HISTORY } from '../../../test-utils/fixtures/sample-school/day'
 
 const DEVICES = {
   desktop: { width: 1440, height: 900, touch: false },
@@ -21,9 +22,14 @@ type Device = keyof typeof DEVICES
 const CLAIRE = staffNamed('Claire Greene').id
 const ROBERT = staffNamed('Robert Turner').id
 
-async function open(page: Page, device: Device, persona: string, path: string) {
+async function open(page: Page, device: Device, persona: string, path: string, drawnYearOf?: string) {
   const d = DEVICES[device]
   await mockSampleSchool(page, { persona })
+  // A person's own leave is the list My leave draws; the profile draws this person's own year.
+  if (drawnYearOf) {
+    const items = [...STAFF_LEAVE, ...STAFF_LEAVE_HISTORY].filter((l) => l.staffId === drawnYearOf)
+    await page.route(`**/api/staff/${drawnYearOf}/leave**`, (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ items, hasMore: false }) }))
+  }
   await page.setViewportSize({ width: d.width, height: d.height })
   if (d.touch) await (await page.context().newCDPSession(page)).send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
   await page.goto(path)
@@ -114,7 +120,7 @@ for (const device of Object.keys(DEVICES) as Device[]) {
       test.use({ role: 'Staff' as E2ERole })
 
       test(`Robert's own page: Bus 2 and the license that runs out in 13 days (${device})`, async ({ page }) => {
-        await open(page, device, 'driver', `/people/staff/${ROBERT}`)
+        await open(page, device, 'driver', `/people/staff/${ROBERT}`, ROBERT)
         await expect(page.getByRole('heading', { level: 1, name: 'Robert Turner' })).toBeVisible()
         await expect(page.getByText('Driver · Bus 2')).toBeVisible()
         await expect(region(page, 'Needs attention')).toContainText('Your driver’s license runs out Feb 23')
