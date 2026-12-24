@@ -3,7 +3,7 @@
  * and a boarder's evening are drawn there and have no read yet, so neither is
  * shown.
  */
-import { BookOpen, Presentation } from 'lucide-react'
+import { BookOpen, GraduationCap, Presentation } from 'lucide-react'
 import { ErrorState, OfflineBanner, OverviewBell, OverviewSection, OverviewTask, Skeleton, SkeletonRow } from '@edforge/ui'
 import { useFramePage } from '@edforge/config/dock-place'
 import { schoolToday } from '@edforge/date-utils'
@@ -20,6 +20,8 @@ import { useTermName } from './useTermName'
 const EYEBROW_TILE = 'grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-tile text-on-badge [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2'
 const DAY_TITLE = 'Your day'
 const COMING_UP_TITLE = 'Coming up'
+/** The old portal page: the only way to attendance and grades until the student's own pages replace it. */
+const RECORD = { title: 'Attendance and grades', href: '/student-portal' }
 
 const weekday = (date: string) => new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
 const shortDate = (date: string) => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
@@ -72,6 +74,10 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
           foot={view.day.more > 0 && seeDay ? { text: `${view.day.more} more today`, label: 'See the day', href: seeDay } : undefined}
         />
       )}
+      <OverviewSection
+        title={RECORD.title}
+        rows={[{ key: 'record', lead: <GraduationCap aria-hidden="true" className="h-4.5 w-4.5" />, title: 'Your attendance and grades', sub: 'Attendance rate, grade average and courses', href: RECORD.href }]}
+      />
       {due.state === 'failed' && (
         <OverviewSection title={COMING_UP_TITLE} rows={[]} error={<ErrorState size="inline" title="Couldn't load what's coming up. The rest of Today is up to date." />} />
       )}
