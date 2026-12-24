@@ -217,13 +217,13 @@
   overflow-wrap: break-word;
 }
 
-/* Saving (M-11): after 300ms the spinner takes the leading icon's place, so
-   the label and the width stay. */
+/* Saving (M-11): where there is a leading icon the spinner takes its place,
+   so the label and the width stay. */
 button[aria-busy='true'] {
   cursor: progress;
 }
-.ef-btn-spinner + svg,
-.ef-btn-spinner + .nav-ico {
+.ef-btn-spinner--slot + svg,
+.ef-btn-spinner--slot + .nav-ico {
   display: none;
 }
 

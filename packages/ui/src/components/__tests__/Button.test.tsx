@@ -60,4 +60,17 @@ describe('Button', () => {
     expect(button).toBeDisabled()
     expect(button).toHaveAttribute('aria-busy', 'true')
   })
+
+  it.each([
+    ['no icon', <span key="c">Save</span>, false],
+    ['a trailing icon', ['Next', <svg key="i" />], false],
+    ['a leading icon', [<svg key="i" />, 'Add'], true],
+  ])('with %s the spinner takes no new room (R-20)', (_what, children, takesIconSlot) => {
+    vi.useFakeTimers()
+    const { container } = render(<Button isLoading>{children}</Button>)
+    act(() => vi.advanceTimersByTime(BUSY_SPINNER_DELAY_MS))
+    const spinner = container.querySelector('.ef-btn-spinner')!
+    expect(spinner.classList.contains('ef-btn-spinner--slot')).toBe(takesIconSlot)
+    expect(spinner.classList.contains('absolute')).toBe(!takesIconSlot)
+  })
 })

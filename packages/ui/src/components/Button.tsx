@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useState, type ButtonHTMLAttributes, type MouseEvent } from 'react'
+import { forwardRef, useCallback, useEffect, useState, type ButtonHTMLAttributes, type MouseEvent } from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn, focusRing } from '../utils'
 
@@ -67,9 +67,10 @@ export interface ButtonProps
   extends ButtonHTMLAttributes<HTMLButtonElement>,
   VariantProps<typeof buttonVariants> {
   /**
-   * Saving (M-11): the label and the width stay, clicks are ignored (no
-   * second request) without moving focus, and after 300ms the leading icon
-   * becomes a spinner, so a quick save never flashes one.
+   * Saving (M-11, R-20): the label and the width stay, clicks are ignored (no
+   * second request) without moving focus, and after 300ms a spinner shows, so
+   * a quick save never flashes one. It takes the leading icon's place, or sits
+   * over the start padding when there is none.
    */
   isLoading?: boolean
 }
@@ -97,6 +98,12 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ) => {
     const busy = Boolean(isLoading)
     const spinner = useDelayedFlag(busy, BUSY_SPINNER_DELAY_MS)
+    // Only the DOM tells a leading icon from a trailing one: the label between them is a text node.
+    const [iconSlot, setIconSlot] = useState(false)
+    const placeSpinner = useCallback((node: SVGSVGElement | null) => {
+      const next = node?.nextSibling
+      if (node) setIconSlot(next instanceof Element && next.matches('svg, .nav-ico'))
+    }, [])
     // Busy stays focusable (a disabled button drops focus to the page), so it
     // refuses the click itself; that also stops a form's Enter-key submit.
     const guardedClick = (event: MouseEvent<HTMLButtonElement>) => {
@@ -109,7 +116,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <button
         ref={ref}
-        className={cn(buttonVariants({ variant, size }), className)}
+        className={cn(buttonVariants({ variant, size }), spinner && !iconSlot && 'relative', className)}
         disabled={disabled}
         aria-busy={busy || undefined}
         aria-disabled={(busy && !disabled) || undefined}
@@ -119,7 +126,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       >
         {spinner && (
           <svg
-            className="ef-btn-spinner h-4 w-4 shrink-0 animate-spin"
+            ref={placeSpinner}
+            className={cn(
+              'ef-btn-spinner animate-spin',
+              iconSlot ? 'ef-btn-spinner--slot h-4 w-4 shrink-0' : 'absolute start-0.5 top-1/2 -mt-1.5 h-3 w-3',
+            )}
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
             viewBox="0 0 24 24"
