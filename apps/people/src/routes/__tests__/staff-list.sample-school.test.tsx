@@ -201,8 +201,8 @@ describe('the sample day adds up', () => {
     renderAs('principal')
     await ready()
     await dayRead()
-    await vi.waitFor(() => expect(within(card()!).getAllByRole('listitem')[0].textContent).toContain('has no cover'), { timeout: 5000 })
-    const rows = within(card()!).getAllByRole('listitem').map((li) => li.textContent)
+    await vi.waitFor(() => expect([...card()!.querySelectorAll('[data-today-row]')][0].textContent).toContain('has no cover'), { timeout: 5000 })
+    const rows = [...card()!.querySelectorAll('[data-today-row]')].map((li) => li.textContent)
     expect(rows[0]).toBe('Paige LawsonNot in yetArt, 6 A, Period 2 in Room 107 has no coverFind a cover')
     expect(rows.slice(1).sort()).toEqual([
       'Allison PorterSick leave · back tomorrow, Feb 115 A goes to Kyle Lindgren',
@@ -400,7 +400,7 @@ describe('See all on the Today card (rule 5b)', () => {
     renderAs('principal')
     await ready()
     const see = await within(await vi.waitFor(() => card()!, { timeout: 5000 })).findByRole('button', { name: 'See all 6' }, { timeout: 5000 })
-    expect(within(card()!).getAllByRole('listitem')).toHaveLength(3)
+    expect([...card()!.querySelectorAll('[data-today-row]')]).toHaveLength(3)
     fireEvent.click(see)
     expect(navigate).toHaveBeenCalledTimes(1)
     const call = navigate.mock.calls[0][0] as { to: string; search: (prev: Record<string, unknown>) => Record<string, unknown>; replace?: boolean }

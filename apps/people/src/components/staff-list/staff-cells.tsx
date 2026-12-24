@@ -24,7 +24,7 @@ export function StaffFace({ row, on, size = 'md', className }: { row: PersonRow;
         <i
           aria-hidden="true"
           data-live=""
-          className="absolute -bottom-px -right-px block h-3 w-3 rounded-full border-2 border-[rgb(var(--background-secondary))] bg-[rgb(var(--state-success-mark))]"
+          className="absolute -bottom-px -right-px block h-2.75 w-2.75 rounded-full bg-[rgb(var(--state-success-mark))] ring-2 ring-background-secondary"
         />
       )}
     </span>

@@ -14,7 +14,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import type { StaffAttendanceEntryDto } from '@aibrains/shared-types'
-import { Plus, Upload, UserPlus, Users } from 'lucide-react'
+import { Upload, UserPlus, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { retrySave, useWaitingSaves, type WaitingSave } from '@edforge/api-client/save-queue'
 import { useSchoolTimetable } from '@edforge/api-client/hooks'
@@ -36,6 +36,7 @@ import {
   listQueryKey,
   useHigToast,
   useIsPhone,
+  useMediaQuery,
   useOnlineStatus,
   useListSelection,
   usePageActions,
@@ -44,6 +45,7 @@ import {
   type ListSearch,
   type ListStateKind,
 } from '@edforge/ui'
+import { useDockPlace } from '@edforge/config/dock-place'
 import { useActiveSchoolId } from '../stores/app.store'
 import { useMarkStaffAttendance, usePeopleRoster, useSchoolClosedDays, useSchoolConfig, useSchoolDays, useStaffAttendance } from '../hooks/usePeopleData'
 import { usePresenceSummary } from '../hooks/usePresenceSummary'
@@ -395,8 +397,18 @@ export default function StaffPage() {
   const coverOn = useAcadFlag('peopleCover')
   // There is no staff import yet, so where the flag is on Import is drawn and does nothing.
   const importOn = useAcadFlag('peopleStaffImport') && canAddStaff
+  // In the hand, Add staff and the search are the dock's job (DK-16); a desktop keeps Add staff in the head.
+  const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
+  const inDock = phone || touch
+  useDockPlace({
+    shape: 'list',
+    kind: 'Staff',
+    searchLabel: t('staffDir.search'),
+    asks: addKind === 'plain',
+    jobs: canAddStaff ? { [t('staffList.add')]: { onPress: addStaff, icon: UserPlus } } : {},
+  })
   usePageActions(
-    !phone && canAddStaff && leader
+    !inDock && canAddStaff && leader
       ? [
           ...(importOn ? [{ label: t('staffList.import'), short: t('staffList.import'), kind: 'plain' as const, icon: Upload, onPress: () => {} }] : []),
           { label: t('staffList.add'), short: t('staffList.phone.add'), kind: addKind, icon: UserPlus, onPress: addStaff },
@@ -522,14 +534,6 @@ export default function StaffPage() {
       <MobilePageFrame
         title={t('staffList.title')}
         chrome="root"
-        barActions={canAddStaff ? [{ label: t('staffList.add'), short: t('staffList.phone.add'), kind: addKind, icon: UserPlus, onPress: addStaff }] : undefined}
-        trailing={
-          canAddStaff ? (
-            <Button variant="ghost" size="icon" aria-label={t('staffList.add')} onClick={addStaff}>
-              <Plus className="h-5 w-5" aria-hidden="true" />
-            </Button>
-          ) : undefined
-        }
       >
         {people && <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{people}</p>}
         {empty ? emptyCard : (
@@ -551,12 +555,12 @@ export default function StaffPage() {
         description={people}
         descriptionBelow
         menu={
-          canAddStaff && (
+          canAddStaff && (!inDock || importOn) && (
             <PageActions
               primary={
                 <>
                   {importOn && <TileButton icon={<Upload />}>{t('staffList.import')}</TileButton>}
-                  <TileButton solid={addKind === 'filled'} icon={<UserPlus />} onClick={addStaff}>{t('staffList.add')}</TileButton>
+                  {!inDock && <TileButton solid={addKind === 'filled'} icon={<UserPlus />} onClick={addStaff}>{t('staffList.add')}</TileButton>}
                 </>
               }
             />

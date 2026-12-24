@@ -137,7 +137,7 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
         ? (r) => (
             <>
               <span className="block">{sub(r)}</span>
-              <span className="block text-sm leading-4.5">{seen(r, true)}</span>
+              <span className="block text-sm leading-4.5 text-text-primary">{seen(r, true)}</span>
             </>
           )
         : (r) => (
@@ -148,7 +148,7 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
               </span>
             </>
           ),
-      value: leader && !away ? (r) => <DayWordCell row={r} word={o.wordOf(r)} /> : undefined,
+      value: leader && !away ? (r) => <span className="[&_[data-tone]]:leading-5.5"><DayWordCell row={r} word={o.wordOf(r)} /></span> : undefined,
     },
     card: {
       who: (r) => <Who face={face(r)} name={r.name} sub={o.jobOf(r)} />,

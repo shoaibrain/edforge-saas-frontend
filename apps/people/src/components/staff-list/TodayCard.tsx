@@ -31,7 +31,7 @@ function FindCover({ offline, describedBy }: { offline: boolean; describedBy: st
       aria-disabled={offline || undefined}
       aria-describedby={describedBy}
       className={cn(
-        'inline-flex min-h-10 flex-none items-center justify-center rounded-md bg-background-tertiary px-4 text-sm font-semibold text-text-primary touch:min-h-11 touch:text-base',
+        'inline-flex min-h-10 flex-none items-center justify-center rounded-xl bg-background-tertiary px-4 text-sm font-semibold leading-5.5 text-text-primary touch:min-h-11 touch:text-base',
         offline ? 'cursor-not-allowed opacity-45' : 'hover:brightness-97',
         focusRing,
       )}
@@ -96,14 +96,14 @@ export function TodayCard({
     <section aria-label={label} data-today-card="" className="mb-4 rounded-lg bg-[rgb(var(--background-secondary))] px-4.5 py-4">
       <p className="ef-display m-0 text-lg font-semibold leading-6 text-[rgb(var(--text-primary))]">{head}</p>
       {sub && <p className={cn(SMALL, 'm-0 mt-0.5 text-[rgb(var(--text-secondary))]')}>{sub}</p>}
-      <ul className="m-0 mt-3 grid list-none gap-x-6 p-0 md:grid-cols-2">
+      <div className="mt-3 grid gap-x-6 md:grid-cols-2">
         {shown.map((r) => {
           const c = covers.get(r.row.id)
           const gap = c?.uncovered[0]
           const goes = gap ? undefined : c && cover.goesTo(c)
           const needId = `today-needs-${r.row.id}`
           return (
-            <li key={r.row.id} className="flex items-center gap-3 border-t-[0.5px] border-separator py-2.5 phone:flex-wrap" data-today-row={r.place}>
+            <div key={r.row.id} className="flex items-center gap-3 border-t-[0.5px] border-separator py-2.5 phone:flex-wrap" data-today-row={r.place}>
               <StaffAvatar decorative name={r.row.name || '?'} size="md" staffId={r.row.id} photoUrl={r.row.staff.photoUrl} />
               <span className="flex min-w-0 flex-1 flex-col phone:basis-4/5" data-clarity-mask="true">
                 <b className="text-phone-subhead font-semibold leading-5 text-[rgb(var(--text-primary))]">{r.row.name}</b>
@@ -119,10 +119,10 @@ export function TodayCard({
                 ) : null}
               </span>
               {gap && findCover && <FindCover offline={!!asOf} describedBy={needId} />}
-            </li>
+            </div>
           )
         })}
-      </ul>
+      </div>
       {shown.length < rows.length && (
         <p className="m-0 mt-2 text-phone-footnote">
           <button type="button" onClick={onSeeAll} className={cn('rounded font-medium text-[rgb(var(--tint-ink))] hover:underline', focusRing)}>
