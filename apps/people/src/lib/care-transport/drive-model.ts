@@ -66,8 +66,9 @@ export const SEND_EVERY_MS = 15_000
 
 export const RUN_STORAGE_KEY = 'edforge.drive.run'
 
-export function defaultDirection(now: Date): Direction {
-  return now.getHours() < 12 ? 'to_school' : 'from_school'
+export function defaultDirection(now: Date, timeZone?: string): Direction {
+  const hour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone }).format(now))
+  return hour < 12 ? 'to_school' : 'from_school'
 }
 
 export function fixFromPosition(position: GeolocationPosition): DriveFix {

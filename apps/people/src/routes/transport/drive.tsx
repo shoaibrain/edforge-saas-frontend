@@ -13,6 +13,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CircleCheck, Navigation, Phone, Square } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
+import { useSchoolSettings } from '@edforge/date-utils'
 import { usePersonas } from '@edforge/abac'
 import { apiGet } from '@edforge/api-client'
 import { schoolProfileKey } from '@edforge/api-client/school-reads'
@@ -59,7 +60,10 @@ export default function DrivePage() {
   const phone = useIsPhone()
   useFramePage()
 
+  // Instants read on the school's clock; timetable times ("07:45") are already school wall times.
+  const timeZone = useSchoolSettings()?.timezone || undefined
   const clock = useMemo(() => new Intl.DateTimeFormat(i18n.language, { hour: 'numeric', minute: '2-digit' }), [i18n.language])
+  const instant = useMemo(() => new Intl.DateTimeFormat(i18n.language, { hour: 'numeric', minute: '2-digit', timeZone }), [i18n.language, timeZone])
   const atClock = (hhmm?: string) => {
     if (!hhmm) return undefined
     const [h, m] = hhmm.split(':').map(Number)
@@ -74,7 +78,7 @@ export default function DrivePage() {
   })
   const help = schoolPhone(profile.data)
 
-  const [direction] = useState<Direction>(() => defaultDirection(new Date()))
+  const direction = useMemo<Direction>(() => defaultDirection(new Date(), timeZone), [timeZone])
   const [asking, setAsking] = useState(false)
   const runDirection = drive.run?.direction ?? direction
   const title = runDirection === 'to_school' ? t('drive.morning') : t('drive.afternoon')
@@ -89,7 +93,7 @@ export default function DrivePage() {
   }, [phone, running, title])
 
   useEffect(() => {
-    if (drive.endedAt) showHigToast({ message: t('drive.doneToast', { time: clock.format(new Date(drive.endedAt)) }) })
+    if (drive.endedAt) showHigToast({ message: t('drive.doneToast', { time: instant.format(new Date(drive.endedAt)) }) })
   }, [drive.endedAt, clock, t])
 
   if (!schoolId) return null
@@ -205,7 +209,7 @@ export default function DrivePage() {
     )
   }
 
-  const started = clock.format(new Date(drive.run!.startedAt))
+  const started = instant.format(new Date(drive.run!.startedAt))
   // No time on the sign while the trip runs: the server has no live times yet, and a timetable time there would read as one.
   const last = ordered.at(-1)
   const main = (
