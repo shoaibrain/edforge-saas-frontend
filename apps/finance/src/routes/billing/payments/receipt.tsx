@@ -175,8 +175,8 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
   const [refunding, setRefunding] = useState<'do' | 'ask' | null>(null)
   const [declining, setDeclining] = useState(false)
 
-  // The paper arrives after the shell has read what lies under its dock: have it read again.
-  useEffect(() => shellScroll.reset(), [])
+  // The paper arrives, and moves as later reads land, after the shell has read what lies under its dock: have it read again.
+  useEffect(() => shellScroll.reset(), [undelivered, waiting, invoice, principal, askLive])
 
   const fail = (err: unknown, fallback: string) => showErrorToast(financeErrorMessage(err, t) ?? fallback, err)
   const print = () => download.mutate({ schoolId, paymentId: payment.id, receiptNumber: receipt.receiptNumber })
