@@ -10,9 +10,8 @@
 import { createContext, useContext } from 'react'
 import { Outlet } from '@tanstack/react-router'
 import { useStudentIdentity } from '../../hooks/useStudentIdentity'
-import { Skeleton, Button } from '@edforge/ui'
+import { Skeleton, Button, ErrorState } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import { AlertTriangle } from 'lucide-react'
 import { RouteErrorBoundary } from '../../components/layout/ErrorBoundary'
 import { PortalRoleProvider } from '../../lib/portal-role'
 import { PortalAccessError } from '../portal-shared/PortalAccessError'
@@ -75,15 +74,13 @@ export default function StudentPortalLayout() {
   if (!studentId || !studentProfile) {
     return (
       <div className="min-h-96 flex items-center justify-center p-6">
-        <div className="text-center max-w-md">
-          <div className="w-16 h-16 rounded-2xl bg-[rgb(var(--state-warning-bg))] flex items-center justify-center mx-auto mb-6">
-            <AlertTriangle className="w-8 h-8 text-[rgb(var(--state-warning-fg))]" />
-          </div>
-          <h1 className="text-xl font-semibold text-[rgb(var(--text-primary))] mb-2">{t('noStudent.title')}</h1>
-          <p className="text-sm text-[rgb(var(--text-secondary))] mb-8">{t('noStudent.body')}</p>
-          {/* A student's Home is this page, so the button would only reload it. */}
-          {!isStudent && <Button onClick={() => (window.location.href = '/home')}>{t('noStudent.home')}</Button>}
-        </div>
+        <ErrorState
+          size="page"
+          title={t('noStudent.title')}
+          description={t('noStudent.body')}
+          // A student's Home is this page, so the button would only reload it.
+          action={isStudent ? undefined : <Button onClick={() => (window.location.href = '/home')}>{t('noStudent.home')}</Button>}
+        />
       </div>
     )
   }
