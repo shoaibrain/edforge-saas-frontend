@@ -104,6 +104,7 @@ const QUIET_MORNING: readonly HttpHandler[] = [
   }),
   http.get('/api/schools/:schoolId/leave', ({ request }) => (new URL(request.url).searchParams.get('status') === 'pending' ? HttpResponse.json({ items: [], truncated: false }) : undefined)),
   http.get(`${A}/sections`, ({ request }) => (new URL(request.url).searchParams.get('view') === 'attention' ? HttpResponse.json({ schoolId: SAMPLE.school.id, academicYearId: SAMPLE.year.id, checkedDates: [TODAY], unchecked: [], items: [] }) : undefined)),
+  http.get(`${A}/transport/aide-gaps`, () => HttpResponse.json({ items: [] })),
   // Every class has its teacher and no cover is worth a line: the frame still lists who is away.
   http.get(`${A}/sections`, ({ request }) => {
     const q = new URL(request.url).searchParams

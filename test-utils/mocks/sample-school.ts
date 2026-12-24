@@ -134,7 +134,7 @@ const policy = (): AttendancePolicyResponseDto => ({ schoolId: SAMPLE.school.id,
 export const SWITCHES_ON = {
   acadStudentLeave: true, acadApprovalsInbox: true, acadCalendarEventDetail: true, acadFamilyCount: true, acadAttendanceNudge: true, acadLessonLog: true, acadRecordDocuments: true, acadTransport: true, acadBusTracking: true,
   // Proposed for backend release 2 (edforge #2426, #2546, #2547, #2479): the approved screens draw them.
-  acadExamWriters: true, acadLeaveReturnTime: true, acadEventAgenda: true, acadNoticeReaders: true,
+  acadExamWriters: true, acadLeaveReturnTime: true, acadEventAgenda: true, acadNoticeReaders: true, acadBusAideGaps: true,
 }
 const refused = (code: string) => HttpResponse.json({ code, message: 'Permission denied' }, { status: 403 })
 /** Who the server lets read the school's money: no persona named is a test's own office reader. */
@@ -219,6 +219,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const items = eventsOn(date).map(({ event, detail, proposed }, i) => ({ eventKey: `${event.eventType}.${date.replaceAll('-', '')}${String(i).padStart(2, '0')}.0`, ...event, ...detail, ...proposed, changeStamp: `${date}-${i}`, seenByMe: true }))
       return HttpResponse.json({ schoolId: params.schoolId, date, items })
     }),
+    // edforge #2403 (proposed): Bus 3's aide is off, as the approved Today draws it.
+    http.get(`${A}/transport/aide-gaps`, () => HttpResponse.json({ items: [{ routeId: 'bus-3', busLabel: 'Bus 3', provider: 'Pine Valley Coaches', coveredThisMorningBy: 'Nathan Lawson' }] })),
     http.get(`${A}/notices/:noticeId/readers`, ({ params, request }) => {
       if (family) return refused('NOTICE_READERS_STAFF_ONLY')
       const readers = noticeReaders(String(params.noticeId))

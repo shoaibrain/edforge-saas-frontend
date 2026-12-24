@@ -120,3 +120,8 @@ export function allMarkedSentence(a: { in: Figure; absent: Figure; notMarked: Fi
   const n = figureValue(enrolled), marked = (figureValue(a.in) ?? Number.NaN) + (figureValue(a.absent) ?? Number.NaN)
   return figureValue(a.notMarked) === 0 && n !== undefined && n > 0 && marked === n ? `All ${n.toLocaleString('en-US')} students are marked` : null
 }
+
+export function busAideWords(o: { bus: string; provider?: string; coveredBy?: string }) {
+  const off = o.provider ? `Its aide from ${o.provider} is off today` : 'Its aide is off today'
+  return { title: `${o.bus} has no bus aide this afternoon`, sub: o.coveredBy ? `${off} · ${o.coveredBy} rode it this morning` : off }
+}

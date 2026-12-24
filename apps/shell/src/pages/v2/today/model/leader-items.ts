@@ -8,7 +8,7 @@
  */
 import { minutesOf } from '../../../../lib/teacher-day'
 import type { LeaderItem } from './leader-view'
-import { coverWords, leaveWords, noTeacherWords, notMarkedWords } from './words'
+import { busAideWords, coverWords, leaveWords, noTeacherWords, notMarkedWords } from './words'
 
 export interface DayClassPeriod {
   classPeriodId: string
@@ -156,4 +156,9 @@ export function leaveItem(waiting: readonly LeaveToday[], today: string, examDay
   const onExam = examDays.size ? pending.filter((l) => [...examDays].some((d) => d >= today && d <= l.endDate && d >= (l.requestedOn ?? today))).length : 0
   const w = leaveWords({ names: pending.map((l) => l.staffName), count: pending.length, oldestDays: ages.length ? Math.max(...ages) : undefined, onExamDays: onExam || undefined })
   return { key: 'leave-waiting', atDismissal: true, title: w.title, sub: w.sub, action: { label: w.action, look: 'tonal', to: LEADER_LINKS.leave } }
+}
+
+/** A bus going home with no aide, hung on home time. */
+export function busAideItems(gaps: readonly { routeId: string; busLabel: string; provider?: string; coveredThisMorningBy?: string }[]): LeaderItem[] {
+  return gaps.map((g) => ({ key: `bus-aide-${g.routeId}`, atDismissal: true, tone: 'warning', ...busAideWords({ bus: g.busLabel, provider: g.provider, coveredBy: g.coveredThisMorningBy }) }))
 }

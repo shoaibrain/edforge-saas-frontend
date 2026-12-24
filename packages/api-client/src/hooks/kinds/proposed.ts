@@ -7,7 +7,7 @@
  */
 import { apiGet } from '../../index'
 import { useMemo } from 'react'
-import { useQueries } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import { useFeatureSwitches } from '../../features/useFeature'
 import { FRESH_MS, asStaff, seg, type Access, type Id } from './read'
 
@@ -61,4 +61,30 @@ export function useNoticesNotRead(schoolId: Id, noticeIds: readonly string[], { 
     combine: notReadCounts,
   })
   return useMemo(() => new Map(on ? noticeIds.flatMap((id, i) => (notRead[i] === undefined ? [] : [[id, notRead[i]!] as const])) : []), [on, noticeIds, notRead])
+}
+
+/** edforge #2403, switch `acadBusAideGaps`: a bus whose aide is off on a day. */
+export interface BusAideGap {
+  routeId: string
+  /** "Bus 3" */
+  busLabel: string
+  /** The coach company the aide works for, when there is one. */
+  provider?: string
+  /** Who rode in their place this morning. */
+  coveredThisMorningBy?: string
+}
+
+const NO_GAPS: readonly BusAideGap[] = []
+
+/** The buses with no aide that day; empty while the switch is off or the read hasn't answered. */
+export function useBusAideGaps(schoolId: Id, date: string, { canRead = true }: Access = {}): readonly BusAideGap[] {
+  const { isOn } = useFeatureSwitches()
+  const on = canRead && !!schoolId && isOn('acadBusAideGaps')
+  const { data } = useQuery({
+    queryKey: ['transport', schoolId, 'aide-gaps', date],
+    queryFn: () => apiGet<{ items: BusAideGap[] }>('/academics/transport/aide-gaps', { schoolId, date }, asStaff),
+    enabled: on,
+    staleTime: FRESH_MS,
+  })
+  return (on && data?.items) || NO_GAPS
 }
