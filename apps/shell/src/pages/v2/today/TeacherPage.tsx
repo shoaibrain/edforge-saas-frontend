@@ -4,8 +4,9 @@
  * stays off; a button shows only where its page exists on uat (TD-1).
  */
 import { useMemo } from 'react'
-import { BookOpen, Presentation } from 'lucide-react'
-import { Avatar, buttonVariants, ErrorState, JobChip, OverviewBell, OverviewPair, OverviewSection, OverviewTask, Skeleton, SkeletonRow } from '@edforge/ui'
+import { BookOpen, FileText, Presentation } from 'lucide-react'
+import { useOwnPapers } from '@edforge/api-client/hooks'
+import { Avatar, buttonVariants, ErrorState, JobChip, OverviewBell, OverviewNeeds, OverviewPair, OverviewSection, OverviewTask, Skeleton, SkeletonRow } from '@edforge/ui'
 import { schoolToday } from '@edforge/date-utils'
 import { useFramePage } from '@edforge/config/dock-place'
 import { useSettings } from '../../../lib/shell-context'
@@ -15,9 +16,13 @@ import { useTermName } from './useTermName'
 import type { PlaceHref } from './LeaderPage'
 import { PageTitle } from '../PageTitle'
 import { longDay } from '../long-day'
+import { useAuthStore } from '../../../stores/auth.store'
+import { PAPERS_TITLE, yourPapers } from './model/your-papers'
 
 const DAY_TITLE = 'Your day'
 
+
+const PEOPLE_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-area-people-soft text-area-people-ink"><FileText aria-hidden="true" /></span>
 
 // The design's .ef-tile glyph is white in every theme; --on-tint turns dark, --on-badge stays white.
 const EYEBROW_TILE = 'grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-tile text-on-badge [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2'
@@ -29,6 +34,10 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
   const now = useSchoolClock(settings.timezone)
   const read = useTeacherToday(schoolId, today, now, settings.timezone ?? undefined)
   const term = useTermName(schoolId, today)
+  const userId = useAuthStore((s) => s.user?.id)
+  const ownPapers = useOwnPapers(schoolId, userId ?? '')
+  // The server lets only the school add a paper, so a teacher gets no "Add your new license" (TD-1).
+  const papers = useMemo(() => yourPapers(ownPapers.data?.items, today), [ownPapers.data, today])
 
   const body = useMemo(() => {
     if (read.state === 'loading') {
@@ -103,6 +112,9 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
     <>
       <PageTitle title="Today" line={term ? `${longDay(today)} · ${term}` : longDay(today)} />
       {body}
+      {read.state !== 'loading' && (
+        <OverviewNeeds title={PAPERS_TITLE} rows={papers.map((p) => ({ key: p.key, tile: PEOPLE_TILE, title: p.title, sub: p.sub }))} />
+      )}
     </>
   )
 }
