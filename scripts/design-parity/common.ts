@@ -194,7 +194,8 @@ export const hostNavigation = async ({ key, persona, device, theme, size }: { ke
     const v = lib.D.byKey[key]
     if (!v) return 'own'
     const asked = Object.entries((v.personaParam ?? {}) as Record<string, string>).find(([, p]) => p === persona)?.[0] ?? persona
-    const c = { ...lib.fitCase(v, { persona: asked, size, state: 'default', device }), view: v, device }
+    // fitCase clamps a view that lists no sizes to one school; the sidebar keeps the size the screen was asked at.
+    const c = { ...lib.fitCase(v, { persona: asked, size, state: 'default', device }), view: v, device, size }
     if (v.place.kit || !lib.D.nav.personas[c.persona]?.dock.length) return 'own'
     const at = location.href
     history.replaceState(null, '', location.pathname + location.search.replace(/([?&])chrome=off(&|$)/, '$1').replace(/[?&]$/, ''))
