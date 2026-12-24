@@ -11,6 +11,7 @@ import { useAttendanceToday, useStaffToday, useStudentsEnrolled, known } from '@
 import { schoolToday, weekDays } from '@edforge/date-utils'
 import { getSchoolPayments, getStudentAccounts, useLateBills, usePaymentsSummary } from '@edforge/finance-services'
 import type { Payment } from '@edforge/types'
+import { useQuery } from '@tanstack/react-query'
 import { useHomeAcademicYear } from '../../../hooks/useHomeData'
 import { useSettings } from '../../../lib/shell-context'
 import { useSchoolClock } from './useSchoolClock'
@@ -24,8 +25,7 @@ import { useThisWeek, type ThisWeek } from './useThisWeek'
 import { WEEK_TITLE, calmWeek } from './model/this-week'
 import { useStaffAway, type StaffAway } from './useStaffAway'
 import { STAFF_AWAY_TITLE } from './model/staff-away'
-import { useQuery } from '@tanstack/react-query'
-import { tenantService } from '@/services/tenant.service'
+import { useTermName } from './useTermName'
 import { PageTitle } from '../PageTitle'
 import { longDay } from '../long-day'
 import { useFramePage } from '@edforge/config/dock-place'
@@ -150,13 +150,11 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   const ahead = useThisWeek(schoolId, today, persona !== 'admin')
   const toWrite = useExamsToWrite(schoolId, today, { canRead: persona !== 'admin' })
   const day = useLeaderDay(schoolId, today, now, { canStaff, yearId })
-  // The year planner's read, so the cache is shared: "· Winter term" after the date.
-  const terms = useQuery({ queryKey: ['grading-periods', schoolId, yearId], queryFn: () => tenantService.getGradingPeriods(schoolId, yearId!), enabled: !!yearId, staleTime: 5 * 60_000 })
+  const term = useTermName(schoolId, today)
   // The time the page's figures are from: the last moment the day was read while online.
   const online = useOnlineStatus()
   const readAt = useRef<string | null>(null)
   if (online && day.state === 'ready') readAt.current = now
-  const term = terms.data?.find((t) => t.startDate <= today && today <= t.endDate)?.name
 
   const view = useMemo<LeaderTodayView>(() => {
     // A disabled read can still hold another page's cached answer: money shows only where this person sees it.

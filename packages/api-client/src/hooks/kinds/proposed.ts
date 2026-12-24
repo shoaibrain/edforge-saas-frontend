@@ -63,6 +63,39 @@ export function useNoticesNotRead(schoolId: Id, noticeIds: readonly string[], { 
   return useMemo(() => new Map(on ? noticeIds.flatMap((id, i) => (notRead[i] === undefined ? [] : [[id, notRead[i]!] as const])) : []), [on, noticeIds, notRead])
 }
 
+/** edforge #2534, switch `acadProctorDuties`: one of the signed-in staff member's own exam duties. */
+export interface ProctorDuty {
+  sittingId: string
+  examId: string
+  /** YYYY-MM-DD. */
+  date: string
+  /** HH:mm, school time. */
+  startTime: string
+  endTime: string
+  room: string
+  gradeLevel: string
+  subject: string
+  role: 'proctor' | 'lead'
+}
+
+const dutyLists = (reads: readonly { data?: { items: ProctorDuty[] } }[]) => reads.map((r) => r.data?.items)
+
+/** The signed-in staff member's own exam duties by day, for the days asked; a day is absent until it answers, and all are while the switch is off. */
+export function useOwnProctorDuties(schoolId: Id, dates: readonly string[], { canRead = true }: Access = {}): ReadonlyMap<string, readonly ProctorDuty[]> {
+  const { isOn } = useFeatureSwitches()
+  const on = canRead && !!schoolId && isOn('acadProctorDuties')
+  const lists = useQueries({
+    queries: dates.map((date) => ({
+      queryKey: ['exam-duties', schoolId, 'mine', date] as const,
+      queryFn: () => apiGet<{ items: ProctorDuty[] }>('/academics/exam-duties/mine', { schoolId, date }, asStaff),
+      enabled: on,
+      staleTime: FRESH_MS,
+    })),
+    combine: dutyLists,
+  })
+  return useMemo(() => new Map(on ? dates.flatMap((d, i) => (lists[i] ? [[d, lists[i]!] as const] : [])) : []), [on, dates, lists])
+}
+
 /** edforge #2403, switch `acadBusAideGaps`: a bus whose aide is off on a day. */
 export interface BusAideGap {
   routeId: string

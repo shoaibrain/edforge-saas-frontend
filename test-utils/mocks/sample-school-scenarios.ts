@@ -116,7 +116,11 @@ export const SIGNAL_LOST = { driver: { now: at(TODAY, '08:20'), last: at(TODAY, 
 const QUIET_MORNING: readonly HttpHandler[] = [
   http.get(`${A}/sections/summary`, () => {
     const day = sectionsSummary()
-    return HttpResponse.json({ ...day, items: day.items.map((c) => ({ ...c, attendance: { recordedCount: c.studentCount, byStatus: { present: c.studentCount }, state: 'complete' as const } })) })
+    // A class that meets only later today hasn't taken its attendance yet.
+    const periods = periodsOn(TODAY)
+    const begun = new Set(periods.filter((p) => p.startTime <= '10:48').map((p) => p.sectionId))
+    const later = new Set(periods.map((p) => p.sectionId).filter((id) => !begun.has(id)))
+    return HttpResponse.json({ ...day, items: day.items.map((c) => (later.has(c.sectionId) ? c : { ...c, attendance: { recordedCount: c.studentCount, byStatus: { present: c.studentCount }, state: 'complete' as const } })) })
   }),
   http.get(`${A}/attendance/overview`, () => {
     const o = attendanceOverview()
@@ -130,7 +134,8 @@ const QUIET_MORNING: readonly HttpHandler[] = [
   // Every class has its teacher and no cover is worth a line: the frame still lists who is away.
   http.get(`${A}/sections`, ({ request }) => {
     const q = new URL(request.url).searchParams
-    if (q.get('view') !== 'timetable' || q.get('from')) return
+    // Only the whole school's day: one teacher's or one class's is left as it is.
+    if (q.get('view') !== 'timetable' || ['from', 'teacher', 'staffId', 'studentId', 'sectionId'].some((k) => q.get(k))) return
     const periods = periodsOn(TODAY).map((p) => ({ ...p, cover: { substituteStaffId: p.cover?.substituteStaffId ?? p.staff[0]?.staffId ?? '' }, coverNeeded: false }))
     return HttpResponse.json({ date: TODAY, schoolId: SAMPLE.school.id, isSchoolDay: true, bell: { bellScheduleId: null, name: null, dayType: null, source: 'class_periods' }, periods })
   }),

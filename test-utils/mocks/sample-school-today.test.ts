@@ -26,7 +26,12 @@ describe("the leaders' Today states", () => {
     const a = attendanceToday(overview)
     expect(a.notMarked).toEqual({ state: 'known', value: 0 })
     expect(overview.todaySummary.totalRecorded).toBe(SAMPLE.counts.students)
-    expect((await ask(`/api/academics/sections/summary?schoolId=${S}&date=${TODAY}`)).body.items.every((c: { attendance: { state: string } }) => c.attendance.state === 'complete')).toBe(true)
+    // Every class that has met is marked; one that first meets later today isn't yet.
+    const periods = (await ask(`/api/academics/sections?schoolId=${S}&view=timetable&date=${TODAY}`)).body.periods as { sectionId: string; startTime: string }[]
+    const begun = new Set(periods.filter((p) => p.startTime <= '10:48').map((p) => p.sectionId))
+    const later = periods.map((p) => p.sectionId).filter((id) => !begun.has(id))
+    const unmarked = (await ask(`/api/academics/sections/summary?schoolId=${S}&date=${TODAY}`)).body.items.filter((c: { attendance: { state: string } }) => c.attendance.state !== 'complete')
+    expect(unmarked.every((c: { sectionId: string }) => later.includes(c.sectionId))).toBe(true)
     expect((await ask(`/api/schools/${S}/leave?from=${TODAY}&to=${TODAY}&status=pending`)).body.items).toEqual([])
     expect((await ask(`/api/schools/${S}/leave?from=${TODAY}&to=${TODAY}&status=approved`)).body.items).toHaveLength(3)
     expect((await ask(`/api/academics/sections?schoolId=${S}&view=attention`)).body.items).toEqual([])

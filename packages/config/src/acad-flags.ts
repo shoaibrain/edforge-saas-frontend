@@ -53,6 +53,8 @@ export const ACAD_UI_FLAGS = {
   acadTodayFindCover: 'sample',
   acadTodayMessageParents: 'sample',
   acadTodayAssignWriters: 'sample',
+  acadTodayEnterScores: 'sample',
+  acadTodayAddPaper: 'sample',
 } as const satisfies Record<string, AcadFlagState>
 
 export type AcadFlag = keyof typeof ACAD_UI_FLAGS
