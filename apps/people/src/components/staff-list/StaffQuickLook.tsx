@@ -86,7 +86,7 @@ export function StaffQuickLook({
           ...(leader.away
             ? [
                 { term: t('staffDir.look.away'), value: leader.away },
-                ...(leader.cover ? [{ term: t('staffDir.look.goesTo'), value: <CoverText cover={leader.cover} /> }] : []),
+                ...(leader.cover ? [{ term: t('staffDir.look.goesTo'), value: <CoverText cover={leader.cover} plain /> }] : []),
               ]
             : [
                 {
@@ -100,28 +100,31 @@ export function StaffQuickLook({
                 },
               ]),
           { term: t('staffDir.look.seen'), value: <LastSeenText seen={leader.seen} name={row.name} /> },
-          {
-            term: t('staffDir.look.leave'),
-            value: leaveQuery.isError ? (
-              <Quiet>{t('staffDir.look.leaveUnknown')}</Quiet>
-            ) : !leave ? (
-              <Quiet>…</Quiet>
-            ) : leave.taken === 0 && leave.ahead === 0 ? (
-              t('staffDir.look.noLeave')
-            ) : (
-              <>
-                {[leave.taken > 0 && t('staffDir.look.taken', { count: leave.taken, n: n(leave.taken) }), leave.ahead > 0 && t('staffDir.look.ahead', { count: leave.ahead, n: n(leave.ahead) })]
-                  .filter(Boolean)
-                  .join(' · ')}
-                {leave.byType.length > 0 && (
-                  <>
-                    <br />
-                    <Quiet>{leave.byType.map((b) => `${t(leaveTypeKey(b.type, archetype))} ${n(b.days)}`).join(' · ')}</Quiet>
-                  </>
-                )}
-              </>
-            ),
-          },
+          // The frame's Away quick look says why and until when, not the year's leave.
+          ...(leader.away ? [] : [
+            {
+              term: t('staffDir.look.leave'),
+              value: leaveQuery.isError ? (
+                <Quiet>{t('staffDir.look.leaveUnknown')}</Quiet>
+              ) : !leave ? (
+                <Quiet>…</Quiet>
+              ) : leave.taken === 0 && leave.ahead === 0 ? (
+                t('staffDir.look.noLeave')
+              ) : (
+                <>
+                  {[leave.taken > 0 && t('staffDir.look.taken', { count: leave.taken, n: n(leave.taken) }), leave.ahead > 0 && t('staffDir.look.ahead', { count: leave.ahead, n: n(leave.ahead) })]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  {leave.byType.length > 0 && (
+                    <>
+                      <br />
+                      <Quiet>{leave.byType.map((b) => `${t(leaveTypeKey(b.type, archetype))} ${n(b.days)}`).join(' · ')}</Quiet>
+                    </>
+                  )}
+                </>
+              ),
+            },
+          ]),
           ...(mobile ? [{ term: t('staffDir.look.mobile'), value: <span className="tabular-nums">{localDigits(mobile, i18n.language)}</span> }] : []),
         ]
       : []),

@@ -10,7 +10,7 @@
  * pushes the profile. Search, preset (`show`), department (`dept`), sort and
  * the open row live in the address (validateStaffSearch).
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import type { StaffAttendanceEntryDto } from '@aibrains/shared-types'
@@ -97,7 +97,15 @@ import { usePush } from './phone/push'
 
 const mailto = (emails: readonly string[]) => (emails.length === 1 ? `mailto:${emails[0]}` : `mailto:?bcc=${emails.join(',')}`)
 
-const LINK = cn('rounded font-semibold text-[rgb(var(--tint-ink))] hover:underline', focusRing)
+/** The frame's `.tlink` inside a line of words. */
+const LINK = cn('rounded text-sm font-medium leading-[inherit] text-tint no-underline hover:underline', focusRing)
+function LineLink({ onPress, children }: { onPress: () => void; children: ReactNode }) {
+  return (
+    <a href="/people/staff" className={LINK} onClick={(e) => { e.preventDefault(); onPress() }}>
+      {children}
+    </a>
+  )
+}
 
 /** The school's clock now, HH:MM, as staff attendance keeps check-in times. */
 function clockNow(timeZone: string | undefined): string {
@@ -465,21 +473,21 @@ export default function StaffPage() {
     state === 'error' ? (
       <ErrorState title={t('staffList.error')} onRetry={refetch} />
     ) : state === 'filtered' ? (
-      <p role="status" className="m-0 rounded-xl bg-[rgb(var(--background-secondary))] px-4 py-3.5 text-sm text-[rgb(var(--text-secondary))]">
+      <p aria-live="polite" className="m-0 rounded-xl bg-[rgb(var(--background-secondary))] px-4 py-3.5 text-sm leading-5.5 text-[rgb(var(--text-secondary))]">
         {q ? (
           <>
             {t('staffDir.filtered.match', { q })}
-            <button type="button" className={LINK} onClick={() => url.set({ q: undefined })}>
+            <LineLink onPress={() => url.set({ q: undefined })}>
               {t('staffDir.filtered.clear')}
-            </button>
+            </LineLink>
             .
           </>
         ) : (
           <>
             {t('staffDir.filtered.none')}
-            <button type="button" className={LINK} onClick={url.clear}>
+            <LineLink onPress={url.clear}>
               {t('staffDir.filtered.showAll')}
-            </button>
+            </LineLink>
           </>
         )}
       </p>
@@ -516,9 +524,9 @@ export default function StaffPage() {
       <>
         {t(`staffDir.line.${lineKey}`, { count: rows.length, n: n(rows.length), of: n(counts[''] ?? onStaff.length) })}
         {' · '}
-        <button type="button" className={LINK} onClick={() => url.setPreset(undefined)}>
+        <LineLink onPress={() => url.setPreset(undefined)}>
           {t('staffDir.line.showAll')}
-        </button>
+        </LineLink>
       </>
     ) : undefined
   const table = (

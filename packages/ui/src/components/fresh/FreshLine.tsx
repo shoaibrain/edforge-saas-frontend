@@ -8,7 +8,7 @@
  * The time is never earlier than the newest row the block shows: pass those
  * rows' times as `newest`.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatSchoolTime, localDigits } from '@edforge/date-utils'
 import { useWaitingSaveCounts } from '@edforge/config/waiting-saves'
@@ -29,10 +29,12 @@ export interface FreshLineProps {
   waiting?: number
   /** Said last: what the page keeps while the signal is gone. */
   note?: string
+  /** A small mark before the words (the no-signal glyph). */
+  glyph?: ReactNode
   className?: string
 }
 
-export function FreshLine({ asOf, newest, timeZone, offline, waiting, note, className }: FreshLineProps) {
+export function FreshLine({ asOf, newest, timeZone, offline, waiting, note, glyph, className }: FreshLineProps) {
   const { t, i18n } = useTranslation('common')
   const online = useOnlineStatus()
   const counts = useWaitingSaveCounts()
@@ -63,6 +65,7 @@ export function FreshLine({ asOf, newest, timeZone, offline, waiting, note, clas
   if (text === null || at === null) return null
   return (
     <p className={cn('ef-fresh text-phone-footnote leading-4.5 tabular-nums text-[rgb(var(--text-secondary))]', className)}>
+      {glyph}
       <time dateTime={new Date(at).toISOString()}>{text}</time>
     </p>
   )

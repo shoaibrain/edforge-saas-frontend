@@ -347,7 +347,7 @@ describe('People › Staff directory', () => {
     search.value = { q: 'Hostel' }
     renderPage()
     expect(await screen.findByText(/No staff match “Hostel”/)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'clear the search' }))
+    fireEvent.click(screen.getByRole('link', { name: 'clear the search' }))
     expect(navigate.mock.calls.at(-1)![0].search({ q: 'Hostel' }).q).toBeUndefined()
   })
 

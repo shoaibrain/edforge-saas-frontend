@@ -203,16 +203,17 @@ export function MarkInButton({ name, onPress, busy, kept, failed, onRetry }: { n
 }
 
 /** Where someone's classes went today ("✓ 5 A goes to Kyle Lindgren"), or the class still without a cover. Nothing while the timetable is unknown. */
-export function CoverText({ cover }: { cover: StaffCover | undefined }) {
+export function CoverText({ cover, plain }: { cover: StaffCover | undefined; plain?: boolean }) {
   const words = useCoverWords()
   if (!cover) return null
   const gap = cover.uncovered[0]
   if (gap) return <span className="block text-phone-footnote leading-4.5 text-[rgb(var(--state-warning-fg))]">{words.needs(gap)}</span>
   const goes = words.goesTo(cover)
   if (!goes) return null
+  if (plain) return <span data-cover="">{goes}</span>
   return (
     <span className="flex items-center gap-1.5 whitespace-normal text-phone-footnote leading-4.5 text-[rgb(var(--tint-ink))]" data-cover="">
-      <Check aria-hidden="true" className="h-3.5 w-3.5 flex-none" strokeWidth={2} />
+      <Check aria-hidden="true" className="h-4.5 w-4.5 flex-none" strokeWidth={1.75} />
       {goes}
     </span>
   )

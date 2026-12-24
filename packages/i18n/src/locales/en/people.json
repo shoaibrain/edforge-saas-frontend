@@ -1912,11 +1912,7 @@
       "notOn": "Not on EdForge"
     },
     "count": {
-      "in": "in today",
-      "away": "away today",
-      "unmarked": "not marked yet",
-      "notIn": "aren’t in today",
-      "cantSignIn": "have no login yet"
+      "notIn": "aren’t in today"
     },
     "card": {
       "label": "Who is here today",

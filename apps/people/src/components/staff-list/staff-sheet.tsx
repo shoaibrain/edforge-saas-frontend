@@ -11,8 +11,8 @@
 import type { ReactNode } from 'react'
 import { shownEmail } from '@edforge/types'
 import { MessageSquare, Send } from 'lucide-react'
-import { Who, type SheetColumn, type TableSheet } from '@edforge/ui'
-import { CANT_SIGN_IN_PRESET, NOT_IN_PRESET, classesOf, type ActiveWord, type DayWord, type LastSeen, type PersonRow, type StaffCover, type StaffPreset } from '../../lib/people'
+import { Who, cn, type SheetColumn, type TableSheet } from '@edforge/ui'
+import { CANT_SIGN_IN_PRESET, classesOf, type ActiveWord, type DayWord, type LastSeen, type PersonRow, type StaffCover, type StaffPreset } from '../../lib/people'
 import { ActiveText, ClassesText, CoverText, DayWordCell, LastSeenText, StaffFace } from './staff-cells'
 
 type T = (key: string, options?: Record<string, unknown>) => string
@@ -90,7 +90,7 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
       ),
   }
   const awayCol: SheetColumn<PersonRow> = { id: 'away', label: t('staffDir.col.away'), cell: (r) => o.awayKind(r), quiet: true }
-  const goesTo: SheetColumn<PersonRow> = { id: 'goesTo', label: t('staffDir.col.goesTo'), cell: (r) => <CoverText cover={o.coverOf(r)} /> }
+  const goesTo: SheetColumn<PersonRow> = { id: 'goesTo', label: t('staffDir.col.goesTo'), cell: (r) => <span className="inline-block w-max max-w-40 py-0.5"><CoverText cover={o.coverOf(r)} /></span> }
   const back: SheetColumn<PersonRow> = { id: 'back', label: t('staffDir.col.back'), cell: (r) => o.backWords(r), quiet: true }
   const lastSeen: SheetColumn<PersonRow> = { id: 'seen', label: t('staffDir.col.seen'), cell: (r) => seen(r) }
   const email: SheetColumn<PersonRow> = { id: 'email', label: t('staffDir.col.email'), cell: (r) => <Email value={shownEmail(r.staff.email)} />, quiet: true }
@@ -112,15 +112,13 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
     run: (rows: readonly PersonRow[]) => o.onGiveLogins(o.loginable(rows)),
   }
 
-  const noun = !leader ? t('staffDir.noun') : o.preset === 'in' ? t('staffDir.count.in') : away ? t('staffDir.count.away') : unmarked ? t('staffDir.count.unmarked') : o.preset === CANT_SIGN_IN_PRESET ? t('staffDir.count.cantSignIn') : o.preset === NOT_IN_PRESET ? t('staffDir.count.notIn') : t('staffDir.noun')
-
   return {
     id: `people.staff.${o.admin ? 'admin' : leader ? 'leader' : 'colleague'}`,
     job: leader
       ? { brings: 'Who is here, who is away, who cannot sign in', decides: 'Who to ask about cover, who needs a login', next: 'Open the person, record leave, give logins, message' }
       : { brings: 'Find a colleague', decides: 'Who to message', next: 'Message them' },
     label: t('staffList.title'),
-    noun,
+    noun: t('staffDir.noun'),
     rowId: (r) => r.id,
     lead: {
       id: 'person',
@@ -137,7 +135,9 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
         ? (r) => (
             <>
               <span className="block">{o.awayLine(r)}</span>
-              <CoverText cover={o.coverOf(r)} />
+              <span className="block py-0.5">
+                <CoverText cover={o.coverOf(r)} />
+              </span>
             </>
           )
         : unmarked && o.markIn
@@ -151,13 +151,13 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
         ? (r) => (
             <>
               <span className="block">{sub(r)}</span>
-              <span className="block text-sm leading-4.5 text-text-primary [&_[data-tone]]:leading-5.5">{seen(r, true)}</span>
+              <span className={cn('block text-sm leading-4.5 text-text-primary', o.preset === CANT_SIGN_IN_PRESET ? '[&_[data-tone]]:leading-4.5' : '[&_[data-tone]]:leading-5.5')}>{seen(r, true)}</span>
             </>
           )
         : (r) => (
             <>
               <span className="block">{sub(r)}</span>
-              <span className="block">
+              <span className="block text-sm leading-4.5 text-text-primary">
                 <ActiveText word={o.activeOf(r)} short />
               </span>
             </>

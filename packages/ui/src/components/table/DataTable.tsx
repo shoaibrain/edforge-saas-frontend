@@ -513,7 +513,7 @@ export function DataTable<Row>({
   // lists draw no count line (RULINGS 22:22), and the pressed preset, filter or search text is the way back.
   const shown = matching ?? rows.length;
   const countLine = note ? (
-    <p className="mx-1 -mt-1 mb-2 text-phone-footnote leading-4.5 text-text-secondary" aria-live="polite" data-table-note="">
+    <p className="mx-1 -mt-1 mb-2 text-phone-footnote leading-5.5 text-text-secondary" aria-live="polite" data-table-note="">
       {note}
     </p>
   ) : url.narrowed && total !== undefined && !state ? (

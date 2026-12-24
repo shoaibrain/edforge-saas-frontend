@@ -9,7 +9,8 @@ test.describe('Staff on a phone (P3)', () => {
   test('rows show name, job and today, a row pushes the person, no table @phone', async ({ page }) => {
     await mockPeopleApi(page)
     await page.goto('/people/staff')
-    await expect(page.getByRole('searchbox')).toBeVisible()
+    // A phone searches from the dock (DK-13).
+    await expect(page.locator('[data-dock-search]')).toBeVisible()
     await expect(page.getByRole('region', { name: 'Who is on now' })).toHaveCount(0)
     await expectNoTable(page)
     await expectNoHorizontalOverflow(page)
