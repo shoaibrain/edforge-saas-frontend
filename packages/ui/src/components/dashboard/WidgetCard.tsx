@@ -8,7 +8,7 @@
  * Rules (from the handoff):
  * - Header: title (+ optional animated icon) and subtitle on the left; exactly
  *   ONE of `metric` (a quiet stat) or `link` (a "View all →") on the right.
- * - States are first-class: `loading` → shimmer skeleton; `empty` → centered
+ * - States are first-class: `loading` → a still skeleton; `empty` → centered
  *   icon + title (+ optional subtitle). No blank cards.
  * - `children` is the one required body slot; `footer` is optional.
  */
@@ -73,7 +73,7 @@ export function WidgetCard({
 
   let body: ReactNode
   if (state === 'loading') {
-    body = <div className="h-32 w-full animate-pulse rounded-lg bg-[rgb(var(--background-tertiary))]" />
+    body = <div data-skeleton="" className="h-32 w-full rounded-lg bg-[rgb(var(--background-tertiary))]" />
   } else if (state === 'empty') {
     body = (
       <div className="flex min-h-32 flex-col items-center justify-center gap-2 py-6 text-center">

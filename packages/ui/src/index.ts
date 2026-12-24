@@ -418,6 +418,7 @@ export {
 // V2 Hooks
 export { useCountUp, parseFormattedValue, formatAnimatedValue } from './hooks/useCountUp'
 export { useMediaQuery } from './hooks/useMediaQuery'
+export { useKeyboardInset } from './hooks/useKeyboardInset'
 export { useBreakpoint, useIsPhone, type Breakpoint } from './hooks/useBreakpoint'
 export {
   useShellScroll,

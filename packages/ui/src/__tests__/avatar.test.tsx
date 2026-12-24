@@ -180,9 +180,13 @@ describe('<Avatar> photo first (R-63)', () => {
     expect(photo.className).toContain('duration-[var(--duration-fast)]')
     expect(photo.className).toContain('motion-reduce:transition-none')
     expect(container.querySelector('[data-initials="SR"]')).not.toBeNull()
+    expect(container.firstElementChild!.className).not.toContain('bg-transparent')
     fireEvent.load(photo)
-    // The initials stay beneath, so the fade never dips to an empty circle.
-    expect(container.querySelector('[data-initials="SR"]')).not.toBeNull()
+    // The initials and their ground leave only after the fade, so it never dips to an empty circle.
+    const covered = [container.firstElementChild!, container.querySelector('[data-initials="SR"]')!]
+    expect(covered[0].className).toContain('bg-transparent')
+    expect(covered[1].className).toContain('invisible')
+    for (const el of covered) expect(el.className).toContain('delay-[var(--duration-fast)]')
     expect(photo.className).toContain('opacity-100')
     expect(photo.className).toContain('absolute')
   })

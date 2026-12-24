@@ -138,11 +138,50 @@
 /* A page with no documents yet: a sentence, and the places they will stand in. */
 .ed-empty > h2 { margin: 0 0 4px; font: 600 18px/26px var(--font-sans); } .ed-empty > p { margin: 0 0 20px; max-width: 560px; font-size: 15px; line-height: 22px; color: rgb(var(--text-secondary)); text-wrap: pretty; } .ed-empty > .ed-shelf + .ef-btn { margin-top: 24px; }
 .ed-ask form { display: flex; gap: 8px; align-items: flex-end; margin-top: 12px; } .ed-ask form[hidden], .ed-ask button[hidden] { display: none; } .ed-ask label { flex: 1; font-size: 13px; line-height: 18px; } .ed-ask .ed-in { display: block; box-sizing: border-box; width: 100%; min-height: 44px; margin-top: 4px; padding: 0 12px; border: 1px solid rgb(var(--border-primary)); border-radius: 12px; background: rgb(var(--background-elevated)); color: rgb(var(--text-primary)); font: 16px/22px var(--font-sans); }
+/* The find field's hidden label (kit bundle.css .ef-sr); the theme has no shared copy yet. */
+:where(.ed-read) .ef-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* PlainInput sets outline: none for kits that draw their own field; the answer field keeps the kit's focus ring (bundle.css). */
+.ed-ask .ed-in:focus-visible { outline: 2px solid rgb(var(--tint)); outline-offset: 2px; }
 .ed-asis { margin: 12px -12px 0; } .ed-whole { display: none; flex: none; min-height: 44px; } .ed-read.near .ed-whole { display: inline-flex; }
-.ed-read.near .ed-view { place-items: start; padding: 0; }
+.ed-read.near .ed-view { place-items: safe center; padding: 0; }
+.ed-view { touch-action: pan-x pan-y; }
+.ed-acts { display: flex; flex-wrap: wrap; gap: 4px; margin: 12px -12px 0; }
+/* The reader is portalled into body, so print hides body's other children rather than the kit's #app. */
+@media print { body:has(> .ed-read) > :not(.ed-read), .ed-read > header, .ed-side, .ed-rail { display: none !important; } .ed-read { position: static; display: block; } .ed-view { overflow: visible; padding: 0; display: block; } .ed-view .ed-leaf { box-shadow: none; break-after: page; margin: 0 auto; } }
 /* Files held over the page: the place they will take. */
 .ed-aim .ed-leaf { box-shadow: 0 0 0 2px rgb(var(--tint)) !important; } .ed-spot b, .ed-aim .ed-cap b { color: rgb(var(--tint-ink)); }
 @media (prefers-reduced-motion: reduce) { .ed-leaf.arrive, .ed-leaf.read.run .ed-veil { animation: none; } .ed-stand .ed-leaf, .ed-stand .ed-pile { transition: none; } }
 @media (prefers-contrast: more) { .ed-leaf.blank { box-shadow: inset 0 0 0 1px rgb(var(--border-primary)); } }
 .ed-read .ef-btn { min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { .ed-pile > .ed-back { transition: none; } }
+
+/* First days: people, hours and classes, beside the documents (kit docs.css, 4-days.js). A face is the shared Avatar with .ef-av, its initials sized as the kit's face() draws them (caps 26% of the circle); a seat's name is its last direct span, since the Avatar is a span too. */
+.ed-hours h2 { margin: 0; font-size: 18px; line-height: 26px; font-weight: 600; } .ed-hours > p { margin: 0; font-size: 14px; line-height: 20px; color: rgb(var(--text-secondary)); text-wrap: pretty; }
+.ed-hours ol { list-style: none; margin: 12px 0 0; padding: 0; } .ed-hours li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: .5px solid rgb(var(--separator)); }
+.ed-hours time { font-size: 15px; line-height: 21px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; } .ed-hours b { display: block; font-size: 15px; line-height: 21px; font-weight: 600; } .ed-hours small { display: block; font-size: 13px; line-height: 18px; color: rgb(var(--text-secondary)); }
+.ed-hours li.idle time, .ed-hours li.idle b { font-weight: 400; color: rgb(var(--text-secondary)); }
+.ed-hours + .ed-hours { margin-top: 36px; }
+.ed-seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 20px 8px; margin: 0 -8px; }
+.ed-seats > * { appearance: none; border: 0; background: none; font: inherit; color: inherit; padding: 6px 0; border-radius: 16px; display: grid; justify-items: center; gap: 8px; min-width: 0; } .ed-seats > button { cursor: pointer; -webkit-tap-highlight-color: transparent; } .ed-seats > button:focus-visible { outline: 2px solid rgb(var(--tint)); }
+.ed-seats .ef-av { width: 72px; height: 72px; font-size: 26px; transition: opacity .2s, filter .2s; } .ed-seats > * > span:last-child { font-size: 14px; line-height: 18px; font-weight: 500; white-space: nowrap; }
+.ed-seats > button[aria-pressed="true"] .ef-av { opacity: .3; filter: grayscale(1); } .ed-seats > button[aria-pressed="true"] > span:last-child { color: rgb(var(--text-secondary)); text-decoration: line-through; }
+.ed-seats.board > button .ef-av { opacity: .4; filter: grayscale(1); } .ed-seats.board > button[aria-pressed="true"] .ef-av { opacity: 1; filter: none; box-shadow: 0 0 0 3px rgb(var(--background-primary)), 0 0 0 5px rgb(var(--tint)); } .ed-seats.board > button[aria-pressed="true"] > span:last-child { text-decoration: none; color: inherit; font-weight: 600; } .ed-seats.board > button > span:last-child { color: rgb(var(--text-secondary)); }
+.ed-seats.phone { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 0; } .ed-seats.phone .ef-av { width: 64px; height: 64px; font-size: 23px; }
+.ed-lines { list-style: none; margin: 14px 0 0; padding: 0; } .ed-lines > li { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 10px 0; border-top: .5px solid rgb(var(--separator)); } .ed-lines .ef-av { width: 40px; height: 40px; font-size: 14.4px; flex: none; }
+.ed-lines .tx { flex: 1; min-width: 0; } .ed-lines b { display: block; font-size: 15px; line-height: 21px; font-weight: 600; } .ed-lines small { display: block; font-size: 14px; line-height: 20px; color: rgb(var(--text-secondary)); } .ed-lines .end { flex: none; font-size: 14px; line-height: 20px; color: rgb(var(--text-secondary)); text-align: right; font-variant-numeric: tabular-nums; } .ed-lines .ef-btn { flex: none; min-height: 44px; }
+.ed-lines .chk { color: rgb(var(--state-warning-fg)); font-weight: 600; }
+.ed-stops { list-style: none; margin: 8px 0 0; padding: 0; } .ed-stops li { display: grid; grid-template-columns: 84px 16px minmax(0, 1fr) auto; gap: 16px; align-items: center; min-height: 58px; position: relative; font-size: 17px; line-height: 24px; } .ed-stops time { font-weight: 600; font-variant-numeric: tabular-nums; } .ed-stops i { width: 14px; height: 14px; border-radius: 50%; box-sizing: border-box; border: 3px solid rgb(var(--text-primary)); background: rgb(var(--background-primary)); z-index: 1; } .ed-stops li:not(:last-child)::after { content: ''; position: absolute; left: 106px; top: 50%; height: 100%; width: 2px; background: rgb(var(--text-primary)); } .ed-stops li:last-child i { background: rgb(var(--text-primary)); } .ed-stops b { font-weight: 600; } .ed-stops span { font-size: 15px; color: rgb(var(--text-secondary)); }
+.ed-seats.board.desktop { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 480px; }
+.ed-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0 6px; margin: 20px 0 0; padding: 0; } .ed-board > div { display: flex; flex-direction: column; gap: 22px; } .ed-board > div > div { display: grid; justify-items: center; gap: 2px; text-align: center; min-width: 0; }
+.ed-board .ef-av { width: 52px; height: 52px; font-size: 18.75px; margin-bottom: 6px; } .ed-board b { font-size: 14px; line-height: 18px; font-weight: 600; white-space: nowrap; } .ed-board small { font-size: 12px; line-height: 16px; color: rgb(var(--text-secondary)); font-variant-numeric: tabular-nums; max-width: 100%; }
+.ed-board .out .ef-av { opacity: .35; filter: grayscale(1); } .ed-board .out small { color: rgb(var(--state-warning-fg)); font-weight: 600; } .ed-board .mine .ef-av { box-shadow: 0 0 0 3px rgb(var(--background-primary)), 0 0 0 5px rgb(var(--tint)); }
+.ed-board.ipad .ef-av { width: 44px; height: 44px; font-size: 15.9px; } .ed-board.phone { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-columns: auto; gap: 0; margin-top: 16px; } .ed-board.phone > div:nth-child(n+4) { grid-column: 1 / -1; } .ed-board.phone > div:nth-child(-n+3) { grid-template-columns: minmax(0, 1fr); } .ed-board.phone > div { display: grid; } .ed-board.phone > div:nth-child(n+4) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px 0; border-top: .5px solid rgb(var(--separator)); }
+.ed-board.phone > div > div { grid-template-columns: 36px minmax(0, 1fr); justify-items: start; text-align: left; column-gap: 8px; row-gap: 0; align-items: center; } .ed-board.phone .ef-av { width: 36px; height: 36px; font-size: 13px; margin: 0; grid-row: 1 / span 2; } .ed-board.phone small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-strip { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 4px; margin: 16px 0 0; } .ed-strip > div { display: grid; gap: 4px; align-content: start; }
+.ed-strip > div > span { position: relative; display: grid; place-items: center; height: 32px; border-radius: 8px; background: rgb(var(--background-tertiary)); color: rgb(var(--text-secondary)); font-size: 12px; line-height: 16px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.ed-strip.phone, .ed-strip.phone > div { gap: 3px; } .ed-strip.phone > div > span { border-radius: 6px; letter-spacing: -.05em; }
+.ed-strip .out { background: rgb(var(--state-warning-bg)); color: rgb(var(--state-warning-fg)); font-weight: 700; box-shadow: inset 0 0 0 1.5px currentColor; } .ed-strip .mine { box-shadow: inset 0 0 0 2px rgb(var(--tint)); color: rgb(var(--text-primary)); }
+/* The first three grades on a phone stand in a row of their own (kit docs.css, after the doors). */
+.ed-board.phone > div:nth-child(-n+3) { padding: 10px 0; }
+.ed-striph { margin: 28px 0 0; font-size: 18px; line-height: 26px; font-weight: 600; } .ed-striph + .ed-strip { margin-top: 12px; }
+@media (prefers-reduced-motion: no-preference) { .ed-board.fill > div > div { animation: ed-in .24s both ease-out; animation-delay: calc(var(--i) * 6ms); } @keyframes ed-in { from { opacity: 0; } } }

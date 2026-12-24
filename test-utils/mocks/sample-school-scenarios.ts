@@ -15,6 +15,7 @@ import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { studentListItem } from '../fixtures/sample-school/students'
 import { childBus, tripAt } from '../fixtures/sample-school/transport'
+import { PAID_RECEIPT, refundedPayment, voidedPayment } from '../fixtures/sample-school/receipts'
 import { scoresAsked } from './sample-school'
 
 const T = '/api/academics/transport'
@@ -24,6 +25,14 @@ const held = async () => {
   return HttpResponse.json({})
 }
 const noNetwork = () => HttpResponse.error()
+
+const RECEIPT = 'finance-payments-receipt'
+/** Amelia's payment in another state; any other payment falls through to the school. */
+const paymentAs = (answer: typeof refundedPayment) => http.get('/api/finance/payments/:paymentId', ({ params }) => (params.paymentId === PAID_RECEIPT.payment.id ? HttpResponse.json(answer()) : undefined))
+/** The receipt's message was sent and bounced. */
+const bounced = http.get('/api/finance/schools/:schoolId/billing-messages', () =>
+  HttpResponse.json({ items: [{ kind: 'receipt', id: PAID_RECEIPT.payment.id, state: 'failed', deliveryKnown: true, messages: [] }] }),
+)
 
 const DRIVER = 'people-transport-driver-trip'
 const PARENT = 'people-transport-parent-bus'
@@ -166,4 +175,14 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${CLASSES}:error`]: [classes(failed('Classes'))],
   [`${CLASSES}:no-access`]: noClasses,
   [`${CLASSES}:loading`]: [classes(held)],
+
+  [`${RECEIPT}:default`]: [],
+  // Blake's receipt, with the refund that waits: both are in the school as it is.
+  [`${RECEIPT}:waiting`]: [],
+  // The capture cuts the network once the receipt is read.
+  [`${RECEIPT}:offline`]: [],
+  [`${RECEIPT}:refunded`]: [paymentAs(refundedPayment)],
+  [`${RECEIPT}:voided`]: [paymentAs(voidedPayment)],
+  [`${RECEIPT}:error`]: [bounced],
+  [`${RECEIPT}:loading`]: [http.get('/api/finance/payments/:paymentId/receipt', held)],
 }

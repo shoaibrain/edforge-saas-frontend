@@ -407,6 +407,14 @@ export default function StaffPage() {
     kind: 'Staff',
     searchLabel: t('staffDir.search'),
     asks: addKind === 'plain',
+    // In the hand the list is searched from the dock (DK-13).
+    find: {
+      placeholder: t('staffDir.search'),
+      value: url.query.q ?? '',
+      onChange: (value) => url.set({ q: value || undefined }),
+      matches: ready ? rows.length : undefined,
+      wider: preset ? { label: t('staffDir.all'), onPress: () => url.setPreset(undefined) } : undefined,
+    },
     // Only the school's leads have Staff among their places; anyone else came from Today.
     back: leader ? undefined : { label: tNav('phoneTabs.today'), href: '/home', onPress: () => navigateApp('/home') },
     jobs: canAddStaff ? { [t('staffList.add')]: { onPress: addStaff, icon: UserPlus } } : {},

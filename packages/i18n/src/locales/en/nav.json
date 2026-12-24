@@ -212,6 +212,7 @@
   },
   "userMenu": {
     "label": "Your account, {{name}}",
+    "labelWithRole": "Your account, {{name}}, {{role}}",
     "roleAt": "{{role}} · {{school}}",
     "languageSaveFailed": "Your language is set on this device, but we couldn't save it to your account."
   },
@@ -264,7 +265,18 @@
     "counter": "Counter",
     "billStudents": "Bill students",
     "settings": "Settings",
-    "messages": "Messages"
+    "messages": "Messages",
+    "collections": "Collections",
+    "healthRoom": "Health room",
+    "care": "Care",
+    "rooms": "Rooms",
+    "timetable": "Timetable",
+    "inquiries": "Inquiries",
+    "meetingDay": "Meeting day",
+    "print": "Print",
+    "trips": "Trips",
+    "buses": "Buses",
+    "documents": "Documents"
   },
   "dock": {
     "needYou_one": "{{label}} {{n}}, needs you",
@@ -281,7 +293,15 @@
     "switcher": "Go to",
     "search": "Search",
     "you": "Your account, {{name}}",
-    "leadHint": "Press and hold, or press the up arrow, to go to another area"
+    "leadHint": "Press and hold, or press the up arrow, to go to another area",
+    "find": {
+      "count_one": "{{n}} match in this list",
+      "count_other": "{{n}} matches in this list",
+      "none": "Nothing in this list matches “{{query}}”",
+      "wider": "Look in the whole list, not only “{{label}}”",
+      "everywhere": "Search the whole school for “{{query}}”",
+      "cancel": "Cancel search"
+    }
   },
   "accountSheet": {
     "install": {
@@ -307,7 +327,7 @@
   },
   "search": {
     "label": "Search for a name",
-    "trigger": "Search for a student, parent, teacher, class or invoice",
+    "trigger": "Search for a name: student, parent, teacher, class or invoice",
     "hint": "Search for a name",
     "title": "Search",
     "try": "Try {{example}}",

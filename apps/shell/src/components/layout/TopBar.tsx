@@ -172,8 +172,13 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
   if (rootTitle !== null) {
     return (
       <>
-        <PhoneBar title={rootTitle} titled={titled} trailing={trailing} line={line} />
-        <header className="flex flex-col px-[max(1rem,var(--safe-left))] pb-4">
+        <PhoneBar title={rootTitle} titled={titled} trailing={trailing} line={line} overlay={!trailing} />
+        <header
+          className={cn(
+            'flex flex-col px-[max(1rem,var(--safe-left))]',
+            trailing ? 'pb-4' : 'pb-1 pt-[calc(var(--safe-top)+4px)] [&>button]:mt-3.75',
+          )}
+        >
           <LargeTitle title={rootTitle} />
           <SchoolLine />
         </header>
@@ -256,12 +261,14 @@ function TabletHead({ chrome }: { chrome: PhoneChrome | null }) {
   const jobs = useDockPlaceValue()?.jobs
   const kept = page && jobs ? page.actions.filter((a) => !(a.label in jobs)) : page?.actions
   const published = page && kept?.length ? { ...page, actions: kept } : null
-  // A pushed screen's "‹ Students" holds the head at rest (kit `ipadHead()`: not .empty with a back),
-  // unless the dock leads with Back: then the head is empty at rest (design 2.0.2).
+  // A pushed screen's "‹ Students" holds the head at rest (kit `ipadHead()`: not .empty with a back).
   const pushedBack = usePushedBack(chrome)
-  const back = useDockOwnsBack() ? undefined : pushedBack
+  const dockBack = useDockOwnsBack()
+  const back = dockBack ? undefined : pushedBack
   const atRest = !!published?.ipadAtRest || !!back
   const live = titled || atRest
+  // With Back in the dock the head draws no pill but keeps its room: the kit's is still not `.empty` (h1 at 64).
+  const room = atRest || dockBack
   const [controls, controlsPlace] = useHeadControlsPlace()
   const look = useShellScroll((s) => s.barLook)
   const frost = useShellScroll((s) => s.barFrost)
@@ -276,7 +283,7 @@ function TabletHead({ chrome }: { chrome: PhoneChrome | null }) {
       data-titled={titled ? 'true' : 'false'}
       className={cn(
         'ef-bar sticky top-0 z-30 flex h-14 flex-none items-center px-6',
-        !atRest && '-mb-10',
+        !room && '-mb-10',
         !live && 'pointer-events-none',
         look && `ef-look-${look}`,
         frost && 'ef-frost',
@@ -330,15 +337,14 @@ function SearchField() {
       aria-haspopup="dialog"
       aria-keyshortcuts="Meta+K Control+K /"
       onClick={() => openSearch()}
-      className={cn('ef-glass-clear-control ef-press flex h-9 w-70 flex-none items-center gap-2 rounded-full pe-2 ps-3 text-start text-sm text-[rgb(var(--text-secondary))]', FOCUS)}
+      className={cn('ef-glass-clear-control ef-press flex h-9 w-70 flex-none max-lg:h-11 pointer-coarse:h-11 items-center gap-2 rounded-full pe-2 ps-3 text-start text-sm text-[rgb(var(--text-secondary))]', FOCUS)}
     >
       <Search aria-hidden="true" className="h-4.5 w-4.5 flex-none" />
       <span aria-hidden="true" className="min-w-0 flex-1 truncate">
         {t('search.hint')}
       </span>
-      <kbd aria-hidden="true" className="ef-kbd flex-none">
-        {mac ? '⌘K' : 'Ctrl K'}
-      </kbd>
+      {/* Drawn by CSS so the shortcut is not part of the button's visible words (WCAG 2.5.3). */}
+      <kbd aria-hidden="true" data-keys={mac ? '⌘K' : 'Ctrl K'} className="ef-kbd flex-none before:content-[attr(data-keys)]" />
     </button>
   )
 }
