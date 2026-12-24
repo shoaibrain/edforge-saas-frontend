@@ -51,7 +51,8 @@ import { ClassesEmpty, ClassesError, ClassesLoading, ClassesNoAccess } from './C
 import { TeacherClasses, teacherCards, teacherSubtitle } from './TeacherClasses'
 import { useClasses, type Classes } from './useClasses'
 
-const LINK = cn('rounded font-semibold text-tint-ink hover:underline', focusRing)
+// The kit's plain small button under a filtered-to-nothing list.
+const FILTER_ACT = cn('h-9 rounded-full px-4 text-sm font-semibold leading-[1.3] text-tint hover:underline touch:h-11', focusRing)
 
 export function ClassesPage() {
   const { t } = useAcademicsI18n()
@@ -285,30 +286,30 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
   const state: ListStateKind | null = shown.length === 0 ? 'filtered' : null
   const stateView =
     state === 'filtered' ? (
-      <p role="status" className="m-0 px-1 py-4 text-sm text-text-secondary">
+      <div role="status" className="flex flex-wrap items-center gap-3 px-4 py-5 text-sm leading-5 text-text-secondary">
         {q ? (
           <>
-            {t('classes.filtered.match', { q })}{' '}
-            <button type="button" className={LINK} onClick={() => url.set({ q: undefined })}>
+            {t('classes.filtered.match', { q })}
+            <button type="button" className={FILTER_ACT} onClick={() => url.set({ q: undefined })}>
               {t('classes.filtered.clear')}
             </button>
           </>
         ) : grade ? (
           <>
-            {t('classes.filtered.grade')}{' '}
-            <button type="button" className={LINK} onClick={() => url.set({ grade: undefined } as ListSearch)}>
+            {t('classes.filtered.grade')}
+            <button type="button" className={FILTER_ACT} onClick={() => url.set({ grade: undefined } as ListSearch)}>
               {t('classes.filtered.allGrades')}
             </button>
           </>
         ) : (
           <>
-            {t('classes.filtered.none')}{' '}
-            <button type="button" className={LINK} onClick={url.clear}>
+            {t('classes.filtered.none')}
+            <button type="button" className={FILTER_ACT} onClick={url.clear}>
               {t('classes.filtered.showAll')}
             </button>
           </>
         )}
-      </p>
+      </div>
     ) : undefined
 
   const notMarked = rows.filter((r) => r.today === 'notTaken').length
