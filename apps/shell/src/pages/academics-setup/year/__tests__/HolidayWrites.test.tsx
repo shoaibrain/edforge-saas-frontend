@@ -11,7 +11,7 @@
 import type { ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useReducer } from 'react'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { initI18n } from '@edforge/i18n'
@@ -106,6 +106,7 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
+  cleanup()
   vi.useRealTimers()
   resetViewport()
   resetSchoolContext()
@@ -410,8 +411,10 @@ describe('school days it closes (#976 QA P2)', () => {
     const add = await screen.findByRole('dialog', { name: 'Add a holiday or break' })
     fireEvent.change(within(add).getByLabelText('From'), { target: { value: bs(7, 25) } })
     expect((await closes(add)).textContent).toBe('Closes the school for 0 school days')
-    nav.search = {}
-    nav.rerender?.()
+    act(() => {
+      nav.search = {}
+      nav.rerender?.()
+    })
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     const edit = await openHoliday('Lakshmi Puja')
     expect((await closes(edit)).textContent).toBe('Closes the school for 0 school days')

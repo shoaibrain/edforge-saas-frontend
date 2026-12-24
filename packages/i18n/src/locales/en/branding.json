@@ -1,9 +1,7 @@
 {
   "page": {
     "title": "Branding",
-    "subtitle": "Logo, colors, and document-letterhead identity for PDFs",
-    "subtitleForSchool": "Branding for {{schoolName}} — appears on invoices, receipts, and other PDF documents",
-    "backToSettings": "Settings"
+    "subtitle": "Logo, colors, and document-letterhead identity for PDFs"
   },
   "actions": {
     "edit": "Edit"
@@ -32,9 +30,7 @@
   },
   "sections": {
     "identity": "School Identity",
-    "contact": "Contact",
-    "colors": "Brand Colors",
-    "assets": "Assets"
+    "contact": "Contact"
   },
   "fields": {
     "formalName": "Formal Name",

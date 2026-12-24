@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { known, UNAVAILABLE } from '@edforge/api-client/hooks'
-import { andList, clock, namesLine, coverWords, leadFigures, leadSentence, leaveWords, noTeacherWords, notMarkedWords } from '../words'
+import { allMarkedSentence, andList, clock, namesLine, coverWords, leadFigures, leadSentence, leaveWords, noTeacherWords, notMarkedWords } from '../words'
 
 // Every expected string is the approved Today's own words (design 2.0.1, Shell 23) at 10:48 AM.
 describe('leader Today words', () => {
@@ -61,5 +61,14 @@ describe('leader Today words', () => {
     expect(namesLine(['A', 'B', 'C'])).toBe('A, B and C')
     expect(namesLine(['A', 'B', 'C', 'D'])).toBe('A, B and 2 more')
     expect(namesLine(['Angelina Turner', 'Richard Brennan'], 9)).toBe('Angelina Turner, Richard Brennan and 7 more')
+  })
+})
+
+describe('allMarkedSentence', () => {
+  it('says all are marked only once every enrolled student has a mark', () => {
+    expect(allMarkedSentence({ in: known(414), absent: known(24), notMarked: known(0) }, known(438))).toBe('All 438 students are marked')
+    // Two classes haven't taken attendance: their students aren't counted anywhere yet.
+    expect(allMarkedSentence({ in: known(375), absent: known(25), notMarked: known(0) }, known(438))).toBeNull()
+    expect(allMarkedSentence({ in: known(414), absent: known(24), notMarked: UNAVAILABLE }, known(438))).toBeNull()
   })
 })
