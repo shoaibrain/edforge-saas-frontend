@@ -8,7 +8,7 @@
  * with coarse Active words and never a time, attendance or a login state (D-19, R-64).
  */
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
-import { waitFor, render, screen, cleanup, within, fireEvent } from '@testing-library/react'
+import { act, waitFor, render, screen, cleanup, within, fireEvent } from '@testing-library/react'
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import { initI18n } from '@edforge/i18n'
 import { http, HttpResponse } from 'msw'
@@ -163,6 +163,19 @@ describe('Staff on the sample school, by role', () => {
       expect(screen.queryByRole('button', { name: /Add staff/ })).toBeNull()
     })
   }
+
+  it('gives the dock the list’s search, and typing there narrows the list', async () => {
+    renderAs('admin')
+    await waitFor(() => expect(getDockPlace()?.find?.matches).toBe(48))
+    act(() => getDockPlace()!.find!.onChange('Paige Lawson'))
+    const call = navigate.mock.calls.at(-1)![0] as { search: (prev: Record<string, unknown>) => Record<string, unknown> }
+    expect(call.search({}).q).toBe('Paige Lawson')
+
+    cleanup()
+    search.value = { q: 'Paige Lawson' }
+    renderAs('admin')
+    await waitFor(() => expect(getDockPlace()?.find).toMatchObject({ value: 'Paige Lawson', matches: 1 }))
+  })
 
   it('gives a way back to Today to everyone whose places do not include Staff', async () => {
     renderAs('teacher')
@@ -407,7 +420,7 @@ describe('See all on the Today card (rule 5b)', () => {
     )
   }
 
-  it('filters the list in place to everyone who isn’t in, the count line says so, and clearing returns to All', async () => {
+  it('filters the list in place to everyone who isn’t in, the count is spoken, and All returns to everyone', async () => {
     busierDay()
     renderAs('principal')
     await ready()
@@ -429,9 +442,9 @@ describe('See all on the Today card (rule 5b)', () => {
     for (const name of [...AWAY, 'Paige Lawson', 'Claire Greene', 'Paul Rivera']) expect(row(new RegExp(name))).toBeTruthy()
     expect(row(/Margaret Whitfield/)).toBeUndefined()
     const count = document.querySelector('[data-table-count]')!
-    expect(count.textContent).toBe('6 of 48 aren’t in today · Show all')
+    expect(count.textContent).toBe('6 of 48 aren’t in today')
     for (const label of ['In today', 'Away', 'Not marked']) expect(preset(new RegExp(`^${label}`))!.getAttribute('aria-pressed')).toBe('false')
-    fireEvent.click(within(count as HTMLElement).getByRole('button', { name: 'Show all' }))
+    fireEvent.click(preset(/^All/)!)
     const cleared = navigate.mock.calls.at(-1)![0] as { search: (prev: Record<string, unknown>) => Record<string, unknown> }
     expect(cleared.search({ show: 'notIn' }).show).toBeUndefined()
   })
