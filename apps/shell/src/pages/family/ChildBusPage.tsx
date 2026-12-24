@@ -44,7 +44,7 @@ import { busPhase, busStops, directionOf } from '../../lib/child-bus/child-bus'
 import { schoolPhone, type SchoolPhones } from '../../lib/child-bus/school-phone'
 
 // touch: is emitted after phone:, so the phone values are chosen in code.
-const padFor = (phone: boolean) => (phone ? 'px-4 pt-2' : 'px-8 pt-2 touch:px-6')
+const padFor = (phone: boolean) => (phone ? 'px-4 pt-2' : 'pt-2')
 
 function Head({ title, sub }: { title: string; sub?: string }) {
   const phone = useIsPhone()
