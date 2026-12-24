@@ -12,11 +12,12 @@ rm -rf "$OUTPUT_DIR"
 mkdir -p "$OUTPUT_DIR"
 
 # The mocked build (design captures, e2e) treats the sample school as an internal tenant; a real-API build never does.
+CAPTURE_TURBO_FLAGS=""
 eval "$(node "$REPO_ROOT/scripts/capture-flags.mjs" env)"
 
 echo "==> Running turbo build (shell and its workspace packages)..."
 cd "$REPO_ROOT"
-pnpm turbo build --concurrency=1 --filter=@edforge/shell...
+pnpm turbo build --concurrency=1 --filter=@edforge/shell... ${CAPTURE_TURBO_FLAGS:-}
 
 echo "==> Copying shell..."
 cp -r "$REPO_ROOT/apps/shell/dist/"* "$OUTPUT_DIR/"

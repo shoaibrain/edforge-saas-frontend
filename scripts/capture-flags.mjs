@@ -4,7 +4,7 @@
  * draw them. Only the mocked build (the app answered by the test mocks at the e2e API address) treats the
  * sample school as internal; a build for a real API never does.
  *
- *   node scripts/capture-flags.mjs env            prints `export VITE_INTERNAL_TENANT_IDS=...` for the mocked build
+ *   node scripts/capture-flags.mjs env            prints the env the mocked build runs with (the list, and turbo's flags)
  *   node scripts/capture-flags.mjs check <dir>    after a build: fails if a real-API build carries the sample school
  *   node scripts/capture-flags.mjs note <dir>     in the mocked build: writes <dir>/capture-flags.json for the captures
  *
@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url'
 const REPO = fileURLToPath(new URL('..', import.meta.url))
 export const MOCKED_API = 'http://localhost:9999'
 export const NOTE = 'capture-flags.json'
+export const TURBO_FLAGS = '--env-mode=loose --cache=local:,remote:'
 
 export function sampleTenantId(repo = REPO) {
   return JSON.parse(readFileSync(join(repo, 'test-utils/fixtures/sample-school/sample-school.json'), 'utf8')).tenant.id
@@ -51,7 +52,8 @@ export function check(dir, env, sample = sampleTenantId()) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const [mode, dir] = process.argv.slice(2)
   if (mode === 'env') {
-    if (isMockedBuild(process.env)) console.log(`export VITE_INTERNAL_TENANT_IDS=${internalIds(process.env).join(',')}`)
+    // turbo's strict env drops VITE_INTERNAL_TENANT_IDS, so the mocked build runs loose and neither reads nor writes the cache.
+    if (isMockedBuild(process.env)) console.log(`export VITE_INTERNAL_TENANT_IDS=${internalIds(process.env).join(',')}\nexport CAPTURE_TURBO_FLAGS="${TURBO_FLAGS}"`)
   } else if (mode === 'check') {
     const problems = check(dir, process.env)
     for (const p of problems) console.error(`  FATAL: ${p}`)

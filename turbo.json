@@ -21,7 +21,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "env": ["PUBLIC_FINANCE_CHARGE_ADJUSTMENTS", "VITE_INTERNAL_TENANT_IDS"],
+      "env": ["PUBLIC_FINANCE_CHARGE_ADJUSTMENTS"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
     },
