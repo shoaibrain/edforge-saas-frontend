@@ -19,7 +19,7 @@ import { listLeaveQueue, studentLeaveKeys } from '@edforge/api-client/school-lif
 import { usePermission } from '@edforge/abac'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
-import { PenLine, UserCheck, Users, X } from 'lucide-react'
+import { PenLine, UserCheck, Users, WifiOff, X } from 'lucide-react'
 import { readApiError } from '@edforge/api-client/errors'
 import { formatSchoolDate, useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
 import {
@@ -55,6 +55,7 @@ import {
   untilWords,
   type TakeAttendanceSearch,
 } from '../../../lib/take-attendance'
+import { useSectionAttendanceRecords } from '../../../hooks/useSectionAttendance'
 import { useRollCall } from '../../../components/classrooms/progress/steps/attendance/useRollCall'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 
@@ -71,9 +72,9 @@ export function TakeAttendancePage() {
   }
   if (section.isError) {
     return (
-      <Frame title={title}>
+      <Frame title={title} sectionId={sectionId}>
         {readApiError(section.error).status === 403 ? (
-          <NoAccess title={t('takeAttendance.denyWhat')} who={t('takeAttendance.denyWhoAny')} />
+          <NoAccess className="bg-transparent shadow-none" title={t('takeAttendance.denyWhat')} who={t('takeAttendance.denyWhoAny')} />
         ) : (
           <LoadFail title={t('takeAttendance.error')} onRetry={() => void section.refetch()} />
         )}
@@ -82,7 +83,7 @@ export function TakeAttendancePage() {
   }
   if (!section.data) {
     return (
-      <Frame title={title}>
+      <Frame title={title} sectionId={sectionId}>
         <LoadingState label={t('takeAttendance.loading')} size="page" />
       </Frame>
     )
@@ -90,14 +91,55 @@ export function TakeAttendancePage() {
   return <Roll section={section.data as SectionResponseDto} schoolId={schoolId} />
 }
 
-function Frame({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
+/** The page around a state with no roll. On touch it is still the task: its short title, the day, and Cancel at the foot. */
+function Frame({ title, sub, code, sectionId, children }: { title: string; sub?: string; code?: string; sectionId: string; children: React.ReactNode }) {
   useFramePage()
+  const { t } = useAcademicsI18n()
+  const navigate = useNavigate()
+  const phone = useIsPhone()
+  const coarse = useMediaQuery('(hover: none) and (pointer: coarse)')
+  const taskBar = useShellTaskBarShown()
+  const touch = phone || coarse
+  const cancel = useCallback(() => void navigate({ to: '/classrooms/$sectionId', params: { sectionId } }), [navigate, sectionId])
   return (
     <div className="mx-auto w-full touch:max-w-190 md:[--attendance-bleed:2rem]">
-      <PageHero variant="page" title={title} description={sub} descriptionBelow />
+      {touch && <TaskChrome title={code ? t('takeAttendance.short', { code }) : title} onCancel={cancel} />}
+      {touch && taskBar ? (
+        <p className="mb-4 mt-2 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{sub}</p>
+      ) : (
+        <PageHero variant="page" title={title} description={sub} descriptionBelow />
+      )}
       <div className="mt-4">{children}</div>
+      {touch && (
+        <>
+          <div aria-hidden="true" className="ef-savebar-room" />
+          <div className="ef-savebar" data-device={phone ? 'phone' : 'ipad'}>
+            <button type="button" className="circ ef-glass-clear" onClick={cancel} aria-label={phone ? t('takeAttendance.cancel') : undefined}>
+              <X aria-hidden="true" />
+              <span className="nm">{t('takeAttendance.cancel')}</span>
+            </button>
+          </div>
+        </>
+      )}
     </div>
   )
+}
+
+/** A quiet line above the roll, as the frame draws its neutral banner. */
+function Notice({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <p role="status" className="m-0 mb-4 flex items-start gap-3 rounded-[var(--radius-lg)] bg-[rgb(var(--background-tertiary))] px-3.5 py-3 text-sm leading-5 text-[rgb(var(--text-primary))] [&>svg]:mt-px [&>svg]:h-4.5 [&>svg]:w-4.5 [&>svg]:flex-none">
+      {icon}
+      <span className="min-w-0 flex-1">{children}</span>
+    </p>
+  )
+}
+
+/** The calendar day before `day` ("2027-02-10"). */
+function dayBefore(day: string): string {
+  const d = new Date(`${day}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() - 1)
+  return d.toISOString().slice(0, 10)
 }
 
 /** A v2 task (DK-16): on touch the title bar shows the title alone and the roll's foot carries Cancel. */
@@ -143,6 +185,12 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
     staleTime: 60_000,
   })
   const [asking, setAsking] = useState(false)
+  // Reopened from the saved page: the roll says which save it changes (T-4).
+  const [reopened, setReopened] = useState(false)
+  // "Absent yesterday" is read before marking (T-5): the day before this one, as the school's calendar numbers it.
+  const before = useMemo(() => dayBefore(today), [today])
+  const yesterday = useSectionAttendanceRecords({ sectionId: section.sectionId, schoolId, date: before, enabled: !!schoolId })
+  const absentBefore = useMemo(() => new Set((yesterday.data ?? []).filter((r) => r.status === 'absent').map((r) => r.studentId)), [yesterday.data])
   const [saving, setSaving] = useState(false)
   // FR-4: a save the server refused is said beside the button, which becomes Try again; offline keeps its banner.
   const [failed, setFailed] = useState(false)
@@ -207,7 +255,10 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
   const desktop = !phone && !coarse
   const taskBar = useShellTaskBarShown() && !saved
   const canMoveIn = usePermission('create', 'students', schoolId)
-  const reopen = useCallback(() => setSaved(false), [setSaved])
+  const reopen = useCallback(() => {
+    setReopened(true)
+    setSaved(false)
+  }, [setSaved])
 
   // Once saved, a row carries its reason: "Sick · excused" (T-3).
   const reasonLine = useCallback(
@@ -222,8 +273,13 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
     [roll.entries, t],
   )
   const entries = useMemo(
-    () => rollEntries(roll.students, roll.entries, arrivals, leaveIds).map((e) => ({ ...e, reason: reasonLine(e.personId) })),
-    [roll.students, roll.entries, arrivals, leaveIds, reasonLine],
+    () =>
+      rollEntries(roll.students, roll.entries, arrivals, leaveIds).map((e) => ({
+        ...e,
+        reason: reasonLine(e.personId),
+        note: absentBefore.has(e.personId) ? t('takeAttendance.absentYesterday') : undefined,
+      })),
+    [roll.students, roll.entries, arrivals, leaveIds, reasonLine, absentBefore, t],
   )
 
   // Add reason: the answer goes on the student's mark and saves at once, the saved page stays.
@@ -294,16 +350,16 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
 
   if (roll.loading) {
     return (
-      <Frame title={title} sub={sub}>
+      <Frame title={title} sub={sub} code={code} sectionId={section.sectionId}>
         <LoadingState label={t('takeAttendance.loading')} size="page" />
       </Frame>
     )
   }
   if (roll.failed) {
     return (
-      <Frame title={title} sub={sub}>
+      <Frame title={title} sub={sub} code={code} sectionId={section.sectionId}>
         {roll.forbidden ? (
-          <NoAccess title={t('takeAttendance.denyWhat')} who={t('takeAttendance.denyWho', { name })} />
+          <NoAccess className="bg-transparent shadow-none" title={t('takeAttendance.denyWhat')} who={t('takeAttendance.denyWho', { name })} />
         ) : (
           <LoadFail title={t('takeAttendance.errorOf', { name })} onRetry={roll.retry} />
         )}
@@ -314,8 +370,11 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
   // edforge#2200 Q90: the time families are told comes from the school; until the contract names it, the note leaves it out.
   // This device's own save, else the latest time a mark was written on the server.
   const savedAt = roll.offline.savedAt ?? Math.max(0, ...Array.from(roll.server.values(), (r) => Date.parse((r as { updatedAt?: string }).updatedAt ?? '') || 0))
+  const timeOf = (at: number) => new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone }).format(at)
+  const absentNames = roll.students.filter((x) => absentBefore.has(x.studentId)).map((x) => x.name)
+  const absentLine = absentNames.length ? t('takeAttendance.absentYesterdayLine', { names: new Intl.ListFormat(locale, { type: 'conjunction' }).format(absentNames) }) : undefined
   const savedNote = savedAt
-    ? t('takeAttendance.savedNote', { time: new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone }).format(savedAt) })
+    ? t('takeAttendance.savedNote', { time: timeOf(savedAt) })
     : t('takeAttendance.savedNoteNoTime')
   const empty = roll.students.length === 0
   const body = empty ? (
@@ -328,12 +387,15 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
     />
   ) : (
     <>
+      {!roll.offline.isOnline && !saved && <Notice icon={<WifiOff />}>{t('takeAttendance.offline')}</Notice>}
       <RollCall
         kind="everyday"
         roll={entries}
         onMark={mark}
         label={name}
-        saveLabel={t('takeAttendance.save')}
+        saveLabel={t(reopened ? 'takeAttendance.saveChanges' : 'takeAttendance.save')}
+        changeNote={reopened && savedAt ? t('takeAttendance.changing', { time: timeOf(savedAt) }) : undefined}
+        notes={absentLine ? [absentLine] : undefined}
         onSave={save}
         saving={saving}
         pending={!!roll.offline.pending?.length && !roll.offline.isOnline}
