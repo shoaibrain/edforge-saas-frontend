@@ -1,5 +1,5 @@
 /**
- * A QR code for a short text such as an `otpauth://` link: byte mode, error
+ * A QR code for a short text such as an `otpauth://` link or a paper's check address: byte mode, error
  * correction level M, versions 1–10 (up to 213 bytes). Returns the module
  * grid, dark = true, without the quiet zone. Follows ISO/IEC 18004.
  */
