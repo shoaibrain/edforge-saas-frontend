@@ -150,7 +150,7 @@ describe('receipt money facts', () => {
   })
 
   it('says what a partly refunded payment gave back, and lists the refund', () => {
-    h.payment = { ...paid, status: 'partially_refunded', refunds: [{ id: 'f1', amount: 1425, reason: 'Nights away', status: 'completed', createdAt: '2027-02-10T16:00:00Z' }] }
+    h.payment = { ...paid, status: 'partially_refunded', refunds: [{ id: 'f1', amount: 1425, reason: 'Refund request 0f8fad5b-d9cb-469f-a165-70867728950e: Nights away', status: 'completed', createdAt: '2027-02-10T16:00:00Z' }] }
     render(<FinanceReceiptPage />)
     expect(screen.getByText('receiptPage.partlyRefunded')).toBeTruthy()
     expect(screen.getByText('−1,425'.replace(',', ''))).toBeTruthy()
