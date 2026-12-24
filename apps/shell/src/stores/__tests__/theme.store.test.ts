@@ -97,17 +97,26 @@ describe('the theme store', () => {
     expect(root().dataset.theme).toBe('light')
   })
 
-  it('saves both choices on this device, and a reload keeps them', async () => {
+  it('saves the three choices on this device, and a reload keeps them', async () => {
     const store = await load()
     store.getState().setTheme('dark')
     store.getState().setContrast('more')
-    expect(JSON.parse(localStorage.getItem(THEME_STORAGE_KEY)!)).toEqual({ state: { theme: 'dark', contrast: 'more' }, version: 1 })
+    store.getState().setGlass('solid')
+    expect(JSON.parse(localStorage.getItem(THEME_STORAGE_KEY)!)).toEqual({ state: { theme: 'dark', contrast: 'more', glass: 'solid' }, version: 2 })
 
     root().className = ''
     delete root().dataset.theme
     const reloaded = await load()
-    expect(reloaded.getState()).toMatchObject({ theme: 'dark', contrast: 'more', dataTheme: 'dark-more-contrast' })
+    expect(reloaded.getState()).toMatchObject({ theme: 'dark', contrast: 'more', glass: 'solid', dataTheme: 'dark-more-contrast' })
     expect(root().dataset.theme).toBe('dark-more-contrast')
+    expect(root()).toHaveClass('ef-glass-solid')
+  })
+
+  it('keeps the appearance and contrast saved before glass existed, with glass on Clear', async () => {
+    localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ state: { theme: 'light', contrast: 'standard' }, version: 1 }))
+    const store = await load()
+    expect(store.getState()).toMatchObject({ theme: 'light', contrast: 'standard', glass: 'clear' })
+    expect(root()).not.toHaveClass('ef-glass-tinted')
   })
 
   it('migrates the appearance saved before contrast existed, with contrast on Automatic', async () => {

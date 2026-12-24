@@ -505,5 +505,8 @@
     "stopReplying": "Stop replying",
     "messageTo": "Message {{to}}",
     "send": "Send"
+  },
+  "papers": {
+    "addLabel": "Add: {{what}}"
   }
 }

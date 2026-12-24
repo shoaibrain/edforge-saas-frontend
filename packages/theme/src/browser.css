@@ -25,6 +25,11 @@
     outline: 2px solid rgb(var(--tint));
     outline-offset: 2px;
   }
+  /* Date and time fields open the browser's own picker (ruling 00:26) and sit at the field's own line:
+     Chromium pads the inner fields and the picker button, and iOS Safari centres the value and collapses an empty one. */
+  ::-webkit-datetime-edit, ::-webkit-datetime-edit-fields-wrapper { padding: 0; }
+  ::-webkit-calendar-picker-indicator { padding: 0; margin-block: 0; }
+  ::-webkit-date-and-time-value { text-align: start; min-height: 1lh; }
   ::-webkit-search-decoration, ::-webkit-search-cancel-button, ::-webkit-search-results-button { appearance: none; }
   /* Filled by the browser: the field keeps its own ground and ink, not the browser's yellow or blue. */
   :is(input, select, textarea):autofill {

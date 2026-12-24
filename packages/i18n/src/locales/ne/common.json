@@ -505,5 +505,8 @@
     "stopReplying": "जवाफ रोक्नुहोस्",
     "messageTo": "{{to}} लाई सन्देश",
     "send": "पठाउनुहोस्"
+  },
+  "papers": {
+    "addLabel": "थप्नुहोस्: {{what}}"
   }
 }
