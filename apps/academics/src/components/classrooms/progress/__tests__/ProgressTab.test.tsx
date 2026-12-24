@@ -323,7 +323,7 @@ describe('ProgressTab', () => {
   it('switches to the Register lens with the last school days', async () => {
     const user = userEvent.setup()
     const { again } = renderTab()
-    await user.click(screen.getByRole('button', { name: 'Register' }))
+    await user.click(screen.getByRole('radio', { name: 'Register' }))
     again()
     expect(search).toMatchObject({ lens: 'register' })
     const table = screen.getByRole('table', { name: /Attendance in this classroom/ })

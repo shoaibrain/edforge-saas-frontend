@@ -26,7 +26,8 @@ import type {
   UpdateSectionDto,
 } from '@aibrains/shared-types'
 import { apiGet, apiPatch, apiPost, apiPut } from '../../index'
-import { given, metaFor, seg, useKindPages, useKindRead, useKindWrite, withSchool, type Access, type Id } from './read'
+import { asStaff, given, metaFor, seg, SLOW_MS, useKindPages, useKindRead, useKindWrite, withSchool, type Access, type Id } from './read'
+import type { ClassTeachers, LessonCoverage, LessonPlan } from './unpublished'
 
 const BASE = '/academics/sections'
 const quiet = metaFor()
@@ -48,7 +49,15 @@ export interface SectionsSummaryQuery {
   academicYearId?: string
 }
 
+export interface ClassTeacherQuery {
+  /** One person's classes; everyone's when left out. */
+  staffId?: string
+  academicYearId?: string
+}
+
 export const sectionKindKeys = {
+  classTeachers: (schoolId: Id, query: ClassTeacherQuery) => ['sections', 'class-teachers', schoolId, query] as const,
+  coverage: (schoolId: Id, academicYearId: Id) => ['sections', 'lesson-coverage', schoolId, academicYearId] as const,
   list: (schoolId: Id, query: SectionListQuery, role?: string) => ['sections', 'pages', schoolId, query, role ?? null] as const,
   summary: (schoolId: Id, query: SectionsSummaryQuery) => ['sections', 'summary-read', schoolId, query] as const,
   record: (schoolId: Id, sectionId: Id, part: string, role?: string) => ['sections', 'record', schoolId, sectionId, part, role ?? null] as const,
@@ -101,6 +110,36 @@ export function useLessons(schoolId: Id, sectionId: Id, { canRead, role }: Acces
   })
 }
 
+/** The class's lessons in order: what was taught, what is next and what has slipped. */
+export function useLessonPlan(schoolId: Id, sectionId: Id, { canRead, role }: Access = {}) {
+  return useKindRead({
+    queryKey: sectionKindKeys.record(schoolId, sectionId, 'lesson-plan', role),
+    fetch: () => apiGet<LessonPlan>(sectionPath(sectionId, '/lessons/plan'), { schoolId }, metaFor(role)),
+    ready: !!schoolId && !!sectionId, feature: 'acadLessonLog', canRead, awaitsRelease: true,
+  })
+}
+
+/** How far each class is through its plan, for school leaders, a page of classes at a time. Counts only. */
+export function useLessonCoverage(schoolId: Id, academicYearId: Id, { canRead }: Access = {}) {
+  return useKindPages({
+    queryKey: sectionKindKeys.coverage(schoolId, academicYearId),
+    fetch: async (cursor) => {
+      const { sections, nextCursor } = await apiGet<LessonCoverage>('/academics/lesson-coverage', given({ schoolId, academicYearId, cursor }), asStaff)
+      return { items: sections, hasMore: !!nextCursor, lastEvaluatedKey: nextCursor }
+    },
+    ready: !!schoolId && !!academicYearId, feature: 'acadLessonLog', canRead, awaitsRelease: true,
+  })
+}
+
+/** Who is class teacher of which classes. Any staff member may ask. */
+export function useClassTeachers(schoolId: Id, query: ClassTeacherQuery = {}, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: sectionKindKeys.classTeachers(schoolId, query),
+    fetch: () => apiGet<ClassTeachers>(`${BASE}/class-teachers`, given({ schoolId, ...query }), asStaff),
+    ready: !!schoolId, canRead, staleTime: SLOW_MS, awaitsRelease: true,
+  })
+}
+
 /** The class diary between two days. */
 export function useDiary(schoolId: Id, sectionId: Id, { from, to }: { from: string; to: string }, { canRead, role }: Access = {}) {
   return useKindRead({
@@ -149,4 +188,9 @@ export function useSaveLesson(schoolId: Id) {
 
 export function useSaveDiary(schoolId: Id) {
   return useKindWrite(({ sectionId, date, ...body }: SaveDiaryEntryDto & SectionRef & { date: string }) => apiPut<DiaryEntryResponseDto>(writePath(schoolId, sectionId, `/diary/${seg(date)}`), body, quiet), [['sections']])
+}
+
+/** Puts the plan in a new order: every lesson once, and the `version` it was read at. */
+export function useReorderLessons(schoolId: Id, sectionId: Id) {
+  return useKindWrite((body: { version: number; lessonIds: string[] }) => apiPut<LessonPlan>(writePath(schoolId, sectionId ?? '', '/lessons/order'), body, asStaff), touched)
 }
