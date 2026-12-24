@@ -247,7 +247,7 @@ export default function BringInGolden() {
         return (
           <>
             <ImportFileFacts fileName={FILE.name} kept rowCount={FILE.rows} />
-            <ImportNotice tone="neutral">
+            <ImportNotice tone="neutral" className="-mb-1">
               Same columns as your import of Aug 20. Nothing to do here.
             </ImportNotice>
             <MatchColumns
@@ -269,7 +269,7 @@ export default function BringInGolden() {
         return (
           <>
             <ImportFileFacts fileName={FILE.name} kept rowCount={FILE.rows} />
-            <ImportNotice tone="warning">
+            <ImportNotice tone="warning" className="-mb-1">
               This looks like a staff list: it has Role, Hire date and Tax id
               columns, and no birthdays.
             </ImportNotice>
@@ -421,7 +421,10 @@ export default function BringInGolden() {
     bp !== "phone";
   return (
     <ImportNumberFormat format={(v) => v.toLocaleString("en-US")}>
-      <TaskPage variant="bring-in" className={task ? undefined : "pt-0"}>
+      <TaskPage
+        variant="bring-in"
+        className={task && state !== "wrong" ? undefined : "pt-0"}
+      >
         {task ? <TaskFrameOn /> : <PlainFrameOn />}
         {desktop || !task ? (
           <PageHead

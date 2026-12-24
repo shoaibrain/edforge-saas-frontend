@@ -91,7 +91,7 @@ export function AddResult({ kind = 'done', title, body, actions, canUndo = false
   const Icon = RESULT_ICONS[kind]
   const undo = canUndo && onUndo ? onUndo : undefined
   return (
-    <div role="status" className={cn('flex flex-col items-center gap-2.5 px-6 pt-12 pb-12 text-center md:pt-6', className)}>
+    <div role="status" className={cn('flex flex-col items-center gap-2.5 [&>.ef-state-circle]:mb-0 px-6 pt-12 pb-12 text-center md:pt-6', className)}>
       <StateCircle>
         <Icon />
       </StateCircle>
