@@ -33,6 +33,33 @@
     .ef-spin { animation: none; border-right-color: currentColor; opacity: .6; }
   }
 
+  /* The confirmation (kit .toast, EdShell.toast): a glass pill with a check, the sentence, and Undo with the line
+     that drains while it can still be undone. Bottom centre over the page on a desktop; above the dock on an iPad
+     and a phone, where it spans the screen less 12px each side. */
+  .ef-toast {
+    position: fixed; z-index: 60; left: 50%; bottom: 112px; transform: translateX(-50%);
+    min-height: 48px; padding: 6px 6px 6px 16px; border-radius: 999px; display: flex; align-items: center; gap: 12px;
+    font-size: 14px; line-height: 22px; color: rgb(var(--text-primary)); white-space: nowrap;
+    animation: ef-toast-in var(--duration-base) var(--ease-out);
+  }
+  .ef-toast > svg { width: 20px; height: 20px; flex: none; stroke-width: 1.75; }
+  .ef-toast .ef-btn { min-height: 36px; border-radius: 999px; }
+  .ef-toast[data-device="desktop"] { bottom: 28px; }
+  .ef-toast[data-device="phone"] { left: 12px; right: 12px; transform: none; white-space: normal; border-radius: 22px; animation-name: ef-toast-in-phone; }
+  .ef-toast[data-device="phone"] > span:first-of-type { flex: 1; min-width: 0; line-height: 20px; }
+  .ef-toast[data-device="phone"] .ef-btn { flex: none; }
+  .ef-toast:is([data-device="phone"], [data-device="ipad"]) .ef-btn { position: relative; }
+  .ef-toast:is([data-device="phone"], [data-device="ipad"]) .ef-btn::after { content: ""; position: absolute; inset: -4px 0; }
+  .ef-toast-drain { position: absolute; left: 16px; right: 16px; bottom: 4px; height: 2px; border-radius: 2px; background: rgb(var(--track)); overflow: hidden; }
+  .ef-toast-drain > i { display: block; height: 100%; background: rgb(var(--text-secondary)); transform-origin: left; animation: ef-toast-drain 6s linear forwards; }
+  .ef-toast[data-paused] .ef-toast-drain > i { animation-play-state: paused; }
+  @keyframes ef-toast-in { from { opacity: 0; transform: translate(-50%, 12px); } }
+  @keyframes ef-toast-in-phone { from { opacity: 0; transform: translateY(12px); } }
+  @keyframes ef-toast-drain { to { transform: scaleX(0); } }
+  @media (prefers-reduced-motion: reduce) {
+    .ef-toast, .ef-toast-drain > i { animation: none; }
+  }
+
   /* The state card (.errcard): empty, error and no access. */
   .ef-state {
     background: rgb(var(--background-secondary)); border-radius: var(--radius-lg); padding: var(--space-8) var(--space-6);
