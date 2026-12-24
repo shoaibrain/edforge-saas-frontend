@@ -9,7 +9,7 @@
  * Asking and deciding follow `lib/money/rights.ts`: they show only while the
  * server holds money requests (`finMoneyApprovals`).
  */
-import { useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { useNavigate, useParams } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -19,7 +19,7 @@ import { apiGet } from '@edforge/api-client'
 import { useDockPlace, useFramePage, type DockJobAction } from '@edforge/config/dock-place'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, ErrorState, NoAccess, Skeleton, useIsPhone, useOnlineStatus } from '@edforge/ui'
+import { Avatar, ErrorState, NoAccess, Skeleton, shellScroll, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import {
   useApproveRefund,
   useAskForMoneyChange,
@@ -175,6 +175,9 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
   const [refunding, setRefunding] = useState<'do' | 'ask' | null>(null)
   const [declining, setDeclining] = useState(false)
 
+  // The paper arrives after the shell has read what lies under its dock: have it read again.
+  useEffect(() => shellScroll.reset(), [])
+
   const fail = (err: unknown, fallback: string) => showErrorToast(financeErrorMessage(err, t) ?? fallback, err)
   const print = () => download.mutate({ schoolId, paymentId: payment.id, receiptNumber: receipt.receiptNumber })
   const sharePdf = () =>
@@ -297,7 +300,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
       </div>
       <div className="rcp-sub mt-2.5">
         {status === 'refunded' && lastRefund
-          ? k('refundedBy', { method, date: shortDate(lastRefund.refundedAt ?? lastRefund.createdAt) })
+          ? [k('refundedBy', { method, date: shortDate(lastRefund.refundedAt ?? lastRefund.createdAt) }), lastRefund.reason].filter(Boolean).join(' · ')
           : status === 'cancelled'
             ? receipt.voidReason
               ? k('voidedWhy', { reason: receipt.voidReason })
@@ -380,7 +383,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
         })}
       </Section>
 
-      {refunds.length > 0 && (
+      {(status === 'partially_refunded' || refunds.length > 1) && (
         <Section heading={k('refunds')}>
           {refunds.map((r) => (
             <Fact
