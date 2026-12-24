@@ -812,7 +812,12 @@ export function Dock({ device }: { device: DockDevice }) {
         : deriveDock(pathname, location.search as Record<string, unknown>, persona, counts, { allowed, hideTabBar }),
     [pathname, location.search, role, persona, counts, allowed, v2Allowed, hideTabBar],
   )
-  const model = useMemo<DockModel>(() => (selecting && derived.level !== 'hidden' ? { level: 'pushed', parent: pathname } : derived), [selecting, derived, pathname])
+  // In the v2 frame a page that says it is pushed, with its way back, is a pushed screen on any route (design 2.0.2).
+  const pagePushed = !!role && chrome?.chrome === 'pushed' && !!chrome.pageBack
+  const model = useMemo<DockModel>(
+    () => (derived.level !== 'hidden' && (selecting || (pagePushed && derived.level !== 'pushed')) ? { level: 'pushed', parent: pathname } : derived),
+    [selecting, pagePushed, derived, pathname],
+  )
   // A v2 list or record lays its own pieces in the dock (DK-16); a page that says nothing keeps the places dock.
   const page = useDockPlaceValue()
   const place = useMemo(() => (role && page && page.shape !== 'task' ? heldToRules(page, role, device) : null), [role, page, device])
