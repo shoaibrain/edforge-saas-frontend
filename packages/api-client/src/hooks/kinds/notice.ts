@@ -11,6 +11,7 @@ import type {
   GuardianFormResponsesListDto,
   GuardianFormStudentResponseDto,
   NoticeListDto,
+  NoticeReadersDto,
   NoticeReceiptsDto,
   NoticeResponseDto,
   SubmitGuardianFormResponseDto,
@@ -20,7 +21,7 @@ import type {
 import type { RoleContext } from '../../index'
 import { apiGet, apiPatch, apiPost, apiPut } from '../../index'
 import { asStaff, given, metaFor, seg, useKindPages, useKindRead, useKindWrite, withSchool, type Access, type Id } from './read'
-import type { FormReminded, NoticeReaders, NoticeReminded } from './unpublished'
+import type { FormReminded, NoticeReminded } from './unpublished'
 
 const NOTICES = '/academics/notices'
 const FORMS = '/academics/forms'
@@ -72,7 +73,7 @@ export function useNoticeReceipts(schoolId: Id, noticeId: Id, { canRead }: Acces
 export function useNoticeReaders(schoolId: Id, noticeId: Id, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: noticeKeys.readers(schoolId, noticeId),
-    fetch: () => apiGet<NoticeReaders>(`${NOTICES}/${seg(noticeId ?? '')}/readers`, { schoolId }, asStaff),
+    fetch: () => apiGet<NoticeReadersDto>(`${NOTICES}/${seg(noticeId ?? '')}/readers`, { schoolId }, asStaff),
     ready: !!schoolId && !!noticeId, feature: 'acadNotices', canRead, awaitsRelease: true,
   })
 }

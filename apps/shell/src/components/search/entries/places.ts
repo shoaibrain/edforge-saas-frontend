@@ -35,9 +35,9 @@ export function placesFor(role: V2Role): PlaceEntry[] {
 }
 
 /**
- * The place that gave way to Calendar in a role's dock comes first in search,
- * before anything is typed (DK-15). `line` says what is in it; without one it
- * is named by its module, as every place is.
+ * The place a role's phone dock has no room for comes first in search, before
+ * anything is typed (DK-15). `line` says what is in it; without one it is named
+ * by its module, as every place is.
  */
 export const GAVE_WAY: Partial<Record<V2Role, { id: string; icon?: LucideIcon; line?: string }>> = {
   admin: { id: 'calendar', line: 'search.about.calendar' },

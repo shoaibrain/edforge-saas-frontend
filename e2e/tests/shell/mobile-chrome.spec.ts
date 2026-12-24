@@ -26,8 +26,8 @@ test.describe('Phone chrome — organization admin', () => {
     await expect(nav).toBeVisible()
     await expect(page.getByRole('complementary', { name: 'Navigation', exact: true })).toHaveCount(0)
 
-    // The design 2.0.2 dock (places/nav.json): three places then Calendar; a place's text may carry its badge count.
-    await expect(nav.getByRole('link')).toHaveText([/Today/, /People/, /Finance/, /Calendar/])
+    // The design 2.0.5 dock (places/nav.json); a place's text may carry its badge count.
+    await expect(nav.getByRole('link')).toHaveText([/Today/, /Academics/, /People/, /Finance/])
     await expect(nav.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
     for (const box of await nav.getByRole('link').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))) {
       expect(box.height).toBeGreaterThanOrEqual(44)
@@ -155,7 +155,7 @@ test.describe('Phone chrome — parent', () => {
 // least 44 px. A tablet held in the hand (touch, no hover) gets the dock instead;
 // see the section below.
 const RAIL_PLACES: Array<[role: 'TenantAdmin' | 'Principal' | 'Teacher' | 'Accountant', places: string[]]> = [
-  ['TenantAdmin', ['Today', 'People', 'Finance', 'Calendar', 'Academics', 'Settings']],
+  ['TenantAdmin', ['Today', 'Academics', 'People', 'Finance', 'Calendar', 'Settings']],
   ['Principal', ['Today', 'Academics', 'People', 'Calendar', 'Finance', 'Settings']],
   ['Teacher', ['Today', 'Classes', 'Students', 'Calendar', 'Settings']],
   ['Accountant', ['Today', 'Counter', 'Accounts', 'Calendar', 'Payments', 'Bill students', 'Fee setup', 'Settings']],
@@ -207,10 +207,10 @@ test.describe('Tablet chrome — inside a module', () => {
 })
 
 // A tablet held in the hand (touch, no hover; D-16) gets the dock and no rail,
-// whatever its width: the role's design 2.0.2 dock, three places then Calendar (places/nav.json, DK-15).
+// whatever its width: the role's dock as the design lists it (places/nav.json).
 for (const width of [820, 1023]) {
   for (const [role, tabs] of [
-    ['TenantAdmin', [/Today/, /People/, /Finance/, /Calendar/]],
+    ['TenantAdmin', [/Today/, /Academics/, /People/, /Finance/]],
     ['Principal', [/Today/, /Academics/, /People/, /Calendar/]],
     ['Teacher', [/Today/, /Classes/, /Students/, /Calendar/]],
     ['Accountant', [/Today/, /Counter/, /Accounts/, /Calendar/]],
