@@ -20,13 +20,14 @@ import { usePermission } from '@edforge/abac'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { PenLine, UserCheck, Users, X } from 'lucide-react'
+import { readApiError } from '@edforge/api-client/errors'
 import { formatSchoolDate, useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
 import {
   Button,
-  ConfirmSheet,
   EmptyState,
-  ErrorState,
   LoadingState,
+  Modal,
+  ModalFooter,
   NoAccess,
   PageHero,
   RollCall,
@@ -38,6 +39,7 @@ import {
   type AttendanceMarkChange,
 } from '@edforge/ui'
 import { useSection } from '../../hooks/useSections'
+import { LoadFail } from '../../components/common/LoadFail'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useAcademicsI18n } from '../../lib/i18n'
 import { classroomTitle, publishClassroomCrumb } from '../../lib/classroom-title'
@@ -65,12 +67,16 @@ export function TakeAttendancePage() {
   const title = section.data ? t('takeAttendance.title', { name: classroomTitle(section.data as SectionResponseDto) }) : t('takeAttendance.titleLoading')
 
   if (!canTake) {
-    return <NoAccess page={title} title={t('takeAttendance.denyWhat')} who={t('takeAttendance.denyWho')} />
+    return <NoAccess page={title} title={t('takeAttendance.denyWhat')} who={t('takeAttendance.denyWhoAny')} />
   }
   if (section.isError) {
     return (
       <Frame title={title}>
-        <ErrorState title={t('takeAttendance.error')} onRetry={() => void section.refetch()} />
+        {readApiError(section.error).status === 403 ? (
+          <NoAccess title={t('takeAttendance.denyWhat')} who={t('takeAttendance.denyWhoAny')} />
+        ) : (
+          <LoadFail title={t('takeAttendance.error')} onRetry={() => void section.refetch()} />
+        )}
       </Frame>
     )
   }
@@ -180,6 +186,7 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
     () => void navigate({ to: '/classrooms/$sectionId', params: { sectionId: section.sectionId } }),
     [navigate, section.sectionId],
   )
+  const moveIn = useCallback(() => void navigate({ to: '/students' }), [navigate])
   const setSaved = useCallback(
     (on: boolean) =>
       void navigate({ to: '.', replace: true, search: ((prev: Record<string, unknown>) => ({ ...prev, saved: on ? 1 : undefined })) as never }),
@@ -250,7 +257,11 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
   if (roll.failed) {
     return (
       <Frame title={title} sub={sub}>
-        <ErrorState title={t('takeAttendance.errorOf', { name })} onRetry={roll.retry} />
+        {roll.forbidden ? (
+          <NoAccess title={t('takeAttendance.denyWhat')} who={t('takeAttendance.denyWho', { name })} />
+        ) : (
+          <LoadFail title={t('takeAttendance.errorOf', { name })} onRetry={roll.retry} />
+        )}
       </Frame>
     )
   }
@@ -260,11 +271,11 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
   const empty = roll.students.length === 0
   const body = empty ? (
     <EmptyState
-      size="page"
+      size="inline"
       icon={<UserCheck />}
       title={t('takeAttendance.empty.title', { name })}
       description={t(canMoveIn ? 'takeAttendance.empty.lead' : 'takeAttendance.empty.teacher', { code })}
-      action={canMoveIn ? <Button variant="primary" onClick={() => void navigate({ to: '/students' })}><Users aria-hidden="true" className="h-4 w-4" />{t('takeAttendance.empty.move')}</Button> : undefined}
+      action={canMoveIn && desktop ? <Button variant="filled" onClick={moveIn}><Users aria-hidden="true" />{t('takeAttendance.empty.move')}</Button> : undefined}
     />
   ) : (
     <>
@@ -285,20 +296,30 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
         leaveLine={leaveLines.length ? leaveLines.join(' · ') : undefined}
         saveFail={failed ? { title: t('takeAttendance.saveFail'), detail: t('takeAttendance.saveFailKept') } : undefined}
       />
-      <ConfirmSheet
+      <Modal
         open={asking}
+        onClose={() => setAsking(false)}
         title={t('takeAttendance.cancelTitle')}
-        body={t('takeAttendance.cancelBody', { marks: lostLine })}
-        confirmLabel={t('takeAttendance.cancelGo')}
-        cancelLabel={t('takeAttendance.cancelKeep')}
-        tone="danger"
-        presentation="alert"
-        onConfirm={() => {
-          setAsking(false)
-          back()
-        }}
-        onCancel={() => setAsking(false)}
-      />
+        description={t('takeAttendance.cancelBody', { marks: lostLine })}
+        presentation={desktop ? 'dialog' : 'sheet'}
+        size="sm"
+        showCloseButton={false}
+      >
+        <ModalFooter className="justify-end">
+          <Button
+            variant="danger-text"
+            onClick={() => {
+              setAsking(false)
+              back()
+            }}
+          >
+            {t('takeAttendance.cancelGo')}
+          </Button>
+          <Button variant="gray" autoFocus onClick={() => setAsking(false)}>
+            {t('takeAttendance.cancelKeep')}
+          </Button>
+        </ModalFooter>
+      </Modal>
     </>
   )
 
@@ -315,7 +336,7 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
       {sub}
     </p>
   )
-  // The task column is 760 wide on touch screens; a desktop task, and the saved page on iPad, run the pane's width.
+  // The task column is 760 wide on touch screens; on the iPad saved page only the head runs the pane's width.
   return (
     <div className={cn('mx-auto w-full md:[--attendance-bleed:2rem]', !(saved && ipad) && 'touch:max-w-190', !taskBar && (saved && ipad ? 'pt-12' : 'pt-2'))}>
       {saved ? (
@@ -326,20 +347,20 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
       {taskBar ? (
         head
       ) : (
-        <div className={cn('flex items-center gap-4', desktop && 'mb-5')}>
+        <div className={cn('flex items-end gap-4', desktop && 'mb-5')}>
           <div className="min-w-0 flex-1">
             <h1 className={cn('ef-display m-0 font-[650] text-[rgb(var(--text-primary))]', saved && ipad ? 'text-2xl leading-7.5' : 'text-3xl leading-9')}>{title}</h1>
             {head}
           </div>
           {saved && desktop && (
-            <button type="button" className="inline-flex h-11 flex-none items-center gap-1.5 px-4 text-sm font-semibold leading-5.5 text-[rgb(var(--tint))]" onClick={reopen}>
-              <PenLine aria-hidden="true" className="h-4.5 w-4.5" />
+            <Button variant="plain" className="flex-none" onClick={reopen}>
+              <PenLine aria-hidden="true" />
               {t('takeAttendance.change')}
-            </button>
+            </Button>
           )}
         </div>
       )}
-      {body}
+      {saved && ipad ? <div className="mx-auto max-w-190">{body}</div> : body}
       {empty && !desktop && (
         // The task's way out stays on an empty roll: the foot keeps its Cancel lead.
         <>
@@ -349,6 +370,12 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
               <X aria-hidden="true" />
               <span className="nm">{t('takeAttendance.cancel')}</span>
             </button>
+            {canMoveIn && (
+              <button type="button" className="ef-btn filled" onClick={moveIn}>
+                <Users aria-hidden="true" className="h-4.5 w-4.5" />
+                {t('takeAttendance.empty.move')}
+              </button>
+            )}
           </div>
         </>
       )}
