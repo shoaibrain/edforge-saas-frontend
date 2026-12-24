@@ -2,8 +2,8 @@
  * The one top bar (FS-7), ported from the phone header and the wide header
  * tests. Upright, a root screen has a clear 52px bar and the large title in
  * the display face below it; with several schools the school's name under the
- * title opens the school list (kit `schoolLine`). Inside a module (admin,
- * principal), you end the bar. On its side, the 44px bar keeps the school as
+ * title opens the school list (kit `schoolLine`). The bar draws no avatar:
+ * you are on Today and in the dock (kit `phoneBar`). On its side, the 44px bar keeps the school as
  * Today's title, named "Today, {name}". Wide, the bar carries the trail, the
  * sidebar toggle (desktop only) and, once a surface registers, search.
  */
@@ -12,8 +12,10 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { initI18n } from '@edforge/i18n'
 import type { School } from '@edforge/types'
+import { HeadControls } from '@edforge/ui'
 import { registerSearch } from '@edforge/config/search-channel'
 import { publishPageActions, type PageActionsHandle } from '@edforge/config/phone-chrome'
+import { publishDockPlace } from '@edforge/config/dock-place'
 import { schoolRow } from '@/test/personas'
 import type * as PhonePersonaModule from '../../../lib/phone-persona'
 import type * as UiModule from '@edforge/ui'
@@ -73,10 +75,11 @@ vi.mock('../../../lib/phone-persona', async (importOriginal) => ({
   ...(await importOriginal<typeof PhonePersonaModule>()),
   phonePersona: () => state.persona,
 }))
-vi.mock('../SchoolSwitcher', () => ({ SchoolChoiceList: () => <p>school list</p> }))
+vi.mock('../SchoolSwitcher', () => ({ SchoolChoiceList: () => <p>school list</p>, SchoolMenuPanel: ({ label }: { label: string }) => <p>{label}</p> }))
 vi.mock('../AccountSheet', () => ({ AccountAvatarButton: () => <button type="button">Your account</button>, AccountSheet: () => null }))
 vi.mock('../Breadcrumbs', () => ({ Breadcrumbs: () => <nav aria-label="Breadcrumb navigation" /> }))
 
+import { SchoolLine } from '../SchoolLine'
 import { TopBar } from '../TopBar'
 
 const LONG = 'Shree Annapurna Valley Secondary English Boarding School'
@@ -134,7 +137,7 @@ describe('Today: a root screen titled "Today" (SH-2, FS-7)', () => {
     state.schools = [schoolRow('scoggins'), schoolRow('himalayan')]
     show()
     expect(within(banner()).getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument()
-    fireEvent.click(within(banner()).getByRole('button', { name: 'Scoggins Middle School. Choose a school' }))
+    fireEvent.click(within(banner()).getByRole('button', { name: 'Scoggins Middle School' }))
     expect(screen.getByRole('dialog', { name: 'Choose a school' })).toBeInTheDocument()
   })
 
@@ -154,11 +157,10 @@ describe('Today: a root screen titled "Today" (SH-2, FS-7)', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('inside a module, an admin or principal finds you at the end of the bar (DK-10)', () => {
+  it('inside a module the bar draws no avatar either: you are on Today and in the dock (kit phoneBar)', () => {
     state.pathname = '/finance'
     render(<TopBar kind="phone" chrome={{ chrome: 'root', title: 'Finance', hideTabBar: false }} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Your account, Ada Park' }))
-    expect(openAccountSheet).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('button', { name: /Your account/ })).not.toBeInTheDocument()
   })
 
   it('on Today, or for a persona with no module level, the bar has no avatar', () => {
@@ -217,11 +219,32 @@ describe('the wide bar (Round 4 C-01, C-10, FS-7)', () => {
     expect(screen.queryByRole('button', { name: /sidebar/i })).not.toBeInTheDocument()
   })
 
+  it('a task page draws no trail: the sidebar toggle and search only, its title once it scrolls under (kit topbar)', () => {
+    const task = publishDockPlace({ shape: 'task', kind: 'bill-students' })
+    const unregister = registerSearch(vi.fn())
+    const { rerender } = render(<TopBar kind="wide" chrome={null} sidebar={{ collapsed: false, onToggle: vi.fn() }} />)
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb navigation' })).not.toBeInTheDocument()
+    expect(document.querySelector('[data-crumb]')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Hide sidebar' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Search for a student, parent, teacher, class or invoice' })).toBeInTheDocument()
+    task.release()
+    rerender(<TopBar kind="wide" chrome={null} sidebar={{ collapsed: false, onToggle: vi.fn() }} />)
+    expect(screen.getByRole('navigation', { name: 'Breadcrumb navigation' })).toBeInTheDocument()
+    unregister()
+  })
+
+  it('a list or record page keeps its trail', () => {
+    const list = publishDockPlace({ shape: 'list', kind: 'students' })
+    render(<TopBar kind="wide" chrome={null} />)
+    expect(screen.getByRole('navigation', { name: 'Breadcrumb navigation' })).toBeInTheDocument()
+    list.release()
+  })
+
   it('once a search surface registers, the field opens it', () => {
     const handler = vi.fn()
     const unregister = registerSearch(handler)
     render(<TopBar kind="wide" chrome={null} />)
-    const field = screen.getByRole('button', { name: 'Search for a name' })
+    const field = screen.getByRole('button', { name: 'Search for a student, parent, teacher, class or invoice' })
     fireEvent.click(field)
     expect(handler).toHaveBeenCalledTimes(1)
     unregister()
@@ -229,6 +252,22 @@ describe('the wide bar (Round 4 C-01, C-10, FS-7)', () => {
 })
 
 describe('the iPad head (FS-7)', () => {
+  it('holds the page title faded at rest and shows it once the heading scrolls under (kit ipadHead .iinl)', () => {
+    const main = document.createElement('main')
+    main.id = 'main-content'
+    main.innerHTML = '<h1>Students</h1>'
+    document.body.append(main)
+    const { container, rerender } = render(<TopBar kind="ipad" chrome={null} />)
+    const title = container.querySelector('[data-top-bar="ipad"] b') as HTMLElement
+    expect(title).toHaveTextContent('Students')
+    expect(title.parentElement).toHaveAttribute('aria-hidden', 'true')
+    expect(title.parentElement).toHaveClass('opacity-0')
+    state.titled = true
+    rerender(<TopBar kind="ipad" chrome={null} />)
+    expect(title.parentElement).toHaveClass('opacity-100')
+    main.remove()
+  })
+
   it('takes no room at rest and lets touches through', () => {
     const { container } = render(<TopBar kind="ipad" chrome={null} />)
     const head = container.querySelector('[data-top-bar="ipad"]')
@@ -279,13 +318,13 @@ describe('the iPad head (FS-7)', () => {
 })
 
 describe('the screen’s own actions in the bar (FS-7, kit .pact / .ih-act)', () => {
-  it('upright, a root screen’s actions end the bar in short words, before you, the full words their names', () => {
+  it('upright, a root screen’s actions end the bar in short words, the full words their names', () => {
     state.pathname = '/academics/students'
     publishActions()
     const { container } = render(<TopBar kind="phone" chrome={{ chrome: 'root', title: 'Students', hideTabBar: false }} />)
     const bar = container.querySelector('[data-top-bar]') as HTMLElement
     const buttons = within(bar).getAllByRole('button')
-    expect(buttons.map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Select students', 'Admit a student', 'Your account, Ada Park'])
+    expect(buttons.map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Select students', 'Admit a student'])
     const filled = within(bar).getByRole('button', { name: 'Admit a student' })
     expect(filled).toHaveTextContent(/^Admit$/)
     expect(filled).toHaveAttribute('data-bar-action', 'filled')
@@ -323,13 +362,13 @@ describe('the screen’s own actions in the bar (FS-7, kit .pact / .ih-act)', ()
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('on its side, a root screen’s actions end the bar the same way, before you', () => {
+  it('on its side, a root screen’s actions end the bar the same way', () => {
     setLandscapePhone()
     state.pathname = '/academics/students'
     publishActions()
     const { container } = render(<TopBar kind="phone" chrome={{ chrome: 'root', title: 'Students', hideTabBar: false }} />)
     const bar = container.querySelector('[data-top-bar]') as HTMLElement
-    expect(within(bar).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Select students', 'Admit a student', 'Your account, Ada Park'])
+    expect(within(bar).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Select students', 'Admit a student'])
   })
 
   it('iPad: inert and hidden at rest, the head takes no room; once titled they are live, in full words', () => {
@@ -348,6 +387,75 @@ describe('the screen’s own actions in the bar (FS-7, kit .pact / .ih-act)', ()
     expect(within(head).getByRole('button', { name: 'Admit a student' })).toHaveTextContent('Admit a student')
   })
 
+  it('iPad: the school’s name under a page’s title opens the schools as a menu; with one school there is no line', () => {
+    resetViewport()
+    state.schools = [schoolRow('scoggins'), schoolRow('himalayan')]
+    const { unmount } = render(<SchoolLine />)
+    const line = screen.getByRole('button', { name: 'Scoggins Middle School' })
+    expect(line).toHaveAttribute('aria-haspopup', 'menu')
+    fireEvent.click(line)
+    expect(line).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText(/Scoggins Middle School/, { selector: 'p' })).toBeInTheDocument()
+    unmount()
+    state.schools = [schoolRow('scoggins')]
+    render(<SchoolLine />)
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('iPad: a page’s own controls go in the head, inert until it is titled, and leave with the page', () => {
+    const next = vi.fn()
+    const page = (shown: boolean) => (
+      <>
+        <TopBar kind="ipad" chrome={null} />
+        {shown && (
+          <HeadControls>
+            <button type="button" onClick={next}>
+              Next week
+            </button>
+          </HeadControls>
+        )}
+      </>
+    )
+    const { container, rerender } = render(page(true))
+    const head = container.querySelector('[data-top-bar="ipad"]') as HTMLElement
+    expect(within(head).getByText('Next week').closest('[data-head-actions]')).toHaveAttribute('inert')
+    state.titled = true
+    rerender(page(true))
+    fireEvent.click(within(head).getByRole('button', { name: 'Next week' }))
+    expect(next).toHaveBeenCalledTimes(1)
+    rerender(page(false))
+    expect(head.querySelector('[data-head-actions]')).toBeNull()
+    expect(screen.queryByText('Next week')).toBeNull()
+  })
+
+  it('iPad: the title takes the middle, then the leading edge beside wide controls, then gives way (kit fit())', () => {
+    state.titled = true
+    publishActions()
+    const box = (left: number, width: number) => ({ left, width, right: left + width, top: 0, bottom: 56, height: 56, x: left, y: 0, toJSON: () => '' }) as DOMRect
+    let acts = 200
+    const rects = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return this.matches('[data-top-bar="ipad"]') ? box(0, 1000) : this.matches('[data-head-actions]') ? box(976 - acts, acts) : box(0, 0)
+    })
+    const words = Range.prototype.getBoundingClientRect
+    Range.prototype.getBoundingClientRect = () => box(0, 120)
+    const at = () => {
+      const { container, unmount } = render(<TopBar kind="ipad" chrome={null} />)
+      const where = container.querySelector('[data-head-title]')?.getAttribute('data-head-title')
+      unmount()
+      return where
+    }
+    try {
+      expect(at()).toBe('middle')
+      acts = 560
+      expect(at()).toBe('lead')
+      acts = 900
+      expect(at()).toBe('none')
+    } finally {
+      rects.mockRestore()
+      Range.prototype.getBoundingClientRect = words
+    }
+  })
+
   it('iPad, at rest (kit ipadAction): the head holds the actions from the first frame and takes its room', () => {
     publishActions(true)
     const { container } = render(<TopBar kind="ipad" chrome={null} />)
@@ -359,6 +467,17 @@ describe('the screen’s own actions in the bar (FS-7, kit .pact / .ih-act)', ()
     expect(acts).not.toHaveAttribute('inert')
     fireEvent.click(within(head).getByRole('button', { name: 'Admit a student' }))
     expect(admit).toHaveBeenCalledTimes(1)
+  })
+
+  it('iPad: the job the dock carries is not repeated in the head (kit contextDock, .ih-act)', () => {
+    publishActions()
+    const list = publishDockPlace({ shape: 'list', kind: 'Student', jobs: { 'Admit a student': { onPress: admit } } })
+    state.titled = true
+    const { container } = render(<TopBar kind="ipad" chrome={null} />)
+    const head = container.querySelector('[data-top-bar="ipad"]') as HTMLElement
+    expect(within(head).getByRole('button', { name: 'Select students' })).toBeInTheDocument()
+    expect(within(head).queryByRole('button', { name: 'Admit a student' })).not.toBeInTheDocument()
+    list.release()
   })
 
   it('the desktop bar carries none: they stay in the page head', () => {

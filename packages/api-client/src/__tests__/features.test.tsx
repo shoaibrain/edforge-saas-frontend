@@ -173,6 +173,13 @@ describe('v2Frame, the frame switch while old and new pages coexist', () => {
     expect(localOffKeys({ DEV: false, PUBLIC_FEATURE_SWITCHES: '-v2Frame' }).size).toBe(0)
     expect([...localOffKeys({ DEV: true, PUBLIC_FEATURE_SWITCHES: '-v2Frame, -acadLibrary' })]).toEqual(['v2Frame'])
   })
+
+  it('-v2Frame alone still asks the server for the school\'s switches; naming any key replaces them', () => {
+    expect(buildTimeSwitches({ DEV: true, PUBLIC_FEATURE_SWITCHES: '-v2Frame' })).toBeNull()
+    expect(buildTimeSwitches({ DEV: true, PUBLIC_FEATURE_SWITCHES: ' -v2Frame , ' })).toBeNull()
+    expect(buildTimeSwitches({ DEV: true, PUBLIC_FEATURE_SWITCHES: 'acadLibrary,-v2Frame' })).toEqual({ acadLibrary: true })
+    expect(buildTimeSwitches({ DEV: true, PUBLIC_FEATURE_SWITCHES: '' })).toEqual({})
+  })
 })
 
 describe('route and nav helpers', () => {

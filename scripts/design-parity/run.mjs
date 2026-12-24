@@ -38,8 +38,8 @@ const MAP = JSON.parse(readFileSync(new URL('./map.json', import.meta.url), 'utf
 // ── Arguments ────────────────────────────────────────────────────────────────
 const argv = process.argv.slice(2)
 const mode = argv.shift()
-if (mode !== 'parity' && mode !== 'sweep' && mode !== 'calibrate') {
-  console.error('usage: run.mjs parity|sweep|calibrate [outDir] [--screens re] [--devices a,b] [--themes a,b] [--langs en,ne] [--target design]')
+if (!['parity', 'sweep', 'calibrate', 'off-units'].includes(mode)) {
+  console.error('usage: run.mjs parity|sweep|calibrate|off-units [outDir] [--screens re] [--devices a,b] [--themes a,b] [--langs en,ne] [--target design]')
   process.exit(2)
 }
 const opts = {}
@@ -59,6 +59,7 @@ const OWN = {
   parity: /(--(design|react|diff|side)\.png|^results\.jsonl|^index\.html)$/,
   sweep: /^((sweep|wide|glass|voice)\.jsonl|index\.html|sweep\.md)$/,
   calibrate: /(--side\.png|^calibration\.(jsonl|md)|^sweep)$/,
+  'off-units': /^off-units\.jsonl$/,
 }[mode]
 for (const f of readdirSync(OUT)) if (OWN.test(f)) rmSync(join(OUT, f), { recursive: true })
 
@@ -101,10 +102,11 @@ const designServer = createServer(async (req, res) => {
     const path = normalize(decodeURIComponent((req.url || '/').split('?')[0])).replace(/^(\.\.[/\\])+/, '')
     const file = join(ROOT, path)
     if (!file.startsWith(resolve(ROOT)) || !(await stat(file)).isFile()) throw new Error('not a file')
-    res.writeHead(200, { 'content-type': MIME[extname(file)] || 'application/octet-stream' })
+    // The app page under test runs pull request code: same-origin keeps it from loading design files.
+    res.writeHead(200, { 'content-type': MIME[extname(file)] || 'application/octet-stream', 'cross-origin-resource-policy': 'same-origin' })
     res.end(await readFile(file))
   } catch {
-    res.writeHead(404); res.end('not found')
+    res.writeHead(404, { 'cross-origin-resource-policy': 'same-origin' }); res.end('not found')
   }
 })
 const designPort = Number(process.env.DESIGN_PARITY_DESIGN_PORT) || await freePort()
@@ -173,7 +175,7 @@ if (mode === 'calibrate') {
     DESIGN_PARITY_THEMES: sw.themes.join(','), DESIGN_SWEEP_LANGS: sw.langs.join(','),
   })
   code = a || b
-} else code = await playwright(mode === 'parity' ? 'design-parity' : 'design-sweep')
+} else code = await playwright({ parity: 'design-parity', sweep: 'design-sweep', 'off-units': 'design-off-units' }[mode])
 stop()
 
 // ── Report ──────────────────────────────────────────────────────────────────
@@ -228,15 +230,32 @@ if (mode === 'parity') {
   const sweepOk = swCombos > 0 && findings.length <= sw.sweep.maxFindings
   const want = sw.self.screens.length && cal.some((x) => x.check === 'self') && cal.some((x) => x.check === 'cross') && cal.some((x) => x.check === 'broken') && cal.some((x) => x.check === 'nearMiss') && cal.some((x) => x.check === 'structure')
   const bad = cal.filter((x) => !x.ok)
+  const dd = sw.designDraws ?? { hold: [], planted: [] }
+  const { closureProblems, proveEntries, shapeProblems } = await import('../design-gate/design-draws.mjs')
+  const ddMap = JSON.parse(readFileSync(join(REPO, 'scripts/design-parity/map.json'), 'utf8'))
+  // Every check the gate runs: the list's shape, the route's files (a "(calibration)" entry names no app file), the locked page.
+  const ddCheck = async (list) => {
+    const shape = shapeProblems(list, ddMap)
+    if (shape.length) return shape
+    const real = list.filter((e) => e.file !== '(calibration)')
+    const routes = real.length ? await closureProblems(real, ddMap, REPO) : []
+    return routes.length ? routes : proveEntries(list, ddMap, ROOT)
+  }
+  const ddHold = await ddCheck(dd.hold)
+  const ddPlanted = []
+  for (const e of dd.planted) ddPlanted.push({ e, caught: (await ddCheck([e])).length > 0 })
+  const ddOk = dd.hold.length > 0 && dd.planted.length > 0 && !ddHold.length && ddPlanted.every((x) => x.caught)
   const lines = [
     '| Check | A | B | Device | Theme | Score | Parts (pixels / regions / worst) | Expect | Result |',
     '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
     ...cal.sort((a, b) => a.check.localeCompare(b.check) || a.b.localeCompare(b.b) || a.device.localeCompare(b.device) || a.theme.localeCompare(b.theme)).map((x) =>
       `| ${x.check} | ${x.a} | ${x.b} | ${x.device} | ${x.theme} | ${x.score}% | ${x.pixels} / ${x.regions} / ${x.worst} | ${x.expect}${x.gate ? ` (gate: ${x.gate.slice(0, 90)})` : ''} | ${x.ok ? 'pass' : 'FAIL'} |`),
+    `| design draws | locked design | ${dd.hold.length} listed entries | (their devices) | light | ${ddHold.length} not drawn | | 0 | ${!ddHold.length && dd.hold.length ? 'pass' : 'FAIL'} |`,
+    ...ddPlanted.map(({ e, caught }) => `| design draws (planted) | locked design | ${e.rule} on ${e.element} | ${e.device} | light | ${caught ? 'refused' : 'accepted'} | | refused | ${caught ? 'pass' : 'FAIL'} |`),
     `| sweep | approved HTML | ${sw.sweep.screens} | (their devices) | ${sw.sweep.themes.join(', ')} | ${findings.length} findings in ${swCombos} combinations | | <= ${sw.sweep.maxFindings} | ${sweepOk ? 'pass' : 'FAIL'} |`,
   ]
-  const ok = want && !bad.length && sweepOk && code === 0
-  const md = [`# Design parity calibration: ${ok ? 'passed' : 'FAILED'}`, '', ...lines, '', ...(findings.length ? ['Sweep findings:', ...findings.slice(0, 40).map((f) => `- ${f}`)] : []), ...(inFrame.length ? ['', 'In the approved frame itself (calibration.json sweep.inTheFrame, each with its design ask):', ...inFrame.map((f) => `- ${f}: ${known(f).reason}`)] : []), ...(!want ? ['A check recorded no rows (see the Playwright output above).'] : [])]
+  const ok = want && !bad.length && sweepOk && ddOk && code === 0
+  const md = [`# Design parity calibration: ${ok ? 'passed' : 'FAILED'}`, '', ...lines, '', ...(findings.length ? ['Sweep findings:', ...findings.slice(0, 40).map((f) => `- ${f}`)] : []), ...(inFrame.length ? ['', 'In the approved frame itself (calibration.json sweep.inTheFrame, each with its design ask):', ...inFrame.map((f) => `- ${f}: ${known(f).reason}`)] : []), ...(ddHold.length ? ['', 'Listed design draws the locked design does not draw:', ...ddHold.map((f) => `- ${f}`)] : []), ...(!want ? ['A check recorded no rows (see the Playwright output above).'] : [])]
   writeFileSync(join(OUT, 'calibration.md'), md.join('\n') + '\n')
   console.log('\n' + md.join('\n'))
   console.log(`\n[design-parity] → ${join(OUT, 'calibration.md')}`)

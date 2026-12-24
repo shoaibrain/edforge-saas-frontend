@@ -8,9 +8,7 @@
 // Back; parents go to their portal's calendar. /academics/calendar redirects
 // to /calendar (QA-01).
 //
-// The page ships behind `calendarHomes` (FL-01). These tests need the dev
-// server built with VITE_CALENDAR_UI_FLAG_OVERRIDES='{"calendarHomes":"all"}'
-// and skip themselves while the flag is off. Written, not yet run (CI refused).
+// The page has no rollout flag (S2-11), so every test here always runs.
 
 import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
@@ -19,9 +17,7 @@ import { expectNoHorizontalOverflow, expectTapTargets } from '../../fixtures/hig
 
 async function openCalendar(page: Page, query = '') {
   await page.goto(`/calendar${query}`)
-  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
-  const off = (await page.getByRole('heading', { level: 1, name: 'Calendar' }).count()) === 0
-  test.skip(off, 'calendarHomes is off for this build')
+  await expect(page.getByRole('heading', { level: 1, name: 'Calendar' })).toBeVisible()
 }
 
 test.describe('Calendar on a phone — principal', () => {
@@ -80,6 +76,13 @@ test.describe('Calendar on a phone — Day and Year', () => {
     await expect(page).toHaveURL(/view=day/)
     await expect(page.getByRole('region', { name: /^\w+day \d+ \w+ \d{4}$/ })).toBeVisible()
     await expectNoHorizontalOverflow(page)
+    // Scrolled, the view switch sticks under the bar and takes the scroll edge (data-ef-band); the pane still never scrolls sideways.
+    const scrolls = await page.locator('#main-content').evaluate((el) => {
+      el.scrollTo(0, el.scrollHeight)
+      return el.scrollHeight - el.clientHeight > 120
+    })
+    if (scrolls) await expect(page.locator('[data-ef-band]')).toHaveCount(1)
+    await expectNoHorizontalOverflow(page)
   })
 
   test('the month title opens the Year; a month card opens that month @phone', async ({ page }) => {
@@ -113,8 +116,6 @@ test.describe('Calendar — parent', () => {
 
   test('goes to the portal calendar @phone', async ({ page }) => {
     await page.goto('/calendar')
-    await expect.poll(() => new URL(page.url()).pathname).toMatch(/^\/(calendar|parent-portal\/attendance)$/)
-    test.skip(new URL(page.url()).pathname === '/calendar', 'calendarHomes is off for this build')
     await expect(page).toHaveURL(/\/parent-portal\/attendance$/)
   })
 })
@@ -124,8 +125,7 @@ test.describe('Old calendar link (QA-01)', () => {
 
   test('/academics/calendar lands on /calendar @phone', async ({ page }) => {
     await page.goto('/academics/calendar')
-    await expect.poll(() => new URL(page.url()).pathname).toMatch(/^\/(calendar|academics\/calendar)$/)
-    test.skip(new URL(page.url()).pathname === '/academics/calendar', 'calendarHomes is off for this build')
+    await expect.poll(() => new URL(page.url()).pathname).toBe('/calendar')
     await expect(page.getByRole('heading', { level: 1, name: 'Calendar' })).toBeVisible()
   })
 })

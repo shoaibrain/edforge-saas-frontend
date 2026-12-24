@@ -31,6 +31,7 @@ import {
   type PlaceDef,
 } from './persona-places'
 import { isTaskScreen, type PhonePersona } from './phone-persona'
+import { modulePlaces, rolePlaces, v2Lit, type V2Place, type V2Role } from '../config/nav-v2'
 
 export { dockNavGroups, type DockCounts, type DockModule }
 
@@ -47,7 +48,8 @@ export interface DockPlace {
 
 export type DockModel =
   | { level: 'hidden' }
-  | { level: 'root'; places: DockPlace[]; activeId: string | null }
+  /** `goTo`: in the v2 frame, every place of the role, for holding Today (kit `openGo`, places/nav.json dock and more). */
+  | { level: 'root'; places: DockPlace[]; activeId: string | null; goTo?: DockPlace[] }
   | { level: 'module'; module: DockModule; places: DockPlace[]; activeId: string | null; switcher: DockPlace[] }
   | { level: 'pushed'; parent: string }
   /** Students and parents: their portal tabs, outside this model (P10). */
@@ -171,4 +173,46 @@ export function deriveDock(
     ? () => 0
     : (d: PlaceDef) => (d.lead ? moduleLead(d.lead, counts, env.allowed)?.count ?? 0 : d.count ? counts[d.count] ?? 0 : 0)
   return { level: 'root', places: toPlaces(defs, activeId, badgeOf), activeId }
+}
+
+// ============================================================================
+// THE V2 FRAME (v2Frame): every role's places from the design (config/nav-v2)
+// ============================================================================
+
+function v2DockPlaces(places: V2Place[], activeId: string | null, badgeOf: (place: V2Place) => number): DockPlace[] {
+  return places.map((p) => ({ id: p.id, labelKey: p.labelKey, href: p.href, icon: p.icon, glyph: p.glyph, badge: p.id === activeId ? 0 : Math.max(0, badgeOf(p)) }))
+}
+
+/**
+ * The v2 dock for a role: its own places (Calendar last, DK-15) with the one
+ * you are on lit, or inside a module of its dock, Today and the module's
+ * places (app/host.js `dock`). A page's own shape (a list's job, a record's
+ * Back) is laid over it by the page; a task hides it. Setup and the old
+ * record screens keep their pushed dock until their v2 pages land.
+ */
+export function deriveDockV2(pathname: string, search: Record<string, unknown>, role: V2Role, counts: DockCounts = {}, env: DockEnv = {}): DockModel {
+  const path = normalise(pathname)
+  if (isTaskScreen(path, search) || env.keyboardOpen || env.hideTabBar) return { level: 'hidden' }
+  // Every role has Calendar in its dock, so the calendar is never pushed.
+  const parent = owns(path, '/calendar') ? null : pushedParent(path)
+  if (parent) return { level: 'pushed', parent }
+
+  const allowed = (id: string) => !env.allowed || env.allowed.has(id)
+  const own = rolePlaces(role)
+  const lit = v2Lit(path, role)
+  if (lit.module) {
+    const module = lit.module
+    const places = modulePlaces(module, role).dock.filter((p) => allowed(`${module}:${p.id}`))
+    const switcher = [...own.dock, ...own.more].filter((p) => allowed(p.id))
+    // A module's places carry no badge in the design.
+    return { level: 'module', module, places: v2DockPlaces(places, lit.place, () => 0), activeId: lit.place, switcher: v2DockPlaces(switcher, null, () => 0) }
+  }
+  const places = own.dock.filter((p) => allowed(p.id))
+  const activeId = lit.place && places.some((p) => p.id === lit.place) ? lit.place : null
+  // The design badges a leader's People (leave waiting), a teacher's Classes and a parent's Fees.
+  // Only the teacher's count has a feed; the other two draw nothing rather than another number.
+  // The Schools hub spans every school, and a badge counts one school's work: none there (P-6, S12-05).
+  const badgeOf = isSchoolsHub(path) ? () => 0 : (p: V2Place) => (p.id === 'classes' && role === 'teacher' ? counts.classesNotMarked ?? 0 : 0)
+  const goTo = [...own.dock, ...own.more].filter((p) => allowed(p.id))
+  return { level: 'root', places: v2DockPlaces(places, activeId, badgeOf), activeId, goTo: v2DockPlaces(goTo, null, () => 0) }
 }

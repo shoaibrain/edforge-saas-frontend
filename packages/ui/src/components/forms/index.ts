@@ -19,6 +19,7 @@ export {
   type SelectOption,
   type SelectProps,
 } from './Select'
+export { NativeSelect, NativeSelectControl, type NativeSelectProps } from './NativeSelect'
 export {
   Combobox,
   ComboboxControl,
@@ -42,3 +43,5 @@ export {
 } from './RadioGroup'
 export { Switch, SwitchField, type SwitchFieldProps, type SwitchProps } from './Switch'
 export { GradeRangeField, type GradeRangeFieldProps } from './GradeRangeField'
+export { PlainInput, PlainCheckbox, PlainTextarea, type PlainInputProps, type PlainCheckboxProps, type PlainTextareaProps } from './Plain'
+export { ChoiceChips, type ChoiceChip, type ChoiceChipsProps } from './ChoiceChips'

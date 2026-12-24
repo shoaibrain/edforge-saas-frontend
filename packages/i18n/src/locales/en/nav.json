@@ -216,7 +216,7 @@
     "languageSaveFailed": "Your language is set on this device, but we couldn't save it to your account."
   },
   "schoolSwitcher": {
-    "label": "School: {{school}}. Switch school",
+    "label": "{{school}}, switch school",
     "switch": "Switch school",
     "find": "Find a school",
     "allSchools": "All schools",
@@ -259,14 +259,25 @@
     "grades": "Grades",
     "schedule": "Schedule",
     "paymentPlans": "Payment plans",
-    "feeSetup": "Fee setup"
+    "feeSetup": "Fee setup",
+    "counter": "Counter",
+    "billStudents": "Bill students",
+    "settings": "Settings",
+    "messages": "Messages"
   },
   "dock": {
     "needYou_one": "{{label}} {{n}}, needs you",
     "needYou_other": "{{label}} {{n}}, need you",
     "back": "Back",
+    "main": "Main",
+    "goToday": "Go to Today",
+    "goBackTo": "Go back to",
+    "everywhere": "Everywhere",
+    "backHint": "Press and hold, or press the up arrow, for the pages you came through",
+    "todayHint": "Press and hold to go to any area",
+    "backTo": "Back to {{place}}",
+    "more": "More",
     "switcher": "Go to",
-    "sections": "{{module}} sections",
     "search": "Search",
     "you": "Your account, {{name}}",
     "leadHint": "Press and hold, or press the up arrow, to go to another area"
@@ -295,6 +306,7 @@
   },
   "search": {
     "label": "Search for a name",
+    "trigger": "Search for a student, parent, teacher, class or invoice",
     "hint": "Search for a name",
     "title": "Search",
     "try": "Try {{example}}",
@@ -340,10 +352,12 @@
       "invoice": "invoices"
     },
     "next": {
-      "takePayment": "Take payment"
+      "takePayment": "Take payment",
+      "openSetting": "Open the setting"
     },
     "say": {
-      "payForm": "Opens the payment form with {{name}} filled in."
+      "payForm": "Opens the payment form with {{name}} filled in.",
+      "twoStep": "Ask for a code from the phone as well as the password. On for admins."
     },
     "group": {
       "recent": "Recently opened",
@@ -391,7 +405,17 @@
       "settings": "Settings",
       "home-student": "Portal",
       "home-parent": "Portal"
-    }
+    },
+    "about": {
+      "academics": "Students, classes and exams",
+      "finance": "Payments, invoices and accounts"
+    },
+    "words": {
+      "twoStep": "2FA, MFA, code, authenticator, password",
+      "access": "users, roles, permissions, invite",
+      "appearance": "dark, light, theme"
+    },
+    "settingUnder": "Settings › {{page}}"
   },
   "account": {
     "title": "Your account",
@@ -407,6 +431,7 @@
     "saved": "Saved on this device.",
     "back": "Account",
     "backAria": "Back to your account",
+    "backToDisplay": "Back to Display",
     "close": "Close",
     "searchLanguages": "Search languages",
     "results": "Results",
@@ -414,6 +439,22 @@
     "hereLanguages": "On this device and at your school",
     "allLanguages": "All languages",
     "partial": "Some screens in English",
-    "languageFoot": "Dates, numbers and money follow the language you choose."
+    "languageFoot": "Dates, numbers and money follow the language you choose.",
+    "display": {
+      "withLanguage": "Display and language",
+      "title": "Display",
+      "followsLight": "Follows this device. Light now.",
+      "followsDark": "Follows this device. Dark now.",
+      "glass": "Glass",
+      "clear": "Clear",
+      "tinted": "Tinted",
+      "solid": "Solid",
+      "glassNote": "How much of the page shows through the dock and the bars.",
+      "glassReduced": "This device asks for less transparency, so bars and the dock stay solid.",
+      "glassMoreContrast": "More contrast keeps bars and the dock solid.",
+      "moreContrast": "more contrast",
+      "tintedGlass": "tinted glass",
+      "solidGlass": "solid glass"
+    }
   }
 }

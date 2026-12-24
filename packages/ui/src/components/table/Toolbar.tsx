@@ -1,15 +1,19 @@
 /**
  * The table's toolbar (DT-1, DT-2, D-17): one search field, the dropdown
  * filter pills, the status presets (plain until chosen), the List/Cards
- * switch and ⋯ More (export). On a phone the search has its own row and the
- * pills join the presets in one row that scrolls sideways. Once rows are
+ * switch and ⋯ More (export). A phone gets the thin line instead (PhoneLine):
+ * search and one Show button that opens the Show sheet. Once rows are
  * ticked the bulk bar takes the toolbar's place, same footprint (DT-4).
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { LayoutGrid, List, Search, X } from 'lucide-react'
 import { cn, focusRing } from '../../utils'
 import { MoreMenu, type MoreMenuItem } from '../page-kit/MoreMenu'
-import type { TableLabels } from './labels'
+import { useTableLabels, type TableLabels } from './labels'
+import { useBreakpoint } from '../../hooks/useBreakpoint'
+import { useDockOwnsSearch } from '@edforge/config/dock-place'
+import { PlainInput } from '../forms/Plain'
+import { LineSearch, PhoneLine } from './PhoneLine'
 import { FilterPill } from './parts'
 import type { SheetBulkAction, SheetChoice, TableSheet } from './sheet'
 import type { TableUrlState } from './url-state'
@@ -17,9 +21,14 @@ import type { TableUrlState } from './url-state'
 export type TableView = 'list' | 'cards'
 
 const PRESET =
-  'inline-flex h-9 touch:h-11 flex-none items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-medium transition-colors duration-150'
+  'inline-flex h-8 touch:h-11 flex-none items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-medium leading-5.5 transition-colors duration-150'
 
-function Preset({ choice, count, on, alert, onPress, fmt }: { choice: SheetChoice | { value: undefined; label: string }; count?: number; on: boolean; alert?: boolean; onPress: () => void; fmt: (n: number) => string }) {
+/**
+ * A preset. On iPad and desktop the header is quiet (DT-6): presets not chosen read as plain words with their count in the
+ * same weight and colour, and one with nothing in it steps out. A phone keeps the counts in `text-primary`.
+ */
+function Preset({ choice, count, on, alert, quiet, onPress, fmt }: { choice: SheetChoice | { value: undefined; label: string }; count?: number; on: boolean; alert?: boolean; quiet: boolean; onPress: () => void; fmt: (n: number) => string }) {
+  if (quiet && !on && count === 0) return null
   return (
     <button
       type="button"
@@ -30,9 +39,38 @@ function Preset({ choice, count, on, alert, onPress, fmt }: { choice: SheetChoic
       {alert && <span aria-hidden="true" className="h-2 w-2 rounded-full bg-state-warning-mark" />}
       {choice.label}
       {count !== undefined && (
-        <b className={cn('font-semibold tabular-nums', on ? 'text-tint-ink' : count === 0 ? 'text-text-tertiary' : 'text-text-primary')}>{fmt(count)}</b>
+        <b className={cn('tabular-nums', on ? 'font-semibold text-tint-ink' : quiet ? 'font-medium text-current' : count === 0 ? 'font-semibold text-text-tertiary' : 'font-semibold text-text-primary')}>{fmt(count)}</b>
       )}
     </button>
+  )
+}
+
+export interface PresetRowProps {
+  /** Names the group ("Show"). */
+  label: string
+  /** The presets in order; `count` is drawn after the words. */
+  items: readonly { value: string; label: string; count?: number }[]
+  /** The pressed preset. */
+  value: string
+  onChange: (value: string) => void
+  className?: string
+}
+
+/**
+ * The table toolbar's presets on their own, for a list that is not a table (Exams): the same sizes (32px, 44px on
+ * touch), the quiet header on iPad and desktop (DT-6), and on a phone one row that scrolls sideways.
+ */
+export function PresetRow({ label, items, value, onChange, className }: PresetRowProps) {
+  const labels = useTableLabels()
+  const quiet = useBreakpoint() !== 'phone'
+  // The frame's row: it wraps on iPad and desktop; on phone it runs to the screen edges and scrolls, with no fade.
+  const layout = quiet ? 'flex-wrap' : '-mx-4 overflow-x-auto px-4 [scrollbar-width:none]'
+  return (
+    <div role="group" aria-label={label} className={cn('flex min-w-0 items-center gap-1', layout, className)}>
+      {items.map((c) => (
+        <Preset key={c.value} choice={c} count={c.count} on={value === c.value} onPress={() => onChange(c.value)} quiet={quiet} fmt={labels.formatNumber} />
+      ))}
+    </div>
   )
 }
 
@@ -47,9 +85,14 @@ export interface ToolbarProps<Row> {
   onView?: (view: TableView) => void
   more?: readonly MoreMenuItem[]
   debounceMs: number
+  /** Rows matching the search and filters, when the server counts them. */
+  matching?: number
+  /** Rows on hand that match. */
+  shown: number
 }
 
-export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onView, more, debounceMs }: ToolbarProps<Row>) {
+export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onView, more, debounceMs, matching, shown }: ToolbarProps<Row>) {
+  const dockSearch = useDockOwnsSearch()
   const committed = url.query.q ?? ''
   const [text, setText] = useState(committed)
   const last = useRef(committed)
@@ -68,51 +111,55 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
     return () => clearTimeout(timer)
   }, [text, debounceMs, url])
 
-  const search =
+  const field =
     sheet.search === false ? null : (
-      <label
-        className={cn(
-          'flex h-10 touch:h-11 min-w-0 items-center gap-2 rounded-xl bg-background-tertiary px-3 text-text-secondary',
-          'focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))]',
-          phone ? 'flex-[1_1_100%]' : 'w-60 flex-none',
-        )}
-      >
-        <Search className="h-4 w-4 flex-none" aria-hidden="true" />
-        <input
+      <>
+        <PlainInput
           type="search"
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={sheet.search.placeholder}
           aria-label={sheet.search.label ?? labels.search(sheet.label)}
           maxLength={sheet.search.maxLength ?? 200}
-          className="min-w-0 flex-1 border-0 bg-transparent text-phone-subhead text-text-primary outline-none placeholder:text-text-tertiary touch:text-base [&::-webkit-search-cancel-button]:hidden"
+          className={cn(
+            'min-w-0 flex-1 border-0 bg-transparent text-text-primary outline-none placeholder:text-text-tertiary [&::-webkit-search-cancel-button]:hidden',
+            phone ? 'text-phone-subhead' : 'text-phone-subhead touch:text-base',
+          )}
         />
-        {text && (
-          <button type="button" onClick={() => setText('')} aria-label={labels.clearSearch} className={cn('grid h-6 w-6 place-items-center rounded-full', focusRing)}>
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+      </>
+    )
+  // One search (DK-13): while the dock's search circle is on screen it is the list's search, so the list draws none.
+  const search =
+    !field || dockSearch ? null : (
+      <label
+        className={cn(
+          'flex h-10 touch:h-11 w-60 min-w-0 flex-none items-center gap-2 rounded-xl bg-background-tertiary px-3 text-text-secondary',
+          'focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))]',
         )}
+      >
+        <Search className="h-4 w-4 flex-none" aria-hidden="true" />
+        {field}
       </label>
     )
 
   const pills = (sheet.filters ?? []).map((f) => <FilterPill key={f.key} filter={f} value={url.filter(f.key)} onChange={(v) => url.setFilter(f.key, v)} />)
   const p = sheet.presets
-  const all = p && <Preset choice={{ value: undefined, label: p.all }} count={counts?.['']} on={!url.preset} onPress={() => url.setPreset(undefined)} fmt={labels.formatNumber} />
+  const all = p && <Preset choice={{ value: undefined, label: p.all }} count={counts?.['']} on={!url.preset} onPress={() => url.setPreset(undefined)} quiet={!phone} fmt={labels.formatNumber} />
   const presets = p ? (
     <>
       {p.allAt !== 'last' && all}
       {p.choices.map((c) => (
-        <Preset key={c.value} choice={c} count={counts?.[c.value]} on={url.preset === c.value} onPress={() => url.setPreset(c.value)} fmt={labels.formatNumber} />
+        <Preset key={c.value} choice={c} count={counts?.[c.value]} on={url.preset === c.value} onPress={() => url.setPreset(c.value)} quiet={!phone} fmt={labels.formatNumber} />
       ))}
       {p.allAt === 'last' && all}
       {(p.alert || (p.after?.length ?? 0) > 0) && <span aria-hidden="true" className="mx-1 h-5 w-px flex-none bg-separator" />}
-      {p.alert && <Preset choice={p.alert} count={counts?.[p.alert.value]} alert on={url.preset === p.alert.value} onPress={() => url.setPreset(p.alert!.value)} fmt={labels.formatNumber} />}
+      {p.alert && <Preset choice={p.alert} count={counts?.[p.alert.value]} alert on={url.preset === p.alert.value} onPress={() => url.setPreset(p.alert!.value)} quiet={!phone} fmt={labels.formatNumber} />}
       {p.after?.map((c) => (
-        <Preset key={c.value} choice={c} count={counts?.[c.value]} on={url.preset === c.value} onPress={() => url.setPreset(c.value)} fmt={labels.formatNumber} />
+        <Preset key={c.value} choice={c} count={counts?.[c.value]} on={url.preset === c.value} onPress={() => url.setPreset(c.value)} quiet={!phone} fmt={labels.formatNumber} />
       ))}
     </>
   ) : null
-  const fade = '[mask-image:linear-gradient(to_right,#000_calc(100%-24px),transparent)] [scrollbar-width:none]'
+  const fade = '[mask-image:linear-gradient(to_right,rgb(var(--text-primary))_calc(100%-24px),transparent)] [scrollbar-width:none]'
   const viewSwitch =
     view && onView && !phone ? (
       <span role="radiogroup" aria-label={labels.view} className="ms-auto inline-flex flex-none rounded-full bg-background-tertiary p-0.5">
@@ -138,16 +185,15 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
 
   if (phone) {
     return (
-      <>
-        {search}
-        {(pills.length > 0 || presets || menu) && (
-          <div role="group" aria-label={labels.show} className={cn('-mx-4 flex flex-[1_1_100%] items-center gap-1 overflow-x-auto px-4', fade)}>
-            {pills}
-            {presets}
-            {menu}
-          </div>
-        )}
-      </>
+      <PhoneLine
+        sheet={sheet}
+        url={url}
+        labels={labels}
+        counts={counts}
+        matching={matching}
+        shown={shown}
+        search={field && !dockSearch ? <LineSearch>{field}</LineSearch> : null}
+      />
     )
   }
   return (

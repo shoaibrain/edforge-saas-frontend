@@ -3,7 +3,7 @@ import type { UserIdentity } from '@edforge/types'
 import { KIND_RIGHTS, type KindId } from './kinds'
 import { personasAt } from './personas'
 import { canCreate, dockJob, moreActions, readsOnly } from './rights'
-import { canProposeMoney, isMoneyApprover, paymentVoidNeedsApproval } from './money'
+import { MONEY_REQUESTS, canProposeMoney, isMoneyApprover, paymentVoidNeedsApproval, seesMoneyApprovals } from './money'
 
 const user = (over: Partial<UserIdentity>): UserIdentity =>
   ({ id: 'u', email: 'e', name: 'n', globalRole: 'StandardUser', tenantId: 't', assignments: {}, ...over }) as UserIdentity
@@ -40,7 +40,7 @@ describe('dock rights by kind', () => {
     expect(readsOnly('student', 'owes', { personas: ['vice-principal'] })).toBe(false)
   })
   it('default is the job in any state; self comes first', () => {
-    expect(dockJob('payment', 'anything', { personas: ['admin'] })).toEqual({ actions: ['send-receipt'], quiet: true })
+    expect(dockJob('payment', 'anything', { personas: ['admin'] })).toEqual({ actions: ['share', 'print'] })
     expect(dockJob('staff', null, { personas: ['admin'], self: true })?.actions).toEqual(['ask-for-leave'])
     expect(dockJob('staff', null, { personas: ['parent'], self: true })).toBeNull()
     expect(dockJob('staff', 'no-login', { personas: ['admin'] })?.actions).toEqual(['give-login'])
@@ -50,8 +50,10 @@ describe('dock rights by kind', () => {
     expect(canCreate('payment', { personas: ['vice-principal'] })).toBe(false)
     expect(canCreate('payment', { personas: ['vice-principal', 'accountant'] })).toBe(true)
     expect(canCreate('message', { personas: ['teacher'], supervised: true })).toBe(false)
-    expect(canCreate('leave', { personas: ['nurse'] })).toBe(true)
-    expect(canCreate('leave', { personas: ['parent'] })).toBe(false)
+    expect(canCreate('message', { personas: ['nurse'] })).toBe(true)
+    expect(canCreate('leave', { personas: ['nurse'] })).toBe(false)
+    expect(canCreate('leave', { personas: ['principal'] })).toBe(true)
+    expect(dockJob('staff', null, { personas: ['nurse'], self: true })?.actions).toEqual(['ask-for-leave'])
     expect(canCreate('message', { personas: ['student'] })).toBe(false)
   })
   it('More is the union across personas, destructive last', () => {
@@ -82,8 +84,8 @@ describe('the money rule (R-9)', () => {
     for (const asker of ['admin', 'accountant'] as const) {
       expect(moreActions('invoice', { personas: [asker] })).toEqual(['print-invoice', 'propose-credit-note', 'ask-to-void'])
       expect(moreActions('invoice', { personas: [asker, 'principal'] })).toEqual(['print-invoice'])
-      expect(moreActions('payment', { personas: [asker] })).toEqual(['print-receipt', 'ask-to-refund'])
-      expect(moreActions('payment', { personas: [asker, 'principal'] })).toEqual(['print-receipt'])
+      expect(dockJob('payment', 'refund-asked', { personas: [asker] })?.actions).toEqual(['share', 'print'])
+      expect(dockJob('payment', 'refund-asked', { personas: ['principal'] })?.actions).toEqual(['approve', 'decline'])
     }
   })
   it('the principal alone approves', () => {
@@ -93,17 +95,25 @@ describe('the money rule (R-9)', () => {
     expect(isMoneyApprover(user({ globalRole: 'TenantAdmin', assignments: { s1: 'Principal' } }), 's1')).toBe(true)
     for (const r of ['VicePrincipal', 'Accountant', 'Teacher'] as const) expect(isMoneyApprover(at(r), 's1')).toBe(false)
   })
-  it('the admin and accountant ask; the vice principal proposes only a payment plan', () => {
+  it('the admin and accountant ask; the vice principal and teachers ask for nothing', () => {
     expect(canProposeMoney(at('Accountant'), 's1', 'refund')).toBe(true)
     expect(canProposeMoney(user({ globalRole: 'TenantAdmin' }), 's1', 'credit-note')).toBe(true)
-    expect(canProposeMoney(at('VicePrincipal'), 's1', 'payment-plan')).toBe(true)
-    expect(canProposeMoney(at('VicePrincipal'), 's1', 'refund')).toBe(false)
+    expect(canProposeMoney(at('Accountant'), 's1', 'payment-plan')).toBe(true)
     expect(canProposeMoney(at('Principal'), 's1', 'refund')).toBe(false)
-    expect(canProposeMoney(at('Teacher'), 's1', 'payment-plan')).toBe(false)
+    for (const r of ['VicePrincipal', 'Teacher'] as const) {
+      for (const request of MONEY_REQUESTS) expect(canProposeMoney(at(r), 's1', request)).toBe(false)
+    }
   })
   it('a same-day void before the close needs no approval', () => {
     expect(paymentVoidNeedsApproval('2027-02-10', false, '2027-02-10')).toBe(false)
     expect(paymentVoidNeedsApproval('2027-02-10', true, '2027-02-10')).toBe(true)
     expect(paymentVoidNeedsApproval('2027-02-09', false, '2027-02-10')).toBe(true)
   })
+})
+
+it('money approvals show for the principal and the admin, never the vice principal', () => {
+  expect(seesMoneyApprovals(['principal'])).toBe(true)
+  expect(seesMoneyApprovals(['admin'])).toBe(true)
+  expect(seesMoneyApprovals(['vice-principal', 'teacher'])).toBe(false)
+  expect(seesMoneyApprovals(['accountant'])).toBe(false)
 })

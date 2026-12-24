@@ -8,7 +8,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { useRouterState } from '@tanstack/react-router'
-import { CalendarCheck, Check, Hourglass, Plus, Presentation } from 'lucide-react'
+import { CalendarCheck, ChevronDown, Check, Hourglass, Plus, Presentation } from 'lucide-react'
 import {
   DecideFine,
   DecideFoot,
@@ -41,16 +41,20 @@ function readState(search: Record<string, unknown>): QueueState {
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const nothing = () => undefined
-const pad = 'px-8 pt-2 touch:px-6 phone:px-4'
+// touch: is emitted after phone:, so the phone values are chosen in code.
+const padFor = (phone: boolean) => (phone ? 'px-4 pt-2' : 'px-8 pt-2 touch:px-6')
 
 export default function QueueGolden() {
   const state = useRouterState({ select: (s) => readState(s.location.search as Record<string, unknown>) })
   const device = useQueueDevice()
   const phone = device === 'phone'
+  const pad = padFor(phone)
   const readonly = state === 'readonly'
   const noCover = state === 'no-cover'
   const [open, setOpen] = useState<string | null>(state === 'board' || state === 'approved' ? null : 's05')
   const toasted = useRef(false)
+  // Approved: the request just closed, so its row and its days stay lit (frame approved state).
+  const lit = state === 'approved' ? 's05' : open
 
   useEffect(() => {
     if (state !== 'approved' || toasted.current) return
@@ -61,7 +65,7 @@ export default function QueueGolden() {
   const actions = !readonly && (
     <div className="flex gap-2">
       <button type="button" className="ef-btn plain">Leave types</button>
-      <button type="button" className="ef-btn plain">
+      <button type="button" className={open === null && state !== 'approved' ? 'ef-btn filled' : 'ef-btn plain'}>
         <Plus aria-hidden="true" />
         Record leave
       </button>
@@ -71,10 +75,10 @@ export default function QueueGolden() {
   const head = (
     <header className="mb-5 flex items-start gap-4">
       <div className="min-w-0 flex-1">
-        <h1 className="m-0 touch:text-2xl">Leave</h1>
-        {!quiet && <p className="m-0 mt-1 text-phone-subhead leading-5.5">3 waiting · 3 away today · 9 this month</p>}
+        <h1 className={phone ? 'm-0' : 'm-0 touch:text-2xl'}>Leave</h1>
+        {!quiet && <p className={phone ? 'm-0 mt-3.5 text-phone-subhead leading-5.5' : 'm-0 mt-1 text-sm leading-5'}>3 waiting · 3 away today · 9 this month</p>}
       </div>
-      {!phone && actions}
+      {!phone && <div className="mt-3">{actions}</div>}
     </header>
   )
 
@@ -110,6 +114,8 @@ export default function QueueGolden() {
   }
 
   const waiting = LEAVE.filter((l) => l.waiting)
+  // The frame draws Angelina's request; the other waiting rows open a shorter one so a tap on them opens, never closes.
+  const other = waiting.find((l) => l.who.id === open && l.who.id !== 's05')
   const list = (
     <>
       <QueueSection title="Waiting for you" count={waiting.length} footnote={readonly ? 'The principal decides leave. You can read each request.' : undefined}>
@@ -122,7 +128,7 @@ export default function QueueGolden() {
               title={l.who.name}
               sub={`${l.type} · ${span(l)} · ${n} ${n === 1 ? 'day' : 'days'}`}
               asked={l.asked}
-              selected={open === l.who.id}
+              selected={lit === l.who.id}
               href={`#${l.who.id}`}
               onSelect={() => setOpen(l.who.id)}
             />
@@ -166,11 +172,19 @@ export default function QueueGolden() {
         previous={{ label: 'January', onPress: nothing }}
         next={{ label: 'March', onPress: nothing }}
         today={{ label: 'Today', onPress: nothing }}
+        end={
+          !phone && (
+            <button type="button" aria-haspopup="listbox" className="inline-flex min-h-9 items-center gap-1 rounded-full border-0 bg-[rgb(var(--background-secondary))] px-3.5 text-sm font-medium text-[rgb(var(--text-primary))]">
+              Everyone
+              <ChevronDown aria-hidden="true" className="h-4 w-4" />
+            </button>
+          )
+        }
       />
       <QueueMonth
         label="February 2027"
         weekdays={WEEKDAYS}
-        days={board(open)}
+        days={board(lit)}
         footnote="Outlined names are asking and not yet decided. Weekends and holidays are closed."
       />
     </>
@@ -202,6 +216,22 @@ export default function QueueGolden() {
     <div className={pad}>
       {head}
       <QueueSplit list={list} board={boardView} />
+      {other && (
+        <DecidePanel
+          open
+          onClose={() => setOpen(null)}
+          title="Leave request"
+          label={`Leave request from ${other.who.name}`}
+          closeLabel="Close"
+          foot={readonly ? foot : <DecideFoot summary={<>Approving tells {other.who.name.split(' ')[0]}.</>} decline={{ label: 'Turn down', onPress: nothing }} approve={{ label: `Approve ${schoolDays(other)} ${schoolDays(other) === 1 ? 'day' : 'days'}`, icon: <Check aria-hidden="true" />, onPress: () => setOpen(null) }} />}
+        >
+          <DecideWho face={other.who} name={other.who.name} meta={`Teacher · ${other.asked?.toLowerCase() ?? ''}`} />
+          <div className="px-4 pt-1">
+            <div className="ef-display text-lg leading-6.5 font-semibold">{other.type} leave, {schoolDays(other)} school {schoolDays(other) === 1 ? 'day' : 'days'}</div>
+            <div className="mt-0.5 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{span(other)}</div>
+          </div>
+        </DecidePanel>
+      )}
       <DecidePanel
         open={open === 's05'}
         onClose={() => setOpen(null)}
@@ -214,13 +244,13 @@ export default function QueueGolden() {
         <DecideWho face={PEOPLE.angelina} name="Angelina Turner" meta="Teacher · English · asked 2 days ago" />
         <div className="px-4 pt-1" data-clarity-mask="true">
           <div className="ef-display text-lg leading-6.5 font-semibold">Personal leave, 2 school days</div>
-          <div className="mt-0.5 text-phone-subhead text-[rgb(var(--text-secondary))]">Friday, Feb 12 and Tuesday, Feb 16</div>
+          <div className="mt-0.5 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">Friday, Feb 12 and Tuesday, Feb 16</div>
           <div className="mt-2.5 text-sm text-[rgb(var(--text-secondary))]">“My sister’s wedding in Boulder. I travel on Friday morning.”</div>
         </div>
         <DecideFine>The reason is seen by the school’s leaders and Angelina only.</DecideFine>
         <DecideHeading>Her leave this year</DecideHeading>
         <DecideGroup padded>
-          <div className="flex justify-between gap-3 text-sm">
+          <div className="flex justify-between gap-3 text-sm leading-5.5">
             <span>3 days taken · 1 in December, 2 in January</span>
             <span className="text-[rgb(var(--text-secondary))] tabular-nums">5 with this</span>
           </div>

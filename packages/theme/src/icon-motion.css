@@ -13,9 +13,9 @@
   /* one knob re-tunes the whole platform */
   --icon-dur: .52s;   /* signature duration  */
   --icon-k: 1;        /* intensity multiplier */
-  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
-  --ease-out:    cubic-bezier(.22, .61, .36, 1);
-  --ease-soft:   cubic-bezier(.4, 0, .2, 1);
+  /* Easing is the design tokens' own (tokens.css --ease-*); never redeclare it here.
+     The icon curve has its own name so it cannot shadow the token. */
+  --icon-ease-out: cubic-bezier(.22, .61, .36, 1);
 
   /* module accents, drawn from the crayon box (base.css). Each hue has a crayon
      (glow, marks), a soft fill (active pill) and an ink (active label + icon, AA).
@@ -115,12 +115,12 @@
 
 /* finance — wallet coin deposit (retires the $ flip) */
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) :is(.wl-coin,.wl-coin-s),
-:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) :is(.wl-coin,.wl-coin-s) { animation: sigCoinDrop calc(var(--icon-dur) * 1.3) var(--ease-out); }
+:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) :is(.wl-coin,.wl-coin-s) { animation: sigCoinDrop calc(var(--icon-dur) * 1.3) var(--icon-ease-out); }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .wl-body,
 :where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .wl-body { animation: sigBob var(--icon-dur) var(--ease-spring) calc(var(--icon-dur) * 0.55) both; }
 
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) :is(.g-cog,.ws-cog,.cf-cog),
-:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) :is(.g-cog,.ws-cog,.cf-cog) { animation: sigSpin calc(var(--icon-dur) * 1.5) var(--ease-soft); }
+:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) :is(.g-cog,.ws-cog,.cf-cog) { animation: sigSpin calc(var(--icon-dur) * 1.5) var(--ease-in-out); }
 
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .ov-1,
 :where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .ov-1 { animation: sigPanel var(--icon-dur) var(--ease-spring); }
@@ -132,7 +132,7 @@
 :where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .ov-4 { animation: sigPanel var(--icon-dur) var(--ease-spring) .18s both; }
 
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .ac-ring,
-:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .ac-ring { animation: sigPulse calc(var(--icon-dur) * 1.3) var(--ease-out); }
+:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .ac-ring { animation: sigPulse calc(var(--icon-dur) * 1.3) var(--icon-ease-out); }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .ac-head,
 :where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .ac-head { animation: sigNod var(--icon-dur) var(--ease-spring); }
 
@@ -146,7 +146,7 @@
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .sc-shield,
 :where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .sc-shield { animation: sigBob var(--icon-dur) var(--ease-spring); }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .sc-check,
-:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .sc-check { animation: sigDraw var(--icon-dur) var(--ease-out) both; }
+:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .sc-check { animation: sigDraw var(--icon-dur) var(--icon-ease-out) both; }
 
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .or-w1,
 :where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .or-w1 { animation: sigLight var(--icon-dur) var(--ease-spring); }
@@ -161,7 +161,7 @@
 :where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .rb-key { animation: sigTurn calc(var(--icon-dur) * 1.2) var(--ease-spring); }
 
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .ico-authdebug,
-:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .ico-authdebug { animation: sigShimmy calc(var(--icon-dur) * 1.2) var(--ease-soft); }
+:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .ico-authdebug { animation: sigShimmy calc(var(--icon-dur) * 1.2) var(--ease-in-out); }
 
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .bk-left,
 :where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .bk-left { animation: sigPageL var(--icon-dur) var(--ease-spring); }
@@ -171,12 +171,12 @@
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .at-cal,
 :where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .at-cal { animation: sigBob var(--icon-dur) var(--ease-spring); }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .at-check,
-:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .at-check { animation: sigDraw var(--icon-dur) var(--ease-out) both; }
+:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .at-check { animation: sigDraw var(--icon-dur) var(--icon-ease-out) both; }
 
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .st-l1,
-:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .st-l1 { animation: sigDraw var(--icon-dur) var(--ease-out) both; }
+:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .st-l1 { animation: sigDraw var(--icon-dur) var(--icon-ease-out) both; }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .st-l2,
-:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .st-l2 { animation: sigDraw var(--icon-dur) var(--ease-out) .08s both; }
+:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .st-l2 { animation: sigDraw var(--icon-dur) var(--icon-ease-out) .08s both; }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .st-c1,
 :where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .st-c1 { animation: sigPanel var(--icon-dur) var(--ease-spring) .12s both; }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .st-c2,
@@ -190,32 +190,32 @@
 :where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .gl-b3 { animation: sigGrow var(--icon-dur) var(--ease-spring) .14s both; }
 
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .al-min,
-:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .al-min { animation: sigSweep calc(var(--icon-dur) * 1.5) var(--ease-soft); }
+:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .al-min { animation: sigSweep calc(var(--icon-dur) * 1.5) var(--ease-in-out); }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .al-hour,
-:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .al-hour { animation: sigSweepHour calc(var(--icon-dur) * 1.5) var(--ease-soft); }
+:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .al-hour { animation: sigSweepHour calc(var(--icon-dur) * 1.5) var(--ease-in-out); }
 
 /* ---- curated-set signatures (Round 4) ------------------------------------- */
 /* finance alternates — receipt / fees lines write + tear, banknote coin flip */
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .rc-l1,
-:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .rc-l1 { animation: sigDraw var(--icon-dur) var(--ease-out) both; }
+:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .rc-l1 { animation: sigDraw var(--icon-dur) var(--icon-ease-out) both; }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .rc-l2,
-:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .rc-l2 { animation: sigDraw var(--icon-dur) var(--ease-out) .08s both; }
+:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .rc-l2 { animation: sigDraw var(--icon-dur) var(--icon-ease-out) .08s both; }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .rc-l3,
-:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .rc-l3 { animation: sigDraw var(--icon-dur) var(--ease-out) .16s both; }
+:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .rc-l3 { animation: sigDraw var(--icon-dur) var(--icon-ease-out) .16s both; }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .rc-body,
 :where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .rc-body { animation: sigBob var(--icon-dur) var(--ease-spring); }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .bn-coin,
-:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .bn-coin { animation: sigFlip calc(var(--icon-dur) * 1.4) var(--ease-soft); }
+:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .bn-coin { animation: sigFlip calc(var(--icon-dur) * 1.4) var(--ease-in-out); }
 
 /* academics — students cap lift, classrooms lesson line, exams check + clip */
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) :is(.sd-cap,.sd-tas),
 :where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) :is(.sd-cap,.sd-tas) { animation: sigHop var(--icon-dur) var(--ease-spring); }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .cl-line,
-:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .cl-line { animation: sigDraw calc(var(--icon-dur) * 1.1) var(--ease-out) both; }
+:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .cl-line { animation: sigDraw calc(var(--icon-dur) * 1.1) var(--icon-ease-out) both; }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .cl-board,
 :where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .cl-board { animation: sigBob var(--icon-dur) var(--ease-spring); }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .ex-check,
-:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .ex-check { animation: sigDraw var(--icon-dur) var(--ease-out) .08s both; }
+:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .ex-check { animation: sigDraw var(--icon-dur) var(--icon-ease-out) .08s both; }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .ex-clip,
 :where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .ex-clip { animation: sigPanel var(--icon-dur) var(--ease-spring); }
 
@@ -231,9 +231,9 @@
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .en-plus,
 :where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .en-plus { animation: sigPlusPop var(--icon-dur) var(--ease-spring); }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .dm-s1,
-:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .dm-s1 { animation: sigDraw var(--icon-dur) var(--ease-out) both; }
+:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .dm-s1 { animation: sigDraw var(--icon-dur) var(--icon-ease-out) both; }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .dm-s2,
-:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .dm-s2 { animation: sigDraw var(--icon-dur) var(--ease-out) .1s both; }
+:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .dm-s2 { animation: sigDraw var(--icon-dur) var(--icon-ease-out) .1s both; }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .dm-core,
 :where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .dm-core { animation: sigPanel var(--icon-dur) var(--ease-spring) .2s both; }
 
@@ -249,7 +249,7 @@
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .aw-star,
 :where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .aw-star { animation: sigPanel var(--icon-dur) var(--ease-spring) .12s both; }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .ar-tri,
-:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .ar-tri { animation: sigShake calc(var(--icon-dur) * 1.1) var(--ease-soft); }
+:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .ar-tri { animation: sigShake calc(var(--icon-dur) * 1.1) var(--ease-in-out); }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .ar-dot,
 :where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .ar-dot { animation: sigPanel var(--icon-dur) var(--ease-spring) .14s both; }
 
@@ -259,13 +259,13 @@
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .ex-arr,
 :where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .ex-arr { animation: sigArrow var(--icon-dur) var(--ease-spring); }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .se-mag,
-:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .se-mag { animation: sigScan calc(var(--icon-dur) * 1.2) var(--ease-soft); }
+:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .se-mag { animation: sigScan calc(var(--icon-dur) * 1.2) var(--ease-in-out); }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .fl-funnel,
 :where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .fl-funnel { animation: sigFunnel var(--icon-dur) var(--ease-spring); }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .fl-drop,
-:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .fl-drop { animation: sigDropThru calc(var(--icon-dur) * 1.1) var(--ease-out); }
+:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .fl-drop { animation: sigDropThru calc(var(--icon-dur) * 1.1) var(--icon-ease-out); }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .ed-pen,
-:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .ed-pen { animation: sigWrite var(--icon-dur) var(--ease-soft); }
+:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .ed-pen { animation: sigWrite var(--icon-dur) var(--ease-in-out); }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .tr-lid,
 :where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .tr-lid { animation: sigLid var(--icon-dur) var(--ease-spring); }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .mr-1,
@@ -275,7 +275,7 @@
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .mr-3,
 :where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .mr-3 { animation: sigBounce var(--icon-dur) var(--ease-spring) .16s both; }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .rf-spin,
-:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .rf-spin { animation: sigSpin calc(var(--icon-dur) * 1.4) var(--ease-soft); }
+:where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .rf-spin { animation: sigSpin calc(var(--icon-dur) * 1.4) var(--ease-in-out); }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .bl-bell,
 :where(.ef-motion.is-active,[role="tab"][aria-selected="true"]) .bl-bell { animation: sigRing calc(var(--icon-dur) * 1.3) var(--ease-spring); }
 :where(.ef-motion,[role="tab"]):is(:hover,:focus-visible) .bl-clap,
