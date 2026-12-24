@@ -14,6 +14,8 @@
  *   The backend's own finCheques switch answers 404 FEATURE_DISABLED while off.
  * - `finMoneyApprovals`: edforge#2357 (only the principal approves money, and
  *   the office asks). 'sample' until the server enforces it.
+ * - `finDeliveryReason`: why a receipt's message failed ("the address bounced
+ *   it"). No field on the server's delivery record yet.
  *
  * Each flag is 'off', 'internal' (tenants in VITE_INTERNAL_TENANT_IDS), 'sample' (mocked capture build only) or 'all'.
  * Non-production builds may override with VITE_FINANCE_UI_FLAG_OVERRIDES, a JSON map of flag → state.
@@ -26,6 +28,7 @@ export const FINANCE_UI_FLAGS = {
   finS6Contracts: 'internal',
   finCheques: 'internal',
   finMoneyApprovals: 'sample',
+  finDeliveryReason: 'sample',
 } as const satisfies Record<string, FinanceFlagState>
 
 export type FinanceFlag = keyof typeof FINANCE_UI_FLAGS

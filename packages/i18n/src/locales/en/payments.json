@@ -4558,6 +4558,7 @@
     "offlineDetail": "You can share and print this receipt. Refunds wait until you are back online.",
     "undelivered": "The message for this receipt didn’t go",
     "undeliveredDetail": "It didn’t reach {{name}}. Share the receipt another way, or check the address.",
+    "emailBounced": "{{name}}’s email address bounced it. Share the receipt another way, or check the address.",
     "wrong": "Something wrong?",
     "refund": "Refund payment",
     "refundDetail": "Give money back. The bills it paid open again.",

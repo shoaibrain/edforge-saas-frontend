@@ -13,13 +13,13 @@ import { useLayoutEffect, useState } from 'react'
 import { useNavigate, useParams } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { AlertCircle, Check, Printer, Share, WifiOff } from 'lucide-react'
+import { AlertCircle, Check, Printer, Share, Undo2, WifiOff, type LucideProps } from 'lucide-react'
 import { usePersonas, useFinanceFlag } from '@edforge/abac'
 import { apiGet } from '@edforge/api-client'
 import { useDockPlace, useFramePage, type DockJobAction } from '@edforge/config/dock-place'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, ErrorState, NoAccess, Skeleton, cn, useIsPhone, useOnlineStatus } from '@edforge/ui'
+import { Avatar, ErrorState, NoAccess, Skeleton, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import {
   useApproveRefund,
   useAskForMoneyChange,
@@ -58,6 +58,11 @@ import { ReceiptPaper } from '../../../components/billing/receipt/ReceiptPaper'
 import { DeclineSheet, RefundWaiting } from '../../../components/billing/receipt/RefundWaiting'
 import { DangerRow, Row, Section } from '../../../components/billing/receipt/sections'
 import { paymentShareRows } from '../../../components/billing/receipt/receipt-shares'
+
+// The drawn receipt dock carries the full 20px glyphs; the frame's group rule would shrink them on an iPad.
+const DOCK_GLYPH = { width: 20, height: 20 }
+const PrintGlyph = (props: LucideProps) => <Printer {...props} style={DOCK_GLYPH} />
+const ShareGlyph = (props: LucideProps) => <Share {...props} style={DOCK_GLYPH} />
 
 const FINANCE: readonly string[] = ['admin', 'principal', 'vice-principal', 'accountant', 'parent']
 
@@ -151,6 +156,8 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
   const requests = useRefundRequests(askLive ? schoolId : undefined, { status: 'pending_approval' })
   const waiting = requests.rows.find((r) => r.paymentId === payment.id)
   const asker = useUserDisplayNames(waiting ? [waiting.requestedBy] : [])[waiting?.requestedBy ?? ''] ?? k('someone')
+  // The drawing names why the message failed; the server gives no reason yet, so only the capture build says it.
+  const bounceKnown = useFinanceFlag('finDeliveryReason')
   const approvals = useMoneyApprovals(waiting ? schoolId : undefined)
   const canWithdraw = !!approvals.data?.items.find((a) => a.id === waiting?.id)?.canWithdraw
 
@@ -193,7 +200,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
       })
     : ''
 
-  const printJob: DockJobAction = { onPress: print, icon: Printer, style: 'quiet' }
+  const printJob: DockJobAction = { onPress: print, icon: PrintGlyph, style: 'quiet' }
   useDockPlace({
     shape: 'record',
     kind: 'Payment',
@@ -201,7 +208,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
     values: deciding ? { amount: money(waiting!.amount) } : undefined,
     jobs: deciding
       ? { [k('decline')]: { onPress: () => setDeclining(true), style: 'quiet' }, [k('approveAmount', { amount: money(waiting!.amount) })]: { onPress: approveWaiting, style: 'filled' } }
-      : { [k('print')]: printJob, [k('share')]: { onPress: sharePdf, icon: Share, style: 'filled' } },
+      : { [k('print')]: printJob, [k('share')]: { onPress: sharePdf, icon: ShareGlyph, style: 'filled' } },
     more: deciding ? [{ label: k('printReceipt'), icon: Printer, onPress: print }, { label: k('shareReceipt'), icon: Share, onPress: sharePdf }] : undefined,
   })
 
@@ -264,6 +271,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
       <div className="mt-1 flex items-center gap-2.5">
         <span className="rcp-badge" data-tone={reversed ? undefined : 'paid'}>
           {status === 'completed' && <Check aria-hidden="true" size={14} strokeWidth={2.25} />}
+          {status === 'refunded' && <Undo2 aria-hidden="true" size={14} strokeWidth={2.25} />}
           {statusWord}
         </span>
         <span className="rcp-sub">{[number, shortDay, time].filter(Boolean).join(' · ')}</span>
@@ -281,7 +289,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
       </span>
 
       {!online && (
-        <div className="rcp-note" role="status">
+        <div className="rcp-note" role="status" data-page-offline="">
           <WifiOff aria-hidden="true" size={20} strokeWidth={1.75} />
           <span>
             <b>{k('offline')}</b> {k('offlineDetail')}
@@ -293,7 +301,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
           <AlertCircle aria-hidden="true" size={20} strokeWidth={1.75} />
           <div>
             <b>{k('undelivered')}</b>
-            <p>{k('undeliveredDetail', { name: payer })}</p>
+            <p>{k(bounceKnown ? 'emailBounced' : 'undeliveredDetail', { name: payer })}</p>
           </div>
         </div>
       )}
@@ -372,7 +380,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
         <div className="touch:hidden">
           <div className="rcp-head">
           <div className="min-w-0 flex-1">
-            <h1 className="rcp-title">{k('title', { number })}</h1>
+            <h1 className="rcp-title" data-head-at-rest="">{k('title', { number })}</h1>
             <p>{k('payments')}</p>
           </div>
           <button type="button" className="rcp-headbtn" onClick={sharePdf}>
@@ -386,10 +394,12 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
         </div>
           </div>
       )}
-      {/* In the hand the title is the bar's, centred, as the frame draws it. */}
-      <div role="heading" aria-level={1} className={cn('mb-3 mt-3.5 text-center text-phone-body font-semibold leading-5.5 text-text-primary', !isPhone && 'hidden touch:block')}>
-        {k('title', { number })}
-      </div>
+      {/* A phone has no head band: the page holds the title where the frame draws it. An iPad's head holds it. */}
+      {isPhone && (
+        <div role="heading" aria-level={1} className="mb-3 mt-3.5 text-center text-phone-body font-semibold leading-5.5 text-text-primary">
+          {k('title', { number })}
+        </div>
+      )}
 
       {isPhone ? (
         <>
