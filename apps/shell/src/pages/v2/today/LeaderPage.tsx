@@ -115,7 +115,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   const href = useCallback<PlaceHref>((to, params) => {
     const drawn = (to === 'timetable/cover' && findCover) || (to === 'send-to-families/notice' && messageParents) || (to === 'exam' && assignWriters)
     // The By bill view isn't built yet, so the late invoices open on the Invoices list, narrowed to them.
-    const late = to === 'accounts/by-bill#late' && placed('accounts') ? '/finance/invoices?status=overdue' : null
+    const late = to === 'accounts/by-bill#late' && placed('accounts') ? '/finance/invoices?late=true' : null
     return placed(to, params) ?? late ?? (drawn ? '#' : null)
   }, [placed, findCover, messageParents, assignWriters])
   const check = usePermissionCheck()
