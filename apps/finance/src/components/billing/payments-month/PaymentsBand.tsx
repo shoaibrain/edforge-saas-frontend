@@ -168,6 +168,8 @@ export function PaymentsBand(p: PaymentsBandProps) {
       }
       lead={
         <MonthStrip
+          // Tighter than the kit's own padding, so the first row of the list stays above the fold at 1280×800.
+          className="pb-1 pt-0"
           months={months}
           value={picked?.key ?? null}
           onChange={p.onMonth}
