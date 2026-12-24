@@ -642,6 +642,15 @@ describe('The v2 frame (v2Frame): every role\'s places from the design, Calendar
     expect(row()).toHaveAttribute('data-dock', 'root')
   })
 
+  it('a principal on Finance, with no place lit, still has a dock that condenses on scroll (DK-4)', () => {
+    v2('/finance', PRINCIPAL)
+    renderDock()
+    const dock = screen.getByRole('navigation', { name: 'Main' })
+    expect(within(dock).queryByRole('link', { current: 'page' })).toBeNull()
+    scrollPane(300)
+    expect(row()).toHaveAttribute('data-condensed')
+  })
+
   it('a principal inside Academics: the Today circle, then Overview, Students, Classes, Exams', () => {
     v2('/academics/exams', PRINCIPAL)
     renderDock()
