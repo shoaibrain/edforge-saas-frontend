@@ -14,7 +14,8 @@
  * reads: each approved view's screen, its area's manifest, and (module "foundation") places, nav,
  * links, the kit, the tokens, the sample school and the two scripts that build the served site.
  * A view is approved unless it or its place is parked or held; a proposal view only when the lock
- * record's approvedKeys names it (<place>/<view>).
+ * record's approvedKeys names it (<place>/<view>). A view the record lists under
+ * notApprovedInThisVersion.keys (redrawn after its approval, waiting on a new yes) is left out too.
  *
  * map.json gets one capture per approved view and state, plus one per other persona, each with the
  * place's route and status "not built yet". A builder who builds a screen changes its captures to
@@ -100,12 +101,19 @@ export async function build(designDir, record, previousMap = { screens: {} }, pr
   const screens = {}
   const views = []
   const approvedKeys = new Set(record.approvedKeys ?? [])
+  // Views this version changed after Shoaib approved the earlier drawing: out of the lock until they say yes.
+  const notApproved = new Set(record.notApprovedInThisVersion?.keys ?? record.notApproved ?? [])
   const leftOut = []
+  const held = []
   const approvedProposals = []
   for (const place of [...places.places, ...places.kits]) {
     if (OUT_OF_LOCK.has(place.status)) continue
     for (const v of place.views) {
       if (OUT_OF_LOCK.has(v.status) || !v.path) continue
+      if (notApproved.has(`${place.id}/${v.id}`)) {
+        held.push(`${place.id}/${v.id}`)
+        continue
+      }
       // A proposal is approved only when the lock record names it (approvedKeys); any other stays out.
       if ((v.status === 'proposal' || place.status === 'proposal') && !approvedKeys.has(`${place.id}/${v.id}`)) {
         leftOut.push(`${place.id}/${v.id}`)
@@ -159,9 +167,9 @@ export async function build(designDir, record, previousMap = { screens: {} }, pr
 
   const lock = {
     $comment:
-      'The approved design the checks compare against (G-1), written by scripts/design-lock/v2.mjs from the foundation\'s lock record. design: the private design repository and the commit CI checks out; approvedProposals: the proposal views the record approves (any other proposal is left out). modules: per lane, the sha256 of each file the gate reads. Only these hashes live in this public repository; the files never do.',
+      'The approved design the checks compare against (G-1), written by scripts/design-lock/v2.mjs from the foundation\'s lock record. design: the private design repository and the commit CI checks out; approvedProposals: the proposal views the record approves (any other proposal is left out); notApproved: views this version changed that are not approved yet, left out like an unapproved proposal. modules: per lane, the sha256 of each file the gate reads. Only these hashes live in this public repository; the files never do.',
     version: 2,
-    design: { repo: record.repository, commit: record.commit, name: record.name, approvedProposals: approvedProposals.sort() },
+    design: { repo: record.repository, commit: record.commit, name: record.name, approvedProposals: approvedProposals.sort(), ...(held.length ? { notApproved: held.sort() } : {}) },
     modules: Object.fromEntries(Object.entries(modules).map(([k, m]) => [k, { tag: m.tag, files: Object.fromEntries(Object.entries(m.files).sort()) }])),
   }
   const map = {
@@ -171,7 +179,9 @@ export async function build(designDir, record, previousMap = { screens: {} }, pr
     personas: ROLES,
     screens: Object.fromEntries(Object.entries(screens).sort(([a], [b]) => a.localeCompare(b))),
   }
-  return { lock, map, views: views.length, leftOut }
+  const missing = [...notApproved].filter((k) => !held.includes(k))
+  if (missing.length) throw new Error(`v2: the lock record holds back ${missing.join(', ')}, which places.json does not list as a view`)
+  return { lock, map, views: views.length, leftOut, held }
 }
 
 async function main() {
@@ -186,7 +196,8 @@ async function main() {
   const record = JSON.parse(readFileSync(recordFile, 'utf8'))
   const previous = existsSync(MAP_FILE) ? JSON.parse(readFileSync(MAP_FILE, 'utf8')) : { screens: {} }
   const previousLock = existsSync(LOCK_FILE) ? JSON.parse(readFileSync(LOCK_FILE, 'utf8')) : { modules: {} }
-  const { lock, map, views, leftOut } = await build(design, record, previous, previousLock)
+  const { lock, map, views, leftOut, held } = await build(design, record, previous, previousLock)
+  if (held.length) console.log(`v2: ${held.length} view(s) changed in ${record.name} and not approved yet, left out: ${held.join(', ')}`)
   if (leftOut.length) console.log(`v2: ${leftOut.length} proposal view(s) not approved in ${record.name}, left out: ${leftOut.join(', ')}`)
   const files = [
     [LOCK_FILE, json(lock)],
@@ -215,6 +226,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
  */
 export async function expected(designDir, lockFile = LOCK_FILE) {
   const lock = JSON.parse(readFileSync(lockFile, 'utf8'))
-  const record = { repository: lock.design.repo, commit: lock.design.commit, name: lock.design.name, approvedKeys: lock.design.approvedProposals ?? [] }
+  const record = { repository: lock.design.repo, commit: lock.design.commit, name: lock.design.name, approvedKeys: lock.design.approvedProposals ?? [], notApproved: lock.design.notApproved ?? [] }
   return (await build(designDir, record)).map
 }
