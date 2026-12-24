@@ -1,0 +1,12 @@
+/*
+ * The field's words, drawn once (S1 story 4): label, "optional", help and error
+ * lines. Transcribed from the locked design kit (modules/shell kit.css "Fields":
+ * .fld > label, .opt, .fhelp, .ferr). The field box itself is the forms Input.
+ */
+@layer components {
+  .ef-fld-label { display: block; font-size: 13px; line-height: 18px; font-weight: 600; color: rgb(var(--text-secondary)); }
+  .ef-fld-label .opt { font-weight: 400; color: rgb(var(--text-tertiary)); }
+  .ef-fhelp { margin: 6px 0 0; font-size: 13px; line-height: 22px; color: rgb(var(--text-secondary)); }
+  .ef-ferr { margin: 6px 0 0; display: flex; gap: 6px; align-items: center; font-size: 13px; line-height: 22px; color: rgb(var(--state-danger-fg)); }
+  .ef-ferr svg { flex: none; width: 16px; height: 16px; }
+}
