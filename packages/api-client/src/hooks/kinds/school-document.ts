@@ -6,7 +6,10 @@ import type { AddRecordDocumentDto, AddRecordDocumentResponseDto, ExpiringDocume
 import { apiDelete, apiGet, apiPost } from '../../index'
 import { asStaff, seg, SLOW_MS, useKindRead, useKindWrite, withSchool, type Access, type Id, type KindRead } from './read'
 import { useOwnAccount } from './staff'
+import { store } from './store'
 import type { ExpiringPaper, NewPaperKind } from './unpublished'
+
+export { DocumentUploadError } from './store'
 
 /** Whose papers: a staff member's, a bus's, or the school's own when neither is named. An id that is named and not known yet asks nothing. */
 export interface PaperOwner {
@@ -55,20 +58,6 @@ export function useExpiringDocuments(schoolId: Id, withinDays = 60, { canRead }:
     fetch: () => apiGet<Omit<ExpiringDocumentsResponseDto, 'items'> & { items: ExpiringPaper[] }>('/academics/school-documents/expiring', { schoolId, withinDays }, asStaff),
     ready: !!schoolId, feature: 'acadRecordDocuments', canRead, staleTime: SLOW_MS,
   })
-}
-
-/** Storage refused the file, or the connection dropped (no status). */
-export class DocumentUploadError extends Error {
-  constructor(readonly status?: number) {
-    super(status ? `Storage refused the file (${status})` : 'The file did not reach storage')
-    this.name = 'DocumentUploadError'
-  }
-}
-
-/** The signed address carries its own permission, so this never goes through the API client. */
-async function store(uploadUrl: string, file: File): Promise<void> {
-  const response = await fetch(uploadUrl, { method: 'PUT', body: file, headers: { 'Content-Type': file.type } }).catch(() => undefined)
-  if (!response?.ok) throw new DocumentUploadError(response?.status)
 }
 
 type DocumentDetails = Omit<AddRecordDocumentDto, 'fileName' | 'fileType' | 'fileSize' | 'documentType'> & { documentType: AddRecordDocumentDto['documentType'] | NewPaperKind }
