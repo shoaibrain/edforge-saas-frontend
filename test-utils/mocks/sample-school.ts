@@ -28,7 +28,6 @@ import {
   staffDto,
   studentDto,
   workspaceSettingsDto,
-  studentNamed,
 } from '../fixtures/sample-school'
 import {
   SECTIONS,
@@ -61,7 +60,7 @@ import {
 } from '../fixtures/sample-school/day'
 import { MEETING_DAY, mayBook, mayCancel, meetingDays, meetingTimes, timeFor } from '../fixtures/sample-school/meetings'
 import { staffPapers } from '../fixtures/sample-school/papers'
-import { LESSONS, LEFT_ON, MONEY_TODAY, STUDENT_DAY } from '../fixtures/sample-school/drawn'
+import { LESSONS, LEFT_ON, MONEY_TODAY } from '../fixtures/sample-school/drawn'
 import { LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY } from '../fixtures/sample-school/money'
 import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
 import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt } from '../fixtures/sample-school/transport'
@@ -182,18 +181,7 @@ function paymentsSummary(from: string, to: string) {
     netCollected: total, totalRefunded: 0, totalCount: payments, truncated: false, generatedAt: SAMPLE.now.iso,
   }
 }
-const STAMPED = '2027-02-01T15:00:00.000Z'
 const lateBills = (): Pick<DashboardSummary, 'invoicesByStatus' | 'overdue' | 'truncated'> => ({ invoicesByStatus: { overdue: MONEY_TODAY.late.count }, overdue: MONEY_TODAY.late.amount, truncated: false })
-
-const ownSections = () => STUDENT_DAY.map((c, i) => ({ sectionId: `own-${i + 1}`, sectionName: c.subject, courseId: `own-course-${i + 1}`, courseName: c.subject, teacherName: c.teacher }))
-
-/** The design's two assignments due tomorrow, in the student's Science and English classes. */
-function dueSoon() {
-  return [['Science', 'Science lab write-up'], ['English', 'English reading, chapter 7']].flatMap(([subject, title], i) => {
-    const section = ownSections().find((s) => s.courseName === subject)
-    return section ? [{ itemId: `due-${i + 1}`, sectionId: section.sectionId, schoolId: SAMPLE.school.id, type: 'assignment', status: 'published', title, sortOrder: i, dueDate: '2027-02-11', createdAt: STAMPED }] : []
-  })
-}
 
 export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.iso }: SampleSchoolOptions = {}): HttpHandler[] {
   const students = SAMPLE.students
@@ -205,9 +193,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
   let trip = tripAt(now)
   let times = meetingTimes()
   let consent = me?.staffId && SAMPLE_ROUTES.some((r) => r.driverStaffId === me.staffId) ? consentOf(me.staffId) : null
-  // The one student who signs in (the design's Ethan Carter) sees their own record and classes only.
-  const self = persona === 'student' ? studentNamed('Ethan Carter') : null
-  const ownChildren = self ? new Set([self.id]) : persona === 'parent' ? new Set(SAMPLE.families.find((f) => f.guardians.some((g) => g.id === me?.guardianId))?.studentIds) : null
+  const ownChildren = persona === 'parent' ? new Set(SAMPLE.families.find((f) => f.guardians.some((g) => g.id === me?.guardianId))?.studentIds) : null
 
   const studentRows = (url: URL) => {
     const include = new Set(csv(url, 'include'))
@@ -221,22 +207,16 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
   const timetable = (url: URL, date: string) => {
     const q = url.searchParams
     const staffId = q.get('teacher') === 'me' ? me?.staffId ?? '' : q.get('staffId')
-    const studentId = q.get('studentId') ?? self?.id
-    const classId = studentId ? classOf.get(studentId) ?? '' : null
+    const classId = q.get('studentId') ? classOf.get(q.get('studentId')!) ?? '' : null
     const section = q.get('sectionId')
     const key = classId ? SAMPLE.classes.find((c) => c.id === classId)?.name : undefined
-    const periods = periodsOn(date).filter(
+    return periodsOn(date).filter(
       (p) =>
         (staffId === null || p.staff.some((t) => t.staffId === staffId) || p.cover?.substituteStaffId === staffId) &&
         (classId === null || p.sectionName === key) &&
         (!section || p.sectionId === section) &&
         (q.get('cover') !== 'needed' || !!p.coverNeeded),
     )
-    if (!self || studentId !== self.id) return periods
-    return periods.map((p) => {
-      const own = ownSections()[p.order - 1]
-      return own ? { ...p, sectionId: own.sectionId, courseName: own.courseName, room: STUDENT_DAY[p.order - 1].room, staff: [], cover: null } : p
-    })
   }
 
   const search = (find: (q: string, limit: number) => object) => ({ params, request }: { params: Record<string, unknown>; request: Request }) => {
@@ -329,16 +309,6 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get('/api/schools/:schoolId/search', search(schoolSearch.identity)),
     http.get('/api/finance/schools/:schoolId/search', (info) => (readsMoney(persona) ? search(schoolSearch.finance)(info) : refused('SEARCH_NOT_PERMITTED'))),
 
-    http.get(`${A}/students/:studentId/sections`, ({ params, request }) =>
-      self && params.studentId === self.id
-        ? HttpResponse.json(ownSections())
-        : notFound(new URL(request.url).pathname)),
-    http.get(`${A}/classwork`, ({ request }) => {
-      const url = new URL(request.url)
-      if (!self) return notFound(url.pathname)
-      const sectionId = url.searchParams.get('sectionId')
-      return HttpResponse.json({ sectionId, topics: [], items: dueSoon().filter((i) => i.sectionId === sectionId) })
-    }),
     http.get(`${A}/courses`, ({ request }) => HttpResponse.json(page(LESSONS.map(courseDto), new URL(request.url), 200))),
     http.get(`${A}/sections`, ({ request }) => {
       const url = new URL(request.url)

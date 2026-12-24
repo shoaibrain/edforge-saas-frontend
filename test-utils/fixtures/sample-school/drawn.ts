@@ -109,17 +109,6 @@ export const LESSONS: readonly DrawnLesson[] = [
   { classKey: '12B', subject: 'Science', area: 'science', teacher: 'Rebecca Sanders', meets: daily(4) },
   { classKey: '6A', subject: 'Art', area: 'arts', teacher: 'Paige Lawson', meets: [[3, 2]] },
 ]
-/** The signed-in student's own day, period by period, as their Today draws it (the class timetable above holds only the lessons staff screens name). */
-export const STUDENT_DAY = [
-  { subject: 'Math', teacher: 'Claire Greene', room: 'Room 203' },
-  { subject: 'History', teacher: 'Paul Rivera', room: 'Room 205' },
-  { subject: 'Spanish', teacher: 'Brenda Shepherd', room: 'Room 207' },
-  { subject: 'Science', teacher: 'Walter Lawson', room: 'Science lab' },
-  { subject: 'English', teacher: 'Angelina Turner', room: 'Room 203' },
-  { subject: 'Computing', teacher: 'Dominic Cooper', room: 'Room 203' },
-  { subject: 'Music', teacher: 'Kyle Lindgren', room: 'Room 203' },
-  { subject: 'Art', teacher: 'Paige Lawson', room: 'Room 203' },
-] as const
 /** Today's covers, as Today and Staff draw them. */
 export const COVERS = [
   { classKey: '5A', subject: 'Spanish', period: 1, away: 'Allison Porter', by: 'Kyle Lindgren' },
