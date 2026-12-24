@@ -168,7 +168,7 @@ export function pageFiles() {
       // the wrapper itself (it picks the page by role), counted like a layout.
       const v2 = place ? join(dirname(file), 'pages/v2', place, 'index.tsx') : null
       const wrap = wrapper && importOf.has(wrapper) ? resolveImport(file, importOf.get(wrapper)) : null
-      pages.set(shape(route), { router, files: [own, ...(v2 && existsSync(v2) ? [v2] : []), wrap, ...layoutFiles].filter(Boolean) })
+      pages.set(shape(route), { router, place: place ?? null, files: [own, ...(v2 && existsSync(v2) ? [v2] : []), wrap, ...layoutFiles].filter(Boolean) })
     }
     layoutsOf.set(router, layoutFiles)
   }
@@ -231,8 +231,75 @@ function privateFiles(component, pages) {
   return new Set([...closure(component)].filter((f) => reachCount.get(f) === 1 && /^apps\//.test(rel(f))))
 }
 
+/**
+ * What a place's v2 page is built for (pages/v2/<place>/roles.ts): `roles`, the roles PlacePage shows it to
+ * (any other role sees the old page), and `units`, each screen id the page draws for a role (its own view,
+ * a panel it opens, a view by school state) with the roles it is switched on for. A unit is one screen for
+ * one role, with all its states and devices. With no `units`, every screen at the route is on for every role.
+ */
+export function placeContract(place) {
+  const file = join(ROOT, 'apps/shell/src/pages/v2', place, 'roles.ts')
+  if (!existsSync(file)) return { roles: [], units: null }
+  const src = readFileSync(file, 'utf8')
+  const list = (text) => [...(text ?? '').matchAll(/['"]([a-z0-9-]+)['"]/g)].map((m) => m[1])
+  const roles = list(/\broles\b[^=]*=\s*\[([^\]]*)\]/.exec(src)?.[1])
+  const body = /\bunits\b[^=]*=\s*\{([\s\S]*?)\}\s*(?:as\s+const\s*)?(?:;|$)/m.exec(src)?.[1]
+  if (body === undefined) return { roles, units: null }
+  const units = {}
+  for (const m of body.matchAll(/['"]?([a-z0-9-]+)['"]?\s*:\s*\[([^\]]*)\]/g)) units[m[1]] = list(m[2])
+  return { roles, units }
+}
+
+/** Whether the capture's unit (its screen, for its role) is switched on in the place's v2 page. */
+function unitOn(contract, id, persona) {
+  if (!contract.roles.includes(persona)) return false
+  if (!contract.units) return true
+  return (contract.units[id.split('--')[0]] ?? []).includes(persona)
+}
+
+function pageOf(pages, route) {
+  return pages.get(route) ?? [...pages.entries()].find(([r]) => new RegExp(`^${r.split('$').map((part) => part.replace(/[.*+?^{}()|[\]\\]/g, '\\$&')).join('[^/]+')}$`).test(route))?.[1]
+}
+
+/**
+ * A place route draws its v2 page's units for the roles they are on for, and the old page otherwise. A unit
+ * is either on and every capture of it mapped (scored at the pass mark), or off with every capture still
+ * "not built yet" (offUnits lists those a live role could reach, for the gate to prove they still don't show).
+ */
+export function roleProblems(map, contractOf = placeContract) {
+  const pages = pageFiles()
+  const out = []
+  for (const [id, e] of Object.entries(map.screens)) {
+    if (!e.route || !e.persona || e.route.startsWith('/dev/') || goldenKey(id)) continue
+    const page = pageOf(pages, shape(e.route.split('?')[0]))
+    if (!page?.place) continue
+    const c = contractOf(page.place)
+    const on = unitOn(c, id, e.persona)
+    const built = e.status !== 'not built yet'
+    const where = `pages/v2/${page.place}/roles.ts`
+    if (on && !built) out.push(`${id}: ${id.split('--')[0]} is on for ${e.persona} in ${where}, but this capture is "not built yet". Map every state and device of the unit, or switch it off`)
+    if (built && !on) out.push(`${id}: mapped, but ${id.split('--')[0]} is not on for ${e.persona} in ${where}, so ${e.route} doesn't draw it from the v2 page`)
+    if (c.units) for (const unit of Object.keys(c.units)) if (!Object.keys(map.screens).some((k) => k.split('--')[0] === unit)) out.push(`${where}: unit ${unit} is no screen id in map.json`)
+  }
+  return [...new Set(out)]
+}
+
+/** Captures of units switched off for a role the place's v2 page is shown to: the page must not draw them yet. */
+export function offUnits(map, contractOf = placeContract) {
+  const pages = pageFiles()
+  return Object.entries(map.screens)
+    .filter(([id, e]) => e.route && e.persona && !goldenKey(id) && e.status === 'not built yet')
+    .filter(([id, e]) => {
+      const page = pageOf(pages, shape(e.route.split('?')[0]))
+      if (!page?.place) return false
+      const c = contractOf(page.place)
+      return c.roles.includes(e.persona) && !unitOn(c, id, e.persona)
+    })
+    .map(([id]) => id)
+}
+
 /** map.json capture ids reached by `changed` (repo-relative paths), each with its chain. */
-export function reached(changed, map) {
+export function reached(changed, map, contractOf = placeContract) {
   const { code, everywhere } = inputs(changed)
   if (everywhere.length) {
     return Object.entries(map.screens)
@@ -247,13 +314,16 @@ export function reached(changed, map) {
   for (const [id, e] of Object.entries(map.screens)) {
     if (!e.route || (e.route.startsWith('/dev/') && !goldenKey(id))) continue
     const route = shape(e.route.split('?')[0])
-    const page = pages.get(route) ?? [...pages.entries()].find(([r]) => new RegExp(`^${r.split('$').map((part) => part.replace(/[.*+?^{}()|[\]\\]/g, '\\$&')).join('[^/]+')}$`).test(route))?.[1]
+    const page = pageOf(pages, route)
     if (!page) continue
     if (e.status === 'not built yet') {
       // Not built to its frame yet: only a change to the page's own files counts (the route's component,
       // its folder under pages/, routes/ or features/, and any app file only this page imports), so a
       // kit change doesn't hold every unbuilt page, but reshaping one through its components does.
-      const own = page.files.filter((f) => /\/src\/(pages|routes|features)\//.test(f)).flatMap((f) => [f, ...(/\/src\/(pages|routes|features)\/[^/]+\//.test(f) ? [dirname(f) + '/'] : [])])
+      // A unit switched off is drawn by the old page, or not at all (roleProblems and offUnits hold roles.ts
+      // to that), so the v2 folder is not its own: the page being built for other units doesn't hold it.
+      const v2dir = page.place && !unitOn(contractOf(page.place), id, e.persona) ? join(ROOT, 'apps/shell/src/pages/v2', page.place) + '/' : null
+      const own = page.files.filter((f) => /\/src\/(pages|routes|features)\//.test(f) && !(v2dir && f.startsWith(v2dir))).flatMap((f) => [f, ...(/\/src\/(pages|routes|features)\/[^/]+\//.test(f) ? [dirname(f) + '/'] : [])])
       const priv = privateFiles(page.files[0], pages)
       const hit = [...targets].find((t) => priv.has(t) || own.some((o) => (o.endsWith('/') ? t.startsWith(o) : t === o)))
       if (hit) out.push({ id, unbuilt: true, chain: [relative(ROOT, hit), `the page of ${e.route}, not built to its design 2 frame yet`] })
