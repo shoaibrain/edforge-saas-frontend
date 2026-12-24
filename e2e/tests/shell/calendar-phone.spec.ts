@@ -76,6 +76,13 @@ test.describe('Calendar on a phone — Day and Year', () => {
     await expect(page).toHaveURL(/view=day/)
     await expect(page.getByRole('region', { name: /^\w+day \d+ \w+ \d{4}$/ })).toBeVisible()
     await expectNoHorizontalOverflow(page)
+    // Scrolled, the view switch sticks under the bar and takes the scroll edge (data-ef-band); the pane still never scrolls sideways.
+    const scrolls = await page.locator('#main-content').evaluate((el) => {
+      el.scrollTo(0, el.scrollHeight)
+      return el.scrollHeight - el.clientHeight > 120
+    })
+    if (scrolls) await expect(page.locator('[data-ef-band]')).toHaveCount(1)
+    await expectNoHorizontalOverflow(page)
   })
 
   test('the month title opens the Year; a month card opens that month @phone', async ({ page }) => {
