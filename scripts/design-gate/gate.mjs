@@ -365,6 +365,7 @@ if (!STATIC) {
       else if (e.route.startsWith('/dev/')) lines.push(`${e.key}: route ${e.route} is a dev fixture, not the screen`)
       for (const [p, st] of Object.entries(e.as ?? {})) if (st === 'not built yet') lines.push(`${e.key}@${p}: not captured (its "as" status for ${p} is "not built yet")`)
       if (e.score === false && e.state !== 'loading') lines.push(`${e.key}: "score": false is only for a loading state; this capture draws ${e.state ?? 'default'} and must be scored`)
+      if (e.held && (!['saving', 'sending'].includes(e.state) || !e.steps?.length)) lines.push(`${e.key}: "held": true is only for a saving or sending state reached by steps`)
       if (e.school !== 'review') lines.push(`${e.key}: set "school": "review" so the capture runs on the review school`)
       if ((e.gaps ?? []).length > GAP_MAX_COUNT) lines.push(`${e.key}: ${e.gaps.length} gap masks; at most ${GAP_MAX_COUNT} per state`)
       for (const g of e.gaps ?? []) {
