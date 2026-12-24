@@ -89,7 +89,7 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
   const asks = failed || recording
   // On an iPad the dock carries Record leave, except under an error, where the header does.
   const offDock = device === 'ipad' && failed
-  useDockPlace({ shape: 'list', kind: 'Leave', asks, jobs: canDecideLeave && !offDock ? { 'Record leave': { onPress: record, icon: Plus } } : {} })
+  useDockPlace({ shape: 'list', kind: 'Leave', asks, jobs: canDecideLeave && !offDock && online ? { 'Record leave': { onPress: record, icon: Plus } } : {} })
 
   const sub =
     failed || loading || nothing
@@ -113,7 +113,7 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
     }
     const notes = (
       <>
-        {!online && read.asOf && <OfflineLine offline savesHere={false} className="mb-3" asOf={formatSchoolTime(new Date(read.asOf), { language: i18n.language })} />}
+        {!online && read.asOf && <OfflineLine offline savesHere={false} note={t('leaveBoard.offline')} className="mb-3" asOf={formatSchoolTime(new Date(read.asOf), { language: i18n.language })} />}
         {read.truncated && <InlineAlert variant="warning" className="mb-5">{t('leaveBoard.truncated')}</InlineAlert>}
       </>
     )
@@ -155,7 +155,7 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
   }
 
   const action = canDecideLeave && !phone && (device === 'desktop' || offDock) && !recording && (
-    <button type="button" className={cn('mt-3', asks ? QUIET_BUTTON : 'ef-btn filled')} onClick={record}>
+    <button type="button" className={cn('mt-3', asks ? QUIET_BUTTON : 'ef-btn filled')} aria-disabled={!online || undefined} onClick={online ? record : undefined}>
       <Plus aria-hidden="true" />
       {t('leaveBoard.record.open')}
     </button>

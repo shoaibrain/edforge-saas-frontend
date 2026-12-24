@@ -87,7 +87,7 @@ export function StudentLeave({ schoolId, whose }: { schoolId: string; whose: Who
 
   // Recording leave for a student has no drawn form yet, so neither button opens anything.
   const recordButton = (label: string, look: string) => (
-    <button type="button" className={`ef-btn touch:text-base touch:leading-5.5 ${look}`}>
+    <button type="button" aria-disabled={!online || undefined} className={`ef-btn touch:text-base touch:leading-5.5 ${look}`}>
       <Plus aria-hidden="true" />
       {label}
     </button>
@@ -103,7 +103,7 @@ export function StudentLeave({ schoolId, whose }: { schoolId: string; whose: Who
         </div>
       )
     }
-    const offline = !online && time && <OfflineLine offline savesHere={false} className="mb-3" asOf={time} />
+    const offline = !online && time && <OfflineLine offline savesHere={false} note={t('leaveBoard.offline')} className="mb-3" asOf={time} />
     if (nothing && !search.month) {
       return (
         <>

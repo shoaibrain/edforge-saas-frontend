@@ -275,12 +275,13 @@ describe('states', () => {
     expect(screen.queryByText(/waiting|away today/)).toBeNull()
   })
 
-  it('offline: says when it was read', async () => {
+  it('offline: says when it was read and that leave cannot be changed, and Record leave is off', async () => {
     net.online = false
     open('Principal')
     await section(/^Waiting for you/)
-    expect(screen.getByText(/^As of .* · offline$/)).toBeInTheDocument()
+    expect(screen.getByText(/^As of .* · offline · leave can’t be changed until you’re back$/)).toBeInTheDocument()
     expect(screen.queryByText(/save on this phone/)).toBeNull()
+    for (const b of screen.queryAllByRole('button', { name: 'Record leave' })) expect(b).toHaveAttribute('aria-disabled', 'true')
   })
 
   it('many waiting: the oldest three, and a line that says how many there are', async () => {

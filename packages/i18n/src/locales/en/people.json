@@ -1365,6 +1365,7 @@
     "error": "Couldn't load People"
   },
   "leaveBoard": {
+    "offline": "leave can’t be changed until you’re back",
     "phone": {
       "approve": "Approve leave",
       "turnDownNote": "Turning down asks for a reason to tell {{name}}.",
