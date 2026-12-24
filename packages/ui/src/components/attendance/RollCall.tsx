@@ -148,6 +148,10 @@ export interface RollCallProps {
    * the others, and a saved row with no reason to give (a reason would mark them absent).
    */
   showNotMarked?: boolean
+  /** Nothing to save yet: the everyday Save is drawn off and does nothing. */
+  saveBlocked?: boolean
+  /** The empty tray's "Tap the face of anyone who is missing"; off where a tap does not mark someone missing. @default true */
+  trayHint?: boolean
   /** Adds "Clear saved mark" to the menu of the seats in `clearable`; the menu then names the person and ticks their mark. */
   onClear?: (personId: string) => void
   clearable?: ReadonlySet<string>
@@ -214,6 +218,8 @@ export function RollCall({
   viewSwitch = true,
   readOnly = false,
   showNotMarked = false,
+  saveBlocked = false,
+  trayHint = true,
   onClear,
   clearable,
   cameInAction = true,
@@ -381,7 +387,7 @@ export function RollCall({
   const reasonId = useRef(`ef-att-reason-${Math.random().toString(36).slice(2)}`).current
 
   const save = () => {
-    if (blocked || saving) return
+    if (blocked || saving || saveBlocked) return
     if (safety && count.absent > 0) return setConfirmMissing(true)
     onSave()
   }
@@ -522,7 +528,7 @@ export function RollCall({
               ))}
             </div>
           )}
-          <Tray inert={saving} entries={notHere} notMarked={notMarked} names={names} wordFor={wordFor} num={num} flyFrom={flyFrom} onUndo={undo} onCameIn={cameInAction ? cameIn : undefined} t={t} />
+          <Tray inert={saving} entries={notHere} notMarked={notMarked} names={names} wordFor={wordFor} num={num} flyFrom={flyFrom} onUndo={undo} onCameIn={cameInAction ? cameIn : undefined} trayHint={trayHint} t={t} />
         </>
       )}
 
@@ -624,7 +630,7 @@ export function RollCall({
                     {t('attendanceRoll.cancel')}
                   </button>
                 )}
-                <button type="button" className="ef-btn filled" onClick={save} aria-busy={saving || undefined} aria-disabled={saving || undefined}>
+                <button type="button" className={cn('ef-btn filled', saveBlocked && 'cursor-not-allowed opacity-50')} onClick={save} aria-busy={saving || undefined} aria-disabled={saving || saveBlocked || undefined}>
                   {saving ? (
                     t('attendanceRoll.saving')
                   ) : (
@@ -1033,6 +1039,7 @@ interface TrayProps {
   /** While saving, the tray stops taking taps like the seats (T-1). */
   inert?: boolean
   t: Translate
+  trayHint: boolean
 }
 
 function Tray({ entries, notMarked, inert, ...part }: TrayProps) {
@@ -1070,6 +1077,7 @@ function TrayPart({
   flyFrom,
   onUndo,
   onCameIn,
+  trayHint,
   t,
 }: Omit<TrayProps, 'notMarked' | 'inert'> & { id: string; title: string }) {
   return (
@@ -1081,7 +1089,7 @@ function TrayPart({
         <span className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{entries.length ? num.format(entries.length) : t('attendanceRoll.nobodyYet')}</span>
       </div>
       <div className="flex min-h-11 flex-wrap items-start gap-x-4 gap-y-3 px-1 pb-3.5 pt-2">
-        {entries.length === 0 && <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{t('attendanceRoll.trayHint')}</p>}
+        {entries.length === 0 && trayHint && <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{t('attendanceRoll.trayHint')}</p>}
         {entries.map((entry) => {
           const state = seatStateOf(entry)
           return (
