@@ -10,6 +10,7 @@ import { useState } from 'react'
 import { apiGet, apiPost, apiPut } from '@edforge/api-client'
 import { IDEMPOTENCY_HEADER, IdempotencyKeys } from '@edforge/api-client/idempotency'
 import { given, metaFor, seg, useKindRead, useKindWrite, type Access, type Id, type KindRead } from '@edforge/api-client/hooks'
+import type { BilledTwiceDecisionInput, BilledTwiceDecisionListResponse, BilledTwiceDecisionView, DraftDuplicatesResponse } from '@aibrains/shared-types'
 import type { DashboardSummary, InitiatePaymentResponse, PaymentGateway, VerifyPaymentResponse } from '@edforge/types'
 import { getDashboardSummary } from '../services/payments.service'
 import { gatewayKeys } from './usePaymentGateways'
@@ -78,82 +79,22 @@ export interface DraftRun {
   academicYear?: string
 }
 
-interface BillOfFee {
-  invoiceId: string
-  invoiceNumber: string
-  status: string
-  /** What this bill charges for the fee, not the bill's total. */
-  amount: number
-}
-
-export interface DraftDuplicate {
-  studentId: string
-  studentName: string
-  familyId?: string
-  feeStructureId: string
-  feeName: string
-  reason: 'same_period' | 'one_time_repeat'
-  billingPeriod?: string
-  /** The drafts that would charge the fee again. */
-  draftInvoices: BillOfFee[]
-  clashingInvoices: BillOfFee[]
-  keepInvoiceId: string
-  extraAmount: number
-}
-
-export interface DraftDuplicates {
-  schoolId: string
-  gradeLevel: string
-  billingPeriod: string
-  draftCount: number
-  studentCount: number
-  familyCount: number
-  /** False when families couldn't be read: `familyCount` then counts each student as one. */
-  familiesKnown: boolean
-  pairCount: number
-  extraAmount: number
-  items: DraftDuplicate[]
-  /** Only part of the bills was read, so an empty list does not mean there are none. */
-  truncated: boolean
-}
-
 export function useDraftDuplicates(schoolId: Id, run: DraftRun, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: billingToolKeys.draftDuplicates(schoolId, run),
-    fetch: () => apiGet<DraftDuplicates>(`${base(schoolId)}/invoices/draft-duplicates`, given(run), quiet),
+    fetch: () => apiGet<DraftDuplicatesResponse>(`${base(schoolId)}/invoices/draft-duplicates`, given(run), quiet),
     ready: !!schoolId && !!run.gradeLevel && !!run.billingPeriod, canRead, staleTime: 0, awaitsRelease: true,
   })
 }
 
 // ── Decisions on bills that charged a fee twice (#2362): PR 2416 at 217312629b0cda734b8691f440a7744d5bf90369 ──
 
-export interface BilledPair {
-  studentId: string
-  feeStructureId: string
-  invoiceIds: string[]
-}
-
-export interface BilledTwiceDecision extends BilledPair {
-  pairKey: string
-  schoolId: string
-  decision: 'keep_both' | 'void_requested'
-  /** `waiting`: the principal has not decided the void. */
-  state: 'settled' | 'waiting'
-  reason: string
-  voidInvoiceId: string | null
-  voidRequestId: string | null
-  decidedBy: string
-  decidedByRole: string | null
-  decidedAt: string
-  version: number
-}
-
-export type DecideBilledTwice = BilledPair & { reason: string } & ({ decision: 'keep_both' } | { decision: 'void_requested'; voidInvoiceId: string })
+export type BilledPair = Pick<BilledTwiceDecisionInput, 'studentId' | 'feeStructureId' | 'invoiceIds'>
 
 export function useBilledTwiceDecisions(schoolId: Id, { studentId, canRead }: Access & { studentId?: string } = {}) {
   return useKindRead({
     queryKey: billingToolKeys.decisions(schoolId, studentId),
-    fetch: () => apiGet<{ items: BilledTwiceDecision[]; truncated: boolean }>(`${base(schoolId)}/billed-twice/decisions`, given({ studentId }), quiet),
+    fetch: () => apiGet<BilledTwiceDecisionListResponse>(`${base(schoolId)}/billed-twice/decisions`, given({ studentId }), quiet),
     ready: !!schoolId, canRead, awaitsRelease: true,
   })
 }
@@ -161,7 +102,7 @@ export function useBilledTwiceDecisions(schoolId: Id, { studentId, canRead }: Ac
 const pairId = ({ studentId, feeStructureId, invoiceIds }: BilledPair) => JSON.stringify([studentId, feeStructureId, [...new Set(invoiceIds)].sort()])
 
 /** The decision about exactly these bills. A third bill makes it a new pair, so an old answer never hides it. */
-export function decisionFor(decisions: readonly BilledTwiceDecision[], pair: BilledPair): BilledTwiceDecision | undefined {
+export function decisionFor(decisions: readonly BilledTwiceDecisionView[], pair: BilledPair): BilledTwiceDecisionView | undefined {
   const wanted = pairId(pair)
   return decisions.find((decision) => pairId(decision) === wanted)
 }
@@ -169,7 +110,7 @@ export function decisionFor(decisions: readonly BilledTwiceDecision[], pair: Bil
 /** Records the decision only. It never cancels a bill: the principal decides that. */
 export function useDecideBilledTwice(schoolId: Id) {
   const send = useKeyedSend()
-  return useKindWrite((body: DecideBilledTwice) => send<BilledTwiceDecision>(`${base(schoolId)}/billed-twice/decisions`, body), [['billed-twice', schoolId], ['approvals-inbox']])
+  return useKindWrite((body: BilledTwiceDecisionInput) => send<BilledTwiceDecisionView>(`${base(schoolId)}/billed-twice/decisions`, body), [['billed-twice', schoolId], ['approvals-inbox']])
 }
 
 // ── Still owed, by class (#2365): PR 2415 at ffe49a022cf8507afa6e46df3bdca9ba05deff83 ──

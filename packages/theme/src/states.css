@@ -24,9 +24,10 @@
   .ef-btn.plain:hover { background: rgb(var(--tint-soft)); color: rgb(var(--tint-ink)); }
   .ef-btn[disabled], .ef-btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; transform: none; }
   .ef-btn.touch { min-height: var(--tap-min); font-size: 16px; }
-  @media (max-width: 1023px), (pointer: coarse) { :is(.ef-state, .ef-blockerr, .ef-savebar) .ef-btn { min-height: var(--tap-min); font-size: 16px; } }
+  @media (max-width: 1023px), (pointer: coarse) { :is(.ef-state, .ef-blockerr, .ef-savebar) .ef-btn { min-height: var(--tap-min); } :is(.ef-state, .ef-savebar) .ef-btn { font-size: 16px; } }
   .ef-spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: ef-spin .8s linear infinite; }
   @keyframes ef-spin { to { transform: rotate(360deg); } }
+  @keyframes ef-breathe { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, rgb(var(--state-success-mark)) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 7px transparent; } }
   @media (prefers-reduced-motion: reduce) {
     .ef-btn { transition: background-color var(--duration-fast) var(--ease-out); }
     .ef-btn:active { transform: none; }
@@ -107,7 +108,7 @@
   .ef-readonly > svg { width: 18px; height: 18px; stroke-width: 1.75; flex: none; }
 
   /* The save bar (BB-2): flat on the foot of the screen, on its own scroll edge, the outcome beside one filled button. */
-  .ef-savebar, .ef-state, .ef-blockerr, .ef-skrows { font-size: 14px; line-height: 22px; }
+  .ef-savebar, .ef-state, .ef-skrows { font-size: 14px; line-height: 22px; }
   .ef-savebar { position: fixed; z-index: 9; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 12px; padding: 10px 16px 30px; }
   .ef-savebar::before {
     content: ""; position: absolute; left: 0; right: 0; bottom: 0; top: -20px; z-index: -1; pointer-events: none;
@@ -118,6 +119,13 @@
   .ef-savebar .sum { flex: 1; min-width: 0; font-size: 14px; line-height: 18px; color: rgb(var(--text-secondary)); font-variant-numeric: tabular-nums; margin: 0; }
   .ef-savebar .sum b { color: rgb(var(--text-primary)); }
   .ef-savebar .sum small { display: block; font-size: 12px; font-weight: 400; color: rgb(var(--text-secondary)); }
+  /* A save that failed in a sheet's or panel's foot, said above the button that retries (FR-4; kit shell.css
+     .panel-f .sum.sum-bad). On a phone the line sits on glass (kit .d-phone .sum.sum-bad). */
+  .ef-foot-bad { margin: 0; display: flex; align-items: flex-start; gap: 6px; font-size: 14px; line-height: 20px; color: rgb(var(--state-danger-fg)); }
+  .ef-foot-bad b { font-weight: 600; color: inherit; }
+  .ef-foot-bad > svg { flex: none; width: 18px; height: 18px; stroke-width: 1.75; margin-top: 2px; }
+  .ef-foot-bad.ef-glass { box-sizing: border-box; padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); }
+
   /* A save that failed, said beside its button (FR-4, kit EdShell.saveFail). */
   .ef-savebar .sum.sum-bad, .ef-savebar .sum.sum-bad b { color: rgb(var(--state-danger-fg)); }
   .ef-savebar .sum.sum-bad { display: flex; align-items: flex-start; gap: 6px; }
@@ -152,5 +160,5 @@
 }
 
 /* The dock lead is clear glass without the glass edge (rollcall 2.0.2). Outside
-   the layer, because .ef-glass-clear is unlayered. */
-.ef-savebar > .circ.ef-glass-clear { border: 0; }
+   the layer, because .ef-glass-clear-control is unlayered. */
+.ef-savebar > .circ.ef-glass-clear-control { border: 0; }

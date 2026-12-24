@@ -6,11 +6,11 @@
  * from it. Folded, the rail draws the same places without the pages.
  */
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { initI18n } from '@edforge/i18n'
 
-const state = vi.hoisted(() => ({ path: '/home', user: null as Record<string, unknown> | null, counts: {} as Record<string, number>, v2: false }))
+const state = vi.hoisted(() => ({ path: '/home', user: null as Record<string, unknown> | null, counts: {} as Record<string, number>, needs: new Map<string, number>(), v2: false }))
 
 vi.mock('@tanstack/react-router', () => ({
   // As the router does: any link to the current URL comes back marked as the page.
@@ -24,6 +24,7 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 // The badges' counts, as the cache would hold them (S7-09).
 vi.mock('../../../hooks/useDockCounts', () => ({ useDockCounts: () => state.counts }))
+vi.mock('../../../hooks/useV2Needs', () => ({ useV2Needs: () => state.needs }))
 vi.mock('../../../stores/auth.store', () => ({ useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: state.user }) }))
 vi.mock('../../../stores/app.store', () => ({ useAppStore: (selector: (s: unknown) => unknown) => selector({ activeSchoolId: 'school-1' }) }))
 vi.mock('../../../hooks/useSecureNavItems', () => ({ useSecureNavGroups: (groups: unknown) => groups }))
@@ -39,7 +40,7 @@ const ADMIN = { name: 'Asha Thapa', globalRole: 'TenantAdmin', assignments: {} }
 const at = (role: string) => ({ name: 'Ramesh Adhikari', globalRole: 'StandardUser', assignments: { 'school-1': role } })
 
 function sidebar(path: string, user: Record<string, unknown>, counts: Record<string, number> = {}, folded = false, v2 = false) {
-  Object.assign(state, { path, user, counts, v2 })
+  Object.assign(state, { path, user, counts, needs: new Map(), v2 })
   const { container } = render(<Sidebar folded={folded} />)
   return container.querySelector('aside') as HTMLElement
 }
@@ -61,7 +62,7 @@ describe('the persona places', () => {
     expect(lit(side)).toEqual(['Today'])
     expect(side.querySelectorAll('.sep')).toHaveLength(1)
     expect(side.querySelector('[data-school-head]')).not.toBeNull()
-    expect(screen.getByRole('button', { name: 'Your account, Asha Thapa' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Your account, Asha Thapa, \S/ })).toBeInTheDocument()
   })
 
   it("draws EdForge's own glyphs, filled where you are (DK-14)", () => {
@@ -187,13 +188,26 @@ describe('the v2 frame: the design 2.0.2 places (places/nav.json, app/host.js si
   const main = (side: HTMLElement) => Array.from(side.querySelectorAll('nav[aria-label="Main"] > a.sb')).map(name)
   const under = (side: HTMLElement) => Array.from(side.querySelectorAll(':scope > a.sb')).map(name)
 
-  it("admin: the dock's places and Academics in the Main list, Settings under the line; Today lit", () => {
+  it('figures stay on the lit and the open place; a module\'s pages and the old leads draw none', () => {
+    const figures = (side: Element) => Array.from(side.querySelectorAll('[data-sidebar-badge]')).map((b) => [b.closest('a')!.getAttribute('data-sidebar-item'), b.textContent])
+    const user = at('Principal')
+    // The old places' counts would badge Academics and Finance; this frame reads none of them.
+    Object.assign(state, { path: '/people/staff', user, v2: true, counts: { classesNotMarked: 6, accountsOverdue30: 3 }, needs: new Map([['people', 3]]) })
+    const side = render(<Sidebar />).container
+    expect(figures(side)).toEqual([['people', '3']])
+    expect(side.querySelector('a.sub2[aria-current="page"]')).not.toBeNull()
+    cleanup()
+    state.path = '/home'
+    expect(figures(render(<Sidebar />).container)).toEqual([['people', '3']])
+  })
+
+  it("admin: the dock's places in the Main list, Calendar and Settings under the line; Today lit", () => {
     const side = v2('/home', ADMIN)
-    expect(main(side)).toEqual(['Today', 'People', 'Finance', 'Calendar', 'Academics'])
-    expect(under(side)).toEqual(['Settings'])
+    expect(main(side)).toEqual(['Today', 'Academics', 'People', 'Finance'])
+    expect(under(side)).toEqual(['Calendar', 'Settings'])
     expect(lit(side)).toEqual(['Today'])
     expect(side.querySelectorAll('.sep')).toHaveLength(1)
-    expect(screen.getByRole('button', { name: 'Your account, Asha Thapa' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Your account, Asha Thapa, \S/ })).toBeInTheDocument()
   })
 
   it('principal: Finance under its places; on Students, Academics opens with its pages and Students lit', () => {
@@ -205,11 +219,11 @@ describe('the v2 frame: the design 2.0.2 places (places/nav.json, app/host.js si
     expect(side.querySelector('a.sub2[aria-current="page"]')).toHaveAttribute('data-sidebar-item', 'students')
   })
 
-  it("admin on Students: Academics isn't one of the dock's modules, so nothing opens and nothing is lit", () => {
+  it('admin on Students: Academics opens with its pages and Students lit', () => {
     const side = v2('/academics/students', ADMIN)
-    expect(open(side)).toEqual([])
-    expect(pages(side)).toEqual([])
-    expect(lit(side)).toEqual([])
+    expect(open(side)).toEqual(['Academics'])
+    expect(pages(side).slice(0, 4)).toEqual(['Overview', 'Students', 'Classes', 'Exams'])
+    expect(lit(side)).toEqual(['Students'])
   })
 
   it('vice principal: no Finance', () => {
@@ -233,7 +247,7 @@ describe('the v2 frame: the design 2.0.2 places (places/nav.json, app/host.js si
   it('nurse, counselor and staff each get Settings; a place with no page on uat yet is not drawn', () => {
     expect([main(v2('/home', at('Nurse'))), under(v2('/home', at('Nurse')))]).toEqual([['Today', 'Students', 'Calendar'], ['Settings']])
     expect([main(v2('/home', at('Counselor'))), under(v2('/home', at('Counselor')))]).toEqual([['Today', 'Students', 'Calendar'], ['Settings']])
-    expect([main(v2('/home', at('Staff'))), under(v2('/home', at('Staff')))]).toEqual([['Today', 'Leave', 'Calendar', 'People'], ['Settings']])
+    expect([main(v2('/home', at('Staff'))), under(v2('/home', at('Staff')))]).toEqual([['Today', 'Calendar', 'People'], ['Settings']])
   })
 
   it('Calendar sits in the Main list with the places, lit on its page', () => {

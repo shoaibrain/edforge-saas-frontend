@@ -12,8 +12,8 @@
  *   (MobilePageFrame), "‹ Previous screen" from the first frame. The
  *   screen's own actions (`usePageActions`: Admit, Select) sit at the bar's
  *   end, before you (kit `.pact`).
- * - Tablet in the hand (iPad): the head takes no room at rest; once the title
- *   is under it, it carries the title (and the school's name with several
+ * - Tablet in the hand (iPad): the head takes no room at rest, except on
+ *   Back and on Academics; once the title is under it, it carries the title (and the school's name with several
  *   schools) in its middle and the screen's actions on the right, inert
  *   until then (kit `.ih-act`). A screen that leaves its actions to the head
  *   (`ipadAtRest`, kit `ipadAction`) gets a head that holds them at rest.
@@ -23,7 +23,7 @@
  */
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { PanelLeft, Search } from 'lucide-react'
-import { Avatar, BackPill, BarActionButtons, TopBar as PhoneBar, Tooltip, cn, useHeadControlsPlace, usePublishedPageActions, useShellScroll, useShellScrollPart } from '@edforge/ui'
+import { Avatar, BackPill, BarActionButtons, TopBar as PhoneBar, Tooltip, cn, useBarLine, useHeadControlsPlace, usePublishedPageActions, useShellScroll, useShellScrollPart } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { type PhoneChrome } from '@edforge/config/phone-chrome'
 import { openAccountSheet } from '@edforge/config/account-sheet'
@@ -37,6 +37,7 @@ import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
 import { shortcutLabel } from '../../lib/sidebar-collapse'
 import { usePushedBack, useSearchAvailable } from './Dock'
 import { Breadcrumbs } from './Breadcrumbs'
+import { usePagePart } from '../../hooks/usePagePart'
 import { SchoolLine } from './SchoolLine'
 
 /** The room the kit keeps between the title and a control. */
@@ -77,14 +78,14 @@ function useRootTitle(chrome: PhoneChrome | null): string | null {
  * The heading the wide bars carry: the page's first h1. The bar holds it faded at rest and shows it once the
  * heading scrolls under (kit `ipadHead`), so it is read as soon as the page draws one.
  */
-function usePageTitle(titled: boolean): string {
+function usePageTitle(titled: boolean): { title: string; atRest: boolean } {
   const pathname = usePathname()
-  const [title, setTitle] = useState('')
+  const [{ title, atRest }, setHead] = useState({ title: '', atRest: false })
   useLayoutEffect(() => {
     const main = document.getElementById('main-content')
     const read = () => {
       const h1 = main?.querySelector('h1')
-      setTitle(h1?.getAttribute('aria-label') || h1?.textContent?.trim() || '')
+      setHead({ title: h1?.getAttribute('aria-label') || h1?.textContent?.trim() || '', atRest: !!h1?.hasAttribute('data-head-at-rest') })
       return !!h1
     }
     if (read() || !main) return
@@ -94,7 +95,7 @@ function usePageTitle(titled: boolean): string {
     watch.observe(main, { childList: true, subtree: true })
     return () => watch.disconnect()
   }, [titled, pathname])
-  return title
+  return { title, atRest }
 }
 
 // ============================================================================
@@ -151,6 +152,7 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
   const sections = useSections()
   const rootTitle = useRootTitle(chrome)
   const published = usePublishedPageActions()
+  const line = useBarLine()
   const actions = published && <BarActionButtons actions={published.actions} variant="phone" />
   const trailing =
     actions ? <span className="flex items-center gap-2">{actions}</span> : undefined
@@ -171,8 +173,13 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
   if (rootTitle !== null) {
     return (
       <>
-        <PhoneBar title={rootTitle} titled={titled} trailing={trailing} />
-        <header className="flex flex-col px-[max(1rem,var(--safe-left))] pb-4">
+        <PhoneBar title={rootTitle} titled={titled} trailing={trailing} line={line} overlay={!trailing} />
+        <header
+          className={cn(
+            'flex flex-col px-[max(1rem,var(--safe-left))]',
+            trailing ? 'pb-4' : 'pb-1 pt-[calc(var(--safe-top)+4px)] [&>button]:mt-3.75',
+          )}
+        >
           <LargeTitle title={rootTitle} />
           <SchoolLine />
         </header>
@@ -243,7 +250,7 @@ function useTitleFit(head: RefObject<HTMLElement | null>, says: string): TitleFi
 }
 
 /**
- * iPad: no room at rest; once the title is under it, the title (and the school, with several) and the
+ * iPad: no room at rest outside Academics; once the title is under it, the title (and the school, with several) and the
  * screen's actions, or the page's own controls (`HeadControls`), on the right. With `ipadAtRest` the head holds the actions from the first frame.
  */
 function TabletHead({ chrome }: { chrome: PhoneChrome | null }) {
@@ -255,18 +262,23 @@ function TabletHead({ chrome }: { chrome: PhoneChrome | null }) {
   const jobs = useDockPlaceValue()?.jobs
   const kept = page && jobs ? page.actions.filter((a) => !(a.label in jobs)) : page?.actions
   const published = page && kept?.length ? { ...page, actions: kept } : null
-  // A pushed screen's "‹ Students" holds the head at rest (kit `ipadHead()`: not .empty with a back),
-  // unless the dock leads with Back: then the head is empty at rest (design 2.0.2).
+  // A pushed screen's "‹ Students" holds the head at rest (kit `ipadHead()`: not .empty with a back).
   const pushedBack = usePushedBack(chrome)
-  const back = useDockOwnsBack() ? undefined : pushedBack
+  const dockBack = useDockOwnsBack()
+  const back = dockBack ? undefined : pushedBack
   const atRest = !!published?.ipadAtRest || !!back
   const live = titled || atRest
+  // With Back in the dock the head draws no pill but keeps its room: the kit's is still not `.empty` (h1 at 64).
+  // Academics' approved iPad frames keep it too, for every persona and state, so the frame goes by the module.
+  const academics = useSidebarModule().moduleId === 'academics'
+  const room = atRest || dockBack || academics
   const [controls, controlsPlace] = useHeadControlsPlace()
   const look = useShellScroll((s) => s.barLook)
   const frost = useShellScroll((s) => s.barFrost)
-  const title = usePageTitle(titled)
+  const { title, atRest: titleAtRest } = usePageTitle(titled)
   const { schools, activeSchool } = useSchoolChoices()
-  const school = schools.length >= 2 ? activeSchool?.name : undefined
+  // A title the head holds from the start stands alone, as the drawn record head does.
+  const school = schools.length >= 2 && !titleAtRest ? activeSchool?.name : undefined
   const fit = useTitleFit(ref, `${title}|${school ?? ''}|${back?.label ?? ''}|${controls}|${published?.actions.map((a) => a.label).join() ?? ''}`)
   return (
     <header
@@ -275,7 +287,7 @@ function TabletHead({ chrome }: { chrome: PhoneChrome | null }) {
       data-titled={titled ? 'true' : 'false'}
       className={cn(
         'ef-bar sticky top-0 z-30 flex h-14 flex-none items-center px-6',
-        !atRest && '-mb-10',
+        !room && '-mb-10',
         !live && 'pointer-events-none',
         look && `ef-look-${look}`,
         frost && 'ef-frost',
@@ -283,7 +295,9 @@ function TabletHead({ chrome }: { chrome: PhoneChrome | null }) {
     >
       {back && <BackPill back={back} className="relative z-[1] max-w-[30%]" />}
       <span
-        aria-hidden="true"
+        aria-hidden={titleAtRest ? undefined : true}
+        role={titleAtRest ? 'heading' : undefined}
+        aria-level={titleAtRest ? 1 : undefined}
         data-head-title={fit?.at ?? 'middle'}
         style={fit && { left: fit.left, right: fit.right }}
         className={cn(
@@ -291,7 +305,7 @@ function TabletHead({ chrome }: { chrome: PhoneChrome | null }) {
           fit?.at === 'lead' ? 'items-start text-start' : 'items-center text-center',
           fit?.at === 'none' && 'invisible',
           'transition-[opacity,translate] duration-[var(--duration-base)] ease-[var(--ease-out)] motion-reduce:transition-none',
-          titled && title ? 'translate-y-0 opacity-100' : 'translate-y-1.5 opacity-0 motion-reduce:translate-y-0',
+          (titled || titleAtRest) && title ? 'translate-y-0 opacity-100' : 'translate-y-1.5 opacity-0 motion-reduce:translate-y-0',
         )}
       >
         <b className="max-w-full truncate text-base font-semibold leading-5 text-[rgb(var(--text-primary))]">{title}</b>
@@ -329,15 +343,14 @@ function SearchField() {
       aria-haspopup="dialog"
       aria-keyshortcuts="Meta+K Control+K /"
       onClick={() => openSearch()}
-      className={cn('ef-glass-clear-control ef-press flex h-9 w-70 flex-none items-center gap-2 rounded-full pe-2 ps-3 text-start text-sm text-[rgb(var(--text-secondary))]', FOCUS)}
+      className={cn('ef-glass-clear-control ef-press flex h-9 w-70 flex-none max-lg:h-11 pointer-coarse:h-11 items-center gap-2 rounded-full pe-2 ps-3 text-start text-sm text-[rgb(var(--text-secondary))]', FOCUS)}
     >
       <Search aria-hidden="true" className="h-4.5 w-4.5 flex-none" />
       <span aria-hidden="true" className="min-w-0 flex-1 truncate">
         {t('search.hint')}
       </span>
-      <kbd aria-hidden="true" className="ef-kbd flex-none">
-        {mac ? '⌘K' : 'Ctrl K'}
-      </kbd>
+      {/* Drawn by CSS so the shortcut is not part of the button's visible words (WCAG 2.5.3). */}
+      <kbd aria-hidden="true" data-keys={mac ? '⌘K' : 'Ctrl K'} className="ef-kbd flex-none before:content-[attr(data-keys)]" />
     </button>
   )
 }
@@ -372,9 +385,11 @@ function WideBar({ sidebar }: { sidebar?: { collapsed: boolean; onToggle: () => 
   const titled = useShellScroll((s) => s.titled)
   const look = useShellScroll((s) => s.barLook)
   const frost = useShellScroll((s) => s.barFrost)
-  const title = usePageTitle(titled)
-  // A task page's way back is its own link above the title, so the bar draws no trail (kit topbar, Bill students).
+  const { title } = usePageTitle(titled)
+  // A task page that draws its own way back above its title has no trail here (kit topbar, Bill students). One that
+  // draws none keeps it, as Take attendance does.
   const task = useDockPlaceValue()?.shape === 'task'
+  const ownBack = usePagePart('[data-page-head] > :is(a, button)', task)
   return (
     <header
       ref={ref}
@@ -384,7 +399,7 @@ function WideBar({ sidebar }: { sidebar?: { collapsed: boolean; onToggle: () => 
       className={cn('ef-bar sticky top-0 z-30 flex h-14 flex-none items-center gap-3 px-8', look && `ef-look-${look}`, frost && 'ef-frost')}
     >
       {sidebar && <SidebarToggle collapsed={sidebar.collapsed} onToggle={sidebar.onToggle} />}
-      {!task && (
+      {!ownBack && (
         <div data-crumb="" className="flex min-w-0 items-center empty:hidden">
           <Breadcrumbs />
         </div>

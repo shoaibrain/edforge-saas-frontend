@@ -43,6 +43,12 @@ export interface MapEntry {
   /** After `open`: more clicks, or typing into a field found by its label, in order. */
   steps?: Step[]
   /**
+   * Other personas this state is also judged as (not locked): the lock gives a screen's states for its
+   * default persona only, and a role whose unit is on is judged in every state (scripts/design-gate/reach.mjs).
+   * Each persona has its own status and runs as `<id>@<persona>`, the design drawn for that persona.
+   */
+  as?: Record<string, 'mapped' | 'partial' | 'not built yet'>
+  /**
    * Elements the frame draws that the backend cannot supply yet. Each selector must match exactly one
    * element on its side; both captures paint it out in the same grey, the rest is still scored, and the
    * gate prints every mask for the verifier. `reason` names the backend ask (#2200 Qnn or its row).
@@ -65,6 +71,11 @@ export interface MapEntry {
    * placeholders (a loading state) instead of settled; the report shows it beside the design.
    */
   score?: false
+  /**
+   * A saving or sending state: the scenario holds the write, so the page never settles after the last
+   * step. It is captured, and scored, while that request is still in flight; if none is, it fails.
+   */
+  held?: true
   /** coverage.mjs: "built", or the manifest states this entry's screen has built. */
   coverage?: 'built' | string[]
 }
@@ -73,9 +84,24 @@ export interface MapEntry {
  * A step after `open`. `selector` (CSS) finds the element whatever the language; `name` and
  * `label` are matched as written, so a screen captured in Nepali needs `selector`.
  */
-export type Step =
+export type Step = (
   | { click: { role: 'button' | 'link' | 'tab' | 'option' | 'menuitem'; name: string } | { selector: string } }
   | { fill: ({ label: string } | { selector: string }) & { text: string } }
+  /** The signal goes, after what came before: the page keeps what it read and hears the browser's offline event. */
+  | { offline: true }
+) & {
+  /** Only on these devices: a step the frame draws on some widths (a quick look beside the list, never on a phone). */
+  devices?: Device[]
+}
+
+/** Takes the browser offline the way a lost signal does: requests fail, navigator.onLine is false, `offline` fires. */
+export async function goOffline(page: Page): Promise<void> {
+  await page.context().setOffline(true)
+  await page.evaluate(() => {
+    if (navigator.onLine === false) window.dispatchEvent(new Event('offline'))
+  })
+  await page.waitForTimeout(400)
+}
 
 export interface Gap {
   design: string
@@ -147,13 +173,16 @@ export function screens(opts: { design?: boolean } = {}): Screen[] {
   const devs = list(process.env.DESIGN_PARITY_DEVICES)
   const out: Screen[] = []
   for (const [id, e] of Object.entries(MAP.screens)) {
-    if (!opts.design && (e.status === 'not built yet' || !e.route || !e.persona)) continue
+    if (!e.route || !e.persona) continue
     if (rx && !rx.test(id)) continue
     const devices = devs.length ? e.devices.filter((d) => devs.includes(d)) : e.devices
     if (!devices.length) continue
     const personas = list(process.env.DESIGN_PARITY_PERSONAS)
-    for (const persona of personas.length ? personas : [e.persona]) {
-      out.push({ ...e, id: personas.length ? `${id}@${persona}` : id, devices, route: e.route ?? '/', persona: persona ?? 'admin', role: MAP.personas[persona ?? 'admin'] ?? 'TenantAdmin' })
+    const built = (status: string) => opts.design || status !== 'not built yet'
+    const judged = personas.length ? (built(e.status) ? personas : []) : [...(built(e.status) ? [e.persona] : []), ...Object.entries(e.as ?? {}).filter(([, st]) => built(st)).map(([p]) => p)]
+    for (const persona of judged) {
+      const own = !personas.length && persona === e.persona
+      out.push({ ...e, id: own ? id : `${id}@${persona}`, devices, route: e.route ?? '/', persona: persona ?? 'admin', role: MAP.personas[persona ?? 'admin'] ?? 'TenantAdmin' })
     }
   }
   return out
@@ -194,7 +223,8 @@ export const hostNavigation = async ({ key, persona, device, theme, size }: { ke
     const v = lib.D.byKey[key]
     if (!v) return 'own'
     const asked = Object.entries((v.personaParam ?? {}) as Record<string, string>).find(([, p]) => p === persona)?.[0] ?? persona
-    const c = { ...lib.fitCase(v, { persona: asked, size, state: 'default', device }), view: v, device }
+    // fitCase clamps a view that lists no sizes to one school; the sidebar keeps the size the screen was asked at.
+    const c = { ...lib.fitCase(v, { persona: asked, size, state: 'default', device }), view: v, device, size }
     if (v.place.kit || !lib.D.nav.personas[c.persona]?.dock.length) return 'own'
     const at = location.href
     history.replaceState(null, '', location.pathname + location.search.replace(/([?&])chrome=off(&|$)/, '$1').replace(/[?&]$/, ''))
@@ -215,11 +245,11 @@ export const hostNavigation = async ({ key, persona, device, theme, size }: { ke
 }
 
 /**
- * One property of the reference corrected where the prototype leaks a page style into the kit: the dock's
- * place names are the kit's size (14px on iPad, 12px on a phone), but a page's own `.nm` (a row name,
- * 15px in Academics) reaches the kit's `.nm` label inside a dock tab.
+ * The reference corrected where the prototype leaks a page style into the kit: the dock's place names take
+ * their tab's size and colour (14px on iPad, 12px on a phone; the current place in tint ink, DK-3), but a
+ * page's own `.nm` (a row name, 15px primary ink in Academics) reaches the kit's `.nm` label inside a tab.
  */
-const REFERENCE_FIXES = '.dock .cap .tab > .nm { font-size: inherit !important; }'
+const REFERENCE_FIXES = '.dock .cap .tab > .nm { font-size: inherit !important; line-height: inherit !important; color: inherit !important; }'
 
 /** sweep.js's settle: load, two frames, SETTLE ms (default 200), plus webfonts. With the capture, the screen
  * is shown as the prototype's walk-through shows it (hostNavigation). */
@@ -407,6 +437,8 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   await page.setViewportSize(viewport(d))
   // The kit's iPad is the tablet in the hand: touch, no hover, so the shell draws the dock, not the rail.
   if (d === 'ipad') await (await page.context().newCDPSession(page)).send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+  // The design prints a Mac's shortcuts (⌘K); the runner is Linux, where the app would print Ctrl. A phone has no keys.
+  if (d !== 'phone') await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'platform', { get: () => 'MacIntel', configurable: true }))
   trackRequests(page)
   if (s.persona === 'driver') {
     // Drive reads the bus's position; the sample school's bus stands at BUS_PLACE (test-utils/fixtures/sample-school/transport.ts).
@@ -433,25 +465,34 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   await page.waitForTimeout(600)
   await settle(page, s.expect)
   // The offline states are drawn on what the page had read before the signal went.
-  if (s.state === 'offline' && s.school === 'review') {
-    await page.context().setOffline(true)
-    await page.waitForTimeout(400)
-  }
+  if (s.state === 'offline' && s.school === 'review' && !s.steps?.some((step) => 'offline' in step)) await goOffline(page)
   const steps: Step[] = [...(s.open ? [{ click: s.open }] : []), ...(s.steps ?? [])]
-  for (const step of steps) {
+  for (const [i, step] of steps.entries()) {
+    if (step.devices && !step.devices.includes(d)) continue
     try {
-      if ('click' in step) await ('selector' in step.click ? page.locator(step.click.selector) : page.getByRole(step.click.role, { name: new RegExp(step.click.name) })).first().click({ timeout: 5_000 })
+      if ('offline' in step) await goOffline(page)
+      else if ('click' in step) await ('selector' in step.click ? page.locator(step.click.selector) : page.getByRole(step.click.role, { name: new RegExp(step.click.name) })).first().click({ timeout: 5_000 })
       else await ('selector' in step.fill ? page.locator(step.fill.selector) : page.getByLabel(new RegExp(step.fill.label))).first().fill(step.fill.text, { timeout: 5_000 })
       await page.waitForTimeout(400)
     } catch {
+      if ('offline' in step) return 'could not take the page offline'
       return 'click' in step
         ? `could not open: ${'selector' in step.click ? step.click.selector : `${step.click.role} /${step.click.name}/`}`
         : `could not type into ${'selector' in step.fill ? step.fill.selector : `/${step.fill.label}/`}`
     }
-    await settle(page)
-    await page.waitForTimeout(300)
+    if (s.held && i === steps.length - 1) await stillHeld(page)
+    else {
+      await settle(page)
+      await page.waitForTimeout(300)
+    }
   }
   return undefined
+}
+
+/** Passes while the page is still waiting for a request it sent (see Screen.held). */
+export async function stillHeld(page: Page): Promise<void> {
+  await page.waitForTimeout(CALIBRATION.settle.stableMs)
+  if (!inflight.get(page)?.size) throw new Error('FAILED (load): "held" is set but no request is in flight after the last step')
 }
 
 /** The gap masks for one side: each selector's locator and how many elements it matched (it must be 1). */

@@ -10,11 +10,12 @@
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import type { SectionAttendanceResponseDto, SendStaffMessageDto, StaffMessageSendDto } from '@aibrains/shared-types'
 import { SAMPLE, name, relatedId, studentNamed, studentsOf } from '../fixtures/sample-school'
-import { addDays, at, rosterDto, sectionById } from '../fixtures/sample-school/day'
+import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay } from '../fixtures/sample-school/day'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
-import { studentListItem } from '../fixtures/sample-school/students'
+import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
 import { childBus, tripAt } from '../fixtures/sample-school/transport'
+import { PAID_RECEIPT, refundedPayment, voidedPayment } from '../fixtures/sample-school/receipts'
 import { scoresAsked } from './sample-school'
 
 const T = '/api/academics/transport'
@@ -25,10 +26,48 @@ const held = async () => {
 }
 const noNetwork = () => HttpResponse.error()
 
+const RECEIPT = 'finance-payments-receipt'
+/** Amelia's payment in another state; any other payment falls through to the school. */
+const paymentAs = (answer: typeof refundedPayment) => http.get('/api/finance/payments/:paymentId', ({ params }) => (params.paymentId === PAID_RECEIPT.payment.id ? HttpResponse.json(answer()) : undefined))
+/** The receipt's message was sent and bounced. */
+const bounced = http.get('/api/finance/schools/:schoolId/billing-messages', () =>
+  HttpResponse.json({ items: [{ kind: 'receipt', id: PAID_RECEIPT.payment.id, state: 'failed', deliveryKnown: true, messages: [] }] }),
+)
+
 const DRIVER = 'people-transport-driver-trip'
 const PARENT = 'people-transport-parent-bus'
 const EXAMS = 'academics-exams-list'
+const TODAY_PAGE = 'shell-today-today'
+const A = '/api/academics'
 const SCORES = 'academics-classes-marks'
+const STUDENTS = 'academics-students-list'
+const students = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/students', answer)
+/**
+ * The admin's list as it was saved before the connection went: the first read answers with every
+ * student and says there is more, and the read of the rest finds no network.
+ */
+const savedThenOffline = students(({ request }) => {
+  const url = new URL(request.url)
+  if (url.searchParams.get('cursor')) return HttpResponse.error()
+  const include = new Set((url.searchParams.get('include') ?? '').split(',').filter(Boolean))
+  const rows = [...studentsListed('leader').map((s) => studentListItem(s, 'leader', include)), ...secondRecords(include)]
+  return HttpResponse.json({ items: rows, hasMore: true, lastEvaluatedKey: String(rows.length), total: rows.length })
+})
+/** The design's "big": 2,412 students, the school's own read over again under new names. */
+export const BIG_SCHOOL = 2412
+const bigSchool = students(({ request }) => {
+  const include = new Set((new URL(request.url).searchParams.get('include') ?? '').split(',').filter(Boolean))
+  const own = studentsListed('leader').map((s) => studentListItem(s, 'leader', include))
+  const rows = Array.from({ length: BIG_SCHOOL }, (_, i) => {
+    const copy = Math.floor(i / own.length)
+    const row = own[i % own.length]
+    if (!copy) return row
+    // Another student's last name, so no two copies stand side by side in the list as one person.
+    const { lastName } = own[(i + copy * 37) % own.length]
+    return { ...row, studentId: relatedId(row.studentId, `b${String(copy).padStart(7, '0')}`), lastName, fullName: `${row.firstName} ${lastName}` }
+  })
+  return HttpResponse.json({ items: rows, hasMore: false, total: rows.length })
+})
 const ROLL = 'academics-classes-rollcall'
 const CLASSES = 'academics-classes-list'
 const scores = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/exams/:examId/scores', answer)
@@ -88,7 +127,65 @@ const bus = (answer: Parameters<typeof http.get>[1]) => http.get(`${T}/students/
 /** The moment and the last place the lost-signal states draw. */
 export const SIGNAL_LOST = { driver: { now: at(TODAY, '08:20'), last: at(TODAY, '08:03') }, parent: { now: at(TODAY, '08:10'), last: at(TODAY, '08:03') } } as const
 
+/** A quiet morning: every class took attendance, no leave is waiting, every exam paper is written. */
+const QUIET_MORNING: readonly HttpHandler[] = [
+  http.get(`${A}/sections/summary`, () => {
+    const day = sectionsSummary()
+    // A class that meets only later today hasn't taken its attendance yet.
+    const periods = periodsOn(TODAY)
+    const begun = new Set(periods.filter((p) => p.startTime <= '10:48').map((p) => p.sectionId))
+    const later = new Set(periods.map((p) => p.sectionId).filter((id) => !begun.has(id)))
+    return HttpResponse.json({ ...day, items: day.items.map((c) => (later.has(c.sectionId) ? c : { ...c, attendance: { recordedCount: c.studentCount, byStatus: { present: c.studentCount }, state: 'complete' as const } })) })
+  }),
+  http.get(`${A}/attendance/overview`, () => {
+    const o = attendanceOverview()
+    const sections = o.sectionCompletion.sections.map((x) => ({ ...x, recordedCount: x.studentCount }))
+    const recorded = sections.filter((x) => x.keepsDailyRegister).reduce((n, x) => n + x.studentCount, 0)
+    return HttpResponse.json({ ...o, todaySummary: { ...o.todaySummary, totalRecorded: recorded, present: recorded - o.todaySummary.absent }, sectionCompletion: { ...o.sectionCompletion, sections } })
+  }),
+  http.get('/api/schools/:schoolId/leave', ({ request }) => (new URL(request.url).searchParams.get('status') === 'pending' ? HttpResponse.json({ items: [], truncated: false }) : undefined)),
+  http.get(`${A}/sections`, ({ request }) => (new URL(request.url).searchParams.get('view') === 'attention' ? HttpResponse.json({ schoolId: SAMPLE.school.id, academicYearId: SAMPLE.year.id, checkedDates: [TODAY], unchecked: [], items: [] }) : undefined)),
+  http.get(`${A}/transport/aide-gaps`, () => HttpResponse.json({ items: [] })),
+  // Every class has its teacher and no cover is worth a line: the frame still lists who is away.
+  http.get(`${A}/sections`, ({ request }) => {
+    const q = new URL(request.url).searchParams
+    // Only the whole school's day: one teacher's or one class's is left as it is.
+    if (q.get('view') !== 'timetable' || ['from', 'teacher', 'staffId', 'studentId', 'sectionId'].some((k) => q.get(k))) return
+    const periods = periodsOn(TODAY).map((p) => ({ ...p, cover: { substituteStaffId: p.cover?.substituteStaffId ?? p.staff[0]?.staffId ?? '' }, coverNeeded: false }))
+    return HttpResponse.json({ date: TODAY, schoolId: SAMPLE.school.id, isSchoolDay: true, bell: { bellScheduleId: null, name: null, dayType: null, source: 'class_periods' }, periods })
+  }),
+]
+
+const STAFF = 'people-staff-staff'
+/** Everyone in: the day marks all 48 present and nobody has leave today. */
+function staffAllIn(): HttpHandler[] {
+  const day = staffAttendanceDay()
+  return [
+    http.get('/api/schools/:schoolId/staff-attendance', () => HttpResponse.json({ enabled: true, days: [{ ...day, entries: SAMPLE.staff.map((p) => ({ staffId: p.id, status: 'present', checkIn: '08:30' })) }] })),
+    http.get('/api/schools/:schoolId/leave', () => HttpResponse.json({ items: [], truncated: false })),
+    http.get('/api/staff/:staffId/leave', () => HttpResponse.json({ items: [], hasMore: false })),
+  ]
+}
+const staffList = (answer: Parameters<typeof http.get>[1]) => http.get('/api/staff', answer)
+
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  // A state the person reaches by pressing a preset or typing reads the school as it is.
+  ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
+  [`${STAFF}:all-in`]: staffAllIn(),
+  [`${STAFF}:empty`]: [staffList(() => HttpResponse.json({ items: [], hasMore: false, total: 0 }))],
+  [`${STAFF}:loading`]: [staffList(held)],
+  [`${STAFF}:error`]: [staffList(failed('The staff list'))],
+  [`${TODAY_PAGE}:loading`]: [http.get(`${A}/sections`, ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? held() : undefined))],
+  [`${TODAY_PAGE}:empty`]: QUIET_MORNING,
+  // The office's Today can't read the payments; a leader's Staff away can't read the staff summary, and the day keeps the names and marks.
+  [`${TODAY_PAGE}:error`]: [
+    http.get('/api/finance/schools/:schoolId/payments/summary', ({ request }) => {
+      const q = new URL(request.url).searchParams
+      return q.get('from') === q.get('to') ? failed('Payments')() : undefined
+    }),
+    http.get('/api/staff/summary', failed('Staff')),
+  ],
+
   [`${DRIVER}:default`]: [],
   [`${DRIVER}:before`]: [],
   [`${DRIVER}:delay`]: [],
@@ -118,6 +215,16 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${EXAMS}:empty`]: [exams(() => HttpResponse.json({ items: [], hasMore: false }))],
   [`${EXAMS}:error`]: [exams(() => HttpResponse.json({ message: 'Exams could not be read' }, { status: 500 }))],
   [`${EXAMS}:loading`]: [exams(held)],
+
+  [`${STUDENTS}:default`]: [],
+  [`${STUDENTS}:to-fix`]: [],
+  [`${STUDENTS}:enrollments`]: [],
+  [`${STUDENTS}:big`]: [bigSchool],
+  [`${STUDENTS}:empty`]: [students(() => HttpResponse.json({ items: [], hasMore: false, total: 0 }))],
+  [`${STUDENTS}:error`]: [students(() => HttpResponse.json({ message: 'Students could not be read' }, { status: 500 }))],
+  [`${STUDENTS}:no-access`]: [students(() => HttpResponse.json({ message: 'Forbidden' }, { status: 403 }))],
+  [`${STUDENTS}:loading`]: [students(held)],
+  [`${STUDENTS}:offline`]: [savedThenOffline],
 
   [`${SCORES}:default`]: [],
   [`${SCORES}:empty`]: [scores(() => HttpResponse.json({ items: [], hasMore: false }))],
@@ -166,4 +273,14 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${CLASSES}:error`]: [classes(failed('Classes'))],
   [`${CLASSES}:no-access`]: noClasses,
   [`${CLASSES}:loading`]: [classes(held)],
+
+  [`${RECEIPT}:default`]: [],
+  // Blake's receipt, with the refund that waits: both are in the school as it is.
+  [`${RECEIPT}:waiting`]: [],
+  // The capture cuts the network once the receipt is read.
+  [`${RECEIPT}:offline`]: [],
+  [`${RECEIPT}:refunded`]: [paymentAs(refundedPayment)],
+  [`${RECEIPT}:voided`]: [paymentAs(voidedPayment)],
+  [`${RECEIPT}:error`]: [bounced],
+  [`${RECEIPT}:loading`]: [http.get('/api/finance/payments/:paymentId/receipt', held)],
 }

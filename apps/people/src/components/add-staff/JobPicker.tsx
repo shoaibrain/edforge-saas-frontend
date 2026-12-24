@@ -5,7 +5,7 @@
  * Disabled in Edit staff: the job belongs to a school assignment (Work tab).
  */
 import type { ReactNode } from 'react'
-import { BookOpen, Briefcase, Building2, Crown, HandHeart, HeartPulse, Laptop, Library, School, Sparkles, UserRoundCog } from 'lucide-react'
+import { BookOpen, Briefcase, Building2, Bus, Crown, HandHeart, HeartPulse, Laptop, Library, School, Sparkles, UserRoundCog } from 'lucide-react'
 import type { StaffRole } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
 import { JOB_FAMILIES, jobKey } from '../../lib/people'
@@ -23,6 +23,7 @@ const ICON: Record<StaffRole, ReactNode> = {
   nurse: <HeartPulse />,
   librarian: <Library />,
   support_staff: <Sparkles />,
+  transport_crew: <Bus />,
 }
 
 export function JobPicker({ value, onChange, invalid, describedBy, disabled }: { value?: StaffRole; onChange: (job: StaffRole) => void; invalid?: boolean; describedBy?: string; disabled?: boolean }) {
@@ -38,7 +39,7 @@ export function JobPicker({ value, onChange, invalid, describedBy, disabled }: {
     >
       {JOB_FAMILIES.map((f) => (
         <div key={f.family} className="grid grid-cols-1 items-center gap-2 py-2.5 sm:grid-cols-[9.5rem_minmax(0,1fr)] sm:gap-3">
-          <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-secondary))]">
+          <span className="inline-flex items-center gap-2 text-xs font-semibold text-[rgb(var(--text-secondary))]">
             {t(`addStaff.job.family.${f.family}`)}
           </span>
           <span className="flex flex-wrap gap-2">

@@ -19,7 +19,8 @@
  * first tightens, then folds its words, and never cuts one: `useDockFit`
  * measures the whole row on load and resize, never on scroll.
  */
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import { Link, useNavigate, useRouter, useRouterState } from '@tanstack/react-router'
 import { ChevronLeft, Pencil, Plus, Search, X, type LucideIcon } from 'lucide-react'
 import './dock.css'
@@ -27,7 +28,7 @@ import { Avatar, PlaceGlyph, cn, shellScroll, useShellScroll, useShellScrollPart
 import { useTranslation } from '@edforge/i18n'
 import type { PhoneChrome, PhoneChromeAction } from '@edforge/config/phone-chrome'
 import { returnToAccount } from '@edforge/config/account-sheet'
-import { setDockOwnsBack, setDockOwnsSearch, useDockPlaceValue, type DockBack, type DockJobAction, type DockPlace as PagePlace } from '@edforge/config/dock-place'
+import { getDockPlace, setDockOwnsBack, setDockOwnsSearch, useDockPlaceValue, type DockBack, type DockJobAction, type DockPlace as PagePlace } from '@edforge/config/dock-place'
 import { dockFor, fillJob } from '@edforge/config/dock'
 import { isSearchAvailable, openSearch, subscribeSearch } from '@edforge/config/search-channel'
 import { useAuthStore } from '../../stores/auth.store'
@@ -35,11 +36,12 @@ import { useAppStore } from '../../stores/app.store'
 import { useSecureNavGroups } from '../../hooks/useSecureNavItems'
 import { usePhoneChrome } from '../../hooks/usePhoneChrome'
 import { useDockCounts } from '../../hooks/useDockCounts'
+import { useV2Needs } from '../../hooks/useV2Needs'
 import { useBadgeWords } from '../../hooks/useNavBadges'
 import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
 import { preloadFor } from '../../hooks/useTabLayout'
 import { DOCK_HOLD_MS, dockTapAllowed } from '../../lib/tab-bar'
-import { deriveDock, deriveDockV2, dockDrawsStaffCount, dockNavGroups, placeAt, pushedFor, type DockModel, type DockPlace } from '../../lib/phone-dock'
+import { deriveDock, deriveDockV2, dockDrawsStaffCount, dockNavGroups, placeAt, pushedFor, pushedParentV2, type DockModel, type DockPlace } from '../../lib/phone-dock'
 import { routeOnUat, v2FrameOn, v2NavGroups, v2Role, type V2Role } from '../../config/nav-v2'
 import { contextDock, type ContextBase, type ContextDock } from '../../lib/phone-context-dock'
 import { phonePersona, portalPersona } from '../../lib/phone-persona'
@@ -48,6 +50,7 @@ import type { NavItemGroup } from '../../config/sidebar-modules'
 import { goBackRows, pageTrail, usePageTrail } from '../../lib/page-trail'
 import { AccountSheet } from './AccountSheet'
 import { DockMore } from './DockMore'
+import { DockFind } from './DockFind'
 import { GoCard, type GoRow, type GoSection } from './DockGo'
 
 const NO_GROUPS: NavItemGroup[] = []
@@ -248,13 +251,27 @@ function Capsule({ label, tabs, activeId, tapAllowed, onHoldToday, children }: {
   )
 }
 
-/** Search, at the trailing end of the row before you (DK-13). Drawn once a search surface has registered. */
+/** On a list with its own search, the circle opens that field in the dock instead of the search surface. */
+const ListSearch = createContext<{ placeholder: string; open: () => void } | null>(null)
+
+/** Search, at the trailing end of the row before you (DK-13). Drawn once there is something for it to open. */
 function SearchCircle({ label }: { label?: string }) {
   const { t } = useTranslation('nav')
   const available = useSearchAvailable()
-  if (!available) return null
+  const list = useContext(ListSearch)
+  if (!available && !list) return null
   return (
-    <button type="button" data-dock-part="" data-dock-search="" aria-label={label || t('dock.search')} aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K /" onClick={() => openSearch()} className={CIRCLE}>
+    <button
+      type="button"
+      data-dock-part=""
+      data-dock-search=""
+      data-dock-find={list ? '' : undefined}
+      aria-label={list?.placeholder || label || t('dock.search')}
+      aria-haspopup={list ? undefined : 'dialog'}
+      aria-keyshortcuts={list ? undefined : 'Meta+K Control+K /'}
+      onClick={() => (list ? list.open() : openSearch())}
+      className={CIRCLE}
+    >
       <Search aria-hidden="true" strokeWidth={1.75} />
     </button>
   )
@@ -434,7 +451,8 @@ export function usePushedBack(chrome: PhoneChrome | null): TopBarBack | undefine
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const persona = phonePersona(user, schoolId)
-  const parent = pushedFor(pathname, persona)
+  // The head must not offer a way back over a place the v2 dock already shows.
+  const parent = v2FrameOn() && v2Role(user, schoolId) ? pushedParentV2(pathname) : pushedFor(pathname, persona)
   const goBack = useGoBack(parent)
   const own = chrome?.chrome === 'pushed' || chrome?.taskDone ? chrome.pageBack : undefined
   if (own) return own
@@ -780,7 +798,11 @@ function ContextPieces({ dock, place, model, device, tapAllowed, account, today,
   )
 }
 
-export function Dock({ device }: { device: DockDevice }) {
+export function Dock({ device, onFinding }: {
+  device: DockDevice
+  /** True while a list's search field is open in the dock: the shell keeps the dock up over the keyboard. */
+  onFinding?: (finding: boolean) => void
+}) {
   const { t, i18n } = useTranslation('nav')
   const navigate = useNavigate()
   const [goOpen, setGoOpen] = useState(false)
@@ -799,18 +821,18 @@ export function Dock({ device }: { device: DockDevice }) {
     () => !role && dockDrawsStaffCount(pathname, location.search as Record<string, unknown>, persona, { allowed, hideTabBar }),
     [role, pathname, location.search, persona, allowed, hideTabBar],
   )
-  // The v2 dock draws one count it has a feed for, the teacher's classes not marked (app/host.js NEEDS).
-  const counts = useDockCounts(role ? (role === 'teacher' ? 'teacher' : null) : persona, allowed, { cacheOnly: !staffDrawn })
+  const counts = useDockCounts(role ? null : persona, allowed, { cacheOnly: !staffDrawn })
   const v2Groups = useSecureNavGroups(role ? v2NavGroups(role) : NO_GROUPS)
   const v2Allowed = useMemo(() => new Set(v2Groups.flatMap((g) => g.items.map((item) => item.id))), [v2Groups])
+  const needs = useV2Needs(role, v2Allowed.has('people'))
   // A list in selection mode turns any level's dock into Done plus its action (DT-4), on a root screen too.
   const selecting = !!chrome?.back
   const derived = useMemo(
     () =>
       role
-        ? deriveDockV2(pathname, location.search as Record<string, unknown>, role, counts, { allowed: v2Allowed, hideTabBar })
+        ? deriveDockV2(pathname, location.search as Record<string, unknown>, role, needs, { allowed: v2Allowed, hideTabBar })
         : deriveDock(pathname, location.search as Record<string, unknown>, persona, counts, { allowed, hideTabBar }),
-    [pathname, location.search, role, persona, counts, allowed, v2Allowed, hideTabBar],
+    [pathname, location.search, role, persona, needs, counts, allowed, v2Allowed, hideTabBar],
   )
   // In the v2 frame a page that says it is pushed, with its way back, is a pushed screen on any route (design 2.0.2).
   const pagePushed = !!role && chrome?.chrome === 'pushed' && !!chrome.pageBack
@@ -824,8 +846,19 @@ export function Dock({ device }: { device: DockDevice }) {
   // The pieces the page's list or record lays in the dock; a list choosing rows sets them aside for Done and its action.
   const idle = useMemo(() => (place && derived.level !== 'hidden' ? contextDock(device, contextBase(derived), place) : null), [place, derived, device])
   const ctx = selecting ? null : idle
-  // Only a dock with a place to keep condenses; a pushed screen never does (§4.3).
-  const keeps = model.level === 'portal' || ((model.level === 'root' || model.level === 'module') && model.activeId !== null)
+  // A list's own search (DK-13): the circle opens its field in the dock. A list choosing rows has no circle.
+  const find = selecting ? undefined : place?.find
+  const hasFind = !!find
+  const [asked, setAsked] = useState(false)
+  const finding = asked && hasFind
+  useLayoutEffect(() => setAsked(false), [pathname, hasFind])
+  useLayoutEffect(() => {
+    onFinding?.(finding)
+    return () => onFinding?.(false)
+  }, [finding, onFinding])
+  // A pushed screen never condenses (§4.3). In the v2 frame every places dock does, lit or not (DK-4; the
+  // kit pins only a page's own dock); the old frame keeps a dock with nothing lit at rest.
+  const keeps = model.level === 'portal' || ((model.level === 'root' || model.level === 'module') && (!!role || model.activeId !== null))
   // A list or record dock stays as it is while the page scrolls (kit: a dock the page made is pinned).
   const condensed = useShellScroll((s) => s.condensed) && keeps && !ctx
   const tapAllowed = useCallback(() => dockTapAllowed(performance.now(), shellScroll.lastScrollAt()), [])
@@ -837,7 +870,7 @@ export function Dock({ device }: { device: DockDevice }) {
   // While the dock's search circle is on screen it is the page's search, so a list draws no field of its
   // own (DK-13; the design's phone and iPad lists have none). A list choosing rows keeps it: the circle
   // comes back with its dock. Set before paint, so a list never shows its field for a frame.
-  const ownsSearch = searchAvailable && (idle ? idle.pieces.some((p) => p.kind === 'search') : derived.level === 'root' || derived.level === 'module' || derived.level === 'portal')
+  const ownsSearch = (searchAvailable || hasFind) && (idle ? idle.pieces.some((p) => p.kind === 'search') : derived.level === 'root' || derived.level === 'module' || derived.level === 'portal')
   useLayoutEffect(() => setDockOwnsSearch(ownsSearch), [ownsSearch])
   useLayoutEffect(() => () => setDockOwnsSearch(false), [])
   // In the v2 frame a page with Back carries it in the dock, so no bar draws one too (design 2.0.2).
@@ -875,11 +908,19 @@ export function Dock({ device }: { device: DockDevice }) {
 
   if (model.level === 'hidden') return sheet
 
+  // The page's handlers are read when used: a place that draws the same is swapped in without a redraw.
+  const listSearch = find ? { placeholder: find.placeholder, open: () => flushSync(() => setAsked(true)) } : null
+  const stopFinding = () => {
+    getDockPlace()?.find?.onChange('')
+    flushSync(() => setAsked(false))
+    row.current?.querySelector<HTMLElement>('[data-dock-find]')?.focus()
+  }
+
   const views = (places: DockPlace[]): TabView[] =>
     places.map((p) => ({ id: p.id, href: p.href, icon: p.icon, glyph: p.glyph, label: t(`phoneTabs.${p.labelKey}`), badge: p.badge }))
 
   return (
-    <>
+    <ListSearch.Provider value={listSearch}>
       {/* The bottom scroll edge the dock stands on (BB-1..BB-3); the v2 frame draws it. */}
       {role && <div aria-hidden="true" data-dock-edge="" data-condensed={condensed || undefined} />}
       <div
@@ -890,6 +931,8 @@ export function Dock({ device }: { device: DockDevice }) {
         data-device={device}
         data-condensed={condensed || undefined}
         data-ends={ctx?.ends || (pushedCtx && !pushedJobs) || undefined}
+        data-under={finding || undefined}
+        inert={finding}
         className={cn('ef-dock', fit && `dk-${fit}`, look && `ef-look-${look}`, frost && 'ef-frost')}
       >
         {ctx && place && (
@@ -898,7 +941,7 @@ export function Dock({ device }: { device: DockDevice }) {
         {!ctx && model.level === 'root' && (
           <>
             <Capsule label={t('tabBar.label')} tabs={views(model.places)} activeId={model.activeId} tapAllowed={tapAllowed} onHoldToday={go ? holdToday : undefined} />
-            <SearchCircle />
+            <SearchCircle label={place?.searchLabel} />
             <MeCircle open={account.open} onOpen={account.onOpen} />
           </>
         )}
@@ -906,7 +949,7 @@ export function Dock({ device }: { device: DockDevice }) {
           <>
             <TodayCircle switcher={model.switcher} go={go} device={device} />
             <Capsule label={t(`phoneTabs.${model.module}`)} tabs={views(model.places)} activeId={model.activeId} tapAllowed={tapAllowed} />
-            <SearchCircle />
+            <SearchCircle label={place?.searchLabel} />
             {device === 'ipad' && <MeCircle open={account.open} onOpen={account.onOpen} />}
           </>
         )}
@@ -926,6 +969,17 @@ export function Dock({ device }: { device: DockDevice }) {
           />
         )}
       </div>
-    </>
+      {finding && find && (
+        <DockFind
+          device={device}
+          onStop={stopFinding}
+          find={{
+            ...find,
+            onChange: (value) => getDockPlace()?.find?.onChange(value),
+            wider: find.wider && { label: find.wider.label, onPress: () => getDockPlace()?.find?.wider?.onPress() },
+          }}
+        />
+      )}
+    </ListSearch.Provider>
   )
 }

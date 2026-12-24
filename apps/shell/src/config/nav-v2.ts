@@ -10,11 +10,13 @@
  * uat yet is not drawn: there is no dead button.
  */
 import type { LucideIcon } from 'lucide-react'
-import { BookOpen, CalendarDays, ClipboardCheck, Clock, Coins, CalendarX, CreditCard, FileText, GraduationCap, Home, LayoutGrid, MessageSquare, Presentation, Receipt, Settings, Store, UserCheck, UsersRound, Wallet } from 'lucide-react'
+import { BedDouble, BookOpen, Bus, CalendarClock, CalendarDays, ClipboardCheck, Clock, Coins, CalendarX, CreditCard, DoorOpen, FileText, Files, GraduationCap, HeartPulse, Home, Inbox, LayoutGrid, MessageSquare, Presentation, Printer, Receipt, Route, Settings, Store, UserCheck, Users, UsersRound, Wallet } from 'lucide-react'
 import type { PlaceGlyphId } from '@edforge/ui'
 import { hasV2Page, isPlaceWired } from './nav-v2-pages'
 import type { UserIdentity } from '@edforge/types'
 import { switchIsOn } from '@edforge/api-client/features'
+import { isSampleCapture } from '@edforge/abac'
+import { useAuthStore } from '../stores/auth.store'
 import type { NavItem, NavItemGroup } from './sidebar-modules'
 import NAV from './nav-v2.json'
 
@@ -112,8 +114,13 @@ export const ON_UAT: Readonly<Record<string, string | null>> = {
   '/settings/leave-edforge': null,
 }
 
-/** A role's own pages on uat: a family's Today is the family overview, and its calendar isn't there yet (/calendar sends a parent to attendance). */
-const ROLE_ON_UAT: Partial<Record<V2Role, Readonly<Record<string, string | null>>>> = { parent: { today: '/parent-portal', calendar: null } }
+/**
+ * A role's own pages on uat: a family's Today is the family overview, and its
+ * calendar isn't there yet (/calendar sends a parent to attendance). /people/leave
+ * is the school's leave, which refuses office staff, and their own leave has no
+ * page of its own yet.
+ */
+const ROLE_ON_UAT: Partial<Record<V2Role, Readonly<Record<string, string | null>>>> = { parent: { today: '/parent-portal', calendar: null }, staff: { leave: null } }
 
 /** Routes on uat that no design place names, and the place that owns them until their pages go. */
 const OWNED_ON_UAT: Readonly<Record<string, string>> = {
@@ -201,6 +208,18 @@ const META: Readonly<Record<string, PlaceMeta>> = {
   'bill-students': { labelKey: 'billStudents', icon: FileText, permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
   'fee-setup': { labelKey: 'feeSetup', icon: CreditCard, permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
   'family-fees': { labelKey: 'fees', icon: Wallet, permission: { action: 'view', resource: 'parent-portal:fees' } },
+  // No page on uat yet (ON_UAT null): drawn only for the capture build's sample school, so none asks for a permission.
+  collections: { labelKey: 'collections', icon: LayoutGrid },
+  'sick-bay': { labelKey: 'healthRoom', icon: HeartPulse },
+  care: { labelKey: 'care', icon: BedDouble },
+  rooms: { labelKey: 'rooms', icon: DoorOpen },
+  timetable: { labelKey: 'timetable', icon: CalendarClock },
+  inquiries: { labelKey: 'inquiries', icon: Inbox },
+  'meeting-day': { labelKey: 'meetingDay', icon: Users },
+  print: { labelKey: 'print', icon: Printer },
+  'trips-today': { labelKey: 'trips', icon: Route },
+  buses: { labelKey: 'buses', icon: Bus },
+  'school-documents': { labelKey: 'documents', icon: Files },
 }
 
 export interface V2Place {
@@ -223,11 +242,18 @@ const GLYPHS = new Set<string>([
   'overview', 'staff', 'leave', 'attendance', 'exams', 'settings', 'fees', 'n-counter', 'n-care', 'n-rooms', 'n-night', 'n-trips', 'n-drive',
 ])
 
-/** One nav entry as a place drawn on uat, or null when its page isn't there (a choice takes its first that is). */
-function placeOf(entry: NavEntry, role: V2Role): V2Place | null {
+/** The capture build's sample school draws every approved place, as the design does; a real build never does. */
+const drawsEveryPlace = () => isSampleCapture(() => useAuthStore.getState().user?.tenantId)
+
+/**
+ * One nav entry as a place drawn on uat, or null when its page isn't there (a
+ * choice takes its first that is). With `every`, a place with no page yet is
+ * drawn at its design route.
+ */
+function placeOf(entry: NavEntry, role: V2Role, every: boolean): V2Place | null {
   if (entry.choice) {
     for (const option of entry.choice) {
-      const place = placeOf(option, role)
+      const place = placeOf(option, role, every)
       if (place) return place
     }
     return null
@@ -236,7 +262,7 @@ function placeOf(entry: NavEntry, role: V2Role): V2Place | null {
   const target = module ? entry.opens : entry.place
   const id = module ?? entry.place
   if (!target || !id) return null
-  const href = routeOnUat(target, role)
+  const href = routeOnUat(target, role) ?? (every ? ROUTES[target] : undefined)
   const meta = META[id]
   if (!href || !meta) return null
   return {
@@ -252,13 +278,13 @@ function placeOf(entry: NavEntry, role: V2Role): V2Place | null {
   }
 }
 
-const drawn = (entries: NavEntry[], role: V2Role) => entries.map((e) => placeOf(e, role)).filter((p): p is V2Place => p !== null)
+const drawn = (entries: NavEntry[], role: V2Role, every: boolean) => entries.map((e) => placeOf(e, role, every)).filter((p): p is V2Place => p !== null)
 
 /** Kept last in a sidebar, under the rule (app/host.js `LAST`). */
 const LAST = new Set(['calendar', 'messages', 'settings'])
 
 export interface V2RolePlaces {
-  /** The dock: at most three places, then Calendar (DK-15). */
+  /** The dock, as the design lists it (app/host.js): at most four places, Calendar last where it is one. */
   dock: V2Place[]
   /** Under the dock's places in the sidebar, in press and hold, in search. */
   more: V2Place[]
@@ -266,18 +292,18 @@ export interface V2RolePlaces {
   last: V2Place[]
 }
 
-const ROLE_PLACES = new Map<V2Role, V2RolePlaces>()
+const ROLE_PLACES = new Map<string, V2RolePlaces>()
 
 export function rolePlaces(role: V2Role): V2RolePlaces {
-  let places = ROLE_PLACES.get(role)
+  const every = drawsEveryPlace()
+  const key = `${role}|${every}`
+  let places = ROLE_PLACES.get(key)
   if (!places) {
     const nav = PERSONAS[role]
-    const all = drawn(nav.dock, role)
-    const calendar = all.find((p) => p.id === 'calendar')
-    const dock = [...all.filter((p) => p.id !== 'calendar').slice(0, 3), ...(calendar ? [calendar] : [])]
-    const more = drawn(nav.more, role)
+    const dock = drawn(nav.dock, role, every)
+    const more = drawn(nav.more, role, every)
     places = { dock, more: more.filter((p) => !LAST.has(p.id)), last: more.filter((p) => LAST.has(p.id)) }
-    ROLE_PLACES.set(role, places)
+    ROLE_PLACES.set(key, places)
   }
   return places
 }
@@ -286,12 +312,13 @@ const MODULE_PLACES = new Map<string, { dock: V2Place[]; more: V2Place[] }>()
 
 /** A module's places, as a role inside it sees them: its dock, and its more (sidebar, press and hold). */
 export function modulePlaces(module: V2Module, role: V2Role): { dock: V2Place[]; more: V2Place[] } {
-  const key = `${module}|${role}`
+  const every = drawsEveryPlace()
+  const key = `${module}|${role}|${every}`
   let places = MODULE_PLACES.get(key)
   if (!places) {
     const m = MODULES[module]
-    const dock = drawn(m.dock, role)
-    places = { dock, more: drawn(m.more, role).filter((p) => !dock.some((d) => d.id === p.id)) }
+    const dock = drawn(m.dock, role, every)
+    places = { dock, more: drawn(m.more, role, every).filter((p) => !dock.some((d) => d.id === p.id)) }
     MODULE_PLACES.set(key, places)
   }
   return places
@@ -402,11 +429,12 @@ function toNavItem(place: V2Place): NavItem {
   }
 }
 
-const GROUPS = new Map<V2Role, NavItemGroup[]>()
+const GROUPS = new Map<string, NavItemGroup[]>()
 
 /** Every place the role's frame can draw, as nav groups for the sidebar's ABAC filter. One stable array per role. */
 export function v2NavGroups(role: V2Role): NavItemGroup[] {
-  let groups = GROUPS.get(role)
+  const key = `${role}|${drawsEveryPlace()}`
+  let groups = GROUPS.get(key)
   if (!groups) {
     const own = rolePlaces(role)
     const modules = own.dock.filter((p) => p.module).flatMap((p) => {
@@ -414,7 +442,61 @@ export function v2NavGroups(role: V2Role): NavItemGroup[] {
       return [...m.dock, ...m.more].map((x) => ({ ...x, id: `${p.module}:${x.id}` }))
     })
     groups = [{ id: `v2-${role}`, items: [...own.dock, ...own.more, ...own.last, ...modules].map(toNavItem) }]
-    GROUPS.set(role, groups)
+    GROUPS.set(key, groups)
   }
   return groups
+}
+
+interface V2PlaceRoute {
+  /** The design route (`$params` kept). */
+  route: string
+  /** i18n key under `nav:phoneTabs`, when the frame draws the place. */
+  labelKey?: string
+  /** The design's word for the place. */
+  word: string
+}
+
+const PLACE_ROUTES = new Map<V2Role, V2PlaceRoute[]>()
+
+/**
+ * Every place the role reaches from its sidebar, dock or a module's places, at its design route. The frame draws no
+ * trail on these pages, and a crumb at one of them reads the place's word ("Classes", not the old "Classrooms").
+ */
+function rolePlaceRoutes(role: V2Role): readonly V2PlaceRoute[] {
+  let list = PLACE_ROUTES.get(role)
+  if (!list) {
+    const found = new Map<string, V2PlaceRoute>()
+    const add = (leaf: NavLeaf) => {
+      const route = leaf.place ? ROUTES[leaf.place] : undefined
+      if (!route || !leaf.place || found.has(route)) return
+      found.set(route, { route, labelKey: META[leaf.place]?.labelKey, word: leaf.word ?? leaf.place })
+    }
+    const visit = (entry: NavEntry) => {
+      for (const leaf of entry.choice ?? [entry]) {
+        const module = leaf.module as V2Module | undefined
+        if (module && MODULES[module]) for (const e of [...MODULES[module].dock, ...MODULES[module].more]) visit(e)
+        else add(leaf)
+      }
+    }
+    for (const entry of [...PERSONAS[role].dock, ...PERSONAS[role].more]) visit(entry)
+    list = [...found.values()]
+    PLACE_ROUTES.set(role, list)
+  }
+  return list
+}
+
+/** The role's place whose design route is exactly this path ($params match any one segment), or null. */
+export function placeRouteAt(pathname: string, role: V2Role): V2PlaceRoute | null {
+  const segs = pathname.replace(/\/+$/, '').split('/').filter(Boolean)
+  return (
+    rolePlaceRoutes(role).find((p) => {
+      const parts = p.route.split('/').filter(Boolean)
+      return parts.length === segs.length && parts.every((part, i) => part.startsWith('$') || part === segs[i])
+    }) ?? null
+  )
+}
+
+/** Whether the path is a place's own page for any role (a driver's Drive, a helper's Trip): the frame draws no trail there. */
+export function isPlacePage(pathname: string): boolean {
+  return (Object.keys(PERSONAS) as V2Role[]).some((role) => placeRouteAt(pathname, role) !== null)
 }

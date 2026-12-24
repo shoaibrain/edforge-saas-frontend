@@ -2,39 +2,21 @@
  * Refunds that wait for a yes: someone asks, the principal decides, the office
  * pays it back. Who may ask and who may decide is `usePersonas` in
  * @edforge/abac; the server checks again.
- *
- * The types marked "copy" are the one local copy of edforge PR 2470 at
- * e37ed6bd62f1968a05a4fb1454d3a0724da52e6c. `unpublished-types.test.ts` fails
- * when @aibrains/shared-types has them: import those and delete these.
  */
 import { useState } from 'react'
-import type { ApproveRefundDto, CreateRefundRequestDto, RefundRequest, RefundStatus, RejectRefundDto } from '@aibrains/shared-types'
+import type { ApproveRefundDto, CreateRefundRequestDto, RefundBill, RefundRequest, RefundReturnMethod, RefundStatus, RejectRefundDto } from '@aibrains/shared-types'
 import { apiGet, apiPost } from '@edforge/api-client'
 import { given, metaFor, seg, useKindPages, useKindRead, useKindWrite, type Access, type Id, type ListPage } from '@edforge/api-client/hooks'
 import { IdempotencyKeys } from '@edforge/api-client/idempotency'
 import { ledgerAuditKeys } from './useLedgerAudit'
 import { paymentKeys } from './usePayments'
 
-/** Copy: one bill the money comes back from. */
-export interface RefundBill {
-  invoiceId: string
-  amount: number
-}
-/** Copy: how the money goes back to the family. */
-export type ReturnMethod = 'cash' | 'bank_transfer' | 'original_method'
-
-/** Copy. */
-export type RefundRecord = RefundRequest & {
-  /** Absent on a request for one bill made before the next release. */
-  bills?: RefundBill[]
-  returnMethod?: ReturnMethod
-}
-
-/**
- * Copy: one bill, or up to 20 with how the money goes back. The server takes
- * several only while `useMoneyRequests` is ready.
- */
-export type RefundAsk = CreateRefundRequestDto | { paymentId: string; bills: RefundBill[]; returnMethod: ReturnMethod; reason: string }
+export type { RefundBill }
+/** How the money goes back to the family. */
+export type ReturnMethod = RefundReturnMethod
+export type RefundRecord = RefundRequest
+/** One bill, or up to 20 with how the money goes back. The server takes several only while `useMoneyRequests` is ready. */
+export type RefundAsk = CreateRefundRequestDto
 
 export const refundRequestKeys = {
   list: (schoolId: Id, status?: RefundStatus) => ['refund-requests', schoolId, 'pages', status ?? null] as const,
