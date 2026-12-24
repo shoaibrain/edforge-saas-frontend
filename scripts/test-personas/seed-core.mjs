@@ -13,6 +13,12 @@ export const HOME_SCHOOL = 'QASARAS'
 const SINK_PATHS = ['/users/test-sink', '/messages/test-sink']
 const STAFF_ASSIGNMENT = { teacher: 'teacher', principal: 'principal', 'vice-principal': 'vice_principal', counselor: 'counselor', nurse: 'nurse', staff: 'admin_staff', accountant: 'admin_staff' }
 
+/** The same UUID for the same name, so a repeated payment is recognised. */
+async function stableUuid(name) {
+  const hex = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(name)))].map((b) => b.toString(16).padStart(2, '0')).join('')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`
+}
+
 const list = (body) => body?.items ?? body?.data ?? (Array.isArray(body) ? body : [])
 
 export async function seed({ call, bundle, today, apply = false, log = () => {} }) {
@@ -76,7 +82,8 @@ export async function seed({ call, bundle, today, apply = false, log = () => {} 
   // Persona accounts, their school roles and staff assignments.
   const users = {}
   for (const [persona, spec] of Object.entries(PERSONAS)) {
-    if (persona === 'admin') continue
+    // No student record here is linked to the student persona, so it gets no role.
+    if (persona === 'admin' || persona === 'student') continue
     const email = personaEmail(persona, bundle.generation).toLowerCase()
     const user = list(await read(`/users?search=${encodeURIComponent(email)}&limit=20`)).find((u) => String(u.email).toLowerCase() === email)
     if (!user) {
@@ -162,7 +169,7 @@ export async function seed({ call, bundle, today, apply = false, log = () => {} 
     else await write(`enrollment ${s.studentNumber}`, 'POST', '/academics/enrollments', { studentId: id, schoolId: sid, academicYearId: yid, gradeLevel: s.grade, enrollmentType: 'new', enrollmentDate: year.startDate })
     const section = sections[s.section]
     if (!section) continue
-    seated[section.sectionId] ??= list(await read(`/academics/sections/${section.sectionId}/students?schoolId=${sid}&limit=200`))
+    seated[section.sectionId] ??= (await read(`/academics/sections/${section.sectionId}/students?schoolId=${sid}&limit=200`)).students ?? []
     // A student who has left stays off the roster on a later run.
     const enrollment = s.leaves ? await read(`/academics/schools/${sid}/years/${yid}/students/${id}/enrollment`, { optional: true }) : undefined
     if (seated[section.sectionId].some((r) => r.studentId === id) || (enrollment?.data ?? enrollment)?.status === 'withdrawn') kept(`section seat ${s.studentNumber}`)
@@ -176,7 +183,10 @@ export async function seed({ call, bundle, today, apply = false, log = () => {} 
         if (!apply) report.planned.push(`parent link ${s.studentNumber}`)
         continue
       }
-      await write(`parent link ${s.studentNumber}`, 'POST', `/academics/students/${ids[s.studentNumber]}/link-guardian?schoolId=${sid}`, { userId: users.parent.userId, guardianEmail: s.guardians[0].email })
+      const record = await read(`/academics/students/${ids[s.studentNumber]}?schoolId=${sid}`)
+      const linked = ((record.data ?? record).guardians ?? []).some((g) => g.userId === users.parent.userId || (g.email === s.guardians[0].email && g.hasPortalAccess))
+      if (linked) kept(`parent link ${s.studentNumber}`)
+      else await write(`parent link ${s.studentNumber}`, 'POST', `/academics/students/${ids[s.studentNumber]}/link-guardian?schoolId=${sid}`, { userId: users.parent.userId, guardianEmail: s.guardians[0].email })
     }
   }
 
@@ -224,7 +234,7 @@ export async function seed({ call, bundle, today, apply = false, log = () => {} 
   // The teacher's own leave: waiting, approved, rejected.
   if (teacher) {
     const base = `/staff/${teacher.staffId}/leave`
-    const mine = list(await read(base))
+    const mine = list(await read(`${base}?limit=100`))
     for (const { decide, ...leave } of staffLeaves(today)) {
       const what = `staff leave ${leave.leaveType}`
       let row = mine.find((r) => r.reason === leave.reason)
@@ -253,13 +263,18 @@ export async function seed({ call, bundle, today, apply = false, log = () => {} 
       feeType: 'tuition',
       amount: FEE_AMOUNT,
       currency: 'NPR',
-      frequency: 'monthly',
+      frequency: 'one_time',
       assignmentMode: 'opt_in',
       autoApplyOnEnrollment: false,
       effectiveFrom: year.startDate,
     })
     fee = made?.data ?? made
   }
+  // An opt-in fee bills only the students it is assigned to. Safe to repeat.
+  const billed = students().filter((x) => x.bill).map((x) => ids[x.studentNumber]).filter(Boolean)
+  if (fee?.id && billed.length) {
+    await write('fee assignments', 'POST', `/finance/schools/${sid}/fee-structures/${fee.id}/assignments/bulk`, { studentIds: billed, action: 'assign', effectiveFrom: year.startDate })
+  } else if (!apply) report.planned.push('fee assignments')
   for (const s of students().filter((x) => x.bill)) {
     const plan = BILLS[s.bill]
     const id = ids[s.studentNumber]
@@ -290,7 +305,7 @@ export async function seed({ call, bundle, today, apply = false, log = () => {} 
         amount: Math.round(invoice.totalAmount * plan.pay),
         currency: 'NPR',
         notes: NOTE,
-        idempotencyKey: `edf-seed-${sid}-${s.studentNumber}`,
+        idempotencyKey: await stableUuid(`edf-seed:${sid}:${s.studentNumber}`),
       })
     }
   }

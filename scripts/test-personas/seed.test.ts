@@ -26,6 +26,7 @@ function fakeApi({ sinks = 200 } = {}) {
     if (route === '/schools/seed/staff') return { status: 200, body: { items: [{ staffId: 't2', role: 'teacher', email: 'other@example.com' }] } }
     if (route === '/academics/courses') return { status: 200, body: { items: [{ courseId: 'a', gradeLevels: ['06'] }, { courseId: 'b', gradeLevels: ['9'] }] } }
     if (route.endsWith('/enrollment')) return { status: 404 }
+    if (route.startsWith('/academics/students/')) return { status: 200, body: { guardians: [] } }
     return { status: 200, body: { items: [] } }
   }
   return { call, writes }
@@ -55,7 +56,15 @@ describe('test school seed', () => {
     expect(api.writes.filter((w) => w.path.includes('home'))).toEqual([])
     expect(api.writes.filter((w) => /^\/users(\?|$|\/(student|parent)-accounts)/.test(w.path))).toEqual([])
     const fee = api.writes.find((w) => w.path === '/finance/schools/seed/fee-structures')
-    expect(fee?.body).toMatchObject({ assignmentMode: 'opt_in', autoApplyOnEnrollment: false })
+    expect(fee?.body).toMatchObject({ assignmentMode: 'opt_in', autoApplyOnEnrollment: false, frequency: 'one_time' })
+    const assigned = api.writes.findIndex((w) => w.path.endsWith('/assignments/bulk'))
+    expect(api.writes[assigned]?.body.studentIds).toHaveLength(4)
+    const bills = api.writes.map((w, i) => (w.path === '/finance/schools/seed/invoices' ? i : -1)).filter((i) => i >= 0)
+    expect(bills).toHaveLength(4)
+    expect(bills.every((i) => i > assigned)).toBe(true)
+    const keys = api.writes.filter((w) => w.path.endsWith('/payments/manual')).map((w) => w.body.idempotencyKey)
+    expect(keys).toHaveLength(2)
+    for (const key of keys) expect(key).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/)
   })
 
   it('uses only reserved contact details', () => {

@@ -71,6 +71,8 @@ school `DPPSW`, beside what is already there: two sections, students for the
 edge cases (two children of one parent, a restricted guardian, a possible
 duplicate, one who left, late, part-paid and paid bills), past attendance and
 leave in each state. It creates no account.
+The teacher's own leave requests are held by their staff record, which belongs
+to `QASARAS`, the same test tenant.
 
 ```bash
 node scripts/test-personas/seed.mjs           # dry run: reads, lists what it would write
