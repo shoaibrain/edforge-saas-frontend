@@ -118,6 +118,13 @@
   .ef-savebar .sum { flex: 1; min-width: 0; font-size: 14px; line-height: 18px; color: rgb(var(--text-secondary)); font-variant-numeric: tabular-nums; margin: 0; }
   .ef-savebar .sum b { color: rgb(var(--text-primary)); }
   .ef-savebar .sum small { display: block; font-size: 12px; font-weight: 400; color: rgb(var(--text-secondary)); }
+  /* A save that failed in a sheet's or panel's foot, said above the button that retries (FR-4; kit shell.css
+     .panel-f .sum.sum-bad). On a phone the line sits on glass (kit .d-phone .sum.sum-bad). */
+  .ef-foot-bad { margin: 0; display: flex; align-items: flex-start; gap: 6px; font-size: 14px; line-height: 20px; color: rgb(var(--state-danger-fg)); }
+  .ef-foot-bad b { font-weight: 600; color: inherit; }
+  .ef-foot-bad > svg { flex: none; width: 18px; height: 18px; stroke-width: 1.75; margin-top: 2px; }
+  .ef-foot-bad.ef-glass { box-sizing: border-box; padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); }
+
   /* A save that failed, said beside its button (FR-4, kit EdShell.saveFail). */
   .ef-savebar .sum.sum-bad, .ef-savebar .sum.sum-bad b { color: rgb(var(--state-danger-fg)); }
   .ef-savebar .sum.sum-bad { display: flex; align-items: flex-start; gap: 6px; }
