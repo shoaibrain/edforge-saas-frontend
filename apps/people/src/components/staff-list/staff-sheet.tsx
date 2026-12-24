@@ -60,7 +60,7 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
   const face = (r: PersonRow) => <StaffFace row={r} on={leader ? o.seenOf(r).kind === 'now' : o.activeOf(r) === 'now'} />
   const seen = (r: PersonRow, short?: boolean) => <LastSeenText seen={o.seenOf(r)} name={r.name} onGive={short ? undefined : o.giveOne?.(r)} short={short} />
   const active: SheetColumn<PersonRow> = { id: 'active', label: t('staffDir.col.active'), cell: (r) => <ActiveText word={o.activeOf(r)} /> }
-  const classes: SheetColumn<PersonRow> = { id: 'classes', label: t('staffDir.col.classes'), cell: (r) => <ClassesText row={r} known={o.classesKnown} />, quiet: true }
+  const classes: SheetColumn<PersonRow> = { id: 'classes', label: t('staffDir.col.classes'), cell: (r) => <span className="inline-block w-max max-w-44"><ClassesText row={r} known={o.classesKnown} /></span>, quiet: true }
   const unmarked = o.preset === 'unmarked'
   const away = o.preset === 'leave'
   const today: SheetColumn<PersonRow> = {
