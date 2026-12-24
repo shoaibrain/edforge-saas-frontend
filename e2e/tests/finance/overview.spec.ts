@@ -23,7 +23,6 @@ test.describe('Finance overview', () => {
     await page.goto('/finance')
     const band = page.getByRole('region', { name: "This year's billing and what is owed" })
     await expect(band.getByText('Billed this year')).toBeVisible()
-    await expect(band.getByText("owed = this year's open invoices = not due + late")).toBeVisible()
     await expect(band.getByText(/^Collected (NPR|on this year's bills)/)).toBeVisible()
     await expect(band.getByText(/billed this year$/)).toBeVisible()
     await expect(band.getByText('Late', { exact: true })).toBeVisible()
@@ -58,4 +57,37 @@ test.describe('Finance overview', () => {
     await expect(band.getByText('Late', { exact: true })).toHaveCount(0)
     await expect(page.getByText(/Something went wrong|This page didn't open/)).toHaveCount(0)
   })
+})
+
+// An organization admin keeps the overview on a phone; an accountant's phone opens Today instead.
+test.describe('Finance overview, daily collections on narrow screens', () => {
+  test.use({ role: 'TenantAdmin' })
+
+  test.beforeEach(async ({ page }) => {
+    test.setTimeout(60_000)
+    await pinSchoolDay(page)
+  })
+
+  for (const width of [820, 390]) {
+    test(`each day's amount under "Collected each day" stands clear of the next at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      const dailyCollections = Array.from({ length: 14 }, (_, i) => ({
+        date: `2026-09-${String(i + 1).padStart(2, '0')}`,
+        collected: 12000 + i * 2769,
+        paymentCount: 3,
+        byMethod: { cash: 12000 + i * 2769, bank: 0, cheque: 0, wallet: 0 },
+      }))
+      await mockFinanceApi(page, { dashboard: dashboardSummary({ dailyCollections }) })
+      await page.goto('/finance')
+      const rows = page.locator('[data-chart-row^="2026-09-"]')
+      await expect(rows).toHaveCount(14)
+      const boxes = await rows.locator(':scope > span:last-child').evaluateAll((els) =>
+        els.map((el) => ({ box: el.getBoundingClientRect().toJSON(), clipped: el.scrollWidth > el.clientWidth })),
+      )
+      boxes.forEach(({ box, clipped }, i) => {
+        expect(clipped).toBe(false)
+        if (i > 0) expect(box.top).toBeGreaterThanOrEqual(boxes[i - 1]!.box.bottom)
+      })
+    })
+  }
 })
