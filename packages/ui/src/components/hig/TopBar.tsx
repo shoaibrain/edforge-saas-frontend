@@ -14,6 +14,7 @@
  */
 import { useRef, type MouseEvent, type ReactNode } from 'react'
 import { ChevronLeft } from 'lucide-react'
+import { useDockOwnsBack } from '@edforge/config/dock-place'
 import { cn, focusRing } from '../../utils'
 import { useShellScroll, useShellScrollPart } from '../../hooks/useShellScroll'
 
@@ -91,6 +92,9 @@ export function TopBar({ title, titled, back, overlay = false, trailing, line, c
   useShellScrollPart('bar', ref)
   const look = useShellScroll((s) => s.barLook)
   const frost = useShellScroll((s) => s.barFrost)
+  // While the dock leads with Back, the bar draws none of its own (design 2.0.2: Back moves into the dock).
+  const dockBack = useDockOwnsBack()
+  const shown = dockBack ? undefined : back
   return (
     <div
       ref={ref}
@@ -105,7 +109,7 @@ export function TopBar({ title, titled, back, overlay = false, trailing, line, c
       )}
     >
       <div className="absolute inset-x-0 bottom-0 grid h-13 grid-cols-[minmax(max-content,1fr)_minmax(0,max-content)_minmax(max-content,1fr)] items-center gap-2 ps-[max(0.5rem,var(--safe-left))] pe-[max(0.75rem,var(--safe-right))]">
-        {back ? <BackPill back={back} className={cn('z-10', titled ? 'max-w-[40vw]' : 'max-w-[60vw]')} /> : <span />}
+        {shown ? <BackPill back={shown} className={cn('z-10', titled ? 'max-w-[40vw]' : 'max-w-[60vw]')} /> : <span />}
         {line ? <span /> : null}
         {line ? (
           <button
