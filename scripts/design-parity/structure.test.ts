@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { compareStructure, landmarks, motionDone } from './structure.mjs'
+import { compareStructure, landmarks, motionDone, peopleFigure, peopleGap } from './structure.mjs'
 import calibration from './calibration.json'
 
 // jsdom lays nothing out: every element gets a visible box, so what is under test is which element is read.
@@ -150,6 +150,55 @@ describe('the scrolled phone title that opens a sheet', () => {
   it('leaves a title nobody can tap as text', () => {
     expect(roles(design('pbar pl-sub'))).toEqual({ 15: 'text' })
     expect(roles(design('pbar glassy'))).toEqual({ 15: 'text' })
+  })
+})
+
+describe('the leave figure on a leader’s People (edforge#2555)', () => {
+  const place = (word: string, figure?: number) =>
+    `<a href="#"${figure ? ` aria-label="${word}, ${figure} need you"` : ''}><span>${word}</span>${figure ? `<span class="sbcount">${figure}</span>` : ''}</a>`
+  // jsdom gives no computed type, and two looks of NaN never match.
+  const TYPE = '<style>a, span { font-family: Inter; font-size: 14px; font-weight: 400; font-style: normal; line-height: 18px; letter-spacing: 0px; color: rgb(0, 0, 0) }</style>'
+  const page = (people?: number, classes?: number) => `${TYPE}<main></main><aside>${place('People', people)}${place('Classes', classes)}</aside>`
+  const marks = (html: string) => {
+    const full = read(html)
+    return { ...full, peopleFigure: peopleFigure() }
+  }
+  const bare = (html: string) => {
+    read(html)
+    peopleFigure('hide')
+    const out = landmarks([])
+    peopleFigure('restore')
+    return out
+  }
+  const failed = (design: object, app: object) => compareStructure(design, app, calibration.structure).failed.map((c: { name: string }) => c.name)
+  /** What parity.spec does. */
+  const judge = (persona: string, designPage: string, appPage: string) => {
+    const app = marks(appPage)
+    const full = marks(designPage)
+    return failed(peopleGap(persona, full.peopleFigure, app.peopleFigure) ? bare(designPage) : full, app)
+  }
+
+  it('is excused when a leader’s app page has none', () => {
+    for (const persona of ['admin', 'principal', 'vp']) expect(judge(persona, page(3), page())).toEqual([])
+  })
+
+  it('still fails when the figure is wrong', () => {
+    expect(judge('admin', page(3), page(2))).toEqual(['People figure'])
+  })
+
+  it('excuses no one else and no other figure', () => {
+    expect(judge('teacher', page(3), page())).toContain('navigation names')
+    expect(judge('admin', page(3, 1), page())).toContain('navigation names')
+    expect(judge('admin', page(), page(3))).toContain('navigation names')
+  })
+
+  it('leaves the design page as it was', () => {
+    read(page(3))
+    const before = document.body.innerHTML
+    peopleFigure('hide')
+    expect(peopleFigure()).toBeNull()
+    peopleFigure('restore')
+    expect(document.body.innerHTML).toBe(before)
   })
 })
 

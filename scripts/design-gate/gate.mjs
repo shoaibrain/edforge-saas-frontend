@@ -56,6 +56,7 @@ import { allowedKeys as drawsAllowed, readList as readDrawsList, tripProblems as
 import { countCssDisplayInRows, countCssMicroLabels } from '../guardrails/matchers.mjs'
 import { goldenKey } from '../design-lock/map-check.mjs'
 import { offUnits, roleProblems } from './reach.mjs'
+import { PEOPLE_GAP } from '../design-parity/structure.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const argv = process.argv.slice(2)
@@ -72,6 +73,7 @@ process.env.DESIGN_GATE_APP = APP
 const BASE = opt('--base', 'origin/uat')
 const OUT = resolve(opt('--out', '/tmp/design-gate'))
 const CHANGED = argv.includes('--changed')
+const excused = []
 /** CI on a public repository: name checks, never the approved design's words or values. */
 const PUBLIC = argv.includes('--public-log')
 const named = argv.filter((a, i) => !a.startsWith('--') && !['--base', '--out', '--allow', '--sample-over', '--part', '--app'].includes(argv[i - 1]))
@@ -378,6 +380,7 @@ if (!STATIC) {
       for (const d of (e.devices ?? []).filter((x) => !SAMPLE || x === 'phone' || x === 'desktop')) {
         for (const t of THEMES) {
           const r = last.get(`${k}|${d}|${t}`)
+          if (r?.known) excused.push(`- ${k} ${d} ${t}`)
           const hidden = r?.masks ?? []
           for (const side of ['design', 'react']) {
             const total = hidden.filter((m) => m.side === side).reduce((a, m) => a + (m.share ?? 0), 0)
@@ -432,6 +435,9 @@ if (!STATIC) {
   if (sweepFails.length) failures.push(`sweep: ${sweepFails.length}`)
   section('4. Sweep (machine checks on the built screens)', [...sweepFails, ...inFrame.map((l) => `${l} (in the approved frame too, not failed)`)])
 }
+
+// What the judge excuses, named on every run so it is not forgotten.
+section(`Known gap: ${PEOPLE_GAP}, excused only when the app draws none`, excused.length ? excused : ['not needed by any capture in this run'])
 
 // Drawn and scored, but on only in the mocked build: what a score of 90 includes that isn't live yet.
 const sample = ['acad-flags', 'finance-flags'].flatMap((f) => [...readFileSync(join(APP, `packages/config/src/${f}.ts`), 'utf8').matchAll(/^\s+(\w+): 'sample',/gm)].map((m) => m[1]))
