@@ -6,7 +6,7 @@
 import { useCallback, useMemo, useRef, type ReactNode } from 'react'
 import { Banknote, CalendarPlus, FileText, MessageSquare, UserPlus, Users } from 'lucide-react'
 import { useAcadFlag, usePermissionCheck } from '@edforge/abac'
-import { Avatar, OfflineBanner, OverviewPill, buttonVariants, useOnlineStatus } from '@edforge/ui'
+import { Avatar, OfflineBanner, OverviewPill, buttonVariants, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { useAttendanceToday, useStaffToday, useStudentsEnrolled, known } from '@edforge/api-client/hooks'
 import { schoolToday, weekDays } from '@edforge/date-utils'
 import { getSchoolPayments, getStudentAccounts, useLateBills, usePaymentsSummary } from '@edforge/finance-services'
@@ -16,6 +16,7 @@ import { useHomeAcademicYear } from '../../../hooks/useHomeData'
 import { useSettings } from '../../../lib/shell-context'
 import { useSchoolClock } from './useSchoolClock'
 import { useWholeMoney } from '../../../components/home/phone/hooks'
+import { useTouchWide } from '../../../hooks/useTouchWide'
 import { LeaderToday, type LeaderTodayView, type TodayParts } from './LeaderToday'
 import { COUNTER_TITLE, counterWords, type CounterPayment, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph, type NeedWords } from './model/leader-page'
 import { useExamsToWrite } from './useExamsToWrite'
@@ -90,7 +91,8 @@ function weekBlock(week: ThisWeek, href: PlaceHref, calm: boolean): LeaderTodayV
     title: WEEK_TITLE,
     summary: v.summary,
     rows: v.rows.map((r) => ({ key: r.key, date: { day: r.day, date: r.date }, title: r.title, sub: r.sub, href: day })),
-    foot: footOf(v.foot, href),
+    // Until the calendar opens at a week, "See the calendar" opens the calendar.
+    foot: footOf(v.foot && { ...v.foot, to: href(v.foot.to) ? v.foot.to : 'calendar/day' }, href),
   }]
 }
 
@@ -112,7 +114,9 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   // A part with no page behind it is drawn only where its flag is on (the capture build), and leads nowhere there.
   const href = useCallback<PlaceHref>((to, params) => {
     const drawn = (to === 'timetable/cover' && findCover) || (to === 'send-to-families/notice' && messageParents) || (to === 'exam' && assignWriters)
-    return placed(to, params) ?? (drawn ? '#' : null)
+    // The By bill view isn't built yet, so the late invoices open on the Invoices list, narrowed to them.
+    const late = to === 'accounts/by-bill#late' && placed('accounts') ? '/finance/invoices?late=true' : null
+    return placed(to, params) ?? late ?? (drawn ? '#' : null)
   }, [placed, findCover, messageParents, assignWriters])
   const check = usePermissionCheck()
   const settings = useSettings()
@@ -147,9 +151,14 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   })
   const late = useLateBills(schoolId, { canRead: canMoney && persona === 'admin' })
   const away = useStaffAway(schoolId, today, { canRead: canStaff && persona !== 'admin' })
-  const ahead = useThisWeek(schoolId, today, persona !== 'admin')
   const toWrite = useExamsToWrite(schoolId, today, { canRead: persona !== 'admin' })
   const day = useLeaderDay(schoolId, today, now, { canStaff, yearId })
+  // An admin's morning is quiet once everyone is marked: nothing is chased, and the side column looks ahead.
+  const quiet = persona === 'admin' && allMarkedSentence(attendance, enrolled) !== null
+  // On a phone or iPad it always does: This week is the visible way to the calendar, which the dock no longer carries (design 2.0.5).
+  const isPhone = useIsPhone()
+  const onDock = useTouchWide() || isPhone
+  const ahead = useThisWeek(schoolId, today, persona !== 'admin' || quiet || onDock)
   const term = useTermName(schoolId, today)
   // The time the page's figures are from: the last moment the day was read while online.
   const online = useOnlineStatus()
@@ -162,10 +171,11 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     const exams = persona !== 'admin' && toWrite ? examsToWriteNeed(toWrite, today) : null
     // Nothing on the day asks anything of the leader, and every exam paper is known to be written.
     const calm = !!toWrite && !exams && day.state === 'ready' && day.rows.every((r) => r.items.every((it) => !it.action && it.tone !== 'warning'))
-    const need = office ? lateBillsNeed(late.count, late.amount, money, oldest.data?.items?.[0]?.daysLate) : null
+    const need = office && !quiet ? lateBillsNeed(late.count, late.amount, money, oldest.data?.items?.[0]?.daysLate) : null
     const desk = office && till ? counterWords({ count: till.totalCount, total: till.netCollected, asOf: now, latest: office ? latestOf(latest.data?.items, settings.timezone ?? undefined) : [] }, money) : null
     return {
-      loading: day.state === 'loading' || enrolled.state === 'loading',
+      // With no current year (404) the year's reads are never asked, so they are not waited for.
+      loading: day.state === 'loading' || year.isLoading || (!!yearId && enrolled.state === 'loading'),
       eyebrow: leaderEyebrow(now) ?? '',
       sentence: allMarkedSentence(attendance, enrolled) ?? leadSentence(attendance.in, enrolled) ?? '',
       figures: leadFigures({
@@ -183,13 +193,13 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
       blocks: desk
         ? [{
             key: 'counter', title: desk.title, summary: desk.summary, foot: footOf(desk.foot, href),
-            rows: desk.rows.map((r) => ({ key: r.key, round: true, lead: <Avatar name={r.title} personKind="student" />, title: r.title, sub: r.sub, value: r.value, strong: true, href: href(r.to) ?? undefined })),
-          }]
+            rows: desk.rows.map((r) => ({ key: r.key, round: true, lead: <Avatar name={r.title} personKind="student" />, title: r.title, sub: r.sub, value: r.value, strong: true, href: href('receipt', { paymentId: r.key }) ?? undefined })),
+          }, ...(quiet || onDock ? weekBlock(ahead, href, quiet) : [])]
         : office && tillFailed
-          ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], failed: { what: 'payments', retry: () => void refetchTill() } }]
+          ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], failed: { what: 'payments', retry: () => void refetchTill() } }, ...(onDock ? weekBlock(ahead, href, false) : [])]
           : [...staffBlock(away, href), ...weekBlock(ahead, href, calm)],
     }
-  }, [toWrite, today, away, ahead, attendance, latest.data, oldest.data, settings.timezone, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href])
+  }, [year.isLoading, yearId, toWrite, today, away, ahead, attendance, latest.data, oldest.data, settings.timezone, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href, quiet, onDock])
 
   return (
     <>
