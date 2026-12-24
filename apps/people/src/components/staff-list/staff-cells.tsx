@@ -75,7 +75,8 @@ export function LastSeenText({ seen, name, onGive, short }: { seen: LastSeen; na
     case 'now':
       return (
         <span className="inline-flex items-center gap-1.5 font-semibold text-[rgb(var(--state-success-fg))]">
-          {!short && <i aria-hidden="true" className="block h-2 w-2 rounded-full bg-[rgb(var(--state-success-border))] motion-safe:animate-pulse" />}
+          {/* guardrail-allow style/looping-skeleton: the approved frame's live dot (.pulse) breathes, and stops under Reduce Motion */}
+        {!short && <i aria-hidden="true" className="block h-2 w-2 rounded-full bg-[rgb(var(--state-success-border))] motion-safe:animate-pulse" />}
           {t('staffDir.seen.now')}
         </span>
       )
@@ -127,6 +128,7 @@ export function ActiveText({ word, short }: { word: ActiveWord | undefined; shor
   if (word === 'now') {
     return (
       <span className="inline-flex items-center gap-1.5 font-semibold text-[rgb(var(--state-success-fg))]">
+        {/* guardrail-allow style/looping-skeleton: the approved frame's live dot (.pulse) breathes, and stops under Reduce Motion */}
         {!short && <i aria-hidden="true" className="block h-2 w-2 rounded-full bg-[rgb(var(--state-success-border))] motion-safe:animate-pulse" />}
         {t('staffDir.active.now')}
       </span>
