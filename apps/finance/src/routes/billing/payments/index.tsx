@@ -242,7 +242,7 @@ function DesktopPayments() {
   }
 
   return (
-    <div className="flex flex-col gap-5 p-6">
+    <div className="flex flex-col gap-4 p-6">
       <PageHero
         variant="page"
         title={t('paymentsList.title')}
@@ -300,52 +300,55 @@ function DesktopPayments() {
             </p>
           ) : (
             <>
-              <ListToolbar
-                layout="desktop"
-                listName={t('paymentsList.title')}
-                placeholder={k('toolbar.search')}
-                search={search.q ?? ''}
-                onSearch={(q) => set({ q: q || undefined, sel: undefined })}
-                debounceMs={0}
-                minChars={1}
-                chips={[]}
-                onRemoveChip={() => undefined}
-                controls={
-                  <PillSelect
-                    label={k('toolbar.month')}
-                    value={effective.month ?? 'all'}
-                    active={!view.searching && !!effective.month && effective.month !== 'all'}
-                    options={[{ value: 'all', label: k('toolbar.allYear') }, ...months.map((m) => ({ value: monthKey(m), label: `${monthName(m, calendar, lang)} ${m.year}` }))]}
-                    onChange={(v) => set({ month: v, sel: undefined })}
-                  />
-                }
-                end={
-                  <PillSelect
-                    label={k('toolbar.sort')}
-                    value={search.sort ?? 'newest'}
-                    options={[
-                      { value: 'newest', label: k('toolbar.newest') },
-                      { value: 'largest', label: k('toolbar.largest') },
-                    ]}
-                    onChange={(v) => set({ sort: v === 'largest' ? 'largest' : undefined })}
-                  />
-                }
-              />
-              <div className="flex flex-wrap items-center gap-2">
-                <div role="group" aria-label={k('methods.label')} className="flex flex-wrap gap-2">
-                  {methodChips.map((c) => {
-                    const on = (search.method ?? 'all') === c.id
-                    return (
-                      <button key={c.id} type="button" aria-pressed={on} className={cn(CHIP, on ? CHIP_SELECTED : CHIP_OFF)} onClick={() => set({ method: c.id === 'all' ? undefined : c.id, sel: undefined })}>
-                        {c.label} <b className="font-semibold tabular-nums">{view.methods[c.id]}</b>
-                      </button>
-                    )
-                  })}
-                </div>
-                <span className="flex-1" />
-                <span className="text-xs text-[rgb(var(--text-tertiary))]">
-                  {view.searching ? k('showing.search') : view.picked ? k('showing.month', { month: period }) : k('showing.year', { year: yearLabel })}
-                </span>
+              {/* Search, month, sort and method filter one list: they sit together, and the first row stays above the fold. */}
+              <div className="flex flex-col gap-3">
+                <ListToolbar
+                  layout="desktop"
+                  listName={t('paymentsList.title')}
+                  placeholder={k('toolbar.search')}
+                  search={search.q ?? ''}
+                  onSearch={(q) => set({ q: q || undefined, sel: undefined })}
+                  debounceMs={0}
+                  minChars={1}
+                  chips={[]}
+                  onRemoveChip={() => undefined}
+                  controls={
+                    <PillSelect
+                      label={k('toolbar.month')}
+                      value={effective.month ?? 'all'}
+                      active={!view.searching && !!effective.month && effective.month !== 'all'}
+                      options={[{ value: 'all', label: k('toolbar.allYear') }, ...months.map((m) => ({ value: monthKey(m), label: `${monthName(m, calendar, lang)} ${m.year}` }))]}
+                      onChange={(v) => set({ month: v, sel: undefined })}
+                    />
+                  }
+                  end={
+                    <PillSelect
+                      label={k('toolbar.sort')}
+                      value={search.sort ?? 'newest'}
+                      options={[
+                        { value: 'newest', label: k('toolbar.newest') },
+                        { value: 'largest', label: k('toolbar.largest') },
+                      ]}
+                      onChange={(v) => set({ sort: v === 'largest' ? 'largest' : undefined })}
+                    />
+                  }
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <div role="group" aria-label={k('methods.label')} className="flex flex-wrap gap-2">
+                    {methodChips.map((c) => {
+                      const on = (search.method ?? 'all') === c.id
+                      return (
+                        <button key={c.id} type="button" aria-pressed={on} className={cn(CHIP, on ? CHIP_SELECTED : CHIP_OFF)} onClick={() => set({ method: c.id === 'all' ? undefined : c.id, sel: undefined })}>
+                          {c.label} <b className="font-semibold tabular-nums">{view.methods[c.id]}</b>
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <span className="flex-1" />
+                  <span className="text-xs text-[rgb(var(--text-tertiary))]">
+                    {view.searching ? k('showing.search') : view.picked ? k('showing.month', { month: period }) : k('showing.year', { year: yearLabel })}
+                  </span>
+              </div>
               </div>
               {/* Quick look in the page (S6-07): 400 px beside the list at 1280 and up, above it below. */}
               <div ref={listTop} className="scroll-mt-4">
