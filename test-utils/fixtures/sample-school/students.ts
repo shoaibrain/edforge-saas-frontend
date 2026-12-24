@@ -7,7 +7,7 @@
 
 import type { DuplicateCandidatesResponseDto, MovementDto, StudentListItemDto } from '@aibrains/shared-types'
 import { SAMPLE, classByKey, joinedOn, name, relatedId, sampleClass, sectionDto, studentDto, studentNamed, studentsOf, type SampleStudent } from '.'
-import { DAYS_FOR_RATE, LEFT_ON, LIST_CLASS_ORDER, LIST_FIRST, LIST_NEXT, LIST_RATES, LOW_RATE, NAMED_RATES, NO_PARENT_PHONE, SECOND_RECORDS, TEACHER_LIST_CLASSES, TEACHER_REVIEW_PLACE } from './drawn'
+import { DAYS_FOR_RATE, LEFT_ON, LIST_CLASS_ORDER, LIST_FIRST, LIST_NEXT, LIST_RATES, LOW_RATE, NAMED_RATES, NO_PARENT_PHONE, SECOND_RECORDS, TEACHER_LEAVE_CLASSES, TEACHER_LIST_CLASSES, TEACHER_REVIEW_PLACE } from './drawn'
 import { lessonsOf, lessonSectionDto } from './day'
 
 /** Who the list is drawn for: the leaders also see possible second records, a teacher only their own three classes. */
@@ -27,6 +27,8 @@ const teacherList = inTurn(TEACHER_LIST_CLASSES)
 
 /** The students a view lists, in the order its screen draws them. */
 export const studentsListed = (view: StudentsView): readonly SampleStudent[] => (view === 'teacher' ? teacherList : drawnFirst)
+/** A teacher's own students on a read that asks for class letters: the three classes the Students screen lists, and the class her leave queue adds. */
+export const studentsWithClass = (view: StudentsView): readonly SampleStudent[] => (view === 'teacher' ? [...teacherList, ...studentsOf(classByKey(TEACHER_LEAVE_CLASSES.reads))] : studentsListed(view))
 export const byName = (a: { firstName: string; lastName: string }, b: { firstName: string; lastName: string }) => `${a.lastName} ${a.firstName}`.localeCompare(`${b.lastName} ${b.firstName}`)
 
 /** Percent of the term's marked days the student was in. */
@@ -54,6 +56,7 @@ export function studentListItem(s: SampleStudent, view: StudentsView = 'office',
     ...(view === 'teacher' && { status: 'active' as const }),
     guardians: base.guardians?.map(({ phone, phoneType, ...g }) => (toReview(s, view) ? { ...g, hasPhone: false } : { ...g, phone, phoneType, hasPhone: true })),
     ...(include.has('sections') && { sections: sectionsOf(s.classId) }),
+    ...(include.has('classSection') && sampleClass(s.classId).section && { classSection: sampleClass(s.classId).section }),
     ...(include.has('attendanceRate') && { attendanceRate: { studentId: s.id, rate, ...DAYS_FOR_RATE[rate] } }),
   }
 }

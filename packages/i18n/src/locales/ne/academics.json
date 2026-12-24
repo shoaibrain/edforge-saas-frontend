@@ -6604,5 +6604,79 @@
       }
     },
     "cancel": "रद्द गर्नुहोस्"
+  },
+  "takeAttendance": {
+    "title": "{{name}} हाजिरी",
+    "titleLoading": "हाजिरी",
+    "short": "हाजिरी · {{code}}",
+    "gradeWord": "कक्षा",
+    "room": "कोठा {{room}}",
+    "students_one": "{{count}} विद्यार्थी",
+    "students_other": "{{count}} विद्यार्थी",
+    "sub_one": "{{day}} · {{count}} विद्यार्थी",
+    "sub_other": "{{day}} · {{count}} विद्यार्थी",
+    "denyWhat": "हाजिरी कक्षाका शिक्षकहरूका लागि हो",
+    "denyWho": "तपाईंको विद्यालय प्रशासकले तपाईंलाई {{name}}मा थप्न सक्नुहुन्छ।",
+    "error": "यो कक्षा खुल्न सकेन",
+    "errorOf": "{{name}} को सूची खुल्न सकेन",
+    "loading": "हाजिरी खुल्दै",
+    "offline": "तपाईं अफलाइन हुनुहुन्छ। हाजिरी यो फोनमा सेभ हुन्छ र जडान फर्केपछि पठाइन्छ।",
+    "savedNote": "{{time}} मा सुरक्षित भयो। दिन बन्द नहुँदासम्म हाजिरी बदल्न सकिन्छ।",
+    "saveChanges": "परिवर्तन सुरक्षित गर्नुहोस्",
+    "changing": "{{time}} को सेभ परिवर्तन गर्दै।",
+    "absentYesterday": "हिजो अनुपस्थित",
+    "absentYesterdayLine": "हिजो अनुपस्थित: {{names}}",
+    "save": "हाजिरी सुरक्षित गर्नुहोस्",
+    "cancelTitle": "सुरक्षित नगरी निस्कने?",
+    "cancelBody": "तपाईंले {{marks}} चिन्ह लगाउनुभयो। अहिलेसम्म केही सुरक्षित छैन, र अभिभावकलाई खबर गरिएको छैन।",
+    "cancelGo": "सुरक्षित नगरी निस्कनुहोस्",
+    "cancelKeep": "चिन्ह लगाउन जारी राख्नुहोस्",
+    "marked": {
+      "late": "{{name}} ढिलो",
+      "absent": "{{name}} अनुपस्थित",
+      "here": "{{name}} उपस्थित"
+    },
+    "leave": {
+      "asked": "{{until}}सम्म {{kind}} बिदा मागिएको: {{names}}",
+      "granted": "{{until}}सम्म {{kind}} बिदा: {{names}}",
+      "kind": {
+        "sick": "बिरामी",
+        "family": "पारिवारिक",
+        "travel": "यात्रा",
+        "other": "अन्य"
+      }
+    },
+    "saveFail": "हाजिरी सुरक्षित हुन सकेन।",
+    "saveFailKept": "तपाईंका चिन्हहरू राखिएका छन्।",
+    "change": "Change attendance",
+    "cancel": "Cancel",
+    "empty": {
+      "title": "No students in {{name}} yet",
+      "lead": "Attendance opens once the class has students. Move them in from Students, or admit new ones straight into {{code}}.",
+      "teacher": "Attendance opens once the office adds students to this class. Nothing to do here today.",
+      "move": "Move students in"
+    },
+    "denyWhoAny": "तपाईंको विद्यालय प्रशासकले तपाईंलाई यो कक्षामा थप्न सक्नुहुन्छ।",
+    "reason": {
+      "label": "कारण",
+      "whyAbsent": "{{name}} किन अनुपस्थित छन्?",
+      "whyLate": "{{name}} किन ढिलो आए?",
+      "parentsSee": "{{mark}} · अभिभावकले चिन्हसँगै कारण देख्छन्",
+      "countsAs": "गणना",
+      "excused": "माफ",
+      "notExcused": "माफ होइन",
+      "excusedWord": "माफ",
+      "notExcusedWord": "माफ होइन",
+      "note": "टिप्पणी (ऐच्छिक)",
+      "save": "कारण सुरक्षित गर्नुहोस्",
+      "sick": "बिरामी",
+      "appointment": "भेटघाट",
+      "family": "परिवार",
+      "other": "अन्य",
+      "bus": "बस",
+      "absentMark": "अनुपस्थित",
+      "lateMark": "ढिलो · {{time}}"
+    },
+    "savedNoteNoTime": "दिन बन्द नहुँदासम्म हाजिरी बदल्न सकिन्छ।"
   }
 }

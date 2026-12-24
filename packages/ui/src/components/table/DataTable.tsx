@@ -1064,7 +1064,10 @@ export function DataTable<Row>({
                         <th
                           colSpan={ncol}
                           scope="rowgroup"
-                          className="sticky top-[calc(var(--ef-table-top,var(--ef-bar-h,0px))+var(--ef-table-bar-h,60px)+39px)] z-[1] border-b border-separator bg-background-secondary px-3 pb-1.5 pt-2.5 text-start text-phone-footnote font-semibold leading-4.5 text-text-primary"
+                          className={cn(
+                            "sticky top-[calc(var(--ef-table-top,var(--ef-bar-h,0px))+var(--ef-table-bar-h,60px)+39px)] z-[1] border-b border-separator bg-background-secondary px-3 pb-1.5 text-start text-phone-footnote font-semibold leading-4.5 text-text-primary",
+                            e.g.at === 0 ? "pt-2.5" : "pt-4",
+                          )}
                         >
                           <GroupLabel g={e.g} />
                         </th>
