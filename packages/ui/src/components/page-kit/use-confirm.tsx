@@ -39,7 +39,7 @@ export interface ConfirmAlertOptions {
 
 export type ConfirmOptions = ConfirmUndoOptions | ConfirmAlertOptions
 
-const UNDO_MS = 8000
+const UNDO_MS = 6000
 
 export function useConfirm(): { confirm: (options: ConfirmOptions) => Promise<boolean>; sheet: ReactNode } {
   const toast = useHigToast()
