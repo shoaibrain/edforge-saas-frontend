@@ -42,7 +42,7 @@ function useRequestedOpen(): [boolean, () => void] {
 
 function Head({ view, back, close }: { view: AccountView; back: () => void; close: () => void }) {
   const { t } = useTranslation('nav')
-  const title = view === 'language' ? t('language') : view === 'schools' ? t('account.school') : t('account.title')
+  const title = view === 'language' ? t('language') : view === 'schools' ? t('account.school') : view === 'display' ? t('account.display.title') : t('account.title')
   return (
     <div className="am-sh">
       {view !== 'account' && (
