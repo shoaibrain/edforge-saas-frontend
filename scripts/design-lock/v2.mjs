@@ -170,6 +170,8 @@ export async function build(designDir, record, previousMap = { screens: {} }, pr
   for (const [key, entry] of Object.entries(previousMap.screens ?? {})) {
     const g = goldenKey(key)
     const now = screens[g ? g.base : key]
+    // A wait for a role (reach.mjs waitProblem) is kept on the unbuilt capture it marks.
+    if (entry.waitsForRole && now && entry.design === now.design && entry.place === now.place) now.waitsForRole = entry.waitsForRole
     if (!now || entry.status === 'not built yet' || entry.design !== now.design || entry.place !== now.place) continue
     const before = hashOf(previousLock, entry.design)
     if (!before || before !== hashOf(current, now.design)) continue

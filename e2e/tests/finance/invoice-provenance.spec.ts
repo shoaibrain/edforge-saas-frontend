@@ -30,7 +30,7 @@ test.describe('Invoice provenance', () => {
     })
 
     await page.goto('/finance/invoices/inv-1')
-    await expect(page.getByText('INV-2082-0001').first()).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'INV-2082-0001' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'How was this calculated?' })).toBeVisible()
 
     // Settle window: any wrongly-eager fetch would have fired by now.
