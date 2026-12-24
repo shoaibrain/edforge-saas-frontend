@@ -219,8 +219,26 @@ function closure(start) {
   return closures.get(start)
 }
 
-/** Loads the import graph can't follow: what such a file pulls in is unknown, so its folder counts whole. */
-const UNFOLLOWED = /import\.meta\.glob|\bimport\(\s*(?!['"`)])|\bimport\(\s*`[^`]*\$\{|new URL\([^)]*import\.meta\.url/
+/**
+ * Whether a file loads code by a way the import graph can't follow: a computed import(), any require or
+ * require.context, import.meta.glob or webpackContext, or new URL(..., import.meta.url). What it pulls in
+ * is unknown, so its folder counts whole.
+ */
+export function unfollowed(file, src) {
+  if (!/\.[cm]?[jt]sx?$/.test(file)) return false
+  const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
+  const meta = (n) => !!n && ts.isMetaProperty(n) && n.name.text === 'meta'
+  let found = false
+  const visit = (node) => {
+    if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) found ||= !node.arguments[0] || !ts.isStringLiteralLike(node.arguments[0])
+    else if (ts.isIdentifier(node)) found ||= node.text === 'require'
+    else if (ts.isPropertyAccessExpression(node)) found ||= meta(node.expression) && /^(glob|globEager|webpackContext)$/.test(node.name.text)
+    else if (ts.isNewExpression(node) && node.expression.getText() === 'URL') found ||= !!node.arguments?.[1]?.getText().startsWith('import.meta')
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  return found
+}
 
 /**
  * Whether a change under a page's folder is one the page loads: a file in its import closure. A file that
@@ -231,7 +249,7 @@ function loads(files, dir, t) {
   if (!t.startsWith(dir)) return false
   if (!existsSync(t)) return true
   const loaded = files.flatMap((f) => [...closure(f)])
-  return loaded.includes(t) || loaded.some((f) => f.startsWith(dir) && /\.[cm]?[jt]sx?$/.test(f) && UNFOLLOWED.test(readFileSync(f, 'utf8')))
+  return loaded.includes(t) || loaded.some((f) => f.startsWith(dir) && unfollowed(f, readFileSync(f, 'utf8')))
 }
 
 let reachCount = null
@@ -424,7 +442,7 @@ function main() {
   const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' })
   const base = opt('--base', 'origin/uat')
   const mergeBase = git('merge-base', 'HEAD', base).trim()
-  const changed = [...new Set([...git('diff', '--name-only', '--diff-filter=ACMRD', mergeBase).split('\n'), ...git('ls-files', '--others', '--exclude-standard').split('\n')])].filter(Boolean)
+  const changed = [...new Set([...git('diff', '--name-only', '--no-renames', '--diff-filter=ACMRD', mergeBase).split('\n'), ...git('ls-files', '--others', '--exclude-standard').split('\n')])].filter(Boolean)
   const { code, everywhere } = inputs(changed)
   const map = JSON.parse(readFileSync(join(ROOT, 'scripts/design-parity/map.json'), 'utf8'))
   const unnamed = Object.keys(map.screens ?? {}).filter((id) => !id || /^(null|undefined)(--|$)/.test(id))

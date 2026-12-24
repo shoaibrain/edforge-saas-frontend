@@ -2,7 +2,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { offUnits, placeContract, reached, roleProblems, runtimeRole } from './reach.mjs'
+import { offUnits, placeContract, reached, roleProblems, runtimeRole, unfollowed } from './reach.mjs'
 
 /** A map with two built captures and one not built yet, on real routes, so the test doesn't follow map.json's build progress. */
 const map = {
@@ -98,6 +98,24 @@ describe('screens a change reaches (G-7)', { timeout: 30_000 }, () => {
 
   it('a file of the folder that both load holds both', () => {
     expect(held('phone/shared.tsx')).toEqual(['account', 'security'])
+  })
+
+  it.each([
+    "import.meta.webpackContext!('./tabs')",
+    "import.meta.webpackContext('./tabs', { recursive: true })",
+    "import.meta.glob('./tabs/*.tsx')",
+    "require.context('./tabs')",
+    "require('./tabs/' + name)",
+    "import('./tabs/' + name)",
+    'import(`./tabs/${name}`)',
+    'import(path)',
+    "new URL('./worker.ts', import.meta.url)",
+  ])('a folder that loads by %s counts whole', (load) => {
+    expect(unfollowed('page.tsx', `export const x = (name: string, path: string) => ${load}`)).toBe(true)
+  })
+
+  it('literal imports are followed by the graph', () => {
+    expect(unfollowed('page.tsx', "import a from './a'\nexport const b = () => import(/* webpackChunkName: \"x\" */ './b')\nexport const c = [a, import(`./c`)]")).toBe(false)
   })
 
   it('a file gone from the folder holds both: who loaded it is no longer known', () => {
