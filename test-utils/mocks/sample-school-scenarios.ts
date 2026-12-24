@@ -38,6 +38,7 @@ const DRIVER = 'people-transport-driver-trip'
 const PARENT = 'people-transport-parent-bus'
 const EXAMS = 'academics-exams-list'
 const TODAY_PAGE = 'shell-today-today'
+const STUDENT_TODAY = 'shell-today-student'
 const A = '/api/academics'
 const SCORES = 'academics-classes-marks'
 const STUDENTS = 'academics-students-list'
@@ -177,6 +178,11 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${STAFF}:error`]: [staffList(failed('The staff list'))],
   [`${TODAY_PAGE}:loading`]: [http.get(`${A}/sections`, ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? held() : undefined))],
   [`${TODAY_PAGE}:empty`]: QUIET_MORNING,
+  [`${STUDENT_TODAY}:default`]: [],
+  [`${STUDENT_TODAY}:offline`]: [],
+  [`${STUDENT_TODAY}:empty`]: [http.get(`${A}/classwork`, () => HttpResponse.json({ topics: [], items: [] }))],
+  [`${STUDENT_TODAY}:loading`]: [http.get(`${A}/sections`, held)],
+  [`${STUDENT_TODAY}:error`]: [http.get(`${A}/sections`, ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? failed('Timetable')() : undefined))],
   // The office's Today can't read the payments; a leader's Staff away can't read the staff summary, and the day keeps the names and marks.
   [`${TODAY_PAGE}:error`]: [
     http.get(`${A}/sections`, ({ request }) => {
