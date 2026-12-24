@@ -120,7 +120,7 @@ export const ON_UAT: Readonly<Record<string, string | null>> = {
  * is the school's leave, which refuses office staff, and their own leave has no
  * page of its own yet.
  */
-const ROLE_ON_UAT: Partial<Record<V2Role, Readonly<Record<string, string | null>>>> = { parent: { today: '/parent-portal', calendar: null }, staff: { leave: null } }
+const ROLE_ON_UAT: Partial<Record<V2Role, Readonly<Record<string, string | null>>>> = { parent: { today: '/parent-portal', calendar: null }, student: { today: '/student-portal' }, staff: { leave: null } }
 
 /** Routes on uat that no design place names, and the place that owns them until their pages go. */
 const OWNED_ON_UAT: Readonly<Record<string, string>> = {
@@ -142,7 +142,7 @@ export function routeOnUat(placeId: string, role: V2Role): string | null {
   return route in ON_UAT ? ON_UAT[route] : route
 }
 
-/** Sign-in lands on /home: where a role's Today is another page on uat (a parent's family overview), that page, so Today is lit. */
+/** Sign-in lands on /home: where a role's Today is another page on uat (a parent's family overview, a student's home), that page, so Today is lit. */
 export function todayRedirect(role: V2Role | null): string | null {
   const today = role ? routeOnUat('today', role) : null
   return today && today !== '/home' ? today : null

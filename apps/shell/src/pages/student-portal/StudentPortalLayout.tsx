@@ -52,7 +52,7 @@ export function useStudentPortal() {
 export default function StudentPortalLayout() {
   useFontStylesheets('geist', 'fraunces')
   const { t } = useTranslation('portal')
-  const { studentId, studentProfile, isLoading, error, refetch } = useStudentIdentity()
+  const { studentId, studentProfile, isStudent, isLoading, error, refetch } = useStudentIdentity()
 
   if (isLoading) {
     return (
@@ -81,7 +81,8 @@ export default function StudentPortalLayout() {
           </div>
           <h1 className="text-xl font-semibold text-[rgb(var(--text-primary))] mb-2">{t('noStudent.title')}</h1>
           <p className="text-sm text-[rgb(var(--text-secondary))] mb-8">{t('noStudent.body')}</p>
-          <Button onClick={() => (window.location.href = '/home')}>{t('noStudent.home')}</Button>
+          {/* A student's Home is this page, so the button would only reload it. */}
+          {!isStudent && <Button onClick={() => (window.location.href = '/home')}>{t('noStudent.home')}</Button>}
         </div>
       </div>
     )

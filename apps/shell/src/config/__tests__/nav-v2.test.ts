@@ -86,7 +86,8 @@ describe('rolePlaces: each role dock, Calendar last (DK-15)', () => {
 
   it('sign-in lands on /home, so only a role whose Today is another page is sent on', () => {
     expect(todayRedirect('parent')).toBe('/parent-portal')
-    for (const role of ['admin', 'principal', 'teacher', 'accountant', 'student'] as const) expect(todayRedirect(role)).toBeNull()
+    expect(todayRedirect('student')).toBe('/student-portal')
+    for (const role of ['admin', 'principal', 'teacher', 'accountant'] as const) expect(todayRedirect(role)).toBeNull()
     expect(todayRedirect(null)).toBeNull()
   })
 
