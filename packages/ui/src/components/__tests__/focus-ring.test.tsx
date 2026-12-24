@@ -127,10 +127,11 @@ const checks: FocusCheck[] = [
   },
   {
     primitive: 'Switch',
-    file: 'packages/ui/src/components/forms/Switch.tsx',
-    interactiveEvidence: /role="switch"/,
-    focusEvidence: /focus-visible:ring|focus:ring|focusRing/,
-    semanticEvidence: /--border-focus|focusRing/,
+    // The kit's switch is drawn by the theme (fields.css .ef-switch), and its focus is the kit's tint outline.
+    file: 'packages/theme/src/fields.css',
+    interactiveEvidence: /\.ef-switch\[aria-checked="true"\]/,
+    focusEvidence: /\.ef-switch:focus-visible/,
+    semanticEvidence: /\.ef-switch:focus-visible \{ outline: 2px solid rgb\(var\(--tint\)\)/,
   },
 ]
 
