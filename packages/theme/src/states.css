@@ -27,6 +27,7 @@
   @media (max-width: 1023px), (pointer: coarse) { :is(.ef-state, .ef-blockerr, .ef-savebar) .ef-btn { min-height: var(--tap-min); font-size: 16px; } }
   .ef-spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: ef-spin .8s linear infinite; }
   @keyframes ef-spin { to { transform: rotate(360deg); } }
+  @keyframes ef-breathe { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, rgb(var(--state-success-mark)) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 7px transparent; } }
   @media (prefers-reduced-motion: reduce) {
     .ef-btn { transition: background-color var(--duration-fast) var(--ease-out); }
     .ef-btn:active { transform: none; }
