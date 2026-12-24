@@ -404,6 +404,12 @@ describe('what comes with the next release', () => {
     expect(calls).toHaveLength(0)
   })
 
+  it('a hostel fee the server could not work out is a failure, never a figure', async () => {
+    refuse = () => 422
+    const { result } = mount(() => kinds.useHostelFeePreview(S, 'st1', { academicYear: '2026-27', billingPeriod: '2027-02' }))
+    await waitFor(() => expect(result.current).toMatchObject({ state: 'failed', data: undefined }))
+  })
+
   it('riders of one way are off for a school that does not keep ways and days, while all its riders still show', async () => {
     const index = await import('../index')
     const riders = vi.spyOn(index, 'apiGet').mockImplementation(async (_url, params) => {
@@ -419,12 +425,6 @@ describe('what comes with the next release', () => {
     const { result } = mount(() => ({ school: kinds.useSchoolDocuments(S), staff: kinds.useSchoolDocuments(S, { staffId: undefined }) }))
     await waitFor(() => expect(result.current.school.state).toBe('ready'))
     expect(result.current.staff.data).toBeUndefined()
-  })
-
-  it('a hostel fee the server could not work out is a failure, never a figure', async () => {
-    refuse = () => 422
-    const { result } = mount(() => kinds.useHostelFeePreview(S, 'st1', { academicYear: '2026-27', billingPeriod: '2027-02' }))
-    await waitFor(() => expect(result.current).toMatchObject({ state: 'failed', data: undefined }))
   })
 
   it('reads the next page of posts from where the last one ended', async () => {
