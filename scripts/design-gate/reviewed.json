@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 1672,
+    "head": "8ecb175104ba3017b0e845ce0c3928ef217f5a9f",
+    "verdict": "PR-1672-8ecb175.md",
+    "pages": [
+      "pending-devices-punches",
+      "pending-student-leave-queue",
+      "people-attendance-attendance-month",
+      "people-attendance-staff-attendance-day",
+      "people-leave-ask-for-leave",
+      "people-leave-decide-leave",
+      "people-leave-leave",
+      "people-leave-record-leave"
+    ]
+  },
+  {
+    "pr": 1667,
+    "head": "9fc3c0a72bdf43b6077dfab490360bd129d762e9",
+    "verdict": "PR-1667-9fc3c0a.md",
+    "pages": [
+      "finance-payments-payments",
+      "finance-payments-refund",
+      "pending-cheques-cheques"
+    ]
+  }
+]
