@@ -1,0 +1,37 @@
+#!/usr/bin/env node
+/**
+ * Seed the test school for the persona logins. A dry run by default: it reads
+ * and lists what it would write. `--apply` writes, and refuses unless both test
+ * sinks are on.
+ *
+ *   node scripts/test-personas/seed.mjs
+ *   node scripts/test-personas/seed.mjs --apply
+ */
+import { apiCall, loadBundle, parseFlags, personaTokens } from './node.mjs'
+import { seed } from './seed-core.mjs'
+
+const { flags } = parseFlags(process.argv.slice(2))
+const PAUSE_MS = 500
+const bundle = loadBundle()
+const tokens = {}
+
+async function call(persona, method, path, body) {
+  tokens[persona] ??= await personaTokens(bundle, persona)
+  await new Promise((r) => setTimeout(r, method === 'GET' ? 100 : PAUSE_MS))
+  return apiCall(tokens[persona], method, path, body)
+}
+
+try {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kathmandu' }).format(new Date())
+  const apply = Boolean(flags.apply)
+  const report = await seed({ call, bundle, today, apply, log: (line) => console.log(line) })
+  for (const [name, rows] of Object.entries(report)) {
+    console.log(`\n${name}: ${rows.length}`)
+    if (name !== 'made') for (const row of rows) console.log(`  ${row}`)
+  }
+  if (!apply) console.log('\nDry run: nothing was written.')
+  process.exit(report.failed.length ? 1 : 0)
+} catch (err) {
+  console.error(err.message)
+  process.exit(1)
+}

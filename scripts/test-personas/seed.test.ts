@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest'
+// @ts-expect-error plain ESM script without types
+import { seed } from './seed-core.mjs'
+// @ts-expect-error plain ESM script without types
+import { MARK, schoolDaysBefore, students } from './seed-data.mjs'
+// @ts-expect-error plain ESM script without types
+import { PERSONAS, personaEmail } from './lib.mjs'
+
+const bundle = { generation: 'g1' }
+const today = '2026-12-24'
+
+function fakeApi({ sinks = 200 } = {}) {
+  const writes: { persona: string; method: string; path: string; body: any }[] = []
+  const emails = Object.keys(PERSONAS).map((p) => ({ userId: `u-${p}`, email: personaEmail(p, 'g1') }))
+  const call = async (persona: string, method: string, path: string, body?: any) => {
+    if (method !== 'GET') {
+      writes.push({ persona, method, path, body })
+      return { status: 201, body: { studentId: `s-${writes.length}`, sectionId: `c-${writes.length}`, leaveId: `l-${writes.length}`, status: 'pending', version: 1, id: `f-${writes.length}`, totalAmount: 5000 } }
+    }
+    const [route] = path.split('?')
+    if (route.endsWith('/test-sink')) return { status: sinks, body: { items: [] } }
+    if (route === '/schools') return { status: 200, body: { items: [{ schoolCode: 'DPPSW', schoolId: 'seed' }, { schoolCode: 'QASARAS', schoolId: 'home' }] } }
+    if (route.endsWith('/academic-years')) return { status: 200, body: { items: [{ yearId: 'y', name: '2083', isCurrent: true, startDate: '2026-04-15' }] } }
+    if (route === '/users') return { status: 200, body: { items: emails } }
+    if (route === '/schools/home/staff') return { status: 200, body: { items: [{ staffId: 't1', email: personaEmail('teacher', 'g1') }] } }
+    if (route === '/schools/seed/staff') return { status: 200, body: { items: [{ staffId: 't2', role: 'teacher', email: 'other@example.com' }] } }
+    if (route === '/academics/courses') return { status: 200, body: { items: [{ courseId: 'a', gradeLevels: ['06'] }, { courseId: 'b', gradeLevels: ['9'] }] } }
+    if (route.endsWith('/enrollment')) return { status: 404 }
+    return { status: 200, body: { items: [] } }
+  }
+  return { call, writes }
+}
+
+describe('test school seed', () => {
+  it('writes nothing on a dry run', async () => {
+    const api = fakeApi({ sinks: 404 })
+    const report = await seed({ call: api.call, bundle, today })
+    expect(api.writes).toEqual([])
+    expect(report.planned.length).toBeGreaterThan(40)
+    expect(report.failed).toEqual([])
+  })
+
+  it('refuses to write while a test sink is off', async () => {
+    const api = fakeApi({ sinks: 404 })
+    await expect(seed({ call: api.call, bundle, today, apply: true })).rejects.toThrow(/test sink/)
+    expect(api.writes).toEqual([])
+  })
+
+  it('writes only to the seed school, creates no account, and marks every student', async () => {
+    const api = fakeApi()
+    await seed({ call: api.call, bundle, today, apply: true })
+    const posted = api.writes.filter((w) => w.path === '/academics/students')
+    expect(posted).toHaveLength(students().length)
+    expect(posted.every((w) => w.body.schoolId === 'seed' && w.body.studentNumber.startsWith(MARK))).toBe(true)
+    expect(api.writes.filter((w) => w.path.includes('home'))).toEqual([])
+    expect(api.writes.filter((w) => /^\/users(\?|$|\/(student|parent)-accounts)/.test(w.path))).toEqual([])
+    const fee = api.writes.find((w) => w.path === '/finance/schools/seed/fee-structures')
+    expect(fee?.body).toMatchObject({ assignmentMode: 'opt_in', autoApplyOnEnrollment: false })
+  })
+
+  it('uses only reserved contact details', () => {
+    for (const g of students().flatMap((s: any) => s.guardians)) {
+      expect(g.email).toMatch(/^success\+edf-seed-.+@simulator\.amazonses\.com$/)
+      if (g.phone) expect(g.phone).toMatch(/^\+197055501\d\d$/)
+    }
+  })
+
+  it('skips Saturdays and today', () => {
+    const days = schoolDaysBefore(today, 15)
+    expect(days).toHaveLength(15)
+    expect(days).not.toContain(today)
+    expect(days.some((d: string) => new Date(`${d}T12:00:00Z`).getUTCDay() === 6)).toBe(false)
+  })
+})

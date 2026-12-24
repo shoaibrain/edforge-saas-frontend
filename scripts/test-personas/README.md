@@ -63,3 +63,20 @@ the cloud environment's settings only.
 
 To add a persona later, add it to `PERSONAS` in `lib.mjs` and run
 `node scripts/test-personas/provision.mjs`.
+
+## Seed the test school
+
+`seed.mjs` adds the persona roles and a small set of made-up records at the test
+school `DPPSW`, beside what is already there: two sections, students for the
+edge cases (two children of one parent, a restricted guardian, a possible
+duplicate, one who left, late, part-paid and paid bills), past attendance and
+leave in each state. It creates no account.
+
+```bash
+node scripts/test-personas/seed.mjs           # dry run: reads, lists what it would write
+node scripts/test-personas/seed.mjs --apply   # writes; refuses unless both test sinks are on
+```
+
+Records are marked by the `EDFT-` student number and "Test seed" names, and
+every email goes to the SES simulator. A second run adds only what is missing
+and the newer attendance days.
