@@ -50,14 +50,14 @@ export function OverviewBell({ periods, now, mine, current, next, end, label, cl
             <span
               key={p.start}
               style={{ flex: p.end - p.start }}
-              className={cn('relative rounded-full', p.pause ? 'h-1' : 'h-2', free ? 'bg-transparent shadow-[inset_0_0_0_1.5px_var(--separator)]' : 'bg-separator')}
+              className={cn('relative rounded-full', p.pause ? 'h-1' : 'h-2', free ? 'bg-transparent shadow-[inset_0_0_0_1.5px_rgb(var(--separator))]' : 'bg-separator')}
             >
               <i
                 style={{ width: `${fill}%` }}
                 className={cn(
                   'absolute inset-y-0 left-0',
                   cur ? 'rounded-l-full bg-tint' : 'rounded-full',
-                  !cur && (free ? 'bg-[color-mix(in_srgb,var(--text-tertiary)_30%,transparent)]' : 'bg-[color-mix(in_srgb,var(--text-tertiary)_70%,transparent)]'),
+                  !cur && (free ? 'bg-text-tertiary/30' : 'bg-text-tertiary/70'),
                 )}
               />
             </span>

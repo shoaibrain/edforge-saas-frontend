@@ -5,7 +5,7 @@
  */
 import { useMemo } from 'react'
 import { BookOpen, Presentation } from 'lucide-react'
-import { ErrorState, JobChip, OverviewBell, OverviewPair, OverviewSection, OverviewTask, Skeleton, SkeletonRow } from '@edforge/ui'
+import { buttonVariants, ErrorState, JobChip, OverviewBell, OverviewPair, OverviewSection, OverviewTask, Skeleton, SkeletonRow } from '@edforge/ui'
 import { schoolToday } from '@edforge/date-utils'
 import { useFramePage } from '@edforge/config/dock-place'
 import { useSettings } from '../../../lib/shell-context'
@@ -57,7 +57,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
             figure
             line={card.line}
             extra={bell && <OverviewBell mine {...bell} />}
-            action={roll && <a className="ef-sbtn filled" href={roll}>Take attendance</a>}
+            action={roll && <a className={buttonVariants({ variant: 'filled' })} href={roll}>Take attendance</a>}
           />
         )}
         {homework && (
