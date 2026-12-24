@@ -80,16 +80,16 @@ export function OverviewSection({ title, link, summary, rows, foot, error, child
                   )}
                   {r.date && (
                     <span className={cn('flex h-11 w-20 flex-none flex-col items-center justify-center rounded-[10px] leading-none', r.date.now ? 'bg-tint-soft text-tint-ink' : 'bg-background-tertiary')}>
-                      <b className="whitespace-nowrap text-sm font-bold tabular-nums">{r.date.day}</b>
+                      <b className="whitespace-nowrap text-sm font-bold leading-none tabular-nums">{r.date.day}</b>
                       <i className={cn(
                         /* allow-arbitrary-spacing: the date tile's second line is 11px over 13px (.dt i) */
                         'mt-0.75 text-[11px] not-italic leading-[13px]', r.date.now ? 'text-tint-ink' : 'text-text-secondary')}>{r.date.date}</i>
                     </span>
                   )}
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-phone-subhead font-semibold leading-5">{r.title}</span>
+                    <span className="block break-words text-phone-subhead font-semibold leading-5">{r.title}</span>
                     {r.sub && (
-                      <span className={cn('block truncate text-phone-footnote leading-4.5 phone:whitespace-normal', r.subTone === 'warning' ? 'text-state-warning-fg' : 'text-text-secondary')}>{r.sub}</span>
+                      <span className={cn('block break-words text-phone-footnote leading-4.5', r.subTone === 'warning' ? 'text-state-warning-fg' : 'text-text-secondary')}>{r.sub}</span>
                     )}
                   </span>
                   {r.value != null && (

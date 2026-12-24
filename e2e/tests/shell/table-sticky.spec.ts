@@ -21,16 +21,25 @@ for (const [name, use] of [
     test('stays under the top bar as the rows scroll', async ({ page }) => {
       await page.goto('/dev/table?state=big')
       const toolbar = page.locator('[data-table-toolbar]').first()
-      await expect(toolbar.getByRole('searchbox').or(toolbar.getByRole('textbox')).first()).toBeVisible()
+      // One search (DK-13): on iPad and phone the dock's search circle is the list's search.
+      const search = name === 'desktop' ? toolbar.getByRole('searchbox') : page.getByRole('button', { name: 'Search', exact: true })
+      await expect(search).toBeVisible()
       const pane = page.locator('#main-content')
       await pane.evaluate((el) => el.scrollTo({ top: 4000 }))
       await expect.poll(() => pane.evaluate((el) => el.scrollTop)).toBeGreaterThan(3000)
-      await expect.poll(() => toolbar.getAttribute('data-ef-band')).toBe('')
+      if (name === 'phone') {
+        // A phone's line slides away going down and comes back going up (design 2, #1621).
+        await expect.poll(() => toolbar.getAttribute('data-away')).toBe('')
+        await pane.evaluate((el) => el.scrollBy({ top: -100 }))
+        await expect.poll(() => toolbar.getAttribute('data-away')).toBeNull()
+        await expect.poll(() => toolbar.getAttribute('data-stuck')).toBe('')
+      } else {
+        await expect.poll(() => toolbar.getAttribute('data-ef-band')).toBe('')
+      }
       const barH = await pane.evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue('--ef-bar-h')))
       expect(barH).toBeGreaterThan(40)
-      const box = await toolbar.boundingBox()
-      expect(Math.abs(box!.y - barH)).toBeLessThanOrEqual(1)
-      await expect(toolbar.getByRole('searchbox').or(toolbar.getByRole('textbox')).first()).toBeInViewport()
+      await expect.poll(async () => Math.abs((await toolbar.boundingBox())!.y - barH)).toBeLessThanOrEqual(1)
+      await expect(search).toBeInViewport()
     })
   })
 }

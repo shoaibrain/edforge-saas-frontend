@@ -9,7 +9,9 @@
  * - Each row has a sub line and at most one note line under it.
  */
 import type { ExamResponseDto, ExamStatus } from '@aibrains/shared-types'
+import { resultsBuilt } from './buckets'
 import { gradeListLabel } from './grades'
+import { mayHaveStopped } from './list-view'
 import { stepOf } from './status'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
@@ -77,11 +79,14 @@ function dateRange(dates: ExamDates, t: Translate, start: string, end: string): 
   return t('examsList.range', { from: dates.monthDay(start), to: dates.sameMonth(start, end) ? dates.day(end) : dates.monthDay(end) })
 }
 
-export function examRow(exam: ExamResponseDto, t: Translate, dates: ExamDates): ExamRow {
+export function examRow(exam: ExamResponseDto, t: Translate, dates: ExamDates, today: string): ExamRow {
   const stage = stageIndex(exam.status)
   const grades = gradesWords(t, exam.gradeLevels)
   let sub = ''
   let note: ExamRow['note'] = null
+  // A draft or scheduled exam whose last day has passed is not coming up: its row says what to do.
+  const overdue = (exam.status === 'draft' || exam.status === 'scheduled') && !!exam.endDate && exam.endDate < today
+  if (overdue) note = { text: t('examsList.datesPassed'), tone: 'warn' }
   switch (exam.status) {
     case 'draft':
       sub = t('examsList.subDraft', { month: dates.monthLong(exam.startDate) })
@@ -95,7 +100,12 @@ export function examRow(exam: ExamResponseDto, t: Translate, dates: ExamDates): 
       break
     case 'closed':
       sub = join([grades, papers(t, exam.papersTotal)])
-      note = { text: t('examsList.readyToPublish'), tone: null }
+      note =
+        exam.resultGenerationStatus === 'failed' || mayHaveStopped(exam)
+          ? { text: t('examsList.resultsFailed'), tone: 'warn' }
+          : resultsBuilt(exam)
+            ? { text: t('examsList.readyToPublish'), tone: null }
+            : { text: t('examsList.resultsPending'), tone: null }
       break
     case 'published':
       sub = join([

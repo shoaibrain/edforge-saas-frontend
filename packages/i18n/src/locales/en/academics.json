@@ -2409,10 +2409,6 @@
     },
     "phone": {
       "back": "Classrooms",
-      "todayGroup": "Today",
-      "classGroup": "Class",
-      "progressGroup": "Progress",
-      "progressSub": "Attendance this month and marks this term",
       "notTaken": "Not marked yet today",
       "taken": "Taken · {{present}} of {{total}} present",
       "search": "Search by name or student number",
@@ -2425,10 +2421,8 @@
       "yours": "Your classrooms",
       "noGrade": "No grade",
       "listTitle": "Classrooms",
-      "listSearch": "Search by class or teacher",
       "noMatch": "No classroom matches. Clear the search or the filter.",
       "ofMarked": "{{recorded}} of {{total}}",
-      "notTakenShort": "Not marked",
       "gradeFilter": "Grade",
       "allGrades": "All grades",
       "daySummary_one": "{{total}} classroom · {{marked}} marked today · {{notYet}} not yet",
@@ -2463,8 +2457,6 @@
       "editSection": "Edit classroom",
       "printRoster": "Roster PDF",
       "backToClassrooms": "Back to Classrooms",
-      "openGradebook": "Open Gradebook",
-      "openAttendance": "Open Attendance",
       "takeAttendance": "Take Attendance",
       "loadMore": "Load More",
       "loading": "Loading...",
@@ -2474,7 +2466,6 @@
       "saveChanges": "Save Changes",
       "saving": "Saving...",
       "creating": "Creating...",
-      "createSection": "Create Section",
       "closeClassroom": "Close classroom…",
       "deleteClassroom": "Delete",
       "deleteOnlyEmpty": "Only a classroom with no students"
@@ -2483,25 +2474,16 @@
       "tabs": "Classrooms tabs",
       "classroomTabs": "Classroom tabs",
       "sectionActions": "Classroom actions",
-      "closeDrawer": "Close drawer",
-      "addTopic": "Add topic",
       "attachments": "Attachments:"
     },
     "empty": {
       "sectionNotFound": "Classroom not found",
       "sectionNotFoundDescription": "This classroom may have been removed, or you don't have access to it."
     },
-    "gradebook": {
-      "classAverage": "class average"
-    },
     "context": {
-      "activeSections": "active sections",
-      "across": "across",
       "courses": "courses",
-      "studentsEnrolled": "students enrolled",
       "grading": "Grading",
-      "complete": "complete",
-      "recordedToday": "recorded today"
+      "complete": "complete"
     },
     "card": {
       "noTeacherAssigned": "No teacher assigned"
@@ -2510,8 +2492,7 @@
       "course": "Course",
       "teacher": "Teacher",
       "room": "Room",
-      "period": "Period",
-      "notAssigned": "Not assigned"
+      "period": "Period"
     },
     "classwork": {
       "title": "All Classwork",
@@ -2526,21 +2507,12 @@
       "add": "Add",
       "editTitle": "Edit Classwork",
       "createTitle": "Create Classwork",
-      "editing": "Editing",
       "type": "Type",
-      "titleLabel": "Title",
       "titlePlaceholder": "e.g. Chapter 3 Reading Response",
-      "titleRequired": "Title is required",
       "description": "Description",
-      "instructionsPlaceholder": "Add instructions or details...",
-      "topicLabel": "Topic",
-      "noTopic": "No topic",
       "dueDate": "Due Date",
-      "pointsPossible": "Points Possible",
-      "visibility": "Visibility",
       "draft": "Draft",
       "published": "Published",
-      "discardTitle": "Discard changes?",
       "typePlural": {
         "assignment": "Assignments",
         "quiz": "Quizzes",
@@ -3309,7 +3281,6 @@
           "transportation": "Transportation",
           "other": "Other"
         },
-        "addNote": "Add a note",
         "notePlaceholder": "Note",
         "counts": "{{present}} present · {{absent}} absent · {{tardy}} late · {{excused}} excused · {{unmarked}} not marked",
         "needReasonCount": "{{count}} needs a reason",
@@ -3646,16 +3617,13 @@
       "noPeriod": "Period not set",
       "room": "Room {{room}}",
       "noRoom": "Room not set",
-      "editClassroom": "Edit classroom",
       "notSchoolDay": "Not a school day by the school calendar.",
-      "allClear": "Nothing needs doing here today.",
       "todo": {
         "attendance": "Attendance not marked today",
         "blanks": "{{count}} blank mark to fill in",
         "blanks_other": "{{count}} blank marks to fill in"
       },
       "comingUp": "Coming up",
-      "gradesDue": "{{term}} grades due",
       "glance": "This classroom at a glance",
       "recent": "Recent classwork"
     },
@@ -3677,8 +3645,6 @@
     },
     "pushed": {
       "back": "Classrooms",
-      "studentCount_one": "{{value}} student",
-      "studentCount_other": "{{value}} students",
       "today": "Today",
       "class": "Class",
       "progress": "Progress",
@@ -3698,8 +3664,6 @@
       "timetable": "Timetable",
       "daysRange": "{{from}} to {{to}}",
       "marks": "{{what}} marks",
-      "marksOf": "{{entered}} of {{total}}",
-      "monthAttendance": "Attendance this month",
       "absent3": "Absent 3+ days",
       "takeAttendance": "Take attendance",
       "enterMarks": "Enter marks"
@@ -3712,12 +3676,6 @@
     "name": "Family name",
     "notes": "Notes",
     "members": "Members",
-    "memberCount": "{{count}} member",
-    "memberCount_other": "{{count}} members",
-    "addMember": "Add student",
-    "removeMember": "Remove student",
-    "relationshipNote": "Relationship note",
-    "createFamily": "New family",
     "deleteConfirm": "Remove family {{name}}? Students are unlinked but not deleted.",
     "searchPlaceholder": "Search families by name…",
     "created": "Family created",
@@ -3747,7 +3705,6 @@
       "searchError": "Couldn't search families. Please try again.",
       "searchHint": "Type at least two characters to search.",
       "linkSelected": "Link",
-      "linking": "Linking…",
       "createAndLink": "Create & link",
       "creating": "Creating…",
       "familyNameLabel": "Family name",
@@ -4430,7 +4387,6 @@
       "legendClosed": "Holiday or weekend · {{count}}",
       "legendClosed_other": "Holidays or weekends · {{count}}",
       "table": "2 · Grades and students",
-      "tableSub": "{{students}} students in {{grades}} grades. Days are student-days: a student counts once a day, however many classrooms they attend.",
       "tableSubRoll": "{{students}} students enrolled at some point this month in {{grades}} grades · {{wholeMonth}} enrolled the whole month. Days are student-days: a student counts once a day, however many classrooms they attend.",
       "viewLabel": "Show",
       "gradesOnly": "Grades only",
@@ -4461,7 +4417,6 @@
       "allRow_other": "All grades · {{count}} students",
       "tableNote": "Grade rows always count every student in the grade. Search and filters change what's shown here, not what's downloaded.",
       "download": "Download",
-      "downloadSub": "{{month}} · {{students}} students · {{grades}} grades",
       "downloadSubRoll": "{{month}} · {{students}} enrolled at some point · {{wholeMonth}} the whole month · {{grades}} grades",
       "schoolDays": "School days",
       "onCalendar": "{{count}} on the calendar",
@@ -4539,8 +4494,7 @@
       "pending": {
         "usage": "Course usage",
         "status": "Make inactive",
-        "standards": "Standards",
-        "gradeRules": "Compulsory subjects"
+        "standards": "Standards"
       },
       "title": "Curriculum",
       "inactive": "Inactive",
@@ -6510,6 +6464,245 @@
     "exam": "This exam is for teaching staff",
     "examWho": "Your school admin can give you access."
   },
+  "studentsList": {
+    "title": "Students",
+    "noun": "students",
+    "sub_one": "{{n}} student · {{term}}",
+    "sub_other": "{{n}} students · {{term}}",
+    "subNoTerm_one": "{{n}} student",
+    "subNoTerm_other": "{{n}} students",
+    "subEnrolled_one": "{{n}} student enrolled · {{term}}",
+    "subEnrolled_other": "{{n}} students enrolled · {{term}}",
+    "subEnrolledNoTerm_one": "{{n}} student enrolled",
+    "subEnrolledNoTerm_other": "{{n}} students enrolled",
+    "teacherSub_one": "{{n}} students in your class",
+    "teacherSub_other": "{{n}} students in your {{classes}} classes",
+    "search": "Name, ID or parent",
+    "searchLabel": "Search students",
+    "grade": "Grade",
+    "preset": {
+      "all": "All",
+      "review": "Needs review",
+      "left": "Left",
+      "absent": "Absent 5+ days",
+      "myClasses": "My classes",
+      "new": "New",
+      "tofix": "To fix"
+    },
+    "col": {
+      "student": "Student",
+      "class": "Class",
+      "attendance": "Attendance",
+      "parent": "Parent"
+    },
+    "status": {
+      "active": "Active",
+      "pending": "Waiting to join",
+      "suspended": "Suspended",
+      "left": "Left"
+    },
+    "needsReview": "Needs review",
+    "left": "Left",
+    "pct": "{{pct}}%",
+    "low": "{{pct}}% low",
+    "noGuardian": "No guardian on record",
+    "admit": "Admit a student",
+    "admitShort": "Admit",
+    "import": "Import students",
+    "select": "Select",
+    "done": "Done",
+    "bulk": {
+      "move": "Move class",
+      "export": "Export"
+    },
+    "move": {
+      "title_one": "Move {{n}} student to another class",
+      "title_other": "Move {{n}} students to another class",
+      "body": "They move to the class you pick from tomorrow, with their attendance and marks.",
+      "pick": "Class to move to",
+      "noTargets": "This grade has no other class to move to.",
+      "oneGrade": "Pick students of one grade to move them together.",
+      "seats": "{{enrolled}} of {{capacity}}",
+      "unplaced_one": "{{n}} student has no class yet and stays as they are.",
+      "unplaced_other": "{{n}} students have no class yet and stay as they are.",
+      "confirm": "Move to {{class}}",
+      "done_one": "{{n}} student moved to {{class}}",
+      "done_other": "{{n}} students moved to {{class}}",
+      "failed_one": "{{n}} student couldn't be moved. Try again.",
+      "failed_other": "{{n}} students couldn't be moved. Try again."
+    },
+    "ql": {
+      "label": "Quick look",
+      "close": "Close",
+      "presentTerm": "present this term",
+      "call": "Call",
+      "openRecord": "Open record",
+      "relation": {
+        "mother": "Mother",
+        "father": "Father",
+        "guardian": "Guardian",
+        "grandparent": "Grandparent",
+        "sibling": "Sibling",
+        "aunt": "Aunt",
+        "uncle": "Uncle",
+        "other": "Contact",
+        "local_guardian": "Local guardian",
+        "elder_sibling": "Older sibling"
+      }
+    },
+    "reason": {
+      "no_classroom": "No class this year",
+      "no_phone": "No guardian phone",
+      "duplicate": "May be the same child as another record"
+    },
+    "emptyTitle": "No students yet",
+    "emptyBody": "Bring in last year's list from a spreadsheet, or admit students one at a time. Classes are ready for them.",
+    "importSheet": "Import a spreadsheet",
+    "admitOne": "Admit one student",
+    "errorTitle": "Students couldn't load",
+    "errorBody": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again.",
+    "offlineTitle": "You're offline",
+    "offlineBody": "This list hasn't been saved on this device yet. It shows once the connection is back.",
+    "offlineLine": "You're offline. Showing what was saved at {{time}}. Changes you make now will send when you're back.",
+    "tryAgain": "Try again",
+    "deny": {
+      "title": "Students is for school staff",
+      "body": "Your child's record is on Today. The school office can help with anything else."
+    },
+    "csv": {
+      "student": "Student",
+      "id": "Student ID",
+      "class": "Class",
+      "status": "Status",
+      "attendance": "Attendance this term (%)"
+    },
+    "joined": "Joined {{day}}",
+    "dup": {
+      "title": "Is this the same student?",
+      "kept": "Kept record",
+      "new": "New record",
+      "newRecord": "New record",
+      "added": "Added {{day}}",
+      "noneYet": "None yet",
+      "check": "Check",
+      "name": "Name",
+      "id": "Student ID",
+      "born": "Born",
+      "body": "Merging keeps {{id}} and moves anything on the new record into it. It can be undone for 30 days.",
+      "merge": "Merge into {{id}}",
+      "group": {
+        "sameParent": "Same name, birthday and parent",
+        "anotherClass": "Same name and birthday, another class",
+        "spelled": "Same birthday and parent, name spelled another way"
+      },
+      "reason": {
+        "name_dob_exact": "Same name and birthday",
+        "name_dob_similar": "Same birthday, name spelled another way",
+        "surname_dob": "Same family name and birthday",
+        "name_phone": "Same name and parent phone",
+        "guardian_phone": "Same parent"
+      }
+    },
+    "cancel": "Cancel"
+  },
+  "takeAttendance": {
+    "title": "{{name}} attendance",
+    "titleLoading": "Attendance",
+    "short": "Attendance · {{code}}",
+    "gradeWord": "Grade",
+    "room": "Room {{room}}",
+    "students_one": "{{count}} student",
+    "students_other": "{{count}} students",
+    "sub_one": "{{day}} · {{count}} student",
+    "sub_other": "{{day}} · {{count}} students",
+    "denyWhat": "Attendance is for the class's teachers",
+    "denyWho": "Your school admin can add you to {{name}}.",
+    "error": "This class couldn't load",
+    "errorOf": "{{name}}'s list couldn't load",
+    "loading": "Loading attendance",
+    "offline": "You're offline. Attendance saves on this phone and sends when you're back.",
+    "savedNote": "Saved at {{time}}. You can change it later too.",
+    "saveChanges": "Save changes",
+    "changing": "Changing the {{time}} save.",
+    "absentYesterday": "Absent yesterday",
+    "absentYesterdayLine": "Absent yesterday: {{names}}",
+    "save": "Save attendance",
+    "cancelTitle": "Leave without saving?",
+    "cancelBody": "You marked {{marks}}. Nothing is saved yet, and parents aren't told.",
+    "cancelGo": "Leave without saving",
+    "cancelKeep": "Keep marking",
+    "marked": {
+      "late": "{{name}} late",
+      "absent": "{{name}} absent",
+      "here": "{{name}} here"
+    },
+    "leave": {
+      "asked": "{{kind}} leave asked until {{until}}: {{names}}",
+      "granted": "{{kind}} leave until {{until}}: {{names}}",
+      "kind": {
+        "sick": "Sick",
+        "family": "Family",
+        "travel": "Travel",
+        "other": "Other"
+      }
+    },
+    "saveFail": "Couldn't save attendance.",
+    "saveFailKept": "Your marks are kept.",
+    "change": "Change attendance",
+    "cancel": "Cancel",
+    "empty": {
+      "title": "No students in {{name}} yet",
+      "lead": "Attendance opens once the class has students. Move them in from Students, or admit new ones straight into {{code}}.",
+      "teacher": "Attendance opens once the office adds students to this class. Nothing to do here today.",
+      "move": "Move students in"
+    },
+    "denyWhoAny": "Your school admin can add you to this class.",
+    "reason": {
+      "label": "Reason",
+      "whyAbsent": "Why is {{name}} absent?",
+      "whyLate": "Why was {{name}} late?",
+      "parentsSee": "{{mark}} · their parents see the reason with the mark",
+      "countsAs": "Counts as",
+      "excused": "Excused",
+      "notExcused": "Not excused",
+      "excusedWord": "excused",
+      "notExcusedWord": "not excused",
+      "note": "Note (optional)",
+      "save": "Save reason",
+      "sick": "Sick",
+      "appointment": "Appointment",
+      "family": "Family",
+      "other": "Other",
+      "bus": "Bus",
+      "absentMark": "Absent",
+      "lateMark": "Late · {{time}}"
+    },
+    "savedNoteNoTime": "You can change it later too.",
+    "savedBy": "{{name}} saved this day at {{time}}.",
+    "savedDay": "This day was saved at {{time}}.",
+    "changingDay": "Changing the attendance saved for {{day}}. Families aren't sent a new message about a past day.",
+    "hintBlank": "Nobody is marked for this day. Tap a student to mark them.",
+    "hintClearTouch": "Tap a face to change it. Touch and hold a face to clear its saved mark.",
+    "hintClearDesktop": "Tap a face to change it. Right-click a face to clear its saved mark.",
+    "closedOn": "This classroom closed on {{day}}. You can read its attendance, but not change it.",
+    "closed": "This classroom is closed. You can read its attendance, but not change it.",
+    "noSchool": "No school this day.",
+    "notHere": "Not here",
+    "clearTitle": "Clear {{name}}'s mark?",
+    "clearBody": "For {{day}} they will show as not marked, neither here nor absent. The school keeps a record of the change.",
+    "clearBodyPast": "For {{day}} they will show as not marked, neither here nor absent. Families aren't sent a new message. The school keeps a record of the change.",
+    "clearGo": "Clear mark",
+    "clearKeep": "Keep mark",
+    "day": {
+      "button": "Day: {{day}}. Choose another day",
+      "choose": "Choose a day",
+      "upToToday": "Only school days up to today.",
+      "upToClosed": "School days up to {{day}}, the day this class closed.",
+      "noSchool": "no school",
+      "ahead": "not yet",
+      "closed": "class closed"
+    }
+  },
   "examsList": {
     "title": "Exams",
     "sub": "Academic year {{year}} · {{count}} exams",
@@ -6560,6 +6753,9 @@
       "sub": "{{count}} exams · all published"
     },
     "stage": "Stage",
-    "stepOf": "step {{n}} of {{total}}"
+    "stepOf": "step {{n}} of {{total}}",
+    "datesPassed": "Dates passed. Change them or delete the exam",
+    "resultsFailed": "Results did not build",
+    "resultsPending": "Results not built yet"
   }
 }

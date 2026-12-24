@@ -73,6 +73,19 @@ export const ENROLLED_IN_ANOTHER_GRADE = { student: 'Abigail Snyder', classKey: 
 
 /** Take attendance: Grade 8 B as its teacher saved it at 9:41 AM. Zoe Morris has no mark: her mother asked for sick leave. */
 export const HOMEROOM_ROLL = { classKey: '8B', late: { 'Owen Wright': '09:36' }, absent: ['Simon Myers'], noMark: ['Zoe Morris'], savedAt: '09:41' } as const
+/**
+ * Claire Greene's two periods marked by 10:48 AM. Grade 8 B's is Today's "2 are absent and 1 came in late";
+ * Grade 10 A's is Today's "17 of 18 in", saved at a time no screen draws.
+ */
+export const PERIOD_MARKS = [
+  { classKey: '8B', subject: 'Math', savedAt: '09:41', late: { 'Owen Wright': '09:36' } as Record<string, string>, absent: ['Simon Myers', 'Zoe Morris'] },
+  { classKey: '10A', subject: 'Math', savedAt: '10:20', late: {} as Record<string, string>, absent: ['Isaac Lawson'] },
+]
+/** What a teacher planned for today's periods, where Today draws it. */
+export const PLANNED_TODAY = [
+  { classKey: '9B', subject: 'Math', title: 'Chapter 6, ratios' },
+  { classKey: '11A', subject: 'Math', title: 'Tests back' },
+]
 /** The section attendance opens on for a period: Math in 9 B, Period 3. */
 export const PERIOD_ROLL = { classKey: '9B', subject: 'Math' } as const
 
@@ -107,6 +120,8 @@ export const COVERS = [
 type Seen = 'now' | 'never' | 'noTime' | { minutes: number } | { today: string } | { yesterday: string }
 interface DrawnStaff { name: string; job: string; department: string; since: number; seen: Seen; /** Drawn for three people only. */ phone?: string }
 const person = (name: string, job: string, department: string, since: number, seen: Seen, phone?: string): DrawnStaff => ({ name, job, department, since, seen, ...(phone && { phone: `(970) 555-${phone}` }) })
+/** A title only Search draws, on a person the staff list has no row for. */
+export const DRAWN_TITLE: Record<string, string> = { 'Bethany Shaw': 'Kindergarten teacher' }
 /** Staff: the list in its drawn order. 'never' has no login yet (Can't sign in 2); 'noTime' has one and has not used it. */
 export const STAFF_LIST: readonly DrawnStaff[] = [
   person('Margaret Whitfield', 'Principal', 'Leadership', 2014, 'now', '0114'),
@@ -142,10 +157,115 @@ export const NOT_IN_YET = person('Paige Lawson', 'Teacher · Art', 'Lower School
 /** Late today: the time they were marked in. */
 export const STAFF_LATE: Record<string, string> = { 'Dominic Cooper': '09:20' }
 /** The kind of each absence in the data file's words. The reason a person writes is never on the list. */
-export const LEAVE_KIND: Record<string, 'sick' | 'professional_development' | 'personal' | 'annual'> = {
-  Sick: 'sick', 'Training in Ridgeton': 'professional_development', 'Personal, morning': 'personal', Personal: 'personal', Annual: 'annual',
+export const LEAVE_KIND: Record<string, 'sick' | 'professional_development' | 'personal' | 'annual' | 'maternity'> = {
+  Sick: 'sick', 'Training in Ridgeton': 'professional_development', 'Personal, morning': 'personal', Personal: 'personal', Annual: 'annual', Training: 'professional_development', Maternity: 'maternity',
 }
+/** Approved leave later in the month, as the Leave place's month draws it. */
+export const STAFF_LEAVE_AHEAD = [
+  { name: 'Paige Young', type: 'Personal', from: '2027-02-16', to: '2027-02-17' },
+  { name: 'Grace Holloway', type: 'Training', from: '2027-02-25', to: '2027-02-26' },
+  { name: 'Priscilla Nguyen', type: 'Maternity', from: '2027-02-22', to: '2027-02-26' },
+] as const
 
 /** Today for the organization admin: money in this week, this morning's counter and the late invoices. The week's number of payments is not drawn. */
 export const MONEY_TODAY = { week: { total: 273_200, payments: 96 }, morning: { total: 38_400, payments: 14 }, late: { count: 24, amount: 143_280 } } as const
+/** When a parent asked, on the two student leave requests the Approvals panel writes a time on. */
+export const STUDENT_LEAVE_ASKED: Record<string, string> = { 'Zoe Morris': '06:55', 'Brady Miller': '07:40' }
+/** What waits for the principal in money, all proposed by Kevin Doyle. Nobody else decides money. */
+export const MONEY_WAITING = [
+  { kind: 'agreement', student: 'Alexandra Kowalski-Brennan', amount: 23_850, summary: '4 parts, Mar 1 to Jun 1' },
+  { kind: 'agreement', student: 'Dylan Brooks', amount: 15_300, summary: '3 parts of $5,100 from Feb 26' },
+  { kind: 'refund', student: 'Blake Bennett', amount: 1_140, summary: 'Bus fee paid twice' },
+] as const
+/** The reasons the approved queue draws, in the parent's words. The server gives them only to someone who may decide. */
+export const STUDENT_LEAVE_REASON: Record<string, string> = {
+  'Zoe Morris': 'Fever since last night. The doctor at the Mill Creek clinic says three days of rest.',
+  'Olivia Gordon': 'Her aunt’s wedding in Denver. We leave on Monday evening and return on Wednesday.',
+}
+/** Student leave already approved, as the queue draws it under "Approved, coming up". */
+export const STUDENT_LEAVE_APPROVED = [
+  { name: 'Susanna Lindgren', type: 'Sick', from: '2027-02-10', to: '2027-02-11' },
+  { name: 'Owen Wright', type: 'Travel', from: '2027-02-25', to: '2027-02-26' },
+] as const
+/** Whose leave Claire Greene's queue draws: her homeroom, which she decides, and a class she teaches. */
+export const TEACHER_LEAVE_CLASSES = { decides: '8B', reads: '11A' } as const
 export const STUDENT_LEAVE_KIND: Record<string, 'sick' | 'family' | 'travel'> = { Sick: 'sick', Family: 'family', Travel: 'travel' }
+
+/**
+ * Finance: the 24 late invoices of 14 students, by the months still unpaid. A bill goes out on the 10th and
+ * is due on the 30th. The screens write these eight numbers; the other sixteen are made up, above 0500, a
+ * range no screen uses.
+ */
+export const LATE_BILLS: ReadonlyArray<{ student: string; lines: Partial<Record<'Tuition' | 'Residence' | 'Transport fee', number>>; months: ReadonlyArray<'Nov' | 'Dec' | 'Jan'>; drawn?: Partial<Record<'Nov' | 'Dec' | 'Jan', string>> }> = [
+  { student: 'Alexandra Kowalski-Brennan', lines: { Tuition: 5100, Residence: 2850 }, months: ['Nov', 'Dec', 'Jan'], drawn: { Nov: '0129' } },
+  { student: 'Grace Sullivan', lines: { Tuition: 5100, Residence: 2850 }, months: ['Nov', 'Dec', 'Jan'], drawn: { Nov: '0118' } },
+  { student: 'Dylan Brooks', lines: { Tuition: 5100 }, months: ['Nov', 'Dec', 'Jan'], drawn: { Nov: '0122' } },
+  { student: 'Rosa Shepherd', lines: { Tuition: 5100, Residence: 2850 }, months: ['Dec', 'Jan'], drawn: { Dec: '0251' } },
+  { student: 'Brady Miller', lines: { Tuition: 5100, 'Transport fee': 380 }, months: ['Dec', 'Jan'], drawn: { Dec: '0233' } },
+  { student: 'Nina Turner', lines: { Tuition: 5100 }, months: ['Dec', 'Jan'], drawn: { Dec: '0240' } },
+  { student: 'Seth Chavez', lines: { Tuition: 4500, 'Transport fee': 380 }, months: ['Dec', 'Jan'], drawn: { Dec: '0219' } },
+  { student: 'Dylan Porter', lines: { Tuition: 5100 }, months: ['Jan'], drawn: { Jan: '0388' } },
+  { student: 'Chloe Greene', lines: { Tuition: 5100 }, months: ['Jan'] },
+  { student: 'Penelope Cooper', lines: { Tuition: 4500, 'Transport fee': 380 }, months: ['Jan'] },
+  { student: 'Kyle Rivera', lines: { Tuition: 4500, 'Transport fee': 380 }, months: ['Jan'] },
+  { student: 'Ethan Carter', lines: { Tuition: 4500 }, months: ['Jan'], drawn: { Jan: '0412' } },
+  { student: 'Ryan Bennett', lines: { Tuition: 4500 }, months: ['Jan'] },
+  { student: 'Summer Porter', lines: { Tuition: 4500 }, months: ['Jan'] },
+]
+/**
+ * Payments: the counter this morning, latest first. Eight are drawn. The six without a screen only bring the
+ * day to its drawn 14 payments, $38,400 and $6,250 in cash. The published gateways have no Apple Pay, so
+ * the payments drawn with it read as a card here.
+ */
+export const COUNTER_TODAY: ReadonlyArray<{ student: string; amount: number; by: 'card' | 'apple_pay' | 'cash' | 'check' | 'bank'; at: string; drawn: boolean }> = [
+  { student: 'Blake Bennett', amount: 5100, by: 'card', at: '10:41', drawn: true },
+  { student: 'Amelia Adams', amount: 7950, by: 'apple_pay', at: '10:22', drawn: true },
+  { student: 'James Hayes', amount: 4075, by: 'cash', at: '09:58', drawn: true },
+  { student: 'Leo O’Brien', amount: 1000, by: 'card', at: '09:36', drawn: true },
+  { student: 'Hazel Richardson', amount: 5100, by: 'check', at: '09:14', drawn: true },
+  { student: 'Isaac Lewis', amount: 900, by: 'card', at: '08:52', drawn: true },
+  { student: 'Ashley Greene', amount: 780, by: 'card', at: '08:31', drawn: true },
+  { student: 'Philip Anderson', amount: 5100, by: 'bank', at: '08:12', drawn: true },
+  { student: 'June Jordan', amount: 3600, by: 'card', at: '08:09', drawn: false },
+  { student: 'Elijah Gordon', amount: 1870, by: 'check', at: '08:07', drawn: false },
+  { student: 'Sophia Edwards', amount: 1795, by: 'cash', at: '08:05', drawn: false },
+  { student: 'Maya Thomas', amount: 400, by: 'card', at: '08:03', drawn: false },
+  { student: 'Caleb Young', amount: 380, by: 'cash', at: '08:02', drawn: false },
+  { student: 'Harper Morgan', amount: 350, by: 'card', at: '08:01', drawn: false },
+]
+/** The latest receipt's number; the ones before it count down. */
+export const LATEST_RECEIPT = 1214
+
+/**
+ * The calendar's week, February 8 to 12, less the counselor's own appointments and staff leave. `staff`
+ * marks what only staff see. `agenda` (edforge #2547) and `notSeen`, the parents told in the app who
+ * haven't seen it (#2479), are proposed and answered only behind their switches.
+ */
+interface DrawnEvent { day: string; from: string; to: string; what: string; where: string; type?: 'school_program' | 'exam_window' | 'conference_day'; category?: 'academic' | 'assessment' | 'administrative' | 'community'; staff?: true; grades?: readonly string[]; expected?: number; run?: readonly string[]; agenda?: string; notSeen?: number }
+export const WEEK_EVENTS: readonly DrawnEvent[] = [
+  { day: '2027-02-08', from: '10:00', to: '10:45', what: 'Assembly: Black History Month', where: 'Auditorium', type: 'school_program', expected: 438, run: ['Margaret Whitfield'] },
+  { day: '2027-02-08', from: '13:00', to: '14:00', what: 'Library week opens', where: 'Library', category: 'academic', run: ['Sabrina Morales'] },
+  { day: '2027-02-08', from: '15:30', to: '16:15', what: 'Student council meets', where: 'Room 109', type: 'school_program', expected: 8, run: ['Paul Rivera'] },
+  { day: '2027-02-09', from: '09:00', to: '09:45', what: 'Vision screening, Grades 3 and 4', where: 'Health room', grades: ['3', '4'], expected: 63, run: ['Grace Holloway'] },
+  { day: '2027-02-09', from: '10:00', to: '10:30', what: 'Fire drill', where: 'Whole school' },
+  { day: '2027-02-09', from: '10:15', to: '11:00', what: 'Bike safety talk, Grades 6 and 7', where: 'Gym', grades: ['6', '7'], expected: 69, category: 'community' },
+  { day: '2027-02-09', from: '11:30', to: '12:15', what: 'February tuition check', where: 'Business office', staff: true, category: 'administrative', run: ['Kevin Doyle', 'Rachel Bennett'] },
+  { day: '2027-02-09', from: '13:00', to: '14:00', what: 'Grade 11 science project check', where: 'Lab', grades: ['11'], expected: 36, category: 'academic', run: ['Susanna Rivera'] },
+  { day: '2027-02-09', from: '15:15', to: '16:00', what: 'Grading review, Grade 10', where: 'Staff room', staff: true, expected: 6, category: 'assessment' },
+  { day: '2027-02-10', from: '09:00', to: '09:30', what: 'Morning briefing', where: 'Staff room', staff: true, expected: 48, category: 'administrative' },
+  { day: '2027-02-10', from: '11:00', to: '11:45', what: 'Library visit, Grade 3', where: 'Library', grades: ['3'], expected: 31, category: 'academic', run: ['Monica Jenkins'] },
+  { day: '2027-02-10', from: '11:45', to: '12:15', what: 'Lunch duty', where: 'Dining hall', staff: true, category: 'administrative', run: ['Paul Rivera'] },
+  { day: '2027-02-10', from: '14:45', to: '15:00', what: 'Grade 4 back from the science museum', where: 'Gate 2', type: 'school_program', grades: ['4'], expected: 32, notSeen: 3 },
+  { day: '2027-02-10', from: '15:30', to: '16:10', what: 'Staff meeting', where: 'Staff room', staff: true, expected: 48, category: 'administrative', agenda: 'exams and cover' },
+  { day: '2027-02-10', from: '16:00', to: '17:00', what: 'Soccer practice, under 14', where: 'Gym', type: 'school_program', expected: 22, run: ['Paul Rivera'] },
+  { day: '2027-02-11', from: '09:00', to: '12:00', what: 'Science fair set-up', where: 'Lab and gym', grades: ['10'], category: 'academic', run: ['Walter Lawson'] },
+  { day: '2027-02-11', from: '09:30', to: '11:30', what: 'Mock interviews, Grade 12', where: 'Rooms 303 and 304', grades: ['12'], expected: 34, category: 'academic' },
+  { day: '2027-02-11', from: '12:15', to: '13:45', what: 'Hearing screening, Grade 9', where: 'Health room', grades: ['9'], expected: 52, run: ['Grace Holloway'] },
+  { day: '2027-02-11', from: '13:00', to: '16:00', what: 'Parent-teacher meetings, Grades 8 to 12', where: 'Teachers’ rooms', type: 'conference_day', grades: ['8', '9', '10', '11', '12'], expected: 46 },
+  { day: '2027-02-11', from: '15:00', to: '15:45', what: 'Admissions visit, 2 families', where: 'Front office', staff: true, category: 'administrative', run: ['Rachel Bennett'] },
+  { day: '2027-02-11', from: '16:00', to: '16:30', what: 'Exams due from teachers', where: 'Exams office', staff: true, category: 'assessment' },
+  { day: '2027-02-12', from: '09:15', to: '09:45', what: 'Proctors’ briefing', where: 'Exams office', staff: true, expected: 18, category: 'assessment' },
+  { day: '2027-02-12', from: '10:00', to: '12:30', what: 'Exams, Grades 9 to 12', where: 'Their own classrooms', type: 'exam_window', grades: ['9', '10', '11', '12'], expected: 174 },
+  { day: '2027-02-12', from: '13:00', to: '15:30', what: 'Exams, Grades 6 to 8', where: 'Their own classrooms', type: 'exam_window', grades: ['6', '7', '8'], expected: 119 },
+  { day: '2027-02-12', from: '15:30', to: '16:15', what: 'Clubs: art, chess and coding', where: 'Rooms 3, 5 and the lab', type: 'school_program', expected: 96 },
+]

@@ -57,6 +57,8 @@ export interface SheetPhone<Row> {
   title: (row: Row) => ReactNode
   sub?: (row: Row) => ReactNode
   value?: (row: Row) => ReactNode
+  /** The record's address: the row is then a link, which a new tab can open. A plain tap still goes through `onOpen`. */
+  href?: (row: Row) => string | undefined
 }
 
 /** The Cards view (iPad and desktop): who, then a foot line. */
@@ -143,6 +145,8 @@ export interface TableSheet<Row> {
   label: string
   /** Plural, lower case, for the count line and the states ("students"). */
   noun: string
+  /** The selection's words when the screen names what is picked ("1 student selected"); default "1 selected". */
+  picked?: (count: number) => string
   rowId: (row: Row) => string
   lead: SheetLead<Row>
   columns: SheetColumns<Row>

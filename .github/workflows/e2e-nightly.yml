@@ -1,6 +1,6 @@
-name: E2E Full Suite (Manual)
+name: E2E Full Suite
 
-# Full agent-generated regression suite, run on demand.
+# Full agent-generated regression suite: after every push to uat, and on demand.
 # See docs/testing/agent-e2e-guide.md ("Mocked vs live mode").
 #
 # Job 1 (full-mocked): every non-@seed spec against the production build with
@@ -14,10 +14,13 @@ name: E2E Full Suite (Manual)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [uat]
 
 concurrency:
   group: e2e-nightly-${{ github.ref }}
-  cancel-in-progress: true
+  # A uat run finishes even if the next merge lands first; only the newest waiting one is kept.
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
   full-mocked:

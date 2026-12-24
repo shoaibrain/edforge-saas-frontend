@@ -31,7 +31,7 @@ vi.mock('../../../../lib/api', () => ({
 const st = (id: string, name: string, over: Partial<SectionEligibleStudent> = {}): SectionEligibleStudent => ({
   studentId: id,
   studentName: name,
-  studentNumber: `DPPSW-2026-${id}`,
+  studentNumber: `ARS-2026-${id}`,
   currentGradeLevel: 'ECD',
   enrollmentStatus: 'enrolled',
   eligible: true,
@@ -52,7 +52,7 @@ const section = {
 } as SectionResponseDto
 
 const otherClassrooms = [
-  { sectionId: 'ecd-b', courseId: 'c-ecd', academicYearId: 'y-2083', sectionNumber: 'UKG Section B', sectionName: 'UKG Section B', primaryTeacherId: 't2', primaryTeacherName: 'Sita Rai', isActive: true },
+  { sectionId: 'ecd-b', courseId: 'c-ecd', academicYearId: 'y-2083', sectionNumber: 'UKG Section B', sectionName: 'UKG Section B', primaryTeacherId: 't2', primaryTeacherName: 'Sita Reed', isActive: true },
   { sectionId: 'rhymes', courseId: 'c-rhymes', academicYearId: 'y-2083', sectionNumber: 'Rhymes and Play', sectionName: 'Rhymes and Play', primaryTeacherId: 't3', isActive: true },
 ]
 
@@ -89,15 +89,15 @@ describe('AddStudentsWorkspace', () => {
     vi.clearAllMocks()
     enrolledHere = 26
     eligible = [
-      st('00301', 'Pratima Rai'),
-      st('00302', 'Sujal Thapa'),
-      st('00305', 'Anisha Magar'),
+      st('00186', 'Paige Reed'),
+      st('00187', 'Seth Tate'),
+      st('00305', 'Anna Mercer'),
       st('00309', 'Nischal Karki'),
       st('00311', 'Kabita Tamang'),
       st('00401', 'Sabina Tamang', { eligible: false, reason: 'SECTION_COURSE_ALREADY_TAKEN', meta: { sectionId: 'ecd-b' } }),
       st('00402', 'Rohan Shrestha', { eligible: false, reason: 'SECTION_STUDENT_CLASH', meta: { sectionId: 'rhymes', dayOfWeek: 1, classPeriodId: 'p2' } }),
       st('00501', 'Kiran Lama', { eligible: false, reason: 'STUDENT_NOT_ENROLLED_FOR_YEAR', enrollmentStatus: 'pending' }),
-      st('00502', 'Mina Gurung', { eligible: false, reason: 'STUDENT_NOT_ENROLLED_FOR_YEAR', enrollmentStatus: 'withdrawn' }),
+      st('00502', 'Mina Garner', { eligible: false, reason: 'STUDENT_NOT_ENROLLED_FOR_YEAR', enrollmentStatus: 'withdrawn' }),
     ]
     reads()
   })
@@ -111,7 +111,7 @@ describe('AddStudentsWorkspace', () => {
     expect(within(ready).getAllByRole('checkbox')).toHaveLength(5)
     const check = screen.getByRole('region', { name: 'Check first' })
     expect(within(check).queryAllByRole('checkbox')).toHaveLength(0)
-    expect(within(check).getByText('Already in UKG Section B with Sita Rai. The course is taken once, so this is a move.')).toBeInTheDocument()
+    expect(within(check).getByText('Already in UKG Section B with Sita Reed. The course is taken once, so this is a move.')).toBeInTheDocument()
     expect(within(check).getByText('Busy then: Rhymes and Play meets at Period 2')).toBeInTheDocument()
     expect(within(check).getByRole('button', { name: "See Rohan Shrestha's classrooms" })).toBeInTheDocument()
     const cant = screen.getByRole('region', { name: "Can't join" })
@@ -139,7 +139,7 @@ describe('AddStudentsWorkspace', () => {
     renderWorkspace()
     await loaded()
     expect(screen.getByRole('button', { name: 'Select the first 4 (seats left)' })).toBeInTheDocument()
-    for (const name of ['Pratima Rai', 'Sujal Thapa', 'Anisha Magar', 'Nischal Karki']) await user.click(box(name))
+    for (const name of ['Paige Reed', 'Seth Tate', 'Anna Mercer', 'Nischal Karki']) await user.click(box(name))
     expect(box('Kabita Tamang')).toBeDisabled()
     expect(box('Kabita Tamang')).toHaveAccessibleDescription('Classroom full')
     expect(screen.getByText('Classroom full: raise the capacity in Edit classroom.')).toBeInTheDocument()
@@ -150,30 +150,30 @@ describe('AddStudentsWorkspace', () => {
   it('enrolls in one batch and, after a partial refusal, keeps who could not join with the reason', async () => {
     apiPost.mockResolvedValue({
       results: [
-        { studentId: '00301', status: 'enrolled' },
-        { studentId: '00302', status: 'refused', code: 'SECTION_STUDENT_CLASH', message: 'Clash' },
+        { studentId: '00186', status: 'enrolled' },
+        { studentId: '00187', status: 'refused', code: 'SECTION_STUDENT_CLASH', message: 'Clash' },
       ],
     })
     const user = userEvent.setup()
     const { onDone } = renderWorkspace()
     await loaded()
     expect(screen.getByRole('button', { name: 'Pick students to add' })).toBeDisabled()
-    await user.click(box('Pratima Rai'))
-    await user.click(box('Sujal Thapa'))
+    await user.click(box('Paige Reed'))
+    await user.click(box('Seth Tate'))
     await user.click(screen.getByRole('button', { name: 'Add 2 students' }))
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent("Joined: 1. Couldn't join: 1. The reason is beside each name."))
     expect(apiPost).toHaveBeenCalledTimes(1)
-    expect(apiPost).toHaveBeenCalledWith(`/academics/sections/sec-1/students/batch?schoolId=${SCHOOL}`, { studentIds: ['00301', '00302'] })
-    expect(box('Sujal Thapa')).toHaveAccessibleDescription('Busy then: another of their classrooms meets at the same time.')
+    expect(apiPost).toHaveBeenCalledWith(`/academics/sections/sec-1/students/batch?schoolId=${SCHOOL}`, { studentIds: ['00186', '00187'] })
+    expect(box('Seth Tate')).toHaveAccessibleDescription('Busy then: another of their classrooms meets at the same time.')
     expect(onDone).not.toHaveBeenCalled()
   })
 
   it('counts a student already here as joined and goes back with one summary', async () => {
-    apiPost.mockResolvedValue({ results: [{ studentId: '00301', status: 'refused', code: 'SECTION_STUDENT_ALREADY_ENROLLED', message: 'Already' }] })
+    apiPost.mockResolvedValue({ results: [{ studentId: '00186', status: 'refused', code: 'SECTION_STUDENT_ALREADY_ENROLLED', message: 'Already' }] })
     const user = userEvent.setup()
     const { onDone } = renderWorkspace()
     await loaded()
-    await user.click(box('Pratima Rai'))
+    await user.click(box('Paige Reed'))
     await user.click(screen.getByRole('button', { name: 'Add 1 student' }))
     await waitFor(() => expect(onDone).toHaveBeenCalled())
     expect(toastSuccess).toHaveBeenCalledWith('1 student joined')
@@ -184,7 +184,7 @@ describe('AddStudentsWorkspace', () => {
     const user = userEvent.setup()
     renderWorkspace()
     await loaded()
-    await user.click(box('Pratima Rai'))
+    await user.click(box('Paige Reed'))
     await user.click(screen.getByRole('button', { name: 'Add 1 student' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('This classroom is closed, so no one can join it.')
   })
@@ -195,7 +195,7 @@ describe('AddStudentsWorkspace', () => {
     renderWorkspace()
     await loaded()
     const move = screen.getByRole('button', { name: 'Move Sabina Tamang here' })
-    expect(move).toHaveAccessibleDescription('Already in UKG Section B with Sita Rai. The course is taken once, so this is a move.')
+    expect(move).toHaveAccessibleDescription('Already in UKG Section B with Sita Reed. The course is taken once, so this is a move.')
     await user.click(move)
     expect(await screen.findByText('Move Sabina Tamang here?')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Move here' }))

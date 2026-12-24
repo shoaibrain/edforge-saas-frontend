@@ -77,7 +77,7 @@ export function useExamsList(): ExamsList {
 
   const dates = useMemo(() => examDatesFor(calendar, language), [calendar, language])
   const sorted = useMemo(() => sortExams(exams.data?.items ?? []), [exams.data])
-  const all = useMemo(() => sorted.map((e) => examRow(e, t, dates)), [sorted, t, dates])
+  const all = useMemo(() => sorted.map((e) => examRow(e, t, dates, today)), [sorted, t, dates, today])
   const presets = useMemo(() => stagePresets(all), [all])
   const rows = useMemo(() => all.filter((r) => inPreset(r, preset)), [all, preset])
   const next = useMemo(() => {

@@ -36,8 +36,8 @@ export function OverviewTask({ eyebrow, title, figure, line, extra, action, clas
           id={id}
           className={
             figure
-              ? /* allow-arbitrary-spacing: the card's figure heading, kit.css .tc h2.fig (32/38) */ 'ef-display mb-0 mt-2 text-[32px] font-bold leading-9.5 tracking-[-0.01em] tabular-nums [text-wrap:balance]'
-              : /* allow-arbitrary-spacing: the card heading, kit.css .tc h2 (22/28) */ 'mb-0 mt-2.5 text-[22px] font-semibold leading-7'
+              ? /* allow-arbitrary-spacing: the card's figure heading, kit.css .tc h2.fig (32/38, 26/32 on a phone) */ 'ef-display mb-0 mt-2 text-[32px] leading-9.5 tracking-[-0.01em] tabular-nums [text-wrap:balance] phone:text-[26px] phone:leading-8'
+              : /* allow-arbitrary-spacing: the card heading, kit.css .tc h2 (22/28) */ 'ef-display mb-0 mt-2.5 text-[22px] leading-7 tracking-normal'
           }
         >
           {title}

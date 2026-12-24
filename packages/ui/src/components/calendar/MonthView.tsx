@@ -12,7 +12,7 @@
  * Keyboard: roving focus on the day numbers; arrows move a day or a week,
  * Home/End go to the week's ends, PageUp/PageDown change month.
  */
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
   addIsoDays,
   bsMonthMatrix,
@@ -108,8 +108,9 @@ export function MonthView({
   const gridRef = useRef<HTMLDivElement>(null)
   const active = (focus && inMonth.find((c) => sameBs(c.bs, focus))?.bs) ?? pick(selected) ?? pick(today) ?? inMonth[0]?.bs
 
-  useEffect(() => {
-    // A move into another month waits for the parent to show that month, then focuses the day there.
+  useLayoutEffect(() => {
+    // A move into another month waits for the parent to show that month, then focuses the day there. In the same
+    // commit: the old day is gone by then, and a key pressed while focus rests on the page would be lost.
     if (!moved.current || !focus || !inMonth.some((c) => sameBs(c.bs, focus))) return
     moved.current = false
     gridRef.current?.querySelector<HTMLElement>(`[data-bs="${focus.year}-${focus.month}-${focus.day}"]`)?.focus()
@@ -266,7 +267,7 @@ export function MonthView({
                       <span
                         aria-hidden="true"
                         className={cn(
-                          'whitespace-nowrap px-1 tabular-nums',
+                          'whitespace-nowrap px-1 leading-4 tabular-nums',
                           small,
                           c.inMonth ? 'text-[rgb(var(--text-secondary))]' : 'text-[rgb(var(--cal-outside-text))]',
                         )}
@@ -326,7 +327,7 @@ export function MonthView({
               })}
             </div>
             {row && row.segments.length > 0 && (
-              <div className="pointer-events-none absolute inset-x-0 top-10 grid grid-cols-7 gap-y-1 px-1.5">
+              <div className="pointer-events-none absolute inset-x-0 top-14 grid grid-cols-7 gap-y-1 px-1.5">
                 {row.segments.map((s) => (
                   <div
                     key={`${s.item.id}-${w}`}

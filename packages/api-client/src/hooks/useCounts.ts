@@ -15,13 +15,14 @@ import type {
   StaffSummaryDto,
   TransportRouteResponseDto,
 } from '@aibrains/shared-types'
-import { readDomainCode, retryTransient } from '../errors'
+import { readApiError, readDomainCode, retryTransient } from '../errors'
 import { useFeatureSwitches, type FeatureKey } from '../features'
 import { apiGet } from '../index'
 import {
   approvalsWaiting,
   attendanceToday,
   boarders,
+  familiesEnrolled,
   homeroomClasses,
   riders,
   staffAway,
@@ -41,6 +42,7 @@ interface Access {
 
 export const countKeys = {
   enrollment: (schoolId: Id, yearId: Id) => ['home', 'enrollment-fallback', schoolId, yearId] as const,
+  families: (schoolId: Id, yearId: Id) => ['home', 'families', schoolId, yearId] as const,
   staffSummary: (schoolId: Id) => ['staff', 'summary', schoolId] as const,
   attendanceOverview: (schoolId: Id, yearId: Id, date: string) => ['home', 'attendance-overview', schoolId, yearId, date] as const,
   approvalsInbox: (schoolId: Id) => ['approvals-inbox', schoolId] as const,
@@ -72,6 +74,22 @@ export function useStudentsEnrolled(schoolId: Id, academicYearId: Id, { canRead 
     retry,
   })
   return useMemo(() => read({ data, error }, canRead, studentsEnrolled), [data, error, canRead])
+}
+
+/**
+ * The server answers the leaders and the accountant only, so a 403 is off, as `canRead`
+ * false is. So is a server that doesn't have the count yet and refuses `include=families`.
+ */
+export function useFamiliesEnrolled(schoolId: Id, academicYearId: Id, { canRead = true }: Access = {}): Figure {
+  const { data, error } = useQuery({
+    queryKey: countKeys.families(schoolId, academicYearId),
+    queryFn: () => apiGet<{ familyCount?: number }>('/academics/dashboard/overview', { schoolId, academicYearId, include: 'families' }, quiet),
+    enabled: canRead && !!schoolId && !!academicYearId,
+    staleTime: SLOW_MS,
+    retry,
+  })
+  const refused = !!error && (readApiError(error).status === 403 || readDomainCode(error) === 'DASHBOARD_INCLUDE_INVALID')
+  return useMemo(() => read({ data, error }, canRead && !refused, familiesEnrolled), [data, error, canRead, refused])
 }
 
 export interface StaffToday {
@@ -148,6 +166,18 @@ const NO_APPROVALS: ApprovalsWaiting = Object.freeze({ total: OFF, groups: {}, f
 const APPROVALS_LOADING: ApprovalsWaiting = Object.freeze({ total: LOADING, groups: {}, formsToClose: LOADING })
 const APPROVALS_UNREAD: ApprovalsWaiting = Object.freeze({ total: UNAVAILABLE, groups: {}, formsToClose: UNAVAILABLE })
 
+const readApprovals = (schoolId: Id) => () => apiGet<ApprovalInboxResponseDto>('/academics/approvals/inbox', { schoolId }, { meta: { roleContext: 'Staff', gracefulDegradation: true } })
+
+/**
+ * The same count from an inbox a page has already read, so a figure in the
+ * frame costs no request of its own. Undefined until a page has read it, then
+ * held for the session.
+ */
+export function useApprovalsHeld(schoolId: Id, { money, canRead = true }: Access & { money: boolean }): ApprovalsWaiting | undefined {
+  const { data } = useQuery({ queryKey: countKeys.approvalsInbox(schoolId), queryFn: readApprovals(schoolId), enabled: false, gcTime: Infinity })
+  return useMemo(() => (canRead && data ? approvalsWaiting(data, { money }) : undefined), [data, canRead, money])
+}
+
 /**
  * What waits for this person's decision. `money` is `seesMoneyApprovals` from
  * `@edforge/abac`: false for a vice principal, whose total then leaves it out.
@@ -155,7 +185,7 @@ const APPROVALS_UNREAD: ApprovalsWaiting = Object.freeze({ total: UNAVAILABLE, g
 export function useApprovalsWaiting(schoolId: Id, { money, canRead = true }: Access & { money: boolean }): ApprovalsWaiting {
   const { data, error, asked, waiting } = useSwitched(
     'acadApprovalsInbox', schoolId, canRead, countKeys.approvalsInbox(schoolId),
-    () => apiGet<ApprovalInboxResponseDto>('/academics/approvals/inbox', { schoolId }, { meta: { roleContext: 'Staff', gracefulDegradation: true } }), FRESH_MS,
+    readApprovals(schoolId), FRESH_MS,
   )
   return useMemo(() => {
     if (waiting) return APPROVALS_LOADING

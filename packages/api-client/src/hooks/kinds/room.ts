@@ -6,16 +6,12 @@ import type {
   DecideResidentialLeaveDto,
   EndResidencyDto,
   MoveResidencyDto,
-  ResidenceOccupancyResponseDto,
   ResidenceResponseDto,
-  ResidenceRoomResponseDto,
-  ResidencyResponseDto,
   ResidentialLeaveMovementDto,
   ResidentialLeaveResponseDto,
   RollCallAlertsResponseDto,
   RollCallKeyDto,
   RollCallSheetResponseDto,
-  SaveResidenceRoomDto,
   SaveRollCallDto,
   StartResidencyDto,
   UpdateResidenceDto,
@@ -23,6 +19,7 @@ import type {
 import { apiGet, apiPatch, apiPost, apiPut } from '../../index'
 import { countKeys } from '../useCounts'
 import { asStaff, FRESH_MS, seg, SLOW_MS, useKindRead, useKindWrite, type Access, type Id } from './read'
+import type { HostelFeePreview, ResidenceRoom, ResidenceRooms, RoomToSave, Stay } from './unpublished'
 
 const base = (schoolId: Id) => `/academics/schools/${seg(schoolId ?? '')}`
 
@@ -30,6 +27,7 @@ export const roomKeys = {
   residences: countKeys.residences,
   occupancy: (schoolId: Id, residenceId: Id) => ['residences', schoolId, residenceId, 'occupancy'] as const,
   residencies: (schoolId: Id, filter: ResidencyFilter) => ['residencies', schoolId, filter] as const,
+  feePreview: (schoolId: Id, studentId: Id, period: FeePeriod) => ['residencies', schoolId, 'fee-preview', studentId, period] as const,
   passes: (schoolId: Id, filter: PassFilter) => ['residential-leaves', schoolId, filter] as const,
   rollCall: (schoolId: Id, residenceId: Id, key: Partial<RollCallKeyDto>) => ['roll-calls', schoolId, residenceId, key.date, key.session] as const,
   rollCallAlerts: (schoolId: Id, date: string, session: string) => ['roll-calls', schoolId, 'alerts', date, session] as const,
@@ -46,11 +44,11 @@ export function useResidences(schoolId: Id, { canRead }: Access = {}) {
   })
 }
 
-/** One residence: each room, each bed and who sleeps in it. */
+/** One residence: each room, each bed and who sleeps in it. Where a room sits and who it suits come with `acadResidenceRoomRules`. */
 export function useResidenceRooms(schoolId: Id, residenceId: Id, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: roomKeys.occupancy(schoolId, residenceId),
-    fetch: () => apiGet<ResidenceOccupancyResponseDto>(`${base(schoolId)}/residences/${seg(residenceId ?? '')}/occupancy`, undefined, asStaff),
+    fetch: () => apiGet<ResidenceRooms>(`${base(schoolId)}/residences/${seg(residenceId ?? '')}/occupancy`, undefined, asStaff),
     ready: !!schoolId && !!residenceId, feature: 'acadResidential', canRead,
   })
 }
@@ -66,8 +64,24 @@ export interface ResidencyFilter {
 export function useResidencies(schoolId: Id, filter: ResidencyFilter = {}, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: roomKeys.residencies(schoolId, filter),
-    fetch: () => apiGet<ResidencyResponseDto[]>(`${base(schoolId)}/residencies`, { ...filter }, asStaff),
+    fetch: () => apiGet<Stay[]>(`${base(schoolId)}/residencies`, { ...filter }, asStaff),
     ready: !!schoolId, feature: 'acadResidential', canRead,
+  })
+}
+
+export interface FeePeriod {
+  /** The year's name or id. */
+  academicYear: string
+  /** As an invoice names it: `2027-01`, `January 2027` or a term. */
+  billingPeriod: string
+}
+
+/** What a student's hostel fee will be for one period, worked out as the invoice does. When it can't be, this fails; it never shows the full fee instead. */
+export function useHostelFeePreview(schoolId: Id, studentId: Id, period: FeePeriod, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: roomKeys.feePreview(schoolId, studentId, period),
+    fetch: () => apiGet<HostelFeePreview>(`${base(schoolId)}/residential/students/${seg(studentId ?? '')}/hostel-fee-preview`, { ...period }, asStaff),
+    ready: !!schoolId && !!studentId && !!period.academicYear && !!period.billingPeriod, feature: ['acadResidential', 'acadHostelFees'], canRead, staleTime: 0, awaitsRelease: true,
   })
 }
 
@@ -79,23 +93,27 @@ export function useUpdateResidence(schoolId: Id, residenceId: Id) {
   return useKindWrite((body: UpdateResidenceDto) => apiPatch<ResidenceResponseDto>(`${base(schoolId)}/residences/${seg(residenceId ?? '')}`, body, asStaff), touched(schoolId))
 }
 
-/** Adds a room or changes one: a new room's id is made by the caller, so a retry can't add it twice. */
+/**
+ * Adds a room or changes one: a new room's id is made by the caller, so a retry can't add it twice.
+ * Send floor, position, suits and outOfUse only while the school has `acadResidenceRoomRules`: without it the server refuses the save.
+ */
 export function useSaveRoom(schoolId: Id, residenceId: Id) {
   return useKindWrite(
-    ({ roomId, ...body }: SaveResidenceRoomDto & { roomId: string }) =>
-      apiPut<ResidenceRoomResponseDto>(`${base(schoolId)}/residences/${seg(residenceId ?? '')}/rooms/${seg(roomId)}`, body, asStaff),
+    ({ roomId, ...body }: RoomToSave & { roomId: string }) =>
+      apiPut<ResidenceRoom>(`${base(schoolId)}/residences/${seg(residenceId ?? '')}/rooms/${seg(roomId)}`, body, asStaff),
     touched(schoolId),
   )
 }
 
+/** The bed is given even when the room suits someone else: read `warnings` on the answer. A room out of use is refused (`ROOM_OUT_OF_USE`). */
 export function useGiveBed(schoolId: Id) {
-  return useKindWrite((body: StartResidencyDto) => apiPost<ResidencyResponseDto>(`${base(schoolId)}/residencies`, body, asStaff), touched(schoolId))
+  return useKindWrite((body: StartResidencyDto) => apiPost<Stay>(`${base(schoolId)}/residencies`, body, asStaff), touched(schoolId))
 }
 
 export function useMoveBed(schoolId: Id) {
   return useKindWrite(
     ({ residencyId, ...body }: MoveResidencyDto & { residencyId: string }) =>
-      apiPost<ResidencyResponseDto>(`${base(schoolId)}/residencies/${seg(residencyId)}/move`, body, asStaff),
+      apiPost<Stay>(`${base(schoolId)}/residencies/${seg(residencyId)}/move`, body, asStaff),
     touched(schoolId),
   )
 }
@@ -103,7 +121,7 @@ export function useMoveBed(schoolId: Id) {
 export function useEndStay(schoolId: Id) {
   return useKindWrite(
     ({ residencyId, ...body }: EndResidencyDto & { residencyId: string }) =>
-      apiPost<ResidencyResponseDto>(`${base(schoolId)}/residencies/${seg(residencyId)}/end`, body, asStaff),
+      apiPost<Stay>(`${base(schoolId)}/residencies/${seg(residencyId)}/end`, body, asStaff),
     touched(schoolId),
   )
 }

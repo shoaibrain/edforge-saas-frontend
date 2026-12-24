@@ -104,7 +104,7 @@ const SAMPLE_RECEIPT: Receipt = {
   transactionId: 'ecdfea5c-6e96-468d-b354-9fc920f32699',
   studentName: 'Aastha Uraw',
   studentId: '80095d95-3ecf-44c7-bddb-2d9f1876357a',
-  studentNumber: 'DPPSW-2026-00092',
+  studentNumber: 'ARS-2026-00092',
   emisStudentId: '8888888888000877',
   schoolName: 'Scoggins Middle School',
   paidDate: '2026-06-11',
@@ -122,7 +122,7 @@ const SAMPLE_RECEIPT: Receipt = {
   discountTotal: 0,
   grandTotal: 8900,
   taxBreakdown: { taxableAmount: 8900, taxAmount: 0 },
-  paidBy: 'Shoaib Rain',
+  paidBy: 'Sam Lin',
 }
 
 const payment = (overrides: Partial<Payment>): Payment =>
@@ -562,9 +562,9 @@ describe('on the receipt board (S8-11)', () => {
     render(<FinanceReceiptPage />)
     const card = screen.getByRole('region', { name: 'receiptDetail.card.region' })
     expect(card.textContent).toContain('Aastha Uraw')
-    expect(card.textContent).toContain('DPPSW-2026-00092')
+    expect(card.textContent).toContain('ARS-2026-00092')
     expect(card.textContent).toContain('receiptDetail.card.receivedBy')
-    expect(card.textContent).toContain('Shoaib Rain')
+    expect(card.textContent).toContain('Sam Lin')
     expect(screen.getByText('Scoggins Middle School')).toBeTruthy()
     expect(screen.getByText('receiptDetail.card.pan · Lalitpur')).toBeTruthy()
     expect(hrefs()).toContain('/accounts/$studentId')

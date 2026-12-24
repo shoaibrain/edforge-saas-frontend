@@ -22,6 +22,8 @@ const dates: ExamDates = {
   sameMonth: (a, b) => a.slice(0, 7) === b.slice(0, 7),
 }
 
+const TODAY = '2027-02-10'
+
 function exam(over: Partial<ExamResponseDto>): ExamResponseDto {
   return {
     examId: over.examName ?? 'x',
@@ -54,29 +56,39 @@ describe('exams list model (design v2 exams/list)', () => {
   })
 
   it('writes the scheduled row: filled day lead, the date range and papers', () => {
-    const r = examRow(exam({ examName: 'Winter term exams', papersTotal: 31 }), t, dates)
+    const r = examRow(exam({ examName: 'Winter term exams', papersTotal: 31 }), t, dates, TODAY)
     expect(r).toMatchObject({ stage: 1, day: '12', month: 'February', filled: true, sub: 'Feb 12 to 22 · 31 papers', note: null })
   })
 
   it('writes the scoring row with how many papers are scored', () => {
-    const r = examRow(exam({ examName: 'Unit test 2', status: 'in_progress', startDate: '2027-01-28', endDate: '2027-02-03', gradeLevels: ['8', '9', '10'], papersTotal: 54, papersMarked: 47 }), t, dates)
+    const r = examRow(exam({ examName: 'Unit test 2', status: 'in_progress', startDate: '2027-01-28', endDate: '2027-02-03', gradeLevels: ['8', '9', '10'], papersTotal: 54, papersMarked: 47 }), t, dates, TODAY)
     expect(r).toMatchObject({ stage: 2, day: '28', month: 'January', filled: true, sub: 'Grades 8 to 10 · 54 papers' })
     expect(r.note).toEqual({ text: '47 of 54 papers scored', tone: null })
   })
 
   it('writes the results row as ready to publish, outlined', () => {
-    const r = examRow(exam({ status: 'closed', gradeLevels: ['3', '4', '5', '6', '7'], papersTotal: 22 }), t, dates)
+    const r = examRow(exam({ status: 'closed', resultGenerationStatus: 'generated', gradeLevels: ['3', '4', '5', '6', '7'], papersTotal: 22 }), t, dates, TODAY)
     expect(r).toMatchObject({ stage: 3, filled: false, sub: 'Grades 3 to 7 · 22 papers', note: { text: 'Ready to publish', tone: null } })
   })
 
+  it('never says ready to publish before the results are built', () => {
+    expect(examRow(exam({ status: 'closed', resultGenerationStatus: 'failed' }), t, dates, TODAY).note).toEqual({ text: 'Results did not build', tone: 'warn' })
+    expect(examRow(exam({ status: 'closed', resultGenerationStatus: 'pending', updatedAt: new Date().toISOString() }), t, dates, TODAY).note).toEqual({ text: 'Results not built yet', tone: null })
+  })
+
+  it('tells a scheduled exam whose dates passed what to do', () => {
+    const r = examRow(exam({ startDate: '2027-01-12', endDate: '2027-01-22' }), t, dates, TODAY)
+    expect(r.note).toEqual({ text: 'Dates passed. Change them or delete the exam', tone: 'warn' })
+  })
+
   it('writes the published row with the day and the students who got results', () => {
-    const r = examRow(exam({ status: 'published', startDate: '2026-11-16', endDate: '2026-11-27', publishedAt: '2026-12-04T15:00:00Z', resultCardsPublishedCount: 293 }), t, dates)
+    const r = examRow(exam({ status: 'published', startDate: '2026-11-16', endDate: '2026-11-27', publishedAt: '2026-12-04T15:00:00Z', resultCardsPublishedCount: 293 }), t, dates, TODAY)
     expect(r).toMatchObject({ stage: 4, filled: false, sub: 'Published Dec 4 · 293 students', note: null })
-    expect(examRow(exam({ status: 'published', publishedAt: '2026-10-09T10:00:00Z' }), t, dates).sub).toBe('Published Oct 9')
+    expect(examRow(exam({ status: 'published', publishedAt: '2026-10-09T10:00:00Z' }), t, dates, TODAY).sub).toBe('Published Oct 9')
   })
 
   it('writes a draft as its planned month only', () => {
-    const r = examRow(exam({ examName: 'Finals', status: 'draft', startDate: '2027-06-07', endDate: '2027-06-18' }), t, dates)
+    const r = examRow(exam({ examName: 'Finals', status: 'draft', startDate: '2027-06-07', endDate: '2027-06-18' }), t, dates, TODAY)
     expect(r).toMatchObject({ stage: 0, day: null, month: 'June', filled: false, sub: 'Planned for June · not scheduled' })
   })
 
