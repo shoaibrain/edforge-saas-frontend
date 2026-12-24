@@ -182,8 +182,11 @@ export function deriveDock(
 // THE V2 FRAME (v2Frame): every role's places from the design (config/nav-v2)
 // ============================================================================
 
-function v2DockPlaces(places: V2Place[], activeId: string | null, badgeOf: (place: V2Place) => number): DockPlace[] {
-  return places.map((p) => ({ id: p.id, labelKey: p.labelKey, href: p.href, icon: p.icon, glyph: p.glyph, badge: p.id === activeId ? 0 : Math.max(0, badgeOf(p)) }))
+const NO_NEEDS: ReadonlyMap<string, number> = new Map()
+
+/** A figure stays on its place while you are on it, as the design draws it (app/host.js `NEEDS`). */
+function v2DockPlaces(places: V2Place[], needs: ReadonlyMap<string, number> = NO_NEEDS): DockPlace[] {
+  return places.map((p) => ({ id: p.id, labelKey: p.labelKey, href: p.href, icon: p.icon, glyph: p.glyph, badge: needs.get(p.id) ?? 0 }))
 }
 
 /**
@@ -193,7 +196,7 @@ function v2DockPlaces(places: V2Place[], activeId: string | null, badgeOf: (plac
  * Back) is laid over it by the page; a task hides it. Setup and the old
  * record screens keep their pushed dock until their v2 pages land.
  */
-export function deriveDockV2(pathname: string, search: Record<string, unknown>, role: V2Role, counts: DockCounts = {}, env: DockEnv = {}): DockModel {
+export function deriveDockV2(pathname: string, search: Record<string, unknown>, role: V2Role, needs: ReadonlyMap<string, number> = NO_NEEDS, env: DockEnv = {}): DockModel {
   const path = normalise(pathname)
   if (isTaskScreen(path, search) || env.keyboardOpen || env.hideTabBar) return { level: 'hidden' }
   // Every role has Calendar in its dock, so the calendar is never pushed.
@@ -208,14 +211,10 @@ export function deriveDockV2(pathname: string, search: Record<string, unknown>, 
     const places = modulePlaces(module, role).dock.filter((p) => allowed(`${module}:${p.id}`))
     const switcher = [...own.dock, ...own.more].filter((p) => allowed(p.id))
     // A module's places carry no badge in the design.
-    return { level: 'module', module, places: v2DockPlaces(places, lit.place, () => 0), activeId: lit.place, switcher: v2DockPlaces(switcher, null, () => 0) }
+    return { level: 'module', module, places: v2DockPlaces(places), activeId: lit.place, switcher: v2DockPlaces(switcher) }
   }
   const places = own.dock.filter((p) => allowed(p.id))
   const activeId = lit.place && places.some((p) => p.id === lit.place) ? lit.place : null
-  // The design badges a leader's People (leave waiting), a teacher's Classes and a parent's Fees.
-  // Only the teacher's count has a feed; the other two draw nothing rather than another number.
-  // The Schools hub spans every school, and a badge counts one school's work: none there (P-6, S12-05).
-  const badgeOf = isSchoolsHub(path) ? () => 0 : (p: V2Place) => (p.id === 'classes' && role === 'teacher' ? counts.classesNotMarked ?? 0 : 0)
   const goTo = [...own.dock, ...own.more].filter((p) => allowed(p.id))
-  return { level: 'root', places: v2DockPlaces(places, activeId, badgeOf), activeId, goTo: v2DockPlaces(goTo, null, () => 0) }
+  return { level: 'root', places: v2DockPlaces(places, needs), activeId, goTo: v2DockPlaces(goTo) }
 }

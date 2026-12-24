@@ -35,6 +35,7 @@ import { useAppStore } from '../../stores/app.store'
 import { useSecureNavGroups } from '../../hooks/useSecureNavItems'
 import { usePhoneChrome } from '../../hooks/usePhoneChrome'
 import { useDockCounts } from '../../hooks/useDockCounts'
+import { useV2Needs } from '../../hooks/useV2Needs'
 import { useBadgeWords } from '../../hooks/useNavBadges'
 import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
 import { preloadFor } from '../../hooks/useTabLayout'
@@ -799,18 +800,18 @@ export function Dock({ device }: { device: DockDevice }) {
     () => !role && dockDrawsStaffCount(pathname, location.search as Record<string, unknown>, persona, { allowed, hideTabBar }),
     [role, pathname, location.search, persona, allowed, hideTabBar],
   )
-  // The v2 dock draws one count it has a feed for, the teacher's classes not marked (app/host.js NEEDS).
-  const counts = useDockCounts(role ? (role === 'teacher' ? 'teacher' : null) : persona, allowed, { cacheOnly: !staffDrawn })
+  const counts = useDockCounts(role ? null : persona, allowed, { cacheOnly: !staffDrawn })
   const v2Groups = useSecureNavGroups(role ? v2NavGroups(role) : NO_GROUPS)
   const v2Allowed = useMemo(() => new Set(v2Groups.flatMap((g) => g.items.map((item) => item.id))), [v2Groups])
+  const needs = useV2Needs(role, v2Allowed.has('people'))
   // A list in selection mode turns any level's dock into Done plus its action (DT-4), on a root screen too.
   const selecting = !!chrome?.back
   const derived = useMemo(
     () =>
       role
-        ? deriveDockV2(pathname, location.search as Record<string, unknown>, role, counts, { allowed: v2Allowed, hideTabBar })
+        ? deriveDockV2(pathname, location.search as Record<string, unknown>, role, needs, { allowed: v2Allowed, hideTabBar })
         : deriveDock(pathname, location.search as Record<string, unknown>, persona, counts, { allowed, hideTabBar }),
-    [pathname, location.search, role, persona, counts, allowed, v2Allowed, hideTabBar],
+    [pathname, location.search, role, persona, needs, counts, allowed, v2Allowed, hideTabBar],
   )
   // In the v2 frame a page that says it is pushed, with its way back, is a pushed screen on any route (design 2.0.2).
   const pagePushed = !!role && chrome?.chrome === 'pushed' && !!chrome.pageBack
