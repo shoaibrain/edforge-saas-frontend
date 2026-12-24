@@ -56,7 +56,6 @@
     "more": "+{{n}} more",
     "moreLabel_one": "{{n}} more item on {{day}}",
     "moreLabel_other": "{{n}} more items on {{day}}",
-    "continues": "continues",
     "dayLabel": "{{weekday}}, {{day}} {{month}} {{year}} · {{ad}}",
     "showYear": "{{month}}, show the year",
     "showWeek": "Show the week",
@@ -523,7 +522,6 @@
     "back": "Academics",
     "lead": "School hours {{range}}, taken from the sets",
     "listLabel": "Period sets",
-    "bellSchedule": "bell schedule",
     "default": "Default",
     "classes_one": "{{n}} period",
     "classes_other": "{{n}} periods",
@@ -534,7 +532,6 @@
     "minutes_one": "{{n}} min",
     "minutes_other": "{{n}} min",
     "dayLabel": "{{set}}: {{range}}. Periods solid, breaks hatched.",
-    "tableLabel": "{{set}} periods",
     "table": {
       "period": "Period",
       "starts": "Starts",
@@ -549,7 +546,6 @@
     },
     "overlaps": {
       "title": "Possible overlaps",
-      "foot": "Worked out from the period times. A teacher in both periods would clash; the timetable will check this properly.",
       "label": "Possible overlap",
       "line": "{{a}} ({{aRange}}) and {{b}} ({{bRange}}) share time"
     },
@@ -558,7 +554,6 @@
     "empty": "This school has no periods or bell schedules yet.",
     "loadFailed": "The periods couldn't be loaded.",
     "edit": "Edit",
-    "editNamed": "Edit {{set}}",
     "bellSet": {
       "newTitle": "Add bell set",
       "editTitle": "Edit {{name}}",
@@ -569,18 +564,13 @@
         "blank": "Blank"
       },
       "name": "Name",
-      "firstPeriod": "First period",
       "makeDefault": "Make it the default",
       "isDefault": "Default bell set",
-      "setDefault": "Make default",
       "save": "Save bell set",
       "delete": "Delete bell set",
-      "confirmDelete_one": "Delete {{name}} and its {{n}} period?",
-      "confirmDelete_other": "Delete {{name}} and its {{n}} periods?",
       "created": "{{name}} added",
       "saved": "{{name}} saved",
       "deleted": "{{name}} deleted",
-      "defaulted": "{{name}} is now the default",
       "conflict": "Another bell set clashes with this one. Check the name and try again."
     },
     "write": {
@@ -592,12 +582,10 @@
       "refused": "You can't change this school's periods.",
       "invalid": "That wasn't accepted: {{message}}",
       "failed": "That couldn't be saved. Try again.",
-      "bellInUse": "Classes still follow this bell set. Move them to another bell set, then delete it.",
       "periodInUse": "Classes still meet in this period. Move them to another period, then delete it."
     },
     "addPeriod": "Add period",
     "add": "Add",
-    "addTo": "Add a period to {{set}}",
     "period": {
       "newTitle": "Add period",
       "title": "Edit {{name}}",
@@ -607,10 +595,8 @@
       "rule": "Times can't overlap another period in this set. Later periods move only when you move them.",
       "overlap": "{{name}} ({{range}}) is already at that time in this set.",
       "conflict": "That clashes with another period in this set. Check the times and try again.",
-      "lastPeriod": "A bell set keeps at least one period. Delete the bell set instead.",
       "save": "Save period",
       "delete": "Delete period",
-      "confirmDelete": "Delete {{name}}?",
       "saved": "{{name}} saved",
       "deleted": "{{name}} deleted"
     }

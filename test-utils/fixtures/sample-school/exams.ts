@@ -79,3 +79,27 @@ export function examsFor(persona: string | undefined, url: URL, all: readonly Ex
     .filter((e) => (persona !== 'teacher' || e.status !== 'draft') && is('academicYearId', e.academicYearId) && is('termId', e.termId) && is('examType', e.examType) && is('status', e.status))
     .map(({ papersMarked, ...e }) => (q.get('progress') === 'true' && persona !== 'teacher' && papersMarked !== undefined ? { ...e, papersMarked } : e))
 }
+
+/**
+ * Setup attention for leaders: the winter term exams still have papers to write. `papersNotWritten`
+ * and `papersWithoutWriter` are proposed (edforge #2426) and drawn only behind `acadExamWriters`.
+ */
+export function setupAttention() {
+  const winter = SAMPLE_EXAMS[0]
+  return {
+    schoolId: SAMPLE.school.id, academicYearId: SAMPLE.year.id, checkedDates: [SAMPLE.now.date], unchecked: [],
+    items: [{ kind: 'exam_not_ready', severity: 'check', examId: winter.examId, examName: winter.examName, startDate: winter.startDate, status: winter.status, papers: winter.papersTotal ?? 0, sections: [], papersNotWritten: 4, papersWithoutWriter: 4 }],
+  }
+}
+
+/**
+ * The signed-in teacher's own exam duties on a day (proposed, edforge #2534, behind `acadProctorDuties`):
+ * Claire Greene proctors Grade 10 English in Room 208 when the winter term exams begin.
+ */
+export function ownProctorDuties(persona: string | undefined, date: string | null) {
+  const winter = SAMPLE_EXAMS[0]
+  const items = persona === 'teacher' && date === winter.startDate
+    ? [{ sittingId: relatedId(winter.examId, 'd0000001'), examId: winter.examId, date, startTime: '10:00', endTime: '12:30', room: 'Room 208', gradeLevel: '10', subject: 'English', role: 'proctor' as const }]
+    : []
+  return { items }
+}

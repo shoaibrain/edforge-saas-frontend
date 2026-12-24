@@ -2,8 +2,12 @@
 import { useMemo } from 'react'
 import type {
   AssignTransportDto,
+  BoardingScansDto,
+  BoardingScansResponseDto,
+  BusTripDirection,
   CreateRouteDto,
   CreateVehicleDto,
+  MyTripDto,
   StartTripDto,
   StudentBusViewDto,
   TransportAssignmentResponseDto,
@@ -16,27 +20,23 @@ import type {
 } from '@aibrains/shared-types'
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '../../index'
 import { countKeys } from '../useCounts'
-import { asStaff, metaFor, seg, SLOW_MS, useKindRead, useKindWrite, withSchool, type Access, type Id, type KindRead } from './read'
-import type { MyTrip, RiderScan } from './unpublished'
+import { asStaff, given, metaFor, seg, SLOW_MS, useKindRead, useKindWrite, withSchool, type Access, type Id, type KindRead } from './read'
 
 const BASE = '/academics/transport'
 type Items<T> = { items: T[] }
 type WithoutSchool<T> = Omit<T, 'schoolId'>
 
-/** What the server did with one scan. The type is not in shared-types yet (service: bus-tracking). */
-export interface BoardingScanResult {
-  mutationId: string
-  studentId?: string
-  /** `kept`: an earlier boarding, or a later drop, was already there. */
-  result: 'recorded' | 'kept' | 'refused'
-  code?: string
+export interface RidersOn {
+  direction?: BusTripDirection
+  /** The riders of this date's weekday. */
+  date?: string
 }
 
 export const transportKeys = {
   buses: (schoolId: Id) => ['transport-vehicles', schoolId] as const,
   routes: countKeys.transportRoutes,
   route: (schoolId: Id, routeId: Id) => ['transport-routes', schoolId, routeId] as const,
-  riders: (schoolId: Id, routeId: Id) => ['transport-routes', schoolId, routeId, 'riders'] as const,
+  riders: (schoolId: Id, routeId: Id, on: RidersOn = {}) => ['transport-routes', schoolId, routeId, 'riders', on] as const,
   live: (schoolId: Id) => ['transport-live', schoolId] as const,
   mine: (schoolId: Id) => ['transport-live', schoolId, 'mine'] as const,
   assignment: (schoolId: Id, studentId: Id) => ['transport-assignment', schoolId, studentId] as const,
@@ -94,10 +94,11 @@ export function useRoute(schoolId: Id, routeId: Id, { canRead }: Access = {}) {
   })
 }
 
-export function useRouteRiders(schoolId: Id, routeId: Id, { canRead }: Access = {}) {
+/** Who rides a route. Asking for one way or one date needs `acadTransportRiderDays`, and reads `off` without it. */
+export function useRouteRiders(schoolId: Id, routeId: Id, { canRead, direction, date }: Access & RidersOn = {}) {
   return useKindRead({
-    queryKey: transportKeys.riders(schoolId, routeId),
-    fetch: () => apiGet<Items<TransportRiderDto> & { route: TransportRouteResponseDto }>(`${BASE}/routes/${seg(routeId ?? '')}/riders`, { schoolId }, asStaff),
+    queryKey: transportKeys.riders(schoolId, routeId, { direction, date }),
+    fetch: () => apiGet<Items<TransportRiderDto> & { route: TransportRouteResponseDto }>(`${BASE}/routes/${seg(routeId ?? '')}/riders`, given({ schoolId, direction, date }), asStaff),
     ready: !!schoolId && !!routeId, feature: 'acadTransport', canRead,
   })
 }
@@ -124,6 +125,7 @@ export function useStudentRoute(schoolId: Id, studentId: Id, { canRead }: Access
 
 const riding = (schoolId: Id) => [...setup(schoolId), ['transport-assignment', schoolId], ...trip(schoolId)]
 
+/** Send directions and days only while the school has `acadTransportRiderDays`: without it the server refuses the save. */
 export function usePutOnRoute(schoolId: Id) {
   return useKindWrite(
     ({ studentId, ...body }: WithoutSchool<AssignTransportDto> & { studentId: string }) =>
@@ -149,7 +151,7 @@ export function useLiveTrips(schoolId: Id, { canRead }: Access = {}) {
 export function useMyTrips(schoolId: Id, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: transportKeys.mine(schoolId),
-    fetch: () => apiGet<Items<MyTrip>>(`${BASE}/my-trips`, { schoolId }, asStaff),
+    fetch: () => apiGet<Items<MyTripDto>>(`${BASE}/my-trips`, { schoolId }, asStaff),
     ready: !!schoolId, feature: TRACKING, canRead, staleTime: 15 * 1000, awaitsRelease: true,
   })
 }
@@ -169,8 +171,8 @@ export function useEndTrip(schoolId: Id, routeId: Id) {
 /** Students on and off the bus. Each scan carries its own `mutationId`, so sending one again changes nothing. A tap on a student, not a card, needs `useMyTrips` to be ready. */
 export function useBoardStudents(schoolId: Id, routeId: Id, tripId: Id) {
   return useKindWrite(
-    (scans: RiderScan[]) =>
-      apiPost<{ results: BoardingScanResult[] }>(`${BASE}/routes/${seg(routeId ?? '')}/trips/${seg(tripId ?? '')}/scans`, { schoolId, scans }, asStaff),
+    (scans: BoardingScansDto['scans']) =>
+      apiPost<BoardingScansResponseDto>(`${BASE}/routes/${seg(routeId ?? '')}/trips/${seg(tripId ?? '')}/scans`, { schoolId, scans }, asStaff),
     trip(schoolId),
   )
 }

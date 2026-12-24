@@ -36,6 +36,13 @@ export function RouteError({ error, reset, title, description, onBack, children 
     console.error('[EdForge] route error', { name })
   }, [error])
 
+  // A page that broke is not a lost connection, unless the device says it is offline.
+  const sentence =
+    description ??
+    (navigator.onLine
+      ? t('states.route.body', { defaultValue: 'Something went wrong on this page. Nothing you saved is lost. Try again, or go back.' })
+      : t('states.load.body', { defaultValue: 'Check your connection and try again. Nothing you saved is lost.' }))
+
   return (
     <div className="px-4 py-6 sm:px-6">
       <ErrorState
@@ -44,12 +51,11 @@ export function RouteError({ error, reset, title, description, onBack, children 
         description={
           children ? (
             <>
-              {description ??
-                t('states.load.body', { defaultValue: 'Check your connection and try again. Nothing you saved is lost.' })}
+              {sentence}
               <span className="mt-2 block">{children}</span>
             </>
           ) : (
-            description
+            sentence
           )
         }
         action={

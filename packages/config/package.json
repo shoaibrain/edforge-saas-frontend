@@ -20,6 +20,7 @@
     "./env": "./src/env.ts",
     "./acad-flags": "./src/acad-flags.ts",
     "./finance-flags": "./src/finance-flags.ts",
+    "./tenant-hash": "./src/tenant-hash.ts",
     "./attendance": "./src/attendance.ts",
     "./carried-name": "./src/carried-name.ts",
     "./user-storage": "./src/user-storage.ts",

@@ -19,13 +19,12 @@ import {
   SlidersHorizontal,
   Wallet,
 } from 'lucide-react'
-import { Button, DateInput, PdfAction, SegmentedControl, Select, Skeleton, cn } from '@edforge/ui'
+import { Button, DateInput, PdfAction, NativeSelect, SegmentedControl, Skeleton, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { STATEMENT_PDF_MAX_LINES, useAccountStatement, useDownloadStatementPdf } from '@edforge/finance-services'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { formatSchoolDate, formatSchoolDateRange } from '@edforge/date-utils'
-import { formatDate, schoolDateOptions } from '../../../utils/format-date'
-import { bsSubOf } from '../invoice-detail/invoice-detail-utils'
+import { formatDateMedium, schoolDateOptions } from '../../../utils/format-date'
 import {
   ledgerFigures,
   ledgerRows,
@@ -130,7 +129,7 @@ export function AccountLedger({
           }}
           aria-label={t('studentAccount.ledger.period')}
         />
-        <Select
+        <NativeSelect
           size="sm"
           value={filter}
           onChange={(value) => {
@@ -139,7 +138,7 @@ export function AccountLedger({
           }}
           options={filterOptions}
           aria-label={t('studentAccount.ledger.show')}
-          buttonClassName="min-w-44"
+          selectClassName="min-w-44"
         />
         <span className="flex-1" />
         <PdfAction
@@ -266,7 +265,7 @@ export function AccountLedger({
             <>
               <div
                 aria-hidden="true"
-                className="flex gap-3 px-4 py-2 text-2xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))]"
+                className="flex gap-3 px-4 py-2 text-xs font-semibold text-[rgb(var(--text-tertiary))]"
               >
                 <span className="w-8" />
                 <span className="flex-1">{t('studentAccount.ledger.entryColumn')}</span>
@@ -274,20 +273,20 @@ export function AccountLedger({
                 <span className="hidden w-28 text-right sm:block">{t('studentAccount.ledger.balance')}</span>
               </div>
               {rowsByDay(rows.slice(0, shown)).map((day) => {
-                const bs = bsSubOf(day.date, settings)
+                const date = formatDateMedium(day.date, settings)
                 return (
-                  <section key={day.date} aria-label={formatDate(day.date, settings)}>
+                  <section key={day.date} aria-label={date.primary}>
                     <h3 className="flex items-baseline gap-2 border-t border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-4 py-2 text-xs font-semibold text-[rgb(var(--text-primary))]">
-                      {formatDate(day.date, settings)}
+                      {date.primary}
                       <span className="font-normal text-[rgb(var(--text-tertiary))]">
-                        {[bs ? `BS ${bs}` : null, day.date === today ? t('studentAccount.ledger.today') : null]
+                        {[date.secondary, day.date === today ? t('studentAccount.ledger.today') : null]
                           .filter(Boolean)
                           .join(' · ')}
                       </span>
                     </h3>
                     <ul>
                       {day.rows.map((row) => (
-                        <LedgerLine key={row.key} row={row} format={format} formatDay={(d) => formatDate(d, settings)} />
+                        <LedgerLine key={row.key} row={row} format={format} formatDay={(d) => formatDateMedium(d, settings).primary} />
                       ))}
                     </ul>
                   </section>

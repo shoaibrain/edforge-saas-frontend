@@ -1,8 +1,7 @@
-// HQ QA (#978): on Students at 1280 the STATUS column was cut off by the
-// table's edge, beside Quick look and with long names. The student cell now
-// takes what the other columns leave and truncates the name, and the
-// guardian's name truncates too, so Status and the row chevron stay inside
-// the table.
+// HQ QA (#978): on Students at 1280 the last column was cut off by the
+// table's edge, beside Quick look and with long names. The student cell takes
+// what the other columns leave and truncates the name, so the last column
+// stays inside the table.
 
 import { test, expect } from '../../fixtures/test'
 import { mockAcademicsApi } from '../../fixtures/academics'
@@ -28,22 +27,23 @@ test.describe('Students table fits at 1280', () => {
   test.use({ viewport: { width: 1280, height: 800 } })
 
   for (const [name, url] of [
-    ['without Quick look', '/academics/students?status=all'],
-    ['beside Quick look', `/academics/students?status=all&sel=${LONG[0].id}`],
+    ['without Quick look', '/academics/students'],
+    ['beside Quick look', `/academics/students?sel=${LONG[0].id}`],
   ] as const) {
-    test(`Status is inside the table ${name}`, async ({ page }) => {
+    test(`the last column is inside the table ${name}`, async ({ page }) => {
       await mockAcademicsApi(page, { students: LONG })
       await page.goto(url)
-      const table = page.getByRole('table', { name: /students/i })
-      await expect(page.locator('tr[data-student-row]').first()).toBeVisible()
+      const table = page.getByRole('grid', { name: /students/i })
+      await expect(page.locator('tr[data-row-id]').first()).toBeVisible()
       const fit = await table.evaluate((el) => {
-        const wrap = el.parentElement!
+        let wrap = el.parentElement!
+        while (getComputedStyle(wrap).display === 'contents') wrap = wrap.parentElement!
         const right = wrap.getBoundingClientRect().right
-        const status = Array.from(el.querySelectorAll('thead th')).find((th) => /status/i.test(th.textContent ?? ''))!
-        return { overflow: wrap.scrollWidth - wrap.clientWidth, statusRight: status.getBoundingClientRect().right, right }
+        const last = Array.from(el.querySelectorAll('thead th')).at(-1)!
+        return { overflow: wrap.scrollWidth - wrap.clientWidth, lastRight: last.getBoundingClientRect().right, right }
       })
       expect(fit.overflow, 'the table does not scroll sideways').toBeLessThanOrEqual(0)
-      expect(fit.statusRight).toBeLessThanOrEqual(fit.right)
+      expect(fit.lastRight).toBeLessThanOrEqual(fit.right)
     })
   }
 })

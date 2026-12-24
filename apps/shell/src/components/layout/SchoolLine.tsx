@@ -1,0 +1,49 @@
+/**
+ * With several schools, the school's name under a page's title opens the list
+ * of schools (kit `schoolLine`): a sheet on a phone, a menu on an iPad. A
+ * desktop names the school in the sidebar, so the line is not drawn there.
+ */
+import { useState } from 'react'
+import { Menu, MenuButton } from '@headlessui/react'
+import { ChevronDown } from 'lucide-react'
+import { Sheet, cn, useIsPhone } from '@edforge/ui'
+import { useTranslation } from '@edforge/i18n'
+import { useSchoolChoices } from '../../hooks/useSchoolChoices'
+import { SchoolChoiceList, SchoolMenuPanel } from './SchoolSwitcher'
+
+const LINE =
+  'min-h-8 max-w-full items-center gap-1 self-start border-0 bg-transparent p-0 text-phone-subhead leading-5 text-[rgb(var(--text-secondary))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--border-focus))]'
+
+export function SchoolLine() {
+  const { t } = useTranslation('dashboard')
+  const { t: tNav } = useTranslation('nav')
+  const { schools, activeSchool } = useSchoolChoices()
+  const phone = useIsPhone()
+  const [open, setOpen] = useState(false)
+  if (schools.length < 2 || !activeSchool) return null
+  // The school's own name, as the line reads it (kit `schoolLine`): what it opens is said by the list it opens.
+  const name = (
+    <>
+      <span className="min-w-0 truncate">{activeSchool.name}</span>
+      <ChevronDown aria-hidden="true" className="h-4.5 w-4.5 flex-none" />
+    </>
+  )
+  if (!phone) {
+    return (
+      <Menu>
+        <MenuButton className={cn('mt-0.5 hidden touch:flex', LINE)}>{name}</MenuButton>
+        <SchoolMenuPanel label={tNav('schoolSwitcher.label', { school: activeSchool.name })} />
+      </Menu>
+    )
+  }
+  return (
+    <>
+      <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className={cn('-mt-0.5 inline-flex', LINE)}>
+        {name}
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} title={t('phone.today.chooseTitle')} padded={false} closeOnBack>
+        <SchoolChoiceList asMenu={false} onDone={() => setOpen(false)} />
+      </Sheet>
+    </>
+  )
+}

@@ -2,15 +2,19 @@
  * Section, shown as "class": a course taught to a group of students in a term.
  * Its roster is its own list of links, so a class and its students are two reads.
  */
+import { useMemo } from 'react'
 import type {
   BatchEnrollStudentsInSectionDto,
+  ClassTeachersResponse,
   CloseSectionDto,
   CloseSectionResponseDto,
   CreateLessonDto,
   CreateSectionDto,
   DiaryEntryResponseDto,
   DiaryListDto,
+  LessonCoverageDto,
   LessonListDto,
+  LessonPlanDto,
   LessonResponseDto,
   MoveStudentBetweenSectionsDto,
   ReopenSectionDto,
@@ -20,14 +24,13 @@ import type {
   SectionMoveResponseDto,
   SectionResponseDto,
   SectionRosterResponseDto,
-  SectionsSummaryResponseDto,
   SectionStatus,
+  SectionsSummaryResponseDto,
   UpdateLessonDto,
   UpdateSectionDto,
 } from '@aibrains/shared-types'
 import { apiGet, apiPatch, apiPost, apiPut } from '../../index'
 import { asStaff, given, metaFor, seg, SLOW_MS, useKindPages, useKindRead, useKindWrite, withSchool, type Access, type Id } from './read'
-import type { ClassTeachers, LessonCoverage, LessonPlan } from './unpublished'
 
 const BASE = '/academics/sections'
 const quiet = metaFor()
@@ -110,11 +113,21 @@ export function useLessons(schoolId: Id, sectionId: Id, { canRead, role }: Acces
   })
 }
 
+/**
+ * A class's lessons on one day, for staff. A lesson counts on the day it was marked taught, or the day it is
+ * planned for until then. Empty when the teacher planned nothing. The server keeps a lesson by day and not by
+ * period, so a class that meets twice has the same answer for both.
+ */
+export function useLessonsOn(schoolId: Id, sectionId: Id, day: string, access: Access = {}) {
+  const { data, ...read } = useLessons(schoolId, sectionId, access)
+  return { ...read, data: useMemo(() => data?.items.filter((l) => (l.coveredOn ?? l.plannedOn) === day), [data, day]) }
+}
+
 /** The class's lessons in order: what was taught, what is next and what has slipped. */
 export function useLessonPlan(schoolId: Id, sectionId: Id, { canRead, role }: Access = {}) {
   return useKindRead({
     queryKey: sectionKindKeys.record(schoolId, sectionId, 'lesson-plan', role),
-    fetch: () => apiGet<LessonPlan>(sectionPath(sectionId, '/lessons/plan'), { schoolId }, metaFor(role)),
+    fetch: () => apiGet<LessonPlanDto>(sectionPath(sectionId, '/lessons/plan'), { schoolId }, metaFor(role)),
     ready: !!schoolId && !!sectionId, feature: 'acadLessonLog', canRead, awaitsRelease: true,
   })
 }
@@ -124,7 +137,7 @@ export function useLessonCoverage(schoolId: Id, academicYearId: Id, { canRead }:
   return useKindPages({
     queryKey: sectionKindKeys.coverage(schoolId, academicYearId),
     fetch: async (cursor) => {
-      const { sections, nextCursor } = await apiGet<LessonCoverage>('/academics/lesson-coverage', given({ schoolId, academicYearId, cursor }), asStaff)
+      const { sections, nextCursor } = await apiGet<LessonCoverageDto>('/academics/lesson-coverage', given({ schoolId, academicYearId, cursor }), asStaff)
       return { items: sections, hasMore: !!nextCursor, lastEvaluatedKey: nextCursor }
     },
     ready: !!schoolId && !!academicYearId, feature: 'acadLessonLog', canRead, awaitsRelease: true,
@@ -135,7 +148,7 @@ export function useLessonCoverage(schoolId: Id, academicYearId: Id, { canRead }:
 export function useClassTeachers(schoolId: Id, query: ClassTeacherQuery = {}, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: sectionKindKeys.classTeachers(schoolId, query),
-    fetch: () => apiGet<ClassTeachers>(`${BASE}/class-teachers`, given({ schoolId, ...query }), asStaff),
+    fetch: () => apiGet<ClassTeachersResponse>(`${BASE}/class-teachers`, given({ schoolId, ...query }), asStaff),
     ready: !!schoolId, canRead, staleTime: SLOW_MS, awaitsRelease: true,
   })
 }
@@ -192,5 +205,5 @@ export function useSaveDiary(schoolId: Id) {
 
 /** Puts the plan in a new order: every lesson once, and the `version` it was read at. */
 export function useReorderLessons(schoolId: Id, sectionId: Id) {
-  return useKindWrite((body: { version: number; lessonIds: string[] }) => apiPut<LessonPlan>(writePath(schoolId, sectionId ?? '', '/lessons/order'), body, asStaff), touched)
+  return useKindWrite((body: { version: number; lessonIds: string[] }) => apiPut<LessonPlanDto>(writePath(schoolId, sectionId ?? '', '/lessons/order'), body, asStaff), touched)
 }

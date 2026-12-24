@@ -10,7 +10,7 @@ import { SAMPLE, name, relatedId, sampleClass, sampleFamily, sampleStudent, staf
 import { SECTIONS, STAFF_LEAVE, STUDENT_LEAVE, at } from './day'
 import { MONEY_WAITING } from './drawn'
 import { SAMPLE_EXAMS } from './exams'
-import { LATE_INVOICES, PAYMENTS_TODAY } from './money'
+import { daysLate, LATE_INVOICES, PAYMENTS_TODAY } from './money'
 import { studentsListed, type StudentsView } from './students'
 
 const SCHOOL = SAMPLE.school.id
@@ -29,7 +29,7 @@ const staffLeave = (): ApprovalInboxItemDto[] =>
 
 const studentLeave = (view: StudentsView): ApprovalInboxItemDto[] => {
   const mine = new Set(studentsListed(view).map((s) => s.id))
-  return STUDENT_LEAVE.filter((l) => mine.has(l.studentId)).map((l) => {
+  return STUDENT_LEAVE.filter((l) => l.status === 'pending' && mine.has(l.studentId)).map((l) => {
     const path = `/academics/students/${l.studentId}/leave-requests/${l.leaveId}?schoolId=${SCHOOL}`
     const studentName = name(sampleStudent(l.studentId))
     return {
@@ -94,7 +94,7 @@ export function approvalsInbox(persona: string | undefined, view: StudentsView):
 
 type Kind = 'student' | 'staff' | 'contact' | 'section' | 'invoice' | 'receipt'
 interface Row { id: string; kind: Kind; schoolId: string; title: string; subtitle?: string; open: Record<string, string>; student?: Facts; invoice?: Facts }
-/** What a page writes its own second line from: edforge PR 2525 at c980c181771fe4380b8565a2f77f5f7c4d8cb67e, not published yet. */
+/** What a page writes its own second line from: edforge PR 2525 at 5d2f9734ee1dc50196b1fbf9b61443651ccde758, not published yet. */
 type Facts = Record<string, string | number | boolean>
 interface Entry { row: Row; /** What the words are matched against. */ text: string }
 
@@ -131,7 +131,7 @@ export const schoolSearch = {
     staff: found(SAMPLE.staff.map(staffDto).map((p) => entry('staff', p.staffId, `${p.firstName} ${p.lastSurname}`, [p.title, p.departmentName].filter(Boolean).join(' · '), { staffId: p.staffId })), q, limit),
   }),
   finance: (q: string, limit: number) => ({
-    invoices: found(LATE_INVOICES.map((i) => entry('invoice', i.id, i.invoiceNumber, `${i.studentName} · ${i.status}`, { invoiceId: i.id, studentId: i.studentId }, i.studentName, { invoice: { studentName: i.studentName ?? '', billingPeriod: i.billingPeriod ?? '', amountDue: i.amountDue, currency: i.currency, dueDate: i.dueDate, status: i.status, isOverdue: true } })), q, limit, false),
+    invoices: found(LATE_INVOICES.map((i) => entry('invoice', i.id, i.invoiceNumber, `${i.studentName} · ${i.status}`, { invoiceId: i.id, studentId: i.studentId }, i.studentName, { invoice: { studentName: i.studentName ?? '', billingPeriod: i.billingPeriod ?? '', amountDue: i.amountDue, currency: i.currency, dueDate: i.dueDate, status: i.status, isOverdue: true, daysLate: daysLate(i.dueDate) } })), q, limit, false),
     receipts: found(PAYMENTS_TODAY.map((p) => entry('receipt', p.id, p.receiptNumber ?? p.id, `${p.studentName} · ${p.status}`, { paymentId: p.id, studentId: p.studentId! })), q, limit, false),
   }),
 }

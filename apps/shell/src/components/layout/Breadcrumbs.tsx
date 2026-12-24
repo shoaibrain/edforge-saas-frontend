@@ -30,6 +30,7 @@ import { useAppStore } from '../../stores/app.store'
 import { phonePersona } from '../../lib/phone-persona'
 import { LEVEL_1, MODULE_PLACES, PORTAL_PLACES, hasModuleLevel, wideNavGroups } from '../../lib/persona-places'
 import type { PhonePersona } from '../../lib/phone-persona'
+import { isPlacePage, placeRouteAt, v2FrameOn, v2Role, type V2Role } from '../../config/nav-v2'
 
 // ============================================================================
 // ROUTE LABEL FALLBACKS
@@ -183,6 +184,9 @@ const SPLAT_PARAMS = new Set(['*', '_splat'])
  */
 const DROP_LAST_CRUMB: RegExp[] = [/^\/settings\/organization\/schools\/(?!new$)[^/]+$/]
 
+/** Records whose approved frame draws no trail: the page names its way back itself. */
+const NO_TRAIL: RegExp[] = [/^\/finance\/payments\/[^/]+\/receipt$/]
+
 /**
  * Id segments whose own path has no page; the crumb is left out of the trail.
  */
@@ -256,6 +260,21 @@ function personaTrail(trail: BreadcrumbItem[], persona: PhonePersona | null, t: 
     })
 }
 
+/**
+ * The v2 frame's trail: none on a page the role reaches as a place (Drive, Buses), no module crumb, and a crumb at a
+ * place reads the place's word ("Classes › Grade 9 A", design 2.0.2).
+ */
+function v2Trail(trail: BreadcrumbItem[], pathname: string, role: V2Role, t: (key: string, opts?: { defaultValue?: string }) => string): BreadcrumbItem[] {
+  if (isPlacePage(pathname)) return []
+  return trail
+    .filter((crumb) => crumb.isCurrentPage || !MODULE_ROOTS.has(crumb.path))
+    .map((crumb) => {
+      const place = crumb.isDynamic ? null : placeRouteAt(crumb.path, role)
+      if (!place) return crumb
+      return { ...crumb, label: place.labelKey ? t(`phoneTabs.${place.labelKey}`, { defaultValue: place.word }) : place.word }
+    })
+}
+
 export function Breadcrumbs() {
   const matches = useMatches()
   const { t: tNav } = useTranslation('nav')
@@ -303,7 +322,7 @@ export function Breadcrumbs() {
     const currentMatch = matches[matches.length - 1]
     const pathname = currentMatch?.pathname || '/'
 
-    if (pathname === '/' || TOP_PAGES.has(pathname.replace(/\/+$/, ''))) {
+    if (pathname === '/' || TOP_PAGES.has(pathname.replace(/\/+$/, '')) || NO_TRAIL.some((re) => re.test(pathname))) {
       return []
     }
 
@@ -386,11 +405,48 @@ export function Breadcrumbs() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [matches, tNav, named])
 
-  const breadcrumbs = useMemo(() => personaTrail(trail, persona, tNav), [trail, persona, tNav])
+  const role = v2FrameOn() ? v2Role(user, activeSchoolId) : null
+  const pathname = matches[matches.length - 1]?.pathname ?? '/'
+  const breadcrumbs = useMemo(
+    () => (role ? v2Trail(trail, pathname, role, tNav) : personaTrail(trail, persona, tNav)),
+    [trail, pathname, role, persona, tNav],
+  )
 
   // A trail of the page alone says nothing the title does not.
   if (breadcrumbs.length < 2) {
     return null
+  }
+
+  if (role) {
+    return (
+      <nav aria-label="Breadcrumb navigation" className="min-w-0 text-[0.8125rem] leading-5.5 text-[rgb(var(--text-secondary))]">
+        <ol className="m-0 flex min-w-0 list-none items-center gap-1 p-0">
+          {breadcrumbs.map((crumb, index) => (
+            <li key={crumb.id} className="flex min-w-0 items-center gap-1">
+              {index > 0 && <span aria-hidden="true">›</span>}
+              {crumb.isCurrentPage || crumb.isNonNavigable ? (
+                <span
+                  className={cn('max-w-52 truncate', crumb.isCurrentPage && 'font-semibold text-[rgb(var(--text-primary))]')}
+                  aria-current={crumb.isCurrentPage ? 'page' : undefined}
+                  title={crumb.label}
+                >
+                  {crumb.label}
+                </span>
+              ) : (
+                <Link
+                  to={crumb.path}
+                  activeOptions={{ exact: true }}
+                  className="max-w-36 truncate rounded-sm font-medium text-tint-ink no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tint"
+                  title={crumb.label}
+                >
+                  {crumb.label}
+                </Link>
+              )}
+            </li>
+          ))}
+        </ol>
+      </nav>
+    )
   }
 
   return (

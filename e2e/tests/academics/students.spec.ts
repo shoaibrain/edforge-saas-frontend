@@ -20,8 +20,7 @@ test.describe('Academics students', () => {
     await expect(page.getByText('Aarav Sharma').first()).toBeVisible()
     await expectNoConsoleErrors(errors.filter((e) => !e.includes('Failed to load resource')))
   })
-  test('25 rows a page; Rows per page and the page go in the URL and add no read (S8-02)', async ({ page }) => {
-    // Sixty students, so the pager shows. The ids are UUIDs, as `?sel=` takes only those.
+  test('the roster is read whole, 500 a read, once (S8-02)', async ({ page }) => {
     const roster = Array.from({ length: 60 }, (_, i) => {
       const n = String(i + 1).padStart(3, '0')
       const id = `00000000-0000-4000-8000-000000000${n}`
@@ -34,20 +33,9 @@ test.describe('Academics students', () => {
       if (url.pathname.endsWith('/academics/students')) limits.push(url.searchParams.get('limit') ?? '')
     })
     await page.goto('/academics/students')
-    const rows = page.locator('tr[data-student-row]')
-    await expect(rows).toHaveCount(25)
-    await expect(page.getByText('1–25 of 60 students')).toBeVisible()
-    // The roster is read whole, 500 a read, and paged on the device.
-    expect(limits).toContain('500')
-    const reads = limits.length
-
-    await page.getByRole('combobox', { name: 'Rows per page' }).selectOption('50')
-    await expect(rows).toHaveCount(50)
-    await expect(page).toHaveURL(/[?&]size=50/)
-    await page.getByRole('navigation', { name: 'Student list pages' }).getByRole('button', { name: 'Next page' }).click()
-    await expect(rows).toHaveCount(10)
-    await expect(page).toHaveURL(/[?&]page=2/)
-    expect(limits.length).toBe(reads)
+    await expect(page.getByRole('checkbox', { name: 'Select all 60 shown' })).toBeVisible()
+    await expect(page.getByRole('row', { name: /^Select Student001 Test/ })).toBeVisible()
+    expect(limits.filter((l) => l === '500')).toHaveLength(1)
   })
 
   for (const viewport of [
@@ -57,7 +45,7 @@ test.describe('Academics students', () => {
     test(`the first student row is above the fold at ${viewport.width}×${viewport.height} (S8-02)`, async ({ page }) => {
       await page.setViewportSize(viewport)
       await page.goto('/academics/students')
-      const first = page.locator('tr[data-student-row]').first()
+      const first = page.getByRole('row', { name: /^Select Aarav Sharma/ })
       await expect(first).toBeVisible()
       const box = await first.boundingBox()
       expect(box).not.toBeNull()

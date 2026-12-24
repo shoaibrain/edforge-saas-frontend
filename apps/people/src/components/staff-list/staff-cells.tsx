@@ -4,13 +4,16 @@
  * last seen are leaders' only (D-19); a colleague reads the same presence as
  * a coarse word (R-64).
  */
-import { KeyRound, PlaneTakeoff, Sunrise } from 'lucide-react'
+import { useId } from 'react'
+import { Check, CircleAlert, KeyRound, PlaneTakeoff, Sunrise } from 'lucide-react'
+import type { WaitingSave } from '@edforge/api-client/save-queue'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolTime, localDigits, periodClockLabel, useSchoolDate, useSchoolSettings } from '@edforge/date-utils'
-import { StatusWord, cn, focusRing } from '@edforge/ui'
-import { classesOf, type ActiveWord, type DayWord, type LastSeen, type PersonRow } from '../../lib/people'
+import { StatusWord, WaitingNote, cn, focusRing } from '@edforge/ui'
+import { classesOf, type ActiveWord, type DayWord, type LastSeen, type PersonRow, type StaffCover } from '../../lib/people'
 import { StaffAvatar } from '../people-ui/StaffAvatar'
 import { TodayChip } from '../people-ui/parts'
+import { useCoverWords } from './away-words'
 
 export function StaffFace({ row, on, size = 'md', className }: { row: PersonRow; on?: boolean; size?: 'md' | 'lg' | 'xl'; className?: string }) {
   const { t } = useTranslation('people')
@@ -21,11 +24,16 @@ export function StaffFace({ row, on, size = 'md', className }: { row: PersonRow;
         <i
           aria-hidden="true"
           data-live=""
-          className="absolute -bottom-px -right-px block h-3 w-3 rounded-full border-2 border-[rgb(var(--background-secondary))] bg-[rgb(var(--state-success-border))]"
+          className="absolute -bottom-px -right-px block h-2.75 w-2.75 rounded-full bg-[rgb(var(--state-success-mark))] ring-2 ring-background-secondary"
         />
       )}
     </span>
   )
+}
+
+/** The frame's `.pulse`: a dot whose ring breathes out, still under Reduce Motion. */
+function LiveDot() {
+  return <i aria-hidden="true" data-live-ring="" className="block h-2 w-2 flex-none rounded-full bg-[rgb(var(--state-success-mark))] motion-safe:animate-[ef-breathe_2.4s_var(--ease-out)_infinite]" />
 }
 
 export function DayWordCell({ row, word }: { row: PersonRow; word: DayWord }) {
@@ -51,7 +59,7 @@ export function DayWordCell({ row, word }: { row: PersonRow; word: DayWord }) {
     case 'leave':
       return <StatusWord tone="neutral" glyph={<PlaneTakeoff />} label={t('staffDir.day.leave')} />
     case 'unmarked':
-      return <span className="text-sm text-[rgb(var(--text-tertiary))]">{t('staffDir.day.unmarked')}</span>
+      return <span className="text-sm text-text-primary phone:leading-4.5">{t('staffDir.day.unmarked')}</span>
   }
 }
 
@@ -72,7 +80,7 @@ export function LastSeenText({ seen, name, onGive, short }: { seen: LastSeen; na
     case 'now':
       return (
         <span className="inline-flex items-center gap-1.5 font-semibold text-[rgb(var(--state-success-fg))]">
-          {!short && <i aria-hidden="true" className="block h-2 w-2 rounded-full bg-[rgb(var(--state-success-border))] motion-safe:animate-pulse" />}
+        {!short && <LiveDot />}
           {t('staffDir.seen.now')}
         </span>
       )
@@ -107,7 +115,7 @@ export function LastSeenText({ seen, name, onGive, short }: { seen: LastSeen; na
               type="button"
               onClick={onGive}
               aria-label={t('staffDir.seen.giveOneName', { name })}
-              className={cn('rounded text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline', focusRing)}
+              className={cn('inline-flex min-h-6 items-center rounded text-sm font-semibold leading-5.5 text-[rgb(var(--tint-ink))] hover:underline', focusRing)}
             >
               {t('staffDir.seen.giveOne')}
             </button>
@@ -124,7 +132,7 @@ export function ActiveText({ word, short }: { word: ActiveWord | undefined; shor
   if (word === 'now') {
     return (
       <span className="inline-flex items-center gap-1.5 font-semibold text-[rgb(var(--state-success-fg))]">
-        {!short && <i aria-hidden="true" className="block h-2 w-2 rounded-full bg-[rgb(var(--state-success-border))] motion-safe:animate-pulse" />}
+        {!short && <LiveDot />}
         {t('staffDir.active.now')}
       </span>
     )
@@ -132,8 +140,81 @@ export function ActiveText({ word, short }: { word: ActiveWord | undefined; shor
   return <span className={word === 'earlier' ? undefined : FAINT}>{t(`staffDir.active.${word}`)}</span>
 }
 
-export function ClassesText({ row, known = true }: { row: PersonRow; known?: boolean }) {
+export function ClassesText({ row, known = true, className = 'text-[rgb(var(--text-secondary))]' }: { row: PersonRow; known?: boolean; className?: string }) {
   const { t, i18n } = useTranslation('people')
   const list = classesOf(row)
-  return <span className="text-[rgb(var(--text-secondary))]">{list.length ? localDigits(list.join(', '), i18n.language) : known ? t('staffDir.none') : null}</span>
+  // The table keeps quiet cells on one line; a teacher with many classes wraps instead of widening the grid past its column.
+  return <span className={cn('whitespace-normal', className)}>{list.length ? localDigits(list.join(', '), i18n.language) : known ? t('staffDir.none') : null}</span>
+}
+
+const MARK = cn('inline-flex min-h-6 items-center rounded text-sm font-semibold leading-5.5 text-[rgb(var(--tint-ink))] hover:underline', focusRing)
+
+/**
+ * Mark in on a Not marked row: one tap records In at the current time. A mark kept on this device
+ * shows the waiting line in its place, never as saved (FR-2). A send that failed says so beside
+ * the button, which becomes Try again (FR-4).
+ */
+export function MarkInButton({ name, onPress, busy, kept, failed, onRetry }: { name: string; onPress: () => void; busy: boolean; kept?: WaitingSave; failed?: boolean; onRetry?: () => void }) {
+  const { t } = useTranslation('people')
+  const timeZone = useSchoolSettings()?.timezone
+  const why = useId()
+  if (kept && kept.status !== 'parked') return <WaitingNote save={kept} timeZone={timeZone} className="min-w-0" />
+  if (failed || kept?.status === 'parked') {
+    const retry = onRetry ?? onPress
+    return (
+      <span className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1" data-mark-in="failed">
+        <span id={why} role="alert" className="inline-flex items-center gap-1.5 text-phone-footnote leading-4.5 text-[rgb(var(--state-danger-fg))]">
+          <CircleAlert aria-hidden="true" className="h-4 w-4 flex-none" strokeWidth={1.75} />
+          <span>
+            <b className="font-semibold">{t('staffDir.markFailed', { name })}</b> {t('staffDir.markFailedRest')}
+          </span>
+        </span>
+        <button
+          type="button"
+          aria-describedby={why}
+          onClick={(e) => {
+            e.stopPropagation()
+            retry()
+          }}
+          className={MARK}
+        >
+          {t('staffDir.tryAgain')}
+        </button>
+      </span>
+    )
+  }
+  return (
+    <span className="inline-flex flex-col items-start gap-0.5" data-mark-in="">
+      <button
+        type="button"
+        aria-label={t('staffDir.markInName', { name })}
+        aria-disabled={busy || undefined}
+        aria-busy={busy || undefined}
+        onClick={(e) => {
+          e.stopPropagation()
+          if (!busy) onPress()
+        }}
+        className={cn(MARK, busy && 'cursor-default opacity-50 hover:no-underline')}
+      >
+        {t('staffDir.markIn')}
+      </button>
+    </span>
+  )
+}
+
+/** Where someone's classes went today ("✓ 5 A goes to Kyle Lindgren"), or the class still without a cover. Nothing while the timetable is unknown. */
+export function CoverText({ cover, plain }: { cover: StaffCover | undefined; plain?: boolean }) {
+  const words = useCoverWords()
+  if (!cover) return null
+  const gap = cover.uncovered[0]
+  if (gap) return <span className="block text-phone-footnote leading-4.5 text-[rgb(var(--state-warning-fg))]">{words.needs(gap)}</span>
+  const goes = words.goesTo(cover)
+  if (!goes) return null
+  if (plain) return <span data-cover="">{goes}</span>
+  return (
+    <span className="flex items-center gap-1.5 whitespace-normal text-phone-footnote leading-4.5 text-[rgb(var(--tint-ink))]" data-cover="">
+      <Check aria-hidden="true" className="h-4.5 w-4.5 flex-none" strokeWidth={1.75} />
+      {goes}
+    </span>
+  )
 }

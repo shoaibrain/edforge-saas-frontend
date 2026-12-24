@@ -24,9 +24,9 @@ vi.mock('../../../../hooks/useSections', async () => ({
   useSectionRoster: () => ({
     data: {
       students: [
-        { studentId: 's1', studentName: 'Sujal Thapa', studentNumber: 'DPPSW-2026-00302', currentGradeLevel: 'ECD', enrolledAt: '2026-05-12' },
-        { studentId: 's2', studentName: 'Anisha Magar', studentNumber: 'DPPSW-2026-00010', currentGradeLevel: '1', enrolledAt: '2026-05-12' },
-        { studentId: 's3', studentName: 'Pratima Rai', studentNumber: 'DPPSW-2026-00301', currentGradeLevel: 'ECD', enrolledAt: '2026-05-12' },
+        { studentId: 's1', studentName: 'Seth Tate', studentNumber: 'ARS-2026-00187', currentGradeLevel: 'ECD', enrolledAt: '2026-05-12' },
+        { studentId: 's2', studentName: 'Anna Mercer', studentNumber: 'ARS-2026-00105', currentGradeLevel: '1', enrolledAt: '2026-05-12' },
+        { studentId: 's3', studentName: 'Paige Reed', studentNumber: 'ARS-2026-00186', currentGradeLevel: 'ECD', enrolledAt: '2026-05-12' },
       ],
     },
     isLoading: false,
@@ -79,7 +79,7 @@ describe('RosterWorkspace', () => {
     expect(within(preview).getByText('Class list · World Around US')).toBeInTheDocument()
     expect(within(preview).getByText('UKG Section A · ECD program (TOD001) · Academic year 2083 · Teacher: John Smith · 3 students')).toBeInTheDocument()
     expect(within(preview).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['No.', 'Student', 'Student ID', 'Grade'])
-    expect(names(preview)).toEqual(['Anisha Magar', 'Pratima Rai', 'Sujal Thapa'])
+    expect(names(preview)).toEqual(['Anna Mercer', 'Paige Reed', 'Seth Tate'])
     expect(within(preview).getByText(/^Printed .+2083$/)).toBeInTheDocument()
     expect(within(preview).queryByText(/phone/i)).toBeNull()
     expect(screen.getByText(/^World-Around-US_class-list_2083-\d\d-\d\d\.pdf$/)).toBeInTheDocument()
@@ -89,7 +89,7 @@ describe('RosterWorkspace', () => {
     const user = userEvent.setup()
     const { preview } = renderRoster(['s1', 's3'])
     expect(screen.getByRole('radio', { name: /Only the 2 selected/ })).toBeChecked()
-    expect(names(preview)).toEqual(['Pratima Rai', 'Sujal Thapa'])
+    expect(names(preview)).toEqual(['Paige Reed', 'Seth Tate'])
     await user.click(screen.getByRole('radio', { name: /All 3/ }))
     expect(names(preview)).toHaveLength(3)
     await user.click(screen.getByRole('checkbox', { name: 'Student ID' }))

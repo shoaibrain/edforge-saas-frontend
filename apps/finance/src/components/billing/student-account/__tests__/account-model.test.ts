@@ -23,7 +23,15 @@ describe('accountFigures', () => {
   })
 
   it('sets this year billed against collected, leaving other years out', () => {
-    expect(f.year).toEqual({ billed: 113200, paid: 20000, owed: 93200, invoices: 5 })
+    expect(f.year).toEqual({ billed: 113200, paid: 20000, invoices: 5 })
+  })
+
+  it('takes a credit off what was billed, and counts only what was paid on a written-off bill', () => {
+    const credited = inv('c', '2026-10-05', 1000, 200, { amountCredited: 100, amountDue: 700 })
+    const writtenOff = inv('w', '2026-10-05', 500, 50, { status: 'written_off', amountDue: 0 })
+    const r = accountFigures({ invoices: [credited, writtenOff], previousDues: 0, lastPaymentDate: '2026-11-20', balance: 700, yearName: '2083', onceFees: new Set(), today: '2026-11-21' })
+    expect(r.year).toEqual({ billed: 950, paid: 250, invoices: 2 })
+    expect(r.age.total).toBe(700)
   })
 
   it('says what to check before taking money', () => {

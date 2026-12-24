@@ -7,7 +7,7 @@ import PreferencesPage from '../preferences'
 
 vi.mock('@/stores/auth.store', () => ({
   useAuthStore: (selector: (s: unknown) => unknown) =>
-    selector({ user: { id: 'u-1', email: 'a@b.edu', globalRole: 'TenantAdmin', assignments: {} } }),
+    selector({ user: { id: 'u-1', email: 'a@b.example', globalRole: 'TenantAdmin', assignments: {} } }),
 }))
 
 vi.mock('@/lib/shell-context', () => ({

@@ -111,7 +111,7 @@ describe('Finance overview (S10-02)', () => {
     render(<Overview />)
     expect(text(band())).toContain('overviewPage.hero.billed')
     expect(text(band())).toMatch(/18,500/)
-    expect(text(band())).toContain('overviewPage.hero.definition')
+    expect(text(band())).not.toContain('overviewPage.hero.definition')
   })
 
   it("draws the year's collection against what was billed in the band", () => {

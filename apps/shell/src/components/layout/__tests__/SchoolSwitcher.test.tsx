@@ -85,7 +85,7 @@ describe('SchoolSwitcher', () => {
     const menu = await open(PERSONAS.orgAdmin, SCHOOLS.scoggins.id)
     expect(rowNames(menu)).toEqual(['All schools', 'Golden Gate School', 'Himalayan Model School', 'Scoggins Middle School', 'Westfield High School'])
     expect(within(menu).getByPlaceholderText('Find a school')).toBeInTheDocument()
-    expect(within(menu).getByText('Setting up')).toBeInTheDocument()
+    expect(within(menu).getByText(/· Setting up$/)).toBeInTheDocument()
     expect(within(menu).getByRole('menuitem', { name: 'New school' })).toHaveAttribute('href', '/settings/organization/schools/new')
     expect(within(menu).getByRole('menuitem', { name: 'Manage schools' })).toHaveAttribute('href', '/settings/organization')
   })
