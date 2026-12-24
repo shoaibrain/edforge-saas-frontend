@@ -59,7 +59,7 @@ export function DayWordCell({ row, word }: { row: PersonRow; word: DayWord }) {
     case 'leave':
       return <StatusWord tone="neutral" glyph={<PlaneTakeoff />} label={t('staffDir.day.leave')} />
     case 'unmarked':
-      return <span className="text-sm text-[rgb(var(--text-tertiary))] phone:leading-4.5">{t('staffDir.day.unmarked')}</span>
+      return <span className="text-sm text-text-primary phone:leading-4.5">{t('staffDir.day.unmarked')}</span>
   }
 }
 
