@@ -103,10 +103,11 @@ describe('<RollCall> everyday (RC-2, RC-3, RC-5, RC-6)', () => {
     expect(screen.queryByRole('button', { name: 'Came in' })).toBeNull()
   })
 
-  it('names who is on leave in one line under the grid, and reads a waiting save', () => {
+  it('names who is on leave in one line under the grid, and says it is offline in a banner, not the foot', () => {
     render(<Harness initial={CLASS} onLeave={[{ name: 'Sita Thapa', until: 'Friday' }]} pending />)
     expect(screen.getByText('On leave: Sita Thapa until Friday')).toBeInTheDocument()
-    expect(screen.getByText('Saved on this phone · sends when online')).toBeInTheDocument()
+    expect(screen.getByText("You're offline. Attendance saves on this phone and sends when you're back.")).toBeInTheDocument()
+    expect(screen.queryByText('Saved on this phone · sends when online')).toBeNull()
   })
 
   it('has one filled button naming the result', () => {
