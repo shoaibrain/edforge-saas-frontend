@@ -42,7 +42,8 @@ describe('Segmented', () => {
   it('draws toggle buttons in a group when asked: pressed on the choice, each a tab stop, arrows still move', () => {
     const onChange = vi.fn()
     render(<Segmented pressed aria-label="View" options={VIEWS} value="week" onChange={onChange} />)
-    expect(screen.getByRole('group', { name: 'View' })).toBeTruthy()
+    // .ef-seg is how the structure probe knows these are segments, not presets.
+    expect(screen.getByRole('group', { name: 'View' }).classList.contains('ef-seg')).toBe(true)
     expect(screen.queryByRole('radio')).toBeNull()
     const buttons = screen.getAllByRole('button')
     expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false'])
