@@ -72,6 +72,8 @@ export interface SheetChoice {
   value: string
   /** The school's word (ED-5). */
   label: string
+  /** A status dot before the word, on the alert preset of a screen that draws one. */
+  dot?: boolean
 }
 
 /**

@@ -5,23 +5,31 @@
  * today, last seen, the leave taken this year (days by type, never an
  * allowance: the school keeps no leave policy) and the masked mobile (D-19).
  * The foot: Open full page, Record leave for whoever decides leave, Message.
+ * Message opens Messages on the Colleagues segment (interactions, "Settled by the kit"); there is no
+ * Messages page yet, so the button is drawn and does nothing.
  */
 import { shownEmail } from '@edforge/types'
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { CalendarPlus, MessageSquare } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { bsOf, localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { QuickLookCard, QuickLookFacts, Quiet, SideAction } from '@edforge/ui'
-import { jobKey, jobWords, knownHireDate, leaveThisYear, leaveTypeKey, maskMobile, type ActiveWord, type DayWord, type LastSeen, type PersonRow } from '../../lib/people'
+import { jobKey, jobWords, knownHireDate, leaveThisYear, leaveTypeKey, maskMobile, type ActiveWord, type DayWord, type LastSeen, type PersonRow, type StaffCover } from '../../lib/people'
 import { useStaffLeaveRequests } from '../../hooks/useStaff'
 import { useSchoolDays } from '../../hooks/usePeopleData'
 import { useCurrentAcademicYear } from '../../hooks/useAcademicYear'
-import { ActiveText, ClassesText, DayWordCell, LastSeenText, StaffFace } from './staff-cells'
+import { ActiveText, ClassesText, CoverText, DayWordCell, LastSeenText, StaffFace } from './staff-cells'
 
 export interface StaffLeaderFacts {
   word: DayWord
   seen: LastSeen
+  /** On the Away preset: the kind of absence and when they are back, in place of Today. */
+  away?: string
+  /** Beside Away: who has their classes today. */
+  cover?: StaffCover
+  /** Mark in, while nobody has marked them today. */
+  markIn?: ReactNode
 }
 
 export function StaffQuickLook({
@@ -60,14 +68,14 @@ export function StaffQuickLook({
   }, [leader, leaveQuery.data, year?.startDate, year?.endDate, today, schoolDays])
 
   const email = shownEmail(row.staff.email)
-  const job = jobWords(t(jobKey(row.staff.role), { defaultValue: row.staff.role }), row.staff.title)
+  const job = jobWords(t(jobKey(row.staff.role), { defaultValue: row.staff.role }), row.staff.title, row.staff.role)
   const hired = knownHireDate(row.staff)
   const hiredYear = hired ? (calendar === 'bikram_sambat' ? bsOf(hired)?.year : undefined) ?? Number(hired.slice(0, 4)) : undefined
   const years = hired ? Math.floor((Date.parse(today) - Date.parse(hired)) / (365.25 * 86_400_000)) : 0
   const mobile = maskMobile(row.staff.phone)
 
   const facts = [
-    { term: t('staffDir.look.classes'), value: <ClassesText row={row} known={classesKnown} /> },
+    { term: t('staffDir.look.classes'), value: <ClassesText row={row} known={classesKnown} className="text-text-primary" /> },
     ...(email ? [{ term: t('staffDir.look.email'), value: <span className="break-all">{email}</span> }] : []),
     ...(hiredYear
       ? [{ term: t('staffDir.look.since'), value: `${n(hiredYear)} ${years > 0 ? t('staffDir.look.years', { count: years, n: n(years) }) : t('staffDir.look.thisYear')}` }]
@@ -75,30 +83,46 @@ export function StaffQuickLook({
     ...(!leader && active ? [{ term: t('staffDir.look.active'), value: <ActiveText word={active} /> }] : []),
     ...(leader
       ? [
-          { term: t('staffDir.look.today'), value: <DayWordCell row={row} word={leader.word} /> },
+          ...(leader.away
+            ? [
+                { term: t('staffDir.look.away'), value: leader.away },
+                ...(leader.cover ? [{ term: t('staffDir.look.goesTo'), value: <CoverText cover={leader.cover} plain /> }] : []),
+              ]
+            : [
+                {
+                  term: t('staffDir.look.today'),
+                  value: (
+                    <span className="inline-flex flex-wrap items-center gap-2">
+                      <DayWordCell row={row} word={leader.word} />
+                      {leader.markIn}
+                    </span>
+                  ),
+                },
+              ]),
           { term: t('staffDir.look.seen'), value: <LastSeenText seen={leader.seen} name={row.name} /> },
-          {
-            term: t('staffDir.look.leave'),
-            value: leaveQuery.isError ? (
-              <Quiet>{t('staffDir.look.leaveUnknown')}</Quiet>
-            ) : !leave ? (
-              <Quiet>…</Quiet>
-            ) : leave.taken === 0 && leave.ahead === 0 ? (
-              <Quiet>{t('staffDir.look.noLeave')}</Quiet>
-            ) : (
-              <>
-                {[leave.taken > 0 && t('staffDir.look.taken', { count: leave.taken, n: n(leave.taken) }), leave.ahead > 0 && t('staffDir.look.ahead', { count: leave.ahead, n: n(leave.ahead) })]
-                  .filter(Boolean)
-                  .join(' · ')}
-                {leave.byType.length > 0 && (
-                  <>
-                    <br />
-                    <Quiet>{leave.byType.map((b) => `${t(leaveTypeKey(b.type, archetype))} ${n(b.days)}`).join(' · ')}</Quiet>
-                  </>
-                )}
-              </>
-            ),
-          },
+          // The frame leaves the year's leave out of the Away quick look, and where none is taken or ahead.
+          ...(leader.away || (!leaveQuery.isError && leave && leave.taken === 0 && leave.ahead === 0) ? [] : [
+            {
+              term: t('staffDir.look.leave'),
+              value: leaveQuery.isError ? (
+                <Quiet>{t('staffDir.look.leaveUnknown')}</Quiet>
+              ) : !leave ? (
+                <Quiet>…</Quiet>
+              ) : (
+                <>
+                  {[leave.taken > 0 && t('staffDir.look.taken', { count: leave.taken, n: n(leave.taken) }), leave.ahead > 0 && t('staffDir.look.ahead', { count: leave.ahead, n: n(leave.ahead) })]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  {leave.byType.length > 0 && (
+                    <>
+                      <br />
+                      <Quiet>{leave.byType.map((b) => `${t(leaveTypeKey(b.type, archetype))} ${n(b.days)}`).join(' · ')}</Quiet>
+                    </>
+                  )}
+                </>
+              ),
+            },
+          ]),
           ...(mobile ? [{ term: t('staffDir.look.mobile'), value: <span className="tabular-nums">{localDigits(mobile, i18n.language)}</span> }] : []),
         ]
       : []),
@@ -121,11 +145,7 @@ export function StaffQuickLook({
               {t('staffDir.look.record')}
             </SideAction>
           )}
-          {email && (
-            <SideAction icon={<MessageSquare className="h-4 w-4" aria-hidden="true" />} href={`mailto:${email}`}>
-              {t('staffDir.look.message')}
-            </SideAction>
-          )}
+          <SideAction icon={<MessageSquare className="h-4 w-4" aria-hidden="true" />}>{t('staffDir.look.message')}</SideAction>
         </>
       }
     >

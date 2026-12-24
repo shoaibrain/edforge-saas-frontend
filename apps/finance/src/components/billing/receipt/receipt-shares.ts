@@ -1,16 +1,11 @@
 /**
- * What a receipt is for: one invoice (the receipt lists that invoice's line
- * items), or an allocation (the money went to several invoices and/or a
- * previous balance, and the receipt lists each share).
- *
- * The server's resolved `targets` on the payment decide it and name each
- * share. Without them (the server could not resolve a referenced row) the
- * shares come from the payment's applications, unnamed.
+ * What a payment went to: each invoice and previous balance it settled. The
+ * server's resolved `targets` name each share; without them they come from the
+ * payment's applications, unnamed.
  */
-
 import { readPaymentTargets, type Payment, type PaymentTarget } from '@edforge/types'
 
-export interface ReceiptShareRow {
+interface ReceiptShareRow {
   kind: 'invoice' | 'previous'
   invoiceId?: string
   invoiceNumber?: string
@@ -20,10 +15,6 @@ export interface ReceiptShareRow {
   asOf?: string
   amount: number
 }
-
-export type ReceiptShape =
-  | { kind: 'invoice'; invoiceId: string | null }
-  | { kind: 'allocation'; rows: ReceiptShareRow[] }
 
 function targetRow(target: PaymentTarget): ReceiptShareRow {
   return target.kind === 'invoice'
@@ -63,15 +54,4 @@ export function paymentShareRows(payment: Payment): ReceiptShareRow[] {
     })
   }
   return rows
-}
-
-export function receiptShape(
-  payment: Payment | null | undefined,
-  fallbackInvoiceId: string | null = null,
-): ReceiptShape {
-  if (!payment) return { kind: 'invoice', invoiceId: fallbackInvoiceId }
-  const rows = paymentShareRows(payment)
-  return rows.length === 1 && rows[0].kind === 'invoice' && rows[0].invoiceId
-    ? { kind: 'invoice', invoiceId: rows[0].invoiceId }
-    : { kind: 'allocation', rows }
 }

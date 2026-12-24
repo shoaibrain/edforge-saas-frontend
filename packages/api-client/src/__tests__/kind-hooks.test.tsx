@@ -395,7 +395,7 @@ describe('every hook asks for exactly one thing', () => {
     tested.add('useAddSchoolDocument').add('useUploadMessageFile')
     // Reads several notices at once: its own test below.
     tested.add('useNoticesNotRead').add('useBusAideGaps')
-    tested.add('useOwnProctorDuties')
+    tested.add('useOwnProctorDuties').add('useStaffLeaveWaitingHeld')
     expect(Object.keys(kinds).filter((name) => /^use(?!Kind)/.test(name) && !tested.has(name))).toEqual([])
   })
 })
@@ -412,6 +412,49 @@ describe('against the deployed API', () => {
     )
     const unknown = ROWS.map(({ call: [method, url] }) => [method, url.split('?')[0] ?? ''] as const).filter(([method, url]) => !NOT_LISTED.has(url) && !routes.some((r) => r.method === method && r.path.test(url)))
     expect(unknown).toEqual([])
+  })
+})
+
+describe('the waiting leave the frame counts', () => {
+  const today = '2027-02-10'
+  const reply = (...status: string[]) => ({ items: status.map((s) => ({ status: s })) })
+
+  it('asks nothing until a page has read it, then counts what waits and reads it again after a decision', async () => {
+    const index = await import('../index')
+    const get = vi.spyOn(index, 'apiGet')
+    const before = get.mock.calls.length
+    const { client, result } = mount(() => ({ held: kinds.useStaffLeaveWaitingHeld(S, today), page: kinds.useStaffLeave(S, kinds.waitingLeaveRange(today), { canRead: false }) }))
+    expect(result.current.held).toBeUndefined()
+    expect(get.mock.calls.length).toBe(before)
+    get.mockResolvedValueOnce(reply('pending', 'pending'))
+    const key = kinds.leaveKeys.school(S, kinds.waitingLeaveRange(today))
+    await act(() => client.fetchQuery({ queryKey: key, queryFn: () => index.apiGet('/the-page-read') }))
+    await waitFor(() => expect(result.current.held).toBe(2))
+    expect(get.mock.calls.length).toBe(before + 1)
+    get.mockResolvedValueOnce(reply('pending'))
+    await act(() => client.invalidateQueries({ queryKey: ['staff'] }))
+    await waitFor(() => expect(result.current.held).toBe(1))
+    expect(get.mock.calls.at(-1)?.slice(0, 2)).toEqual([`/schools/${S}/leave`, { from: today, to: '2027-05-11', status: 'pending' }])
+  })
+
+  it('takes the server’s count from a held staff summary, and keeps it current', async () => {
+    const index = await import('../index')
+    const get = vi.spyOn(index, 'apiGet')
+    const { client, result } = mount(() => kinds.useStaffLeaveWaitingHeld(S, today))
+    const before = get.mock.calls.length
+    act(() => { client.setQueryData(['staff', 'summary', S], { leaveWaiting: 3 }) })
+    await waitFor(() => expect(result.current).toBe(3))
+    expect(get.mock.calls.length).toBe(before)
+    get.mockResolvedValueOnce({ leaveWaiting: 2 })
+    await act(() => client.invalidateQueries({ queryKey: ['staff'] }))
+    await waitFor(() => expect(result.current).toBe(2))
+    expect(get.mock.calls.at(-1)?.slice(0, 2)).toEqual(['/staff/summary', { schoolId: S }])
+  })
+
+  it('says nothing where the summary has no count', () => {
+    const { client, result } = mount(() => kinds.useStaffLeaveWaitingHeld(S, today))
+    act(() => { client.setQueryData(['staff', 'summary', S], { total: 48 }) })
+    expect(result.current).toBeUndefined()
   })
 })
 
