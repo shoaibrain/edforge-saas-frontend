@@ -325,6 +325,9 @@ describe('DataTable: toolbar, count line, states', () => {
     render(<Pupils groups={[{ at: 0, label: 'Grade 6', sub: '3 students' }, { at: 3, label: 'Grade 7' }]} />)
     const head = screen.getByText('Grade 6', { selector: 'th' })
     expect(head).toHaveAttribute('scope', 'rowgroup')
+    // The design gives every group after the first more room above its name.
+    expect(head).toHaveClass('pt-2.5')
+    expect(screen.getByText('Grade 7', { selector: 'th' })).toHaveClass('pt-4')
   })
 })
 
