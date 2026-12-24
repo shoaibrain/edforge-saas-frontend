@@ -30,6 +30,13 @@ describe('classes that did not take attendance', () => {
     }])
   })
 
+  it('puts the longest unmarked first, then the teachers by surname, whatever order the reads come in', () => {
+    const later = period({ classPeriodId: 'p0', sectionId: '6a', sectionName: 'Grade 6 A', periodName: 'Homeroom', startTime: '09:00', endTime: '09:25' })
+    const items = notMarkedItems([...periods].reverse().concat(later), [...classes].reverse().concat(cls('6a', 'Grade 6 A', 'Paige Lawson', 'not_started')), NOW)
+    expect(items.map((i) => i.periodId)).toEqual(['p0', 'p1'])
+    expect(items[1].title).toBe('Grade 9 B and Grade 7 A didn’t take attendance')
+  })
+
   it('says nothing before the first period ends', () => {
     expect(notMarkedItems(periods, classes, '10:00')).toEqual([])
   })
