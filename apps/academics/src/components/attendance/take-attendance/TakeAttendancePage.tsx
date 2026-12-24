@@ -126,9 +126,9 @@ function Frame({ title, sub, code, sectionId, children }: { title: string; sub?:
 }
 
 /** A quiet line above the roll, as the frame draws its neutral banner. */
-function Notice({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
+function Notice({ icon, children, className = '' }: { icon: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <p role="status" className="m-0 mb-4 flex items-start gap-3 rounded-[var(--radius-lg)] bg-[rgb(var(--background-tertiary))] px-3.5 py-3 text-sm leading-5 text-[rgb(var(--text-primary))] [&>svg]:mt-px [&>svg]:h-4.5 [&>svg]:w-4.5 [&>svg]:flex-none">
+    <p role="status" className={`${className} m-0 mb-4 flex items-start gap-3 rounded-[var(--radius-lg)] bg-[rgb(var(--background-tertiary))] px-3.5 py-3 text-sm leading-5 text-[rgb(var(--text-primary))] [&>svg]:mt-px [&>svg]:h-4.5 [&>svg]:w-4.5 [&>svg]:flex-none`}>
       {icon}
       <span className="min-w-0 flex-1">{children}</span>
     </p>
@@ -387,7 +387,7 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
     />
   ) : (
     <>
-      {!roll.offline.isOnline && !saved && <Notice icon={<WifiOff />}>{t('takeAttendance.offline')}</Notice>}
+      {!roll.offline.isOnline && !saved && <Notice icon={<WifiOff />} className="offline-line">{t('takeAttendance.offline')}</Notice>}
       <RollCall
         kind="everyday"
         roll={entries}
