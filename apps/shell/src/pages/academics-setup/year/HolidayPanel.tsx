@@ -19,11 +19,12 @@ import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
 import { Button, Drawer, Field, InlineAlert, Input, useConfirm } from '@edforge/ui'
 import { cn } from '@/lib/utils'
-import { isClosed, type Ledger, type PlanCalendar, type PlanYear } from './plan'
+import { type Ledger, type PlanCalendar, type PlanYear } from './plan'
 import {
   EVENT_KINDS,
   HOLIDAY_KINDS,
   HolidayReplaceError,
+  closesDays,
   holidayBody,
   holidayDraftOf,
   holidayProblems,
@@ -53,30 +54,6 @@ interface HolidayPanelProps {
 
 export function HolidayPanel(props: HolidayPanelProps) {
   return <HolidayForm key={props.holiday?.holidayId ?? 'new'} {...props} />
-}
-
-/**
- * School days the closure takes: the ledger's school days in the range, and
- * the days this holiday itself already closes. A day another closure closes
- * (another holiday's block, or a named closure on the day) is not this
- * holiday's, so an edit counts the same date the way an add does (#976 QA P2).
- */
-function closesDays(ledger: Ledger, draft: HolidayDraft, holiday: PlanDay | null, holidays: readonly PlanHoliday[]): number {
-  const to = draft.to || draft.from
-  const was = holiday ? holidayDraftOf(holiday) : null
-  const others = holidays.filter((h) => h.holidayId !== holiday?.holidayId)
-  const closedByThis = (d: Ledger['days'][number], day: string) =>
-    !!was &&
-    was.from <= day &&
-    day <= was.to &&
-    isClosed(d) &&
-    (!d.name || d.name === holiday!.name) &&
-    !others.some((h) => h.date <= day && day <= (h.endDate ?? h.date))
-  return ledger.days.filter((d) => {
-    const day = d.date.slice(0, 10)
-    if (day < draft.from || day > to) return false
-    return d.isInstructionalDay || closedByThis(d, day)
-  }).length
 }
 
 function HolidayForm({ mode = 'closure', schoolId, year, holiday, holidays, ledger, calendar, language, today, onClose }: HolidayPanelProps) {

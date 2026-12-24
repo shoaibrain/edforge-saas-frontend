@@ -1,13 +1,14 @@
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act } from 'react'
 import { getDockPlace } from '@edforge/config/dock-place'
 import { initI18n } from '@edforge/i18n'
 import CalendarScreen from '../CalendarScreen'
 
 const state = vi.hoisted(() => ({ canEdit: true, search: {} as { school?: string } }))
-const navigate = vi.hoisted(() => vi.fn())
 vi.mock('../index', () => ({ default: () => null }))
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => state.search }))
+vi.mock('../NewEventSheet', () => ({ NewEventSheet: ({ schoolId }: { schoolId: string }) => <p>new event for {schoolId}</p> }))
+vi.mock('@tanstack/react-router', () => ({ useSearch: () => state.search }))
 vi.mock('../../../stores/app.store', () => ({ useAppStore: (select: (s: { activeSchoolId: string }) => unknown) => select({ activeSchoolId: 's1' }) }))
 vi.mock('../../../lib/scheduling/access', () => ({ useSchedulingAccess: () => ({ canEditCalendar: state.canEdit }) }))
 
@@ -21,10 +22,11 @@ beforeEach(() => {
 })
 
 describe('the calendar’s dock job', () => {
-  it('offers Add an event to who may write the calendar, opening the form', () => {
+  it('opens New event over the calendar for who may write it', () => {
     render(<CalendarScreen />)
-    getDockPlace()?.jobs?.['Add an event']?.onPress()
-    expect(navigate).toHaveBeenCalledWith({ to: '/academics/setup/year', search: { select: 'event:new' } })
+    expect(screen.queryByText('new event for s1')).toBeNull()
+    act(() => getDockPlace()?.jobs?.['Add an event']?.onPress())
+    expect(screen.getByText('new event for s1')).toBeInTheDocument()
   })
 
   it('leaves the dock alone without that right, or on another school’s calendar', () => {

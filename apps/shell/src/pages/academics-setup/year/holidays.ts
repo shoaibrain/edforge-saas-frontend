@@ -33,7 +33,7 @@ import { createCalendarBlock, deleteCalendarBlock, listCalendarBlocks, updateCal
 import { invalidateAfterBlockWrite } from '@/lib/scheduling/invalidate'
 import { REFUSAL_SHOWN } from '@/hooks/useWriteErrorToast'
 import { useTenant } from '@/lib/shell-context'
-import type { PlanTerm, PlanYear } from './plan'
+import { isClosed, type Ledger, type PlanTerm, type PlanYear } from './plan'
 
 const holidaysKey = (schoolId: string, yearId: string) => ['calendar-blocks', schoolId, yearId] as const
 
@@ -404,4 +404,28 @@ export function useHolidayWrites(schoolId: string, yearId: string, atomicEdit = 
     onSettled: settle,
   })
   return { create, remove, replace, addMany }
+}
+
+/**
+ * School days the closure takes: the ledger's school days in the range, and
+ * the days this holiday itself already closes. A day another closure closes
+ * (another holiday's block, or a named closure on the day) is not this
+ * holiday's, so an edit counts the same date the way an add does (#976 QA P2).
+ */
+export function closesDays(ledger: Ledger, draft: HolidayDraft, holiday: PlanDay | null, holidays: readonly PlanHoliday[]): number {
+  const to = draft.to || draft.from
+  const was = holiday ? holidayDraftOf(holiday) : null
+  const others = holidays.filter((h) => h.holidayId !== holiday?.holidayId)
+  const closedByThis = (d: Ledger['days'][number], day: string) =>
+    !!was &&
+    was.from <= day &&
+    day <= was.to &&
+    isClosed(d) &&
+    (!d.name || d.name === holiday!.name) &&
+    !others.some((h) => h.date <= day && day <= (h.endDate ?? h.date))
+  return ledger.days.filter((d) => {
+    const day = d.date.slice(0, 10)
+    if (day < draft.from || day > to) return false
+    return d.isInstructionalDay || closedByThis(d, day)
+  }).length
 }

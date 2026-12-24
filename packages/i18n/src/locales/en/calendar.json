@@ -1,4 +1,5 @@
 {
+  "newEvent": {"title": "New event", "close": "Close", "name": "Title", "noSchool": "No school", "starts": "Starts", "ends": "Ends", "soFar": "{{day}} so far", "shows": "It shows on the school calendar.", "add": "Add to calendar", "noYear": "Start a school year to add events."},
   "dockAdd": "Add an event",
   "title": "Calendar",
   "create": "Create",
