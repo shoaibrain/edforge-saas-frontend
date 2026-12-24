@@ -19,7 +19,7 @@ import type {
   TripViewDto,
 } from '@aibrains/shared-types'
 
-/** One hostel fee for one billing period. PR 2446 at 79305dee1c82028877d3d3ccb344348e6eec87a6. */
+/** One hostel fee for one billing period. PR 2446 at 237dc0e433415a4f3736b53f43d0e5948a8d5134. */
 export interface HostelFeeLine {
   feeStructureId: string
   feeName: string
@@ -48,7 +48,7 @@ export interface HostelFeePreview {
   total: number
 }
 
-/** A bus the signed-in person drives or rides as its helper. PR 2413 at 076cbf155fd050e21ec3c4d9b8d2ad7250c5c1e2. */
+/** A bus the signed-in person drives or rides as its helper. PR 2413 at f55f19e9047ea99b9a5874f228056faa2f3804ee. */
 export interface MyTrip {
   routeId: string
   routeName: string
@@ -75,14 +75,14 @@ type Scan = BoardingScansDto['scans'][number]
 /** A card scanned, or a tap on the student. PR 2413, same commit. */
 export type RiderScan = Scan | (Omit<Scan, 'code'> & { studentId: string })
 
-/** Who is class teacher of what. PR 2410 at bd9f3341e5c8cd0c4d78a61e6c55a135f14ccb41. */
+/** Who is class teacher of what. PR 2410 at 972415f3f7e20e2ca6669be14f4beb6078c26c93. */
 export interface ClassTeachers {
   /** Null when no year was asked for and the school has no current one. */
   academicYearId: string | null
   items: { staffId: string; sections: { sectionId: string; sectionName: string; gradeLevel?: string; sectionLetter?: string }[] }[]
 }
 
-/** Offering a grade's courses again in another term. PR 2411 at 194f909d922221f8f4378669a766e92e5bf1da50. */
+/** Offering a grade's courses again in another term. PR 2411 at f831d51684bbb05bfb537739e108c6caf7239d77. */
 export interface CopyOfferings {
   fromSessionId: string
   toSessionId: string
@@ -110,7 +110,7 @@ export interface CopiedOfferings extends CopyOfferings {
 }
 
 type DuplicateStudent = DuplicateCandidateGroupDto['students'][number]
-/** A pair that may be one student, with the class each is in. PR 2450 at a35772674553a12b444a1479a3ccd65fddf9d439. */
+/** A pair that may be one student, with the class each is in. PR 2450 at 5db1242483b21e104d39098cf07d46faa635d733. */
 export type DuplicateGroup = Omit<DuplicateCandidateGroupDto, 'students'> & { students: (DuplicateStudent & { sectionName?: string; gradeLevel?: string })[] }
 
 /** PR 2451 at 1f76398ccc54314861383412721f3c5afbefac1a, with the three below. */
@@ -123,7 +123,7 @@ export interface PickupToConfirm {
   guardianPickupToConfirm: boolean
 }
 
-/** Kinds of school and bus paper. PR 2453 at 7292b681c1aefa2b6440943c2e11e51142effcd3. */
+/** Kinds of school and bus paper. PR 2453 at 65ed684db155ec5ae988f3778e3a43c556d83a73. */
 export type NewPaperKind =
   | 'operating_licence'
   | 'affiliation'
@@ -135,7 +135,7 @@ export type NewPaperKind =
   | 'vehicle_permit'
   | 'vehicle_other'
 
-/** When a paper runs out. PR 2454 at 90a5ad1b1ed79a5b3647fbfd35b9d02f5dec5326. */
+/** When a paper runs out. PR 2454 at 6246c727bd0ed78c89da1d8831a3e94e132c3b64. */
 export type ExpiringPaper = Omit<ExpiringDocumentDto, 'ownerType'> & {
   ownerType: ExpiringDocumentDto['ownerType'] | 'vehicle'
   /** The staff member, or the school. Absent when the server couldn't look it up. */
@@ -143,7 +143,7 @@ export type ExpiringPaper = Omit<ExpiringDocumentDto, 'ownerType'> & {
   warnStage?: 'expired' | '30' | '60' | 'later'
 }
 
-/** A class's lessons as an ordered plan. PR 2447 at 13721590b54125f9f5d47040c7063d20e31cfc93. */
+/** A class's lessons as an ordered plan. PR 2447 at da30c0652338eb2c6096f66caf7df16cb0a6e416. */
 export interface LessonCounts {
   planned: number
   taught: number
@@ -168,14 +168,23 @@ export interface LessonPlan {
   summary: LessonCounts
 }
 
+export interface LessonCoverageRow extends LessonCounts {
+  sectionId: string
+  sectionNumber?: string
+  sectionName?: string
+  gradeLevel?: string
+  courseId?: string
+  courseName?: string
+  /** The class holds more lessons than the server reads, so its counts are at least these. */
+  truncated?: boolean
+}
+/** A page of classes, as sent. */
 export interface LessonCoverage {
-  schoolId: string
-  academicYearId: string
-  today: string
-  sections: (LessonCounts & { sectionId: string; sectionNumber?: string; sectionName?: string; gradeLevel?: string; courseId?: string; courseName?: string })[]
+  sections: LessonCoverageRow[]
+  nextCursor?: string
 }
 
-/** The class page's posts and their comments. PR 2448 at 32586ac42d00c79dcaef620b512ec6289052ef47. */
+/** The class page's posts and their comments. PR 2448 at 56baa6cdf790e391f022ccccd30202fbf51ff3c5. */
 export type PostKind = 'classwork' | 'notice' | 'diary'
 export interface ClassPost {
   kind: PostKind
@@ -206,13 +215,13 @@ export interface PostComment {
   hidden?: boolean
 }
 
-/** PR 2460 at 50474c3915ee7784f122a6506a1bbe7c6c488925. */
+/** PR 2460 at 629197284d92b3440d12117ffda9355f912d2975. */
 export type AttendanceReminder = Pick<ApprovalNudgeRequestDto, 'sectionIds'> & { date: string }
 export type ReminderOutcome =
   | { sectionId: string; status: 'queued' | 'duplicate' | 'disabled'; date?: string; teacherId?: string; marksLeft?: number }
   | { sectionId: string; status: 'skipped'; why: 'no_marks_left' | 'no_teacher' | 'not_found' | 'not_due' | 'already_taken' }
 
-/** PR 2465 at 6930579a7a84258a0aec686dfcab737834f13576. */
+/** PR 2465 at 828599b9c004ff72a7ccb86d5a3757125bf89b24. */
 export interface DayEventDetail {
   location?: string
   responsibleStaffIds?: string[]

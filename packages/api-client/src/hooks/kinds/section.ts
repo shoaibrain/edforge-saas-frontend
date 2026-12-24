@@ -119,11 +119,14 @@ export function useLessonPlan(schoolId: Id, sectionId: Id, { canRead, role }: Ac
   })
 }
 
-/** How far each class is through its plan, for school leaders. Counts only. */
+/** How far each class is through its plan, for school leaders, a page of classes at a time. Counts only. */
 export function useLessonCoverage(schoolId: Id, academicYearId: Id, { canRead }: Access = {}) {
-  return useKindRead({
+  return useKindPages({
     queryKey: sectionKindKeys.coverage(schoolId, academicYearId),
-    fetch: () => apiGet<LessonCoverage>('/academics/lesson-coverage', { schoolId, academicYearId }, asStaff),
+    fetch: async (cursor) => {
+      const { sections, nextCursor } = await apiGet<LessonCoverage>('/academics/lesson-coverage', given({ schoolId, academicYearId, cursor }), asStaff)
+      return { items: sections, hasMore: !!nextCursor, lastEvaluatedKey: nextCursor }
+    },
     ready: !!schoolId && !!academicYearId, feature: 'acadLessonLog', canRead, awaitsRelease: true,
   })
 }

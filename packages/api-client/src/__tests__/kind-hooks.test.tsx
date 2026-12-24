@@ -393,6 +393,16 @@ describe('what comes with the next release', () => {
     await waitFor(() => expect(result.current).toMatchObject({ rows: [{ postId: 'w1' }, { postId: 'w2' }], hasMore: false }))
     expect(get.mock.calls.at(-1)).toMatchObject([`${X}/stream`, { schoolId: S, cursor: 'c2' }, { meta: { roleContext: 'Parent' } }])
   })
+
+  it('reads the next page of classes and how far each is through its lessons', async () => {
+    const index = await import('../index')
+    const get = vi.spyOn(index, 'apiGet').mockResolvedValueOnce({ sections: [{ sectionId: 'x1' }], nextCursor: 'c2' }).mockResolvedValueOnce({ sections: [{ sectionId: 'x2' }] })
+    const { result } = mount(() => kinds.useLessonCoverage(S, Y))
+    await waitFor(() => expect(result.current.hasMore).toBe(true))
+    act(() => result.current.loadMore())
+    await waitFor(() => expect(result.current).toMatchObject({ rows: [{ sectionId: 'x1' }, { sectionId: 'x2' }], hasMore: false }))
+    expect(get.mock.calls.at(-1)?.slice(0, 2)).toEqual(['/academics/lesson-coverage', { schoolId: S, academicYearId: Y, cursor: 'c2' }])
+  })
 })
 
 describe('what a hook will not ask', () => {
