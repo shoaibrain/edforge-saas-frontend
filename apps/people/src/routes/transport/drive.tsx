@@ -94,7 +94,7 @@ export default function DrivePage() {
 
   useEffect(() => {
     if (drive.endedAt) showHigToast({ message: t('drive.doneToast', { time: instant.format(new Date(drive.endedAt)) }) })
-  }, [drive.endedAt, clock, t])
+  }, [drive.endedAt, instant, t])
 
   if (!schoolId) return null
   if (drive.loading) {
