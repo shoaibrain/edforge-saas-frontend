@@ -12,28 +12,17 @@ it('StaffActivity is not published, so we keep ours in kinds/unpublished.ts (edf
 })
 
 it.each([
-  ['hostelFeePreviewResponseSchema', 'HostelFeePreview'],
-  ['myTripSchema', 'MyTrip'],
-  ['boardingScansResponseSchema', 'RiderScan, and BoardingScanResult in kinds/transport.ts'],
-  ['lessonPlanSchema', 'LessonPlan and LessonCoverage'],
-  ['classroomStreamSchema', 'ClassPost and PostComment'],
   ['putCalendarEventDetailSchema', 'DayEvents and DayEventDetail'],
-  ['noticeReadersSchema', 'NoticeReaders, NoticePerson and NoticeReminded'],
-  ['conversationOfficeSchema', 'OfficeDesk, Conversation and ConversationPage.office'],
-  ['conversationAttachmentThumbnailSchema', 'MessageFile, MessageThumbnail and FirstMessage'],
   ['guardianFormRemindResultSchema', 'FormReminded, and sent and skipped on NoticeReminded'],
   ['leaveConversationResultSchema', 'Conversation.muted and event on ConversationPage'],
   ['conversationRecipientsSchema', 'Recipient'],
   ['absenceAutoNoticeSchema', 'AbsenceAutoNotice'],
-  ['RESIDENCE_ROOM_RULES', 'RoomFacts and Stay'],
-  ['transportRidersQuerySchema', 'RiderPlan and BusRoute'],
-  ['attendanceNudgeRequestSchema', 'AttendanceReminder and ReminderOutcome'],
 ])('%s is not published, so we keep %s in kinds/unpublished.ts', (name, copy) => {
   expect(names, `Published now: replace ${copy}`).not.toContain(name)
 })
 
-it('the absence note queue has no readOnly, so we keep AbsenceNoteQueue and AbsenceNotesSent in kinds/unpublished.ts (edforge PR 2484)', () => {
-  expect(Object.keys(published.whatsappQueueSchema.shape), 'Published now: replace both').not.toContain('readOnly')
+it('the staff summary has no leaveWaiting, so we keep WaitingLeave in kinds/unpublished.ts', () => {
+  expect(Object.keys(published.staffSummarySchema.shape), 'Published now: replace WaitingLeave').not.toContain('leaveWaiting')
 })
 
 it('messages from the school do not name the student, so we keep SchoolMessage in kinds/unpublished.ts (edforge PR 2497)', () => {

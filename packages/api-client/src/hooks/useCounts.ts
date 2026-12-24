@@ -169,16 +169,6 @@ const APPROVALS_UNREAD: ApprovalsWaiting = Object.freeze({ total: UNAVAILABLE, g
 const readApprovals = (schoolId: Id) => () => apiGet<ApprovalInboxResponseDto>('/academics/approvals/inbox', { schoolId }, { meta: { roleContext: 'Staff', gracefulDegradation: true } })
 
 /**
- * The same count from an inbox a page has already read, so a figure in the
- * frame costs no request of its own. Undefined until a page has read it, then
- * held for the session.
- */
-export function useApprovalsHeld(schoolId: Id, { money, canRead = true }: Access & { money: boolean }): ApprovalsWaiting | undefined {
-  const { data } = useQuery({ queryKey: countKeys.approvalsInbox(schoolId), queryFn: readApprovals(schoolId), enabled: false, gcTime: Infinity })
-  return useMemo(() => (canRead && data ? approvalsWaiting(data, { money }) : undefined), [data, canRead, money])
-}
-
-/**
  * What waits for this person's decision. `money` is `seesMoneyApprovals` from
  * `@edforge/abac`: false for a vice principal, whose total then leaves it out.
  */

@@ -57,12 +57,17 @@ for (const size of WIDTHS) {
 
       test('/schools stays the hub with both schools, no sideways scroll and no badge', async ({ page }, info) => {
         test.slow() // the first visit may wait on the dev server's first build
-        // Off the hub an admin's one figure is People's leave waiting (#1668); S12-05 hides it on /schools only.
+        // An admin's one figure is People's leave waiting, drawn only from an inbox a page has already read:
+        // the frame never asks for it itself, and the hub shows none (S12-05).
+        const inboxReads: string[] = []
+        page.on('request', (r) => {
+          if (r.url().includes('/academics/approvals/inbox')) inboxReads.push(r.url())
+        })
         if (size.width >= 768) {
           await mockLeaveWaiting(page)
           await page.goto('/home')
           await expect(switcher(page)).toBeVisible({ timeout: 45_000 })
-          await expect(badges(page).first()).toBeVisible({ timeout: 20_000 })
+          await expect(badges(page)).toHaveCount(0)
         }
         await page.goto('/schools')
         await expect(page.getByRole('heading', { level: 1, name: 'Schools' })).toBeVisible({ timeout: 45_000 })
@@ -71,6 +76,7 @@ for (const size of WIDTHS) {
         await expect(page).not.toHaveURL(/\/settings/)
         await expectNoHorizontalOverflow(page)
         await expect(badges(page)).toHaveCount(0)
+        expect(inboxReads).toEqual([])
         if (theme === 'dark') await expect(page.locator('html')).toHaveClass(/\bdark\b/)
         else await expect(page.locator('html')).not.toHaveClass(/\bdark\b/)
         await page.screenshot({ path: info.outputPath(`schools-${size.width}-${theme}.png`), fullPage: true })
