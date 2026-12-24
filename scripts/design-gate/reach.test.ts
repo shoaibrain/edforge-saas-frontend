@@ -107,7 +107,9 @@ describe('a place page built role by role (pages/v2/<place>/roles.ts)', { timeou
       'shell-today-approvals': { status: 'not built yet', route: '/home', persona: 'admin' },
     },
   }
-  const leaders = () => ({ roles: ['admin', 'principal'], units: { 'shell-today-today': ['admin', 'principal'], 'shell-today-approvals': [] }, problems: [] })
+  // Only Today's contract is faked: the app's real v2 places have no captures in this fixture.
+  const elsewhere = { roles: [] as string[], units: null, problems: [] as string[] }
+  const leaders = (place?: string) => (place && place !== 'today' ? elsewhere : { roles: ['admin', 'principal'], units: { 'shell-today-today': ['admin', 'principal'], 'shell-today-approvals': [] }, problems: [] })
 
   it("a unit that isn't on doesn't own the v2 folder: building the leaders' page holds no teacher capture", () => {
     const hits = reached([`${dir}/LeaderPage.tsx`, page], today, leaders) as Hit[]
@@ -121,13 +123,13 @@ describe('a place page built role by role (pages/v2/<place>/roles.ts)', { timeou
 
   it('every unit on for a role is mapped, and every mapped capture is on', () => {
     expect(roleProblems(today, leaders)).toEqual([])
-    const half = () => ({ roles: ['admin', 'principal', 'teacher'], units: null, problems: [] })
+    const half = (place: string) => (place !== 'today' ? elsewhere : { roles: ['admin', 'principal', 'teacher'], units: null, problems: [] })
     expect(roleProblems(today, half)).toEqual([
       expect.stringMatching(/^shell-today-today--as-teacher: shell-today-today is on for teacher/),
       expect.stringMatching(/^shell-today-approvals: shell-today-approvals is on for admin/),
       'pages/v2/today/roles.ts: teacher is shown the v2 page, but no capture of it there is mapped, so nothing it sees is scored',
     ])
-    const none = () => ({ roles: [], units: null, problems: [] })
+    const none = () => elsewhere
     expect(roleProblems(today, none)).toEqual([
       expect.stringMatching(/^shell-today-today: mapped, but shell-today-today is not on for admin/),
       expect.stringMatching(/^shell-today-today--as-principal: mapped, but/),
@@ -155,6 +157,8 @@ describe('a place page built role by role (pages/v2/<place>/roles.ts)', { timeou
   })
 })
 
+const rolesModules = import.meta.glob<{ roles: string[]; units?: Record<string, string[]> }>('../../apps/shell/src/pages/v2/*/roles.ts')
+
 describe('the roles.ts contract is read exactly as the app imports it', { timeout: 30_000 }, () => {
   const dir = 'apps/shell/src/pages/v2/probe-contract'
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
@@ -180,7 +184,7 @@ describe('the roles.ts contract is read exactly as the app imports it', { timeou
     const root = 'apps/shell/src/pages/v2'
     for (const place of readdirSync(root)) {
       if (place === 'probe-contract' || !existsSync(`${root}/${place}/roles.ts`)) continue
-      const mod = await import(`../../apps/shell/src/pages/v2/${place}/roles.ts`)
+      const mod = await rolesModules[`../../${root}/${place}/roles.ts`]()
       const c = placeContract(place)
       expect(c.problems, place).toEqual([])
       expect(c.roles, place).toEqual([...mod.roles])
