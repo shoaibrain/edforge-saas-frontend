@@ -52,6 +52,12 @@ export const ACAD_UI_FLAGS = {
   // Drawn on the Staff page with nothing behind them yet: Cover a class (#2392) and a staff import.
   peopleCover: 'sample',
   peopleStaffImport: 'sample',
+  // Today buttons the design draws with no page behind them yet.
+  acadTodayFindCover: 'sample',
+  acadTodayMessageParents: 'sample',
+  acadTodayAssignWriters: 'sample',
+  acadTodayEnterScores: 'sample',
+  acadTodayAddPaper: 'sample',
 } as const satisfies Record<string, AcadFlagState>
 
 export type AcadFlag = keyof typeof ACAD_UI_FLAGS

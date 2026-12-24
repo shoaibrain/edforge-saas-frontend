@@ -332,6 +332,13 @@ export function runtimeRole(persona, personas) {
   return ROLE_OF.get(personas?.[persona] ?? '') ?? null
 }
 
+const PAGE_STATES = ['empty', 'error', 'loading', 'offline']
+
+/** map.json's captures with each `as` persona as its own capture, `<id>@<persona>` with its own status (the parity run's ids). */
+export function capturesWithAs(map) {
+  return Object.entries(map.screens).flatMap(([id, e]) => [[id, e], ...Object.entries(e.as ?? {}).map(([p, status]) => [`${id}@${p}`, { ...e, persona: p, status, as: undefined }])])
+}
+
 /** Whether the capture's unit (its screen, for the role the app shows it) is switched on in the place's v2 page. */
 function unitOn(contract, id, role) {
   if (!role || !contract.roles.includes(role)) return false
@@ -352,7 +359,8 @@ export function roleProblems(map, contractOf = placeContract) {
   const pages = pageFiles()
   const out = []
   const places = new Map()
-  for (const [id, e] of Object.entries(map.screens)) {
+  const judged = new Map()
+  for (const [id, e] of capturesWithAs(map)) {
     if (!e.route || !e.persona || e.route.startsWith('/dev/') || goldenKey(id)) continue
     const page = pageOf(pages, shape(e.route.split('?')[0]))
     if (!page?.place) continue
@@ -366,6 +374,23 @@ export function roleProblems(map, contractOf = placeContract) {
     if (built && on) places.get(page.place).mapped.add(role)
     if (on && !built) out.push(`${id}: ${id.split('--')[0]} is on for ${who} in ${where}, but this capture is "not built yet". Map every state and device of the unit, or switch it off`)
     if (built && !on) out.push(`${id}: mapped, but ${id.split('--')[0]} is not on for ${who} in ${where}, so ${e.route} doesn't draw it from the v2 page`)
+    const unit = `${id.split('--')[0].split('@')[0]}|${page.place}`
+    if (!judged.has(unit)) judged.set(unit, { states: new Set(), roles: new Map(), where })
+    const u = judged.get(unit)
+    u.states.add(e.state ?? 'default')
+    if (on) {
+      if (!u.roles.has(role)) u.roles.set(role, { who, states: new Set() })
+      u.roles.get(role).states.add(e.state ?? 'default')
+    }
+  }
+  // A role whose unit is on is judged in every page state the screen has (empty, error, loading, offline):
+  // the lock gives them for the screen's own persona, and `as` judges them as another. Content states
+  // (a big school, an open panel) stay with the persona the design draws them for.
+  for (const [unit, { states, roles, where }] of judged) {
+    for (const [, r] of roles) {
+      const missing = [...states].filter((st) => PAGE_STATES.includes(st) && !r.states.has(st))
+      if (missing.length) out.push(`${unit.split('|')[0]}: on for ${r.who} in ${where}, but not judged as them in ${missing.join(', ')}. Add "${r.who.split(' ')[0]}" to "as" on ${missing.map((st) => `${unit.split('|')[0]}--${st}`).join(', ')}`)
+    }
   }
   const v2 = join(ROOT, 'apps/shell/src/pages/v2')
   if (existsSync(v2)) for (const place of readdirSync(v2)) if (!places.has(place) && existsSync(join(v2, place, 'roles.ts'))) places.set(place, { c: contractOf(place), where: `pages/v2/${place}/roles.ts`, mapped: new Set() })
@@ -380,7 +405,7 @@ export function roleProblems(map, contractOf = placeContract) {
 /** Captures of units switched off for a role the place's v2 page is shown to: the page must not draw them yet. */
 export function offUnits(map, contractOf = placeContract) {
   const pages = pageFiles()
-  return Object.entries(map.screens)
+  return capturesWithAs(map)
     .filter(([id, e]) => e.route && e.persona && !goldenKey(id) && e.status === 'not built yet')
     .filter(([id, e]) => {
       const page = pageOf(pages, shape(e.route.split('?')[0]))

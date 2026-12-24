@@ -40,7 +40,7 @@ export interface NeedWords {
   title: string
   sub?: string
   subTone?: 'warning'
-  action: { label: string; to: string }
+  action?: { label: string; to: string }
 }
 
 /** "24 invoices are late · $143,280". Only when both the count and what is owed were read. */
@@ -54,6 +54,30 @@ export function lateBillsNeed(count: Figure, amount: Figure, money: (n: number) 
     sub: upTo && upTo > 0 ? `${money(owed)} · up to ${plural(upTo, 'day')} late` : money(owed),
     subTone: 'warning',
     action: { label: n === 1 ? 'See the late invoice' : `See ${n} late invoices`, to: 'accounts/by-bill#late' },
+  }
+}
+
+export interface ExamToWrite {
+  examName: string
+  startDate: string
+  papersNotWritten: number
+  papersWithoutWriter?: number
+}
+
+const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** "4 exams aren’t written yet" for the soonest exam still to start with papers to write (edforge #2426). */
+export function examsToWriteNeed(exams: readonly ExamToWrite[], today: string): NeedWords | null {
+  const next = exams.filter((e) => e.startDate >= today && e.papersNotWritten > 0).sort((a, b) => a.startDate.localeCompare(b.startDate))[0]
+  if (!next) return null
+  const n = next.papersNotWritten, w = next.papersWithoutWriter ?? 0
+  const d = new Date(`${next.startDate}T00:00:00Z`)
+  return {
+    key: 'exams-to-write',
+    title: n === 1 ? '1 exam isn’t written yet' : `${n} exams aren’t written yet`,
+    sub: `${next.examName} ${/s$/.test(next.examName) ? 'begin' : 'begins'} ${WEEKDAY[d.getUTCDay()]}, ${MONTH[d.getUTCMonth()]} ${d.getUTCDate()}`,
+    action: w > 0 ? { label: w === 1 ? 'Assign 1 teacher' : `Assign ${w} teachers`, to: 'exam' } : undefined,
   }
 }
 

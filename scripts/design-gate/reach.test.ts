@@ -190,6 +190,19 @@ describe('a place page built role by role (pages/v2/<place>/roles.ts)', { timeou
     expect(offUnits(today, leaders)).toEqual(['shell-today-approvals'])
   })
 
+  it('a role switched on is judged in every page state, through "as" with its own status', () => {
+    const states = (as?: Record<string, string>) => ({
+      ...today,
+      screens: { ...today.screens, 'shell-today-today--offline': { status: 'mapped', route: '/home', persona: 'admin', state: 'offline', ...(as ? { as } : {}) }, 'shell-today-today--big': { status: 'mapped', route: '/home', persona: 'admin', state: 'big' } },
+    })
+    expect(roleProblems(states(), leaders)).toEqual([expect.stringMatching(/^shell-today-today: on for principal in pages\/v2\/today\/roles\.ts, but not judged as them in offline\. Add "principal" to "as" on shell-today-today--offline$/)])
+    expect(roleProblems(states({ principal: 'mapped' }), leaders)).toEqual([])
+    expect(roleProblems(states({ principal: 'not built yet' }), leaders)).toEqual([expect.stringMatching(/^shell-today-today--offline@principal: shell-today-today is on for principal/)])
+    const adminOnly = () => ({ roles: ['admin', 'principal'], units: { 'shell-today-today': ['admin'], 'shell-today-approvals': [] }, problems: [] })
+    expect(roleProblems(states({ principal: 'mapped' }), adminOnly)).toContainEqual(expect.stringMatching(/^shell-today-today--offline@principal: mapped, but shell-today-today is not on for principal/))
+    expect(offUnits(states({ principal: 'not built yet' }), adminOnly)).toContain('shell-today-today--offline@principal')
+  })
+
   it('a unit roles.ts names must be a screen of map.json', () => {
     const typo = () => ({ roles: ['admin', 'principal'], units: { 'shell-today-today': ['admin', 'principal'], 'shell-today-aprovals': [] }, problems: [] })
     expect(roleProblems(today, typo)).toContain('pages/v2/today/roles.ts: unit shell-today-aprovals is no screen id in map.json')

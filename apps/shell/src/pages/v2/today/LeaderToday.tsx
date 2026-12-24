@@ -6,7 +6,7 @@
  * forms lane, passed in as `parts.Filled` so this page never draws its own.
  */
 import type { ComponentType, ReactNode } from 'react'
-import { DaySpine, DaySpineSkeleton, ErrorState, JobChip, OverviewColumns, OverviewLead, OverviewLeadSkeleton, OverviewNeeds, OverviewPill, OverviewSection, type LeadFigure, type NeedRow, type OverviewRow } from '@edforge/ui'
+import { DaySpine, DaySpineSkeleton, ErrorState, JobChip, OverviewColumns, OverviewLead, OverviewLeadSkeleton, OverviewNeeds, OverviewPill, OverviewSection, useIsPhone, type LeadFigure, type NeedRow, type OverviewRow } from '@edforge/ui'
 import type { ItemAction, LeaderRowView } from './model/leader-view'
 
 export interface TodayParts {
@@ -43,13 +43,16 @@ function act(a: ItemAction | undefined, parts: TodayParts): ReactNode {
 }
 
 export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: TodayParts }) {
+  // On a phone the usual jobs sit under the lead, in reach, in one row that scrolls (design today.js).
+  const phone = useIsPhone()
+  const jobs = view.jobs.length > 0 && (
+    <nav aria-label="Your usual jobs" className={phone ? '-mx-4 mb-4.5 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&>*]:flex-none' : 'flex flex-wrap gap-2'}>
+      {view.jobs.map((j) => <JobChip key={j.key} href={j.to} icon={j.icon}>{j.label}</JobChip>)}
+    </nav>
+  )
   const side = (
     <>
-      {view.jobs.length > 0 && (
-        <nav aria-label="Your usual jobs" className="flex flex-wrap gap-2">
-          {view.jobs.map((j) => <JobChip key={j.key} href={j.to} icon={j.icon}>{j.label}</JobChip>)}
-        </nav>
-      )}
+      {!phone && jobs}
       <OverviewNeeds beside title="Not on the clock" rows={view.needs} />
       {view.blocks.map((b) => (
         <OverviewSection
@@ -73,11 +76,13 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
         <div aria-busy="true">
           <p className="sr-only" role="status">Loading today…</p>
           <OverviewLeadSkeleton />
+          {phone && jobs}
           <DaySpineSkeleton />
         </div>
       ) : (
         <>
           <OverviewLead eyebrow={view.eyebrow} sentence={view.sentence} figures={view.figures} />
+          {phone && jobs}
           <DaySpine
             label="The school day, period by period"
             nowWord=", now"

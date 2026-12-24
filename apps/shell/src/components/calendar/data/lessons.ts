@@ -1,0 +1,52 @@
+/** The bell and the lessons on it, in the shapes the calendar's views draw. */
+import type { TimetableOccurrenceDto } from '@aibrains/shared-types'
+import { minutesOf } from '@edforge/date-utils'
+import type { BellPeriod, OwnPeriod } from '@edforge/ui'
+
+interface RungPeriod {
+  id: string
+  name: string
+  startTime: string
+  endTime: string
+  periodType: string
+}
+
+const BREAKS = new Set(['lunch', 'recess'])
+
+/** In time order, without the minutes between classes. */
+export function bellOf(periods: readonly RungPeriod[]): BellPeriod[] {
+  return periods
+    .filter((period) => period.periodType !== 'passing')
+    .map(({ id, name, startTime, endTime, periodType }): BellPeriod => ({ id, name, start: minutesOf(startTime), end: minutesOf(endTime), ...(BREAKS.has(periodType) && { isBreak: true }) }))
+    .sort((a, b) => a.start - b.start)
+}
+
+export interface OwnLesson extends OwnPeriod {
+  /** The bell period it is in. */
+  period: string
+  subject?: string
+}
+
+export function ownLessons(meetings: readonly TimetableOccurrenceDto[], formatTime: (minute: number) => string): OwnLesson[] {
+  return meetings.flatMap((meeting): OwnLesson[] => {
+    const { date, startTime, endTime, classPeriodId, sectionId, sectionName, courseName, room } = meeting
+    // Without its times a lesson has no place on the day.
+    if (!startTime || !endTime) return []
+    const start = minutesOf(startTime)
+    const end = minutesOf(endTime)
+    const subject = courseName ?? undefined
+    return [
+      {
+        id: `lesson:${date}:${classPeriodId}:${sectionId}`,
+        date,
+        period: classPeriodId,
+        start,
+        end,
+        title: sectionName,
+        ...(subject && { subject }),
+        where: room ?? '',
+        label: [subject, sectionName, `${formatTime(start)} to ${formatTime(end)}`, room].filter(Boolean).join(', '),
+      },
+    ]
+  })
+}

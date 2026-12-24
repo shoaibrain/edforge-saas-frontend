@@ -16,7 +16,6 @@
     },
     "breakdown": {
       "title": "रोजगारी विभाजन",
-      "employmentType": "रोजगारी प्रकार",
       "contract": "करार",
       "byDepartment": "विभाग अनुसार"
     },
@@ -29,38 +28,14 @@
     }
   },
   "dataTable": {
-    "errorTitle": "डाटा लोड गर्न असफल",
-    "errorDescription": "अनपेक्षित त्रुटि भयो।",
     "retry": "फेरि प्रयास गर्नुहोस्",
-    "clearSearch": "खोज खाली गर्नुहोस्",
-    "clearFilters": "फिल्टरहरू हटाउनुहोस्",
-    "clearActiveFilters": "हटाउनुहोस् ({{count, number}})",
     "clearSelection": "छनोट हटाउनुहोस्",
-    "selectedRows": "{{count, number}} चयन गरिएको",
-    "selectedRows_other": "{{count, number}} चयन गरिएको",
-    "paginationShowing": "{{start}}-{{end}} / {{total}} नतिजा",
-    "rowsPerPage": "{{size}} / पृष्ठ",
-    "previousPage": "अघिल्लो",
     "nextPage": "अर्को",
-    "loadingPage": "लोड हुँदै...",
-    "rowDensity": "पङ्क्ति घनत्व",
-    "comfortableDensity": "आरामदायी",
-    "comfortableDensityTitle": "आरामदायी पङ्क्तिहरू",
-    "compactDensity": "सघन",
-    "compactDensityTitle": "सघन पङ्क्तिहरू",
-    "viewOptions": "दृश्य",
-    "toggleColumns": "स्तम्भहरू देखाउने/लुकाउने",
     "export": "निर्यात",
     "exportFormats": {
       "csv": "CSV निर्यात गर्नुहोस्",
       "xlsx": "XLSX निर्यात गर्नुहोस्"
     },
-    "xlsxUnavailable": "XLSX निर्यात अर्को चरणमा आउनेछ",
-    "filterAriaLabel": "{{title}} फिल्टर",
-    "clearFilter": "फिल्टर हटाउनुहोस्",
-    "partialSearch": "अहिलेसम्म खोजिएका रेकर्डबाट मिल्दा नतिजा देखाइएको छ; अझ हुन सक्छन्।",
-    "continueSearching": "खोज जारी राख्नुहोस्",
-    "moreFilters": "थप फिल्टरहरू",
     "selection": {
       "aria": "चयन कारबाहीहरू",
       "selected": "{{count, number}} चयन गरियो",
@@ -69,14 +44,11 @@
     }
   },
   "stats": {
-    "administrators": "प्रशासकहरू",
-    "systemAccess": "प्रणाली पहुँच",
     "tags": {
       "activeCount": "{{count, number}} सक्रिय",
       "active": "सक्रिय",
       "noneYet": "अहिलेसम्म छैन",
-      "noAccess": "{{count, number}} पहुँच छैन",
-      "notForRole": "तपाईंको भूमिकाका लागि देखाइँदैन"
+      "noAccess": "{{count, number}} पहुँच छैन"
     }
   },
   "tableHeaders": {
@@ -100,8 +72,7 @@
   },
   "sections": {
     "contactInfo": "सम्पर्क जानकारी",
-    "schoolAssignments": "विद्यालय नियुक्तिहरू",
-    "systemAccess": "प्रणाली पहुँच"
+    "schoolAssignments": "विद्यालय नियुक्तिहरू"
   },
   "fields": {
     "middleName": "बीचको नाम",
@@ -162,35 +133,6 @@
     "contractor": "ठेकेदार",
     "transportCrew": "यातायात कर्मचारी"
   },
-  "choices": {
-    "gender": {
-      "male": "पुरुष",
-      "female": "महिला",
-      "nonBinary": "नन-बाइनरी",
-      "preferNotToSay": "भन्न चाहन्न"
-    },
-    "addressType": {
-      "home": "घर",
-      "mailing": "पत्राचार",
-      "work": "कार्यालय",
-      "temporary": "अस्थायी"
-    },
-    "relationship": {
-      "spouse": "श्रीमान/श्रीमती",
-      "parent": "अभिभावक",
-      "sibling": "दाजुभाइ/दिदीबहिनी",
-      "child": "सन्तान",
-      "friend": "मित्र",
-      "other": "अन्य"
-    },
-    "employmentType": {
-      "fullTime": "पूर्ण समय",
-      "partTime": "आंशिक समय",
-      "contract": "करार",
-      "temporary": "अस्थायी",
-      "volunteer": "स्वयंसेवक"
-    }
-  },
   "wizard": {
     "steps": {
       "review": "समीक्षा र सिर्जना"
@@ -229,7 +171,6 @@
     "edit": "सम्पादन गर्नुहोस्",
     "more": "थप",
     "actions": "कार्यहरू",
-    "closeDrawer": "ड्रअर बन्द गर्नुहोस्",
     "updateStatus": "स्थिति अद्यावधिक गर्नुहोस्",
     "assignToSchool": "विद्यालयमा नियुक्त गर्नुहोस्",
     "addCredential": "प्रमाणपत्र थप्नुहोस्"
@@ -255,18 +196,11 @@
     "loading": "लोड हुँदै...",
     "none": "कुनै छैन",
     "yes": "हो",
-    "no": "होइन",
-    "additionalDetails": "थप विवरण..."
+    "no": "होइन"
   },
   "filters": {
     "label": "फिल्टरहरू",
-    "clearAll": "सबै हटाउनुहोस्",
-    "exportCsv": "CSV निर्यात गर्नुहोस्",
-    "role": "भूमिका",
-    "department": "विभाग"
-  },
-  "quickFilters": {
-    "all": "सबै"
+    "role": "भूमिका"
   },
   "export": {
     "headers": {
@@ -433,17 +367,14 @@
       "stats": {
         "sections": "सेक्सनहरू",
         "students": "विद्यार्थीहरू",
-        "capacity": "क्षमता",
-        "avgGrade": "औसत ग्रेड"
+        "capacity": "क्षमता"
       },
       "staff": "कर्मचारी",
       "students": "विद्यार्थीहरू",
-      "ratio": "अनुपात",
       "atSchool": "{{school}} मा",
       "table": {
         "course": "कोर्स",
         "enrolled": "भर्ना",
-        "avgGrade": "औसत ग्रेड",
         "section": "सेक्सन",
         "period": "पिरियड",
         "room": "कोठा"
@@ -523,7 +454,6 @@
     "action": "लगइन दिनुहोस्",
     "title": "{{name}} लाई लगइन दिनुहोस्",
     "body": "उहाँ {{email}} बाट साइन इन गर्नुहुन्छ। यो कार्यक्षेत्रमा त्यो इमेलको खाता पहिले नै छ भने त्यसलाई यो कर्मचारी रेकर्डसँग जोडिन्छ। नभए नयाँ खाता बनाएर निमन्त्रणा इमेल पठाइन्छ।",
-    "roles": "उहाँका हालका जिम्मेवारीका विद्यालय भूमिकाहरू पनि साथै आउँछन्।",
     "submit": "लगइन पठाउनुहोस्",
     "platformAccess": "प्लेटफर्म पहुँच",
     "hasLogin": "जोडिएको खाताबाट साइन इन गर्नुहुन्छ।",
@@ -605,7 +535,6 @@
     "working": "कार्यरत",
     "longLeave": "लामो बिदामा",
     "halfDay": "{{what}}, आधा दिन",
-    "backAfter": "{{date}} सम्म",
     "suspended": "निलम्बित",
     "left": {
       "terminated": "हटाइएको",
@@ -665,115 +594,44 @@
   },
   "staffList": {
     "phone": {
-      "summary": "{{n}} कर्मचारी · आज {{working}} काममा",
       "search": "नाम वा फोन",
-      "show": "देखाउनुहोस्",
-      "attention": "तपाईंले हेर्नुपर्ने",
-      "clear": "सबैलाई देखाउनुहोस्",
-      "flag": {
-        "leftlogin": "छोडिसकेका, तर अझै साइन-इन गर्न सक्ने",
-        "nologin": "अझै साइन इन गर्न सक्दैन",
-        "invited": "निमन्त्रणा पठाइएको, साइन-इन गरिएको छैन",
-        "noroom": "कक्षा नभएका शिक्षक",
-        "nophone": "फोन नम्बर छैन"
-      },
-      "familyHeader": "{{family}} · {{n}}",
-      "family": {
-        "teaching": "शिक्षक",
-        "leadership": "नेतृत्व",
-        "office": "कार्यालय",
-        "care": "हेरचाह र सहयोग"
-      },
-      "noSignIn": "साइन इन गर्न सक्दैन",
-      "signedHeader": "साइन इन गरेका · {{n}}",
-      "unknownHeader": "साइन इन थाहा छैन · {{n}}",
-      "invite": "निम्तो",
-      "inviteName": "{{name}} लाई निम्तो दिनुहोस्",
-      "remind": "सम्झाउनुहोस्",
-      "remindName": "{{name}} लाई सम्झाउनुहोस्",
-      "new": "नयाँ",
       "add": "थप्नुहोस्"
     },
     "title": "कर्मचारी",
     "error": "कर्मचारी सूची खुलेन",
     "retry": "फेरि प्रयास गर्नुहोस्",
-    "export": "निर्यात",
     "add": "कर्मचारी थप्नुहोस्",
     "loading": "कर्मचारी लोड हुँदैछ…",
     "leaveMissing": "बिदा पढ्न सकिएन, त्यसैले सबै आज कार्यरत देखिन्छन्।",
     "leaveUnknown": "बिदा लोड गर्न सकिएन।",
     "truncated": "यो विद्यालयमा एउटै दृश्यमा अटाउनेभन्दा धेरै कर्मचारी छन्। सूचीमा नभएकालाई खोज्नुहोस्।",
     "band": {
-      "label": "कर्मचारी एक नजरमा",
-      "onStaff": "कर्मचारी",
-      "onStaffBar": "{{working}} कार्यरत, {{away}} अनुपस्थित, {{suspended}} निलम्बित",
-      "everyone": "यहाँ काम गर्ने सबै",
-      "workingToday2": "आज काममा",
-      "noSchoolToday": "आज विद्यालय बन्द",
-      "ofOnStaff2": "{{n}} कर्मचारीमध्ये",
-      "leftThisYear_one": "यो वर्ष {{n}} जना छाडे",
-      "leftThisYear_other": "यो वर्ष {{n}} जना छाडे",
-      "seeAway": "को बिदामा छ हेर्नुहोस्",
-      "canSignIn": "{{n}} मध्ये साइन इन गर्न सक्ने",
-      "loginWhy": "हाजिरी लिन र अङ्क राख्न शिक्षकलाई लगइन चाहिन्छ"
+      "label": "कर्मचारी एक नजरमा"
     },
     "toolbar": {
       "search": "नाम, कर्मचारी ID, फोन वा इमेल",
       "sort": "क्रम",
       "sortName": "नाम",
-      "sortReady": "कम तयार",
-      "sortJoined": "नयाँ पहिले",
       "role": "भूमिका",
-      "anyRole": "कुनै पनि भूमिका",
-      "login": "लगइन",
-      "anyLogin": "कुनै पनि",
-      "sortLook": "पहिले हेर्नुपर्ने",
       "view": "दृश्य",
-      "list": "सूची",
-      "cards": "कार्ड"
-    },
-    "showing": {
-      "everyone": "सबै कर्मचारी देखाउँदै",
-      "what": "{{what}} देखाउँदै",
-      "match_one": "{{count, number}} मेल देखाउँदै",
-      "match_other": "{{count, number}} मेल देखाउँदै"
+      "list": "सूची"
     },
     "table": {
-      "caption": "यो विद्यालयका कर्मचारी",
-      "selectPage": "यो पृष्ठका सबै छान्नुहोस्",
       "select": "{{name}} छान्नुहोस्",
-      "person": "व्यक्ति",
-      "today": "आज",
-      "classrooms": "कक्षा",
-      "setUp": "तयारी",
-      "login": "लगइन"
+      "today": "आज"
     },
     "empty": {
       "none": "अहिलेसम्म कोही अभिलेखमा छैन",
       "filtered": "यी फिल्टरसँग कोही मिलेन",
       "clear": "फिल्टर हटाउनुहोस्",
-      "searched": "“{{q}}” सँग कोही मेल खाँदैन",
-      "tryAnother": "अर्को नाम खोज्नुहोस्, वा"
+      "searched": "“{{q}}” सँग कोही मेल खाँदैन"
     },
     "bulk": {
       "label": "छानिएका कर्मचारी",
-      "giveLogins_one": "{{count, number}} लगइन दिनुहोस्",
-      "giveLogins_other": "{{count, number}} लगइन दिनुहोस्",
-      "sending": "पठाउँदै…",
-      "export": "निर्यात",
       "sent_one": "{{count, number}} जनालाई लगइन पठाइयो",
       "sent_other": "{{count, number}} जनालाई लगइन पठाइयो",
       "failed_one": "{{names}} लाई पठाउन सकिएन",
-      "failed_other": "{{count, number}} जनालाई पठाउन सकिएन: {{names}}",
-      "selected": "{{n}} छानिए",
-      "message": "सन्देश",
-      "clear": "छनोट हटाउनुहोस्"
-    },
-    "key": {
-      "setUp": "तयारी",
-      "facts": "विवरण · भूमिका · लगइन · कक्षा (शिक्षक मात्र)",
-      "today": "आज",
-      "dates": "मिति वि.सं.मा, तल ई.सं."
+      "failed_other": "{{count, number}} जनालाई पठाउन सकिएन: {{names}}"
     },
     "row": {
       "noPhone": "फोन नम्बर छैन",
@@ -793,46 +651,18 @@
   "staffLook": {
     "label": "कर्मचारी छोटो विवरण",
     "close": "बन्द गर्नुहोस्",
-    "call": "{{name}} लाई फोन गर्नुहोस्",
     "email": "{{name}} लाई इमेल गर्नुहोस्",
     "openProfile": "पूरा प्रोफाइल खोल्नुहोस्",
     "changeStatus": "स्थिति बदल्नुहोस्",
-    "classrooms": "कक्षा",
     "years_one": "{{n}} वर्ष",
     "years_other": "{{n}} वर्ष",
     "months_one": "{{n}} महिना",
     "months_other": "{{n}} महिना",
-    "setUp": "तयारी",
-    "setUpCount": "तयारी · {{of}} मध्ये {{ready}}",
-    "waiting": "{{dates}} देखि बिदा मागेको, जवाफ पर्खिँदै",
-    "todo": {
-      "giveLogin": "{{name}} अझै साइन इन गर्न सक्नुहुन्न।",
-      "resendLogin": "{{name}} ले अहिलेसम्म लगइन गरेको छैन।",
-      "turnOffLogin": "{{name}} ले छाडिसक्नुभयो तर अझै लगइन गर्न सक्नुहुन्छ।",
-      "assignClassroom": "{{name}} को यो वर्ष कक्षा छैन।",
-      "addPhone": "फोन नम्बर अभिलेखमा छैन।",
-      "backToWorking": "{{name}} निलम्बित हुनुहुन्छ।",
-      "completeRecord": "अभिलेखमा जन्ममिति वा कर्मचारी आईडी छैन।"
-    },
     "do": {
       "giveLogin": "लगइन दिनुहोस्",
       "resendLogin": "फेरि पठाउनुहोस्",
-      "turnOffLogin": "लगइन बन्द गर्नुहोस्",
-      "assignClassroom": "कक्षा दिनुहोस्",
-      "addPhone": "फोन थप्नुहोस्",
-      "backToWorking": "काममा फर्काउनुहोस्",
-      "completeRecord": "अभिलेख पूरा गर्नुहोस्",
-      "findCover": "सट्टा खोज्नुहोस्"
+      "backToWorking": "काममा फर्काउनुहोस्"
     },
-    "classroomsLow": "कक्षा",
-    "students": "विद्यार्थी",
-    "leaveYear": "यो वर्षको बिदा",
-    "days_one": "{{n}} दिन",
-    "days_other": "{{n}} दिन",
-    "message": "सन्देश",
-    "statusIcon": "स्थिति बदल्नुहोस्",
-    "invitedAgo": "{{when}} निम्तो पठाइयो, अझै साइन इन गरेका छैनन्",
-    "cover": "{{name}} बिदामा हुँदा कक्षा हेर्ने कोही चाहिन्छ",
     "sent": "{{name}} लाई फेरि निम्तो पठाइयो",
     "sendFailed": "निम्तो पठाउन सकिएन"
   },
@@ -949,7 +779,6 @@
     },
     "summary": {
       "now": "आज र अर्को",
-      "awayUntil": "{{date}} सम्म {{what}} बिदामा।",
       "suspended": "निलम्बित। नफर्केसम्म लगइन बन्द छ।",
       "left": {
         "terminated": "{{date}} मा हटाइयो।",
@@ -972,7 +801,6 @@
       "phone": "फोन",
       "born": "जन्म",
       "joined": "सुरु",
-      "works": "काम गर्ने",
       "emergency": "आपतकालीन सम्पर्क",
       "none": "अभिलेखमा छैन"
     },
@@ -1335,12 +1163,10 @@
     },
     "rail": {
       "label": "के बन्छ",
-      "card": "कर्मचारी कार्ड",
       "noName": "नयाँ कर्मचारी",
       "noJob": "काम छानिएको छैन",
       "dayOne": "पहिलो दिनदेखि तयार",
       "record": "फोन र जन्ममितिसहितको अभिलेख",
-      "login": "आज लगइन पठाइन्छ",
       "theirEmail": "उहाँको इमेल",
       "cardHead": "{{school}} · कर्मचारी कार्ड",
       "photo": "फोटो पछि",
@@ -1471,13 +1297,9 @@
   },
   "peopleOverview": {
     "phone": {
-      "sections": "खण्डहरू",
-      "staffAttendance": "कर्मचारी हाजिरी",
       "add": "थप्नुहोस्"
     },
     "title": "व्यक्तिहरू",
-    "logins": "लगइन",
-    "loginBar": "{{active}} लगइन गर्छन्, {{invited}} निमन्त्रित, {{none}} लगइन छैन, {{disabled}} बन्द",
     "first": {
       "title": "यहाँ काम गर्नेहरूलाई थप्नुहोस्",
       "body": "शिक्षकबाट सुरु गर्नुहोस्: हाजिरी लिनुअघि उहाँहरूलाई लगइन र कक्षा चाहिन्छ। कार्यालय र सहयोगी कर्मचारी पछि थप्न सकिन्छ।"
@@ -1604,7 +1426,6 @@
     "thisMonth": "यो महिना",
     "awayToday": "आज अनुपस्थित",
     "thisMonthDays": "यो महिना",
-    "search": "नाम खोज्नुहोस्",
     "clearDay": "सबै दिन देखाउनुहोस्",
     "key": {
       "sick": "बिरामी",
@@ -1685,7 +1506,6 @@
       "alsoAway": "त्यतिबेला अरू अनुपस्थित",
       "nobodyElse": "यी दिनमा अरू कोही अनुपस्थित छैन।",
       "allDays": "यी सबै दिन",
-      "note": "उहाँलाई सन्देश",
       "reason": "अस्वीकारको कारण",
       "cancelReason": "रद्दको कारण",
       "waitingAsked": "पर्खँदै · {{when}} मागियो",

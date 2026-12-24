@@ -1,10 +1,17 @@
 /**
  * A v2 place's title and its one line under it (kit/shell.css .ph), drawn by
- * the page until the frame's top bar draws it.
+ * the page until the frame's top bar draws it. On a phone the bar already
+ * draws the title and the school, so the page adds only its line.
  */
 import type { ReactNode } from 'react'
+import { useIsPhone } from '@edforge/ui'
+import { SchoolLine } from '@/components/layout/SchoolLine'
+import { useTouchWide } from '@/hooks/useTouchWide'
 
 export function PageTitle({ title, line }: { title: ReactNode; line?: ReactNode }) {
+  const phone = useIsPhone()
+  const tablet = useTouchWide()
+  if (phone) return line ? <p className="mb-3 mt-0 text-phone-subhead leading-5.5 text-text-secondary">{line}</p> : null
   return (
     <div className="pb-5 pt-2">
       <h1
@@ -15,7 +22,8 @@ export function PageTitle({ title, line }: { title: ReactNode; line?: ReactNode 
       >
         {title}
       </h1>
-      {line && <p className="mb-0 mt-1 text-sm leading-6 text-text-secondary">{line}</p>}
+      {tablet && <SchoolLine />}
+      {line && <p className="mb-0 mt-1 text-sm leading-5 text-text-secondary">{line}</p>}
     </div>
   )
 }

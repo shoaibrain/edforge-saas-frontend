@@ -119,6 +119,7 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
     phone: {
       face,
       title: (r) => r.name,
+      href: (r) => `/people/staff/${encodeURIComponent(r.id)}`,
       sub: away
         ? (r) => (
             <>

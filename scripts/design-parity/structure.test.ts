@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { compareStructure, landmarks } from './structure.mjs'
+import { compareStructure, landmarks, motionDone, peopleFigure, peopleGap } from './structure.mjs'
 import calibration from './calibration.json'
 
 // jsdom lays nothing out: every element gets a visible box, so what is under test is which element is read.
@@ -81,6 +81,45 @@ describe('a face', () => {
   })
 })
 
+describe('a backdrop that is still fading in', () => {
+  /** A .32 backdrop read 100ms into its fade: the alpha is .10 until the animation ends. */
+  function fading(iterations = 1) {
+    document.body.innerHTML = '<main></main><div id="scrim" style="opacity: 0.31; background-color: rgba(0, 0, 0, 0.32)"></div>'
+    const scrim = document.getElementById('scrim')!
+    let over = () => {}
+    const finished = new Promise<void>((done) => { over = done })
+    const animation = {
+      playState: 'running',
+      effect: { getComputedTiming: () => ({ endTime: 320 * iterations }) },
+      finished,
+      finish() { this.playState = 'finished'; scrim.style.opacity = '1'; over() },
+    }
+    Document.prototype.getAnimations = () => [animation] as unknown as Animation[]
+    return { animation, scrim, alpha: () => 0.32 * Number(getComputedStyle(scrim).opacity) }
+  }
+  afterAll(() => { delete (Document.prototype as { getAnimations?: unknown }).getAnimations })
+
+  it('is read at its settled alpha, not mid-fade', async () => {
+    const { animation, alpha } = fading()
+    expect(alpha()).toBeCloseTo(0.1, 2)
+    setTimeout(() => animation.finish(), 40)
+    await motionDone()
+    expect(alpha()).toBeCloseTo(0.32, 2)
+  })
+
+  it('is jumped to its end when it outlasts the limit', async () => {
+    const { alpha } = fading()
+    await motionDone({ waitMs: 20 })
+    expect(alpha()).toBeCloseTo(0.32, 2)
+  })
+
+  it('does not wait for motion that never ends', async () => {
+    const { animation } = fading(Infinity)
+    await motionDone()
+    expect(animation.playState).toBe('running')
+  })
+})
+
 describe('a control whose spoken name is not the design’s', () => {
   const page = (name: string, words: string) => `<main><button aria-label="${name}">${words}<kbd>K</kbd></button></main>`
   const failed = (design: string, app: string) => compareStructure(read(design), read(app), calibration.structure).failed.map((c: { name: string }) => c.name)
@@ -97,4 +136,91 @@ describe('a control whose spoken name is not the design’s', () => {
   it('fails when the name does not say the words it shows', () => {
     expect(failed(design, page('Find anything', 'Search for a name'))).toContain('fixed words')
   })
+})
+
+describe('the scrolled phone title that opens a sheet', () => {
+  const title = `<span class="pl-t">${sized(15, 'Students')}</span>`
+  const design = (bar: string) => `<main></main><div class="${bar}"><span class="inl">${title}</span></div>`
+
+  it('reads the same as the design span or the app button', () => {
+    expect(roles(design('pbar pl-sub glassy'))).toEqual({ 15: 'button' })
+    expect(roles(`<main></main><button>${title}</button>`)).toEqual({ 15: 'button' })
+  })
+
+  it('leaves a title nobody can tap as text', () => {
+    expect(roles(design('pbar pl-sub'))).toEqual({ 15: 'text' })
+    expect(roles(design('pbar glassy'))).toEqual({ 15: 'text' })
+  })
+})
+
+describe('the leave figure on a leader’s People (edforge#2555)', () => {
+  const place = (word: string, figure?: number) =>
+    `<a href="#"${figure ? ` aria-label="${word}, ${figure} need you"` : ''}><span>${word}</span>${figure ? `<span class="sbcount">${figure}</span>` : ''}</a>`
+  // jsdom gives no computed type, and two looks of NaN never match.
+  const TYPE = '<style>a, span { font-family: Inter; font-size: 14px; font-weight: 400; font-style: normal; line-height: 18px; letter-spacing: 0px; color: rgb(0, 0, 0) }</style>'
+  const page = (people?: number, classes?: number) => `${TYPE}<main></main><aside>${place('People', people)}${place('Classes', classes)}</aside>`
+  const marks = (html: string) => {
+    const full = read(html)
+    return { ...full, peopleFigure: peopleFigure() }
+  }
+  const bare = (html: string) => {
+    read(html)
+    peopleFigure('hide')
+    const out = landmarks([])
+    peopleFigure('restore')
+    return out
+  }
+  const failed = (design: object, app: object) => compareStructure(design, app, calibration.structure).failed.map((c: { name: string }) => c.name)
+  /** What parity.spec does. */
+  const judge = (persona: string, designPage: string, appPage: string) => {
+    const app = marks(appPage)
+    const full = marks(designPage)
+    return failed(peopleGap(persona, full.peopleFigure, app.peopleFigure) ? bare(designPage) : full, app)
+  }
+
+  it('is excused when a leader’s app page has none', () => {
+    for (const persona of ['admin', 'principal', 'vp']) expect(judge(persona, page(3), page())).toEqual([])
+  })
+
+  it('still fails when the figure is wrong', () => {
+    expect(judge('admin', page(3), page(2))).toEqual(['People figure'])
+  })
+
+  it('excuses no one else and no other figure', () => {
+    expect(judge('teacher', page(3), page())).toContain('navigation names')
+    expect(judge('admin', page(3, 1), page())).toContain('navigation names')
+    expect(judge('admin', page(), page(3))).toContain('navigation names')
+  })
+
+  it('leaves the design page as it was', () => {
+    read(page(3))
+    const before = document.body.innerHTML
+    peopleFigure('hide')
+    expect(peopleFigure()).toBeNull()
+    peopleFigure('restore')
+    expect(document.body.innerHTML).toBe(before)
+  })
+})
+
+describe('the phone bar’s title', () => {
+  // jsdom gives no computed type, and two looks of NaN never match.
+  const TYPE = '<style>span, p { font-family: Inter; font-size: 14px; font-weight: 400; font-style: normal; line-height: 18px; letter-spacing: 0px; color: rgb(0, 0, 0) }</style>'
+  const page = (bar: string) => `${TYPE}<main><p>Body</p>${bar}</main>`
+  const title = (opacity: number) => `<div style="opacity: ${opacity}"><span style="font-size: 17px">Students</span></div>`
+  const failed = (design: string, app: string) => compareStructure(read(design), read(app), calibration.structure).failed.map((c: { name: string }) => c.name)
+
+  it('is not counted while nobody can see it', () => {
+    expect(failed(page(''), page(title(0)))).toEqual([])
+    expect(failed(page(title(0)), page(''))).toEqual([])
+  })
+
+  it('counts once it is on screen', () => {
+    expect(failed(page(''), page(title(1)))).toContain('text styles')
+  })
+})
+
+it('still fails a dock label whose line height differs', () => {
+  const dock = (leading: number) => `<style>a span { font-family: Inter; font-size: 14px; font-weight: 600; font-style: normal; line-height: ${leading}px; letter-spacing: 0px; color: rgb(0, 0, 0) }</style><main></main><nav class="dock"><a href="#"><span>Today</span></a></nav>`
+  expect(compareStructure(read(dock(14)), read(dock(14)), calibration.structure).failed).toEqual([])
+  expect(compareStructure(read(dock(14)), read(dock(20)), calibration.structure).failed.map((c: { name: string }) => c.name)).toContain('text styles')
 })

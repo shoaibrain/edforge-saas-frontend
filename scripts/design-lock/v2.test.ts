@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { build } from './v2.mjs'
-import { compareMap } from './map-check.mjs'
+import { asProblems, compareMap } from './map-check.mjs'
 
 /** A two-place design checkout: one approved view with two states and two personas, one parked view. */
 function design() {
@@ -156,5 +156,22 @@ describe('design 2 lock and map (v2.mjs)', () => {
     const added = copy()
     added.screens['made-up'] = { ...map.screens['shell-today-today'] }
     expect(compareMap(map, added)).toEqual(['made-up: not a capture of the locked design'])
+  })
+})
+
+describe('"as" judges a state as other personas, each with its own status', () => {
+  const personas = { admin: 'TenantAdmin', principal: 'Principal' }
+  it('takes personas of map.json on a state that is not default', () => {
+    expect(asProblems('x--offline', { persona: 'admin', state: 'offline', as: { principal: 'mapped' } }, personas)).toEqual([])
+    expect(asProblems('x--offline', { persona: 'admin', state: 'offline' }, personas)).toEqual([])
+  })
+  it('refuses a list, a default state, an unknown or own persona and an unknown status', () => {
+    expect(asProblems('x--offline', { persona: 'admin', state: 'offline', as: ['principal'] }, personas)).toEqual(['x--offline: as must map each persona to its status'])
+    expect(asProblems('x', { persona: 'admin', state: 'default', as: { principal: 'mapped' } }, personas)).toEqual([expect.stringMatching(/as is for a state/)])
+    expect(asProblems('x--offline', { persona: 'admin', state: 'offline', as: { nobody: 'mapped', admin: 'done' } }, personas)).toEqual([
+      'x--offline: as names nobody, which is not a persona in map.json',
+      'x--offline: as names admin, the capture\'s own persona',
+      'x--offline: as gives admin the status "done"',
+    ])
   })
 })
