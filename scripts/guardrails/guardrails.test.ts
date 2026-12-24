@@ -15,10 +15,12 @@ import {
   findRollWording,
   findSlopTags,
   findTertiaryOnTertiary,
+  findPersonData,
   findWelcomeBanners,
   hasDisplayClass,
   isColourValue,
   isCountryBranch,
+  isPersonDataScope,
   isReactSpringSpecifier,
   isRowOrControl,
   isUppercaseMicroLabel,
@@ -383,5 +385,43 @@ describe('Ed-Fi typed data (edfi/local-dto)', () => {
 
   it('accepts a reviewed exception naming the backend ask', () => {
     expect(dto('// guardrail-allow edfi/local-dto: #2200 Q14\nexport interface CloseSectionResponse { ok: boolean }')).toEqual([])
+  })
+})
+
+describe('privacy/person-data', () => {
+  // Built from parts so this file holds no value the rule would flag.
+  const mobile = '98' + '17263540'
+  const id = '7310' + '48562719' + '3846'
+  const mail = 'pat.lee@' + 'mailhost.org'
+  const nanp = '(303) 816' + '-4729'
+
+  it('flags an id-like number, a phone number and an email on an ordinary domain', () => {
+    expect(findPersonData(`{ emisStudentId: '${id}' }`)).toEqual([`id-like number ${id}`])
+    expect(findPersonData(`phone: '${mobile}'`)).toEqual([`phone number ${mobile}`])
+    expect(findPersonData(`phone: '+977-${mobile}'`)).toEqual([`phone number ${mobile}`])
+    expect(findPersonData(`call ${nanp}`)).toEqual([`phone number ${nanp}`])
+    expect(findPersonData(`email: '${mail}'`)).toEqual([`email ${mail}`])
+    expect(findPersonData(`number: 'S-${id}'`)).toEqual([`id-like number ${id}`])
+    expect(findPersonData(`number: 'ARS-2026-${id}'`)).toEqual([`id-like number ${id}`])
+    expect(findPersonData(`number: '2026-${id}'`)).toEqual([`id-like number ${id}`])
+  })
+
+  it('leaves the last part of a UUID alone', () => {
+    expect(findPersonData(`'7d4a1f9e-2b3c-4d5e-8f60-${'3246' + '92236306'}'`)).toEqual([])
+  })
+
+  it('passes invented filler numbers and reserved or own domains', () => {
+    for (const ok of ['1000000010000043', '9800000000', '9841000001', '9801112223', '(303) 555-0147', '1234567890123'])
+      expect(findPersonData(`'${ok}'`)).toEqual([])
+    for (const ok of ['asha@school.example', 'a@b.test', 'x@alderridge.example', 'admin@e2e.edforge.local', 'o@example.ie', 'success@simulator.amazonses.com'])
+      expect(findPersonData(`'${ok}'`)).toEqual([])
+    expect(findPersonData(`lucide-react@0.468.0(react@19.2.5)`)).toEqual([])
+  })
+
+  it('reads tests, fixtures, seeds, mocks, test, golden and dev pages, e2e and docs, and not shipped source', () => {
+    for (const p of ['apps/x/src/a.test.tsx', 'apps/x/src/__tests__/a.ts', 'test-utils/fixtures/s.ts', 'e2e/tests/a.spec.ts', 'docs/a.md', 'scripts/seed-school.mjs', 'README.md', 'apps/shell/src/test/personas.ts', 'apps/shell/src/pages/_golden/staff.tsx', 'apps/shell/src/pages/dev/import/fixture.ts', 'apps/x/src/lib/mock-data.ts', 'apps/x/src/sampleRoster.tsx'])
+      expect(isPersonDataScope(p)).toBe(true)
+    for (const p of ['apps/x/src/page.tsx', 'packages/ui/src/index.ts', 'pnpm-lock.yaml', 'docs/shot.png'])
+      expect(isPersonDataScope(p)).toBe(false)
   })
 })
