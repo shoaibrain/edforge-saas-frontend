@@ -31,7 +31,7 @@ export function StudentWeek({ studentId, schoolId, academicYearId }: { studentId
         (weekday) => weekdayName(weekday, i18n.language, 'short'),
         (time) => localDigits(periodClockLabel(time, i18n.language), i18n.language),
       ),
-    [sections.data, periods.data, days, t, i18n.language],
+    [sections.data, periods.data, days, i18n.language],
   )
   if (week.cells.length === 0) return null
   const title = t('studentProfile.week.title')

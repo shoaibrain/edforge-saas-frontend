@@ -48,6 +48,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     useStudentFamily: (_s: string, id: string | null) => ({ data: id ? { family: null, siblings: [] } : undefined, isLoading: false }),
     useFamiliesMembers: () => [],
     useSchoolFamilies: (...args: unknown[]) => (h.familiesArgs.push(args), { data: [] }),
+    useLoadSchoolFamilies: () => () => {},
     useFeeStructures: () => ({ data: [{ id: 'tui', frequency: 'monthly' }] }),
     useInvoice: () => ({ data: undefined }),
     useSchoolPaymentHistory: (...args: unknown[]) => (h.historyArgs.push(args), { data: [] }),
