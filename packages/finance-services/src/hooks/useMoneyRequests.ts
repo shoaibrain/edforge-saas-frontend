@@ -1,8 +1,8 @@
 /**
  * Money that waits for the principal: a credit note, voiding an invoice or an
- * earlier day's payment, and a payment plan (edforge #2357). The office asks,
- * the principal decides, and nothing a family owes changes until then. Refunds
- * keep their own request (`useRefundRequests`). Who may ask or decide is
+ * earlier day's payment, a payment plan, a returned check, and a new or larger
+ * discount (edforge #2357). The office asks, the principal decides, and nothing
+ * a family owes changes until then. Refunds keep their own request (`useRefundRequests`). Who may ask or decide is
  * `usePersonas` in @edforge/abac; the server checks again.
  *
  * The server gets the requests in its next release, behind the school switch
@@ -10,21 +10,22 @@
  * no request and no job that asks for one.
  *
  * The types marked "copy" are the one local copy of edforge PR 2469 at
- * 9b4968b2beadb06082ca66e5798b655e31b4bd8e. `unpublished-types.test.ts` fails
+ * 0893127c71d154dbf662eec31461caef668ae270. `unpublished-types.test.ts` fails
  * when @aibrains/shared-types has them: import those and delete these.
  */
 import { useState } from 'react'
-import type { CreateCreditNoteDto, CreateInstalmentPlanDto, FinanceApprovalItem, FinanceApprovalsResponse, InstalmentPlanView } from '@aibrains/shared-types'
+import type { CreateCreditNoteDto, CreateDiscountRuleDto, CreateInstalmentPlanDto, FinanceApprovalItem, FinanceApprovalsResponse, InstalmentPlanView, UpdateDiscountRuleDto } from '@aibrains/shared-types'
 import { apiGet, apiPost } from '@edforge/api-client'
 import { given, metaFor, seg, useKindPages, useKindRead, useKindWrite, type Access, type Id, type ListPage } from '@edforge/api-client/hooks'
 import { IdempotencyKeys } from '@edforge/api-client/idempotency'
 import type { CreditNoteReasonCode } from './useCreditNoteReasons'
 import { creditNoteKeys } from './useCreditNotes'
+import { discountRuleKeys } from './useDiscountRules'
 import { ledgerAuditKeys } from './useLedgerAudit'
 import { paymentKeys } from './usePayments'
 
 /** Copy. */
-export type MoneyRequestKind = 'credit_note' | 'invoice_void' | 'payment_void' | 'instalment_plan'
+export type MoneyRequestKind = 'credit_note' | 'invoice_void' | 'payment_void' | 'instalment_plan' | 'cheque_bounce' | 'discount_rule' | 'discount_rule_change'
 /** Copy. `approving` lasts while an approval is being carried out. */
 export type MoneyRequestStatus = 'pending' | 'approving' | 'approved' | 'declined' | 'withdrawn'
 
@@ -35,13 +36,13 @@ export interface MoneyRequestRecord {
   kind: MoneyRequestKind
   status: MoneyRequestStatus
   reason: string
-  /** The payment, what the invoice still asks, or the plan's total. */
+  /** The payment, what the invoice still asks, the plan's total, or a fixed discount's value. 0 for a percentage discount: show its `details` instead. */
   amount: number
   currency: string
   studentIds: string[]
-  /** The invoice or payment to void. A new credit note or plan has none. */
+  /** The invoice, payment or discount it changes. Anything new has none. */
   targetId?: string
-  /** The credit note or plan as it was asked for. */
+  /** The credit note, plan or discount as it was asked for. */
   details?: Record<string, unknown>
   requestedBy: string
   requestedAt: string
@@ -49,7 +50,7 @@ export interface MoneyRequestRecord {
   decidedAt?: string
   approvalNotes?: string
   declineReason?: string
-  /** What the approval made: the credit note, cancelled invoice, voided payment or plan. */
+  /** What the approval made or changed. */
   resultId?: string
   updatedAt: string
 }
@@ -60,6 +61,11 @@ export type MoneyAsk = { reason: string } & (
   | { kind: 'invoice_void'; invoiceId: string }
   | { kind: 'payment_void'; paymentId: string }
   | { kind: 'instalment_plan'; plan: CreateInstalmentPlanDto }
+  /** `reason` is the bank's reason. */
+  | { kind: 'cheque_bounce'; paymentId: string }
+  | { kind: 'discount_rule'; discountRule: CreateDiscountRuleDto }
+  /** Only a change that gives more off, or switches the discount back on, needs asking. */
+  | { kind: 'discount_rule_change'; discountRuleId: string; discountRuleChange: UpdateDiscountRuleDto }
 )
 
 /** Copy: a plan the principal approved waits for the family to agree before it starts. */
@@ -106,7 +112,7 @@ const plans = (schoolId: Id) => `${school(schoolId)}/instalment-plans`
 /** An approval makes the change itself, so everything a family owes may have moved. */
 const touched = (schoolId: Id) => [
   ['money-requests', schoolId], moneyRequestKeys.approvals(schoolId), ['approvals-inbox', schoolId], ['payment-plans', schoolId],
-  creditNoteKeys.all, paymentKeys.all, ledgerAuditKeys.all,
+  creditNoteKeys.all, paymentKeys.all, discountRuleKeys.all, ledgerAuditKeys.all,
 ]
 
 export function useMoneyRequests(schoolId: Id, { status, kind, canRead }: Access & MoneyRequestFilters = {}) {

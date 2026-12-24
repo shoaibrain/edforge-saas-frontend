@@ -4,7 +4,7 @@
  * @edforge/abac; the server checks again.
  *
  * The types marked "copy" are the one local copy of edforge PR 2470 at
- * d0eaaec2524ac06eaea7906d704c6846f8198129. `unpublished-types.test.ts` fails
+ * 1cc17f41cac847a31d4e9f123de38033bea63b6b. `unpublished-types.test.ts` fails
  * when @aibrains/shared-types has them: import those and delete these.
  */
 import { useState } from 'react'

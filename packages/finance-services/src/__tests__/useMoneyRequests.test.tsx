@@ -75,6 +75,16 @@ describe('asking', () => {
   })
 })
 
+it.each<MoneyAsk>([
+  { kind: 'cheque_bounce', paymentId: 'p1', reason: 'Not enough money in the account' },
+  { kind: 'discount_rule_change', discountRuleId: 'd1', discountRuleChange: { isActive: true }, reason: 'Back for this term' },
+])('asks for a $kind with only its own fields', async (ask) => {
+  post.mockResolvedValue({ id: 'r1', status: 'pending' })
+  const { result } = mount(() => useAskForMoneyChange('s1'))
+  await act(() => result.current.mutateAsync(ask))
+  expect(post.mock.calls[0]?.slice(0, 2)).toEqual([`${base}/money-requests`, { ...ask, idempotencyKey: keyOf(0) }])
+})
+
 describe('deciding', () => {
   it.each([
     ['approve', useApproveMoneyRequest, { notes: 'Agreed' }],
@@ -83,7 +93,7 @@ describe('deciding', () => {
   ] as const)('%s, then reads again everything it may have changed', async (step, use, body) => {
     post.mockResolvedValue({ id: 'r1' })
     const { result, client } = mount(() => use('s1'))
-    const reads = [['money-requests', 's1', 'record', 'r1'], ['finance-approvals', 's1'], ['approvals-inbox', 's1'], ['payment-plans', 's1', 'st1'], ['credit-notes', 'x'], ['payments', 'x']]
+    const reads = [['money-requests', 's1', 'record', 'r1'], ['finance-approvals', 's1'], ['approvals-inbox', 's1'], ['payment-plans', 's1', 'st1'], ['credit-notes', 'x'], ['payments', 'x'], ['discount-rules', 'x']]
     for (const key of reads) client.setQueryData(key, {})
     await act(() => result.current.mutateAsync({ requestId: 'r1', ...body } as never))
     expect(post.mock.calls[0]?.slice(0, 2)).toEqual([`${base}/money-requests/r1/${step}`, body])

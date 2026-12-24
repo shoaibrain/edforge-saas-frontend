@@ -4,7 +4,7 @@
  * offer only the reasons the app already has.
  *
  * The types are the one local copy of edforge PR 2463 at
- * 4121f94350d8f22f1600bc03d5e5353fa30c7580. `unpublished-types.test.ts` fails
+ * f7c7c233d51dcb002b4839ada3bfe0f2d5815c73. `unpublished-types.test.ts` fails
  * when @aibrains/shared-types has them: import those and delete these.
  */
 import type { CreateCreditNoteDto } from '@aibrains/shared-types'
