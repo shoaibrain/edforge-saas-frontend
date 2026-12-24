@@ -110,7 +110,7 @@ export default function FacesGolden() {
       {taskBar ? (
         sub
       ) : (
-        <div className={cn('flex items-center gap-4', desktop && 'mb-5')}>
+        <div className={cn('flex items-end gap-4', desktop && 'mb-5')}>
           <div className="min-w-0 flex-1">
             <h1
               className={cn(
