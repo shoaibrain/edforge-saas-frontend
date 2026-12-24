@@ -387,7 +387,7 @@ const CRITICAL = new Set([
   'title font', 'section heading font', 'column header font', 'row text font', 'page ground',
   'filled buttons', 'filled button names', 'breadcrumb', 'breadcrumb shows an id', 'navigation entries', 'navigation names',
   'columns', 'presets', 'tabs in the page', 'segments', 'sheets', 'cards on the page', 'section headings', 'fixed words',
-  'text styles', 'surface styles', 'icon styles', 'looks outside rows', 'row pitch', 'People figure',
+  'text styles', 'surface styles', 'icon styles', 'looks outside rows', 'row pitch', 'place figure',
 ])
 
 /** What one multiset has that the other lacks, both ways, for a readable finding. */
@@ -452,8 +452,8 @@ export function compareStructure(d, r, opt) {
   if (r.crumbIds.length) check('breadcrumb shows an id', false, 'names', say(r.crumbIds))
   check('navigation entries', d.nav === r.nav, d.nav, r.nav)
   counted('navigation names', d.navLabels, r.navLabels)
-  // Numbers in names are data, so the one figure a leader acts on is compared by itself.
-  if (d.peopleFigure != null && r.peopleFigure != null) check('People figure', d.peopleFigure === r.peopleFigure, d.peopleFigure, r.peopleFigure)
+  // Numbers in names are data, so the one figure a role acts on is compared by itself.
+  if (d.figure != null && r.figure != null) check('place figure', d.figure === r.figure, d.figure, r.figure)
   check('filled buttons', d.filled === r.filled, d.filled, r.filled)
   if (d.filled === r.filled) counted('filled button names', d.filledLabels, r.filledLabels)
   if (d.tabs.length || r.tabs.length) counted('tabs in the page', d.tabs, r.tabs)
@@ -547,24 +547,29 @@ export const flattenFaces = () => {
   }
 }
 /**
- * The one known gap the judge excuses: the leave figure on a leader's People.
- * The app draws it only once the frame can get it from a combined count
- * (edforge#2555), so a page opened directly has none. Excused only when it is
- * absent; a figure that differs, and every other missing one, still fails.
+ * The known gaps the judge excuses: the figure on a leader's People (leave
+ * waiting) and on a teacher's Classes (not yet marked). The app draws each only
+ * from what a page has already read, until the frame can get it from a combined
+ * count (edforge#2555), so a page opened directly has none. Excused only when it
+ * is absent; a figure that differs, and every other missing one, still fails.
  */
-export const PEOPLE_GAP = "the leave figure on a leader's People (edforge#2555)"
+export const FIGURE_GAPS = 'figures the frame has no count for yet (edforge#2555)'
 const LEADERS = ['admin', 'principal', 'vice-principal', 'vp']
-export const peopleGap = (persona, design, app) => LEADERS.includes(persona) && design != null && app == null
+export const figureGap = (persona) => {
+  if (persona === 'teacher') return { place: 'Classes', known: "the not-marked figure on a teacher's Classes (edforge#2555)" }
+  return LEADERS.includes(persona) ? { place: 'People', known: "the leave figure on a leader's People (edforge#2555)" } : null
+}
+export const excusedFigure = (persona, design, app) => !!figureGap(persona) && design != null && app == null
 
 /**
- * The figure on the People place, or null. `hide` takes it and the name that says
- * it off the page so the rest can be compared without it; `restore` puts both
- * back. Self-contained (it is serialized).
+ * The figure on a place, or null. `hide` takes it and the name that says it off
+ * the page so the rest can be compared without it; `restore` puts both back.
+ * Self-contained (it is serialized).
  */
-export const peopleFigure = (mode) => {
+export const placeFigure = ({ place, mode }) => {
   if (mode === 'restore') {
-    for (const undo of window.__peopleGap ?? []) undo()
-    window.__peopleGap = []
+    for (const undo of window.__figureGap ?? []) undo()
+    window.__figureGap = []
     return null
   }
   const BADGE = '.sbcount, .dbadge, [data-sidebar-badge], [data-dock-badge]'
@@ -572,11 +577,11 @@ export const peopleFigure = (mode) => {
     const entry = badge.closest('a, button')
     const rest = entry?.cloneNode(true)
     rest?.querySelectorAll(BADGE).forEach((b) => b.remove())
-    return rest?.textContent.trim() === 'People' && badge.getBoundingClientRect().width > 0 ? [{ entry, badge }] : []
+    return rest?.textContent.trim() === place && badge.getBoundingClientRect().width > 0 ? [{ entry, badge }] : []
   })
   const figure = found[0]?.badge.textContent.trim() ?? null
   if (mode === 'hide') {
-    window.__peopleGap = found.map(({ entry, badge }) => {
+    window.__figureGap = found.map(({ entry, badge }) => {
       const name = entry.getAttribute('aria-label')
       const next = badge.nextSibling
       const parent = badge.parentNode
