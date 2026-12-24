@@ -48,7 +48,9 @@ function build(d: Drawn) {
     schoolAddress: '240 Linden Street, Ridgeton', schoolPhone: '(970) 555-0145', paidDate: d.day, amount, currency, gateway: d.gateway, paidBy: name(by),
     lineItems: d.lines.map(([description, total]) => ({ description, amount: total, quantity: 1, discount: 0, taxAmount: 0, total })),
   } as Receipt
-  return { payment, receipt }
+  // Only what the receipt reads of its bill: the number, and that nothing is left on it.
+  const invoice = { id: invoiceId, invoiceNumber: d.invoice, amountDue: 0, studentId: s.id, studentName: name(s), schoolId: SCHOOL }
+  return { payment, receipt, invoice }
 }
 
 export const DRAWN_RECEIPTS = DRAWN.map(build)

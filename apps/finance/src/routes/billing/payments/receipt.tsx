@@ -9,16 +9,17 @@
  * Asking and deciding follow `lib/money/rights.ts`: they show only while the
  * server holds money requests (`finMoneyApprovals`).
  */
-import { useState, type ReactNode } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { useNavigate, useParams } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Printer, Share } from 'lucide-react'
+import { AlertCircle, Check, Printer, Share, WifiOff } from 'lucide-react'
 import { usePersonas, useFinanceFlag } from '@edforge/abac'
 import { apiGet } from '@edforge/api-client'
 import { useDockPlace, useFramePage, type DockJobAction } from '@edforge/config/dock-place'
+import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, ErrorState, InlineAlert, NoAccess, Skeleton, useIsPhone, useOnlineStatus } from '@edforge/ui'
+import { Avatar, ErrorState, NoAccess, Skeleton, cn, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import {
   useApproveRefund,
   useAskForMoneyChange,
@@ -66,10 +67,29 @@ export default function FinanceReceiptPage() {
   const receipt = usePaymentReceipt(paymentId, schoolId)
   const payment = usePayment(paymentId, schoolId)
   useFramePage()
+  usePushedPhoneScreen()
 
   if (receipt.isLoading || receipt.isPending || payment.isLoading) return <Loading />
   if (!receipt.data || !payment.data) return <Failed error={receipt.error ?? payment.error} onRetry={() => void Promise.all([receipt.refetch(), payment.refetch()])} />
   return <ReceiptView schoolId={schoolId ?? ''} receipt={receipt.data} payment={payment.data} />
+}
+
+/** A receipt is one level down: on a phone the shell draws no bar above it, and the dock carries the way back. */
+function usePushedPhoneScreen() {
+  const { t } = useTranslation('payments')
+  const title = t('receiptPage.theReceipt')
+  useLayoutEffect(() => publishPhoneChrome({ chrome: 'pushed', title, hideTabBar: false }).release, [title])
+}
+
+/** The lines of one bill in a sentence, the words they share said once: "January tuition and residence fee". */
+function billedFor(lines: readonly string[], lang: string): string {
+  const list = (words: readonly string[]) => new Intl.ListFormat(lang).format(words)
+  if (lines.length < 2) return lines.join('')
+  for (const gap of [', ', ' ']) {
+    const head = lines[0].slice(0, lines[0].indexOf(gap))
+    if (head && lines.every((l) => l.startsWith(head + gap))) return head + gap + list(lines.map((l) => l.slice(head.length + gap.length)))
+  }
+  return list(lines)
 }
 
 function Loading() {
@@ -165,6 +185,14 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
   const mine = !!waiting && canWithdraw
   const deciding = !!waiting && decides(right('refund')) && !mine
 
+  const askedWhen = waiting
+    ? k('askedWhen', {
+        date:
+          calendar === 'bs' ? dayLabel(waiting.createdAt, calendar, lang) : new Intl.DateTimeFormat('en-US', { timeZone: settings.timezone, month: 'short', day: 'numeric' }).format(new Date(waiting.createdAt)),
+        time: new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { timeZone: settings.timezone, hour: 'numeric', minute: '2-digit' }).format(new Date(waiting.createdAt)),
+      })
+    : ''
+
   const printJob: DockJobAction = { onPress: print, icon: Printer, style: 'quiet' }
   useDockPlace({
     shape: 'record',
@@ -202,7 +230,6 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
   const refundRight = right('refund')
   const refundMode = !canRefund(payment) || waiting ? null : decides(refundRight) ? 'do' : refundRight === 'ask' && askLive ? 'ask' : null
 
-  const goPayments = () => void navigate({ to: '/payments' })
   const paper = (
     <ReceiptPaper
       label={k('theReceipt')}
@@ -223,7 +250,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
       }
       lines={receipt.lineItems.map((l) => ({ label: l.description, amount: money(l.total).replace(/^\D+/, '') }))}
       totalLabel={k('total')}
-      total={money(receipt.amount)}
+      total={money(receipt.amount).replace(/^\$\s/, '$')}
       words={[words, reference ? k('methodNo', { method, number: reference }) : method].join(' · ')}
       receivedBy={receivedBy ? k('receivedBy', { name: receivedBy }) : undefined}
     />
@@ -235,50 +262,50 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
   const main = (
     <div className="min-w-0">
       <div className="mt-1 flex items-center gap-2.5">
-        <span
-          className={
-            reversed
-              ? 'inline-flex h-6 items-center rounded-md bg-background-tertiary px-2 text-xs font-semibold text-text-secondary'
-              : 'inline-flex h-6 items-center gap-1 rounded-md bg-state-success-bg px-2 text-xs font-semibold text-state-success-fg'
-          }
-        >
-          {status === 'completed' && <span aria-hidden="true">✓</span>}
+        <span className="rcp-badge" data-tone={reversed ? undefined : 'paid'}>
+          {status === 'completed' && <Check aria-hidden="true" size={14} strokeWidth={2.25} />}
           {statusWord}
         </span>
-        <span className="text-phone-footnote text-text-secondary">{[number, shortDay, time].filter(Boolean).join(' · ')}</span>
+        <span className="rcp-sub">{[number, shortDay, time].filter(Boolean).join(' · ')}</span>
       </div>
-      <div className="mt-2.5 text-phone-footnote text-text-secondary">
+      <div className="rcp-sub mt-2.5">
         {status === 'refunded' && lastRefund
           ? k('refundedBy', { method, date: dayLabel(lastRefund.refundedAt ?? lastRefund.createdAt, calendar, lang) })
           : status === 'cancelled'
             ? k('voided')
             : k('receivedByMethod', { method })}
       </div>
-      <div
-        className={
-          /* allow-arbitrary-spacing: the amount is drawn at 40px (.f-hero); the type scale has no 40 */
-          'font-[family-name:var(--font-display)] text-[40px] font-bold leading-11 tracking-[-0.02em] tabular-nums'
-        }
-      >
-        <small className="mr-1 text-lg font-semibold tracking-normal text-text-secondary">{symbol}</small>
+      <span className="rcp-hero rcp-display">
+        <small>{symbol}</small>
         {figure.slice(symbol.length)}
-      </div>
+      </span>
 
       {!online && (
-        <InlineAlert variant="neutral" className="mt-3" title={k('offline')}>
-          {k('offlineDetail')}
-        </InlineAlert>
+        <div className="rcp-note" role="status">
+          <WifiOff aria-hidden="true" size={20} strokeWidth={1.75} />
+          <span>
+            <b>{k('offline')}</b> {k('offlineDetail')}
+          </span>
+        </div>
       )}
       {undelivered && (
-        <InlineAlert variant="warning" className="mt-3" title={k('undelivered')}>
-          {k('undeliveredDetail', { name: payer })}
-        </InlineAlert>
+        <div className="rcp-note" data-tone="error" role="alert">
+          <AlertCircle aria-hidden="true" size={20} strokeWidth={1.75} />
+          <div>
+            <b>{k('undelivered')}</b>
+            <p>{k('undeliveredDetail', { name: payer })}</p>
+          </div>
+        </div>
       )}
       {waiting && (
         <RefundWaiting
           title={deciding ? k('waitsForYou') : k('waitsFor', { name: approver })}
-          what={k('waitingWhat', { amount: money(waiting.amount), name: payer, method, why: waiting.reason })}
-          note={deciding ? k('approveNote', { asker, name: payer }) : k('waitingNote', { asker: mine ? k('you') : asker, name: approver })}
+          what={
+            <>
+              <b>{k('amountBack', { amount: money(waiting.amount).replace(/^\$\s/, '$') })}</b> {k('waitingWhat', { name: payer, method, why: waiting.reason })}
+            </>
+          }
+          note={deciding ? k('approveNote', { asker, name: payer, when: askedWhen }) : k('waitingNote', { asker: mine ? k('you') : asker, name: approver, when: askedWhen })}
           approveLabel={k('approveAmount', { amount: money(waiting.amount) })}
           onApprove={deciding ? approveWaiting : undefined}
           onDecline={deciding ? () => setDeclining(true) : undefined}
@@ -305,7 +332,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
             <Row
               key={share.invoiceId ?? `previous-${share.studentId}`}
               title={share.kind === 'previous' ? k('previousDues') : (single && invoice?.invoiceNumber) || share.invoiceNumber || receipt.invoiceNumber}
-              sub={single ? [new Intl.ListFormat(lang).format(receipt.lineItems.map((l) => l.description)), settled ? k('nowPaid') : null].filter(Boolean).join(' · ') : share.studentName}
+              sub={single ? [billedFor(receipt.lineItems.map((l) => l.description), lang), settled ? k('nowPaid') : null].filter(Boolean).join(' · ') : share.studentName}
               value={money(share.amount).replace(/^\D+/, '')}
               href={share.invoiceId ? `/finance/invoices/${share.invoiceId}` : `/finance/accounts/${share.studentId}`}
               onPress={() =>
@@ -318,20 +345,20 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
         })}
       </Section>
 
-      {(refundMode || voidMode) && online && (
+      {(refundMode || voidMode) && (
         <Section heading={k('wrong')}>
           {refundMode && (
             <DangerRow
               title={refundMode === 'ask' ? k('askRefund') : k('refund')}
               sub={refundMode === 'ask' ? k('askRefundDetail', { name: approver }) : k('refundDetail')}
-              onPress={() => setRefunding(refundMode)}
+              onPress={() => (online ? setRefunding(refundMode) : toast(k('offlineDetail')))}
             />
           )}
           {voidMode && (
             <DangerRow
               title={voidMode === 'ask' ? k('askVoid') : k('void')}
               sub={voidMode === 'ask' ? k('askVoidDetail', { name: approver }) : k('voidDetail')}
-              onPress={() => setVoiding(voidMode)}
+              onPress={() => (online ? setVoiding(voidMode) : toast(k('offlineDetail')))}
             />
           )}
         </Section>
@@ -340,33 +367,41 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
   )
 
   return (
-    <div>
-      <div className="mb-4 flex items-start gap-3 touch:mb-3 touch:justify-center">
-        <div className="min-w-0 flex-1 touch:flex-none touch:text-center">
-          <h1 className="m-0 font-[family-name:var(--font-display)] text-3xl font-bold leading-9 text-text-primary touch:font-sans touch:text-phone-body touch:font-semibold touch:leading-5.5">
-            {k('title', { number })}
-          </h1>
-          <button type="button" onClick={goPayments} className="mt-1 border-0 bg-transparent p-0 font-sans text-sm text-text-secondary touch:hidden">
-            {k('payments')}
+    <div className="rcp">
+      {!isPhone && (
+        <div className="touch:hidden">
+          <div className="rcp-head">
+          <div className="min-w-0 flex-1">
+            <h1 className="rcp-title">{k('title', { number })}</h1>
+            <p>{k('payments')}</p>
+          </div>
+          <button type="button" className="rcp-headbtn" onClick={sharePdf}>
+            <Share aria-hidden="true" size={18} strokeWidth={1.75} />
+            {k('share')}
+          </button>
+          <button type="button" className="rcp-headbtn" onClick={print}>
+            <Printer aria-hidden="true" size={18} strokeWidth={1.75} />
+            {k('print')}
           </button>
         </div>
-        <div className="flex gap-2 touch:hidden">
-          <HeadButton icon={<Share aria-hidden="true" className="h-4 w-4" />} label={k('share')} onPress={sharePdf} />
-          <HeadButton icon={<Printer aria-hidden="true" className="h-4 w-4" />} label={k('print')} onPress={print} />
-        </div>
+          </div>
+      )}
+      {/* In the hand the title is the bar's, centred, as the frame draws it. */}
+      <div role="heading" aria-level={1} className={cn('mb-3 mt-3.5 text-center text-phone-body font-semibold leading-5.5 text-text-primary', !isPhone && 'hidden touch:block')}>
+        {k('title', { number })}
       </div>
 
       {isPhone ? (
         <>
           {main}
-          <h2 className="mb-2 mt-5.5 font-[family-name:var(--font-display)] text-lg font-semibold leading-6.5">{k('theReceipt')}</h2>
+          <h2 className="rcp-gh">{k('theReceipt')}</h2>
           {paper}
         </>
       ) : (
-        <div className="grid grid-cols-[minmax(0,6fr)_minmax(0,5fr)] items-start gap-7">
+        <div className="rcp-cols">
           {main}
           <div className="sticky top-18">
-            <div className="mb-2 text-phone-footnote font-semibold text-text-secondary">{k('asReceived', { name: payer })}</div>
+            <div className="rcp-label">{k('asReceived', { name: payer })}</div>
             {paper}
           </div>
         </div>
@@ -423,14 +458,5 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
         />
       )}
     </div>
-  )
-}
-
-function HeadButton({ icon, label, onPress }: { icon: ReactNode; label: string; onPress: () => void }) {
-  return (
-    <button type="button" onClick={onPress} className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border-0 bg-transparent px-3 font-sans text-sm font-semibold text-tint hover:bg-tint/10">
-      {icon}
-      {label}
-    </button>
   )
 }

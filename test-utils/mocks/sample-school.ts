@@ -399,6 +399,10 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return HttpResponse.json(day)
     }),
     http.get('/api/users/summary', () => HttpResponse.json({ items: staffLastSeen() })),
+    http.get('/api/users/:userId/display-name', ({ params }) => {
+      const p = SAMPLE.personas.find((x) => x.userId === params.userId)
+      return p ? HttpResponse.json({ userId: p.userId, displayName: name(p) }) : undefined
+    }),
     http.get('/api/users/:userId', ({ params }) => {
       const p = SAMPLE.personas.find((x) => x.userId === params.userId)
       return p ? HttpResponse.json({ userId: p.userId, firstName: p.firstName, lastName: p.lastName, displayName: name(p), ...(p.staffId && { staffId: p.staffId }) }) : undefined
@@ -424,6 +428,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const drawn = DRAWN_RECEIPTS.find((r) => r.payment.id === params.paymentId)
       return !readsMoney(persona) ? refused('FORBIDDEN') : drawn && HttpResponse.json(drawn.receipt)
     }),
+    // No invoice or receipt has a message held here, and none bounced.
+    http.get('/api/finance/schools/:schoolId/billing-messages', () => (readsMoney(persona) ? HttpResponse.json({ items: [] }) : refused('FORBIDDEN'))),
     http.get('/api/finance/schools/:schoolId/money-requests', () => (readsMoney(persona) ? HttpResponse.json({ items: [], hasMore: false }) : refused('FORBIDDEN'))),
     http.get('/api/finance/schools/:schoolId/refunds', () => (readsMoney(persona) ? HttpResponse.json({ items: [waitingRefund()], hasMore: false }) : refused('FORBIDDEN'))),
     http.get('/api/finance/schools/:schoolId/approvals', () =>
@@ -438,7 +444,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return HttpResponse.json(page(LATE_INVOICES.filter((i) => !student || i.studentId === student), url))
     }),
     http.get('/api/finance/schools/:schoolId/invoices/:invoiceId', ({ params }) => {
-      const invoice = LATE_INVOICES.find((i) => i.id === params.invoiceId)
+      const invoice = LATE_INVOICES.find((i) => i.id === params.invoiceId) ?? DRAWN_RECEIPTS.find((r) => r.invoice.id === params.invoiceId)?.invoice
       return !readsMoney(persona) ? refused('FORBIDDEN') : invoice && HttpResponse.json(invoice)
     }),
     // Ranked by lateness only: the accounts with nothing late are left out, as on the server.

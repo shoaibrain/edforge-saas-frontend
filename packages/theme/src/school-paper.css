@@ -84,9 +84,13 @@
 /* A letter sheet of cards lying on the screen (id-cards .idc-sheet): white paper, the same lift in every theme, the crop gap's dash. */
 .sp-sheet { background: #ffffff; box-shadow: 0 0 0 .5px rgba(0,0,0,.16), 0 2px 4px rgba(0,0,0,.06), 0 16px 40px rgba(0,0,0,.10); --crop: #c8c2b8; }
 /* A receipt on the screen (finance .f-paper): white paper with its own ink in both themes. */
-.sp-receipt { background: #ffffff; color: #24211d; line-height: 19px; }
+.sp-receipt { background: #ffffff; color: #24211d; border-radius: var(--radius-sm); font-size: 13px; line-height: 19px; padding: 28px 28px 24px; }
+.sp-receipt h4 { margin: 0; color: #24211d; font-size: 16px; line-height: 22px; font-weight: 700; letter-spacing: normal; }
 .sp-receipt .sp-soft { color: #4d4840; }
-.sp-receipt .sp-rule { border-bottom: 1px solid #e2ddd5; }
 .sp-receipt .sp-paid { color: #1f7a4d; }
 .sp-receipt .sp-refunded { color: #4d4840; }
 .sp-receipt .sp-void { color: #a12b2b; }
+.sp-receipt .sp-line { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid #e2ddd5; font-variant-numeric: tabular-nums; }
+.sp-receipt .sp-total { border: 0; padding-top: 12px; font-size: 16px; font-weight: 700; }
+.sp-receipt .sp-stamp { display: inline-block; border: 1.5px solid currentColor; border-radius: 6px; padding: 1px 8px; font-size: 12px; font-weight: 700; }
+.sp-receipt .sp-time { font-size: 12px; }

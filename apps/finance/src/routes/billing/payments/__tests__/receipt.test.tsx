@@ -1,0 +1,135 @@
+/**
+ * The receipt's money rules (design 2.0.2): only the principal approves, the
+ * office never refunds or voids past what it may do itself, and the vice
+ * principal only reads.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import type { Payment, Receipt } from '@edforge/types'
+
+const h = vi.hoisted(() => ({
+  personas: ['accountant'] as string[],
+  askFlag: false,
+  today: '2027-02-10',
+  payment: {} as unknown,
+  waiting: [] as unknown[],
+}))
+
+const idle = { mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }
+
+vi.mock('@edforge/abac', () => ({ usePersonas: () => h.personas, useFinanceFlag: () => h.askFlag }))
+vi.mock('@edforge/api-client', () => ({ apiGet: vi.fn() }))
+vi.mock('@tanstack/react-query', () => ({ useQuery: () => ({ data: { principalName: 'Margaret Whitfield' } }) }))
+vi.mock('@edforge/config/dock-place', () => ({ useDockPlace: vi.fn(), useFramePage: vi.fn() }))
+vi.mock('@edforge/config/phone-chrome', () => ({ publishPhoneChrome: () => ({ release: vi.fn() }) }))
+vi.mock('@edforge/finance-services', () => ({
+  usePaymentReceipt: () => ({ data: receipt, isLoading: false, isPending: false, refetch: vi.fn() }),
+  usePayment: () => ({ data: h.payment, isLoading: false, refetch: vi.fn() }),
+  useInvoice: () => ({ data: undefined }),
+  useMoneyRequests: () => ({ state: h.askFlag ? 'ready' : 'off' }),
+  usePaperDelivery: () => ({ data: [] }),
+  useRefundRequests: () => ({ rows: h.waiting }),
+  useUserDisplayNames: () => ({ cashier: 'Kevin Doyle' }),
+  useMoneyApprovals: () => ({ data: { items: [] } }),
+  useApproveRefund: () => idle,
+  useDeclineRefund: () => idle,
+  useWithdrawRefund: () => idle,
+  useVoidPayment: () => idle,
+  useCreateRefund: () => idle,
+  useAskForRefund: () => idle,
+  useAskForMoneyChange: () => idle,
+  useDownloadReceiptPdf: () => idle,
+}))
+vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }) }))
+vi.mock('@edforge/types/use-currency', () => ({ useCurrency: () => ({ format: (n: number) => `$${n}`, formatWhole: (n: number) => `$${n}` }) }))
+vi.mock('@tanstack/react-router', () => ({ useParams: () => ({ paymentId: 'p1' }), useNavigate: () => vi.fn() }))
+vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }))
+vi.mock('../../../../stores/app.store', () => ({ useAppStore: (pick: (s: { activeSchoolId: string }) => unknown) => pick({ activeSchoolId: 's1' }) }))
+vi.mock('../../../../layouts/FinanceLayout', () => ({ useFinanceSettings: () => ({ currency: 'USD', timezone: 'America/Denver', calendarSystem: 'gregorian' }) }))
+vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => h.today }))
+vi.mock('../../../../hooks/useCurrentUserName', () => ({ useCurrentUserName: () => 'Kevin Doyle' }))
+vi.mock('../../../../lib/share-receipt', () => ({ useShareReceipt: () => idle }))
+vi.mock('../../../../components/billing/payments/RefundPaymentDialog', () => ({ RefundPaymentDialog: () => null }))
+vi.mock('../../../../components/billing/payments/VoidReceiptAlert', () => ({ VoidReceiptAlert: () => null }))
+
+import FinanceReceiptPage from '../receipt'
+
+const receipt: Receipt = {
+  receiptNumber: 'R-1131',
+  paymentId: 'p1',
+  invoiceNumber: 'INV-2026-0398',
+  studentName: 'Amelia Adams',
+  studentId: 'st1',
+  studentNumber: 'N1',
+  transactionId: 'p1',
+  schoolName: 'Alder Ridge School',
+  paidDate: '2027-01-28',
+  amount: 7950,
+  currency: 'USD',
+  gateway: 'bank_transfer',
+  gatewayDisplayName: 'Bank transfer',
+  lineItems: [{ description: 'January tuition', amount: 7950, taxAmount: 0, total: 7950 }],
+  subtotal: 7950,
+  taxTotal: 0,
+  discountTotal: 0,
+  grandTotal: 7950,
+  taxBreakdown: { taxableAmount: 7950, taxAmount: 0 },
+  paidBy: 'Jennifer Adams',
+}
+
+const paid = { id: 'p1', invoiceId: 'i1', studentId: 'st1', status: 'completed', amount: 7950, gateway: 'bank_transfer', refunds: [] } as unknown as Payment
+
+const has = (name: RegExp) => screen.queryByRole('button', { name }) !== null
+
+beforeEach(() => {
+  Object.assign(h, { personas: ['accountant'], askFlag: false, today: '2027-02-10', payment: paid, waiting: [] })
+})
+afterEach(cleanup)
+
+describe('receipt money rules', () => {
+  it.each(['accountant', 'admin'])('gives the %s no refund and no void after the day closes while requests are off', (persona) => {
+    h.personas = [persona]
+    render(<FinanceReceiptPage />)
+    expect(has(/receiptPage\.(refund|askRefund)/)).toBe(false)
+    expect(has(/receiptPage\.(void|askVoid)/)).toBe(false)
+  })
+
+  it('lets the accountant void on the day the money was taken, and still not refund', () => {
+    h.today = '2027-01-28'
+    render(<FinanceReceiptPage />)
+    expect(has(/^receiptPage\.void/)).toBe(true)
+    expect(has(/receiptPage\.(refund|askRefund)/)).toBe(false)
+  })
+
+  it('has the office ask, never do, once the server holds requests', () => {
+    h.askFlag = true
+    render(<FinanceReceiptPage />)
+    expect(has(/receiptPage\.askRefund/)).toBe(true)
+    expect(has(/receiptPage\.askVoid/)).toBe(true)
+    expect(has(/^receiptPage\.(refund|void)/)).toBe(false)
+  })
+
+  it('lets the principal refund and void', () => {
+    h.personas = ['principal']
+    render(<FinanceReceiptPage />)
+    expect(has(/^receiptPage\.refund/)).toBe(true)
+    expect(has(/^receiptPage\.void/)).toBe(true)
+  })
+
+  it('gives the vice principal no money job', () => {
+    h.personas = ['vice-principal']
+    h.askFlag = true
+    render(<FinanceReceiptPage />)
+    expect(has(/receiptPage\.(refund|askRefund|void|askVoid)/)).toBe(false)
+  })
+
+  it('shows a waiting refund to the principal to decide, with no second job beside it', () => {
+    h.askFlag = true
+    h.personas = ['principal']
+    h.waiting = [{ id: 'r1', paymentId: 'p1', amount: 1140, reason: 'Paid twice', requestedBy: 'cashier', createdAt: '2027-02-09T22:20:00Z' }]
+    render(<FinanceReceiptPage />)
+    expect(has(/receiptPage\.approveAmount/)).toBe(true)
+    expect(has(/receiptPage\.decline/)).toBe(true)
+    expect(has(/receiptPage\.(refund|askRefund|void|askVoid)/)).toBe(false)
+  })
+})

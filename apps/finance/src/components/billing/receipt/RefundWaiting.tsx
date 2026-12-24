@@ -1,5 +1,5 @@
 /** A refund that waits for the principal, on the receipt it belongs to. */
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Check } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
@@ -7,7 +7,7 @@ import { Button, ConfirmSheet, Input } from '@edforge/ui'
 
 export interface RefundWaitingProps {
   title: string
-  what: string
+  what: ReactNode
   note: string
   /** Desktop draws the buttons in the card; a phone and an iPad carry them in the dock. */
   approveLabel?: string
@@ -20,10 +20,10 @@ export interface RefundWaitingProps {
 export function RefundWaiting({ title, what, note, approveLabel, onApprove, onDecline, onWithdraw, busy }: RefundWaitingProps) {
   const { t } = useTranslation('payments')
   return (
-    <section aria-label={title} className="mt-4 rounded-xl bg-background-secondary px-5 py-5">
-      <h3 className="m-0 text-lg font-semibold leading-6.5 text-text-primary">{title}</h3>
-      <p className="mb-1 mt-2.5 text-phone-subhead leading-5.5">{what}</p>
-      <div className="text-phone-footnote leading-4.5 text-text-secondary">{note}</div>
+    <section aria-label={title} className="rcp-card">
+      <h3>{title}</h3>
+      <p>{what}</p>
+      <div className="rcp-sub">{note}</div>
       {(onApprove || onWithdraw) && (
         <div className="mt-3 flex gap-2 touch:hidden">
           {onApprove && (

@@ -19,6 +19,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Loader2, X } from 'lucide-react'
 import { Button, RadioGroup } from '@edforge/ui'
+import { PlainInput, PlainTextarea } from '@edforge/ui/forms'
 import { useTranslation } from '@edforge/i18n'
 import type { CreateRefundDto, Payment, RefundMode } from '@edforge/types'
 import { usePayment } from '@edforge/finance-services'
@@ -238,7 +239,7 @@ export function RefundPaymentDialog({
             <label htmlFor="refund-amount" className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
               {t('paymentsList.refundAmount', { currency: settings.currency })}
             </label>
-            <input
+            <PlainInput
               id="refund-amount"
               type="text"
               inputMode="decimal"
@@ -262,7 +263,7 @@ export function RefundPaymentDialog({
             <label htmlFor="refund-reason" className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
               {t('paymentsList.reasonRequired')}
             </label>
-            <textarea
+            <PlainTextarea
               id="refund-reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}

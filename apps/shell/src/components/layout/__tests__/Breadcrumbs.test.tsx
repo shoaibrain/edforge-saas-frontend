@@ -45,14 +45,11 @@ describe('Breadcrumbs', () => {
     who.user = null
   })
 
-  it('leaves the payment id out of the receipt trail (no /finance/payments/:id page)', () => {
+  it('draws no trail on a receipt, as its approved frame does', () => {
     pathname = `/finance/payments/${PAYMENT_ID}/receipt`
-    render(<Breadcrumbs />)
+    const { container } = render(<Breadcrumbs />)
 
-    const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
-    expect(hrefs).toEqual(['/finance', '/finance/payments'])
-    expect(screen.queryByText('Details')).toBeNull()
-    expect(screen.getByText('Receipt')).toHaveAttribute('aria-current', 'page')
+    expect(container).toBeEmptyDOMElement()
   })
 
   it('keeps id crumbs whose path is a real page', () => {
