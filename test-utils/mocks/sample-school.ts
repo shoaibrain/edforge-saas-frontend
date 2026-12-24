@@ -55,6 +55,7 @@ import {
   staffSummary,
   todaySummary,
 } from '../fixtures/sample-school/day'
+import { staffPapers } from '../fixtures/sample-school/papers'
 import { LESSONS, LEFT_ON, MONEY_TODAY } from '../fixtures/sample-school/drawn'
 import { LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY } from '../fixtures/sample-school/money'
 import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt } from '../fixtures/sample-school/transport'
@@ -130,7 +131,7 @@ const policy = (): AttendancePolicyResponseDto => ({ schoolId: SAMPLE.school.id,
  * switches (residence, library) join with its data: on without it, its pages would only fail.
  */
 export const SWITCHES_ON = {
-  acadStudentLeave: true, acadApprovalsInbox: true, acadCalendarEventDetail: true, acadFamilyCount: true, acadLessonLog: true, acadTransport: true, acadBusTracking: true,
+  acadStudentLeave: true, acadApprovalsInbox: true, acadCalendarEventDetail: true, acadFamilyCount: true, acadAttendanceNudge: true, acadLessonLog: true, acadRecordDocuments: true, acadTransport: true, acadBusTracking: true,
   // Proposed for backend release 2 (edforge #2426, #2546, #2547, #2479): the approved screens draw them.
   acadExamWriters: true, acadLeaveReturnTime: true, acadEventAgenda: true, acadNoticeReaders: true,
 }
@@ -306,6 +307,10 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return s ? HttpResponse.json(s.dto) : notFound(new URL(request.url).pathname)
     }),
 
+    http.get(`${A}/staff/:staffId/documents`, ({ params }) => {
+      const papers = staffPapers(String(params.staffId), persona)
+      return papers ? HttpResponse.json(papers) : refused('DOCUMENT_TYPE_NOT_ALLOWED')
+    }),
     http.get(`${A}/section-attendance`, ({ request }) => {
       const url = new URL(request.url)
       const s = sectionById(url.searchParams.get('sectionId'))
