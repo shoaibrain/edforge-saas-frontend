@@ -4,9 +4,9 @@
  * roles, the one-tap full class, a tap for absent, Save through the offline
  * queue, and Cancel asking only when marks would be lost (Academics 22, T-2).
  */
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initI18n } from '@edforge/i18n'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import userEvent from '@testing-library/user-event'
 
@@ -19,6 +19,7 @@ const waiting = vi.hoisted(() => ({ value: null as null | unknown[] }))
 const save = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 const saveStatus = vi.hoisted(() => ({ value: 'idle' }))
 const search = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
+const calendarSystem = vi.hoisted(() => ({ value: 'gregorian' }))
 const clearMark = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 const records = vi.hoisted(() => ({ value: [] as Array<Record<string, unknown>> }))
 const leave = vi.hoisted(() => ({ on: false, items: [] as Array<Record<string, unknown>> }))
@@ -29,7 +30,7 @@ vi.mock('@tanstack/react-router', () => ({ Navigate: (props: { search: object })
 vi.mock('@edforge/date-utils', async (orig) => ({
   ...(await orig<object>()),
   useSchoolToday: () => '2027-02-10',
-  useSchoolSettings: () => ({ timezone: 'America/Denver' }),
+  useSchoolSettings: () => ({ timezone: 'America/Denver', calendarSystem: calendarSystem.value }),
 }))
 const periods = vi.hoisted(() => ({ value: [] as object[] }))
 vi.mock('@edforge/api-client/hooks', async (orig) => ({ ...(await orig<object>()), useTimetable: () => ({ data: { periods: periods.value } }) }))
@@ -364,5 +365,31 @@ describe('Take attendance', () => {
     show()
     expect(screen.getByTestId('to')).toHaveTextContent('{"tab":"progress","mode":"attendance"}')
     expect(screen.queryByRole('button', { name: 'Save attendance' })).toBeNull()
+  })
+})
+
+describe('Take attendance in a Bikram Sambat school', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    calendarSystem.value = 'bikram_sambat'
+    switchedOn.value = true
+    allowed.value = true
+    search.value = { day: '2027-02-09', saved: 1 }
+    records.value = [{ studentId: 's1', status: 'present', version: 1, updatedAt: '2027-02-09T16:44:00Z' }]
+  })
+  afterEach(() => {
+    calendarSystem.value = 'gregorian'
+  })
+
+  it('writes the day in BS and opens the BS month, days ahead closed', async () => {
+    show()
+    expect(screen.getByText(/26 Magh 2083 · Feb 9/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Day: Tuesday, 26 Magh. Choose another day' }))
+    const dialog = screen.getByRole('dialog', { name: 'Choose a day' })
+    expect(within(dialog).getByText('Magh 2083')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: /28 Magh 2083.*not yet/ })).toBeDisabled()
+    expect(within(dialog).getByRole('button', { name: /25 Magh 2083.*no school/ })).toBeDisabled()
+    await userEvent.click(within(dialog).getByRole('button', { name: /23 Magh 2083/ }))
+    expect(navigate.mock.calls.at(-1)?.[0].search({})).toEqual({ day: '2027-02-06', saved: 1 })
   })
 })

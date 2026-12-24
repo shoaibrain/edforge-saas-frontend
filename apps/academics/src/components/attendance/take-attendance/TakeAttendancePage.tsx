@@ -26,7 +26,7 @@ import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { Lock, PenLine, UserCheck, Users, WifiOff, X } from 'lucide-react'
 import { readApiError } from '@edforge/api-client/errors'
-import { formatSchoolDate, periodClockLabel, useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
+import { periodClockLabel, useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
 import {
   Button,
   EmptyState,
@@ -46,6 +46,7 @@ import {
 import { useSection } from '../../../hooks/useSections'
 import { useStaffNames } from '../../../hooks/useStaff'
 import { DayPicker } from './DayPicker'
+import { useDayWords } from './day-words'
 import { ABSENT_REASONS, LATE_REASONS, ReasonSheet, type ReasonAnswer } from './ReasonSheet'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
@@ -197,6 +198,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
   const closed = section.status === 'closed'
   const canEdit = usePermission('edit', 'attendance')
   const timeZone = useSchoolSettings()?.timezone
+  const dates = useDayWords()
   const [arrivals, setArrivals] = useState<Record<string, string>>({})
   const checkInTimes = useMemo(() => {
     const out: Record<string, string> = {}
@@ -254,11 +256,11 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
     return leaveGroups(leave).map((g) =>
       t(`takeAttendance.leave.${g.asked ? 'asked' : 'granted'}`, {
         kind: t(`takeAttendance.leave.kind.${g.category}`, { defaultValue: t('takeAttendance.leave.kind.other') }),
-        until: untilWords(g.toDate, day, locale),
+        until: untilWords(g.toDate, day, locale, dates.bs),
         names: list.format(g.ids.map((id) => names.get(id) ?? '')),
       }),
     )
-  }, [leave, roll.students, locale, day, t])
+  }, [leave, roll.students, locale, day, t, dates.bs])
   const code = classCode(name, t('takeAttendance.gradeWord'))
   const title = t('takeAttendance.title', { name })
   // A subject class's roll is for one period: name it, not the day.
@@ -274,8 +276,8 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
         t('takeAttendance.students', { count: roll.students.length }),
       ].filter(Boolean).join(' · ')
     : roll.students.length
-      ? t('takeAttendance.sub', { day: formatSchoolDate(day, 'weekday', { calendar: 'gregorian' }), count: roll.students.length })
-      : formatSchoolDate(day, 'weekday', { calendar: 'gregorian' })
+      ? t('takeAttendance.sub', { day: dates.head(day), count: roll.students.length })
+      : dates.head(day)
 
   const back = useCallback(
     () => void navigate({ to: '/classrooms/$sectionId', params: { sectionId: section.sectionId } }),
@@ -490,13 +492,11 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
   const timeOf = (at: number) => new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone }).format(at)
   const absentNames = roll.students.filter((x) => absentBefore.has(x.studentId)).map((x) => x.name)
   const absentLine = absentNames.length ? t('takeAttendance.absentYesterdayLine', { names: new Intl.ListFormat(locale, { type: 'conjunction' }).format(absentNames) }) : undefined
-  const dayWords = formatSchoolDate(day, 'weekday', { calendar: 'gregorian' })
-  const spoken = (options: Intl.DateTimeFormatOptions, d: string) => new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options }).format(new Date(`${d}T12:00:00Z`))
   // Saved on a later day than the one it is for, the line says which.
   const savedWhen = savedAt
     ? new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(savedAt)) === day
       ? timeOf(savedAt)
-      : new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone }).format(new Date(savedAt))
+      : `${dates.short(new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(savedAt)))}, ${timeOf(savedAt)}`
     : ''
   const savedBy = staffName(latest.by)
   const savedNote = readOnly
@@ -511,7 +511,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
   const changeNote = !changing
     ? undefined
     : past
-      ? t('takeAttendance.changingDay', { day: dayWords })
+      ? t('takeAttendance.changingDay', { day: dates.head(day) })
       : savedAt
         ? t('takeAttendance.changing', { time: timeOf(savedAt) })
         : undefined
@@ -534,7 +534,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
             day={day}
             today={today}
             last={last}
-            note={closed && closedOn ? t('takeAttendance.day.upToClosed', { day: spoken({ month: 'long', day: 'numeric' }, closedOn) }) : t('takeAttendance.day.upToToday')}
+            note={closed && closedOn ? t('takeAttendance.day.upToClosed', { day: dates.monthDay(closedOn) }) : t('takeAttendance.day.upToToday')}
             onChoose={chooseDay}
           />
         </div>
@@ -543,7 +543,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
         <Notice icon={<Lock />}>
           {closed
             ? closedOn
-              ? t('takeAttendance.closedOn', { day: spoken({ month: 'long', day: 'numeric', year: 'numeric' }, closedOn) })
+              ? t('takeAttendance.closedOn', { day: dates.full(closedOn) })
               : t('takeAttendance.closed')
             : t('takeAttendance.noSchool')}
         </Notice>
@@ -591,7 +591,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
         open={!!clearAsk}
         onClose={() => setClearAsk(null)}
         title={t('takeAttendance.clearTitle', { name: clearName })}
-        description={t(past ? 'takeAttendance.clearBodyPast' : 'takeAttendance.clearBody', { day: spoken({ weekday: 'long', month: 'long', day: 'numeric' }, day) })}
+        description={t(past ? 'takeAttendance.clearBodyPast' : 'takeAttendance.clearBody', { day: dates.long(day) })}
         presentation={desktop ? 'dialog' : 'sheet'}
         size="md"
         showCloseButton={false}

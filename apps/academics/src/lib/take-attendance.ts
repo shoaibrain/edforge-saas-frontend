@@ -4,6 +4,7 @@
  * service stores them) and the faces kit's rows (Ed-Fi
  * AttendanceEventCategoryDescriptor values).
  */
+import { formatSchoolDate } from '@edforge/date-utils'
 import type { AttendanceEventCategoryDescriptor, AttendanceRollEntry } from '@edforge/ui'
 import type { RollEntry, RollStatus } from './progress-steps'
 
@@ -197,11 +198,12 @@ export function leaveGroups(leave: readonly LeaveLike[]): LeaveGroup[] {
 }
 
 /** The leave's last day as a reader says it: the weekday within the week, else the date. */
-export function untilWords(toDate: string, today: string, locale: string): string {
+export function untilWords(toDate: string, today: string, locale: string, bs = false): string {
   const at = (d: string) => Date.parse(`${d.slice(0, 10)}T12:00:00Z`)
   const end = at(toDate)
   if (Number.isNaN(end)) return toDate
   const days = Math.round((end - at(today)) / 86400000)
+  if (bs && !(days >= 0 && days < 7)) return formatSchoolDate(toDate.slice(0, 10), 'monthDay', { calendar: 'bikram_sambat' })
   const options: Intl.DateTimeFormatOptions = days >= 0 && days < 7 ? { weekday: 'long', timeZone: 'UTC' } : { month: 'short', day: 'numeric', timeZone: 'UTC' }
   return new Intl.DateTimeFormat(locale, options).format(new Date(end))
 }
