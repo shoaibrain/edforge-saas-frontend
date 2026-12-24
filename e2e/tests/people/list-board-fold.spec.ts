@@ -52,7 +52,7 @@ test.describe('List board: first row above the fold', () => {
       const lists = [
         { route: '/people/staff', row: page.getByRole('grid', { name: 'Staff' }).getByRole('row').nth(1) },
         { route: '/people/leave?f=all', row: page.locator('[data-list="people.leave"] tbody tr').first() },
-        { route: '/settings/organization/access', row: page.locator('[data-list="settings.access"] tbody tr').first() },
+        { route: '/settings/organization/access', row: page.locator('[data-table="settings.access.admin"] tbody tr').first() },
       ]
       const measured: string[] = []
       for (const list of lists) {
@@ -70,7 +70,7 @@ test.describe('List board: first row above the fold', () => {
   test('Users & access reads one server page and pages by cursor', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/settings/organization/access')
-    const rows = page.locator('[data-list="settings.access"] tbody tr')
+    const rows = page.locator('[data-table="settings.access.admin"] tbody tr')
     await expect(rows).toHaveCount(25)
     await page.getByRole('button', { name: /^Next/ }).click()
     await expect(rows).toHaveCount(5)
