@@ -54,7 +54,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
       <>
         {card && (
           <OverviewTask
-            eyebrow={<><span aria-hidden="true" className="grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-soft text-area-academics-ink [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2"><Presentation /></span>{card.eyebrow}</>}
+            eyebrow={<><span aria-hidden="true" className="grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-tile text-white [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2"><Presentation /></span>{card.eyebrow}</>}
             title={card.title}
             figure
             line={card.line}
