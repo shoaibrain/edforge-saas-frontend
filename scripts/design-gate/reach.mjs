@@ -332,11 +332,34 @@ export function runtimeRole(persona, personas) {
   return ROLE_OF.get(personas?.[persona] ?? '') ?? null
 }
 
+/**
+ * Why a capture's `"waitsForRole"` mark does not count, or null when it does. The mark is for a persona the
+ * design draws and the app has no role for yet, signing them in as Staff (a librarian, a driver). It is
+ * void once the app's role switch names them. `shown` is the role the app shows the persona.
+ */
+export function waitProblem(e, personas, shown = runtimeRole) {
+  if (e.waitsForRole !== e.persona) return `"waitsForRole" must name the capture's own persona (${e.persona})`
+  if (e.status !== 'not built yet') return '"waitsForRole" is only for a capture that is "not built yet"'
+  const role = shown(e.persona, personas)
+  if (role === e.persona) return `the app has the ${e.persona} role: build the capture and remove "waitsForRole"`
+  if (role !== 'staff') return `"waitsForRole" is only for a persona the app shows as staff; it shows ${e.persona} as ${role}`
+  return null
+}
+
+const waits = (e, personas, shown) => e.waitsForRole !== undefined && waitProblem(e, personas, shown) === null
+
+/** The captures waiting for a role, one line each for every gate report: they are unbuilt, not passed. */
+export function waitingCaptures(map, shown) {
+  return Object.entries(map.screens)
+    .filter(([, e]) => waits(e, map.personas, shown))
+    .map(([id, e]) => `${id}: waits for a ${e.waitsForRole} role (${(e.devices ?? []).join(', ')}; ${(e.themes ?? []).join(', ')}). Not built, not scored`)
+}
+
 const PAGE_STATES = ['empty', 'error', 'loading', 'offline']
 
 /** map.json's captures with each `as` persona as its own capture, `<id>@<persona>` with its own status (the parity run's ids). */
 export function capturesWithAs(map) {
-  return Object.entries(map.screens).flatMap(([id, e]) => [[id, e], ...Object.entries(e.as ?? {}).map(([p, status]) => [`${id}@${p}`, { ...e, persona: p, status, as: undefined }])])
+  return Object.entries(map.screens).flatMap(([id, e]) => [[id, e], ...Object.entries(e.as ?? {}).map(([p, status]) => [`${id}@${p}`, { ...e, persona: p, status, as: undefined, waitsForRole: undefined }])])
 }
 
 /** Whether the capture's unit (its screen, for the role the app shows it) is switched on in the place's v2 page. */
@@ -355,12 +378,17 @@ function pageOf(pages, route) {
  * is either on and every capture of it mapped (scored at the pass mark), or off with every capture still
  * "not built yet" (offUnits lists those a live role could reach, for the gate to prove they still don't show).
  */
-export function roleProblems(map, contractOf = placeContract) {
+export function roleProblems(map, contractOf = placeContract, shown = runtimeRole) {
   const pages = pageFiles()
   const out = []
   const places = new Map()
   const judged = new Map()
   for (const [id, e] of capturesWithAs(map)) {
+    if (e.waitsForRole !== undefined) {
+      const why = waitProblem(e, map.personas, shown)
+      if (!why) continue
+      out.push(`${id}: ${why}`)
+    }
     if (!e.route || !e.persona || e.route.startsWith('/dev/') || goldenKey(id)) continue
     const page = pageOf(pages, shape(e.route.split('?')[0]))
     if (!page?.place) continue
@@ -435,6 +463,7 @@ export function reached(changed, map, contractOf = placeContract) {
     const route = shape(e.route.split('?')[0])
     const page = pageOf(pages, route)
     if (!page) continue
+    if (waits(e, map.personas)) continue
     if (e.status === 'not built yet') {
       // Not built to its frame yet: only a change to the page's own files counts (the route's component,
       // what it loads from its folder under pages/, routes/ or features/, and any app file only this page

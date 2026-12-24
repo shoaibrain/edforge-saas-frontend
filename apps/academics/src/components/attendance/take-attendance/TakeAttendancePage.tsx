@@ -10,8 +10,12 @@
  * Cancel asks only when marks would be lost. The section in the address is
  * the one the roll is taken for: a subject section's period roll never
  * writes the register section's day.
+ *
+ * `?day=` reads an earlier school day. A saved day opens as the saved page and
+ * can be changed, and a saved mark cleared, which leaves the student not
+ * marked. A closed classroom is read only.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useFeature } from '@edforge/api-client/features'
@@ -20,7 +24,7 @@ import { listLeaveQueue, studentLeaveKeys } from '@edforge/api-client/school-lif
 import { usePermission, useAcadFlag } from '@edforge/abac'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
-import { PenLine, UserCheck, Users, WifiOff, X } from 'lucide-react'
+import { Lock, PenLine, UserCheck, Users, WifiOff, X } from 'lucide-react'
 import { readApiError } from '@edforge/api-client/errors'
 import { formatSchoolDate, periodClockLabel, useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
 import {
@@ -40,6 +44,8 @@ import {
   type AttendanceMarkChange,
 } from '@edforge/ui'
 import { useSection } from '../../../hooks/useSections'
+import { useStaffNames } from '../../../hooks/useStaff'
+import { DayPicker } from './DayPicker'
 import { ABSENT_REASONS, LATE_REASONS, ReasonSheet, type ReasonAnswer } from './ReasonSheet'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
@@ -48,6 +54,7 @@ import {
   checkInClock,
   checkInInstant,
   classCode,
+  isDay,
   leaveGroups,
   lostMarks,
   onLeaveToday,
@@ -56,6 +63,8 @@ import {
   untilWords,
   type TakeAttendanceSearch,
 } from '../../../lib/take-attendance'
+import { clearedOnServer } from '../../../lib/progress-steps'
+import type { SectionWave1 } from '../../../types/wave1'
 import { useSectionAttendanceRecords } from '../../../hooks/useSectionAttendance'
 import { useRollCall } from '../../../components/classrooms/progress/steps/attendance/useRollCall'
 import type { SectionResponseDto } from '@aibrains/shared-types'
@@ -68,6 +77,8 @@ export function TakeAttendancePage() {
   const on = useAcadFlag('acadTakeAttendancePage')
   const section = useSection({ sectionId, schoolId, enabled: on && canTake })
   const title = section.data ? t('takeAttendance.title', { name: classroomTitle(section.data as SectionResponseDto) }) : t('takeAttendance.titleLoading')
+  const today = useSchoolToday()
+  const search = useSearch({ strict: false }) as TakeAttendanceSearch
 
   // Switched off, the address answers with the attendance page everyone has today.
   if (!on) {
@@ -94,7 +105,12 @@ export function TakeAttendancePage() {
       </Frame>
     )
   }
-  return <Roll section={section.data as SectionResponseDto} schoolId={schoolId} />
+  const data = section.data as SectionWave1
+  const closedOn = data.status === 'closed' ? (data.endDate ?? data.closedAt)?.slice(0, 10) : undefined
+  const last = closedOn && closedOn < today ? closedOn : today
+  // The router keeps the address's own words beside the parsed ones: a made-up day is refused here too.
+  const day = search.day && isDay(search.day) && search.day < last ? search.day : last
+  return <Roll key={day} section={data} schoolId={schoolId} day={day} today={today} last={last} closedOn={closedOn} />
 }
 
 /** The page around a state with no roll. On touch it is still the task: its short title, the day, and Cancel at the foot. */
@@ -156,21 +172,32 @@ function TaskChrome({ title, onCancel }: { title: string; onCancel: () => void }
 }
 
 /** The saved page is pushed (2.0.2): on phone and iPad the dock is Back to the class and the Change attendance pill. */
-function SavedChrome({ title, name, onBack, onChange, label }: { title: string; name: string; onBack: () => void; onChange: () => void; label: string }) {
+function SavedChrome({ title, name, onBack, onChange, label }: { title: string; name: string; onBack: () => void; onChange?: () => void; label: string }) {
   useEffect(() => {
     // A pushed page with its way back: the shell draws Back and the action in the dock.
-    const handle = publishPhoneChrome({ chrome: 'pushed', title, hideTabBar: false, pageBack: { label: name, onPress: onBack }, secondaryAction: { label, icon: PenLine, onPress: onChange } })
+    const handle = publishPhoneChrome({ chrome: 'pushed', title, hideTabBar: false, pageBack: { label: name, onPress: onBack }, ...(onChange && { secondaryAction: { label, icon: PenLine, onPress: onChange } }) })
     return () => handle.release()
   }, [title, name, onBack, onChange, label])
   return null
 }
 
-function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: string }) {
+interface RollProps {
+  section: SectionWave1
+  schoolId: string
+  day: string
+  today: string
+  /** The last day the picker offers. */
+  last: string
+  closedOn?: string
+}
+
+function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
   const { t, locale } = useAcademicsI18n()
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as TakeAttendanceSearch
-  const saved = search.saved === 1
-  const today = useSchoolToday()
+  const past = day < today
+  const closed = section.status === 'closed'
+  const canEdit = usePermission('edit', 'attendance')
   const timeZone = useSchoolSettings()?.timezone
   const [arrivals, setArrivals] = useState<Record<string, string>>({})
   const checkInTimes = useMemo(() => {
@@ -181,7 +208,10 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
     }
     return out
   }, [arrivals, timeZone])
-  const roll = useRollCall({ section, schoolId, day: today, today, canTake: true, closed: false, defaultPresent: true, checkInTimes, quiet: true, t })
+  const roll = useRollCall({ section, schoolId, day, today, canTake: true, closed, defaultPresent: !past, checkInTimes, quiet: true, t })
+  // A closed classroom, or a day with no school, is only read: it is always the saved page.
+  const readOnly = roll.readOnly
+  const saved = search.saved === 1 || readOnly
   const leaveOn = useFeature('acadStudentLeave')
   const leaveQuery = useQuery({
     queryKey: studentLeaveKeys.queue({ schoolId }),
@@ -194,7 +224,7 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
   // Reopened from the saved page: the roll says which save it changes (T-4).
   const [reopened, setReopened] = useState(false)
   // "Absent yesterday" is read before marking (T-5): the day before this one, as the school's calendar numbers it.
-  const before = useMemo(() => dayBefore(today), [today])
+  const before = useMemo(() => dayBefore(day), [day])
   const yesterday = useSectionAttendanceRecords({ sectionId: section.sectionId, schoolId, date: before, enabled: !!schoolId })
   const absentBefore = useMemo(() => new Set((yesterday.data ?? []).filter((r) => r.status === 'absent').map((r) => r.studentId)), [yesterday.data])
   const [saving, setSaving] = useState(false)
@@ -208,16 +238,16 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
   useEffect(() => {
     const saved: Record<string, string> = {}
     for (const [id, r] of roll.server) {
-      const at = r.status === 'late' ? checkInInstant(today, r.checkInTime, timeZone) : null
+      const at = r.status === 'late' ? checkInInstant(day, r.checkInTime, timeZone) : null
       if (at) saved[id] = at
     }
     if (Object.keys(saved).length) setArrivals((prev) => ({ ...saved, ...prev }))
-  }, [roll.server, today, timeZone])
+  }, [roll.server, day, timeZone])
 
   // Leave asked for or granted today takes the student off the seats, into one line under them.
   const leave = useMemo(
-    () => onLeaveToday(leaveQuery.data?.items ?? [], today, new Set(roll.students.map((s) => s.studentId))),
-    [leaveQuery.data, today, roll.students],
+    () => onLeaveToday(leaveQuery.data?.items ?? [], day, new Set(roll.students.map((s) => s.studentId))),
+    [leaveQuery.data, day, roll.students],
   )
   const leaveIds = useMemo(() => new Set(leave.map((l) => l.studentId)), [leave])
   const leaveLines = useMemo(() => {
@@ -226,15 +256,15 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
     return leaveGroups(leave).map((g) =>
       t(`takeAttendance.leave.${g.asked ? 'asked' : 'granted'}`, {
         kind: t(`takeAttendance.leave.kind.${g.category}`, { defaultValue: t('takeAttendance.leave.kind.other') }),
-        until: untilWords(g.toDate, today, locale),
+        until: untilWords(g.toDate, day, locale),
         names: list.format(g.ids.map((id) => names.get(id) ?? '')),
       }),
     )
-  }, [leave, roll.students, locale, today, t])
+  }, [leave, roll.students, locale, day, t])
   const code = classCode(name, t('takeAttendance.gradeWord'))
   const title = t('takeAttendance.title', { name })
   // A subject class's roll is for one period: name it, not the day.
-  const timetable = useTimetable(schoolId, { sectionId: section.sectionId }, section.keepsDailyRegister === false ? today : '')
+  const timetable = useTimetable(schoolId, { sectionId: section.sectionId }, section.keepsDailyRegister === false ? day : '')
   const period = timetable.data?.periods.find((p) => p.sectionId === section.sectionId)
   const room = section.locationRoomNumber || section.roomNumber || period?.room
   const sub = period && roll.students.length
@@ -246,8 +276,8 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
         t('takeAttendance.students', { count: roll.students.length }),
       ].filter(Boolean).join(' · ')
     : roll.students.length
-      ? t('takeAttendance.sub', { day: formatSchoolDate(today, 'weekday', { calendar: 'gregorian' }), count: roll.students.length })
-      : formatSchoolDate(today, 'weekday', { calendar: 'gregorian' })
+      ? t('takeAttendance.sub', { day: formatSchoolDate(day, 'weekday', { calendar: 'gregorian' }), count: roll.students.length })
+      : formatSchoolDate(day, 'weekday', { calendar: 'gregorian' })
 
   const back = useCallback(
     () => void navigate({ to: '/classrooms/$sectionId', params: { sectionId: section.sectionId } }),
@@ -259,8 +289,28 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
       void navigate({ to: '.', replace: true, search: ((prev: Record<string, unknown>) => ({ ...prev, saved: on ? 1 : undefined })) as never }),
     [navigate],
   )
+  const chooseDay = useCallback(
+    (next: string) => void navigate({ to: '.', search: ((prev: Record<string, unknown>) => ({ ...prev, day: next === today ? undefined : next, saved: 1 })) as never }),
+    [navigate, today],
+  )
+  // A chosen day with nothing saved is there to be taken, not read.
+  const opened = useRef(false)
+  useEffect(() => {
+    if (opened.current || roll.loading || roll.failed) return
+    opened.current = true
+    if (search.saved === 1 && !readOnly && roll.server.size === 0 && !roll.offline.pending?.length) setSaved(false)
+  }, [roll.loading, roll.failed, roll.server, roll.offline.pending, readOnly, search.saved, setSaved])
+  // Changing what is saved: a mark can be cleared, and the page says which save it changes.
+  const changing = !saved && roll.server.size > 0 && (reopened || past)
+  // A day that has passed with nothing saved: nobody is taken to have been here, and Save waits for a mark.
+  const blank = past && roll.server.size === 0
+  const clearable = useMemo(
+    () => new Set(canEdit ? [...roll.server.keys()].filter((id) => roll.entries[id]?.status) : []),
+    [canEdit, roll.server, roll.entries],
+  )
+  const [clearAsk, setClearAsk] = useState<string | null>(null)
   // Cancel asks only when marks would be lost, and names them (Academics 22, T-2).
-  const lost = useMemo(() => lostMarks(roll.students, roll.changedIds, roll.entries, roll.server.size === 0), [roll.students, roll.changedIds, roll.entries, roll.server])
+  const lost = useMemo(() => lostMarks(roll.students, roll.changedIds, roll.entries, !past && roll.server.size === 0), [roll.students, roll.changedIds, roll.entries, roll.server, past])
   const lostLine = useMemo(() => {
     const list = new Intl.ListFormat(locale, { type: 'conjunction' })
     return list.format(lost.map((m) => t(`takeAttendance.marked.${m.status === 'late' ? 'late' : m.status === 'present' ? 'here' : 'absent'}`, { name: m.name })))
@@ -300,9 +350,9 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
       rollEntries(roll.students, roll.entries, arrivals, leaveIds).map((e) => ({
         ...e,
         reason: reasonLine(e.personId),
-        note: absentBefore.has(e.personId) ? t('takeAttendance.absentYesterday') : undefined,
+        note: !past && absentBefore.has(e.personId) ? t('takeAttendance.absentYesterday') : undefined,
       })),
-    [roll.students, roll.entries, arrivals, leaveIds, reasonLine, absentBefore, t],
+    [roll.students, roll.entries, arrivals, leaveIds, reasonLine, past, absentBefore, t],
   )
 
   // Add reason: the answer goes on the student's mark and saves at once, the saved page stays.
@@ -340,12 +390,13 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
       roll.choose(change.personId, statusOf(change.attendanceEventCategoryDescriptor))
       setArrivals((prev) => {
         const next = { ...prev }
-        if (change.arrivalTime) next[change.personId] = change.arrivalTime
-        else delete next[change.personId]
+        // On a day that has passed, the time now is not when they came in: only a saved time is kept.
+        if (change.arrivalTime && !past) next[change.personId] = change.arrivalTime
+        else if (!change.arrivalTime) delete next[change.personId]
         return next
       })
     },
-    [roll, saved, setSaved],
+    [roll, saved, setSaved, past],
   )
 
   // Save goes Saving…, then the saved page; a save kept offline stays here, waiting (T-1).
@@ -382,8 +433,39 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
     }
     setFailed(false)
     setSaving(true)
-    roll.saveMarks()
+    const cleared = clearedOnServer(roll.ids, roll.entries, roll.server)
+    if (cleared.length === 0) {
+      roll.saveMarks()
+      return
+    }
+    // Clearing is not queued for later: without a connection the save is refused and the marks are kept.
+    if (!roll.offline.isOnline) {
+      setSaving(false)
+      setFailed(true)
+      return
+    }
+    const onlyClears = roll.changedIds.every((id) => cleared.includes(id))
+    void roll.clearAndSave(cleared).then((refused) => {
+      if (refused > 0) {
+        setSaving(false)
+        setFailed(true)
+      } else if (onlyClears) {
+        setSaving(false)
+        setSaved(true)
+      }
+    })
   }, [roll, setSaved])
+
+  const latest = useMemo(
+    () =>
+      Array.from(roll.server.values()).reduce<{ at: number; by?: string }>((max, r) => {
+        const x = r as { updatedAt?: string; updatedBy?: string }
+        const at = Date.parse(x.updatedAt ?? '') || 0
+        return at > max.at ? { at, by: x.updatedBy } : max
+      }, { at: 0 }),
+    [roll.server],
+  )
+  const staffName = useStaffNames(schoolId, '', past, [latest.by])
 
   if (roll.loading) {
     return (
@@ -406,13 +488,36 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
 
   // edforge#2200 Q90: the time families are told comes from the school; until the contract names it, the note leaves it out.
   // This device's own save, else the latest time a mark was written on the server.
-  const savedAt = roll.offline.savedAt ?? Math.max(0, ...Array.from(roll.server.values(), (r) => Date.parse((r as { updatedAt?: string }).updatedAt ?? '') || 0))
+  const savedAt = (past ? 0 : roll.offline.savedAt) || latest.at
   const timeOf = (at: number) => new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone }).format(at)
   const absentNames = roll.students.filter((x) => absentBefore.has(x.studentId)).map((x) => x.name)
   const absentLine = absentNames.length ? t('takeAttendance.absentYesterdayLine', { names: new Intl.ListFormat(locale, { type: 'conjunction' }).format(absentNames) }) : undefined
-  const savedNote = savedAt
-    ? t('takeAttendance.savedNote', { time: timeOf(savedAt) })
-    : t('takeAttendance.savedNoteNoTime')
+  const dayWords = formatSchoolDate(day, 'weekday', { calendar: 'gregorian' })
+  const spoken = (options: Intl.DateTimeFormatOptions, d: string) => new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options }).format(new Date(`${d}T12:00:00Z`))
+  // Saved on a later day than the one it is for, the line says which.
+  const savedWhen = savedAt
+    ? new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(savedAt)) === day
+      ? timeOf(savedAt)
+      : new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone }).format(new Date(savedAt))
+    : ''
+  const savedBy = staffName(latest.by)
+  const savedNote = readOnly
+    ? undefined
+    : past
+      ? savedWhen
+        ? t(savedBy ? 'takeAttendance.savedBy' : 'takeAttendance.savedDay', { name: savedBy, time: savedWhen })
+        : undefined
+      : savedAt
+        ? t('takeAttendance.savedNote', { time: timeOf(savedAt) })
+        : t('takeAttendance.savedNoteNoTime')
+  const changeNote = !changing
+    ? undefined
+    : past
+      ? t('takeAttendance.changingDay', { day: dayWords })
+      : savedAt
+        ? t('takeAttendance.changing', { time: timeOf(savedAt) })
+        : undefined
+  const clearName = roll.students.find((x) => x.studentId === clearAsk)?.name ?? ''
   const empty = roll.students.length === 0
   const body = empty ? (
     <EmptyState
@@ -424,21 +529,52 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
     />
   ) : (
     <>
+      {saved && (
+        <div className="flex flex-col">
+          <DayPicker
+            schoolId={schoolId}
+            day={day}
+            today={today}
+            last={last}
+            note={closed && closedOn ? t('takeAttendance.day.upToClosed', { day: spoken({ month: 'long', day: 'numeric' }, closedOn) }) : t('takeAttendance.day.upToToday')}
+            onChoose={chooseDay}
+          />
+        </div>
+      )}
+      {readOnly && (
+        <Notice icon={<Lock />}>
+          {closed
+            ? closedOn
+              ? t('takeAttendance.closedOn', { day: spoken({ month: 'long', day: 'numeric', year: 'numeric' }, closedOn) })
+              : t('takeAttendance.closed')
+            : t('takeAttendance.noSchool')}
+        </Notice>
+      )}
       {!roll.offline.isOnline && !saved && !kept && <Notice icon={<WifiOff />} className="offline-line">{t('takeAttendance.offline')}</Notice>}
       <RollCall
         kind="everyday"
         roll={entries}
         onMark={mark}
         label={name}
-        saveLabel={t(reopened ? 'takeAttendance.saveChanges' : 'takeAttendance.save')}
-        changeNote={reopened && savedAt ? t('takeAttendance.changing', { time: timeOf(savedAt) }) : undefined}
-        notes={absentLine ? [absentLine] : undefined}
+        saveLabel={t(changing ? 'takeAttendance.saveChanges' : 'takeAttendance.save')}
+        changeNote={changeNote}
+        notes={!past && absentLine ? [absentLine] : undefined}
+        hint={blank ? t('takeAttendance.hintBlank') : changing && canEdit ? t(desktop ? 'takeAttendance.hintClearDesktop' : 'takeAttendance.hintClearTouch') : undefined}
+        saveBlocked={blank && roll.changedIds.length === 0}
+        // A first tap here records Here, so the tray does not ask for the missing.
+        trayHint={!blank}
+        showNotMarked
+        readOnly={readOnly}
+        onClear={changing && canEdit ? setClearAsk : undefined}
+        clearable={clearable}
+        cameInAction={!past}
+        savedTitle={readOnly ? t('takeAttendance.notHere') : undefined}
         onSave={save}
         saving={saving}
         pending={!!roll.offline.pending?.length && !roll.offline.isOnline}
         saved={saved}
         savedNote={savedNote}
-        onAddReason={saved ? setWhy : undefined}
+        onAddReason={saved && !readOnly ? setWhy : undefined}
         onCancel={cancel}
         viewerId={schoolId}
         timeZone={timeZone}
@@ -455,6 +591,32 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
         onSave={saveReason}
         onClose={() => setWhy(null)}
       />
+      <Modal
+        open={!!clearAsk}
+        onClose={() => setClearAsk(null)}
+        title={t('takeAttendance.clearTitle', { name: clearName })}
+        description={t(past ? 'takeAttendance.clearBodyPast' : 'takeAttendance.clearBody', { day: spoken({ weekday: 'long', month: 'long', day: 'numeric' }, day) })}
+        presentation={desktop ? 'dialog' : 'sheet'}
+        size="md"
+        showCloseButton={false}
+        question
+        className="[&_.border-b]:border-b-0"
+      >
+        <div className="mt-1 flex justify-end gap-2">
+          <Button
+            variant="danger-text"
+            onClick={() => {
+              if (clearAsk) roll.choose(clearAsk, null)
+              setClearAsk(null)
+            }}
+          >
+            {t('takeAttendance.clearGo')}
+          </Button>
+          <Button variant="gray" autoFocus onClick={() => setClearAsk(null)}>
+            {t('takeAttendance.clearKeep')}
+          </Button>
+        </div>
+      </Modal>
       <Modal
         open={asking}
         onClose={() => setAsking(false)}
@@ -502,7 +664,7 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
   return (
     <div className={cn('mx-auto w-full md:[--attendance-bleed:2rem]', !(saved && ipad) && 'touch:max-w-190', !taskBar && (saved && ipad ? 'pt-12' : 'pt-2'))}>
       {saved ? (
-        <SavedChrome title={title} name={name} onBack={back} onChange={reopen} label={t('takeAttendance.change')} />
+        <SavedChrome title={title} name={name} onBack={back} onChange={readOnly ? undefined : reopen} label={t('takeAttendance.change')} />
       ) : (
         <TaskChrome title={t('takeAttendance.short', { code })} onCancel={cancel} />
       )}
@@ -515,7 +677,7 @@ function Roll({ section, schoolId }: { section: SectionResponseDto; schoolId: st
             {saved && <PageSchoolLine className={phone ? '[&>button]:mt-2.75' : undefined} />}
             {head}
           </div>
-          {saved && desktop && (
+          {saved && desktop && !readOnly && (
             <Button variant="plain" className="flex-none" onClick={reopen}>
               <PenLine aria-hidden="true" />
               {t('takeAttendance.change')}
