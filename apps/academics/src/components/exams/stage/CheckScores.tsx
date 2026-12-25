@@ -155,7 +155,7 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
     </ul>
   ) : (
     <div className="overflow-x-auto rounded-xl bg-background-secondary">
-      <table className="w-full min-w-[40rem] table-fixed border-collapse text-left text-phone-footnote">
+      <table className="w-full min-w-2xl table-fixed border-collapse text-left text-phone-footnote">
         <thead>
           <tr>
             <th scope="col" className="w-16 px-3 py-2.5 font-semibold text-text-secondary">{k('class')}</th>
