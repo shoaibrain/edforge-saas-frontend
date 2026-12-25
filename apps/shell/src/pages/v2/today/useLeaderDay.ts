@@ -30,7 +30,7 @@ export interface LeaderDay {
 
 const ok = (s: ReadState) => s === 'ready'
 
-export function useLeaderDay(schoolId: string, today: string, now: string, { canStaff = true, yearId, later = true }: { canStaff?: boolean; yearId?: string; later?: boolean } = {}): LeaderDay {
+export function useLeaderDay(schoolId: string, today: string, now: string, { canStaff = true, yearId, later = true, timeless = false }: { canStaff?: boolean; yearId?: string; later?: boolean; timeless?: boolean } = {}): LeaderDay {
   const timetable = useSchoolTimetable(schoolId, today)
   const bell = useClassPeriods(schoolId)
   const classes = useSectionsSummary(schoolId, { date: today })
@@ -66,7 +66,7 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
       const sections = ok(register.state) ? register.data?.sectionCompletion?.sections : undefined
       const expected = sections && new Map(sections.map((x) => [x.sectionId, x.expected ?? x.keepsDailyRegister]))
       const due = expected ? list.filter((c) => expected.get(c.sectionId) !== false) : list
-      items.push(...notMarkedItems(periods, due, now))
+      items.push(...notMarkedItems(periods, due, now, timeless))
       known.marked = true
       if (ok(marks.state) && marks.data?.enabled) {
         const day: StaffMark[] = marks.data.days.find((d) => d.date === today)?.entries ?? []
@@ -110,6 +110,6 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
       else if (known.taught && r.st === 'now' && inSession > 1) quiet[r.key] = quietWords.taught(inSession)
       else if (known.waiting && r.st === 'end') quiet[r.key] = quietWords.dismissal
     }
-    return { state: 'ready', rows: leaderRows(hung, now, breakLines, quiet), offClock: hung.offClock, inSession }
-  }, [register.state, register.data, timetable.state, timetable.data, bell.isLoading, bell.data, classes.state, classes.data, marks.state, marks.data, away.state, away.data, waiting.state, waiting.data, events.state, events.data, dayItems, agendas, notSeen, aideGaps, staffList.rows, today, now])
+    return { state: 'ready', rows: leaderRows(hung, now, breakLines, quiet, timeless), offClock: hung.offClock, inSession }
+  }, [register.state, register.data, timetable.state, timetable.data, bell.isLoading, bell.data, classes.state, classes.data, marks.state, marks.data, away.state, away.data, waiting.state, waiting.data, events.state, events.data, dayItems, agendas, notSeen, aideGaps, staffList.rows, today, now, timeless])
 }

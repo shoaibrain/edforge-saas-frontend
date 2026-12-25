@@ -9,8 +9,8 @@ import { useFramePage } from '@edforge/config/dock-place'
 import { schoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { PortalRoleProvider } from '../../../lib/portal-role'
-import { useSettings } from '../../../lib/shell-context'
 import { useStudentIdentity } from '../../../hooks/useStudentIdentity'
+import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import { PageTitle } from '../PageTitle'
 import { longDay } from '../long-day'
 import { useSchoolClock } from './useSchoolClock'
@@ -44,10 +44,10 @@ function Loading() {
 }
 
 function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
-  const settings = useSettings()
-  const today = schoolToday(settings.timezone)
-  const now = useSchoolClock(settings.timezone)
-  const { day, due } = useStudentToday(schoolId, studentId, today, now, settings.timezone ?? undefined)
+  const { zone, unread } = useSchoolZone()
+  const today = schoolToday(zone)
+  const now = useSchoolClock(zone)
+  const { day, due } = useStudentToday(schoolId, studentId, today, now, zone, unread)
   const seeDay = href('calendar/day')
   const view = day.state === 'ready' ? day.view : null
 
@@ -70,7 +70,7 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
         <OverviewSection
           title={DAY_TITLE}
           summary={view.day.summary}
-          rows={view.day.rows.map((r) => ({ key: r.key, date: { day: r.time, date: r.per, now: r.now }, title: r.title, sub: r.sub, href: seeDay ?? undefined }))}
+          rows={view.day.rows.map((r) => ({ key: r.key, date: r.time ? { day: r.time, date: r.per, now: r.now } : undefined, title: r.title, sub: r.sub, href: seeDay ?? undefined }))}
           foot={view.day.more > 0 && seeDay ? { text: `${view.day.more} more today`, label: 'See the day', href: seeDay } : undefined}
         />
       )}
@@ -95,8 +95,8 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
 function Student({ schoolId, href }: Props) {
   useFramePage()
   const { t } = useTranslation('portal')
-  const settings = useSettings()
-  const today = schoolToday(settings.timezone)
+  const { zone } = useSchoolZone()
+  const today = schoolToday(zone)
   const term = useTermName(schoolId, today)
   const { studentId, isLoading, error, refetch } = useStudentIdentity()
 

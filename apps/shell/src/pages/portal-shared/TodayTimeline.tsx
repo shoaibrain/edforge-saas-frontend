@@ -15,7 +15,7 @@ import { ContentSection, DashedDivider, Skeleton } from '@edforge/ui'
 import type { ShiftProfileResponseDto } from '@edforge/types/scheduling'
 import { clockIn, weekdayOf } from '../../lib/teacher-day'
 import { nextReportCard, shiftDay, type ShiftDayRow } from '../../lib/shift-day'
-import { useSettings } from '../../lib/shell-context'
+import { useSchoolZone } from '../../hooks/useSchoolZone'
 import type { StudentSection } from '../../hooks/useStudentSections'
 
 export interface TodayTimelineProps {
@@ -56,9 +56,9 @@ export function TodayTimeline({
   emptyMessage,
 }: TodayTimelineProps) {
   const { t, i18n } = useTranslation('portal')
-  const settings = useSettings()
-  const today = todayProp ?? profile?.date ?? schoolToday(settings.timezone)
-  const now = nowProp ?? clockIn(settings.timezone)
+  const { zone, unread } = useSchoolZone()
+  const today = todayProp ?? profile?.date ?? schoolToday(zone)
+  const now = nowProp ?? clockIn(zone)
   const rows = profile?.bell
     ? shiftDay({
         periods: profile.bell.periods,
@@ -76,6 +76,8 @@ export function TodayTimeline({
         })),
       })
     : []
+  // With the school's clock unread, a row has no time and is neither done nor on now.
+  const shownRows = unread ? rows.map((r): typeof r => ({ ...r, status: 'upcoming' })) : rows
   const report = resultDate ? nextReportCard([{ reportCardDate: resultDate }], today) : null
   const digits = (n: number) => localDigits(n, i18n.language)
   const title = heading ?? t('schedule.today')
@@ -154,7 +156,7 @@ export function TodayTimeline({
       )}
       <div className="mt-4 rounded-[22px] border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] px-8 py-7 shadow-[var(--elevation-raised)]">
         <ol className="m-0 list-none p-0">
-          {rows.map((row, i) => {
+          {shownRows.map((row, i) => {
             const sub = subOf(row)
             const isClass = row.kind === 'class'
             return (
@@ -162,7 +164,7 @@ export function TodayTimeline({
                 {i > 0 && <DashedDivider className="my-0" />}
                 <div className="grid items-center gap-4 py-4" style={{ gridTemplateColumns: '100px 1fr auto' }}>
                   <span className="font-mono text-xs tabular-nums tracking-[0.02em] text-[rgb(var(--text-tertiary))]">
-                    {row.start.slice(0, 5)} – {row.end.slice(0, 5)}
+                    {unread ? null : <>{row.start.slice(0, 5)} – {row.end.slice(0, 5)}</>}
                   </span>
                   <div className="flex min-w-0 items-center gap-3.5">
                     <span

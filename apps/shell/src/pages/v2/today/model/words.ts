@@ -18,6 +18,9 @@ export function clock(hhmm: string): string {
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${ap}`
 }
 
+/** Said where a day's periods show without their times. */
+export const TIMES_UNREAD = "Times are hidden until your school's settings load."
+
 export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`
 }
@@ -53,12 +56,12 @@ export interface NotMarked {
 }
 
 /** A finished period whose classes didn't take attendance. */
-export function notMarkedWords(classes: readonly NotMarked[], period: string, endedAt: string) {
+export function notMarkedWords(classes: readonly NotMarked[], period: string, endedAt?: string) {
   const names = classes.map((c) => c.className)
   const teachers = classes.map((c) => c.teacher)
   return {
     title: `${andList(names)} didn’t take attendance`,
-    sub: `${period} ended at ${clock(endedAt)}. ${teachers.length === 1 ? 'Its teacher is' : 'Their teachers are'} ${andList(teachers)}.`,
+    sub: `${period} ${endedAt ? `ended at ${clock(endedAt)}` : 'has ended'}. ${teachers.length === 1 ? 'Its teacher is' : 'Their teachers are'} ${andList(teachers)}.`,
     action: names.length === 1 ? `See ${names[0]}` : `See the ${names.length} classes`,
   }
 }

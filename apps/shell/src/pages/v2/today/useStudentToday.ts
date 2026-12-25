@@ -22,7 +22,7 @@ function dayIn(value: string, timeZone: string | undefined): string {
   return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).format(new Date(value))
 }
 
-export function useStudentToday(schoolId: string, studentId: string, today: string, now: string, timeZone?: string): StudentToday {
+export function useStudentToday(schoolId: string, studentId: string, today: string, now: string, timeZone?: string, timeless = false): StudentToday {
   const timetable = usePortalTimetable(schoolId, today, today, { enabled: true })
   const sections = useStudentSections(studentId, schoolId)
   const bells = useClassPeriods(schoolId)
@@ -40,9 +40,10 @@ export function useStudentToday(schoolId: string, studentId: string, today: stri
         bell: (bells.data?.items ?? []).map((p) => ({ periodId: p.periodId, name: p.classPeriodName, startTime: p.startTime, endTime: p.endTime, pause: PAUSES.has(p.periodType) })),
         teachers: new Map((sections.data ?? []).flatMap((s) => (s.teacherName ? [[s.sectionId, s.teacherName] as const] : []))),
         now,
+        timeless,
       }),
     }
-  }, [timetable, sections.isLoading, sections.data, bells, studentId, today, now])
+  }, [timetable, sections.isLoading, sections.data, bells, studentId, today, now, timeless])
 
   const due: StudentToday['due'] = sections.isError || work.isError
     ? { state: 'failed' }

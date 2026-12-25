@@ -23,6 +23,7 @@ import { usePortalStudentAttendance } from '../../../hooks/usePortalStudentAtten
 import { useStudentClasswork } from '../../../hooks/useStudentClasswork'
 import { useStudentSections } from '../../../hooks/useStudentSections'
 import { PortalAccessError } from '../../portal-shared/PortalAccessError'
+import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import { PageTitle } from '../PageTitle'
 import { comingUpFor, dueSoonOf, examDayOf, markOf, owedOf, type Booking, type UpRow } from './model/parent-today'
 import { useFamilyDays, useMyChildren, useParentMeeting, type ChildOfMine } from './useParentToday'
@@ -51,15 +52,15 @@ function clockText(value: string, language: string, timeZone: string | undefined
 function useWords() {
   const { t, i18n } = useTranslation('portal')
   const language = i18n.language
-  const settings = useSettings()
-  const today = schoolToday(settings.timezone)
+  const { zone } = useSchoolZone()
+  const today = schoolToday(zone)
   return {
     t,
     language,
     today,
-    timeZone: settings.timezone ?? undefined,
+    timeZone: zone,
     n: (value: number) => localDigits(String(value), language),
-    time: (value: string) => clockText(value, language, settings.timezone ?? undefined),
+    time: (value: string) => clockText(value, language, zone),
     day: (date: string) => (date === today ? t('parentToday.today') : weekdayName(weekdayOf(date), language)),
     names: (names: readonly string[]) =>
       names.length > 1 ? `${names.slice(0, -1).join(', ')}${t('familyToday.and')}${names[names.length - 1]}` : names[0] ?? '',
