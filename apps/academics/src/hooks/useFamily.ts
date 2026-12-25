@@ -7,7 +7,7 @@
  * success. Mirrors useStudents.ts conventions.
  */
 
-import { useContext } from 'react'
+import { useContext, useMemo } from 'react'
 import {
   useQuery,
   useMutation,
@@ -103,25 +103,42 @@ export function useFamilies(
   })
 }
 
-async function everyFamily(schoolId: string, signal?: AbortSignal) {
-  let page = await listFamilies(schoolId, { limit: 200, includeMembers: true }, signal)
-  const items = [...page.items]
-  while (page.hasMore && page.lastEvaluatedKey) {
-    page = await listFamilies(schoolId, { limit: 200, includeMembers: true, cursor: page.lastEvaluatedKey }, signal)
-    items.push(...page.items)
-  }
-  return { ...page, items }
-}
-
-/** Every family with its members: what a list needs to hold a "no contact" mark across brothers and sisters. */
-export function useEveryFamily(schoolId: string, options: { enabled?: boolean; staleTime?: number } = {}) {
+/**
+ * The families with their members, as the students list reads them. `all`
+ * reads the pages after the first too: a school with a "no contact" mark needs
+ * every family to hold it across brothers and sisters.
+ */
+export function useEveryFamily(schoolId: string, options: { enabled?: boolean; staleTime?: number; all?: boolean } = {}) {
   const allowed = useCanListFamilies(schoolId)
-  return useQuery<FamilyListResponseDto, Error>({
-    queryKey: familyKeys.list(schoolId, { limit: 200, includeMembers: true }),
-    queryFn: ({ signal }) => everyFamily(schoolId, signal) as Promise<FamilyListResponseDto>,
-    enabled: (options.enabled ?? true) && !!schoolId && allowed,
-    staleTime: options.staleTime ?? 60 * 1000,
+  const enabled = (options.enabled ?? true) && !!schoolId && allowed
+  const staleTime = options.staleTime ?? 60 * 1000
+  const params = { limit: 200, includeMembers: true }
+  const first = useQuery<FamilyListResponseDto, Error>({
+    queryKey: familyKeys.list(schoolId, params),
+    queryFn: ({ signal }) => listFamilies(schoolId, params, signal) as Promise<FamilyListResponseDto>,
+    enabled,
+    staleTime,
   })
+  const cursor = (first.data as { lastEvaluatedKey?: string } | undefined)?.lastEvaluatedKey
+  const rest = useQuery({
+    queryKey: [...familyKeys.list(schoolId, params), 'rest', cursor],
+    queryFn: async ({ signal }) => {
+      const items = []
+      for (let next = cursor; next; ) {
+        const page = await listFamilies(schoolId, { ...params, cursor: next }, signal)
+        items.push(...page.items)
+        next = page.hasMore ? page.lastEvaluatedKey : undefined
+      }
+      return items
+    },
+    enabled: enabled && !!options.all && !!cursor,
+    staleTime,
+  })
+  const items = useMemo(
+    () => (first.data ? [...first.data.items, ...((rest.data ?? []) as FamilyListResponseDto['items'])] : undefined),
+    [first.data, rest.data],
+  )
+  return { items, isLoading: first.isLoading || rest.isLoading, isError: first.isError || rest.isError, data: first.data }
 }
 
 // ============================================================================

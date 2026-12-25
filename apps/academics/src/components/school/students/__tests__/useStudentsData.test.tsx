@@ -61,7 +61,7 @@ vi.mock('../../../../hooks/useFamily', () => ({
   useCanListFamilies: () => familiesAllowed,
   useEveryFamily: (...a: unknown[]) => {
     familiesArgs(...a)
-    return { data: { items: familyItems }, isError: false }
+    return { items: familyItems, data: { items: familyItems }, isError: false }
   },
 }))
 vi.mock('@tanstack/react-query', () => ({

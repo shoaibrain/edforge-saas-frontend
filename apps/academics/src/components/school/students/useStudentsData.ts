@@ -135,13 +135,15 @@ export function useAllStudents(
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage && !roster.isFetchNextPageError) void fetchNextPage()
   }, [hasNextPage, isFetchingNextPage, fetchNextPage, roster.isFetchNextPageError, roster.data?.pages.length])
-  const families = useEveryFamily(schoolId, { enabled, staleTime: STUDENTS_STALE_MS })
-  const familyItems = families.data?.items
+  const listed = useMemo(() => flattenStudentPages(roster.data) as StudentResponseDto[], [roster.data])
+  const anyMarked = useMemo(() => listed.some((s) => s.guardians?.some((g) => g.contactRestricted)), [listed])
+  const families = useEveryFamily(schoolId, { enabled, staleTime: STUDENTS_STALE_MS, all: anyMarked })
+  const familyItems = families.items
   const students = useMemo(() => {
-    const marked = withFamilyMarks(flattenStudentPages(roster.data) as StudentResponseDto[], familyItems ?? [])
+    const marked = withFamilyMarks(listed, familyItems ?? [])
     // A printed list gives no number while brothers' and sisters' marks can't be checked.
     return families.isError ? marked.map((s) => ({ ...s, marksUnchecked: true })) : marked
-  }, [roster.data, familyItems, families.isError])
+  }, [listed, familyItems, families.isError])
   const loading = !enabled || roster.isLoading || families.isLoading || (!!hasNextPage && !roster.isError)
   return { students, total: getTotalFromPages(roster.data) ?? null, loading, today, error: roster.error, retry: () => void roster.refetch(), updatedAt: roster.dataUpdatedAt }
 }
