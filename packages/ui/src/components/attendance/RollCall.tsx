@@ -508,7 +508,7 @@ export function RollCall({
   return (
     <div className={cn('relative flex flex-col', className)} data-attendance-kind={kind} data-attendance-saved={saved || undefined}>
       {safety ? (
-        <div className="mb-3 flex flex-wrap items-end gap-x-3 gap-y-2">
+        <div className="mb-3 flex flex-wrap items-end gap-x-3 gap-y-2 lg:-mb-0.5 lg:mt-3.5">
           <p
             className={
               /* allow-arbitrary-spacing: the safety headcount leads at the review's 40px figure (RC-4) */
