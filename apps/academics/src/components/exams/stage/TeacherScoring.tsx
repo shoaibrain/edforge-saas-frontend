@@ -112,7 +112,7 @@ export function TeacherScoring({ read, examId }: { read: ExamStageRead; examId: 
       {head}
       {online ? null : <OfflineBanner offline message={k('offline')} className="mb-3.5" />}
       {stages}
-      <FactsLine className="mb-6" label={k('summary')} items={facts} />
+      <FactsLine variant="sentence" className="mb-6" label={k('summary')} items={facts} />
       {!open.length ? <p className="mx-1 -mt-2 mb-6 text-phone-footnote text-text-secondary">{k('nothingLeft')}</p> : null}
       {group(k('toFinish'), open, true)}
       {group(k('sentGroup'), sent, false)}
