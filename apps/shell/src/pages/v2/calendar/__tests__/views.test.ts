@@ -90,6 +90,10 @@ describe('nextClass', () => {
     expect(nextClass(lessons, '2027-02-10', 615)).toMatchObject({ title: 'Subject b is next', startMinute: 660, where: 'Room 207', who: '1 more class today' })
   })
 
+  it('names the teacher beside the room where the classroom has one', () => {
+    expect(nextClass([{ ...lesson('a', 660), teacher: 'Brenda Shepherd' }], '2027-02-10', 600)).toMatchObject({ where: 'Room 207 · Brenda Shepherd' })
+  })
+
   it('says nothing once the last has begun', () => {
     expect(nextClass([lesson('a', 540)], '2027-02-10', 600)).toBeUndefined()
   })

@@ -42,7 +42,7 @@ export function WeekPane({ scene, days, own }: { scene: Scene; days: readonly Be
   if (phone) {
     return (
       <>
-        <PhoneWeek {...inList(scene)} days={phoneWeekDays(dates, days, { today, weekend, family: role === 'parent' })} picked={place.day} onPick={(day) => place.move({ day })} />
+        <PhoneWeek {...inList(scene)} days={phoneWeekDays(dates, days, { today, weekend, family: role === 'parent' })} picked={place.day} onPick={(day) => place.move({ day })} dayHref={(day) => place.hrefOf({ day })} />
         <PhoneLook scene={scene} />
       </>
     )

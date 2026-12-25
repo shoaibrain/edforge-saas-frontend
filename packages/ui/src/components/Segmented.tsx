@@ -36,7 +36,7 @@ export function Segmented<V extends string>({ options, value, onChange, 'aria-la
   const refs = useRef<(HTMLButtonElement | null)[]>([])
   const chosen = options.findIndex((o) => o.value === value)
   const current = Math.max(0, chosen)
-  const onKeyDown = (e: KeyboardEvent<HTMLSpanElement>) => {
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const step = MOVES[e.key]
     const to = step ? (current + step + options.length) % options.length : e.key === 'Home' ? 0 : e.key === 'End' ? options.length - 1 : -1
     if (to < 0) return
@@ -45,7 +45,7 @@ export function Segmented<V extends string>({ options, value, onChange, 'aria-la
     refs.current[to]?.focus()
   }
   return (
-    <span
+    <div
       role={pressed ? 'group' : 'radiogroup'}
       aria-label={label}
       onKeyDown={onKeyDown}
@@ -80,6 +80,6 @@ export function Segmented<V extends string>({ options, value, onChange, 'aria-la
           </button>
         )
       })}
-    </span>
+    </div>
   )
 }

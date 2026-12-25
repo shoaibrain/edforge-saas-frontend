@@ -25,6 +25,8 @@ export interface OwnLesson extends OwnPeriod {
   /** The bell period it is in. */
   period: string
   subject?: string
+  /** The classroom's teacher of record, when it has one stored. */
+  teacher?: string
 }
 
 /** "6 A" for "Grade 6 A"; a grade with one class keeps its whole name. */
@@ -38,6 +40,7 @@ export function ownLessons(meetings: readonly TimetableOccurrenceDto[], formatTi
     const start = minutesOf(startTime)
     const end = minutesOf(endTime)
     const subject = courseName ?? undefined
+    const teacher = meeting.staff.find((each) => each.role === 'primary')?.name
     return [
       {
         id: `lesson:${date}:${classPeriodId}:${sectionId}`,
@@ -47,6 +50,7 @@ export function ownLessons(meetings: readonly TimetableOccurrenceDto[], formatTi
         end,
         title: edgeLabel(sectionName),
         ...(subject && { subject }),
+        ...(teacher && { teacher }),
         where: room ?? '',
         label: [subject, sectionName, `${formatTime(start)} to ${formatTime(end)}`, room].filter(Boolean).join(', '),
       },

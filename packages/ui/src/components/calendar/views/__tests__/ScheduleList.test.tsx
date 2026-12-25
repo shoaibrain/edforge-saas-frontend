@@ -136,7 +136,7 @@ describe('ScheduleList', () => {
 describe('PhoneWeek', () => {
   function Week({ items }: { items: CalendarItem[] }) {
     const [picked, setPicked] = useState('2027-02-10')
-    return <PhoneWeek {...base} items={items} days={week()} picked={picked} onPick={setPicked} />
+    return <PhoneWeek {...base} items={items} days={week()} picked={picked} onPick={setPicked} dayHref={(day) => `?day=${day}`} />
   }
   const items = [
     ...[600, 660, 720].map((startMinute, i) => item(`w${i}`, 'club', '2027-02-10', { startMinute })),
@@ -145,7 +145,7 @@ describe('PhoneWeek', () => {
 
   it('opens on the picked day, with a dot for every two timed items', () => {
     render(<Week items={items} />)
-    const today = screen.getByRole('tab', { name: 'Wednesday, February 10' })
+    const today = screen.getByRole('tab', { description: 'Wednesday, February 10' })
     expect(today).toHaveAttribute('aria-selected', 'true')
     expect(today).toHaveAttribute('aria-current', 'date')
     expect(today.querySelectorAll('span i')).toHaveLength(2)
@@ -154,32 +154,32 @@ describe('PhoneWeek', () => {
 
   it('says what the next day holds and goes there', () => {
     render(<Week items={items} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Tomorrow: 1 item, Science fair See Thursday' }))
-    expect(screen.getByRole('tab', { selected: true })).toHaveAccessibleName('Thursday, February 11')
+    fireEvent.click(screen.getByRole('link', { name: 'Tomorrow: 1 item, Science fair See Thursday' }))
+    expect(screen.getByRole('tab', { selected: true })).toHaveAccessibleDescription('Thursday, February 11')
     expect(within(screen.getByRole('tabpanel')).getByRole('button')).toHaveTextContent('Science fair')
-    expect(screen.getByRole('button', { name: 'Nothing on Friday See Friday' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Nothing on Friday See Friday' })).toBeInTheDocument()
   })
 
   it('names the first thing on the next day before who is away', () => {
     const away = { id: 'away', kind: 'leave', title: 'Ryan Doyle, sick leave', start: '2027-02-11' }
     const { rerender } = render(<Week items={[away, ...items]} />)
-    expect(screen.getByRole('button', { name: 'Tomorrow: 2 items, Science fair first See Thursday' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Tomorrow: 2 items, Science fair first See Thursday' })).toBeInTheDocument()
     rerender(<Week items={[away]} />)
-    expect(screen.getByRole('button', { name: 'Tomorrow: 1 item, Ryan Doyle, sick leave See Thursday' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Tomorrow: 1 item, Ryan Doyle, sick leave See Thursday' })).toBeInTheDocument()
   })
 
   it('leaves the next-day line out on a weekend', () => {
     render(<Week items={items} />)
     for (const day of ['Friday, February 12', 'Saturday, February 13', 'Sunday, February 7']) {
-      fireEvent.click(screen.getByRole('tab', { name: day }))
-      expect(screen.queryByRole('button', { name: /^(Tomorrow|Nothing|Saturday|Sunday|Monday)/ })).toBeNull()
+      fireEvent.click(screen.getByRole('tab', { description: day }))
+      expect(screen.queryByRole('link', { name: /^(Tomorrow|Nothing|Saturday|Sunday|Monday)/ })).toBeNull()
     }
   })
 
   it('moves along the week with the arrow keys', () => {
     render(<Week items={items} />)
     fireEvent.keyDown(screen.getByRole('tab', { selected: true }), { key: 'ArrowLeft' })
-    expect(screen.getByRole('tab', { name: 'Tuesday, February 9' })).toHaveFocus()
-    expect(screen.getByRole('tab', { selected: true })).toHaveAccessibleName('Tuesday, February 9')
+    expect(screen.getByRole('tab', { description: 'Tuesday, February 9' })).toHaveFocus()
+    expect(screen.getByRole('tab', { selected: true })).toHaveAccessibleDescription('Tuesday, February 9')
   })
 })
