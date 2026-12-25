@@ -125,12 +125,33 @@ function excelDate(n: number): string | null {
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`
 }
 
-/** A birthday as ISO (AD). Years from 2040 are read as BS and converted. */
-export function readDate(v: unknown): string | null {
+/** Which number comes first in 03/09/2014. */
+export type DayMonth = 'month' | 'day'
+
+const SLASHED = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/
+
+/**
+ * How the file writes birthdays like 03/09/2014: settled by any value only one
+ * way can read, else `ask` (every one reads both ways, or the file mixes them).
+ */
+export function dayMonthOrder(values: readonly unknown[]): { count: number; sample: string; order: DayMonth | 'ask' | null } {
+  const found = values.map((v) => SLASHED.exec(text(v))).filter((m): m is RegExpExecArray => !!m)
+  if (!found.length) return { count: 0, sample: '', order: null }
+  const monthOnly = found.some((m) => Number(m[2]) > 12 && Number(m[1]) <= 12)
+  const dayOnly = found.some((m) => Number(m[1]) > 12 && Number(m[2]) <= 12)
+  const sample = (found.find((m) => Number(m[1]) <= 12 && Number(m[2]) <= 12) ?? found[0])[0]
+  return { count: found.length, sample, order: monthOnly === dayOnly ? 'ask' : monthOnly ? 'month' : 'day' }
+}
+
+/** A birthday as ISO (AD). Years from 2040 are read as BS and converted; a slashed date needs its order. */
+export function readDate(v: unknown, order?: DayMonth): string | null {
   if (typeof v === 'number') return excelDate(v)
-  const m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(text(v))
+  const slashed = order ? SLASHED.exec(text(v)) : null
+  const m = slashed ?? /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(text(v))
   if (!m) return null
-  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])]
+  const [y, mo, d] = slashed
+    ? [Number(m[3]), Number(order === 'month' ? m[1] : m[2]), Number(order === 'month' ? m[2] : m[1])]
+    : [Number(m[1]), Number(m[2]), Number(m[3])]
   if (mo < 1 || mo > 12 || d < 1 || d > 32) return null
   if (y >= 2040) {
     try {
@@ -170,27 +191,42 @@ function splitName(full: string): [string, string] {
   return [parts.slice(0, -1).join(' '), parts[parts.length - 1]]
 }
 
+/** A value typed over on the Check step. */
+export type FixField = 'name' | 'grade' | 'birthDate' | 'gender' | 'guardianPhone'
+
+export interface ReadOptions {
+  order?: DayMonth
+  /** A grade the file wrote that the school doesn't have, and the one it means. */
+  gradeAnswers?: Record<string, string>
+  /** By row number. */
+  fixes?: Record<number, Partial<Record<FixField, string>>>
+}
+
 /** The data rows (header excluded) read through the matches. */
-export function readRows(rows: readonly (readonly unknown[])[], m: Matches, grades: readonly string[]): ReadRow[] {
+export function readRows(rows: readonly (readonly unknown[])[], m: Matches, grades: readonly string[], opts: ReadOptions = {}): ReadRow[] {
   const at = (r: readonly unknown[], f: ImportField) => (m[f] === null ? undefined : r[m[f] as number])
   return rows.map((r, i) => {
     let firstName = text(at(r, 'firstName'))
     let lastName = text(at(r, 'lastName'))
     if (!firstName && !lastName && m.fullName !== null) [firstName, lastName] = splitName(text(at(r, 'fullName')))
-    const dateVal = at(r, 'dateOfBirth')
+    const fix = opts.fixes?.[i + 2] ?? {}
+    if (fix.name !== undefined) [firstName, lastName] = splitName(fix.name)
+    const dateVal = fix.birthDate ?? at(r, 'dateOfBirth')
+    const gradeRaw = fix.grade ?? text(at(r, 'gradeLevel'))
+    const genderVal = fix.gender ?? at(r, 'gender')
     return {
       row: i + 2,
       firstName,
       lastName,
-      dateOfBirth: readDate(dateVal),
+      dateOfBirth: readDate(dateVal, opts.order),
       dateRaw: text(dateVal),
-      gender: readGender(at(r, 'gender')),
-      genderRaw: text(at(r, 'gender')),
-      gradeLevel: readGrade(at(r, 'gradeLevel'), grades),
-      gradeRaw: text(at(r, 'gradeLevel')),
+      gender: readGender(genderVal),
+      genderRaw: text(genderVal),
+      gradeLevel: opts.gradeAnswers?.[gradeRaw] ?? readGrade(gradeRaw, grades),
+      gradeRaw,
       reportingId: text(at(r, 'reportingId')),
       guardianName: text(at(r, 'guardianName')),
-      guardianPhone: text(at(r, 'guardianPhone')),
+      guardianPhone: fix.guardianPhone ?? text(at(r, 'guardianPhone')),
       guardianEmail: text(at(r, 'guardianEmail')),
       empty: r.every((c) => text(c) === ''),
     }
