@@ -108,7 +108,6 @@ export function usePhoneClasses({ ownClasses = true }: { ownClasses?: boolean } 
   const overview = useAttendanceOverview({ schoolId, academicYearId: yearId, date: today, enabled: !!yearId })
   const own = useQuery({ queryKey: staffKeys.own(userId ?? ''), queryFn: () => getOwnStaffId(userId!), enabled: ownClasses && !!userId, staleTime: Infinity, retry: false })
   const staffId = own.data ?? null
-
   // Offline with nothing read yet: the reads wait, and the list must not read as empty.
   const waiting = (q: { isPending: boolean; fetchStatus: string }) => q.isPending && q.fetchStatus === 'paused'
 
@@ -196,10 +195,10 @@ export function usePhoneClasses({ ownClasses = true }: { ownClasses?: boolean } 
     error: years.isError || classrooms.isError || courses.isError || (ownClasses && own.isError) || waiting(years) || !!classrooms.paused || !!courses.paused || (ownClasses && waiting(own)),
     forbidden: [years.error, classrooms.error].some((e) => readApiError(e).status === 403),
     retry: () => {
-      if (years.isError) void years.refetch()
+      if (years.isError || waiting(years)) void years.refetch()
       if (classrooms.isError) classrooms.retry()
       if (courses.isError) courses.retry()
-      if (own.isError) void own.refetch()
+      if (own.isError || (ownClasses && waiting(own))) void own.refetch()
     },
     yearsLoading: years.isLoading,
     hasYear: !!yearId,
