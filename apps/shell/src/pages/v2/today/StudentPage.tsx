@@ -3,8 +3,9 @@
  * marks only; the design's test scores and a boarder's evening have no read
  * yet.
  */
-import { BookOpen, FileText, Presentation } from 'lucide-react'
+import { BookOpen, FileText, House, Presentation } from 'lucide-react'
 import { ErrorState, OfflineBanner, OverviewBell, OverviewPair, OverviewSection, OverviewTask, Skeleton, SkeletonRow } from '@edforge/ui'
+import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useFramePage } from '@edforge/config/dock-place'
 import { schoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
@@ -14,6 +15,7 @@ import { useStudentIdentity } from '../../../hooks/useStudentIdentity'
 import { PageTitle } from '../PageTitle'
 import { longDay } from '../long-day'
 import { useSchoolClock } from './useSchoolClock'
+import { useMyRoom } from './useMyRoom'
 import { useStudentToday } from './useStudentToday'
 import { useTermName, useTerms } from './useTermName'
 
@@ -115,6 +117,20 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
   )
 }
 
+/** The way to the student's room, for a boarder at a school with the family view on. */
+function MyRoomLink({ schoolId, studentId }: { schoolId: string; studentId: string }) {
+  const { t } = useTranslation('portal')
+  const { isOn } = useFeatureSwitches()
+  const room = useMyRoom(schoolId, isOn('acadResidential') && isOn('acadResidentialFamily') ? studentId : null).data?.room
+  if (!room) return null
+  return (
+    <OverviewSection
+      title={t('myRoom.residence')}
+      rows={[{ key: 'room', lead: <House aria-hidden="true" className="h-4.5 w-4.5" />, title: t('myRoom.title'), sub: t('myRoom.room', { room: room.roomName }), href: '/home?view=my-room' }]}
+    />
+  )
+}
+
 function Student({ schoolId, href }: Props) {
   useFramePage()
   const { t } = useTranslation('portal')
@@ -133,6 +149,7 @@ function Student({ schoolId, href }: Props) {
       {!!error && <ErrorState size="page" title="Couldn't load your record" onRetry={() => void refetch()} />}
       {!isLoading && !error && !studentId && <ErrorState size="page" title={t('noStudent.title')} description={t('noStudent.body')} />}
       {studentId && <Day schoolId={schoolId} studentId={studentId} href={href} />}
+      {studentId && <MyRoomLink schoolId={schoolId} studentId={studentId} />}
     </>
   )
 }

@@ -3,6 +3,8 @@
  * page for the roles in `roles.ts` when the v2 switch is on (pages/v2/README.md);
  * every other role keeps the live page.
  */
+import { useSearch } from '@tanstack/react-router'
+import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useAppStore } from '../../../stores/app.store'
 import { useAuthStore } from '../../../stores/auth.store'
 import { placeHref, v2Role, type V2Role } from '../../../config/nav-v2'
@@ -11,6 +13,7 @@ import { AccountantPage } from './AccountantPage'
 import { ParentPage } from './ParentPage'
 import { units } from './roles'
 import { StudentPage } from './StudentPage'
+import { StudentRoomPage } from './StudentRoomPage'
 import { TeacherPage } from './TeacherPage'
 
 function lensOf(role: V2Role, schoolId: string) {
@@ -27,7 +30,12 @@ export default function TodayV2() {
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const role = v2Role(user, schoolId)
+  const { view } = useSearch({ strict: false }) as { view?: string }
+  const { isOn } = useFeatureSwitches()
   if (!schoolId || !role) return null
+  if (role === 'student' && view === 'my-room' && isOn('acadResidential') && isOn('acadResidentialFamily')) {
+    return <div data-unit="people-residence-student-room"><StudentRoomPage schoolId={schoolId} /></div>
+  }
   const unit = Object.entries(units).find(([, list]) => list.includes(role))?.[0]
   // Several views share this address: the root names the one drawn here, which the design gate reads.
   return <div data-unit={unit}>{lensOf(role, schoolId)}</div>

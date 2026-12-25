@@ -17,6 +17,7 @@ it.each([
   ['leaveConversationResultSchema', 'Conversation.muted and event on ConversationPage'],
   ['conversationRecipientsSchema', 'Recipient'],
   ['absenceAutoNoticeSchema', 'AbsenceAutoNotice'],
+  ['familyResidentialLeaveSchema', 'StudentRoom, FamilyResidentialPass and FamilyPassRequest'],
 ])('%s is not published, so we keep %s in kinds/unpublished.ts', (name, copy) => {
   expect(names, `Published now: replace ${copy}`).not.toContain(name)
 })
