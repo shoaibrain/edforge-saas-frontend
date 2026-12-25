@@ -35,3 +35,25 @@ test('a parent on a small phone can read each bill and its totals', async ({ pag
     expect(box.x + box.width).toBeLessThanOrEqual(320)
   }
 })
+
+test('with a keyboard, the bill row shows focus and takes it back after Back', async ({ page }) => {
+  await page.route('**/academics/students?*', (route) =>
+    route.fulfill({ json: { items: [{ studentId: 'stu-aarav', firstName: 'Ava', lastName: 'Hernandez', email: '', schoolId: 's' }] } }),
+  )
+  await page.route('**/finance/schools/*/invoices?*', (route) => route.fulfill({ json: { items: [bill], hasMore: false } }))
+  await page.goto('/parent-portal/fees')
+  const row = page.getByRole('button', { name: /INV-2027-0002/ })
+  await expect(row).toBeVisible()
+  for (let i = 0; i < 40 && !(await row.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab')
+  await expect(row).toBeFocused()
+  // The card clips what is drawn outside the row, so the ring has to sit inside it.
+  expect(await row.evaluate((el) => parseFloat(getComputedStyle(el).outlineOffset))).toBeLessThan(0)
+  await page.screenshot({ path: '/tmp/large-text/row.png' })
+
+  await page.keyboard.press('Enter')
+  await expect(page.locator('table')).toBeVisible()
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false)
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  await expect(row).toBeFocused()
+})
