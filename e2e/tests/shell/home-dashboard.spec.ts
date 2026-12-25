@@ -42,6 +42,6 @@ test.describe('Role-flavored home — Parent', () => {
     await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
     await expect(page).toHaveURL(/\/home$/)
     const links = page.getByRole('complementary', { name: 'Navigation', exact: true }).getByRole('link')
-    await expect(links).toHaveText(['Today', 'Fees', 'Settings'])
+    await expect(links).toHaveText(['Today', 'Fees', 'Calendar', 'Settings'])
   })
 })
