@@ -171,8 +171,17 @@ describe('receipt money facts', () => {
     receipt.paidBy = 'Jennifer Adams'
   })
 
+  it('counts a wallet payment recorded by hand as a counter payment', () => {
+    receipt.gateway = 'esewa'
+    render(<FinanceReceiptPage />)
+    expect(screen.getAllByText('receiptPage.receivedBy').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Jennifer Adams')).toBeNull()
+    receipt.gateway = 'bank_transfer'
+  })
+
   it('takes whoever recorded an online payment as its payer, not its receiver', () => {
     receipt.gateway = 'esewa'
+    h.payment = { ...paid, gatewaySessionId: 'sess1' }
     render(<FinanceReceiptPage />)
     expect(screen.getAllByText('Jennifer Adams').length).toBeGreaterThan(0)
     expect(screen.queryByText('receiptPage.receivedBy')).toBeNull()

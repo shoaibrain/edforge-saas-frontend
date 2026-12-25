@@ -244,7 +244,8 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
   const reference = receipt.transactionId && receipt.transactionId !== receipt.paymentId ? receipt.transactionId : undefined
   // The receipt's paidBy is whoever recorded the payment, or the student's name when the server can't name them. Staff
   // record a counter payment, so that name received it; online, the person who records it is the one who paid.
-  const counter = ['bank_transfer', 'card', 'cash', 'cheque'].includes(receipt.gateway)
+  // A wallet taken at the desk is recorded by hand too; only a payment started online has a gateway session.
+  const counter = !payment.gatewaySessionId && receipt.gateway !== 'stripe'
   const recorder = receipt.paidBy === receipt.studentName ? undefined : receipt.paidBy
   const payer = payment.payerName || (counter ? undefined : recorder)
   const payerOrStudent = payer ?? receipt.studentName
