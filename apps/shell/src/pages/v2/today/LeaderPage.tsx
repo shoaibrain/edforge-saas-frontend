@@ -11,7 +11,6 @@ import { Avatar, Figure, Skeleton, OfflineBanner, OverviewPill, buttonVariants, 
 import { useAttendanceToday, useStaffToday, useStudentsEnrolled, figureValue, known } from '@edforge/api-client/hooks'
 import { schoolToday, weekDays } from '@edforge/date-utils'
 import { getSchoolPayments, getStudentAccounts, useLateBills, usePaymentsSummary } from '@edforge/finance-services'
-import type { Payment } from '@edforge/types'
 import { useQuery } from '@tanstack/react-query'
 import { useHomeAcademicYear } from '../../../hooks/useHomeData'
 import { useSettings } from '../../../lib/shell-context'
@@ -19,7 +18,7 @@ import { useSchoolClock } from './useSchoolClock'
 import { useWholeMoney } from '../../../components/home/phone/hooks'
 import { useTouchWide } from '../../../hooks/useTouchWide'
 import { LeaderToday, type LeaderTodayView, type TodayParts } from './LeaderToday'
-import { COUNTER_TITLE, counterWords, type CounterPayment, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph, type NeedWords } from './model/leader-page'
+import { COUNTER_TITLE, counterWords, latestAtCounter, paymentsTaken, takenPayments, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph, type NeedWords } from './model/leader-page'
 import { useExamsToWrite } from './useExamsToWrite'
 import { allMarkedSentence, clock, leadFigures, leadSentence } from './model/words'
 import { useLeaderDay } from './useLeaderDay'
@@ -100,13 +99,6 @@ function weekBlock(week: ThisWeek, href: PlaceHref, calm: boolean): LeaderTodayV
   }]
 }
 
-const METHOD: Record<string, string> = { cash: 'Cash', cheque: 'Check', bank_transfer: 'Bank' }
-
-function latestOf(payments: readonly Payment[] | undefined, timeZone: string | undefined): CounterPayment[] {
-  const hhmm = (iso: string) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(new Date(iso))
-  return (payments ?? []).flatMap((p) => (p.studentName && p.paidAt ? [{ paymentId: p.id, who: p.studentName, method: METHOD[p.gateway ?? ''] ?? '', at: hhmm(p.paidAt), amount: p.amount }] : []))
-}
-
 const PARTS: TodayParts = {
   Filled: ({ to, children }) => <a className={buttonVariants({ variant: 'filled', className: 'touch:text-base phone:text-base' })} href={to}>{children}</a>,
 }
@@ -150,11 +142,12 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   const desked = canMoney && persona === 'admin' && usable
   const collected = usePaymentsSummary(schoolId, { from: week[0], to: today }, { enabled: desked })
   const { data: till, isError: tillFailed, refetch: refetchTill } = usePaymentsSummary(schoolId, { from: today, to: today }, { enabled: desked })
-  // The latest two at the counter. A card payment doesn't say whether it was Apple Pay, so the method is said only where the gateway names it.
+  // The latest at the counter.
+  // A card payment doesn't say whether it was Apple Pay, so the method is said only where the gateway names it.
   const latest = useQuery({
-    queryKey: ['today', 'latest-payments', schoolId],
-    queryFn: () => getSchoolPayments(schoolId, { limit: 2 }),
-    enabled: desked,
+    queryKey: ['today', 'latest-payments', schoolId, till?.completed.count, till?.partiallyRefunded.count],
+    queryFn: () => takenPayments(till!, (status) => getSchoolPayments(schoolId, { status, limit: 5 })),
+    enabled: desked && !!till,
     staleTime: 60_000,
   })
   // The latest-due account, for "up to 72 days late".
@@ -189,7 +182,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     const need = office && !quiet ? lateBillsNeed(late.count, late.amount, money, oldest.data?.items?.[0]?.daysLate) : null
     const collecting = office && !collected.data && !collected.isError
     const counting = office && !till && !tillFailed
-    const desk = office && till ? counterWords({ count: till.totalCount, total: till.netCollected, asOf: now, latest: office ? latestOf(latest.data?.items, zone) : [] }, money) : null
+    const desk = office && till ? counterWords({ count: paymentsTaken(till), total: till.netCollected, asOf: unread ? undefined : now, latest: latestAtCounter(latest.data, today, zone, unread) }, money) : null
     return {
       // With no current year (404) the year's reads are never asked, so they are not waited for.
       loading: day.state === 'loading' || year.isLoading || (!!yearId && enrolled.state === 'loading'),
@@ -214,7 +207,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
         n ? [{ key: n.key, tile, title: n.key === 'late-bills' ? <Figure name="late" value={figureValue(late.amount) ?? null}>{n.title}</Figure> : n.title, sub: n.sub, subTone: n.subTone, action: pill(n.action, href), open: openOf(n.action, href) }] : []),
       blocks: desk
         ? [{
-            key: 'counter', title: desk.title, summary: <Figure name="paymentsToday" value={till?.totalCount ?? null}>{desk.summary}</Figure>, foot: footOf(desk.foot, href),
+            key: 'counter', title: desk.title, summary: <Figure name="paymentsToday" value={till ? paymentsTaken(till) : null}>{desk.summary}</Figure>, foot: footOf(desk.foot, href),
             rows: desk.rows.map((r) => ({ key: r.key, round: true, lead: <Avatar name={r.title} personKind="student" />, title: r.title, sub: r.sub, value: r.value, strong: true, href: href('receipt', { paymentId: r.key }) ?? undefined })),
           }, ...(quiet || onDock ? weekBlock(ahead, href, quiet) : [])]
         : office && tillFailed
@@ -223,7 +216,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
             ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], loading: true }, ...(onDock ? weekBlock(ahead, href, false) : [])]
             : [...staffBlock(away, href), ...weekBlock(ahead, href, calm)],
     }
-  }, [year.isLoading, yearId, toWrite, today, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href, quiet, onDock, absentToday])
+  }, [year.isLoading, yearId, toWrite, today, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href, quiet, onDock, absentToday])
 
   return (
     <>

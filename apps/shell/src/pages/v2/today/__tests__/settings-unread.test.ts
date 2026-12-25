@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { counterWords, latestAtCounter } from '../model/leader-page'
 import { studentToday, type StudentPeriod } from '../model/student-today'
 import { teacherToday } from '../model/teacher-today'
 import { notMarkedWords, TIMES_UNREAD } from '../model/words'
@@ -32,5 +33,15 @@ describe('a day when the school settings cannot be read', () => {
 
   it('says a period has ended without saying when', () => {
     expect(notMarkedWords([{ className: '7 A', teacher: 'Bella Rivera' }], 'Period 2').sub).toBe('Period 2 has ended. Its teacher is Bella Rivera.')
+  })
+})
+
+describe("the counter when the school's settings cannot be read", () => {
+  it('names the money and the payments without a clock time', () => {
+    const paid = [{ id: 'p1', studentName: 'Ava Moss', paidAt: '2027-02-10T15:05:00Z', status: 'completed', gateway: 'cash', amount: 40 }]
+    const latest = latestAtCounter(paid as never, '2027-02-10', undefined, true)
+    const words = counterWords({ count: 1, total: 40, asOf: undefined, latest }, (n) => `$${n}`)
+    expect(words?.summary).toBe('1 payment, $40.')
+    expect(words?.rows[0].sub).toBe('Cash')
   })
 })
