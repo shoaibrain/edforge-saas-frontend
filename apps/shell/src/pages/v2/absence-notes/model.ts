@@ -26,7 +26,7 @@ export interface ClassRef {
  */
 export type Hold = 'here' | 'no_phone' | 'no_guardian' | 'restricted'
 
-export interface AbsentChild {
+interface AbsentChild {
   studentId: string
   name: string
   classKey: string
