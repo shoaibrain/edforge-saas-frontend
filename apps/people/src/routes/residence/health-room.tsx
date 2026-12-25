@@ -118,12 +118,12 @@ function Here({ schoolId, open, acts, onOpen }: { schoolId: string; open: readon
   }
 
   return (
-    <ul aria-label={t('health.here')} className="m-0 grid list-none grid-cols-2 gap-2 p-0 md:grid-cols-3">
+    <ul aria-label={t('health.here')} className="m-0 flex list-none flex-wrap gap-2 p-0">
       {open.map((v) => {
         const name = firstName(v.studentName)
         const why = hasDetail(v) && v.why ? (v.whyNote ?? t(`health.why.${v.why}`)) : ''
         return (
-          <li key={v.visitId} data-clarity-mask="true" className="flex flex-col items-center gap-1 rounded-2xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] p-3 text-center">
+          <li key={v.visitId} data-clarity-mask="true" className="flex w-[calc(50%-var(--spacing)*1)] flex-col items-center gap-1 rounded-2xl md:w-60 border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] p-3 text-center">
             <Avatar decorative name={v.studentName} size="lg" />
             <b className="text-phone-subhead font-semibold text-[rgb(var(--text-primary))]">{name}</b>
             <span className="text-phone-footnote text-[rgb(var(--text-secondary))]">{[gradeOf(t, v), why].filter(Boolean).join(' · ')}</span>

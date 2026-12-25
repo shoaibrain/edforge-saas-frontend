@@ -105,6 +105,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /people/residence
 /people/residence/night-attendance
 /people/residence/rooms
+/people/residence/sick-bay
 /people/roles  → /settings/organization/access?tab=roles
 /people/staff
 /people/staff/$staffId
