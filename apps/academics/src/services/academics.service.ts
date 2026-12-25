@@ -1112,7 +1112,9 @@ export async function getStudentSections(
  * POST /academics/sections/check
  */
 export async function checkSection(body: CheckSectionRequest): Promise<CheckSectionResponse> {
-  return apiPost<CheckSectionResponse>('/academics/sections/check', body)
+  // The server's permission guard reads the school from the query or the top of the body; a create nests it.
+  const schoolId = body.mode === 'create' ? body.section.schoolId : body.schoolId
+  return apiPost<CheckSectionResponse>(`/academics/sections/check?schoolId=${encodeURIComponent(schoolId)}`, body)
 }
 
 /**
