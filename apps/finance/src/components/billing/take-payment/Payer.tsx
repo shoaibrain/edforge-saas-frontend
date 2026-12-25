@@ -81,7 +81,6 @@ export function Payer(p: PayerProps) {
                 if (tk) p.onAdd(tk)
                 setAdding(false)
               }}
-              families={[]}
               grades={[]}
               gradeLabel={p.gradeLabel}
               quick={[]}

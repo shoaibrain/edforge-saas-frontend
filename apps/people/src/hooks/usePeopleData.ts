@@ -18,6 +18,7 @@ import { staffCantSignInFromSummary } from '@edforge/types'
 import { staffKeys } from './useStaff'
 import { useCurrentAcademicYear } from './useAcademicYear'
 import { staffService } from '../services/staff.service'
+import { useActiveSchoolId } from '../stores/app.store'
 
 const ROSTER_PAGE = 100
 const ROSTER_MAX_PAGES = 20
@@ -146,21 +147,28 @@ interface CalendarDatesPage {
   hasMore?: boolean
 }
 
+export interface SchoolClosure {
+  day: string
+  name?: string
+  /** Staff work and students stay home, so its name is a kind of day ("Staff learning day"), not a holiday's. */
+  staffDay?: boolean
+}
+
 /** The holidays and closures of a range, each with the calendar's name for it. The weekly days off are `useSchoolDays`. */
 export function useSchoolClosures(schoolId: string | null | undefined, from: string, to: string, enabled = true) {
-  return useQuery<Array<{ day: string; name?: string }>>({
+  return useQuery<SchoolClosure[]>({
     queryKey: ['calendar-dates', schoolId ?? '', 'closures', from, to],
     enabled: enabled && !!schoolId,
     staleTime: SCHOOL_READ_STALE_MS,
     queryFn: async () => {
-      const out: Array<{ day: string; name?: string }> = []
+      const out: SchoolClosure[] = []
       let cursor: string | undefined
       do {
         const page: CalendarDatesPage = await apiGet<CalendarDatesPage>(`/schools/${schoolId}/calendar-dates`, { startDate: from, endDate: to, limit: 100, ...(cursor && { cursor }) })
         for (const d of page.items ?? []) {
           if (!d.isHoliday && d.isInstructionalDay !== false) continue
           const name = d.calendarEvents?.find((e) => e.description?.trim())?.description?.trim()
-          out.push({ day: d.date.slice(0, 10), ...(name && { name }) })
+          out.push({ day: d.date.slice(0, 10), ...(name && { name }), ...(d.calendarEvents?.some((e) => e.eventType === 'teacher_only') && { staffDay: true }) })
         }
         cursor = page.hasMore ? page.lastEvaluatedKey : undefined
       } while (cursor)
@@ -374,8 +382,12 @@ export interface LedClass {
  * or when the read fails.
  */
 export function useLedOpenClasses(staffId: string, enabled: boolean) {
+  const activeSchoolId = useActiveSchoolId()
+  // A school role must name its school. A tenant admin reads every school's classes.
+  const isTenantAdmin = useIsTenantAdmin()
+  const schoolId = isTenantAdmin ? undefined : activeSchoolId
   return useQuery<LedClass[] | null>({
-    queryKey: ['sections', 'teacher', staffId, 'open'],
+    queryKey: ['sections', 'teacher', staffId, 'open', schoolId],
     queryFn: async () => {
       const items: LedSection[] = []
       let cursor: string | undefined
@@ -383,6 +395,7 @@ export function useLedOpenClasses(staffId: string, enabled: boolean) {
       do {
         const page = await apiGet<{ items?: LedSection[]; lastEvaluatedKey?: string; hasMore?: boolean } | LedSection[]>('/academics/sections', {
           teacherId: staffId,
+          ...(schoolId && { schoolId }),
           limit: 200,
           ...(cursor && { cursor }),
         })

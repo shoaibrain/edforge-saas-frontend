@@ -10,7 +10,7 @@
  * of the month were marked.
  */
 import type { StaffAttendanceStatus } from '@aibrains/shared-types'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, ClipboardCheck } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
@@ -31,7 +31,6 @@ import {
   schoolMonthOf,
   weekdayOf,
   type AttendanceSearch,
-  type RegisterLine,
 } from '../lib/people'
 import { PersonCell, Tile } from '../components/people-ui/parts'
 import { Segmented } from '../components/people-ui/choices'
@@ -39,6 +38,7 @@ import { useIsPhone } from '@edforge/ui'
 import { PhoneAttendance } from './phone/PhoneAttendance'
 import { PortraitAttendance } from './phone/PortraitAttendance'
 import { useSaveStaffDay } from '../hooks/useSaveStaffDay'
+import { useRegisterLines } from '../hooks/useRegisterLines'
 import { useConfirm } from '../components/people-ui/confirm'
 import { useFeature } from '@edforge/api-client/features'
 import AttendanceDayPage from './attendance-day'
@@ -79,12 +79,7 @@ function DesktopAttendance() {
   const savedDay = att.data?.days.find((d) => d.date === date)
   const { save: saveDay, saving } = useSaveStaffDay(schoolId, date, savedDay, att.refetch)
   const base = useMemo(() => buildRegister(roster.rows, leave.data?.items ?? [], savedDay, date), [roster.rows, leave.data, savedDay, date])
-  const [lines, setLines] = useState<RegisterLine[]>(base)
-  const [dirty, setDirty] = useState(false)
-  useEffect(() => {
-    setLines(base)
-    setDirty(false)
-  }, [base])
+  const { lines, change, saved, dirty } = useRegisterLines(base, `${schoolId}:${date}`)
 
   const set = (patch: Partial<AttendanceSearch>) => void navigate({ to: '/attendance', search: (prev: Record<string, unknown>) => ({ ...prev, ...patch }), replace: true })
   const { ask, sheet: confirmSheet } = useConfirm()
@@ -100,10 +95,6 @@ function DesktopAttendance() {
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
-  const change = (id: string, patch: Partial<RegisterLine>) => {
-    setLines((prev) => prev.map((l) => (l.row.id === id ? { ...l, ...patch } : l)))
-    setDirty(true)
-  }
   const n = (v: number) => localDigits(v, i18n.language)
   const counts = registerCounts(lines)
   const open = new Set(schoolDays)
@@ -113,7 +104,7 @@ function DesktopAttendance() {
   const shown = text ? lines.filter((l) => l.row.name.toLowerCase().includes(text)) : lines
 
   const save = async () => {
-    if ((await saveDay(lines)) === 'saved') setDirty(false)
+    if ((await saveDay(lines)) === 'saved') saved()
   }
 
   if (!schoolId) return null
@@ -204,7 +195,7 @@ function DesktopAttendance() {
 
       <div className="flex flex-wrap items-center gap-2">
         <SearchPill className="w-full sm:w-72" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined })} placeholder={t('attendance.search')} />
-        <Button variant="outline" size="sm" className="ml-auto" disabled={!ready} onClick={() => { setLines((prev) => prev.map((l) => (l.leave ? l : { ...l, status: 'present' }))); setDirty(true) }}>
+        <Button variant="outline" size="sm" className="ml-auto" disabled={!ready} onClick={() => lines.forEach((l) => { if (!l.leave) change(l.row.id, l.status === 'present' ? {} : { status: 'present' }) })}>
           {t('attendance.allPresent')}
         </Button>
       </div>
