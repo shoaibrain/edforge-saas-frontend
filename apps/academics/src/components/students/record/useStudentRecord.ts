@@ -1,0 +1,57 @@
+/** The reads behind a student's record. Each runs only for a reader the page shows it to. */
+import { useQuery } from '@tanstack/react-query'
+import { usePersonas } from '@edforge/abac'
+import { useSchoolToday } from '@edforge/date-utils'
+import { useInvoices } from '@edforge/finance-services'
+import type { StudentProfileResponseDto } from '@aibrains/shared-types'
+import { useCurrentAcademicYear } from '../../../hooks'
+import { useStudentAttendance } from '../../../hooks/useAttendance'
+import { useResultCards } from '../../../hooks/useResultCards'
+import { getHealthAlert } from '../../../services/health-alert.service'
+import { isOmitted } from '../../../lib/school/optional-fields'
+import { money, recordPersona, recordSees, term } from '../../../lib/school/record'
+
+export function useStudentRecord(student: StudentProfileResponseDto, schoolId: string) {
+  const persona = recordPersona(usePersonas(undefined, schoolId))
+  const sees = recordSees(persona)
+  const today = useSchoolToday()
+  const year = useCurrentAcademicYear(schoolId).data
+  const studentId = student.studentId
+
+  const marks = useStudentAttendance({
+    studentId,
+    schoolId,
+    startDate: year?.startDate?.slice(0, 10),
+    endDate: today,
+    // Without the year's first day the read would take in years the page does not speak of.
+    enabled: sees.attendance && !!year?.startDate,
+  })
+  // Anything but the list of marks is a read that failed, not a term without marks.
+  const days = Array.isArray(marks.data) ? marks.data : undefined
+  const cards = useResultCards({ studentId, schoolId, status: 'published' }, sees.grades)
+  const invoices = useInvoices(sees.fees ? schoolId : '', { studentId })
+
+  // A health reader whose medical fields were left out reads the line instead.
+  const wantsAlert = sees.alert || (sees.health && isOmitted(student, 'medicalInfo'))
+  const alert = useQuery({
+    queryKey: ['students', 'health-alert', schoolId, studentId],
+    queryFn: () => getHealthAlert(schoolId, studentId),
+    enabled: wantsAlert,
+  })
+
+  return {
+    persona,
+    sees,
+    today,
+    term: days ? term(days) : null,
+    marksFailed: marks.isError || (marks.data !== undefined && !days),
+    // Oldest first, so the last one is the latest.
+    cards: [...(cards.data?.items ?? [])].sort((a, b) => (a.publishedAt ?? a.updatedAt).localeCompare(b.publishedAt ?? b.updatedAt)),
+    moneyFailed: sees.fees && !!invoices.error,
+    money: sees.fees && invoices.data ? money(invoices.data.items, today) : null,
+    alert: wantsAlert ? alert.data ?? null : null,
+    alertFailed: wantsAlert && alert.isError,
+  }
+}
+
+export type StudentRecordData = ReturnType<typeof useStudentRecord>
