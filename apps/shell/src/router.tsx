@@ -736,6 +736,19 @@ const calendarRoute = createRoute({
   validateSearch: validateCalendarSearch,
 })
 
+// Who answered and the notice board (design place who-answered); /messages/sent is the board with nothing chosen.
+const WhoAnsweredBefore = lazy(() => import('./pages/v2/who-answered'))
+const messagesSentRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/messages/sent',
+  component: placePage('who-answered', WhoAnsweredBefore),
+})
+const messagesSentOneRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/messages/sent/$sendId',
+  component: placePage('who-answered', WhoAnsweredBefore),
+})
+
 // Finance is staff-only (FIN-1.11): the sidebar already hides it from other
 // roles, and this stops a typed /finance URL from loading the module for them.
 // On a phone an accountant's Finance overview is their Today (#765).
@@ -956,6 +969,8 @@ const routeTree = rootRoute.addChildren([
     academicsYearRoute,
     academicsRoute,
     calendarRoute,
+    messagesSentRoute,
+    messagesSentOneRoute,
     financeRoute,
     ...shellLegacyRoutes,
     peopleRoute,

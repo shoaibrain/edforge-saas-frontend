@@ -1,0 +1,10 @@
+import type { V2Role } from '../../../config/nav-v2'
+
+/**
+ * Who answered (design places/who-answered): leaders, the office and teachers
+ * see who answered a form; the notice board is for leaders and the office.
+ */
+export const roles: V2Role[] = ['admin', 'principal', 'vice-principal', 'teacher', 'staff']
+
+/** On trial: shown on uat only (bundler/uat-build.ts) until the page passes the design check. */
+export const uatOnly = true

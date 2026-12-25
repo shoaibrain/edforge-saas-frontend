@@ -284,6 +284,8 @@ export function schoolDto(): SchoolResponseDto {
     staffCount: SAMPLE.staff.length,
     teacherCount: SAMPLE.staff.filter((p) => p.role === 'teacher').length,
     enabledGradeLevels: s.gradeLevels,
+    // The design's Alder Ridge brand (kit brand "alder"): navy, no accent of its own.
+    branding: { formalName: s.name, addressLines: [`${s.address.street}, ${s.address.city}, ${s.address.state}`], phone: s.phone, tagline: 'Learning with purpose', colorPalette: { primary: '#1d3a6e', accent: '#1d3a6e' } },
     ...stamp,
   }
 }
