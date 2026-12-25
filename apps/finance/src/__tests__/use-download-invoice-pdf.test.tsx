@@ -95,7 +95,8 @@ describe('useDownloadInvoicePdf', () => {
     // The hook removes its anchor and revokes the URL 100 ms after a download, on a real timer.
     // Let it fire inside the test that started it: left pending, it fired in the next test's
     // "not yet removed" window on a loaded CI machine (uat build 6e1ac444).
-    await new Promise((resolve) => setTimeout(resolve, CLEANUP_MS + 50))
+    // In act: the hook is still mounted and react-query reports the finished mutation on a timer.
+    await act(() => new Promise((resolve) => setTimeout(resolve, CLEANUP_MS + 50)))
     createObjectURLSpy.mockRestore()
     revokeObjectURLSpy.mockRestore()
     appendChildSpy.mockRestore()
