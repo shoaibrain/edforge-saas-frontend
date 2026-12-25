@@ -10,7 +10,10 @@ import { sampleScenarios } from '../../../../../../../test-utils/mocks/sample-sc
 import { SAMPLE } from '../../../../../../../test-utils/fixtures/sample-school'
 
 const navigate = vi.hoisted(() => vi.fn())
-vi.mock('@tanstack/react-router', async (orig) => ({ ...(await orig<object>()), useNavigate: () => navigate }))
+const at = vi.hoisted(() => ({ search: {} as Record<string, string> }))
+vi.mock('@tanstack/react-router', async (orig) => ({ ...(await orig<object>()), useNavigate: () => navigate,
+  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { search: at.search } }),
+}))
 vi.mock('@edforge/abac', () => ({ usePermissionCheck: () => () => true, useFinanceFlag: () => true }))
 vi.mock('../../../../lib/shell-context', () => ({ useShell: () => ({ setActiveSchool: () => {} }), useSettings: () => ({ timezone: 'America/Denver', currency: 'USD', locale: 'en-US', dateFormat: 'MMM D, YYYY' }) }))
 vi.mock('../useSchoolClock', () => ({ useSchoolClock: () => '10:48' }))
@@ -59,6 +62,15 @@ describe('an accountant’s Today', () => {
     fireEvent.change(field, { target: { value: ' Ethan ' } })
     fireEvent.submit(field.closest('form')!)
     expect(navigate).toHaveBeenCalledWith({ to: '/finance/accounts', search: { q: 'Ethan' } })
+  })
+
+  it('opens already asking when Search’s “Send receipts” brought them', async () => {
+    at.search = { receipts: 'send' }
+    show()
+    const sheet = within(await screen.findByRole('alertdialog', undefined, wait))
+    fireEvent.click(sheet.getByRole('button', { name: 'Cancel' }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/home', replace: true })
+    at.search = {}
   })
 
   it('sends the missing receipts only once confirmed', async () => {
