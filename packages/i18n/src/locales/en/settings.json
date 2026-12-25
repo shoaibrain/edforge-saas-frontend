@@ -876,6 +876,15 @@
       "paid": "Paid"
     }
   },
+  "saveConflict": {
+    "schoolDays": "School days",
+    "title": "Someone else changed this while it was open",
+    "saved": "Saved now: {{value}}",
+    "yours": "Yours: {{value}}",
+    "empty": "Nothing",
+    "useSaved": "Use the saved one",
+    "keepMine": "Keep mine"
+  },
   "serverErrors": {
     "lastAdmin": "This is the last organization admin who can sign in. Make someone else an organization admin first.",
     "self": "You can't change your own role, disable or remove yourself. Ask another organization admin.",

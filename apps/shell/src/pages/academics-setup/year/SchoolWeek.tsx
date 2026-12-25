@@ -17,6 +17,8 @@ import { Button, Drawer } from '@edforge/ui'
 import { tenantService } from '@/services/tenant.service'
 import { cn } from '@/lib/utils'
 import { schoolConfigurationKey } from '@edforge/api-client/school-reads'
+import { SaveConflictNotice } from '@/components/settings/SaveConflictNotice'
+import { saveOverLatest } from '@/lib/settings/save-over-latest'
 
 /** The configuration write: the days the school is open, Sunday = 0, in order. */
 export function schoolWeekBody(days: readonly number[]): { schoolDays: number[] } {
@@ -42,16 +44,33 @@ export function SchoolWeekSheet({
   const [picked, setPicked] = useState<number[]>([...days])
   const [wasOpen, setWasOpen] = useState(open)
   const [tried, setTried] = useState(false)
+  // The week the sheet was opened on; a save is checked against it.
+  const [base, setBase] = useState<number[]>([...days])
+  const [theirs, setTheirs] = useState<number[] | null>(null)
   if (open !== wasOpen) {
     setWasOpen(open)
     if (open) {
       setPicked([...days])
+      setBase([...days])
+      setTheirs(null)
       setTried(false)
     }
   }
   const save = useMutation({
-    mutationFn: () => tenantService.updateSchoolConfiguration(schoolId, schoolWeekBody(picked) as never),
-    onSuccess: () => {
+    mutationFn: (from: number[]) =>
+      saveOverLatest({
+        base: schoolWeekBody(from),
+        mine: schoolWeekBody(picked),
+        read: () => tenantService.getSchoolConfiguration(schoolId),
+        pick: (config) => schoolWeekBody(config.schoolDays ?? from),
+        write: (version) =>
+          tenantService.updateSchoolConfiguration(schoolId, { ...schoolWeekBody(picked), expectedVersion: version } as never),
+      }),
+    onSuccess: (outcome, from) => {
+      if (!outcome.saved) {
+        setTheirs(schoolWeekBody(outcome.latest.schoolDays ?? from).schoolDays)
+        return
+      }
       toast.success(t('year.week.saved'))
       onClose()
     },
@@ -66,8 +85,9 @@ export function SchoolWeekSheet({
       setTried(true)
       return
     }
-    save.mutate()
+    save.mutate(base)
   }
+  const dayNames = (list: readonly number[]) => list.map((day) => weekdayName(day, i18n.language)).join(', ')
   return (
     <Drawer
       open={open}
@@ -78,7 +98,7 @@ export function SchoolWeekSheet({
       closeDisabled={save.isPending}
       footer={
         <div className="flex gap-2">
-          <Button className="min-h-11 flex-1" onClick={trySave} isLoading={save.isPending}>
+          <Button className="min-h-11 flex-1" onClick={trySave} isLoading={save.isPending} disabled={!!theirs}>
             {t('year.week.save')}
           </Button>
           <Button variant="outline" className="min-h-11" onClick={onClose} disabled={save.isPending}>
@@ -87,6 +107,24 @@ export function SchoolWeekSheet({
         </div>
       }
     >
+      {theirs && (
+        <div className="mb-3">
+          <SaveConflictNotice
+            rows={[{ label: t('year.week.title'), theirs: dayNames(theirs), mine: dayNames(schoolWeekBody(picked).schoolDays) }]}
+            busy={save.isPending}
+            onKeepMine={() => {
+              setBase(theirs)
+              setTheirs(null)
+              save.mutate(theirs)
+            }}
+            onUseSaved={() => {
+              setPicked(theirs)
+              setBase(theirs)
+              setTheirs(null)
+            }}
+          />
+        </div>
+      )}
       <ul role="group" aria-label={t('year.week.title')} className="m-0 flex list-none flex-col p-0">
         {schoolWeek([]).map(({ weekday }) => {
           const on = picked.includes(weekday)

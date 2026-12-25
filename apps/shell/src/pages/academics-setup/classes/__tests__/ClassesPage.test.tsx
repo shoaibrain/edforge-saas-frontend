@@ -80,7 +80,12 @@ function serve({ bells = BELLS as unknown[] } = {}) {
   svc.profile.mockResolvedValue(PROFILE)
   svc.bells.mockResolvedValue({ items: bells, total: bells.length, hasMore: false })
   svc.apiGet.mockImplementation((path: string) =>
-    Promise.resolve(path === '/academics/sections/summary' ? { items: CLASSROOMS } : path === '/academics/courses' ? { items: COURSES, hasMore: false } : {}),
+    Promise.resolve(
+      path === '/academics/sections/summary' ? { items: CLASSROOMS }
+        : path === '/academics/courses' ? { items: COURSES, hasMore: false }
+        : path === '/schools/school-hill' ? { enabledGradeLevels: svc.grades, gradeLevelLabels: svc.labels }
+        : {},
+    ),
   )
   svc.updateBell.mockResolvedValue({})
   svc.patchGrades.mockResolvedValue({})
@@ -282,6 +287,18 @@ describe('grade form (DeskGradeForm)', () => {
     expect(svc.patchGrades).toHaveBeenCalledWith('school-hill', { enabledGradeLevels: ['NUR', '1', '2', '3', '11'], gradeLevelLabels: {} })
     expect(svc.updateBell.mock.calls[0]!.slice(1, 3)).toEqual(['bell-morning', { gradeLevels: ['PG', 'NUR', '3'] }])
     expect(screen.queryByRole('radio', { name: /Nursery/ })).not.toBeInTheDocument()
+  })
+
+  it('keeps a grade someone else added after the page loaded', async () => {
+    route.search = { grade: 'new' }
+    const usual = svc.apiGet.getMockImplementation()!
+    svc.apiGet.mockImplementation((path: string) =>
+      path === '/schools/school-hill' ? Promise.resolve({ enabledGradeLevels: [...svc.grades, '4'], gradeLevelLabels: {}, version: 9 }) : usual(path),
+    )
+    renderPage()
+    fireEvent.click(await screen.findByRole('radio', { name: /Grade 3/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add grade' }))
+    await waitFor(() => expect(svc.patchGrades).toHaveBeenCalledWith('school-hill', { enabledGradeLevels: ['NUR', '1', '2', '3', '4', '11'], gradeLevelLabels: {}, expectedVersion: 9 }))
   })
 
   it('links Add a classroom to the new classroom form, on that grade (#1038)', async () => {
