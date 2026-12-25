@@ -5,7 +5,7 @@
  * this person may open what it counts; an unknown count says nothing.
  */
 import { useMemo } from 'react'
-import { CalendarX, ClipboardCheck, FileText, ReceiptText } from 'lucide-react'
+import { CalendarX, ClipboardCheck, FileText, Receipt, ReceiptText, Send } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { usePermissionCheck } from '@edforge/abac'
 import { figureValue, useApprovalsWaiting, useSectionsSummary } from '@edforge/api-client/hooks'
@@ -16,6 +16,7 @@ import { useAttendanceMode } from '../../hooks/useAttendanceMode'
 import { useClassesNotMarkedCount } from '../../hooks/useHomeData'
 import { useSettings } from '../../lib/shell-context'
 import { useAppStore } from '../../stores/app.store'
+import { dayIn, useReceiptsToday } from '../../pages/v2/today/useReceiptsToday'
 import { useWholeMoney } from '../home/phone/hooks'
 import type { SearchHit } from './entries/types'
 
@@ -25,8 +26,10 @@ function namesLine(names: readonly string[], and: (rest: number) => string, join
   return join(names.slice(0, 2).join(', '), and(names.length - 2))
 }
 
-export function useNeedsYou(role: V2Role | null, enabled: boolean): SearchHit[] {
+/** What waits for this person, and the job that only exists while something does. */
+export function useNeedsYou(role: V2Role | null, enabled: boolean): { needs: SearchHit[]; jobs: SearchHit[] } {
   const { t } = useTranslation('nav')
+  const { t: portal } = useTranslation('portal')
   const check = usePermissionCheck()
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const settings = useSettings()
@@ -40,10 +43,14 @@ export function useNeedsYou(role: V2Role | null, enabled: boolean): SearchHit[] 
   const notMarked = useClassesNotMarkedCount(on && leaders ? schoolId : null, 'school', useAttendanceMode())
   const classes = useSectionsSummary(schoolId, { date: schoolToday(settings.timezone) }, { canRead: on && leaders && !!notMarked })
   const late = useLateBills(schoolId, { canRead: on && canBills })
+  // Only the accountant's search is drawn with receipts to send.
+  const dayOf = useMemo(() => dayIn(settings.timezone ?? undefined), [settings.timezone])
+  const { unsent } = useReceiptsToday(schoolId ?? '', schoolToday(settings.timezone), dayOf, on && canBills && role === 'accountant')
 
   return useMemo(() => {
-    if (!on) return []
     const out: SearchHit[] = []
+    const jobs: SearchHit[] = []
+    if (!on) return { needs: out, jobs }
     const staff = waiting.groups.staffLeave && figureValue(waiting.groups.staffLeave)
     const students = waiting.groups.studentLeave && figureValue(waiting.groups.studentLeave)
     if (typeof staff === 'number' && typeof students === 'number' && staff + students > 0) {
@@ -68,6 +75,19 @@ export function useNeedsYou(role: V2Role | null, enabled: boolean): SearchHit[] 
         icon: ClipboardCheck,
       })
     }
+    if (role === 'accountant' && unsent) {
+      const n = unsent.ids.length
+      const href = '/home?receipts=send'
+      jobs.push({ key: 'job:sendReceipts', kind: 'action', title: portal('accountantToday.sendReceipts', { count: n, n }), href, icon: Send })
+      out.push({
+        key: 'need:receipts',
+        kind: 'page',
+        title: portal('accountantToday.needReceipt', { count: n, n }),
+        detail: t('search.needs.thisMorning', { amount: money(unsent.total) }),
+        href,
+        icon: Receipt,
+      })
+    }
     const count = figureValue(late.count)
     const owed = figureValue(late.amount)
     if (count !== undefined && owed !== undefined && count > 0) {
@@ -80,6 +100,6 @@ export function useNeedsYou(role: V2Role | null, enabled: boolean): SearchHit[] 
         icon: role === 'admin' ? ReceiptText : FileText,
       })
     }
-    return out
-  }, [on, waiting.groups, notMarked, classes.state, classes.data, late.count, late.amount, role, money, t])
+    return { needs: out, jobs }
+  }, [on, waiting.groups, notMarked, classes.state, classes.data, late.count, late.amount, role, money, t, portal, unsent])
 }

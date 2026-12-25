@@ -5,7 +5,7 @@
  */
 import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Banknote, CircleCheck, FileText, Lock, Receipt, Search, Undo2 } from 'lucide-react'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useFinanceFlag, usePermissionCheck } from '@edforge/abac'
 import { Avatar, ConfirmSheet, ErrorState, OfflineBanner, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, OverviewTask, Skeleton, SkeletonRow, buttonVariants, cn, type NeedRow, useOnlineStatus } from '@edforge/ui'
 import { PlainInput } from '@edforge/ui/forms'
@@ -20,6 +20,7 @@ import { PageTitle } from '../PageTitle'
 import { drawerOf, methodOf } from './model/accountant-today'
 import { clock } from './model/words'
 import { useAccountantToday } from './useAccountantToday'
+import { dayIn } from './useReceiptsToday'
 import { useSchoolClock } from './useSchoolClock'
 import { useTermName } from './useTermName'
 
@@ -31,10 +32,9 @@ const tile = (icon: ReactNode) => <span className="grid h-9 w-9 place-items-cent
 
 function useStamps(timeZone: string | undefined) {
   return useMemo(() => {
-    const day = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone })
-    const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone })
+      const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone })
     return {
-      dayOf: (iso: string) => day.format(new Date(iso)),
+      dayOf: dayIn(timeZone),
       timeOf: (iso: string) => clock(time.format(new Date(iso))),
     }
   }, [timeZone])
@@ -94,7 +94,14 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
   const drawerCloses = useFinanceFlag('finS6Contracts')
   const navigate = useNavigate()
   const read = useAccountantToday(schoolId, today, dayOf, canMoney)
-  const [asking, setAsking] = useState(false)
+  // Search's "Send receipts" opens this page already asking.
+  const fromSearch = useRouterState({ select: (s) => (s.location.search as { receipts?: string }).receipts === 'send' })
+  const [asked, setAsking] = useState(false)
+  const asking = asked || fromSearch
+  const closeAsking = () => {
+    setAsking(false)
+    if (fromSearch) void navigate({ to: '/home', replace: true })
+  }
   const online = useOnlineStatus()
   const readAt = useRef<string | null>(null)
   if (online && read.till.data) readAt.current = now
@@ -245,9 +252,9 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
               confirmLabel={t('accountantToday.sendReceipts', { count: read.unsent.ids.length, n: n(read.unsent.ids.length) })}
               busy={read.send.isPending}
               error={read.send.isError ? t('accountantToday.sendFailed') : undefined}
-              onCancel={() => { read.send.reset(); setAsking(false) }}
+              onCancel={() => { read.send.reset(); closeAsking() }}
               onConfirm={() => read.send.mutate((read.unsent?.ids ?? []).map((id) => ({ kind: 'receipt' as const, id })), {
-                onSuccess: (results) => { if (results.every((r) => r.status === 'sent' || r.status === 'already_sent')) setAsking(false) },
+                onSuccess: (results) => { if (results.every((r) => r.status === 'sent' || r.status === 'already_sent')) closeAsking() },
               })}
             />
           )}

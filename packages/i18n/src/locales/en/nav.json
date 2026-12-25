@@ -411,7 +411,8 @@
       "inFinance": "Finance · {{amount}}",
       "and": "{{a}} and {{b}}",
       "andMore_one": "{{count}} more",
-      "andMore_other": "{{count}} more"
+      "andMore_other": "{{count}} more",
+      "thisMorning": "{{amount}}, this morning"
     },
     "action": {
       "leave": "Approve leave",
@@ -436,7 +437,8 @@
     },
     "about": {
       "calendar": "Classes, exams and school events",
-      "finance": "Payments, invoices and accounts"
+      "finance": "Payments, invoices and accounts",
+      "payments": "Every payment and its receipt"
     },
     "words": {
       "twoStep": "2FA, MFA, code, authenticator, password",
