@@ -1,5 +1,7 @@
-// Today's "classrooms have no classwork" line and the list it opens count by one
-// rule over one scope (Classes, preset No classwork yet).
+// The list Today's "classrooms have no classwork" line opens (Classes, preset No
+// classwork yet) counts by the same rule. The line itself is on the current Today
+// only, which mocked and uat builds do not show, so the test opens its address;
+// the line's count is unit-tested in the shell.
 // seed: e2e/tests/seed.spec.ts
 
 import { test, expect } from '../../fixtures/test'
@@ -16,7 +18,7 @@ const room = (n: number, grade: string, courseName: string, teacher: string) => 
 const rooms = [room(1, '9', 'Mathematics', 'Asha Rai'), room(2, '9', 'English', 'Bikash Karki'), room(3, '10', 'Science', 'Chitra Gurung')]
 const hasAny = [false, false, true]
 
-test('Today counts the classrooms that the list it opens counts', async ({ page }) => {
+test('No classwork yet counts every classroom without any, and names them', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await mockAcademicsApi(page, { sections: rooms })
   await page.route('**/api/academics/sections/summary**', (r) =>
@@ -30,15 +32,9 @@ test('Today counts the classrooms that the list it opens counts', async ({ page 
     }),
   )
 
-  await page.goto('/home')
-  const line = page.getByRole('main').getByRole('link', { name: /classrooms have no classwork this term/ })
-  await expect(line).toBeVisible()
-  const counted = (await line.textContent())!.match(/(\d+) classrooms/)![1]
-  expect(counted).toBe('2')
-  await line.click()
+  await page.goto('/academics/classrooms?today=nowork')
 
-  await expect(page).toHaveURL(/\/academics\/classrooms\?.*today=nowork/)
-  await expect(page.getByText(`${counted} classrooms have no classwork this term · in 1 class`)).toBeVisible()
+  await expect(page.getByText('2 classrooms have no classwork this term · in 1 class')).toBeVisible()
   const grid = page.getByRole('grid').first()
   await expect(grid.getByRole('row', { name: /Select Grade 9 / })).toBeVisible()
   await expect(grid.getByRole('row', { name: /Select Grade 10 / })).toHaveCount(0)
