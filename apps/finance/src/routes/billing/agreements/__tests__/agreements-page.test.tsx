@@ -31,7 +31,7 @@ vi.mock('../../../../layouts/FinanceLayout', () => ({
   useFinanceSettingsReady: () => true,
 }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => h.navigate, useSearch: () => h.search }))
-vi.mock('@edforge/abac', async (original) => ({ ...(await original<object>()), usePermission: (action: string) => action !== 'manage' || h.manages }))
+vi.mock('@edforge/abac', async (original) => ({ ...(await original<object>()), usePersonas: () => ['accountant'], usePermission: (action: string) => action !== 'manage' || h.manages }))
 vi.mock('@edforge/i18n', () => ({
   useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k} ${JSON.stringify(o)}` : k), i18n: { language: 'en' } }),
   normalizePlatformLanguage: (l: string) => l,

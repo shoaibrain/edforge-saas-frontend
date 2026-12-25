@@ -37,6 +37,9 @@ describe('parseClassroomsSearch', () => {
   it('keeps the desktop list state: teacher, status, today, sort, page and size (S8-06)', () => {
     const parsed = parseClassroomsSearch(defaultParseSearch('?view=cards&teacher=st&state=all&today=not_marked&sort=-fullest&page=3&size=50'))
     expect(parsed).toMatchObject({ view: 'cards', teacher: 'st', state: 'all', today: 'not_marked', sort: '-fullest', page: 3, size: 50 })
+    // The Classes presets survive the route's parse, so a To fix or Not marked link opens on its preset.
+    expect(parseClassroomsSearch(defaultParseSearch('?today=tofix')).today).toBe('tofix')
+    expect(parseClassroomsSearch(defaultParseSearch('?today=not')).today).toBe('not')
     expect(parseClassroomsSearch({ state: 'active', today: 'some', sort: 'name', page: 1, size: 25 })).toEqual({ tab: undefined })
   })
 })
