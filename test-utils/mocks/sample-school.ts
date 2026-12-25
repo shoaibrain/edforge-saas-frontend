@@ -303,7 +303,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return talk ? HttpResponse.json(talk.messages) : notFound(new URL(request.url).pathname)
     }),
     http.post('/api/messages/conversations/:id/read', () => HttpResponse.json({ lastReadSeq: 0 })),
-    http.get('/api/messages/system/inbox', () => (reader || persona === 'teacher' ? HttpResponse.json({ items: sampleNotes(reader ?? 'teacher') }) : refused('FORBIDDEN'))),
+    http.get('/api/messages/system/inbox', () => (reader || persona === 'teacher' || persona === 'staff' ? HttpResponse.json({ items: sampleNotes(reader ?? (persona === 'staff' ? 'staff' : 'teacher')) }) : refused('FORBIDDEN'))),
     http.post('/api/messages/system/read', () => HttpResponse.json({ read: true })),
     // Who a staff member can write to.
     http.get('/api/messages/conversations/recipients', () =>

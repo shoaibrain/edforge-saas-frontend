@@ -55,6 +55,10 @@ import { useMyParty } from './useMyParty'
 import { listTime, type When } from './when'
 import { WriteOffice } from './WriteOffice'
 
+/** Kit `.ef-pill.on-page`, at the end of the segment bar (below it on a phone). */
+const supervisedPill =
+  'ms-auto inline-flex h-9 flex-none items-center gap-1.5 rounded-full border-0 bg-[rgb(var(--background-secondary))] px-3.5 text-sm leading-5.5 font-medium text-[rgb(var(--text-primary))] shadow-[inset_0_0_0_.5px_rgb(var(--separator))] phone:ms-0 touch:h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--tint))]'
+
 export default function MessagesPage() {
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
@@ -65,7 +69,12 @@ export default function MessagesPage() {
   }, [])
   useFramePage({ wide: true })
   if (!schoolId || !role || !ready) return null
-  return <Messages schoolId={schoolId} persona={role} />
+  // The design gate reads which view this address drew; the box must be real, not display:contents.
+  return (
+    <div data-unit="pending-messages-segments">
+      <Messages schoolId={schoolId} persona={role} />
+    </div>
+  )
 }
 
 const SUPERVISORS: readonly MessagesPersona[] = ['admin', 'principal', 'vice-principal']
@@ -138,17 +147,17 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const recipients = useRecipients(schoolId, { role, canRead: newable })
   const people = recipients.rows.filter((r) => r.party.kind !== 'office' && (shown === 'colleagues' ? r.party.kind === 'staff' : r.party.kind !== 'staff'))
   const startNew = newable && recipients.state === 'ready' && people.length > 0 ? () => setStarting(true) : undefined
-  // Staff reach Messages from Today, so on a phone it is a pushed page: Back and New in the dock.
-  const pushed = staff && device !== 'desktop'
+  // Leaders and teachers reach Messages from Today, so on a phone it is a pushed page; it is in the office staff's dock.
+  const pushed = staff && persona !== 'staff' && device !== 'desktop'
   useDockPlace(pushed ? { shape: 'list', kind: 'Conversation', places: false, back: { label: t('today'), href: '/home' }, jobs: phone && startNew && !openId && online && read.state === 'ready' && list.length > 0 ? { [t('newConversation')]: { onPress: startNew, icon: SquarePen, phoneGlyph: true } } : undefined } : null)
   const leads = SUPERVISORS.includes(persona)
   const writeOffice = persona === 'parent' && talks.state === 'ready' ? () => go({ view: 'office', about: '' }) : undefined
 
   const supervise = leads ? (
-    <Button variant="plain" onClick={() => go({ view: 'supervised' })}>
-      <Eye aria-hidden="true" />
+    <button type="button" className={supervisedPill} aria-label={t('supervisedName')} onClick={() => go({ view: 'supervised' })}>
+      <Eye aria-hidden="true" className="h-4 w-4" />
       {t('supervised')}
-    </Button>
+    </button>
   ) : null
   const bar = showsSegmentControl(persona) || supervise ? (
     <div className="mb-4 flex flex-wrap items-center gap-2">
