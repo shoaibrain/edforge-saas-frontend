@@ -36,6 +36,8 @@ vi.mock('../../../stores/app.store', () => ({ useAppStore: (selector: (s: unknow
 vi.mock('../../../hooks/useSecureNavItems', () => ({
   useSecureNavItems: (items: Array<{ id: string }>) => items.filter((i) => !state.hidden.includes(i.id)),
 }))
+// The v1 CommandBar; the v2 frame's search is SearchSurfaceV2.test.tsx.
+vi.mock('../../../config/nav-v2', async (importOriginal) => ({ ...(await importOriginal<object>()), v2FrameOn: () => false }))
 vi.mock('../../../hooks/useTextEntryFocused', () => ({ useTextEntryFocused: () => false }))
 vi.mock('@edforge/ui', async (importOriginal) => ({ ...(await importOriginal<object>()), useBreakpoint: () => state.layout }))
 vi.mock('../useSearchNeeds', () => ({ useSearchNeeds: () => state.needs }))
