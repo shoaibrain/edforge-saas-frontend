@@ -240,6 +240,7 @@ export function PlanExam({ ctx, yearExams }: { ctx: ExamsContext; yearExams: rea
             <OptionCardGroup
               label={k('how')}
               value={shifts}
+              className="max-sm:grid-cols-1"
               onChange={(value) => { setShifts(value as 'one' | 'two'); setShiftsPicked(true) }}
               options={[
                 { value: 'one', title: k('oneShift'), hint: k('oneShiftHint') },
