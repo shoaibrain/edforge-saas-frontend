@@ -197,8 +197,8 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
       // With no current year (404) the year's reads are never asked, so they are not waited for.
       loading: day.state === 'loading' || year.isLoading || (!!yearId && enrolled.state === 'loading'),
       eyebrow: leaderEyebrow(now) ?? '',
-      sentence: allMarkedSentence(attendance, enrolled) ?? leadSentence(attendance.in, enrolled) ?? '',
-      sentenceHref: absentToday ?? undefined,
+      sentence: day.state === 'no-school' ? 'No school today' : allMarkedSentence(attendance, enrolled) ?? leadSentence(attendance.in, enrolled) ?? '',
+      sentenceHref: day.state === 'no-school' ? undefined : absentToday ?? undefined,
       figures: [
         // Its place is held while it is read, so the line doesn't move under the eye.
         ...(collecting ? [{ value: <Skeleton className="w-20" />, label: 'collected this week' }] : []),
