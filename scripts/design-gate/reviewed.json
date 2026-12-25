@@ -39,5 +39,22 @@
     "pages": [
       "academics-classes-rollcall"
     ]
+  },
+  {
+    "pr": 1732,
+    "head": "04432288dce2fdb8df7ff9a5730c0b00dcf63088",
+    "verdict": "PR-1732-0443228.md",
+    "pages": [
+      "academics-classes-rollcall"
+    ]
+  },
+  {
+    "pr": 1468,
+    "head": "c0af95f588e431703681c336482cc67b52827b07",
+    "verdict": "PR-1468-c0af95f.md",
+    "pages": [
+      "academics-classes-list",
+      "academics-classes-add-section"
+    ]
   }
 ]

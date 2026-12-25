@@ -1,7 +1,7 @@
 /**
  * People overview and Leave board: one roster and one school-leave read feed
- * both; the staff room band counts what Staff counts (S10-03); a waiting
- * request is approved inline; Record leave creates then approves.
+ * both; the staff room band counts what Staff counts (S10-03); Record leave
+ * creates then approves. The Leave place itself is leave.test.tsx.
  */
 import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
@@ -28,7 +28,7 @@ vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
 const viewer = vi.hoisted(() => ({ decides: true }))
 vi.mock('@edforge/abac', async () => {
   const { createContext } = await import('react')
-  return { ABACContext: createContext(null), useIsTenantAdmin: () => viewer.decides, useIsSchoolLead: () => true, usePermission: (action: string) => action === 'view' || viewer.decides }
+  return { ABACContext: createContext(null), useAcadFlag: () => false, useIsTenantAdmin: () => viewer.decides, useIsSchoolLead: () => true, usePermission: (action: string) => action === 'view' || viewer.decides }
 })
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'PABSON' }) }))
 vi.mock('@edforge/date-utils', async (orig) => ({
@@ -165,25 +165,9 @@ describe('when the school leave cannot be read', () => {
     expect(screen.queryByText('Leave to decide')).not.toBeInTheDocument()
   })
 
-  it('shows no zero waiting and no empty-state copy on the Leave board', async () => {
-    renderUi(<LeavePage />)
-    await waitFor(() => expect(screen.getAllByText("Couldn't load leave.").length).toBeGreaterThan(0))
-    expect(screen.queryByText('No requests are waiting.')).not.toBeInTheDocument()
-    expect(screen.queryByText('Nothing is waiting')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /waiting for you/ })).not.toBeInTheDocument()
-  })
 })
 
-describe('People › Leave', () => {
-  it('shows a lead who does not decide (the Vice Principal) the waiting requests with no Approve, Turn down or Record leave', async () => {
-    viewer.decides = false
-    renderUi(<LeavePage />)
-    expect(await screen.findByRole('link', { name: /prakash Rai/ })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: "Approve prakash Rai's leave" })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Turn down/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Record leave' })).not.toBeInTheDocument()
-  })
-
+describe('Record leave', () => {
   it('keeps Leave to decide off the overview for a lead who does not decide', async () => {
     viewer.decides = false
     renderUi(<Overview />)
@@ -191,14 +175,6 @@ describe('People › Leave', () => {
     await within(band).findByText('Working today')
     expect(within(band).queryByText('Leave to decide')).not.toBeInTheDocument()
     expect(within(band).queryByRole('link', { name: /Decide/ })).not.toBeInTheDocument()
-  })
-
-  it('approves a waiting request inline', async () => {
-    const user = userEvent.setup()
-    api.apiPatch.mockResolvedValue({})
-    renderUi(<LeavePage />)
-    await user.click(await screen.findByRole('button', { name: "Approve prakash Rai's leave" }))
-    await waitFor(() => expect(api.apiPatch).toHaveBeenCalledWith('/staff/prakash/leave/w/approve', {}))
   })
 
   it('records leave as one create and one approval, keeping which half of the day (F-03)', async () => {
@@ -254,25 +230,6 @@ describe('People › Leave', () => {
     await waitFor(() => expect(api.apiPatch).toHaveBeenLastCalledWith('/staff/anita/leave/n2/approve', { approvalNotes: 'Recorded by the office' }))
   })
 
-  it('browses an old month with reads of 400 days or less', async () => {
-    route.search = { month: '2025-09-15' }
-    renderUi(<LeavePage />)
-    const reads = () => api.apiGet.mock.calls.filter(([u]) => u === `/schools/${SCHOOL}/leave`).map(([, p]) => p as { from: string; to: string })
-    await waitFor(() => expect(reads()).toContainEqual({ from: '2025-09-01', to: '2025-09-30' }))
-    expect(reads()).toContainEqual({ from: '2026-10-27', to: '2027-01-28' })
-    for (const { from, to } of reads()) {
-      expect((Date.parse(to) - Date.parse(from)) / 86_400_000 + 1).toBeLessThanOrEqual(400)
-    }
-  })
-
-  it('reads the current month inside the roster window once', async () => {
-    renderUi(<LeavePage />)
-    await screen.findByRole('button', { name: "Approve prakash Rai's leave" })
-    const reads = api.apiGet.mock.calls.filter(([u]) => u === `/schools/${SCHOOL}/leave`)
-    expect(reads).toHaveLength(1)
-    expect(reads[0][1]).toEqual({ from: '2026-10-27', to: '2027-01-28' })
-  })
-
   it('opens Record leave for the person a profile hands in', async () => {
     const user = userEvent.setup()
     route.search = { rec: true, who: 'anita' }
@@ -285,66 +242,3 @@ describe('People › Leave', () => {
     await waitFor(() => expect(api.apiPost).toHaveBeenCalledWith('/staff/anita/leave', expect.objectContaining({ leaveType: 'sick' })))
   })
 })
-
-describe('People › Leave on the list board (S8-08)', () => {
-  const many = Array.from({ length: 30 }, (_, i) => leave(`p${String(i).padStart(2, '0')}`, 'anita', { status: 'pending', staffName: `Asker ${String(i).padStart(2, '0')}`, startDate: `2026-12-${String(i + 1).padStart(2, '0')}`, endDate: `2026-12-${String(i + 1).padStart(2, '0')}` }))
-  const withMany = (extra: unknown[] = []) => {
-    const base = api.apiGet.getMockImplementation()!
-    api.apiGet.mockImplementation(async (url: string, params?: unknown) => (url === `/schools/${SCHOOL}/leave` ? { items: [...many, ...extra], truncated: false } : base(url, params)))
-  }
-
-  it('shows 25 requests a page with the pager, and the page lives in the URL', async () => {
-    withMany()
-    renderUi(<LeavePage />)
-    expect(await screen.findByRole('link', { name: 'Asker 00' })).toBeInTheDocument()
-    expect(screen.getAllByRole('link', { name: /^Asker / })).toHaveLength(25)
-    expect(screen.getByText('1–25 of 30')).toBeInTheDocument()
-    const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'Next page' }))
-    expect(route.navigate.mock.calls.at(-1)![0].search({ q: 'x' })).toMatchObject({ page: 2, q: 'x' })
-  })
-
-  it('opens page 2 from the URL; a new filter goes back to page 1, opening a row keeps the page', async () => {
-    withMany()
-    route.search = { page: 2 }
-    renderUi(<LeavePage />)
-    const link = await screen.findByRole('link', { name: 'Asker 29' })
-    expect(screen.getAllByRole('link', { name: /^Asker / })).toHaveLength(5)
-    expect(link.getAttribute('href')).toContain('sel=p29')
-    const user = userEvent.setup()
-    await user.click(link)
-    expect(route.navigate.mock.calls.at(-1)![0].search({ page: 2 })).toMatchObject({ sel: 'p29', page: 2 })
-    await user.click(screen.getByRole('button', { name: /^All/ }))
-    expect(route.navigate.mock.calls.at(-1)![0].search({ page: 2 }).page).toBeUndefined()
-  })
-
-  it('the quick look shows a real staff ID, never the record UUID (HQ QA P2)', async () => {
-    const uuid = '0b6d3c1e-8f2a-4c55-9d1e-2a7b9c4e5f60'
-    const base = api.apiGet.getMockImplementation()!
-    api.apiGet.mockImplementation(async (url: string, params?: unknown) =>
-      url === '/staff'
-        ? { items: [person('anita', { staffId: uuid, staffUniqueId: uuid }), person('prakash', { staffUniqueId: 'ST-042' })], hasMore: false }
-        : url === `/schools/${SCHOOL}/leave`
-          ? { items: [leave('a', uuid, { staffName: 'anita Rai' }), leave('w', 'prakash', { status: 'pending' })], truncated: false }
-          : base(url, params),
-    )
-    route.search = { f: 'all', sel: 'a' }
-    const { unmount } = renderUi(<LeavePage />)
-    expect((await screen.findAllByText('anita Rai', { selector: 'b' })).length).toBeGreaterThan(0)
-    await waitFor(() => expect(document.body.textContent).toContain('anita'))
-    expect(document.body.textContent).not.toContain(uuid)
-    unmount()
-    route.search = { f: 'all', sel: 'w' }
-    renderUi(<LeavePage />)
-    expect(await screen.findByText('ST-042')).toBeInTheDocument()
-  })
-
-  it('puts waiting requests first under All', async () => {
-    route.search = { f: 'all' }
-    renderUi(<LeavePage />)
-    const names = (await screen.findAllByRole('link')).map((a) => a.textContent)
-    expect(names[0]).toContain('prakash Rai')
-    expect(names[1]).toContain('anita Rai')
-  })
-})
-
