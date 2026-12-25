@@ -316,7 +316,7 @@ function Form({ schoolId, yearId, sub, courses, gradeOptions, teachers }: FormPr
           onChange={(v) => edit(setSubject)((v || undefined) as AcademicSubjectDescriptor | undefined)}
         />
         <div>
-          <p id="add-course-grades" className="m-0 mb-2 text-sm font-medium text-text-primary">
+          <p id="add-course-grades" className="ef-fld-label m-0 mb-2">
             {t('curriculumModule.addCourse.grades')}
           </p>
           <ChipMultiSelect
@@ -333,7 +333,7 @@ function Form({ schoolId, yearId, sub, courses, gradeOptions, teachers }: FormPr
           )}
         </div>
         <div>
-          <p id="add-course-periods" className="m-0 mb-2 text-sm font-medium text-text-primary">
+          <p id="add-course-periods" className="ef-fld-label m-0 mb-2">
             {t('curriculumModule.addCourse.periods.label')}
           </p>
           <div role="group" aria-labelledby="add-course-periods" className="inline-flex items-center gap-2">
