@@ -84,7 +84,7 @@ test.describe('Adjust charge (Accountant)', () => {
     await page.goto('/finance/invoices/inv-31')
     await expect(page.getByText('Charge reduced by NPR 500.00').first()).toBeVisible()
     await page.getByRole('button', { name: 'More', exact: true }).click()
-    await expect(page.getByRole('menuitem', { name: /Ask to void this invoice/ })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: 'Cancel Invoice' })).toBeVisible()
     await expect(page.getByRole('menuitem', { name: 'Adjust charge' })).toHaveCount(0)
   })
 })
