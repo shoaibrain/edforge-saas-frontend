@@ -15,7 +15,7 @@ const h = vi.hoisted(() => ({
   calls: [] as { search?: string; answer: (names: string[]) => void }[],
 }))
 
-vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => true, usePermission: () => true, useFinanceFlag: () => false }))
+vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => true, usePermission: () => true, useFinanceFlag: () => false, usePersonas: () => ['admin'], useIsSchoolAccountant: () => false }))
 vi.mock('../../../../../../../packages/finance-services/src/services/invoices.service', async (importOriginal) => ({
   ...(await importOriginal<typeof InvoicesService>()),
   getStudentAccounts: (_school: string, params: { search?: string }) =>
@@ -24,7 +24,7 @@ vi.mock('../../../../../../../packages/finance-services/src/services/invoices.se
         search: params.search,
         answer: (names) =>
           resolve({
-            items: names.map((name) => ({ id: name, studentId: name, schoolId: 's', studentName: name, gradeLevel: '2', balance: 900, overdueAmount: 0, totalPaid: 0, lastPaymentDate: null, createdAt: '', updatedAt: '' })),
+            items: names.map((name) => ({ id: name, studentId: name, schoolId: 's', studentName: name, gradeLevel: '2', balance: 900, overdueAmount: 900, daysLate: 70, totalPaid: 0, lastPaymentDate: null, createdAt: '', updatedAt: '' })),
             hasMore: false,
           }),
       })

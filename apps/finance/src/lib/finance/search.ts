@@ -190,7 +190,7 @@ export function validateAgreementsSearch(raw: Raw): AgreementsSearch {
   }
 }
 
-export const ACCOUNT_CHIPS = ['owes', 'late', 'previous', 'agreement', 'clear', 'all'] as const
+export const ACCOUNT_CHIPS = ['owes', 'late', 'previous', 'agreement', 'clear', 'all', 'promised'] as const
 export const ACCOUNT_SHOWS = ['over60', 'previousDues', 'onAgreement', 'neverPaid'] as const
 export const ACCOUNT_FLAGS = ['over60', 'repeats', 'never_paid'] as const
 
@@ -205,7 +205,9 @@ export interface AccountsSearch {
   sort?: 'owed' | 'late' | 'name' | 'last'
   group?: 'family'
   /** A server-side filter of the desktop list (edforge#1768); only read when finS6Contracts is on. */
-  show?: (typeof ACCOUNT_SHOWS)[number]
+  show?: (typeof ACCOUNT_SHOWS)[number] | 'owes'
+  /** The late presets ranked by amount overdue in place of days late. */
+  order?: 'amount'
   sel?: string
   page?: number
   size?: PageSize
@@ -224,7 +226,8 @@ export function validateAccountsSearch(raw: Raw): AccountsSearch {
     status: oneOf(raw.status, ['all'] as const),
     sort: oneOf(raw.sort, ['owed', 'late', 'name', 'last'] as const),
     group: oneOf(raw.group, ['family'] as const),
-    show: oneOf(raw.show, ACCOUNT_SHOWS),
+    show: oneOf(raw.show, [...ACCOUNT_SHOWS, 'owes'] as const),
+    order: oneOf(raw.order, ['amount'] as const),
     sel: str(raw.sel),
     page: pageNo(raw.page),
     size: pageSize(raw.size),
