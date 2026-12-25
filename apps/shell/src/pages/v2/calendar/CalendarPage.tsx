@@ -107,8 +107,8 @@ export function CalendarPage({ role }: { role: V2Role }) {
   const calendar = useCalendarRead(range, { hidden: filters.hidden, find: filters.find, grows: view === 'schedule' })
   const { kinds, read } = calendar
   const items = useMemo(() => (view === 'month' ? (read?.items ?? []) : examsBegin(read?.items ?? [], range)), [view, read, range])
-  // Only a day and a week are drawn on the bell; the other views don't pay for the read.
-  const onTheBell = view === 'day' || view === 'week'
+  // Only what draws periods pays for the bell: a day, a week, and the picked day under a phone's month.
+  const onTheBell = view === 'day' || view === 'week' || (phone && view === 'month')
   const bell = useSchoolBell(onTheBell ? day : '')
   const own = useOwnPeriods({ from: week[0]!.date, to: week[6]!.date })
   // A student's own classes are on their Day. Schedule and a phone's Week name only the next one.

@@ -136,7 +136,7 @@ export function TermPane({ scene, school, term }: { scene: Scene; school: School
     words: role === 'teacher' ? { ...TERM_WORDS, lastDay: 'scores due' } : TERM_WORDS,
   })
   return (
-    <CalendarPane aria-label={term.name}>
+    <CalendarPane aria-label={term.name} className="phone:rounded-[18px]">
       <TermGrid
         term={model}
         name={term.name}
