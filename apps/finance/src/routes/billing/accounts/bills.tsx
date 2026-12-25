@@ -165,7 +165,8 @@ function Bills({ schoolId }: { schoolId: string }) {
     jobs: canBill ? { [k('bill')]: { onPress: billStudents, icon: Receipt } } : {},
   })
 
-  const yearsFailed = !!yearsQuery.isError && years.length === 0
+  // No answer at all (failed, or waiting offline) is not the same as a school with no year.
+  const yearsFailed = yearsQuery.data === undefined && !yearsQuery.isLoading
   const noYear = !yearsQuery.isLoading && !yearsFailed && !enabled
   const failed = yearsFailed || (!!list.error && loaded.length === 0)
   const state: ListStateKind | null = failed ? 'error' : noYear ? 'empty' : !settingsReady || !enabled || (list.isLoading && loaded.length === 0) ? 'loading' : rows.length === 0 ? (totals?.count !== 0 && (url.narrowed || preset !== 'all') ? 'filtered' : 'empty') : null

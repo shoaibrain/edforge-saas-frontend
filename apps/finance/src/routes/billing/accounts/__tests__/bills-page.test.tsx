@@ -104,6 +104,12 @@ describe('accounts by bill', () => {
     expect(loadMore).not.toHaveBeenCalled()
   })
 
+  it('offline with no year read shows the error, never an empty list', () => {
+    h.years = { data: undefined, isLoading: false, isError: false, refetch: h.refetchYears }
+    render(<Page />)
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  })
+
   it('a failed read of the years shows the error with Try again, not a skeleton', () => {
     h.years = { data: undefined, isError: true, refetch: h.refetchYears }
     render(<Page />)
