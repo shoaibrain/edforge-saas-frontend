@@ -9,13 +9,14 @@
 
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import type { SectionAttendanceResponseDto, SendStaffMessageDto, StaffMessageSendDto } from '@aibrains/shared-types'
-import { SAMPLE, name, relatedId, studentNamed, studentsOf } from '../fixtures/sample-school'
+import { SAMPLE, name, relatedId, sampleFamily, studentNamed, studentsOf } from '../fixtures/sample-school'
 import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay } from '../fixtures/sample-school/day'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
 import { childBus, tripAt } from '../fixtures/sample-school/transport'
 import { PAID_RECEIPT, refundedPayment, voidedPayment } from '../fixtures/sample-school/receipts'
+import { DRAWN_INVOICE, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice } from '../fixtures/sample-school/money'
 import { scoresAsked } from './sample-school'
 
 const T = '/api/academics/transport'
@@ -26,6 +27,11 @@ const held = async () => {
 }
 const noNetwork = () => HttpResponse.error()
 
+const INVOICE = 'finance-billing-invoice'
+const invoiceAs = (answer: typeof paidInvoice) => http.get('/api/finance/schools/:schoolId/invoices/:invoiceId', ({ params }) => (params.invoiceId === DRAWN_INVOICE.id ? HttpResponse.json(answer()) : undefined))
+const settledSends = http.get('/api/finance/schools/:schoolId/billing-messages', ({ request }) => (new URL(request.url).searchParams.get('kind') === 'invoice' ? HttpResponse.json({ items: [invoiceDelivery(true)] }) : undefined))
+/** The family's account once that bill is paid or voided: nothing owing. */
+const settledAccount = http.get('/api/finance/schools/:schoolId/accounts', ({ request }) => (new URL(request.url).searchParams.get('studentId') === DRAWN_INVOICE.studentId ? HttpResponse.json({ items: [{ ...drawnAccount(), balance: 0, overdueAmount: 0, openInvoiceCount: 0, oldestDueDate: undefined, daysLate: 0 }], hasMore: false }) : undefined))
 const RECEIPT = 'finance-payments-receipt'
 /** Amelia's payment in another state; any other payment falls through to the school. */
 const paymentAs = (answer: typeof refundedPayment) => http.get('/api/finance/payments/:paymentId', ({ params }) => (params.paymentId === PAID_RECEIPT.payment.id ? HttpResponse.json(answer()) : undefined))
@@ -175,6 +181,70 @@ function staffAllIn(): HttpHandler[] {
 }
 const staffList = (answer: Parameters<typeof http.get>[1]) => http.get('/api/staff', answer)
 
+const FINANCE_HOME = 'finance-overview-home'
+/** The overview's money as the approved screen draws it: owed by age (day spans), this term and the counter. */
+const DRAWN_MONEY = {
+  usual: { ages: [30_800, 33_460, 46_820, 63_000], collected: 4_218_960, billed: 4_372_040, families: 7, payments: 14, taken: 38_400, cash: 6_250 },
+  big: { ages: [169_610, 184_270, 257_840, 346_980], collected: 23_234_620, billed: 24_077_640, families: 39, payments: 77, taken: 211_500, cash: 34_400 },
+} as const
+type DrawnMoney = (typeof DRAWN_MONEY)[keyof typeof DRAWN_MONEY]
+const owedOf = (m: DrawnMoney) => m.ages.reduce((n: number, a) => n + a, 0)
+function homeSummary(m: DrawnMoney, term: boolean) {
+  const [notDue, late30, late60, over60] = m.ages
+  return {
+    totalInvoiced: m.billed, totalCollected: m.collected, collectedOnBills: m.collected, outstanding: term ? m.billed - m.collected : owedOf(m),
+    agingReport: [
+      { label: 'Current', minDays: 0, maxDays: 0, count: 1, amount: notDue },
+      { label: '1-30', minDays: 1, maxDays: 30, count: 1, amount: late30 },
+      { label: '31-60', minDays: 31, maxDays: 60, count: 1, amount: late60 },
+      { label: '61-90', minDays: 61, maxDays: 90, count: 1, amount: over60 },
+    ],
+    cashToday: { date: TODAY, total: m.taken, paymentCount: m.payments, byMethod: { cash: m.cash, stripe: m.taken - m.cash }, lastPaymentAt: at(TODAY, '10:41'), firstPaymentAt: at(TODAY, '08:05') },
+    recentPayments: [],
+  }
+}
+/** The five families the screen names, then as many more as make up its count and its sum. */
+function homeLate(m: DrawnMoney) {
+  const named = [['Alexandra Kowalski-Brennan', 23_850, 72], ['Grace Sullivan', 23_850, 72], ['Dylan Brooks', 15_300, 72], ['Rosa Shepherd', 15_900, 42], ['Brady Miller', 10_960, 42]] as const
+  const rest = m.families - named.length
+  const left = m.ages[2] + m.ages[3] - named.reduce((n, [, amount]) => n + amount, 0)
+  const row = (studentId: string, familyId: string, studentName: string, amount: number, days: number, guardian?: { name: string; phone: string }) => ({
+    id: `account-${studentId}`, studentId, familyId, studentName, schoolId: SAMPLE.school.id, overdueAmount: amount, oldestDaysLate: days, daysLate: days,
+    payerContact: guardian ? { ...guardian, source: 'guardian' } : null,
+  })
+  return [
+    ...named.map(([who, amount, days]) => {
+      const s = studentNamed(who)
+      const g = sampleFamily(s.familyId).guardians[0]
+      return row(s.id, s.familyId, who, amount, days, { name: name(g), phone: g.phone })
+    }),
+    ...Array.from({ length: rest }, (_, i) => {
+      const id = relatedId(SAMPLE.school.id, `ee${String(i).padStart(6, '0')}`)
+      return row(id, id, 'Student', i ? Math.floor(left / rest) : left - Math.floor(left / rest) * (rest - 1), 31)
+    }),
+  ]
+}
+const homeDashboard = (m: DrawnMoney) => http.get('/api/finance/schools/:schoolId/dashboard/summary', ({ request }) => HttpResponse.json(homeSummary(m, new URL(request.url).searchParams.has('from'))))
+const homeAccounts = (m: DrawnMoney) => http.get('/api/finance/schools/:schoolId/student-accounts', ({ request }) => (new URL(request.url).searchParams.get('sort') === 'owed' ? HttpResponse.json({ items: homeLate(m), hasMore: false }) : undefined))
+const reminding = http.get('/api/finance/flags/my', () => HttpResponse.json({ switches: { finRemindSend: true, finDeliveryStatus: true } }))
+function homeAs(m: DrawnMoney): HttpHandler[] {
+  const summary = http.get('/api/finance/schools/:schoolId/payments/summary', () => {
+    const none = { count: 0, amount: 0 }
+    return HttpResponse.json({
+      schoolId: SAMPLE.school.id, from: TODAY, to: TODAY, completed: { count: m.payments, amount: m.taken }, partiallyRefunded: { ...none, refundedAmount: 0, netAmount: 0 }, refunded: none, voided: none, pending: none, failed: none,
+      netCollected: m.taken, totalRefunded: 0, totalCount: m.payments, truncated: false, generatedAt: SAMPLE.now.iso,
+    })
+  })
+  return [homeDashboard(m), homeAccounts(m), summary, reminding]
+}
+/** A school with nothing set up: no fees, nothing billed, nothing taken. */
+const homeEmpty = [
+  http.get('/api/finance/schools/:schoolId/dashboard/summary', () => HttpResponse.json({ totalInvoiced: 0, totalCollected: 0, outstanding: 0, agingReport: [], recentPayments: [] })),
+  http.get('/api/finance/schools/:schoolId/fee-structures', () => HttpResponse.json({ items: [], hasMore: false })),
+  http.get('/api/finance/schools/:schoolId/student-accounts', () => HttpResponse.json({ items: [], hasMore: false })),
+  http.get('/api/finance/schools/:schoolId/payments', () => HttpResponse.json({ items: [], hasMore: false })),
+]
+
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
   // A state the person reaches by pressing a preset or typing reads the school as it is.
   ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
@@ -304,6 +374,21 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${CLASSES}:no-access`]: noClasses,
   [`${CLASSES}:loading`]: [classes(held)],
 
+  [`${FINANCE_HOME}:default`]: homeAs(DRAWN_MONEY.usual),
+  [`${FINANCE_HOME}:big`]: homeAs(DRAWN_MONEY.big),
+  // The capture cuts the network once the page is read.
+  [`${FINANCE_HOME}:offline`]: homeAs(DRAWN_MONEY.usual),
+  [`${FINANCE_HOME}:empty`]: homeEmpty,
+  [`${FINANCE_HOME}:error`]: [http.get('/api/finance/schools/:schoolId/dashboard/summary', failed('This term’s figures')), homeAccounts(DRAWN_MONEY.usual), reminding],
+  [`${FINANCE_HOME}:loading`]: [http.get('/api/finance/schools/:schoolId/dashboard/summary', held)],
+
+  [`${INVOICE}:default`]: [],
+  [`${INVOICE}:paid`]: [invoiceAs(paidInvoice), settledSends, settledAccount, http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', () => HttpResponse.json([paidInvoicePayment()]))],
+  [`${INVOICE}:voided`]: [invoiceAs(voidedInvoice), settledSends, settledAccount],
+  // The capture cuts the network once the bill is read.
+  [`${INVOICE}:offline`]: [],
+  [`${INVOICE}:error`]: [http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', failed('Payments'))],
+  [`${INVOICE}:loading`]: [http.get('/api/finance/schools/:schoolId/invoices/:invoiceId', held)],
   [`${RECEIPT}:default`]: [],
   // Blake's receipt, with the refund that waits: both are in the school as it is.
   [`${RECEIPT}:waiting`]: [],
