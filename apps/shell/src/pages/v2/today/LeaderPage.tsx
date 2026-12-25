@@ -142,7 +142,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   const headed = !year.isLoading && !(yearId && enrolled.state === 'loading')
   // Already read by the frame for the person's picture, so a leader who teaches costs no request.
   const ownStaffId = useCurrentUserProfile().data?.staffId
-  const day = useLeaderDay(schoolId, today, now, { canStaff, yearId, later: headed, timeless: unread, teaches: persona === 'admin' ? undefined : ownStaffId })
+  const day = useLeaderDay(schoolId, today, now, { canStaff, yearId, later: headed, timeless: unread, decidesLeave: persona !== 'vice-principal', teaches: persona === 'admin' ? undefined : ownStaffId })
   const usable = headed && day.state !== 'loading'
   const desked = canMoney && persona === 'admin' && usable
   const collected = usePaymentsSummary(schoolId, { from: week[0], to: today }, { enabled: desked })
