@@ -44,6 +44,7 @@ import {
   RecordPaymentDrawer,
   paymentsHeldOn,
 } from '../../../components/billing/invoice-detail'
+import { useCanMoney } from '../../../lib/money/useCanMoney'
 import { GeneratedBanner } from '../../../components/billing/generate-invoice'
 import { AgreementCoversDraftDialog } from '../../../components/billing/AgreementCoversDraftDialog'
 import { parseAgreementCoversDraft, type AgreementCoversDraftError } from '../../../lib/agreement-errors'
@@ -84,6 +85,8 @@ export default function InvoiceDetailPage() {
   const [showCancelDialog, setShowCancelDialog] = useState(false)
   const [coversDraft, setCoversDraft] = useState<AgreementCoversDraftError | null>(null)
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
+  const can = useCanMoney(schoolId)
+  const takePayment = can('take-payment') ? () => setRecordPaymentOpen(true) : undefined
   const [adjustOpen, setAdjustOpen] = useState(false)
   const [applyOpen, setApplyOpen] = useState(false)
   // Per invoice on this page until a success, so a reopened dialog replays.
@@ -188,18 +191,20 @@ export default function InvoiceDetailPage() {
         <InvoiceDetailHeader
           invoice={invoice}
           schoolId={schoolId ?? ''}
-          onIssue={() => handleIssue()}
+          onIssue={can('bill-students') ? () => handleIssue() : undefined}
           issuePending={issueMutation.isPending}
-          onCancel={() => setShowCancelDialog(true)}
+          onCancel={can(invoice.status === 'draft' ? 'bill-students' : 'void-invoice') ? () => setShowCancelDialog(true) : undefined}
           onAdjustCharge={
             adjustmentsOn && approver && (invoice.amountDue ?? 0) > 0 ? () => setAdjustOpen(true) : undefined
           }
           onApplyCreditNote={
             adjustmentsOn && canManage && (invoice.amountDue ?? 0) > 0 ? () => setApplyOpen(true) : undefined
           }
-          onRecordPayment={() => setRecordPaymentOpen(true)}
-          onSendReminder={() =>
-            backendPending(t('invoices.sendReminder'), ['POST send to guardians · invoice, receipt, statement (B10)'], { everyClick: true })
+          onRecordPayment={takePayment}
+          onSendReminder={
+            can('remind-from-accounts')
+              ? () => backendPending(t('invoices.sendReminder'), ['POST send to guardians · invoice, receipt, statement (B10)'], { everyClick: true })
+              : undefined
           }
         />
 
@@ -218,7 +223,7 @@ export default function InvoiceDetailPage() {
             <InvoicePaymentsCard
               invoice={invoice}
               payments={paymentsList}
-              onRecordPayment={() => setRecordPaymentOpen(true)}
+              onRecordPayment={takePayment}
               settings={settings}
               format={format}
             />
@@ -308,7 +313,7 @@ export default function InvoiceDetailPage() {
         {/* Record Payment drawer */}
         {schoolId && (
           <RecordPaymentDrawer
-            open={recordPaymentOpen}
+            open={recordPaymentOpen && !!takePayment}
             onClose={() => setRecordPaymentOpen(false)}
             invoice={invoice}
             schoolId={schoolId}
