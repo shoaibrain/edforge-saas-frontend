@@ -219,7 +219,7 @@ describe('Search (DK-13)', () => {
     renderDock('ipad')
     expect(dockOwnsSearch()).toBe(true)
     cleanup()
-    unregister()
+    act(() => unregister())
     renderDock()
     expect(dockOwnsSearch()).toBe(false)
   })
@@ -246,7 +246,7 @@ describe('Search (DK-13)', () => {
     renderDock()
     expect(document.querySelector('[data-dock]')).toBeNull()
     expect(dockOwnsSearch()).toBe(false)
-    unregister()
+    act(() => unregister())
   })
 
   it('reads "खोज्नुहोस्" in Nepali', async () => {
@@ -257,7 +257,7 @@ describe('Search (DK-13)', () => {
     const unregister = registerSearch(() => {})
     renderDock()
     expect(screen.getByRole('button', { name: 'खोज्नुहोस्' })).toBeInTheDocument()
-    unregister()
+    act(() => unregister())
   })
 })
 
@@ -606,7 +606,7 @@ describe('Students and parents', () => {
     expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Your account, Pooja Parent' })).toBeInTheDocument()
     expect(row()).toHaveAttribute('data-dock', 'portal')
-    unregister()
+    act(() => unregister())
   })
 
   it('a student: Today and Calendar, with you', () => {
@@ -712,6 +712,7 @@ describe('A v2 list or record lays its own pieces in the dock (DK-16, kit contex
     unregister = registerSearch(() => {})
   })
   afterEach(() => {
+    cleanup()
     place?.release()
     place = null
     unregister?.()
@@ -760,6 +761,19 @@ describe('A v2 list or record lays its own pieces in the dock (DK-16, kit contex
     expect(names()).toEqual(['Today', 'Academics', 'Admit a student', 'Search', 'Your account, Grace Principal'])
     expect(screen.getByRole('button', { name: 'Admit a student' }).querySelector('svg')).not.toBeNull()
     expect(screen.getByRole('button', { name: 'Your account, Grace Principal' })).toHaveAttribute('data-dock-roomy')
+  })
+
+  it('a phone pill carries the job\'s glyph only where the page\'s phone button is drawn with one', () => {
+    v2('/academics/students', PRINCIPAL)
+    says({ shape: 'list', kind: 'Student', jobs: { 'Admit a student': { onPress: () => {}, icon: Check } } })
+    renderDock()
+    expect(screen.getByRole('button', { name: 'Admit a student' }).querySelector('svg')).toBeNull()
+    cleanup()
+    place?.release()
+    v2('/academics/students', PRINCIPAL)
+    says({ shape: 'list', kind: 'Conversation', places: false, back: { label: 'Today' }, jobs: { 'New conversation': { onPress: () => {}, icon: Check, phoneGlyph: true } } })
+    renderDock()
+    expect(screen.getByRole('button', { name: 'New conversation' }).querySelector('svg')).not.toBeNull()
   })
 
   it('a record: Back named with where it goes, the page\'s pair with its values, More; Back goes where the page says', () => {
@@ -1031,6 +1045,7 @@ describe('Design 2.0.2: hold Today or Back, and a pushed screen in the v2 frame'
     resetPageTrail()
   })
   afterEach(() => {
+    cleanup()
     place?.release()
     place = null
     unregister?.()

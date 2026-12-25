@@ -152,6 +152,7 @@ const attendance = [
   read('useSectionDays', () => kinds.useSectionDays(S, 'x1', week), '/academics/section-attendance', { schoolId: S, sectionId: 'x1', ...week }),
   read('useStudentDays', () => kinds.useStudentDays(S, 'x1', 'st1', week), '/academics/section-attendance/student/st1', { schoolId: S, sectionId: 'x1', startDate: week.from, endDate: week.to }),
   read('useSchoolDay', () => kinds.useSchoolDay(S, Y, DAY), '/academics/attendance/overview', { schoolId: S, academicYearId: Y, date: DAY }),
+  read('useSchoolAbsences', () => kinds.useSchoolAbsences(S, DAY), '/academics/attendance', { schoolId: S, date: DAY, status: 'absent,excused', include: 'guardianContact', limit: 200 }),
   read('useAttendanceDue', () => kinds.useAttendanceDue(S, { mine: true }), '/academics/attendance/summary', { schoolId: S, view: 'backlog', teacher: 'me' }),
   read('useAttendanceFollowUps', () => kinds.useAttendanceFollowUps(S, { days: 3 }), '/academics/attendance/follow-ups', { schoolId: S, days: 3 }),
   read('useTakesAttendance', () => kinds.useTakesAttendance(S), '/schools/s1/configuration'),
@@ -381,7 +382,7 @@ describe('every hook asks for exactly one thing', () => {
     tested.add('useAddSchoolDocument').add('useUploadMessageFile')
     // Reads several notices at once: its own test below.
     tested.add('useNoticesNotRead').add('useBusAideGaps')
-    tested.add('useOwnProctorDuties').add('useStaffLeaveWaitingHeld')
+    tested.add('useOwnProctorDuties').add('useScoreSheets').add('useStaffLeaveWaitingHeld')
     expect(Object.keys(kinds).filter((name) => /^use(?!Kind)/.test(name) && !tested.has(name))).toEqual([])
   })
 })
@@ -522,6 +523,20 @@ describe('what comes with the next release', () => {
     const { result } = mount(() => kinds.useNoticesNotRead(S, ids))
     await waitFor(() => expect(result.current.get('n1')).toBe(3))
     expect(get.mock.calls.at(-1)?.slice(0, 2)).toEqual(['/academics/notices/n1/readers', { schoolId: S }])
+  })
+
+  it('reads the score sheets of each exam asked for, and nothing for none (#2380)', async () => {
+    const index = await import('../index')
+    const get = vi.spyOn(index, 'apiGet')
+    const before = get.mock.calls.length
+    const none: string[] = []
+    expect(mount(() => kinds.useScoreSheets(S, none)).result.current).toEqual([])
+    expect(get.mock.calls.length).toBe(before)
+    get.mockResolvedValueOnce({ examId: 'e1', items: [] })
+    const ids = ['e1']
+    const { result } = mount(() => kinds.useScoreSheets(S, ids))
+    await waitFor(() => expect(result.current).toEqual([{ examId: 'e1', items: [] }]))
+    expect(get.mock.calls.at(-1)?.slice(0, 2)).toEqual(['/academics/exams/e1/score-sheets', { schoolId: S }])
   })
 
   it('reads the teacher’s own exam duties by day only while acadProctorDuties is on (#2534)', async () => {
