@@ -26,3 +26,12 @@ export const grantConsent = (schoolId: string) =>
 export const sendFixes = (schoolId: string, routeId: string, tripId: string, fixes: DriveFix[]) =>
   apiPost<{ kept: boolean }>(`${BASE}/routes/${encodeURIComponent(routeId)}/trips/${encodeURIComponent(tripId)}/locations`, { schoolId, fixes }, asStaff)
 
+
+/**
+ * The walk to the back before the driver ends a trip (flag acadTransportHandovers, edforge #2638):
+ * no one is on board. The server asks for it with TRANSPORT_EMPTY_CHECK_NEEDED.
+ */
+export function sendEmptyCheck(schoolId: string, routeId: string, tripId: string): Promise<unknown> {
+  const body = { schoolId, checkedAt: new Date().toISOString(), mutationId: crypto.randomUUID() }
+  return apiPost(`${BASE}/routes/${encodeURIComponent(routeId)}/trips/${encodeURIComponent(tripId)}/empty-check`, body, asStaff)
+}

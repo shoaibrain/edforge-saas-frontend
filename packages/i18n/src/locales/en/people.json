@@ -2008,6 +2008,10 @@
     "noAccessWho": "Ask the office to name you as the driver on a route.",
     "lastStop": "Last stop {{stop}}",
     "startedKicker": "Started",
+    "checkTitle": "Check the bus is empty",
+    "checkBody": "Walk to the back and look at every seat before you end the trip.",
+    "checkYes": "No one is on board",
+    "onBoard": "Some children are still marked on the bus. Mark where each one went before you end the trip.",
     "stillRunning": "Trip still running. Keep sharing?",
     "keepSharing": "Keep sharing",
     "consentFailed": "Your agreement didn’t save. Try again."

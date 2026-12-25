@@ -10,6 +10,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { UserResponseDto } from '@aibrains/shared-types'
 import { ABACContext } from '@edforge/abac'
 import { apiGet } from '@edforge/api-client'
+import { readApiError } from '@edforge/api-client/errors'
 import { useBuses, useEndTrip, useLiveTrips, useRoutes, useStartTrip } from '@edforge/api-client/hooks'
 import {
   assignedRoutes,
@@ -24,13 +25,19 @@ import {
   type DriveFix,
   type DriveRun,
 } from './drive-model'
-import { consentKey, getConsent, grantConsent, sendFixes } from './drive-api'
+import { consentKey, getConsent, grantConsent, sendEmptyCheck, sendFixes } from './drive-api'
 
 export type Place = 'unknown' | 'asking' | 'denied' | 'unavailable'
 export type Notice = 'not-driver' | 'running' | 'start-failed' | 'offline' | null
 
 /** The server calls a bus stale once its last fix is this old, so no warning comes sooner. */
 const FIRST_FIX_DUE_MS = 2 * 60 * 1000
+
+/** The server names the riders still marked on when it asks for the check. */
+function stillOnBoard(error: unknown): boolean {
+  const ids = (readApiError(error).payload.meta as { studentIds?: unknown } | undefined)?.studentIds
+  return Array.isArray(ids) && ids.length > 0
+}
 
 /** Below this the bus counts as stopped, read from the phone's own speed. */
 const STOPPED_KMH = 3
@@ -66,6 +73,8 @@ export function useDrive(schoolId: string | null) {
   // Moving only once the phone reports a speed: a phone that reports none can still end the trip.
   const [moving, setMoving] = useState(false)
   const [busy, setBusy] = useState(false)
+  // What stands between the driver and End trip: the walk to the back, or riders not yet handed over.
+  const [check, setCheck] = useState<'needed' | 'on-board' | null>(null)
   // When the driver last tapped to share from this phone. Null: nothing is read or sent here (ruling, 25 Dec).
   const [sharedSince, setSharedSince] = useState<number | null>(null)
   const [, setTick] = useState(0)
@@ -79,6 +88,7 @@ export function useDrive(schoolId: string | null) {
     sessionStorage.removeItem(RUN_STORAGE_KEY)
     queue.current = []
     setSharedSince(null)
+    setCheck(null)
     setRun(null)
   }, [])
 
@@ -216,23 +226,35 @@ export function useDrive(schoolId: string | null) {
     [schoolId, route, busy, startWrite, client],
   )
 
-  const finish = useCallback(async () => {
-    if (!run || !schoolId || busy) return
-    setBusy(true)
-    try {
-      await endWrite.mutateAsync(run.tripId)
-      stopRun()
-      setEndedAt(new Date().toISOString())
-    } catch (error) {
-      const failure = classifyFailure(error)
-      if (failure === 'ended' || failure === 'not-driver') {
+  const endRun = useCallback(
+    async (checkFirst: boolean) => {
+      if (!run || !schoolId || busy) return
+      setBusy(true)
+      try {
+        if (checkFirst) await sendEmptyCheck(schoolId, run.routeId, run.tripId)
+        await endWrite.mutateAsync(run.tripId)
         stopRun()
         setEndedAt(new Date().toISOString())
-      } else setNotice('offline')
-    } finally {
-      setBusy(false)
-    }
-  }, [run, schoolId, busy, endWrite, stopRun])
+      } catch (error) {
+        const failure = classifyFailure(error)
+        if (failure === 'ended' || failure === 'not-driver') {
+          stopRun()
+          setEndedAt(new Date().toISOString())
+        } else if (failure === 'check-needed') setCheck(stillOnBoard(error) ? 'on-board' : 'needed')
+        else if (failure === 'on-board') setCheck('on-board')
+        else setNotice('offline')
+      } finally {
+        setBusy(false)
+      }
+    },
+    [run, schoolId, busy, endWrite, stopRun],
+  )
+  const finish = useCallback(() => endRun(false), [endRun])
+  const confirmEmpty = useCallback(() => {
+    setCheck(null)
+    return endRun(true)
+  }, [endRun])
+  const dismissCheck = useCallback(() => setCheck(null), [])
 
   const keepSharing = useCallback(() => {
     setPlace('unknown')
@@ -264,6 +286,9 @@ export function useDrive(schoolId: string | null) {
     agree,
     start,
     finish,
+    check,
+    confirmEmpty,
+    dismissCheck,
     retry: () => {
       void client.invalidateQueries({ queryKey: ['transport-routes'] })
       void client.invalidateQueries({ queryKey: ['transport-vehicles'] })

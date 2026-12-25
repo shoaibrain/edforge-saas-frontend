@@ -228,6 +228,7 @@ function DrivePage() {
   const resume = (
     <>
       {drive.notice === 'offline' && <LiveNotice>{t('drive.offline')}</LiveNotice>}
+      {drive.check === 'on-board' && <LiveNotice tone="error">{t('drive.onBoard')}</LiveNotice>}
       <LiveSign kicker={t('drive.startedKicker')} title={started} meta={t('drive.stillRunning')} />
       <LiveActions quiet={end} main={{ label: t('drive.keepSharing'), icon: <Navigation aria-hidden="true" />, onPress: drive.keepSharing }} />
       {help && (
@@ -243,6 +244,7 @@ function DrivePage() {
   ) : (
     <>
       {drive.notice === 'offline' && <LiveNotice>{t('drive.offline')}</LiveNotice>}
+      {drive.check === 'on-board' && <LiveNotice tone="error">{t('drive.onBoard')}</LiveNotice>}
       {placeLine && <LiveNotice tone="error">{placeLine}</LiveNotice>}
       {!placeLine && drive.stale && drive.notice !== 'offline' && <LiveNotice tone="error">{t('drive.stale')}</LiveNotice>}
       <LiveSign
@@ -261,6 +263,16 @@ function DrivePage() {
     <div>
       <Head title={title} sub={sub} />
       <LiveSplit main={main} side={side} sideOnPhone={false} />
+      <ConfirmSheet
+        open={drive.check === 'needed'}
+        presentation="auto"
+        title={t('drive.checkTitle')}
+        body={t('drive.checkBody')}
+        confirmLabel={t('drive.checkYes')}
+        busy={drive.busy}
+        onCancel={drive.dismissCheck}
+        onConfirm={() => void drive.confirmEmpty()}
+      />
     </div>
   )
 }
