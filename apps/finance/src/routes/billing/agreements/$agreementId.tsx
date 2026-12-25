@@ -23,7 +23,7 @@ import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { toast } from 'sonner'
 import { showErrorToast } from '../../../lib/requestIdToast'
-import { Avatar, Button, Skeleton, Textarea } from '@edforge/ui'
+import { Avatar, Button, NoAccess, Skeleton, Textarea } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
 import { UuidBadge } from '@edforge/archetype'
 import { ArrowLeft, AlertTriangle, Loader2, X, Check, Ban, Copy, FileText } from 'lucide-react'
@@ -54,7 +54,7 @@ import { AgreementNext, AgreementPayments } from '../../../components/billing/ag
 import { nextSteps, pageStandard, paymentSearchesOf, paymentsOn } from '../../../components/billing/agreement-page/page-model'
 import { EndAgreementDialog, type EndAgreementRequest } from '../../../components/billing/agreement-page/EndAgreementDialog'
 import { endContractBody } from '../../../components/billing/agreement-page/end-model'
-import { useFinanceFlag, useIsTenantAdmin } from '@edforge/abac'
+import { useFinanceFlag, useIsTenantAdmin, usePermission } from '@edforge/abac'
 import { buttonVariants, cn } from '@edforge/ui'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
@@ -81,6 +81,7 @@ import {
   AgreementStatusBanner,
   AgreementTermsCard,
 } from '../../../components/billing/agreement-detail/AgreementDetailSections'
+import { usePayerReach } from '../../../hooks/usePayerReach'
 import {
   activationOf,
   agreementTotals,
@@ -97,6 +98,12 @@ interface ActivateAcknowledgements {
 }
 
 export default function AgreementDetailPage() {
+  const canManage = usePermission('manage', 'billing', useAppStore((s) => s.activeSchoolId) ?? undefined)
+  if (!canManage) return <NoAccess />
+  return <AgreementDetailScreen />
+}
+
+function AgreementDetailScreen() {
   const navigate = useNavigate()
   const { agreementId } = useParams({ strict: false }) as { agreementId: string }
   const schoolId = useAppStore((s) => s.activeSchoolId)
@@ -121,6 +128,7 @@ export default function AgreementDetailPage() {
   } = useAgreement(schoolId ?? '', agreementId)
   const searches = paymentSearchesOf(agreement)
   const paymentsRead = usePaymentsOfStudents(schoolId ?? '', searches.terms)
+  const payerReach = usePayerReach(schoolId ?? '', agreement?.studentIds ?? [], agreement?.familyId)
   const { data: versionsData } = useAgreementVersions(schoolId ?? '', agreementId)
   const versions = Array.isArray(versionsData) ? versionsData : []
 
@@ -258,7 +266,7 @@ export default function AgreementDetailPage() {
 
   const detail = agreement as AgreementDetail
   const isDraft = detail.status === 'draft'
-  const canActivate = isDraft
+  const canActivate = isDraft && can('bill-students')
   const totals = agreementTotals(detail)
   const everInForce =
     detail.status === 'active' || detail.status === 'expired' || detail.status === 'superseded'
@@ -313,7 +321,7 @@ export default function AgreementDetailPage() {
               )}
             </div>
             <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-[rgb(var(--text-secondary))]">
-              <span>{[t('agreementPage.paidBy', { name: detail.payer.name }), detail.payer.phone].filter(Boolean).join(' · ')}</span>
+              <span>{[t('agreementPage.paidBy', { name: detail.payer.name }), payerReach(detail.payer) ? detail.payer.phone : undefined].filter(Boolean).join(' · ')}</span>
               <span>{t(`agreement.type.${detail.agreementType}`)} · {pg('children', { count: detail.studentIds.length })}</span>
               <span>{t('agreementPage.replaces', { fees: detail.coveredFeeTypes.map((ft) => feeTypeLabel(t, ft)).join(', ') })}</span>
               {detail.approvedBy && detail.approvedAt && (
@@ -340,7 +348,7 @@ export default function AgreementDetailPage() {
               {t('agreementPage.actions.invoices')}
             </Link>
           )}
-          {(detail.status === 'active' || isDraft) && (
+          {(detail.status === 'active' || isDraft) && can('bill-students') && (
             <Link to="/agreements/$agreementId/change" params={{ agreementId: detail.id }} className={cn(buttonVariants({ variant: 'outline', size: 'md' }))}>
               {pg('actions.change')}
             </Link>
@@ -348,7 +356,7 @@ export default function AgreementDetailPage() {
           <Button variant="outline" onClick={() => backendPending(t('agreementPage.actions.letterPending'), ['GET /finance/schools/:s/agreements/:id/letter/pdf · agreement letter (edforge#1491)'])}>
             {t('agreementPage.actions.letter')}
           </Button>
-          {isDraft && (
+          {isDraft && can('bill-students') && (
             <Button variant="outline" onClick={() => setShowCancel(true)}>
               {t('agreement.page.menu.cancelDraft')}
             </Button>
@@ -386,7 +394,7 @@ export default function AgreementDetailPage() {
               lang={lang}
             />
           )}
-          <AgreementPayerCard detail={detail} />
+          <AgreementPayerCard schoolId={schoolId ?? ''} detail={detail} />
           <AgreementTermsCard detail={detail} versions={versions} settings={settings} />
           {detail.notes && <AgreementNotesCard notes={detail.notes} />}
         </div>

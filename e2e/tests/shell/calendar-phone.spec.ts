@@ -20,6 +20,25 @@ async function openCalendar(page: Page, query = '') {
   await expect(page.getByRole('heading', { level: 1, name: 'Calendar' })).toBeVisible()
 }
 
+/** A Bikram Sambat school that does or does not also show Gregorian dates; the shared mock leaves it off. */
+async function dualDates(page: Page, enableDualDateDisplay: boolean) {
+  await page.route('**/api/tenants/my/settings**', (route) =>
+    route.fulfill({
+      json: {
+        regional: {
+          defaultCurrency: 'NPR',
+          defaultTimezone: 'Asia/Kathmandu',
+          defaultCalendarSystem: 'bikram_sambat',
+          defaultLocale: 'ne-NP',
+          defaultNumberFormat: 'south_asian',
+          defaultWeekStartsOn: 'sunday',
+          enableDualDateDisplay,
+        },
+      },
+    }),
+  )
+}
+
 test.describe('Calendar on a phone — principal', () => {
   test.use({ role: 'Principal' })
 
@@ -87,6 +106,7 @@ test.describe('Calendar on a phone — Day and Year', () => {
 
   test('the month title opens the Year; a month card opens that month @phone', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 })
+    await dualDates(page, true)
     await openCalendar(page, '?view=month&date=2084-09-14')
     await expect(page.getByText(/^Dec 16, 2027 – Jan 13, 2028 · 29 days/)).toBeVisible()
     await page.getByRole('button', { name: /^Poush 2084, show the year$/ }).click()
@@ -98,6 +118,21 @@ test.describe('Calendar on a phone — Day and Year', () => {
     await poush.getByRole('button', { name: 'Poush 2084' }).click()
     await expect(page).toHaveURL(/view=month/)
     await expect(page).toHaveURL(/date=2084-09-/)
+  })
+})
+
+test.describe('Calendar on a phone — a school with one calendar', () => {
+  test.use({ role: 'Principal' })
+
+  test('shows no Gregorian range beside the month or in the Year @phone', async ({ page }) => {
+    await dualDates(page, false)
+    await openCalendar(page, '?view=month&date=2084-09-14')
+    const title = page.getByRole('button', { name: /^Poush 2084, show the year$/ })
+    await expect(title).toBeVisible()
+    await expect(page.getByText(/Dec 16, 2027/)).toHaveCount(0)
+    await title.click()
+    await expect(page.getByRole('region', { name: 'Poush 2084' }).getByText(/^29 days · starts/)).toBeVisible()
+    await expect(page.getByText(/Dec 16, 2027/)).toHaveCount(0)
   })
 })
 

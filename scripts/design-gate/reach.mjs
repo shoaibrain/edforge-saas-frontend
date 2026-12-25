@@ -383,7 +383,7 @@ function pageOf(pages, route) {
  * is either on and every capture of it mapped (scored at the pass mark), or off with every capture still
  * "not built yet" (offUnits lists those a live role could reach, for the gate to prove they still don't show).
  */
-export function roleProblems(map, contractOf = placeContract, shown = runtimeRole) {
+export function roleProblems(map, contractOf = placeContract, shown = runtimeRole, waived = new Set(), noted = []) {
   const pages = pageFiles()
   const out = []
   const places = new Map()
@@ -404,8 +404,10 @@ export function roleProblems(map, contractOf = placeContract, shown = runtimeRol
     const where = `pages/v2/${page.place}/roles.ts`
     const who = role && role !== e.persona ? `${e.persona} (the app shows ${role})` : e.persona
     if (!places.has(page.place)) places.set(page.place, { c, where, mapped: new Set() })
-    if (built && on) places.get(page.place).mapped.add(role)
-    if (on && !built) out.push(`${id}: ${id.split('--')[0]} is on for ${who} in ${where}, but this capture is "not built yet". Map every state and device of the unit, or switch it off`)
+    const screen = id.split('--')[0].split('@')[0]
+    const open = waived.has(screen) ? noted : out
+    if (on && (built || waived.has(screen))) places.get(page.place).mapped.add(role)
+    if (on && !built) open.push(`${id}: ${id.split('--')[0]} is on for ${who} in ${where}, but this capture is "not built yet". Map every state and device of the unit, or switch it off`)
     if (built && !on) out.push(`${id}: mapped, but ${id.split('--')[0]} is not on for ${who} in ${where}, so ${e.route} doesn't draw it from the v2 page`)
     const unit = `${id.split('--')[0].split('@')[0]}|${page.place}`
     if (!judged.has(unit)) judged.set(unit, { states: new Set(), roles: new Map(), where })
@@ -422,7 +424,7 @@ export function roleProblems(map, contractOf = placeContract, shown = runtimeRol
   for (const [unit, { states, roles, where }] of judged) {
     for (const [, r] of roles) {
       const missing = [...states].filter((st) => PAGE_STATES.includes(st) && !r.states.has(st))
-      if (missing.length) out.push(`${unit.split('|')[0]}: on for ${r.who} in ${where}, but not judged as them in ${missing.join(', ')}. Add "${r.who.split(' ')[0]}" to "as" on ${missing.map((st) => `${unit.split('|')[0]}--${st}`).join(', ')}`)
+      if (missing.length) (waived.has(unit.split('|')[0]) ? noted : out).push(`${unit.split('|')[0]}: on for ${r.who} in ${where}, but not judged as them in ${missing.join(', ')}. Add "${r.who.split(' ')[0]}" to "as" on ${missing.map((st) => `${unit.split('|')[0]}--${st}`).join(', ')}`)
     }
   }
   const v2 = join(ROOT, 'apps/shell/src/pages/v2')
@@ -461,7 +463,8 @@ export function onUnits(map, id, contractOf = placeContract) {
 }
 
 /** map.json capture ids reached by `changed` (repo-relative paths), each with its chain. */
-export function reached(changed, map, contractOf = placeContract) {
+export function reached(changed, map, contractOf = placeContract, added = []) {
+  const isNew = new Set(added.filter((f) => f.endsWith('.tsx')).map((f) => join(ROOT, f)))
   const { code, everywhere } = inputs(changed)
   if (everywhere.length) {
     return Object.entries(map.screens)
@@ -489,8 +492,11 @@ export function reached(changed, map, contractOf = placeContract) {
       const v2dir = page.place && !unitOn(contractOf(page.place), id, runtimeRole(e.persona, map.personas)) ? join(ROOT, 'apps/shell/src/pages/v2', page.place) + '/' : null
       const own = page.files.filter((f) => /\/src\/(pages|routes|features)\//.test(f) && !(v2dir && f.startsWith(v2dir))).flatMap((f) => [f, ...(/\/src\/(pages|routes|features)\/[^/]+\//.test(f) ? [dirname(f) + '/'] : [])])
       const priv = privateFiles(page.files[0], pages)
-      const hit = [...targets].find((t) => priv.has(t) || own.some((o) => (o.endsWith('/') ? loads(page.files, o, t) : t === o)))
-      if (hit) out.push({ id, unbuilt: true, chain: [relative(ROOT, hit), `the page of ${e.route}, not built to its design 2 frame yet`] })
+      const hits = [...targets].filter((t) => priv.has(t) || own.some((o) => (o.endsWith('/') ? loads(page.files, o, t) : t === o)))
+      // A new component on the page is the page being built, not an old page being touched up.
+      const fresh = hits.find((t) => isNew.has(t))
+      const hit = fresh ?? hits[0]
+      if (hit) out.push({ id, unbuilt: true, ...(fresh ? { built: relative(ROOT, fresh) } : {}), chain: [relative(ROOT, hit), `the page of ${e.route}, not built to its design 2 frame yet`] })
       continue
     }
     const starts = [...new Set([...page.files, ...chrome])]
@@ -519,14 +525,16 @@ function main() {
     console.error(`reach: map.json has ${unnamed.length} capture(s) with no screen id (${unnamed.map((id) => JSON.stringify(id)).join(', ')}); key each capture by its design screen id`)
     return 1
   }
-  const hits = reached(changed, map)
+  const added = [...git('diff', '--name-only', '--no-renames', '--diff-filter=A', mergeBase).split('\n'), ...git('ls-files', '--others', '--exclude-standard').split('\n')].filter(Boolean)
+  const hits = reached(changed, map, placeContract, added)
   const why = opt('--why')
   if (why) {
     const h = hits.find((x) => x.id === why)
     console.log(h ? h.chain.join('\n  -> ') : `${why} is not reached by this branch`)
     return 0
   }
-  for (const h of hits) console.log(h.unbuilt ? `!${h.id}` : h.id)
+  // `!id`: an unbuilt page's own files changed. `!+id\tfile`: the branch adds a component to it.
+  for (const h of hits) console.log(h.built ? `!+${h.id}\t${h.built}` : h.unbuilt ? `!${h.id}` : h.id)
   console.error(`reach: ${code.length + everywhere.length} changed app files${everywhere.length ? ` (${everywhere.length} build inputs)` : ''} reach ${hits.filter((h) => !h.unbuilt).length} of ${Object.entries(map.screens).filter(([id, e]) => e.route && e.status !== 'not built yet' && (!e.route.startsWith('/dev/') || goldenKey(id))).length} captures${hits.some((h) => h.unbuilt) ? `, and the own pages of ${hits.filter((h) => h.unbuilt).length} captures not built yet` : ''}`)
   return 0
 }
