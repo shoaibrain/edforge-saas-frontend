@@ -93,12 +93,13 @@ export function useClasses(): Classes {
           capacity: open?.capacity ?? null,
           room: open?.room ?? null,
           today: s.today,
+          ...(data.dayKnown && s.today === null && { noneDue: true }),
           ...(s.present !== undefined && { present: s.present }),
           classroomIds: s.classroomIds,
         }
       }),
     )
-  }, [data.rows, data.sections, t, digits, language])
+  }, [data.rows, data.sections, data.dayKnown, t, digits, language])
 
   const report = useSectionGradeMismatches(persona === 'lead' ? data.schoolId : '', data.yearId || undefined)
   const mismatches = useMemo<GradeMismatch[]>(() => {

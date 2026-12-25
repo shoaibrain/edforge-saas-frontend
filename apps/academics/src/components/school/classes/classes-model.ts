@@ -34,6 +34,8 @@ export interface ClassRow {
   capacity: number | null
   room: string | null
   today: DayState
+  /** The day is known and nothing is owed: no register, no lesson, or school is closed. */
+  noneDue?: boolean
   /** Students recorded as attending, when the day's overview counts them. */
   present?: number
   /** Every classroom of the class (its register and its subjects). */

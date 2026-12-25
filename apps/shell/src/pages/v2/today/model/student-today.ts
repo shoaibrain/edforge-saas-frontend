@@ -6,7 +6,7 @@
 import type { OverviewBellPeriod } from '@edforge/ui'
 import { minutesOf } from '../../../../lib/teacher-day'
 import type { BellSlot } from './teacher-today'
-import { andList, clock, plural } from './words'
+import { andList, clock, plural, TIMES_UNREAD } from './words'
 
 export interface StudentPeriod {
   classPeriodId: string
@@ -45,6 +45,8 @@ export function studentToday(o: {
   bell: readonly BellSlot[]
   teachers: ReadonlyMap<string, string>
   now: string
+  /** The school's clock is unread: every class of the day by name, no time and nothing that depends on one. */
+  timeless?: boolean
 }): StudentTodayView {
   const at = minutesOf(o.now)
   const timed = o.periods
@@ -62,6 +64,22 @@ export function studentToday(o: {
   const bellNow = slots.find((s) => !s.pause && minutesOf(s.startTime) <= at && at < minutesOf(s.endTime))
   const last = slots[slots.length - 1]
   const after = Math.max(upcoming.length - 1, 0)
+
+  if (o.timeless) {
+    const all = timed.map((p) => ({ key: `${p.sectionId}-${p.classPeriodId}`, time: '', per: '', title: p.title, sub: [p.periodName, ...placeOf(p)].filter(Boolean).join(' · ') }))
+    return {
+      card: null,
+      bell: null,
+      day: timed.length
+        ? {
+            summary: `${plural(timed.length, 'class', 'classes')} today. ${TIMES_UNREAD}`,
+            rows: all,
+            all,
+            more: 0,
+          }
+        : null,
+    }
+  }
 
   const from = Math.max(done - 1, 0)
   const shown = timed.slice(from, from + DAY_ROWS)

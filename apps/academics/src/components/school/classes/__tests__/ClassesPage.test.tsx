@@ -245,6 +245,18 @@ describe('Classes', () => {
     expect(screen.queryByText('Kindergarten to Grade 2')).not.toBeInTheDocument()
   })
 
+  it('says a class owes no attendance today, without counting it as not marked', () => {
+    const k = data.sections[0]!
+    const before = k.today
+    k.today = null
+    try {
+      renderPage()
+      expect(screen.getByText('No attendance today')).toBeInTheDocument()
+    } finally {
+      k.today = before
+    }
+  })
+
   it('says when nothing matches a search, and keeps the counts', () => {
     search.value = { q: 'Hendricks' }
     renderPage()
