@@ -212,7 +212,7 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
             {k('closeDrawer')}
           </Button>
         ) : (
-          <a className={cn('inline-flex min-h-6 items-center text-sm font-medium leading-5.5 text-tint no-underline', focusRing)} href="/finance/payments" onClick={follow(job('/payments'))}>{k('seeToday')}</a>
+          <a className={cn('inline-flex min-h-6 items-center text-sm font-medium leading-5.5 text-tint no-underline touch:min-h-6.5', focusRing)} href="/finance/payments" onClick={follow(job('/payments'))}>{k('seeToday')}</a>
         )}
       </section>
     )
