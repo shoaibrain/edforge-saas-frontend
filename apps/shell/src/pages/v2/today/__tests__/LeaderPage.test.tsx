@@ -23,7 +23,7 @@ vi.mock('@edforge/finance-services', async () => {
     usePaymentsSummary: (_s: string, p: { from: string; to: string }) =>
       p.from === p.to && counterRead.failed
         ? { data: undefined, isError: true, refetch: counterRead.refetch }
-        : { data: p.from === p.to ? { totalCount: 14, netCollected: 38400 } : { totalCount: 60, netCollected: 273200 } },
+        : { data: p.from === p.to ? { totalCount: 16, netCollected: 38400, completed: { count: 14 }, partiallyRefunded: { count: 0 } } : { totalCount: 60, netCollected: 273200 } },
     useLateBills: () => ({ count: known(24), amount: known(143280) }),
   }
 })
@@ -70,9 +70,23 @@ vi.mock('../useStaffAway', () => ({
   },
 }))
 
+const inbox = vi.hoisted(() => ({ on: false }))
+vi.mock('../approvals/useDecisionsPanel', () => ({ DECISIONS_HREF: '#decisions', useDecisionsPanel: () => ({ on: inbox.on, open: false, money: true, close: () => {} }) }))
+vi.mock('../approvals/ApprovalsPanel', () => ({ ApprovalsPanel: () => null }))
+
 import { LeaderPage } from '../LeaderPage'
 
 describe('LeaderPage (admin)', () => {
+  it.each(['admin', 'principal'] as const)('opens today’s absent students from the attendance sentence, for the %s', (persona) => {
+    render(<LeaderPage persona={persona} schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByRole('link', { name: '412 of 438 students are in' })).toHaveAttribute('href', '/students?show=today')
+  })
+
+  it('keeps the attendance sentence plain for the vice principal, whose list has no such preset', () => {
+    render(<LeaderPage persona="vice-principal" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.queryByRole('link', { name: '412 of 438 students are in' })).not.toBeInTheDocument()
+  })
+
   it('draws the title, the lead, the figures, the day, the jobs, late invoices and the counter', () => {
     render(<LeaderPage persona="admin" schoolId="s" href={(to) => `/${to}`} />)
     expect(screen.getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument()

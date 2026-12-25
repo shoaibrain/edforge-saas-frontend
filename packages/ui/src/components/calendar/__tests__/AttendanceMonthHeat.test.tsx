@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react'
+import { act, render, screen, fireEvent } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import { readFileSync, existsSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -70,7 +70,7 @@ describe('AttendanceMonthHeat', () => {
   it('roves focus with arrows, Home and End', () => {
     renderHeat()
     const first = screen.getByLabelText('2 April 2026: Absent')
-    first.focus()
+    act(() => first.focus())
     fireEvent.keyDown(first, { key: 'ArrowRight' })
     expect(document.activeElement?.getAttribute('data-ad')).toBe('2026-04-03')
     fireEvent.keyDown(document.activeElement as Element, { key: 'ArrowDown' })
