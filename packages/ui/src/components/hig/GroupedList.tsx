@@ -280,7 +280,7 @@ export function ListRow({
           )}
           {badge !== undefined && badge !== null && !status && <span className="flex-none">{badge}</span>}
           {status && (
-            <StatusWord tone={status.tone} label={status.label} glyph={null} className="rounded-full phone:px-2.25" />
+            <StatusWord tone={status.tone} label={status.label} glyph={null} className="rounded-full phone:px-2.25 phone:py-1" />
           )}
         </span>
         {shown === 'chevron' && (
