@@ -50,7 +50,6 @@ vi.mock('@edforge/finance-services', async () => ({
 vi.mock('@edforge/abac', () => ({ usePersonas: () => h.personas, useFinanceFlag: () => h.contract, usePermission: () => true, useIsSchoolAccountant: () => h.personas.includes('accountant') }))
 vi.mock('@edforge/ui', async (original) => ({ ...(await original<object>()), useIsPhone: () => false }))
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's' }) }))
-vi.mock('@edforge/abac', async (original) => ({ ...(await original<object>()), usePermission: () => true }))
 vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-21' }))
 vi.mock('../../../../layouts/FinanceLayout', () => ({
   useFinanceSettings: () => ({ currency: 'NPR', calendarSystem: 'gregorian', locale: 'en-US', timezone: 'Asia/Kathmandu' }),
