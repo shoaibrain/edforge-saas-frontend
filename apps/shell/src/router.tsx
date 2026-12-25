@@ -96,6 +96,10 @@ const FamilyClassroomPage = lazyRouteComponent(() => import('./pages/portal-shar
 const StudentHomePage = lazyRouteComponent(() => import('./pages/student-portal/StudentHomePage'))
 const StudentScoresPage = lazyRouteComponent(() => import('./pages/student-portal/StudentScoresPage'))
 const ParentScoresPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentScoresPage'))
+function ParentGradesOrScores() {
+  const view = useRouterState({ select: (state) => (state.location.search as { view?: string }).view })
+  return view === 'scores' ? <ParentScoresPage /> : <ParentGradesPage />
+}
 const ParentPortalLayout = lazyRouteComponent(() => import('./pages/parent-portal/ParentPortalLayout'))
 const ParentOverviewPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentOverviewPage'))
 const ParentGradesPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentGradesPage'))
@@ -816,19 +820,12 @@ const studentPortalIndexRoute = createRoute({
   errorComponent: RouteErrorBoundary,
 })
 
-const studentPortalScoresRoute = createRoute({
-  getParentRoute: () => studentPortalRoute,
-  path: '/scores',
-  component: StudentScoresPage,
-  errorComponent: RouteErrorBoundary,
-})
-
+// "Your scores" (design academics-exams-my-scores) answers at the old grades address: the design holds no new one.
 const studentPortalGradesRoute = createRoute({
   getParentRoute: () => studentPortalRoute,
   path: '/grades',
-  beforeLoad: () => {
-    throw redirect({ to: '/student-portal', replace: true })
-  },
+  component: StudentScoresPage,
+  errorComponent: RouteErrorBoundary,
 })
 
 const studentPortalAttendanceRoute = createRoute({
@@ -861,17 +858,11 @@ const parentPortalIndexRoute = createRoute({
   errorComponent: RouteErrorBoundary,
 })
 
+// The child's scores are a view of the grades address: ?view=scores.
 const parentPortalGradesRoute = createRoute({
   getParentRoute: () => parentPortalRoute,
   path: '/grades',
-  component: ParentGradesPage,
-  errorComponent: RouteErrorBoundary,
-})
-
-const parentPortalScoresRoute = createRoute({
-  getParentRoute: () => parentPortalRoute,
-  path: '/scores',
-  component: ParentScoresPage,
+  component: ParentGradesOrScores,
   errorComponent: RouteErrorBoundary,
 })
 
@@ -994,7 +985,6 @@ const routeTree = rootRoute.addChildren([
     paymentCallbackRoute,
     studentPortalRoute.addChildren([
       studentPortalIndexRoute,
-      studentPortalScoresRoute,
       studentPortalGradesRoute,
       studentPortalAttendanceRoute,
       studentPortalScheduleRoute,
@@ -1002,7 +992,6 @@ const routeTree = rootRoute.addChildren([
     parentPortalRoute.addChildren([
       parentPortalIndexRoute,
       parentPortalGradesRoute,
-      parentPortalScoresRoute,
       parentPortalAttendanceRoute,
       parentPortalScheduleRoute,
       parentPortalFeesRoute,
