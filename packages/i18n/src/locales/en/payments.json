@@ -4611,7 +4611,7 @@
     "retry": "Try again",
     "noYear": "This school has no school year yet.",
     "empty": "Nothing to report for this year yet. This fills in once students are billed.",
-    "partial": "Too many records to read at once, so these figures are only part of the total.",
+    "partial": "There are too many records to read at once, so no totals can be shown here.",
     "chart": "Still out by month billed",
     "stillOut": "{{amount}} of this year’s bills is still out.",
     "allPaid": "Every bill of this year is paid.",

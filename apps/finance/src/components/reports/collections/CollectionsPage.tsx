@@ -103,6 +103,8 @@ export function CollectionsPage() {
   const { billed, out, inPct } = totals(summary)
   // An answer without its totals is a failed read, not a paid-up school.
   if (!Number.isFinite(billed) || !Number.isFinite(out)) return page(<InlineAlert variant="danger">{c('failed')}</InlineAlert>)
+  // A read that stopped short states no total and no "paid": part of a sum is not the sum.
+  if (summary.truncated) return page(<InlineAlert variant="warning">{c('partial')}</InlineAlert>)
   if (billed <= 0) return page(<p className={SUB}>{c('empty')}</p>)
 
   const months = monthsOut(summary)
@@ -120,7 +122,8 @@ export function CollectionsPage() {
   // The server says which fee it narrowed to; a table it did not narrow is never shown under a fee's name.
   const table = feeType ? (narrowed.data as CollectionsSummary | undefined) : summary
   const tableReady = !feeType || table?.bySectionFeeType === feeType
-  const rows = table && tableReady ? classRows(table) : []
+  const tablePartial = !!feeType && !!table?.truncated
+  const rows = table && tableReady && !tablePartial ? classRows(table) : []
   const canFilter = !!summary.notDueByFee && !!summary.bySection && summary.byFeeType.length > 1
   const shown = everyClass ? rows : rows.slice(0, CLASSES)
   const open = (grade: string) => void navigate({ to: '/accounts', search: { grade } })
@@ -135,7 +138,7 @@ export function CollectionsPage() {
   ].filter(Boolean)
 
   const blocks: Block[] = [
-    [[schoolName], [c('title'), year ? c('sub', { year: label(year) }) : ''], [c('asOf', { date: today })], ...(summary.truncated ? [[c('partial')]] : []), [lead], ...notes.map((n) => [n])],
+    [[schoolName], [c('title'), year ? c('sub', { year: label(year) }) : ''], [c('asOf', { date: today })], [lead], ...notes.map((n) => [n])],
     [[c('billed'), formatWhole(billed)], [c('out'), formatWhole(out)]],
     months ? [[c('file.month'), c('out'), c('file.bills'), c('file.days')], ...columns.map((m) => [m.name, m.out > 0 ? formatWhole(m.out) : c('paidInFull'), m.out > 0 ? m.bills || '' : '', m.out > 0 ? m.daysLate || '' : ''])] : [],
     methods ? [[c('how'), c('file.amount'), '%'], ...methods.map((m) => [c(`methods.${m.method}`), formatWhole(m.amount), `${m.pct}%`])] : [],
@@ -150,7 +153,7 @@ export function CollectionsPage() {
   ]
   const download = () => downloadCsv(collectionsCsv(blocks), `collections-${isoDateInTimeZone(settings.timezone, new Date())}.csv`)
   // A fee still being read, or one that failed, must not go on paper as if it were the whole table.
-  const settled = !feeType || (!!narrowed.data && !narrowed.isError)
+  const settled = !feeType || (!!narrowed.data && !narrowed.isError && !tablePartial)
   const actions = (
     <div className="flex gap-2">
       <Button variant="outline" className="max-lg:h-11" onClick={download} disabled={!settled}>
@@ -167,11 +170,6 @@ export function CollectionsPage() {
   return page(
     <>
       {settled && <PrintSheet blocks={blocks} />}
-      {summary.truncated && (
-        <div className="mb-3">
-          <InlineAlert variant="warning">{c('partial')}</InlineAlert>
-        </div>
-      )}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-5">
         <section className={CARD} aria-label={c('chart')}>
           <p className="m-0 text-lg leading-6.5 font-medium text-[rgb(var(--text-primary))]">
@@ -244,6 +242,8 @@ export function CollectionsPage() {
           <InlineAlert variant="danger">{c('failed')}</InlineAlert>
         ) : feeType && !narrowed.data ? (
           <Skeleton className="h-40 w-full" />
+        ) : tablePartial ? (
+          <InlineAlert variant="warning">{c('partial')}</InlineAlert>
         ) : !tableReady ? (
           <p className={SUB}>{c('feeUnavailable')}</p>
         ) : rows.length === 0 ? (

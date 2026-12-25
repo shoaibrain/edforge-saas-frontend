@@ -21,12 +21,12 @@ const SUMMARY = {
   byFeeType: [{ feeType: 'tuition' }, { feeType: 'transport' }],
 } as unknown as CollectionsSummary
 
-const h = vi.hoisted(() => ({ summary: undefined as unknown, failed: false, navigate: vi.fn(), download: vi.fn() }))
+const h = vi.hoisted(() => ({ summary: undefined as unknown, failed: false, navigate: vi.fn(), download: vi.fn(), narrowed: undefined as unknown }))
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ getQueriesData: () => [[['schools', 't'], [{ id: 's', name: 'Alder Ridge School' }]]] }) }))
 vi.mock('../../../billing/audit/audit-export', () => ({ downloadCsv: h.download }))
 vi.mock('@edforge/finance-services', () => ({
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2026-27', isCurrent: true }], isSuccess: true, isError: false, refetch: vi.fn() }),
-  useDashboardSummary: () => ({ data: h.failed ? undefined : h.summary, isError: h.failed, refetch: vi.fn() }),
+  useDashboardSummary: (_s: string, f: { feeType?: string }) => ({ data: h.failed ? undefined : f.feeType && h.narrowed ? h.narrowed : h.summary, isError: h.failed, refetch: vi.fn() }),
 }))
 vi.mock('@edforge/abac', () => ({ useFinanceFlag: () => true }))
 vi.mock('@edforge/ui', async (importOriginal) => ({ ...(await importOriginal<typeof Ui>()), useIsPhone: () => false }))
@@ -53,6 +53,7 @@ beforeEach(() => {
   h.failed = false
   h.navigate.mockReset()
   h.download.mockReset()
+  h.narrowed = undefined
 })
 afterEach(cleanup)
 
@@ -87,6 +88,27 @@ describe('the page', () => {
     render(<CollectionsPage />)
     expect(screen.getByText('The figures didn’t load.')).toBeTruthy()
     expect(screen.queryByText('Every bill of this year is paid.')).toBeNull()
+  })
+
+  it('states no total, no “paid” and offers no file when the read stopped short', () => {
+    h.summary = { ...SUMMARY, truncated: true, outstanding: 0 }
+    render(<CollectionsPage />)
+    expect(screen.getByText('There are too many records to read at once, so no totals can be shown here.')).toBeTruthy()
+    expect(document.body.textContent).not.toContain('$')
+    expect(document.body.textContent).not.toContain('paid')
+    expect(screen.queryByRole('button', { name: 'Export' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Print' })).toBeNull()
+  })
+
+  it('shows no class figures and no file for one fee when that read stopped short', () => {
+    h.summary = { ...SUMMARY, notDueByFee: [], bySection: [{ gradeLevel: '9', section: 'A', totalInvoiced: 600, outstanding: 100 }] }
+    h.narrowed = { ...(h.summary as object), truncated: true, bySectionFeeType: 'transport' }
+    render(<CollectionsPage />)
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'transport' } })
+    expect(screen.getByText('There are too many records to read at once, so no totals can be shown here.')).toBeTruthy()
+    expect(document.querySelector('[data-row-id]')).toBeNull()
+    expect((screen.getByRole('button', { name: 'Export' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(document.querySelector('[data-print-sheet]')).toBeNull()
   })
 
   it('never shows every fee’s figures under one fee’s name', () => {
