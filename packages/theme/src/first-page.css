@@ -1,0 +1,25 @@
+/*
+ * The school's page on the sign-up door (design onboarding ob.css `.obp`,
+ * `.ob-first`). It is paper, so its colours are its own in both themes.
+ */
+.ob-first { width: 100%; max-width: 460px; margin: 0 auto; border-radius: 6px; overflow: hidden; background: #fffdf9; color: #24211d; box-shadow: 0 1px 2px rgba(36, 33, 29, 0.08), 0 12px 32px -12px rgba(36, 33, 29, 0.22); }
+[data-theme^="dark"] .ob-first { box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 16px 40px -12px rgba(0, 0, 0, 0.6); }
+.ob-first::before { content: ""; display: block; height: 8px; background: #3d3a35; }
+.ob-first-head { display: flex; gap: 14px; align-items: center; padding: 18px 22px 14px; }
+.ob-first-head b { font-family: var(--font-display); font-weight: 650; font-size: 22px; line-height: 26px; letter-spacing: -0.01em; color: #3d3a35; min-width: 0; overflow-wrap: anywhere; }
+.ob-first-head b.ghost { color: #8a8378; font-size: 14px; line-height: 20px; }
+.ob-first-mono { width: 52px; height: 52px; flex: none; border-radius: 12px; border: 1.5px dashed #b9b2a6; color: #6b655b; display: grid; place-items: center; font-family: var(--font-display); font-weight: 650; font-size: 18px; }
+.ob-first-rows { border-top: 1px solid #ebe5da; padding: 6px 22px 14px; }
+.ob-first-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 16px; align-items: center; padding: 8px 0; min-height: 64px; border-bottom: 1px solid #f0ebe2; font-size: 14px; line-height: 20px; animation: ob-first-ink 300ms var(--ease-out) both; }
+.ob-first-row:last-child { border-bottom: 0; }
+.ob-first-row:nth-child(2) { animation-delay: 50ms; }
+.ob-first-row:nth-child(3) { animation-delay: 100ms; }
+.ob-first-row:nth-child(4) { animation-delay: 150ms; }
+.ob-first-row:nth-child(5) { animation-delay: 200ms; }
+.ob-first-row:nth-child(6) { animation-delay: 250ms; }
+.ob-first-row b { display: block; font-weight: 600; }
+.ob-first-row small { display: block; font-size: 13px; line-height: 18px; color: #5c564c; }
+.ob-first-doc { display: flex; justify-content: center; }
+.ob-first .ed-leaf { --ed-blank: #ece7dc; --ed-ink: #4d4840; }
+@keyframes ob-first-ink { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ob-first-row { animation: none; } }

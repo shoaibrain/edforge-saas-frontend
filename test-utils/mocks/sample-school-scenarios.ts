@@ -175,6 +175,12 @@ function staffAllIn(): HttpHandler[] {
 }
 const staffList = (answer: Parameters<typeof http.get>[1]) => http.get('/api/staff', answer)
 
+/** The public sign-up door (signed out): only the send answers differently. */
+const signup = (answer: Parameters<typeof http.post>[1]) => http.post('/api/public/signup', answer)
+const SIGNUP = 'onboarding-start-sign-up'
+const CHECK = 'onboarding-start-check-email'
+const sent = () => HttpResponse.json({ status: 'CHECK_YOUR_EMAIL' }, { status: 202 })
+
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
   // A state the person reaches by pressing a preset or typing reads the school as it is.
   ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
@@ -312,4 +318,14 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${RECEIPT}:voided`]: [paymentAs(voidedPayment)],
   [`${RECEIPT}:error`]: [bounced],
   [`${RECEIPT}:loading`]: [http.get('/api/finance/payments/:paymentId/receipt', held)],
+
+  // Typed or reached by a press; nothing is read.
+  ...Object.fromEntries(['empty', 'typing', 'filled', 'offline'].map((s) => [`${SIGNUP}:${s}`, []])),
+  [`${SIGNUP}:sending`]: [signup(held)],
+  // The capture browser reads UTC, 10:48 AM at the school: 18 hours on reads "AM", as drawn.
+  [`${SIGNUP}:too-many`]: [signup(() => HttpResponse.json({ error: 'RATE_LIMITED', retryAfterSeconds: 64800 }, { status: 429 }))],
+  [`${SIGNUP}:full`]: [signup(() => HttpResponse.json({ error: 'AT_CAPACITY' }, { status: 503 }))],
+  [`${CHECK}:sent`]: [signup(sent)],
+  [`${CHECK}:wrong-email`]: [signup(sent)],
+  [`${CHECK}:resent`]: [signup(sent), http.post('/api/public/signup/resend', sent)],
 }

@@ -16,6 +16,7 @@ export { useQuickLook, type UseQuickLookOptions, type QuickLook } from './use-qu
 export { ActivityTimeline, type ActivityTimelineProps, type ActivityItem, type ActivityTone } from './ActivityTimeline'
 export { PreviewApply, type PreviewApplyProps, type PreviewLine, type PreviewAction, type PreviewState } from './PreviewApply'
 export type { DotTone } from './tone-dot'
+export * from './public-door'
 export { createBackendPending, type BackendPending } from './backend-pending'
 export { Pager, CursorPager, pagerSlots, type PagerProps, type CursorPagerProps, type CursorPagerLabels } from './Pager'
 export { devicePage, usePagerLabels, type PagerLabels, type PagerVariant, type DevicePage } from './pager-model'

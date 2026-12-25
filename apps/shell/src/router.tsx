@@ -121,6 +121,9 @@ const StatusWordDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import(
 const GoldenDevPage =
   import.meta.env.DEV || import.meta.env.VITE_COGNITO_DOMAIN === 'e2e.auth.local' ? lazyRouteComponent(() => import('./pages/_golden/GoldenPage')) : null
 
+// The public sign-up switch (bundler/signup-build.ts). Off, there is no route and no chunk.
+const SignUpRoute = import.meta.env.PUBLIC_SIGNUP === 'on' ? lazyRouteComponent(() => import('./pages/signup/SignUpRoute')) : null
+
 async function loadModuleWithRetry(name: AppModuleName, maxRetries = 1): Promise<{ default: React.ComponentType }> {
   let lastError: unknown
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -916,7 +919,10 @@ const shellLegacyRoutes = legacyPaths()
   .filter((from) => from !== '/settings' && !from.startsWith('/settings/'))
   .map((from) => legacyRoute(() => protectedRoute, from))
 
+const signupRoutes = SignUpRoute ? [createRoute({ getParentRoute: () => rootRoute, path: '/signup', component: SignUpRoute })] : []
+
 const routeTree = rootRoute.addChildren([
+  ...signupRoutes,
   indexRoute,
   loginRoute,
   forgotPasswordRoute,
