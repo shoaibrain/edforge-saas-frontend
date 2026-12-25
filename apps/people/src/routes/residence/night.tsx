@@ -14,7 +14,7 @@ import { readApiError } from '@edforge/api-client/errors'
 import { useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { useTranslation } from '@edforge/i18n'
-import { EmptyState, ErrorState, LoadingState, NoAccess, PageHero, Segmented, type AttendanceRollEntry } from '@edforge/ui'
+import { EmptyState, ErrorState, LoadingState, NoAccess, PageHero, PageSchoolLine, Segmented, type AttendanceRollEntry } from '@edforge/ui'
 import { RollCall } from '@edforge/ui/components/attendance/RollCall'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { countNight, nightRooms, nightSaveBody, type NightMark, type NightRoom } from '../../lib/care-transport/night-attendance'
@@ -107,7 +107,21 @@ export default function NightAttendanceRoute() {
 function Page({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
   return (
     <div className="flex w-full flex-col gap-4">
-      <PageHero variant="page" title={title} description={sub} descriptionBelow />
+      {/* This page draws its own head, so the phone and tablet task bar does not name it again. */}
+      <div data-page-head="" className="phone:-mb-3 phone:pt-2 lg:-mb-2">
+        <PageHero
+          variant="page"
+          title={title}
+          description={sub}
+          descriptionBelow
+          summary={
+            <>
+              <PageSchoolLine className="[&>button]:mt-3.75" />
+              {sub && <p className="m-0 mt-1 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{sub}</p>}
+            </>
+          }
+        />
+      </div>
       {children}
     </div>
   )

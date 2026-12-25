@@ -303,7 +303,7 @@ describe('<RollCall> safety (RC-4)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Sabina Rai, not counted yet' }))
     expect(screen.getByText(/1 of 2/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'See who' }))
+    fireEvent.click(screen.getByRole('link', { name: 'See who' }))
     const sheet = screen.getByRole('dialog')
     fireEvent.click(within(sheet).getByRole('button', { name: 'Missing' }))
     expect(screen.getByRole('button', { name: 'Asha Gurung, Missing' })).toBeInTheDocument()
