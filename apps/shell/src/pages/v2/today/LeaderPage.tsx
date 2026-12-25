@@ -3,6 +3,7 @@
  * records: reads in, LeaderTodayView out, drawn by LeaderToday on the
  * Overview kit. What isn't read stays off; what can't be read says so.
  */
+import { useCurrentUserProfile } from '../../../hooks/useCurrentUserAvatar'
 import { useCallback, useMemo, useRef, type ReactNode } from 'react'
 import { Banknote, CalendarPlus, FileText, MessageSquare, UserPlus, Users } from 'lucide-react'
 import { useAcadFlag, usePermissionCheck } from '@edforge/abac'
@@ -47,8 +48,8 @@ const ACADEMICS_TILE = <span className="grid h-9 w-9 place-items-center rounded-
 /** Where a design link opens on uat (placeHref); null while nothing there opens it, and then the button stays off (TD-1). */
 export type PlaceHref = (to: string, params?: Readonly<Record<string, string>>) => string | null
 
-function withHref<A extends { to: string }>(a: A | undefined, href: PlaceHref): A | undefined {
-  const to = a && href(a.to)
+function withHref<A extends { to: string; params?: Readonly<Record<string, string>> }>(a: A | undefined, href: PlaceHref): A | undefined {
+  const to = a && href(a.to, a.params)
   return a && to ? { ...a, to } : undefined
 }
 
@@ -142,7 +143,9 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   const week = weekDays(today, settings.weekStartsOn === 'monday' ? 1 : 0)
   // The headline and the day are read first. Everything else is asked once they are drawn.
   const headed = !year.isLoading && !(yearId && enrolled.state === 'loading')
-  const day = useLeaderDay(schoolId, today, now, { canStaff, yearId, later: headed })
+  // Already read by the frame for the person's picture, so a leader who teaches costs no request.
+  const ownStaffId = useCurrentUserProfile().data?.staffId
+  const day = useLeaderDay(schoolId, today, now, { canStaff, yearId, later: headed, teaches: persona === 'admin' ? undefined : ownStaffId })
   const usable = headed && day.state !== 'loading'
   const desked = canMoney && persona === 'admin' && usable
   const collected = usePaymentsSummary(schoolId, { from: week[0], to: today }, { enabled: desked })
