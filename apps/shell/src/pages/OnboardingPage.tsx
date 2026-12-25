@@ -20,7 +20,7 @@ function hasSession(tenantId: string): boolean {
 }
 
 export default function OnboardingPage() {
-  const { user, isLoading, workspaceSettings, workspaceSettingsError, onboardingCompletedAt, workspaceConfirmedAt, availableSchools, schoolsLoadFailed } = useShell()
+  const { user, isLoading, workspaceSettings, workspaceSettingsError, onboardingCompletedAt, workspaceConfirmedAt, availableSchools, schoolsLoaded } = useShell()
   const navigate = useNavigate()
   const [started, setStarted] = useState(false)
 
@@ -28,7 +28,7 @@ export default function OnboardingPage() {
   const isAdmin = user?.globalRole === 'TenantAdmin'
   // A confirmed workspace with a school and no completion was set up before this wizard,
   // unless this tab is part-way through it.
-  const noSchool = !schoolsLoadFailed && availableSchools.length === 0
+  const noSchool = schoolsLoaded && availableSchools.length === 0
   const done =
     Boolean(onboardingCompletedAt) || (Boolean(workspaceConfirmedAt) && !noSchool && !hasSession(user?.tenantId ?? ''))
 

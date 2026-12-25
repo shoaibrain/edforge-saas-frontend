@@ -18,7 +18,7 @@ export function useOnboardingRequired(): {
   onboardingRequired: boolean
   isLoading: boolean
 } {
-  const { user, isLoading, onboardingCompletedAt, workspaceConfirmedAt, workspaceSettings, workspaceSettingsError, availableSchools, schoolsLoadFailed } = useShell()
+  const { user, isLoading, onboardingCompletedAt, workspaceConfirmedAt, workspaceSettings, workspaceSettingsError, availableSchools, schoolsLoaded } = useShell()
 
   // Non-admin roles never see onboarding
   if (!user || user.globalRole !== 'TenantAdmin') {
@@ -26,8 +26,8 @@ export function useOnboardingRequired(): {
   }
 
   const localKey = onboardingCompletedKey(user.tenantId)
-  // Only a read that succeeded says there is no school.
-  const noSchool = !isLoading && !schoolsLoadFailed && availableSchools.length === 0
+  // Only a read that returned says there is no school.
+  const noSchool = schoolsLoaded && availableSchools.length === 0
 
   // Fast path: check localStorage cache (before any loading gate so a
   // completed tenant never waits on the settings fetch)
