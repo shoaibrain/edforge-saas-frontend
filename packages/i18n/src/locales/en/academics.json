@@ -265,7 +265,9 @@
         "primary": "Primary",
         "portal": "Portal",
         "pickup": "Pickup"
-      }
+      },
+      "gone": "This guardian has been removed by someone else. Nothing was saved.",
+      "notSaved": "Couldn’t save. Nothing was changed."
     },
     "section": {
       "added": "Added to the classroom.",
@@ -550,7 +552,8 @@
         "noteRequired": "A note is required for an account that already has invoices or payments.",
         "belowSettled": "Can't go below {{amount}}, which is already collected. Void or refund those payments first.",
         "approverRequired": "Only a Principal or a tenant administrator can lower previous dues.",
-        "asofFuture": "The as-of date can't be after the school's today."
+        "asofFuture": "The as-of date can't be after the school's today.",
+        "changed": "Someone else changed this amount. Enter it again if it still needs to change."
       }
     },
     "editStudent": {
