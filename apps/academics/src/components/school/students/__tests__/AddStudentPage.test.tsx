@@ -64,7 +64,7 @@ vi.mock('@edforge/api-client/school-reads', async (importOriginal) => ({ ...(awa
 }))
 const sibling = {
   studentId: 'sib', firstName: 'Ethan', lastName: 'Carter', currentGradeLevel: '3', status: 'active', studentNumber: 'S-010',
-  guardians: [{ guardianId: 'g1', firstName: 'Sarah', lastName: 'Carter', relationship: 'mother', phone: '9705550112', isPrimary: true }],
+  guardians: [{ guardianId: 'g1', firstName: 'Sarah', lastName: 'Carter', relationship: 'mother', phone: '9705550112', isPrimary: true, canPickup: true }],
 }
 const pendingStudent = { studentId: 'pend-1', firstName: 'Asha', lastName: 'Sharma', gender: 'female', dateOfBirth: '2017-05-01', currentGradeLevel: '4', status: 'pending', studentNumber: 'S-050', guardians: [{ firstName: 'Sita', lastName: 'Sharma', relationship: 'mother', phone: '9841111111', isPrimary: true }] }
 vi.mock('../../../../hooks/useStudents', () => ({
