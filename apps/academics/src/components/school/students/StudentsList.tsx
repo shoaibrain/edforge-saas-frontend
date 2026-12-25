@@ -360,6 +360,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
                 <StudentQuickLook
                   row={openRow}
                   persona={persona!}
+                  absence={out.byStudent?.get(openRow.id)}
                   t={t}
                   formatNumber={formatNumber}
                   classOf={classNameOf}
