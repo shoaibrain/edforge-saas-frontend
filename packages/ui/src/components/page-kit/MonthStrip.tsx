@@ -125,7 +125,7 @@ export function MonthStrip({ months, value, onChange, label, nowLabel, all, lege
         aria-label={label}
         // Twelve months don't fit a phone: each keeps room for its name and the strip scrolls (#752 LAY-7).
         className="grid gap-1 overflow-x-auto"
-        style={{ gridTemplateColumns: `repeat(${Math.max(1, months.length)}, minmax(2.75rem, 1fr))${all ? ' minmax(88px, auto)' : ''}` }}
+        style={{ gridTemplateColumns: `repeat(${Math.max(1, months.length)}, minmax(2.75rem, 1fr))${all ? ' minmax(min-content, auto)' : ''}` }}
       >
         {months.map((m, i) => {
           const picked = value === m.key
@@ -144,7 +144,7 @@ export function MonthStrip({ months, value, onChange, label, nowLabel, all, lege
               onKeyDown={(e) => move(e, i)}
               className={cell(picked)}
             >
-              <span aria-hidden="true" className={cn('h-4 text-xs font-bold uppercase tracking-wider', m.now ? INK[accent] : 'invisible')}>
+              <span aria-hidden="true" className={cn('h-4 text-xs font-bold', m.now ? INK[accent] : 'invisible')}>
                 {nowLabel}
               </span>
               <span aria-hidden="true" className={cn('flex h-14 items-end gap-0.5', marks === 'ticks' && 'flex-wrap content-end justify-center')}>
@@ -181,6 +181,8 @@ export function MonthStrip({ months, value, onChange, label, nowLabel, all, lege
             onClick={() => onChange(null)}
             onKeyDown={(e) => move(e, months.length)}
             // Pinned to the strip's end, so a strip that scrolls (a tablet at 820) never hides All year (#978 fold note).
+            // 88px, or its own widest figure when that is wider (large text): a fixed track cut "$273.2K" to "$273.2".
+            style={{ minWidth: 88 }}
             className={cn(cell(value === null), 'sticky right-0 z-10 justify-end border-l border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary))] pl-3')}
           >
             <span className={cn('text-sm font-semibold', value === null ? INK[accent] : 'text-[rgb(var(--text-primary))]')}>{all.label}</span>
