@@ -8,7 +8,7 @@ import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
-import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
+import { useDockPlace } from '@edforge/config/dock-place'
 import {
   ErrorState,
   PageHead,
@@ -33,7 +33,6 @@ export function DrawnRoomsPage({ schoolId, readOnly, canCreate }: { schoolId: st
   const { activeSchool } = useActiveSchool()
   const data = useRoomsData(schoolId)
   const phone = useBreakpoint() === 'phone'
-  useFramePage()
   useDockPlace({ shape: 'record', kind: 'SchoolSettings', back: { label: t('settings'), href: '/settings' } })
 
   const { classrooms, shared, severalBuildings } = drawnRooms(data.rows)
