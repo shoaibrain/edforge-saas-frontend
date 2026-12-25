@@ -62,21 +62,28 @@ export function showUpdateToast(): void {
  * worker controls the page. The first install (no controller yet) is not an
  * update.
  */
-/** A tapped notification, in a window already open: go there as a link would, so the router's unsaved-work guard still asks. */
-function openNotice(data: unknown): void {
+/** The in-app path a tapped notification asks an open window for, or nothing. */
+function noticePath(data: unknown): string | null {
   const { type, url } = (data ?? {}) as { type?: unknown; url?: unknown }
-  if (type !== OPEN_NOTICE || typeof url !== 'string' || !/^\/messages(\?|$)/.test(url)) return
-  window.history.pushState(null, '', url)
-  window.dispatchEvent(new PopStateEvent('popstate'))
+  return type === OPEN_NOTICE && typeof url === 'string' && /^\/messages(\?|$)/.test(url) ? url : null
 }
 
 export async function registerServiceWorker({
   enabled = import.meta.env.PROD,
   onUpdate = showUpdateToast,
-}: { enabled?: boolean; onUpdate?: () => void } = {}): Promise<Registration | null> {
+  onOpenNotice,
+}: {
+  enabled?: boolean
+  onUpdate?: () => void
+  /** Must go through the app router, whose unsaved-work guard has to be asked. */
+  onOpenNotice?: (path: string) => void
+} = {}): Promise<Registration | null> {
   const sw = container()
   if (!enabled || !sw) return null
-  sw.addEventListener('message', (e) => openNotice(e.data))
+  sw.addEventListener('message', (e) => {
+    const path = noticePath(e.data)
+    if (path) onOpenNotice?.(path)
+  })
   sw.startMessages?.()
   try {
     const reg = await sw.register('/sw.js', { scope: '/' })

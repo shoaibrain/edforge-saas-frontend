@@ -33,7 +33,7 @@ initI18n()
 // Install global chunk load error handlers (stale deployment recovery)
 installChunkErrorHandlers()
 // Production builds only: the app shell offline, and "New version available" (S1-17, S1-18).
-void registerServiceWorker()
+void registerServiceWorker({ onOpenNotice: (path) => router.history.push(path) })
 listenForInstallPrompt()
 
 // Initialize AWS Amplify for Cognito authentication
