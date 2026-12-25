@@ -4,7 +4,7 @@
  * yet.
  */
 import { useState } from 'react'
-import { BookOpen, FileText, Presentation } from 'lucide-react'
+import { FileText, Presentation } from 'lucide-react'
 import { ErrorState, OfflineBanner, OverviewBell, OverviewPair, OverviewSection, OverviewTask, Skeleton, SkeletonRow } from '@edforge/ui'
 import { useFramePage } from '@edforge/config/dock-place'
 import { schoolToday } from '@edforge/date-utils'
@@ -111,7 +111,7 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
         <OverviewSection
           title={COMING_UP_TITLE}
           summary={due.days.length ? undefined : 'Nothing is due this week.'}
-          rows={due.days.map((d) => ({ key: d.date, lead: <BookOpen aria-hidden="true" className="h-4.5 w-4.5" />, title: d.title, sub: `${weekday(d.date)}, ${shortDate(d.date)} · ${d.sub}`, href: seeDay ?? undefined }))}
+          rows={due.days.map((d) => ({ key: d.date, date: { day: 'All day', date: weekday(d.date) }, title: d.title, sub: d.sub, href: seeDay ?? undefined }))}
         />
       )}
     </>
