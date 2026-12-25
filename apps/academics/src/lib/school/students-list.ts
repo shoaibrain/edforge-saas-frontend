@@ -153,13 +153,10 @@ export interface PresetRow {
   attendance: TermAttendance | null
   joined: string | null
   duplicate: boolean
-  /** The other record of a possible duplicate pair: it shows only under To fix, and no count includes it. */
-  second?: boolean
 }
 
 /** Does a row belong to a preset. `leftThisYear` is null while the year's exits are unknown. */
 export function inPreset(row: PresetRow, preset: StudentsPreset): boolean {
-  if (row.second && preset !== 'tofix') return false
   switch (preset) {
     case 'review':
       return row.review.some((r) => r !== 'duplicate')
