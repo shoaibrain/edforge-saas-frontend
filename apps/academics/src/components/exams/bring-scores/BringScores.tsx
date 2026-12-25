@@ -8,7 +8,7 @@ import { AddResult, BringDropZone, CheckClear, CheckQuestions, ErrorState, Impor
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { useEnterScores } from '../../../hooks/useEnterScores'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import { classroomTitle, publishClassroomCrumb } from '../../../lib/classroom-title'
+import { classroomTitle, publishClassroomCrumb, publishTrail } from '../../../lib/classroom-title'
 import { paperTitle, typedOf } from '../../../lib/exams/enter-scores'
 import { editFromSaved, type MarkEdit } from '../../../lib/exams/marks'
 import { classSheetCsv, headingRow, readRows, matchColumns, sheetOutcome, sheetQuestions, type SheetAnswer, type SheetRow } from '../../../lib/exams/bring-scores'
@@ -57,6 +57,19 @@ export function BringScores({ sectionId, exam: askedExam }: { sectionId: string;
   useTaskFrame({ title, onCancel: toMarks })
   useDockPlace({ shape: 'task', kind: 'StudentAssessment' })
   useEffect(() => publishClassroomCrumb(sectionId, crumb), [sectionId, crumb])
+  const examId = s.exam?.examId
+  const scored = s.exam?.examName ?? ''
+  const examsLabel = String(t('enterScores.exams'))
+  const here = k('title')
+  useEffect(() => {
+    if (!examId || !title) return
+    return publishTrail(`/classrooms/${sectionId}/marks`, [
+      { label: examsLabel, path: '/academics/exams' },
+      { label: scored, path: `/academics/exams/${examId}` },
+      { label: title, path: `/academics/classrooms/${sectionId}/marks?exam=${examId}` },
+      { label: here },
+    ])
+  }, [sectionId, examId, scored, title, examsLabel, here])
 
   const [sheet, setSheet] = useState<Sheet | null>(null)
   const [unread, setUnread] = useState<'columns' | 'file' | null>(null)
@@ -105,7 +118,7 @@ export function BringScores({ sectionId, exam: askedExam }: { sectionId: string;
   const frame = (body: ReactNode, foot?: ReactNode) => (
     <TaskPage>
       <div className="flex flex-col gap-4">
-        {desktop ? <PageHead title={k('title')} sub={sub} back={{ label: k('back'), onPress: toMarks }} /> : <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{sub}</p>}
+        {desktop ? <PageHead title={k('title')} sub={sub} /> : <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{sub}</p>}
         {body}
       </div>
       {foot}

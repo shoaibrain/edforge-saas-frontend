@@ -25,7 +25,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Check, CircleCheck, Lock, Undo2, WifiOff } from 'lucide-react'
+import { Check, CircleCheck, Download, Lock, Undo2, WifiOff } from 'lucide-react'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { formatSchoolDate, formatSchoolTime, useSchoolSettings } from '@edforge/date-utils'
 import {
@@ -459,15 +459,24 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
   ) : null
 
   const examName = s.exam?.examName ?? ''
+  const bring = () => void navigate({ to: '/classrooms/$sectionId/marks', params: { sectionId }, search: { ...(s.exam ? { exam: s.exam.examId } : {}), view: 'bring' as const } })
   const head =
     dev === 'desktop' ? (
       <PageHead
         title={title}
         sub={examName}
-        actions={canEdit ? <Button variant="gray" onClick={() => void navigate({ to: '/classrooms/$sectionId/marks', params: { sectionId }, search: { ...(s.exam ? { exam: s.exam.examId } : {}), view: 'bring' as const } })}>{k('bring')}</Button> : undefined}
+        actions={canEdit ? <Button variant="gray" onClick={bring}>{k('bring')}</Button> : undefined}
       />
     ) : (
-      <p className="m-0 mb-4 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{(dev === 'phone' ? `${title} · ` : '') + examName}</p>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{(dev === 'phone' ? `${title} · ` : '') + examName}</p>
+        {canEdit ? (
+          <Button variant="plain" onClick={bring}>
+            <Download aria-hidden="true" />
+            {k('bring')}
+          </Button>
+        ) : null}
+      </div>
     )
 
   const frame = (body: ReactNode, foot?: ReactNode) => (
