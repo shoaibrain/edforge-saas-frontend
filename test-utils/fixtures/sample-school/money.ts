@@ -72,7 +72,7 @@ export const PAYMENTS_TODAY: readonly Payment[] = COUNTER_TODAY.map((p, i) => ta
 const latest = PAYMENTS_TODAY[0]
 const latestDrawn: Partial<Receipt> = {
   receiptNumber: latest.receiptNumber ?? undefined, paymentId: latest.id, invoiceNumber: 'INV-2026-0428', transactionId: latest.id, studentName: latest.studentName, studentId: latest.studentId, schoolName: SAMPLE.school.name, paidDate: TODAY,
-  amount: latest.amount, currency, gateway: latest.gateway, paidBy: latest.createdByName, lineItems: [{ description: 'January tuition', amount: latest.amount, quantity: 1, discount: 0, taxAmount: 0, total: latest.amount }],
+  amount: latest.amount, currency, gateway: latest.gateway, paidBy: latest.createdByName, lineItems: [{ description: 'January tuition', amount: latest.amount, discount: 0, taxAmount: 0, total: latest.amount }],
 }
 /** Blake Bennett's receipt, the only one of this morning's whose bill is drawn. */
 export const LATEST_PAPER = latestDrawn as Receipt
