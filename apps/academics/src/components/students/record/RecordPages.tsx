@@ -192,7 +192,7 @@ function Attendance({ data, onAddReason }: RecordSubPageProps) {
 
 /** What is ahead for this student. Nothing is drawn when nothing is. */
 export function ComingUp({ data, onOpen }: { data: RecordSubPageProps['data']; onOpen?: () => void }) {
-  const { k, formatDate, formatNumber } = useRecordFormat()
+  const { k, formatDate } = useRecordFormat()
   if (!data.upcoming.length) return null
   return (
     <RecordGroup heading={k('comingUp')}>
@@ -200,7 +200,6 @@ export function ComingUp({ data, onOpen }: { data: RecordSubPageProps['data']; o
         <RecordRow
           key={e.examId}
           title={e.examName}
-          sub={e.papersTotal ? k('papersCount', { count: e.papersTotal, n: formatNumber(e.papersTotal) }) : undefined}
           value={formatDate(e.startDate.slice(0, 10), { weekday: 'short', month: 'short', day: 'numeric' })}
           onPress={onOpen}
         />

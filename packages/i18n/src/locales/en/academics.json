@@ -7148,12 +7148,15 @@
     "remindNotSent": "The reminder wasn’t sent.",
     "remindFailed": "Couldn’t send the reminder. Try again.",
     "comingUp": "Coming up",
-    "papersCount_one": "{{n}} paper",
-    "papersCount_other": "{{n}} papers",
     "absentIn": "Absent in {{month}}",
     "lateIn": "Late in {{month}}",
     "inAt": "In at {{time}}",
-    "key": {"present": "At school", "absent": "Absent", "late": "Late", "none": "No mark"},
+    "key": {
+      "present": "At school",
+      "absent": "Absent",
+      "late": "Late",
+      "none": "No mark"
+    },
     "today": "Today",
     "you": "You",
     "youAnd": "You and {{name}}",
@@ -7289,7 +7292,11 @@
       "family": "Family reason",
       "other": "Other",
       "bus": "Bus"
-    }
+    },
+    "absentDaysTerm_one": "Absent {{count}} day this term, on {{date}}",
+    "absentDaysTerm_other": "Absent {{count}} days this term, last on {{date}}",
+    "noAbsencesTerm": "No absences this term",
+    "hereSince": "here since {{grade}}"
   },
   "enterScores": {
     "single": "Score",

@@ -7148,12 +7148,15 @@
     "remindNotSent": "सम्झना पठाइएन।",
     "remindFailed": "सम्झना पठाउन सकिएन। फेरि प्रयास गर्नुहोस्।",
     "comingUp": "आउँदै",
-    "papersCount_one": "{{n}} पत्र",
-    "papersCount_other": "{{n}} पत्र",
     "absentIn": "{{month}} मा अनुपस्थित",
     "lateIn": "{{month}} मा ढिलो",
     "inAt": "{{time}} मा आएको",
-    "key": {"present": "विद्यालयमा", "absent": "अनुपस्थित", "late": "ढिलो", "none": "हाजिरी छैन"},
+    "key": {
+      "present": "विद्यालयमा",
+      "absent": "अनुपस्थित",
+      "late": "ढिलो",
+      "none": "हाजिरी छैन"
+    },
     "today": "आज",
     "you": "तपाईं",
     "youAnd": "तपाईं र {{name}}",
@@ -7289,7 +7292,11 @@
       "family": "पारिवारिक कारण",
       "other": "अन्य",
       "bus": "बस"
-    }
+    },
+    "absentDaysTerm_one": "यो सत्रमा {{count}} दिन अनुपस्थित, {{date}} मा",
+    "absentDaysTerm_other": "यो सत्रमा {{count}} दिन अनुपस्थित, पछिल्लो पटक {{date}} मा",
+    "noAbsencesTerm": "यो सत्रमा अनुपस्थिति छैन",
+    "hereSince": "{{grade}} देखि यहाँ"
   },
   "enterScores": {
     "single": "Score",

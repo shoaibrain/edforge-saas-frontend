@@ -8,7 +8,7 @@
  * dates for one student), the ID card and the Remind job.
  */
 import { useTakesPaymentFromRecord } from '../../../lib/school/counter'
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useState, Fragment } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Banknote, Pencil, Phone, Wallet, type LucideIcon, Send } from 'lucide-react'
 import { ABACContext } from '@edforge/abac'
@@ -147,6 +147,33 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
   const askOffice = !callable && !!primary && reach(primary) === 'unchecked'
   const primaryName = primary ? `${primary.firstName} ${primary.lastName}` : ''
   const fullName = student.fullName ?? `${student.firstName} ${student.lastName}`
+  // The first year at this school, from the record's own history.
+  const first = [...(student.enrollmentHistory ?? [])]
+    .filter((e) => e.schoolId === student.schoolId && e.gradeLevel)
+    .sort((a, b) => (a.enrollmentDate ?? '').localeCompare(b.enrollmentDate ?? ''))[0]
+  const classroomHref = home && !sees.family ? `/academics/classrooms/${home.classroomId}` : undefined
+  const className = home?.name || gradeName(student.currentGradeLevel, t)
+  const classroom = classroomHref ? (
+    <a
+      key="class"
+      href={classroomHref}
+      className="font-semibold text-tint-ink no-underline"
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return
+        e.preventDefault()
+        void navigate({ to: '/classrooms/$sectionId' as never, params: { sectionId: home!.classroomId } as never })
+      }}
+    >
+      {className}
+    </a>
+  ) : (
+    className
+  )
+  const context = [
+    statusGroup(student.status) === 'left' ? t('school.students.status.left') : '',
+    classroom,
+    home?.teacherName ? k('homeroom', { name: home.teacherName }) : '',
+  ].filter(Boolean)
 
   const guardians = student.guardians ?? []
   const named = (g: (typeof guardians)[number]) => `${g.firstName} ${g.lastName}`
@@ -192,7 +219,12 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
       <RecordPageHead
         name={fullName}
         personKind="student"
-        context={[statusGroup(student.status) === 'left' ? t('school.students.status.left') : '', gradeName(student.currentGradeLevel, t), home?.teacherName ? k('homeroom', { name: home.teacherName }) : ''].filter(Boolean).join(' · ')}
+        context={context.map((part, i) => (
+          <Fragment key={i}>
+            {i > 0 && ' · '}
+            {part}
+          </Fragment>
+        ))}
         line={!sees.family && primary ? [k('familyLine', { name: primaryName, relationship: relationshipLabel(primary.relationship, t).toLocaleLowerCase() }), askOffice ? k('askOffice') : ''].filter(Boolean).join(' · ') : undefined}
         contactLabel={primary ? k('contact', { name: primaryName }) : undefined}
         contact={!sees.family && callable?.phone ? [{ label: k('call'), icon: <Phone aria-hidden="true" />, href: `tel:${callable.phone}` }] : undefined}
@@ -247,7 +279,7 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
               <HealthRow student={student} data={data} onOpen={open} />
             </RecordGroup>
             <RecordGroup heading={k('record')} tone="quiet">
-              <RecordRow title={k('details')} sub={student.studentNumber ? k('studentId', { id: student.studentNumber }) : undefined} onPress={() => open('details')} />
+              <RecordRow title={k('details')} sub={[student.studentNumber ? k('studentId', { id: student.studentNumber }) : '', first ? k('hereSince', { grade: gradeName(first.gradeLevel, t) }) : ''].filter(Boolean).join(' · ') || undefined} onPress={() => open('details')} />
               {sees.papers && <PapersRow student={student} family={sees.family} onPress={() => open('documents')} />}
               {!sees.family && <RecordRow title={k('whatChanged')} sub={changeLine(student, k, t, day)} onPress={() => open('history')} />}
             </RecordGroup>
@@ -261,12 +293,13 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
 
 type Words = ReturnType<typeof useRecordFormat>['k']
 
-/** The latest published results, by the day they came out: a card carries no term name. */
+/** The latest published results: which exam, where the reader can be told, and the day they came out. */
 function gradesLine(data: StudentRecordData, k: Words, day: (date: string) => string): string {
   if (data.cardsFailed) return k('loadFailed')
   const card = data.cards[data.cards.length - 1]
   if (!card) return k('gradesNone')
-  return card.publishedAt ? k('published', { date: day(card.publishedAt.slice(0, 10)) }) : k('gradesPublished')
+  const published = card.publishedAt ? k('published', { date: day(card.publishedAt.slice(0, 10)) }) : k('gradesPublished')
+  return [data.examName(card.examId), published].filter(Boolean).join(' · ')
 }
 
 /** Conditions and allergies only; nothing for a reader whose medical fields were left out. */
@@ -313,8 +346,10 @@ function attendanceLine(data: StudentRecordData, k: Words, day: (date: string) =
   if (data.marksFailed) return k('loadFailed')
   if (!data.term) return undefined
   if (!data.term.days.length) return k('notMarkedYet')
-  const { absent } = data.term
-  return absent.length ? k('absentDays', { count: absent.length, date: day(absent.map((d) => d.date).sort().at(-1)!) }) : k('noAbsences')
+  const since = data.periodStart
+  const absent = since ? data.term.absent.filter((d) => d.date >= since) : data.term.absent
+  if (!absent.length) return k(since ? 'noAbsencesTerm' : 'noAbsences')
+  return k(since ? 'absentDaysTerm' : 'absentDays', { count: absent.length, date: day(absent.map((d) => d.date).sort().at(-1)!) })
 }
 
 /** Every marked school day a hairline, only the absences inked (CL-4). */
