@@ -23,15 +23,18 @@ function Reads() {
   const staff = !!user && !!schoolId && user.globalRole !== 'TenantAdmin' && rolesAt(user, schoolId).some((role) => !isPortalRole(role))
   const residences = useResidences(schoolId, { canRead: staff })
   const trips = useMyTrips(schoolId, { canRead: staff })
-  const account = useOwnAccount(user?.id, { canRead: staff && !!residences.data?.length })
+  const account = useOwnAccount(user?.id, { canRead: staff && Array.isArray(residences.data) && residences.data.length > 0 })
   const staffId = account.data?.staffId
 
   const held = useMemo(() => {
     const out: PlaceAssignment[] = []
     if (!staff) return out
-    if (staffId && residences.data?.some((r) => r.isActive && r.wardenStaffIds?.includes(staffId))) out.push('warden')
-    if (trips.data?.items.some((t) => t.crewRole === 'driver')) out.push('driver')
-    if (trips.data?.items.some((t) => t.crewRole === 'aide')) out.push('helper')
+    // These only decide what the frame draws: an answer of another shape means no assignment, never a broken page.
+    const homes = Array.isArray(residences.data) ? residences.data : []
+    const crew = Array.isArray(trips.data?.items) ? trips.data.items : []
+    if (staffId && homes.some((r) => r.isActive && r.wardenStaffIds?.includes(staffId))) out.push('warden')
+    if (crew.some((t) => t.crewRole === 'driver')) out.push('driver')
+    if (crew.some((t) => t.crewRole === 'aide')) out.push('helper')
     return out
   }, [staff, staffId, residences.data, trips.data])
 
