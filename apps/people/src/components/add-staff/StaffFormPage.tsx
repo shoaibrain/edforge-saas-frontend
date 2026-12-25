@@ -31,7 +31,7 @@ import { useTranslation } from '@edforge/i18n'
 import { useConfirm } from '../people-ui/confirm'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
-import { readApiError } from '@edforge/api-client/errors'
+import { isUnansweredWrite, readApiError } from '@edforge/api-client/errors'
 import { isPlaceholderEmail, shownEmail } from '@edforge/types'
 import { IdCard, InlineAlert, PAPER, StickySaveBar, brandFromSchool, cn, isVersionConflict, onVersionConflict, useTaskFrame, type SchoolBrandSource } from '@edforge/ui'
 import { Field, Input, NativeSelect, Switch } from '@edforge/ui/forms'
@@ -288,6 +288,11 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
     if (editing && isVersionConflict(err)) {
       void onVersionConflict(qc, [staffKeys.detail(staff.staffId), staffKeys.lists()], t('common:conflict.reloaded'))
       backToProfile()
+      return
+    }
+    if (isUnansweredWrite(err)) {
+      invalidatePeople(qc)
+      setServerError(t('common:unanswered'))
       return
     }
     const { code, payload } = readApiError(err)

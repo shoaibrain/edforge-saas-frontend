@@ -256,6 +256,15 @@ describe('Add staff', () => {
     delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
   })
 
+  it('says a save with no answer may have gone through, and keeps the form', async () => {
+    const user = userEvent.setup()
+    staffService.createStaff.mockRejectedValue({ isAxiosError: true, config: { method: 'post' }, message: 'Network Error' })
+    renderPage()
+    await fillBasics(user)
+    await user.click(screen.getByRole('button', { name: /^Add (staff|\S+ as )/ }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('No answer came back, so this may have been saved. Check before trying again.')
+  })
+
   it('never opens the dock line on a lone "·" before a job is picked', async () => {
     const user = userEvent.setup()
     renderPage()
