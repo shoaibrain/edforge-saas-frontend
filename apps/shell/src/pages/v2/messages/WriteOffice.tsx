@@ -56,21 +56,29 @@ export function WriteOffice({ schoolId, conversations, aboutId, me, when, onChoo
   const open = threadOf(child.studentId)
 
   const pane = open ? (
-    <ThreadPane key={open.conversationId} schoolId={schoolId} conversation={open} segment="office" role="Parent" me={me} staff={false} when={when} onBack={onBack} />
+    <ThreadPane composerTo={t('officeAbout', { name: child.firstName })} key={open.conversationId} schoolId={schoolId} conversation={open} segment="office" role="Parent" me={me} staff={false} when={when} onBack={onBack} />
   ) : (
     <NewOfficeMessage key={child.studentId} schoolId={schoolId} child={child} me={me} onBack={onBack} />
   )
 
   if (phone) {
+    // In the split, so the frame's dock steps aside for the message box.
     return (
-      <div>
-        {ordered.length > 1 && (
-          <div className="mb-3">
-            <Tabs variant="segmented" tabs={ordered.map((c) => ({ id: c.studentId, label: c.firstName }))} value={child.studentId} onChange={onChoose} aria-label={t('aboutWhich')} />
+      <ConversationSplit
+        list={null}
+        threadOpen
+        threadTitle={t('office')}
+        thread={
+          <div>
+            {ordered.length > 1 && (
+              <div className="mb-3">
+                <Tabs variant="segmented" tabs={ordered.map((c) => ({ id: c.studentId, label: c.firstName }))} value={child.studentId} onChange={onChoose} aria-label={t('aboutWhich')} />
+              </div>
+            )}
+            {pane}
           </div>
-        )}
-        {pane}
-      </div>
+        }
+      />
     )
   }
 
