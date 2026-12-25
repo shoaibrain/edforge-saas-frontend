@@ -21,6 +21,7 @@ export {
   getAccessToken,
   getIdTokenPayload,
   isAuthenticated,
+  isSessionUnreachable,
   refreshSession,
   getAuthenticatedUser,
   subscribeToAuthChanges,
