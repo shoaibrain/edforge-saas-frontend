@@ -9,8 +9,8 @@ describe('parseClassroomSearch', () => {
 
   it('opens the Marks lens from the old gradebook links', () => {
     const fromView = parseClassroomSearch({ tab: 'progress', view: 'gradebook' })
-    expect(fromView).toMatchObject({ tab: 'progress', lens: undefined, mode: undefined })
-    expect(parseClassroomSearch({ tab: 'grades', lens: 'register' })).toMatchObject({ tab: 'progress', lens: undefined })
+    expect(fromView).toMatchObject({ tab: 'progress', lens: 'marks', mode: undefined })
+    expect(parseClassroomSearch({ tab: 'grades', lens: 'register' })).toMatchObject({ tab: 'progress', lens: 'marks' })
   })
 
   it('keeps the Progress state and drops anything invalid', () => {

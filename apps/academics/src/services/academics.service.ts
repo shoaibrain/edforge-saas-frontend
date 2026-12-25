@@ -1484,6 +1484,20 @@ export async function recordBulkSectionAttendance(
 }
 
 /**
+ * The classroom's records over at most 62 days, one entry per date that has any.
+ * GET /academics/section-attendance?sectionId=&schoolId=&from=&to=
+ */
+export async function getSectionAttendanceRange(
+  sectionId: string,
+  schoolId: string,
+  from: string,
+  to: string,
+  signal?: AbortSignal,
+): Promise<{ dates: { date: string; items: SectionAttendanceRecord[] }[] }> {
+  return apiGet<{ dates: { date: string; items: SectionAttendanceRecord[] }[] }>('/academics/section-attendance', { sectionId, schoolId, from, to }, { signal })
+}
+
+/**
  * Get section attendance by date
  * GET /academics/section-attendance?sectionId=&schoolId=&date=
  */

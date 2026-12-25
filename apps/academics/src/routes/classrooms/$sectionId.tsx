@@ -49,6 +49,7 @@ import type { ClassroomSearch } from '../../lib/classroom-search'
 
 // --- Stream ---
 import { ClassroomStreamView } from '../../components/classrooms/stream/ClassroomStreamView'
+import { ClassProgress } from '../../components/classrooms/stream/progress/ClassProgress'
 import { NewPost } from '../../components/classrooms/stream/NewPost'
 import { ClassPageHead } from '../../components/classrooms/stream/ClassPageHead'
 import { ClassSchedule } from '../../components/classrooms/stream/ClassSchedule'
@@ -126,6 +127,9 @@ const TabLoading = () => (
     <Skeleton className="h-11 w-full" />
   </div>
 )
+
+/** An address that names a table, a step, a term or a student opens the scores and register. */
+const opensTable = (s: ClassroomSearch) => !!(s.lens || s.mode || s.focus || s.student || s.term || s.assessment || s.date)
 
 export function ClassroomDetailPage() {
   const canView = usePermission('view', 'scheduling', useActiveSchoolId() || undefined)
@@ -303,7 +307,9 @@ function ClassroomDetail() {
 
   if (streamOn && search.mode === 'post' && !closed) return <NewPost section={section} schoolId={schoolId} />
 
-  if (isPhone && !(streamOn && activeTab === 'overview' && !search.mode)) {
+  // With the stream on, the phone keeps the Stream and Progress switch on one screen.
+  const twoViews = streamOn && !search.mode && (activeTab === 'overview' || (activeTab === 'progress' && !opensTable(search)))
+  if (isPhone && !twoViews) {
     const actions = schedPerms.edit ? (
       <ClassroomActionsMenu
         onEdit={closed ? undefined : () => navigate({ to: `/classrooms/${sectionId}/edit` })}
@@ -434,6 +440,12 @@ function ClassroomDetail() {
           ]}
         />
       )}
+      {streamOn && !showClose && activeTab === 'progress' && opensTable(search) && !search.mode && (
+        <Button variant="ghost" size="sm" className="self-start" onClick={() => setActiveTab('progress')}>
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          {t('classrooms.tabs.progress')}
+        </Button>
+      )}
       {streamOn && !showClose && (activeTab === 'classwork' || activeTab === 'people') && (
         <Button variant="ghost" size="sm" className="self-start" onClick={() => setActiveTab('overview')}>
           <ArrowLeft className="size-4" aria-hidden="true" />
@@ -494,7 +506,7 @@ function ClassroomDetail() {
 
               {activeTab === 'progress' && (
                 <TabErrorBoundary tabName={t('classrooms.tabs.progress')}>
-                  <ProgressTab section={section} closed={closed} />
+                  {streamOn && !opensTable(search) ? <ClassProgress section={section} schoolId={schoolId} /> : <ProgressTab section={section} closed={closed} />}
                 </TabErrorBoundary>
               )}
           </div>

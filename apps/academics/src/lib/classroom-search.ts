@@ -15,7 +15,8 @@ export interface ClassroomSearch {
   term?: string
   /** The kind a New post opens on. */
   post?: 'homework' | 'notice'
-  lens?: 'register'
+  /** Which table of the scores and register is open; none is the Progress view. */
+  lens?: 'marks' | 'register'
   date?: string
   assessment?: string
   item?: string
@@ -42,7 +43,7 @@ export function parseClassroomSearch(search: Record<string, unknown>): Classroom
     mode,
     term: opt(z.string().max(64), search.term),
     post: opt(z.enum(['homework', 'notice']), search.post),
-    lens: lens === 'register' ? 'register' : undefined,
+    lens,
     date: opt(z.string().regex(/^\d{4}-\d{2}-\d{2}$/), search.date),
     assessment: opt(z.string().max(80), search.assessment),
     item: opt(z.string().uuid(), search.item),

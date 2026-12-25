@@ -218,10 +218,10 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
     tiles.push({ key: 'today', tone: 'teal', icon: ClipboardCheck, big: String(absentToday), label: t('classrooms.progress.ribbon.absentToday'), act: t('classrooms.progress.ribbon.showThem'), pressed: focus === 'today', onClick: () => setSearch({ focus: focus === 'today' ? undefined : 'today', lens: 'register' }) })
   }
   if (marks.blanks > 0 && !marks.allFinal) {
-    tiles.push({ key: 'blank', tone: 'orange', icon: PenLine, big: t('classrooms.progress.ribbon.blanks', { count: marks.blanks }), label: t('classrooms.progress.ribbon.blanksLabel', { count: marks.blankStudents }), act: t('classrooms.progress.ribbon.showThem'), pressed: focus === 'blank', onClick: () => setSearch({ focus: focus === 'blank' ? undefined : 'blank', lens: undefined }) })
+    tiles.push({ key: 'blank', tone: 'orange', icon: PenLine, big: t('classrooms.progress.ribbon.blanks', { count: marks.blanks }), label: t('classrooms.progress.ribbon.blanksLabel', { count: marks.blankStudents }), act: t('classrooms.progress.ribbon.showThem'), pressed: focus === 'blank', onClick: () => setSearch({ focus: focus === 'blank' ? undefined : 'blank', lens: 'marks' }) })
   }
   if (passMark !== null && marks.belowPass > 0) {
-    tiles.push({ key: 'marks', tone: 'red', icon: BookAlert, big: String(marks.belowPass), label: t('classrooms.progress.ribbon.belowPass', { mark: passMark }), act: t('classrooms.progress.ribbon.showThem'), pressed: focus === 'marks', onClick: () => setSearch({ focus: focus === 'marks' ? undefined : 'marks', lens: undefined }) })
+    tiles.push({ key: 'marks', tone: 'red', icon: BookAlert, big: String(marks.belowPass), label: t('classrooms.progress.ribbon.belowPass', { mark: passMark }), act: t('classrooms.progress.ribbon.showThem'), pressed: focus === 'marks', onClick: () => setSearch({ focus: focus === 'marks' ? undefined : 'marks', lens: 'marks' }) })
   }
   if (people.summary.lowAttendance > 0) {
     tiles.push({ key: 'attendance', tone: 'gold', icon: TrendingDown, big: String(people.summary.lowAttendance), label: t('classrooms.progress.ribbon.under', { pct: linePct }), act: t('classrooms.progress.ribbon.showThem'), pressed: focus === 'attendance', onClick: () => setSearch({ focus: focus === 'attendance' ? undefined : 'attendance', lens: 'register' }) })
@@ -351,7 +351,7 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
             <SegmentedControl
               aria-label={t('classrooms.progress.lensLabel')}
               value={lens}
-              onChange={(v) => setSearch({ lens: v === 'register' ? 'register' : undefined })}
+              onChange={(v) => setSearch({ lens: v === 'register' ? 'register' : 'marks' })}
               tabs={[
                 ...(data.hasYear ? [{ id: 'marks', label: t('classrooms.progress.lens.marks') }] : []),
                 { id: 'register', label: t('classrooms.progress.lens.register') },
