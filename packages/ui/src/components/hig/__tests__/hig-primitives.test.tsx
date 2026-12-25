@@ -17,7 +17,7 @@
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetViewport, setDesktop, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, act, fireEvent, render, screen, within } from '@testing-library/react'
 import { Users } from 'lucide-react'
 import { i18n, initI18n } from '@edforge/i18n'
 import { getPhoneChrome } from '@edforge/config/phone-chrome'
@@ -48,6 +48,7 @@ beforeAll(async () => {
 beforeEach(() => setPhone())
 
 afterEach(async () => {
+  cleanup()
   resetViewport()
   vi.useRealTimers()
   if (i18n.language !== 'en') await i18n.changeLanguage('en')
@@ -575,7 +576,7 @@ describe('FilterSheet + PickerSheet', () => {
     { id: 'grade', label: 'Grade', type: 'multi' as const, options: [{ value: '5', label: 'Grade 5' }, { value: '6', label: 'Grade 6' }] },
   ]
 
-  it('keeps a draft and applies the whole thing once', () => {
+  it('keeps a draft and applies the whole thing once', async () => {
     const onApply = vi.fn()
     const onClose = vi.fn()
     render(<FilterSheet open onClose={onClose} sections={sections} value={{ show: 'owes' }} onApply={onApply} resultCount={42} />)
@@ -587,9 +588,10 @@ describe('FilterSheet + PickerSheet', () => {
     expect(onApply).toHaveBeenCalledTimes(1)
     expect(onApply).toHaveBeenCalledWith({ show: 'all', grade: ['5', '6'] })
     expect(onClose).toHaveBeenCalled()
+    await act(async () => {})
   })
 
-  it('picks one option and closes', () => {
+  it('picks one option and closes', async () => {
     const onSelect = vi.fn()
     const onClose = vi.fn()
     render(
@@ -606,9 +608,10 @@ describe('FilterSheet + PickerSheet', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Maths' }))
     expect(onSelect).toHaveBeenCalledWith('maths')
     expect(onClose).toHaveBeenCalled()
+    await act(async () => {})
   })
 
-  it('shows a disabled option, announces it, and does not pick it', () => {
+  it('shows a disabled option, announces it, and does not pick it', async () => {
     const onSelect = vi.fn()
     const onClose = vi.fn()
     render(
@@ -631,12 +634,14 @@ describe('FilterSheet + PickerSheet', () => {
     fireEvent.click(saved)
     expect(onSelect).not.toHaveBeenCalled()
     expect(onClose).not.toHaveBeenCalled()
+    await act(async () => {})
   })
 
-  it('adds a search field to long lists', () => {
+  it('adds a search field to long lists', async () => {
     const options = Array.from({ length: 13 }, (_, i) => ({ value: String(i), label: `Class ${i + 1}` }))
     render(<PickerSheet open onClose={vi.fn()} title="Class" value={null} onSelect={vi.fn()} options={options} searchPlaceholder="Find a class" />)
     expect(screen.getByRole('searchbox', { name: 'Find a class' })).toBeInTheDocument()
+    await act(async () => {})
   })
 })
 

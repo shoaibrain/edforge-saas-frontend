@@ -220,10 +220,10 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
           <Segmented
             aria-label={k('stage')}
             value="schedule"
-            onChange={() => undefined}
+            onChange={(to) => { if (to === 'scoring') void navigate({ to: '/exams/$examId', params: { examId } }) }}
             options={[
               { value: 'schedule', label: k('schedule') },
-              { value: 'scoring', label: k('scoring'), disabled: true },
+              { value: 'scoring', label: k('scoring'), disabled: exam.status !== 'in_progress' },
               { value: 'results', label: k('results'), disabled: true },
             ]}
           />

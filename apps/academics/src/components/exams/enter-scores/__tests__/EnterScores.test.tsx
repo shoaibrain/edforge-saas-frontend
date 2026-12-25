@@ -180,6 +180,86 @@ describe('Enter scores', () => {
     expect(await screen.findByText('Saved just now')).toBeInTheDocument()
   })
 
+  const teacher = () => show(user('Principal', 'TenantAdmin'))
+  const enter = async (name: string, theory: string, practical: string) => {
+    type(await box('Theory', name), theory)
+    type(await box('Practical', name), practical)
+  }
+  const row = (name: string) => screen.getByRole('row', { name: new RegExp(name) })
+
+  it('keeps a refused row marked and resendable after another row saves', async () => {
+    api.apiPost.mockRejectedValueOnce(new Error('offline'))
+    teacher()
+    await enter('Blake Bennett', '58', '20')
+    expect(await screen.findByText("Couldn't save 1 score. It's kept on this computer.")).toBeInTheDocument()
+    await enter('Theo Richardson', '60', '21')
+    await waitFor(() => expect(api.apiPost).toHaveBeenCalledTimes(2))
+    expect(within(row('Blake Bennett')).getByText('Not saved')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  })
+
+  it('sends a row kept from before a reload, and says so if it is refused again', async () => {
+    api.apiPost.mockRejectedValue(new Error('offline'))
+    const first = teacher()
+    await enter('Blake Bennett', '58', '20')
+    await screen.findByRole('button', { name: 'Try again' })
+    first.unmount()
+    api.apiPost.mockClear()
+    teacher()
+    await waitFor(() => expect(api.apiPost).toHaveBeenCalled())
+    expect(await within(row('Blake Bennett')).findByText('Not saved')).toBeInTheDocument()
+    expect(screen.queryByText(/^Saved/)).not.toBeInTheDocument()
+  })
+
+  it('writes once when Enter is followed by the box losing focus', async () => {
+    teacher()
+    type(await box('Theory', 'Blake Bennett'), '58')
+    const practical = await box('Practical', 'Blake Bennett')
+    type(practical, '20')
+    fireEvent.blur(practical)
+    await screen.findByText('Saved just now')
+    expect(api.apiPost).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends a change made while a row is being written after it, never alongside', async () => {
+    let done = () => {}
+    api.apiPatch.mockImplementationOnce(() => new Promise<void>((r) => (done = r)))
+    api.apiPatch.mockResolvedValue({})
+    teacher()
+    type(await box('Theory', 'Dylan Brooks'), '65')
+    type(await box('Theory', 'Dylan Brooks'), '66')
+    expect(api.apiPatch).toHaveBeenCalledTimes(1)
+    done()
+    await waitFor(() => expect(api.apiPatch).toHaveBeenCalledTimes(2))
+    expect(api.apiPatch.mock.calls[1]![1]).toMatchObject({ componentScores: { theory: 66, practical: 22 } })
+  })
+
+  it('asks which to keep when the row changed on the server since it was typed here', async () => {
+    api.apiPatch.mockRejectedValueOnce(new Error('offline'))
+    const first = teacher()
+    type(await box('Theory', 'Dylan Brooks'), '65')
+    await screen.findByRole('button', { name: 'Try again' })
+    first.unmount()
+    api.apiPatch.mockClear()
+    const server = routes()
+    api.apiGet.mockImplementation(async (url: string) =>
+      url === '/academics/exams/e1/scores' ? { items: [{ ...SAVED[0], rawScore: 92, componentScores: { theory: 70, practical: 22 }, version: 2 }], hasMore: false } : server(url),
+    )
+    teacher()
+    expect(await screen.findByRole('button', { name: 'Use 65' })).toBeInTheDocument()
+    expect(api.apiPatch).not.toHaveBeenCalled()
+  })
+
+  it('marks a row with a part missing as not saved once the reader has moved on', async () => {
+    const first = teacher()
+    type(await box('Theory', 'Blake Bennett'), '58')
+    first.unmount()
+    teacher()
+    await box('Theory', 'Blake Bennett')
+    expect(within(row('Blake Bennett')).getByText("A part is missing, so it isn't saved")).toBeInTheDocument()
+    expect(api.apiPost).not.toHaveBeenCalled()
+  })
+
   it('lets the principal read without boxes', async () => {
     show(user('Principal'), PRINCIPAL)
     expect(await screen.findByText('86')).toBeInTheDocument()
