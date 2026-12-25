@@ -450,6 +450,16 @@ export function offUnits(map, contractOf = placeContract) {
     .map(([id]) => id)
 }
 
+/** The units on for the role an off capture is opened as, at its route: what the v2 page may draw there instead. */
+export function onUnits(map, id, contractOf = placeContract) {
+  const e = Object.fromEntries(capturesWithAs(map))[id]
+  const page = e && pageOf(pageFiles(), shape(e.route.split('?')[0]))
+  if (!page?.place) return []
+  const c = contractOf(page.place)
+  const role = runtimeRole(e.persona, map.personas)
+  return Object.keys(c.units ?? {}).filter((unit) => unitOn(c, unit, role))
+}
+
 /** map.json capture ids reached by `changed` (repo-relative paths), each with its chain. */
 export function reached(changed, map, contractOf = placeContract) {
   const { code, everywhere } = inputs(changed)
