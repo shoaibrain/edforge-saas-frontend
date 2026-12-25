@@ -14,6 +14,7 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query'
+import { keepWhileSearching } from '@edforge/api-client/keep-while-searching'
 import { toast } from 'sonner'
 import { readApiError } from '@edforge/api-client/errors'
 import { useTranslation } from '@edforge/i18n'
@@ -130,6 +131,7 @@ export function useFamilySearch(schoolId: string, q: string, options: { enabled?
   const allowed = useCanListFamilies(schoolId)
   return useInfiniteQuery<FamilySearchPage, Error>({
     queryKey: familyKeys.search(schoolId, term),
+    placeholderData: keepWhileSearching(familyKeys.search(schoolId, term), String),
     queryFn: ({ pageParam }) => searchFamilies(schoolId, { q: term, limit: 20, ...(pageParam ? { cursor: pageParam as string } : {}) }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => (last.hasMore ? last.lastEvaluatedKey : undefined),

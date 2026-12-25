@@ -15,6 +15,7 @@ import {
   useQueryClient,
   type InfiniteData,
 } from '@tanstack/react-query'
+import { keepWhileSearching } from '@edforge/api-client/keep-while-searching'
 import { toast } from 'sonner'
 import { showErrorToast } from '../lib/requestIdToast'
 import { duplicateGroupsOf } from '../lib/school/students'
@@ -684,6 +685,7 @@ const GUARDIAN_PAGE_SIZE = 50
 export function useContacts(schoolId: string, query: Omit<ContactListQuery, 'cursor' | 'limit'>, enabled = true) {
   return useInfiniteQuery<ContactListPageDto, Error>({
     queryKey: studentKeys.contacts(schoolId, query),
+    placeholderData: keepWhileSearching(studentKeys.contacts(schoolId, query)),
     queryFn: ({ pageParam }) => getContacts(schoolId, { ...query, limit: GUARDIAN_PAGE_SIZE, ...(pageParam ? { cursor: pageParam as string } : {}) }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => (last.hasMore ? last.lastEvaluatedKey : undefined),
