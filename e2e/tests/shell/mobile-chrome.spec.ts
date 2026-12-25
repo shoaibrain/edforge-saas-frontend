@@ -124,11 +124,12 @@ test.describe('Phone chrome — teacher', () => {
 test.describe('Phone chrome — accountant', () => {
   test.use({ role: 'Accountant' })
 
-  // Since Today is built from the person's jobs (5f845ad), both orientations lead with the same card.
+  // The design's accountant Today leads with the counter: find a student, or take a payment.
   test('the accountant’s Home opens on taking a payment @phone', async ({ page }) => {
     await page.goto('/home')
     await expect(tabBar(page).getByRole('link')).toHaveText([/Today/, /Counter/, /Accounts/, /Calendar/])
-    await expect(page.getByRole('link', { name: 'Find a student' })).toHaveAttribute('href', /^\/finance\/accounts(\?|$)/)
+    await expect(page.getByRole('searchbox', { name: 'Find a student to take a payment' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Take a payment' })).toHaveAttribute('href', /^\/finance\/payments\/record(\?|$)/)
   })
 })
 
@@ -138,7 +139,7 @@ test.describe('Phone chrome — parent', () => {
   // Kit `PLACES.parent`: a family's places fit the dock, so Fees is one tap and there is no More.
   test('Fees is a place in the dock, with no More, upright and on its side @phone', async ({ page }) => {
     await page.goto('/home')
-    await expect(page).toHaveURL(/\/parent-portal$/)
+    await expect(page).toHaveURL(/\/home$/)
     await expect(tabBar(page).getByRole('link', { name: /^Today/ })).toHaveAttribute('aria-current', 'page')
     const fees = tabBar(page).getByRole('link', { name: /^Fees/ })
     await expect(fees).toBeVisible()

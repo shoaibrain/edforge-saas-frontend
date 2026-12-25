@@ -62,7 +62,7 @@ exports[`module sidebars (S2-15) > what Staff sees in each module sidebar 1`] = 
   ],
   "finance": [],
   "people": [
-    "—: Overview · Staff",
+    "—: Overview · Staff · Leave",
   ],
 }
 `;

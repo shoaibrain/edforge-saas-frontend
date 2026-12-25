@@ -37,9 +37,10 @@ test.describe('Role-flavored home — Student', () => {
 test.describe('Role-flavored home — Parent', () => {
   test.use({ role: 'Parent' })
 
-  test('Parent lands on the family portal home', async ({ page }) => {
+  test('a parent’s Today is at /home, with their children on it', async ({ page }) => {
     await page.goto('/home')
-    await expect(page).toHaveURL(/\/parent-portal$/)
+    await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
+    await expect(page).toHaveURL(/\/home$/)
     const links = page.getByRole('complementary', { name: 'Navigation', exact: true }).getByRole('link')
     await expect(links).toHaveText(['Today', 'Fees', 'Settings'])
   })
