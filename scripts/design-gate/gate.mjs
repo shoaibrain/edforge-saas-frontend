@@ -12,6 +12,8 @@
  *   --public-log   name the failing checks without the approved design's words or values, in the
  *                  log and in <out>/gate.md (CI logs on a public repository are public)
  *   --part source  checks 1 and 2 only (no design needed); --part design checks 0, 3 and 4 only
+ *   --part release for a release into main: checks 0 and 2c only (no design or build needed). Every
+ *                  page switched on is mapped and every new route has a settled place; no uat exception counts
  *   --app <dir>    this tooling judges the tree in <dir> read as data (its diff, routers, imports,
  *                  sources and design.lock.json, linted with this tooling's ESLint config), against
  *                  the app served at PLAYWRIGHT_BASE_URL, with this tooling's map.json, manifests and
@@ -64,11 +66,11 @@ const argv = process.argv.slice(2)
 const opt = (name, fallback) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : fallback)
 const PART = opt('--part', 'all')
 const APP = resolve(opt('--app', ROOT))
-if (!['all', 'source', 'design'].includes(PART)) {
-  console.error('gate: --part is all, source or design')
+if (!['all', 'source', 'design', 'release'].includes(PART)) {
+  console.error('gate: --part is all, source, design or release')
   process.exit(2)
 }
-const RUN_SOURCE = PART !== 'design'
+const RUN_SOURCE = PART === 'all' || PART === 'source'
 const RUN_DESIGN = PART !== 'source'
 process.env.DESIGN_GATE_APP = APP
 const BASE = opt('--base', 'origin/uat')
@@ -95,7 +97,7 @@ if (CHANGED && RUN_DESIGN) {
   for (const id of new Set(out.filter((c) => c.startsWith('!')).map((c) => c.slice(1).split('--')[0]))) if (!UNBUILT.includes(id)) UNBUILT.push(id)
   console.log(`gate: ${res.stderr.trim()}; ${ids.length} screen(s) to check${GOLDEN.length ? `, ${GOLDEN.length} golden capture(s)` : ''}`)
 }
-const STATIC = argv.includes('--static') || !RUN_DESIGN || (CHANGED && !ids.length && !GOLDEN.length)
+const STATIC = argv.includes('--static') || PART === 'release' || !RUN_DESIGN || (CHANGED && !ids.length && !GOLDEN.length)
 /** Each screen's default capture on phone and desktop in light only: a kit change that reaches many screens. */
 const SAMPLE = argv.includes('--sample') || ids.length > Number(opt('--sample-over', Infinity))
 if (SAMPLE && !STATIC) console.log(`gate: sampling one capture per screen (phone and desktop, light)`)
@@ -273,7 +275,7 @@ if (RUN_SOURCE) {
   )
   if (lines.length) failures.push(`unbuilt pages: ${lines.length}`)
   // An exception never arrives with the code it might excuse.
-  if (touched.includes(REVIEWED) && touched.some((f) => /^(apps|packages)\//.test(f))) {
+  if (PART !== 'release' && touched.includes(REVIEWED) && touched.some((f) => /^(apps|packages)\//.test(f))) {
     lines.push(`${REVIEWED}: change it in a pull request that touches no app or package file`)
     failures.push('reviewed exceptions changed beside app code')
   }
@@ -292,13 +294,13 @@ if (RUN_DESIGN) {
   const noted = []
   const lines = roleProblems(JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8')), undefined, undefined, new Set(waived.keys()), noted)
   // An exception never arrives with the code it might excuse.
-  if (touched.includes(SWITCHED_ON) && touched.some((f) => /^(apps|packages)\//.test(f))) lines.push(`${SWITCHED_ON}: change it in a pull request that touches no app or package file`)
+  if (PART !== 'release' && touched.includes(SWITCHED_ON) && touched.some((f) => /^(apps|packages)\//.test(f))) lines.push(`${SWITCHED_ON}: change it in a pull request that touches no app or package file`)
   // A unit switched off for a role the v2 page is shown to: open it as its capture says and prove the page doesn't draw it.
   const opensLines = []
   const off = lines.length ? [] : offUnits(JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8')))
   // The proof opens each capture in the built app beside the locked design. A run asked for --static (CI's fast
   // gates) has neither, so it leaves it to the design-gate job, which never passes the flag.
-  const left = argv.includes('--static')
+  const left = argv.includes('--static') || PART === 'release'
   if (off.length && !left) {
     const dir = join(OUT, 'off-units')
     const captures = JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8'))
