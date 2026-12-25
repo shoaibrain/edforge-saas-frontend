@@ -28,6 +28,7 @@ import {
   cn,
   useIsPhone,
 } from '@edforge/ui'
+import { Input } from '@edforge/ui/forms'
 import { personPicture } from '@edforge/ui/avatar'
 import type { ExamsContext } from '../../../hooks/useExamsContext'
 import type { ExamDetailData } from '../../../hooks/useExamDetail'
@@ -200,8 +201,7 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
                       return (
                         <TableCell key={p.code || 'all'} className="px-3 py-2.5">
                           <span className="inline-flex items-center gap-1">
-                            {/* eslint-disable-next-line edforge-design-system/prefer-ui-form-controls -- a score cell in a dense table: the shared field's frame and label don't fit a cell */}
-                            <input
+                            <Input
                               type="text"
                               inputMode="numeric"
                               data-col={j}
@@ -216,10 +216,9 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
                                 const v = ev.target.value
                                 sheet.setEdit(e.enrollmentId, (cur) => (parts ? { components: { ...(cur?.components ?? {}), [p.code]: v } } : { text: v }))
                               }}
-                              className={cn(
-                                'h-9 w-16 rounded-lg border bg-[rgb(var(--background-primary))] px-2 text-right tabular-nums text-[rgb(var(--text-primary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] disabled:opacity-60',
-                                bad ? 'border-[rgb(var(--state-danger-border))]' : 'border-[rgb(var(--border-secondary))]',
-                              )}
+                              size="sm"
+                              invalid={bad}
+                              className="w-16 [&>input]:text-right [&>input]:tabular-nums"
                             />
                             <span className="text-xs text-[rgb(var(--text-tertiary))]">/ {p.fullMarks}</span>
                           </span>
