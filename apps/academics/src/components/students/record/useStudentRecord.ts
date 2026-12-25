@@ -48,6 +48,8 @@ export function useStudentRecord(student: StudentProfileResponseDto, schoolId: s
   const open = { ...sees, attendance: sees.attendance && !isRefusal(marks.error), grades: sees.grades && !isRefusal(cards.error) }
 
   return {
+    // The school the page is open in: the family read needs it, and not every record names one.
+    schoolId,
     persona,
     sees: open,
     today,
