@@ -84,7 +84,7 @@ export const FilterTabs = forwardRef<HTMLDivElement, FilterTabsProps>(
               onClick={() => onTabChange(tab.key)}
               onKeyDown={(event) => handleKeyDown(event, index)}
               className={cn(
-                'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors',
+                'flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors touch:min-h-11 touch:min-w-11',
                 focusRing,
                 isActive
                   ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]'

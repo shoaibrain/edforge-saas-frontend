@@ -44,4 +44,13 @@ describe('FilterTabs', () => {
     await userEvent.keyboard('{ArrowRight}')
     expect(document.activeElement).toBe(all)
   })
+
+  // HQ QA P1-8 (#978): 44 px on touch. jsdom applies no media queries, so this checks the classes.
+  it('gives each tab a 44px target on touch, short labels included', () => {
+    render(<FilterTabs tabs={tabs} activeTab="all" onTabChange={() => undefined} />)
+
+    for (const tab of screen.getAllByRole('tab')) {
+      expect(tab.className.split(/\s+/)).toEqual(expect.arrayContaining(['touch:min-h-11', 'touch:min-w-11']))
+    }
+  })
 })
