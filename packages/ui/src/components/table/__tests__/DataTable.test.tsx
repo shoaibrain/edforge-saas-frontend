@@ -463,3 +463,39 @@ describe('DataTable: cards and phone', () => {
     expect(screen.getByRole('button', { name: 'Show: All, 5. Absent 2. Change' })).toBeInTheDocument()
   })
 })
+
+describe('DataTable: faint text on a selected or open row', () => {
+  const SECONDARY = '[--text-tertiary:var(--text-secondary)]'
+  const cardOf = (name: string) => screen.getByRole('button', { name }).closest('[role="listitem"]') as HTMLElement
+
+  it('takes the secondary colour on a selected or open table row, and nowhere else', () => {
+    render(<Pupils />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Bina Gurung' }))
+    fireEvent.click(screen.getByText('Diya Rai'))
+    expect(rowOf('Bina Gurung')).toHaveClass(SECONDARY)
+    expect(rowOf('Diya Rai')).toHaveClass(SECONDARY)
+    expect(rowOf('Aarav Sharma')).not.toHaveClass(SECONDARY)
+  })
+
+  it('does the same on a card', () => {
+    render(<Pupils view="cards" />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Bina Gurung' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Diya Rai' }))
+    expect(cardOf('Bina Gurung')).toHaveClass(SECONDARY)
+    expect(cardOf('Diya Rai')).toHaveClass(SECONDARY)
+    expect(cardOf('Aarav Sharma')).not.toHaveClass(SECONDARY)
+  })
+
+  it('does the same on a selected phone row', () => {
+    setPhone()
+    function Picked() {
+      const url = useTableUrlState({}, () => {}, pupilSheet)
+      const selection = useListSelection({ pageIds: PUPILS.map((p) => p.id), resetKey: '', phone: true })
+      return <DataTable sheet={pupilSheet} rows={PUPILS} url={url} total={PUPILS.length} selection={selection} selecting onSelecting={() => {}} searchDebounceMs={0} />
+    }
+    render(<Picked />)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Bina Gurung/ }))
+    expect(screen.getByRole('checkbox', { name: /Bina Gurung/ })).toHaveClass(SECONDARY)
+    expect(screen.getByRole('checkbox', { name: /Aarav Sharma/ })).not.toHaveClass(SECONDARY)
+  })
+})

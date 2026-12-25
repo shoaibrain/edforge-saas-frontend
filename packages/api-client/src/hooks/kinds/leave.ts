@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 /**
  * Leave, for staff and for students. A staff request is decided by a leader;
  * a student's by a leader or the class teacher. A person asks for and cancels
@@ -62,6 +63,28 @@ export const waitingLeaveRange = (today: string): LeaveRange => ({
   status: 'pending',
 })
 
+/**
+ * A leader's Today needs who is away today and what waits from today on. One
+ * unfiltered read of those 90 days holds both. When the server cut it short the
+ * two filtered reads are asked instead: a part list would count wrong.
+ */
+export function useLeaveForToday(schoolId: Id, today: string, { canRead = true }: Access = {}) {
+  const waitingRange = waitingLeaveRange(today)
+  const all = useStaffLeave(schoolId, { from: waitingRange.from, to: waitingRange.to }, { canRead })
+  const cut = all.data?.truncated === true
+  const awayAlone = useStaffLeave(schoolId, { from: today, to: today, status: 'approved' }, { canRead: canRead && cut })
+  const waitingAlone = useStaffLeave(schoolId, waitingRange, { canRead: canRead && cut })
+  return useMemo(() => {
+    if (cut) return { away: awayAlone, waiting: waitingAlone }
+    const only = (keep: (leave: SchoolLeaveListResponse['items'][number]) => boolean) =>
+      ({ ...all, data: all.data && { ...all.data, items: all.data.items.filter(keep) } })
+    return {
+      away: only((l) => l.status === 'approved' && l.startDate.slice(0, 10) <= today && l.endDate.slice(0, 10) >= today),
+      waiting: only((l) => l.status === 'pending'),
+    }
+  }, [cut, all, awayAlone, waitingAlone, today])
+}
+
 /** A read some page already made, asked again only once a write makes it stale. */
 function useHeld<T>(queryKey: QueryKey, queryFn: () => Promise<T>, canRead: boolean): T | undefined {
   const client = useQueryClient()
@@ -80,7 +103,10 @@ export function useStaffLeaveWaitingHeld(schoolId: Id, today: string, { canRead 
   const may = canRead && !!schoolId
   const summary = useHeld(countKeys.staffSummary(schoolId), () => apiGet<StaffSummaryDto & WaitingLeave>('/staff/summary', { schoolId }, quiet), may)
   const list = useHeld(leaveKeys.school(schoolId, range), () => readSchoolLeave(schoolId, range), may)
-  return summary?.leaveWaiting ?? list?.items.filter((leave) => leave.status === 'pending').length
+  const unfiltered = { from: range.from, to: range.to }
+  const all = useHeld(leaveKeys.school(schoolId, unfiltered), () => readSchoolLeave(schoolId, unfiltered), may)
+  const rows = list ?? (all?.truncated ? undefined : all)
+  return summary?.leaveWaiting ?? rows?.items.filter((leave) => leave.status === 'pending').length
 }
 
 /** Leave the signed-in person takes or covers. No reasons, for any staff member. */

@@ -2059,6 +2059,7 @@
       "and": "{{a}} and {{b}}",
       "withSubject": "{{label}} {{subject}}",
       "noClasses": "No classes",
+      "noClassesToday": "No classes today",
       "needs": "{{what}} has no cover",
       "needsRoom": "{{what}} in {{room}} has no cover",
       "allBut": "Every class is covered except {{what}}.",
