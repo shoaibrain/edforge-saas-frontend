@@ -3,8 +3,8 @@
  * day, and the papers follow from their courses. The preview is the schedule as
  * families will read it.
  *
- * Not built, each waiting on the server: how papers are sat (own room or halls),
- * rooms and seats, and asking teachers to set their papers by a date.
+ * Not built, each waiting on the server: everyone together in the halls, rooms
+ * and seats, and asking teachers to set their papers by a date.
  */
 import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
@@ -60,13 +60,13 @@ export function PlanExam({ ctx, yearExams }: { ctx: ExamsContext; yearExams: rea
   const [typedName, setName] = useState<string | null>(null)
   const [picked, setGrades] = useState<string[] | null>(null)
   const [typedStart, setStart] = useState<string | null>(null)
-  const [shifts, setShifts] = useState<'one' | 'two'>('one')
+  const [shifts, setShifts] = useState<'one' | 'two'>('two')
   const [shiftsPicked, setShiftsPicked] = useState(false)
   const [editingExam, setEditingExam] = useState(false)
   const phone = useIsPhone()
   const title = k('title')
   const examsLabel = k('back')
-  useEffect(() => publishTrail('/exams/new', [{ label: examsLabel, path: '/academics/exams' }, { label: title }]), [examsLabel, title])
+  useEffect(() => publishTrail('/exams/plan', [{ label: examsLabel, path: '/academics/exams' }, { label: title }]), [examsLabel, title])
   const [first, setFirst] = useState({ startTime: '10:00', endTime: '12:30' })
   const [second, setSecond] = useState({ startTime: '13:00', endTime: '15:30' })
   const [saving, setSaving] = useState(false)
