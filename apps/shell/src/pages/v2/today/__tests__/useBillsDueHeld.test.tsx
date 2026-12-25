@@ -41,6 +41,13 @@ describe('useBillsDueHeld', () => {
     expect(t.client.isFetching()).toBe(0)
   })
 
+  it('counts from the parent portal’s children when Fees is opened first', () => {
+    const t = setup()
+    t.client.setQueryData(['parent-children', 's'], [{ studentId: 'a' }])
+    t.bills('a', [bill('overdue', 4500)])
+    expect(renderHook(() => useBillsDueHeld('s', true), { wrapper: t.wrapper }).result.current).toBe(1)
+  })
+
   it('reads nothing for anyone who is not asking as a parent', () => {
     const t = setup()
     t.children()

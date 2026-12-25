@@ -1,20 +1,24 @@
 /**
  * The reads behind a student's Today, all of them the student's own: their
  * dated timetable, their classes (for teachers' names), the school's periods
- * and their classes' published classwork.
+ * their classes' published classwork and
+ * their final marks this school year.
  */
 import { useMemo } from 'react'
 import { useClassPeriods } from '../../../hooks/useClassPeriods'
 import { usePortalTimetable } from '../../../hooks/usePortalTimetable'
+import { usePortalStudentGrades } from '../../../hooks/usePortalStudentGrades'
+import { useHomeAcademicYear } from '../../../hooks/useHomeData'
 import { useStudentClasswork } from '../../../hooks/useStudentClasswork'
 import { useStudentSections } from '../../../hooks/useStudentSections'
-import { dueDays, studentToday, type DueDay, type StudentTodayView } from './model/student-today'
+import { dueDays, latestScores, studentToday, type DueDay, type ScoreRow, type StudentTodayView } from './model/student-today'
 
 const PAUSES = new Set(['lunch', 'recess', 'break', 'assembly'])
 
 export interface StudentToday {
   day: { state: 'loading' | 'no-school' } | { state: 'failed'; retry: () => void } | { state: 'ready'; view: StudentTodayView }
   due: { state: 'loading' | 'failed' } | { state: 'ready'; days: DueDay[] }
+  scores: { state: 'loading' | 'failed' } | { state: 'ready'; rows: ScoreRow[] }
 }
 
 function dayIn(value: string, timeZone: string | undefined): string {
@@ -51,5 +55,13 @@ export function useStudentToday(schoolId: string, studentId: string, today: stri
       ? { state: 'loading' }
       : { state: 'ready', days: dueDays(work.data.flatMap((w) => (w.dueDate ? [{ id: w.id, title: w.title, due: dayIn(w.dueDate, timeZone) }] : [])), today) }
 
-  return { day, due }
+  const yearId = useHomeAcademicYear(schoolId).data?.yearId
+  const marks = usePortalStudentGrades(studentId, schoolId, { academicYearId: yearId, enabled: !!yearId })
+  const scores: StudentToday['scores'] = marks.isError
+    ? { state: 'failed' }
+    : marks.data
+      ? { state: 'ready', rows: latestScores(marks.data.grades, (at) => dayIn(at, timeZone)) }
+      : { state: 'loading' }
+
+  return { day, due, scores }
 }
