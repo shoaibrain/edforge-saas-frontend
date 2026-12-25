@@ -91,7 +91,7 @@ export function IdentityStep({ data, setData, onNext, onSkip }: OnboardingStepPr
   }
 
   return (
-    <div className="bg-[rgb(var(--background-secondary))] rounded-2xl p-9 border border-[rgb(var(--border-primary))]">
+    <div className="bg-[rgb(var(--background-secondary))] rounded-2xl p-[36px] break-words border border-[rgb(var(--border-primary))]">
       <h2 className="text-xl font-bold text-[rgb(var(--text-primary))] mb-1">Your Profile</h2>
       <p className="text-sm text-[rgb(var(--text-secondary))] mb-8">Your name, as others at the school see it.</p>
 
@@ -106,7 +106,7 @@ export function IdentityStep({ data, setData, onNext, onSkip }: OnboardingStepPr
 
       {/* Fields */}
       <Stack space="md" className="mb-8">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(6rem,100%),1fr))] gap-[16px]">
           <Field label="First Name" optionalText={null} error={fieldErrors.firstName}>
             <Input
               type="text"
@@ -139,7 +139,7 @@ export function IdentityStep({ data, setData, onNext, onSkip }: OnboardingStepPr
       )}
 
       {/* Actions */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-[12px] [&>:last-child]:ms-auto">
         <button
           onClick={onSkip}
           className="text-sm text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-secondary))] transition-colors"
@@ -149,7 +149,7 @@ export function IdentityStep({ data, setData, onNext, onSkip }: OnboardingStepPr
         <button
           onClick={handleContinue}
           disabled={saving}
-          className="px-6 py-2.5 rounded-full bg-[rgb(var(--tint))] hover:bg-[rgb(var(--tint-hover))]  dark: text-[rgb(var(--on-tint))] font-semibold text-sm transition-all disabled:opacity-50 active:scale-[0.98]"
+          className="px-[24px] py-2.5 rounded-full bg-[rgb(var(--tint))] hover:bg-[rgb(var(--tint-hover))]  dark: text-[rgb(var(--on-tint))] font-semibold text-sm transition-all disabled:opacity-50 active:scale-[0.98]"
         >
           {saving ? 'Saving...' : 'Continue'}
         </button>

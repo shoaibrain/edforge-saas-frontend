@@ -154,7 +154,7 @@ export function OnboardingFlow() {
       <OnboardingProgressBar progress={progress} />
       <OnboardingTopbar currentStep={currentStep} totalSteps={ONBOARDING_STEPS.length} />
 
-      <div className="pt-[54px] min-h-screen flex items-center justify-center px-4">
+      <div className="pt-[54px] min-h-screen flex items-center justify-center px-[16px]">
         <AnimatePresence mode="wait" custom={direction}>
           <motion.div
             key={currentStep}

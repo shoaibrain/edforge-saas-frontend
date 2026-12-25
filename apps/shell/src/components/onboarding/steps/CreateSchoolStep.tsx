@@ -78,7 +78,7 @@ export function CreateSchoolStep({ setData, onNext, onBack }: OnboardingStepProp
   }
 
   return (
-    <div className="bg-[rgb(var(--background-secondary))] rounded-2xl p-9 border border-[rgb(var(--border-primary))]">
+    <div className="bg-[rgb(var(--background-secondary))] rounded-2xl p-[36px] break-words border max-[340px]:px-[20px] border-[rgb(var(--border-primary))]">
       <h2 className="text-xl font-bold text-[rgb(var(--text-primary))] mb-1">Create Your First School</h2>
       <p className="text-sm text-[rgb(var(--text-secondary))] mb-6">
         Add a school to your organization. You can add more later.
@@ -112,7 +112,7 @@ export function CreateSchoolStep({ setData, onNext, onBack }: OnboardingStepProp
 
         <div>
           <p className="mb-2 text-sm font-medium text-[rgb(var(--text-secondary))]">Grade Range</p>
-          <div className="flex items-start gap-3">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] items-start gap-[12px]">
             <Select
               label="Start grade"
               optionalText={null}
@@ -121,7 +121,6 @@ export function CreateSchoolStep({ setData, onNext, onBack }: OnboardingStepProp
               options={GRADE_LEVEL_OPTIONS}
               buttonClassName="min-w-0"
             />
-            <span className="pt-3 text-xs text-[rgb(var(--text-tertiary))]">to</span>
             <Select
               label="End grade"
               optionalText={null}
@@ -146,7 +145,7 @@ export function CreateSchoolStep({ setData, onNext, onBack }: OnboardingStepProp
         </InlineAlert>
       )}
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-[12px] [&>:last-child]:ms-auto">
         <div className="flex items-center gap-4">
           <Button
             type="button"

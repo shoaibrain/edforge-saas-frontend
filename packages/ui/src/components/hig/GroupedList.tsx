@@ -226,6 +226,7 @@ export function ListRow({
   truncate = false,
   className,
 }: ListRowProps) {
+  const hasValue = value !== undefined && value !== null
   const pressable = !control && (href !== undefined || onPress !== undefined)
   const shown = accessory ?? (selected ? 'check' : pressable && !destructive ? 'chevron' : 'none')
 
@@ -237,7 +238,8 @@ export function ListRow({
         disabled={disabled}
         aria-current={selected ? 'true' : undefined}
         className={cn(
-          'flex w-full min-w-0 flex-1 items-center gap-3 px-4 py-2 text-[rgb(var(--text-primary))] phone:px-3.5',
+          // allow-arbitrary-spacing: fixed in px so only the text grows at large text sizes
+          'flex w-full min-w-0 flex-1 items-center gap-[12px] px-[16px] py-2 text-[rgb(var(--text-primary))] phone:px-[14px]',
           subtitle || disabledReason ? 'min-h-15 phone:min-h-14' : leading || initials ? 'min-h-12 phone:min-h-14' : 'min-h-12 phone:min-h-13',
           disabled && 'cursor-not-allowed',
         )}
@@ -247,34 +249,35 @@ export function ListRow({
         ) : Icon ? (
           <span
             aria-hidden="true"
-            className="grid h-8 w-8 flex-none place-items-center rounded-lg bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]"
+            className={/* allow-arbitrary-spacing: fixed in px so only the text grows at large text sizes */ 'grid h-[32px] w-[32px] flex-none place-items-center rounded-lg bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]'}
           >
-            <Icon className="h-4.5 w-4.5" />
+            <Icon size={18} />
           </span>
         ) : leading ? (
           <span className="flex-none">{leading}</span>
         ) : (
           initials !== undefined && <RowInitials name={initials} />
         )}
-        <span className="min-w-0 flex-1">
-          <span
-            className={cn(
-              'block text-base leading-snug phone:text-phone-subhead',
-              truncate && 'truncate',
-              selected && 'font-semibold text-[rgb(var(--tint-ink))]',
-              destructive && 'text-[rgb(var(--state-danger-fg))]',
+        {/* Large text: the value moves under a title it would otherwise print over. */}
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-[12px]">
+          <span className={cn('flex-1 break-words', hasValue && !truncate ? 'min-w-min' : 'min-w-0')}>
+            <span
+              className={cn(
+                'block text-base leading-snug phone:text-phone-subhead',
+                truncate && 'truncate',
+                selected && 'font-semibold text-[rgb(var(--tint-ink))]',
+                destructive && 'text-[rgb(var(--state-danger-fg))]',
+              )}
+            >
+              {title}
+            </span>
+            {subtitle && <span className={cn(hasValue && 'w-0 min-w-full', "block truncate text-sm text-[rgb(var(--text-secondary))] phone:text-phone-footnote phone:text-[rgb(var(--text-tertiary))]")}>{subtitle}</span>}
+            {disabled && disabledReason && (
+              <span className="block text-xs leading-snug text-[rgb(var(--text-tertiary))]">{disabledReason}</span>
             )}
-          >
-            {title}
           </span>
-          {subtitle && <span className="block truncate text-sm text-[rgb(var(--text-secondary))] phone:text-phone-footnote phone:text-[rgb(var(--text-tertiary))]">{subtitle}</span>}
-          {disabled && disabledReason && (
-            <span className="block text-xs leading-snug text-[rgb(var(--text-tertiary))]">{disabledReason}</span>
-          )}
+          {hasValue && <span className="max-w-full flex-none break-words text-sm text-[rgb(var(--text-secondary))]">{value}</span>}
         </span>
-        {value !== undefined && value !== null && (
-          <span className="flex-none text-sm text-[rgb(var(--text-secondary))]">{value}</span>
-        )}
         {badge !== undefined && badge !== null && !status && <span className="flex-none">{badge}</span>}
         {status && (
           <StatusBadge tone={status.tone} size="sm" className="flex-none phone:rounded-full phone:px-2.25 phone:py-1 phone:font-semibold">
@@ -282,9 +285,9 @@ export function ListRow({
           </StatusBadge>
         )}
         {shown === 'chevron' && (
-          <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-[rgb(var(--text-tertiary))]" />
+          <ChevronRight aria-hidden="true" size={18} className="flex-none text-[rgb(var(--text-tertiary))]" />
         )}
-        {shown === 'check' && <Check aria-hidden="true" className="h-4.5 w-4.5 flex-none text-[rgb(var(--tint-ink))]" />}
+        {shown === 'check' && <Check aria-hidden="true" size={18} className="flex-none text-[rgb(var(--tint-ink))]" />}
       </Pressable>
       {control && <span className="flex-none pe-3">{control}</span>}
     </li>
