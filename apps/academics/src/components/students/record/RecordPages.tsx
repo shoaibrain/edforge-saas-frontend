@@ -161,7 +161,7 @@ function Grades({ student, data }: RecordSubPageProps) {
     {leads && printCard && (
       <button type="button" className={recordButton.plain} onClick={printCard}>
         <Printer aria-hidden="true" />
-        {k('printCard')}
+        {k('reportCard')}
       </button>
     )}
     </>

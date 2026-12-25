@@ -89,7 +89,7 @@ test.describe('The student record on a phone (#717 B3)', () => {
     // An address from before the record's pages still lands on the grades.
     await expect(page.getByRole('heading', { name: 'Grades', level: 1 })).toBeVisible()
     await expect(page.getByText('Theory 68/75 · Practical 23/25')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Print report card' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Report card' })).toBeVisible()
     await expectNoHorizontalOverflow(page)
   })
 })
