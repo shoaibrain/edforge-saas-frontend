@@ -204,7 +204,7 @@ export const moneyDashboard = (cashToday: ReturnType<typeof cashTodayOf> = thisM
 /** Every payment held here, the latest first: this morning's 14, February's three taken back, and the two receipts drawn. */
 export const paymentsHeld = (): Payment[] => [...PAYMENTS_TODAY, ...PAYMENTS_REVERSED, ...DRAWN_RECEIPTS.map((r) => r.payment)].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 /** Every receipt here has reached its parent, but the two Payments draws as not sent. */
-function receiptDelivery(paymentId: string) {
+function receiptDelivery(paymentId: string): object[] {
   const p = paymentsHeld().find((x) => x.id === paymentId)
   if (!p?.paidAt || DRAWN_RECEIPTS.some((r) => r.payment.id === paymentId)) return []
   const item = { kind: 'receipt', id: paymentId, deliveryKnown: true }
