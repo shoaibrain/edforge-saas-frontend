@@ -152,9 +152,29 @@ describe('receipt money rules', () => {
 })
 
 describe('receipt money facts', () => {
-  it('names no receiver when the payment names none, never the reader', () => {
+  it('names who entered a desk payment as the receiver, never as the payer', () => {
+    receipt.paidBy = 'Kevin Doyle'
+    render(<FinanceReceiptPage />)
+    expect(screen.getByText('receiptPage.receivedBy')).toBeTruthy()
+    expect(screen.queryByText('Kevin Doyle')).toBeNull()
+    expect(screen.queryByText('receiptPage.receivedFrom')).toBeNull()
+    expect(screen.queryByText('receiptPage.asReceived')).toBeNull()
+    expect(screen.queryByText(/receiptPage\.paidBy/)).toBeNull()
+    receipt.paidBy = 'Jennifer Adams'
+  })
+
+  it('names the payer only when the payment records one', () => {
+    h.payment = { ...paid, payerName: 'Jennifer Adams' }
+    render(<FinanceReceiptPage />)
+    expect(screen.getByText('receiptPage.receivedFrom')).toBeTruthy()
+    expect(screen.getByText('Jennifer Adams')).toBeTruthy()
+  })
+
+  it('names no receiver when the server has only the student’s name', () => {
+    receipt.paidBy = receipt.studentName
     render(<FinanceReceiptPage />)
     expect(screen.queryByText('receiptPage.receivedBy')).toBeNull()
+    receipt.paidBy = 'Jennifer Adams'
   })
 
   it('keeps the minus on a line that takes money off', () => {
