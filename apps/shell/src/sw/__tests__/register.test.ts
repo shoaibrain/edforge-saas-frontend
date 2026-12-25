@@ -1,3 +1,4 @@
+import { createMemoryHistory } from '@tanstack/react-router'
 /**
  * S1-18: with a mocked navigator.serviceWorker — a waiting worker shows the
  * "New version available" toast; Reload posts SKIP_WAITING and reloads on
@@ -146,20 +147,29 @@ describe('registerServiceWorker (S1-18)', () => {
 })
 
 describe('a tapped notification in an open window', () => {
-  it('goes to Messages through the router, and nowhere else', async () => {
-    const sw = fakeContainer()
+  async function listen(history = createMemoryHistory({ initialEntries: ['/home'] })) {
+    fakeContainer()
     let onMessage: ((e: { data: unknown }) => void) | undefined
     Object.assign(navigator.serviceWorker, { addEventListener: (t: string, fn: (e: { data: unknown }) => void) => { if (t === 'message') onMessage = fn } })
-    const popped = vi.fn()
-    window.addEventListener('popstate', popped)
-    await registerServiceWorker({ enabled: true })
-    expect(sw).toBeTruthy()
-    onMessage?.({ data: { type: 'OPEN_NOTICE', url: '/finance/payments' } })
-    expect(popped).not.toHaveBeenCalled()
-    onMessage?.({ data: { type: 'OPEN_NOTICE', url: '/messages?c=1' } })
-    expect(window.location.pathname + window.location.search).toBe('/messages?c=1')
-    expect(popped).toHaveBeenCalledTimes(1)
-    window.removeEventListener('popstate', popped)
-    window.history.pushState(null, '', '/')
+    await registerServiceWorker({ enabled: true, onOpenNotice: (path) => history.push(path) })
+    return { history, tap: (url: string) => onMessage?.({ data: { type: 'OPEN_NOTICE', url } }) }
+  }
+
+  it('goes to Messages through the router, and nowhere else', async () => {
+    const { history, tap } = await listen()
+    tap('/finance/payments')
+    expect(history.location.pathname).toBe('/home')
+    tap('/messages?c=1')
+    expect(history.location.href).toBe('/messages?c=1')
+  })
+
+  it('asks the unsaved-work guard first, and stays when it says so', async () => {
+    const { history, tap } = await listen()
+    const guard = vi.fn(async () => true)
+    history.block({ blockerFn: guard })
+    tap('/messages')
+    await vi.waitFor(() => expect(guard).toHaveBeenCalled())
+    await new Promise((done) => setTimeout(done, 0))
+    expect(history.location.pathname).toBe('/home')
   })
 })
