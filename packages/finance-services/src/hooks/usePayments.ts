@@ -7,6 +7,7 @@
 
 import { useCallback } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { keepWhileSearching } from '@edforge/api-client/keep-while-searching'
 import { useInvoicesInfinite } from './useInvoicesInfinite'
 import { useSchoolPaymentsInfinite } from './useSchoolPaymentsInfinite'
 import { useStudentAccountsInfinite } from './useStudentAccountsInfinite'
@@ -162,7 +163,7 @@ export function useInvoices(schoolId: string, filters?: InvoiceFilterDto) {
   const paginated = useInvoicesInfinite(schoolId, filters)
   return {
     data:
-      paginated.isLoading && paginated.items.length === 0
+      (paginated.isLoading || paginated.error) && paginated.items.length === 0
         ? undefined
         : { items: paginated.items, hasMore: paginated.hasMore },
     isLoading: paginated.isLoading,
@@ -526,8 +527,10 @@ export function useStudentAccountSummary(schoolId: string, filters?: { enrollmen
  * month in the school's calendar. `truncated` means every figure is partial.
  */
 export function useInvoiceTotals(schoolId: string, params: InvoiceTotalsParams, options: { enabled?: boolean } = {}) {
+  const queryKey = paymentKeys.invoiceTotals(schoolId, params)
   return useQuery({
-    queryKey: paymentKeys.invoiceTotals(schoolId, params),
+    queryKey,
+    placeholderData: keepWhileSearching(queryKey),
     queryFn: () => getInvoiceTotals(schoolId, params),
     enabled: !!schoolId && (options.enabled ?? true),
     staleTime: 60_000,
