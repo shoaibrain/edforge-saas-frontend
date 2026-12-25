@@ -19,7 +19,7 @@ import { CHANGED_BODY, DRAWN_NOTICE, drawnNotice, sampleTags } from '../fixtures
 import { PAID_RECEIPT, refundedPayment, voidedPayment } from '../fixtures/sample-school/receipts'
 import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
 import { formsList } from '../fixtures/sample-school/forms-list'
-import { tripForm, tripResponses } from '../fixtures/sample-school/form-answers'
+import { surveyForm, surveyResponses, tripForm, tripResponses } from '../fixtures/sample-school/form-answers'
 import { DRAWN_INVOICE, askedVoid, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice } from '../fixtures/sample-school/money'
 import { SWITCHES_ON, scoresAsked } from './sample-school'
 
@@ -344,6 +344,10 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   'pending-forms-list:offline': [],
   'pending-forms-list:big': [http.get(`${A}/forms`, () => HttpResponse.json({ items: formsList(true) }))],
   'pending-forms-responses:default': [],
+  'pending-forms-responses:teacher': [
+    http.get(`${A}/forms/:formId`, () => HttpResponse.json(surveyForm())),
+    http.get(`${A}/forms/:formId/responses`, ({ request }) => HttpResponse.json(surveyResponses(new URL(request.url).searchParams.get('state') ?? 'answered'))),
+  ],
   'pending-forms-responses:offline': [],
   'pending-forms-responses:closed': [http.get(`${A}/forms/:formId`, () => HttpResponse.json({ ...tripForm(), status: 'closed' }))],
   'pending-forms-responses:empty': [http.get(`${A}/forms/:formId/responses`, ({ request }) => {
