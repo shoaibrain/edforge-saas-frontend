@@ -71,6 +71,8 @@ describe('GuardiansTab', () => {
     expect(binaRow).toHaveTextContent('guardian.link.linked')
     expect(hariRow).toHaveTextContent('guardian.link.missing')
     expect(sitaRow).toHaveTextContent('guardian.contactRestricted')
+    expect(sitaRow).not.toHaveTextContent('9841000003')
+    expect(sitaRow).not.toHaveTextContent('No phone or email')
     expect(sitaRow).toHaveTextContent('guardian.link.failed')
     expect(sitaRow).toHaveTextContent('Not yet a contact')
     expect(sitaRow).toHaveAttribute('data-source', 'projection')

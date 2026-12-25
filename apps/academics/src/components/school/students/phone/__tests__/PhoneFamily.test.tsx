@@ -24,12 +24,14 @@ const guardians = [
   { guardianId: 'g1', firstName: 'Prakash', lastName: 'Tamang', relationship: 'father', phone: '9800000001', hasPortalAccess: true, isPrimary: true },
   { guardianId: 'g2', firstName: 'Maya', lastName: 'Tamang', relationship: 'mother', hasPortalAccess: false, isPrimary: false },
 ]
+let restrictFor = ''
+const seen = (id: string) => (restrictFor === id ? guardians.map((g) => (g.guardianId === 'g1' ? { ...g, contactRestricted: true } : g)) : guardians)
 vi.mock('../../../../../services/academics.service', async () => ({
   ...(await vi.importActual<object>('../../../../../services/academics.service')),
   getStudentAtSchool: async (id: string) =>
     id === 's1'
-      ? { studentId: 's1', firstName: 'Bikash', lastName: 'Tamang', fullName: 'Bikash Tamang', currentGradeLevel: '5', studentNumber: '007', status: 'active', guardians }
-      : { studentId: 's2', firstName: 'Sunita', lastName: 'Tamang', fullName: 'Sunita Tamang', currentGradeLevel: '1', studentNumber: '021', status: 'active', guardians },
+      ? { studentId: 's1', firstName: 'Bikash', lastName: 'Tamang', fullName: 'Bikash Tamang', currentGradeLevel: '5', studentNumber: '007', status: 'active', guardians: seen(id) }
+      : { studentId: 's2', firstName: 'Sunita', lastName: 'Tamang', fullName: 'Sunita Tamang', currentGradeLevel: '1', studentNumber: '021', status: 'active', guardians: seen(id) },
 }))
 vi.mock('@edforge/finance-services', () => ({
   useFamilySummary: () => ({ data: { familyId: 'f2', familyName: 'Tamang family', members: [], totals: { balance: 12500, openAmountDue: 12500 }, agreement: { id: 'a1', title: 'Sibling agreement', status: 'active' } } }),
@@ -70,6 +72,17 @@ describe('One family on a phone (S4)', () => {
     expect(within(fees).getByText(/owed for 2 children/)).toBeInTheDocument()
     expect(within(fees).getByText('1 invoice late · the oldest by 12 days')).toBeInTheDocument()
     expect(within(fees).getByRole('link', { name: 'Take a payment' })).toHaveAttribute('href', '/finance/payments/record?familyId=f2&studentId=s1')
+  })
+
+  it('offers no way to reach a guardian whose contact is restricted for any child', async () => {
+    restrictFor = 's2'
+    renderFamily()
+    const parents = await screen.findByRole('region', { name: 'Guardians' })
+    expect(await within(parents).findByText(/restricted/i)).toBeInTheDocument()
+    expect(within(parents).getByText('Prakash Tamang')).toBeInTheDocument()
+    expect(within(parents).queryByRole('link', { name: /^Call/ })).not.toBeInTheDocument()
+    expect(parents).not.toHaveTextContent('9800000001')
+    restrictFor = ''
   })
 
   it('leaves the fees out for someone who cannot see billing', async () => {

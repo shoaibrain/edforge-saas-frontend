@@ -138,3 +138,24 @@ describe('childGrades', () => {
     expect(childGrades([{ currentGradeLevel: '8' }, { currentGradeLevel: '1' }, { currentGradeLevel: '8' }, { currentGradeLevel: '' }])).toEqual(['1', '8'])
   })
 })
+
+describe('a contact-restricted guardian in a household', () => {
+  const restricted = { key: 'r', firstName: 'Hari', lastName: 'Thapa', phone: '9841000009', contactMasked: false, contactRestricted: true, linkStatus: 'missing' as const, students: [] as never }
+  const other = { key: 'o', firstName: 'Mina', lastName: 'Thapa', phone: '9841000008', contactMasked: false, linkStatus: 'missing' as const, students: [] as never }
+  const hit = (guardians: (typeof restricted | typeof other)[]) => ({ family: null, children: [{ studentId: 'e', firstName: 'Ram', lastName: 'Thapa', status: 'active' }], guardians, matchedOn: ['child_name' as const] })
+
+  it('is never the number a search result shows', () => {
+    const [swapped, alone] = familySearchViews([hit([restricted, other]), hit([restricted])])
+    expect(swapped!.contact).toEqual({ name: 'Mina Thapa', phone: '9841000008' })
+    expect(alone!.contact).toEqual({ name: 'Hari Thapa', restricted })
+    expect(familiesToCsv([alone!], { headers: ['F', 'C', 'P', 'S', 'G'], grade: (g) => g })).not.toContain('9841000009')
+  })
+
+  it('has no number in the household, whichever child carries the restriction', () => {
+    const father = { guardianId: 'g1', firstName: 'Hari', lastName: 'Thapa', relationship: 'father', phone: '9841000009' }
+    const child = (studentId: string, contactRestricted: boolean) => ({ studentId, firstName: 'A', lastName: 'Thapa', currentGradeLevel: '1', status: 'active', guardians: [{ ...father, contactRestricted }] })
+    for (const order of [[child('s1', false), child('s2', true)], [child('s1', true), child('s2', false)]]) {
+      expect(householdGuardians(order, null)).toMatchObject([{ restricted: true, phone: null }])
+    }
+  })
+})

@@ -20,9 +20,10 @@ import { useAcademicsI18n } from '../../../lib/i18n'
 import { sectionKeys, useStudentSections } from '../../../hooks/useSections'
 import { useStudent } from '../../../hooks/useStudents'
 import { parseApiError, removeStudentFromSection } from '../../../services/academics.service'
-import { classroomName, firstName, primaryGuardian, sparkPoints, type PeopleRow, type PeopleThresholds } from '../../../lib/people-insights'
+import { classroomName, firstName, sparkPoints, type PeopleRow, type PeopleThresholds } from '../../../lib/people-insights'
 import { adDate, longDate } from '../../../lib/school-date'
 import { GuardianContactMarker } from '../../students/profile/GuardianContactMarker'
+import { callablePhone, guardianToShow } from '../../../lib/school/students'
 import { Face, GradeChip, Mark, TODAY_BADGE, type Translate } from './PeopleViews'
 import { schoolToday } from '@edforge/date-utils'
 
@@ -137,11 +138,12 @@ function MarksBlock({ row, t }: { row: PeopleRow; t: Translate }) {
 
 function FamilyBlock({ studentId, t }: { studentId: string; t: Translate }) {
   const { data, isLoading, isError } = useStudent({ studentId })
-  const guardian = primaryGuardian(data?.guardians)
+  const guardian = guardianToShow(data?.guardians)
   if (isLoading) return <Placeholder />
   if (isError) return <p className="text-sm text-[rgb(var(--text-tertiary))]">{t('classrooms.people.panel.familyError')}</p>
   if (!guardian) return <p className="text-sm text-[rgb(var(--text-tertiary))]">{t('classrooms.people.panel.noGuardian')}</p>
   const name = `${guardian.firstName} ${guardian.lastName}`.trim()
+  const phone = callablePhone(guardian)
   const relationship = guardian.relationship === 'guardian' ? 'legalGuardian' : guardian.relationship
   return (
     <div className="flex items-center gap-2.5 text-sm">
@@ -154,10 +156,10 @@ function FamilyBlock({ studentId, t }: { studentId: string; t: Translate }) {
         </span>
       </span>
       <GuardianContactMarker guardian={guardian} className="shrink-0" />
-      {guardian.phone && (
+      {phone && (
         <a
-          href={`tel:${guardian.phone.replace(/\s+/g, '')}`}
-          aria-label={t('classrooms.people.panel.callAria', { name, phone: guardian.phone })}
+          href={`tel:${phone.replace(/\s+/g, '')}`}
+          aria-label={t('classrooms.people.panel.callAria', { name, phone })}
           className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-3 text-sm font-medium text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]"
         >
           <Phone className="h-3.5 w-3.5" aria-hidden="true" />
