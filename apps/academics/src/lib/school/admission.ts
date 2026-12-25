@@ -23,6 +23,9 @@ export interface GuardianDraft {
   canPickup: boolean
   /** Sent once the backend has the field (shoaibrain/edforge#1261). */
   isLegalGuardian?: boolean
+  isLocalGuardian?: boolean
+  isEmergencyContact?: boolean
+  contactRestricted?: boolean
   /** Carried over from a sibling's record. */
   fromFamily?: boolean
   /** Carried over without a phone, so the page asks for one. */
@@ -166,11 +169,14 @@ export interface CheckContext {
 }
 
 function hasGuardianWithPhone(d: AdmissionDraft): boolean {
-  return d.guardians.some((g) => g.include && g.firstName.trim() && g.lastName.trim() && g.phone.replace(/\D/g, '').length >= 7)
+  return d.guardians.some((g) => g.include && g.firstName.trim() && g.lastName.trim() && (g.contactRestricted || g.phone.replace(/\D/g, '').length >= 7))
 }
 
 function primaryChosen(d: AdmissionDraft): boolean {
-  return d.guardians.filter((g) => g.include && g.firstName.trim()).filter((g) => g.isPrimary).length === 1
+  const named = d.guardians.filter((g) => g.include && g.firstName.trim())
+  // Nobody is primary only when every guardian is marked no contact: there is no one to choose.
+  if (named.length > 0 && named.every((g) => g.contactRestricted)) return !named.some((g) => g.isPrimary)
+  return named.filter((g) => g.isPrimary).length === 1
 }
 
 export function admissionChecks(d: AdmissionDraft, ctx: CheckContext): AdmissionCheck[] {
@@ -254,16 +260,46 @@ export function findFamilies<S extends StudentLike>(students: readonly S[], fami
   return [...hits.values()].slice(0, limit)
 }
 
+type SiblingGuardian = GuardianLike & {
+  phone?: string | null
+  isLegalGuardian?: boolean
+  isLocalGuardian?: boolean
+  isEmergencyContact?: boolean
+  contactMasked?: boolean
+}
+
+/** The pickup, restriction and custody fields. When one can't be read, the guardian is restricted and may not pick up. */
+function guardianRights(g: SiblingGuardian) {
+  const restriction: unknown = g.contactRestricted
+  const unread = g.contactMasked === true || typeof g.canPickup !== 'boolean' || (restriction !== undefined && typeof restriction !== 'boolean')
+  return {
+    canPickup: !unread && g.canPickup === true,
+    ...((unread || g.contactRestricted !== undefined) && { contactRestricted: unread || g.contactRestricted }),
+    ...(g.isLegalGuardian !== undefined && { isLegalGuardian: g.isLegalGuardian }),
+    ...(g.isLocalGuardian !== undefined && { isLocalGuardian: g.isLocalGuardian }),
+    ...(g.isEmergencyContact !== undefined && { isEmergencyContact: g.isEmergencyContact }),
+  }
+}
+
+/** Who a new family is reached through: the primary contact, else the first guardian who may be contacted. */
+export function familyContactGuardian(guardians: readonly GuardianDraft[]): GuardianDraft | undefined {
+  const allowed = guardians.filter((g) => !g.contactRestricted)
+  return allowed.find((g) => g.isPrimary) ?? allowed[0]
+}
+
 /** Guardians to carry onto the new child from a sibling's full record, primary first. */
-export function guardiansFromSibling(guardians: readonly (GuardianLike & { phone?: string | null })[]): GuardianDraft[] {
-  const primaryIndex = Math.max(0, guardians.findIndex((g) => g.isPrimary))
+export function guardiansFromSibling(guardians: readonly SiblingGuardian[]): GuardianDraft[] {
+  // A guardian marked no contact is never the primary contact.
+  const allowed = guardians.map((g) => !guardianRights(g).contactRestricted)
+  const own = guardians.findIndex((g, i) => g.isPrimary && allowed[i])
+  const primaryIndex = own >= 0 ? own : allowed.indexOf(true)
   return guardians.map((g, i) => ({
     firstName: g.firstName,
     lastName: g.lastName,
     relationship: g.relationship,
     phone: g.phone ?? '',
     isPrimary: i === primaryIndex,
-    canPickup: g.canPickup !== false,
+    ...guardianRights(g),
     fromFamily: true,
     askPhone: !g.phone,
     include: true,
@@ -327,11 +363,17 @@ export function studentPayload({ draft: d, schoolId, address }: StudentPayloadIn
     .map((g) => {
       const out: Record<string, unknown> = { firstName: g.firstName.trim(), lastName: g.lastName.trim(), relationship: g.relationship, isPrimary: g.isPrimary, canPickup: g.canPickup, hasPortalAccess: false }
       if (g.phone.trim()) out.phone = g.phone.trim()
+      for (const field of ['contactRestricted', 'isLegalGuardian', 'isLocalGuardian', 'isEmergencyContact'] as const) {
+        if (g[field] !== undefined) out[field] = g[field]
+      }
       return out
     })
   const has = (rel: string) => guardians.some((g) => g.relationship === rel)
-  if (d.fatherName.trim() && !has('father')) guardians.push({ ...split(d.fatherName), relationship: 'father', isPrimary: false, canPickup: false, hasPortalAccess: false })
-  if (d.motherName.trim() && !has('mother')) guardians.push({ ...split(d.motherName), relationship: 'mother', isPrimary: false, canPickup: false, hasPortalAccess: false })
+  // A parent left out of the rows but named here keeps their restriction.
+  const restricted = (rel: string) => d.guardians.some((g) => g.relationship === rel && g.contactRestricted) && { contactRestricted: true }
+  for (const [rel, name] of [['father', d.fatherName], ['mother', d.motherName]] as const) {
+    if (name.trim() && !has(rel)) guardians.push({ ...split(name), relationship: rel, isPrimary: false, canPickup: false, hasPortalAccess: false, ...restricted(rel) })
+  }
 
   const notes: string[] = []
   if (d.duplicateReason) notes.push(d.duplicateReason === 'twin' ? 'Duplicate check: a twin of a current student.' : 'Duplicate check: same name as another student, a different child.')

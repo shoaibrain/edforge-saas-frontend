@@ -1,5 +1,5 @@
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
-import { bsMonthName, formatSchoolDateRange, localDigits } from '@edforge/date-utils'
+import { adMonthName, bsMonthName, formatSchoolDateRange, localDigits } from '@edforge/date-utils'
 import { schoolDateOptions } from '../../../utils/format-date'
 import type { StatementPeriod } from './statement-periods'
 
@@ -11,10 +11,7 @@ export function periodName(period: StatementPeriod, language: string): string | 
   if (name.kind === 'bsMonth') {
     return `${bsMonthName(name.month, language)} ${localDigits(name.year, language)}`
   }
-  const month = new Intl.DateTimeFormat(language === 'ne' ? 'ne-NP' : 'en-US', { month: 'long' }).format(
-    new Date(name.year, name.month - 1, 1),
-  )
-  return `${month} ${localDigits(name.year, language)}`
+  return `${adMonthName(name.month, language)} ${localDigits(name.year, language)}`
 }
 
 /** "1 Kartik 2083 – 26 Kartik 2083 · Kartik 2083": the dates in the school's calendar, then the month. */
