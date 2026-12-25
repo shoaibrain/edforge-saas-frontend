@@ -125,7 +125,7 @@ describe('Drive mode', () => {
     renderPage()
     expect(screen.getByText('No helper yet')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Start trip' })).toBeDisabled()
-    expect(await screen.findByRole('link', { name: 'Call the transport desk' })).toHaveAttribute('href', 'tel:(555) 010-2000')
+    expect(await screen.findByRole('link', { name: 'Call the transport desk' })).toHaveAttribute('href', 'tel:5550102000')
   })
 
   it('Start trip asks for the location agreement the first time, then starts', async () => {
