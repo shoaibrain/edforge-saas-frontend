@@ -35,10 +35,10 @@ export function Row({ lead, title, sub, trailing, onPress }: RowProps) {
       {lead}
       <span className="min-w-0 flex-1" data-clarity-mask="true">
         <span className="block break-words text-base leading-[1.4] font-medium text-[rgb(var(--text-primary))]">{title}</span>
-        {sub ? <span className="block text-[13px] leading-[1.4] text-[rgb(var(--text-secondary))]">{sub}</span> : null}
+        {sub ? <span className={/* allow-arbitrary-spacing: the counter's drawn sizes */ 'block text-[13px] leading-[1.4] text-[rgb(var(--text-secondary))]'}>{sub}</span> : null}
       </span>
       {trailing ? (
-        <span className="text-[13px] leading-[1.4] tabular-nums text-[rgb(var(--text-primary))]" data-clarity-mask="true">
+        <span className={/* allow-arbitrary-spacing: the counter's drawn sizes */ 'text-[13px] leading-[1.4] tabular-nums text-[rgb(var(--text-primary))]'} data-clarity-mask="true">
           {trailing}
         </span>
       ) : null}

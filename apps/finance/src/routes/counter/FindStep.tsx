@@ -185,13 +185,13 @@ function Drawer({ schoolId, today, own, expected }: { schoolId: string; today: s
   return (
     <div>
     <Card className="p-4.5" aria-labelledby="drawer-title">
-      <div id="drawer-title" className="text-[13px] leading-[1.4] font-semibold text-[rgb(var(--text-secondary))]">
+      <div id="drawer-title" className={/* allow-arbitrary-spacing: the counter's drawn sizes */ 'text-[13px] leading-[1.4] font-semibold text-[rgb(var(--text-secondary))]'}>
         {own ? k('yourDrawer') : k('atCounter')}
       </div>
-      <p className="mt-1 mb-0 font-display text-[28px] leading-[34px] font-[650] text-[rgb(var(--text-primary))] tabular-nums [font-variation-settings:'wdth'_88]">{money(view.total)}</p>
-      <p className="m-0 text-[13px] leading-[1.4] text-[rgb(var(--text-secondary))]">{k('receipts', { count: view.count })}</p>
+      <p className={/* allow-arbitrary-spacing: the counter's drawn sizes */ "mt-1 mb-0 font-display text-[28px] leading-[34px] font-[650] text-[rgb(var(--text-primary))] tabular-nums [font-variation-settings:'wdth'_88]"}>{money(view.total)}</p>
+      <p className={/* allow-arbitrary-spacing: the counter's drawn sizes */ 'm-0 text-[13px] leading-[1.4] text-[rgb(var(--text-secondary))]'}>{k('receipts', { count: view.count })}</p>
       {view.total > 0 ? (
-        <div aria-hidden="true" className="mt-3.5 mb-1 flex h-2.5 gap-[3px]">
+        <div aria-hidden="true" className={/* allow-arbitrary-spacing: the counter's drawn sizes */ 'mt-3.5 mb-1 flex h-2.5 gap-[3px]'}>
           {view.rows.map((r, i) => (r.amount > 0 ? <span key={r.method} className="min-w-1.5 rounded-[4px] bg-[rgb(var(--text-primary))]" style={{ flexGrow: r.amount, opacity: SHADES[i] }} /> : null))}
         </div>
       ) : null}
@@ -208,17 +208,17 @@ function Drawer({ schoolId, today, own, expected }: { schoolId: string; today: s
         ))}
       </dl>
       {expected.length > 0 && (
-        <p className="mt-2.5 mb-0 flex items-center gap-2 text-[13px] leading-[1.4] text-[rgb(var(--text-secondary))]">
+        <p className={/* allow-arbitrary-spacing: the counter's drawn sizes */ 'mt-2.5 mb-0 flex items-center gap-2 text-[13px] leading-[1.4] text-[rgb(var(--text-secondary))]'}>
           <Clock aria-hidden="true" className="h-4 w-4" />
           {k('moreExpected', { amount: money(expected.reduce((n, a) => n + (a.promise?.amount ?? 0), 0)), count: expected.length })}
         </p>
       )}
-      <p className="mt-2.5 mb-0 flex items-center gap-2 text-[13px] leading-[1.4] text-[rgb(var(--text-secondary))]">
+      <p className={/* allow-arbitrary-spacing: the counter's drawn sizes */ 'mt-2.5 mb-0 flex items-center gap-2 text-[13px] leading-[1.4] text-[rgb(var(--text-secondary))]'}>
         <Banknote aria-hidden="true" className="h-4 w-4" />
         {k('cashToCount', { amount: money(view.cash) })}
       </p>
       {view.last?.receiptNumber && (
-        <p className="mt-2.5 mb-0 flex items-center justify-between gap-2.5 text-[13px] leading-[1.4] text-[rgb(var(--text-secondary))]">
+        <p className={/* allow-arbitrary-spacing: the counter's drawn sizes */ 'mt-2.5 mb-0 flex items-center justify-between gap-2.5 text-[13px] leading-[1.4] text-[rgb(var(--text-secondary))]'}>
           <span>
           {k('lastReceipt')} <b className="text-[rgb(var(--text-primary))]">{view.last.receiptNumber}</b> · {view.last.studentName}
           </span>
