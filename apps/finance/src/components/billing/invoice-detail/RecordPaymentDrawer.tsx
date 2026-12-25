@@ -449,7 +449,7 @@ export function RecordPaymentDrawer({
               type="button"
               onClick={() =>
                 navigate({
-                  to: '/payments/record',
+                  to: '/counter',
                   search: { studentId: invoice.studentId },
                   state: carryName(invoice.studentName),
                 })

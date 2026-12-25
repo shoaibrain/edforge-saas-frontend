@@ -88,10 +88,10 @@
     "tablet": 18,
     "desktop": 18
   },
-  "/finance/payments/record": {
+  "/finance/counter": {
     "phone": 11,
-    "tablet": 14,
-    "desktop": 14
+    "tablet": 13,
+    "desktop": 13
   },
   "/people": {
     "phone": 15,

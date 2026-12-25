@@ -295,7 +295,7 @@ describe('typed', () => {
   })
 
   it('the picked row opens up with its next step and Open as options right after it; ↓ reaches them, Enter takes them', async () => {
-    state.records = records([{ source: 'student', hits: [student('s1', 'Aarav Sharma', { next: { label: 'Take payment', href: '/finance/payments/record?studentId=s1' } })], more: false }])
+    state.records = records([{ source: 'student', hits: [student('s1', 'Aarav Sharma', { next: { label: 'Take payment', href: '/finance/counter?studentId=s1' } })], more: false }])
     await openWithKeys()
     await typeIn('aarav')
     expect(screen.queryByRole('option', { name: 'Take payment' })).toBeNull()
@@ -312,11 +312,11 @@ describe('typed', () => {
     expect(combobox()).toHaveAttribute('aria-activedescendant', screen.getByRole('option', { name: 'Open' }).id)
     fireEvent.keyDown(combobox(), { key: 'ArrowUp' })
     fireEvent.keyDown(combobox(), { key: 'Enter' })
-    expect(navigate).toHaveBeenCalledWith({ to: '/finance/payments/record?studentId=s1' })
+    expect(navigate).toHaveBeenCalledWith({ to: '/finance/counter?studentId=s1' })
   })
 
   it('a tap on a row with a next step opens it first; a tap on its step takes it', async () => {
-    state.records = records([{ source: 'student', hits: [student('s1', 'Aarav Sharma', { next: { label: 'Take payment', href: '/finance/payments/record?studentId=s1' } })], more: false }])
+    state.records = records([{ source: 'student', hits: [student('s1', 'Aarav Sharma', { next: { label: 'Take payment', href: '/finance/counter?studentId=s1' } })], more: false }])
     const user = userEvent.setup()
     await openWithKeys()
     await typeIn('aarav')
@@ -382,7 +382,7 @@ describe('it starts from where you are (S-3)', () => {
   })
 
   it('a page can publish the person it shows, with what you can do for them', async () => {
-    act(() => useSearchStore.setState({ published: { kind: 'record', label: 'For Aarav Sharma', jobs: [{ id: 'pay', label: 'Take a payment', href: '/finance/payments/record?studentId=s1', icon: (() => null) as never, detail: 'Owes NPR 4,500' }] } }))
+    act(() => useSearchStore.setState({ published: { kind: 'record', label: 'For Aarav Sharma', jobs: [{ id: 'pay', label: 'Take a payment', href: '/finance/counter?studentId=s1', icon: (() => null) as never, detail: 'Owes NPR 4,500' }] } }))
     const dialog = await openWithKeys()
     expect(within(dialog).getByText('For Aarav Sharma')).toBeInTheDocument()
     expect(within(dialog).getByRole('option', { name: 'Take a payment Owes NPR 4,500' })).toBeInTheDocument()

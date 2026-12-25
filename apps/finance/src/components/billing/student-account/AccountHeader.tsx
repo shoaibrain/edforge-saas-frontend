@@ -127,7 +127,7 @@ export function AccountHeader({
         )}
         {canCollect && (
           <Link
-            to="/payments/record"
+            to="/counter"
             search={{ studentId }}
             state={carryName(name)}
             className={cn(buttonVariants({ size: 'md' }))}

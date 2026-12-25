@@ -60,7 +60,7 @@ export const SEARCH_ACTIONS: readonly NavItem[] = [
   { id: 'action-import', label: 'Import students', labelKey: 'search.action.import', icon: Upload, href: '/academics/students/import', permission: { action: 'create', resource: 'students' }, requiresActiveSchool: true },
   { id: 'action-classroom', label: 'New classroom', labelKey: 'search.action.classroom', icon: School, href: '/academics/classrooms/create', permission: { action: 'create', resource: 'classes' }, requiresActiveSchool: true },
   { id: 'action-exam', label: 'Create an exam', labelKey: 'search.action.exam', icon: ClipboardPlus, href: '/academics/exams/new', permission: { action: 'create', resource: 'assessments' }, requiresActiveSchool: true },
-  { id: 'action-payment', label: 'Take a payment', labelKey: 'search.action.payment', icon: HandCoins, href: '/finance/payments/record', permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
+  { id: 'action-payment', label: 'Take a payment', labelKey: 'search.action.payment', icon: HandCoins, href: '/finance/counter', permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
   { id: 'action-invoices', label: 'Bill students', labelKey: 'search.action.invoices', icon: FilePlus2, href: '/finance/invoices/generate', permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
   { id: 'action-event', label: 'Add to the calendar', labelKey: 'search.action.event', icon: CalendarPlus, href: '/calendar', permission: { action: 'view', resource: 'calendar' } },
 ]

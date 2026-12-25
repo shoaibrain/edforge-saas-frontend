@@ -89,7 +89,7 @@ export function PhoneAccount({ schoolId, studentId, studentName }: { schoolId: s
             <StickySaveBar
               primary={{
                 label: k('takePayment'),
-                onPress: () => void navigate({ to: '/payments/record', search: { studentId }, state: carryName(name) }),
+                onPress: () => void navigate({ to: '/counter', search: { studentId }, state: carryName(name) }),
               }}
             />
           ) : undefined

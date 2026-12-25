@@ -38,7 +38,7 @@ describe('manifest.json (S1-14)', () => {
 
   it('offers Take a payment, Take attendance and Students as shortcuts', () => {
     expect(manifest.shortcuts.map((s) => [s.name, s.url])).toEqual([
-      ['Take a payment', '/finance/payments/record'],
+      ['Take a payment', '/finance/counter'],
       ['Take attendance', '/academics/classrooms?tab=attendance'],
       ['Students', '/academics/students'],
     ])

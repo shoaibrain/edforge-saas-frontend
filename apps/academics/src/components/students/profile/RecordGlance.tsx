@@ -190,7 +190,7 @@ function FeesDueRow({ studentId, settings, today }: { studentId: string; setting
   const fees = useFeesDue(studentId, today)
   const k = (key: string, o?: Record<string, unknown>) => t(`studentsModule.phone.student.${key}`, o)
   if (fees.loading) return null
-  const pay = `/finance/payments/record?studentId=${encodeURIComponent(studentId)}`
+  const pay = `/finance/counter?studentId=${encodeURIComponent(studentId)}`
   return (
     <Row
       label={t('studentProfile.glance.feesDue')}

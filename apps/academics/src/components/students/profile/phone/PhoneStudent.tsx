@@ -65,7 +65,7 @@ export function PhoneStudent({ student, fromFamily, more }: PhoneStudentProps) {
     fromFamily && fam?.id === fromFamily
       ? { label: fam.name, ...push({ to: '/students', search: { tab: 'families', family: fromFamily } }) }
       : { label: k('back'), ...push({ to: '/students', search: {} }) }
-  const pay = `/finance/payments/record?studentId=${encodeURIComponent(student.studentId)}`
+  const pay = `/finance/counter?studentId=${encodeURIComponent(student.studentId)}`
   const line = [
     // A student with no grade yet (not enrolled, or a partial record) still opens.
     student.currentGradeLevel ? gradeName(student.currentGradeLevel, t) : '',
@@ -153,7 +153,7 @@ function FeesRow({ studentId, settings, today }: { studentId: string; settings: 
   const { loading, owed, late, hasAccount } = useFeesDue(studentId, today)
   const k = (key: string, o?: Record<string, unknown>) => t(`studentsModule.phone.student.${key}`, o)
   if (loading) return null
-  const pay = `/finance/payments/record?studentId=${encodeURIComponent(studentId)}`
+  const pay = `/finance/counter?studentId=${encodeURIComponent(studentId)}`
   return (
     <ListRow
       title={t('studentProfile.glance.feesDue')}

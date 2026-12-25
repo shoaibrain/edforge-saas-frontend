@@ -163,7 +163,7 @@ export function EndAgreementDialog({
                     title={e('items.owed', { amount: money(o.amount), name: nameOf(o.studentId) })}
                     sub={`${o.invoiceNumber}${o.daysLate > 0 ? ` · ${e('items.late', { count: o.daysLate })}` : ''} · ${e('items.owedSub')}`}
                   >
-                    <Link to="/payments/record" search={{ invoiceId: o.invoiceId, amount: String(o.amount), studentId: o.studentId }} className={buttonVariants({ size: 'sm' })}>
+                    <Link to="/counter" search={{ invoiceId: o.invoiceId, amount: String(o.amount), studentId: o.studentId }} className={buttonVariants({ size: 'sm' })}>
                       {e('items.take', { amount: money(o.amount) })}
                     </Link>
                     <Link to="/invoices/$invoiceId" params={{ invoiceId: o.invoiceId }} className={buttonVariants({ size: 'sm', variant: 'outline' })}>

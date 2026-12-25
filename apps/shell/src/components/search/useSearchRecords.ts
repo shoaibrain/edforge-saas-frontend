@@ -153,7 +153,7 @@ export function useSearchRecords(understood: Understood, enabled: boolean): Sear
         'student',
         students.data,
         rows(students.data).map((s) => {
-          const pay = canPay ? { label: t('search.next.takePayment'), href: `/finance/payments/record?studentId=${encodeURIComponent(s.studentId)}` } : undefined
+          const pay = canPay ? { label: t('search.next.takePayment'), href: `/finance/counter?studentId=${encodeURIComponent(s.studentId)}` } : undefined
           return {
             key: `student:${s.studentId}`,
             kind: 'student' as const,
@@ -193,7 +193,7 @@ export function useSearchRecords(understood: Understood, enabled: boolean): Sear
             tone: late ? ('warning' as const) : undefined,
             href: `/finance/invoices/${i.id}`,
             icon: FileText,
-            next: canPay && owes ? { label: t('search.next.takePayment'), href: `/finance/payments/record?invoiceId=${encodeURIComponent(i.id)}&amount=${i.amountDue}` } : undefined,
+            next: canPay && owes ? { label: t('search.next.takePayment'), href: `/finance/counter?invoiceId=${encodeURIComponent(i.id)}&amount=${i.amountDue}` } : undefined,
           }
         }),
       ),

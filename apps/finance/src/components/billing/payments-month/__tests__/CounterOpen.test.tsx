@@ -55,9 +55,9 @@ describe('CounterOpen', () => {
     const row = within(list).getByRole('link')
     expect(row).toHaveTextContent('Avery Brooks')
     expect(row).toHaveTextContent('paymentsMonth.counterOpen.take {"amount":"NPR 2000"}')
-    expect(row).toHaveAttribute('href', '/finance/payments/record?studentId=st-1')
+    expect(row).toHaveAttribute('href', '/finance/counter?studentId=st-1')
     fireEvent.click(row)
-    expect(navigate).toHaveBeenCalledWith({ to: '/payments/record', search: { studentId: 'st-1' } })
+    expect(navigate).toHaveBeenCalledWith({ to: '/counter', search: { studentId: 'st-1' } })
   })
 
   it("counts the families in words up to nine, as the review writes it, and says when a promise covers all that's owed", () => {

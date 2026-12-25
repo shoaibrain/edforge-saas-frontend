@@ -98,6 +98,7 @@ export interface StudentRecord {
   firstName?: string
   lastName?: string
   fullName?: string
+  currentGradeLevel?: string
 }
 
 /**

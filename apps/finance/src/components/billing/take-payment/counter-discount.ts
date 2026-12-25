@@ -29,7 +29,6 @@ export interface InvoiceDiscount {
 export type Discounts = ReadonlyMap<string, InvoiceDiscount>
 
 const REASON_MIN = 3
-export const REASON_MAX = 200
 
 /**
  * The lines a counter discount can go on: fee-structure lines only. Custom lines and lines priced

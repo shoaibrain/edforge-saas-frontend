@@ -184,7 +184,7 @@ function DesktopStudentAccounts() {
                 ),
               },
             ]}
-            primary={<Link to="/payments/record" className={cn(buttonVariants(), 'max-lg:h-11')}>{k('pay')}</Link>}
+            primary={<Link to="/counter" className={cn(buttonVariants(), 'max-lg:h-11')}>{k('pay')}</Link>}
           />
         }
       />
@@ -320,7 +320,7 @@ function DesktopStudentAccounts() {
                 gradeLabel={gradeLabel}
                 onClose={() => set({ sel: undefined })}
                 returnFocus={() => focusRow(selected.account.studentId)}
-                onPay={() => void navigate({ to: '/payments/record', search: { studentId: selected.account.studentId }, state: carryName(selected.name) })}
+                onPay={() => void navigate({ to: '/counter', search: { studentId: selected.account.studentId }, state: carryName(selected.name) })}
                 onOpen={() => void navigate({ to: '/accounts/$studentId', params: { studentId: selected.account.studentId } })}
               />
             </div>

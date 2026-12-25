@@ -79,7 +79,7 @@ describe('rolePlaces: each role dock as the design lists it, Calendar last where
   })
 
   it("the accountant's Counter opens today's Take a payment until the new counter lands, with the design's till glyph", () => {
-    expect(rolePlaces('accountant').dock.find((p) => p.id === 'counter')).toMatchObject({ href: '/finance/payments/record', glyph: 'n-counter', labelKey: 'counter' })
+    expect(rolePlaces('accountant').dock.find((p) => p.id === 'counter')).toMatchObject({ href: '/finance/counter', glyph: 'n-counter', labelKey: 'counter' })
   })
 
   it("a family's Today and Fees open the family pages on uat", () => {

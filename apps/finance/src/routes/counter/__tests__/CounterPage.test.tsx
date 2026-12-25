@@ -1,0 +1,176 @@
+/**
+ * The counter: a student opens with their own bills ticked, the amount is
+ * spread oldest first, extra money is never kept, an unknown answer is checked
+ * before the same money is taken again, and a failed read never reads as
+ * "nobody owes".
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
+import type * as FinanceServices from '@edforge/finance-services'
+import type * as Ui from '@edforge/ui'
+import type * as Abac from '@edforge/abac'
+import en from '@edforge/i18n/locales/en/payments.json'
+
+const bill = (id: string, due: string, owed: number) => ({
+  id, invoiceNumber: id.toUpperCase(), studentId: 'stu-1', studentName: 'Ava Morris', status: 'issued',
+  dueDate: due, issuedDate: due, amountDue: owed, amountPaid: 0, grandTotal: owed, lineItems: [{ description: `Fee ${id}`, total: owed }],
+})
+
+const h = vi.hoisted(() => ({
+  record: vi.fn(),
+  personas: ['accountant'] as string[],
+  search: {} as Record<string, string>,
+  payables: { openInvoices: [] as unknown[], previousBalanceRemaining: 0 },
+  owingError: false,
+  history: [] as unknown[],
+  archetype: null as string | null,
+}))
+
+vi.mock('@edforge/abac', async (importOriginal) => ({ ...(await importOriginal<typeof Abac>()), usePersonas: () => h.personas, useFinanceFlag: () => false }))
+vi.mock('@edforge/finance-services', async (importOriginal) => ({
+  ...(await importOriginal<typeof FinanceServices>()),
+  useRecordManualPayment: () => ({ mutateAsync: h.record }),
+  useStudentsPayables: (_s: string, ids: string[]) => ids.map(() => ({ data: h.payables, isLoading: false, isError: false, dataUpdatedAt: 1, refetch: vi.fn() })),
+  useStudentFamily: (_s: string, id: string | null) => ({ data: id ? { family: null, siblings: [] } : undefined, isLoading: false, isError: false, refetch: vi.fn() }),
+  useFamiliesMembers: () => [],
+  useStudent: () => ({ data: { studentId: 'stu-1', fullName: 'Ava Morris' } }),
+  useSearchStudents: () => ({ data: [], isError: false, isLoading: false, refetch: vi.fn() }),
+  useStudentAccountsInfinite: () => ({ items: [], isLoading: false, error: h.owingError ? new Error('down') : null, refetch: vi.fn() }),
+  useSchoolPaymentsInfinite: () => ({ items: [], isLoading: false, error: null, refetch: vi.fn() }),
+  usePayerPayments: () => ({ data: h.history, refetch: vi.fn(async () => ({ data: h.history, isError: false })) }),
+  useCounterMethods: () => ({ data: undefined }),
+  useCloseDrawer: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useDownloadReceiptPdf: () => ({ mutate: vi.fn() }),
+}))
+vi.mock('../../../hooks/useSchoolArchetype', () => ({ useSchoolArchetype: () => h.archetype }))
+vi.mock('@edforge/ui', async (importOriginal) => ({ ...(await importOriginal<typeof Ui>()), useIsPhone: () => false }))
+vi.mock('@edforge/config/dock-place', () => ({ useDockPlace: () => {}, useTaskFrame: () => {}, useFramePage: () => {} }))
+vi.mock('@edforge/auth', () => ({ getIdTokenPayload: async () => ({ sub: 'me', name: 'Kevin Doyle' }) }))
+vi.mock('@edforge/api-client', async (importOriginal) => ({ ...(await importOriginal<object>()), apiGet: async () => ({ name: 'Alder Ridge School' }) }))
+vi.mock('../../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 'school-1' }) }))
+vi.mock('../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2027-02-10', useSchoolTimeZone: () => 'America/Denver' }))
+vi.mock('../../../layouts/FinanceLayout', () => ({
+  useFinanceSettingsReady: () => true,
+  useFinanceSettings: () => ({ currency: 'USD', timezone: 'America/Denver', dateFormat: 'MM/DD/YYYY', calendarSystem: 'gregorian', numberFormat: 'western', locale: 'en-US' }),
+}))
+vi.mock('@tanstack/react-router', () => ({ useSearch: () => h.search, useNavigate: () => vi.fn(), Link: ({ children }: { children: ReactNode }) => <a href="#">{children}</a> }))
+vi.mock('@edforge/i18n', () => {
+  const t = (key: string, options: Record<string, unknown> = {}) => {
+    const parts = key.split('.')
+    const leaf = parts.pop() as string
+    const parent = parts.reduce<Record<string, unknown>>((node, part) => ((node?.[part] as Record<string, unknown>) ?? {}), en as Record<string, unknown>)
+    const plural = typeof options.count === 'number' ? parent[`${leaf}_${options.count === 1 ? 'one' : 'other'}`] : undefined
+    const text = (plural ?? parent[leaf]) as unknown
+    if (typeof text !== 'string') return key
+    return text.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(options[name]))
+  }
+  return { useTranslation: () => ({ t, i18n: { language: 'en' } }), normalizePlatformLanguage: (l: string) => l }
+})
+
+
+import CounterPage from '../CounterPage'
+
+const show = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><CounterPage /></QueryClientProvider>)
+const type = (v: string) => fireEvent.change(screen.getByLabelText('Amount received'), { target: { value: v } })
+const take = () => screen.getByRole('button', { name: /^Take \$/ }) as HTMLButtonElement
+
+beforeEach(() => {
+  h.record.mockReset().mockResolvedValue({ id: 'pay-1', amount: 300, receiptNumber: 'R-1' })
+  h.personas = ['accountant']
+  h.search = { studentId: 'stu-1' }
+  h.payables = { openInvoices: [bill('a', '2027-01-01', 200), bill('b', '2027-02-01', 100)], previousBalanceRemaining: 0 }
+  h.owingError = false
+  h.history = []
+  h.archetype = null
+})
+
+describe('who may use it', () => {
+  it('is closed to a vice principal', () => {
+    h.personas = ['vicePrincipal']
+    show()
+    expect(screen.queryByLabelText('Amount received')).toBeNull()
+  })
+})
+
+describe('finding the payer', () => {
+  it('says the owing list did not load, never that nobody owes', () => {
+    h.search = {}
+    h.owingError = true
+    show()
+    expect(screen.getByText('Who owes didn’t load.')).toBeTruthy()
+    expect(screen.queryByText('No family owes money.')).toBeNull()
+  })
+})
+
+describe('taking the money', () => {
+  it('records both ticked bills, oldest first, with a key', async () => {
+    show()
+    type('300')
+    fireEvent.click(take())
+    await waitFor(() => expect(h.record).toHaveBeenCalledTimes(1))
+    expect(h.record.mock.calls[0]![0]).toMatchObject({
+      amount: 300,
+      gateway: 'cash',
+      paidDate: '2027-02-10',
+      applications: [{ invoiceId: 'a', amount: 200 }, { invoiceId: 'b', amount: 100 }],
+      idempotencyKey: expect.any(String),
+    })
+  })
+
+  it('does not take more than the ticked bills unless the extra goes back', () => {
+    show()
+    type('500')
+    expect(screen.getByText('Choose where the $200 goes')).toBeTruthy()
+    expect(take().disabled).toBe(true)
+  })
+
+  it('checks an unknown answer before taking it again, with the same key', async () => {
+    h.record.mockRejectedValueOnce({ response: { status: 504 } })
+    show()
+    type('300')
+    fireEvent.click(take())
+    fireEvent.click(await screen.findByRole('button', { name: 'Check if it was recorded' }))
+    expect(await screen.findByText('It was not recorded. You can take it again.')).toBeTruthy()
+    fireEvent.click(take())
+    await waitFor(() => expect(h.record).toHaveBeenCalledTimes(2))
+    expect(h.record.mock.calls[1]![0].idempotencyKey).toBe(h.record.mock.calls[0]![0].idempotencyKey)
+  })
+})
+
+describe('the bills and the ways to pay', () => {
+  it('opened on one bill, ticks only that one', () => {
+    h.search = { studentId: 'stu-1', invoiceId: 'b', amount: '100' }
+    show()
+    expect(screen.getByText('1 of 2 ticked · oldest first')).toBeTruthy()
+    expect(take().textContent).toBe('Take $100')
+  })
+
+  it('a bank transfer waits for the number on their slip', () => {
+    show()
+    fireEvent.click(screen.getByRole('radio', { name: 'Bank transfer' }))
+    expect(screen.getByText('Enter the number from their slip')).toBeTruthy()
+    expect(take().disabled).toBe(true)
+  })
+
+  it('a refusal ends the key: the next Take is a new attempt', async () => {
+    h.record.mockRejectedValueOnce({ response: { status: 400, data: { message: 'no' } } })
+    show()
+    fireEvent.click(take())
+    await screen.findByRole('alert')
+    await waitFor(() => expect(take().disabled).toBe(false))
+    fireEvent.click(take())
+    await waitFor(() => expect(h.record).toHaveBeenCalledTimes(2))
+    expect(h.record.mock.calls[1]![0].idempotencyKey).not.toBe(h.record.mock.calls[0]![0].idempotencyKey)
+  })
+
+  it('offers wallets only where the school takes them', () => {
+    const { unmount } = show()
+    expect(screen.queryByRole('radio', { name: /eSewa/i })).toBeNull()
+    unmount()
+    h.archetype = 'PABSON'
+    show()
+    expect(screen.getByRole('radio', { name: /eSewa/i })).toBeTruthy()
+  })
+})

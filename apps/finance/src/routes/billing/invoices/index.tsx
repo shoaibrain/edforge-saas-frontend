@@ -298,7 +298,7 @@ function DesktopInvoices() {
               })
             }
             exporting={exportCsv.isPending}
-            onTakePayment={() => void navigate({ to: '/payments/record' })}
+            onTakePayment={() => void navigate({ to: '/counter' })}
             onBill={() => void navigate({ to: '/invoices/generate' })}
             more={[
               { label: k('actions.creditNotes'), icon: <ReceiptText className="h-4 w-4" aria-hidden="true" />, onClick: () => void navigate({ to: '/credit-notes' }) },
@@ -500,7 +500,7 @@ function DesktopInvoices() {
                     onClose={() => set({ sel: undefined })}
                     returnFocus={() => focusRow(quick.id)}
                     onTakePayment={() =>
-                      void navigate({ to: '/payments/record', search: { studentId: quick.studentId, invoiceId: quick.id }, state: carryName(quick.studentName) })
+                      void navigate({ to: '/counter', search: { studentId: quick.studentId, invoiceId: quick.id }, state: carryName(quick.studentName) })
                     }
                     onViewAccount={() => accountLink(quick)}
                     onOpen={() => openPage(quick)}

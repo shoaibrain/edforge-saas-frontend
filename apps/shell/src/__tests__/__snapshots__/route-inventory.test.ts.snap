@@ -75,6 +75,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /finance/configuration/fee-structures/$feeId/price
 /finance/configuration/fee-structures/new
 /finance/configuration/payment-gateways
+/finance/counter
 /finance/credit-notes
 /finance/credit-notes/new
 /finance/dashboard  → /finance
@@ -85,7 +86,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /finance/invoices/repeats
 /finance/payments
 /finance/payments/$paymentId/receipt
-/finance/payments/record
+/finance/payments/record  → /finance/counter
 /forgot-password
 /home
 /login

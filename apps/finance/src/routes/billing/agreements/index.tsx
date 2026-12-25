@@ -194,7 +194,7 @@ export default function AgreementsListPage() {
                 onOpen={() => void navigate({ to: '/agreements/$agreementId', params: { agreementId: selected.agreement.id } })}
                 onPay={() => {
                   const kid = selected.kids[0]
-                  void navigate({ to: '/payments/record', search: kid ? { studentId: kid.studentId } : {}, state: carryName(kid?.name) })
+                  void navigate({ to: '/counter', search: kid ? { studentId: kid.studentId } : {}, state: carryName(kid?.name) })
                 }}
                 onBill={() => {
                   const kid = selected.kids[0]
