@@ -1,10 +1,10 @@
 /**
  * The foot of a waiting request, staff's or a student's: approve in one press, or
- * say why it is turned down first. The reason is optional and the person reads it.
+ * say why it is turned down first. The person reads the reason. Staff leave can't be
+ * turned down without one; a student's can, as the server has it.
  */
 import { useRef, useState } from 'react'
 import { Check } from 'lucide-react'
-import { useAcadFlag } from '@edforge/abac'
 import { useTranslation } from '@edforge/i18n'
 import { showHigToast, useOnlineStatus } from '@edforge/ui'
 import { Why } from './fields'
@@ -17,8 +17,10 @@ export interface AnswerFootProps {
   state: 'idle' | 'sending' | 'failed'
   /** "Approve 2 days". */
   approveLabel: string
-  /** Who reads the reason: "optional · Angelina sees this". */
+  /** Who reads the reason: "Angelina sees this". */
   whySeen: string
+  /** Turning down waits for a reason. */
+  needsWhy?: boolean
   /** After a failure: who still sees it as waiting. */
   unchanged: string
   /** What is said once it is approved. */
@@ -31,10 +33,9 @@ export interface AnswerFootProps {
   onClose: () => void
 }
 
-export function AnswerFoot({ state, approveLabel, whySeen, unchanged, approved, approve, turnDown, clear, onClose }: AnswerFootProps) {
+export function AnswerFoot({ state, approveLabel, whySeen, needsWhy = false, unchanged, approved, approve, turnDown, clear, onClose }: AnswerFootProps) {
   const { t } = useTranslation('people')
   const online = useOnlineStatus()
-  const canUndo = useAcadFlag('acadLeaveAnswerUndo')
   const [turning, setTurning] = useState(false)
   const [why, setWhy] = useState('')
   const turnDownRef = useRef<HTMLButtonElement>(null)
@@ -42,7 +43,7 @@ export function AnswerFoot({ state, approveLabel, whySeen, unchanged, approved, 
   const answer = async (go: () => Promise<boolean>, message: string) => {
     if (!online || !(await go())) return
     onClose()
-    showHigToast({ message, ...(canUndo && { onUndo: () => showHigToast({ message: t('leaveBoard.decide.undone') }) }) })
+    showHigToast({ message })
   }
   const step = (next: boolean) => {
     clear()
@@ -54,6 +55,8 @@ export function AnswerFoot({ state, approveLabel, whySeen, unchanged, approved, 
     offline: online ? undefined : t('leaveBoard.decide.offline'),
     failed: state === 'failed' ? { what: t(turning ? 'leaveBoard.decide.turnDownFailed' : 'leaveBoard.record.waiting'), rest: unchanged } : undefined,
   }
+  const reason = why.trim()
+  const noWhy = needsWhy && !reason
   const main = { type: 'button' as const, className: MAIN, 'aria-disabled': !online || undefined, 'aria-busy': sending || undefined }
 
   if (turning) {
@@ -61,7 +64,7 @@ export function AnswerFoot({ state, approveLabel, whySeen, unchanged, approved, 
       <PanelFoot {...foot} field={<Why flush autoFocus value={why} onChange={setWhy} seenBy={whySeen} />}>
         <div className="flex gap-2">
           <button type="button" className={QUIET} disabled={sending} onClick={() => step(false)}>{t('leaveBoard.decide.back')}</button>
-          <button {...main} onClick={() => void answer(() => turnDown(why.trim()), t('leaveBoard.decide.turnedDown'))}>
+          <button {...main} aria-disabled={!online || noWhy || undefined} onClick={() => !noWhy && void answer(() => turnDown(reason), t('leaveBoard.decide.turnedDown'))}>
             {t(state === 'failed' ? 'leaveBoard.ask.again' : 'leaveBoard.decide.turnDown')}
           </button>
         </div>

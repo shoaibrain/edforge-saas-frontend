@@ -1687,14 +1687,12 @@
       "failedRest": "Nothing changed: {{name}} still sees it as waiting.",
       "offline": "No internet. Decide when you’re back online.",
       "for": "Leave request for {{name}}",
-      "whySeen": "optional · {{name}} sees this",
+      "whySeen": "{{name}} sees this",
       "whySeenFamily": "optional · the family sees this",
       "failedRestFamily": "Nothing changed: the family still sees it as waiting.",
       "back": "Back",
-      "noReason": "No reason given",
       "turnedDown": "Turned down. The leave isn’t on the board.",
-      "turnDownFailed": "Didn’t turn it down.",
-      "undone": "Undone. The request is waiting again."
+      "turnDownFailed": "Didn’t turn it down."
     }
   },
   "attendance": {

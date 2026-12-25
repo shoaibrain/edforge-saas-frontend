@@ -145,7 +145,7 @@ describe('who answers', () => {
     await userEvent.click(await button(panel, 'Turn down'))
     const why = within(panel).getByRole('textbox', { name: /^Why/ })
     expect(why).toHaveFocus()
-    expect(panel).toHaveTextContent('optional · Angelina sees this')
+    expect(panel).toHaveTextContent('Why Angelina sees this')
     expect(refused).not.toHaveBeenCalled()
     await userEvent.type(why, 'Two teachers are already away that Friday')
     await userEvent.click(await button(panel, 'Turn down'))
@@ -155,15 +155,21 @@ describe('who answers', () => {
     expect(approved).not.toHaveBeenCalled()
   })
 
-  it('the reason can be left out, and Back returns to the request', async () => {
+  it('Turn down stays off until a reason is typed, and Back returns to the request', async () => {
     const panel = await open()
     await userEvent.click(await button(panel, 'Turn down'))
     await userEvent.click(await button(panel, 'Back'))
     expect(within(panel).queryByRole('textbox')).toBeNull()
     await waitFor(() => expect(within(panel).getByRole('button', { name: 'Turn down' })).toHaveFocus())
     await userEvent.click(await button(panel, 'Turn down'))
-    await userEvent.click(await button(panel, 'Turn down'))
-    await waitFor(() => expect(refused).toHaveBeenCalledWith(ASK.staffId, ASK.leaveId, { rejectionReason: 'No reason given' }))
+    const send = await button(panel, 'Turn down')
+    expect(send).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.type(within(panel).getByRole('textbox'), '   ')
+    await userEvent.click(send)
+    expect(send).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.type(within(panel).getByRole('textbox'), 'Exams')
+    expect(send).not.toHaveAttribute('aria-disabled')
+    expect(refused).not.toHaveBeenCalled()
   })
 })
 

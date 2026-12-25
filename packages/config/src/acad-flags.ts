@@ -57,8 +57,6 @@ export const ACAD_UI_FLAGS = {
    * reaches no notification yet, and a request can be taken back only from the toast.
    */
   acadLeaveAsk: 'sample',
-  /** Undo after a leave request is approved or turned down: the server cannot put an answered request back to waiting. */
-  acadLeaveAnswerUndo: 'sample',
   // Drawn on the Staff page with nothing behind them yet: Cover a class (#2392) and a staff import.
   peopleCover: 'sample',
   peopleStaffImport: 'sample',

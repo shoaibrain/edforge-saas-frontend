@@ -94,8 +94,8 @@ export function DecideLeave({ schoolId, row, rows, people, schoolDays, closures,
       unchanged={t('leaveBoard.decide.failedRest', { name: first })}
       approved={t('leaveBoard.decide.approved', { name })}
       approve={() => approve(leave)}
-      // The server refuses an answer with no reason, so one left out is said to be.
-      turnDown={(reason) => turnDown(leave, reason || t('leaveBoard.decide.noReason'))}
+      needsWhy
+      turnDown={(reason) => turnDown(leave, reason)}
       clear={clear}
       onClose={onClose}
     />
