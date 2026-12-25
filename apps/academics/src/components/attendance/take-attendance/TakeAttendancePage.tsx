@@ -16,6 +16,7 @@
  * marked. A closed classroom is read only.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Navigate, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useFeature } from '@edforge/api-client/features'
@@ -129,18 +130,22 @@ function Frame({ title, sub, code, sectionId, retry, children }: { title: string
       {touch && (
         <>
           <div aria-hidden="true" className="ef-savebar-room" />
-          <div className="ef-savebar" data-device={phone ? 'phone' : 'ipad'}>
-            <button type="button" className="circ ef-glass-clear" onClick={cancel} aria-label={phone ? t('takeAttendance.cancel') : undefined}>
-              <X aria-hidden="true" />
-              <span className="nm">{t('takeAttendance.cancel')}</span>
-            </button>
-            {retry && (
-              <button type="button" className="ef-btn filled" onClick={retry}>
-                <RefreshCw aria-hidden="true" className="h-4.5 w-4.5" />
-                {t('common:states.tryAgain')}
+          {/* A sibling of the page on touch, as the roll's own task dock is. */}
+          {createPortal(
+            <div className="ef-savebar" data-device={phone ? 'phone' : 'ipad'}>
+              <button type="button" className="circ ef-glass-clear-control" onClick={cancel} aria-label={phone ? t('takeAttendance.cancel') : undefined}>
+                <X aria-hidden="true" />
+                <span className="nm">{t('takeAttendance.cancel')}</span>
               </button>
-            )}
-          </div>
+              {retry && (
+                <button type="button" className="ef-btn filled" onClick={retry}>
+                  <RefreshCw aria-hidden="true" className="h-4.5 w-4.5" />
+                  {t('common:states.tryAgain')}
+                </button>
+              )}
+            </div>,
+            document.body,
+          )}
         </>
       )}
     </div>
@@ -148,9 +153,9 @@ function Frame({ title, sub, code, sectionId, retry, children }: { title: string
 }
 
 /** A quiet line above the roll, as the frame draws its neutral banner. */
-function Notice({ icon, children, className = '' }: { icon: React.ReactNode; children: React.ReactNode; className?: string }) {
+function Notice({ icon, children, live = false, className = '' }: { icon: React.ReactNode; children: React.ReactNode; live?: boolean; className?: string }) {
   return (
-    <div role="status" className={`${className} m-0 mb-4 flex items-start gap-3 rounded-[var(--radius-md)] bg-[rgb(var(--background-tertiary))] px-3.5 py-3 text-sm leading-5 text-[rgb(var(--text-primary))] [&>svg]:mt-px [&>svg]:h-4.5 [&>svg]:w-4.5 [&>svg]:flex-none`}>
+    <div role={live ? 'status' : undefined} className={`${className} m-0 mb-4 flex items-start gap-3 rounded-[var(--radius-md)] bg-[rgb(var(--background-tertiary))] px-3.5 py-3 text-sm leading-5 text-[rgb(var(--text-primary))] [&>svg]:mt-px [&>svg]:text-[rgb(var(--text-secondary))] [&>svg]:h-4.5 [&>svg]:w-4.5 [&>svg]:flex-none`}>
       {icon}
       <span className="min-w-0 flex-1">{children}</span>
     </div>
@@ -504,7 +509,10 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
   const savedNote = readOnly
     ? undefined
     : past
-      ? savedWhen
+      ? // Saved here and now, the line says families hear nothing new; opened later, it says who saved the day.
+        roll.offline.savedAt
+        ? t('takeAttendance.savedPast', { time: timeOf(roll.offline.savedAt) })
+        : savedWhen
         ? t(savedBy ? 'takeAttendance.savedBy' : 'takeAttendance.savedDay', { name: savedBy, time: savedWhen })
         : undefined
       : savedAt
@@ -542,14 +550,16 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
       )}
       {readOnly && (
         <Notice icon={<Lock />}>
-          {closed
+          {closed && closedOn && roll.server.size === 0
+            ? t('takeAttendance.closedBlank', { day: dates.full(closedOn) })
+            : closed
             ? closedOn
               ? t('takeAttendance.closedOn', { day: dates.full(closedOn) })
               : t('takeAttendance.closed')
             : t('takeAttendance.noSchool')}
         </Notice>
       )}
-      {!roll.offline.isOnline && !saved && !kept && <Notice icon={<WifiOff />} className="offline-line">{t('takeAttendance.offline')}</Notice>}
+      {!roll.offline.isOnline && !saved && !kept && <Notice live icon={<WifiOff />} className="offline-line">{t('takeAttendance.offline')}</Notice>}
       <RollCall
         kind="everyday"
         roll={entries}
@@ -599,7 +609,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
         size="md"
         showCloseButton={false}
         question
-        className="[&_.border-b]:border-b-0"
+        className="[&_.border-b]:border-b-0 [&_h2]:ef-display"
       >
         <div className="mt-1 flex justify-end gap-2">
           <Button
@@ -626,7 +636,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
         showCloseButton={false}
         question
         // The frame draws no rule under the title.
-        className="[&_.border-b]:border-b-0"
+        className="[&_.border-b]:border-b-0 [&_h2]:ef-display"
       >
         <div className="mt-1 flex justify-end gap-2">
           <Button
@@ -689,18 +699,22 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
         // The task's way out stays on an empty roll: the foot keeps its Cancel lead.
         <>
           <div aria-hidden="true" className="ef-savebar-room" />
-          <div className="ef-savebar" data-device={phone ? 'phone' : 'ipad'}>
-            <button type="button" className="circ ef-glass-clear" onClick={cancel} aria-label={phone ? t('takeAttendance.cancel') : undefined}>
-              <X aria-hidden="true" />
-              <span className="nm">{t('takeAttendance.cancel')}</span>
-            </button>
-            {canMoveIn && (
-              <button type="button" className="ef-btn filled" onClick={moveIn}>
-                <Users aria-hidden="true" className="h-4.5 w-4.5" />
-                {t('takeAttendance.empty.move')}
+          {/* A sibling of the page on touch, as the roll's own task dock is. */}
+          {createPortal(
+            <div className="ef-savebar" data-device={phone ? 'phone' : 'ipad'}>
+              <button type="button" className="circ ef-glass-clear-control" onClick={cancel} aria-label={phone ? t('takeAttendance.cancel') : undefined}>
+                <X aria-hidden="true" />
+                <span className="nm">{t('takeAttendance.cancel')}</span>
               </button>
-            )}
-          </div>
+              {canMoveIn && (
+                <button type="button" className="ef-btn filled" onClick={moveIn}>
+                  <Users aria-hidden="true" className="h-4.5 w-4.5" />
+                  {t('takeAttendance.empty.move')}
+                </button>
+              )}
+            </div>,
+            document.body,
+          )}
         </>
       )}
     </div>

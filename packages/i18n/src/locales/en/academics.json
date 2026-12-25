@@ -6715,7 +6715,7 @@
     "error": "This class couldn't load",
     "errorOf": "{{name}}'s list couldn't load",
     "loading": "Loading attendance",
-    "offline": "You're offline. Attendance saves on this phone and sends when you're back.",
+    "offline": "No internet. Attendance saves on this phone and sends when you're back.",
     "savedNote": "Saved at {{time}}. You can change it later too.",
     "saveChanges": "Save changes",
     "changing": "Changing the {{time}} save.",
@@ -6772,6 +6772,8 @@
       "absentMark": "Absent",
       "lateMark": "Late · {{time}}"
     },
+    "closedBlank": "This classroom closed on {{day}}. Nothing was saved for this day.",
+    "savedPast": "Saved at {{time}}. Families aren't sent a new message about a past day.",
     "savedNoteNoTime": "You can change it later too.",
     "savedBy": "{{name}} saved this day at {{time}}.",
     "savedDay": "This day was saved at {{time}}.",

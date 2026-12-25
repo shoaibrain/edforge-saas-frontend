@@ -509,7 +509,7 @@ export function RollCall({
           {viewSwitch && !saved && <ViewSwitch view={view} onChange={chooseView} t={t} />}
         </div>
       ) : saved ? (
-        <Reasons entries={showNotMarked ? roll.filter((e) => !e.away && seatStateOf(e) !== 'here') : notHere} wordFor={wordFor} note={savedNote} title={savedTitle} onAddReason={onAddReason} t={t} />
+        <Reasons entries={showNotMarked && uncounted.length < markable.length - uncounted.length ? roll.filter((e) => !e.away && seatStateOf(e) !== 'here') : notHere} wordFor={wordFor} note={savedNote} title={savedTitle} onAddReason={onAddReason} t={t} />
       ) : (
         <>
           {pending && <Banner icon="offline">{t('attendanceRoll.offlineBanner')}</Banner>}

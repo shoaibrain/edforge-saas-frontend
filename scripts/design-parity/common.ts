@@ -87,7 +87,7 @@ export interface MapEntry {
  * `label` are matched as written, so a screen captured in Nepali needs `selector`.
  */
 export type Step = (
-  | { click: { role: 'button' | 'link' | 'tab' | 'option' | 'menuitem'; name: string } | { selector: string } }
+  | { click: { role: 'button' | 'link' | 'tab' | 'option' | 'menuitem'; name: string } | { selector: string }; button?: 'right' }
   | { fill: ({ label: string } | { selector: string }) & { text: string } }
   /** Gives a file input (hidden ones too) a file kept in scripts/design-parity/samples, named without a path. */
   | { upload: { selector: string; file: string } }
@@ -487,7 +487,7 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
     try {
       if ('offline' in step) await goOffline(page)
       else if ('upload' in step) await page.locator(step.upload.selector).first().setInputFiles(sampleFile(step.upload.file), { timeout: 5_000 })
-      else if ('click' in step) await ('selector' in step.click ? page.locator(step.click.selector) : page.getByRole(step.click.role, { name: new RegExp(step.click.name) })).first().click({ timeout: 5_000 })
+      else if ('click' in step) await ('selector' in step.click ? page.locator(step.click.selector) : page.getByRole(step.click.role, { name: new RegExp(step.click.name) })).first().click({ timeout: 5_000, button: step.button })
       else await ('selector' in step.fill ? page.locator(step.fill.selector) : page.getByLabel(new RegExp(step.fill.label))).first().fill(step.fill.text, { timeout: 5_000 })
       await page.waitForTimeout(400)
     } catch {
