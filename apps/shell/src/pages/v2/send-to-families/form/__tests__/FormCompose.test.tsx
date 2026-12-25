@@ -10,6 +10,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => ({
   ...(await orig<typeof Hooks>()),
   useForm: () => ({ refetch: vi.fn(), ...state.form }),
   useFormUnanswered: () => ({ state: 'loading', rows: [] }),
+  useFormAnswers: () => ({ state: 'loading', rows: [] }),
   useSectionsSummary: () => ({ state: 'ready', data: { items: [] } }),
   useCreateForm: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateForm: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -22,6 +23,7 @@ vi.mock('@tanstack/react-router', async (orig) => ({
 }))
 vi.mock('@edforge/api-client/features', () => ({ useFeatureSwitches: () => ({ status: 'ready', isOn: () => true }) }))
 vi.mock('@/components/scheduling/useSchoolGradeChips', () => ({ useSchoolGradeChips: () => ({ grades: [] }) }))
+vi.mock('../../../../../hooks/useSchoolChoices', () => ({ useSchoolChoices: () => ({ activeSchool: { name: 'Alder Ridge School' } }) }))
 vi.mock('@/lib/shell-context', () => ({ useSettings: () => ({ timezone: 'America/Denver' }) }))
 vi.mock('@/stores/app.store', () => ({ useAppStore: (pick: (s: object) => unknown) => pick({ activeSchoolId: 'sc' }) }))
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: (pick: (s: object) => unknown) => pick({ user: {} }) }))
@@ -43,7 +45,7 @@ describe('making a family form', () => {
     state.search = '?form=f'
     state.form = { state: 'failed' }
     render(<FormCompose />)
-    expect(screen.getByText('Couldn’t load the form')).toBeTruthy()
+    expect(screen.getByText("Couldn't load the form")).toBeTruthy()
     expect(screen.queryByLabelText('Title')).toBeNull()
   })
 

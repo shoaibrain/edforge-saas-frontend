@@ -410,10 +410,17 @@ export function Breadcrumbs() {
 
   const role = v2FrameOn() ? v2Role(user, activeSchoolId) : null
   const pathname = matches[matches.length - 1]?.pathname ?? '/'
+  // Making or reading one family form sits under the list of forms, not under Messages.
+  const formView = pathname === '/messages/send' && (matches[matches.length - 1]?.search as { view?: string } | undefined)?.view === 'form'
   const breadcrumbs = useMemo(() => {
+    if (formView) {
+      if (named.send === 'Family forms') return []
+      const crumb = (id: string, label: string, path: string, isCurrentPage: boolean): BreadcrumbItem => ({ id, label, path, isCurrentPage, isDynamic: false, isNonNavigable: false })
+      return [crumb('crumb-forms', 'Family forms', '/messages/sent', false), crumb('crumb-form', named.send ?? 'New family form', pathname, true)]
+    }
     const own = role ? v2Trail(trail, pathname, role, tNav) : personaTrail(trail, persona, tNav)
     return FORM_ANSWERS.test(pathname) ? own.filter((crumb) => crumb.path !== '/messages') : own
-  }, [trail, pathname, role, persona, tNav])
+  }, [trail, pathname, role, persona, tNav, formView, named])
 
   // A family's class page hangs off no list they can open ("Classrooms" is for teaching staff).
   const familyClass = !!portalPersona(user, activeSchoolId) && /^\/academics\/classrooms\/[^/]+$/.test(pathname)
