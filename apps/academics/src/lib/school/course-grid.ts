@@ -1,4 +1,5 @@
 /** Courses down, grades across: who teaches each course in each grade. */
+import { namedGrade } from '../grade-sections'
 
 export interface GridCourse {
   courseId: string
@@ -11,6 +12,8 @@ export interface GridCourse {
 export interface GridSection {
   courseId?: string
   gradeLevel?: string
+  sectionNumber?: string
+  courseName?: string
   sectionName?: string
   primaryTeacherName?: string
 }
@@ -21,8 +24,14 @@ export type GridCell =
   | { kind: 'one'; teacher: string }
   | { kind: 'split'; lines: { sections: string[]; teacher: string | null }[] }
 
+/** The classroom's grade, as the server reads it: its own, else its course's, else the one its number names. */
+function gradeOf(section: GridSection, course: GridCourse): string {
+  if (section.gradeLevel) return section.gradeLevel
+  return namedGrade(section.sectionNumber ?? '', course.gradeLevels ?? [], section.courseName)
+}
+
 export function gridCell(course: GridCourse, grade: string, sections: readonly GridSection[]): GridCell {
-  const here = sections.filter((s) => s.courseId === course.courseId && s.gradeLevel === grade)
+  const here = sections.filter((s) => s.courseId === course.courseId && gradeOf(s, course) === grade)
   if (here.length === 0) return course.gradeLevels?.includes(grade) ? { kind: 'vacant' } : { kind: 'none' }
   const byTeacher = new Map<string | null, string[]>()
   for (const s of here) {

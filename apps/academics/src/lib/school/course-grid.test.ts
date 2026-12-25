@@ -16,6 +16,15 @@ describe('the course grid', () => {
     expect(vacancies([math], ['6', '7', '8'], sections)).toBe(1)
   })
 
+  it('places a section with no grade of its own by its course, or by the grade its number names', () => {
+    const one = { courseId: 'e', courseName: 'English', gradeLevels: ['7'] }
+    expect(gridCell(one, '7', [{ courseId: 'e', sectionName: '7 A', primaryTeacherName: 'Ryan Doyle' }])).toEqual({ kind: 'one', teacher: 'Ryan Doyle' })
+    const two = [{ courseId: 'm', sectionNumber: '8 B', courseName: 'Math', primaryTeacherName: 'Claire Greene' }]
+    expect(gridCell(math, '8', two)).toEqual({ kind: 'one', teacher: 'Claire Greene' })
+    expect(gridCell(math, '6', two)).toEqual({ kind: 'vacant' })
+    expect(vacancies([math], ['6', '8'], two)).toBe(1)
+  })
+
   it('cuts the grades in use into runs of five from the top', () => {
     const grades = ['1', '2', '3', '4', '5', '6', '7']
     expect(gradeRuns(grades, [{ courseId: 'a', courseName: 'A', gradeLevels: grades }])).toEqual([['1', '2'], ['3', '4', '5', '6', '7']])
