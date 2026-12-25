@@ -122,14 +122,13 @@ const studentEnrollmentRoute = createRoute({
     component: EnrollmentModule,
 })
 
-const STUDENT_TABS = ['overview', 'profile', 'enrollment', 'family', 'documents', 'demographics', 'results', 'classes'] as const
+const STUDENT_PAGES = ['attendance', 'grades', 'fees', 'family', 'health', 'details', 'history', 'guardians', 'documents'] as const
+
+/** Addresses the old record's tabs still carry, and the page that now holds them. */
+const OLD_STUDENT_TABS: Record<string, (typeof STUDENT_PAGES)[number]> = { results: 'grades', profile: 'details', demographics: 'details', enrollment: 'details' }
 
 interface StudentProfileSearch {
-    tab?: (typeof STUDENT_TABS)[number]
-    /** Phones: the result card the results screen opens. */
-    card?: string
-    /** Phones: the family the record was opened from, for its back. */
-    family?: string
+    tab?: (typeof STUDENT_PAGES)[number]
 }
 
 const studentProfileRoute = createRoute({
@@ -138,12 +137,10 @@ const studentProfileRoute = createRoute({
     component: StudentProfilePage,
     validateSearch: (search: Record<string, unknown>): StudentProfileSearch => ({
         tab: z
-            .enum(STUDENT_TABS)
+            .enum(STUDENT_PAGES)
             .optional()
             .catch(undefined)
-            .parse(search.tab),
-        card: z.string().min(1).max(64).optional().catch(undefined).parse(search.card),
-        family: z.string().min(1).max(64).optional().catch(undefined).parse(search.family),
+            .parse(OLD_STUDENT_TABS[String(search.tab)] ?? search.tab),
     }),
 })
 
