@@ -44,7 +44,7 @@ export function NoticeBoard({ sendId }: { sendId: string | null }) {
           shape: 'list',
           kind: 'Notice and form',
           places: false,
-          back: pushed ? { label: 'Notices', href: '/messages/sent' } : messages ? { label: 'Messages', href: messages } : { label: 'Today', href: '/home' },
+          back: pushed ? { label: 'Notices', href: '/messages/sent/all' } : messages ? { label: 'Messages', href: messages } : { label: 'Today', href: '/home' },
         },
   )
 
