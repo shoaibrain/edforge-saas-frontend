@@ -163,7 +163,7 @@ export function useInvoices(schoolId: string, filters?: InvoiceFilterDto) {
   const paginated = useInvoicesInfinite(schoolId, filters)
   return {
     data:
-      paginated.isLoading && paginated.items.length === 0
+      (paginated.isLoading || paginated.error) && paginated.items.length === 0
         ? undefined
         : { items: paginated.items, hasMore: paginated.hasMore },
     isLoading: paginated.isLoading,

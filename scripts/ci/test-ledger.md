@@ -106,3 +106,9 @@ Changed 24 Dec with the accountant's Today. None is quarantined or skipped.
 - request budgets: `/home#teacher` has its own row, phone, tablet and desktop 18 (measured 19 before the
   person's own record stopped being read twice). The 23 Dec ruling asked for 16 on a phone; 18 is what
   the approved Today reads.
+
+Changed 25 Dec with the vice principal's Today on trial. None is quarantined or skipped.
+- shell/today-follow-up (both): the vice principal reads "Students to follow up" on the page production
+  serves, checked as before. On the mocked build (pages on trial) they get the approved Today, so the spec
+  checks that page is up, draws no such list and reads no day's absences. The approved design draws the list
+  nowhere for them: recorded as a gap.
