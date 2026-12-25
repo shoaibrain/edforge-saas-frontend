@@ -103,6 +103,27 @@ export function useFamilies(
   })
 }
 
+async function everyFamily(schoolId: string, signal?: AbortSignal) {
+  let page = await listFamilies(schoolId, { limit: 200, includeMembers: true }, signal)
+  const items = [...page.items]
+  while (page.hasMore && page.lastEvaluatedKey) {
+    page = await listFamilies(schoolId, { limit: 200, includeMembers: true, cursor: page.lastEvaluatedKey }, signal)
+    items.push(...page.items)
+  }
+  return { ...page, items }
+}
+
+/** Every family with its members: what a list needs to hold a "no contact" mark across brothers and sisters. */
+export function useEveryFamily(schoolId: string, options: { enabled?: boolean; staleTime?: number } = {}) {
+  const allowed = useCanListFamilies(schoolId)
+  return useQuery<FamilyListResponseDto, Error>({
+    queryKey: familyKeys.list(schoolId, { limit: 200, includeMembers: true }),
+    queryFn: ({ signal }) => everyFamily(schoolId, signal) as Promise<FamilyListResponseDto>,
+    enabled: (options.enabled ?? true) && !!schoolId && allowed,
+    staleTime: options.staleTime ?? 60 * 1000,
+  })
+}
+
 // ============================================================================
 // MUTATIONS
 // ============================================================================

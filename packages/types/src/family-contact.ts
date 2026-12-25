@@ -57,3 +57,31 @@ export function mayReachContact(contact: ContactSnapshot, guardians: readonly Gu
   const same = guardians.filter((g) => samePerson(contact, g))
   return same.length > 0 && !same.some((g) => g.contactRestricted)
 }
+
+/**
+ * The same mark, over lists already in hand: a guardian marked
+ * `contactRestricted` on one child's record is marked on every brother's and
+ * sister's in the same family. No read of its own; a reader without the
+ * family list gets the records unchanged.
+ */
+export function withFamilyMarks<G extends GuardianReach, S extends { studentId: string; guardians?: G[] | null }>(
+  students: readonly S[],
+  families: readonly { memberStudentIds?: readonly string[] | null }[],
+): S[] {
+  const byId = new Map(students.map((s) => [s.studentId, s]))
+  const marks = new Map<string, GuardianReach[]>()
+  for (const family of families) {
+    const ids = family.memberStudentIds ?? []
+    const marked = ids.flatMap((id) => byId.get(id)?.guardians?.filter((g) => g.contactRestricted) ?? [])
+    if (marked.length) for (const id of ids) marks.set(id, [...(marks.get(id) ?? []), ...marked])
+  }
+  if (!marks.size) return students as S[]
+  return students.map((s) => {
+    const marked = marks.get(s.studentId)
+    if (!marked || !s.guardians?.length) return s
+    const covered = (g: G) =>
+      !g.contactRestricted &&
+      isRestrictedContact({ name: `${g.firstName ?? ''} ${g.lastName ?? ''}`, phone: g.phone, email: g.email, contactId: g.contactId }, marked)
+    return s.guardians.some(covered) ? { ...s, guardians: s.guardians.map((g) => (covered(g) ? { ...g, contactRestricted: true } : g)) } : s
+  })
+}

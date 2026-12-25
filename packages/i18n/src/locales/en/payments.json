@@ -3088,7 +3088,9 @@
       "none": "No one to call",
       "named": "{{name}} ({{relationship}})",
       "call": "Call {{name}}, {{phone}}",
-      "noPhone": "No phone recorded"
+      "noPhone": "No phone recorded",
+      "restricted": "Do not contact",
+      "askOffice": "Ask the office before calling"
     },
     "byGrade": {
       "label": "Owed, biggest grades",

@@ -15,7 +15,9 @@
 import type { ReactNode } from 'react'
 import { Avatar, RowLink, cn, searchHref, type FieldSpec, type ListSpec } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
+import { useChildReach } from '@edforge/finance-services'
 import { dayLabel, type CalendarKind } from '../../../lib/finance'
+import { useAppStore } from '../../../stores/app.store'
 import { namedStudentStatus, type AccountRow } from './accounts-view'
 import { FollowUpActions, FollowUpCell } from '../follow-up/FollowUpCell'
 
@@ -41,12 +43,18 @@ export interface AccountsSpecContext {
 }
 
 /** Who to call about a row: the payer's name and relationship, with a call link; "No one to call" when null; nothing when not read. */
-export function ContactCell({ row, t }: { row: Pick<AccountRow, 'contact'>; t: Translate }) {
+export function ContactCell({ row, t }: { row: Pick<AccountRow, 'contact' | 'account'>; t: Translate }) {
   const k = (key: string, o?: Record<string, unknown>) => t(`accountsList.contact.${key}`, o)
   const c = row.contact
   if (c === undefined) return <span className="text-[rgb(var(--text-tertiary))]">—</span>
   if (c === null) return <span className="text-[rgb(var(--text-secondary))]">{k('none')}</span>
-  const tel = c.phone?.replace(/[^\d+]/g, '')
+  return <Contact contact={c} studentId={row.account.studentId} k={k} />
+}
+
+function Contact({ contact: c, studentId, k }: { contact: NonNullable<AccountRow['contact']>; studentId: string; k: (key: string, o?: Record<string, unknown>) => string }) {
+  const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
+  const may = useChildReach(schoolId, studentId)(c)
+  const tel = may === 'allowed' ? c.phone?.replace(/[^\d+]/g, '') : undefined
   return (
     <span className="flex min-w-0 flex-col">
       <span className="truncate font-medium text-[rgb(var(--text-primary))]">{c.relationship ? k('named', { name: c.name, relationship: c.relationship }) : c.name}</span>
@@ -54,9 +62,13 @@ export function ContactCell({ row, t }: { row: Pick<AccountRow, 'contact'>; t: T
         <a href={`tel:${tel}`} className="w-fit text-xs font-semibold tabular-nums text-[rgb(var(--state-success-fg))] hover:underline" aria-label={k('call', { name: c.name, phone: c.phone })}>
           {c.phone}
         </a>
-      ) : (
+      ) : may === 'restricted' ? (
+        <span className="text-xs text-[rgb(var(--text-secondary))]">{k('restricted')}</span>
+      ) : may === 'unchecked' ? (
+        <span className="text-xs text-[rgb(var(--text-secondary))]">{k('askOffice')}</span>
+      ) : may === 'allowed' ? (
         <span className="text-xs text-[rgb(var(--text-tertiary))]">{k('noPhone')}</span>
-      )}
+      ) : null}
     </span>
   )
 }

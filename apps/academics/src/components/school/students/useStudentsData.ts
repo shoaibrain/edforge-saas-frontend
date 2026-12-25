@@ -20,6 +20,7 @@
  * leaving the page cancels what is still in flight.
  */
 import { useEffect, useMemo } from 'react'
+import { familyContactId, isRestrictedContact, withFamilyMarks } from '@edforge/types'
 import { usePermission, useResourcePermissions } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import type { StudentListInclude, StudentListItemDto, StudentResponseDto } from '@aibrains/shared-types'
@@ -28,7 +29,7 @@ import { useAllSchoolSections, useBulkSectionRosters } from '../../../hooks/useS
 import { useCurrentAcademicYear, useGradingPeriods } from '../../../hooks/useSchool'
 import { useAcademicsOverview } from '../../../hooks/useAcademicsOverview'
 import { useYearFileLabel, useYearLabel } from '../../../hooks/useYearLabel'
-import { useCanListFamilies, useFamilies } from '../../../hooks/useFamily'
+import { useCanListFamilies, useEveryFamily } from '../../../hooks/useFamily'
 import type { StudentListView } from '../../../services/academics.service'
 import { dayMarks, schoolMarked } from '../../../lib/school/attendance'
 import {
@@ -134,8 +135,14 @@ export function useAllStudents(
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage && !roster.isFetchNextPageError) void fetchNextPage()
   }, [hasNextPage, isFetchingNextPage, fetchNextPage, roster.isFetchNextPageError, roster.data?.pages.length])
-  const students = useMemo(() => flattenStudentPages(roster.data) as StudentResponseDto[], [roster.data])
-  const loading = !enabled || roster.isLoading || (!!hasNextPage && !roster.isError)
+  const families = useEveryFamily(schoolId, { enabled, staleTime: STUDENTS_STALE_MS })
+  const familyItems = families.data?.items
+  const students = useMemo(() => {
+    const marked = withFamilyMarks(flattenStudentPages(roster.data) as StudentResponseDto[], familyItems ?? [])
+    // A printed list gives no number while brothers' and sisters' marks can't be checked.
+    return families.isError ? marked.map((s) => ({ ...s, marksUnchecked: true })) : marked
+  }, [roster.data, familyItems, families.isError])
+  const loading = !enabled || roster.isLoading || families.isLoading || (!!hasNextPage && !roster.isError)
   return { students, total: getTotalFromPages(roster.data) ?? null, loading, today, error: roster.error, retry: () => void roster.refetch(), updatedAt: roster.dataUpdatedAt }
 }
 
@@ -249,18 +256,23 @@ export function useStudentsData(schoolId: string): StudentsData {
     [yearSections],
   )
 
-  const families = useFamilies(schoolId, { limit: 200, includeMembers: true }, { enabled: !!schoolId, staleTime: STUDENTS_STALE_MS })
+  const families = useEveryFamily(schoolId, { enabled: !!schoolId, staleTime: STUDENTS_STALE_MS })
   const familiesOn = useCanListFamilies(schoolId) && !families.isError
   const familyList = useMemo(() => (families.data?.items ?? []).filter((f) => f != null), [families.data])
   const familyEntries = useMemo<FamilyEntry[]>(
     () =>
-      familyList.map((f) => ({
-        familyId: f.id,
-        name: f.name,
-        contact: { name: f.primaryContact.name, phone: f.primaryContact.phone },
-        studentIds: f.memberStudentIds ?? [],
-      })),
-    [familyList],
+      familyList.map((f) => {
+        const members = new Set(f.memberStudentIds ?? [])
+        const guardians = students.filter((s) => members.has(s.studentId)).flatMap((s) => s.guardians ?? [])
+        const marked = isRestrictedContact({ ...f.primaryContact, contactId: familyContactId(f) }, guardians)
+        return {
+          familyId: f.id,
+          name: f.name,
+          contact: { name: f.primaryContact.name, phone: marked ? undefined : f.primaryContact.phone },
+          studentIds: f.memberStudentIds ?? [],
+        }
+      }),
+    [familyList, students],
   )
   const familyOf = useMemo(() => {
     const map = new Map<string, FamilyRef>()

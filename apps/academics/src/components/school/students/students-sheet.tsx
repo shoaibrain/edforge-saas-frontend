@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { isRestrictedContact } from '@edforge/types'
 import type { StudentListItemDto, StudentResponseDto } from '@aibrains/shared-types'
 import { ArrowRightLeft, Download, Phone } from 'lucide-react'
 import { Avatar, JobChip, Who, type SheetBulkAction, type SheetChoice, type SheetColumn, type SheetColumns, type SheetPresets, type TableSheet } from '@edforge/ui'
@@ -110,7 +111,7 @@ function toCall(r: StudentRow, a: Absence | undefined) {
   const { guardian: g, mayCall } = listGuardian(r.student.guardians)
   const named = { name: g ? fullName(g) : null, phone: null, tel: null }
   if (!mayCall) return named
-  const restricted = r.student.guardians?.some((x) => x.contactRestricted && fullName(x) === a?.guardian?.name)
+  const restricted = a?.guardian && isRestrictedContact(a.guardian, r.student.guardians ?? [])
   if (a?.guardian && !restricted) return { name: a.guardian.name, phone: a.guardian.phone, tel: telHref(a.guardian.phone) }
   const row = rowPhone(r)
   if (!row) return named
