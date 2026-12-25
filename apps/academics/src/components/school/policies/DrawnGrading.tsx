@@ -81,7 +81,8 @@ export function DrawnGrading() {
 
   const body = () => {
     if (policies.isLoading || rules.isLoading) return <SettingsSkeleton />
-    if (policies.isError) return <ErrorState title={k('loadFailed')} onRetry={() => void policies.refetch()} />
+    // A first read waiting for a connection has no data and no error: that is not "no policy".
+    if (policies.isError || (policies.data === undefined && policies.fetchStatus === 'paused')) return <ErrorState title={k('loadFailed')} onRetry={() => void policies.refetch()} />
     return (
       <>
         <SettingsSection title={k('grades')}>

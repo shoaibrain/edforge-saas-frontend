@@ -15,7 +15,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useResourcePermissions } from '@edforge/abac'
 import { CheckCircle2, AlertTriangle, Plus, Pencil } from 'lucide-react'
-import { Button, Input, cn } from '@edforge/ui'
+import { Button, ErrorState, Input, cn } from '@edforge/ui'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { gradeKeys, useGradingPolicies } from '../../../hooks/useGrades'
@@ -52,6 +52,11 @@ export function PoliciesTab() {
   const policies = useMemo(() => [...(policiesQuery.data ?? [])].sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || a.policyName.localeCompare(b.policyName)), [policiesQuery.data])
   const def = policies.find((p) => p.isDefault) ?? null
   const setSearch = (patch: Record<string, unknown>) => navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch })) as never, replace: true })
+
+  // Without the policies the editor would open as a new one and save over the default, and the list would say there are none.
+  if (policiesQuery.data === undefined && (policiesQuery.isError || policiesQuery.fetchStatus === 'paused')) {
+    return <ErrorState title={t('school.policies.drawn.loadFailed')} onRetry={() => void policiesQuery.refetch()} />
+  }
 
   if (search.mode === 'new' || (search.mode === 'edit' && search.policy)) {
     const editing = search.mode === 'edit' ? policies.find((p) => p.policyId === search.policy) ?? null : null

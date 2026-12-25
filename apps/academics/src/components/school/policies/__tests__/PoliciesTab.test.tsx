@@ -45,10 +45,11 @@ const standard = {
 }
 const draftPolicy = { ...standard, policyId: 'p2', policyName: 'Pre-primary descriptive', isDefault: false }
 let standardOverride: Record<string, unknown> | null = null
+let refused = false
 
 vi.mock('../../../../hooks/useGrades', () => ({
   gradeKeys: { policyList: (s: string) => ['grades', 'policies', s] },
-  useGradingPolicies: () => ({ data: [draftPolicy, standardOverride ?? standard], isLoading: false }),
+  useGradingPolicies: () => (refused ? { data: undefined, isLoading: false, isError: true, refetch: vi.fn() } : { data: [draftPolicy, standardOverride ?? standard], isLoading: false }),
   useCreateGradingPolicy: () => ({ mutateAsync: (...a: unknown[]) => create(...a), isPending: false }),
   useUpdateGradingPolicy: () => ({ mutateAsync: (...a: unknown[]) => update(...a), isPending: false }),
 }))
@@ -58,6 +59,7 @@ const wrap = (ui: React.ReactNode) => render(<QueryClientProvider client={new Qu
 beforeEach(() => {
   search = {}
   standardOverride = null
+  refused = false
   ;[navigate, update, create, updateService].forEach((f) => f.mockReset())
   navigate.mockImplementation((opts: { search?: unknown }) => {
     if (typeof opts.search === 'function') search = (opts.search as (p: Record<string, unknown>) => Record<string, unknown>)(search)
@@ -72,6 +74,15 @@ describe('PoliciesTab', () => {
     expect(within(cards[0]).getByText('Grades all 8 classrooms · letter and GPA on a 4.0 scale · every term')).toBeInTheDocument()
     expect(within(cards[0]).getByText('Scale covers 0–100 with no gaps · weights total 100% · pass mark starts a letter')).toBeInTheDocument()
     expect(within(cards[1]).getByRole('button', { name: 'Make default' })).toBeInTheDocument()
+  })
+
+  it.each([{}, { mode: 'edit', policy: 'p1' }, { mode: 'new' }])('opens no editor and offers nothing to save when the policies could not be read (%o)', (address) => {
+    refused = true
+    search = address
+    wrap(<PoliciesTab />)
+    expect(screen.getByRole('button', { name: /try again|retry/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /save|new policy/i })).toBeNull()
+    expect(screen.queryByRole('textbox')).toBeNull()
   })
 
   it('Try a score rounds first, then matches a letter', async () => {

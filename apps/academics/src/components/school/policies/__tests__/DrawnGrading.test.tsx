@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { initI18n } from '@edforge/i18n'
 
-const state = vi.hoisted(() => ({ can: true, policies: [] as unknown[], rules: [] as unknown[], navigate: vi.fn() }))
+const state = vi.hoisted(() => ({ can: true, policies: [] as unknown[], rules: [] as unknown[], navigate: vi.fn(), waiting: false }))
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => state.navigate,
@@ -16,7 +16,7 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ view: true, create: state.can, edit: state.can, delete: state.can }) }))
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'GENERIC' }) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
-vi.mock('../../../../hooks/useGrades', () => ({ useGradingPolicies: () => ({ data: state.policies, isLoading: false, isError: false }) }))
+vi.mock('../../../../hooks/useGrades', () => ({ useGradingPolicies: () => (state.waiting ? { data: undefined, isLoading: false, isError: false, fetchStatus: 'paused', refetch: vi.fn() } : { data: state.policies, isLoading: false, isError: false }) }))
 vi.mock('../../../../hooks/usePromotionRules', () => ({ usePromotionRules: () => ({ data: state.rules, isLoading: false, isError: false }) }))
 
 import { DrawnGrading } from '../DrawnGrading'
@@ -42,6 +42,7 @@ beforeEach(() => {
   state.can = true
   state.policies = [policy]
   state.rules = []
+  state.waiting = false
   state.navigate.mockReset()
 })
 
@@ -59,6 +60,13 @@ describe('grading settings page', () => {
     state.policies = []
     render(<DrawnGrading />)
     expect(screen.getByRole('link', { name: 'New policy' })).toHaveAttribute('href', '/classrooms?tab=policies&mode=new&from=settings')
+  })
+
+  it('does not offer a first policy while the policies are still waiting to be read', () => {
+    state.waiting = true
+    render(<DrawnGrading />)
+    expect(screen.queryByRole('link', { name: 'New policy' })).toBeNull()
+    expect(screen.getByRole('button', { name: /try again|retry/i })).toBeInTheDocument()
   })
 
   it('reads only for someone who cannot change grading', () => {
