@@ -31,10 +31,11 @@ import {
   PickerSheet,
   SearchBar,
   SegmentedControl,
-  StatusBadge,
+  StatusWord,
   StickySaveBar,
   cn,
 } from '@edforge/ui'
+import { Input } from '@edforge/ui/forms'
 import { personPicture } from '@edforge/ui/avatar'
 import type { ExamsContext } from '../../../../hooks/useExamsContext'
 import { useAcademicsI18n } from '../../../../lib/i18n'
@@ -210,8 +211,8 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
             <GroupedList aria-label={p('listLabel')}>
               {Array.from({ length: 5 }, (_, i) => (
                 <li key={i} aria-hidden="true" className="flex min-h-15 items-center gap-3 px-4 py-2.5">
-                  <span className="h-10 w-10 flex-none animate-pulse rounded-full bg-[rgb(var(--background-tertiary))]" />
-                  <span className="h-3.5 w-1/2 animate-pulse rounded bg-[rgb(var(--background-tertiary))]" />
+                  <span className="h-10 w-10 flex-none rounded-full bg-[rgb(var(--background-tertiary))]" />
+                  <span className="h-3.5 w-1/2 rounded bg-[rgb(var(--background-tertiary))]" />
                 </li>
               ))}
             </GroupedList>
@@ -245,15 +246,15 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
                     className="flex min-h-11 min-w-20 items-center justify-end gap-1 rounded-xl border border-[rgb(var(--border-primary)/0.3)] bg-transparent px-3 text-base tabular-nums text-[rgb(var(--text-primary))]"
                     aria-label={p('partsAria', { name })}
                   >
-                    {notTaking ? <StatusBadge tone="info">{p('notTakingBadge')}</StatusBadge> : row && row.state !== 'notMarked' ? <StatusBadge tone={row.state === 'passed' ? 'success' : row.state === 'belowPart' ? 'warning' : 'danger'}>{row.total ?? '—'}/{paper.maxMarks}</StatusBadge> : p('enter')}
+                    {notTaking ? <StatusWord tone="neutral" label={p('notTakingBadge')} /> : row && row.state !== 'notMarked' ? <StatusWord tone={row.state === 'passed' ? 'success' : row.state === 'belowPart' ? 'warning' : 'danger'} label={`${row.total ?? '—'}/${paper.maxMarks}`} /> : p('enter')}
                   </button>
                 ) : (
                   <span className="flex items-center gap-1.5">
                     {notTaking ? (
-                      <StatusBadge tone="info">{p('notTakingBadge')}</StatusBadge>
+                      <StatusWord tone="neutral" label={p('notTakingBadge')} />
                     ) : (
                       <>
-                        <input
+                        <Input
                           type="text"
                           inputMode="numeric"
                           enterKeyHint="next"
