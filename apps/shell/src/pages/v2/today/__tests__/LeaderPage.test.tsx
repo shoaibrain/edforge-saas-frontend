@@ -70,6 +70,10 @@ vi.mock('../useStaffAway', () => ({
   },
 }))
 
+const inbox = vi.hoisted(() => ({ on: false }))
+vi.mock('../approvals/useDecisionsPanel', () => ({ DECISIONS_HREF: '#decisions', useDecisionsPanel: () => ({ on: inbox.on, open: false, money: true, close: () => {} }) }))
+vi.mock('../approvals/ApprovalsPanel', () => ({ ApprovalsPanel: () => null }))
+
 import { LeaderPage } from '../LeaderPage'
 
 describe('LeaderPage (admin)', () => {
