@@ -15,7 +15,7 @@
  * need the backend's `billing:view`, which the Parent role holds.
  */
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { Invoice } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useTranslation } from '@edforge/i18n'
@@ -33,11 +33,13 @@ import { InvoiceDetail } from '../../components/payments/InvoiceDetail'
 // New v2 section components
 import { FeeStatStrip } from './sections/FeeStatStrip'
 import { YearProgressTrack } from './sections/YearProgressTrack'
-import { InvoiceLedger } from './sections/InvoiceLedger'
+import { InvoiceLedger, type TabKey } from './sections/InvoiceLedger'
 import { PaymentHistory, type PaymentHistoryEntry } from './sections/PaymentHistory'
 import { CategoryBreakdown } from './sections/CategoryBreakdown'
 
 type PageView = 'list' | 'detail'
+
+const focusOnce = (el: HTMLDivElement | null) => el?.focus()
 
 // ============================================================================
 // COMPONENT
@@ -53,6 +55,9 @@ export default function FeePaymentPage() {
   const [view, setView] = useState<PageView>('list')
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null)
 
+  const [ledgerTab, setLedgerTab] = useState<TabKey>('all')
+  const openedId = useRef<string | undefined>(undefined)
+
   // ---- Data hooks ----
   // Single query for all invoices — drains all pages before totals are shown
   const {
@@ -67,6 +72,7 @@ export default function FeePaymentPage() {
     : (allInvoiceData?.items ?? [])
 
   const handleSelectInvoice = (invoice: Invoice) => {
+    openedId.current = invoice.id
     setSelectedInvoice(invoice)
     setView('detail')
   }
@@ -118,8 +124,9 @@ export default function FeePaymentPage() {
   if (invoicesError && allInvoices.length === 0) return <ErrorState onRetry={() => void refetchInvoices()} />
 
   if (view === 'detail' && selectedInvoice) {
+    // The row that was pressed is gone; without this the keyboard starts again at the top of the app.
     return (
-      <div className="max-w-2xl mx-auto px-4 py-6">
+      <div ref={focusOnce} tabIndex={-1} className="max-w-2xl mx-auto px-4 py-6 outline-none">
         <InvoiceDetail invoice={selectedInvoice} onBack={handleBackToList} />
       </div>
     )
@@ -161,6 +168,9 @@ export default function FeePaymentPage() {
           loading={allInvoicesLoading}
           formatCurrency={format}
           onSelectInvoice={handleSelectInvoice}
+          initialTab={ledgerTab}
+          onTabChange={setLedgerTab}
+          focusInvoiceId={openedId.current}
           staggerIndex={3}
         />
       </WidgetErrorBoundaryV2>

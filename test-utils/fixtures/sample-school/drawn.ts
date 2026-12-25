@@ -89,12 +89,12 @@ export const PLANNED_TODAY = [
 /** The section attendance opens on for a period: Math in 9 B, Period 3. */
 export const PERIOD_ROLL = { classKey: '9B', subject: 'Math' } as const
 
-type SubjectArea = 'mathematics' | 'science' | 'world_languages' | 'arts' | 'social_studies' | 'technology'
+type SubjectArea = 'mathematics' | 'science' | 'world_languages' | 'arts' | 'social_studies' | 'technology' | 'english_language_arts' | 'physical_education'
 interface DrawnLesson { classKey: string; subject: string; area: SubjectArea; teacher: string; room?: string; /** Weekday (1 = Monday) and period. */ meets: ReadonlyArray<readonly [day: number, period: number]> }
 const daily = (period: number) => [1, 2, 3, 4, 5].map((day) => [day, period] as const)
 /** The subject classes the Staff, Classes and Today screens name. A class not named here has only its homeroom. */
 export const LESSONS: readonly DrawnLesson[] = [
-  { classKey: '8B', subject: 'Math', area: 'mathematics', teacher: 'Claire Greene', meets: daily(1) },
+  { classKey: '8B', subject: 'Math', area: 'mathematics', teacher: 'Claire Greene', meets: [...daily(1), [2, 4], [4, 4]] },
   { classKey: '10A', subject: 'Math', area: 'mathematics', teacher: 'Claire Greene', meets: daily(2) },
   { classKey: '9B', subject: 'Math', area: 'mathematics', teacher: 'Claire Greene', meets: daily(3) },
   { classKey: '11A', subject: 'Math', area: 'mathematics', teacher: 'Claire Greene', meets: daily(5) },
@@ -102,7 +102,14 @@ export const LESSONS: readonly DrawnLesson[] = [
   { classKey: '10A', subject: 'Science', area: 'science', teacher: 'Claire Greene', meets: [[2, 6], [4, 6]] },
   { classKey: '11B', subject: 'Science', area: 'science', teacher: 'Ryan Doyle', meets: [[1, 2], [3, 2], [5, 2]] },
   { classKey: '8A', subject: 'History', area: 'social_studies', teacher: 'Paul Rivera', meets: daily(4) },
-  { classKey: '8B', subject: 'History', area: 'social_studies', teacher: 'Paul Rivera', meets: daily(5) },
+  { classKey: '8B', subject: 'History', area: 'social_studies', teacher: 'Paul Rivera', meets: daily(2) },
+  // With Math and History above, 8 B's week is full, and Wednesday runs as its class page draws it.
+  { classKey: '8B', subject: 'Spanish', area: 'world_languages', teacher: 'Brenda Shepherd', meets: [[1, 3], [2, 3], [3, 3], [4, 5], [4, 8], [5, 4]] },
+  { classKey: '8B', subject: 'Science', area: 'science', teacher: 'Walter Lawson', meets: [[1, 4], [2, 6], [3, 4], [4, 3], [5, 3], [5, 5]] },
+  { classKey: '8B', subject: 'English', area: 'english_language_arts', teacher: 'Angelina Turner', meets: [[1, 5], [2, 5], [2, 8], [3, 5], [4, 6], [5, 6]] },
+  { classKey: '8B', subject: 'Health', area: 'physical_education', teacher: 'Richard Brennan', meets: [[1, 6], [2, 7], [3, 6]] },
+  { classKey: '8B', subject: 'Computing', area: 'technology', teacher: 'Dominic Cooper', meets: [[1, 7], [3, 7], [4, 7], [5, 7]] },
+  { classKey: '8B', subject: 'Art', area: 'arts', teacher: 'Paige Lawson', meets: [[1, 8], [3, 8], [5, 8]] },
   { classKey: '5A', subject: 'Spanish', area: 'world_languages', teacher: 'Allison Porter', meets: daily(1) },
   { classKey: '12A', subject: 'Computing', area: 'technology', teacher: 'Dominic Cooper', meets: daily(6) },
   { classKey: '7A', subject: 'Music', area: 'arts', teacher: 'Kyle Lindgren', meets: daily(8) },
@@ -126,6 +133,8 @@ export const COVERS = [
   { classKey: '10A', subject: 'Science', period: 1, away: 'Ryan Doyle', by: 'Paige Young' },
   { classKey: '11B', subject: 'Spanish', period: 1, away: 'Jasmine Garcia', by: 'Angelina Turner' },
   { classKey: '11B', subject: 'Science', period: 2, away: 'Ryan Doyle', by: 'Walter Lawson' },
+  // Paige Lawson isn't in yet: 8 B's class page draws who takes its Art.
+  { classKey: '8B', subject: 'Art', period: 8, away: 'Paige Lawson', by: 'Kyle Lindgren' },
 ] as const
 
 type Seen = 'now' | 'never' | 'noTime' | { minutes: number } | { today: string } | { yesterday: string }

@@ -1,3 +1,4 @@
+import { PlaceAssignmentsSync } from './PlaceAssignmentsSync'
 import type { CSSProperties, ReactNode } from 'react'
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { setShellTaskBar } from '@edforge/config/phone-chrome'
@@ -249,6 +250,7 @@ export function AppShell({ children }: AppShellProps) {
       </div>
       {showDock && <Dock device={dockDevice} onFinding={setFinding} />}
       <PageSchoolLines />
+      <PlaceAssignmentsSync />
       <ParentBillsRead />
       <GlobalSearch />
     </div>
