@@ -68,7 +68,7 @@ export function TakeAttendanceStep(props: TakeAttendanceStepProps) {
 }
 
 function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBack, onDay, t, roll }: TakeAttendanceStepProps & { closed: boolean; roll: RollCall }) {
-  const { students, entries, locked, lockedIds, readOnly, correcting, holiday, holidayReason, changedIds, dirty, conflicts, counts, offline, nameOf } = roll
+  const { students, entries, locked, lockedIds, readOnly, correcting, holiday, holidayReason, changedIds, lostIds, dirty, conflicts, counts, offline, nameOf } = roll
   const { formatNumber, i18n } = useAcademicsI18n()
   const language = i18n.language
   const toast = useHigToast()
@@ -137,7 +137,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
   }
 
   const go = (target: { to: 'back' } | { to: 'day'; day: string }) => {
-    if (dirty && offline.saveStatus !== 'saving') {
+    if (lostIds.length > 0 && offline.saveStatus !== 'saving') {
       setLeaving(target)
       return
     }
@@ -325,7 +325,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
       <ConfirmSheet
         open={!!leaving}
         title={t('classrooms.progress.roll.leaveTitle')}
-        body={t('classrooms.progress.roll.leaveBody', { count: changedIds.length })}
+        body={t('classrooms.progress.roll.leaveBody', { count: lostIds.length })}
         confirmLabel={t('classrooms.progress.roll.leave')}
         cancelLabel={t('classrooms.progress.roll.stay')}
         tone="danger"

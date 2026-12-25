@@ -93,7 +93,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
   const { formatNumber, i18n } = useAcademicsI18n()
   const language = i18n.language
   const toast = useHigToast()
-  const { students, entries, locked, readOnly, correcting, holiday, holidayReason, changedIds, dirty, conflicts, counts, offline } = roll
+  const { students, entries, locked, readOnly, correcting, holiday, holidayReason, changedIds, lostIds, dirty, conflicts, counts, offline } = roll
 
   const [query, setQuery] = useState('')
   const [reasonsOpen, setReasonsOpen] = useState(false)
@@ -155,7 +155,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
   }
 
   const go = (target: { to: 'back' } | { to: 'day'; day: string }) => {
-    if (dirty && !saving && !keptOnPhone) {
+    if (lostIds.length > 0 && !saving && !keptOnPhone) {
       setLeaving(target)
       return
     }

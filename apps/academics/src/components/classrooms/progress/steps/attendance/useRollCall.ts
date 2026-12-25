@@ -196,6 +196,11 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
 
   const changedIds = useMemo(() => ids.filter((id) => entryChanged(entries[id], server.get(id))), [ids, entries, server])
   const dirty = changedIds.length > 0
+  // What leaving would lose: the teacher's own taps. The everyone-present default isn't theirs to lose.
+  const lostIds = useMemo(
+    () => changedIds.filter((id) => id in draft && !(defaulting && draft[id].status === 'present' && !draft[id].reason && !draft[id].note)),
+    [changedIds, draft, defaulting],
+  )
 
   // Keep what the teacher tapped (not the present default) on this device until it matches the server.
   const tapped = useMemo(
@@ -220,13 +225,13 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
   const needReasonIds = useMemo(() => ids.filter((id) => needsReason(entries[id])), [ids, entries])
 
   useEffect(() => {
-    if (!dirty) return
+    if (lostIds.length === 0) return
     const warn = (e: BeforeUnloadEvent) => {
       e.preventDefault()
     }
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
-  }, [dirty])
+  }, [lostIds.length])
 
   const nameOf = useCallback((id: string) => students.find((s) => s.studentId === id)?.name ?? '', [students])
   const nameOfRef = useRef(nameOf)
@@ -373,6 +378,7 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
     readOnly,
     defaulting,
     changedIds,
+    lostIds,
     dirty,
     conflicts,
     counts,
