@@ -40,6 +40,7 @@ import { useSchoolEnabledGradeOptions } from '@edforge/api-client/school-reads'
 import { GRADE_LEVEL_OPTIONS } from '../../schemas/course.form'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { schoolToday } from '@edforge/date-utils'
+import { requireSchool } from '../../lib/school/require-school'
 
 /** The refusal the opening-balance PUT answered with, if any. */
 function refusalOf(error: unknown): { code?: string; params?: Record<string, unknown> } {
@@ -351,7 +352,7 @@ export function EditStudentModal({
         if (dirtyFields.currentGradeLevel) changed.currentGradeLevel = data.currentGradeLevel
         // Contact details are stored as one block, so the other half is read again first.
         if (dirtyFields.email || dirtyFields.phone) {
-          const now = (await getStudent(student.studentId, schoolId ?? undefined)).contactInfo
+          const now = (await getStudent(student.studentId, requireSchool(schoolId))).contactInfo
           changed.contactInfo = {
             email: (dirtyFields.email ? data.email : now?.email) || undefined,
             phone: (dirtyFields.phone ? data.phone : now?.phone) || undefined,

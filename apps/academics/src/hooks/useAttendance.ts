@@ -27,6 +27,7 @@ import {
   resolveSchoolDay,
   type ResolveSchoolDayParams,
 } from '../services/academics.service'
+import { requireSchool } from '../lib/school/require-school'
 import type {
   AttendancePolicyResponseDto,
   PresenceLockResponseDto,
@@ -87,7 +88,7 @@ export function useStudentAttendance({
 }: UseStudentAttendanceOptions) {
   return useQuery<AttendanceRecord[], Error>({
     queryKey: [...attendanceKeys.studentHistory(studentId, { startDate, endDate }), schoolId ?? ''],
-    queryFn: () => getStudentAttendance(studentId, { schoolId, startDate, endDate }),
+    queryFn: () => getStudentAttendance(studentId, { schoolId: requireSchool(schoolId), startDate, endDate }),
     enabled: enabled && !!studentId && !!schoolId,
     staleTime: 2 * 60 * 1000,
   })
@@ -117,8 +118,8 @@ export function useStudentAttendanceSummary({
 }: UseStudentAttendanceSummaryOptions) {
   return useQuery<StudentAttendanceSummary, Error>({
     queryKey: attendanceKeys.studentSummary(studentId, range),
-    queryFn: () => getStudentAttendanceSummary(studentId, schoolId, range),
-    enabled: enabled && !!studentId,
+    queryFn: () => getStudentAttendanceSummary(studentId, requireSchool(schoolId), range),
+    enabled: enabled && !!studentId && !!schoolId,
     staleTime: 2 * 60 * 1000,
     ...(retry !== undefined && { retry }),
   })

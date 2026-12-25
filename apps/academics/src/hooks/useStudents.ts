@@ -53,6 +53,7 @@ import {
   type DuplicateCheckParams,
   type DuplicateCheckResult,
 } from '../services/academics.service'
+import { requireSchool } from '../lib/school/require-school'
 import type { StudentFilterDto, StudentResponseDto, StudentListResponseDto, StudentProfileResponseDto, CreateStudentDto, UpdateStudentDto, CreateEnrollmentDto, EnrollmentResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../stores/app.store'
 import type {
@@ -205,8 +206,8 @@ export function useStudent({ studentId, schoolId, enabled = true }: UseStudentOp
   return useQuery<StudentResponseDto, Error>({
     queryKey: schoolId ? [...studentKeys.detail(studentId), schoolId] : studentKeys.detail(studentId),
     // The server refuses a school-scoped reader who names no school.
-    queryFn: () => getStudent(studentId, schoolId),
-    enabled: enabled && !!studentId,
+    queryFn: () => getStudent(studentId, requireSchool(schoolId)),
+    enabled: enabled && !!studentId && !!schoolId,
     staleTime: 5 * 60 * 1000, // 5 minutes
   })
 }
@@ -304,8 +305,8 @@ export function useStudentProfile({
 }: UseStudentProfileOptions) {
   return useQuery<StudentProfileResponseDto, Error>({
     queryKey: studentKeys.profile(studentId),
-    queryFn: () => getStudentProfile(studentId, schoolId),
-    enabled: enabled && !!studentId,
+    queryFn: () => getStudentProfile(studentId, requireSchool(schoolId)),
+    enabled: enabled && !!studentId && !!schoolId,
     staleTime: 5 * 60 * 1000, // 5 minutes
   })
 }
@@ -327,7 +328,7 @@ export function useUpdateStudent() {
     /** `silent`: the caller reports the outcome itself (it saves more than the profile). */
     { studentId: string; data: UpdateStudentDto; silent?: boolean }
   >({
-    mutationFn: ({ studentId, data }) => updateStudent(studentId, data, schoolId ?? undefined),
+    mutationFn: async ({ studentId, data }) => updateStudent(studentId, data, requireSchool(schoolId)),
     onSuccess: (data, variables) => {
       // Invalidate student lists
       queryClient.invalidateQueries({ queryKey: studentKeys.lists() })
@@ -453,7 +454,7 @@ export function useDeleteStudent() {
   const schoolId = useActiveSchoolId()
 
   return useMutation<void, Error, string>({
-    mutationFn: (studentId) => deleteStudent(studentId, schoolId ?? undefined),
+    mutationFn: async (studentId) => deleteStudent(studentId, requireSchool(schoolId)),
     onSuccess: (_, studentId) => {
       // Invalidate student lists, enrollments, and enrolled-this-year overview counts
       queryClient.invalidateQueries({ queryKey: studentKeys.lists() })

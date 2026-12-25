@@ -28,6 +28,7 @@ import {
   type SectionGradebookResponse,
   type StudentGradesResponse,
 } from '../services/academics.service'
+import { requireSchool } from '../lib/school/require-school'
 import type { AssessmentChangeResult, AssessmentRef, BulkUnfinalizeBody, BulkUnfinalizeResult, UpdateAssessmentBody } from '../types/wave1'
 import { perClassroomGate } from '@edforge/api-client/request-gate'
 
@@ -173,8 +174,8 @@ export function useStudentGrades(
 ) {
   return useQuery<StudentGradesResponse, Error>({
     queryKey: gradeKeys.studentGrade(studentId, params),
-    queryFn: () => getStudentGrades(studentId, params),
-    enabled: enabled && !!studentId,
+    queryFn: () => getStudentGrades(studentId, { ...params, schoolId: requireSchool(params?.schoolId) }),
+    enabled: enabled && !!studentId && !!params?.schoolId,
     staleTime: 2 * 60 * 1000,
   })
 }
