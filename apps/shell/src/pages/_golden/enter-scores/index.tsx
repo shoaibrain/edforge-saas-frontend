@@ -1016,7 +1016,7 @@ export default function EnterScoresGolden() {
       <NoAccess
         title="Scores are entered by the teachers who score the paper"
         who="Results reach you on the report card once the school publishes them."
-        back={{ label: "Back to Today", href: "/today" }}
+        back={{ label: "Back to Today", href: "/home" }}
       />,
       stateFoot,
     );
