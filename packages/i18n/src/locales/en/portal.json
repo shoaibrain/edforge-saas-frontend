@@ -234,5 +234,13 @@
       "failed": "Couldn't post it. Nothing was sent.",
       "notYours": "Posts come from the class's teachers and school leaders."
     }
+  },
+  "homework": {
+    "title": "Homework",
+    "dueOn": "Due {{date}}",
+    "earlier": "Earlier",
+    "failed": "Homework couldn't load",
+    "none": "No homework set",
+    "noneHint": "Homework your teachers set shows here by the day it is due."
   }
 }

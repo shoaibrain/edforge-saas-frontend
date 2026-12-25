@@ -5,7 +5,7 @@
  * the address stays closed to families as before.
  */
 
-import { Link, useParams } from '@tanstack/react-router'
+import { Link, useParams, useSearch } from '@tanstack/react-router'
 import { useQueries } from '@tanstack/react-query'
 import { ClassStream } from '@edforge/academics/class-stream'
 import type { RoleContext } from '@edforge/api-client'
@@ -17,12 +17,14 @@ import { useStudentIdentity } from '../../hooks/useStudentIdentity'
 import type { StudentSection } from '../../hooks/useStudentSections'
 import { apiGet } from '../../lib/api'
 import { retryUnlessRoleRefused, roleRequest } from '../../lib/portal-role'
+import { StudentHomework } from './StudentHomework'
 import { useShell } from '../../lib/shell-context'
 import { useAppStore } from '../../stores/app.store'
 
 export default function FamilyClassroomPage() {
   const { t } = useTranslation('portal')
   const { sectionId = '' } = useParams({ strict: false }) as { sectionId?: string }
+  const { view } = useSearch({ strict: false }) as { view?: string }
   const switches = useFeatureSwitches()
   const on = switches.isOn('acadClassroomStream')
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
@@ -76,6 +78,15 @@ export default function FamilyClassroomPage() {
     )
   }
 
+  const toClass = (search: { view?: string }, label: string) => (
+    <Link to={`/academics/classrooms/${sectionId}` as never} search={search as never} className="self-start text-phone-subhead font-semibold text-[rgb(var(--tint-ink))]">
+      {label}
+    </Link>
+  )
+  if (role === 'Student' && view === 'homework') {
+    return <StudentHomework schoolId={schoolId} sections={read.sections[at]} back={toClass({}, section.sectionName || section.courseName)} />
+  }
+
   const childName = people[at]?.name
   const room = section.room || section.roomNumber
   const subtitle = [
@@ -87,6 +98,7 @@ export default function FamilyClassroomPage() {
   return (
     <div className="mx-auto flex w-full max-w-160 flex-col gap-4 p-4 lg:p-6">
       <PageHero variant="page" title={section.sectionName || section.courseName} description={subtitle} className="pb-0 md:pb-0" />
+      {role === 'Student' && toClass({ view: 'homework' }, t('homework.title'))}
       <ClassStream key={section.sectionId} role={role} schoolId={schoolId} sectionId={section.sectionId} teacher={{ teacherName: section.teacherName, courseName: section.courseName }} />
     </div>
   )
