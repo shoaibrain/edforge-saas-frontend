@@ -1090,7 +1090,6 @@
         "count_one": "{{count}} period a week",
         "count_other": "{{count}} periods a week"
       },
-      "usual": "Saved as a required course of 1 credit that runs the full year. You can change that on the course's page.",
       "commit": "Add course",
       "offline": "No internet. Adding a course needs a connection.",
       "loading": "Loading the course form",
@@ -1112,7 +1111,7 @@
         "findSub": "The timetable is where each class gets its periods.",
         "timetable": "Open timetable",
         "noTeacher": "No teacher yet",
-        "noTeacherSub": "Choose a teacher for {{name}} when a class takes it.",
+        "noTeacherSub": "Curriculum shows {{name}} as No teacher yet until you choose one for each grade.",
         "back": "Back to Curriculum",
         "savedAt": "Saved at {{time}}",
         "classes": "Classes made: {{classes}}."
@@ -1122,19 +1121,21 @@
         "for": "Teacher for {{grade}}",
         "later": "Choose later",
         "laterNear": "Choose later · {{teacher}} teaches {{grade}} {{course}}",
-        "takes_one": "Makes class {{classes}}",
-        "takes_other": "Makes classes {{classes}}",
+        "takes_one": "{{teacher}} · Makes class {{classes}}",
+        "takes_other": "{{teacher}} · Makes classes {{classes}}",
         "makes_one": "Adding the course makes 1 class: {{classes}}.",
         "makes_other": "Adding the course makes {{count}} classes: {{classes}}.",
-        "none": "No classes are made until you name a teacher.",
         "loadError": "Teachers couldn't load. You can add the course and name them on its classes later.",
         "inGrades_one": "1 class: {{classes}}.",
-        "inGrades_other": "{{count}} classes: {{classes}}."
+        "inGrades_other": "{{count}} classes: {{classes}}.",
+        "graded": "Graded {{best}} to {{worst}} like every other course."
       },
       "partial": {
         "classes": "{{name}} is added. These classes aren't made yet: {{classes}}.",
         "offerings": "{{name}} is added, but it isn't offered in this year's terms yet."
-      }
+      },
+      "subjectNear": "Same subject area as {{course}}.",
+      "gradeList": "Grades {{numbers}}"
     }
   },
   "moduleOverview": {

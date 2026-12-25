@@ -16,6 +16,9 @@ vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({}) }))
 vi.mock('@edforge/api-client/school-reads', () => ({ useSchoolEnabledGradeOptions: () => ({ options: [{ value: '9', label: 'Grade 9' }], isLoading: false }) }))
 vi.mock('../../../../hooks/useSchool', () => ({ useCurrentAcademicYear: () => ({ data: { yearId: 'year-1' }, isLoading: false }) }))
 vi.mock('../../../../hooks/useYearLabel', () => ({ useYearLabel: () => () => '2026–27' }))
+vi.mock('../../../../hooks/useGrades', () => ({
+  useDefaultGradingPolicy: () => ({ policy: { letterGrades: [{ letter: 'F', minPercentage: 0 }, { letter: 'A', minPercentage: 90 }] }, scheme: 'letter_gpa' }),
+}))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../services/academics.service', () => ({ createCourse: created, createSection: section, getCourse: vi.fn() }))
 vi.mock('../../../../lib/api', () => ({ apiGet: async () => ({ items: [{ academicSessionId: 'term-1' }] }), apiPost: async () => ({ courseOfferingId: 'offering-1' }) }))
@@ -28,7 +31,7 @@ vi.mock('../../../../hooks/useStaff', () => ({
   useAllSchoolStaff: () => ({ data: [{ staffId: 'staff-1' }], isLoading: false, isError: false, refetch: vi.fn() }),
   getStaffDisplayName: () => 'Ann Lee',
 }))
-vi.mock('../../../../hooks/useCourses', () => ({ courseKeys: { lists: () => ['courses'] }, useAllSchoolCourses: () => ({ courses: [{ courseCode: 'HIS', courseName: 'History' }], isLoading: false, isError: false, retry: vi.fn() }) }))
+vi.mock('../../../../hooks/useCourses', () => ({ courseKeys: { lists: () => ['courses'] }, useAllSchoolCourses: () => ({ courses: [{ courseId: 'history', courseCode: 'HIS', courseName: 'History', subjectArea: 'social_studies', gradeLevels: ['9'] }], isLoading: false, isError: false, retry: vi.fn() }) }))
 vi.mock('../../course-page/useCourseServerChecks', () => ({ useCourseServerChecks: () => ({ rules: { errors: [], warnings: [] } }) }))
 
 const show = () =>
@@ -66,15 +69,17 @@ describe('Add a course', () => {
     await user.click(screen.getByRole('button', { name: 'Grade 9' }))
   }
   const nameTeacher = async (user: ReturnType<typeof userEvent.setup>) => {
-    await user.click(screen.getByRole('combobox', { name: 'Teacher for Grade 9' }))
-    await user.click(screen.getByRole('option', { name: 'Ann Lee' }))
+    await user.click(screen.getByRole('button', { name: 'Teacher for Grade 9' }))
+    await user.click(screen.getByRole('radio', { name: 'Ann Lee' }))
   }
 
   it('makes no class for a grade with no teacher named', async () => {
     const user = userEvent.setup()
     show()
     await fill(user)
-    expect(screen.getByText('No classes are made until you name a teacher.')).toBeInTheDocument()
+    expect(screen.getByText('Same subject area as History.')).toBeInTheDocument()
+    expect(screen.getByText('Graded A to F like every other course.')).toBeInTheDocument()
+    expect(screen.getByText('Choose later')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /Add course/ }))
     expect(await screen.findByText(/is in the curriculum/)).toBeInTheDocument()
     expect(section).not.toHaveBeenCalled()
@@ -86,6 +91,7 @@ describe('Add a course', () => {
     await fill(user)
     await nameTeacher(user)
     expect(screen.getByText(/makes 2 classes: 9 A and 9 B\./)).toBeInTheDocument()
+    expect(screen.getByText('Ann Lee · Makes classes 9 A and 9 B')).toBeInTheDocument()
     section.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('offline'))
     await user.click(screen.getByRole('button', { name: /Add course/ }))
     expect(await screen.findByText(/These classes aren't made yet: 9 B\./)).toBeInTheDocument()

@@ -26,6 +26,8 @@ export interface ChipMultiSelectProps {
   className?: string
   /** The invoice form's look: rounded-full chips at least 44 px tall, a check mark when chosen. */
   pill?: boolean
+  /** The kit's `.ef-pill`: borderless, filled, the chosen ones in the tint. */
+  filled?: boolean
 }
 
 /**
@@ -44,6 +46,7 @@ export function ChipMultiSelect({
   describedBy,
   className,
   pill = false,
+  filled = false,
 }: ChipMultiSelectProps) {
   const baseId = useId()
   const chosen = new Set(value)
@@ -71,14 +74,13 @@ export function ChipMultiSelect({
         const on = locked || chosen.has(option.value)
         const noteId = `${baseId}-${index}`
         const note = option.lockedReason ?? (on ? option.warning : undefined)
-        const chip = (
-          <button
-            type="button"
-            aria-pressed={on}
-            aria-disabled={locked || undefined}
-            aria-describedby={note ? noteId : undefined}
-            onClick={() => toggle(option)}
-            className={cn(
+        const look = filled && !locked && !(on && option.warning)
+          ? cn(
+              'inline-flex h-9 min-w-11 items-center justify-center whitespace-nowrap rounded-full border-0 pl-3.5 pr-3 text-sm font-medium transition-colors touch:h-11',
+              focusRing,
+              on ? 'bg-tint-soft text-tint-ink' : 'bg-background-tertiary text-text-primary',
+            )
+          : cn(
               pill ? 'inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border px-4 text-sm transition-colors' : 'inline-flex h-9 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm transition-colors',
               focusRing,
               on && option.warning && !locked
@@ -87,7 +89,15 @@ export function ChipMultiSelect({
                   ? cn(GUIDED_ACCENT[accent].selected, GUIDED_ACCENT[accent].ink, 'font-semibold')
                   : 'border-[rgb(var(--border-primary)/0.6)] bg-[rgb(var(--background-secondary))] font-medium text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))]',
               locked && 'cursor-not-allowed',
-            )}
+            )
+        const chip = (
+          <button
+            type="button"
+            aria-pressed={on}
+            aria-disabled={locked || undefined}
+            aria-describedby={note ? noteId : undefined}
+            onClick={() => toggle(option)}
+            className={look}
           >
             {pill && on && !locked && !option.warning && <Check className="h-4 w-4" aria-hidden="true" />}
             {locked && <Lock className="h-3.5 w-3.5" aria-hidden="true" />}

@@ -1,9 +1,9 @@
 /**
  * Add a course (design `academics-curriculum-add-course`): name, code, subject
  * area, grades and periods a week. The course's type, credits and length are
- * saved as the usual ones, said on the page, and changed on the course's own
- * page. Naming a teacher for a grade makes that grade's classes with the
- * course; a grade left as "Choose later" makes none.
+ * saved as the usual ones and changed on the course's own page. Naming a
+ * teacher for a grade makes that grade's classes with the course; a grade left
+ * as "Choose later" makes none.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
@@ -16,19 +16,22 @@ import { getSchoolContext, navigateApp } from '@edforge/config/school-context-ch
 import { useTenantContext } from '@edforge/forms'
 import { useTranslation } from '@edforge/i18n'
 import { getArchetypeDefaults, type AcademicSubjectDescriptor } from '@aibrains/shared-types'
-import { CalendarDays, CircleCheck, Minus, Plus, Users } from 'lucide-react'
+import { CalendarDays, CircleCheck, Minus, PenLine, Plus, Users } from 'lucide-react'
 import {
   Button,
   ChipMultiSelect,
-  Combobox,
   ErrorState,
   Field,
+  GroupedList,
   InlineAlert,
   Input,
+  JobChip,
+  ListRow,
   LoadingState,
   NativeSelect,
   NoAccess,
   PageHead,
+  PickerSheet,
   TaskCommit,
   TaskPage,
   useIsPhone,
@@ -39,6 +42,7 @@ import {
 import { useAllSchoolCourses, courseKeys } from '../../../hooks/useCourses'
 import { useCurrentAcademicYear } from '../../../hooks/useSchool'
 import { useYearLabel } from '../../../hooks/useYearLabel'
+import { useDefaultGradingPolicy } from '../../../hooks/useGrades'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { sectionKeys, useAllSchoolSections } from '../../../hooks/useSections'
 import { ENDED_EMPLOYMENT, getStaffDisplayName, useAllSchoolStaff } from '../../../hooks/useStaff'
@@ -174,6 +178,8 @@ function Form({ schoolId, yearId, sub, courses, gradeOptions, teachers }: FormPr
   const [periods, setPeriods] = useState<number>()
   const [savedAt, setSavedAt] = useState<number>()
   const [picked, setPicked] = useState<Record<string, string>>({})
+  const [choosing, setChoosing] = useState<string>()
+  const grading = useDefaultGradingPolicy(schoolId, !!teachers)
   const progress = useRef(newProgress())
   const save = useMutation({
     mutationFn: (input: AddCourseInput) => addCourse(input, progress.current),
@@ -224,8 +230,17 @@ function Form({ schoolId, yearId, sub, courses, gradeOptions, teachers }: FormPr
   const toMake = planned.filter((c) => c.teacherId)
   const makes = toMake.length
     ? t('curriculumModule.addCourse.teachers.makes', { count: toMake.length, classes: conjunction.format(toMake.map((c) => c.label)) })
-    : t('curriculumModule.addCourse.teachers.none')
-  const summary = [name.trim(), list, periods ? t('curriculumModule.addCourse.periods.count', { count: periods }) : ''].filter(Boolean).join(' · ')
+    : undefined
+  // "Grades 9 and 10", as drawn, where every chosen grade is a numbered one.
+  const numbers = chosen.map((o) => /^Grade (\d+)$/.exec(o.label)?.[1])
+  const gradeWords = numbers.length > 1 && numbers.every(Boolean) ? t('curriculumModule.addCourse.gradeList', { numbers: conjunction.format(numbers as string[]) }) : list
+  const scale = grading.policy && grading.scheme === 'letter_gpa' ? [...grading.policy.letterGrades].sort((a, b) => b.minPercentage - a.minPercentage) : []
+  const graded = scale.length > 1 ? t('curriculumModule.addCourse.teachers.graded', { best: scale[0].letter, worst: scale[scale.length - 1].letter }) : undefined
+  const area = subject && deriveSubjectAreaFromAcademicSubject(subject)
+  const inArea = area ? courses.filter((c) => c.subjectArea === area) : []
+  const neighbour = inArea.find((c) => c.gradeLevels.some((g) => grades.includes(g))) ?? inArea[0]
+  const choosingLabel = chosen.find((o) => o.value === choosing)?.label
+  const summary = [name.trim(), gradeWords, periods ? t('curriculumModule.addCourse.periods.count', { count: periods }) : ''].filter(Boolean).join(' · ')
 
   const edit = <T,>(set: (v: T) => void) => (v: T) => {
     set(v)
@@ -238,7 +253,7 @@ function Form({ schoolId, yearId, sub, courses, gradeOptions, teachers }: FormPr
       courseName: name.trim(),
       courseCode: code,
       academicSubject: subject,
-      subjectArea: deriveSubjectAreaFromAcademicSubject(subject),
+      subjectArea: area,
       gradeLevels: grades,
       ...USUAL,
       creditType,
@@ -250,7 +265,7 @@ function Form({ schoolId, yearId, sub, courses, gradeOptions, teachers }: FormPr
 
   const unnamed = chosen.filter((o) => !picked[o.value]).length
   if (savedAt) {
-    return <Done sub={sub} name={name.trim()} grades={list} periods={periods} savedAt={savedAt} inHand={inHand} classes={conjunction.format(toMake.map((c) => c.label))} unnamed={unnamed} />
+    return <Done sub={sub} name={name.trim()} grades={gradeWords} periods={periods} savedAt={savedAt} inHand={inHand} classes={conjunction.format(toMake.map((c) => c.label))} unnamed={unnamed} />
   }
   // The course is in and something after it isn't: its fields are no longer this page's to change.
   if (save.isError && progress.current.courseId) {
@@ -291,7 +306,7 @@ function Form({ schoolId, yearId, sub, courses, gradeOptions, teachers }: FormPr
       footer={
         inHand ? (
           <TaskCommit
-            outcome={!ready ? undefined : phone ? (teachers ? makes : undefined) : summary}
+            outcome={!ready ? undefined : phone ? makes : summary}
             blocked={blocked}
             failed={failure}
             busy={save.isPending ? t('common:hig.saving') : undefined}
@@ -324,6 +339,7 @@ function Form({ schoolId, yearId, sub, courses, gradeOptions, teachers }: FormPr
           options={ACADEMIC_SUBJECT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
           value={subject ?? null}
           placeholder={t('curriculumModule.addCourse.choose')}
+          helperText={neighbour && t('curriculumModule.addCourse.subjectNear', { course: neighbour.courseName })}
           onChange={(v) => edit(setSubject)((v || undefined) as AcademicSubjectDescriptor | undefined)}
         />
         <div>
@@ -336,6 +352,8 @@ function Form({ schoolId, yearId, sub, courses, gradeOptions, teachers }: FormPr
             options={gradeOptions.map((o) => ({ value: o.value, label: o.label }))}
             value={grades}
             onChange={edit(setGrades)}
+            filled
+            className="gap-2 phone:grid phone:grid-cols-5 phone:gap-1.5 phone:[&_button]:w-full phone:[&_button]:px-0.5"
           />
           {planned.length > 0 && (
             <p className="m-0 mt-2 text-sm text-text-secondary">
@@ -361,7 +379,7 @@ function Form({ schoolId, yearId, sub, courses, gradeOptions, teachers }: FormPr
         </div>
         {teachers && chosen.length > 0 && (
           <section aria-labelledby="add-course-teachers">
-            <h2 id="add-course-teachers" className="m-0 mb-2 px-1 font-display text-lg font-semibold text-text-primary">
+            <h2 id="add-course-teachers" className="m-0 mb-2 px-1 text-phone-subhead font-semibold text-text-primary">
               {t('curriculumModule.addCourse.teachers.title')}
             </h2>
             {teachers.failed ? (
@@ -370,46 +388,39 @@ function Form({ schoolId, yearId, sub, courses, gradeOptions, teachers }: FormPr
                 <Button type="button" variant="plain" onClick={teachers.retry}>{t('common:tryAgain')}</Button>
               </InlineAlert>
             ) : (
-              <>
-                <ul className="m-0 list-none divide-y divide-[rgb(var(--separator))] rounded-xl bg-[rgb(var(--background-secondary))] p-0">
-                  {chosen.map((grade) => {
-                    const here = planned.filter((c) => c.grade === grade.value)
-                    const nearest = teachers.sections.find(
-                      (s) => s.gradeLevel === grade.value && s.primaryTeacherName && subject && courses.find((c) => c.courseId === s.courseId)?.subjectArea === deriveSubjectAreaFromAcademicSubject(subject),
-                    )
-                    return (
-                      <li key={grade.value} className="flex items-center gap-3 px-4 py-3 phone:flex-wrap">
-                        <Users className="h-5 w-5 flex-none text-text-secondary" aria-hidden="true" />
-                        <div className="min-w-0 flex-1">
-                          <p className="m-0 text-phone-body font-medium text-text-primary">{grade.label}</p>
-                          <p className="m-0 text-sm text-text-secondary">
-                            {picked[grade.value]
-                              ? t('curriculumModule.addCourse.teachers.takes', { count: here.length, classes: conjunction.format(here.map((c) => c.label)) })
-                              : nearest
-                                ? t('curriculumModule.addCourse.teachers.laterNear', { teacher: nearest.primaryTeacherName, grade: grade.label, course: nearest.courseName })
-                                : t('curriculumModule.addCourse.teachers.later')}
-                          </p>
-                        </div>
-                        <Combobox
-                          label={t('curriculumModule.addCourse.teachers.for', { grade: grade.label })}
-                          optionalText={null}
-                          className="w-56 phone:w-full [&_label]:sr-only"
-                          clearable
-                          options={teachers.options}
-                          value={picked[grade.value] ?? null}
-                          placeholder={t('curriculumModule.addCourse.choose')}
-                          onChange={(v) => edit(setPicked)({ ...picked, [grade.value]: v ?? '' })}
-                        />
-                      </li>
-                    )
-                  })}
-                </ul>
-                <p className="m-0 mt-2 px-1 text-sm text-text-secondary" aria-live="polite">{makes}</p>
-              </>
+              <GroupedList footer={<span aria-live="polite">{makes ?? graded}</span>}>
+                {chosen.map((grade) => {
+                  const here = planned.filter((c) => c.grade === grade.value)
+                  const teacher = teachers.options.find((o) => o.value === picked[grade.value])
+                  const nearest = teachers.sections.find(
+                    (s) => s.gradeLevel === grade.value && s.primaryTeacherName && area && courses.find((c) => c.courseId === s.courseId)?.subjectArea === area,
+                  )
+                  return (
+                    <ListRow
+                      key={grade.value}
+                      icon={Users}
+                      title={<RowTitle>{grade.label}</RowTitle>}
+                      subtitle={
+                        <span className="block whitespace-normal text-phone-footnote text-text-secondary">
+                          {teacher
+                            ? t('curriculumModule.addCourse.teachers.takes', { count: here.length, teacher: teacher.label, classes: conjunction.format(here.map((c) => c.label)) })
+                            : nearest
+                              ? t('curriculumModule.addCourse.teachers.laterNear', { teacher: nearest.primaryTeacherName, grade: grade.label, course: nearest.courseName })
+                              : t('curriculumModule.addCourse.teachers.later')}
+                        </span>
+                      }
+                      control={
+                        <JobChip icon={<PenLine aria-hidden="true" />} label={t('curriculumModule.addCourse.teachers.for', { grade: grade.label })} onSelect={() => setChoosing(grade.value)}>
+                          {t('curriculumModule.addCourse.choose')}
+                        </JobChip>
+                      }
+                    />
+                  )
+                })}
+              </GroupedList>
             )}
           </section>
         )}
-        <p className="m-0 text-sm text-text-secondary">{t('curriculumModule.addCourse.usual')}</p>
         {!inHand && (
           <div className="mt-1 flex items-center gap-3 border-t border-[rgb(var(--separator))] pt-4">
             <span role={failure ? 'alert' : undefined} className={`min-w-0 flex-1 text-sm ${failure || blocked ? 'text-[rgb(var(--state-danger-fg))]' : 'text-text-secondary'}`}>
@@ -430,8 +441,22 @@ function Form({ schoolId, yearId, sub, courses, gradeOptions, teachers }: FormPr
           </div>
         )}
       </form>
+      {teachers && (
+        <PickerSheet
+          open={!!choosingLabel}
+          onClose={() => setChoosing(undefined)}
+          title={t('curriculumModule.addCourse.teachers.for', { grade: choosingLabel ?? '' })}
+          options={picked[choosing ?? ''] ? [{ value: '', label: t('curriculumModule.addCourse.teachers.later') }, ...teachers.options] : teachers.options}
+          value={picked[choosing ?? ''] || null}
+          onSelect={(v) => choosing && edit(setPicked)({ ...picked, [choosing]: v })}
+        />
+      )}
     </Shell>
   )
+}
+
+function RowTitle({ children }: { children: ReactNode }) {
+  return <span className="text-phone-subhead font-semibold">{children}</span>
 }
 
 function Done({ sub, name, grades, periods, savedAt, inHand, classes, unnamed }: { sub?: string; name: string; grades: string; periods?: number; savedAt: number; inHand: boolean; classes: string; unnamed: number }) {
@@ -448,32 +473,28 @@ function Done({ sub, name, grades, periods, savedAt, inHand, classes, unnamed }:
           {classes && ` ${t('curriculumModule.addCourse.done.classes', { classes })}`}
         </InlineAlert>
         <section aria-labelledby="add-course-next">
-          <h2 id="add-course-next" className="m-0 mb-2 px-1 font-display text-base font-[650] text-text-primary">
+          <h2 id="add-course-next" className="m-0 mb-2 px-1 text-phone-subhead font-semibold text-text-primary">
             {t('curriculumModule.addCourse.done.next')}
           </h2>
-          <ul className="m-0 list-none divide-y divide-[rgb(var(--separator))] rounded-xl bg-[rgb(var(--background-secondary))] p-0">
-            <li className="flex items-center gap-3 px-4 py-3 phone:flex-wrap">
-              <CalendarDays className="h-5 w-5 flex-none text-text-secondary" aria-hidden="true" />
-              <div className="min-w-0 flex-1">
-                <p className="m-0 text-phone-body font-medium text-text-primary">
-                  {periods ? t('curriculumModule.addCourse.done.find', { count: periods }) : t('curriculumModule.addCourse.done.findAny')}
-                </p>
-                <p className="m-0 text-sm text-text-secondary">{t('curriculumModule.addCourse.done.findSub')}</p>
-              </div>
-              <Button variant="plain" onClick={() => navigateApp('/timetable')}>
-                {t('curriculumModule.addCourse.done.timetable')}
-              </Button>
-            </li>
+          <GroupedList>
+            <ListRow
+              icon={CalendarDays}
+              title={<RowTitle>{periods ? t('curriculumModule.addCourse.done.find', { count: periods }) : t('curriculumModule.addCourse.done.findAny')}</RowTitle>}
+              subtitle={<span className="block whitespace-normal text-phone-footnote text-text-secondary">{t('curriculumModule.addCourse.done.findSub')}</span>}
+              control={
+                <JobChip icon={<CalendarDays aria-hidden="true" />} onSelect={() => navigateApp('/timetable')}>
+                  {t('curriculumModule.addCourse.done.timetable')}
+                </JobChip>
+              }
+            />
             {unnamed > 0 && (
-            <li className="flex items-center gap-3 px-4 py-3">
-              <Users className="h-5 w-5 flex-none text-text-secondary" aria-hidden="true" />
-              <div className="min-w-0 flex-1">
-                <p className="m-0 text-phone-body font-medium text-text-primary">{t('curriculumModule.addCourse.done.noTeacher')}</p>
-                <p className="m-0 text-sm text-text-secondary">{t('curriculumModule.addCourse.done.noTeacherSub', { name })}</p>
-              </div>
-            </li>
+              <ListRow
+                icon={Users}
+                title={<RowTitle>{t('curriculumModule.addCourse.done.noTeacher')}</RowTitle>}
+                subtitle={<span className="block whitespace-normal text-phone-footnote text-text-secondary">{t('curriculumModule.addCourse.done.noTeacherSub', { name })}</span>}
+              />
             )}
-          </ul>
+          </GroupedList>
         </section>
         {!inHand && (
           <div className="mt-2 flex items-center gap-3 border-t border-[rgb(var(--separator))] pt-4">

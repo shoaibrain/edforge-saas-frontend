@@ -19,7 +19,7 @@ import { PAID_RECEIPT, refundedPayment, voidedPayment } from '../fixtures/sample
 import { DRAWN_INVOICE, askedVoid, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice } from '../fixtures/sample-school/money'
 import { SWITCHES_ON, scoresAsked } from './sample-school'
 import { schoolDto } from '../fixtures/sample-school'
-import { courseDto } from '../fixtures/sample-school/day'
+import { SECTIONS, courseDto, lessonSectionDto } from '../fixtures/sample-school/day'
 import { LESSONS } from '../fixtures/sample-school/drawn'
 
 const T = '/api/academics/transport'
@@ -310,6 +310,12 @@ const homeEmpty = [
   http.get('/api/finance/schools/:schoolId/payments', () => HttpResponse.json({ items: [], hasMore: false })),
 ]
 
+/** The History classes Add a course draws beside each grade's teacher. */
+const historyIn = (classKey: '9A' | '10A', teacher: string) => ({ classKey, subject: 'History', area: 'social_studies' as const, teacher, meets: [] })
+const HISTORY_LESSONS = [historyIn('9A', 'Mark Bishop'), historyIn('10A', 'Nicole Doyle')]
+const HISTORY = { ...courseDto(HISTORY_LESSONS[0]), courseId: 'course-history', courseCode: 'HIS', gradeLevels: HISTORY_LESSONS.map((l) => courseDto(l).gradeLevels![0]) }
+const HISTORY_CLASSES = HISTORY_LESSONS.map((l, i) => ({ ...lessonSectionDto(l), sectionId: `section-history-${i}`, courseId: HISTORY.courseId, courseCode: HISTORY.courseCode }))
+
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
   // A state the person reaches by pressing a preset or typing reads the school as it is.
   ...Object.fromEntries(PREFS_STATES.flatMap((state) => Object.keys(NOTES).map((persona) => [`${PREFS}:${state}@${persona}`, prefsScenario(state, persona)]))),
@@ -437,11 +443,12 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${CLASSES}:offline`]: [],
   [`${CLASSES}:no-classwork`]: noClasswork,
   [`${CLASSES}:reminded`]: reminders,
-  // As drawn: 42 courses, and a school that offers Grades 6 to 10.
+  // As drawn: 42 courses with History for Grades 9 and 10, and a school that offers Grades 6 to 10.
   ['academics-curriculum-add-course:default']: [
     http.get('/api/academics/courses/code-availability', () => HttpResponse.json({ code: 'PFN', available: true })),
     http.get('/api/schools/:schoolId', () => HttpResponse.json({ ...schoolDto(), enabledGradeLevels: GRADE_LEVEL_OPTIONS.filter((o) => /^Grade ([6-9]|10)$/.test(o.label)).map((o) => o.value) })),
-    http.get('/api/academics/courses', () => HttpResponse.json({ items: Array.from({ length: 42 }, (_, i) => ({ ...courseDto(LESSONS[i % LESSONS.length]), courseId: `course-${i}`, courseCode: `C${i + 100}` })), hasMore: false, total: 42 })),
+    http.get('/api/academics/courses', () => HttpResponse.json({ items: [HISTORY, ...Array.from({ length: 41 }, (_, i) => ({ ...courseDto(LESSONS[i % LESSONS.length]), courseId: `course-${i}`, courseCode: `C${i + 100}` }))], hasMore: false, total: 42 })),
+    http.get('/api/academics/sections', () => HttpResponse.json({ items: [...SECTIONS.map((s) => s.dto), ...HISTORY_CLASSES], hasMore: false, total: SECTIONS.length + HISTORY_CLASSES.length })),
   ],
   [`${CLASSES}:empty`]: [classes(() => HttpResponse.json({ items: [], hasMore: false, total: 0 })), http.get('/api/academics/courses', () => HttpResponse.json({ items: [], hasMore: false, total: 0 }))],
   [`${CLASSES}:error`]: [classes(failed('Classes'))],
