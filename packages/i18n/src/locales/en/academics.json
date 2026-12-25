@@ -5614,7 +5614,8 @@
           "reportingId": "Reporting ID",
           "guardianName": "Guardian name",
           "guardianPhone": "Guardian phone",
-          "guardianEmail": "Guardian email"
+          "guardianEmail": "Guardian email",
+          "section": "Class"
         },
         "columnFor": "Column for {{field}}",
         "notInFile": "Not in the file",
@@ -5644,7 +5645,8 @@
           "possibleDuplicateAny": "May already be here: check before importing",
           "returning": "Left as {{id}}: re-enrolled into this year",
           "returningNeedsYear": "A student who left: tick Admit to re-enroll them",
-          "ambiguous": "Matches more than one record, one of them a student who left: admit or re-enroll them one by one"
+          "ambiguous": "Matches more than one record, one of them a student who left: admit or re-enroll them one by one",
+          "section": "No class “{{value}}” this year"
         },
         "admit": "Admit new students into {{year}} in their grade",
         "downloadFixes": "Download the {{count}} row to fix",
@@ -5697,7 +5699,10 @@
           "order": "{{n}} birthday like {{value}}. Is the month first?",
           "order_other": "{{n}} birthdays like {{value}}. Is the month first?",
           "monthFirst": "Yes, month first",
-          "dayFirst": "No, day first"
+          "dayFirst": "No, day first",
+          "class": "{{n}} row says class “{{value}}” in {{grade}}. Which class is that?",
+          "class_other": "{{n}} rows say class “{{value}}” in {{grade}}. Which class is that?",
+          "noClass": "Add without a class"
         },
         "clear": {
           "title": "{{n}} row is ready",
@@ -5736,7 +5741,8 @@
           "done_other": "Removed {{n}} students",
           "failed": "The import couldn't be undone: {{message}}"
         },
-        "progressNote": "{{done}} of {{total}} done."
+        "progressNote": "{{done}} of {{total}} done.",
+        "admitWithClass": "Admit new students into {{year}} in their grade and class"
       },
       "report": {
         "title": "Student reports",

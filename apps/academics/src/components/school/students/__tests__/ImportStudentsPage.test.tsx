@@ -51,6 +51,13 @@ vi.mock('../../../../hooks/useStudents', async () => ({
   useIemisImportJob: () => ({ data: registerJob }),
 }))
 vi.mock('../../../students/iemis/iemis-parser', () => ({ parseIemisXlsx: (...a: unknown[]) => parseRegister(...a) }))
+vi.mock('../../../../hooks/useSections', () => ({
+  useAllSchoolSections: (_school: string, yearId?: string) => ({
+    sections: yearId ? [{ gradeLevel: '4', sectionNumber: 'A' }, { gradeLevel: '4', sectionNumber: 'B' }] : [],
+    isLoading: false,
+    isError: false,
+  }),
+}))
 vi.mock('../useStudentsData', () => ({
   useStudentsData: () => ({
     today: '2026-11-18',
@@ -180,6 +187,20 @@ describe('ImportStudentsPage', () => {
     expect(await screen.findByText('1 birthday like 03/09/2014. Is the month first?')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'No, day first' }))
     await waitFor(() => expect(bodies().at(-1)?.students[0].birthDate).toBe('2014-09-03'))
+  })
+
+  it('asks which class a letter the school does not have means, and sends the answer only when admitting', async () => {
+    apiPost.mockResolvedValue(result(true, [{ row: 1, outcome: 'new', reasons: [] }, { row: 2, outcome: 'new', reasons: [] }]))
+    render(page())
+    await drop(`${TEMPLATE}\nSujal,Shrestha,2014-12-19,M,4C,,,,\nAnjali,Tamang,2017-02-01,F,4 B,,,,`)
+    await screen.findByRole('button', { name: /Add 2/ })
+    expect(bodies().at(-1)?.students[0]).not.toHaveProperty('section')
+    expect(screen.queryByText(/Which class is that/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByLabelText('Admit new students into 2083 in their grade and class'))
+    expect(await screen.findByText(/1 row says class “C” in .*4\. Which class is that\?/)).toBeInTheDocument()
+    expect((bodies().at(-1)?.students as Record<string, string>[]).map((r) => [r.gradeLevel, r.section])).toEqual([['4', 'C'], ['4', 'B']])
+    await userEvent.click(screen.getByRole('button', { name: '4 A' }))
+    await waitFor(() => expect((bodies().at(-1)?.students as Record<string, string>[])[0].section).toBe('A'))
   })
 
   it('leaves a row out when told to', async () => {

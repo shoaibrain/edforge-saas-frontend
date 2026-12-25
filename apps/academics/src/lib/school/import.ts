@@ -5,13 +5,13 @@
  * Check rows (new, returning, needs a fix, skip), and the CSVs (template, rows
  * to fix). Pure, so the page and tests share one implementation.
  */
-import { bsToGregorian } from '@aibrains/shared-types'
+import { bsToGregorian, type ImportRowReasonCode } from '@aibrains/shared-types'
 import { csvCell } from '@edforge/ui/csv'
 import type { ImportMapping, ImportRowReason, ImportRowResult, SaveImportMappingBody } from '../../types/wave1'
 
-export type ImportField = 'firstName' | 'lastName' | 'fullName' | 'dateOfBirth' | 'gender' | 'gradeLevel' | 'reportingId' | 'guardianName' | 'guardianPhone' | 'guardianEmail'
+export type ImportField = 'firstName' | 'lastName' | 'fullName' | 'dateOfBirth' | 'gender' | 'gradeLevel' | 'section' | 'reportingId' | 'guardianName' | 'guardianPhone' | 'guardianEmail'
 
-export const IMPORT_FIELDS: readonly ImportField[] = ['firstName', 'lastName', 'fullName', 'dateOfBirth', 'gender', 'gradeLevel', 'reportingId', 'guardianName', 'guardianPhone', 'guardianEmail']
+export const IMPORT_FIELDS: readonly ImportField[] = ['firstName', 'lastName', 'fullName', 'dateOfBirth', 'gender', 'gradeLevel', 'section', 'reportingId', 'guardianName', 'guardianPhone', 'guardianEmail']
 
 /** The template's header row: one column per field, in this order. */
 export const TEMPLATE_FIELDS: readonly ImportField[] = ['firstName', 'lastName', 'dateOfBirth', 'gender', 'gradeLevel', 'reportingId', 'guardianName', 'guardianPhone', 'guardianEmail']
@@ -23,6 +23,7 @@ const SYNONYMS: Record<ImportField, readonly string[]> = {
   dateOfBirth: ['birthday', 'date of birth', 'dob', 'birth date', 'birthdate', 'born'],
   gender: ['gender', 'sex'],
   gradeLevel: ['grade', 'class', 'current class', 'currentclass', 'grade level', 'level'],
+  section: ['section', 'homeroom'],
   reportingId: ['reporting id', 'student id', 'emis id', 'register id'],
   guardianName: ['guardian name', 'guardian', 'parent name', 'parent'],
   guardianPhone: ['guardian phone', 'guardian contact number', 'phone', 'mobile', 'contact number', 'contact'],
@@ -37,7 +38,7 @@ export function savedMatches(headers: readonly string[], saved: ImportMapping['c
   const out = Object.fromEntries(IMPORT_FIELDS.map((f) => [f, null])) as Matches
   const used = new Set<number>()
   for (const f of IMPORT_FIELDS) {
-    const name = saved[f]
+    const name = (saved as Partial<Record<ImportField, string>>)[f]
     const i = name ? heads.findIndex((h, idx) => !used.has(idx) && h === norm(name)) : -1
     if (i >= 0) {
       out[f] = i
@@ -51,7 +52,7 @@ export function savedMatches(headers: readonly string[], saved: ImportMapping['c
 
 /** The matches as a saved mapping: the header each matched field reads from (unnamed columns can't be saved). */
 export function mappingColumns(headers: readonly string[], m: Matches): SaveImportMappingBody['columns'] {
-  const out: SaveImportMappingBody['columns'] = {}
+  const out: Partial<Record<ImportField, string>> = {}
   for (const f of IMPORT_FIELDS) {
     const header = m[f] === null ? '' : (headers[m[f] as number] ?? '').trim()
     if (header) out[f] = header
@@ -103,6 +104,9 @@ export interface ReadRow {
   genderRaw: string
   gradeLevel: string | null
   gradeRaw: string
+  /** The class the file names (its own column, or the letter after the grade), as written and as answered. */
+  sectionRaw: string
+  section: string
   reportingId: string
   guardianName: string
   guardianPhone: string
@@ -185,6 +189,20 @@ export function readGrade(v: unknown, grades: readonly string[]): string | null 
   return null
 }
 
+/** "7C" or "Grade 7 C": the grade and the class letter after it, when the first part is one of the school's grades. */
+function readGradeAndSection(v: string, grades: readonly string[]): { grade: string | null; section: string } {
+  const whole = readGrade(v, grades)
+  if (whole) return { grade: whole, section: '' }
+  const m = /^(.*\d)\s*-?\s*([A-Za-z])$/.exec(v)
+  const grade = m ? readGrade(m[1], grades) : null
+  return { grade, section: grade && m ? m[2].toUpperCase() : '' }
+}
+
+/** A grade and a class name as one key, compared as the server compares them. */
+export function sectionKey(grade: string, section: string): string {
+  return `${grade}|${section}`.toLowerCase().replace(/\s+/g, ' ')
+}
+
 function splitName(full: string): [string, string] {
   const parts = full.split(/\s+/).filter(Boolean)
   if (parts.length < 2) return [full, '']
@@ -198,6 +216,8 @@ export interface ReadOptions {
   order?: DayMonth
   /** A grade the file wrote that the school doesn't have, and the one it means. */
   gradeAnswers?: Record<string, string>
+  /** A class the school doesn't have (by `sectionKey`), and the one it means; '' adds without a class. */
+  sectionAnswers?: Record<string, string>
   /** By row number. */
   fixes?: Record<number, Partial<Record<FixField, string>>>
 }
@@ -214,6 +234,10 @@ export function readRows(rows: readonly (readonly unknown[])[], m: Matches, grad
     const dateVal = fix.birthDate ?? at(r, 'dateOfBirth')
     const gradeRaw = fix.grade ?? text(at(r, 'gradeLevel'))
     const genderVal = fix.gender ?? at(r, 'gender')
+    const answered = opts.gradeAnswers?.[gradeRaw]
+    const read = answered ? { grade: answered, section: '' } : readGradeAndSection(gradeRaw, grades)
+    const sectionRaw = text(at(r, 'section')) || read.section
+    const section = read.grade ? (opts.sectionAnswers?.[sectionKey(read.grade, sectionRaw)] ?? sectionRaw) : sectionRaw
     return {
       row: i + 2,
       firstName,
@@ -222,8 +246,10 @@ export function readRows(rows: readonly (readonly unknown[])[], m: Matches, grad
       dateRaw: text(dateVal),
       gender: readGender(genderVal),
       genderRaw: text(genderVal),
-      gradeLevel: opts.gradeAnswers?.[gradeRaw] ?? readGrade(gradeRaw, grades),
+      gradeLevel: read.grade,
       gradeRaw,
+      sectionRaw,
+      section,
       reportingId: text(at(r, 'reportingId')),
       guardianName: text(at(r, 'guardianName')),
       guardianPhone: fix.guardianPhone ?? text(at(r, 'guardianPhone')),
@@ -256,8 +282,12 @@ export interface CheckedRow {
   notes: RowNote[]
 }
 
-/** The generic import's row shape (POST /academics/students/import). The server's gender reading wins, so an unread gender goes as typed. */
-export function importPayload(r: ReadRow): Record<string, string> {
+/**
+ * The generic import's row shape (POST /academics/students/import). The server's gender reading wins,
+ * so an unread gender goes as typed. A class is sent only when the rows are admitted into a year:
+ * without one the server holds the row back.
+ */
+export function importPayload(r: ReadRow, place = false): Record<string, string> {
   const out: Record<string, string> = {
     firstName: r.firstName,
     lastName: r.lastName,
@@ -265,6 +295,7 @@ export function importPayload(r: ReadRow): Record<string, string> {
     gender: r.gender ?? r.genderRaw,
     gradeLevel: r.gradeLevel ?? '',
   }
+  if (place && r.section) out.section = r.section
   if (r.guardianName) out.guardianName = r.guardianName
   if (r.guardianPhone) out.guardianPhone = r.guardianPhone
   if (r.guardianEmail) out.guardianEmail = r.guardianEmail
@@ -272,10 +303,11 @@ export function importPayload(r: ReadRow): Record<string, string> {
 }
 
 /** A server reason in our words, with what the file held; codes we don't know keep the server's message. */
-export function reasonNote(reason: ImportRowReason, r: Pick<ReadRow, 'dateRaw' | 'genderRaw' | 'gradeRaw'>, numberOf: (studentId: string) => string | undefined): RowNote {
+export function reasonNote(reason: ImportRowReason, r: Pick<ReadRow, 'dateRaw' | 'genderRaw' | 'gradeRaw' | 'section'>, numberOf: (studentId: string) => string | undefined): RowNote {
   const id = reason.studentIds?.[0] ? numberOf(reason.studentIds[0]) : undefined
   const server: RowNote = { key: 'server', values: { message: reason.message } }
-  switch (reason.code) {
+  // The published codes; the page's local type stops short of the class ones.
+  switch (reason.code as ImportRowReasonCode) {
     case 'empty_row':
       return { key: 'empty' }
     case 'first_name_required':
@@ -287,6 +319,8 @@ export function reasonNote(reason: ImportRowReason, r: Pick<ReadRow, 'dateRaw' |
       return { key: 'gender', values: { value: r.genderRaw || '—' } }
     case 'grade_required':
       return { key: 'grade', values: { value: r.gradeRaw || '—' } }
+    case 'section_not_found':
+      return { key: 'section', values: { value: r.section } }
     case 'repeated_in_file':
       return reason.otherRow ? { key: 'sameInFile', values: { row: reason.otherRow + 1 } } : server
     case 'already_here':

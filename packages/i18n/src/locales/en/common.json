@@ -104,7 +104,9 @@
       "rowsLeft_one": "{{rows}} row to fix",
       "rowsLeft_other": "{{rows}} rows to fix",
       "questionThenRows_one": "{{questions}} question, then {{rows}} row",
-      "questionThenRows_other": "{{questions}} question, then {{rows}} rows"
+      "questionThenRows_other": "{{questions}} question, then {{rows}} rows",
+      "questionsOnly_one": "{{questions}} question",
+      "questionsOnly_other": "{{questions}} questions"
     },
     "add": {
       "progress": "Added so far",

@@ -83,6 +83,7 @@ import {
   registerRows,
   rowsToFixCsv,
   savedMatches,
+  sectionKey,
   serverRows,
   templateCsv,
   type CheckedRow,
@@ -95,6 +96,7 @@ import {
 } from '../../../lib/school/import'
 import { GENERIC_IMPORT_MAX_ROWS, GENERIC_IMPORT_SYNC_MAX_ROWS, type GenericImportResult, type ImportJobStatus, type ImportRowResult } from '../../../types/wave1'
 import { gradeName } from '../curriculum/labels'
+import { useAllSchoolSections } from '../../../hooks/useSections'
 import { useStudentsData } from './useStudentsData'
 import { readBook, readPasted, type Book, type Sheet } from './import/files'
 import { RecentImports } from './import/RecentImports'
@@ -113,11 +115,13 @@ interface Choices {
   matches: Matches
   order: DayMonth | null
   grades: Record<string, string>
+  sections: Record<string, string>
   fixes: Record<number, Partial<Record<FixField, string>>>
   admit: boolean
 }
 
-const EMPTY_ANSWERS = { order: null, grades: {}, fixes: {} }
+const EMPTY_ANSWERS = { order: null, grades: {}, sections: {}, fixes: {} }
+const NO_CLASS = 'none'
 
 const FIELD_OF: Record<string, FixField> = { firstName: 'name', lastName: 'name', birthDate: 'birthDate', gender: 'gender', gradeLevel: 'grade', guardianPhone: 'guardianPhone' }
 const NOTE_FIELD: Record<string, FixField> = { name: 'name', birthday: 'birthDate', gender: 'gender', grade: 'grade' }
@@ -194,6 +198,8 @@ function ImportStudents() {
   const registerJob = useIemisImportJob(registerJobId)
 
   const offersRegister = archetype === 'PABSON'
+  // Classes are asked about only once the rows are being admitted: without a year no one is placed.
+  const classes = useAllSchoolSections(schoolId, choices?.admit ? year?.yearId : undefined)
   const fieldLabels = useMemo(() => Object.fromEntries(IMPORT_FIELDS.map((f) => [f, t(`${PREFIX}field.${f}`)])) as Record<ImportField, string>, [t])
   const numbers = useMemo(() => new Map(data.students.map((s) => [s.studentId, s.studentNumber])), [data.students])
 
@@ -210,6 +216,7 @@ function ImportStudents() {
     readRows(s.cells, c.matches, grades, {
       order: c.order ?? autoOrder(s, c.matches),
       gradeAnswers: Object.fromEntries(Object.entries(c.grades).filter(([, g]) => g !== LEAVE)),
+      sectionAnswers: Object.fromEntries(Object.entries(c.sections).flatMap(([k, v]) => (v === LEAVE ? [] : [[k, v === NO_CLASS ? '' : v]]))),
       fixes: c.fixes,
     })
 
@@ -221,7 +228,7 @@ function ImportStudents() {
     const sent = read(s, c)
     const enroll = c.admit && year?.yearId ? year.yearId : undefined
     try {
-      const result = await dryRun.mutateAsync({ students: sent.map(importPayload), schoolId, ...(enroll && { enrollInAcademicYearId: enroll }) })
+      const result = await dryRun.mutateAsync({ students: sent.map((r) => importPayload(r, !!enroll)), schoolId, ...(enroll && { enrollInAcademicYearId: enroll }) })
       if (ticket === request.current) setDry({ sent, result })
     } catch (err) {
       if (ticket === request.current) setCheckError(refusal(err))
@@ -248,10 +255,36 @@ function ImportStudents() {
     if (!sheet || !choices || choices.matches.gradeLevel === null) return out
     sheet.cells.forEach((r, i) => {
       const raw = String(r[choices.matches.gradeLevel as number] ?? '').trim()
-      if (raw && !readGrade(raw, grades)) out.set(raw, [...(out.get(raw) ?? []), i + 2])
+      if (raw && !readGrade(raw, grades) && !readGrade(raw.replace(/\s*-?\s*[A-Za-z]$/, ''), grades)) out.set(raw, [...(out.get(raw) ?? []), i + 2])
     })
     return out
   }, [sheet, choices, grades])
+
+  /** The classes of each grade this year, by the name a file would write. */
+  const classNames = useMemo(() => {
+    const out = new Map<string, Map<string, string>>()
+    for (const s of classes.sections) {
+      const name = (s.sectionNumber || (s as { sectionName?: string }).sectionName || '').trim()
+      if (!s.gradeLevel || !name) continue
+      const inGrade = out.get(s.gradeLevel) ?? new Map<string, string>()
+      for (const written of [name, (s as { sectionName?: string }).sectionName]) if (written?.trim()) inGrade.set(sectionKey(s.gradeLevel, written.trim()), name)
+      out.set(s.gradeLevel, inGrade)
+    }
+    return out
+  }, [classes.sections])
+
+  /** Classes the file wrote that the school doesn't have this year, with the rows that say each. */
+  const unknownSections = new Map<string, { grade: string; value: string; rows: number[] }>()
+  if (choices?.admit && !classes.isLoading && !classes.isError) {
+    for (const r of dry?.sent ?? []) {
+      if (!r.gradeLevel || !r.sectionRaw) continue
+      const key = sectionKey(r.gradeLevel, r.sectionRaw)
+      if (classNames.get(r.gradeLevel)?.has(key)) continue
+      const q = unknownSections.get(key) ?? { grade: r.gradeLevel, value: r.sectionRaw, rows: [] }
+      q.rows.push(r.row)
+      unknownSections.set(key, q)
+    }
+  }
 
   const questions: CheckQuestionData[] = [
     ...[...unknownGrades].map(([value, rows]) => ({
@@ -260,6 +293,16 @@ function ImportStudents() {
       detail: tr('question.gradeDetail'),
       options: [...grades.map((g) => ({ id: g, label: gradeName(g, t) })), { id: LEAVE, label: tr('question.leaveThem') }],
       answer: choices?.grades[value],
+    })),
+    ...[...unknownSections].map(([key, { grade, value, rows }]) => ({
+      id: `class:${key}`,
+      title: tr('question.class', { count: rows.length, n: number(rows.length), value, grade: gradeName(grade, t) }),
+      options: [
+        ...[...new Set(classNames.get(grade)?.values())].sort().map((name) => ({ id: name, label: /^\d+$/.test(grade) ? `${grade} ${name}` : name })),
+        { id: NO_CLASS, label: tr('question.noClass') },
+        { id: LEAVE, label: tr('question.leaveThem') },
+      ],
+      answer: choices?.sections[key],
     })),
     ...(dates?.order === 'ask'
       ? [
@@ -276,7 +319,11 @@ function ImportStudents() {
       : []),
   ]
 
-  const out = new Set([...left, ...[...unknownGrades].flatMap(([value, rows]) => (choices?.grades[value] === LEAVE ? rows : []))])
+  const out = new Set([
+    ...left,
+    ...[...unknownGrades].flatMap(([value, rows]) => (choices?.grades[value] === LEAVE ? rows : [])),
+    ...[...unknownSections].flatMap(([key, { rows }]) => (choices?.sections[key] === LEAVE ? rows : [])),
+  ])
   const filled = checked.filter((r) => !(r.kind === 'skip' && r.notes[0]?.key === 'empty'))
   const going = filled.filter((r) => (r.kind === 'new' || r.kind === 'update') && !out.has(r.row))
   const alreadyHere = filled.filter((r) => r.kind === 'skip').length
@@ -284,7 +331,8 @@ function ImportStudents() {
 
   /** A row a question will settle isn't fixed by hand. */
   const waitsForAnswer = (r: CheckedRow) =>
-    (!!r.gradeRaw && !r.gradeLevel && unknownGrades.has(r.gradeRaw)) || (dates?.order === 'ask' && !choices?.order && !r.dateOfBirth && r.notes[0]?.key === 'birthday')
+    (!!r.gradeRaw && !r.gradeLevel && unknownGrades.has(r.gradeRaw)) ||
+    r.notes[0]?.key === 'section' || (dates?.order === 'ask' && !choices?.order && !r.dateOfBirth && r.notes[0]?.key === 'birthday')
   const toFix: RowFix[] = register
     ? []
     : fixRows
@@ -447,7 +495,7 @@ function ImportStudents() {
     setCheckError(null)
     const enroll = admit && year?.yearId ? year.yearId : undefined
     try {
-      const res = await runImport.mutateAsync({ students: rows.map(importPayload), schoolId, background: true, ...(enroll && { enrollInAcademicYearId: enroll }) })
+      const res = await runImport.mutateAsync({ students: rows.map((r) => importPayload(r, !!enroll)), schoolId, background: true, ...(enroll && { enrollInAcademicYearId: enroll }) })
       if ('jobId' in res) setJobId(res.jobId)
     } catch (err) {
       setCheckError(refusal(err))
@@ -612,11 +660,17 @@ function ImportStudents() {
               ) : (
                 <CheckCounts ready={going.length} total={filled.length} questions={0} rowsToFix={0} alreadyHere={alreadyHere} />
               )}
-              {year && !register && <Checkbox checked={!!choices?.admit} onChange={(e) => change({ admit: e.target.checked })} label={tr('admit', { year: yearName })} />}
+              {year && !register && <Checkbox checked={!!choices?.admit} onChange={(e) => change({ admit: e.target.checked })} label={tr(dry?.sent.some((r) => r.sectionRaw) ? 'admitWithClass' : 'admit', { year: yearName })} />}
               {year && register && <Checkbox checked={registerAdmit} onChange={(e) => setRegisterAdmit(e.target.checked)} label={tr('admit', { year: yearName })} />}
               <CheckQuestions
                 questions={questions}
-                onAnswer={(q, o) => (q === 'order' ? change({ order: o as DayMonth }) : change({ grades: { ...choices?.grades, [q.slice('grade:'.length)]: o } }))}
+                onAnswer={(q, o) =>
+                  q === 'order'
+                    ? change({ order: o as DayMonth })
+                    : q.startsWith('class:')
+                      ? change({ sections: { ...choices?.sections, [q.slice('class:'.length)]: o } })
+                      : change({ grades: { ...choices?.grades, [q.slice('grade:'.length)]: o } })
+                }
               />
               <RowFixes
                 rows={toFix}

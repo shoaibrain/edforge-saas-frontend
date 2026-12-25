@@ -104,7 +104,9 @@
       "rowsLeft_one": "{{rows}} पङ्क्ति सच्याउनुपर्छ",
       "rowsLeft_other": "{{rows}} पङ्क्ति सच्याउनुपर्छ",
       "questionThenRows_one": "{{questions}} प्रश्न, त्यसपछि {{rows}} पङ्क्ति",
-      "questionThenRows_other": "{{questions}} प्रश्न, त्यसपछि {{rows}} पङ्क्ति"
+      "questionThenRows_other": "{{questions}} प्रश्न, त्यसपछि {{rows}} पङ्क्ति",
+      "questionsOnly_one": "{{questions}} प्रश्न",
+      "questionsOnly_other": "{{questions}} प्रश्न"
     },
     "add": {
       "progress": "अहिलेसम्म थपिएका",
