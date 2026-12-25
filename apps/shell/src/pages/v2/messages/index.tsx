@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from 'react'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
+import { ChevronLeft, Eye, SquarePen } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   Button,
@@ -22,7 +23,7 @@ import {
   cn,
   useConversationDevice,
 } from '@edforge/ui'
-import { useConversations, useSchoolMessages, type Conversation, type ReadState, type SchoolMessage } from '@edforge/api-client/hooks'
+import { useConversations, useRecipients, useSchoolMessages, type Conversation, type ReadState, type SchoolMessage } from '@edforge/api-client/hooks'
 import type { RoleContext } from '@edforge/api-client'
 import { useFramePage } from '@edforge/config/dock-place'
 import { formatSchoolTime, schoolToday } from '@edforge/date-utils'
@@ -35,6 +36,8 @@ import { others, titleOf } from './conversation-model'
 import { NotePane } from './NotePane'
 import { openingSegment, segmentsFor, showsSegmentControl, sortIntoSegments, type MessagesPersona, type Segment } from './segments'
 import { ThreadPane } from './ThreadPane'
+import { NewConversation } from './NewConversation'
+import { Supervised } from './Supervised'
 import { useMyParty } from './useMyParty'
 import { listTime, type When } from './when'
 import { WriteOffice } from './WriteOffice'
@@ -52,6 +55,7 @@ export default function MessagesPage() {
   return <Messages schoolId={schoolId} persona={role} />
 }
 
+const SUPERVISORS: readonly MessagesPersona[] = ['admin', 'principal', 'vice-principal']
 const contextOf = (persona: MessagesPersona): RoleContext => (persona === 'parent' ? 'Parent' : persona === 'student' ? 'Student' : 'Staff')
 
 function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPersona }) {
@@ -102,10 +106,24 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
 
   // A parent writing to the office: `about` holds the child, empty for the first one.
   const about = persona === 'parent' && typeof search.about === 'string' ? search.about : undefined
+  const [starting, setStarting] = useState(false)
+  // Who a new conversation can be with. No read, no button: a school that cannot list people shows none.
+  const newable = staff && (shown === 'colleagues' || shown === 'families')
+  const recipients = useRecipients(schoolId, { role, canRead: newable })
+  const people = recipients.rows.filter((r) => r.party.kind !== 'office' && (shown === 'colleagues' ? r.party.kind === 'staff' : r.party.kind !== 'staff'))
+  const startNew = newable && recipients.state === 'ready' && people.length > 0 ? () => setStarting(true) : undefined
+  const leads = SUPERVISORS.includes(persona)
   const writeOffice = persona === 'parent' && talks.state === 'ready' ? () => go({ view: 'office', about: '' }) : undefined
 
-  const bar = showsSegmentControl(persona) ? (
-    <div className="mb-4">
+  const supervise = leads ? (
+    <Button variant="plain" onClick={() => go({ view: 'supervised' })}>
+      <Eye aria-hidden="true" />
+      {t('supervised')}
+    </Button>
+  ) : null
+  const bar = showsSegmentControl(persona) || supervise ? (
+    <div className="mb-4 flex flex-wrap items-center gap-2">
+      {showsSegmentControl(persona) && (
       <Tabs
         variant="segmented"
         tabs={segments.map((s) => ({ id: s, label: t(`segment.${s}`), count: unreadOf(s) || undefined }))}
@@ -116,6 +134,8 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
         }}
         aria-label={t('segmentsLabel')}
       />
+      )}
+      {supervise}
     </div>
   ) : undefined
 
@@ -132,6 +152,22 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   if (read.state === 'off') return whole(<EmptyState size="card" title={t(`off.${shown === 'school' ? 'school' : 'talk'}.title`)} description={t(`off.${shown === 'school' ? 'school' : 'talk'}.body`)} />)
   if (read.state === 'failed' || read.state === 'missing') return whole(<ErrorState size="card" title={t('failed')} onRetry={read.refetch} />)
 
+  if (search.view === 'supervised') {
+    const title = <h1 className={cn('ef-display m-0 mb-4 text-3xl leading-9 font-[650]', !phone && 'touch:text-2xl')}>{t('supervised')}</h1>
+    if (!leads) return <NoAccess page={t('supervised')} />
+    return (
+      <div>
+        {!(phone && openId) && title}
+        {!phone && (
+          <Button variant="plain" className="mb-2" onClick={() => go({})}>
+            <ChevronLeft aria-hidden="true" />
+            {t('title')}
+          </Button>
+        )}
+        <Supervised schoolId={schoolId} openId={openId} when={when} onOpen={(c) => go({ view: 'supervised', c })} />
+      </div>
+    )
+  }
   if (about !== undefined && talks.state === 'ready') {
     return (
       <div>
@@ -147,7 +183,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
     <ConversationEmpty
       title={t(`empty.${shown}.title`)}
       body={t(`empty.${shown}.body`)}
-      action={shown === 'office' && writeOffice ? { label: t('writeOffice'), onPress: writeOffice } : undefined}
+      action={shown === 'office' && writeOffice ? { label: t('writeOffice'), onPress: writeOffice } : startNew ? { label: t('newConversation'), onPress: startNew } : undefined}
     />
   )
   const unreadCount = shown === 'school' ? unreadNotes : list.filter((c) => c.unread > 0).length
@@ -203,6 +239,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
       title={t(`segment.${shown}`)}
       label={t(`segment.${shown}`)}
       summary={summary}
+      newAction={startNew ? { label: t('newConversation'), shortLabel: t('new'), onPress: startNew } : undefined}
       find={paging.hasMore || list.length + notes.length > 20 ? { label: t('find'), value: find, onChange: setFind } : undefined}
       more={paging.hasMore ? { label: t('older'), onPress: paging.loadMore } : undefined}
     >
@@ -231,6 +268,24 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   return (
     <div>
       {!(phone && threadOpen) && head}
+      {phone && !threadOpen && startNew && (
+        <Button variant="plain" className="mb-2" onClick={startNew}>
+          <SquarePen aria-hidden="true" />
+          {t('newConversation')}
+        </Button>
+      )}
+      {starting && (
+        <NewConversation
+          schoolId={schoolId}
+          people={people}
+          groups={shown === 'colleagues'}
+          onClose={() => setStarting(false)}
+          onStarted={(c) => {
+            setStarting(false)
+            go({ view: shown, c })
+          }}
+        />
+      )}
       <ConversationSplit
         segments={bar}
         list={listPane}

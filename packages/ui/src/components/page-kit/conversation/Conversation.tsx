@@ -204,6 +204,8 @@ export interface ConversationRowProps {
   at: ReactNode
   /** The last line, with "Daniel: " in front for a group or your own line. Clamped to two lines. */
   preview: ReactNode
+  /** A line under the name: who the conversation is with or about. */
+  sub?: ReactNode
   /** One face for a direct conversation; the first two others' faces for a group. */
   faces: readonly ConversationFace[]
   /** The frame's word for unread where it draws one ("New") in place of the count. */
@@ -216,7 +218,7 @@ export interface ConversationRowProps {
   label: string
 }
 
-export function ConversationRow({ title, at, preview, faces, unreadWord, unread = 0, open = false, href = '#', onOpen, label }: ConversationRowProps) {
+export function ConversationRow({ sub, title, at, preview, faces, unreadWord, unread = 0, open = false, href = '#', onOpen, label }: ConversationRowProps) {
   const { t } = useTranslation('common')
   const un = unread > 0
   const pair = faces.length > 1
@@ -253,6 +255,7 @@ export function ConversationRow({ title, at, preview, faces, unreadWord, unread 
           <b className={cn('min-w-0 flex-1 truncate text-phone-subhead leading-5.25', un ? 'font-[650]' : 'font-medium')}>{title}</b>
           <time className={cn('text-xs leading-4 whitespace-nowrap tabular-nums', secondary)}>{at}</time>
         </span>
+        {sub && <span className={cn('truncate text-sm leading-5', secondary)}>{sub}</span>}
         <span className="flex items-start gap-2">
           <span className={cn('line-clamp-2 min-w-0 flex-1 text-sm leading-5', un ? 'text-[rgb(var(--text-primary))]' : secondary)}>{preview}</span>
           {un && (

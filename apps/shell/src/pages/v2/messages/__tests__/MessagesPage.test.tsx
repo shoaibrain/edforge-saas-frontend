@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as Hooks from '@edforge/api-client/hooks'
@@ -44,6 +44,11 @@ vi.mock('@edforge/api-client/hooks', async (orig) => {
           }
         : { state: 'off', data: undefined, refetch: vi.fn() }
     },
+    useSupervisedConversations: () => {
+      calls.reads.push('supervised')
+      return pages([{ conversationId: 'v1', schoolId: 'sc', kind: 'direct', members: [{ party: { kind: 'guardian', id: 'g2' }, label: 'Brenda Cooper' }, { party: { kind: 'staff', id: 't1' }, label: 'Claire Greene' }], lastSeq: 1, lastMessageAt: '2027-02-10T17:00:00Z', lastMessagePreview: 'She will be back Monday.', unread: 0, createdAt: '2027-02-10T16:00:00Z' }])
+    },
+    useRecipients: (_s: string, o: { canRead: boolean }) => (o.canRead ? { ...pages([{ party: { kind: 'staff', id: 't2' }, kind: 'staff', name: 'Karen Price' }]) } : { ...pages([]), state: 'off' }),
     useStartConversation: (_s: string, role: string) => {
       calls.writes.push(`start:${role}`)
       return { mutate: calls.started, isPending: false, isError: false }
@@ -159,5 +164,31 @@ describe('Messages', () => {
     render(<MessagesPage />)
     await screen.findAllByText('Period 1, today.')
     expect(screen.queryByRole('button', { name: /Write to the office/ })).toBeNull()
+  })
+
+  it('lets a principal open Supervised and no teacher', async () => {
+    state.role = 'principal'
+    state.search = { view: 'supervised' }
+    render(<MessagesPage />)
+    expect(await screen.findByText('Brenda Cooper')).toBeTruthy()
+    expect(screen.queryByRole('textbox')).toBeNull()
+
+    cleanup()
+    state.role = 'teacher'
+    calls.reads.length = 0
+    render(<MessagesPage />)
+    await screen.findByRole('heading', { level: 1 })
+    expect(calls.reads).not.toContain('supervised')
+  })
+
+  it('starts a conversation with a picked colleague', async () => {
+    state.role = 'teacher'
+    state.search = { view: 'colleagues' }
+    render(<MessagesPage />)
+    fireEvent.click((await screen.findAllByRole('button', { name: 'New conversation' }))[0])
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Karen Price' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'First message' }), { target: { value: 'Can you cover period 4?' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Message Karen' }))
+    expect(calls.started).toHaveBeenCalledWith(expect.objectContaining({ kind: 'direct', parties: [{ kind: 'staff', id: 't2' }], text: 'Can you cover period 4?' }), expect.anything())
   })
 })

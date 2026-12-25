@@ -77,5 +77,25 @@
   "notSent": "It didn’t send.",
   "tryAgain": "Try again",
   "childrenFailed": "Couldn’t load your children",
-  "noChildren": "No child is linked to your account at this school"
+  "noChildren": "No child is linked to your account at this school",
+  "supervised": "Supervised",
+  "supervisedEmpty": {
+    "title": "No conversations to read yet",
+    "body": "When teachers and families or students write to each other, their conversations appear here, read only."
+  },
+  "supervisedSummary": "Teachers with families and students · read only · as of {{time}}",
+  "supervisedSummaryShort": "Read only",
+  "findSupervised": "Find a teacher, family or student",
+  "with": "With {{name}}",
+  "between": "{{a}} and {{b}}",
+  "pick": "Choose a conversation",
+  "recorded": "Read only. The school records that you opened this conversation, and when.",
+  "supervisedFoot": "You can read this conversation. Only {{a}} and {{b}} write in it.",
+  "newConversation": "New conversation",
+  "findPerson": "Find a person",
+  "groupName": "Group name",
+  "firstMessage": "First message",
+  "startGroup": "Start the group with {{count}}",
+  "messageOne": "Message {{name}}",
+  "send": "Send"
 }
