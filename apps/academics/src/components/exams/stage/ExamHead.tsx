@@ -31,7 +31,7 @@ export function Title({ title, sub }: { title: string; sub: string }) {
     return () => handle.release()
   }, [phone, title])
   return (
-    <div className="mb-4 [[data-device=phone]_&]:pt-[calc(var(--safe-top)+8px)]">
+    <div className={phone ? 'mb-4 pt-[calc(var(--safe-top)+8px)]' : 'mb-4'}>
       <h1 className="large-title m-0 text-text-primary">{title}</h1>
       {sub ? <p className="mb-0 mt-2 text-phone-subhead text-text-secondary">{sub}</p> : null}
     </div>
