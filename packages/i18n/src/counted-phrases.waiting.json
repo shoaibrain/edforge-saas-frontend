@@ -2,6 +2,8 @@
   "about": "Counted phrases that still have no singular form, by why. A new phrase does not belong here: give it a `_one` key. Take a line out when its form is added.",
   "neverOne: the code shows these only for two or more, or the number is a fixed limit or step": [
     "common:bsDatePicker.errors.day",
+    "people:leaveBoard.record.sumDays",
+    "people:leaveBoard.studentRecord.tooLong",
     "dashboard:phone.schools.showAll",
     "dashboard:phone.schools.figuresFirst",
     "dashboard:todayWide.paymentsLatest",
