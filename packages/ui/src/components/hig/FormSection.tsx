@@ -219,7 +219,7 @@ export function StickySaveBar({
       style={pillPlace(device, edges, lift)}
       className={cn(
         'ef-glass fixed z-20 flex flex-wrap items-center gap-x-2.5 gap-y-2 p-2',
-        desktop ? 'rounded-[var(--radius-lg)]' : 'rounded-full',
+        desktop ? 'rounded-[var(--radius-lg)]' : device === 'phone' && leading ? 'rounded-[2rem]' : 'rounded-full',
         className,
       )}
     >
@@ -238,7 +238,7 @@ export function StickySaveBar({
           )}
         </div>
       )}
-      <div className={cn('flex min-w-0 items-center gap-2', summary || status ? 'flex-none' : 'flex-1')}>
+      <div className={cn('flex min-w-0 items-center gap-2', 'flex-wrap justify-end', summary || status ? 'max-w-full flex-none' : 'flex-1')}>
         {leading}
         {secondary && (
           <Button variant="ghost" size="lg" onClick={secondary.onPress} className="flex-none px-3">
@@ -254,7 +254,7 @@ export function StickySaveBar({
           disabled={primary.disabled}
           isLoading={primary.busy}
           aria-describedby={[status ? statusId : '', primary.describedBy ?? ''].filter(Boolean).join(' ') || undefined}
-          className={cn('min-w-0 flex-1 px-5.5 text-base md:min-w-44', desktop ? 'min-h-11 rounded-[var(--radius-md)]' : 'min-h-12 rounded-full')}
+          className={cn('min-w-0 flex-auto px-5.5 text-base md:min-w-44', desktop ? 'min-h-11 rounded-[var(--radius-md)]' : 'min-h-12 rounded-full')}
         >
           {primary.busy && primary.busyLabel ? primary.busyLabel : primary.label}
         </Button>
