@@ -34,7 +34,7 @@ test.describe('Role-flavored home — Student', () => {
     await expect(links).toHaveText(['Today', 'Calendar', 'Settings'])
   })
 
-  test('a student’s day: Today, then their attendance and grades', async ({ page }) => {
+  test('a student’s day: Today, then their attendance and grades from Latest scores', async ({ page }) => {
     await mockFamilyDay(page)
     await page.goto('/home')
     const main = page.getByRole('main')
@@ -42,11 +42,10 @@ test.describe('Role-flavored home — Student', () => {
     await expect(main.getByRole('region', { name: 'Your day' }).getByRole('link', { name: /Period 2 Mathematics Room 8/ })).toBeVisible()
     await expect(main.getByRole('region', { name: 'Coming up' }).getByRole('link', { name: /Algebra worksheet/ })).toBeVisible()
 
-    await main.getByRole('link', { name: /Your attendance and grades/ }).click()
+    await main.getByRole('region', { name: 'Latest scores' }).getByRole('link', { name: 'See all' }).click()
     await expect(page).toHaveURL(/\/student-portal$/)
     await expect(main.getByRole('heading', { level: 1, name: 'Hi, Aarav.' })).toBeVisible()
-    await expect(main.getByRole('status', { name: 'GPA: 3.60' })).toBeVisible()
-    await expect(main.getByRole('status', { name: 'Attendance: 94%' })).toBeVisible()
+    await expect(main.getByRole('region', { name: 'Your record' })).toContainText(/GPA\s*3\.60.*Attendance\s*94%/)
   })
 })
 
@@ -71,7 +70,7 @@ test.describe('Role-flavored home — Parent', () => {
     await expect(child.getByText('NPR 5,000 due')).toBeVisible()
 
     await child.getByRole('link', { name: 'See fees' }).click()
-    await expect(page).toHaveURL(/\/parent-portal\/fees$/)
+    await expect(page).toHaveURL(/\/parent-portal\/fees\?child=stu-aarav$/)
     await expect(main.getByRole('heading', { name: 'Fee Payments' })).toBeVisible()
 
     await main.getByRole('button', { name: /INV-2083-0007/ }).click()

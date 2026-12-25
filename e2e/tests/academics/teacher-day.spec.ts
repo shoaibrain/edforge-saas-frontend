@@ -61,7 +61,8 @@ async function mockTeacherWrites(page: Page) {
 async function openClassFromToday(page: Page) {
   await page.goto('/home')
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
-  await page.getByRole('link', { name: 'Classes', exact: true }).click()
+  // The link's name also carries the number of classes that need the teacher.
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Classes/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Your classes' })).toBeVisible()
   await page.getByRole('link', { name: /^Your class .*3 students/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: /Grade 9 Math/ })).toBeVisible()
@@ -89,8 +90,7 @@ test.describe("A teacher's day", () => {
     await page.getByRole('radiogroup', { name: 'Attendance for Bhavna Poudel' }).getByRole('radio', { name: 'Absent' }).click()
     await expect(page.getByText('2 present · 1 absent · 0 late')).toBeVisible()
     // An absence is saved only once it has a reason.
-    await page.getByRole('button', { name: 'Reason for Bhavna Poudel' }).click()
-    await page.getByRole('option', { name: 'Medical' }).click()
+    await page.getByRole('combobox', { name: 'Reason for Bhavna Poudel' }).selectOption({ label: 'Medical' })
     await page.getByRole('button', { name: 'Save attendance' }).click()
 
     await expect.poll(() => rolls.length).toBe(1)
