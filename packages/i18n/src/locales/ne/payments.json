@@ -441,6 +441,7 @@
         "phone": "फोन",
         "email": "इमेल",
         "family": "परिवार",
+        "notShown": "देखाइएको छैन",
         "notRecorded": "रेकर्ड गरिएको छैन",
         "notLinked": "जोडिएको छैन",
         "linked": "जोडिएको"
