@@ -21,10 +21,8 @@ import {
   createCourse,
   updateCourse,
   parseApiError,
-  type CourseResponseDto,
-  type CourseListResponseDto,
-  type CreateCourseDto,
 } from '../services/academics.service'
+import type { CourseListResponseDto, CourseResponseDto, CreateCourseDto } from '@aibrains/shared-types'
 import type { CourseListFilter, CourseWave1, UpdateCourseBody } from '../types/wave1'
 import { courseRefusalText } from '../lib/course-rule-messages'
 import { standardsRefusalText } from '../lib/standards-refusals'
