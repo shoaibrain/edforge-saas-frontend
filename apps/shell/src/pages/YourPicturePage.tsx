@@ -31,6 +31,12 @@ const FACTS = [
   ['takeOff', Undo2],
 ] as const
 
+/** The v2 page margins, on iPad and desktop. A phone's margins are MobilePageFrame's own. */
+function WideMargins() {
+  useFramePage()
+  return null
+}
+
 export default function YourPicturePage() {
   const { t } = useTranslation('settings')
   const { t: tc } = useTranslation('common')
@@ -41,7 +47,6 @@ export default function YourPicturePage() {
   const { studentId, studentProfile } = useStudentIdentity()
   const queryClient = useQueryClient()
   const input = useRef<HTMLInputElement>(null)
-  useFramePage()
 
   const key = ['own-picture', schoolId, studentId]
   const picture = useQuery({
@@ -79,17 +84,24 @@ export default function YourPicturePage() {
       chrome="pushed"
       title={title}
       back={{ label: t('yourPicture.back'), href: '/home' }}
-      primaryAction={{ label: add, icon: ImagePlus, onPress: choose, enabled: ready }}
-      desktopHeader={<PageTitle title={title} />}
+      // iPad and desktop carry the button on the page; only the phone's dock holds it.
+      primaryAction={phone ? { label: add, icon: ImagePlus, onPress: choose, enabled: ready } : undefined}
+      desktopHeader={
+        <>
+          <WideMargins />
+          <PageTitle title={title} />
+        </>
+      }
       state={gate === 'loading' ? 'loading' : 'ready'}
     >
-      <div className="mx-auto mt-4 max-w-115 px-4 text-center">
-        <Avatar decorative shape="circle" src={picture.data?.downloadUrl} name={name} className="mx-auto h-32 w-32 text-3xl" />
+      <div className="mx-auto mt-4 max-w-115 text-center">
+        <Avatar decorative shape="circle" src={picture.data?.downloadUrl} name={name} className="mx-auto h-32 w-32 text-5xl" />
         {fromSchool && <p className="mb-0 mt-3 text-footnote leading-4.5 text-text-secondary">{t('yourPicture.schoolShows')}</p>}
-        <p className="ef-display mx-auto mb-0 mt-4.5 max-w-[30ch] text-xl font-semibold leading-6.5">{t('yourPicture.lead')}</p>
+        <p className="ef-display mx-auto mb-0 mt-4.5 max-w-[30ch] text-xl font-semibold leading-6.5 text-text-primary">{t('yourPicture.lead')}</p>
         {!phone && (
           <div className="mt-5 flex justify-center">
-            <Button leftIcon={<ImagePlus className="h-4 w-4" aria-hidden="true" />} onClick={choose} isLoading={send.isPending} disabled={!ready}>
+            <Button variant="filled" className="touch:h-11 touch:text-base" onClick={choose} isLoading={send.isPending} disabled={!ready}>
+              <ImagePlus className="h-4 w-4" aria-hidden="true" />
               {add}
             </Button>
           </div>
@@ -109,6 +121,7 @@ export default function YourPicturePage() {
         accept={PHOTO_TYPES.join(',')}
         className="sr-only"
         tabIndex={-1}
+        aria-hidden="true"
         aria-label={add}
         onChange={(e) => {
           const file = e.target.files?.[0]
