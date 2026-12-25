@@ -22,10 +22,10 @@ export interface GradeFeesProps {
 }
 
 /** The fees a grade is billed today: retired ones and test records are not a price. */
-export const feesOfGrade = (entries: readonly CatalogEntry[], grade: string) =>
+const feesOfGrade = (entries: readonly CatalogEntry[], grade: string) =>
   entries.filter((e) => e.fee.isActive && e.standing !== 'test' && appliesToGrade(e.fee, grade))
 
-export const monthlyTuition = (entries: readonly CatalogEntry[], grade: string) =>
+const monthlyTuition = (entries: readonly CatalogEntry[], grade: string) =>
   roundMoney(feesOfGrade(entries, grade).reduce((n, e) => (e.fee.feeType === 'tuition' && e.fee.frequency === 'monthly' ? n + perBill(e.fee) : n), 0))
 
 const CARD = 'overflow-hidden rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))]'
