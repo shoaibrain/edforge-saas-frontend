@@ -128,6 +128,13 @@ describe('Drive mode', () => {
     expect(await screen.findByRole('link', { name: 'Call the transport desk' })).toHaveAttribute('href', 'tel:5550102000')
   })
 
+  it('a trips read that answers without a list does not break the page', () => {
+    drive.value = state()
+    crew.value = { state: 'ready', data: {} as { items: object[] } }
+    renderPage()
+    expect(screen.getByRole('button', { name: 'Start trip' })).toBeEnabled()
+  })
+
   it('Start trip asks for the location agreement the first time, then starts', async () => {
     const s = state({ granted: false })
     drive.value = s

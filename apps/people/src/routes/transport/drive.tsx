@@ -80,7 +80,7 @@ function DrivePage() {
     queryKey: schoolProfileKey(schoolId),
     queryFn: () => apiGet<SchoolPhones>(`/schools/${schoolId}`),
     // Also before the trip when no helper is assigned: the desk is the one thing to do then.
-    enabled: !!schoolId && (!!drive.run || (trips.state === 'ready' && !!trips.data?.items.some((r) => (r as { aideMissing?: boolean }).aideMissing))),
+    enabled: !!schoolId && (!!drive.run || (trips.state === 'ready' && !!trips.data?.items?.some((r) => (r as { aideMissing?: boolean }).aideMissing))),
     staleTime: 5 * 60 * 1000,
   })
   const help = schoolPhone(profile.data)
@@ -175,7 +175,7 @@ function DrivePage() {
   if (!running) {
     const first = ordered[0]
     const leaves = ordered.map(timeAt).find(Boolean)
-    const crew = trips.state === 'ready' ? trips.data?.items.find((r) => r.routeId === route.routeId) : undefined
+    const crew = trips.state === 'ready' ? trips.data?.items?.find((r) => r.routeId === route.routeId) : undefined
     const { rules, aideMissing, aideFirstName: helper } = (crew ?? {}) as { rules?: { busAideRequired?: boolean }; aideMissing?: boolean; aideFirstName?: string }
     const noHelper = !!rules?.busAideRequired && !!aideMissing
     const askHelper = !!rules?.busAideRequired && !aideMissing && aboard !== route.routeId
