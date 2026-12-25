@@ -466,6 +466,9 @@ function SendReminders({ schoolId, studentIds, families, online }: { schoolId: s
         body={k('confirmBody', { count: studentIds.length })}
         confirmLabel={k('sendReminders', { count: families })}
         busy={send.isPending}
+        // A send tapped offline would wait and go by itself on reconnect.
+        confirmDisabled={!online}
+        progress={online ? undefined : k('sendNeedsConnection')}
         error={send.isError ? k('sendFailed') : undefined}
         onCancel={() => { send.reset(); setAsking(false) }}
         onConfirm={() =>

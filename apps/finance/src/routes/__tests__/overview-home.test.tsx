@@ -214,6 +214,24 @@ describe('Finance overview', () => {
     await waitFor(() => expect(h.apiPost).toHaveBeenCalledWith('/finance/schools/s/fee-reminders', expect.objectContaining({ studentIds: ['1', '2'] }), expect.anything()))
   })
 
+  it('turns the open confirm off when the connection drops, so no send waits for it to come back', async () => {
+    h.remind = true
+    const view = open()
+    fireEvent.click(await screen.findByRole('button', { name: 'Send 2 reminders' }))
+    const sheet = await screen.findByRole('alertdialog')
+    h.online = false
+    onlineManager.setOnline(false)
+    view.again()
+    const confirm = within(sheet).getByRole('button', { name: 'Send 2 reminders' })
+    expect(confirm).toBeDisabled()
+    expect(sheet).toHaveTextContent('No internet. Sending reminders needs a connection.')
+    expect(within(sheet).getByRole('button', { name: 'Cancel' })).toBeEnabled()
+    fireEvent.click(confirm)
+    onlineManager.setOnline(true)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(h.apiPost).not.toHaveBeenCalled()
+  })
+
   it('shows Getting started when nothing is set up or billed', async () => {
     h.personas = ['admin']
     reads.year = summary({ totalInvoiced: 0, totalCollected: 0, outstanding: 0, agingReport: [], cashToday: undefined })
