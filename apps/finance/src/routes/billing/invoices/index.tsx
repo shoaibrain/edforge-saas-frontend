@@ -145,7 +145,7 @@ function DesktopInvoices() {
   const money = (amount: number) => (ready ? formatWhole(amount) : '—')
   const short = (amount: number) => (ready ? formatCompact(amount) : '—')
   // A search finds nothing this year: look in every year.
-  const lookElsewhere = !search.agreementChainId && searching && !!year?.name && !invoicesQuery.isLoading && !invoicesQuery.error && !invoicesQuery.hasMore && invoicesQuery.items.length === 0
+  const lookElsewhere = !search.agreementChainId && searching && !!year?.name && !invoicesQuery.isLoading && !invoicesQuery.isSettling && !invoicesQuery.error && !invoicesQuery.hasMore && invoicesQuery.items.length === 0
   const serverQuery = useInvoicesInfinite(schoolId, { search: query }, { limit: PAGE, enabled: lookElsewhere })
   const termsQuery = useGradingPeriods(schoolId, year?.yearId)
   const structures = useFeeStructures(schoolId).data
@@ -157,9 +157,11 @@ function DesktopInvoices() {
   // The server filters by the month; the loaded rows are not narrowed by it again.
   const effective: InvoicesSearch = useMemo(() => ({ ...search, month: 'all' }), [search])
   const signals = useMemo(() => invoiceSignals(allInvoices, onceFees), [allInvoices, onceFees])
+  // While a new search loads the rows are the last answer's, so the new words don't narrow them yet.
+  const settling = !!invoicesQuery.isSettling
   const view = useMemo(
-    () => buildInvoicesView({ invoices: allInvoices, months: [], search: effective, view: 'due', calendar, schoolToday, signals }),
-    [allInvoices, effective, calendar, schoolToday, signals],
+    () => buildInvoicesView({ invoices: allInvoices, months: [], search: settling ? { ...effective, q: undefined } : effective, view: 'due', calendar, schoolToday, signals }),
+    [allInvoices, effective, settling, calendar, schoolToday, signals],
   )
   const more = invoicesQuery.hasMore
   // Narrowed past what the server filters (a term, a To do flag): only the loaded rows are looked at.
@@ -202,7 +204,7 @@ function DesktopInvoices() {
     </Button>
   )
   const footer =
-    allInvoices.length === 0 ? null : more ? (
+    allInvoices.length === 0 || settling ? null : more ? (
       <span className="flex flex-wrap items-center justify-between gap-3">
         <span>{narrowedHere ? k('phone.filteredLoaded', { loaded: allInvoices.length }) : k('footer.loaded', { count: allInvoices.length })}</span>
         {loadMore}
@@ -268,7 +270,8 @@ function DesktopInvoices() {
     { id: 'export', label: k('selection.exportRows'), applicableIds: [...picked], onAction: () => exportRows(pickedRows) },
   ]
 
-  if (yearsQuery.isError) {
+  /* Offline, a first read waits with no data and no error: that is not an empty school. */
+  if (yearsQuery.isError || (yearsQuery.fetchStatus === 'paused' && !yearsQuery.data)) {
     return (
       <div className="p-6">
         <PageHero variant="page" title={t('invoices.title')} />
@@ -366,7 +369,6 @@ function DesktopInvoices() {
                   placeholder={k('toolbar.search')}
                   search={effective.q ?? ''}
                   onSearch={(q) => set({ q: q || undefined, sel: undefined, chip: undefined, status: undefined })}
-                  debounceMs={0}
                   minChars={1}
                   chips={[]}
                   onRemoveChip={() => undefined}

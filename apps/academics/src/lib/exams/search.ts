@@ -33,6 +33,8 @@ export interface ExamsSearch {
   size?: number
   /** The phone list's filters (`encodeFilters`). */
   filters?: string
+  /** `table` opens the earlier desktop table, for the jobs the new list doesn't have yet. */
+  view?: 'table'
 }
 
 export function validateExamsSearch(s: Record<string, unknown>): ExamsSearch {
@@ -49,6 +51,7 @@ export function validateExamsSearch(s: Record<string, unknown>): ExamsSearch {
     page: int(s.page, 1, 10_000),
     size: pick(String(s.size ?? ''), ['25', '50', '100'] as const) ? Number(s.size) : undefined,
     filters: str(s.filters, 500),
+    view: pick(s.view, ['table'] as const),
   }
 }
 
