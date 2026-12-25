@@ -8,7 +8,7 @@ import {
   emptyDraft,
   enrollmentPayload,
   findFamilies,
-  guardiansFromSibling,
+  familyContactGuardian, guardiansFromSibling,
   openDuplicates,
   parentsFromGuardians,
   studentPayload,
@@ -104,7 +104,7 @@ describe('family search', () => {
     expect(hits[0].guardians).toHaveLength(1)
   })
   it('carries guardians over, primary first', () => {
-    const g = guardiansFromSibling([{ firstName: 'Sabina', lastName: 'Shrestha', relationship: 'mother' }, { firstName: 'Ram', lastName: 'Shrestha', relationship: 'father', isPrimary: true, phone: '980' }])
+    const g = guardiansFromSibling([{ firstName: 'Sabina', lastName: 'Shrestha', relationship: 'mother', canPickup: true }, { firstName: 'Ram', lastName: 'Shrestha', relationship: 'father', canPickup: true, isPrimary: true, phone: '980' }])
     expect(g.map((x) => [x.firstName, x.isPrimary, x.fromFamily])).toEqual([['Sabina', false, true], ['Ram', true, true]])
   })
 })
@@ -146,8 +146,8 @@ describe('admission body', () => {
 describe('carried family', () => {
   it('asks for a phone for guardians carried over without one, and reads the parents from them', () => {
     const carried = guardiansFromSibling([
-      { firstName: 'Aliman', lastName: 'Ansel', relationship: 'father', isPrimary: true },
-      { firstName: 'Aasna', lastName: 'Kent', relationship: 'mother', phone: '9841000000' },
+      { firstName: 'Aliman', lastName: 'Ansel', relationship: 'father', canPickup: true, isPrimary: true },
+      { firstName: 'Aasna', lastName: 'Kent', relationship: 'mother', canPickup: true, phone: '9841000000' },
     ])
     expect(carried.map((g) => [g.firstName, g.askPhone, g.isPrimary])).toEqual([['Aliman', true, true], ['Aasna', false, false]])
     expect(parentsFromGuardians(carried)).toEqual({ fatherName: 'Aliman Ansel', motherName: 'Aasna Kent' })
@@ -184,5 +184,19 @@ describe('sibling guardian fields', () => {
     const carried = guardiansFromSibling([mother, { firstName: 'Ram', lastName: 'Shrestha', relationship: 'father', canPickup: false, contactRestricted: true }]).map((g) => (g.relationship === 'father' ? { ...g, include: false } : g))
     const guardians = studentPayload({ draft: draft({ guardians: carried, fatherName: 'Ram Shrestha' }), schoolId: 'sch' }).guardians as Record<string, unknown>[]
     expect(guardians.find((g) => g.relationship === 'father')).toMatchObject({ contactRestricted: true, canPickup: false })
+  })
+})
+
+describe('a sibling’s guardian marked no contact', () => {
+  const father = { firstName: 'Ram', lastName: 'Shrestha', relationship: 'father', isPrimary: true, canPickup: true, phone: '9801112223', contactRestricted: true }
+  const mother = { firstName: 'Sabina', lastName: 'Shrestha', relationship: 'mother', canPickup: true, phone: '9801112224' }
+
+  it('is not made primary, and no new family is reached through them', () => {
+    const carried = guardiansFromSibling([father, mother])
+    expect(carried.map((g) => g.isPrimary)).toEqual([false, true])
+    expect(familyContactGuardian(carried)?.firstName).toBe('Sabina')
+    const only = guardiansFromSibling([father])
+    expect(only[0]!.isPrimary).toBe(false)
+    expect(familyContactGuardian(only)).toBeUndefined()
   })
 })
