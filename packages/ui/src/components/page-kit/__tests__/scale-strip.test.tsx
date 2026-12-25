@@ -4,7 +4,7 @@
  * (one row per grade, one square per classroom, least taken first).
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { i18n, initI18n } from '@edforge/i18n'
 import { SCALE_TILE_LIMIT, ScaleStrip, scaleCounts, type ScaleRoom } from '../ScaleStrip'
 import { expectAccessible } from './a11y-check'
@@ -14,6 +14,7 @@ beforeAll(async () => {
 })
 
 afterEach(async () => {
+  cleanup()
   if (i18n.language !== 'en') await i18n.changeLanguage('en')
 })
 
