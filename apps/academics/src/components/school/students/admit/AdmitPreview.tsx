@@ -31,6 +31,21 @@ export function AdmitRow({ lead, title, detail }: { lead: ReactNode; title: stri
   )
 }
 
+/** Money's blue tile, as the drawing leads the invoice row. */
+export function InvoiceTile() {
+  return (
+    <span
+      aria-hidden="true"
+      className={
+        /* allow-hardcoded-color: white icon on the saturated area tile in both themes */
+        'grid h-8 w-8 place-items-center rounded-[var(--radius-md)] bg-[rgb(var(--area-finance-tile))] text-white'
+      }
+    >
+      <Wallet className="h-4 w-4" />
+    </span>
+  )
+}
+
 export function AdmitPreview({
   schoolId,
   brand,
@@ -41,6 +56,7 @@ export function AdmitPreview({
   contact,
   section,
   linkedTo,
+  linkedTitle,
   phoneShown,
   checks,
   invoice,
@@ -55,6 +71,7 @@ export function AdmitPreview({
   contact: string | null
   section: SectionResponseDto | undefined
   linkedTo: string | null
+  linkedTitle: string | null
   phoneShown: string
   checks: TaskCheck[]
   invoice: { title: string; detail?: string }
@@ -102,10 +119,10 @@ export function AdmitPreview({
       <div className="overflow-hidden rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))]">
         <AdmitRow
           lead={<Avatar personKind="student" name={linkedTo ?? name} size="md" />}
-          title={linkedTo ? t('school.students.admit.linkedWith', { name: linkedTo }) : t('school.students.admit.noFamily')}
+          title={linkedTitle ?? t('school.students.admit.noFamily')}
           detail={linkedTo ? t('school.students.admit.linkedDetail') : t('school.students.admit.noFamilyDetail')}
         />
-        <AdmitRow lead={<Wallet className="h-5 w-5 text-[rgb(var(--tint))]" aria-hidden="true" />} title={invoice.title} detail={invoice.detail} />
+        <AdmitRow lead={<InvoiceTile />} title={invoice.title} detail={invoice.detail} />
       </div>
       {checks.length > 0 && <TaskChecks title={t('school.students.admit.checked')} checks={checks} />}
     </div>

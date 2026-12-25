@@ -6348,11 +6348,14 @@
           "noOther": "No other {{name}} born {{born}}",
           "against_one": "Checked against {{count}} student",
           "against_other": "Checked against {{count}} students",
-          "age_one": "{{count}} year old today",
-          "age_other": "{{count}} years old today",
+          "age_one": "{{count}} year old on the first day of term",
+          "age_other": "{{count}} years old on the first day of term",
           "fits": "Joining {{grade}}",
           "older": "Older than usual for {{grade}}",
-          "younger": "Younger than usual for {{grade}}"
+          "younger": "Younger than usual for {{grade}}",
+          "childrenHere_one": "{{count}} child here already",
+          "childrenHere_other": "{{count}} children here already",
+          "fitsAfter": "Fits {{grade}} after {{passed}} passed"
         },
         "next": {
           "family": "Next: the family",
@@ -6382,7 +6385,12 @@
         "brotherOf": "{{name}}'s brother",
         "sisterOf": "{{name}}'s sister",
         "homeroom": "{{name}}, homeroom teacher",
-        "afterThis": "{{taken}} of {{cap}} after this"
+        "afterThis": "{{taken}} of {{cap}} after this",
+        "ageAtStart_one": "{{count}} year old on the first day of term.",
+        "ageAtStart_other": "{{count}} years old on the first day of term.",
+        "fromSchool": "from {{school}}",
+        "gradePassed": "{{grade}} passed",
+        "linkedWithClass": "Linked with {{name}}, {{section}}"
       }
     },
     "promotionRules": {

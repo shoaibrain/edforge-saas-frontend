@@ -11,7 +11,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { AlertTriangle, Camera, Printer, UserPlus, Wallet } from 'lucide-react'
+import { AlertTriangle, Camera, Printer, UserPlus } from 'lucide-react'
 import {
   Avatar,
   Button,
@@ -47,7 +47,7 @@ import { useCurrentAcademicYear, useGradingPeriods, useSchoolProfile } from '../
 import { useAllSchoolSections } from '../../../hooks/useSections'
 import { admissionChecks, canSavePending, openDuplicates } from '../../../lib/school/admission'
 import { ageOn } from '../../../lib/school/students'
-import { pickTerm } from '../../../lib/progress'
+import { periodId, pickTerm } from '../../../lib/progress'
 import { gradeName } from '../curriculum/labels'
 import { ScreenNoAccess } from '../../common/ScreenNoAccess'
 import { useStudentsData } from './useStudentsData'
@@ -58,7 +58,7 @@ import { digits } from './admit/usePhoneMatch'
 import { ChildStep } from './admit/ChildStep'
 import { ClassStep } from './admit/ClassStep'
 import { PapersStep, HealthStep, ServicesStep } from './admit/ExtraSteps'
-import { AdmitPreview, AdmitRow, checkLead, idCardFields } from './admit/AdmitPreview'
+import { AdmitPreview, AdmitRow, InvoiceTile, checkLead, idCardFields } from './admit/AdmitPreview'
 import { classCode, openSeats, registerSections } from './admit/classes'
 import type { StudentDocumentType } from '../../../types/wave1'
 
@@ -73,7 +73,7 @@ export function AddStudentPage() {
 }
 
 function AdmitTask({ schoolId }: { schoolId: string }) {
-  const { t, formatDate } = useAcademicsI18n()
+  const { t, formatDate, i18n } = useAcademicsI18n()
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as { finish?: string; sibling?: string }
   const data = useStudentsData(schoolId)
@@ -166,21 +166,43 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
     if (form.sectionId) setOpened(null)
   }, [form.sectionId])
 
-  const checks = admissionChecks(draft, { today: data.today, yearStart: year?.startDate, yearEnd: year?.endDate, duplicates: form.duplicates, finishing: !!search.finish })
+  const termId = periods.data && pickTerm(periods.data, data.today)
+  const term = periods.data?.find((p) => periodId(p) === termId)
+  const ageDay = (term?.startDate ?? year?.startDate ?? data.today).slice(0, 10)
+  const checks = admissionChecks(draft, { today: data.today, yearStart: year?.startDate, yearEnd: year?.endDate, ageDay, duplicates: form.duplicates, finishing: !!search.finish })
   const open = openDuplicates(form.duplicates, draft)
   const duplicateOpen = !search.finish && open.current.length + open.left.length > 0
-  const age = ageOn(draft.dateOfBirth || undefined, data.today)
+  const age = ageOn(draft.dateOfBirth || undefined, ageDay)
   const name = `${draft.firstName} ${draft.lastName}`.trim()
   const first = form.preferredName.trim() || draft.firstName.trim() || t('school.students.admit.theChild')
   const born = draft.dateOfBirth ? formatDate(new Date(`${draft.dateOfBirth.slice(0, 10)}T12:00:00Z`), { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : ''
   const primary = draft.guardians.find((g) => g.isPrimary && g.firstName)
-  const contact = primary ? `${primary.firstName} ${primary.lastName}, ${t(`school.students.relationship.${primary.relationship}`)}` : null
+  const lower = (words: string) => words.toLocaleLowerCase(i18n.language)
+  const contact = primary ? `${primary.firstName} ${primary.lastName}, ${lower(t(`school.students.relationship.${primary.relationship}`))}` : null
   const phoneShown = !form.withheld(phone) ? phone : primary && !form.withheld(primary.phone) ? primary.phone : ''
   const linkedChild = draft.siblingId && !parentsMissing ? form.siblingData ?? data.students.find((s) => s.studentId === draft.siblingId) : undefined
   const linkedTo = linkedChild ? `${linkedChild.firstName} ${linkedChild.lastName}` : null
+  /** The register class of a child already here ("8 B"), when the reader may see classes. */
+  const classOfStudent = (studentId: string, grade?: string) => {
+    const ids = data.classroomsOf.get(studentId)?.map((c) => c.sectionId) ?? []
+    return grade ? registerSections(allSections.sections, grade).find((x) => ids.includes(x.sectionId)) : undefined
+  }
+  const siblingClass = linkedChild ? classOfStudent(linkedChild.studentId, linkedChild.currentGradeLevel) : undefined
+  const linkedTitle = linkedTo
+    ? siblingClass
+      ? t('school.students.admit.linkedWithClass', { name: linkedTo, section: classCode(siblingClass) })
+      : t('school.students.admit.linkedWith', { name: linkedTo })
+    : null
+  const cameFrom = draft.joinedAs === 'transfer_in'
+    ? [
+        draft.previousSchool ? t('school.students.admit.fromSchool', { school: draft.previousSchool }) : null,
+        draft.lastGradePassed ? t('school.students.admit.gradePassed', { grade: gradeName(draft.lastGradePassed, t) }) : null,
+      ].filter(Boolean).join(', ')
+    : ''
   const brand = brandFromSchool(profile ?? { name: '' }, PAPER_INK)
 
   const ready = family && child && placed && !duplicateOpen && checks.every((c) => !c.blocking)
+  const canSaveLater = canSavePending(draft) && !form.busy && !parentsMissing && !finishMissing
   const blocked = !family
     ? t('school.students.admit.next.family')
     : !child
@@ -194,20 +216,18 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
             : null
 
   const sideChecks: TaskCheck[] = []
-  if (lookup.match) sideChecks.push({ id: 'family', lead: checkLead(false), title: t('school.students.admit.check.familyFound'), detail: [lookup.match.parent, lookup.match.restricted ? t('school.students.report.contactRestricted') : null].filter(Boolean).join(' · ') })
+  if (lookup.match) sideChecks.push({ id: 'family', lead: checkLead(false), title: t('school.students.admit.check.familyFound'), detail: [lookup.match.parent, t('school.students.admit.check.childrenHere', { count: lookup.match.children }), lookup.match.restricted ? t('school.students.report.contactRestricted') : null].filter(Boolean).join(' · ') })
   else sideChecks.push({ id: 'lookup', lead: checkLead(false), title: t('school.students.admit.check.lookup'), detail: t('school.students.admit.check.lookupDetail') })
   if (current !== 1 && form.duplicatesAsked && !duplicateOpen && !data.loading.roster)
     sideChecks.push({ id: 'duplicate', lead: checkLead(false), title: t('school.students.admit.check.noOther', { name, born }), detail: t('school.students.admit.check.against', { count: data.students.length }) })
   if (current !== 1 && age !== null && draft.gradeLevel)
   {
     const outlier = checks.find((c) => c.key === 'age')?.label
-    sideChecks.push({ id: 'age', lead: checkLead(false), title: t('school.students.admit.check.age', { count: age }), detail: t(`school.students.admit.check.${outlier ?? 'fits'}`, { grade: gradeName(draft.gradeLevel, t) }) })
+    sideChecks.push({ id: 'age', lead: checkLead(false), title: t('school.students.admit.check.age', { count: age }), detail: t(`school.students.admit.check.${outlier ?? (cameFrom && draft.lastGradePassed ? 'fitsAfter' : 'fits')}`, { grade: gradeName(draft.gradeLevel, t), passed: gradeName(draft.lastGradePassed, t) }) })
   }
 
-  const term = periods.data && pickTerm(periods.data, data.today)
-  const termName = periods.data?.find((p) => (p as { periodId?: string }).periodId === term)?.name
   const seats = openSeats(sections)
-  const sub = [termName, draft.gradeLevel && seats !== null ? t('school.students.admit.openSeats', { grade: gradeName(draft.gradeLevel, t), count: seats }) : null].filter(Boolean).join(' · ')
+  const sub = [term?.name, draft.gradeLevel && seats !== null ? t('school.students.admit.openSeats', { grade: gradeName(draft.gradeLevel, t), count: seats }) : null].filter(Boolean).join(' · ')
 
   const validity = year?.endDate
     ? t('school.students.admit.card.validUntil', { date: formatDate(new Date(`${year.endDate.slice(0, 10)}T12:00:00Z`), { month: 'short', year: 'numeric', timeZone: 'UTC' }) })
@@ -246,9 +266,9 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
         ? { id: 'seat', lead: <Avatar personKind="student" name={admitted.name} src={photoUrl ?? undefined} size="md" />, title: t('school.students.admit.seatTitle', { section: classCode(made) }), detail: [made.primaryTeacherName, made.locationRoomNumber ?? made.roomNumber].filter(Boolean).join(' · ') }
         : null,
       admitted.linkedTo
-        ? { id: 'family', lead: <Avatar personKind="student" name={admitted.linkedTo} size="md" />, title: t('school.students.admit.linkedWith', { name: admitted.linkedTo }), detail: t('school.students.admit.linkedDetail') }
+        ? { id: 'family', lead: <Avatar personKind="student" name={admitted.linkedTo} size="md" />, title: siblingClass ? t('school.students.admit.linkedWithClass', { name: admitted.linkedTo, section: classCode(siblingClass) }) : t('school.students.admit.linkedWith', { name: admitted.linkedTo }), detail: t('school.students.admit.linkedDetail') }
         : null,
-      fees.length ? { id: 'invoice', lead: <Wallet className="h-5 w-5 text-[rgb(var(--tint))]" aria-hidden="true" />, title: invoice.title, detail: invoice.detail } : null,
+      fees.length ? { id: 'invoice', lead: <InvoiceTile />, title: invoice.title, detail: invoice.detail } : null,
       recordsOwed
         ? { id: 'records', lead: <AlertTriangle className="h-5 w-5 text-[rgb(var(--state-warning-fg))]" aria-hidden="true" />, title: t('school.students.admit.done.recordsOwed'), detail: t('school.students.admit.done.recordsOwedDetail') }
         : null,
@@ -341,6 +361,7 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
       {(phoneLayout || touch) && sub && <p className="mt-0 mb-3 text-sm text-[rgb(var(--text-secondary))]">{sub}</p>}
       <TaskLayout
         side={
+          <>
           <AdmitPreview
             schoolId={schoolId}
             brand={brand}
@@ -351,18 +372,25 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
             contact={contact}
             section={section}
             linkedTo={linkedTo}
+            linkedTitle={linkedTitle}
             phoneShown={family ? phoneShown : ''}
             checks={phoneLayout ? [] : sideChecks}
             invoice={invoice}
             validity={validity}
           />
+          {phoneLayout && !search.finish && (
+            <div className="mt-2 flex justify-center">
+              <Button variant="plain" disabled={!canSaveLater} onClick={() => void form.saveForLater()}>{t('school.students.admit.later')}</Button>
+            </div>
+          )}
+          </>
         }
       >
-        {step(1, 'family', [contact, phoneShown, linkedTo ? t(`school.students.admit.${draft.gender === 'male' ? 'brotherOf' : draft.gender === 'female' ? 'sisterOf' : 'siblingOf'}`, { name: linkedTo }) : null].filter(Boolean).join(' · '), <FamilyStep form={form} match={lookup.match} failed={lookup.failed} />)}
+        {step(1, 'family', [contact, phoneShown, linkedTo ? t(`school.students.admit.${draft.gender === 'male' ? 'brotherOf' : draft.gender === 'female' ? 'sisterOf' : 'siblingOf'}`, { name: linkedTo }) : null].filter(Boolean).join(' · '), <FamilyStep form={form} match={lookup.match} failed={lookup.failed} classOf={classOfStudent} />)}
         {step(
           2,
           'child',
-          [name, draft.gender ? t(`school.students.admit.sex.${draft.gender}`) : null, age !== null ? t('school.students.admit.age', { count: age }) : null, draft.previousSchool || null].filter(Boolean).join(' · '),
+          [name, draft.gender ? lower(t(`school.students.admit.sex.${draft.gender}`)) : null, age !== null ? t('school.students.admit.age', { count: age }) : null, cameFrom || null].filter(Boolean).join(' · '),
           <>
             {docsOn && (
               <div className="flex items-center gap-4">
@@ -373,7 +401,7 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
                 <input id="admit-photo" type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) pickDoc('photo', f); e.target.value = '' }} />
               </div>
             )}
-            <ChildStep form={form} today={data.today} grades={grades} onReEnroll={(studentId, n) => setReEnrolling({ studentId, name: n })} />
+            <ChildStep form={form} today={data.today} ageDay={ageDay} grades={grades} onReEnroll={(studentId, n) => setReEnrolling({ studentId, name: n })} />
           </>,
         )}
         {step(3, 'class', classLine, <ClassStep form={form} grades={grades} sections={sections} seatsFailed={allSections.isError} onRetrySeats={allSections.retry} />)}
@@ -409,8 +437,8 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
         failed={form.refusal ? t('school.students.admit.failed', { name: first, reason: form.refusal }) : undefined}
         busy={form.busy ? t('school.students.admit.admitting') : undefined}
         wayOut={{ label: t('school.students.admit.cancel'), onPress: back.onPress }}
-        quiet={search.finish || phoneLayout ? undefined : { label: t('school.students.admit.later'), shortLabel: t('school.students.admit.laterShort'), enabled: canSavePending(draft) && !form.busy && !parentsMissing && !finishMissing, onPress: () => void form.saveForLater() }}
-        commit={{ label: t('school.students.admit.commit', { name: first }), onPress: () => void form.admit(form.finishStudent) }}
+        quiet={search.finish || phoneLayout ? undefined : { label: t('school.students.admit.later'), shortLabel: t('school.students.admit.laterShort'), enabled: canSaveLater, onPress: () => void form.saveForLater() }}
+        commit={{ label: t('school.students.admit.commit', { name: first }), icon: <UserPlus className="h-4 w-4 flex-none" aria-hidden="true" />, onPress: () => void form.admit(form.finishStudent) }}
       />
 
       {reEnrolling && year && (

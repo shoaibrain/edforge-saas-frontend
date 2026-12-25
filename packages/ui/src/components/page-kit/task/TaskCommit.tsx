@@ -26,6 +26,8 @@ export interface TaskCommitAction {
   label: string;
   /** A shorter name for a phone, where the foot has less room ("Draft"). */
   shortLabel?: string;
+  /** Drawn before the filled button's label; not while it saves or has failed. */
+  icon?: ReactNode;
   onPress: () => void;
   /** @default true */
   enabled?: boolean;
@@ -126,6 +128,7 @@ export function TaskCommit({
         tablet && "min-w-70 flex-initial basis-auto",
       )}
     >
+      {!busy && !failed && commit.icon}
       {busy ??
         (failed
           ? t("tryAgain", { defaultValue: "Try again" })

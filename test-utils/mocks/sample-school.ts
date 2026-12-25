@@ -522,6 +522,20 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     }),
     http.get(`${A}/schools/:schoolId/families`, ({ request }) => HttpResponse.json(page(SAMPLE.families.map(familyListItem), new URL(request.url)))),
 
+    // Admit finds a family by the parent's mobile.
+    http.get(`${A}/schools/:schoolId/families/search`, ({ request }) => {
+      const q = (new URL(request.url).searchParams.get('q') ?? '').replace(/\D/g, '')
+      const items = SAMPLE.families.filter((f) => q.length >= 7 && f.guardians.some((g) => g.phone.replace(/\D/g, '').endsWith(q))).map((f) => {
+        const list = familyListItem(f)
+        return { family: list, children: list.children, guardians: f.guardians.map((g) => ({ ...g, students: f.studentIds.map((studentId) => ({ studentId, relationship: g.relation })) })), matchedOn: ['guardian_phone'] }
+      })
+      return HttpResponse.json({ items, hasMore: false, total: items.length })
+    }),
+    http.get(`${A}/students/:studentId/family`, ({ params }) => {
+      const f = SAMPLE.families.find((x) => x.studentIds.includes(params.studentId as string))
+      return HttpResponse.json({ family: f ? familyListItem(f) : null, siblings: [] })
+    }),
+
     // Residence: the school's own staff read it, never a family.
     http.get(`${A}/schools/:schoolId/residences`, () => (family ? refused('PERMISSION_DENIED') : HttpResponse.json(SAMPLE_RESIDENCES))),
     http.get(`${A}/schools/:schoolId/residences/:residenceId/occupancy`, ({ params, request }) => {

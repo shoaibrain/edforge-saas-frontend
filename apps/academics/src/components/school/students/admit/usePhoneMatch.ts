@@ -18,6 +18,8 @@ export interface PhoneMatch {
   relationship: string
   /** That parent is marked no contact. */
   restricted: boolean
+  /** Children of that family at school now. */
+  children: number
   child: { studentId: string; firstName: string; lastName: string; gradeLevel?: string }
 }
 
@@ -29,7 +31,7 @@ function phoneMatch(items: readonly FamilySearchItem[], phone: string): PhoneMat
     const parent = item.guardians.find((g) => digits(g.phone ?? '').endsWith(q.slice(-7))) ?? item.guardians[0]
     if (!child || !parent) continue
     const relationship = parent.students.find((s) => s.studentId === child.studentId)?.relationship ?? 'guardian'
-    return { parent: `${parent.firstName} ${parent.lastName}`, relationship, restricted: !!parent.contactRestricted, child }
+    return { parent: `${parent.firstName} ${parent.lastName}`, relationship, restricted: !!parent.contactRestricted, child, children: item.children.filter((c) => c.status !== 'withdrawn').length || 1 }
   }
   return null
 }

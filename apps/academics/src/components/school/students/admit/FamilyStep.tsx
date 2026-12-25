@@ -7,17 +7,19 @@ import { Link } from '@tanstack/react-router'
 import { Link2 } from 'lucide-react'
 import { Avatar, Button, Checkbox, Input, Segmented } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../../lib/i18n'
+import type { SectionResponseDto } from '@aibrains/shared-types'
 import { gradeName } from '../../curriculum/labels'
 import type { AdmitForm } from './useAdmitDraft'
 import { Field, Grid } from './fields'
 import { digits, type PhoneMatch } from './usePhoneMatch'
 
-export function FamilyStep({ form, match, failed }: { form: AdmitForm; match: PhoneMatch | null; failed: boolean }) {
+export function FamilyStep({ form, match, failed, classOf }: { form: AdmitForm; match: PhoneMatch | null; failed: boolean; classOf?: (studentId: string, grade?: string) => SectionResponseDto | undefined }) {
   const { t } = useAcademicsI18n()
   const { draft, set, unlink, phone, typeNumber, linked, setLinked, owner, setOwner } = form
   const first = draft.firstName.trim() || t('school.students.admit.theChild')
   // Opened from a sibling's record, a number that points at another child is not put to the office as a question.
   const named = match && linked !== 'different' && (!form.openedWithSibling || match.child.studentId === draft.siblingId)
+  const matchClass = match ? classOf?.(match.child.studentId, match.child.gradeLevel) : undefined
   const siblingName = form.siblingData?.firstName ?? ''
   const carried = linked === 'linked' && !!draft.siblingId && form.parents === 'read'
   /** A parent who comes with the family is read from their record, not typed over. */
@@ -35,7 +37,7 @@ export function FamilyStep({ form, match, failed }: { form: AdmitForm; match: Ph
             <div className="min-w-0 flex-1">
               <b className="block text-sm text-[rgb(var(--text-primary))]">{t('school.students.admit.numberIs', { name: match.parent })}</b>
               <span className="block text-phone-footnote text-[rgb(var(--text-secondary))]">
-                {t('school.students.admit.numberOf', { relationship: t(`school.students.relationship.${match.relationship}`), child: `${match.child.firstName} ${match.child.lastName}`, grade: match.child.gradeLevel ? gradeName(match.child.gradeLevel, t) : '' })}
+                {t('school.students.admit.numberOf', { relationship: t(`school.students.relationship.${match.relationship}`), child: `${match.child.firstName} ${match.child.lastName}`, grade: match.child.gradeLevel ? [gradeName(match.child.gradeLevel, t), matchClass?.sectionNumber].filter(Boolean).join(' ') : '' })}
               </span>
               {match.restricted && <span className="block text-phone-footnote font-semibold text-[rgb(var(--state-warning-fg))]">{t('school.students.report.contactRestricted')}</span>}
             </div>

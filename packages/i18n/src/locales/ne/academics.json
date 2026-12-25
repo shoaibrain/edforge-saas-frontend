@@ -6348,11 +6348,14 @@
           "noOther": "{{born}} मा जन्मेका अर्का {{name}} छैनन्",
           "against_one": "{{count}} विद्यार्थीसँग जाँचियो",
           "against_other": "{{count}} विद्यार्थीसँग जाँचियो",
-          "age_one": "आज {{count}} वर्ष",
-          "age_other": "आज {{count}} वर्ष",
+          "age_one": "सत्रको पहिलो दिन {{count}} वर्ष",
+          "age_other": "सत्रको पहिलो दिन {{count}} वर्ष",
           "fits": "{{grade}} मा भर्ना",
           "older": "{{grade}} का लागि सामान्यभन्दा ठूलो",
-          "younger": "{{grade}} का लागि सामान्यभन्दा सानो"
+          "younger": "{{grade}} का लागि सामान्यभन्दा सानो",
+          "childrenHere_one": "{{count}} बालबालिका यहाँ पहिले नै",
+          "childrenHere_other": "{{count}} बालबालिका यहाँ पहिले नै",
+          "fitsAfter": "{{passed}} उत्तीर्णपछि {{grade}} मिल्छ"
         },
         "next": {
           "family": "अब: परिवार",
@@ -6382,7 +6385,12 @@
         "brotherOf": "{{name}} को दाजुभाइ",
         "sisterOf": "{{name}} को दिदीबहिनी",
         "homeroom": "{{name}}, कक्षा शिक्षक",
-        "afterThis": "यसपछि {{cap}} मध्ये {{taken}}"
+        "afterThis": "यसपछि {{cap}} मध्ये {{taken}}",
+        "ageAtStart_one": "सत्रको पहिलो दिन {{count}} वर्ष।",
+        "ageAtStart_other": "सत्रको पहिलो दिन {{count}} वर्ष।",
+        "fromSchool": "{{school}} बाट",
+        "gradePassed": "{{grade}} उत्तीर्ण",
+        "linkedWithClass": "{{name}}, {{section}} सँग जोडियो"
       }
     },
     "promotionRules": {
