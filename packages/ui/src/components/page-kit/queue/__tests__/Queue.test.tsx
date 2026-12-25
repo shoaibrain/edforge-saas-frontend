@@ -30,7 +30,7 @@ describe('Queue layout', () => {
     const more = vi.fn()
     render(<Waiting onSelect={onSelect} more={more} />)
     const section = screen.getByRole('region', { name: /Waiting for you/ })
-    expect(within(section).getByRole('heading', { level: 2 }).textContent).toBe('Waiting for you2')
+    expect(within(section).getByRole('heading', { level: 2 }).textContent).toBe('Waiting for you 2')
     const open = within(section).getByRole('link', { name: /Angelina Turner/ })
     expect(open.getAttribute('aria-current')).toBe('true')
     fireEvent.click(within(section).getByRole('link', { name: /Richard Brennan/ }))
