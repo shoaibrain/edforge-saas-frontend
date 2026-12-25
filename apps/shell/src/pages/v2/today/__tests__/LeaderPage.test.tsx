@@ -5,12 +5,13 @@ import type * as Hooks from '@edforge/api-client/hooks'
 // Alder Ridge School at 10:48 AM, Wednesday February 10 2027: the admin's Today (admin23 dump).
 const attendance = vi.hoisted(() => ({ notMarked: 26, quiet: false }))
 const flags = vi.hoisted(() => ({ sample: false }))
+const school = vi.hoisted(() => ({ noYear: false }))
 vi.mock('@edforge/abac', () => ({ usePermissionCheck: () => () => true, useAcadFlag: () => flags.sample }))
 vi.mock('@edforge/api-client/hooks', async (orig) => {
   const real = await orig<typeof Hooks>()
   return {
     ...real,
-    useStudentsEnrolled: () => real.known(438),
+    useStudentsEnrolled: () => (school.noYear ? { state: 'loading' } : real.known(438)),
     useAttendanceToday: () => ({ in: real.known(attendance.notMarked ? 412 : 414), absent: real.known(24), notMarked: real.known(attendance.notMarked) }),
     useStaffToday: () => ({ in: real.known(44), onStaff: real.known(48) }),
   }
@@ -27,9 +28,12 @@ vi.mock('@edforge/finance-services', async () => {
   }
 })
 vi.mock('@tanstack/react-query', async (orig) => ({ ...(await orig<object>()), useQuery: () => ({ data: [{ name: 'Fall term', startDate: '2026-08-24', endDate: '2026-11-24' }, { name: 'Winter term', startDate: '2026-11-30', endDate: '2027-02-26' }] }) }))
-vi.mock('../../../../hooks/useHomeData', () => ({ useHomeAcademicYear: () => ({ data: { yearId: 'y' } }) }))
+vi.mock('../../../../hooks/useHomeData', () => ({ useHomeAcademicYear: () => ({ data: school.noYear ? null : { yearId: 'y' }, isLoading: false }) }))
 vi.mock('../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'America/Denver', weekStartsOn: 'sunday' }) }))
+const screenIs = vi.hoisted(() => ({ phone: false }))
+vi.mock('@edforge/ui', async (orig) => ({ ...(await orig<object>()), useIsPhone: () => screenIs.phone }))
 vi.mock('../useSchoolClock', () => ({ useSchoolClock: () => '10:48' }))
+vi.mock('../../../../hooks/useSchoolChoices', () => ({ useSchoolChoices: () => ({ schools: [{ id: 's' }, { id: 't' }], isLoading: false }) }))
 vi.mock('../../../../components/home/phone/hooks', () => ({ useWholeMoney: () => (n: number) => `$${n.toLocaleString('en-US')}` }))
 vi.mock('../useLeaderDay', () => ({
   useLeaderDay: () => ({
@@ -82,6 +86,14 @@ describe('LeaderPage (admin)', () => {
     expect(screen.getByText('24 invoices are late')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'See 24 late invoices' })).toHaveAttribute('href', '/accounts/by-bill#late')
     expect(screen.getByText('14 payments, $38,400, as of 10:48 AM.')).toBeInTheDocument()
+  })
+
+  it('draws the day, not a loading page that never ends, when no school year is current', () => {
+    school.noYear = true
+    const { container } = render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
+    expect(container.querySelector('[aria-busy="true"]')).toBeNull()
+    expect(screen.getByText('Grade 9 B and Grade 7 A didn’t take attendance')).toBeInTheDocument()
+    school.noYear = false
   })
 
   it('gives the vice principal no money: no payment job, no late invoices, no counter', () => {
@@ -142,6 +154,13 @@ describe('LeaderPage (principal)', () => {
     expect(screen.getByRole('link', { name: /21 events in the next 7 days/ })).toHaveAttribute('href', '/calendar/week')
   })
 
+  it('gives the admin This week on a phone, See the calendar opening the calendar where no week view is', () => {
+    screenIs.phone = true
+    render(<LeaderPage persona="admin" schoolId="s" href={(to) => (to === 'calendar/week' ? null : `/${to}`)} />)
+    expect(screen.getByRole('link', { name: /See the calendar/ })).toHaveAttribute('href', '/calendar/day')
+    screenIs.phone = false
+  })
+
   it('puts the exams with no writer under Not on the clock, for leaders only', () => {
     render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
     expect(screen.getByText('4 exams aren’t written yet')).toBeInTheDocument()
@@ -174,6 +193,22 @@ describe('LeaderPage (principal)', () => {
     expect(screen.queryByRole('heading', { name: 'Staff away' })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'This week' })).toBeNull()
     expect(screen.queryByText('4 exams aren’t written yet')).toBeNull()
+  })
+
+  it('gives the admin This week after the counter once everyone is marked, and stops chasing late invoices', () => {
+    attendance.notMarked = 0
+    attendance.quiet = true
+    render(<LeaderPage persona="admin" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByRole('heading', { name: 'This week' })).toBeInTheDocument()
+    expect(screen.getByText('Nothing else needs you today. Exams begin Friday.')).toBeInTheDocument()
+    expect(screen.queryByText('24 invoices are late')).not.toBeInTheDocument()
+    attendance.notMarked = 26
+    attendance.quiet = false
+  })
+
+  it('opens the late invoices on the Invoices list while the by-bill view is not built', () => {
+    render(<LeaderPage persona="admin" schoolId="s" href={(to) => (to === 'accounts/by-bill#late' ? null : `/${to}`)} />)
+    expect(screen.getByRole('link', { name: 'See 24 late invoices' })).toHaveAttribute('href', '/finance/invoices?late=true')
   })
 
   it('says staff attendance couldn’t load in its own place', () => {
