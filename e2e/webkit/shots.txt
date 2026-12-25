@@ -1,0 +1,8 @@
+ipad-landscape-webkit/Parent-light-_parent_portal_attendance.png
+ipad-landscape-chromium/Parent-light-_parent_portal_attendance.png
+iphone-small-webkit/Parent-light-_parent_portal_attendance.png
+iphone-small-chromium/Parent-light-_parent_portal_attendance.png
+iphone-webkit/Student-light-_student_portal.png
+iphone-chromium/Student-light-_student_portal.png
+ipad-webkit/Student-light-_calendar.png
+ipad-chromium/Student-light-_calendar.png

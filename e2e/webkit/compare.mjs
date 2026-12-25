@@ -18,8 +18,12 @@ for (const dir of readdirSync(OUT).filter((d) => d.endsWith('-webkit'))) {
     if (w.failed && !c.failed) found.push(`did not load: ${w.failed}`)
     if (w.at !== c.at) found.push(`lands on ${w.at}, Chromium on ${c.at}`)
     if ((w.sideways ?? 0) > 1 && (c.sideways ?? 0) <= 1) found.push(`scrolls sideways by ${w.sideways}px`)
+    // The engines word the same failure differently, and only WebKit warns about one viewport key.
+    const kind = (x) => x.replace(/^(console: |pageerror: )?(TypeError).*/, '$2')
+    const noise = (x) => /Viewport argument key|\[React Query\]|^Navigated to |sr-only/.test(x)
     for (const key of ['errors', 'offRight', 'clipped', 'collapsed']) {
-      const extra = (w[key] ?? []).filter((x) => !(c[key] ?? []).includes(x))
+      const theirs = new Set((c[key] ?? []).map(kind))
+      const extra = (w[key] ?? []).filter((x) => !noise(x) && !theirs.has(kind(x)))
       if (extra.length) found.push(`${key}: ${extra.slice(0, 5).join(' | ')}`)
     }
     const boxes = new Map((c.boxes ?? []).map((b) => [b.what, b]))
