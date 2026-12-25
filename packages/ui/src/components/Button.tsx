@@ -5,6 +5,11 @@ import { cn, focusRing } from '../utils'
 // The kit's button (.ef-btn): its press, easing and disabled look, and 44px high on touch.
 const KIT = 'transition-[background-color,transform,color] duration-fast [transition-timing-function:var(--ease-out),var(--ease-spring),ease] active:[transform:scale(.96)] motion-reduce:transition-[background-color] motion-reduce:[transition-timing-function:var(--ease-out)] motion-reduce:active:[transform:none] disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-45 disabled:active:[transform:none] aria-disabled:cursor-not-allowed aria-disabled:opacity-45 aria-disabled:active:[transform:none] touch:h-11'
 
+// sm, md and icon keep their drawn size; on a touch screen an unseen area around them takes
+// taps out to 44px. Not on `link`, which sits inside lines of text; the kit variants are 44 already.
+const HIT =
+  "relative touch:after:absolute touch:after:left-1/2 touch:after:top-1/2 touch:after:size-full touch:after:min-h-11 touch:after:min-w-11 touch:after:-translate-x-1/2 touch:after:-translate-y-1/2 touch:after:content-['']"
+
 const buttonVariants = cva(
   // Base styles — use theme-aware focus ring. `ef-motion` is a motion hook only:
   // any lucide icon inside the button nudges on hover/focus (see @edforge/theme
@@ -48,14 +53,17 @@ const buttonVariants = cva(
         'danger-fill': cn('bg-[rgb(var(--action-danger-bg))] font-semibold text-[rgb(var(--action-danger-fg))] [&_svg]:size-[18px]', KIT),
       },
       size: {
-        // Touch: 44px tap targets (Apple HIG), tablets included; desktop keeps the compact heights.
-        sm: 'h-8 touch:h-11 px-3 text-sm rounded-lg gap-1.5',
-        md: 'h-10 touch:h-11 px-4 text-sm rounded-lg gap-2',
+        // Phones: 44px tap targets (Apple HIG); desktop keeps the compact heights.
+        sm: 'h-8 phone:h-11 px-3 text-sm rounded-lg gap-1.5',
+        md: 'h-10 phone:h-11 px-4 text-sm rounded-lg gap-2',
         lg: 'h-12 px-6 text-base rounded-xl gap-2',
-        icon: 'h-10 w-10 touch:h-11 touch:w-11 rounded-lg',
+        icon: 'h-10 w-10 phone:h-11 phone:w-11 rounded-lg',
       },
     },
-    compoundVariants: [{ variant: ['plain', 'filled', 'plain-ink', 'gray', 'danger-text', 'danger-fill'], class: 'rounded-xl leading-5.5' }],
+    compoundVariants: [
+      { variant: ['plain', 'filled', 'plain-ink', 'gray', 'danger-text', 'danger-fill'], class: 'rounded-xl leading-5.5' },
+      { variant: ['primary', 'secondary', 'outline', 'ghost', 'tonal', 'danger'], size: ['sm', 'md', 'icon'], class: HIT },
+    ],
     defaultVariants: {
       variant: 'primary',
       size: 'md',
