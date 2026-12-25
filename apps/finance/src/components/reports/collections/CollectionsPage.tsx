@@ -5,10 +5,12 @@
  */
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Check } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { Check, Download, Printer } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useFinanceFlag } from '@edforge/abac'
-import { cn, focusRingInset, InlineAlert, Skeleton, useIsPhone } from '@edforge/ui'
+import { isoDateInTimeZone } from '@edforge/date-utils'
+import { Button, cn, focusRingInset, InlineAlert, Skeleton, useIsPhone } from '@edforge/ui'
 import { useAcademicYears, useDashboardSummary } from '@edforge/finance-services'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/FinanceLayout'
@@ -17,11 +19,26 @@ import { useCurrency } from '@edforge/types/use-currency'
 import { calendarKind, dayLabel, monthName, monthOf } from '../../../lib/finance/calendar'
 import { methodShares } from '../../overview/overview-view'
 import { gradeLabelOf } from '../../billing/generate-invoice/labels'
+import { downloadCsv } from '../../billing/audit/audit-export'
+import { collectionsCsv, type Block } from './export'
+import { PrintSheet } from './PrintSheet'
 import { classRows, monthsOut, totals, type CollectionsSummary } from './model'
 
 const CARD = 'rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-5'
 const SUB = 'text-sm text-[rgb(var(--text-secondary))]'
 const CLASSES = 8
+
+/** The school's name as the shell's school list holds it (`['schools', tenantId]`, read on boot). */
+function useSchoolName(schoolId: string): string {
+  const queryClient = useQueryClient()
+  for (const [, data] of queryClient.getQueriesData<unknown>({ queryKey: ['schools'] })) {
+    if (!Array.isArray(data)) continue
+    const row = (data as Array<{ id?: string; schoolId?: string; name?: string; schoolName?: string } | null>).find((s) => s?.id === schoolId || s?.schoolId === schoolId)
+    const name = row?.name ?? row?.schoolName
+    if (name) return name
+  }
+  return ''
+}
 
 export function CollectionsPage() {
   const { t, i18n } = useTranslation('payments')
@@ -41,20 +58,26 @@ export function CollectionsPage() {
   const year = years.find((y) => y.isCurrent) ?? years[0]
   const { label } = useYearLabel()
   const [feeType, setFeeType] = useState('')
+  const [everyClass, setEveryClass] = useState(false)
+  const schoolName = useSchoolName(schoolId)
   const base = { academicYear: year?.name, ...(contract && year ? { academicYearId: year.yearId } : {}) }
   const all = useDashboardSummary(schoolId, base, { enabled: !!year })
   // The fee filter narrows only the class table; the rest of the page stays on every fee.
   const narrowed = useDashboardSummary(schoolId, { ...base, ...(feeType ? { feeType } : {}) } as typeof base, { enabled: !!year && !!feeType })
 
-  const title = (
-    <header className="mb-4">
-      <h1 className="m-0 font-display text-2xl font-semibold text-[rgb(var(--text-primary))]">{c('title')}</h1>
-      {year && <p className={cn(SUB, 'm-0 mt-1')}>{c('sub', { year: label(year) })}</p>}
+  const title = (actions?: ReactNode) => (
+    <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div>
+        {schoolName && <p className={cn(SUB, 'm-0')}>{schoolName}</p>}
+        <h1 className="m-0 font-display text-2xl font-semibold text-[rgb(var(--text-primary))]">{c('title')}</h1>
+        {year && <p className={cn(SUB, 'm-0 mt-1')}>{c('sub', { year: label(year) })}</p>}
+      </div>
+      {actions}
     </header>
   )
-  const page = (body: ReactNode) => (
+  const page = (body: ReactNode, actions?: ReactNode) => (
     <div className="mx-auto max-w-6xl p-4 md:p-6">
-      {title}
+      {title(actions)}
       {body}
     </div>
   )
@@ -99,11 +122,51 @@ export function CollectionsPage() {
   const tableReady = !feeType || table?.bySectionFeeType === feeType
   const rows = table && tableReady ? classRows(table) : []
   const canFilter = !!summary.notDueByFee && !!summary.bySection && summary.byFeeType.length > 1
+  const shown = everyClass ? rows : rows.slice(0, CLASSES)
   const open = (grade: string) => void navigate({ to: '/accounts', search: { grade } })
   const className = (grade: string, section: string | null) => [gradeLabelOf(grade, t), section].filter(Boolean).join(' ')
+  const feeName = (type: string) => t(`feesPage.groups.${type}`, { defaultValue: type })
+
+  const today = dayLabel(isoDateInTimeZone(settings.timezone, new Date()), kind, lang)
+  const lead = out > 0 ? c('stillOut', { amount: formatWhole(out) }) : c('allPaid')
+  const notes = [
+    inPct !== null ? c('cameIn', { pct: inPct, billed: formatWhole(billed) }) : '',
+    ...notDue.map((f) => c('notDue', { fee: f.name ?? f.feeType, amount: formatWhole(f.amount), date: dayLabel(f.firstDueDate, kind, lang) })),
+  ].filter(Boolean)
+
+  const blocks: Block[] = [
+    [[schoolName], [c('title'), year ? c('sub', { year: label(year) }) : ''], [c('asOf', { date: today })], ...(summary.truncated ? [[c('partial')]] : []), [lead], ...notes.map((n) => [n])],
+    [[c('billed'), formatWhole(billed)], [c('out'), formatWhole(out)]],
+    months ? [[c('file.month'), c('out'), c('file.bills'), c('file.days')], ...columns.map((m) => [m.name, m.out > 0 ? formatWhole(m.out) : c('paidInFull'), m.out > 0 ? m.bills || '' : '', m.out > 0 ? m.daysLate || '' : ''])] : [],
+    methods ? [[c('how'), c('file.amount'), '%'], ...methods.map((m) => [c(`methods.${m.method}`), formatWhole(m.amount), `${m.pct}%`])] : [],
+    shown.length > 0
+      ? [
+          [feeType ? `${c('classes')} (${feeName(feeType)})` : c('classes')],
+          [c('class'), c('billed'), c('out'), c('who')],
+          ...shown.map((r) => [className(r.grade, r.section), formatWhole(r.billed), formatWhole(r.out), r.late?.join(', ') ?? '']),
+          ...(rows.length > shown.length ? [[c('showing', { shown: shown.length, total: rows.length })]] : []),
+        ]
+      : [],
+  ]
+  const download = () => downloadCsv(collectionsCsv(blocks), `collections-${isoDateInTimeZone(settings.timezone, new Date())}.csv`)
+  // A fee still being read, or one that failed, must not go on paper as if it were the whole table.
+  const settled = !feeType || (!!narrowed.data && !narrowed.isError)
+  const actions = (
+    <div className="flex gap-2">
+      <Button variant="outline" className="max-lg:h-11" onClick={download} disabled={!settled}>
+        <Download aria-hidden="true" className="mr-1.5 h-4 w-4" />
+        {c('export')}
+      </Button>
+      <Button variant="outline" className="max-lg:h-11" onClick={() => window.print()} disabled={!settled}>
+        <Printer aria-hidden="true" className="mr-1.5 h-4 w-4" />
+        {c('print')}
+      </Button>
+    </div>
+  )
 
   return page(
     <>
+      {settled && <PrintSheet blocks={blocks} />}
       {summary.truncated && (
         <div className="mb-3">
           <InlineAlert variant="warning">{c('partial')}</InlineAlert>
@@ -112,17 +175,9 @@ export function CollectionsPage() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-5">
         <section className={CARD} aria-label={c('chart')}>
           <p className="m-0 text-lg leading-6.5 font-medium text-[rgb(var(--text-primary))]">
-            {out > 0 ? c('stillOut', { amount: formatWhole(out) }) : c('allPaid')}
+            {lead}
           </p>
-          <p className={cn(SUB, 'mt-1 mb-6')}>
-            {inPct !== null && c('cameIn', { pct: inPct, billed: formatWhole(billed) })}
-            {notDue.map((f) => (
-              <span key={f.feeType}>
-                {' '}
-                {c('notDue', { fee: f.name ?? f.feeType, amount: formatWhole(f.amount), date: dayLabel(f.firstDueDate, kind, lang) })}
-              </span>
-            ))}
-          </p>
+          <p className={cn(SUB, 'mt-1 mb-6')}>{notes.join(' ')}</p>
           {months ? (
             <ul className="m-0 flex list-none items-end gap-2 p-0 md:gap-3.5">
               {columns.map((m) => (
@@ -179,7 +234,7 @@ export function CollectionsPage() {
               <select value={feeType} onChange={(e) => setFeeType(e.target.value)} className="min-h-11 rounded-[var(--radius-md)] border-0 bg-[rgb(var(--background-secondary))] px-3 text-[rgb(var(--text-primary))]">
                 <option value="">{c('everyFee')}</option>
                 {summary.byFeeType.map((f) => (
-                  <option key={f.feeType} value={f.feeType}>{t(`feesPage.groups.${f.feeType}`, { defaultValue: f.feeType })}</option>
+                  <option key={f.feeType} value={f.feeType}>{feeName(f.feeType)}</option>
                 ))}
               </select>
             </label>
@@ -203,7 +258,7 @@ export function CollectionsPage() {
                 <span>{rows[0]!.late ? c('who') : ''}</span>
               </div>
             )}
-            {rows.slice(0, CLASSES).map((r) => (
+            {shown.map((r) => (
               <button
                 key={r.key}
                 type="button"
@@ -223,8 +278,18 @@ export function CollectionsPage() {
             ))}
           </div>
         )}
-        {rows.length > CLASSES && <p className={cn(SUB, 'mx-1 mt-2 mb-0')}>{c('showing', { shown: CLASSES, total: rows.length })}</p>}
+        {rows.length > CLASSES && (
+          <p className={cn(SUB, 'mx-1 mt-2 mb-0 flex flex-wrap items-center gap-3')}>
+            {c('showing', { shown: shown.length, total: rows.length })}
+            {!everyClass && (
+              <button type="button" className="min-h-11 font-semibold underline" onClick={() => setEveryClass(true)}>
+                {c('showAll')}
+              </button>
+            )}
+          </p>
+        )}
       </section>
     </>,
+    actions,
   )
 }

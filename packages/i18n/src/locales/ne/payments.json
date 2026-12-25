@@ -4600,6 +4600,11 @@
     "stampVoid": "रद्द"
   },
   "collectionsPage": {
+    "export": "निर्यात",
+    "print": "प्रिन्ट",
+    "asOf": "{{date}} सम्म",
+    "showAll": "सबै देखाउनुहोस्",
+    "file": {"month": "महिना", "bills": "ढिलो बिल", "days": "ढिला दिन", "amount": "रकम"},
     "title": "Collections",
     "sub": "{{year}} · what is billed and what has come in",
     "failed": "The figures didn’t load.",

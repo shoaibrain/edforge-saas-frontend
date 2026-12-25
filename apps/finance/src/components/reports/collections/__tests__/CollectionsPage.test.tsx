@@ -21,7 +21,9 @@ const SUMMARY = {
   byFeeType: [{ feeType: 'tuition' }, { feeType: 'transport' }],
 } as unknown as CollectionsSummary
 
-const h = vi.hoisted(() => ({ summary: undefined as unknown, failed: false, navigate: vi.fn() }))
+const h = vi.hoisted(() => ({ summary: undefined as unknown, failed: false, navigate: vi.fn(), download: vi.fn() }))
+vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ getQueriesData: () => [[['schools', 't'], [{ id: 's', name: 'Alder Ridge School' }]]] }) }))
+vi.mock('../../../billing/audit/audit-export', () => ({ downloadCsv: h.download }))
 vi.mock('@edforge/finance-services', () => ({
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2026-27', isCurrent: true }], isSuccess: true, isError: false, refetch: vi.fn() }),
   useDashboardSummary: () => ({ data: h.failed ? undefined : h.summary, isError: h.failed, refetch: vi.fn() }),
@@ -50,6 +52,7 @@ beforeEach(() => {
   h.summary = SUMMARY
   h.failed = false
   h.navigate.mockReset()
+  h.download.mockReset()
 })
 afterEach(cleanup)
 
@@ -65,8 +68,8 @@ describe('the model', () => {
 describe('the page', () => {
   it('leads with what is still out and opens a class’s accounts', () => {
     render(<CollectionsPage />)
-    expect(screen.getByText('$300 of this year’s bills is still out.')).toBeTruthy()
-    expect(screen.getByText('3 bills')).toBeTruthy()
+    expect(screen.getAllByText('$300 of this year’s bills is still out.').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('3 bills').length).toBeGreaterThan(0)
     fireEvent.click(document.querySelector('[data-row-id="10|"]')!)
     expect(h.navigate).toHaveBeenCalledWith({ to: '/accounts', search: { grade: '10' } })
     expect(screen.queryByRole('combobox')).toBeNull()
@@ -91,5 +94,26 @@ describe('the page', () => {
     render(<CollectionsPage />)
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'transport' } })
     expect(screen.getByText('This fee can’t be shown on its own yet.')).toBeTruthy()
+  })
+  it('puts the screen’s own words and figures in the file, with the school and the date', () => {
+    render(<CollectionsPage />)
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }))
+    const [csv, name] = h.download.mock.calls[0]!
+    for (const text of ['Alder Ridge School', 'As of ', '$300 of this year’s bills is still out.', 'Dec,$300,3,11', 'Bank transfer,$600', 'Grade 10']) expect(csv).toContain(text)
+    expect(name).toMatch(/^collections-\d{4}-\d{2}-\d{2}\.csv$/)
+  })
+
+  it('prints with the school’s name, and offers neither print nor a file when the read fails', () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+    render(<CollectionsPage />)
+    const sheet = document.querySelector('[data-print-sheet]')!
+    for (const text of ['Alder Ridge School', 'As of ', '$1,000', '$300', 'Grade 10']) expect(sheet.textContent).toContain(text)
+    fireEvent.click(screen.getByRole('button', { name: 'Print' }))
+    expect(print).toHaveBeenCalled()
+    cleanup()
+    h.failed = true
+    render(<CollectionsPage />)
+    expect(screen.queryByRole('button', { name: 'Print' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Export' })).toBeNull()
   })
 })

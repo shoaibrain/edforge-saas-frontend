@@ -4600,6 +4600,11 @@
     "stampVoid": "Void"
   },
   "collectionsPage": {
+    "export": "Export",
+    "print": "Print",
+    "asOf": "As of {{date}}",
+    "showAll": "Show all",
+    "file": {"month": "Month", "bills": "Bills late", "days": "Days late", "amount": "Amount"},
     "title": "Collections",
     "sub": "{{year}} · what is billed and what has come in",
     "failed": "The figures didn’t load.",
