@@ -72,6 +72,16 @@ export function noTeacherWords(o: { className: string; subject: string; teacher:
   }
 }
 
+/** A leader's own class on the day: the room and size, or what was marked. */
+export function ownClassWords(o: { className: string; subject: string | null; room: string | null; students?: number; taken?: { inCount: number; of: number } }) {
+  const size = o.students != null ? `${o.students} ${o.students === 1 ? 'student' : 'students'}` : null
+  return {
+    title: `Your class: ${[o.className, o.subject].filter(Boolean).join(', ')}`,
+    sub: o.taken ? `Attendance taken · ${o.taken.inCount} of ${o.taken.of} in` : [o.room, size].filter(Boolean).join(' · '),
+    action: 'Take attendance',
+  }
+}
+
 /** A cover already arranged. */
 export function coverWords(o: { coverer: string; className: string; subject: string; away: string; why: string; room: string }) {
   return { title: `${o.coverer} is covering ${o.className} ${o.subject}`, sub: `${o.away} ${o.why} · ${o.room}` }

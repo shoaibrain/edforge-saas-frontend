@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Navigate } from '@tanstack/react-router'
 import { ArrowRight, Ban, Bus, Check } from 'lucide-react'
+import { formatGradeLabel, gradeSort } from '@edforge/types'
 import type { BusTripDirection } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
 import { useSchoolSettings } from '@edforge/date-utils'
@@ -21,13 +22,14 @@ import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { Avatar, ConfirmSheet, EmptyState, ErrorState, LiveNotice, LiveSkeleton, NoAccess, Seats, useIsPhone } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { sendEmptyCheck } from '../../lib/care-transport/drive-api'
+import { defaultDirection } from '../../lib/care-transport/drive-model'
 import {
   aboard,
   notRiding,
   ridersAt,
   schoolDay,
   settled,
-  STOP_WAIT_SECONDS,
+  stopWaitSeconds,
   tripStops,
   withTaps,
   type Collector,
@@ -84,7 +86,7 @@ function HelperPage() {
   const clock = useMemo(() => new Intl.DateTimeFormat(i18n.language, { hour: 'numeric', minute: '2-digit', timeZone }), [i18n.language, timeZone])
   const at = (iso: string) => clock.format(new Date(iso))
 
-  const direction: BusTripDirection = trip?.direction ?? (new Date().getHours() < 12 ? 'to_school' : 'from_school')
+  const direction: BusTripDirection = trip?.direction ?? defaultDirection(new Date(), timeZone)
   const today = schoolDay(new Date(), timeZone)
   const title = direction === 'to_school' ? t('drive.morning') : t('drive.afternoon')
 
@@ -122,7 +124,9 @@ function HelperPage() {
   const waiting = here.filter((r) => !settled(rides.get(r.studentId), direction, excused(r)))
 
   const wait = useStopWait(trip && stop && direction === 'to_school' && handovers ? `edforge.helper.wait.${trip.tripId}.${stop.stopId}` : undefined)
-  const waitOver = wait.waited !== null && wait.waited >= STOP_WAIT_SECONDS
+  const waitSeconds = stopWaitSeconds(route?.rules?.stopWaitMinutes)
+  const waitOver = wait.waited !== null && wait.waited >= waitSeconds
+  const place = route?.rules?.noCollectPlace
 
   const head = (where: string, big: string, line?: string) => (
     <header className="mb-4">
@@ -154,7 +158,7 @@ function HelperPage() {
   const notices = (
     <>
       {queue.offline && <LiveNotice>{t('helper.offline', { count: queue.unsent })}</LiveNotice>}
-      {queue.refused && <LiveNotice tone="error">{t('helper.refused')}</LiveNotice>}
+      {queue.refused && <LiveNotice tone="error">{t(queue.walkHomeRefused ? 'helper.walkHomeRefused' : 'helper.refused')}</LiveNotice>}
     </>
   )
   if (!route) {
@@ -282,13 +286,16 @@ function HelperPage() {
       : ride?.staysOnBusAt
         ? t('helper.stays')
         : undefined
+    // Only grades with a known place in the order: a local code says nothing either way.
+    const walkFrom = route?.rules?.walkHomeFromGrade
+    const young = !!walkFrom && !!r.gradeLevel && [walkFrom, r.gradeLevel].every((g) => /^(pk|k|\d+)$/i.test(g)) && gradeSort(r.gradeLevel, walkFrom) < 0
     return (
       <li key={r.studentId} className={card} aria-label={r.name}>
         <div className="flex items-center gap-3">
           <Avatar decorative name={r.name} data-clarity-mask="true" />
           <span className="min-w-0 flex-1">
             <b className="block text-base">{[r.name, gradeOf(r)].filter(Boolean).join(' · ')}</b>
-            <span className={`text-sm ${quiet}`}>{done ?? (r.mayWalkHome ? t('helper.walks') : t('helper.toHand'))}</span>
+            <span className={`text-sm ${quiet}`}>{done ?? (r.mayWalkHome ? t('helper.walks') : young ? t('helper.walkFrom', { grade: formatGradeLabel(walkFrom!) }) : t('helper.toHand'))}</span>
           </span>
           {done ? (
             <button type="button" className="ef-btn plain touch" onClick={() => void queue.tap([{ studentId: r.studentId, event: 'undo', undoes: ride!.droppedAt ? 'dropped' : 'staysOnBus' }])}>
@@ -329,6 +336,7 @@ function HelperPage() {
             </button>
           </>
         )}
+        {!done && young && other && <p className={`m-0 mt-2 text-sm ${quiet}`}>{t('helper.handInstead', { name: r.name, adult: other.name })}</p>}
         {!!r.neverHandTo?.length && (
           <p className="m-0 mt-3 flex items-center gap-2 text-sm font-semibold text-[rgb(var(--state-danger-fg))]" data-clarity-mask="true">
             <Ban aria-hidden="true" className="h-4 w-4 flex-none" />
@@ -384,7 +392,7 @@ function HelperPage() {
               ) : (
                 <>
                   <b className="block text-base tabular-nums">
-                    {t('helper.waiting', { time: `${Math.floor(Math.max(0, STOP_WAIT_SECONDS - wait.waited) / 60)}:${String(Math.max(0, STOP_WAIT_SECONDS - wait.waited) % 60).padStart(2, '0')}` })}
+                    {t('helper.waiting', { time: `${Math.floor(Math.max(0, waitSeconds - wait.waited) / 60)}:${String(Math.max(0, waitSeconds - wait.waited) % 60).padStart(2, '0')}` })}
                   </b>
                   <span className={`block text-sm ${quiet}`}>{waitOver ? t('helper.sayWho') : t('helper.thenSay', { names: waiting.map((r) => r.name).join(', ') })}</span>
                   {waitOver &&
@@ -423,7 +431,7 @@ function HelperPage() {
         open={!!staying}
         presentation="auto"
         title={t('helper.noOneCame', { name: staying?.name })}
-        body={t('helper.noOneCameBody')}
+        body={place ? t('helper.noOneCameBodyPlace', { place }) : t('helper.noOneCameBody')}
         confirmLabel={t('helper.keep', { name: staying?.name })}
         cancelLabel={t('helper.waitMore')}
         onCancel={() => setStaying(null)}

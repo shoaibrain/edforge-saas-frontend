@@ -4,7 +4,7 @@
  */
 import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { initI18n } from '@edforge/i18n'
@@ -151,6 +151,34 @@ describe('the helper page', () => {
     expect(within(child).getByText('Never hand to Kurt Carter')).toBeInTheDocument()
     await userEvent.click(within(child).getByRole('button', { name: /maya/i }))
     expect(scansSent()).toEqual([expect.objectContaining({ studentId: 'a', event: 'dropped', handedToCollectorId: 'c1' })])
+  })
+
+  it("waits as long as the school asks, and names where an uncollected child goes", async () => {
+    waitedAt('s1')
+    serve([{ ...route('to_school', [rider('a', 'Theo', 's1'), rider('b', 'Lily', 's1')]), rules: { stopWaitMinutes: 5 } }])
+    open()
+    expect(screen.queryByRole('button', { name: "Lily isn't here" })).not.toBeInTheDocument()
+    cleanup()
+    serve([{ ...route('from_school', [rider('a', 'Aria', 's2')]), rules: { noCollectPlace: 'the homework club' } }])
+    open()
+    await userEvent.click(screen.getByRole('button', { name: 'Stays on the bus' }))
+    expect(screen.getByText(/goes to the homework club\./)).toBeInTheDocument()
+  })
+
+  it("says in words when the school's walk-home rule refuses a tap", async () => {
+    api.apiPost.mockResolvedValue({ results: [{ mutationId: 'm', studentId: 'a', result: 'refused', code: 'TRANSPORT_WALK_HOME_GRADE' }] })
+    serve([route('from_school', [rider('a', 'Aria', 's2')])])
+    open()
+    await userEvent.click(screen.getByRole('button', { name: 'Stays on the bus' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Keep Aria on the bus' }))
+    expect(await screen.findByText(/rule doesn’t let this child walk home/)).toBeInTheDocument()
+  })
+
+  it("says from which grade a child may walk home, and offers no Off button below it", () => {
+    serve([{ ...route('from_school', [rider('a', 'Aria', 's2', { gradeLevel: '4', mayWalkHome: false })]), rules: { walkHomeFromGrade: '6' } }])
+    open()
+    expect(screen.getByText('No one here yet · may walk home from Grade 6')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Off' })).not.toBeInTheDocument()
   })
 
   it('keeps a child on the bus when no one comes', async () => {

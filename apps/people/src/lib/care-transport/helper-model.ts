@@ -34,6 +34,8 @@ export type HelperTrip = Omit<MyTripDto, 'riders' | 'rides' | 'trip'> & {
   riders: Rider[]
   rides: Ride[]
   driverFirstName?: string
+  /** The school's own values, only those it has set (edforge #2668). */
+  rules?: { stopWaitMinutes?: number; noCollectPlace?: string; walkHomeFromGrade?: string }
   lastEmptyCheck?: { checkedAt: string; byFirstName?: string }
   trip: (NonNullable<MyTripDto['trip']> & { emptyCheckedAt?: string }) | null
 }
@@ -52,7 +54,10 @@ export interface Scan {
 }
 
 /** The server waits this long at a stop before a child can be recorded as not there. */
-export const STOP_WAIT_SECONDS = 120
+const STOP_WAIT_SECONDS = 120
+
+/** The school may ask for a longer wait than the server's, never a shorter one. */
+export const stopWaitSeconds = (minutes?: number) => Math.max(STOP_WAIT_SECONDS, (minutes ?? 0) * 60)
 
 const FIELD = { boarded: 'boardedAt', dropped: 'droppedAt', notAtStop: 'notAtStopAt', staysOnBus: 'staysOnBusAt' } as const
 

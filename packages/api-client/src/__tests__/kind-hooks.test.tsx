@@ -160,9 +160,10 @@ const attendance = [
 ]
 
 const leave = [
+  read('useLeaveForToday', () => kinds.useLeaveForToday(S, DAY), '/schools/s1/leave', { from: DAY, to: '2027-05-11' }),
   read('useStaffLeave', () => kinds.useStaffLeave(S, { ...week, status: 'pending' }), `/schools/${S}/leave`, { ...week, status: 'pending' }),
   read('useLeaveInvolvingMe', () => kinds.useLeaveInvolvingMe(S, week), `/schools/${S}/leave`, { ...week, involving: 'me' }),
-  read('useStaffMemberLeave', () => kinds.useStaffMemberLeave('t1'), '/staff/t1/leave'),
+  read('useStaffMemberLeave', () => kinds.useStaffMemberLeave('t1'), '/staff/t1/leave', { limit: 100 }),
   read('useStaffLeaveRequest', () => kinds.useStaffLeaveRequest('t1', 'v1'), '/staff/t1/leave/v1'),
   write('useRecordStaffLeave', () => kinds.useRecordStaffLeave(), { staffId: 't1', startDate: DAY }, 'POST', '/staff/t1/leave', { startDate: DAY }),
   write('useApproveStaffLeave', () => kinds.useApproveStaffLeave(), { staffId: 't1', leaveId: 'v1' }, 'PATCH', '/staff/t1/leave/v1/approve', {}),
@@ -344,6 +345,7 @@ const NEXT_RELEASE: Row[] = [
   write('useHideComment', () => kinds.useHideComment(S, 'x1', post), { commentId: 'c1', hidden: true }, 'PUT', `${X}/stream/classwork/w1/comments/c1/visibility?schoolId=s1`, { hidden: true }),
   write('useCopyOfferings', () => kinds.useCopyOfferings(S), { fromSessionId: 'a', toSessionId: 'b', gradeLevel: '7', dryRun: true }, 'POST', '/academics/course-offerings/copy', { schoolId: S, fromSessionId: 'a', toSessionId: 'b', gradeLevel: '7', dryRun: true }),
   read('useDayEvents', () => kinds.useDayEvents(S, DAY), EV),
+  read('useRangeEvents', () => kinds.useRangeEvents(S, DAY, DAY), '/schools/s1/calendar-events', { from: DAY, to: DAY }),
   write('useSaveDayEventDetail', () => kinds.useSaveDayEventDetail(S, DAY), { eventKey: 'exam.0a1b2c3d4e.0', location: 'Gym', expectedHeadcount: 40 }, 'PUT', `${EV}/exam.0a1b2c3d4e.0/detail`, { location: 'Gym', expectedHeadcount: 40 }),
   write('useMarkDayEventSeen', () => kinds.useMarkDayEventSeen(S, DAY), 'exam.0a1b2c3d4e.0', 'POST', `${EV}/exam.0a1b2c3d4e.0/seen`),
   write('useDismissDuplicate', () => kinds.useDismissDuplicate(S), ['st1', 'st2'], 'POST', '/academics/students/duplicate-candidates/dismiss', { schoolId: S, studentIds: ['st1', 'st2'] }),
@@ -379,7 +381,7 @@ describe('every hook asks for exactly one thing', () => {
     tested.add('useAddSchoolDocument').add('useUploadMessageFile')
     // Reads several notices at once: its own test below.
     tested.add('useNoticesNotRead').add('useBusAideGaps')
-    tested.add('useOwnProctorDuties').add('useStaffLeaveWaitingHeld')
+    tested.add('useOwnProctorDuties').add('useScoreSheets').add('useStaffLeaveWaitingHeld')
     expect(Object.keys(kinds).filter((name) => /^use(?!Kind)/.test(name) && !tested.has(name))).toEqual([])
   })
 })
@@ -520,6 +522,20 @@ describe('what comes with the next release', () => {
     const { result } = mount(() => kinds.useNoticesNotRead(S, ids))
     await waitFor(() => expect(result.current.get('n1')).toBe(3))
     expect(get.mock.calls.at(-1)?.slice(0, 2)).toEqual(['/academics/notices/n1/readers', { schoolId: S }])
+  })
+
+  it('reads the score sheets of each exam asked for, and nothing for none (#2380)', async () => {
+    const index = await import('../index')
+    const get = vi.spyOn(index, 'apiGet')
+    const before = get.mock.calls.length
+    const none: string[] = []
+    expect(mount(() => kinds.useScoreSheets(S, none)).result.current).toEqual([])
+    expect(get.mock.calls.length).toBe(before)
+    get.mockResolvedValueOnce({ examId: 'e1', items: [] })
+    const ids = ['e1']
+    const { result } = mount(() => kinds.useScoreSheets(S, ids))
+    await waitFor(() => expect(result.current).toEqual([{ examId: 'e1', items: [] }]))
+    expect(get.mock.calls.at(-1)?.slice(0, 2)).toEqual(['/academics/exams/e1/score-sheets', { schoolId: S }])
   })
 
   it('reads the teacher’s own exam duties by day only while acadProctorDuties is on (#2534)', async () => {

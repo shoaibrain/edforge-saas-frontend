@@ -3,7 +3,7 @@
  * dues apart), what this year billed against what it collected, the fees
  * billed more than once, and what to check before taking money.
  */
-import type { Invoice } from '@edforge/types'
+import { billedChargeOf, type Invoice } from '@edforge/types'
 import { ageBuckets, daysPastDue, repeatsOf, type AgeBuckets, type Repeats } from '../../../lib/finance'
 import { roundMoney } from '../../../utils/amount'
 
@@ -29,8 +29,7 @@ export function accountFigures(input: {
   const age = ageBuckets(invoices.map((i) => ({ dueDate: i.dueDate, amountDue: i.amountDue, status: i.status })), today, previousDues)
   const repeats = repeatsOf(invoices.map((i) => ({ ...i, lineItems: i.lineItems ?? [] })), onceFees)
   const inYear = invoices.filter((i) => i.status !== 'draft' && i.status !== 'cancelled' && (!yearName || i.academicYear === yearName))
-  // What a bill charges, as the server counts it: net of what was taken off; a written-off bill only what was paid.
-  const billed = roundMoney(inYear.reduce((n, i) => n + (i.status === 'written_off' ? (i.amountPaid ?? 0) : i.grandTotal - (i.amountCredited ?? 0)), 0))
+  const billed = roundMoney(inYear.reduce((n, i) => n + billedChargeOf(i), 0))
   const paid = roundMoney(inYear.reduce((n, i) => n + (i.amountPaid ?? 0), 0))
   const checks: AccountFigures['checks'] = []
   if (repeats.count > 0) checks.push('repeats')

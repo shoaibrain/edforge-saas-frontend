@@ -28,6 +28,7 @@ import {
   staffDto,
   studentDto,
   workspaceSettingsDto,
+  studentNamed,
 } from '../fixtures/sample-school'
 import {
   SECTIONS,
@@ -60,13 +61,14 @@ import {
 } from '../fixtures/sample-school/day'
 import { MEETING_DAY, mayBook, mayCancel, meetingDays, meetingTimes, timeFor } from '../fixtures/sample-school/meetings'
 import { staffPapers } from '../fixtures/sample-school/papers'
-import { LESSONS, LEFT_ON, MONEY_TODAY } from '../fixtures/sample-school/drawn'
+import { LESSONS, LEFT_ON, MONEY_TODAY, STUDENT_DAY } from '../fixtures/sample-school/drawn'
 import { LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY } from '../fixtures/sample-school/money'
 import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
+import { SAMPLE_OCCUPANCY, SAMPLE_RESIDENCES, SAMPLE_RESIDENCIES, passesAt, sheetFor } from '../fixtures/sample-school/residence'
 import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt } from '../fixtures/sample-school/transport'
 import { byName, duplicateCandidates, movementsBetween, secondRecords, studentListItem, studentsListed, studentsViewOf, studentsWithClass } from '../fixtures/sample-school/students'
 import { examsFor, ownProctorDuties, readsExams, setupAttention } from '../fixtures/sample-school/exams'
-import { GRADING_POLICY, SCIENCE_PAPER, SCIENCE_SCORES } from '../fixtures/sample-school/scores'
+import { GRADING_POLICY, SCIENCE_PAPER, SCIENCE_SCORES, SCIENCE_SHEET } from '../fixtures/sample-school/scores'
 import { approvalsInbox, schoolSearch } from '../fixtures/sample-school/waiting'
 
 const A = '/api/academics'
@@ -144,6 +146,9 @@ export const SWITCHES_ON = {
   acadLessonLog: true,
   acadPtm: true,
   acadRecordDocuments: true,
+  acadResidential: true,
+  acadRollCall: true,
+  acadResidenceRoomRules: true,
   acadTransport: true,
   acadBusTracking: true,
   // Behind 'internal' UI flags, which also wait for the server's switch (packages/config acad-flags).
@@ -154,6 +159,7 @@ export const SWITCHES_ON = {
   acadSharedContacts: true,
   acadStandards: true,
   acadClassworkSchedule: true,
+  acadScoreSheets: true,
   acadClassworkAttachments: true,
   acadTransferCertificate: true,
   acadStudentDocuments: true,
@@ -181,7 +187,37 @@ function paymentsSummary(from: string, to: string) {
     netCollected: total, totalRefunded: 0, totalCount: payments, truncated: false, generatedAt: SAMPLE.now.iso,
   }
 }
+const STAMPED = '2027-02-01T15:00:00.000Z'
 const lateBills = (): Pick<DashboardSummary, 'invoicesByStatus' | 'overdue' | 'truncated'> => ({ invoicesByStatus: { overdue: MONEY_TODAY.late.count }, overdue: MONEY_TODAY.late.amount, truncated: false })
+
+const ownSections = () => STUDENT_DAY.map((c, i) => ({ sectionId: `own-${i + 1}`, sectionName: c.subject, courseId: `own-course-${i + 1}`, courseName: c.subject, teacherName: c.teacher }))
+
+/** The fall term's final marks, published at its end; the winter term's are not final yet. */
+const ownGrades = (studentId: string) => ({
+  studentId,
+  academicYearId: SAMPLE.year.id,
+  gpa: null,
+  grades: ownSections().slice(0, 2).map((s, i) => ({
+    courseId: s.courseId, courseName: s.courseName, termId: SAMPLE.year.terms[0]!.id, isFinal: true,
+    letterGrade: i === 0 ? 'A−' : 'B+', publishedAt: `2026-12-${18 - i}T17:00:00.000Z`,
+  })),
+})
+
+/** The design's two assignments due tomorrow, in the student's Science and English classes. */
+function dueSoon() {
+  return [['Science', 'Science lab write-up'], ['English', 'English reading, chapter 7']].flatMap(([subject, title], i) => {
+    const section = ownSections().find((s) => s.courseName === subject)
+    return section ? [{ itemId: `due-${i + 1}`, sectionId: section.sectionId, schoolId: SAMPLE.school.id, type: 'assignment', status: 'published', title, sortOrder: i, dueDate: '2027-02-11', createdAt: STAMPED }] : []
+  })
+}
+
+/** As the design's parent Today says them: Ethan in off Bus 2, Anna late. */
+function childMarks() {
+  return new Map(([['Ethan Carter', 'present', '08:56'], ['Anna Carter', 'late', '10:05']] as const).map(([child, status, checkInTime]) => {
+    const studentId = studentNamed(child).id
+    return [studentId, { id: `${studentId}-${TODAY}`, studentId, date: TODAY, status, checkInTime, createdAt: STAMPED, updatedAt: STAMPED }]
+  }))
+}
 
 export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.iso }: SampleSchoolOptions = {}): HttpHandler[] {
   const students = SAMPLE.students
@@ -193,7 +229,11 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
   let trip = tripAt(now)
   let times = meetingTimes()
   let consent = me?.staffId && SAMPLE_ROUTES.some((r) => r.driverStaffId === me.staffId) ? consentOf(me.staffId) : null
-  const ownChildren = persona === 'parent' ? new Set(SAMPLE.families.find((f) => f.guardians.some((g) => g.id === me?.guardianId))?.studentIds) : null
+  // The one student who signs in (the design's Ethan Carter) sees their own record and classes only.
+  const self = persona === 'student' ? studentNamed('Ethan Carter') : null
+  // His classes and homework, as he or his parents read them.
+  const ethan = self ?? (persona === 'parent' ? studentNamed('Ethan Carter') : null)
+  const ownChildren = self ? new Set([self.id]) : persona === 'parent' ? new Set(SAMPLE.families.find((f) => f.guardians.some((g) => g.id === me?.guardianId))?.studentIds) : null
 
   const studentRows = (url: URL) => {
     const include = new Set(csv(url, 'include'))
@@ -207,16 +247,22 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
   const timetable = (url: URL, date: string) => {
     const q = url.searchParams
     const staffId = q.get('teacher') === 'me' ? me?.staffId ?? '' : q.get('staffId')
-    const classId = q.get('studentId') ? classOf.get(q.get('studentId')!) ?? '' : null
+    const studentId = q.get('studentId') ?? self?.id
+    const classId = studentId ? classOf.get(studentId) ?? '' : null
     const section = q.get('sectionId')
     const key = classId ? SAMPLE.classes.find((c) => c.id === classId)?.name : undefined
-    return periodsOn(date).filter(
+    const periods = periodsOn(date).filter(
       (p) =>
         (staffId === null || p.staff.some((t) => t.staffId === staffId) || p.cover?.substituteStaffId === staffId) &&
         (classId === null || p.sectionName === key) &&
         (!section || p.sectionId === section) &&
         (q.get('cover') !== 'needed' || !!p.coverNeeded),
     )
+    if (!self || studentId !== self.id) return periods
+    return periods.map((p) => {
+      const own = ownSections()[p.order - 1]
+      return own ? { ...p, sectionId: own.sectionId, courseName: own.courseName, room: STUDENT_DAY[p.order - 1].room, staff: [], cover: null } : p
+    })
   }
 
   const search = (find: (q: string, limit: number) => object) => ({ params, request }: { params: Record<string, unknown>; request: Request }) => {
@@ -229,6 +275,9 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
 
   const tripEnded = () => HttpResponse.json({ code: 'TRANSPORT_TRIP_ENDED', message: 'This trip has ended; stop sending its location' }, { status: 409 })
   const running = (tripId: unknown) => trip?.tripId === tripId
+
+  const dayEvents = (date: string) =>
+    eventsOn(date).map(({ event, detail, proposed }, i) => ({ eventKey: `${event.eventType}.${date.replaceAll('-', '')}${String(i).padStart(2, '0')}.0`, ...event, ...detail, ...proposed, changeStamp: `${date}-${i}`, seenByMe: true }))
 
   return [
     http.get('/api/schools/:schoolId', ({ params, request }) => (params.schoolId === SAMPLE.school.id ? HttpResponse.json(schoolDto()) : notFound(new URL(request.url).pathname))),
@@ -248,8 +297,19 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get('/api/schools/:schoolId/calendar-dates/:date/events', ({ params }) => {
       if (family) return refused('CALENDAR_EVENTS_STAFF_ONLY')
       const date = String(params.date)
-      const items = eventsOn(date).map(({ event, detail, proposed }, i) => ({ eventKey: `${event.eventType}.${date.replaceAll('-', '')}${String(i).padStart(2, '0')}.0`, ...event, ...detail, ...proposed, changeStamp: `${date}-${i}`, seenByMe: true }))
-      return HttpResponse.json({ schoolId: params.schoolId, date, items })
+      return HttpResponse.json({ schoolId: params.schoolId, date, items: dayEvents(date) })
+    }),
+    // The same days in one read.
+    http.get('/api/schools/:schoolId/calendar-events', ({ params, request }) => {
+      if (family) return refused('CALENDAR_EVENTS_STAFF_ONLY')
+      const query = new URL(request.url).searchParams
+      const [from, to] = [String(query.get('from')), String(query.get('to'))]
+      const items = []
+      for (let at = Date.parse(`${from}T00:00:00Z`); at <= Date.parse(`${to}T00:00:00Z`); at += 86_400_000) {
+        const date = new Date(at).toISOString().slice(0, 10)
+        items.push(...dayEvents(date).map((e) => ({ date, ...e })))
+      }
+      return HttpResponse.json({ schoolId: params.schoolId, from, to, items })
     }),
     // edforge #2403 (proposed): Bus 3's aide is off, as the approved Today draws it.
     http.get(`${A}/transport/aide-gaps`, () => HttpResponse.json({ items: [{ routeId: 'bus-3', busLabel: 'Bus 3', provider: 'Pine Valley Coaches', coveredThisMorningBy: 'Nathan Lawson' }] })),
@@ -295,6 +355,9 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       if (!readsExams(persona)) return refused('FORBIDDEN')
       return params.examId === SCIENCE_PAPER.examId ? HttpResponse.json(scoresAsked(SCIENCE_SCORES, new URL(request.url))) : undefined
     }),
+    http.get(`${A}/exams/:examId/score-sheets`, ({ params }) =>
+      !readsExams(persona) ? refused('FORBIDDEN') : HttpResponse.json({ examId: params.examId, examStatus: 'in_progress', items: params.examId === SCIENCE_PAPER.examId ? [SCIENCE_SHEET] : [] }),
+    ),
     http.get(`${A}/grading-policies`, () => (readsExams(persona) || family ? HttpResponse.json([GRADING_POLICY]) : refused('FORBIDDEN'))),
     // The exam itself. Its timetable and progress (`view`) belong to the exam's own screens and are not answered here.
     http.get(`${A}/exams/:examId`, ({ params, request }) => {
@@ -309,6 +372,26 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get('/api/schools/:schoolId/search', search(schoolSearch.identity)),
     http.get('/api/finance/schools/:schoolId/search', (info) => (readsMoney(persona) ? search(schoolSearch.finance)(info) : refused('SEARCH_NOT_PERMITTED'))),
 
+    http.get(`${A}/students/:studentId/sections`, ({ params, request }) =>
+      ethan && params.studentId === ethan.id
+        ? HttpResponse.json(ownSections())
+        // His sister's homework isn't drawn: she has none here.
+        : ownChildren?.has(String(params.studentId)) ? HttpResponse.json([]) : notFound(new URL(request.url).pathname)),
+    // This morning's mark, for a parent's own children.
+    http.get(`${A}/students/:studentId/attendance`, ({ params, request }) => {
+      const mark = persona === 'parent' ? childMarks().get(String(params.studentId)) : undefined
+      return mark ? HttpResponse.json({ items: [mark], hasMore: false }) : notFound(new URL(request.url).pathname)
+    }),
+    http.get(`${A}/students/:studentId/grades`, ({ params, request }) =>
+      ethan && params.studentId === ethan.id
+        ? HttpResponse.json(ownGrades(ethan.id))
+        : notFound(new URL(request.url).pathname)),
+    http.get(`${A}/classwork`, ({ request }) => {
+      const url = new URL(request.url)
+      if (!ethan) return notFound(url.pathname)
+      const sectionId = url.searchParams.get('sectionId')
+      return HttpResponse.json({ sectionId, topics: [], items: dueSoon().filter((i) => i.sectionId === sectionId) })
+    }),
     http.get(`${A}/courses`, ({ request }) => HttpResponse.json(page(LESSONS.map(courseDto), new URL(request.url), 200))),
     http.get(`${A}/sections`, ({ request }) => {
       const url = new URL(request.url)
@@ -412,6 +495,33 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     }),
     http.get(`${A}/schools/:schoolId/families`, ({ request }) => HttpResponse.json(page(SAMPLE.families.map(familyListItem), new URL(request.url)))),
 
+    // Residence: the school's own staff read it, never a family.
+    http.get(`${A}/schools/:schoolId/residences`, () => (family ? refused('PERMISSION_DENIED') : HttpResponse.json(SAMPLE_RESIDENCES))),
+    http.get(`${A}/schools/:schoolId/residences/:residenceId/occupancy`, ({ params, request }) => {
+      if (family) return refused('PERMISSION_DENIED')
+      const found = SAMPLE_OCCUPANCY.find((h) => h.residence.residenceId === params.residenceId)
+      return found ? HttpResponse.json(found) : notFound(new URL(request.url).pathname)
+    }),
+    http.get(`${A}/schools/:schoolId/residencies`, ({ request }) => {
+      if (family) return refused('PERMISSION_DENIED')
+      const q = new URL(request.url).searchParams
+      const status = q.get('status') ?? 'active'
+      return HttpResponse.json(SAMPLE_RESIDENCIES.filter((r) => (status === 'all' || r.status === status) && (!q.get('studentId') || r.studentId === q.get('studentId')) && (!q.get('residenceId') || r.residenceId === q.get('residenceId'))))
+    }),
+    http.get(`${A}/schools/:schoolId/residential-leaves`, ({ request }) => {
+      if (family) return refused('PERMISSION_DENIED')
+      const q = new URL(request.url).searchParams
+      const status = q.get('status') ?? 'open'
+      const rows = passesAt(now).filter((p) => (status === 'all' || (status === 'open' ? ['requested', 'approved', 'out'].includes(p.status) : p.status === status)) && (!q.get('studentId') || p.studentId === q.get('studentId')) && (q.get('overdue') !== 'true' || p.overdue))
+      return HttpResponse.json(rows)
+    }),
+    http.get(`${A}/schools/:schoolId/residences/:residenceId/roll-calls/:date/:session`, ({ params, request }) => {
+      if (family) return refused('PERMISSION_DENIED')
+      // The approved screen is drawn part way through the count: 24 in, 9 to go.
+      const sheet = sheetFor(String(params.residenceId), String(params.date), params.session as 'night', 24)
+      return sheet ? HttpResponse.json(sheet) : notFound(new URL(request.url).pathname)
+    }),
+
     http.get(`${A}/transport/vehicles`, () => (family ? refused('PERMISSION_DENIED') : HttpResponse.json({ items: SAMPLE_BUSES }))),
     http.get(`${A}/transport/routes`, () => (family ? refused('PERMISSION_DENIED') : HttpResponse.json({ items: SAMPLE_ROUTES }))),
     http.get(`${A}/transport/routes/:routeId`, ({ params, request }) => {
@@ -506,8 +616,15 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const drawn = DRAWN_RECEIPTS.find((r) => r.payment.id === params.paymentId)
       return !readsMoney(persona) ? refused('FORBIDDEN') : drawn && HttpResponse.json(drawn.receipt)
     }),
-    // No invoice or receipt has a message held here, and none bounced.
-    http.get('/api/finance/schools/:schoolId/billing-messages', () => (readsMoney(persona) ? HttpResponse.json({ items: [] }) : refused('FORBIDDEN'))),
+    // Asked about one paper, no message is held and none bounced. Asked about the morning's receipts,
+    // all went but the latest two, as the accountant's Today draws it.
+    http.get('/api/finance/schools/:schoolId/billing-messages', ({ request }) => {
+      if (!readsMoney(persona)) return refused('FORBIDDEN')
+      const ids = (new URL(request.url).searchParams.get('ids') ?? '').split(',')
+      const unsent = new Set(PAYMENTS_TODAY.slice(0, 2).map((p) => p.id))
+      return HttpResponse.json({ items: ids.length > 1 ? ids.map((id) => ({ kind: 'receipt', id, state: unsent.has(id) ? 'not_sent' : 'delivered', deliveryKnown: true, messages: [] })) : [] })
+    }),
+    http.get('/api/finance/flags/my', () => (readsMoney(persona) ? HttpResponse.json({ switches: { finRemindSend: false, finDeliveryStatus: true } }) : refused('FORBIDDEN'))),
     http.get('/api/finance/schools/:schoolId/money-requests', () => (readsMoney(persona) ? HttpResponse.json({ items: [], hasMore: false }) : refused('FORBIDDEN'))),
     http.get('/api/finance/schools/:schoolId/refunds', () => (readsMoney(persona) ? HttpResponse.json({ items: [waitingRefund()], hasMore: false }) : refused('FORBIDDEN'))),
     http.get('/api/finance/schools/:schoolId/approvals', () =>
@@ -515,9 +632,11 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     ),
     // The late ones, asked for as late. The year's other invoices are not held, so any other question is not answered.
     http.get('/api/finance/schools/:schoolId/invoices', ({ request }) => {
-      if (!readsMoney(persona)) return refused('FORBIDDEN')
       const url = new URL(request.url)
       const student = url.searchParams.get('studentId')
+      // A parent reads one child's bills: what is open is what is late.
+      if (persona === 'parent' && student && ownChildren?.has(student)) return HttpResponse.json(page(LATE_INVOICES.filter((i) => i.studentId === student), url))
+      if (!readsMoney(persona)) return refused('FORBIDDEN')
       if (url.searchParams.get('status') !== 'overdue') return undefined
       return HttpResponse.json(page(LATE_INVOICES.filter((i) => !student || i.studentId === student), url))
     }),
