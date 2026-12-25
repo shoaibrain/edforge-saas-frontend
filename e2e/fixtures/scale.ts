@@ -308,7 +308,7 @@ export async function mockSchoolAtScale(
   await page.route(api('/users/*/display-name'), get((r) => r.fulfill(json({ displayName: user.displayName }))))
 
   // ── School, year, configuration ────────────────────────────────────────────
-  const school = { schoolId: SCHOOL_ID, tenantId: TENANT_ID, name: 'EdForge E2E Secondary School', status: 'active', calendarSystem: 'BS', currentAcademicYearId: AY_ID, enabledGradeLevels: data.grades }
+  const school = { schoolId: SCHOOL_ID, tenantId: TENANT_ID, name: 'EdForge E2E Secondary School', status: 'active', calendarSystem: 'bikram_sambat', currentAcademicYearId: AY_ID, enabledGradeLevels: data.grades }
   // The boot school list carries the same grades as the school's record (finance reads its grades from the list).
   await page.route(api('/schools'), get((r) => r.fulfill(json({ items: [{ ...school, schoolCode: 'E2E-01', schoolType: 'secondary' }], hasMore: false }))))
   await page.route(api(`/schools/${SCHOOL_ID}`), get((r) => r.fulfill(json(school))))
@@ -455,6 +455,11 @@ export async function mockSchoolAtScale(
     return r.fulfill(json({ items, hasMore: false }))
   }))
   // #1628 R4B-4: the past school days with classrooms not marked: yesterday, the first two classrooms.
+  // Students' "Absent today" list; this school names nobody absent one by one.
+  await page.route(api('/academics/attendance'), get((r) => {
+    if (new URL(r.request().url()).searchParams.get('status') !== 'absent,excused') return r.fallback()
+    return r.fulfill(json({ items: [], hasMore: false }))
+  }))
   await page.route(api('/academics/attendance/summary'), get((r) => {
     if (new URL(r.request().url()).searchParams.get('view') !== 'backlog') return r.fallback()
     const d = new Date(`${today()}T00:00:00Z`)

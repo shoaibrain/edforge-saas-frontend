@@ -304,12 +304,6 @@
     },
     "title": "Preferences",
     "description": "Customize your experience",
-    "appearance": "Appearance",
-    "themeLight": "Light",
-    "themeDark": "Dark",
-    "contrast": "Contrast",
-    "contrastStandard": "Standard",
-    "contrastMore": "More",
     "language": "Language",
     "calendarSystem": "Calendar System",
     "dateFormat": "Date Format",
@@ -321,22 +315,10 @@
     "smsNotifications": "SMS Notifications",
     "saved": "Preferences updated successfully",
     "page": {
-      "lead": "How EdForge looks and reads for you. Changes save as you make them.",
+      "lead": "Your language, dates and where you start. Changes save as you make them.",
       "cardLabel": "Your preferences",
       "savesAsYouGo": "Changes save as you make them.",
       "saved": "Saved.",
-      "thisDevice": "This device",
-      "appearance": {
-        "light": "Warm paper page with white panes",
-        "dark": "Warm dark, calm at night",
-        "system": "Follows this device, light by day"
-      },
-      "contrast": {
-        "standard": "The usual lines and glass.",
-        "more": "Stronger lines and solid bars.",
-        "system": "Follows this device's contrast setting."
-      },
-      "savedOnDevice": "Appearance and contrast are saved on this device.",
       "languageSub": "Menus and messages. Names and records stay as typed.",
       "dateOrder": "Date order",
       "clock": "Clock",
@@ -1781,11 +1763,6 @@
     },
     "title": "Settings",
     "back": "Settings",
-    "theme": {
-      "light": "Light",
-      "dark": "Dark",
-      "system": "This device"
-    },
     "footer": {
       "you": "You and your organization's admins can see these. They set how EdForge looks for you and how you sign in.",
       "thisSchool": "Applies to {{school}}, the school picked at the top. Changes reach everyone who works there.",
