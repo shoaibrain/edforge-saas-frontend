@@ -30,14 +30,26 @@ test.describe('Payments on a phone', () => {
     await expectNoTable(page)
   })
 
+  test('meets the phone rules @phone', async ({ page }) => {
+    await mockFinanceApi(page, { payments })
+    await page.goto('/finance/payments')
+    await expect(page.getByRole('heading', { level: 1, name: 'Payments' })).toBeVisible()
+    await expectNoHorizontalOverflow(page)
+    await expectTapTargets(page.getByRole('button', { name: /Filters/ }))
+  })
+})
+
+// The server lets the principal void with money approvals off; the receipt offers it under "Something wrong?".
+test.describe('Payments on a phone, Principal', () => {
+  test.use({ role: 'Principal' })
+
   test('a row pushes its receipt, and the receipt voids through the alert @phone', async ({ page }) => {
     const captured = await mockFinanceApi(page, { payments })
     await page.goto('/finance/payments')
     await page.getByRole('link', { name: /RCT-2082-0101/ }).click()
     await expect(page).toHaveURL(/\/finance\/payments\/pay-a\/receipt/)
 
-    await page.getByRole('button', { name: 'More actions' }).click()
-    await page.getByRole('menuitem', { name: 'Void receipt' }).click()
+    await page.getByRole('button', { name: /^Void/ }).click()
     const alert = page.getByRole('alertdialog')
     await expect(alert).toContainText('This can\'t be undone.')
     const confirm = alert.getByRole('button', { name: 'Void receipt' })
@@ -45,13 +57,5 @@ test.describe('Payments on a phone', () => {
     await alert.getByRole('textbox', { name: 'Reason' }).fill('Wrong student')
     await confirm.click()
     await expect.poll(() => captured.writes.some((w) => w.url.includes('/void'))).toBe(true)
-  })
-
-  test('meets the phone rules @phone', async ({ page }) => {
-    await mockFinanceApi(page, { payments })
-    await page.goto('/finance/payments')
-    await expect(page.getByRole('heading', { level: 1, name: 'Payments' })).toBeVisible()
-    await expectNoHorizontalOverflow(page)
-    await expectTapTargets(page.getByRole('button', { name: /Filters/ }))
   })
 })

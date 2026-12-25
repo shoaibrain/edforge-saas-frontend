@@ -40,6 +40,22 @@ test.describe('Users & access school roles', () => {
   }
 })
 
+for (const width of [1394, 1180, 1024]) {
+  test(`a long email never pushes a column out of reach at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await mockPeopleApi(page)
+    const long = { ...account, email: 'simulator.vice.principal.secondary.account@school.example' }
+    await page.route(/\/api\/schools(\?.*)?$/, (r) => r.fulfill({ json: { items: [SCHOOL] } }))
+    await page.route('**/api/users?**', (r) => r.fulfill({ json: { items: [long], hasMore: false } }))
+    await page.goto('/settings/organization/access')
+    await expect(page.locator('tbody').getByText(/Boarding School ·/)).toHaveCount(2)
+    const spill = await page.locator('table').evaluate((t) => t.getBoundingClientRect().right - t.closest('main')!.getBoundingClientRect().right)
+    const columns = await page.locator('thead th').evaluateAll((h) => h.map((x) => `${x.textContent} ${Math.round(x.getBoundingClientRect().width)}`))
+    console.log(`[access ${width}] spill ${Math.round(spill)}: ${columns.join(', ')}`)
+    expect(spill).toBeLessThanOrEqual(1)
+  })
+}
+
 test('the phone row ends a long last-seen line with an ellipsis', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await mockPeopleApi(page)

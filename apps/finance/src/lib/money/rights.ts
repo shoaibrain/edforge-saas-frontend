@@ -77,7 +77,7 @@ const TABLE: Record<MoneyAction, Record<FinancePersona, MoneyRight>> = {
 
 const FINANCE_PERSONAS: readonly FinancePersona[] = ['admin', 'principal', 'vice-principal', 'accountant', 'parent']
 
-const isFinancePersona = (p: Persona): p is FinancePersona => (FINANCE_PERSONAS as readonly string[]).includes(p)
+export const isFinancePersona = (p: Persona): p is FinancePersona => (FINANCE_PERSONAS as readonly string[]).includes(p)
 
 type Who = Pick<UserIdentity, 'globalRole' | 'assignments' | 'schoolRoles'> | null | undefined
 
@@ -105,6 +105,17 @@ export function moneyRight(personas: readonly FinancePersona[], action: MoneyAct
     if (STRENGTH[r] > STRENGTH[best]) best = r
   }
   return best
+}
+
+export type Reversal = 'void-payment-same-day' | 'void-payment-after-close' | 'refund'
+
+/**
+ * Voiding and refunding as the server holds them now. Without the school's money
+ * rule (`finMoneyApprovals` off) it refuses the admin neither, on any day.
+ */
+export function reversalRight(personas: readonly FinancePersona[], action: Reversal, rulesOn: boolean): MoneyRight {
+  if (!rulesOn && personas.includes('admin')) return 'do'
+  return moneyRight(personas, action)
 }
 
 /** The person can start the action themselves, directly or as a request. */
