@@ -39,6 +39,12 @@ const otherRoute = createRoute({ getParentRoute: () => rootRoute, path: '/other'
     expect(routeEntries('shell', src)).toEqual([{ route: '/home', ...today }, { route: '/today', ...today }, { route: '/other', component: 'Other', place: null, wrapper: null }])
   })
 
+  it('takes a decided place as it takes an approved one, and no parked one', () => {
+    const places = approvedRoutes({ places: [{ route: '/signup', status: 'decided' }, { route: '/join', status: 'parked' }] })
+    expect(places.has('/signup')).toBe(true)
+    expect(places.has('/join')).toBe(false)
+  })
+
   it('fails a new route with no approved place, the way #1385 added /drive', () => {
     const places = approvedRoutes({ places: [{ route: '/people/transport/drive', status: 'approved' }, { route: '/academics/inquiries', status: 'proposal' }] })
     expect(unapproved(['/drive', '/people/staff'], ['/people/staff'], places)).toEqual(['/drive'])
