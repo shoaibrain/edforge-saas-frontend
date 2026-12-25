@@ -2,7 +2,7 @@
 /**
  * Students (design v2 `students/list`): what each role sees. Leaders get the
  * status presets with To fix last, selection and the full parent phone; only
- * the admin and the principal admit; a teacher gets their classes as presets;
+ * whoever holds students:create admits; a teacher gets their classes as presets;
  * anyone else reads the list with no checkboxes and a masked phone. To fix
  * lists each possible duplicate as a pair and opens it side by side.
  */
@@ -14,7 +14,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { StudentPair, StudentRow, StudentsList as Data } from '../useStudentsList'
 
 const SCHOOL = 'school-1'
-const who = vi.hoisted(() => ({ role: 'Principal', admin: false }))
+const who = vi.hoisted(() => ({ role: 'Principal', admin: false, create: true }))
 const search = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
 const actions = vi.hoisted(() => ({ value: null as unknown }))
 const data = vi.hoisted(() => ({ value: null as unknown }))
@@ -26,7 +26,7 @@ vi.mock('@edforge/abac', async () => {
   const { createContext } = await import('react')
   return {
     usePermission: () => true,
-    useResourcePermissions: () => ({ view: true, create: true, edit: true, delete: true }),
+    useResourcePermissions: () => ({ view: true, create: who.create, edit: true, delete: true }),
     useAcadFlag: () => true,
     ABACContext: createContext({
       get user() {
@@ -130,6 +130,7 @@ beforeAll(async () => {
 beforeEach(() => {
   who.role = 'Principal'
   who.admin = false
+  who.create = true
   search.value = {}
   actions.value = null
   touch.value = false
@@ -181,12 +182,27 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     expect(screen.getByText(/Mother · \(970\) •••-0110/)).toBeInTheDocument()
   })
 
-  it('the vice principal fixes and selects but does not admit', async () => {
+  it('a vice principal without students:create fixes and selects but is offered no admit or import', async () => {
     who.role = 'VicePrincipal'
+    who.create = false
     await show()
     expect(preset(/^To fix\d/)).toBeInTheDocument()
     expect(actions.value).toBeNull()
     expect(screen.getAllByRole('checkbox').length).toBeGreaterThan(0)
+  })
+
+  it('a vice principal the school gave students:create admits and imports', async () => {
+    who.role = 'VicePrincipal'
+    await show()
+    expect((actions.value as { label: string }[]).map((a) => a.label)).toEqual(['Import students', 'Admit a student'])
+  })
+
+  it('an empty school offers no import or admit without students:create', async () => {
+    who.create = false
+    data.value = list([], [])
+    await show()
+    expect(screen.queryByRole('button', { name: /Import a spreadsheet/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Admit one student' })).toBeNull()
   })
 
   it('hides To fix at zero', async () => {

@@ -53,9 +53,13 @@ for (const role of ['Parent', 'Student'] as const) {
 
     test('never reads other people’s records', async ({ page }) => {
       const reads: string[] = []
+      // Their own page reads their own record (a student) or their children's (a parent),
+      // scoped by the server. It comes after the session, the school and the role, so on a
+      // loaded machine it can start after the network has first gone quiet: wait for that
+      // read itself, then count only what happens once search is in use.
+      const own = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/academics/students')
       await page.goto('/home')
-      // A student's page reads their own record once for their picture (FS-10), scoped
-      // to them by the server; count only what happens once search is in use.
+      await own
       await page.waitForLoadState('networkidle')
       page.on('request', (r: Request) => {
         if (RECORD_READ.test(new URL(r.url()).pathname + new URL(r.url()).search)) reads.push(r.url())
