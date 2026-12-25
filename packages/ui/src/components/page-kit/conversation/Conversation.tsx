@@ -32,6 +32,8 @@ export interface ConversationFace {
   name: string
   photoUrl?: string | null
   schoolPhotoUrl?: string | null
+  /** Drawn instead of the avatar: the school's own crest on what the school sends. */
+  node?: ReactNode
 }
 
 export interface ConversationAction {
@@ -44,6 +46,7 @@ const heading = 'ef-display m-0 text-lg leading-6.5 font-semibold text-[rgb(var(
 const secondary = 'text-[rgb(var(--text-secondary))]'
 
 function Face({ face, className }: { face: ConversationFace; className?: string }) {
+  if (face.node) return <span aria-hidden="true" className={cn('flex items-center justify-center', className)}>{face.node}</span>
   return (
     <Avatar
       decorative

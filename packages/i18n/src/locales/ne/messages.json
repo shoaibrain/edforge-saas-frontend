@@ -133,5 +133,10 @@
     "open": "सूचना पढ्नुहोस्"
   },
   "segmentUnread": "{{segment}}, {{count}} नपढिएका",
-  "aboutGrade": "{{name}} बारे · कक्षा {{grade}}"
+  "aboutGrade": "{{name}} बारे · कक्षा {{grade}}",
+  "noteJob": {
+    "attendance": "{{name}} को हाजिरी हेर्नुहोस्",
+    "fees": "शुल्क हेर्नुहोस्",
+    "child": "तपाईंको बच्चा"
+  }
 }

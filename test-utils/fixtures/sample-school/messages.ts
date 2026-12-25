@@ -79,6 +79,7 @@ export function sampleTalks(who: 'parent' | 'student') {
 }
 
 interface Note {
+  category?: string
   child?: string
   title: string
   body: string
@@ -87,7 +88,7 @@ interface Note {
 }
 
 const PARENT_NOTES: Note[] = [
-  { child: 'Anna Carter', title: 'Marked late in Grade 5 A', body: 'Anna came in at 10:05 AM. Laura Patterson marked it.', at: at('10:05'), unread: true },
+  { child: 'Anna Carter', title: 'Marked late in Grade 5 A', category: 'attendance', body: 'Anna came in at 10:05 AM. Laura Patterson marked it.', at: at('10:05'), unread: true },
   { child: 'Ethan Carter', title: 'Winter term exams begin Friday', body: 'Grade 8 starts with English at 1:00 PM in Room 203. Bring the testing ticket.', at: at('06:30'), unread: true },
   { child: 'Ethan Carter', title: 'Got off Bus 2 at school', body: 'Ethan reached school at 8:56 AM.', at: at('08:56') },
   { title: 'School closed on Feb 19', body: 'Staff learning day. Buses don’t run that day.', at: at('15:00', '9') },
@@ -199,7 +200,7 @@ const TEACHER_NOTES: Note[] = [
 export function sampleNotes(who: 'parent' | 'student' | 'teacher') {
   return (who === 'parent' ? PARENT_NOTES : who === 'student' ? STUDENT_NOTES : TEACHER_NOTES).map((n, i) => ({
     sendId: relatedId(SAMPLE.school.id, `e000000${i}`),
-    category: 'school',
+    category: n.category ?? 'school',
     title: n.title,
     body: n.body,
     deliveredAt: n.at,

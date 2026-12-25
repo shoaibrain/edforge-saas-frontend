@@ -133,5 +133,10 @@
     "open": "Read the notice"
   },
   "segmentUnread": "{{segment}}, {{count}} unread",
-  "aboutGrade": "About {{name}} · Grade {{grade}}"
+  "aboutGrade": "About {{name}} · Grade {{grade}}",
+  "noteJob": {
+    "attendance": "See {{name}}’s attendance",
+    "fees": "See the fees",
+    "child": "your child"
+  }
 }

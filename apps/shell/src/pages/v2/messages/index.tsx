@@ -19,6 +19,10 @@ import {
   EmptyState,
   ErrorState,
   NoAccess,
+  PAPER,
+  SchoolCrest,
+  brandFromSchool,
+  paperColors,
   Tabs,
   cn,
   useConversationDevice,
@@ -156,6 +160,9 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
     </div>
   ) : undefined
 
+  const brand = brandFromSchool(activeSchool ?? { name: schoolName }, PAPER.ink)
+  const schoolFace = { id: 'school', name: schoolName, node: <SchoolCrest brand={brand} colors={paperColors(brand)} size={32} label="" /> }
+
   // The frame draws no title on a phone yet, so the page draws the title and the school under it.
   const head = phone ? (
     <div className="pb-3">
@@ -227,7 +234,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
             title={n.title}
             at={listTime(n.deliveredAt, when)}
             preview={n.body}
-            faces={[n.studentId && n.studentFirstName ? { id: n.studentId, name: n.studentFirstName } : { id: 'school', name: schoolName }]}
+            faces={[n.studentId && n.studentFirstName ? { id: n.studentId, name: n.studentFirstName } : schoolFace]}
             unread={n.readAt ? 0 : 1}
             unreadWord={t('new')}
             open={noteId(n) === selected}
