@@ -30,7 +30,7 @@ export function Row({ lead, title, sub, trailing, onPress }: RowProps) {
       type="button"
       data-row-id=""
       onClick={onPress}
-      className={cn('ef-press flex w-full items-center gap-3 border-t border-[rgb(var(--separator))] px-4 py-2.5 text-left first:border-t-0', focusRingInset)}
+      className={cn('ef-press relative flex w-full items-center gap-3 px-4 py-2 text-left before:absolute before:top-0 before:right-0 before:left-16 before:h-px before:bg-[rgb(var(--separator))] first:before:hidden', focusRingInset)}
     >
       {lead}
       <span className="min-w-0 flex-1" data-clarity-mask="true">

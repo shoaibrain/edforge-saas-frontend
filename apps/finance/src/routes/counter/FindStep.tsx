@@ -28,6 +28,8 @@ import { gradeLabelOf } from '../../components/billing/generate-invoice/labels'
 import { Card, ReadFailed, Row, SectionTitle } from './parts'
 
 const SHOWN = 6
+/** The drawer's methods, darkest first. */
+const SHADES = [1, 0.66, 0.42, 0.24]
 
 export interface FindStepProps {
   schoolId: string
@@ -183,20 +185,21 @@ function Drawer({ schoolId, today, own, expected }: { schoolId: string; today: s
   return (
     <div>
     <Card className="p-4.5" aria-labelledby="drawer-title">
-      <h2 id="drawer-title" className="m-0 text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">
+      <div id="drawer-title" className="text-[13px] leading-[1.4] font-semibold text-[rgb(var(--text-secondary))]">
         {own ? k('yourDrawer') : k('atCounter')}
-      </h2>
-      <p className="mt-1 mb-0 font-display text-3xl leading-8.5 font-[650] tabular-nums [font-variation-settings:'wdth'_88]">{money(view.total)}</p>
-      <p className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">{k('receipts', { count: view.count })}</p>
+      </div>
+      <p className="mt-1 mb-0 font-display text-[28px] leading-[34px] font-[650] text-[rgb(var(--text-primary))] tabular-nums [font-variation-settings:'wdth'_88]">{money(view.total)}</p>
+      <p className="m-0 text-[13px] leading-[1.4] text-[rgb(var(--text-secondary))]">{k('receipts', { count: view.count })}</p>
       {view.total > 0 ? (
-        <div aria-hidden="true" className="mt-3 flex h-1.5 gap-0.5 overflow-hidden rounded-full">
-          {view.rows.map((r, i) => (r.amount > 0 ? <span key={r.method} className="bg-[rgb(var(--text-primary))]" style={{ flexGrow: r.amount, opacity: 1 - i * 0.22 }} /> : null))}
+        <div aria-hidden="true" className="mt-3.5 mb-1 flex h-2.5 gap-[3px]">
+          {view.rows.map((r, i) => (r.amount > 0 ? <span key={r.method} className="min-w-1.5 rounded-[4px] bg-[rgb(var(--text-primary))]" style={{ flexGrow: r.amount, opacity: SHADES[i] }} /> : null))}
         </div>
       ) : null}
       <dl className="mt-3.5 mb-1 border-t border-[rgb(var(--separator))]">
-        {view.rows.map((r) => (
+        {view.rows.map((r, i) => (
           <div key={r.method} className="flex items-baseline justify-between border-b border-[rgb(var(--separator))] py-2.25 text-sm">
             <dt>
+              <span aria-hidden="true" className="mr-2.25 inline-block size-2.25 rounded-[3px] bg-[rgb(var(--text-primary))]" style={{ opacity: SHADES[i] }} />
               {r.method === 'other' ? k('otherMethod') : method(r.method)}
               <small className="ml-1.5 text-xs text-[rgb(var(--text-tertiary))]">{r.count}</small>
             </dt>
@@ -205,22 +208,24 @@ function Drawer({ schoolId, today, own, expected }: { schoolId: string; today: s
         ))}
       </dl>
       {expected.length > 0 && (
-        <p className="mt-3 mb-0 flex items-center gap-2 text-phone-footnote text-[rgb(var(--text-secondary))]">
+        <p className="mt-2.5 mb-0 flex items-center gap-2 text-[13px] leading-[1.4] text-[rgb(var(--text-secondary))]">
           <Clock aria-hidden="true" className="h-4 w-4" />
           {k('moreExpected', { amount: money(expected.reduce((n, a) => n + (a.promise?.amount ?? 0), 0)), count: expected.length })}
         </p>
       )}
-      <p className="mt-3 mb-0 flex items-center gap-2 text-phone-footnote text-[rgb(var(--text-secondary))]">
+      <p className="mt-2.5 mb-0 flex items-center gap-2 text-[13px] leading-[1.4] text-[rgb(var(--text-secondary))]">
         <Banknote aria-hidden="true" className="h-4 w-4" />
         {k('cashToCount', { amount: money(view.cash) })}
       </p>
       {view.last?.receiptNumber && (
-        <p className="mt-2.5 mb-0 text-phone-footnote text-[rgb(var(--text-secondary))]">
+        <p className="mt-2.5 mb-0 flex items-center justify-between gap-2.5 text-[13px] leading-[1.4] text-[rgb(var(--text-secondary))]">
+          <span>
           {k('lastReceipt')} <b className="text-[rgb(var(--text-primary))]">{view.last.receiptNumber}</b> · {view.last.studentName}
+          </span>
           <Link
             to="/payments/$paymentId/receipt"
             params={{ paymentId: view.last.id }}
-            className="float-right font-semibold text-[rgb(var(--tint))]"
+            className="shrink-0 text-sm font-medium text-[rgb(var(--tint))]"
           >
             {k('printAgain')}
           </Link>
@@ -251,7 +256,7 @@ function Drawer({ schoolId, today, own, expected }: { schoolId: string; today: s
         <>
           <div className="flex items-baseline justify-between">
             <SectionTitle>{k('takenToday')}</SectionTitle>
-            <Link to="/payments" className="ef-press text-sm font-semibold text-[rgb(var(--tint))]">
+            <Link to="/payments" className="ef-press text-sm font-medium text-[rgb(var(--tint))]">
               {k('allTaken', { count: view.count })}
             </Link>
           </div>
