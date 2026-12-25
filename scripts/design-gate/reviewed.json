@@ -82,5 +82,13 @@
       "academics-classes-list",
       "academics-classes-rollcall"
     ]
+  },
+  {
+    "pr": 1994,
+    "head": "12941c1ff7eef8b1fa3ca95e09ba91b4e47c37d7",
+    "verdict": "PR-1994-12941c1.md",
+    "pages": [
+      "academics-curriculum-add-course"
+    ]
   }
 ]
