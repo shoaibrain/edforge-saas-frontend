@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
+import { asHostingFailure } from '@edforge/api-client/errors'
 
 const STUDENT_ID = '11111111-1111-4111-8111-111111111111'
 
@@ -135,6 +136,14 @@ describe('student profile', () => {
     expect(within(alert).getByRole('heading', { name: 'error.recordFailed' })).toBeInTheDocument()
     expect(within(alert).getByRole('button', { name: /Try again|tryAgain/ })).toBeInTheDocument()
     expect(screen.queryByText(/Failed to Load Profile/)).not.toBeInTheDocument()
+  })
+
+  it('says the record did not open, with Try again, when the hosting refused the read', () => {
+    const error = asHostingFailure({ response: { status: 403, data: '<html></html>' } })
+    profile = { isLoading: false, isError: true, error }
+    render(<StudentProfilePage />)
+    expect(within(screen.getByRole('alert')).getByRole('button', { name: /Try again|tryAgain/ })).toBeInTheDocument()
+    expect(screen.queryByText('noAccess.studentProfile')).not.toBeInTheDocument()
   })
 
   it('offers Give login in the actions for a student with no login', async () => {
