@@ -108,7 +108,7 @@ function Page({ title, sub, children }: { title: string; sub?: string; children:
   return (
     <div className="flex w-full flex-col gap-4">
       {/* This page draws its own head, so the phone and tablet task bar does not name it again. */}
-      <div data-page-head="" className="phone:-mb-3 phone:pt-2 lg:-mb-2">
+      <div data-page-head="flush" className="phone:-mb-3 phone:pt-2 lg:-mb-2">
         <PageHero
           variant="page"
           title={title}
