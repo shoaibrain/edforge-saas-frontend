@@ -11,10 +11,10 @@ const server = vi.hoisted(() => ({ bills: new Map<string, unknown[]>(), billsFai
 vi.mock('@edforge/i18n', () => ({
   useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k} ${Object.values(o).join(' ')}` : k), i18n: { language: 'en' } }),
 }))
-vi.mock('@edforge/types/use-currency', () => ({ useCurrency: () => ({ formatWhole: (n: number) => `$${n}` }) }))
+const money = vi.hoisted(() => ({ currencyConfigured: true }))
 vi.mock('@edforge/abac', () => ({ useFinanceFlag: () => false }))
 vi.mock('@edforge/config/dock-place', () => ({ useFramePage: () => {} }))
-vi.mock('../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'UTC' }) }))
+vi.mock('../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'UTC', currency: 'USD', ...money }) }))
 vi.mock('../../../../hooks/useSchoolChoices', () => ({ useSchoolChoices: () => ({ schools: [{ id: SCHOOL }], activeSchool: { name: 'Alder Ridge School' }, isLoading: false }) }))
 vi.mock('../../PageTitle', () => ({ PageTitle: ({ title, line }: { title: React.ReactNode; line?: React.ReactNode }) => <header><h1>{title}</h1>{line}</header> }))
 vi.mock('../../today/useParentToday', () => ({
@@ -59,6 +59,7 @@ afterEach(cleanup)
 beforeEach(() => {
   server.bills = new Map()
   server.billsFail = false
+  money.currencyConfigured = true
   server.payments = []
 })
 
@@ -66,7 +67,7 @@ describe('a parent’s Fees', () => {
   it('says what is owed and to pay at the office, with no Pay button while online payment is off', async () => {
     server.bills.set('a', [invoice({})])
     open()
-    expect(await screen.findByText(/familyFees\.forNames \$4500 Ethan/)).toBeInTheDocument()
+    expect(await screen.findByText(/familyFees\.forNames \$4,500 Ethan/)).toBeInTheDocument()
     expect(screen.getByText(/parent\.payAtSchool/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /familyFees\.pay / })).not.toBeInTheDocument()
     expect(screen.queryByText('familyFees.payPart')).not.toBeInTheDocument()
@@ -77,7 +78,15 @@ describe('a parent’s Fees', () => {
     server.payments = [{ id: 'p', receiptNumber: 'R-1', amount: 4500, paidAt: '2020-01-28T10:00:00Z', gateway: 'cash', status: 'completed' } as Payment]
     open()
     expect(await screen.findByText('familyFees.nothing')).toBeInTheDocument()
-    expect(await screen.findByRole('button', { name: /\$4500.*familyFees\.receiptLine Ethan/ })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /\$4,500.*familyFees\.receiptLine Ethan/ })).toBeInTheDocument()
+  })
+
+  it('shows no symbol, never a guessed one, when neither the school nor the bill says the currency', async () => {
+    money.currencyConfigured = false
+    server.bills.set('a', [invoice({ currency: undefined })])
+    open()
+    expect(await screen.findByText(/familyFees\.forNames 4,500 Ethan/)).toBeInTheDocument()
+    expect(document.body.textContent).not.toContain('$')
   })
 
   it('says there are no bills rather than that everything is paid', async () => {

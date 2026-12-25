@@ -4,8 +4,7 @@
  * the receipts and statements. Paying here waits for online payments, which
  * schools don't take yet; until then the card says to pay at the school office.
  */
-import { useId, useLayoutEffect, useState } from 'react'
-import { formatCurrency } from '@aibrains/shared-types'
+import { createContext, useContext, useId, useLayoutEffect, useState } from 'react'
 import { useFinanceFlag } from '@edforge/abac'
 import { useDownloadReceiptPdf, useDownloadStatementPdf } from '@edforge/finance-services'
 import { Avatar, Button, ErrorState, OfflineBanner, Row as PaperRow, Skeleton, SkeletonRow, StatusWord, cn, useIsPhone, type Face } from '@edforge/ui'
@@ -13,8 +12,8 @@ import { useFramePage } from '@edforge/config/dock-place'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { formatSchoolDate, localDigits, schoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
-import { useCurrency } from '@edforge/types/use-currency'
 import { formatGradeLabel } from '@edforge/types'
+import { familyMoney } from '../../../hooks/familyMoney'
 import { useSchoolChoices } from '../../../hooks/useSchoolChoices'
 import { useSettings } from '../../../lib/shell-context'
 import { SiblingBills } from '../../parent-portal/SiblingBills'
@@ -35,11 +34,14 @@ const NO_PICTURE: Face = { is: 'ready', pages: [] }
 
 const CARD = 'box-border min-w-0 rounded-2xl bg-background-secondary shadow-raised dark:border-[0.5px] dark:border-separator dark:shadow-none'
 
+/** The currency the family's bills are in, for when the school's can't be read. */
+const BillCurrency = createContext<string | undefined>(undefined)
+
 function useWords() {
   const { t, i18n } = useTranslation(['portal', 'payments', 'common'])
   const language = i18n.language
   const settings = useSettings()
-  const { formatWhole: money } = useCurrency(settings)
+  const money = familyMoney(settings, useContext(BillCurrency))
   const timeZone = settings.timezone ?? undefined
   const today = schoolToday(settings.timezone)
   const day = (date: string) => formatSchoolDate(date, 'monthDay', { language })
@@ -48,7 +50,7 @@ function useWords() {
     money,
     /** A bill's line, as drawn: the figure alone, under a total that names the currency. */
     figure: (value: number) =>
-      `${value < 0 ? '−' : ''}${localDigits(formatCurrency(Math.abs(value), settings.currency, { showSymbol: false, decimals: value % 1 ? 2 : 0 }), language)}`,
+      `${value < 0 ? '−' : ''}${localDigits(money(Math.abs(value), { symbol: false }), language)}`,
     today,
     day,
     n: (value: number) => localDigits(String(value), language),
@@ -270,7 +272,7 @@ function Family({ schoolId, list }: { schoolId: string; list: ChildOfMine[] }) {
       const receiptsPart = <Receipts schoolId={schoolId} receipts={receipts} accounts={accounts}>{list}</Receipts>
       const childCards = cards.map((fees) => <ChildBills key={fees.child.studentId} fees={fees} />)
       body = (
-        <>
+        <BillCurrency.Provider value={[...byChild.values()].flat()[0]?.currency}>
           {bills.failed && <p role="status" className="ef-banner mb-4">{t('familyFees.stale', { time: asOf })}</p>}
           {phone ? (
             <div className="grid gap-3.5">
@@ -286,7 +288,7 @@ function Family({ schoolId, list }: { schoolId: string; list: ChildOfMine[] }) {
               <div className="mt-4 grid grid-cols-2 items-start gap-4">{childCards}</div>
             </>
           )}
-        </>
+        </BillCurrency.Provider>
       )
     }
   }
