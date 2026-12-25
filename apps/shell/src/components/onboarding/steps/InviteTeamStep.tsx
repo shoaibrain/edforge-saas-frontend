@@ -5,6 +5,7 @@
 
 import { useState } from 'react'
 import { Button, Input, NativeSelect } from '@edforge/ui'
+import type { GlobalRole } from '@edforge/types'
 import { IdempotencyKeys } from '@edforge/api-client/idempotency'
 import { usersService } from '../../../services/users.service'
 import type { OnboardingStepProps } from '../onboarding.types'
@@ -74,7 +75,7 @@ export function InviteTeamStep({ data, setData, onNext, onBack }: OnboardingStep
           email: invitee.email,
           firstName: invitee.firstName,
           lastName: invitee.lastName,
-          globalRole: invitee.globalRole,
+          globalRole: invitee.globalRole as GlobalRole,
         }
         try {
           await usersService.createUser(body, { idempotencyKey: idempotency.keyFor(body) })
@@ -118,15 +119,16 @@ export function InviteTeamStep({ data, setData, onNext, onBack }: OnboardingStep
           />
         </div>
         <div className="flex flex-wrap gap-3">
-          <Input
-            type="email"
-            value={email}
-            onChange={(e) => { setEmail(e.target.value); setAddError(null) }}
-            placeholder="Email address"
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAdd() } }}
-            aria-label="Email address"
-            wrapperClassName="w-full sm:w-auto sm:flex-1"
-          />
+          <div className="w-full sm:w-auto sm:flex-1">
+            <Input
+              type="email"
+              value={email}
+              onChange={(e) => { setEmail(e.target.value); setAddError(null) }}
+              placeholder="Email address"
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAdd() } }}
+              aria-label="Email address"
+            />
+          </div>
           <NativeSelect
             aria-label="Role"
             className="flex-1 sm:w-40 sm:flex-none"
