@@ -172,6 +172,7 @@ function GuardianRow({
               </span>
             )}
             <GuardianContactMarker guardian={may === 'restricted' ? { ...guardian, contactRestricted: true } : guardian} />
+            {may === 'unchecked' && <span className="text-xs text-text-secondary">{t('guardian.askOffice')}</span>}
           </div>
           </div>
         </div>
@@ -264,7 +265,8 @@ function GuardianRow({
 // EMERGENCY CONTACT ROW
 // ============================================================================
 
-function EmergencyContactRow({ contact, index }: { contact: EmergencyContact; index: number }) {
+function EmergencyContactRow({ contact, index, may }: { contact: EmergencyContact; index: number; may: Reach }) {
+  const { t } = useTranslation('academics')
   return (
     <div className="flex items-center gap-4 py-3 border-b border-border-tertiary last:border-0">
       <div className="flex-shrink-0 w-7 h-7 rounded-full bg-[rgb(var(--state-danger-bg)/0.18)] flex items-center justify-center text-xs font-semibold text-[rgb(var(--state-danger-fg))]">
@@ -274,13 +276,17 @@ function EmergencyContactRow({ contact, index }: { contact: EmergencyContact; in
         <p className="text-sm font-medium text-text-primary">{contact.name}</p>
         <p className="text-xs text-text-secondary">{contact.relationship}</p>
       </div>
-      <a
-        href={`tel:${contact.phone}`}
-        className="text-sm text-text-secondary hover:text-text-primary transition-colors flex items-center gap-1.5"
-      >
-        <Phone className="w-3.5 h-3.5" />
-        {contact.phone}
-      </a>
+      {may === 'allowed' ? (
+        <a
+          href={`tel:${contact.phone}`}
+          className="text-sm text-text-secondary hover:text-text-primary transition-colors flex items-center gap-1.5"
+        >
+          <Phone className="w-3.5 h-3.5" />
+          {contact.phone}
+        </a>
+      ) : may === 'unknown' ? null : (
+        <span className="text-sm text-text-secondary">{t(may === 'restricted' ? 'guardian.contactRestricted' : 'guardian.askOffice')}</span>
+      )}
     </div>
   )
 }
@@ -418,7 +424,7 @@ export function FamilyTab({
         ) : (
           <div>
             {sortedEmergencyContacts.map((contact, index) => (
-              <EmergencyContactRow key={index} contact={contact} index={index} />
+              <EmergencyContactRow key={index} contact={contact} index={index} may={reach({ name: contact.name, phone: contact.phone }, { anyone: true })} />
             ))}
           </div>
         )}
