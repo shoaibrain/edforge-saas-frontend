@@ -174,6 +174,13 @@ describe('student record', () => {
     reads.failed = false
   })
 
+  it('never tells a family which adult is restricted', () => {
+    show('parent', 'family')
+    expect(screen.getByText('Dale Carter')).toBeInTheDocument()
+    expect(screen.queryByText(/studentRecord.contactRestricted/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/555-0101/)).not.toBeInTheDocument()
+  })
+
   it('offers no Call for a guardian who must not be contacted', () => {
     show('principal', 'family')
     expect(screen.getAllByRole('button', { name: /studentRecord.call/ })).toHaveLength(1)
