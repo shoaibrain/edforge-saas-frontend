@@ -1,7 +1,7 @@
 /**
  * Give a student a bed, a view of Rooms and beds (?give=1): who, where, and
  * what follows from it, in the order a residence head thinks. The button names
- * the result. Only the residence head and the organization admin give beds.
+ * the result. The server takes a new stay from the administration only.
  */
 import { useContext, useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
@@ -18,7 +18,7 @@ import {
 } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { readApiError } from '@edforge/api-client/errors'
-import { rtAccess } from '../../lib/care-transport/access'
+import { officeTakesIt, rtAccess } from '../../lib/care-transport/access'
 import { bedCandidates, gradeSpan, roomPlan, suitsWho, type Room } from '../../lib/care-transport/rooms'
 import { useRoll } from './useRoll'
 
@@ -33,8 +33,8 @@ export default function GiveBedView({ residenceId, studentId }: { residenceId?: 
   const open = useMemo(() => (residences.data ?? []).filter((r) => r.isActive), [residences.data])
   const own = open.find((r) => !!staffId && r.wardenStaffIds?.includes(staffId))
   const residence = open.find((r) => r.residenceId === residenceId) ?? own ?? open[0]
-  const access = rtAccess('rooms/allocate', usePersonas({ warden: !!own }))
-  const headed = !!staffId && !!residence?.wardenStaffIds?.includes(staffId)
+  const personas = usePersonas({ warden: !!own })
+  const access = rtAccess('rooms/allocate', personas)
 
   useTaskFrame({ title: t('give.title') })
   useDockPlace({ shape: 'task', kind: 'Room and bed' })
@@ -42,7 +42,7 @@ export default function GiveBedView({ residenceId, studentId }: { residenceId?: 
   const page = (body: React.ReactNode) => <TaskPage>{body}</TaskPage>
   if (residences.state === 'loading' || account.state === 'loading') return page(<LoadingState label={t('rooms.loading')} size="page" />)
   if (residences.state === 'off') return page(<EmptyState title={t('rooms.off')} />)
-  if (residences.state === 'refused' || (residences.state === 'ready' && (access !== 'act' || !(admin || headed)))) {
+  if (residences.state === 'refused' || (residences.state === 'ready' && (access !== 'act' || !officeTakesIt(admin, personas)))) {
     return page(<NoAccess page={t('give.title')} title={t('give.noAccess')} who={t('give.who')} />)
   }
   if (residences.state !== 'ready') return page(<ErrorState title={t('rooms.error')} onRetry={() => void residences.refetch()} />)
