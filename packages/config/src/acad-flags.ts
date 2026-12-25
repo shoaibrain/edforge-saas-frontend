@@ -50,6 +50,7 @@ export const ACAD_UI_FLAGS = {
   // A student's and family's Your scores page: shared quiz and test scores (edforge #2650).
   acadScoreSharing: 'internal',
   acadPhoneReads: 'internal',
+  acadScoreSheets: 'internal',
   acadSectionsSetup: 'internal',
   /** Students on the Leave page: a request has no page to be answered on yet. */
   acadStudentLeaveQueue: 'sample',
