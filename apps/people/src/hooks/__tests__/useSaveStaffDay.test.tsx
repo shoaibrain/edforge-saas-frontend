@@ -43,11 +43,11 @@ describe('useSaveStaffDay', () => {
     expect(reread).not.toHaveBeenCalled()
   })
 
-  it('sends no version for a day never saved', async () => {
+  it('sends version 0 for a day never saved, so one saved meanwhile is refused', async () => {
     h.mutateAsync.mockResolvedValue({})
     const { result } = renderHook(() => useSaveStaffDay('s', DATE, undefined, vi.fn()))
     await act(async () => { await result.current.save(lines) })
-    expect(h.mutateAsync.mock.calls[0][0].expectedVersion).toBeUndefined()
+    expect(h.mutateAsync.mock.calls[0][0].expectedVersion).toBe(0)
   })
 
   it('on a 409 version conflict says someone else saved the day and reads it again', async () => {

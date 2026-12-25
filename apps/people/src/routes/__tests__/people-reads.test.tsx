@@ -208,10 +208,10 @@ describe('People reads per route, phone upright (S4-02)', () => {
     expect(log()).toEqual([WINDOW, '/staff'].sort())
   })
 
-  it('/people/leave?rec: Record leave reads the staff and their classrooms only', async () => {
+  it('/people/leave?rec: Record leave reads nothing the page behind it has not', async () => {
     renderAt(<LeavePage />, { rec: true })
     await settle()
-    expect(log()).toEqual(['/academics/sections', '/staff'].sort())
+    expect(log()).toEqual([WINDOW, '/staff'].sort())
   })
 
   it('/people/attendance: the day reads the staff and the leave window only', async () => {

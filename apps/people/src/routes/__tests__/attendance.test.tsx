@@ -175,7 +175,7 @@ describe('People › Attendance', () => {
     expect(screen.queryByText('No register saved today')).not.toBeInTheDocument()
   })
 
-  it('sends no version for a day never saved', async () => {
+  it('saves a day never saved as version 0, so one saved meanwhile is refused', async () => {
     const user = userEvent.setup()
     savedDays = []
     api.apiPut.mockResolvedValue({})
@@ -183,7 +183,35 @@ describe('People › Attendance', () => {
     await screen.findByText('anita Rai')
     await user.click(await saveButton())
     await waitFor(() => expect(api.apiPut).toHaveBeenCalledTimes(1))
-    expect(api.apiPut.mock.calls[0][1]).not.toHaveProperty('expectedVersion')
+    expect(api.apiPut.mock.calls[0][1]).toHaveProperty('expectedVersion', 0)
+  })
+
+  it('keeps the person’s marks over the reread day after a conflict, and saves both', async () => {
+    const user = userEvent.setup()
+    const read = api.apiGet.getMockImplementation()!
+    api.apiGet.mockImplementation(async (url: string) => (url === '/staff' ? { items: [person('anita'), person('bina')], hasMore: false } : read(url)))
+    const theirs = { ...savedDays[0], version: 4, entries: [{ staffId: 'anita', status: 'present' }, { staffId: 'bina', status: 'late' }] }
+    savedDays = []
+    api.apiPut.mockImplementationOnce(async () => {
+      savedDays = [theirs]
+      throw { response: { status: 409, data: { code: 'STAFF_ATTENDANCE_VERSION_CONFLICT', message: 'Version conflict' } } }
+    })
+    api.apiPut.mockResolvedValue({ ...theirs, version: 5 })
+    renderUi()
+    const mine = await screen.findByRole('radiogroup', { name: /anita Rai/ })
+    await user.click(within(mine).getByRole('radio', { name: 'Absent' }))
+    await user.click(await saveButton())
+
+    await screen.findByText(/Marked by Gita/)
+    expect(within(screen.getByRole('radiogroup', { name: /anita Rai/ })).getByRole('radio', { name: 'Absent' })).toBeChecked()
+    expect(within(screen.getByRole('radiogroup', { name: /bina Rai/ })).getByRole('radio', { name: 'Late' })).toBeChecked()
+    expect(screen.getByText('Changes not saved yet')).toBeInTheDocument()
+    await user.click(await saveButton())
+    await waitFor(() => expect(api.apiPut).toHaveBeenCalledTimes(2))
+    expect(api.apiPut.mock.calls[1][1]).toEqual({
+      entries: [expect.objectContaining({ staffId: 'anita', status: 'absent' }), expect.objectContaining({ staffId: 'bina', status: 'late' })],
+      expectedVersion: 4,
+    })
   })
 
   it('says someone else saved the day and reads it again on a version conflict', async () => {
@@ -193,7 +221,7 @@ describe('People › Attendance', () => {
     await screen.findByText(/Marked by Gita/)
     const before = attendanceReads()
     await user.click(await saveButton())
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Someone else saved this day after you opened it. Their register is shown now; check it and save again.'))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Someone else saved this day after you opened it. Theirs is shown with your changes on top; check it and save again.'))
     await waitFor(() => expect(attendanceReads()).toBeGreaterThan(before))
   })
 })
