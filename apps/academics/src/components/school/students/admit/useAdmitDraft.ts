@@ -1,0 +1,343 @@
+/**
+ * The admit form's state and the one admission it makes: the draft, the sibling
+ * whose family the child joins, the server's duplicate check, and Admit or Save
+ * for later. The rules and request bodies are `lib/school/admission`.
+ */
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
+import type { StudentResponseDto } from '@aibrains/shared-types'
+import { isCode, readApiError } from '@edforge/api-client/errors'
+import { IdempotencyKeys } from '@edforge/api-client/idempotency'
+import { toast } from 'sonner'
+import { useAcadFlag } from '@edforge/abac'
+import { useAdmitStudent, useCheckDuplicate, useCreateEnrollment, useCreateStudent, useLinkSharedContact, useStudent } from '../../../../hooks/useStudents'
+import { useAddFamilyMember, useCreateFamily } from '../../../../hooks/useFamily'
+import { GRADE_LEVEL_DESCRIPTORS } from '../../../../schemas/edfi-descriptors'
+import { enrollStudentInSection, getStudent, parseApiError, type CreateEnrollmentDto, type CreateStudentDto } from '../../../../services/academics.service'
+import { studentRefusal } from '../../../../lib/student-refusals'
+import {
+  admissionBody,
+  emptyDraft,
+  emptyGuardian,
+  enrollmentPayload,
+  guardiansFromSibling,
+  parentsFromGuardians,
+  sharedGuardianPairs,
+  studentPayload,
+  type AdmissionDraft,
+  type ServerDuplicate,
+} from '../../../../lib/school/admission'
+import type { AdmissionFamily } from '../../../../types/wave1'
+
+type Translate = (key: string, values?: Record<string, unknown>) => string
+
+/** Whose number was typed, when the family is new to the school. */
+export type PhoneOwner = 'mother' | 'father'
+
+export interface Admitted {
+  studentId: string
+  name: string
+  firstName: string
+  number: string | null
+  grade: string
+  sectionId: string | null
+  /** The student is admitted but the class list did not take them. */
+  sectionFailed: boolean
+}
+
+function split(full: string): { firstName: string; lastName: string } {
+  const parts = full.trim().split(/\s+/)
+  return { firstName: parts.slice(0, -1).join(' ') || parts[0], lastName: parts.length > 1 ? parts[parts.length - 1] : parts[0] }
+}
+
+export function useAdmitDraft({
+  schoolId,
+  today,
+  yearId,
+  finishId,
+  siblingId,
+  familiesOn,
+  familyIdOf,
+  t,
+}: {
+  schoolId: string
+  today: string
+  yearId: string | undefined
+  finishId?: string
+  siblingId?: string
+  familiesOn: boolean
+  familyIdOf: (studentId: string) => string | undefined
+  t: Translate
+}) {
+  const navigate = useNavigate()
+  const [draft, setDraft] = useState<AdmissionDraft>(() => ({ ...emptyDraft(today), familyMode: siblingId ? 'join' : 'new', siblingId: siblingId ?? null }))
+  const [preferredName, setPreferredName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [owner, setOwner] = useState<PhoneOwner>('mother')
+  /** The office's answer to "is this a brother or sister?"; null until asked and answered. */
+  const [linked, setLinked] = useState<'linked' | 'different' | null>(siblingId ? 'linked' : null)
+  const [sectionId, setSectionId] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const [busy, setBusy] = useState(false)
+  const [refusal, setRefusal] = useState<string | null>(null)
+  const [possible, setPossible] = useState<Array<{ studentId: string; status?: string }> | null>(null)
+  const [admitted, setAdmitted] = useState<Admitted | null>(null)
+  const requestIds = useRef(new IdempotencyKeys()).current
+
+  const set = (patch: Partial<AdmissionDraft>) => {
+    setDraft((d) => ({ ...d, ...patch }))
+    setFieldErrors((prev) => {
+      if (Object.keys(prev).length === 0) return prev
+      const next = { ...prev }
+      for (const k of Object.keys(patch)) delete next[k]
+      return next
+    })
+  }
+
+  const finishing = useStudent({ studentId: finishId ?? '', enabled: !!finishId })
+  const finishStudent = finishing.data
+  useEffect(() => {
+    if (!finishStudent) return
+    setDraft((d) => ({
+      ...d,
+      firstName: finishStudent.firstName,
+      lastName: finishStudent.lastName,
+      gender: (finishStudent.gender === 'prefer_not_to_say' ? '' : finishStudent.gender) as AdmissionDraft['gender'],
+      dateOfBirth: finishStudent.dateOfBirth,
+      gradeLevel: finishStudent.currentGradeLevel,
+      familyMode: 'new',
+      guardians: guardiansFromSibling(finishStudent.guardians ?? []).map((g) => ({ ...g, fromFamily: false })),
+    }))
+    setPhone(finishStudent.guardians?.find((g) => g.phone)?.phone ?? '')
+    setLinked('different')
+  }, [finishStudent])
+
+  const sibling = useStudent({ studentId: draft.siblingId ?? '', enabled: !!draft.siblingId })
+  const siblingData = sibling.data
+  useEffect(() => {
+    if (!siblingData) return
+    const parents = parentsFromGuardians(siblingData.guardians ?? [])
+    setDraft((d) => ({
+      ...d,
+      familyMode: 'join',
+      guardians: guardiansFromSibling(siblingData.guardians ?? []),
+      lastName: d.lastName || siblingData.lastName,
+      fatherName: d.fatherName || parents.fatherName,
+      motherName: d.motherName || parents.motherName,
+    }))
+  }, [siblingData])
+
+  /** A new family's contact is the parent whose number was typed; the other parent is kept by name. */
+  const guardians = (() => {
+    if (draft.familyMode === 'join' && draft.siblingId) {
+      return draft.guardians.map((g) => (g.isPrimary && !g.phone ? { ...g, phone } : g))
+    }
+    if (finishStudent && draft.guardians.some((g) => g.phone)) return draft.guardians
+    const named: PhoneOwner | null = draft.motherName.trim() && draft.fatherName.trim() ? owner : draft.motherName.trim() ? 'mother' : draft.fatherName.trim() ? 'father' : null
+    if (!named) return [{ ...emptyGuardian('mother'), isPrimary: true, phone }]
+    return [{ ...emptyGuardian(named), ...split(named === 'mother' ? draft.motherName : draft.fatherName), phone, isPrimary: true }]
+  })()
+  const full: AdmissionDraft = { ...draft, guardians }
+
+  const check = useCheckDuplicate()
+  const [duplicates, setDuplicates] = useState<ServerDuplicate[]>([])
+  const [duplicatesAsked, setDuplicatesAsked] = useState(false)
+  const { firstName, lastName, dateOfBirth } = draft
+  useEffect(() => {
+    setDuplicatesAsked(false)
+    if (finishId || firstName.trim().length < 2 || lastName.trim().length < 2 || !dateOfBirth || !schoolId) {
+      setDuplicates([])
+      return
+    }
+    const id = setTimeout(() => {
+      check.mutate(
+        { firstName: firstName.trim(), lastName: lastName.trim(), dateOfBirth, schoolId },
+        { onSuccess: (r) => { setDuplicates(r.matches ?? []); setDuplicatesAsked(true) }, onError: () => setDuplicates([]) },
+      )
+    }, 500)
+    return () => clearTimeout(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firstName, lastName, dateOfBirth, schoolId, finishId])
+
+  const sharedContacts = useAcadFlag('acadSharedContacts')
+  const linkContact = useLinkSharedContact(schoolId)
+  /** Behind `acadSharedContacts`: linking as a sibling makes the carried-over guardians one person, so one edit reaches both. The admission stands if this fails. */
+  const shareWithSibling = async (studentId: string) => {
+    if (!sharedContacts || draft.familyMode !== 'join' || !siblingData) return
+    try {
+      const child = await getStudent(studentId, schoolId)
+      for (const members of sharedGuardianPairs(siblingData, child)) await linkContact.mutateAsync(members)
+    } catch (err) {
+      toast.error(t('school.students.add.shareFailed'), { description: studentRefusal(err, t).text })
+    }
+  }
+
+  const createStudent = useCreateStudent()
+  const createEnrollment = useCreateEnrollment()
+  const admitStudent = useAdmitStudent()
+  const createFamily = useCreateFamily(schoolId)
+  const addMember = useAddFamilyMember(schoolId)
+  const address = draft.copyAddress ? (siblingData?.contactInfo?.address as Record<string, unknown> | undefined) : undefined
+
+  const payload = () => {
+    const body = studentPayload({ draft: full, schoolId, address })
+    if (preferredName.trim()) body.preferredName = preferredName.trim()
+    return body
+  }
+
+  const familyName = () => t('school.students.admit.familyOf', { name: draft.lastName.trim() })
+
+  const admissionFamily = (): AdmissionFamily | undefined => {
+    if (draft.familyMode !== 'join' || !draft.siblingId || !familiesOn) return undefined
+    const existing = familyIdOf(draft.siblingId)
+    if (existing) return { familyId: existing }
+    const p = guardians.find((g) => g.isPrimary) ?? guardians[0]
+    return { create: { name: familyName(), primaryContact: { name: p ? `${p.firstName} ${p.lastName}` : draft.lastName, phone: p?.phone || undefined } } }
+  }
+
+  const linkFamily = async (studentId: string) => {
+    if (draft.familyMode !== 'join' || !draft.siblingId || !familiesOn) return
+    try {
+      let familyId = familyIdOf(draft.siblingId)
+      if (!familyId) {
+        const p = guardians.find((g) => g.isPrimary) ?? guardians[0]
+        const made = await createFamily.mutateAsync({ schoolId, name: familyName(), primaryContact: { name: p ? `${p.firstName} ${p.lastName}` : draft.lastName, phone: p?.phone || undefined } })
+        familyId = made.id
+        await addMember.mutateAsync({ familyId, data: { studentId: draft.siblingId } })
+      }
+      await addMember.mutateAsync({ familyId, data: { studentId } })
+    } catch {
+      // The hooks toast the error; the student and enrollment stand.
+    }
+  }
+
+  const place = async (studentId: string): Promise<boolean> => {
+    if (!sectionId) return true
+    try {
+      await enrollStudentInSection(sectionId, schoolId, studentId)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  const done = async (studentId: string, number: string | null) => {
+    const placed = await place(studentId)
+    setAdmitted({
+      studentId,
+      name: `${draft.firstName} ${draft.lastName}`,
+      firstName: preferredName.trim() || draft.firstName,
+      number,
+      grade: draft.gradeLevel,
+      sectionId,
+      sectionFailed: !placed,
+    })
+  }
+
+  const fail = (err: unknown) => {
+    const errs: Record<string, string> = {}
+    const parsed = parseApiError(err)
+    for (const [k, v] of Object.entries(parsed.fieldErrors ?? {})) {
+      const key = k.replace(/^(student|enrollment)\./, '')
+      if (v) errs[key === 'emisStudentId' ? 'reportingId' : key] = v
+    }
+    setFieldErrors(errs)
+    setRefusal(studentRefusal(err, t).text)
+  }
+
+  const admit = async (finishStudentRecord: StudentResponseDto | undefined, confirmNewStudent = false) => {
+    if (busy || !yearId) return
+    setBusy(true)
+    setRefusal(null)
+    setFieldErrors({})
+    setPossible(null)
+    const gradeDescriptor = GRADE_LEVEL_DESCRIPTORS[draft.gradeLevel]
+    try {
+      if (finishId && finishStudentRecord) {
+        try {
+          await createEnrollment.mutateAsync(enrollmentPayload(full, finishStudentRecord.studentId, schoolId, yearId, gradeDescriptor) as unknown as CreateEnrollmentDto)
+        } catch (err) {
+          fail(err)
+          return
+        }
+        await linkFamily(finishStudentRecord.studentId)
+        await done(finishStudentRecord.studentId, finishStudentRecord.studentNumber ?? null)
+        return
+      }
+      const family = admissionFamily()
+      const body = admissionBody({ draft: full, schoolId, address, gradeDescriptor, family, confirmNewStudent })
+      if (preferredName.trim()) body.student = { ...body.student, preferredName: preferredName.trim() } as typeof body.student
+      try {
+        const made = await admitStudent.mutateAsync({ schoolId, yearId, body: { ...body, requestId: requestIds.keyFor(body) } })
+        requestIds.settle(body)
+        if (family && 'create' in family && made.familyId && draft.siblingId) {
+          await addMember.mutateAsync({ familyId: made.familyId, data: { studentId: draft.siblingId } }).catch(() => undefined)
+        }
+        await shareWithSibling(made.studentId)
+        await done(made.studentId, made.studentNumber || null)
+      } catch (err) {
+        requestIds.settle(body, err)
+        if (isCode(err, 'ADMISSION_POSSIBLE_DUPLICATE')) {
+          const meta = readApiError(err).payload.meta as { matches?: Array<{ studentId: string; status?: string }> } | undefined
+          setPossible(meta?.matches ?? [])
+        } else fail(err)
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const saveForLater = async () => {
+    if (busy) return
+    setBusy(true)
+    setRefusal(null)
+    try {
+      await createStudent.mutateAsync(payload() as unknown as CreateStudentDto)
+      navigate({ to: '/students', search: { tab: 'enrollments', stage: 'pending' } as never })
+    } catch (err) {
+      fail(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const reset = () => {
+    setDraft({ ...emptyDraft(today), familyMode: 'new' })
+    setPreferredName('')
+    setPhone('')
+    setLinked(null)
+    setSectionId(null)
+    setAdmitted(null)
+    setRefusal(null)
+    setPossible(null)
+  }
+
+  return {
+    draft: full,
+    set,
+    preferredName,
+    setPreferredName,
+    phone,
+    setPhone,
+    owner,
+    setOwner,
+    linked,
+    setLinked,
+    sectionId,
+    setSectionId,
+    duplicates,
+    duplicatesAsked,
+    finishStudent,
+    siblingData,
+    fieldErrors,
+    busy,
+    refusal,
+    possible,
+    admitted,
+    admit,
+    saveForLater,
+    reset,
+  }
+}
+
+export type AdmitForm = ReturnType<typeof useAdmitDraft>

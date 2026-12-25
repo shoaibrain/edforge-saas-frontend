@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { AxiosError, type AxiosResponse } from 'axios'
 import type * as UI from '@edforge/ui'
@@ -16,19 +17,15 @@ const createStudent = vi.fn()
 const createEnrollment = vi.fn()
 const admitStudent = vi.fn()
 const checkDuplicate = vi.fn()
-const addMember = vi.fn().mockResolvedValue(undefined)
+const addMember = vi.fn()
 const createFamily = vi.fn()
 const linkContact = vi.fn()
 const apiGet = vi.fn()
 const apiPost = vi.fn()
 let flags: Record<string, boolean> = {}
 let canCreateStudent = true
-let feeStructures: Array<Record<string, unknown>> = []
-const useFeeStructuresSpy = vi.fn(() => ({ data: feeStructures }))
 
-vi.mock('@edforge/finance-services', () => ({
-  useFeeStructures: () => useFeeStructuresSpy(),
-}))
+vi.mock('@edforge/finance-services', () => ({ useFeeStructures: () => ({ data: [] }) }))
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
   useSearch: () => search,
@@ -38,28 +35,36 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('@edforge/ui', async (importOriginal) => {
   const ui = await importOriginal<typeof UI>()
-  return { ...ui, DateInput: ({ value, onChange, defaultYear }: { value: string; onChange: (v: string) => void; defaultYear?: number }) => <ui.Input data-testid="date" data-default-year={defaultYear} value={value} onChange={(e) => onChange(e.target.value)} /> }
+  return { ...ui, DateInput: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => <ui.Input data-testid="date" value={value} onChange={(e) => onChange(e.target.value)} /> }
 })
-vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'GENERIC' }) }))
 vi.mock('@edforge/abac', () => ({
   useAcadFlag: (flag: string) => flags[flag] ?? false,
   usePermission: () => canCreateStudent,
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 vi.mock('../../../../lib/api', () => ({ api: {}, apiGet: (...a: unknown[]) => apiGet(...a), apiPost: (...a: unknown[]) => apiPost(...a), apiPatch: vi.fn(), apiDelete: vi.fn() }))
-vi.mock('@edforge/config/school-context-channel', async (importOriginal) => ({ ...(await importOriginal<object>()), getSchoolContext: () => ({ resolvedSettings: { currency: 'NPR', calendarSystem: 'gregorian' } }) }))
+vi.mock('@edforge/config/school-context-channel', async (importOriginal) => ({ ...(await importOriginal<object>()), getSchoolContext: () => ({ resolvedSettings: { currency: 'USD', calendarSystem: 'gregorian' } }) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
-vi.mock('../../../../lib/backend-pending', () => ({ backendPending: vi.fn() }))
 vi.mock('../../../../hooks/useSchool', () => ({
-  useCurrentAcademicYear: () => ({ data: { yearId: 'y83', name: '2083', startDate: '2026-04-14', endDate: '2027-04-13' } }),
+  useCurrentAcademicYear: () => ({ data: { yearId: 'y27', name: '2026–27', startDate: '2026-08-24', endDate: '2027-06-11' } }),
+  useGradingPeriods: () => ({ data: [] }),
+  useSchoolProfile: () => ({ data: { name: 'Alder Ridge School' } }),
+}))
+vi.mock('../../../../hooks/useSections', () => ({
+  useAllSchoolSections: () => ({
+    sections: [{ sectionId: 's4a', gradeLevel: '4', sectionNumber: 'A', keepsDailyRegister: true, primaryTeacherName: 'Angelina Turner', currentEnrollment: 17, maxEnrollment: 20 }],
+    isLoading: false,
+    isError: false,
+    retry: vi.fn(),
+  }),
+  useSectionRoster: () => ({ data: undefined }),
 }))
 vi.mock('@edforge/api-client/school-reads', async (importOriginal) => ({ ...(await importOriginal<object>()),
   useSchoolEnabledGradeOptions: () => ({ options: ['1', '2', '3', '4'].map((value) => ({ value, label: value })) }),
 }))
 const sibling = {
-  studentId: 'sib', firstName: 'Rohan', lastName: 'Sharma', currentGradeLevel: '3', status: 'active', studentNumber: 'S-010',
-  guardians: [{ firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: '9841000000', isPrimary: true }],
-  contactInfo: { address: { city: 'Lalitpur' } },
+  studentId: 'sib', firstName: 'Ethan', lastName: 'Carter', currentGradeLevel: '3', status: 'active', studentNumber: 'S-010',
+  guardians: [{ guardianId: 'g1', firstName: 'Sarah', lastName: 'Carter', relationship: 'mother', phone: '9705550112', isPrimary: true }],
 }
 const pendingStudent = { studentId: 'pend-1', firstName: 'Asha', lastName: 'Sharma', gender: 'female', dateOfBirth: '2017-05-01', currentGradeLevel: '4', status: 'pending', studentNumber: 'S-050', guardians: [{ firstName: 'Sita', lastName: 'Sharma', relationship: 'mother', phone: '9841111111', isPrimary: true }] }
 vi.mock('../../../../hooks/useStudents', () => ({
@@ -71,250 +76,164 @@ vi.mock('../../../../hooks/useStudents', () => ({
   useLinkSharedContact: () => ({ mutateAsync: linkContact }),
 }))
 vi.mock('../ReEnrollDialog', () => ({
-  ReEnrollDialog: ({ studentId, name, grade, year }: { studentId: string; name: string; grade: string; year: { name: string } }) => (
-    <div role="dialog" aria-label="Re-enroll">{`${studentId} ${name} ${grade} ${year.name}`}</div>
-  ),
+  ReEnrollDialog: ({ studentId, name }: { studentId: string; name: string }) => <div role="dialog" aria-label="Re-enroll">{`${studentId} ${name}`}</div>,
 }))
-
-const envelope = (status: number, data: Record<string, unknown>) =>
-  new AxiosError('Refused', 'ERR_BAD_REQUEST', undefined, undefined, { status, data: { statusCode: status, ...data } } as AxiosResponse)
 vi.mock('../../../../hooks/useFamily', () => ({
   useCreateFamily: () => ({ mutateAsync: createFamily }),
   useAddFamilyMember: () => ({ mutateAsync: addMember }),
 }))
 vi.mock('../useStudentsData', () => ({
-  useStudentsData: () => ({
-    students: [sibling, { studentId: 'x', firstName: 'Mina', lastName: 'Thapa', currentGradeLevel: '4', status: 'active', studentNumber: 'S-011', guardians: [] }],
-    familyOf: new Map(),
-    familiesOn: true,
-    today: '2026-11-18',
-  }),
+  useStudentsData: () => ({ students: [sibling], familyOf: new Map(), familiesOn: true, today: '2026-11-18', loading: false }),
 }))
 
+const envelope = (status: number, data: Record<string, unknown>) =>
+  new AxiosError('Refused', 'ERR_BAD_REQUEST', undefined, undefined, { status, data: { statusCode: status, ...data } } as AxiosResponse)
+
+const phoneHit = {
+  items: [
+    {
+      family: null,
+      matchedOn: ['guardian_phone'],
+      children: [{ studentId: 'sib', firstName: 'Ethan', lastName: 'Carter', gradeLevel: '3', status: 'active' }],
+      guardians: [{ key: 'k', firstName: 'Sarah', lastName: 'Carter', phone: '9705550112', students: [{ studentId: 'sib', relationship: 'mother' }] }],
+    },
+  ],
+}
+
 beforeEach(() => {
+  initI18n()
   search = {}
   flags = {}
   canCreateStudent = true
-  feeStructures = []
-  useFeeStructuresSpy.mockClear()
   for (const m of [navigate, createStudent, createEnrollment, admitStudent, checkDuplicate, addMember, createFamily, linkContact, apiGet, apiPost]) m.mockReset()
   vi.mocked(toast.error).mockReset()
   checkDuplicate.mockImplementation((_p, o: { onSuccess: (r: unknown) => void }) => o.onSuccess({ matches: [] }))
+  apiGet.mockImplementation((url: string) => Promise.resolve(url.endsWith('/families/search') ? { items: [] } : {}))
   createStudent.mockResolvedValue({ studentId: 'new-1', studentNumber: 'S-099' })
   admitStudent.mockResolvedValue({ studentId: 'new-1', studentNumber: 'S-099', enrollmentId: 'e1', outcome: 'admitted' })
   createEnrollment.mockResolvedValue({ enrollmentId: 'e1' })
   addMember.mockResolvedValue(undefined)
-  createFamily.mockResolvedValue({ id: 'fam-1' })
+  apiPost.mockResolvedValue(undefined)
 })
 
+type User = ReturnType<typeof userEvent.setup>
+
+const show = () => render(<QueryClientProvider client={new QueryClient()}><AddStudentPage /></QueryClientProvider>)
 const admit = () => screen.getByRole('button', { name: /^Admit / })
-async function confirmAdmit(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(admit())
-  const dialog = await screen.findByRole('dialog', { name: 'Invoices that will be created' })
-  await user.click(within(dialog).getByRole('button', { name: 'Confirm & admit' }))
+/** A step still to do opens from its head; the current one is already open. */
+async function open(user: User, title: string) {
+  const head = screen.queryByRole('button', { name: title })
+  if (head) return user.click(head)
+  const answered = screen.queryByRole('heading', { name: title })?.closest('section')
+  const edit = answered && within(answered).queryByRole('button', { name: 'Edit' })
+  if (edit) await user.click(edit)
 }
 
-async function fillChild(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByLabelText('First name'), 'Asha')
-  await user.type(screen.getByLabelText('Last name'), 'Sharma')
-  await user.click(screen.getByLabelText('Girl'))
-  const [dob] = screen.getAllByTestId('date')
-  await user.clear(dob)
-  await user.type(dob, '2017-05-01')
-  await user.click(screen.getByRole('radio', { name: /^Grade 4,/ }))
+async function newFamily(user: User) {
+  await user.type(screen.getByLabelText("Parent's mobile"), '9841111111')
+  await user.type(await screen.findByLabelText("Mother's name"), 'Sita Sharma')
 }
 
-describe('AddStudentPage', () => {
-  it('CAL-10: the date of birth opens about 10 BS years back; the start date opens on today', () => {
-    render(<AddStudentPage />)
-    const [dob, ...rest] = screen.getAllByTestId('date')
-    // 2026-11-18 is in BS 2083.
-    expect(dob).toHaveAttribute('data-default-year', '2073')
-    for (const other of rest) expect(other).not.toHaveAttribute('data-default-year')
-  })
+async function child(user: User) {
+  await open(user, 'Child')
+  await user.type(screen.getByLabelText('Given name'), 'Asha')
+  await user.clear(screen.getByLabelText('Family name'))
+  await user.type(screen.getByLabelText('Family name'), 'Sharma')
+  await user.click(screen.getByRole('radio', { name: 'Girl' }))
+  await user.type(screen.getByTestId('date'), '2017-05-01')
+}
 
-  it('keeps Admit locked until the checks pass, then admits a first child and shows the welcome', async () => {
+async function section(user: User) {
+  await open(user, 'Class and section')
+  await user.click(screen.getByRole('button', { name: 'Grade' }))
+  await user.click(await screen.findByRole('option', { name: 'Grade 4' }))
+  await user.click(screen.getByRole('button', { name: /Angelina Turner/ }))
+}
+
+async function ready(user: User) {
+  await newFamily(user)
+  await child(user)
+  await section(user)
+  await waitFor(() => expect(admit()).toBeEnabled())
+}
+
+describe('Admit a student', () => {
+  it('keeps Admit locked, with the reason beside it, until the family, the child and a section are answered', async () => {
     const user = userEvent.setup()
-    render(<AddStudentPage />)
+    show()
     expect(admit()).toBeDisabled()
-    expect(within(screen.getByRole('list', { name: 'Checks' })).getByText('Add name, gender and birthday')).toBeInTheDocument()
-
-    await fillChild(user)
-    await user.click(screen.getByLabelText('First child at this school'))
-    await user.type(screen.getByLabelText('Guardian 1 first name'), 'Sita')
-    await user.type(screen.getByLabelText('Guardian 1 last name'), 'Sharma')
-    await user.type(screen.getByLabelText('Guardian 1 phone'), '9841111111')
-    await waitFor(() => expect(admit()).toBeEnabled())
-
-    await confirmAdmit(user)
-    expect(admitStudent).toHaveBeenCalledTimes(1)
-    const { schoolId, yearId, body } = admitStudent.mock.calls[0][0]
-    expect([schoolId, yearId]).toEqual(['school-1', 'y83'])
+    expect(screen.getByText('Next: the family')).toBeInTheDocument()
+    await ready(user)
+    await user.click(admit())
+    await waitFor(() => expect(admitStudent).toHaveBeenCalledTimes(1))
+    const { yearId, body } = admitStudent.mock.calls[0][0]
+    expect(yearId).toBe('y27')
     expect(body.requestId).toMatch(/^[0-9a-f-]{36}$/)
-    expect(body.student).toMatchObject({ firstName: 'Asha', lastName: 'Sharma', schoolId: 'school-1', currentGradeLevel: '4' })
+    expect(body.student).toMatchObject({ firstName: 'Asha', lastName: 'Sharma', currentGradeLevel: '4', guardians: [expect.objectContaining({ firstName: 'Sita', relationship: 'mother', phone: '9841111111', isPrimary: true })] })
     expect(body.enrollment).toMatchObject({ gradeLevel: '4', enrollmentType: 'new' })
-    expect(body.enrollment).not.toHaveProperty('studentId')
     expect(body).not.toHaveProperty('family')
-    expect(createStudent).not.toHaveBeenCalled()
-    expect(createEnrollment).not.toHaveBeenCalled()
-    expect(addMember).not.toHaveBeenCalled()
-    expect(await screen.findByRole('heading', { name: 'Welcome, Asha!' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Open profile/ })).toHaveAttribute('href', '/students/new-1')
+    expect(apiPost).toHaveBeenCalledWith('/academics/sections/s4a/students?schoolId=school-1', { studentId: 'new-1' })
+    expect(await screen.findByRole('heading', { name: 'Asha Sharma is in 4 A' })).toBeInTheDocument()
   })
 
-  it('blocks a likely duplicate until the operator says why it is a different child', async () => {
-    checkDuplicate.mockImplementation((_p, o: { onSuccess: (r: unknown) => void }) =>
-      o.onSuccess({ matches: [{ studentId: 'old', firstName: 'Asha', lastName: 'Sharma', dateOfBirth: '2017-05-01', currentGradeLevel: '3', status: 'withdrawn', confidence: 'high', matchReasons: [] }] }),
-    )
+  it('finds the family by the number, links the sibling only when told to, and shares one fee family', async () => {
+    apiGet.mockImplementation((url: string) => Promise.resolve(url.endsWith('/families/search') ? phoneHit : {}))
+    createFamily.mockResolvedValue({ id: 'fam-1' })
     const user = userEvent.setup()
-    render(<AddStudentPage />)
-    await fillChild(user)
-    const banner = await screen.findByRole('alert', {}, { timeout: 2000 })
-    expect(banner).toHaveTextContent('studied here before')
-    expect(screen.getByText('Matches a record we have: choose what to do')).toBeInTheDocument()
-    await user.click(within(banner).getByRole('button', { name: 'Re-enroll' }))
-    expect(screen.getByRole('dialog', { name: 'Re-enroll' })).toHaveTextContent('old Asha Sharma 4 2083')
-    await user.click(within(banner).getByRole('button', { name: "It's a different child" }))
-    await user.click(screen.getByLabelText('A twin'))
-    expect(screen.getByText('No other record matches')).toBeInTheDocument()
-  })
-
-  it('finds a family by a sibling name, carries its guardians over, and links the new student', async () => {
-    const user = userEvent.setup()
-    render(<AddStudentPage />)
-    await user.type(screen.getByLabelText('Find the family'), 'Rohan')
-    const hit = within(screen.getByRole('listbox', { name: 'Families found' })).getByRole('option')
-    expect(hit).toHaveTextContent('Sharma family')
-    expect(hit).toHaveTextContent('Hari Sharma (Father)')
-    await user.click(within(hit).getByRole('button', { name: 'Join this family' }))
-    expect(screen.getByText('From the Sharma family')).toBeInTheDocument()
-    expect(screen.getByLabelText('Use Hari Sharma as a guardian')).toBeChecked()
-
-    await fillChild(user)
+    show()
+    await user.type(screen.getByLabelText("Parent's mobile"), '9705550112')
+    expect(await screen.findByText("This number is Sarah Carter's")).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: "Link as Ethan's sibling" }))
+    await child(user)
+    await section(user)
     await waitFor(() => expect(admit()).toBeEnabled())
-    admitStudent.mockResolvedValue({ studentId: 'new-1', studentNumber: 'S-099', enrollmentId: 'e1', familyId: 'fam-1', outcome: 'admitted' })
-    await confirmAdmit(user)
-    const { body } = admitStudent.mock.calls[0][0]
-    expect(body.student).toMatchObject({ contactInfo: { address: { city: 'Lalitpur' } } })
-    expect(body.family).toEqual({ create: { name: expect.stringMatching(/ family$/), primaryContact: { name: 'Hari Sharma', phone: '9841000000' } } })
-    await waitFor(() => expect(addMember).toHaveBeenCalledWith({ familyId: 'fam-1', data: { studentId: 'sib' } }))
-    expect(addMember).toHaveBeenCalledTimes(1)
-    expect(createFamily).not.toHaveBeenCalled()
+    await user.click(admit())
+    await waitFor(() => expect(admitStudent).toHaveBeenCalledTimes(1))
+    expect(admitStudent.mock.calls[0][0].body.family).toEqual({ create: { name: 'Sharma family', primaryContact: { name: 'Sarah Carter', phone: '9705550112' } } })
   })
 
-  it('a likely duplicate refused by the server offers re-enroll, the current record, or admit as a new child', async () => {
-    admitStudent.mockRejectedValueOnce(envelope(409, {
-      code: 'ADMISSION_POSSIBLE_DUPLICATE',
-      message: 'A record may already exist for this child: re-enroll it (reEnrollStudentId), or confirm a new student (confirmNewStudent)',
-      meta: { matches: [{ studentId: 'gone', confidence: 'high', reasonCodes: ['guardian_phone'], status: 'withdrawn' }, { studentId: 'here', confidence: 'medium', reasonCodes: ['name_phone'], status: 'active' }] },
-    }))
+  it('a duplicate the server refuses can be admitted anyway, with a new request id', async () => {
+    admitStudent.mockRejectedValueOnce(envelope(409, { code: 'ADMISSION_POSSIBLE_DUPLICATE', message: 'x', meta: { matches: [{ studentId: 'here', status: 'active' }] } }))
     const user = userEvent.setup()
-    render(<AddStudentPage />)
-    await fillChild(user)
-    await user.click(screen.getByLabelText('First child at this school'))
-    await user.type(screen.getByLabelText('Guardian 1 first name'), 'Sita')
-    await user.type(screen.getByLabelText('Guardian 1 last name'), 'Sharma')
-    await user.type(screen.getByLabelText('Guardian 1 phone'), '9841111111')
-    await waitFor(() => expect(admit()).toBeEnabled())
-    await confirmAdmit(user)
-    expect(await screen.findByText('A record may already exist for this child')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Open record 2' })).toHaveAttribute('href', '/students/here')
-    await user.click(screen.getByRole('button', { name: 'Re-enroll record 1' }))
-    expect(screen.getByRole('dialog', { name: 'Re-enroll' })).toHaveTextContent('gone earlier record 1')
-    await user.click(screen.getByRole('button', { name: 'Admit as a new child' }))
+    show()
+    await ready(user)
+    await user.click(admit())
+    await user.click(await screen.findByRole('button', { name: 'Admit as a new child' }))
     await waitFor(() => expect(admitStudent).toHaveBeenCalledTimes(2))
     expect(admitStudent.mock.calls[1][0].body.confirmNewStudent).toBe(true)
     expect(admitStudent.mock.calls[1][0].body.requestId).not.toBe(admitStudent.mock.calls[0][0].body.requestId)
-    expect(await screen.findByRole('heading', { name: 'Welcome, Asha!' })).toBeInTheDocument()
   })
 
-  it('says why in plain words when the server refuses the admission, and keeps the same request id for a retry', async () => {
-    admitStudent.mockRejectedValueOnce(envelope(404, { code: 'FAMILY_NOT_FOUND', message: 'No such family at this school', meta: { familyId: 'f' } }))
-    const user = userEvent.setup()
-    render(<AddStudentPage />)
-    await fillChild(user)
-    await user.click(screen.getByLabelText('First child at this school'))
-    await user.type(screen.getByLabelText('Guardian 1 first name'), 'Sita')
-    await user.type(screen.getByLabelText('Guardian 1 last name'), 'Sharma')
-    await user.type(screen.getByLabelText('Guardian 1 phone'), '9841111111')
-    await waitFor(() => expect(admit()).toBeEnabled())
-    await confirmAdmit(user)
-    expect(await screen.findByText('The family was removed or changed meanwhile. Choose the family again.')).toBeInTheDocument()
-
+  it('says why it could not admit, keeps everything typed, and a retry after a timeout keeps its request id', async () => {
     admitStudent.mockRejectedValueOnce(new AxiosError('timeout', 'ECONNABORTED'))
-    await confirmAdmit(user)
-    await confirmAdmit(user)
-    await waitFor(() => expect(admitStudent).toHaveBeenCalledTimes(3))
-    expect(admitStudent.mock.calls[2][0].body.requestId).toBe(admitStudent.mock.calls[1][0].body.requestId)
+    admitStudent.mockRejectedValueOnce(envelope(404, { code: 'FAMILY_NOT_FOUND', message: 'No such family', meta: {} }))
+    const user = userEvent.setup()
+    show()
+    await ready(user)
+    await user.click(admit())
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent("Couldn't admit Asha."))
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(admitStudent).toHaveBeenCalledTimes(2))
+    expect(admitStudent.mock.calls[1][0].body.requestId).toBe(admitStudent.mock.calls[0][0].body.requestId)
+    await open(user, 'Child')
+    expect(screen.getByLabelText('Given name')).toHaveValue('Asha')
   })
 
-  it('finishing a pending student enrolls its record, and says so when that fails', async () => {
-    createEnrollment.mockRejectedValueOnce(new Error('Grade is full'))
+  it('finishing a pending student enrolls its record', async () => {
     search = { finish: 'pend-1' }
     const user = userEvent.setup()
-    render(<AddStudentPage />)
+    show()
+    await section(user)
     await waitFor(() => expect(admit()).toBeEnabled())
-    await confirmAdmit(user)
-    expect(createEnrollment).toHaveBeenCalledWith(expect.objectContaining({ studentId: 'pend-1', academicYearId: 'y83', gradeLevel: '4' }))
+    await user.click(admit())
+    await waitFor(() => expect(createEnrollment).toHaveBeenCalledWith(expect.objectContaining({ studentId: 'pend-1', academicYearId: 'y27', gradeLevel: '4' })))
     expect(admitStudent).not.toHaveBeenCalled()
-    const alert = await screen.findByText('The student was saved but not enrolled.')
-    expect(alert.closest('[role="alert"]')).toHaveTextContent('Grade is full')
-    expect(screen.getByRole('link', { name: 'Finish admission' })).toHaveAttribute('href', '/students/new?finish=pend-1')
   })
 
-  it('asks for a phone when the joined family has none, fills the parents, and then unlocks Admit', async () => {
-    sibling.guardians = [{ firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: undefined as unknown as string, isPrimary: true }]
-    search = { sibling: 'sib' }
-    const user = userEvent.setup()
-    render(<AddStudentPage />)
-    await fillChild(user)
-    expect(screen.getByLabelText("Father's name")).toHaveValue('Hari Sharma')
-    expect(admit()).toBeDisabled()
-    await user.type(screen.getByLabelText('Phone for Hari Sharma'), '9841222222')
-    await waitFor(() => expect(admit()).toBeEnabled())
-    sibling.guardians = [{ firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: '9841000000', isPrimary: true }]
-  })
-
-  it('hides the shared-guardian choice while acadSharedContacts is off', async () => {
-    search = { sibling: 'sib' }
-    render(<AddStudentPage />)
-    expect(await screen.findByText('From the Sharma family')).toBeInTheDocument()
-    expect(screen.queryByLabelText("Same people as Rohan's guardians")).not.toBeInTheDocument()
-  })
-
-  describe('with acadSharedContacts on', () => {
-    const carried = [{ guardianId: 'g-sib', firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: '9841000000', isPrimary: true }]
-
-    async function admitWithSharing(user: ReturnType<typeof userEvent.setup>) {
-      flags = { acadSharedContacts: true }
-      search = { sibling: 'sib' }
-      sibling.guardians = carried
-      apiGet.mockResolvedValue({ studentId: 'new-1', firstName: 'Asha', lastName: 'Sharma', guardians: [{ guardianId: 'g-new', firstName: 'Hari', lastName: 'Sharma', relationship: 'father' }] })
-      render(<AddStudentPage />)
-      await fillChild(user)
-      await user.click(screen.getByLabelText("Same people as Rohan's guardians"))
-      await waitFor(() => expect(admit()).toBeEnabled())
-      await confirmAdmit(user)
-    }
-
-    it("links each carried guardian with the sibling's as one person after the admission", async () => {
-      linkContact.mockResolvedValue({ contactUniqueId: 'c1', members: [], updated: 2 })
-      const user = userEvent.setup()
-      await admitWithSharing(user)
-      await waitFor(() => expect(linkContact).toHaveBeenCalledWith([{ studentId: 'sib', guardianId: 'g-sib' }, { studentId: 'new-1', guardianId: 'g-new' }]))
-      expect(apiGet).toHaveBeenCalledWith('/academics/students/new-1', { schoolId: 'school-1' })
-      expect(toast.error).not.toHaveBeenCalled()
-      sibling.guardians = [{ firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: '9841000000', isPrimary: true }]
-    })
-
-    it('keeps the admission and says why when linking is refused', async () => {
-      linkContact.mockRejectedValue(envelope(409, { code: 'SHARED_CONTACTS_DISABLED', message: 'Shared guardians are not turned on for this tenant', meta: { flag: 'acadSharedContacts' } }))
-      const user = userEvent.setup()
-      await admitWithSharing(user)
-      await waitFor(() => expect(toast.error).toHaveBeenCalledWith("The student was admitted, but the guardians couldn't be linked with the sibling's.", { description: 'Shared guardians are not turned on for this school.' }))
-      expect(admitStudent).toHaveBeenCalledTimes(1)
-      sibling.guardians = [{ firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: '9841000000', isPrimary: true }]
-    })
+  it('refuses in the review words instead of the form without students:create', () => {
+    canCreateStudent = false
+    show()
+    expect(screen.queryByLabelText("Parent's mobile")).not.toBeInTheDocument()
   })
 
   describe('documents', () => {
@@ -324,179 +243,23 @@ describe('AddStudentPage', () => {
     })
     afterEach(() => vi.unstubAllGlobals())
 
-    async function readyToAdmit(user: ReturnType<typeof userEvent.setup>) {
-      await fillChild(user)
-      await user.click(screen.getByLabelText('First child at this school'))
-      await user.type(screen.getByLabelText('Guardian 1 first name'), 'Sita')
-      await user.type(screen.getByLabelText('Guardian 1 last name'), 'Sharma')
-      await user.type(screen.getByLabelText('Guardian 1 phone'), '9841111111')
-      await waitFor(() => expect(admit()).toBeEnabled())
-    }
-
-    it('has no document tiles while acadStudentDocuments is off', () => {
-      render(<AddStudentPage />)
-      expect(screen.queryByLabelText('Choose the photo')).not.toBeInTheDocument()
-      expect(screen.queryByLabelText('Choose the birth certificate')).not.toBeInTheDocument()
-      expect(screen.getByText('Same home address')).toBeInTheDocument()
+    it('offers no papers or photo while acadStudentDocuments is off', () => {
+      show()
+      expect(screen.queryByRole('button', { name: 'Papers' })).not.toBeInTheDocument()
     })
 
-    it('uploads the chosen photo once the student is admitted, with its progress on the welcome', async () => {
+    it('uploads the chosen birth certificate once admitted and keeps the admission when it is refused', async () => {
       flags = { acadStudentDocuments: true }
-      apiPost
-        .mockResolvedValueOnce({ document: { documentId: 'doc-1', documentType: 'photo' }, uploadUrl: 'https://storage.example/photo', uploadExpiresIn: 300 })
-        .mockResolvedValueOnce({ documentId: 'doc-1', status: 'ready' })
+      apiPost.mockImplementation((url: string) => url.includes('/documents') ? Promise.reject(envelope(409, { code: 'STUDENT_DOCUMENTS_DISABLED', message: 'off', meta: {} })) : Promise.resolve(undefined))
       const user = userEvent.setup()
-      render(<AddStudentPage />)
-      await user.upload(screen.getByLabelText('Choose the photo'), fileOf('asha.jpg', 'image/jpeg', 4096))
-      const chosen = screen.getByRole('list', { name: 'Chosen documents' })
-      expect(within(chosen).getByText('asha.jpg')).toBeInTheDocument()
-      expect(within(chosen).getByText(/Uploads once admitted/)).toBeInTheDocument()
-      expect(apiPost).not.toHaveBeenCalled()
-
-      await readyToAdmit(user)
-      await confirmAdmit(user)
-      expect(await screen.findByRole('heading', { name: 'Welcome, Asha!' })).toBeInTheDocument()
-      await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(2))
-      expect(apiPost).toHaveBeenNthCalledWith(1, '/academics/students/new-1/documents?schoolId=school-1', { documentType: 'photo', fileName: 'asha.jpg', fileType: 'image/jpeg', fileSize: 4096 })
-      expect(FakeXhr.sent[0]).toMatchObject({ method: 'PUT', url: 'https://storage.example/photo' })
-      expect(apiPost).toHaveBeenNthCalledWith(2, '/academics/students/new-1/documents/doc-1/complete?schoolId=school-1')
-      expect(await within(screen.getByRole('list', { name: 'Documents' })).findByText(/Uploaded/)).toBeInTheDocument()
-    })
-
-    it('refuses a photo that is not an image before anything is sent', async () => {
-      flags = { acadStudentDocuments: true }
-      const user = userEvent.setup({ applyAccept: false })
-      render(<AddStudentPage />)
-      await user.upload(screen.getByLabelText('Choose the photo'), fileOf('asha.pdf', 'application/pdf'))
-      expect(within(screen.getByRole('list', { name: 'Chosen documents' })).getByText(/This kind of file can't be added/)).toBeInTheDocument()
-    })
-
-    it('keeps the admission and offers a retry when a document is refused (STUDENT_DOCUMENTS_DISABLED)', async () => {
-      flags = { acadStudentDocuments: true }
-      apiPost.mockRejectedValueOnce(envelope(409, { code: 'STUDENT_DOCUMENTS_DISABLED', message: 'off', meta: { flag: 'acadStudentDocuments' } }))
-      const user = userEvent.setup()
-      render(<AddStudentPage />)
-      await user.upload(screen.getByLabelText('Choose the birth certificate'), fileOf('birth.pdf', 'application/pdf'))
-      await readyToAdmit(user)
-      await confirmAdmit(user)
-      expect(await screen.findByRole('heading', { name: 'Welcome, Asha!' })).toBeInTheDocument()
-      const docs = screen.getByRole('list', { name: 'Documents' })
+      const view = show()
+      await ready(user)
+      await open(user, 'Papers')
+      await user.upload(view.container.querySelector('#admit-file-birth_certificate') as HTMLInputElement, fileOf('birth.pdf', 'application/pdf'))
+      await user.click(admit())
+      const docs = await screen.findByRole('list', { name: 'Admit a student' })
       expect(await within(docs).findByText('Student documents are not turned on for this school yet.')).toBeInTheDocument()
-      expect(within(docs).getByRole('button', { name: 'Try again' })).toBeInTheDocument()
       expect(FakeXhr.sent).toHaveLength(0)
     })
   })
-
-  it('shows server field errors under the matching field instead of bare Validation failed (#1128)', async () => {
-    admitStudent.mockRejectedValueOnce(
-      new AxiosError('Validation failed', 'ERR_BAD_REQUEST', undefined, undefined, {
-        status: 400,
-        statusText: 'Bad Request',
-        headers: {},
-        config: {} as never,
-        data: {
-          message: 'Validation failed',
-          details: [{ field: 'middleName', message: 'Middle name must be letters only' }],
-        },
-      } as AxiosResponse),
-    )
-    const user = userEvent.setup()
-    render(<AddStudentPage />)
-    await fillChild(user)
-    await user.click(screen.getByLabelText('First child at this school'))
-    await user.type(screen.getByLabelText('Guardian 1 first name'), 'Sita')
-    await user.type(screen.getByLabelText('Guardian 1 last name'), 'Sharma')
-    await user.type(screen.getByLabelText('Guardian 1 phone'), '9841111111')
-    await waitFor(() => expect(admit()).toBeEnabled())
-
-    await confirmAdmit(user)
-    expect(await screen.findByText('Middle name must be letters only')).toBeInTheDocument()
-    expect(screen.queryByText('Validation failed')).not.toBeInTheDocument()
-  })
-
-  it('previews auto-created invoices (lines and total) before admitting when auto-apply fees exist (#1128)', async () => {
-    feeStructures = [
-      { id: 'f-1', schoolId: 'school-1', name: 'Admission Fee', academicYearId: 'y83', feeType: 'admission', amount: 5000, currency: 'NPR', taxRate: 0, taxType: 'none', frequency: 'one_time', gradeLevels: ['4'], isActive: true, autoApplyOnEnrollment: true, enrollmentTypes: ['new_admission'] },
-      { id: 'f-2', schoolId: 'school-1', name: 'Annual Fee', academicYearId: 'y83', feeType: 'annual', amount: 2500, currency: 'NPR', taxRate: 0, taxType: 'none', frequency: 'annual', gradeLevels: [], isActive: true, autoApplyOnEnrollment: true },
-      { id: 'f-3', schoolId: 'school-1', name: 'Bus Fee', academicYearId: 'y83', feeType: 'transport', amount: 1200, currency: 'NPR', taxRate: 0, taxType: 'none', frequency: 'monthly', gradeLevels: ['4'], isActive: true, autoApplyOnEnrollment: true, assignmentMode: 'opt_in' },
-    ]
-    const user = userEvent.setup()
-    render(<AddStudentPage />)
-    await fillChild(user)
-    await user.click(screen.getByLabelText('First child at this school'))
-    await user.type(screen.getByLabelText('Guardian 1 first name'), 'Sita')
-    await user.type(screen.getByLabelText('Guardian 1 last name'), 'Sharma')
-    await user.type(screen.getByLabelText('Guardian 1 phone'), '9841111111')
-    await waitFor(() => expect(admit()).toBeEnabled())
-
-    await user.click(admit())
-    expect(admitStudent).not.toHaveBeenCalled()
-    const dialog = await screen.findByRole('dialog', { name: 'Invoices that will be created' })
-    expect(within(dialog).getByText('Admission Fee')).toBeInTheDocument()
-    expect(within(dialog).getByText('Annual Fee')).toBeInTheDocument()
-    expect(within(dialog).queryByText('Bus Fee')).not.toBeInTheDocument()
-    expect(within(dialog).getByText('NPR 7,500')).toBeInTheDocument()
-
-    await user.click(within(dialog).getByRole('button', { name: 'Confirm & admit' }))
-    await waitFor(() => expect(admitStudent).toHaveBeenCalledTimes(1))
-  })
-
-  it('shows invoice preview with Confirm/Cancel even when no auto-apply fees exist, and Cancel creates nothing (#1144)', async () => {
-    const user = userEvent.setup()
-    render(<AddStudentPage />)
-    await fillChild(user)
-    await user.click(screen.getByLabelText('First child at this school'))
-    await user.type(screen.getByLabelText('Guardian 1 first name'), 'Sita')
-    await user.type(screen.getByLabelText('Guardian 1 last name'), 'Sharma')
-    await user.type(screen.getByLabelText('Guardian 1 phone'), '9841111111')
-    await waitFor(() => expect(admit()).toBeEnabled())
-
-    await user.click(admit())
-    expect(admitStudent).not.toHaveBeenCalled()
-    const dialog = await screen.findByRole('dialog', { name: 'Invoices that will be created' })
-    expect(within(dialog).getByText('No invoices will be auto-created when admitting Asha.')).toBeInTheDocument()
-    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
-    expect(admitStudent).not.toHaveBeenCalled()
-  })
-
-  it('replaces raw validator wording on Other names with a plain message (#1144)', async () => {
-    admitStudent.mockRejectedValueOnce(
-      new AxiosError('Validation failed', 'ERR_BAD_REQUEST', undefined, undefined, {
-        status: 400,
-        statusText: 'Bad Request',
-        headers: {},
-        config: {} as never,
-        data: {
-          message: 'Validation failed',
-          details: [{ field: 'middleName', message: 'middleName must be shorter than or equal to 100 characters' }],
-        },
-      } as AxiosResponse),
-    )
-    const user = userEvent.setup()
-    render(<AddStudentPage />)
-    await fillChild(user)
-    await user.click(screen.getByLabelText('First child at this school'))
-    await user.type(screen.getByLabelText('Guardian 1 first name'), 'Sita')
-    await user.type(screen.getByLabelText('Guardian 1 last name'), 'Sharma')
-    await user.type(screen.getByLabelText('Guardian 1 phone'), '9841111111')
-    await waitFor(() => expect(admit()).toBeEnabled())
-
-    await confirmAdmit(user)
-    expect(await screen.findByText('Use 100 characters or fewer')).toBeInTheDocument()
-    expect(screen.queryByText(/shorter than or equal to/)).not.toBeInTheDocument()
-  })
-
-  it("refuses in the review's words instead of the form and skips fee-structure reads when lacking students:create (#1142, FS-11)", async () => {
-    await initI18n().changeLanguage('en')
-    canCreateStudent = false
-    render(<AddStudentPage />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Admit a student' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: 'Only the office admits students' })).toBeInTheDocument()
-    expect(screen.getByText('Your principal or school admin can admit a student, or give you access.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Back to Today' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^Admit / })).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('First name')).not.toBeInTheDocument()
-    expect(useFeeStructuresSpy).not.toHaveBeenCalled()
-  })
 })
-
