@@ -77,9 +77,13 @@ export function ClassPageHead({ section, schoolId, closed, markable, state, menu
   if (handheld) {
     return (
       <header>
-        {/* On a phone the shell's header draws the name. */}
-        {!isPhone && <h1 className="ef-ltitle m-0">{name}</h1>}
-        <PageSchoolLine className="[&>button]:mt-2.75" />
+        {/* On a phone the shell's header draws the name and the school. */}
+        {!isPhone && (
+          <>
+            <h1 className="large-title m-0 md:touch:text-2xl md:touch:leading-7.5">{name}</h1>
+            <PageSchoolLine className="[&>button]:mt-2.75" />
+          </>
+        )}
         <p className="m-0 mt-2 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))] md:text-sm">{about}</p>
       </header>
     )
