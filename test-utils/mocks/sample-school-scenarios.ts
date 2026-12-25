@@ -146,6 +146,12 @@ const yesterday = marks(({ request }) => {
   return HttpResponse.json({ items, hasMore: false })
 })
 
+/** The nurse's one line for the first student of Grade 8 B, as the design words it. */
+const nursesLine = http.get('/api/academics/schools/:schoolId/health-alerts', () => {
+  const student = studentNamed('Ethan Carter')
+  return HttpResponse.json({ items: [{ studentId: student.id, studentName: name(student), alert: "Asthma · inhaler in the nurse's room", source: 'nurse' }] })
+})
+
 type Mark = Partial<Pick<SectionAttendanceResponseDto, 'status' | 'excuseReason' | 'checkInTime'>>
 /** A class's saved marks for one day: everyone in but the students named. */
 const savedDay = (day: string, others: Readonly<Record<string, Mark>>, savedAt: string, by?: string) =>
@@ -524,8 +530,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
 
   // Grade 8 B at 9:41 AM or later: the school's own marks are the saved roll (Owen Wright late at 9:36 AM, Simon Myers absent).
   [`${ROLL}:default`]: [],
-  // The design's alert slot: the school as it is.
-  [`${ROLL}:alert`]: [],
+  [`${ROLL}:alert`]: [nursesLine],
   [`${ROLL}:saved`]: [],
   [`${ROLL}:reason`]: [savedDay(TODAY, { 'Owen Wright': { status: 'late', checkInTime: '09:36' }, 'Simon Myers': { status: 'excused', excuseReason: 'sick' } }, '09:41')],
   [`${ROLL}:changing`]: [],
