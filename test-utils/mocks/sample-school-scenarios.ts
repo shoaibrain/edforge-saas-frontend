@@ -17,6 +17,7 @@ import { secondRecords, studentListItem, studentsListed } from '../fixtures/samp
 import { childBus, tripAt } from '../fixtures/sample-school/transport'
 import { PAID_RECEIPT, refundedPayment, voidedPayment } from '../fixtures/sample-school/receipts'
 import { scoresAsked } from './sample-school'
+import { coverHandlers, drawnOffer } from './sample-school-cover'
 
 const T = '/api/academics/transport'
 const TODAY = SAMPLE.now.date
@@ -41,6 +42,8 @@ const TODAY_PAGE = 'shell-today-today'
 const STUDENT_TODAY = 'shell-today-student'
 const A = '/api/academics'
 const SCORES = 'academics-classes-marks'
+const COVER = 'academics-timetable-cover'
+const coverFails = (status = 500) => HttpResponse.json({ message: 'The cover could not be saved' }, { status })
 const STUDENTS = 'academics-students-list'
 const students = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/students', answer)
 /**
@@ -261,6 +264,20 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${SCORES}:error`]: [scores(() => HttpResponse.json({ message: 'Scores could not be read' }, { status: 500 }))],
   [`${SCORES}:loading`]: [scores(held)],
 
+  [`${COVER}:default`]: [],
+  // Elena Cooper was asked at 10:48 AM and hasn't answered.
+  [`${COVER}:asked`]: coverHandlers({ persona: 'admin', offers: [drawnOffer('asked')] }),
+  // Elena Cooper took it at 10:48 AM.
+  [`${COVER}:covered`]: coverHandlers({ persona: 'admin', offers: [drawnOffer('covered')] }),
+  // Undo was pressed and Elena Cooper couldn't be told (the capture presses Undo).
+  [`${COVER}:untold`]: coverHandlers({ persona: 'admin', offers: [drawnOffer('covered')], told: false }),
+  // The sheet as it was read; the browser is offline from then on (the capture's steps turn it off).
+  [`${COVER}:offline`]: [],
+  // Assign was pressed and the server didn't take it (the capture presses Assign).
+  [`${COVER}:save-error`]: [http.post('/api/academics/cover-offers', () => coverFails()), http.patch('/api/academics/cover-offers/:offerId', () => coverFails())],
+  [`${COVER}:error`]: [http.get('/api/academics/cover-offers', ({ request }) => (new URL(request.url).searchParams.get('view') === 'free' ? coverFails() : undefined))],
+  [`${COVER}:loading`]: [http.get('/api/academics/cover-offers', held)],
+  [`${COVER}:no-access`]: [http.get('/api/academics/cover-offers', () => HttpResponse.json({ code: 'COVER_LEADERS_ONLY', message: 'Only leaders can arrange cover' }, { status: 403 }))],
   // Grade 8 B at 9:41 AM or later: the school's own marks are the saved roll (Owen Wright late at 9:36 AM, Simon Myers absent).
   [`${ROLL}:default`]: [],
   [`${ROLL}:saved`]: [],

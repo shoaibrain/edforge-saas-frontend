@@ -48,6 +48,21 @@ function goldenProblems(id, { base, name }, h, want, exists) {
   return problems
 }
 
+/**
+ * `search` opens a sheet that lives on another view's route (Cover a class on /academics/timetable):
+ * the query the capture adds, its `$params` filled like the route's. Only a sheet takes one, and it
+ * may not name a key the route already fills, so the route the reach and route checks match stays bare.
+ */
+export function searchProblems(id, h) {
+  if (h.search === undefined) return []
+  const problems = []
+  if (typeof h.search !== 'string' || !h.search || h.search.startsWith('?')) problems.push(`${id}: search must be a query without its "?", e.g. "view=cover&section=$coverSectionId"`)
+  if (h.kind !== 'sheet') problems.push(`${id}: search is for a sheet opened on another view's route; this capture's kind is ${JSON.stringify(h.kind)}`)
+  const routeKeys = new Set([...String(h.route ?? '').matchAll(/\$(\w+)/g)].map((m) => m[1]))
+  for (const m of String(h.search).matchAll(/\$(\w+)/g)) if (routeKeys.has(m[1])) problems.push(`${id}: search names $${m[1]}, which the route already takes`)
+  return problems
+}
+
 export function compareMap(want, have, exists = (f) => existsSync(join(APP, f))) {
   const problems = []
   const show = (v) => (v === undefined ? 'none' : JSON.stringify(v))
@@ -59,6 +74,7 @@ export function compareMap(want, have, exists = (f) => existsSync(join(APP, f)))
       continue
     }
     for (const f of LOCKED_FIELDS) if (JSON.stringify(w[f]) !== JSON.stringify(h[f])) problems.push(`${id}: ${f} is ${show(h[f])}, the lock gives ${show(w[f])}`)
+    problems.push(...searchProblems(id, h))
   }
   for (const id of Object.keys(have.screens ?? {})) {
     const g = goldenKey(id)

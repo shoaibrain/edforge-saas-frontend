@@ -28,3 +28,7 @@ it('the staff summary has no leaveWaiting, so we keep WaitingLeave in kinds/unpu
 it('messages from the school do not name the student, so we keep SchoolMessage in kinds/unpublished.ts (edforge PR 2497)', () => {
   expect(Object.keys(published.systemInboxItemSchema.shape), 'Published now: replace SchoolMessage').not.toContain('studentId')
 })
+
+it('the cover offer action has no release, so we keep it in kinds/unpublished.ts (edforge PR 2582)', () => {
+  expect(published.coverOfferActionSchema.shape.action.options, 'Published now: replace CoverOfferAction and the released fields').not.toContain('release')
+})
