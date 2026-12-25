@@ -303,7 +303,7 @@ function Day({ schoolId, date, today }: { schoolId: string; date: string; today:
         : day
 
   const frame = (body: React.ReactNode) => (
-    <div data-page="people-attendance-day" className={cn('flex w-full flex-col', phone ? 'px-4 pt-3' : 'lg:max-w-240')}>
+    <div data-page="people-attendance-day" className={cn('flex w-full flex-col', phone && 'px-4 pt-3')}>
       {!phone && <FrameMargins />}
       {(phone || touch) && <Chrome title={title} phone={phone} barUp={barUp} />}
       {phone ? (
@@ -334,7 +334,8 @@ function Day({ schoolId, date, today }: { schoolId: string; date: string; today:
           }
         />
       )}
-      <div className={phone ? undefined : 'mt-4'}>{body}</div>
+      {/* The roll keeps a readable width on a desktop only; the head and an iPad use the page. */}
+      <div className={cn(!phone && 'mt-4', !touch && 'max-w-240')}>{body}</div>
       {confirmSheet}
     </div>
   )

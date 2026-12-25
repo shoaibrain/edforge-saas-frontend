@@ -7,8 +7,11 @@
 import { Phone } from 'lucide-react'
 import { Avatar, Button, QuickLookCard, SideAction, StatusWord } from '@edforge/ui'
 import { useStudent } from '../../../hooks/useStudents'
-import { statusGroup } from '../../../lib/school/students'
+import { callablePhone, guardianToShow, statusGroup } from '../../../lib/school/students'
 import { maskPhone, personaSees, type StudentsPersona } from '../../../lib/school/students-list'
+import type { Absence } from '../../../lib/school/absent-today'
+import { wordText } from './students-sheet'
+import { GuardianContactMarker } from '../../students/profile/GuardianContactMarker'
 import type { StudentPair, StudentRow } from './useStudentsList'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
@@ -18,6 +21,8 @@ const H3 = 'm-0 text-phone-footnote font-semibold leading-4.5 text-text-secondar
 export interface StudentQuickLookProps {
   row: StudentRow
   persona: StudentsPersona
+  /** Today's absence, for those who read them. */
+  absence?: Absence
   t: Translate
   formatNumber: (n: number) => string
   classOf: (row: StudentRow) => string
@@ -26,14 +31,14 @@ export interface StudentQuickLookProps {
   recordHref: string
 }
 
-export function StudentQuickLook({ row, persona, t, formatNumber, classOf, onClose, onOpenRecord, recordHref }: StudentQuickLookProps) {
+export function StudentQuickLook({ row, persona, absence, t, formatNumber, classOf, onClose, onOpenRecord, recordHref }: StudentQuickLookProps) {
   const sees = personaSees(persona)
   const detail = useStudent({ studentId: row.id })
   const s = detail.data ?? row.student
   const left = statusGroup(row.student.status) === 'left'
   const review = row.review.filter((r) => r !== 'duplicate')
-  const guardian = s.guardians?.find((g) => g.isPrimary) ?? s.guardians?.[0]
-  const phone = guardian?.phone
+  const guardian = guardianToShow(s.guardians)
+  const phone = callablePhone(guardian)
   const rate = row.attendance?.rate
   const relation = guardian?.relationship ? t(`studentsList.ql.relation.${guardian.relationship}`) : null
   return (
@@ -71,6 +76,7 @@ export function StudentQuickLook({ row, persona, t, formatNumber, classOf, onClo
                     <span className="text-text-secondary">{[relation, phone && !sees.fullPhone ? maskPhone(phone) : null].filter(Boolean).join(' · ')}</span>
                   </>
                 )}
+                {guardian.contactRestricted && <GuardianContactMarker guardian={guardian} className="ml-1.5" />}
               </span>
               {phone && sees.fullPhone && (
                 <SideAction icon={<Phone className="h-4 w-4" aria-hidden="true" />} href={`tel:${phone.replace(/[^\d+]/g, '')}`}>
@@ -78,6 +84,14 @@ export function StudentQuickLook({ row, persona, t, formatNumber, classOf, onClo
                 </SideAction>
               )}
             </div>
+          </div>
+        )}
+        {absence && (
+          <div className="flex flex-col gap-1">
+            <h3 className={H3}>{t('studentsList.ql.recent')}</h3>
+            <p className="m-0 text-phone-footnote leading-4.5">
+              {t('studentsList.ql.absentToday')} · {wordText(absence, t)}
+            </p>
           </div>
         )}
       </div>
