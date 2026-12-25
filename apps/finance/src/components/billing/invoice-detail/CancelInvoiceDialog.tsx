@@ -11,7 +11,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { motion } from 'framer-motion'
 import { AlertTriangle, Loader2, X } from 'lucide-react'
-import { Button } from '@edforge/ui'
+import { Button, Textarea } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 
 /** Longest status-change reason the server accepts. */
@@ -143,7 +143,7 @@ export function CancelInvoiceDialog({
           >
             {t('invoices.cancelReason')}
           </label>
-          <textarea
+          <Textarea resize="none" invalid={tooLong}
             id="cancel-invoice-reason"
             aria-describedby="cancel-invoice-reason-count"
             aria-invalid={tooLong || undefined}
@@ -151,7 +151,6 @@ export function CancelInvoiceDialog({
             onChange={(e) => setReason(e.target.value)}
             placeholder={t('invoices.cancelReasonPlaceholder')}
             rows={3}
-            className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] resize-none focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
             autoFocus
           />
           <p

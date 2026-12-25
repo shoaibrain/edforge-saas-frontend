@@ -21,7 +21,7 @@ import { useCallback, useEffect, useId, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Link } from '@tanstack/react-router'
 import { AlertTriangle, ExternalLink, Loader2, ShieldCheck } from 'lucide-react'
-import { Button } from '@edforge/ui'
+import { Button, Textarea } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
@@ -210,7 +210,7 @@ export function OverrideReasonField({
       <label htmlFor={id} className="block text-sm font-medium text-[rgb(var(--text-primary))]">
         {t('agreement.overrideReasonLabel')}
       </label>
-      <textarea
+      <Textarea
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -221,7 +221,6 @@ export function OverrideReasonField({
         placeholder={t('agreement.overrideReasonPlaceholder')}
         aria-invalid={showError || undefined}
         aria-describedby={`${id}-hint`}
-        className="w-full rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-3 py-2 text-sm text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--tint)/0.4)]"
       />
       <p
         id={`${id}-hint`}
