@@ -40,7 +40,7 @@ import { useCurrentAcademicYear } from '../../../hooks/useSchool'
 import { useYearLabel } from '../../../hooks/useYearLabel'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { sectionKeys, useAllSchoolSections } from '../../../hooks/useSections'
-import { ENDED_EMPLOYMENT, flattenStaffData, getStaffDisplayName, useSchoolStaff } from '../../../hooks/useStaff'
+import { ENDED_EMPLOYMENT, getStaffDisplayName, useAllSchoolStaff } from '../../../hooks/useStaff'
 import { addCourse, newProgress, planClasses, type AddCourseInput, type PlannedClass } from './classes'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { freeCourseCode, suggestCourseCode, defaultCreditType } from '../../../lib/course-rules'
@@ -63,7 +63,7 @@ export function AddCoursePage() {
   const makesClasses = useResourcePermissions('scheduling').create && perms.create
   const yearId = year.data?.yearId
   const sections = useAllSchoolSections(schoolId, makesClasses ? yearId : undefined)
-  const staff = useSchoolStaff(schoolId, makesClasses)
+  const staff = useAllSchoolStaff(schoolId, makesClasses)
   const sub = yearName && !courses.isLoading && !courses.isError ? t('curriculumModule.addCourse.sub', { year: yearName, count: courses.courses.length }) : undefined
 
   if (!perms.create) {
@@ -96,7 +96,7 @@ export function AddCoursePage() {
             sections.retry()
             void staff.refetch()
           },
-          options: flattenStaffData(staff.data)
+          options: (staff.data ?? [])
             .filter((s) => !s.employmentStatus || !ENDED_EMPLOYMENT.has(s.employmentStatus))
             .map((s) => ({ value: s.staffId, label: getStaffDisplayName(s) })),
         }

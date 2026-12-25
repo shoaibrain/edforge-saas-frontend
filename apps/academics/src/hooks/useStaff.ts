@@ -11,6 +11,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { isUserId, useUserDisplayNames } from '@edforge/finance-services'
 import {
+  getAllSchoolStaff,
   getSchoolStaff,
   type SchoolStaffPageParams,
   type StaffResponseDto,
@@ -45,6 +46,17 @@ export function useSchoolStaff(schoolId: string, enabled = true) {
   return useQuery<StaffListResponseDto, Error>({
     queryKey: staffKeys.schoolStaff(schoolId),
     queryFn: () => getSchoolStaff(schoolId),
+    enabled: enabled && !!schoolId,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  })
+}
+
+/** Every staff member of the school, for a teacher field that has to find any of them. */
+export function useAllSchoolStaff(schoolId: string, enabled = true) {
+  return useQuery<StaffResponseDto[], Error>({
+    queryKey: [...staffKeys.schoolStaff(schoolId), 'all'],
+    queryFn: () => getAllSchoolStaff(schoolId),
     enabled: enabled && !!schoolId,
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,

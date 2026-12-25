@@ -25,8 +25,7 @@ vi.mock('../../../../hooks/useSections', () => ({
 }))
 vi.mock('../../../../hooks/useStaff', () => ({
   ENDED_EMPLOYMENT: new Set(),
-  useSchoolStaff: () => ({ data: [], isLoading: false, isError: false, refetch: vi.fn() }),
-  flattenStaffData: () => [{ staffId: 'staff-1' }],
+  useAllSchoolStaff: () => ({ data: [{ staffId: 'staff-1' }], isLoading: false, isError: false, refetch: vi.fn() }),
   getStaffDisplayName: () => 'Ann Lee',
 }))
 vi.mock('../../../../hooks/useCourses', () => ({ courseKeys: { lists: () => ['courses'] }, useAllSchoolCourses: () => ({ courses: [{ courseCode: 'HIS', courseName: 'History' }], isLoading: false, isError: false, retry: vi.fn() }) }))
