@@ -7,19 +7,19 @@ import type { CourseResponseDto } from '@aibrains/shared-types'
 import { examDays } from './dates'
 import { eligibleCourses, paperDraftFromCourse, type PaperDraft } from './papers'
 
-export interface Sitting {
+interface Sitting {
   startTime: string
   endTime: string
 }
 
-export interface PlannedDay {
+interface PlannedDay {
   date: string
   subject: string
   /** Course names by grade. */
   byGrade: Map<string, string>
 }
 
-export interface OneExamPlan {
+interface OneExamPlan {
   papers: PaperDraft[]
   days: PlannedDay[]
   startDate: string
