@@ -13,7 +13,13 @@ vi.mock('../../../stores/auth.store', () => ({
 vi.mock('../../../stores/app.store', () => ({
   useAppStore: (select: (s: unknown) => unknown) => select({ activeSchoolId: SCHOOL }),
 }))
-vi.mock('@tanstack/react-router', () => ({ Outlet: () => null, useRouterState: () => false }))
+const path = vi.hoisted(() => ({ current: '/parent-portal/grades' }))
+const billReads = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-router', () => ({
+  Outlet: () => null,
+  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: path.current } }),
+}))
+vi.mock('../../../hooks/useAllStudentInvoices', () => ({ useAllStudentInvoices: billReads }))
 vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (k: string) => k }) }))
 vi.mock('../../../components/layout/ErrorBoundary', () => ({ RouteErrorBoundary: ({ children }: { children: React.ReactNode }) => <>{children}</> }))
 
@@ -40,6 +46,19 @@ function renderLayout() {
 describe('parent portal access', () => {
   beforeEach(() => {
     mockedGet.mockReset()
+    billReads.mockClear()
+    path.current = '/parent-portal/grades'
+  })
+
+  it.each([
+    ['/parent-portal/fees', ['b']],
+    ['/parent-portal/grades', []],
+  ])('reads the siblings’ bills only on Fees, for the figure on it (%s)', async (pathname, siblings) => {
+    path.current = pathname
+    mockedGet.mockResolvedValue({ items: [{ studentId: 'a', firstName: 'A', lastName: 'L' }, { studentId: 'b', firstName: 'B', lastName: 'L' }] })
+    renderLayout()
+    expect((await screen.findAllByText(/A/)).length).toBeGreaterThan(0)
+    await waitFor(() => expect([...new Set(billReads.mock.calls.map((c) => c[1]))]).toEqual(siblings))
   })
 
   it('reads the children as a Parent, even for a teacher who is also a parent', async () => {
