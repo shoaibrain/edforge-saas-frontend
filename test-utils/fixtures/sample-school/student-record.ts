@@ -50,10 +50,10 @@ export function studentProfileDto(s: SampleStudent, { health = true } = {}): Stu
   }
 }
 
-/** Ethan's marked school days up to today; nobody else's are held. */
-export function studentAttendance(studentId: string, from: string | null, to: string | null): AttendanceResponseDto[] | undefined {
+/** Ethan's marked school days up to today; nobody else's are held, and the server answers those with none. */
+export function studentAttendance(studentId: string, from: string | null, to: string | null): AttendanceResponseDto[] {
   const s = studentNamed(ETHAN)
-  if (studentId !== s.id) return undefined
+  if (studentId !== s.id) return []
   const start = from && from > MARKED_FROM ? from : MARKED_FROM
   const end = to && to < SAMPLE.now.date ? to : SAMPLE.now.date
   return daysBetween(start, end)
@@ -78,10 +78,11 @@ export function studentAttendance(studentId: string, from: string | null, to: st
     })
 }
 
-/** The one line staff without the health record read; the nurse wrote Ethan's. */
-export function healthAlerts(studentId: string) {
+/** The one line staff without the health record read; the nurse wrote Ethan's. No student named: every one the reader looks after. */
+export function healthAlerts(studentId: string | null, mine: ReadonlySet<string> | null = null) {
   const s = studentNamed(ETHAN)
-  const items = studentId === s.id ? [{ studentId: s.id, alert: 'Asthma · inhaler in the nurse’s room', source: 'nurse' as const, updatedAt: '2027-01-13T16:00:00.000Z', updatedByName: 'Grace Holloway' }] : []
+  const asked = (!studentId || studentId === s.id) && (!mine || mine.has(s.id))
+  const items = asked ? [{ studentId: s.id, studentName: name(s), alert: 'Asthma · inhaler in the nurse’s room', source: 'nurse' as const, updatedAt: '2027-01-13T16:00:00.000Z', updatedByName: 'Grace Holloway' }] : []
   return { items }
 }
 

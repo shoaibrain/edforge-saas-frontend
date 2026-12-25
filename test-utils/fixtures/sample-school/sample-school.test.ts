@@ -149,7 +149,7 @@ describe('the student record the design draws', () => {
   })
 
   it('marks the term’s school days, two of them absent and one late', () => {
-    const days = studentAttendance(ethan.id, null, null)!
+    const days = studentAttendance(ethan.id, null, null)
     days.forEach((d) => attendanceResponseSchema.parse(d))
     expect(days.filter((d) => d.status === 'absent').map((d) => d.date)).toEqual(['2027-01-20', '2027-01-28'])
     expect(days.filter((d) => d.status === 'late')).toHaveLength(1)
