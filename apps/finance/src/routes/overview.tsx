@@ -197,7 +197,7 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
             {k('closeDrawer')}
           </Button>
         ) : (
-          <a className={cn('text-sm font-medium text-tint-ink no-underline', focusRing)} href="/finance/payments" onClick={follow(job('/payments'))}>{k('seeToday')}</a>
+          <a className={cn('inline-flex min-h-6 items-center text-sm font-medium text-tint-ink no-underline', focusRing)} href="/finance/payments" onClick={follow(job('/payments'))}>{k('seeToday')}</a>
         )}
       </section>
     )
@@ -309,7 +309,7 @@ function CallFirst({ families, money, onAll }: { families: LateFamily[]; money: 
     <section aria-labelledby="call-first" className="mb-5.5">
       <div className="mb-2 flex items-baseline gap-3">
         <h2 id="call-first" className="ef-display m-0 text-lg font-semibold leading-6.5 tracking-[-0.01em]">{k('callFirst')}</h2>
-        <a className={cn('ml-auto text-sm font-medium text-tint-ink no-underline', focusRing)} href="/finance/accounts?chip=late" onClick={follow(onAll)}>
+        <a className={cn('ml-auto inline-flex min-h-6 items-center text-sm font-medium text-tint-ink no-underline', focusRing)} href="/finance/accounts?chip=late" onClick={follow(onAll)}>
           {k('all', { count: families.length })}
         </a>
       </div>
