@@ -74,6 +74,7 @@ export default function InvoiceDetailPage() {
     data: invoice,
     isLoading,
     isPending,
+    fetchStatus,
     error,
     refetch,
   } = useInvoice(schoolId ?? '', invoiceId)
@@ -128,7 +129,8 @@ export default function InvoiceDetailPage() {
     }
   }
 
-  if (isLoading || isPending) {
+  /* Offline, a first read waits rather than fails: say it could not load. */
+  if (isLoading || (isPending && fetchStatus !== 'paused')) {
     return <InvoiceDetailSkeleton />
   }
 

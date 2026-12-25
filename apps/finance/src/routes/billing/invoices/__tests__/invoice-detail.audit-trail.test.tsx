@@ -9,6 +9,7 @@ import type * as InvoiceDetail from '../../../../components/billing/invoice-deta
 const h = vi.hoisted(() => ({
   payments: [] as unknown,
   auditCalls: [] as unknown[][],
+  offline: false,
   invoice: {
     id: 'inv-7',
     invoiceNumber: 'INV-2082-0007',
@@ -25,7 +26,10 @@ const h = vi.hoisted(() => ({
 
 vi.mock('../../../../lib/share-receipt', () => ({ useShareInvoice: () => ({ mutate: vi.fn() }) }))
 vi.mock('@edforge/finance-services', () => ({
-  useInvoice: () => ({ data: h.invoice, isLoading: false, isPending: false, error: null, refetch: vi.fn() }),
+  useInvoice: () =>
+    h.offline
+      ? { data: undefined, isLoading: false, isPending: true, fetchStatus: 'paused', error: null, refetch: vi.fn() }
+      : { data: h.invoice, isLoading: false, isPending: false, error: null, refetch: vi.fn() },
   useInvoicePayments: () => ({ data: h.payments }),
   useIssueInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useCancelInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -103,5 +107,15 @@ describe('line tax on the drawn invoice', () => {
     render(<InvoiceDetailPage />)
     expect(screen.getByText('invoicePage.taxed')).toBeTruthy()
     h.invoice.lineItems = []
+  })
+})
+
+describe('offline, before the invoice was ever read', () => {
+  it('says it could not load, with a retry', () => {
+    h.offline = true
+    render(<InvoiceDetailPage />)
+    expect(screen.getByText('error.failedToLoad')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'actions.retry' })).toBeTruthy()
+    h.offline = false
   })
 })
