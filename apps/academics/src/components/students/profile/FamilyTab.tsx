@@ -209,7 +209,7 @@ function GuardianRow({
         <div className="mt-3 ml-0 pl-0 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 text-sm">
           {shown?.phone && (
             <div>
-              <span className="text-xs text-text-tertiary uppercase tracking-wide">{t('fields.phone')}</span>
+              <span className="text-xs text-text-tertiary">{t('fields.phone')}</span>
               <p className="text-text-primary mt-0.5">
                 {shown.phone}
                 {shown.phoneType && (
@@ -220,19 +220,19 @@ function GuardianRow({
           )}
           {shown?.alternatePhone && (
             <div>
-              <span className="text-xs text-text-tertiary uppercase tracking-wide">{t('fields.altPhone')}</span>
+              <span className="text-xs text-text-tertiary">{t('fields.altPhone')}</span>
               <p className="text-text-primary mt-0.5">{shown.alternatePhone}</p>
             </div>
           )}
           {shown?.email && (
             <div>
-              <span className="text-xs text-text-tertiary uppercase tracking-wide">{t('fields.email')}</span>
+              <span className="text-xs text-text-tertiary">{t('fields.email')}</span>
               <p className="text-text-primary mt-0.5 truncate">{shown.email}</p>
             </div>
           )}
           {(guardian.occupation || guardian.employer) && (
             <div>
-              <span className="text-xs text-text-tertiary uppercase tracking-wide">{t('fields.occupation')}</span>
+              <span className="text-xs text-text-tertiary">{t('fields.occupation')}</span>
               <p className="text-text-primary mt-0.5 flex items-center gap-1.5">
                 <Briefcase className="w-3.5 h-3.5 text-text-tertiary" />
                 {guardian.occupation}
