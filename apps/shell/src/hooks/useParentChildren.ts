@@ -26,8 +26,6 @@ interface StudentsResponse {
   items: ChildProfile[]
 }
 
-export const parentChildrenKey = (schoolId: string | null) => ['parent-children', schoolId] as const
-
 export function useParentChildren() {
   const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
@@ -37,7 +35,7 @@ export function useParentChildren() {
     (user?.assignments?.[activeSchoolId] === 'Parent' || !!user?.schoolRoles?.[activeSchoolId]?.includes('Parent'))
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: parentChildrenKey(activeSchoolId),
+    queryKey: ['parent-children', activeSchoolId],
     queryFn: async () => {
       const response = await apiGet<StudentsResponse>(
         '/academics/students',

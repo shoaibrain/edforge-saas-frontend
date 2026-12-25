@@ -9,8 +9,6 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import { Outlet, useRouterState } from '@tanstack/react-router'
 import { useParentChildren, type ChildProfile } from '../../hooks/useParentChildren'
-import { useAllStudentInvoices } from '../../hooks/useAllStudentInvoices'
-import { useAppStore } from '../../stores/app.store'
 import { Skeleton, Button } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { AlertTriangle, ChevronDown } from 'lucide-react'
@@ -48,8 +46,6 @@ export default function ParentPortalLayout() {
   const { children, isLoading, error, refetch } = useParentChildren()
   // Family Today shows every child at once; the picker is for the one-child pages.
   const onToday = useRouterState({ select: (s) => s.location.pathname.replace(/\/$/, '') === '/parent-portal' })
-  const onFees = useRouterState({ select: (s) => s.location.pathname.replace(/\/$/, '') === '/parent-portal/fees' })
-  const schoolId = useAppStore((s) => s.activeSchoolId)
   const [activeChildId, setActiveChildId] = useState<string | null>(null)
 
   // Auto-select first child
@@ -97,11 +93,6 @@ export default function ParentPortalLayout() {
   return (
     <PortalRoleProvider value="Parent">
       <ParentPortalContext.Provider value={{ children, activeChild, setActiveChildId }}>
-        {onFees &&
-          activeChild &&
-          children
-            .filter((c) => c.studentId !== activeChild.studentId)
-            .map((c) => <SiblingBills key={c.studentId} schoolId={schoolId ?? ''} studentId={c.studentId} />)}
         {/* Family Today is built on the shell kit; the other portal pages keep the older portal look until they are rebuilt. */}
         <div data-family-portal={onToday ? undefined : 'true'}>
           {/* Child selector (shown when parent has multiple children) */}
@@ -119,12 +110,6 @@ export default function ParentPortalLayout() {
       </ParentPortalContext.Provider>
     </PortalRoleProvider>
   )
-}
-
-/** The frame's figure on Fees counts every child's open bills; the page reads only the child on screen. */
-function SiblingBills({ schoolId, studentId }: { schoolId: string; studentId: string }) {
-  useAllStudentInvoices(schoolId, studentId)
-  return null
 }
 
 // ============================================================================

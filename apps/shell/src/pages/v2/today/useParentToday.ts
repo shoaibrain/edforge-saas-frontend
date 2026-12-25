@@ -12,7 +12,6 @@ import { addIsoDays } from '@edforge/date-utils'
 import { flattenFinancePages, paymentKeys, type FinancePaginatedResponse } from '@edforge/finance-services'
 import { apiGet } from '../../../lib/api'
 import { retryUnlessRoleRefused, roleRequest } from '../../../lib/portal-role'
-import { parentChildrenKey } from '../../../hooks/useParentChildren'
 import { getCalendarDates } from '../../../services/calendar.service'
 import { datesBetween, openBills, type Booking, type FamilyDay, type Kid, type OwedInvoice } from './model/parent-today'
 
@@ -57,9 +56,9 @@ export function useMyChildren(schoolId: string) {
 
 /** The open bills across the children, or undefined while any child's bills are not all read. */
 function billsHeld(client: QueryClient, schoolId: string): number | undefined {
-  // Today's list, or the parent portal's when Fees was opened first.
+  // Today's list, or the one useParentChildren holds when Fees was opened first.
   const children =
-    client.getQueryData<Row[]>(childrenKey(schoolId)) ?? client.getQueryData<{ studentId: string }[]>(parentChildrenKey(schoolId))
+    client.getQueryData<Row[]>(childrenKey(schoolId)) ?? client.getQueryData<{ studentId: string }[]>(['parent-children', schoolId])
   if (!children) return undefined
   let count = 0
   for (const { studentId } of children) {
