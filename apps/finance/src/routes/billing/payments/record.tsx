@@ -6,7 +6,8 @@
  */
 import { useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { useIsPhone } from '@edforge/ui'
+import { useCanMoney } from '../../../lib/money/useCanMoney'
+import { NoAccess, useIsPhone } from '@edforge/ui'
 import { useAppStore } from '../../../stores/app.store'
 import { TakePaymentPage } from '../../../components/billing/take-payment/TakePaymentPage'
 import { PhoneCounter } from '../../../components/billing/take-payment/PhoneCounter'
@@ -17,6 +18,8 @@ export default function RecordPaymentPage() {
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const search = useSearch({ strict: false }) as PaySearch
   const isPhone = useIsPhone()
+  const can = useCanMoney(schoolId)
   if (!schoolId) return <p className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('takePayment.selectSchool')}</p>
+  if (!can('take-payment')) return <NoAccess />
   return isPhone ? <PhoneCounter key={schoolId} schoolId={schoolId} search={search} /> : <TakePaymentPage key={schoolId} schoolId={schoolId} search={search} />
 }

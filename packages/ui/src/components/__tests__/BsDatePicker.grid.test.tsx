@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { bsToGregorian, getBsMonthDays, getBsMonthName, gregorianToBs } from '@aibrains/shared-types'
@@ -47,7 +47,7 @@ describe('BsDatePicker on CalendarGrid', () => {
 
   it('roves focus with arrows and Home / End', () => {
     render(<BsDatePicker onChange={vi.fn()} today={today} />)
-    day(bs.day).focus()
+    act(() => day(bs.day).focus())
     fireEvent.keyDown(day(bs.day), { key: 'ArrowRight' })
     expect(document.activeElement).toBe(day(bs.day + 1))
     fireEvent.keyDown(document.activeElement as Element, { key: 'ArrowLeft' })
@@ -56,7 +56,7 @@ describe('BsDatePicker on CalendarGrid', () => {
 
   it('Page Down and Page Up move a month and keep focus in the grid', () => {
     render(<BsDatePicker onChange={vi.fn()} today={today} />)
-    day(bs.day).focus()
+    act(() => day(bs.day).focus())
     fireEvent.keyDown(day(bs.day), { key: 'PageDown' })
     const next = bs.month === 12 ? 1 : bs.month + 1
     expect(screen.getByRole('dialog').getAttribute('aria-label')).toContain(name(next))
@@ -69,7 +69,7 @@ describe('BsDatePicker on CalendarGrid', () => {
   it('Home and End reach the first row\'s ends even when other months\' days fill it (#1209)', () => {
     render(<BsDatePicker onChange={vi.fn()} today={today} />)
     const weekday = new Date(`${bsToGregorian(bs.year, bs.month, 1)}T00:00:00Z`).getUTCDay()
-    day(1).focus()
+    act(() => day(1).focus())
     fireEvent.keyDown(day(1), { key: 'End' })
     expect(document.activeElement).toBe(day(7 - weekday))
     fireEvent.keyDown(document.activeElement as Element, { key: 'Home' })
@@ -78,7 +78,7 @@ describe('BsDatePicker on CalendarGrid', () => {
 
   it('ArrowLeft on the 1st turns to the previous month\'s last day, which becomes the tab stop (#1209)', () => {
     render(<BsDatePicker onChange={vi.fn()} today={today} />)
-    day(1).focus()
+    act(() => day(1).focus())
     fireEvent.keyDown(day(1), { key: 'ArrowLeft' })
     const prev = bs.month === 1 ? { year: bs.year - 1, month: 12 } : { year: bs.year, month: bs.month - 1 }
     const last = screen.getByRole('button', { name: `${getBsMonthDays(prev.year, prev.month)} ${name(prev.month)} ${prev.year}` })

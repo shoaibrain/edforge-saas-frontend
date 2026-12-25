@@ -4,7 +4,7 @@
  * wait their turn, at most 4 at a time, and the gradebook skips them.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useClassroomsData } from '../useClassroomsData'
@@ -72,7 +72,7 @@ describe('useClassroomsData attendance reads', () => {
   it('the gradebook makes no attendance reads', async () => {
     const { result } = renderHook(() => useClassroomsData('school-1', undefined, undefined, undefined, { attendance: false }), { wrapper })
     await waitFor(() => expect(result.current.rows).toHaveLength(CLASSROOMS))
-    await new Promise((r) => setTimeout(r, 50))
+    await act(() => new Promise((r) => setTimeout(r, 50)))
     expect(io.calls).toBe(0)
   })
 })
