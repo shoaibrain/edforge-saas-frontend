@@ -86,9 +86,10 @@ function ShellTaskBar({ variant, chrome, v2 }: { variant: 'phone' | 'tablet'; ch
   const pageTitle = usePageHeading(!chrome?.task?.title && !chrome?.title)
   const title = chrome?.task?.title || chrome?.title || pageTitle
   const ownHead = usePagePart('[data-page-head]', v2)
+  const flushHead = usePagePart('[data-page-head="flush"]', v2)
   // A v2 task (the page said so through the dock place): the title alone; its foot carries Cancel. A page that draws
   // its own head (the task kit's PageHead on a phone or a tablet) is not named twice.
-  if (v2) return <TaskTitleBar variant={variant} title={ownHead ? null : title} />
+  if (v2) return <TaskTitleBar variant={variant} title={ownHead ? null : title} flush={flushHead} />
   const done = chrome?.task?.done
   return (
     <TaskBar
