@@ -493,7 +493,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       if (family) return refused('PERMISSION_DENIED')
       const q = new URL(request.url).searchParams
       const status = q.get('status') ?? 'open'
-      const rows = passesAt(new Date().toISOString()).filter((p) => (status === 'all' || (status === 'open' ? ['requested', 'approved', 'out'].includes(p.status) : p.status === status)) && (!q.get('studentId') || p.studentId === q.get('studentId')) && (q.get('overdue') !== 'true' || p.overdue))
+      const rows = passesAt(now).filter((p) => (status === 'all' || (status === 'open' ? ['requested', 'approved', 'out'].includes(p.status) : p.status === status)) && (!q.get('studentId') || p.studentId === q.get('studentId')) && (q.get('overdue') !== 'true' || p.overdue))
       return HttpResponse.json(rows)
     }),
     http.get(`${A}/schools/:schoolId/residences/:residenceId/roll-calls/:date/:session`, ({ params, request }) => {
