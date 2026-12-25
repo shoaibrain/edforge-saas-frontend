@@ -111,13 +111,21 @@ export function CreditNoteFormPage({ search }: { search: NewCreditNoteSearch }) 
     }
   }
 
+  if (!approver) {
+    return (
+      <div className="flex flex-col gap-5 p-6">
+        <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">{k('title')}</h1>
+        <InlineAlert variant="info">{t('creditNotes.approverOnly')}</InlineAlert>
+      </div>
+    )
+  }
+
   return (
     <div className="flex flex-col gap-5 p-6">
       <header>
         <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">{k('title')}</h1>
         <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">{k('sub')}</p>
       </header>
-      {!approver && <InlineAlert variant="warning">{t('creditNotes.approverOnly')}</InlineAlert>}
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex flex-col gap-4">
           <Section title={k('who')}>
@@ -189,7 +197,7 @@ export function CreditNoteFormPage({ search }: { search: NewCreditNoteSearch }) 
           {refused && <p role="alert" className="text-sm text-[rgb(var(--state-danger-fg))]">{refused}</p>}
           {touched && Object.keys(errors).length > 0 && <p role="alert" className="text-sm text-[rgb(var(--state-danger-fg))]">{k('fix')}</p>}
           <div className="flex flex-wrap gap-2">
-            <Button className="flex-1" disabled={create.isPending || !approver} onClick={() => void save()}>
+            <Button className="flex-1" disabled={create.isPending} onClick={() => void save()}>
               {create.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />}
               {k('create')}
             </Button>
