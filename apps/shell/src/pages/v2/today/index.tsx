@@ -3,6 +3,7 @@
  * page for the roles in `roles.ts` when the v2 switch is on (pages/v2/README.md);
  * every other role keeps the live page.
  */
+import { useAssigned } from '../../../config/place-assignments'
 import { useAcadFlag } from '@edforge/abac'
 import { useAppStore } from '../../../stores/app.store'
 import { useAuthStore } from '../../../stores/auth.store'
@@ -27,6 +28,7 @@ function lensOf(role: V2Role, schoolId: string, busPages: boolean) {
 export default function TodayV2() {
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
+  useAssigned()
   const role = v2Role(user, schoolId)
   const busPages = useAcadFlag('acadBusPages')
   if (!schoolId || !role) return null
