@@ -71,18 +71,11 @@ export function WorkspaceConfirmStep({ onNext, onBack }: OnboardingStepProps) {
     <div className="bg-[rgb(var(--background-secondary))] rounded-2xl p-9 border border-[rgb(var(--border-primary))]">
       <h2 className="text-xl font-bold text-[rgb(var(--text-primary))] mb-1">Workspace Settings</h2>
       <p className="text-sm text-[rgb(var(--text-secondary))] mb-6">
-        We've auto-configured your workspace based on your region. Confirm to continue.
+        Check these before you continue.
       </p>
 
       {countryLabel && (
-        <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[rgb(var(--state-success-bg)/0.18)] border border-[rgb(var(--state-success-border)/0.35)] mb-6">
-          <svg className="w-4 h-4 text-[rgb(var(--state-success-fg))]" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <span className="text-xs font-medium text-[rgb(var(--state-success-fg))]">
-            Configured for {countryLabel}
-          </span>
-        </div>
+        <p className="mb-6 text-sm text-[rgb(var(--text-secondary))]">Configured for {countryLabel}</p>
       )}
 
       <div className="mb-6">
@@ -93,7 +86,7 @@ export function WorkspaceConfirmStep({ onNext, onBack }: OnboardingStepProps) {
       </div>
 
       <p className="text-xs text-[rgb(var(--text-tertiary))] mb-8">
-        Adjustable anytime in Settings &rarr; Workspace
+        You can change these in Settings, Workspace until the first school year starts.
       </p>
 
       {error && (
