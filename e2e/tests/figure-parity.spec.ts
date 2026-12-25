@@ -58,7 +58,10 @@ async function serveReadyExams(page: Page): Promise<void> {
 }
 
 /** Figures that must be read on at least two surfaces somewhere, or the parity check says nothing. */
-const MUST_COMPARE = ['owed', 'late', 'students', 'marked', 'classroomsTaken', 'readyToPublish', 'paymentsToday', 'classroomsDue']
+// Today (approved design) has no "exams ready to publish" or "classrooms expected today" figure, and no other
+// surface shows either to the admin this signs in, so neither can be compared. Today's late money and
+// today's payments are compared with Finance's.
+const MUST_COMPARE = ['owed', 'late', 'students', 'marked', 'classroomsTaken', 'paymentsToday']
 
 const QUIET_MS = 2_000
 const CAP_MS = 20_000
