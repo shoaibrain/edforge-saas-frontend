@@ -76,9 +76,9 @@ describe('calendarFeeds', () => {
   it('tells everyone when the term’s exams run, and each grade’s only to those they concern', async () => {
     for (const persona of ['accountant', 'nurse', 'staff']) {
       const { items, layers } = await calendar()([persona])
-      expect(items.filter((item) => item.kind === 'exam')).toEqual([{ id: 'term-exams:t1', kind: 'exam', title: 'Winter term exams', start: '2027-02-12', end: '2027-02-18' }])
+      expect(items.filter((item) => item.kind === 'exam')).toEqual([{ id: 'term-exams:t1', kind: 'exam', title: 'Winter term exams', start: '2027-02-12', end: '2027-02-18', uncounted: true }])
       // Staff see the dates without an Exams layer to turn off.
-      expect(layers.find((layer) => layer.id === 'exams')!).toMatchObject({ absent: persona === 'staff' })
+      expect(layers.find((layer) => layer.id === 'exams')!).toMatchObject({ absent: persona === 'staff', count: 0 })
     }
     for (const persona of ['admin', 'teacher', 'counselor', 'parent', 'student']) {
       expect((await calendar()([persona])).items.filter((item) => item.kind === 'exam').map((item) => item.title)).toEqual(['Winter term exams, Grades 6 to 8'])

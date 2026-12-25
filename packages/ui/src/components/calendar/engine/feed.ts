@@ -56,6 +56,8 @@ export interface CalendarItem {
   dayWord?: string
   /** This all-day line stands for another item ("Exams begin"): a tap opens that one, and the layer counts it once. */
   opens?: string
+  /** Shown, and left out of the layer's count: a line that only says what happens around the viewer. */
+  uncounted?: boolean
   /** Items of one day with the same `key` read as one row in a list ("Winter term exams begin", "31 exams across 17 classes"). */
   fold?: ItemFold
   /** Not added yet: drawn dashed where it would go, while its form is open. */
@@ -192,7 +194,7 @@ export function createCalendarEngine(kinds: KindRegistry): CalendarEngine {
           if (!feed.kinds.includes(item.kind)) continue
           if (seen.has(item.id) || !inRange(item, range)) continue
           seen.add(item.id)
-          if (item.opens === undefined) {
+          if (item.opens === undefined && !item.uncounted) {
             const layer = kinds.layerOf(item.kind)!
             count.set(layer, (count.get(layer) ?? 0) + 1)
           }

@@ -216,7 +216,8 @@ export function calendarFeeds(client: QueryClient): CalendarFeed[] {
         for (const run of result.items) {
           const firsts = timed.filter((exam) => exam.start === run.start && exam.end === undefined)
           const [first] = firsts
-          runs.push(first ? { ...run, opens: first.id } : run)
+          // Someone who only reads when exams run has none of their own, so a week draws no chip for it.
+          runs.push(first ? { ...run, opens: first.id } : { ...run, ...(!isFor(personas, EXAMS) && { uncounted: true }) })
           if (!first) continue
           const same = (part: 'where' | 'who') => (firsts.every((exam) => exam[part] === first[part]) ? first[part] : undefined)
           const fold = { key: run.id, title: `${run.title} begin`, where: same('where'), who: same('who'), opens: first.id }
