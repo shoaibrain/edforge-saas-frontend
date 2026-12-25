@@ -1,7 +1,8 @@
 /**
  * Enter scores (design `academics-classes-marks`, Ledger kit): one paper for
- * one class. Desktop: the grid with the side column (worth a look, who
- * enters what). iPad: the grid under the cards in a 900px column. Phone: one
+ * one class. Desktop: the grid with the side column (the first part's scores
+ * so far, worth a look, who enters what). iPad: the grid under the cards in a
+ * 900px column. Phone: one
  * answer book at a time, or the class list.
  *
  * Enter and the arrows move through a part, Tab moves across, ⋯ (or the
@@ -18,8 +19,7 @@
  *   carries no grade, and the page never works one out.
  * - The score's history and "Ask to change a score": their sheets.
  * - Who enters each part, by name, and the principal's reading banner: #2426.
- * - "7 or 70?" and the "so far" card: last term's score for each student (MK asks).
- * - The exam number on the answer book and finding a book by it: exam numbers (G-7).
+ * - "7 or 70?" and last term's middle score on the "so far" chart: last term's score for each student (MK asks).
  * - When scores close: no closing time on the exam yet (#2380).
  * - Bring scores in: its own story.
  */
@@ -38,6 +38,7 @@ import {
   EmptyListShape,
   EmptyState,
   ErrorState,
+  ExamNumberField,
   LedgerCard,
   LedgerFresh,
   LedgerGrid,
@@ -49,6 +50,7 @@ import {
   LedgerResult,
   LedgerRow,
   LedgerSay,
+  LedgerShape,
   LedgerStrip,
   LedgerStudent,
   LedgerTotalCell,
@@ -350,10 +352,39 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
     </LedgerCard>
   )
 
+  // The first part's scores as they stand on this page: a look for slips, not a result.
+  const shape = (): ReactNode => {
+    const p = parts[0]
+    if (!p) return null
+    const dots = order.flatMap((id) => {
+      const typed = typedOf(edits[id], p.code).trim()
+      if (edits[id]?.notTaking || !typed || scoreProblem(typed, p)) return []
+      const value = Number(typed)
+      return [{ key: id, value, low: value < p.pass, fresh: id === fresh, title: `${nameOf(id)} ${typed}` }]
+    })
+    const sorted = dots.map((d) => d.value).sort((a, b) => a - b)
+    const middle = sorted[Math.floor(sorted.length / 2)]
+    const under = dots.filter((d) => d.low).length
+    const caption = middle === undefined ? k('shape.empty') : `${k('shape.middle', { value: middle })} ${under ? k('shape.under', { count: under }) : k('shape.none')}`
+    return (
+      <LedgerCard title={k('shape.title', { part: p.label })}>
+        <LedgerShape
+          dots={dots}
+          outOf={p.full}
+          pass={p.pass}
+          passLabel={k('shape.pass', { value: p.pass })}
+          label={middle === undefined ? caption : k('shape.label', { count: dots.length, part: p.label, middle, under })}
+          caption={caption}
+        />
+      </LedgerCard>
+    )
+  }
+
   const line = (id: string) => {
     const n = rowOf(id)?.studentNumber
+    const exam = rowOf(id)?.examNumber
     // Some schools' numbers already begin "ID".
-    return n ? (/^id\b/i.test(n) ? n : k('line', { id: n })) : ''
+    return [exam ? k('examNumber', { number: exam }) : '', n ? (/^id\b/i.test(n) ? n : k('line', { id: n })) : ''].filter(Boolean).join(' · ')
   }
 
   const grid = (
@@ -410,6 +441,16 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
     return (
       <>
         {seg}
+        {order.some((id) => rowOf(id)?.examNumber) ? (
+          <ExamNumberField
+            label={k('findByNumber')}
+            placeholder={k('findPlaceholder')}
+            onInput={(value) => {
+              const hit = order.find((id) => rowOf(id)?.examNumber === value.trim())
+              if (hit) open(hit)
+            }}
+          />
+        ) : null}
         <AnswerBook name={nameOf(book)} line={line(book)} say={say(book)} result={result(book)} next={{ label: k('next'), onPress: next }}>
           {edits[book]?.notTaking ? (
             <div className="my-3.5">
@@ -583,6 +624,7 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
       <>
         {offline}
         {strip}
+        <div className="mb-4">{shape()}</div>
         {look ? <div className="mb-4">{look}</div> : null}
         {grid}
       </>,
@@ -596,6 +638,7 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
         grid={grid}
         rail={
           <>
+            <div>{shape()}</div>
             {look ? <div>{look}</div> : null}
             {who}
           </>
