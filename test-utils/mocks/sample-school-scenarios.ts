@@ -219,8 +219,6 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${DRIVER}:before`]: [],
   [`${DRIVER}:delay`]: [],
   [`${DRIVER}:done`]: [],
-  // The server serves no school closure yet, so a closed day reads the school as it is.
-  [`${DRIVER}:empty`]: [],
   [`${DRIVER}:stand-in`]: [],
   [`${DRIVER}:stopped`]: [],
   // "Location isn't sending from either phone": the server's last place is 17 minutes old.
