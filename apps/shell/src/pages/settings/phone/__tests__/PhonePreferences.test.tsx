@@ -73,7 +73,9 @@ afterEach(() => {
 describe('Preferences — phone', () => {
   it('renders the phone screen with its own back bar, not the desktop card', async () => {
     renderPage()
-    expect(await screen.findByRole('radiogroup', { name: 'Appearance' })).toBeInTheDocument()
+    expect(await screen.findByRole('radiogroup', { name: 'Language' })).toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup', { name: 'Appearance' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup', { name: 'Contrast' })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'Preferences' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings')
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
@@ -82,7 +84,7 @@ describe('Preferences — phone', () => {
 
   it('date order and clock are plain rows; the organization sets them', async () => {
     renderPage()
-    await screen.findByRole('radiogroup', { name: 'Appearance' })
+    await screen.findByRole('radiogroup', { name: 'Language' })
     const dates = screen.getByRole('heading', { name: 'Dates and school' }).closest('section')!
     expect(within(dates).queryByRole('link', { name: /Date order/ })).not.toBeInTheDocument()
     expect(within(dates).getByText(/24-hour/)).toBeInTheDocument()
@@ -91,7 +93,7 @@ describe('Preferences — phone', () => {
 
   it('Start in opens a picker and saves the school picked', async () => {
     renderPage()
-    await screen.findByRole('radiogroup', { name: 'Appearance' })
+    await screen.findByRole('radiogroup', { name: 'Language' })
     fireEvent.click(screen.getByRole('button', { name: /Start in/ }))
     fireEvent.click(await screen.findByRole('radio', { name: /Himalayan/ }))
     await waitFor(() => expect(updatePreferences).toHaveBeenCalledWith(PERSONAS.principalOfTwo.id, { defaultSchoolId: expect.any(String) }))
