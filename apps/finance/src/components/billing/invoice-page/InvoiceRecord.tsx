@@ -145,12 +145,15 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
       billedForLabel={k('billedFor')}
       billedFor={billedTo ?? invoice.studentName}
       billedForSub={billedTo ? k('forStudent', { name: invoice.studentName }) : undefined}
-      lines={(invoice.lineItems ?? []).map((l) => ({
-        id: l.id,
-        label: l.discount ? k('discounted', { item: l.description, amount: money(l.discount) }) : l.description,
-        /* On the paper a line is a figure; the currency is named once, on the total. */
-        amount: money(l.total).replace(/^[^\d\u0966-\u096f-]+/, ''),
-      }))}
+      lines={(invoice.lineItems ?? []).map((l) => {
+        const item = l.discount ? k('discounted', { item: l.description, amount: money(l.discount) }) : l.description
+        return {
+          id: l.id,
+          label: l.taxAmount ? k('taxed', { item, amount: money(l.taxAmount) }) : item,
+          /* On the paper a line is a figure; the currency is named once, on the total. */
+          amount: money(l.total).replace(/^[^\d\u0966-\u096f-]+/, ''),
+        }
+      })}
       totalLabel={k('toPay')}
       total={money(invoice.grandTotal)}
       due={k('dueOn', { date: day(invoice.dueDate) })}

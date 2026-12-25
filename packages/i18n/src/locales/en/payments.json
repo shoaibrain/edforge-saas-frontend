@@ -4530,6 +4530,7 @@
     "issued": "Issued",
     "billedFor": "Billed to",
     "discounted": "{{item}}, {{amount}} off",
+    "taxed": "{{item}}, with {{amount}} tax",
     "toPay": "To pay",
     "dueOn": "Due {{date}}",
     "wasDue": "Was due {{date}}",

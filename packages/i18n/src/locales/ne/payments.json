@@ -4530,6 +4530,7 @@
     "issued": "जारी",
     "billedFor": "बिल पाउने",
     "discounted": "{{item}}, {{amount}} छुट",
+    "taxed": "{{item}}, {{amount}} कर सहित",
     "toPay": "तिर्नुपर्ने",
     "dueOn": "म्याद {{date}}",
     "wasDue": "म्याद {{date}} थियो",
