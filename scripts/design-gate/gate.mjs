@@ -86,6 +86,8 @@ const ids = named.filter((a) => !goldenKey(a))
 const GOLDEN = named.filter((a) => goldenKey(a))
 /** Screens not built to their design 2 frame yet whose own page files this branch changes. */
 const UNBUILT = []
+/** Those of them the branch adds a component to: screen id -> that file. A page built and left unmapped. */
+const BUILT = new Map()
 if (CHANGED && RUN_DESIGN) {
   const res = spawnSync('node', [join(ROOT, 'scripts/design-gate/reach.mjs'), '--base', BASE], { cwd: ROOT, encoding: 'utf8' })
   if (res.status !== 0) {
@@ -95,7 +97,11 @@ if (CHANGED && RUN_DESIGN) {
   const out = res.stdout.split('\n').filter(Boolean)
   for (const c of out.filter((c) => !c.startsWith('!') && goldenKey(c))) if (!GOLDEN.includes(c)) GOLDEN.push(c)
   for (const id of new Set(out.filter((c) => !c.startsWith('!') && !goldenKey(c)).map((c) => c.split('--')[0]))) if (!ids.includes(id)) ids.push(id)
-  for (const id of new Set(out.filter((c) => c.startsWith('!')).map((c) => c.slice(1).split('--')[0]))) if (!UNBUILT.includes(id)) UNBUILT.push(id)
+  for (const [capture, file] of out.filter((c) => c.startsWith('!')).map((c) => c.slice(1).split('\t'))) {
+    const id = capture.replace('+', '').split('--')[0]
+    if (!UNBUILT.includes(id)) UNBUILT.push(id)
+    if (capture.startsWith('+')) BUILT.set(id, file)
+  }
   console.log(`gate: ${res.stderr.trim()}; ${ids.length} screen(s) to check${GOLDEN.length ? `, ${GOLDEN.length} golden capture(s)` : ''}`)
 }
 const STATIC = argv.includes('--static') || PART === 'release' || !RUN_DESIGN || (CHANGED && !ids.length && !GOLDEN.length)
@@ -298,7 +304,12 @@ if (RUN_SOURCE) {
     blobAt,
     pr: event && existsSync(event) ? JSON.parse(readFileSync(event, 'utf8')).pull_request?.number : undefined,
   })
-  const lines = UNBUILT.filter((id) => !allowed.has(`unbuilt@${id}`) && !reviewed.has(id)).map(
+  const held = UNBUILT.filter((id) => !allowed.has(`unbuilt@${id}`) && !reviewed.has(id))
+  const unmapped = held.filter((id) => BUILT.has(id)).map(
+    (id) => `${id}: built but not mapped. This branch adds ${BUILT.get(id)} to the page, and map.json still says "not built yet", so nothing scores it. Mark its states and personas "mapped" in this pull request (a reviewed exception: --allow unbuilt@${id})`,
+  )
+  if (unmapped.length) failures.push(`built pages not mapped: ${unmapped.length}`)
+  const lines = held.filter((id) => !BUILT.has(id)).map(
     (id) => `${id}: this branch changes the page that draws it, and map.json still says "not built yet". Build it to its locked frame and map every state and persona here, or leave the page alone (a reviewed exception: --allow unbuilt@${id})`,
   )
   if (lines.length) failures.push(`unbuilt pages: ${lines.length}`)
@@ -313,6 +324,7 @@ if (RUN_SOURCE) {
     console.log(`reviewed exception: ${id} (PR ${e.pr} at ${e.head.slice(0, 9)}, ${e.verdict})`)
   }
   section('2b. No page edited until it is built to its design 2 frame', lines)
+  section('2f. Every built page is mapped', unmapped)
 }
 
 // ── 2c. A place page is shown to exactly the roles it is built for ──────────
