@@ -7,12 +7,13 @@ import { studentKeys } from './useStudents'
  * `mayReachContact` against the guardian records of `studentIds`: the family
  * reads carry no restriction. Nothing may be reached until every record is in.
  */
-export function useContactReach(studentIds: readonly string[]) {
+export function useContactReach(studentIds: readonly string[], schoolId?: string) {
   const ids = [...new Set(studentIds)].sort()
   const reads = useQueries({
     queries: ids.map((studentId) => ({
-      queryKey: studentKeys.detail(studentId),
-      queryFn: () => getStudent(studentId),
+      // The server refuses a read that names no school to everyone but the tenant admin.
+      queryKey: schoolId ? studentKeys.atSchool(studentId, schoolId) : studentKeys.detail(studentId),
+      queryFn: () => getStudent(studentId, schoolId),
       staleTime: 5 * 60 * 1000,
     })),
   })
