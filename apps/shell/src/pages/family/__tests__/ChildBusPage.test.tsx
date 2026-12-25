@@ -199,3 +199,34 @@ describe('a page left open', () => {
     expect(refetch).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('with learned times and the crew from the server', () => {
+  const stops = [
+    { stopId: 'mc', reachedAt: '2027-02-10T07:47:00Z', leftAt: '2027-02-10T07:48:00Z', expectedAt: '2027-02-10T07:46:00Z' },
+    { stopId: 'mp', expectedAt: '2027-02-10T08:13:00Z' },
+    { stopId: 'sc', expectedAt: '2027-02-10T08:50:00Z' },
+  ]
+  const trip = { ...TRIP, startedAt: '2027-02-10T07:45:00Z', position: { ...TRIP.position, recordedAt: '2027-02-10T08:04:00Z' }, stops, lateMinutes: 4 }
+  const crew = { driverFirstName: 'Robert', aideFirstName: 'Walter', plate: 'SBX 4417', busLabel: 'Bus 2' }
+
+  beforeEach(() => {
+    vi.setSystemTime(new Date('2027-02-10T08:05:00Z'))
+  })
+
+  it('counts down to the child’s stop, says how late, and names the bus and crew', () => {
+    m.bus = ready(busView({ trip, crew }))
+    renderPage()
+    expect(screen.getByText('About 8 minutes')).toBeInTheDocument()
+    expect(screen.getByText(/Running 4 minutes late\./)).toBeInTheDocument()
+    expect(screen.getByText('Bus 2 · Mill Creek plaza stop')).toBeInTheDocument()
+    expect(screen.getByText('Robert drives, Walter helps')).toBeInTheDocument()
+    expect(screen.getByText(/Expected times are learned/)).toBeInTheDocument()
+  })
+
+  it('says no minutes and no delay once the position is old', () => {
+    m.bus = ready(busView({ trip: { ...trip, stale: true }, crew }))
+    renderPage()
+    expect(screen.queryByText(/About \d+ minutes/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/late/)).not.toBeInTheDocument()
+  })
+})

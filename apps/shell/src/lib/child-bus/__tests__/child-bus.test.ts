@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { placeHref } from '../../../config/nav-v2'
 import { busPhase, busStops, directionOf } from '../child-bus'
 
 const STOPS = [
@@ -54,5 +55,12 @@ describe('child bus model', () => {
     expect(busPhase({ trip: fixed, ride: { boardedAt: '2027-02-10T08:12:00' } }, true)).toEqual({
       kind: 'running', asOf: '2027-02-10T08:04:00', stale: false, boardedAt: '2027-02-10T08:12:00', droppedAt: undefined,
     })
+  })
+})
+
+describe('the bus page links', () => {
+  it('resolves only for a school with the bus pages switched on', () => {
+    expect(placeHref('my-childs-bus', 'parent', { studentId: 'k1' })).toBeNull()
+    expect(placeHref('my-childs-bus', 'parent', { studentId: 'k1' }, true)).toBe('/home/bus/k1')
   })
 })

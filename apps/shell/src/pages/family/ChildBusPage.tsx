@@ -23,6 +23,7 @@ import {
   EmptyState,
   ErrorState,
   LiveCard,
+  LiveCrew,
   LiveDay,
   LiveHeadline,
   LiveLinks,
@@ -42,7 +43,8 @@ import { apiGet } from '../../lib/api'
 import { useAppStore } from '../../stores/app.store'
 import { useSettings } from '../../lib/shell-context'
 import { useParentChildren } from '../../hooks/useParentChildren'
-import { busPhase, busStops, directionOf } from '../../lib/child-bus/child-bus'
+import { busPhase, busStops, directionOf, lateBy, minutesUntil } from '../../lib/child-bus/child-bus'
+import type { BusView } from '../../lib/child-bus/bus-view'
 import { schoolPhone, type SchoolPhones } from '../../lib/child-bus/school-phone'
 
 const REFRESH_MS = 15_000
@@ -145,7 +147,7 @@ function ChildBus() {
     )
   }
 
-  const bus = read.data.bus
+  const bus = read.data.bus as BusView | null
   if (!bus) {
     return (
       <div className={pad}>
@@ -171,6 +173,19 @@ function ChildBus() {
   const running = phase.kind === 'running'
   // The child's ride is over: the stop line has nothing left to say to the parent.
   const off = running && !!phase.droppedAt
+
+  // Learned times and delay count only while the trip's position is fresh: an old one is never read as live.
+  const live = running && !phase.stale && online
+  const tripStop = (stopId: string) => (running ? bus.trip?.stops?.find((s) => s.stopId === stopId) : undefined)
+  const myTripStop = myStop && tripStop(myStop.stopId)
+  const minutes = live && !phase.boardedAt && !phase.droppedAt && !myTripStop?.reachedAt ? minutesUntil(myTripStop?.expectedAt, now) : undefined
+  const late = live && !phase.droppedAt ? lateBy(bus.trip) : undefined
+  const crew = running ? bus.crew : undefined
+  const busLabel = crew?.busLabel ?? bus.bus?.label
+  // An instant as the school's "HH:MM", the shape the timetable uses.
+  function wallClock(iso: string) {
+    return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(new Date(iso))
+  }
 
   const stopLine = myStop?.time
     ? t('childBus.atStop', { stop: myStop.name, time: atClock(myStop.time) })
@@ -202,19 +217,23 @@ function ChildBus() {
         />
       )}
       {!online && readAt && <OfflineLine offline asOf={instant.format(readAt)} className="mb-2" />}
-      <LiveHeadline big={off ? t('childBus.offBus') : running ? t('childBus.onTheWay') : t('childBus.idle')} line={line} fresh={fresh} stale={running && (phase.stale || !online)} />
+      <LiveHeadline big={off ? t('childBus.offBus') : minutes ? t('childBus.minutes', { count: minutes }) : running ? t('childBus.onTheWay') : t('childBus.idle')} line={late ? [t('childBus.late', { count: late }), line].filter(Boolean).join(' ') : line} fresh={fresh} stale={running && (phase.stale || !online)} />
     </>
   )
 
   const stopsLabel = direction === 'to_school' ? t('childBus.stopsMorning') : t('childBus.stopsAfternoon')
-  const liveStops: LiveStop[] = rows.map((r) => ({
-    key: r.stopId,
-    name: r.mine ? t('childBus.yourStop', { stop: r.name }) : r.name,
-    time: stopClock(r.time),
-    state: r.mine ? 'mine' : 'next',
-  }))
+  const liveStops: LiveStop[] = rows.map((r) => {
+    const passed = tripStop(r.stopId)
+    const learned = passed?.reachedAt ?? passed?.expectedAt
+    return {
+      key: r.stopId,
+      name: r.mine ? t('childBus.yourStop', { stop: r.name }) : r.name,
+      time: stopClock(learned ? wallClock(learned) : r.time),
+      state: passed?.reachedAt ? (passed.leftAt ? 'done' : 'bus') : r.mine ? 'mine' : 'next',
+    }
+  })
   const stops = <LiveStops label={stopsLabel} stops={liveStops} />
-  const footnote = <p className="m-0 mt-2 text-xs leading-4 text-[rgb(var(--text-tertiary))]">{t('childBus.timetable')}</p>
+  const footnote = <p className="m-0 mt-2 text-xs leading-4 text-[rgb(var(--text-tertiary))]">{t(rows.some((r) => tripStop(r.stopId)?.expectedAt) ? 'childBus.learned' : 'childBus.timetable')}</p>
 
   const pickup = bus.stops.find((s) => s.stopId === bus.pickupStopId)?.name ?? ''
   const drop = bus.stops.find((s) => s.stopId === bus.dropStopId)?.name ?? ''
@@ -229,11 +248,23 @@ function ChildBus() {
       <LiveDay label={t('childBus.soFar')} moments={moments} />
     </LiveSection>
   )
+  const names = [crew?.driverFirstName, crew?.aideFirstName].filter((n): n is string => !!n)
+  const crewLine = crew?.driverFirstName && !off && (
+    <LiveCrew
+      className="mt-4"
+      faces={names.map((n) => ({ id: n, name: n }))}
+      title={crew.aideFirstName ? t('childBus.crewBoth', { driver: crew.driverFirstName, aide: crew.aideFirstName }) : t('childBus.crewDriver', { driver: crew.driverFirstName })}
+      plate={crew.plate}
+      rest={crew.busColour ? t('childBus.colour', { colour: crew.busColour }) : undefined}
+    />
+  )
   const links = running && phase.stale && call && (
     <LiveLinks links={[{ key: 'call', icon: <Phone aria-hidden="true" />, title: t('childBus.call'), sub: t('childBus.callSub'), href: `tel:${call}` }]} />
   )
 
-  const head = <Head title={title} sub={(direction === 'to_school' ? pickup : drop) ? t('childBus.sub', { stop: direction === 'to_school' ? pickup : drop }) : undefined} />
+  const myName = direction === 'to_school' ? pickup : drop
+  const sub = myName ? [busLabel, t('childBus.sub', { stop: myName })].filter(Boolean).join(' · ') : busLabel
+  const head = <Head title={title} sub={sub} />
   if (phone) {
     return (
       <div className={pad}>
@@ -241,6 +272,7 @@ function ChildBus() {
         {top}
         {!off && stops}
         {!off && footnote}
+        {crewLine}
         {soFar && <div className="mt-4">{soFar}</div>}
         {links}
       </div>
@@ -267,6 +299,7 @@ function ChildBus() {
               {top}
               {stops}
               {footnote}
+              {crewLine}
             </LiveCard>
           )
         }

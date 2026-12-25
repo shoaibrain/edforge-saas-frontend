@@ -3,6 +3,7 @@
  * page for the roles in `roles.ts` when the v2 switch is on (pages/v2/README.md);
  * every other role keeps the live page.
  */
+import { useAcadFlag } from '@edforge/abac'
 import { useAppStore } from '../../../stores/app.store'
 import { useAuthStore } from '../../../stores/auth.store'
 import { placeHref, v2Role } from '../../../config/nav-v2'
@@ -13,10 +14,11 @@ export default function TodayV2() {
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const role = v2Role(user, schoolId)
+  const busPages = useAcadFlag('acadBusPages')
   if (!schoolId || !role) return null
   if (role === 'admin' || role === 'principal' || role === 'vice-principal') {
-    return <LeaderPage persona={role} schoolId={schoolId} href={(to, params) => placeHref(to, role, params)} />
+    return <LeaderPage persona={role} schoolId={schoolId} href={(to, params) => placeHref(to, role, params, busPages)} />
   }
-  if (role === 'teacher') return <TeacherPage schoolId={schoolId} href={(to, params) => placeHref(to, role, params)} />
+  if (role === 'teacher') return <TeacherPage schoolId={schoolId} href={(to, params) => placeHref(to, role, params, busPages)} />
   return null
 }

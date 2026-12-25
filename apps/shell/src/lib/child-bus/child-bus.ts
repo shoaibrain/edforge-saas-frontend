@@ -52,3 +52,16 @@ export function busPhase(bus: Pick<StudentBusViewDto, 'trip' | 'ride'>, mayFollo
 function afternoonOrder<T extends { dropTime?: string }>(stops: readonly T[]): T[] {
   return stops.every((s) => s.dropTime) ? [...stops].sort((a, b) => a.dropTime!.localeCompare(b.dropTime!)) : [...stops].reverse()
 }
+
+/** Whole minutes until the bus is expected at a stop, or undefined when there is nothing learned to say it from. */
+export function minutesUntil(expectedAt: string | null | undefined, now: Date): number | undefined {
+  if (!expectedAt) return undefined
+  const minutes = Math.round((Date.parse(expectedAt) - now.getTime()) / 60_000)
+  return minutes >= 1 ? minutes : undefined
+}
+
+/** How late the bus runs: the driver's report, else its pace against past trips. Early and on time say nothing. */
+export function lateBy(trip: { lateMinutes?: number; delay?: { minutes: number } } | null | undefined): number | undefined {
+  const minutes = trip?.delay?.minutes ?? trip?.lateMinutes
+  return minutes && minutes > 0 ? minutes : undefined
+}

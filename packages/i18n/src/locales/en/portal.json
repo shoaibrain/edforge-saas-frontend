@@ -187,6 +187,14 @@
     "child": "Child",
     "error": "The bus didn’t load",
     "noAccess": "This bus is for the child’s own family",
-    "noAccessWho": "A parent sees only their own child’s bus."
+    "noAccessWho": "A parent sees only their own child’s bus.",
+    "learned": "Expected times are learned from past trips. The others are from the timetable.",
+    "minutes_one": "About {{count}} minute",
+    "minutes_other": "About {{count}} minutes",
+    "late_one": "Running {{count}} minute late.",
+    "late_other": "Running {{count}} minutes late.",
+    "crewDriver": "{{driver}} drives",
+    "crewBoth": "{{driver}} drives, {{aide}} helps",
+    "colour": "{{colour}} bus"
   }
 }
