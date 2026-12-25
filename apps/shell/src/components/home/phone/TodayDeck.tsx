@@ -28,7 +28,7 @@ function DeckCardSkeleton() {
     <div
       role="status"
       aria-label={t('phoneToday.loading')}
-      className="box-border flex h-53 w-70 flex-none snap-start animate-pulse flex-col gap-3 rounded-[26px] bg-[rgb(var(--background-secondary))] px-4 pb-3.5 pt-4"
+      className="box-border flex h-53 w-70 flex-none snap-start flex-col gap-3 rounded-[26px] bg-[rgb(var(--background-secondary))] px-4 pb-3.5 pt-4"
     >
       <span className="h-8 w-8 rounded-[10px] bg-[rgb(var(--track))]" />
       <span className="mt-auto h-8 w-3/5 rounded-md bg-[rgb(var(--track))]" />
