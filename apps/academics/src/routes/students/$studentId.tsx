@@ -92,8 +92,9 @@ function Loaded({ student, schoolId }: { student: StudentProfileResponseDto; sch
 
   const hasLogin = (student as StudentProfileWave1).hasLogin
   const yearOpen = !!currentYear?.yearId
-  const printCard = usePrintReportCard(data.cards[data.cards.length - 1], schoolId)
   const leads = data.persona === 'admin' || data.persona === 'principal' || data.persona === 'vice-principal'
+  // Only a leader prints from here; a family has no read of the exam the print needs.
+  const printCard = usePrintReportCard(leads ? data.cards[data.cards.length - 1] : undefined, schoolId)
   const item = (label: string, icon: LucideIcon, onSelect: () => void, destructive?: boolean): RecordAction => ({ label, icon, onSelect, destructive })
   const more: RecordAction[] = [
     ...(canEdit ? [item(t('actions.editStudent'), Pencil, actions.openEdit)] : []),
