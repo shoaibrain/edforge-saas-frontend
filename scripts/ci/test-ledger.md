@@ -66,6 +66,16 @@ teacher Today gets its own row at 16/18/18 or lower when it lands (coordinator r
 
 Flaky but passing on retry (not quarantined; CI retries twice): rbac-sidebar "VicePrincipal sees…" and "Counselor sees…" at 820 px.
 
+Released 23 Dec: "/calendar stays within its request budget". A phone opens Calendar in Term, which
+reads its three months and also prefetched the month before and the month after for a step that a
+phone can't take (its Term view has no previous or next control). The phone's Term view no longer
+prefetches them; Month, Week and the desktop views still do. Phone 16 (budget lowered from 17 to 16),
+tablet and desktop 15 unchanged. It blocks again.
+
+Released 23 Dec: "year page renders months and terms". It passes on uat d59f408 (three runs, no
+retries): the school-year page renders its twelve months and four terms. Neither the test nor the
+page changed in this release; a later uat change fixed the page. It blocks again.
+
 Changed 24 Dec with the approved Today going on uat for admin, principal, teacher and student (every
 other role keeps the earlier page). None is quarantined or skipped.
 - home-dashboard "opens on the Today band with the attendance column" and "renders without console
@@ -93,3 +103,6 @@ Changed 24 Dec with the accountant's Today. None is quarantined or skipped.
   record is read. The unissued-invoice row is still checked on the admin's phone overview.
 - finance/overview-phone "meets the phone rules" and mobile-chrome's accountant test: the same page, so
   they look for the find field and "Take a payment".
+- request budgets: `/home#teacher` has its own row, phone, tablet and desktop 18 (measured 19 before the
+  person's own record stopped being read twice). The 23 Dec ruling asked for 16 on a phone; 18 is what
+  the approved Today reads.
