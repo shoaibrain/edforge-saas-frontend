@@ -15,7 +15,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useResourcePermissions } from '@edforge/abac'
 import { CheckCircle2, AlertTriangle, Plus, Pencil } from 'lucide-react'
-import { Button, Input, cn } from '@edforge/ui'
+import { Button, ErrorState, Input, cn } from '@edforge/ui'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { gradeKeys, useGradingPolicies } from '../../../hooks/useGrades'
@@ -40,7 +40,7 @@ export function PoliciesTab() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const schoolId = useActiveSchoolId() || ''
-  const search = useSearch({ strict: false }) as { mode?: 'edit' | 'new'; policy?: string }
+  const search = useSearch({ strict: false }) as { mode?: 'edit' | 'new'; policy?: string; from?: 'settings' }
   const perms = useResourcePermissions('grades')
   const policiesQuery = useGradingPolicies(schoolId)
   const year = useCurrentAcademicYear(schoolId)
@@ -53,9 +53,14 @@ export function PoliciesTab() {
   const def = policies.find((p) => p.isDefault) ?? null
   const setSearch = (patch: Record<string, unknown>) => navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch })) as never, replace: true })
 
+  // Without the policies the editor would open as a new one and save over the default, and the list would say there are none.
+  if (policiesQuery.data === undefined && (policiesQuery.isError || policiesQuery.fetchStatus === 'paused')) {
+    return <ErrorState title={t('school.policies.drawn.loadFailed')} onRetry={() => void policiesQuery.refetch()} />
+  }
+
   if (search.mode === 'new' || (search.mode === 'edit' && search.policy)) {
     const editing = search.mode === 'edit' ? policies.find((p) => p.policyId === search.policy) ?? null : null
-    if (search.mode === 'edit' && policiesQuery.isLoading) return <div className="h-64 animate-pulse rounded-2xl bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
+    if (search.mode === 'edit' && policiesQuery.isLoading) return <div className="h-64 rounded-2xl bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
     return (
       <PolicyEditor
         key={editing?.policyId ?? 'new'}
@@ -63,7 +68,7 @@ export function PoliciesTab() {
         policy={editing}
         policies={policies}
         classrooms={classrooms}
-        onDone={() => setSearch({ mode: undefined, policy: undefined })}
+        onDone={() => (search.from === 'settings' ? void navigate({ search: { tab: 'grading' } as never }) : setSearch({ mode: undefined, policy: undefined }))}
       />
     )
   }
@@ -97,7 +102,7 @@ export function PoliciesTab() {
         </div>
 
         {policiesQuery.isLoading ? (
-          <div className="h-80 animate-pulse rounded-2xl bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
+          <div className="h-80 rounded-2xl bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
         ) : policies.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.5)] px-6 py-12 text-center">
             <p className="font-semibold text-[rgb(var(--text-primary))]">{t('school.policies.emptyTitle')}</p>
@@ -197,7 +202,7 @@ function PolicyCard({
       {policy.isDefault && (
         <>
           <section aria-label={t('school.policies.scale')} className="flex flex-col gap-3">
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t('school.policies.scale')} · <span className="normal-case">{t('school.policies.scaleSub')}</span></h4>
+            <h4 className="text-sm font-semibold text-[rgb(var(--text-secondary))]">{t('school.policies.scale')} · <span>{t('school.policies.scaleSub')}</span></h4>
             <ScaleRuler bands={[...bands].reverse()} passMark={pass} label={t('school.policies.rulerAria', { list: bands.map((b) => `${b.letter} ${b.min}–${b.max}`).join(', ') })} passLabel={t('school.policies.passLine', { mark: pass })} />
             <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
               {bands.map((b) => (
@@ -218,9 +223,9 @@ function PolicyCard({
           </section>
 
           <section aria-label={t('school.policies.weights')} className="flex flex-col gap-2">
-            <h4 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
+            <h4 className="flex items-center gap-2 text-sm font-semibold text-[rgb(var(--text-secondary))]">
               {t('school.policies.weights')}
-              <span className={cn('normal-case', Math.abs(total - 100) > 0.001 && 'text-[rgb(var(--state-danger-fg))]')}>{t('school.policies.total', { total })}</span>
+              <span className={cn(Math.abs(total - 100) > 0.001 && 'text-[rgb(var(--state-danger-fg))]')}>{t('school.policies.total', { total })}</span>
             </h4>
             {policy.categoryWeights.length > 0 && (
               <div className="flex h-3 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={policy.categoryWeights.map((c) => `${c.categoryName} ${c.weight}%`).join(', ')}>
@@ -242,17 +247,17 @@ function PolicyCard({
 
           <dl className="grid grid-cols-1 gap-3 border-t border-[rgb(var(--border-secondary))] pt-3 sm:grid-cols-3">
             <div>
-              <dt className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t('school.policies.passMark')}</dt>
+              <dt className="text-sm font-semibold text-[rgb(var(--text-secondary))]">{t('school.policies.passMark')}</dt>
               <dd className="text-xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{pass}%</dd>
               <dd className="text-xs text-[rgb(var(--text-secondary))]">{lowestPassing ? t('school.policies.lowestPassing', { letter: lowestPassing.letter }) : '—'}</dd>
             </div>
             <div>
-              <dt className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t('school.policies.rounding')}</dt>
+              <dt className="text-sm font-semibold text-[rgb(var(--text-secondary))]">{t('school.policies.rounding')}</dt>
               <dd className="text-xl font-bold text-[rgb(var(--text-primary))]">{t(`school.policies.round.${policy.roundingRule}`)}</dd>
               <dd className="text-xs text-[rgb(var(--text-secondary))]">{t('school.policies.roundExample', { from: ROUNDING_EXAMPLE[policy.roundingRule][0], to: ROUNDING_EXAMPLE[policy.roundingRule][1] })}</dd>
             </div>
             <div>
-              <dt className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t('school.policies.missing')}</dt>
+              <dt className="text-sm font-semibold text-[rgb(var(--text-secondary))]">{t('school.policies.missing')}</dt>
               <dd className="text-xl font-bold text-[rgb(var(--text-primary))]">{t('school.policies.countsZero')}</dd>
               <dd className="text-xs text-[rgb(var(--text-secondary))]">{t('school.policies.missingNote')}</dd>
             </div>
@@ -292,7 +297,7 @@ function TryScore({ policy, t }: { policy: GradingPolicyResponse; t: Translate }
         </span>
       </div>
       <div className="flex flex-col gap-2 border-t border-[rgb(var(--border-secondary))] pt-3">
-        <h4 className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t('school.policies.howTitle')}</h4>
+        <h4 className="text-sm font-semibold text-[rgb(var(--text-secondary))]">{t('school.policies.howTitle')}</h4>
         <ol className="flex flex-col gap-2 text-sm text-[rgb(var(--text-secondary))]">
           {[t('school.policies.how1'), t('school.policies.how2'), t(`school.policies.how3.${policy.roundingRule}`)].map((s, i) => (
             <li key={i} className="flex gap-2.5">

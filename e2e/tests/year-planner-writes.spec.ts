@@ -126,9 +126,20 @@ test.describe('year planner writes (S5-09)', () => {
     await page.setViewportSize({ width: 1280, height: 900 })
   })
 
+  test('the settings page opens a term in the planner and comes back @smoke', async ({ page }) => {
+    await servePlanner(page, { terms: [{ termId: 'gp-1', gradingPeriodId: 'gp-1', name: 'Term 1', sequence: 1, startDate: bs(2083, 1, 1), endDate: bs(2083, 3, 30) }] })
+    await open(page, '/academics/setup/year')
+    await page.getByRole('button', { name: /Term 1/ }).first().click()
+    await expect(page).toHaveURL(/select=term/)
+    await page.keyboard.press('Escape')
+    await expect(page).not.toHaveURL(/select=/)
+    await expect(page.getByRole('heading', { name: 'Terms' })).toBeVisible()
+    await page.screenshot({ path: '/tmp/year-desk.png', fullPage: true })
+  })
+
   test('adds a term with its exam week', async ({ page }) => {
     const writes = await servePlanner(page)
-    await open(page, '/academics/setup/year')
+    await open(page, '/academics/setup/year?manage=true')
     await page.getByRole('region', { name: 'Terms' }).getByRole('button', { name: 'Add term' }).click()
     const panel = page.getByRole('dialog', { name: /term/i })
     await panel.getByLabel(/^Name/).fill('Term 1')
@@ -150,7 +161,7 @@ test.describe('year planner writes (S5-09)', () => {
 
   test('adds a staff day', async ({ page }) => {
     const writes = await servePlanner(page, { blocks: [dashain] })
-    await open(page, '/academics/setup/year')
+    await open(page, '/academics/setup/year?manage=true')
     await page.getByRole('button', { name: 'Add holiday', exact: true }).click()
     const add = page.getByRole('dialog').last()
     await add.getByLabel(/^Name/).fill("Teachers' day")
@@ -173,7 +184,7 @@ test.describe('year planner writes (S5-09)', () => {
 
   test('adds a monthly test that keeps the day a school day', async ({ page }) => {
     const writes = await servePlanner(page, { blocks: [dashain] })
-    await open(page, '/academics/setup/year')
+    await open(page, '/academics/setup/year?manage=true')
     await page.getByRole('region', { name: 'Events and tests' }).getByRole('button', { name: 'Add event, test or short day' }).click()
     const add = page.getByRole('dialog').last()
     await add.getByLabel(/^Name/).fill('Mangsir monthly test')
@@ -187,7 +198,7 @@ test.describe('year planner writes (S5-09)', () => {
 
   test('deletes a holiday', async ({ page }) => {
     const writes = await servePlanner(page, { blocks: [dashain] })
-    await open(page, '/academics/setup/year')
+    await open(page, '/academics/setup/year?manage=true')
     await page.getByRole('region', { name: 'Holidays and breaks' }).getByRole('button', { name: /^Dashain break/ }).click()
     const edit = page.getByRole('dialog', { name: 'Edit Dashain break' })
     await edit.getByRole('button', { name: 'Delete', exact: true }).click()
@@ -197,7 +208,7 @@ test.describe('year planner writes (S5-09)', () => {
 
   test('changes the school week while no year is open', async ({ page }) => {
     const writes = await servePlanner(page, { y83: 'planning' })
-    await open(page, '/academics/setup/year')
+    await open(page, '/academics/setup/year?manage=true')
     const week = page.getByRole('region', { name: 'School week' })
     await week.getByRole('button', { name: 'Change' }).click()
     const sheet = page.getByRole('dialog', { name: 'School week' })
@@ -219,7 +230,7 @@ test.describe('year planner writes (S5-09)', () => {
     })
     // Open is offered from 2084's first day (1 Baishakh 2084 = 14 Apr 2027).
     await page.clock.setFixedTime(new Date('2027-04-20T05:15:00Z'))
-    await open(page, `/academics/setup/year?year=${Y84}`)
+    await open(page, `/academics/setup/year?year=${Y84}&manage=true`)
     await page.getByRole('button', { name: 'Open 2084…' }).click()
     const dialog = page.getByRole('dialog').last()
     await dialog.getByLabel(/^Type OPEN 2084 to confirm/).fill('OPEN 2084')
@@ -238,7 +249,7 @@ test.describe('year planner writes (S5-09)', () => {
 
   test('makes an open year current on its own', async ({ page }) => {
     const writes = await servePlanner(page, { with2084: 'active' })
-    await open(page, `/academics/setup/year?year=${Y84}`)
+    await open(page, `/academics/setup/year?year=${Y84}&manage=true`)
     await page.getByRole('button', { name: 'Make it the current year' }).click()
     expect(await settled(writes, 1)).toEqual([{ method: 'PUT', path: `/schools/${SCHOOL}/academic-years/${Y84}/set-current`, body: null }])
   })
@@ -257,7 +268,7 @@ test.describe('year planner writes (S5-09)', () => {
       summary: { yearCreated: !dryRun, termsCreated: 0, termsExisting: 0, bellSchedulesCreated: 0, bellSchedulesCarriedForward: 0 },
     })
     const writes = await servePlanner(page, { answers: { [`POST ${rollover}`]: (body) => ({ status: 200, body: plan(!!(body as { dryRun?: boolean }).dryRun) }) } })
-    await open(page, '/academics/setup/year')
+    await open(page, '/academics/setup/year?manage=true')
     await page.getByRole('button', { name: 'Start 2084' }).first().click()
     const dialog = page.getByRole('dialog').last()
     await settled(writes, 1)

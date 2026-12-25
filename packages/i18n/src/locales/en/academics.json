@@ -4157,6 +4157,28 @@
       }
     },
     "policies": {
+      "drawn": {
+        "back": "Settings",
+        "title": "Grading",
+        "sub": "Grading policies and promotion rules",
+        "grades": "Scores and grades",
+        "letters": "A term grade is [[letters]]: {{a}} is {{aMin}} and up, {{b}} is {{bMin}} and up",
+        "letterRange": "a letter, {{from}} to {{to}}",
+        "policy": "Term grades follow [[policy]]",
+        "counts": "The term grade counts [[parts]]",
+        "weight": "{{name}} {{weight}}%",
+        "empty": "No grading policy yet",
+        "noDefault": "No policy is set as the default",
+        "others": "Other policies",
+        "movingUp": "Moving up",
+        "moves": "A student moves up with [[pass]] or better and [[attendance]] attendance",
+        "movesMostly": "Most grades move up with [[pass]] or better and [[attendance]] attendance; some have their own rule",
+        "percent": "{{n}}%",
+        "planner": "Default policy, promotion rules, try a score and more",
+        "seePlanner": "See the whole policy",
+        "readOnly": "A principal or an organization admin can change these.",
+        "loadFailed": "Couldn't load the grading policies"
+      },
       "errors": {
         "defaultRequired": "Choose another default first.",
         "defaultInactive": "An inactive policy can't be the default.",

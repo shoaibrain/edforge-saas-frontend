@@ -2262,6 +2262,8 @@
         "yearOpen": "{{year}} · opens the year planner"
       },
       "areas": {
+        "grading": "Grading",
+        "gradingSub": "Grading policies and promotion rules",
         "grades": "Grades and classes",
         "gradesSub": "Which grades the school teaches",
         "rooms": "Rooms and departments",

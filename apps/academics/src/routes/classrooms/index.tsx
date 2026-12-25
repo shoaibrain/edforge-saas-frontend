@@ -25,6 +25,7 @@ import { useActiveSchoolId } from '../../stores/app.store'
 import { useAllSchoolSections } from '../../hooks/useSections'
 import { useCurrentAcademicYear } from '../../hooks'
 import { PoliciesTab } from '../../components/school/policies/PoliciesTab'
+import { DrawnGrading } from '../../components/school/policies/DrawnGrading'
 import { ClassroomsTab } from '../../components/school/classrooms/ClassroomsTab'
 import { ClassesPage } from '../../components/school/classes/ClassesPage'
 import { GradebookTab } from '../../components/school/gradebook/GradebookTab'
@@ -62,6 +63,8 @@ export function ClassroomsModule() {
   if (!canViewClassrooms) return <ScreenNoAccess screen="classes" />
   // The old Attendance tab: the overview, or its monthly report.
   if (tab === 'attendance') return <AttendanceTab />
+  // Grading is a settings page: the drawn one, without the Classes header.
+  if (tab === 'grading') return <DrawnGrading />
   // Classes (design v2 `classes/list`) is the place itself; the gradebook and policies keep their tabbed page for now.
   if (tab !== 'gradebook' && tab !== 'policies') return <ClassesPage />
   return <ClassroomsPage />

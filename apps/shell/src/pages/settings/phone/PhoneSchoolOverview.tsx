@@ -136,6 +136,7 @@ function Areas({ school, schoolId, isAdmin }: { school: SchoolRecord; schoolId: 
   const language = useLanguage()
   const navigate = useNavigate()
   const canSetUp = usePermission('edit', 'scheduling', schoolId)
+  const canSeeGrades = usePermission('view', 'grades', schoolId)
   const year = useCachedYearLabel(school, schoolId, language)
   const grades = school.enabledGradeLevels?.length ?? 0
   const go = (to: string, search?: Record<string, string>) => () => void navigate({ to: to as never, search: search as never })
@@ -161,6 +162,9 @@ function Areas({ school, schoolId, isAdmin }: { school: SchoolRecord; schoolId: 
           onPress={go('/academics/setup/classes')}
         />
         <ListRow title={t('schoolPages.overview.areas.rooms')} subtitle={t('schoolPages.overview.areas.roomsSub')} value={academics} href="/academics/setup/rooms" onPress={go('/academics/setup/rooms')} />
+        {canSeeGrades && (
+          <ListRow title={t('schoolPages.overview.areas.grading')} subtitle={t('schoolPages.overview.areas.gradingSub')} value={academics} href="/academics/classrooms?tab=grading" onPress={go('/academics/classrooms', { tab: 'grading' })} />
+        )}
       </GroupedList>
       {isAdmin && (
         <GroupedList aria-label={t('schoolPages.overview.areas.history')}>
