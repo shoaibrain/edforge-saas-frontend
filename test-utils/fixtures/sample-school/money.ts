@@ -108,7 +108,7 @@ export const expectedNotes = (studentId: string | null) =>
 export const OPEN_INVOICES: readonly Invoice[] = [studentNamed('Anna Carter')].map((s): Invoice => ({
   id: relatedId(s.id, 'b4000000'), invoiceNumber: 'INV-2026-0091', studentAccountId: accountId(s.id), studentId: s.id, studentName: name(s), schoolId: SCHOOL, schoolName: SAMPLE.school.name,
   academicYear: SAMPLE.year.name, billingPeriod: 'February 2027', gradeLevel: s.gradeLevel,
-  lineItems: [{ lineId: 'l1', description: 'Spring activities fee', category: 'activity', amount: 350, taxAmount: 0, discountAmount: 0, netAmount: 350, feeStructureId: relatedId(s.id, 'fe000000') }],
+  lineItems: [{ id: relatedId(s.id, 'b5000000'), feeStructureId: relatedId(SCHOOL, 'fe000009'), description: 'Spring activities fee', amount: 350, quantity: 1, discount: 0, taxRate: 0, taxAmount: 0, total: 350, feeType: 'miscellaneous' }],
   subtotal: 350, taxTotal: 0, discountTotal: 0, grandTotal: 350, amountPaid: 0, amountDue: 350, currency, dueDate: '2027-02-26', issuedDate: '2027-02-01', status: 'issued', createdAt: at('2027-02-01', '09:00'), updatedAt: at('2027-02-01', '09:00'),
 }))
 
@@ -122,6 +122,6 @@ export function accountOf(studentId: string): BillingAccount | undefined {
   const s = sampleStudent(studentId)
   return {
     id: accountId(studentId), studentId, schoolId: SCHOOL, studentName: name(s), studentFullName: name(s), studentNumber: s.studentNumber, gradeLevel: s.gradeLevel, studentStatus: 'active',
-    balance: owed, totalPaid: 0, overdueAmount: 0, openInvoiceCount: open.length, oldestDueDate: open[0].dueDate, daysLate: 0, createdAt: at(SAMPLE.year.startDate, '08:00'), updatedAt: at(TODAY, '08:00'),
+    balance: owed, totalPaid: 0, lastPaymentDate: null, overdueAmount: 0, openInvoiceCount: open.length, oldestDueDate: open[0].dueDate, daysLate: 0, createdAt: at(SAMPLE.year.startDate, '08:00'), updatedAt: at(TODAY, '08:00'),
   }
 }

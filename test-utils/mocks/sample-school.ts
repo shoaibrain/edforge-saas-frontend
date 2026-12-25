@@ -607,7 +607,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const household = SAMPLE.families.find((f) => f.studentIds.includes(String(params.studentId)))
       if (!household) return HttpResponse.json({ family: null, siblings: [] })
       const { children, memberStudentIds: _members, ...family } = familyListItem(household)
-      return HttpResponse.json({ family: { ...family, updatedAt: STAMPED }, siblings: children.filter((c) => c.studentId !== params.studentId).map((c) => ({ studentId: c.studentId, studentName: `${c.firstName} ${c.lastName}`, gradeLevel: c.gradeLevel, status: c.status })) })
+      return HttpResponse.json({ family: { ...family, updatedAt: STAMPED }, siblings: (children ?? []).filter((c) => c.studentId !== params.studentId).map((c) => ({ studentId: c.studentId, studentName: `${c.firstName} ${c.lastName}`, gradeLevel: c.gradeLevel, status: c.status })) })
     }),
     http.get('/api/finance/flags/my', () => (readsMoney(persona) ? HttpResponse.json({ switches: { finRemindSend: false, finDeliveryStatus: true } }) : refused('FORBIDDEN'))),
     // Who took back a payment. Only February's void is drawn; no other record's history is held here.
