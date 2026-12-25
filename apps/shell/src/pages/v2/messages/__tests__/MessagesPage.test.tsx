@@ -97,6 +97,7 @@ vi.mock('@tanstack/react-router', () => ({
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { search: state.search } }),
   Link: ({ children }: { children: React.ReactNode }) => <a href="/messages">{children}</a>,
 }))
+vi.mock('@edforge/identity-services', async (orig) => ({ ...(await orig<object>()), useSchoolBranding: () => ({ data: undefined }) }))
 vi.mock('@edforge/i18n', () => ({ loadNamespaces: () => Promise.resolve() }))
 vi.mock('react-i18next', async () => {
   const en = (await import('../../../../../../../packages/i18n/src/locales/en/messages.json')).default as Record<string, unknown>

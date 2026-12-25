@@ -27,6 +27,7 @@ import {
   cn,
   useConversationDevice,
 } from '@edforge/ui'
+import { useSchoolBranding } from '@edforge/identity-services'
 import { useDockPlace } from '@edforge/config/dock-place'
 import { useConversations, useRecipients, useSchoolMessages, type Conversation, type ReadState, type SchoolMessage } from '@edforge/api-client/hooks'
 import type { RoleContext } from '@edforge/api-client'
@@ -73,6 +74,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const settings = useSettings()
   const activeSchool = useActiveSchool().activeSchool
   const schoolName = activeSchool?.name ?? t('theSchool')
+  const branding = useSchoolBranding(schoolId).data?.branding ?? undefined
   const device = useConversationDevice()
   const phone = device === 'phone'
   const navigate = useNavigate()
@@ -161,7 +163,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
     </div>
   ) : undefined
 
-  const brand = brandFromSchool(activeSchool ?? { name: schoolName }, PAPER.ink)
+  const brand = brandFromSchool({ ...(activeSchool ?? { name: schoolName }), branding }, PAPER.ink)
   const schoolFace = { id: 'school', name: schoolName, node: <SchoolCrest brand={brand} colors={paperColors(brand)} size={32} label="" /> }
 
   // The frame draws no title on a phone yet, so the page draws the title and the school under it.
