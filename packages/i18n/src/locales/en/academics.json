@@ -7000,6 +7000,7 @@
     "cardCount_one": "{{value}} student",
     "cardCount_other": "{{value}} students",
     "nearlyFull": "nearly full",
+    "overCapacity": "over capacity",
     "noneToday": "No attendance today",
     "noTeacher": "No homeroom teacher",
     "mismatchLine": "{{name}} is enrolled in {{grade}}",
