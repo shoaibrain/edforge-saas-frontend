@@ -16,10 +16,11 @@ import { useFramePage } from '@edforge/config/dock-place'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, EmptyState, ErrorState, LoadingState, NoAccess, PageHero, PillSelect, RecordColumns, RecordGroup, RecordRow, StatusWord } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { officeTakesIt, rtAccess } from '../../lib/care-transport/access'
+import { rtAccess, serverTakesIt } from '../../lib/care-transport/access'
 import { groupPasses } from '../../lib/care-transport/passes'
 import { PassSheet } from './PassSheet'
 import { useRoll } from './useRoll'
+import { useHeadTakes } from './useHeadTakes'
 import { usePassWords } from './usePassWords'
 
 export default function OutPassesView() {
@@ -30,6 +31,7 @@ export default function OutPassesView() {
   const account = useOwnAccount(user?.id)
   const staffId = account.data?.staffId
   const admin = useIsTenantAdmin()
+  const headTakes = useHeadTakes()
   const residences = useResidences(schoolId)
   const open = useMemo(() => (residences.data ?? []).filter((r) => r.isActive), [residences.data])
   const own = open.find((r) => !!staffId && r.wardenStaffIds?.includes(staffId))
@@ -61,8 +63,8 @@ export default function OutPassesView() {
       others={open.length > 1 ? open : []}
       onResidence={setPicked}
       decides={access === 'act' && (admin || !!(staffId && residence.wardenStaffIds?.includes(staffId)))}
-      // Saying yes or no is the administration's on the server; out and back are the residence head's too.
-      agrees={access === 'act' && officeTakesIt(admin, personas)}
+      // Out and back are the residence head's; yes or no too once the school has that switched on.
+      agrees={access === 'act' && serverTakesIt(admin, personas, headTakes)}
     />
   )
 }

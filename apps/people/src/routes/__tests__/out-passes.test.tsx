@@ -4,7 +4,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initI18n } from '@edforge/i18n'
 import OutPassesView from '../residence/out-passes'
 
-const state = vi.hoisted(() => ({ personas: ['warden'] as string[], admin: false, staffId: 'st-head' as string, decided: [] as unknown[] }))
+const state = vi.hoisted(() => ({ personas: ['warden'] as string[], admin: false, staffId: 'st-head' as string, decided: [] as unknown[], headTakes: false }))
 const ready = <T,>(data: T) => ({ state: 'ready', data, refetch: vi.fn() })
 const pass = (leaveId: string, status: string, studentName: string, extra = {}) => ({
   leaveId, status, studentName, studentId: leaveId, residenceId: 'r1', reason: 'Dentist', destination: 'Ridgeton Center',
@@ -26,6 +26,7 @@ vi.mock('@edforge/api-client/hooks', () => ({
   useMarkPassOut: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useMarkPassReturned: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
+vi.mock('../residence/useHeadTakes', () => ({ useHeadTakes: () => state.headTakes }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('@edforge/date-utils', () => ({ useSchoolSettings: () => ({ timezone: 'UTC' }), useSchoolToday: () => '2027-02-10' }))
 
@@ -34,7 +35,7 @@ describe('Weekend passes: who sees what', () => {
     await initI18n().changeLanguage('en')
   })
   beforeEach(() => {
-    Object.assign(state, { personas: ['warden'], admin: false, staffId: 'st-head', decided: [] })
+    Object.assign(state, { personas: ['warden'], admin: false, staffId: 'st-head', decided: [], headTakes: false })
   })
 
   it('lets the organization admin agree to a pass', async () => {
@@ -52,6 +53,13 @@ describe('Weekend passes: who sees what', () => {
     fireEvent.click(screen.getByText('Rosa Shepherd'))
     expect(await screen.findByText('Weekend pass')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /let|say no/i })).not.toBeInTheDocument()
+  })
+
+  it('lets the residence head agree once the school has that switched on', async () => {
+    state.headTakes = true
+    render(<OutPassesView />)
+    fireEvent.click(screen.getByText('Rosa Shepherd'))
+    expect(await screen.findByRole('button', { name: 'Let Rosa go' })).toBeInTheDocument()
   })
 
   it('shows the principal the passes with no decision to make', async () => {
