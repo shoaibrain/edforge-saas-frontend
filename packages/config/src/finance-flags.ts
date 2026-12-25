@@ -18,6 +18,9 @@
  *   it"). No field on the server's delivery record yet.
  * - `finFamilyPay`: a parent pays from Today (edforge#2366, gateways #1937).
  *   Families pay at the school office until online payment is switched on.
+ * - `finOverviewPage`: the new Finance overview. 'sample' until edforge#2676 (dashboard summary
+ *   include=overview, finPageReads) is live and on, so /finance stays within its request budget,
+ *   and the page passes its design checks. Today's overview stays until then.
  *
  * Each flag is 'off', 'internal' (tenants in VITE_INTERNAL_TENANT_IDS, shipped as hashes), 'sample' (mocked capture build
  * only) or 'all'. An 'internal' flag with a server switch also waits for the server to say it is on.
@@ -36,6 +39,7 @@ export const FINANCE_UI_FLAGS = {
   finMoneyApprovals: 'sample',
   finDeliveryReason: 'sample',
   finFamilyPay: 'sample',
+  finOverviewPage: 'sample',
 } as const satisfies Record<string, FinanceFlagState>
 
 export type FinanceFlag = keyof typeof FINANCE_UI_FLAGS

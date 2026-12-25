@@ -17,12 +17,13 @@ import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/Fi
 import { useYearLabel } from '../../../hooks/useYearLabel'
 import { useCurrency } from '@edforge/types/use-currency'
 import { calendarKind, dayLabel, monthName, monthOf } from '../../../lib/finance/calendar'
+import { methodShares } from '../../overview/overview-view'
 import { gradeLabelOf } from '../../billing/generate-invoice/labels'
 import { downloadCsv } from '../../billing/audit/audit-export'
 import { AuditExportDialog } from '../../billing/audit/AuditExportDialog'
 import { collectionsCsv, type Block } from './export'
 import { PrintSheet } from './PrintSheet'
-import { classRows, methodShares, monthsOut, totals, type CollectionsSummary } from './model'
+import { classRows, monthsOut, totals, type CollectionsSummary } from './model'
 
 const CARD = 'rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-5'
 const SUB = 'text-sm text-[rgb(var(--text-secondary))]'
@@ -67,7 +68,7 @@ export function CollectionsPage() {
 
   const [auditOpen, setAuditOpen] = useState(false)
   const todayIso = isoDateInTimeZone(settings.timezone, new Date())
-  // Export audit sat in the Finance overview's menu, on a computer or tablet; it is here for the same people.
+  // Export audit sits in the new Finance overview's place for the people who had it: a computer or tablet.
   const audit = { label: c('exportAudit'), icon: <FileClock className="h-4 w-4" aria-hidden="true" />, onSelect: () => setAuditOpen(true) }
   // It doesn't wait for the report: with no figures to export, the menu holds the audit alone.
   const auditOnly = schoolId && !phone ? <MoreMenu label={c('export')} text={c('export')} items={[audit]} /> : undefined

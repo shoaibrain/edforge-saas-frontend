@@ -1,485 +1,157 @@
 /**
- * Finance overview (design 2.0, modules/finance/overview/home). Route: /finance.
+ * Finance overview (S10-02, P-3 board 2, L-1). Route: /finance.
  *
- * Who to chase today, and what is in the drawer. The families more than 30
- * days late lead; then one sentence on this term's money, the people to phone,
- * what was taken at the counter and how late the unpaid money is. A figure the
- * server did not send is left out, never drawn as 0.
+ * One page at every width, in the overview grammar (S6-10): the search that
+ * finds a student to take a payment comes first; then the band, whose strip
+ * is the year's collection against what was billed and whose columns are
+ * what to act on; then the charts (Owed by age, Collected by month, Paid by method,
+ * Round 4 C-08, R4B-5) beside Today; then the pages that are links, not places, and Set up,
+ * as quiet link rows.
+ *
+ * A phone keeps the large title and the phone frame; from 768 px the page
+ * head keeps a visible title (the page-title check, S7-08: the board drew it
+ * for screen readers only) beside Export audit (the finance activity log spans
+ * every page, so it sits here) and Bill students. An accountant upright on
+ * a phone never lands here: their Today is their overview
+ * (`phoneRedirect`). The reads are `useFinanceOverview`'s.
  */
-import { useLayoutEffect, useState, type MouseEvent, type ReactNode } from 'react'
-import { useNavigate, useSearch } from '@tanstack/react-router'
-import { toast } from 'sonner'
-import { Banknote, ChartColumn, ChevronRight, Lock, Phone, Receipt, Send } from 'lucide-react'
-import { useFinanceFlag, usePersonas } from '@edforge/abac'
-import { useFramePage } from '@edforge/config/dock-place'
-import { publishPhoneChrome } from '@edforge/config/phone-chrome'
-import { useFinanceSwitches, useFeeStructures, useSendFeeReminders } from '@edforge/finance-services'
+import { useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
+import { Download, Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import {
-  Avatar,
-  Button,
-  ConfirmSheet,
-  ErrorState,
-  Figure,
-  JobChip,
-  OfflineBanner,
-  OverviewTask,
-  PageSchoolLine,
-  Skeleton,
-  buttonVariants,
-  cn,
-  focusRing,
-  useIsPhone,
-  useOnlineStatus,
-} from '@edforge/ui'
-import { useCurrency } from '@edforge/types/use-currency'
-import { useAppStore } from '../stores/app.store'
-import { useFinanceSettings, useFinanceSettingsReady } from '../layouts/FinanceLayout'
+import { useCanMoney } from '../lib/money/useCanMoney'
+import { BandAction, Button, InlineAlert, MobilePageFrame, OfflineBanner, PageHero, SearchBar, YearChip, encodeFilters, useIsPhone } from '@edforge/ui'
 import { useLocalNumbers } from '../hooks/useLocalNumbers'
-import { useFinanceHome, type FinanceHome } from '../components/overview-home/useFinanceHome'
+import { OverviewBand } from '../components/overview/OverviewBand'
+import { FinanceLinks, TodayPanel } from '../components/overview/OverviewPanels'
+import { MethodsChart, MonthlyCollectionsChart, OwedByAgeChart } from '../components/overview/OverviewCharts'
+import { DailyCollectionsChart } from '../components/overview/DailyCollectionsChart'
+import { useFinanceOverview, type FinanceOverview } from '../components/overview/useFinanceOverview'
+import { AuditExportDialog } from '../components/billing/audit/AuditExportDialog'
 import { YearUnavailable } from '../components/shared/YearUnavailable'
-import { isFinancePersona, moneyRight, type FinancePersona } from '../lib/money/rights'
-import { CALL_AFTER_DAYS, CALL_FIRST, type LateFamily } from '../lib/money/home'
-import { previousDuesOf } from '../lib/finance'
-import { formatPaymentGateway } from '../components/billing/invoice-detail/gateway-label'
-
-const CARD = 'rounded-2xl bg-background-secondary'
-// The drawing's chip stays 36px with 14px words on touch; its hit area reaches 44.
-const JOB_SIZE = 'touch:h-9 touch:pl-3 touch:pr-3.5 touch:text-sm'
-const DANGER_DAYS = 30
 
 export function Overview() {
-  useFramePage()
   const { t } = useTranslation('payments')
-  const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
-  const { year } = useSearch({ strict: false }) as { year?: string }
-  const personas = usePersonas(undefined, schoolId).filter(isFinancePersona)
-  const data = useFinanceHome(schoolId, year, !!schoolId)
-
-  if (!schoolId) return <p className="p-6 text-center text-sm text-text-tertiary">{t('overview.selectSchoolDescription')}</p>
-  if (data.yearRead.isError) return <YearUnavailable error={data.yearRead.error} onRetry={() => void data.yearRead.refetch()} />
-  return <OverviewPage schoolId={schoolId} data={data} personas={personas} />
-}
-
-const OFFLINE = 'finance-offline'
-const REPORTS = '/reports/collections'
-
-type Personas = FinancePersona[]
-
-function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: FinanceHome; personas: Personas }) {
-  const { t, i18n } = useTranslation('payments')
-  const { vals, num } = useLocalNumbers()
-  const k = (key: string, o?: Record<string, unknown>) => t(`financeHome.${key}`, vals(o))
-  const phone = useIsPhone()
-  const online = useOnlineStatus()
+  const isPhone = useIsPhone()
   const navigate = useNavigate()
-  const settings = useFinanceSettings()
-  const ready = useFinanceSettingsReady()
-  const { formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
-  const money = (n: number) => num(formatWhole(n))
-  const accountant = personas.includes('accountant')
-  const mayTake = moneyRight(personas, 'take-payment') === 'do'
-  const mayBill = moneyRight(personas, 'bill-students') === 'do'
-  const mayRemind = moneyRight(personas, 'remind-from-accounts') === 'do'
-  const maySetUp = moneyRight(personas, 'fee-setup') === 'do'
-  const drawerCloses = useFinanceFlag('finS6Contracts')
-  const switches = useFinanceSwitches(schoolId, { canRead: mayRemind })
-  const sends = mayRemind && switches.state === 'ready' && !!switches.data?.finRemindSend
-  const title = accountant ? k('today') : k('title')
-  // On a phone the shell's bar draws the title and the school.
-  useLayoutEffect(() => publishPhoneChrome({ chrome: 'root', title, hideTabBar: false }).release, [title])
+  const data = useFinanceOverview()
+  const [auditOpen, setAuditOpen] = useState(false)
+  const can = useCanMoney(data.schoolId)
+  const p = (key: string) => t(`overviewPage.phone.${key}`)
 
-  const at = (time: string) => new Intl.DateTimeFormat(i18n.language, { hour: 'numeric', minute: '2-digit', timeZone: data.timeZone }).format(new Date(time))
-  const day = new Date(`${data.today}T00:00:00Z`)
-  const dayLine = accountant
-    ? new Intl.DateTimeFormat(i18n.language, { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(day)
-    : [data.term?.name, new Intl.DateTimeFormat(i18n.language, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(day)].filter(Boolean).join(' · ')
+  if (!data.schoolId) return <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('overview.selectSchoolDescription')}</div>
 
-  const summary = data.yearSummary
-  const nothingBilled = summary.data?.totalInvoiced === 0 && summary.data.outstanding === 0
-  const fees = useFeeStructures(nothingBilled ? schoolId : '')
-  const setUp = nothingBilled && fees.data?.length === 0
-  const loading = !ready || data.loading
+  const search = <SearchBar value="" shape={isPhone ? 'field' : 'pill'} onChange={(q) => q && void navigate({ to: '/accounts', search: { q } as never })} placeholder={p('search')} />
+  const body = <OverviewBody data={data} />
 
-  const head = (
-    <header className={phone ? 'mb-3' : 'flex items-start gap-3 pb-5 pt-2 touch:pb-3.5 touch:pt-0'}>
-      <div className="min-w-0 flex-1">
-        {!phone && (
-          <h1 className={/* allow-arbitrary-spacing: the page title, kit .f-lt and .f-hd h1 (30/36) */ 'ef-display m-0 text-[30px] leading-9 tracking-[-0.01em] touch:mt-1 touch:tracking-[-0.02em]'}>
-            {title}
-          </h1>
-        )}
-        <p className="m-0 mt-0.5 text-sm leading-5 text-text-secondary touch:text-phone-subhead">{dayLine}</p>
-        {/* The sidebar names the school on a computer; a tablet names it here, when there is more than one. */}
-        {!phone && <PageSchoolLine className="-my-1 hidden touch:flex" />}
-        {data.yearSummary.dataUpdatedAt > 0 && <p className="m-0 mt-0.5 text-sm leading-5 text-text-secondary">{k('asOf', { time: at(new Date(data.yearSummary.dataUpdatedAt).toISOString()) })}</p>}
-      </div>
-      {/* A computer has Reports here; a phone or tablet has it among the jobs. */}
-      {!phone && (
-        <Button variant="plain" className="touch:hidden" onClick={() => void navigate({ to: REPORTS })}>
-          <ChartColumn aria-hidden="true" />
-          {k('reports')}
-        </Button>
-      )}
-    </header>
-  )
-
-  const kept = data.yearSummary.dataUpdatedAt
-  const off = online ? undefined : OFFLINE
-
-  const frame = (body: ReactNode) => (
-    <div data-page="finance-overview">
-      {head}
-      <div id={OFFLINE} data-page-offline="" className="contents">
-        <OfflineBanner
-          offline={!online}
-          className="mb-5"
-          message={kept ? k('offlineSince', { time: at(new Date(kept).toISOString()) }) : k('offlineNothing')}
-        />
-      </div>
-      {body}
-    </div>
-  )
-
-  // Offline with nothing kept: the reads are paused, so there is nothing to state yet.
-  if (!online && !kept) return frame(null)
-
-  if (loading) {
-    return frame(
-      <div aria-busy="true">
-        <p className="sr-only" role="status">{k('loading')}</p>
-        <Skeleton className="mb-4.5 h-40 rounded-2xl" />
-        <Skeleton className="mb-5.5 h-5 w-96 max-w-full rounded-full" />
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-          <Skeleton className="h-64 rounded-2xl" />
-          <Skeleton className="h-64 rounded-2xl" />
-        </div>
-      </div>,
-    )
-  }
-
-  if (data.noYear) return frame(<p className={cn(CARD, 'm-0 px-4 py-3.5 text-sm text-text-secondary')}>{t('overviewPage.portrait.noYear')}</p>)
-
-  if (setUp) return frame(<SetUp can={maySetUp} />)
-
-  return frame(body())
-
-  function body() {
-    const families = data.families
-    const counter = data.counter
-    const job = (to: string) => () => void navigate({ to })
-
-    const task = families && families.families.length > 0 && (
-      <OverviewTask
-        className="mb-4 px-5 phone:p-5 [&_h2]:tracking-[-0.01em] [&_p]:text-phone-subhead [&_p]:leading-5.25"
-        eyebrow={<span className="leading-5.5">{[k('needsYou'), data.late.dataUpdatedAt ? at(new Date(data.late.dataUpdatedAt).toISOString()) : undefined].filter(Boolean).join(' · ')}</span>}
-        title={k('lateTitle', { count: families.families.length, days: CALL_AFTER_DAYS })}
-        line={k(mayRemind ? 'lateLine' : 'lateLineOthers', { amount: money(families.total) })}
-        extra={
-          <div className="mt-4 [&>*]:phone:w-full">
-            {sends ? (
-              <SendReminders schoolId={schoolId} studentIds={families.families.flatMap((f) => f.studentIds)} families={families.families.length} online={online} />
-            ) : (
-              <a className={cn(buttonVariants({ variant: 'gray' }), 'no-underline')} href="/finance/accounts?chip=late" onClick={follow(job('/accounts?chip=late'))}>{k('seeLate')}</a>
-            )}
-          </div>
-        }
-      />
-    )
-
-    const collected = data.collected && data.collected.billed > 0 && (
-      <Collected amount={data.collected.amount} billed={data.collected.billed} term={data.collected.term} money={money} />
-    )
-
-    // Without a money job the row holds Reports alone, which a computer shows in the header instead.
-    const jobs = (
-      <div className={cn('mb-10.5 flex flex-wrap gap-2 phone:mb-2', !mayTake && !mayBill && 'hidden phone:flex touch:flex')} aria-label={k('jobs')} role="group">
-        {mayTake && <JobChip disabledReasonId={off} className={JOB_SIZE} icon={<Banknote aria-hidden="true" />} href="/finance/payments/record" onSelect={job('/payments/record')}>{k('takePayment')}</JobChip>}
-        {mayBill && <JobChip disabledReasonId={off} className={JOB_SIZE} icon={<Receipt aria-hidden="true" />} href="/finance/invoices/generate" onSelect={job('/invoices/generate')}>{k('billStudents')}</JobChip>}
-        <JobChip className={cn(JOB_SIZE, 'hidden phone:inline-flex touch:inline-flex')} icon={<ChartColumn aria-hidden="true" />} href={`/finance${REPORTS}`} onSelect={job(REPORTS)}>{k('reports')}</JobChip>
-      </div>
-    )
-
-    const drawer = counter && (
-      <section aria-labelledby="drawer" className="mb-10 border-b-[0.5px] border-separator pb-4 pt-0.5 phone:mb-5.5">
-        <h3 id="drawer" className="m-0 text-phone-footnote font-semibold leading-4.5 text-text-secondary">{k('counter')}</h3>
-        <p className={/* allow-arbitrary-spacing: the counter's figure, kit .ov-dv (22px) */ 'ef-display m-0 mt-0.5 text-[22px] leading-7 tabular-nums text-text-primary'}>{money(counter.total)}</p>
-        <p className="m-0 mb-3 mt-0.5 text-phone-footnote leading-4.5 text-text-secondary">
-          {[
-            k('inPayments', { count: counter.count }),
-            counter.cash > 0 ? k('inCash', { amount: money(counter.cash) }) : undefined,
-            counter.since ? k('since', { time: at(counter.since) }) : undefined,
-          ].filter(Boolean).join(' · ')}
-        </p>
-        {accountant && drawerCloses ? (
-          <Button variant="plain" className="-ml-3" aria-disabled={!online || undefined} aria-describedby={off} onClick={() => online && job('/payments')()}>
-            <Lock aria-hidden="true" />
-            {k('closeDrawer')}
-          </Button>
-        ) : (
-          <a className={cn('inline-flex min-h-6 items-center text-sm font-medium leading-5.5 text-tint no-underline touch:min-h-6.5', focusRing)} href="/finance/payments" onClick={follow(job('/payments'))}>{k('seeToday')}</a>
-        )}
-      </section>
-    )
-
-    const calls = data.late.isError || (data.late.data && !families) ? (
-      <section className="mb-5.5">
-        <ErrorState size="inline" title={k('lateFailed')} onRetry={() => void data.late.refetch()} />
-      </section>
-    ) : families && families.families.length > 0 ? (
-      <CallFirst families={families.families} money={money} onAll={job('/accounts?chip=late')} onReports={job(REPORTS)} />
-    ) : null
-
-    const owed = data.owed?.ok && data.owed.owed > 0 && <Owed owed={data.owed} previous={previousDuesOf(data.summary)?.amount} money={money} onOpen={job('/accounts')} />
-
-    const received = data.received
-    const receivedTitle = received ? <Figure name="paymentsToday" value={received.count}>{k('receivedTotal', { count: received.count, amount: money(received.net) })}</Figure> : k('receivedToday')
-    const today = data.payments.isError ? (
-      <Group id="received" title={k('receivedToday')}>
-        <ErrorState size="inline" title={k('paymentsFailed')} onRetry={() => void data.payments.refetch()} />
-      </Group>
-    ) : data.taken.length > 0 ? (
-      <Group id="received" title={receivedTitle} link={{ label: k('seeAll'), href: '/finance/payments', onSelect: job('/payments') }}>
-        <div className="ef-group overflow-hidden rounded-xl bg-background-secondary">
-          {data.taken.map((p) => (
-            <a
-              key={p.id}
-              href={`/finance/payments/${p.id}/receipt`}
-              onClick={follow(() => void navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: p.id } }))}
-              className={cn('flex min-h-14 items-center gap-3 bg-background-secondary px-4 py-2 text-text-primary no-underline', focusRing)}
-            >
-              <Avatar name={p.studentName ?? p.receiptNumber ?? ''} decorative />
-              <span className="min-w-0 flex-1">
-                <span className="block break-words text-base font-medium leading-5.5">{p.studentName ?? p.receiptNumber}</span>
-                <span className="block text-phone-footnote leading-4.5 text-text-secondary">
-                  {[p.studentName ? p.receiptNumber : undefined, p.gateway ? formatPaymentGateway(p.gateway, t) : undefined, p.paidAt ? at(p.paidAt) : undefined].filter(Boolean).join(' · ')}
-                </span>
-              </span>
-              <span className="flex-none whitespace-nowrap text-phone-footnote leading-4.5 tabular-nums">{money(p.amount)}</span>
-            </a>
-          ))}
-        </div>
-      </Group>
-    ) : null
-
-    if (summary.isError) {
-      return (
-        <>
-          {task}
-          {jobs}
-          <div className="mb-5.5">
-            <ErrorState size="inline" title={k('figuresFailed')} description={k('figuresSafe')} onRetry={() => void summary.refetch()} />
-          </div>
-          {today}
-        </>
-      )
-    }
-    if (phone) return <>{task}{collected}{jobs}{drawer}{calls}{owed}{today}</>
+  if (isPhone) {
     return (
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <div className="min-w-0">{task}{collected}{jobs}{calls}</div>
-        <div className="min-w-0">{drawer}{owed}{today}</div>
-      </div>
+      <>
+        <OfflineBanner />
+        <MobilePageFrame
+          chrome="root"
+          title={p('title')}
+          accessory={search}
+          state={data.yearsQuery.isError ? 'error' : 'ready'}
+          errorTitle={p('yearsFailed')}
+          onRetry={() => void data.yearsQuery.refetch()}
+        >
+          {body}
+        </MobilePageFrame>
+      </>
     )
   }
-}
 
-/** A link that stays a link (open in a new tab works) and routes in place on a plain click. */
-function follow(go: () => void) {
-  return (e: MouseEvent) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey) return
-    e.preventDefault()
-    go()
-  }
-}
-
-function Collected({ amount, billed, term, money }: { amount: number; billed: number; term?: string; money: (n: number) => string }) {
-  const { t } = useTranslation('payments')
-  const { num } = useLocalNumbers()
-  const percent = Math.min(100, Math.round((amount / billed) * 100))
+  const k = (key: string) => t(`overviewPage.${key}`)
   return (
-    <div className="mx-1 mb-8.5 flex flex-wrap items-center gap-x-3 gap-y-2 text-phone-subhead tabular-nums text-text-secondary phone:mb-3.5">
-      <span className="phone:basis-full">
-        <Emphasised text={t(term ? 'financeHome.collectedTerm' : 'financeHome.collectedYear', { amount: money(amount), billed: money(billed), term: term?.toLocaleLowerCase() })} part={money(amount)} />
-      </span>
-      <span
-        role="progressbar"
-        aria-label={t('financeHome.collectedBar')}
-        aria-valuenow={percent}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        className="block h-2 min-w-24 max-w-55 flex-1 overflow-hidden rounded-full bg-[rgb(var(--track))] phone:max-w-none"
-      >
-        <span className="block h-full rounded-full bg-text-secondary" style={{ width: `${percent}%` }} />
-      </span>
-      <b className="font-semibold text-text-primary">{term ? num(`${percent}%`) : <Figure name="paidSoFar" value={percent}>{num(`${percent}%`)}</Figure>}</b>
+    <div data-page="finance-overview" className="flex flex-col gap-4 p-4 lg:p-5">
+      <OfflineBanner />
+      <PageHero
+        variant="page"
+        title={p('title')}
+        menu={
+          <>
+            <BandAction tone="blue" icon={<Download className="h-4 w-4" aria-hidden="true" />} onClick={() => setAuditOpen(true)}>{k('audit.action')}</BandAction>
+            {can('bill-students') && (
+              <BandAction tone="primary" icon={<Plus className="h-4 w-4" aria-hidden="true" />} href="/finance/invoices/generate" onClick={() => void navigate({ to: '/invoices/generate' })}>{k('bill')}</BandAction>
+            )}
+          </>
+        }
+      />
+      {data.yearsQuery.isError ? (
+        <YearUnavailable error={data.yearsQuery.error} onRetry={() => void data.yearsQuery.refetch()} />
+      ) : (
+        <>
+          {search}
+          {body}
+        </>
+      )}
+      {auditOpen && <AuditExportDialog schoolId={data.schoolId} settings={data.settings} today={data.today} onClose={() => setAuditOpen(false)} />}
     </div>
   )
 }
 
-function Emphasised({ text, part }: { text: string; part: string }) {
-  const at = text.indexOf(part)
-  if (at < 0) return <>{text}</>
-  return (
-    <>
-      {text.slice(0, at)}
-      <b className="font-semibold text-text-primary">{part}</b>
-      {text.slice(at + part.length)}
-    </>
-  )
-}
-
-/** A list under its heading and one link (kit `.f-gh` over `.ef-group`). */
-function Group({ id, title, link, children }: { id: string; title: ReactNode; link?: { label: ReactNode; href: string; onSelect: () => void }; children: ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="mb-5">
-      <div className="mb-2 flex items-center gap-3">
-        <h2 id={id} className="ef-display m-0 text-lg font-semibold leading-6.5 tracking-normal">{title}</h2>
-        {link && (
-          <a className={cn('ml-auto inline-flex min-h-6 items-center text-sm font-medium leading-4.5 text-tint no-underline', focusRing)} href={link.href} onClick={follow(link.onSelect)}>
-            {link.label}
-          </a>
-        )}
-      </div>
-      {children}
-    </section>
-  )
-}
-
-function CallFirst({ families, money, onAll, onReports }: { families: LateFamily[]; money: (n: number) => string; onAll: () => void; onReports: () => void }) {
+function OverviewBody({ data }: { data: FinanceOverview }) {
   const { t } = useTranslation('payments')
   const { vals } = useLocalNumbers()
-  const k = (key: string, o?: Record<string, unknown>) => t(`financeHome.${key}`, vals(o))
-  return (
-    <Group id="call-first" title={k('callFirst')} link={{ label: k('all', { count: families.length }), href: '/finance/accounts?chip=late', onSelect: onAll }}>
-      <div className="ef-group overflow-hidden rounded-xl bg-background-secondary">
-        {families.slice(0, CALL_FIRST).map((f) => (
-          <div key={f.key} className={'flex min-h-14 items-center gap-3 bg-background-secondary py-2 pl-4 pr-3.5'}>
-            <Avatar name={f.guardian ?? f.child} />
-            <span className="min-w-0 flex-1">
-              <span className="block break-words text-base font-medium leading-5.5">
-                {f.guardian ? (
-                  <>
-                    {f.guardian} <span className="font-normal text-text-secondary">{k('for', { name: f.child })}</span>
-                  </>
-                ) : (
-                  f.child
-                )}
-              </span>
-              <span className="block text-phone-footnote leading-4.5 text-text-secondary">
-                {f.phone ? <>{f.phone} · </> : null}
-                <span className={f.days > DANGER_DAYS ? 'text-state-danger-fg' : 'text-state-warning-fg'}>
-                  {money(f.amount)} · {k('daysLate', { count: f.days })}
-                </span>
-              </span>
-            </span>
-            {f.phone && (
-              <a href={`tel:${f.phone.replace(/[^+\d]/g, '')}`} aria-label={k('call', { name: f.guardian ?? f.child })} className={cn('relative grid h-9 w-9 flex-none place-items-center rounded-full bg-tint-soft text-tint-ink after:absolute after:-inset-1 after:content-[""]', focusRing)}>
-                <Phone aria-hidden="true" className="h-4.5 w-4.5" />
-              </a>
-            )}
-          </div>
-        ))}
-      </div>
-      <p className="mx-1 mb-0 mt-2 text-phone-footnote leading-5.5 text-text-secondary">{k('longestFirst')}{' '}
-        <a className={cn('text-sm font-medium leading-5.5 text-tint no-underline', focusRing)} href={`/finance${REPORTS}`} onClick={follow(onReports)}>{k('monthByMonth')}</a>
-      </p>
-    </Group>
-  )
-}
-
-function Owed({ owed, previous, money, onOpen }: { owed: Extract<NonNullable<FinanceHome['owed']>, { ok: true }>; previous?: number; money: (n: number) => string; onOpen: () => void }) {
-  const { t } = useTranslation('payments')
-  const ages = [
-    { key: 'notDue', amount: owed.notDue.amount, color: 'bg-state-neutral-mark' },
-    { key: 'late30', amount: owed.lateAges['1-30'].amount, color: 'bg-state-warning-mark' },
-    { key: 'late60', amount: owed.lateAges['31-60'].amount, color: 'bg-[color-mix(in_srgb,rgb(var(--state-danger-mark))_60%,rgb(var(--background-secondary)))]' },
-    { key: 'over60', amount: owed.lateAges['60+'].amount, color: 'bg-state-danger-mark' },
-  ]
-  const label = (key: string) => t(`financeHome.age.${key}`)
-  return (
-    <section aria-labelledby="owed" className={cn(CARD, 'mb-10.5 p-5 phone:mb-5.5')}>
-      <h3 id="owed" className="m-0 text-lg font-semibold leading-6.5 tracking-normal"><Figure name="owed" value={owed.owed}>{t('financeHome.stillToCome', { amount: money(owed.owed) })}</Figure></h3>
-      <div role="img" aria-label={ages.map((a) => `${label(a.key)} ${money(a.amount)}`).join(', ')} className="mt-3 flex h-3 gap-0.5 overflow-hidden rounded-full bg-[rgb(var(--track))]">
-        {ages.filter((a) => a.amount > 0).map((a) => <span key={a.key} className={cn('block h-full', a.color)} style={{ flexGrow: a.amount, flexBasis: 0 }} />)}
-      </div>
-      <div className="mt-3.5 flex flex-col items-stretch gap-2">
-        {ages.map((a) => (
-            <button key={a.key} type="button" onClick={onOpen} className={cn('relative inline-flex min-h-6 items-center gap-1.5 rounded-md py-0.5 text-left text-phone-footnote leading-5.5 text-text-secondary touch:after:absolute touch:after:-inset-y-1 touch:after:inset-x-0 touch:after:content-[""]', focusRing)}>
-              <span aria-hidden="true" className={cn('h-2.5 w-2.5 flex-none rounded-[3px]', a.color)} />
-              {label(a.key)}{' '}
-              <b className="font-semibold tabular-nums text-text-primary">{money(a.amount)}</b>
-              <ChevronRight aria-hidden="true" strokeWidth={1.75} className="h-4.5 w-4.5" />
-            </button>
-        ))}
-      </div>
-      {previous ? <p className="m-0 mt-2 text-phone-footnote leading-5.5 text-text-secondary">{t('financeHome.previousDues', { amount: money(previous) })}</p> : null}
-    </section>
-  )
-}
-
-function SetUp({ can }: { can: boolean }) {
-  const { t } = useTranslation('payments')
-  const { num } = useLocalNumbers()
   const navigate = useNavigate()
-  const k = (key: string) => t(`financeHome.setUp.${key}`)
-  const steps = ['charge', 'pay', 'bill']
-  return (
-    <section aria-labelledby="set-up" className={cn(CARD, 'px-5.5 py-5')}>
-      <p className="m-0 text-phone-footnote font-semibold text-text-secondary">{k('eyebrow')}</p>
-      <h2 id="set-up" className={/* allow-arbitrary-spacing: the card heading, kit.css .tc h2 (22/28) */ 'ef-display m-0 mt-2.5 text-[22px] leading-7'}>{k('title')}</h2>
-      <p className="m-0 mt-1 text-sm leading-5 text-text-secondary">{k(can ? 'line' : 'lineOthers')}</p>
-      {can && (
-        <Button variant="filled" className="mt-4 phone:w-full" onClick={() => void navigate({ to: '/configuration/fee-structures' })}>{k('action')}</Button>
-      )}
-      <ol className="m-0 mt-4 list-none p-0">
-        {steps.map((step, i) => (
-          <li key={step} className="flex items-center gap-3 border-t-[0.5px] border-separator py-3">
-            <span className="grid h-7 w-7 flex-none place-items-center rounded-full bg-background-tertiary text-phone-footnote font-bold text-text-secondary">{num(i + 1)}</span>
-            <span>
-              <b className="block font-semibold">{k(`${step}.title`)}</b>
-              <small className="text-phone-footnote text-text-secondary">{k(`${step}.line`)}</small>
-            </span>
-          </li>
-        ))}
-      </ol>
-    </section>
-  )
-}
+  const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.${key}`, vals(o))
+  const yearParam = data.year && !data.year.isCurrent ? { year: data.year.yearId } : {}
+  const draftFilters = encodeFilters({ status: ['draft'] })
 
-function SendReminders({ schoolId, studentIds, families, online }: { schoolId: string; studentIds: string[]; families: number; online: boolean }) {
-  const { t } = useTranslation('payments')
-  const { vals } = useLocalNumbers()
-  const k = (key: string, o?: Record<string, unknown>) => t(`financeHome.${key}`, vals(o))
-  const send = useSendFeeReminders(schoolId)
-  const [asking, setAsking] = useState(false)
+  const band = data.yearSummary.isError ? (
+    <InlineAlert variant="danger">
+      <span className="flex flex-wrap items-center gap-3">
+        {k('error')}
+        <Button variant="secondary" onClick={() => void data.yearSummary.refetch()}>{k('retry')}</Button>
+      </span>
+    </InlineAlert>
+  ) : data.noYear ? (
+    <p className="m-0 rounded-2xl bg-[rgb(var(--background-primary))] px-4 py-3.5 text-phone-subhead text-[rgb(var(--text-secondary))]">{k('portrait.noYear')}</p>
+  ) : (
+    <OverviewBand
+      owed={data.owed}
+      columns={data.columns}
+      billed={data.owed?.ok ? data.owed.paidSoFar.billed : null}
+      loading={!data.server}
+      short={data.currency.formatShort}
+      year={
+        data.years.length > 0 && (
+          <YearChip
+            years={data.yearOptions}
+            value={data.year?.yearId ?? ''}
+            onChange={data.setYear}
+            labels={{ label: k('year.label'), current: k('year.current'), closed: k('year.closed'), change: (y, state) => k('year.change', { year: y, state }) }}
+          />
+        )
+      }
+      hrefs={{
+        late: '/finance/accounts?chip=late',
+        drafts: `/finance/invoices?${data.year && !data.year.isCurrent ? `year=${encodeURIComponent(data.year.yearId)}&` : ''}filters=${draftFilters}`,
+        dueWeek: '/finance/accounts',
+      }}
+      go={{
+        late: () => void navigate({ to: '/accounts', search: { chip: 'late' } as never }),
+        drafts: () => void navigate({ to: '/invoices', search: { ...yearParam, filters: draftFilters } as never }),
+        dueWeek: () => void navigate({ to: '/accounts' }),
+      }}
+    />
+  )
+
   return (
-    <>
-      <Button variant="filled" className="phone:text-base phone:leading-5.5" aria-disabled={!online || undefined} aria-describedby={online ? undefined : OFFLINE} onClick={() => online && setAsking(true)}>
-        <Send aria-hidden="true" />
-        {k('sendReminders', { count: families })}
-      </Button>
-      <ConfirmSheet
-        open={asking}
-        presentation="auto"
-        title={k('confirmTitle', { count: families })}
-        body={k('confirmBody', { count: studentIds.length })}
-        confirmLabel={k('sendReminders', { count: families })}
-        busy={send.isPending}
-        error={send.isError ? k('sendFailed') : undefined}
-        onCancel={() => { send.reset(); setAsking(false) }}
-        onConfirm={() =>
-          send.mutate(studentIds, {
-            onSuccess: ({ results }) => {
-              const sent = results.filter((r) => r.status === 'sent' || r.status === 'already_sent').length
-              const rest = results.length - sent
-              toast(k('sent', { count: sent }), rest ? { description: k('notSent', { count: rest }) } : undefined)
-              setAsking(false)
-            },
-          })
-        }
-      />
-    </>
+    <div data-page="finance-overview-body" className="flex flex-col gap-4">
+      {band}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22.5rem)]">
+        <div className="flex min-w-0 flex-col gap-4">
+          {data.owed?.ok && <OwedByAgeChart owed={data.owed} short={data.currency.formatShort} />}
+          <DailyCollectionsChart data={data} />
+          <MonthlyCollectionsChart data={data} />
+          <MethodsChart data={data} />
+        </div>
+        <TodayPanel data={data} />
+      </div>
+      <FinanceLinks data={data} />
+    </div>
   )
 }
 

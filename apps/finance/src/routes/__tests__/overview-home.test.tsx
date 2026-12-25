@@ -43,7 +43,7 @@ vi.mock('@edforge/i18n', () => {
   return { useTranslation: () => ({ t, i18n: { language: 'en' } }), normalizePlatformLanguage: (l: string) => l }
 })
 
-import Overview from '../overview'
+import { OverviewHome as Overview } from '../overview-home'
 
 const summary = (over: Record<string, unknown> = {}) => ({
   totalInvoiced: 4000,

@@ -15,7 +15,7 @@ import {
 import { createRemoteRouter } from '@edforge/config/remote-router'
 import { LOADING_DELAY_MS, LoadingState, MfeNotFoundBoundary, RouteError } from '@edforge/ui'
 import { FinanceLayout } from './layouts/FinanceLayout'
-import { Overview } from './routes/overview'
+import { OverviewRoute } from './routes/overview-route'
 import { validateInvoicesSearch, validatePaymentsSearch } from './lib/finance/search'
 import { validateAccountsSearch, validateAgreementsSearch, validateCreditNotesSearch, validateDiscountRulesSearch, validateFeesSearch, validateNewCreditNoteSearch, validateOverviewSearch, validateRepeatsSearch } from './lib/finance'
 import CreateAgreementPage, { type CreateAgreementSearch } from './routes/billing/agreements/create'
@@ -66,7 +66,7 @@ const indexRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/',
     validateSearch: validateOverviewSearch,
-    component: Overview,
+    component: OverviewRoute,
 })
 
 // Invoices List: the year by month. The URL holds the view (`validateInvoicesSearch`);

@@ -4,7 +4,6 @@
  * than showing a zero.
  */
 import type { DashboardSummary } from '@edforge/types'
-import { paymentMethod, type PaymentMethod } from '../../../lib/finance'
 import { roundMoney } from '../../../utils/amount'
 
 interface Breakdown {
@@ -79,14 +78,4 @@ export function totals(s: CollectionsSummary) {
   const billed = s.totalInvoiced
   const out = s.outstanding
   return { billed, out, inPct: billed > 0 ? Math.floor(((billed - out) / billed) * 100) : null }
-}
-
-/** Shares of money by method (whole percents), largest first; null when the server sends no split. */
-export function methodShares(byGateway: Record<string, number> | undefined): Array<{ method: PaymentMethod; amount: number; pct: number }> | null {
-  if (!byGateway || typeof byGateway !== 'object') return null
-  const out = new Map<PaymentMethod, number>()
-  for (const [gateway, amount] of Object.entries(byGateway)) if (Number.isFinite(amount) && amount > 0) out.set(paymentMethod(gateway), (out.get(paymentMethod(gateway)) ?? 0) + amount)
-  const total = [...out.values()].reduce((n, a) => n + a, 0)
-  if (total <= 0) return null
-  return [...out.entries()].map(([method, amount]) => ({ method, amount: roundMoney(amount), pct: Math.round((amount / total) * 100) })).sort((a, b) => b.amount - a.amount)
 }

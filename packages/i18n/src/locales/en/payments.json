@@ -3581,6 +3581,7 @@
       "online": "eSewa, Khalti and cards"
     },
     "audit": {
+      "action": "Export audit",
       "title": "Export audit",
       "description": "The school's finance activity log for the days you pick, as a CSV file.",
       "from": "From",
