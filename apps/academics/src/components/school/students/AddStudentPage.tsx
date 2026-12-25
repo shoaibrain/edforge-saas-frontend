@@ -340,7 +340,7 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
         busy={form.busy ? t('school.students.admit.admitting') : undefined}
         wayOut={{ label: t('school.students.admit.cancel'), onPress: back.onPress }}
         quiet={search.finish || phoneLayout ? undefined : { label: t('school.students.admit.later'), shortLabel: t('school.students.admit.laterShort'), enabled: canSavePending(draft) && !form.busy, onPress: () => void form.saveForLater() }}
-        commit={{ label: t('school.students.admit.commit', { name: first }), icon: UserPlus, onPress: () => void form.admit(form.finishStudent) }}
+        commit={{ label: t('school.students.admit.commit', { name: first }), onPress: () => void form.admit(form.finishStudent) }}
       />
 
       {reEnrolling && year && (
