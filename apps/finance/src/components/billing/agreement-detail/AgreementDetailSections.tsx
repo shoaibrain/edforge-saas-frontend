@@ -9,7 +9,6 @@ import { ArrowUpRight, Ban, Check, FileText, Plus, AlertTriangle, CalendarClock 
 import { Avatar, cn } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
-import { useContactReach, useStudentFamily } from '@edforge/finance-services'
 import type { AgreementDetail, AgreementRelatedInvoice, AgreementStudentRef, AgreementVersion, InvoiceStatus } from '@edforge/types'
 import { personPicture } from '@edforge/ui/avatar'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
@@ -18,6 +17,7 @@ import { formatDate, formatDateTime } from '../../../utils/format-date'
 import { bsSubOf } from '../invoice-detail/invoice-detail-utils'
 import { FinanceWordMark } from '../../shared'
 import { invoiceWord, planWord } from '../../../lib/finance-words'
+import { usePayerReach } from '../../../hooks/usePayerReach'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { feeTypeLabel } from '../../shared/fee-types'
 import {
@@ -360,10 +360,7 @@ export function AgreementPayerCard({ schoolId, detail }: { schoolId: string; det
   const { t } = useTranslation('payments')
   const ended = detail.status === 'cancelled' || detail.status === 'expired'
   const { payer } = detail
-  const family = useStudentFamily(schoolId, detail.familyId ? (detail.studentIds[0] ?? null) : null)
-  const contact = useContactReach(schoolId, [...detail.studentIds, ...(family.data?.siblings ?? []).map((s) => s.studentId)])
-  // A family agreement waits for the brothers and sisters before it offers anything.
-  const reachable = (!detail.familyId || !!family.data) && contact.mayReach(payer)
+  const reachable = usePayerReach(schoolId, detail.studentIds, detail.familyId)(payer)
   const withheld = <span className={cn('font-normal', muted)}>{t('agreement.page.payer.notShown')}</span>
   return (
     <section className={card} aria-labelledby="agreement-payer-title">

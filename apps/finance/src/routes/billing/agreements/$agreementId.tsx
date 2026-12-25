@@ -81,6 +81,7 @@ import {
   AgreementStatusBanner,
   AgreementTermsCard,
 } from '../../../components/billing/agreement-detail/AgreementDetailSections'
+import { usePayerReach } from '../../../hooks/usePayerReach'
 import {
   activationOf,
   agreementTotals,
@@ -121,6 +122,7 @@ export default function AgreementDetailPage() {
   } = useAgreement(schoolId ?? '', agreementId)
   const searches = paymentSearchesOf(agreement)
   const paymentsRead = usePaymentsOfStudents(schoolId ?? '', searches.terms)
+  const payerReach = usePayerReach(schoolId ?? '', agreement?.studentIds ?? [], agreement?.familyId)
   const { data: versionsData } = useAgreementVersions(schoolId ?? '', agreementId)
   const versions = Array.isArray(versionsData) ? versionsData : []
 
@@ -313,7 +315,7 @@ export default function AgreementDetailPage() {
               )}
             </div>
             <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-[rgb(var(--text-secondary))]">
-              <span>{[t('agreementPage.paidBy', { name: detail.payer.name }), detail.payer.phone].filter(Boolean).join(' · ')}</span>
+              <span>{[t('agreementPage.paidBy', { name: detail.payer.name }), payerReach(detail.payer) ? detail.payer.phone : undefined].filter(Boolean).join(' · ')}</span>
               <span>{t(`agreement.type.${detail.agreementType}`)} · {pg('children', { count: detail.studentIds.length })}</span>
               <span>{t('agreementPage.replaces', { fees: detail.coveredFeeTypes.map((ft) => feeTypeLabel(t, ft)).join(', ') })}</span>
               {detail.approvedBy && detail.approvedAt && (
