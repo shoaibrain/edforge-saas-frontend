@@ -12,6 +12,7 @@ import { useAppStore } from '../../../stores/app.store'
 import { useAuthStore } from '../../../stores/auth.store'
 import { v2Role } from '../../../config/nav-v2'
 import { PageTitle } from '../PageTitle'
+import { placeHref } from '../../../config/nav-v2'
 import { SchoolLine } from '../../../components/layout/SchoolLine'
 import { NotesView } from './NotesView'
 import { QueueView } from './QueueView'
@@ -25,8 +26,10 @@ export default function AbsenceNotesPage() {
   useFramePage()
   // Reached from Messages: a pushed page on phone and iPad, Back and the page's one button in the dock.
   const device = useConversationDevice()
-  useDockPlace(device === 'desktop' ? null : { shape: 'list', kind: 'Student', places: false, back: { label: 'Messages', href: '/messages' } })
   const role = v2Role(user, schoolId)
+  // Back goes to Messages once that page is served; until then, to Today.
+  const messages = role ? placeHref('messages', role) : null
+  useDockPlace(device === 'desktop' ? null : { shape: 'list', kind: 'Student', places: false, back: messages ? { label: 'Messages', href: messages } : { label: 'Today', href: '/home' } })
   if (!schoolId || !role) return null
   const queue = view === 'queue'
   const sends = role === 'admin' || role === 'staff'
