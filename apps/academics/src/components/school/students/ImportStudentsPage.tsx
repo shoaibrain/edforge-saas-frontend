@@ -9,6 +9,7 @@
  * import runs as a background job, which can be undone once it ends.
  */
 import { useMemo, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { Landmark, Upload } from 'lucide-react'
 import {
@@ -97,7 +98,7 @@ import {
 } from '../../../lib/school/import'
 import { GENERIC_IMPORT_MAX_ROWS, GENERIC_IMPORT_SYNC_MAX_ROWS, type GenericImportResult, type ImportJobStatus, type ImportRowResult } from '../../../types/wave1'
 import { gradeName } from '../curriculum/labels'
-import { useAllSchoolSections } from '../../../hooks/useSections'
+import { sectionKeys, useAllSchoolSections } from '../../../hooks/useSections'
 import { useAllSchoolCourses } from '../../../hooks/useCourses'
 import { createSectionsByGrade } from '../../../services/academics.service'
 import { useStudentsData } from './useStudentsData'
@@ -173,6 +174,7 @@ function ImportStudents() {
   const { data: year } = useCurrentAcademicYear(schoolId)
   const yearName = useYearLabel()(year)
   const grades = useSchoolEnabledGradeOptions(schoolId).options.map((o) => o.value)
+  const queryClient = useQueryClient()
   const dryRun = usePreviewStudentImport()
   const runImport = useImportStudents()
   const preview = usePreviewIemisImport()
@@ -531,6 +533,30 @@ function ImportStudents() {
 
   /* -------------------------------------------------------------------- add */
 
+  /** Nothing is saved before Add, so the classes answered "Add class" are made now (unless one exists by now), then named on their rows. */
+  const placeInAddedClasses = async (rows: ReadRow[], academicYearId: string) => {
+    const names = new Map<string, string>()
+    const placed: ReadRow[] = []
+    for (const r of rows) {
+      const key = r.gradeLevel && r.sectionRaw ? sectionKey(r.gradeLevel, r.sectionRaw) : ''
+      if (!r.gradeLevel || choices?.sections[key] !== ADD_CLASS) {
+        placed.push(r)
+        continue
+      }
+      let name = classNames.get(r.gradeLevel)?.get(key) ?? names.get(key)
+      if (!name) {
+        const make = newClass(r.gradeLevel, r.sectionRaw)
+        if (!make) throw new Error(tr('addClassFailed', { name: classAsWritten(r.gradeLevel, r.sectionRaw.toUpperCase()) }))
+        await createSectionsByGrade({ schoolId, academicYearId, gradeLevel: r.gradeLevel, ...make })
+        void queryClient.invalidateQueries({ queryKey: sectionKeys.lists() })
+        name = r.sectionRaw.toUpperCase()
+        names.set(key, name)
+      }
+      placed.push({ ...r, section: name })
+    }
+    return placed
+  }
+
   const send = async (rows: ReadRow[], admit: boolean) => {
     setPayload(rows)
     setJobId(null)
@@ -538,15 +564,7 @@ function ImportStudents() {
     setCheckError(null)
     const enroll = admit && year?.yearId ? year.yearId : undefined
     try {
-      // Nothing is saved before Add, so the classes answered "Add class" are made now, then named on their rows.
-      const added = new Set<string>()
-      for (const [key, { grade, value }] of unknownSections) {
-        const make = enroll && choices?.sections[key] === ADD_CLASS && rows.some((r) => r.gradeLevel === grade && sectionKey(grade, r.sectionRaw) === key) ? newClass(grade, value) : null
-        if (!make) continue
-        await createSectionsByGrade({ schoolId, academicYearId: enroll as string, gradeLevel: grade, ...make })
-        added.add(key)
-      }
-      const placed = rows.map((r) => (r.gradeLevel && added.has(sectionKey(r.gradeLevel, r.sectionRaw)) ? { ...r, section: r.sectionRaw.toUpperCase() } : r))
+      const placed = enroll ? await placeInAddedClasses(rows, enroll) : rows
       const res = await runImport.mutateAsync({ students: placed.map((r) => importPayload(r, !!enroll)), schoolId, background: true, ...(enroll && { enrollInAcademicYearId: enroll }) })
       if ('jobId' in res) setJobId(res.jobId)
     } catch (err) {

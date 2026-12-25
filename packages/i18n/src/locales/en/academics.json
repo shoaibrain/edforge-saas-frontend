@@ -5670,6 +5670,7 @@
         "checking_other": "Checking {{count}} rows…",
         "checkFailed": "The rows couldn't be checked: {{message}}",
         "checkAgain": "Try again",
+        "addClassFailed": "Class {{name}} couldn't be added. Check the rows again.",
         "enrollNeedsBackground": "Admitting students into the year runs in the background. Import again.",
         "recent": {
           "title": "Recent imports",
