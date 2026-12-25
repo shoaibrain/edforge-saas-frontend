@@ -17,6 +17,7 @@ import { secondRecords, studentListItem, studentsListed } from '../fixtures/samp
 import { childBus, tripAt } from '../fixtures/sample-school/transport'
 import { CHANGED_BODY, DRAWN_NOTICE, drawnNotice, sampleTags } from '../fixtures/sample-school/notices'
 import { PAID_RECEIPT, refundedPayment, voidedPayment } from '../fixtures/sample-school/receipts'
+import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
 import { scoresAsked } from './sample-school'
 
 const T = '/api/academics/transport'
@@ -202,6 +203,7 @@ const inbox = (answer: Parameters<typeof http.get>[1]) => ['/api/messages/system
 
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
   'final-notices-board:default': [],
+  'pending-forms-compose:default': [http.get(`${A}/forms/${DRAFT_FORM}`, () => HttpResponse.json(draftForm()))],
   'final-notices-board:empty': [http.get(`${A}/notices`, () => HttpResponse.json({ items: [] }))],
   'final-notices-board:error': [http.get(`${A}/notices`, failed('Notices'))],
   [`${MESSAGES}:default`]: [],

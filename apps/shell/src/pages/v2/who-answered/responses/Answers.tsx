@@ -17,6 +17,7 @@ import { useAuthStore } from '../../../../stores/auth.store'
 import { PageTitle } from '../../PageTitle'
 import { answerText, headline, leadLine, placeChildren, tally, word, type Answer, type Child, type Question } from './model'
 import { useRooms } from './useRooms'
+import { units } from '../roles'
 
 const card = 'rounded-2xl border-[0.5px] border-separator bg-background-secondary'
 const READERS = new Set(['admin', 'principal', 'vice-principal', 'staff', 'teacher'])
@@ -30,7 +31,7 @@ export function Answers({ formId }: { formId: string }) {
   useFramePage()
   const messages = role ? placeHref('messages', role) : null
   useDockPlace(
-    device === 'desktop' ? null : { shape: 'list', kind: 'Notice and form', places: false, back: messages ? { label: 'Messages', href: messages } : { label: 'Today', href: '/home' } },
+    device === 'desktop' ? null : { shape: 'list', kind: 'Notice and form', places: false, back: units['pending-forms-list'].length ? { label: 'Forms', href: '/messages/sent' } : messages ? { label: 'Messages', href: messages } : { label: 'Today', href: '/home' } },
   )
   if (!schoolId || !role) return null
   return <Body key={`${schoolId} ${formId}`} schoolId={schoolId} formId={formId} reads={READERS.has(role)} mine={role === 'teacher'} phone={device === 'phone'} />
