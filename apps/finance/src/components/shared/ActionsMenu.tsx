@@ -21,9 +21,11 @@ export interface ActionsMenuProps {
   label: string
   /** Shown beside the ⋯ when the trigger should read as a named button ("Void or refund"). */
   text?: string
+  /** Replaces the trigger's own look, for a page that draws its head buttons itself. */
+  triggerClassName?: string
 }
 
-export function ActionsMenu({ items, label, text }: ActionsMenuProps) {
+export function ActionsMenu({ items, label, text, triggerClassName }: ActionsMenuProps) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
 
@@ -53,16 +55,19 @@ export function ActionsMenu({ items, label, text }: ActionsMenuProps) {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={cn(
-          text ? 'inline-flex h-9 items-center gap-2 px-3 text-sm font-medium' : 'grid h-9 w-9 place-items-center',
-          'rounded-lg border transition-colors',
-          'border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))]',
-          'hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]',
-          open && 'bg-[rgb(var(--background-tertiary))]',
-          focusRing
-        )}
+        className={
+          triggerClassName ??
+          cn(
+            text ? 'inline-flex h-9 items-center gap-2 px-3 text-sm font-medium' : 'grid h-9 w-9 place-items-center',
+            'rounded-lg border transition-colors',
+            'border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))]',
+            'hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]',
+            open && 'bg-[rgb(var(--background-tertiary))]',
+            focusRing
+          )
+        }
       >
-        <MoreHorizontal className="h-4 w-4" />
+        <MoreHorizontal className={triggerClassName ? 'h-4.5 w-4.5' : 'h-4 w-4'} />
         {text && <span>{text}</span>}
       </button>
       {open && (

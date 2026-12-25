@@ -18,6 +18,7 @@ import type { Page } from '@playwright/test'
 import { FEW_SCHOOLS, SAMPLE, classByKey, schoolDto, sessionPermissions, sessionPersona, sessionProfile, staffNamed, studentNamed } from '../../test-utils/fixtures/sample-school'
 import { lessonSectionDto, lessonsOf } from '../../test-utils/fixtures/sample-school/day'
 import { PAID_RECEIPT, WAITING_RECEIPT } from '../../test-utils/fixtures/sample-school/receipts'
+import { LATE_INVOICES } from '../../test-utils/fixtures/sample-school/money'
 import { PERIOD_ROLL } from '../../test-utils/fixtures/sample-school/drawn'
 import { sampleSchoolHandlers } from '../../test-utils/mocks/sample-school'
 import { serveHandlers } from './msw-route'
@@ -35,6 +36,7 @@ const lessonId = (classKey: string, subject: string) => lessonSectionDto(lessons
 const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<string, string>]> = [
   ['finance-payments-receipt--waiting', () => ({ paymentId: WAITING_RECEIPT.payment.id })],
   ['finance-payments-receipt', () => ({ paymentId: PAID_RECEIPT.payment.id })],
+  ['finance-billing-invoice', () => ({ invoiceId: LATE_INVOICES.find((i) => i.invoiceNumber === 'INV-2026-0412')!.id })],
   ['academics-classes-rollcall--period', () => ({ sectionId: lessonId(PERIOD_ROLL.classKey, PERIOD_ROLL.subject) })],
   ['academics-classes-marks', () => ({ sectionId: lessonId('10A', 'Science') })],
   // Drawn on Preston Sullivan, whom the design's data file does not have: left unfilled until it does.

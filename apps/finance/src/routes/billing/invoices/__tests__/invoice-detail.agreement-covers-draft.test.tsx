@@ -22,6 +22,7 @@ const h = vi.hoisted(() => ({
   },
 }))
 
+vi.mock('../../../../lib/share-receipt', () => ({ useShareInvoice: () => ({ mutate: vi.fn() }) }))
 vi.mock('@edforge/finance-services', () => ({
   useInvoice: () => ({ data: h.invoice, isLoading: false, isPending: false, error: null, refetch: vi.fn() }),
   useInvoicePayments: () => ({ data: [] }),
@@ -30,6 +31,9 @@ vi.mock('@edforge/finance-services', () => ({
   useAdjustInvoiceCharge: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useApplyCreditNote: () => ({ mutateAsync: vi.fn(), isPending: false }),
   usePaperDelivery: () => ({ data: undefined }),
+  usePdfErrorToast: () => () => {},
+  downloadInvoicePdf: vi.fn(),
+  useStudent: () => ({ data: undefined }),
   useDownloadInvoicePdf: () => ({ mutate: vi.fn() }),
   useUserDisplayNames: () => ({}),
 }))

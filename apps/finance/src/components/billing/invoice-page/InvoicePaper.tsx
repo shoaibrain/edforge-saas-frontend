@@ -9,8 +9,10 @@ interface InvoicePaperProps {
   number: string
   issuedLabel: string
   issued: string
+  issuedDay?: string
   billedForLabel: string
   billedFor: string
+  billedForSub?: string
   lines: ReadonlyArray<{ id: string; label: string; amount: string }>
   totalLabel: string
   total: string
@@ -33,11 +35,13 @@ export function InvoicePaper(p: InvoicePaperProps) {
         <div className="text-right">
           <div className="sp-soft">{p.issuedLabel}</div>
           <b>{p.issued}</b>
+          {p.issuedDay && <div className="sp-soft">{p.issuedDay}</div>}
         </div>
       </div>
       <div className="sp-soft">{p.billedForLabel}</div>
       <div className="mb-3">
         <b>{p.billedFor}</b>
+        {p.billedForSub && <div>{p.billedForSub}</div>}
       </div>
       {p.lines.map((line) => (
         <div key={line.id} className="sp-line">
@@ -50,7 +54,7 @@ export function InvoicePaper(p: InvoicePaperProps) {
         <span>{p.total}</span>
       </div>
       <div className="mt-2 sp-soft">{p.due}</div>
-      <div className="mt-4.5 sp-soft">{p.note}</div>
+      <div className="mt-4.5 sp-soft text-[12px]">{p.note}</div>
     </div>
   )
 }

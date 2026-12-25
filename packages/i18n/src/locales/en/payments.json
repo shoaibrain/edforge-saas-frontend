@@ -4509,6 +4509,9 @@
     }
   },
   "invoicePage": {
+    "paymentsFailed": "Payments on this invoice didn’t load",
+    "paymentsFailedDetail": "The amount left may be out of date until they do.",
+    "tryAgain": "Try again",
     "badge": {
       "void": "Void",
       "paid": "Paid",
@@ -4519,13 +4522,13 @@
       "due": "Due"
     },
     "take": "Take {{amount}}",
-    "remind": "Send reminder",
+    "remind": "Remind",
     "print": "Print",
     "theInvoice": "The invoice",
-    "asReceived": "As the family received it",
+    "asReceived": "As the parent received it",
     "invoice": "Invoice",
     "issued": "Issued",
-    "billedFor": "Billed for",
+    "billedFor": "Billed to",
     "discounted": "{{item}}, {{amount}} off",
     "toPay": "To pay",
     "dueOn": "Due {{date}}",
@@ -4538,8 +4541,23 @@
     "offlineDetail": "Changes wait until you are back.",
     "undelivered": "The invoice email didn’t arrive.",
     "student": "Student",
-    "account": "Open the account",
-    "happened": "What happened"
+    "happened": "What happened",
+    "remindHead": "Send reminder",
+    "forStudent": "for {{name}}",
+    "grade": "Grade {{grade}}",
+    "owes": "Account: owes {{amount}}",
+    "paidUp": "Account: paid up",
+    "theFamily": "the family",
+    "messageDelivered": "Message delivered to {{name}}",
+    "messageSent": "Message sent to {{name}}",
+    "messageFailed": "Message to {{name}} didn’t arrive",
+    "messageDeliveredAgain": "Sent again, delivered to {{name}}",
+    "messageSentAgain": "Sent again to {{name}}",
+    "messageFailedAgain": "Sent again, didn’t reach {{name}}",
+    "provenance": "How was this calculated?",
+    "auditTrail": "Audit trail",
+    "more": "More",
+    "shareInvoice": "Share the invoice"
   },
   "receiptPage": {
     "payments": "Payments",

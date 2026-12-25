@@ -14,7 +14,7 @@ import { toast } from 'sonner'
 import { showErrorToast } from '../../../lib/requestIdToast'
 import { MobilePageFrame, Skeleton } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
-import { AlertTriangle, FileText } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, FileText } from 'lucide-react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import type { Payment } from '@edforge/types'
@@ -77,7 +77,7 @@ export default function InvoiceDetailPage() {
     error,
     refetch,
   } = useInvoice(schoolId ?? '', invoiceId)
-  const { data: payments } = useInvoicePayments(schoolId ?? '', invoiceId)
+  const { data: payments, isError: paymentsFailed, refetch: refetchPayments } = useInvoicePayments(schoolId ?? '', invoiceId)
   const issueMutation = useIssueInvoice(schoolId ?? '')
   const cancelMutation = useCancelInvoice(schoolId ?? '')
   const adjustMutation = useAdjustInvoiceCharge(schoolId ?? '')
@@ -93,6 +93,8 @@ export default function InvoiceDetailPage() {
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
   const [adjustOpen, setAdjustOpen] = useState(false)
   const [applyOpen, setApplyOpen] = useState(false)
+  // Not on the drawn record: opened from More.
+  const [shown, setShown] = useState({ provenance: false, audit: false })
   // Per invoice on this page until a success, so a reopened dialog replays.
   const adjustKeyRef = useRef<{ signature: string; key: string } | null>(null)
 
@@ -184,13 +186,15 @@ export default function InvoiceDetailPage() {
   }
   if (payable && right('void-invoice') !== 'none') jobs.push({ label: t('invoices.cancelInvoice'), danger: true, onClick: () => setShowCancelDialog(true) })
 
-  return (
-    <MobilePageFrame
-      title={invoice.invoiceNumber || t('invoiceDetail.backToInvoices')}
-      titleDisplay="hidden"
-      back={{ label: t('invoices.title'), onPress: () => void navigate({ to: '/invoices' }) }}
-    >
-      <div className="mx-auto max-w-7xl space-y-4 p-6 phone:p-4">
+  if (recorded) {
+    jobs.push(
+      { label: t('invoicePage.provenance'), onClick: () => setShown((s) => ({ ...s, provenance: !s.provenance })) },
+      { label: t('invoicePage.auditTrail'), onClick: () => setShown((s) => ({ ...s, audit: !s.audit })) },
+    )
+  }
+
+  const page = (
+    <>
         {/* No back link: the frame's back row on a phone, the shell's breadcrumb from 768 px (S7-07). */}
         {generated && (
           <GeneratedBanner
@@ -206,14 +210,15 @@ export default function InvoiceDetailPage() {
             schoolId={schoolId ?? ''}
             invoice={invoice}
             payments={paymentsList}
+            onRetryPayments={paymentsFailed ? () => void refetchPayments() : undefined}
             settings={settings}
             onTake={right('take-payment-from-family-record') === 'do' ? () => setRecordPaymentOpen(true) : undefined}
             onRemind={right('remind-from-accounts') === 'do' ? remind : undefined}
             jobs={jobs}
           >
             <InvoiceBroughtForwardCard invoice={invoice} settings={settings} format={format} />
-            <InvoiceProvenanceCard schoolId={schoolId ?? ''} invoice={invoice} format={format} />
-            {schoolId && (
+            {shown.provenance && <InvoiceProvenanceCard schoolId={schoolId ?? ''} invoice={invoice} format={format} />}
+            {shown.audit && schoolId && (
               <AuditTrailCard
                 schoolId={schoolId}
                 entityType="INVOICE"
@@ -227,6 +232,12 @@ export default function InvoiceDetailPage() {
           </InvoiceRecord>
         ) : (
           <>
+        {/* The shell draws no trail on an invoice, so this page carries its own way back on a computer. */}
+        <button type="button" onClick={() => void navigate({ to: '/invoices' })} className="inline-flex items-center gap-1.5 text-sm font-medium text-[rgb(var(--tint))] phone:hidden">
+          <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+          {t('invoiceDetail.backToInvoices')}
+        </button>
+
         <InvoiceStateBanner invoice={invoice} settings={settings} />
 
         <InvoiceDetailHeader
@@ -402,7 +413,17 @@ export default function InvoiceDetailPage() {
             }
           }
         `}</style>
-      </div>
+    </>
+  )
+  // The record page stands on the frame's own margins; the draft and written-off page keeps its own.
+  if (recorded) return page
+  return (
+    <MobilePageFrame
+      title={invoice.invoiceNumber || t('invoiceDetail.backToInvoices')}
+      titleDisplay="hidden"
+      back={{ label: t('invoices.title'), onPress: () => void navigate({ to: '/invoices' }) }}
+    >
+      <div className="mx-auto max-w-7xl space-y-4 p-6 phone:p-4">{page}</div>
     </MobilePageFrame>
   )
 }

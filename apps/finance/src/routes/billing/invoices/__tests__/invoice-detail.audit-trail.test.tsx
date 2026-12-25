@@ -3,7 +3,7 @@
  * through the real InvoiceDetailAside.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import type * as InvoiceDetail from '../../../../components/billing/invoice-detail'
 
 const h = vi.hoisted(() => ({
@@ -23,6 +23,7 @@ const h = vi.hoisted(() => ({
   },
 }))
 
+vi.mock('../../../../lib/share-receipt', () => ({ useShareInvoice: () => ({ mutate: vi.fn() }) }))
 vi.mock('@edforge/finance-services', () => ({
   useInvoice: () => ({ data: h.invoice, isLoading: false, isPending: false, error: null, refetch: vi.fn() }),
   useInvoicePayments: () => ({ data: h.payments }),
@@ -31,6 +32,9 @@ vi.mock('@edforge/finance-services', () => ({
   useAdjustInvoiceCharge: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useApplyCreditNote: () => ({ mutateAsync: vi.fn(), isPending: false }),
   usePaperDelivery: () => ({ data: undefined }),
+  usePdfErrorToast: () => () => {},
+  downloadInvoicePdf: vi.fn(),
+  useStudent: () => ({ data: undefined }),
   useDownloadInvoicePdf: () => ({ mutate: vi.fn() }),
   useLedgerAudit: (...args: unknown[]) => {
     h.auditCalls.push(args)
@@ -83,8 +87,11 @@ afterEach(() => {
 })
 
 describe('InvoiceDetailPage audit trail (FIN-4.9)', () => {
-  it('renders the audit trail card for this invoice', () => {
+  it('opens the audit trail card for this invoice from More', () => {
     render(<InvoiceDetailPage />)
+    expect(screen.queryByRole('region', { name: 'auditTrail.title' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'invoicePage.more' }))
+    fireEvent.click(screen.getByText('invoicePage.auditTrail'))
     expect(screen.getByRole('region', { name: 'auditTrail.title' })).toBeTruthy()
     expect(h.auditCalls.at(-1)).toEqual(['school-1', 'INVOICE', 'inv-7'])
   })

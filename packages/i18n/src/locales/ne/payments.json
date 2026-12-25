@@ -4509,6 +4509,9 @@
     }
   },
   "invoicePage": {
+    "paymentsFailed": "यस इनभ्वाइसका भुक्तानीहरू लोड भएनन्",
+    "paymentsFailedDetail": "लोड नभएसम्म बाँकी रकम पुरानो हुन सक्छ।",
+    "tryAgain": "फेरि प्रयास गर्नुहोस्",
     "badge": {
       "void": "रद्द",
       "paid": "भुक्तान भएको",
@@ -4519,13 +4522,13 @@
       "due": "बाँकी"
     },
     "take": "{{amount}} लिनुहोस्",
-    "remind": "सम्झना पठाउनुहोस्",
+    "remind": "सम्झाउनुहोस्",
     "print": "छाप्नुहोस्",
     "theInvoice": "बिल",
-    "asReceived": "परिवारले पाएको जस्तै",
+    "asReceived": "अभिभावकले पाएको जस्तै",
     "invoice": "बिल",
     "issued": "जारी",
-    "billedFor": "जसका लागि",
+    "billedFor": "बिल पाउने",
     "discounted": "{{item}}, {{amount}} छुट",
     "toPay": "तिर्नुपर्ने",
     "dueOn": "म्याद {{date}}",
@@ -4538,8 +4541,23 @@
     "offlineDetail": "जोडिएपछि मात्र परिवर्तन हुन्छ।",
     "undelivered": "बिलको इमेल पुगेन।",
     "student": "विद्यार्थी",
-    "account": "खाता खोल्नुहोस्",
-    "happened": "के भयो"
+    "happened": "के भयो",
+    "remindHead": "सम्झना पठाउनुहोस्",
+    "forStudent": "{{name}} को लागि",
+    "grade": "कक्षा {{grade}}",
+    "owes": "खाता: {{amount}} बाँकी",
+    "paidUp": "खाता: चुक्ता",
+    "theFamily": "परिवार",
+    "messageDelivered": "{{name}} लाई सन्देश पुग्यो",
+    "messageSent": "{{name}} लाई सन्देश पठाइयो",
+    "messageFailed": "{{name}} लाई सन्देश पुगेन",
+    "messageDeliveredAgain": "फेरि पठाइयो, {{name}} लाई पुग्यो",
+    "messageSentAgain": "{{name}} लाई फेरि पठाइयो",
+    "messageFailedAgain": "फेरि पठाइयो, {{name}} लाई पुगेन",
+    "provenance": "यो कसरी गणना भयो?",
+    "auditTrail": "लेखापरीक्षण विवरण",
+    "more": "थप",
+    "shareInvoice": "बिल साझा गर्नुहोस्"
   },
   "receiptPage": {
     "payments": "भुक्तानी",

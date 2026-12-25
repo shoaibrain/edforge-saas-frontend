@@ -4,20 +4,22 @@
  * Drafts and written-off invoices keep the older page. The dialogs and the
  * rules for what may be offered belong to the route.
  */
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { AlertCircle, Banknote, Printer, Send, WifiOff, type LucideProps } from 'lucide-react'
+import { AlertCircle, Banknote, Clock, Phone, Printer, Send, Share, WifiOff, type LucideProps } from 'lucide-react'
+import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { carryName } from '@edforge/config/carried-name'
-import { useDockPlace, type DockJobAction } from '@edforge/config/dock-place'
+import { useDockPlace, useFramePage, type DockJobAction } from '@edforge/config/dock-place'
 import { useTranslation } from '@edforge/i18n'
 import type { Invoice, Payment } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
-import { useDownloadInvoicePdf, usePaperDelivery } from '@edforge/finance-services'
+import { useDownloadInvoicePdf, usePaperDelivery, useStudent } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
-import { Avatar, Button, shellScroll, useIsPhone, useOnlineStatus } from '@edforge/ui'
+import { Avatar, shellScroll, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { ActionsMenu, type ActionsMenuItem } from '../../shared'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { calendarKind, dayLabel } from '../../../lib/finance'
+import { useShareInvoice } from '../../../lib/share-receipt'
 import { overdueDaysOf, isPayable } from '../invoice-detail/invoice-detail-utils'
 import { useInvoiceEvents } from '../invoice-detail/useInvoiceEvents'
 import { Row, Section } from '../receipt/sections'
@@ -27,10 +29,14 @@ const GLYPH = { width: 20, height: 20 }
 const PrintGlyph = (props: LucideProps) => <Printer {...props} style={GLYPH} />
 const SendGlyph = (props: LucideProps) => <Send {...props} style={GLYPH} />
 
+type Guardian = { firstName: string; lastName: string; relationship?: string; phone?: string; isPrimary?: boolean }
+
 export interface InvoiceRecordProps {
   schoolId: string
   invoice: Invoice
   payments: Payment[]
+  /** Set when the payments could not be read, so the amount left may be old. */
+  onRetryPayments?: () => void
   settings: ResolvedSettings
   /** Present for people who take payments from a bill. */
   onTake?: () => void
@@ -42,7 +48,7 @@ export interface InvoiceRecordProps {
   children?: ReactNode
 }
 
-export function InvoiceRecord({ schoolId, invoice, payments, settings, onTake, onRemind, jobs, children }: InvoiceRecordProps) {
+export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, settings, onTake, onRemind, jobs, children }: InvoiceRecordProps) {
   const { t, i18n } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`invoicePage.${key}`, o)
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
@@ -53,11 +59,38 @@ export function InvoiceRecord({ schoolId, invoice, payments, settings, onTake, o
   const calendar = calendarKind(settings.calendarSystem)
   const { format, formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
   const money = (n: number) => (Number.isInteger(n) ? formatWhole(n) : format(n))
-  const day = (iso: string | undefined) => (iso ? dayLabel(iso.slice(0, 10), calendar, lang) : '')
-  const events = useInvoiceEvents(invoice, payments, format)
+  const day = (iso: string | undefined) => {
+    if (!iso) return ''
+    const plain = iso.slice(0, 10)
+    if (calendar === 'bs') return dayLabel(plain, calendar, lang)
+    return new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${plain}T00:00:00Z`))
+  }
+  const weekday = (iso: string) => new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`))
+  const clock = (iso: string) => new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { hour: 'numeric', minute: '2-digit', timeZone: settings.timezone }).format(new Date(iso))
+  useFramePage()
+  // One level down: on a phone the shell draws no bar above it, and the dock carries the way back.
+  const chromeTitle = k('theInvoice')
+  useLayoutEffect(() => publishPhoneChrome({ chrome: 'pushed', title: chromeTitle, hideTabBar: false }).release, [chromeTitle])
+  // The record tells what happened to the bill, oldest first: lateness is the badge's job.
+  const events = useInvoiceEvents(invoice, payments, format).filter((e) => e.kind !== 'created' && e.kind !== 'overdue')
   const delivery = usePaperDelivery(schoolId, 'invoice', [invoice.id])
+  const sends = [...(delivery.data?.[0]?.deliveryKnown ? delivery.data[0].messages : [])].reverse()
+  const billedTo = sends.at(-1)?.people[0]?.name
+  const history = [
+    ...events.map((e) => ({ key: e.key, at: e.at, title: e.kind === 'issued' ? k('issued') : e.title, sub: e.sub, time: '', strong: e.strong })),
+    ...sends.map((m, i) => {
+      const who = m.people[0]?.name
+      const word = m.state === 'failed' ? 'messageFailed' : m.state === 'delivered' ? 'messageDelivered' : 'messageSent'
+      return { key: m.messageId, at: m.sentAt, title: k(i === 0 ? word : `${word}Again`, { name: who ?? k('theFamily') }), sub: null, time: clock(m.sentAt), strong: false }
+    }),
+  ].sort((a, b) => (a.at ?? '').slice(0, 10).localeCompare((b.at ?? '').slice(0, 10)))
   const undelivered = delivery.data?.some((d) => d.deliveryKnown && d.state === 'failed')
   const download = useDownloadInvoicePdf()
+  const share = useShareInvoice()
+  const sharePdf = () => share.mutate({ schoolId, invoiceId: invoice.id, invoiceNumber: invoice.invoiceNumber, title: invoice.invoiceNumber })
+  const guardians = (useStudent(schoolId, invoice.studentId).data as { guardians?: Guardian[] } | undefined)?.guardians
+  const guardian = guardians?.find((g) => g.isPrimary) ?? guardians?.[0]
+  const guardianName = guardian ? `${guardian.firstName} ${guardian.lastName}` : ''
   const print = () => download.mutate({ schoolId, invoiceId: invoice.id, invoiceNumber: invoice.invoiceNumber })
 
   const voided = invoice.status === 'cancelled'
@@ -76,6 +109,10 @@ export function InvoiceRecord({ schoolId, invoice, payments, settings, onTake, o
   }, [page])
 
   const takeLabel = k('take', { amount: money(left) })
+  const figure = money(!voided && left > 0 ? left : charged)
+  const symbol = /^\D+/.exec(figure)?.[0] ?? ''
+  const gradeLevel = (invoice as { gradeLevel?: string }).gradeLevel
+  const standing = left > 0 ? k('owes', { amount: money(left) }) : k('paidUp')
   const printJob: DockJobAction = { onPress: print, icon: PrintGlyph, style: 'quiet' }
   useDockPlace({
     shape: 'record',
@@ -105,12 +142,15 @@ export function InvoiceRecord({ schoolId, invoice, payments, settings, onTake, o
       number={invoice.invoiceNumber}
       issuedLabel={k('issued')}
       issued={day(invoice.issuedDate)}
+      issuedDay={invoice.issuedDate ? weekday(invoice.issuedDate) : undefined}
       billedForLabel={k('billedFor')}
-      billedFor={invoice.studentName}
+      billedFor={billedTo ?? invoice.studentName}
+      billedForSub={billedTo ? k('forStudent', { name: invoice.studentName }) : undefined}
       lines={(invoice.lineItems ?? []).map((l) => ({
         id: l.id,
         label: l.discount ? k('discounted', { item: l.description, amount: money(l.discount) }) : l.description,
-        amount: money(l.total),
+        /* On the paper a line is a figure; the currency is named once, on the total. */
+        amount: money(l.total).replace(/^[^\d\u0966-\u096f-]+/, ''),
       }))}
       totalLabel={k('toPay')}
       total={money(invoice.grandTotal)}
@@ -122,20 +162,37 @@ export function InvoiceRecord({ schoolId, invoice, payments, settings, onTake, o
   const main = (
     <div className="min-w-0">
       <div className="mt-1 flex items-center gap-2.5">
-        <span className="rcp-badge" data-tone={paid ? 'paid' : late > 0 ? 'late' : undefined}>{badge}</span>
+        <span className="rcp-badge" data-tone={paid ? 'paid' : late > 0 ? 'warn' : undefined}>
+          {late > 0 && !paid && !voided && <Clock aria-hidden="true" size={14} strokeWidth={2.25} />}
+          {badge}
+        </span>
         <span className="rcp-sub">{invoice.invoiceNumber}</span>
       </div>
       <div className="rcp-sub mt-2.5">
         {voided ? k('nothingToPay') : left > 0 ? k('leftOf', { amount: money(charged) }) : k('paidInFull', { amount: money(charged) })}
       </div>
-      <span className="rcp-hero rcp-display">{money(voided ? charged : left > 0 ? left : charged)}</span>
-      {left > 0 && <div className="rcp-sub">{k(late > 0 ? 'wasDue' : 'dueOn', { date: day(invoice.dueDate) })}</div>}
+      <span className="rcp-hero rcp-display">
+        <small>{symbol}</small>
+        {figure.slice(symbol.length)}
+      </span>
+      {left > 0 && <div className="rcp-sub">{`${k(late > 0 ? 'wasDue' : 'dueOn', { date: day(invoice.dueDate) })}${invoice.dueDate ? ` · ${weekday(invoice.dueDate)}` : ''}`}</div>}
 
       {!online && (
         <div className="rcp-note mt-3" role="status" data-page-offline="">
           <WifiOff aria-hidden="true" size={20} strokeWidth={1.75} />
           <span>
             <b>{k('offline')}</b> {k('offlineDetail')}
+          </span>
+        </div>
+      )}
+      {onRetryPayments && (
+        <div className="rcp-note mt-3" data-tone="error" role="alert">
+          <AlertCircle aria-hidden="true" size={20} strokeWidth={1.75} />
+          <span>
+            <b>{k('paymentsFailed')}</b> {k('paymentsFailedDetail')}{' '}
+            <button type="button" className="font-medium text-[rgb(var(--tint))]" onClick={onRetryPayments}>
+              {k('tryAgain')}
+            </button>
           </span>
         </div>
       )}
@@ -150,22 +207,35 @@ export function InvoiceRecord({ schoolId, invoice, payments, settings, onTake, o
         <Row
           lead={<Avatar name={invoice.studentName} personKind="student" decorative className="h-10 w-10" />}
           title={invoice.studentName}
-          sub={k('account')}
+          sub={[gradeLevel && k('grade', { grade: gradeLevel }), standing].filter(Boolean).join(' · ')}
           href={`/finance/accounts/${invoice.studentId}`}
           onPress={() => void navigate({ to: '/accounts/$studentId', params: { studentId: invoice.studentId }, state: carryName(invoice.studentName), search: {} as never })}
         />
+        {guardian?.phone && (
+          <Row
+            lead={
+              <span aria-hidden="true" className="grid h-10 w-10 flex-none place-items-center rounded-full bg-background-tertiary text-text-secondary">
+                <Phone size={18} strokeWidth={1.75} />
+              </span>
+            }
+            title={guardianName}
+            sub={[guardian.relationship, guardian.phone].filter(Boolean).join(' · ')}
+            href={`tel:${guardian.phone}`}
+            onPress={() => window.location.assign(`tel:${guardian.phone}`)}
+          />
+        )}
       </Section>
 
-      {events.length > 0 && (
+      {history.length > 0 && (
         <section aria-label={k('happened')}>
           <h2 className="rcp-gh">{k('happened')}</h2>
           <ol className="rcp-tl">
-            {events.map((event) => (
+            {history.map((event) => (
               <li key={event.key}>
                 <span aria-hidden="true" className="rcp-dot" data-on={event.strong || undefined} />
                 <span>
                   <b>{event.title}</b>
-                  <small>{[day(event.at), event.sub].filter(Boolean).join(' · ')}</small>
+                  <small>{[day(event.at), event.time, event.sub].filter(Boolean).join(' · ')}</small>
                 </span>
               </li>
             ))}
@@ -189,32 +259,33 @@ export function InvoiceRecord({ schoolId, invoice, payments, settings, onTake, o
             {left > 0 && onRemind && (
               <button type="button" className="rcp-headbtn" onClick={onRemind}>
                 <Send aria-hidden="true" size={18} strokeWidth={1.75} />
-                {k('remind')}
+                {k('remindHead')}
               </button>
             )}
             <button type="button" className="rcp-headbtn" onClick={print}>
               <Printer aria-hidden="true" size={18} strokeWidth={1.75} />
               {k('print')}
             </button>
-            <ActionsMenu items={jobs} label={t('invoiceDetail.actions.moreActions')} />
+            <ActionsMenu items={jobs} label={k('more')} triggerClassName="rcp-more" />
             {left > 0 && onTake && (
-              <Button onClick={onTake}>
-                <Banknote aria-hidden="true" className="mr-1.5 h-4 w-4" />
+              <button type="button" className="rcp-headbtn" data-filled="" onClick={onTake}>
+                <Banknote aria-hidden="true" size={18} strokeWidth={1.75} />
                 {takeLabel}
-              </Button>
+              </button>
             )}
           </div>
         </div>
       )}
-      {isPhone && (
-        <div role="heading" aria-level={1} className="mb-5 mt-3.5 text-center text-phone-body font-semibold leading-5.5 text-text-primary">
-          {invoice.invoiceNumber}
-        </div>
-      )}
+      {isPhone && <h1 className="sr-only">{invoice.invoiceNumber}</h1>}
       {isPhone ? (
         <>
           {main}
-          <h2 className="rcp-gh">{k('theInvoice')}</h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="rcp-gh">{k('theInvoice')}</h2>
+            <button type="button" className="rcp-headbtn" aria-label={k('shareInvoice')} onClick={sharePdf}>
+              <Share aria-hidden="true" size={18} strokeWidth={1.75} />
+            </button>
+          </div>
           {paper}
         </>
       ) : (
