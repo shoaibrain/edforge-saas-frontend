@@ -33,13 +33,19 @@ export function accountListParams(
   if (query) return { search: query }
   const enrollment = search.status === 'all' ? {} : { enrollment: 'active' as const }
   const narrowed = server ? { ...(search.grade ? { gradeLevel: search.grade } : {}), ...(search.show ? { [search.show]: true as const } : {}) } : {}
-  // Late (R4B-5): the server ranks the accounts with something past due, with who to call; one page, no cursor.
+  // Late (R4B-5): the server ranks the accounts with something past due, with who to call.
+  // `late` with a days-late order is read page by page; the amount order alone is one page with no cursor.
   if (chip === 'late') {
     if (server && !search.sort) return { sort: 'followUp', late: true, include: 'payerContact', ...enrollment, ...narrowed }
-    return { sort: search.sort === 'owed' ? 'overdueAmount' : 'daysLate', include: 'payerContact', ...enrollment, ...narrowed }
+    const order = search.sort === 'owed' ? { sort: 'overdueAmount' as const } : { sort: 'daysLate' as const, late: true as const }
+    return { ...order, include: 'payerContact', ...enrollment, ...narrowed }
   }
   return { ...(chip === 'all' ? {} : { hasOutstandingBalance: true as const }), ...enrollment, ...narrowed }
 }
+
+/** The one order the server cannot page (most overdue): it stops at the first 50 and says there are no more. */
+export const cutAtFirstPage = (params: Pick<StudentAccountListParams, 'sort'>, loaded: number, hasMore: boolean) =>
+  params.sort === 'overdueAmount' && !hasMore && loaded >= 50
 
 /** The roster statuses a row names; `active` is the default and says nothing. */
 const NAMED_STUDENT_STATUSES = ['inactive', 'pending', 'graduated', 'transferred', 'withdrawn', 'suspended'] as const

@@ -38,7 +38,7 @@ import { AccountsBand } from '../../../components/billing/accounts-list/Accounts
 import { AccountsList } from '../../../components/billing/accounts-list/AccountsList'
 import { accountColumns, accountsListSpec } from '../../../components/billing/accounts-list/accounts-list-spec'
 import { AccountQuickLook } from '../../../components/billing/accounts-list/AccountQuickLook'
-import { DESKTOP_ACCOUNT_CHIPS, FOLLOW_UP_CHIPS, accountChipOf, accountListParams, loadedAccountsView, type AccountRow } from '../../../components/billing/accounts-list/accounts-view'
+import { DESKTOP_ACCOUNT_CHIPS, FOLLOW_UP_CHIPS, accountChipOf, accountListParams, cutAtFirstPage, loadedAccountsView, type AccountRow } from '../../../components/billing/accounts-list/accounts-view'
 import { PromiseDialog } from '../../../components/billing/follow-up/PromiseDialog'
 import { RemindDialog } from '../../../components/billing/follow-up/RemindDialog'
 import { PhoneAccounts } from '../../../components/billing/accounts-list/PhoneAccounts'
@@ -81,7 +81,9 @@ function DesktopStudentAccounts() {
   // The list as the server filters it, one page at a time: the same reads (and cache) as the phone's.
   const enrolledOnly = search.status !== 'all'
   const byFamily = contract && search.group === 'family'
-  const list = useStudentAccountsInfinite(schoolId, accountListParams(search, chip, searching ? query : null, contract))
+  const listParams = accountListParams(search, chip, searching ? query : null, contract)
+  const list = useStudentAccountsInfinite(schoolId, listParams)
+  const cut = cutAtFirstPage(listParams, list.items.length, list.hasMore)
   const families = useAccountFamilies(schoolId, { enabled: byFamily })
   // The summary in the same scope, so "by 64 of 272 children" counts enrolled children by default (B-5).
   const summary = useStudentAccountSummary(schoolId, enrolledOnly ? { enrollment: 'active' } : undefined).data
@@ -177,9 +179,9 @@ function DesktopStudentAccounts() {
                 label: k('export'),
                 icon: <Download className="h-4 w-4" aria-hidden="true" />,
                 onSelect: exportRows,
-                disabled: !ready || list.hasMore,
+                disabled: !ready || list.hasMore || cut,
                 node: (
-                  <button type="button" onClick={exportRows} disabled={!ready || list.hasMore} className={buttonVariants({ variant: 'outline' })}>
+                  <button type="button" onClick={exportRows} disabled={!ready || list.hasMore || cut} className={buttonVariants({ variant: 'outline' })}>
                     <Download className="h-4 w-4" aria-hidden="true" />
                     {k('export')}
                   </button>
@@ -286,6 +288,7 @@ function DesktopStudentAccounts() {
           </span>
         </InlineAlert>
       )}
+      {cut && <InlineAlert variant="warning">{k('empty.lateByAmountCut')}</InlineAlert>}
       {byFamily ? (
         <AccountFamiliesList
           families={families.items}

@@ -60,7 +60,7 @@ import { accountFilters, accountGroups, accountsAnyStatus } from '../../../lib/p
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 import { ContactCell, accountsListSpec, statusLabel } from './accounts-list-spec'
-import { accountChipOf, accountListParams, accountRow, type AccountRow } from './accounts-view'
+import { accountChipOf, accountListParams, cutAtFirstPage, accountRow, type AccountRow } from './accounts-view'
 
 const MIN_SEARCH = 2
 const PAGE = 50
@@ -96,7 +96,8 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
   const ranked = chip === 'late' && !searching
   const value = useMemo(() => accountFilters(search, decodeFilters(search.filters)), [search])
   // Enrolled students unless the sheet says Any status (B-5); a search finds anyone.
-  const list = useStudentAccountsInfinite(schoolId, accountListParams({ status: accountsAnyStatus(value) ? 'all' : undefined, sort: search.sort }, everyone ? 'all' : ranked ? 'late' : 'owes', searching ? query : null, contract))
+  const listParams = accountListParams({ status: accountsAnyStatus(value) ? 'all' : undefined, sort: search.sort }, everyone ? 'all' : ranked ? 'late' : 'owes', searching ? query : null, contract)
+  const list = useStudentAccountsInfinite(schoolId, listParams)
   // Owed is the owed model's (S3-08, L-1): the year's summary Finance and Today read, the year from the shell's cache.
   const yearName = useCurrentAcademicYear(schoolId).data?.name
   const yearSummary = useDashboardSummary(schoolId, { academicYear: yearName }, { enabled: !!yearName }).data
@@ -234,7 +235,7 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
             empty={everyone ? { title: k('noAccounts') } : { title: k('nobodyOwes'), body: k('nobodyOwesBody') }}
             errorTitle={k('loadFailed')}
             onRetry={() => void list.refetch()}
-            footer={partialNote || undefined}
+            footer={partialNote || (cutAtFirstPage(listParams, list.items.length, list.hasMore) ? t('accountsList.empty.lateByAmountCut') : undefined)}
             hasMore={list.hasMore && !partial}
             loadingMore={list.isFetchingNextPage}
             onLoadMore={list.loadMore}

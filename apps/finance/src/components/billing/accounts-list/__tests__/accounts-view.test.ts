@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { StudentAccount } from '@edforge/types'
-import { accountChipOf, accountListParams, accountRow, loadedAccountsView } from '../accounts-view'
+import { accountChipOf, accountListParams, cutAtFirstPage, accountRow, loadedAccountsView } from '../accounts-view'
 
 const acc = (id: string, grade: string, balance: number, over: Partial<StudentAccount> = {}) =>
   ({ id, studentId: id, schoolId: 's', studentName: id, gradeLevel: grade, balance, totalPaid: 0, createdAt: '', updatedAt: '', ...over }) as StudentAccount
@@ -41,8 +41,15 @@ describe('accountChipOf', () => {
 
 describe('Late, families to contact (R4B-5)', () => {
   const byGrade = (a: string, b: string) => Number(a) - Number(b)
+  it('only the amount order, which the server cannot page, is cut at its first 50', () => {
+    expect(cutAtFirstPage({ sort: 'overdueAmount' }, 50, false)).toBe(true)
+    expect(cutAtFirstPage({ sort: 'overdueAmount' }, 49, false)).toBe(false)
+    expect(cutAtFirstPage({ sort: 'daysLate' }, 150, false)).toBe(false)
+    expect(cutAtFirstPage({ sort: 'followUp' }, 100, false)).toBe(false)
+  })
+
   it('asks the server to rank who is late, with who to call', () => {
-    expect(accountListParams({}, 'late', null)).toEqual({ sort: 'daysLate', include: 'payerContact', enrollment: 'active' })
+    expect(accountListParams({}, 'late', null)).toEqual({ sort: 'daysLate', late: true, include: 'payerContact', enrollment: 'active' })
     expect(accountListParams({ sort: 'owed', status: 'all' }, 'late', null)).toEqual({ sort: 'overdueAmount', include: 'payerContact' })
     expect(accountListParams({}, 'late', 'asha')).toEqual({ search: 'asha' })
     expect(accountListParams({}, 'owes', null)).toEqual({ hasOutstandingBalance: true, enrollment: 'active' })
