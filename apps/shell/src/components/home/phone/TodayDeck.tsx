@@ -5,7 +5,7 @@
  * remainder of the figure (T-3).
  */
 import type { ReactNode } from 'react'
-import { CalendarClock, CalendarDays, CircleAlert, UserX, ClipboardCheck, Clock, Coins, KeyRound, Presentation, Receipt, Users } from 'lucide-react'
+import { CalendarClock, CalendarDays, CircleAlert, UserX, ClipboardCheck, Clock, Coins, KeyRound, Presentation, ReceiptText, Users } from 'lucide-react'
 import { Figure, TodayCard, TodayCardRow, type TodayCardProps } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolDate } from '@edforge/date-utils'
@@ -28,7 +28,7 @@ function DeckCardSkeleton() {
     <div
       role="status"
       aria-label={t('phoneToday.loading')}
-      className="box-border flex h-53 w-70 flex-none snap-start animate-pulse flex-col gap-3 rounded-[26px] bg-[rgb(var(--background-secondary))] px-4 pb-3.5 pt-4"
+      className="box-border flex h-53 w-70 flex-none snap-start flex-col gap-3 rounded-[26px] bg-[rgb(var(--background-secondary))] px-4 pb-3.5 pt-4"
     >
       <span className="h-8 w-8 rounded-[10px] bg-[rgb(var(--track))]" />
       <span className="mt-auto h-8 w-3/5 rounded-md bg-[rgb(var(--track))]" />
@@ -164,7 +164,7 @@ export function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardV
       case 'upNext':
         return upNext(card.card)
       case 'takePayment': {
-        const base = { variant: 'brand' as const, icon: Receipt, eyebrow: t('phoneToday.deck.takePayment.label'), subtitle: t('phoneToday.deck.takePayment.caption') }
+        const base = { variant: 'brand' as const, icon: ReceiptText, eyebrow: t('phoneToday.deck.takePayment.label'), subtitle: t('phoneToday.deck.takePayment.caption') }
         // "Find a student" lands in the Accounts search, focused (#777 QA A-8).
         const action = link(t('phoneToday.deck.takePayment.action'), FIND_A_STUDENT_HREF)
         if (card.card.state === 'loading') return 'loading'
